@@ -102,6 +102,13 @@ export interface GridCargo extends ItemFootprint {
    * how one code path draws the pack and the secure container alike.
    */
   readonly art?: string;
+  /**
+   * Where the thing's small picture sits on FireRed's party-icon sheet, for a
+   * Pokemon: what the square shows until `art` is drawn, so it is never empty.
+   * The sheet is on screen whenever the party is (the TEAM chip), so it is
+   * always ready; a picture `art` names may not be (`ui/menuPictures.ts`).
+   */
+  readonly iconCell?: { readonly column: number; readonly row: number };
 }
 
 export interface GridCargoPlacement extends GridCargo {

@@ -41,7 +41,7 @@ import { FURNITURE_PATH, FURNITURE_TEXTURE, STORAGE_CHEST_PATH, STORAGE_CHEST_TE
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
 import { isTestLabRequested } from '../dev/testLabAccess';
 import { ICON_NAMES, iconTextureKey } from '../ui/icons';
-import { keepPicturesLoaded, menuPictureUrls } from '../ui/menuPictures';
+import { keepPicturesLoaded, menuPictureUrls, standInUntilDrawn } from '../ui/menuPictures';
 import { awaitGameFont } from '../ui/gameFont';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { drawPixelWindow } from '../ui/pixelWindow';
@@ -184,6 +184,11 @@ export class BootScene extends Phaser.Scene {
     // DOM too, from the cache, so no menu's first open waits on its pictures
     // (`ui/menuPictures.ts`).
     void keepPicturesLoaded(menuPictureUrls(Object.values(SPECIES_BY_ID).map((species) => species.dexId)));
+    // And a carried Pokemon whose sprite is not drawn yet shows its party icon
+    // in its squares until it is, rather than nothing (`standInUntilDrawn`).
+    if (typeof document !== 'undefined' && document.body) {
+      standInUntilDrawn(document.body);
+    }
     // The game font is an asset like any other, so it is waited for here rather
     // than hoped for later: Phaser paints canvas text with whatever face is
     // ready at that instant and never repaints it, so a battle drawn before the
