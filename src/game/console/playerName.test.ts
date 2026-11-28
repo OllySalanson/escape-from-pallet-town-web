@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   checkPlayerName,
   cleanPlayerName,
+  givenUpPlayerName,
+  giveUpPlayerName,
   loadPlayerName,
   PLAYER_NAME_MAX_LENGTH,
   PLAYER_NAME_STORAGE_KEY,
   savePlayerName,
+  TAKEN_PLAYER_NAME_KEY,
   typedPlayerName,
 } from './playerName';
 
@@ -15,6 +18,7 @@ function memoryStore(initial: Record<string, string> = {}) {
     values,
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
   };
 }
 
@@ -80,5 +84,49 @@ describe('the name a player types at the console', () => {
     expect(loadPlayerName(refusing)).toBeNull();
     expect(() => savePlayerName('ASH', refusing)).not.toThrow();
     expect(loadPlayerName(undefined)).toBeNull();
+  });
+});
+
+describe('a name somebody else in Pallet Town has', () => {
+  // The harbour said 'taken' and the device went on as if the house were
+  // written: seen in its own game, on nobody's knock list (28 Nov 2026).
+  it('is given up, so the player is nameless and asked again, and remembered so the screen can say why', () => {
+    const store = memoryStore({ [PLAYER_NAME_STORAGE_KEY]: 'MATE' });
+    giveUpPlayerName('MATE', store);
+    expect(loadPlayerName(store)).toBeNull();
+    expect(store.values.get(TAKEN_PLAYER_NAME_KEY)).toBe('MATE');
+    expect(givenUpPlayerName(store)).toBe('MATE');
+  });
+
+  it('is forgotten as given up once the player has a name of their own, even if that name goes too', () => {
+    const store = memoryStore({ [PLAYER_NAME_STORAGE_KEY]: 'MATE' });
+    giveUpPlayerName('MATE', store);
+    savePlayerName('MATE2', store);
+    expect(givenUpPlayerName(store)).toBeNull();
+    // Their own name lost with the site data: nothing says MATE was taken.
+    store.values.delete(PLAYER_NAME_STORAGE_KEY);
+    expect(givenUpPlayerName(store)).toBeNull();
+  });
+
+  it('leaves a different name the device has since been given alone', () => {
+    const store = memoryStore({ [PLAYER_NAME_STORAGE_KEY]: 'MATE2' });
+    giveUpPlayerName('MATE', store);
+    expect(loadPlayerName(store)).toBe('MATE2');
+  });
+
+  it('copes with a browser that refuses storage', () => {
+    const refusing = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      },
+      removeItem: () => {
+        throw new Error('denied');
+      },
+    };
+    expect(() => giveUpPlayerName('ASH', refusing)).not.toThrow();
+    expect(givenUpPlayerName(refusing)).toBeNull();
   });
 });

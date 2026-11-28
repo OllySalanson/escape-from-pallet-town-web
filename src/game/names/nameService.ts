@@ -1,5 +1,5 @@
 import { checkPlayerName } from '../console/playerName';
-import { pageHarbourMode, rememberHouseWritten } from '../harbour/harbour';
+import { houseWritten, locallyTaken, pageHarbourMode, rememberHouseWritten } from '../harbour/harbour';
 
 /**
  * A player's name is one each: nobody else in Pallet Town has it, whatever its
@@ -14,8 +14,8 @@ import { pageHarbourMode, rememberHouseWritten } from '../harbour/harbour';
  * browser's data loses the id, and with it the name.
  *
  * The local stand-in plays the same part in a test (`?harbour=local`): names
- * the test lists as taken (`sessionStorage`, `LOCAL_TAKEN_KEY`) are taken, and
- * nothing reaches the live project.
+ * the test lists as taken (`sessionStorage`, `LOCAL_TAKEN_KEY` in
+ * `harbour/harbour.ts`) are taken, and nothing reaches the live project.
  */
 
 /** What a typed name would be: free, already the player's, somebody else's, or not a name at all. */
@@ -27,13 +27,21 @@ export type NameClaim = 'claimed' | 'taken' | 'refused' | 'offline';
 export interface NameService {
   check(name: string): Promise<NameCheck>;
   claim(name: string): Promise<NameClaim>;
+  /**
+   * The name this device already plays under, made sure of: its house is
+   * written for this browser's player, signing in (bot check and all) if it
+   * has to. Asked only at a calm moment - CONTINUE or NEW GAME on the title -
+   * never while walking, because a check that has to ask holds every key. A
+   * device whose house is already written asks nothing at all.
+   */
+  keep(name: string): Promise<NameClaim>;
 }
 
 const CHECKS: readonly NameCheck[] = ['free', 'yours', 'taken', 'invalid', 'unkind'];
 
 /** The live service: the game's Supabase project, through the game's one sign-in. */
 export function liveNameService(): NameService {
-  return {
+  const service: NameService = {
     async check(name) {
       const { supabase } = await import('../maker/supabaseClient');
       const { data, error } = await (await supabase()).rpc('name_is_free', { player_name: name });
@@ -67,40 +75,36 @@ export function liveNameService(): NameService {
         return 'offline';
       }
     },
+    async keep(name) {
+      try {
+        const { currentPlayer } = await import('../maker/playerSignIn');
+        const me = await currentPlayer();
+        if (me && houseWritten(me, name)) {
+          return 'claimed';
+        }
+      } catch {
+        // Asked in full below, which says 'offline' if there is still no answer.
+      }
+      return service.claim(name);
+    },
   };
+  return service;
 }
-
-/** The names a test lists as somebody else's, comma-separated, for the local stand-in. */
-export const LOCAL_TAKEN_KEY = 'eptw-names-local-taken';
 
 /** The local stand-in: every name is free but the ones the test says are taken. */
 export function localNameService(): NameService {
-  const taken = (): Set<string> => {
-    try {
-      return new Set(
-        (window.sessionStorage.getItem(LOCAL_TAKEN_KEY) ?? '')
-          .split(',')
-          .map((name) => name.trim().toUpperCase())
-          .filter(Boolean),
-      );
-    } catch {
-      return new Set();
-    }
-  };
   const check = (name: string): NameCheck => {
     const ruled = checkPlayerName(name);
     if (!ruled.ok) {
       return ruled.problem === 'unkind' ? 'unkind' : 'invalid';
     }
-    return taken().has(ruled.name.toUpperCase()) ? 'taken' : 'free';
+    return locallyTaken(ruled.name) ? 'taken' : 'free';
   };
-  return {
-    check: (name) => Promise.resolve(check(name)),
-    claim: (name) => {
-      const answer = check(name);
-      return Promise.resolve(answer === 'free' ? 'claimed' : answer === 'taken' ? 'taken' : 'refused');
-    },
+  const claim = (name: string): Promise<NameClaim> => {
+    const answer = check(name);
+    return Promise.resolve(answer === 'free' ? 'claimed' : answer === 'taken' ? 'taken' : 'refused');
   };
+  return { check: (name) => Promise.resolve(check(name)), claim, keep: claim };
 }
 
 let service: NameService | null | undefined;

@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { CONSOLE_GAMES } from '../console/consoleGames';
 import { gamesMenuMarkup } from '../console/gamesMenu';
 import { PLAYER_NAME_MAX_LENGTH, typedPlayerName } from '../console/playerName';
-import { YOUR_NAME_TITLE, nameClaimLine, nameCountLine, nameProblemLine, nameScreenHints, nameScreenMarkup } from './nameScreen';
+import {
+  YOUR_NAME_TITLE,
+  nameClaimLine,
+  nameCountLine,
+  nameProblemLine,
+  nameScreenHints,
+  nameScreenMarkup,
+  takenNameLead,
+} from './nameScreen';
 
 /**
  * The characters a line under a name field lists as allowed: whatever stands
@@ -42,6 +50,14 @@ describe('YOUR NAME?', () => {
       expect(markup).toContain(nameScreenHints(where));
       expect(markup).toContain('nobody else can have it');
     }
+  });
+
+  it("says why it asks when the device's old name turned out to be somebody else's, and starts from it", () => {
+    const markup = nameScreenMarkup({ where: 'continue', value: 'MATE', takenName: 'MATE' });
+    expect(markup).toContain(takenNameLead('MATE'));
+    expect(markup).toContain('Somebody else in Pallet Town is already called MATE');
+    expect(markup).toContain('value="MATE"');
+    expect(nameScreenMarkup({ where: 'continue', value: '' })).not.toContain('already called');
   });
 
   it('lets the first homecoming and CONTINUE put it off', () => {

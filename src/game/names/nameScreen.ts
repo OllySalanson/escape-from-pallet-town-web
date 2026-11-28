@@ -1,7 +1,8 @@
 /**
  * FireRed's YOUR NAME? screen, where a player chooses the name that is theirs
- * alone in Pallet Town (`names/nameService.ts`): in the hall as the first raid
- * comes home, and at CONTINUE for a player who has none yet. THE BOLTHOLE
+ * alone in Pallet Town (`names/nameService.ts`): in the hall each time a raid
+ * comes home until there is one, and at CONTINUE for a player who has none yet
+ * or whose name turned out to be somebody else's. THE BOLTHOLE
  * never asks: it carries the name once there is one (`home/houseName.ts`).
  *
  * Phaser-free, so the words and the markup are tested without a browser; the
@@ -97,16 +98,28 @@ export interface NameScreenView {
   readonly where: NameScreenWhere;
   /** What is in the line so far, already held to the name rule. */
   readonly value: string;
+  /**
+   * The name this device played under until the harbour said somebody else
+   * has it (`console/playerName.ts`'s `giveUpPlayerName`): the screen starts
+   * from it and says why it is asking.
+   */
+  readonly takenName?: string;
+}
+
+/** What the screen leads with when the device's old name turned out to be somebody else's. */
+export function takenNameLead(name: string): string {
+  return `Somebody else in Pallet Town is already called ${name}, so your door has no name. Pick yours: it goes ${EVERYWHERE}.`;
 }
 
 export function nameScreenMarkup(view: NameScreenView): string {
   const words = WORDS[view.where];
+  const lead = view.takenName ? takenNameLead(view.takenName) : words.lead;
   const field = `<input class="px-window px-field naming-field" data-name-field name="name" value="${escapeAttribute(
     view.value,
   )}" maxlength="${PLAYER_NAME_MAX_LENGTH}" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="NAME" data-help="${escapeAttribute(
     `Type your name, up to ${PLAYER_NAME_MAX_LENGTH}: ${NAME_CHARACTERS_WORDS}`,
   )}" />`;
-  const entry = `<form class="naming-body is-single" data-name-form><div class="naming-entry"><p class="px-wrap">${words.lead}</p>${field}<small data-name-count aria-live="polite">${nameCountLine(
+  const entry = `<form class="naming-body is-single" data-name-form><div class="naming-entry"><p class="px-wrap">${lead}</p>${field}<small data-name-count aria-live="polite">${nameCountLine(
     view.value,
   )}</small></div></form>`;
   const button = (data: string, label: string, help: string, primary = false): string =>
