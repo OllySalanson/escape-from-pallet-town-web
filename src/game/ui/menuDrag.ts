@@ -31,6 +31,9 @@ import { fromMouse } from './gridArranging';
  * (`fromMouse`), and the keyboard is never touched.
  */
 
+/** On a screen's root while a thing is on the pointer: its look (`MenuOverlay`'s hover) stays on that thing. */
+export const MENU_DRAGGING = 'is-menu-dragging';
+
 /** How far a pointer must travel with the button down before a press is a drag (as `gridArranging.ts`). */
 export const DRAG_SLOP_PX = 4;
 
@@ -203,7 +206,7 @@ export class MenuDrag {
       }
       this.carried = { kind: pressed.kind, id: pressed.id, element };
       this.ghost = this.makeGhost(element);
-      this.root?.classList.add('is-carrying');
+      this.root?.classList.add('is-carrying', MENU_DRAGGING);
       this.host.start?.(this.carried);
       this.refresh();
     }
@@ -252,7 +255,7 @@ export class MenuDrag {
     this.carried = undefined;
     this.ghost?.remove();
     this.ghost = undefined;
-    this.root?.classList.remove('is-carrying');
+    this.root?.classList.remove('is-carrying', MENU_DRAGGING);
     this.root?.querySelectorAll('.is-drag-source, .is-drag-target, .is-drag-over, .is-drag-refused').forEach((node) => {
       node.classList.remove('is-drag-source', 'is-drag-target', 'is-drag-over', 'is-drag-refused');
     });

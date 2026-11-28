@@ -1,3 +1,4 @@
+import { MENU_DRAGGING } from './menuDrag';
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { menuClickSound } from '../audio/menuSounds';
@@ -152,12 +153,18 @@ export class MenuOverlay {
       },
     });
     this.hoverHandler = (event) => {
-      if (!this.root.classList.contains('pixel-ui')) {
+      // While a thing is dragged (`ui/menuDrag.ts`) the look stays on it: the
+      // Day-Care's pen kept showing whoever the pointer crossed on its way.
+      if (!this.root.classList.contains('pixel-ui') || this.root.classList.contains(MENU_DRAGGING)) {
         return;
       }
       this.pointer.moved(event.target instanceof HTMLElement ? event.target : null);
     };
-    this.leaveHandler = () => this.pointer.left();
+    this.leaveHandler = () => {
+      if (!this.root.classList.contains(MENU_DRAGGING)) {
+        this.pointer.left();
+      }
+    };
     this.resizeHandler = () => {
       this.relayout();
       this.markScrollCues();
