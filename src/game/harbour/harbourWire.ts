@@ -44,13 +44,29 @@ export type HarbourMode = 'live' | 'local' | 'off';
 /**
  * The live project for anybody playing, and nothing at all for an automated
  * check unless it asks for the local stand-in by name - a test never talks to
- * the real harbour.
+ * the real harbour, nor to its raid rooms, names or knocks, which follow this.
+ *
+ * Test mode (`?testmode=` on a development page, or a build made with
+ * `VITE_EPTW_TEST_MODE`) is never live, whatever the URL says. Nor is a
+ * development page without it - `npm run dev`, which is where a worker makes
+ * its plain-URL pass at real speed - unless the URL asks for `harbour=live` by
+ * name, because a tester who named themselves there would stand in the live
+ * harbour, in everybody's game and knock list. Only a production build
+ * (the published game) is live by default.
  */
-export function harbourMode(testMode: 'off' | 'logic' | 'pixels', search: string): HarbourMode {
-  if (testMode === 'off') {
-    return 'live';
+export function harbourMode(
+  testMode: 'off' | 'logic' | 'pixels',
+  search: string,
+  isDevelopment: boolean = import.meta.env.DEV,
+): HarbourMode {
+  const asked = new URLSearchParams(search).get('harbour');
+  if (testMode !== 'off') {
+    return asked === 'local' ? 'local' : 'off';
   }
-  return new URLSearchParams(search).get('harbour') === 'local' ? 'local' : 'off';
+  if (isDevelopment) {
+    return asked === 'live' ? 'live' : 'off';
+  }
+  return 'live';
 }
 
 /** Who is in the channel and where each says they are, read off Realtime's presence state. */

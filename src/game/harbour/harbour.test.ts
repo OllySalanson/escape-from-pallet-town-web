@@ -160,10 +160,22 @@ describe('a player whose scene has gone', () => {
 
 describe('which wire a page uses', () => {
   it('is the live project for players, and never the live project for an automated check', () => {
-    expect(harbourMode('off', '')).toBe('live');
-    expect(harbourMode('logic', '?testmode=1')).toBe('off');
-    expect(harbourMode('pixels', '?testmode=pixels&harbour=local')).toBe('local');
-    expect(harbourMode('logic', '?testmode=1&harbour=live')).toBe('off');
+    // The published game: live.
+    expect(harbourMode('off', '', false)).toBe('live');
+    expect(harbourMode('off', '?harbour=local', false)).toBe('live');
+    // Test mode, from the URL or a `VITE_EPTW_TEST_MODE` build: never live.
+    expect(harbourMode('logic', '?testmode=1', false)).toBe('off');
+    expect(harbourMode('logic', '?testmode=1', true)).toBe('off');
+    expect(harbourMode('pixels', '?testmode=pixels&harbour=local', true)).toBe('local');
+    expect(harbourMode('logic', '?testmode=1&harbour=live', true)).toBe('off');
+    expect(harbourMode('logic', '?harbour=live', false)).toBe('off');
+  });
+
+  it('keeps a development page out of the live harbour unless its URL asks for it by name', () => {
+    // `npm run dev` at a plain URL is a tester's real-speed pass, not a player.
+    expect(harbourMode('off', '', true)).toBe('off');
+    expect(harbourMode('off', '?harbour=local', true)).toBe('off');
+    expect(harbourMode('off', '?harbour=live', true)).toBe('live');
   });
 
   it("reads who is present off Realtime's presence state, keeping only players and places", () => {
