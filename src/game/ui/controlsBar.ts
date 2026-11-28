@@ -188,6 +188,17 @@ export interface ControlsBar {
   destroy(): void;
 }
 
+/** The smallest pixel the bar under the game shrinks to before it crowds the team: its words are hard to read under two. */
+export const BAR_MIN_FIT_UNIT = 2;
+
+/**
+ * What the bar under the game gives up, in order, while its tiles run past the
+ * game's width: its gaps and the team's spacing, the SETTINGS and HELP words,
+ * its own pixel a step at a time down to `BAR_MIN_FIT_UNIT`, the team's icons overlapped, and last a second row. Never a key's word or
+ * picture (`style.css` holds what each one does).
+ */
+export const BAR_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest', 'is-wrapped'] as const;
+
 /** How often the bar asks the scenes what to show, as the touch pad does. */
 export const BAR_REFRESH_MS = 200;
 
@@ -201,12 +212,18 @@ export function installControlsBar(host: ControlsBarHost): ControlsBar {
 
   let shown = '';
   let before: readonly TouchShortcut[] = [];
+  let unit = 0;
+  const setUnit = (px: number): void => {
+    root.style.setProperty('--px', `${px}px`);
+    root.style.setProperty('--zoom', `${px}`);
+  };
   // Under the game the bar is exactly as wide as the game, inside the frame's
-  // ring (`display/stageFrame.ts`). Where its tiles would run past that, they
-  // drop their pictures - as the column beside the game does - and then their
-  // words, keeping the keycaps; the team and SETTINGS and HELP keep theirs.
+  // ring (`display/stageFrame.ts`). Where its tiles would run past that, it
+  // gives up what is not a key's word or picture (`BAR_FIT_STEPS`), and only
+  // then takes a second row: every key keeps its picture and its word.
   const fit = (): void => {
-    root.classList.remove('is-tight', 'is-tighter');
+    root.classList.remove(...BAR_FIT_STEPS);
+    setUnit(unit);
     if (root.dataset.side !== 'below') {
       return;
     }
@@ -217,9 +234,19 @@ export function installControlsBar(host: ControlsBarHost): ControlsBar {
       const last = tiles[tiles.length - 1]?.getBoundingClientRect();
       return first !== undefined && last !== undefined && (first.left < box.left - 0.5 || last.right > box.right + 0.5);
     };
-    for (const step of ['is-tight', 'is-tighter']) {
+    for (const step of BAR_FIT_STEPS) {
       if (!overflows()) {
         return;
+      }
+      if (step === 'is-tightest') {
+        // Before the team's icons crowd, the bar's own pixel goes down a
+        // step at a time: a smaller bar stands in room the game already left.
+        for (let px = unit - 1; px >= BAR_MIN_FIT_UNIT && overflows(); px -= 1) {
+          setUnit(px);
+        }
+        if (!overflows()) {
+          return;
+        }
       }
       root.classList.add(step);
     }
@@ -275,8 +302,8 @@ export function installControlsBar(host: ControlsBarHost): ControlsBar {
       root.hidden = false;
       document.body.classList.add('has-controls-bar');
       root.dataset.side = placement.side;
-      root.style.setProperty('--px', `${placement.unit}px`);
-      root.style.setProperty('--zoom', `${placement.unit}`);
+      unit = placement.unit;
+      setUnit(unit);
       if (placement.side === 'below') {
         root.style.left = `${canvas.x}px`;
         root.style.top = `${canvas.y + canvas.height + BAR_MARGIN}px`;

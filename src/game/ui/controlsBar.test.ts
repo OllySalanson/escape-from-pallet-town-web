@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { letterShortcut } from '../input/touchShortcuts';
-import { controlsBarMarkup, keycapOf, menuOverTheGame, keyPicture, splitRoundTeam, teamFrom, type BarTeamMember } from './controlsBar';
+import { BAR_FIT_STEPS, BAR_MIN_FIT_UNIT, controlsBarMarkup, keycapOf, menuOverTheGame, keyPicture, splitRoundTeam, teamFrom, type BarTeamMember } from './controlsBar';
 
 const yard = [
   letterShortcut('L', 'LOOK'),
@@ -95,5 +96,30 @@ describe('the controls bar under a full-screen menu', () => {
 
   it('leaves a fight to dim the raid keys rather than take them away', () => {
     expect(menuOverTheGame([paused(harbour), running({ dimsTouchTray: true })])).toBe(false);
+  });
+});
+
+describe('the controls bar short of room', () => {
+  // What each step does is the stylesheet's, so it is read as text here.
+  const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+  const rulesFor = (step: string): string[] =>
+    [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, selector]) => selector.includes('.controls-bar') && selector.includes(`.${step}`)).map(([rule]) => rule);
+
+  it('gives up its gaps, the SETTINGS and HELP words, its pixel, the team\'s spacing and last a second row, in that order', () => {
+    expect(BAR_FIT_STEPS).toEqual(['is-tight', 'is-tighter', 'is-tightest', 'is-wrapped']);
+    expect(BAR_MIN_FIT_UNIT).toBe(2);
+    for (const step of BAR_FIT_STEPS) {
+      expect(rulesFor(step), step).not.toEqual([]);
+    }
+  });
+
+  it('never hides a key\'s word or picture at any step (the captain, 28 Nov 2026: "Please revert this menu bar to the old version")', () => {
+    for (const step of BAR_FIT_STEPS) {
+      for (const rule of rulesFor(step).filter((each) => /display:\s*none/.test(each))) {
+        const selector = rule.slice(0, rule.indexOf('{'));
+        expect(selector, rule).not.toMatch(/item-icon/);
+        expect(selector.split(',').every((each) => !each.includes('.cb-word') || /cb-settings|cb-help/.test(each)), rule).toBe(true);
+      }
+    }
   });
 });
