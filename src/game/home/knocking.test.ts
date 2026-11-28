@@ -8,6 +8,7 @@ import {
   notYoursLine,
   visitWelcomeLines,
   visitorThingName,
+  withThoseAbout,
 } from './knocking';
 
 const AMY = '22222222-2222-4222-8222-222222222222';
@@ -58,5 +59,34 @@ describe('knocking on a door', () => {
     expect(visitorThingName('YOUR BED', 'OLLY')).toBe("OLLY'S BED");
     expect(visitorThingName('THE TELLY', 'OLLY')).toBe('THE TELLY');
     expect(visitorThingName('MY PC', 'OLLY')).toBe("OLLY'S PC");
+  });
+});
+
+describe('the knock list and everybody walking about', () => {
+  const CAL = '44444444-4444-4444-8444-444444444444';
+
+  // The database lists at most two hundred houses, in first and then by name,
+  // so a player walking about in front of you could be cut off the end of it.
+  it('puts back a player walking about that the list left out, in the list order', () => {
+    const listed = [
+      { id: AMY, name: 'AMY', atHome: true },
+      { id: BOB, name: 'BOB', atHome: false },
+    ];
+    expect(withThoseAbout(listed, [{ id: CAL, name: 'ABE', atHome: false }]).map((house) => house.name)).toEqual([
+      'AMY',
+      'ABE',
+      'BOB',
+    ]);
+    expect(withThoseAbout(listed, [{ id: CAL, name: 'ZED', atHome: true }]).map((house) => house.name)).toEqual([
+      'AMY',
+      'ZED',
+      'BOB',
+    ]);
+  });
+
+  it('lists a player once, as the database has them, when they are walking about and on the list', () => {
+    const listed = [{ id: AMY, name: 'AMY', atHome: true }];
+    expect(withThoseAbout(listed, [{ id: AMY, name: 'AMY', atHome: false }])).toBe(listed);
+    expect(withThoseAbout([], [])).toEqual([]);
   });
 });

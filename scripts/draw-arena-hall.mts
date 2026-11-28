@@ -1148,28 +1148,57 @@ const BRASS_DARK: Rgb = [136, 88, 32];
 const BRASS_SHADE: Rgb = [88, 56, 24];
 const TELESCOPE_OUTLINE: Rgb = [32, 24, 24];
 
-/** The brass plate let into the floor where a player stands to look: a bright ring, flat metal, and a boss in the middle. */
-function paintTelescopePlate({ stance }: ArenaTelescope): void {
-  const midX = stance.x * ARENA_TILE + 8;
-  const midY = stance.y * ARENA_TILE + 9;
-  for (let y = midY - 7; y <= midY + 7; y += 1) {
-    for (let x = midX - 8; x <= midX + 8; x += 1) {
-      const away = Math.hypot((x + 0.5 - midX) / 8, (y + 0.5 - midY) / 6.5);
-      if (away > 1) {
+const STEP_TOP: Rgb = [152, 104, 56];
+const STEP_SEAM: Rgb = [96, 64, 40];
+
+/**
+ * The worn wooden step the telescope stands on, reaching forward over the tile
+ * a player stands on to look: the tripod's feet on its back half, the spot to
+ * stand on its front, so the place to look from is part of the telescope and not
+ * a plate on the floor beside it. Planks run across, worn pale in the middle where
+ * people stand, a brass edge along the front that catches the light, and a riser
+ * below that in shade. It took the captain ages to find a telescope once, so the
+ * step is as plain to see as the plate it replaced was.
+ */
+function paintTelescopeStep({ tile, stance }: ArenaTelescope): void {
+  const midX = tile.x * ARENA_TILE + 8;
+  const left = midX - 12;
+  const right = midX + 12;
+  const top = tile.y * ARENA_TILE + 8;
+  const edge = stance.y * ARENA_TILE + 11;
+  const bottom = edge + 3;
+  for (let y = top; y <= bottom; y += 1) {
+    for (let x = left; x <= right; x += 1) {
+      // The back corners cut, so the step reads as a board rather than a box.
+      const corner = y === top && (x === left || x === right);
+      if (corner) {
         continue;
       }
-      // The light from the top left, moved along the brass a step at a time.
-      const lit = x - midX + (y - midY) < -1;
-      if (away > 0.84) {
-        ground.set(x, y, TELESCOPE_OUTLINE);
-      } else if (away > 0.62) {
-        ground.set(x, y, lit ? BRASS_LIGHT : GOLD_DARK);
-      } else if (away > 0.2) {
-        ground.set(x, y, lit ? BRASS_DARK : BRASS_SHADE);
+      let ink: Rgb;
+      if (y === top || x === left || x === right || y === bottom) {
+        ink = TELESCOPE_OUTLINE;
+      } else if (y === edge - 1) {
+        ink = x === left + 1 || x - midX + 4 < 0 ? BRASS_LIGHT : GOLD;
+      } else if (y === edge) {
+        ink = GOLD_DARK;
+      } else if (y > edge) {
+        ink = x === left + 1 ? WOOD_LIGHT : WOOD;
+      } else if (y === top + 1 || x === left + 1) {
+        ink = STEP_TOP;
+      } else if ((y - top) % 4 === 0) {
+        ink = STEP_SEAM;
       } else {
-        ground.set(x, y, GOLD);
+        // Worn paler where feet go, under the eyepiece and in front of the tripod.
+        const worn = y > stance.y * ARENA_TILE + 1 && Math.abs(x - midX) < 6 && dithered(0.5, x, y);
+        ink = worn ? STEP_TOP : WOOD_LIGHT;
       }
+      ground.set(x, y, ink);
     }
+  }
+  // Brass nails at the ends of each plank.
+  for (let y = top + 2; y < edge - 1; y += 4) {
+    ground.set(left + 2, y, GOLD);
+    ground.set(right - 2, y, GOLD_DARK);
   }
 }
 
@@ -1182,12 +1211,13 @@ function paintTelescopePlate({ stance }: ArenaTelescope): void {
  */
 function paintTelescope(telescope: ArenaTelescope): void {
   const { tile, side } = telescope;
-  paintTelescopePlate(telescope);
+  paintTelescopeStep(telescope);
   const top = tile.y * ARENA_TILE;
   const foot = top + ARENA_TILE - 1;
   const midX = tile.x * ARENA_TILE + 8;
   const put = stationPut(top);
-  stationShadow(midX - 8, midX + 9, foot);
+  // The step casts the shadow now, from its own front edge.
+  stationShadow(midX - 12, midX + 13, telescope.stance.y * ARENA_TILE + 14);
   // The tripod: three legs from the head, the light from the top left.
   const headY = foot - 27;
   const leg = (toX: number, toY: number): void => {

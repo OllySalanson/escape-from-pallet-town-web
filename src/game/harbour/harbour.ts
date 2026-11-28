@@ -6,7 +6,7 @@ import type { PackItemId } from '../items/items';
 import type { DressedLook } from '../look/look';
 import { AWAY_GRACE_MS, HarbourLink, LEAVE_AFTER_MS, type HarbourWire, type NamedFigure } from './harbourLink';
 import { housePlace, type HarbourPlace, type SHARED_HARBOUR_ROOMS } from './harbourProtocol';
-import { loadPlayerName } from '../console/playerName';
+import { giveUpPlayerName, loadPlayerName } from '../console/playerName';
 import type { PlayerSignIn } from '../maker/playerSignIn';
 import { requestedTestMode } from '../dev/testMode';
 import { HouseDoor } from './houseDoor';
@@ -194,15 +194,23 @@ export class HarbourSession {
 }
 
 /**
- * Where the device remembers which name it last wrote, for which player. Its
- * own key since names started again (`names/`), so nothing written before is
- * believed.
+ * Where the device remembers which name it last wrote, for which player. A new
+ * key whenever what was kept under the old one cannot be believed: v2 when
+ * names started again (`names/`), and v3 because v2 was also kept when the
+ * database answered 'taken' - somebody else has that name - so a player whose
+ * name was taken believed they had a house, walked about as seen in their own
+ * game, and were on nobody's knock list (28 Nov 2026).
  */
-export const HOUSE_WRITTEN_KEY = 'escape-from-pallet-town.harbour.house.v2';
+export const HOUSE_WRITTEN_KEY = 'escape-from-pallet-town.harbour.house.v3';
 
 /** Remembers that this player's house is written under this name, so walking about never writes it again. */
 export function rememberHouseWritten(playerId: string, name: string): void {
   keepWritten(`${playerId}:${name}`);
+}
+
+/** Whether this device has written this player's house under this name. */
+export function houseWritten(playerId: string, name: string): boolean {
+  return readWritten() === `${playerId}:${name}`;
 }
 
 /**
@@ -238,15 +246,25 @@ export function liveIdentity(how: LiveSignIn): HarbourIdentity {
         if (!me) {
           return null;
         }
-        const written = `${me}:${name}`;
-        if (readWritten() === written) {
+        if (houseWritten(me, name)) {
           return me;
         }
-        const { error } = await (await supabase()).rpc('name_my_house', { player_name: name });
+        const { data, error } = await (
+          await supabase()
+        ).rpc('name_my_house', { player_name: name });
+        if (error?.code === '22023' || (!error && data === 'taken')) {
+          // Not this player's name: somebody else's house has it, or the rules
+          // no longer allow it. Seen under it, they would stand in their own
+          // game with no house on anybody's knock list, so they only watch,
+          // and the name is given up to be asked again at a calm moment -
+          // never here, mid-walk (`giveUpPlayerName`).
+          giveUpPlayerName(name);
+          return null;
+        }
         if (error) {
           return null;
         }
-        keepWritten(written);
+        rememberHouseWritten(me, name);
         return me;
       } catch {
         // No answer: the harbour watches, as it does for anybody not signed in.
@@ -280,10 +298,34 @@ function keepWritten(value: string): void {
 /** The name a tab of the local stand-in plays under: the test's, else this device's. */
 export const LOCAL_NAME_KEY = 'eptw-harbour-local-name';
 
-/** The local stand-in's identity: one id per tab, never a sign-in. */
+/**
+ * The names a test lists as somebody else's, comma-separated, for the local
+ * stand-in (`names/nameService.ts` reads it too).
+ */
+export const LOCAL_TAKEN_KEY = 'eptw-names-local-taken';
+
+/** Whether the local stand-in's test says somebody else has this name. */
+export function locallyTaken(name: string): boolean {
+  try {
+    return (window.sessionStorage.getItem(LOCAL_TAKEN_KEY) ?? '')
+      .split(',')
+      .some((each) => each.trim().toUpperCase() === name.toUpperCase());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The local stand-in's identity: one id per tab, never a sign-in - and, as the
+ * database does, nobody under a name the test says is somebody else's.
+ */
 export function localIdentity(): HarbourIdentity {
   return {
-    seenAs() {
+    seenAs(name) {
+      if (locallyTaken(name)) {
+        giveUpPlayerName(name);
+        return Promise.resolve(null);
+      }
       const key = 'eptw-harbour-local-id';
       let id = window.sessionStorage.getItem(key);
       if (!id) {

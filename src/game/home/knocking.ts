@@ -78,6 +78,29 @@ function houseRows(houses: readonly HarbourHouse[]): string {
 
 export const KNOCK_TROUBLE = "The harbour isn't answering. Try again in a moment.";
 
+/**
+ * The knock list, with everybody walking about the harbour right now on it.
+ * The database lists houses (`harbour_houses`: at home first, then by name,
+ * at most two hundred), and a player stood in front of you is somebody you
+ * can see has one - the harbour draws only a player the database has a name
+ * for, hidden and blocked houses left out the same way - so one the list cut
+ * off is put back, in the list's own order: in first, then by name.
+ */
+export function withThoseAbout(
+  houses: readonly HarbourHouse[],
+  about: readonly HarbourHouse[],
+): readonly HarbourHouse[] {
+  const listed = new Set(houses.map((house) => house.id));
+  const missing = about.filter((house) => !listed.has(house.id));
+  if (missing.length === 0) {
+    return houses;
+  }
+  return [...houses, ...missing].sort(
+    (a, b) =>
+      Number(b.atHome) - Number(a.atHome) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+  );
+}
+
 /** What the screen says when a knock is not answered with a yes. */
 export function knockOutcomeLine(name: string, outcome: Exclude<KnockOutcome, 'knocking'> | Exclude<KnockState, 'waiting' | 'in'>): string {
   switch (outcome) {

@@ -1,11 +1,12 @@
 import type Phaser from 'phaser';
-import type { HouseService } from '../harbour/houseService';
+import type { HarbourHouse, HouseService } from '../harbour/houseService';
 import {
   KNOCK_ASK_EVERY_MS,
   KNOCK_TROUBLE,
   KNOCK_WAIT_MS,
   knockOutcomeLine,
   knockScreenMarkup,
+  withThoseAbout,
   type KnockView,
 } from '../home/knocking';
 import { MenuOverlay } from './MenuOverlay';
@@ -37,6 +38,8 @@ export function openKnockScreen(
   nudge: (owner: string, gone?: string) => void,
   onDone: (letIn: LetIn | null) => void,
   panel?: SidePanelView,
+  /** Everybody walking about the harbour now, by the names on their doors: on the list whatever its cap (`withThoseAbout`). */
+  about: () => readonly HarbourHouse[] = () => [],
 ): MenuOverlay {
   let settled = false;
   let view: KnockView = { kind: 'asking' };
@@ -83,7 +86,11 @@ export function openKnockScreen(
         if (settled || knockingOn) {
           return;
         }
-        view = { kind: 'houses', houses, ...(status ? { status } : {}) };
+        view = {
+          kind: 'houses',
+          houses: withThoseAbout(houses, about()),
+          ...(status ? { status } : {}),
+        };
         render();
       },
       () => {

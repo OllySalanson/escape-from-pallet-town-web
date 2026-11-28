@@ -364,13 +364,13 @@ import { isHomeRoom, ownedFurniture, type Placement } from '../home/arrangement'
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
 import type { ChestPokemonSceneData } from './ChestPokemonScene';
 import { DecorateMode, type DecorateHost } from '../base/decorateMode';
-import { loadPlayerName } from '../console/playerName';
+import { givenUpPlayerName, loadPlayerName } from '../console/playerName';
 import { houseTitle } from '../home/houseName';
 import { openNameScreen } from '../ui/PlayerNameOverlay';
 import { nameService } from '../names/nameService';
 import { harbour, harbourHouses, type HarbourWhere } from '../harbour/harbour';
 import { HouseVisitWatch } from '../harbour/houseVisit';
-import type { KnockAtTheDoor } from '../harbour/houseService';
+import type { HarbourHouse, KnockAtTheDoor } from '../harbour/houseService';
 import { houseSnapshot, readHouseSnapshot } from '../home/houseSnapshot';
 import {
   KNOCK_SIGN_LINE,
@@ -407,7 +407,7 @@ import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
 import { favourEntries } from '../hub/favourList';
-import { SHARED_HARBOUR_ROOMS } from '../harbour/harbourProtocol';
+import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
 import { HarbourFigures } from '../base/harbourFigures';
 import { OWN_SPEAKER, harbourTalk } from '../base/harbourTalk';
 import { SpeechBubble } from '../base/speechBubble';
@@ -1023,7 +1023,7 @@ export class BaseScene extends Phaser.Scene {
   private archReady = false;
   private runnerWayMarks: RunnerWayMarks | null = null;
   private wayMarkMs = 0;
-  /** The name a new game was not stopped for, to be asked once the first raid has come home. */
+  /** The name a new game was not stopped for, asked each time a raid comes home until there is one. */
   private nameDue = false;
   /** The ball the question in the box is about. */
   private askedBall: StarterSpeciesId | null = null;
@@ -1672,7 +1672,10 @@ export class BaseScene extends Phaser.Scene {
       this.tellThePractice(data.practice);
     }
     if (this.arena && data.arrival === 'raid') {
-      this.nameDue = nameService() !== null && !isPlaytestRun() && houseName() === null && raidsDeployed(this.savedGame.raidProgress) === 1;
+      // Every raid home asks a player who has no name yet, not only the first:
+      // LATER only puts it off, so nobody stays nameless - and off every knock
+      // list - by pressing it once.
+      this.nameDue = nameService() !== null && !isPlaytestRun() && houseName() === null && raidsDeployed(this.savedGame.raidProgress) >= 1;
       this.crowdHeardFrom(data.raidMood);
       if (data.closeCall) {
         this.hallSign ??= new PlaceNameSign(this);
@@ -6845,9 +6848,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Home from the first raid, somebody now knows what the stands are for: the name
-   * a new game was not stopped for is asked here, once the hall has finished with
-   * them, and LATER is an answer (`hub/firstRaid.ts`).
+   * Home from a raid, somebody now knows what the stands are for: the name a new
+   * game was not stopped for is asked here, once the hall has finished with
+   * them (`hub/firstRaid.ts`). LATER is an answer for this raid only, and the
+   * next one home asks again, until there is a name.
    */
   private askTheNameOnceHome(): void {
     if (!this.nameDue || this.fogLift || this.crowdLookMs > 0 || this.dialogBox.visible || this.namePrompt || this.arenaPanel) {
@@ -6855,7 +6859,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.nameDue = false;
     this.standStill();
-    this.namePrompt = openNameScreen(this, { where: 'first-raid', service: nameService() }, (end) => {
+    this.namePrompt = openNameScreen(this, { where: 'first-raid', service: nameService(), takenName: givenUpPlayerName() }, (end) => {
       this.nameScreenEnded();
       if (typeof end === 'object') {
         this.takeTheName(end.name);
@@ -7170,7 +7174,7 @@ export class BaseScene extends Phaser.Scene {
             return;
           }
           this.standStill();
-          this.namePrompt = openNameScreen(this, { where: 'home', service: nameService() }, (end) => {
+          this.namePrompt = openNameScreen(this, { where: 'home', service: nameService(), takenName: givenUpPlayerName() }, (end) => {
             this.nameScreenEnded();
             if (typeof end === 'object') {
               this.takeTheName(end.name);
@@ -7205,6 +7209,7 @@ export class BaseScene extends Phaser.Scene {
       (letIn) => this.knocked(letIn),
       // This scene goes on running under it, so its own frame moves the view.
       { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      () => playersAbout(harbour()?.link.othersPresent()),
     );
   }
 
@@ -8624,6 +8629,20 @@ const TALK_SKIP_HINT = '[ESC] SKIP';
  * stairs and the first-raid hall would ask again.
  */
 let nameThisSitting: string | null = null;
+
+/**
+ * Everybody else walking about the harbour, as the knock list shows a house:
+ * in if they are standing in their own (`housePlace`), out anywhere else.
+ */
+function playersAbout(
+  present: ReadonlyMap<string, { readonly name: string; readonly place: HarbourPlace }> | undefined,
+): HarbourHouse[] {
+  return [...(present ?? [])].map(([id, { name, place }]) => ({
+    id,
+    name,
+    atHome: place === housePlace(id) || place === housePlace(id, true),
+  }));
+}
 
 /** The player's name: the device's, else this sitting's. */
 function houseName(): string | null {
