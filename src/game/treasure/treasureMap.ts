@@ -398,7 +398,7 @@ export function chartBoardNote(hunt: TreasureHunt): string {
  * kit put every piece in the vault (`dev/playtestKit.ts`), so nobody thinks
  * they found them. Said once, on the way to the question.
  */
-export const PLAYTEST_PIECES_LINE = `PLAYTEST: your kit holds all ${NUMBER_WORDS[CHART_PIECES.length]} pieces. Pin each one, then go and dig.`;
+export const PLAYTEST_PIECES_LINE = `EXPLORER RUN: your kit holds all ${NUMBER_WORDS[CHART_PIECES.length]} pieces. Pin each one, then go and dig.`;
 
 /** What is said as the chest is opened and its contents handed over, a box a line. */
 export function chestOpenedLines(names: (itemId: ItemId) => string, pokemonName: string = CHEST_POKEMON.speciesId.toUpperCase()): readonly string[] {

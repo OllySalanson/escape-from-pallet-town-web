@@ -297,6 +297,18 @@ export const SOUND_EFFECTS = {
       tri(88, 0.08, 0.06, 0.44),
     ],
   },
+  firework: {
+    channel: 'world',
+    moment: 'A firework bursting over the yard, when every gym in the vale is beaten',
+    // A crack, then the crackle of sparks falling away in short ticks of high noise.
+    tones: [
+      noise(2400, 0.08, 0.07),
+      sweep(noise(1600, 0.3, 0.04, 0.05), 700),
+      noise(4200, 0.02, 0.03, 0.18),
+      noise(3900, 0.02, 0.03, 0.27),
+      noise(4400, 0.02, 0.025, 0.37),
+    ],
+  },
   ledgeHop: {
     channel: 'world',
     moment: 'Going over a ledge - the one route on a map the hunter cannot follow',
@@ -776,6 +788,22 @@ export const SOUND_EFFECTS = {
     // note, shorter and lower than the contract's, because it closes a little
     // thing rather than a job.
     tones: [sq(784, 0.06, 0.055), sq(1047, 0.06, 0.055, 0.07), tri(1568, 0.32, 0.06, 0.14), tri(523, 0.32, 0.045, 0.14)],
+  },
+  everyGymBeaten: {
+    channel: 'fanfare',
+    moment: "Every gym in the vale beaten: the badges rise over the player's head in the yard",
+    // The contract's rising run taken a step further and held, under a long
+    // bell: the biggest thing the harbour says, so the longest fanfare in it.
+    tones: [
+      sq(523, 0.09, 0.06),
+      sq(659, 0.09, 0.06, 0.1),
+      sq(784, 0.09, 0.06, 0.2),
+      sq(1047, 0.12, 0.065, 0.3),
+      sq(784, 0.08, 0.06, 0.46),
+      sq(1047, 0.4, 0.07, 0.56),
+      tri(262, 0.4, 0.05, 0.56),
+      tri(1568, 0.4, 0.04, 0.56),
+    ],
   },
   contractBanked: {
     channel: 'fanfare',

@@ -190,8 +190,8 @@ try {
     const base = `${GAME}.scene.getScene('base')`;
     const captions = () =>
       evaluate(`${base}.worldLabels.filter((label) => label.visible).map((label) => label.label.text)`).catch(() => []);
-    const plate = await evaluate(`${base}.children.list.some((child) => child.type === 'Text' && child.text === 'PLAYTEST')`);
-    report('no PLAYTEST plate nailed over the board', !plate);
+    const plate = await evaluate(`${base}.children.list.some((child) => child.type === 'Text' && child.text === 'EXPLORER')`);
+    report('no EXPLORER plate nailed over the board', !plate);
     // Stood a step below the board, facing it: its caption speaks.
     await evaluate(`${base}.goTo({ savedGame: ${base}.freshGame(), at: { x: 18, y: 15 } }, 'confirm')`);
     await sleep(2500);

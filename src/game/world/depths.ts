@@ -86,3 +86,10 @@ export const INTERIOR_DIM_DEPTH = 1.55;
  * screen rather than the map - the corner chips and the dialogue box.
  */
 export const AREA_DARK_DEPTH = 2.9;
+
+/**
+ * The yard's celebration for every gym beaten (`base/everyGymBeatenView.ts`):
+ * the badges over the player's head and the fireworks in the sky, over the
+ * roofs and the rain and under the dark round a place and the dialogue box.
+ */
+export const CHEER_DEPTH = 2.75;

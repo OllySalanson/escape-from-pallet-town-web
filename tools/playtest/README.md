@@ -450,7 +450,7 @@ two raids walks into Oak's Lab between them - `raid.mjs` does.
 
 `?playtest` on the address goes straight into the explorer run (resumed if
 there is one), with the kit `src/game/dev/playtestKit.ts` gives it: boxes of
-Pokémon every harbour game is played with, and 5,000 tickets. The PLAYTEST
+Pokémon every harbour game is played with, and 5,000 tickets. The EXPLORER
 BOARD on the lawn by the landing (`src/game/dev/playtestBoard.ts`) goes to any
 room or part of the harbour, sets the hour, starts a new day and opens any
 game, so a driver can click a `[data-board-row]` rather than walk.

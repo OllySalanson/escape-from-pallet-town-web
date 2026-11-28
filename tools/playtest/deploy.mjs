@@ -368,7 +368,7 @@ export function deployOptions(args) {
  */
 export async function startExplorerRun(page, { press, until }) {
   const question = `${GAME}?.scene.getScene('title')?.menu?.question`;
-  const asked = `${question} === 'PLAYTEST RUN'`;
+  const asked = `${question} === 'EXPLORER RUN'`;
   // A browser with no explorer save is told what the sandbox is first
   // (`sandboxMenu`, cursor on BACK), and EXPLORE IT is above it.
   const told = `${question} === 'A SANDBOX, NOT THE GAME'`;

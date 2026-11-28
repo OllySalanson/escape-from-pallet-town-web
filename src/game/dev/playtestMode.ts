@@ -114,13 +114,13 @@ export function setTryItRules(walk: boolean): void {
 export const PLAYTEST_RAID_DURATION_MS = 8 * 60 * 60 * 1000;
 
 /** What the raid clock chip says instead of counting eight hours down. */
-export const PLAYTEST_CLOCK_LABEL = 'PLAYTEST';
+export const PLAYTEST_CLOCK_LABEL = 'EXPLORER';
 
 /** How much faster a held shift walks. A tile is 150ms, so this is 50ms. */
 export const PLAYTEST_RUN_DIVISOR = 3;
 
 /** Said wherever a screen has to make clear which of the two games this is. */
-export const PLAYTEST_PLACE_LABEL = 'Playtest';
+export const PLAYTEST_PLACE_LABEL = 'Explorer run';
 
 /**
  * Whether the address asks to go straight into the explorer run (`?playtest`),

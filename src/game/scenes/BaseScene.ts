@@ -295,6 +295,9 @@ import { ArenaView } from '../base/arenaView';
 import { roundTheYardStair, SLIDE_AFTER_MS, slideRound } from '../base/arenaWalk';
 import { ValeOverviewView } from '../base/valeOverviewView';
 import { SeaTelescopeView } from '../base/seaTelescopeView';
+import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
+import { EveryGymBeatenView } from '../base/everyGymBeatenView';
+import { vaultOf } from '../hub/nextStep';
 import { turnBehind } from '../base/seaTelescope';
 import { wayInCards } from '../base/wayInCard';
 import { isNightRaid } from '../world/nightRaids';
@@ -891,6 +894,8 @@ export class BaseScene extends Phaser.Scene {
   private telescope: ValeOverviewView | null = null;
   /** Somebody's eye to THE POINT's coin telescope, out over the sea (`base/seaTelescopeView.ts`). */
   private seaGlass: SeaTelescopeView | null = null;
+  /** The yard's fireworks for every gym in the vale beaten, while they are up (`base/everyGymBeaten.ts`). */
+  private cheer: EveryGymBeatenView | null = null;
   /** The way in the player is stood over, or has under the cursor. */
   private aimed: RimLanding | null = null;
   /** The rail tile whose way in has had its say: a way in chosen from here stays chosen until a step is taken. */
@@ -1156,6 +1161,8 @@ export class BaseScene extends Phaser.Scene {
       telescope: this.telescope?.describeForTest() ?? null,
       // THE POINT's coin telescope, while somebody is looking out to sea through it.
       seaTelescope: this.seaGlass?.describeForTest() ?? null,
+      // The yard's fireworks for every gym beaten, while they are up.
+      cheer: this.cheer?.describeForTest() ?? null,
       // THE BOLTHOLE while it is being decorated: what is in hand, and why it will not go down.
       decorating: this.decor?.describeForTest() ?? null,
       near: {
@@ -1365,6 +1372,7 @@ export class BaseScene extends Phaser.Scene {
     this.arenaPanel = null;
     this.telescope = null;
     this.seaGlass = null;
+    this.cheer = null;
     this.aimed = null;
     this.portal = null;
     this.jumpScroll = null;
@@ -1584,6 +1592,8 @@ export class BaseScene extends Phaser.Scene {
       this.namePrompt = null;
       this.seaGlass?.destroy();
       this.seaGlass = null;
+      this.cheer?.destroy();
+      this.cheer = null;
       // Through a door the harbour hears where the player is again in a moment;
       // to a menu or a raid, it says they are not standing anywhere.
       harbour()?.away();
@@ -1690,6 +1700,8 @@ export class BaseScene extends Phaser.Scene {
       this.say(data.said, speaker ? [speaker] : [], turnsToYou);
     } else if (turnsToYou) {
       turnsToYou();
+    } else if (!room && !this.visit && !isPlaytestRun() && everyGymBeatenDue(this.savedGame.raidProgress)) {
+      this.beginCheer();
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
       this.say(FIRST_WORDS.moved.lines, []);
@@ -1834,6 +1846,11 @@ export class BaseScene extends Phaser.Scene {
     if (this.seaGlass) {
       this.closePhrases();
       this.advanceSeaGlass(deltaMs);
+      return;
+    }
+
+    if (this.cheer && this.advanceCheer(deltaMs)) {
+      this.closePhrases();
       return;
     }
 
@@ -2418,6 +2435,51 @@ export class BaseScene extends Phaser.Scene {
       Math.round(this.player.x) - Math.round(this.cameraOffset.x) - Math.floor(camera.width / 2),
       Math.round(this.player.y) - Math.round(this.cameraOffset.y) - Math.floor(camera.height / 2),
     );
+  }
+
+  /**
+   * Every gym in the vale beaten, the first time out in the yard after: the
+   * badges rise over the player and fireworks go up, then Oak comes on the
+   * radio (`base/everyGymBeaten.ts`). Heard as it starts, so a reload is never
+   * shown it twice.
+   */
+  private beginCheer(): void {
+    this.hearFirstWords('gymsBeaten');
+    this.standStill();
+    this.cheer = new EveryGymBeatenView(
+      this,
+      valeBadges(),
+      () => ({ x: this.player.x + this.player.displayWidth / 2, y: this.player.y + 3 }),
+      this.still,
+    );
+  }
+
+  /**
+   * A frame of the celebration. Answers whether it still holds the player:
+   * until Oak speaks it does, and then his box does, with the badges kept up
+   * over the player's head until it is put away.
+   */
+  private advanceCheer(deltaMs: number): boolean {
+    const cheer = this.cheer!;
+    // Read for a skip only until Oak speaks: a press read here is spent, and
+    // after that every press is his box's.
+    const cut = !cheer.hasSpoken && cheer.listening && (this.isInteractionPressed() || this.anyKeyPressed());
+    if (cheer.advance(deltaMs, cut)) {
+      const lines = everyGymBeatenLines(this.savedGame.raidProgress, vaultOf(this.savedGame.stash));
+      this.say(lines, [], () => this.endCheer());
+      return true;
+    }
+    if (cheer.hasSpoken && !this.dialogBox.visible) {
+      // Oak's box is put away, whatever was said after it.
+      this.endCheer();
+      return false;
+    }
+    return !cheer.hasSpoken;
+  }
+
+  private endCheer(): void {
+    this.cheer?.destroy();
+    this.cheer = null;
   }
 
   /** Stands the player still, facing the way they are facing, for something that has taken over. */
