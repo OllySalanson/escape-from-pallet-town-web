@@ -299,7 +299,7 @@ import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { EveryGymBeatenView } from '../base/everyGymBeatenView';
 import { vaultOf } from '../hub/nextStep';
-import { turnBehind } from '../base/seaTelescope';
+import { seaHourAt, turnBehind } from '../base/seaTelescope';
 import { wayInCards } from '../base/wayInCard';
 import { isNightRaid } from '../world/nightRaids';
 import { ArenaFurniture } from '../base/arenaFurniture';
@@ -2551,7 +2551,7 @@ export class BaseScene extends Phaser.Scene {
     this.showHint('');
     audioManager.play('select');
     this.seaGlass = new SeaTelescopeView(this, {
-      light: windowLight(new Date()),
+      hour: seaHourAt(new Date()),
       turn: turnBehind(this.facing),
       still: this.still,
       figure: {

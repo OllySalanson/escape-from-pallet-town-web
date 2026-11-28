@@ -1,6 +1,6 @@
+import { playtestHour } from '../dev/playtestClock';
 import { getSpeciesById } from '../pokemon/species';
-import type { WildEncounterEntry } from '../pokemon/encounters';
-import { DEEP_WATER_SLOTS, FISHING_WATER_SLOTS } from '../world/generated/fishingWaters';
+import { isDawn, windowLight } from './homeClock';
 
 /**
  * THE POINT's coin telescope, looked through (`seaTelescopeView.ts` draws it).
@@ -8,14 +8,16 @@ import { DEEP_WATER_SLOTS, FISHING_WATER_SLOTS } from '../world/generated/fishin
  * Faced from the walk behind it, the camera comes down out of the sky, swings
  * round behind the player's head, and goes in through the eyepiece: a round of
  * glass over the open sea, panned with the arrows and zoomed with Z or the
- * wheel. Out on the water are the Pokémon that live in the harbour's sea - the
- * sea's own FireRed slots, every rod's and surfing's (`DEEP_WATER_SLOTS`), so
- * nothing is out there that the water does not hold - swimming, leaping,
- * bobbing, breaching, small in the distance. The Super Rod's kinds are the far
- * ones, out by the horizon, and only show with the glass zoomed in. Held in the
- * middle of the glass, close enough, for a moment, a kind is SEEN in the
- * Pokédex (`SaveManager.registerSeen`), as a fight's first sight of it would
- * be - never owned.
+ * wheel. Out on the water is the life of Kanto's sea and coast by the hour of
+ * the player's own clock (`SEA_LIFE`, `seaHourAt`) - the harbour's own water's
+ * FireRed slots at every hour, and the sea routes', the Seafoam Islands' and the
+ * Sevii shores' kinds beside them - swimming, leaping, bobbing, breaching,
+ * sitting on rocks, small in the distance; and now and then something flies
+ * across the sky behind it (`SKY_LIFE`). The far ones, out by the horizon and
+ * up in the sky, only count with the glass zoomed in. Held in the middle of
+ * the glass, close enough, for a moment, a kind is SEEN in the Pokédex
+ * (`SaveManager.registerSeen`), as a fight's first sight of it would be - never
+ * owned.
  *
  * Everything here is a pure function of the clock and a roll, so the view only
  * draws it, and the tests ask it directly.
@@ -32,48 +34,102 @@ export type SeaMotion =
   /** Long under, then up out of the sea in one go and down again with a great splash. */
   | 'breach'
   /** On a rock out in the water, side-stepping. */
-  | 'perch';
+  | 'perch'
+  /** Across the sky on still wings, rising and falling a little. */
+  | 'glide'
+  /** Across the sky in a hurry, jinking up and down as it goes. */
+  | 'flutter';
 
 /**
- * What each kind the sea holds does out there. A kind the generated slots add
- * fails `seaTelescope.test.ts` until it has a row.
+ * Where a sighting is: the near water, the far by the horizon, or the sky
+ * behind it all.
  */
-export const SEA_MOTIONS: Readonly<Record<string, SeaMotion>> = {
-  tentacool: 'drift',
-  psyduck: 'drift',
-  magikarp: 'leap',
-  horsea: 'bob',
-  seadra: 'bob',
-  shellder: 'bob',
-  krabby: 'perch',
-  gyarados: 'breach',
-};
+export type SeaBand = 'near' | 'far' | 'sky';
 
-/** Where a sighting is out on the water: the near water, or the far by the horizon. */
-export type SeaBand = 'near' | 'far';
+/**
+ * The hour the sea is looked at in, by the player's own clock: the harbour's
+ * three lights (`windowLight`) with the morning told from the evening - the
+ * dawn's twilight and the first hours of the day after it, until ten - so each
+ * of the four has its own company and its own look.
+ */
+export type SeaHour = 'morning' | 'day' | 'evening' | 'night';
+export const SEA_HOURS: readonly SeaHour[] = ['morning', 'day', 'evening', 'night'];
+/** The hour the morning ends and the day's company is out. */
+export const MORNING_ENDS_AT = 10;
 
-/** A table of what lives in a band, by FireRed's own rates. */
-interface SeaGroup {
-  readonly band: SeaBand;
-  /** How often a near sighting is from this table rather than another near one. */
-  readonly share: number;
-  readonly slots: readonly WildEncounterEntry[];
+export function seaHourAt(now: Date): SeaHour {
+  const light = windowLight(now);
+  if (light === 'night') return 'night';
+  if (light === 'dusk') return isDawn(now) ? 'morning' : 'evening';
+  // An hour set by hand on the explorer run's board is the day itself.
+  return !playtestHour() && now.getHours() < MORNING_ENDS_AT ? 'morning' : 'day';
+}
+
+/** How often a kind is out at each hour; an hour it is not named for, it is not out. */
+type HourShares = Readonly<Partial<Record<SeaHour, number>>>;
+
+/** One kind of the sea's company: where it is, what it does, and how often at which hour. */
+export interface SeaKind {
+  readonly speciesId: string;
+  readonly band: Exclude<SeaBand, 'sky'>;
+  readonly motion: SeaMotion;
+  readonly hours: HourShares;
 }
 
 /**
- * The sea's tables. Surfing and the two lower rods are the near water; the
- * Super Rod's are the far, where the big ones are and only a zoomed glass
- * finds them.
+ * Who is out on the water, by the hour. The harbour's own sea's FireRed slots
+ * (`fishingWaters.ts`: Tentacool, Magikarp, Horsea, Krabby, Shellder, Psyduck,
+ * Seadra, Gyarados) are out at every hour but the dark, and beside them the
+ * kinds FireRed puts on Kanto's sea routes (Tentacruel surfing, Kingler and
+ * Staryu on the rods), on the Seafoam Islands' shore (Slowpoke, Seel,
+ * Dewgong), and in the Sevii Islands' waters (Golduck, and a Lapras far out).
+ * Mornings are Magikarp leaping and the Slowpoke out on the rocks; the day is
+ * the busiest; the evening brings the Staryu up and the Lapras in; at night
+ * Magikarp and Psyduck are asleep, and the sea is jellyfish, stars and the big
+ * ones. `seaTelescope.test.ts` fails an hour whose company is another's.
  */
-export const SEA_GROUPS: readonly SeaGroup[] = [
-  { band: 'near', share: 2, slots: DEEP_WATER_SLOTS.sea.surfing },
-  { band: 'near', share: 1, slots: FISHING_WATER_SLOTS.sea.oldRod },
-  { band: 'near', share: 2, slots: FISHING_WATER_SLOTS.sea.goodRod },
-  { band: 'far', share: 1, slots: DEEP_WATER_SLOTS.sea.superRod },
+export const SEA_LIFE: readonly SeaKind[] = [
+  { speciesId: 'tentacool', band: 'near', motion: 'drift', hours: { morning: 2, day: 3, evening: 3, night: 3 } },
+  { speciesId: 'magikarp', band: 'near', motion: 'leap', hours: { morning: 4, day: 2, evening: 2 } },
+  { speciesId: 'psyduck', band: 'near', motion: 'drift', hours: { morning: 3, day: 2, evening: 1 } },
+  { speciesId: 'golduck', band: 'near', motion: 'drift', hours: { day: 1, evening: 1 } },
+  { speciesId: 'horsea', band: 'near', motion: 'bob', hours: { morning: 2, day: 2, evening: 2, night: 1 } },
+  { speciesId: 'shellder', band: 'near', motion: 'bob', hours: { morning: 1, day: 2, evening: 2, night: 2 } },
+  { speciesId: 'krabby', band: 'near', motion: 'perch', hours: { morning: 2, day: 3, evening: 2, night: 1 } },
+  { speciesId: 'kingler', band: 'near', motion: 'perch', hours: { day: 1, evening: 1, night: 1 } },
+  { speciesId: 'slowpoke', band: 'near', motion: 'perch', hours: { morning: 3, day: 1 } },
+  { speciesId: 'seel', band: 'near', motion: 'bob', hours: { morning: 2, evening: 1, night: 2 } },
+  { speciesId: 'staryu', band: 'near', motion: 'bob', hours: { evening: 2, night: 4 } },
+  { speciesId: 'tentacruel', band: 'far', motion: 'drift', hours: { morning: 1, day: 2, evening: 2, night: 3 } },
+  { speciesId: 'seadra', band: 'far', motion: 'bob', hours: { morning: 2, day: 2, evening: 1, night: 1 } },
+  { speciesId: 'gyarados', band: 'far', motion: 'breach', hours: { morning: 1, day: 2, evening: 2, night: 3 } },
+  { speciesId: 'dewgong', band: 'far', motion: 'drift', hours: { morning: 2, evening: 1, night: 2 } },
+  { speciesId: 'lapras', band: 'far', motion: 'drift', hours: { evening: 1, night: 1 } },
 ];
 
-/** Every kind out at sea, by species id, each once, in table order. */
-export const SEA_KINDS: readonly string[] = [...new Set(SEA_GROUPS.flatMap((group) => group.slots.map((slot) => slot.speciesId)))];
+/** One kind that crosses the sky behind the sea: how it flies, how many fly together, and when. */
+export interface SkyKind {
+  readonly speciesId: string;
+  readonly motion: Extract<SeaMotion, 'glide' | 'flutter'>;
+  /** The fewest and the most that cross together. */
+  readonly flock: readonly [number, number];
+  readonly hours: HourShares;
+}
+
+/**
+ * What flies over the sea, by the hour: Kanto's birds by day - Pidgey in a
+ * little flock, a Pidgeotto, Spearow and the Fearow they grow into, the
+ * birds of Kanto's roads in FireRed - and Zubat and a Golbat at
+ * night, out of the caves. Never a legend: a legendary bird is a raid's, crossing the vale's sky.
+ */
+export const SKY_LIFE: readonly SkyKind[] = [
+  { speciesId: 'pidgey', motion: 'glide', flock: [2, 4], hours: { morning: 3, day: 3, evening: 1 } },
+  { speciesId: 'pidgeotto', motion: 'glide', flock: [1, 1], hours: { morning: 1, day: 1, evening: 1 } },
+  { speciesId: 'spearow', motion: 'flutter', flock: [1, 3], hours: { morning: 1, day: 2, evening: 2 } },
+  { speciesId: 'fearow', motion: 'glide', flock: [1, 1], hours: { day: 1, evening: 2 } },
+  { speciesId: 'zubat', motion: 'flutter', flock: [2, 4], hours: { evening: 1, night: 3 } },
+  { speciesId: 'golbat', motion: 'flutter', flock: [1, 1], hours: { night: 1 } },
+];
 
 /** The picture the glass looks over, in its own pixels: the sea's width, the sky and the horizon. */
 export const PANORAMA = { width: 1200, height: 256, horizon: 96 } as const;
@@ -83,10 +139,10 @@ export const ZOOM_STEPS = [1, 2, 4] as const;
 export type TelescopeZoom = (typeof ZOOM_STEPS)[number];
 
 /** A front sprite's scale in each band: a whole fraction, so the closest zoom draws the near ones at a pixel a pixel. */
-export const BAND_SCALE: Readonly<Record<SeaBand, number>> = { near: 1 / 4, far: 1 / 8 };
+export const BAND_SCALE: Readonly<Record<SeaBand, number>> = { near: 1 / 4, far: 1 / 8, sky: 1 / 8 };
 
-/** The least zoom a band can be told apart at, for the glass to count it; and the far band shows at no less. */
-export const BAND_ZOOM: Readonly<Record<SeaBand, TelescopeZoom>> = { near: 2, far: 4 };
+/** The least zoom a band can be told apart at, for the glass to count it. */
+export const BAND_ZOOM: Readonly<Record<SeaBand, TelescopeZoom>> = { near: 2, far: 4, sky: 4 };
 /** The far band is not there at all below this zoom: specks too small to be anything. */
 export const FAR_SHOWS_FROM_ZOOM: TelescopeZoom = 2;
 
@@ -97,96 +153,170 @@ export const SHOWN_TO_SEE = 0.3;
 /** How far from the middle of the glass, in screen pixels past its body's edge, a sighting still counts. */
 export const SIGHTS_SLACK = 3;
 
-/** How many sightings a look has in each band. */
-export const SIGHTINGS_PER_LOOK: Readonly<Record<SeaBand, number>> = { near: 5, far: 2 };
+/** How many sightings a look has on the water in each band. */
+export const SIGHTINGS_PER_LOOK: Readonly<Record<Exclude<SeaBand, 'sky'>, number>> = { near: 12, far: 4 };
+/** No more than this many of one kind on one look, so the sea is a mix rather than two of this and two of that. */
+export const MOST_OF_A_KIND = 2;
 
-/** One Pokémon out at sea, for the length of a look. */
+/** One Pokémon out at sea or in the sky, for the length of a look. */
 export interface SeaSighting {
   readonly id: number;
   readonly speciesId: string;
   readonly dexId: number;
   readonly band: SeaBand;
   readonly motion: SeaMotion;
-  /** Where it starts across the panorama. */
+  /** Where it starts across the panorama (a flyer: the edge it comes in from). */
   readonly x: number;
-  /** How far out it is in its band, 0 the horizon and 1 the nearest water. */
+  /** How far out it is in its band, 0 the horizon and 1 the nearest water; a flyer's height, 0 the top of the sky. */
   readonly depth: number;
   /** Which way it is going: 1 east, -1 west. */
   readonly heading: 1 | -1;
   /** How far into its cycle it is at the look's first moment. */
   readonly phaseMs: number;
+  /** A flyer's moment to come in, into each round of the sky (`SKY_ROUND_MS`); 0 on the water. */
+  readonly startMs: number;
 }
 
-/** Picks one slot of a table by its FireRed rate. */
-function pickSlot(slots: readonly WildEncounterEntry[], rng: () => number): WildEncounterEntry {
-  const total = slots.reduce((sum, slot) => sum + slot.weight, 0);
+/** Picks one of `items` by its share. */
+function pickByShare<T>(items: readonly T[], share: (item: T) => number, rng: () => number): T {
+  const total = items.reduce((sum, item) => sum + share(item), 0);
   let roll = rng() * total;
-  for (const slot of slots) {
-    roll -= slot.weight;
-    if (roll < 0) return slot;
+  for (const item of items) {
+    roll -= share(item);
+    if (roll < 0) return item;
   }
-  return slots[slots.length - 1];
+  return items[items.length - 1];
 }
 
-function pickGroup(band: SeaBand, rng: () => number): SeaGroup {
-  const groups = SEA_GROUPS.filter((group) => group.band === band);
-  const total = groups.reduce((sum, group) => sum + group.share, 0);
-  let roll = rng() * total;
-  for (const group of groups) {
-    roll -= group.share;
-    if (roll < 0) return group;
-  }
-  return groups[groups.length - 1];
+/** The kinds out at `hour`, with their share then. */
+export function companyAt<T extends { readonly hours: HourShares }>(life: readonly T[], hour: SeaHour): readonly T[] {
+  return life.filter((kind) => (kind.hours[hour] ?? 0) > 0);
 }
+
+/**
+ * `count` kinds of `pool` by their shares, every kind once before any is out a
+ * second time, and none more than `MOST_OF_A_KIND`: a sea of many kinds, the
+ * commonest the likeliest to be out twice.
+ */
+function dealKinds<T extends { readonly hours: HourShares }>(pool: readonly T[], hour: SeaHour, count: number, rng: () => number): T[] {
+  const dealt: T[] = [];
+  for (let round = 0; round < MOST_OF_A_KIND && dealt.length < count; round += 1) {
+    const left = [...pool];
+    while (left.length > 0 && dealt.length < count) {
+      const kind = pickByShare(left, (each) => each.hours[hour] ?? 0, rng);
+      left.splice(left.indexOf(kind), 1);
+      dealt.push(kind);
+    }
+  }
+  return dealt;
+}
+
+const dexIdOf = (speciesId: string): number => getSpeciesById(speciesId)?.dexId ?? 0;
 
 /** The longest any motion's cycle runs, for a sighting to start anywhere in it. */
 const LONGEST_CYCLE_MS = 10_000;
 
 /**
- * What is out there on one look: a few near and a couple far, spread across the
- * whole width so panning finds them, each kind by its table's rates.
+ * What is out on the water on one look at `hour`: a sea of many kinds near and
+ * a few far, spread across the whole width so panning finds them.
  */
-export function rollSea(rng: () => number = Math.random): readonly SeaSighting[] {
-  const bands: SeaBand[] = [
-    ...Array.from({ length: SIGHTINGS_PER_LOOK.near }, () => 'near' as const),
-    ...Array.from({ length: SIGHTINGS_PER_LOOK.far }, () => 'far' as const),
-  ];
+export function rollSea(hour: SeaHour, rng: () => number = Math.random): readonly SeaSighting[] {
+  const kinds = (['near', 'far'] as const).flatMap((band) =>
+    dealKinds(
+      companyAt(SEA_LIFE, hour).filter((kind) => kind.band === band),
+      hour,
+      SIGHTINGS_PER_LOOK[band],
+      rng,
+    ),
+  );
   // Each takes a lane of the width, the lanes dealt out at random so a far one
   // can be anywhere.
-  const lanes = bands.map((_band, index) => index);
+  const lanes = kinds.map((_kind, index) => index);
   for (let index = lanes.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(rng() * (index + 1));
     [lanes[index], lanes[swap]] = [lanes[swap], lanes[index]];
   }
   // The glass opens on the middle of the sea, and something is always out there:
   // the first near one has the middle lane.
-  const middle = Math.floor(bands.length / 2);
+  const middle = Math.floor(kinds.length / 2);
   const swapWith = lanes.indexOf(middle);
   [lanes[0], lanes[swapWith]] = [lanes[swapWith], lanes[0]];
-  const laneWidth = PANORAMA.width / bands.length;
-  return bands.map((band, index) => {
-    const slot = pickSlot(pickGroup(band, rng).slots, rng);
-    const species = getSpeciesById(slot.speciesId);
-    return {
-      id: index,
-      speciesId: slot.speciesId,
-      dexId: species?.dexId ?? 0,
-      band,
-      motion: SEA_MOTIONS[slot.speciesId] ?? 'drift',
-      x: Math.round((lanes[index] + 0.2 + rng() * 0.6) * laneWidth),
-      depth: band === 'near' ? 0.3 + rng() * 0.55 : 0.05 + rng() * 0.25,
-      heading: rng() < 0.5 ? -1 : 1,
-      phaseMs: Math.floor(rng() * LONGEST_CYCLE_MS),
-    };
+  const laneWidth = PANORAMA.width / kinds.length;
+  return kinds.map((kind, index) => ({
+    id: index,
+    speciesId: kind.speciesId,
+    dexId: dexIdOf(kind.speciesId),
+    band: kind.band,
+    motion: kind.motion,
+    x: Math.round((lanes[index] + 0.2 + rng() * 0.6) * laneWidth),
+    depth: kind.band === 'near' ? 0.3 + rng() * 0.55 : 0.05 + rng() * 0.25,
+    heading: rng() < 0.5 ? -1 : 1,
+    phaseMs: Math.floor(rng() * LONGEST_CYCLE_MS),
+    startMs: 0,
+  }));
+}
+
+/**
+ * The sky's round: two crossings in every two minutes, the first a few seconds
+ * into a look, each the way back across from the round before. Now and then,
+ * not all the time: most of a look the sky is empty.
+ */
+export const SKY_ROUND_MS = 120_000;
+export const SKY_PASSES: readonly (readonly [number, number])[] = [
+  [3000, 9000],
+  [55_000, 62_000],
+];
+/** How fast each way of flying crosses the sky, in panorama pixels a second. */
+export const FLY_SPEED: Readonly<Record<'glide' | 'flutter', number>> = { glide: 28, flutter: 22 };
+/** How far past either end of the sea a flyer comes in from and goes out to. */
+export const FLY_OFF = 16;
+
+/** What crosses the sky on one look at `hour`, each one of a flock its own sighting, numbered on from `firstId`. */
+export function rollSky(hour: SeaHour, firstId: number, rng: () => number = Math.random): readonly SeaSighting[] {
+  const passes = dealKinds(companyAt(SKY_LIFE, hour), hour, SKY_PASSES.length, rng);
+  const sightings: SeaSighting[] = [];
+  passes.forEach((kind, pass) => {
+    const [from, to] = SKY_PASSES[pass];
+    const startMs = Math.round(from + rng() * (to - from));
+    const heading: 1 | -1 = rng() < 0.5 ? -1 : 1;
+    const flock = kind.flock[0] + Math.floor(rng() * (kind.flock[1] - kind.flock[0] + 1));
+    const height = 0.2 + rng() * 0.5;
+    for (let member = 0; member < flock; member += 1) {
+      sightings.push({
+        id: firstId + sightings.length,
+        speciesId: kind.speciesId,
+        dexId: dexIdOf(kind.speciesId),
+        band: 'sky',
+        motion: kind.motion,
+        x: heading > 0 ? -FLY_OFF : PANORAMA.width + FLY_OFF,
+        // A flock strung out behind its leader, a little above or below.
+        depth: Math.max(0, Math.min(1, height + (member === 0 ? 0 : (rng() - 0.5) * 0.25))),
+        heading,
+        phaseMs: Math.floor(rng() * 2000),
+        startMs: startMs + member * Math.round(350 + rng() * 500),
+      });
+    }
   });
+  return sightings;
+}
+
+/** How long a flyer takes to cross the sky. */
+export function crossingMs(motion: SeaMotion): number {
+  const speed = motion === 'flutter' ? FLY_SPEED.flutter : FLY_SPEED.glide;
+  return ((PANORAMA.width + FLY_OFF * 2) / speed) * 1000;
 }
 
 /**
  * The water's line under a sighting: the near band from a little below the
  * horizon to the foot of the glass, the far a few pixels under the horizon,
- * closer together the further out, as water in perspective is.
+ * closer together the further out, as water in perspective is; a flyer's, the
+ * line across the sky it flies on.
  */
 export function waterlineOf(band: SeaBand, depth: number): number {
+  if (band === 'sky') {
+    // Not a waterline but the line a flyer's feet are on: across the sky, clear of the horizon.
+    return Math.round(18 + depth * (PANORAMA.horizon - 40));
+  }
   if (band === 'far') {
     return Math.round(PANORAMA.horizon + 2 + depth * 6);
   }
@@ -324,6 +454,21 @@ export function poseAt(sighting: SeaSighting, ms: number): SeaPose {
       const p = (at - 9200) / 800;
       return { ...still, shown: 1 - p, lift: Math.round((1 - p) * bandPx(sighting, 6)) };
     }
+    case 'glide':
+    case 'flutter': {
+      // Across the sky, round after round, each the way back from the one before.
+      const round = Math.floor(ms / SKY_ROUND_MS);
+      const into = (ms % SKY_ROUND_MS) - sighting.startMs;
+      const hidden = { ...still, x: -FLY_OFF * 4 };
+      if (into < 0 || into > crossingMs(sighting.motion)) return hidden;
+      const heading: 1 | -1 = round % 2 === 0 ? sighting.heading : sighting.heading === 1 ? -1 : 1;
+      const speed = FLY_SPEED[sighting.motion] / 1000;
+      const from = heading > 0 ? -FLY_OFF : PANORAMA.width + FLY_OFF;
+      const x = from + heading * speed * into;
+      const t = into + sighting.phaseMs;
+      const rise = sighting.motion === 'glide' ? Math.sin(t / 900) * 2 : Math.sin(t / 170) * 1.5 + Math.sin(t / 470) * 3;
+      return { ...still, x, flip: heading > 0, shown: 1, lift: Math.round(rise) };
+    }
     case 'perch': {
       const step = Math.round(Math.sin((ms + sighting.phaseMs) / 900) * bandPx(sighting, 3));
       return { ...still, x: wrap(sighting.x + step), shown: 1, lift: bandPx(sighting, 3), rock: true, flip: step > 0 };
@@ -335,7 +480,7 @@ export function poseAt(sighting: SeaSighting, ms: number): SeaPose {
 
 /** Whether the glass at `zoom` can make out a sighting at all, and whether it is close enough to count. */
 export function showsAt(band: SeaBand, zoom: number): boolean {
-  return band === 'near' || zoom >= FAR_SHOWS_FROM_ZOOM;
+  return band !== 'far' || zoom >= FAR_SHOWS_FROM_ZOOM;
 }
 
 export function closeEnoughAt(band: SeaBand, zoom: number): boolean {
@@ -401,3 +546,46 @@ export const BEHIND_PUSH_ZOOM = 5;
 export const LENS_IRIS_MS = 300;
 /** The camera's way back up, once the eye leaves the glass. */
 export const SWOOP_BACK_MS = 900;
+
+// --- the brass round the glass ---------------------------------------------------
+
+/** The least room either side of the glass, for the logbook at its left and the dials at its right. */
+export const GUTTER_MIN = 64;
+
+/** Where the round of the glass stands in a screen `width` wide with `room` above the keys line. */
+export function lensFor(width: number, room: number): { readonly x: number; readonly y: number; readonly radius: number } {
+  const radius = Math.min(Math.floor(Math.min(width, room) / 2) - 4, Math.floor((width - GUTTER_MIN * 2) / 2));
+  return { x: Math.round(width / 2), y: Math.round(room / 2), radius };
+}
+
+/** The logbook's wells: a well a kind out on this look, so many across as the page has room for. */
+export const LOG_PITCH = 25;
+export const LOG_WELL = 22;
+/** The ink strip across the logbook's head, and its red seam. */
+export const LOG_HEAD = 7;
+
+export interface LogbookLayout {
+  readonly page: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  /** Each well's top-left, in the order they are filled. */
+  readonly wells: readonly { readonly x: number; readonly y: number }[];
+}
+
+/**
+ * The logbook page down the left of the glass: as wide as the room there,
+ * `count` wells in rows on it, as tall as they take.
+ */
+export function logbookLayout(lens: { readonly x: number; readonly y: number; readonly radius: number }, count: number): LogbookLayout {
+  const gutter = lens.x - lens.radius;
+  const width = gutter - 4;
+  const columns = Math.max(1, Math.floor((width - 4) / LOG_PITCH));
+  const rows = Math.max(1, Math.ceil(count / columns));
+  const height = LOG_HEAD + 5 + rows * LOG_PITCH;
+  const x = 2;
+  const y = 3;
+  const inset = Math.floor((width - columns * LOG_PITCH + (LOG_PITCH - LOG_WELL)) / 2);
+  const wells = Array.from({ length: count }, (_well, index) => ({
+    x: x + inset + (index % columns) * LOG_PITCH,
+    y: y + LOG_HEAD + 4 + Math.floor(index / columns) * LOG_PITCH,
+  }));
+  return { page: { x, y, width, height }, wells };
+}

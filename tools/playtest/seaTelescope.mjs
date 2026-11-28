@@ -1,12 +1,16 @@
 // Plays THE POINT's coin telescope (`src/game/base/seaTelescope.ts`) the way a
 // player does, and photographs it:
 //
-//   node tools/playtest/seaTelescope.mjs <test-mode build url> <out dir> [--port=N] [--clock=day|dusk|night] [--clip]
+//   node tools/playtest/seaTelescope.mjs <test-mode build url> <out dir> [--port=N] [--clock=morning|day|evening|night] [--clip]
 //
 // A new game is started, the harbour restarted standing on the walk behind
 // the telescope, and SPACE pressed at it. The swoop down behind the player is
 // photographed as it goes, then the glass: Z zooms, the arrows point it at the
-// nearest kind out at sea, and it is held there until the glass has seen it.
+// nearest kind out at sea, then a far one and then something flying across the
+// sky, and each is held there until the glass has seen it and its card is
+// stamped into the logbook. `--clock=` sets the browser's own clock to an
+// hour of the four the sea keeps (`seaHourAt`), and the driver fails unless
+// the glass says it is that hour.
 // The driver fails unless the kind is then in the save's Pokédex as met and
 // not as owned, and unless ESC brings the harbour's camera back exactly as it
 // was. `--clip` writes the whole of it as an animated PNG at half size. It
@@ -24,7 +28,7 @@ const clip = args.includes('--clip');
 const FRAME_MS = 1000 / 60;
 const WINDOW = PIXEL_WINDOW;
 const clock = option('clock');
-const CLOCK_HOUR = { day: 12, dusk: 19, night: 23 };
+const CLOCK_HOUR = { morning: 8, day: 13, evening: 19, dusk: 19, night: 23 };
 const zoneFor = (hour) => {
   let offset = (hour - new Date().getUTCHours() + 24) % 24;
   if (offset > 14) offset -= 24;
@@ -40,7 +44,7 @@ const browser = option('port') ? attachBrowser(Number(option('port')), { window:
 try {
   const page = await browser.openPage('about:blank');
   if (clock !== undefined) {
-    if (!(clock in CLOCK_HOUR)) fail('--clock is day, dusk or night');
+    if (!(clock in CLOCK_HOUR)) fail('--clock is morning, day, evening or night');
     await page.send('Emulation.setTimezoneOverride', { timezoneId: zoneFor(CLOCK_HOUR[clock]) });
   }
   await page.send('Page.navigate', { url });
@@ -115,6 +119,10 @@ try {
   await until(`${glass}?.phase === 'open'`, 'the glass open');
   await step(10);
   await page.screenshot(`${out}/5-the-glass.png`);
+  const hour = await page.evaluate(`${glass}.hour`);
+  const wanted = clock === 'dusk' ? 'evening' : clock;
+  if (wanted && hour !== wanted) fail(`the glass says it is ${hour}, not ${wanted}`);
+  console.log(`the ${hour}'s sea: ${JSON.stringify((await page.evaluate(`${glass}.sightings`)).map((each) => `${each.species}(${each.band})`))}`);
 
   // A kind out at sea, at the glass's closest zoom, held in the middle until it is seen:
   // the first near one, then the first far one if the sea has one.
@@ -139,13 +147,14 @@ try {
       await page.keyUp(code);
     }
   };
-  const hold = async (sighting, name) => {
+  const hold = async (first, name) => {
+    let sighting = first;
     for (let frame = 0; frame < 60 * 40; frame += 1) {
       const now = await page.evaluate(`${glass}`);
       const seen = now.spotted.find((each) => each.species === sighting.species);
       if (seen) {
         for (const code of [...held]) await press(code, false);
-        return seen;
+        return { seen, sighting };
       }
       const body = now.sightings.find((each) => each.id === sighting.id)?.body;
       const dx = body ? body.x - now.aim.x : 0;
@@ -156,13 +165,31 @@ try {
       await press('ArrowUp', dy < -1);
       await step(1);
       if (frame === 90) await page.screenshot(`${out}/6-holding-${name}.png`);
+      // A flyer gone out of the sky before it was held is the next one's to find.
+      if (sighting.band === 'sky' && !body) {
+        const up = now.sightings.find((each) => each.band === 'sky' && each.body && !each.spotted);
+        if (up) sighting = up;
+      }
     }
     return fail(`${sighting.species} was never seen: ${JSON.stringify(await page.evaluate(`${glass}`))}`);
   };
-  for (const [name, sighting] of [['near', near], ['far', far]]) {
-    if (!sighting) continue;
-    const seen = await hold(sighting, name);
-    await step(30);
+  // Something flying across the sky: the first that is up, waited for if the sky is empty.
+  const flying = async () => {
+    for (let tries = 0; tries < 120; tries += 1) {
+      const up = (await page.evaluate(`${glass}.sightings`)).find((each) => each.band === 'sky' && each.body && !each.spotted);
+      if (up) return up;
+      await wait(500);
+    }
+    return fail('nothing ever flew across the sky');
+  };
+  for (const name of ['near', 'far', 'sky']) {
+    const looked = name === 'near' ? near : name === 'far' ? far : await flying();
+    if (!looked) continue;
+    const { seen, sighting } = await hold(looked, name);
+    // The card popped up out of the sights and on its way to the logbook, and then stamped in.
+    await step(16);
+    await page.screenshot(`${out}/7-stamping-${name}.png`);
+    await step(40);
     recording = false;
     await page.screenshot(`${out}/7-seen-${name}.png`);
     const progress = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`);

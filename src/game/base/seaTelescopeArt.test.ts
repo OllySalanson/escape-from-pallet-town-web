@@ -10,7 +10,7 @@ const pixelAt = (picture: PaintedPicture, x: number, y: number): string => {
 
 describe("the sea THE POINT's coin telescope looks over", () => {
   it('paints exactly the view asked for, every pixel of it opaque, at any hour and zoom', () => {
-    for (const light of ['day', 'dusk', 'night'] as const) {
+    for (const light of ['morning', 'day', 'evening', 'night'] as const) {
       for (const zoom of [1, 2, 4, 2.5]) {
         const picture = paintSeaView(light, 0, { left: 300, top: 40, zoom, width: 123, height: 77 });
         expect(picture.width).toBe(123);
