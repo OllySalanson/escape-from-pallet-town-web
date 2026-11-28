@@ -2,8 +2,12 @@
 // `src/game/base/decorateMode.ts`): into the house, H to pick it up, a pot plant
 // carried across the room with the keys, a doll out of the box and onto the
 // table, a mat that will not go on the door mat, a Surf Mat and a Snorlax doll
-// put down and turned with the pointer, and H again to finish - then the doll
-// faced and read, and the page reloaded to prove the house is as it was left.
+// put down and turned with the pointer, the pot plant dragged with a real mouse
+// (the one mouse rule, 28 Nov 2026: a click picks nothing up, a release puts it
+// down, and a release where it will not go - or off the game - puts it back
+// with nothing left in hand), the controls bar whole, and H again to finish -
+// then the doll faced and read, and the page reloaded to prove the house is as
+// it was left.
 //
 //   node tools/playtest/decorate.mjs <url> <out dir> [--port=N] [--window=1200x768]
 //
@@ -159,10 +163,10 @@ try {
   if (inside.placed?.length !== 4) fail(`a house nobody has decorated stands ${JSON.stringify(inside.placed)}`);
   await page.screenshot(`${out}/1-as-it-was.png`);
 
-  // Off the mat, the house offers to be decorated.
+  // Off the mat, and H. The house names no key on the overworld any more
+  // (#1033, the quiet overworld), so there is no hint to wait for there.
   await press('ArrowUp');
-  const off = await settle('off the mat', 's.hint !== null');
-  if (off.hint !== '[H] DECORATE') fail(`off the mat the house says "${off.hint}"`);
+  await settle('off the mat', 's.tile && s.tile.y < 8');
   await press('KeyH');
   const decorating = await settle('decorating', 's.decorating');
   console.log(`decorating: cursor on ${JSON.stringify(decorating.cursor)}, panel ${JSON.stringify(decorating.panel)}, hint "${decorating.hint}"`);
@@ -194,6 +198,55 @@ try {
   if ((await now()).held?.id !== 'small-chair') fail('a refused piece left the player\'s hands');
   await press('Escape');
   if ((await now()).held !== null) fail('Escape kept the piece in hand');
+
+  // B5: the controls bar's decorating keys are whole, none under FULL SCREEN,
+  // with a piece in hand, which is when it offers the most.
+  await takeOut('small-chair');
+  const bar = await page.evaluate(`(() => { const groups = [...document.querySelectorAll('.controls-bar .cb-keys')];
+    return { over: groups.map((g) => g.scrollWidth - g.clientWidth), words: [...document.querySelectorAll('.controls-bar .cb-word')].map((w) => w.textContent) }; })()`);
+  if (bar.over.some((over) => over > 1)) fail(`the controls bar's keys run past their half: ${JSON.stringify(bar)}`);
+  console.log(`controls bar: ${bar.words.join(' | ')}`);
+  if (!bar.words.includes('PUT AWAY')) fail(`holding a piece, the bar offers ${bar.words.join(' | ')}`);
+  await page.screenshot(`${out}/5b-controls-bar.png`);
+  await press('Escape');
+
+  // The pot plant with a real mouse. A click on it picks nothing up.
+  await click({ x: 2, y: 7 });
+  if ((await now()).held !== null) fail(`a click on the plant picked it up: ${JSON.stringify((await now()).held)}`);
+  /** Presses on one tile, carries over the tiles between, and lets go on the last. */
+  const drag = async (tiles, { outside = false } = {}) => {
+    await mouse('mouseMoved', tiles[0]);
+    await mouse('mousePressed', tiles[0], 'left');
+    for (const tile of tiles.slice(1)) await mouse('mouseMoved', tile);
+    const carried = await now();
+    if (outside) {
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2, button: 'none', buttons: 1 });
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 2, y: 2, button: 'left', buttons: 0, clickCount: 1 });
+      await sleep(220);
+    } else {
+      await mouse('mouseReleased', tiles.at(-1), 'left');
+    }
+    await sleep(220);
+    return carried;
+  };
+  const midDrag = await drag([{ x: 2, y: 7 }, { x: 3, y: 7 }, { x: 4, y: 7 }]);
+  if (midDrag.held?.id !== 'pot-plant') fail(`mid-drag the hand holds ${JSON.stringify(midDrag.held)}`);
+  if ((await now()).held !== null) fail('the release left the plant in hand');
+  await expectStanding(['pot-plant', 'bolthole', 4, 6, 0], 'the plant, dragged');
+  // Onto the door mat: refused, back where it stood, the reason still said.
+  await drag([{ x: 4, y: 7 }, { x: 5, y: 8 }, { x: 6, y: 8 }, { x: 7, y: 8 }]);
+  const back = await now();
+  if (back.held !== null) fail('a refused drop left the plant in hand');
+  if (back.panel?.[1] !== 'KEEP THE DOOR MAT CLEAR') fail(`a refused drop says ${JSON.stringify(back.panel)}`);
+  await page.screenshot(`${out}/5c-refused-drop.png`);
+  await expectStanding(['pot-plant', 'bolthole', 4, 6, 0], 'the plant, back after a refused drop');
+  // Let go off the game: back where it stood.
+  await drag([{ x: 4, y: 7 }, { x: 3, y: 7 }], { outside: true });
+  if ((await now()).held !== null) fail('a drop off the game left the plant in hand');
+  await expectStanding(['pot-plant', 'bolthole', 4, 6, 0], 'the plant, back after a drop off the game');
+  // And to where the rest of this tour expects it.
+  await drag([{ x: 4, y: 7 }, { x: 3, y: 7 }, { x: 2, y: 7 }]);
+  await expectStanding(['pot-plant', 'bolthole', 2, 6, 0], 'the plant, dragged home');
 
   // The pointer: the Surf Mat laid with a click, a Snorlax doll stood on it
   // and turned with a right click.
