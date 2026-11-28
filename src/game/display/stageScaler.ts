@@ -1,6 +1,7 @@
 import { BAR_COLUMN_WIDTH, BAR_HEIGHT, BAR_MARGIN, barColumnLeft, controlsBarPlacement, type BarPlacement } from './controlsBarLayout';
-import { applyMenuStage, menuLayer } from './menuStage';
+import { applyMenuStage, gameCoverClip, menuLayer } from './menuStage';
 import { computeStage, onDevicePixel, type StageSize } from './stage';
+import { RING } from './stageFrame';
 import { computeTouchLayout, type Rect, type SafeInsets, type TouchLayout } from './touchLayout';
 import { viewportSize } from './viewport';
 
@@ -145,6 +146,12 @@ export function watchViewport(game: ScalableGame, touch?: TouchFit, parentId = '
     touch?.place(layout);
     const box = parent()?.getBoundingClientRect();
     const canvas = box ? { x: box.left, y: box.top, width: stage.width * stage.zoom, height: stage.height * stage.zoom } : null;
+    if (canvas) {
+      // A whole screen's dark cover stops at the game's edge (`gameCoverClip`).
+      const layer = menuLayer();
+      const placed = layer.getBoundingClientRect();
+      layer.style.setProperty('--game-cover', gameCoverClip({ x: placed.left, y: placed.top, width: placed.width, height: placed.height }, canvas, RING * stage.zoom));
+    }
     bar?.place(placement, placement ? canvas : null);
     if (frame && canvas) {
       frame.place({
