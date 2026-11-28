@@ -265,8 +265,8 @@ Long Pier, the Cove and the Green, and out along the front, Pier Square, the Gar
 Point. And the board on the quay has a new notice pinned up every day.
 
 At the end of the row, behind the window boxes, is one more: **The Bolthole**, which is yours.
-Home from your first raid it asks, as FireRed does, **YOUR NAME?** - and it's one each: nobody else
-in Pallet Town can have yours. After that it's your name on the door, over your head in the
+Home from your first raid it asks, as FireRed does, **YOUR NAME?** (say LATER and it asks again
+next time you're home) - and it's one each: nobody else in Pallet Town can have yours. After that it's your name on the door, over your head in the
 harbour and on every board.
 It's the player's house from FireRed, downstairs and up, and it fills up with what you've done:
 a badge case with a slot for every gym leader and boss in Kanto, lit as you beat them; a pennant on your

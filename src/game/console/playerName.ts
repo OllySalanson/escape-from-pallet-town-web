@@ -77,9 +77,15 @@ export function playerNameProblemLine(problem: 'empty' | 'unkind'): string {
  */
 export const PLAYER_NAME_STORAGE_KEY = 'escape-from-pallet-town.player.name';
 
-type NameStore = Pick<Storage, 'getItem' | 'setItem'>;
+/**
+ * Where the device remembers a name it had to give up because somebody else in
+ * Pallet Town has it, so the next YOUR NAME? can say so and start from it.
+ */
+export const TAKEN_PLAYER_NAME_KEY = 'escape-from-pallet-town.player.name.taken';
 
-function deviceStorage(): NameStore | undefined {
+type NameStore = Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>;
+
+function deviceStorage(): Storage | undefined {
   try {
     return window.localStorage;
   } catch {
@@ -105,11 +111,48 @@ export function loadPlayerName(store: NameStore | undefined = deviceStorage()): 
   }
 }
 
-/** Keeps the name for next time. A browser that cannot store asks again next time. */
+/**
+ * Keeps the name for next time, and forgets any name given up before it: the
+ * player has one of their own now. A browser that cannot store asks again next
+ * time.
+ */
 export function savePlayerName(name: string, store: NameStore | undefined = deviceStorage()): void {
   try {
     store?.setItem(PLAYER_NAME_STORAGE_KEY, name);
+    store?.removeItem?.(TAKEN_PLAYER_NAME_KEY);
   } catch {
     // Nothing kept: the name is still used for this sitting.
+  }
+}
+
+type ForgettingStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/**
+ * The device's name is not the player's after all: the harbour said somebody
+ * else has it (or the rules no longer allow it). It is forgotten, so the player
+ * is nameless again and asked at the next calm moment (CONTINUE, home from a
+ * raid, the garden sign), and remembered as given up so that screen says why.
+ * A name the player kept, or a different one, is left alone.
+ */
+export function giveUpPlayerName(
+  name: string,
+  store: ForgettingStore | undefined = deviceStorage(),
+): void {
+  try {
+    if (store?.getItem(PLAYER_NAME_STORAGE_KEY) === name) {
+      store.removeItem(PLAYER_NAME_STORAGE_KEY);
+    }
+    store?.setItem(TAKEN_PLAYER_NAME_KEY, name);
+  } catch {
+    // Nothing kept: the harbour asks again next time and hears the same answer.
+  }
+}
+
+/** The name this device last had to give up, until the player has one of their own (`savePlayerName`). */
+export function givenUpPlayerName(store: NameStore | undefined = deviceStorage()): string | null {
+  try {
+    return loadPlayerName(store) === null ? (store?.getItem(TAKEN_PLAYER_NAME_KEY) ?? null) : null;
+  } catch {
+    return null;
   }
 }

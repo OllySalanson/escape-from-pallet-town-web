@@ -27,10 +27,15 @@ export type NameScreenEnd = { readonly name: string } | 'later';
  */
 export function openNameScreen(
   scene: Phaser.Scene,
-  options: { readonly where: NameScreenWhere; readonly service: NameService | null },
+  options: {
+    readonly where: NameScreenWhere;
+    readonly service: NameService | null;
+    readonly takenName?: string | null;
+  },
   onDone: (end: NameScreenEnd) => void,
 ): MenuOverlay {
   const { where, service } = options;
+  const takenName = options.takenName ?? undefined;
   let settled = false;
   let claiming = false;
   let asking: number | undefined;
@@ -124,8 +129,13 @@ export function openNameScreen(
   });
   overlay.root.setAttribute('aria-label', 'Your name');
   // A NEW GAME asks everybody, and somebody with a name already keeps it with one press.
-  const known = loadPlayerName() ?? '';
-  overlay.root.innerHTML = nameScreenMarkup({ where, value: known });
+  // One given up because somebody else has it is where a new one starts from.
+  const known = loadPlayerName() ?? takenName ?? '';
+  overlay.root.innerHTML = nameScreenMarkup({
+    where,
+    value: known,
+    ...(takenName ? { takenName } : {}),
+  });
   const form = overlay.root.querySelector<HTMLFormElement>('[data-name-form]');
   const field = overlay.root.querySelector<HTMLInputElement>('[data-name-field]');
   const count = overlay.root.querySelector<HTMLElement>('[data-name-count]');

@@ -37,7 +37,7 @@ import {
   vignetteBands,
 } from '../ui/titleScenery';
 import { forgetPlaytestRequest, isPlaytestRequest, setActiveSaveSlot } from '../dev/playtestMode';
-import { loadPlayerName } from '../console/playerName';
+import { giveUpPlayerName, givenUpPlayerName, loadPlayerName } from '../console/playerName';
 import { nameService, type NameService } from '../names/nameService';
 import type { MenuOverlay } from '../ui/MenuOverlay';
 import { openNameScreen } from '../ui/PlayerNameOverlay';
@@ -128,6 +128,10 @@ export class TitleScene extends Phaser.Scene {
   private hasStarted = false;
   /** YOUR NAME?, while it is being asked over the title (`names/`). */
   private naming: MenuOverlay | null = null;
+  /** While the device's name is being made sure of on the way in (`keepName`). */
+  private keepingName = false;
+  /** Which showing of the title this is: an answer for an earlier one is dropped. */
+  private sitting = 0;
   /** The key hint under the menu; it pulses until something is chosen. */
   private prompt: Phaser.GameObjects.Text[] = [];
   /**
@@ -186,6 +190,7 @@ export class TitleScene extends Phaser.Scene {
         ...(choice.id === this.choice ? { cursor: true } : {}),
       })),
       naming: this.naming !== null,
+      ...(this.keepingName ? { asking: true } : {}),
     };
   }
 
@@ -196,6 +201,8 @@ export class TitleScene extends Phaser.Scene {
   public create(): void {
     this.hasStarted = false;
     this.naming = null;
+    this.keepingName = false;
+    this.sitting += 1;
     this.redrawPending = false;
     this.built = [];
     this.menuBuilt = [];
@@ -267,6 +274,7 @@ export class TitleScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.naming?.destroy();
       this.naming = null;
+      this.sitting += 1;
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout);
       keyboard?.removeAllListeners();
       audioManager.stopTheme();
@@ -795,7 +803,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private moveCursor(step: -1 | 1): void {
-    if (this.hasStarted) {
+    if (this.hasStarted || this.keepingName) {
       return;
     }
     const next = moveTitleChoice(this.menu, this.choice, step);
@@ -808,7 +816,7 @@ export class TitleScene extends Phaser.Scene {
 
   /** Left and Right: only ever to the choice beside this one. */
   private moveAcross(step: -1 | 1): void {
-    if (this.hasStarted) {
+    if (this.hasStarted || this.keepingName) {
       return;
     }
     const next = moveTitleChoiceAcross(this.menu, this.choice, step);
@@ -821,7 +829,7 @@ export class TitleScene extends Phaser.Scene {
 
   /** Escape on either second question is the answer that changes nothing. */
   private backOut(): void {
-    if (this.hasStarted || !this.menu.question) {
+    if (this.hasStarted || this.keepingName || !this.menu.question) {
       return;
     }
     const asking = this.menu.choices[0]?.id;
@@ -836,7 +844,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private chooseSelected(): void {
-    if (this.hasStarted) {
+    if (this.hasStarted || this.keepingName) {
       return;
     }
     if (this.menuWentStale()) {
@@ -912,32 +920,83 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private startGame(mode: 'continue' | 'new' | 'resume-playtest' | 'fresh-playtest'): void {
-    if (this.hasStarted || this.naming) {
+    if (this.hasStarted || this.naming || this.keepingName) {
       return;
     }
     // A name is one each in Pallet Town (`names/`), and a new game is not asked
-    // for one on its way in: the hall asks as the first raid comes home, and
-    // CONTINUE asks anybody who still has none. THE BOLTHOLE never asks; it
-    // carries the name once there is one (`home/houseName.ts`). Where there is
-    // nothing to check names against - a test that did not ask for one - nobody
-    // is asked here.
+    // for one on its way in: the hall asks as a raid comes home, and CONTINUE
+    // asks anybody who still has none. THE BOLTHOLE never asks; it carries the
+    // name once there is one (`home/houseName.ts`). Where there is nothing to
+    // check names against - a test that did not ask for one - nobody is asked
+    // here.
     const service = nameService();
-    if (service && mode === 'continue' && loadPlayerName() === null) {
-      this.askName(service);
-      return;
+    if (service && (mode === 'continue' || mode === 'new')) {
+      const name = loadPlayerName();
+      if (name !== null) {
+        this.keepName(service, name, mode);
+        return;
+      }
+      if (mode === 'continue') {
+        this.askName(service, mode);
+        return;
+      }
     }
     this.beginGame(mode);
   }
 
+  /**
+   * A device with a name goes on the knock list before it walks anywhere: its
+   * house is made sure of here, signing in if it has to (`NameService.keep`),
+   * because this is a calm moment - the harbour itself only ever watches, as a
+   * bot check that has to ask holds every key and once held a player mid-walk
+   * for two minutes (the harbour bug hunt of 10 Nov 2026). A name somebody else
+   * has is given up and asked again here, on CONTINUE; a new game goes on
+   * nameless, to be asked as its raid comes home. No answer is no harm: the
+   * game starts, the harbour watches, and the next CONTINUE asks again.
+   */
+  private keepName(service: NameService, name: string, mode: 'continue' | 'new'): void {
+    this.keepingName = true;
+    const sitting = this.sitting;
+    const hint = this.prompt[0]?.text ?? '';
+    this.setPrompt('Asking Pallet Town...');
+    service.keep(name).then(
+      (claim) => {
+        if (sitting !== this.sitting) {
+          return;
+        }
+        this.keepingName = false;
+        this.setPrompt(hint);
+        if (claim === 'taken' || claim === 'refused') {
+          giveUpPlayerName(name);
+          if (mode === 'continue') {
+            this.askName(service, mode, name);
+            return;
+          }
+        }
+        this.beginGame(mode);
+      },
+      () => {
+        if (sitting === this.sitting) {
+          this.keepingName = false;
+          this.beginGame(mode);
+        }
+      },
+    );
+  }
+
   /** YOUR NAME? over the title (`ui/PlayerNameOverlay.ts`), then the game, named or put off till later. */
-  private askName(service: NameService): void {
+  private askName(
+    service: NameService,
+    mode: 'continue' | 'new',
+    takenName: string | null = givenUpPlayerName(),
+  ): void {
     void audioManager.playWaking('confirm');
-    this.naming = openNameScreen(this, { where: 'continue', service }, () => {
+    this.naming = openNameScreen(this, { where: 'continue', service, takenName }, () => {
       this.naming = null;
       // The screen kept every key to itself, so a key the title saw go down
       // before it opened never came back up here.
       this.input.keyboard?.resetKeys();
-      this.beginGame('continue');
+      this.beginGame(mode);
     });
   }
 

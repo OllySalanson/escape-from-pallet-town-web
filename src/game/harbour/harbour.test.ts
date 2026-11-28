@@ -12,7 +12,13 @@ vi.mock('../maker/playerSignIn', () => ({
 vi.mock('../maker/supabaseClient', () => ({
   supabase: () => Promise.resolve({ rpc: signIn.rpc }),
 }));
+const gaveUp = vi.hoisted((): string[] => []);
+vi.mock('../console/playerName', async (original) => ({
+  ...(await original<typeof PlayerName>()),
+  giveUpPlayerName: (name: string) => void gaveUp.push(name),
+}));
 
+import type * as PlayerName from '../console/playerName';
 import { AWAY_TICK_MS, HarbourSession, liveIdentity, placeFor, type HarbourIdentity } from './harbour';
 import { AWAY_GRACE_MS, LEAVE_AFTER_MS, type HarbourWire } from './harbourLink';
 import type { HarbourPlace } from './harbourProtocol';
@@ -191,6 +197,7 @@ describe('which wire a page uses', () => {
 describe('who the live harbour sees this browser as', () => {
   afterEach(() => {
     vi.resetAllMocks();
+    gaveUp.length = 0;
   });
 
   // A named player with no session was stopped mid-walk by the bot check, which
@@ -214,6 +221,33 @@ describe('who the live harbour sees this browser as', () => {
     await expect(liveIdentity('watch').seenAs('ASH')).resolves.toBe(ME);
     expect(signIn.signInAsPlayer).not.toHaveBeenCalled();
     expect(signIn.rpc).toHaveBeenCalledWith('name_my_house', { player_name: 'ASH' });
+  });
+
+  // The mate on nobody's knock list (28 Nov 2026): 'taken' is an answer, not an
+  // error, and it was kept as a house written, so the player walked about as
+  // seen in their own game with no house in the harbour.
+  it("only watches under a name somebody else's house has, gives the name up, and asks the database again next time", async () => {
+    signIn.currentPlayer.mockResolvedValue(ME);
+    signIn.rpc.mockResolvedValue({ data: 'taken', error: null });
+    await expect(liveIdentity('watch').seenAs('MATE')).resolves.toBeNull();
+    expect(gaveUp).toEqual(['MATE']);
+    signIn.rpc.mockResolvedValue({ data: 'named', error: null });
+    await expect(liveIdentity('watch').seenAs('MATE')).resolves.toBe(ME);
+    expect(signIn.rpc).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up a name the rules no longer allow, and only watches', async () => {
+    signIn.currentPlayer.mockResolvedValue(ME);
+    signIn.rpc.mockResolvedValue({ data: null, error: { code: '22023', message: 'Pick another name.' } });
+    await expect(liveIdentity('watch').seenAs('OLDNAME')).resolves.toBeNull();
+    expect(gaveUp).toEqual(['OLDNAME']);
+  });
+
+  it('keeps the name when the database only failed to answer', async () => {
+    signIn.currentPlayer.mockResolvedValue(ME);
+    signIn.rpc.mockResolvedValue({ data: null, error: { code: '57014', message: 'timeout' } });
+    await expect(liveIdentity('watch').seenAs('ASH')).resolves.toBeNull();
+    expect(gaveUp).toEqual([]);
   });
 
   it('signs in, bot check and all, when the player is sending something: a raid room', async () => {

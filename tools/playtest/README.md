@@ -444,6 +444,12 @@ then the list of players): AMY is told OLLY is not home while he is
 out, knocks again once he is, OLLY is asked with the cursor on NOT NOW and lets
 her in, each sees the other in his house, she cannot pick his furniture up, and
 down off the mat takes her to her own step - `docs/screens/knocking/`.
+`nameOnTheList.mjs <url> <dir>` puts everybody named on the knock list, in two
+tabs: CONTINUE under MATE, which the test says somebody else has, asks YOUR
+NAME? before the harbour, saying who has it; MATE2 is kept, and OLLY finds
+MATE2 on his knock list from the garden sign; then MATE home from a raid with no
+name is asked, says LATER, and is asked again next raid home -
+`docs/screens/knock-list-everyone/`.
 `decorate.mjs <url> <dir> [--port=N]` decorates it: H, a pot plant carried with
 the keys, a doll out of the box onto the table, a refusal on the door mat, a
 mat and a doll put down and turned with the pointer, then reads the doll and
