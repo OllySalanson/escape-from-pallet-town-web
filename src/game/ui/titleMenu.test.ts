@@ -103,7 +103,7 @@ describe('the title menu', () => {
       const playtest = menu.choices.find((choice) => choice.id === 'playtest')!;
 
       expect(maker).toMatchObject({ label: 'MAKE A MAP', enabled: true });
-      expect(playtest).toMatchObject({ label: 'PLAYTEST', enabled: true, beside: true });
+      expect(playtest).toMatchObject({ label: 'EXPLORE', enabled: true, beside: true });
       // Buttons, never a detail line: the sentence about each is the hint below.
       expect(maker.detail).toBeUndefined();
       expect(playtest.detail).toBeUndefined();

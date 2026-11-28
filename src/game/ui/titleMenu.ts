@@ -87,7 +87,7 @@ export function titleMenu(summary: SaveSummary): TitleMenu {
         enabled: true,
       },
       { id: 'maker', label: 'MAKE A MAP', enabled: true },
-      { id: 'playtest', label: 'PLAYTEST', enabled: true, beside: true },
+      { id: 'playtest', label: 'EXPLORE', enabled: true, beside: true },
     ],
   };
 }
@@ -111,7 +111,7 @@ export function eraseMenu(): TitleMenu {
  */
 export function playtestMenu(): TitleMenu {
   return {
-    question: 'PLAYTEST RUN',
+    question: 'EXPLORER RUN',
     initial: 'resume-playtest',
     choices: [
       { id: 'resume-playtest', label: 'CARRY ON', enabled: true },
@@ -155,7 +155,7 @@ export function needsEraseConfirmation(summary: SaveSummary): boolean {
  */
 export function titleHint(menu: TitleMenu, choice: TitleChoiceId): string {
   if (choice === 'playtest') {
-    return 'EXPLORE FREELY · YOUR SAVED GAME IS UNTOUCHED';
+    return 'NO STAKES · YOUR SAVED GAME IS UNTOUCHED';
   }
   if (menu.question === SANDBOX_QUESTION) {
     return choice === 'fresh-playtest' ? 'LV 99 TEAM · WHOLE MAP OPEN · NOTHING COUNTS' : 'ARROWS CHOOSE · SPACE SELECT';

@@ -1,5 +1,6 @@
 import { COLUMN_MEASURES, escapeAttribute, pixelColumns, pixelScreen, pixelWindow } from '../ui/pixelUi';
 import { PLAYTEST_BOARD_NAME, playtestBoardSections } from './playtestBoard';
+import { PLAYTEST_PLACE_LABEL } from './playtestMode';
 import type { PlaytestHour } from './playtestClock';
 
 /**
@@ -27,7 +28,7 @@ export function playtestBoardMarkup(hour: PlaytestHour | null): string {
   const now = hour ? hour.toUpperCase() : 'MY CLOCK';
   return pixelScreen({
     title: PLAYTEST_BOARD_NAME,
-    place: 'Playtest',
+    place: PLAYTEST_PLACE_LABEL,
     close: { attribute: 'data-board-close' },
     body: `<main class="px-body playtest-board-body">${pixelWindow(
       `<div class="px-list px-scroll" ${pixelColumns(COLUMN_MEASURES.brief)}>${rows}</div>`,

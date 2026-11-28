@@ -38,7 +38,7 @@ import { PLAYTEST_GAMES } from './playtestKit';
 export const PLAYTEST_BOARD_TILE: GridPosition = { x: 18, y: 14 };
 
 /** Its name, over it and on its screen. */
-export const PLAYTEST_BOARD_NAME = 'PLAYTEST BOARD';
+export const PLAYTEST_BOARD_NAME = 'EXPLORER BOARD';
 
 /** The second line of its caption in the yard: what facing it is for. */
 export const PLAYTEST_BOARD_NOTE = 'Go anywhere, set the hour, play';

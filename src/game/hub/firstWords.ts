@@ -7,7 +7,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * What somebody says once, the first time it is true, and never again: Oak as
  * he hands the partner over, the news in the yard of a map put away or a
  * landing held back, the radio's word at a minute left, the Gym Guide's on the
- * stakes and on a gym's honour worn, and the rail's on a catch at base.
+ * stakes and on a gym's honour worn, Oak's when every gym is beaten, and the rail's on a catch at base.
  *
  * Playtest 43 lost a newcomer at about fifty-four minutes because nothing had
  * ever said what a raid is, so the people a newcomer met first spoke a few
@@ -26,7 +26,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -112,6 +112,14 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       "No way... KOGA's SOUL BAND! You beat the ninja himself!",
       "His badge is on your name plate now. Folk can't miss it!",
     ],
+  },
+  // Said on the radio, once, after the yard's fireworks for every gym in the
+  // vale beaten (`base/everyGymBeaten.ts`): the game's ending, for now, and
+  // the next thing to chase said straight after it.
+  gymsBeaten: {
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    lines: ['Oak on the radio: every gym in the vale, beaten! The whole harbour saw that.'],
   },
   // Said at the rail, once, before a lone Pokemon goes over with a catch at
   // base (`hub/benchOffer.ts`): the reason to take it, before the question.

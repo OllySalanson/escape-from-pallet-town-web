@@ -170,7 +170,7 @@ function titleWithExplorerSave(hasExplorerSave) {
       }
       return;
     }
-    if (title.menu.question === 'PLAYTEST RUN') {
+    if (title.menu.question === 'EXPLORER RUN') {
       if (code === 'ArrowDown') title.choice = 'fresh-playtest';
       if (code === 'ArrowUp') title.choice = 'resume-playtest';
       if (code === 'Space') {
@@ -184,7 +184,7 @@ function titleWithExplorerSave(hasExplorerSave) {
     if (code === 'ArrowRight' && title.choice === 'maker') title.choice = 'playtest';
     if (code === 'Space' && title.choice === 'playtest') {
       if (hasExplorerSave) {
-        title.menu = { question: 'PLAYTEST RUN' };
+        title.menu = { question: 'EXPLORER RUN' };
         title.choice = 'resume-playtest';
       } else {
         title.menu = { question: 'A SANDBOX, NOT THE GAME' };

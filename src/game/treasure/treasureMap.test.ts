@@ -490,7 +490,7 @@ describe('the explorer run and the treasure map', () => {
     // Every piece pinned: the hunt is at "go and dig", not at a chest nobody dug up.
     const held = (itemId: string): number => (every.some((id) => CHART_PIECES.find((piece) => piece.id === id)!.itemId === itemId) ? 0 : stash.itemCount(itemId));
     expect(huntStage({ roomOpen: true, pinned: every, chestOpened: false }, held)).toBe('whole');
-    expect(PLAYTEST_PIECES_LINE).toContain('PLAYTEST');
+    expect(PLAYTEST_PIECES_LINE).toContain('EXPLORER RUN');
   });
 
   it('takes the old kit’s twenty of everything back out of a run kept from before', () => {
