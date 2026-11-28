@@ -28,6 +28,14 @@
 //   trader - THE TRADER: a click on a tile asks nothing, one he has no trade
 //           for is refused with why, and one dragged onto him asks the
 //           existing TRADE? question - KEEP IT changes nothing.
+//   moves - Learn a move, offered at base for a move waiting on an Eevee
+//           that knows four: a click on a move marks nothing, the NEW move
+//           dragged onto one marks it and asks FORGET, let go on nothing it
+//           marks nothing, and FORGET forgets the one marked.
+//   yard  - moving THE SECOND LOCKER in the yard: a click on it chooses
+//           nothing, dragged onto its other place it stands there but is not
+//           yet put, let go on no place it goes back, the controls bar offers
+//           PUT IT and BACK, and PUT IT puts it there.
 //
 // The harbour's screens play a new save first; the raid's then deploy one.
 //
@@ -47,7 +55,7 @@ const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
 const screens = new Set((option('screens') ?? 'daycare,trader,pack,use,party').split(','));
 const RAID_SCREENS = ['pack', 'use', 'party'];
-const HARBOUR_SCREENS = ['daycare', 'trader'];
+const HARBOUR_SCREENS = ['daycare', 'trader', 'moves', 'yard'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
 mkdirSync(outDir, { recursive: true });
@@ -227,6 +235,126 @@ try {
       await wait(300);
       await press('Escape');
       await wait(400);
+    }
+    if (screens.has('moves')) {
+      // An Eevee knowing four, with BITE waiting: the harbour offers it as a screen opens.
+      await page.evaluate(`(() => {
+        const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+        const partner = save.stash.pokemon[0];
+        save.stash.pokemon.push({ id: 'eevee-81', pokemon: { ...partner.pokemon, speciesId: 'eevee', level: 12, currentHp: 999, xp: 1728, nickname: null, heldItemId: null, primaryStatus: null,
+          moves: ['Tackle', 'Tail Whip', 'Sand Attack', 'Quick Attack'], pendingMoves: ['Bite'] } });
+        localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
+      })()`);
+      await page.send('Page.navigate', { url: url.href });
+      await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+      await press('Space');
+      await until(baseReady, 'the harbour');
+      await wait(600);
+      await page.evaluate(`${BASE}.openHub({ savedGame: ${BASE}.savedGame, view: 'trades', at: { ...${BASE}.currentTile } })`);
+      await until(`Boolean(document.querySelector('.move-chooser-menu [data-drag-source="move:new"]'))`, 'Learn a move');
+      await wait(700);
+      const menu = '.move-chooser-menu';
+      const marked = () => page.evaluate(`[...document.querySelectorAll('${menu} [data-forget][aria-pressed="true"]')].map((b) => b.dataset.forget).join(',')`);
+      await shot('moves-01-open');
+      await clickAt(await centre(`${menu} [data-forget="0"]`));
+      check((await marked()) === '', 'a click on TACKLE marks nothing');
+      const newMove = `${menu} [data-drag-source="move:new"]`;
+      await dragBetween(await centre(newMove), await centre(`${menu} [data-forget="1"]`));
+      check((await marked()) === '1', `the NEW move dragged onto TAIL WHIP marks it (${await marked()})`);
+      check(await page.evaluate(`Boolean(document.querySelector('${menu} [data-forget-confirm]'))`), 'and asks FORGET');
+      await shot('moves-02-marked');
+      await dragBetween(await centre(newMove), await centre(`${menu} .px-title`));
+      check((await marked()) === '', 'let go on no move, nothing is marked');
+      await dragBetween(await centre(newMove), await centre(`${menu} [data-forget="2"]`));
+      check((await marked()) === '2', 'dragged onto SAND ATTACK, it is marked');
+      await clickAt(await centre(`${menu} [data-forget-confirm]`));
+      await until(`!document.querySelector('${menu}')`, 'the chooser to close');
+      const moves = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.pokemon.find((each) => each.id === 'eevee-81').pokemon.moves.join(',')`);
+      check(/Bite/i.test(moves) && !/Sand Attack/i.test(moves), `FORGET forgot SAND ATTACK for BITE (${moves})`);
+      await press('Escape');
+      await wait(400);
+    }
+    if (screens.has('yard')) {
+      await page.evaluate(`(() => {
+        const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+        save.raidProgress.workshopUpgrades = [...new Set([...(save.raidProgress.workshopUpgrades ?? []), 'secure-locker-1', 'secure-locker-2'])];
+        localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
+      })()`);
+      await page.send('Page.navigate', { url: url.href });
+      await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+      await press('Space');
+      await until(baseReady, 'the harbour');
+      await wait(600);
+      await page.evaluate(`void ${BASE}.scene.start('base', { savedGame: ${BASE}.saveManager.load(), placing: { upgradeId: 'secure-locker-2', mode: 'move' } })`);
+      await until(`${baseReady} && ${BASE}.placing !== null`, 'the yard, moving the locker');
+      await wait(900);
+      const index = () => page.evaluate(`${BASE}.placing?.index ?? null`);
+      const places = await page.evaluate(`${BASE}.placing.fixture.places.map((p) => ({ x: p.x, y: p.y }))`);
+      const onPage = (tile) => page.evaluate(`(() => { const b = ${BASE}; const cam = b.cameras.main; const r = b.game.canvas.getBoundingClientRect();
+        const sx = r.width / b.scale.width, sy = r.height / b.scale.height;
+        return { x: r.left + (${tile.x} * 16 + 8 - cam.worldView.x) * sx, y: r.top + (${tile.y} * 16 + 8 - cam.worldView.y) * sy }; })()`);
+      const placed = () => page.evaluate(`JSON.stringify(JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.fixturePlaces ?? {})`);
+      const before = await placed();
+      const bar = await page.evaluate(`[...document.querySelectorAll('.controls-bar .cb-word')].map((w) => w.textContent).join(' | ')`);
+      check(/PLACE \| PLACE/.test(bar) && /PUT IT/.test(bar) && /BACK/.test(bar) && !/LOOK/.test(bar), `the bar offers the places, PUT IT and BACK, not the yard's keys (${bar})`);
+      // The bar's PLACE > steps to the next place, off the screen or not, and < PLACE back.
+      // A tile by its keycap and word: the two PLACE tiles differ by the way they point.
+      const tileCentre = (word, cap) => page.evaluate(`(() => { const tile = [...document.querySelectorAll('.controls-bar .cb-tile')].find((t) => t.querySelector('.cb-word')?.textContent === ${JSON.stringify(word)} && (${JSON.stringify(cap ?? null)} === null || t.querySelector('.cb-cap')?.textContent === ${JSON.stringify(cap ?? '')})); const r = tile?.getBoundingClientRect(); return r ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null; })()`);
+      await clickAt(await tileCentre('PLACE', '>'));
+      await wait(500);
+      check((await index()) === 1, `> PLACE on the bar steps to the next place (${await index()})`);
+      await clickAt(await tileCentre('PLACE', '<'));
+      await wait(600);
+      check((await index()) === 0, 'and < PLACE steps back');
+      await shot('yard-01-placing');
+      await clickAt(await onPage(places[0]));
+      check((await index()) === 0, 'a click on the locker chooses nothing');
+      // The quay is off the screen: the locker is dragged to the edge, the yard
+      // scrolls under it until the quay is in view, and it is let go there.
+      const canvas = await page.evaluate(`(() => { const r = ${BASE}.game.canvas.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; })()`);
+      const from = await onPage(places[0]);
+      await mouse('mouseMoved', { ...from, buttons: 0 });
+      await mouse('mousePressed', from);
+      const edge = { x: canvas.right - 12, y: from.y };
+      for (let i = 1; i <= 8; i += 1) {
+        await mouse('mouseMoved', { x: from.x + ((edge.x - from.x) * i) / 8, y: from.y });
+        await wait(30);
+      }
+      let quay = await onPage(places[1]);
+      for (let guard = 0; guard < 80 && quay.x > canvas.right - 140; guard += 1) {
+        await wait(100);
+        quay = await onPage(places[1]);
+      }
+      await shot('yard-02-scrolled');
+      // Out of the edge first, where the yard stops scrolling, then onto the quay where it now is.
+      const middle = { x: (canvas.left + canvas.right) / 2, y: (canvas.top + canvas.bottom) / 2 };
+      await mouse('mouseMoved', middle);
+      await wait(300);
+      quay = await onPage(places[1]);
+      for (let i = 1; i <= 6; i += 1) {
+        await mouse('mouseMoved', { x: middle.x + ((quay.x - middle.x) * i) / 6, y: middle.y + ((quay.y - middle.y) * i) / 6 });
+        await wait(30);
+      }
+      check((await index()) === 1, `held at the edge the yard scrolls, and over ON THE QUAY the locker stands there (${await index()})`);
+      await mouse('mouseReleased', quay);
+      await wait(700);
+      check((await index()) === 1, 'let go there, it is chosen');
+      check((await placed()) === before && (await page.evaluate(`${BASE}.placing !== null`)), 'but nothing is put until PUT IT');
+      await shot('yard-03-dragged');
+      // Let go on no place: back where it was.
+      const here = await onPage(places[1]);
+      await dragBetween(here, { x: here.x, y: Math.min(canvas.bottom - 200, here.y + 150) });
+      check((await index()) === 1, 'let go on no place, it goes back where it was');
+      await wait(400);
+      await clickAt(await tileCentre('PUT IT'));
+      await until(`${BASE}.placing === null`, 'the locker put down');
+      check((await placed()) !== before, `PUT IT on the bar put it there (${await placed()})`);
+      await wait(800);
+      for (let guard = 0; guard < 12; guard += 1) {
+        if (!(await page.evaluate(`${BASE}.dialogBox?.visible`))) break;
+        await press('Space');
+        await wait(300);
+      }
     }
     // The raid's screens start from a save of their own.
     await page.evaluate('localStorage.clear()');

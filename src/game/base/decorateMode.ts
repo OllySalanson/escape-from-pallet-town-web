@@ -213,10 +213,13 @@ export class DecorateMode {
 
   private listenToPointer(): void {
     const { scene } = this.host;
-    const tileOf = (pointer: Phaser.Input.Pointer): GridPosition => ({
-      x: Math.floor(pointer.worldX / TILE_SIZE),
-      y: Math.floor(pointer.worldY / TILE_SIZE),
-    });
+    // Through the camera, not `worldX`, which Phaser only updates where it
+    // hit-tests something interactive: in a room the camera scrolls, it was
+    // the screen's own position.
+    const tileOf = (pointer: Phaser.Input.Pointer): GridPosition => {
+      const world = scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      return { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) };
+    };
     const plan = (): { width: number; height: number } => this.host.built().home!.plan;
     const inRoom = (tile: GridPosition): boolean =>
       tile.x >= 0 && tile.y >= 0 && tile.x < plan().width && tile.y < plan().height;

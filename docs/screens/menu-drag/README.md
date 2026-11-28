@@ -127,12 +127,43 @@ Pokémon is carried, the pen and the card stay on that Pokémon
 
 At 800x600: ![800x600](daycare-carried-800x600.png)
 
+## Learn a move
+
+Before, a click on a known move marked it and a click on FORGET forgot it
+(the audit's picture, from `main`):
+
+![before](moves-before.png)
+
+Now the NEW move's card is dragged onto the move it would replace. That marks
+it and shows the existing "FORGET X?" bar, and never forgets on release,
+because forgetting cannot be undone. Let go on no move, nothing is marked. A
+click on a move marks nothing. FORGET, DO NOT LEARN and DECIDE LATER are
+buttons and still click, and ENTER is as it was.
+
+![marked](moves-marked-1280x800.png)
+
+## Brock's builds, in the yard
+
+Before, choosing where a build stands was keys only, and the controls bar
+offered the yard's LOOK, FAVOURS and the rest, dead (the audit's picture):
+
+![before](yard-before-keys-only.png)
+
+Now the gold-ringed build is dragged onto another of its places. Its places
+are often a screen apart, so held at the view's edge the yard scrolls under it,
+and every place it could go is ringed faintly. Let go on a place, it stands
+there. Let go on none, it goes back. The drag only chooses: nothing is built
+or moved until BUILD IT or PUT IT, a tile on the controls bar now, or ENTER.
+The bar's `<` and `>` PLACE tiles step between places for a mouse too.
+
+![scrolled](yard-scrolled-1280x800.png) ![dragged](yard-dragged-1280x800.png)
+
 ## How these were made
 
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=daycare,trader,pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=daycare,trader,moves,yard,pack,use,party
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves
