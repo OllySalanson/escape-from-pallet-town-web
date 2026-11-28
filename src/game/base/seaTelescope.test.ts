@@ -5,17 +5,29 @@ import {
   BAND_ZOOM,
   FAR_SHOWS_FROM_ZOOM,
   PANORAMA,
+  GUTTER_MIN,
+  LOG_WELL,
+  MORNING_ENDS_AT,
+  MOST_OF_A_KIND,
   SEA_EDGE,
-  SEA_GROUPS,
-  SEA_KINDS,
-  SEA_MOTIONS,
+  SEA_HOURS,
+  SEA_LIFE,
   SIGHTINGS_PER_LOOK,
+  SKY_LIFE,
+  SKY_PASSES,
+  SKY_ROUND_MS,
   ZOOM_STEPS,
   closeEnoughAt,
+  companyAt,
+  crossingMs,
   heldFor,
+  lensFor,
+  logbookLayout,
   nextZoom,
   poseAt,
   rollSea,
+  rollSky,
+  seaHourAt,
   showsAt,
   swoopAt,
   travel,
@@ -34,56 +46,176 @@ function seeded(seed: number): () => number {
 }
 
 describe("THE POINT's coin telescope: what is out at sea", () => {
-  it('holds every kind the sea holds, every rod and surfing, and nothing else', () => {
-    const sea = [
-      ...FISHING_WATER_SLOTS.sea.oldRod,
-      ...FISHING_WATER_SLOTS.sea.goodRod,
-      ...DEEP_WATER_SLOTS.sea.superRod,
-      ...DEEP_WATER_SLOTS.sea.surfing,
-    ].map((slot) => slot.speciesId);
-    expect([...SEA_KINDS].sort()).toEqual([...new Set(sea)].sort());
+  const harbourSea = [
+    ...FISHING_WATER_SLOTS.sea.oldRod,
+    ...FISHING_WATER_SLOTS.sea.goodRod,
+    ...DEEP_WATER_SLOTS.sea.superRod,
+    ...DEEP_WATER_SLOTS.sea.surfing,
+  ].map((slot) => slot.speciesId);
+
+  it("holds every kind the harbour's own sea holds, out at every hour but the dark", () => {
+    for (const kind of new Set(harbourSea)) {
+      const row = SEA_LIFE.find((each) => each.speciesId === kind);
+      expect(row, kind).toBeDefined();
+      for (const hour of ['morning', 'day', 'evening'] as const) expect(row!.hours[hour] ?? 0, `${kind} in the ${hour}`).toBeGreaterThan(0);
+    }
   });
 
-  it('knows what every kind does out there, and every one is a Kanto kind the Pokédex counts', () => {
-    for (const kind of SEA_KINDS) {
-      expect(SEA_MOTIONS[kind], kind).toBeDefined();
+  it('is all Kanto kinds the Pokédex counts, each once, and never a legend', () => {
+    const legends = ['articuno', 'zapdos', 'moltres', 'mewtwo', 'mew'];
+    const kinds = [...SEA_LIFE, ...SKY_LIFE].map((each) => each.speciesId);
+    expect(new Set(kinds).size).toBe(kinds.length);
+    for (const kind of kinds) {
       const species = getSpeciesById(kind);
       expect(species, kind).toBeDefined();
       expect(species!.dexId).toBeGreaterThan(0);
       expect(species!.dexId).toBeLessThanOrEqual(151);
+      expect(legends).not.toContain(kind);
     }
   });
 
-  it("puts the Super Rod's kinds far out, and surfing's and the lower rods' near", () => {
-    expect(SEA_GROUPS.find((group) => group.slots === DEEP_WATER_SLOTS.sea.superRod)?.band).toBe('far');
-    for (const slots of [DEEP_WATER_SLOTS.sea.surfing, FISHING_WATER_SLOTS.sea.oldRod, FISHING_WATER_SLOTS.sea.goodRod]) {
-      expect(SEA_GROUPS.find((group) => group.slots === slots)?.band).toBe('near');
-    }
+  it('keeps flyers in the sky and swimmers on the water', () => {
+    for (const kind of SEA_LIFE) expect(['glide', 'flutter'], kind.speciesId).not.toContain(kind.motion);
+    for (const kind of SKY_LIFE) expect(['glide', 'flutter']).toContain(kind.motion);
   });
 
-  it('rolls a look of so many near and far, across the whole width, with one near in the middle', () => {
-    for (let seed = 1; seed <= 200; seed += 1) {
-      const sea = rollSea(seeded(seed));
-      expect(sea.filter((each) => each.band === 'near')).toHaveLength(SIGHTINGS_PER_LOOK.near);
-      expect(sea.filter((each) => each.band === 'far')).toHaveLength(SIGHTINGS_PER_LOOK.far);
-      for (const each of sea) {
-        expect(each.x).toBeGreaterThanOrEqual(0);
-        expect(each.x).toBeLessThan(PANORAMA.width);
-        expect(each.dexId).toBe(getSpeciesById(each.speciesId)?.dexId);
-        const group = SEA_GROUPS.filter((candidate) => candidate.band === each.band);
-        expect(group.some((candidate) => candidate.slots.some((slot) => slot.speciesId === each.speciesId))).toBe(true);
+  it('gives each hour a company of its own, busy enough for a mix', () => {
+    const companies = SEA_HOURS.map((hour) => [...companyAt(SEA_LIFE, hour), ...companyAt(SKY_LIFE, hour)].map((kind) => kind.speciesId).sort().join());
+    expect(new Set(companies).size).toBe(SEA_HOURS.length);
+    for (const hour of SEA_HOURS) {
+      expect(companyAt(SEA_LIFE, hour).filter((kind) => kind.band === 'near').length, hour).toBeGreaterThanOrEqual(7);
+      expect(companyAt(SEA_LIFE, hour).filter((kind) => kind.band === 'far').length, hour).toBeGreaterThanOrEqual(3);
+      expect(companyAt(SKY_LIFE, hour).length, hour).toBeGreaterThanOrEqual(2);
+    }
+    // At night the sleepers are asleep, and the stars are out.
+    const night = companyAt(SEA_LIFE, 'night').map((kind) => kind.speciesId);
+    expect(night).not.toContain('magikarp');
+    expect(night).toContain('staryu');
+    expect(companyAt(SKY_LIFE, 'night').map((kind) => kind.speciesId)).toContain('zubat');
+    expect(companyAt(SKY_LIFE, 'day').map((kind) => kind.speciesId)).not.toContain('zubat');
+  });
+
+  it('tells the morning from the evening, by the clock', () => {
+    const at = (hours: number): Date => new Date(2026, 10, 28, hours, 30);
+    expect(seaHourAt(at(6))).toBe('morning');
+    expect(seaHourAt(at(8))).toBe('morning');
+    expect(seaHourAt(at(MORNING_ENDS_AT))).toBe('day');
+    expect(seaHourAt(at(15))).toBe('day');
+    expect(seaHourAt(at(19))).toBe('evening');
+    expect(seaHourAt(at(23))).toBe('night');
+    expect(seaHourAt(at(2))).toBe('night');
+  });
+
+  it('rolls a look of so many near and far, a mix of kinds across the whole width, with one near in the middle', () => {
+    for (const hour of SEA_HOURS) {
+      for (let seed = 1; seed <= 100; seed += 1) {
+        const sea = rollSea(hour, seeded(seed));
+        expect(sea.filter((each) => each.band === 'near')).toHaveLength(SIGHTINGS_PER_LOOK.near);
+        expect(sea.filter((each) => each.band === 'far')).toHaveLength(SIGHTINGS_PER_LOOK.far);
+        const counts = new Map<string, number>();
+        for (const each of sea) {
+          counts.set(each.speciesId, (counts.get(each.speciesId) ?? 0) + 1);
+          expect(each.x).toBeGreaterThanOrEqual(0);
+          expect(each.x).toBeLessThan(PANORAMA.width);
+          expect(each.dexId).toBe(getSpeciesById(each.speciesId)?.dexId);
+          expect(companyAt(SEA_LIFE, hour).some((kind) => kind.speciesId === each.speciesId && kind.band === each.band)).toBe(true);
+        }
+        expect(Math.max(...counts.values())).toBeLessThanOrEqual(MOST_OF_A_KIND);
+        // Every kind out at the hour in a band is on the water before any is out twice.
+        for (const band of ['near', 'far'] as const) {
+          const pool = companyAt(SEA_LIFE, hour).filter((kind) => kind.band === band).length;
+          const kinds = new Set(sea.filter((each) => each.band === band).map((each) => each.speciesId)).size;
+          expect(kinds).toBe(Math.min(pool, SIGHTINGS_PER_LOOK[band]));
+        }
+        const lane = PANORAMA.width / sea.length;
+        const middle = sea.find((each) => each.band === 'near')!;
+        expect(Math.floor(middle.x / lane)).toBe(Math.floor(sea.length / 2));
       }
-      const lane = PANORAMA.width / sea.length;
-      const middle = sea.find((each) => each.band === 'near')!;
-      expect(Math.floor(middle.x / lane)).toBe(Math.floor(sea.length / 2));
     }
   });
 
-  it('shows every kind the sea holds over enough looks', () => {
-    const met = new Set<string>();
-    const rng = seeded(7);
-    for (let look = 0; look < 2000; look += 1) rollSea(rng).forEach((each) => met.add(each.speciesId));
-    expect([...met].sort()).toEqual([...SEA_KINDS].sort());
+  it("shows every kind of the hour's company over enough looks, and nothing else", () => {
+    for (const hour of SEA_HOURS) {
+      const met = new Set<string>();
+      const rng = seeded(7);
+      for (let look = 0; look < 400; look += 1) {
+        const sea = rollSea(hour, rng);
+        [...sea, ...rollSky(hour, sea.length, rng)].forEach((each) => met.add(each.speciesId));
+      }
+      expect([...met].sort()).toEqual([...companyAt(SEA_LIFE, hour), ...companyAt(SKY_LIFE, hour)].map((kind) => kind.speciesId).sort());
+    }
+  });
+
+  it('flies something across the sky now and then: a pass or two a round, never most of the time', () => {
+    for (const hour of SEA_HOURS) {
+      for (let seed = 1; seed <= 50; seed += 1) {
+        const sky = rollSky(hour, 100, seeded(seed));
+        expect(sky.length).toBeGreaterThan(0);
+        expect(sky.every((each, index) => each.id === 100 + index && each.band === 'sky')).toBe(true);
+        let flying = 0;
+        let ticks = 0;
+        for (let ms = 0; ms < SKY_ROUND_MS * 2; ms += 250) {
+          ticks += 1;
+          const inView = sky.some((each) => {
+            const pose = poseAt(each, ms);
+            // In a 1x glass held on the middle of the sea.
+            return pose.shown > 0 && Math.abs(pose.x - PANORAMA.width / 2) < 200;
+          });
+          if (inView) flying += 1;
+        }
+        expect(flying / ticks, `${hour} ${seed}`).toBeGreaterThan(0.05);
+        expect(flying / ticks, `${hour} ${seed}`).toBeLessThan(0.5);
+      }
+    }
+  });
+
+  it('flies a flyer clean across, in the sky, in at one end and out at the other, and back the next round', () => {
+    const [flyer] = rollSky('day', 0, seeded(3));
+    const span = crossingMs(flyer.motion);
+    const along = Array.from({ length: 200 }, (_tick, index) => poseAt(flyer, flyer.startMs + (span * index) / 199));
+    expect(along.every((pose) => pose.shown === 1 && pose.waterline < PANORAMA.horizon)).toBe(true);
+    const [first, last] = [along[0], along[along.length - 1]];
+    expect(Math.min(first.x, last.x)).toBeLessThan(0);
+    expect(Math.max(first.x, last.x)).toBeGreaterThan(PANORAMA.width);
+    expect(poseAt(flyer, flyer.startMs - 10).shown).toBe(0);
+    const next = poseAt(flyer, SKY_ROUND_MS + flyer.startMs + 1000);
+    expect(next.flip).toBe(!poseAt(flyer, flyer.startMs + 1000).flip);
+  });
+});
+
+describe("THE POINT's coin telescope: the brass round the glass", () => {
+  it('leaves room either side of the glass at every stage size', () => {
+    for (const [width, height] of [[320, 240], [360, 240], [400, 256]]) {
+      const lens = lensFor(width, height - 16);
+      expect(lens.x - lens.radius, `${width}`).toBeGreaterThanOrEqual(GUTTER_MIN);
+      expect(lens.y + lens.radius).toBeLessThanOrEqual(height - 16);
+    }
+  });
+
+  it('fits a well for every kind on the page, inside the room left of the glass and above the keys', () => {
+    for (const [width, height] of [[320, 240], [400, 256]]) {
+      const lens = lensFor(width, height - 16);
+      // The most kinds a look can have out, at its busiest hour.
+      const most = Math.max(
+        ...SEA_HOURS.map(
+          (hour) =>
+            Math.min(SIGHTINGS_PER_LOOK.near, companyAt(SEA_LIFE, hour).filter((kind) => kind.band === 'near').length) +
+            Math.min(SIGHTINGS_PER_LOOK.far, companyAt(SEA_LIFE, hour).filter((kind) => kind.band === 'far').length) +
+            Math.min(SKY_PASSES.length, companyAt(SKY_LIFE, hour).length),
+        ),
+      );
+      const { page, wells } = logbookLayout(lens, most);
+      expect(wells).toHaveLength(most);
+      expect(page.x + page.width).toBeLessThanOrEqual(lens.x - lens.radius);
+      expect(page.y + page.height).toBeLessThanOrEqual(height - 16);
+      for (const well of wells) {
+        expect(well.x).toBeGreaterThan(page.x);
+        expect(well.x + LOG_WELL).toBeLessThan(page.x + page.width);
+        expect(well.y + LOG_WELL).toBeLessThan(page.y + page.height);
+      }
+      const keys = new Set(wells.map((well) => `${well.x},${well.y}`));
+      expect(keys.size).toBe(most);
+    }
   });
 });
 
@@ -98,6 +230,7 @@ describe("THE POINT's coin telescope: how each kind is seen", () => {
     depth: 0.5,
     heading: 1,
     phaseMs: 0,
+    startMs: 0,
   });
 
   it('keeps every pose on the sea, and never more than all of a body out of the water', () => {
@@ -141,6 +274,9 @@ describe("THE POINT's coin telescope: how each kind is seen", () => {
     expect(showsAt('near', 1)).toBe(true);
     expect(showsAt('far', 1)).toBe(false);
     expect(showsAt('far', FAR_SHOWS_FROM_ZOOM)).toBe(true);
+    expect(showsAt('sky', 1)).toBe(true);
+    expect(closeEnoughAt('sky', 2)).toBe(false);
+    expect(closeEnoughAt('sky', BAND_ZOOM.sky)).toBe(true);
     expect(closeEnoughAt('near', 1)).toBe(false);
     expect(closeEnoughAt('near', BAND_ZOOM.near)).toBe(true);
     expect(closeEnoughAt('far', 2)).toBe(false);

@@ -1,6 +1,5 @@
 import type { PaintedPicture } from '../world/minimap';
-import type { WindowLight } from './homeClock';
-import { PANORAMA } from './seaTelescope';
+import { PANORAMA, type SeaHour } from './seaTelescope';
 
 /**
  * What THE POINT's coin telescope looks out over, in the harbour's own hand: a
@@ -8,8 +7,10 @@ import { PANORAMA } from './seaTelescope';
  * line of GREYSTONE VALE along part of the horizon, and the sea under it in
  * bands of its own with wave caps that grow and spread out the nearer they
  * are, which is what makes it read as a long way out. Two frames of the waves,
- * swapped, are the swell. The hour is the harbour's (`homeClock.ts`): by day,
- * at dusk and at night the same sea in its own inks.
+ * swapped, are the swell. The hour is the player's own (`seaHourAt`): in the
+ * morning a pale sun just up over the sea and the light gold, by day clouds, in
+ * the evening the sun going down orange on the horizon, and at night the moon
+ * and the stars - each with its road of light across the water under it.
  *
  * Everything out there is placed in the panorama's own pixels (`PANORAMA`),
  * but it is painted a pixel of the screen at a time for the view the glass has
@@ -37,12 +38,25 @@ interface SeaInks {
   readonly cloud?: Rgb;
   readonly cloudShade?: Rgb;
   readonly star?: Rgb;
-  readonly moon?: Rgb;
+  /** The sun or the moon, and the road of light it lays across the water. */
+  readonly orb?: { readonly x: number; readonly y: number; readonly r: number; readonly ink: Rgb; readonly road: Rgb };
 }
 
 const hex = (value: number): Rgb => [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
 
-export const SEA_INKS: Readonly<Record<WindowLight, SeaInks>> = {
+export const SEA_INKS: Readonly<Record<SeaHour, SeaInks>> = {
+  morning: {
+    sky: [hex(0x7898d8), hex(0xa8b0e0), hex(0xe0b8c8), hex(0xf8d8b0)],
+    coast: hex(0x8890b8),
+    coastLit: hex(0xc0b0c8),
+    sea: [hex(0xe8d0b0), hex(0x80a8d8), hex(0x5888c8), hex(0x3868b0)],
+    cap: hex(0xf8f0d8),
+    capFar: hex(0xf8e0b8),
+    trough: hex(0x305898),
+    cloud: hex(0xf8e8e0),
+    cloudShade: hex(0xe0b8c0),
+    orb: { x: 540, y: PANORAMA.horizon - 17, r: 8, ink: hex(0xf8f0b0), road: hex(0xf8e8a8) },
+  },
   day: {
     sky: [hex(0x5898f0), hex(0x70b0f8), hex(0x98c8f8), hex(0xc0e0f8)],
     coast: hex(0x7890b0),
@@ -54,7 +68,7 @@ export const SEA_INKS: Readonly<Record<WindowLight, SeaInks>> = {
     cloud: hex(0xf8f8f8),
     cloudShade: hex(0xd0e0f0),
   },
-  dusk: {
+  evening: {
     sky: [hex(0x484078), hex(0x885878), hex(0xd07870), hex(0xf8b070)],
     coast: hex(0x584060),
     coastLit: hex(0x906070),
@@ -64,6 +78,7 @@ export const SEA_INKS: Readonly<Record<WindowLight, SeaInks>> = {
     trough: hex(0x283058),
     cloud: hex(0xf8a878),
     cloudShade: hex(0xb06870),
+    orb: { x: 664, y: PANORAMA.horizon - 9, r: 12, ink: hex(0xf89848), road: hex(0xf8b868) },
   },
   night: {
     sky: [hex(0x080c28), hex(0x101840), hex(0x182858), hex(0x203868)],
@@ -74,7 +89,7 @@ export const SEA_INKS: Readonly<Record<WindowLight, SeaInks>> = {
     capFar: hex(0x385078),
     trough: hex(0x081028),
     star: hex(0xf8f8e0),
-    moon: hex(0xf8f0c8),
+    orb: { x: 760, y: 30, r: 7, ink: hex(0xf8f0c8), road: hex(0x385078) },
   },
 };
 
@@ -134,8 +149,6 @@ const STARS = Array.from({ length: 90 }, (_star, index) => ({
   y: Math.floor(hash(index, 2) * (PANORAMA.horizon - 20)),
 }));
 
-const MOON = { x: 760, y: 30, r: 7 } as const;
-
 /** What the glass shows: the top-left of the view in panorama pixels, its zoom, and its size in screen pixels. */
 export interface SeaView {
   readonly left: number;
@@ -183,7 +196,7 @@ export function capsOnRow(
  * The sea and sky the glass shows, `view.width` by `view.height` pixels of the
  * screen, its waves on frame `wave`: every edge on a pixel of the screen.
  */
-export function paintSeaView(light: WindowLight, wave: 0 | 1, view: SeaView): PaintedPicture {
+export function paintSeaView(light: SeaHour, wave: 0 | 1, view: SeaView): PaintedPicture {
   const { width, height, zoom, left, top } = view;
   const { horizon } = PANORAMA;
   const inks = SEA_INKS[light];
@@ -248,9 +261,10 @@ export function paintSeaView(light: WindowLight, wave: 0 | 1, view: SeaView): Pa
     const ink = word(troughRow ? inks.trough : near < 0.22 ? inks.capFar : inks.cap);
     for (const [from, to] of capsOnRow(worldRow, wave, left, left + width / zoom)) span(row, from, to, ink);
   }
-  // At night the moon lays a road of light across the water under it, broken by the swell.
-  if (inks.moon) {
-    const glade = word(inks.capFar);
+  // The sun or the moon lays a road of light across the water under it, broken by the swell.
+  const { orb } = inks;
+  if (orb) {
+    const glade = word(orb.road);
     for (let worldRow = horizon + 1; worldRow < PANORAMA.height; worldRow += 2) {
       const sy = Math.floor((worldRow - top) * zoom);
       if (sy < 0 || sy >= height) continue;
@@ -258,7 +272,7 @@ export function paintSeaView(light: WindowLight, wave: 0 | 1, view: SeaView): Pa
       const spread = 4 + Math.round(near * 30);
       for (let along = -spread; along <= spread; along += 1) {
         if (hash(along, worldRow, 14 + wave) > 0.8 + 0.15 * (Math.abs(along) / spread)) {
-          span(sy, MOON.x + along, MOON.x + along + 1, glade);
+          span(sy, orb.x + along, orb.x + along + 1, glade);
         }
       }
     }
@@ -279,9 +293,10 @@ export function paintSeaView(light: WindowLight, wave: 0 | 1, view: SeaView): Pa
       span(row, cx - half, cx + half, inkFor(y));
     }
   };
-  if (inks.moon) {
-    const moon = word(inks.moon);
-    disc(MOON.x, MOON.y, MOON.r, () => moon);
+  if (orb) {
+    const ink = word(orb.ink);
+    // Down on the horizon, the sea cuts it off.
+    disc(orb.x, orb.y, orb.r, () => ink, horizon - 0.5);
   }
   if (inks.cloud && inks.cloudShade) {
     const cloud = word(inks.cloud);

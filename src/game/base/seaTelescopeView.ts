@@ -4,10 +4,10 @@ import { keyHint, TELESCOPE_KEY_LETTERS } from '../input/keyBindings';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { GAME_FONT } from '../ui/gameFont';
-import { drawPixelWindow } from '../ui/pixelWindow';
+import { drawPixelWindow, WINDOW_INK } from '../ui/pixelWindow';
+import { UI } from '../ui/uiPalette';
 import type { PaintedPicture } from '../world/minimap';
 import { isFigureSpecies, POKEMON_ICON_FRAME_MS, POKEMON_ICON_TEXTURE, pokemonIconFrames } from '../world/pokemonFigures';
-import type { WindowLight } from './homeClock';
 import {
   BAND_SCALE,
   BEHIND_HOLD_MS,
@@ -16,6 +16,8 @@ import {
   BEHIND_PUSH_ZOOM,
   HOLD_TO_SEE_MS,
   LENS_IRIS_MS,
+  LOG_HEAD,
+  LOG_WELL,
   PANORAMA,
   SHOWN_TO_SEE,
   SIGHTS_SLACK,
@@ -24,11 +26,16 @@ import {
   ZOOM_STEPS,
   closeEnoughAt,
   heldFor,
+  lensFor,
+  logbookLayout,
   nextZoom,
   poseAt,
   rollSea,
+  rollSky,
   showsAt,
   swoopAt,
+  type SeaHour,
+  type LogbookLayout,
   type SeaPose,
   type SeaSighting,
   type TelescopeZoom,
@@ -56,7 +63,7 @@ import { OVERVIEW_BAR_HEIGHT, OVERVIEW_BAR_WORDS_Y } from './valeOverview';
  *
  * Two cameras of its own once the shot is behind the player: one over the sea
  * (it pans and zooms, and only it draws the sea), and one for the glass (the
- * dark round the lens, its rim, the sights, the kinds spotted and the keys),
+ * dark round the lens, its rim, the sights, the logbook, the dials and the keys),
  * which never moves. The harbour's camera is switched off while either is up,
  * as the Raid Arena's telescope does (`valeOverviewView.ts`), and both are
  * taken away again before the harbour's comes back.
@@ -69,7 +76,8 @@ export interface SeaTelescopeKeys {
 }
 
 export interface SeaTelescopeOptions {
-  readonly light: WindowLight;
+  /** The hour by the player's own clock (`seaHourAt`): what is out, and the sea's inks. */
+  readonly hour: SeaHour;
   /** How far round the harbour's camera turns to stand behind the player (`turnBehind`). */
   readonly turn: number;
   /** Reduced motion: the glass opens and shuts without the swoop. */
@@ -98,8 +106,6 @@ const INK = 0x080810;
 const BRASS = 0xf8c840;
 const BRASS_DARK = 0x885820;
 const BRASS_DEEP = 0x483010;
-const PLATE_FILL = 0x221d1e;
-const BRIGHT_WORDS = '#f8f7dd';
 /** How fast the glass pans, in screen pixels a second, whatever the zoom; and up to how many times that, held. */
 const PAN_PX_PER_S = 110;
 const PAN_SPEEDS_UP = 3;
@@ -114,9 +120,19 @@ const FIGURE_ROWS = 22;
 /** The hold's ring round the middle of the glass, and how many marks it fills in. */
 const HOLD_RING_RADIUS = 9;
 const HOLD_RING_MARKS = 16;
-/** Kinds spotted on a look, down the side of the glass. */
-const TRAY_PITCH = 28;
-const TRAY_FLY_MS = 420;
+/**
+ * A kind seen: its card pops up out of the sights at twice its size, flies in
+ * an arc down to the next empty well of the logbook and is stamped into it -
+ * a jolt of the page and a ring of ink - and, new to the Pokédex, a red Poké
+ * Ball pops onto the well's corner. The whole of it is pictures, no words.
+ */
+const STAMP_POP_MS = 200;
+const STAMP_FLY_MS = 420;
+const STAMP_LAND_MS = 160;
+const STAMP_BALL_MS = 220;
+const STAMP_MS = STAMP_POP_MS + STAMP_FLY_MS + STAMP_LAND_MS + STAMP_BALL_MS;
+/** The flash round the sights the moment a kind is seen. */
+const SEEN_RING_MS = 360;
 
 const ease = (t: number): number => {
   const c = Math.max(0, Math.min(1, t));
@@ -141,9 +157,9 @@ interface Spotted {
   readonly speciesId: string;
   readonly fresh: boolean;
   readonly icon: Phaser.GameObjects.Image | null;
-  readonly flash: Phaser.GameObjects.Graphics;
-  flyMs: number;
-  readonly from: { readonly x: number; readonly y: number };
+  /** The card under the icon while it flies, and the stamp's ink and the Poké Ball once it is in its well. */
+  readonly card: Phaser.GameObjects.Graphics;
+  stampMs: number;
 }
 
 export class SeaTelescopeView {
@@ -161,6 +177,11 @@ export class SeaTelescopeView {
   private readonly iris: Phaser.GameObjects.Graphics;
   private readonly sights: Phaser.GameObjects.Graphics;
   private readonly bar: Phaser.GameObjects.Graphics;
+  /** The logbook page at the glass's left, and the zoom's dial and the hour's at its right. */
+  private readonly page: Phaser.GameObjects.Graphics;
+  private readonly dials: Phaser.GameObjects.Graphics;
+  /** How many kinds are out on this look, sea and sky: the logbook has a well for each. */
+  private readonly kindsOut: number;
   private readonly chips: Phaser.GameObjects.Text[] = [];
   private readonly spotted: Spotted[] = [];
   private readonly painted: string[] = [];
@@ -197,7 +218,10 @@ export class SeaTelescopeView {
     this.seaLayer = add.container(0, 0).setVisible(false);
     this.seaPicture = add.image(0, 0, '__DEFAULT').setOrigin(0, 0);
     this.water = add.graphics();
-    this.sightings = rollSea(options.rng).map((sighting) => ({
+    const sea = rollSea(options.hour, options.rng);
+    const out = [...sea, ...rollSky(options.hour, sea.length, options.rng)];
+    this.kindsOut = new Set(out.map((sighting) => sighting.speciesId)).size;
+    this.sightings = out.map((sighting) => ({
       sighting,
       image: add.image(0, 0, pokemonTextureKey('front', sighting.dexId)).setOrigin(0.5, 0),
       pose: poseAt(sighting, 0),
@@ -212,9 +236,11 @@ export class SeaTelescopeView {
     this.iris = add.graphics();
     this.sights = add.graphics();
     this.bar = add.graphics();
-    this.glassLayer.add([this.iris, this.sights, this.bar]);
+    this.page = add.graphics();
+    this.dials = add.graphics();
+    this.glassLayer.add([this.iris, this.sights, this.page, this.dials, this.bar]);
     for (const words of [keyHint('ARROWS', 'MOVE'), keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM'), keyHint('ESC', 'BACK')]) {
-      const chip = add.text(0, 0, words, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: BRIGHT_WORDS });
+      const chip = add.text(0, 0, words, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK });
       this.chips.push(chip);
       this.glassLayer.add(chip);
     }
@@ -455,8 +481,11 @@ export class SeaTelescopeView {
   /** Where the round of the glass stands, above the keys. */
   private lens(): { readonly x: number; readonly y: number; readonly radius: number } {
     const { width, height } = this.scene.scale;
-    const room = height - OVERVIEW_BAR_HEIGHT;
-    return { x: Math.round(width / 2), y: Math.round(room / 2), radius: Math.floor(Math.min(width, room) / 2) - 4 };
+    return lensFor(width, height - OVERVIEW_BAR_HEIGHT);
+  }
+
+  private logbook(): LogbookLayout {
+    return logbookLayout(this.lens(), this.kindsOut);
   }
 
   /** The dark round the glass, `share` open, and its rim and sights once it is. */
@@ -464,6 +493,7 @@ export class SeaTelescopeView {
     const lens = this.lens();
     this.drawIris(lens, lens.radius * share, share >= 1);
     this.drawSights(share >= 1 && this.phase === 'open');
+    this.drawFurniture(share);
   }
 
   /** Dark outside a round, in whole pixels two rows at a time, its edge stepped; with the brass rim when `rim`. */
@@ -525,24 +555,21 @@ export class SeaTelescopeView {
         on.fillStyle(mark < marks ? BRASS : BRASS_DEEP, 1).fillRect(x - 1, y - 1, 2, 2);
       }
     }
-    // How close the glass is: a brass pip a step of zoom, lit up to this one, beside the rim.
-    const pipsX = lens.x + lens.radius + 8;
-    ZOOM_STEPS.forEach((step, index) => {
-      const y = lens.y + 10 - index * 10;
-      on.fillStyle(step <= this.zoom ? BRASS : BRASS_DEEP, 1).fillRect(pipsX, y, 4 + index * 2, 4 + index * 2);
-    });
-    // A ring flashes gold where a kind was just spotted.
+    // A ring of the Poké Ball's red bursts out of the sights where a kind was just seen.
     if (this.ringMs > 0) {
-      const t = 1 - this.ringMs / 360;
-      const r = HOLD_RING_RADIUS + Math.round(t * 10);
-      on.lineStyle(1, BRASS, 1 - t).strokeCircle(lens.x, lens.y, r);
+      const t = 1 - this.ringMs / SEEN_RING_MS;
+      const r = HOLD_RING_RADIUS + Math.round(t * 12);
+      for (let mark = 0; mark < HOLD_RING_MARKS; mark += 1) {
+        const angle = -Math.PI / 2 + (mark / HOLD_RING_MARKS) * Math.PI * 2;
+        on.fillStyle(UI.cursor.value, 1 - t * 0.7).fillRect(Math.round(lens.x + Math.cos(angle) * r) - 1, Math.round(lens.y + Math.sin(angle) * r) - 1, 2, 2);
+      }
     }
   }
 
   private drawBar(): void {
     const { width, height } = this.scene.scale;
     const top = height - OVERVIEW_BAR_HEIGHT;
-    drawPixelWindow(this.bar.clear(), { x: 0, y: top, width, height: OVERVIEW_BAR_HEIGHT }, { fill: PLATE_FILL, border: BRASS_DARK });
+    drawPixelWindow(this.bar.clear(), { x: 0, y: top, width, height: OVERVIEW_BAR_HEIGHT }, { fill: UI.paper.value, border: UI.frameLine.value });
     let x = 6;
     for (const chip of this.chips) {
       chip.setPosition(x, top + OVERVIEW_BAR_WORDS_Y);
@@ -630,8 +657,8 @@ export class SeaTelescopeView {
   private spot(shown: SightingShown): void {
     shown.spotted = true;
     shown.heldMs = 0;
-    this.ringMs = 360;
-    // Every sighting of a kind already in the tray is that kind again: it is spotted, and nothing more is said.
+    this.ringMs = SEEN_RING_MS;
+    // Every sighting of a kind already in the logbook is that kind again: it is spotted, and nothing more is said.
     for (const other of this.sightings) {
       if (other.sighting.speciesId === shown.sighting.speciesId) other.spotted = true;
     }
@@ -641,43 +668,178 @@ export class SeaTelescopeView {
     const add = this.scene.add;
     const species = shown.sighting.speciesId;
     const icon = isFigureSpecies(species) ? add.image(0, 0, POKEMON_ICON_TEXTURE, pokemonIconFrames(species)[0]) : null;
-    const flash = add.graphics();
-    this.glassLayer.add([flash, ...(icon ? [icon] : [])]);
-    const lens = this.lens();
-    this.spotted.push({ speciesId: species, fresh, icon, flash, flyMs: 0, from: { x: lens.x, y: lens.y } });
+    const card = add.graphics();
+    this.glassLayer.add([card, ...(icon ? [icon] : [])]);
+    this.spotted.push({ speciesId: species, fresh, icon, card, stampMs: 0 });
     this.childrenIgnored = -1;
   }
 
-  /** Where the `index`th kind spotted rests, down the glass's left. */
-  private traySlot(index: number): { readonly x: number; readonly y: number } {
-    const lens = this.lens();
-    const strip = lens.x - lens.radius;
-    return { x: Math.round(strip / 2), y: 18 + index * TRAY_PITCH };
-  }
-
   private trayVisible(visible: boolean): void {
+    this.page.setVisible(visible);
+    this.dials.setVisible(visible);
     for (const each of this.spotted) {
       each.icon?.setVisible(visible);
-      each.flash.setVisible(visible);
+      each.card.setVisible(visible);
+    }
+  }
+
+  /**
+   * What stands round the glass, `share` of the way open: the logbook page down
+   * its left, a well on it for every kind out on this look, and at its right
+   * the zoom's brass dial over a medallion of the hour.
+   */
+  private drawFurniture(share: number): void {
+    const page = this.page.clear();
+    const dials = this.dials.clear();
+    if (share < 1) return;
+    const { page: sheet, wells } = this.logbook();
+    // The page jolts down a pixel as a stamp comes down on it.
+    const jolt = this.spotted.some((each) => each.stampMs >= STAMP_POP_MS + STAMP_FLY_MS && each.stampMs < STAMP_POP_MS + STAMP_FLY_MS + 60) ? 1 : 0;
+    const y = sheet.y + jolt;
+    drawPixelWindow(page, { ...sheet, y }, { fill: UI.paper.value, border: UI.frameLine.value });
+    // The logbook's head: an ink strip with the Poké Ball's red seam under it.
+    page.fillStyle(UI.frameLine.value, 1).fillRect(sheet.x + 1, y + 1, sheet.width - 2, LOG_HEAD - 2);
+    page.fillStyle(UI.seam.value, 1).fillRect(sheet.x + 1, y + LOG_HEAD - 1, sheet.width - 2, 1);
+    // A little brass coin on the strip: the telescope's own.
+    const coinX = sheet.x + sheet.width - 7;
+    page.fillStyle(BRASS, 1).fillRect(coinX, y + 2, 3, 3);
+    page.fillStyle(BRASS_DARK, 1).fillRect(coinX + 1, y + 3, 1, 1);
+    wells.forEach((well, index) => {
+      const filled = this.spotted[index];
+      const settled = filled !== undefined && filled.stampMs >= STAMP_POP_MS + STAMP_FLY_MS;
+      const at = { x: well.x, y: well.y + jolt, width: LOG_WELL, height: LOG_WELL };
+      if (settled) {
+        drawPixelWindow(page, at, { fill: UI.paperLit.value, border: UI.frameLine.value });
+      } else {
+        // An empty well, sunk into the page, its corners ticked in the soft ink.
+        page.fillStyle(UI.paperSunk.value, 1).fillRect(at.x + 1, at.y + 1, LOG_WELL - 2, LOG_WELL - 2);
+        page.fillStyle(UI.inkSoft.value, 1);
+        const left = at.x + 1;
+        const right = at.x + LOG_WELL - 2;
+        const top = at.y + 1;
+        const bottom = at.y + LOG_WELL - 2;
+        for (const [cx, cy, sx, sy] of [[left, top, 1, 1], [right, top, -1, 1], [left, bottom, 1, -1], [right, bottom, -1, -1]]) {
+          page.fillRect(Math.min(cx, cx + sx), cy, 2, 1).fillRect(cx, cy + sy, 1, 1);
+        }
+      }
+    });
+    this.drawDials(dials);
+  }
+
+  /** The zoom's dial - a needle on 1, 2 and 4 - and under it the hour's medallion, its sky and sea and sun or moon. */
+  private drawDials(on: Phaser.GameObjects.Graphics): void {
+    const lens = this.lens();
+    const gutter = this.scene.scale.width - (lens.x + lens.radius);
+    const cx = Math.round(lens.x + lens.radius + gutter / 2);
+    const r = Math.max(10, Math.min(22, Math.floor(gutter / 2) - 6));
+    const cy = lens.y - lens.radius + 4 + r;
+    fillDisc(on, cx, cy, r, BRASS_DARK);
+    fillDisc(on, cx, cy - 1, r - 1, BRASS);
+    fillDisc(on, cx, cy, r - 3, UI.frameLine.value);
+    fillDisc(on, cx, cy, r - 4, UI.paper.value);
+    // The marks at 1, 2 and 4, round the top of the face from the left: a mark a step, bigger the closer.
+    const angleOf = (step: number): number => Math.PI * (-0.5 + (step - 1) / 3);
+    const zoomStep = Math.log2(this.zoomShown);
+    ZOOM_STEPS.forEach((step, index) => {
+      const angle = angleOf(index);
+      const size = 2 + index;
+      const mx = Math.round(cx + Math.cos(angle) * (r - 7));
+      const my = Math.round(cy + Math.sin(angle) * (r - 7));
+      on.fillStyle(step === this.zoom ? UI.cursor.value : UI.ink.value, 1).fillRect(mx - Math.floor(size / 2), my - Math.floor(size / 2), size, size);
+    });
+    // The needle, a pixel at a time out from the hub, swinging as the glass zooms.
+    const needle = angleOf(zoomStep);
+    on.fillStyle(UI.cursor.value, 1);
+    for (let along = 1; along <= r - 10; along += 1) {
+      on.fillRect(Math.round(cx + Math.cos(needle) * along), Math.round(cy + Math.sin(needle) * along), 1, 1);
+    }
+    fillDisc(on, cx, cy, 2, UI.ink.value);
+    // The hour's medallion: the sea as it is now, in brass.
+    const mr = Math.max(8, Math.round(r * 0.6));
+    const my = cy + r + 8 + mr;
+    const inks = SEA_INKS[this.options.hour];
+    const rgb = (ink: readonly [number, number, number]): number => (ink[0] << 16) | (ink[1] << 8) | ink[2];
+    fillDisc(on, cx, my, mr, BRASS_DARK);
+    fillDisc(on, cx, my - 1, mr - 1, BRASS);
+    fillDisc(on, cx, my, mr - 2, UI.frameLine.value);
+    const face = mr - 3;
+    for (let dy = -face; dy <= face; dy += 1) {
+      const half = Math.floor(Math.sqrt(face * face - dy * dy));
+      const ink = dy < 2 ? rgb(inks.sky[Math.min(inks.sky.length - 1, Math.max(0, Math.floor(((dy + face) / (face + 2)) * inks.sky.length)))]) : rgb(inks.sea[Math.min(inks.sea.length - 1, dy - 2)]);
+      on.fillStyle(ink, 1).fillRect(cx - half, my + dy, half * 2 + 1, 1);
+    }
+    const orb = inks.orb;
+    const day = this.options.hour === 'day';
+    // Where the sun or moon stands: low at the left in the morning, high by day, low at the right in the evening.
+    const sx = cx + (this.options.hour === 'morning' ? -Math.round(face / 2) : this.options.hour === 'evening' ? Math.round(face / 2) : day ? -1 : 1);
+    const sy = my + (day ? -Math.round(face / 2) : this.options.hour === 'night' ? -Math.round(face / 2) : 0);
+    const sunInk = orb ? rgb(orb.ink) : 0xf8e070;
+    for (let dy = -2; dy <= 2; dy += 1) {
+      const half = 2 - Math.abs(dy) + (Math.abs(dy) < 2 ? 1 : 0);
+      if (sy + dy > my + 1) continue;
+      on.fillStyle(sunInk, 1).fillRect(sx - half + 1, sy + dy, half * 2 - 1, 1);
+    }
+    if (this.options.hour === 'night') {
+      // A crescent: the moon with the night's sky bitten out of it, and a star.
+      on.fillStyle(rgb(inks.sky[1]), 1).fillRect(sx, sy - 2, 2, 4);
+      on.fillStyle(inks.star ? rgb(inks.star) : 0xffffff, 1).fillRect(sx - Math.round(face / 2) - 1, sy + 2, 1, 1);
     }
   }
 
   private drawTray(deltaMs: number): void {
     const frame = Math.floor(this.lookMs / POKEMON_ICON_FRAME_MS) % 2;
+    const lens = this.lens();
+    const { wells } = this.logbook();
     this.spotted.forEach((each, index) => {
-      each.flyMs = Math.min(TRAY_FLY_MS, each.flyMs + deltaMs);
-      const t = ease(each.flyMs / TRAY_FLY_MS);
-      const slot = this.traySlot(index);
-      const x = Math.round(each.from.x + (slot.x - each.from.x) * t);
-      const y = Math.round(each.from.y + (slot.y - each.from.y) * t - Math.sin(Math.PI * t) * 24);
-      if (each.icon && isFigureSpecies(each.speciesId)) {
-        each.icon.setPosition(x, y).setFrame(pokemonIconFrames(each.speciesId)[frame]);
+      each.stampMs = Math.min(STAMP_MS, each.stampMs + deltaMs);
+      const well = wells[index] ?? wells[wells.length - 1];
+      const home = { x: well.x + LOG_WELL / 2, y: well.y + LOG_WELL / 2 };
+      const ms = each.stampMs;
+      const card = each.card.clear();
+      let x: number;
+      let y: number;
+      let scale = 1;
+      if (ms < STAMP_POP_MS) {
+        // Up out of the sights, at twice its size.
+        x = lens.x;
+        y = lens.y - Math.round(ease(ms / STAMP_POP_MS) * 14);
+        scale = 2;
+      } else if (ms < STAMP_POP_MS + STAMP_FLY_MS) {
+        const t = ease((ms - STAMP_POP_MS) / STAMP_FLY_MS);
+        const from = { x: lens.x, y: lens.y - 14 };
+        x = Math.round(from.x + (home.x - from.x) * t);
+        y = Math.round(from.y + (home.y - from.y) * t - Math.sin(Math.PI * t) * 30);
+        scale = t < 0.5 ? 2 : 1;
+      } else {
+        x = home.x;
+        y = home.y;
       }
-      // A kind new to the Pokédex keeps a gold frame in the tray.
-      const on = each.flash.clear();
-      if (each.fresh && t >= 1) {
-        on.lineStyle(1, BRASS, 1).strokeRect(slot.x - 13, slot.y - 12, 26, 24);
-        on.fillStyle(BRASS, 1).fillRect(slot.x + 10, slot.y - 14, 3, 3);
+      const flying = ms < STAMP_POP_MS + STAMP_FLY_MS;
+      if (flying) {
+        const size = scale > 1 ? 30 * scale : LOG_WELL;
+        drawPixelWindow(card, { x: Math.round(x - size / 2), y: Math.round(y - size / 2), width: size, height: size }, { fill: UI.paper.value, border: UI.frameLine.value });
+      } else {
+        const landed = ms - STAMP_POP_MS - STAMP_FLY_MS;
+        if (landed < STAMP_LAND_MS) {
+          // The stamp's ink, thrown out round the well as it comes down.
+          const t = landed / STAMP_LAND_MS;
+          const reach = LOG_WELL / 2 + 1 + Math.round(t * 5);
+          card.fillStyle(UI.ink.value, 1 - t);
+          for (let mark = 0; mark < 8; mark += 1) {
+            const angle = (mark / 8) * Math.PI * 2 + Math.PI / 8;
+            card.fillRect(Math.round(home.x + Math.cos(angle) * reach) - 1, Math.round(home.y + Math.sin(angle) * reach) - 1, 2, 2);
+          }
+        }
+        if (each.fresh && landed >= STAMP_LAND_MS) {
+          // New to the Pokédex: a red Poké Ball pops onto the well's corner, and bounces.
+          const t = (landed - STAMP_LAND_MS) / STAMP_BALL_MS;
+          const hop = t < 1 ? Math.round(Math.sin(Math.PI * Math.min(1, t)) * 3) : 0;
+          drawBall(card, well.x + LOG_WELL - 4, well.y - 1 - hop);
+        }
+      }
+      if (each.icon && isFigureSpecies(each.speciesId)) {
+        // An icon's figure stands on its feet near the foot of its frame: lift it to the middle of the card.
+        each.icon.setScale(scale).setPosition(Math.round(x), Math.round(y - 3 * scale)).setFrame(pokemonIconFrames(each.speciesId)[frame]);
       }
     });
   }
@@ -698,7 +860,7 @@ export class SeaTelescopeView {
     const zoomAt = looking ? this.zoom : 1;
     const shownAt = looking ? this.zoomShown : 1;
     const water = this.water.clear();
-    const inks = SEA_INKS[this.options.light];
+    const inks = SEA_INKS[this.options.hour];
     const cap = (inks.cap[0] << 16) | (inks.cap[1] << 8) | inks.cap[2];
     for (const shown of this.sightings) {
       const { sighting, image } = shown;
@@ -823,7 +985,7 @@ export class SeaTelescopeView {
     this.seaPicture.setPosition(left, top).setScale(1 / zoom);
     if (key === this.seaPictureKey) return;
     this.seaPictureKey = key;
-    const picture = paintSeaView(this.options.light, this.wavesOn, { left, top, zoom, width, height });
+    const picture = paintSeaView(this.options.hour, this.wavesOn, { left, top, zoom, width, height });
     const texture = textures.get(textureKey) as Phaser.Textures.CanvasTexture;
     texture.context.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
     texture.refresh();
@@ -918,6 +1080,7 @@ export class SeaTelescopeView {
   public describeForTest(): Record<string, unknown> {
     return {
       phase: this.phase,
+      hour: this.options.hour,
       zoom: this.zoom,
       aim: { x: Math.round(this.aim.x), y: Math.round(this.aim.y) },
       sightings: this.sightings.map((shown) => ({
@@ -948,4 +1111,22 @@ export class SeaTelescopeView {
       if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
     }
   }
+}
+
+/** A round filled a row of whole pixels at a time, so it is the same stepped edge at any size. */
+function fillDisc(on: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number, ink: number): void {
+  on.fillStyle(ink, 1);
+  for (let dy = -r; dy <= r; dy += 1) {
+    const half = Math.floor(Math.sqrt(r * r - dy * dy) + 0.3);
+    on.fillRect(cx - half, cy + dy, half * 2 + 1, 1);
+  }
+}
+
+/** The Poké Ball the logbook marks a kind new to the Pokédex with: five pixels, red over white, an ink band. */
+function drawBall(on: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  fillDisc(on, x + 2, y + 2, 3, UI.ink.value);
+  on.fillStyle(UI.seam.value, 1).fillRect(x, y, 5, 2).fillRect(x + 1, y - 1, 3, 1);
+  on.fillStyle(UI.paper.value, 1).fillRect(x, y + 3, 5, 2).fillRect(x + 1, y + 5, 3, 1);
+  on.fillStyle(UI.ink.value, 1).fillRect(x - 1, y + 2, 7, 1);
+  on.fillStyle(UI.paper.value, 1).fillRect(x + 2, y + 2, 1, 1);
 }
