@@ -32,15 +32,63 @@ After, with the disc's card up, and after a drag: ![disc card](pack-after-disc-c
 
 At 800x600 (the sheet layout, unchanged): ![800x600](pack-after-disc-card-800x600.png)
 
+## The raid PACK's things, onto a Pokémon
+
+Before, a click on a tile turned the list into USE ORAN BERRY ON and a second
+click on a Pokémon used it - click, then click - and a drag did nothing,
+because the Pokémon's card was not drawn until the first click (the audit's
+picture, from `main`):
+
+![before](use-before-click-then-click.png)
+
+Now the tile is dragged. The list of who it is for opens as the tile is lifted
+(`MenuDrag`'s `start`), so there is somewhere to let it go. The Pokémon it would
+work on are lit, the one under the pointer strongest, and one it would do
+nothing for is greyed (`fieldItemRefusal`: Pikachu and Eevee at full health,
+here). Let go on Bulbasaur, the berry is eaten, exactly as ENTER on its card
+does it. Let go on a greyed one, it is kept and the pack says why. Let go on
+nothing, the pack is back as it was. A click on a tile opens nothing. The
+Bicycle, a Repel and the flute stay plain buttons, because nothing goes onto
+a Pokémon.
+
+![carried](use-berry-carried-1280x800.png) ![eaten](use-berry-eaten-1280x800.png) ![refused](use-refused-1280x800.png)
+
+A disc dragged onto a pupil only chooses it and asks, because reading it cannot
+be undone. TEACH is still the deed:
+
+![disc](use-disc-asks-1280x800.png)
+
+At 800x600: ![800x600](use-berry-carried-800x600.png)
+
+## The raid PARTY
+
+Before, a click picked a slot up (pink) and a second click swapped it, GIVE and
+TAKE gave on one click, and the keys line was cut to "ESC leave it wh..." (B6;
+the audit's picture, from `main`):
+
+![before](party-before-picked-up-by-click.png)
+
+Now a slot is dragged onto another to swap them, and let go on itself or off
+the six it is put back, with nothing left pink. The pack's gear stands in a
+GEAR strip under the six: a piece is dragged onto a Pokémon to give it (what it
+held goes back into the pack, as GIVE does), and a Pokémon already holding that
+piece is greyed and says so. The TAKE chip on a Pokémon's card is dragged back
+onto the strip to take what it holds. A mouse click on a slot, GIVE or TAKE does
+nothing. ENTER on each works as it did. The strip is not a cursor stop, because
+the keyboard gives and takes with the card's own chips, but pointing at a piece
+still says what it is. The keys line now reads "ESC put back".
+
+![swapped](party-swapped-1280x800.png) ![given](party-gear-given-1280x800.png) ![refused](party-refused-1280x800.png)
+
 ## How these were made
 
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=pack
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=pack,use,party
 
-which deploys Bulbasaur, Pikachu and Eevee with seven kinds and a disc packed,
-opens the pack and plays it with Chrome's own mouse (press, eight moves held,
-release). It passed at 1280x800, 1366x768 and 800x600. The before picture is
+which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
+packed, opens the pack and plays it with Chrome's own mouse (press, eight moves
+held, release). It passed at 1280x800, 1366x768 and 800x600. The before picture is
 the same driver on `main` at `277705e2`, where it failed the TIDY, list-room
 and click checks.

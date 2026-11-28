@@ -25,6 +25,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { itemIcon } from '../ui/icons';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { GridArranging } from '../ui/gridArranging';
+import { dragSource, dropTarget, MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { dockSidePanel, type SidePanelView } from '../ui/sidePanel';
 import { bagFocusPreference } from '../ui/menuFocus';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
@@ -277,6 +278,26 @@ export class BagScene extends Phaser.Scene {
    * Phaser scene is not guaranteed to have been constructed before `init`.
    */
   private arrangingValue: GridArranging | undefined;
+  /**
+   * The one mouse rule for the things carried (the captain, 28 Nov 2026): a
+   * tile is dragged onto a Pokémon to use or give it, and a click on it is
+   * nothing. The list of who it is for opens as the drag begins, so there is
+   * somewhere to let it go (`startDrag`).
+   */
+  private dragValue: MenuDrag | undefined;
+  /** The tile the cursor was on before a mouse drag opened the list, so a drag leaves it there. */
+  private cursorBeforeDrag?: string;
+
+  private get drag(): MenuDrag {
+    this.dragValue ??= new MenuDrag({
+      start: (source) => this.startDrag(source),
+      accepts: (source, target) => this.dropAnswer(source, target),
+      drop: (source, target) => this.dropOn(source, target),
+      refuse: (_source, target, why) => this.refuseDrop(target, why),
+      miss: () => this.missDrop(),
+    });
+    return this.dragValue;
+  }
 
   private get arranging(): GridArranging {
     this.arrangingValue ??= new GridArranging({
@@ -344,6 +365,8 @@ export class BagScene extends Phaser.Scene {
     // carried home - which has no row, because it is not a supply - says what
     // it is on the help line and lights its own blocks.
     this.menuOverlay.root.addEventListener('mouseover', (event) => this.pointAtPack(event));
+    this.dragValue?.forget();
+    this.drag.attach(this.menuOverlay.root);
     this.render();
   }
 
@@ -498,6 +521,7 @@ export class BagScene extends Phaser.Scene {
       this.stopUsing();
     });
     this.menuOverlay!.refocus(...prefer, ...bagFocusPreference({ choosingPokemon: Boolean(using), teaching: Boolean(machine) }));
+    this.drag.refresh();
   }
 
   /**
@@ -556,7 +580,10 @@ export class BagScene extends Phaser.Scene {
     const help = `${item.displayName}: ${item.description}${learners ? ` ${learners}.` : ''} ${this.useLabel(item)} X drops ${this.dropWords(item)}.`;
     const count = itemCountTag(item.id, this.bag.count(item.id));
     const riding = item.effect.type === 'bike' && this.bike?.riding;
-    return pixelItemTile(item, count, `data-item="${item.id}" data-shows="${item.id}" data-describes="${describeKey('item', item.id)}" data-help="${escapeAttribute(help)}"`, riding ? ['is-riding'] : []);
+    // A thing that goes onto a Pokémon is dragged there; one that is ridden,
+    // sprayed or played is a plain button, clicked as it always was.
+    const source = goesOntoAPokemon(item) ? ` ${dragSource('item', item.id)}` : '';
+    return pixelItemTile(item, count, `data-item="${item.id}" data-shows="${item.id}" data-describes="${describeKey('item', item.id)}" data-help="${escapeAttribute(help)}"${source}`, riding ? ['is-riding'] : []);
   }
 
   /** What one X puts down: one of a thing, or a money bundle's worth. */
@@ -620,7 +647,7 @@ export class BagScene extends Phaser.Scene {
         return pixelPartySlot(pokemon, {
           lead: index === 0,
           note,
-          attributes: `data-target="${index}" data-item="${item.id}" aria-label="${escapeAttribute(`${pokemon.name}, ${note}`)}" data-help="${escapeAttribute(
+          attributes: `data-target="${index}" ${dropTarget('mon', index)} data-item="${item.id}" aria-label="${escapeAttribute(`${pokemon.name}, ${note}`)}" data-help="${escapeAttribute(
             `Use ${item.displayName} on ${pokemon.name}. ${this.targetHelp(pokemon, item) ?? note}`,
           )}"`,
         });
@@ -836,8 +863,9 @@ export class BagScene extends Phaser.Scene {
     this.render(wasUsing ? [`[data-item="${wasUsing}"]`] : []);
   }
 
-  private giveTo(index: number): void {
-    if (this.askedTooRecently()) {
+  /** `byDrop`: let go on the Pokémon by a mouse, which is the deed itself rather than a second press. */
+  private giveTo(index: number, byDrop = false): void {
+    if (!byDrop && this.askedTooRecently()) {
       return;
     }
     const target = this.party.pokemon[index];
@@ -877,6 +905,83 @@ export class BagScene extends Phaser.Scene {
     }
     this.status = result.message;
     this.render([`[data-item="${item.id}"]`]);
+  }
+
+  // --- the mouse's drag (`ui/menuDrag.ts`) -------------------------------------
+
+  /** A tile picked up: the list of who it is for opens under the pointer. */
+  private startDrag(source: DragRef): void {
+    const item = source.kind === 'item' ? this.itemById(source.id) : undefined;
+    if (!item) {
+      return;
+    }
+    this.cursorBeforeDrag = this.cursorItem();
+    this.usingItemId = item.id;
+    this.pupilIndex = undefined;
+    this.askedAt = this.time.now;
+    this.status = undefined;
+    this.render();
+  }
+
+  /** Whether the Pokémon under a carried thing would take it - lit green, or greyed with why. */
+  private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
+    const item = source.kind === 'item' ? this.itemById(source.id) : undefined;
+    const pokemon = target.kind === 'mon' ? this.party.pokemon[Number(target.id)] : undefined;
+    if (!item || !pokemon) {
+      return null;
+    }
+    const machine = machineForItem(item);
+    if (machine) {
+      return canChoosePupil(pupilVerdict(machine, pokemon))
+        ? { ok: true }
+        : { ok: false, why: `${pokemon.name.toUpperCase()}: ${pupilOutcome(machine, pokemon)}` };
+    }
+    const why = fieldItemRefusal(item, pokemon);
+    return why === null ? { ok: true } : { ok: false, why };
+  }
+
+  /**
+   * Let go on a Pokémon: what ENTER on its card does. A disc only chooses the
+   * pupil and asks, because reading it cannot be undone - TEACH is the deed.
+   */
+  private dropOn(source: DragRef, target: DragRef): void {
+    const index = Number(target.id);
+    const item = this.itemById(source.id);
+    if (item && machineForItem(item)) {
+      this.choosePupil(index);
+      return;
+    }
+    this.giveTo(index, true);
+    this.restoreCursorAfterDrag();
+  }
+
+  /** Let go on a Pokémon it would do nothing for: back in the pack, and why. */
+  private refuseDrop(_target: DragRef, why: string | undefined): void {
+    audioManager.play('denied');
+    this.usingItemId = undefined;
+    this.pupilIndex = undefined;
+    this.status = why;
+    this.render();
+    this.restoreCursorAfterDrag();
+  }
+
+  /** Let go on nobody: back in the pack, with nothing chosen. */
+  private missDrop(): void {
+    audioManager.play('denied');
+    this.usingItemId = undefined;
+    this.pupilIndex = undefined;
+    this.status = undefined;
+    this.render();
+    this.restoreCursorAfterDrag();
+  }
+
+  /** A mouse's deed leaves the cursor where it was before the drag (the captain, 28 Nov 2026). */
+  private restoreCursorAfterDrag(): void {
+    const was = this.cursorBeforeDrag;
+    this.cursorBeforeDrag = undefined;
+    if (was && !this.usingItemId && !this.moment && !this.evolving) {
+      this.menuOverlay?.refocus(`[data-item="${CSS.escape(was)}"]`);
+    }
   }
 
   /** Whether a press is the second half of the double-tap that asked the question it would answer. */
@@ -1051,6 +1156,7 @@ export class BagScene extends Phaser.Scene {
   }
 
   private close(): void {
+    this.dragValue?.forget();
     audioManager.play('menuClose');
     this.scene.stop();
     this.scene.resume('world');
@@ -1082,6 +1188,36 @@ export class BagScene extends Phaser.Scene {
     const footprint = footprintOf(itemId);
     return footprint.width * footprint.height;
   }
+}
+
+/**
+ * Whether a carried thing is used or given by putting it on a Pokémon, and so
+ * is dragged there: medicine, a stone, a disc. The Bicycle, a Repel and the
+ * flute are pressed, and what does nothing in the field is pressed to be told so.
+ */
+function goesOntoAPokemon(item: ItemDefinition): boolean {
+  const type = item.effect.type;
+  return type !== 'flute' && type !== 'bike' && type !== 'repel' && !USELESS_IN_THE_FIELD.has(type);
+}
+
+/**
+ * What a Pokémon would say to a thing put on it, asked before anything is
+ * spent: null when it would work, else the line `useFieldItem` would answer.
+ * It is that function's rule read without its deed, so a tile held over a
+ * Pokémon at full health is greyed before it is let go.
+ */
+export function fieldItemRefusal(item: ItemDefinition, pokemon: Pokemon): string | null {
+  const effect = item.effect;
+  if (effect.type === 'heal') {
+    return pokemon.isFainted || pokemon.currentHp >= pokemon.maxHp ? WONT_HAVE_EFFECT_LINE : null;
+  }
+  if (effect.type === 'cure-status') {
+    return pokemon.isFainted || pokemon.primaryStatus !== effect.status ? WONT_HAVE_EFFECT_LINE : null;
+  }
+  if (effect.type === 'evolution-stone') {
+    return evolutionByStone(pokemon.base.id, item.id) ? null : WONT_HAVE_EFFECT_LINE;
+  }
+  return null;
 }
 
 /**

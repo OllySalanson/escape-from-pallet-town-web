@@ -9,6 +9,9 @@ import { MAX_RUN_PARTY } from '../hub/deploymentFlow';
 import { pixelEmptyPartySlot, pixelPartySlot } from '../ui/monIcon';
 import { pokemonDossier } from '../ui/pokemonDossier';
 import { CLOCK_STOPPED, escapeAttribute, pixelScreen, pixelWindow } from '../ui/pixelUi';
+import { fromMouse } from '../ui/gridArranging';
+import { itemIcon } from '../ui/icons';
+import { dragSource, dropTarget, MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 
 interface PartySceneData {
   party: PokemonParty;
@@ -39,6 +42,11 @@ interface PartySceneData {
  * The order of the party is the order Pokemon are sent out in, so it is a
  * decision this screen has to be able to make: Enter picks one up and the next
  * Enter puts it in the slot the cursor is on.
+ *
+ * To a mouse it is the one rule every menu keeps (the captain, 28 Nov 2026,
+ * `ui/menuDrag.ts`): a slot is dragged onto another to swap them, a piece from
+ * the GEAR strip onto a Pokémon to give it, and what one holds - its TAKE chip
+ * - back onto the strip; a click on any of them does nothing.
  */
 /** Said when the pack had to re-seat itself to take a piece of gear back. */
 const PACK_RESEATED = 'Your pack re-packed itself to fit it.';
@@ -51,6 +59,21 @@ export class PartyScene extends Phaser.Scene {
   private status?: string;
   private view?: SidePanelView;
   private menuOverlay?: MenuOverlay;
+  private dragValue: MenuDrag | undefined;
+
+  private get drag(): MenuDrag {
+    this.dragValue ??= new MenuDrag({
+      accepts: (source, target) => this.dropAnswer(source, target),
+      drop: (source, target) => this.dropOn(source, target),
+      refuse: (_source, _target, why) => {
+        audioManager.play('denied');
+        this.status = why;
+        this.render(this.cursorNow());
+      },
+      miss: () => audioManager.play('denied'),
+    });
+    return this.dragValue;
+  }
 
   public constructor() {
     super('party');
@@ -71,6 +94,8 @@ export class PartyScene extends Phaser.Scene {
     this.menuOverlay.root.setAttribute('aria-label', 'Raid party');
     dockSidePanel(this, this.menuOverlay, this.view);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.view?.covers(0));
+    this.dragValue?.forget();
+    this.drag.attach(this.menuOverlay.root);
     this.render();
   }
 
@@ -109,7 +134,7 @@ export class PartyScene extends Phaser.Scene {
       // to pick it up only to refuse when ENTER is pressed.
       hints:
         this.movingIndex !== undefined
-          ? 'ARROWS move · ENTER put it here · ESC leave it where it was'
+          ? 'ARROWS move · ENTER put it here · ESC put back'
           : this.canReorder()
             ? 'ARROWS move · ENTER pick up · ESC back to the raid'
             : 'ARROWS move · ESC back to the raid',
@@ -122,9 +147,14 @@ export class PartyScene extends Phaser.Scene {
     };
     on('[data-close]', () => this.close());
     on('[data-member]', (button) => this.pressMember(Number(button.dataset.member)));
-    on('[data-gear-give]', (button) =>
-      this.giveGear(button.dataset.gearGive!, Number(button.dataset.gearMember)),
-    );
+    // GIVE is the keyboard's: a mouse drags the piece from the GEAR strip.
+    root.querySelectorAll<HTMLButtonElement>('[data-gear-give]').forEach((button) => {
+      button.onclick = (event) => {
+        if (!fromMouse(event)) {
+          this.giveGear(button.dataset.gearGive!, Number(button.dataset.gearMember));
+        }
+      };
+    });
     on('[data-gear-take]', (button) => this.takeGear(Number(button.dataset.gearTake)));
     this.menuOverlay!.refocus(...prefer, '[data-member]', '[data-close]');
   }
@@ -142,9 +172,34 @@ export class PartyScene extends Phaser.Scene {
     // corner (`pixelPartySlot`, the same slot as YOUR TEAM's). The dossier under
     // them answers for the one under the cursor.
     return `<main class="px-body raid-party-layout">${pixelWindow(
-      `${this.party.pokemon.length > 0 ? `<div class="px-party-slots">${slots}</div>` : '<p class="px-empty">Nobody is deployed.</p>'}${details}`,
+      `${this.party.pokemon.length > 0 ? `<div class="px-party-slots">${slots}</div>` : '<p class="px-empty">Nobody is deployed.</p>'}${this.gearStrip()}${details}`,
       { className: 'raid-roster', heading: 'Deployed', note: this.partyLabel() },
     )}</main>`;
+  }
+
+  /**
+   * The pack's gear, as pieces a mouse drags onto a Pokémon, and the place
+   * what one holds is dragged back to. Not a cursor stop: the keyboard gives
+   * and takes with the dossier's own chips, so this is pictures only. Drawn
+   * only when there is gear to give or take.
+   */
+  private gearStrip(): string {
+    const offers = HOLDABLE_ITEM_DEFINITIONS.filter((item) => this.bag.count(item.id) > 0);
+    const holding = this.party.pokemon.some((pokemon) => pokemon.heldItemId);
+    if (offers.length === 0 && !holding) {
+      return '';
+    }
+    const pieces = offers
+      .map(
+        (item) =>
+          `<span class="px-window px-chip gear-piece" ${dragSource('gear', item.id)} data-help="${escapeAttribute(
+            `${item.displayName}: ${item.description}`,
+          )}">${itemIcon(item.id)}<small>×${this.bag.count(item.id)}</small></span>`,
+      )
+      .join('');
+    return `<div class="party-gear" ${dropTarget('pack', 'gear')} data-help="${escapeAttribute(
+      'Gear in your pack.',
+    )}"><small class="px-label">Gear</small>${pieces || '<small class="px-note">None in the pack</small>'}</div>`;
   }
 
   /** One of the six: who, how they are, what they hold, and whether they lead or are in hand. */
@@ -165,7 +220,7 @@ export class PartyScene extends Phaser.Scene {
     return pixelPartySlot(pokemon, {
       lead: index === 0,
       holding: moving,
-      attributes: `data-member="${index}" data-shows="member-${index}" aria-label="${escapeAttribute(spoken)}" data-help="${escapeAttribute(help)}"`,
+      attributes: `data-member="${index}" ${dragSource('member', index)} ${dropTarget('member', index)} data-shows="member-${index}" aria-label="${escapeAttribute(spoken)}" data-help="${escapeAttribute(help)}"`,
     });
   }
 
@@ -194,7 +249,7 @@ export class PartyScene extends Phaser.Scene {
       (item) => this.bag.count(item.id) > 0 && item.id !== pokemon.heldItemId,
     );
     const take = held
-      ? `<button class="px-window px-chip" data-gear-take="${index}" ${shows} data-help="${escapeAttribute(
+      ? `<button class="px-window px-chip" data-gear-take="${index}" ${shows} ${dragSource('held', index)} data-help="${escapeAttribute(
           `${held.displayName}: ${held.description} Press to take it back into the pack.`,
         )}">Take ${held.displayName}</button>`
       : '';
@@ -306,7 +361,69 @@ export class PartyScene extends Phaser.Scene {
     return `${standing} of ${this.party.pokemon.length} standing`;
   }
 
+  // --- the mouse's drag (`ui/menuDrag.ts`) -------------------------------------
+
+  /** What a slot or the GEAR strip says to the thing held over it. */
+  private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
+    if (target.kind === 'member') {
+      const pokemon = this.party.pokemon[Number(target.id)];
+      if (!pokemon) {
+        return null;
+      }
+      if (source.kind === 'member') {
+        // Its own slot is where it came from: let go there, it is put back.
+        return source.id === target.id ? null : { ok: true };
+      }
+      if (source.kind === 'gear') {
+        const item = HOLDABLE_ITEM_DEFINITIONS.find((each) => each.id === source.id);
+        return pokemon.heldItemId === source.id
+          ? { ok: false, why: `${pokemon.name} is already holding ${item?.displayName ?? source.id}.` }
+          : { ok: true };
+      }
+      return null;
+    }
+    if (target.kind === 'pack' && source.kind === 'held') {
+      return this.party.pokemon[Number(source.id)]?.heldItemId ? { ok: true } : null;
+    }
+    return null;
+  }
+
+  /** Let go where it is taken: what ENTER on the same thing does. */
+  private dropOn(source: DragRef, target: DragRef): void {
+    const cursor = this.cursorNow();
+    if (source.kind === 'member' && target.kind === 'member') {
+      this.swap(Number(source.id), Number(target.id), cursor);
+    } else if (source.kind === 'gear' && target.kind === 'member') {
+      this.giveGear(source.id, Number(target.id));
+      this.menuOverlay?.refocus(...cursor);
+    } else if (source.kind === 'held' && target.kind === 'pack') {
+      this.takeGear(Number(source.id));
+      this.menuOverlay?.refocus(...cursor);
+    }
+  }
+
+  /** Two slots trade places, the cursor left where it was - a mouse's drag chooses nothing. */
+  private swap(from: number, to: number, cursor: readonly string[]): void {
+    const led = this.party.pokemon[0];
+    if (!this.party.movePokemon(from, to)) {
+      audioManager.play('denied');
+      return;
+    }
+    audioManager.play('confirm');
+    const leads = this.party.pokemon[0];
+    this.status = leads && leads !== led ? `${leads.name} is sent out first now.` : undefined;
+    this.render(cursor);
+  }
+
+  /** The control the cursor is on, as a selector a redraw can find again. */
+  private cursorNow(): string[] {
+    const active = document.activeElement;
+    const member = active instanceof HTMLElement ? active.closest<HTMLElement>('[data-member]')?.dataset.member : undefined;
+    return member === undefined ? [] : [`[data-member="${member}"]`];
+  }
+
   private close(): void {
+    this.dragValue?.forget();
     audioManager.play('menuClose');
     this.scene.stop();
     this.scene.resume('world');

@@ -20,6 +20,7 @@
  * Phaser-free, so the words and the verdicts are tested without a browser; the
  * screen that renders it and spends the disc is `BagScene`.
  */
+import { dropTarget } from './menuDrag';
 import type { ItemDefinition } from '../items';
 import { canLearnFromMachine, type MachineDefinition } from '../pokemon/machines';
 import type { Pokemon } from '../pokemon';
@@ -147,7 +148,8 @@ function pupilCard(view: TeachView, pokemon: Pokemon, index: number): string {
     : `${name}: ${pupilOutcome(view.machine, pokemon)}`;
   const tag = chosen ? pixelTag('Chosen', 'good', true) : VERDICT_TAG[verdict];
   const classes = ['px-row', 'teach-pupil', `is-${verdict}`, ...(chosen ? ['is-selected'] : [])].join(' ');
-  return `<button class="${classes}" data-pupil="${index}"${choosable ? '' : ' aria-disabled="true"'} data-help="${escapeAttribute(help)}">${pixelPortrait(pokemon.base.dexId, pokemon.name, pokemon.shiny)}<span class="teach-pupil-words"><span class="px-row-line"><strong class="px-name">${name}</strong>${pokemon.shiny ? pixelShinyStar() : ''}${tag}</span><small class="teach-pupil-condition">${conditionLine(pokemon)}</small><ol class="teach-moves" aria-label="${escapeAttribute(`${name}'s moves`)}">${moves}</ol><span class="px-wrap teach-outcome">${pupilOutcome(view.machine, pokemon)}</span></span></button>`;
+  // A drop target too, for a screen that lets a mouse drag the disc onto its pupil (`ui/menuDrag.ts`).
+  return `<button class="${classes}" data-pupil="${index}"${choosable ? '' : ' aria-disabled="true"'} ${dropTarget('mon', index)} data-help="${escapeAttribute(help)}">${pixelPortrait(pokemon.base.dexId, pokemon.name, pokemon.shiny)}<span class="teach-pupil-words"><span class="px-row-line"><strong class="px-name">${name}</strong>${pokemon.shiny ? pixelShinyStar() : ''}${tag}</span><small class="teach-pupil-condition">${conditionLine(pokemon)}</small><ol class="teach-moves" aria-label="${escapeAttribute(`${name}'s moves`)}">${moves}</ol><span class="px-wrap teach-outcome">${pupilOutcome(view.machine, pokemon)}</span></span></button>`;
 }
 
 /** What the bar's button says once `pokemon` is chosen: a full moveset picks a move first. */
