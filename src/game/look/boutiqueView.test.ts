@@ -38,6 +38,14 @@ describe("the boutique's screen", () => {
     expect(Number(looks) + Number(pieces)).toBe(onShelves);
   });
 
+  it("puts the money held in FireRed's MONEY box in the top corner, and none in the wardrobe", () => {
+    const bar = (markup: string) => markup.slice(0, markup.indexOf('</header>'));
+    expect(bar(boutiqueMarkup(state()))).toContain(
+      '<div class="px-money"><span class="px-money-label">Money</span><span class="px-money-amount" data-money-roll>₽500</span></div>',
+    );
+    expect(bar(boutiqueMarkup(state({ mode: 'wardrobe' })))).not.toContain('px-money');
+  });
+
   it('shows the wardrobe only what the save owns, with no line about the shop', () => {
     const markup = boutiqueMarkup(state({ mode: 'wardrobe', owned: ownedWearables(['red-cap']) }));
     expect(cards(markup, 'data-wear').sort()).toEqual(['plain-tee', 'plain-trousers', 'red-cap', 'short-crop']);

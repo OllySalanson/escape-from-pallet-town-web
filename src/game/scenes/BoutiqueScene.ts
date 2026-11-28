@@ -12,6 +12,7 @@ import { ownedWearables, wholeLookById } from '../look/wardrobe';
 import { BOUTIQUE_NAME } from '../look/wearables';
 import { SaveManager, type RestoredGame } from '../save/SaveManager';
 import { MenuOverlay } from '../ui/MenuOverlay';
+import { rollMoneyBox } from '../ui/pixelUi';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { SHARED_CHARACTER_TEXTURE } from '../world/characterPresentation';
@@ -335,6 +336,7 @@ export class BoutiqueScene extends Phaser.Scene implements ProvidesFeedbackConte
     // double-tap must not be what spends the money.
     if (performance.now() - this.triedOnAt < RELEASE_ARMING_MS) return;
     if (!this.trying) return;
+    const before = this.state().held('money');
     const result = this.saveManager.buyAndWear(this.trying);
     if (!result.ok || !result.game) {
       audioManager.play('denied');
@@ -348,6 +350,11 @@ export class BoutiqueScene extends Phaser.Scene implements ProvidesFeedbackConte
     this.trying = this.wearingNow();
     this.status = result.message;
     this.render('[data-put-back]');
+    // The MONEY box rolls down to what the look left, as Bill's does.
+    const after = this.state().held('money');
+    if (after !== before) {
+      rollMoneyBox(this.overlay?.root, before, after, (delay, run) => this.time.delayedCall(delay, run));
+    }
   }
 
   private wearIt(): void {

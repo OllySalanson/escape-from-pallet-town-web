@@ -1,4 +1,4 @@
-import { itemRefAt, pieceRefKey, type GridCargoPlacement, type GridPacking } from '../items';
+import { formatMoney, itemRefAt, pieceRefKey, type GridCargoPlacement, type GridPacking } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
@@ -107,6 +107,11 @@ export interface PixelScreenOptions {
   readonly back?: { readonly label: string; readonly attribute: string };
   /** Right-hand side of the title bar: a count, or the route's progress rail. */
   readonly aside?: string;
+  /**
+   * The Pokédollars held, on a screen that sells for them: FireRed's MONEY box
+   * in the top corner (`moneyBox`), where `aside` would stand.
+   */
+  readonly money?: number;
   /** Tabs that stand in the title bar after the name: THE CHEST's THINGS and POKéMON (`chestTabs`). */
   readonly tabs?: string;
   readonly body: string;
@@ -171,7 +176,11 @@ export function pixelScreen(options: PixelScreenOptions): string {
   const place = options.place
     ? `<span class="px-place">${options.place}</span><span class="visually-hidden"> - </span>`
     : '';
-  const aside = options.aside ? `<div class="px-title-aside">${options.aside}</div>` : '';
+  const aside = options.money !== undefined
+    ? moneyBox(options.money)
+    : options.aside
+      ? `<div class="px-title-aside">${options.aside}</div>`
+      : '';
   const close = options.close
     ? `<button class="px-close" ${options.close.attribute} aria-label="Close"></button>`
     : '';
@@ -192,6 +201,45 @@ export function pixelScreen(options: PixelScreenOptions): string {
   const keys = options.hints ? `<span class="px-keys" data-keys="${escapeAttribute(options.hints)}">${options.hints}</span>` : '';
   const help = `<p class="px-help${status ? ' has-status' : ''}${keys ? ' has-keys' : ''}"><span data-help-text data-help-default="${escapeAttribute(helpDefault)}">${helpDefault}</span>${status}${keys}</p>`;
   return `<div class="px-screen"><header class="px-title">${back}<h1>${place}${options.title}</h1>${options.tabs ?? ''}${aside}${close}</header>${options.body}${help}</div>`;
+}
+
+/**
+ * FireRed's MONEY box, as a Poké Mart puts it up over its counter: a white
+ * window in a frame, MONEY and the Pokédollars held, standing in the top
+ * corner of a shop's title strip. Its amount is `[data-money-roll]`, which a
+ * buy rolls down to what is left (`HubScene.rollMoney`), and it keeps one
+ * width while it rolls, so the box never jitters as the digits change.
+ */
+export function moneyBox(amount: number): string {
+  return `<div class="px-money"><span class="px-money-label">Money</span><span class="px-money-amount" data-money-roll>${formatMoney(amount)}</span></div>`;
+}
+
+/** A buy rolls the MONEY box down to what is left in this many steps, this far apart. */
+export const MONEY_ROLL_STEPS = 8;
+export const MONEY_ROLL_STEP_MS = 40;
+
+/**
+ * Counts the MONEY box under `root` down (or up) from one amount to another,
+ * a step a frame or so, on whatever clock `later` runs - the scene's own, so a
+ * stepped test-mode game rolls it too. It finds the box afresh on every step,
+ * so a redraw in the middle of a roll is rolled on rather than left behind.
+ */
+export function rollMoneyBox(
+  root: Pick<ParentNode, 'querySelector'> | undefined,
+  from: number,
+  to: number,
+  later: (delayMs: number, run: () => void) => void,
+): void {
+  const show = (value: number) => {
+    const amount = root?.querySelector<HTMLElement>('[data-money-roll]');
+    if (amount) {
+      amount.textContent = formatMoney(value);
+    }
+  };
+  show(from);
+  for (let step = 1; step <= MONEY_ROLL_STEPS; step += 1) {
+    later(MONEY_ROLL_STEP_MS * step, () => show(Math.round(from + ((to - from) * step) / MONEY_ROLL_STEPS)));
+  }
 }
 
 /**

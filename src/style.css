@@ -2573,6 +2573,31 @@ body.touch-play .feedback-tab {
 .pixel-ui.pokedex-menu:not([data-room='tight'], [data-short]) .px-title-aside:has(> .dex-aside:only-child) {
   display: none;
 }
+/* A shop's money is FireRed's MONEY box, as a Poke Mart puts it up over its
+   counter (`moneyBox` in pixelUi.ts): a white window as deep as the strip
+   lets it be, framed in FireRed's way - white, a line of ink, white - with
+   MONEY in the soft ink and the amount in full ink. The amount keeps one
+   width, right-aligned, so a buy rolling it down never jiggles the box. */
+:where(.pixel-ui) .px-money {
+  flex: 0 0 auto;
+  height: calc(var(--u) * 16);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  padding: 0 calc(var(--u) * 6);
+  background: var(--paper);
+  box-shadow:
+    inset 0 0 0 var(--u) var(--paper),
+    inset 0 0 0 calc(var(--u) * 2) var(--ink);
+  color: var(--ink);
+}
+:where(.pixel-ui) .px-money-label {
+  color: var(--ink-soft);
+}
+:where(.pixel-ui) .px-money-amount {
+  min-width: calc(var(--u) * 30);
+  text-align: right;
+}
 .pixel-ui .px-back {
   position: relative;
   padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 8);

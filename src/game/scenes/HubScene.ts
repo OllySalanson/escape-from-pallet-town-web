@@ -162,6 +162,7 @@ import {
   pixelScreen,
   pixelTag,
   pixelWindow,
+  rollMoneyBox,
   takeDownPixelStatus,
 } from '../ui/pixelUi';
 import {
@@ -274,9 +275,6 @@ const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', '
  * over half of a big window, so the hall is always there beside it. The rim's
  * lies along the foot of the window, because what it is looking at is the pit.
  */
-/** The purse rolls down to what a buy leaves in this many steps, this far apart (`rollMoney`). */
-const MONEY_ROLL_STEPS = 8;
-const MONEY_ROLL_STEP_MS = 40;
 /** A build lands with two knocks this far apart, and its card's gold stars last this long. */
 const BUILD_KNOCK_GAP_MS = 160;
 const BUILD_STARS_MS = 900;
@@ -1427,11 +1425,10 @@ export class HubScene extends Phaser.Scene {
           ? this.panelAside()
           : this.view === 'reselect'
             ? undefined
-            : // On the boat the one fact every deal turns on is the money, so
-              // it is the title bar's aside rather than a line inside a pane
-              // that scrolls away from the row being priced.
+            : // At Bill's counter the money is FireRed's MONEY box instead
+              // (`money` below), as a Poké Mart has it.
               this.view === 'trader'
-                ? `${itemIcon(CURRENCY_ITEM_ID, '')}<span data-money-roll>${formatMoney(moneyHeld(this.stash))}</span>`
+                ? undefined
                 : this.view === 'workshop'
                   ? this.workshopPartsAside()
                   : this.view === 'wallmap'
@@ -1442,6 +1439,10 @@ export class HubScene extends Phaser.Scene {
                     // "7 items" over three Potions and three Poké Balls read
                     // as a miscount (playtest 6).
                     : `${this.stashPokemon.length} Pokémon · ${this.stashItems.length} ${this.stashItems.length === 1 ? 'kind' : 'kinds'} of item`,
+      // The one fact every deal at Bill's counter turns on, in the top corner
+      // rather than a line inside a pane that scrolls away from the row being
+      // priced, and big enough to be read at a glance (the captain, 28 Nov 2026).
+      ...(this.view === 'trader' ? { money: moneyHeld(this.stash) } : {}),
       body: this.content(),
       hints: this.hints,
       status: this.status || undefined,
@@ -3143,25 +3144,7 @@ export class HubScene extends Phaser.Scene {
     }
     this.setStatus(result.message);
     if (after < before) {
-      this.rollMoney(before, after);
-    }
-  }
-
-  /**
-   * The purse in the title pill counts down to what is left, a step a frame
-   * or so, on the scene's own clock - so a stepped test-mode game rolls it too.
-   */
-  private rollMoney(from: number, to: number): void {
-    const steps = MONEY_ROLL_STEPS;
-    const show = (value: number) => {
-      const pill = this.overlay?.root.querySelector<HTMLElement>('[data-money-roll]');
-      if (pill) {
-        pill.textContent = formatMoney(value);
-      }
-    };
-    show(from);
-    for (let step = 1; step <= steps; step += 1) {
-      this.time.delayedCall(MONEY_ROLL_STEP_MS * step, () => show(Math.round(from + ((to - from) * step) / steps)));
+      rollMoneyBox(this.overlay?.root, before, after, (delay, run) => this.time.delayedCall(delay, run));
     }
   }
 
