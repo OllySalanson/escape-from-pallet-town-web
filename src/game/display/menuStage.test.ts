@@ -7,6 +7,7 @@ import {
   FEEDBACK_RIGHT_MIN_WIDTH,
   FEEDBACK_TAB_STRIP,
   feedbackTabEdge,
+  gameCoverClip,
   menuScaleFor,
   MENU_LAYER_ID,
   MENU_MAX_WIDTH,
@@ -285,5 +286,34 @@ describe("a screen drawn in the world's pixel", () => {
     const rule = /\.pixel-ui\.px-world,\s*\.pixel-ui \.px-world \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
     expect(rule).toContain('--u: var(--world-px, var(--px, 2px));');
     expect(rule).toContain('font-size: calc(var(--u) * 12.5);');
+  });
+});
+
+describe('a whole screen covers the game and not the frame round it', () => {
+  it('stops at the layer\'s ink line where the layer is the game\'s own box', () => {
+    const box = { x: 160, y: 0, width: 1600, height: 960 };
+    expect(gameCoverClip(box, box)).toBe('inset(-2px -2px -2px -2px)');
+  });
+
+  it('reaches only as far as the game runs past the layer, and its ring there', () => {
+    // The canvas under the FEEDBACK tab's strip, the layer kept clear of it.
+    const layer = { x: 8, y: 8, width: 584, height: 384 };
+    const game = { x: 0, y: 0, width: 640, height: 400 };
+    expect(gameCoverClip(layer, game)).toBe('inset(-8px -48px -8px -8px)');
+    expect(gameCoverClip(layer, game, 3)).toBe('inset(-11px -51px -11px -11px)');
+    expect(gameCoverClip(layer, { x: 8, y: 0, width: 584, height: 392 }, 3)).toBe('inset(-11px -2px -2px -2px)');
+  });
+
+  it('never cuts into a layer wider than the game, as round the touch pad', () => {
+    const layer = { x: 400, y: 10, width: 1200, height: 880 };
+    const game = { x: 480, y: 50, width: 1040, height: 820 };
+    expect(gameCoverClip(layer, game)).toBe('inset(-2px -2px -2px -2px)');
+  });
+
+  it('is what the stylesheet clips a whole screen\'s cover with', () => {
+    const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    const rule = /#screens:has\(> \.menu-overlay\.pixel-ui:not\(\[data-layout='side'\]\):not\(\.arena-panel\)\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(rule).toContain('200vmax');
+    expect(rule).toContain('clip-path: var(--game-cover, none);');
   });
 });

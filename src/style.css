@@ -466,23 +466,20 @@ body {
 #screens:not(:has(> :not(.side-panel[data-layout='side']))) {
   box-shadow: none;
 }
-/* A whole screen hides the game, all of it: the strip the FEEDBACK tab stands
-   in, and any margin round a screen smaller than the window, are dark rather
-   than a sliver of the harbour cut off at the screen's edge (wave 1's
-   playtest: the PLAYTEST BOARD's POKéMON JUMP from the yard). Only a screen
-   meant to be seen beside the game - a side column, the hall's panels - leaves
-   it showing. */
+/* A whole screen hides the game, all of it: any margin of the canvas round a
+   screen smaller than it is dark rather than a sliver of the harbour cut off at
+   the screen's edge (wave 1's playtest: the PLAYTEST BOARD's POKéMON JUMP from
+   the yard). The cover stops at the game's edge - `--game-cover` clips it to the
+   canvas's box (`gameCoverClip` in `display/menuStage.ts`) - so the frame round
+   the game keeps its pattern, undimmed, with any menu up (the captain, 28 Nov
+   2026); round the touch pad it is the pad's own surround that stays. Only a
+   screen meant to be seen beside the game - a side column, the hall's panels -
+   leaves the game itself showing. */
 #screens:has(> .menu-overlay.pixel-ui:not([data-layout='side']):not(.arena-panel)) {
   box-shadow:
     0 0 0 2px #221d1e,
     0 0 0 200vmax #000;
-}
-/* With the touch pad up the page round a screen is the pad's own ink, so the
-   pad does not jump from ink to black under a thumb as a screen opens. */
-body.touch-play #screens:has(> .menu-overlay.pixel-ui:not([data-layout='side']):not(.arena-panel)) {
-  box-shadow:
-    0 0 0 2px #221d1e,
-    0 0 0 200vmax #121011;
+  clip-path: var(--game-cover, none);
 }
 
 /* The bot check (`maker/playerSignIn.ts`), over everything - every menu and a console game - because a
@@ -2250,7 +2247,9 @@ body.touch-play .feedback-tab {
   --paper-sunk: #e7e6ea;
   --mist-2: #c9c7ce;
   /* Behind a screen: the place you are in, dimmed, so a menu is always over
-     somewhere rather than over a pattern. */
+     somewhere. Only the game is dimmed: the patterned frame round it
+     (`display/stageFrame.ts`) stays as it is while a menu is up, and a menu
+     wider than the game stands over it. */
   --backdrop: rgb(18 16 17 / 72%);
   /* The title strip, a window's heading strip and the help strip: ink. */
   --bar: #221d1e;

@@ -319,6 +319,32 @@ export function applyMenuStage(
   return stage;
 }
 
+/** CSS pixels of the ink line drawn round the menu layer (`#screens:not(:empty)`). */
+export const MENU_FRAME = 2;
+
+/**
+ * How far a whole screen's dark cover reaches past the menu layer: over the
+ * game, and no further (the captain, 28 Nov 2026: the pattern round the game
+ * went black whenever a menu came up). A screen hides the game all round it -
+ * a sliver of the harbour left at the layer's edge, where the canvas runs past
+ * the layer, reads as a screen cut short - so the cover is the layer's
+ * `box-shadow` spread, clipped here to the game's box (and never inside the
+ * layer's own ink line), and the frame round the game (`stageFrame.ts`) stays
+ * patterned and undimmed outside it. On a side where the game does run past
+ * the layer (round the touch pad, a window the FEEDBACK tab's strip cuts into)
+ * the cover takes the frame's ring there too, `ring` CSS pixels of it, or the
+ * ring stood alone a sliver away from the screen's edge as a stray line. A
+ * `clip-path: inset()` relative to the layer: each side negative.
+ */
+export function gameCoverClip(layer: MenuRoom, game: MenuRoom, ring = 0): string {
+  const reach = (past: number) => `${-(past > 0 ? past + ring : MENU_FRAME)}px`;
+  const top = reach(layer.y - game.y);
+  const right = reach(game.x + game.width - (layer.x + layer.width));
+  const bottom = reach(game.y + game.height - (layer.y + layer.height));
+  const left = reach(layer.x - game.x);
+  return `inset(${top} ${right} ${bottom} ${left})`;
+}
+
 /** The id of the element every DOM screen is appended to. */
 export const MENU_LAYER_ID = 'screens';
 
