@@ -353,13 +353,13 @@ export function arenaStationAt(tile: GridPosition): ArenaStation | undefined {
  * (`valeOverview.ts`). They stood half a lap away at the pit's sides, out of sight
  * from anywhere a newcomer had been, and it took the captain ages to find one. Here
  * both are on the first screen of the hall, and the rail's own row runs over the
- * plate of each.
+ * front of the wooden step each stands on.
  */
 export interface ArenaTelescope {
   readonly side: 'west' | 'east';
   /** What it stands on: the first tile of platform past the fence's straight run. */
   readonly tile: GridPosition;
-  /** Where a player puts their eye to it, the near side from the pit, with a brass plate let into the floor. */
+  /** Where a player puts their eye to it, the near side from the pit, on the front of the wooden step the telescope stands on. */
   readonly stance: GridPosition;
 }
 
