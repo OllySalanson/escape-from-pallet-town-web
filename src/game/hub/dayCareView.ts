@@ -19,6 +19,7 @@ import { DAY_CARE_SHARE_OF_A_LEVEL } from './dayCare';
 import { MAX_LEVEL } from '../pokemon/Pokemon';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { iconMarkup } from '../ui/icons';
+import { dragSource, dropTarget } from '../ui/menuDrag';
 import { pixelMonTile } from '../ui/monIcon';
 import { escapeAttribute, pixelFigure, pixelPortrait } from '../ui/pixelUi';
 
@@ -81,7 +82,8 @@ function strollTile(row: DayCareRow, first: boolean): string {
     : `data-refused="${escapeAttribute(row.refusal)}" aria-disabled="true" data-help="${escapeAttribute(row.refusal)}"`;
   return pixelMonTile(row.pokemon, {
     classes: ['dc-tile', ...(row.away ? ['is-away'] : [])],
-    attributes: `${wiring} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `, ${row.refusal}`}`)}"${first ? ' data-cursor-start' : ''}`,
+    // Dragged into the pen to be left (`ui/menuDrag.ts`); one he will not take is greyed there, with his reason.
+    attributes: `${wiring} ${dragSource('daycare', row.id)} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `, ${row.refusal}`}`)}"${first ? ' data-cursor-start' : ''}`,
     line: `${row.partner ? ROSETTE : ''}<span class="dc-tile-name">${name}</span><span class="dc-tile-level">LV${row.pokemon.level}</span>`,
   });
 }
@@ -90,7 +92,7 @@ function strollTile(row: DayCareRow, first: boolean): string {
 export function dayCareBody(rows: readonly DayCareRow[], options: { readonly browse: string; readonly note: string }): string {
   const panes = rows.map((row, index) => penPane(row, index === 0)).join('');
   const tiles = rows.map((row, index) => strollTile(row, index === 0)).join('') || '<p class="px-empty">No Pokémon answers that.</p>';
-  const stage = `<div class="dc-stage" style="--pen:url('${publicAssetUrl('assets/day-care-pen.png')}')"><div class="dc-keeper">${pixelFigure('gentleman', 'The Day-Care Man')}</div>${panes}</div>`;
+  const stage = `<div class="dc-stage" ${dropTarget('pen', 'day-care')} style="--pen:url('${publicAssetUrl('assets/day-care-pen.png')}')"><div class="dc-keeper">${pixelFigure('gentleman', 'The Day-Care Man')}</div>${panes}</div>`;
   const who = `<section class="px-window dc-who"><header class="px-heading"><span>Who stays?</span><small>${escapeAttribute(options.note)}</small></header><div class="px-mon-tiles px-scroll">${options.browse}${tiles}</div></section>`;
   return `<main class="px-body dc-layout">${stage}${who}</main>`;
 }

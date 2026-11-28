@@ -102,12 +102,37 @@ side's tiles running past their half.
 `tools/playtest/decorate.mjs` plays it: its stale wait for a `[H] DECORATE`
 hint off the mat, which the quiet overworld (#1033) took away, is gone (B8).
 
+## THE DAY-CARE and THE TRADER
+
+Before, one click on a Day-Care tile left that Pokémon with him at once, with
+no second ask - the only one-click hand-over in the game - and a click on a
+Trader tile armed his TRADE? question (the audit's pictures, from `main`):
+
+![before](daycare-before-one-click.png) ![before](trader-before-click-armed.png)
+
+Now a Pokémon is dragged onto him. Over the pen, or the Trader's lawn, the
+place is framed green when he would take it and greyed when he would not.
+Let go on the pen, the Pokémon is left with him, as ENTER does it, because
+leaving is undone at his gate. Let go on the Trader, it only asks the existing
+TRADE? question, with the cursor on KEEP IT, because a trade cannot be undone.
+One he will not take is refused with his own reason ("He has no trade for a
+SQUIRTLE.", "Your Rattata has fainted!..."). A click on a tile does nothing,
+and the card's ENTER LEAVE and ENTER TRADE keys are the keyboard's. While a
+Pokémon is carried, the pen and the card stay on that Pokémon
+(`MENU_DRAGGING`), not on whoever the pointer crosses.
+
+![day-care carried](daycare-carried-1280x800.png) ![day-care refused](daycare-refused-1280x800.png)
+
+![trader carried](trader-carried-1280x800.png) ![trader asks](trader-asks-1280x800.png)
+
+At 800x600: ![800x600](daycare-carried-800x600.png)
+
 ## How these were made
 
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=daycare,trader,pack,use,party
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves

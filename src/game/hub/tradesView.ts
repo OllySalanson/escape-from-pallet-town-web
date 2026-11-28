@@ -14,6 +14,7 @@
  * Phaser-free, so it is tested without a browser; `HubScene.tradesView` hands
  * it the rows and wires the presses (the ask-before-trading bar stays its).
  */
+import { dragSource, dropTarget } from '../ui/menuDrag';
 import type { PokemonBase } from '../pokemon';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pixelMonTile } from '../ui/monIcon';
@@ -78,7 +79,8 @@ function tile(row: TradeRow, start: boolean): string {
     : `data-refused="${escapeAttribute(row.refusal ?? '')}" aria-disabled="true" data-help="${escapeAttribute(row.refusal ?? '')}"`;
   return pixelMonTile(row.pokemon, {
     classes: ['is-named', ...(row.away ? ['is-away'] : [])],
-    attributes: `${wiring} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `, ${row.refusal}`}`)}"${start ? ' data-cursor-start' : ''}`,
+    // Dragged onto him to be asked about (`ui/menuDrag.ts`); one he has no trade for is greyed, with why.
+    attributes: `${wiring} ${dragSource('trade', row.id)} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `, ${row.refusal}`}`)}"${start ? ' data-cursor-start' : ''}`,
     line: `${row.partner ? ROSETTE : ''}<span class="dc-tile-name">${escapeAttribute(row.pokemon.name)}</span><span class="dc-tile-level">LV${row.pokemon.level}</span>`,
   });
 }
@@ -99,7 +101,7 @@ export function tradesBody(rows: readonly TradeRow[], options: TradesBodyOptions
   const shownFirst = options.armed ?? rows[0]?.id;
   const panes = rows.map((row) => pane(row, row.id === shownFirst, options.owned)).join('');
   const tiles = rows.map((row, index) => tile(row, index === 0 && options.armed === undefined)).join('') || '<p class="px-empty">No Pokémon answers that.</p>';
-  return `<main class="px-body tr-layout"><div class="tr-stage">${panes}</div>`
+  return `<main class="px-body tr-layout"><div class="tr-stage" ${dropTarget('trader', 'his')}>${panes}</div>`
     + `<section class="px-window tr-who"><header class="px-heading"><span>Who goes?</span><small>${escapeAttribute(options.note)}</small></header><div class="px-mon-tiles px-scroll">${options.browse}${tiles}</div></section>`
     + `${options.asking ?? ''}</main>`;
 }

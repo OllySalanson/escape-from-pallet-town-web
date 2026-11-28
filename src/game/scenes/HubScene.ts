@@ -58,7 +58,8 @@ import {
   type ItemId,
   MATERIAL_IDS,
 } from '../items';
-import { } from '../ui/gridArranging';
+import { fromMouse } from '../ui/gridArranging';
+import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
 import { PokemonParty, type PokemonBase } from '../pokemon';
@@ -372,6 +373,7 @@ export class HubScene extends Phaser.Scene {
   /** The map on Oak's wall being read close up, or undefined while all four are. */
   private wallMapInspect: WorldMapId | undefined;
   /** What an item does, after the pointer or the cursor rests on it (`ui/itemHoverHelp.ts`). */
+  private hubDrag: MenuDrag | undefined;
   private hoverHelp: ItemHoverHelp | undefined;
   /** Whose summary is on screen, while the summary view is the one showing. */
   private reselectStarterId: StarterSpeciesId = 'bulbasaur';
@@ -543,6 +545,25 @@ export class HubScene extends Phaser.Scene {
       (event) => this.handleKey(event),
     );
     this.hoverHelp = new ItemHoverHelp(this.overlay.root);
+    // The one mouse rule (the captain, 28 Nov 2026): a Pokémon is handed to the
+    // Day-Care Man or the Trader by dragging it onto him, never by a click.
+    this.hubDrag?.forget();
+    this.hubDrag = new MenuDrag({
+      // A new drag is a new question: what was said of the last one goes.
+      start: () => {
+        // Taken down rather than drawn again: a redraw would put the pen back
+        // on the cursor's Pokémon, not the one in hand.
+        this.statusTimer?.remove();
+        this.statusTimer = undefined;
+        this.status = '';
+        takeDownPixelStatus(this.overlay.root);
+      },
+      accepts: (source, target) => this.hubDropAnswer(source, target),
+      drop: (source, target) => this.hubDrop(source, target),
+      refuse: (_source, _target, why) => this.refuse(why ?? 'Not that one.'),
+      miss: () => audioManager.play('denied'),
+    });
+    this.hubDrag.attach(this.overlay.root);
     // A map picture is as big as the window it is in, which only the browser
     // can say once the screen is laid out (`ui/mapPicture.ts`).
     this.overlay.onMeasure = (unit) => {
@@ -1639,16 +1660,21 @@ export class HubScene extends Phaser.Scene {
     on('[data-room-map]', (button) => this.makeRoom(button.dataset.roomMap!));
     on('[data-room-leave]', () => this.leaveRoom());
     this.wireRoomForm(root);
-    on('[data-day-care-leave]', (button) => this.leaveAtDayCare(button.dataset.dayCareLeave!));
+    // To a mouse a Pokémon is left by dragging it into the pen: its tile is a
+    // drag source, so a click on it never gets here, and the card's ENTER key
+    // is the keyboard's, as THE CHEST's card keys are.
+    on('[data-day-care-leave]', (button, event) => {
+      if (!fromMouse(event)) this.leaveAtDayCare(button.dataset.dayCareLeave!);
+    });
     // A trade of his is for good, so the row asks before it is made, as Bill's
     // barters do: the first press arms it, and the second is a different button.
     // The chip that asked stays on the card, so the cursor would stay on it,
     // scrolled out of sight under the card's MORE, and a second press asked
     // again rather than reaching the bar (scenario loop, 23 Nov 2026). It goes
     // to KEEP IT, where the shelf's and the barters' own questions leave it.
-    on('[data-trade]', (button) => {
-      rerender(() => { this.tradeArmed = button.dataset.trade; this.armRelease(); });
-      this.overlay.focus('[data-deal-cancel]');
+    on('[data-trade]', (button, event) => {
+      // A mouse drags the Pokémon onto him instead (`hubDrop`).
+      if (!fromMouse(event)) this.armTrade(button.dataset.trade!);
     });
     on('[data-trade-confirm]', (button, event) => {
       if (!this.clickedTooSoon(event, '[data-deal-cancel]')) this.makeTrade(button.dataset.tradeConfirm!);
@@ -1659,6 +1685,8 @@ export class HubScene extends Phaser.Scene {
     // a screen with nothing to choose yet (raiding with a friend before a name
     // is chosen) starts with no cursor at all, and ESC or the X still close it.
     this.overlay.refocus('.px-field', '[data-cursor-start]', '.px-body button:not([disabled])', 'button:not(.px-close, [data-close])');
+    // Drawn again under a drag, the ghost and the lit places come back.
+    this.hubDrag?.refresh();
   }
 
   /**
@@ -3503,6 +3531,41 @@ export class HubScene extends Phaser.Scene {
         asking,
       },
     );
+  }
+
+  /** Asks before a trade is made: KEEP IT under the cursor, where a double press lands. */
+  private armTrade(pokemonId: string): void {
+    // A refusal said of the last one is not about this one.
+    this.statusTimer?.remove();
+    this.statusTimer = undefined;
+    this.status = '';
+    this.tradeArmed = pokemonId;
+    this.armRelease();
+    this.render();
+    this.overlay.focus('[data-deal-cancel]');
+  }
+
+  /** What the pen or the Trader says to a Pokémon dragged over: lit, or greyed with his reason. */
+  private hubDropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
+    const away = awayOnRaid(this.savedGame);
+    if (source.kind === 'daycare' && target.kind === 'pen' && this.view === 'daycare') {
+      const why = dayCareRefusal(this.stash, source.id, away);
+      return why === undefined ? { ok: true } : { ok: false, why };
+    }
+    if (source.kind === 'trade' && target.kind === 'trader' && this.view === 'trades') {
+      const why = tradeRefusal(this.stash, source.id, away, this.savedGame.raidProgress.tradesMade ?? []);
+      return why === undefined ? { ok: true } : { ok: false, why };
+    }
+    return null;
+  }
+
+  /** Let go on him: what ENTER does. Leaving is undone at his gate; a trade is for good, so it is asked first. */
+  private hubDrop(source: DragRef, target: DragRef): void {
+    if (source.kind === 'daycare' && target.kind === 'pen') {
+      this.leaveAtDayCare(source.id);
+    } else if (source.kind === 'trade' && target.kind === 'trader') {
+      this.armTrade(source.id);
+    }
   }
 
   /** One trade with THE TRADER, made in one write, and said back on the lawn. */
