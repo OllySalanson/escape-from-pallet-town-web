@@ -651,6 +651,14 @@ scorecards are made of - words in view, Pokémon in view, how much of the panel 
 picture (`docs/screens/menu-overhaul/`); `--before` drives a build of `main` from
 before a redraw, which has no card.
 
+`teamPlatforms.mjs <test-mode build url> <dir> [--port=N] [--windows=800x600,1213x869] [--counts=1,4]`
+opens YOUR TEAM with one to six going in 800x600, 1024x768, 1213x869, 1280x800,
+1440x900 and 1920x1080 (by default), photographs each (`<W>x<H>-<n>.png`) and
+fails on any Pokémon without its own platform, picture or plate, standing off its
+platform's middle, overlapping another's, under the card or out of the stage, and
+on a frame drawn round the cell under the pointer (`ui/teamStage.ts`,
+`docs/screens/team-platforms/`).
+
 `pokedexShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` photographs
 THE POKéDEX on a save 37 kinds in (21 more only met, two shinies, a legend), walks
 all 151 tiles by arrow key, opens a page by ENTER, turns it by LEFT and RIGHT, goes

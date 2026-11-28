@@ -10687,78 +10687,65 @@ body.touch-play .feedback-tab {
   background-color: #40e8f8;
   image-rendering: pixelated;
 }
+/* The field the team stands in: the stage less the card's side, so the card
+   covers nobody. Where each one stands in it - a cell of its own, in one to
+   three rows - and how big, is worked out once the stage is measured
+   (`ui/teamStage.ts`), which writes the grid's columns, each stand's place,
+   the zoom (`--team-zoom`, screen pixels to a sprite's pixel, and
+   `--team-art`, the length of one sprite's pixel) and the platform's width (`--team-platform`, in the platform's own pixels). The
+   field keeps three at its head for the chosen one's lift and three at its
+   foot for the plates' shade. */
 :where(.pixel-ui) .team-line {
+  --team-zoom: 2;
+  --team-art: var(--u);
+  --team-platform: 130;
   position: absolute;
+  top: 0;
   left: calc(var(--u) * 4);
   right: calc(var(--u) * 184);
-  bottom: calc(var(--u) * 6);
-  display: flex;
+  bottom: 0;
+  display: grid;
   justify-content: center;
-  align-items: flex-end;
+  align-content: end;
+  padding: calc(var(--u) * 3) 0;
 }
-/* Each one stands on its platform at twice the art's size, as big as the
-   battle draws a foe, with its plate on the grass under it. Abreast, the
-   platforms run together into one mound. */
+/* A cell: its plate along the foot, its platform's front rim under the
+   plate's top, and its Pokémon's feet on the platform as a fight stands them
+   (`PLATE_OVER_PLATFORM`, `FOOT_ART`). */
 :where(.pixel-ui) .team-stand {
   position: relative;
-  flex: 0 1 calc(var(--u) * 132);
-  min-width: calc(var(--u) * 40);
-  height: calc(var(--u) * 180);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  min-width: 0;
+  height: 100%;
+  display: block;
   padding: 0;
   overflow: visible;
 }
-/* With four or more, every other one stands a row back, so six fit a stage
-   that holds three abreast. */
-:where(.pixel-ui) .team-stand.is-back {
-  z-index: 0;
+:where(.pixel-ui) .team-stand:hover:not(:focus) {
+  /* Pointing at one lights its plate; the stand's own box is a cell of sky
+     and drew as a faint frame over the stage (bug B4, 28 Nov 2026). */
+  box-shadow: none;
 }
-:where(.pixel-ui) .team-stand:not(.is-back) {
-  z-index: 1;
+/* The battle's platform, cut to its width by keeping as many of its columns
+   from each end: its middle is the same grass all the way along. */
+:where(.pixel-ui) .team-mound {
+  position: absolute;
+  left: calc(50% - var(--team-art) * var(--team-platform) / 2);
+  bottom: calc(var(--u) * 6);
+  width: calc(var(--team-art) * var(--team-platform));
+  height: calc(var(--team-art) * 42);
+  display: flex;
 }
-/* The two rows are made on the mound, not by lifting the back one's whole
-   place: lifted thirty, its head went out of the top of the stage, and its
-   plate rode up behind the front row's feet. One at the back stands twenty
-   further up its mound than one at the front, inside the place it has. */
-.pixel-ui .team-stand.is-back .px-portrait {
-  margin-bottom: calc(var(--u) * 48);
+:where(.pixel-ui) .team-mound::before,
+:where(.pixel-ui) .team-mound::after {
+  content: '';
+  flex: 1 1 0;
+  background: url('/assets/battle/platform.png') left top / calc(var(--team-art) * 131) 100% no-repeat;
+  image-rendering: pixelated;
 }
-:where(.pixel-ui) .team-stand.is-back .team-platform {
-  bottom: calc(var(--u) * 14);
+:where(.pixel-ui) .team-mound::after {
+  background-position: right top;
 }
-.pixel-ui .team-line:has(> .is-back) .team-stand:not(.is-back) .px-portrait {
-  margin-bottom: calc(var(--u) * 28);
-}
-/* Six plates do not fit under six places a third as wide as a plate: the
-   front row's show, and one at the back shows its own when the cursor (or the
-   pointer) is on it, which also brings it forward. */
-:where(.pixel-ui) .team-stand.is-back .team-plate {
-  visibility: hidden;
-}
-:where(.pixel-ui) .team-stand.is-back:focus .team-plate,
-:where(.pixel-ui[data-pointer='previews']) .team-stand.is-back:hover .team-plate {
-  visibility: visible;
-}
-.pixel-ui .team-stand:focus {
-  z-index: 2;
-}
-/* A place narrower than the picture in it lets the picture hang over both
-   sides, so the first of six hung out of the stage's left edge and the last
-   stood under the card: four or more stand in from the ends by a quarter of a
-   picture. */
-:where(.pixel-ui) .team-line:has(> .team-stand:nth-child(4)) {
-  padding: 0 calc(var(--u) * 32);
-}
-/* And the leader's plate, the longest (its rosette, LEAD, its name, its level,
-   its bar), starts near the stage's edge rather than centred on a place a
-   third its width, where its rosette went out of the side. */
-:where(.pixel-ui) .team-line:has(> .is-back) .team-stand:first-child .team-plate {
-  left: calc(var(--u) * -28);
-  transform: none;
-}
+/* THE TRADER's two stand on the platform whole (`hub/tradesView.ts`). */
 :where(.pixel-ui) .team-platform {
   position: absolute;
   left: 50%;
@@ -10769,15 +10756,17 @@ body.touch-play .feedback-tab {
   transform: translateX(-50%);
 }
 .pixel-ui .team-stand .px-portrait {
-  position: relative;
+  position: absolute;
   z-index: 1;
-  width: calc(var(--u) * 128);
-  height: calc(var(--u) * 128);
-  margin-bottom: calc(var(--u) * 40);
+  left: calc(50% - var(--team-art) * 32);
+  bottom: calc(var(--u) * 6 + var(--team-art) * 17);
+  width: calc(var(--team-art) * 64);
+  height: calc(var(--team-art) * 64);
+  margin: 0;
   overflow: visible;
 }
 .pixel-ui .team-stand .px-portrait img {
-  transform: scale(calc(var(--zoom, 2) * 2));
+  transform: scale(var(--team-zoom));
 }
 :where(.pixel-ui) .team-stand.is-fainted .px-portrait img {
   filter: grayscale(1);
@@ -10802,7 +10791,30 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .team-plate-level {
   color: var(--ink-soft);
 }
+/* What a plate says when its cell is narrow: its name and level, or its name
+   (and the partner's rosette) alone. The card says the rest. */
+:where(.pixel-ui) .team-line[data-plates='level'] .team-plate > .px-hp,
+:where(.pixel-ui) .team-line[data-plates='name'] .team-plate > :is(.team-plate-level, .team-plate-lead, .px-hp) {
+  display: none;
+}
+/* The squeeze: the name alone, cut to its cell. */
+:where(.pixel-ui) .team-line[data-plates='cut'] .team-plate > :is(.team-plate-level, .team-plate-lead, .px-hp) {
+  display: none;
+}
+:where(.pixel-ui) .team-line:is([data-plates='name'], [data-plates='cut']) .team-plate {
+  gap: var(--u);
+  padding: 0 calc(var(--u) * 2);
+}
+:where(.pixel-ui) .team-line[data-plates='cut'] .team-plate {
+  max-width: 100%;
+}
+:where(.pixel-ui) .team-line[data-plates='cut'] .team-plate-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pixel-ui .team-stand:focus {
+  z-index: 2;
   outline: none;
 }
 .pixel-ui .team-stand:focus .team-plate,
@@ -11003,11 +11015,12 @@ body.touch-play .feedback-tab {
 
 /* YOUR TEAM in a small window (800x600: a body of 368 by 206 game pixels). A
    stage over a list had 100 of them for a card that needs 110 and six
-   Pokémon at twice their size. There the team stands down the left, three
-   abreast at the art's own size with a name under each, and the card stands
+   Pokémon at twice their size. There the team's field is the left of the
+   screen, laid out as any field is (`ui/teamStage.ts`), and the card stands
    over the chest's list on the right. */
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout {
-  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 184);
+  /* The card's 176 and nothing over: three abreast at the art's size want 200. */
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 176);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'line cards'
@@ -11019,83 +11032,12 @@ body.touch-play .feedback-tab {
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line {
   grid-area: line;
   position: relative;
-  left: auto;
-  right: auto;
-  bottom: auto;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-content: end;
-  row-gap: calc(var(--u) * 6);
+  inset: auto;
   min-height: 0;
-  padding: calc(var(--u) * 6) calc(var(--u) * 2);
   overflow: hidden;
   background: url('/assets/battle/field-bands.png') left bottom / 100% calc(var(--u) * 258) no-repeat;
   background-color: #40e8f8;
   image-rendering: pixelated;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand {
-  flex: none;
-  width: 100%;
-  min-width: 0;
-  height: calc(var(--u) * 84);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand .px-portrait {
-  width: calc(var(--u) * 64);
-  height: calc(var(--u) * 64);
-  margin-bottom: calc(var(--u) * 18);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand .px-portrait img {
-  transform: scale(var(--zoom, 2));
-}
-/* One alone has the whole field, and stands as big as in a fight. */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line:has(> .team-stand:only-child) {
-  grid-template-columns: minmax(0, 1fr);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand:only-child {
-  height: calc(var(--u) * 160);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand:only-child .px-portrait {
-  width: calc(var(--u) * 128);
-  height: calc(var(--u) * 128);
-  margin-bottom: calc(var(--u) * 24);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand:only-child .px-portrait img {
-  transform: scale(calc(var(--zoom, 2) * 2));
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-stand .team-platform {
-  display: none;
-}
-/* A name under each, and the rosette: the level and the health are on the card. */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-stand.is-back .team-plate {
-  visibility: visible;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-plate {
-  gap: var(--u);
-  padding: 0 calc(var(--u) * 2);
-}
-/* A plate is wider than a place when the name is long or the rosette is on
-   it: the first of a row starts at its place's edge and the last ends at
-   its, so none goes out of the side of the field. */
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand:nth-child(3n + 1) .team-plate {
-  left: 0;
-  transform: none;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand:nth-child(3n + 2) .team-plate {
-  left: 50%;
-  transform: translateX(-50%);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand:nth-child(3n) .team-plate {
-  left: auto;
-  right: 0;
-  transform: none;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-line .team-stand:only-child .team-plate {
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-plate > :is(.team-plate-level, .team-plate-lead, .px-hp) {
-  display: none;
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-cards {
   grid-area: cards;

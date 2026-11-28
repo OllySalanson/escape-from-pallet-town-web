@@ -10,9 +10,9 @@
  * raid.
  *
  * It is drawn as FireRed draws a party and a PC box, not as a list (the menu
- * overhaul, `docs/screens/menu-overhaul/`): the team is six slots, two abreast
- * as HeartGold's touch screen has them, the lead's in gold and an empty one a
- * dim Poké Ball, so how many are going is seen rather than counted; the rest
+ * overhaul, `docs/screens/menu-overhaul/`): the team stands on the battle
+ * field's grass, each on a platform of its own with its plate under it, laid
+ * out for the room the stage has (`teamStage.ts`); the rest
  * are a grid of FireRed's party icons, each flapping at its own health's pace
  * (`monIcon.ts`) over its level and a short health bar; and everything else
  * about the one under the cursor - its portrait, its types, its health in
@@ -23,7 +23,6 @@
  */
 import { getHeldItem } from '../items';
 import { MAX_RUN_PARTY, faintedRefusal } from '../hub/deploymentFlow';
-import { publicAssetUrl } from '../publicAssetUrl';
 import { ABLE_TO_FIGHT, pickerFindField, pickerOrder, pickerRowAttributes, type PickerEntry } from './boxPicker';
 import { itemIcon } from './icons';
 import { pixelMonIcon, pixelMonTile } from './monIcon';
@@ -169,8 +168,10 @@ function teamStand(entry: PickerEntry, index: number, size: number, partner: boo
   const { pokemon } = entry;
   const lead = index === 0;
   const attributes = `data-member="${escapeAttribute(entry.id)}" data-shows="${escapeAttribute(entry.id)}" aria-label="${escapeAttribute(spokenName(entry))}"${lead ? ' data-cursor-start' : ''} data-help="${escapeAttribute(teamRowHelp(entry, true, lead, size))}"`;
-  return `<button class="team-stand${pokemon.isFainted ? ' is-fainted' : ''}${index % 2 === 1 && size > 3 ? ' is-back' : ''}" ${attributes}>`
-    + `<img class="team-platform" src="${publicAssetUrl('assets/battle/platform.png')}" alt="" aria-hidden="true" />`
+  // Its platform is the battle's own, cut to the width of its place by leaving
+  // out middle columns (`.team-mound`); where it stands is `teamStage.ts`.
+  return `<button class="team-stand${pokemon.isFainted ? ' is-fainted' : ''}" ${attributes}>`
+    + '<span class="team-mound" aria-hidden="true"></span>'
     + pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)
     + `<span class="team-plate">${partner ? partnerRosette() : ''}${lead && size > 1 ? '<span class="team-plate-lead">Lead</span>' : ''}<span class="team-plate-name">${pixelPokemonName(pokemon)}</span><span class="team-plate-level">LV${pokemon.level}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, 24)}</span>`
     + '</button>';
