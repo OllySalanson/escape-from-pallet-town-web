@@ -1,0 +1,171 @@
+// A fight's field at every window size: the player's own Pokémon stands whole
+// above the panel, and the panel spans the screen (the cynic's menu teardown,
+// 28 Nov 2026, row 1; `docs/screens/battle-field/`).
+//
+//   node tools/playtest/battleField.mjs <test-mode build dir> <out dir> [--port=N] [--windows=800x600,1213x869,1280x800,1920x1080] [--lead=bulbasaur] [--foe=rattata] [--before]
+//
+// Serves the build under its Pages path, deploys a new save into Greystone
+// Vale for each window, starts a wild fight with `--lead` at the head of the
+// team, waits for the commands and photographs them as `<window>-<lead>.png`.
+// Then it asks the screen itself:
+//
+// - the lowest drawn row of the player's back picture (read off the texture's
+//   own alpha) is at least `CLEAR_OF_PANEL` game pixels above the panel's top,
+//   so it stands on its platform: stood on the panel itself, the straight cut a
+//   back picture ends in read as a Pokémon cut in half by the menu box;
+// - the panel's paper reaches both edges of the canvas, rather than standing
+//   in the middle of the field's black foot.
+//
+// It fails on either unless `--before` is given, which reports what a build
+// without the fix does instead.
+import { createServer } from 'node:http';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { decodePng } from './apng.mjs';
+import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
+import { GAME, deploy, sceneIs } from './deploy.mjs';
+
+const args = process.argv.slice(2);
+const [dist, out] = args.filter((arg) => !arg.startsWith('--'));
+if (!dist || !out) throw new Error('usage: battleField.mjs <test-mode build dir> <out dir> [--port=N]');
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const windows = (option('windows') ?? '800x600,1213x869,1280x800,1920x1080').split(',').map((each) => {
+  const [width, height] = each.split('x').map(Number);
+  return { width, height };
+});
+const lead = option('lead') ?? 'bulbasaur';
+const foe = option('foe') ?? 'rattata';
+const before = args.includes('--before');
+mkdirSync(out, { recursive: true });
+
+const BASE = '/escape-from-pallet-town-web/';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.svg': 'image/svg+xml' };
+const server = createServer(async (request, response) => {
+  const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
+  const relative = normalize(path.slice(BASE.length) || 'index.html');
+  try {
+    const body = await readFile(join(dist, relative));
+    response.writeHead(200, { 'content-type': TYPES[extname(relative)] ?? 'application/octet-stream' });
+    response.end(body);
+  } catch {
+    response.writeHead(404).end();
+  }
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const url = `http://127.0.0.1:${server.address().port}${BASE}?testmode=pixels`;
+
+const port = option('port');
+/** How far over the panel the back picture's lowest row must be, in game pixels: the platform's front half. */
+const CLEAR_OF_PANEL = 12;
+const BATTLE = `${GAME}.scene.getScene('battle')`;
+/** The player's back picture and the panel, in screen pixels of the page. */
+const MEASURE = `(() => {
+  const b = ${BATTLE};
+  const sprite = b.spriteFor({ side: 'player', slot: 0 });
+  const frame = sprite.frame;
+  let lowest = -1;
+  for (let y = frame.height - 1; y >= 0 && lowest < 0; y -= 1) {
+    for (let x = 0; x < frame.width; x += 1) {
+      if (b.textures.getPixelAlpha(x, y, sprite.texture.key, frame.name) > 0) { lowest = y; break; }
+    }
+  }
+  const cam = b.cameras.main;
+  const canvas = b.game.canvas.getBoundingClientRect();
+  const zoom = canvas.width / b.scale.width;
+  const toScreenY = (y) => canvas.top + (y - cam.scrollY) * zoom;
+  const spriteBottom = sprite.y + (lowest + 1 - frame.height * sprite.originY) * sprite.scaleY;
+  return {
+    canvas: { left: canvas.left, top: canvas.top, right: canvas.right, bottom: canvas.bottom },
+    zoom,
+    spriteBottom: toScreenY(spriteBottom),
+    panelTop: toScreenY(b.dialog.y),
+    panelRow: toScreenY(b.dialog.y + 24),
+  };
+})()`;
+
+const browser = port ? attachBrowser(Number(port), { window: windows[0] }) : await launchBrowser({ window: windows[0] });
+const faults = [];
+try {
+  for (const window of windows) {
+    const name = `${window.width}x${window.height}`;
+    const page = await browser.openPage('about:blank');
+    await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: 1, mobile: false });
+    const until = async (expression, what = expression) => {
+      for (let i = 0; i < 600; i += 1) {
+        if (await page.evaluate(expression)) return;
+        await sleep(100);
+      }
+      throw new Error(`never saw ${what}`);
+    };
+    const press = async (code) => {
+      await page.keyDown(code);
+      await sleep(60);
+      await page.keyUp(code);
+    };
+    const click = async (text) => {
+      await until(
+        `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+        `button "${text}"`,
+      );
+      await sleep(350);
+    };
+    await page.send('Page.navigate', { url });
+    await page.waitFor(`document.readyState === 'complete'`);
+    await page.evaluate('localStorage.clear()');
+    await page.send('Page.navigate', { url });
+    await page.waitFor(`document.readyState === 'complete'`);
+    const team = lead === 'bulbasaur' ? [] : [`${lead}:36`];
+    await deploy(page, url, { press, click, until, wait: sleep, starter: 'Bulbasaur', team, level: 5 });
+    await until(sceneIs('world'), 'the world');
+    await page.evaluate(`(() => {
+      const w = ${GAME}.scene.getScene('world');
+      const party = w.party.pokemon;
+      const at = party.findIndex((p) => p.base.name.toLowerCase() === ${JSON.stringify(lead)});
+      if (at > 0) party.unshift(...party.splice(at, 1));
+      w.transitionToBattle({ wild: { speciesId: ${JSON.stringify(foe)}, level: 4, shiny: false }, teachingBattle: false });
+    })()`);
+    await until(sceneIs('battle'), 'the battle');
+    for (let k = 0; k < 40 && (await page.evaluate(`${BATTLE}.mode`)) !== 'main'; k += 1) {
+      await press('Space');
+      await sleep(500);
+    }
+    await sleep(900);
+    const shot = Buffer.from((await page.send('Page.captureScreenshot', { format: 'png' })).data, 'base64');
+    writeFileSync(`${out}/${name}-${lead}.png`, shot);
+    const measured = await page.evaluate(MEASURE);
+    const png = decodePng(shot);
+    const colour = (x, y) => {
+      const at = (Math.round(y) * png.width + Math.round(x)) * 4;
+      return [...png.pixels.subarray(at, at + 3)].join(',');
+    };
+    const middle = colour((measured.canvas.left + measured.canvas.right) / 2, measured.panelRow);
+    const leftEdge = colour(measured.canvas.left + 2, measured.panelRow);
+    const rightEdge = colour(measured.canvas.right - 3, measured.panelRow);
+    const report = {
+      window: name,
+      lead,
+      spriteBottom: Math.round(measured.spriteBottom),
+      panelTop: Math.round(measured.panelTop),
+      panel: { left: leftEdge, middle, right: rightEdge },
+    };
+    console.log(JSON.stringify(report));
+    const clearance = (measured.panelTop - measured.spriteBottom) / measured.zoom;
+    if (clearance < CLEAR_OF_PANEL) {
+      faults.push(`${name}: ${lead}'s back picture ends ${Math.round(clearance)} game pixels over the panel, on no platform`);
+    }
+    if (leftEdge !== middle || rightEdge !== middle) {
+      faults.push(`${name}: the panel stops short of the screen's edge (${leftEdge} | ${middle} | ${rightEdge})`);
+    }
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+if (faults.length > 0) {
+  console.log(faults.join('\n'));
+  if (!before) process.exitCode = 1;
+} else {
+  console.log('every window: the player stands whole above a panel that spans the screen');
+}

@@ -7,6 +7,9 @@ import {
   FOE_PLATFORM,
   PLAYER_GROUND,
   doubleBattleBackdrop,
+  singleBattleBackdrop,
+  SINGLE_FOE_PLATFORM,
+  SINGLE_PLAYER_PLATFORM,
   widenedBackdrop,
   BACKDROP_SIDE,
   BACKDROP_SKY,
@@ -31,6 +34,11 @@ const pixel = (image: RgbaImage, x: number, y: number): string =>
   Array.from(image.data.slice((y * image.width + x) * 4, (y * image.width + x) * 4 + 3)).join(',');
 
 const RIM = '88,72,32';
+/** `scripts/cut-battle-platform.mjs`'s platform colours. */
+const PLATFORM_GRASS = new Set([
+  '88,72,32', '96,208,128', '136,224,168', '72,184,104', '144,120,48',
+  '32,160,64', '224,192,96', '192,160,72', '160,208,80', '120,216,152',
+]);
 
 describe("the double battle's backdrop (playtest section 3, item 3)", () => {
   const source = art();
@@ -74,6 +82,64 @@ describe("the double battle's backdrop (playtest section 3, item 3)", () => {
   });
 });
 
+describe("the single battle's backdrop (the cynic's menu teardown, row 1)", () => {
+  const source = art();
+  const single = singleBattleBackdrop(source);
+  const rimCount = (image: RgbaImage, at: { left: number; top: number }) => {
+    let rim = 0;
+    for (let y = 0; y <= FOE_PLATFORM.bottom - FOE_PLATFORM.top; y += 1) {
+      for (let x = 0; x <= FOE_PLATFORM.right - FOE_PLATFORM.left; x += 1) {
+        const ty = at.top + y;
+        if (ty < image.height && pixel(image, at.left + x, ty) === RIM) rim += 1;
+      }
+    }
+    return rim;
+  };
+
+  it("stands the foe's platform and a copy of it under the player, rim and all", () => {
+    const painted = rimCount(source, FOE_PLATFORM);
+    expect(painted).toBeGreaterThan(150);
+    expect(rimCount(single, SINGLE_FOE_PLATFORM)).toBe(painted);
+    expect(rimCount(single, SINGLE_PLAYER_PLATFORM)).toBe(painted);
+  });
+
+  it('leaves no rim anywhere else: the painted platform and ground are gone', () => {
+    const inside = (x: number, y: number, at: { left: number; top: number }) =>
+      x >= at.left && x <= at.left + FOE_PLATFORM.right - FOE_PLATFORM.left && y >= at.top && y <= at.top + FOE_PLATFORM.bottom - FOE_PLATFORM.top;
+    for (let y = 0; y < single.height; y += 1) {
+      for (let x = 0; x < single.width; x += 1) {
+        if (!inside(x, y, SINGLE_FOE_PLATFORM) && !inside(x, y, SINGLE_PLAYER_PLATFORM)) {
+          expect(pixel(single, x, y)).not.toBe(RIM);
+        }
+      }
+    }
+  });
+
+  it("moves only the platform's grass with it, never a box of the field behind it", () => {
+    // Over the copied rims, where only the tips of the grass stand, every
+    // pixel is either the platform's own grass or the field it was stood on:
+    // both copies go to rows nothing was painted out of.
+    let tips = 0;
+    for (const at of [SINGLE_FOE_PLATFORM, SINGLE_PLAYER_PLATFORM]) {
+      for (let y = at.top; y < at.top + FOE_PLATFORM.rimTop - FOE_PLATFORM.top; y += 1) {
+        for (let x = at.left; x <= at.left + FOE_PLATFORM.right - FOE_PLATFORM.left; x += 1) {
+          const colour = pixel(single, x, y);
+          if (colour !== pixel(source, x, y)) {
+            tips += 1;
+            expect(PLATFORM_GRASS.has(colour)).toBe(true);
+          }
+        }
+      }
+    }
+    expect(tips).toBeGreaterThan(40);
+  });
+
+  it('keeps the two platforms apart', () => {
+    const width = FOE_PLATFORM.right - FOE_PLATFORM.left;
+    expect(SINGLE_PLAYER_PLATFORM.left + width).toBeLessThan(SINGLE_FOE_PLATFORM.left);
+  });
+});
+
 describe('the backdrop carried to the edges of the screen (the box in a box, 25 Nov 2026)', () => {
   const source = art();
 
@@ -83,12 +149,12 @@ describe('the backdrop carried to the edges of the screen (the box in a box, 25 
     expect((BACKDROP_SKY * 180) / source.height).toBeGreaterThanOrEqual((MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2);
   });
 
-  for (const [name, art, mirrorGround] of [
-    ['single', source, true],
-    ['double', doubleBattleBackdrop(source), false],
+  for (const [name, art] of [
+    ['single', singleBattleBackdrop(source)],
+    ['double', doubleBattleBackdrop(source)],
   ] as const) {
     describe(`a ${name} battle`, () => {
-      const wide = widenedBackdrop(art, { mirrorGround });
+      const wide = widenedBackdrop(art);
 
       it('keeps the art itself exactly where it was', () => {
         for (let y = 0; y < art.height; y += 1) {
@@ -127,16 +193,12 @@ describe('the backdrop carried to the edges of the screen (the box in a box, 25 
     });
   }
 
-  it("carries the player's ground off the left edge in mirror, grass and rim, as FireRed's runs off its screen", () => {
-    const wide = widenedBackdrop(source, { mirrorGround: true });
-    let rim = 0;
-    for (let y = PLAYER_GROUND.top; y < source.height; y += 1) {
+  it('carries the left edge on as field, with no ground running off it', () => {
+    const wide = widenedBackdrop(singleBattleBackdrop(source));
+    for (let y = 0; y < wide.height; y += 1) {
       for (let x = 0; x < BACKDROP_SIDE; x += 1) {
-        const mirrored = pixel(source, BACKDROP_SIDE - 1 - x, y);
-        expect(pixel(wide, x, y + BACKDROP_SKY)).toBe(mirrored);
-        rim += mirrored === RIM ? 1 : 0;
+        expect(pixel(wide, x, y)).not.toBe(RIM);
       }
     }
-    expect(rim).toBeGreaterThan(0);
   });
 });

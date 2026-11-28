@@ -36,6 +36,12 @@ export interface DialogBoxOptions {
    * untouched.
    */
   framedWindow?: boolean;
+  /**
+   * The framed window's own rectangle, in the box's coordinates, when it is
+   * larger than the box the text is laid out in: a fight's panel spans the
+   * screen while its words keep the composition's margins.
+   */
+  frame?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   textStyle?: Phaser.Types.GameObjects.Text.TextStyle;
   /** The continue indicator, when it should not be the default white glyph. */
   indicatorStyle?: Phaser.Types.GameObjects.Text.TextStyle;
@@ -407,7 +413,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
 
     this.backgroundGraphics.clear();
     if (options.framedWindow) {
-      drawFramedWindow(this.backgroundGraphics, { x: 0, y: 0, width: this.widthPx, height: this.heightPx }, backgroundColor);
+      drawFramedWindow(
+        this.backgroundGraphics,
+        options.frame ?? { x: 0, y: 0, width: this.widthPx, height: this.heightPx },
+        backgroundColor,
+      );
       return;
     }
     if (options.pixelWindow) {
