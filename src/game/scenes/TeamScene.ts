@@ -10,6 +10,7 @@ import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
 import { pickerEntries, wirePickerFind } from '../ui/boxPicker';
+import { fitTeamStage } from '../ui/teamStage';
 import { LAST_ONE_STAYS, leadLine, TEAM_HINTS, TEAM_HINTS_NO_LEAD, teamBody, teamPill, teamRowHelp } from '../ui/teamView';
 
 export interface TeamSceneData {
@@ -75,6 +76,9 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     // battle field's grass, big, as it does in a fight (the round-3 look).
     this.overlay = new MenuOverlay(this, 'team-menu pixel-ui wood-floor', (event) => this.onKey(event));
     this.overlay.root.setAttribute('aria-label', 'Your team');
+    // Where each one stands, and how big, is only known once the stage is measured.
+    const root = this.overlay.root;
+    this.overlay.onMeasure = (unit) => fitTeamStage(root, unit);
     // The help line names L only where L would put somebody in front.
     this.overlay.root.addEventListener('focusin', () => this.teachLeadWhereItWorks());
     this.render();

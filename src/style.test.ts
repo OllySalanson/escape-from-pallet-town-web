@@ -912,19 +912,24 @@ describe('a small window', () => {
     const areas = body(`${small} .team-layout`).replace(/\s+/g, ' ');
     expect(areas).toContain("grid-template-areas: 'line cards' 'line boxes';");
     expect(body(`${small} .team-layout > .team-stage`)).toContain('display: contents;');
-    expect(body(`${small} .team-layout .team-line`)).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
-    // At the art's own size, a name under each; one alone as big as in a fight.
-    expect(body(`${small} .team-layout .team-line .team-stand .px-portrait img`)).toContain('transform: scale(var(--zoom, 2));');
-    expect(body(`${small} .team-layout .team-line .team-stand:only-child .px-portrait img`)).toContain('transform: scale(calc(var(--zoom, 2) * 2));');
+    // Three abreast at the art's own size want 200: the card's column is its own 176.
+    expect(body(`${small} .team-layout`)).toContain('grid-template-columns: minmax(0, 1fr) calc(var(--u) * 176);');
   });
 
-  it('makes the two rows of a big team on the mound, in any window, and keeps six inside the stage', () => {
-    // Lifted thirty, the back row's heads went out of the top of the stage.
-    expect(body(':where(.pixel-ui) .team-stand.is-back')).not.toContain('translateY');
-    expect(body('.pixel-ui .team-stand.is-back .px-portrait')).toContain('margin-bottom: calc(var(--u) * 48);');
-    expect(body(':where(.pixel-ui) .team-line:has(> .team-stand:nth-child(4))')).toContain('padding: 0 calc(var(--u) * 32);');
-    // A plate at the back shows under the cursor only.
-    expect(body(':where(.pixel-ui) .team-stand.is-back .team-plate')).toContain('visibility: hidden;');
+  it('stands every one of the team in its own cell, as `ui/teamStage.ts` lays them, on a platform cut to it', () => {
+    // No row lifted back with its plate hidden: that was four drawing two plates (bug B4).
+    expect(plain).not.toContain('.team-stand.is-back');
+    expect(body(':where(.pixel-ui) .team-line')).toContain('display: grid;');
+    // The field stops at the card's side, so the card covers nobody.
+    expect(body(':where(.pixel-ui) .team-line')).toContain('right: calc(var(--u) * 184);');
+    // The platform is its two ends, as wide as the cell lets it be.
+    expect(body(':where(.pixel-ui) .team-mound')).toContain('width: calc(var(--team-art) * var(--team-platform));');
+    expect(body(':where(.pixel-ui) .team-mound::after')).toContain('background-position: right top;');
+    // The sprite is drawn at the plan's whole-number zoom, centred on its platform.
+    expect(body('.pixel-ui .team-stand .px-portrait img')).toContain('transform: scale(var(--team-zoom));');
+    expect(body('.pixel-ui .team-stand .px-portrait')).toContain('left: calc(50% - var(--team-art) * 32);');
+    // Pointing at one lights its plate, never a frame round its cell.
+    expect(body(':where(.pixel-ui) .team-stand:hover:not(:focus)')).toContain('box-shadow: none;');
   });
 
   it("gives YOUR TEAM's card two long moves side by side, and a number the room it needs", () => {
