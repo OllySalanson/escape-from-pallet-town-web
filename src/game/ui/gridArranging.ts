@@ -285,11 +285,12 @@ export class GridArranging {
 
   /**
    * A right-click takes the piece under the pointer out, and the browser's own
-   * menu is kept off the container only where it does; carrying a piece, it
-   * puts the piece back first, as ESC does, so nothing is half-done.
+   * menu is kept off the container where it does, and on every container a
+   * mouse only drags, where a right-click is nothing at all; carrying a piece,
+   * it puts the piece back first, as ESC does, so nothing is half-done.
    */
   private onContextMenu(grid: HTMLElement, event: MouseEvent): void {
-    if (!this.host.remove) {
+    if (!this.host.remove && !this.host.mouseDragOnly) {
       return;
     }
     event.preventDefault();
@@ -310,7 +311,7 @@ export class GridArranging {
       ref = cell && packing ? pieceAt(packing, cell.x, cell.y) : null;
     }
     if (ref) {
-      this.host.remove(name, ref);
+      this.host.remove?.(name, ref);
     }
   }
 
@@ -324,6 +325,10 @@ export class GridArranging {
     // that; the focus it would also have moved is taken by hand, because the
     // cursor has to end up on the block the player is holding.
     event.preventDefault();
+    // A click owed to the drag before is never owed past the next press: when
+    // the drop redrew the grid the browser sent no click at all, and the flag
+    // ate the player's next real one instead (the menu audit's B1).
+    this.swallowClick = false;
     this.mousePress = this.host.mouseDragOnly === true && fromMouse(event);
     if (!this.mousePress) {
       (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-grid-piece]')?.focus();

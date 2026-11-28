@@ -171,6 +171,37 @@ describe('a container a mouse only drags', () => {
     expect(removed).toBe(0);
   });
 
+  it('keeps the browser menu off a container a mouse only drags, even one nothing is taken out of', () => {
+    const { grid, at } = setUp('mouse');
+    const arranging = new GridArranging({
+      packing: () => null,
+      commit: () => undefined,
+      redraw: () => undefined,
+      say: () => undefined,
+      sound: () => undefined,
+      mouseDragOnly: true,
+    });
+    arranging.attach({ addEventListener: () => undefined, querySelectorAll: () => [grid] } as unknown as ParentNode);
+    let prevented = false;
+    grid.fire('contextmenu', { ...at(0, 0), preventDefault: () => (prevented = true) });
+    expect(prevented).toBe(true);
+  });
+
+  it('never eats the tap after a touch drag whose drop sent no click (the menu audit B1)', () => {
+    const { arranging, grid, at, placed } = setUp('touch');
+    const from = placed('a')!;
+    grid.fire('pointerdown', at(from.x, from.y));
+    grid.fire('pointermove', at(2, 3));
+    grid.fire('pointerup', at(2, 3));
+    // The drop redrew the grid, so the browser sent no click for that release.
+    expect(placed('a')).toMatchObject({ x: 2, y: 3 });
+    const b = placed('b')!;
+    grid.fire('pointerdown', at(b.x, b.y));
+    grid.fire('pointerup', at(b.x, b.y));
+    grid.fire('click', at(b.x, b.y));
+    expect(arranging.held).toBeDefined();
+  });
+
   it('keeps a touch tap as it was: the tap picks the thing up and moves the cursor to it', () => {
     const { arranging, grid, at, focused } = setUp('touch');
     grid.fire('pointerdown', at(0, 0));

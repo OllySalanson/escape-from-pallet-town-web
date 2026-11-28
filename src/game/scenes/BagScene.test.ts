@@ -40,7 +40,7 @@ describe('a stone used from the raid pack', () => {
       onItemUsed: vi.fn(),
       time: { now: 0, delayedCall: vi.fn() },
       menuOverlay: {
-        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] },
+        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
         refocus: vi.fn(),
       },
     });
@@ -74,7 +74,7 @@ describe('a double press in the raid pack', () => {
       onItemUsed: vi.fn(),
       time: { now: 0, delayedCall: vi.fn() },
       menuOverlay: {
-        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] },
+        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
         refocus: vi.fn(),
         focus: vi.fn(),
       },
@@ -136,7 +136,7 @@ describe('a Repel sprayed from the raid pack', () => {
       repel: { spray },
       time: { now: 0, delayedCall: vi.fn() },
       menuOverlay: {
-        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [] },
+        root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
         refocus: vi.fn(),
         focus: vi.fn(),
       },
