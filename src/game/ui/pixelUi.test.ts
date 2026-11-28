@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   HP_BAR_WIDTH,
+  MONEY_ROLL_STEPS,
   PIXEL_STATUS_SELECTOR,
   escapeAttribute,
   pixelCommitBar,
@@ -8,6 +9,7 @@ import {
   pixelScreen,
   pixelTag,
   pixelWindow,
+  rollMoneyBox,
   takeDownPixelStatus,
 } from './pixelUi';
 
@@ -110,6 +112,31 @@ describe('pixelScreen', () => {
     expect(bar).toMatch(/<button class="px-close" data-close aria-label="Close"><\/button>$/);
     expect(bar.indexOf('px-title-aside')).toBeLessThan(bar.indexOf('px-close'));
     expect(screen()).not.toContain('px-close');
+  });
+
+  it("stands a shop's MONEY box where the aside would, before the X, with the amount a buy rolls", () => {
+    const markup = pixelScreen({ title: 'Shop', aside: '3 of 6', money: 640, body: '', hints: '', close: { attribute: 'data-close' } });
+    const bar = markup.slice(0, markup.indexOf('</header>'));
+    expect(bar).toContain('<div class="px-money"><span class="px-money-label">Money</span><span class="px-money-amount" data-money-roll>₽640</span></div>');
+    expect(bar).not.toContain('px-title-aside');
+    expect(bar.indexOf('px-money')).toBeLessThan(bar.indexOf('px-close'));
+  });
+
+  it('rolls the MONEY box from one amount to the other in steps, ending on the amount left', () => {
+    const amount = { textContent: '' };
+    const root = { querySelector: () => amount } as unknown as ParentNode;
+    const shown: string[] = [];
+    const queued: Array<[number, () => void]> = [];
+    rollMoneyBox(root, 640, 550, (delay, run) => queued.push([delay, run]));
+    shown.push(amount.textContent);
+    for (const [, run] of queued.sort(([a], [b]) => a - b)) {
+      run();
+      shown.push(amount.textContent);
+    }
+    expect(shown[0]).toBe('₽640');
+    expect(shown.at(-1)).toBe('₽550');
+    expect(queued).toHaveLength(MONEY_ROLL_STEPS);
+    expect(shown.map((text) => Number(text.slice(1)))).toEqual([...shown.map((text) => Number(text.slice(1)))].sort((a, b) => b - a));
   });
 });
 

@@ -2194,6 +2194,9 @@ describe('HubScene - Bill', () => {
     // Money leads, because it is the one number found rather than earned and
     // the screen behind the door turns on it.
     expect(boat).toContain('₽1000');
+    // In FireRed's MONEY box in the top corner, as a Poké Mart has it.
+    const bar = boat.slice(0, boat.indexOf('</header>'));
+    expect(bar).toContain('<span class="px-money-label">Money</span><span class="px-money-amount" data-money-roll>₽1000</span>');
   });
 
   it('keeps the shelf and the barter table apart, the second only once parts are home', () => {
@@ -2440,6 +2443,7 @@ describe('HubScene - Bill', () => {
     expect(internals.traderArmed).toBeUndefined();
     const after = markupOf(hub);
     expect(after).toContain('Bought one for ₽120.');
+    expect(after).toContain('data-money-roll>₽880</span>');
     expect(after).toContain('Buy 1 Super Potion for ₽260. Up to 2 till you raid.');
     vi.restoreAllMocks();
   });

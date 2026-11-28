@@ -98,7 +98,8 @@ export function boutiqueMarkup(state: BoutiqueState): string {
     place: shop ? 'The Docks' : 'The Bolthole',
     close: { attribute: 'data-close' },
     // Money only where something is sold: the wardrobe sells nothing (the harbour re-critic).
-    ...(shop ? { aside: formatMoney(state.held('money')) } : {}),
+    // FireRed's MONEY box, as Bill's counter has it (`moneyBox`).
+    ...(shop ? { money: state.held('money') } : {}),
     body,
     hints: shop ? BOUTIQUE_HINTS : WARDROBE_HINTS,
     ...(state.status ? { status: state.status } : {}),

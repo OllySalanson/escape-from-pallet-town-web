@@ -9,6 +9,7 @@ import { DEFAULT_RAID_PROGRESS, SaveManager, type StorageLike } from '../save/Sa
 import { PokemonParty } from '../pokemon';
 import { Bag } from '../items';
 import { createStartingStash } from '../stash';
+import { MONEY_ROLL_STEPS } from '../ui/pixelUi';
 import { BoutiqueScene } from './BoutiqueScene';
 
 class MemoryStorage implements StorageLike {
@@ -64,6 +65,7 @@ function shop() {
     mode: 'shop',
     render: vi.fn(),
     sheet: () => '',
+    time: { delayedCall: vi.fn() },
   });
   return { scene, sent, focused, manager };
 }
@@ -103,6 +105,8 @@ describe('the way to BUY at THE HARBOUR BOUTIQUE', () => {
     scene.triedOnAt = Number.NEGATIVE_INFINITY;
     scene.buy();
     expect(manager.load()?.raidProgress.wardrobe).toContain('youngster-cap');
+    // and the MONEY box rolls down to what the cap left, as Bill's does.
+    expect((scene.time as { delayedCall: ReturnType<typeof vi.fn> }).delayedCall).toHaveBeenCalledTimes(MONEY_ROLL_STEPS);
   });
 
   it('comes back with Up or Tab to the card it left, and Tab goes across from the shelves', () => {
