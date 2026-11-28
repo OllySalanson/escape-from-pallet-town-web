@@ -3,7 +3,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { Pokemon } from '../pokemon';
 import { copyPokemon } from '../save/SaveManager';
 import { HUNTER_TIERS, hunterTeamFor } from '../world/hunter';
-import { HUNTER_RIVALS, hunterRival, rivalForRaid, type HunterRival } from '../world/hunters';
+import { HUNTER_RIVALS, hunterRival, rivalForRaid, type OrdinaryHunterRival } from '../world/hunters';
 import { ARENA_CENTRE, ARENA_MAT } from './arenaHall';
 import type { BoutRecord } from './boutLadder';
 import type { TrainerBattle } from '../pokemon/battle/battleEngine';
@@ -46,7 +46,7 @@ export function nearTheRival(tile: GridPosition, rival: GridPosition): boolean {
 export const BOUT_QUESTION = 'A BOUT FOR SHOW?';
 
 /** Who is up: whoever hunts the next raid, unless they have been beaten this run, and then the next along. */
-export function rivalUp(record: BoutRecord | undefined, raidsDeployed: number): HunterRival {
+export function rivalUp(record: BoutRecord | undefined, raidsDeployed: number): OrdinaryHunterRival {
   const first = rivalForRaid(raidsDeployed);
   const start = HUNTER_RIVALS.findIndex((rival) => rival.id === first);
   for (let along = 0; along < HUNTER_RIVALS.length; along += 1) {
@@ -87,7 +87,7 @@ export function boutBag(packed: Readonly<Record<string, number>>): Bag {
 }
 
 /** The rival's team: what they field at the top of an ordinary raid, against this bench. */
-export function boutTrainer(rival: HunterRival, party: readonly Pokemon[]): TrainerBattle {
+export function boutTrainer(rival: OrdinaryHunterRival, party: readonly Pokemon[]): TrainerBattle {
   const top = HUNTER_TIERS[HUNTER_TIERS.length - 1];
   return {
     id: `exhibition-${rival.id}`,
@@ -99,7 +99,7 @@ export function boutTrainer(rival: HunterRival, party: readonly Pokemon[]): Trai
 
 
 /** What a rival has to say about how the last raid went, before they ask. */
-export function rivalGreeting(rival: HunterRival, lastRaid: 'fell' | 'out' | undefined): string {
+export function rivalGreeting(rival: OrdinaryHunterRival, lastRaid: 'fell' | 'out' | undefined): string {
   return lastRaid === 'fell' ? rival.hall.afterLoss : lastRaid === 'out' ? rival.hall.afterOut : rival.hall.first;
 }
 

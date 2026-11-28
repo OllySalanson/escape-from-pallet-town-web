@@ -2,6 +2,7 @@ import type { HunterTuning } from '../run/runGeneration';
 import {
   HUNTER_TIERS,
   hunterTeamFor,
+  hunterTiersFor,
   type HunterOpponent,
   type HunterTeamMember,
   type HunterTier,
@@ -57,6 +58,12 @@ export interface HunterThreat {
   /** The deployed Pokemon its lead is paired with; absent for a party that cannot fight. */
   readonly matchedTo?: { readonly name: string; readonly level: number };
   /**
+   * GIOVANNI, the one hard hunter, when he keeps a patch on this raid (from a
+   * save's fifth raid, `hardHunterForRaid`): who, and the team he opens with
+   * against the party as deployed, so the final check can say he does not go easy.
+   */
+  readonly hard?: { readonly rival: HunterRivalId; readonly openingTeam: readonly HunterTeamMember[] };
+  /**
    * Rungs the raid's contract added. It is the whole of `tierOffset` now: the
    * party no longer climbs the ladder, because the hunter's levels are read off
    * the party itself and a strong party already meets a strong team.
@@ -84,6 +91,8 @@ export function hunterThreatFor(
   party: readonly HunterThreatSubject[],
   contractPressure = 0,
   rival: HunterRivalId = FIRST_HUNTER_RIVAL,
+  /** GIOVANNI when he hunts this raid too (`hardHunterForRaid`). */
+  hard?: HunterRivalId,
 ): HunterThreat {
   // The hunter's lead answers the party's strongest that can fight (the first
   // of them, at a tie), whoever walks in front (`hunterTeamFor`).
@@ -99,6 +108,7 @@ export function hunterThreatFor(
     openingTeam: hunterTeamFor(openingTier, party, rival),
     arrivesSoonerMs: tierOffset * HUNTER_ARRIVAL_LEAD_PER_TIER_MS,
     ...(lead === undefined ? {} : { matchedTo: { name: lead.name, level: lead.level } }),
+    ...(hard === undefined ? {} : { hard: { rival: hard, openingTeam: hunterTeamFor(hunterTiersFor(hard)[tierOffset], party, hard) } }),
     contractTiers: tierOffset,
   };
 }
@@ -110,6 +120,7 @@ export function applyHunterThreat(tuning: HunterTuning, threat: HunterThreat): H
     spawnDelayMs: Math.max(0, tuning.spawnDelayMs - threat.arrivesSoonerMs),
     teamTierOffset: tuning.teamTierOffset + threat.tierOffset,
     rivalId: threat.rival,
+    ...(threat.hard ? { hardRivalId: threat.hard.rival } : {}),
   };
 }
 
@@ -151,8 +162,20 @@ export function hunterThreatLine(
     ? ` · this job: ${Math.round(threat.arrivesSoonerMs / 1_000)}s sooner, ${contractTiers > 1 ? 'much ' : ''}stronger`
     : '';
   const name = hunterRival(threat.rival).name;
+  // A room's one shared hunter is drawn from the five, so GIOVANNI is only ever said of a pack.
+  const hard = pack && threat.hard ? hardHunterSentence(threat.hard, matchedTo) : '';
   return {
     heading: pack ? `Hunters: one a district, ${name} where you land` : `Hunter: ${name}`,
-    detail: `${[count, against].filter(Boolean).join(' · ')}${contract}`,
+    detail: `${[count, against].filter(Boolean).join(' · ')}${contract}${hard}`,
   };
+}
+
+/** GIOVANNI's half of the final check, after the pack's: he is near, and he does not go easy. */
+function hardHunterSentence(
+  hard: NonNullable<HunterThreat['hard']>,
+  matchedTo: HunterThreat['matchedTo'],
+): string {
+  const lead = hard.openingTeam[0];
+  const level = matchedTo && lead ? `, lead Lv ${lead.level} to your Lv ${matchedTo.level}` : '';
+  return `. And ${hunterRival(hard.rival).name} keeps a district beside where you land: no easy hunter${level}`;
 }

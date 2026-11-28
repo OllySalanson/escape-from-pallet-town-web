@@ -205,6 +205,27 @@ describe('hunterThreatLine', () => {
     });
   });
 
+  /**
+   * From a save's fifth raid GIOVANNI keeps a district by the landing, and the
+   * final check says so with his lead's level, which stands above yours. A
+   * room's one hunter is drawn from the five, so it is never said there.
+   */
+  it('says GIOVANNI is out on a raid alone, and carries him into the raid', () => {
+    const threat = hunterThreatFor([new Pokemon(CHARMANDER, 12)], 0, 'lance', 'giovanni');
+    expect(threat.hard?.rival).toBe('giovanni');
+    expect(threat.hard?.openingTeam[0].level).toBe(13);
+    expect(hunterThreatLine(threat, true)).toEqual({
+      heading: 'Hunters: one a district, LANCE where you land',
+      detail:
+        '1 Pokémon to your 1 · lead Lv 8 to your Lv 12 Charmander. And GIOVANNI keeps a district beside where you land: no easy hunter, lead Lv 13 to your Lv 12',
+    });
+    expect(hunterThreatLine(threat, false).detail).not.toContain('GIOVANNI');
+    const plan = generateRunPlan(3, undefined, 'floodplain-relay', undefined, threat);
+    expect(plan.hunter.hardRivalId).toBe('giovanni');
+    expect(plan.hunter.rivalId).toBe('lance');
+    expect(generateRunPlan(3, undefined, 'floodplain-relay', undefined, hunterThreatFor([], 0, 'lance')).hunter.hardRivalId).toBeUndefined();
+  });
+
   it('says what the contract added', () => {
     expect(hunterThreatLine(hunterThreatFor([new Pokemon(CHARMANDER, 12)], 1))).toEqual({
       heading: 'Hunter: BLUE',

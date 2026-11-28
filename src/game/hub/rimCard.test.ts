@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleChoice, rimArrowDirection, rimChoiceRow, rimLandingOrder, rimLandingToward, rimTabStep } from './rimCard';
+import { cycleChoice, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimTabStep } from './rimCard';
 
 const way = (id: string, x: number, y: number, mapId = 'vale') => ({ id, mapId, position: { x, y } });
 // Five lights as the vale's lie in the pit: two up top, one left, the middle, one down right.
@@ -61,5 +61,21 @@ describe('the card values', () => {
     expect(row.match(/<button/g)).toHaveLength(1);
     expect(row).toContain('is-fixed');
     expect(row).toContain('data-rim-row="sky"');
+  });
+});
+
+describe('the hunters tile', () => {
+  const base = { name: 'BLUE', design: 'blue' as const, pack: true, rung: 1, rungs: 4, count: 1, lead: { theirs: 6, yours: 10 }, soonerSeconds: 0, help: 'Hunters' };
+
+  /** From a save's fifth raid GIOVANNI is drawn under the pack, his lead in the warning colour, and the tile reads as a risk. */
+  it('draws GIOVANNI under the pack when he is out, and nothing of him when he is not', () => {
+    const quiet = rimHunterTile(base);
+    expect(quiet).not.toContain('data-rim-hard');
+    expect(quiet).not.toContain('is-risk');
+    const hard = rimHunterTile({ ...base, hard: { name: 'GIOVANNI', design: 'giovanni', lead: { theirs: 11, yours: 10 } } });
+    expect(hard).toContain('data-rim-hard');
+    expect(hard).toContain('GIOVANNI');
+    expect(hard).toContain('<b>LV11</b> · YOURS LV10');
+    expect(hard).toContain('is-risk');
   });
 });

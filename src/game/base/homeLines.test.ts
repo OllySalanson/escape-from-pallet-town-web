@@ -6,6 +6,7 @@ import { baseGame } from './baseGames.testkit';
 import {
   bedLines,
   calendarDay,
+  GIOVANNI_TONIGHT,
   calendarLines,
   nextRival,
   partnerRug,
@@ -29,6 +30,15 @@ describe("what the things in THE BOLTHOLE say", () => {
       expect(lines[0].startsWith('KANTO TONIGHT')).toBe(true);
       expect(lines.join(' ')).toContain(rival.name);
     }
+  });
+
+  /** The telly is the first place a save hears GIOVANNI is out, from its fifth raid (`hardHunterForRaid`). */
+  it('warns of GIOVANNI from the fifth raid, and never before', () => {
+    for (let deployed = 0; deployed < 8; deployed += 1) {
+      const lines = tellyLines(raids({ 'route-1': { deployed, extracted: 0, wiped: deployed } }));
+      expect(lines.includes(GIOVANNI_TONIGHT), `after ${deployed} raids`).toBe(deployed >= 4);
+    }
+    expect(GIOVANNI_TONIGHT).toContain('GIOVANNI');
   });
 
   it('gives every rival a report of their own on the telly', () => {

@@ -9,8 +9,8 @@
  * its level reaches. So a rung is not one fight but one fight per party and
  * per rival, and this prints every rung - plus the enrage and an unshipped
  * "at your level" row, which is where a harder hunter would start - against a
- * spread of parties a raid actually deploys, for each of the five rivals
- * (`--rival=` measures one). The fight is `trainerMeasure.ts`'s: the player
+ * spread of parties a raid actually deploys, for each of the five rivals and
+ * GIOVANNI on his own hard ladder (`--rival=` measures one). The fight is `trainerMeasure.ts`'s: the player
  * throws its best move, no switching before a faint, and a pack only if
  * asked for.
  *
@@ -27,10 +27,10 @@ import { partyOf, trainerMeasure, type MeasuredParty } from '../../src/game/worl
 import {
   createHunterTrainer,
   DEFAULT_HUNTER_TUNING,
-  HUNTER_TIERS,
   hunterTeamFor,
+  hunterTiersFor,
 } from '../../src/game/world/hunter';
-import { HUNTER_RIVALS, type HunterRivalId } from '../../src/game/world/hunters';
+import { GIOVANNI, HUNTER_RIVALS, type HunterRivalId } from '../../src/game/world/hunters';
 import { Pokemon } from '../../src/game/pokemon';
 import type { TrainerBattle } from '../../src/game/pokemon/battle/battleEngine';
 
@@ -66,7 +66,7 @@ const LATE_PARTIES: readonly MeasuredParty[] = [
 const rungsFor = (rivalId: HunterRivalId) => {
   const tuning = { ...DEFAULT_HUNTER_TUNING, rivalId };
   const rungs: readonly { readonly name: string; readonly trainer: (party: readonly Pokemon[]) => TrainerBattle }[] = [
-    ...HUNTER_TIERS.map((tier, index) => ({
+    ...hunterTiersFor(rivalId).map((tier, index) => ({
       name: `rung ${index + 1} (${tier.levelOffset})`,
       trainer: (party: readonly Pokemon[]) => createHunterTrainer(tier.startsAtMs, false, tuning, party),
     })),
@@ -98,35 +98,41 @@ const add = (total: Total, winRate: number, health: number): void => {
   total.worst = Math.min(total.worst, winRate);
   total.parties += 1;
 };
-const summary = (label: string, totals: readonly Total[]): void => {
+const summary = (label: string, totals: readonly Total[], names: readonly string[] = RUNG_NAMES): void => {
   console.log(`\n# ${label}: mean wins / worst wins / mean HP left on a win`);
-  RUNG_NAMES.forEach((name, index) => {
+  names.forEach((name, index) => {
     const { wins, worst, health, parties } = totals[index];
     console.log(`${name.padEnd(20)} ${pct(wins / parties)} / ${pct(worst)} / ${pct(health / parties)}`);
   });
 };
 
 console.log(`# hunter fights, ${TRIALS} trials a cell, ${POTIONS} Potions in the pack`);
-for (const rival of HUNTER_RIVALS.filter((r) => !ONLY_RIVAL || r.id === ONLY_RIVAL)) {
+// GIOVANNI, the one hard hunter, is measured on his own ladder and kept out of
+// the every-rival totals, which are the ordinary five's table in `hunter.ts`.
+for (const rival of [...HUNTER_RIVALS, GIOVANNI].filter((r) => !ONLY_RIVAL || r.id === ONLY_RIVAL)) {
   const rungs = rungsFor(rival.id);
+  const names = rungs.map((rung) => rung.name);
+  const ordinary = rival.temperament === 'ordinary';
   const own = { early: RUNG_NAMES.map(blank), late: RUNG_NAMES.map(blank) };
   console.log(`\n## ${rival.name}, leading ${rival.signature}`);
-  console.log(`${'party'.padEnd(26)}${RUNG_NAMES.map((name) => name.padStart(22)).join('')}`);
+  console.log(`${'party'.padEnd(26)}${names.map((name) => name.padStart(22)).join('')}`);
   for (const [group, parties] of [['early', EARLY_PARTIES], ['late', LATE_PARTIES]] as const) {
     for (const party of parties) {
       const cells = rungs.map((rung, index) => {
         const team = rung.trainer(party.build());
         const measured = trainerMeasure(party, team, TRIALS, 0x51ede, null, POTIONS);
         add(own[group][index], measured.winRate, measured.healthLeftOnWin);
-        add(everyRival[group][index], measured.winRate, measured.healthLeftOnWin);
+        if (ordinary) {
+          add(everyRival[group][index], measured.winRate, measured.healthLeftOnWin);
+        }
         const lineup = team.party.map((p) => `${p.base.name.slice(0, 4)}${p.level}`).join('/');
         return `${lineup.slice(0, 12).padStart(12)} ${pct(measured.winRate)} ${pct(measured.healthLeftOnWin)}`;
       });
       console.log(`${party.name.padEnd(26)}${cells.map((cell) => cell.padStart(22)).join('')}`);
     }
   }
-  summary(`${rival.name}, early parties`, own.early);
-  summary(`${rival.name}, late parties`, own.late);
+  summary(`${rival.name}, early parties`, own.early, names);
+  summary(`${rival.name}, late parties`, own.late, names);
 }
 if (!ONLY_RIVAL) {
   summary('every rival, early parties', everyRival.early);

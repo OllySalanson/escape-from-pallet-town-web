@@ -287,7 +287,7 @@ import type { BoutRecord } from '../base/boutLadder';
 import type { BattleSceneData } from './BattleScene';
 import { PokemonParty } from '../pokemon';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
-import { hunterRival, type HunterRival, type HunterRivalId } from '../world/hunters';
+import { hunterRival, type OrdinaryHunterRival, type OrdinaryRivalId } from '../world/hunters';
 import { roomPeopleSeen } from '../base/roomPeople';
 import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, itemCountTag, type ItemId, type PackItemId } from '../items/items';
 import { FALLBACK_PACK_ID, STARTING_PACK_ID, bestPackIn, packSquares } from '../items/packs';
@@ -645,7 +645,7 @@ export interface BaseSceneData {
   /** How close a raid out was, when it was, said on the board in front of the crowd. */
   readonly closeCall?: string;
   /** How a bout for show has just gone (`base/arenaBouts.ts`), handed back by the fight, which wrote nothing. */
-  readonly bout?: { readonly rival: HunterRivalId; readonly won: boolean; readonly boutId?: string };
+  readonly bout?: { readonly rival: OrdinaryRivalId; readonly won: boolean; readonly boutId?: string };
   /**
    * How a practice against a gym leader's real team has just gone
    * (`base/gymPractice.ts`): their boss id. Nothing is written for it, not even
@@ -951,7 +951,7 @@ export class BaseScene extends Phaser.Scene {
   /** How many raids in a row have got out, on the rail by the runner. */
   /** The rival on the far floor, and who it is. */
   private rivalFigure: Phaser.GameObjects.Sprite | null = null;
-  private rivalHere: HunterRival | null = null;
+  private rivalHere: OrdinaryHunterRival | null = null;
   /** Where they stand: under the hall's banner (`RIVAL_TILE`). */
   private rivalAt: GridPosition = RIVAL_TILE;
   /** Gym leaders the player has met, waiting on the far floor to spar with their real team. */
@@ -3073,12 +3073,12 @@ export class BaseScene extends Phaser.Scene {
 
   // -- bouts for show -----------------------------------------------------------
 
-  private rivalNow(): HunterRival {
+  private rivalNow(): OrdinaryHunterRival {
     return rivalUp(this.savedGame.raidProgress.bouts, raidsDeployed(this.savedGame.raidProgress));
   }
 
   /** Whoever is due stands on the far floor; handed one, it is whoever the player has just fought. */
-  private standTheRival(who?: HunterRival): void {
+  private standTheRival(who?: OrdinaryHunterRival): void {
     this.rivalFigure?.destroy();
     this.rivalFigure = null;
     this.rivalHere = null;
@@ -3248,7 +3248,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** On to the sand, on copies of the bench, with nothing riding on it. */
-  private startBout(rival: HunterRival): void {
+  private startBout(rival: OrdinaryHunterRival): void {
     const kit = this.kit;
     if (!kit) {
       return;

@@ -130,6 +130,11 @@ Running away always works, but costs you a chunk of the clock, so a raid that ru
 ends up running out of time instead. Beat one and they're gone for good. Well, until the clock runs
 out.
 
+From your fifth raid there's one more, and he doesn't do "a few levels below". **Giovanni**, the
+boss of Team Rocket, keeps a district next to wherever you land, and his Pokémon stand above yours.
+He's the one hunter worth going round: he stands in a ring of Rocket red, a low growl plays when
+he gets close, and Oak's radio (O) tells you which way he is. Beat him and his briefcase is yours.
+
 <p align="center">
   <img src="docs/readme/hunter.png" width="800" alt="The hunters come out, in Millbrook: the screen's edges flush red, and you keep walking past the allotments.">
 </p>
@@ -316,7 +321,8 @@ lighthouse flares at "the one walking at your heel", you can see who it means.
 
 The five rivals share the vale's districts between them, never the same face in two districts side
 by side, and who keeps the patch you land in changes every raid. Each has their own voice for
-catching you, losing you and losing to you. None of them is subtle about it.
+catching you, losing you and losing to you. None of them is subtle about it. From your fifth raid,
+Giovanni joins them, and he isn't here to be easy.
 
 ## The world
 

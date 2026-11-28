@@ -1,4 +1,4 @@
-import { storedRivalId, type HunterRivalId } from '../world/hunters';
+import { storedRivalId, type OrdinaryRivalId } from '../world/hunters';
 import { readDojoRun, type DojoRun } from './arenaRuns';
 
 /**
@@ -17,7 +17,7 @@ import { readDojoRun, type DojoRun } from './arenaRuns';
  * writes nothing either way, so it has no marker.
  */
 export type BoutUnderWay =
-  | { readonly id: string; readonly kind: 'hall'; readonly rival: HunterRivalId }
+  | { readonly id: string; readonly kind: 'hall'; readonly rival: OrdinaryRivalId }
   | { readonly id: string; readonly kind: 'dojo'; readonly opponent: string; readonly run?: DojoRun };
 
 /** A marker read back out of a save, or undefined for none or one that makes no sense. */

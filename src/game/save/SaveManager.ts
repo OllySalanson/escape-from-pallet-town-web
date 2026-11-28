@@ -22,7 +22,7 @@ import {
 } from '../minigames/tickets';
 import { JUMP_PRIZE_BERRIES } from '../minigames/gameCornerTalk';
 import { derbyClearedAfter, derbyScore, readDerbyCleared, type DerbyLevel } from '../minigames/derby';
-import type { HunterRivalId } from '../world/hunters';
+import type { OrdinaryRivalId } from '../world/hunters';
 import { COIN_PRICE, giftWaiting, type PitGift, type PitRecord } from '../base/pitCoins';
 import { readRaidMemory, remembering, type RaidMarkKind, type RaidMemory, type RaidWalk } from '../world/raidMemory';
 import { canWear, readLook, type DressedLook, type PlayerLook } from '../look/look';
@@ -1482,7 +1482,7 @@ export class SaveManager {
    * this is the one field a bout can move.
    */
   public recordBout(
-    rival: HunterRivalId,
+    rival: OrdinaryRivalId,
     won: boolean,
     boutId?: string,
   ): { readonly game: RestoredGame; readonly record: BoutRecord; readonly ladderDone: boolean } | null {

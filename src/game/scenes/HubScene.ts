@@ -131,7 +131,7 @@ import {
 } from '../stash';
 import { iconMarkup, itemIcon } from '../ui/icons';
 import { hunterThreatFor, hunterThreatLine, type HunterThreat } from '../world/hunterThreat';
-import { hunterRival, rivalForRaid } from '../world/hunters';
+import { hardHunterForRaid, hunterRival, rivalForRaid } from '../world/hunters';
 import { HUNTER_TIERS } from '../world/hunter';
 import { isNightRaid } from '../world/nightRaids';
 import { clockAfterWaiting, raidSky, waitableSkies, waitedSkyNote, WAIT_FOR_DARK_MS } from '../base/raidSky';
@@ -679,6 +679,8 @@ export class HubScene extends Phaser.Scene {
       // Whose turn it is: read before `startRun` counts this raid, so the name
       // the final check prints is the one the raid is hunted by.
       rivalForRaid(raidsDeployed(this.savedGame.raidProgress)),
+      // GIOVANNI from the fifth raid, on a raid alone: a room's one hunter is drawn from the five.
+      friendRoom()?.room ? undefined : hardHunterForRaid(raidsDeployed(this.savedGame.raidProgress)),
     );
   }
 
@@ -2432,6 +2434,17 @@ export class HubScene extends Phaser.Scene {
       ...(threat.matchedTo ? { count: threat.openingTeam.length } : {}),
       ...(threat.matchedTo && lead ? { lead: { theirs: lead.level, yours: threat.matchedTo.level } } : {}),
       soonerSeconds: Math.round(threat.arrivesSoonerMs / 1_000),
+      ...(pack && threat.hard
+        ? {
+          hard: {
+            name: hunterRival(threat.hard.rival).name,
+            design: hunterRival(threat.hard.rival).design,
+            ...(threat.matchedTo && threat.hard.openingTeam[0]
+              ? { lead: { theirs: threat.hard.openingTeam[0].level, yours: threat.matchedTo.level } }
+              : {}),
+          },
+        }
+        : {}),
       help: `${hunter.heading}: ${hunter.detail}`,
     }).replace('data-rim-tile="hunters"', `data-rim-tile="hunters" data-hunter-tier="${threat.tierOffset + 1}"`);
     const job = this.rimJob(insertionId);

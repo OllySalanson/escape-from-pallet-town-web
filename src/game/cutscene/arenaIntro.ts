@@ -4,7 +4,7 @@ import { PokemonType } from '../pokemon/PokemonType';
 import { SPECIES_BY_ID } from '../pokemon/species';
 import { raidsDeployed, type RaidProgress, type RestoredGame } from '../save/SaveManager';
 import { hunterLineupFor } from '../world/hunter';
-import { hunterRival, rivalForRaid, type HunterRival } from '../world/hunters';
+import { hunterRival, rivalForRaid, type OrdinaryHunterRival } from '../world/hunters';
 
 /**
  * THE RAID ARENA's trailer: what a raid is, played out once, the first time the
@@ -86,7 +86,7 @@ export interface ArenaIntroCast {
   readonly wild: { readonly id: string; readonly name: string; readonly dexId: number };
   readonly hero: { readonly id: string; readonly name: string; readonly dexId: number };
   /** Whoever hunts the player's next raid, as the telly forecasts it. */
-  readonly rival: HunterRival;
+  readonly rival: OrdinaryHunterRival;
   /** The species that swarm in, the rival's signature first. */
   readonly swarm: readonly { readonly id: string; readonly name: string; readonly dexId: number }[];
   readonly finds: readonly { readonly id: ItemId; readonly name: string }[];

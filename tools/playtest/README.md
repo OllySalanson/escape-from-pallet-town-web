@@ -479,6 +479,12 @@ is edited in it, the page is reloaded and the raid is deployed from the base
 that save opens on - walking into Oak's Lab and clicking the insertion's own
 row in the loadout.
 
+- `--raids=N` - a save that has deployed N raids, every one home, so the next is
+  raid N + 1: `--raids=4` is the first raid GIOVANNI, the hard hunter, keeps a
+  district in (`hardHunterForRaid`). `hardHunter.mjs` plays that raid: it reads
+  his patch, walks at him, and fights him with the best move or takes `--flee`
+  (`--seed=1` lays him at THE CROSSING; `--rim` photographs the final check
+  instead; `docs/screens/hard-hunter/`).
 - `--insertion=id` - `town-square`, `route-1`, `route-1-overlook`,
   `viridian-forest`, or a Floodplain drop-in. The save says the first contract
   is banked (which is what unlocks the other maps' front doors) and that the

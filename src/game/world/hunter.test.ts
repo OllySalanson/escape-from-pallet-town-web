@@ -8,7 +8,7 @@ import { RUN_INSERTIONS } from '../run/runGeneration';
 import { createActiveRunSession } from '../run/RunSession';
 import { WORLD_MAPS, type WorldMapId, getWorldMap } from '../worldMap';
 import { extractionPointsOn } from './extractionPoints';
-import { FIRST_HUNTER_RIVAL, HUNTER_RIVALS, type HunterRivalId } from './hunters';
+import { EVERY_HUNTER, FIRST_HUNTER_RIVAL, GIOVANNI, HUNTER_RIVALS, type HunterRivalId } from './hunters';
 import { PokemonType } from '../pokemon/PokemonType';
 import { partyOf, trainerMeasure } from './trainerMeasure';
 import {
@@ -36,7 +36,9 @@ import {
   HUNTER_IDLE_STEP_MS,
   HUNTER_MINIMUM_LEVEL,
   HUNTER_STONE_EVOLUTION_LEVELS,
+  HARD_HUNTER_TIERS,
   HUNTER_TIERS,
+  hunterTiersFor,
   type HunterState,
   isHunterOffTheScent,
   isHunterContactingPlayer,
@@ -376,6 +378,33 @@ describe('hunterTierFor', () => {
   });
 
   /**
+   * GIOVANNI is the one exception, on purpose (the captain, 28 Nov 2026): his
+   * ladder stands above the party on every rung, it never steps back, and the
+   * enrage is still above it. Every other hunter stays on the easy ladder.
+   */
+  it('puts GIOVANNI alone above the party, on the same schedule, under the enrage', () => {
+    expect(HARD_HUNTER_TIERS.map((tier) => tier.startsAtMs)).toEqual(HUNTER_TIERS.map((tier) => tier.startsAtMs));
+    HARD_HUNTER_TIERS.forEach((tier, index) => {
+      expect(tier.levelOffset).toBeGreaterThan(0);
+      expect(tier.levelOffset).toBeLessThan(hunterTierFor(0, true).levelOffset);
+      if (index > 0) {
+        expect(tier.levelOffset).toBeGreaterThanOrEqual(HARD_HUNTER_TIERS[index - 1].levelOffset);
+      }
+    });
+    const hard = { ...DEFAULT_HUNTER_TUNING, rivalId: GIOVANNI.id };
+    expect(HUNTER_TIERS.map((tier) => hunterTierFor(tier.startsAtMs, false, hard).levelOffset)).toEqual(
+      HARD_HUNTER_TIERS.map((tier) => tier.levelOffset),
+    );
+    expect(hunterTierFor(0, true, hard)).toEqual(hunterTierFor(0, true));
+    for (const rival of HUNTER_RIVALS) {
+      expect(hunterTiersFor(rival.id)).toBe(HUNTER_TIERS);
+    }
+    const party = [new Pokemon(CHARMANDER, 10)];
+    expect(createHunterTrainer(0, false, hard, party).party[0].level).toBe(11);
+    expect(createHunterTrainer(0, false, { ...DEFAULT_HUNTER_TUNING, rivalId: 'blue' }, party).party[0].level).toBe(6);
+  });
+
+  /**
    * Nothing about the enrage is a rung, so it is held to the one thing it has to
    * be: harder than everything the schedule can reach. An enrage below the top
    * rung would make running out of clock a reprieve.
@@ -484,7 +513,7 @@ describe('hunterTeamFor', () => {
    * (an Ekans has only Wrap and Leer until its Poison Sting at 8).
    */
   it('fields nobody who cannot attack by Lv 8', () => {
-    const faults = HUNTER_RIVALS.flatMap((rival) =>
+    const faults = EVERY_HUNTER.flatMap((rival) =>
       hunterLineupFor(rival.id)
         .filter((first) => !new Pokemon(first, 8).moves.some((move) => move.base.power > 0))
         .map((first) => `${rival.name}'s ${first.name}`),
@@ -494,7 +523,7 @@ describe('hunterTeamFor', () => {
 
   it('builds the fight with the rival of this raid, led by their signature', () => {
     const party = [new Pokemon(CHARMANDER, 10)];
-    for (const rival of HUNTER_RIVALS) {
+    for (const rival of EVERY_HUNTER) {
       const trainer = createHunterTrainer(0, false, { ...DEFAULT_HUNTER_TUNING, rivalId: rival.id }, party);
       expect(trainer.name).toBe(rival.name);
       expect(trainer.party[0].base.id).toBe(rival.signature);
@@ -579,7 +608,7 @@ describe('hunterSpeciesAt', () => {
 
   /** A row with no hunter line behind it is a number nobody reads, and a stone line with no row never evolves. */
   it('holds the stone table to exactly the stone evolutions a hunter line has, bar Eevee', () => {
-    const lines = HUNTER_RIVALS.flatMap((rival) => hunterLineupFor(rival.id));
+    const lines = EVERY_HUNTER.flatMap((rival) => hunterLineupFor(rival.id));
     const stoneSteps = new Set<string>();
     let frontier = lines.map((species) => species.id);
     while (frontier.length > 0) {

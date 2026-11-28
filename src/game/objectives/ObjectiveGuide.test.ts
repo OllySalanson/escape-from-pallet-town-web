@@ -1017,3 +1017,25 @@ describe('a guarded landmark in the field guide (world/guards.ts)', () => {
     expect(named()).toBe(true);
   });
 });
+
+/**
+ * GIOVANNI, the one hard hunter (`world/hunters.ts`), is warned of on Oak's
+ * radio by name and bearing while he is out on the map: the world says it,
+ * never the hunter chip (firstmate, 28 Nov 2026).
+ */
+describe("Oak's warning of GIOVANNI", () => {
+  it('names him, which way and how far, straight after the way, while he is out here', () => {
+    const session = createFirstContractSession();
+    const context = {
+      currentMapId: 'floodplain-relay' as const,
+      currentPosition: { x: 10, y: 10 },
+      activatedPoiIds: new Set<string>(),
+      stepsTo: () => 30,
+    };
+    const warned = buildObjectiveGuide(session, { ...context, hardHunter: { name: 'GIOVANNI', position: { x: 40, y: 10 } } });
+    const line = 'Careful: GIOVANNI of TEAM ROCKET is out, to the east, 30 steps away. His POKéMON stand above yours. Go round him, and run if he catches you.';
+    expect(warned.radio[2]).toBe(line);
+    expect(warned.hints).toContain(line);
+    expect(buildObjectiveGuide(session, context).radio.join(' ')).not.toContain('GIOVANNI');
+  });
+});

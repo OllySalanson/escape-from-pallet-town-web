@@ -551,13 +551,15 @@ import {
   type HunterState,
   hunterIntelFor,
 } from '../world/hunter';
-import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, type HunterRival } from '../world/hunters';
+import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, type HunterRival } from '../world/hunters';
 import {
   HunterPack,
   createHunterPack,
   drawnAt,
   inGround,
   isAbroad,
+  HARD_HUNTER_REWARN_STEPS,
+  HARD_HUNTER_WARN_STEPS,
   rivalsForGrounds,
   type PackEvent,
   type PackHunter,
@@ -1425,6 +1427,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private packHeard: { readonly atMs: number } | null = null;
   /** The "?" over each hunter of the pack looking about for the player where it lost them. */
   private packSearchMarks = new Map<string, Phaser.GameObjects.Graphics>();
+  /** The dark red ring GIOVANNI stands in, so the one hard hunter is told from the five at a glance. */
+  private hardHunterRing: Phaser.GameObjects.Graphics | null = null;
+  /** Whether GIOVANNI's sting has played for this approach (`warnOfHardHunter`). */
+  private hardHunterWarned = false;
   /** When the pack came out on to the map, for the edges' arrival pulses; nobody is named. */
   private packCameOutAtMs = Number.NEGATIVE_INFINITY;
   /** The pack's view of the world, built once a frame. */
@@ -1513,6 +1519,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The marks were destroyed with the scene; the hunters themselves ride the run session.
     this.packMarks.clear();
     this.packSearchMarks.clear();
+    this.hardHunterRing = null;
+    this.hardHunterWarned = false;
     this.packShouter = null;
     this.packLost = null;
     this.packHeard = null;
@@ -7101,6 +7109,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.noteInterior();
     this.surveyGround();
     this.notePrizesInView();
+    this.warnOfHardHunter();
 
     if (manager.isEnraged) {
       if (this.timerThreat !== 'enraged') {
@@ -7267,6 +7276,45 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // doorstep of the room the player is in is a step away, however far along
     // the grid the room happens to be laid.
     return stepsTowards(this.currentMap, this.currentTile, this.hunterState.position);
+  }
+
+  /**
+   * GIOVANNI, when he keeps a patch of this map and is not beaten, and how
+   * far off he is as the crow flies. Out or still to come out, because Oak's
+   * radio warns of the patch before the man is in it.
+   */
+  private hardHunterHere(): { readonly hunter: PackHunter; readonly distance: number } | null {
+    const pack = this.hunterPackHere();
+    const here = this.currentTile;
+    const hard = pack?.hunters
+      .filter((hunter) => hunter.mode !== 'beaten' && isHardHunter(hunter.rivalId))
+      .map((hunter) => ({ hunter, distance: Math.abs(hunter.position.x - here.x) + Math.abs(hunter.position.y - here.y) }))
+      .sort((a, b) => a.distance - b.distance)[0];
+    return hard ?? null;
+  }
+
+  /** GIOVANNI for Oak's radio, while he keeps a patch here and is not beaten (`ObjectiveGuideContext.hardHunter`). */
+  private hardHunterForGuide(): { hardHunter?: { name: string; position: GridPosition } } {
+    const hard = this.hardHunterHere();
+    return hard ? { hardHunter: { name: hunterRival(hard.hunter.rivalId).name, position: { ...hard.hunter.position } } } : {};
+  }
+
+  /**
+   * GIOVANNI's sting, once as he comes within `HARD_HUNTER_WARN_STEPS`,
+   * whether or not he has seen the player: the world's warning of the one
+   * hunter who does not go easy, with no box to stop them (an arrival never
+   * does, `hunterWarning.ts`). Heard again once he has been
+   * `HARD_HUNTER_REWARN_STEPS` off.
+   */
+  private warnOfHardHunter(): void {
+    const hard = this.hardHunterHere();
+    const out = hard !== null && isAbroad(hard.hunter);
+    if (out && hard.distance <= HARD_HUNTER_WARN_STEPS && !this.hardHunterWarned) {
+      this.hardHunterWarned = true;
+      audioManager.play('hardHunterNear');
+    } else if (!out || hard.distance > HARD_HUNTER_REWARN_STEPS) {
+      this.hardHunterWarned = false;
+    }
   }
 
   private hunterBearing(): string {
@@ -8580,6 +8628,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       defeatedTrainerIds: new Set(this.defeatedTrainerIds),
       nextStop: (stops) => nearestByWalk(this.currentMap, this.currentTile, stops),
       nextGym: this.nextGymHere(),
+      ...this.hardHunterForGuide(),
       ...this.arrowForGuide(),
     });
     audioManager.play('menuOpen');
@@ -12607,7 +12656,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     session.hunterPacks ??= new Map();
     session.hunterPacks.set(
       map.id,
-      new HunterPack(createHunterPack(grounds, rivalsForGrounds(grounds, plan.hunter.rivalId, landing))),
+      new HunterPack(
+        createHunterPack(
+          grounds,
+          rivalsForGrounds(
+            grounds,
+            plan.hunter.rivalId,
+            landing,
+            plan.hunter.hardRivalId ? { rivalId: plan.hunter.hardRivalId, seed: plan.seed } : undefined,
+          ),
+        ),
+      ),
     );
   }
 
@@ -12914,9 +12973,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         isAbroad(hunter) &&
         Math.abs(hunter.position.x - this.currentTile.x) <= PACK_DRAW_RANGE &&
         Math.abs(hunter.position.y - this.currentTile.y) <= PACK_DRAW_RANGE;
+      const hard = isHardHunter(hunter.rivalId);
       if (!near) {
         this.npcSprites.get(id)?.setVisible(false);
         this.packSearchMarks.get(id)?.setVisible(false);
+        if (hard) {
+          this.hardHunterRing?.setVisible(false);
+        }
         continue;
       }
       if (!this.npcSprites.has(id)) {
@@ -12926,6 +12989,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // A snag is a stumble: a pixel's shake on the spot, for the tile it costs.
       const shake = hunter.snagged && hunter.timerMs > 0 ? ((Math.floor(this.time.now / 50) % 2) * 2 - 1) / TILE_SIZE : 0;
       this.placeFigure(id, at.x + shake, at.y, hunter.facing, { striding: at.striding });
+      if (hard) {
+        this.drawHardHunterRing(at);
+      }
       this.drawSearchMark(hunter, at);
       const marked = this.packMarks.get(id);
       if (marked) {
@@ -12939,6 +13005,29 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         }
       }
     }
+  }
+
+  /**
+   * The ground GIOVANNI stands on, darkened and ringed in TEAM ROCKET's red,
+   * pulsing slowly: the one hard hunter looks like nobody else on the map from
+   * the moment he is on screen, before he is near (held still under reduced
+   * motion). Drawn under the figures, on the marker band.
+   */
+  private drawHardHunterRing(at: { readonly x: number; readonly y: number }): void {
+    if (!this.hardHunterRing) {
+      this.hardHunterRing = this.add.graphics();
+      this.mapObjects.push(this.hardHunterRing);
+    }
+    const ring = this.hardHunterRing;
+    const pulse = prefersReducedMotion() ? 1 : 0.75 + 0.25 * Math.sin(this.time.now / 260);
+    const cx = (at.x + 0.5) * TILE_SIZE;
+    const cy = (at.y + 0.85) * TILE_SIZE;
+    ring.clear();
+    ring.fillStyle(0x16100f, 0.45 * pulse);
+    ring.fillEllipse(cx, cy, TILE_SIZE * 1.5, TILE_SIZE * 0.7);
+    ring.lineStyle(2, 0xd8261c, 0.9 * pulse);
+    ring.strokeEllipse(cx, cy, TILE_SIZE * 1.5, TILE_SIZE * 0.7);
+    ring.setVisible(true).setDepth(atRow(MARKER_BAND, at.y));
   }
 
   /**
