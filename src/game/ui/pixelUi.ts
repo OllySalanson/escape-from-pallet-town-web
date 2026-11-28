@@ -8,6 +8,7 @@ import {
   type CharacterDesignId,
 } from '../world/characterDesigns';
 import { describeKey } from './hoverDescribe';
+import { STAND_IN_ATTRIBUTE } from './menuPictures';
 
 /**
  * Markup for the DOM screens drawn in the game's own visual language.
@@ -405,6 +406,16 @@ export interface PixelGridArranging {
  * packing, in its own tone, so a player reading the pack for room sees at once
  * what is taking it.
  */
+/**
+ * What a carried Pokemon's squares show while its sprite is not yet drawn: its
+ * party icon, still, from the sheet the TEAM chip always has on screen. Hidden
+ * unless the block is marked `is-drawing` (`ui/menuPictures.ts`), so a sprite
+ * that is drawn at once - nearly always - is all there ever is.
+ */
+function cargoStandIn(cell: { readonly column: number; readonly row: number }): string {
+  return `<span class="px-mon-icon is-still px-cargo-stand-in" aria-hidden="true" style="--icon-col:${cell.column};--icon-row:${cell.row}"></span>`;
+}
+
 export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string, options: PixelGridOptions = {}): string {
   const { width, height } = packing.size;
   const arranging = options.arrange;
@@ -461,7 +472,7 @@ export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string
         options.cargoBody
           ? options.cargoBody(placement)
           : placement.art
-            ? `<img src="${placement.art}" alt="" />`
+            ? `${placement.iconCell ? cargoStandIn(placement.iconCell) : ''}<img src="${placement.art}" alt=""${placement.iconCell ? ` ${STAND_IN_ATTRIBUTE}` : ''} />`
             : `<em>${escapeAttribute(placement.name.slice(0, 1))}</em>`,
         // A picture of a Pokemon is a picture; the same block on a container
         // the player arranges is a button, and a button is not an image.

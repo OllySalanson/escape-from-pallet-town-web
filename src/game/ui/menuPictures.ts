@@ -81,3 +81,61 @@ export function whenPicturesDrawn(root: ParentNode, timeoutMs: number): Promise<
     new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
   ]);
 }
+
+/**
+ * Marks a picture that has a stand-in drawn beside it: until the picture is
+ * drawn its parent is `is-drawing`, which shows the stand-in in its place.
+ */
+export const STAND_IN_ATTRIBUTE = 'data-stand-in';
+
+/**
+ * Keeps a stand-in up for every marked picture put under `root` that is not
+ * drawn yet, from now on, and takes it down once the picture is decoded. A
+ * picture that never arrives keeps its stand-in, so its squares are never
+ * empty.
+ *
+ * The pictures a menu draws are held from boot (`keepPicturesLoaded`), and on
+ * the machines here that is enough: a Pokemon just caught is drawn in the
+ * frame its pack opens. The captain's raid, 28 Nov 2026, was not: a Doduo's
+ * squares stood empty for three or four seconds the first time the pack showed
+ * it. However a browser comes to have let go of a picture - it is free to,
+ * a held copy is only a hint - this is what stands between that and an empty
+ * square. It runs in a mutation observer, which the browser calls before it
+ * draws the markup that was added, so a picture that is ready shows no stand-in
+ * even for one frame.
+ */
+export function standInUntilDrawn(root: Node): () => void {
+  if (typeof MutationObserver === 'undefined') {
+    return () => undefined;
+  }
+  const watch = (image: HTMLImageElement): void => {
+    const block = image.parentElement;
+    if (!block || (image.complete && image.naturalWidth > 0)) {
+      return;
+    }
+    block.classList.add('is-drawing');
+    image.addEventListener(
+      'load',
+      () => {
+        void image
+          .decode()
+          .catch(() => undefined)
+          .then(() => block.classList.remove('is-drawing'));
+      },
+      { once: true },
+    );
+  };
+  const scan = (node: Node): void => {
+    if (node.nodeType !== 1) {
+      return;
+    }
+    const element = node as Element;
+    if (element.tagName === 'IMG' && element.hasAttribute(STAND_IN_ATTRIBUTE)) {
+      watch(element as HTMLImageElement);
+    }
+    element.querySelectorAll<HTMLImageElement>(`img[${STAND_IN_ATTRIBUTE}]`).forEach(watch);
+  };
+  const observer = new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach(scan)));
+  observer.observe(root, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}

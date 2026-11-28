@@ -2,6 +2,7 @@ import { pokemonSpritePath } from './pokemonSprites';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { EVOLUTIONS } from './evolution';
 import type { Pokemon } from './Pokemon';
+import { monIconCell } from './pokemonIconCell';
 
 /**
  * What a Pokemon costs to carry home, in squares of the pack.
@@ -89,13 +90,21 @@ export function cargoSquaresLabel(cells: number): string {
 export function pokemonCargo(
   cargoId: string,
   pokemon: Pokemon,
-): CargoFootprint & { readonly cargoId: string; readonly name: string; readonly art: string } {
+): CargoFootprint & {
+  readonly cargoId: string;
+  readonly name: string;
+  readonly art: string;
+  readonly iconCell?: { readonly column: number; readonly row: number };
+} {
+  const iconCell = monIconCell(pokemon.base.id);
   return {
     cargoId,
     name: pokemon.name,
     // The same front sprite every other screen draws it with, so a block in the
     // pack is recognisably the Pokemon and not a coloured rectangle.
     art: publicAssetUrl(pokemonSpritePath('front', pokemon.base.dexId, pokemon.shiny)),
+    // Its party icon, which stands in the squares until that sprite is drawn.
+    ...(iconCell ? { iconCell } : {}),
     ...pokemonFootprint(pokemon.base.id),
   };
 }

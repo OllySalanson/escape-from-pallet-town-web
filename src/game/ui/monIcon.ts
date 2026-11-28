@@ -16,7 +16,8 @@
  *
  * Phaser-free and a pure string, so the pace rule is tested without a browser.
  */
-import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
+import { POKEMON_ICON_ORDER } from '../pokemon/generated/pokemonIcons';
+import { monIconCell } from '../pokemon/pokemonIconCell';
 import { getHeldItem } from '../items';
 import { itemIcon } from './icons';
 import { escapeAttribute, pixelHpBar, pixelPokemonName } from './pixelUi';
@@ -49,15 +50,7 @@ export function monIconPace(currentHp: number, maxHp: number): MonIconPace {
   return pixels > 24 ? 'green' : pixels > 9 ? 'yellow' : 'red';
 }
 
-/** Where a species' first frame sits on the sheet, in frames; undefined for one with no icon. */
-export function monIconCell(speciesId: string): { readonly column: number; readonly row: number } | undefined {
-  const index = (POKEMON_ICON_ORDER as readonly string[]).indexOf(speciesId);
-  if (index < 0) {
-    return undefined;
-  }
-  const frame = index * POKEMON_ICON_SHEET.framesPerSpecies;
-  return { column: frame % POKEMON_ICON_SHEET.columns, row: Math.floor(frame / POKEMON_ICON_SHEET.columns) };
-}
+export { monIconCell };
 
 export interface MonIconSubject {
   readonly name: string;

@@ -4800,6 +4800,18 @@ body.touch-play .feedback-tab {
   object-fit: contain;
   image-rendering: pixelated;
 }
+/* A carried Pokemon's party icon stands in its squares only while its sprite
+   is not drawn yet (`standInUntilDrawn` in ui/menuPictures.ts), so the squares
+   are never empty: the sprite is hidden rather than half drawn over it. */
+:where(.pixel-ui) .px-grid-block.is-cargo > .px-cargo-stand-in {
+  display: none;
+}
+:where(.pixel-ui) .px-grid-block.is-cargo.is-drawing > .px-cargo-stand-in {
+  display: block;
+}
+:where(.pixel-ui) .px-grid-block.is-cargo.is-drawing > img {
+  display: none;
+}
 :where(.pixel-ui) .px-grid-block.is-cargo > em {
   font-style: normal;
   color: var(--ink-soft);

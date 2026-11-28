@@ -75,7 +75,9 @@ import type { WildEncounter } from '../world/wildEncounters';
 import { legendFledLine, legendOneThrowLine, legendTooStrongLine, legendWear, legendWornLine } from '../world/legends';
 import { owesItemLesson } from '../world/teachingEncounter';
 import { audioManager } from '../audio/AudioManager';
-import { pokemonTextureKey } from '../pokemon/pokemonSprites';
+import { pokemonSpritePath, pokemonTextureKey } from '../pokemon/pokemonSprites';
+import { publicAssetUrl } from '../publicAssetUrl';
+import { keepPicturesLoaded } from '../ui/menuPictures';
 import { shinyTexturesFor } from '../pokemon/shiny';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import {
@@ -5022,6 +5024,10 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (event.type === 'caught') {
+      // The pack is the next place it is drawn, as a menu's `<img>`: its sprite
+      // is held from now, the shiny one too, which boot does not hold.
+      const kept = this.state.enemy.pokemon;
+      void keepPicturesLoaded([publicAssetUrl(pokemonSpritePath('front', kept.base.dexId, kept.shiny))]);
       const caught = this.spriteFor(slotRef('enemy', 0));
       flashScreen(this.cameras.main, 180, [255, 255, 255]);
       if (caught) {

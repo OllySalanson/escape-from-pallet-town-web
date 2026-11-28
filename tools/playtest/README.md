@@ -183,6 +183,8 @@ press used not to (`--no-keys` is the control).
 
 `menuSprites.mjs <test-mode build dir> [--latency=80] [--cpu=4] [--stale] [--shot=dir]` serves a build as Pages does and times every picture of Bill's shelf (first and second open) and the raid's result from being put on screen to being drawn; `--stale` serves every file as past Pages' ten minutes (`docs/screens/menu-sprites/`).
 
+`caughtPicture.mjs <test-mode build dir> [--plain] [--shiny] [--cold] [--slow=ms] [--stale] [--pressure] [--shot=dir]` serves a build as Pages does, catches a Pokémon in the vale the way a fight does and presses B at once, and fails if the catch's squares in the PACK are empty as it opens. `--cold --slow=6000` is a browser that no longer holds the catch's picture, which this Chromium never lets go of by itself; then its party icon must be standing in (`docs/screens/caught-picture/`).
+
 `slowLoad.mjs <cdp port> <build url> <dir> [kbit/s] [latency ms]` opens the game
 on a throttled line with the cache off and photographs the first load until the
 title is up, for what a friend on poor wifi sees before the game can draw
