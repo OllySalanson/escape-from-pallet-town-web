@@ -64,7 +64,7 @@ import { statusAbbreviation } from '../pokemon/battle/status';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_SIDE, BACKDROP_SKY, doubleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_SIDE, BACKDROP_SKY, doubleBattleBackdrop, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -147,6 +147,7 @@ import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { anyoneFitToRaid } from '../hub/recovery';
 import {
   BATTLE_PANEL,
+  BATTLE_PANEL_FRAME,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
   formatPartyRow,
@@ -1157,6 +1158,7 @@ export class BattleScene extends Phaser.Scene {
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
       ...BATTLE_PANEL,
+      frame: { ...BATTLE_PANEL_FRAME, x: BATTLE_PANEL_FRAME.x - BATTLE_PANEL.x, y: 0 },
       padding: 12,
       charsPerSecond: 55,
       indicatorText: 'SPACE ▼',
@@ -1516,8 +1518,8 @@ export class BattleScene extends Phaser.Scene {
     }
     scratchContext.drawImage(source, x, y, width, height, 0, 0, width, height);
     const art = { width, height, data: scratchContext.getImageData(0, 0, width, height).data };
-    const field = double ? doubleBattleBackdrop(art) : art;
-    const wide = widenedBackdrop(field, { mirrorGround: !double });
+    const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
+    const wide = widenedBackdrop(field);
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;
@@ -2004,7 +2006,7 @@ export class BattleScene extends Phaser.Scene {
   /** The frame every state of the bottom panel is drawn in: the dialogue's own. */
   private createPanelFrame(): Phaser.GameObjects.Graphics {
     const frame = this.add.graphics();
-    drawFramedWindow(frame, BATTLE_PANEL);
+    drawFramedWindow(frame, BATTLE_PANEL_FRAME);
     return frame;
   }
 

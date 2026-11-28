@@ -136,6 +136,8 @@ open the list and throw nothing (`docs/screens/ball-choice/`).
 with the churchyard's Gastly, a paralysed lead and a CHERI BERRY packed: each swap
 must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/`).
 
+`battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose lowest drawn row is under the panel's top, or a panel whose paper stops short of the canvas's edges (`docs/screens/battle-field/`).
+
 `battleLines.mjs <test-mode build url> <dir> [--port=N]` prints and photographs
 every line of a wild Gastly fight against a Charmander on 7 HP, through one SCRATCH,
 so two builds' fights can be laid side by side (`docs/screens/battle-lines/`);

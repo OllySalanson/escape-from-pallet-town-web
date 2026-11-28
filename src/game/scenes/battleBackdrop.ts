@@ -37,6 +37,20 @@ const OPEN_FIELD = { from: 170, span: 80 } as const;
 /** The rim's own ink, which bounds the platform in every row it crosses. */
 const RIM_INK = [88, 72, 32] as const;
 
+/**
+ * The platform's own ten colours - its grass, its rim and its shade - as
+ * `scripts/cut-battle-platform.mjs` reads them. Above the rim a pixel is the
+ * platform's only if it is one of these: told apart by the row's open field
+ * alone, the streaks of lighter field behind the grass went with it, and a
+ * copy moved up or down the field stood in a pale box of the wrong band.
+ */
+const PLATFORM_COLOURS = new Set(
+  [
+    [88, 72, 32], [96, 208, 128], [136, 224, 168], [72, 184, 104], [144, 120, 48],
+    [32, 160, 64], [224, 192, 96], [192, 160, 72], [160, 208, 80], [120, 216, 152],
+  ].map(([r, g, b]) => (r << 16) | (g << 8) | b),
+);
+
 export interface RgbaImage {
   readonly width: number;
   readonly height: number;
@@ -91,9 +105,65 @@ export const platformRowMask = (art: RgbaImage, y: number): readonly boolean[] =
     field.add(colourAt(art, x, y));
   }
   for (let x = left; x <= right; x += 1) {
-    mask.push(!field.has(colourAt(art, x, y)));
+    const colour = colourAt(art, x, y);
+    mask.push(PLATFORM_COLOURS.has(colour) && !field.has(colour));
   }
   return mask;
+};
+
+/**
+ * Where a single battle's two platforms stand, in the art: the foe's moved up
+ * clear of the player's HP plate, and a copy of it under the player's own
+ * Pokemon, which stands on it whole (the cynic's menu teardown, 28 Nov 2026,
+ * row 1). As painted, the foe's ellipse ran under the player's plate and the
+ * player had no platform at all - only the top of a ground that ran on under
+ * the panel, so its back picture was cut off by the panel at its middle.
+ */
+export const SINGLE_FOE_PLATFORM = { left: FOE_PLATFORM.left, top: 64 } as const;
+export const SINGLE_PLAYER_PLATFORM = { left: 2, top: 103 } as const;
+
+/**
+ * A stretch of the field left of the foe's platform, in the rows it was
+ * painted on, with nothing on it: the same row of it is the paint the
+ * platform is painted out with.
+ */
+const OPEN_FIELD_LEFT = { from: 4, span: 120 } as const;
+
+/** Copies the foe's platform, rim and grass, with its top-left corner at `at`. */
+const stampFoePlatform = (art: RgbaImage, data: Uint8ClampedArray, at: { readonly left: number; readonly top: number }): void => {
+  const dx = at.left - FOE_PLATFORM.left;
+  const dy = at.top - FOE_PLATFORM.top;
+  for (let y = FOE_PLATFORM.top; y <= FOE_PLATFORM.bottom; y += 1) {
+    platformRowMask(art, y).forEach((inside, offset) => {
+      const x = FOE_PLATFORM.left + offset;
+      const ty = y + dy;
+      if (inside && ty >= 0 && ty < art.height) {
+        copyPixel(art, x, y, data, x + dx, ty, art.width);
+      }
+    });
+  }
+};
+
+/**
+ * The single battle's field: the foe's platform and the player's ground
+ * painted out with the field they stood on, then the foe's platform stood at
+ * `SINGLE_FOE_PLATFORM` and a copy of it at `SINGLE_PLAYER_PLATFORM`.
+ */
+export const singleBattleBackdrop = (art: RgbaImage): RgbaImage => {
+  const data = new Uint8ClampedArray(art.data);
+  for (let y = FOE_PLATFORM.top; y <= FOE_PLATFORM.bottom; y += 1) {
+    for (let x = FOE_PLATFORM.left; x < art.width; x += 1) {
+      copyPixel(art, OPEN_FIELD_LEFT.from + ((x - FOE_PLATFORM.left) % OPEN_FIELD_LEFT.span), y, data, x, y, art.width);
+    }
+  }
+  for (let y = PLAYER_GROUND.top; y < art.height; y += 1) {
+    for (let x = 0; x <= PLAYER_GROUND.right; x += 1) {
+      copyPixel(art, OPEN_FIELD.from + (x % OPEN_FIELD.span), y, data, x, y, art.width);
+    }
+  }
+  stampFoePlatform(art, data, SINGLE_FOE_PLATFORM);
+  stampFoePlatform(art, data, SINGLE_PLAYER_PLATFORM);
+  return { width: art.width, height: art.height, data };
 };
 
 /** The single battle's art, redrawn for a double battle. */
@@ -104,16 +174,7 @@ export const doubleBattleBackdrop = (art: RgbaImage): RgbaImage => {
       copyPixel(art, OPEN_FIELD.from + (x % OPEN_FIELD.span), y, data, x, y, art.width);
     }
   }
-  const dx = DOUBLE_PLAYER_PLATFORM.left - FOE_PLATFORM.left;
-  const dy = DOUBLE_PLAYER_PLATFORM.top - FOE_PLATFORM.top;
-  for (let y = FOE_PLATFORM.top; y <= FOE_PLATFORM.bottom; y += 1) {
-    platformRowMask(art, y).forEach((inside, offset) => {
-      const x = FOE_PLATFORM.left + offset;
-      if (inside) {
-        copyPixel(art, x, y, data, x + dx, y + dy, art.width);
-      }
-    });
-  }
+  stampFoePlatform(art, data, DOUBLE_PLAYER_PLATFORM);
   return { width: art.width, height: art.height, data };
 };
 
@@ -141,16 +202,15 @@ export const BACKDROP_SKY = 8;
  * things touch an edge and are not bands. The foe's platform reaches the
  * right edge with its rim on a few rows, and carried on as it is that rim
  * would be a brown line to the edge of the screen: a rim pixel on an edge is
- * replaced by the nearest row's edge that is field. And the player's ground
- * runs off the left edge, as FireRed's does off its screen, so on a single
- * battle it is carried on in mirror, which continues its grass and its rim
- * without a seam (a double battle has painted that ground out, so its left
- * edge is field like the rest).
+ * replaced by the nearest row's edge that is field. The player's ground
+ * that ran off the left edge, as FireRed's does off its screen, is painted
+ * out of both kinds of battle (`singleBattleBackdrop`, `doubleBattleBackdrop`),
+ * so the left edge is field like the rest.
  *
  * Widening by stretching was tried before and rejected: it put a second,
  * flatter platform in the margin. Nothing here is stretched.
  */
-export const widenedBackdrop = (art: RgbaImage, options: { readonly mirrorGround: boolean }): RgbaImage => {
+export const widenedBackdrop = (art: RgbaImage): RgbaImage => {
   const width = art.width + BACKDROP_SIDE * 2;
   const height = art.height + BACKDROP_SKY;
   const data = new Uint8ClampedArray(width * height * 4);
@@ -178,15 +238,10 @@ export const widenedBackdrop = (art: RgbaImage, options: { readonly mirrorGround
     const row = y - BACKDROP_SKY;
     const leftEdgeRow = fieldEdge(0, row);
     const rightEdgeRow = fieldEdge(art.width - 1, row);
-    const groundRow = options.mirrorGround && row >= PLAYER_GROUND.top;
     for (let x = 0; x < width; x += 1) {
       const artX = x - BACKDROP_SIDE;
       if (artX < 0) {
-        if (groundRow) {
-          copyPixel(art, Math.min(art.width - 1, -artX - 1), row, data, x, y, width);
-        } else {
-          copyPixel(art, 0, leftEdgeRow, data, x, y, width);
-        }
+        copyPixel(art, 0, leftEdgeRow, data, x, y, width);
       } else if (artX >= art.width) {
         copyPixel(art, art.width - 1, rightEdgeRow, data, x, y, width);
       } else {

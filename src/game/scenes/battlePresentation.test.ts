@@ -24,6 +24,9 @@ import {
 } from '../pokemon/battle/battleFlow';
 import { TypewriterQueue } from '../ui/TypewriterQueue';
 import { FRAME_DEPTH } from '../ui/uiPalette';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
+import { FOE_PLATFORM, SINGLE_FOE_PLATFORM, SINGLE_PLAYER_PLATFORM } from './battleBackdrop';
+import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import {
   BATTLE_SCREEN_WIDTH,
   statusPlateLayout,
@@ -46,6 +49,7 @@ import {
   foeWordFor,
   formatMoveCommand,
   BATTLE_PANEL,
+  BATTLE_PANEL_FRAME,
   formatPartyRow,
   partyRowForm,
   partyRowRoom,
@@ -361,7 +365,7 @@ describe('battle presentation', () => {
     expect(battleSceneSource).not.toContain('0x93c5fd');
     expect(battleSceneSource).not.toContain('text.setBackgroundColor');
     expect(battleSceneSource).toContain(
-      'drawFramedWindow(frame, BATTLE_PANEL);',
+      'drawFramedWindow(frame, BATTLE_PANEL_FRAME);',
     );
     expect(battleSceneSource).toContain('...BATTLE_PANEL,');
     expect(battleSceneSource).toContain('.setInteractive({ useHandCursor: true })');
@@ -984,15 +988,71 @@ describe('a status move on a Pokemon that already has one', () => {
  * a back picture's base on the top of the text box, and a foe that flies or
  * floats lifted off its line by its elevation.
  */
+/** The backdrop's art drawn on the battle screen: 255 wide to 320, 143 rows to 180 (`drawBackdrop`). */
+const ART_TO_SCREEN = { across: BASE_STAGE_WIDTH / 255, down: 180 / 143 } as const;
+/** Where a copy of the foe's platform, its top-left at `at` in the art, is drawn on the battle screen. */
+const screenRect = (at: { readonly left: number; readonly top: number }) => ({
+  left: at.left * ART_TO_SCREEN.across,
+  top: at.top * ART_TO_SCREEN.down,
+  right: (at.left + FOE_PLATFORM.right - FOE_PLATFORM.left + 1) * ART_TO_SCREEN.across,
+  bottom: (at.top + FOE_PLATFORM.bottom - FOE_PLATFORM.top + 1) * ART_TO_SCREEN.down,
+});
+
 describe('where a Pokemon stands on the field', () => {
   /** The bottom edge of the lowest drawn row of a 64x64 picture drawn at this centre. */
   const base = (centre: number, scale: number, emptyRows: number) => centre + (32 - emptyRows) * scale;
 
-  it('stands the player’s back picture on the top of the panel, whatever its empty rows', () => {
+  it('stands the player’s back picture on its own platform, whatever its empty rows', () => {
     const spot = combatantSpot('player', 0, 1);
     // Bulbasaur's back picture has sixteen empty rows under it, Charizard's four.
-    expect(base(seatedSpriteY(spot, 'player', 1), spot.scale, 16)).toBeCloseTo(174);
-    expect(base(seatedSpriteY(spot, 'player', 6), spot.scale, 4)).toBeCloseTo(174);
+    expect(base(seatedSpriteY(spot, 'player', 1), spot.scale, 16)).toBeCloseTo(spot.ground);
+    expect(base(seatedSpriteY(spot, 'player', 6), spot.scale, 4)).toBeCloseTo(spot.ground);
+  });
+
+  it('stands the whole of every back picture above the panel, on the middle of its platform (the cynic, row 1)', () => {
+    const spot = combatantSpot('player', 0, 1);
+    // Stood on the top of the panel, the cut a back picture ends in read as a
+    // Pokemon cut in half by the menu box, at every size.
+    expect(spot.ground).toBeLessThan(BATTLE_PANEL.y);
+    const platform = screenRect(SINGLE_PLAYER_PLATFORM);
+    expect(spot.ground).toBeGreaterThan(platform.top + (platform.bottom - platform.top) / 3);
+    expect(spot.ground).toBeLessThan(platform.bottom - (platform.bottom - platform.top) / 4);
+    expect(Math.abs(spot.x - (platform.left + platform.right) / 2)).toBeLessThan(2);
+  });
+
+  it("keeps every foe's head on the screen, lifting a flier only as far as there is room", () => {
+    const spot = combatantSpot('enemy', 0, 1);
+    for (const [dexId, [front]] of Object.entries(BATTLE_PIC_COORDS)) {
+      // FireRed centres a picture, so its head has as many empty rows over it as its feet under them.
+      const top = seatedSpriteY(spot, 'enemy', Number(dexId)) - (32 - front) * spot.scale;
+      expect(top).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('stands the foe on the back rim of its platform, wherever the platform is', () => {
+    const rim = (SINGLE_FOE_PLATFORM.top + FOE_PLATFORM.rimTop - FOE_PLATFORM.top) * ART_TO_SCREEN.down;
+    expect(Math.abs(combatantSpot('enemy', 0, 1).ground - rim)).toBeLessThan(1);
+  });
+
+  it("keeps the player's plate off both platforms and on the field", () => {
+    const plate = statusPlateLayout('player', 0, 1);
+    const clear = (rect: { left: number; top: number; right: number; bottom: number }) =>
+      plate.x >= rect.right || plate.x + plate.width <= rect.left || plate.y >= rect.bottom || plate.y + plate.height <= rect.top;
+    // As painted, the foe's platform ran under the player's plate.
+    expect(clear(screenRect(SINGLE_FOE_PLATFORM))).toBe(true);
+    expect(clear(screenRect(SINGLE_PLAYER_PLATFORM))).toBe(true);
+    expect(plate.x + plate.width).toBeLessThanOrEqual(BATTLE_SCREEN_WIDTH - 8);
+    expect(plate.y + plate.height).toBeLessThanOrEqual(BATTLE_PANEL.y);
+  });
+
+  it('draws the panel across the whole of the widest and tallest screen, as FireRed spans its own', () => {
+    const margin = (MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2;
+    expect(BATTLE_PANEL_FRAME.y).toBe(BATTLE_PANEL.y);
+    expect(BATTLE_PANEL_FRAME.x).toBeLessThan(-margin);
+    expect(BATTLE_PANEL_FRAME.x + BATTLE_PANEL_FRAME.width).toBeGreaterThan(BASE_STAGE_WIDTH + margin);
+    expect(BATTLE_PANEL_FRAME.y + BATTLE_PANEL_FRAME.height).toBeGreaterThan(
+      BASE_STAGE_HEIGHT + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2,
+    );
   });
 
   it('stands every foe’s feet on one line, and lifts a floating one off it', () => {

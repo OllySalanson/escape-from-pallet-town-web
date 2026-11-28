@@ -9,7 +9,7 @@ import { WeatherId, weatherLabel } from '../pokemon/battle/weather';
 import { battleCaps, withArticle } from '../pokemon/battle/battleItems';
 import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status';
 import { isCurrency, itemAmountFor, itemCountTag } from '../items';
-import { BASE_STAGE_WIDTH, MAX_STAGE_WIDTH } from '../display/stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
 
 export const BATTLE_SCREEN_WIDTH = 320;
 export const MOVE_COLUMN_WIDTH = 148;
@@ -22,6 +22,21 @@ export const MOVE_COLUMN_WIDTH = 148;
  * enough to cover the player's own HP plate while they chose who to heal.
  */
 export const BATTLE_PANEL = { x: 8, y: 174, width: 304, height: 64 } as const;
+/**
+ * The window the panel is drawn in: the screen's whole width and down to its
+ * foot, on the widest and tallest screen the battle is drawn on, as FireRed's
+ * text box spans its screen. Drawn at `BATTLE_PANEL` itself it was a white
+ * slab narrower than the screen, with the field's black foot showing either
+ * side and under it (the cynic's menu teardown, 28 Nov 2026, row 1). Only its
+ * top edge is ever on a screen; everything in it is still laid out on
+ * `BATTLE_PANEL`.
+ */
+export const BATTLE_PANEL_FRAME = {
+  x: -(MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2 - 8,
+  y: BATTLE_PANEL.y,
+  width: MAX_STAGE_WIDTH + 16,
+  height: BASE_STAGE_HEIGHT - BATTLE_PANEL.y + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2 + 8,
+} as const;
 /** Text starts this far inside the panel's left edge. */
 const PANEL_INSET_X = 10;
 export const MOVE_COMMAND_ROWS = 2;
@@ -368,7 +383,19 @@ const SINGLE_ENEMY_PLATE: PlateLayout = {
  */
 // The numbers' row stands clear of the plate's four-pixel frame (`drawFramedWindow`):
 // at 44 the 13-pixel numbers ended on the frame's bottom edge.
-const SINGLE_PLAYER_PLATE: PlateLayout = { ...SINGLE_ENEMY_PLATE, x: 150, y: 114, height: 58, detailY: 40 };
+// Right of the player's own platform, which ends at 160, and under the foe's,
+// which ends at 121 (`SINGLE_FOE_PLATFORM` in `battleBackdrop.ts`): set lower,
+// over the foe's platform, it read as a box dropped on the foe's ground. Its
+// three rows are closed up to stand in the 51 pixels that leaves.
+const SINGLE_PLAYER_PLATE: PlateLayout = {
+  ...SINGLE_ENEMY_PLATE,
+  x: 164,
+  y: 121,
+  height: 51,
+  nameY: 6,
+  barY: 23,
+  detailY: 34,
+};
 
 /** The double battle's plate: two of these a side, side by side. */
 const DOUBLE_PLATE_WIDTH = 148;
@@ -492,11 +519,34 @@ const PIC_SIZE = 64;
 const REFERENCE_PIC_OFFSET = 12;
 
 /**
- * Where a single battle's foe stands on its platform: inside its back rim and
- * just clear of the banner over the player's plate, as FireRed's foe stands
- * just above the player's healthbox.
+ * Where a single battle's foe stands on its platform: on its back rim, which
+ * is the art's row 71 (`SINGLE_FOE_PLATFORM`, rim seven rows down) drawn at
+ * 180 / 143.
  */
-const ENEMY_GROUND = 100;
+const ENEMY_GROUND = 90;
+/**
+ * A single battle's foe, a touch under the 1.45 it was drawn at with its
+ * platform ten pixels lower: at 1.45 on this one the tallest - Onix, Gyarados,
+ * Dragonite - lost the tops of their heads off the screen.
+ */
+const ENEMY_SCALE = 1.4;
+/**
+ * Where a single battle's player stands: a little in front of the middle of
+ * its own platform (`SINGLE_PLAYER_PLATFORM`, the art's rows 110 to 134 inside
+ * its rim), its back picture's straight cut on the platform rather than under
+ * the panel.
+ */
+const PLAYER_GROUND = 154;
+/**
+ * The player's back picture, under the 1.55 it was stood on the panel at: at
+ * 1.55 on its platform Gyarados, Lapras, Dratini's line and five more put
+ * their heads through the foe's plate; at this only Gyarados touches it.
+ */
+const PLAYER_SCALE = 1.45;
+/** The top of the battle screen, which a foe lifted off its platform is never lifted past. */
+const FIELD_TOP = 1;
+/** The middle of the player's platform, across. */
+const PLAYER_SPOT_X = 81;
 
 const spotOn = (x: number, ground: number, scale: number): SpotLayout => ({
   x,
@@ -515,7 +565,12 @@ const spotOn = (x: number, ground: number, scale: number): SpotLayout => ({
 export const seatedSpriteY = (spot: SpotLayout, side: 'player' | 'enemy', dexId: number): number => {
   const [front, back, elevation] = BATTLE_PIC_COORDS[dexId] ?? [REFERENCE_PIC_OFFSET, REFERENCE_PIC_OFFSET, 0];
   const empty = side === 'player' ? back : front;
-  const lift = side === 'player' ? 0 : elevation;
+  // FireRed centres a picture in its frame, so a front picture has as many
+  // empty rows over its head as under its feet: lifted by its whole elevation,
+  // a Dragonite or an Aerodactyl on a platform this near the top of the screen
+  // lost its wings off it, so it is lifted only as far as the screen allows.
+  const room = (spot.ground - FIELD_TOP) / spot.scale - PIC_SIZE + 2 * front;
+  const lift = side === 'player' ? 0 : Math.max(0, Math.min(elevation, room));
   return spot.ground - (PIC_SIZE / 2 - empty + lift) * spot.scale;
 };
 
@@ -544,10 +599,11 @@ export const combatantSpot = (
   unitCount: number,
 ): SpotLayout => {
   if (unitCount < 2) {
-    // The player's back picture stands on the top of the panel (174), as
-    // FireRed's stands on the top of its text box; the foe's feet stand on its
-    // platform, in front of the back rim.
-    return side === 'player' ? spotOn(75, 174, 1.55) : spotOn(245, ENEMY_GROUND, 1.45);
+    // Each on its own platform, the whole of both pictures above the panel.
+    // The player's back picture used to stand on the top of the panel, as
+    // FireRed's stands on its text box, and with no platform under it that
+    // read as a Pokemon cut in half (the cynic's menu teardown, row 1).
+    return side === 'player' ? spotOn(PLAYER_SPOT_X, PLAYER_GROUND, PLAYER_SCALE) : spotOn(245, ENEMY_GROUND, ENEMY_SCALE);
   }
   // Inside the 80 pixels of field between the two plate rows. A 64-pixel sprite
   // at the single battle's 1.45 is 93 tall and two of them will not go, so both
