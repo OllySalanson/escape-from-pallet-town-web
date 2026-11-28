@@ -10573,9 +10573,39 @@ body.touch-play .feedback-tab {
   -webkit-mask: var(--px-gear) center / calc(var(--u) * 7) calc(var(--u) * 7) no-repeat;
 }
 
-.pixel-ui.controls-bar.is-tight .cb-tile .item-icon,
-.pixel-ui.controls-bar.is-tighter .cb-keys .cb-tile .cb-word {
+/* Short of room under the game, the bar gives up what is not a key's word or
+   picture, in this order (`fit` in `ui/controlsBar.ts`): its gaps and the
+   team's spacing, then the SETTINGS and HELP words, then its own pixel a
+   step smaller, then the team's icons stand overlapped; and only then does it take a second row. Every key keeps
+   its picture and its word (the captain, 28 Nov 2026: "Please revert this
+   menu bar to the old version"). */
+.pixel-ui.controls-bar.is-tight,
+.pixel-ui.controls-bar.is-tight :is(.cb-keys, .cb-system) {
+  gap: calc(var(--u) * 2);
+}
+.pixel-ui.controls-bar.is-tight :is(.cb-tile, .cb-team) {
+  gap: calc(var(--u) * 2);
+  padding: 0 calc(var(--u) * 3) 0 calc(var(--u) * 2);
+}
+.pixel-ui.controls-bar.is-tight .cb-mon {
+  width: calc(var(--u) * 22);
+}
+.pixel-ui.controls-bar.is-tighter :is(.cb-settings, .cb-help) .cb-word {
   display: none;
+}
+.pixel-ui.controls-bar.is-tightest .cb-mon {
+  width: calc(var(--u) * 16);
+}
+.pixel-ui.controls-bar.is-tightest .cb-hp {
+  left: calc(var(--u) * 2);
+  right: calc(var(--u) * 2);
+}
+.pixel-ui.controls-bar.is-wrapped[data-side='below'] {
+  flex-wrap: wrap;
+  justify-content: center;
+  height: auto;
+  row-gap: calc(var(--u) * 2);
+  padding-block: calc(var(--u) * 2);
 }
 .pixel-ui.controls-bar .cb-full {
   padding: 0 calc(var(--u) * 5);

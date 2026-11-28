@@ -14,3 +14,18 @@ gives us space to add the settings in as well"). `ui/controlsBar.ts`; where it s
 Made against a test-mode build with throwaway drivers built on `tools/playtest/browser.mjs`
 and `deploy.mjs` (open the harbour, take Squirtle, photograph; deploy and photograph the raid).
 - `under-a-menu-1280x800.png` - under a screen with no keys of its own (THE HARBOUR BOUTIQUE): no harbour keys, the team unpressed, SETTINGS and HELP (`menuOverTheGame`).
+
+## Every key keeps its picture and its word
+
+The captain, 28 Nov 2026, of a bar that had gone to bare letters (L O B, the team, X M T) in a
+1290-wide window with four in the team: "Please revert this menu bar to the old version". Short of
+room, the bar now gives up its gaps, then the SETTINGS and HELP words, then its own pixel a step at a
+time (never under two), then crowds the team's icons, and only then takes a second row
+(`BAR_FIT_STEPS` in `ui/controlsBar.ts`). A key's word and picture are never dropped.
+
+- `words-before-1290x900-team4.png`, `words-before-1920x1080-team6.png` - before: the keys' words and pictures gone.
+- `words-after-800x600-team6.png`, `words-after-1290x900-team4.png`, `words-after-1280x800-team6.png`, `words-after-1920x1080-team6.png` - after.
+
+Made with `node tools/playtest/barFit.mjs <test-mode build url> <out dir> --shots`, which also fails any
+window size from 800x600 to 1920x1080 and any team of one to six where a key loses its word or picture
+or the bar runs past the game or the window.
