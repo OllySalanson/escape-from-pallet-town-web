@@ -34,10 +34,14 @@ export interface ObjectivesSceneData {
   readonly nextStop?: ObjectiveGuideContext['nextStop'];
   /** Which gym is next and where its room is (`ObjectiveGuideContext.nextGym`). */
   readonly nextGym?: ObjectiveGuideContext['nextGym'];
-  /** The stake the gold arrow is after (`ObjectiveGuideContext.stake`). */
+  /** The stake the compass is after (`ObjectiveGuideContext.stake`). */
   readonly stake?: ObjectiveGuideContext['stake'];
-  /** Whether the gold arrow is after the next gym (`ObjectiveGuideContext.gymLeads`). */
+  /** Whether the compass is after the next gym (`ObjectiveGuideContext.gymLeads`). */
   readonly gymLeads?: ObjectiveGuideContext['gymLeads'];
+  /** What the radio says of the hunter (`ObjectiveGuideContext.hunter`). */
+  readonly hunter?: ObjectiveGuideContext['hunter'];
+  /** Whether the base has the radio mast (`ObjectiveGuideContext.mast`). */
+  readonly mast?: ObjectiveGuideContext['mast'];
   /** The favours asked and not yet done (`ObjectiveGuideContext.favoursInHand`). */
   readonly favoursInHand?: ObjectiveGuideContext['favoursInHand'];
   /** Only resume WorldScene when this overlay paused it. */
@@ -81,6 +85,8 @@ export class ObjectivesScene extends Phaser.Scene {
       ...(data.nextGym ? { nextGym: data.nextGym } : {}),
       ...(data.stake ? { stake: data.stake } : {}),
       ...(data.gymLeads ? { gymLeads: data.gymLeads } : {}),
+      ...(data.hunter ? { hunter: data.hunter } : {}),
+      ...(data.mast === undefined ? {} : { mast: data.mast }),
       ...(data.favoursInHand ? { favoursInHand: data.favoursInHand } : {}),
     });
     this.createOverlay(guide);

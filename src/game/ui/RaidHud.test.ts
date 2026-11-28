@@ -2,14 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 import type Phaser from 'phaser';
 import { RaidHud, SEEN_THROUGH_ALPHA, type RaidHudState } from './RaidHud';
 import { overlaps, type Rect } from './labelPlacement';
+import { COMPASS_SIZE } from '../world/raidCompass';
 
 /**
  * A scene with just enough of Phaser for the HUD: graphics that record the
  * windows they are asked to fill, and text that reports a size for its lines.
  */
 function stubScene(width: number) {
-  const fills: (Rect & { alpha: number })[] = [];
+  const fills: (Rect & { alpha: number; colour: number })[] = [];
   let fillAlpha = 1;
+  let fillColour = 0;
   const texts: { visible: boolean; lines: string[]; alpha: number }[] = [];
   const graphics = {
     setScrollFactor: vi.fn(() => graphics),
@@ -18,12 +20,13 @@ function stubScene(width: number) {
       fills.length = 0;
       return graphics;
     }),
-    fillStyle: vi.fn((_colour: number, alpha: number = 1) => {
+    fillStyle: vi.fn((colour: number, alpha: number = 1) => {
       fillAlpha = alpha;
+      fillColour = colour;
       return graphics;
     }),
     fillRect: vi.fn((x: number, y: number, w: number, h: number) => {
-      fills.push({ x, y, width: w, height: h, alpha: fillAlpha });
+      fills.push({ x, y, width: w, height: h, alpha: fillAlpha, colour: fillColour });
       return graphics;
     }),
     destroy: vi.fn(),
@@ -92,11 +95,9 @@ function stubScene(width: number) {
 
 const STATE: RaidHudState = {
   clock: { label: 'RAID 4:55', tone: 'calm', pulses: false },
-  objectiveLines: ['FIND LOOT'],
-  hunter: { label: 'HUNTER 5 S', tone: 'closing' },
+  compass: { mode: 'job', point: 2 },
   place: 'THE LAMMAS',
   weather: 'RAIN',
-  prize: null,
 };
 
 describe('RaidHud under a raised dialogue box', () => {
@@ -108,8 +109,9 @@ describe('RaidHud under a raised dialogue box', () => {
     const hud = new RaidHud(scene);
     hud.render(STATE, 0);
 
-    expect(texts.filter((text) => text.visible)).toHaveLength(5);
-    expect(hud.occupied).toHaveLength(5);
+    expect(texts.filter((text) => text.visible)).toHaveLength(3);
+    // The clock, the weather, the plate and the compass.
+    expect(hud.occupied).toHaveLength(4);
   });
 
   it('draws no chip the box cuts through, rather than half of one either side of it', () => {
@@ -143,7 +145,7 @@ describe('RaidHud under a raised dialogue box', () => {
     const hud = new RaidHud(scene);
     hud.render(STATE, 0, { x: 48, y: 168, width: 304, height: 80 });
 
-    expect(texts.filter((text) => text.visible)).toHaveLength(5);
+    expect(texts.filter((text) => text.visible)).toHaveLength(3);
   });
 });
 
@@ -158,12 +160,12 @@ describe('RaidHud over a figure', () => {
     const hud = new RaidHud(scene);
     hud.render(STATE, 0);
     const clock = hud.occupied.find((chip) => chip.x > 200 && chip.y < 20)!;
-    const objective = hud.occupied.find((chip) => chip.x < 20 && chip.y < 20)!;
+    const weather = hud.occupied.find((chip) => chip.x < 20 && chip.y < 20)!;
     const before = [...hud.occupied];
     hud.render({ ...STATE, behind: [{ x: clock.x + 4, y: clock.y + clock.height - 4, width: 16, height: 24 }] }, 0);
 
     expect(alphasIn(fills, clock)).toEqual([SEEN_THROUGH_ALPHA]);
-    expect(alphasIn(fills, objective)).toEqual([1]);
+    expect(alphasIn(fills, weather)).toEqual([1]);
     // The words stay solid, so the time is still read at a glance.
     expect(texts.find((text) => text.lines[0] === 'RAID 4:55')?.alpha).toBe(1);
     // Seen through, not moved: nothing jumps in the corner of the eye.
@@ -182,26 +184,14 @@ describe('RaidHud over a figure', () => {
 });
 
 describe('RaidHud beside a side panel', () => {
-  it('moves the right column over, so the clock and the hunter stay in sight', () => {
+  it('moves the right column over, so the clock and the compass stay in sight', () => {
     const { scene } = stubScene(400);
     const hud = new RaidHud(scene);
     hud.render(STATE, 0, null, 155);
 
-    expect(hud.occupied).toHaveLength(5);
+    expect(hud.occupied).toHaveLength(4);
     for (const chip of hud.occupied) {
       expect(chip.x + chip.width).toBeLessThanOrEqual(245);
-    }
-  });
-
-  it('stands the clock under the objective when there is no room for the two side by side', () => {
-    const { scene } = stubScene(400);
-    const hud = new RaidHud(scene);
-    const state = { ...STATE, objectiveLines: ['THE LONGEST CUE A RAID EVER SAID'] };
-    hud.render(state, 0, null, 155);
-
-    const chips = hud.occupied;
-    for (const [index, chip] of chips.entries()) {
-      expect(chips.slice(index + 1).filter((other) => overlaps(chip, other))).toEqual([]);
     }
   });
 
@@ -239,48 +229,63 @@ describe('RaidHud clock in the last minute', () => {
     const cautionHud = new RaidHud(caution.scene);
     cautionHud.render({ ...STATE, clock: { label: 'RAID 0:55', tone: 'caution', pulses: false } }, 0);
 
-    // Second: the objective is seated first, so the clock can stand clear of it.
-    const calmClock = calmHud.occupied[1];
-    const cautionClock = cautionHud.occupied[1];
+    // First: nothing is seated before it.
+    const calmClock = calmHud.occupied[0];
+    const cautionClock = cautionHud.occupied[0];
     expect(calmClock.width).toBe(cautionClock.width);
     expect(ruleCount(calm.fills, calmClock)).toBe(2);
     expect(ruleCount(caution.fills, cautionClock)).toBe(4);
   });
 });
 
-describe('RaidHud prize chip', () => {
-  // The captain, 25 Nov 2026: "the big yellow square saying two parts crates".
-  it('shows the find as its own icon, its name and way in ink, and NO ROOM on a red line of its own', () => {
-    const { scene, texts, images } = stubScene(400);
-    const hud = new RaidHud(scene);
-    hud.render(
-      { ...STATE, prize: { label: '2 PARTS CRATES', itemId: 'parts-crate', detail: 'NE · 118 STEPS', room: 'PACK FULL: NEEDS 2 SQUARES · [B] PACK' } },
-      0,
-    );
-    const icons = images.filter((image) => image.visible);
-    expect(icons).toHaveLength(1);
-    expect(icons[0].texture).toMatch(/^icon-/);
-    const shown = texts.filter((text) => text.visible).map((text) => text.lines);
-    expect(shown).toContainEqual(['2 PARTS CRATES', 'NE · 118 STEPS']);
-    expect(shown).toContainEqual(['PACK FULL: NEEDS 2 SQUARES · [B] PACK']);
-    hud.render(STATE, 0);
-    expect(images.some((image) => image.visible)).toBe(false);
-  });
-});
+describe('RaidHud compass', () => {
+  const clockOf = (hud: RaidHud) => hud.occupied[0];
+  const compassOf = (hud: RaidHud) => hud.occupied[hud.occupied.length - 1];
 
-describe('RaidHud prize chip beside a panel', () => {
-  it('steps down under any chip it would touch, so it never lies on the place chip', () => {
-    const { scene } = stubScene(400);
+  it('stands under the clock, its right edge on the clock\'s, clear of it', () => {
+    const { scene } = stubScene(320);
     const hud = new RaidHud(scene);
-    hud.render(
-      { ...STATE, hunter: null, prize: { label: '2 LAMP OILS AND A NAME LONG ENOUGH TO REACH ACROSS', itemId: 'lamp-oil', detail: 'NE · 118 STEPS' } },
-      0,
-      null,
-      155,
-    );
-    const chips = hud.occupied;
-    for (const [index, chip] of chips.entries()) {
-      expect(chips.slice(index + 1).filter((other) => overlaps(chip, other))).toEqual([]);
-    }
+    hud.render(STATE, 0);
+    const clock = clockOf(hud);
+    const compass = compassOf(hud);
+
+    expect(compass.width).toBe(COMPASS_SIZE);
+    expect(compass.x + compass.width).toBe(clock.x + clock.width);
+    expect(compass.y).toBeGreaterThan(clock.y + clock.height);
+    expect(overlaps(compass, clock)).toBe(false);
+  });
+
+  it('is drawn whole-pixel inside its square, and in another colour once it points the way out', () => {
+    const job = stubScene(320);
+    const jobHud = new RaidHud(job.scene);
+    jobHud.render(STATE, 0);
+    const out = stubScene(320);
+    const outHud = new RaidHud(out.scene);
+    outHud.render({ ...STATE, compass: { mode: 'out', point: 2 } }, 0);
+    const square = compassOf(jobHud);
+    const inSquare = (fills: (Rect & { colour: number })[]) => fills.filter((fill) => overlaps(fill, square));
+
+    expect(inSquare(job.fills).every((fill) => fill.width === 1 && fill.height === 1)).toBe(true);
+    const colours = (fills: (Rect & { colour: number })[]) => new Set(inSquare(fills).map((fill) => fill.colour));
+    expect([...colours(out.fills)].filter((colour) => !colours(job.fills).has(colour)).length).toBeGreaterThan(0);
+  });
+
+  it('is not drawn with nowhere to point, nor under a box over the HUD', () => {
+    const { scene } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, compass: null }, 0);
+    expect(hud.occupied).toHaveLength(3);
+    hud.render(STATE, 0, { x: 0, y: 0, width: 320, height: 80 });
+    expect(hud.occupied).toEqual([]);
+  });
+
+  it('is seen through over a figure, its needle still solid', () => {
+    const { scene, fills } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const compass = compassOf(hud);
+    hud.render({ ...STATE, behind: [{ ...compass }] }, 0);
+    const alphas = new Set(fills.filter((fill) => overlaps(fill, compass)).map((fill) => fill.alpha));
+    expect(alphas).toEqual(new Set([SEEN_THROUGH_ALPHA, 1]));
   });
 });

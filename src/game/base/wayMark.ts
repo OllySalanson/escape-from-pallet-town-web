@@ -27,13 +27,7 @@ const GOLD: Readonly<Record<string, readonly [number, number, number]>> = {
   D: [96, 56, 16],
 };
 
-const GREEN: Readonly<Record<string, readonly [number, number, number]>> = {
-  G: [120, 232, 144],
-  D: [16, 72, 40],
-};
-
 const TEXTURE = 'way-mark-chevron';
-const GREEN_TEXTURE = 'way-mark-chevron-out';
 
 /** The chevron's picture, once a game. Canvas, so no art file stands behind so small a thing. */
 function ensureChevron(scene: Phaser.Scene, key = TEXTURE, inks = GOLD): void {
@@ -188,51 +182,6 @@ function riseClear(x: number, y: number, captions: readonly ScreenRect[]): numbe
   return y;
 }
 
-/** How far from the middle of the figure the raid's chevron stands: clear of its head mark and of every chip. */
-const ROUND_THE_FIGURE = 30;
-/** A figure's size on the map, which a partner in the chevron's way pushes it out by. */
-const FIGURE_PX = 16;
-
-/**
- * Where the raid's chevron stands: over the thing once it is on the screen, and
- * until then just off the figure on the side the walk sets off, a quarter-turn at
- * a time, where the player is looking anyway and no chip stands.
- */
-export function chevronRoundFigure(
-  target: { readonly x: number; readonly y: number },
-  aim: { readonly x: number; readonly y: number },
-  view: ScreenRect,
-  figure: { readonly x: number; readonly y: number },
-  elapsedMs: number,
-  /** The captions on show, in the world: it stands on none of them. */
-  captions: readonly ScreenRect[] = [],
-  /** The middle of whoever walks at the player's heel: the chevron stands past them, never on them. */
-  follower?: { readonly x: number; readonly y: number },
-): { readonly x: number; readonly y: number; readonly angle: number } {
-  if (isOnScreen(target, view)) {
-    return chevronTowards(target, view, figure, elapsedMs, captions);
-  }
-  const bob = Math.round(Math.sin(elapsedMs / BOB_MS) * BOB_PX);
-  const dx = aim.x - figure.x;
-  const dy = aim.y - figure.y;
-  const across = Math.abs(dx) >= Math.abs(dy);
-  // A partner on the side the walk sets off - just through a door, or turned
-  // back the way they came - had the chevron drawn over it (the critic's
-  // second pass, 26 Nov 2026): it stands a figure further out instead.
-  const along = across ? Math.sign(dx) : Math.sign(dy);
-  const inTheWay =
-    follower !== undefined &&
-    Math.abs(across ? follower.y - figure.y : follower.x - figure.x) < FIGURE_PX &&
-    Math.sign(across ? follower.x - figure.x : follower.y - figure.y) === along &&
-    Math.abs(across ? follower.x - figure.x : follower.y - figure.y) <= ROUND_THE_FIGURE;
-  const reach = ROUND_THE_FIGURE + (inTheWay ? FIGURE_PX : 0) + bob;
-  return {
-    x: Math.round(figure.x - view.left + (across ? Math.sign(dx) * reach : 0)),
-    y: Math.round(figure.y - view.top + (across ? 0 : Math.sign(dy) * reach)),
-    angle: across ? (dx < 0 ? 270 : 90) : dy < 0 ? 0 : 180,
-  };
-}
-
 /** How many run up the runner at once, how far apart in pixels, and how fast. */
 const RUNNER_CHEVRONS = 4;
 const RUNNER_SPACING = 40;
@@ -295,94 +244,6 @@ export class YardWayMark {
       captions.length > 0 ? [...this.keepOff, ...captions] : this.keepOff,
     );
     this.image.setVisible(!hidden).setPosition(at.x, at.y).setAngle(at.angle);
-  }
-
-  public destroy(): void {
-    this.image.destroy();
-  }
-}
-
-/**
- * How big the chevron is drawn, in whole pixels per pixel of its picture, `sinceMs`
- * after it came back for the way out on a later raid (`world/raidArrow.ts`): it
- * lands from four times its size to its own two in a quarter of a second, then
- * beats twice, so a player whose eyes are on the road sees it arrive without a
- * word said. Whole steps, because between them every pixel of it is blurred.
- */
-export function wayOutPopScale(sinceMs: number): number {
-  if (sinceMs < 0) {
-    return 2;
-  }
-  const landing = [4, 4, 3, 3, 3];
-  const step = Math.floor(sinceMs / 50);
-  if (step < landing.length) {
-    return landing[step];
-  }
-  // Two beats after it lands: 3 for a tenth of a second at 0.45s and at 0.85s.
-  return (sinceMs >= 450 && sinceMs < 550) || (sinceMs >= 850 && sinceMs < 950) ? 3 : 2;
-}
-
-/** How long the chevron's arrival lasts (`wayOutPopScale`). */
-export const WAY_OUT_POP_MS = 950;
-
-/**
- * What a raid shows the way to, with no words (`WorldScene.settleWayMark`): gold
- * to what the raid is for, green to the way out. Over the thing once it is on the
- * screen, and before that beside the figure, pointing where the walk goes.
- */
-export class RaidWayMark {
-  private readonly scene: Phaser.Scene;
-  private readonly still: boolean;
-  private readonly image: Phaser.GameObjects.Image;
-  /** When it came back for the way out (`announce`), on the clock `frame` is handed. */
-  private poppedAtMs: number | undefined;
-
-  public constructor(scene: Phaser.Scene, depth: number, still: boolean) {
-    this.scene = scene;
-    this.still = still;
-    ensureChevron(scene);
-    ensureChevron(scene, GREEN_TEXTURE, GREEN);
-    this.image = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setScale(2).setDepth(depth).setVisible(false);
-  }
-
-  public frame(
-    way: { readonly target: { readonly x: number; readonly y: number }; readonly aim: { readonly x: number; readonly y: number }; readonly out: boolean } | null,
-    player: { readonly x: number; readonly y: number },
-    elapsedMs: number,
-    captions: readonly ScreenRect[] = [],
-    follower?: { readonly x: number; readonly y: number },
-  ): void {
-    if (!way) {
-      this.image.setVisible(false);
-      return;
-    }
-    const view = this.scene.cameras.main.worldView;
-    const at = chevronRoundFigure(
-      way.target,
-      way.aim,
-      { left: view.left, top: view.top, width: view.width, height: view.height },
-      player,
-      this.still ? 0 : elapsedMs,
-      captions,
-      follower,
-    );
-    const since = this.poppedAtMs === undefined ? WAY_OUT_POP_MS : elapsedMs - this.poppedAtMs;
-    if (since >= WAY_OUT_POP_MS) {
-      this.poppedAtMs = undefined;
-    }
-    this.image
-      .setTexture(way.out ? GREEN_TEXTURE : TEXTURE)
-      .setVisible(true)
-      .setPosition(at.x, at.y)
-      .setAngle(at.angle)
-      .setScale(since < WAY_OUT_POP_MS ? wayOutPopScale(since) : 2);
-  }
-
-  /** It has come back for the way out: the next frames pop it in (`wayOutPopScale`). Still, with reduced motion. */
-  public announce(elapsedMs: number): void {
-    if (!this.still) {
-      this.poppedAtMs = elapsedMs;
-    }
   }
 
   public destroy(): void {

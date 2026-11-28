@@ -2246,13 +2246,12 @@ export class HubScene extends Phaser.Scene {
    * Where a raid with no job is going: the next gym (`WorldScene.gymDoorNear`).
    * The card said only "nothing to fetch", and a friend who chose NO JOB landed
    * to an arrow pointing at MISTY with no word of why (persona playtest, 23 Nov
-   * 2026). The card is only ever read before a later raid, which draws no arrow
-   * until its last thirty seconds (`world/raidArrow.ts`), so it names the gym
-   * and leaves the way to the chip and Oak.
+   * 2026). It names the gym; the compass under the raid clock and Oak's radio
+   * give the way (`world/raidCompass.ts`).
    */
   private noJobArrow(): string {
     const gym = nextGym(this.savedGame.raidProgress.defeatedBosses);
-    return gym ? ` The next gym is ${gym.building.toUpperCase()}, where ${gym.leader.toUpperCase()} waits.` : '';
+    return gym ? ` The next gym is ${gym.building.toUpperCase()}, where ${gym.leader.toUpperCase()} waits: the compass points there.` : '';
   }
 
   /** What the rail says of a hurt team (`hub/railWarning.ts`). A team that cannot lose has nothing to be told. */

@@ -42,7 +42,7 @@ export function goesStraightOver(firstRaid: boolean, waysIn: number, notReady: s
  * needs most (tester 3's confusing 9). Two short boxes, no more.
  */
 export const FIRST_RAID_BRIEFING: readonly string[] = [
-  'Your first raid! Follow the gold arrow, grab what you can, and get out before the clock hits 0:00.',
+  'Your first raid! The compass under the clock points the way. Grab what you can, and get out before 0:00.',
   'Get out and you keep it all. Faint, or run out of time, and the pack is lost. And keep moving: a hunter is coming.',
 ];
 

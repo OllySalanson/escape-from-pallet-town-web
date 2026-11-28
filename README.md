@@ -82,6 +82,11 @@ into the raid. (You land on your feet. Walk out alive and you'll come back to th
 and watch the cloud lift, glinting, off everywhere you've just been.) Your very first raid opens on Mill Square with a Pidgey pecking about the
 cobbles and Oak in your ear. Catch it, and you've got something to lose - and somebody has heard you do it.
 
+Nothing on the screen tells you what to do. There's the clock, and under it a little compass: gold, it
+points at the job (or, with no job on, whatever's worth having); green, it points the way out. When it
+changes its mind the needle spins right round, so you'll notice even with your eyes on the road. It goes
+green when the job's done, when somebody's after you, and with thirty seconds left, whatever you think.
+
 Want the whole lot at once? There's a big brass telescope on the rail to the left and another to the right.
 Put your eye to one and you get all of Greystone Vale on one screen, cloud, way-in lights and whatever that is
 flying over it. It works like the Town Map: arrows, WASD or the mouse move a cursor, point it at a light and it
@@ -387,7 +392,7 @@ sightseeing.
 | <kbd>B</kbd> | Open the pack | Your things: everything in storage, the next raid's pack, and a disc or stone to use |
 | <kbd>P</kbd> | Open the party | Your team: pick who goes on the next raid from everyone in your chest |
 | <kbd>X</kbd> | Nothing: the Pokédex stays at home | The Pokédex: all 151, and a page for every one you've met |
-| <kbd>O</kbd> | Professor Oak on the radio; again for the whole field guide | Every favour you have been asked, on one screen |
+| <kbd>O</kbd> | Professor Oak on the radio: where the job is and who's hunting you (with a radio mast, what they're carrying too); again for the whole field guide | Every favour you have been asked, on one screen |
 | <kbd>L</kbd> (hold) | Look: every caption on screen speaks | Look |
 | <kbd>T</kbd> | Raiding with a friend: pick a quick phrase to say | Pick a quick phrase to say |
 | <kbd>M</kbd> | The map, close round you: everywhere you've stood is in colour, the rest is fog. <kbd>Z</kbd> for the whole vale, the arrows to look about. The raid clock keeps ticking while you look | The whole vale, to plan the next raid on |

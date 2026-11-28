@@ -153,6 +153,14 @@ out - the save and the raid written down beside it - so the AI playtester can be
 started there (`ai-player/act start --storage=<file>`, then CONTINUE): a critic
 playing one place's battles starts in that place.
 
+`raidCompass.mjs <test-mode build url> <out dir> [--port=N] [--only=first,job,nojob]`
+plays the raid compass (`world/raidCompass.ts`): a new save's first raid points it
+gold at the catch, a later raid with a job and the radio mast points it gold at the
+job and hears the hunter's team on O, the clock run down to thirty seconds turns it
+green to the way out with its spin photographed frame by frame, and a raid with the
+job turned down at the rim still points somewhere and hears where the hunter is
+without the mast (`docs/screens/raid-compass/`).
+
 `standRaid.mjs <test-mode build url> <storage.json> [--insertion=<id>] [--to=x,y] [--hour=H] [--level=N] [--team=..] [--pack=..]`
 is the same for any square of the vale: it deploys at the landing asked for
 (`greystone-vale` is Mill Square, the front door; `greystone-vale-the-quarry` and

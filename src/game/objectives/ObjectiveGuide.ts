@@ -47,7 +47,7 @@ export interface ObjectiveGuideContext {
   /** The trainers beaten this raid. A toll stands up again next raid, but not in this one. */
   readonly defeatedTrainerIds?: ReadonlySet<string>;
   /**
-   * Which of a job's stops to name next: the one the gold arrow is after
+   * Which of a job's stops to name next: the one the compass is after
    * (`WorldScene.contractTarget`, the nearest by the walk). Absent is the job's
    * own order. Oak named the first stop in the list while the arrow led to the
    * nearest, and a new player was sent two ways at once on their first job
@@ -68,25 +68,35 @@ export interface ObjectiveGuideContext {
    */
   readonly hardHunter?: { readonly name: string; readonly position: GridPosition };
   /**
-   * The raid's stake while the gold arrow is leading to it (`WorldScene.raidWay`),
-   * in the chip's own words for it ('₽75'). Absent when the arrow is after a
-   * job, a gym or a way out, or the stake is taken.
+   * The raid's stake while the compass points to it (`WorldScene.raidWay`),
+   * in its caption's words ('₽75'). Absent when the compass is after a job, a
+   * gym or a way out, or the stake is taken.
    */
   readonly stake?: StakeHere;
   /**
-   * Whether the gold arrow is leading to the next gym (`WorldScene.raidWay`):
-   * a raid with no job is out for it, and the radio then leads with it rather
-   * than ending on it.
+   * Whether the compass points to the next gym (`WorldScene.raidWay`): a raid
+   * with no job is out for it, and the radio then leads with it rather than
+   * ending on it.
    */
   readonly gymLeads?: boolean;
+  /**
+   * What the radio says of the hunter (`scenes/raidHud.ts` `hunterRadioLines`):
+   * where it is and, with the radio mast, its team and the next. Said straight
+   * after the way and the way out, after GIOVANNI's warning when he is out.
+   * Absent or empty on a raid with no hunter left in it.
+   */
+  readonly hunter?: readonly string[];
+  /**
+   * Whether the base has the radio mast. Without it the full list says once
+   * what it would have heard: the mast is what makes the hunter's team known.
+   */
+  readonly mast?: boolean;
 }
 
 /** The stake as the guide names it, and where it lies. */
 export interface StakeHere {
   readonly words: string;
   readonly position: GridPosition;
-  /** No arrow is drawn to it: a later raid's is away until its last thirty seconds (`world/raidArrow.ts`). */
-  readonly unmarked?: true;
 }
 
 /** The next gym as the guide names it, and somewhere inside it to head for. */
@@ -153,13 +163,15 @@ export function buildObjectiveGuide(
   const gym = nextGymHint(context);
   const errands = errandHints(session, context, snapshot.foundItems);
   const hardHunter = hardHunterHint(context);
-  // A raid with no job and no chart is out for its stake, and the gold arrow
+  // A raid with no job and no chart is out for its stake, and the compass
   // says so: the radio said the nearest landmark instead, so a newcomer's first
   // raid had the arrow pointing east at ₽75 and Oak sending them west to a pump
   // (persona playtest, 23 Nov 2026).
   const stake = contract || treasure ? undefined : stakeHint(context);
-  // The arrow after the gym is the radio's first line, said once.
+  // The compass after the gym is the radio's first line, said once.
   const gymFirst = gym !== undefined && context.gymLeads === true && !contract && !treasure;
+  const [first, last] = radioLines(contract !== undefined, route, session, context, treasure?.radio ?? (gymFirst ? gym : stake));
+  const hunter = context.hunter ?? [];
 
   return {
     isFirstContract,
@@ -168,11 +180,15 @@ export function buildObjectiveGuide(
     contractLabel: contract ? contractLabel(contract, isFirstContract) : 'No job on this raid',
     objectives,
     radio: [
-      ...radioLines(contract !== undefined, route, session, context, treasure?.radio ?? (gymFirst ? gym : stake)),
+      first,
+      last,
       // The one hunter worth going round, said straight after the way.
       ...(hardHunter ? [hardHunter] : []),
+      // The hunter, where the hunter chip under the clock used to say it
+      // (the captain, 28 Nov 2026): straight after the way and the way out.
+      ...hunter,
       // A favour still lying out here, by its bearing: 'somewhere in MILLBROOK'
-      // and a gold arrow that only follows the job lost nineteen favours in the
+      // and a way that only follows the job lost nineteen favours in the
       // 22 Nov AI playtest, and the radio is where players asked.
       ...errands.filter((errand) => !errand.found).map((errand) => errand.line),
       ...(gym && !gymFirst ? [gym] : []),
@@ -182,6 +198,8 @@ export function buildObjectiveGuide(
       ...(treasure ? [treasure.hint] : []),
       ...(gymFirst ? [gym] : stake ? [stake] : []),
       ...(hardHunter ? [hardHunter] : []),
+      ...hunter,
+      ...(hunter.length > 0 && context.mast === false ? [NO_MAST_LINE] : []),
       ...route,
       ...barredExitHints(session, context),
       ...lockedCacheHints(session, context),
@@ -231,15 +249,21 @@ function hardHunterHint(context: ObjectiveGuideContext): string | undefined {
   return `Careful: ${hard.name} of TEAM ROCKET is out, ${where}. His POKéMON stand above yours. Go round him, and run if he catches you.`;
 }
 
-/** Where the stake the way is after lies, what taking it brings, and that the gold arrow leads to it when one is drawn. */
+/**
+ * What the full list says once on a raid with a hunter and no radio mast: the
+ * mast is the build that makes the hunter's team known (`hub/workshop.ts`), and
+ * the radio is where it would be heard.
+ */
+export const NO_MAST_LINE = "I can't hear what the hunter is carrying from here. Build Brock's radio mast at base and I'll tell you their team, and when the next one lands.";
+
+/** Where the stake the compass is after lies, and what taking it brings. */
 function stakeHint(context: ObjectiveGuideContext): string | undefined {
   const stake = context.stake;
   if (!stake) {
     return undefined;
   }
   const where = `${directionTo(context.currentPosition, context.towards?.(stake.position) ?? stake.position)}${stepsAway(context.stepsTo?.(stake.position))}`;
-  const arrow = stake.unmarked ? '' : ': the gold arrow leads to it';
-  return `This raid's prize is ${stake.words}, ${where}${arrow}. Taking it brings a hunter, so grab it and head for a way out.`;
+  return `This raid's prize is ${stake.words}, ${where}: the compass points to it. Taking it brings a hunter, so grab it and head for a way out.`;
 }
 
 /**
@@ -257,7 +281,7 @@ function radioLines(
   /**
    * What the raid is for, when it is not the route's: the treasure's X while its
    * chest is still under it (a whole chart outranks a board job), or on a raid
-   * with no job whatever the gold arrow is after - the next gym or the stake.
+   * with no job whatever the compass is after - the next gym or the stake.
    */
   first?: string,
 ): readonly [string, string] {

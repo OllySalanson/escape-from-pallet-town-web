@@ -1,25 +1,11 @@
 import type Phaser from 'phaser';
-import {
-  CURSOR_HEIGHT,
-  CURSOR_WIDTH,
-  WINDOW_INK_VALUE,
-  drawMenuCursor,
-  drawPixelWindow,
-  toCssColor,
-  type PixelWindowRect,
-} from './pixelWindow';
+import { WINDOW_INK_VALUE, drawPixelWindow, toCssColor, type PixelWindowRect } from './pixelWindow';
 import { GAME_FONT } from './gameFont';
 import { CHIP_FONT_SIZE, CLOCK_FONT_SIZE } from './screenType';
 import { overlaps, type Rect } from './labelPlacement';
-import { iconTextureKey, itemIconName } from './icons';
 import { UI } from './uiPalette';
-import type {
-  HunterChipTone,
-  HunterChipView,
-  PrizeChipView,
-  RaidClockTone,
-  RaidClockView,
-} from '../scenes/raidHud';
+import type { RaidClockTone, RaidClockView } from '../scenes/raidHud';
+import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type CompassView } from '../world/raidCompass';
 
 /**
  * The chips' paper and line are the menus' own (`uiPalette.ts`): they were the
@@ -36,16 +22,17 @@ const WINDOW_BORDER = UI.frameLine.value;
  * words in it. The overworld in the games this one is dressed as had no
  * permanent HUD at all, so the design rule here is that the map wins: the raid
  * clock is the one chip that is always up, small, because running out of time
- * loses the raid. The job and the find in mind are shown only while the look
- * key is held (O and M answer them too), and everything else appears only
- * while it is true.
+ * loses the raid, and under it the compass, which says with no words which way
+ * the raid is going (`world/raidCompass.ts`). There is no job chip, no hunter
+ * chip and no find chip (the captain, 28 Nov 2026): the job and the hunter are
+ * Oak's to say on the radio (O), and everything else appears only while it is
+ * true.
  */
 
 const EDGE_MARGIN = 4;
 const CHIP_GAP = 3;
 const TEXT_PADDING_X = 4;
 const TEXT_PADDING_Y = 3;
-const CURSOR_GAP = 3;
 const HUD_DEPTH = 100;
 
 interface ChipStyle {
@@ -70,14 +57,6 @@ const CLOCK_STYLES: Readonly<Record<RaidClockTone, ChipStyle>> = {
   enraged: { fill: 0x7c0f10, ink: 0xffd8c8 },
 };
 
-const HUNTER_STYLES: Readonly<Record<HunterChipTone, ChipStyle>> = {
-  'lost-you': { fill: 0x9bc48f, ink: 0x16290f },
-  closing: { fill: 0xb0201c, ink: 0xffe8d8 },
-  // The radio mast's standing report is furniture, not a warning, so it is the
-  // same cream as the clock it sits under until the hunter is actually near.
-  intel: { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
-};
-
 /**
  * Weather is neither furniture nor a warning: it is a standing fact about the
  * ground, so it is the cream window under a slate ink rather than either of the
@@ -87,19 +66,17 @@ const HUNTER_STYLES: Readonly<Record<HunterChipTone, ChipStyle>> = {
 const WEATHER_STYLE: ChipStyle = { fill: 0xa9c3d6, ink: 0x14232e };
 
 /**
- * The prize chip: the furniture's cream, the find's own icon at its left and a
- * gold edge down that side, because it is the one chip on the screen that is
- * an offer rather than a fact about where you are or what is chasing you. It
- * was a slab of mustard with the find spelled out in it (the captain, 25 Nov
- * 2026: "the big yellow square saying two parts crates"); the picture says what
- * it is before the words do, and the gold still marks it out from every other
- * chip. PACK FULL is the pop-ups' red, on a line of its own.
+ * The compass's inks (`compassPixels`): the menus' paper and line, and the
+ * rim and needle in gold to the job or green to the way out - the whole dial
+ * changes colour when it changes what it points at, so the switch reads with
+ * the eye on the road. The tail and ticks are the soft ink, and a switch
+ * lights the rim for a moment (`CompassView.flash`).
  */
-const PRIZE_EDGE = 0xe8b43c;
-const PRIZE_EDGE_WIDTH = 2;
-const PRIZE_ICON = 16;
-const PRIZE_ICON_GAP = 3;
-const PRIZE_ROOM_INK = 0xb0201c;
+const COMPASS_INKS: Readonly<Record<CompassMode, Readonly<Record<CompassInk, number>>>> = {
+  job: { line: WINDOW_BORDER, rim: 0xe8b43c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb47a0c, tail: 0x9a9094, pin: WINDOW_BORDER },
+  out: { line: WINDOW_BORDER, rim: 0x6ccf7f, face: WINDOW_PAPER, tick: 0x9a9094, head: 0x1f8a3c, tail: 0x9a9094, pin: WINDOW_BORDER },
+};
+const COMPASS_FLASH_RIM = 0xfff6c8;
 
 /**
  * A race (`world/races.ts`): chalk white under a heavy frame, the starter's
@@ -111,14 +88,12 @@ const RACE_STYLE: ChipStyle = { fill: 0xfbfbf4, ink: 0x101418, heavy: true };
 
 export interface RaidHudState {
   readonly clock: RaidClockView;
-  readonly objectiveLines: readonly string[];
-  readonly hunter: HunterChipView | null;
+  /** Which way the raid is going, under the clock; null when there is nowhere to point. */
+  readonly compass: CompassView | null;
   /** The district just walked into, while that is news; null otherwise. */
   readonly place: string | null;
   /** The weather of the district being stood in, for as long as it is true. */
   readonly weather: string | null;
-  /** A rare find this raid has laid eyes on and not yet picked up. */
-  readonly prize: PrizeChipView | null;
   /** Everybody else in a raid room, while one is held (`friendChipLines`). */
   readonly friend?: readonly string[] | null;
   /** A race under way (`raceChipLines`): the clock, the racer, the line. */
@@ -149,13 +124,8 @@ export class RaidHud {
   /** What stands in the world under the chips this render (`RaidHudState.behind`). */
   private behind: readonly Rect[] = [];
   private readonly clockText: Phaser.GameObjects.Text;
-  private readonly objectiveText: Phaser.GameObjects.Text;
-  private readonly hunterText: Phaser.GameObjects.Text;
   private readonly placeText: Phaser.GameObjects.Text;
   private readonly weatherText: Phaser.GameObjects.Text;
-  private readonly prizeText: Phaser.GameObjects.Text;
-  private readonly prizeRoomText: Phaser.GameObjects.Text;
-  private readonly prizeIcon: Phaser.GameObjects.Image;
   private readonly friendText: Phaser.GameObjects.Text;
   private readonly raceText: Phaser.GameObjects.Text;
 
@@ -165,13 +135,8 @@ export class RaidHud {
     this.scene = scene;
     this.frames = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
     this.clockText = this.createText(CLOCK_FONT_SIZE);
-    this.objectiveText = this.createText(CHIP_FONT_SIZE);
-    this.hunterText = this.createText(CHIP_FONT_SIZE);
     this.placeText = this.createText(CHIP_FONT_SIZE);
     this.weatherText = this.createText(CHIP_FONT_SIZE);
-    this.prizeText = this.createText(CHIP_FONT_SIZE);
-    this.prizeRoomText = this.createText(CHIP_FONT_SIZE);
-    this.prizeIcon = scene.add.image(0, 0, '__MISSING').setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1).setVisible(false);
     this.friendText = this.createText(CHIP_FONT_SIZE);
     this.raceText = this.createText(CHIP_FONT_SIZE);
   }
@@ -185,11 +150,11 @@ export class RaidHud {
    * @param under A box drawn over the HUD - the world's dialogue box, which is
    * seated at the top whenever the person a line is about is below the player.
    * A chip it would cut through is not drawn at all rather than drawn sticking
-   * out either side of it (`▸FIND LO`, `AID 4:55`), and every other chip keeps
+   * out either side of it (`AID 4:55`), and every other chip keeps
    * its own seat, so nothing jumps when the box goes.
    * @param covered How much of the screen's right a side panel is standing over
    * (`ui/sidePanel.ts`). The right column moves over to stay beside it, because
-   * the clock and the hunter are what the panel is opened with an eye on.
+   * the clock and the compass are what the panel is opened with an eye on.
    */
   public render(state: RaidHudState, timeMs: number, under: Rect | readonly Rect[] | null = null, covered = 0): void {
     const stageWidth = this.scene.scale.width - covered;
@@ -200,18 +165,9 @@ export class RaidHud {
     this.under = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
     this.behind = state.behind ?? [];
 
-    // The job is said only while the player looks (`objectiveChipLines`): with
-    // no chip, the column under it starts at the very top, where it stood.
-    const objective = state.objectiveLines.length > 0
-      ? this.placeChip(
-        this.objectiveText,
-        state.objectiveLines,
-        { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
-        1,
-        () => ({ x: EDGE_MARGIN, y: EDGE_MARGIN }),
-        true,
-      )
-      : this.noChip(this.objectiveText);
+    // Nothing stands in the top-left corner now but what comes and goes: the
+    // column there starts at the very top.
+    const top: PixelWindowRect = { x: EDGE_MARGIN, y: EDGE_MARGIN - CHIP_GAP, width: 0, height: 0 };
 
     const clockStyle = CLOCK_STYLES[state.clock.tone];
     const clockAlpha = state.clock.pulses
@@ -224,21 +180,19 @@ export class RaidHud {
       clockAlpha,
       (width) => {
         const x = stageWidth - EDGE_MARGIN - width;
-        // Beside a panel there may be no room for the two side by side.
-        const clear = objective.x + objective.width + CHIP_GAP <= x;
-        return { x, y: clear ? EDGE_MARGIN : objective.y + objective.height + CHIP_GAP };
+        return { x, y: EDGE_MARGIN };
       },
     );
 
-    // The left column is where the raid says where you are going, so it is
-    // where it says where you are: the weather under the objective, and the
+    // The left column is where the raid says where you are: the weather at
+    // the top, and the
     // arrival plate under the weather. The weather is the one of the two that
     // stays, so it takes the fixed seat - a plate that pushed it down and let
     // it jump back up three seconds later would be movement in the corner of
     // the eye for no news at all.
-    let column = objective;
+    let column = top;
     // A race is where the player is going for as long as it is on, so it takes
-    // the seat under the objective, ahead of everything that merely stays.
+    // the top seat, ahead of everything that merely stays.
     if (state.race) {
       column = this.placeChip(
         this.raceText,
@@ -288,53 +242,20 @@ export class RaidHud {
       this.placeText.setVisible(false);
     }
 
-    // The right column is the clock and what is running against it: the hunter
-    // under the clock, and the prize under the hunter. That is the order the two
-    // are read in - what is coming for me, then what I am about to give up - and
-    // it puts the offer directly beneath the number it is costing.
-    let right = clock;
-    if (state.hunter) {
-      right = this.placeChip(
-        this.hunterText,
-        state.hunter.detail ? [state.hunter.label, state.hunter.detail] : [state.hunter.label],
-        HUNTER_STYLES[state.hunter.tone],
-        1,
-        (width) => ({
-          x: stageWidth - EDGE_MARGIN - width,
-          y: clock.y + clock.height + CHIP_GAP,
-        }),
-      );
-    } else {
-      this.hunterText.setVisible(false);
-    }
-
-    if (state.prize) {
-      this.placePrize(state.prize, stageWidth, right.y + right.height + CHIP_GAP);
-    } else {
-      this.prizeText.setVisible(false);
-      this.prizeRoomText.setVisible(false);
-      this.prizeIcon.setVisible(false);
+    // The compass stands under the clock, its right edge on the clock's: the
+    // corner is the time and the way, read together.
+    if (state.compass) {
+      this.placeCompass(state.compass, clock);
     }
   }
 
   public destroy(): void {
     this.frames.destroy();
     this.clockText.destroy();
-    this.objectiveText.destroy();
-    this.hunterText.destroy();
     this.placeText.destroy();
     this.weatherText.destroy();
-    this.prizeText.destroy();
-    this.prizeRoomText.destroy();
-    this.prizeIcon.destroy();
     this.friendText.destroy();
     this.raceText.destroy();
-  }
-
-  /** A chip with nothing to say: hidden, and standing for no room at the top left. */
-  private noChip(text: Phaser.GameObjects.Text): PixelWindowRect {
-    text.setVisible(false);
-    return { x: EDGE_MARGIN, y: EDGE_MARGIN - CHIP_GAP, width: 0, height: 0 };
   }
 
   private createText(fontSize: string): Phaser.GameObjects.Text {
@@ -360,11 +281,9 @@ export class RaidHud {
     style: ChipStyle,
     chipAlpha: number,
     anchor: (width: number, height: number) => { readonly x: number; readonly y: number },
-    withCursor = false,
   ): PixelWindowRect {
     text.setVisible(true).setColor(toCssColor(style.ink)).setText([...lines]);
-    const cursorInset = withCursor ? CURSOR_WIDTH + CURSOR_GAP : 0;
-    const width = Math.ceil(text.width) + TEXT_PADDING_X * 2 + cursorInset;
+    const width = Math.ceil(text.width) + TEXT_PADDING_X * 2;
     const height = Math.ceil(text.height) + TEXT_PADDING_Y * 2;
     const { x, y } = anchor(width, height);
     const rect = { x: Math.round(x), y: Math.round(y), width, height };
@@ -386,73 +305,36 @@ export class RaidHud {
       this.frames.fillRect(rect.x + 1, rect.y + 2, 1, rect.height - 4);
       this.frames.fillRect(rect.x + rect.width - 2, rect.y + 2, 1, rect.height - 4);
     }
-    if (withCursor) {
-      drawMenuCursor(
-        this.frames,
-        rect.x + TEXT_PADDING_X,
-        rect.y + TEXT_PADDING_Y + Math.round((this.lineHeight(text) - CURSOR_HEIGHT) / 2),
-        style.ink,
-      );
-    }
     text
-      .setPosition(rect.x + TEXT_PADDING_X + cursorInset, rect.y + TEXT_PADDING_Y)
+      .setPosition(rect.x + TEXT_PADDING_X, rect.y + TEXT_PADDING_Y)
       .setAlpha(chipAlpha);
     return rect;
   }
 
   /**
-   * The prize chip (`PRIZE_EDGE`): cream, a gold edge, the find's icon, its
-   * name and way in ink and, when it would not go in, the room it needs in red
-   * under them. Right-aligned under the column it stands in, as every chip there is.
+   * The compass (`world/raidCompass.ts`), pixel by pixel into the chips' own
+   * graphics, under the clock with its right edge on the clock's. Withheld
+   * under a box drawn over the HUD, and seen through over a figure, as every
+   * chip is.
    */
-  private placePrize(prize: PrizeChipView, stageWidth: number, top: number): void {
-    const iconKey = prize.itemId ? iconTextureKey(itemIconName(prize.itemId)) : null;
-    const hasIcon = iconKey !== null && this.scene.textures.exists(iconKey);
-    this.prizeText.setVisible(true).setColor(toCssColor(WINDOW_INK_VALUE)).setText([prize.label, prize.detail]);
-    this.prizeRoomText.setVisible(prize.room !== undefined).setColor(toCssColor(PRIZE_ROOM_INK)).setText([prize.room ?? '']);
-    const lead = PRIZE_EDGE_WIDTH + (hasIcon ? PRIZE_ICON + PRIZE_ICON_GAP : 0);
-    const wordsWidth = Math.max(Math.ceil(this.prizeText.width), prize.room ? Math.ceil(this.prizeRoomText.width) : 0);
-    const wordsHeight = Math.ceil(this.prizeText.height) + (prize.room ? Math.ceil(this.prizeRoomText.height) : 0);
-    const width = TEXT_PADDING_X * 2 + lead + wordsWidth;
-    const height = TEXT_PADDING_Y * 2 + Math.max(wordsHeight, hasIcon ? PRIZE_ICON : 0);
-    const rect = { x: Math.round(stageWidth - EDGE_MARGIN - width), y: Math.round(top), width, height };
-    // Beside a panel the two columns close up, and the prize, as wide as its
-    // find's name, landed on the place chip (critic sweep, 25 Nov 2026): it
-    // steps down under whatever it would touch, a chip's gap clear of it.
-    for (let guard = 0; guard < this.covered.length; guard += 1) {
-      const hit = this.covered.find((chip) => overlaps({ ...rect, height: rect.height + CHIP_GAP, y: rect.y - CHIP_GAP }, chip));
-      if (!hit) {
-        break;
-      }
-      rect.y = hit.y + hit.height + CHIP_GAP;
-    }
+  private placeCompass(compass: CompassView, clock: PixelWindowRect): void {
+    const rect = {
+      x: clock.x + clock.width - COMPASS_SIZE,
+      y: clock.y + clock.height + CHIP_GAP,
+      width: COMPASS_SIZE,
+      height: COMPASS_SIZE,
+    };
     if (this.under.some((box) => overlaps(rect, box))) {
-      this.prizeText.setVisible(false);
-      this.prizeRoomText.setVisible(false);
-      this.prizeIcon.setVisible(false);
       return;
     }
     this.covered.push(rect);
-    drawPixelWindow(this.frames, rect, { fill: WINDOW_PAPER, border: WINDOW_BORDER });
-    // The gold edge, inside the frame down the left.
-    this.frames.fillStyle(PRIZE_EDGE, 1);
-    this.frames.fillRect(rect.x + 1, rect.y + 1, PRIZE_EDGE_WIDTH, rect.height - 2);
-    const wordsLeft = rect.x + TEXT_PADDING_X + lead;
-    if (hasIcon && iconKey) {
-      this.prizeIcon
-        .setTexture(iconKey)
-        .setDisplaySize(PRIZE_ICON, PRIZE_ICON)
-        .setPosition(rect.x + TEXT_PADDING_X + PRIZE_EDGE_WIDTH, rect.y + Math.round((height - PRIZE_ICON) / 2))
-        .setVisible(true);
-    } else {
-      this.prizeIcon.setVisible(false);
+    const alpha = this.behind.some((thing) => overlaps(rect, thing)) ? SEEN_THROUGH_ALPHA : 1;
+    const inks = COMPASS_INKS[compass.mode];
+    for (const pixel of compassPixels(compass.point)) {
+      const ink = pixel.ink === 'rim' && compass.flash ? COMPASS_FLASH_RIM : inks[pixel.ink];
+      // The needle is what is read, so it stays solid, as a chip's words do.
+      this.frames.fillStyle(ink, pixel.ink === 'head' || pixel.ink === 'pin' ? 1 : alpha);
+      this.frames.fillRect(rect.x + pixel.x, rect.y + pixel.y, 1, 1);
     }
-    this.prizeText.setPosition(wordsLeft, rect.y + TEXT_PADDING_Y);
-    this.prizeRoomText.setPosition(wordsLeft, rect.y + TEXT_PADDING_Y + Math.ceil(this.prizeText.height));
-  }
-
-  /** Height of one line, so the cursor sits on the first one and not the block. */
-  private lineHeight(text: Phaser.GameObjects.Text): number {
-    return text.height / Math.max(1, text.getWrappedText(text.text).length);
   }
 }

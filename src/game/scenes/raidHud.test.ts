@@ -5,86 +5,76 @@ import { DEFAULT_HUNTER_TUNING, hunterIntelFor } from '../world/hunter';
 import {
   HUNTER_ALERT_DISTANCE,
   PLACE_PLATE_MS,
-  hunterChipView,
   hunterIntelLine,
-  prizeChipView,
-  openRaidCue,
+  hunterRadioLines,
   placePlateLine,
   raidClockView,
   weatherChipLine,
 } from './raidHud';
 import { WeatherId } from '../pokemon/battle/weather';
 
-const FAR = { searching: false, distance: null, direction: 'N' } as const;
+const FAR = { searching: false, distance: null, direction: 'to the north' } as const;
 
-describe('the hunter chip', () => {
-  it('says nothing about a distant hunter on a raid from a base with no radio mast', () => {
-    expect(hunterChipView(FAR)).toBeNull();
-    expect(hunterChipView({ ...FAR, distance: HUNTER_ALERT_DISTANCE + 1 })).toBeNull();
+/**
+ * The hunter chip under the clock is gone (the captain, 28 Nov 2026), and
+ * every fact it carried is Oak's to say on the radio (`hunterRadioLines`).
+ */
+describe('the hunter, on the radio', () => {
+  it('says no hunter is on the trail on a raid from a base with no radio mast', () => {
+    expect(hunterRadioLines(FAR)).toEqual(['No hunter is on your trail.']);
+    expect(hunterRadioLines({ ...FAR, distance: HUNTER_ALERT_DISTANCE + 1 })).toEqual(['No hunter is on your trail.']);
   });
 
-  it('warns which way a near hunter is, exactly as it did before the mast existed', () => {
-    expect(hunterChipView({ ...FAR, distance: 5, direction: 'NW' })).toEqual({
-      label: 'HUNTER · NW · 5 STEPS',
-      tone: 'closing',
-    });
-    expect(hunterChipView({ ...FAR, searching: true, searchRemainingMs: 8_200 })).toEqual({
-      label: 'HUNTER LOST YOU 9s',
-      tone: 'lost-you',
-    });
+  it('says which way a near hunter is and how far, and how long an escape still holds', () => {
+    expect(hunterRadioLines({ ...FAR, distance: 5, direction: 'to the north-west' })).toEqual([
+      'The hunter is closing in, to the north-west, 5 steps away!',
+    ]);
+    expect(hunterRadioLines({ ...FAR, distance: 1, direction: 'to the east' })).toEqual([
+      'The hunter is closing in, to the east, 1 step away!',
+    ]);
+    expect(hunterRadioLines({ ...FAR, searching: true, searchRemainingMs: 8_200 })).toEqual([
+      'The hunter has lost you, for 9 more seconds.',
+    ]);
   });
 
-  it("counts the enrage's hunter down from wherever it is, so the last fifteen seconds read as a race", () => {
-    expect(hunterChipView({ ...FAR, who: 'LORELEI', distance: 74, direction: 'W', enraged: true })).toEqual({
-      label: 'LORELEI · W · 74 STEPS',
-      tone: 'closing',
-    });
+  it("says the enrage's hunter from wherever it is, so the last fifteen seconds read as a race", () => {
+    expect(hunterRadioLines({ ...FAR, who: 'LORELEI', distance: 74, direction: 'to the west', enraged: true })).toEqual([
+      'LORELEI is closing in, to the west, 74 steps away!',
+    ]);
   });
 
-  it('says when the patch\'s keeper heard a fight and is coming to look', () => {
-    expect(hunterChipView({ ...FAR, who: 'BRUNO', shout: 'heard' })).toEqual({ label: 'BRUNO HEARD THAT', tone: 'closing' });
-  });
-
-  it('counts down how long the grass round a heard fight gives the player away, while nobody is near', () => {
-    expect(hunterChipView({ ...FAR, who: 'BRUNO', heardLeftMs: 58_000 })).toEqual({ label: 'BRUNO HEARD THAT 0:58', tone: 'closing' });
+  it("says when the patch's keeper heard a fight, and how long the grass still gives the player away", () => {
+    expect(hunterRadioLines({ ...FAR, who: 'BRUNO', shout: 'heard' })).toEqual(['BRUNO heard that fight!']);
+    expect(hunterRadioLines({ ...FAR, who: 'BRUNO', heardLeftMs: 58_000 })).toEqual([
+      'The grass here still gives you away to BRUNO for 0:58.',
+    ]);
     // A hunter in reach says where it is instead: that is the more urgent line.
-    expect(hunterChipView({ ...FAR, who: 'BRUNO', heardLeftMs: 58_000, distance: 5, direction: 'N' })?.label).toBe('BRUNO · N · 5 STEPS');
-    expect(hunterChipView({ ...FAR, who: 'BRUNO', heardLeftMs: null })).toBeNull();
+    expect(hunterRadioLines({ ...FAR, who: 'BRUNO', heardLeftMs: 58_000, distance: 5, direction: 'to the north' })).toEqual([
+      'BRUNO is closing in, to the north, 5 steps away!',
+    ]);
   });
 
-  it('names the rival hunting the raid', () => {
-    expect(hunterChipView({ ...FAR, who: 'MISTY', distance: 5, direction: 'NW' })).toEqual({
-      label: 'MISTY · NW · 5 STEPS',
-      tone: 'closing',
-    });
-    expect(hunterChipView({ ...FAR, who: 'MISTY', searching: true, searchRemainingMs: 8_200 })?.label).toBe(
-      'MISTY LOST YOU 9s',
-    );
+  it('names any rival hunting the raid, a new one as well as the old', () => {
+    for (const who of ['MISTY', 'GIOVANNI']) {
+      expect(hunterRadioLines({ ...FAR, who, searching: true, searchRemainingMs: 8_200 })).toEqual([
+        `${who} has lost you, for 9 more seconds.`,
+      ]);
+    }
   });
 
-  /**
-   * The arrival used to be the rival's line in a dialogue box that stopped the
-   * player; now the edge glows and the chip shouts who it is for a moment.
-   */
-  it('shouts who has picked up the trail as the hunter arrives, wherever it is', () => {
-    expect(hunterChipView({ ...FAR, who: 'BLUE', shout: 'arrived' })).toEqual({
-      label: 'BLUE ON YOUR TAIL',
-      tone: 'closing',
-    });
-    expect(hunterChipView({ ...FAR, who: 'KOGA', shout: 'back', distance: 3, direction: 'E' })?.label).toBe(
-      'KOGA IS BACK',
-    );
-    // A hunter already fled from is not shouting.
-    expect(
-      hunterChipView({ ...FAR, who: 'BLUE', shout: 'arrived', searching: true, searchRemainingMs: 4_000 })?.label,
-    ).toBe('BLUE LOST YOU 4s');
+  it('says who has picked up the trail as the hunter arrives or comes back, unless it has already been fled', () => {
+    expect(hunterRadioLines({ ...FAR, who: 'BLUE', shout: 'arrived' })).toEqual(['BLUE is on your tail!']);
+    expect(hunterRadioLines({ ...FAR, who: 'KOGA', shout: 'back', distance: 3, direction: 'to the east' })).toEqual(['KOGA is back!']);
+    expect(hunterRadioLines({ ...FAR, who: 'BLUE', shout: 'arrived', searching: true, searchRemainingMs: 4_000 })).toEqual([
+      'BLUE has lost you, for 4 more seconds.',
+    ]);
   });
 
-  it('says so when a hunter of the pack gives up on you, which is the getaway', () => {
-    expect(hunterChipView({ ...FAR, who: 'MISTY', shout: 'lost' })).toEqual({
-      label: 'MISTY LOST YOU',
-      tone: 'lost-you',
-    });
+  it('says so when a hunter of the pack gives up on you, or a roof is between', () => {
+    expect(hunterRadioLines({ ...FAR, who: 'MISTY', shout: 'lost' })).toEqual(['MISTY has lost you.']);
+    expect(hunterRadioLines({ ...FAR, who: 'MISTY', offTheScent: true, distance: 2 })).toEqual([
+      'MISTY is off your scent while you are under this roof.',
+    ]);
   });
 });
 
@@ -97,21 +87,18 @@ describe('the radio mast', () => {
     const intel = hunterIntelFor(75_000, 300_000, false, DEFAULT_HUNTER_TUNING, party);
 
     expect(intel).toEqual({ level: 8, teamSize: 1, next: { level: 9, teamSize: 1, inMs: 45_000 } });
-    expect(hunterChipView({ ...FAR, intel })).toEqual({
-      label: 'HUNTER LV8 x1',
-      tone: 'intel',
-      detail: 'LV9 x1 IN 0:45',
-    });
+    expect(hunterRadioLines({ ...FAR, who: 'BLUE', intel })).toEqual([
+      'The radio mast hears BLUE with 1 Pokémon leading at Lv 8. Their next team is 1 Pokémon leading at Lv 9, in 0:45.',
+    ]);
+    expect(hunterIntelLine(intel)).toBe('LV9 x1 IN 0:45');
   });
 
-  it('rides under a contact warning instead of replacing it', () => {
+  it('follows a contact warning instead of replacing it', () => {
     const intel = hunterIntelFor(130_000, 300_000, false, DEFAULT_HUNTER_TUNING, party);
 
-    expect(hunterChipView({ ...FAR, distance: 3, direction: 'E', intel })).toEqual({
-      label: 'HUNTER · E · 3 STEPS',
-      tone: 'closing',
-      detail: 'LV9 x1, LV10 x1 IN 0:50',
-    });
+    expect(hunterRadioLines({ ...FAR, distance: 3, direction: 'to the east', intel })).toEqual([
+      'The hunter is closing in, to the east, 3 steps away! The radio mast hears the hunter with 1 Pokémon leading at Lv 9. Their next team is 1 Pokémon leading at Lv 10, in 0:50.',
+    ]);
   });
 
   it('counts a team of one for every Pokemon carried', () => {
@@ -150,6 +137,7 @@ describe('the radio mast', () => {
 
     expect(intel).toEqual({ level: 15, teamSize: 1, next: null });
     expect(hunterIntelLine(intel)).toBe('FINAL TEAM');
+    expect(hunterRadioLines({ ...FAR, who: 'BLUE', intel })[0]).toMatch(/That is their final team\.$/);
   });
 
   it('reports the team a shifted tuning will actually field', () => {
@@ -158,24 +146,6 @@ describe('the radio mast', () => {
 
     expect(intel.level).toBe(9);
     expect(intel.next).toEqual({ level: 10, teamSize: 1, inMs: 120_000 });
-  });
-});
-
-describe('the cue with no objective left', () => {
-  it('only tells the player to extract a haul they are actually carrying', () => {
-    expect(openRaidCue({ items: 0, pokemon: 0 })).toBe('FIND LOOT, THEN EXTRACT');
-    expect(openRaidCue({ items: 1, pokemon: 0 })).toBe('EXTRACT WITH YOUR HAUL');
-    expect(openRaidCue({ items: 0, pokemon: 1 })).toBe('EXTRACT WITH YOUR HAUL');
-  });
-
-  it('says which way the nearest open exit is, as every stop before it was said (playtest 47)', () => {
-    expect(openRaidCue({ items: 2, pokemon: 0 }, { label: 'Radio Exit', heading: 'SW' })).toBe(
-      'EXTRACT VIA RADIO EXIT: SW',
-    );
-    // An empty pack is still told to find something first.
-    expect(openRaidCue({ items: 0, pokemon: 0 }, { label: 'Radio Exit', heading: 'SW' })).toBe(
-      'FIND LOOT, OUT BY RADIO EXIT: SW',
-    );
   });
 });
 
@@ -221,42 +191,6 @@ describe('the weather chip', () => {
  * the wrong moment for this one - the whole of greed is knowing a thing is back
  * there while the clock runs. The chip is what keeps asking.
  */
-describe('the prize chip', () => {
-  it('names the find and says which way and how far', () => {
-    expect(prizeChipView({ name: 'Fire Stone', direction: 'SE', distance: 34 })).toEqual({
-      label: 'FIRE STONE',
-      detail: 'SE · 34 STEPS',
-    });
-  });
-
-  it('says how much room to make, before the walk, when the pack would not take it', () => {
-    expect(prizeChipView({ name: '2 Parts crates', direction: 'NE', distance: 140, noRoomSquares: 8 })).toEqual({
-      label: '2 PARTS CRATES',
-      detail: 'NE · 140 STEPS',
-      room: 'PACK FULL: NEEDS 8 SQUARES · [B] PACK',
-    });
-  });
-
-  it('says one step as one', () => {
-    expect(prizeChipView({ name: 'Fire Stone', direction: 'W', distance: 1 })?.detail).toBe('W · 1 STEP');
-  });
-
-  it('shows nothing until something rare has actually been seen', () => {
-    // Which is most raids: a prize is rolled on its own odds, and a HUD that
-    // named every rarity at 0:00 would hand over what a vast map is built to
-    // make you go and find.
-    expect(prizeChipView(null)).toBeNull();
-  });
-
-  it('stays a chip rather than a panel, even for the longest name there is', () => {
-    const longest = 'HM06 ROCK SMASH';
-    const view = prizeChipView({ name: longest, direction: 'NW', distance: 128 })!;
-    expect(view.label.length).toBeLessThanOrEqual('EXTRACT WITH YOUR HAUL'.length);
-    expect(view.detail).toBe('NW · 128 STEPS');
-    expect(view.detail.length).toBeLessThanOrEqual(view.label.length);
-  });
-});
-
 describe('the raid clock at twilight', () => {
   it('says DAWN for the morning twilight and DUSK for the evening', () => {
     expect(raidClockView(300_000, false, 0, false, 'dusk', true).label).toMatch(/^DAWN /);

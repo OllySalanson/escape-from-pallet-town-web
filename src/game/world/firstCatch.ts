@@ -53,7 +53,7 @@ export function firstCatchFigures(entities: readonly WorldEntity[], landing: Gri
     .slice(0, 2);
 }
 
-/** What the objective chip reads while the catch is the next thing. */
+/** The way in words while the catch is the next thing (`WorldScene.raidWay`'s cue). */
 export const FIRST_CATCH_CUE = 'CATCH THE PIDGEY';
 
 /**
@@ -63,7 +63,7 @@ export const FIRST_CATCH_CUE = 'CATCH THE PIDGEY';
  * the one thing to do. The rest is said when it is true.
  */
 export const FIRST_CATCH_LANDING_LINES: readonly string[] = [
-  "OAK: You're in! See the PIDGEY the gold arrow is pointing at? Walk up to it and press SPACE.",
+  "OAK: You're in! The compass by the clock points to a PIDGEY. Walk up to it and press SPACE.",
 ];
 
 /** Steps walked after Oak's last word about the catch before the hunter who heard it comes. */

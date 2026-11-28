@@ -15,8 +15,6 @@ interface Driven {
   raidWay(): {
     readonly cue?: string;
     readonly mark: { readonly tile: { x: number; y: number }; readonly out: boolean } | null;
-    readonly shown: boolean;
-    readonly returned?: true;
   };
 }
 
@@ -55,40 +53,32 @@ function holdingAJob(elapsedMs: number, firstRaid = false): Driven {
   return scene as unknown as Driven;
 }
 
-describe('the gold arrow once the hunters are ENRAGED', () => {
-  it('leaves the job for the nearest way out, and the chip says so', () => {
+describe('the compass once the hunters are ENRAGED', () => {
+  it('leaves the job for the nearest way out, on a first raid as on any other', () => {
     // One step beside WESTWARD ROAD at 0:00, the arrow still said STAKE 1: E,
     // away from the exit, with 15 seconds left (scenario loop, 23 Nov 2026).
     for (const firstRaid of [true, false]) {
       const way = holdingAJob(60_000, firstRaid).raidWay();
       expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: W');
       expect(way.mark).toEqual({ tile: EXIT.position, out: true });
-      expect(way.shown).toBe(true);
     }
-  });
-
-  it('keeps a first raid on the job while the clock is still running, arrow and all', () => {
-    const way = holdingAJob(59_000, true).raidWay();
-    expect(way.cue).toBe(STAKE.cue);
-    expect(way.mark).toEqual({ tile: STAKE.tile, out: false });
-    expect(way.shown).toBe(true);
-    expect(way.returned).toBeUndefined();
   });
 });
 
-describe('the arrow on a raid after the first (world/raidArrow.ts)', () => {
-  it('is not drawn while there is more than thirty seconds on the clock, and the chip still says the job', () => {
-    const way = holdingAJob(29_000).raidWay();
-    expect(way.cue).toBe(STAKE.cue);
-    expect(way.mark).toEqual({ tile: STAKE.tile, out: false });
-    expect(way.shown).toBe(false);
+describe('the compass in the last thirty seconds (world/raidCompass.ts)', () => {
+  it('points at the job while there is more than thirty seconds on the clock', () => {
+    for (const firstRaid of [true, false]) {
+      const way = holdingAJob(29_000, firstRaid).raidWay();
+      expect(way.cue).toBe(STAKE.cue);
+      expect(way.mark).toEqual({ tile: STAKE.tile, out: false });
+    }
   });
 
-  it('comes back at thirty seconds for the nearest way out, and the chip says so', () => {
-    const way = holdingAJob(30_000).raidWay();
-    expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: W');
-    expect(way.mark).toEqual({ tile: EXIT.position, out: true });
-    expect(way.shown).toBe(true);
-    expect(way.returned).toBe(true);
+  it('turns to the nearest way out at thirty seconds, on every raid', () => {
+    for (const firstRaid of [true, false]) {
+      const way = holdingAJob(30_000, firstRaid).raidWay();
+      expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: W');
+      expect(way.mark).toEqual({ tile: EXIT.position, out: true });
+    }
   });
 });

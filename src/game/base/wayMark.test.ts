@@ -1,61 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { WAY_OUT_POP_MS, chevronRoundFigure, chevronTowards, runnerChevrons, wayOutPopScale } from './wayMark';
+import { chevronTowards, runnerChevrons } from './wayMark';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
-
-describe('the way shown in a raid', () => {
-  const figure = { x: 300, y: 330 };
-
-  it('stands past the partner at the player\'s heel, never on it', () => {
-    // Off screen to the east, the walk setting off east: the chevron beside the player.
-    const target = { x: 900, y: 330 };
-    const plain = chevronRoundFigure(target, target, VIEW, figure, 0);
-    expect(plain.angle).toBe(90);
-    // Just out of a door the partner stands on that side: one figure further out.
-    const pushed = chevronRoundFigure(target, target, VIEW, figure, 0, [], { x: figure.x + 16, y: figure.y });
-    expect(pushed.x).toBe(plain.x + 16);
-    expect(pushed.y).toBe(plain.y);
-    // Behind the player, where it walks, it is in nobody's way.
-    expect(chevronRoundFigure(target, target, VIEW, figure, 0, [], { x: figure.x - 16, y: figure.y })).toEqual(plain);
-  });
-
-  it('stands over the thing once it is on the screen', () => {
-    expect(chevronRoundFigure({ x: 300, y: 320 }, { x: 300, y: 320 }, VIEW, figure, 0).angle).toBe(180);
-  });
-
-  /**
-   * The north bug hunt of 11 Nov 2026 saw the gold chevron sat on THE WEEPING
-   * PINE's caption ("THE WE▼PING PINE") and touching CONTROL ROOM's: a caption
-   * is seated round what it names, and that is where the chevron stands. So it
-   * rises clear of any caption it would cover, still pointing down at the thing.
-   */
-  it('rises clear of a caption it would stand on, still over the thing and pointing down at it', () => {
-    const target = { x: 300, y: 320 };
-    const plain = chevronRoundFigure(target, target, VIEW, figure, 0);
-    // A caption seated where the chevron stands: 'THE WEEPING PINE', two lines.
-    const caption = { left: 250, top: plain.y + VIEW.top - 6, width: 100, height: 22 };
-    const clear = chevronRoundFigure(target, target, VIEW, figure, 0, [caption]);
-    expect(clear.angle).toBe(180);
-    expect(clear.x).toBe(plain.x);
-    expect(clear.y + VIEW.top + 8).toBeLessThanOrEqual(caption.top);
-    // A caption elsewhere on the screen moves nothing.
-    expect(chevronRoundFigure(target, target, VIEW, figure, 0, [{ ...caption, left: 420 }])).toEqual(plain);
-    // With no room above, it stays where it was rather than leave the screen.
-    const tall = { ...caption, top: VIEW.top, height: plain.y + 6 };
-    expect(chevronRoundFigure(target, target, VIEW, figure, 0, [tall])).toEqual(plain);
-  });
-
-  it('points where the walk sets off, beside the figure, wherever the thing itself lies', () => {
-    const away = { x: 5000, y: 330 };
-    const north = chevronRoundFigure(away, { x: 300, y: 200 }, VIEW, figure, 0);
-    expect(north.angle).toBe(0);
-    expect(north.x).toBe(figure.x - VIEW.left);
-    expect(north.y).toBeLessThan(figure.y - VIEW.top);
-    const east = chevronRoundFigure(away, { x: 420, y: 330 }, VIEW, figure, 0);
-    expect(east.angle).toBe(90);
-    expect(east.x).toBeGreaterThan(figure.x - VIEW.left);
-  });
-});
 
 describe('the way shown to a first raid', () => {
   it('stands over what it points at while that is on the screen, pointing down at it', () => {
@@ -141,17 +87,5 @@ describe('the way shown to a first raid', () => {
 
   it('holds still for anybody who asked for less movement', () => {
     expect(runnerChevrons(500, 1000, 850, true)).toEqual(runnerChevrons(9000, 1000, 850, true));
-  });
-});
-
-describe('the arrow come back for the way out', () => {
-  it('lands from twice its size in whole steps, beats twice, and settles at its own', () => {
-    const scales = Array.from({ length: WAY_OUT_POP_MS / 50 + 4 }, (_, index) => wayOutPopScale(index * 50));
-    expect(scales.slice(0, 5)).toEqual([4, 4, 3, 3, 3]);
-    expect(scales.every((scale) => Number.isInteger(scale) && scale >= 2 && scale <= 4)).toBe(true);
-    // Lands, then two beats of 3 with 2 between.
-    expect(scales.slice(5).join('')).toMatch(/^2+33(2+)33(2+)$/);
-    expect(wayOutPopScale(WAY_OUT_POP_MS)).toBe(2);
-    expect(wayOutPopScale(-1)).toBe(2);
   });
 });

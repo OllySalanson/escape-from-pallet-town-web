@@ -6,7 +6,7 @@ import { createActiveRunSession } from '../run/RunSession';
 import { generateRunPlan, RUN_INSERTIONS, type RunInsertionId, requireInsertion } from '../run/runGeneration';
 import { FIRST_CONTRACT, getContract } from './contracts';
 import { objectivesForContract } from './RunObjectives';
-import { buildObjectiveGuide } from './ObjectiveGuide';
+import { buildObjectiveGuide, NO_MAST_LINE } from './ObjectiveGuide';
 import { ERRANDS, errandLoot } from '../hub/errands';
 import { EXTRACTION_POINTS } from '../world/extractionPoints';
 import { WORLD_POIS, poisForMap } from '../world/pois';
@@ -111,7 +111,7 @@ describe('objective field guide', () => {
     expect(laterGuide.hints).toHaveLength(2);
   });
 
-  it('names the stop the gold arrow is after, not the first in the job\'s list', () => {
+  it('names the stop the compass is after, not the first in the job\'s list', () => {
     const base = createFirstContractSession();
     const map = getWorldMap('floodplain-relay', []);
     const [first] = base.plan!.contract!.markers;
@@ -831,7 +831,7 @@ describe('Professor Oak on the radio', () => {
     expect(guide.radio[1]).toMatch(/exit|gate/i);
   });
 
-  it('names the stake the gold arrow is after on a raid with no job, ahead of the nearest landmark', () => {
+  it('names the stake the compass is after on a raid with no job, ahead of the nearest landmark', () => {
     // A newcomer's first raid: the arrow pointed east at ₽75 and Oak sent them
     // west to the village pump (persona playtest, 23 Nov 2026).
     const guide = buildObjectiveGuide(createUncontractedSession('town-square'), {
@@ -840,29 +840,44 @@ describe('Professor Oak on the radio', () => {
       stake: { words: '₽75', position: { x: 40, y: 10 } },
       stepsTo: () => 30,
     });
-    const line = "This raid's prize is ₽75, to the east, 30 steps away: the gold arrow leads to it. Taking it brings a hunter, so grab it and head for a way out.";
+    const line = "This raid's prize is ₽75, to the east, 30 steps away: the compass points to it. Taking it brings a hunter, so grab it and head for a way out.";
     expect(guide.radio[0]).toBe(`Oak here! ${line}`);
     expect(guide.radio[1]).toMatch(/exit|gate/i);
     expect(guide.hints[0]).toBe(line);
     expect(guide.hints.some((hint) => hint.startsWith('The nearest landmark still to work is'))).toBe(true);
   });
 
-  it('names no arrow for the stake on a later raid, where none is drawn', () => {
-    const guide = buildObjectiveGuide(createUncontractedSession('town-square'), {
-      ...here,
-      currentMapId: 'pallet-town',
-      stake: { words: '₽75', position: { x: 40, y: 10 }, unmarked: true },
-      stepsTo: () => 30,
-    });
-    expect(guide.hints[0]).toBe("This raid's prize is ₽75, to the east, 30 steps away. Taking it brings a hunter, so grab it and head for a way out.");
-  });
-
-  it('leaves the stake to the arrow on a raid that carries a job', () => {
+  it('leaves the stake to the compass on a raid that carries a job', () => {
     const guide = buildObjectiveGuide(createFirstContractSession(), {
       ...here,
       stake: { words: '₽75', position: { x: 40, y: 10 } },
     });
     expect([...guide.radio, ...guide.hints].join(' ')).not.toContain("This raid's prize");
+  });
+});
+
+describe('the hunter, on the radio', () => {
+  const here = { currentMapId: 'floodplain-relay' as WorldMapId, currentPosition: { x: 10, y: 10 }, activatedPoiIds: new Set<string>() };
+
+  it('says the hunter straight after where to go and the way out', () => {
+    const guide = buildObjectiveGuide(createFirstContractSession(), { ...here, hunter: ['BLUE is closing in, to the north, 4 steps away!'], mast: true });
+    expect(guide.radio[0]).toMatch(/^Oak here! /);
+    expect(guide.radio[1]).toMatch(/exit|gate/i);
+    expect(guide.radio[2]).toBe('BLUE is closing in, to the north, 4 steps away!');
+    expect(guide.hints).toContain('BLUE is closing in, to the north, 4 steps away!');
+    expect(guide.hints).not.toContain(NO_MAST_LINE);
+  });
+
+  it('tells a base without the radio mast, in the full list, what the mast would hear', () => {
+    const guide = buildObjectiveGuide(createFirstContractSession(), { ...here, hunter: ['No hunter is on your trail.'], mast: false });
+    expect(guide.hints).toContain(NO_MAST_LINE);
+    expect(guide.radio).not.toContain(NO_MAST_LINE);
+  });
+
+  it('says nothing of a hunter there is not', () => {
+    const guide = buildObjectiveGuide(createFirstContractSession(), { ...here, hunter: [], mast: false });
+    expect(guide.radio).toHaveLength(buildObjectiveGuide(createFirstContractSession(), here).radio.length);
+    expect(guide.hints).not.toContain(NO_MAST_LINE);
   });
 });
 
@@ -903,7 +918,7 @@ describe('the way to the next gym', () => {
     expect(guide.hints.join(' ')).not.toContain('next gym');
   });
 
-  it('leads the radio, once, on a raid with no job whose gold arrow is after it', () => {
+  it('leads the radio, once, on a raid with no job whose compass is after it', () => {
     // NO JOB on the rim: the arrow pointed at MISTY and Oak opened on the
     // village pump the other way (persona playtest, 23 Nov 2026).
     const guide = buildObjectiveGuide(createUncontractedSession('town-square'), {
