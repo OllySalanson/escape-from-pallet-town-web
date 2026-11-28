@@ -77,6 +77,9 @@ describe('the controls bar', () => {
   it('writes a key as its keycap and pictures what has a picture', () => {
     expect(keycapOf('KeyB')).toBe('B');
     expect(keycapOf('Digit1')).toBe('1');
+    expect(keycapOf('Escape')).toBe('ESC');
+    expect(keycapOf('Enter')).toBe('Enter');
+    expect(keycapOf('ArrowLeft')).toBe('<');
     expect(keyPicture('PACK')).toBe('raid-pack');
     expect(keyPicture('LOOK')).toBeUndefined();
   });

@@ -1,4 +1,6 @@
 import type Phaser from 'phaser';
+import { fromMouse } from './gridArranging';
+import { MenuDrag } from './menuDrag';
 import { MenuOverlay } from './MenuOverlay';
 import { type MoveChoice, type MoveChooserView, moveChooserMarkup } from './moveChooser';
 import { fitSidePanel } from './sidePanel';
@@ -18,6 +20,11 @@ export const MOVE_CHOOSER_ARMING_MS = 350;
  * "later" where that is on offer and "do not learn" where it is not - never a
  * forget. Keyboard ownership is `MenuOverlay`'s; the pointer only previews, so
  * a mouse on its way to the button cannot move the mark or the cursor.
+ *
+ * To a mouse it keeps the one rule every menu keeps (the captain, 28 Nov 2026,
+ * `ui/menuDrag.ts`): the NEW move is dragged onto the move it would replace,
+ * which marks it and asks - never a forget on release - and a click on a move
+ * marks nothing. FORGET, DO NOT LEARN and DECIDE LATER are buttons and click.
  */
 export function openMoveChooser(
   scene: Phaser.Scene,
@@ -33,6 +40,7 @@ export function openMoveChooser(
       return;
     }
     settled = true;
+    drag.forget();
     overlay.destroy();
     onChoice(choice);
   };
@@ -73,8 +81,9 @@ export function openMoveChooser(
       return;
     }
     if (target.dataset.forget !== undefined) {
-      // The same press that opened the chooser must not mark a move either.
-      if (armed()) {
+      // The same press that opened the chooser must not mark a move either;
+      // and a mouse marks one by dragging the new move onto it.
+      if (armed() && !fromMouse(event)) {
         mark(Number(target.dataset.forget));
       }
     } else if (target.dataset.forgetConfirm !== undefined && chosen !== null) {
@@ -85,6 +94,21 @@ export function openMoveChooser(
       settle({ kind: 'later' });
     }
   });
+  const drag = new MenuDrag({
+    accepts: (source, target) => (source.kind === 'move' && target.kind === 'move' ? { ok: true } : null),
+    drop: (_source, target) => {
+      if (armed()) {
+        mark(Number(target.id));
+      }
+    },
+    // Let go on no move: nothing is marked.
+    miss: () => {
+      if (chosen !== null) {
+        mark(null);
+      }
+    },
+  });
+  drag.attach(overlay.root);
   // Start on the answer that changes nothing - DECIDE LATER where it is on
   // offer, DO NOT LEARN where it is not - so SPACE pressed on through the lines
   // of a fight can never forget a move: forgetting is two deliberate reaches,

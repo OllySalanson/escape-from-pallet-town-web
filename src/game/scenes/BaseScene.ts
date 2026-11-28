@@ -159,7 +159,7 @@ import {
   type RoomSprite,
   type RoomThing,
 } from '../base/rooms';
-import { fixtureTiles, standingFixtures, type BaseFixture } from '../base/fixtures';
+import { fixtureAt, fixtureTiles, standingFixtures, type BaseFixture } from '../base/fixtures';
 import { placedAt, placedLine, placingCaption, placingHint, standToSee, startPlacing, stepPlacing, type Placing, type PlacingAsk } from '../base/fixturePlacing';
 import { drawFixture, fixtureArt } from '../ui/fixturePicture';
 import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTDOOR_GAME_LANDMARKS, type OutdoorGameId } from '../base/landmarks';
@@ -789,6 +789,10 @@ export class BaseScene extends Phaser.Scene {
   /** The build as it would stand in the place on show, and its gold ring. */
   private placingGhost: Phaser.GameObjects.Image | null = null;
   private placingRing: Phaser.GameObjects.Graphics | null = null;
+  /** Every other place the build could stand, ringed faintly while it is dragged. */
+  private placingTargets: Phaser.GameObjects.Graphics | null = null;
+  /** A drag of the build under way: held near an edge, the yard scrolls under it (`edgeScrollPlacing`). */
+  private placingDragged: ((pointer: Phaser.Input.Pointer) => void) | null = null;
   private inspectLabel: WorldLabel | null = null;
   private inspectMark: Phaser.GameObjects.Graphics | null = null;
   /**
@@ -1104,6 +1108,20 @@ export class BaseScene extends Phaser.Scene {
   }
 
   public touchShortcuts(): readonly TouchShortcut[] {
+    // Placing a build is a moment with keys of its own: the bar offered LOOK,
+    // FAVOURS and the rest, and nothing a mouse could build it with. BUILD IT
+    // here is the confirm a drag never stands in for (`listenToPlacingPointer`).
+    // The arrows step the build between its places too, so a mouse reaches a
+    // place that is off the screen, where no drag can.
+    if (this.placing) {
+      return asExtra([
+        ...(this.placing.fixture.places.length > 1
+          ? [{ code: 'ArrowLeft', label: 'PLACE' }, { code: 'ArrowRight', label: 'PLACE' }]
+          : []),
+        { code: 'Enter', label: this.placing.mode === 'build' ? 'BUILD IT' : 'PUT IT' },
+        { code: 'Escape', label: 'BACK' },
+      ]);
+    }
     // The glass is a moment with keys of its own and none of the yard's: the
     // pad offered LOOK, FAVOURS and the rest, dead, and no ZOOM or NEXT.
     if (this.telescope) {
@@ -1351,6 +1369,8 @@ export class BaseScene extends Phaser.Scene {
     this.placing = null;
     this.placingGhost = null;
     this.placingRing = null;
+    this.placingTargets = null;
+    this.placingDragged = null;
     this.inspectLabel = null;
     this.inspectMark = null;
     this.partner = null;
@@ -1839,6 +1859,7 @@ export class BaseScene extends Phaser.Scene {
 
   private updateWalking(deltaMs: number): void {
     if (this.placing) {
+      this.edgeScrollPlacing(deltaMs);
       this.handlePlacingInput();
       return;
     }
@@ -4211,11 +4232,143 @@ export class BaseScene extends Phaser.Scene {
     this.placing = placing;
     this.player.stop();
     this.cameras.main.stopFollow();
-    this.showPlacing(true);
+    this.showPlacing('snap');
+    this.listenToPlacingPointer();
   }
 
-  /** The build drawn in the place on show, ringed in gold, the camera brought round to it. */
-  private showPlacing(atOnce = false): void {
+  /**
+   * The one mouse rule in the yard (the captain, 28 Nov 2026): press on the
+   * build and drag it onto another of its places, and the release chooses that
+   * place - as the arrows do - or, let go anywhere else, puts it back where it
+   * was. Choosing never builds: parts are spent by ENTER, or by the BUILD IT
+   * tile on the controls bar, as before. A click on its own does nothing.
+   */
+  private listenToPlacingPointer(): void {
+    // Read through the camera every time: `worldX` is only brought up to date
+    // where something interactive is hit-tested, and in the scrolled yard it
+    // was still the screen's own position.
+    const tileOf = (pointer: Phaser.Input.Pointer): GridPosition => {
+      const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      return { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) };
+    };
+    let drag: { readonly from: number; readonly start: GridPosition; moved: boolean } | null = null;
+    const down = (pointer: Phaser.Input.Pointer): void => {
+      const placing = this.placing;
+      if (!placing || !pointer.leftButtonDown() || this.leaving) {
+        return;
+      }
+      const tile = tileOf(pointer);
+      drag = this.placeIndexAt(placing, tile) === placing.index ? { from: placing.index, start: tile, moved: false } : null;
+    };
+    const move = (pointer: Phaser.Input.Pointer): void => {
+      const placing = this.placing;
+      if (!placing || !drag) {
+        return;
+      }
+      const tile = tileOf(pointer);
+      if (!drag.moved && tile.x === drag.start.x && tile.y === drag.start.y) {
+        return;
+      }
+      drag.moved = true;
+      this.placingDragged = move;
+      const over = this.placeIndexAt(placing, tile);
+      if (over !== undefined && over !== placing.index) {
+        audioManager.play('select');
+        this.placing = { ...placing, index: over };
+        this.showPlacing('stay');
+      }
+      this.drawPlacingTargets(over);
+    };
+    const up = (pointer: Phaser.Input.Pointer | null): void => {
+      const placing = this.placing;
+      const was = drag;
+      drag = null;
+      this.placingDragged = null;
+      this.drawPlacingTargets(undefined, false);
+      if (!placing || !was?.moved) {
+        return;
+      }
+      const over = pointer ? this.placeIndexAt(placing, tileOf(pointer)) : undefined;
+      if (over === undefined) {
+        // Let go on no place: back where it was.
+        audioManager.play('denied');
+        this.placing = { ...placing, index: was.from };
+      }
+      this.showPlacing('pan');
+    };
+    const upOutside = (): void => up(null);
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, down);
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, move);
+    this.input.on(Phaser.Input.Events.POINTER_UP, up);
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, upOutside);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off(Phaser.Input.Events.POINTER_DOWN, down);
+      this.input.off(Phaser.Input.Events.POINTER_MOVE, move);
+      this.input.off(Phaser.Input.Events.POINTER_UP, up);
+      this.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, upOutside);
+    });
+  }
+
+  /**
+   * Its places are often a screen apart, so a build dragged to the edge of
+   * the view brings the yard round under it, a few pixels a frame, the way a
+   * map is scrolled in any game; let go, the camera brings it back round.
+   */
+  private edgeScrollPlacing(deltaMs: number): void {
+    const dragged = this.placingDragged;
+    if (!dragged) {
+      return;
+    }
+    const pointer = this.input.activePointer;
+    const camera = this.cameras.main;
+    const edge = TILE_SIZE * 2 * camera.zoom;
+    const step = (deltaMs / 1000) * TILE_SIZE * 12;
+    const dx = pointer.x < edge ? -step : pointer.x > camera.width - edge ? step : 0;
+    const dy = pointer.y < edge ? -step : pointer.y > camera.height - edge ? step : 0;
+    if (dx === 0 && dy === 0) {
+      return;
+    }
+    camera.setScroll(camera.scrollX + dx, camera.scrollY + dy);
+    // The pointer is over different ground now, though it has not moved.
+    dragged(pointer);
+  }
+
+  /** Which of the build's places a tile of the yard is inside, if any. */
+  private placeIndexAt(placing: Placing, tile: GridPosition): number | undefined {
+    const index = placing.fixture.places.findIndex((_place, at) =>
+      fixtureTiles(fixtureAt(placing.fixture, at)).some((each) => each.x === tile.x && each.y === tile.y),
+    );
+    return index < 0 ? undefined : index;
+  }
+
+  /** While the build is dragged, every place it could go is ringed faintly, the one under the pointer stronger. */
+  private drawPlacingTargets(over: number | undefined, dragging = true): void {
+    const placing = this.placing;
+    this.placingTargets ??= this.add.graphics();
+    this.placingTargets.clear().setDepth(atRow(CAPTION_BAND, this.place.height) - 0.001);
+    if (!placing || !dragging) {
+      return;
+    }
+    placing.fixture.places.forEach((_place, at) => {
+      if (at === placing.index) {
+        return;
+      }
+      const tiles = fixtureTiles(fixtureAt(placing.fixture, at));
+      const left = Math.min(...tiles.map((tile) => tile.x));
+      const top = Math.min(...tiles.map((tile) => tile.y));
+      const right = Math.max(...tiles.map((tile) => tile.x)) + 1;
+      const bottom = Math.max(...tiles.map((tile) => tile.y)) + 1;
+      this.placingTargets!.lineStyle(at === over ? 2 : 1, 0xffffff, at === over ? 1 : 0.7);
+      this.placingTargets!.strokeRect(left * TILE_SIZE - 1, top * TILE_SIZE - 1, (right - left) * TILE_SIZE + 2, (bottom - top) * TILE_SIZE + 2);
+    });
+  }
+
+  /**
+   * The build drawn in the place on show, ringed in gold, the camera brought
+   * round to it - snapped there, panned, or left still under a drag, where a
+   * moving camera would move the yard out from under the pointer.
+   */
+  private showPlacing(camera: 'snap' | 'pan' | 'stay' = 'pan'): void {
     const placing = this.placing;
     if (!placing) {
       return;
@@ -4256,9 +4409,9 @@ export class BaseScene extends Phaser.Scene {
     });
     const x = ((left + right) / 2) * TILE_SIZE;
     const y = ((top + bottom) / 2) * TILE_SIZE;
-    if (atOnce) {
+    if (camera === 'snap') {
       this.cameras.main.centerOn(x, y);
-    } else {
+    } else if (camera === 'pan') {
       this.cameras.main.pan(x, y, 220, 'Sine.easeInOut');
     }
     this.showHint(placingHint(placing));
