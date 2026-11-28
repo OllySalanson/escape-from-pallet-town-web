@@ -145,13 +145,14 @@ const main = async () => {
   await shot('raid');
 
   // The walk: a held key per straight run, one picture per 50ms frame, on
-  // ground with no tall grass so nothing interrupts it.
+  // ground with no tall grass or loot so nothing interrupts it.
   const path = await page.evaluate(`(() => { const w = ${world};
     const c = w.collisionData, g = w.currentMap.tallGrass, H = c.length, W = c[0].length, s = w.currentTile, id = (x, y) => y * W + x;
+    const loot = new Set(w.lootForCurrentMap().filter((l) => !w.collectedLootIds.has(l.id)).map((l) => id(l.position.x, l.position.y)));
     const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y, 0]]; let far = null;
     while (queue.length) { const [x, y, d] = queue.shift(); if (d === 26) { far = [x, y]; break; }
       for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny)) || w.isBlocked({ x: nx, y: ny }) || g[ny]?.[nx]) continue;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny)) || w.isBlocked({ x: nx, y: ny }) || g[ny]?.[nx] || loot.has(id(nx, ny))) continue;
         prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny, d + 1]); } }
     const keys = []; let cur = far; for (;;) { const p = prev.get(id(cur[0], cur[1])); if (!p) break; keys.unshift(p[2]); cur = [p[0], p[1]]; }
     return keys; })()`);

@@ -112,7 +112,7 @@ from the board send you looking for something specific. Somewhere on the map the
 glinting, that is definitely worth the detour. Probably.
 
 <p align="center">
-  <img src="docs/readme/quarry.png" width="800" alt="The Quarry in Greystone Peaks mid-raid: a hut under the cliffs with a cache by its door, a ledge you can only drop down, pine woods all round, and the raid clock at 4:59.">
+  <img src="docs/readme/quarry.png" width="800" alt="The Quarry in Greystone Peaks mid-raid: a hut under the cliffs with a cache by its door and a wild Pokémon sat on it in red hatching, a ledge you can only drop down, pine woods all round, a little money by the cave mouth, and the raid clock at 4:59 with the compass under it.">
 </p>
 
 ### 3. Somebody's coming
@@ -141,7 +141,7 @@ He's the one hunter worth going round: he stands in a ring of Rocket red, a low 
 he gets close, and Oak's radio (O) tells you which way he is. Beat him and his briefcase is yours.
 
 <p align="center">
-  <img src="docs/readme/hunter.png" width="800" alt="The hunters come out, in Millbrook: the screen's edges flush red, and you keep walking past the allotments.">
+  <img src="docs/readme/hunter.png" width="800" alt="The hunters come out, in Millbrook: the screen's edges flush red, the clock and its compass are all there is in the corner, and you keep walking past the allotments.">
 </p>
 
 ### 4. Fight like it's 2004
