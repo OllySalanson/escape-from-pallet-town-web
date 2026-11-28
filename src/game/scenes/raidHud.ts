@@ -2,7 +2,6 @@ import type { WindowLight } from '../base/homeClock';
 import { formatRaidClock } from '../run/raidClock';
 import { PLAYTEST_CLOCK_LABEL } from '../dev/playtestMode';
 import { weatherLabel, type WeatherId } from '../pokemon/battle/weather';
-import { keyHint } from '../input/keyBindings';
 import type { GridPosition } from '../movement/gridMovement';
 import { placedAreaAt, type PlacedArea } from '../world/mapAreas';
 import type { RoomStanding } from '../raidRoom/friendRoom';
@@ -94,25 +93,6 @@ export function raidClockAlertTier(remainingMs: number): 'normal' | 'urgent' {
 }
 
 /**
- * The job, on the top-left chip - and only while the look key is held. The
- * raid is FireRed's screen: nothing is pinned over the map but the clock, and
- * where the job is and which way is out are what O (Oak on the radio) and M
- * (THE MAP) answer. The look shows the chip as it shows every name on the
- * map, so a glance at the job is still one key away.
- *
- * It names no key. The keys were taught on a second line here until each had
- * been pressed once (playtest 43); the controls bar beside the game names them
- * now, always (`ui/controlsBar.ts`).
- *
- * The leading marker is not a character: it is drawn as the game's menu cursor,
- * because every arrow glyph a browser might substitute for `►` at eight pixels
- * came out as a dash.
- */
-export function objectiveChipLines(cue: string, looking: boolean): readonly string[] {
-  return looking ? [cue] : [];
-}
-
-/**
  * How long a place's name stays up after the player walks into it. The games
  * this one is dressed as name a place as you arrive and then get out of the
  * way, and so does this: long enough to read two words without stopping, and
@@ -126,27 +106,6 @@ export const PLACE_PLATE_MS = 3_500;
  */
 export function placePlateLine(name: string | null, remainingMs: number): string | null {
   return name !== null && remainingMs > 0 ? name : null;
-}
-
-/**
- * What the chip says once no objective is left to name. It said EXTRACT WITH
- * YOUR HAUL to a player carrying nothing, which is an instruction to bank an
- * empty pack; with nothing found yet the raid's business is still the finding.
- *
- * With a haul it names the nearest open exit and which way it is, as every
- * stop before it was named: the chip read LOST KIT: S and then, the moment the
- * kit was found, an instruction with no direction in it (playtest 47). Only
- * with no open exit in reach does it fall back on the bare instruction.
- */
-export function openRaidCue(
-  carried: { readonly items: number; readonly pokemon: number },
-  exit?: { readonly label: string; readonly heading: string },
-): string {
-  if (carried.items + carried.pokemon === 0) {
-    // The way out from the first frame: nothing else says where a raid ends.
-    return exit ? `FIND LOOT, OUT BY ${exit.label.toUpperCase()}: ${exit.heading}` : 'FIND LOOT, THEN EXTRACT';
-  }
-  return exit ? `EXTRACT VIA ${exit.label.toUpperCase()}: ${exit.heading}` : 'EXTRACT WITH YOUR HAUL';
 }
 
 /**
@@ -169,40 +128,36 @@ export function weatherChipLine(weather: WeatherId | null): string | null {
   return weather === null ? null : weatherLabel(weather);
 }
 
-/** Tiles between the player and the hunter at which the hunter chip appears. */
+/** Tiles between the player and the hunter inside which the radio says how near it is, and the edge glow lights. */
 export const HUNTER_ALERT_DISTANCE = 8;
 
 /**
- * How long the chip shouts who has picked up the trail, once the hunter
- * arrives. That shout is all that is left of the arrival's dialogue box, which
- * stopped the player dead (`world/hunterWarning.ts`): the edge glow says that
- * something is on the player's tail, the chip says who.
+ * How long after the hunter arrives, comes back, hears a fight or gives up the
+ * radio still says so. What is left of the arrival's dialogue box, which
+ * stopped the player dead (`world/hunterWarning.ts`), is the edge glow and the
+ * sting; who it was is Oak's to say.
  */
 export const HUNTER_SHOUT_MS = 3_000;
 
-export type HunterChipTone = 'lost-you' | 'closing' | 'intel';
-
-export interface HunterChipView {
-  readonly label: string;
-  readonly tone: HunterChipTone;
-  /** The radio mast's line, under whatever the chip was already saying. */
-  readonly detail?: string;
-}
-
 /** What the radio mast knows. Mirrors `HunterIntel` in `../world/hunter`. */
-export interface HunterChipIntel {
+export interface HunterReportIntel {
   readonly level: number;
   readonly teamSize: number;
   readonly next: { readonly level: number; readonly teamSize: number; readonly inMs: number } | null;
 }
 
-export interface HunterChipInput {
-  /** The rival hunting this raid, as their name is printed: `BLUE`. Absent reads `HUNTER`. */
+/**
+ * What Oak's radio is told about the hunter (`hunterRadioLines`). The raid
+ * screen used to carry it in a red chip under the clock; the captain took the
+ * chip away (28 Nov 2026), and every fact on it is said here instead.
+ */
+export interface HunterReportInput {
+  /** The rival hunting this raid, as their name is printed: `BLUE`. Absent reads `The hunter`. */
   readonly who?: string;
   /**
    * For `HUNTER_SHOUT_MS` after the hunter arrives: whether it has just arrived
-   * or come back for the enrage - or, after a hunter of the pack gives up on
-   * the player, that it has lost them.
+   * or come back for the enrage - or heard a fight, or, after a hunter of the
+   * pack gives up on the player, that it has lost them.
    */
   readonly shout?: 'arrived' | 'back' | 'lost' | 'heard' | null;
   /** True while an escape is still holding the hunter off the trail. */
@@ -210,194 +165,107 @@ export interface HunterChipInput {
   readonly searchRemainingMs?: number;
   /** Steps between the player and the hunter, or null when it is elsewhere. */
   readonly distance: number | null;
-  /** Compass letters from the player toward the hunter, e.g. `NW`. */
+  /** Which way it is from the player, in the radio's words: `to the north-west`. */
   readonly direction: string;
   /**
    * True while the player is under a roof and the hunter is chasing a sighting
-   * that is no longer true (`interiors.ts`). It outranks the distance warning:
-   * how near the hunter is matters less than the fact that it does not know
-   * where you are, which is the whole reason to be standing in a cave.
+   * that is no longer true (`interiors.ts`). It outranks the distance: that it
+   * does not know where you are is the whole reason to be standing in a cave.
    */
   readonly offTheScent?: boolean;
-  /**
-   * Past 0:00: the hunter sent for the player is counted down from wherever it
-   * is, not only once it is near, so the last fifteen seconds read as a race.
-   */
+  /** Past 0:00: the hunter sent for the player is said wherever it is, not only once it is near. */
   readonly enraged?: boolean;
   /**
    * How long the grass the player stands in still gives them away, round a
-   * fight a hunter heard (`HunterPack.trampledLeftMs`): the chip counts it
-   * down, so the rule is on screen rather than a thing to guess (the critic's
-   * second pass, 26 Nov 2026).
+   * fight a hunter heard (`HunterPack.trampledLeftMs`).
    */
   readonly heardLeftMs?: number | null;
   /**
    * Present only on a raid deployed from a base with the radio mast, and only
    * while there is still a hunter to report on.
    */
-  readonly intel?: HunterChipIntel;
+  readonly intel?: HunterReportIntel;
 }
 
-/** One hunter team in the fewest characters that still name it: `LV9 x2`. */
+/** One hunter team in the fewest characters that still name it: `LV9 x2` (the build screen's picture of the mast). */
 function hunterTeamLabel(team: { readonly level: number; readonly teamSize: number }): string {
   return `LV${team.level} x${team.teamSize}`;
 }
 
 /**
- * The mast's one line: the next team and when, or that this is the last.
- *
- * It is information and nothing else - it does not slow the hunter or soften
- * its team - so what it changes is routing: whether there is time for one more
- * stop before the fight waiting outside gets worse.
+ * The mast's report in the fewest characters: the next team and when, or that
+ * this is the last. The build screen draws it as the picture of what the mast
+ * does (`ui/workshopEffect.ts`).
  */
-export function hunterIntelLine(intel: HunterChipIntel): string {
+export function hunterIntelLine(intel: HunterReportIntel): string {
   return intel.next === null
     ? 'FINAL TEAM'
     : `${hunterTeamLabel(intel.next)} IN ${formatRaidClock(intel.next.inMs)}`;
 }
 
-/**
- * Null means show nothing.
- *
- * The old HUD only ever spoke about the hunter after an escape, so a hunter
- * walking in from off screen was announced once in a dialogue box and then went
- * quiet. This shows it whenever it is actually near, and says which way.
- */
-export function hunterChipView(input: HunterChipInput): HunterChipView | null {
-  const view = hunterContactView(input);
-  if (!input.intel) {
-    return view;
-  }
-  // With the mast the chip is never empty while a hunter is in the raid: when
-  // there is nothing nearer to say, it says who is coming. The mast's line
-  // rides under a contact warning rather than replacing it, because which way
-  // the hunter is matters more than what it is carrying.
-  return view
-    ? { ...view, detail: `${hunterTeamLabel(input.intel)}, ${hunterIntelLine(input.intel)}` }
-    : {
-      label: `${input.who ?? 'HUNTER'} ${hunterTeamLabel(input.intel)}`,
-      tone: 'intel',
-      detail: hunterIntelLine(input.intel),
-    };
+function teamWords(team: { readonly level: number; readonly teamSize: number }): string {
+  return `${team.teamSize} Pokémon leading at Lv ${team.level}`;
 }
 
-function hunterContactView(input: HunterChipInput): HunterChipView | null {
+/**
+ * What Oak says of the hunter when the player calls him (O): where it is and
+ * what it is doing, and with the radio mast, what it is carrying and when the
+ * next, stronger team lands. Empty when there is nothing to say - a raid with
+ * no hunter, or one already beaten.
+ *
+ * The contact comes first and is one sentence, in the order the chip used to
+ * rank it: an escape still holding, a roof between, a hunter that just gave
+ * up, heard a fight, or arrived, then how near it is, and last the grass that
+ * still gives the player away. Without the mast, a hunter nowhere near is
+ * said as plainly as one that is.
+ *
+ * The mast's sentence is information and nothing else - it does not slow the
+ * hunter or soften its team - so what it changes is routing: whether there is
+ * time for one more stop before the fight waiting outside gets worse.
+ */
+export function hunterRadioLines(input: HunterReportInput): readonly string[] {
+  const contact = hunterContactLine(input);
+  const intel = input.intel;
+  if (!intel) {
+    return [contact ?? 'No hunter is on your trail.'];
+  }
+  const who = input.who ?? 'the hunter';
+  const next =
+    intel.next === null
+      ? 'That is their final team.'
+      : `Their next team is ${teamWords(intel.next)}, in ${formatRaidClock(intel.next.inMs)}.`;
+  const mast = `The radio mast hears ${who} with ${teamWords(intel)}. ${next}`;
+  return contact ? [`${contact} ${mast}`] : [mast];
+}
+
+function hunterContactLine(input: HunterReportInput): string | null {
+  const who = input.who ?? 'The hunter';
   if (input.searching) {
-    // The subject of this chip is the hunter, not the player. `OFF TRAIL` named
-    // neither and read as a warning about where the player had wandered to, when
-    // what it counts down is how long the thing chasing them stays blind.
     const seconds = Math.max(0, Math.ceil((input.searchRemainingMs ?? 0) / 1_000));
-    return { label: `${input.who ?? 'HUNTER'} LOST YOU ${seconds}s`, tone: 'lost-you' };
+    return `${who} has lost you, for ${seconds} more ${seconds === 1 ? 'second' : 'seconds'}.`;
   }
   if (input.offTheScent === true) {
-    // Named for the hunter, as the line above it is: what the player wants to
-    // know standing in the dark is not where they are, it is that the thing
-    // outside is looking somewhere else.
-    return { label: `${input.who ?? 'HUNTER'} OFF THE SCENT`, tone: 'lost-you' };
+    return `${who} is off your scent while you are under this roof.`;
   }
-  const who = input.who ?? 'HUNTER';
-  // A getaway is said as plainly as an arrival: the chase is over, and which
-  // hunter gave up is what the player wants to read in the moment it does.
   if (input.shout === 'lost') {
-    return { label: `${who} LOST YOU`, tone: 'lost-you' };
+    return `${who} has lost you.`;
   }
-  // The shout outranks the distance (the hunter arrives inside it) but not the
-  // two lines above, which are only true after it has been fled or lost.
   if (input.shout === 'heard') {
-    return { label: `${who} HEARD THAT`, tone: 'closing' };
+    return `${who} heard that fight!`;
   }
-  if (input.shout) {
-    return { label: input.shout === 'back' ? `${who} IS BACK` : `${who} ON YOUR TAIL`, tone: 'closing' };
+  if (input.shout === 'back') {
+    return `${who} is back!`;
   }
-  if (input.distance === null || (input.distance > HUNTER_ALERT_DISTANCE && input.enraged !== true)) {
-    // Nobody near, but the grass here still gives the player away.
-    if (input.heardLeftMs !== undefined && input.heardLeftMs !== null) {
-      return { label: `${who} HEARD THAT ${formatRaidClock(input.heardLeftMs)}`, tone: 'closing' };
-    }
-    return null;
+  if (input.shout === 'arrived') {
+    return `${who} is on your tail!`;
   }
-  // In the prize chip's words (`SE · 7 STEPS`), so two chips one above the other
-  // read the same way (critic's second pass, 26 Nov 2026).
-  return { label: `${who} · ${input.direction} · ${input.distance} ${input.distance === 1 ? 'STEP' : 'STEPS'}`, tone: 'closing' };
-}
-
-// ---------------------------------------------------------------------------
-// The prize chip
-// ---------------------------------------------------------------------------
-
-/**
- * What the map is holding that a raid could be *for*, once the player has seen
- * it: the thing's own name, which way it lies, and how many steps it is.
- *
- * Why it is a chip and not only a caption. A caption is drawn over the map and
- * only while its subject is on screen, so the moment a player turns away from a
- * Fire Stone the game stops asking. That is exactly the wrong moment to stop
- * asking: the whole of greed is "I know it is back there, and my clock is
- * running", and a decision that is only offered once is not a decision, it is a
- * reflex. So the chip is the caption's memory - it appears the first frame the
- * prize is in view and stays for the rest of the raid, counting the steps back
- * to it, until it is picked up or the raid ends.
- *
- * It is never shown for a prize that has not been seen. The dark on the drop-in
- * map is the same rule: a vast map is built so that finding out what is in it
- * costs something, and a HUD that named every rarity at 0:00 would hand that
- * over for nothing.
- */
-export interface PrizeChipInput {
-  /** What the find is called, as the item catalogue names it. */
-  readonly name: string;
-  /** The item it is, for its icon on the chip. */
-  readonly itemId?: string;
-  /** Compass letters from the player toward it, e.g. `SE`. */
-  readonly direction: string;
-  /** Steps between the player and it. */
-  readonly distance: number;
-  /**
-   * The squares it needs, when the pack as it stands would not take it. Said
-   * before the walk rather than on arrival: a prize that cannot go in is a
-   * choice of what to put down, and that is made best from where you stand.
-   */
-  readonly noRoomSquares?: number;
-}
-
-export interface PrizeChipView {
-  readonly label: string;
-  /** The item it is, for its icon on the chip. */
-  readonly itemId?: string;
-  /** The line under it: which way, and how far - `SE · 7 STEPS`. */
-  readonly detail: string;
-  /** A third line, when it would not go in: how much room to make. */
-  readonly room?: string;
-}
-
-/**
- * Null means show nothing - nothing seen yet, or it is already in the pack.
- *
- * Two lines rather than one, because the two halves are read at different
- * moments: the name is what the player is deciding about and the distance is
- * what they are deciding it against, and squeezing them onto one line put the
- * number where the eye goes last.
- */
-export function prizeChipView(input: PrizeChipInput | null): PrizeChipView | null {
-  if (input === null) {
-    return null;
+  if (input.distance !== null && (input.distance <= HUNTER_ALERT_DISTANCE || input.enraged === true)) {
+    return `${who} is closing in, ${input.direction}, ${input.distance} ${input.distance === 1 ? 'step' : 'steps'} away!`;
   }
-  return {
-    label: input.name.toUpperCase(),
-    ...(input.itemId === undefined ? {} : { itemId: input.itemId }),
-    // The way first, as the objective chip says it ("STAKE 3: N"), then how
-    // far with its unit: a bare "SE 7" read as a grid reference.
-    detail: `${input.direction} · ${input.distance} ${input.distance === 1 ? 'STEP' : 'STEPS'}`,
-    ...(input.noRoomSquares === undefined
-      ? {}
-      : {
-          // Which room, and where it is made: a bare "NO ROOM: NEEDS 4 SQUARES"
-          // left a newcomer asking room in what, and squares of what (the
-          // captain, 26 Nov 2026). The PACK is where the squares are, and B
-          // opens it, as the bar along the bottom says.
-          room: `PACK FULL: NEEDS ${input.noRoomSquares} ${input.noRoomSquares === 1 ? 'SQUARE' : 'SQUARES'} · ${keyHint('B', 'PACK')}`,
-        }),
-  };
+  if (input.heardLeftMs !== undefined && input.heardLeftMs !== null) {
+    return `The grass here still gives you away to ${who} for ${formatRaidClock(input.heardLeftMs)}.`;
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -486,8 +354,8 @@ export interface FriendChipInput {
  * a line each (a room holds four, so at most three).
  *
  * It answers the one question a vast map asks of players raiding together -
- * where did they go - in the hunter chip's own words (a name, a heading, how
- * far), and says the moment one of them leaves, whichever way they went: an
+ * where did they go - in a name, a heading and how
+ * far, and says the moment one of them leaves, whichever way they went: an
  * exit, a loss and a closed tab all look the same from here, and all mean the
  * raid carries on. While nobody else is in, it is the room's code, which is
  * the thing to read out to a friend. While the room is not answering, that

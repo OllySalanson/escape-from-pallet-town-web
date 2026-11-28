@@ -102,7 +102,7 @@ describe("a new save's first raid", () => {
     for (const line of FIRST_RAID_BRIEFING) {
       expect(line.length).toBeLessThanOrEqual(120);
     }
-    expect(FIRST_RAID_BRIEFING.join(' ')).toMatch(/gold arrow/);
+    expect(FIRST_RAID_BRIEFING.join(' ')).toMatch(/compass/);
     expect(FIRST_RAID_BRIEFING.join(' ')).toMatch(/clock/);
     expect(FIRST_RAID_BRIEFING.join(' ')).toMatch(/pack is lost/);
   });

@@ -48,7 +48,7 @@ try {
   // What the arrow is doing, on either build: `main` keeps the mark itself in the cache.
   const way = () =>
     page.evaluate(`(() => { const w = ${world}; w.raidWay?.(); const c = w.wayCache; const mark = c && 'mark' in c ? c.mark : c;
-      const prize = w.raidHud?.prizeText; const room = w.raidHud?.prizeRoomText; return { out: mark?.out ?? null, target: mark ? { x: (mark.target.x - 8) / 16, y: (mark.target.y - 8) / 16 } : null, cue: w.objectiveCue, prize: prize?.visible ? [String(prize.text), room?.visible ? String(room.text) : ''].filter(Boolean).join(' / ').replace(/\\n/g, ' / ') : '' }; })()`);
+      return { out: mark?.out ?? null, target: mark ? { x: (mark.target.x - 8) / 16, y: (mark.target.y - 8) / 16 } : null, cue: c?.cue ?? w.objectiveCue }; })()`);
   const said = () => page.evaluate(`String(${base}.dialogBox.textObject?.text ?? '').replace(/\\n/g, ' ')`);
 
   /** A fresh game, the save edited, and back in through CONTINUE. */
@@ -115,12 +115,11 @@ try {
     const stakeAt = await page.evaluate(`(() => { const p = ${world}.lootForCurrentMap().find((l) => l.id.endsWith('/stake')).position; return { x: p.x, y: p.y }; })()`);
     const atStake = (mark) => mark.target?.x === stakeAt.x && mark.target?.y === stakeAt.y;
     check('a stake the pack cannot take never holds the arrow', !atStake(full), JSON.stringify(full));
-    check('the prize chip says how much room it needs', /PACK FULL: NEEDS \d+ SQUARES/.test(full.prize), full.prize);
     await page.evaluate(`(() => { const w = ${world}; for (const filler of ['potion', 'linen-roll', 'mooring-rope', 'lamp-oil', 'cable-coil', 'radio-valve']) while (w.bag.count(filler) > 0 && !(w.bag.fits('parts-crate', 2) || w.bag.tidyWouldFit('parts-crate', 2))) w.bag.remove(filler, 1); })()`);
     await step(12);
     const room = await way();
     await shot('stake-room-made');
-    check('room made, the chip stops asking for it', !/PACK FULL/.test(room.prize), JSON.stringify(room));
+    console.log(`room made: ${JSON.stringify(room)}`);
   }
 
   if (wanted('job')) {
@@ -142,7 +141,7 @@ try {
     const stops = await page.evaluate(`(${world}.runSession.plan.contract?.markers ?? []).map((m) => ({ ...m.position, cue: m.cue }))`);
     await shot('job-arrow');
     const atStop = job.target && stops.some((stop) => stop.x === job.target.x && stop.y === job.target.y);
-    check('the gold arrow goes to the job the chip names', atStop && stops.some((stop) => job.cue.startsWith(stop.cue)), `${JSON.stringify(job)} stops ${JSON.stringify(stops)}`);
+    check('the compass goes to the job the way names', atStop && stops.some((stop) => job.cue.startsWith(stop.cue)), `${JSON.stringify(job)} stops ${JSON.stringify(stops)}`);
   }
 
   if (wanted('joy')) {

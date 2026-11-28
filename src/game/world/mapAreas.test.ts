@@ -7,7 +7,7 @@ import { gateKey } from './gates';
 import { collisionBlocker, findHunterPursuitPath, findHunterSpawnTile } from './hunter';
 import { composeMapFile, doorwayOf } from './mapAreas';
 import { doorwayTowards, keptRouteFields, nearestByWalk, ROUTE_FIELDS_KEPT, stepsTowards, wayTowards } from './areaRoutes';
-import { hunterChipView } from '../scenes/raidHud';
+import { hunterRadioLines } from '../scenes/raidHud';
 import {
   buildPlayerMap,
   doorFront,
@@ -274,18 +274,18 @@ describe('a map with the inside of a building', () => {
     const world = getWorldMap(map.id);
     // The player has just come in and stands on the mat; the hunter is a tile
     // off the doorstep outside. Straight along the grid that is the width of
-    // the dark the room is laid past, and the chip said nothing.
+    // the dark the room is laid past, and the hunter chip said nothing.
     const mat = { x: 33 + 5, y: 7 };
     const hunter = { x: FRONT.x, y: FRONT.y + 1 };
     expect(Math.abs(hunter.x - mat.x) + Math.abs(hunter.y - mat.y)).toBeGreaterThan(8);
     const steps = stepsTowards(world, mat, hunter);
     expect(steps).toBe(2);
-    const chip = hunterChipView({
+    const radio = hunterRadioLines({
       searching: false,
       distance: steps,
-      direction: 'S',
+      direction: 'to the south',
     });
-    expect(chip?.label).toBe('HUNTER · S · 2 STEPS');
+    expect(radio).toEqual(['The hunter is closing in, to the south, 2 steps away!']);
   });
 
   it('names the contract stop nearest the room by the walk out through its door', () => {

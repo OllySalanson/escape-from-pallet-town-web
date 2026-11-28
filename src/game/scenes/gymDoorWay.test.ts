@@ -16,10 +16,10 @@ vi.mock('phaser', () => ({
   },
 }));
 
-/** What the gold arrow asks of the real scene near a gym. */
+/** What the compass asks of the real scene near a gym. */
 interface Driven {
   gymDoorNear(): { readonly cue: string; readonly tile: { readonly x: number; readonly y: number } } | undefined;
-  leaderHere(): string | undefined;
+  leaderHere(): { readonly cue: string; readonly tile: { x: number; y: number } } | undefined;
 }
 
 /** CERULEAN GYM's door on GULL STRAND, pressed up from the tile below it. */
@@ -57,7 +57,7 @@ function standingAt(
   return scene as unknown as Driven;
 }
 
-describe('the gold arrow at the next gym', () => {
+describe('the compass at the next gym', () => {
   it('turns to the door once it is a few steps off, and leads to the doorstep', () => {
     // Seven of tester 3's sessions hunted for CERULEAN GYM's door under a
     // caption that shows along the whole front (AI playtest, 22 Nov 2026).
@@ -103,8 +103,10 @@ describe('the gold arrow at the next gym', () => {
     // led a friend to the door and then pointed back out to the nearest exit
     // (persona playtest, 23 Nov 2026).
     const inside = { x: 392, y: 380 };
-    expect(standingAt(inside, [MISTY_BOSS_ID], 'no job').leaderHere()).toBe('KOGA: N');
-    expect(standingAt(inside, [MISTY_BOSS_ID], 'job').leaderHere()).toBe('KOGA: N');
+    // The compass points at KOGA across the room.
+    expect(standingAt(inside, [MISTY_BOSS_ID], 'no job').leaderHere()?.cue).toBe('KOGA: N');
+    expect(standingAt(inside, [MISTY_BOSS_ID], 'job').leaderHere()?.cue).toBe('KOGA: N');
+    expect(standingAt(inside, [MISTY_BOSS_ID], 'job').leaderHere()?.tile.y).toBeLessThan(inside.y);
     // Beaten on this raid, or the gym already won: nothing to name.
     expect(standingAt(inside, [MISTY_BOSS_ID], 'no job', [KOGA_BOSS_ID]).leaderHere()).toBeUndefined();
     expect(standingAt(inside, [MISTY_BOSS_ID, KOGA_BOSS_ID], 'no job').leaderHere()).toBeUndefined();

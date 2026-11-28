@@ -10,7 +10,8 @@ import { formatRecoveryClock, recoveryPrices } from '../hub/recovery';
  * look: explain with pictures, not text).
  *
  * Each picture is made of what the raid itself shows: the radio mast's is the
- * hunter chip the HUD prints with the mast up (`hunterIntelLine`), a locker's
+ * hunter's team and the next one, as Oak's radio hears them, in the fewest
+ * characters (`hunterIntelLine`), a locker's
  * is THE LOCKER's own squares with the new ones in gold, a healing machine's is
  * the raid clock a revive costs.
  */
@@ -40,7 +41,7 @@ function clock(time: string, tone: '' | 'is-good' = ''): string {
 export function workshopEffectPicture(upgradeId: string): string {
   switch (upgradeId) {
     case 'radio-mast':
-      // The chip the HUD prints with the mast up, in its own words.
+      // What the radio hears with the mast up, as short as it goes.
       return `<span class="ws-chip">${iconMarkup('radio-mast', 'Radio mast')}<span>HUNTER LV6 x2</span><span class="ws-arrow" aria-hidden="true"></span><b>${hunterIntelLine({ level: 6, teamSize: 2, next: { level: 9, teamSize: 3, inMs: 80_000 } })}</b></span>`;
     case 'beacon':
       // It opens at half the clock (`BEACON_UNLOCK_SHARE`): "LATE" sold it as later than it is.

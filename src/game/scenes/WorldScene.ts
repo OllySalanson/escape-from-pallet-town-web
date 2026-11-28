@@ -204,7 +204,7 @@ import { flashScreen } from '../ui/screenFlash';
 import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
 import { rollEncounter, type WildEncounter } from '../world/wildEncounters';
 import { tableForStep } from '../world/arrowRoutes';
-import { raidArrowPhase } from '../world/raidArrow';
+import { aheadAlongWalk, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, type CompassMode, type CompassView } from '../world/raidCompass';
 import { caughtLegends, legendCaught } from '../world/legends';
 import {
   NOT_EVEN_A_NIBBLE,
@@ -284,7 +284,7 @@ import { RunPhase } from '../run/RunManager';
 import { formatRaidClock } from '../run/raidClock';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
 import { clearRaidResumeWriter, elsewhereFacts, RAID_RESUME_EVERY_MS, setRaidResumeWriter, writeRaidResume } from '../run/raidResume';
-import { compassBearing } from '../world/bearing';
+import { compassBearing, compassWord } from '../world/bearing';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
 import { clearPackRoomForPokemon, packFullForPokemonLine, syncPackCargo } from '../run/raidCargo';
 import {
@@ -345,7 +345,6 @@ import { advanceCalls, NO_CALL, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
 import { doorwayTowards, nearestByWalk, stepsTowards, wayTowards } from '../world/areaRoutes';
-import { RaidWayMark } from '../base/wayMark';
 import { aheadOnWalk } from '../world/raidStake';
 import { stepDistances } from '../world/mapStructure';
 import { districtAt, districtsForMap, weatherAt } from '../world/districts';
@@ -368,17 +367,13 @@ import { UI } from '../ui/uiPalette';
 import { spaceHint } from '../ui/hintLine';
 import {
   PLACE_PLATE_MS,
-  openRaidCue,
   HUNTER_SHOUT_MS,
-  hunterChipView,
-  objectiveChipLines,
+  hunterRadioLines,
   placePlateLine,
   weatherChipLine,
-  prizeChipView,
   friendChipLines,
   friendChipPing,
   placeApart,
-  type PrizeChipInput,
   raidClockAlertTier,
   raidClockView,
   raidLight,
@@ -464,7 +459,6 @@ import {
   layDroppedPiece,
   findName,
   lootRefusalLine,
-  squaresFindNeeds,
   prizeWords,
   stakeWayWords,
   prizesLeftBehind,
@@ -657,38 +651,35 @@ const CHEVRON_HEIGHT = 6;
  * clear of the gleam rather than through the middle of it - the same rule the
  * player's own chevron gets from `landingRect` below.
  */
-/** The way mark stands over the map and every figure, and under the chips. */
-const WAY_MARK_DEPTH = 90;
-/** How many walks to a tile the way mark keeps at once: the stake, the money, a way out or two. */
+/** How many walks to a tile the compass keeps at once: the stake, the money, a way out or two. */
 const WAY_FIELDS_KEPT = 6;
 
-/** Where the raid is going (`WorldScene.raidWay`): what the chip says of it, and the arrow. */
+/** Where the raid is going (`WorldScene.raidWay`): the compass's needle, and the same thing in words. */
 interface RaidWay {
-  /** The objective chip's line, when the way is a job or the stake; absent, the chip says the way out. */
-  readonly cue?: string;
-  /** Gold to the target, green (`out`) to a way out; null for no way. */
-  readonly mark: { readonly target: GridPosition; readonly aim: GridPosition; readonly out: boolean } | null;
   /**
-   * Whether the arrow is drawn for `mark` (`world/raidArrow.ts`): always on a
-   * new save's first raid, on a later one only for the way out in its last
-   * thirty seconds. The way is worked out either way, for the chip, Oak and the
-   * easier walk through the busiest grass (`stepShortensArrowWalk`).
+   * The way in the words the job chip once said ('STAKE 3: N'), for drivers
+   * and tests (`describeForTest`); nothing on the raid screen says it now.
    */
-  readonly shown: boolean;
-  /** Whether this is the arrow come back for the way out on a later raid, which arrives with a pop (`settleWayMark`). */
-  readonly returned?: true;
-  /** The stake, when it is what the arrow is after: Oak's radio names it too (`ObjectiveGuideContext.stake`). */
+  readonly cue?: string;
+  /**
+   * What the compass points at (`target`), the tile a step along the walk there
+   * (`aim`), and the tile a few steps along it that the needle is aimed at
+   * (`lead`, `world/raidCompass.ts`), each in world pixels at a tile's centre;
+   * `out` is the way out, drawn green. Null for a dial with nothing to point at.
+   */
+  readonly mark: { readonly target: GridPosition; readonly aim: GridPosition; readonly lead: GridPosition; readonly out: boolean } | null;
+  /** The stake, when it is what the compass is after: Oak's radio names it too (`ObjectiveGuideContext.stake`). */
   readonly stake?: WorldLoot;
-  /** Whether the arrow is after the next gym's door, which Oak's radio then leads with (`ObjectiveGuideContext.gymLeads`). */
+  /** Whether the compass is after the next gym's door, which Oak's radio then leads with (`ObjectiveGuideContext.gymLeads`). */
   readonly gym?: true;
 }
 
-/** How near the next gym's door, in walking steps, the gold arrow turns to it (`gymDoorNear`). */
+/** How near the next gym's door, in walking steps, the compass turns to it on a raid with a job (`gymDoorNear`). */
 const GYM_DOOR_NEAR_STEPS = 10;
 
-const NO_WAY: RaidWay = { mark: null, shown: false };
+const NO_WAY: RaidWay = { mark: null };
 
-/** Where a carried job sends the player: the chip's line, and the tile the arrow is after, if it is on this map. */
+/** Where a carried job sends the player: the way in words, and the tile the compass is after, if it is on this map. */
 interface JobWay {
   readonly cue: string;
   readonly tile?: GridPosition;
@@ -784,7 +775,7 @@ const LABEL_TONES: Readonly<
   boat: { fill: 0x0c2a4a, border: 0x7dd3fc, ink: '#e0f2fe' },
   route: { fill: 0x3a2408, border: 0xf1bf63, ink: '#fef3c7' },
   // A trainer's watch is the one caption that is a threat rather than a place,
-  // so it borrows the hunter chip's red rather than the sealed exit's.
+  // so it borrows the alarm red rather than the sealed exit's.
   watch: { fill: 0x3f1220, border: 0xf87171, ink: '#ffe4e6' },
   // A boss-held gate is iron: neither an exit's red nor a threat's. Once it is
   // open it fades to the quietest caption on the map - it is a fact about the
@@ -855,7 +846,7 @@ const SPOTTED_MARK = 0xdc2626;
 const BAG_MARK_LIGHT = 0xe0a05a;
 const BAG_MARK_LEATHER = 0xb8743a;
 const BAG_MARK_BUCKLE = 0xf0d890;
-/** The question in a hunter's "?" while it looks for you: the green the chip says LOST YOU in. */
+/** The question in a hunter's "?" while it looks for you: the green the hunter chip once said LOST YOU in. */
 const SEARCH_MARK = 0x3f8f3a;
 /**
  * The dialogue frame keeps the authored size it was written for and is centred
@@ -1143,19 +1134,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The nearest open exit the chip names, and what it was asked for (`nearestExitCue`). */
   private exitCue: { readonly label: string; readonly heading: string; readonly position: GridPosition } | undefined;
   private exitCueKey = '';
-  /** What shows the way (`settleWayMark`), and what it has worked out so far. */
-  private raidWayMark: RaidWayMark | undefined;
-  private wayMarkMs = 0;
+  /** Where the raid is going, as it was last worked out (`raidWay`). */
   private wayCache: RaidWay = NO_WAY;
-  /** Whether the step under way goes onto the tile the gold arrow aims at (`world/arrowRoutes.ts`). */
+  /**
+   * What the compass last pointed at - the job or the way out - and when it
+   * changed, on the scene's clock, for the needle's spin (`raidCompassView`).
+   * Rebuilt with the scene, so a fight's return is not a switch.
+   */
+  private compassMode: CompassMode | undefined;
+  private compassSwitchedAtMs: number | null = null;
+  /** Whether the step under way goes onto the tile the compass aims at (`world/arrowRoutes.ts`). */
   private stepFollowsArrow = false;
   private wayCacheKey = '';
   /** The pack the way was last worked out against: a battle can hand back another. */
   private wayBag: Bag | undefined;
-  /** Whether each prize the chip asked about would go in, for the pack as it stands (`noRoomFor`). */
-  private roomAnswers:
-    | { readonly bag: Bag; readonly revision: number; readonly squares: Map<string, number | undefined> }
-    | undefined;
   private wayFieldsGrid: readonly (readonly boolean[])[] | undefined;
   private readonly wayFields = new Map<string, readonly Int32Array[]>();
   /** The collision the cue was walked over: a door opened mid-raid rebuilds it. */
@@ -1192,10 +1184,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * their own key opens - read once per map (`barredExitAt`).
    */
   private barredExits: { readonly mapId: string; readonly points: readonly ExtractionPoint[] } | undefined;
-  /**
-   * Rare finds this raid has laid eyes on, by loot id. The prize chip keeps
-   * asking about these for the rest of the raid - see `prizeChipView`.
-   */
+  /** Rare finds this raid has laid eyes on, by loot id, for the result screen's left-behind line (`prizesLeftBehindNow`). */
   private readonly seenPrizeIds = new Set<string>();
   private readonly lootSprites = new Map<string, Phaser.GameObjects.Image>();
   /** A rare find's caption, so picking it up takes the writing with it. */
@@ -1419,11 +1408,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private huntRoleWas: HuntRole = 'solo';
   /** The "!" over each hunter of the pack that has just seen the player, and when it went up. */
   private packMarks = new Map<string, { readonly mark: Phaser.GameObjects.Graphics; readonly atMs: number }>();
-  /** The rival who last shouted, so the chip names the hunter that saw you. */
+  /** The rival who last shouted, so the radio names the hunter that saw you. */
   private packShouter: PackHunter | null = null;
-  /** The hunter that last gave up on the player, and when, so the chip can say so. */
+  /** The hunter that last gave up on the player, and when, so the radio can say so. */
   private packLost: { readonly hunter: PackHunter; readonly atMs: number } | null = null;
-  /** When the patch's keeper last heard a fight and set off to look (`HunterPack.heardFight`), so the chip can say so. */
+  /** When the patch's keeper last heard a fight and set off to look (`HunterPack.heardFight`), so the radio can say so. */
   private packHeard: { readonly atMs: number } | null = null;
   /** The "?" over each hunter of the pack looking about for the player where it lost them. */
   private packSearchMarks = new Map<string, Phaser.GameObjects.Graphics>();
@@ -1543,7 +1532,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wayCache = NO_WAY;
     this.wayCacheKey = '';
     this.wayBag = undefined;
-    this.roomAnswers = undefined;
+    this.compassMode = undefined;
+    this.compassSwitchedAtMs = null;
     this.wayFields.clear();
     this.wayFieldsGrid = undefined;
     this.packReseated = false;
@@ -2062,7 +2052,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.animateExitRides();
     this.drawHunterPack();
     this.settleHeadMark();
-    this.settleWayMark(deltaMs);
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(deltaMs);
     this.tendFigureGlints(deltaMs);
@@ -3892,7 +3881,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         text: marker.label,
         tone: LABEL_TONES.contract,
         depth: atRow(CAPTION_BAND, marker.position.y),
-        // The objective chip already names this stop and its bearing every
+        // The compass already points at this stop and its bearing every
         // frame, so the window over it is only for arriving at.
         speech: { voice: 'name', tiles: [marker.position] },
       });
@@ -4091,7 +4080,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * Seeing is the camera's view rather than the survey disc: the survey is what
    * the drop-in map lights and is deliberately tighter than a screen, and a
    * prize the player has looked straight at but not walked within four tiles of
-   * is exactly the case the chip exists for.
+   * is one the result screen counts as left behind.
    */
   private notePrizesInView(): void {
     if (!this.isLootAvailable()) {
@@ -4132,66 +4121,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.seenPrizeIds,
       this.collectedLootIds,
     );
-  }
-
-  /**
-   * The nearest prize this raid has seen and not picked up, for the chip - or
-   * null, which is most raids.
-   */
-  private prizeInMind(): PrizeChipInput | null {
-    // While the first raid's catch is the one job, its chip is the one thing
-    // to read: a ₽10 and a bearing beside CATCH THE PIDGEY was a second sum and
-    // a second heading nobody had explained (the critic's fourth pass).
-    if (!this.isLootAvailable() || this.firstCatchFigure()) {
-      return null;
-    }
-    let nearest: { readonly loot: WorldLoot; readonly steps: number } | null = null;
-    const visible = getVisibleLoot(this.lootForCurrentMap(), true, this.collectedLootIds);
-    // A stake the pack would refuse is named ahead of anything nearer: the arrow
-    // has let it go (`raidWay`), and how much room it needs is the one decision
-    // left about it, made best before the walk rather than on arrival.
-    const refused = visible.find((loot) => isStake(loot) && this.seenPrizeIds.has(loot.id) && this.noRoomFor(loot) !== undefined);
-    for (const loot of refused ? [refused] : visible) {
-      if (!this.seenPrizeIds.has(loot.id)) {
-        continue;
-      }
-      const steps = stepsTowards(this.currentMap, this.currentTile, loot.position);
-      if (nearest === null || steps < nearest.steps) {
-        nearest = { loot, steps };
-      }
-    }
-    if (nearest === null) {
-      return null;
-    }
-    const noRoom = this.noRoomFor(nearest.loot);
-    return {
-      name: prizeWords(nearest.loot),
-      itemId: nearest.loot.itemId,
-      direction: this.headingTo(nearest.loot.position),
-      distance: nearest.steps,
-      ...(noRoom === undefined ? {} : { noRoomSquares: noRoom }),
-    };
-  }
-
-  /**
-   * The squares a piece needs when the pack as it stands would not take it,
-   * else undefined. A whole packing to answer, so it is asked again only when
-   * the pack or the piece has changed.
-   */
-  private noRoomFor(loot: WorldLoot): number | undefined {
-    if (this.roomAnswers?.bag !== this.bag || this.roomAnswers.revision !== this.bag.revision) {
-      this.roomAnswers = { bag: this.bag, revision: this.bag.revision, squares: new Map() };
-    }
-    const known = this.roomAnswers.squares;
-    if (!known.has(loot.id)) {
-      known.set(
-        loot.id,
-        this.bag.wouldTakeFind(loot.itemId, loot.quantity)
-          ? undefined
-          : squaresFindNeeds(loot.itemId, loot.quantity, this.bag.count(loot.itemId)),
-      );
-    }
-    return known.get(loot.id);
   }
 
   private createPois(): void {
@@ -6676,8 +6605,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.raidHud = new RaidHud(this);
     this.hunterGlow = new HunterEdgeGlow(this);
     this.searchPanel = new SearchPanel(this);
-    // A scene under test has no textures to paint it with, and nothing to look at it.
-    this.raidWayMark = typeof this.textures?.createCanvas === 'function' ? new RaidWayMark(this, WAY_MARK_DEPTH, prefersReducedMotion()) : undefined;
     this.noteDistrict(this.arrivedFromBattle);
     this.surveyGround();
     this.refreshRunTimerHud();
@@ -6931,16 +6858,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                     ...(this.currentMap.id === session.plan?.contract?.mapId ? { tile: tileOf(marker.position) } : {}),
                   }))
                 : [],
-              // The mark is in world pixels, at a tile's centre. Only an arrow
-              // drawn is told: a later raid's is away until its last thirty seconds.
-              way: way.mark && way.shown
+              // What the compass points at, in tiles; the mark is in world pixels, at a tile's centre.
+              way: way.mark
                 ? {
                     cue: way.cue ?? null,
                     toward: { x: Math.floor(way.mark.target.x / TILE_SIZE), y: Math.floor(way.mark.target.y / TILE_SIZE) },
-                    // The tile ahead on the walk there, which the arrow aims at: reachable on foot
-                    // even when the target is through a door.
+                    // The tile ahead on the walk there: reachable on foot even when the target is through a door.
                     next: { x: Math.floor(way.mark.aim.x / TILE_SIZE), y: Math.floor(way.mark.aim.y / TILE_SIZE) },
                     out: way.mark.out,
+                    // The point of the compass's sixteen the needle is drawn at (0 is north).
+                    needle: compassPoint(this.currentTile, { x: Math.floor(way.mark.lead.x / TILE_SIZE), y: Math.floor(way.mark.lead.y / TILE_SIZE) }),
                   }
                 : way.cue
                   ? { cue: way.cue }
@@ -7093,13 +7020,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     const snapshot = manager.snapshot();
-    // The chip says what the gold arrow is after, so the two never disagree (`raidWay`).
-    const navigationCue = this.raidWay().cue
-      ?? session.objectives.find((objective) => !objective.progress(snapshot).complete)?.description
-      ?? openRaidCue(
-        { items: snapshot.foundItems.length, pokemon: snapshot.caughtPokemon.length },
-        this.nearestExitCue(),
-      );
     // The plate's time is reading time. A raid opens on its briefing, and a
     // plate that ran out behind that box had named the Landing to nobody.
     if (deltaMs > 0 && !this.dialogBox.visible) {
@@ -7146,47 +7066,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
             isDawn(new Date()),
           ),
         ),
-        // The job and the find in mind are said only while the player looks
-        // (`objectiveChipLines`): the clock is the one chip always up.
-        objectiveLines: objectiveChipLines(navigationCue, looking),
+        // Which way the raid is going, with no words, under the clock.
+        compass: this.raidCompassView(),
         place: placePlateLine(this.placeName, this.placePlateMs),
         // Read off the tile rather than remembered with the district name: the
         // chip and the fight that is about to start have to be reading the same
         // thing, and `transitionToBattle` reads the tile too. Said while the
         // player looks: rain is drawn falling (`ui/rainfall.ts`), and the fight says the rest.
         weather: looking ? weatherChipLine(this.currentWeather()) : null,
-        // What the raid could still be for. Null until something rare has
-        // actually been laid eyes on, which is most raids.
-        prize: looking ? prizeChipView(this.prizeInMind()) : null,
         friend: this.friendChip(),
         race: this.raceChip(),
         behind: this.figuresOnScreen(),
-        hunter: hunterChipView({
-          who: this.hunterRival().name,
-          shout: this.hunterShout(),
-          searching: this.hunterBlindMs() !== null,
-          searchRemainingMs: this.hunterBlindMs() ?? undefined,
-          distance: this.hunterStepsAway(),
-          direction: this.hunterBearing(),
-          enraged: manager.isEnraged,
-          heardLeftMs: isTallGrassInMap(this.currentMap, this.currentTile) ? (this.hunterPackHere()?.trampledLeftMs(this.currentTile) ?? null) : null,
-          offTheScent:
-            this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile),
-          // The radio mast reports on a hunter that is still coming or still
-          // here. One that has been beaten is out of the raid, and a line about
-          // its next team would be a warning about nothing.
-          ...(hasHunterIntel(session.workshopUpgrades) && !this.hunterState.defeated
-            ? {
-              intel: hunterIntelFor(
-                snapshot.elapsedMs,
-                snapshot.durationMs,
-                manager.isEnraged,
-                session.plan?.hunter,
-                this.party.pokemon,
-              ),
-            }
-            : {}),
-        }),
       },
       this.time.now,
       dialogOver,
@@ -7211,7 +7101,50 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.renderSearch();
   }
 
-  /** What the hunter chip shouts for a moment after the hunter arrives, or null. */
+  /**
+   * What Oak says of the hunter on the radio (`hunterRadioLines`): every fact
+   * the hunter chip under the clock used to carry - who, how near and which
+   * way, lost you or closing, the grass that still gives you away - and with
+   * the radio mast, the team it carries and when the next one lands. Said of
+   * whichever hunter is after the player, so a pack's or a hunter rival added
+   * later is reported with its own team (`hunterRival`). Nothing once the
+   * raid's hunter is beaten.
+   */
+  private hunterReport(): readonly string[] {
+    const session = this.runSession;
+    if (!session || this.hunterState.defeated) {
+      return [];
+    }
+    const manager = session.manager;
+    const snapshot = manager.snapshot();
+    const rival = this.hunterRival();
+    const hunter = this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position;
+    const bearing = hunter ? compassBearing(this.currentTile, wayTowards(this.currentMap, this.currentTile, hunter)) : null;
+    return hunterRadioLines({
+      who: rival.name,
+      shout: this.hunterShout(),
+      searching: this.hunterBlindMs() !== null,
+      searchRemainingMs: this.hunterBlindMs() ?? undefined,
+      distance: this.hunterStepsAway(),
+      direction: bearing ? `to the ${compassWord(bearing)}` : 'right here',
+      enraged: manager.isEnraged,
+      heardLeftMs: isTallGrassInMap(this.currentMap, this.currentTile) ? (this.hunterPackHere()?.trampledLeftMs(this.currentTile) ?? null) : null,
+      offTheScent: this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile),
+      ...(hasHunterIntel(session.workshopUpgrades) && session.plan?.hunter
+        ? {
+          intel: hunterIntelFor(
+            snapshot.elapsedMs,
+            snapshot.durationMs,
+            manager.isEnraged,
+            { ...session.plan.hunter, rivalId: rival.id },
+            this.party.pokemon,
+          ),
+        }
+        : {}),
+    });
+  }
+
+  /** What the radio says of the hunter for a moment after it arrives, hears a fight or gives up, or null (`HUNTER_SHOUT_MS`). */
   private hunterShout(): 'arrived' | 'back' | 'lost' | 'heard' | null {
     const pack = this.hunterPackHere();
     const lost = this.packLost;
@@ -7317,11 +7250,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
-  private hunterBearing(): string {
-    const hunter = this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position;
-    return hunter ? this.headingTo(hunter) : 'HERE';
-  }
-
   /**
    * Which way to go for a tile: straight at it, or on a map of several places
    * at the door the walk there goes through (`areaRoutes.ts`).
@@ -7335,8 +7263,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.raidHud = undefined;
     this.hunterGlow?.destroy();
     this.hunterGlow = undefined;
-    this.raidWayMark?.destroy();
-    this.raidWayMark = undefined;
     this.searchPanel?.destroy();
     this.searchPanel = undefined;
   }
@@ -8630,6 +8556,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       nextGym: this.nextGymHere(),
       ...this.hardHunterForGuide(),
       ...this.arrowForGuide(),
+      hunter: this.hunterReport(),
+      mast: hasHunterIntel(this.runSession.workshopUpgrades),
     });
     audioManager.play('menuOpen');
     this.player.stop();
@@ -8646,53 +8574,48 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The way, with no words (`base/wayMark.ts`): gold to where the raid is going
-   * and green to the way out (`raidWay`). Hidden while anything is being read,
-   * and on a later raid until its last thirty seconds (`world/raidArrow.ts`).
+   * The compass under the clock (`world/raidCompass.ts`): gold to where the
+   * raid is going and green to the way out (`raidWay`), its needle a few steps
+   * along the walk there. The moment it changes from one to the other the
+   * needle spins once round the dial and the rim lights, so the switch is seen
+   * without a word. Null with nowhere to point, and while anything is being read.
    */
-  private settleWayMark(deltaMs: number): void {
-    const mark = this.raidWayMark;
+  private raidCompassView(): CompassView | null {
+    const hidden = this.cutscene !== undefined || this.isWarping || this.runSession?.manager.phase !== RunPhase.InRun;
+    const mark = hidden ? null : this.raidWay().mark;
     if (!mark) {
-      return;
+      return null;
     }
-    this.wayMarkMs += deltaMs;
-    const hidden =
-      this.dialogBox.visible || this.cutscene !== undefined || this.isWarping || this.panelLean.covering > 0 || this.runSession?.manager.phase !== RunPhase.InRun;
-    const raidWay = hidden ? NO_WAY : this.raidWay();
-    const way = raidWay.shown ? raidWay.mark : null;
-    // The first frame a later raid's arrow is back for the way out, it pops, once
-    // a raid: the fight it may come back after rebuilds this scene, not the session.
-    const session = this.runSession;
-    if (way && raidWay.returned && session && !session.wayOutShown) {
-      session.wayOutShown = true;
-      mark.announce(this.wayMarkMs);
+    const mode: CompassMode = mark.out ? 'out' : 'job';
+    if (this.compassMode !== undefined && this.compassMode !== mode) {
+      this.compassSwitchedAtMs = this.time.now;
     }
-    // Clear of every caption on show: one is seated round the very thing it marks.
-    const captions = way ? this.worldLabels.flatMap((label) => label.shown() ?? []) : [];
-    const heel = this.partner?.standingTile();
-    mark.frame(
-      way,
-      { x: this.player.x + TILE_SIZE / 2, y: this.player.y + TILE_SIZE / 2 },
-      this.wayMarkMs,
-      captions,
-      heel ? { x: heel.x * TILE_SIZE + TILE_SIZE / 2, y: heel.y * TILE_SIZE + TILE_SIZE / 2 } : undefined,
-    );
+    this.compassMode = mode;
+    const point = compassPoint(this.currentTile, { x: Math.floor(mark.lead.x / TILE_SIZE), y: Math.floor(mark.lead.y / TILE_SIZE) });
+    const since = this.compassSwitchedAtMs === null ? null : this.time.now - this.compassSwitchedAtMs;
+    return {
+      mode,
+      point: point === null ? null : compassNeedlePoint(point, since, prefersReducedMotion()),
+      ...(since !== null && since < COMPASS_FLASH_MS ? { flash: true } : {}),
+    };
   }
 
   /**
-   * Where the raid is going, worked out once for the gold arrow and the
-   * objective chip alike, so the two can never send a player two ways. The
-   * six-character playtest of 1 Nov found both faults this closes: the chip named
-   * a job's stop or an exit while the arrow went off after money, and a stake the
+   * Where the raid is going, worked out once for the compass and Oak's radio
+   * alike, so the two can never send a player two ways. The six-character
+   * playtest of 1 Nov found the faults this closes, when the job chip and the
+   * gold arrow it was later replaced by each worked it out: the chip named a
+   * job's stop or an exit while the arrow went off after money, and a stake the
    * pack had refused kept the arrow on it until the clock ran out.
    *
    * A job carried on this raid is the way: stop by stop, then out by the exit
    * that banks it, because a job is what Oak's board and Bill's standing are paid
-   * in, and an arrow that walked past it hid the wider game from everybody who
-   * follows the arrow. With no job it is the stake, by the money on the way to it,
-   * for as long as the pack would take it and nobody is after the player; once
-   * it is taken, cannot go in, or is run from, it is the nearest way out. Worked
-   * out again only when the tile, the pack or the job has changed.
+   * in. With no job it is the next gym, or the stake, by the money on the way to
+   * it, for as long as the pack would take it and nobody is after the player;
+   * once it is taken, cannot go in, or is run from - or there is nothing else -
+   * it is the nearest way out, and on every raid in its last thirty seconds
+   * (`compassLeaving`). Worked out again only when the tile, the pack or the
+   * job has changed.
    */
   private raidWay(): RaidWay {
     if (!this.runSession || this.runSession.manager.phase !== RunPhase.InRun) {
@@ -8700,34 +8623,28 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const hunted = this.hunterPackHere()?.lead(this.currentTile) !== undefined;
     // At 0:00 the hunters are ENRAGED and there are 15 seconds to get out: no
-    // job, stake or gym can be finished in that, and the arrow kept pointing at
+    // job, stake or gym can be finished in that, and the arrow then kept pointing at
     // them - from one step beside WESTWARD ROAD it said STAKE 1: E, away from
     // the exit, while the red chip counted down (scenario loop, 23 Nov 2026).
     const enraged = this.runSession.manager.isEnraged;
-    // A later raid's arrow comes back only for its last thirty seconds, and
-    // then only for the way out, as the enrage's does (`world/raidArrow.ts`).
-    const arrow = raidArrowPhase({
-      firstRaid: this.runSession.plan?.stagedChase === true,
-      remainingMs: this.runSession.manager.remainingMs(),
-      enraged,
-    });
-    const leaving = enraged || arrow === 'way-out';
+    // In the last thirty seconds the compass is for the way out and nothing
+    // else, as it is through the enrage (`world/raidCompass.ts`).
+    const leaving = compassLeaving({ remainingMs: this.runSession.manager.remainingMs(), enraged });
     const exit = this.nearestExitCue();
     const contractSteps = this.runSession.manager.snapshot().contractSteps;
     const key = [
       this.currentMap.id,
       `${this.currentTile.x},${this.currentTile.y}`,
-      // The chevron keeps to the way the player is facing while that still shortens the walk (`aheadOnWalk`).
+      // The step ahead keeps to the way the player is facing while that still shortens the walk (`aheadOnWalk`).
       this.facing,
       hunted,
-      enraged,
-      arrow,
+      leaving,
       this.collectedLootIds.size,
       exit?.label,
       contractSteps.length,
       this.activatedPoiIds.size,
       this.bag.revision,
-      // The square's Pidgey walks about, and the arrow follows it.
+      // The square's Pidgey walks about, and the compass follows it.
       (() => {
         const figure = this.firstCatchFigure();
         const at = figure && this.entityHeldTiles(figure)[0];
@@ -8760,9 +8677,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ({ cue, tile } = gymDoor);
       toGym = true;
     } else if (leader) {
-      // Inside, the leader is what the walk here was for. No arrow: the room is
-      // the gym's own puzzle, and its trainers stand on the ways through it.
-      cue = leader;
+      // Inside, the leader is what the walk here was for, and the needle
+      // points at them across the room: the room is the gym's own puzzle, and
+      // its trainers stand on the ways through it.
+      ({ cue, tile } = leader);
     } else if (catchFigure) {
       // A new save's first raid begins with a catch (`world/firstCatch.ts`).
       tile = this.entityHeldTiles(catchFigure)[0] ?? catchFigure.position;
@@ -8773,7 +8691,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const trail = this.lootForCurrentMap().filter((loot) => isStakeTrail(loot));
       const stake = hunted ? undefined : this.stakeAhead(trail);
       if (stake && exit && this.choosingAfterTheCatch(exit.position, stake.stake.position)) {
-        // Oak has just said "your call": the chip says both, and the arrow is
+        // Oak has just said "your call": the cue says both, and the compass is
         // on the way out until the player walks towards the money.
         cue = `OUT: ${exit.heading} · OR ${prizeWords(stake.stake).toUpperCase()}: ${this.headingTo(stake.stake.position)}`;
         tile = exit.position;
@@ -8782,7 +8700,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         cue = `${stakeWayWords(stake.stake, stake.onTheWay)}: ${this.headingTo(stake.stake.position)}`;
         tile = stake.onTheWay?.position ?? stake.stake.position;
         after = stake.stake;
-      } else if (hunted || trail.length > 0) {
+      } else {
+        // Nothing left to be out for, or a hunter after you: the way out.
         tile = exit?.position;
         out = true;
       }
@@ -8790,8 +8709,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wayCache = {
       ...(cue === undefined ? {} : { cue }),
       mark: tile ? this.wayMarkTo(tile, out) : null,
-      shown: arrow !== 'off',
-      ...(arrow === 'way-out' ? { returned: true as const } : {}),
       ...(after === undefined ? {} : { stake: after }),
       ...(toGym ? { gym: true as const } : {}),
     };
@@ -8805,7 +8722,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * to the nearest exit, with KOGA standing at the end of the room (persona
    * playtest, 23 Nov 2026).
    */
-  private leaderHere(): string | undefined {
+  private leaderHere(): { readonly cue: string; readonly tile: GridPosition } | undefined {
     const gym = nextGym([...(this.runSession?.plan?.defeatedBosses ?? []), ...this.bossesBeatenThisRaid()]);
     const room = gym && this.currentMap.areas?.find((area) => area.name === gym.building);
     if (!gym || !room || this.currentArea() !== room) {
@@ -8817,16 +8734,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!boss || this.defeatedTrainerIds.has(boss.trainer.id)) {
       return undefined;
     }
-    return `${gym.leader.toUpperCase()}: ${this.headingTo(boss.position)}`;
+    return { cue: `${gym.leader.toUpperCase()}: ${this.headingTo(boss.position)}`, tile: boss.position };
   }
 
   /**
    * The next gym, while its door is a few steps off - or from anywhere it can be
-   * walked to, on a raid that carries no job: what the gold arrow is after
+   * walked to, on a raid that carries no job: what the compass is after
    * there, whatever else the raid is for, until the player walks on. A raid
    * with no job is out for the gym, and the friends of the 22 Nov AI playtests
    * who went out with NO JOB were sent after coins while they hunted for it.
-   * A raid that carries a job keeps the arrow on the job until the door is
+   * A raid that carries a job keeps the compass on the job until the door is
    * near: led to the gym the whole way once the first jobs were banked (#688),
    * three of the retest's five friends were walked off a job they held, a
    * sealed dispatch among them. A new save's first raid carries no job and is
@@ -8869,8 +8786,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The stake still to take and the next piece of the trail on the way to it, or
    * undefined once it is taken or the pack would not take it as it stands. What
-   * would not go in is never what the arrow is after: it lets go and points out,
-   * and the prize chip says how many squares to free (`prizeInMind`).
+   * would not go in is never what the compass is after: it lets go and points out,
+   * and stepping onto it says how many squares to free.
    */
   private stakeAhead(trail: readonly WorldLoot[]): { readonly stake: WorldLoot; readonly onTheWay?: WorldLoot } | undefined {
     const left = trail.filter((loot) => !this.collectedLootIds.has(loot.id) && this.bag.wouldTakeFind(loot.itemId, loot.quantity));
@@ -8897,7 +8814,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       y: at.y * TILE_SIZE + TILE_SIZE / 2,
     });
     // Through another place's doorway, the walk goes to where it is pressed
-    // from, and stood there the arrow points into it (`doorwayTowards`).
+    // from, and stood there the compass points into it (`doorwayTowards`).
     const doorway = doorwayTowards(this.currentMap, this.currentTile, tile);
     const links = playerLinks(this.currentMap);
     const aim = !doorway
@@ -8905,16 +8822,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       : this.currentTile.x === doorway.stand.x && this.currentTile.y === doorway.stand.y
         ? doorway.into
         : aheadOnWalk(this.wayField(doorway.stand), this.currentTile, doorway.stand, links, this.facing);
+    // The compass looks a few steps along the same walk, so it points round a
+    // cliff rather than into it; with no walk from here, straight at the thing.
+    const ahead = !doorway
+      ? aheadAlongWalk(this.wayField(tile), this.currentTile)
+      : this.currentTile.x === doorway.stand.x && this.currentTile.y === doorway.stand.y
+        ? doorway.into
+        : aheadAlongWalk(this.wayField(doorway.stand), this.currentTile);
+    const lead = ahead.x === this.currentTile.x && ahead.y === this.currentTile.y ? (doorway?.stand ?? tile) : ahead;
     return {
       target: worldTile(tile),
       aim: worldTile(aim),
+      lead: worldTile(lead),
       out,
     };
   }
 
   /**
-   * Whether a step onto `next` goes the gold arrow's way: one step shorter on
-   * the walk to what it is after, read off the walk the arrow already keeps
+   * Whether a step onto `next` goes the compass's way: one step shorter on
+   * the walk to what it is after, read off the walk the compass already keeps
    * (`wayField`). Asked as the step starts (`world/arrowRoutes.ts`).
    */
   private stepShortensArrowWalk(next: GridPosition): boolean {
@@ -8936,7 +8862,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return known;
     }
     // Over the map's doorways too: a walk that only goes through a cave does
-    // not reach the player otherwise, and the arrow points at the target
+    // not reach the player otherwise, and the compass points at the target
     // across the cliffs (`aheadOnWalk`).
     const field = stepDistances(this.collisionData, tile, new Set(), playerLinks(this.currentMap));
     if (this.wayFields.size >= WAY_FIELDS_KEPT) {
@@ -8955,14 +8881,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
-  /** What the gold arrow is after, for Oak to lead with the same thing (`ObjectiveGuideContext.stake`, `gymLeads`). */
+  /** What the compass is after, for Oak to lead with the same thing (`ObjectiveGuideContext.stake`, `gymLeads`). */
   private arrowForGuide(): { readonly stake?: StakeHere; readonly gymLeads?: true } {
     const way = this.raidWay();
     if (way.gym) {
       return { gymLeads: true };
     }
     return way.stake
-      ? { stake: { words: prizeWords(way.stake), position: way.stake.position, ...(way.shown ? {} : { unmarked: true as const }) } }
+      ? { stake: { words: prizeWords(way.stake), position: way.stake.position } }
       : {};
   }
 
@@ -8997,13 +8923,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       nextStop: <Stop extends { readonly position: GridPosition }>(stops: readonly Stop[]) => nearestByWalk(this.currentMap, this.currentTile, stops),
       nextGym: this.nextGymHere(),
       ...this.arrowForGuide(),
+      hunter: this.hunterReport(),
+      mast: hasHunterIntel(this.runSession.workshopUpgrades),
       pausedWorld: true,
     });
   }
 
   /**
    * The open exit the fewest walking steps away and which way it is, for the
-   * objective chip. The chip is drawn every frame and the search walks the
+   * compass. The compass is drawn every frame and the search walks the
    * whole map, so it is asked again only when the player's tile, the map or
    * which exits are open has changed.
    */
@@ -9037,7 +8965,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * next contract stop and which way it is, or - once every stop is made - the
    * exit that actually banks the contract. A contract that only banks one way
    * must say so on the map, not only in the guide, because the temptation is a
-   * gate the player is walking past. The gold arrow follows it (`raidWay`), and
+   * gate the player is walking past. The compass follows it (`raidWay`), and
    * turns green for the walk out.
    */
   private contractTarget(contractSteps: readonly string[]): JobWay | undefined {
@@ -9053,7 +8981,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (contract.requiredExitLabel) {
         return this.requiredExitTarget(contract.requiredExitLabel);
       }
-      // The job is done and only walking out banks it, so the chip names the
+      // The job is done and only walking out banks it, so the way names the
       // way out - with an empty pack it fell through to FIND LOOT, THEN
       // EXTRACT, which sends a player holding a finished survey off looking.
       const exit = this.nearestExitCue();
@@ -9061,7 +8989,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ? { cue: `BANK VIA ${exit.label.toUpperCase()}: ${exit.heading}`, tile: exit.position, out: true }
         : { cue: 'GET OUT TO BANK THE JOB', out: true };
     }
-    // The stop the player is closest to, so the chip changes as they move:
+    // The stop the player is closest to, so the compass changes as they move:
     // straight within one place, the walk through the doors from a room, cave
     // or tunnel (`areaRoutes.ts`) - counted straight along the grid, a player
     // in a room was sent to whichever stop lay nearest the column it is laid at.
@@ -9708,7 +9636,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // player who lost their first raid met the same Pidgey with the same
       // three lines explaining a screen they had just spent a raid reading.
       const teachingBattle = teaching !== null && new SaveManager().claimBattleLesson();
-      // A step along the gold arrow in the places that were nothing but RUN
+      // A step along the compass's way in the places that were nothing but RUN
       // rolls at two thirds of their rate (`world/arrowRoutes.ts`).
       const table = tableForStep(encounters, this.currentMap.id, this.currentTile, this.stepFollowsArrow);
       const rolled =
@@ -12241,7 +12169,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * The hunter coming on to the map, said without stopping anybody: the
-   * arrival sting, the edge glow's pulses and the chip shouting who it is
+   * arrival sting, the edge glow's pulses and the radio saying who it is
    * (`hunterWarning.ts`). It used to be the rival's line in a dialogue box,
    * which froze the player at the moment they most wanted to move.
    */
@@ -12253,7 +12181,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Who is hunting this raid - a face and lines, never a fight (`hunters.ts`). */
   private hunterRival(): HunterRival {
     // On a raid alone, whichever hunter is after you - or last saw you, or was
-    // last fled from - is the one the chip and the glow are about.
+    // last fled from - is the one the radio and the glow are about.
     const pack = this.hunterPackHere();
     if (pack) {
       const lost = this.packLost && this.time.now - this.packLost.atMs < HUNTER_SHOUT_MS ? this.packLost.hunter : null;
@@ -12262,7 +12190,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         lost ??
         this.packShouter ??
         pack.hunters.find((hunter) => hunter.mode === 'stunned');
-      // With nobody after you the chip names the raid's own rival.
+      // With nobody after you the radio names the raid's own rival.
       return hunterRival(who?.rivalId ?? this.runSession?.plan?.hunter.rivalId ?? FIRST_HUNTER_RIVAL);
     }
     // In a room the hunter is everybody's, so it is whoever the room first
@@ -12822,7 +12750,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * What the pack did that the screen says: a hunter seeing you is FireRed's
-   * "!" and its sting, and the chip shouting who. A catch is not answered
+   * "!" and its sting, and the radio saying who. A catch is not answered
    * here - `update` asks for one the first moment nothing is being read, as
    * it always has, so a fight never starts under a box.
    */
@@ -12838,7 +12766,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     if (event.kind === 'heard') {
-      // It heard the fight and is on its way: the chip says who, and the edges warn.
+      // It heard the fight and is on its way: the radio says who, and the edges warn.
       this.packShouter = event.hunter;
       this.packHeard = { atMs: this.time.now };
       audioManager.play('hunterNear');
@@ -12861,7 +12789,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The enrage sends one hunter, once, from the same walk off wherever the
    * player stands (`HunterPack.enrage`): the arrival sting, the red edges and
-   * the chip naming who - `IS BACK` for a keeper beaten earlier.
+   * the radio naming who - 'is back!' for a keeper beaten earlier.
    */
   private sendHunterForEnrage(pack: HunterPack, world: PackWorld): void {
     const ways = this.extractionPointsForCurrentMap()

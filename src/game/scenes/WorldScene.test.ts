@@ -4,8 +4,7 @@ import {
   HUNTER_ALERT_DISTANCE,
   RAID_CLOCK_CAUTION_MS,
   RAID_CLOCK_URGENT_MS,
-  hunterChipView,
-  objectiveChipLines,
+  hunterRadioLines,
   raidClockAlertTier,
   raidClockView,
   raidLight,
@@ -64,19 +63,16 @@ describe('the map speaks only when asked', () => {
     expect(sceneSource).toContain("speech: { voice: 'exit', tiles: [point.position], open: isOpen }");
     expect(sceneSource).toContain('label.setOpen(isOpen);');
   });
-
-  it('shows the job on the chip only while the player looks', () => {
-    expect(objectiveChipLines('LOST KIT: SW', true)).toEqual(['LOST KIT: SW']);
-    expect(objectiveChipLines('LOST KIT: SW', false)).toEqual([]);
-  });
 });
 
 describe('in-run objective HUD layout', () => {
-  it('feeds the chip from the raid, and only while the look is held', () => {
+  it('draws the clock and the compass, and no job, hunter or find chip', () => {
     // The panel this replaced was a fixed 164x37 slab over the top-left of the
-    // map. Now the clock is the one chip always up (the harbour audit, 27 Nov 2026).
-    expect(sceneSource).toContain('objectiveChipLines(navigationCue, looking)');
-    expect(sceneSource).toContain('prize: looking ? prizeChipView(this.prizeInMind()) : null');
+    // map; the job, hunter and find chips after it went too (the captain, 28 Nov 2026).
+    expect(sceneSource).toContain('compass: this.raidCompassView(),');
+    expect(sceneSource).not.toContain('objectiveLines:');
+    expect(sceneSource).not.toContain('prize: looking');
+    expect(sceneSource).not.toContain('RaidWayMark');
   });
 
   it('keeps the active contract destination visible and direction-aware', () => {
@@ -88,9 +84,8 @@ describe('in-run objective HUD layout', () => {
     expect(sceneSource).toContain(
       'directionTo(this.currentTile, wayTowards(this.currentMap, this.currentTile, target))',
     );
-    // And the number beside a prize's heading is the walk there through those
+    // And how far the radio says the hunter is is the walk there through those
     // doors, not a straight count across the grid the places are laid on.
-    expect(sceneSource).toContain('stepsTowards(this.currentMap, this.currentTile, loot.position)');
     expect(sceneSource).toContain('stepsTowards(this.currentMap, this.currentTile, this.hunterState.position)');
     // Which stop is nearest is asked the same way (`nearestByWalk`).
     expect(sceneSource).toContain('nearestByWalk(this.currentMap, this.currentTile, outstanding)');
@@ -311,24 +306,22 @@ describe('hunter disengagement wiring', () => {
     expect(reset).toContain('this.spentPresses = new SpentPresses();');
   });
 
-  it('keeps the remaining escape readable on the HUD instead of hiding it', () => {
+  it('says on the radio how long an escape still holds', () => {
     expect(
-      hunterChipView({ searching: true, searchRemainingMs: 6_400, distance: 2, direction: 'N' }),
-    ).toEqual({ label: 'HUNTER LOST YOU 7s', tone: 'lost-you' });
+      hunterRadioLines({ searching: true, searchRemainingMs: 6_400, distance: 2, direction: 'to the north' }),
+    ).toEqual(['The hunter has lost you, for 7 more seconds.']);
     expect(sceneSource).toContain('searching: this.hunterBlindMs() !== null');
+    expect(sceneSource).toContain('hunter: this.hunterReport(),');
   });
 
-  it('shows a hunter that is actually near, and which way it is', () => {
-    // The old HUD said nothing about the hunter unless the player had escaped
-    // one, so an arrival announced once in a dialogue box then went silent.
-    expect(hunterChipView({ searching: false, distance: 4, direction: 'NW' })).toEqual({
-      label: 'HUNTER · NW · 4 STEPS',
-      tone: 'closing',
-    });
-    expect(hunterChipView({ searching: false, distance: null, direction: 'HERE' })).toBeNull();
+  it('says on the radio a hunter that is actually near, and which way it is', () => {
+    expect(hunterRadioLines({ searching: false, distance: 4, direction: 'to the north-west' })).toEqual([
+      'The hunter is closing in, to the north-west, 4 steps away!',
+    ]);
+    expect(hunterRadioLines({ searching: false, distance: null, direction: 'right here' })).toEqual(['No hunter is on your trail.']);
     expect(
-      hunterChipView({ searching: false, distance: HUNTER_ALERT_DISTANCE + 1, direction: 'S' }),
-    ).toBeNull();
+      hunterRadioLines({ searching: false, distance: HUNTER_ALERT_DISTANCE + 1, direction: 'to the south' }),
+    ).toEqual(['No hunter is on your trail.']);
   });
 });
 

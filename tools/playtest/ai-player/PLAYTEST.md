@@ -20,7 +20,7 @@ act look                     # what is on screen (add --json for everything)
 act goal "jump into a raid"  # say what you are trying to do, before you try it
 act walk 102 160             # walk to a tile
 act walk THE BENCH           # walk to something named on screen
-act walk way                 # walk to where the gold arrow points
+act walk way                 # walk to where the raid's compass points
 act walk way out             # leave the room you are in
 act walk left 10             # walk one way (up/down/left/right) for up to 10 tiles
 act talk                     # press SPACE at what you face, and read what is said

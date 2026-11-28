@@ -89,7 +89,7 @@ export interface WorkshopUpgrade {
   readonly recoveryPriceShare?: number;
   /** Treatments per raid the ward takes off the clock. */
   readonly wardTreatments?: number;
-  /** The raid HUD names the hunter's tier and when the next one lands. */
+  /** Oak's radio names the hunter's tier and when the next one lands. */
   readonly hunterIntel?: boolean;
   /** An extra exit opens late at the landing of the map deployed to. */
   readonly beacon?: boolean;
@@ -124,7 +124,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     name: 'Radio mast',
     effect: 'You hear the hunter’s team on the radio, before it reaches you.',
     detail:
-      'The raid HUD names the hunter’s current team and counts down to the next, stronger one. Information only: the hunter is not slowed.',
+      'Oak’s radio (O) names the hunter’s current team and counts down to the next, stronger one. Information only: the hunter is not slowed.',
     cost: {
       supplies: [
         { itemId: 'radio-valve', quantity: 3 },

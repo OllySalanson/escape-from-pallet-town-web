@@ -4,7 +4,7 @@ import { districtsForMap } from './districts';
 import { ARROW_ROUTE_PLACES, ARROW_ROUTE_RATE, isArrowRouteGround, tableForStep } from './arrowRoutes';
 
 /**
- * A step along the gold arrow in Reedmere, Pine Hollow, the Safari Marsh and
+ * A step along the compass's way in Reedmere, Pine Hollow, the Safari Marsh and
  * the Turbine Hall rolls at two thirds of the place's rate, and nothing else
  * changes (AI playtests 4 and 5, 22 Nov 2026).
  */
@@ -13,7 +13,7 @@ const middleOf = (name: string) => {
   return { x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) };
 };
 
-describe('the gold arrow’s routes', () => {
+describe('the compass’s routes', () => {
   it('names places the vale has, every one of them wild ground', () => {
     for (const name of ARROW_ROUTE_PLACES) {
       const place = districtsForMap('greystone-vale').find((district) => district.name === name);
