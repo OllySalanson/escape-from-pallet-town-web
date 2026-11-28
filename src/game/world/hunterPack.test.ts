@@ -26,6 +26,8 @@ import {
   inGround,
   isTouching,
   rivalsForGrounds,
+  hardHunterGround,
+  HARD_HUNTER_NEAREST_GROUNDS,
   type HunterGround,
   type PackEvent,
   type PackHunter,
@@ -178,6 +180,33 @@ describe('where the hunters are', () => {
         }
       });
     });
+  });
+
+  /**
+   * From a save's fifth raid GIOVANNI keeps one patch (`hardHunterGround`):
+   * one of the three nearest the landing's own, never it, picked by the seed,
+   * and every other patch keeps the face the five would have given it.
+   */
+  it('gives GIOVANNI one patch beside the landing, never the landing, by the seed', () => {
+    const at = (cx: number, cy: number): HunterGround =>
+      groundOf({ x: cx * 64, y: cy * 64, width: 64, height: 64 }, { x: cx * 64 + 32, y: cy * 64 + 32 });
+    const grounds = [0, 1, 2].flatMap((cy) => [0, 1, 2].map((cx) => at(cx, cy)));
+    const landing = { x: 64 + 10, y: 64 + 10 };
+    const plain = rivalsForGrounds(grounds, 'agatha', landing);
+    const picked = new Set<number>();
+    for (let seed = 0; seed < 12; seed += 1) {
+      const rivals = rivalsForGrounds(grounds, 'agatha', landing, { rivalId: 'giovanni', seed });
+      const his = rivals.flatMap((rival, index) => (rival === 'giovanni' ? [index] : []));
+      expect(his).toHaveLength(1);
+      expect(his[0]).toBe(hardHunterGround(grounds, landing, seed));
+      expect(his[0]).not.toBe(4);
+      // A patch next door: one of the four sharing a side with the landing's, post to post.
+      expect(Math.abs(grounds[his[0]].post.x - grounds[4].post.x) + Math.abs(grounds[his[0]].post.y - grounds[4].post.y)).toBe(64);
+      rivals.forEach((rival, index) => index !== his[0] && expect(rival).toBe(plain[index]));
+      picked.add(his[0]);
+    }
+    expect(picked.size).toBe(HARD_HUNTER_NEAREST_GROUNDS);
+    expect(hardHunterGround([grounds[4]], landing, 3)).toBeUndefined();
   });
 
   it('comes out of hiding never in sight of the player', () => {

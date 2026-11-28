@@ -396,13 +396,56 @@ export function rivalsForGrounds(
   grounds: readonly HunterGround[],
   raidRival: HunterRivalId,
   landing: GridPosition,
+  /** GIOVANNI and the raid's seed, when he hunts this raid (`hardHunterGround`). */
+  hard?: { readonly rivalId: HunterRivalId; readonly seed: number },
 ): readonly HunterRivalId[] {
   const colour = (tile: GridPosition): number => Math.floor(tile.x / 64) + 2 * Math.floor(tile.y / 64);
   const home = grounds.find((ground) => inGround(ground, landing));
   const base = HUNTER_RIVALS.findIndex((rival) => rival.id === raidRival);
   const offset = home ? colour(home.post) : 0;
   const count = HUNTER_RIVALS.length;
-  return grounds.map((ground) => HUNTER_RIVALS[(((base + colour(ground.post) - offset) % count) + count) % count].id);
+  const hardAt = hard ? hardHunterGround(grounds, landing, hard.seed) : undefined;
+  return grounds.map((ground, index) =>
+    index === hardAt && hard ? hard.rivalId : HUNTER_RIVALS[(((base + colour(ground.post) - offset) % count) + count) % count].id,
+  );
+}
+
+/**
+ * Steps from GIOVANNI, the one hard hunter (`hunters.ts`), at which the world
+ * warns of him whether or not he has seen the player: his sting plays once as
+ * he comes inside it (`WorldScene.warnOfHardHunter`). Twice his chasing sight
+ * (`HUNTER_CHASE_SIGHT_STEPS`), so it sounds before he can be on the player;
+ * an ordinary hunter is a fight to take, and this one is a choice to make
+ * before he is close. It is heard again only once he has been
+ * `HARD_HUNTER_REWARN_STEPS` off.
+ */
+export const HARD_HUNTER_WARN_STEPS = HUNTER_CHASE_SIGHT_STEPS * 2;
+export const HARD_HUNTER_REWARN_STEPS = HARD_HUNTER_WARN_STEPS + HUNTER_CHASE_SIGHT_STEPS;
+
+/** How many of the patches nearest the landing's own GIOVANNI may be given. */
+export const HARD_HUNTER_NEAREST_GROUNDS = 3;
+
+/**
+ * Which patch GIOVANNI keeps on a raid he hunts: one of the
+ * `HARD_HUNTER_NEAREST_GROUNDS` nearest the one the raid lands in, post to
+ * post, picked by the raid's seed - never the landing's own, so he is not on
+ * the player before they have read the chip, and never far off, because a
+ * hard hunter in a corner nobody walks to would be no hunter at all (the raid
+ * critic's point: the one worth fearing has to be met). A map of one patch has
+ * nowhere to put him beside the landing, and he sits that raid out.
+ */
+export function hardHunterGround(grounds: readonly HunterGround[], landing: GridPosition, seed: number): number | undefined {
+  const homeIndex = grounds.findIndex((ground) => inGround(ground, landing));
+  const from = homeIndex >= 0 ? grounds[homeIndex].post : landing;
+  const nearest = grounds
+    .map((ground, index) => ({ index, distance: Math.abs(ground.post.x - from.x) + Math.abs(ground.post.y - from.y) }))
+    .filter(({ index }) => index !== homeIndex)
+    .sort((a, b) => a.distance - b.distance || a.index - b.index)
+    .slice(0, HARD_HUNTER_NEAREST_GROUNDS);
+  if (nearest.length === 0) {
+    return undefined;
+  }
+  return nearest[(Math.abs(Math.floor(seed)) >>> 0) % nearest.length].index;
 }
 
 export function createHunterPack(grounds: readonly HunterGround[], rivals: readonly HunterRivalId[]): PackHunter[] {

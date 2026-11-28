@@ -541,6 +541,13 @@ export const SOUND_EFFECTS = {
     moment: 'The rival hunter enters the raid',
     tones: [saw(147, 0.16, 0.07), saw(139, 0.16, 0.07, 0.16), sq(110, 0.3, 0.065, 0.32)],
   },
+  hardHunterNear: {
+    channel: 'alert',
+    ducksMusic: true,
+    moment: 'GIOVANNI, the one hard hunter, comes within warning distance, seen or not',
+    // Lower and slower than the arrival's sting, falling, so it reads as a different and worse thing.
+    tones: [saw(98, 0.18, 0.08), saw(92, 0.18, 0.08, 0.2), saw(82, 0.3, 0.075, 0.4)],
+  },
   hunterNear: {
     channel: 'alert',
     moment: 'The hunter closes to within a few tiles',

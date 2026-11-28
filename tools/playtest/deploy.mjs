@@ -321,7 +321,7 @@ export async function openFriendRoom(page, { press, settle = sleep, settleMs = 1
   await page.waitFor(sceneIs('hub'), { what: "the friend's room" });
 }
 
-/** `--insertion=id [--offered] --beaten=bossId,.. --opened=gateId,.. --completed=contractId,.. --hp=N --level=N --starter=name --team=species,.. --stash=itemId[:n],.. --pack=itemId[:n],.. --secure=itemId[:n],.. --errands=id,.. --hunt=pieceId,.. --heard=rumourId,..`, out of a driver's arguments. */
+/** `--insertion=id [--offered] --beaten=bossId,.. --opened=gateId,.. --completed=contractId,.. --raids=N --hp=N --level=N --starter=name --team=species,.. --stash=itemId[:n],.. --pack=itemId[:n],.. --secure=itemId[:n],.. --errands=id,.. --hunt=pieceId,.. --heard=rumourId,..`, out of a driver's arguments. */
 export function deployOptions(args) {
   const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
   const list = (name) => (option(name) ?? '').split(',').filter(Boolean);
@@ -337,6 +337,9 @@ export function deployOptions(args) {
     stash: list('stash'),
     completed: list('completed'),
     banked: option('banked'),
+    // --raids=N - a save that has deployed N raids, so the next is raid N + 1:
+    // `--raids=4` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
+    raids: option('raids'),
     debt: option('debt'),
     hp: option('hp'),
     level: option('level'),
@@ -389,7 +392,7 @@ export async function startExplorerRun(page, { press, until }) {
  * that steps it, and so needs the `wait` that steps it (`walkIntoBase` refuses
  * a paused loop without one).
  */
-export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, beaten = [], opened = [], completed = [], banked, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], hunt = [], heard = [] }) {
+export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], hunt = [], heard = [] }) {
   // A minute, not `waitFor`'s fifteen seconds: on a machine other workers are
   // loading, the title of a freshly reloaded page takes ten to twenty seconds.
   const title = async () => { await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 }); if (paused) await page.evaluate(`${GAME}.pauseLoop()`); };
@@ -413,7 +416,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     `window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter.toLowerCase())}) === true`,
     `the picker to offer ${starter}`,
   );
-  if (insertion || beaten.length > 0 || opened.length > 0 || completed.length > 0 || banked !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || hunt.length > 0 || heard.length > 0) {
+  if (insertion || beaten.length > 0 || opened.length > 0 || completed.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || hunt.length > 0 || heard.length > 0) {
     await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the game to write its save');
     // Every other map's front door is what banking the first contract pays, and a
     // drop-in point is offered to whoever has stood on it. The tool cannot tell
@@ -428,6 +431,8 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       p.completedContracts = [...new Set([...p.completedContracts, ...${JSON.stringify(completed)}])];
       // --banked=N is a save N contracts down the standing board, which deals on that count alone.
       if (${banked !== undefined}) p.standingContractsBanked = ${Number(banked)};
+      // --raids=N is a save N raids in, every one of them home (\`raidsDeployed\` counts the record).
+      if (${raids !== undefined}) { p.raidRecord = { ...(p.raidRecord ?? {}), 'greystone-vale': { deployed: ${Number(raids)}, extracted: ${Number(raids)}, wiped: 0 } }; p.firstContractExtracted = true; }
       // --debt=ms is a save that has healed on the next raid's clock.
       if (${debt !== undefined}) save.pendingRecoveryMs = ${Number(debt)};
       // --errands=id,.. - those errands asked (\`hub/errands.ts\`), so the raid

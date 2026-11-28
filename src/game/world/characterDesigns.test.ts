@@ -96,6 +96,7 @@ describe('the character design registry', () => {
       'blue',
       'brock',
       'bruno',
+      'giovanni',
       'koga',
       'lance',
       'lorelei',

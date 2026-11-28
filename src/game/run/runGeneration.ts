@@ -559,6 +559,12 @@ export interface HunterTuning {
   readonly teamTierOffset: number;
   /** Who is hunting this raid (`world/hunters.ts`): a face and lines, never a fight. */
   readonly rivalId: HunterRivalId;
+  /**
+   * GIOVANNI, the one hard hunter, when he keeps a patch on this raid (from a
+   * save's fifth raid, `hardHunterForRaid`); absent on every raid before, and
+   * in a raid with a friend, whose one hunter is drawn from the five.
+   */
+  readonly hardRivalId?: HunterRivalId;
 }
 
 export interface RunPlan {

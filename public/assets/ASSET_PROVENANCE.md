@@ -548,12 +548,16 @@ ruling, same rights holders.
 | `characters/bruno.png` | `bruno.png` |
 | `characters/agatha.png` | `agatha.png` |
 | `characters/lance.png` | `lance.png` |
+| `characters/giovanni.png` | `giovanni.png` |
 
-The last four were added on 2026-11-22, when the Elite Four took over from the
-gym leaders as the four hunters after Blue (`src/game/world/hunters.ts`). They
-are named people, and pret's file is that person by construction. Lorelei
-walks; Bruno, Agatha and Lance are three frames, one a facing, because FireRed
-only ever stands them in their rooms, so the cut repeats each as its own step.
+Lorelei, Bruno, Agatha and Lance were added on 2026-11-22, when the Elite Four
+took over from the gym leaders as the four hunters after Blue
+(`src/game/world/hunters.ts`). They are named people, and pret's file is that
+person by construction. Lorelei walks; Bruno, Agatha and Lance are three
+frames, one a facing, because FireRed only ever stands them in their rooms, so
+the cut repeats each as its own step. Giovanni was added on 2026-11-28 on the
+same terms, as the one hard hunter from a save's fifth raid; pret's file has
+his stride, so he walks.
 
 Seventeen of the file names describe what the figure looks like on screen. They
 are this repository's labels, not a claim about what the game calls that sprite.

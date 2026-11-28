@@ -81,6 +81,8 @@ export const CHARACTER_DESIGNS = {
   bruno: { kind: 'named', description: 'Bruno, a broad fighter in black', headPixelY: 8, walks: false },
   agatha: { kind: 'named', description: 'Agatha, grey hair in a bun and a purple dress', headPixelY: 9, walks: false },
   lance: { kind: 'named', description: 'Lance, red spiked hair and a long cape', headPixelY: 8, walks: false },
+  // The one hard hunter, from a save's fifth raid (`GIOVANNI` in `hunters.ts`).
+  giovanni: { kind: 'named', description: 'Giovanni, slicked-back hair and a dark suit', headPixelY: 8, walks: true },
   // The gym leaders, drawn standing in their gyms in the game, so the sheet
   // gives them a facing each and no stride. Lt. Surge and Sabrina wait for
   // their gyms (`valeQuarters.ts`); they hunted the raids until 22 Nov 2026.

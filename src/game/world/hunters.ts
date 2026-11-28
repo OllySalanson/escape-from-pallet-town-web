@@ -56,20 +56,21 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * Each rival's ladder is measured on its own, and `hunter.test.ts` holds every
  * one to the floor a lone starter must clear on the last ordinary rung.
  *
- * The other field that would change a fight is `temperament`, the marked hook
- * for the harder hunter the captain means to add later ("keep everyone else
- * easy"): today every rival is `ordinary`, and a `hard` one is a new value
- * here plus the ladder it fights on, not a new system.
+ * The other field that changes a fight is `temperament`: the five are
+ * `ordinary`, and `GIOVANNI` below is the one `hard` hunter, who fights on a
+ * ladder of his own (`HARD_HUNTER_TIERS` in `hunter.ts`) and is the one
+ * exception to the captain's rule that a hunter is easy ("keep everyone else
+ * easy").
  *
  * Blue leads because the captain named him. The other four are the Elite Four
  * of FireRed/LeafGreen, whose own lines already read as somebody who hunts
  * you - the ice queen, a fighter, an old woman with a grudge and a dragon
- * tamer. Giovanni is kept back on purpose: the boss of Team Rocket is the
- * obvious face for the harder hunter, and spending him on an easy one would
- * leave nobody to be it.
+ * tamer. Giovanni was kept back on purpose, for the harder hunter, and is
+ * that hunter now (`GIOVANNI`).
  */
-export type HunterTemperament = 'ordinary';
+export type HunterTemperament = 'ordinary' | 'hard';
 
+/** A hunter: one of the five who take turns, or `GIOVANNI`. */
 export interface HunterRival {
   readonly id: HunterRivalId;
   /** As the dialogue prints it, in the games' own capitals. */
@@ -78,7 +79,7 @@ export interface HunterRival {
   readonly design: CastCharacterDesignId;
   /** Who they are, for whoever writes their next line. Never printed. */
   readonly personality: string;
-  /** The harder-hunter hook: see the header. Every shipped rival is `ordinary`. */
+  /** `ordinary` for the five who take turns; `hard` for `GIOVANNI` alone (see the header). */
   readonly temperament: HunterTemperament;
   /**
    * The species id of the first stage of the Pokemon they lead with. It
@@ -117,6 +118,15 @@ export interface HunterRival {
   readonly getaway: string;
   /** What they say when their last Pokemon faints. */
   readonly defeat: string;
+}
+
+/**
+ * One of the five who take turns. They also wait on the Raid Arena's far floor
+ * for a bout for show; Giovanni does not, because he is nobody's sparring
+ * partner.
+ */
+export interface OrdinaryHunterRival extends HunterRival {
+  readonly id: OrdinaryRivalId;
   /** What they say on the far floor of the Raid Arena, where they wait for a bout for show (`base/arenaBouts.ts`). */
   readonly hall: {
     /** Before there has been a raid to talk about. */
@@ -138,14 +148,18 @@ export interface HunterRival {
   };
 }
 
-export type HunterRivalId = 'blue' | 'lorelei' | 'bruno' | 'agatha' | 'lance';
+/** The five who take turns, one raid each (`rivalForRaid`). */
+export type OrdinaryRivalId = 'blue' | 'lorelei' | 'bruno' | 'agatha' | 'lance';
+
+/** Anybody who can hunt a patch: the five, and the one hard hunter. */
+export type HunterRivalId = OrdinaryRivalId | 'giovanni';
 
 /**
  * The five, in the order they come round. Lines stay short enough for one
  * dialogue box each, and each borrows the person's own voice from FireRed where
  * it can ("Smell ya later!", "frozen solid", "Hoo hah!", "that old duff", "Dragons are mythical").
  */
-export const HUNTER_RIVALS: readonly HunterRival[] = [
+export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
   {
     id: 'blue',
     name: 'BLUE',
@@ -280,11 +294,86 @@ export const HUNTER_RIVALS: readonly HunterRival[] = [
   },
 ];
 
-/** A fresh save, and anything that does not know better, meets Blue. */
-export const FIRST_HUNTER_RIVAL: HunterRivalId = 'blue';
+/**
+ * **The one hard hunter: GIOVANNI, from a save's fifth raid.**
+ *
+ * The captain, 2026-09-23: the hunters are easy, like Tarkov's AI raiders,
+ * and "later down the line in single player mode I'll introduce one who's
+ * harder to beat and keep everyone else easy". The raid critic of 26 Nov 2026
+ * asked for a hunter worth fearing by raid five - early parties beat every
+ * ordinary rung 96-100%, so a hunter coming for you was a free fight - and the
+ * captain said yes (28 Nov 2026): Giovanni, from raid five, and the five stay
+ * easy. So he is the one exception to "every hunter sits below the party", and
+ * nothing about him is a reason to raise anybody else.
+ *
+ * What makes him hard is only his ladder (`HARD_HUNTER_TIERS` in
+ * `hunter.ts`): his Pokemon stand at your own levels where everybody else's
+ * stand below them. Everything else is the pack's - he keeps one patch
+ * (`rivalsForGrounds`), notices, chases, snags and gives up like the others,
+ * his escape is the same purchase, and losing to him is the same wipe. What
+ * he gets that they do not is warning: the telly names him before the raid,
+ * the final check says he is out there, and the chip calls him by name and
+ * bearing from `HARD_HUNTER_WARN_STEPS` off, before he has seen you, in its
+ * danger colour (`raidHud.ts`).
+ *
+ * Meowth leads, TEAM ROCKET's own cat and the Persian at his side (it
+ * evolves at 28 like anybody's). It is Normal like Blue's Eevee, so it
+ * answers no starter's type: a Ground lead would be a lottery Charmander
+ * always lost and Bulbasaur always won. Not his FireRed ace Kangaskhan, which
+ * at your own level won 30% of the early fights measured and none of a lone
+ * Lv 8 Squirtle's (`measure.mts`): a wall, not a hunter worth fearing. Behind
+ * it, his FireRed first stages, the Poison and Ground he is known for, with
+ * the Rock last: a Rhyhorn second shut out every party with a bird in it
+ * (0% for a Lv 10 Charmander with a Pidgey).
+ *
+ * Not in the hall (`OrdinaryHunterRival`), not in the rotation and not in a
+ * raid with a friend, whose one shared hunter is drawn from the five. He is
+ * Kanto's Viridian leader too, which the "no hunter shares a gym leader's
+ * name" rule exists to stop; the vale has no Viridian gym, and
+ * `hunters.test.ts` holds that no vale gym is ever led by him.
+ */
+export const GIOVANNI: HunterRival = {
+  id: 'giovanni',
+  name: 'GIOVANNI',
+  design: 'giovanni',
+  personality: 'The boss of TEAM ROCKET. Quiet, cold, all business; never raises his voice and never needs to.',
+  temperament: 'hard',
+  signature: 'meowth',
+  // His FireRed teams' first stages, Rocket Hideout to Viridian Gym, Rock
+  // last. The Nidoran take their stone at FireRed's own first Nidoking and
+  // Nidoqueen (`HUNTER_STONE_EVOLUTION_LEVELS`).
+  escorts: ['nidoran-m', 'nidoran-f', 'diglett', 'rhyhorn', 'onix'],
+  caught: ['GIOVANNI: "Everything you found out here is mine now. TEAM ROCKET collects."', 'GIOVANNI: "The others go easy on you. I am not the others."'],
+  lateCaught: ['GIOVANNI: "Your time is up. Nobody leaves my vale after dark."', 'GIOVANNI: "You stayed too long. That was a business mistake."'],
+  getaway: 'GIOVANNI: "Run, then. Every road out of here is mine."',
+  defeat: 'WHAT! This cannot be! ...Go. TEAM ROCKET will remember you.',
+};
 
-export const hunterRival = (id: HunterRivalId): HunterRival =>
-  HUNTER_RIVALS.find((rival) => rival.id === id) ?? HUNTER_RIVALS[0];
+/** Everybody who can hunt a patch: the five, then GIOVANNI. */
+export const EVERY_HUNTER: readonly HunterRival[] = [...HUNTER_RIVALS, GIOVANNI];
+
+/** The raid, counted from one, on which Giovanni first hunts a patch. */
+export const HARD_HUNTER_FROM_RAID = 5;
+
+/**
+ * Whether the raid a save deploys next has Giovanni in it: every raid from the
+ * fifth, counted in raids deployed as `rivalForRaid` counts them, so nothing
+ * is stored and the telly and the final check can say so before it goes.
+ */
+export const hardHunterForRaid = (raidsDeployed: number): HunterRivalId | undefined =>
+  Math.floor(raidsDeployed) + 1 >= HARD_HUNTER_FROM_RAID ? GIOVANNI.id : undefined;
+
+/** A fresh save, and anything that does not know better, meets Blue. */
+export const FIRST_HUNTER_RIVAL: OrdinaryRivalId = 'blue';
+
+export function hunterRival(id: OrdinaryRivalId): OrdinaryHunterRival;
+export function hunterRival(id: HunterRivalId): HunterRival;
+export function hunterRival(id: HunterRivalId): HunterRival {
+  return id === GIOVANNI.id ? GIOVANNI : (HUNTER_RIVALS.find((rival) => rival.id === id) ?? HUNTER_RIVALS[0]);
+}
+
+/** Whether a hunter is the one who does not go easy (`GIOVANNI`). */
+export const isHardHunter = (id: HunterRivalId): boolean => hunterRival(id).temperament === 'hard';
 
 /** What a hunter says as they catch you: past 0:00, their late lines (`HunterRival.lateCaught`). */
 export const caughtLines = (rival: HunterRival, enraged: boolean): readonly [string, string] =>
@@ -300,7 +389,7 @@ export const caughtLines = (rival: HunterRival, enraged: boolean): readonly [str
  * (`raidProgress.raidRecord`), so nothing new is stored and a reload cannot
  * skip anybody: the first raid is Blue, the sixth is Blue again.
  */
-export const rivalForRaid = (raidsDeployed: number): HunterRivalId =>
+export const rivalForRaid = (raidsDeployed: number): OrdinaryRivalId =>
   HUNTER_RIVALS[
     ((Math.floor(raidsDeployed) % HUNTER_RIVALS.length) + HUNTER_RIVALS.length) % HUNTER_RIVALS.length
   ].id;
@@ -311,7 +400,7 @@ export const rivalForRaid = (raidsDeployed: number): HunterRivalId =>
  * its bout record. Each is read as the hunter who took their turn, so a ladder
  * half climbed is still half climbed.
  */
-const RENAMED_RIVALS: Readonly<Record<string, HunterRivalId>> = {
+const RENAMED_RIVALS: Readonly<Record<string, OrdinaryRivalId>> = {
   misty: 'lorelei',
   'lt-surge': 'bruno',
   koga: 'agatha',
@@ -319,7 +408,7 @@ const RENAMED_RIVALS: Readonly<Record<string, HunterRivalId>> = {
 };
 
 /** A rival named in a save, under their name today, or undefined if it names nobody. */
-export function storedRivalId(value: unknown): HunterRivalId | undefined {
+export function storedRivalId(value: unknown): OrdinaryRivalId | undefined {
   if (typeof value !== 'string') {
     return undefined;
   }

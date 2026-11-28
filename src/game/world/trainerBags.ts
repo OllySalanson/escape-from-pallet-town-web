@@ -386,7 +386,7 @@ export const KIT_FOR_DESIGN: Readonly<Partial<Record<CharacterDesignId, BagKitId
 };
 
 /**
- * The five hunters' own bags. A hunter does this for a living, so their
+ * The hunters' own bags, the five's and GIOVANNI's. A hunter does this for a living, so their
  * signature is a raider's medicine and their treasure is each one's piece of
  * gear or machine - a long shot, and the first hunter a raid beats is the
  * only one carrying at a hunter's odds.
@@ -450,6 +450,20 @@ export const HUNTER_KITS: Readonly<Record<HunterRivalId, BagKit>> = {
       uncommon: rows({ itemId: 'sitrus-berry', weight: 2 }, { itemId: 'great-ball', quantity: 2 }),
       rare: rows({ itemId: 'repel', quantity: 2 }, { itemId: 'lockpick', quantity: 2 }),
       treasure: rows({ itemId: 'life-orb' }, { itemId: 'charcoal' }, { itemId: 'tm23-iron-tail' }),
+    },
+  },
+  // The one hard hunter carries what a boss carries: more of it, and Dig,
+  // the machine TEAM ROCKET stole in FireRed. Beating him is worth the walk.
+  giovanni: {
+    id: 'giovanni',
+    noun: 'BRIEFCASE',
+    carried: 2,
+    signature: rows({ itemId: 'super-potion', quantity: 2 }),
+    extras: rows({ itemId: 'great-ball', quantity: 2 }, { itemId: 'potion', quantity: 2 }),
+    finds: {
+      uncommon: rows({ itemId: 'sitrus-berry', weight: 2 }, { itemId: 'repel' }),
+      rare: rows({ itemId: 'lockpick', quantity: 2 }, { itemId: 'repel', quantity: 2 }),
+      treasure: rows({ itemId: 'tm28-dig', weight: 2 }, { itemId: 'life-orb' }, { itemId: 'quick-claw' }),
     },
   },
 };

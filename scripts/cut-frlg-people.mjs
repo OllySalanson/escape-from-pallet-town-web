@@ -27,9 +27,10 @@ import { join } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 
 /**
- * Design id: the pret file it is cut from. All but the last four are a class of
- * person, never somebody; those four are the Elite Four, who hunt the raids
- * (`src/game/world/hunters.ts`), each the person FireRed draws under that name.
+ * Design id: the pret file it is cut from. All but the last five are a class of
+ * person, never somebody; those five hunt the raids (`src/game/world/hunters.ts`):
+ * the Elite Four, and Giovanni, the one hard hunter, each the person FireRed
+ * draws under that name.
  */
 const DESIGNS = {
   'black-belt': 'black_belt',
@@ -64,6 +65,7 @@ const DESIGNS = {
   bruno: 'bruno',
   agatha: 'agatha',
   lance: 'lance',
+  giovanni: 'giovanni',
 };
 
 const FRAME_WIDTH = 16;

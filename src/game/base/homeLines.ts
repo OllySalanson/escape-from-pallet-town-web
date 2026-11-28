@@ -2,7 +2,7 @@ import { raidsDeployed, type RestoredGame } from '../save/SaveManager';
 import { STARTER_SPECIES } from '../stash/Stash';
 import { PokemonType } from '../pokemon/PokemonType';
 import { KANTO_POKEDEX_SIZE, dueMilestone, nextMilestone, pokedexOwned } from '../hub/pokedex';
-import { hunterRival, rivalForRaid, type HunterRivalId } from '../world/hunters';
+import { GIOVANNI, hardHunterForRaid, hunterRival, rivalForRaid, type OrdinaryRivalId } from '../world/hunters';
 import { worldMapName, type WorldMapId } from '../worldMap';
 import { teamCondition } from '../hub/recovery';
 import type { RaidLogEnding } from '../run/raidLog';
@@ -24,7 +24,7 @@ import type { RaidLogEnding } from '../run/raidLog';
  */
 
 /** Who hunts the next raid this save goes on. */
-export function nextRival(game: RestoredGame): HunterRivalId {
+export function nextRival(game: RestoredGame): OrdinaryRivalId {
   return rivalForRaid(raidsDeployed(game.raidProgress));
 }
 
@@ -32,7 +32,7 @@ export function nextRival(game: RestoredGame): HunterRivalId {
  * KANTO TONIGHT's report on each rival, in their own voice where the games
  * give them one. Each is what the telly says while that rival is next.
  */
-const TONIGHT: Readonly<Record<HunterRivalId, string>> = {
+const TONIGHT: Readonly<Record<OrdinaryRivalId, string>> = {
   // One box: "KANTO TONIGHT: BLUE," was cut off on a page of its own (the harbour critic tour).
   blue: 'KANTO TONIGHT: OAK’s grandson BLUE says he is "never more than one step behind you, loser."',
   lorelei: 'KANTO TONIGHT: a cold snap over the vale. LORELEI of the ELITE FOUR says it will "freeze the next one who comes out."',
@@ -47,8 +47,15 @@ export function tellyLines(game: RestoredGame): readonly string[] {
   // landing (`hunterPack.ts`): "the one on your trail" promised a single hunter.
   // "There is one in every district" read as a LORELEI in every district, to a
   // player who had never heard the word (the harbour critic tour).
-  return [TONIGHT[rival.id], `Next raid, ${rival.name} hunts the spot you land in, and every other part of the vale has a hunter of its own.`];
+  const lines = [TONIGHT[rival.id], `Next raid, ${rival.name} hunts the spot you land in, and every other part of the vale has a hunter of its own.`];
+  // From the fifth raid GIOVANNI keeps a district beside the landing, and the
+  // telly is the first place a player hears it (`hardHunterForRaid`).
+  return hardHunterForRaid(raidsDeployed(game.raidProgress)) ? [...lines, GIOVANNI_TONIGHT] : lines;
 }
+
+/** What the telly says while GIOVANNI, the one hard hunter, is out (`hunters.ts`). */
+export const GIOVANNI_TONIGHT =
+  `BREAKING: TEAM ROCKET's boss ${GIOVANNI.name} is in the vale, a district from wherever you land. Viewers are warned: he does not go easy.`;
 
 /** The raids this save has gone on, map by map, read off the save's own record. */
 function record(game: RestoredGame): {

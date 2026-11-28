@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { getCharacterDesign } from './characterDesigns';
-import { caughtLines, FIRST_HUNTER_RIVAL, HUNTER_RIVALS, hunterRival, rivalForRaid, storedRivalId } from './hunters';
+import {
+  caughtLines,
+  FIRST_HUNTER_RIVAL,
+  GIOVANNI,
+  HARD_HUNTER_FROM_RAID,
+  hardHunterForRaid,
+  HUNTER_RIVALS,
+  hunterRival,
+  isHardHunter,
+  rivalForRaid,
+  storedRivalId,
+} from './hunters';
 import { valeGyms } from './valeQuarters';
 
 describe('the five hunters', () => {
@@ -115,5 +126,55 @@ describe('a hunter is never a gym leader', () => {
     }
     expect(storedRivalId('giovanni')).toBeUndefined();
     expect(storedRivalId(7)).toBeUndefined();
+  });
+});
+
+/**
+ * GIOVANNI, the one hard hunter (the captain, 28 Nov 2026: yes to a hunter
+ * worth fearing from raid five, with the five kept easy). He is not one of
+ * the five: not in the rotation, not in the hall, and the only `hard` one.
+ */
+describe('GIOVANNI, the one hard hunter', () => {
+  it('hunts from the fifth raid on, counted as the rotation counts, and never before', () => {
+    expect(HARD_HUNTER_FROM_RAID).toBe(5);
+    for (let deployed = 0; deployed < HARD_HUNTER_FROM_RAID - 1; deployed += 1) {
+      expect(hardHunterForRaid(deployed)).toBeUndefined();
+    }
+    for (let deployed = HARD_HUNTER_FROM_RAID - 1; deployed < 20; deployed += 1) {
+      expect(hardHunterForRaid(deployed)).toBe('giovanni');
+    }
+  });
+
+  it('is the only hard hunter, and none of the five who take turns', () => {
+    expect(GIOVANNI.temperament).toBe('hard');
+    expect(isHardHunter('giovanni')).toBe(true);
+    for (const rival of HUNTER_RIVALS) {
+      expect(rival.temperament).toBe('ordinary');
+      expect(isHardHunter(rival.id)).toBe(false);
+    }
+    expect(HUNTER_RIVALS.map((rival) => rival.id)).not.toContain('giovanni');
+    for (let deployed = 0; deployed < 30; deployed += 1) {
+      expect(rivalForRaid(deployed)).not.toBe('giovanni');
+    }
+    expect(hunterRival('giovanni')).toBe(GIOVANNI);
+    expect(getCharacterDesign(GIOVANNI.design).kind).toBe('named');
+  });
+
+  it('speaks as the others do: two caught lines about the loot, and late ones about the clock', () => {
+    const quoted = (line: string) => expect(line.startsWith(`${GIOVANNI.name}: "`), line).toBe(true);
+    [...GIOVANNI.caught, ...GIOVANNI.lateCaught, GIOVANNI.getaway].forEach(quoted);
+    expect(GIOVANNI.caught[0]).toMatch(/found|pack|loot|gathered/i);
+    expect(GIOVANNI.caught[0]).toMatch(/mine|take/i);
+    expect(GIOVANNI.lateCaught.join(' ')).toMatch(/time|clock|too long/i);
+    expect(caughtLines(GIOVANNI, true)).toBe(GIOVANNI.lateCaught);
+  });
+
+  /**
+   * He is Kanto's Viridian leader as well as TEAM ROCKET's boss, which the
+   * gym-leader rule above exists to stop for the five. He is the exception
+   * only while no gym in the vale is his.
+   */
+  it('leads no gym in the vale', () => {
+    expect(valeGyms().map((gym) => gym.leader.toUpperCase())).not.toContain(GIOVANNI.name);
   });
 });

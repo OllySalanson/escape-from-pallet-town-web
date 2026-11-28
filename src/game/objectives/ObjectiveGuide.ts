@@ -62,6 +62,12 @@ export interface ObjectiveGuideContext {
    */
   readonly nextGym?: NextGymHere;
   /**
+   * GIOVANNI, the one hard hunter, while he keeps a patch of this map and is
+   * not beaten (`hunters.ts`): where he stands. Oak warns of him by name and
+   * bearing, because he is the one hunter a player should go round.
+   */
+  readonly hardHunter?: { readonly name: string; readonly position: GridPosition };
+  /**
    * The raid's stake while the gold arrow is leading to it (`WorldScene.raidWay`),
    * in the chip's own words for it ('₽75'). Absent when the arrow is after a
    * job, a gym or a way out, or the stake is taken.
@@ -146,6 +152,7 @@ export function buildObjectiveGuide(
   const treasure = treasureHints(session, context, snapshot.foundItems);
   const gym = nextGymHint(context);
   const errands = errandHints(session, context, snapshot.foundItems);
+  const hardHunter = hardHunterHint(context);
   // A raid with no job and no chart is out for its stake, and the gold arrow
   // says so: the radio said the nearest landmark instead, so a newcomer's first
   // raid had the arrow pointing east at ₽75 and Oak sending them west to a pump
@@ -162,6 +169,8 @@ export function buildObjectiveGuide(
     objectives,
     radio: [
       ...radioLines(contract !== undefined, route, session, context, treasure?.radio ?? (gymFirst ? gym : stake)),
+      // The one hunter worth going round, said straight after the way.
+      ...(hardHunter ? [hardHunter] : []),
       // A favour still lying out here, by its bearing: 'somewhere in MILLBROOK'
       // and a gold arrow that only follows the job lost nineteen favours in the
       // 22 Nov AI playtest, and the radio is where players asked.
@@ -172,6 +181,7 @@ export function buildObjectiveGuide(
       // First, because a raid that set out with the whole chart set out for this.
       ...(treasure ? [treasure.hint] : []),
       ...(gymFirst ? [gym] : stake ? [stake] : []),
+      ...(hardHunter ? [hardHunter] : []),
       ...route,
       ...barredExitHints(session, context),
       ...lockedCacheHints(session, context),
@@ -205,6 +215,20 @@ function nextGymHint(context: ObjectiveGuideContext): string | undefined {
     ? `, leading at Lv ${gym.levels.leads}${gym.levels.yours === undefined ? '' : ` to your Lv ${gym.levels.yours}`}`
     : '';
   return `The next gym is ${gym.building.toUpperCase()}, ${where}, on ${gym.standsIn}: the big building with GYM on its front. ${gym.leader.toUpperCase()} is inside${levels}.`;
+}
+
+/**
+ * Oak's warning of GIOVANNI (`hunters.ts`): which way he is and how far, and
+ * what to do about it. The one hard hunter is a choice to make before he is
+ * close, so the radio says it every time it is asked while he is out here.
+ */
+function hardHunterHint(context: ObjectiveGuideContext): string | undefined {
+  const hard = context.hardHunter;
+  if (!hard) {
+    return undefined;
+  }
+  const where = `${directionTo(context.currentPosition, context.towards?.(hard.position) ?? hard.position)}${stepsAway(context.stepsTo?.(hard.position))}`;
+  return `Careful: ${hard.name} of TEAM ROCKET is out, ${where}. His POKéMON stand above yours. Go round him, and run if he catches you.`;
 }
 
 /** Where the stake the way is after lies, what taking it brings, and that the gold arrow leads to it when one is drawn. */

@@ -1,4 +1,4 @@
-import { HUNTER_RIVALS, storedRivalId, type HunterRivalId } from '../world/hunters';
+import { HUNTER_RIVALS, storedRivalId, type OrdinaryRivalId } from '../world/hunters';
 
 /**
  * The one thing a bout for show in THE RAID ARENA leaves behind it, written by the
@@ -9,14 +9,14 @@ import { HUNTER_RIVALS, storedRivalId, type HunterRivalId } from '../world/hunte
 
 /** Who has been beaten in a row since the last loss, and how many times the player has gone through all five. */
 export interface BoutRecord {
-  readonly beaten: readonly HunterRivalId[];
+  readonly beaten: readonly OrdinaryRivalId[];
   readonly ladders: number;
 }
 
 export const NO_BOUTS: BoutRecord = { beaten: [], ladders: 0 };
 
 /** What a bout comes to on the ladder, and whether that was the fifth in a row. */
-export function afterBout(record: BoutRecord | undefined, rival: HunterRivalId, won: boolean): { readonly record: BoutRecord; readonly ladderDone: boolean } {
+export function afterBout(record: BoutRecord | undefined, rival: OrdinaryRivalId, won: boolean): { readonly record: BoutRecord; readonly ladderDone: boolean } {
   const held = record ?? NO_BOUTS;
   if (!won) {
     return { record: { beaten: [], ladders: held.ladders }, ladderDone: false };
@@ -35,7 +35,7 @@ export function readBouts(value: unknown): BoutRecord | undefined {
   const { beaten, ladders } = value as { beaten?: unknown; ladders?: unknown };
   return {
     beaten: Array.isArray(beaten)
-      ? [...new Set(beaten.map(storedRivalId).filter((id): id is HunterRivalId => id !== undefined))]
+      ? [...new Set(beaten.map(storedRivalId).filter((id): id is OrdinaryRivalId => id !== undefined))]
       : [],
     ladders: Number.isInteger(ladders) && (ladders as number) >= 0 ? (ladders as number) : 0,
   };

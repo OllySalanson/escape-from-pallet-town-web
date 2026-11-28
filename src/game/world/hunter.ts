@@ -14,7 +14,7 @@ import type { ActiveRunSession } from '../run/RunSession';
 import type { RunResult } from '../run/RunManager';
 import type { HunterTuning } from '../run/runGeneration';
 import type { WorldMapId } from '../worldMap';
-import { FIRST_HUNTER_RIVAL, hunterRival, type HunterRivalId } from './hunters';
+import { FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, type HunterRivalId } from './hunters';
 
 export const HUNTER_ID = 'rival-hunter';
 export const HUNTER_SPAWN_MS = 60_000;
@@ -189,10 +189,10 @@ const species = (id: string): PokemonBase => {
  * with lift rung 4's worst early cell to 81% and its mean to 99%. Level 2 is
  * the floor, which is what a Lv 5 starter meets on rung 1.
  *
- * **The harder hunter is not built.** It is the `temperament` on a rival in
- * `hunters.ts`: every shipped rival is `ordinary` and fights on this ladder.
- * A `hard` rival would carry its own offsets - the "at your level" row is
- * already the measured start of one - and nothing else here would change.
+ * **The one exception is GIOVANNI**, the hard hunter (`hunters.ts`), who
+ * fights on `HARD_HUNTER_TIERS` below rather than this ladder. He is the only
+ * hunter allowed at or above the party, and he is not a reason to raise any
+ * of these: the five stay easy (the captain, 28 Nov 2026).
  */
 export const HUNTER_TIERS = [
   { startsAtMs: 0, levelOffset: -4 },
@@ -200,6 +200,41 @@ export const HUNTER_TIERS = [
   { startsAtMs: 180_000, levelOffset: -2 },
   { startsAtMs: 240_000, levelOffset: -1 },
 ] as const;
+
+/**
+ * **GIOVANNI's ladder: a level above you, and two above you late.** The one
+ * hunter worth fearing (the raid critic, 26 Nov 2026; the captain's yes, 28
+ * Nov 2026), and still a fight a careful player can win or walk away from.
+ * Measured on the parties the ladder above is (`npx vite-node
+ * tools/hunter/measure.mts -- --rival=giovanni`, 150 fights a cell; the
+ * three Potions a fresh save deploys with in brackets):
+ *
+ * | rung          | offset | early parties: wins (mean / worst), HP left | late parties: wins, HP left        |
+ * | ------------- | ------ | ------------------------------------------- | ---------------------------------- |
+ * | 1-2: 0-180s   | +1     | 76% / 17%, 49% (96% / 87%, 61%)             | 88% / 55%, 64% (88% / 55%, 64%)    |
+ * | 3-4: 180s-end | +2     | 61% / 1%, 42% (88% / 47%, 54%)              | 85% / 45%, 60% (85% / 45%, 60%)    |
+ * | enraged       | +3     | 52% / 1%, 43% (78% / 13%, 52%)              | 66% / 1%, 53% (66% / 1%, 53%)      |
+ *
+ * Against the ordinary ladder's 96-100% that is a fight a player can lose,
+ * and the worst cells are FireRed's weak Squirtle at 8-10 again, which a
+ * Meowth outspeeds. At your own level (offset 0) was 81% early and 94% late,
+ * which is the ordinary ladder's unshipped "at your level" row and too close
+ * to its rung 4 to be feared, and +3 is the enrage's own number. Careful is the word
+ * that matters: Potions take the early fight from three in four to nearly
+ * every one, the escape from a hunter never fails (`RunManager.registerHunterFlee`),
+ * and the chip names him from `HARD_HUNTER_WARN_STEPS` off before he has seen
+ * you, so a player who reads it can go round his patch.
+ */
+export const HARD_HUNTER_TIERS = [
+  { startsAtMs: 0, levelOffset: 1 },
+  { startsAtMs: 120_000, levelOffset: 1 },
+  { startsAtMs: 180_000, levelOffset: 2 },
+  { startsAtMs: 240_000, levelOffset: 2 },
+] as const;
+
+/** The ladder a hunter fights on: GIOVANNI's own, or everybody else's. */
+export const hunterTiersFor = (rivalId: HunterRivalId): readonly { readonly startsAtMs: number; readonly levelOffset: number }[] =>
+  isHardHunter(rivalId) ? HARD_HUNTER_TIERS : HUNTER_TIERS;
 
 /**
  * The level a hunter's Pokemon takes an evolution that FireRed does not give
@@ -217,6 +252,8 @@ export const HUNTER_TIERS = [
 export const HUNTER_STONE_EVOLUTION_LEVELS: Readonly<Record<string, number>> = {
   cloyster: 28,
   poliwrath: 49,
+  nidoking: 39,
+  nidoqueen: 39,
 };
 
 /**
@@ -346,15 +383,16 @@ export const hunterTierFor = (
   if (isEnraged) {
     return HUNTER_ENRAGED_TIER;
   }
-  const baseTierIndex = HUNTER_TIERS.reduce(
+  const tiers = hunterTiersFor(tuning.rivalId);
+  const baseTierIndex = tiers.reduce(
     (selected, tier, index) => (elapsedMs >= tier.startsAtMs ? index : selected),
     0,
   );
   const tierIndex = Math.max(
     0,
-    Math.min(HUNTER_TIERS.length - 1, baseTierIndex + tuning.teamTierOffset),
+    Math.min(tiers.length - 1, baseTierIndex + tuning.teamTierOffset),
   );
-  return HUNTER_TIERS[tierIndex];
+  return tiers[tierIndex];
 };
 
 /**
@@ -422,7 +460,7 @@ export const hunterIntelFor = (
     return { ...describe(current), next: null };
   }
   const changes = [
-    ...HUNTER_TIERS.map((tier) => tier.startsAtMs).filter(
+    ...hunterTiersFor(tuning.rivalId).map((tier) => tier.startsAtMs).filter(
       (startsAtMs) => startsAtMs > elapsedMs && startsAtMs < raidDurationMs,
     ),
     raidDurationMs,

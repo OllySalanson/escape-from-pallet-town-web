@@ -268,6 +268,12 @@ export function rimHunterTile(options: {
   readonly lead?: { readonly theirs: number; readonly yours: number };
   /** Seconds sooner a job brings it, said when it is any. */
   readonly soonerSeconds: number;
+  /** GIOVANNI, the one hard hunter, when he keeps a district beside the landing: drawn under the pack. */
+  readonly hard?: {
+    readonly name: string;
+    readonly design: CharacterDesignId;
+    readonly lead?: { readonly theirs: number; readonly yours: number };
+  };
   readonly help: string;
 }): string {
   const pips = Array.from({ length: options.rungs }, (_, index) => `<span class="rim-pip${index < options.rung ? ' is-lit' : ''}"></span>`).join('');
@@ -279,12 +285,20 @@ export function rimHunterTile(options: {
     ? `<span class="rim-fact${options.lead.theirs >= options.lead.yours ? ' px-warning' : ''}"><span class="rim-wide">LEAD </span><b>LV${options.lead.theirs}</b> · YOURS LV${options.lead.yours}</span>`
     : '';
   const sooner = options.soonerSeconds > 0 ? `<span class="rim-fact px-warning">COMES ${options.soonerSeconds}S SOONER</span>` : '';
+  // GIOVANNI under the pack, in the warning colour: his lead is above yours, and the tile says so before the raid.
+  const hard = options.hard
+    ? `<div class="rim-hunter is-hard" data-rim-hard>${pixelFigure(options.hard.design, options.hard.name)}<div class="rim-hunter-words"><span><strong class="px-name px-warning">${options.hard.name}</strong> <small class="px-warning">NEXT DISTRICT</small></span>${
+      options.hard.lead
+        ? `<span class="rim-facts"><span class="rim-fact px-warning"><span class="rim-wide">LEAD </span><b>LV${options.hard.lead.theirs}</b> · YOURS LV${options.hard.lead.yours}</span></span>`
+        : ''
+    }</div></div>`
+    : '';
   return tile(
     'hunters',
     `${options.pack ? 'Hunters' : 'Hunter'}<span class="rim-pips" role="img" aria-label="danger ${options.rung} of ${options.rungs}">${pips}</span>`,
-    `<div class="rim-hunter">${pixelFigure(options.design, options.name)}<div class="rim-hunter-words"><span><strong class="px-name">${options.name}</strong> ${brings}${options.pack ? '<small class="rim-wide"> +1 PER DISTRICT</small>' : ''}</span><span class="rim-facts">${lead}</span>${sooner}</div></div>`,
+    `<div class="rim-hunter">${pixelFigure(options.design, options.name)}<div class="rim-hunter-words"><span><strong class="px-name">${options.name}</strong> ${brings}${options.pack ? '<small class="rim-wide"> +1 PER DISTRICT</small>' : ''}</span><span class="rim-facts">${lead}</span>${sooner}</div></div>${hard}`,
     options.help,
-    options.rung > 1 ? 'is-risk' : '',
+    options.rung > 1 || options.hard ? 'is-risk' : '',
   );
 }
 
