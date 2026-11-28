@@ -80,6 +80,28 @@ still says what it is. The keys line now reads "ESC put back".
 
 ![swapped](party-swapped-1280x800.png) ![given](party-gear-given-1280x800.png) ![refused](party-refused-1280x800.png)
 
+## Decorating THE BOLTHOLE
+
+Before, a press picked a piece up and the release was ignored, so the pot plant
+followed the pointer until a second click put it down. The controls bar put
+all four of decorating's keys after TEAM, and PUT AWAY ran under FULL SCREEN
+(B5; the audit's picture, from `main`):
+
+![before](decorate-before-still-held.png)
+
+Now a press on a piece arms nothing, and dragging it off its tile picks it up.
+The release puts it down. Where the floor will not take it, or off the game, it
+goes back where it stood, and the panel keeps the reason. A click alone does
+nothing. A piece taken out of the box with Q or E is put down by the next
+release. A right click still turns a piece, and the wheel still walks the box.
+The bar splits decorating's keys round TEAM, and its fit check now notices one
+side's tiles running past their half.
+
+![bar](decorate-after-controls-bar.png) ![refused](decorate-after-refused-drop.png)
+
+`tools/playtest/decorate.mjs` plays it: its stale wait for a `[H] DECORATE`
+hint off the mat, which the quiet overworld (#1033) took away, is gone (B8).
+
 ## How these were made
 
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under

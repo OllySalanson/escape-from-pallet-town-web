@@ -34,8 +34,14 @@ import { furnitureImage } from './furnitureArt';
  *
  * Everything it decides is `home/decorating.ts`; this only draws it and turns
  * keys and the pointer into its actions. Habbo's controls are the pointer's:
- * the cursor follows it, a click picks up or puts down, a right click turns,
- * and the wheel walks the box. The keyboard does all of it too.
+ * the cursor follows it, a right click turns, and the wheel walks the box. A
+ * piece is moved by the one mouse rule every menu keeps (the captain, 28 Nov
+ * 2026, `ui/menuDrag.ts`): press on it and drag, and the release puts it down
+ * - or, where the floor will not take it, back where it came from, the reason
+ * still in the panel - so nothing is ever left in hand; a click on its own
+ * does nothing. A piece taken out of the box by key (Q and E, or their tiles)
+ * is in hand already, and the next release puts it down. The keyboard does
+ * all of it too.
  */
 
 export interface DecorateHost {
@@ -214,17 +220,59 @@ export class DecorateMode {
     const plan = (): { width: number; height: number } => this.host.built().home!.plan;
     const inRoom = (tile: GridPosition): boolean =>
       tile.x >= 0 && tile.y >= 0 && tile.x < plan().width && tile.y < plan().height;
+    /** Where a press landed on a standing piece; it is picked up only once the pointer leaves that tile. */
+    let pressedAt: GridPosition | null = null;
+    /** A piece is on the pointer, to be put down where it is let go. */
+    let dragging = false;
     const move = (pointer: Phaser.Input.Pointer): void => {
       const tile = tileOf(pointer);
-      if (inRoom(tile) && (tile.x !== this.state.cursor.x || tile.y !== this.state.cursor.y)) {
-        this.act({ kind: 'point', at: tile });
+      if (!inRoom(tile) || (tile.x === this.state.cursor.x && tile.y === this.state.cursor.y)) {
+        return;
       }
+      if (pressedAt && !this.state.held) {
+        // Dragged off the tile it was pressed on: picked up there, with the
+        // hand where the press took it, then carried on to here.
+        const from = pressedAt;
+        pressedAt = null;
+        this.act({ kind: 'point', at: from });
+        this.act({ kind: 'press' });
+        dragging = this.state.held !== null;
+      }
+      this.act({ kind: 'point', at: tile });
     };
     const down = (pointer: Phaser.Input.Pointer): void => {
       const tile = tileOf(pointer);
       if (!inRoom(tile)) return;
       move(pointer);
-      this.act(pointer.rightButtonDown() ? { kind: 'turn' } : { kind: 'press' });
+      if (pointer.rightButtonDown()) {
+        this.act({ kind: 'turn' });
+        return;
+      }
+      if (this.state.held) {
+        // In hand by key already: this press is the hand on it, and the release puts it down.
+        dragging = true;
+        return;
+      }
+      pressedAt = pieceUnderCursor(this.state) ? tile : null;
+    };
+    const up = (pointer: Phaser.Input.Pointer): void => {
+      if (pointer.rightButtonReleased()) {
+        return;
+      }
+      pressedAt = null;
+      if (!dragging) {
+        return;
+      }
+      dragging = false;
+      this.letGo();
+    };
+    /** Let go off the game altogether: nowhere was chosen, so it goes back. */
+    const upOutside = (): void => {
+      pressedAt = null;
+      if (dragging && this.state.held) {
+        this.act({ kind: 'cancel' });
+      }
+      dragging = false;
     };
     const wheel = (_pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number): void => {
       if (dy !== 0) this.act({ kind: 'box', step: dy > 0 ? 1 : -1 });
@@ -235,14 +283,33 @@ export class DecorateMode {
     const noMenu = (event: Event): void => event.preventDefault();
     scene.input.on(Phaser.Input.Events.POINTER_MOVE, move);
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, down);
+    scene.input.on(Phaser.Input.Events.POINTER_UP, up);
+    scene.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, upOutside);
     scene.input.on(Phaser.Input.Events.POINTER_WHEEL, wheel);
     canvas?.addEventListener('contextmenu', noMenu);
     this.cleanUp.push(() => {
       scene.input.off(Phaser.Input.Events.POINTER_MOVE, move);
       scene.input.off(Phaser.Input.Events.POINTER_DOWN, down);
+      scene.input.off(Phaser.Input.Events.POINTER_UP, up);
+      scene.input.off(Phaser.Input.Events.POINTER_UP_OUTSIDE, upOutside);
       scene.input.off(Phaser.Input.Events.POINTER_WHEEL, wheel);
       canvas?.removeEventListener('contextmenu', noMenu);
     });
+  }
+
+  /**
+   * A drag let go: put down where it is, or - refused - back where it came
+   * from (the box, for one taken out of it), with the reason kept in the panel.
+   */
+  private letGo(): void {
+    this.act({ kind: 'press' });
+    if (!this.state.held) {
+      return;
+    }
+    const refusal = this.refusal;
+    this.act({ kind: 'cancel' });
+    this.refusal = refusal;
+    this.draw();
   }
 
   // -- drawing ---------------------------------------------------------------

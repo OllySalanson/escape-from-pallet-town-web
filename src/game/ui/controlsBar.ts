@@ -98,12 +98,21 @@ export function keyPicture(label: string): string | undefined {
   return pictures[label];
 }
 
-/** The bar's tiles, split round the team: the first half of the standing keys before it, the rest after. */
+/**
+ * The bar's tiles, split round the team: the first half of the standing keys
+ * before it, the rest after. A screen whose keys are all its own - decorating,
+ * with no standing keys at all - splits those the same way: all four after the
+ * team ran under FULL SCREEN and cut PUT AWAY to PUT AWA (the menu audit's B5).
+ */
 export function splitRoundTeam(keys: readonly TouchShortcut[]): { readonly before: TouchShortcut[]; readonly after: TouchShortcut[]; readonly team?: TouchShortcut } {
   const team = keys.find((key) => key.code === TEAM_KEY_CODE && !key.extra);
   const rest = keys.filter((key) => key !== team);
   const standing = rest.filter((key) => !key.extra);
   const extra = rest.filter((key) => key.extra);
+  if (standing.length === 0) {
+    const split = Math.ceil(extra.length / 2);
+    return { before: extra.slice(0, split), after: extra.slice(split), ...(team ? { team } : {}) };
+  }
   const half = Math.ceil(standing.length / 2);
   return { before: standing.slice(0, half), after: [...standing.slice(half), ...extra], ...(team ? { team } : {}) };
 }
@@ -232,7 +241,10 @@ export function installControlsBar(host: ControlsBarHost): ControlsBar {
       const tiles = root.querySelectorAll(':scope > * > button, :scope > button');
       const first = tiles[0]?.getBoundingClientRect();
       const last = tiles[tiles.length - 1]?.getBoundingClientRect();
-      return first !== undefined && last !== undefined && (first.left < box.left - 0.5 || last.right > box.right + 0.5);
+      // Past the bar's ends, or one side's tiles past their own half, where
+      // they run under the team or under FULL SCREEN.
+      const group = [...root.querySelectorAll<HTMLElement>('.cb-keys')].some((keys) => keys.scrollWidth > keys.clientWidth + 0.5);
+      return group || (first !== undefined && last !== undefined && (first.left < box.left - 0.5 || last.right > box.right + 0.5));
     };
     for (const step of BAR_FIT_STEPS) {
       if (!overflows()) {

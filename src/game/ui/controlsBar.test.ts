@@ -28,6 +28,13 @@ describe('the controls bar', () => {
     expect(after.at(-1)?.label).toBe('DECORATE');
   });
 
+  it('splits a screen whose keys are all its own round the team, rather than all after it', () => {
+    const decorating = ['< BOX', 'BOX >', 'TURN', 'PUT AWAY'].map((label, index) => ({ ...letterShortcut('QERX'[index], label), extra: true }));
+    const { before, after } = splitRoundTeam([...decorating, letterShortcut('P', 'TEAM')]);
+    expect(before.map((key) => key.label)).toEqual(['< BOX', 'BOX >']);
+    expect(after.map((key) => key.label)).toEqual(['TURN', 'PUT AWAY']);
+  });
+
   it('presses a key only where the screen says it can be pressed', () => {
     const markup = controlsBarMarkup([...yard.slice(0, 2), { ...letterShortcut('B', 'PACK'), inert: true }], []);
     expect(markup).toContain('data-key="KeyL"');
