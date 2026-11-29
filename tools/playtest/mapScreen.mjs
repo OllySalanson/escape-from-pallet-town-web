@@ -95,6 +95,9 @@ try {
     await until(`(${DESCRIBE}.scene.world?.chart?.known ?? null) !== null`, 'the map to be drawn');
     const known = await page.evaluate(world('chart.known'));
     check(known > 0, `the map shows the ground walked in colour (${known} tiles)`);
+    // The player's mark is found at once: seven game pixels at least (the cynic's row 12).
+    const mark = await page.evaluate(`(() => { const here = document.querySelector('.chart-here'); const u = Number.parseFloat(getComputedStyle(document.querySelector('#screens')).getPropertyValue('--px')); return here && !here.hidden ? here.getBoundingClientRect().width / u : 0; })()`);
+    check(mark >= 7, `the player's mark is ${mark.toFixed(1)} game pixels across`);
     check((await page.evaluate(`${GAME}.scene.getScene('world').mapScreen?.zoomed`)) === 'close', 'it opens close round the player');
     await shot('2-raid-map');
     const openMs = await page.evaluate(world('raid.remainingMs'));

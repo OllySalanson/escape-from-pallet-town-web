@@ -2092,6 +2092,18 @@ body.touch-play .feedback-tab {
   text-transform: inherit;
   cursor: pointer;
 }
+/* Its key a keycap, as every screen names one (the cynic's rows 9 and 12): THE
+   MAP is not a pixel-ui screen, so it draws the strip's light cap itself. */
+.chart-screen .chart-zoom .px-keycap {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--u) * 12);
+  height: calc(var(--u) * 11);
+  margin-right: calc(var(--u) * 2);
+  padding: 0 calc(var(--u) * 2);
+  background: var(--bar-muted);
+  color: var(--bar);
+}
 .chart-screen .chart-zoom:hover,
 .chart-screen .chart-zoom:focus-visible {
   color: var(--gold);
@@ -2159,10 +2171,14 @@ body.touch-play .feedback-tab {
 }
 /* Where the player stands: a red square that sends out a beat, so it is found
    without a word. Square and in whole game pixels, as everything drawn is. */
+/* The player's mark: seven game pixels and a ring beating out to sixteen, so it
+   is found at once on the whole vale - at five it was a dot the cynic's menu
+   teardown (row 12) could not find on a fogged map. */
 .chart-screen .chart-here {
   position: absolute;
-  width: calc(var(--u) * 5);
-  height: calc(var(--u) * 5);
+  z-index: 1;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
   transform: translate(-50%, -50%);
   border: var(--u) solid #fff6e8;
   background: #d83828;
@@ -2194,7 +2210,7 @@ body.touch-play .feedback-tab {
     opacity: 1;
   }
   to {
-    inset: calc(var(--u) * -10);
+    inset: calc(var(--u) * -16);
     opacity: 0;
   }
 }
