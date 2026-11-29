@@ -50,10 +50,11 @@ import {
   formatMoveCommand,
   BATTLE_PANEL,
   BATTLE_PANEL_FRAME,
-  formatPartyRow,
-  partyRowForm,
-  partyRowRoom,
-  PARTY_ROW_FORMS,
+  partySlotHealth,
+  partySlotLayout,
+  partyStatusBadge,
+  PARTY_SLOT,
+  PARTY_SLOT_PARTS,
   levelLabel,
   mainCommandColumns,
   mainCommandLayout,
@@ -142,40 +143,40 @@ describe('battle presentation', () => {
         status: 'confusion',
       }),
     ).toBe('Your SQUIRTLE became confused!');
-    expect(
-      formatPartyRow({ name: 'Squirtle', level: 5, currentHp: 17, maxHp: 17, isFainted: false }),
-    ).toBe('SQUIRTLE Lv 5 HP 17/17');
-    expect(
-      formatPartyRow({ name: 'Squirtle', level: 5, currentHp: 0, maxHp: 17, isFainted: true }),
-    ).toBe('SQUIRTLE Lv 5 FNT');
   });
 
-  it('writes the party list in the longest form every row fits, the same form for all', () => {
-    const squirtle = { name: 'Squirtle', level: 5, currentHp: 17, maxHp: 17, isFainted: false };
-    const butterfree = {
-      name: 'Butterfree',
-      level: 14,
-      currentHp: 32,
-      maxHp: 32,
-      isFainted: false,
-    };
-    const fainted = { name: 'Butterfree', level: 14, currentHp: 0, maxHp: 32, isFainted: true };
-    expect(formatPartyRow(butterfree, 1)).toBe('BUTTERFREE Lv 14 32/32');
-    expect(formatPartyRow(butterfree, 2)).toBe('BUTTERFREE 32/32');
-    expect(formatPartyRow(fainted, 2)).toBe('BUTTERFREE FNT');
-    // A status stands in the level's place in every form, as FireRed's party
-    // screen draws it (the churchyard critic, round 3: a burned Gastly on 3 HP
-    // was sent in unwarned and fainted to the burn).
-    const burned = { ...butterfree, currentHp: 3, primaryStatus: 'burn' as const };
-    expect(formatPartyRow(burned, 0)).toBe('BUTTERFREE BRN HP 3/32');
-    expect(formatPartyRow(burned, 2)).toBe('BUTTERFREE BRN 3/32');
-    expect(formatPartyRow({ ...fainted, primaryStatus: 'poison' as const }, 0)).toBe('BUTTERFREE Lv 14 FNT');
-    const width = (row: string): number => row.length * 5.6;
-    expect(partyRowForm([squirtle, squirtle], 11, width)).toBe(0);
-    // In the right-hand column the full row is 140 pixels against 131.
-    expect(partyRowForm([squirtle, butterfree], 11, width)).toBe(1);
-    expect(width(formatPartyRow(butterfree, 1))).toBeLessThanOrEqual(partyRowRoom(1, 11));
-    expect(partyRowForm([squirtle, butterfree], 11, () => 999)).toBe(PARTY_ROW_FORMS - 1);
+  it("opens a party screen of six slots over the field, as FireRed's (the cynic's row 8)", () => {
+    // Two abreast, three deep, every slot inside the screen and above the panel, none over another.
+    const slots = Array.from({ length: 6 }, (_, index) => ({ ...partySlotLayout(index), ...PARTY_SLOT }));
+    for (const slot of slots) {
+      expect(slot.x).toBeGreaterThanOrEqual(0);
+      expect(slot.x + slot.width).toBeLessThanOrEqual(BATTLE_SCREEN_WIDTH);
+      expect(slot.y).toBeGreaterThanOrEqual(0);
+      expect(slot.y + slot.height).toBeLessThanOrEqual(BATTLE_PANEL.y);
+    }
+    slots.forEach((a, i) => slots.slice(i + 1).forEach((b) => {
+      const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+      expect(apart).toBe(true);
+    }));
+    // Its parts stand inside its four-pixel frame: the icon (32 square, by its middle), three lines of 13.
+    const { icon, name, level, bar, status, health } = PARTY_SLOT_PARTS;
+    expect(icon.x - 16).toBeGreaterThanOrEqual(FRAME_DEPTH);
+    expect(icon.y + 16).toBeLessThanOrEqual(PARTY_SLOT.height - 1);
+    expect(name.x).toBeGreaterThan(icon.x + 16);
+    for (const y of [name.y, level.y, status.y, health.y]) expect(y + 13).toBeLessThanOrEqual(PARTY_SLOT.height - FRAME_DEPTH);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(PARTY_SLOT.width - FRAME_DEPTH);
+    expect(health.right).toBeLessThanOrEqual(PARTY_SLOT.width - FRAME_DEPTH);
+  });
+
+  it("says a slot's health in numbers, and its status as FireRed's badge", () => {
+    expect(partySlotHealth({ currentHp: 5, maxHp: 67 })).toBe('5/67');
+    expect(partyStatusBadge({ isFainted: false })).toBeNull();
+    expect(partyStatusBadge({ isFainted: true, primaryStatus: 'poison' })?.label).toBe('FNT');
+    expect(partyStatusBadge({ isFainted: false, primaryStatus: 'poison' })?.label).toBe('PSN');
+    expect(partyStatusBadge({ isFainted: false, primaryStatus: 'paralysis' })?.label).toBe('PAR');
+    // Each status its own colour.
+    const fills = (['poison', 'burn', 'paralysis', 'sleep', 'freeze'] as never[]).map((status) => partyStatusBadge({ isFainted: false, primaryStatus: status })?.fill);
+    expect(new Set(fills).size).toBe(5);
   });
 
   it("calls a wild Pokemon Wild and a trainer's Foe, as the banner over its plate does", () => {

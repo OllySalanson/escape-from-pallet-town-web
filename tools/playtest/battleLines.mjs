@@ -12,7 +12,7 @@
 // powers it), and `--items` opens ITEM before the move and photographs the
 // list with the line under its first medicine. `--status=burn` (or any
 // status) puts the Charmander in it, and `--party` opens POKéMON before the
-// move and photographs the list. `--moves` opens FIGHT, puts the cursor on
+// move and photographs the party screen, failing unless every Pokémon has a slot of its own. `--moves` opens FIGHT, puts the cursor on
 // the move asked for and photographs the list and the lines under it.
 // `--full-pack` fills the raid's pack with materials and medicine first, then throws a ball
 // and photographs the refusal and the panel it opens.
@@ -133,6 +133,10 @@ try {
     await sleep(800);
     console.log(`POKéMON: ${(await page.evaluate(`${BATTLE}.describeForTest().commands.join(' | ')`))}`);
     await writeScreenshot(`${dir}/${++shot}-party.png`, (await page.send('Page.captureScreenshot', { format: 'png' })).data);
+    // A party screen, as FireRed's: a slot each, with its icon (the cynic's row 8).
+    const slots = await page.evaluate(`(() => { const b = ${BATTLE}; return { slots: b.partySlotRects?.length ?? 0, party: b.party.pokemon.length }; })()`);
+    console.log(`party screen: ${slots.slots} slots for ${slots.party} Pokémon`);
+    if (slots.slots !== slots.party) throw new Error(`the party screen has ${slots.slots} slots for ${slots.party} Pokémon`);
     await press('Escape');
     await sleep(600);
   }
