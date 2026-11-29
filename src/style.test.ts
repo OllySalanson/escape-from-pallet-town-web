@@ -960,11 +960,11 @@ describe('the last white screens on the wood floor', () => {
 
   it.each([
     ['scenes/TeamScene', 'team-menu pixel-ui wood-floor'],
-    ['scenes/DojoCounterScene', 'dojo-counter side-panel pixel-ui wood-floor'],
+    ['scenes/DojoCounterScene', 'dojo-counter side-panel is-hugging pixel-ui wood-floor'],
     ['scenes/FeedbackScene', 'feedback-panel side-panel pixel-ui wood-floor'],
     ['scenes/ConsoleScene', 'console-menu pixel-ui wood-floor'],
-    ['ui/FavourListOverlay', 'favour-menu side-panel pixel-ui wood-floor'],
-    ['ui/KnockOverlay', 'knock-menu side-panel pixel-ui wood-floor'],
+    ['ui/FavourListOverlay', 'favour-menu side-panel is-hugging pixel-ui wood-floor'],
+    ['ui/KnockOverlay', 'knock-menu side-panel is-hugging pixel-ui wood-floor'],
     // The raid's own panels, which the menu audit never opens.
     ['scenes/BagScene', 'bag-menu side-panel pixel-ui wood-floor'],
     ['scenes/PartyScene', 'party-menu side-panel pixel-ui wood-floor'],
