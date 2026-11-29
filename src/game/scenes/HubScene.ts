@@ -169,7 +169,6 @@ import {
 } from '../ui/pixelUi';
 import {
   pricePart,
-  SHORT_MARK,
   type ShopPricePart,
 } from '../ui/shopDetail';
 import { starterCards } from '../ui/starterPicker';
@@ -3345,15 +3344,18 @@ export class HubScene extends Phaser.Scene {
         const parts = built ? this.priceAsPaid(upgrade) : this.pricedAgainstVault(offer);
         const cost =
           offer.state === 'locked'
-            ? // The padlock and the build it waits for, in one line: AFTER is the
-              // card on the right's and the help bar's, where there is room.
-              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}${cardName(offer.requires?.name ?? 'an earlier one')}</span>`
+            ? // The padlock and NEEDS the build it waits for: "[lock] LOCKER I"
+              // alone on LOCKER II's card did not say so (the cynic's row 22).
+              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}Needs ${cardName(offer.requires?.name ?? 'an earlier one')}</span>`
             : parts
                 .map((part) => {
                   const count = /^(\d+)×/.exec(part.ask)?.[1];
-                  // Short is a shape as well as a colour: the drawn cross the
-                  // legend over the row names, as the shelves have it.
-                  return `<span class="workshop-cost${part.short ? ' is-short' : ''}">${part.short ? SHORT_MARK : ''}${part.icon ?? ''}<small>${count ? `×${count}` : part.ask}</small></span>`;
+                  // A part the base is short of is a red chip of what it has
+                  // against what it takes - "1 of 4" - where a drawn cross before
+                  // the icon and "x4" after it read as a multiply twice (row 22).
+                  const have = /^(\d+)/.exec(part.held ?? '')?.[1];
+                  const words = part.short && have !== undefined && count ? `${have} of ${count}` : count ? `×${count}` : part.ask;
+                  return `<span class="workshop-cost${part.short ? ' is-short' : ''}">${part.icon ?? ''}<small>${words}</small></span>`;
                 })
                 .join('');
         const state = built ? 'is-built' : offer.affordable ? 'is-ready' : offer.state === 'locked' ? 'is-locked' : 'is-short';
