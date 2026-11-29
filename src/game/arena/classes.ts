@@ -131,7 +131,7 @@ const belt = (index: number): BlackBelt => BLACK_BELTS[index];
 
 /** The ladder, lowest first. */
 export const DOJO_CLASSES: readonly DojoClass[] = [
-  { id: 'poke-ball', name: 'POKé BALL', stage: 1, head: belt(0), reward: 100 },
+  { id: 'poke-ball', name: 'POKÉ BALL', stage: 1, head: belt(0), reward: 100 },
   { id: 'great-ball', name: 'GREAT BALL', stage: 2, head: belt(1), reward: 200 },
   { id: 'ultra-ball', name: 'ULTRA BALL', stage: 3, head: belt(2), reward: 400 },
   { id: 'master-ball', name: 'MASTER BALL', stage: 3, head: belt(3), reward: 800 },

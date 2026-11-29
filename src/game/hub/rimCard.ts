@@ -23,6 +23,7 @@
  *
  * Phaser-free and a pure string, so the card's rules are tested without a browser.
  */
+import { levelText } from '../pokemon/levelText';
 import { BRIEFING_ICONS, iconMarkup, itemIcon } from '../ui/icons';
 import { pixelMonIcon } from '../ui/monIcon';
 import { escapeAttribute, pixelFigure, pixelHpBar } from '../ui/pixelUi';
@@ -188,7 +189,7 @@ export function rimTeamTile(options: {
       (member) =>
         `<span class="rim-mon${member.safe ? ' is-safe' : ' is-risk'}">${pixelMonIcon({ name: member.name, currentHp: member.currentHp, maxHp: member.maxHp, base: { id: member.speciesId } })}${
           member.safe ? `<span class="rim-mon-lock">${briefingIcon('padlock', 'safe')}</span>` : ''
-        }<span class="rim-mon-line"><span class="px-mon-level">LV${member.level}</span>${pixelHpBar(member.currentHp, member.maxHp, 18)}</span></span>`,
+        }<span class="rim-mon-line"><span class="px-mon-level">${levelText(member.level)}</span>${pixelHpBar(member.currentHp, member.maxHp, 18)}</span></span>`,
     )
     .join('');
   const partner = options.members.find((member) => member.partner);
@@ -282,14 +283,14 @@ export function rimHunterTile(options: {
       ? ''
       : `<span class="rim-balls" role="img" aria-label="${options.count} Pokémon">${Array.from({ length: options.count }, () => '<span class="rim-ball"></span>').join('')}</span>`;
   const lead = options.lead
-    ? `<span class="rim-fact${options.lead.theirs >= options.lead.yours ? ' px-warning' : ''}"><span class="rim-wide">LEAD </span><b>LV${options.lead.theirs}</b> · YOURS LV${options.lead.yours}</span>`
+    ? `<span class="rim-fact${options.lead.theirs >= options.lead.yours ? ' px-warning' : ''}"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(options.lead.theirs)}</b> · YOURS <span class="px-level">${levelText(options.lead.yours)}</span></span>`
     : '';
   const sooner = options.soonerSeconds > 0 ? `<span class="rim-fact px-warning">COMES ${options.soonerSeconds}S SOONER</span>` : '';
   // GIOVANNI under the pack, in the warning colour: his lead is above yours, and the tile says so before the raid.
   const hard = options.hard
     ? `<div class="rim-hunter is-hard" data-rim-hard>${pixelFigure(options.hard.design, options.hard.name)}<div class="rim-hunter-words"><span><strong class="px-name px-warning">${options.hard.name}</strong> <small class="px-warning">NEXT DISTRICT</small></span>${
       options.hard.lead
-        ? `<span class="rim-facts"><span class="rim-fact px-warning"><span class="rim-wide">LEAD </span><b>LV${options.hard.lead.theirs}</b> · YOURS LV${options.hard.lead.yours}</span></span>`
+        ? `<span class="rim-facts"><span class="rim-fact px-warning"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(options.hard.lead.theirs)}</b> · YOURS <span class="px-level">${levelText(options.hard.lead.yours)}</span></span></span>`
         : ''
     }</div></div>`
     : '';
@@ -338,7 +339,7 @@ export function rimJobTile(
   const pay = [
     ...options.pay.items.map(stackIcon),
     ...options.pay.pokemon.map(
-      (pokemon) => `<span class="rim-stack is-mon">${speciesIcon(pokemon.speciesId, pokemon.name)}<span class="rim-count">LV${pokemon.level}</span></span>`,
+      (pokemon) => `<span class="rim-stack is-mon">${speciesIcon(pokemon.speciesId, pokemon.name)}<span class="rim-count px-level">${levelText(pokemon.level)}</span></span>`,
     ),
   ].join('');
   const short =

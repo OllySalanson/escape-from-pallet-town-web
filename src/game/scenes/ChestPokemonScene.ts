@@ -441,7 +441,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     this.armed = itemId;
     audioManager.play('select');
     // FireRed's own question, as its bag asks it.
-    this.status = `${item.displayName.toUpperCase()}: to which POKéMON?`;
+    this.status = `${item.displayName.toUpperCase()}: to which POKÉMON?`;
     this.render([`[data-gift="${CSS.escape(itemId)}"]`]);
   }
 

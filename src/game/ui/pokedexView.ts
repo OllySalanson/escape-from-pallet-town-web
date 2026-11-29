@@ -196,7 +196,7 @@ function entryParts(
   const owned = standing === 'owned';
   const shiny = owned && dex.shiny.includes(dexId);
   const name = `<span class="px-row-line"><small>${dexNumber(dexId)}</small><strong class="px-name">${escapeAttribute(kind.name)}</strong>${shiny ? pixelShinyStar() : ''}</span>`;
-  const category = `<small class="dex-category">${owned ? escapeAttribute(entry.category) : '?????'} POKéMON</small>`;
+  const category = `<small class="dex-category">${owned ? escapeAttribute(entry.category) : '?????'} POKÉMON</small>`;
   const types = owned
     ? `<span class="px-row-line dex-types">${typesOf(kind).map((type) => pixelTypeBadge(type)).join('')}</span>`
     : '';

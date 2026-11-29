@@ -24,7 +24,7 @@ export const HARBOUR_PHRASES = [
   { id: 'lets-go', words: "LET'S GO!" },
   { id: 'later', words: 'MAYBE LATER!' },
   { id: 'outfit', words: 'NICE OUTFIT!' },
-  { id: 'pokemon', words: 'CUTE POKéMON!' },
+  { id: 'pokemon', words: 'CUTE POKÉMON!' },
   { id: 'follow', words: 'FOLLOW ME!' },
   { id: 'luck', words: 'GOOD LUCK!' },
   { id: 'gg', words: 'GG!' },

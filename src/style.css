@@ -10799,6 +10799,13 @@ body.touch-play .feedback-tab {
   color: var(--ink-soft);
 }
 
+/* A level is "Lv 8" wherever it stands, a capitals heading included
+   (`pokemon/levelText.ts`; the cynic's row 10: LV8, Lv8, Lv 5 and a bare 16
+   on one screen). */
+:where(.pixel-ui) :is(.px-level, .px-mon-level, .team-card-level, .team-plate-level, .team-box-level, .dc-tile-level, .chest-mon-lv) {
+  text-transform: none;
+}
+
 /* --- A keycap, and the partner's rosette: parts every screen may use ------ */
 :where(.pixel-ui) .px-keycap {
   flex: none;

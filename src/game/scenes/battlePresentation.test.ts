@@ -638,7 +638,7 @@ describe('what a status condition reads like', () => {
 describe('making room for a catch from inside the fight', () => {
   it('prices a row in squares and answers it above the list', () => {
     expect(formatPackRoomRow({ displayName: 'Super Potion', carried: 2, squares: 2 })).toBe(
-      'SUPER POTION x2 · 2sq',
+      'SUPER POTION ×2 · 2sq',
     );
     // What one costs, and whether it is the end of it: the player cannot see
     // the packing, so the panel has to say whether one more drop is coming.
@@ -665,7 +665,7 @@ describe('making room for a catch from inside the fight', () => {
   it('writes a page in the longest form every row on it fits', () => {
     const disc = { displayName: 'TM09 Bullet Seed', carried: 1, squares: 1 };
     const potion = { displayName: 'Super Potion', carried: 2, squares: 2 };
-    expect(formatPackRoomRow(disc, 1)).toBe('TM09 BULLET SEED x1');
+    expect(formatPackRoomRow(disc, 1)).toBe('TM09 BULLET SEED ×1');
     expect(formatPackRoomRow(disc, 2)).toBe('TM09 BULLET SEED');
     const width = (row: string): number => row.length * 5.6;
     // Short names keep their squares; one disc on the page drops them all.
@@ -701,7 +701,7 @@ describe('the small wording faults the battles playtest found', () => {
   });
 
   it('writes POKé with a small accent in every list, as the command grid does', () => {
-    expect(formatItemRow({ displayName: 'Poké Ball' }, 3)).toBe('POKé BALL x3');
+    expect(formatItemRow({ displayName: 'Poké Ball' }, 3)).toBe('POKé BALL ×3');
     expect(itemTargetPrompt({ displayName: 'Poké Ball' })).toBe('Use POKé BALL on whom?');
   });
 
@@ -1110,7 +1110,7 @@ describe("HEAL, the wild fight's sixth command", () => {
     expect(quickHealChoice(potions, 25)?.id).toBe('fresh-water');
     expect(quickHealChoice(potions, 80)?.id).toBe('super-potion');
     expect(quickHealChoice([], 10)).toBeNull();
-    expect(formatHealCommand(3)).toBe('HEAL x3');
+    expect(formatHealCommand(3)).toBe('HEAL ×3');
   });
 });
 

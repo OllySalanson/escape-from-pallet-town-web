@@ -1,3 +1,4 @@
+import { levelText } from '../pokemon/levelText';
 import type { BattleEvent } from '../pokemon/battle/battleEngine';
 import { MoveCategory, type MoveBase } from '../pokemon/MoveBase';
 import type { AbsorbedOutcome } from '../pokemon/AbilityBase';
@@ -779,7 +780,7 @@ export const describeMoveGuidance = (
  * balls: the count is on the command, so the loadout decision is legible from
  * inside the fight it was made for rather than only from the bag screen.
  */
-export const formatBallCommand = (count: number): string => `BALL x${count}`;
+export const formatBallCommand = (count: number): string => `BALL ×${count}`;
 
 /** What the highlighted ball does, on the line a move's numbers take. */
 export const describeBallGuidance = (
@@ -803,7 +804,7 @@ export const catchChanceLabel = (chance: number): string => {
   return percent === 0 && chance > 0 ? 'under 1%' : `${percent}%`;
 };
 
-export const formatItemCommand = (count: number): string => `ITEM x${count}`;
+export const formatItemCommand = (count: number): string => `ITEM ×${count}`;
 
 /**
  * The wild fight's sixth command (the captain, 25 Nov 2026: keep the 3x2 grid
@@ -811,7 +812,7 @@ export const formatItemCommand = (count: number): string => `ITEM x${count}`;
  * that is not already one press away): HEAL, the fighting Pokémon a Potion in
  * one press, at ITEM's own cost - the turn. Counted as ITEM is.
  */
-export const formatHealCommand = (count: number): string => `HEAL x${count}`;
+export const formatHealCommand = (count: number): string => `HEAL ×${count}`;
 
 /**
  * Which medicine HEAL uses: the weakest that makes the missing HP up in full,
@@ -834,7 +835,7 @@ export const fullHpHealMessage = (name: string): string => `${battleCaps(name)} 
 
 /** One medicine row in the item submenu, counted the way the pocket counts it. */
 export const formatItemRow = (item: { readonly displayName: string }, count: number): string =>
-  `${battleCaps(item.displayName)} x${count}`;
+  `${battleCaps(item.displayName)} ×${count}`;
 
 /** The party screen's heading while it is choosing who to give an item to. */
 export const itemTargetPrompt = (item: { readonly displayName: string }): string =>
@@ -942,7 +943,7 @@ export const formatPackRoomRow = (choice: PackRoomRow, form = 0): string => {
   const count =
     choice.itemId !== undefined && isCurrency(choice.itemId)
       ? itemCountTag(choice.itemId, choice.carried)
-      : `x${choice.carried}`;
+      : `×${choice.carried}`;
   return form >= 1 ? `${name} ${count}` : `${name} ${count} · ${choice.squares}sq`;
 };
 
@@ -1249,7 +1250,8 @@ export const heldGearLabel = (heldItemName: string | undefined): string =>
  * A level as every plate and list writes it. It was `:L6`, which Orange Kid
  * draws as a dotted stroke against the number, so a level-6 PIDGEY read as 16.
  */
-export const levelLabel = (level: number): string => `Lv ${level}`;
+/** The battle's level, as every screen writes one (`pokemon/levelText.ts`). */
+export const levelLabel = levelText;
 
 /**
  * What a knockout paid one Pokemon, in FireRed's own words

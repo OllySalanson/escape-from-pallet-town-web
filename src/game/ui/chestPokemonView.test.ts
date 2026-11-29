@@ -51,7 +51,7 @@ describe("THE CHEST's POKéMON tab", () => {
     stash.listPokemon()[0].pokemon.heldItemId = 'oran-berry';
     const html = chestPokemonBody(stateOf(stash, { team: ['pikachu-0'], garden: ['oddish-2'], partnerId: 'pikachu-0' }));
     expect(html).toMatch(/data-mon="pikachu-0"[^>]*>.*?pokemon\/front\/25\.png/);
-    expect(html).toMatch(/data-mon="pikachu-0"[^>]*>.*?Lv14/);
+    expect(html).toMatch(/data-mon="pikachu-0"[^>]*>.*?Lv 14/);
     expect(html).toMatch(/class="chest-mon is-team" data-mon="pikachu-0"[^>]*>.*?aria-label="Partner".*?oran-berry/);
     expect(html).toMatch(/class="chest-mon is-garden" data-mon="oddish-2"[^>]*>.*?chest-mark is-garden/);
   });

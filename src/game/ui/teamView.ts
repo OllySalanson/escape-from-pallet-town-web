@@ -21,6 +21,7 @@
  *
  * Phaser-free, so the order and the words are tested without a browser.
  */
+import { levelText } from '../pokemon/levelText';
 import { getHeldItem } from '../items';
 import { MAX_RUN_PARTY, faintedRefusal } from '../hub/deploymentFlow';
 import { ABLE_TO_FIGHT, pickerFindField, pickerOrder, pickerRowAttributes, type PickerEntry } from './boxPicker';
@@ -194,7 +195,7 @@ function teamCard(entry: PickerEntry, going: boolean, partner: boolean, size: nu
   // Where it is and what it holds, apart: a small window shows only what it holds, beside its speed.
   const where = `<span class="team-card-place">${going ? 'Next raid' : 'In the chest'}</span>${held ? `<span class="team-card-held">${itemIcon(held.id, held.displayName)}${escapeAttribute(held.displayName)}</span>` : ''}`;
   return `<section class="px-window team-card" data-shown-by="${escapeAttribute(entry.id)}" hidden>`
-    + `<header class="px-heading"><span>${partner ? partnerRosette() : ''}${pixelPokemonName(pokemon)}<span class="team-card-level">LV${pokemon.level}</span></span><small>${pokemonTypeBadges(pokemon)}</small></header>`
+    + `<header class="px-heading"><span>${partner ? partnerRosette() : ''}${pixelPokemonName(pokemon)}<span class="team-card-level">${levelText(pokemon.level)}</span></span><small>${pokemonTypeBadges(pokemon)}</small></header>`
     + pokemonCardFigures(pokemon)
     + `<footer class="team-card-foot"><small class="team-card-where">${where}</small><span class="team-keys">${deeds.join('')}</span></footer>`
     + '</section>';
@@ -217,7 +218,7 @@ function teamStand(entry: PickerEntry, index: number, size: number, partner: boo
   return `<button class="team-stand${pokemon.isFainted ? ' is-fainted' : ''}" ${attributes}>`
     + '<span class="team-mound" aria-hidden="true"></span>'
     + pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)
-    + `<span class="team-plate">${partner ? partnerRosette() : ''}${lead && size > 1 ? '<span class="team-plate-lead">Lead</span>' : ''}<span class="team-plate-name">${pixelPokemonName(pokemon)}</span><span class="team-plate-level">LV${pokemon.level}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, 24)}</span>`
+    + `<span class="team-plate">${partner ? partnerRosette() : ''}${lead && size > 1 ? '<span class="team-plate-lead">Lead</span>' : ''}<span class="team-plate-name">${pixelPokemonName(pokemon)}</span><span class="team-plate-level">${levelText(pokemon.level)}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, 24)}</span>`
     + '</button>';
 }
 
@@ -227,7 +228,7 @@ function boxTile(entry: PickerEntry, size: number, first: boolean, partner: bool
   return pixelMonTile(entry.pokemon, {
     classes: ['team-box-tile'],
     attributes: `data-member="${escapeAttribute(entry.id)}" ${dragSource('box', entry.id)} data-shows="${escapeAttribute(entry.id)}" ${pickerRowAttributes(entry)} aria-label="${escapeAttribute(spokenName(entry))}"${first ? ' data-cursor-start' : ''}${disabled ? ' aria-disabled="true"' : ''} data-help="${escapeAttribute(teamRowHelp(entry, false, false, size))}"`,
-    line: `${partner ? partnerRosette() : ''}<span class="team-box-name">${escapeAttribute(entry.pokemon.name)}</span><span class="team-box-level">LV${entry.pokemon.level}</span>`,
+    line: `${partner ? partnerRosette() : ''}<span class="team-box-name">${escapeAttribute(entry.pokemon.name)}</span><span class="team-box-level">${levelText(entry.pokemon.level)}</span>`,
   });
 }
 

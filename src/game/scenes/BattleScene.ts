@@ -1,3 +1,4 @@
+import { levelText } from '../pokemon/levelText';
 import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { chargeFight } from '../world/races';
@@ -517,11 +518,11 @@ export function boutLostLines(bout: HallBout | DojoBout, whatBeat: () => string 
 const BOUT_YIELD_LINE = 'You yielded the bout.';
 
 /**
- * A command whose stack has run out - BALL x0, ITEM x0. It is still shown and
+ * A command whose stack has run out - BALL ×0, ITEM ×0. It is still shown and
  * still pressable, in red, because a command that disappears when it is empty
  * takes the reason it is empty with it.
  */
-const isEmptyStackLabel = (label: string): boolean => / x0$/.test(label);
+const isEmptyStackLabel = (label: string): boolean => / ×0$/.test(label);
 
 /**
  * A narration line the scene may hang one visual change on - the only such
@@ -890,7 +891,7 @@ export class BattleScene extends Phaser.Scene {
     if (!this.state) {
       return [];
     }
-    const side = (pokemon: Pokemon): string => `${pokemon.name} Lv${pokemon.level}`;
+    const side = (pokemon: Pokemon): string => `${pokemon.name} ${levelText(pokemon.level)}`;
     return [
       { label: 'Fight', value: this.trainer ? `against ${this.trainer.name}` : 'wild' },
       { label: 'Yours', value: side(this.state.player.pokemon) },
@@ -1133,7 +1134,7 @@ export class BattleScene extends Phaser.Scene {
     recordAction(
       data.trainer
         ? `Fight with ${data.trainer.name}`
-        : `Wild ${this.state.enemy.pokemon.name} Lv${this.state.enemy.pokemon.level}`,
+        : `Wild ${this.state.enemy.pokemon.name} ${levelText(this.state.enemy.pokemon.level)}`,
     );
     this.noteWhoFacesWhom();
     this.cameras.main.setBackgroundColor('#1c1819');

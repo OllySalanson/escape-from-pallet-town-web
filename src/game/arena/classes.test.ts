@@ -41,7 +41,7 @@ function play(bouts: readonly (readonly [string, boolean])[], start?: DojoRecord
 
 describe('the classes', () => {
   it('are FireRed’s dojo four at the heads of four classes, three a side and one of each kind', () => {
-    expect(DOJO_CLASSES.map((cls) => cls.name)).toEqual(['POKé BALL', 'GREAT BALL', 'ULTRA BALL', 'MASTER BALL']);
+    expect(DOJO_CLASSES.map((cls) => cls.name)).toEqual(['POKÉ BALL', 'GREAT BALL', 'ULTRA BALL', 'MASTER BALL']);
     expect(DOJO_CLASSES.map((cls) => cls.head.name)).toEqual(['HIDEKI', 'MIKE', 'HITOSHI', 'AARON']);
     for (const belt of BLACK_BELTS) {
       expect(new Set(belt.team).size).toBe(3);

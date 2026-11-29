@@ -1,3 +1,4 @@
+import { levelText } from '../pokemon/levelText';
 import type { WindowLight } from '../base/homeClock';
 import { formatRaidClock } from '../run/raidClock';
 import { PLAYTEST_CLOCK_LABEL } from '../dev/playtestMode';
@@ -189,7 +190,7 @@ export interface HunterReportInput {
 
 /** One hunter team in the fewest characters that still name it: `LV9 x2` (the build screen's picture of the mast). */
 function hunterTeamLabel(team: { readonly level: number; readonly teamSize: number }): string {
-  return `LV${team.level} x${team.teamSize}`;
+  return `${levelText(team.level)} ×${team.teamSize}`;
 }
 
 /**

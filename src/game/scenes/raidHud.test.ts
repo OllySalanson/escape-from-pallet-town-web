@@ -90,7 +90,7 @@ describe('the radio mast', () => {
     expect(hunterRadioLines({ ...FAR, who: 'BLUE', intel })).toEqual([
       'The radio mast hears BLUE with 1 Pokémon leading at Lv 8. Their next team is 1 Pokémon leading at Lv 9, in 0:45.',
     ]);
-    expect(hunterIntelLine(intel)).toBe('LV9 x1 IN 0:45');
+    expect(hunterIntelLine(intel)).toBe('Lv 9 ×1 IN 0:45');
   });
 
   it('follows a contact warning instead of replacing it', () => {
@@ -121,7 +121,7 @@ describe('the radio mast', () => {
     const intel = hunterIntelFor(250_000, 300_000, false, DEFAULT_HUNTER_TUNING, party);
 
     expect(intel.next).toEqual({ level: 15, teamSize: 1, inMs: 50_000 });
-    expect(hunterIntelLine(intel)).toBe('LV15 x1 IN 0:50');
+    expect(hunterIntelLine(intel)).toBe('Lv 15 ×1 IN 0:50');
   });
 
   it('reports the enrage next on a raid recovery has shortened past a later team', () => {

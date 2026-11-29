@@ -14,6 +14,7 @@
  * Phaser-free, so it is tested without a browser; `HubScene.tradesView` hands
  * it the rows and wires the presses (the ask-before-trading bar stays its).
  */
+import { levelText } from '../pokemon/levelText';
 import { dragSource, dropTarget } from '../ui/menuDrag';
 import type { PokemonBase } from '../pokemon';
 import { publicAssetUrl } from '../publicAssetUrl';
@@ -55,14 +56,14 @@ function standing(dexId: number, name: string, plate: string, shiny = false): st
 
 function pane(row: TradeRow, shown: boolean, owned: ReadonlySet<number>): string {
   const { pokemon } = row;
-  const yours = standing(pokemon.base.dexId ?? 0, pokemon.name, `${row.partner ? ROSETTE : ''}YOUR ${escapeAttribute(pokemon.name)}<span class="team-plate-level">LV${pokemon.level}</span>`, pokemon.shiny);
+  const yours = standing(pokemon.base.dexId ?? 0, pokemon.name, `${row.partner ? ROSETTE : ''}YOUR ${escapeAttribute(pokemon.name)}<span class="team-plate-level">${levelText(pokemon.level)}</span>`, pokemon.shiny);
   if (!row.deal) {
     return `<div class="tr-pane" data-shown-by="${escapeAttribute(row.id)}"${shown ? '' : ' hidden'}><div class="tr-field is-refused">${yours}</div>`
       + `<section class="px-window tr-card"><header class="px-heading"><span>He says</span></header><p class="tr-refused">${escapeAttribute(row.refusal ?? '')}</p></section></div>`;
   }
   const back = cameBack(row.deal);
   const isNew = back.kind.dexId !== undefined && !owned.has(back.kind.dexId);
-  const theirs = standing(back.kind.dexId ?? 0, back.name, `${escapeAttribute(back.name)}<span class="team-plate-level">LV${pokemon.level}</span>${isNew ? '<span class="tr-new">New in the Pokédex</span>' : ''}`);
+  const theirs = standing(back.kind.dexId ?? 0, back.name, `${escapeAttribute(back.name)}<span class="team-plate-level">${levelText(pokemon.level)}</span>${isNew ? '<span class="tr-new">New in the Pokédex</span>' : ''}`);
   const types = [back.kind.primaryType, back.kind.secondaryType].filter((type): type is NonNullable<typeof type> => Boolean(type));
   const kind = row.deal.kind === 'swap' ? `A ${back.kind.name}` : `${pokemon.name} grown`;
   return `<div class="tr-pane" data-shown-by="${escapeAttribute(row.id)}"${shown ? '' : ' hidden'}>`
@@ -81,7 +82,7 @@ function tile(row: TradeRow, start: boolean): string {
     classes: ['is-named', ...(row.away ? ['is-away'] : [])],
     // Dragged onto him to be asked about (`ui/menuDrag.ts`); one he has no trade for is greyed, with why.
     attributes: `${wiring} ${dragSource('trade', row.id)} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `, ${row.refusal}`}`)}"${start ? ' data-cursor-start' : ''}`,
-    line: `${row.partner ? ROSETTE : ''}<span class="dc-tile-name">${escapeAttribute(row.pokemon.name)}</span><span class="dc-tile-level">LV${row.pokemon.level}</span>`,
+    line: `${row.partner ? ROSETTE : ''}<span class="dc-tile-name">${escapeAttribute(row.pokemon.name)}</span><span class="dc-tile-level">${levelText(row.pokemon.level)}</span>`,
   });
 }
 

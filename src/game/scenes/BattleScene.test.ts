@@ -513,15 +513,15 @@ describe('BattleScene command presentation', () => {
     expect(dialog.setVisible).toHaveBeenCalledWith(false);
     expect(read(renderedTexts).map(({ text, x, y }) => ({ text, x, y }))).toEqual([
       { text: '▶ FIGHT', x: 18, y: 185 },
-      { text: '  BALL x5', x: 112, y: 185 },
+      { text: '  BALL ×5', x: 112, y: 185 },
       { text: '  POKéMON', x: 206, y: 185 },
       // What the loadout packed, counted on the command itself.
-      { text: '  ITEM x2', x: 18, y: 210 },
+      { text: '  ITEM ×2', x: 18, y: 210 },
       // The escape command prices itself: Charmander outruns Bulbasaur 12 to 9,
       // and in FireRed the faster Pokemon always gets away.
       { text: '  RUN 100%', x: 112, y: 210 },
       // The sixth cell: the Pokémon fighting a Potion in one press (the captain).
-      { text: '  HEAL x2', x: 206, y: 210 },
+      { text: '  HEAL ×2', x: 206, y: 210 },
     ]);
     // Six commands are three columns of the same two rows four commands use:
     // as a third row the last one sat six pixels off the panel's border.
@@ -548,11 +548,11 @@ describe('BattleScene command presentation', () => {
 
     expect(read(renderedTexts).slice(11).map(({ text }) => text)).toEqual([
       '▶ FIGHT',
-      '  BALL x5',
+      '  BALL ×5',
       '  POKéMON',
-      '  ITEM x2',
+      '  ITEM ×2',
       '  RUN 100%',
-      '  HEAL x2',
+      '  HEAL ×2',
     ]);
   });
 
@@ -571,7 +571,7 @@ describe('BattleScene command presentation', () => {
     expect(rows.map(({ x, y, text }) => `${text}@${x},${y}`)).toEqual(before);
     expect(rows.every(({ text }) => !text.startsWith('▶'))).toBe(true);
     expect({ x: cursor.x, y: cursor.y }).not.toEqual(first);
-    expect(read(renderedTexts).slice(0, 5).map(({ text }) => text)).toContain('▶ ITEM x2');
+    expect(read(renderedTexts).slice(0, 5).map(({ text }) => text)).toContain('▶ ITEM ×2');
   });
 
   it('rewrites the guidance lines when the highlighted move changes', () => {
@@ -679,7 +679,7 @@ describe('escaping the hunter', () => {
       '▶ FIGHT',
       '  FLEE -40s',
       '  POKéMON',
-      '  ITEM x2',
+      '  ITEM ×2',
     ]);
   });
 
@@ -956,12 +956,12 @@ describe('using an item in a battle', () => {
       row.handlers.pointerdown();
     };
     const beforeItemList = renderedTexts.length;
-    clickLast('ITEM x');
+    clickLast('ITEM ×');
     const beforeTargetList = renderedTexts.length;
-    clickLast(`${itemName} x`, beforeItemList);
+    clickLast(`${itemName} ×`, beforeItemList);
     // The target is picked on the party screen, by a slot's name: the rows
     // there that answer a click.
-    const names = read(renderedTexts).slice(beforeTargetList).filter((row) => typeof row.handlers.pointerdown === 'function' && /[A-Z]{3,}/.test(row.text) && !/ x\d/.test(row.text));
+    const names = read(renderedTexts).slice(beforeTargetList).filter((row) => typeof row.handlers.pointerdown === 'function' && /[A-Z]{3,}/.test(row.text) && !/ ×\d/.test(row.text));
     if (names.length === 0) {
       throw new Error('No party slot to choose');
     }
@@ -976,7 +976,7 @@ describe('using an item in a battle', () => {
     expect(read(renderedTexts).map(({ text }) => text)).toEqual([
       '▶ FIGHT',
       '  POKéMON',
-      '  ITEM x2',
+      '  ITEM ×2',
     ]);
   });
 
@@ -1040,16 +1040,16 @@ describe('using an item in a battle', () => {
       read(renderedTexts)
         .slice(from)
         .map(({ text }) => text)
-        .filter((text) => / x\d+$/.test(text));
+        .filter((text) => / ×\d+$/.test(text));
 
     const beforeList = renderedTexts.length;
-    read(renderedTexts).filter(({ text }) => text.includes('ITEM x')).at(-1)!.handlers.pointerdown();
+    read(renderedTexts).filter(({ text }) => text.includes('ITEM ×')).at(-1)!.handlers.pointerdown();
 
     expect(rowsFrom(beforeList)).toEqual([
-      '▶ POTION x1',
-      '  SUPER POTION x1',
-      '  ANTIDOTE x1',
-      '  ORAN BERRY x1',
+      '▶ POTION ×1',
+      '  SUPER POTION ×1',
+      '  ANTIDOTE ×1',
+      '  ORAN BERRY ×1',
     ]);
     expect(renderedTexts.slice(beforeList).some(({ text }) => text.startsWith('Page 1 of 2'))).toBe(true);
     // Each row is a card with its item's picture beside the name (the round-3 look's bag in a fight).
@@ -1062,7 +1062,7 @@ describe('using an item in a battle', () => {
     const beforePage = renderedTexts.length;
     battle.moveSelection('down');
 
-    expect(rowsFrom(beforePage)).toEqual(['▶ PECHA BERRY x1', '  CHERI BERRY x1']);
+    expect(rowsFrom(beforePage)).toEqual(['▶ PECHA BERRY ×1', '  CHERI BERRY ×1']);
     expect(renderedTexts.slice(beforePage).some(({ text }) => text.startsWith('Page 2 of 2'))).toBe(true);
 
     // The rows on the second page are the list's own fifth and sixth: the
@@ -1094,7 +1094,7 @@ describe('using an item in a battle', () => {
       return text;
     };
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
-    read(renderedTexts).filter(({ text }) => text.includes('ITEM x')).at(-1)!.handlers.pointerdown();
+    read(renderedTexts).filter(({ text }) => text.includes('ITEM ×')).at(-1)!.handlers.pointerdown();
 
     const guidance = renderedTexts.filter((text) => text.text.includes('Cures poison')).at(-1)!;
     expect(guidance.text).not.toContain('turn');
@@ -1139,9 +1139,9 @@ describe('using an item in a battle', () => {
     });
 
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
-    const itemCommand = read(renderedTexts).find(({ text }) => text.includes('ITEM x'));
+    const itemCommand = read(renderedTexts).find(({ text }) => text.includes('ITEM ×'));
 
-    expect(itemCommand?.text).toBe('  ITEM x0');
+    expect(itemCommand?.text).toBe('  ITEM ×0');
 
     itemCommand!.handlers.pointerdown();
 
@@ -2219,14 +2219,14 @@ describe('throwing a ball in a wild battle', () => {
     const bag = new Bag({ 'great-ball': 2 });
     const { scene, renderedTexts, press } = open(bag);
 
-    expect(read(renderedTexts).find(({ text }) => text.includes('BALL x'))?.text).toBe('  BALL x2');
+    expect(read(renderedTexts).find(({ text }) => text.includes('BALL ×'))?.text).toBe('  BALL ×2');
     const before = renderedTexts.length;
 
-    press('BALL x');
+    press('BALL ×');
     expect((scene as unknown as { mode: string }).mode).toBe('balls');
     expect(bag.count('great-ball')).toBe(2);
 
-    press('GREAT BALL x2', before);
+    press('GREAT BALL ×2', before);
     expect(bag.count('great-ball')).toBe(1);
   });
 
@@ -2234,8 +2234,8 @@ describe('throwing a ball in a wild battle', () => {
     const bag = new Bag({ 'great-ball': 2 });
     const { scene, press } = open(bag);
 
-    press('BALL x');
-    press('GREAT BALL x');
+    press('BALL ×');
+    press('GREAT BALL ×');
 
     const images = (scene as unknown as { add: { image: { mock: { calls: unknown[][] } } } }).add.image.mock.calls;
     expect(images.map((call) => call[2])).toContain(iconTextureKey(itemIconName('great-ball')));
@@ -2245,15 +2245,15 @@ describe('throwing a ball in a wild battle', () => {
     const bag = new Bag({ 'poke-ball': 2, 'great-ball': 1 });
     const { scene, renderedTexts, press } = open(bag);
 
-    expect(read(renderedTexts).find(({ text }) => text.includes('BALL x'))?.text).toBe('  BALL x3');
+    expect(read(renderedTexts).find(({ text }) => text.includes('BALL ×'))?.text).toBe('  BALL ×3');
     const before = renderedTexts.length;
-    press('BALL x');
+    press('BALL ×');
 
     expect((scene as unknown as { mode: string }).mode).toBe('balls');
     expect(bag.count('poke-ball')).toBe(2);
     expect(bag.count('great-ball')).toBe(1);
 
-    press('POKé BALL x', before);
+    press('POKé BALL ×', before);
 
     expect(bag.count('poke-ball')).toBe(1);
     expect(bag.count('great-ball')).toBe(1);
@@ -2262,7 +2262,7 @@ describe('throwing a ball in a wild battle', () => {
   it('refuses honestly with no ball of any kind', () => {
     const { dialog, press } = open(new Bag({ potion: 1 }));
 
-    press('BALL x0');
+    press('BALL ×0');
 
     expect(dialog.shownMessages).toEqual(['There are no POKé BALLS in the pack!']);
   });
@@ -2277,13 +2277,13 @@ describe('throwing a ball in a wild battle', () => {
       const poke = new Bag({ 'poke-ball': 1 });
       const great = new Bag({ 'great-ball': 1 });
       const pokeThrow = open(poke);
-      pokeThrow.press('BALL x');
-      pokeThrow.press('POKé BALL x');
+      pokeThrow.press('BALL ×');
+      pokeThrow.press('POKé BALL ×');
       expect((pokeThrow.scene as unknown as { state: { outcome: string } }).state.outcome).not.toBe('caught');
 
       const greatThrow = open(great);
-      greatThrow.press('BALL x');
-      greatThrow.press('GREAT BALL x');
+      greatThrow.press('BALL ×');
+      greatThrow.press('GREAT BALL ×');
       expect((greatThrow.scene as unknown as { state: { outcome: string } }).state.outcome).toBe('caught');
     } finally {
       roll.mockRestore();
@@ -2345,7 +2345,7 @@ describe('choosing which ball to throw', () => {
     read(texts)
       .slice(from)
       .map(({ text }) => text.trim().replace(/^\u25b6\s*/, ''))
-      .filter((text) => / BALL x\d+$/.test(text) && !text.startsWith('BALL'));
+      .filter((text) => / BALL ×\d+$/.test(text) && !text.startsWith('BALL'));
 
   it("opens the list for the last kind left, as it did for two - Olly's Great Ball", () => {
     const roll = vi.spyOn(Math, 'random').mockReturnValue(0.99);
@@ -2353,19 +2353,19 @@ describe('choosing which ball to throw', () => {
       const bag = new Bag({ 'poke-ball': 1, 'great-ball': 2 });
       const { battle, press, readOn, renderedTexts } = meet(bag);
 
-      press('BALL x3');
+      press('BALL ×3');
       expect(battle.mode).toBe('balls');
-      press('POKé BALL x1');
+      press('POKé BALL ×1');
       expect(bag.count('poke-ball')).toBe(0);
       readOn();
       expect(battle.mode).toBe('main');
 
       const before = renderedTexts.length;
-      press('BALL x2');
+      press('BALL ×2');
 
       expect(battle.mode).toBe('balls');
       expect(bag.count('great-ball')).toBe(2);
-      expect(ballRows(renderedTexts, before)).toEqual(['GREAT BALL x2']);
+      expect(ballRows(renderedTexts, before)).toEqual(['GREAT BALL ×2']);
     } finally {
       roll.mockRestore();
     }
@@ -2377,13 +2377,13 @@ describe('choosing which ball to throw', () => {
       const bag = new Bag({ 'poke-ball': 3, 'great-ball': 3 });
       const { battle, press, readOn } = meet(bag);
 
-      press('BALL x6');
+      press('BALL ×6');
       expect(battle.selectedCommand).toBe(0);
-      press('GREAT BALL x3');
+      press('GREAT BALL ×3');
       expect(bag.count('great-ball')).toBe(2);
       readOn();
 
-      press('BALL x5');
+      press('BALL ×5');
       expect(battle.mode).toBe('balls');
       expect(battle.selectedCommand).toBe(1);
     } finally {
@@ -2395,12 +2395,12 @@ describe('choosing which ball to throw', () => {
     const bag = new Bag({ 'poke-ball': 3, 'great-ball': 3 });
     const { battle, press } = meet(bag);
 
-    press('BALL x6');
+    press('BALL ×6');
     battle.selectedCommand = 1;
     battle.goBack();
     expect(battle.mode).toBe('main');
 
-    press('BALL x6');
+    press('BALL ×6');
     expect(battle.selectedCommand).toBe(1);
     expect(bag.count('poke-ball')).toBe(3);
     expect(bag.count('great-ball')).toBe(3);
@@ -2411,16 +2411,16 @@ describe('choosing which ball to throw', () => {
     const { battle, clock, press } = meet(bag, true);
     clock.advance(RELEASE_ARMING_MS);
 
-    press('BALL x3');
+    press('BALL ×3');
     expect(battle.mode).toBe('balls');
     // The second click of a double click lands on the row where BALL was.
     clock.advance(120);
-    press('POKé BALL x2');
+    press('POKé BALL ×2');
     expect(battle.mode).toBe('balls');
     expect(bag.count('poke-ball')).toBe(2);
 
     clock.advance(RELEASE_ARMING_MS);
-    press('POKé BALL x2');
+    press('POKé BALL ×2');
     expect(bag.count('poke-ball')).toBe(1);
   });
 
@@ -2528,7 +2528,7 @@ describe("the battle's keys and mouse", () => {
 
   it('lights a row the pointer is on without moving the cursor, and presses only on a click', () => {
     const { battle, renderedTexts } = onTheMenu();
-    const item = command(renderedTexts, 'ITEM x');
+    const item = command(renderedTexts, 'ITEM ×');
     item.handlers.pointerover();
     expect(battle.selectedCommand).toBe(0);
     expect(battle.mode).toBe('main');
@@ -2542,8 +2542,8 @@ describe("the battle's keys and mouse", () => {
 
   it('reads a line on with a click on the screen, as Space does', () => {
     const { battle, dialog, renderedTexts } = onTheMenu();
-    command(renderedTexts, 'BALL x').handlers.pointerdown();
-    command(renderedTexts, 'POKé BALL x').handlers.pointerdown();
+    command(renderedTexts, 'BALL ×').handlers.pointerdown();
+    command(renderedTexts, 'POKé BALL ×').handlers.pointerdown();
     expect(battle.mode).toBe('events');
     Object.assign(dialog, { visible: true });
     dialog.isCurrentMessageComplete = true;
@@ -2595,9 +2595,9 @@ describe('a catch the pack has no room for', () => {
     const bag = fullPack();
     const { scene, dialog, press, renderedTexts } = open(bag);
 
-    press('BALL x1');
+    press('BALL ×1');
     const before = renderedTexts.length;
-    press('POKé BALL x1');
+    press('POKé BALL ×1');
 
     // Nothing is spent to find out, whichever ball was chosen.
     expect(bag.count('poke-ball')).toBe(1);
@@ -2607,7 +2607,7 @@ describe('a catch the pack has no room for', () => {
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     expect((scene as unknown as { mode: string }).mode).toBe('make-room');
     const panel = read(renderedTexts).slice(before).map(({ text }) => text);
-    expect(panel.some((text) => text.includes('POTION x17 \u00b7 1sq'))).toBe(true);
+    expect(panel.some((text) => text.includes('POTION ×17 \u00b7 1sq'))).toBe(true);
     // The one ball left is what the room is being made for, so it is not on
     // the table: inviting the player to put it down would be a second trap in
     // the same breath as the first.
@@ -2630,8 +2630,8 @@ describe('a catch the pack has no room for', () => {
     };
     const before = renderedTexts.length;
 
-    press('BALL x1');
-    press('POKé BALL x1');
+    press('BALL ×1');
+    press('POKé BALL ×1');
     internals.onMessagesComplete();
     expect(internals.mode).toBe('make-room');
     expect(internals.commandTexts[internals.selectedCommand - internals.makeRoomPage * 6]?.text).toContain('KEEP THE PACK');
@@ -2659,7 +2659,7 @@ describe('a catch the pack has no room for', () => {
       add: { text: (...args: unknown[]) => RenderedText };
       captionWidth(line: string): number;
     };
-    // Measured as Orange Kid draws a caption: "TM09 BULLET SEED x1 · 1sq" came
+    // Measured as Orange Kid draws a caption: "TM09 BULLET SEED ×1 · 1sq" came
     // out 131 pixels wide, and ran out to 308 against the inner edge at 302.
     const drawnWidth = (line: string): number => line.length * 5.6;
     harness.captionWidth = drawnWidth;
@@ -2670,9 +2670,9 @@ describe('a catch the pack has no room for', () => {
       return text;
     };
 
-    press('BALL x3');
+    press('BALL ×3');
     const before = renderedTexts.length;
-    press('POKé BALL x3');
+    press('POKé BALL ×3');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     expect((scene as unknown as { mode: string }).mode).toBe('make-room');
     // Seven rows are two pages - KEEP THE PACK and five kinds, then the disc -
@@ -2701,7 +2701,7 @@ describe('a catch the pack has no room for', () => {
         .filter(({ x }) => x < right)
         .forEach((row) => expect(row.x + row.width, row.text).toBeLessThan(right - CURSOR_GUTTER));
       // Still says how many of each, in one form for the whole page.
-      expect(rows.every(({ text }) => / x\d/.test(text))).toBe(true);
+      expect(rows.every(({ text }) => / ×\d/.test(text))).toBe(true);
       expect(rows.every(({ text }) => text.endsWith('sq')) || rows.every(({ text }) => !text.endsWith('sq'))).toBe(true);
     }
   });
@@ -2710,7 +2710,7 @@ describe('a catch the pack has no room for', () => {
     const bag = new Bag({ potion: 18 });
     const { scene, dialog, press } = open(bag);
 
-    press('BALL x0');
+    press('BALL ×0');
 
     expect(dialog.shownMessages).toEqual(['There are no POKé BALLS in the pack!']);
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
@@ -2724,8 +2724,8 @@ describe('a catch the pack has no room for', () => {
     const bag = new Bag({ potion: 15, 'sitrus-berry': 1, money: 50, 'poke-ball': 1 });
     const { scene, press, renderedTexts } = open(bag);
     const before = renderedTexts.length;
-    press('BALL x1');
-    press('POKé BALL x1');
+    press('BALL ×1');
+    press('POKé BALL ×1');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
 
     press('SITRUS BERRY', before);
@@ -2743,14 +2743,14 @@ describe('a catch the pack has no room for', () => {
       const { scene, press, renderedTexts } = open(bag);
 
       const before = renderedTexts.length;
-      press('BALL x1');
-      press('POKé BALL x1');
+      press('BALL ×1');
+      press('POKé BALL ×1');
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       // A 2x2 Bulbasaur needs four squares together, and the ball thrown is
       // one of them - so three Potions buy the room and the first two drops
       // leave the panel open.
       for (let drop = 0; drop < 3; drop += 1) {
-        press('POTION x', before);
+        press('POTION ×', before);
       }
 
       expect(bag.count('potion')).toBe(14);
@@ -2777,10 +2777,10 @@ describe('a catch the pack has no room for', () => {
     };
 
     const before = renderedTexts.length;
-    press('BALL x1');
-    press('POKé BALL x1');
+    press('BALL ×1');
+    press('POKé BALL ×1');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
-    press('POTION x', before);
+    press('POTION ×', before);
 
     expect(runSession.manager.snapshot().droppedItems).toEqual([{ itemId: 'potion', quantity: 1 }]);
   });
@@ -2790,8 +2790,8 @@ describe('a catch the pack has no room for', () => {
     const { scene, press, renderedTexts } = open(bag);
 
     const before = renderedTexts.length;
-    press('BALL x1');
-    press('POKé BALL x1');
+    press('BALL ×1');
+    press('POKé BALL ×1');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     press('KEEP THE PACK', before);
 
@@ -2803,11 +2803,11 @@ describe('a catch the pack has no room for', () => {
     expect((scene as unknown as { mode: string }).mode).toBe('main');
     expect(read(renderedTexts).slice(-6).map(({ text }) => text)).toEqual([
       '  FIGHT',
-      '\u25b6 BALL x1',
+      '\u25b6 BALL ×1',
       '  POKéMON',
-      '  ITEM x17',
+      '  ITEM ×17',
       expect.stringContaining('RUN'),
-      '  HEAL x17',
+      '  HEAL ×17',
     ]);
   });
 
@@ -2815,8 +2815,8 @@ describe('a catch the pack has no room for', () => {
     const bag = fullPack();
     const { scene, press } = open(bag);
 
-    press('BALL x1');
-    press('POKé BALL x1');
+    press('BALL ×1');
+    press('POKé BALL ×1');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     (scene as unknown as { goBack(): void }).goBack();
 
@@ -2833,14 +2833,14 @@ describe('a catch the pack has no room for', () => {
       const { scene, press, renderedTexts } = open(bag);
       const before = renderedTexts.length;
 
-      press('BALL x3');
-      press('GREAT BALL x', before);
+      press('BALL ×3');
+      press('GREAT BALL ×', before);
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       const panelFrom = renderedTexts.length;
-      press('POKé BALL x1', before);
+      press('POKé BALL ×1', before);
       // The Great Ball thrown frees a square too, so two Potions finish the room.
       for (let drop = 0; drop < 2; drop += 1) {
-        press('POTION x', panelFrom);
+        press('POTION ×', panelFrom);
       }
 
       expect(bag.count('poke-ball')).toBe(0);
@@ -2859,8 +2859,8 @@ describe('a catch the pack has no room for', () => {
     );
     const { scene, dialog, press } = open(bag);
 
-    press('BALL x1');
-    press('POKé BALL x1');
+    press('BALL ×1');
+    press('POKé BALL ×1');
 
     expect(dialog.shownMessages[0]).toContain('it is all POKéMON');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
@@ -2876,8 +2876,8 @@ describe('a catch the pack has no room for', () => {
     bag.setCargo([pokemonCargo('ivysaur-1', new Pokemon(getSpeciesById('ivysaur')!, 28))]);
     const harness = createBattleSceneHarness({ bag, wild: new Pokemon(getSpeciesById('alakazam')!, 22) });
     (harness.scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
-    harness.renderedTexts.filter(({ text }) => text.includes('BALL x2')).at(-1)!.handlers.pointerdown();
-    harness.renderedTexts.filter(({ text }) => text.includes('POKé BALL x2')).at(-1)!.handlers.pointerdown();
+    harness.renderedTexts.filter(({ text }) => text.includes('BALL ×2')).at(-1)!.handlers.pointerdown();
+    harness.renderedTexts.filter(({ text }) => text.includes('POKé BALL ×2')).at(-1)!.handlers.pointerdown();
 
     expect(harness.dialog.shownMessages[0]).toContain('Even with everything else put down, this pack cannot hold it.');
     (harness.scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
@@ -3824,8 +3824,8 @@ describe('BattleScene shiny Pokemon', () => {
       const wild = shinyBulbasaur();
       const harness = createBattleSceneHarness({ wild, bag: new Bag({ 'poke-ball': 1 }) });
       (harness.scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
-      read(harness.renderedTexts).filter(({ text }) => text.includes('BALL x')).at(-1)!.handlers.pointerdown();
-      read(harness.renderedTexts).filter(({ text }) => text.includes('POKé BALL x')).at(-1)!.handlers.pointerdown();
+      read(harness.renderedTexts).filter(({ text }) => text.includes('BALL ×')).at(-1)!.handlers.pointerdown();
+      read(harness.renderedTexts).filter(({ text }) => text.includes('POKé BALL ×')).at(-1)!.handlers.pointerdown();
 
       const party = (harness.scene as unknown as { party: PokemonParty }).party.pokemon;
       expect(party).toContain(wild);
@@ -3978,7 +3978,7 @@ describe('a legend', () => {
     const { scene, dialog, press } = meet(bag);
     const playerHp = (scene.state as unknown as { player: { currentHp: number } }).player.currentHp;
 
-    press('BALL x');
+    press('BALL ×');
 
     expect(dialog.shownMessages).toEqual(['ARTICUNO is too strong to catch while it can still fight!']);
     expect(bag.count('poke-ball')).toBe(3);
@@ -3990,7 +3990,7 @@ describe('a legend', () => {
     const bag = new Bag({ 'poke-ball': 3, 'great-ball': 1 });
     const { scene, dialog, press } = meet(bag);
 
-    press('BALL x');
+    press('BALL ×');
 
     expect(scene.mode).not.toBe('balls');
     expect(dialog.shownMessages).toEqual(['ARTICUNO is too strong to catch while it can still fight!']);
@@ -4010,7 +4010,7 @@ describe('a legend', () => {
     expect(scene.mode).toBe('balls');
     const roll = vi.spyOn(Math, 'random').mockReturnValue(0.99);
     try {
-      press('POKé BALL x', before);
+      press('POKé BALL ×', before);
     } finally {
       roll.mockRestore();
     }
@@ -4031,7 +4031,7 @@ describe('a legend', () => {
       missed.beat();
       const roll = vi.spyOn(Math, 'random').mockReturnValue(0.99);
       try {
-        missed.press('POKé BALL x', before);
+        missed.press('POKé BALL ×', before);
       } finally {
         roll.mockRestore();
       }
@@ -4045,7 +4045,7 @@ describe('a legend', () => {
       worn.beat();
       const worst = vi.spyOn(Math, 'random').mockReturnValue(0.99);
       try {
-        worn.press('POKé BALL x', start);
+        worn.press('POKé BALL ×', start);
       } finally {
         worst.mockRestore();
       }
@@ -4065,7 +4065,7 @@ describe('a legend', () => {
     beat();
     const roll = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      press('POKé BALL x', before);
+      press('POKé BALL ×', before);
     } finally {
       roll.mockRestore();
     }
@@ -4087,7 +4087,7 @@ describe('a legend', () => {
     beat();
     const roll = vi.spyOn(Math, 'random').mockReturnValue(0);
     try {
-      press('POKé BALL x', before);
+      press('POKé BALL ×', before);
     } finally {
       roll.mockRestore();
     }
@@ -4169,7 +4169,7 @@ describe('a legend', () => {
     const asking = scene as unknown as Asking;
 
     beat();
-    press('POKé BALL x', 0);
+    press('POKé BALL ×', 0);
     readOn();
     expect(asking.mode).toBe('make-room');
     expect(read(renderedTexts).map(({ text }) => text)).toContain('Keep everything. ARTICUNO gets away.');
