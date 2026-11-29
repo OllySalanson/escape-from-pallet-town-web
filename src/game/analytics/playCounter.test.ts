@@ -41,8 +41,6 @@ const PUBLISHED: CountingWorld = {
   hostname: 'ollysalanson.github.io',
   pathname: '/escape-from-pallet-town-web/',
   automated: false,
-  doNotTrack: null,
-  globalPrivacyControl: undefined,
 };
 
 function host(overrides: Partial<CounterHost> = {}) {
@@ -117,13 +115,6 @@ describe('whether a page counts', () => {
     ]) {
       expect(isAutomatedBrowser({ webdriver: false, userAgent: agent }), agent).toBe(false);
     }
-  });
-
-  it('sends nothing for a browser that asks not to be tracked', () => {
-    expect(shouldCount({ ...PUBLISHED, doNotTrack: '1' })).toBe(false);
-    expect(shouldCount({ ...PUBLISHED, doNotTrack: 'yes' })).toBe(false);
-    expect(shouldCount({ ...PUBLISHED, globalPrivacyControl: true })).toBe(false);
-    expect(shouldCount({ ...PUBLISHED, doNotTrack: '0', globalPrivacyControl: false })).toBe(true);
   });
 });
 

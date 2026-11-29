@@ -265,6 +265,16 @@ export function clearRaidResumeWriter(write: () => void): void {
   }
 }
 
+/**
+ * Writes the raid down now, if one is being played in this page: what the
+ * flight recorder asks just before it copies the game's storage, so the copy
+ * holds the raid as it stands rather than as it stood up to a second ago
+ * (`feedback/flightRecorder.ts`). Writing it down changes nothing in the raid.
+ */
+export function writeRaidNow(): void {
+  writer?.();
+}
+
 /** Says who writes the raid down when the page goes; null when nobody is playing one here. */
 export function setRaidResumeWriter(write: (() => void) | null): void {
   writer = write;

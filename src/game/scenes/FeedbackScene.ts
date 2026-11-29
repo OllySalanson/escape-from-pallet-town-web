@@ -27,6 +27,7 @@ import {
   TOO_LONG_LINE,
 } from '../feedback/feedbackWords';
 import { VoiceTape, tapeIsFull, tapeIsLow, tapeTime } from '../feedback/voiceTape';
+import { packRecording, withoutStorage, type FlightRecording } from '../feedback/flightRecorder';
 import { canTryTheCheckAgain, outcomeAfterCheck, type FeedbackOutcome } from '../feedback/feedbackWords';
 import { signInAsPlayer } from '../maker/playerSignIn';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -43,6 +44,8 @@ export interface FeedbackSceneData {
   readonly pictureSkipped?: boolean;
   /** The raw stored save at the instant the tab was pressed, or null with none. */
   readonly save: string | null;
+  /** The last two minutes of play, as they stood when the tab was pressed, or null with none yet. */
+  readonly recording?: FlightRecording | null;
   readonly courier: FeedbackCourier;
   /** Called once the panel is gone, to give the game back. */
   readonly onClose: () => void;
@@ -482,6 +485,10 @@ export class FeedbackScene extends Phaser.Scene {
     // check that does not pass still puts it in the pack, and says why.
     const signedIn = await signInAsPlayer();
     const tag = feedbackTag();
+    // The last two minutes go with every message; the game's storage in them
+    // only where the save goes too.
+    const flight = this.request.recording;
+    const recording = flight ? await packRecording(this.includeSave ? flight : withoutStorage(flight)).catch(() => null) : null;
     const outcome = await this.request.courier.dispatch(
       {
         tag,
@@ -493,6 +500,7 @@ export class FeedbackScene extends Phaser.Scene {
         voice: [...this.tape.clips],
         voiceMs: this.tape.recordedMs,
         save: this.includeSave ? this.request.save : null,
+        recording,
       },
       new Date(),
     );

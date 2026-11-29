@@ -27,19 +27,28 @@
  * It needs the project's service-role key, which never leaves this PC:
  * `SUPABASE_SERVICE_ROLE_KEY`, or the file named by
  * `SUPABASE_SERVICE_ROLE_KEY_FILE` (which must not be readable by other users).
- * `SUPABASE_URL` points it at a local stand-in to try it.
+ * `SUPABASE_URL` points it at a local stand-in to try it
+ * (`tools/feedback/standIn.mjs`).
+ *
+ * With --note-with=<script>, each new message that came with the last two
+ * minutes of play is handed to the owner's note inbox as one line, so somebody
+ * can be sent to replay it: `<script> note --request-id
+ * pallet-town-feedback-<TAG> -- <line>` (`inbox.ts`, `recordingNote`). The
+ * request id makes a second run's note the same note.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { SUBMISSIONS_URL } from '../../src/game/maker/submitConfig';
 import { collectFeedback, TranscriberUnavailable } from './collector';
+import { recordingNote } from './inbox';
 
 const argv = process.argv.slice(2).filter((argument) => argument !== '--');
 const option = (name: string): string | undefined =>
   argv.find((argument) => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
 const out = option('out');
 const quiet = argv.includes('--quiet');
+const noteWith = option('note-with');
 
 if (!out) {
   console.error('Say where to put the messages: --out=<folder>');
@@ -100,6 +109,16 @@ const result = await collectFeedback({
       }
     : {}),
   say: quiet ? undefined : (line) => console.error(line),
+  ...(noteWith
+    ? {
+        noteRecording: (row, folder) => {
+          execFileSync(noteWith, ['note', '--request-id', `pallet-town-feedback-${row.tag}`, '--', recordingNote(row, folder)], {
+            stdio: ['ignore', 'ignore', 'pipe'],
+            timeout: 60_000,
+          });
+        },
+      }
+    : {}),
 });
 
 if (result.news) {

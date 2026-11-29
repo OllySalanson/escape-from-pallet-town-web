@@ -24,6 +24,10 @@ import type { Delivery, FeedbackSender } from './courier';
  * database answers a message it already holds by its tag rather than storing
  * it again.
  *
+ * The last two minutes of play go as one more file, `recording.json.gz`,
+ * named on the message as `recording_path`
+ * (`supabase/migrations/*_flight_recordings.sql`).
+ *
  * The client is the map maker's, loaded on first use, so a player who never
  * sends anything never downloads it.
  */
@@ -44,6 +48,10 @@ export const sendToTheLab: FeedbackSender = async (note) => {
     files.push({ path, body: clip, type });
     return path;
   });
+  const recordingPath = note.recording ? `${folder}/recording.json.gz` : null;
+  if (note.recording && recordingPath) {
+    files.push({ path: recordingPath, body: note.recording, type: 'application/gzip' });
+  }
   if (files.length > 0) {
     const { error } = await db.rpc('reserve_feedback_uploads', { tag: note.tag, names: files.map((file) => file.path) });
     if (error) {
@@ -66,6 +74,7 @@ export const sendToTheLab: FeedbackSender = async (note) => {
     voice_paths: voicePaths,
     voice_ms: Math.round(note.voiceMs),
     written_at: note.createdAt,
+    recording_path: recordingPath,
   });
   return error ? callDelivery(error) : 'sent';
 };

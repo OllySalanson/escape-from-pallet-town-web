@@ -1303,6 +1303,18 @@ export class BaseScene extends Phaser.Scene {
     return [{ label: 'Room', value: this.place?.room?.room.name ?? 'The yard' }];
   }
 
+  /** Where the player stands in the harbour and what is open, for the flight recorder. Only fields: asked every frame. */
+  public screenLine(): string {
+    let line = `${this.place?.room?.room.id ?? 'yard'} ${this.currentTile?.x},${this.currentTile?.y} ${this.facing}`;
+    if (this.targetTile) line += ' walking';
+    if (this.dialogBox?.visible) line += ' talking';
+    if (this.boxQuestion || this.knockPrompt) line += ' asked';
+    if (this.jump) line += ' jumping';
+    if (this.mapScreen) line += ' map';
+    if (this.leaving) line += ' leaving';
+    return line;
+  }
+
   public create(data: BaseSceneData = {}): void {
     this.ready = false;
     // Every raid ending comes home to the base, so a raid this page was

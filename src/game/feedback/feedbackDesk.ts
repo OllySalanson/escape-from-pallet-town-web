@@ -17,6 +17,10 @@ import {
 import { FEEDBACK_TAB_LABEL } from './feedbackWords';
 import { sendToTheLab } from './feedbackSender';
 import { browserOutbox } from './outbox';
+import { installFlightRecorder, type FlightRecorder } from './flightRecorder';
+import { writeRaidNow } from '../run/raidResume';
+import { menuLayer } from '../display/menuStage';
+import type { SessionTape } from './sessionTape';
 
 /**
  * The FEEDBACK tab, the F key, and what happens between pressing either and
@@ -41,13 +45,19 @@ import { browserOutbox } from './outbox';
  */
 export interface FeedbackDesk {
   open(): void;
+  /** The last two minutes of play (`flightRecorder.ts`), which a message carries when the player leaves it in. */
+  readonly recorder: FlightRecorder;
   destroy(): void;
 }
 
 /** How long to wait for the picture before sending without one. */
 const PICTURE_WAIT_MS = 1500;
 
-export function installFeedbackDesk(game: Phaser.Game, courier: FeedbackCourier = defaultCourier()): FeedbackDesk {
+export function installFeedbackDesk(
+  game: Phaser.Game,
+  courier: FeedbackCourier = defaultCourier(),
+  tape: SessionTape | null = null,
+): FeedbackDesk {
   const tab = document.createElement('button');
   tab.type = 'button';
   tab.className = 'feedback-tab';
@@ -90,6 +100,15 @@ export function installFeedbackDesk(game: Phaser.Game, courier: FeedbackCourier 
       }
     }
     recordAction('Opened FEEDBACK');
+    // Where this message sits in the whole session being recorded, so the
+    // session can be played up to it (`sessionTape.ts`).
+    if (tape) {
+      details.push({ label: 'Session', value: tape.id });
+    }
+    // The last two minutes, taken as they stand, and nothing more until the
+    // panel closes: what is typed into it is never in a recording.
+    const recording = flight.recorder.take();
+    flight.recorder.pause();
     const context = buildFeedbackContext({
       scenes: present,
       details,
@@ -114,8 +133,10 @@ export function installFeedbackDesk(game: Phaser.Game, courier: FeedbackCourier 
       picture,
       pictureSkipped: onAMenu,
       save: readSave(),
+      recording,
       courier,
       onClose: () => {
+        flight.recorder.resume();
         for (const key of paused) {
           if (game.scene.isPaused(key)) {
             game.scene.resume(key);
@@ -143,6 +164,15 @@ export function installFeedbackDesk(game: Phaser.Game, courier: FeedbackCourier 
   // `overlayKeyboard.ts` adds its own capture listener when the first menu
   // opens, after this one, so F reaches here first on every screen there is.
   window.addEventListener('keydown', onKeyDown, true);
+  // The flight recorder listens next, so the F that opens the panel is never in
+  // a recording - and before any screen of the game can claim a key, so every
+  // other key the game hears, it hears.
+  const flight = installFlightRecorder(game, {
+    isTyping: (target) => isTypingTarget(target),
+    menus: menuScreens(),
+    beforeKeyframe: writeRaidNow,
+    ...(tape ? { session: () => tape.id, onPiece: (piece) => tape.take(piece) } : {}),
+  });
 
   const stopLogging = logWhatHappens(game);
   // A message kept in the pack - no internet then, or the lab not switched on
@@ -159,7 +189,9 @@ export function installFeedbackDesk(game: Phaser.Game, courier: FeedbackCourier 
   window.addEventListener('online', flush);
   const desk: FeedbackDesk = {
     open,
+    recorder: flight.recorder,
     destroy: () => {
+      flight.destroy();
       window.clearTimeout(firstFlush);
       window.removeEventListener('online', flush);
       window.removeEventListener('keydown', onKeyDown, true);
@@ -168,6 +200,29 @@ export function installFeedbackDesk(game: Phaser.Game, courier: FeedbackCourier 
     },
   };
   return desk;
+}
+
+/**
+ * The menu screens drawn over the game, as a short line for the flight
+ * recorder: each screen's own class, top last. Read again only when the menu
+ * layer changes, so a frame pays for nothing but a string compared.
+ */
+function menuScreens(): () => string {
+  if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') {
+    return () => '';
+  }
+  const layer = menuLayer();
+  const generic = new Set(['menu-overlay', 'pixel-ui', 'wood-floor', 'side-panel', 'is-open', 'is-arriving', 'is-leaving']);
+  let line = '';
+  const read = (): void => {
+    line = [...layer.children]
+      .filter((child) => !(child as HTMLElement).hidden)
+      .map((child) => [...child.classList].find((name) => !generic.has(name)) ?? child.tagName.toLowerCase())
+      .join(' ');
+  };
+  read();
+  new MutationObserver(read).observe(layer, { childList: true });
+  return () => line;
 }
 
 function defaultCourier(): FeedbackCourier {

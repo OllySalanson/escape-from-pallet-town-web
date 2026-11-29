@@ -39,8 +39,7 @@ describe('the feedback panel', () => {
     const lines = allLines({ ...view, seeAll: true });
     expect(lines).toContain('Pressed &lt;b&gt;Use&lt;/b&gt; Potion');
     expect(lines).toContain('Route &lt;1&gt;');
-    expect(lines).toContain('Never sent');
-    expect(lines).toContain('90 days');
+    expect(lines).not.toContain('Never sent');
     expect(allLines(view)).toContain('hidden');
   });
 

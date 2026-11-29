@@ -25,6 +25,11 @@ export interface FeedbackNote {
   readonly voice: readonly Blob[];
   /** How long the clips run between them, in milliseconds. */
   readonly voiceMs: number;
+  /**
+   * The last two minutes of play, gzipped JSON (`flightRecorder.ts`), when the
+   * player left it in. Absent on a message kept from before there was one.
+   */
+  readonly recording?: Blob | null;
   /** The raw stored save, when the player left the tick on. */
   readonly save: string | null;
   /**

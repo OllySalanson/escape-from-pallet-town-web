@@ -26,6 +26,8 @@ export interface FeedbackRow {
   readonly picture_path: string | null;
   readonly voice_paths: readonly string[];
   readonly voice_ms: number;
+  /** The last two minutes of play, gzipped JSON, when the message carries them (`flightRecorder.ts`). */
+  readonly recording_path?: string | null;
   readonly written_at: string;
   readonly created_at: string;
   readonly received_at: string | null;
@@ -36,6 +38,8 @@ export interface CollectedFiles {
   readonly picture: string | null;
   readonly voice: readonly string[];
   readonly save: string | null;
+  /** The last two minutes of play, unpacked: `recording.json`, for `tools/playtest/replay.mjs`. */
+  readonly recording?: string | null;
   /** What the PC heard in the clips, if it has listened yet. */
   readonly transcript: string | null;
   /** Files the lab held that were not what they claimed, and so were not saved. */
@@ -84,6 +88,7 @@ export function normaliseRow(raw: unknown): FeedbackRow {
     picture_path: row.picture_path == null ? null : text(row.picture_path),
     voice_paths: Array.isArray(row.voice_paths) ? row.voice_paths.map((path) => text(path)) : [],
     voice_ms: Number.isFinite(Number(row.voice_ms)) ? Number(row.voice_ms) : 0,
+    recording_path: row.recording_path == null ? null : text(row.recording_path),
     written_at: text(row.written_at),
     created_at: text(row.created_at),
     received_at: row.received_at == null ? null : text(row.received_at),
@@ -141,10 +146,11 @@ export function whereLine(row: Pick<FeedbackRow, 'context'>): string {
  * agent's instructions - so the words stay in the folder and on the list page,
  * where they are read as what they are.
  */
-export function kindOf(row: Pick<FeedbackRow, 'message' | 'voice_ms'>): string {
+export function kindOf(row: Pick<FeedbackRow, 'message' | 'voice_ms' | 'recording_path'>): string {
   const words = row.message.trim().length > 0;
   const voice = row.voice_ms > 0 ? `voice ${voiceTime(row.voice_ms)}` : '';
-  return [words ? 'words' : '', voice].filter(Boolean).join(' + ') || 'empty';
+  const recording = row.recording_path ? 'recording' : '';
+  return [words ? 'words' : '', voice, recording].filter(Boolean).join(' + ') || 'empty';
 }
 
 /**
@@ -164,7 +170,7 @@ export function screenOf(row: Pick<FeedbackRow, 'context'>): string {
 
 /** The one line a check prints when something new has come in, and nothing otherwise. */
 export function announcement(
-  rows: readonly Pick<FeedbackRow, 'tag' | 'message' | 'voice_ms' | 'context'>[],
+  rows: readonly Pick<FeedbackRow, 'tag' | 'message' | 'voice_ms' | 'context' | 'recording_path'>[],
 ): string | null {
   if (rows.length === 0) {
     return null;
@@ -211,6 +217,7 @@ export function messageMarkdown(row: FeedbackRow, files: CollectedFiles): string
     '',
     `- Picture: ${files.picture ?? 'none'}`,
     `- Save: ${files.save ?? 'not included'}`,
+    `- Last two minutes: ${files.recording ? `${files.recording} (replay it: \`node tools/playtest/replay.mjs <test-mode build url> "<this folder>"\`)` : 'not included'}`,
     ...(files.refused.length ? [`- Left out, not what they said they were: ${files.refused.join(', ')}`] : []),
     '',
     '## Where they were',
@@ -259,7 +266,7 @@ export function listPage(notes: readonly ListedNote[]): string {
     <p class="where">${escapeHtml(whereLine(row) || 'unknown')}</p>
     ${row.message.trim() ? `<blockquote>${escapeHtml(row.message.trim()).replaceAll('\n', '<br>')}</blockquote>` : ''}
     ${files.voice.length ? `<p class="said"><b>Said (${voiceTime(row.voice_ms)}):</b> ${files.transcript?.trim() ? escapeHtml(files.transcript.trim()) : '<i>not turned into text yet</i>'}</p>${voice}` : ''}
-    <p class="links"><a href="${base}/message.md">message.md</a>${files.save ? ` &middot; <a href="${base}/${encodeURI(files.save)}">save</a>` : ''} &middot; version ${escapeHtml(row.context.version ?? '?')}</p>
+    <p class="links"><a href="${base}/message.md">message.md</a>${files.save ? ` &middot; <a href="${base}/${encodeURI(files.save)}">save</a>` : ''}${files.recording ? ` &middot; <a href="${base}/${encodeURI(files.recording)}">last two minutes</a>` : ''} &middot; version ${escapeHtml(row.context.version ?? '?')}</p>
   </div>
 </article>`;
     })
@@ -297,4 +304,13 @@ ${cards || '<p>Nothing yet.</p>'}
 </body>
 </html>
 `;
+}
+
+/**
+ * The one line handed to the owner's note inbox for a message that carries a
+ * recording, so somebody can be sent to replay it: the tag, the screen, the
+ * kind and the folder - never the player's words (see `kindOf`).
+ */
+export function recordingNote(row: Pick<FeedbackRow, 'tag' | 'message' | 'voice_ms' | 'context' | 'recording_path'>, folder: string): string {
+  return `Pallet Town feedback ${row.tag} came with the last two minutes of play (${screenOf(row)}, ${kindOf(row)}). Replay it: node tools/playtest/replay.mjs <test-mode build url> "${folder}"`;
 }

@@ -29,6 +29,9 @@ const OPEN_TO_EVERYONE: Record<string, string> = {
     "asked by a raid room channel's watch policy, written for both roles as the harbour's is; false for anybody signed out",
   'public.record_play':'play is counted signed out, so counting a visitor signs nobody up and asks no bot check',
   'private.record_play': 'what the public count wraps',
+  'public.record_session_piece': 'every session is recorded signed out, as play is counted, so recording signs nobody up and asks no bot check',
+  'private.record_session_piece': 'what the public session piece wraps',
+  'private.session_piece_reserved': "asked by the sessions bucket's upload policy, as the signed-out uploader",
 };
 
 describe('the functions the migrations create', () => {

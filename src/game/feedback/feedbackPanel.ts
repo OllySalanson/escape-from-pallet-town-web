@@ -5,7 +5,6 @@ import { MAX_FEEDBACK_TEXT } from './feedbackNote';
 import { MAX_VOICE_MS, tapeIsLow, tapeTime } from './voiceTape';
 import {
   KEEP_WRITING,
-  KEPT_LINE,
   MIC_MISSING_LINE,
   ON_AIR,
   STOP_TALKING,
@@ -143,7 +142,7 @@ export function seeAllRow(view: Pick<PanelView, 'seeAll' | 'actions'>): string {
   }</small></span></button>`;
 }
 
-/** Every line that rides along, shown under SEE IT ALL. No name, email or location is ever among them. */
+/** Every line that rides along, shown under SEE IT ALL. */
 export function allLines(view: Pick<PanelView, 'seeAll' | 'details' | 'actions'>): string {
   // Each line is a row the cursor can rest on, though none does anything: a
   // pane with nothing focusable in it cannot be scrolled with the arrow keys.
@@ -153,7 +152,7 @@ export function allLines(view: Pick<PanelView, 'seeAll' | 'details' | 'actions'>
   const moves = view.actions.length
     ? view.actions.map((action) => line(`${action.at.toFixed(1)}s`, action.what)).join('')
     : line('', 'Nothing yet.');
-  return `<div class="px-list feedback-all px-scroll" data-all ${view.seeAll ? '' : 'hidden'}><p class="px-subheading">Where you are</p>${details}<p class="px-subheading">Last moves</p>${moves}<p class="px-subheading">Never sent</p>${line('', 'Your name, email or location, or anything you typed anywhere else.')}<p class="px-subheading">How long it is kept</p>${line('', KEPT_LINE)}</div>`;
+  return `<div class="px-list feedback-all px-scroll" data-all ${view.seeAll ? '' : 'hidden'}><p class="px-subheading">Where you are</p>${details}<p class="px-subheading">Last moves</p>${moves}</div>`;
 }
 
 /** The bot check's place in the panel: the line, and where Cloudflare draws its widget. */

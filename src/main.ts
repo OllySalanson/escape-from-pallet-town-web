@@ -7,7 +7,9 @@ import { installTestReadouts } from './game/dev/testReadouts';
 import { mountGame, unmountGame } from './game/gameLifecycle';
 import { watchViewport } from './game/display/stageScaler';
 import { installFeedbackDesk } from './game/feedback/feedbackDesk';
-import { followTesterLink, installPlayCounter, isAutomatedBrowser } from './game/analytics/playCounter';
+import { followTesterLink, installPlayCounter, isAutomatedBrowser, shouldCount, storedVisitorId, type CountingWorld } from './game/analytics/playCounter';
+import { createSessionTape } from './game/feedback/sessionTape';
+import { loadPlayerName } from './game/console/playerName';
 import { installPixelText } from './game/ui/pixelText';
 import { onTouchPlayChange, padWanted, touchPlay, watchTouchPlay } from './game/input/touchPlay';
 import { installTouchWording, rewordTexts } from './game/input/touchWords';
@@ -45,6 +47,20 @@ installPixelText(Phaser.GameObjects.Text);
 installTouchWording(Phaser.GameObjects.Text);
 
 const testMode = requestedTestMode();
+const countingWorld: CountingWorld = {
+  production: import.meta.env.PROD,
+  testMode: testMode !== 'off',
+  hostname: window.location.hostname,
+  pathname: window.location.pathname,
+  automated: isAutomatedBrowser(navigator),
+};
+function safeLocalStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 // Asks the browser to keep the save rather than clear it after a week away
 // (Safari) or when the disk is short: now if there is a game, or on the first
 // save this page writes. Never in test mode, whose drivers seed and throw away
@@ -61,7 +77,28 @@ const game = mountGame(() => {
   return testMode === 'off' ? created : installTestReadouts(installTestModeControls(created));
 });
 // The FEEDBACK tab and the F key, on every screen. See `feedback/feedbackDesk.ts`.
-const feedbackDesk = installFeedbackDesk(game);
+// Every session of the published game, sent a piece at a time
+// (`game/feedback/sessionTape.ts`); none from a test build, a local server or
+// a browser a program drives.
+const sessionTape = shouldCount(countingWorld) ? createSessionTape({
+  visitorId: () => storedVisitorId(safeLocalStorage(), () => crypto.randomUUID()),
+  playerName: () => loadPlayerName(),
+}) : null;
+if (sessionTape) {
+  const heard = (event: Event): void => {
+    if (event.isTrusted) {
+      sessionTape.heardFrom();
+    }
+  };
+  window.addEventListener('keydown', heard, { capture: true, passive: true });
+  window.addEventListener('pointerdown', heard, { capture: true, passive: true });
+}
+const feedbackDesk = installFeedbackDesk(game, undefined, sessionTape);
+if (testMode !== 'off') {
+  // A replay (`tools/playtest/replay.mjs`) reads what the page it plays in
+  // recorded, to set beside the recording it played - test mode only.
+  Object.defineProperty(game, 'flightRecorder', { value: feedbackDesk.recorder });
+}
 // The game played with thumbs, laid out round the window with the game by
 // `watchViewport` (`ui/touchPad.ts`, `display/touchLayout.ts`).
 const touchPad = installTouchPad({
@@ -130,18 +167,10 @@ const stopWatchingViewport = watchViewport(
   },
 );
 // Counts play for the owner's STATS page, only on the published game, never for
-// a browser a program drives or one that asks not to be tracked, and a tester's
+// a browser a program drives, and a tester's
 // (`?tester` once, or the STATS page's switch) apart. See `game/analytics/playCounter.ts`.
 followTesterLink();
-const stopCountingPlay = installPlayCounter({
-  production: import.meta.env.PROD,
-  testMode: testMode !== 'off',
-  hostname: window.location.hostname,
-  pathname: window.location.pathname,
-  automated: isAutomatedBrowser(navigator),
-  doNotTrack: navigator.doNotTrack ?? (window as unknown as { doNotTrack?: string }).doNotTrack,
-  globalPrivacyControl: (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl,
-});
+const stopCountingPlay = installPlayCounter(countingWorld);
 // A raid stops while the window is not in use, and waits for a click or a key.
 // Never in test mode, whose drivers step a stopped loop and open second tabs.
 // See `game/world/windowPause.ts`.
