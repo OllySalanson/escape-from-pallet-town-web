@@ -85,6 +85,9 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     // battle field's grass, big, as it does in a fight (the round-3 look).
     this.overlay = new MenuOverlay(this, 'team-menu pixel-ui wood-floor', (event) => this.onKey(event));
     this.overlay.root.setAttribute('aria-label', 'Your team');
+    // The card stays on the last Pokémon the mouse rested on once it moves off,
+    // as THE CHEST's does, until it rests on another or a key moves the cursor.
+    this.overlay.stickyPreview = true;
     // Where each one stands, and how big, is only known once the stage is measured.
     const root = this.overlay.root;
     // The chest's list first: its whole rows are what the stage is left with.

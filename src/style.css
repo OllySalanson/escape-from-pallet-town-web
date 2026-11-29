@@ -12300,6 +12300,30 @@ body.touch-play .feedback-tab {
   align-content: start;
   min-width: 0;
 }
+/* A thing to give, answered in the card's place as FireRed's bag answers for
+   the thing under its cursor: its picture big in a sunk square, and what it does. */
+:where(.pixel-ui) .chest-gift-card-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: calc(var(--u) * 6);
+}
+:where(.pixel-ui) .chest-gift-card-icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 40);
+  background: var(--paper-sunk);
+  box-shadow: inset 0 0 0 var(--u) var(--line), var(--sunk);
+}
+:where(.pixel-ui) .chest-gift-card-icon > .item-icon {
+  transform: scale(2);
+}
+:where(.pixel-ui) .chest-gift-card-words {
+  margin: 0;
+  color: var(--ink);
+  white-space: normal;
+}
 :where(.pixel-ui) .chest-card-foot {
   display: flex;
   align-items: center;

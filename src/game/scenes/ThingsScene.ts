@@ -216,12 +216,15 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     });
     // A mouse looks by hovering and moves by dragging (the captain, 28 Nov
     // 2026): its press never takes the cursor, so a click on a thing does
-    // nothing, and the card answers for whatever it rests on until it moves off.
+    // nothing, and the card answers for whatever it rests on - and keeps
+    // answering for it once the mouse moves off, until it rests on another
+    // thing or a key moves the cursor, as THE CHEST's POKéMON tab does.
     this.overlay.root.addEventListener('pointerdown', (event) => {
       if (fromMouse(event) && (event.target as Element | null)?.closest?.(`${HAND_PIECES}, [data-hand-card]`)) {
         event.preventDefault();
       }
     });
+    this.overlay.stickyPreview = true;
     this.overlay.onPointed = (control) => this.answerPointed(control);
     this.render(this.startAt === 'locker' ? ['.things-locker .px-grid-block', '.things-pack .px-grid-block'] : []);
   }
@@ -399,18 +402,19 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     };
   }
 
-  /** The in-hand card for a piece, written into its own card. */
-  /** The card answers for the thing the mouse rests on, and for the cursor's again once it moves off. */
+  /**
+   * The card answers for the thing the mouse rests on. Moving off onto nothing,
+   * or onto a control that is not a thing (CLOSE, a tab), leaves it on the last
+   * thing looked at (`MenuOverlay.stickyPreview`).
+   */
   private answerPointed(control: HTMLElement | null): void {
     if (this.using || this.keepingRoom || this.moment || this.arranging.held) {
       return;
     }
-    if (control?.closest('[data-hand-card]')) {
-      return;
+    const piece = control?.closest('[data-hand-card]') ? null : (control?.closest<HTMLElement>(HAND_PIECES) ?? null);
+    if (piece) {
+      this.showHand(piece);
     }
-    const piece = control?.closest<HTMLElement>(HAND_PIECES) ?? null;
-    const focused = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>(HAND_PIECES) : null;
-    this.showHand(piece ?? focused);
   }
 
   private showHand(piece: HTMLElement | null): void {

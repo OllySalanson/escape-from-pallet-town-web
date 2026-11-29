@@ -3,7 +3,8 @@
 //
 //   - on THINGS, with a real mouse (the captain, 28 Nov 2026: hover to look,
 //     drag to move, a click nothing): the card answers for the thing hovered
-//     and the cursor's again once the mouse is off it; a click on a thing and
+//     and stays on it once the mouse is off it (the captain, 29 Nov 2026); a
+//     key moving the cursor brings the cursor's back; a click on a thing and
 //     on the card's ENTER key changes nothing and moves no cursor; a thing
 //     dragged into the pack is packed, and one let go off every container is
 //     put back, with nothing left carried either way;
@@ -15,8 +16,11 @@
 //   - a Pokémon dragged from the grid onto THE NEXT RAID joins the team (and
 //     leaves the garden), and one dragged from the GARDEN back onto the grid
 //     comes in;
-//   - hovering a Pokémon shows its card and moving off brings the cursor's
-//     back; a click on one is nothing - no card, no cursor, no change;
+//   - a Pokémon dragged somewhere keeps its card up; hovering a Pokémon shows
+//     its card and moving off leaves it there until another is hovered or a
+//     key moves the cursor; a click on one is nothing - no cursor, no change;
+//   - hovering each thing in TO GIVE (a berry, a stone, a disc) shows its own
+//     card in the card's place: its name and what it does;
 //   - things are given: a stone over a Pokémon it does nothing for goes red and
 //     asks nothing, dropped on Eevee it asks and evolves it; a berry clicked and
 //     then a Pokémon clicked asks nothing, and the berry dragged onto Machop
@@ -122,7 +126,7 @@ try {
     });
     save.stash.pokemon = [...stored.reverse(), partner];
     save.stash.boxes = [{ name: 'Box 1', pokemonIds: first }, { name: 'Box 2', pokemonIds: second }];
-    save.stash.items = { ...(save.stash.items ?? {}), 'oran-berry': 2, 'sitrus-berry': 1, 'thunder-stone': 1, 'tm40-aerial-ace': 1 };
+    save.stash.items = { ...(save.stash.items ?? {}), 'oran-berry': 2, 'sitrus-berry': 1, 'thunder-stone': 1, 'tm40-aerial-ace': 1, leftovers: 1 };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
   })()`);
 
@@ -156,7 +160,8 @@ try {
     const away = await centre('#screens .px-title');
     await mouse('mouseMoved', { ...away, buttons: 0 });
     await step(3);
-    if ((await cardName()) !== restingCard) fail(`off the stash the card says "${await cardName()}", not the cursor's "${restingCard}"`);
+    if ((await cardName()) !== hoveredCard) fail(`off the stash the card says "${await cardName()}", not the hovered "${hoveredCard}"`);
+    await shoot('things-02-off-stays');
     const savedBefore = JSON.stringify((await saved()).raidProgress);
     await mouse('mouseMoved', otherAt);
     await mouse('mousePressed', otherAt);
@@ -247,14 +252,19 @@ try {
   await drag('#screens .chest-mons [data-mon="machop-91"]', '#screens .chest-team [data-drop="team"]');
   if (!(await page.evaluate(`${tab}.teamIds.includes('machop-91')`))) fail('dropping Machop on the team did not take it');
   if (await page.evaluate(`${tab}.gardenIds.includes('machop-91')`)) fail('Machop is on the team and in the garden');
+  const shownCard = () => page.evaluate(`[...document.querySelectorAll('#screens .chest-card')].filter((c) => !c.hidden).map((c) => c.dataset.shownBy).join()`);
+  if ((await shownCard()) !== 'machop-91') fail(`after Machop was dragged onto the team the card is ${await shownCard()}`);
   await drag('#screens .chest-garden [data-mon="rattata-102"]', '#screens .chest-mon-scroll');
   if (await page.evaluate(`${tab}.gardenIds.includes('rattata-102')`)) fail('dragging Rattata back to the grid left it in the garden');
+  await wait(200);
+  // Let go over the grid's middle, the mouse now rests on whoever stands there,
+  // and that is the card; over nobody, it is still Rattata's.
+  const underDrop = await page.evaluate(`(() => { const r = document.querySelector('#screens .chest-mon-scroll').getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('[data-shows]')?.dataset.shows ?? 'rattata-102'; })()`);
+  if ((await shownCard()) !== underDrop) fail(`after Rattata was dragged back the card is ${await shownCard()}, the mouse on ${underDrop}`);
   await shoot('04-dragged');
-  // Hovering is the look, and a click is nothing: no card, no cursor, no change.
+  // Hovering is the look, and a click is nothing: no cursor, no change.
   const before = await page.evaluate(`${tab}.teamIds.join()`);
   const cursorBefore = await focused();
-  const shownCard = () => page.evaluate(`[...document.querySelectorAll('#screens .chest-card')].filter((c) => !c.hidden).map((c) => c.dataset.shownBy).join()`);
-  const restingCard = await shownCard();
   await page.evaluate(`document.querySelector('#screens .chest-mons [data-mon="geodude-98"]').scrollIntoView({ block: 'nearest' })`);
   await step(2);
   const geodude = await centre('#screens .chest-mons [data-mon="geodude-98"]');
@@ -265,7 +275,8 @@ try {
   const off = await centre('#screens .px-title');
   await mouse('mouseMoved', { ...off, buttons: 0 });
   await step(3);
-  if ((await shownCard()) !== restingCard) fail(`off Geodude the card is ${await shownCard()}, not the cursor's ${restingCard}`);
+  if ((await shownCard()) !== 'geodude-98') fail(`off Geodude the card is ${await shownCard()}, not Geodude's`);
+  await shoot('05b-off-geodude-stays');
   await mouse('mouseMoved', geodude);
   await mouse('mousePressed', geodude);
   await mouse('mouseReleased', geodude);
@@ -273,7 +284,7 @@ try {
   await wait(200);
   if ((await page.evaluate(`${tab}.teamIds.join()`)) !== before) fail('a click on Geodude changed the team');
   if ((await focused()) !== cursorBefore) fail(`a click on Geodude moved the cursor to ${await focused()}`);
-  if ((await shownCard()) !== restingCard) fail(`a click on Geodude left its card up: ${await shownCard()}`);
+  if ((await shownCard()) !== 'geodude-98') fail(`a click on Geodude took its card down: ${await shownCard()}`);
   // The card's ENTER key, clicked, is nothing too: a Pokémon is moved by dragging it.
   const cardEnter = await centre('#screens .chest-card:not([hidden]) [data-key="team"]');
   if (cardEnter) {
@@ -283,6 +294,37 @@ try {
     await wait(200);
     if ((await page.evaluate(`${tab}.teamIds.join()`)) !== before) fail("a click on the card's ENTER key changed the team");
   }
+
+  // TO GIVE, hovered: each thing answers in the card's place with its name and
+  // what it does, and stays up once the mouse is off it (the captain, 29 Nov 2026).
+  // The cursor may be on a card's own key (the click above focused it): a card
+  // hidden by a hover steps it back to its Pokémon, never out to the page.
+  const cursorBeforeGifts = await page.evaluate(`document.activeElement?.closest('[data-mon-key], [data-mon]')?.dataset.monKey ?? document.activeElement?.closest('[data-mon]')?.dataset.mon ?? null`);
+  for (const id of ['oran-berry', 'sitrus-berry', 'leftovers', 'thunder-stone', 'tm40-aerial-ace']) {
+    const at = await centre(`#screens [data-gift="${id}"]`);
+    if (!at) fail(`TO GIVE has no ${id}`);
+    await mouse('mouseMoved', { ...at, buttons: 0 });
+    await step(3);
+    if ((await shownCard()) !== `gift:${id}`) fail(`hovering ${id} shows ${await shownCard()}`);
+    const words = await page.evaluate(`document.querySelector('#screens .chest-card:not([hidden]) .chest-gift-card-words')?.textContent ?? ''`);
+    if (words.length < 10) fail(`${id}'s card says "${words}"`);
+    if (id === 'oran-berry' || id === 'tm40-aerial-ace') await shoot(`06-hovered-${id}`);
+  }
+  await mouse('mouseMoved', { ...off, buttons: 0 });
+  await step(3);
+  if ((await shownCard()) !== 'gift:tm40-aerial-ace') fail(`off TO GIVE the card is ${await shownCard()}`);
+  if ((await focused()) !== cursorBeforeGifts) fail(`hovering TO GIVE moved the cursor from ${cursorBeforeGifts} to ${await focused()}`);
+  // A key moving the cursor takes the look back to the cursor's Pokémon.
+  await focus('pikachu-90');
+  await mouse('mouseMoved', { ...(await centre('#screens [data-gift="oran-berry"]')), buttons: 0 });
+  await mouse('mouseMoved', { ...off, buttons: 0 });
+  await step(3);
+  await press('ArrowRight');
+  await step(3);
+  const cursorNow = await focused();
+  if (!cursorNow || (await shownCard()) !== cursorNow) fail(`after an arrow key the card is ${await shownCard()}, the cursor on ${cursorNow}`);
+  await press('ArrowLeft');
+  await step(3);
 
   const save = await saved();
   const bench = save.raidProgress.lastBench ?? [];
