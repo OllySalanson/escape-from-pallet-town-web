@@ -73,7 +73,7 @@ import type { ExtractionReport } from '../run/extractionReport';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
 import { BattleScene, CATCH_SHAKE_LINE_MS } from './BattleScene';
-import { combatantSpot, seatedSpriteY } from './battlePresentation';
+import { combatantSpot, partySlotLayout, PARTY_SLOT, seatedSpriteY } from './battlePresentation';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { audioManager } from '../audio/AudioManager';
 
@@ -859,7 +859,7 @@ describe('a status tag on a plate', () => {
     expect(tagNow()).toBe('CNF');
   });
 
-  it('keeps every party row inside the panel, a ten-letter name with two-digit HP included', () => {
+  it("opens a party screen whose every slot holds its name, level and health (the cynic's row 8)", () => {
     const butterfree = new Pokemon(getSpeciesById('butterfree')!, 14);
     butterfree.currentHp = 32;
     const party = new PokemonParty([
@@ -886,18 +886,16 @@ describe('a status tag on a plate', () => {
     renderedTexts.filter(({ text }) => text.includes('POKéMON')).at(-1)!.handlers.pointerdown();
     expect((scene as unknown as { mode: string }).mode).toBe('party');
 
-    const rows = party.pokemon.map((pokemon) =>
-      renderedTexts.filter((text) => text.text.startsWith(pokemon.name.toUpperCase())).at(-1)!,
-    );
-    // The panel's inner edge: its frame at 8 + 304, less the 10 its text keeps in.
-    rows.forEach((row) => expect(row.x + row.width, row.text).toBeLessThanOrEqual(302));
-    // The left column stops short of where the right column's cursor stands.
-    expect(rows[0].x + rows[0].width).toBeLessThan(rows[1].x - CURSOR_GUTTER);
-    expect(rows[2].x + rows[2].width).toBeLessThan(rows[1].x - CURSOR_GUTTER);
-    // Still says who and how hurt, in one form for the whole list.
-    expect(rows[1].text).toContain('BUTTERFREE');
-    expect(rows[1].text).toContain('32/');
-    expect(rows.every((row) => row.text.includes('HP ')) || rows.every((row) => !row.text.includes('HP '))).toBe(true);
+    party.pokemon.forEach((pokemon, index) => {
+      const slot = { ...partySlotLayout(index), ...PARTY_SLOT };
+      const name = renderedTexts.filter((text) => text.text === pokemon.name.toUpperCase()).at(-1)!;
+      // The name, moved on by the cursor's gutter, stands inside its own slot's frame.
+      expect(name.x + name.width, name.text).toBeLessThanOrEqual(slot.x + slot.width - 4);
+      expect(name.x).toBeGreaterThan(slot.x);
+      // And its slot says its level and its health, in words of their own.
+      const inSlot = renderedTexts.filter((text) => text.x >= slot.x && text.x <= slot.x + slot.width && text.y >= slot.y && text.y < slot.y + slot.height);
+      expect(inSlot.map((text) => text.text)).toEqual(expect.arrayContaining([`Lv ${pokemon.level}`, `${pokemon.currentHp}/${pokemon.maxHp}`]));
+    });
   });
 
   it('never runs into a ten-letter name: "CHARMANDERPSN" (playtest 47)', () => {
@@ -959,9 +957,13 @@ describe('using an item in a battle', () => {
     clickLast('ITEM x');
     const beforeTargetList = renderedTexts.length;
     clickLast(`${itemName} x`, beforeItemList);
-    // Party rows are the only ones carrying a level, which is what makes them
-    // the target picker rather than the item list.
-    clickLast('Lv ', beforeTargetList);
+    // The target is picked on the party screen, by a slot's name: the rows
+    // there that answer a click.
+    const names = read(renderedTexts).slice(beforeTargetList).filter((row) => typeof row.handlers.pointerdown === 'function' && /[A-Z]{3,}/.test(row.text) && !/ x\d/.test(row.text));
+    if (names.length === 0) {
+      throw new Error('No party slot to choose');
+    }
+    names.at(-1)!.handlers.pointerdown();
   };
 
   it('is offered in an authored trainer battle, which is the fight that cannot be left', () => {

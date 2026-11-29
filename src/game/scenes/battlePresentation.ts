@@ -148,36 +148,56 @@ export const partyRowLayout = (index: number): { x: number; y: number } => ({
 });
 
 /**
- * One party member as the list names them, in one of three forms, longest first:
- * the full row, then without the "HP" word, then without the level as well. A
- * fainted one has no HP worth a column. The shorter forms exist because a
- * ten-letter name with two-digit HP ("BUTTERFREE Lv 14 HP 32/32") is wider than
- * the right-hand column and ran out past the panel's frame.
+ * The party screen a fight opens for POKéMON, as FireRed's opens its own: six
+ * slots two abreast over the field, each the Pokémon's party icon, its name,
+ * its level and HP bar, and its health and status. It was a bare line of text
+ * in the panel ("SIR FLUFFY FNT · CHARMELEON PAR 44/44"), with no icon to say
+ * what a nicknamed one is and no bar, at the moment a player needs the most
+ * (the cynic's menu teardown, 28 Nov 2026, row 8). The prompt stays on the
+ * panel's top line, and every slot carries its own HP, which is what a
+ * Potion's target is chosen by.
  */
-export const PARTY_ROW_FORMS = 3;
+export const PARTY_SLOT = { width: 148, height: 50 } as const;
+const PARTY_SLOT_GAP = { across: 8, down: 6 } as const;
+/** The top of the slots, under the screen's edge, so three rows stand above the panel. */
+const PARTY_SLOTS_TOP = 4;
+export const partySlotLayout = (index: number): { x: number; y: number } => ({
+  x: BATTLE_PANEL.x + (index % PARTY_COLUMNS) * (PARTY_SLOT.width + PARTY_SLOT_GAP.across),
+  y: PARTY_SLOTS_TOP + Math.floor(index / PARTY_COLUMNS) * (PARTY_SLOT.height + PARTY_SLOT_GAP.down),
+});
+/** Where a slot's parts stand inside it: the icon at its left, then three lines. */
+export const PARTY_SLOT_PARTS = {
+  icon: { x: 20, y: 25 },
+  name: { x: 38, y: 5 },
+  level: { x: 44, y: 19 },
+  bar: { x: 72, y: 22, width: 70 },
+  status: { x: 44, y: 33 },
+  health: { right: 142, y: 32 },
+} as const;
 
-export const formatPartyRow = (
-  pokemon: {
-    readonly name: string;
-    readonly level: number;
-    readonly currentHp: number;
-    readonly maxHp: number;
-    readonly isFainted: boolean;
-    readonly primaryStatus?: PrimaryStatus | null;
-  },
-  form = 0,
-): string => {
-  // A status stands where the level does, as FireRed's party screen draws its
-  // icon there - and in every form, because it decides who can be sent in: a
-  // newcomer sent a burned Gastly on 3 HP in and it fainted to the burn (the
-  // churchyard critic, round 3, 26 Nov 2026).
-  const status = pokemon.isFainted ? null : statusAbbreviation(pokemon.primaryStatus ?? null, 0);
-  const level = status ? ` ${status}` : form >= 2 ? '' : ` ${levelLabel(pokemon.level)}`;
-  const health = pokemon.isFainted
-    ? 'FNT'
-    : `${form >= 1 ? '' : 'HP '}${pokemon.currentHp}/${pokemon.maxHp}`;
-  return `${pokemon.name.toUpperCase()}${level} ${health}`;
+/**
+ * What a slot's status badge says - FireRed's own three letters, FNT for one
+ * that cannot fight - and the colour it is drawn on, as FireRed's party screen
+ * colours them. Null for a Pokémon that is fine.
+ */
+export const partyStatusBadge = (pokemon: {
+  readonly isFainted: boolean;
+  readonly primaryStatus?: PrimaryStatus | null;
+}): { readonly label: string; readonly fill: number } | null => {
+  if (pokemon.isFainted) {
+    return { label: 'FNT', fill: 0x8c3a3a };
+  }
+  const label = statusAbbreviation(pokemon.primaryStatus ?? null, 0);
+  if (!label) {
+    return null;
+  }
+  const fills: Record<string, number> = { PSN: 0x8858a8, BRN: 0xd8603a, PAR: 0xb8a028, SLP: 0x787890, FRZ: 0x5898c8 };
+  return { label, fill: fills[label] ?? 0x787890 };
 };
+
+/** A slot's health, as numbers under its bar. */
+export const partySlotHealth = (pokemon: { readonly currentHp: number; readonly maxHp: number }): string =>
+  `${pokemon.currentHp}/${pokemon.maxHp}`;
 
 /** The clear pixels kept between the left column's rows and the right column. */
 const PARTY_COLUMN_GAP = 4;
@@ -193,28 +213,6 @@ export const partyRowRoom = (index: number, gutter: number): number => {
       ? BATTLE_PANEL.x + BATTLE_PANEL.width - PANEL_INSET_X
       : partyRowLayout(index + 1).x - PARTY_COLUMN_GAP;
   return edge - partyRowLayout(index).x - gutter;
-};
-
-/**
- * The one form the whole list is written in: the longest in which every row
- * fits its column, so the two columns read alike. `width` is the drawn width,
- * which only the scene can measure. If none fits, the shortest.
- */
-export const partyRowForm = (
-  party: readonly Parameters<typeof formatPartyRow>[0][],
-  gutter: number,
-  width: (row: string) => number,
-): number => {
-  for (let form = 0; form < PARTY_ROW_FORMS; form += 1) {
-    if (
-      party.every(
-        (pokemon, index) => width(formatPartyRow(pokemon, form)) <= partyRowRoom(index, gutter),
-      )
-    ) {
-      return form;
-    }
-  }
-  return PARTY_ROW_FORMS - 1;
 };
 
 /** Names the key. It said `BACK: cancel`, and BACK is not written on any keyboard. */

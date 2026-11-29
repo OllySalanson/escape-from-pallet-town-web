@@ -139,6 +139,7 @@ import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMon
 import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, baseCompositionOffset } from '../display/stage';
 import { WINDOW_INK, drawFramedWindow, drawPixelWindow } from '../ui/pixelWindow';
+import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import { UI } from '../ui/uiPalette';
 import { GAME_FONT } from '../ui/gameFont';
 import { CAPTION_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
@@ -150,7 +151,6 @@ import {
   BATTLE_PANEL_FRAME,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
-  formatPartyRow,
   levelLabel,
   evolvingLine,
   experienceGainedLine,
@@ -162,8 +162,11 @@ import {
   mainCommandColumns,
   mainCommandLayout,
   partyPrompt,
-  partyRowLayout,
-  partyRowForm,
+  partySlotHealth,
+  partySlotLayout,
+  partyStatusBadge,
+  PARTY_SLOT,
+  PARTY_SLOT_PARTS,
   partyPromptLayout,
   WILD_ESCAPE_SUCCESS_MESSAGE,
   ABOUT_TO_USE_DECLINE,
@@ -710,6 +713,11 @@ export class BattleScene extends Phaser.Scene {
    * every other list.
    */
   private bagCard?: Phaser.GameObjects.Graphics;
+  /** The party screen's slots (`partySlotLayout`), and the gold one under the cursor. */
+  private partySlotRects: { x: number; y: number; width: number; height: number }[] = [];
+  private partySlotCard?: Phaser.GameObjects.Graphics;
+  /** Rows that cannot be chosen whatever they say: a fainted Pokémon's name on the party screen. */
+  private refusedRows?: WeakSet<Phaser.GameObjects.Text>;
   private bagCardRects: readonly { readonly x: number; readonly y: number; readonly width: number; readonly height: number }[] = [];
   private readonly cursorGutters = new Map<string, number>();
   /** The ball on the field during a throw, and which ball it is. */
@@ -2031,16 +2039,79 @@ export class BattleScene extends Phaser.Scene {
         },
       ),
     );
-    // Every row is moved right by the cursor's gutter once it is drawn, so the
-    // room a row has is measured from there.
-    const form = partyRowForm(this.party.pokemon, this.cursorGutter(CAPTION_FONT_SIZE), (row) => this.captionWidth(row));
+    // The party screen over the field, as FireRed's (`partySlotLayout`): a
+    // slot a Pokémon, with its icon, level, bar, health and status. The field
+    // is dimmed under it, across the whole screen the panel spans.
+    const cover = this.add.graphics();
+    cover.fillStyle(0x101418, 0.9);
+    cover.fillRect(BATTLE_PANEL_FRAME.x, -BATTLE_PANEL_FRAME.height, BATTLE_PANEL_FRAME.width, BATTLE_PANEL.y + BATTLE_PANEL_FRAME.height);
+    container.add(cover);
+    this.bagCard = undefined;
+    this.bagCardRects = [];
+    this.partySlotRects = this.party.pokemon.map((_, index) => ({ ...partySlotLayout(index), ...PARTY_SLOT }));
+    const refused = new WeakSet<Phaser.GameObjects.Text>();
+    this.refusedRows = refused;
+    for (const slot of this.partySlotRects) {
+      const frame = this.add.graphics();
+      drawFramedWindow(frame, slot);
+      container.add(frame);
+    }
+    // Over the slots' paper and under their words.
+    this.partySlotCard = this.add.graphics();
+    container.add(this.partySlotCard);
     this.commandTexts = this.party.pokemon.map((pokemon, index) => {
-      const layout = partyRowLayout(index);
-      const text = this.add.text(layout.x, COMMAND_Y + layout.y, formatPartyRow(pokemon, form), {
+      const slot = this.partySlotRects[index];
+      const parts = PARTY_SLOT_PARTS;
+      const ink = pokemon.isFainted ? PANEL_REFUSAL_INK : WINDOW_INK;
+      const cell = isFigureSpecies(pokemon.base.id) ? pokemonIconFrames(pokemon.base.id)[0] : undefined;
+      if (cell !== undefined) {
+        const icon = this.add.image(slot.x + parts.icon.x, slot.y + parts.icon.y, POKEMON_ICON_TEXTURE, cell);
+        if (pokemon.isFainted) {
+          icon.setAlpha(0.45);
+        }
+        container.add(icon);
+      }
+      const level = this.add.text(slot.x + parts.level.x, slot.y + parts.level.y, levelLabel(pokemon.level), {
         fontFamily: BATTLE_FONT,
         fontSize: CAPTION_FONT_SIZE,
-        color: pokemon.isFainted ? PANEL_REFUSAL_INK : WINDOW_INK,
+        color: ink,
       });
+      container.add(level);
+      const bar = this.add.graphics();
+      this.drawHpBar(bar, slot.x + parts.bar.x, slot.y + parts.bar.y, pokemon.currentHp / pokemon.maxHp, parts.bar.width);
+      container.add(bar);
+      container.add(
+        this.add
+          .text(slot.x + parts.health.right, slot.y + parts.health.y, partySlotHealth(pokemon), {
+            fontFamily: BATTLE_FONT,
+            fontSize: CAPTION_FONT_SIZE,
+            color: ink,
+          })
+          .setOrigin(1, 0),
+      );
+      const badge = partyStatusBadge(pokemon);
+      if (badge) {
+        const label = this.add.text(slot.x + parts.status.x + 2, slot.y + parts.status.y, badge.label, {
+          fontFamily: BATTLE_FONT,
+          fontSize: CAPTION_FONT_SIZE,
+          color: '#ffffff',
+        });
+        const plate = this.add.graphics();
+        plate.fillStyle(badge.fill, 1);
+        plate.fillRect(slot.x + parts.status.x, slot.y + parts.status.y + 1, Math.ceil(label.width) + 4, 11);
+        container.add(plate);
+        container.add(label);
+      }
+      // The name is the slot's row: the cursor stands in the gutter before it,
+      // and the pointer answers on it, as every list in the panel does.
+      const text = this.add.text(slot.x + parts.name.x, slot.y + parts.name.y, pokemon.name.toUpperCase(), {
+        fontFamily: BATTLE_FONT,
+        fontSize: CAPTION_FONT_SIZE,
+        color: ink,
+      });
+      if (pokemon.isFainted) {
+        refused.add(text);
+      }
       text
         .setInteractive({ useHandCursor: !pokemon.isFainted })
         .on('pointerover', () => this.lightRow(text, index))
@@ -2400,7 +2471,7 @@ export class BattleScene extends Phaser.Scene {
   private lightRow(text: Phaser.GameObjects.Text, index: number): void {
     this.pointedRow = index;
     this.refreshMoveGuidance();
-    if (text.text.includes('FNT') || this.refusesLabel(text.text)) {
+    if (text.text.includes('FNT') || this.refusedRows?.has(text) === true || this.refusesLabel(text.text)) {
       return;
     }
     text.setColor(UI.pointed.css);
@@ -2443,7 +2514,7 @@ export class BattleScene extends Phaser.Scene {
       // The cursor is the whole of the selection, as it is in the dialogue this
       // panel shares a frame with: no row is boxed in a second colour.
       text.setColor(
-        text.text.includes('FNT') || this.refusesLabel(text.text) ? PANEL_REFUSAL_INK : WINDOW_INK,
+        text.text.includes('FNT') || this.refusedRows?.has(text) === true || this.refusesLabel(text.text) ? PANEL_REFUSAL_INK : WINDOW_INK,
       );
       if (index === cursor) {
         // A bag card's row starts after its picture; the cursor stands before the card.
@@ -2453,6 +2524,17 @@ export class BattleScene extends Phaser.Scene {
     });
     this.rowCursor?.setVisible(cursor >= 0 && cursor < this.commandTexts.length);
     this.drawBagCard(cursor);
+    this.drawPartySlotCard(cursor);
+  }
+
+  /** The party screen's slot under the cursor, gold, drawn over its paper and under its words. */
+  private drawPartySlotCard(cursor: number): void {
+    const slot = this.mode === 'party' ? this.partySlotRects[cursor] : undefined;
+    this.partySlotCard?.clear();
+    if (!this.partySlotCard || !slot) {
+      return;
+    }
+    drawPixelWindow(this.partySlotCard, { x: slot.x + 4, y: slot.y + 4, width: slot.width - 8, height: slot.height - 8 }, { fill: UI.paperLit.value, border: BAG_CARD_EDGE });
   }
 
   /**
