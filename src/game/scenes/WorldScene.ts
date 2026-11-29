@@ -10765,8 +10765,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
-  /** Opens the search panel on a cache, carrying on from wherever this raid left it. */
+  /**
+   * Opens the search panel on a cache, carrying on from wherever this raid left it.
+   *
+   * The arrow that walked the player onto it is spent here: a direction closes
+   * a search, and a player walking onto a trainer's bag is holding one, so the
+   * panel flashed up and was gone on the next frame - and a bag once opened is
+   * not opened again by a passing step, so what was in it could not be seen at
+   * all (the captain, Cerulean Gym, 29 Nov 2026). Walking away is a fresh press.
+   */
   private beginSearch(poi: WorldPoi): void {
+    this.spentPresses.spendHeld(this.directionKeys);
     this.search = { poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null };
     this.refreshPoiCaption(poi);
     this.renderSearch();
@@ -10984,7 +10993,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * What the keys do while a search is open, asked with nothing else on
    * screen to read. A number takes that piece, the interact key takes every
    * piece that has come to light and every one still to come, and any
-   * direction is walking away - the search closes and the step is taken, so
+   * direction pressed since it opened is walking away (one still held from
+   * the step onto it is spent, `beginSearch`) - the search closes and the step is taken, so
    * leaving costs nothing but what was left behind. True when the key was the
    * search's.
    */

@@ -23,6 +23,7 @@ import { RunPhase } from '../run/RunManager';
 import { getWorldMap, type BuiltInMapId } from '../worldMap';
 import { EXTRACTION_POINTS, isDugExit, itemThatOpens, type ExtractionPoint } from '../world/extractionPoints';
 import { WORLD_POIS, type WorldPoi } from '../world/pois';
+import { SpentPresses } from '../world/spentPresses';
 import { WorldScene } from './WorldScene';
 
 /** The parts of the scene these tests drive, which are private to it. */
@@ -92,6 +93,9 @@ function inARaid(mapId: BuiltInMapId, pack: readonly ItemId[] = [], bag = new Ba
     packReseated: false,
     cameras: { main: { shake: vi.fn(), flash: vi.fn() } },
     refreshExtractionMarkers,
+    // A search spends the arrows held as it opens (`beginSearch`): none are, here.
+    controls: Object.fromEntries(['up', 'down', 'left', 'right', 'w', 'a', 's', 'd'].map((key) => [key, { isDown: false }])),
+    spentPresses: new SpentPresses(),
   });
   return { scene: scene as unknown as Driven, bag, runSession, refreshExtractionMarkers };
 }
