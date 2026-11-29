@@ -34,7 +34,8 @@ import { furnitureImage } from './furnitureArt';
  *
  * Everything it decides is `home/decorating.ts`; this only draws it and turns
  * keys and the pointer into its actions. Habbo's controls are the pointer's:
- * the cursor follows it, a right click turns, and the wheel walks the box. A
+ * the cursor follows it, a right click turns, and the wheel walks the box -
+ * or, with a piece being dragged, turns that piece a facing a notch. A
  * piece is moved by the one mouse rule every menu keeps (the captain, 28 Nov
  * 2026, `ui/menuDrag.ts`): press on it and drag, and the release puts it down
  * - or, where the floor will not take it, back where it came from, the reason
@@ -278,7 +279,13 @@ export class DecorateMode {
       dragging = false;
     };
     const wheel = (_pointer: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number): void => {
-      if (dy !== 0) this.act({ kind: 'box', step: dy > 0 ? 1 : -1 });
+      if (dy === 0) return;
+      if (dragging && this.state.held) {
+        // A piece on the pointer: the wheel turns it, as a right click does.
+        this.act({ kind: 'turn' });
+        return;
+      }
+      this.act({ kind: 'box', step: dy > 0 ? 1 : -1 });
     };
     // A right click turns a piece, so the browser's own menu keeps out of the
     // way of one - while decorating, and only then.

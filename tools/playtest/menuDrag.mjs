@@ -651,10 +651,10 @@ try {
       // The partner hurt (the option reaches the starter only), so a berry and
       // a Potion have somebody to work on and the others are at full health.
       hp: 5,
-      // Seven kinds and a disc: the tiles take two rows, and a disc's card is the
+      // Eight kinds and a disc (the Super Potion, 1x2, is the one the wheel turns): the tiles take two rows, and a disc's card is the
       // longest under them, which is where the squeeze showed (B2, B3).
-      stash: ['oran-berry:3', 'potion:3', 'fire-stone:1', 'leftovers:1', 'sitrus-berry:2', 'great-ball:2', 'tm09-bullet-seed:1'],
-      pack: ['oran-berry:3', 'potion:3', 'fire-stone:1', 'leftovers:1', 'sitrus-berry:2', 'great-ball:2', 'tm09-bullet-seed:1'],
+      stash: ['oran-berry:3', 'potion:3', 'super-potion:1', 'fire-stone:1', 'leftovers:1', 'sitrus-berry:2', 'great-ball:2', 'tm09-bullet-seed:1'],
+      pack: ['oran-berry:3', 'potion:3', 'super-potion:1', 'fire-stone:1', 'leftovers:1', 'sitrus-berry:1', 'great-ball:2', 'tm09-bullet-seed:1'],
     });
     await until(sceneIs('world'), 'the world');
     for (let guard = 0; guard < 12; guard += 1) {
@@ -752,6 +752,32 @@ try {
       await dragBetween(await centre(`${grid} [data-grid-piece="${small}"]`), away);
       check((await carried()) === 0, 'a drag let go off the pack leaves nothing carried');
       check((await layout()) === settled, 'and the piece is back where it was');
+
+      // The wheel turns the piece being dragged, a notch a quarter turn (the captain, 29 Nov 2026).
+      const ghostSize = () => page.evaluate(`(() => { const r = document.querySelector('${grid} .px-grid-ghost')?.getBoundingClientRect(); return r ? Math.round(r.width) + 'x' + Math.round(r.height) : null; })()`);
+      const longOne = await page.evaluate(`[...document.querySelectorAll('${grid} [data-grid-piece]')].find((b) => { const r = b.getBoundingClientRect(); return Math.abs(r.width - r.height) > 4; })?.dataset.gridPiece ?? null`);
+      check(longOne !== null, `the pack holds a piece longer one way than the other (${longOne})`);
+      if (longOne) {
+        const from = await centre(`${grid} [data-grid-piece="${longOne}"]`);
+        await mouse('mouseMoved', { ...from, buttons: 0 });
+        await mouse('mousePressed', from);
+        for (let i = 1; i <= 4; i += 1) {
+          await mouse('mouseMoved', { x: from.x + i * 3, y: from.y + i * 3 });
+          await wait(30);
+        }
+        const flat = await ghostSize();
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: from.x + 12, y: from.y + 12, deltaX: 0, deltaY: 100, buttons: 1, button: 'left' });
+        await wait(250);
+        const turned = await ghostSize();
+        await shot('pack-02b-wheel-turned');
+        check(flat !== null && turned !== null && turned === flat.split('x').reverse().join('x'), `a wheel notch turns the dragged ${longOne} (${flat} to ${turned})`);
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: from.x + 12, y: from.y + 12, deltaX: 0, deltaY: -100, buttons: 1, button: 'left' });
+        await wait(250);
+        check((await ghostSize()) === flat, 'and a notch back turns it back');
+        await mouse('mouseReleased', away);
+        await wait(300);
+        check((await carried()) === 0 && (await layout()) === settled, 'let go off the pack, it is back where it was');
+      }
 
       // A right-click on the pack is the game's, not the browser's.
       const menuStopped = await page.evaluate(`(() => {
