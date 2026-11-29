@@ -10805,6 +10805,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * all (the captain, Cerulean Gym, 29 Nov 2026). Walking away is a fresh press.
    */
   private beginSearch(poi: WorldPoi): void {
+    recordAction(`Search opened: ${poi.label}`);
     this.spentPresses.spendHeld(this.directionKeys);
     this.search = { poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null };
     this.refreshPoiCaption(poi);
@@ -11015,6 +11016,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Puts the search panel away; the cache keeps what was not taken. */
   private closeSearch(): void {
+    if (this.search) {
+      recordAction(`Search shut: ${this.search.poi.label}`);
+    }
     this.search = null;
     this.searchPanel?.hide();
   }

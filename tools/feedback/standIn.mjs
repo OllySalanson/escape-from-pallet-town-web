@@ -3,8 +3,9 @@
 //
 //   node tools/feedback/standIn.mjs [--port=N]       (prints its URL, runs until killed)
 //
-// It answers only what those two ask - an anonymous sign-up, the two feedback
-// functions, a file upload, and the collector's reads, marks and deletes - and
+// It answers only what those ask - an anonymous sign-up, the two feedback
+// functions, a file upload, a session piece (`sessionTape.ts`), and the
+// collector's reads, marks and deletes - and
 // holds everything in memory. Nothing it is sent goes anywhere. A browser is
 // pointed at it by answering its requests to the real project with this
 // (`forwardProjectTo` in `tools/playtest/flightRecorderProof.mjs`); the
@@ -38,6 +39,7 @@ const subOf = (authorization = '') => {
 export async function startStandIn({ port = 0, log = () => undefined } = {}) {
   const rows = [];
   const files = new Map();
+  const sessions = new Map();
   const server = createServer((request, response) => {
     const chunks = [];
     request.on('data', (chunk) => chunks.push(chunk));
@@ -75,6 +77,15 @@ export async function startStandIn({ port = 0, log = () => undefined } = {}) {
         }
         return send(200, args.tag);
       }
+      if (rpc === 'record_session_piece') {
+        const args = JSON.parse(body.toString() || '{}');
+        const name = `${args.session}/${String(args.piece).padStart(5, '0')}.json.gz`;
+        const session = sessions.get(args.session) ?? { id: args.session, visitor: args.visitor, player_name: args.player_name, build: args.build, pieces: 0 };
+        session.pieces = Math.max(session.pieces, args.piece + 1);
+        session.player_name = args.player_name ?? session.player_name;
+        sessions.set(args.session, session);
+        return send(200, name);
+      }
       if (rpc === 'unclaimed_feedback_uploads' || rpc === 'idle_anonymous_visitors' || rpc === 'console_leaderboard' || rpc === 'harbour_names' || rpc === 'my_submissions') return send(200, []);
       if (rpc) return send(200, null);
       if (path === '/rest/v1/feedback') {
@@ -91,9 +102,9 @@ export async function startStandIn({ port = 0, log = () => undefined } = {}) {
         const page = unreceived ? rows.filter((row) => row.received_at === null && row.id > after).sort((a, b) => a.id.localeCompare(b.id)).slice(0, limit) : [];
         return send(200, page);
       }
-      const object = /^\/storage\/v1\/object\/feedback\/?(.*)$/.exec(path);
+      const object = /^\/storage\/v1\/object\/(feedback|sessions)\/?(.*)$/.exec(path);
       if (object) {
-        const name = decodeURIComponent(object[1]);
+        const name = `${object[1] === 'sessions' ? 'sessions:' : ''}${decodeURIComponent(object[2])}`;
         if (request.method === 'DELETE') {
           for (const prefix of JSON.parse(body.toString() || '{}').prefixes ?? []) files.delete(prefix);
           return send(200, []);
@@ -103,8 +114,18 @@ export async function startStandIn({ port = 0, log = () => undefined } = {}) {
           return file ? send(200, file.bytes, file.type) : send(404, { message: 'Object not found' });
         }
         if (files.has(name)) return send(409, { statusCode: '409', error: 'Duplicate', message: 'The resource already exists' });
-        files.set(name, { bytes: body, type: request.headers['content-type'] ?? 'application/octet-stream' });
-        return send(200, { Key: `feedback/${name}`, Id: randomUUID() });
+        const type = request.headers['content-type'] ?? 'application/octet-stream';
+        // supabase-js uploads a Blob as a form, as the real storage API takes it: the file is its one file part.
+        if (type.startsWith('multipart/form-data')) {
+          void new Response(body, { headers: { 'content-type': type } }).formData().then(async (form) => {
+            const part = [...form.values()].find((value) => typeof value !== 'string');
+            files.set(name, { bytes: Buffer.from(await part.arrayBuffer()), type: part.type || 'application/octet-stream' });
+            send(200, { Key: `${object[1]}/${object[2]}`, Id: randomUUID() });
+          }, () => send(400, { message: 'not a form' }));
+          return undefined;
+        }
+        files.set(name, { bytes: body, type });
+        return send(200, { Key: `${object[1]}/${object[2]}`, Id: randomUUID() });
       }
       return send(404, { message: 'not in the stand-in' });
     });
@@ -115,6 +136,7 @@ export async function startStandIn({ port = 0, log = () => undefined } = {}) {
     url: `http://127.0.0.1:${address.port}`,
     rows,
     files,
+    sessions,
     stop: () => new Promise((resolve) => server.close(resolve)),
   };
 }

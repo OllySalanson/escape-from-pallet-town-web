@@ -71,6 +71,17 @@ export type FlightInput =
   | readonly [frame: number, t: number, kind: 'typed' | 'blur' | 'focus' | 'hidden' | 'visible']
   | readonly [frame: number, t: number, kind: 'resize', width: number, height: number];
 
+/** One line the game logged, in the frame it was logged. */
+export type FlightEvent = readonly [frame: number, t: number, what: string];
+
+export interface FlightRestart {
+  readonly frame: number;
+  readonly t: number;
+  readonly scenes: readonly string[];
+  readonly steady: boolean;
+  readonly storage: Readonly<Record<string, string>> | null;
+}
+
 /** What was on screen from a frame on: the scenes up, each one's line, and the menu screens over them. */
 export type FlightScreen = readonly [frame: number, line: string];
 
@@ -105,6 +116,21 @@ export interface FlightRecording {
   readonly inputs: readonly FlightInput[];
   readonly screens: readonly FlightScreen[];
   readonly snapshots: readonly FlightSnapshot[];
+  /**
+   * What the game said happened, as it happened, with the frame it happened in
+   * - the action log's lines (`actionLog.ts`): screens opened, places walked
+   * into, fights, a search opened and shut. A thing that opens and shuts
+   * inside one frame is never on screen at a frame's end, and is here.
+   */
+  readonly events?: readonly FlightEvent[];
+  /** Whether the game was standing still at the start (`ProvidesSteadiness`): a replay starts best from a steady keyframe. */
+  readonly startSteady?: boolean;
+  /**
+   * The later keyframes inside the recording, each with the game's storage at
+   * it, so a replay can start from one of them when the first was taken
+   * mid-move (a jump into a raid, a step half taken).
+   */
+  readonly restarts?: readonly FlightRestart[];
   /** What was shed to fit the lab's limit, if anything: `mouse moves`, `storage`. */
   readonly shed?: readonly string[];
   /**
@@ -202,6 +228,7 @@ interface Keyframe {
   readonly wallClock: number;
   readonly storage: Readonly<Record<string, string>> | null;
   readonly scenes: readonly string[];
+  readonly steady: boolean;
 }
 
 /** What the recorder is handed by the page each frame and each keyframe. */
@@ -241,6 +268,7 @@ export class FlightRecorder {
   private inputs: FlightInput[] = [];
   private screens: FlightScreen[] = [];
   private snapshots: FlightSnapshot[] = [];
+  private events: FlightEvent[] = [];
   private keyframes: Keyframe[] = [];
   private lastLine = '';
   private lastSnapshotAt = -Infinity;
@@ -347,6 +375,17 @@ export class FlightRecorder {
     this.push([this.frame, this.time(), 'wh', Math.round(event.clientX), Math.round(event.clientY), Math.round(event.deltaX), Math.round(event.deltaY)]);
   }
 
+  /** A line the game logged (`actionLog.ts`). */
+  public event(what: string): void {
+    if (this.paused) {
+      return;
+    }
+    this.events.push([this.frame, this.time(), what]);
+    if (this.events.length > MAX_INPUTS) {
+      this.events.splice(0, this.events.length - MAX_INPUTS);
+    }
+  }
+
   public windowEvent(kind: 'blur' | 'focus' | 'hidden' | 'visible'): void {
     this.push([this.frame, this.time(), kind]);
   }
@@ -399,7 +438,7 @@ export class FlightRecorder {
    * at `endAt`): the inputs that landed before `end` began, the frames up to
    * it, and what was on screen.
    */
-  private between(start: Keyframe, end: number, endAt: number): FlightRecording {
+  private between(start: Keyframe, end: number, endAt: number, withRestarts = true): FlightRecording {
     const relative = (frame: number): number => frame - start.frame;
     const screenAtStart = [...this.screens].reverse().find(([frame]) => frame <= start.frame);
     const session = this.sources.session?.() ?? null;
@@ -422,6 +461,15 @@ export class FlightRecorder {
       snapshots: this.snapshots
         .filter((snapshot) => snapshot.frame >= start.frame && snapshot.frame <= end)
         .map((snapshot) => ({ ...snapshot, frame: relative(snapshot.frame), t: Math.round(snapshot.t - start.at) })),
+      events: this.events
+        .filter(([frame]) => frame >= start.frame && frame <= end)
+        .map(([frame, t, what]) => [relative(frame), Math.round((t - start.at) * 10) / 10, what] as FlightEvent),
+      startSteady: start.steady,
+      restarts: withRestarts
+        ? this.keyframes
+            .filter((keyframe) => keyframe.frame > start.frame && keyframe.frame <= end)
+            .map((keyframe) => ({ frame: relative(keyframe.frame), t: Math.round(keyframe.at - start.at), scenes: keyframe.scenes, steady: keyframe.steady, storage: keyframe.storage }))
+        : [],
       ...(session ? { session: { id: session, piece: start.index } } : {}),
     };
   }
@@ -472,7 +520,7 @@ export class FlightRecorder {
     const last = this.keyframes[this.keyframes.length - 1];
     if (last && this.sources.onPiece) {
       try {
-        this.sources.onPiece(this.between(last, this.frame, now));
+        this.sources.onPiece(this.between(last, this.frame, now, false));
       } catch {
         // A piece that cannot be handed over is lost; the recording goes on.
       }
@@ -484,6 +532,7 @@ export class FlightRecorder {
       wallClock: this.sources.wallClock(),
       storage: this.sources.storage(),
       scenes: scenes.map(({ key }) => key),
+      steady: this.steady(scenes as readonly { readonly key: string; readonly scene: unknown }[]),
     });
     // Keep every keyframe inside the window, and the one that starts it.
     while (!this.pinned && this.keyframes.length > 1 && now - this.keyframes[0].at > FLIGHT_WINDOW_MS) {
@@ -506,6 +555,8 @@ export class FlightRecorder {
     if (lastBefore > 0) {
       this.screens.splice(0, lastBefore);
     }
+    const firstEvent = this.events.findIndex(([frame]) => frame >= from);
+    this.events.splice(0, firstEvent === -1 ? this.events.length : firstEvent);
     const firstSnapshot = this.snapshots.findIndex((snapshot) => snapshot.frame >= from);
     this.snapshots.splice(0, firstSnapshot === -1 ? this.snapshots.length : firstSnapshot);
   }
@@ -520,10 +571,13 @@ export async function packRecording(recording: FlightRecording, limit = MAX_RECO
   if (typeof CompressionStream === 'undefined') {
     return null;
   }
+  const noMoves = recording.inputs.filter((input) => input[2] !== 'pm');
+  const bareRestarts = (recording.restarts ?? []).map((restart) => ({ ...restart, storage: null }));
   const attempts: FlightRecording[] = [
     recording,
-    { ...recording, inputs: recording.inputs.filter((input) => input[2] !== 'pm'), shed: ['mouse moves'] },
-    { ...recording, inputs: recording.inputs.filter((input) => input[2] !== 'pm'), storage: null, shed: ['mouse moves', 'storage'] },
+    { ...recording, inputs: noMoves, shed: ['mouse moves'] },
+    { ...recording, inputs: noMoves, restarts: bareRestarts, shed: ['mouse moves', 'later storage'] },
+    { ...recording, inputs: noMoves, restarts: bareRestarts, storage: null, shed: ['mouse moves', 'later storage', 'storage'] },
   ];
   for (const attempt of attempts) {
     const packed = await gzip(JSON.stringify(attempt));
@@ -542,7 +596,7 @@ async function gzip(text: string): Promise<Blob> {
 
 /** The recording without the game's storage: what goes when the player leaves their save out. */
 export function withoutStorage(recording: FlightRecording): FlightRecording {
-  return { ...recording, storage: null };
+  return { ...recording, storage: null, restarts: (recording.restarts ?? []).map((restart) => ({ ...restart, storage: null })) };
 }
 
 /** The part of a Phaser game the recorder listens to. */
@@ -573,6 +627,8 @@ export function installFlightRecorder(
     /** The session tape this page sends every piece to, when it sends any (`sessionTape.ts`). */
     readonly session?: () => string | null;
     readonly onPiece?: (piece: FlightRecording) => void;
+    /** Where the game's own lines come from (`actionLog.listen`). */
+    readonly listen?: (listener: (what: string) => void) => () => void;
   },
 ): InstalledFlightRecorder {
   const view = options.window ?? window;
@@ -610,6 +666,7 @@ export function installFlightRecorder(
   const onResize = (): void => recorder.resized(view.innerWidth, view.innerHeight);
   const onPreStep = (_time: number, delta: number): void => recorder.frameStarted(delta);
   const onPostStep = (): void => recorder.frameEnded();
+  const stopListening = options.listen?.((what) => recorder.event(what)) ?? (() => undefined);
   const passive = { capture: true, passive: true } as const;
   view.addEventListener('keydown', onKeyDown, true);
   view.addEventListener('keyup', onKeyUp, true);
@@ -626,6 +683,7 @@ export function installFlightRecorder(
   return {
     recorder,
     destroy: () => {
+      stopListening();
       view.removeEventListener('keydown', onKeyDown, true);
       view.removeEventListener('keyup', onKeyUp, true);
       view.removeEventListener('pointermove', onPointerMove, passive);

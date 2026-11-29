@@ -1303,6 +1303,11 @@ export class BaseScene extends Phaser.Scene {
     return [{ label: 'Room', value: this.place?.room?.room.name ?? 'The yard' }];
   }
 
+  /** Whether the harbour as stored is the harbour on screen: nobody walking, jumping, talking or leaving. */
+  public flightSteady(): boolean {
+    return this.ready && !this.targetTile && !this.jump && !this.leaving && !this.dialogBox?.visible && !this.boxQuestion && !this.knockPrompt;
+  }
+
   /** Where the player stands in the harbour and what is open, for the flight recorder. Only fields: asked every frame. */
   public screenLine(): string {
     let line = `${this.place?.room?.room.id ?? 'yard'} ${this.currentTile?.x},${this.currentTile?.y} ${this.facing}`;

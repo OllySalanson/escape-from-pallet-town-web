@@ -115,6 +115,50 @@ describe('the flight recorder', () => {
     ]);
   });
 
+  it('keeps what the game said happened in the frame it happened, though nothing showed', () => {
+    const { recorder, frame } = harness();
+    frame();
+    frame();
+    recorder.event('Search opened: Crate');
+    recorder.event('Search shut: Crate');
+    frame();
+    expect(take(recorder).events).toEqual([[1, 16, 'Search opened: Crate'], [1, 16, 'Search shut: Crate']]);
+  });
+
+  it('carries every later keyframe, so a replay can start from one the game stood still at', () => {
+    let steady = false;
+    const { recorder, frames } = harness({ flightSteady: () => steady });
+    frames(100, 100);
+    steady = true;
+    frames(KEYFRAME_EVERY_MS + 200, 100);
+    const recording = take(recorder);
+    expect(recording.startSteady).toBe(false);
+    expect(recording.restarts?.map((restart) => restart.steady)).toEqual([true]);
+    expect(recording.restarts?.[0].storage).toEqual({ 'escape-from-pallet-town.save.v1': '{"v":1}' });
+  });
+
+  it('hands over each piece of play as the next keyframe closes it, from one keyframe to the next', () => {
+    const pieces: FlightRecording[] = [];
+    let now = 0;
+    const recorder = new FlightRecorder({
+      now: () => now,
+      wallClock: () => now,
+      scenes: () => [],
+      menus: () => '',
+      storage: () => ({}),
+      window: () => ({ width: 1, height: 1, pixelRatio: 1 }),
+      session: () => 'session-1',
+      onPiece: (piece) => pieces.push(piece),
+    });
+    for (let index = 0; index < 700; index += 1) {
+      now += 100;
+      recorder.frameStarted(100);
+      recorder.frameEnded();
+    }
+    expect(pieces.map((piece) => [piece.session?.piece, piece.frames.length])).toEqual([[0, 300], [1, 300]]);
+    expect(pieces[0].restarts).toEqual([]);
+  });
+
   it('reaches back about two minutes and no further, from a keyframe', () => {
     const { recorder, frames, key } = harness();
     frames(1000);

@@ -61,6 +61,66 @@ export function flashes(screens, frames, { most = 2 } = {}) {
 }
 
 /**
+ * What opened and shut again within `most` frames, read off the game's own
+ * lines (`flightRecorder.ts` `events`): "Search opened: Crate" and "Search
+ * shut: Crate" in the same frame is a search nobody ever saw, which a frame's
+ * screen line can never show.
+ */
+export function eventFlashes(events = [], frames = [], { most = 2 } = {}) {
+  const found = [];
+  const open = new Map();
+  for (const [frame, , what] of events) {
+    const opened = /^(.+) opened: (.+)$/.exec(what);
+    if (opened) {
+      open.set(`${opened[1]}: ${opened[2]}`, frame);
+      continue;
+    }
+    const shut = /^(.+) shut: (.+)$/.exec(what);
+    if (shut) {
+      const key = `${shut[1]}: ${shut[2]}`;
+      const from = open.get(key);
+      if (from !== undefined && frame - from <= most) {
+        found.push({ word: key, from, frames: frame - from, atMs: Math.round(timeAt(frames, from)), line: what });
+      }
+      open.delete(key);
+    }
+  }
+  return found;
+}
+
+/**
+ * The recording as if it began at one of its later keyframes (`restarts`):
+ * that keyframe's storage and scenes, and everything after it moved to start
+ * at frame 0. Index 0 is the recording as it is.
+ */
+export function fromRestart(recording, index) {
+  if (index === 0) return recording;
+  const restart = (recording.restarts ?? [])[index - 1];
+  if (!restart) throw new Error(`the recording has no keyframe ${index}`);
+  const at = restart.frame;
+  const shiftedMs = timeAt(recording.frames, at);
+  return {
+    ...recording,
+    storage: restart.storage,
+    startScenes: restart.scenes,
+    startSteady: restart.steady,
+    durationMs: recording.durationMs - shiftedMs,
+    frames: recording.frames.slice(at),
+    inputs: recording.inputs.filter((input) => input[0] >= at).map((input) => [input[0] - at, Math.round((input[1] - restart.t) * 10) / 10, ...input.slice(2)]),
+    screens: [[0, lineAt(recording.screens, at)], ...recording.screens.filter(([frame]) => frame > at).map(([frame, line]) => [frame - at, line])],
+    events: (recording.events ?? []).filter(([frame]) => frame >= at).map(([frame, t, what]) => [frame - at, t - restart.t, what]),
+    restarts: (recording.restarts ?? []).slice(index).map((later) => ({ ...later, frame: later.frame - at, t: later.t - restart.t })),
+  };
+}
+
+/** Which keyframe a replay starts from by default: the first the game was standing still at. */
+export function steadiestStart(recording) {
+  if (recording.startSteady !== false) return 0;
+  const index = (recording.restarts ?? []).findIndex((restart) => restart.steady && restart.storage);
+  return index === -1 ? 0 : index + 1;
+}
+
+/**
  * How closely the replay followed the recording, frame by frame: the share of
  * frames whose lines are the same, and the first frame they part, with both
  * lines there.
@@ -85,11 +145,15 @@ export function compareScreens(recorded, replayed, frameCount) {
  * matches it; without, a flash in the recording appears where the replay
  * flashes the same word.
  */
-export function replayVerdict({ recorded, replayed, frames, lookFor = null }) {
-  const recordedFlashes = flashes(recorded, frames);
-  const replayedFlashes = flashes(replayed, frames);
+export function replayVerdict({ recorded, replayed, frames, lookFor = null, recordedEvents = [], replayedEvents = [] }) {
+  const recordedFlashes = [...flashes(recorded, frames), ...eventFlashes(recordedEvents, frames)];
+  const replayedFlashes = [...flashes(replayed, frames), ...eventFlashes(replayedEvents, frames)];
   const comparison = compareScreens(recorded, replayed, frames.length);
-  const matches = lookFor ? replayed.filter(([, line]) => lookFor.test(line)).map(([frame, line]) => ({ frame, atMs: Math.round(timeAt(frames, frame)), line })) : [];
+  const matches = lookFor
+    ? [...replayed.map(([frame, line]) => [frame, line]), ...replayedEvents.map(([frame, , what]) => [frame, what])]
+        .filter(([, line]) => lookFor.test(line))
+        .map(([frame, line]) => ({ frame, atMs: Math.round(timeAt(frames, frame)), line }))
+    : [];
   const repeated = recordedFlashes.filter((flash) => replayedFlashes.some((again) => again.word === flash.word));
   const appears = lookFor ? matches.length > 0 : repeated.length > 0;
   return { appears, recordedFlashes, replayedFlashes, repeated, matches, comparison };

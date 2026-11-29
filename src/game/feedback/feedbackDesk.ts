@@ -171,6 +171,7 @@ export function installFeedbackDesk(
     isTyping: (target) => isTypingTarget(target),
     menus: menuScreens(),
     beforeKeyframe: writeRaidNow,
+    listen: (listener) => actionLog.listen(listener),
     ...(tape ? { session: () => tape.id, onPiece: (piece) => tape.take(piece) } : {}),
   });
 

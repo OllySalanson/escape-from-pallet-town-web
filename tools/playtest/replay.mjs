@@ -32,7 +32,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
-import { flashes, replayVerdict, verdictLines } from './replayReport.mjs';
+import { eventFlashes, flashes, fromRestart, replayVerdict, steadiestStart, verdictLines } from './replayReport.mjs';
 
 const args = process.argv.slice(2);
 const [buildUrl, source] = args.filter((arg) => !arg.startsWith('--'));
@@ -55,7 +55,12 @@ function readRecording(path) {
   return recording;
 }
 
-const recording = readRecording(source);
+const whole = readRecording(source);
+// From the first keyframe the game was standing still at, or the one asked for
+// (`--from=N`, 0 the first): a keyframe taken mid-jump cannot be stood back up.
+const startIndex = option('from') !== undefined ? Number(option('from')) : steadiestStart(whole);
+const recording = fromRestart(whole, startIndex);
+console.log(`replaying from keyframe ${startIndex} of ${1 + (whole.restarts?.length ?? 0)} (${recording.startScenes.join(', ')}, ${recording.startSteady === false ? 'mid-move' : 'standing still'})`);
 const tag = statSync(source).isDirectory() ? (/FB-[A-Z0-9]{4}/.exec(source)?.[0] ?? 'the recording') : 'the recording';
 
 /** Before any of the game's own scripts: the storage as it was, once for this tab. */
@@ -140,7 +145,7 @@ try {
 
   const frames = recording.frames;
   // The first frame of everything that flashed in the recording, photographed as the replay reaches it.
-  const shotsAt = new Map(flashes(recording.screens, frames).map((flash) => [flash.from, flash.word]));
+  const shotsAt = new Map([...flashes(recording.screens, frames), ...eventFlashes(recording.events, frames)].map((flash) => [flash.from, flash.word]));
   let pending = [];
   const began = Date.now();
   for (let frame = 0; frame <= frames.length; frame += 1) {
@@ -166,14 +171,14 @@ try {
   await page.screenshot(join(out, 'end.png'));
 
   const replayed = await evaluate(`${GAME}.flightRecorder.take()`);
-  const verdict = replayVerdict({ recorded: recording.screens, replayed: replayed.screens, frames, lookFor });
+  const verdict = replayVerdict({ recorded: recording.screens, replayed: replayed.screens, frames, lookFor, recordedEvents: recording.events ?? [], replayedEvents: replayed.events ?? [] });
   const lines = verdictLines(verdict, { tag, durationMs: recording.durationMs, inputs: recording.inputs.length });
   if (recording.build?.version && version && recording.build.version !== version) {
     lines.unshift(`Note: recorded on build ${recording.build.version}, replayed on ${version}.`);
   } else if (recording.build?.version) {
     lines.unshift(`Recorded on build ${recording.build.version}${recording.build.builtAt ? ` (${recording.build.builtAt})` : ''}.`);
   }
-  writeFileSync(join(out, 'report.json'), `${JSON.stringify({ verdict, startedOn, recordedOn: starts, replayedScreens: replayed.screens }, null, 2)}\n`);
+  writeFileSync(join(out, 'report.json'), `${JSON.stringify({ verdict, startIndex, startedOn, recordedOn: starts, recordedEvents: recording.events ?? [], replayedEvents: replayed.events ?? [], replayedScreens: replayed.screens }, null, 2)}\n`);
   writeFileSync(join(out, 'report.txt'), `${lines.join('\n')}\n`);
   console.log(lines.join('\n'));
   exitCode = verdict.appears ? 0 : 1;
