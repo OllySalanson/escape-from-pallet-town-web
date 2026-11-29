@@ -158,12 +158,31 @@ The bar's `<` and `>` PLACE tiles step between places for a mouse too.
 
 ![scrolled](yard-scrolled-1280x800.png) ![dragged](yard-dragged-1280x800.png)
 
+## Bill's card (B7) and the Prize Window
+
+Buying stays a click on the card and a click on BUY, as the captain has not yet
+ruled on it (the audit's Decision 1). Two things the audit found there:
+
+- **B7:** Bill's card in his 140-pixel column ran its POTION ₽120 EACH strip
+  and its ₽4000 ▸ ₽3880 line past its frame (the audit's picture, from
+  `main`). The card is now as wide as its column. Where the money line does not
+  fit, the arrow and the new sum go under the old one together
+  (`.shop-roll-to`), never the arrow alone.
+- **The Prize Window's double-click:** the audit read it as unguarded, but its
+  `buy` has refused a confirm within `RELEASE_ARMING_MS` of asking since #493.
+  `menuDrag.mjs --screens=prizes` now proves it: a real double-click on a prize,
+  then a click straight onto BUY, spends no ticket.
+
+![before](bill-before-card-cut.png) ![after](bill-after-1280x800.png)
+
+At 800x600: ![800x600](bill-after-800x600.png)
+
 ## How these were made
 
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=daycare,trader,moves,yard,pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=daycare,trader,moves,yard,bill,prizes,pack,use,party
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves

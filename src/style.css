@@ -9977,6 +9977,10 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .shop-card {
   min-height: 0;
+  /* As wide as its column and no wider: Bill's card in his 140-pixel column
+     ran its head strip and its money line seven pixels past the frame (the
+     menu audit's B7). */
+  min-width: 0;
   display: grid;
   align-content: start;
   gap: calc(var(--u) * 4);
@@ -10063,7 +10067,8 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .shop-show {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 6);
+  gap: calc(var(--u) * 4);
+  min-width: 0;
 }
 :where(.pixel-ui) .shop-art .item-icon,
 :where(.pixel-ui) .shop-art .item-icon img {
@@ -10074,6 +10079,7 @@ body.touch-play .feedback-tab {
   display: grid;
   gap: calc(var(--u) * 2);
   justify-items: start;
+  min-width: 0;
 }
 :where(.pixel-ui) .shop-count {
   padding: 0 calc(var(--u) * 3);
@@ -10082,8 +10088,17 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .shop-roll {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--u) * 2);
+}
+/* What it comes to, kept with its arrow: where the column is too narrow for the
+   whole line, the arrow and the new sum go under the old one together. */
+:where(.pixel-ui) .shop-roll-to {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  white-space: nowrap;
 }
 :where(.pixel-ui) .shop-roll strong.is-short {
   color: var(--red-ink);
