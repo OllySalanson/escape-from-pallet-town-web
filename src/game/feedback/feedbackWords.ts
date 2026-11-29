@@ -123,9 +123,6 @@ export function outcomeWords(outcome: FeedbackOutcome): OutcomeWords {
   }
 }
 
-/** How long a message is kept, said where the panel lists what is sent. */
-export const KEPT_LINE = "At the lab for 90 days, then gone. Your voice is deleted as soon as it's been heard.";
-
 /** Beside the tag, on every ending. */
 export const TAG_NOTE = 'Your tag. Quote it if you write again.';
 

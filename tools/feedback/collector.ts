@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import {
   announcement,
   folderName,
@@ -31,6 +32,11 @@ export const TRANSCRIBE_FAILED = 'transcribe-failed.txt';
  */
 export const MESSAGE_PAGE = 20;
 export const ROW_PAGE = 500;
+/**
+ * The most a recording may unpack to. A real one is a few megabytes; a file
+ * that would grow past this is not what the game sends and is left out.
+ */
+export const MAX_RECORDING_UNPACKED = 32 * 1024 * 1024;
 /** How many files one storage delete names. */
 const DELETE_BATCH = 100;
 
@@ -56,6 +62,12 @@ export interface CollectOptions {
   readonly fetch?: typeof fetch;
   readonly now?: Date;
   readonly say?: (line: string) => void;
+  /**
+   * Called once for each new message that came with the last two minutes of
+   * play, once its folder is whole: the owner's note inbox, so somebody can be
+   * sent to replay it. A note that will not go is said and never stops the run.
+   */
+  readonly noteRecording?: (row: FeedbackRow, folder: string) => void;
 }
 
 export interface CollectResult {
@@ -75,9 +87,10 @@ export interface CollectResult {
 }
 
 /** What a file's first bytes say it is, or null when it is nothing the game sends. */
-export function sniff(bytes: Uint8Array): 'png' | 'webm' | 'ogg' | 'm4a' | null {
+export function sniff(bytes: Uint8Array): 'png' | 'webm' | 'ogg' | 'm4a' | 'gz' | null {
   const starts = (...expected: number[]): boolean => expected.every((byte, index) => bytes[index] === byte);
   if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'png';
+  if (starts(0x1f, 0x8b, 0x08)) return 'gz';
   if (starts(0x1a, 0x45, 0xdf, 0xa3)) return 'webm';
   if (starts(0x4f, 0x67, 0x67, 0x53)) return 'ogg';
   if (bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return 'm4a';
@@ -152,10 +165,18 @@ export async function collectFeedback(options: CollectOptions): Promise<CollectR
     for (const [index, path] of row.voice_paths.entries()) {
       const bytes = await download(path);
       const kind = sniff(bytes);
-      if (kind && kind !== 'png') {
+      if (kind && kind !== 'png' && kind !== 'gz') {
         writeFileSync(join(folder, `voice-${index + 1}.${kind}`), bytes);
       } else {
         leftOut.push(`clip ${index + 1}`);
+      }
+    }
+    if (row.recording_path) {
+      const recording = unpackRecording(await download(row.recording_path));
+      if (recording) {
+        writeFileSync(join(folder, 'recording.json'), recording);
+      } else {
+        leftOut.push('the last two minutes');
       }
     }
     if (leftOut.length > 0) {
@@ -173,8 +194,16 @@ export async function collectFeedback(options: CollectOptions): Promise<CollectR
       headers: { 'content-type': 'application/json', prefer: 'return=minimal' },
       body: JSON.stringify({ received_at: now.toISOString() }),
     });
-    // The plan's promise: a voice does not stay online once it is safe here.
-    await removeFiles(row.voice_paths);
+    // The plan's promise: a voice does not stay online once it is safe here,
+    // and nor do the last two minutes of play.
+    await removeFiles([...row.voice_paths, ...(row.recording_path ? [row.recording_path] : [])]);
+    if (row.recording_path && options.noteRecording) {
+      try {
+        options.noteRecording(row, folder);
+      } catch (error) {
+        say(`could not leave a note about ${row.tag}'s recording: ${(error as Error).message.split('\n')[0]}`);
+      }
+    }
     say(`collected ${row.tag} into ${folder}`);
   };
 
@@ -215,11 +244,11 @@ export async function collectFeedback(options: CollectOptions): Promise<CollectR
   for (;;) {
     const page = (
       (await (
-        await api(`/rest/v1/feedback?received_at=lt.${before}&order=id.asc&limit=${ROW_PAGE}&select=id,tag,picture_path,voice_paths`)
+        await api(`/rest/v1/feedback?received_at=lt.${before}&order=id.asc&limit=${ROW_PAGE}&select=id,tag,picture_path,voice_paths,recording_path`)
       ).json()) as unknown[]
     ).map(normaliseRow);
     for (const row of page) {
-      await removeFiles([...(row.picture_path ? [row.picture_path] : []), ...row.voice_paths]);
+      await removeFiles([...(row.picture_path ? [row.picture_path] : []), ...row.voice_paths, ...(row.recording_path ? [row.recording_path] : [])]);
       await api(`/rest/v1/feedback?id=eq.${encodeURIComponent(row.id)}`, { method: 'DELETE' });
       old.push(row);
       say(`cleared ${row.tag} out of the project (received over ${KEEP_RECEIVED_DAYS} days ago)`);
@@ -297,6 +326,7 @@ export async function collectFeedback(options: CollectOptions): Promise<CollectR
         picture: files.includes('picture.png') ? 'picture.png' : null,
         voice: files.filter((file) => /^voice-\d+\.(webm|ogg|m4a)$/.test(file)).sort(),
         save: files.includes('save.json') ? 'save.json' : null,
+        recording: files.includes('recording.json') ? 'recording.json' : null,
         transcript: files.includes('transcript.txt') ? readFileSync(join(folder, 'transcript.txt'), 'utf8') : null,
         refused: files.includes(LEFT_OUT) ? readFileSync(join(folder, LEFT_OUT), 'utf8').split('\n').filter(Boolean) : [],
       };
@@ -319,4 +349,26 @@ export async function collectFeedback(options: CollectOptions): Promise<CollectR
     deferred,
     news: announcement(fresh),
   };
+}
+
+/**
+ * A recording as the game packs it - gzip of a JSON object of version 1 - or
+ * null when the file is anything else: not gzip, larger unpacked than any
+ * recording is, or not that JSON. What comes back is written as the JSON
+ * itself, re-serialised, so nothing but parsed data reaches the PC.
+ */
+export function unpackRecording(bytes: Uint8Array): string | null {
+  if (sniff(bytes) !== 'gz') {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(gunzipSync(bytes, { maxOutputLength: MAX_RECORDING_UNPACKED }).toString('utf8'));
+    const recording = parsed as { version?: unknown; frames?: unknown; inputs?: unknown } | null;
+    if (!recording || typeof recording !== 'object' || recording.version !== 1 || !Array.isArray(recording.frames) || !Array.isArray(recording.inputs)) {
+      return null;
+    }
+    return `${JSON.stringify(recording)}\n`;
+  } catch {
+    return null;
+  }
 }

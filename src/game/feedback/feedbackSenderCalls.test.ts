@@ -8,6 +8,7 @@ import type { FeedbackNote } from './feedbackNote';
  */
 const calls: string[] = [];
 let reserveError: { code: string; message: string } | null = null;
+let submitted: Record<string, unknown> = {};
 
 vi.mock('../maker/supabaseClient', () => ({
   supabase: () =>
@@ -15,6 +16,7 @@ vi.mock('../maker/supabaseClient', () => ({
       auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'u1' } } } }) },
       rpc: (name: string, args: Record<string, unknown>) => {
         calls.push(`rpc ${name} ${JSON.stringify(args.names ?? args.tag)}`);
+        if (name === 'submit_feedback') submitted = args;
         return Promise.resolve({ error: name === 'reserve_feedback_uploads' ? reserveError : null });
       },
       storage: {
@@ -58,6 +60,17 @@ describe('sending a message to the lab', () => {
       'upload u1/FB-AAAA/voice-1.webm',
       'rpc submit_feedback "FB-AAAA"',
     ]);
+  });
+
+  it('sends the last two minutes as one more file, named on the message', async () => {
+    expect(await sendToTheLab(note({ voice: [], recording: new Blob(['gz'], { type: 'application/gzip' }) }))).toBe('sent');
+    expect(calls).toEqual([
+      'rpc reserve_feedback_uploads ["u1/FB-AAAA/picture.png","u1/FB-AAAA/recording.json.gz"]',
+      'upload u1/FB-AAAA/picture.png',
+      'upload u1/FB-AAAA/recording.json.gz',
+      'rpc submit_feedback "FB-AAAA"',
+    ]);
+    expect(submitted.recording_path).toBe('u1/FB-AAAA/recording.json.gz');
   });
 
   it('keeps a message for later, uploading nothing, when the day\'s files are spent', async () => {

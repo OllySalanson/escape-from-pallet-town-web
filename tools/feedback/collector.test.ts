@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { collectFeedback, MESSAGE_PAGE, ROW_PAGE, sniff, TRANSCRIBE_FAILED, TranscriberUnavailable } from './collector';
+import { gzipSync } from 'node:zlib';
+import { collectFeedback, MESSAGE_PAGE, MAX_RECORDING_UNPACKED, ROW_PAGE, sniff, TRANSCRIBE_FAILED, TranscriberUnavailable, unpackRecording } from './collector';
 import type { FeedbackRow } from './inbox';
 
 /** The first bytes of the files the game sends, and of one it never does. */
@@ -181,6 +182,33 @@ describe('collecting feedback onto the PC', () => {
     expect(lab.rows[0].received_at).toBe(now.toISOString());
     expect(Object.keys(lab.files)).toEqual(['u1/FB-AAAA/picture.png']);
     expect(result.news).toBe('Pallet Town: 1 new player note - FB-AAAA (Raid, words + voice 0:04)');
+  });
+
+  it('unpacks the last two minutes of play, takes them out of the project and leaves a note to replay them', async () => {
+    out = mkdtempSync(join(tmpdir(), 'feedback-'));
+    const recording = { version: 1, frames: [16.7, 16.6], inputs: [[0, 0, 'kd', 'ArrowLeft', 'ArrowLeft', 37, 0, 0]], screens: [], snapshots: [] };
+    const lab = standInLab([message({ recording_path: 'u1/FB-AAAA/recording.json.gz' })], {
+      'u1/FB-AAAA/picture.png': file(PNG),
+      'u1/FB-AAAA/voice-1.webm': file(WEBM),
+      'u1/FB-AAAA/recording.json.gz': file(gzipSync(JSON.stringify(recording))),
+    });
+    const notes: string[] = [];
+    const result = await collectFeedback({ url: 'https://lab.test', key: 'service', out, fetch: lab.fetch, now, noteRecording: (row, folder) => notes.push(`${row.tag} ${folder}`) });
+
+    const folder = folderOf(out);
+    expect(JSON.parse(readFileSync(join(folder, 'recording.json'), 'utf8'))).toEqual(recording);
+    expect(readFileSync(join(folder, 'message.md'), 'utf8')).toContain('Last two minutes: recording.json');
+    expect(Object.keys(lab.files)).toEqual(['u1/FB-AAAA/picture.png']);
+    expect(notes).toEqual([`FB-AAAA ${folder}`]);
+    expect(result.news).toBe('Pallet Town: 1 new player note - FB-AAAA (Raid, words + voice 0:04 + recording)');
+  });
+
+  it('leaves out a recording that is not one, and never unpacks one past its limit', () => {
+    expect(unpackRecording(PNG)).toBeNull();
+    expect(unpackRecording(gzipSync('<html>'))).toBeNull();
+    expect(unpackRecording(gzipSync(JSON.stringify({ version: 2, frames: [], inputs: [] })))).toBeNull();
+    expect(unpackRecording(gzipSync(Buffer.alloc(MAX_RECORDING_UNPACKED + 1, 32)))).toBeNull();
+    expect(unpackRecording(gzipSync('{"version":1,"frames":[],"inputs":[]}'))).toBe('{"version":1,"frames":[],"inputs":[]}\n');
   });
 
   it("names every file itself, and leaves out a file that is not what it says it is", async () => {

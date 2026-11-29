@@ -24,6 +24,7 @@ export class ActionLog {
   private readonly lines: LoggedAction[] = [];
   private readonly clock: () => number;
   private readonly size: number;
+  private readonly listeners = new Set<(what: string) => void>();
 
   public constructor(clock: () => number, size = ACTION_LOG_SIZE) {
     this.clock = clock;
@@ -42,9 +43,18 @@ export class ActionLog {
       return;
     }
     this.lines.push({ at: Math.round(this.clock() / 100) / 10, what: line });
+    for (const listener of this.listeners) {
+      listener(line);
+    }
     if (this.lines.length > this.size) {
       this.lines.splice(0, this.lines.length - this.size);
     }
+  }
+
+  /** Hears every line as it is written: the flight recorder keeps them all, with their frames. */
+  public listen(listener: (what: string) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
   /** Oldest first. A copy: what a message holds cannot change after it is taken. */

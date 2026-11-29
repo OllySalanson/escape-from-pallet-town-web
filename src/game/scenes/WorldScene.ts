@@ -6693,6 +6693,36 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /** Where the raid is, for a feedback message. See `feedback/feedbackContext.ts`. */
+  /**
+   * What the raid is showing, in a few words, for the flight recorder
+   * (`feedback/flightRecorder.ts`): asked after every frame, so only fields.
+   * A search that opens and shuts in one frame is a change of this line.
+   */
+  public screenLine(): string {
+    let line = `${this.currentMap?.id ?? ''} ${this.currentTile?.x},${this.currentTile?.y} ${this.facing}`;
+    if (this.targetTile) line += ' walking';
+    if (this.isWarping) line += ' warping';
+    if (this.cutscene) line += ' cutscene';
+    if (this.dialogBox?.visible) line += ' talking';
+    if (this.trainerPrompt) line += ' asked';
+    if (this.search) line += ` searching ${this.search.poi.label}`;
+    if (this.mapScreen) line += ' map';
+    return line;
+  }
+
+  /** Whether the raid as written down is the raid on screen: nobody mid-step, no box, no beat. */
+  public flightSteady(): boolean {
+    return !this.targetTile && !this.isWarping && !this.cutscene && !this.dialogBox?.visible && !this.trainerPrompt && !this.search;
+  }
+
+  /** The team and the pack, for the flight recorder's snapshot every few seconds. Species, never nicknames. */
+  public flightSnapshot(): Readonly<Record<string, unknown>> {
+    return {
+      team: (this.party?.pokemon ?? []).map((pokemon) => `${pokemon.base.name} Lv${pokemon.level} ${pokemon.currentHp}/${pokemon.maxHp}`),
+      pack: this.bag ? describeBag(this.bag.toJSON()) : {},
+    };
+  }
+
   public feedbackContext(): readonly FeedbackDetail[] {
     const manager = this.runSession?.manager;
     const snapshot = manager?.snapshot();
@@ -10775,6 +10805,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * all (the captain, Cerulean Gym, 29 Nov 2026). Walking away is a fresh press.
    */
   private beginSearch(poi: WorldPoi): void {
+    recordAction(`Search opened: ${poi.label}`);
     this.spentPresses.spendHeld(this.directionKeys);
     this.search = { poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null };
     this.refreshPoiCaption(poi);
@@ -10985,6 +11016,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Puts the search panel away; the cache keeps what was not taken. */
   private closeSearch(): void {
+    if (this.search) {
+      recordAction(`Search shut: ${this.search.poi.label}`);
+    }
     this.search = null;
     this.searchPanel?.hide();
   }

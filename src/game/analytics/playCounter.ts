@@ -4,8 +4,7 @@ import { SUBMISSIONS_PUBLISHABLE_KEY, SUBMISSIONS_URL } from '../maker/submitCon
 /**
  * Counting play, so the owner can see whether anyone plays the game at all.
  *
- * Nothing personal leaves the browser. A browser keeps one random id of its
- * own (never tied to a sign-in, a save or a name) and sends a handful of
+ * A browser keeps one random id of its own and sends a handful of
  * counted moments - the game opened, a starter chosen, a raid started and how
  * it ended, the minutes it was played for, a map sent in, a Pallet Blocks game,
  * a walk into the harbour - with the build it is running. Every field is a word
@@ -14,9 +13,8 @@ import { SUBMISSIONS_PUBLISHABLE_KEY, SUBMISSIONS_URL } from '../maker/submitCon
  *
  * It must never cost the game anything: it is sent signed out with a plain
  * `fetch` (no client library, no sign-in, no bot check), in batches, and a
- * batch that cannot go is dropped without a word. A browser that asks not to
- * be tracked (Do Not Track or Global Privacy Control) sends nothing, and so
- * does every build that is not the published game at its published address -
+ * batch that cannot go is dropped without a word. Every build that is not the
+ * published game at its published address sends nothing -
  * a local server, a test mode build, the test suite, a copy anywhere else -
  * so nobody's playtesting is counted.
  *
@@ -31,8 +29,7 @@ import { SUBMISSIONS_PUBLISHABLE_KEY, SUBMISSIONS_URL } from '../maker/submitCon
  * And a tester is counted apart: a browser marked as the owner's, or as a
  * friend's helping test (`?tester` once on the address, or the switch on the
  * STATS page), says so with every batch, and the STATS page's headline numbers
- * are real players only. The mark is one word in this browser's own storage,
- * never a cookie.
+ * are real players only. The mark is one word in this browser's own storage.
  */
 
 export type PlayMoment =
@@ -132,10 +129,6 @@ export interface CountingWorld {
   readonly pathname: string;
   /** Whether the browser is driven by a program (`isAutomatedBrowser`). */
   readonly automated: boolean;
-  /** `navigator.doNotTrack`, which some browsers spell `window.doNotTrack`. */
-  readonly doNotTrack: string | null | undefined;
-  /** `navigator.globalPrivacyControl`. */
-  readonly globalPrivacyControl: boolean | undefined;
 }
 
 /**
@@ -158,17 +151,13 @@ export function isAutomatedBrowser(browser: { readonly webdriver?: boolean; read
 
 /**
  * Whether to count at all: only the published game at its published address,
- * never a browser a program is driving, and never one that has asked not to be
- * tracked.
+ * and never a browser a program is driving.
  */
 export function shouldCount(world: CountingWorld): boolean {
   if (!world.production || world.testMode || world.automated) {
     return false;
   }
   if (world.hostname !== PUBLISHED_HOST || !world.pathname.startsWith(PUBLISHED_PATH)) {
-    return false;
-  }
-  if (world.doNotTrack === '1' || world.doNotTrack === 'yes' || world.globalPrivacyControl === true) {
     return false;
   }
   return true;
