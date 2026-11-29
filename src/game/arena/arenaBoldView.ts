@@ -14,6 +14,7 @@ import { publicAssetUrl } from '../publicAssetUrl';
 import { RENTAL_RUN_COMPLETE_TICKETS, RENTAL_WIN_TICKETS } from '../minigames/tickets';
 import { lookFigure } from '../look/boutiqueView';
 import { pixelMonIconForDex } from '../ui/monIcon';
+import { dragSource, dropTarget } from '../ui/menuDrag';
 import { escapeAttribute } from '../ui/pixelUi';
 import { DOJO_LEVEL } from './boutRules';
 import { CUP_RUN_BOUTS, CUP_TIERS, cupCopy, type Cup, type CupRecord } from './cups';
@@ -201,7 +202,14 @@ export function rentalPoster(state: RentalPosterState): string {
   };
   const rail = cards
     .map((card, index) => {
-      const attribute = card.kind === 'six' ? `data-rental="${card.species}"` : card.kind === 'yours' ? `data-yours="${card.species}"` : `data-theirs="${card.species}"`;
+      // To a mouse (`ui/menuDrag.ts`): one of the six is dragged onto YOUR THREE
+      // to borrow it; one of theirs onto one of yours swaps the two.
+      const attribute =
+        card.kind === 'six'
+          ? `data-rental="${card.species}" ${dragSource('rental', card.species)}`
+          : card.kind === 'yours'
+            ? `data-yours="${card.species}" ${dropTarget('yours', card.species)}`
+            : `data-theirs="${card.species}" ${dragSource('theirs', card.species)}`;
       const chosen = state.swapTake === card.species ? ' is-taking' : '';
       return `<button class="bold-card${card.kind === 'theirs' ? ' is-theirs' : ''}${chosen}" ${attribute} data-shows="${card.kind}-${card.species}"${
         index === 0 ? ' data-cursor-start' : ''
@@ -232,7 +240,7 @@ export function rentalPoster(state: RentalPosterState): string {
     .map((index) => {
       const species = state.team[index];
       return species
-        ? `<span class="bold-slot is-full">${icon(species)}<small>${index === 0 ? 'Lead' : index + 1}</small></span>`
+        ? `<span class="bold-slot is-full" ${dragSource('slot', species)} data-help="${escapeAttribute(`${named(species)}, on loan.`)}">${icon(species)}<small>${index === 0 ? 'Lead' : index + 1}</small></span>`
         : '<span class="bold-slot"></span>';
     })
     .join('');
@@ -246,12 +254,12 @@ export function rentalPoster(state: RentalPosterState): string {
   return `<main class="px-body bold-arena is-rental"><div class="bold-burst"></div>${state.tabs}
     <section class="bold-hero">${heroes}
       <div class="bold-side-boxes">
-        <div class="bold-box"><h3>Your three</h3><div class="bold-slots">${slots}</div>${fight}</div>
+        <div class="bold-box" ${dropTarget('three', 'loan')}><h3>Your three</h3><div class="bold-slots">${slots}</div>${fight}</div>
         <div class="bold-box is-ink" data-bout="${state.bout}" data-foe="${escapeAttribute(state.foe.name)}"><h3>Bout ${state.bout} of ${RUN_BOUTS} · Lv ${DOJO_LEVEL}</h3><div class="bold-foe">${figure(state.foe)}<strong>${escapeAttribute(
           state.foe.name,
         )}</strong></div><div class="bold-foe-team">${state.foe.team.map(icon).join('')}</div><p class="bold-foe-pay">${pays}</p></div>
       </div>
     </section>
-    <section class="bold-strip" aria-label="${state.live ? 'On loan' : 'Today’s six'}"><div class="bold-cards">${rail}${again}</div></section>
+    <section class="bold-strip" ${dropTarget('rail', 'six')} aria-label="${state.live ? 'On loan' : 'Today’s six'}"><div class="bold-cards">${rail}${again}</div></section>
   </main>`;
 }

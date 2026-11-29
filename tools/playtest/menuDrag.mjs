@@ -45,6 +45,11 @@
 //           one dragged onto the lead's spot leads, one dragged back onto the
 //           chest leaves, the last one cannot, and ENTER still takes one; the
 //           stage photographed with four (B4).
+//   arena - the Battle Arena counter: in a class, a click on a row brings
+//           nobody, a row dragged into YOUR SIDE is brought and back into IN
+//           YOUR BOXES left out; in the rentals, one of the six dragged onto
+//           YOUR THREE is borrowed, a fourth refused, and one of the three
+//           dragged back to the rail is given back.
 //
 // The harbour's screens play a new save first; the raid's then deploy one.
 //
@@ -64,7 +69,7 @@ const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
 const screens = new Set((option('screens') ?? 'daycare,trader,pack,use,party').split(','));
 const RAID_SCREENS = ['pack', 'use', 'party'];
-const HARBOUR_SCREENS = ['team', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
+const HARBOUR_SCREENS = ['team', 'arena', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
 mkdirSync(outDir, { recursive: true });
@@ -192,6 +197,47 @@ try {
       return lit;
     };
 
+    /**
+     * As `offer`, through a list that scrolls: the source brought into view,
+     * then carried to the list's edge until the target scrolls into view
+     * (`MenuDrag`'s edge scroll), then onto it. Reads the target's light, lets go.
+     */
+    const reach = async (fromSelector, toSelector, picture) => {
+      await page.evaluate(`document.querySelector(${JSON.stringify(fromSelector)})?.scrollIntoView({ block: 'nearest' })`);
+      await wait(200);
+      const from = await centre(fromSelector);
+      await mouse('mouseMoved', { ...from, buttons: 0 });
+      await mouse('mousePressed', from);
+      await mouse('mouseMoved', { x: from.x, y: from.y - 12 });
+      await wait(200);
+      const place = () => page.evaluate(`(() => {
+        const target = document.querySelector(${JSON.stringify(toSelector)});
+        let pane = target?.parentElement;
+        while (pane && !(pane.scrollHeight > pane.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement;
+        const t = target.getBoundingClientRect();
+        const p = pane ? pane.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth };
+        return { x: t.x + t.width / 2, y: t.y + Math.min(t.height / 2, 24), top: p.top, bottom: p.bottom, left: p.left, right: p.right };
+      })()`);
+      let at = await place();
+      for (let guard = 0; guard < 80 && (at.y < at.top + 36 || at.y > at.bottom - 36); guard += 1) {
+        await mouse('mouseMoved', { x: (at.left + at.right) / 2, y: at.y < at.top + 36 ? at.top + 6 : at.bottom - 6 });
+        await wait(120);
+        at = await place();
+      }
+      await mouse('mouseMoved', { x: (at.left + at.right) / 2, y: (at.top + at.bottom) / 2 });
+      await wait(150);
+      at = await place();
+      for (let i = 1; i <= 4; i += 1) {
+        await mouse('mouseMoved', { x: at.x, y: at.y });
+        await wait(40);
+      }
+      const lit = await page.evaluate(`document.querySelector(${JSON.stringify(toSelector)})?.className ?? ''`);
+      if (picture) await shot(picture);
+      await mouse('mouseReleased', at);
+      await wait(500);
+      return lit;
+    };
+
     if (screens.has('team')) {
       await page.evaluate(`${BASE}.openTeam()`);
       await until(`Boolean(document.querySelector('.team-menu [data-drag-source^="box:"]'))`, 'YOUR TEAM');
@@ -231,6 +277,54 @@ try {
       await press('Escape');
       await until(`!document.querySelector('${menu}')`, 'YOUR TEAM to close');
       await wait(400);
+    }
+
+    if (screens.has('arena')) {
+      const counter = `${GAME}.scene.getScene('dojo-counter')`;
+      const state = () => page.evaluate(`${counter}.counterState`);
+      await page.evaluate(`${BASE}.openDojoCounter()`);
+      await until(`Boolean(document.querySelector('.dojo-counter [data-mode="class"]'))`, 'the counter');
+      await wait(500);
+      await clickAt(await centre('.dojo-counter [data-mode="class"]'));
+      await until(`Boolean(document.querySelector('.dojo-counter [data-opponent]'))`, 'the class list');
+      await wait(400);
+      await clickAt(await centre('.dojo-counter [data-opponent]:not([aria-disabled])'));
+      await until(`Boolean(document.querySelector('.dojo-counter [data-drag-source^="dojo:"]'))`, 'the team list');
+      await wait(400);
+      const menu = '.dojo-counter';
+      const keysOver = await page.evaluate(`(() => { const keys = document.querySelector('${menu} .px-keys'); return keys ? keys.scrollWidth - keys.clientWidth : null; })()`);
+      check(keysOver !== null && keysOver <= 1, `the team list's keys line is whole (${keysOver}px over)`);
+      const before = (await state()).team.join(',');
+      const outsider = await page.evaluate(`(() => { const team = ${counter}.counterState.team; return [...document.querySelectorAll('${menu} [data-drag-source^="dojo:"]:not([aria-disabled])')].map((b) => b.dataset.dragSource.slice(5)).find((id) => !team.includes(id)) ?? null; })()`);
+      check(outsider !== null, `someone in the boxes could join (${outsider})`);
+      await clickAt(await centre(`${menu} [data-drag-source="dojo:${outsider}"]`));
+      check((await state()).team.join(',') === before, 'a click on a row brings nobody');
+      await offer(`${menu} [data-drag-source="dojo:${outsider}"]`, `${menu} [data-drop-target="side:team"] .px-subheading`, 'arena-01-carried');
+      check((await state()).team.includes(outsider), `dragged into YOUR SIDE, ${outsider} is brought (${(await state()).team})`);
+      await offer(`${menu} [data-drag-source="dojo:${outsider}"]`, `${menu} [data-drop-target="side:boxes"] .px-subheading`);
+      check(!(await state()).team.includes(outsider), 'dragged back into IN YOUR BOXES, it is left out');
+      await press('Escape');
+      await wait(400);
+      await press('Escape');
+      await wait(400);
+      await clickAt(await centre(`${menu} [data-mode="rental"]`));
+      await until(`Boolean(document.querySelector('${menu} [data-drag-source^="rental:"]'))`, "today's six");
+      await wait(500);
+      await shot('arena-02a-rentals');
+      const six = await page.evaluate(`[...document.querySelectorAll('${menu} [data-drag-source^="rental:"]')].map((b) => b.dataset.dragSource.slice(7))`);
+      for (const species of six.slice(0, 3)) {
+        await reach(`${menu} [data-drag-source="rental:${species}"]`, `${menu} [data-drop-target="three:loan"]`);
+      }
+      check((await state()).rentalTeam.join(',') === six.slice(0, 3).join(','), `three dragged onto YOUR THREE are borrowed (${(await state()).rentalTeam})`);
+      const fourth = await reach(`${menu} [data-drag-source="rental:${six[3]}"]`, `${menu} [data-drop-target="three:loan"]`, 'arena-02-fourth');
+      check(/is-drag-refused/.test(fourth) && (await state()).rentalTeam.length === 3, `a fourth is greyed and refused (${fourth})`);
+      await reach(`${menu} [data-drag-source="slot:${six[1]}"]`, `${menu} [data-drop-target="rail:six"]`);
+      check(!(await state()).rentalTeam.includes(six[1]), `one of the three dragged back to the rail is given back (${(await state()).rentalTeam})`);
+      await shot('arena-03-given-back');
+      await press('Escape');
+      await wait(400);
+      await press('Escape');
+      await wait(600);
     }
 
     if (screens.has('daycare')) {
