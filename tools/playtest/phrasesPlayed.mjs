@@ -7,6 +7,8 @@
 //   - The partner's note beside this player's own bubble: no shared pixel.
 //   - A regular standing about beside a door never takes the door's name: it
 //     stays up from the doorstep, read through them if it has to be over them.
+//   - The list's keys stand along its own foot, and no hint is drawn on the
+//     screen's foot over the player (the cynic's row 11).
 //
 //   node tools/playtest/phrasesPlayed.mjs <test-mode build url> <out dir> [--port=N] [--window=1200x768]
 //
@@ -77,6 +79,11 @@ try {
   const stood = await page.evaluate(`(() => { const b = ${BASE}; return { target: b.targetTile, tile: b.currentTile }; })()`);
   if (stood.target) fault(`still walking under the list, to ${JSON.stringify(stood.target)}`);
   await page.screenshot(`${out}/t-mid-step.png`);
+  // The list's keys are along its own foot, and nothing is drawn on the
+  // screen's foot over the player (the cynic's row 11).
+  const keysLine = await page.evaluate(`(() => { const b = ${BASE}; return { inList: Boolean(b.phrasePicker?.keys), onScreen: b.hintText.visible }; })()`);
+  if (!keysLine.inList) fault('the phrase list has no keys along its foot');
+  if (keysLine.onScreen) fault("the phrase list's keys are drawn on the screen's foot, over the player");
   await tap('KeyT');
   await step(14);
   const after = await page.evaluate(`${BASE}.currentTile`);

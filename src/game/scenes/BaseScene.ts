@@ -6003,8 +6003,12 @@ export class BaseScene extends Phaser.Scene {
       this,
       HARBOUR_PHRASES.map((phrase) => phrase.words),
       (index) => this.sayPhrase(HARBOUR_PHRASES[index].id),
+      // Its keys along its own foot, never on the screen's, where the line
+      // stood over the player (the cynic's row 11); the controls bar and the
+      // pad still take its letter keys from the hint, kept undrawn.
+      PHRASE_LIST_HINT,
     );
-    this.showHint(PHRASE_LIST_HINT);
+    this.showHint(PHRASE_LIST_HINT, false);
   }
 
   private closePhrases(): void {
@@ -6015,7 +6019,7 @@ export class BaseScene extends Phaser.Scene {
   /** The list open: the arrows walk it, SPACE or ENTER says, T or ESC shuts it. */
   private handlePhraseInput(): void {
     const picker = this.phrasePicker!;
-    this.showHint(PHRASE_LIST_HINT);
+    this.showHint(PHRASE_LIST_HINT, false);
     const pressed = (keys: readonly Phaser.Input.Keyboard.Key[]): boolean =>
       keys.some((key) => this.keyPresses.justPressed(key));
     if (pressed([this.controls.talk, this.controls.back])) {
