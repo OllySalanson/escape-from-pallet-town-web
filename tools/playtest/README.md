@@ -799,6 +799,11 @@ small fixes on Greystone Vale: X drops a Potion, it lies on the tile and comes
 back by stepping on it, a disc row says how many of yours can learn it, and
 reading TM39 plays the two-second moment. `docs/screens/raid-pack-fixes/`.
 
+`menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=pack]`
+plays the one mouse rule (hover to look, press-drag-release to move, a release leaves
+nothing carried, a click moves nothing) with Chrome's own mouse on the raid's screens:
+`pack` is the PACK's squares, its TIDY and its CARRIED tiles. `docs/screens/menu-drag/`.
+
 `sidePanels.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH]` plays the
 raid's side panels (`src/game/ui/sidePanel.ts`): the pack, a disc, the move chooser and
 the party by key and mouse, what each leaves in sight, the map's east edge, FEEDBACK over

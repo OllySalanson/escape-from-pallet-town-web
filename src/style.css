@@ -6029,11 +6029,23 @@ body.touch-play .feedback-tab {
    only the list gives up room. */
 :where(.pixel-ui[data-layout='side']) .raid-bag-layout {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, auto) auto;
+  /* The squares' column is always whole: as an `auto` row it was shrunk with
+     the list once the two were taller than the panel, and TIDY sat on its frame. */
+  grid-template-rows: minmax(0, auto) max-content;
   align-content: start;
 }
 :where(.pixel-ui[data-layout='side']) .pack-window > .px-grid {
   margin-inline: auto;
+}
+/* The squares are half the column wide, so the partner's place stands beside
+   them rather than under: stacked, the two left the CARRIED list too short for
+   a row of tiles and a disc's card (the menu audit's B3). */
+:where(.pixel-ui[data-layout='side']) .raid-bag-side {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+}
+:where(.pixel-ui[data-layout='side']) .raid-bag-side > :only-child {
+  grid-column: 1 / -1;
 }
 /* --- The feedback panel (`feedback/feedbackPanel.ts`) ----------------------- */
 :where(.pixel-ui) .feedback-body {
@@ -8322,6 +8334,18 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .pack-detail {
   display: grid;
   gap: var(--u);
+}
+/* At least one whole row of tiles above the MORE strip, however long the card
+   under them grows: squeezed by a disc's longer card the row's counts were cut
+   and the strip counted every kind as more (the menu audit's B3). */
+.pixel-ui .raid-pockets > .px-item-tiles {
+  min-height: calc(var(--u) * 56);
+}
+/* The squares never give up height to the column: in a grid row that could
+   shrink, the CARRIED list's growing pushed them under their own TIDY chip
+   (the menu audit's B2). The list above is what scrolls instead. */
+.pixel-ui .pack-window {
+  grid-template-rows: auto auto auto;
 }
 /* The pack's partner: its icon and its name on one line. */
 :where(.pixel-ui) .px-row.pack-partner {
