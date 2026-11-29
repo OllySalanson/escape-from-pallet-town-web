@@ -102,6 +102,23 @@ side's tiles running past their half.
 `tools/playtest/decorate.mjs` plays it: its stale wait for a `[H] DECORATE`
 hint off the mat, which the quiet overworld (#1033) took away, is gone (B8).
 
+## YOUR TEAM
+
+Before, one click on a Pokémon took it or left it at once, a double-click did
+both, and the mouse could not set the lead at all (the audit's picture, from
+`main`):
+
+![before](team-before-one-click.png)
+
+Now a Pokémon in the chest is dragged onto the stage to go, and one on the
+stage is dragged back onto the chest to stay home. A click moves nobody.
+Dragged onto the one in front, it leads, which gives the mouse the lead for
+the first time. One that cannot go is greyed with why: fainted, the team
+full, or the last one going. ENTER and L are as they were. With four going,
+each stands on its own platform with its plate (B4, fixed by #1040's layout).
+
+![carried](team-carried-1280x800.png) ![four](team-four-1280x800.png)
+
 ## THE DAY-CARE and THE TRADER
 
 Before, one click on a Day-Care tile left that Pokémon with him at once, with
@@ -182,7 +199,7 @@ At 800x600: ![800x600](bill-after-800x600.png)
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=daycare,trader,moves,yard,bill,prizes,pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,daycare,trader,moves,yard,bill,prizes,pack,use,party
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves

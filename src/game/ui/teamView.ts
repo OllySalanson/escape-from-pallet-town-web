@@ -25,6 +25,7 @@ import { getHeldItem } from '../items';
 import { MAX_RUN_PARTY, faintedRefusal } from '../hub/deploymentFlow';
 import { ABLE_TO_FIGHT, pickerFindField, pickerOrder, pickerRowAttributes, type PickerEntry } from './boxPicker';
 import { itemIcon } from './icons';
+import { dragSource, dropTarget } from './menuDrag';
 import { pixelMonIcon, pixelMonTile } from './monIcon';
 import { STAT_BAR_TOP, escapeAttribute, pixelHpBar, pixelPokemonName, pixelPortrait, pixelStatBar, pixelTypeBadge } from './pixelUi';
 import { experienceProgress, formatExperience } from './pokemonSummary';
@@ -167,7 +168,9 @@ function teamCard(entry: PickerEntry, going: boolean, partner: boolean, size: nu
 function teamStand(entry: PickerEntry, index: number, size: number, partner: boolean): string {
   const { pokemon } = entry;
   const lead = index === 0;
-  const attributes = `data-member="${escapeAttribute(entry.id)}" data-shows="${escapeAttribute(entry.id)}" aria-label="${escapeAttribute(spokenName(entry))}"${lead ? ' data-cursor-start' : ''} data-help="${escapeAttribute(teamRowHelp(entry, true, lead, size))}"`;
+  // To a mouse (`ui/menuDrag.ts`) one standing is dragged back to the chest to
+  // leave, or onto the one in front to lead; and is where one is dropped to lead.
+  const attributes = `data-member="${escapeAttribute(entry.id)}" ${dragSource('stand', entry.id)} ${dropTarget('stand', entry.id)} data-shows="${escapeAttribute(entry.id)}" aria-label="${escapeAttribute(spokenName(entry))}"${lead ? ' data-cursor-start' : ''} data-help="${escapeAttribute(teamRowHelp(entry, true, lead, size))}"`;
   // Its platform is the battle's own, cut to the width of its place by leaving
   // out middle columns (`.team-mound`); where it stands is `teamStage.ts`.
   return `<button class="team-stand${pokemon.isFainted ? ' is-fainted' : ''}" ${attributes}>`
@@ -182,7 +185,7 @@ function boxTile(entry: PickerEntry, size: number, first: boolean, partner: bool
   const disabled = entry.pokemon.isFainted || size >= MAX_RUN_PARTY;
   return pixelMonTile(entry.pokemon, {
     classes: ['team-box-tile'],
-    attributes: `data-member="${escapeAttribute(entry.id)}" data-shows="${escapeAttribute(entry.id)}" ${pickerRowAttributes(entry)} aria-label="${escapeAttribute(spokenName(entry))}"${first ? ' data-cursor-start' : ''}${disabled ? ' aria-disabled="true"' : ''} data-help="${escapeAttribute(teamRowHelp(entry, false, false, size))}"`,
+    attributes: `data-member="${escapeAttribute(entry.id)}" ${dragSource('box', entry.id)} data-shows="${escapeAttribute(entry.id)}" ${pickerRowAttributes(entry)} aria-label="${escapeAttribute(spokenName(entry))}"${first ? ' data-cursor-start' : ''}${disabled ? ' aria-disabled="true"' : ''} data-help="${escapeAttribute(teamRowHelp(entry, false, false, size))}"`,
     line: `${partner ? partnerRosette() : ''}<span class="team-box-name">${escapeAttribute(entry.pokemon.name)}</span><span class="team-box-level">LV${entry.pokemon.level}</span>`,
   });
 }
@@ -206,11 +209,11 @@ export function teamBody(state: TeamViewState): string {
     ...team.map((entry) => teamCard(entry, true, entry.id === state.partnerId, size)),
     ...boxes.map((entry) => teamCard(entry, false, entry.id === state.partnerId, size)),
   ].join('');
-  const stage = `<div class="team-stage"><div class="team-line" style="--stands:${Math.max(1, size)}">${stands}</div><div class="team-cards">${cards}</div></div>`;
+  const stage = `<div class="team-stage" ${dropTarget('stage', 'team')}><div class="team-line" ${dropTarget('stage', 'team')} style="--stands:${Math.max(1, size)}">${stands}</div><div class="team-cards">${cards}</div></div>`;
   // Find stands in the heading's own row rather than a row of its own, which
   // at 1280x800 is what buys the list its second row of tiles; the band at the
   // list's foot is the MORE strip's, so the strip covers no tile
   // (`ui/chestList.ts`).
-  const inBoxes = `<section class="px-window team-boxes"><header class="px-heading"><span>In the chest</span>${pickerFindField()}<small>${boxes.length}</small></header><div class="px-mon-tiles px-scroll">${tiles}<span class="chest-list-foot" aria-hidden="true"></span></div></section>`;
+  const inBoxes = `<section class="px-window team-boxes" ${dropTarget('chest', 'all')}><header class="px-heading"><span>In the chest</span>${pickerFindField()}<small>${boxes.length}</small></header><div class="px-mon-tiles px-scroll">${tiles}<span class="chest-list-foot" aria-hidden="true"></span></div></section>`;
   return `<main class="px-body team-layout">${stage}${inBoxes}</main>`;
 }

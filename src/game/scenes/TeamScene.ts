@@ -6,6 +6,8 @@ import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedba
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { SaveManager, type RestoredGame } from '../save/SaveManager';
 import { MenuOverlay } from '../ui/MenuOverlay';
+import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
+import { faintedRefusal, MAX_RUN_PARTY } from '../hub/deploymentFlow';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
@@ -32,6 +34,11 @@ export interface TeamSceneData {
  * `SaveManager.chooseBench`, which is the list the Raid Arena's bench opens on
  * (`base/arenaKit.ts`), so the bench holds who was chosen in the yard. In the
  * hall it changes the bench itself as well, so nothing the hall shows disagrees.
+ *
+ * To a mouse it keeps the one rule every menu keeps (the captain, 28 Nov 2026,
+ * `ui/menuDrag.ts`): a Pokémon in the chest is dragged onto the stage to go,
+ * one on the stage back onto the chest to stay home, and onto the one in front
+ * to lead; a click moves nobody. ENTER and L are as they were.
  */
 export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private overlay: MenuOverlay | undefined;
@@ -44,6 +51,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   /** What the find field held, so a redraw after a press keeps the list narrowed. */
   private find = '';
   private readonly saveManager = new SaveManager();
+  private drag: MenuDrag | undefined;
 
   public constructor() {
     super('team');
@@ -86,6 +94,18 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     };
     // The help line names L only where L would put somebody in front.
     this.overlay.root.addEventListener('focusin', () => this.teachLeadWhereItWorks());
+    this.drag?.forget();
+    this.drag = new MenuDrag({
+      accepts: (source, target) => this.dropAnswer(source, target),
+      drop: (source, target) => this.dropOn(source, target),
+      refuse: (_source, _target, why) => {
+        audioManager.play('denied');
+        this.status = why;
+        this.render(this.cursorNow());
+      },
+      miss: () => audioManager.play('denied'),
+    });
+    this.drag.attach(this.overlay.root);
     this.render();
   }
 
@@ -157,6 +177,47 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     });
     apply(this.find);
     overlay.refocus(...prefer, '[data-cursor-start]:not([hidden])', '[data-member]:not([hidden])', '[data-close]');
+    this.drag?.refresh();
+  }
+
+  /** What the stage, a Pokémon on it or the chest says to one dragged over: lit, or greyed with why. */
+  private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
+    const flow = this.flow;
+    const stored = this.game_?.stash.listPokemon().find((each) => each.id === source.id);
+    if (!flow || !stored) {
+      return null;
+    }
+    if (source.kind === 'box' && (target.kind === 'stage' || target.kind === 'stand')) {
+      if (stored.pokemon.isFainted) {
+        return { ok: false, why: faintedRefusal(stored.pokemon.name) };
+      }
+      return flow.party.length >= MAX_RUN_PARTY ? { ok: false, why: 'The team is full.' } : { ok: true };
+    }
+    if (source.kind === 'stand' && target.kind === 'chest') {
+      return flow.party.length === 1 ? { ok: false, why: LAST_ONE_STAYS } : { ok: true };
+    }
+    if (source.kind === 'stand' && target.kind === 'stand') {
+      // Onto the one in front: it leads. Anywhere else on the stage is where it stands already.
+      return target.id === flow.party[0]?.id && source.id !== target.id ? { ok: true } : null;
+    }
+    return null;
+  }
+
+  /** Let go where it is taken: what ENTER or L does, with the cursor left where it was. */
+  private dropOn(source: DragRef, target: DragRef): void {
+    const cursor = this.cursorNow();
+    if (source.kind === 'stand' && target.kind === 'stand') {
+      this.lead(source.id);
+    } else {
+      this.toggle(source.id);
+    }
+    this.overlay?.refocus(...cursor);
+  }
+
+  /** The Pokémon the cursor is on, as a selector a redraw can find again. */
+  private cursorNow(): string[] {
+    const id = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-member]')?.dataset.member;
+    return id === undefined ? [] : [`[data-member="${CSS.escape(id)}"]`];
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -253,6 +314,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   }
 
   private close(): void {
+    this.drag?.forget();
     audioManager.play('menuClose');
     const resumeBase = this.pausedBase && this.scene.isPaused('base');
     this.pausedBase = false;

@@ -40,6 +40,11 @@
 //           the card runs past its frame (B7). Buying stays a click, then BUY.
 //   prizes - the Prize Window: a fast double-click on a prize asks and buys
 //           nothing - the second click is not BUY.
+//   team  - YOUR TEAM: a click on a tile takes nobody, a Pokémon dragged from
+//           the chest onto the stage joins, a fainted one is refused with why,
+//           one dragged onto the lead's spot leads, one dragged back onto the
+//           chest leaves, the last one cannot, and ENTER still takes one; the
+//           stage photographed with four (B4).
 //
 // The harbour's screens play a new save first; the raid's then deploy one.
 //
@@ -59,7 +64,7 @@ const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
 const screens = new Set((option('screens') ?? 'daycare,trader,pack,use,party').split(','));
 const RAID_SCREENS = ['pack', 'use', 'party'];
-const HARBOUR_SCREENS = ['daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
+const HARBOUR_SCREENS = ['team', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
 mkdirSync(outDir, { recursive: true });
@@ -186,6 +191,47 @@ try {
       await wait(500);
       return lit;
     };
+
+    if (screens.has('team')) {
+      await page.evaluate(`${BASE}.openTeam()`);
+      await until(`Boolean(document.querySelector('.team-menu [data-drag-source^="box:"]'))`, 'YOUR TEAM');
+      await wait(600);
+      const menu = '.team-menu';
+      const team = () => page.evaluate(`${GAME}.scene.getScene('team').teamIds.join(',')`);
+      const was = await team();
+      await shot('team-01-open');
+      await clickAt(await centre(`${menu} [data-drag-source="box:spearow-80"]`));
+      check((await team()) === was, `a click on Spearow takes nobody (${await team()})`);
+      const lit = await offer(`${menu} [data-drag-source="box:spearow-80"]`, `${menu} .team-line`, 'team-02-carried');
+      check(/is-drag-target/.test(lit) && (await team()).includes("spearow-80"), `Spearow, the stage lit under it, joins (${await team()})`);
+      const fainted = await offer(`${menu} [data-drag-source="box:rattata-80"]`, `${menu} .team-line`);
+      check(/is-drag-refused/.test(fainted) && !(await team()).includes('rattata-80'), `the fainted Rattata is greyed over the stage and stays home (${fainted})`);
+      check(/fainted/i.test(await page.evaluate(`document.querySelector('${menu} .px-status-line')?.textContent ?? ''`)), 'and the screen says why');
+      const leader = (await team()).split(',')[0];
+      await offer(`${menu} [data-drag-source="stand:spearow-80"]`, `${menu} [data-drop-target="stand:${leader}"]`);
+      check((await team()).split(',')[0] === 'spearow-80', `Spearow dragged onto ${leader} leads (${await team()})`);
+      // Two more by ENTER, for the stage with four.
+      for (const id of ['pidgey-80', 'squirtle-80']) {
+        await page.evaluate(`document.querySelector('${menu} [data-drag-source="box:${id}"]')?.focus()`);
+        await wait(150);
+        await press('Enter');
+        await wait(400);
+      }
+      check((await team()).split(',').length === 4, `ENTER still takes one: four going (${await team()})`);
+      await hover({ x: 5, y: 5 });
+      await shot('team-03-four');
+      await offer(`${menu} [data-drag-source="stand:spearow-80"]`, `${menu} .team-boxes`);
+      check(!(await team()).includes('spearow-80'), `Spearow dragged back onto the chest stays home (${await team()})`);
+      for (const id of (await team()).split(',').slice(1)) {
+        await offer(`${menu} [data-drag-source="stand:${id}"]`, `${menu} .team-boxes`);
+      }
+      const last = (await team()).split(',');
+      const kept = await offer(`${menu} [data-drag-source="stand:${last[0]}"]`, `${menu} .team-boxes`);
+      check(/is-drag-refused/.test(kept) && (await team()) === last.join(','), `the last one going is greyed over the chest and stays (${kept})`);
+      await press('Escape');
+      await until(`!document.querySelector('${menu}')`, 'YOUR TEAM to close');
+      await wait(400);
+    }
 
     if (screens.has('daycare')) {
       await hubOpen('daycare', '.dc-stage')();
