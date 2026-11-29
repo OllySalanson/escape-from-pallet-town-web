@@ -5,13 +5,17 @@
 // one press, the buttons the next) - or when the arrows do anything but move
 // between the drop-ins, or Enter does not jump in (the captain, 26 Nov 2026).
 //
-//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N]
+//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N] [--home=N] [--before]
+//
+// `--home=N` leaves N more Pokémon at base. The card fails if any of its words
+// is cut off mid-word (`clippedWords.mjs`); `--before` only reports it.
 //
 // `--port` drives a browser already running on that CDP port (`attachBrowser`).
 //
 // The rule it holds the card to (`hub/rimCard.ts`): the arrows move between
 // the drop-ins by where their lights lie and never the highlight, Tab moves the
 // highlight and never the landing, and Enter jumps in.
+import { clippedWords } from './clippedWords.mjs';
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
@@ -62,6 +66,11 @@ try {
     for (const stored of save.stash.pokemon) { stored.pokemon.level = 8; stored.pokemon.currentHp = 9999; }
     save.stash.pokemon.push({ id: 'rim-card-pikachu', pokemon: { speciesId: 'pikachu', level: 9, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } });
     if (Array.isArray(save.stash.boxes) && save.stash.boxes[0]) save.stash.boxes[0].pokemonIds.push('rim-card-pikachu');
+    // --home=N: N more left at base, so the TEAM tile says "+N AT BASE".
+    for (let i = 0; i < ${Number(option('home') ?? 0)}; i += 1) {
+      save.stash.pokemon.push({ id: 'rim-card-home-' + i, pokemon: { speciesId: 'rattata', level: 5, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } });
+      if (Array.isArray(save.stash.boxes) && save.stash.boxes[0]) save.stash.boxes[0].pokemonIds.push('rim-card-home-' + i);
+    }
     Object.assign(save.stash.items, { 'poke-ball': 3, 'great-ball': 1, potion: 4, leftovers: 1, satchel: 1 });
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await page.send('Page.navigate', { url: `${url}?testmode=pixels` });
@@ -84,6 +93,10 @@ try {
     await page.screenshot(`${out}/${prefix}-card.png`);
     console.log(`${prefix}-card`);
   }
+  // No word on the card is cut off mid-word (the cynic's row 6: "+22 AT BAS").
+  const cut = await page.evaluate(clippedWords('.arena-panel.is-rim'));
+  console.log(`words cut: ${cut.length ? cut.join(', ') : 'none'}`);
+  if (cut.length > 0 && !args.includes('--before')) throw new Error(`the rim card cuts ${cut.join(', ')}`);
 
   // The keys. Each press is recorded as which of the two things it changed.
   const log = [];

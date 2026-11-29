@@ -342,8 +342,8 @@ import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
 import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
-import { SpeechBubble } from '../base/speechBubble';
-import { advanceCalls, NO_CALL, type CallState } from '../world/villageCalls';
+import { SpeechBubble, bubbleSeat } from '../base/speechBubble';
+import { advanceCalls, CALL_EVERY_MS, NO_CALL, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
 import { doorwayTowards, nearestByWalk, stepsTowards, wayTowards } from '../world/areaRoutes';
@@ -1020,6 +1020,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private villageCall: CallState = NO_CALL;
   private untilWaterMs = WATER_EVERY_MS;
   private villageBubble: SpeechBubble | null = null;
+  /**
+   * The captions seated on the screen at the last frame, in world pixels: a
+   * townsperson's bubble slides clear of them, or "Daylight robbery." stood
+   * over the M of MILLBROOK CENTER (the cynic's menu teardown, row 6).
+   */
+  private seatedCaptions: Rect[] = [];
   private readonly reducedMotion = prefersReducedMotion();
   /**
    * What this step costs in game time. A walked tile is `STEP_DURATION_MS`; a
@@ -1678,6 +1684,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.omenFlight = null;
     this.villageBubble = null;
     this.villageCall = NO_CALL;
+    this.seatedCaptions = [];
     this.resetStateFromPreviousRaid();
     this.runSession = data.runSession;
     // Trainers and who has been beaten come first: which gates are open is
@@ -3442,16 +3449,31 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.villageBubble ??= new SpeechBubble(this);
     this.villageBubble.say(saying.words);
     const bounds = sprite.getBounds();
+    const tip = Math.round(bounds.top) + CALL_BUBBLE_DROP;
     // Slid clear of the player - writing never covers a person, least of all
     // the one being called to - and of every sign: the Heron Man stands under
     // the notice at the end of the boards, and his "Hush" was seated over the
     // very post a player has walked there to read (playtest, 14 Nov 2026).
-    this.villageBubble.place(bounds.centerX, Math.round(bounds.top) + CALL_BUBBLE_DROP, null, this.callKeepsClear());
+    const clearOf = this.callKeepsClear();
+    const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...this.seatedCaptions]);
+    // And clear of the names on the screen, which are what LOOK is held to
+    // read: "Daylight robbery." stood over the M of MILLBROOK CENTER (the
+    // cynic's menu teardown, 28 Nov 2026, row 6). A bubble slid aside is still
+    // the speaker's; one lifted over a name to clear it hangs off nobody, so
+    // that line goes unsaid and the next caller has their turn.
+    const free = bubbleSeat(bounds.centerX, tip, this.villageBubble.width, this.villageBubble.height, null, clearOf);
+    if (placed.y + placed.height - 1 < free.tipY) {
+      this.villageBubble.destroy();
+      this.villageBubble = null;
+      this.villageCall = { ...this.villageCall, saying: null, untilNextMs: CALL_EVERY_MS / 2 };
+    }
   }
 
   /**
    * What a call's bubble may not cover: the player, the signs on the map, and
    * the raid's chips - a bubble slid under the objective read "ce hat, eh?".
+   * The captions on the screen are kept clear of as well, but by their own
+   * rule (`advanceVillageCalls`).
    */
   private callKeepsClear(): Rect[] {
     const view = this.cameras.main.worldView;
@@ -10173,6 +10195,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       },
     );
     this.worldLabels.forEach((label, index) => label.seat(placements[index]));
+    this.seatedCaptions = placements.flatMap((placement, index) => {
+      const { width, height } = this.worldLabels[index].request();
+      return placement.visible ? [{ x: placement.x, y: placement.y, width, height }] : [];
+    });
     this.veilPartnerUnderCaptions(placements);
   }
 
