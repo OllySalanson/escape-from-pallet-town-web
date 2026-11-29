@@ -16,6 +16,7 @@
  *
  * Phaser-free and a pure string, so the pace rule is tested without a browser.
  */
+import { levelText } from '../pokemon/levelText';
 import { POKEMON_ICON_ORDER } from '../pokemon/generated/pokemonIcons';
 import { monIconCell } from '../pokemon/pokemonIconCell';
 import { getHeldItem } from '../items';
@@ -115,7 +116,7 @@ export function pixelPartySlot(pokemon: PartySlotSubject, options: PartySlotOpti
   ].join(' ');
   const held = getHeldItem(pokemon.heldItemId);
   const gear = held ? `<span class="px-slot-gear">${itemIcon(held.id, `holding ${held.displayName}`)}</span>` : '';
-  return `<button class="${classes}" ${options.attributes}>${pixelMonIcon(pokemon)}${gear}<span class="px-party-slot-words">${pixelPokemonName(pokemon)}<span class="px-party-slot-line"><span class="px-mon-level">Lv${pokemon.level}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, PARTY_SLOT_BAR)}</span>${options.note === undefined ? '' : `<span class="px-tag">${escapeAttribute(options.note)}</span>`}</span></button>`;
+  return `<button class="${classes}" ${options.attributes}>${pixelMonIcon(pokemon)}${gear}<span class="px-party-slot-words">${pixelPokemonName(pokemon)}<span class="px-party-slot-line"><span class="px-mon-level">${levelText(pokemon.level)}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, PARTY_SLOT_BAR)}</span>${options.note === undefined ? '' : `<span class="px-tag">${escapeAttribute(options.note)}</span>`}</span></button>`;
 }
 
 /** A slot with nobody in it: a dim Poké Ball, so a party of three is three of six. */
@@ -150,7 +151,7 @@ export function pixelMonTile(
   },
 ): string {
   const classes = ['px-mon-tile', ...(pokemon.isFainted ? ['is-fainted'] : []), ...(options.classes ?? [])].join(' ');
-  const line = options.line ?? `<span class="px-mon-level">${pokemon.level}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, MON_TILE_BAR)}`;
+  const line = options.line ?? `<span class="px-mon-level">${levelText(pokemon.level)}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, MON_TILE_BAR)}`;
   return `<button class="${classes}" ${options.attributes}>${pixelMonIcon(pokemon)}<span class="px-mon-tile-line">${line}</span></button>`;
 }
 

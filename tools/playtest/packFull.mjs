@@ -223,7 +223,7 @@ try {
   console.log(`wild ${enemy}`);
   await shot('1-battle');
 
-  await choose('BALL x');
+  await choose('BALL ×');
   await wait(300);
   console.log('refusal:', await page.evaluate(`${GAME}.scene.getScene('battle').dialog.textObject.text`));
 
@@ -253,7 +253,7 @@ try {
     await press('Escape');
     await wait(300);
     console.log('escape leaves:', await page.evaluate(`${GAME}.scene.getScene('battle').mode`));
-    await choose('BALL x');
+    await choose('BALL ×');
     for (let guard = 0; guard < 8; guard += 1) {
       if ((await page.evaluate(`${GAME}.scene.getScene('battle').mode`)) === 'make-room') break;
       await press('Space');
@@ -285,7 +285,7 @@ try {
         await wait(250);
       }
       if ((await page.evaluate(`${GAME}.scene.getScene('battle').bag.count('poke-ball')`)) === 0) break;
-      await choose('BALL x');
+      await choose('BALL ×');
       await wait(400);
     }
     console.log(

@@ -141,7 +141,7 @@ try {
   // A double click on BALL.
   await expectState('ESC back', (s) => s.mode === 'main' && s.cursor === 1);
   await sleep(700);
-  await clickText('BALL x', 2);
+  await clickText('BALL ×', 2);
   await sleep(700);
   await expectState('double click', (s) => s.mode === 'balls' && s.poke === 1 && s.great === 2);
   await capture('6-double-click');

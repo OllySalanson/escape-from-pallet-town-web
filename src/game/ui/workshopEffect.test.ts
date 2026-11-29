@@ -8,7 +8,7 @@ describe("what each of Brock's builds does in a raid, as a picture", () => {
   });
 
   it("draws the radio mast as the hunter chip the HUD prints with it up, in the HUD's own words", () => {
-    expect(workshopEffectPicture('radio-mast')).toContain('LV9 x3 IN 1:20');
+    expect(workshopEffectPicture('radio-mast')).toContain('Lv 9 ×3 IN 1:20');
   });
 
   it('draws a locker as the squares it adds, the new ones marked', () => {

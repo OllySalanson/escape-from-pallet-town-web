@@ -151,7 +151,7 @@ describe('a kind’s page', () => {
     const page = dexEntryBody(DEX, 25)!;
     expect(page).toContain('No. 025');
     expect(page).toContain('Pikachu');
-    expect(page).toContain('MOUSE POKéMON');
+    expect(page).toContain('MOUSE POKÉMON');
     expect(page).toContain('px-type-electric');
     expect(page).toContain('0.4 m');
     expect(page).toContain('6.0 kg');
@@ -171,7 +171,7 @@ describe('a kind’s page', () => {
     const page = dexEntryBody(DEX, 143)!;
     expect(page).toContain('Snorlax');
     expect(page).toContain('is-silhouette');
-    expect(page).toContain('????? POKéMON');
+    expect(page).toContain('????? POKÉMON');
     expect(page).toContain('Met, not owned');
     expect(page).toContain('Own one, and its page fills in.');
     expect(page).toContain('One of the vale’s secrets');
@@ -231,7 +231,7 @@ describe('the card beside the grid', () => {
   afterAll(() => retireMapsForTests([]));
 
   it('answers for the tile under the cursor: a kind owned in full, one only met as its shape, one never met as a ball', () => {
-    expect(dexCard(DEX, 25)).toContain('MOUSE POKéMON');
+    expect(dexCard(DEX, 25)).toContain('MOUSE POKÉMON');
     expect(dexCard(DEX, 16)).toContain('is-silhouette');
     const unknown = dexCard(DEX, 150);
     expect(unknown).toContain('No. 150');

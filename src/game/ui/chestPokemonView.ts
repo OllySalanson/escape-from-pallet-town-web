@@ -20,6 +20,7 @@
  *
  * Phaser-free, so the order and the words are tested without a browser.
  */
+import { levelText } from '../pokemon/levelText';
 import { getHeldItem, isHeldItemId, machineForItem, type ItemDefinition } from '../items';
 import { evolutionByStone, type Pokemon } from '../pokemon';
 import { outOnRaidLine } from '../run/raidInFlight';
@@ -200,7 +201,7 @@ function monTile(state: ChestPokemonState, entry: PickerEntry, first: boolean): 
   const spoken = `${pokemon.name}, level ${pokemon.level}, ${whereItIs(state, entry.id).toLowerCase()}`;
   return `<button type="button" class="${classes.join(' ')}" data-mon="${escapeAttribute(entry.id)}" data-shows="${escapeAttribute(entry.id)}" aria-label="${escapeAttribute(spoken)}" data-help="${escapeAttribute(tileHelp(state, entry))}"${first ? ' data-cursor-start' : ''}>`
     + pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)
-    + `<span class="chest-mon-lv">Lv${pokemon.level}</span>`
+    + `<span class="chest-mon-lv">${levelText(pokemon.level)}</span>`
     + pixelHpBar(pokemon.currentHp, pokemon.maxHp, 28)
     + tileMarks(state, entry)
     + '</button>';
@@ -239,7 +240,7 @@ function card(state: ChestPokemonState, entry: PickerEntry): string {
       + (held ? key('data-key="take"', 'T', `Take ${escapeAttribute(held.displayName)}`, false) : '')
       + (state.swappable === entry.id ? key('data-key="swap"', 'C', 'Change partner', false) : '');
   return `<section class="px-window team-card chest-card" data-shown-by="${escapeAttribute(entry.id)}" hidden>`
-    + `<header class="px-heading"><span>${entry.id === state.partnerId ? partnerRosette() : ''}${pixelPokemonName(pokemon)}<span class="team-card-level">LV${pokemon.level}</span></span><small>${pokemonTypeBadges(pokemon)}</small></header>`
+    + `<header class="px-heading"><span>${entry.id === state.partnerId ? partnerRosette() : ''}${pixelPokemonName(pokemon)}<span class="team-card-level">${levelText(pokemon.level)}</span></span><small>${pokemonTypeBadges(pokemon)}</small></header>`
     + '<div class="chest-card-body">'
     + `<div class="chest-card-side">${pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)}<span class="chest-held"><small>Holding</small>${
       held && !state.away.has(entry.id)

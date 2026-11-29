@@ -45,7 +45,7 @@ describe('a tile in a grid of things', () => {
     const mankey = { name: 'MANKEY', level: 11, currentHp: 25, maxHp: 25, isFainted: false, base: { id: 'mankey' } };
     const tile = pixelMonTile(mankey, { attributes: 'data-fit="m"' });
     expect(tile).toMatch(/^<button class="px-mon-tile" data-fit="m">/);
-    expect(tile).toContain('<span class="px-mon-level">11</span>');
+    expect(tile).toContain('<span class="px-mon-level">Lv 11</span>');
     expect(tile).toContain('px-hp is-short');
     // A treatment's price stands where the level would.
     const hurt = pixelMonTile({ ...mankey, currentHp: 3 }, { attributes: '', line: '<span class="px-tag px-tag-risk">−0:45</span>' });

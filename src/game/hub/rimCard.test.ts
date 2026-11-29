@@ -75,7 +75,7 @@ describe('the hunters tile', () => {
     const hard = rimHunterTile({ ...base, hard: { name: 'GIOVANNI', design: 'giovanni', lead: { theirs: 11, yours: 10 } } });
     expect(hard).toContain('data-rim-hard');
     expect(hard).toContain('GIOVANNI');
-    expect(hard).toContain('<b>LV11</b> · YOURS LV10');
+    expect(hard).toContain('<b class="px-level">Lv 11</b> · YOURS <span class="px-level">Lv 10</span>');
     expect(hard).toContain('is-risk');
   });
 });

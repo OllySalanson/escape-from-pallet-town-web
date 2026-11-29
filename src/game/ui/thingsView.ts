@@ -16,6 +16,7 @@
  *
  * Phaser-free, so the pockets and the words are tested without a browser.
  */
+import { levelText } from '../pokemon/levelText';
 import {
   EMPTY_ARRANGEMENT,
   footprintOf,
@@ -525,7 +526,7 @@ export function memberCard(
   const said = options.fate === 'partner' ? `Partner · ${FATE_WORDS.partner}` : `${options.squares} squares · ${FATE_WORDS[options.fate]}`;
   return `<div class="things-hand-thing">${pixelMonIcon(pokemon)}<div class="things-hand-words"><span>${escapeAttribute(
     pokemon.name,
-  )} <small>Lv${pokemon.level}</small></span><small>${escapeAttribute(said)}</small></div></div><div class="things-hand-keys">${button}</div>`;
+  )} <small>${levelText(pokemon.level)}</small></span><small>${escapeAttribute(said)}</small></div></div><div class="things-hand-keys">${button}</div>`;
 }
 
 /** What the card says on the locker's ROOM FOR A FIND button. */
@@ -606,7 +607,7 @@ export function stoneTargetsBody(item: ItemDefinition, pokemon: readonly { reado
       const help = species
         ? `Use ${item.displayName} on ${one.name}: it would evolve into ${species.name}.`
         : `${one.name}: it won't have any effect.`;
-      return `<button class="px-row" data-target="${index}"${species ? '' : ' aria-disabled="true"'} data-help="${escapeAttribute(help)}"><span class="px-row-main"><span class="px-row-line"><strong class="px-name">${one.name}</strong><small>Lv${one.level}</small></span></span><span class="px-tag">${species ? 'Able' : 'Not able'}</span></button>`;
+      return `<button class="px-row" data-target="${index}"${species ? '' : ' aria-disabled="true"'} data-help="${escapeAttribute(help)}"><span class="px-row-main"><span class="px-row-line"><strong class="px-name">${one.name}</strong><small>${levelText(one.level)}</small></span></span><span class="px-tag">${species ? 'Able' : 'Not able'}</span></button>`;
     })
     .join('');
   const able = pokemon.filter(({ pokemon: one }) => evolutionByStone(one.base.id, item.id) !== undefined).length;
