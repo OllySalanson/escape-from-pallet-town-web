@@ -20,8 +20,9 @@ vi.mock('phaser', () => ({
 }));
 
 import { BaseScene } from './BaseScene';
-import { ARENA_KEEPER_TILE, arenaCollision } from '../base/arenaHall';
+import { ARENA_KEEPER_TILE, ARENA_MAT, ARENA_TELESCOPES, arenaCollision } from '../base/arenaHall';
 import { SLIDE_AFTER_MS } from '../base/arenaWalk';
+import { PEEK_AFTER_MS } from '../base/hallCamera';
 import type { GridPosition } from '../movement/gridMovement';
 
 const SOLID = arenaCollision();
@@ -78,5 +79,52 @@ describe("a key held against a stair of THE RAID ARENA's curve", () => {
 
   it('is only ever the hall: no other room goes round anything', () => {
     expect(round(scene(null), held, true, 1000)).toEqual({ side: null, waiting: false });
+  });
+});
+
+/** At the head of the runner, on the rail: the fence straight ahead, up. */
+const AT_THE_RAIL: GridPosition = { x: ARENA_MAT.x, y: ARENA_TELESCOPES[0].stance.y };
+const up = { up: true, down: false, left: false, right: false };
+const facingUp = { facing: 'up' as const, target: null };
+
+const lean = (self: unknown, input: typeof up, walkingOn: boolean, heldMs: number, decision = facingUp) =>
+  (
+    BaseScene.prototype as unknown as {
+      leanOverTheRail(this: unknown, p: typeof facingUp, i: typeof up, w: boolean, h: number): boolean;
+    }
+  ).leanOverTheRail.call(self, decision, input, walkingOn, heldMs);
+
+const atTheRail = (arena: unknown = {}) =>
+  ({ ...(scene(arena) as object), currentTile: AT_THE_RAIL, peekPressMs: 0, peeking: false, leaningOver: false }) as unknown as {
+    peekPressMs: number;
+    peeking: boolean;
+    leaningOver: boolean;
+  };
+
+describe("leaning over THE RAID ARENA's fence", () => {
+  it('is the key towards the pit, from standing at the rail: the view goes out at once, and the figure leans once it is held', () => {
+    const self = atTheRail();
+    expect(lean(self, up, false, PEEK_AFTER_MS - 1)).toBe(true);
+    expect(self).toMatchObject({ peeking: true, leaningOver: false, peekPressMs: PEEK_AFTER_MS - 1 });
+    expect(lean(self, up, false, PEEK_AFTER_MS)).toBe(true);
+    expect(self).toMatchObject({ peeking: true, leaningOver: true });
+  });
+
+  it('is never a step walked on into the fence: that still goes round a curve', () => {
+    const self = atTheRail();
+    expect(lean(self, up, true, 1000)).toBe(false);
+    expect(self.peeking).toBe(false);
+  });
+
+  it('is no other key, and nowhere but the hall', () => {
+    expect(lean(atTheRail(), held, false, 1000, { facing: 'right' as never, target: null })).toBe(false);
+    expect(lean(atTheRail(null), up, false, 1000)).toBe(false);
+    // On the stair of the south-east curve the key that walks round is not the one that leans over.
+    const stair = { ...(scene({}) as object), peekPressMs: 0, peeking: false, leaningOver: false };
+    expect(lean(stair, held, false, 1000, { facing: 'right' as never, target: null })).toBe(false);
+  });
+
+  it('is not a key that takes a step', () => {
+    expect(lean(atTheRail(), up, false, 1000, { facing: 'up', target: { x: AT_THE_RAIL.x, y: AT_THE_RAIL.y - 1 } as never })).toBe(false);
   });
 });

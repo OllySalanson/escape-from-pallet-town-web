@@ -25,7 +25,7 @@ const window = { width: windowWidth, height: windowHeight };
 const brandNew = args.includes('--new');
 const still = args.includes('--still');
 const address = `${url}?testmode=pixels`;
-/** The fastest the camera may turn, in game pixels a 60fps frame: `cameraEased`'s own limit, and a little for a step begun in the frame. */
+/** The fastest the camera may turn, in game pixels a 60fps frame: the hall camera's own limit (`base/hallCamera.ts`), and a little for a step begun in the frame. */
 const CALM_PER_FRAME = 4.5;
 
 const faults = [];

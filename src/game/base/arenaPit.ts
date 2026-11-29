@@ -35,7 +35,7 @@ import { PIT_GATES } from './pitLife';
 export const PIT_FLOOR_SIZE = 1024;
 
 /** How wide a ring's picture is painted, enough to run under the fence as it slides. */
-const RING_MARGIN = 28;
+export const RING_MARGIN = 28;
 
 export const RING_WIDTH = (PIT_RIM.rx + RING_MARGIN) * 2;
 export const RING_HEIGHT = (PIT_RIM.ry + RING_MARGIN) * 2 + 40;

@@ -750,9 +750,9 @@ export function namePlatePlace(
 /** How far the camera leans out over the pit from wherever the player stands, as a share of the way to the middle. */
 const CAMERA_LEAN = 0.2;
 /** What the most it leans has to leave at the edge of a screen: the player's own tile and the hint under it. */
-const CAMERA_LEAN_CLEAR = 56;
+export const CAMERA_LEAN_CLEAR = 56;
 /** From the south side it may lean further, which is what keeps the fence and both telescopes on the first screen from the door. */
-const CAMERA_LEAN_CLEAR_SOUTH = 44;
+export const CAMERA_LEAN_CLEAR_SOUTH = 44;
 
 /**
  * How far the camera stands from the player, towards the pit. The hall is far
@@ -776,68 +776,63 @@ export function cameraLean(
   return { x: Math.round(dx * scale), y: Math.round(dy * scale) };
 }
 
-/** Whether this tile is right up against the pit's fence: a step towards the pit would be into it. */
-export function touchesRail(tile: GridPosition): boolean {
-  return SIDES.some(([dx, dy]) => isArenaFence({ x: tile.x + dx, y: tile.y + dy }));
-}
+// --- the pull of the pit ------------------------------------------------------
 
-/** How far off an axis the pit lies before the view leans the whole way along it too: past this, a corner. */
-const RAIL_LEAN_FULL = 0.5;
+/** The line a player at the rail stands against: the outside of the fence's kerb. */
+const RAIL_LINE: Oval = grownOval(PIT_RIM, KERB_WIDTH);
 
 /**
- * How far the camera stands from somebody up against the fence: as far out over
- * the pit as it can go with them still on the screen, just inside its edge, the
- * player's tile and the hint under it clear as `cameraLean` keeps them (the
- * captain, 26 Nov 2026: "the edge of the screen is at the player and as much of
- * the view as possible is over the portal"). Each way is leaned on its own, the
- * whole of the room it has once the pit lies more than `RAIL_LEAN_FULL` along
- * it, so on a curve of the fence the player stands in a corner of the screen
- * and the rest is pit; under that it leans by a share, so walking along the
- * rail past the middle of a side never swings the view. It never leans past the
- * pit's middle, so a window bigger than the pit stands it there.
+ * How far out from `RAIL_LINE` the pit pulls as hard as it ever does, in pixels:
+ * every tile beside the fence, and every corner of the staircase a walk along a
+ * curve of it goes in (they stand 11 to 32 pixels out), with a little to spare.
+ * Walking along the rail is walking along the top of the pull, so nothing in
+ * it rises and falls with the staircase.
  */
-export function railLean(
-  player: { readonly x: number; readonly y: number },
-  view: { readonly width: number; readonly height: number },
-): { readonly x: number; readonly y: number } {
-  const dx = ARENA_CENTRE.x - player.x;
-  const dy = ARENA_CENTRE.y - player.y;
-  const away = Math.hypot(dx, dy);
-  if (away < 1) {
-    return { x: 0, y: 0 };
-  }
-  const roomAcross = Math.max(0, view.width / 2 - CAMERA_LEAN_CLEAR);
-  const roomDown = Math.max(0, view.height / 2 - (dy < 0 ? CAMERA_LEAN_CLEAR_SOUTH : CAMERA_LEAN_CLEAR));
-  const share = (along: number): number => Math.max(-1, Math.min(1, along / away / RAIL_LEAN_FULL));
-  const lean = (along: number, room: number): number => {
-    const wanted = share(along) * room;
-    return Math.round(Math.abs(wanted) > Math.abs(along) ? along : wanted);
-  };
-  return { x: lean(dx, roomAcross), y: lean(dy, roomDown) };
-}
-
-/** How long the camera takes to come most of the way to where it is going, and the fastest it ever goes. */
-const CAMERA_EASE_MS = 240;
-const CAMERA_MOST_PER_MS = 0.24;
+export const RAIL_PULL_FULL = 34;
+/** How far past that the pull fades out to nothing: six tiles of floor, the last of the walk up to the rail. */
+export const RAIL_PULL_FADE = 96;
 
 /**
- * The camera on its way to where it should be: gently, and never faster than a
- * person turns to look at something. Walking moves the goal by a share of a step,
- * so this is only ever felt when something asks it to look somewhere else.
+ * How far out from the fence a point of the hall is, in pixels, along the line
+ * from the pit's middle: nought on the line a player at the rail stands
+ * against, below nought inside it. A pixel's question, never a tile's, so it
+ * changes as smoothly as the player walks.
  */
-export function cameraEased(
-  from: { readonly x: number; readonly y: number },
-  to: { readonly x: number; readonly y: number },
-  deltaMs: number,
-): { readonly x: number; readonly y: number } {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
+export function fromTheFence(point: { readonly x: number; readonly y: number }): number {
+  return outsideOval(RAIL_LINE, point);
+}
+
+/** How far a point is outside an oval, in pixels along the line from its middle: below nought inside it. */
+export function outsideOval(oval: Oval, point: { readonly x: number; readonly y: number }): number {
+  const dx = point.x - oval.x;
+  const dy = point.y - oval.y;
   const away = Math.hypot(dx, dy);
   if (away < 1) {
-    return to;
+    return -Math.min(oval.rx, oval.ry);
   }
-  const moved = Math.min(away * (1 - Math.exp(-deltaMs / CAMERA_EASE_MS)), CAMERA_MOST_PER_MS * deltaMs);
-  return { x: from.x + (dx / away) * moved, y: from.y + (dy / away) * moved };
+  // Where the line from the middle through the point crosses the oval.
+  const edge = (oval.rx * oval.ry) / Math.hypot(oval.ry * (dx / away), oval.rx * (dy / away));
+  return away - edge;
+}
+
+/** Where the line from an oval's middle at an angle crosses it, pushed `out` pixels further along that line. */
+export function ovalPointOut(oval: Oval, angle: number, out: number): { readonly x: number; readonly y: number } {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const edge = (oval.rx * oval.ry) / Math.hypot(oval.ry * cos, oval.rx * sin);
+  return { x: oval.x + cos * (edge + out), y: oval.y + sin * (edge + out) };
+}
+
+/**
+ * How near the fence somebody is, from nought out on the floor to one at the
+ * rail: the pull the pit has on them, which wakes the pit (`base/pitGlow.ts`). It eases in and
+ * out (a smootherstep, flat at both ends), so walking up to the rail it gathers
+ * gently and arrives without a bump, and along the rail it does not move at all.
+ */
+export function fenceNearness(point: { readonly x: number; readonly y: number }): number {
+  const share = 1 - (fromTheFence(point) - RAIL_PULL_FULL) / RAIL_PULL_FADE;
+  const t = Math.max(0, Math.min(1, share));
+  return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
 // --- stone -------------------------------------------------------------------
