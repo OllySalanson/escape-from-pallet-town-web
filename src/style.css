@@ -5037,6 +5037,29 @@ body.touch-play .feedback-tab {
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
 }
+/* The pack's gear under the six, for a mouse to drag onto one of them
+   (`PartyScene.gearStrip`): each piece its icon and how many. */
+:where(.pixel-ui) .party-gear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  margin: calc(var(--u) * 2) calc(var(--u) * 3) 0;
+  padding: var(--u) calc(var(--u) * 2);
+  flex: none;
+}
+.pixel-ui .px-chip.gear-piece {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--u);
+  padding: var(--u) calc(var(--u) * 2);
+  cursor: grab;
+}
+.pixel-ui .gear-piece > .item-icon,
+.pixel-ui .gear-piece > .item-icon img {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+}
 /* The guide is two panes of sentences, side by side while there is room for
    two columns of them and stacked when there is not. Every row is as tall as
    its pane and no taller, sharing the screen only once they cannot both be
@@ -12106,6 +12129,42 @@ body.touch-play .feedback-tab {
 .pixel-ui .chest-ghost img {
   display: block;
   image-rendering: pixelated;
+}
+/* --- The one mouse rule's drag, on every menu (`ui/menuDrag.ts`) -----------
+   The thing on the pointer is its own picture at the size it is drawn; where it
+   came from stays drawn faded; every place that would take it is lit, the one
+   under the pointer strongest, and one that would say no is greyed. */
+.pixel-ui .menu-drag-ghost {
+  position: fixed;
+  z-index: 6;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  opacity: 0.9;
+}
+.pixel-ui .menu-drag-ghost > *,
+.pixel-ui .menu-drag-ghost > * img {
+  display: block;
+  image-rendering: pixelated;
+}
+/* The copy keeps the size its picture had where it was drawn; a picture inside it fills that. */
+.pixel-ui .menu-drag-ghost > * img {
+  width: 100%;
+  height: 100%;
+}
+.pixel-ui .is-drag-source {
+  opacity: 0.45;
+}
+.pixel-ui .is-drag-target {
+  outline: calc(var(--u) * 1) dashed var(--go);
+  outline-offset: calc(var(--u) * -1);
+}
+.pixel-ui .is-drag-target.is-drag-over {
+  outline: calc(var(--u) * 2) solid var(--go);
+  background-color: var(--safe-wash);
+}
+.pixel-ui .is-drag-refused {
+  opacity: 0.5;
+  filter: grayscale(1);
 }
 /* The card: its picture and what it holds beside its figures, its keys along the foot. */
 :where(.pixel-ui) .chest-card {

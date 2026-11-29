@@ -22,8 +22,13 @@
  * `pointerPreview.test.ts` against plain objects rather than eyeballed.
  */
 
-/** What the pointer may rest on: any control, including one that only explains itself. */
-export const POINTABLE = 'button:not([disabled])';
+/**
+ * What the pointer may rest on: any control, including one that only explains
+ * itself, and anything a mouse can pick up (`ui/menuDrag.ts`), which is not
+ * always a control - the raid party's GEAR strip is for dragging only, so the
+ * cursor has no stop there, but pointing at a piece still says what it is.
+ */
+export const POINTABLE = 'button:not([disabled]), [data-drag-source]';
 
 /**
  * A run of controls the pointer crosses the gaps of. Crossing the pixel of
