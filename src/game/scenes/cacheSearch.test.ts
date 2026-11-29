@@ -204,6 +204,28 @@ describe('searching a cache in a raid', () => {
     expect(scene.tryActivatePoiAt(cache.position)).toBeNull();
   });
 
+  it('stays open under the arrow that walked the player onto it, and closes on the next press', () => {
+    // The captain's trainer bags in Cerulean Gym: walked onto with the arrow
+    // held, the search flashed up and closed on the next frame, and a bag once
+    // opened does not open again for a passing step.
+    const { scene, press, controls, cache } = searchingWithTheHunterNear();
+    controls.left.isDown = true;
+    scene.tryActivatePoiAt(cache.position);
+
+    expect(scene.handleSearchInput()).toBe(false);
+    expect(scene.search?.poi.id).toBe(cache.id);
+    frames(scene, 500);
+    expect(scene.handleSearchInput()).toBe(false);
+    expect(scene.search?.poi.id).toBe(cache.id);
+
+    controls.left.isDown = false;
+    scene.handleSearchInput();
+    expect(scene.search?.poi.id).toBe(cache.id);
+    controls.left.isDown = true;
+    press(controls.left);
+    expect(scene.search).toBeNull();
+  });
+
   it('closes when the player walks away, keeps what was taken, and carries on when they come back', () => {
     const { scene, press, controls, bag, cache } = searchingWithTheHunterNear();
     const pieces = searchPieces(cache.reward);

@@ -4,6 +4,7 @@ import { GAME_FONT } from './gameFont';
 import { CHIP_FONT_SIZE } from './screenType';
 import { iconTextureKey, itemIconName } from './icons';
 import type { SearchRow } from '../world/cacheSearch';
+import { prefersReducedMotion } from './reducedMotion';
 
 /**
  * The search of a cache, drawn: a window down the right of the screen with
@@ -32,6 +33,29 @@ const QUIET_INK = 0x7a7562;
  */
 const PRIZE_INK: Readonly<Record<'rare' | 'treasure', number>> = { rare: 0x2850b8, treasure: 0xc03018 };
 
+/**
+ * How long the panel takes to slide in from the right edge, and in how many
+ * steps: a fifth of a second less a little, stepped as every move in the game
+ * is (`ui/menuMotion.ts`). A panel that cuts in at the edge of the screen is
+ * missed by a player looking at their figure in the middle of it; one that
+ * moves in is seen arriving.
+ */
+export const SEARCH_ARRIVAL_MS = 120;
+const ARRIVAL_STEPS = 4;
+
+/**
+ * How far right of its place the panel stands `elapsedMs` after it opened, in
+ * game pixels: wholly off the screen at first, home once the arrival is over,
+ * and home at once under reduced motion.
+ */
+export function searchArrivalOffset(elapsedMs: number, width: number, reducedMotion: boolean): number {
+  if (reducedMotion || elapsedMs >= SEARCH_ARRIVAL_MS) {
+    return 0;
+  }
+  const stepsDone = Math.floor((Math.max(0, elapsedMs) / SEARCH_ARRIVAL_MS) * ARRIVAL_STEPS);
+  return Math.round(((width + EDGE_MARGIN) * (ARRIVAL_STEPS - stepsDone)) / ARRIVAL_STEPS);
+}
+
 export interface SearchPanelView {
   readonly title: string;
   readonly rows: readonly SearchRow[];
@@ -46,6 +70,9 @@ export class SearchPanel {
   private readonly rowTexts: Phaser.GameObjects.Text[] = [];
   private readonly rowIcons: Phaser.GameObjects.Image[] = [];
   private shown: PixelWindowRect | null = null;
+  /** When the panel last came up from hidden, on the scene's clock: its arrival runs from here. */
+  private arrivedAtMs: number | null = null;
+  private readonly reducedMotion = prefersReducedMotion();
   /** Where each row stands on screen, in game pixels, and the piece a drag would take from it. */
   private rows: { readonly y: number; readonly index: number; readonly itemId: string; readonly takeable: boolean }[] = [];
   private readonly scene: Phaser.Scene;
@@ -108,8 +135,10 @@ export class SearchPanel {
     ) + PADDING_X * 2;
     const height =
       PADDING_Y * 2 + Math.ceil(this.title.height) + HEADER_GAP + view.rows.length * ROW_HEIGHT + FOOTER_GAP + Math.ceil(this.footer.height);
+    const nowMs = this.scene.time.now;
+    this.arrivedAtMs ??= nowMs;
     const rect = {
-      x: stageWidth - EDGE_MARGIN - width,
+      x: stageWidth - EDGE_MARGIN - width + searchArrivalOffset(nowMs - this.arrivedAtMs, width, this.reducedMotion),
       y: stageHeight - EDGE_MARGIN - height,
       width,
       height,
@@ -141,6 +170,7 @@ export class SearchPanel {
 
   hide(): void {
     this.shown = null;
+    this.arrivedAtMs = null;
     this.rows = [];
     this.frame.clear().setVisible(false);
     this.title.setVisible(false);

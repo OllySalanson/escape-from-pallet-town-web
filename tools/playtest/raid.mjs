@@ -10,7 +10,7 @@
 //        [--hp=N] [--stash=itemId[:n],..] [--read=itemId,..] [--open=LABEL] [--arrange]
 //        [--work=LABEL] [--exit=LABEL] [--via=x:y,x:y] [--through=x:y:dir,..] [--grab=itemId,..] [--fight]
 //        [--progress=path.json] [--save-out=path.json] [--shot-dialogs] [--said] [--errands=id,..]
-//        [--hunt=pieceId,..] [--skip-contract] [--shot-battles] [--attach=PORT [--fresh]] [--lead=Name] [--rob=N]
+//        [--hunt=pieceId,..] [--skip-contract] [--shot-battles] [--attach=PORT [--fresh]] [--lead=Name] [--rob=N [--held]]
 //
 // --said prints every line a battle puts up, once it has finished typing.
 //
@@ -970,8 +970,39 @@ try {
       await page.screenshot(option('shot').replace(/\.png$/, `-bag-${robbed + 1}-dropped.png`));
     }
     const before = clockMs;
-    await walkTo(bag.position, bag.label);
     const searching = `${GAME}.scene.getScene('world').search`;
+    if (flag('held')) {
+      // --held walks onto the bag as a player does: the arrow is held down
+      // the whole way and still down a moment after the step lands, rather
+      // than tapped once a tile. The search panel must still be open after.
+      note(`walking to ${bag.label} at ${bag.position.x},${bag.position.y}, keys held`);
+      let held = null;
+      for (let guard = 0; guard < 400; guard += 1) {
+        const next = await nextKey(bag.position);
+        if (next.arrived || next.unreachable) {
+          break;
+        }
+        if (next.key !== held) {
+          if (held) {
+            await page.keyUp(held);
+          }
+          held = next.key;
+          await page.keyDown(held);
+        }
+        await wait(stepped ? 100 : 15);
+      }
+      await wait(stepped ? 400 : 300);
+      if (held) {
+        await page.keyUp(held);
+      }
+      await wait(200);
+      if (option('shot')) {
+        await page.screenshot(option('shot').replace(/\.png$/, `-bag-${robbed + 1}-held.png`));
+      }
+      note(`${bag.label} with the arrow held: search ${(await page.evaluate(`${searching} !== null`)) ? 'OPEN' : 'CLOSED'}, panel ${(await page.evaluate(`${GAME}.scene.getScene('world').searchPanel?.occupied ? 'shown' : 'not shown'`))}`);
+    } else {
+      await walkTo(bag.position, bag.label);
+    }
     if (await page.evaluate(`${searching} !== null`)) {
       if (option('shot')) {
         await wait(900);
