@@ -1,0 +1,7 @@
+Recorded on build dev.
+Replayed FB-RUYA: 6.81s, 110 frames, 25 inputs.
+Screens matched on 81.1% of frames; first parted at frame 64: recorded "world greystone-vale 88,160 down", replayed "world greystone-vale 88,160 down walking".
+In the recording: "Search: VILLAGE PUMP" showed for 0 frames at 5.66s (Search shut: VILLAGE PUMP).
+In the replay: "Search: VILLAGE PUMP" showed for 0 frames at 4.66s (Search shut: VILLAGE PUMP).
+In the replay: "Search: VILLAGE PUMP" showed for 0 frames at 5.72s (Search shut: VILLAGE PUMP).
+THE PROBLEM APPEARS IN THE REPLAY.

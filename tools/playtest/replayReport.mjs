@@ -49,7 +49,10 @@ export function flashes(screens, frames, { most = 2 } = {}) {
     for (const word of previous) {
       if (!now.has(word)) {
         const from = shownSince.get(word);
-        if (line !== null && frame - from <= most && from > 0) {
+        // A word gone because the whole scene changed (the harbour's
+        // "leaving" as the raid starts) is a hand-over, not a flash.
+        const sameScene = line !== null && lineAt(screens, from).split(' ')[0] === line.split(' ')[0];
+        if (sameScene && frame - from <= most && from > 0) {
           found.push({ word, from, frames: frame - from, atMs: Math.round(timeAt(frames, from)), line: lineAt(screens, from) });
         }
         shownSince.delete(word);
@@ -98,13 +101,13 @@ export function fromRestart(recording, index) {
   const restart = (recording.restarts ?? [])[index - 1];
   if (!restart) throw new Error(`the recording has no keyframe ${index}`);
   const at = restart.frame;
-  const shiftedMs = timeAt(recording.frames, at);
   return {
     ...recording,
     storage: restart.storage,
     startScenes: restart.scenes,
     startSteady: restart.steady,
-    durationMs: recording.durationMs - shiftedMs,
+    // In game time from here: the frames' own lengths, which is what a replay steps.
+    durationMs: Math.round(recording.frames.slice(at).reduce((sum, ms) => sum + ms, 0)),
     frames: recording.frames.slice(at),
     inputs: recording.inputs.filter((input) => input[0] >= at).map((input) => [input[0] - at, Math.round((input[1] - restart.t) * 10) / 10, ...input.slice(2)]),
     screens: [[0, lineAt(recording.screens, at)], ...recording.screens.filter(([frame]) => frame > at).map(([frame, line]) => [frame - at, line])],
@@ -113,11 +116,21 @@ export function fromRestart(recording, index) {
   };
 }
 
-/** Which keyframe a replay starts from by default: the first the game was standing still at. */
-export function steadiestStart(recording) {
-  if (recording.startSteady !== false) return 0;
-  const index = (recording.restarts ?? []).findIndex((restart) => restart.steady && restart.storage);
-  return index === -1 ? 0 : index + 1;
+/**
+ * Which keyframe a replay starts from by default: the last one the game was
+ * standing still at before `beforeFrame` (the first flash, say), so the replay
+ * starts as close to the problem as it can, from a state the storage holds;
+ * with nothing to aim at, the first steady one.
+ */
+export function steadiestStart(recording, beforeFrame = null) {
+  const candidates = [
+    { index: 0, frame: 0, steady: recording.startSteady !== false, storage: recording.storage },
+    ...(recording.restarts ?? []).map((restart, at) => ({ index: at + 1, frame: restart.frame, steady: restart.steady, storage: restart.storage })),
+  ].filter((candidate) => candidate.steady && (candidate.index === 0 || candidate.storage));
+  if (candidates.length === 0) return 0;
+  if (beforeFrame === null) return candidates[0].index;
+  const before = candidates.filter((candidate) => candidate.frame <= beforeFrame);
+  return (before.at(-1) ?? candidates[0]).index;
 }
 
 /**

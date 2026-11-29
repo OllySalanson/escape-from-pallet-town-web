@@ -27,6 +27,8 @@ describe('what a replay found', () => {
       ['Crate', 4, 1, 64],
     ]);
     expect(flashes(stayed, frames)).toEqual([]);
+    // A word gone because the scene changed is a hand-over, not a flash.
+    expect(flashes([[0, 'base yard 1,1 up'], [3, 'base yard 1,1 up leaving'], [4, 'world vale 2,2 down']], frames)).toEqual([]);
   });
 
   it('says how long the two agreed and where they parted', () => {
@@ -66,6 +68,9 @@ describe('what the game said happened', () => {
       restarts: [{ frame: 2, t: 20, scenes: ['world'], steady: true, storage: { a: '2' } }],
     };
     expect(steadiestStart(recording)).toBe(1);
+    expect(steadiestStart({ ...recording, startSteady: true })).toBe(0);
+    expect(steadiestStart({ ...recording, startSteady: true }, 3)).toBe(1);
+    expect(steadiestStart({ ...recording, startSteady: true }, 1)).toBe(0);
     const later = fromRestart(recording, 1);
     expect(later.storage).toEqual({ a: '2' });
     expect(later.frames).toEqual([10, 10, 10]);

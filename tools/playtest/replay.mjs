@@ -56,9 +56,11 @@ function readRecording(path) {
 }
 
 const whole = readRecording(source);
-// From the first keyframe the game was standing still at, or the one asked for
-// (`--from=N`, 0 the first): a keyframe taken mid-jump cannot be stood back up.
-const startIndex = option('from') !== undefined ? Number(option('from')) : steadiestStart(whole);
+// From the last keyframe the game was standing still at before the first
+// flash, or the one asked for (`--from=N`, 0 the first): a keyframe taken
+// mid-jump cannot be stood back up, and one near the problem has least to drift.
+const firstFlash = [...flashes(whole.screens, whole.frames), ...eventFlashes(whole.events, whole.frames)].sort((x, y) => x.from - y.from)[0];
+const startIndex = option('from') !== undefined ? Number(option('from')) : steadiestStart(whole, firstFlash?.from ?? null);
 const recording = fromRestart(whole, startIndex);
 console.log(`replaying from keyframe ${startIndex} of ${1 + (whole.restarts?.length ?? 0)} (${recording.startScenes.join(', ')}, ${recording.startSteady === false ? 'mid-move' : 'standing still'})`);
 const tag = statSync(source).isDirectory() ? (/FB-[A-Z0-9]{4}/.exec(source)?.[0] ?? 'the recording') : 'the recording';
@@ -99,6 +101,13 @@ try {
     const wanted = away === 'base' ? sceneIs('base') : `(${sceneIs('world')} || ${sceneIs('battle')})`;
     await page.waitFor(wanted, { timeoutMs: 90_000, what: `the game to reach ${away}` });
     await sleep(1500);
+    // What a raid taken up says first (where it was left, Oak on the radio) is
+    // the page coming back, not the recording: read through to where it stood.
+    const talking = `Boolean(${GAME}.scene.getScenes(true).some((s) => s.dialogBox?.visible))`;
+    for (let guard = 0; guard < 30 && (await evaluate(talking)); guard += 1) {
+      await page.tap('Space');
+      await sleep(500);
+    }
   }
   await evaluate(`${GAME}.pauseLoop(); ${GAME}.flightRecorder.mark(); true`);
   const version = await evaluate(`${GAME}.flightRecorder.take()?.build.version ?? null`);
