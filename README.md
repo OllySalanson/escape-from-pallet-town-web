@@ -461,4 +461,3 @@ Where to read more:
 This is a free fan project, made for fun. It is **not affiliated with, endorsed by or sponsored by
 Nintendo, Game Freak, Creatures Inc. or The Pokémon Company**. Pokémon and every name, character and
 design belonging to it are trademarks of their respective owners.
-
