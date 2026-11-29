@@ -36,6 +36,10 @@
 //           nothing, dragged onto its other place it stands there but is not
 //           yet put, let go on no place it goes back, the controls bar offers
 //           PUT IT and BACK, and PUT IT puts it there.
+//   bill  - Bill's counter, armed on a Potion with money in hand: nothing on
+//           the card runs past its frame (B7). Buying stays a click, then BUY.
+//   prizes - the Prize Window: a fast double-click on a prize asks and buys
+//           nothing - the second click is not BUY.
 //
 // The harbour's screens play a new save first; the raid's then deploy one.
 //
@@ -55,7 +59,7 @@ const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
 const screens = new Set((option('screens') ?? 'daycare,trader,pack,use,party').split(','));
 const RAID_SCREENS = ['pack', 'use', 'party'];
-const HARBOUR_SCREENS = ['daycare', 'trader', 'moves', 'yard'];
+const HARBOUR_SCREENS = ['daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
 mkdirSync(outDir, { recursive: true });
@@ -355,6 +359,71 @@ try {
         await press('Space');
         await wait(300);
       }
+    }
+    if (screens.has('bill') || screens.has('prizes')) {
+      await page.evaluate(`(() => {
+        const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+        save.stash.items = { ...save.stash.items, money: 4000 };
+        save.raidProgress.gameCorner = { ...(save.raidProgress.gameCorner ?? { day: null, best: {} }), tickets: 900 };
+        localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
+      })()`);
+      await page.send('Page.navigate', { url: url.href });
+      await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+      await press('Space');
+      await until(baseReady, 'the harbour');
+      await wait(600);
+    }
+    /** Every part of a box that runs past the box's own right edge, by how far. */
+    const pastTheEdge = (box) => page.evaluate(`(() => {
+      const frame = document.querySelector(${JSON.stringify(box)});
+      if (!frame) return ['no ' + ${JSON.stringify(box)}];
+      const edge = frame.getBoundingClientRect().right;
+      return [...frame.querySelectorAll('*')].filter((n) => n.getClientRects().length && n.getBoundingClientRect().right > edge + 0.5)
+        .map((n) => (n.className || n.tagName) + ' +' + Math.round(n.getBoundingClientRect().right - edge) + 'px');
+    })()`);
+    if (screens.has('bill')) {
+      await hubOpen('trader', '.hub-menu [data-buy]')();
+      const potion = await page.evaluate(`document.querySelector('.hub-menu [data-buy="potion"]') ? '[data-buy="potion"]' : '[data-buy]'`);
+      await page.evaluate(`document.querySelector('.hub-menu ${potion}')?.focus()`);
+      await wait(200);
+      await press('Enter');
+      await until(`Boolean(document.querySelector('.hub-menu [data-buy-confirm]'))`, "Bill's question");
+      await wait(400);
+      await shot('bill-01-armed');
+      // The card beside the shelf, for the one asked about: its window is the frame.
+      const card = await page.evaluate(`(() => { const shown = document.querySelector('.hub-menu .shop-card:not([hidden])'); const frame = shown?.closest('.px-window'); if (!frame) return null; frame.dataset.probe = 'card'; return true; })()`);
+      const past = card ? await pastTheEdge('.hub-menu [data-probe="card"]') : ['no card on show'];
+      check(past.length === 0, `nothing on Bill's armed card runs past its frame (${past.join(', ') || 'none'})`);
+      await press('Escape');
+      await wait(300);
+      await press('Escape');
+      await wait(500);
+    }
+    if (screens.has('prizes')) {
+      await page.evaluate(`${BASE}.openGameCorner('prizes')`);
+      await until(`Boolean(document.querySelector('[data-prize]'))`, 'the Prize Window');
+      await wait(800);
+      const tickets = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.gameCorner?.tickets ?? 0`);
+      const before = await tickets();
+      const prize = await page.evaluate(`(() => { const all = [...document.querySelectorAll('[data-prize]')]; const pick = all.find((b) => b.getAttribute('aria-disabled') !== 'true') ?? all[0]; return pick.dataset.prize; })()`);
+      const at = await centre(`[data-prize="${prize}"]`);
+      // Two clicks forty milliseconds apart, as a mouse's double-click: wherever BUY lands, the second is not it.
+      await clickAt(at);
+      await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: at.x, y: at.y, button: 'left', buttons: 1, clickCount: 2 });
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at.x, y: at.y, button: 'left', buttons: 0, clickCount: 2 });
+      const confirmAt = await centre('[data-prize-confirm]');
+      if (confirmAt) {
+        await mouse('mouseMoved', { ...confirmAt, buttons: 0 });
+        await mouse('mousePressed', confirmAt);
+        await mouse('mouseReleased', confirmAt);
+      }
+      await wait(400);
+      await shot('prizes-01-double-click');
+      check((await tickets()) === before, `a fast double-click on ${prize}, and a click straight onto BUY, spent nothing (${before} to ${await tickets()})`);
+      await press('Escape');
+      await wait(400);
+      await press('Escape');
+      await wait(400);
     }
     // The raid's screens start from a save of their own.
     await page.evaluate('localStorage.clear()');

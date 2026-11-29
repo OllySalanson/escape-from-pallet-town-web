@@ -3067,7 +3067,7 @@ export class HubScene extends Phaser.Scene {
 
   /** The purse before and after, as the number it will roll down to: ₽640 ▸ ₽550. */
   private moneyLine(held: number, cost: number): string {
-    return `<p class="shop-roll">${itemIcon(CURRENCY_ITEM_ID, this.itemName(CURRENCY_ITEM_ID))}<span>${formatMoney(held)}</span><span class="shop-arrow"></span><strong class="${held < cost ? 'is-short' : ''}">${formatMoney(Math.max(0, held - cost))}</strong></p>`;
+    return `<p class="shop-roll">${itemIcon(CURRENCY_ITEM_ID, this.itemName(CURRENCY_ITEM_ID))}<span>${formatMoney(held)}</span><span class="shop-roll-to"><span class="shop-arrow"></span><strong class="${held < cost ? 'is-short' : ''}">${formatMoney(Math.max(0, held - cost))}</strong></span></p>`;
   }
 
   /** The locker shelf, whole: what it adds to the coming raid and the money it leaves. */
