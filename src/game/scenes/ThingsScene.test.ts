@@ -119,7 +119,10 @@ describe('a stone used at home', () => {
 
     const list = scene.overlay.root.innerHTML;
     expect(list).not.toContain('data-evolve-moment');
-    expect(list).toContain('Congratulations! Your Pikachu evolved into Raichu!');
+    // Said on the card under the stash, in the thing's description's place: the
+    // strip under the screen is its keys line alone (the cynic's row 18).
+    expect((scene as unknown as { handSaid?: string }).handSaid).toBe('Congratulations! Your Pikachu evolved into Raichu!');
+    expect(list).toContain('class="px-help has-keys is-keys-only"');
   });
 });
 

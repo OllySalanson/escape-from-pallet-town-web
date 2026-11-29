@@ -154,6 +154,14 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   private statusThing: string | undefined;
   private shownStatusThing: string | undefined;
   /**
+   * The status line, on the main screen, said in the card under the stash in
+   * place of the thing's description: what was said is about the thing the
+   * card answers for, and the help strip it stood in was two empty lines the
+   * rest of the time, which at 800x600 left the chest a sliver (the cynic's
+   * row 18). Taken down with the strip's own `takeDownPixelStatus`.
+   */
+  private handSaid: string | undefined;
+  /**
    * The moment a stone has just evolved one of the player's Pokémon
    * (`evolveMomentBody`), held until it has been seen and a key ends it. What
    * the screen says afterwards is its `said`.
@@ -183,6 +191,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.using = null;
     this.keepingRoom = false;
     this.status = undefined;
+    this.handSaid = undefined;
     this.moment = undefined;
     this.pocket = ALL_POCKETS;
     this.arrangingValue = undefined;
@@ -211,6 +220,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       if (this.shownStatusThing !== undefined && thing !== this.shownStatusThing && this.overlay) {
         takeDownPixelStatus(this.overlay.root);
         this.shownStatusThing = undefined;
+        this.handSaid = undefined;
       }
       this.showHand(piece);
     });
@@ -423,6 +433,15 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return;
     }
     card.innerHTML = this.handFor(piece);
+    const words = this.handSaid === undefined ? null : card.querySelector('.things-hand-words');
+    if (words && this.handSaid !== undefined) {
+      const line = words.ownerDocument.createElement('small');
+      line.className = 'px-status-line';
+      line.setAttribute('role', 'status');
+      line.textContent = this.handSaid;
+      words.append(line);
+      words.classList.add('has-status');
+    }
     this.markTwins(piece);
   }
 
@@ -531,6 +550,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     // The chest's two tabs, where the other one can be gone to: not while a
     // disc, a stone or the locker's room has the screen.
     let tabs = this.toTeam ? chestTabs('things') : undefined;
+    // The main screen says its status in the card under the stash, and has no
+    // help of its own to say over its keys: its strip is the keys line alone.
+    let inHand = false;
     const machine = item ? machineForItem(item) : undefined;
     if (item && this.using?.kind === 'teach' && machine) {
       title = 'Teach a move';
@@ -567,8 +589,19 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     } else {
       const view = game ? this.screenView() : undefined;
       body = view ? thingsScreen(view, '') : '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>';
+      inHand = view !== undefined;
     }
-    overlay.root.innerHTML = pixelScreen({ title, back, close: { attribute: 'data-close' }, aside: money, tabs, body, hints, status });
+    this.handSaid = inHand ? status : undefined;
+    overlay.root.innerHTML = pixelScreen({
+      title,
+      back,
+      close: { attribute: 'data-close' },
+      aside: money,
+      tabs,
+      body,
+      hints,
+      ...(inHand ? { keysOnly: true } : { status }),
+    });
     const on = (selector: string, act: (button: HTMLButtonElement) => void): void => {
       overlay.root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => {
         button.onclick = () => act(button);

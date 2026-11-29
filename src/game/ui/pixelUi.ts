@@ -129,6 +129,13 @@ export interface PixelScreenOptions {
   readonly helpDefault?: string;
   /** A message about what just happened. It takes the help bar while it lasts. */
   readonly status?: string;
+  /**
+   * The strip under the screen is its keys line alone, for a screen that says
+   * its help and its status in a card of its own (YOUR THINGS' card under the
+   * stash): two lines kept for help it never has were two empty lines, and at
+   * 800x600 they were the chest's second row (the cynic's row 18).
+   */
+  readonly keysOnly?: boolean;
 }
 
 /**
@@ -201,7 +208,9 @@ export function pixelScreen(options: PixelScreenOptions): string {
   // (`screenKeyLines`), and the text itself is reworded for a thumb.
   // Every key it names is a keycap, as the controls bar draws them (`ui/keycaps.ts`).
   const keys = options.hints ? `<span class="px-keys" data-keys="${escapeAttribute(options.hints)}">${keysLineMarkup(options.hints)}</span>` : '';
-  const help = `<p class="px-help${status ? ' has-status' : ''}${keys ? ' has-keys' : ''}"><span data-help-text data-help-default="${escapeAttribute(helpDefault)}">${helpDefault}</span>${status}${keys}</p>`;
+  const help = options.keysOnly && keys
+    ? `<p class="px-help has-keys is-keys-only">${keys}</p>`
+    : `<p class="px-help${status ? ' has-status' : ''}${keys ? ' has-keys' : ''}"><span data-help-text data-help-default="${escapeAttribute(helpDefault)}">${helpDefault}</span>${status}${keys}</p>`;
   return `<div class="px-screen"><header class="px-title">${back}<h1>${place}${options.title}</h1>${options.tabs ?? ''}${aside}${close}</header>${options.body}${help}</div>`;
 }
 

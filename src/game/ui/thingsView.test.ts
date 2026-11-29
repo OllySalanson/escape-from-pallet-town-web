@@ -312,4 +312,11 @@ describe('the card of what the cursor is on', () => {
     expect(handCard(item('potion'), 'pack', { canPack: true })).toMatch(/BKSP<\/span>Take one out/);
     expect(handCard(item('potion'), 'carrying', { canPack: true })).toMatch(/Carrying.*ENTER<\/span>Put down/);
   });
+
+  it('says what the padlock means first, on a thing the locker keeps (the cynic\'s row 18)', () => {
+    expect(handCard(item('potion'), 'pack', { canPack: true, locked: true })).toContain('<small>Kept on a wipe · 1 square · ');
+    expect(handCard(item('potion'), 'locker', { canPack: true })).toContain('<small>Kept on a wipe · 1 square · ');
+    expect(handCard(item('potion'), 'pack', { canPack: true })).not.toContain('Kept on a wipe');
+    expect(handCard(item('potion'), 'stash', { canPack: true })).not.toContain('Kept on a wipe');
+  });
 });
