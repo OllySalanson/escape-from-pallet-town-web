@@ -1,3 +1,4 @@
+import { addKeyedLine, OVER_GAME_KEYS } from '../ui/keyedLine';
 import Phaser from 'phaser';
 import { RELEASE_ARMING_MS, RESULT_HOLD_MS } from '../ui/spatialFocus';
 import type { MenuDrag } from '../ui/menuDrag';
@@ -596,16 +597,11 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
       })
       .setOrigin(0.5, 0.5)
       .setDepth(20);
-    const hint = this.add
-      .text(Math.round(width / 2), height - 2, 'LEFT · UP · RIGHT: pick · ESC: stop', {
-        fontFamily: GAME_FONT,
-        fontSize: CHIP_FONT_SIZE,
-        color: '#f8f8f8',
-        stroke: '#202030',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(11);
+    const hint = addKeyedLine(this, Math.round(width / 2), height - 2, '[LEFT] [UP] [RIGHT] pick · [ESC] stop', {
+      fontFamily: GAME_FONT,
+      fontSize: CHIP_FONT_SIZE,
+      ...OVER_GAME_KEYS,
+    }, [0.5, 1]).container.setDepth(11);
     this.stage = this.add.container(0, 0, [back, panel]).setDepth(0);
     // Over the bird: drawn in the stage, a Dodrio's heads stood on the hint.
     this.stageOver = this.add.container(0, 0, [dropped, hint]).setDepth(11);

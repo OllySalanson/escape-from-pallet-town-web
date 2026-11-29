@@ -208,7 +208,7 @@ function prizeAbout(prize: TicketPrize): string {
       // was written for a raid find ("bring it home"): from the window it is
       // home already (the harbour critic tour, 26 Nov 2026).
       const item = getItemById(prize.gives.itemId);
-      if (item?.effect.type === 'furniture') return `Furniture for THE BOLTHOLE: it goes straight home. Put it down with [H].`;
+      if (item?.effect.type === 'furniture') return `Furniture for THE BOLTHOLE: it goes straight home. Put it down with H in the house.`;
       const disc = item?.effect.type === 'machine' ? ' Read it from your pack on a raid.' : '';
       return `${item?.description ?? ''}${disc}`;
     }

@@ -2690,6 +2690,17 @@ body.touch-play .feedback-tab {
   text-overflow: ellipsis;
   color: var(--bar-muted);
 }
+/* Every key the line names is a keycap (`ui/keycaps.ts`), as the controls bar
+   draws its keys - on this dark strip a light one, lettered in the strip's ink -
+   rather than a plain word beside the bar's boxed ones (the cynic's row 9). */
+:where(.pixel-ui) .px-keys > .px-keycap {
+  display: inline-grid;
+  height: calc(var(--u) * 11);
+  margin-right: calc(var(--u) * 2);
+  background: var(--bar-muted);
+  color: var(--bar);
+  vertical-align: top;
+}
 /* A status line stands in for the help text until it is taken down. */
 :where(.pixel-ui) .px-status-line {
   display: block;

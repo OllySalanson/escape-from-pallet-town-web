@@ -1,3 +1,4 @@
+import { keycapMarkup } from '../ui/keycaps';
 import { honoursWorn } from '../look/gymHonours';
 import { readLook } from '../look/look';
 import { lookTexture } from '../look/lookTexture';
@@ -698,7 +699,7 @@ export class ExtractionScene extends Phaser.Scene {
         moment.stow ? this.trayMarkup(moment.stow) : ''
       }${clock}</div><div class="moment-way">${card ? this.nextCardMarkup(card) : ''}<div class="moment-actions">${
         footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''
-      }<div class="moment-buttons"><button class="px-window px-button" data-full-report>Full report [L]</button><button class="px-window px-button is-primary" data-continue>${
+      }<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup('Full report [L]')}</button><button class="px-window px-button is-primary" data-continue>${
         currentTry() ? 'Back to the map maker' : 'Back to the Arena'
       }</button></div></div></div></section></main>`,
     });

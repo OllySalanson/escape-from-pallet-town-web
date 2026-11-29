@@ -138,7 +138,7 @@ export class FishingDerbyScene extends OutdoorGameScene {
     drawPixelWindow(panel, { x: 4, y: 4, width: 112, height: 44 }, { fill: WINDOW_PAPER });
     this.hud = this.words_(9, 6, '', { colour: '#202030' }).setStroke('#202030', 0).setDepth(11);
     this.callout = this.words_(width / 2, Math.round(height * 0.5), '', { big: true, origin: [0.5, 0.5] });
-    this.words_(width / 2, height - 3, 'SPACE: cast · ESC: stop', { origin: [0.5, 1] });
+    this.keysLine_(width / 2, height - 3, '[SPACE] cast · [ESC] stop');
     this.drawDerby();
   }
 

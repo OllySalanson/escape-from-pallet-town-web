@@ -1,3 +1,4 @@
+import { addKeyedLine } from '../ui/keyedLine';
 import type Phaser from 'phaser';
 import { GAME_FONT } from '../ui/gameFont';
 import { iconTextureKey, itemIconName } from '../ui/icons';
@@ -92,7 +93,15 @@ export interface PlateView {
 }
 
 /** The plate's and the card's words for the key that opens the list of who plays (`readyBeat.PICK_KEY`). */
-export const PICK_KEY_WORDS = 'P: who plays';
+export const PICK_KEY_WORDS = '[P] who plays';
+
+/**
+ * A card's line of keys, each key a keycap (`ui/keyedLine.ts`; the cynic's
+ * row 9: "SPACE: jump" was a key written a fourth way), centred on its x.
+ */
+const keyed = (scene: Phaser.Scene, line: string, colour = WINDOW_INK): Phaser.GameObjects.Container =>
+  addKeyedLine(scene, 0, 0, line, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: colour, capFill: 0x202030, capInk: '#f8f8f8' }, [0.5, 0])
+    .container.setScrollFactor(0, 0, true);
 
 /**
  * The ready beat's plate: who plays, by their own party icons (bobbing, as
@@ -130,8 +139,8 @@ export class ReadyPlate {
     const iconSize = POKEMON_ICON_SIZE;
     const names = text(scene, 0, 0, view.lineup.map((player) => player.name).join('  '), { wrap: width - 72 });
     const levelLine = view.level ? text(scene, 0, 0, view.level.name, { colour: QUIET_INK }) : undefined;
-    const keyLine = view.canPick ? text(scene, 0, 0, PICK_KEY_WORDS, { colour: QUIET_INK }) : undefined;
-    const lines = [levelLine, keyLine].filter((line): line is Phaser.GameObjects.Text => line !== undefined);
+    const keyLine = view.canPick ? keyed(scene, PICK_KEY_WORDS, QUIET_INK) : undefined;
+    const lines = [levelLine, keyLine].filter((line): line is Phaser.GameObjects.Text | Phaser.GameObjects.Container => line !== undefined);
     const inner = Math.max(names.width, ...lines.map((line) => line.width), view.lineup.length * (iconSize + 2));
     const boxWidth = Math.round(inner + 20);
     const boxHeight = Math.round(iconSize + names.height + lines.reduce((sum, line) => sum + line.height + 1, 0) + 8);
@@ -245,10 +254,10 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   const berryAsk = view.ladder.berryFrom ? text(scene, 0, 0, view.ladder.berryFrom, { colour: QUIET_INK }) : undefined;
   const pays = rungs.map((rung) => text(scene, 0, 0, `+${rung.tickets}`, { colour: rung.reached ? WINDOW_INK : QUIET_INK }));
   const held = text(scene, centre, 0, `You hold ${view.tickets.toLocaleString('en-GB')} tickets`, { colour: QUIET_INK });
-  const keys = text(scene, centre, 0, [`SPACE: ${view.again ?? 'again'}`, ...(view.canPick ? [PICK_KEY_WORDS] : []), 'ESC: leave'].join(' · '), { wrap });
+  const keys = keyed(scene, [`[SPACE] ${view.again ?? 'again'}`, ...(view.canPick ? [PICK_KEY_WORDS] : []), '[ESC] leave'].join(' · '));
   const askHeight = asks[0]?.height ?? 12;
   const ladderHeight = askHeight + 18;
-  const stack = (part: Phaser.GameObjects.Text): number => part.height;
+  const stack = (part: Phaser.GameObjects.Text | Phaser.GameObjects.Container): number => part.height;
   const boxHeight = Math.round(
     8 + stack(title) + 2 + stack(headline) + 3 + (news ? stack(news) + 2 : 0) + stack(won) + 6 + ladderHeight + 6 + stack(held) + 2 + stack(keys) + 6,
   );
@@ -257,7 +266,7 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   drawPixelWindow(frame, { x: Math.round((width - boxWidth) / 2), y: top, width: boxWidth, height: boxHeight }, { fill: WINDOW_PAPER });
   parts.push(frame);
   let y = top + 8;
-  const place = (part: Phaser.GameObjects.Text, gap: number): void => {
+  const place = (part: Phaser.GameObjects.Text | Phaser.GameObjects.Container, gap: number): void => {
     part.setPosition(centre, Math.round(y)).setDepth(depth + 2);
     y += part.height + gap;
   };

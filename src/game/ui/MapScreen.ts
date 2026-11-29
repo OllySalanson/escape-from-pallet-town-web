@@ -1,3 +1,4 @@
+import { keycapMarkup } from './keycaps';
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import type { GridPosition } from '../movement/gridMovement';
@@ -307,7 +308,7 @@ export class MapScreen {
 
   /** The zoom key, named by what it will show next, as every key the game names is. */
   private nameZoom(): void {
-    this.zoomTag.textContent = keyHint(CHART_ZOOM_KEY, this.zoom === 'close' ? 'WHOLE' : 'CLOSER');
+    this.zoomTag.innerHTML = keycapMarkup(keyHint(CHART_ZOOM_KEY, this.zoom === 'close' ? 'WHOLE' : 'CLOSER'));
   }
 
   /** Where a rectangle of the map is in the frame, in device pixels. */

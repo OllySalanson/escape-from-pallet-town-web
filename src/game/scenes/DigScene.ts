@@ -160,7 +160,7 @@ export class DigScene extends OutdoorGameScene {
     drawPixelWindow(panel, { x: 4, y: 14, width: 108, height: 32 }, { fill: WINDOW_PAPER });
     this.hud = this.words_(9, 16, '', { colour: '#202030' }).setStroke('#202030', 0).setDepth(11);
     this.ping = this.words_(width / 2, top - 22, '', { big: true, origin: [0.5, 0.5] });
-    this.words_(width / 2, height - 3, 'ARROWS: move · SPACE: dig · ESC: stop', { origin: [0.5, 1] });
+    this.keysLine_(width / 2, height - 3, '[ARROWS] move · [SPACE] dig · [ESC] stop');
     this.drawPatch();
   }
 

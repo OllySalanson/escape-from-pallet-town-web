@@ -1,4 +1,5 @@
 import { helpLineKeys, touchHelpLine, touchWording } from '../input/touchWords';
+import { keysLineMarkup } from './keycaps';
 
 /**
  * The menu screens say their keys the touch pad's way too, while it is up:
@@ -71,8 +72,34 @@ export function watchMenuWords(layer: HTMLElement, playing: () => boolean): Menu
     return touchWording(namingTrayKeys(source, keys));
   };
 
+  /**
+   * A screen's keys line is reworded whole: its keys are keycaps for a
+   * keyboard (`keysLineMarkup`), and the pad's words are one line of text,
+   * because a tray button's word is not a key.
+   */
+  const rewordKeysLine = (line: HTMLElement) => {
+    const source = line.dataset.keys ?? '';
+    const playingNow = playing();
+    if (playingNow) {
+      const words = touchHelpLine(source);
+      if (line.textContent !== words || line.childElementCount > 0) {
+        line.textContent = words;
+      }
+    } else {
+      const markup = keysLineMarkup(source);
+      if (line.innerHTML !== markup) {
+        line.innerHTML = markup;
+      }
+    }
+  };
+
   const rewordNode = (node: Text) => {
     if (node.parentElement?.closest(UNTOUCHED)) {
+      return;
+    }
+    const keysLine = node.parentElement?.closest<HTMLElement>('[data-keys]');
+    if (keysLine) {
+      rewordKeysLine(keysLine);
       return;
     }
     const known = sources.get(node);
