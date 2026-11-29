@@ -12021,14 +12021,22 @@ body.touch-play .feedback-tab {
   outline: none;
   box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--cursor);
 }
+/* The level and the health stand on a plate of the tile's own colour, over the
+   picture: a Kangaskhan, a Gyarados or a Tentacruel fills its square to the
+   foot, and drawn straight onto it "Lv30" could not be read (the cynic's menu
+   teardown, 28 Nov 2026, row 5; `tools/playtest/chestTiles.mjs`). */
 :where(.pixel-ui) .chest-mon-lv {
   position: absolute;
-  left: calc(var(--u) * 3);
-  bottom: calc(var(--u) * 5);
+  z-index: 1;
+  left: var(--u);
+  bottom: calc(var(--u) * 4);
+  padding: var(--u) calc(var(--u) * 2) 0;
   line-height: 1;
+  background: inherit;
 }
 :where(.pixel-ui) .chest-mon > .px-hp {
   position: absolute;
+  z-index: 1;
   left: calc(var(--u) * 3);
   bottom: calc(var(--u) * 2);
 }
@@ -12272,11 +12280,18 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .chest-gift > .item-icon {
   transform: scale(2);
 }
+/* The count in its own square's corner, on a plate of the square's colour and
+   over every icon: each square's icon is drawn twice its size, and the next
+   square's covered the count of the one before it (the cynic, row 5). */
 :where(.pixel-ui) .chest-gift > b {
   position: absolute;
-  right: var(--u);
+  z-index: 1;
+  right: 0;
   bottom: 0;
+  padding: 0 var(--u);
   font-weight: 400;
+  line-height: calc(var(--u) * 9);
+  background: inherit;
 }
 :where(.pixel-ui) .chest-gift:focus {
   outline: none;
