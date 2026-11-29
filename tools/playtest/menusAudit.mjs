@@ -391,6 +391,18 @@ try {
           console.log(`  CUT brocks-workshop: "${line}" is cut short on its card`);
         }
       }
+      // HELP: no two rows of a card say the same thing - ARROWS and W A S D
+      // were two rows of "Walk, and move the cursor" (the cynic's row 29).
+      if (name === 'help') {
+        const twice = JSON.parse(await page.evaluate(`JSON.stringify([...document.querySelectorAll('#screens .cs-group')].flatMap((card) => {
+          const said = [...card.querySelectorAll('.cs-does')].map((does) => does.textContent.trim());
+          return said.filter((words, index) => said.indexOf(words) !== index);
+        }))`));
+        for (const words of twice) {
+          looseKeys += 1;
+          console.log(`  REPEAT help: "${words}" is two rows of one card`);
+        }
+      }
       for (const loose of await page.evaluate(LOOSE_KEYS)) {
         looseKeys += 1;
         console.log(`  LOOSE KEY ${name}: ${loose}`);
