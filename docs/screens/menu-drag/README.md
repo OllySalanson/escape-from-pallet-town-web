@@ -113,7 +113,8 @@ both, and the mouse could not set the lead at all (the audit's picture, from
 Now a Pokémon in the chest is dragged onto the stage to go, and one on the
 stage is dragged back onto the chest to stay home. A click moves nobody.
 Dragged onto the one in front, it leads, which gives the mouse the lead for
-the first time. One that cannot go is greyed with why: fainted, the team
+the first time. (Since 29 Nov 2026 every place takes one, not only the
+lead's: `docs/screens/team-chest-size/`.) One that cannot go is greyed with why: fainted, the team
 full, or the last one going. ENTER and L are as they were. With four going,
 each stands on its own platform with its plate (B4, fixed by #1040's layout).
 

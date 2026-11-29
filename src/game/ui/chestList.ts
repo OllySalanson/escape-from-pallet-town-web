@@ -46,11 +46,28 @@ export function planChestList(room: number, needed: number, mostRows = Number.PO
 }
 
 /**
+ * How many rows the list is planned for, and how many its shown tiles fill:
+ * planned for whoever could be in the chest (`roomFor`), never fewer than are
+ * shown, so the list is one height whoever is going.
+ */
+export function chestListRows(shown: number, roomFor: number, columns: number): { readonly needed: number; readonly filled: number } {
+  const across = Math.max(1, columns);
+  return { needed: Math.ceil(Math.max(shown, roomFor) / across), filled: Math.ceil(shown / across) };
+}
+
+/**
  * Measures the room YOUR TEAM's screen leaves its chest list and sizes the list
  * to whole rows (`planChestList`). Under the stage the list may take the stage
  * down to `TEAM_STAGE_LEAST` and no more than `CHEST_ROWS_UNDER_STAGE` rows;
  * beside the team, in a small window, it has its own column's height. Asked
  * on every measure, before the stage is laid out in what is left.
+ *
+ * The rows are planned for everybody who could be in the chest
+ * (`data-room-for`: all but the one who must go), not for who is in it now,
+ * so the list is one height whoever is going: it was planned from its tiles,
+ * and with all six going it shrank to a line of words and the stage grew over
+ * it, so a player could not see where to drag one back (the captain, 29 Nov
+ * 2026). What is not filled is the chest's empty room.
  */
 export function fitChestList(root: HTMLElement, unit: number): void {
   const layout = root.querySelector<HTMLElement>('.team-layout');
@@ -59,14 +76,12 @@ export function fitChestList(root: HTMLElement, unit: number): void {
   if (!layout || !boxes || !pane || unit <= 0) {
     return;
   }
+  pane.style.removeProperty('height');
   pane.style.removeProperty('max-height');
   pane.removeAttribute('data-overflows');
   const tiles = [...pane.querySelectorAll<HTMLElement>('.px-mon-tile')].filter((tile) => !tile.hidden);
-  if (tiles.length === 0) {
-    return;
-  }
-  const columns = Math.max(1, getComputedStyle(pane).gridTemplateColumns.split(' ').filter(Boolean).length);
-  const needed = Math.ceil(tiles.length / columns);
+  const columns = getComputedStyle(pane).gridTemplateColumns.split(' ').filter(Boolean).length;
+  const { needed, filled } = chestListRows(tiles.length, Number(pane.dataset.roomFor) || 0, columns);
   const beside = root.matches("[data-room='tight'], [data-short]");
   let room: number;
   if (beside) {
@@ -77,6 +92,6 @@ export function fitChestList(root: HTMLElement, unit: number): void {
     room = (layout.clientHeight - chrome) / unit - TEAM_STAGE_LEAST;
   }
   const plan = planChestList(room, needed, beside ? Number.POSITIVE_INFINITY : CHEST_ROWS_UNDER_STAGE);
-  pane.style.maxHeight = `${plan.height * unit}px`;
-  pane.toggleAttribute('data-overflows', plan.overflows);
+  pane.style.height = `${plan.height * unit}px`;
+  pane.toggleAttribute('data-overflows', filled > plan.rows);
 }

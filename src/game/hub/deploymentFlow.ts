@@ -836,11 +836,25 @@ export class DeploymentFlow {
    * @returns A message when it was refused, otherwise undefined.
    */
   public leadWith(id: string): string | undefined {
+    return this.placeAt(id, 0);
+  }
+
+  /**
+   * Stands one of the team at `index` in the order (0 is the lead), the others
+   * moved along to make room and kept in their order: YOUR TEAM's stage, where
+   * a Pokémon dragged onto another's place stands there (the captain, 29 Nov
+   * 2026: only the first place could be reached). An index past the end is
+   * the end.
+   * @returns A message when it was refused, otherwise undefined.
+   */
+  public placeAt(id: string, index: number): string | undefined {
     if (!this.selectedPokemonIds.includes(id)) {
       return 'Take it on the team first.';
     }
     this.standInId = undefined;
-    this.selectedPokemonIds = [id, ...this.selectedPokemonIds.filter((selected) => selected !== id)];
+    const others = this.selectedPokemonIds.filter((selected) => selected !== id);
+    const at = Math.max(0, Math.min(others.length, Math.floor(index)));
+    this.selectedPokemonIds = [...others.slice(0, at), id, ...others.slice(at)];
     return undefined;
   }
 

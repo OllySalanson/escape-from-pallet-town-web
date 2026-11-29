@@ -14,7 +14,7 @@ import type { SidePanelView } from '../ui/sidePanel';
 import { pickerEntries, wirePickerFind } from '../ui/boxPicker';
 import { fitTeamStage } from '../ui/teamStage';
 import { fitChestList } from '../ui/chestList';
-import { LAST_ONE_STAYS, leadLine, TEAM_HINTS, TEAM_HINTS_NO_LEAD, teamBody, teamPill, teamRowHelp } from '../ui/teamView';
+import { LAST_ONE_STAYS, placeLine, teamDropDeed, TEAM_HINTS, TEAM_HINTS_NO_LEAD, teamBody, teamPill, teamRowHelp } from '../ui/teamView';
 
 export interface TeamSceneData {
   /** Only resume the harbour when this screen paused it. */
@@ -36,9 +36,12 @@ export interface TeamSceneData {
  * hall it changes the bench itself as well, so nothing the hall shows disagrees.
  *
  * To a mouse it keeps the one rule every menu keeps (the captain, 28 Nov 2026,
- * `ui/menuDrag.ts`): a Pokémon in the chest is dragged onto the stage to go,
- * one on the stage back onto the chest to stay home, and onto the one in front
- * to lead; a click moves nobody. ENTER and L are as they were.
+ * `ui/menuDrag.ts`): a Pokémon in the chest is dragged onto the stage to go -
+ * onto a place on it to stand in that place, onto its floor to stand last -
+ * one on the stage back onto the chest to stay home, and onto another's place
+ * to stand there, the others moved along (the captain, 29 Nov 2026: only the
+ * lead's place could be reached); a click moves nobody. ENTER and L are as
+ * they were.
  */
 export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private overlay: MenuOverlay | undefined;
@@ -134,7 +137,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     ];
   }
 
-  /** For a playtest driver: who is going, by stash id. */
+  /** Who is going, by stash id, the lead first: what a drop is weighed against, and a playtest driver reads. */
   public get teamIds(): readonly string[] {
     return (this.flow?.party ?? []).map((stored) => stored.id);
   }
@@ -183,36 +186,37 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     this.drag?.refresh();
   }
 
-  /** What the stage, a Pokémon on it or the chest says to one dragged over: lit, or greyed with why. */
+  /** What the stage, a place on it or the chest says to one dragged over: lit, or greyed with why (`teamDropDeed` is what it would do). */
   private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
     const flow = this.flow;
     const stored = this.game_?.stash.listPokemon().find((each) => each.id === source.id);
-    if (!flow || !stored) {
+    if (!flow || !stored || !teamDropDeed(this.teamIds, source, target)) {
       return null;
     }
-    if (source.kind === 'box' && (target.kind === 'stage' || target.kind === 'stand')) {
+    if (source.kind === 'box') {
       if (stored.pokemon.isFainted) {
         return { ok: false, why: faintedRefusal(stored.pokemon.name) };
       }
       return flow.party.length >= MAX_RUN_PARTY ? { ok: false, why: 'The team is full.' } : { ok: true };
     }
-    if (source.kind === 'stand' && target.kind === 'chest') {
+    if (target.kind === 'chest') {
       return flow.party.length === 1 ? { ok: false, why: LAST_ONE_STAYS } : { ok: true };
     }
-    if (source.kind === 'stand' && target.kind === 'stand') {
-      // Onto the one in front: it leads. Anywhere else on the stage is where it stands already.
-      return target.id === flow.party[0]?.id && source.id !== target.id ? { ok: true } : null;
-    }
-    return null;
+    return { ok: true };
   }
 
-  /** Let go where it is taken: what ENTER or L does, with the cursor left where it was. */
+  /**
+   * Let go where it is taken, with the cursor left where it was: onto a place
+   * on the stage, it stands in that place; onto the stage's floor or the
+   * chest, what ENTER does.
+   */
   private dropOn(source: DragRef, target: DragRef): void {
     const cursor = this.cursorNow();
-    if (source.kind === 'stand' && target.kind === 'stand') {
-      this.lead(source.id);
-    } else {
+    const deed = teamDropDeed(this.teamIds, source, target);
+    if (deed === 'toggle') {
       this.toggle(source.id);
+    } else if (deed) {
+      this.place(source.id, deed.place);
     }
     this.overlay?.refocus(...cursor);
   }
@@ -249,6 +253,15 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
 
   /** L on a slot: that one leads, written as the next raid's bench in its new order. */
   private lead(pokemonId: string): void {
+    this.place(pokemonId, 0);
+  }
+
+  /**
+   * One stood at `index` in the team (0 leads), the others moved along, and
+   * written as the next raid's bench in its new order: L, and a drop onto a
+   * place on the stage. One from the chest is taken onto the team first.
+   */
+  private place(pokemonId: string, index: number): void {
     const game = this.game_;
     const flow = this.flow;
     if (!game || !flow) {
@@ -256,10 +269,11 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     }
     const before = flow.party.map((stored) => stored.id);
     const entry = pickerEntries(game.stash).find((one) => one.id === pokemonId);
-    if (!entry || before[0] === pokemonId) {
+    const was = before.indexOf(pokemonId);
+    if (!entry || was === index) {
       return;
     }
-    const refusal = flow.leadWith(pokemonId);
+    const refusal = (was < 0 ? flow.togglePokemon(pokemonId) : undefined) ?? flow.placeAt(pokemonId, index);
     if (refusal) {
       audioManager.play('denied');
       this.status = refusal;
@@ -267,8 +281,12 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       return;
     }
     if (!this.saveManager.chooseBench(flow.party.map((stored) => stored.id))) {
-      // Not written: the old lead goes back in front, so the panel never shows a lead the save does not hold.
-      flow.leadWith(before[0]);
+      // Not written: the team goes back as it was, so the panel never shows an order the save does not hold.
+      if (was < 0) {
+        flow.togglePokemon(pokemonId);
+      } else {
+        flow.placeAt(pokemonId, was);
+      }
       audioManager.play('denied');
       this.status = 'The team could not be saved.';
       this.render([`[data-member="${pokemonId}"]`]);
@@ -276,8 +294,8 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     }
     this.game_ = this.saveManager.load() ?? game;
     audioManager.play('select');
-    recordAction(`Put ${entry.pokemon.name} in front`);
-    this.status = leadLine(entry.pokemon.name);
+    recordAction(index === 0 ? `Put ${entry.pokemon.name} in front` : `${was < 0 ? 'Took' : 'Moved'} ${entry.pokemon.name} to place ${index + 1}`);
+    this.status = placeLine(entry.pokemon.name, index);
     this.render([`[data-member="${pokemonId}"]`]);
   }
 

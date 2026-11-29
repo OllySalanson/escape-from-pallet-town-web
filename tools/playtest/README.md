@@ -685,6 +685,15 @@ MORE strip or the list's foot cuts (`docs/screens/team-chest-rows/`). `--before`
 a build of `main` from before a redraw, which has no card, and only reports the
 chest's cut tiles.
 
+`teamChest.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--hall] [--before]`
+gives a new game six Pokémon, takes one to six onto YOUR TEAM by ENTER and fails
+an IN THE CHEST strip that is not one height at every count, or that has no empty
+room when all six go; then, with a real mouse, drags one on the stage onto other
+places, the lead down the line, one back onto the empty chest and one from the
+chest onto a place, and fails any that does not stand where it was let go
+(`docs/screens/team-chest-size/`). `--hall` opens it at THE RAID ARENA's bench;
+`--before` only measures, for a build from before the change.
+
 `teamPlatforms.mjs <test-mode build url> <dir> [--port=N] [--windows=800x600,1213x869] [--counts=1,4]`
 opens YOUR TEAM with one to six going in 800x600, 1024x768, 1213x869, 1280x800,
 1440x900 and 1920x1080 (by default), photographs each (`<W>x<H>-<n>.png`) and

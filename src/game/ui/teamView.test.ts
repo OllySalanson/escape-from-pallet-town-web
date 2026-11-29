@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Pokemon, getSpeciesById } from '../pokemon';
 import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
-import { leadLine, TEAM_HINTS, teamBody, teamPill, teamRowHelp, teamRows } from './teamView';
+import { EMPTY_CHEST, leadLine, placeLine, TEAM_HINTS, teamBody, teamDropDeed, teamPill, teamRowHelp, teamRows } from './teamView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -69,5 +69,56 @@ describe("YOUR TEAM's lead", () => {
     expect(teamRowHelp(second, true, false, 2)).toBe(`${second.pokemon.name} is going. ENTER leaves it at home, L puts it in front.`);
     expect(TEAM_HINTS).toContain('L lead');
     expect(leadLine('IVYSAUR')).toBe('IVYSAUR leads now: out first in every fight.');
+  });
+});
+
+describe("YOUR TEAM's chest, with everybody going (the captain, 29 Nov 2026)", () => {
+  it('keeps its room as a place to drag one back to, sized for everybody but the one who must go', () => {
+    const members = ['rattata', 'pidgey', 'mankey', 'krabby', 'psyduck', 'oddish'] as const;
+    const stash = stashOf(...members.map((species) => [species, 5] as const));
+    const all = stash.listPokemon().map((stored) => stored.id);
+    const html = teamBody({ entries: pickerEntries(stash), team: all });
+    expect(html).toMatch(new RegExp(`<p class="team-chest-room" data-drop-target="chest:all">${EMPTY_CHEST}</p>`));
+    expect(html).toContain('data-room-for="5"');
+    // One going: the same room is planned for, now holding five.
+    const one = teamBody({ entries: pickerEntries(stash), team: all.slice(0, 1) });
+    expect(one).toContain('data-room-for="5"');
+    expect(one).not.toContain('team-chest-room');
+  });
+});
+
+describe("YOUR TEAM's places on the stage (the captain, 29 Nov 2026)", () => {
+  const team = ['a', 'b', 'c', 'd', 'e', 'f'];
+  const stand = (id: string) => ({ kind: 'stand', id });
+  const box = (id: string) => ({ kind: 'box', id });
+
+  it('takes one onto every place, not only the lead', () => {
+    team.forEach((id, place) => {
+      expect(teamDropDeed(team, stand(team[(place + 1) % 6]), stand(id))).toEqual({ place });
+      expect(teamDropDeed(team, box('z'), stand(id))).toEqual({ place });
+    });
+  });
+
+  it('is ENTER onto the floor or the chest, and nothing onto its own place or a stranger', () => {
+    expect(teamDropDeed(team, box('z'), { kind: 'stage', id: 'team' })).toBe('toggle');
+    expect(teamDropDeed(team, stand('c'), { kind: 'chest', id: 'all' })).toBe('toggle');
+    expect(teamDropDeed(team, stand('c'), stand('c'))).toBeNull();
+    expect(teamDropDeed(team, stand('c'), stand('z'))).toBeNull();
+    expect(teamDropDeed(team, stand('c'), { kind: 'stage', id: 'team' })).toBeNull();
+    expect(teamDropDeed(team, box('z'), { kind: 'chest', id: 'all' })).toBeNull();
+  });
+
+  it('marks every stand as a place to drop on', () => {
+    const stash = stashOf(['rattata', 5], ['pidgey', 9], ['mankey', 7]);
+    const html = teamBody({ entries: pickerEntries(stash), team: ['rattata-0', 'pidgey-1', 'mankey-2'] });
+    for (const id of ['rattata-0', 'pidgey-1', 'mankey-2']) {
+      expect(html).toMatch(new RegExp(`data-member="${id}"[^>]*data-drop-target="stand:${id}"`));
+    }
+  });
+
+  it('says where one now stands', () => {
+    expect(placeLine('PIDGEY', 0)).toBe(leadLine('PIDGEY'));
+    expect(placeLine('PIDGEY', 2)).toBe('PIDGEY goes third now.');
+    expect(placeLine('PIDGEY', 5)).toBe('PIDGEY goes sixth now.');
   });
 });

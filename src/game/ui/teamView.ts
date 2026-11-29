@@ -65,6 +65,46 @@ export function leadLine(name: string): string {
   return `${name} leads now: out first in every fight.`;
 }
 
+/** A thing dragged or dropped on YOUR TEAM, in `ui/menuDrag.ts`'s terms: its kind and stash id. */
+export interface TeamDragRef {
+  readonly kind: string;
+  readonly id: string;
+}
+
+/**
+ * What a drop on YOUR TEAM does, before whether it may (fainted, full, the last
+ * one): `place` stands the one carried at that place on the stage, the others
+ * moved along - onto another's place, from the stage or the chest; `toggle` is
+ * ENTER - from the chest onto the stage's floor, or from the stage onto the
+ * chest; null is no target for it. Every place on the stage takes one, not only
+ * the lead's (the captain, 29 Nov 2026).
+ */
+export function teamDropDeed(team: readonly string[], source: TeamDragRef, target: TeamDragRef): { readonly place: number } | 'toggle' | null {
+  if (target.kind === 'stand') {
+    const place = team.indexOf(target.id);
+    return place < 0 || source.id === target.id || (source.kind !== 'box' && source.kind !== 'stand') ? null : { place };
+  }
+  if (source.kind === 'box' && target.kind === 'stage') {
+    return 'toggle';
+  }
+  return source.kind === 'stand' && target.kind === 'chest' ? 'toggle' : null;
+}
+
+/** The places on the stage, as a status line says them. */
+const PLACES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const;
+
+/** Said once a Pokémon is stood at a place on the stage (0 leads): dragged onto another's place, or L. */
+export function placeLine(name: string, index: number): string {
+  return index <= 0 ? leadLine(name) : `${name} goes ${PLACES[index] ?? 'last'} now.`;
+}
+
+/**
+ * What THE CHEST's strip holds when everybody is going: its room still there,
+ * a place to drag one back to (the captain, 29 Nov 2026: with six out the
+ * strip shrank to a line of words, and it was unclear where they go back).
+ */
+export const EMPTY_CHEST = 'Everybody is going. Drag one here to leave it at home.';
+
 /** Said when ENTER would leave the team empty: nobody is ever left with no team (playtest wave 3, finding 11). */
 // Not "Take another first": said to a player whose only Pokémon it is, there
 // is no other to take (the harbour critic tour, 26 Nov 2026).
@@ -169,7 +209,8 @@ function teamStand(entry: PickerEntry, index: number, size: number, partner: boo
   const { pokemon } = entry;
   const lead = index === 0;
   // To a mouse (`ui/menuDrag.ts`) one standing is dragged back to the chest to
-  // leave, or onto the one in front to lead; and is where one is dropped to lead.
+  // leave, or onto another's place to stand there; and its place is where one
+  // is dropped - from the chest or the stage - to stand in it.
   const attributes = `data-member="${escapeAttribute(entry.id)}" ${dragSource('stand', entry.id)} ${dropTarget('stand', entry.id)} data-shows="${escapeAttribute(entry.id)}" aria-label="${escapeAttribute(spokenName(entry))}"${lead ? ' data-cursor-start' : ''} data-help="${escapeAttribute(teamRowHelp(entry, true, lead, size))}"`;
   // Its platform is the battle's own, cut to the width of its place by leaving
   // out middle columns (`.team-mound`); where it stands is `teamStage.ts`.
@@ -204,7 +245,7 @@ export function teamBody(state: TeamViewState): string {
   const tiles =
     boxes.length > 0
       ? boxes.map((entry, index) => boxTile(entry, size, team.length === 0 && index === 0, entry.id === state.partnerId)).join('')
-      : '<p class="px-empty px-wrap">Everybody you have is going.</p>';
+      : `<p class="team-chest-room" ${dropTarget('chest', 'all')}>${EMPTY_CHEST}</p>`;
   const cards = [
     ...team.map((entry) => teamCard(entry, true, entry.id === state.partnerId, size)),
     ...boxes.map((entry) => teamCard(entry, false, entry.id === state.partnerId, size)),
@@ -213,7 +254,8 @@ export function teamBody(state: TeamViewState): string {
   // Find stands in the heading's own row rather than a row of its own, which
   // at 1280x800 is what buys the list its second row of tiles; the band at the
   // list's foot is the MORE strip's, so the strip covers no tile
-  // (`ui/chestList.ts`).
-  const inBoxes = `<section class="px-window team-boxes" ${dropTarget('chest', 'all')}><header class="px-heading"><span>In the chest</span>${pickerFindField()}<small>${boxes.length}</small></header><div class="px-mon-tiles px-scroll">${tiles}<span class="chest-list-foot" aria-hidden="true"></span></div></section>`;
+  // (`ui/chestList.ts`). The list is sized for everybody who could be in it -
+  // all but the one who must go - so it is one size whoever is going.
+  const inBoxes = `<section class="px-window team-boxes" ${dropTarget('chest', 'all')}><header class="px-heading"><span>In the chest</span>${pickerFindField()}<small>${boxes.length}</small></header><div class="px-mon-tiles px-scroll" data-room-for="${Math.max(1, state.entries.length - 1)}">${tiles}<span class="chest-list-foot" aria-hidden="true"></span></div></section>`;
   return `<main class="px-body team-layout">${stage}${inBoxes}</main>`;
 }
