@@ -84,7 +84,9 @@ const SPILLS = `JSON.stringify((() => {
   }
   // Something standing out of the foot of its own window, over whatever is
   // under it - unless a box between them clips it (a list's rows below its fold).
-  for (const node of body.querySelectorAll('button, .px-window, p, small, strong')) {
+  // A grid of squares too: the pack's third row stood ten pixels out of its
+  // card's foot at 800x600, under the bar beside it.
+  for (const node of body.querySelectorAll('button, .px-window, .px-grid, p, small, strong')) {
     const window = node.parentElement?.closest('.px-window');
     if (!window || !body.contains(window) || node.closest('[hidden]')) continue;
     let clipped = false;

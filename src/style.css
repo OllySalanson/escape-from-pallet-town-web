@@ -2709,10 +2709,14 @@ body.touch-play .feedback-tab {
 /* Every key the line names is a keycap (`ui/keycaps.ts`), as the controls bar
    draws its keys - on this dark strip a light one, lettered in the strip's ink -
    rather than a plain word beside the bar's boxed ones (the cynic's row 9). */
+/* The word after a cap is spaced off it by the line's own space, and the cap
+   is padded a pixel a side: a margin as well, and the 800x600 line of YOUR
+   THINGS ran out of room at "ESC ..." with nothing said for it. */
 :where(.pixel-ui) .px-keys > .px-keycap {
   display: inline-grid;
   height: calc(var(--u) * 11);
-  margin-right: calc(var(--u) * 2);
+  min-width: 0;
+  padding: 0 var(--u);
   background: var(--bar-muted);
   color: var(--bar);
   vertical-align: top;
@@ -8758,7 +8762,16 @@ body.touch-play .feedback-tab {
     'team team locker'
     'stash pack pack'
     'hand hand hand';
-  row-gap: calc(var(--u) * 3);
+  row-gap: calc(var(--u) * 2);
+}
+/* The team's row closes up there, so the pack under it is three squares deep
+   inside its card: its third row stood ten pixels out of the card's foot,
+   under the bar beside it (800x600, menusAudit.mjs --fit). */
+.pixel-ui.things-menu[data-room='tight'] .things-team-strip {
+  padding: var(--u) calc(var(--u) * 3);
+}
+.pixel-ui.things-menu[data-room='tight'] .things-pack-body {
+  padding-bottom: 0;
 }
 .pixel-ui .things-layout > .things-stash {
   grid-area: stash;
@@ -9181,16 +9194,25 @@ body.touch-play .feedback-tab {
    squares deep, and its squares, its count, KEPT ON A WIPE and ROOM FOR A FIND
    stacked were twice that: the button stood out of the card's foot, over the
    bar under it (800x600). There the heading says KEPT, as the chest's says
-   SAFE and the pack's LOST ON A WIPE; the count is under the squares; and the
-   button stands beside them. */
+   SAFE and the pack's LOST ON A WIPE, and the button and the count stand beside
+   the squares. */
 .pixel-ui.things-menu[data-room='tight'] .things-locker-body {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   column-gap: calc(var(--u) * 3);
   row-gap: calc(var(--u) * 2);
 }
-.pixel-ui.things-menu[data-room='tight'] .things-kept {
+.pixel-ui.things-menu[data-room='tight'] .things-locker-body > .things-locker-grid {
   grid-column: 1;
+  grid-row: 1 / span 2;
+}
+/* The count under the button, beside the squares rather than under them: the
+   locker sets how tall the team's row is, and every square it took from it was
+   one the chest and the pack under it lost (800x600). */
+.pixel-ui.things-menu[data-room='tight'] .things-kept {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
   width: auto;
 }
 .pixel-ui.things-menu[data-room='tight'] .things-kept > .things-count {
@@ -9198,7 +9220,7 @@ body.touch-play .feedback-tab {
 }
 .pixel-ui.things-menu[data-room='tight'] .px-button.things-find-open {
   grid-column: 2;
-  grid-row: 1 / span 2;
+  grid-row: 1;
   /* As narrow as its words allow, on two or three lines: the team beside the
      locker needs the width for its six places and the pack worn. */
   justify-self: start;
@@ -10336,7 +10358,7 @@ body.touch-play .feedback-tab {
 /* A screen shallower than a laptop's (`data-shallow`: 1920x1080 at 3x) keeps
    the card beside Brock's room to what the build does and the key that builds
    it: the tally of how many are built went under the card's foot. */
-.pixel-ui:is([data-shallow]) .ws-tally {
+.pixel-ui:is([data-shallow], [data-room='tight'], [data-short]) .ws-tally {
   display: none;
 }
 .pixel-ui:is([data-shallow]) .workshop-info {
@@ -10358,6 +10380,12 @@ body.touch-play .feedback-tab {
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .shop-card {
   gap: calc(var(--u) * 2);
+}
+/* Its picture of the raid is one line, and stood 40 pixels deep it put the
+   key that builds out of the card's foot at 800x600 (menusAudit.mjs --fit). */
+.pixel-ui:is([data-room='tight'], [data-short]) .ws-picture {
+  min-height: calc(var(--u) * 24);
+  padding: calc(var(--u) * 2);
 }
 .pixel-ui .workshop-card.is-built {
   --fill: var(--paper);
@@ -11656,6 +11684,12 @@ body.touch-play .feedback-tab {
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .dc-in-pen {
   top: calc(50% - var(--u) * 28);
+}
+/* And the card over the paddock closes up, so LEAVE stands inside the stage
+   rather than six pixels under its foot, over the list (800x600). */
+.pixel-ui:is([data-room='tight'], [data-short]) .dc-card {
+  top: calc(var(--u) * 4);
+  gap: calc(var(--u) * 3);
 }
 
 /* --- THE HARBOUR BOUTIQUE in the round-3 look (`look/boutiqueView.ts`) ---- *
