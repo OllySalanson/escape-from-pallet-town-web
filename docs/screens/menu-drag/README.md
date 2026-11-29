@@ -154,6 +154,16 @@ handler on a drop, which is the one ENTER presses.
 
 ![jump](games-jump-1280x800.png)
 
+## Searching a cache
+
+Before, a cache's search had no mouse at all: number keys took a piece, and
+SPACE took everything. Now a piece's row is dragged out of the panel onto the
+controls bar's PACK tile, which is lit while one is carried, and the drop takes
+it exactly as its number key does. Let go anywhere else, it stays in the cache.
+A click on a row takes nothing, and the keys are as they were.
+
+![search](search-carried-1280x800.png)
+
 ## THE DAY-CARE and THE TRADER
 
 Before, one click on a Day-Care tile left that Pokémon with him at once, with
@@ -234,7 +244,7 @@ At 800x600: ![800x600](bill-after-800x600.png)
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves

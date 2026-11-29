@@ -46,6 +46,8 @@ export class SearchPanel {
   private readonly rowTexts: Phaser.GameObjects.Text[] = [];
   private readonly rowIcons: Phaser.GameObjects.Image[] = [];
   private shown: PixelWindowRect | null = null;
+  /** Where each row stands on screen, in game pixels, and the piece a drag would take from it. */
+  private rows: { readonly y: number; readonly index: number; readonly itemId: string; readonly takeable: boolean }[] = [];
   private readonly scene: Phaser.Scene;
 
   constructor(scene: Phaser.Scene) {
@@ -53,6 +55,19 @@ export class SearchPanel {
     this.frame = scene.add.graphics().setScrollFactor(0).setDepth(SEARCH_PANEL_DEPTH);
     this.title = this.text();
     this.footer = this.text();
+  }
+
+  /**
+   * The row under a point of the screen, in game pixels, that a mouse may drag
+   * out to the pack: one come to light and still in the cache (it has a key).
+   */
+  rowAt(x: number, y: number): { readonly index: number; readonly itemId: string } | undefined {
+    const rect = this.shown;
+    if (!rect || x < rect.x || x >= rect.x + rect.width) {
+      return undefined;
+    }
+    const row = this.rows.find((each) => y >= each.y && y < each.y + ROW_HEIGHT);
+    return row?.takeable ? { index: row.index, itemId: row.itemId } : undefined;
   }
 
   /** Where the panel is on screen, for captions to keep clear of; null while it is not up. */
@@ -107,7 +122,11 @@ export class SearchPanel {
     this.frame.fillStyle(QUIET_INK, 1).fillRect(rect.x + PADDING_X, titleBottom + 1, rect.width - PADDING_X * 2, 1);
     this.title.setVisible(true).setPosition(rect.x + PADDING_X, rect.y + PADDING_Y);
     let y = titleBottom + HEADER_GAP;
+    this.rows = [];
     view.rows.forEach((row, index) => {
+      if (row.itemId !== null) {
+        this.rows.push({ y, index, itemId: row.itemId, takeable: row.key !== null });
+      }
       const icon = this.rowIcons[index];
       icon.setVisible(row.itemId !== null);
       if (row.itemId !== null) {
@@ -122,6 +141,7 @@ export class SearchPanel {
 
   hide(): void {
     this.shown = null;
+    this.rows = [];
     this.frame.clear().setVisible(false);
     this.title.setVisible(false);
     this.footer.setVisible(false);

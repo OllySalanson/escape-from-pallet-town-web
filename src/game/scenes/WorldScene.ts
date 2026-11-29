@@ -201,7 +201,9 @@ import { evolutionByStone } from '../pokemon/evolution';
 import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceGhost';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
-import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
+import { WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
+import { fromMouse } from '../ui/gridArranging';
+import { DRAG_SLOP_PX } from '../ui/menuDrag';
 import { rollEncounter, type WildEncounter } from '../world/wildEncounters';
 import { tableForStep } from '../world/arrowRoutes';
 import { aheadAlongWalk, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, type CompassMode, type CompassView } from '../world/raidCompass';
@@ -6605,6 +6607,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.raidHud = new RaidHud(this);
     this.hunterGlow = new HunterEdgeGlow(this);
     this.searchPanel = new SearchPanel(this);
+    this.listenForSearchDrag();
     this.noteDistrict(this.arrivedFromBattle);
     this.surveyGround();
     this.refreshRunTimerHud();
@@ -10850,6 +10853,98 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.removePoi(poi.id);
     this.createPoi(poi);
+  }
+
+  /**
+   * The one mouse rule for a search (the captain, 28 Nov 2026,
+   * `ui/menuDrag.ts`): a piece's row is pressed and dragged out of the panel
+   * onto the controls bar's PACK tile, which is lit while one is carried, and
+   * the drop takes it exactly as its number key does - a refusal for room
+   * included. Let go anywhere else, it stays in the cache. The bar is the
+   * page's and not the canvas's, so the drag is followed on the page's own
+   * pointer events; a click on a row takes nothing.
+   */
+  private listenForSearchDrag(): void {
+    // A game with no canvas (the suite's stand-in) has no pointer to drag with.
+    const canvas = this.game.canvas as HTMLCanvasElement | undefined;
+    if (!canvas?.addEventListener) {
+      return;
+    }
+    const PACK_TILE = `.controls-bar [data-key="Key${RAID_KEY_LETTERS.bag}"]`;
+    let pressed: { readonly index: number; readonly itemId: string; readonly x: number; readonly y: number } | null = null;
+    let ghost: HTMLImageElement | null = null;
+    const packTile = (): HTMLElement | null => document.querySelector<HTMLElement>(PACK_TILE);
+    const overPack = (x: number, y: number): boolean => {
+      const tile = packTile();
+      return tile !== null && document.elementFromPoint(x, y)?.closest(PACK_TILE) === tile;
+    };
+    const end = (): void => {
+      ghost?.remove();
+      ghost = null;
+      pressed = null;
+      packTile()?.classList.remove('is-drag-target', 'is-drag-over');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    const move = (event: PointerEvent): void => {
+      if (!pressed) {
+        return;
+      }
+      if (!ghost) {
+        if (Math.abs(event.clientX - pressed.x) <= DRAG_SLOP_PX && Math.abs(event.clientY - pressed.y) <= DRAG_SLOP_PX) {
+          return;
+        }
+        // The piece's own icon, as big as the panel draws it.
+        const size = (canvas.getBoundingClientRect().width / this.scale.width) * 16;
+        ghost = document.createElement('img');
+        ghost.src = iconUrl(itemIconName(pressed.itemId));
+        ghost.alt = '';
+        ghost.className = 'pixel-ui search-drag-ghost';
+        ghost.style.width = `${size}px`;
+        ghost.style.height = `${size}px`;
+        document.body.append(ghost);
+        packTile()?.classList.add('is-drag-target');
+      }
+      ghost.style.left = `${event.clientX}px`;
+      ghost.style.top = `${event.clientY}px`;
+      packTile()?.classList.toggle('is-drag-over', overPack(event.clientX, event.clientY));
+    };
+    const up = (event: PointerEvent): void => {
+      const was = pressed;
+      const carried = ghost !== null;
+      const onPack = overPack(event.clientX, event.clientY);
+      end();
+      if (!was || !carried) {
+        return;
+      }
+      if (onPack && this.search) {
+        this.takeSearched([was.index]);
+      } else {
+        audioManager.play('denied');
+      }
+    };
+    const down = (event: PointerEvent): void => {
+      if (event.button !== 0 || !fromMouse(event) || !this.search || !this.searchPanel) {
+        return;
+      }
+      const box = canvas.getBoundingClientRect();
+      const row = this.searchPanel.rowAt(
+        ((event.clientX - box.left) / box.width) * this.scale.width,
+        ((event.clientY - box.top) / box.height) * this.scale.height,
+      );
+      if (!row) {
+        return;
+      }
+      event.preventDefault();
+      pressed = { ...row, x: event.clientX, y: event.clientY };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    };
+    canvas.addEventListener('pointerdown', down);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      canvas.removeEventListener('pointerdown', down);
+      end();
+    });
   }
 
   /** Puts the search panel away; the cache keeps what was not taken. */

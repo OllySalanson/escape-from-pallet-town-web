@@ -12196,6 +12196,16 @@ body.touch-play .feedback-tab {
   opacity: 0.5;
   filter: grayscale(1);
 }
+/* A piece carried out of a cache's search (`WorldScene.listenForSearchDrag`):
+   outside every menu, so its look is its own. */
+.pixel-ui.search-drag-ghost {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  opacity: 0.9;
+}
 /* A whole stage taking a Pokémon (the Day-Care's pen, THE TRADER's lawn) is
    drawn over by what stands on it, so its light is a frame laid on top. */
 .pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target::after {
