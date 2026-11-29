@@ -1,6 +1,6 @@
 import { BAR_COLUMN_WIDTH, BAR_HEIGHT, BAR_MARGIN, barColumnLeft, controlsBarPlacement, type BarPlacement } from './controlsBarLayout';
-import { applyMenuStage, gameCoverClip, menuLayer } from './menuStage';
-import { computeStage, onDevicePixel, type StageSize } from './stage';
+import { applyMenuStage, gameCoverClip, menuLayer, placeCanvas } from './menuStage';
+import { type StageSize } from './stage';
 import { RING } from './stageFrame';
 import { computeTouchLayout, type Rect, type SafeInsets, type TouchLayout } from './touchLayout';
 import { viewportSize } from './viewport';
@@ -31,7 +31,9 @@ export function applyStage(
   /** On a touch screen: the game already fitted and placed round the pad (`touchLayout.ts`). */
   placed?: { readonly stage: StageSize; readonly box: Rect },
 ): StageSize {
-  const stage = placed?.stage ?? computeStage(viewportWidth, viewportHeight, devicePixelRatio);
+  // Clear of the FEEDBACK tab's strip where that costs no zoom (`placeCanvas`).
+  const desk = placed ? undefined : placeCanvas(viewportWidth, viewportHeight, devicePixelRatio);
+  const stage = placed?.stage ?? desk!.stage;
   // In this order: Phaser writes the canvas's CSS size only when told the zoom
   // afterwards. `resize` tells it for itself at any zoom but 1, so a window that
   // stayed at 1x (a phone) kept the canvas at the size it last was and drew the
@@ -49,8 +51,8 @@ export function applyStage(
     parent.style.position = 'absolute';
     // On a phone the zoom is whole device pixels rather than CSS ones, so the
     // corner is placed on a device pixel too.
-    parent.style.left = `${placed ? placed.box.x : Math.max(0, onDevicePixel((viewportWidth - width) / 2, devicePixelRatio))}px`;
-    parent.style.top = `${placed ? placed.box.y : Math.max(0, onDevicePixel((viewportHeight - height) / 2, devicePixelRatio))}px`;
+    parent.style.left = `${placed ? placed.box.x : desk!.left}px`;
+    parent.style.top = `${placed ? placed.box.y : desk!.top}px`;
     // One game pixel, in CSS pixels. Anything the scenes hang off the canvas
     // box - the frame around it, and a driver measuring it - reads the same
     // grid the canvas is scaled to. The DOM screens have a box and a pixel of
