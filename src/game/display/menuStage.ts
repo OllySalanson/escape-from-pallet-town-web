@@ -45,7 +45,7 @@
  * - Height is deliberately uncapped. Rows are what a taller window buys, and a
  *   screen that stopped growing at some height would go back to hiding them.
  */
-import { computeStage, onDevicePixel, phonePixelZoom } from './stage';
+import { computeStage, onDevicePixel, phonePixelZoom, type StageSize } from './stage';
 
 export const MENU_MIN_WIDTH = 320;
 export const MENU_MIN_HEIGHT = 240;
@@ -159,6 +159,39 @@ export function menuScaleFor(zoom: number, boxWidth: number, boxHeight: number):
 }
 
 /**
+ * Where the game's canvas stands on a window with no touch pad: centred, as it
+ * always was, unless centred it runs under the FEEDBACK tab's strip and the
+ * window less the strip holds it at the same zoom - then it is laid out in that
+ * room instead, a few game pixels narrower or shorter and centred in it. Under
+ * the strip, the tab sat over the game's edge and the menus, which keep clear
+ * of it, stood in a narrower box than the game: at 1213x869 a 34-pixel strip
+ * of live world showed beside every side panel, and at 800x600 the tab covered
+ * the harbour (the cynic's menu teardown, 28 Nov 2026, row 7). A window that
+ * would lose a zoom step keeps the game centred under the tab, as before.
+ */
+export function placeCanvas(
+  viewportWidth: number,
+  viewportHeight: number,
+  devicePixelRatio = 1,
+): { readonly stage: StageSize; readonly left: number; readonly top: number } {
+  const centred = computeStage(viewportWidth, viewportHeight, devicePixelRatio);
+  const at = (stage: StageSize, width: number, height: number) => ({
+    stage,
+    left: Math.max(0, onDevicePixel((width - stage.width * stage.zoom) / 2, devicePixelRatio)),
+    top: Math.max(0, onDevicePixel((height - stage.height * stage.zoom) / 2, devicePixelRatio)),
+  });
+  const placed = at(centred, viewportWidth, viewportHeight);
+  const room = menuRoom(viewportWidth, viewportHeight);
+  const underTab =
+    placed.left + centred.width * centred.zoom > room.width || placed.top + centred.height * centred.zoom > room.height;
+  if (!underTab || !Number.isInteger(centred.zoom)) {
+    return placed;
+  }
+  const clear = computeStage(room.width, room.height, devicePixelRatio);
+  return clear.zoom === centred.zoom ? at(clear, room.width, room.height) : placed;
+}
+
+/**
  * The menu as the canvas's own box, or null where that box runs under the
  * FEEDBACK tab's strip and the window's room rule must keep it clear.
  */
@@ -167,12 +200,10 @@ export function canvasMenu(
   viewportHeight: number,
   devicePixelRatio = 1,
 ): { readonly stage: MenuStage; readonly left: number; readonly top: number } | null {
-  const canvas = computeStage(viewportWidth, viewportHeight, devicePixelRatio);
+  // Placed exactly as `stageScaler.applyStage` places the canvas.
+  const { stage: canvas, left, top } = placeCanvas(viewportWidth, viewportHeight, devicePixelRatio);
   const across = canvas.width * canvas.zoom;
   const down = canvas.height * canvas.zoom;
-  // Placed exactly as `stageScaler.applyStage` places the canvas.
-  const left = Math.max(0, onDevicePixel((viewportWidth - across) / 2, devicePixelRatio));
-  const top = Math.max(0, onDevicePixel((viewportHeight - down) / 2, devicePixelRatio));
   const room = menuRoom(viewportWidth, viewportHeight);
   if (left + across > room.width || top + down > room.height) {
     return null;

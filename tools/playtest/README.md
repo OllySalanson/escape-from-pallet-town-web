@@ -672,6 +672,8 @@ out for the wide one; take a phone picture in its own run.
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
 
+`tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM and FAVOURS in the harbour at four window sizes. It fails where the tab overlaps the game or a screen's edges are not the game's (`docs/screens/tab-clear/`).
+
 `chestTiles.mjs <test-mode build url> <dir> [--window=WxH] [--port=N] [--before]` opens THE CHEST's POKéMON tab with big Pokémon and stacks of berries and reads the picture: a level label or a count in view that is less than half its own plate's colour is drawn over, and a count outside its own square is out of place (`docs/screens/chest-tiles/`).
 
 `teamShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` photographs

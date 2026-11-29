@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   applyMenuStage,
+  canvasMenu,
+  placeCanvas,
   computeMenuStage,
   FEEDBACK_BOTTOM_MIN_HEIGHT,
   FEEDBACK_RIGHT_MIN_WIDTH,
@@ -315,5 +317,35 @@ describe('a whole screen covers the game and not the frame round it', () => {
     const rule = /#screens:has\(> \.menu-overlay\.pixel-ui:not\(\[data-layout='side'\]\):not\(\.arena-panel\)\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
     expect(rule).toContain('200vmax');
     expect(rule).toContain('clip-path: var(--game-cover, none);');
+  });
+});
+
+describe("the game keeps clear of the FEEDBACK tab's strip when that costs no zoom (the cynic's menu teardown, row 7)", () => {
+  it.each([
+    [800, 600],
+    [1213, 869],
+    [1280, 800],
+    [1920, 1080],
+  ])('at %ix%i the game is not under the strip, at the zoom it had, and the menus stand in its box', (width, height) => {
+    const { stage, left, top } = placeCanvas(width, height);
+    expect(stage.zoom).toBe(computeStage(width, height).zoom);
+    // The tab is on the right at every one of these.
+    expect(feedbackTabEdge(width, height)).toBe('right');
+    expect(left + stage.width * stage.zoom).toBeLessThanOrEqual(width - FEEDBACK_TAB_STRIP);
+    expect(top + stage.height * stage.zoom).toBeLessThanOrEqual(height);
+    // So the menus are laid out in the canvas's own box rather than the window's.
+    expect(canvasMenu(width, height)).not.toBeNull();
+  });
+
+  it('leaves a window that has room either side of a centred game exactly as it was', () => {
+    const centred = computeStage(1280, 800);
+    expect(placeCanvas(1280, 800)).toEqual({ stage: centred, left: (1280 - centred.width * centred.zoom) / 2, top: (800 - centred.height * centred.zoom) / 2 });
+  });
+
+  it('keeps a game centred under the tab rather than drop a zoom step', () => {
+    // 960 wide holds 3x; 928 does not.
+    const { stage, left } = placeCanvas(960, 720);
+    expect(stage.zoom).toBe(3);
+    expect(left).toBe(0);
   });
 });
