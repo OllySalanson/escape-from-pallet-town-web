@@ -11,6 +11,7 @@ import { pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
 import { pickerEntries, wirePickerFind } from '../ui/boxPicker';
 import { fitTeamStage } from '../ui/teamStage';
+import { fitChestList } from '../ui/chestList';
 import { LAST_ONE_STAYS, leadLine, TEAM_HINTS, TEAM_HINTS_NO_LEAD, teamBody, teamPill, teamRowHelp } from '../ui/teamView';
 
 export interface TeamSceneData {
@@ -78,7 +79,11 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     this.overlay.root.setAttribute('aria-label', 'Your team');
     // Where each one stands, and how big, is only known once the stage is measured.
     const root = this.overlay.root;
-    this.overlay.onMeasure = (unit) => fitTeamStage(root, unit);
+    // The chest's list first: its whole rows are what the stage is left with.
+    this.overlay.onMeasure = (unit) => {
+      fitChestList(root, unit);
+      fitTeamStage(root, unit);
+    };
     // The help line names L only where L would put somebody in front.
     this.overlay.root.addEventListener('focusin', () => this.teachLeadWhereItWorks());
     this.render();

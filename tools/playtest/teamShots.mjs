@@ -8,7 +8,11 @@
 //     out of reach - the one thing a screenshot cannot show;
 //   - ENTER on a box tile takes it onto the team and ENTER on its slot leaves
 //     it at home again, so the keyboard path is the whole screen;
-//   - the card at the foot follows the cursor.
+//   - the card at the foot follows the cursor;
+//   - the chest's list shows whole tiles only: every tile is either wholly in
+//     view above the MORE strip or wholly out of it, and at least one is in
+//     view (the cynic's menu teardown, 28 Nov 2026, row 4: one row of ten with
+//     its levels cut through by the strip at 1280x800, two at 800x600).
 //
 //   node tools/playtest/teamShots.mjs <test-mode build url> <out dir> [--window=WxH] [--before] [--port=N]
 //
@@ -130,6 +134,27 @@ try {
     console.log(await page.evaluate(`JSON.stringify([...document.querySelectorAll('${PANEL} .team-layout, ${PANEL} .team-layout > *, ${PANEL} .team-boxes > *')].map((n) => { const r = n.getBoundingClientRect(); const cs = getComputedStyle(n); return [n.className.slice(0, 30), n.hidden, cs.display, Math.round(r.top), Math.round(r.height), cs.flex]; }).filter((x) => x[2] !== 'none'))`));
   }
   console.log(`opened on ${await here()}, team ${await team()}`);
+
+  // The chest's list cuts no tile: each is wholly above the strip or wholly gone.
+  const CHEST_ROWS = `(() => {
+    const pane = document.querySelector('${PANEL} .team-boxes .px-mon-tiles');
+    const box = pane.getBoundingClientRect();
+    const strip = pane.hasAttribute('data-more') ? Number.parseFloat(getComputedStyle(pane, '::after').height) || 0 : 0;
+    const fold = box.bottom - strip;
+    const tiles = [...pane.querySelectorAll('.px-mon-tile')].filter((t) => !t.hidden).map((t) => {
+      const r = t.getBoundingClientRect();
+      return { id: t.dataset.member, top: r.top, bottom: r.bottom };
+    });
+    const whole = tiles.filter((t) => t.top >= box.top - 0.5 && t.bottom <= fold + 0.5);
+    const cut = tiles.filter((t) => t.bottom > box.top + 0.5 && t.top < fold - 0.5 && !whole.includes(t));
+    return JSON.stringify({ tiles: tiles.length, whole: whole.length, cut: cut.map((t) => t.id + ' ' + Math.round(t.bottom - fold) + 'px') });
+  })()`;
+  const chest = JSON.parse(await page.evaluate(CHEST_ROWS));
+  console.log(`chest list: ${chest.whole} of ${chest.tiles} tiles whole in view, ${chest.cut.length ? `CUT ${chest.cut.join(', ')}` : 'none cut'}`);
+  if (!args.includes('--before')) {
+    if (chest.cut.length) fail(`the chest's list cuts ${chest.cut.join(', ')}`);
+    if (chest.whole === 0) fail("the chest's list shows no tile whole");
+  }
 
   // Every slot and tile, reached by arrows alone.
   const wanted = await page.evaluate(`[...document.querySelectorAll('${PANEL} [data-member]')].map((b) => b.dataset.member)`);
