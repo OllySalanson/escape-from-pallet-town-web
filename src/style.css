@@ -11137,8 +11137,36 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .team-boxes .px-mon-tiles {
   /* One row and the MORE strip under it, until the screen is measured and
-     `fitChestList` (`ui/chestList.ts`) sets it to as many whole rows as fit. */
+     `fitChestList` (`ui/chestList.ts`) sets it to as many whole rows as fit -
+     for everybody who could be in it, so it is one height whoever is going. */
   max-height: calc(var(--u) * (58 + 13));
+  /* The named tiles' columns with no tile in it too, so the rows it is
+     planned for are counted the same when everybody is going. */
+  grid-template-columns: repeat(auto-fill, calc(var(--u) * 58));
+}
+/* Everybody going: the chest's room is still there, a row of it, ruled round
+   as the place one is dragged back to, and lit as any target while one is. */
+:where(.pixel-ui) .team-boxes .team-chest-room {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  height: calc(var(--u) * 54);
+  margin: calc(var(--u) * 2);
+  padding: 0 calc(var(--u) * 8);
+  border: var(--u) dashed var(--ink-soft);
+  color: var(--ink-soft);
+  text-align: center;
+  scroll-snap-align: start;
+}
+.pixel-ui .team-boxes .team-chest-room.is-drag-target {
+  border-color: var(--go);
+  outline: none;
+}
+.pixel-ui .team-boxes .team-chest-room.is-drag-target.is-drag-over {
+  border: calc(var(--u) * 2) solid var(--go);
+  background-color: var(--safe-wash);
+  color: var(--ink);
 }
 /* The MORE strip's own band at the list's foot, while the list goes on below:
    scrolled to the end, the last row rests on it rather than under a cut. */
@@ -11260,6 +11288,10 @@ body.touch-play .feedback-tab {
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .team-moves {
   order: 2;
   margin-top: 0;
+  /* Two rows of moves however many it knows, so the card is one height and
+     the chest under it never shrinks for a Pokémon with three moves. */
+  min-height: calc(var(--u) * (12 + 2 + 12));
+  align-content: start;
 }
 /* And the chest's list under it: FIND and one row of tiles, without its heading. */
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes {

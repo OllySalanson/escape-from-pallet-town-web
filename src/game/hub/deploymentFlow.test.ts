@@ -1224,6 +1224,23 @@ describe('choosing who leads', () => {
     expect(flow.party.map((stored) => stored.id)).toEqual(['charmander-1']);
   });
 
+  it('stands one of the team at any place, the others moved along in their order', () => {
+    const flow = new DeploymentFlow(vault());
+    for (const id of ['charmander-1', 'squirtle-1', 'ivysaur-1']) flow.togglePokemon(id);
+    const order = () => flow.party.map((stored) => stored.id);
+    expect(flow.placeAt('ivysaur-1', 1)).toBeUndefined();
+    expect(order()).toEqual(['charmander-1', 'ivysaur-1', 'squirtle-1']);
+    // The lead down the line: the next one leads.
+    expect(flow.placeAt('charmander-1', 2)).toBeUndefined();
+    expect(order()).toEqual(['ivysaur-1', 'squirtle-1', 'charmander-1']);
+    // Past the end is the end, before the start the front.
+    expect(flow.placeAt('ivysaur-1', 9)).toBeUndefined();
+    expect(order()).toEqual(['squirtle-1', 'charmander-1', 'ivysaur-1']);
+    expect(flow.placeAt('ivysaur-1', -3)).toBeUndefined();
+    expect(order()).toEqual(['ivysaur-1', 'squirtle-1', 'charmander-1']);
+    expect(flow.placeAt('pikachu-1', 0)).toBe('Take it on the team first.');
+  });
+
   it('comes back in front from the bench it was saved as', () => {
     // `lastBench` is the order `SaveManager.chooseBench` writes, the lead first.
     const flow = new DeploymentFlow(vault(), undefined, undefined, undefined, undefined, null, ['ivysaur-1', 'charmander-1']);

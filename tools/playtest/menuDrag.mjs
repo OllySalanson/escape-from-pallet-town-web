@@ -42,7 +42,8 @@
 //           nothing - the second click is not BUY.
 //   team  - YOUR TEAM: a click on a tile takes nobody, a Pokémon dragged from
 //           the chest onto the stage joins, a fainted one is refused with why,
-//           one dragged onto the lead's spot leads, one dragged back onto the
+//           one dragged onto the lead's spot leads (every other place is
+//           `teamChest.mjs`'s), one dragged back onto the
 //           chest leaves, the last one cannot, and ENTER still takes one; the
 //           stage photographed with four (B4).
 //   arena - the Battle Arena counter: in a class, a click on a row brings
@@ -261,9 +262,10 @@ try {
       const fainted = await offer(`${menu} [data-drag-source="box:rattata-80"]`, `${menu} .team-line`);
       check(/is-drag-refused/.test(fainted) && !(await team()).includes('rattata-80'), `the fainted Rattata is greyed over the stage and stays home (${fainted})`);
       check(/fainted/i.test(await page.evaluate(`document.querySelector('${menu} .px-status-line')?.textContent ?? ''`)), 'and the screen says why');
-      const leader = (await team()).split(',')[0];
-      await offer(`${menu} [data-drag-source="stand:spearow-80"]`, `${menu} [data-drop-target="stand:${leader}"]`);
-      check((await team()).split(',')[0] === 'spearow-80', `Spearow dragged onto ${leader} leads (${await team()})`);
+      // Let go over the one standing, it took that one's place; the other is dragged back in front.
+      const [leader, second] = (await team()).split(',');
+      await offer(`${menu} [data-drag-source="stand:${second}"]`, `${menu} [data-drop-target="stand:${leader}"]`);
+      check((await team()).split(',')[0] === second, `${second} dragged onto ${leader} leads (${await team()})`);
       // Two more by ENTER, for the stage with four.
       for (const id of ['pidgey-80', 'squirtle-80']) {
         await page.evaluate(`document.querySelector('${menu} [data-drag-source="box:${id}"]')?.focus()`);
