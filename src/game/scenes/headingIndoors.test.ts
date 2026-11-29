@@ -46,11 +46,11 @@ describe('a heading from inside a room', () => {
     expect(stepDistances(map.collision, kit, new Set(), map.links)[mat.y][mat.x]).toBe(-1);
 
     // Every door out of the press house is pressed down, through the south wall.
-    expect(scene.headingTo(kit)).toBe('S');
+    expect(scene.headingTo(kit)).toBe('SOUTH');
   });
 
   it('still points straight at something in the same room', () => {
     const { scene, mat } = onThePressHouseMat();
-    expect(scene.headingTo({ x: mat.x + 3, y: mat.y - 3 })).toBe('NE');
+    expect(scene.headingTo({ x: mat.x + 3, y: mat.y - 3 })).toBe('NORTH-EAST');
   });
 });

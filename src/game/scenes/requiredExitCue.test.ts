@@ -45,13 +45,13 @@ describe('the objective chip on a contract only one exit banks', () => {
     // It read "BANK VIA WEST CULVERT" with no way to it, while the culvert
     // was shut and the wheel that opens it was across the south bank.
     expect(ledgerInHand().contractTarget([LEDGER.markers[0].id])?.cue).toBe(
-      'SLUICE WHEEL: SE, THEN WEST CULVERT',
+      'SLUICE WHEEL: SOUTH-EAST, THEN WEST CULVERT',
     );
   });
 
   it('says which way the exit is once nothing seals it', () => {
     expect(ledgerInHand(['pallet-sluice-wheel']).contractTarget([LEDGER.markers[0].id])?.cue).toBe(
-      'BANK VIA WEST CULVERT: SW',
+      'BANK VIA WEST CULVERT: SOUTH-WEST',
     );
   });
 });
@@ -86,7 +86,7 @@ describe('the objective chip once the job is done', () => {
 
     expect(cue).toBeDefined();
     expect(plan.extractionPoints.map((point) => point.label)).toContain(cue!.label);
-    expect(cue!.heading).toMatch(/^(N|NE|E|SE|S|SW|W|NW)$/);
+    expect(cue!.heading).toMatch(/^(NORTH|NORTH-EAST|EAST|SOUTH-EAST|SOUTH|SOUTH-WEST|WEST|NORTH-WEST)$/);
   });
 
   it('names the way out once every stop of a contract is made, pack empty or not', () => {

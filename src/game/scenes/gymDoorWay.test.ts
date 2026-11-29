@@ -62,8 +62,8 @@ describe('the compass at the next gym', () => {
     // Seven of tester 3's sessions hunted for CERULEAN GYM's door under a
     // caption that shows along the whole front (AI playtest, 22 Nov 2026).
     const near = standingAt({ x: 173, y: 217 }).gymDoorNear();
-    expect(near?.cue).toMatch(/^CERULEAN GYM: (E|NE)$/);
-    expect(standingAt(CERULEAN_DOORSTEP).gymDoorNear()?.cue).toBe('CERULEAN GYM: N');
+    expect(near?.cue).toMatch(/^CERULEAN GYM: (EAST|NORTH-EAST)$/);
+    expect(standingAt(CERULEAN_DOORSTEP).gymDoorNear()?.cue).toBe('CERULEAN GYM: NORTH');
   });
 
   it('leaves the arrow to the job from across the strand, and for a gym already beaten', () => {
@@ -104,8 +104,8 @@ describe('the compass at the next gym', () => {
     // (persona playtest, 23 Nov 2026).
     const inside = { x: 392, y: 380 };
     // The compass points at KOGA across the room.
-    expect(standingAt(inside, [MISTY_BOSS_ID], 'no job').leaderHere()?.cue).toBe('KOGA: N');
-    expect(standingAt(inside, [MISTY_BOSS_ID], 'job').leaderHere()?.cue).toBe('KOGA: N');
+    expect(standingAt(inside, [MISTY_BOSS_ID], 'no job').leaderHere()?.cue).toBe('KOGA: NORTH');
+    expect(standingAt(inside, [MISTY_BOSS_ID], 'job').leaderHere()?.cue).toBe('KOGA: NORTH');
     expect(standingAt(inside, [MISTY_BOSS_ID], 'job').leaderHere()?.tile.y).toBeLessThan(inside.y);
     // Beaten on this raid, or the gym already won: nothing to name.
     expect(standingAt(inside, [MISTY_BOSS_ID], 'no job', [KOGA_BOSS_ID]).leaderHere()).toBeUndefined();

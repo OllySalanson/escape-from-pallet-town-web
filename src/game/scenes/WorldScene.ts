@@ -13227,7 +13227,14 @@ function contractMarkerIcon(marker: ContractMarker): string {
   return marker.icon === 'supply-cache' ? WORLD_ICONS.supplyCache : WORLD_ICONS.fieldKit;
 }
 
+/**
+ * The way to something, in full - EAST, NORTH-EAST - for a chip that names
+ * where its thing is. Written E, a chip read "CATCH THE PIDGEY: E", and E is
+ * the next tab on every menu, so it read as a key to press (the cynic's menu
+ * teardown, 28 Nov 2026, row 13).
+ */
 function directionTo(from: GridPosition, to: GridPosition): string {
-  return compassBearing(from, to) ?? 'HERE';
+  const point = compassBearing(from, to);
+  return point ? compassWord(point).toUpperCase() : 'HERE';
 }
 
