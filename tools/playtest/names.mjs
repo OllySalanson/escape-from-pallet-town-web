@@ -2,7 +2,7 @@
 // (`?harbour=local`, `src/game/names/nameService.ts`), which never reaches the
 // live project. ASH is somebody else's in this test.
 //
-//   node tools/playtest/names.mjs <url> <out dir> [--window=1200x768]
+//   node tools/playtest/names.mjs <url> <out dir> [--window=1200x768] [--port=CDP port]
 //
 // NEW GAME asks nothing, and the first CONTINUE asks YOUR NAME? (the hall asks as a first
 // raid comes home, which needs a raid). "ash" is typed, the line under
@@ -12,7 +12,7 @@
 // draws another. It fails loudly - a thrown error - when any of that does not
 // happen, and photographs the screens on the way.
 import { mkdirSync } from 'node:fs';
-import { launchBrowser, sleep } from './browser.mjs';
+import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
@@ -39,7 +39,7 @@ async function type(page, text) {
   }
 }
 
-const browser = await launchBrowser({ window: { width, height } });
+const browser = option('port') ? attachBrowser(Number(option('port')), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
 try {
   const page = await browser.openPage(address, { init: `sessionStorage.setItem('eptw-names-local-taken', 'ASH');` });
   const press = async (code) => {
@@ -59,6 +59,13 @@ try {
 
   // NEW GAME: nobody is stopped to be asked. The first CONTINUE asks.
   await page.waitFor(sceneIs('title'));
+  // From nothing: a browser it attached to keeps the last run's save, and
+  // SPACE on the title was CONTINUE rather than NEW GAME.
+  if (await page.evaluate(`localStorage.length > 0`)) {
+    await page.evaluate(`localStorage.clear()`);
+    await page.send('Page.navigate', { url: address });
+    await page.waitFor(sceneIs('title'));
+  }
   await page.evaluate(`localStorage.removeItem('${NAME_KEY}')`);
   await press('Space');
   await page.waitFor(sceneIs('base'), { what: 'the lab with no name asked' });
@@ -106,6 +113,14 @@ try {
   await until('YOUR NAME? at CONTINUE', (s) => s.up);
   await sleep(450);
   await page.screenshot(`${out}/name-continue.png`);
+  // The title's buttons are hidden under it, and it asks as a first ask would
+  // (the cynic's row 23: a strip of NEW GAME showed under the panel, and
+  // "Names have started again" meant nothing to a new player).
+  const under = await page.evaluate(`${GAME}.scene.getScene('title').menuBuilt.filter((object) => object.visible).length`);
+  if (under > 0) throw new Error(`${under} of the title's buttons and words show under YOUR NAME?`);
+  if (/started again/i.test(await page.evaluate(`document.querySelector('.player-name-menu')?.innerText ?? ''`))) {
+    throw new Error('YOUR NAME? says names have started again');
+  }
   await press('Escape');
   await page.waitFor(sceneIs('base'), { what: 'LATER into the harbour' });
   console.log('CONTINUE with no name: asked, and LATER went in without one');
