@@ -1,3 +1,4 @@
+import { addKeyedLine, OVER_GAME_KEYS } from '../ui/keyedLine';
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import type { MenuDrag } from '../ui/menuDrag';
@@ -570,6 +571,13 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
         })
         .setOrigin(...(options.origin ?? [0, 0]))
         .setDepth(options.depth ?? 20),
+    );
+  }
+
+  /** A line of keys over the game, each key a keycap (`ui/keyedLine.ts`): `[SPACE] cast · [ESC] stop`. */
+  protected keysLine_(x: number, y: number, line: string, origin: [number, number] = [0.5, 1]): Phaser.GameObjects.Container {
+    return this.keep(
+      addKeyedLine(this, Math.round(x), Math.round(y), line, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, ...OVER_GAME_KEYS }, origin).container.setDepth(20),
     );
   }
 

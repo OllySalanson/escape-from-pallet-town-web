@@ -1,3 +1,4 @@
+import { keycapMarkup } from '../ui/keycaps';
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import {
@@ -621,7 +622,7 @@ export class BagScene extends Phaser.Scene {
     const dropped = this.dropWords(item);
     const drop = `<button class="px-window px-chip" data-drop="${item.id}" ${shows} data-help="${escapeAttribute(
       `Put ${dropped} on the ground where you stand. It lies there for the rest of the raid, and frees ${freed}.`,
-    )}">${isCurrency(item.id) ? `Drop ${dropped}` : 'Drop one'} [X]</button>`;
+    )}">${keycapMarkup(`${isCurrency(item.id) ? `Drop ${dropped}` : 'Drop one'} [X]`)}</button>`;
     const holding = isCurrency(item.id)
       ? `${itemCountTag(item.id, carried)} carried · ${itemCountTag(item.id, stackSizeOf(item.id))} to ${freed}`
       : `${carried} carried · ${freed} each`;

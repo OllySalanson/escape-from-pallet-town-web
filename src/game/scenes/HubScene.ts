@@ -1,3 +1,4 @@
+import { keycapMarkup } from '../ui/keycaps';
 import { honoursWorn } from '../look/gymHonours';
 import { namesSeenTwice, rimNameOf, rimTeamLine } from '../hub/rimTeam';
 import { raidConditions } from '../world/secrets';
@@ -2092,7 +2093,7 @@ export class HubScene extends Phaser.Scene {
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
-      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 && stay ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen)}</div></div><p class="rim-foot"><small class="rim-keys">${keys}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
+      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 && stay ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
       { className: 'confirm-bar rim-card', tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;

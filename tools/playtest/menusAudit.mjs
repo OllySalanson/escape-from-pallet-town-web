@@ -13,7 +13,9 @@
 //
 // Every run reads each screen's game pixel and type size, and fails when two
 // screens differ: one text size for every menu at a window size (the cynic's
-// menu teardown, 28 Nov 2026, row 3; `docs/screens/one-text-size/`).
+// menu teardown, 28 Nov 2026, row 3; `docs/screens/one-text-size/`). And it
+// fails a key written as anything but a keycap - "[X]", "ESC: cancel", or a
+// keys line's key without its cap (row 9; `docs/screens/keycaps/`).
 //
 // Each screen is opened the way the harbour opens it (the base scene's own
 // opener, or a walk to its door), photographed, and the page reloaded, so one
@@ -113,6 +115,27 @@ const SPILLS = `JSON.stringify((() => {
   ];
 })())`;
 let spills = 0;
+/**
+ * A key written any way but as a keycap: in square brackets or before a colon
+ * in a screen's own words, or named on its keys line without a cap (the
+ * cynic's row 9). Asked of every screen on every run.
+ */
+const LOOSE_KEYS = `(() => {
+  const layer = document.querySelector('#screens');
+  if (!layer) return [];
+  const loose = [];
+  const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest('[hidden], input, textarea, .visually-hidden')) continue;
+    const words = node.data.trim();
+    if (/\\[(?:[A-Z]|ARROWS|ENTER|ESC|SPACE|TAB)\\]|\\b(?:ESC|SPACE|ENTER|ARROWS):\\s/.test(words)) loose.push(words);
+  }
+  for (const line of layer.querySelectorAll('[data-keys]')) {
+    if (/\\b(?:ARROWS|ENTER|ESC)\\b/.test(line.dataset.keys ?? '') && !line.querySelector('.px-keycap')) loose.push('keys line with no keycap: ' + line.dataset.keys);
+  }
+  return loose;
+})()`;
+let looseKeys = 0;
 /** Each screen's game pixel and type size, which must be one at a window size (the cynic's row 3). */
 const sizes = new Map();
 const SIZE = `(() => {
@@ -218,6 +241,10 @@ try {
       console.log(`shot ${name}`);
       const size = await page.evaluate(SIZE);
       if (size) sizes.set(name, size);
+      for (const loose of await page.evaluate(LOOSE_KEYS)) {
+        looseKeys += 1;
+        console.log(`  LOOSE KEY ${name}: ${loose}`);
+      }
       if (FIT) {
         for (const spill of JSON.parse(await page.evaluate(SPILLS))) {
           spills += 1;
@@ -233,6 +260,10 @@ try {
   await browser.close();
 }
 console.log(`${failed} screens failed`);
+if (looseKeys > 0) {
+  console.log(`${looseKeys} keys written as something other than a keycap`);
+  process.exitCode = 1;
+}
 // One text size for every menu at a given window size: SETTINGS, a Pokédex
 // page and the result moment were drawn in the world's pixel, twice HELP's.
 const bySize = new Map();

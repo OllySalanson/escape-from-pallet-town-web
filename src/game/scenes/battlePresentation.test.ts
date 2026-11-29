@@ -201,16 +201,16 @@ describe('battle presentation', () => {
   });
 
   it('names the key that cancels, and says a refusal on the prompt line beside the list', () => {
-    expect(partyPrompt({ forced: false, refusal: '' })).toEqual(['Choose a POKéMON  ESC: cancel']);
+    expect(partyPrompt({ forced: false, refusal: '' })).toEqual(['Choose a POKéMON  [ESC] cancel']);
     expect(partyPrompt({ forced: true, refusal: '' })).toEqual(['Choose a POKéMON!']);
     expect(partyPrompt({ item: { displayName: 'Potion' }, forced: false, refusal: '' })).toEqual([
-      'Use POTION on whom?  ESC: cancel',
+      'Use POTION on whom?  [ESC] cancel',
     ]);
     // A refusal keeps the way back, so "already out" with one Pokemon in the
     // party is never a dead end (playtest 47); too long for it, it says the
     // refusal alone. A forced replacement has no way back to name.
     expect(partyPrompt({ forced: false, refusal: 'CHARMANDER is already in battle!' })).toEqual([
-      'CHARMANDER is already in battle!  ESC: cancel',
+      'CHARMANDER is already in battle!  [ESC] cancel',
       'CHARMANDER is already in battle!',
     ]);
     expect(partyPrompt({ forced: true, refusal: 'PIDGEY has no energy left to battle!' })).toEqual([

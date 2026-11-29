@@ -216,7 +216,7 @@ export const partyRowRoom = (index: number, gutter: number): number => {
 };
 
 /** Names the key. It said `BACK: cancel`, and BACK is not written on any keyboard. */
-export const CANCEL_HINT = 'ESC: cancel';
+export const CANCEL_HINT = '[ESC] cancel';
 
 /**
  * The party list's top line, then a shorter way of saying it. A refusal takes

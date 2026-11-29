@@ -1,3 +1,4 @@
+import { keysLineMarkup } from './keycaps';
 import { formatMoney, itemRefAt, pieceRefKey, type GridCargoPlacement, type GridPacking } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
@@ -198,7 +199,8 @@ export function pixelScreen(options: PixelScreenOptions): string {
   // The line's own words ride on it as `data-keys`, as a help line's do on
   // `data-help-default`: the touch pad reads a screen's letter keys off them
   // (`screenKeyLines`), and the text itself is reworded for a thumb.
-  const keys = options.hints ? `<span class="px-keys" data-keys="${escapeAttribute(options.hints)}">${options.hints}</span>` : '';
+  // Every key it names is a keycap, as the controls bar draws them (`ui/keycaps.ts`).
+  const keys = options.hints ? `<span class="px-keys" data-keys="${escapeAttribute(options.hints)}">${keysLineMarkup(options.hints)}</span>` : '';
   const help = `<p class="px-help${status ? ' has-status' : ''}${keys ? ' has-keys' : ''}"><span data-help-text data-help-default="${escapeAttribute(helpDefault)}">${helpDefault}</span>${status}${keys}</p>`;
   return `<div class="px-screen"><header class="px-title">${back}<h1>${place}${options.title}</h1>${options.tabs ?? ''}${aside}${close}</header>${options.body}${help}</div>`;
 }

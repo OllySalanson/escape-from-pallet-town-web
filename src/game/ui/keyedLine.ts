@@ -1,0 +1,101 @@
+import type Phaser from 'phaser';
+import { touchPlay } from '../input/touchPlay';
+import { keyedPieces } from './keycaps';
+
+/**
+ * A line naming its keys - `[SPACE] FISH`, `[SPACE] jump · [ESC] stop` - drawn
+ * on the canvas with each key as a keycap, as the controls bar and every DOM
+ * screen draw one (`ui/keycaps.ts`; the cynic's menu teardown, row 9). It was
+ * drawn as typed, square brackets and all.
+ *
+ * On the touch pad the line is one text, as it always was, so the pad's own
+ * words for its keys (`input/touchWords.ts`, "[B] PACK" is "[PACK]") still
+ * reach it: a cap there would name a key the pad has no button for.
+ */
+export interface KeyedLineStyle {
+  readonly fontFamily: string;
+  readonly fontSize: string;
+  /** The words' ink. */
+  readonly color: string;
+  /** The cap's fill and its letters. */
+  readonly capFill: number;
+  readonly capInk: string;
+  /** An outline round the words, for a line stood straight on the game rather than on a window. */
+  readonly stroke?: { readonly color: string; readonly thickness: number };
+}
+
+/** The line over a minigame, as its words were drawn: white, outlined in ink, its keys ink caps. */
+export const OVER_GAME_KEYS: Omit<KeyedLineStyle, 'fontFamily' | 'fontSize'> = {
+  color: '#f8f8f8',
+  stroke: { color: '#202030', thickness: 3 },
+  capFill: 0x202030,
+  capInk: '#f8f8f8',
+};
+
+/** Pixels each side of a key's letters inside its cap. */
+const CAP_PAD = 2;
+/** Clear pixels after a cap, before the words. */
+const CAP_GAP = 2;
+
+export interface KeyedLine {
+  readonly container: Phaser.GameObjects.Container;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Draws `line` with its top-left at `x`, `y`, less `origin` of its own size, as a text's origin places it. */
+export function addKeyedLine(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  line: string,
+  style: KeyedLineStyle,
+  origin: readonly [number, number] = [0, 0],
+): KeyedLine {
+  const container = scene.add.container(x, y);
+  const textStyle = {
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    color: style.color,
+    ...(style.stroke ? { stroke: style.stroke.color, strokeThickness: style.stroke.thickness } : {}),
+  };
+  if (touchPlay()) {
+    const text = scene.add.text(0, 0, line, textStyle);
+    text.setPosition(-Math.round(origin[0] * text.width), -Math.round(origin[1] * text.height));
+    container.add(text);
+    return { container, width: Math.ceil(text.width), height: Math.ceil(text.height) };
+  }
+  const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly at: number }[] = [];
+  let across = 0;
+  let height = 0;
+  for (const piece of keyedPieces(line)) {
+    if ('key' in piece) {
+      const text = scene.add.text(0, 0, piece.key, { fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.capInk });
+      const cap = scene.add.graphics();
+      parts.push({ object: text, cap, at: across });
+      // And a gap after it: the face's own space is two pixels, and the word after a cap ran into it.
+      across += Math.ceil(text.width) + CAP_PAD * 2 + CAP_GAP;
+      height = Math.max(height, Math.ceil(text.height));
+    } else {
+      const text = scene.add.text(0, 0, piece.words, textStyle);
+      parts.push({ object: text, at: across });
+      across += Math.ceil(text.width);
+      height = Math.max(height, Math.ceil(text.height));
+    }
+  }
+  const left = -Math.round(origin[0] * across);
+  const top = -Math.round(origin[1] * height);
+  for (const part of parts) {
+    if (part.cap) {
+      part.cap.fillStyle(style.capFill, 1);
+      part.cap.fillRect(left + part.at, top + 1, Math.ceil(part.object.width) + CAP_PAD * 2, height - 2);
+      container.add(part.cap);
+      part.object.setPosition(left + part.at + CAP_PAD, top);
+    } else {
+      part.object.setPosition(left + part.at, top);
+    }
+    container.add(part.object);
+  }
+  container.setSize(across, height);
+  return { container, width: across, height };
+}

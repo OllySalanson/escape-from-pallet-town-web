@@ -420,7 +420,7 @@ export class DerbyScene extends OutdoorGameScene {
     this.board = this.onHud(this.words_(track.width + 9, boardTop + 2, '', { colour: INK }).setStroke(INK, 0).setDepth(2));
     this.callout = this.onHud(this.words_(track.width / 2, Math.round(track.height * 0.32), '', { big: true, origin: [0.5, 0.5] }));
     this.fork = this.onHud(this.words_(track.width / 2, height - 15, '', { origin: [0.5, 1], colour: '#f8e070' }));
-    this.onHud(this.words_(track.width / 2, height - 2, 'SPACE: sprint · ARROWS: line · ESC: stop', { origin: [0.5, 1] }));
+    this.onHud(this.keysLine_(track.width / 2, height - 2, '[SPACE] sprint · [ARROWS] line · [ESC] stop'));
     camera.ignore(this.hudParts);
     this.hudCamera.ignore(this.trackParts);
     this.drawRace();

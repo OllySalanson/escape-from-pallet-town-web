@@ -1,3 +1,4 @@
+import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { chargeFight } from '../world/races';
 import type { HunterRivalId } from '../world/hunters';
@@ -2021,8 +2022,10 @@ export class BattleScene extends Phaser.Scene {
   private createPartyBox(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
     container.add(this.createPanelFrame());
+    // Its key as a keycap, as every screen names one (`ui/keyedLine.ts`).
     container.add(
-      this.add.text(
+      addKeyedLine(
+        this,
         partyPromptLayout.x,
         COMMAND_Y + partyPromptLayout.y,
         this.fitCaption(
@@ -2036,8 +2039,10 @@ export class BattleScene extends Phaser.Scene {
           fontFamily: BATTLE_FONT,
           fontSize: CAPTION_FONT_SIZE,
           color: this.partyMessage ? PANEL_REFUSAL_INK : PANEL_GUIDANCE_INK,
+          capFill: UI.ink.value,
+          capInk: '#ffffff',
         },
-      ),
+      ).container,
     );
     // The party screen over the field, as FireRed's (`partySlotLayout`): a
     // slot a Pokémon, with its icon, level, bar, health and status. The field

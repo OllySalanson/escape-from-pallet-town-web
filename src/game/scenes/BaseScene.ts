@@ -1,3 +1,4 @@
+import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import type { BarTeamMember } from '../ui/controlsBar';
 import { honoursWorn, type HonourId } from '../look/gymHonours';
 import Phaser from 'phaser';
@@ -756,6 +757,8 @@ export class BaseScene extends Phaser.Scene {
   private dialogBox!: DialogBox;
   private hintFrame!: Phaser.GameObjects.Graphics;
   private hintText!: Phaser.GameObjects.Text;
+  /** The hint as it is drawn: its keys as keycaps (`ui/keyedLine.ts`), over `hintText`, which is what is measured and read. */
+  private hintLine?: KeyedLine;
   private hintShown = '';
   /**
    * What the keys do here and now (`hintHere`), whether or not it is drawn. The
@@ -5022,12 +5025,16 @@ export class BaseScene extends Phaser.Scene {
    * where it is true.
    */
   private createHint(): void {
+    // The scene is one instance for every start: the last start's line went with its display list.
+    this.hintLine = undefined;
     this.hintFrame = this.add.graphics().setScrollFactor(0).setDepth(CANOPY_BAND + 0.2);
     this.hintText = this.add
       .text(0, 0, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK })
       .setOrigin(0, 0)
       .setScrollFactor(0)
-      .setDepth(CANOPY_BAND + 0.21);
+      .setDepth(CANOPY_BAND + 0.21)
+      // Measured and read, never seen: the keyed line is drawn over it.
+      .setAlpha(0);
     this.showHint('');
   }
 
@@ -5253,15 +5260,21 @@ export class BaseScene extends Phaser.Scene {
     }
     this.hintShown = text;
     this.hintFrame.clear();
+    this.hintLine?.container.destroy();
+    this.hintLine = undefined;
     this.hintText.setText(text).setVisible(text !== '');
     if (text === '') {
       return;
     }
-    const width = Math.ceil(this.hintText.width) + HINT_PADDING_X * 2;
+    const line = addKeyedLine(this, 0, 0, text, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, capFill: UI.ink.value, capInk: '#ffffff' });
+    line.container.setScrollFactor(0, 0, true).setDepth(CANOPY_BAND + 0.21);
+    this.hintLine = line;
+    const width = Math.max(Math.ceil(this.hintText.width), line.width) + HINT_PADDING_X * 2;
     const height = Math.ceil(this.hintText.height) + HINT_PADDING_Y * 2;
     const { x, y } = this.hintPlace(width, height);
     drawPixelWindow(this.hintFrame, { x, y, width, height }, { fill: WINDOW_PAPER });
     this.hintText.setPosition(x + HINT_PADDING_X, y + HINT_PADDING_Y);
+    line.container.setPosition(x + HINT_PADDING_X, y + HINT_PADDING_Y);
   }
 
   /**

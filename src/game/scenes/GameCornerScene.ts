@@ -1,3 +1,4 @@
+import { addKeyedLine, OVER_GAME_KEYS } from '../ui/keyedLine';
 import Phaser from 'phaser';
 import { getSpeciesById } from '../pokemon/species';
 import type { MenuDrag } from '../ui/menuDrag';
@@ -768,16 +769,11 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
       })
       .setOrigin(0.5, 0.5)
       .setDepth(20);
-    const hint = this.add
-      .text(Math.round(width / 2), height - 2, 'SPACE: jump · ESC: stop', {
-        fontFamily: GAME_FONT,
-        fontSize: CHIP_FONT_SIZE,
-        color: '#f8f8f8',
-        stroke: '#202030',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5, 1)
-      .setDepth(11);
+    const hint = addKeyedLine(this, Math.round(width / 2), height - 2, '[SPACE] jump · [ESC] stop', {
+      fontFamily: GAME_FONT,
+      fontSize: CHIP_FONT_SIZE,
+      ...OVER_GAME_KEYS,
+    }, [0.5, 1]).container.setDepth(11);
     this.stage = this.add.container(0, 0, [back, venusaur, panel, hint]).setDepth(0);
     this.drawStage();
   }

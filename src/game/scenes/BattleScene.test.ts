@@ -297,6 +297,8 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
           // A name plate is a container that is depth-sorted against the
           // combatant sprites, so the stub has to answer `setDepth` too.
           setDepth: vi.fn(() => stub),
+          // A line of keys (`ui/keyedLine.ts`) is a container its size.
+          setSize: vi.fn(() => stub),
         };
         return stub;
       }),
@@ -1976,7 +1978,9 @@ describe('the party list with nobody else to send out', () => {
 
     const texts = read(renderedTexts).map(({ text }) => text.trim());
     // FireRed's party menu words it `gText_PkmnAlreadyInBattle`.
-    expect(texts).toContain('CHARMANDER is already in battle!  ESC: cancel');
+    // Said with its key as a keycap: the words, then ESC on a cap of its own.
+    expect(texts).toContain('CHARMANDER is already in battle!');
+    expect(texts).toContain('ESC');
     expect(battle.mode).toBe('party');
   });
 });
