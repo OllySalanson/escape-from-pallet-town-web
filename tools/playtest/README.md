@@ -670,6 +670,8 @@ out for the wide one; take a phone picture in its own run.
 
 `clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` and `rimCard.mjs` fail on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
 
+`localMarkClear.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before]` walks onto the tile above each unheard local on Mill Square. It fails if that local's "!" still shows over the player there, or does not come back once the player walks away (`docs/screens/local-mark/`).
+
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
 
 `tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM and FAVOURS in the harbour at four window sizes. It fails where the tab overlaps the game or a screen's edges are not the game's (`docs/screens/tab-clear/`).

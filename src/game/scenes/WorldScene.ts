@@ -6353,6 +6353,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.playerHeadMark.setAlpha(headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
+    // And a local's "!" gives way to the player: placed once over the local's
+    // head, it stood on the player walking past above them, who was lost under
+    // it, their partner and their own chevron (the cynic's menu teardown, row 14).
+    // A world built without its constructor (a test's) has no locals marked.
+    const marks: ReadonlyMap<string, Phaser.GameObjects.Graphics> | undefined = this.localMarks;
+    if (!marks || marks.size === 0) {
+      return;
+    }
+    const body = this.player.getBounds();
+    for (const mark of marks.values()) {
+      const over =
+        mark.x < body.right && mark.x + BUBBLE_WIDTH > body.left && mark.y < body.bottom && mark.y + BUBBLE_HEIGHT > body.top;
+      mark.setAlpha(over ? 0 : 1);
+    }
   }
 
   // -- the partner -----------------------------------------------------------
