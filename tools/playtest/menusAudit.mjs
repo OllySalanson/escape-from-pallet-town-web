@@ -305,6 +305,23 @@ try {
           console.log('  REPEAT settings: EVERY KEY is HELP again');
         }
       }
+      // THE PRIZE WINDOW: the held berries on one plank, and a prize you cannot
+      // afford said as its price and what you have, never "0 - 20 = 20 SHORT"
+      // (the cynic's row 27).
+      if (name === 'game-corner-prizes') {
+        const prizes = JSON.parse(await page.evaluate(`JSON.stringify({
+          rows: new Set([...document.querySelectorAll('#screens .prize-group.is-berries .prize-thing')].map((thing) => Math.round(thing.getBoundingClientRect().top))).size,
+          card: [...document.querySelectorAll('#screens .prize-card')].find((card) => !card.hidden)?.innerText ?? '',
+        })`));
+        if (prizes.rows > 1) {
+          looseKeys += 1;
+          console.log(`  WRAPPED game-corner-prizes: the held berries stand on ${prizes.rows} planks`);
+        }
+        if (/short/i.test(prizes.card) && /[=−]/.test(prizes.card)) {
+          looseKeys += 1;
+          console.log(`  SUM game-corner-prizes: a prize you cannot afford is a sum: ${prizes.card.replace(/\s+/g, ' ')}`);
+        }
+      }
       for (const loose of await page.evaluate(LOOSE_KEYS)) {
         looseKeys += 1;
         console.log(`  LOOSE KEY ${name}: ${loose}`);

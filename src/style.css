@@ -6454,6 +6454,12 @@ body.touch-play .feedback-tab {
   overflow-y: auto;
   /* No foot: the MORE strip sticks to the content's edge (`style.test.ts`). */
   padding: calc(var(--u) * 4) calc(var(--u) * 6) 0;
+  /* Read on a shelf at a time, never left on half a shelf (row 27). */
+  scroll-snap-type: y proximity;
+  scroll-padding-top: calc(var(--u) * 4);
+}
+.pixel-ui .prize-wall .prize-group {
+  scroll-snap-align: start;
 }
 /* The MORE strip is the wall's dark plank, its words white. */
 .pixel-ui .prize-wall[data-more]::after {
@@ -6514,6 +6520,12 @@ body.touch-play .feedback-tab {
 .pixel-ui .prize-thing.is-pokemon {
   --art: 64;
   width: calc(var(--u) * 80);
+}
+/* A small or shallow window's shelf holds the seven held berries on one
+   plank: at 54 a prize, the seventh stood alone on a plank of its own (800x600
+   and 1920x1080; the cynic's row 27). */
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .prize-group.is-berries .prize-thing {
+  width: calc(var(--u) * 46);
 }
 .pixel-ui .prize-group.is-house .prize-thing {
   --art: 16;
