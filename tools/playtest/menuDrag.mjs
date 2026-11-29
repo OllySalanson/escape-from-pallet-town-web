@@ -55,6 +55,9 @@
 //           out and dragged onto the line-up jumps again, and one that cannot
 //           jump is refused with why; on BERRY PICKING one dragged onto the
 //           line-up is the one who picks.
+//   search - a cache searched in the raid: a click on a piece's row takes
+//           nothing, one dragged onto the controls bar's PACK tile (lit while
+//           carried) is packed, and one let go anywhere else stays put.
 //
 // The harbour's screens play a new save first; the raid's then deploy one.
 //
@@ -72,8 +75,8 @@ if (!base) {
 }
 const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
-const screens = new Set((option('screens') ?? 'daycare,trader,pack,use,party').split(','));
-const RAID_SCREENS = ['pack', 'use', 'party'];
+const screens = new Set((option('screens') ?? 'team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search').split(','));
+const RAID_SCREENS = ['pack', 'use', 'party', 'search'];
 const HARBOUR_SCREENS = ['team', 'arena', 'games', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
@@ -944,6 +947,41 @@ try {
       check((await carried()) === 0 && (await names()) === order, 'ESC puts it back');
       await press('Escape');
       await wait(300);
+    }
+    if (screens.has('search')) {
+      // A cache with more than one thing in it, searched where the player stands.
+      await page.evaluate(`(() => { const w = ${world}; w.beginSearch(w.currentMap.pois.find((p) => p.reward.length > 1 && !p.locked)); })()`);
+      await until(`(${world}.searchPanel?.rows ?? []).filter((row) => row.takeable).length >= 2`, 'two pieces to come to light');
+      await wait(300);
+      const rowOnPage = (which) => page.evaluate(`(() => { const w = ${world}; const panel = w.searchPanel; const row = panel.rows.filter((r) => r.takeable)[${which}]; const box = w.game.canvas.getBoundingClientRect(); const sx = box.width / w.scale.width, sy = box.height / w.scale.height; return row ? { x: box.left + (panel.shown.x + 13) * sx, y: box.top + (row.y + 8) * sy, itemId: row.itemId, index: row.index } : null; })()`);
+      const packTile = await centre('.controls-bar [data-key="KeyB"]');
+      check(packTile !== null, 'the controls bar offers PACK while searching');
+      // The last piece found, which here is the one-square stone: the pack is
+      // nearly full, and a parts crate dropped on PACK is refused for room.
+      const found = await page.evaluate(`${world}.searchPanel.rows.filter((r) => r.takeable).length`);
+      const piece = await rowOnPage(found - 1);
+      const held = () => page.evaluate(`${world}.bag.count(${JSON.stringify(piece.itemId)})`);
+      const before = await held();
+      await clickAt(piece);
+      check((await held()) === before, `a click on ${piece.itemId}'s row takes nothing`);
+      // Let go on the world: it stays in the cache.
+      await dragBetween(piece, { x: piece.x - 300, y: piece.y - 150 });
+      check((await held()) === before, 'dragged and let go on the world, it stays in the cache');
+      // Onto PACK: lit while carried, and packed.
+      await mouse('mouseMoved', { ...piece, buttons: 0 });
+      await mouse('mousePressed', piece);
+      for (let i = 1; i <= 8; i += 1) {
+        await mouse('mouseMoved', { x: piece.x + ((packTile.x - piece.x) * i) / 8, y: piece.y + ((packTile.y - piece.y) * i) / 8 });
+        await wait(30);
+      }
+      const lit = await page.evaluate(`document.querySelector('.controls-bar [data-key="KeyB"]')?.className ?? ''`);
+      await shot('search-01-carried');
+      await mouse('mouseReleased', packTile);
+      await wait(400);
+      check(/is-drag-over/.test(lit), `PACK is lit under the piece (${lit})`);
+      check((await held()) === before + 1, `dropped on PACK, ${piece.itemId} is packed (${before} to ${await held()})`);
+      check(!(await page.evaluate(`Boolean(document.querySelector('.search-drag-ghost'))`)), 'and nothing is left carried');
+      await shot('search-02-packed');
     }
   }
 } finally {
