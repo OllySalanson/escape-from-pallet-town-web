@@ -65,7 +65,11 @@ export function dexNumber(dexId: number): string {
 const typesOf = (kind: PokemonBase): readonly string[] =>
   [kind.primaryType, kind.secondaryType].filter((type): type is NonNullable<typeof type> => Boolean(type));
 
-/** What the help bar says of a tile: its number always, and its name once it has been met. */
+/**
+ * What the help bar says of a tile: its number always, and its name once it
+ * has been met. Never ENTER: the keys line under it says what ENTER does, and
+ * the two said it twice (the cynic's row 17).
+ */
 export function dexTileHelp(dexId: number, standing: DexStanding, shiny = false): string {
   const kind = kindAt(dexId);
   if (!kind || standing === 'unknown') {
@@ -73,9 +77,9 @@ export function dexTileHelp(dexId: number, standing: DexStanding, shiny = false)
   }
   const name = kind.name.toUpperCase();
   if (standing === 'seen') {
-    return `${dexNumber(dexId)} ${name} · Met, not owned yet. ENTER opens its page.`;
+    return `${dexNumber(dexId)} ${name} · Met, not owned yet.`;
   }
-  return `${dexNumber(dexId)} ${name} · ${typesOf(kind).join(' / ').toUpperCase()}${shiny ? ' · Shiny owned' : ''}. ENTER opens its page.`;
+  return `${dexNumber(dexId)} ${name} · ${typesOf(kind).join(' / ').toUpperCase()}${shiny ? ' · Shiny owned' : ''}.`;
 }
 
 /** What a screen reader and a driver are told a tile is. */

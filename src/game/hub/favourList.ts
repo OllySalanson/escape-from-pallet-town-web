@@ -3,7 +3,7 @@ import { BASE_DOORS } from '../base/doors';
 import { HARBOUR_PEOPLE } from '../base/harbourLife';
 import { harbourPlaceAt } from '../base/harbourPlaces';
 import { iconMarkup, itemIcon, WORLD_ICONS } from '../ui/icons';
-import { COLUMN_MEASURES, escapeAttribute, pixelColumns, pixelScreen, pixelWindow } from '../ui/pixelUi';
+import { COLUMN_MEASURES, pixelColumns, pixelScreen, pixelWindow } from '../ui/pixelUi';
 import {
   ERRANDS,
   errandBeat,
@@ -132,6 +132,11 @@ function detail(entry: FavourEntry): string {
   }
 }
 
+/**
+ * A row says its one line, and the pane under the list the whole of it: the
+ * help line under the screen says nothing more of it, where it said the row's
+ * own line a third time (the cynic's row 17).
+ */
 function row(entry: FavourEntry, first: boolean): string {
   const { errand } = entry;
   const known = entry.standing !== 'ask' && entry.standing !== 'ask-later';
@@ -141,7 +146,7 @@ function row(entry: FavourEntry, first: boolean): string {
   const icon = known ? itemIcon(errand.itemId, errandThing(errand)) : iconMarkup(WORLD_ICONS.favourAsk, 'Wants a word');
   return `<button class="px-row has-icon px-tall px-contract" data-shows="favour-${errand.id}"${
     first ? ' data-cursor-start' : ''
-  } data-help="${escapeAttribute(rowLine(entry))}">${icon}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${name}</strong>${by}</span><span class="px-wrap">${rowLine(entry)}</span></span></button>`;
+  } data-help="">${icon}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${name}</strong>${by}</span><span class="px-wrap">${rowLine(entry)}</span></span></button>`;
 }
 
 /** The screen: the favours grouped by where they stand, and the whole of the one the cursor is on. */

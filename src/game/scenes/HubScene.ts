@@ -1456,13 +1456,15 @@ export class HubScene extends Phaser.Scene {
                 : this.view === 'workshop'
                   ? this.workshopPartsAside()
                   : this.view === 'wallmap'
-                  ? wallMapNote(this.savedGame)
+                  ? this.wallMapAside()
                   // A friend's room is about a friend, not the chest: its count of
                   // Pokémon and kinds of item said nothing to it (the cynic's row 15).
                   : this.view === 'friend'
                   ? undefined
-                  : this.view === 'daycare' || this.view === 'trades'
-                    ? `${this.stashPokemon.filter((stored) => !awayOnRaid(this.savedGame).has(stored.id)).length} Pokémon at base`
+                  : // The list's own heading counts who is at base (and who is out
+                    // on a raid): the title said it again (the cynic's row 17).
+                    this.view === 'daycare' || this.view === 'trades'
+                    ? undefined
                     // Kinds, as the Pokémon Center's own pane counts them:
                     // "7 items" over three Potions and three Poké Balls read
                     // as a miscount (playtest 6).
@@ -2539,6 +2541,16 @@ export class HubScene extends Phaser.Scene {
    * whole game the player has got. Choosing a map is the inspect: that one map
    * as big as the window takes, with what is on it listed beside it.
    */
+  /**
+   * The wall map's title note: what the cards add up to. With one map on the
+   * wall and no boss beaten it was the card's own "3 bosses still to beat"
+   * over it again (the cynic's row 17), so then there is none.
+   */
+  private wallMapAside(): string | undefined {
+    const entries = wallMapEntries(this.savedGame);
+    return entries.length === 1 && entries[0].signs.length === 0 ? undefined : wallMapNote(this.savedGame);
+  }
+
   private wallMapView(): string {
     const entries = wallMapEntries(this.savedGame);
     const inspected = entries.find((entry) => entry.mapId === this.wallMapInspect);
