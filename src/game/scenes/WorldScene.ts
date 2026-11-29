@@ -3455,7 +3455,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // the notice at the end of the boards, and his "Hush" was seated over the
     // very post a player has walked there to read (playtest, 14 Nov 2026).
     const clearOf = this.callKeepsClear();
-    const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...this.seatedCaptions]);
+    // A world handed in without its constructor (a test's) has no captions seated.
+    const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...(this.seatedCaptions ?? [])]);
     // And clear of the names on the screen, which are what LOOK is held to
     // read: "Daylight robbery." stood over the M of MILLBROOK CENTER (the
     // cynic's menu teardown, 28 Nov 2026, row 6). A bubble slid aside is still
