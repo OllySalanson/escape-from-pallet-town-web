@@ -118,11 +118,9 @@ export class ControlsScene extends Phaser.Scene {
     }
     const help = this.view === 'help';
     overlay.root.setAttribute('aria-label', help ? 'Help' : 'Settings');
-    // SETTINGS is five lines: drawn in the world's pixel. HELP is every key there is, and keeps the finer one.
-    overlay.root.classList.toggle('px-world', !help);
-    // Both stand on the wood floor: HELP a pane of cards, SETTINGS one board of
-    // five lines - which, drawn in the world's pixel, was a bigger sheet of white
-    // than it had been in the finer one (7% of the screen to 16%).
+    // SETTINGS and HELP are drawn in the one menu pixel: SETTINGS used to be in
+    // the world's, twice the size of HELP one click before (the cynic, row 3).
+    // Both stand on the wood floor: HELP a pane of cards, SETTINGS one board.
     overlay.root.classList.add('wood-floor');
     overlay.root.innerHTML = pixelScreen({
       title: help ? 'Help' : 'Settings',

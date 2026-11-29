@@ -151,9 +151,8 @@ export class PokedexScene extends Phaser.Scene implements ProvidesFeedbackContex
     }
     const { dex } = this.state;
     const page = this.openPage === null ? undefined : dexEntryBody(dex, this.openPage);
-    // One Pokémon's page is drawn in the world's pixel, its picture the size a
-    // Pokémon stands in a fight; the list is 151 tiles and keeps the finer one.
-    overlay.root.classList.toggle('px-world', page !== undefined);
+    // The list and a page are drawn in the one menu pixel: the page used to be
+    // in the world's, and ENTER on a kind doubled every letter (the cynic, row 3).
     if (page !== undefined) {
       overlay.root.innerHTML = pixelScreen({
         title: 'Pokédex',

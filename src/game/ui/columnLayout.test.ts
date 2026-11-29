@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { CARD_ROW_MENU_HEIGHT, TIGHT_MENU_HEIGHT, columnTracks, isLowRoom, isShortRoom, planColumns, roomFor } from './columnLayout';
+import { CARD_ROW_MENU_HEIGHT, TIGHT_MENU_HEIGHT, columnTracks, isLowRoom, isShallowRoom, isShortRoom, planColumns, roomFor } from './columnLayout';
 
 const GAP = 4;
 
@@ -153,5 +153,13 @@ describe('a screen too low for a row of cards', () => {
     for (let high = 200; high < 600; high += 1) {
       if (isShortRoom(high)) expect(isLowRoom(high)).toBe(true);
     }
+  });
+});
+
+describe("a screen shallower than a laptop's (the cynic's row 3)", () => {
+  it("is 1920x1080's at 3x, 320 high, and never a laptop's 360", () => {
+    expect(isShallowRoom(320)).toBe(true);
+    expect(isShallowRoom(340)).toBe(false);
+    expect(isShallowRoom(360)).toBe(false);
   });
 });

@@ -139,7 +139,7 @@ const aThing = (thing: string): string => (/^[AEIOU]/.test(thing) ? `an ${thing}
  */
 export function chestAsk(item: ItemDefinition, pokemon: Pokemon, question: string): string {
   return '<div class="chest-ask" data-ask role="dialog" aria-modal="true">'
-    + '<section class="px-window px-plate px-world chest-ask-window">'
+    + '<section class="px-window px-plate chest-ask-window">'
     + `<div class="chest-ask-pics">${itemIcon(item.id, item.displayName)}<span class="chest-ask-arrow" aria-hidden="true"></span>${pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)}</div>`
     + `<p class="chest-ask-words">${escapeAttribute(question)}</p>`
     + '<div class="chest-ask-buttons"><button type="button" class="px-window px-button is-primary" data-ask-yes>Yes</button><button type="button" class="px-window px-button" data-ask-no>No</button></div>'
@@ -248,7 +248,10 @@ function card(state: ChestPokemonState, entry: PickerEntry): string {
     }</span></div>`
     + `<div class="chest-card-figures">${pokemonCardFigures(pokemon)}</div>`
     + '</div>'
-    + `<footer class="chest-card-foot"><span class="chest-keys">${keys}</span><small class="team-card-where">${escapeAttribute(whereItIs(state, entry.id))}</small></footer>`
+    // Where it is, is the help line's own words ("Squirtle, level 8. Your
+    // partner, leading."): said again at the card's foot it was the same words
+    // twice, and at 3x it wrapped the keys under TO GIVE (the cynic's rows 3 and 17).
+    + `<footer class="chest-card-foot"><span class="chest-keys">${keys}</span></footer>`
     + '</section>';
 }
 

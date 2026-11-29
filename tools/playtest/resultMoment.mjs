@@ -108,7 +108,8 @@ const STAGE = `JSON.stringify((() => {
   const game = ${GAME};
   return {
     inPlace: stage.classList.contains('is-in-place') && game.textures.exists('raid-result-place'),
-    worldPixel: getComputedStyle(stage).getPropertyValue('--u').trim() === getComputedStyle(document.querySelector('#screens')).getPropertyValue('--world-px').trim(),
+    // One text size for every menu (the cynic's row 3): the stage in the menus' own pixel.
+    menuPixel: getComputedStyle(stage).getPropertyValue('--u').trim() === getComputedStyle(document.querySelector('#screens')).getPropertyValue('--px').trim(),
     mates: stage.querySelectorAll('.moment-mate').length,
     flights: stage.querySelectorAll('[data-stow-thing]').length,
     filled: stage.querySelectorAll('.moment-home-cell.is-in').length,
@@ -203,7 +204,7 @@ try {
     const stage = JSON.parse(await page.evaluate(STAGE));
     console.log(`       ${JSON.stringify(stage)}`);
     if (!stage.inPlace) fault('the stage does not stand in the place the raid got out of');
-    if (!stage.worldPixel) fault("the stage is not drawn in the world's pixel");
+    if (!stage.menuPixel) fault("the stage is not drawn in the menus' one pixel");
     if (stage.mates < report.team.length) fault(`only ${stage.mates} of the team are on the stage`);
     if (stage.filled !== stage.flights) fault(`${stage.flights} things flew and ${stage.filled} squares filled`);
     if (!stage.stowed || !stage.lidShut) fault('the chest was left open');
