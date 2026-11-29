@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { getSpeciesById } from '../pokemon/species';
+import type { MenuDrag } from '../ui/menuDrag';
+import { pickerDrag } from '../ui/pickerDrag';
 import { audioManager } from '../audio/AudioManager';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
@@ -103,6 +105,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
   private mode: GameCornerSceneData['mode'] = 'jump';
   private game_: RestoredGame | undefined;
   private status: string | undefined;
+  private pickDrag: MenuDrag | undefined;
   /** THE RUMOUR MILL's slip just bought, said in the bar. */
   private rumour: string | undefined;
   /** Who may jump, best first (`whoPlays.ts`), and which stands ready. */
@@ -586,6 +589,9 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
     root.querySelectorAll<HTMLButtonElement>('[data-jumper]').forEach((button) => {
       button.onclick = () => this.toggle(button.dataset.jumper ?? '', button);
     });
+    // A mouse drags a row onto the line-up instead (`ui/pickerDrag.ts`).
+    (this.pickDrag ??= pickerDrag({ many: true })).attach(root);
+    this.pickDrag.refresh();
     const play = root.querySelector<HTMLButtonElement>('[data-play]');
     if (play) {
       play.onclick = () => {
