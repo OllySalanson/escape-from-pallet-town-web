@@ -11,9 +11,10 @@ import {
   feedbackTabEdge,
   gameCoverClip,
   menuScaleFor,
+  MENU_ROOM_HEIGHT,
+  MENU_ROOM_WIDTH,
   MENU_LAYER_ID,
   MENU_MAX_WIDTH,
-  worldUnitFor,
   MENU_MIN_HEIGHT,
   MENU_MIN_WIDTH,
   MIN_MENU_SCALE,
@@ -69,8 +70,8 @@ describe('the menu screens are laid out against the window', () => {
       // coarser than the world and never under 2x.
       expect(menu.scale, label).toBe(menuScaleFor(canvas.zoom, canvas.width * canvas.zoom, canvas.height * canvas.zoom));
       expect(menu.scale, label).toBeLessThanOrEqual(canvas.zoom);
-      expect(menu.width, label).toBeGreaterThanOrEqual(560);
-      expect(menu.height, label).toBeGreaterThanOrEqual(384);
+      expect(menu.width, label).toBeGreaterThanOrEqual(MENU_ROOM_WIDTH);
+      expect(menu.height, label).toBeGreaterThanOrEqual(MENU_ROOM_HEIGHT);
     }
   });
 
@@ -78,8 +79,12 @@ describe('the menu screens are laid out against the window', () => {
     // At the world's own zoom a menu had 400x256 game pixels, and the bench
     // showed none of its box (25 Nov 2026).
     expect(computeMenuStage(1280, 800)).toEqual({ width: 600, height: 384, scale: 2 });
-    expect(computeMenuStage(1920, 1080)).toEqual({ width: 800, height: 512, scale: 2 });
-    expect(computeMenuStage(2560, 1440)).toEqual({ width: 800, height: 480, scale: 3 });
+    // A step up on a big screen (the cynic's row 3): at 2x 1920x1080's menus
+    // had letters half the world's, a small grid floating in an empty field.
+    expect(computeMenuStage(1920, 1080)).toEqual({ width: 532, height: 340, scale: 3 });
+    // Under the controls bar 1920x1080's game box is 1600x960, which holds it at 3x too.
+    expect(menuScaleFor(4, 1600, 960)).toBe(3);
+    expect(computeMenuStage(2560, 1440)).toEqual({ width: 600, height: 360, scale: 4 });
     expect(menuScaleFor(2, 800, 600)).toBe(2);
     expect(menuScaleFor(1, 400, 300)).toBe(1);
   });
@@ -248,46 +253,22 @@ describe('the menu screens are laid out against the window', () => {
   });
 });
 
-describe("a screen drawn in the world's pixel", () => {
-  it('is the canvas\'s zoom wherever the window is an ordinary one: bigger than the menus\' own', () => {
-    for (const [width, height] of [[1280, 800], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]]) {
-      const canvas = computeStage(width, height);
-      const menu = computeMenuStage(width, height);
-      const world = worldUnitFor(menu, canvas.zoom);
-      const label = `${width}x${height}`;
-      expect(world, label).toBe(canvas.zoom);
-      expect(world, label).toBeGreaterThan(menu.scale);
-      // And the smallest screen every screen is authored against still fits at it.
-      expect((menu.width * menu.scale) / world, label).toBeGreaterThanOrEqual(MENU_MIN_WIDTH);
-      expect((menu.height * menu.scale) / world, label).toBeGreaterThanOrEqual(MENU_MIN_HEIGHT);
+describe('one text size for every menu at a given window size (the cynic\'s row 3)', () => {
+  it('has no screen drawn in the world\'s own pixel: the `px-world` rule is gone from the stylesheet and every screen', () => {
+    const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    expect(stylesheet).not.toMatch(/\.px-world\b/);
+    expect(stylesheet).not.toContain('--world-px');
+    for (const file of ['../scenes/ControlsScene.ts', '../scenes/PokedexScene.ts', '../scenes/ExtractionScene.ts', '../ui/chestPokemonView.ts']) {
+      const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+      expect(source, file).not.toMatch(/['"]px-world['"]|class="[^"]*px-world/);
     }
   });
 
-  it('is the menus\' own pixel where the world\'s would not hold the smallest screen, is no bigger, or is not whole', () => {
-    expect(worldUnitFor({ width: 320, height: 240, scale: 2 }, 3)).toBe(2);
-    expect(worldUnitFor({ width: 600, height: 384, scale: 2 }, 2)).toBe(2);
-    expect(worldUnitFor({ width: 600, height: 384, scale: 2 }, 1)).toBe(2);
-    expect(worldUnitFor({ width: 600, height: 384, scale: 2 }, 2.5)).toBe(2);
-    expect(worldUnitFor({ width: 600, height: 384, scale: 2 }, undefined)).toBe(2);
-  });
-
-  it('is given to the layer beside its own pixel, for `px-world` to read', () => {
-    const canvas = computeStage(1280, 800);
+  it('gives the layer one pixel and nothing beside it', () => {
     const layer = fakeLayer();
-    applyMenuStage(layer as unknown as HTMLElement, 1280, 800, 1, undefined, canvas.zoom);
+    applyMenuStage(layer as unknown as HTMLElement, 1280, 800);
     expect(layer.style['--px']).toBe('2px');
-    expect(layer.style['--world-px']).toBe('3px');
-    expect(layer.style['--world-zoom']).toBe('3');
-    const without = fakeLayer();
-    applyMenuStage(without as unknown as HTMLElement, 1280, 800);
-    expect(without.style['--world-px']).toBe('2px');
-  });
-
-  it('is what the stylesheet draws a `px-world` screen or window in', () => {
-    const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
-    const rule = /\.pixel-ui\.px-world,\s*\.pixel-ui \.px-world \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
-    expect(rule).toContain('--u: var(--world-px, var(--px, 2px));');
-    expect(rule).toContain('font-size: calc(var(--u) * 12.5);');
+    expect(layer.style['--world-px']).toBeUndefined();
   });
 });
 

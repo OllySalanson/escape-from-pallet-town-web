@@ -301,7 +301,7 @@ describe('the result screen on a defeat', () => {
 
     expect(root.html).toContain('extraction-lost');
     expect(root.classes.has('wood-floor')).toBe(true);
-    expect(root.classes.has('px-world')).toBe(false);
+    expect(root.classes.has('is-moment')).toBe(false);
     expect(root.html).toContain('class="px-window extraction-verdict px-plate px-tone-risk"');
   });
 
@@ -672,12 +672,14 @@ describe('the defeat sequence across raids', () => {
     // No white bar under it: the way on stands on the stage.
     expect(root.html).not.toContain('confirm-bar');
     expect(root.html).toContain('class="moment-actions"');
-    expect([...root.classes]).toEqual(expect.arrayContaining(['pixel-ui', 'px-world', 'wood-floor']));
+    // In the menus' one pixel, as every screen is (the cynic's row 3), with its own short help strip.
+    expect([...root.classes]).toEqual(expect.arrayContaining(['pixel-ui', 'is-moment', 'wood-floor']));
+    expect(root.classes.has('px-world')).toBe(false);
 
-    // The full report is a list: it keeps the finer pixel, and stands on the wood floor too,
-    // with what happened said on a plate of paper, as every sentence on that floor is.
+    // The full report stands on the wood floor too, with what happened said on
+    // a plate of paper, as every sentence on that floor is.
     const full = open(report, true).root;
-    expect(full.classes.has('px-world')).toBe(false);
+    expect(full.classes.has('is-moment')).toBe(false);
     expect(full.classes.has('wood-floor')).toBe(true);
     expect(full.html).toContain('class="px-window extraction-verdict px-plate px-tone-primary"');
   });

@@ -120,11 +120,10 @@ describe('THE POKéDEX by keyboard', () => {
     expect(criesAsked).toHaveBeenCalledWith([25]);
   });
 
-  it('draws a page in the world\'s pixel and the list in the finer one', () => {
+  it('draws a page and the list in the one menu pixel (the cynic\'s row 3)', () => {
     const dex = pokedex();
-    expect(dex.overlay.root.classList.toggle).toHaveBeenLastCalledWith('px-world', false);
     dex.openEntry(25);
-    expect(dex.overlay.root.classList.toggle).toHaveBeenLastCalledWith('px-world', true);
+    expect(dex.overlay.root.classList.toggle).not.toHaveBeenCalledWith('px-world', expect.anything());
   });
 
   it('opens nothing for an empty ball, and says no', () => {

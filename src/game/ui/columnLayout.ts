@@ -140,6 +140,20 @@ export function isShortRoom(gamePixelsHigh: number): boolean {
  */
 export const CARD_ROW_MENU_HEIGHT = 396;
 
+/**
+ * Below this a screen is shallower than a laptop's (1280x800 at 2x, 360 high):
+ * 1920x1080's, at 3x since every menu has one text size (532x320; the cynic's
+ * menu teardown, 28 Nov 2026, row 3). A screen laid out for a laptop's height
+ * closes up there (`data-shallow`): Brock's card beside his room drops its
+ * tally, and THE CHEST's Pokémon card its NEXT LV.
+ */
+export const SHALLOW_MENU_HEIGHT = 340;
+
+/** Whether a screen is shallower than a laptop's (`data-shallow`). */
+export function isShallowRoom(gamePixelsHigh: number): boolean {
+  return gamePixelsHigh < SHALLOW_MENU_HEIGHT;
+}
+
 /** Whether a screen is too low for a row of cards over a band (`data-low`). */
 export function isLowRoom(gamePixelsHigh: number): boolean {
   return gamePixelsHigh < CARD_ROW_MENU_HEIGHT;

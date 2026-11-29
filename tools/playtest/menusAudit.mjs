@@ -6,8 +6,14 @@
 // `--fit` also asks each screen whether everything on it is inside it, for a
 // small-window pass: it names any card drawn past the foot or the side of the
 // screen's body, and any card that is not a list and holds more than it shows
-// (cut through, with no MORE strip to say so). It prints them and counts them;
+// (cut through, with no MORE strip to say so), anything standing out of the
+// foot of its own window, and any two of the screen's windows drawn over each
+// other. It prints them and counts them;
 // it does not fail the run, because a picture of the fault is the point.
+//
+// Every run reads each screen's game pixel and type size, and fails when two
+// screens differ: one text size for every menu at a window size (the cynic's
+// menu teardown, 28 Nov 2026, row 3; `docs/screens/one-text-size/`).
 //
 // Each screen is opened the way the harbour opens it (the base scene's own
 // opener, or a walk to its door), photographed, and the page reloaded, so one
@@ -50,6 +56,7 @@ const SPILLS = `JSON.stringify((() => {
   const clips = (node) => getComputedStyle(node).overflowY !== 'visible';
   const past = new Map();
   const cut = new Map();
+  const out = new Map();
   const worst = (map, key, by) => map.set(key, Math.max(map.get(key) ?? 0, by));
   for (const node of body.querySelectorAll('.px-window, .px-detail, .px-card, .px-row, .px-item-tile, button, strong, small, p, li, h2, h3')) {
     if (node.closest('[hidden]')) continue;
@@ -71,13 +78,49 @@ const SPILLS = `JSON.stringify((() => {
       const by = Math.round(Math.max(at.bottom - box.bottom, at.right - box.right, box.top - at.top, box.left - at.left));
       if (by > 1) worst(past, name(node), by);
     }
+
   }
+  // Something standing out of the foot of its own window, over whatever is
+  // under it - unless a box between them clips it (a list's rows below its fold).
+  for (const node of body.querySelectorAll('button, .px-window, p, small, strong')) {
+    const window = node.parentElement?.closest('.px-window');
+    if (!window || !body.contains(window) || node.closest('[hidden]')) continue;
+    let clipped = false;
+    for (let up = node.parentElement; up && up !== window; up = up.parentElement) clipped ||= clips(up);
+    if (clipped || clips(window)) continue;
+    const by = Math.round(node.getBoundingClientRect().bottom - window.getBoundingClientRect().bottom);
+    if (by > 3) worst(out, name(node) + ' out of ' + name(window), by);
+  }
+  // Two windows of the screen drawn over each other: the locker grown out of
+  // its place stood ROOM FOR A FIND over the bar under it at 1920x1080 (the
+  // cynic's row 3). A window inside another, or a pop-up over the screen, is not one.
+  const windows = [...body.querySelectorAll('.px-window')].filter((node) => {
+    if (node.closest('[hidden]') || node.getBoundingClientRect().width < 1) return false;
+    const up = node.parentElement?.closest('.px-window, [role="dialog"], [data-ask]');
+    return !up || !body.contains(up);
+  });
+  windows.forEach((a, i) => windows.slice(i + 1).forEach((b) => {
+    const p = a.getBoundingClientRect();
+    const q = b.getBoundingClientRect();
+    const across = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+    const down = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+    if (across > 3 && down > 3) worst(out, name(a) + ' and ' + name(b), Math.round(Math.min(across, down)));
+  }));
   return [
     ...[...past].map(([what, by]) => what + ' is ' + by + 'px past the screen'),
     ...[...cut].map(([what, by]) => 'something in ' + what + ' is cut by ' + by + 'px'),
+    ...[...out].map(([what, by]) => what + ': ' + by + 'px over'),
   ];
 })())`;
 let spills = 0;
+/** Each screen's game pixel and type size, which must be one at a window size (the cynic's row 3). */
+const sizes = new Map();
+const SIZE = `(() => {
+  const root = [...document.querySelectorAll('#screens .pixel-ui')].find((node) => node.getBoundingClientRect().width > 0);
+  if (!root) return null;
+  const style = getComputedStyle(root);
+  return style.getPropertyValue('--u').trim() + ' / ' + style.fontSize;
+})()`;
 
 const BASE = `${GAME}.scene.getScene('base')`;
 const open = (call) => async (page) => {
@@ -173,6 +216,8 @@ try {
       await sleep(1500);
       await page.screenshot(`${out}/${name}.png`);
       console.log(`shot ${name}`);
+      const size = await page.evaluate(SIZE);
+      if (size) sizes.set(name, size);
       if (FIT) {
         for (const spill of JSON.parse(await page.evaluate(SPILLS))) {
           spills += 1;
@@ -188,4 +233,14 @@ try {
   await browser.close();
 }
 console.log(`${failed} screens failed`);
+// One text size for every menu at a given window size: SETTINGS, a Pokédex
+// page and the result moment were drawn in the world's pixel, twice HELP's.
+const bySize = new Map();
+for (const [name, size] of sizes) bySize.set(size, [...(bySize.get(size) ?? []), name]);
+if (bySize.size > 1) {
+  console.log(`TEXT SIZES DIFFER at ${width}x${height}: ${[...bySize].map(([size, names]) => `${size}: ${names.join(', ')}`).join(' | ')}`);
+  process.exitCode = 1;
+} else if (bySize.size === 1) {
+  console.log(`one text size at ${width}x${height}: ${[...bySize.keys()][0]} on ${sizes.size} screens`);
+}
 if (FIT) console.log(`${spills} things not inside their screen at ${width}x${height}`);

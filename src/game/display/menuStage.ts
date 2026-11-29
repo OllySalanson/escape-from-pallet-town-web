@@ -6,8 +6,12 @@
  * On an ordinary window a menu stands in exactly the canvas's box - the same
  * place and size on the glass, so it is never wider or taller than the game -
  * drawn as fine as it takes to keep the room every screen was laid out for
- * (`menuScaleFor`): at 1280x800 the world is 3x and the menus 2x, 600x384 game
- * pixels; at 2560x1440 the world 6x and the menus 4x. `canvasMenu` is that rule. What follows is the
+ * (`menuScaleFor`): at 1280x800 the world is 3x and the menus 2x, 600x360 game
+ * pixels; at 1920x1080 the world 4x and the menus 3x, 532x320; at 2560x1440
+ * the world 6x and the menus 4x. Every screen is drawn at that one pixel: there
+ * is one text size for every menu at a given window size (the cynic's menu
+ * teardown, 28 Nov 2026, row 3 - Olly's pick, replacing the 26 Nov `px-world`
+ * mix, under which SETTINGS was drawn twice the size of HELP one click before). `canvasMenu` is that rule. What follows is the
  * rule it replaced, kept for the two cases the canvas box cannot serve: a touch
  * screen, whose room the pad hands out (`touchLayout.ts`), and a window where
  * the canvas runs under the FEEDBACK tab's strip.
@@ -135,26 +139,29 @@ export interface MenuStage {
 }
 
 /**
+ * The room a menu in the canvas's box keeps, in game pixels: about a laptop's
+ * (1280x800 at 2x, 600x360). 1920x1080's box, 1600x960 under the controls
+ * bar, holds it at 3x (532x320), so a big screen's menus are a step bigger
+ * rather than a small grid floating in an empty field; 1280x800's 1200x720
+ * does not hold it at 3x (400x240), so a laptop keeps its rows. At 560x384 a
+ * 1920x1080 window was drawn at 2x, with letters half the world's (row 3).
+ */
+export const MENU_ROOM_WIDTH = 520;
+export const MENU_ROOM_HEIGHT = 320;
+
+/**
  * The menus' scale in the canvas's box: the largest whole multiple, no bigger
- * than the world's zoom, at which the box still holds a `MENU_STEP_WIDTH` x
- * `MENU_ROOM_HEIGHT` screen - the room every screen was laid out for - and
- * never under 2x, where the face is hard to read. One step
- * finer than the world was not enough on a big window: at 1920x1080 (world 4x,
- * menus 3x) the bench showed none of its box. A phone's fractional zoom (whole
+ * than the world's zoom, at which the box still holds a `MENU_ROOM_WIDTH` x
+ * `MENU_ROOM_HEIGHT` screen - the room every screen is laid out for - and never
+ * under 2x, where the face is hard to read. A phone's fractional zoom (whole
  * device pixels) is the world's own.
  */
-/**
- * How many game pixels down a menu in the canvas's box keeps: a laptop's
- * (1280x800 at 2x). At 360 - `MENU_STEP_HEIGHT` - the bench showed none of its
- * box at 2560x1440.
- */
-export const MENU_ROOM_HEIGHT = 384;
 
 export function menuScaleFor(zoom: number, boxWidth: number, boxHeight: number): number {
   if (!Number.isInteger(zoom) || zoom <= MIN_MENU_SCALE) {
     return zoom;
   }
-  const roomy = Math.min(Math.floor(boxWidth / MENU_STEP_WIDTH), Math.floor(boxHeight / MENU_ROOM_HEIGHT));
+  const roomy = Math.min(Math.floor(boxWidth / MENU_ROOM_WIDTH), Math.floor(boxHeight / MENU_ROOM_HEIGHT));
   return clamp(roomy, MIN_MENU_SCALE, zoom);
 }
 
@@ -285,28 +292,6 @@ export function computeMenuStage(
 }
 
 /**
- * The world's own pixel, in CSS pixels, for a screen that is drawn in it
- * (`px-world` in the stylesheet): the canvas's zoom, so a screen's lines,
- * letters and pictures are the size the world's are and not two thirds of it.
- *
- * The world is drawn bigger than the menus wherever the window allows it -
- * 3x against 2x at 1280x800, 4x against 2x at 1920x1080 - because the menus
- * were given the finer pixel to buy rows. A screen that has few things on it
- * gives the rows back. It is the menu's own pixel instead wherever the layer
- * could not hold the smallest screen at the world's (a phone, a window the
- * touch pad has taken its share of), or the zoom is not a whole number, and it
- * is never smaller than the menu's.
- */
-export function worldUnitFor(stage: MenuStage, worldZoom: number | undefined): number {
-  if (worldZoom === undefined || !Number.isInteger(worldZoom) || worldZoom <= stage.scale) {
-    return stage.scale;
-  }
-  const across = (stage.width * stage.scale) / worldZoom;
-  const down = (stage.height * stage.scale) / worldZoom;
-  return across >= MENU_MIN_WIDTH && down >= MENU_MIN_HEIGHT ? worldZoom : stage.scale;
-}
-
-/**
  * Sizes and places the layer the DOM screens live in, on whole pixels.
  *
  * Nothing here touches the canvas or the element it sits in: the two boxes are
@@ -320,7 +305,6 @@ export function applyMenuStage(
   viewportHeight: number,
   devicePixelRatio = 1,
   given?: MenuRoom,
-  worldZoom?: number,
 ): MenuStage {
   const stage = computeMenuStage(viewportWidth, viewportHeight, devicePixelRatio, given);
   if (layer) {
@@ -342,10 +326,6 @@ export function applyMenuStage(
     // The same number without its unit, for the one thing a length cannot do:
     // scale a sprite of unknown size by exactly the scale, with no resampling.
     layer.style.setProperty('--zoom', `${stage.scale}`);
-    // The world's pixel, for a screen drawn in it (`worldUnitFor`).
-    const world = worldUnitFor(stage, worldZoom);
-    layer.style.setProperty('--world-px', `${world}px`);
-    layer.style.setProperty('--world-zoom', `${world}`);
   }
   return stage;
 }

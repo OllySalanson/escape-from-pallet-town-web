@@ -357,12 +357,13 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * Every account this screen gives stands on the wood floor (`wood-floor`):
-   * the moment, the full report, a lost raid's, a raid settled elsewhere. The
-   * moment alone is a scene in the world's own pixel (`px-world`); the others
-   * are lists, and keep the finer one.
+   * the moment, the full report, a lost raid's, a raid settled elsewhere. All
+   * of them in the menus' one pixel: the moment was drawn in the world's own
+   * (`px-world`) until one text size for every menu (the cynic's row 3). It
+   * keeps a short help strip of its own (`is-moment`).
    */
   private dressForWhatIsShown(): void {
-    this.overlay.root.classList.toggle('px-world', this.momentToShow() !== null);
+    this.overlay.root.classList.toggle('is-moment', this.momentToShow() !== null);
     this.overlay.root.classList.add('wood-floor');
   }
 

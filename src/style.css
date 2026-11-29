@@ -2409,20 +2409,6 @@ body.touch-play .feedback-tab {
   cursor: default;
   user-select: none;
 }
-/* A screen, or one window of a screen, drawn in the world's own pixel
-   (`worldUnitFor` in `display/menuStage.ts`; the menu study's third cause,
-   `docs/screens/wood-floor/`): its lines, its letters and its pictures are then
-   the size the world's are, not two thirds of it, and it holds as little as a
-   FireRed screen does. For a screen with few things on it - a setting, a
-   question, one Pokémon's page; a list keeps the finer pixel, which is what
-   buys its rows. Everything inside goes on measuring in `--u`. */
-.pixel-ui.px-world,
-.pixel-ui .px-world {
-  --u: var(--world-px, var(--px, 2px));
-  --zoom: var(--world-zoom, 2);
-  font-size: calc(var(--u) * 12.5);
-  line-height: calc(var(--u) * 12);
-}
 /* Resets are `:where()`, so they weigh nothing and any class below can undo one
    without an arms race of specificity. */
 .pixel-ui :where(h1, h2, h3, p, ol, ul, dl) {
@@ -4226,10 +4212,9 @@ body.touch-play .feedback-tab {
    out, the raid pack and the chest at home. The deed is in big gold words; the
    finds fly from the pack into the chest one by one and fill the squares under
    it; the money counts up; each of the team's bars fills with what it earned;
-   and the next thing comes in as a card beside the way on. It is drawn in the
-   world's own pixel (`px-world`) on the wood floor's colours, so a Pokémon on
-   it is the size one stands in a fight and nothing on it is white but a plate
-   of words. The captain, 26 Nov 2026, of the white card and then of the dark
+   and the next thing comes in as a card beside the way on. It is drawn on the
+   wood floor's colours, in the menus' one pixel like every other screen, so
+   nothing on it is white but a plate of words. The captain, 26 Nov 2026, of the white card and then of the dark
    stage that replaced it: "It's so white after you come out of the game", and
    "I do like that animation ... We still need to improve on the overall
    screen". The ledger is one key away. */
@@ -4262,7 +4247,7 @@ body.touch-play .feedback-tab {
 /* Its help strip is as tall as what it says: the keys, and a note over them
    only when there is one. The two lines every other screen keeps empty for the
    thing under the cursor are a fifth of this one, and nothing here is asked. */
-.menu-overlay.pixel-ui.extraction-menu.px-world .px-help.has-keys {
+.menu-overlay.pixel-ui.extraction-menu.is-moment .px-help.has-keys {
   height: auto;
   padding-bottom: var(--u);
 }
@@ -9105,9 +9090,21 @@ body.touch-play .feedback-tab {
    pack draws it, a Pokémon's face, or a find's shape kept free for it. */
 :where(.pixel-ui) .things-locker-body {
   display: grid;
+  /* The squares across the top; the count and ROOM FOR A FIND side by side
+     under them. Stacked, the button stood out of the card's foot over the bar
+     under it at 3x (1920x1080, one text size for every menu: the cynic's row 3). */
+  grid-template-columns: auto auto;
+  justify-content: center;
   justify-items: center;
+  align-items: center;
   gap: calc(var(--u) * 3);
   padding: 0 0 calc(var(--u) * 2);
+}
+:where(.pixel-ui) .things-locker-body > .things-locker-grid {
+  grid-column: 1 / -1;
+}
+:where(.pixel-ui) .things-locker-body > .things-kept {
+  width: auto;
 }
 /* ROOM FOR A FIND, on the locker card: the list of finds it can keep room
    for, beside the locker's own squares. */
@@ -9143,26 +9140,22 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .things-kept {
   margin: 0;
-  /* Two lines under the squares, never a word a line: at 1280x800 three lines
-     stood ROOM FOR A FIND over the card's own foot. */
   width: calc(var(--u) * 60);
   text-align: center;
   text-transform: uppercase;
   color: var(--safe-ink);
 }
-/* The locker's heading says KEPT only where its body has no room to (below). */
-:where(.pixel-ui) .things-kept-note {
-  display: none;
-}
+/* The locker's heading says KEPT, as the chest's says SAFE and the pack's LOST
+   ON A WIPE, and under its squares is the count alone. KEPT ON A WIPE under
+   them broke as KEPT ON A / WIPE in its narrow column, and at 3x (1920x1080,
+   one text size for every menu) stood ROOM FOR A FIND out of the card's foot
+   over the bar under it (the cynic's rows 3 and 18). */
 /* A small window's locker card is as short as the pack's beside it, three
    squares deep, and its squares, its count, KEPT ON A WIPE and ROOM FOR A FIND
    stacked were twice that: the button stood out of the card's foot, over the
    bar under it (800x600). There the heading says KEPT, as the chest's says
    SAFE and the pack's LOST ON A WIPE; the count is under the squares; and the
    button stands beside them. */
-.pixel-ui.things-menu[data-room='tight'] .things-kept-note {
-  display: flex;
-}
 .pixel-ui.things-menu[data-room='tight'] .things-locker-body {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -9172,10 +9165,6 @@ body.touch-play .feedback-tab {
 .pixel-ui.things-menu[data-room='tight'] .things-kept {
   grid-column: 1;
   width: auto;
-}
-/* The count alone: the words are the heading's. */
-.pixel-ui.things-menu[data-room='tight'] .things-kept-words {
-  display: none;
 }
 .pixel-ui.things-menu[data-room='tight'] .things-kept > .things-count {
   margin: 0 auto;
@@ -10291,6 +10280,14 @@ body.touch-play .feedback-tab {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
 }
+/* Every window: the seven builds in one row. In 1920x1080's 532 across at 3x
+   (one text size for every menu, the cynic's row 3) seventy-six a card made
+   two rows, and the card beside Brock's room kept its heading and one line. */
+:where(.pixel-ui) .workshop-skyline {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
 .pixel-ui:is([data-room='tight'], [data-short]) .ws-tally {
   display: none;
 }
@@ -10308,6 +10305,25 @@ body.touch-play .feedback-tab {
   padding: var(--u) calc(var(--u) * 2);
   white-space: normal;
   text-align: center;
+}
+/* A screen shallower than a laptop's (`data-shallow`: 1920x1080 at 3x) keeps
+   the card beside Brock's room to what the build does and the key that builds
+   it: the tally of how many are built went under the card's foot. */
+.pixel-ui:is([data-shallow]) .ws-tally {
+  display: none;
+}
+.pixel-ui:is([data-shallow]) .workshop-info {
+  padding: calc(var(--u) * 3);
+}
+.pixel-ui:is([data-shallow]) .shop-card {
+  gap: calc(var(--u) * 2);
+}
+/* And THE CHEST's Pokémon card gives up its NEXT LV, so its keys stand inside it. */
+.pixel-ui:is([data-shallow]) .chest-card-figures > .px-stat:last-of-type {
+  display: none;
+}
+.pixel-ui:is([data-shallow]) .chest-card-foot {
+  margin-top: var(--u);
 }
 /* And the card beside the room closes up, so the key that builds is whole. */
 .pixel-ui:is([data-room='tight'], [data-short]) :is(.trader-detail-card, .workshop-info) {
@@ -12283,10 +12299,6 @@ body.touch-play .feedback-tab {
   display: flex;
   gap: calc(var(--u) * 3);
   flex-wrap: wrap;
-}
-:where(.pixel-ui) .chest-card-foot .team-card-where {
-  margin-left: auto;
-  white-space: nowrap;
 }
 :where(.pixel-ui) .chest-key {
   appearance: none;

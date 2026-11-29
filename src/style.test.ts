@@ -103,8 +103,6 @@ describe('the pixel-ui stylesheet', () => {
     const lengths = pixelUiRules
       // ...on a screen's root and on the controls bar's, which has a pixel of its own.
       .replaceAll('--u: var(--px, 2px);', '')
-      // ...and on one drawn in the world's pixel, which falls back the same way.
-      .replaceAll('--u: var(--world-px, var(--px, 2px));', '')
       .match(/\b\d*\.?\d+(?:px|vw|vh|cqw|cqh|em|rem|ch)\b/g);
     expect(lengths ?? []).toEqual([]);
   });
@@ -870,12 +868,9 @@ describe('a small window', () => {
     expect(areas).toContain("grid-template-areas: 'team team locker' 'stash pack pack' 'hand hand hand';");
   });
 
-  it("stands ROOM FOR A FIND beside the locker's squares, and says KEPT in its heading", () => {
+  it("stands ROOM FOR A FIND beside the locker's squares in a small window", () => {
     const tight = ".pixel-ui.things-menu[data-room='tight']";
     expect(body(`${tight} .things-locker-body`)).toContain('grid-template-columns: auto minmax(0, 1fr);');
-    expect(body(`${tight} .things-kept-note`)).toContain('display: flex;');
-    expect(body(`${tight} .things-kept-words`)).toContain('display: none;');
-    expect(body(':where(.pixel-ui) .things-kept-note')).toContain('display: none;');
   });
 
   it('keeps every card of HELP whole inside its pane, which scrolls', () => {

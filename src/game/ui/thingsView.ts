@@ -407,7 +407,7 @@ function lockerCard(view: ThingsScreen): string {
     '',
   )}Locker</span><small class="things-kept-note">Kept</small></header><div class="things-locker-body">${grid}<p class="things-kept"><b class="things-count" aria-label="${view.locker.used} of ${
     view.locker.total
-  } squares">${view.locker.used}/${view.locker.total}</b> <span class="things-kept-words">Kept on a wipe</span></p>${
+  } squares">${view.locker.used}/${view.locker.total}</b></p>${
     view.findRoom ? '<button type="button" class="px-window px-button things-find-open" data-find-open tabindex="-1">Room for a find</button>' : ''
   }</div></section>`;
 }
