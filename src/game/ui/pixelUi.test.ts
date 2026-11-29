@@ -69,6 +69,13 @@ describe('pixelScreen', () => {
     expect(withStatus).toContain('data-help-text');
   });
 
+  it('draws the strip as the keys line alone for a screen that says its help in a card of its own', () => {
+    // YOUR THINGS: two lines kept for help it never had were the chest's second row at 800x600 (the cynic's row 18).
+    const keysOnly = pixelScreen({ title: 'Your things', body: '<main></main>', hints: 'ESC back', keysOnly: true });
+    expect(keysOnly).toContain('<p class="px-help has-keys is-keys-only"><span class="px-keys"');
+    expect(keysOnly).not.toContain('data-help-text');
+  });
+
   it('takes a status line down in place, leaving the help text it stood over', () => {
     const classes = new Set(['px-help', 'has-status']);
     const line = {

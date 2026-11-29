@@ -126,6 +126,14 @@ try {
     const edge = menu.querySelector('.things-layout').getBoundingClientRect();
     const out = [];
     if (scroll.scrollWidth > scroll.clientWidth) out.push('the stash is cut off at the side');
+    // Its tabs and their Q and E whole: with the Ranger pack beside it the strip
+    // ran off the card's side at 800x600, E and all.
+    const strip = menu.querySelector('.things-tab-strip');
+    if (strip && strip.scrollWidth > strip.clientWidth + 1) out.push('the pocket tabs run ' + (strip.scrollWidth - strip.clientWidth) + 'px off the side');
+    // Two whole rows of the chest's squares at least, at any size: at 800x600
+    // it was one row and a sliver, cut through by its MORE strip (the cynic's row 18).
+    const square = scroll.querySelector('.px-grid-block')?.getBoundingClientRect().height ?? 0;
+    if (square > 0 && scroll.clientHeight < square * 2) out.push('the chest shows ' + (scroll.clientHeight / square).toFixed(1) + ' rows');
     for (const card of menu.querySelectorAll('.things-team, .things-pack, .things-locker, .things-hand')) {
       const box = card.getBoundingClientRect();
       if (box.right > edge.right + 1 || box.bottom > edge.bottom + 1) out.push(card.className + ' spills out');
@@ -136,7 +144,7 @@ try {
   // Every pocket is a tab over the stash grid (`ui/thingsView.ts`), ALL first.
   const headings = await page.evaluate(`[...document.querySelectorAll('#screens .things-menu .things-tab')].map((h) => h.textContent)`);
   console.log(`pockets: ${headings.join(', ')}`);
-  for (const pocket of ['All', 'Balls', 'Discs', 'Stones', 'Tools', 'Packs', 'Found']) {
+  for (const pocket of ['All', 'Balls', 'Training', 'Tools', 'Salvage']) {
     if (!headings.includes(pocket)) fail(`no ${pocket} pocket`);
   }
   // The medicine is all in the pack already (the rack packs it by default), so
@@ -180,6 +188,9 @@ try {
   await wait(200);
   const card = await page.evaluate(`document.querySelector('#screens .things-menu [data-hand-card]')?.textContent ?? ''`);
   if (!/Home only/i.test(card) || /Put in the pack/i.test(card)) fail(`a cable coil's card says "${card}"`);
+  // The strip under the screen is the keys line alone: the card says the rest
+  // (the cynic's row 18; what a key said is on the card, after the evolution below).
+  if (await page.evaluate(`Boolean(document.querySelector('#screens .things-menu .px-help [data-help-text]'))`)) fail('the keys strip keeps two lines of help');
   if (await page.evaluate(`Boolean(document.querySelector('#screens .things-menu [data-grid="pack"] [data-grid-piece$=":cable-coil"]'))`)) {
     fail('a cable coil went in the pack');
   }
@@ -235,8 +246,10 @@ try {
   await wait(1200);
   await press('Enter');
   await until(`!document.querySelector('#screens [data-evolve-moment]') && ${thingsUp}`, 'the list again after the evolution');
-  const after = await page.evaluate(`document.querySelector('#screens .things-menu .px-status-line')?.textContent ?? ''`);
-  if (!/Raichu/.test(after)) fail(`the list says "${after}" after the evolution`);
+  const after = await page.evaluate(`document.querySelector('#screens .things-menu [data-hand-card] .px-status-line')?.textContent ?? ''`);
+  if (!/Raichu/.test(after)) fail(`the card says "${after}" after the evolution`);
+  console.log(`after the evolution the card says "${after}"`);
+  await shoot('06b-said-on-the-card');
   await closeThings('the yard');
 
   // Every room.

@@ -2691,6 +2691,9 @@ body.touch-play .feedback-tab {
   display: flex;
   flex-direction: column;
 }
+:where(.pixel-ui) .px-help.is-keys-only {
+  height: auto;
+}
 :where(.pixel-ui) .px-help.has-keys [data-help-text],
 :where(.pixel-ui) .px-help.has-keys .px-status-line {
   max-height: calc(var(--u) * 24);
@@ -8880,9 +8883,11 @@ body.touch-play .feedback-tab {
 }
 
 /* Home: its name over it, then the pocket tabs on a strip of their own, ALL
-   first, the lit one gold. */
+   first, the lit one gold. Seven pockets beside the Ranger pack at 800x600 ran
+   off the card's side, E and all: they go on to a second line instead. */
 :where(.pixel-ui) .things-tab-strip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   min-width: 0;
   overflow: hidden;
@@ -9262,6 +9267,14 @@ body.touch-play .feedback-tab {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+/* What was just said about the thing (`ThingsScene.handSaid`), in its
+   description's place and in the card's own ink, until the cursor moves on. */
+.pixel-ui .things-hand-words.has-status > small:not(.px-status-line) {
+  display: none;
+}
+.pixel-ui .things-hand-words > .px-status-line {
+  color: var(--ink);
 }
 :where(.pixel-ui) .things-home-tag {
   display: inline-flex;
