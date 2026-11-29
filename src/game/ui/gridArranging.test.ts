@@ -154,6 +154,22 @@ describe('a container a mouse only drags', () => {
     expect(commits).toEqual([]);
   });
 
+  it('turns the piece being dragged a quarter a wheel notch, and leaves the wheel alone with nothing carried', () => {
+    const { arranging, grid, root, at, placed } = setUp('mouse');
+    let prevented = 0;
+    const notch = { deltaY: 100, preventDefault: () => (prevented += 1) };
+    root.fire('wheel', notch);
+    expect(prevented).toBe(0);
+    const from = placed('a')!;
+    grid.fire('pointerdown', at(from.x, from.y));
+    grid.fire('pointermove', at(2, 3));
+    root.fire('wheel', notch);
+    expect(arranging.held?.rotated).toBe(true);
+    root.fire('wheel', { ...notch, deltaY: -100 });
+    expect(arranging.held?.rotated).toBe(false);
+    expect(prevented).toBe(2);
+  });
+
   it('takes nothing out on a right-click', () => {
     let removed = 0;
     const { grid, at } = setUp('mouse');

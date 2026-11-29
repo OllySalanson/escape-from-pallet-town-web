@@ -28,7 +28,8 @@ import {
  * Everything is operable with no mouse. A block is a button, so the cursor
  * reaches it the way it reaches every other control; ENTER takes it and puts it
  * down, the arrow keys carry it a square at a time, R turns it and ESC puts it
- * back. The pointer does the same thing by dragging, and a drag and a click are
+ * back. The pointer does the same thing by dragging, and the wheel turns a piece
+ * while it is carried, a notch a quarter turn, as R does, and a drag and a click are
  * the same gesture with a threshold between them, so click-carry-click works as
  * well as press-drag-release.
  */
@@ -159,6 +160,8 @@ export class GridArranging {
   private mousePress = false;
   /** Screens whose release anywhere has been wired, so a re-render wires none twice. */
   private readonly wiredRoots = new WeakSet<object>();
+  /** Screens whose wheel has been wired, so a re-render wires none twice. */
+  private readonly wheelRoots = new WeakSet<object>();
 
   public constructor(host: GridArrangingHost) {
     this.host = host;
@@ -206,6 +209,12 @@ export class GridArranging {
 
   /** Wires every arrangeable container in a freshly rendered screen. */
   public attach(root: ParentNode): void {
+    if (!this.wheelRoots.has(root)) {
+      // On the screen rather than each container: a carried piece is often
+      // over the gap between two, and the wheel must turn it there too.
+      this.wheelRoots.add(root);
+      root.addEventListener('wheel', (event) => this.onWheel(event as WheelEvent), { passive: false });
+    }
     if (this.host.mouseDragOnly && !this.wiredRoots.has(root)) {
       // A drag let go off every container lands on nothing: it is finished
       // there too. The containers' own `pointerup` runs first and clears it.
@@ -257,6 +266,23 @@ export class GridArranging {
     }
     this.putDown();
     return true;
+  }
+
+  /**
+   * The wheel turns the piece in hand, one notch a quarter turn, exactly as R
+   * does; with nothing carried it is the page's to scroll, as it always was.
+   */
+  private onWheel(event: WheelEvent): void {
+    const held = this.heldPiece;
+    if (!held) {
+      return;
+    }
+    event.preventDefault();
+    if (event.deltaY === 0) {
+      return;
+    }
+    this.heldPiece = { ...held, rotated: !held.rotated };
+    this.host.redraw();
   }
 
   /** Turning a piece the cursor is merely resting on, with nothing carried. */

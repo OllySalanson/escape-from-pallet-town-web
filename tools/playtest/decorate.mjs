@@ -2,7 +2,8 @@
 // `src/game/base/decorateMode.ts`): into the house, H to pick it up, a pot plant
 // carried across the room with the keys, a doll out of the box and onto the
 // table, a mat that will not go on the door mat, a Surf Mat and a Snorlax doll
-// put down and turned with the pointer, the pot plant dragged with a real mouse
+// put down and turned with the pointer (and the doll turned again with the
+// wheel while it is dragged), the pot plant dragged with a real mouse
 // (the one mouse rule, 28 Nov 2026: a click picks nothing up, a release puts it
 // down, and a release where it will not go - or off the game - puts it back
 // with nothing left in hand), the controls bar whole, and H again to finish -
@@ -35,7 +36,7 @@ const state = () =>
       facing: live ? b.facing : null, hint: live ? b.hintShown : null,
       dialog: live && b.dialogBox.visible ? b.dialogBox.textObject.text : null,
       complete: live && b.dialogBox.visible ? b.dialogBox.isCurrentMessageComplete : false,
-      decorating: !!d, cursor: d ? d.state.cursor : null, held: d && d.state.held ? d.state.held : null,
+      decorating: !!d, cursor: d ? d.state.cursor : null, box: d ? d.state.boxIndex : null, held: d && d.state.held ? d.state.held : null,
       panel: d ? [d.title.text, d.status.text] : null,
       placed: live && b.place.room && b.place.room.home ? b.place.room.home.placed.map((p) => [p.id, p.room, p.x, p.y, p.facing]) : null }; })()`;
 const saved = () => `JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.homeLayout ?? null`;
@@ -261,6 +262,32 @@ try {
   await page.screenshot(`${out}/6-snorlax-turned.png`);
   await click({ x: 10, y: 6 });
   await expectStanding(['doll-143', 'bolthole', 10, 5, 1], 'the Snorlax doll, turned');
+
+  // The wheel turns a piece while it is dragged (the captain, 29 Nov 2026),
+  // and walks the box only when nothing is carried.
+  const wheel = async (tile, deltaY, buttons) => {
+    const at = await page.evaluate(tileOnPage(tile));
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: at.x, y: at.y, deltaX: 0, deltaY, button: buttons ? 'left' : 'none', buttons });
+    await sleep(220);
+  };
+  const boxBefore = (await now()).box;
+  await mouse('mouseMoved', { x: 10, y: 6 });
+  await mouse('mousePressed', { x: 10, y: 6 }, 'left');
+  await mouse('mouseMoved', { x: 9, y: 6 });
+  if ((await now()).held?.id !== 'doll-143') fail(`dragging the doll, the hand holds ${JSON.stringify((await now()).held)}`);
+  await wheel({ x: 9, y: 6 }, 100, 1);
+  const wheeled = await now();
+  if (wheeled.held?.facing === 1) fail('a wheel notch left the dragged doll facing as it was');
+  if (wheeled.box !== boxBefore) fail(`a wheel notch while dragging walked the box from ${boxBefore} to ${wheeled.box}`);
+  console.log(`the wheel turned the dragged doll from facing 1 to ${wheeled.held?.facing}`);
+  await page.screenshot(`${out}/6b-snorlax-wheeled.png`);
+  for (let notch = 0; notch < 4 && (await now()).held?.facing !== 1; notch += 1) await wheel({ x: 9, y: 6 }, 100, 1);
+  await mouse('mouseMoved', { x: 10, y: 6 });
+  await mouse('mouseReleased', { x: 10, y: 6 }, 'left');
+  await sleep(220);
+  await expectStanding(['doll-143', 'bolthole', 10, 5, 1], 'the Snorlax doll, wheeled round and put back');
+  await wheel({ x: 4, y: 4 }, 100, 0);
+  if ((await now()).box === boxBefore) fail('with nothing carried the wheel no longer walks the box');
 
   await press('KeyH');
   const done = await settle('done decorating', '!s.decorating');
