@@ -85,10 +85,12 @@ describe('the drawn window frame', () => {
 
     expect(dialogue).toContain('framedWindow: true');
     expect(dialogue).toContain('backgroundColor: UI.paper.value');
-    // The one plain window in the fight is the chosen card in the bag's list (#949):
-    // a chip inside the panel, not a window of its own.
-    expect(battle.match(/drawPixelWindow\(/g) ?? []).toHaveLength(1);
+    // The plain windows in the fight are the chosen card in the bag's list
+    // (#949) and the chosen slot on the party screen (#1067): each a chip
+    // inside its own window, not a window of its own.
+    expect(battle.match(/drawPixelWindow\(/g) ?? []).toHaveLength(2);
     expect(battle).toContain('drawPixelWindow(this.bagCard,');
+    expect(battle).toContain('drawPixelWindow(this.partySlotCard,');
     expect(dialogue).toContain('color: WINDOW_INK');
     // The 22px text inset only existed to clear the stretched texture's painted
     // edge, so it goes with the texture rather than living on as a magic number.
