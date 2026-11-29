@@ -87,10 +87,16 @@ export function addKeyedLine(
   const top = -Math.round(origin[1] * height);
   for (const part of parts) {
     if (part.cap) {
+      // The cap as tall as its own letters and a pixel each way, in the middle
+      // of the line: over the game the words are outlined, which makes them
+      // taller than a cap's letters, and a cap the whole line's height stood
+      // its letters at its top edge (the cynic's row 25, over POKéMON JUMP).
+      const capHeight = Math.min(height, Math.ceil(part.object.height) + 2);
+      const capTop = top + Math.round((height - capHeight) / 2);
       part.cap.fillStyle(style.capFill, 1);
-      part.cap.fillRect(left + part.at, top + 1, Math.ceil(part.object.width) + CAP_PAD * 2, height - 2);
+      part.cap.fillRect(left + part.at, capTop, Math.ceil(part.object.width) + CAP_PAD * 2, capHeight);
       container.add(part.cap);
-      part.object.setPosition(left + part.at + CAP_PAD, top);
+      part.object.setPosition(left + part.at + CAP_PAD, capTop + 1);
     } else {
       part.object.setPosition(left + part.at, top);
     }

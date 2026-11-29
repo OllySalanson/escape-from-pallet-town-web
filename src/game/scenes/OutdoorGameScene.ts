@@ -158,7 +158,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
     return undefined;
   }
 
-  /** Whether the list of who plays has another choice than the one standing ready: the plate and card name P only then. */
+  /** Whether the list of who plays has another choice than the one standing ready: the plate and card name TAB only then. */
   protected canPick(): boolean {
     return this.lineups.length > 1 || (this.course()?.levels.filter((level) => level.open).length ?? 0) > 1;
   }
@@ -390,7 +390,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
     });
   }
 
-  /** P: the game taken down and its list of who plays up, whoever stood ready chosen on it. */
+  /** TAB: the game taken down and its list of who plays up, whoever stood ready chosen on it. */
   protected openPicker(): void {
     if (this.phase === 'playing' || this.phase === 'choosing') return;
     this.tearDownStage();

@@ -16,12 +16,13 @@ import {
 } from './readyBeat';
 
 describe('the ready beat', () => {
-  it('starts on SPACE or ENTER, opens the list of who plays on P, and leaves on ESC', () => {
+  it('starts on SPACE or ENTER, opens the list of who plays on TAB, and leaves on ESC', () => {
     expect(readyKey(' ')).toEqual({ kind: 'go' });
     expect(readyKey('Enter')).toEqual({ kind: 'go' });
-    expect(readyKey('p')).toEqual({ kind: 'pick' });
-    // Caps Lock or not.
-    expect(readyKey('P')).toEqual({ kind: 'pick' });
+    expect(readyKey('Tab')).toEqual({ kind: 'pick' });
+    // P is YOUR TEAM everywhere else, and does nothing here (the cynic's row 25).
+    expect(readyKey('p')).toBeNull();
+    expect(readyKey('P')).toBeNull();
     expect(readyKey('Escape')).toEqual({ kind: 'leave' });
     expect(readyKey('Backspace')).toEqual({ kind: 'leave' });
   });

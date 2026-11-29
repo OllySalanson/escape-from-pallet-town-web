@@ -93,7 +93,7 @@ export interface PlateView {
 }
 
 /** The plate's and the card's words for the key that opens the list of who plays (`readyBeat.PICK_KEY`). */
-export const PICK_KEY_WORDS = '[P] who plays';
+export const PICK_KEY_WORDS = '[TAB] who plays';
 
 /**
  * A card's line of keys, each key a keycap (`ui/keyedLine.ts`; the cynic's
@@ -106,7 +106,7 @@ const keyed = (scene: Phaser.Scene, line: string, colour = WINDOW_INK): Phaser.G
 /**
  * The ready beat's plate: who plays, by their own party icons (bobbing, as
  * FireRed's party menu bobs them) and names, a star by one the game suits,
- * P's key when the list of who plays has another choice, and a bar under it
+ * TAB's key when the list of who plays has another choice, and a bar under it
  * running down to the start. It goes the moment play does.
  */
 export class ReadyPlate {
@@ -221,7 +221,7 @@ export interface ResultView {
   readonly tickets: number;
   /** What SPACE plays next, when it is not simply the same again: `race THE SANDS`. */
   readonly again?: string;
-  /** Whether P opens the list of who plays from here (`PlateView.canPick`). */
+  /** Whether TAB opens the list of who plays from here (`PlateView.canPick`). */
   readonly canPick: boolean;
 }
 
