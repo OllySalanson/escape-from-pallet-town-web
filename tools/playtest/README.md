@@ -666,6 +666,8 @@ and by ALT ENTER, in and out, at the first two sizes
 Shrinking a 3440-wide window straight to a phone left the headless page laid
 out for the wide one; take a phone picture in its own run.
 
+`chestTiles.mjs <test-mode build url> <dir> [--window=WxH] [--port=N] [--before]` opens THE CHEST's POKéMON tab with big Pokémon and stacks of berries and reads the picture: a level label or a count in view that is less than half its own plate's colour is drawn over, and a count outside its own square is out of place (`docs/screens/chest-tiles/`).
+
 `teamShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` photographs
 YOUR TEAM on a save of two dozen Pokémon, walks every slot and tile by arrow key,
 takes and leaves one by ENTER, and prints the glance measure the menu overhaul's
