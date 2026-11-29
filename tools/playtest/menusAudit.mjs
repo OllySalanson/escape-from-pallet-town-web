@@ -136,6 +136,21 @@ const LOOSE_KEYS = `(() => {
   return loose;
 })()`;
 let looseKeys = 0;
+/**
+ * A keys line that names ENTER or the arrows over a screen with nothing to
+ * choose - RAID WITH A FRIEND before a name, KNOCK with nobody housed (the
+ * cynic's row 15): a key offered that does nothing.
+ */
+const DEAD_KEYS = `(() => {
+  const layer = document.querySelector('#screens');
+  const line = layer?.querySelector('[data-keys]');
+  // ARROWS read scrolls a reading pane, which has no buttons and needs none.
+  if (!line || !/\\bENTER\\b|\\bARROWS (?:move|choose)\\b/.test(line.dataset.keys ?? '')) return null;
+  const body = layer.querySelector('.px-body');
+  const choices = body ? [...body.querySelectorAll('button, input, select, [tabindex="0"], canvas.px-fixture')].filter((node) => !node.closest('[hidden]') && node.getBoundingClientRect().width > 0 && !node.matches('[disabled]')) : [];
+  return choices.length === 0 ? line.dataset.keys : null;
+})()`;
+let deadKeys = 0;
 /** Each screen's game pixel and type size, which must be one at a window size (the cynic's row 3). */
 const sizes = new Map();
 const SIZE = `(() => {
@@ -241,6 +256,11 @@ try {
       console.log(`shot ${name}`);
       const size = await page.evaluate(SIZE);
       if (size) sizes.set(name, size);
+      const dead = await page.evaluate(DEAD_KEYS);
+      if (dead) {
+        deadKeys += 1;
+        console.log(`  DEAD KEYS ${name}: "${dead}" over a screen with nothing to choose`);
+      }
       for (const loose of await page.evaluate(LOOSE_KEYS)) {
         looseKeys += 1;
         console.log(`  LOOSE KEY ${name}: ${loose}`);
@@ -260,6 +280,10 @@ try {
   await browser.close();
 }
 console.log(`${failed} screens failed`);
+if (deadKeys > 0) {
+  console.log(`${deadKeys} screens offering keys with nothing to choose`);
+  process.exitCode = 1;
+}
 if (looseKeys > 0) {
   console.log(`${looseKeys} keys written as something other than a keycap`);
   process.exitCode = 1;
