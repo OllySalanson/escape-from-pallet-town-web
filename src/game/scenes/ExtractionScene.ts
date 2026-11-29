@@ -929,7 +929,9 @@ export class ExtractionScene extends Phaser.Scene {
       : '';
     return pixelWindow(
       report.contract?.complete
-        ? `<div class="px-list px-scroll" data-reads>${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">${escapeHtml(report.ledgerHeading)}</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
+        ? // Under the job and the experience, what came home: the pane's own
+          // heading is BANKED already, and said again here it was twice in one pane.
+          `<div class="px-list px-scroll" data-reads>${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">Brought home</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
         : `<div class="px-list px-scroll" data-reads>${rows || `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`}${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
       {
         className: 'extraction-ledger',
@@ -1074,13 +1076,10 @@ export class ExtractionScene extends Phaser.Scene {
     if (!this.report.saved) {
       return 'Could not save';
     }
-    if (this.report.outcome === 'WIPED') {
-      return 'Losses applied';
-    }
-    if (this.report.haulTier !== 'empty') {
-      return 'Banked';
-    }
-    return this.spentSupplies ? 'You came home lighter' : 'You came home whole';
+    // THIS RAID, over what it spent and who it beat: BANKED here was the third
+    // BANKED on the screen, and LOSSES APPLIED read oddly over "2 trainers
+    // beaten" (the cynic's row 20).
+    return 'This raid';
   }
 
   /** The result's keys line: OK goes on, and L opens the full report from the moment. */

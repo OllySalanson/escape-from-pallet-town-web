@@ -2544,6 +2544,12 @@ body.touch-play .feedback-tab {
   color: var(--bar-muted);
   margin-right: calc(var(--u) * 10);
 }
+:where(.pixel-ui) .px-place.is-alone {
+  margin-right: 0;
+}
+:where(.pixel-ui) .px-place.is-alone::after {
+  content: none;
+}
 /* A drawn chevron in red between the place and the screen's name, so THE DOCKS
    and THE HARBOUR BOUTIQUE read as where, then what. Drawn, because the face
    has no arrows. */
@@ -4223,6 +4229,22 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .extraction-layout > .extraction-verdict,
 :where(.pixel-ui) .extraction-layout > .confirm-bar {
   grid-column: 1 / -1;
+}
+/* In a small window the foot is one line - THIS RAID, what it spent, and the
+   way back - so the two lists over it have a row more each: at 800x600 they
+   showed one entry apiece over MORE (the cynic's row 20). */
+.pixel-ui:is([data-room='tight'], [data-short]) .extraction-layout > .confirm-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(var(--u) * 6);
+}
+.pixel-ui:is([data-room='tight'], [data-short]) .extraction-layout > .confirm-bar > .px-bar-head {
+  display: contents;
+}
+.pixel-ui:is([data-room='tight'], [data-short]) .extraction-layout > .confirm-bar > small {
+  grid-column: 2;
+  grid-row: 1;
 }
 :where(.pixel-ui) .extraction-layout > .extraction-ledger,
 :where(.pixel-ui) .extraction-layout > .extraction-gamble {

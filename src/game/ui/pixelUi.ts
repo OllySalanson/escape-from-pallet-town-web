@@ -174,8 +174,12 @@ export function pixelScreen(options: PixelScreenOptions): string {
   // The place and the screen's name are set apart by a margin, which a screen
   // reader (or anything reading the page's text) never hears: without a word
   // between them THE DOCKS and THE HARBOUR BOUTIQUE read as one run-together word.
+  // A place with no name after it (the raid result: EXTRACTED · MERE PATH) is
+  // the whole title, with no chevron pointing on at nothing (the cynic's row 20).
   const place = options.place
-    ? `<span class="px-place">${options.place}</span><span class="visually-hidden"> - </span>`
+    ? options.title
+      ? `<span class="px-place">${options.place}</span><span class="visually-hidden"> - </span>`
+      : `<span class="px-place is-alone">${options.place}</span>`
     : '';
   const aside = options.money !== undefined
     ? moneyBox(options.money)

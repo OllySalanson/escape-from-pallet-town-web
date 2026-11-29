@@ -141,6 +141,19 @@ try {
     console.log(`${name}: ${await page.evaluate(METRICS)}`);
     const back = await page.evaluate(`(() => { const r = document.querySelector('#screens [data-continue]').getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= innerWidth && r.width > 0; })()`);
     if (!back) throw new Error(`resultShots: the way back is off the ${name} screen`);
+    // Each list's first entry whole, clear of its MORE strip: at 800x600 they
+    // showed one entry apiece, cut through by MORE (the cynic's row 20).
+    const cut = await page.evaluate(`[...document.querySelectorAll('#screens :is(.extraction-ledger, .extraction-gamble) .px-scroll')].flatMap((list) => {
+      const row = list.querySelector('.px-row');
+      if (!row || list.scrollHeight <= list.clientHeight + 1) return [];
+      const strip = list.hasAttribute('data-more') ? parseFloat(getComputedStyle(list, '::after').height) || 0 : 0;
+      const by = Math.round(row.getBoundingClientRect().bottom - (list.getBoundingClientRect().bottom - strip));
+      return by > 1 ? [list.parentElement.className.split(' ').find((c) => c.startsWith('extraction-')) + ' ' + by + 'px'] : [];
+    })`);
+    if (cut.length > 0) throw new Error(`resultShots: on the ${name} screen the first entry is under MORE in ${cut.join(', ')}`);
+    // Its crumb is the whole title, with no chevron pointing on at nothing (row 20).
+    const chevron = await page.evaluate(`(() => { const place = document.querySelector('#screens .px-title .px-place'); return Boolean(place) && !place.parentElement.textContent.replace(place.textContent, '').trim() && getComputedStyle(place, '::after').content !== 'none'; })()`);
+    if (chevron) throw new Error(`resultShots: the ${name} title ends in a chevron pointing at nothing`);
   }
   console.log(`resultShots: every check passed${before ? ' (before)' : ''}`);
 } finally {
