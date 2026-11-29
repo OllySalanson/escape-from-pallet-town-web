@@ -18,8 +18,11 @@ import type { SignInTrouble } from '../maker/playerSignIn';
 /** The always-there tab on the edge of the screen. */
 export const FEEDBACK_TAB_LABEL = 'Feedback';
 
-/** The panel's name, in its title bar. */
-export const PANEL_TITLE = "Call Oak's Lab";
+/**
+ * The panel's name, in its title bar: the tab's own word, so the one thing has
+ * one name on the tab, the panel and the setting (the cynic's row 19).
+ */
+export const PANEL_TITLE = FEEDBACK_TAB_LABEL;
 
 /** Said once, small, beside the title: the game behind the panel is stopped. */
 export const PANEL_PAUSED = 'Game paused';

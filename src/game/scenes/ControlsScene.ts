@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { fullScreenOffered, isFullScreen, toggleFullScreen } from '../display/fullScreen';
+import { FULL_SCREEN_KEYS, fullScreenOffered, isFullScreen, toggleFullScreen } from '../display/fullScreen';
 import { mapTooltipsOn, setMapTooltips } from '../settings/mapTooltips';
 import { KEY_GUIDE, type KeyGuideGroup } from '../input/keyGuide';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -50,11 +50,16 @@ export interface SettingsState {
   readonly mapTooltips: boolean;
 }
 
-/** SETTINGS: what can be changed, each a row that says what it is set to now. */
+/**
+ * SETTINGS: what can be changed, each a row that says what it is set to now.
+ * Every row has a column for its keys, blank where it has none, so the names
+ * stand in one line: a row without a key started fifty pixels left of one
+ * with (the cynic's row 19).
+ */
 export function settingsBody(state: SettingsState): string {
-  const row = (attribute: string, cap: string, name: string, now: string, on: boolean, help: string): string =>
+  const row = (attribute: string, keys: string, name: string, now: string, on: boolean, help: string): string =>
     `<button class="px-row cs-setting" ${attribute} data-help="${escapeAttribute(help)}">`
-    + `<span class="cs-setting-name">${cap ? `<span class="cs-cap">${cap}</span>` : ''}${name}</span>`
+    + `<span class="cs-setting-name"><span class="cs-setting-keys">${keys ? keycaps(keys) : ''}</span>${name}</span>`
     + `<span class="cs-switch ${on ? 'is-on' : 'is-off'}">${now}</span></button>`;
   const rows = [
     row('data-sound', 'N', 'Sound', state.soundOn ? 'ON' : 'OFF', state.soundOn, state.soundOn ? 'Turn the sound off.' : 'Turn the sound on.'),
@@ -67,10 +72,11 @@ export function settingsBody(state: SettingsState): string {
       state.mapTooltips ? 'Names over the places as you walk up. L shows them whenever.' : 'Names only while L is held.',
     ),
     state.fullScreenOffered
-      ? row('data-full-screen', '', 'Full screen', state.fullScreen ? 'ON' : 'OFF', state.fullScreen, state.fullScreen ? 'Back to the window.' : 'Fill the whole screen.')
+      ? row('data-full-screen', FULL_SCREEN_KEYS, 'Full screen', state.fullScreen ? 'ON' : 'OFF', state.fullScreen, state.fullScreen ? 'Back to the window.' : 'Fill the whole screen.')
       : '',
-    row('data-feedback', 'F', 'Tell the lab what happened', 'OPEN', true, 'Write to the lab, with a picture of this moment.'),
-    row('data-show-help', '?', 'Every key', 'SHOW', true, 'Every key the game answers.'),
+    // One name for it, FEEDBACK, as its tab and its panel say. EVERY KEY is
+    // HELP, a button of its own beside this one, and is not repeated here.
+    row('data-feedback', 'F', 'Feedback', 'OPEN', true, 'Write to the lab, with a picture of this moment.'),
   ];
   return `<main class="px-body cs-settings">${pixelWindow(`<div class="px-list">${rows.join('')}</div>`)}</main>`;
 }
@@ -171,9 +177,6 @@ export class ControlsScene extends Phaser.Scene {
       const open = this.data_.openFeedback;
       this.close();
       open?.();
-    } else if (target.hasAttribute('data-show-help')) {
-      this.view = 'help';
-      this.render();
     }
   }
 
