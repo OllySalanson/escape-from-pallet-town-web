@@ -11057,7 +11057,36 @@ body.touch-play .feedback-tab {
   margin: calc(var(--u) * 4);
 }
 :where(.pixel-ui) .team-boxes .px-mon-tiles {
-  max-height: calc(var(--u) * 62);
+  /* One row and the MORE strip under it, until the screen is measured and
+     `fitChestList` (`ui/chestList.ts`) sets it to as many whole rows as fit. */
+  max-height: calc(var(--u) * (58 + 13));
+}
+/* The MORE strip's own band at the list's foot, while the list goes on below:
+   scrolled to the end, the last row rests on it rather than under a cut. */
+:where(.pixel-ui) .team-boxes .chest-list-foot {
+  display: none;
+  grid-column: 1 / -1;
+  height: calc(var(--u) * 13);
+}
+:where(.pixel-ui) .team-boxes .px-mon-tiles[data-overflows] > .chest-list-foot {
+  display: block;
+}
+/* Find in the heading's row, between IN THE CHEST and the count. */
+:where(.pixel-ui) .team-boxes > .px-heading > .picker-find {
+  position: static;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: calc(var(--u) * 140);
+  margin: 0 0 0 auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.pixel-ui .team-boxes > .px-heading .px-field {
+  height: calc(var(--u) * 12);
+  padding: 0 calc(var(--u) * 4);
+  line-height: calc(var(--u) * 12);
+  text-transform: none;
 }
 :where(.pixel-ui) .team-box-tile .px-mon-tile-line {
   display: flex;
@@ -11160,7 +11189,7 @@ body.touch-play .feedback-tab {
   min-height: 0;
   margin: 0;
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes > .px-heading {
+.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes > .px-heading > span {
   display: none;
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes .px-mon-tiles {

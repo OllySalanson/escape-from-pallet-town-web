@@ -670,8 +670,10 @@ out for the wide one; take a phone picture in its own run.
 YOUR TEAM on a save of two dozen Pokémon, walks every slot and tile by arrow key,
 takes and leaves one by ENTER, and prints the glance measure the menu overhaul's
 scorecards are made of - words in view, Pokémon in view, how much of the panel is
-picture (`docs/screens/menu-overhaul/`); `--before` drives a build of `main` from
-before a redraw, which has no card.
+picture (`docs/screens/menu-overhaul/`). It fails a tile of THE CHEST's list that the
+MORE strip or the list's foot cuts (`docs/screens/team-chest-rows/`). `--before` drives
+a build of `main` from before a redraw, which has no card, and only reports the
+chest's cut tiles.
 
 `teamPlatforms.mjs <test-mode build url> <dir> [--port=N] [--windows=800x600,1213x869] [--counts=1,4]`
 opens YOUR TEAM with one to six going in 800x600, 1024x768, 1213x869, 1280x800,

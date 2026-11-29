@@ -207,6 +207,10 @@ export function teamBody(state: TeamViewState): string {
     ...boxes.map((entry) => teamCard(entry, false, entry.id === state.partnerId, size)),
   ].join('');
   const stage = `<div class="team-stage"><div class="team-line" style="--stands:${Math.max(1, size)}">${stands}</div><div class="team-cards">${cards}</div></div>`;
-  const inBoxes = `<section class="px-window team-boxes"><header class="px-heading"><span>In the chest</span><small>${boxes.length}</small></header>${pickerFindField()}<div class="px-mon-tiles px-scroll">${tiles}</div></section>`;
+  // Find stands in the heading's own row rather than a row of its own, which
+  // at 1280x800 is what buys the list its second row of tiles; the band at the
+  // list's foot is the MORE strip's, so the strip covers no tile
+  // (`ui/chestList.ts`).
+  const inBoxes = `<section class="px-window team-boxes"><header class="px-heading"><span>In the chest</span>${pickerFindField()}<small>${boxes.length}</small></header><div class="px-mon-tiles px-scroll">${tiles}<span class="chest-list-foot" aria-hidden="true"></span></div></section>`;
   return `<main class="px-body team-layout">${stage}${inBoxes}</main>`;
 }
