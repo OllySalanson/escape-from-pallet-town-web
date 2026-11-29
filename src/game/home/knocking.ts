@@ -51,7 +51,9 @@ export function knockScreenMarkup(view: KnockView): string {
     place: 'The harbour',
     close: { attribute: 'data-knock-close' },
     body,
-    hints: view.kind === 'knocking' ? 'ESC stop knocking' : KNOCK_HINTS,
+    // ARROWS and ENTER only where there is a door to knock on: an empty list
+    // that said "ENTER knock" offered a key that did nothing (the cynic's row 15).
+    hints: view.kind === 'knocking' ? 'ESC stop knocking' : view.kind === 'houses' && view.houses.length > 0 ? KNOCK_HINTS : 'ESC back',
     ...(view.kind === 'houses' && view.status ? { status: view.status } : {}),
   });
 }

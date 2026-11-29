@@ -1411,6 +1411,8 @@ export class HubScene extends Phaser.Scene {
     // the line said ARROWS alone, and ArrowDown on a new save moved nothing
     // (the harbour critic tour, 26 Nov 2026).
     if (this.view === 'wallmap' && this.wallMapInspect) return 'ARROWS move · PG DN read on · ESC back';
+    // RAID WITH A FRIEND before a name is chosen has nothing to move to or choose (the cynic's row 15).
+    if (this.view === 'friend' && !this.friendScreenHasChoices()) return 'ESC back';
     return 'ARROWS move · ENTER choose · ESC back';
   }
 
@@ -1455,6 +1457,10 @@ export class HubScene extends Phaser.Scene {
                   ? this.workshopPartsAside()
                   : this.view === 'wallmap'
                   ? wallMapNote(this.savedGame)
+                  // A friend's room is about a friend, not the chest: its count of
+                  // Pokémon and kinds of item said nothing to it (the cynic's row 15).
+                  : this.view === 'friend'
+                  ? undefined
                   : this.view === 'daycare' || this.view === 'trades'
                     ? `${this.stashPokemon.filter((stored) => !awayOnRaid(this.savedGame).has(stored.id)).length} Pokémon at base`
                     // Kinds, as the Pokémon Center's own pane counts them:
@@ -1777,6 +1783,11 @@ export class HubScene extends Phaser.Scene {
       seen.add(insertion.mapId);
       return [{ mapId: insertion.mapId, name: worldMapName(insertion.mapId) }];
     });
+  }
+
+  /** Whether RAID WITH A FRIEND offers anything to choose: nothing before a name is chosen (`friendRoomView`). */
+  private friendScreenHasChoices(): boolean {
+    return Boolean(raidName());
   }
 
   private friendView(): string {
