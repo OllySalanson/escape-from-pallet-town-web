@@ -4,13 +4,17 @@
 // mid-stride - then changes back into the classic look at THE BOLTHOLE's
 // wardrobe and checks that a reload keeps what was worn.
 //
-//   node tools/playtest/boutique.mjs <test-mode build url> <out dir> [--look=champion-red] [--window=WxH]
+//   node tools/playtest/boutique.mjs <test-mode build url> <out dir> [--look=champion-red] [--window=WxH] [--port=N] [--before]
+//
+// It fails a word on the shop's or the wardrobe's screen cut off mid-word
+// (`clippedWords.mjs`); `--before` only reports it.
 //
 // It steps a paused loop, so it wants a test-mode build (`?testmode=pixels`
 // for pictures worth judging; `tools/playtest/README.md`, "Memory").
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
+import { clippedWords } from './clippedWords.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -79,6 +83,14 @@ try {
   await until(sceneIs('boutique'), 'the boutique');
   await wait(400);
   await shoot('01-shop');
+  // No word in the shop cut off mid-word: the mirror's OUTFIT card read
+  // "THE CLASSIC LO" (the cynic's row 6). Asked again of the try-on and the wardrobe.
+  const noCutWords = async (where) => {
+    const cut = await page.evaluate(clippedWords('#screens'));
+    console.log(`${where}: words cut ${cut.length ? cut.join(', ') : 'none'}`);
+    if (cut.length > 0 && !args.includes('--before')) fail(`${where} cuts ${cut.join(', ')}`);
+  };
+  await noCutWords('the shop');
   const shown = await page.evaluate(`document.querySelectorAll('.boutique-card').length`);
   console.log(`the shelves show ${shown} cards`);
 
@@ -154,6 +166,7 @@ try {
   await page.evaluate(`document.querySelector('[data-whole="${lookId}"]').click()`);
   await wait(200);
   await shoot('03-trying-on');
+  await noCutWords('the try-on');
   // PUT IT BACK takes the try-on off: the mirror goes back to what is worn.
   await page.evaluate(`document.querySelector('[data-put-back]').click()`);
   await wait(200);
@@ -212,6 +225,7 @@ try {
   await until(sceneIs('boutique'), 'the wardrobe');
   await wait(300);
   await shoot('06-wardrobe');
+  await noCutWords('the wardrobe');
   await page.evaluate(`document.querySelector('[data-classic]').click()`);
   await wait(100);
   await page.evaluate(`document.querySelector('[data-wear-it]').click()`);

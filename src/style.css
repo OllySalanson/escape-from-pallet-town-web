@@ -7900,18 +7900,32 @@ body.touch-play .feedback-tab {
   align-content: start;
   justify-items: end;
   margin-left: auto;
-  white-space: nowrap;
+  /* Never wider than the tile: dropped under the icons and still kept on one
+     line, the count ran out past the tile's edge as "+22 AT BAS" (the cynic's
+     menu teardown, 28 Nov 2026, row 6). It breaks between its words instead. */
+  min-width: 0;
+  max-width: 100%;
+  text-align: end;
+}
+:where(.pixel-ui) .rim-team-notes > .rim-note {
+  white-space: normal;
 }
 :where(.pixel-ui) .rim-mons {
   display: flex;
+  /* A team wider than its tile goes on to a second row rather than running
+     out past the tile's edge with its padlock and the count after it cut. */
+  flex-wrap: wrap;
   gap: calc(var(--u) * 2);
+  min-width: 0;
 }
 /* Room on its right for the padlock, which stands beside the icon rather than over the Pokémon. */
 :where(.pixel-ui) .rim-mon {
   position: relative;
   display: grid;
   justify-items: start;
-  padding-right: calc(var(--u) * 12);
+  /* The padlock's room: it stands from 28 to 37, past the icon's 32. Twelve
+     made two Pokémon 199 pixels in an 800x600 tile of 191 (the cynic, row 6). */
+  padding-right: calc(var(--u) * 6);
 }
 :where(.pixel-ui) .rim-mon-lock {
   position: absolute;
@@ -11773,9 +11787,11 @@ body.touch-play .feedback-tab {
   gap: calc(var(--u) * 2);
   margin-top: 0;
 }
-/* The mirror's slot cards are one line each - the part's name, cut short, and
-   its NEW or YOURS tag - so the four of them, the glass and the turning row
-   stand whole however short the screen. */
+/* The mirror's slot cards: the part's head strip and its name, which wraps
+   rather than being cut short - "THE CLASSIC LO" was a word cut off mid-word
+   on every screen the classic look was worn on (the cynic's menu teardown,
+   28 Nov 2026, row 6). A name is two lines at the most: the longest piece is
+   two words a line in the slot's width. */
 :where(.pixel-ui) .bq-slot {
   grid-template-columns: minmax(0, 1fr);
   padding-bottom: 0;
@@ -11789,8 +11805,8 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .bq-slot-name {
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   padding: var(--u) calc(var(--u) * 2);
 }
 :where(.pixel-ui) .bq-glass {

@@ -668,6 +668,10 @@ and by ALT ENTER, in and out, at the first two sizes
 Shrinking a 3440-wide window straight to a phone left the headless page laid
 out for the wide one; take a phone picture in its own run.
 
+`clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` and `rimCard.mjs` fail on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
+
+`lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
+
 `chestTiles.mjs <test-mode build url> <dir> [--window=WxH] [--port=N] [--before]` opens THE CHEST's POKéMON tab with big Pokémon and stacks of berries and reads the picture: a level label or a count in view that is less than half its own plate's colour is drawn over, and a count outside its own square is out of place (`docs/screens/chest-tiles/`).
 
 `teamShots.mjs <test-mode build url> <dir> [--window=WxH] [--before]` photographs
