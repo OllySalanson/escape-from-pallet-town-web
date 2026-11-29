@@ -137,16 +137,18 @@ export const tileMiddle = (tile: GridPosition): { readonly x: number; readonly y
 
 /**
  * Whether a tile of the map shows through the hole for somebody standing here:
- * inside the pit's opening, which slides with its own layer.
+ * inside the pit's opening, which slides with its own layer - further while
+ * somebody leans over the fence (`podiumAmount`, `hallCamera.ts`'s `deepened`).
  */
 export function showsThroughTheHole(
   mapTile: GridPosition,
   player: { readonly x: number; readonly y: number },
   frame: PitFrame,
+  podiumAmount: number = PODIUM_PARALLAX,
 ): boolean {
   const point = pitPointOf(mapTile, player, frame);
   const hole = podiumHole();
-  const shift = parallaxShift(PODIUM_PARALLAX, player);
+  const shift = parallaxShift(podiumAmount, player);
   const dx = (point.x - (hole.x + shift.x)) / hole.rx;
   const dy = (point.y - (hole.y + shift.y)) / hole.ry;
   return dx * dx + dy * dy < 1;

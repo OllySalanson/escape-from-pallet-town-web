@@ -27,6 +27,7 @@ import {
   podiumHole,
   type PitFrame,
 } from './arenaHall';
+import { deepened } from './hallCamera';
 import { windowLight, type WindowLight } from './homeClock';
 import { addSparsePicture } from './sparsePicture';
 import type { PortalSource } from './arenaPortalView';
@@ -103,6 +104,8 @@ import { openedDoors } from '../world/gates';
 import { marksOn, trailDots, type RaidMark } from '../world/raidMemory';
 import { PLAYER_BANNER_AT, PLAYER_BANNER_SIZE, paintPlayerBanner } from './arenaBouts';
 import { COINS_TO_WAKE_THE_EYES, COIN_PLINK_MS, coinAt } from './pitCoins';
+import { HALO_FRAME, HALO_SIZES, floorLight, haloSize, mistLeft, paintLandingHalos, sixteenthsTint, stoneLight } from './pitGlow';
+import { PitGlowView } from './pitGlowView';
 
 /**
  * THE RAID ARENA's pit and its fires, as the scene draws them: everything in
@@ -126,6 +129,8 @@ const SHADOW_DEPTH = TERRAIN_DEPTH - 0.885;
 const TOWN_LIGHT_DEPTH = TERRAIN_DEPTH - 0.884;
 const MEMORY_DEPTH = TERRAIN_DEPTH - 0.882;
 const LIGHT_DEPTH = TERRAIN_DEPTH - 0.88;
+/** The light round a way in, under the way in's own. */
+const HALO_DEPTH_UNDER_LIGHT = LIGHT_DEPTH - 0.0005;
 const LOOK_DEPTH = TERRAIN_DEPTH - 0.87;
 const MIST_DEPTH = TERRAIN_DEPTH - 0.85;
 const PODIUM_DEPTH = TERRAIN_DEPTH - 0.8;
@@ -152,6 +157,7 @@ const PAPER_DEPTH = CANOPY_BAND + 0.06;
 
 const floorTexture = (mapId: string): string => `arena-pit-floor-${mapId}`;
 const LIGHT_TEXTURE = 'arena-landing-light';
+const haloTexture = (light: WindowLight): string => `arena-landing-halo-${light}`;
 const LIFTING_TEXTURE = 'arena-lifting-cloud';
 const PODIUM_TEXTURE = 'arena-podium';
 const MIST_TEXTURE = 'arena-mist';
@@ -491,7 +497,12 @@ export class ArenaView {
   private readonly nameFrame: Phaser.GameObjects.Graphics;
   private readonly nameText: Phaser.GameObjects.Text;
   private nameShown = '';
-  private lights: { readonly landing: RimLanding; readonly image: Phaser.GameObjects.Image }[] = [];
+  private lights: { readonly landing: RimLanding; readonly image: Phaser.GameObjects.Image; readonly halo: Phaser.GameObjects.Image }[] = [];
+  /** The pit waking up as somebody comes to the rail (`pitGlow.ts`). */
+  private readonly glow: PitGlowView;
+  /** What the glow last lit the floor and the haze to, so each is told only when it changes. */
+  private floorLit = 16;
+  private mistLit = 1;
   private lightMs = 0;
   /** What the pit remembers (`world/raidMemory.ts`), laid on the floor, and the plate that says what a mark was. */
   private readonly memoryLayer: Phaser.GameObjects.Graphics;
@@ -508,6 +519,8 @@ export class ArenaView {
   private shareValue: RimShare;
   private aimedId: string | null = null;
   private lastPlayer = { x: 0, y: 0 };
+  /** How far over the fence the player is leaning (`leanOver`). */
+  private peekDepthValue = 0;
   /** The fire running round the hall from a jump (`ringOfFire.ts`), while it is. */
   private ringOfFire: { elapsedMs: number; readonly from: number } | null = null;
   /** The hour this visit is at: the clock is read when the hall is walked into, as a room's is. */
@@ -629,7 +642,15 @@ export class ArenaView {
     ensureTexture(scene, LOOK_TEXTURE, paintLookMark);
     this.look = (scene.add.image(0, 0, LOOK_TEXTURE).setDepth(LOOK_DEPTH).setVisible(false));
     ensureTexture(scene, LIGHT_TEXTURE, paintLandingLight);
+    ensureTexture(scene, haloTexture(this.light), () => paintLandingHalos(this.light));
+    const halos = scene.textures.get(haloTexture(this.light));
+    if (!halos.has('0')) {
+      for (let size = 0; size < HALO_SIZES; size += 1) {
+        halos.add(String(size), 0, size * HALO_FRAME, 0, HALO_FRAME, HALO_FRAME);
+      }
+    }
     this.placeLights(landings);
+    this.glow = new PitGlowView(scene, still, this.light);
     this.nameFrame = scene.add.graphics().setDepth(NAME_DEPTH).setVisible(false);
     this.nameText = scene.add
       .text(0, 0, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f7dd' })
@@ -820,7 +841,7 @@ export class ArenaView {
     // The camera's scroll as it stands now: its view is only worked out as it draws.
     const camera = this.scene.cameras.main;
     const hole = podiumHole();
-    const shift = parallaxShift(PODIUM_PARALLAX, this.lastPlayer);
+    const shift = this.podiumShift(this.lastPlayer);
     return { x: hole.x + shift.x - camera.scrollX, y: hole.y + shift.y - camera.scrollY, rx: hole.rx };
   }
 
@@ -885,6 +906,25 @@ export class ArenaView {
     this.lookingAtRim = looking;
   }
 
+  /**
+   * How far the player is leaning over the fence, from 0 to 1 (`hallCamera.ts`):
+   * the steps and the wall at their foot slide further apart the further in it
+   * is, as a shaft does to somebody looking down it. The floor and what is
+   * marked on it stay where they are, so a way in is under the same point.
+   */
+  public leanOver(depth: number): void {
+    this.peekDepthValue = depth;
+  }
+
+  /** How far the wall at the foot of the steps slides, for how far over the fence the player is leaning. */
+  private podiumAmount(): number {
+    return deepened(PODIUM_PARALLAX, this.peekDepthValue);
+  }
+
+  private podiumShift(player: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
+    return parallaxShift(this.podiumAmount(), player);
+  }
+
   /** Something is being read or chosen, and no torch crackles over it. */
   public hush(hushed: boolean): void {
     this.hushed = hushed;
@@ -900,7 +940,7 @@ export class ArenaView {
       for (const mark of marksOn(this.game.raidProgress.raidMemory, this.mapIdValue)) {
         const at = pitPointOf(mark, player, this.frameValue);
         const away = Math.hypot(at.x - player.x, at.y - player.y);
-        if (away < nearest && view.contains(at.x, at.y) && showsThroughTheHole(mark, player, this.frameValue)) {
+        if (away < nearest && view.contains(at.x, at.y) && showsThroughTheHole(mark, player, this.frameValue, this.podiumAmount())) {
           nearest = away;
           best = mark;
           point = at;
@@ -976,10 +1016,18 @@ export class ArenaView {
   }
 
   private placeLights(landings: readonly RimLanding[]): void {
-    this.lights.forEach((light) => light.image.destroy());
+    this.lights.forEach((light) => {
+      light.image.destroy();
+      light.halo.destroy();
+    });
     this.lights = landings.map((landing) => ({
       landing,
       image: this.scene.add.image(0, 0, LIGHT_TEXTURE).setDepth(LIGHT_DEPTH),
+      halo: this.scene.add
+        .image(0, 0, haloTexture(this.light), '0')
+        .setDepth(HALO_DEPTH_UNDER_LIGHT)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setVisible(false),
     }));
   }
 
@@ -987,6 +1035,8 @@ export class ArenaView {
   public update(deltaMs: number, player: { readonly x: number; readonly y: number }, onTheRim = false): void {
     this.lastPlayer = player;
     this.slide(player);
+    this.glow.update(deltaMs, player, this.hushed || this.crowd.busy);
+    this.wake(this.glow.glow);
     this.placeTheLights(deltaMs, player);
     this.nameTheMark(player);
     this.flyCoins(deltaMs);
@@ -1206,7 +1256,7 @@ export class ArenaView {
       const rest = gateEyes(this.eyes.gate);
       const at = this.eyes.staringMs !== null ? stareAt(this.eyes.staringMs, Math.sign(player.x - rest.x)) : eyesAt(this.eyes.elapsedMs);
       if (at) {
-        const shift = parallaxShift(PODIUM_PARALLAX, player);
+        const shift = this.podiumShift(player);
         this.eyes.image
           .setPosition(rest.x + shift.x + at.shift, rest.y + shift.y)
           .setFrame(at.look);
@@ -1235,7 +1285,7 @@ export class ArenaView {
   }
 
   private startEyes(view: Phaser.Geom.Rectangle, player: { readonly x: number; readonly y: number }): void {
-    const shift = parallaxShift(PODIUM_PARALLAX, player);
+    const shift = this.podiumShift(player);
     const gate = chooseEyeGate(
       Math.random(),
       (point) => facesTheViewer(point) && view.contains(point.x + shift.x, point.y + shift.y),
@@ -1374,11 +1424,16 @@ export class ArenaView {
     this.lightMs += deltaMs;
     const beat = !this.still && Math.floor(this.lightMs / LIGHT_BEAT_MS) % 2 === 1;
     let aimed: { readonly x: number; readonly y: number } | null = null;
-    for (const { landing, image } of this.lights) {
+    const halo = haloSize(this.glow.glow, this.glow.breathMs, this.still);
+    for (const { landing, image, halo: around } of this.lights) {
       const point = pitPointOf(landing.tile, player, this.frameValue);
       image.setPosition(Math.round(point.x), Math.round(point.y));
+      around.setVisible(halo > 0);
+      if (halo > 0) {
+        around.setFrame(String(halo - 1)).setPosition(Math.round(point.x), Math.round(point.y));
+      }
       if (landing.id === this.aimedId) {
-        aimed = showsThroughTheHole(landing.tile, player, this.frameValue) ? point : null;
+        aimed = showsThroughTheHole(landing.tile, player, this.frameValue, this.podiumAmount()) ? point : null;
         image.setVisible(!beat);
       } else {
         image.setVisible(true);
@@ -1437,6 +1492,29 @@ export class ArenaView {
     }
   }
 
+  /**
+   * The pit as awake as the glow: its floor lit up out of its dimness and its
+   * haze thinned, a step at a time, as somebody comes to the rail.
+   */
+  private wake(glow: number): void {
+    const lit = floorLight(glow);
+    if (lit !== this.floorLit) {
+      this.floorLit = lit;
+      this.floor.setTint(sixteenthsTint(lit));
+      this.lifting?.image.setTint(sixteenthsTint(lit));
+    }
+    const mist = mistLeft(glow);
+    if (mist !== this.mistLit) {
+      this.mistLit = mist;
+      this.mists.forEach((each, index) => each.setAlpha(MIST_ALPHAS[index] * mist));
+    }
+  }
+
+  /** How lit the hall's stone should be, in sixteenths of its own light: a step or two down at the rail, so the hole is the bright thing. */
+  public get stoneLight(): number {
+    return stoneLight(this.glow.glow);
+  }
+
   private slide(player: { readonly x: number; readonly y: number }): void {
     const floor = parallaxShift(FLOOR_PARALLAX, player);
     this.floor.setPosition(
@@ -1445,7 +1523,7 @@ export class ArenaView {
     );
     // Only what can show through the hole, or the floor would stand out past the
     // hall's wall on whichever side the player has walked it towards.
-    const podiumShift = parallaxShift(PODIUM_PARALLAX, player);
+    const podiumShift = this.podiumShift(player);
     const hole = podiumHole();
     this.floor.setCrop(
       Math.floor(hole.x + podiumShift.x - hole.rx - this.floor.x) - 2,
@@ -1464,10 +1542,11 @@ export class ArenaView {
       each.setPosition(PIT_MAP_CENTRE.x + mist.x, PIT_MAP_CENTRE.y + mist.y);
     }
     this.cloudShadow?.setPosition(this.floor.x + PIT_FLOOR_SIZE / 2, this.floor.y + PIT_FLOOR_SIZE / 2);
-    const podium = parallaxShift(PODIUM_PARALLAX, player);
+    const podium = this.podiumShift(player);
     this.podium.setPosition(RING_ORIGIN.x + podium.x, RING_ORIGIN.y + podium.y);
     this.tiers.forEach((image, tier) => {
-      const shift = parallaxShift(TIER_PARALLAX[tier], player);
+      // Leaning over the fence, the rings slide apart: the deeper, the more (`hallCamera.ts`).
+      const shift = parallaxShift(deepened(TIER_PARALLAX[tier], this.peekDepthValue), player);
       image.setPosition(RING_ORIGIN.x + shift.x, RING_ORIGIN.y + shift.y);
     });
   }
@@ -1481,9 +1560,11 @@ export class ArenaView {
     this.nameText.setVisible(false);
     this.markFrame.setVisible(false);
     this.markText.setVisible(false);
-    for (const { image } of this.lights) {
+    for (const { image, halo } of this.lights) {
       image.setVisible(false);
+      halo.setVisible(false);
     }
+    this.glow.hide();
   }
 
   /** Writes down what the pit shows now, for the fog a raid lifts to lift out of. */
@@ -1563,7 +1644,7 @@ export class ArenaView {
     }
     texture.context.putImageData(pixels, 0, 0);
     texture.refresh();
-    const image = this.scene.add.image(0, 0, LIFTING_TEXTURE).setOrigin(0, 0).setDepth(LIFTING_DEPTH);
+    const image = this.scene.add.image(0, 0, LIFTING_TEXTURE).setOrigin(0, 0).setDepth(LIFTING_DEPTH).setTint(sixteenthsTint(this.floorLit));
     this.lifting = { image, texture, pixels, left: boxLeft, top: boxTop, step: 0 };
     return {
       gained: Math.round(this.walkedShare * 100) - Math.round(oldShare(before.picture) * 100),

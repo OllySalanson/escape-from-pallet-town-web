@@ -247,6 +247,32 @@ export const SOUND_EFFECTS = {
     tones: [noise(3800, 0.018, 0.03), noise(2600, 0.024, 0.024, 0.06), noise(4200, 0.014, 0.018, 0.13)],
     yields: true,
   },
+  pitDraught: {
+    channel: 'hall',
+    moment: 'Leaning over the fence of the Raid Arena to look down: the air coming up out of the pit',
+    // A long breath of the dullest noise opening a little as it rises, and far
+    // under it one low note going lower, the bottom a long way down.
+    tones: [sweep(noise(180, 0.7, 0.035), 460), sweep(tri(98, 0.5, 0.016, 0.14), 82)],
+    yields: true,
+  },
+  pitBreath: {
+    channel: 'hall',
+    moment: "Up at the Raid Arena's rail, the pit breathes: once a slow breath, louder the nearer the rail",
+    // Air coming up out of a great hole and going back down it: soft puffs of
+    // the dullest noise, each a little brighter and louder to the top of the
+    // breath and then falling away, over one low hum. It is heard every few
+    // seconds for as long as somebody stands there, so it stays the quietest
+    // thing in the hall, under the torch's crackle.
+    tones: [
+      noise(240, 0.36, 0.006),
+      noise(300, 0.42, 0.009, 0.16),
+      noise(360, 0.48, 0.012, 0.34),
+      sweep(noise(330, 0.58, 0.011, 0.56), 240),
+      sweep(noise(260, 0.66, 0.007, 0.82), 160),
+      sweep(tri(98, 1.3, 0.009, 0.12), 87),
+    ],
+    yields: true,
+  },
   crowdRoar: {
     channel: 'hall',
     moment: 'The Raid Arena on its feet for a big haul, or a lap of honour: sounded a few times over, it swells',

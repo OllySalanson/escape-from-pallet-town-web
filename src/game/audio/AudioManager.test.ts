@@ -127,6 +127,23 @@ describe('AudioManager', () => {
     }
   });
 
+  it('sounds an effect as loud as it is asked, never louder than it is written', async () => {
+    const stub = createStubAudioContext();
+    const audio = new AudioManager(() => stub.context);
+    await audio.activate();
+    // The voice's own gain is the first made for it; its tones' envelopes come after.
+    const playedAt = (options?: { readonly loudness?: number }): number => {
+      const first = stub.gains.length;
+      audio.play('pitBreath', options);
+      stub.advance(2);
+      return stub.gains[first].events[0].value;
+    };
+
+    expect(playedAt({ loudness: 0.6 })).toBeCloseTo(0.6);
+    expect(playedAt({ loudness: 3 })).toBe(1);
+    expect(playedAt()).toBe(1);
+  });
+
   it('sounds one event once, however many times it is asked for', async () => {
     const stub = createStubAudioContext();
     const audio = new AudioManager(() => stub.context);

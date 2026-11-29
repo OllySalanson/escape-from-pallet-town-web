@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { thingLine } from '../base/thingLine';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
 import {
+  DIRECTION_DELTAS,
   nextTileFromDirection,
   planNextGridStep,
   type Direction,
@@ -259,7 +260,8 @@ import {
 import type { ConsoleSceneData } from './ConsoleScene';
 import type { HubScene, HubSceneData } from './HubScene';
 import type { ArenaIntroSceneData } from './ArenaIntroScene';
-import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, cameraEased, cameraLean, isOuterWall, isTunnel, railBeside, railLean, touchesRail, type ArenaStationId } from '../base/arenaHall';
+import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
+import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
 import { crowdShare, crowdTakesTheView, lapLine, moodAsTheyGo, moodOnTheRail, standsBehind, type CrowdMood } from '../base/arenaCrowd';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
 import { ArenaDoorsView } from '../base/arenaDoorsView';
@@ -915,8 +917,19 @@ export class BaseScene extends Phaser.Scene {
   private aimed: RimLanding | null = null;
   /** The rail tile whose way in has had its say: a way in chosen from here stays chosen until a step is taken. */
   private railTileRead: GridPosition | null = null;
-  /** Where the hall's camera has got to, as a follow offset. */
-  private cameraOffset = { x: 0, y: 0 };
+  /** Where the hall's camera has got to (`base/hallCamera.ts`). */
+  private hallView: HallView = hallViewAt({ x: 0, y: 0 });
+  /** How lit the hall's stone is, in sixteenths, and every tile of it with the tint it was drawn with (`lightTheHallStone`). */
+  private hallStoneLit = 16;
+  private hallStoneTiles: { readonly tile: Phaser.Tilemaps.Tile; readonly tint: number }[] | null = null;
+  /** How long the key towards the pit has been held at the fence, from standing (`leanOverTheRail`). */
+  private peekPressMs = 0;
+  /** Whether the key towards the pit is held at the fence this frame: the view goes out over it. */
+  private peeking = false;
+  /** Whether it has been held long enough for the figure to lean over the fence (`PEEK_AFTER_MS`). */
+  private leaningOver = false;
+  /** Whether it had last frame: the draught out of the pit is heard as they lean out. */
+  private wasLeaningOver = false;
   /** A jump over the fence, while one is going on. */
   private jump: {
     elapsedMs: number;
@@ -1557,6 +1570,8 @@ export class BaseScene extends Phaser.Scene {
     this.drawOddities();
     this.drawWallMap();
     this.hallDoors = null;
+    this.hallStoneLit = 16;
+    this.hallStoneTiles = null;
     this.arena = this.place.room?.pit ? this.openTheHall(loaded) : null;
     if (this.place.room && ROOMS_ANSWERING_A_POINTER.has(this.place.room.room.id)) {
       this.listenForPointerInRoom();
@@ -1602,7 +1617,11 @@ export class BaseScene extends Phaser.Scene {
     // stops the key that walked in off the mat walking straight back out.
     this.spentPresses.spendHeld(this.directionKeys());
     this.configureCamera();
-    this.cameraOffset = { x: 0, y: 0 };
+    this.hallView = hallViewAt({ x: 0, y: 0 });
+    this.peekPressMs = 0;
+    this.peeking = false;
+    this.leaningOver = false;
+    this.wasLeaningOver = false;
     this.settleHallCamera(0, true);
     // The dialogue box and the hint are anchored to the screen, and the camera
     // centres a small room in it, so a resized window re-does both.
@@ -1865,6 +1884,11 @@ export class BaseScene extends Phaser.Scene {
     }
     const stepCarryMs = this.stepCarryMs;
     this.stepCarryMs = null;
+    // Leaning over the fence lasts only as long as a frame asks for it (`leanOverTheRail`).
+    const peekPressedMs = this.peekPressMs;
+    this.peekPressMs = 0;
+    this.peeking = false;
+    this.leaningOver = false;
     const looked = this.keyPresses.justPressed(this.controls.look);
     if (looked) {
       this.learnKey('look');
@@ -2062,6 +2086,13 @@ export class BaseScene extends Phaser.Scene {
       bounds: this.bounds,
       isBlocked: (tile) => this.isBlocked(tile),
     });
+    // The key towards the pit at the fence leans over it: no step, no slide round, and no bump.
+    if (this.leanOverTheRail(planned, input, carriedMs !== null, peekPressedMs + deltaMs)) {
+      this.facing = planned.facing;
+      this.player.stop();
+      this.player.setFrame(getIdleFrame(this.facing));
+      return;
+    }
     const round = this.roundTheStair(planned, input, carriedMs !== null, deltaMs);
     const decision = round.side
       ? { facing: round.side, target: nextTileFromDirection(this.currentTile, round.side) }
@@ -2098,6 +2129,26 @@ export class BaseScene extends Phaser.Scene {
 
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
+  }
+
+  /**
+   * In the hall, the key that points into the pit from the fence (`peekWay`),
+   * pressed from standing, is the player leaning over the rail to look down: the
+   * camera glides out over the pit for as long as it is held (`base/hallCamera.ts`),
+   * and once it has been held `PEEK_AFTER_MS` the figure leans with it, so a tap
+   * still only turns them.
+   * Walking on into the fence from the last step goes round a curve as it always
+   * has (`roundTheStair`), so this never stops a walk. Says whether it was that key.
+   */
+  private leanOverTheRail(planned: GridStepDecision, input: GridInputState, walkingOn: boolean, heldMs: number): boolean {
+    const pressed = input.up || input.down || input.left || input.right;
+    if (!this.arena || walkingOn || this.walkPlan || planned.target || !pressed || planned.facing !== peekWay(this.currentTile)) {
+      return false;
+    }
+    this.peekPressMs = heldMs;
+    this.peeking = true;
+    this.leaningOver = heldMs >= PEEK_AFTER_MS;
+    return true;
   }
 
   /**
@@ -2304,17 +2355,58 @@ export class BaseScene extends Phaser.Scene {
       y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
     };
     this.arena.hush(Boolean(this.arenaPanel) || Boolean(this.telescope) || this.dialogBox.visible || Boolean(this.jump));
+    this.arena.leanOver(peekDepth(this.hallView));
     this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile));
+    this.lightTheHallStone(this.arena.stoneLight);
     this.hallDoors?.update(deltaMs);
     this.tellTheLap(middle);
     this.watchThePitGift(deltaMs);
     this.hallSign?.update(deltaMs);
-    // Walking off, or anything else asked of the view, takes it back from the crowd.
-    this.crowdLookMs = this.targetTile || this.arenaPanel || this.dialogBox.visible ? 0 : Math.max(0, this.crowdLookMs - deltaMs);
+    // Walking off, leaning over the fence, or anything else asked of the view, takes it back from the crowd.
+    this.crowdLookMs = this.targetTile || this.peeking || this.arenaPanel || this.dialogBox.visible ? 0 : Math.max(0, this.crowdLookMs - deltaMs);
     this.railStandMs = this.targetTile || this.arenaPanel || this.dialogBox.visible || !isAtRim(this.currentTile) ? 0 : this.railStandMs + deltaMs;
     this.settleAim();
     this.settleHallCamera(deltaMs, false);
+    this.leanTheFigure();
     this.keepThePortal(deltaMs);
+  }
+
+  /**
+   * The hall's stone dimmed a step or two as the player comes to the rail, so
+   * the pit is the bright thing on the screen (`base/pitGlow.ts`): whole
+   * sixteenths of its light, as the GBA's own darken steps a screen, over the
+   * tint each tile was drawn with. Asked only when it changes, a few times on
+   * the walk up to the rail.
+   */
+  private lightTheHallStone(sixteenths: number): void {
+    if (sixteenths === this.hallStoneLit || !this.tilemap) {
+      return;
+    }
+    this.hallStoneLit = sixteenths;
+    this.hallStoneTiles ??= this.tilemap.layers.flatMap((layer) =>
+      layer.data.flat().filter((tile) => tile.index >= 0).map((tile) => ({ tile, tint: tile.tint })),
+    );
+    const share = sixteenths / 16;
+    const dim = (channel: number): number => Math.round(channel * share);
+    for (const { tile, tint } of this.hallStoneTiles) {
+      tile.tint = (dim((tint >> 16) & 0xff) << 16) | (dim((tint >> 8) & 0xff) << 8) | dim(tint & 0xff);
+    }
+  }
+
+  /**
+   * Leaning over the fence, the figure leans with the view: a whole pixel or two
+   * towards the pit, drawn and nothing more, so the camera, the tile and every
+   * figure seated against the player stay where they are. The air coming up out
+   * of the pit is heard as they lean out.
+   */
+  private leanTheFigure(): void {
+    if (this.leaningOver && !this.wasLeaningOver) {
+      audioManager.play('pitDraught');
+    }
+    this.wasLeaningOver = this.leaningOver;
+    const lean = this.leaningOver ? PEEK_FIGURE_LEAN : 0;
+    const way = DIRECTION_DELTAS[this.facing];
+    this.player.setDisplayOrigin(-way.x * lean, -way.y * lean);
   }
 
   /**
@@ -2419,11 +2511,12 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The hall's camera. It leans out over the pit from wherever the player stands
-   * (`cameraLean`), right out over it while they stand against the fence
-   * (`railLean`), keeps them in what a panel leaves of the screen, and with the
-   * rim's panel up comes right round to the way in being looked at. Eased, because
-   * it is a person looking somewhere and not a cut.
+   * The hall's camera (`base/hallCamera.ts`). It leans in over the pit from
+   * wherever the player stands, by their pixel and never their tile, right out
+   * over it while they lean over the fence, keeps them in what a panel leaves of
+   * the screen, and with the rim's panel up comes right round to the way in being
+   * looked at. A spring behind a lead, so it is a person looking somewhere: it
+   * starts and stops gently, and only cuts on arriving or for reduced motion.
    */
   private settleHallCamera(deltaMs: number, snap: boolean): void {
     if (!this.arena || this.jump) {
@@ -2435,6 +2528,7 @@ export class BaseScene extends Phaser.Scene {
     // of 14 Nov 2026, her on her own tile on the far floor).
     if (this.talkingWithSomebody && (this.dialogBox?.visible || this.boxQuestion)) {
       if (!snap) {
+        this.hallView = heldHallView(this.hallView);
         return;
       }
     } else {
@@ -2446,34 +2540,31 @@ export class BaseScene extends Phaser.Scene {
     };
     const cover = this.panelCover();
     const seen = { width: this.scale.width - cover.right, height: this.scale.height - cover.bottom };
-    // Up against the fence the view goes right out over the pit, the player
-    // at the edge of the screen, and eases back as they step away from it.
-    const atRail = touchesRail(this.targetTile ?? this.currentTile);
-    const lean = atRail ? railLean(middle, seen) : cameraLean(middle, seen);
-    // Where the middle of what can be seen should look at, as the camera's own middle.
-    let centre = {
-      x: middle.x + lean.x + cover.right / 2,
-      y: middle.y + lean.y + cover.bottom / 2,
-    };
     // A window too small for the portal beside its card (a phone) still looks round to the way in under the card.
-    const lookedAt = this.arenaPanel === 'rim' && this.aimed && !this.portal?.open
-      ? this.arena.pointOfLanding(this.aimed)
-      : this.crowdLookMs > 0 || (this.rivalHere && !this.targetTile && nearTheRival(this.currentTile, this.rivalAt))
-          ? this.halfwayToTheStands(middle)
-          : null;
-    if (lookedAt) {
-      centre = { x: lookedAt.x + cover.right / 2, y: lookedAt.y + cover.bottom / 2 };
-    }
-    // How far the camera's middle stands from the player.
-    const goal = { x: this.player.x - centre.x, y: this.player.y - centre.y };
-    this.cameraOffset = snap || this.still ? goal : cameraEased(this.cameraOffset, goal, deltaMs);
+    const wayIn = this.arenaPanel === 'rim' && this.aimed && !this.portal?.open ? this.arena.pointOfLanding(this.aimed) : null;
+    // The crowd and the rival are looked round at only as far as keeps the player on the screen.
+    const stands =
+      !wayIn && !this.peeking && (this.crowdLookMs > 0 || (this.rivalHere && !this.targetTile && nearTheRival(this.currentTile, this.rivalAt)))
+        ? this.halfwayToTheStands(middle)
+        : null;
+    const kept = stands ? withinReach({ x: stands.x - middle.x, y: stands.y - middle.y }, seen) : null;
+    this.hallView = hallFrame(this.hallView, {
+      player: middle,
+      seen,
+      shift: { x: cover.right / 2, y: cover.bottom / 2 },
+      lookedAt: wayIn ?? (kept ? { x: middle.x + kept.x, y: middle.y + kept.y } : null),
+      peeking: this.peeking,
+      deltaMs,
+      cut: snap || this.still,
+    });
     // Both whole, each rounded alone, so walking moves the player on the screen
     // only as the lean changes: rounded together they each land a pixel either
     // side of the other from frame to frame, and the figure shakes as it walks.
+    const lean = drawnLean(this.hallView);
     const camera = this.cameras.main;
     camera.setScroll(
-      Math.round(this.player.x) - Math.round(this.cameraOffset.x) - Math.floor(camera.width / 2),
-      Math.round(this.player.y) - Math.round(this.cameraOffset.y) - Math.floor(camera.height / 2),
+      Math.round(this.player.x) + TILE_SIZE / 2 + lean.x - Math.floor(camera.width / 2),
+      Math.round(this.player.y) - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2 + lean.y - Math.floor(camera.height / 2),
     );
   }
 

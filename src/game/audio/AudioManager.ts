@@ -26,6 +26,13 @@ export interface PlayedSound {
 export interface PlayOptions {
   /** The National Dex number of the Pokemon whose cry this is. A cry needs one. */
   readonly species?: number;
+  /**
+   * How loud, as a share of the effect's own loudness (0 to 1): for the one
+   * sound that swells with something, the Raid Arena's pit breathing louder
+   * the nearer its rail somebody stands (`base/pitGlow.ts`). Left out, it is
+   * as loud as it is written.
+   */
+  readonly loudness?: number;
 }
 
 /**
@@ -319,7 +326,7 @@ export class AudioManager {
     // clock, it is cut before it begins.
     const startsAt = now + (effect.channel === 'ui' || effect.yields ? UI_LEAD_S : 0);
     const gain = context.createGain();
-    gain.gain.setValueAtTime(1, now);
+    gain.gain.setValueAtTime(Math.max(0, Math.min(1, options.loudness ?? 1)), now);
     gain.connect(this.masterGain);
     const logged: PlayedSound = { name, at: startsAt };
     const ducks = ducksMusic(effect);

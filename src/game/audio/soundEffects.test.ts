@@ -112,7 +112,7 @@ describe('the sound-effect vocabulary', () => {
   });
 
   it('gives the Raid Arena its own channel, so a chirp or a step never cuts the crowd off', () => {
-    for (const name of ['crowdRoar', 'crowdCheer', 'crowdClap', 'crowdGroan', 'diveWind', 'torchCrackle'] as const) {
+    for (const name of ['crowdRoar', 'crowdCheer', 'crowdClap', 'crowdGroan', 'diveWind', 'torchCrackle', 'pitDraught'] as const) {
       expect(SOUND_EFFECTS[name].channel, name).toBe('hall');
     }
     expect(SOUND_EFFECTS.partnerHappy.channel).not.toBe('hall');

@@ -15,6 +15,7 @@ vi.mock('phaser', () => ({
 }));
 
 import { BaseScene } from './BaseScene';
+import { hallViewAt } from '../base/hallCamera';
 
 /**
  * The gyms playtest of 14 Nov 2026: MISTY on her own tile on the far floor,
@@ -37,7 +38,7 @@ function hall(view = { left: 0, top: 0 }) {
     still: true,
     player: { x: 480, y: 112 },
     currentTile: { x: 30, y: 7 },
-    cameraOffset: { x: 0, y: 0 },
+    hallView: hallViewAt({ x: 0, y: 0 }),
     dialogBox: { visible: false, x: 10, setY, showMessages: vi.fn() },
     boxQuestion: null,
     fogLift: null,
