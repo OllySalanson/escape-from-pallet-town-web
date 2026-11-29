@@ -119,6 +119,28 @@ each stands on its own platform with its plate (B4, fixed by #1040's layout).
 
 ![carried](team-carried-1280x800.png) ![four](team-four-1280x800.png)
 
+## The Battle Arena counter
+
+Before, one click toggled a Pokémon or a rental, and a swap after a win was
+their card, then yours (the audit's picture, from `main`):
+
+![before](arena-before.png)
+
+Now, in a class or the cup, a row is dragged into YOUR SIDE to bring it and
+back into IN YOUR BOXES to leave it out. One the rules refuse is greyed with
+their own reason. In the rentals, one of today's six is dragged onto YOUR THREE
+to borrow it (a fourth is refused), and one of the three is dragged from its
+slot back onto the rail to give it back. After a win, one of theirs dragged
+onto one of yours makes the swap, as their card then yours does by key. A
+click moves nobody. The class list's keys line was cut ("type in FI...") and
+now reads whole.
+
+A list that scrolls scrolls under a carried thing held near its top or bottom
+(`MenuDrag`), so at 800x600 a card on the rail reaches YOUR THREE above the
+fold.
+
+![class](arena-carried-1280x800.png) ![rentals](arena-rentals-1280x800.png) ![edge](arena-edge-scroll-800x600.png)
+
 ## THE DAY-CARE and THE TRADER
 
 Before, one click on a Day-Care tile left that Pokémon with him at once, with
@@ -199,7 +221,7 @@ At 800x600: ![800x600](bill-after-800x600.png)
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,daycare,trader,moves,yard,bill,prizes,pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,arena,daycare,trader,moves,yard,bill,prizes,pack,use,party
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves

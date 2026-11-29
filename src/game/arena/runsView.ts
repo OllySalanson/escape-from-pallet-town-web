@@ -8,6 +8,7 @@
  */
 import type { Pokemon } from '../pokemon';
 import { RENTAL_RUN_COMPLETE_TICKETS, RENTAL_WIN_TICKETS } from '../minigames/tickets';
+import { dragSource } from '../ui/menuDrag';
 import { kindIfNicknamed, pickerFindField, pickerOrder, pickerRowAttributes, pickerRowNote, type PickerEntry } from '../ui/boxPicker';
 import {
   COLUMN_MEASURES,
@@ -22,6 +23,7 @@ import { DOJO_LEVEL, DOJO_TEAM_SIZE } from './boutRules';
 import { dojoClass, STREAK_TO_CHALLENGE, streakOf } from './classes';
 import { CUP_RUN_BOUTS, cupCopy, cupRefusal, cupSideProblem, cupWeek, type Cup, type CupFoe } from './cups';
 import { classOf, type DojoRecord } from './dojoRecord';
+import { sides } from './dojoCounterView';
 import { liveRentalRun, nextRunScored, teamWords, pairToday } from './rentals';
 import { RUN_BOUTS } from './runRecords';
 
@@ -96,7 +98,7 @@ export function cupBody(entries: readonly PickerEntry[], team: readonly string[]
           ? pixelTag('Full', 'plain')
           : pixelTag('No', 'risk')
         : pixelTag('Bring', 'plain');
-    return `<button class="px-row${inTeam ? ' is-selected' : ''}" data-member="${escapeAttribute(entry.id)}" ${pickerRowAttributes(entry)}${
+    return `<button class="px-row${inTeam ? ' is-selected' : ''}" data-member="${escapeAttribute(entry.id)}" ${dragSource('dojo', entry.id)} ${pickerRowAttributes(entry)}${
       first ? ' data-cursor-start' : ''
     }${refusal ? ' aria-disabled="true"' : ''} data-help="${escapeAttribute(cupMemberHelp(entry, inTeam, refusal, cup))}"><span class="px-row-main"><span class="px-row-line">${pixelPokemonName(
       entry.pokemon,
@@ -109,7 +111,7 @@ export function cupBody(entries: readonly PickerEntry[], team: readonly string[]
   const rest = others.map((entry, index) => row(entry, false, chosen.length === 0 && index === 0)).join('');
   const rule = `<p class="px-wrap dojo-cup-rule">${escapeAttribute(cup.rule)}</p>`;
   const next = `<p class="px-wrap">${escapeAttribute(`Bout ${bout} of ${CUP_RUN_BOUTS}: ${foe.name} brings ${teamWords(foe.team)}.`)}</p>`;
-  const list = `${rule}${next}${pickerFindField()}<h3 class="px-subheading">Your side</h3>${yours}<h3 class="px-subheading">In your boxes</h3>${rest}`;
+  const list = `${rule}${next}${pickerFindField()}${sides(yours, rest)}`;
   const problem = cupSideProblem(side, cup);
   const fight = `<button class="px-window px-button is-primary" data-fight${problem ? ' aria-disabled="true"' : ''} data-help="${escapeAttribute(
     problem ?? `Fight ${foe.name} under the ${cup.name}: ${chosen.length} a side at Lv ${cup.level}, no bag. Nothing you bring can be hurt.`,

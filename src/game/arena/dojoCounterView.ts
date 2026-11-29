@@ -7,6 +7,7 @@
  * tested without a browser.
  */
 import type { Pokemon } from '../pokemon';
+import { dragSource, dropTarget } from '../ui/menuDrag';
 import { kindIfNicknamed, pickerFindField, pickerOrder, pickerRowAttributes, pickerRowNote, type PickerEntry } from '../ui/boxPicker';
 import {
   COLUMN_MEASURES,
@@ -101,6 +102,14 @@ export function memberHelp(entry: PickerEntry, inTeam: boolean, refusal: string 
 }
 
 /**
+ * The two parts of a team list, each a place a mouse lets a row go (`ui/menuDrag.ts`):
+ * dragged into YOUR SIDE a Pokémon is brought, back into IN YOUR BOXES it is left out.
+ */
+export function sides(yours: string, rest: string): string {
+  return `<div class="dojo-side" ${dropTarget('side', 'team')}><h3 class="px-subheading">Your side</h3>${yours}</div><div class="dojo-side" ${dropTarget('side', 'boxes')}><h3 class="px-subheading">In your boxes</h3>${rest}</div>`;
+}
+
+/**
  * The team list: who is chosen, in the order they go out, then everybody else
  * in every box - those who may join first - and the bar that starts the bout.
  */
@@ -129,7 +138,7 @@ export function teamBody(
           ? pixelTag('Full', 'plain')
           : pixelTag('No', 'risk')
         : pixelTag('Bring', 'plain');
-    return `<button class="px-row${inTeam ? ' is-selected' : ''}" data-member="${escapeAttribute(entry.id)}" ${pickerRowAttributes(entry)}${
+    return `<button class="px-row${inTeam ? ' is-selected' : ''}" data-member="${escapeAttribute(entry.id)}" ${dragSource('dojo', entry.id)} ${pickerRowAttributes(entry)}${
       first ? ' data-cursor-start' : ''
     }${refusal ? ' aria-disabled="true"' : ''} data-help="${escapeAttribute(memberHelp(entry, inTeam, refusal))}"><span class="px-row-main"><span class="px-row-line">${pixelPokemonName(
       entry.pokemon,
@@ -140,7 +149,7 @@ export function teamBody(
       ? chosen.map((entry, index) => row(entry, true, index === 0)).join('')
       : '<p class="px-empty px-wrap">Nobody yet.</p>';
   const rest = others.map((entry, index) => row(entry, false, chosen.length === 0 && index === 0)).join('');
-  const list = `${pickerFindField()}<h3 class="px-subheading">Your side</h3>${yours}<h3 class="px-subheading">In your boxes</h3>${rest}`;
+  const list = `${pickerFindField()}${sides(yours, rest)}`;
   const ready = chosen.length > 0;
   const fight = `<button class="px-window px-button is-primary" data-fight${ready ? '' : ' aria-disabled="true"'} data-help="${escapeAttribute(
     ready

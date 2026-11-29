@@ -12156,10 +12156,17 @@ body.touch-play .feedback-tab {
   transform: translate(-50%, -50%);
   opacity: 0.9;
 }
-.pixel-ui .menu-drag-ghost > *,
+.pixel-ui .menu-drag-ghost > :not(.px-row),
 .pixel-ui .menu-drag-ghost > * img {
   display: block;
   image-rendering: pixelated;
+}
+/* A row of words carried whole (the arena's team list) is drawn as a lit row,
+   or its words would float over whatever it is carried across. */
+.pixel-ui .menu-drag-ghost > .px-row {
+  background: #ffd766;
+  color: #2c1a0c;
+  box-shadow: 0 0 0 var(--u) #3a2210;
 }
 /* The copy keeps the size its picture had where it was drawn; a picture inside it fills that. */
 .pixel-ui .menu-drag-ghost > * img {
