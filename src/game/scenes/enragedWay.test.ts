@@ -19,7 +19,7 @@ interface Driven {
 }
 
 /** WESTWARD ROAD, one step west of where the player stands. */
-const EXIT = { label: 'Westward Road', heading: 'W', position: { x: 64, y: 158 } };
+const EXIT = { label: 'Westward Road', heading: 'WEST', position: { x: 64, y: 158 } };
 /** The job's next stop, the other way. */
 const STAKE = { cue: 'STAKE 1: E (3 LEFT)', tile: { x: 150, y: 153 }, out: false };
 
@@ -59,7 +59,7 @@ describe('the compass once the hunters are ENRAGED', () => {
     // away from the exit, with 15 seconds left (scenario loop, 23 Nov 2026).
     for (const firstRaid of [true, false]) {
       const way = holdingAJob(60_000, firstRaid).raidWay();
-      expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: W');
+      expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: WEST');
       expect(way.mark).toEqual({ tile: EXIT.position, out: true });
     }
   });
@@ -77,7 +77,7 @@ describe('the compass in the last thirty seconds (world/raidCompass.ts)', () => 
   it('turns to the nearest way out at thirty seconds, on every raid', () => {
     for (const firstRaid of [true, false]) {
       const way = holdingAJob(30_000, firstRaid).raidWay();
-      expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: W');
+      expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: WEST');
       expect(way.mark).toEqual({ tile: EXIT.position, out: true });
     }
   });
