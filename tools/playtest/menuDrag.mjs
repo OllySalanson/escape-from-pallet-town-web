@@ -50,6 +50,11 @@
 //           YOUR BOXES left out; in the rentals, one of the six dragged onto
 //           YOUR THREE is borrowed, a fourth refused, and one of the three
 //           dragged back to the rail is given back.
+//   games - the harbour games' "who plays" lists: on POKéMON JUMP a click on a
+//           row changes nobody, one jumping dragged back onto the list sits
+//           out and dragged onto the line-up jumps again, and one that cannot
+//           jump is refused with why; on BERRY PICKING one dragged onto the
+//           line-up is the one who picks.
 //
 // The harbour's screens play a new save first; the raid's then deploy one.
 //
@@ -69,7 +74,7 @@ const size = /^(\d+)x(\d+)$/.exec(option('window') ?? '1280x800');
 const window = { width: Number(size[1]), height: Number(size[2]) };
 const screens = new Set((option('screens') ?? 'daycare,trader,pack,use,party').split(','));
 const RAID_SCREENS = ['pack', 'use', 'party'];
-const HARBOUR_SCREENS = ['team', 'arena', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
+const HARBOUR_SCREENS = ['team', 'arena', 'games', 'daycare', 'trader', 'moves', 'yard', 'bill', 'prizes'];
 const url = new URL(base);
 if (!url.searchParams.has('testmode')) url.searchParams.set('testmode', 'pixels');
 mkdirSync(outDir, { recursive: true });
@@ -321,6 +326,68 @@ try {
       await reach(`${menu} [data-drag-source="slot:${six[1]}"]`, `${menu} [data-drop-target="rail:six"]`);
       check(!(await state()).rentalTeam.includes(six[1]), `one of the three dragged back to the rail is given back (${(await state()).rentalTeam})`);
       await shot('arena-03-given-back');
+      await press('Escape');
+      await wait(400);
+      await press('Escape');
+      await wait(600);
+    }
+
+    if (screens.has('games')) {
+      const playing = (menu) => page.evaluate(`[...document.querySelectorAll('${menu} [data-drag-source^="player:"].is-selected')].map((b) => b.dataset.dragSource.slice(7)).join(',')`);
+      const rows = (menu, able) => page.evaluate(`[...document.querySelectorAll('${menu} [data-drag-source^="player:"]')].filter((b) => (b.getAttribute('aria-disabled') === 'true') !== ${able}).map((b) => b.dataset.dragSource.slice(7))`);
+      const corner = `${GAME}.scene.getScene('game-corner')`;
+      await page.evaluate(`${BASE}.openGameCorner('jump')`);
+      await until(`${corner}.phase?.kind === 'ready'`, 'POKéMON JUMP ready');
+      await wait(500);
+      await page.evaluate(`${corner}.openPicker()`);
+      const menu = '.game-corner-screen';
+      await until(`Boolean(document.querySelector('${menu} [data-drag-source^="player:"]'))`, 'who jumps');
+      await wait(600);
+      const jumpers = await playing(menu);
+      const able = await rows(menu, true);
+      const free = able.find((id) => !jumpers.split(',').includes(id));
+      if (free) {
+        await clickAt(await centre(`${menu} [data-drag-source="player:${free}"]`));
+        check((await playing(menu)) === jumpers, `a click on a row changes nobody (${await playing(menu)})`);
+      }
+      const first = jumpers.split(',')[0];
+      if (jumpers.split(',').length > 1) {
+        await offer(`${menu} [data-drag-source="player:${first}"]`, `${menu} [data-drop-target="list:home"]`);
+        check(!(await playing(menu)).split(',').includes(first), `${first} dragged back onto the list sits out (${await playing(menu)})`);
+      } else {
+        console.log(`     (only ${first} can jump: nobody to take out)`);
+      }
+      const into = (await playing(menu)).split(',').includes(first) ? free : first;
+      if (into) {
+        const lit = await offer(`${menu} [data-drag-source="player:${into}"]`, `${menu} [data-drop-target="lineup:play"]`, 'games-01-jump');
+        check((await playing(menu)).split(',').includes(into), `${into} dragged onto the line-up jumps (${lit})`);
+      }
+      const cannot = (await rows(menu, false)).find((id) => !(jumpers.split(',').includes(id)));
+      if (cannot) {
+        const greyed = await offer(`${menu} [data-drag-source="player:${cannot}"]`, `${menu} [data-drop-target="lineup:play"]`);
+        check(/is-drag-refused/.test(greyed) && !(await playing(menu)).split(',').includes(cannot), `${cannot}, who cannot jump, is greyed over the line-up and refused`);
+        check((await page.evaluate(`document.querySelector('${menu} .px-status-line')?.textContent ?? ''`)).length > 0, 'and the list says why');
+      }
+      await press('Escape');
+      await wait(400);
+      await press('Escape');
+      await wait(600);
+      // Berry Picking: one picks; whoever is dragged onto the line-up is the one.
+      const berry = `${GAME}.scene.getScene('berry-picking')`;
+      await page.evaluate(`${BASE}.openMinigame('berry-picking')`);
+      await until(`${berry}.sys.isActive() && ${berry}.phase?.kind === 'ready'`, 'BERRY PICKING ready');
+      await wait(500);
+      await page.evaluate(`${berry}.openPicker()`);
+      await until(`Boolean(document.querySelector('${menu} [data-drag-source^="player:"]'))`, 'who picks');
+      await wait(600);
+      const picker = await playing(menu);
+      const other = (await rows(menu, true)).find((id) => id !== picker);
+      if (other) {
+        await offer(`${menu} [data-drag-source="player:${other}"]`, `${menu} [data-drop-target="lineup:play"]`, 'games-02-berry');
+        check((await playing(menu)) === other, `${other} dragged onto the line-up is the one who picks (${await playing(menu)})`);
+      } else {
+        console.log('     (only one can pick berries)');
+      }
       await press('Escape');
       await wait(400);
       await press('Escape');

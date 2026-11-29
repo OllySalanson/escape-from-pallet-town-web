@@ -141,6 +141,19 @@ fold.
 
 ![class](arena-carried-1280x800.png) ![rentals](arena-rentals-1280x800.png) ![edge](arena-edge-scroll-800x600.png)
 
+## The harbour games' "who plays" lists
+
+Berry Picking, the Field-Move Course, Pokémon Jump, the Derby and the Fishing
+Derby choose who plays from a list under a line-up. Before, one click on a row
+toggled it. Now a row is dragged onto the line-up to play. Where more than one
+plays, one playing is dragged back onto the list to sit out. One that cannot
+play is greyed over the line-up and refused with its own row's reason. A click
+on a row changes nobody. `ui/pickerDrag.ts` is the one wiring for all five: it
+reads `is-selected` and `aria-disabled` off the rows and presses the row's own
+handler on a drop, which is the one ENTER presses.
+
+![jump](games-jump-1280x800.png)
+
 ## THE DAY-CARE and THE TRADER
 
 Before, one click on a Day-Care tile left that Pokémon with him at once, with
@@ -221,7 +234,7 @@ At 800x600: ![800x600](bill-after-800x600.png)
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,arena,daycare,trader,moves,yard,bill,prizes,pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves
