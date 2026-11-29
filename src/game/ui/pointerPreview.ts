@@ -9,7 +9,11 @@
  * (`pointed`). The cursor moves only for a click, which a button takes focus
  * for on its own, or for the arrow keys. When the pointer leaves, the help bar
  * goes back to the control the cursor is on, because that is the one OK would
- * press.
+ * press. On a screen whose preview is sticky (`sticky`) only the help line
+ * does: the card for what was last pointed at stays on show until the pointer
+ * rests on another thing or the cursor moves - THE CHEST, where the card
+ * snapping back to the cursor's Pokémon every time the mouse slid off one took
+ * the look away just as it was being read (the captain, 29 Nov 2026).
  *
  * It began on the screen where a move is taught: the captain (2026-09-27) put
  * the cursor on one Pokemon, moved the mouse towards the button he meant to
@@ -54,6 +58,18 @@ export interface PointerPreviewHooks<T extends PointerTarget> {
   readonly pointed?: (control: T | null) => void;
   /** The control the cursor is on now. */
   readonly cursor: () => T | null;
+  /**
+   * Whether the last thing pointed at stays answered once the pointer leaves
+   * it: the card is left on it, and only another thing pointed at or the
+   * cursor moving changes it.
+   */
+  readonly sticky?: () => boolean;
+  /**
+   * Writes the help line alone, for a sticky preview the pointer has left: the
+   * line says what OK would do, and OK presses the cursor's control, so it is
+   * the cursor's again even while the card stays on what was pointed at.
+   */
+  readonly line?: (control: T | null) => void;
 }
 
 export class PointerPreview<T extends PointerTarget> {
@@ -92,6 +108,10 @@ export class PointerPreview<T extends PointerTarget> {
       return;
     }
     this.pointedAt = null;
+    if (this.hooks.sticky?.()) {
+      this.hooks.line?.(this.hooks.cursor());
+      return;
+    }
     this.hooks.help(this.hooks.cursor());
     this.hooks.pointed?.(null);
   }

@@ -255,12 +255,36 @@ function card(state: ChestPokemonState, entry: PickerEntry): string {
     + '</section>';
 }
 
+ /**
+ * What a thing to give shows in the card's place, as `data-shows`: its own
+ * key, so it can never be taken for a Pokémon's stash id.
+ */
+export function giftShows(itemId: string): string {
+  return `gift:${itemId}`;
+}
+
+/** The word in a thing's card corner for what kind of thing to give it is. */
+const GIFT_KIND_WORD: Record<GiftKind, string> = { hold: 'To hold', stone: 'Stone', disc: 'Disc' };
+
+/**
+ * The card for a thing to give, in the Pokémon card's place, as FireRed's bag
+ * answers for the thing under its cursor: its picture, its name and what it
+ * does, in the item's own words (the captain, 29 Nov 2026: hovering TO GIVE
+ * did not say what the berries were for).
+ */
+function giftCard({ item, count, kind }: Gift): string {
+  return `<section class="px-window team-card chest-card chest-gift-card" data-shown-by="${escapeAttribute(giftShows(item.id))}" hidden>`
+    + `<header class="px-heading"><span>${escapeAttribute(item.displayName)}${count > 1 ? `<span class="team-card-level">×${count}</span>` : ''}</span><small>${GIFT_KIND_WORD[kind]}</small></header>`
+    + `<div class="chest-gift-card-body"><span class="chest-gift-card-icon">${itemIcon(item.id, item.displayName)}</span><p class="chest-gift-card-words">${escapeAttribute(item.description)}</p></div>`
+    + '</section>';
+}
+
 /** THE CHEST's things that can be given, a bag square each: dragged onto a Pokémon, or ENTER (or a tap) and then a Pokémon. */
 function giftStrip(gifts: readonly Gift[]): string {
   const squares = gifts
     .map(
       ({ item, count }) =>
-        `<button type="button" class="chest-gift" data-gift="${escapeAttribute(item.id)}" aria-label="${escapeAttribute(`${item.displayName}${count > 1 ? `, ${count}` : ''}`)}" data-help="${escapeAttribute(`${item.displayName}: ${item.description}`)}">${itemIcon(item.id, item.displayName)}${count > 1 ? `<b>×${count}</b>` : ''}</button>`,
+        `<button type="button" class="chest-gift" data-gift="${escapeAttribute(item.id)}" data-shows="${escapeAttribute(giftShows(item.id))}" aria-label="${escapeAttribute(`${item.displayName}${count > 1 ? `, ${count}` : ''}`)}" data-help="${escapeAttribute(`${item.displayName}: ${item.description}`)}">${itemIcon(item.id, item.displayName)}${count > 1 ? `<b>×${count}</b>` : ''}</button>`,
     )
     .join('');
   return `<section class="px-window chest-give"><header class="px-heading"><span class="things-side-name">To give</span><small>${gifts.length} ${gifts.length === 1 ? 'kind' : 'kinds'}</small></header><div class="chest-gifts" data-drop="gifts">${squares || '<p class="px-empty">Nothing to give.</p>'}</div></section>`;
@@ -281,7 +305,7 @@ export function chestPokemonBody(state: ChestPokemonState): string {
     : '<p class="px-empty">No Pokémon in the chest.</p>';
   const slots = (place: 'team' | 'garden', who: readonly PickerEntry[], size: number): string =>
     `<div class="chest-slots" data-drop="${place}">${Array.from({ length: size }, (_slot, index) => placeSlot(state, place, who[index], index)).join('')}</div>`;
-  const cards = state.entries.map((entry) => card(state, entry)).join('');
+  const cards = state.entries.map((entry) => card(state, entry)).join('') + (state.gifts ?? []).map(giftCard).join('');
   return `<main class="px-body chest-mons-layout">`
     // No heading over the grid: the title bar says how many are kept, and the
     // grid has the room for a third whole row of Pokémon.

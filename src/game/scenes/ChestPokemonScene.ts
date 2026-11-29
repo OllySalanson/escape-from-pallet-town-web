@@ -145,11 +145,14 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     this.overlay.root.addEventListener('pointermove', (event) => this.pointerMove(event));
     this.overlay.root.addEventListener('pointerup', (event) => this.pointerUp(event));
     this.overlay.root.addEventListener('pointercancel', () => this.dropCarried());
-    // A mouse looks by hovering: the card is the Pokémon it rests on, and the
-    // cursor's again once it moves off.
+    // A mouse looks by hovering: the card is the Pokémon or the thing to give
+    // it rests on, and stays on it once the mouse moves off, until it rests on
+    // another or a key moves the cursor (the captain, 29 Nov 2026: every time
+    // the mouse left a Pokémon the card went back to Squirtle).
+    this.overlay.stickyPreview = true;
     this.overlay.onPointed = (control) => this.answerPointed(control);
-    // The card stays on the last Pokémon looked at while the cursor is elsewhere -
-    // on TO GIVE, a key or the question - so its place is never a hole.
+    // The card stays on the last thing looked at while the cursor is elsewhere -
+    // a key or the question - so its place is never a hole.
     this.overlay.root.addEventListener('focusin', (event) => {
       const shows = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-shows]')?.dataset.shows;
       if (shows) {
@@ -224,6 +227,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
         }),
       );
       overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', () => this.endMoment());
+      overlay.forgetLook();
       overlay.refocus('[data-moment-done]');
       return;
     }
@@ -269,6 +273,8 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       overlay.root.querySelector('.px-body')?.insertAdjacentHTML('beforeend', chestAsk(item, pokemon, answer.question));
       overlay.root.querySelector<HTMLButtonElement>('[data-ask-yes]')!.onclick = () => this.answer(true);
       overlay.root.querySelector<HTMLButtonElement>('[data-ask-no]')!.onclick = () => this.answer(false);
+      // The question is about this Pokémon, so its card is the one on show.
+      overlay.forgetLook();
       overlay.focus('[data-ask-yes]');
       this.shown = asking.pokemonId;
       overlay.root.querySelectorAll<HTMLElement>('.chest-card').forEach((card) => {
@@ -290,14 +296,17 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     requestAnimationFrame(() => requestAnimationFrame(() => this.keepACardShown()));
   }
 
-  /** The card for the Pokémon the mouse rests on, or for the cursor's once it has moved off. */
+  /**
+   * The card for the Pokémon or the thing to give the mouse rests on. Moving
+   * off onto nothing, or onto a control that shows no card (CLOSE, a tab),
+   * leaves it where it is (`MenuOverlay.stickyPreview`).
+   */
   private answerPointed(control: HTMLElement | null): void {
     const root = this.overlay?.root;
-    if (!root || this.asking || this.moment || control?.closest('[data-shown-by]')) {
+    if (!root || !control || this.asking || this.moment || control.closest('[data-shown-by]')) {
       return;
     }
-    const cursor = this.underCursor() ?? (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-shows]')?.dataset.shows;
-    const id = control?.closest<HTMLElement>('[data-shows]')?.dataset.shows ?? cursor ?? this.shown;
+    const id = control.closest<HTMLElement>('[data-shows]')?.dataset.shows;
     if (!id || !root.querySelector(`.chest-card[data-shown-by="${CSS.escape(id)}"]`)) {
       return;
     }

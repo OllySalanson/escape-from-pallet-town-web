@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Pokemon, getSpeciesById } from '../pokemon';
 import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
+import { escapeAttribute } from './pixelUi';
 import { getItemById } from '../items';
-import { CHEST_COLUMNS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, giftAnswer, chestTabs, whereItIs, type ChestPokemonState } from './chestPokemonView';
+import { CHEST_COLUMNS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -152,5 +153,27 @@ describe('giving a thing to a Pokémon from THE CHEST', () => {
     expect(html).toMatch(/chest-give.*data-gift="sitrus-berry"/);
     expect(html).toMatch(/data-held="pikachu-0" data-drop="held"/);
     expect(html).toMatch(/data-key="take"[^>]*>.*Take Oran Berry/);
+  });
+
+  // The captain, 29 Nov 2026: hovering TO GIVE did not say what the berries were for.
+  it.each([
+    ['oran-berry', 'To hold'],
+    ['leftovers', 'To hold'],
+    ['thunder-stone', 'Stone'],
+    ['tm40-aerial-ace', 'Disc'],
+  ])('answers for %s in the card\'s place: its name, its kind and what it does', (id, kind) => {
+    const thing = item(id);
+    const html = chestPokemonBody(stateOf(stashOf(['pikachu', 14]), { gifts: chestGifts([thing], () => 2) }));
+    const shows = giftShows(id);
+    expect(html).toContain(`data-gift="${id}" data-shows="${shows}"`);
+    const card = html.slice(html.indexOf(`data-shown-by="${shows}"`));
+    const whole = card.slice(0, card.indexOf('</section>'));
+    expect(whole).toContain('hidden>');
+    expect(whole).toContain(escapeAttribute(thing.displayName));
+    expect(whole).toContain('×2');
+    expect(whole).toContain(`<small>${kind}</small>`);
+    expect(whole).toContain(escapeAttribute(thing.description));
+    // Never a Pokémon's stash id.
+    expect(shows).not.toBe(id);
   });
 });

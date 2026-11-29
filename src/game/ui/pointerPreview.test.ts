@@ -29,7 +29,7 @@ class FakeElement implements PointerTarget {
 }
 
 /** A list of three Pokemon cards, a gap between them, and the TEACH button. */
-function screen() {
+function screen({ sticky = false } = {}) {
   const list = new FakeElement('list', [POINTER_GROUP]);
   const cards = ['squirtle', 'lapras', 'seel'].map((name) => new FakeElement(name, [POINTABLE], list));
   // The name inside a card is a child of the card, as the pointer finds it.
@@ -39,10 +39,13 @@ function screen() {
   let cursor: FakeElement | null = cards[0];
   const help: (string | null)[] = [];
   const pointed: (string | null)[] = [];
+  const line: (string | null)[] = [];
   const preview = new PointerPreview<FakeElement>({
     help: (control) => help.push(control?.name ?? null),
     pointed: (control) => pointed.push(control?.name ?? null),
     cursor: () => cursor,
+    sticky: () => sticky,
+    line: (control) => line.push(control?.name ?? null),
   });
   const click = (control: FakeElement): void => {
     // A button takes focus when it is pressed; that, not the pointer, is what
@@ -50,7 +53,7 @@ function screen() {
     cursor = control;
     preview.cursorMoved();
   };
-  return { list, cards, seelName, teach, backdrop, preview, help, pointed, click, cursor: () => cursor };
+  return { list, cards, seelName, teach, backdrop, preview, help, pointed, line, click, cursor: () => cursor };
 }
 
 describe('a pointer that only previews', () => {
@@ -125,5 +128,35 @@ describe('a pointer on any screen', () => {
     for (const card of cards) {
       expect(card.focus).not.toHaveBeenCalled();
     }
+  });
+});
+
+/**
+ * The captain, 29 Nov 2026, on THE CHEST: every time the mouse came off a
+ * Pokémon the card went back to Squirtle, the keyboard cursor's. A screen whose
+ * preview is sticky keeps answering for the last thing pointed at.
+ */
+describe('a sticky preview', () => {
+  it('leaves the card on the last thing pointed at when the pointer moves off, and the help line the cursor\'s', () => {
+    const { cards, backdrop, preview, help, pointed, line } = screen({ sticky: true });
+    preview.moved(cards[2]);
+    preview.moved(backdrop);
+    preview.moved(cards[1]);
+    preview.left();
+    expect(help).toEqual(['seel', 'lapras']);
+    expect(pointed).toEqual(['seel', 'lapras']);
+    expect(preview.pointed).toBeNull();
+    // The help line says what OK would press, and OK presses the cursor's.
+    expect(line).toEqual(['squirtle', 'squirtle']);
+  });
+
+  it('answers again for a thing pointed at after it moved off, and still never moves the cursor', () => {
+    const { cards, backdrop, preview, help, cursor } = screen({ sticky: true });
+    preview.moved(cards[1]);
+    preview.moved(backdrop);
+    preview.moved(cards[1]);
+    expect(help).toEqual(['lapras', 'lapras']);
+    expect(cursor()?.name).toBe('squirtle');
+    expect(cards[1].focus).not.toHaveBeenCalled();
   });
 });

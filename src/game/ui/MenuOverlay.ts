@@ -7,7 +7,7 @@ import { columnTracks, isLowRoom, isShallowRoom, isShortRoom, planColumns, roomF
 import { areaHopIndex, CURSOR_CONTROLS, firstMatching, READING_PANES } from './menuFocus';
 import { followsAnother, movesAsScreen, playArrival, playLeaving } from './menuMotion';
 import { claimOverlayKeyboard } from './overlayKeyboard';
-import { PointerPreview } from './pointerPreview';
+import { POINTABLE, PointerPreview } from './pointerPreview';
 import {
   detailStepIndex,
   focusDirectionForKey,
@@ -59,6 +59,23 @@ export class MenuOverlay {
   public onPointed: ((control: HTMLElement | null) => void) | undefined;
 
   /**
+   * Whether what the pointer last rested on stays answered - the detail pane
+   * and `onPointed`, though the help line goes back to the cursor's, which OK
+   * presses - when it moves off onto nothing, and across a redraw that only
+   * puts the cursor back where it was. Only another thing
+   * pointed at, or the cursor moved by a key or a click, changes it
+   * (`pointerPreview.ts`). THE CHEST's two tabs and YOUR TEAM keep it.
+   */
+  public stickyPreview = false;
+
+  /** What the pointer last rested on, by its focus key and what it shows, while a sticky preview holds it. */
+  private look: { readonly key: string | null; readonly shows: string | undefined } | null = null;
+  /** Whether the cursor is being put back by the screen itself rather than moved by the player. */
+  private placing = false;
+  /** Whether the cursor is being stepped out of a pane the pointer is hiding, which answers nothing. */
+  private stepping = false;
+
+  /**
    * Keys this screen keeps as themselves rather than as what they stand for on
    * every other overlay (`asOverlayEvent`): the map maker keeps Backspace, which
    * takes the chosen thing off the map there rather than going back.
@@ -101,6 +118,10 @@ export class MenuOverlay {
       // the one definition of "the cursor moved" that holds for all of them.
       const focused = document.activeElement;
       this.shiftHeld = event.shiftKey === true;
+      // A key acts on the cursor's thing, so it is the one answered from now on.
+      if (!MODIFIER_KEYS.has(event.key)) {
+        this.look = null;
+      }
       onKeyDown(event);
       if (document.activeElement !== focused && event.key.startsWith('Arrow')) {
         audioManager.play('select');
@@ -133,8 +154,15 @@ export class MenuOverlay {
     this.focusHandler = (event) => {
       const control = event.target instanceof HTMLElement ? event.target : null;
       this.lastFocusKey = control ? focusKeyOf(control) : null;
+      // A key or a click moved the cursor, so the look follows it from now on.
+      if (!this.placing) {
+        this.look = null;
+      }
       if (control && this.lastFocusKey !== null) {
         this.lastInArea.set(areaOf(control, this.root), this.lastFocusKey);
+      }
+      if (this.stepping) {
+        return;
       }
       this.pointer.cursorMoved();
       this.showHelpFor(control);
@@ -146,7 +174,14 @@ export class MenuOverlay {
       // The pane a row shows and the help bar both answer what is pointed at,
       // and the cursor's again once the pointer leaves: pointing is a question.
       help: (control) => this.showHelpFor(control),
-      pointed: (control) => this.onPointed?.(control),
+      pointed: (control) => {
+        if (control && this.stickyPreview) {
+          this.look = { key: focusKeyOf(control), shows: control.closest<HTMLElement>('[data-shows]')?.dataset.shows };
+        }
+        this.onPointed?.(control);
+      },
+      sticky: () => this.stickyPreview,
+      line: (control) => this.writeHelp(control),
       cursor: () => {
         const active = document.activeElement;
         return active instanceof HTMLElement && this.root.contains(active) ? active : null;
@@ -561,12 +596,53 @@ export class MenuOverlay {
       // cues were measured while it was too short to scroll that far.
       this.markScrollCues();
     }
-    control?.focus({ preventScroll: keepScroll });
+    this.placing = true;
+    try {
+      control?.focus({ preventScroll: keepScroll });
+    } finally {
+      this.placing = false;
+    }
     if (!keepScroll) {
       this.scrollPastTopCut(control);
     }
     // Focus that did not move fires no event, and the help bar was just rebuilt.
     this.showHelpFor(control);
+    this.answerLook();
+  }
+
+  /**
+   * Forgets what the pointer last rested on, so the next redraw answers for the
+   * cursor: a screen calls it when a key has just done something to the
+   * cursor's own thing, or when it asks a question about one.
+   */
+  public forgetLook(): void {
+    this.look = null;
+  }
+
+  /**
+   * A sticky preview answers again for what the pointer last rested on once a
+   * redraw has put the cursor back, so the card does not snap to the cursor's
+   * thing after a drag. Found again by its focus key, or failing that by what
+   * it shows (a Pokémon dragged from the box onto the stage is the same
+   * Pokémon in a new row); gone, the cursor's answer stands.
+   */
+  private answerLook(): void {
+    const look = this.look;
+    if (!this.stickyPreview || !look) {
+      return;
+    }
+    const pointable = [...this.root.querySelectorAll<HTMLElement>(POINTABLE)];
+    const found =
+      (look.key === null ? undefined : pointable.find((control) => focusKeyOf(control) === look.key)) ??
+      (look.shows === undefined ? undefined : pointable.find((control) => control.dataset.shows === look.shows));
+    if (!found) {
+      this.look = null;
+      return;
+    }
+    // The card answers for it; the help line stays the cursor's, which OK presses.
+    this.showDetailFor(found);
+    this.markScrollCues();
+    this.onPointed?.(found);
   }
 
   /**
@@ -589,11 +665,41 @@ export class MenuOverlay {
     let changed = false;
     group.querySelectorAll<HTMLElement>('[data-shown-by]').forEach((pane) => {
       const hidden = pane.dataset.shownBy !== shows;
+      if (hidden && !pane.hidden) {
+        this.stepOutOf(pane, group);
+      }
       changed ||= pane.hidden !== hidden;
       pane.hidden = hidden;
     });
     if (changed) {
       this.relayout();
+    }
+  }
+
+  /**
+   * The cursor is on a control inside a pane the pointer is about to hide - a
+   * card's own key, reached with Tab - so it steps back to the row that shows
+   * that pane, as Up out of a pane does, answering nothing. Hidden with the
+   * cursor in it, the focus fell to the page and the keys had no cursor at all.
+   */
+  private stepOutOf(pane: HTMLElement, group: HTMLElement): void {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !pane.contains(active)) {
+      return;
+    }
+    const owner = [...group.querySelectorAll<HTMLElement>('[data-shows]')].find(
+      (row) => row.dataset.shows === pane.dataset.shownBy && !pane.contains(row) && row.offsetParent !== null,
+    );
+    if (!owner) {
+      return;
+    }
+    this.placing = true;
+    this.stepping = true;
+    try {
+      owner.focus({ preventScroll: true });
+    } finally {
+      this.placing = false;
+      this.stepping = false;
     }
   }
 
@@ -1396,6 +1502,9 @@ function areaOf(control: HTMLElement, root: HTMLElement): string {
   const windows = [...root.querySelectorAll('.px-window')];
   return `${area.className}#${windows.indexOf(area)}`;
 }
+
+/** Keys held with another rather than pressed for themselves. */
+const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta']);
 
 function focusKeyOf(control: HTMLElement): string | null {
   const entries = Object.entries(control.dataset).filter(([name]) => name !== 'help');
