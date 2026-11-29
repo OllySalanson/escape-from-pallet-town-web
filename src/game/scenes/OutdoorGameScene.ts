@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
+import type { MenuDrag } from '../ui/menuDrag';
+import { pickerDrag } from '../ui/pickerDrag';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import type { StashedPokemon } from '../stash';
@@ -77,6 +79,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
   private lastHeadline: string | undefined;
   /** The list of who plays, while it is open. */
   protected overlay: MenuOverlay | undefined;
+  private pickDrag: MenuDrag | undefined;
   /** Who the list has chosen, by stored id. */
   protected chosen: string | null = null;
   protected status: string | undefined;
@@ -436,6 +439,9 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
         this.showMenu('[data-play]');
       };
     });
+    // A mouse drags a row onto the line-up instead (`ui/pickerDrag.ts`).
+    (this.pickDrag ??= pickerDrag({ many: false })).attach(root);
+    this.pickDrag.refresh();
     root.querySelectorAll<HTMLButtonElement>('[data-course-level]').forEach((button) => {
       button.onclick = () => {
         const level = Number(button.dataset.courseLevel);

@@ -31,6 +31,13 @@ import { fromMouse } from './gridArranging';
  * (`fromMouse`), and the keyboard is never touched.
  */
 
+/** On a screen's root while a thing is on the pointer: its look (`MenuOverlay`'s hover) stays on that thing. */
+export const MENU_DRAGGING = 'is-menu-dragging';
+
+/** How near a list's top or bottom a carried thing scrolls it, and how far a frame. */
+const EDGE_PX = 32;
+const EDGE_STEP_PX = 6;
+
 /** How far a pointer must travel with the button down before a press is a drag (as `gridArranging.ts`). */
 export const DRAG_SLOP_PX = 4;
 
@@ -101,6 +108,9 @@ export class MenuDrag {
   private pressed: Pressed | undefined;
   private carried: DragRef | undefined;
   private ghost: HTMLElement | undefined;
+  /** Where the pointer last was during a drag, and the frame scrolling a list under it, if one is. */
+  private pointer: { readonly x: number; readonly y: number } | undefined;
+  private scrollFrame = 0;
   private readonly onWindowMove = (event: PointerEvent): void => this.moved(event);
   private readonly onWindowUp = (event: PointerEvent): void => this.released(event);
   private readonly onWindowCancel = (): void => this.cancel();
@@ -203,7 +213,7 @@ export class MenuDrag {
       }
       this.carried = { kind: pressed.kind, id: pressed.id, element };
       this.ghost = this.makeGhost(element);
-      this.root?.classList.add('is-carrying');
+      this.root?.classList.add('is-carrying', MENU_DRAGGING);
       this.host.start?.(this.carried);
       this.refresh();
     }
@@ -211,7 +221,57 @@ export class MenuDrag {
       this.ghost.style.left = `${event.clientX}px`;
       this.ghost.style.top = `${event.clientY}px`;
     }
+    this.pointer = { x: event.clientX, y: event.clientY };
     this.light(this.targetAt(event.clientX, event.clientY));
+    this.scrollAtTheEdge();
+  }
+
+  /**
+   * Held near the top or bottom of a list that scrolls, the list scrolls under
+   * the thing carried, a few pixels a frame, as the yard does at the edge of
+   * the view (`BaseScene.edgeScrollPlacing`): at 800x600 the rentals' six were
+   * below the fold and YOUR THREE above it, and a disc's pupils ran on below
+   * the panel, so no drag could reach the place it was going.
+   */
+  private scrollAtTheEdge(): void {
+    if (this.scrollFrame !== 0 || !this.carried) {
+      return;
+    }
+    const view = this.root?.ownerDocument.defaultView;
+    const step = (): void => {
+      this.scrollFrame = 0;
+      const at = this.pointer;
+      const pane = at && this.carried ? this.scrollingPaneAt(at.x, at.y) : undefined;
+      if (!at || !pane) {
+        return;
+      }
+      const box = pane.getBoundingClientRect();
+      const edge = Math.min(EDGE_PX, box.height / 4);
+      const by = at.y < box.top + edge ? -EDGE_STEP_PX : at.y > box.bottom - edge ? EDGE_STEP_PX : 0;
+      if (by === 0) {
+        return;
+      }
+      const was = pane.scrollTop;
+      pane.scrollTop += by;
+      if (pane.scrollTop === was) {
+        return;
+      }
+      this.light(this.targetAt(at.x, at.y));
+      this.scrollFrame = view?.requestAnimationFrame?.(step) ?? 0;
+    };
+    this.scrollFrame = view?.requestAnimationFrame?.(step) ?? 0;
+  }
+
+  /** The list under a point that has more to scroll, if there is one inside this screen. */
+  private scrollingPaneAt(x: number, y: number): HTMLElement | undefined {
+    const view = this.root?.ownerDocument.defaultView;
+    const top = this.root?.ownerDocument.elementFromPoint(x, y) as HTMLElement | null;
+    for (let node = top; node && this.root?.contains(node); node = node.parentElement) {
+      if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(view?.getComputedStyle(node).overflowY ?? '')) {
+        return node;
+      }
+    }
+    return undefined;
   }
 
   private released(event: PointerEvent): void {
@@ -244,6 +304,11 @@ export class MenuDrag {
   /** Nothing carried, nothing lit, nothing listening past the root. */
   private finish(): void {
     const view = this.root?.ownerDocument.defaultView;
+    if (this.scrollFrame !== 0) {
+      view?.cancelAnimationFrame?.(this.scrollFrame);
+      this.scrollFrame = 0;
+    }
+    this.pointer = undefined;
     view?.removeEventListener('pointermove', this.onWindowMove);
     view?.removeEventListener('pointerup', this.onWindowUp);
     view?.removeEventListener('pointercancel', this.onWindowCancel);
@@ -252,7 +317,7 @@ export class MenuDrag {
     this.carried = undefined;
     this.ghost?.remove();
     this.ghost = undefined;
-    this.root?.classList.remove('is-carrying');
+    this.root?.classList.remove('is-carrying', MENU_DRAGGING);
     this.root?.querySelectorAll('.is-drag-source, .is-drag-target, .is-drag-over, .is-drag-refused').forEach((node) => {
       node.classList.remove('is-drag-source', 'is-drag-target', 'is-drag-over', 'is-drag-refused');
     });

@@ -1,5 +1,7 @@
 import { honoursWorn } from '../look/gymHonours';
 import Phaser from 'phaser';
+import type { MenuDrag } from '../ui/menuDrag';
+import { pickerDrag } from '../ui/pickerDrag';
 import { audioManager } from '../audio/AudioManager';
 import { recordAction } from '../feedback/actionLog';
 import { compassBearing } from '../world/bearing';
@@ -133,6 +135,7 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
   private overlay: MenuOverlay | undefined;
   private chosen: string[] = [];
   private status: string | undefined;
+  private pickDrag: MenuDrag | undefined;
   /** What the list's find field held (`ui/boxPicker.ts`). */
   private find = '';
   /** What the last run came to, for the list's bar. */
@@ -383,6 +386,9 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
     root.querySelectorAll<HTMLButtonElement>('[data-runner]').forEach((button) => {
       button.onclick = () => this.toggle(button.dataset.runner ?? '', button);
     });
+    // A mouse drags a row onto the line-up instead (`ui/pickerDrag.ts`).
+    (this.pickDrag ??= pickerDrag({ many: true })).attach(root);
+    this.pickDrag.refresh();
     const play = root.querySelector<HTMLButtonElement>('[data-play]');
     if (play) {
       play.onclick = () => {

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { RELEASE_ARMING_MS, RESULT_HOLD_MS } from '../ui/spatialFocus';
+import type { MenuDrag } from '../ui/menuDrag';
+import { pickerDrag } from '../ui/pickerDrag';
 import { audioManager } from '../audio/AudioManager';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
@@ -103,6 +105,7 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
   private overlay: MenuOverlay | undefined;
   private chosen: string | null = null;
   private status: string | undefined;
+  private pickDrag: MenuDrag | undefined;
   /** What the list's find field held (`ui/boxPicker.ts`). */
   private find = '';
   /** What the last game paid, for the list's bar. */
@@ -418,6 +421,9 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
         this.showMenu('[data-play]');
       };
     });
+    // A mouse drags a row onto the line-up instead (`ui/pickerDrag.ts`).
+    (this.pickDrag ??= pickerDrag({ many: false })).attach(root);
+    this.pickDrag.refresh();
     const play = root.querySelector<HTMLButtonElement>('[data-play]');
     if (play) {
       play.onclick = () => {

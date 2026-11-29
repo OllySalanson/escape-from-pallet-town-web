@@ -803,10 +803,10 @@ small fixes on Greystone Vale: X drops a Potion, it lies on the tile and comes
 back by stepping on it, a disc row says how many of yours can learn it, and
 reading TM39 plays the two-second moment. `docs/screens/raid-pack-fixes/`.
 
-`menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=pack,use,party]`
+`menuDrag.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search]` (every screen when left out)
 plays the one mouse rule (hover to look, press-drag-release to move, a release leaves
-nothing carried, a click moves nothing) with Chrome's own mouse on the raid's screens:
-`pack` is the PACK's squares, its TIDY and its CARRIED tiles; `use` drags its things onto the party; `party` swaps the PARTY's slots and drags gear on and off. `docs/screens/menu-drag/`.
+nothing carried, a click moves nothing) with Chrome's own mouse: `team` is YOUR TEAM, `arena` the Battle Arena counter, `games` the harbour games' lists of who plays, `daycare` and `trader` hand a Pokémon over in the harbour, `moves` drags a new move onto the one it replaces, `yard` drags a build between its places, `bill` checks his card stays in its frame, `prizes` double-clicks a prize;
+`pack` is the PACK's squares, its TIDY and its CARRIED tiles; `use` drags its things onto the party; `party` swaps the PARTY's slots and drags gear on and off; `search` drags a cache's piece onto PACK. `docs/screens/menu-drag/`.
 
 `sidePanels.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH]` plays the
 raid's side panels (`src/game/ui/sidePanel.ts`): the pack, a disc, the move chooser and

@@ -8,6 +8,7 @@
  * same screen. `Pokemon.resolvePendingMove` is the rule it ends in.
  */
 import type { MoveBase, Pokemon } from '../pokemon';
+import { dragSource, dropTarget } from './menuDrag';
 import {
   COLUMN_MEASURES,
   escapeAttribute,
@@ -99,14 +100,15 @@ export function moveChooserMarkup(view: MoveChooserView, chosen: number | null =
       return moveCard(
         move.base,
         moveFacts(move.base, move.pp),
-        `data-forget="${index}"${picked ? ' aria-pressed="true"' : ''} data-help="${escapeAttribute(help)}"`,
+        `data-forget="${index}"${picked ? ' aria-pressed="true"' : ''} ${dropTarget('move', index)} data-help="${escapeAttribute(help)}"`,
         picked ? pixelTag('Forget', 'risk') : '',
         picked,
       );
     })
     .join('');
   const who = `<span class="px-row-line"><strong class="px-name">${escapeHtml(name)}</strong>${pokemon.shiny ? pixelShinyStar() : ''}<small>Lv ${pokemon.level} · ${pokemon.moves.length} of 4 moves known</small></span>`;
-  const newMove = moveCard(incoming, moveFacts(incoming), 'aria-disabled="true" data-help="The move being learned."', pixelTag('New', 'good'));
+  // A mouse drags the new move onto the one it would replace (`ui/menuDrag.ts`).
+  const newMove = moveCard(incoming, moveFacts(incoming), `aria-disabled="true" ${dragSource('move', 'new')} data-help="The move being learned."`, pixelTag('New', 'good'));
   const later = view.canDefer
     ? `<button class="px-window px-button" data-later data-help="Ask again after your next raid. Nothing changes until you choose.">Decide later</button>`
     : '';

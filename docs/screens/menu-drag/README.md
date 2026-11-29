@@ -102,12 +102,149 @@ side's tiles running past their half.
 `tools/playtest/decorate.mjs` plays it: its stale wait for a `[H] DECORATE`
 hint off the mat, which the quiet overworld (#1033) took away, is gone (B8).
 
+## YOUR TEAM
+
+Before, one click on a Pokémon took it or left it at once, a double-click did
+both, and the mouse could not set the lead at all (the audit's picture, from
+`main`):
+
+![before](team-before-one-click.png)
+
+Now a Pokémon in the chest is dragged onto the stage to go, and one on the
+stage is dragged back onto the chest to stay home. A click moves nobody.
+Dragged onto the one in front, it leads, which gives the mouse the lead for
+the first time. One that cannot go is greyed with why: fainted, the team
+full, or the last one going. ENTER and L are as they were. With four going,
+each stands on its own platform with its plate (B4, fixed by #1040's layout).
+
+![carried](team-carried-1280x800.png) ![four](team-four-1280x800.png)
+
+## The Battle Arena counter
+
+Before, one click toggled a Pokémon or a rental, and a swap after a win was
+their card, then yours (the audit's picture, from `main`):
+
+![before](arena-before.png)
+
+Now, in a class or the cup, a row is dragged into YOUR SIDE to bring it and
+back into IN YOUR BOXES to leave it out. One the rules refuse is greyed with
+their own reason. In the rentals, one of today's six is dragged onto YOUR THREE
+to borrow it (a fourth is refused), and one of the three is dragged from its
+slot back onto the rail to give it back. After a win, one of theirs dragged
+onto one of yours makes the swap, as their card then yours does by key. A
+click moves nobody. The class list's keys line was cut ("type in FI...") and
+now reads whole.
+
+A list that scrolls scrolls under a carried thing held near its top or bottom
+(`MenuDrag`), so at 800x600 a card on the rail reaches YOUR THREE above the
+fold.
+
+![class](arena-carried-1280x800.png) ![rentals](arena-rentals-1280x800.png) ![edge](arena-edge-scroll-800x600.png)
+
+## The harbour games' "who plays" lists
+
+Berry Picking, the Field-Move Course, Pokémon Jump, the Derby and the Fishing
+Derby choose who plays from a list under a line-up. Before, one click on a row
+toggled it. Now a row is dragged onto the line-up to play. Where more than one
+plays, one playing is dragged back onto the list to sit out. One that cannot
+play is greyed over the line-up and refused with its own row's reason. A click
+on a row changes nobody. `ui/pickerDrag.ts` is the one wiring for all five: it
+reads `is-selected` and `aria-disabled` off the rows and presses the row's own
+handler on a drop, which is the one ENTER presses.
+
+![jump](games-jump-1280x800.png)
+
+## Searching a cache
+
+Before, a cache's search had no mouse at all: number keys took a piece, and
+SPACE took everything. Now a piece's row is dragged out of the panel onto the
+controls bar's PACK tile, which is lit while one is carried, and the drop takes
+it exactly as its number key does. Let go anywhere else, it stays in the cache.
+A click on a row takes nothing, and the keys are as they were.
+
+![search](search-carried-1280x800.png)
+
+## THE DAY-CARE and THE TRADER
+
+Before, one click on a Day-Care tile left that Pokémon with him at once, with
+no second ask - the only one-click hand-over in the game - and a click on a
+Trader tile armed his TRADE? question (the audit's pictures, from `main`):
+
+![before](daycare-before-one-click.png) ![before](trader-before-click-armed.png)
+
+Now a Pokémon is dragged onto him. Over the pen, or the Trader's lawn, the
+place is framed green when he would take it and greyed when he would not.
+Let go on the pen, the Pokémon is left with him, as ENTER does it, because
+leaving is undone at his gate. Let go on the Trader, it only asks the existing
+TRADE? question, with the cursor on KEEP IT, because a trade cannot be undone.
+One he will not take is refused with his own reason ("He has no trade for a
+SQUIRTLE.", "Your Rattata has fainted!..."). A click on a tile does nothing,
+and the card's ENTER LEAVE and ENTER TRADE keys are the keyboard's. While a
+Pokémon is carried, the pen and the card stay on that Pokémon
+(`MENU_DRAGGING`), not on whoever the pointer crosses.
+
+![day-care carried](daycare-carried-1280x800.png) ![day-care refused](daycare-refused-1280x800.png)
+
+![trader carried](trader-carried-1280x800.png) ![trader asks](trader-asks-1280x800.png)
+
+At 800x600: ![800x600](daycare-carried-800x600.png)
+
+## Learn a move
+
+Before, a click on a known move marked it and a click on FORGET forgot it
+(the audit's picture, from `main`):
+
+![before](moves-before.png)
+
+Now the NEW move's card is dragged onto the move it would replace. That marks
+it and shows the existing "FORGET X?" bar, and never forgets on release,
+because forgetting cannot be undone. Let go on no move, nothing is marked. A
+click on a move marks nothing. FORGET, DO NOT LEARN and DECIDE LATER are
+buttons and still click, and ENTER is as it was.
+
+![marked](moves-marked-1280x800.png)
+
+## Brock's builds, in the yard
+
+Before, choosing where a build stands was keys only, and the controls bar
+offered the yard's LOOK, FAVOURS and the rest, dead (the audit's picture):
+
+![before](yard-before-keys-only.png)
+
+Now the gold-ringed build is dragged onto another of its places. Its places
+are often a screen apart, so held at the view's edge the yard scrolls under it,
+and every place it could go is ringed faintly. Let go on a place, it stands
+there. Let go on none, it goes back. The drag only chooses: nothing is built
+or moved until BUILD IT or PUT IT, a tile on the controls bar now, or ENTER.
+The bar's `<` and `>` PLACE tiles step between places for a mouse too.
+
+![scrolled](yard-scrolled-1280x800.png) ![dragged](yard-dragged-1280x800.png)
+
+## Bill's card (B7) and the Prize Window
+
+Buying stays a click on the card and a click on BUY, as the captain has not yet
+ruled on it (the audit's Decision 1). Two things the audit found there:
+
+- **B7:** Bill's card in his 140-pixel column ran its POTION ₽120 EACH strip
+  and its ₽4000 ▸ ₽3880 line past its frame (the audit's picture, from
+  `main`). The card is now as wide as its column. Where the money line does not
+  fit, the arrow and the new sum go under the old one together
+  (`.shop-roll-to`), never the arrow alone.
+- **The Prize Window's double-click:** the audit read it as unguarded, but its
+  `buy` has refused a confirm within `RELEASE_ARMING_MS` of asking since #493.
+  `menuDrag.mjs --screens=prizes` now proves it: a real double-click on a prize,
+  then a click straight onto BUY, spends no ticket.
+
+![before](bill-before-card-cut.png) ![after](bill-after-1280x800.png)
+
+At 800x600: ![800x600](bill-after-800x600.png)
+
 ## How these were made
 
 A test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`), served under
 `/escape-from-pallet-town-web/`, played by
 
-    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=pack,use,party
+    node tools/playtest/menuDrag.mjs <build url> <out dir> --window=1280x800 --screens=team,arena,games,daycare,trader,moves,yard,bill,prizes,pack,use,party,search
 
 which deploys Bulbasaur (hurt), Pikachu and Eevee with seven kinds and a disc
 packed, opens the pack and plays it with Chrome's own mouse (press, eight moves

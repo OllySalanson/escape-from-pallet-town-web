@@ -2309,9 +2309,9 @@ describe('HubScene - Bill', () => {
     };
 
     // ₽260 against ₽200 held: the purse line runs out, and says so in red.
-    expect(paneOf('super-potion')).toMatch(/<span>₽200<\/span><span class="shop-arrow"><\/span><strong class="is-short">₽0<\/strong>/);
+    expect(paneOf('super-potion')).toMatch(/<span>₽200<\/span><span class="shop-roll-to"><span class="shop-arrow"><\/span><strong class="is-short">₽0<\/strong><\/span>/);
     // A Potion at ₽120 leaves ₽80, written as the number the purse will roll down to.
-    expect(paneOf('potion')).toMatch(/<span>₽200<\/span><span class="shop-arrow"><\/span><strong class="">₽80<\/strong>/);
+    expect(paneOf('potion')).toMatch(/<span>₽200<\/span><span class="shop-roll-to"><span class="shop-arrow"><\/span><strong class="">₽80<\/strong><\/span>/);
 
     // Two parts crates asked, four held: a green tag and ALL HERE.
     const table = paneOf('barter-quick-claw');

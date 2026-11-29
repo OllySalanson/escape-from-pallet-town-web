@@ -17,6 +17,7 @@ import type { Pokemon } from '../pokemon';
 import { SaveManager, type RestoredGame } from '../save/SaveManager';
 import { pickerEntries, wirePickerFind, type PickerEntry } from '../ui/boxPicker';
 import { MenuOverlay } from '../ui/MenuOverlay';
+import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen, pixelTag } from '../ui/pixelUi';
 import { dockSidePanel, type SidePanelView } from '../ui/sidePanel';
@@ -119,7 +120,68 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     this.overlay = new MenuOverlay(this, 'dojo-counter side-panel pixel-ui wood-floor', (event) => this.onKey(event));
     this.overlay.root.setAttribute('aria-label', 'Battle Arena counter');
     dockSidePanel(this, this.overlay, this.view);
+    // The one mouse rule (the captain, 28 Nov 2026, `ui/menuDrag.ts`): a side is
+    // chosen by dragging, a loan by dragging onto YOUR THREE, a swap by dragging
+    // theirs onto yours; a click on any of them moves nobody.
+    this.drag?.forget();
+    this.drag = new MenuDrag({
+      accepts: (source, target) => this.dropAnswer(source, target),
+      drop: (source, target) => this.dropOn(source, target),
+      refuse: (_source, _target, why) => {
+        audioManager.play('denied');
+        this.status = why;
+        this.render();
+      },
+      miss: () => audioManager.play('denied'),
+    });
+    this.drag.attach(this.overlay.root);
     this.render();
+  }
+
+  private drag: MenuDrag | undefined;
+
+  /** What a side, YOUR THREE, the rail or one of yours says to a card dragged over it. */
+  private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
+    if (source.kind === 'dojo' && target.kind === 'side') {
+      const going = this.team.includes(source.id);
+      if (going) {
+        return target.id === 'boxes' ? { ok: true } : null;
+      }
+      if (target.id !== 'team') {
+        return null;
+      }
+      const entry = this.entries().find((one) => one.id === source.id);
+      const refusal = entry ? this.refusalFor(entry.pokemon) : null;
+      return refusal ? { ok: false, why: refusal } : { ok: true };
+    }
+    if (source.kind === 'rental' && target.kind === 'three') {
+      if (this.rentalTeam.includes(source.id)) {
+        return null;
+      }
+      return this.rentalTeam.length >= 3 ? { ok: false, why: 'Three on loan at most. Send one back first.' } : { ok: true };
+    }
+    if (source.kind === 'slot' && target.kind === 'rail') {
+      return this.liveRun() ? null : { ok: true };
+    }
+    if (source.kind === 'theirs' && target.kind === 'yours') {
+      const live = this.liveRun();
+      return !live || this.rentalTeam.some((one) => !live.team.includes(one))
+        ? { ok: false, why: 'One swap a win: you have made it.' }
+        : { ok: true };
+    }
+    return null;
+  }
+
+  /** Let go where it is taken: what ENTER does on the same cards, in the same order. */
+  private dropOn(source: DragRef, target: DragRef): void {
+    if (source.kind === 'dojo') {
+      this.toggle(source.id);
+    } else if (source.kind === 'rental' || source.kind === 'slot') {
+      this.toggleRental(source.id);
+    } else if (source.kind === 'theirs') {
+      this.takeTheirs(source.id);
+      this.giveBack(target.id);
+    }
   }
 
   public update(_time: number, deltaMs: number): void {
@@ -248,7 +310,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
         aside: picking ? pixelTag(`${this.team.length} of 3`, this.team.length > 0 ? 'good' : 'risk') : undefined,
         body,
         hints: picking
-          ? 'ARROWS move · ENTER bring or leave out · type in FIND · ESC back'
+          ? 'ARROWS move · ENTER bring · FIND · ESC back'
           : this.mode === 'rental'
             ? 'ARROWS move · ENTER take or swap · SPACE fight · Q E ways to fight · ESC back'
             : this.mode === 'cup'
@@ -308,6 +370,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       '[data-member]:not([hidden])',
       '[data-close]',
     );
+    this.drag?.refresh();
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -626,6 +689,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
   }
 
   private close(sound: boolean): void {
+    this.drag?.forget();
     if (sound) {
       audioManager.play('menuClose');
     }

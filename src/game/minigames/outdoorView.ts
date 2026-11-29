@@ -1,3 +1,4 @@
+import { dragSource, dropTarget } from '../ui/menuDrag';
 import { getItemById } from '../items/items';
 import { basicsRowAttributes, pickerFindField, type PickerBasics } from '../ui/boxPicker';
 import { lineUpWindowClass, pickerLineUp, pickerRowIcon } from '../ui/pickerLineUp';
@@ -110,7 +111,7 @@ export function outdoorPickMarkup(state: OutdoorPickState): string {
     const notes = candidate.notes.join(', ');
     const help = chosen ? `${candidate.name} is ${state.doing.toLowerCase()}.` : `${candidate.name}: ${notes}.`;
     const tag = pixelTag(chosen ? state.doing : candidate.suits ? 'Suits it' : 'Plain', chosen || candidate.suits ? 'good' : 'plain', chosen);
-    return `<button class="px-row has-icon${chosen ? ' is-selected' : ''}" data-player-pick="${candidate.id}" ${basicsRowAttributes(candidate)}${index === 0 ? ' data-cursor-start' : ''} data-help="${escapeAttribute(help)}">${pickerRowIcon(candidate)}<span class="px-row-main"><span class="px-row-line">${pixelPokemonName(candidate)}</span><small>Lv ${candidate.level} · ${escapeAttribute(notes)}</small></span>${tag}</button>`;
+    return `<button class="px-row has-icon${chosen ? ' is-selected' : ''}" data-player-pick="${candidate.id}" ${basicsRowAttributes(candidate)} ${dragSource('player', candidate.id)}${index === 0 ? ' data-cursor-start' : ''} data-help="${escapeAttribute(help)}">${pickerRowIcon(candidate)}<span class="px-row-main"><span class="px-row-line">${pixelPokemonName(candidate)}</span><small>Lv ${candidate.level} · ${escapeAttribute(notes)}</small></span>${tag}</button>`;
   };
   const list =
     state.candidates.length > 0
@@ -120,7 +121,7 @@ export function outdoorPickMarkup(state: OutdoorPickState): string {
   const play = `<button class="px-window px-button is-primary" data-play${ready ? '' : ' aria-disabled="true"'} data-help="${escapeAttribute(ready ? state.playHelp : 'Choose who plays first.')}">${escapeAttribute(state.last ? (state.again ?? 'Again') : 'Play')}</button>`;
   const playing = state.candidates.filter((candidate) => candidate.id === state.chosen);
   const body = `<main class="px-body game-corner-layout${state.course ? ' has-course' : ''}">${state.course ? courseMarkup(state.course) : ''}${pixelWindow(
-    `${pickerLineUp(playing, { places: 1, doing: state.doing.toLowerCase() })}<div class="px-list px-scroll" ${pixelColumns(COLUMN_MEASURES.pokemon)}>${pickerFindField()}${list}</div>`,
+    `${pickerLineUp(playing, { places: 1, doing: state.doing.toLowerCase() })}<div class="px-list px-scroll" ${dropTarget('list', 'home')} ${pixelColumns(COLUMN_MEASURES.pokemon)}>${pickerFindField()}${list}</div>`,
     { heading: state.heading, note: ready ? '1 of 1' : '0 of 1', className: lineUpWindowClass(1) },
   )}${pixelCommitBar({
     title: state.last ? state.last.headline : state.title,

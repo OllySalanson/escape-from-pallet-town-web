@@ -1,3 +1,4 @@
+import { dropTarget } from './menuDrag';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from '../scenes/battlePresentation';
@@ -45,7 +46,8 @@ export function pickerLineUp(chosen: readonly PickerBasics[], options: LineUpOpt
   const places = [...standing, ...Array.from({ length: free }, () => '<span class="lineup-place is-free"></span>')].join('');
   const who = chosen.length === 0 ? `Nobody is ${options.doing} yet` : `${named(chosen.map((each) => each.name))} ${chosen.length === 1 ? 'is' : 'are'} ${options.doing}`;
   const room = free === 0 ? '' : `; ${free} ${free === 1 ? 'place' : 'places'} free`;
-  return `<div class="lineup-places" role="img" aria-label="${escapeAttribute(`${who}${room}`)}">${places}</div>`;
+  // Where a mouse lets a Pokémon go to have it play (`ui/pickerDrag.ts`).
+  return `<div class="lineup-places" ${dropTarget('lineup', 'play')} role="img" aria-label="${escapeAttribute(`${who}${room}`)}">${places}</div>`;
 }
 
 /**

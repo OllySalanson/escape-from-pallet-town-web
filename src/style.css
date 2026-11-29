@@ -9977,6 +9977,10 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .shop-card {
   min-height: 0;
+  /* As wide as its column and no wider: Bill's card in his 140-pixel column
+     ran its head strip and its money line seven pixels past the frame (the
+     menu audit's B7). */
+  min-width: 0;
   display: grid;
   align-content: start;
   gap: calc(var(--u) * 4);
@@ -10063,7 +10067,8 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .shop-show {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 6);
+  gap: calc(var(--u) * 4);
+  min-width: 0;
 }
 :where(.pixel-ui) .shop-art .item-icon,
 :where(.pixel-ui) .shop-art .item-icon img {
@@ -10074,6 +10079,7 @@ body.touch-play .feedback-tab {
   display: grid;
   gap: calc(var(--u) * 2);
   justify-items: start;
+  min-width: 0;
 }
 :where(.pixel-ui) .shop-count {
   padding: 0 calc(var(--u) * 3);
@@ -10082,8 +10088,17 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .shop-roll {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: calc(var(--u) * 2);
+}
+/* What it comes to, kept with its arrow: where the column is too narrow for the
+   whole line, the arrow and the new sum go under the old one together. */
+:where(.pixel-ui) .shop-roll-to {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  white-space: nowrap;
 }
 :where(.pixel-ui) .shop-roll strong.is-short {
   color: var(--red-ink);
@@ -12149,10 +12164,17 @@ body.touch-play .feedback-tab {
   transform: translate(-50%, -50%);
   opacity: 0.9;
 }
-.pixel-ui .menu-drag-ghost > *,
+.pixel-ui .menu-drag-ghost > :not(.px-row),
 .pixel-ui .menu-drag-ghost > * img {
   display: block;
   image-rendering: pixelated;
+}
+/* A row of words carried whole (the arena's team list) is drawn as a lit row,
+   or its words would float over whatever it is carried across. */
+.pixel-ui .menu-drag-ghost > .px-row {
+  background: #ffd766;
+  color: #2c1a0c;
+  box-shadow: 0 0 0 var(--u) #3a2210;
 }
 /* The copy keeps the size its picture had where it was drawn; a picture inside it fills that. */
 .pixel-ui .menu-drag-ghost > * img {
@@ -12173,6 +12195,34 @@ body.touch-play .feedback-tab {
 .pixel-ui .is-drag-refused {
   opacity: 0.5;
   filter: grayscale(1);
+}
+/* A piece carried out of a cache's search (`WorldScene.listenForSearchDrag`):
+   outside every menu, so its look is its own. */
+.pixel-ui.search-drag-ghost {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  image-rendering: pixelated;
+  opacity: 0.9;
+}
+/* A whole stage taking a Pokémon (the Day-Care's pen, THE TRADER's lawn) is
+   drawn over by what stands on it, so its light is a frame laid on top. */
+.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--go);
+}
+.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target.is-drag-over::after {
+  box-shadow: inset 0 0 0 calc(var(--u) * 4) var(--go);
+  background: color-mix(in srgb, var(--safe-wash) 25%, transparent);
+}
+.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target.is-drag-over {
+  background-color: unset;
+  outline: none;
 }
 /* The card: its picture and what it holds beside its figures, its keys along the foot. */
 :where(.pixel-ui) .chest-card {

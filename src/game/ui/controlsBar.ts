@@ -82,7 +82,9 @@ export const TEAM_KEY_CODE = 'KeyP';
 
 /** A key's keycap: the letter or digit of `KeyB` or `Digit1`. */
 export function keycapOf(code: string): string {
-  return code.replace(/^(Key|Digit)/, '');
+  // ESC, as every screen's keys line names it; an arrow as the way it points.
+  const named: Readonly<Record<string, string>> = { Escape: 'ESC', ArrowLeft: '<', ArrowRight: '>', ArrowUp: '^', ArrowDown: 'v' };
+  return named[code] ?? code.replace(/^(Key|Digit)/, '');
 }
 
 /** The picture beside a key's word, where the game has one for what it does. */
