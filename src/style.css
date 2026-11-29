@@ -11514,12 +11514,13 @@ body.touch-play .feedback-tab {
   filter: grayscale(1);
   opacity: 0.6;
 }
-/* A stepped pixel shadow under the feet. */
+/* A stepped pixel shadow under the feet, which stand `--drop` rows over the
+   picture's foot (`frontPicSeat`). */
 :where(.pixel-ui) .dc-in-pen::after {
   content: '';
   position: absolute;
   left: calc(var(--u) * 14);
-  bottom: calc(var(--u) * -3);
+  bottom: calc(var(--u) * (var(--drop, 0) - 3));
   width: calc(var(--u) * 36);
   height: calc(var(--u) * 6);
   background: rgb(0 0 0 / 22%);
