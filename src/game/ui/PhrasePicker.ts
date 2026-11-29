@@ -4,6 +4,8 @@ import { LARGE_CURSOR_HEIGHT, drawFramedWindow, drawPopupCursor } from './pixelW
 import { FRAME_DEPTH, UI } from './uiPalette';
 import { DIALOG_FONT_SIZE } from './screenType';
 import { CANOPY_BAND } from '../world/depths';
+import { CHIP_FONT_SIZE } from './screenType';
+import { addKeyedLine, type KeyedLine } from './keyedLine';
 
 /**
  * The harbour's quick-phrase list (`harbour/harbourPhrases.ts`), opened with
@@ -25,6 +27,8 @@ const GUTTER = 9;
 const COLUMN_GAP = 6;
 const MARGIN = 4;
 const ROWS = 6;
+/** The keys line's room at the window's foot, under a rule. */
+const FOOT_GAP = 4;
 
 let remembered = 0;
 
@@ -33,12 +37,17 @@ export class PhrasePicker {
   private readonly rows: Phaser.GameObjects.Text[];
   /** The drawn cursor. */
   private readonly cursor: Phaser.GameObjects.Graphics;
+  /**
+   * What the keys do, along the window's own foot: drawn on the screen's foot,
+   * the line stood over the player saying it (the cynic's menu teardown, row 11).
+   */
+  private readonly keys?: KeyedLine;
   private readonly onSay: (index: number) => void;
   private selected: number;
   /** Where the list is drawn, on the screen: ground no caption may take (`BaseScene.containWorldLabels`). */
   public readonly rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
-  public constructor(scene: Phaser.Scene, phrases: readonly string[], onSay: (index: number) => void) {
+  public constructor(scene: Phaser.Scene, phrases: readonly string[], onSay: (index: number) => void, keys?: string) {
     this.onSay = onSay;
     this.selected = Math.min(remembered, phrases.length - 1);
     const depth = CANOPY_BAND + 0.22;
@@ -64,13 +73,23 @@ export class PhrasePicker {
     this.cursor = scene.add.graphics().setScrollFactor(0).setDepth(depth + 0.00005);
     const columns = Math.ceil(phrases.length / ROWS);
     const columnWidth = GUTTER + Math.max(...this.rows.map((row) => Math.ceil(row.width)));
+    this.keys = keys
+      ? addKeyedLine(scene, 0, 0, keys, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: UI.ink.css, capFill: UI.ink.value, capInk: '#ffffff' })
+      : undefined;
+    this.keys?.container.setScrollFactor(0, 0, true).setDepth(depth + 0.0001);
+    const foot = this.keys ? FOOT_GAP + this.keys.height : 0;
     // Four more on the right, so the longest phrase has the paper the cursor has on the left.
-    const width = PAD * 2 + columns * columnWidth + (columns - 1) * COLUMN_GAP + 4;
-    const height = PAD * 2 + Math.min(ROWS, phrases.length) * ROW_HEIGHT;
+    const width = Math.max(PAD * 2 + columns * columnWidth + (columns - 1) * COLUMN_GAP + 4, PAD * 2 + (this.keys?.width ?? 0));
+    const height = PAD * 2 + Math.min(ROWS, phrases.length) * ROW_HEIGHT + foot;
     const x = scene.scale.width - width - MARGIN;
     const y = MARGIN;
     this.rect = { x, y, width, height };
     drawFramedWindow(this.frame, this.rect);
+    if (this.keys) {
+      const ruleY = y + height - PAD - this.keys.height - Math.ceil(FOOT_GAP / 2);
+      this.frame.fillStyle(UI.ink.value, 0.25).fillRect(x + PAD, ruleY, width - PAD * 2, 1);
+      this.keys.container.setPosition(x + PAD, y + height - PAD - this.keys.height);
+    }
     this.rows.forEach((row, index) =>
       row.setPosition(
         x + PAD + GUTTER + Math.floor(index / ROWS) * (columnWidth + COLUMN_GAP),
@@ -109,6 +128,7 @@ export class PhrasePicker {
 
   public destroy(): void {
     this.frame.destroy();
+    this.keys?.container.destroy();
     this.rows.forEach((row) => row.destroy());
     this.cursor.destroy();
   }
