@@ -48,7 +48,10 @@ const WORDS: Readonly<Record<NameScreenWhere, NameScreenWords>> = {
   },
   continue: {
     place: 'PALLET TOWN',
-    lead: `Names have started again, one each. Pick yours: it goes ${EVERYWHERE}, and nobody else can have it.`,
+    // Asked of a new player at their first CONTINUE as much as of one from
+    // before names: "names have started again" meant nothing to the first
+    // (the cynic's row 23), and a name lost to somebody else has its own lead.
+    lead: `Pick a name: it goes ${EVERYWHERE}, and nobody else can have it.`,
     bar: 'One name each',
     hints: 'TYPE your name · ENTER OK · ESC later',
     away: { label: 'Later', help: 'Play now without a name; you are asked again next time.' },

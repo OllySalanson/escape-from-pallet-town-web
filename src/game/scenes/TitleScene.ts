@@ -758,6 +758,18 @@ export class TitleScene extends Phaser.Scene {
     this.promptPlate = keep(this.add.graphics().setDepth(11));
     this.prompt = this.edgedWords(layout.hint.x, layout.hint.y - 6, titleHint(this.menu, this.choice), TAGLINE, CHIP_FONT_SIZE, 11, keep);
     this.drawPromptPlate();
+    this.menuShown(!this.naming);
+  }
+
+  /**
+   * The title's buttons and hint, hidden while YOUR NAME? is up over them: a
+   * strip of NEW GAME showed under its panel, and the hint named keys that
+   * panel had taken (the cynic's row 23).
+   */
+  private menuShown(shown: boolean): void {
+    for (const object of this.menuBuilt) {
+      (object as unknown as Partial<Phaser.GameObjects.Components.Visible>).setVisible?.(shown);
+    }
   }
 
   /** The hint's band, as wide as its words and a little more. */
@@ -993,11 +1005,13 @@ export class TitleScene extends Phaser.Scene {
     void audioManager.playWaking('confirm');
     this.naming = openNameScreen(this, { where: 'continue', service, takenName }, () => {
       this.naming = null;
+      this.menuShown(true);
       // The screen kept every key to itself, so a key the title saw go down
       // before it opened never came back up here.
       this.input.keyboard?.resetKeys();
       this.beginGame(mode);
     });
+    this.menuShown(false);
   }
 
   private beginGame(mode: 'continue' | 'new' | 'resume-playtest' | 'fresh-playtest'): void {
