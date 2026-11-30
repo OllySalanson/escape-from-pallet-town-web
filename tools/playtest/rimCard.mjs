@@ -124,6 +124,21 @@ try {
   if (wrong.length > 0) {
     throw new Error(`a key did another key's job: ${JSON.stringify(wrong)}`);
   }
+  // In a small window the card is short; its four tiles are DETAILS, the last stop round TAB, which SPACE
+  // opens and shuts (the cynic's row 21).
+  const small = await page.evaluate(`Boolean(document.querySelector('.arena-panel.is-rim [data-rim-more]')?.getClientRects().length)`);
+  if (small) {
+    const board = () => page.evaluate(`Boolean(document.querySelector('.arena-panel.is-rim .rim-board')?.getClientRects().length)`);
+    if (await board()) throw new Error('the small window card shows its four tiles before DETAILS');
+    for (let tab = 0; tab < 8 && !(await page.evaluate(`document.activeElement?.hasAttribute('data-rim-more') === true`)); tab += 1) await press('Tab');
+    if (!(await page.evaluate(`document.activeElement?.hasAttribute('data-rim-more') === true`))) throw new Error('TAB never reaches DETAILS');
+    await press('Space');
+    if (!(await board())) throw new Error('SPACE on DETAILS did not show the four tiles');
+    if (!keysOnly) await page.screenshot(`${out}/${prefix}-details.png`);
+    await press('Space');
+    if (await board()) throw new Error('SPACE on HIDE DETAILS did not put the four tiles away');
+    console.log('DETAILS: TAB reaches it, SPACE shows the tiles and puts them away');
+  }
   // Enter jumps in, from wherever the highlight is.
   await press('Enter');
   await until(`${sceneIs('world')} || !document.querySelector('.arena-panel.is-rim')`, 'Enter to jump in');

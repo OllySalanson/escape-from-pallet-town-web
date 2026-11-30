@@ -7899,6 +7899,34 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui[data-rim-side]) .rim-team-notes .rim-wide {
   display: none;
 }
+/* A small window's card along the foot is short - LAND, JOB, SKY, the clock
+   and JUMP IN - so the pit and the landing's mark stay in view over it; its
+   four tiles are DETAILS, the last stop round TAB (the cynic's row 21). A card
+   down the side has the room, and keeps them. */
+:where(.pixel-ui) .rim-more {
+  display: none;
+}
+.pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-more {
+  display: inline-flex;
+}
+.pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed) .rim-board {
+  display: none;
+}
+.pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed) {
+  width: calc(var(--u) * 190);
+  max-width: 100%;
+}
+.pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed) .rim-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* What stops a catch, heading the card: a red strip the card's width, its
+   words white. Salmon on the card's brown under the X, it was hard to read. */
+.pixel-ui.wood-floor .px-body .rim-card .px-warning.rim-caution {
+  display: block;
+  padding: var(--u) calc(var(--u) * 3);
+  background: var(--red);
+  color: #ffffff;
+}
 /* The words that only add to what a tile already shows go, and stay on the help line. */
 :where(.pixel-ui[data-rim-narrow]) .rim-wide {
   display: none;

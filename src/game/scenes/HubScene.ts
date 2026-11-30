@@ -380,6 +380,8 @@ export class HubScene extends Phaser.Scene {
   private reselectStarterId: StarterSpeciesId = 'bulbasaur';
   /** A swap only runs from an explicit second click, so a misclick cannot delete a survivor. */
   private swapArmed = false;
+  /** In a small window, whether THE RIM's card shows its four tiles (DETAILS) over the pit. */
+  private rimDetails = false;
   /**
    * The rung on Brock's ladder asked but not yet built. Materials are spent for
    * good, so a rung is struck from an explicit second press, as Bill's deals
@@ -797,6 +799,7 @@ export class HubScene extends Phaser.Scene {
       this.statusTimer?.remove();
       this.statusTimer = undefined;
       this.status = '';
+      this.rimDetails = false;
     }
     this.view = view;
     this.swapArmed = false;
@@ -1664,6 +1667,12 @@ export class HubScene extends Phaser.Scene {
       }),
     );
     on('[data-start]', () => this.startRun());
+    on('[data-rim-more]', () =>
+      rerender(() => {
+        this.rimDetails = !this.rimDetails;
+        audioManager.play('select');
+      }),
+    );
     on('[data-room-map]', (button) => this.makeRoom(button.dataset.roomMap!));
     on('[data-room-leave]', () => this.leaveRoom());
     this.wireRoomForm(root);
@@ -2092,20 +2101,28 @@ export class HubScene extends Phaser.Scene {
           ? [`<p class="px-wrap px-warning rim-refusal">${RAID_ELSEWHERE_LINE}</p>`]
           : []),
       this.roomNote(),
-      ...(warning ? [`<small class="px-wrap px-warning">${warning}</small>`] : []),
+      // A full-width red strip with white words: salmon on the card's brown,
+      // under the X, it was hard to read (the cynic's row 21).
+      ...(warning ? [`<small class="px-wrap px-warning rim-caution">${warning}</small>`] : []),
     ].filter((line) => line !== '');
     // With nobody able to go, a team about to be finished by the first thing
     // it meets, or a player only just home and still pressing through the
     // result, the cursor starts on the card's first row rather than on JUMP
     // IN, so SPACE does not spend the raid. The X and ESC are the way back.
-    const actions = `<div class="px-bar-actions rim-actions"><button class="px-window px-button is-primary" data-start${stay ? '' : ' data-cursor-start'}${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
+    // In a small window the card is short - LAND, JOB, SKY and JUMP IN - so the
+    // pit and the landing's mark stay in view over it, and the four tiles are
+    // one more stop round TAB: DETAILS, which SPACE or a click opens - ENTER
+    // still jumps in from anywhere on the card (the cynic's row 21). The
+    // button is only drawn there (`.rim-more`).
+    const more = `<button class="px-window px-button rim-more" data-rim-more data-help="Who comes, what a wipe takes, who hunts and what the job pays.">${this.rimDetails ? 'Hide details' : 'Details'}</button>`;
+    const actions = `<div class="px-bar-actions rim-actions">${more}<button class="px-window px-button is-primary" data-start${stay ? '' : ' data-cursor-start'}${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
     const landing = requireInsertion(chosen);
     const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), keyHint('TAB', 'JOB, SKY')].join(' ');
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
       `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 && stay ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
-      { className: 'confirm-bar rim-card', tag: 'div' },
+      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}`, tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;
   }
@@ -2241,7 +2258,10 @@ export class HubScene extends Phaser.Scene {
       return true;
     }
     if (event.key === 'Tab') {
-      const stops = [...this.overlay.root.querySelectorAll<HTMLElement>('[data-rim-row], .rim-actions button')];
+      // Round the rows and the buttons that are drawn: DETAILS only in a small window.
+      const stops = [...this.overlay.root.querySelectorAll<HTMLElement>('[data-rim-row], .rim-actions button')].filter(
+        (stop) => !stop.hasAttribute('data-rim-more') || (typeof stop.getClientRects === 'function' && stop.getClientRects().length > 0),
+      );
       const at = stops.indexOf(document.activeElement as HTMLElement);
       stops[rimTabStep(stops.length, at, event.shiftKey)]?.focus();
       audioManager.play('select');
