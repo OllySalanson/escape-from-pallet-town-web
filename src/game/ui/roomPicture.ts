@@ -169,8 +169,8 @@ export function drawRoomPicture(
 /**
  * A room's outermost tiles carry the void beyond its walls, drawn black, which
  * the yard shows against its own black; on a screen it would be a black band
- * down the room's sides. Pure black in those tiles is cleared, so the room's
- * own colours behind the picture show through (`.room-pic`).
+ * down the room's sides. Pure black in those tiles is cleared, so the
+ * window's own wood behind the picture shows through (`.room-pic`).
  */
 function clearOuterVoid(context: CanvasRenderingContext2D, width: number, height: number): void {
   if (width <= TILE * 2 || height <= TILE * 2) {
@@ -239,10 +239,6 @@ export function fitRoomPictures(root: ParentNode, unit: number): void {
     }
     const scale = roomScaleFor(box, { width, height });
     picture.style.setProperty('--rs', String(scale));
-    // Read off the room at full size, before it may be shown at half.
-    const full = fullRooms.get(canvas) ?? canvas;
-    const floor = commonColour(full, 0, full.height);
-    const wall = commonColour(full, 0, Math.min(full.height, TILE * 2));
     showAtScale(canvas, scale);
     // Sized off the canvas as drawn: at a fraction it is whole source pixels
     // kept, so its size is the painting's, rounded up, never a stretch of it.
@@ -252,12 +248,6 @@ export function fitRoomPictures(root: ParentNode, unit: number): void {
     room.style.height = `${shownHeight * unit}px`;
     room.style.left = `${roomOffset(box.width, shownWidth) * unit}px`;
     room.style.top = `${roomOffset(box.height, shownHeight) * unit}px`;
-    if (floor) {
-      picture.style.setProperty('--room-floor', floor);
-    }
-    if (wall) {
-      picture.style.setProperty('--room-wall', wall);
-    }
   });
 }
 
@@ -301,39 +291,6 @@ function copyOf(canvas: HTMLCanvasElement): HTMLCanvasElement {
   return copy;
 }
 
-/**
- * The colour most of a band of the painted room is, read every few pixels: over
- * the whole room that is its floor, over its top two rows its wall - so a bench
- * or a machine is never mistaken for either.
- */
-function commonColour(canvas: HTMLCanvasElement, top: number, bottom: number): string | undefined {
-  try {
-    const { width } = canvas;
-    const rows = bottom - top;
-    if (width <= 0 || rows <= 0) {
-      return undefined;
-    }
-    const data = canvas.getContext('2d')?.getImageData(0, top, width, rows).data;
-    if (!data) {
-      return undefined;
-    }
-    const counts = new Map<number, number>();
-    for (let y = 0; y < rows; y += 3) {
-      for (let x = 0; x < width; x += 3) {
-        const at = (y * width + x) * 4;
-        if (data[at + 3] === 0) {
-          continue;
-        }
-        const colour = (data[at] << 16) | (data[at + 1] << 8) | data[at + 2];
-        counts.set(colour, (counts.get(colour) ?? 0) + 1);
-      }
-    }
-    const [most] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] ?? [];
-    return most === undefined ? undefined : `#${most.toString(16).padStart(6, '0')}`;
-  } catch {
-    return undefined;
-  }
-}
 /** The room pictures already watched, so a redraw does not watch one twice. */
 const watched = new WeakSet<Element>();
 

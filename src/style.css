@@ -9968,6 +9968,11 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .trader-goods {
   grid-template-rows: auto minmax(0, 1fr);
 }
+/* The shelf for parts takes the rest of the column: as tall as its cards, it
+   left a dark band under it (the cynic's row 22). */
+.pixel-ui .trader-goods > .trader-table {
+  align-self: stretch;
+}
 :where(.pixel-ui) .trader-side {
   grid-template-rows: auto minmax(0, 1fr);
 }
@@ -10104,10 +10109,15 @@ body.touch-play .feedback-tab {
   color: var(--ink);
   box-shadow: 0 0 0 var(--u) var(--line);
 }
-:where(.pixel-ui) .part-tag.is-short,
-:where(.pixel-ui) .workshop-cost.is-short {
+:where(.pixel-ui) .part-tag.is-short {
   background: var(--paper-sunk);
   color: var(--ink-soft);
+}
+/* A part Brock's base is short of: a red chip of what it has against what it
+   takes, "1 of 4" (the cynic's row 22). */
+:where(.pixel-ui) .workshop-cost.is-short {
+  background: var(--red);
+  color: #ffffff;
 }
 :where(.pixel-ui) .part-tag small,
 :where(.pixel-ui) .workshop-cost small {
@@ -10328,15 +10338,17 @@ body.touch-play .feedback-tab {
 
 /* A keeper's room, as the yard draws it (`ui/roomPicture.ts`): whole, at the
    largest whole-number scale that fits its box (`--rs`, `fitRoomPictures`),
-   centred on the game-pixel grid, with the room's own wall colour above its
-   middle and its floor's below - never a black or white band. */
+   centred on the game-pixel grid, standing on its window's own wood as a
+   model stands on a table: on the room's wall colour over its
+   floor's it was a small room on a flat sky and olive field (the cynic's row
+   22) - and never a black or white band. */
 :where(.pixel-ui) .room-pic {
   --rs: 1;
   position: relative;
   min-height: calc(var(--u) * 64);
   height: 100%;
   overflow: hidden;
-  background: linear-gradient(var(--room-wall, var(--ink-2)) 50%, var(--room-floor, var(--ink-2)) 50%);
+  background: none;
 }
 :where(.pixel-ui) .room-pic-room {
   position: absolute;
@@ -10591,6 +10603,12 @@ body.touch-play .feedback-tab {
   gap: var(--u);
   margin: 0;
   padding: 0 var(--u);
+}
+/* NEEDS LOCKER I may take two lines on a narrow card, as two parts do, rather
+   than be cut to NEEDS LOCKE (the cynic's row 22). */
+.pixel-ui .workshop-card .workshop-after {
+  white-space: normal;
+  text-align: center;
 }
 :where(.pixel-ui) .trader-cards {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 64), 1fr));

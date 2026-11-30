@@ -1830,18 +1830,19 @@ describe('Brock', () => {
     const lockerOne = ladder.slice(ladder.indexOf('data-outfit="secure-locker-1"'), ladder.indexOf('data-outfit="secure-locker-2"'));
     expect(lockerOne).toMatch(/<span class="workshop-cost"><span class="item-icon"><img src="[^"]*parts-crate\.png"[^]*?<small>×4<\/small>/);
     expect(ladder).not.toContain('Pokémon</small>');
-    // A part the base cannot pay is crossed and grey, on whichever card asks it.
-    expect(ladder).toMatch(/<span class="workshop-cost is-short"><span class="cost-mark" aria-hidden="true"><\/span><span class="item-icon"><img src="[^"]*\.png"[^]*?<small>×\d+<\/small>/);
+    // A part the base cannot pay is a red chip of what it has against what it
+    // takes, "1 of 4", on whichever card asks it (the cynic's row 22).
+    expect(ladder).toMatch(/<span class="workshop-cost is-short"><span class="item-icon"><img src="[^"]*\.png"[^]*?<small>\d+ of \d+<\/small>/);
     // The second locker waits on the first, and its card says so with a lock
     // where its price would be: its price is in the card on the right.
     const lockerTwo = ladder.slice(ladder.indexOf('data-outfit="secure-locker-2"'));
     const lockerTwoCard = lockerTwo.slice(0, lockerTwo.indexOf('</button>'));
     expect(lockerTwoCard).toContain('aria-label="After Locker I"');
-    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Locker I<\/span>/);
-    // Short is a drawn cross on the tag as well as grey, never colour alone
-    // (playtest 40 #4), so the row needs no legend strip over it.
+    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Locker I<\/span>/);
+    // Short is said in words as well as red, never colour alone (playtest 40
+    // #4), so the row needs no legend strip over it.
     expect(ladder).not.toContain('Red is not yet spare');
-    expect(ladder).toMatch(/class="workshop-cost is-short"><span class="cost-mark" aria-hidden="true"><\/span>/);
+    expect(ladder).not.toMatch(/class="workshop-cost is-short"><span class="cost-mark"/);
     // A rung that cannot be built is still a control, so the cursor can reach it
     // and the pane under the list can say what it does.
     expect(ladder).toMatch(/data-outfit="secure-locker-1"(?![^>]*aria-disabled)[^>]* data-shows/);

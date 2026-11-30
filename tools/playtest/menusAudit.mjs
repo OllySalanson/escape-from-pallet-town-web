@@ -374,6 +374,23 @@ try {
           console.log(`  FLOATING day-care: the shadow is ${gap}px from the feet`);
         }
       }
+      // BROCK'S WORKSHOP: a part the base is short of says what it has of what
+      // it takes, never a loose cross, and NEEDS ... is whole on its card
+      // (the cynic's row 22).
+      if (name === 'brocks-workshop') {
+        const shop = JSON.parse(await page.evaluate(`JSON.stringify({
+          crosses: document.querySelectorAll('#screens .workshop-card .cost-mark').length,
+          cut: [...document.querySelectorAll('#screens .workshop-card .workshop-after')].filter((line) => line.scrollWidth > line.clientWidth + 1).map((line) => line.textContent),
+        })`));
+        if (shop.crosses > 0) {
+          looseKeys += 1;
+          console.log(`  CROSS brocks-workshop: ${shop.crosses} parts marked short by a loose cross`);
+        }
+        for (const line of shop.cut) {
+          looseKeys += 1;
+          console.log(`  CUT brocks-workshop: "${line}" is cut short on its card`);
+        }
+      }
       for (const loose of await page.evaluate(LOOSE_KEYS)) {
         looseKeys += 1;
         console.log(`  LOOSE KEY ${name}: ${loose}`);
