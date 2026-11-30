@@ -65,7 +65,7 @@ try {
     await walkIntoMat();
   }
   const standing = await base(`JSON.stringify({ room: b.room?.id ?? null, tile: b.currentTile })`);
-  expect(`down off the mat is the Arena's step (${standing})`, standing === JSON.stringify({ room: null, tile: { x: 8, y: 13 } }));
+  expect(`down off the mat is the Arena's step, at the tunnel's mouth (${standing})`, standing === JSON.stringify({ room: null, tile: { x: 28, y: 17 } }));
 
   await walkIntoBase(page, 'oaks-lab', { press, until });
   await sleep(600);

@@ -5,8 +5,7 @@ import { TILE_SIZE } from '../worldMap';
 import { placeCaptions, type Rect } from '../ui/labelPlacement';
 import { tabOverGame } from '../feedback/feedbackTabCover';
 import { WorldLabel } from '../ui/WorldLabel';
-import { BASE_TILESET } from './baseTileset';
-import { BASE_DOORS, type BaseDoor } from './doors';
+import { BASE_DOORS, doorFace, type BaseDoor } from './doors';
 import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, BASE_SPAWN } from './baseMap';
 import type { GridPosition } from '../movement/gridMovement';
 import { FIRST_CONTRACT_ID } from '../objectives';
@@ -84,14 +83,14 @@ function standInScene(): Phaser.Scene {
   } as unknown as Phaser.Scene;
 }
 
-/** The whole building, as `BaseScene` names a door. */
+/** The whole building, as `BaseScene` names a door (`doorFace`). */
 function building(door: BaseDoor): Rect {
-  const art = BASE_TILESET.props[door.building.prop];
+  const face = doorFace(door);
   return {
-    x: door.building.x * TILE_SIZE,
-    y: door.building.y * TILE_SIZE,
-    width: art.width * TILE_SIZE,
-    height: art.height * TILE_SIZE,
+    x: face.x * TILE_SIZE,
+    y: face.y * TILE_SIZE,
+    width: face.width * TILE_SIZE,
+    height: face.height * TILE_SIZE,
   };
 }
 
@@ -219,7 +218,7 @@ describe('the harbour door captions', () => {
       return { ...tab!, x: tab!.x + view.x, y: tab!.y + view.y };
     };
     // And every step along the straight way east, past every door on the front.
-    const alongTheFront = Array.from({ length: 99 }, (_, index) => ({ x: 14 + index, y: 13 }));
+    const alongTheFront = Array.from({ length: 99 }, (_, index) => ({ x: 14 + index, y: 37 }));
     const walks = [BASE_SPAWN, ...BASE_DOORS.map((door) => door.returnTo), ...alongTheFront];
     const underTheTab = (withTab: boolean) =>
       walks.flatMap((tile) =>

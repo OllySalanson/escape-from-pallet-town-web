@@ -62,20 +62,21 @@ describe('the base map', () => {
    * which is the longest they ever get. The harbour was a tight yard with
    * every door seven steps from the spawn; the captain asked for room
    * (2026-10-23: "more open space, all the pathways need to be a bit wider"),
-   * so the lanes between buildings are two tiles of lawn and the yard is
-   * deeper, and what is held now is the walk that is taken every raid: the
-   * Raid Arena, which every raid starts from, is a short walk from where the
-   * game opens and from the boat that brings a raid home.
+   * and then for THE RAID ARENA in the middle of it, at the top of an avenue
+   * of statues on the line of the square, the pier and the ship, with Oak's
+   * Lab and Brock's Workshop where it stood (30 Nov 2026). Every raid starts
+   * and ends at the Arena now, so what is held short is the walk to it from
+   * where a visit opens, which is on its avenue; the keepers are a walk down
+   * the avenue and along the row (39 steps to the furthest, Oak's, measured).
    */
-  it('keeps the Raid Arena a short walk from where the player is put down, both ways in', () => {
-    expect(stepsTo(stepsFrom(BASE_SPAWN), approachesTo('raid-arena'))).toBeLessThanOrEqual(10);
-    expect(stepsTo(stepsFrom(BASE_LANDING), approachesTo('raid-arena'))).toBeLessThanOrEqual(12);
+  it('keeps the Raid Arena a few steps from where the game opens', () => {
+    expect(stepsTo(stepsFrom(BASE_SPAWN), approachesTo('raid-arena'))).toBeLessThanOrEqual(6);
   });
 
-  it("keeps every keeper's door within a stroll of where the game opens", () => {
+  it("keeps every keeper's door within a walk of where the game opens", () => {
     const steps = stepsFrom(BASE_SPAWN);
     for (const door of BASE_DOORS.filter((each) => each.screen !== null && !PLACES_TO_GO.includes(each.id))) {
-      expect([door.id, stepsTo(steps, approachesTo(door.id)) <= 18]).toEqual([door.id, true]);
+      expect([door.id, stepsTo(steps, approachesTo(door.id)) <= 40]).toEqual([door.id, true]);
     }
   });
 
@@ -99,10 +100,11 @@ describe('the base map', () => {
    */
   it('keeps THE GAME CORNER and THE BATTLE ARENA a walk along THE PROMENADE from both landings', () => {
     for (const door of ['game-corner', 'prize-window', 'battle-arena']) {
-      // 80 and 91: PIER SQUARE is a screen further east than the arcade stood
+      // 82 and 91: PIER SQUARE is a screen further east than the arcade stood
       // when the front was one strip, because the owner asked for the front
-      // spread out (25 Nov 2026) - the walk there is the front itself.
-      expect([door, stepsTo(stepsFrom(BASE_SPAWN), approachesTo(door)) <= 80]).toEqual([door, true]);
+      // spread out (25 Nov 2026) - the walk there is the front itself - and a
+      // visit opens up FOSSIL AVENUE, not on KEEPERS' ROW, since 30 Nov 2026.
+      expect([door, stepsTo(stepsFrom(BASE_SPAWN), approachesTo(door)) <= 82]).toEqual([door, true]);
       expect([door, stepsTo(stepsFrom(BASE_LANDING), approachesTo(door)) <= 91]).toEqual([door, true]);
     }
   });
@@ -113,7 +115,7 @@ describe('the base map', () => {
    * that it stays one.
    */
   it('keeps THE BOLTHOLE a stroll from both landings', () => {
-    expect(stepsTo(stepsFrom(BASE_SPAWN), approachesTo('bolthole'))).toBeLessThanOrEqual(24);
+    expect(stepsTo(stepsFrom(BASE_SPAWN), approachesTo('bolthole'))).toBeLessThanOrEqual(26);
     expect(stepsTo(stepsFrom(BASE_LANDING), approachesTo('bolthole'))).toBeLessThanOrEqual(34);
   });
 

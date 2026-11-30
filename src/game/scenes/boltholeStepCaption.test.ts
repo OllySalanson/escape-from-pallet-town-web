@@ -19,8 +19,7 @@ vi.mock('../settings/mapTooltips', () => ({ mapTooltipsOn: () => true }));
 import type Phaser from 'phaser';
 import { BaseScene } from './BaseScene';
 import { PartnerFigure } from '../base/partnerFigure';
-import { BASE_DOORS, type BaseDoor } from '../base/doors';
-import { BASE_TILESET } from '../base/baseTileset';
+import { BASE_DOORS, doorFace, type BaseDoor } from '../base/doors';
 import { getBaseMap } from '../base/baseMap';
 import { TILE_SIZE } from '../worldMap';
 import { WorldLabel } from '../ui/WorldLabel';
@@ -39,7 +38,8 @@ import type { GridPosition } from '../movement/gridMovement';
  */
 const BOLTHOLE = BASE_DOORS.find((door) => door.id === 'bolthole')!;
 const PARTNER: GridPosition = { x: BOLTHOLE.returnTo.x, y: BOLTHOLE.returnTo.y + 1 };
-const VIEW: Rect = { x: 400, y: 56, width: 400, height: 256 };
+/** The largest window, on the player standing on the house's step: the camera's middle on that tile. */
+const VIEW: Rect = { x: BOLTHOLE.returnTo.x * TILE_SIZE + 8 - 200, y: BOLTHOLE.returnTo.y * TILE_SIZE + 8 - 128, width: 400, height: 256 };
 const HEIGHT = 33;
 const WIDTH: Record<string, number> = {
   'raid-arena': 118,
@@ -80,12 +80,12 @@ function standInScene(): Phaser.Scene {
 }
 
 function building(door: BaseDoor): Rect {
-  const art = BASE_TILESET.props[door.building.prop];
+  const face = doorFace(door);
   return {
-    x: door.building.x * TILE_SIZE,
-    y: door.building.y * TILE_SIZE,
-    width: art.width * TILE_SIZE,
-    height: art.height * TILE_SIZE,
+    x: face.x * TILE_SIZE,
+    y: face.y * TILE_SIZE,
+    width: face.width * TILE_SIZE,
+    height: face.height * TILE_SIZE,
   };
 }
 

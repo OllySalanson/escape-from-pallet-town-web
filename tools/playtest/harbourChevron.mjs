@@ -54,7 +54,7 @@ try {
   await until(`${base}?.takeStarterForDriver?.("charmander") === true`);
   await wait(300);
   await until(baseReady, 'the harbour');
-  await page.evaluate(`void ${base}.scene.start('base', { at: { x: 42, y: 15 }, facing: 'down' })`);
+  await page.evaluate(`void ${base}.scene.start('base', { at: { x: 42, y: 39 }, facing: 'down' })`);
   await until(baseReady, 'the lawn above the warehouses');
   await until(`${base}.yardWayMark !== null`, 'the chevron of a save yet to raid');
 

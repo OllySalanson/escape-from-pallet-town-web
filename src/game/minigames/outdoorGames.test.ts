@@ -267,10 +267,10 @@ describe('THE FISHING DERBY', () => {
       }
       return total / 60;
     };
-    const staryu = tally('staryu', 30);
-    const plain = tally('charmander', 30);
-    const shallows = tally('charmander', 18);
-    const grimer = tally('grimer', 30);
+    const staryu = tally('staryu', 54);
+    const plain = tally('charmander', 54);
+    const shallows = tally('charmander', 42);
+    const grimer = tally('grimer', 54);
     expect(fishingDerbyTickets(staryu)).toBe(30);
     expect(fishingDerbyTickets(plain)).toBe(20);
     expect(shallows).toBeLessThan(plain);

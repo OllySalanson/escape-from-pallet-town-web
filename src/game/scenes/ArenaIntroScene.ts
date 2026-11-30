@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { getBaseMapFor, type BaseMapDefinition } from '../base/baseMap';
 import { BASE_TILESET } from '../base/baseTileset';
+import { BASE_DOORS } from '../base/doors';
 import { PARTNER_SPRITE_Y_OFFSET } from '../base/partnerFigure';
 import { partnerFrame, partnerTextureKey, type PartnerSpeciesId } from '../base/partner';
 import { loadPlayerName } from '../console/playerName';
@@ -102,10 +103,16 @@ const FOREST_ORIGIN = { x: 0, y: 0 };
 const ARENA_ORIGIN = { x: 2048, y: 0 };
 const BATTLE_ORIGIN = { x: 4096, y: 0 };
 
-/** The arena shot: where the player, the partner and the host stand in the harbour. */
-const ARENA_PLAYER: GridPosition = { x: 8, y: 14 };
-const ARENA_PARTNER: GridPosition = { x: 9, y: 15 };
-const ARENA_HOST: GridPosition = { x: 7, y: 14 };
+/**
+ * The arena shot: where the player, the partner and the host stand in the
+ * harbour - on THE RAID ARENA's forecourt, a step below its doorstep at the
+ * tunnel's mouth - and the tile the camera looks at, the tunnel's middle.
+ */
+const ARENA_DOOR = BASE_DOORS.find((door) => door.id === 'raid-arena')!;
+const ARENA_LOOK_AT: GridPosition = ARENA_DOOR.tiles[Math.floor(ARENA_DOOR.tiles.length / 2)];
+const ARENA_PLAYER: GridPosition = { x: ARENA_DOOR.returnTo.x, y: ARENA_DOOR.returnTo.y + 1 };
+const ARENA_PARTNER: GridPosition = { x: ARENA_DOOR.returnTo.x + 1, y: ARENA_DOOR.returnTo.y + 2 };
+const ARENA_HOST: GridPosition = { x: ARENA_DOOR.returnTo.x - 1, y: ARENA_DOOR.returnTo.y + 1 };
 
 const DEPTH = {
   ground: 0,
@@ -1580,7 +1587,7 @@ export class ArenaIntroScene extends Phaser.Scene {
       main.stopFollow();
       main.setZoom(1);
       this.frameSet(ARENA_ORIGIN, arenaSize.width, arenaSize.height);
-      main.centerOn(ARENA_ORIGIN.x + 8 * TILE + 8, ARENA_ORIGIN.y + 12 * TILE + 8);
+      main.centerOn(ARENA_ORIGIN.x + ARENA_LOOK_AT.x * TILE + 8, ARENA_ORIGIN.y + ARENA_LOOK_AT.y * TILE + 8);
       main.fadeIn(420, 0, 0, 0);
     });
     this.at(start + 600, () => {

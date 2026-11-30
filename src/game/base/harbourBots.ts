@@ -300,8 +300,8 @@ export interface BotGate {
  * their house.
  */
 export const BOT_GATES: readonly BotGate[] = [
-  { id: 'seagallop', tile: { x: 11, y: 21 } },
-  { id: 'ss-anne', tile: { x: 29, y: 26 } },
+  { id: 'seagallop', tile: { x: 11, y: 45 } },
+  { id: 'ss-anne', tile: { x: 29, y: 50 } },
   ...BASE_DOORS.filter((door) => !isHouseDoor(door)).map((door) => ({ id: door.id, tile: door.tiles[0] })),
 ];
 
@@ -324,8 +324,8 @@ let ground: BotGround | null = null;
 /**
  * Where regulars may walk and pause: ground that is walkable however much of
  * Brock's ladder a player has built, so every browser plans the same walks;
- * never anybody's beat tile, a doorway (but their own way in or out), the
- * spawn or the landing. The spots are the generated `LOITER_SPOTS`, which
+ * never anybody's beat tile, a doorway (but their own way in or out), a
+ * player's own doorstep, the spawn or the landing. The spots are the generated `LOITER_SPOTS`, which
  * `searchLoiterSpots` finds and `harbourBots.test.ts` holds to it.
  */
 export function botGround(): BotGround {
@@ -352,6 +352,9 @@ function walkableGround() {
     key(BASE_SPAWN),
     key(BASE_LANDING),
     ...BASE_DOORS.flatMap((door) => door.tiles.map(key)),
+    // And never a player's own doorstep: it is the garden path between THE
+    // BOLTHOLE's window boxes, and FOSSIL AVENUE's lawn runs past it.
+    ...BASE_DOORS.filter(isHouseDoor).map((door) => key(door.returnTo)),
   ]);
   const walks = bare.collision.map((row, y) =>
     row.map((solid, x) => !solid && built.collision[y][x] === false && !kept.has(key({ x, y }))),

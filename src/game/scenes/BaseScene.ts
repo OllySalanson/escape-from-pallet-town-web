@@ -138,7 +138,7 @@ import {
 } from '../treasure/treasureMap';
 import { chartLeads } from '../treasure/chartTable';
 import { BASE_TILESET, type BasePropName } from '../base/baseTileset';
-import { BASE_DOORS, doorAt, doorNamed, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
+import { BASE_DOORS, doorAt, doorFace, doorNamed, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
 import type { SceneDescription } from '../dev/testDescribe';
 import { describeBag, describeTeam, inView, tileOf, viewTiles } from '../dev/describeParts';
 import { doorStatusLine } from '../base/doorStatus';
@@ -263,7 +263,8 @@ import type { HubScene, HubSceneData } from './HubScene';
 import type { ArenaIntroSceneData } from './ArenaIntroScene';
 import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
-import { crowdShare, crowdTakesTheView, lapLine, moodAsTheyGo, moodOnTheRail, standsBehind, type CrowdMood } from '../base/arenaCrowd';
+import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsTheyGo, moodOnTheRail, standsBehind, type CrowdMood } from '../base/arenaCrowd';
+import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
 import { ArenaDoorsView } from '../base/arenaDoorsView';
 import {
@@ -296,7 +297,7 @@ import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, 
 import { FALLBACK_PACK_ID, STARTING_PACK_ID, bestPackIn, packSquares } from '../items/packs';
 import { COIN_EVERY_MS, COIN_HINT_AFTER_MS, COIN_PLINK_MS, COIN_PRICE, GIFT_FLIGHT_MS, PIT_GIFT_TILE, giftAt, giftLines, giftWaiting, type PitGift } from '../base/pitCoins';
 import { ArenaView } from '../base/arenaView';
-import { roundTheYardStair, SLIDE_AFTER_MS, slideRound } from '../base/arenaWalk';
+import { SLIDE_AFTER_MS, slideRound } from '../base/arenaWalk';
 import { ValeOverviewView } from '../base/valeOverviewView';
 import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
@@ -548,6 +549,10 @@ const propsRect = (props: readonly { name: BasePropName; x: number; y: number }[
       return { x: prop.x, y: prop.y, right: prop.x + art.width, bottom: prop.y + art.height };
     }),
   );
+
+/** A rectangle of tiles, in pixels. */
+const tileRect = (box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): Rect =>
+  boxRect([{ x: box.x, y: box.y, right: box.x + box.width, bottom: box.y + box.height }]);
 
 const tilesRect = (tiles: readonly GridPosition[]): Rect =>
   boxRect(tiles.map((tile) => ({ x: tile.x, y: tile.y, right: tile.x + 1, bottom: tile.y + 1 })));
@@ -1565,6 +1570,17 @@ export class BaseScene extends Phaser.Scene {
         false,
       );
     }
+    // THE RAID ARENA's stands, as full as the save has earned
+    // (`colosseumCrowdLayer`): the crowd is its own picture over the
+    // colosseum's, so the building is drawn once and the house fills.
+    const arenaDoor = doorNamed('raid-arena');
+    if (detail && !this.place.room && arenaDoor) {
+      const face = doorFace(arenaDoor);
+      this.add
+        .image(face.x * TILE_SIZE, face.y * TILE_SIZE, RAID_ARENA_CROWD_SHEET.textureKey, colosseumCrowdLayer(loaded.raidProgress.raidRecord))
+        .setOrigin(0, 0)
+        .setDepth(detail.depth + 0.0005);
+    }
     this.night = null;
     if (this.tilemap && !this.place.room) {
       const beacon = this.fixtures.find((fixture) => fixture.upgradeId === 'beacon')?.props[0];
@@ -1577,7 +1593,8 @@ export class BaseScene extends Phaser.Scene {
         ],
         boats: this.boats,
         crowns: this.crownBoxes(),
-        lanterns: new Set(BASE_TILESET.props.promenadeLamp.brim?.tiles ?? []),
+        // The quay's lamps, and FOSSIL AVENUE's fire bowls, which burn day and night.
+        lanterns: new Set([...(BASE_TILESET.props.promenadeLamp.brim?.tiles ?? []), ...(BASE_TILESET.props.fireBowl.brim?.tiles ?? [])]),
         // The lamp in the harbour light's glass, under its cap
         // (`harbourLight` in `scripts/draw-promenade.mjs`).
         beacon: beacon
@@ -2192,13 +2209,7 @@ export class BaseScene extends Phaser.Scene {
     const pressed = input.up || input.down || input.left || input.right;
     const free = pressed && !planned.target && !this.walkPlan;
     const blocked = (tile: GridPosition): boolean => this.isBlocked(tile);
-    const side = !free
-      ? null
-      : this.arena
-        ? slideRound(this.currentTile, planned.facing, blocked, (tile) => this.personOn(tile))
-        : this.place.room
-          ? null
-          : roundTheYardStair(this.currentTile, planned.facing, blocked);
+    const side = free && this.arena ? slideRound(this.currentTile, planned.facing, blocked, (tile) => this.personOn(tile)) : null;
     if (!side) {
       this.pressedAtStairMs = 0;
       return { side: null, waiting: false };
@@ -4933,7 +4944,7 @@ export class BaseScene extends Phaser.Scene {
        */
       this.worldLabels.push(
         new WorldLabel(this, {
-          subject: propsRect([{ ...door.building, name: door.building.prop }]),
+          subject: tileRect(doorFace(door)),
           // Two lines, and no more. The name says what the building is and
           // the second line says what is waiting inside today, which is the
           // whole of what the lobby's four cards carried

@@ -130,14 +130,14 @@ describe("THE BOLTHOLE's garden", () => {
   });
 
   it('potters a tile at a time, never out of the garden nor onto a tile it may not have', () => {
-    const from = { x: 43, y: 8 };
+    const from = { x: 43, y: 32 };
     for (let roll = 0; roll < 1; roll += 0.01) {
       const to = nextGardenTile(from, roll, (tile) => tile.x !== 44);
       expect(inGarden(to)).toBe(true);
       expect(Math.abs(to.x - from.x) + Math.abs(to.y - from.y)).toBeLessThanOrEqual(1);
       expect(to.x).not.toBe(44);
     }
-    expect(nextGardenTile({ x: 41, y: 7 }, 0, () => false)).toEqual({ x: 41, y: 7 });
+    expect(nextGardenTile({ x: 41, y: 31 }, 0, () => false)).toEqual({ x: 41, y: 31 });
   });
 
   it('says who it is, and asks in one line', () => {

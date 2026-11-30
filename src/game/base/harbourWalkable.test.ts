@@ -154,14 +154,14 @@ describe.each([
       // and the pleasure pier's head. A pair rounds a corner a tile wider than
       // one walker does, so it is allowed two steps over; a detour is dozens.
       const along: readonly (readonly [string, number, number])[] = [
-        ['the docks', 40, 20],
-        ['the long pier', 28, 25],
-        ['THE COVE', 54, 19],
-        ['the breakwater', 59, 26],
-        ['the beach', 72, 22],
-        ['the pleasure pier’s head', 85, 28],
-        ['THE GARDENS’ bandstand', 104, 10],
-        ['THE POINT’s lookout', 121, 12],
+        ['the docks', 40, 44],
+        ['the long pier', 28, 49],
+        ['THE COVE', 54, 43],
+        ['the breakwater', 59, 50],
+        ['the beach', 72, 46],
+        ['the pleasure pier’s head', 85, 52],
+        ['THE GARDENS’ bandstand', 104, 34],
+        ['THE POINT’s lookout', 121, 36],
       ];
       const longer = [BASE_SPAWN, BASE_LANDING].flatMap((start) => {
         const { single, toStand } = harbour.from(start);
@@ -174,9 +174,9 @@ describe.each([
 
     it('keeps KEEPERS’ ROW clear: nothing stands on the trodden path', () => {
       // Its two rows in front of the keepers' doors; Bill's cottage stands on
-      // the earth where the row widens to the arena's forecourt.
+      // the earth where the row widens to the quay's west end.
       const blocked: string[] = [];
-      for (const y of [12, 13]) {
+      for (const y of [36, 37]) {
         for (let x = 0; x < harbour.map.width; x += 1) {
           if (harbour.map.terrain[y][x] === 'earth' && !harbour.free(x, y)) blocked.push(`${x},${y}`);
         }
@@ -187,19 +187,20 @@ describe.each([
     it('walks straight east from the gravel to the foot of THE POINT, two abreast, with nothing in the way', () => {
       // The captain's bench stood across this. KEEPERS' ROW's gravel runs on
       // over THE GREEN, both rows of it, to the DERBY's start line, where THE
-      // PROMENADE's walk carries it on: rows 12 and 13 all the way to THE
-      // POINT, across PIER SQUARE too. The walk's third row, by the sea, has
-      // its lamps and benches turned to the water.
-      const pathEnd = Math.max(...harbour.map.terrain[13].map((material, x) => (material === 'earth' ? x : -1)));
+      // PROMENADE's walk carries it on: rows 36 and 37 all the way to THE
+      // POINT, across PIER SQUARE too, from the row's west end by the
+      // Pokémon Center over FOSSIL AVENUE's foot. The walk's third row, by
+      // the sea, has its lamps and benches turned to the water.
+      const pathEnd = Math.max(...harbour.map.terrain[37].map((material, x) => (material === 'earth' ? x : -1)));
       const blocked: string[] = [];
-      for (let x = BASE_SPAWN.x; x <= 112; x += 1) {
-        for (const y of [12, 13]) {
+      for (let x = 14; x <= 112; x += 1) {
+        for (const y of [36, 37]) {
           if (!harbour.free(x, y)) blocked.push(`${x},${y}`);
         }
       }
       expect(blocked).toEqual([]);
       expect(pathEnd).toBe(60);
-      expect(harbour.map.terrain[13][112]).toBe('stone');
+      expect(harbour.map.terrain[37][112]).toBe('stone');
     });
 
     it('rails THE PROMENADE’s sea edge from THE GREEN to THE POINT, open only at its steps', () => {
@@ -207,7 +208,7 @@ describe.each([
       // nothing on it, and its railing broke off where nothing went down.
       const gaps: number[] = [];
       for (const x of [...Array.from({ length: 20 }, (_, index) => 61 + index), ...Array.from({ length: 18 }, (_, index) => 95 + index)]) {
-        if (harbour.free(x, 15)) gaps.push(x);
+        if (harbour.free(x, 39)) gaps.push(x);
       }
       expect(gaps).toEqual([68, 69, 105, 106, 111, 112]);
     });
@@ -218,7 +219,7 @@ describe.each([
       // It is the DERBY's sands too.
       const blocked: string[] = [];
       for (let x = 66; x <= 79; x += 1) {
-        for (const y of [22, 23]) {
+        for (const y of [46, 47]) {
           if (!harbour.free(x, y)) blocked.push(`${x},${y}`);
         }
       }
@@ -229,8 +230,8 @@ describe.each([
       const blocked: string[] = [];
       for (let x = 61; x <= 112; x += 1) {
         // A gap in the walk's railing is a set of steps down to the sand.
-        if (!harbour.free(x, 15) || harbour.map.terrain[15][x] !== 'stone' || harbour.map.terrain[16][x] !== 'beach') continue;
-        for (let y = 16; harbour.map.terrain[y][x] === 'beach' || harbour.map.terrain[y][x] === 'sand'; y += 1) {
+        if (!harbour.free(x, 39) || harbour.map.terrain[39][x] !== 'stone' || harbour.map.terrain[40][x] !== 'beach') continue;
+        for (let y = 40; harbour.map.terrain[y][x] === 'beach' || harbour.map.terrain[y][x] === 'sand'; y += 1) {
           if (!harbour.free(x, y)) blocked.push(`${x},${y}`);
         }
       }

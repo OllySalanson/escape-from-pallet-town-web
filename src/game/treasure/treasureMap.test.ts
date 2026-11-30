@@ -125,7 +125,7 @@ describe('the treasure map', () => {
       expect(occupied.some((tile) => tile.x === BEACH_BOTTLE.x && tile.y === BEACH_BOTTLE.y)).toBe(false);
       expect(LOITER_SPOTS.some(([x, y]) => x === BEACH_BOTTLE.x && y === BEACH_BOTTLE.y)).toBe(false);
       // From the boat the regulars come off, the corner of the beach is walked to.
-      const steps = stepDistances(yard.collision, { x: 12, y: 19 }, new Set());
+      const steps = stepDistances(yard.collision, { x: 12, y: 43 }, new Set());
       expect(steps[BEACH_BOTTLE.y][BEACH_BOTTLE.x]).toBeGreaterThan(0);
       expect(bottleOnTheBeach(NO_TREASURE_HUNT, none)).toBe(true);
       expect(bottleOnTheBeach(NO_TREASURE_HUNT, (itemId) => (itemId === 'bottled-chart' ? 1 : 0))).toBe(false);

@@ -65,11 +65,21 @@ describe.each([
       return x >= planted.x && x < planted.x + prop.width && y >= planted.y && y < planted.y + prop.height;
     })?.name;
 
-  it('draws something over every solid cell of dry ground', () => {
+  // A wall is walked up to: a solid cell with open ground beside it. One walled
+  // in on every side - the gap between a statue's own limbs - is never met.
+  const walkedUpTo = (x: number, y: number): boolean =>
+    [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ].some(([dx, dy]) => yard.collision[y + dy]?.[x + dx] === false);
+
+  it('draws something over every solid cell of dry ground that can be walked up to', () => {
     const unseen: string[] = [];
     for (let y = 0; y < yard.height; y += 1) {
       for (let x = 0; x < yard.width; x += 1) {
-        if (!yard.collision[y][x] || yard.terrain[y][x] === 'water') continue;
+        if (!yard.collision[y][x] || yard.terrain[y][x] === 'water' || !walkedUpTo(x, y)) continue;
         const drawn = new Set<number>();
         for (const layer of [yard.layers.overlay, yard.layers.detail, yard.layers.canopy]) {
           for (const pixel of inked(layer.tiles[y][x])) drawn.add(pixel);

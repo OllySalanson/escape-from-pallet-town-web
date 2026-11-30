@@ -83,12 +83,12 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
     // three tiles tall, on the same foot.
     // It stands a tile clear of the house and a tile clear of the Day-Care's
     // fence: against the house's wall the two read as one building.
-    props: [{ name: 'radioMast', x: 43, y: 8 }],
-    at: { x: 43, y: 10 },
+    props: [{ name: 'radioMast', x: 43, y: 32 }],
+    at: { x: 43, y: 34 },
     places: [
-      { name: 'BY THE BOLTHOLE', x: 43, y: 8 },
-      { name: 'BESIDE THE BATTLE ARENA', x: 65, y: 4 },
-      { name: 'BESIDE THE POKéMON CENTER', x: 22, y: 8 },
+      { name: 'BY THE BOLTHOLE', x: 43, y: 32 },
+      { name: 'BESIDE THE BATTLE ARENA', x: 65, y: 28 },
+      { name: 'BESIDE THE POKéMON CENTER', x: 22, y: 32 },
     ],
   },
   {
@@ -100,34 +100,34 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
     // sweeps the bay (`harbourNight.ts`). A red and white lighthouse
     // (`scripts/draw-promenade.mjs`), where the CC0 sheet's grey roundhouse
     // stood.
-    props: [{ name: 'harbourLight', x: 39, y: 28 }],
-    at: { x: 40, y: 31 },
+    props: [{ name: 'harbourLight', x: 39, y: 52 }],
+    at: { x: 40, y: 55 },
     places: [
-      { name: 'AT THE BREAKWATER HEAD', x: 39, y: 28 },
-      { name: 'AT THE BREAKWATER ELBOW', x: 57, y: 26 },
-      { name: 'BY THE LONG PIER', x: 25, y: 24 },
+      { name: 'AT THE BREAKWATER HEAD', x: 39, y: 52 },
+      { name: 'AT THE BREAKWATER ELBOW', x: 57, y: 50 },
+      { name: 'BY THE LONG PIER', x: 25, y: 48 },
     ],
   },
   {
     upgradeId: 'secure-locker-1',
     name: 'THE STRONGROOM',
     note: 'What a lost raid cannot take',
-    props: [{ name: 'cellarDoors', x: 23, y: 15 }],
-    at: { x: 23, y: 15 },
+    props: [{ name: 'cellarDoors', x: 24, y: 39 }],
+    at: { x: 24, y: 39 },
     places: [
-      { name: 'IN HARBOUR SQUARE', x: 23, y: 15 },
-      { name: 'ABOVE THE COVE', x: 53, y: 14 },
+      { name: 'IN HARBOUR SQUARE', x: 24, y: 39 },
+      { name: 'ABOVE THE COVE', x: 53, y: 38 },
     ],
   },
   {
     upgradeId: 'secure-locker-2',
     name: 'THE SECOND LOCKER',
     note: 'A second door, and room behind it',
-    props: [{ name: 'cellarDoors', x: 32, y: 15 }],
-    at: { x: 32, y: 15 },
+    props: [{ name: 'cellarDoors', x: 31, y: 39 }],
+    at: { x: 31, y: 39 },
     places: [
-      { name: 'IN HARBOUR SQUARE', x: 32, y: 15 },
-      { name: 'ON THE QUAY', x: 46, y: 17 },
+      { name: 'IN HARBOUR SQUARE', x: 31, y: 39 },
+      { name: 'ON THE QUAY', x: 46, y: 41 },
     ],
   },
   {
@@ -136,11 +136,11 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
     note: 'Beds under a canopy, beside the Center',
     // A white canopy on legs. The sheet's awning is a flat yellow board and
     // read as a sign rather than as somewhere to be treated.
-    props: [{ name: 'marketStall', x: 22, y: 3 }],
-    at: { x: 23, y: 5 },
+    props: [{ name: 'marketStall', x: 3, y: 27 }],
+    at: { x: 4, y: 29 },
     places: [
-      { name: 'IN THE CLEARING', x: 22, y: 3 },
-      { name: 'BESIDE THE DAY-CARE', x: 54, y: 6 },
+      { name: 'IN THE CLEARING', x: 3, y: 27 },
+      { name: 'BESIDE THE DAY-CARE', x: 54, y: 30 },
     ],
   },
   {
@@ -149,11 +149,13 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
     note: 'Twice the beds, half the wait',
     // A treatment tent, pitched beside the first machine's canopy. It was the
     // CC0 sheet's hut, the same hut as the ward's, and the two read as kennels.
-    props: [{ name: 'treatmentTent', x: 26, y: 3 }],
-    at: { x: 26, y: 5 },
+    props: [{ name: 'treatmentTent', x: 7, y: 27 }],
+    at: { x: 7, y: 29 },
     places: [
-      { name: 'IN THE CLEARING', x: 26, y: 3 },
-      { name: "BESIDE BROCK'S WORKSHOP", x: 34, y: 8 },
+      { name: 'IN THE CLEARING', x: 7, y: 27 },
+      // On FOSSIL AVENUE's lawn beside KABUTOPS, where the hurt come home
+      // from the Arena's tunnel.
+      { name: 'BY THE ARENA', x: 40, y: 22 },
     ],
   },
   {
@@ -166,14 +168,14 @@ export const BASE_FIXTURES: readonly BaseFixture[] = [
     // A white cabin of its own with a red cross over the door
     // (`scripts/draw-promenade.mjs`).
     props: [
-      { name: 'wardCabin', x: 29, y: 3 },
-      { name: 'bannerPair', x: 31, y: 3 },
+      { name: 'wardCabin', x: 10, y: 27 },
+      { name: 'bannerPair', x: 12, y: 27 },
     ],
-    at: { x: 29, y: 5 },
+    at: { x: 10, y: 29 },
     places: [
       // Nowhere else in the yard takes a cabin and its colours and leaves every
       // way two abreast: it stays set apart where it is.
-      { name: 'IN THE CLEARING', x: 29, y: 3 },
+      { name: 'IN THE CLEARING', x: 10, y: 27 },
     ],
   },
 ];

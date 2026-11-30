@@ -33,7 +33,7 @@ export const DAY_CARE_KEEPER: DayCareKeeper = {
   design: 'gentleman',
   // At the west fence of his pen, looking down the lawn towards the house the
   // player comes from.
-  position: { x: 45, y: 11 },
+  position: { x: 45, y: 35 },
   facing: 'left',
 };
 
@@ -44,7 +44,7 @@ export const DAY_CARE_KEEPER: DayCareKeeper = {
  * the wood, a row above where it was, so KEEPERS' ROW's gravel runs straight
  * on under its fence to THE PROMENADE without stepping down a row round it.
  */
-export const DAY_CARE_PEN = { x: 47, y: 8, width: 5, height: 3 } as const;
+export const DAY_CARE_PEN = { x: 47, y: 32, width: 5, height: 3 } as const;
 
 /** Every tile inside the fence, row by row. */
 export function penTiles(): readonly GridPosition[] {

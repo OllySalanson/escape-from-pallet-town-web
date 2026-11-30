@@ -61,29 +61,29 @@ try {
   };
 
   // 1. Out of HARBOUR SQUARE on the left of its three-wide way out, straight down the pier.
-  await goTo({ x: 27, y: 19 });
+  await goTo({ x: 27, y: 43 });
   for (let step = 0; step < 4; step += 1) await press('ArrowDown');
   const walked = await page.evaluate(here());
   expectThat(walked.x === 27 && walked.y === 23, `walks from (27,19) down on to the pier, to (27,23) (stood at ${walked.x},${walked.y})`);
   await page.screenshot(join(out, '1-pier-head-walked.png'));
 
   // 2. Face the red rowing boat under the fish stall, then the open water beside it.
-  await goTo({ x: 38, y: 20 });
+  await goTo({ x: 38, y: 44 });
   expectThat(await faceDown(), 'turns to face the rowing boat at (38,21)');
   const atBoat = await page.evaluate(`${base}.hintShown`);
   expectThat(!String(atBoat).includes('FISH'), `facing the rowing boat at (38,21) offers no cast (${JSON.stringify(atBoat)})`);
   await page.screenshot(join(out, '2-facing-the-boat.png'));
-  await goTo({ x: 41, y: 20 });
+  await goTo({ x: 41, y: 44 });
   expectThat(await faceDown(), 'turns to face the sea at (41,21)');
   const atSea = await page.evaluate(`${base}.hintShown`);
   expectThat(String(atSea).includes('FISH'), `facing the sea at (41,21) still does (${JSON.stringify(atSea)})`);
 
   // 3. The boutique's step: the boutique speaks there, the warehouses do not.
-  await goTo({ x: 49, y: 18 });
+  await goTo({ x: 49, y: 42 });
   const onStep = await page.evaluate(captions);
   expectThat(!onStep.some((text) => text.includes('WAREHOUSES')), `the warehouses are silent on the boutique's step (${JSON.stringify(onStep)})`);
   await page.screenshot(join(out, '3-boutique-step.png'));
-  await goTo({ x: 40, y: 19 });
+  await goTo({ x: 40, y: 43 });
   const atFront = await page.evaluate(captions);
   expectThat(atFront.some((text) => text.includes('WAREHOUSES')), `and still name themselves along their own front (${JSON.stringify(atFront)})`);
 

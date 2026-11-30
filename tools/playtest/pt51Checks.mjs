@@ -120,7 +120,7 @@ try {
   await until(baseReady, 'the harbour');
 
   // --- #12 and #10: THE BEACH, before a first raid --------------------------------------
-  await walkTo({ x: 108, y: 19 }, 'the beach by the bottle');
+  await walkTo({ x: 108, y: 43 }, 'the beach by the bottle');
   await wait(600);
   const chevron = await page.evaluate(`(() => { const b = ${base}; const m = b.yardWayMark; if (!m) return null; const i = m.image; const v = b.cameras.main.worldView;
     return { x: i.x + v.left, y: i.y + v.top, visible: i.visible }; })()`);
@@ -132,7 +132,7 @@ try {
   await shoot('12-after-chevron-clear-of-dig-sign');
 
   // --- #8: THE DERBY board, from under its left post -------------------------------------
-  await walkTo({ x: 61, y: 12 }, 'under the DERBY board\'s left post');
+  await walkTo({ x: 61, y: 36 }, 'under the DERBY board\'s left post');
   await face('ArrowUp');
   await press('Space');
   await wait(400);
@@ -140,7 +140,7 @@ try {
   await shoot('08-after-board-post');
   await press('Escape');
   await until(baseReady, 'the promenade again');
-  await walkTo({ x: 63, y: 12 }, 'under the DERBY board\'s right post');
+  await walkTo({ x: 63, y: 36 }, 'under the DERBY board\'s right post');
   await face('ArrowUp');
   await press('Space');
   await wait(400);

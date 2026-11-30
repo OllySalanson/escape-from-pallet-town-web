@@ -115,7 +115,7 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     (scene.speakToKeeper as (this: typeof stand, entered: unknown, screen: string) => void).call(stand, roomNamed(id as never)!, screen);
   };
   const dayCare = (): void => {
-    (scene.speakToDayCareMan as (this: typeof stand, at: unknown) => void).call(stand, { x: 45, y: 11 });
+    (scene.speakToDayCareMan as (this: typeof stand, at: unknown) => void).call(stand, { x: 45, y: 35 });
   };
   return { said, asked, opened, went, speak, dayCare, stand };
 }

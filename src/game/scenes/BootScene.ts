@@ -25,6 +25,7 @@ import {
 import { FOLLOWER_SPECIES, PARTNER_FRAME, followerAssetPath, followerTextureKey } from '../base/partner';
 import { HARBOUR_SPECIES, harbourPokemonAssetPath, harbourPokemonTextureKey } from '../base/harbourLife';
 import { HARBOUR_BIRD_PATH, HARBOUR_BIRD_TEXTURE } from '../base/harbourBird';
+import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { SHARED_CHARACTER_TEXTURE } from '../world/characterPresentation';
 import {
   POKEMON_ICON_PATH,
@@ -100,6 +101,12 @@ export class BootScene extends Phaser.Scene {
     }
     // The bird that glides over the harbour (`base/harbourBird.ts`).
     this.load.image(HARBOUR_BIRD_TEXTURE, publicAssetUrl(HARBOUR_BIRD_PATH));
+    // THE RAID ARENA's crowd in its stands, a frame for each of its three
+    // houses (`base/raidArenaSheet.ts`).
+    this.load.spritesheet(RAID_ARENA_CROWD_SHEET.textureKey, publicAssetUrl(RAID_ARENA_CROWD_SHEET.imagePath), {
+      frameWidth: RAID_ARENA_CROWD_SHEET.frameWidth,
+      frameHeight: RAID_ARENA_CROWD_SHEET.frameHeight,
+    });
     this.load.image(PUNT_TEXTURE, publicAssetUrl(PUNT_PATH));
     // The rides that stand on a raid's ways out (`world/exitVehicles.ts`): the
     // boat, the bicycle and the minecart on one strip, and Pidgeot on its own.

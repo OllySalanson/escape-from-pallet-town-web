@@ -32,13 +32,14 @@ describe('the parts of the harbour', () => {
 
   it('put the landings and the doors where a player would say they are', () => {
     expect(harbourPlaceAt(BASE_LANDING)?.id).toBe('quay');
-    expect(harbourPlaceAt(BASE_SPAWN)?.id).toBe('yard');
+    expect(harbourPlaceAt(BASE_SPAWN)?.id).toBe('fossil-avenue');
     const door = (id: string) => BASE_DOORS.find((each) => each.id === id)!.returnTo;
-    expect(harbourPlaceAt(door('raid-arena'))?.id).toBe('arena-square');
-    expect(harbourPlaceAt(door('oaks-lab'))?.id).toBe('yard');
+    expect(harbourPlaceAt(door('raid-arena'))?.id).toBe('fossil-avenue');
+    expect(harbourPlaceAt(door('oaks-lab'))?.id).toBe('quay');
+    expect(harbourPlaceAt(door('pokemon-centre'))?.id).toBe('yard');
     expect(harbourPlaceAt(door('bills-cottage'))?.id).toBe('quay');
-    expect(harbourPlaceAt({ x: 28, y: 27 })?.id).toBe('long-pier');
-    expect(harbourPlaceAt({ x: 54, y: 19 })?.id).toBe('cove');
+    expect(harbourPlaceAt({ x: 28, y: 51 })?.id).toBe('long-pier');
+    expect(harbourPlaceAt({ x: 54, y: 43 })?.id).toBe('cove');
   });
 });
 

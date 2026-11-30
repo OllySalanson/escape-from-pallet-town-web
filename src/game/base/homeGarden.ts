@@ -39,7 +39,7 @@ export const GARDEN_SIZE = 6;
  * way to anywhere, and a lawn that is nobody's is a corner a full garden
  * would wall off.
  */
-export const GARDEN = { x: 41, y: 7, width: 5, height: 5 } as const;
+export const GARDEN = { x: 41, y: 31, width: 5, height: 5 } as const;
 
 /**
  * Where anything built is read from, in any place it may be put (`fixtures.ts`): the mast is faced from
