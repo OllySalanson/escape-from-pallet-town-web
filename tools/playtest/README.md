@@ -401,6 +401,7 @@ first. `baseRooms.mjs <url> <dir> [--built=all|none|id,..] [--hurt=N]` walks
 into all four rooms, photographs each, and fails if the mat's key does not open
 the keeper's screen, backing out does not land in the room, or down off the mat
 does not leave it - `docs/screens/base-rooms/` is what it photographs.
+`roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
 `firstHour2Fixes.mjs <url> <dir> [--only=marshal,noballs,fainted]` plays the second first-hour hunt's fixes - the marshal with no balls and Bill a stranger, the rim with no balls at base, the rim with everyone fainted - `docs/screens/first-hour-2-fixes/`.
 
 `railCamera.mjs <test-mode build url> <dir> [--window=WxH] [--clip] [--only=ring,peek] [--raided] [--port=N]` walks THE RAID ARENA's rail with the keys held - up the runner, once round the fence, on and off it, standing, peeking over it, through the crowd's look and the portal - and logs the camera on every 60fps frame, failing any walk whose view snaps, turns round or loses the player (the rules `src/game/base/railWalk.testkit.ts` holds in unit tests); `--clip` films each walk (`encodeClip.mjs` makes the clips) and `--raided` plays a save with ground walked (`docs/screens/rail-peek/`).
