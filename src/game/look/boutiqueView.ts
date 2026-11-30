@@ -126,7 +126,9 @@ export function mirror(state: BoutiqueState): string {
 
 /** The try-on in the glass: big, facing out, walking on the spot. */
 export function mirrorFigures(sheet: string): string {
-  return lookFigure(sheet, { row: 0, walking: true, label: 'You, in the mirror', scale: 4 });
+  // At the glass's own scale (`.bq-glass .look-figure`): four times, or twice
+  // in a tight window's short glass, where four showed only its face.
+  return lookFigure(sheet, { row: 0, walking: true, label: 'You, in the mirror' });
 }
 
 /** The try-on turning round: its four facings, small, at the size the screen's room sets (`.bq-turns`). */

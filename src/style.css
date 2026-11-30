@@ -11866,6 +11866,7 @@ body.touch-play .feedback-tab {
   clip-path: polygon(17% 0, 83% 0, 83% 25%, 100% 25%, 100% 75%, 83% 75%, 83% 100%, 17% 100%, 17% 75%, 0 75%, 0 25%, 17% 25%);
 }
 :where(.pixel-ui) .bq-glass .look-figure {
+  --figure-scale: 4;
   position: relative;
   z-index: 1;
 }
@@ -12044,13 +12045,21 @@ body.touch-play .feedback-tab {
 }
 /* A tight stage's mirror is 88 units wide and short, too small for the slot
    cards beside the glass: the glass sat over the cards and ran down into the
-   bar (the harbour re-critic). There the cards stand over the try-on turning
-   round, small, and the big glass and what you have on now go. */
+   bar (the harbour re-critic). There the cards stand over the glass, which
+   takes the height left over them - the mirror's figure is what the screen is
+   for, and it had gone, leaving the column empty (the cynic's row 30) - and
+   what you have on now goes. */
 :where(.pixel-ui[data-room='tight']) .bq-mirror {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
 }
-:where(.pixel-ui[data-room='tight']) .bq-glass,
+:where(.pixel-ui[data-room='tight']) .bq-glass::after {
+  display: none;
+}
+.pixel-ui:is([data-room='tight']) .bq-glass .look-figure {
+  --figure-scale: 2;
+}
 :where(.pixel-ui[data-room='tight']) .bq-now,
 :where(.pixel-ui[data-room='tight']) .bq-to {
   display: none;
@@ -12186,9 +12195,9 @@ body.touch-play .feedback-tab {
 }
 /* The card there is what choosing needs and no more. Its picture is the square
    the cursor is on, two columns to the left. Its numbers stand two abreast
-   under the HP and its bar, with what it holds where the way to the next
-   level was. Its keys are on the keys line, and where it is on the line above
-   that: four moves with long names take four rows, and all of it is inside. */
+   under the HP and its bar, with what it holds beside them; its moves; and
+   its buttons under them: four moves with long names take four rows, and all
+   of it is inside. */
 .pixel-ui:is([data-room='tight'], [data-short]) .chest-card-body {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--u) calc(var(--u) * 6);
@@ -12204,11 +12213,18 @@ body.touch-play .feedback-tab {
   order: 1;
   grid-template-columns: minmax(0, 1fr) auto;
 }
+/* Its buttons stay: they are how the screen is used, and the card left a
+   third of itself empty under the moves without them (800x600, the cynic's
+   row 30). Its bars and its picture are what go (and NEXT LV, in a window as
+   shallow as this, above). */
 .pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures > .px-stat:not(:first-of-type) > .px-stat-bar,
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures > .px-stat:last-of-type,
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-side > .px-portrait,
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-foot {
+.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-side > .px-portrait {
   display: none;
+}
+.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-foot {
+  order: 4;
+  grid-column: 1 / -1;
+  margin-top: var(--u);
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .chest-card-side {
   order: 2;
