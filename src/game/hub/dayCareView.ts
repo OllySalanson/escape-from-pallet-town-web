@@ -17,6 +17,8 @@
  */
 import { DAY_CARE_SHARE_OF_A_LEVEL } from './dayCare';
 import { MAX_LEVEL } from '../pokemon/Pokemon';
+import { levelText } from '../pokemon/levelText';
+import { frontPicSeat } from '../scenes/battlePresentation';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { iconMarkup } from '../ui/icons';
 import { dragSource, dropTarget } from '../ui/menuDrag';
@@ -60,7 +62,7 @@ function penPane(row: DayCareRow, first: boolean): string {
   const grown = pokemon.level >= MAX_LEVEL;
   const levels = grown
     ? '<p class="dc-levels"><span>FULLY GROWN</span></p>'
-    : `<p class="dc-levels"><span>LV${pokemon.level}</span><span class="dc-to" aria-label="to"></span><span class="dc-next">LV${pokemon.level + 1}</span></p>`;
+    : `<p class="dc-levels"><span class="px-level">${levelText(pokemon.level)}</span><span class="dc-to" aria-label="to"></span><span class="dc-next px-level">${levelText(pokemon.level + 1)}</span></p>`;
   const raid = `<span class="dc-raid">${iconMarkup('raid-clock', 'A raid')}<small>RAID</small></span>`;
   const sum = grown
     ? ''
@@ -69,7 +71,10 @@ function penPane(row: DayCareRow, first: boolean): string {
     ? `<button class="px-window px-button is-primary dc-leave" data-day-care-leave="${escapeAttribute(row.id)}" data-shows="${escapeAttribute(row.id)}" data-help="${escapeAttribute(leaveHelp(pokemon.name))}"><span class="px-keycap">ENTER</span>Leave ${escapeAttribute(pokemon.name)}</button>`
     : `<p class="dc-refused">${escapeAttribute(row.refusal)}</p>`;
   return `<div class="dc-pane" data-shown-by="${escapeAttribute(row.id)}"${first ? '' : ' hidden'}>`
-    + `<div class="dc-in-pen${row.refusal === undefined ? '' : ' is-refused'}">${pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)}</div>`
+    // Its shadow at its feet, which FireRed's picture holds some rows above
+    // the frame's foot: under the frame it floated thirty pixels below a
+    // Squirtle (the cynic's row 26; `frontPicSeat`, as the battle seats it).
+    + `<div class="dc-in-pen${row.refusal === undefined ? '' : ' is-refused'}" style="--drop: ${frontPicSeat(pokemon.base.dexId ?? 0).drop}">${pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)}</div>`
     + `<section class="px-window px-tone-care dc-card"><header class="px-heading"><span>While you raid</span></header>${levels}${sum}${deed}</section>`
     + '</div>';
 }
@@ -84,7 +89,7 @@ function strollTile(row: DayCareRow, first: boolean): string {
     classes: ['dc-tile', ...(row.away ? ['is-away'] : [])],
     // Dragged into the pen to be left (`ui/menuDrag.ts`); one he will not take is greyed there, with his reason.
     attributes: `${wiring} ${dragSource('daycare', row.id)} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `, ${row.refusal}`}`)}"${first ? ' data-cursor-start' : ''}`,
-    line: `${row.partner ? ROSETTE : ''}<span class="dc-tile-name">${name}</span><span class="dc-tile-level">LV${row.pokemon.level}</span>`,
+    line: `${row.partner ? ROSETTE : ''}<span class="dc-tile-name">${name}</span><span class="dc-tile-level">${levelText(row.pokemon.level)}</span>`,
   });
 }
 
