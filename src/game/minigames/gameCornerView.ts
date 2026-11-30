@@ -325,9 +325,11 @@ function counterCard(prize: TicketPrize, state: PrizeWindowState, shown: boolean
       ? '<span class="prize-stamp">Yours</span>'
       : standing.kind === 'out'
         ? `<span class="prize-chip is-out">${standing.note}</span>`
-        : `<span class="prize-sum">${ticket(number(have))}<span>−</span>${ticket(number(prize.tickets), standing.kind === 'short' ? 'off' : 'plain')}<span>=</span>${
-            standing.kind === 'short' ? `<span class="prize-chip is-out">${number(standing.short)} short</span>` : ticket(number(have - prize.tickets), 'rest')
-          }</span>`;
+        : standing.kind === 'short'
+          ? // What it costs and what you have, said plainly: "0 - 20 = 20 SHORT"
+            // read as a sum done wrong (the cynic's row 27).
+            `<span class="prize-sum is-short">${ticket(number(prize.tickets), 'plain')}<span class="prize-chip is-out">You have ${number(have)}</span></span>`
+          : `<span class="prize-sum">${ticket(number(have))}<span>−</span>${ticket(number(prize.tickets), 'plain')}<span>=</span>${ticket(number(have - prize.tickets), 'rest')}</span>`;
   const go = asking
     ? `<p class="prize-question px-wrap">Buy ${escapeAttribute(name)}?</p><div class="prize-answers"><button class="px-window px-button" data-prize-cancel data-cursor-start data-shows="${prize.id}" data-help="Nothing is spent.">Not now</button><button class="px-window px-button is-primary" data-prize-confirm="${prize.id}" data-shows="${prize.id}" data-help="${escapeAttribute(`${name} for ${number(prize.tickets)} tickets.`)}">Buy</button></div>`
     : standing.kind === 'open'
