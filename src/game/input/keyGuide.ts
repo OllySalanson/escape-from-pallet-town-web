@@ -29,8 +29,8 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
   {
     title: 'Everywhere',
     keys: [
-      key(LIBRARY_CONTROLS.walk, 'Walk, and move the cursor'),
-      key(LIBRARY_CONTROLS.wasd, 'Walk, and move the cursor'),
+      // One row for the two ways to walk: they were two rows saying the same (the cynic's row 29).
+      key(`${LIBRARY_CONTROLS.walk} ${LIBRARY_CONTROLS.wasd}`, 'Walk, and move the cursor'),
       key(LIBRARY_CONTROLS.interact, 'Talk, read, open, choose'),
       key(LIBRARY_CONTROLS.confirm, 'Choose'),
       key(LIBRARY_CONTROLS.back, 'Close, go back'),
@@ -49,9 +49,20 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
       key(LIBRARY_CONTROLS.oak, 'Favours'),
       key(LIBRARY_CONTROLS.look, 'Look around'),
       key(LIBRARY_CONTROLS.say, 'Say a phrase'),
-      key(LIBRARY_CONTROLS.decorate, 'Decorate your house'),
-      key(LIBRARY_CONTROLS.coin, 'Toss a coin into the pit'),
     ],
+  },
+  // A key that works in one room is under that room's name: C and the
+  // decorating keys stood under IN THE HARBOUR, where they do nothing (row 29).
+  {
+    title: 'In THE BOLTHOLE',
+    keys: [
+      key(LIBRARY_CONTROLS.decorate, 'Decorate your house'),
+      key(LIBRARY_CONTROLS.putAway, 'Put a piece away'),
+    ],
+  },
+  {
+    title: "At THE RAID ARENA's pit",
+    keys: [key(LIBRARY_CONTROLS.coin, 'Toss a coin into the pit')],
   },
   {
     title: 'On a raid',
@@ -72,7 +83,6 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
       key(LIBRARY_CONTROLS.packTurn, 'Turn a thing in the pack'),
       key(LIBRARY_CONTROLS.battleBack, 'Back, in a fight'),
       key(`${LIBRARY_CONTROLS.boxBack} ${LIBRARY_CONTROLS.boxNext}`, 'Walk a box or a list'),
-      key(LIBRARY_CONTROLS.putAway, 'Put a piece away, decorating'),
       key(LIBRARY_CONTROLS.telescopeCloser, 'Closer, on the map and the telescope'),
     ],
   },
