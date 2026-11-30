@@ -77,7 +77,9 @@ function pane(row: TradeRow, shown: boolean, owned: ReadonlySet<number>): string
 function tile(row: TradeRow, start: boolean): string {
   const wiring = row.deal
     ? `data-trade="${escapeAttribute(row.id)}" data-help="${escapeAttribute(tradeHelp(row.pokemon.name, row.deal))}"`
-    : `data-refused="${escapeAttribute(row.refusal ?? '')}" aria-disabled="true" data-help="${escapeAttribute(row.refusal ?? '')}"`;
+    : // Why not is the HE SAYS card over the list, so the help line under it says
+      // nothing rather than the same sentence again (the cynic's row 17).
+      `data-refused="${escapeAttribute(row.refusal ?? '')}" aria-disabled="true" data-help=""`;
   return pixelMonTile(row.pokemon, {
     classes: ['is-named', ...(row.away ? ['is-away'] : [])],
     // Dragged onto him to be asked about (`ui/menuDrag.ts`); one he has no trade for is greyed, with why.

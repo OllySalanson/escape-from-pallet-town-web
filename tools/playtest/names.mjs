@@ -2,7 +2,7 @@
 // (`?harbour=local`, `src/game/names/nameService.ts`), which never reaches the
 // live project. ASH is somebody else's in this test.
 //
-//   node tools/playtest/names.mjs <url> <out dir> [--window=1200x768]
+//   node tools/playtest/names.mjs <url> <out dir> [--window=1200x768] [--port=CDP port]
 //
 // NEW GAME asks nothing, and the first CONTINUE asks YOUR NAME? (the hall asks as a first
 // raid comes home, which needs a raid). "ash" is typed, the line under
@@ -12,7 +12,7 @@
 // draws another. It fails loudly - a thrown error - when any of that does not
 // happen, and photographs the screens on the way.
 import { mkdirSync } from 'node:fs';
-import { launchBrowser, sleep } from './browser.mjs';
+import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
@@ -39,7 +39,7 @@ async function type(page, text) {
   }
 }
 
-const browser = await launchBrowser({ window: { width, height } });
+const browser = option('port') ? attachBrowser(Number(option('port')), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
 try {
   const page = await browser.openPage(address, { init: `sessionStorage.setItem('eptw-names-local-taken', 'ASH');` });
   const press = async (code) => {
@@ -73,6 +73,11 @@ try {
   await until('YOUR NAME? at the first CONTINUE', (s) => s.up);
   await sleep(450);
   await page.evaluate(`document.querySelector('[data-name-field]').focus()`);
+  // How many letters is said once, by the count under the line: the heading's
+  // note and the help line said it as well (the cynic's row 17).
+  const limits = await page.evaluate(`(document.querySelector('.player-name-menu')?.innerText.match(/up to|of 10 letters/gi) ?? []).length`);
+  if (limits !== 1) throw new Error(`YOUR NAME? names its limit ${limits} times`);
+  await page.screenshot(`${out}/name-empty.png`);
   await type(page, 'ash');
   const taken = await until('ASH said to be taken', (s) => s.count?.includes('taken'));
   if (taken.value !== 'ASH') throw new Error(`the line holds "${taken.value}"`);

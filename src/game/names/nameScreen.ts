@@ -117,7 +117,8 @@ export function nameScreenMarkup(view: NameScreenView): string {
   const field = `<input class="px-window px-field naming-field" data-name-field name="name" value="${escapeAttribute(
     view.value,
   )}" maxlength="${PLAYER_NAME_MAX_LENGTH}" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="NAME" data-help="${escapeAttribute(
-    `Type your name, up to ${PLAYER_NAME_MAX_LENGTH}: ${NAME_CHARACTERS_WORDS}`,
+    // The count under the line says how many letters; the help says which (the cynic's row 17).
+    `Type your name: ${NAME_CHARACTERS_WORDS}`,
   )}" />`;
   const entry = `<form class="naming-body is-single" data-name-form><div class="naming-entry"><p class="px-wrap">${lead}</p>${field}<small data-name-count aria-live="polite">${nameCountLine(
     view.value,
@@ -134,7 +135,6 @@ export function nameScreenMarkup(view: NameScreenView): string {
   const body = `<main class="px-body naming-screen">${pixelWindow(entry, {
     className: 'naming-window px-tone-primary',
     heading: YOUR_NAME_TITLE,
-    note: `up to ${PLAYER_NAME_MAX_LENGTH} letters`,
     tag: 'div',
   })}${bar}</main>`;
   return pixelScreen({ title: 'Your name', place: words.place, body, hints: words.hints });

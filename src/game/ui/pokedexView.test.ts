@@ -79,10 +79,10 @@ describe('the Pokédex grid', () => {
   });
 
   it('says in the help bar who a tile is, and never names one not met', () => {
-    expect(dexTileHelp(25, 'owned')).toBe('No. 025 PIKACHU · ELECTRIC. ENTER opens its page.');
-    expect(dexTileHelp(1, 'owned')).toBe('No. 001 BULBASAUR · GRASS / POISON. ENTER opens its page.');
-    expect(dexTileHelp(129, 'owned', true)).toBe('No. 129 MAGIKARP · WATER · Shiny owned. ENTER opens its page.');
-    expect(dexTileHelp(16, 'seen')).toBe('No. 016 PIDGEY · Met, not owned yet. ENTER opens its page.');
+    expect(dexTileHelp(25, 'owned')).toBe('No. 025 PIKACHU · ELECTRIC.');
+    expect(dexTileHelp(1, 'owned')).toBe('No. 001 BULBASAUR · GRASS / POISON.');
+    expect(dexTileHelp(129, 'owned', true)).toBe('No. 129 MAGIKARP · WATER · Shiny owned.');
+    expect(dexTileHelp(16, 'seen')).toBe('No. 016 PIDGEY · Met, not owned yet.');
     expect(dexTileHelp(150, 'unknown')).toBe('No. 150 · Not met yet.');
   });
 

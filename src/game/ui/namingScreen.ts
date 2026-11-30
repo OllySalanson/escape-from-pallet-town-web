@@ -28,7 +28,9 @@ export function namingScreenMarkup(view: NamingView): string {
   const species = view.pokemon.base.name.toUpperCase();
   const title = namingTitle(view.pokemon.base.name);
   const field = `<input class="px-window px-field naming-field" data-naming-field name="nickname" value="" maxlength="${NICKNAME_LENGTH}" autocomplete="off" spellcheck="false" aria-label="${escapeAttribute(title)}" placeholder="${escapeAttribute(species)}" data-help="${escapeAttribute(
-    `Type a nickname of up to ${NICKNAME_LENGTH} letters. Left blank, it goes by ${species}.`,
+    // How many letters is the count under the line, and a blank line the bar's
+    // own title: said here as well, the screen said each twice (the cynic's row 17).
+    'Type a nickname.',
   )}" />`;
   const entry = `<form class="naming-body" data-naming-form>${pixelPortrait(view.pokemon.base.dexId, species, view.pokemon.shiny)}<div class="naming-entry">${field}<small data-naming-count aria-live="polite">${namingCountLine('')}</small></div></form>`;
   const bar = pixelCommitBar({
@@ -41,7 +43,6 @@ export function namingScreenMarkup(view: NamingView): string {
   const body = `<main class="px-body naming-screen">${pixelWindow(entry, {
     className: 'naming-window px-tone-primary',
     heading: title,
-    note: `up to ${NICKNAME_LENGTH} letters`,
     tag: 'div',
   })}${bar}</main>`;
   return pixelScreen({
