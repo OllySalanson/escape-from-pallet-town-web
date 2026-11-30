@@ -10915,6 +10915,15 @@ body.touch-play .feedback-tab {
   gap: calc(var(--u) * 4);
   text-transform: uppercase;
 }
+/* The keys column: as wide as ALT ENTER, blank where a row has no key, and
+   each key stood against its name. */
+:where(.pixel-ui) .cs-setting-keys {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 2);
+  width: calc(var(--u) * 52);
+}
 :where(.pixel-ui) .cs-switch {
   padding: 0 calc(var(--u) * 4);
   text-transform: uppercase;

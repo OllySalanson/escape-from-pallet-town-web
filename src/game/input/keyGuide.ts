@@ -35,7 +35,7 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
       key(LIBRARY_CONTROLS.confirm, 'Choose'),
       key(LIBRARY_CONTROLS.back, 'Close, go back'),
       key(LIBRARY_CONTROLS.mute, 'Sound on and off'),
-      key(LIBRARY_CONTROLS.feedback, 'Tell the lab what happened'),
+      key(LIBRARY_CONTROLS.feedback, 'Feedback: tell the lab what happened'),
       key(FULL_SCREEN_KEYS, 'Full screen, and back'),
     ],
   },

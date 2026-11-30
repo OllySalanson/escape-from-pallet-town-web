@@ -285,6 +285,26 @@ try {
         deadHalves += 1;
         console.log(`  DEAD HALF ${name}: ${half} game pixels of empty column between the panel's content and its help`);
       }
+      // SETTINGS: every row's name starts at one line, a row with no key
+      // included, and HELP is not a row of it (the cynic's row 19).
+      if (name === 'settings') {
+        const rows = JSON.parse(await page.evaluate(`JSON.stringify([...document.querySelectorAll('#screens .cs-setting-name')].map((row) => {
+          // Where the name's own words start: the row's last text.
+          const words = [...row.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim()).pop();
+          const range = document.createRange();
+          if (words) range.selectNodeContents(words);
+          return [row.textContent.trim(), Math.round(words ? range.getBoundingClientRect().left : row.getBoundingClientRect().left)];
+        }))`));
+        const starts = new Set(rows.map(([, x]) => x));
+        if (starts.size > 1) {
+          looseKeys += 1;
+          console.log(`  RAGGED settings: ${rows.map(([words, x]) => `${words} at ${x}`).join(', ')}`);
+        }
+        if (rows.some(([words]) => /every key/i.test(words))) {
+          looseKeys += 1;
+          console.log('  REPEAT settings: EVERY KEY is HELP again');
+        }
+      }
       for (const loose of await page.evaluate(LOOSE_KEYS)) {
         looseKeys += 1;
         console.log(`  LOOSE KEY ${name}: ${loose}`);
