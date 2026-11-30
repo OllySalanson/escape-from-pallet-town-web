@@ -992,7 +992,7 @@ export class BaseScene extends Phaser.Scene {
   private bird: HarbourBird | null = null;
   /** The bottle on THE BEACH and its glint, while it lies there (`placeBeachBottle`). */
   private beachBottle: Phaser.GameObjects.Image[] = [];
-  /** FireRed's map-name board (`base/placeNameSign.ts`), outdoors only. */
+  /** FireRed's map-name board (`base/placeNameSign.ts`): the harbour's parts outdoors, a room's name in it. */
   private placeSign: PlaceNameSign | null = null;
   /** The part of the harbour the player was last in (`base/harbourPlaces.ts`). */
   private placeId: string | null = null;
@@ -1747,6 +1747,12 @@ export class BaseScene extends Phaser.Scene {
     if (!room && ((data.from === undefined && data.at === undefined) || harbourToBeNamed)) {
       this.placeSign?.show(BASE_PLACE_NAME.toUpperCase());
       harbourToBeNamed = false;
+    }
+    // And walking in through a door, or up or down the stairs, a room says its
+    // own: a small room stood in a black field with nothing to say where you
+    // were (the cynic's row 31). Not when put back after a screen or a fight.
+    if (room && data.throughDoor === true) {
+      this.placeSign?.show(room.name.toUpperCase());
     }
     // Back from a keeper's screen, they turn to you with their favour, after
     // whatever the screen handed back to say (`oweFavour`).
@@ -4120,6 +4126,11 @@ export class BaseScene extends Phaser.Scene {
     if (!this.placeSign) {
       return;
     }
+    // A room's board says the room's name and nothing more as you walk in it.
+    if (this.place.room) {
+      this.placeSign.update(deltaMs);
+      return;
+    }
     const here = harbourPlaceAt(this.currentTile);
     if (here && here.id !== this.placeId) {
       this.placeId = here.id;
@@ -4712,6 +4723,12 @@ export class BaseScene extends Phaser.Scene {
       });
       return;
     }
+    // FireRed's map-name board in a room too, for the room's own name on the way in.
+    this.placeSign = new PlaceNameSign(this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.placeSign?.destroy();
+      this.placeSign = null;
+    });
     // Whoever else stands in the room: THE BATTLE ARENA's fighters in their lines.
     this.createRoomPeople(this.place.room.people ?? []);
     const keeper = this.place.room.room.keeper;
