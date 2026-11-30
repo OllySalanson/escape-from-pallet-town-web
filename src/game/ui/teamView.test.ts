@@ -30,12 +30,19 @@ describe('YOUR TEAM', () => {
     expect(html).toContain('data-picker-find');
     expect(html).toContain('data-member="pidgey-1"');
     // Where each is, in its card: going on the next raid, or in the chest.
-    expect(html).toMatch(/team-card-place">Next raid/);
-    expect(html).toMatch(/team-card-place">In the chest/);
+    expect(html).toMatch(/team-card-place is-going">Going on the next raid/);
+    expect(html).toMatch(/team-card-place is-home">In the chest/);
     // What ENTER and L do is on the help line, not on the card: the keys made it wider than its frame.
     expect(html).not.toMatch(/Leave at home|Put in front|Take on the raid/);
     // A fainted Pokémon's icon stands still.
     expect(html).toMatch(/data-member="pidgey-1"[^>]*>.*?px-mon-icon is-still/);
+  });
+
+  it('says what one holds on a HOLDING line of its own, over where it is (the cynic\'s row 28)', () => {
+    const stash = stashOf(['rattata', 5]);
+    stash.listPokemon()[0].pokemon.heldItemId = 'oran-berry';
+    const html = teamBody({ entries: pickerEntries(stash), team: ['rattata-0'] });
+    expect(html).toMatch(/team-card-held"><span class="team-card-holding">Holding<\/span>.*Oran Berry<\/span><span class="team-card-place is-going">/);
   });
 
   it('stands everyone going on the field, the lead first, and counts them in the title', () => {

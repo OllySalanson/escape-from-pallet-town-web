@@ -154,6 +154,18 @@ try {
   if (!args.includes('--before')) {
     if (chest.cut.length) fail(`the chest's list cuts ${chest.cut.join(', ')}`);
     if (chest.whole === 0) fail("the chest's list shows no tile whole");
+    // Where the one under the cursor is, said in full on a coloured chip:
+    // "Next raid" alone on a plank seam read as a struck-out label (the cynic's row 28).
+    const place = JSON.parse(await page.evaluate(`(() => {
+      const chip = document.querySelector('${PANEL} .team-card:not([hidden]) .team-card-place');
+      if (!chip) return JSON.stringify(null);
+      const shown = getComputedStyle(chip).display !== 'none';
+      return JSON.stringify({ shown, words: chip.textContent, fill: getComputedStyle(chip).backgroundColor });
+    })()`));
+    console.log(`card says where: ${JSON.stringify(place)}`);
+    if (place?.shown && (!/next raid|chest/i.test(place.words) || /rgba\(0, 0, 0, 0\)|transparent/.test(place.fill))) {
+      fail(`the card says where it is as "${place.words}" on ${place.fill}`);
+    }
   }
 
   // Every slot and tile, reached by arrows alone.

@@ -11190,22 +11190,33 @@ body.touch-play .feedback-tab {
 }
 :where(.pixel-ui) .team-card-where {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: calc(var(--u) * 2);
   color: var(--ink-soft);
+}
+/* Where it is, as a chip: going on the next raid in the go colour, in the
+   chest on the chest's sunk paper. */
+:where(.pixel-ui) .team-card-place {
+  padding: 0 calc(var(--u) * 3);
+  text-transform: uppercase;
+}
+:where(.pixel-ui) .team-card-place.is-going {
+  background: var(--go);
+  color: var(--bar-text);
+}
+:where(.pixel-ui) .team-card-place.is-home {
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+:where(.pixel-ui) .team-card-holding {
+  text-transform: uppercase;
 }
 :where(.pixel-ui) .team-card-held {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 2);
   white-space: nowrap;
-}
-/* Where it is, a dot, what it holds: the dot is drawn, so a card with nothing held has none. */
-:where(.pixel-ui) .team-card-place + .team-card-held::before {
-  content: '';
-  width: calc(var(--u) * 2);
-  height: calc(var(--u) * 2);
-  background: currentColor;
 }
 :where(.pixel-ui) .team-keys {
   display: flex;
@@ -11388,9 +11399,6 @@ body.touch-play .feedback-tab {
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .team-card-foot {
   order: 1;
   margin-top: 0;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-card-held::before {
-  content: none;
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .team-moves {
   order: 2;

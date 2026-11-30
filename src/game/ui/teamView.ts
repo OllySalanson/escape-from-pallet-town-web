@@ -192,8 +192,10 @@ function teamCard(entry: PickerEntry, going: boolean, partner: boolean, size: nu
   // too wide for the card: two of them made it wider than its frame and
   // taller than the stage.
   const deeds = going ? [] : pokemon.isFainted ? ['<span class="team-key is-off">Fainted</span>'] : size >= MAX_RUN_PARTY ? ['<span class="team-key is-off">Team full</span>'] : [];
-  // Where it is and what it holds, apart: a small window shows only what it holds, beside its speed.
-  const where = `<span class="team-card-place">${going ? 'Next raid' : 'In the chest'}</span>${held ? `<span class="team-card-held">${itemIcon(held.id, held.displayName)}${escapeAttribute(held.displayName)}</span>` : ''}`;
+  // What it holds, on a HOLDING line of its own, then where it is, as a chip:
+  // "Next raid" alone on a plank seam read as a struck-out label (the
+  // cynic's row 28). A small window shows only what it holds, beside its speed.
+  const where = `${held ? `<span class="team-card-held"><span class="team-card-holding">Holding</span>${itemIcon(held.id, held.displayName)}${escapeAttribute(held.displayName)}</span>` : ''}<span class="team-card-place ${going ? 'is-going' : 'is-home'}">${going ? 'Going on the next raid' : 'In the chest'}</span>`;
   return `<section class="px-window team-card" data-shown-by="${escapeAttribute(entry.id)}" hidden>`
     + `<header class="px-heading"><span>${partner ? partnerRosette() : ''}${pixelPokemonName(pokemon)}<span class="team-card-level">${levelText(pokemon.level)}</span></span><small>${pokemonTypeBadges(pokemon)}</small></header>`
     + pokemonCardFigures(pokemon)
