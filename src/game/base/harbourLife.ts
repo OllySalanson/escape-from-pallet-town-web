@@ -88,7 +88,7 @@ export type HarbourFigure = HarbourPerson | HarbourPokemon;
 const at = (x: number, y: number): GridPosition => ({ x, y });
 
 /** Where THE TRADER stands (`hub/trades.ts`): what he says after his list is seated by him. */
-export const TRADER_POSITION: GridPosition = at(14, 9);
+export const TRADER_POSITION: GridPosition = at(14, 33);
 
 /**
  * What the Safari Warden says when he has no favour to talk about: nothing
@@ -142,9 +142,9 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'SAILOR',
     design: 'sailor',
-    position: at(10, 19),
+    position: at(10, 43),
     facing: 'down',
-    idle: { roam: [at(9, 19)], glances: ['left', 'right'], beatMs: 5300 },
+    idle: { roam: [at(9, 43)], glances: ['left', 'right'], beatMs: 5300 },
     // Spoken to, he reads out the Seagallop's log (`seagallopLog.ts`).
     lines: seagallopLines(undefined),
   },
@@ -153,11 +153,11 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'GYM GUIDE',
     design: 'gym-guide',
-    // Under the Arena's colours on the west of its forecourt, off the way
-    // across it to the door.
-    position: at(4, 13),
+    // On THE RAID ARENA's forecourt at the west AERODACTYL's feet, off the
+    // runner up to the tunnel.
+    position: at(23, 18),
     facing: 'right',
-    idle: { roam: [at(3, 13)], glances: ['down', 'up'], beatMs: 4700 },
+    idle: { roam: [at(23, 19)], glances: ['down', 'up'], beatMs: 4700 },
     // Spoken to, he says the day's work: the board's job and the favours in
     // hand (`gymGuide.ts`). These are his words with nothing to report.
     lines: [
@@ -171,23 +171,23 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'CAPTAIN',
     design: 'captain',
-    position: at(27, 26),
+    position: at(27, 50),
     facing: 'right',
-    idle: { roam: [at(27, 25)], glances: ['up', 'left'], beatMs: 6100 },
+    idle: { roam: [at(27, 49)], glances: ['up', 'left'], beatMs: 6100 },
     // Spoken to, he lends his spyglass (`spyglass.ts`).
     lines: spyglassLines('day', 0),
   },
   {
     // FireRed's in-game trades and a trade and back (`hub/trades.ts`): spoken
-    // to, he says what he is after and opens his list. On the lawn behind the
-    // RAID ARENA's east wall, off every way to a door.
+    // to, he says what he is after and opens his list. On the lawn between
+    // BROCK'S WORKSHOP and his stock against the Pokémon Center's wall.
     id: TRADER_ID,
     kind: 'person',
     name: TRADER_NAME,
     design: 'poke-maniac',
     position: TRADER_POSITION,
     facing: 'down',
-    idle: { roam: [at(13, 9)], glances: ['left', 'down'], beatMs: 5900 },
+    idle: { roam: [at(13, 33)], glances: ['left', 'down'], beatMs: 5900 },
     lines: traderLines([]),
   },
   {
@@ -197,9 +197,9 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     design: 'worker',
     // On the wharf at the long pier's foot, beside the crates he is stacking:
     // the quay under the warehouses is the fish stall's now, and the way along it.
-    position: at(34, 20),
+    position: at(34, 44),
     facing: 'down',
-    idle: { roam: [at(35, 20)], glances: ['left', 'right'], beatMs: 3900 },
+    idle: { roam: [at(35, 44)], glances: ['left', 'right'], beatMs: 3900 },
     lines: [
       'Mind your feet! Crates off the boats go in the warehouses.',
       'What\'s in them? Ask BILL. Half of it\'s his, and he won\'t say what the other half is.',
@@ -212,7 +212,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'FISHMONGER',
     design: 'clerk',
-    position: at(41, 18),
+    position: at(41, 42),
     facing: 'down',
     idle: { glances: ['left', 'down'], beatMs: 5600 },
     lines: [
@@ -225,7 +225,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'ANGLER',
     design: 'fisherman',
-    position: at(55, 22),
+    position: at(55, 46),
     facing: 'down',
     idle: { glances: ['left', 'right'], beatMs: 7300 },
     // Spoken to, he lends his rod and keeps the tally (`harbourFishing.ts`).
@@ -238,11 +238,28 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     design: 'little-girl',
     // On the sand by her sandcastle, beside THE DIG on the widest of the
     // bay: THE COVE she paddled in is half the beach it was.
-    position: at(73, 20),
+    position: at(73, 44),
     facing: 'down',
     byDayOnly: true,
     idle: { glances: ['left', 'right'], beatMs: 2900 },
     lines: ['The KRABBY pinched me! I\'m not crying. It\'s the sea in my eyes.'],
+  },
+  {
+    id: 'fossil-scientist',
+    kind: 'person',
+    name: 'SCIENTIST',
+    design: 'scientist',
+    // On FOSSIL AVENUE's west lawn, studying OMASTAR from beside its plinth:
+    // the statues are of the Pokémon that died out, and every plinth has the
+    // fossil it came from cut into it.
+    position: at(16, 25),
+    facing: 'right',
+    byDayOnly: true,
+    idle: { glances: ['right', 'up'], beatMs: 6600 },
+    lines: [
+      'OMASTAR, KABUTOPS, AERODACTYL. All three died out, long before anybody kept a POKéDEX.',
+      'Each plinth has its fossil cut into it. A HELIX, a DOME, a lump of OLD AMBER.',
+    ],
   },
   {
     id: 'green-old-man',
@@ -251,7 +268,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     design: 'old-man',
     // On the lawn beside the bench over THE COVE, looking out at the bay: he
     // watches the boats come in.
-    position: at(55, 15),
+    position: at(55, 39),
     facing: 'down',
     byDayOnly: true,
     idle: { glances: ['right', 'down'], beatMs: 8200 },
@@ -266,7 +283,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'GARDENER',
     design: 'straw-hat',
-    position: at(60, 6),
+    position: at(60, 30),
     facing: 'left',
     byDayOnly: true,
     idle: { glances: ['down', 'left'], beatMs: 6400 },
@@ -280,9 +297,9 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'PORTER',
     design: 'man',
-    position: at(5, 16),
+    position: at(5, 40),
     facing: 'left',
-    idle: { roam: [at(5, 17)], glances: ['down', 'up'], beatMs: 6900 },
+    idle: { roam: [at(5, 41)], glances: ['down', 'up'], beatMs: 6900 },
     // Spoken to, he says what washed up on THE BEACH while it lies there (`porterLines`).
     lines: PORTER_LINES,
   },
@@ -296,9 +313,9 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'WARDEN',
     design: 'hiker',
-    position: at(58, 17),
+    position: at(58, 41),
     facing: 'down',
-    idle: { roam: [at(59, 17)], glances: ['left', 'down'], beatMs: 3500 },
+    idle: { roam: [at(59, 41)], glances: ['left', 'down'], beatMs: 3500 },
     lines: wardenLines(false),
   },
   {
@@ -306,13 +323,13 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'POLICEMAN',
     design: 'policeman',
-    position: at(21, 15),
+    position: at(21, 39),
     facing: 'down',
-    idle: { roam: [at(22, 15), at(22, 16)], glances: ['left', 'right'], beatMs: 4300 },
+    idle: { roam: [at(22, 39), at(22, 40)], glances: ['left', 'right'], beatMs: 4300 },
     night: {
-      position: at(21, 15),
+      position: at(21, 39),
       facing: 'down',
-      idle: { roam: [at(22, 15), at(22, 16)], glances: ['left', 'right'], beatMs: 5100 },
+      idle: { roam: [at(22, 39), at(22, 40)], glances: ['left', 'right'], beatMs: 5100 },
       lines: [
         'Quiet night. Just me, GROWLITHE and the harbour light.',
         'If you hear singing out by the breakwater, don\'t worry. That\'s only LAPRAS.',
@@ -331,7 +348,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     name: 'ICE CREAM SELLER',
     design: 'woman',
     // Beside her cart at the pier's gate, where the crowd off the pier is.
-    position: at(91, 15),
+    position: at(91, 39),
     facing: 'left',
     byDayOnly: true,
     idle: { glances: ['down', 'left'], beatMs: 6700 },
@@ -347,7 +364,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     design: 'youngster',
     // Beside THE PRIZE WINDOW, counting what his tickets will buy: off the
     // walk and off the arcade door's line down to the pier.
-    position: at(92, 8),
+    position: at(92, 32),
     facing: 'down',
     byDayOnly: true,
     idle: { glances: ['up', 'right'], beatMs: 4300 },
@@ -363,7 +380,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     kind: 'person',
     name: 'FISHERMAN',
     design: 'fisherman',
-    position: at(89, 24),
+    position: at(89, 48),
     facing: 'right',
     byDayOnly: true,
     idle: { glances: ['right', 'down'], beatMs: 7900 },
@@ -381,7 +398,7 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     name: 'COURSE KEEPER',
     design: 'hiker',
     // Beside the path up to his gate, at the foot of its fence.
-    position: at(119, 9),
+    position: at(119, 33),
     facing: 'up',
     idle: { glances: ['down', 'left', 'up'], beatMs: 5300 },
     lines: ['Fancy a go round the FIELD-MOVE COURSE? I lend the HMs - bring POKéMON that could learn them.'],
@@ -394,7 +411,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     kind: 'pokemon',
     species: 'slowpoke',
     name: 'SLOWPOKE',
-    position: at(7, 19),
+    position: at(7, 43),
     facing: 'down',
     idle: { glances: ['right'], beatMs: 11300 },
     lines: ['SLOWPOKE is staring at the sea. It has been for some time.'],
@@ -408,10 +425,10 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     // of the lawn's east edge: that column is the way off the boardwalk's
     // west end, and walked west along the boards it was met there
     // (`walkableVillage.mjs --area=harbour`).
-    position: at(59, 15),
+    position: at(59, 39),
     facing: 'left',
     byDayOnly: true,
-    idle: { roam: [at(59, 16)], glances: ['right', 'down'], beatMs: 1900 },
+    idle: { roam: [at(59, 40)], glances: ['right', 'down'], beatMs: 1900 },
     lines: ['PIDGEY is pecking at crumbs somebody dropped on the green.'],
   },
   {
@@ -420,7 +437,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     species: 'meowth',
     name: 'MEOWTH',
     // Beside the fishmonger, with its eye on his stall.
-    position: at(42, 18),
+    position: at(42, 42),
     facing: 'left',
     idle: { glances: ['down', 'left'], beatMs: 3700 },
     lines: ['MEOWTH is eyeing the stall. Everything on it smells of fish.'],
@@ -430,7 +447,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     kind: 'pokemon',
     species: 'machop',
     name: 'MACHOP',
-    position: at(33, 21),
+    position: at(33, 45),
     facing: 'right',
     idle: { glances: ['up', 'right'], beatMs: 3300 },
     lines: ['MACHOP is carrying a crate on one finger. Showing off.'],
@@ -441,7 +458,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     species: 'growlithe',
     name: 'GROWLITHE',
     // At the policeman's heel, off the lawn's way down to the quay.
-    position: at(21, 16),
+    position: at(21, 40),
     facing: 'down',
     idle: { glances: ['right', 'left'], beatMs: 2700 },
     lines: ['GROWLITHE is on duty. It sniffs your pack, then wags.'],
@@ -456,7 +473,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     name: 'KRABBY',
     // At the water's edge east of the jetty, clear of the way out along it
     // and of the two rows of sand the beach is walked by.
-    position: at(57, 20),
+    position: at(57, 44),
     facing: 'left',
     idle: { glances: ['right', 'down'], beatMs: 2300 },
     lines: ['KRABBY waves a pincer at you. It means it.'],
@@ -469,7 +486,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     // At the water's edge beside the Krabby, east of the jetty. (On the jetty
     // it shut the plank behind it in with the angler; on the boutique's quay
     // it and the planter shut the quay to a pair.)
-    position: at(56, 20),
+    position: at(56, 44),
     facing: 'down',
     idle: { glances: ['left', 'right'], beatMs: 6700 },
     lines: ['PSYDUCK is holding its head. The sea is too loud for it today.'],
@@ -479,15 +496,15 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     kind: 'pokemon',
     species: 'lapras',
     name: 'LAPRAS',
-    position: at(19, 27),
+    position: at(19, 51),
     facing: 'right',
-    idle: { roam: [at(20, 27), at(21, 27), at(20, 28), at(21, 28)], glances: ['left', 'down'], beatMs: 5900 },
+    idle: { roam: [at(20, 51), at(21, 51), at(20, 52), at(21, 52)], glances: ['left', 'down'], beatMs: 5900 },
     // After dark it comes in along the breakwater and sings to the harbour
     // light - the harbour's one secret that only the night keeps.
     night: {
-      position: at(50, 29),
+      position: at(50, 53),
       facing: 'down',
-      idle: { roam: [at(51, 29), at(52, 29)], glances: ['left', 'right'], beatMs: 6400 },
+      idle: { roam: [at(51, 53), at(52, 53)], glances: ['left', 'right'], beatMs: 6400 },
       lines: [
         'LAPRAS is singing softly to the harbour light.',
         'Across the water, something out at sea sings back.',
@@ -501,9 +518,9 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     kind: 'pokemon',
     species: 'magikarp',
     name: 'MAGIKARP',
-    position: at(55, 25),
+    position: at(55, 49),
     facing: 'left',
-    idle: { roam: [at(54, 25), at(56, 25)], glances: ['right'], beatMs: 1700 },
+    idle: { roam: [at(54, 49), at(56, 49)], glances: ['right'], beatMs: 1700 },
     lines: ['MAGIKARP is splashing. Nothing else happens.'],
     swims: true,
   },
@@ -512,9 +529,9 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     kind: 'pokemon',
     species: 'tentacool',
     name: 'TENTACOOL',
-    position: at(14, 29),
+    position: at(14, 53),
     facing: 'down',
-    idle: { roam: [at(15, 29), at(15, 30), at(14, 30)], glances: ['left', 'right'], beatMs: 4900 },
+    idle: { roam: [at(15, 53), at(15, 54), at(14, 54)], glances: ['left', 'right'], beatMs: 4900 },
     lines: ['TENTACOOL is drifting with the tide.'],
     swims: true,
   },
@@ -525,9 +542,9 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     name: 'KRABBY',
     // Past the blue parasol, off the sand along the water and the foot of
     // the steps.
-    position: at(76, 20),
+    position: at(76, 44),
     facing: 'down',
-    idle: { roam: [at(77, 20), at(76, 19)], glances: ['left', 'right'], beatMs: 2300 },
+    idle: { roam: [at(77, 44), at(76, 43)], glances: ['left', 'right'], beatMs: 2300 },
     lines: ['KRABBY is digging in the sand. It does not want to be watched.'],
   },
   {
@@ -535,7 +552,7 @@ export const HARBOUR_POKEMON: readonly HarbourPokemon[] = [
     kind: 'pokemon',
     species: 'psyduck',
     name: 'PSYDUCK',
-    position: at(82, 28),
+    position: at(82, 52),
     facing: 'down',
     idle: { glances: ['left', 'down'], beatMs: 9100 },
     lines: ['PSYDUCK is looking out to sea from the end of the pier, holding its head.'],

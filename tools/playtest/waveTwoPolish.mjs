@@ -215,7 +215,7 @@ try {
   expect(`no caption over the PLAYTEST BOARD (${overPlate.map((c) => c.text).join(', ') || 'none'})`, overPlate.length === 0);
 
   // P over the yard: every caption whole, none under the panel.
-  await walkTo({ x: 23, y: 12 }, 'the path below the Pokémon Center');
+  await walkTo({ x: 23, y: 36 }, 'the path below the Pokémon Center');
   await wait(600);
   await press('KeyP');
   await until(sceneIs('team'), 'YOUR TEAM');

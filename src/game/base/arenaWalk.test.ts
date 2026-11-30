@@ -4,7 +4,7 @@ import { ARENA_DOOR_STEP, ARENA_KEEPER_TILE, ARENA_MAT, ARENA_STATIONS, ARENA_TE
 import { RIVAL_TILE } from './arenaBouts';
 import { getBaseMap } from './baseMap';
 import { BASE_DOORS } from './doors';
-import { roundTheYardStair, SLIDE_REACH, slideRound, YARD_STAIR } from './arenaWalk';
+import { SLIDE_REACH, slideRound } from './arenaWalk';
 
 const SOLID = arenaCollision();
 const same = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
@@ -203,26 +203,25 @@ describe("walking THE RAID ARENA's great hall on a held key", () => {
   });
 });
 
-describe('the first walk across the yard', () => {
+describe('the first walk up FOSSIL AVENUE', () => {
   const { collision } = getBaseMap([]);
   const shut = (tile: GridPosition): boolean => collision[tile.y]?.[tile.x] ?? true;
   const door = BASE_DOORS.find((each) => each.id === 'raid-arena')!;
 
-  it('holds one key west from either row of the keepers\' path to under the Arena\'s door', () => {
-    for (const row of [12, 13]) {
-      let at: GridPosition = { x: 20, y: row };
-      for (let steps = 0; steps < 40 && at.x > door.returnTo.x; steps += 1) {
-        const ahead = step(at, 'left');
-        const way = shut(ahead) ? roundTheYardStair(at, 'left', shut) : 'left';
-        expect(way, `stopped at ${at.x},${at.y}`).not.toBeNull();
-        at = step(at, way!);
+  it('holds one key up the runner from the keepers\' path to the Arena\'s tunnel, and nothing on the way stops it', () => {
+    // The colosseum stood at the west end once, and a key held west along the
+    // keepers' path ran into the foot of its banner (the yard's one stair). It
+    // stands at the top of the avenue now, on the line of the square's
+    // fountain, so the walk to it is one key straight up.
+    for (const row of [36, 37]) {
+      let at: GridPosition = { x: door.returnTo.x, y: row };
+      while (at.y > door.returnTo.y) {
+        const ahead = step(at, 'up');
+        expect(shut(ahead), `stopped at ${at.x},${at.y}`).toBe(false);
+        at = ahead;
       }
       expect(at).toEqual(door.returnTo);
+      expect(shut(step(at, 'up'))).toBe(false);
     }
-  });
-
-  it('is the only tile that goes round anything, and only for that key', () => {
-    expect(roundTheYardStair({ x: YARD_STAIR.x, y: YARD_STAIR.y }, 'up', shut)).toBeNull();
-    expect(roundTheYardStair({ x: YARD_STAIR.x + 1, y: YARD_STAIR.y }, 'left', shut)).toBeNull();
   });
 });

@@ -34,8 +34,8 @@ import { PLAYTEST_GAMES } from './playtestKit';
  * here, and `BaseScene` only does it.
  */
 
-/** Where the board stands: the lawn east of the landing, read from the path. */
-export const PLAYTEST_BOARD_TILE: GridPosition = { x: 18, y: 14 };
+/** Where the board stands: on the east edge of FOSSIL AVENUE's stone, two steps down from where the run lands, read from the runner. */
+export const PLAYTEST_BOARD_TILE: GridPosition = { x: 30, y: 23 };
 
 /** Its name, over it and on its screen. */
 export const PLAYTEST_BOARD_NAME = 'EXPLORER BOARD';

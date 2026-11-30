@@ -21,13 +21,16 @@ import { START_X as DERBY_START_X } from '../minigames/derbyLevels';
  * It was a tight yard with every door seven steps from the spawn, and the
  * captain asked for room (2026-10-23: "more open space, all the pathways need
  * to be a bit wider"), so it was redrawn wider: two tiles of lawn between
- * every pair of buildings, a yard five rows deep, and the RAID ARENA on its
- * own forecourt at the west end - a FireRed Gym, the one door every raid
- * goes through, beside the jetty a raid comes home to. What is held short is
- * the walk taken every raid (`baseMap.test.ts`): the Arena from the spawn and
- * from the boat, and Bill from the boat. What you build stands in the
- * clearings behind the keepers' row, the mast beside the house and the
- * lockers and the lamp house on the quay.
+ * every pair of buildings and a yard five rows deep. Then THE RAID ARENA, the
+ * one door every raid goes through, left its forecourt by the jetty for the
+ * middle of the harbour (30 Nov 2026): a colosseum at the top of FOSSIL
+ * AVENUE, its tunnel on the line of HARBOUR SQUARE's fountain, the long pier
+ * and the S.S. Anne, with Oak's Lab and Brock's Workshop where it stood. The
+ * harbour grew 24 rows north for it. What is held short is the walk taken
+ * every raid (`baseMap.test.ts`): the Arena from where a visit opens, on its
+ * avenue, and Bill from the boat. What you build stands in the clearing
+ * behind Oak's and Brock's, the mast beside the house and the lockers and the
+ * lamp house on the quay.
  *
  * It is not a `WorldMapId`. A raid map carries a hunter, a clock, wildlife,
  * loot, districts, gates and a density budget, and every one of those is a rule
@@ -41,28 +44,28 @@ import { START_X as DERBY_START_X } from '../minigames/derbyLevels';
  */
 
 export const BASE_MAP_WIDTH = 130;
-export const BASE_MAP_HEIGHT = 34;
+export const BASE_MAP_HEIGHT = 58;
 
 /** What the screens call this place, on the way out of every one of them. */
 export const BASE_PLACE_NAME = 'The Harbour';
 
 /**
- * Where the player stands when they walk in off the title screen: the middle of
- * the yard, between the Raid Arena and the keepers' row, with both in view -
- * on the smallest screen the Arena's door, the Center's, the lab's and Bill's
- * all at once, and the lab's doorway clear of the FEEDBACK tab half way down
- * the right edge (`harbourLooks.test.ts`). A row further down would clear the
- * tab's corner off the lab's pillar too, at a step more to the Arena.
+ * Where the player stands when they walk in off the title screen: on FOSSIL
+ * AVENUE's runner between the fire bowls at its head, facing THE RAID ARENA's
+ * tunnel five steps up, with the colosseum, its two AERODACTYL and the
+ * statues half way down all in the window. The Arena is the middle of the
+ * harbour and the one door every raid goes through, so it is the first thing
+ * a visit looks at.
  */
-export const BASE_SPAWN: GridPosition = { x: 17, y: 13 };
+export const BASE_SPAWN: GridPosition = { x: 28, y: 21 };
 
 /**
- * And where a raid puts them down: the head of the jetty their boat is tied to,
- * facing up the yard. Coming home is the one moment the base is meant to be
- * looked at rather than crossed, and it lands the player beside Bill, who is
- * the first thing a raid that went well wants.
+ * The head of the jetty the Seagallop ties up to, facing up the quay: the
+ * harbour's other end from the Arena, beside Bill, and the second place the
+ * yard's walks are measured from. A raid used to come home here; every raid
+ * comes home to the Arena's rim now (`homeAfterRaid`).
  */
-export const BASE_LANDING: GridPosition = { x: 12, y: 19 };
+export const BASE_LANDING: GridPosition = { x: 12, y: 43 };
 
 /** Something on a post that says something when faced: a board, a house's sign. */
 export interface BaseSign {
@@ -84,10 +87,10 @@ export interface BaseSign {
  */
 export const NOTICE_BOARD: BaseSign = {
   x: 18,
-  y: 17,
+  y: 41,
   lines: [
     `${BASE_PLACE_NAME.toUpperCase()} - what the raids are run out of.`,
-    'Every raid starts at the RAID ARENA, west of the yard: jump in from the rim, and ride home to it. OAK keeps the board of work. JOY patches the team up. BROCK builds onto the base, and BILL takes what you drag home.',
+    'Every raid starts at the RAID ARENA, at the top of FOSSIL AVENUE: jump in from the rim, and ride home to it. OAK keeps the board of work. JOY patches the team up. BROCK builds onto the base, and BILL takes what you drag home.',
     'THE BOLTHOLE, at the end of the row, is yours. Past it, the DAY-CARE MAN raises one Pokémon while you raid.',
     'Past THE GREEN, THE PROMENADE: the GAME CORNER on PIER SQUARE pays TICKETS for POKéMON JUMP and BERRY PICKING, the FIELD-MOVE COURSE out on THE POINT pays them for a quick time, and the PRIZE WINDOW takes them.',
   ],
@@ -103,7 +106,7 @@ export const NOTICE_BOARD: BaseSign = {
  */
 export const HOME_SIGN: BaseSign = {
   x: 35,
-  y: 11,
+  y: 35,
   lines: ['THE BOLTHOLE', 'Home. Nobody hunts you here.'],
   knocks: true,
 };
@@ -115,25 +118,33 @@ export const HOME_SIGN: BaseSign = {
  */
 export const GREEN_SIGN: BaseSign = {
   x: 53,
-  y: 11,
+  y: 35,
   lines: ['THE GREEN', 'Everybody in Pallet Town comes home to this harbour. Stand about - somebody always turns up.'],
 };
 
 /**
- * The Raid Arena's own sign, on its forecourt under its colours. It stood in the
- * gap between the forecourt and the yard, which made the way to the one door
- * every raid goes through a single tile wide.
+ * FOSSIL AVENUE, the walk up to THE RAID ARENA's tunnel: its red runner (the
+ * first and last row it runs on, the foot fringed) and the fire bowls either
+ * side of it at its head, under the statues half way down and at its foot. Its statues - an AERODACTYL either side of
+ * the tunnel, OMASTAR and KABUTOPS half way down - are drawn as one with the
+ * colosseum, THE RAID ARENA's own building, which stands with the doors
+ * (`doors.ts`).
  */
-export const ARENA_SIGN: BaseSign = {
-  x: 3,
-  y: 14,
-  lines: ['THE RAID ARENA', 'Every raid starts here. Walk in, kit up, jump in.'],
-};
+export const ARENA_RUNNER = { x: 27, from: 17, to: 35 } as const;
+
+export const FIRE_BOWLS: readonly GridPosition[] = [
+  { x: 25, y: 21 },
+  { x: 31, y: 21 },
+  { x: 25, y: 28 },
+  { x: 31, y: 28 },
+  { x: 25, y: 35 },
+  { x: 31, y: 35 },
+];
 
 /** On the wharf at the head of the long pier, west of its bollards. */
 export const PIER_SIGN: BaseSign = {
   x: 24,
-  y: 20,
+  y: 44,
   lines: ['THE LONG PIER', 'The S.S. ANNE lies at the end of it. Nobody aboard has said when she sails.'],
 };
 
@@ -144,17 +155,17 @@ export const PIER_SIGN: BaseSign = {
  */
 export const COVE_SIGN: BaseSign = {
   x: 57,
-  y: 17,
+  y: 41,
   lines: ['THE COVE', 'Sand, rocks and a jetty to fish off. The ANGLER on the end of it lends his rod.'],
 };
 
 /** FireRed's town map board, at the corner of HARBOUR SQUARE: where everything is. */
 export const SQUARE_MAP: BaseSign = {
   x: 22,
-  y: 14,
+  y: 38,
   lines: [
     'HARBOUR SQUARE - a map of THE HARBOUR.',
-    'The RAID ARENA is west, on ARENA SQUARE. The keepers are along KEEPERS\u2019 ROW. THE QUAY and the SEAGALLOP are south.',
+    'The RAID ARENA is north, up FOSSIL AVENUE. JOY and THE BOLTHOLE are along KEEPERS\u2019 ROW. OAK, BROCK, BILL and the SEAGALLOP are west, on THE QUAY.',
     'South through the lamps: THE LONG PIER out to the S.S. ANNE. East along THE DOCKS: the fish stall, the warehouses, THE HARBOUR BOUTIQUE and THE COVE.',
     'THE GREEN and THE GREAT LIBRARY are past THE BOLTHOLE. Past them THE PROMENADE runs round the bay: the BATTLE ARENA, PIER SQUARE with the GAME CORNER and the PLEASURE PIER, THE GARDENS, and the FIELD-MOVE COURSE out on THE POINT.',
   ],
@@ -163,7 +174,7 @@ export const SQUARE_MAP: BaseSign = {
 /** Where the breakwater leaves the cove's beach. */
 export const BREAKWATER_SIGN: BaseSign = {
   x: 58,
-  y: 20,
+  y: 44,
   lines: [
     'THE BREAKWATER',
     'It keeps the sea out of the harbour. The light at its head is BROCK\u2019s to build.',
@@ -178,7 +189,7 @@ export const BREAKWATER_SIGN: BaseSign = {
  */
 export const PROMENADE_SIGN: BaseSign = {
   x: 64,
-  y: 11,
+  y: 35,
   lines: [
     'THE PROMENADE',
     // One box: the four-box directory of five places is left to each place's own sign (the harbour critic tour).
@@ -192,7 +203,7 @@ export const PROMENADE_SIGN: BaseSign = {
  */
 export const GAME_CORNER_SIGN: BaseSign = {
   x: 80,
-  y: 11,
+  y: 35,
   lines: [
     'THE GAME CORNER',
     'POKéMON JUMP and BERRY PICKING inside - bring your best jumpers, and a DODUO or DODRIO. TICKETS are kept at home and spent at the PRIZE WINDOW next door.',
@@ -202,7 +213,7 @@ export const GAME_CORNER_SIGN: BaseSign = {
 /** On THE GARDENS' lawn beside the gravel path up to the bandstand. */
 export const GARDENS_SIGN: BaseSign = {
   x: 103,
-  y: 11,
+  y: 35,
   // No band plays, on any day (the harbour critic tour, 26 Nov 2026).
   lines: ['THE GARDENS', 'Sit a while. Mind the beds.'],
 };
@@ -219,14 +230,14 @@ export const GARDENS_SIGN: BaseSign = {
  */
 export const COIN_TELESCOPE: BaseSign = {
   x: 120,
-  y: 15,
+  y: 39,
   lines: ['THE COIN TELESCOPE'],
 };
 
 /** At the pleasure pier's gate, on PIER SQUARE's foot against its rail, beside the way on. */
 export const PLEASURE_PIER_SIGN: BaseSign = {
   x: 81,
-  y: 15,
+  y: 39,
   // Kanto has no gull to mind; the FISHING DERBY is off its end.
   lines: ['THE PLEASURE PIER', 'Out over the sea. The big ones bite off the end.'],
 };
@@ -237,7 +248,7 @@ export const PLEASURE_PIER_SIGN: BaseSign = {
  * columns of lawn are left clear from the path down to the sand, beside the
  * boutique's wall: the way to THE COVE and its jetty.
  */
-export const BENCH = { x: 56, y: 14 } as const;
+export const BENCH = { x: 56, y: 38 } as const;
 
 /**
  * The rowing boats tied up along the quay, each against a wall: two in the
@@ -247,12 +258,12 @@ export const BENCH = { x: 56, y: 14 } as const;
  * the sand past the pleasure pier does not.
  */
 export const MOORED_ROWING_BOATS: readonly PlantedProp<BasePropName>[] = [
-  { name: 'rowBoatBlue', x: 16, y: 20 },
-  { name: 'rowBoatRed', x: 20, y: 21 },
-  { name: 'rowBoatRed', x: 38, y: 21 },
-  { name: 'rowBoatBlue', x: 43, y: 21 },
-  { name: 'rowBoatGreen', x: 47, y: 21 },
-  { name: 'rowBoatBlue', x: 52, y: 21 },
+  { name: 'rowBoatBlue', x: 16, y: 44 },
+  { name: 'rowBoatRed', x: 20, y: 45 },
+  { name: 'rowBoatRed', x: 38, y: 45 },
+  { name: 'rowBoatBlue', x: 43, y: 45 },
+  { name: 'rowBoatGreen', x: 47, y: 45 },
+  { name: 'rowBoatBlue', x: 52, y: 45 },
 ];
 
 /** Where THE BATTLE ARENA stands (`doors.ts` says it, beside its door). */
@@ -268,7 +279,6 @@ export const BASE_SIGNS: readonly BaseSign[] = [
   NOTICE_BOARD,
   HOME_SIGN,
   GREEN_SIGN,
-  ARENA_SIGN,
   PIER_SIGN,
   COVE_SIGN,
   SQUARE_MAP,
@@ -285,13 +295,19 @@ export const BASE_SIGNS: readonly BaseSign[] = [
  */
 export const FLOWER_BEDS: readonly { readonly name: string; readonly tiles: readonly (readonly [number, number])[] }[] = [
   // Under THE BOLTHOLE's window boxes, beside its step.
-  { name: 'THE BOLTHOLE’s front garden', tiles: [[38, 11], [39, 11], [40, 11]] },
+  { name: 'THE BOLTHOLE’s front garden', tiles: [[38, 35], [39, 35], [40, 35]] },
   // Down the Day-Care's east fence, a border along the west way up to the library.
-  { name: 'THE GREEN’s border', tiles: [[53, 7], [53, 8]] },
+  { name: 'THE GREEN’s border', tiles: [[53, 31], [53, 32]] },
   // Either side of THE GREAT LIBRARY's step, at the head of THE GREEN.
-  { name: 'THE GREAT LIBRARY’s beds', tiles: [[55, 6], [56, 6], [58, 6], [59, 6]] },
+  { name: 'THE GREAT LIBRARY’s beds', tiles: [[55, 30], [56, 30], [58, 30], [59, 30]] },
   // Either side of THE GARDENS' bandstand.
-  { name: 'THE GARDENS’ beds', tiles: [[101, 6], [102, 6], [101, 7], [107, 6], [108, 6], [108, 7]] },
+  { name: 'THE GARDENS’ beds', tiles: [[101, 30], [102, 30], [101, 31], [107, 30], [108, 30], [108, 31]] },
+  // Under the two AERODACTYL's plinths at the head of FOSSIL AVENUE, and at
+  // the feet of OMASTAR's and KABUTOPS's half way down it.
+  { name: 'the west AERODACTYL’s bed', tiles: [[16, 21], [17, 21], [18, 21]] },
+  { name: 'the east AERODACTYL’s bed', tiles: [[38, 21], [39, 21], [40, 21]] },
+  { name: 'OMASTAR’s bed', tiles: [[19, 28], [20, 28], [21, 28], [22, 28], [23, 28]] },
+  { name: 'KABUTOPS’s bed', tiles: [[34, 28], [35, 28], [36, 28], [37, 28]] },
 ];
 
 export interface BaseMapDefinition {
@@ -358,18 +374,42 @@ function sketchBase(fixtures: readonly BaseFixture[]): MapSketch<BasePropName> {
   map.draw(0, 0, [
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-    'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-    'TTtTTtTTtTTtTTtTTtTTtT............TtTTtTTtTTtTTtTTtTTTT.....TTTtTTtTTTTTtTTtTTTTT................TtTTtTTTTTtTTtTTTTTtTTtTTTTTtTTtT',
-    'TTTTTTTTTTTTTTTTTTTTTT............TTTTTTTTTTTTTTTTTTTTT.....TTTTT............TTTT............TTT.TTTT........TTTTTT.........TTTTTT',
-    'TTTTTTTTTTTTTTTTTTTTTT............TTTTTTTTTTTTTTTTTTTTT.....TTTTT............TTTT................TTTT...........T.......FFFFFFTTTT',
-    'TtTTTTtTTTTtTTTTTtTTTT............TTTtTTTTTTTTTTTtTTTT.......TTTT............TtTT.............t..TT...........t.T.......F####FTTTT',
-    'TTT...........................................FFFFFFF........................TTTT................TT.............T.......F####FTTTT',
-    'TTT...........................................F.....F........................TTTT.......MMMM.....TT.............TTT..vvvF####FTTTT',
-    'TtTMMMMMMMMMMM................................F.....F..............MMMMMMM...TTTMMMMMMMMMMMMMMMM.TT.....vv...........vv.F####FTtTT',
-    'TTTMMMMMMMMMMM................................F.....F.............MMMMMMMMM..TTTMMMMMMMMMMMMMMMM........vv.......t...vv.F##WWFTTTT',
-    'TTTMMMMMMMMMMM................................FFFFFFF.............MMMMMMMMM..TTTMMMMMMMMMMMMMMMM........vv...........vv.FFFFFFTTTT',
-    'TtTMMMMMMMMMMM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM...TTT',
-    'TTTMMMMMMMMMMM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.t.TTT',
+    'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTtTTTtTTTtTTTtTTTtTTTT...........TTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTT',
+    'TTTTTTTTTTTTTTTTTTTT.................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTTTTTT.....................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTtTTtTTtTTtTTtTT.......................TtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtT',
+    'TTTTTTTTTTTTTTTTT.......................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTTTTT.......................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTtTTTtTTTtTTTtTT.......................TTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTT',
+    'TTTTTTTTTTTTTTTTT.......................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTTT...........................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTtTTtTTtTTtTTTT.........................TTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtT',
+    'TTTTTTTTTTTTTTTT.........................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTTTT.........................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTtTTTtTTTtTTTtT.........................TtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTT',
+    'TTTTTTTTTTTTTTTTT.......................TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTT.....MMMMMMMMMMMMMMMMMMM.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTtTTtTTtTTtTT.....MMMMMMMMMMMMMMMMMMM.....TtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtTTtT',
+    'TTTTTTTTTTTTTT.....MMMMMMMMMMMMMMMMMMM.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTT.....MMMMMMMMMMMMMMMMMMM.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTtTTTtTTTtTTT............MMMMM............TTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTTtTTT',
+    'TTTTTTTTTTTTTT............MMMMM............TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTT............MMMMM............TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTT............MMMMM............TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTT............MMMMM............TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTT............MMMMM............TTTTTTTTTTTT.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+    'TTt.......................MMMMM............TtTTtTTtTTTT.....TTTtTTtTTTTTtTTtTTTTT................TtTTtTTTTTtTTtTTTTTtTTtTTTTTtTTtT',
+    'TTT.......................MMMMM............TTTTTTTTTTTT.....TTTTT............TTTT............TTT.TTTT........TTTTTT.........TTTTTT',
+    'TTT.......................MMMMM............TTTTTTTTTTTT.....TTTTT............TTTT................TTTT...........T.......FFFFFFTTTT',
+    'TtT.......................MMMMM............TTTTTTtTTTT.......TTTT............TtTT.............t..TT...........t.T.......F####FTTTT',
+    'TTT.......................MMMMM...............FFFFFFF........................TTTT................TT.............T.......F####FTTTT',
+    'TTT.......................MMMMM...............F.....F........................TTTT.......MMMM.....TT.............TTT..vvvF####FTTTT',
+    'TtT.......................MMMMM...............F.....F..............MMMMMMM...TTTMMMMMMMMMMMMMMMM.TT.....vv...........vv.F####FTtTT',
+    'TTT.......................MMMMM...............F.....F.............MMMMMMMMM..TTTMMMMMMMMMMMMMMMM........vv.......t...vv.F##WWFTTTT',
+    'TTT.......................MMMMM...............FFFFFFF.............MMMMMMMMM..TTTMMMMMMMMMMMMMMMM........vv...........vv.FFFFFFTTTT',
+    'TtTMMMMMMMMMMM,,,,,,,,,,,,MMMMM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM...TTT',
+    'TTTMMMMMMMMMMM,,,,,,,,,,,,MMMMM,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM.t.TTT',
     'TTTMMMMMMMMMMM,,,,,,,,MMMMMMMMMMMMMMMMMMMMMMMM,,MMMMM........MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM...TTT',
     'TtTMMMMMMMMMMM,,,,,,,,MMMMMMMMMMMMMMMMMMMMMMMM,,MMMMM........MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMCCCCPPPPPPPCCCTTT',
     'TTTMMMMMMMMMMM,,,,,,,,MMMMMMMMMMMMMMMMMMMMMMMM,,MMMMM........~~~~~~~~~~~~~~~~~~~~MMMMMMMMMMMMMM~~~~~~~~~~~~~~~~~~CCCWPPPPPPPWCCTTT',
@@ -392,9 +432,10 @@ function sketchBase(fixtures: readonly BaseFixture[]): MapSketch<BasePropName> {
     'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',
   ]);
 
-  // The four buildings, each with its own doorway cut into it by the base's
-  // catalogue. The three the player re-kits at stand in one row so the three
-  // doors are one decision; Bill's cottage stands on the quay beside the jetty.
+  // The buildings, each with its own doorway cut into it by the base's
+  // catalogue: THE RAID ARENA at the top of FOSSIL AVENUE, the keepers on one
+  // building line along KEEPERS' ROW and its west end, and Bill's cottage on
+  // the quay beside the jetty.
   for (const door of BASE_DOORS) {
     map.plant(door.building.x, door.building.y, door.building.prop);
   }
@@ -403,23 +444,23 @@ function sketchBase(fixtures: readonly BaseFixture[]): MapSketch<BasePropName> {
   // crates, a post to moor against and the harbour's own board.
   // Two jetties abreast: one is two planks wide, which from above reads as two
   // planks rather than as something a boat ties up to.
-  map.plant(11, 19, 'jetty');
-  map.plant(13, 19, 'jetty');
+  map.plant(11, 43, 'jetty');
+  map.plant(13, 43, 'jetty');
 
   // The waterfront (`landmarks.ts`): the ferry a raid goes out on, tied up
   // beside the jetty; the warehouses on the quay front; Vermilion's long
   // pier running out to the S.S. Anne. The pier stands on HARBOUR SQUARE's
   // own line: its walkway is the three tiles under the fountain and between
   // the square's two lamps, so the ship is at the end of the view from the row.
-  map.plant(25, 20, 'shipPier');
+  map.plant(25, 44, 'shipPier');
   // The wharf the pier leaves from: posts along its edge to tie up to either
   // side of the pier's foot, and one at its west corner. They stood a row
   // further in and one tile nearer the pier, where the corner post and the
   // square's planter shut the quay to a pair between them.
   for (const x of [24, 32, 33]) {
-    map.plant(x, 21, 'mooringPost');
+    map.plant(x, 45, 'mooringPost');
   }
-  map.plant(22, 20, 'mooringPost');
+  map.plant(22, 44, 'mooringPost');
   // Cargo, each pile against one wall and off every way: two barrels against
   // the warehouses' west gable, where HARBOUR SQUARE's paving runs up to it;
   // a stack of crates on the wharf's east corner, behind the mooring posts,
@@ -427,18 +468,18 @@ function sketchBase(fixtures: readonly BaseFixture[]): MapSketch<BasePropName> {
   // beside him, against the Center's wall (`plantQuay`). The stacks stood at
   // the warehouses' east end on a corner of lawn, which is the lane down to
   // the docks now.
-  map.plant(35, 14, 'barrel');
-  map.plant(35, 16, 'barrel');
-  map.plant(34, 21, 'crateStack');
+  map.plant(35, 38, 'barrel');
+  map.plant(35, 40, 'barrel');
+  map.plant(34, 45, 'crateStack');
   plantQuay(map);
   // THE COVE, past the boutique: a strip of beach under the bench's lawn,
   // with a jetty to fish off and rocks out in the water.
-  map.plant(54, 21, 'jetty');
+  map.plant(54, 45, 'jetty');
   map.plant(COVE_SIGN.x, COVE_SIGN.y, 'homeSign');
   map.plant(BREAKWATER_SIGN.x, BREAKWATER_SIGN.y, 'homeSign');
   map.plant(PIER_SIGN.x, PIER_SIGN.y, 'homeSign');
-  map.plant(52, 27, 'wetRock');
-  map.plant(49, 24, 'wetRock');
+  map.plant(52, 51, 'wetRock');
+  map.plant(49, 48, 'wetRock');
   for (const landmark of HARBOUR_LANDMARKS) {
     for (const prop of landmark.props) {
       map.plant(prop.x, prop.y, prop.name);
@@ -447,30 +488,26 @@ function sketchBase(fixtures: readonly BaseFixture[]): MapSketch<BasePropName> {
   map.plant(NOTICE_BOARD.x, NOTICE_BOARD.y, 'noticeBoard');
 
   // Crates on the corner of the quay, off the boats and waiting for the
-  // warehouses (`harbourLife.ts` has the porter minding them). The
-  // forecourt's other corner is a statue, a gap, a barrel and a cottage.
-  map.plant(3, 16, 'crateStack');
+  // warehouses (`harbourLife.ts` has the porter minding them). Where THE RAID
+  // ARENA's statues stood, a lamp either side of the line of the lane between
+  // Oak's Lab and Brock's Workshop, off the way from each door to the jetty;
+  // the yard's other corner is a barrel and a cottage.
+  map.plant(3, 40, 'crateStack');
+  map.plant(6, 39, 'promenadeLamp');
+  map.plant(9, 39, 'promenadeLamp');
   // What Bill keeps by his own wall is one barrel, a tile clear of the
-  // statue and off the quay's row below it, which is the pair's way from the
-  // jetty to the Arena: enough to say at a glance that this is where things
-  // are traded, and small enough to leave the forecourt's corner open.
-  map.plant(12, 15, 'barrel');
+  // lamp and off the quay's row below it, which is the pair's way from the
+  // jetty up to Brock's: enough to say at a glance that this is where things
+  // are traded, and small enough to leave the yard's corner open.
+  map.plant(12, 39, 'barrel');
 
-  // THE RAID ARENA's forecourt: a pair of statues on the way up from the
-  // quay, as every Gym in Kanto has, with the forecourt in front of the door
-  // left open so the yard walks straight across to it, its colours hung either side of
-  // the building, and its sign. The Gym backs onto lawn because FireRed drew
-  // the grass behind it into its roof.
-  map.plant(6, 15, 'gymStatue');
-  map.plant(10, 15, 'gymStatue');
-  map.plant(3, 11, 'arenaBanners');
-  map.plant(12, 11, 'arenaBanners');
-  // The red runner from its door down between the statues to the quay.
-  map.plant(8, 13, 'arenaRunnerHead');
-  map.plant(8, 14, 'arenaRunner');
-  map.plant(8, 15, 'arenaRunner');
-  map.plant(8, 16, 'arenaRunnerFoot');
-  map.plant(ARENA_SIGN.x, ARENA_SIGN.y, 'homeSign');
+  // FOSSIL AVENUE, from THE RAID ARENA's tunnel down to HARBOUR SQUARE, on
+  // the line of the square's fountain, the long pier and the S.S. Anne: the
+  // red runner the whole way and a fire bowl either side of its head and its
+  // foot. Its statues are the Arena's own building, planted with the doors.
+  for (let y = ARENA_RUNNER.from; y < ARENA_RUNNER.to; y += 1) map.plant(ARENA_RUNNER.x, y, 'arenaRunner');
+  map.plant(ARENA_RUNNER.x, ARENA_RUNNER.to, 'arenaRunnerFoot');
+  for (const bowl of FIRE_BOWLS) map.plant(bowl.x, bowl.y, 'fireBowl');
 
   // THE BOLTHOLE's sign beside the path to its step, and the harbour's flower
   // beds, each where it belongs (`FLOWER_BEDS`).
@@ -485,7 +522,7 @@ function sketchBase(fixtures: readonly BaseFixture[]): MapSketch<BasePropName> {
   // fountain, with the keepers' path along the top of it, the warehouses'
   // gable closing its east side and the quay along the bottom, so it is
   // crossed on the way to everything (`plantQuay` lights its way out).
-  map.plant(27, 14, 'stoneFountain');
+  map.plant(27, 38, 'stoneFountain');
   map.plant(SQUARE_MAP.x, SQUARE_MAP.y, 'townMap');
 
   // THE GREEN, past the Day-Care: THE GREAT LIBRARY at its head with a
@@ -496,7 +533,7 @@ function sketchBase(fixtures: readonly BaseFixture[]): MapSketch<BasePropName> {
   // under THE GREEN to THE PROMENADE's stone, the straight way east, and
   // nothing stands on it. The bench is on the lawn south of the row, over
   // THE COVE's sand, with the jetty and the bay in front of it.
-  map.plant(56, 8, 'roundFountain');
+  map.plant(56, 32, 'roundFountain');
   map.plant(BENCH.x, BENCH.y, 'bench');
   map.plant(GREEN_SIGN.x, GREEN_SIGN.y, 'homeSign');
 
@@ -526,42 +563,42 @@ function plantQuay(map: MapSketch<BasePropName>): void {
   // out onto the quay, three tiles wide under the fountain, with the long
   // pier straight ahead. A pair walks the quay below them; either side of
   // the planters the square is open to it.
-  map.plant(24, 17, 'troughBlue');
-  map.plant(26, 17, 'promenadeLamp');
-  map.plant(30, 17, 'promenadeLamp');
-  map.plant(31, 17, 'troughBlue');
+  map.plant(24, 41, 'troughBlue');
+  map.plant(26, 41, 'promenadeLamp');
+  map.plant(30, 41, 'promenadeLamp');
+  map.plant(31, 41, 'troughBlue');
   // The fish stall, a lean-to against the warehouses' wall between their two
   // doors, with the catch on ice and a net hung out to dry beside the second
   // door (`harbourLife.ts` has the fishmonger and the Meowth). Each takes one
   // row of the quay (`promenadeLeanTo`), so the two rows along the water are
   // the way from the jetty to THE COVE.
-  map.plant(38, 18, 'fishStall');
-  map.plant(43, 18, 'fishCrate');
-  map.plant(44, 18, 'netRack');
+  map.plant(38, 42, 'fishStall');
+  map.plant(43, 42, 'fishCrate');
+  map.plant(44, 42, 'netRack');
   // The boutique's front: a planter under its window and a lamp at the end
   // of it. The tile west of its step is left open: with a lamp there the
   // step had one way off it, and a regular knocking at the door was shut in
   // by the next one to walk up (`harbourRegulars.test.ts`).
-  map.plant(50, 18, 'troughRed');
-  map.plant(52, 18, 'promenadeLamp');
+  map.plant(50, 42, 'troughRed');
+  map.plant(52, 42, 'promenadeLamp');
   // Rowing boats, each tied up against a wall (`MOORED_ROWING_BOATS`), and
   // one pulled up on the sand past the pleasure pier.
   for (const boat of MOORED_ROWING_BOATS) {
     map.plant(boat.x, boat.y, boat.name);
   }
-  map.plant(61, 17, 'rowBoatBlue');
-  map.plant(62, 19, 'ropeCoil');
+  map.plant(61, 41, 'rowBoatBlue');
+  map.plant(62, 43, 'ropeCoil');
   // Gear at the water's edge: lobster pots on the corner of the quay, an
   // anchor on the wharf's, and a coil of rope where the Seagallop ties up.
-  map.plant(21, 19, 'lobsterPots');
-  map.plant(22, 22, 'anchor');
-  map.plant(8, 19, 'ropeCoil');
+  map.plant(21, 43, 'lobsterPots');
+  map.plant(22, 46, 'anchor');
+  map.plant(8, 43, 'ropeCoil');
   // THE TRADER's stock, against the Center's west wall beside where he
   // stands: the crates and the sack from the warehouses' end and a barrel.
-  // The lawn's two columns nearest the forecourt are left clear to reach him.
-  map.plant(15, 7, 'crateStack');
-  map.plant(16, 9, 'sack');
-  map.plant(16, 10, 'barrel');
+  // The lawn's two columns beside BROCK'S WORKSHOP are left clear to reach him.
+  map.plant(15, 31, 'crateStack');
+  map.plant(16, 33, 'sack');
+  map.plant(16, 34, 'barrel');
 }
 
 /**
@@ -617,36 +654,36 @@ const KERB: readonly (readonly [number, BasePropName])[] = [
 function plantPromenade(map: MapSketch<BasePropName>): void {
   // --- The sport end ----------------------------------------------------
   // The race's start, painted across the walk under the gantry.
-  for (const y of [12, 13, 14]) map.plant(DERBY_START_X, y, 'startLine');
+  for (const y of [36, 37, 38]) map.plant(DERBY_START_X, y, 'startLine');
   map.plant(PROMENADE_SIGN.x, PROMENADE_SIGN.y, 'homeSign');
   // THE BATTLE ARENA's colours either side of its door, and benches across
   // its forecourt facing it, where the crowd for the next bout waits.
-  map.plant(66, 8, 'pennantRed');
-  map.plant(73, 8, 'pennantBlue');
-  map.plant(65, 10, 'troughRed');
-  map.plant(74, 10, 'troughYellow');
+  map.plant(66, 32, 'pennantRed');
+  map.plant(73, 32, 'pennantBlue');
+  map.plant(65, 34, 'troughRed');
+  map.plant(74, 34, 'troughYellow');
 
   // Along the walk's seaward edge: a lamp now and then, benches turned to
   // the sea and planters, on its bottom row - a pair walks the two above,
   // straight on from KEEPERS' ROW's gravel, and the way up to every door
   // and down to the beach is left open.
-  for (const [x, prop] of KERB) map.plant(x, 14, prop);
+  for (const [x, prop] of KERB) map.plant(x, 38, prop);
 
   // --- PIER SQUARE -----------------------------------------------------
   map.plant(GAME_CORNER_SIGN.x, GAME_CORNER_SIGN.y, 'homeSign');
   // Lamps either side of the arcade door's line, the way down to the pier.
-  map.plant(83, 10, 'promenadeLamp');
-  map.plant(87, 10, 'promenadeLamp');
-  map.plant(93, 9, 'seaBench');
-  map.plant(93, 11, 'troughBlue');
+  map.plant(83, 34, 'promenadeLamp');
+  map.plant(87, 34, 'promenadeLamp');
+  map.plant(93, 33, 'seaBench');
+  map.plant(93, 35, 'troughBlue');
   // The pier's gate at the square's foot, under its arch on the arcade
   // door's own line (the arch's posts carry their own lamps), its sign, the
   // ice-cream cart, and the rail round the square's edge over the sand,
   // unbroken but for the gate.
   map.plant(PLEASURE_PIER_SIGN.x, PLEASURE_PIER_SIGN.y, 'homeSign');
-  map.plant(83, 16, 'pierArch');
-  map.plant(89, 15, 'iceCart');
-  for (const x of [81, 82, 88, 91, 92, 93, 94]) map.plant(x, 16, 'railing');
+  map.plant(83, 40, 'pierArch');
+  map.plant(89, 39, 'iceCart');
+  for (const x of [81, 82, 88, 91, 92, 93, 94]) map.plant(x, 40, 'railing');
 
   // --- The walk's sea edge -----------------------------------------------
   // A railing along the walk's seaward edge, the sand up against it below,
@@ -655,7 +692,7 @@ function plantPromenade(map: MapSketch<BasePropName>): void {
   // was a boardwalk once, a second walk beside the first that nothing stood on.
   const steps = new Set([68, 69, 105, 106, 111, 112]);
   for (const x of [...Array.from({ length: 20 }, (_, i) => 61 + i), ...Array.from({ length: 18 }, (_, i) => 95 + i)]) {
-    if (!steps.has(x)) map.plant(x, 15, 'railing');
+    if (!steps.has(x)) map.plant(x, 39, 'railing');
   }
   // The huts on the sand against the rail, in a terrace of four and a pair,
   // steps down to the sand between them, painted as their owners chose
@@ -668,82 +705,82 @@ function plantPromenade(map: MapSketch<BasePropName>): void {
     [107, 'hutGreen'],
     [109, 'hutPink'],
   ];
-  for (const [x, hut] of HUTS) map.plant(x, 16, hut);
+  for (const [x, hut] of HUTS) map.plant(x, 40, hut);
 
   // --- The beach --------------------------------------------------------
   // A family's corner by the breakwater, THE DIG on the widest sand with a
   // castle beside it, and a parasol or two past the pier.
-  map.plant(64, 18, 'parasolRed');
-  map.plant(64, 20, 'deckchairRed');
-  map.plant(65, 20, 'deckchairBlue');
-  map.plant(73, 18, 'parasolBlue');
-  map.plant(75, 19, 'deckchairBlue');
-  map.plant(72, 20, 'sandcastle');
-  map.plant(67, 20, 'sandcastle');
-  map.plant(88, 18, 'deckchairBlue');
-  map.plant(88, 20, 'parasolBlue');
-  map.plant(72, 24, 'sandcastle');
-  map.plant(74, 24, 'rowBoatGreen');
-  map.plant(64, 23, 'wetRock');
-  map.plant(81, 20, 'deckchairYellow');
-  map.plant(82, 18, 'deckchairRed');
-  map.plant(83, 18, 'deckchairYellow');
-  map.plant(90, 18, 'parasolYellow');
-  map.plant(92, 19, 'deckchairYellow');
-  map.plant(93, 20, 'rowBoatRed');
+  map.plant(64, 42, 'parasolRed');
+  map.plant(64, 44, 'deckchairRed');
+  map.plant(65, 44, 'deckchairBlue');
+  map.plant(73, 42, 'parasolBlue');
+  map.plant(75, 43, 'deckchairBlue');
+  map.plant(72, 44, 'sandcastle');
+  map.plant(67, 44, 'sandcastle');
+  map.plant(88, 42, 'deckchairBlue');
+  map.plant(88, 44, 'parasolBlue');
+  map.plant(72, 48, 'sandcastle');
+  map.plant(74, 48, 'rowBoatGreen');
+  map.plant(64, 47, 'wetRock');
+  map.plant(81, 44, 'deckchairYellow');
+  map.plant(82, 42, 'deckchairRed');
+  map.plant(83, 42, 'deckchairYellow');
+  map.plant(90, 42, 'parasolYellow');
+  map.plant(92, 43, 'deckchairYellow');
+  map.plant(93, 44, 'rowBoatRed');
   // A family's camp under the huts: a parasol and their chairs.
-  map.plant(99, 19, 'parasolRed');
-  map.plant(101, 19, 'deckchairRed');
-  map.plant(102, 19, 'deckchairBlue');
+  map.plant(99, 43, 'parasolRed');
+  map.plant(101, 43, 'deckchairRed');
+  map.plant(102, 43, 'deckchairBlue');
   // Rocks at the water's edge, off the line any race swims.
-  map.plant(61, 24, 'wetRock');
-  map.plant(67, 24, 'wetRock');
-  map.plant(77, 24, 'wetRock');
-  map.plant(80, 23, 'wetRock');
-  map.plant(97, 22, 'wetRock');
-  map.plant(110, 20, 'wetRock');
-  map.plant(113, 18, 'wetRock');
+  map.plant(61, 48, 'wetRock');
+  map.plant(67, 48, 'wetRock');
+  map.plant(77, 48, 'wetRock');
+  map.plant(80, 47, 'wetRock');
+  map.plant(97, 46, 'wetRock');
+  map.plant(110, 44, 'wetRock');
+  map.plant(113, 42, 'wetRock');
 
   // --- The pleasure pier ------------------------------------------------
   // Half way out, a stop: a bench on its east side, turned to the sea, and a
   // fisherman at its end (`harbourLife.ts`), and its west side left open,
   // where the beach steps up onto it; at its head the FISHING
   // DERBY's board on the pier's own line, pennants, a lifebuoy and a lamp.
-  map.plant(87, 24, 'seaBench');
-  map.plant(82, 23, 'lifebuoy');
-  map.plant(80, 27, 'pennantRed');
-  map.plant(90, 27, 'pennantBlue');
-  map.plant(80, 29, 'promenadeLamp');
-  map.plant(90, 29, 'promenadeLamp');
-  map.plant(83, 30, 'lifebuoy');
+  map.plant(87, 48, 'seaBench');
+  map.plant(82, 47, 'lifebuoy');
+  map.plant(80, 51, 'pennantRed');
+  map.plant(90, 51, 'pennantBlue');
+  map.plant(80, 53, 'promenadeLamp');
+  map.plant(90, 53, 'promenadeLamp');
+  map.plant(83, 54, 'lifebuoy');
   // Gear for the FISHING DERBY: a crate of the catch by its board, and pots.
-  map.plant(82, 29, 'fishCrate');
-  map.plant(88, 30, 'lobsterPots');
-  for (let x = 80; x <= 90; x += 1) map.plant(x, 31, 'railing');
+  map.plant(82, 53, 'fishCrate');
+  map.plant(88, 54, 'lobsterPots');
+  for (let x = 80; x <= 90; x += 1) map.plant(x, 55, 'railing');
 
   // --- THE GARDENS ------------------------------------------------------
-  map.plant(103, 5, 'bandstand');
-  map.plant(100, 9, 'bench');
-  map.plant(107, 9, 'bench');
+  map.plant(103, 29, 'bandstand');
+  map.plant(100, 33, 'bench');
+  map.plant(107, 33, 'bench');
   map.plant(GARDENS_SIGN.x, GARDENS_SIGN.y, 'homeSign');
-  map.plant(97, 10, 'troughPink');
-  map.plant(110, 11, 'troughRed');
+  map.plant(97, 34, 'troughPink');
+  map.plant(110, 35, 'troughRed');
 
   // --- THE POINT --------------------------------------------------------
   // The course's ground behind its fence, seen from its gate: scrub to CUT
   // and rocks to SMASH. It is run on its own screen
   // (`scenes/FieldCourseScene.ts`), so nobody walks in; it is all scrub
   // under the rocks, and no patch of it is ground nobody can reach.
-  map.plant(122, 6, 'rock');
-  map.plant(124, 8, 'rock');
-  map.plant(121, 9, 'rock');
+  map.plant(122, 30, 'rock');
+  map.plant(124, 32, 'rock');
+  map.plant(121, 33, 'rock');
   // The lookout where the walk ends: a railing round the paving over the
   // rocks, a bench either side of a telescope, and the bay in front of them.
-  for (let x = 117; x <= 123; x += 1) map.plant(x, 16, 'railing');
-  map.plant(115, 11, 'troughYellow');
-  map.plant(118, 15, 'seaBench');
+  for (let x = 117; x <= 123; x += 1) map.plant(x, 40, 'railing');
+  map.plant(115, 35, 'troughYellow');
+  map.plant(118, 39, 'seaBench');
   map.plant(COIN_TELESCOPE.x, COIN_TELESCOPE.y, 'coinTelescope');
-  map.plant(122, 15, 'seaBench');
+  map.plant(122, 39, 'seaBench');
 }
 
 const built = new Map<string, BaseMapDefinition>();

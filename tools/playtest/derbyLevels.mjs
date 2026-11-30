@@ -110,7 +110,7 @@ try {
     }
     fail('never reached the DERBY board');
   };
-  await walkTo({ x: 62, y: 12 });
+  await walkTo({ x: 62, y: 36 });
   await press('ArrowUp');
   await wait(200);
   await press('Space');

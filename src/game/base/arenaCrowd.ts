@@ -52,6 +52,20 @@ export function crowdShare(record: Readonly<Record<string, MapRaidRecord>> | und
   return Math.min(1, Math.max(HOUSE_AT_FIRST, HOUSE_AT_FIRST + out * HOUSE_PER_RAID_OUT - wiped * HOUSE_PER_WIPE));
 }
 
+/**
+ * Which of the colosseum's three crowds fills its stands from outside, in the
+ * harbour (`raid-arena-crowd.png`): a scattering for a new save, a crowd from
+ * its tenth raid home and a full house from its hundredth - the first, the
+ * tenth and the hundredth time. The hall's own house fills far sooner
+ * (`crowdShare`); this one is how far a save has come.
+ */
+export const COLOSSEUM_CROWD_FROM: readonly number[] = [0, 10, 100];
+
+export function colosseumCrowdLayer(record: Readonly<Record<string, MapRaidRecord>> | undefined): number {
+  const out = Object.values(record ?? {}).reduce((total, each) => total + each.extracted, 0);
+  return COLOSSEUM_CROWD_FROM.reduce((layer, from, index) => (out >= from ? index : layer), 0);
+}
+
 /** Where a point stands round the hall, as `ovalPoint` turns. */
 export const angleInHall = (point: { readonly x: number; readonly y: number }): number =>
   Math.atan2((point.y - ARENA_CENTRE.y) / WALL_FOOT.ry, (point.x - ARENA_CENTRE.x) / WALL_FOOT.rx);

@@ -98,8 +98,8 @@ const ORIGIN = HARBOUR
 // drove road up from it.
 const LANDING = TANGLEWOOD ? [1, 33] : PINE_HOLLOW ? [1, 23] : THE_CROSSING ? [1, 31] : HIGH_MOOR ? [30, 61] : [32, 33];
 // THE HARBOUR's two starts (`BASE_SPAWN`, `BASE_LANDING` in `base/baseMap.ts`).
-const SPAWN = [17, 13];
-const JETTY = [12, 19];
+const SPAWN = [28, 21];
+const JETTY = [12, 43];
 
 // Each route is the streets a player would take, as corners; between corners
 // the walk goes straight. A way out is walked to the tile before it, because
@@ -120,39 +120,41 @@ const ROUTES = [
   { name: 'to the woodshed in the glade', corners: [[30, 36], [34, 36], [34, 42], [40, 42], [40, 56], [24, 56], [24, 58], [21, 58]] },
 ];
 
-// THE HARBOUR's main routes, each from the yard where a visit starts or the
-// jetty a raid comes home to. Every corner is open ground. The quay's routes
-// keep to its second row from the water, which is clear from the jetty to
-// THE COVE: the corner of the west quay has lobster pots on its edge. (The
+// THE HARBOUR's main routes, each from FOSSIL AVENUE where a visit starts or
+// the jetty the Seagallop ties up to. Every corner is open ground. The quay's
+// routes keep to its second row from the water, which is clear from the jetty
+// to THE COVE: the corner of the west quay has lobster pots on its edge. (The
 // corners were moved with the quay front on 14 Nov 2026 - the boutique's door
 // is on the docks, the library's at the head of THE GREEN, the pier a tile
-// west - so a build from before that needs the list from before it.)
+// west - and 24 rows down when THE RAID ARENA moved to the top of FOSSIL
+// AVENUE on 30 Nov 2026, so a build from before either needs the list from
+// before it.)
 const HARBOUR_ROUTES = [
-  { from: SPAWN, name: 'to the Raid Arena door', corners: [[8, 13]] },
-  { from: SPAWN, name: 'to the Pokemon Center door', corners: [[19, 13], [19, 12]] },
-  { from: SPAWN, name: 'to Oak’s Lab door', corners: [[25, 13], [25, 12]] },
-  { from: SPAWN, name: 'to Brock’s Workshop door', corners: [[31, 13], [31, 12]] },
-  { from: SPAWN, name: 'to the Bolthole step', corners: [[37, 13], [37, 11]] },
-  { from: SPAWN, name: 'down the lawn to Bill’s door', corners: [[19, 13], [19, 19], [14, 19], [14, 18]] },
-  { from: SPAWN, name: 'east from the gravel to the foot of THE POINT', corners: [[112, 13]] },
-  { from: SPAWN, name: 'down the lane past the warehouses to the Boutique door', corners: [[46, 13], [46, 19], [49, 19], [49, 18]] },
-  { from: SPAWN, name: 'up THE GREEN to the Great Library door', corners: [[54, 13], [54, 7], [57, 7], [57, 6]] },
-  { from: SPAWN, name: 'along THE PROMENADE to the Battle Arena door', corners: [[70, 13], [70, 10]] },
-  { from: SPAWN, name: 'along THE PROMENADE to the Game Corner door, across PIER SQUARE', corners: [[85, 13], [85, 9]] },
-  { from: SPAWN, name: 'along THE PROMENADE and up onto THE POINT to the Field-Move Course gate', corners: [[117, 13], [117, 8]] },
-  { from: SPAWN, name: 'up the gravel to THE GARDENS’ bandstand', corners: [[104, 13], [104, 9]] },
-  { from: SPAWN, name: 'down the steps and along the beach to THE COVE', corners: [[68, 13], [68, 22], [60, 22], [60, 19], [56, 19]] },
-  { from: SPAWN, name: 'down the steps and along the beach to the pleasure pier head', corners: [[68, 13], [68, 22], [85, 22], [85, 28]] },
-  { from: SPAWN, name: 'off the pleasure pier and along the sand to THE COVE', corners: [[85, 13], [85, 21], [61, 21], [60, 19], [56, 19]] },
-  { from: SPAWN, name: 'down to the jetty in THE COVE', corners: [[54, 13], [54, 21]] },
-  { from: JETTY, name: 'from the boat to Bill’s door', corners: [[14, 19], [14, 18]] },
-  { from: JETTY, name: 'from the boat to the Raid Arena door', corners: [[12, 18], [8, 18], [8, 13]] },
-  { from: JETTY, name: 'from the boat up to the Pokemon Center door', corners: [[19, 19], [19, 12]] },
-  { from: JETTY, name: 'from the boat along the quay to the S.S. Anne', corners: [[12, 18], [28, 18], [28, 25]] },
-  { from: JETTY, name: 'from the boat along the quay to the fish stall', corners: [[12, 18], [33, 18], [33, 19], [41, 19]] },
-  { from: JETTY, name: 'from the boat along the quay to the Boutique door', corners: [[12, 18], [33, 18], [33, 19], [49, 19], [49, 18]] },
-  { from: JETTY, name: 'from the boat along the waterfront to THE COVE', corners: [[12, 18], [33, 18], [33, 19], [56, 19]] },
-  { from: JETTY, name: 'from the boat out along the breakwater to the harbour light', corners: [[12, 18], [33, 18], [33, 19], [60, 19], [60, 21], [60, 30], [42, 30]] },
+  { from: SPAWN, name: 'up the runner to the Raid Arena tunnel', corners: [[28, 17]] },
+  { from: SPAWN, name: 'down FOSSIL AVENUE to the Pokemon Center door', corners: [[28, 36], [19, 36]] },
+  { from: SPAWN, name: 'down FOSSIL AVENUE and west to Oak’s Lab door', corners: [[28, 36], [4, 36]] },
+  { from: SPAWN, name: 'down FOSSIL AVENUE and west to Brock’s Workshop door', corners: [[28, 36], [10, 36]] },
+  { from: SPAWN, name: 'to the Bolthole step', corners: [[28, 36], [37, 36], [37, 35]] },
+  { from: SPAWN, name: 'down the lane to Bill’s door', corners: [[28, 36], [19, 36], [19, 43], [14, 43], [14, 42]] },
+  { from: SPAWN, name: 'east from the gravel to the foot of THE POINT', corners: [[28, 37], [112, 37]] },
+  { from: SPAWN, name: 'down the lane past the warehouses to the Boutique door', corners: [[28, 37], [46, 37], [46, 43], [49, 43], [49, 42]] },
+  { from: SPAWN, name: 'up THE GREEN to the Great Library door', corners: [[28, 37], [54, 37], [54, 31], [57, 31], [57, 30]] },
+  { from: SPAWN, name: 'along THE PROMENADE to the Battle Arena door', corners: [[28, 37], [70, 37], [70, 34]] },
+  { from: SPAWN, name: 'along THE PROMENADE to the Game Corner door, across PIER SQUARE', corners: [[28, 37], [85, 37], [85, 33]] },
+  { from: SPAWN, name: 'along THE PROMENADE and up onto THE POINT to the Field-Move Course gate', corners: [[28, 37], [117, 37], [117, 32]] },
+  { from: SPAWN, name: 'up the gravel to THE GARDENS’ bandstand', corners: [[28, 37], [104, 37], [104, 33]] },
+  { from: SPAWN, name: 'down the steps and along the beach to THE COVE', corners: [[28, 37], [68, 37], [68, 46], [60, 46], [60, 43], [56, 43]] },
+  { from: SPAWN, name: 'down the steps and along the beach to the pleasure pier head', corners: [[28, 37], [68, 37], [68, 46], [85, 46], [85, 52]] },
+  { from: SPAWN, name: 'off the pleasure pier and along the sand to THE COVE', corners: [[28, 37], [85, 37], [85, 45], [61, 45], [60, 43], [56, 43]] },
+  { from: SPAWN, name: 'down to the jetty in THE COVE', corners: [[28, 37], [54, 37], [54, 45]] },
+  { from: JETTY, name: 'from the boat to Bill’s door', corners: [[14, 43], [14, 42]] },
+  { from: JETTY, name: 'from the boat up to the Raid Arena tunnel', corners: [[12, 42], [11, 42], [11, 37], [28, 37], [28, 17]] },
+  { from: JETTY, name: 'from the boat up to the Pokemon Center door', corners: [[19, 43], [19, 36]] },
+  { from: JETTY, name: 'from the boat along the quay to the S.S. Anne', corners: [[12, 42], [28, 42], [28, 49]] },
+  { from: JETTY, name: 'from the boat along the quay to the fish stall', corners: [[12, 42], [33, 42], [33, 43], [41, 43]] },
+  { from: JETTY, name: 'from the boat along the quay to the Boutique door', corners: [[12, 42], [33, 42], [33, 43], [49, 43], [49, 42]] },
+  { from: JETTY, name: 'from the boat along the waterfront to THE COVE', corners: [[12, 42], [33, 42], [33, 43], [56, 43]] },
+  { from: JETTY, name: 'from the boat out along the breakwater to the harbour light', corners: [[12, 42], [33, 42], [33, 43], [60, 43], [60, 45], [60, 54], [42, 54]] },
 ];
 
 // TANGLEWOOD's main routes from the road in from The Crossing: the road

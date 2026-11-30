@@ -165,7 +165,7 @@ export interface NextStepCard {
 /** The one next thing as a card, or undefined when there is nothing next to name. */
 export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = {}): NextStepCard | undefined {
   if (isFirstRaid(progress)) {
-    return { heading: 'NEXT', name: 'YOUR FIRST RAID', where: 'At the RAID ARENA, west across the yard' };
+    return { heading: 'NEXT', name: 'YOUR FIRST RAID', where: 'At the RAID ARENA, up FOSSIL AVENUE' };
   }
   const banked = jobsBanked(progress);
   const [job] = buildContractBoard(progress).rows;

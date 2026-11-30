@@ -86,46 +86,47 @@ const stand = (x: number, y: number, facing: Direction): RoomSpot => ({ tile: { 
  * of the Seagallop's gate, the one way off the boat for anybody coming in on her.
  */
 export const SEA_VIEWS: readonly RoomSpot[] = [
-  stand(13, 21, 'right'),
-  stand(20, 19, 'down'),
-  stand(37, 20, 'down'),
-  stand(42, 20, 'down'),
+  stand(13, 45, 'right'),
+  stand(20, 43, 'down'),
+  stand(37, 44, 'down'),
+  stand(42, 44, 'down'),
   // Either side of the end of the long pier, never its middle, which is the
   // one way out of its west side.
-  stand(29, 27, 'right'),
-  stand(27, 27, 'left'),
-  stand(51, 20, 'down'),
-  stand(55, 21, 'right'),
-  stand(49, 20, 'down'),
-  stand(54, 22, 'left'),
-  stand(59, 24, 'left'),
-  stand(60, 27, 'right'),
-  stand(59, 28, 'left'),
-  stand(45, 31, 'down'),
-  stand(50, 31, 'down'),
-  stand(55, 31, 'down'),
+  stand(29, 51, 'right'),
+  stand(27, 51, 'left'),
+  stand(51, 44, 'down'),
+  stand(55, 45, 'right'),
+  stand(49, 44, 'down'),
+  stand(54, 46, 'left'),
+  stand(59, 48, 'left'),
+  stand(60, 51, 'right'),
+  stand(59, 52, 'left'),
+  stand(45, 55, 'down'),
+  stand(50, 55, 'down'),
+  stand(55, 55, 'down'),
   // THE PROMENADE: the pleasure pier's head.
-  stand(80, 30, 'left'),
+  stand(80, 54, 'left'),
 ];
 
-/** Something to look at for a while: a fountain, the bench above THE COVE, the Day-Care's pen, the arena's statues, the S.S. Anne. */
+/** Something to look at for a while: a fountain, the bench above THE COVE, the Day-Care's pen, FOSSIL AVENUE's statues, the S.S. Anne. */
 export const HANG_OUTS: readonly RoomSpot[] = [
-  stand(26, 15, 'right'),
-  stand(26, 14, 'right'),
-  stand(30, 15, 'left'),
-  stand(30, 16, 'left'),
-  stand(59, 10, 'left'),
-  stand(55, 14, 'right'),
-  stand(59, 14, 'left'),
-  stand(53, 9, 'left'),
-  stand(6, 17, 'up'),
-  stand(10, 17, 'up'),
-  stand(29, 24, 'right'),
+  // HARBOUR SQUARE's fountain, from its two top corners: the lockers stand
+  // either side of it a tile off.
+  stand(26, 38, 'right'),
+  stand(30, 38, 'left'),
+  stand(59, 34, 'left'),
+  stand(55, 38, 'right'),
+  stand(59, 38, 'left'),
+  stand(53, 33, 'left'),
+  // Beside OMASTAR's and KABUTOPS's plinths, half way up FOSSIL AVENUE.
+  stand(24, 27, 'left'),
+  stand(33, 27, 'right'),
+  stand(29, 48, 'right'),
   // THE GARDENS' bandstand, from in front of its benches, and the lookout
   // on THE POINT, behind its telescope.
-  stand(101, 11, 'up'),
-  stand(108, 11, 'up'),
-  stand(120, 14, 'down'),
+  stand(101, 35, 'up'),
+  stand(108, 35, 'up'),
+  stand(120, 38, 'down'),
 ];
 
 /**
@@ -136,9 +137,9 @@ export const HANG_OUTS: readonly RoomSpot[] = [
 export const GAME_WATCHES: readonly RoomSpot[] = [
   // Off every lane: by THE GREEN's flowers, on the sand beside THE DIG's
   // sign, and the dead end of the pier head.
-  stand(59, 9, 'right'),
-  stand(72, 19, 'left'),
-  stand(87, 29, 'left'),
+  stand(59, 33, 'right'),
+  stand(72, 43, 'left'),
+  stand(87, 53, 'left'),
 ];
 
 /**
@@ -146,17 +147,16 @@ export const GAME_WATCHES: readonly RoomSpot[] = [
  * side of its step. Not THE HARBOUR BOUTIQUE's front: on the quay the only
  * tiles before its window are its step's way off and the way along the water.
  */
-export const SHOP_WINDOWS: readonly RoomSpot[] = [stand(37, 18, 'right'), stand(89, 8, 'up'), stand(91, 8, 'up')];
+export const SHOP_WINDOWS: readonly RoomSpot[] = [stand(37, 42, 'right'), stand(89, 32, 'up'), stand(91, 32, 'up')];
 
 /** In front of a sign. Never THE BOLTHOLE's, which is somebody's front garden. */
 export const NOTICE_BOARDS: readonly RoomSpot[] = [
   // The harbour's board from the lawn behind it: on the quay in front of it
   // they stood on the way down from KEEPERS' ROW to Bill's.
-  stand(18, 16, 'down'),
-  stand(24, 21, 'up'),
-  stand(53, 10, 'down'),
-  stand(3, 15, 'up'),
-  stand(57, 18, 'up'),
+  stand(18, 40, 'down'),
+  stand(24, 45, 'up'),
+  stand(53, 34, 'down'),
+  stand(57, 42, 'up'),
 ];
 
 /**
@@ -176,12 +176,12 @@ export const KNOCKED_DOORS: readonly SharedRoomId[] = ['pokemon-centre', 'oaks-l
  * beneath the figures and one row off their name is behind their friends' heads.
  */
 export const CHAT_CIRCLES: readonly (readonly RoomSpot[])[] = [
-  [stand(27, 19, 'right'), stand(29, 19, 'left'), stand(28, 17, 'down')],
-  [stand(10, 14, 'right'), stand(12, 14, 'left')],
-  [stand(23, 14, 'right'), stand(25, 14, 'left')],
-  [stand(57, 19, 'right'), stand(59, 19, 'left')],
-  [stand(6, 18, 'right'), stand(8, 18, 'left'), stand(7, 16, 'down')],
-  [stand(30, 7, 'right'), stand(32, 7, 'left')],
+  [stand(27, 43, 'right'), stand(29, 43, 'left'), stand(28, 41, 'down')],
+  [stand(10, 38, 'right'), stand(12, 38, 'left')],
+  [stand(23, 38, 'right'), stand(25, 38, 'left')],
+  [stand(57, 43, 'right'), stand(59, 43, 'left')],
+  [stand(6, 42, 'right'), stand(8, 42, 'left'), stand(7, 40, 'down')],
+  [stand(30, 31, 'right'), stand(32, 31, 'left')],
 ];
 
 /** One part of a visit: a walk along tiles a step every `STEP_DURATION_MS`, or standing somewhere. */

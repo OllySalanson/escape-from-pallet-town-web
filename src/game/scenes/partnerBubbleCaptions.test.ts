@@ -41,9 +41,10 @@ const PLAYER: GridPosition = { x: KEEPER.x - 2, y: KEEPER.y };
 const PARTNER: GridPosition = { x: KEEPER.x - 1, y: KEEPER.y };
 // Measured with the man at (34,11); everything here moves with him.
 const SHIFT = (KEEPER.x - 34) * TILE_SIZE;
-const BUBBLE = { x: 531 + SHIFT, y: 157 };
+const SHIFT_DOWN = (KEEPER.y - 11) * TILE_SIZE;
+const BUBBLE = { x: 531 + SHIFT, y: 157 + SHIFT_DOWN };
 const CAPTION = { width: 133, height: 33 };
-const VIEW: Rect = { x: 320 + SHIFT, y: 56, width: 400, height: 256 };
+const VIEW: Rect = { x: 320 + SHIFT, y: 56 + SHIFT_DOWN, width: 400, height: 256 };
 
 function standInScene(): Phaser.Scene {
   const chain: unknown = new Proxy(() => chain, { get: () => () => chain });

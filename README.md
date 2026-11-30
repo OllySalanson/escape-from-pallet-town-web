@@ -52,7 +52,7 @@ That's it. Go out, get greedy, come home. Or don't come home, and learn somethin
 
 ### 1. Kit up at the Raid Arena
 
-Walk into the Raid Arena at the west end of the harbour, follow the carpet up the tunnel, shoulder the great doors
+Walk up Fossil Avenue to the Raid Arena in the middle of the harbour, follow the carpet up the tunnel, shoulder the great doors
 open, carry on up to the fence and press SPACE. That's it: your first raid is packed for you, and you're over the rail and falling before you've
 finished wondering what that hall was. Come home and it's all still there. It's enormous: a great round hall four times the width of anything else in the
 harbour, a wide stone platform all the way round with pillars and burning torches, and in the middle a colosseum of steps going
@@ -199,9 +199,11 @@ than a menu. It's everybody's harbour, too: everyone playing Pallet Town walks t
 with the name on their front door over their head, and they see yours. Press T to say hello, ask who fancies a raid or tell somebody their outfit's smashing - a dozen friendly phrases, picked from a list, so nobody can type anything nasty - and the regulars might even answer. Read the sign in your front garden to knock on somebody else's door; if they're in
 and say yes, you're let in to have a nose round for as long as you like (or until they politely see you to the door). Six buildings, four of them kept by people you'll recognise, and each one is a thing you can do:
 
-- **The Raid Arena**, a Gym that has had a makeover - RAID on the plate, a gold ARENA badge, red
-  banners and a red runner up to the door - on its own stone forecourt at the west end, by the jetty,
-  is where every raid starts, in a hall so big the pit in its floor has the whole of Greystone Vale at the bottom.
+- **The Raid Arena**, a stone colosseum at the top of Fossil Avenue - a red runner up to its
+  tunnel between fire bowls and four huge stone statues of the Pokémon Kanto lost to the ages,
+  two Aerodactyl at the door and Omastar and Kabutops half way down, moss and all - is where
+  every raid starts, in a hall so big the pit in its floor has the whole of Greystone Vale at the bottom.
+  The more raids you come home from, the fuller its stands get.
 - **Professor Oak's Lab** has the day's work pinned to a cork board on the wall, and a wall map that
   lights up wherever you've walked. His PC along the back wall is the Pokédex: all 151 on one
   screen, in colour once you've owned one, a shadow if you've only met it in a fight, an empty
@@ -220,7 +222,7 @@ and say yes, you're let in to have a nose round for as long as you like (or unti
   from day one, and gear, evolution stones, HMs, fishing rods, Repels and, once he really trusts
   you, a Bicycle bartered for things you found. The rest is out on his shelves, under a dust sheet
   until he knows you: walk up to one and he names his price. Everything you trade him ends up on his shelves too.
-- **The Trader**, on the lawn behind the Raid Arena, makes FireRed's own nine in-game trades - a
+- **The Trader**, on the lawn between Brock's Workshop and the Pokémon Center, makes FireRed's own nine in-game trades - a
   Mr. Mime called MIMIEN for your Abra, a Lickitung called MARC for your Golduck, and the rest -
   and sends a Kadabra, Machoke, Graveler or Haunter over to his game and straight back, which is
   the only way an Alakazam or a Gengar ever happens. All 151 can be had. All 151. Oak is counting.
@@ -247,7 +249,7 @@ front hold what the boats bring in, with a fish stall under a striped awning aga
 a net drying beside it and rowing boats tied up below; past them there's a little
 cove with a jetty to fish off, sheltered by a stone breakwater that runs out round the bay to the
 harbour mouth - where Brock will build you a harbour light. And it's busy: a sailor waits by the ferry (and keeps count of your raids anyway: ask him), a porter minds the crates she brought in, a Gym Guide hangs about
-outside the Raid Arena, the captain paces the pier (and lends you his spyglass - go back after dark and he'll show you
+outside the Raid Arena, a scientist stands with his nose an inch from the stone Omastar, the captain paces the pier (and lends you his spyglass - go back after dark and he'll show you
 the lights of the vale's hardest places to reach), a dock worker and his Machop stack crates on the wharf, a fishmonger
 sells the morning's catch (mostly Magikarp) while a Meowth eyes his stall, a gardener minds the flower beds outside the Great Library, an
 old angler grumbles about Magikarp (and lends you his rod: fish off any quay, or out at the end
@@ -259,8 +261,8 @@ Seagallop sounds her horn as she glides in to the jetty, and the boats ride the
 swell while they're moored, rowing boats and all. And it keeps your clock: the harbour goes gold at dusk and blue at
 night, every window lights up, the lamps come on along the quay and the front, the S.S. Anne's portholes glow, and once Brock has built you the
 beacon, its beam sweeps the bay. Every part of the harbour has a name, and like a
-FireRed town it tells you on a little board at the top of the screen as you walk into it - Arena
-Square, Keepers' Row, Harbour Square with its fountain and its town map, the Quay, the Docks, the
+FireRed town it tells you on a little board at the top of the screen as you walk into it - Fossil
+Avenue, Keepers' Row, Harbour Square with its fountain and its town map, the Quay, the Docks, the
 Long Pier, the Cove and the Green, and out along the front, Pier Square, the Gardens (there's a bandstand) and the
 Point. And the board on the quay has a new notice pinned up every day.
 
@@ -311,7 +313,7 @@ it's whoever leads your team instead - all 151 can walk, shinies in their shiny 
 lighthouse flares at "the one walking at your heel", you can see who it means.
 
 <p align="center">
-  <img src="docs/readme/harbour.png" width="800" alt="The Harbour: the Seagallop ferry tied up beside the jetty and two rowing boats along the quay wall, a sailor, a Slowpoke and a coil of rope on the quay, lobster pots on its corner, the Raid Arena under its banners, Bill's cottage with its name over it, and a policeman with his Growlithe by Harbour Square.">
+  <img src="docs/readme/harbour.png" width="800" alt="The Raid Arena from Fossil Avenue: a stone colosseum with RAID ARENA cut over its tunnel, a mossy stone Aerodactyl either side of the door, a red runner down the middle between fire bowls with the player and their Charmander on it, a Gym Guide on the forecourt, and stone Omastar and Kabutops on their plinths half way down, flowers at their feet.">
 </p>
 
 <p align="center">

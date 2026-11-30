@@ -905,29 +905,40 @@ accepted knowingly.
 - **Licence.** This project's own work. What is in the pit (the steps, the cloud,
   the vale from the air) and the flames are painted at run time and are no file.
 
-### `raid-arena.png` - THE RAID ARENA's own front, its banners and its runner
+### `raid-arena.png` - THE RAID ARENA's colosseum, its statues, fire bowls and runner
 
-**Derived from two files already in this repository, nothing fetched.** The
-building is `frlg-towns.png`'s Saffron Gym (above, on that file's ruling: ripped
-FireRed/LeafGreen art, rights holders Nintendo / Creatures / Game Freak,
-accepted knowingly) and the banners are `Overworld.png`'s (ArMM1998, CC0, above);
-every pixel added to them was drawn here, for this game, on 2026-10-29, because
-the owner asked for the Arena to stop being a reused Gym ("where it says GYM it
-can say RAID and then have a badge on the other side saying ARENA").
+**Drawn here, for this game, on 2026-11-30, except the statues' poses.** The
+owner called the Arena it replaced - Saffron's Gym with RAID on its plate -
+"pretty shit" (29 Nov 2026) and picked the first-hour plan's colosseum at the
+top of an avenue of statues (30 Nov 2026).
 
-- **How it was made.** `scripts/draw-raid-arena.mjs` is the whole method and
-  reads both sources out of the committed files, so a re-cut of either moves the
-  Arena with it. On the Gym: the wall the town cut lifted as Saffron's paving is
-  made solid again in its own colours; the GYM plate is redrawn taller and reads
-  RAID; four small windows right of the door become a gold-rimmed badge reading
-  ARENA; the emblem over the door is dyed red and the door glass lit warm; a
-  lantern either side of the door, a flag at each end of the roof and a Poke Ball
-  painted on it are drawn in. The Gym statue (also `frlg-towns.png`) has a Poke
-  Ball on its plinth where it said GYM. The CC0 banner pair is dyed red with its
-  emblem in gold. The runner is drawn from nothing. Every colour added is a
-  15-bit value or one FireRed's own palette already uses.
-- **Terms.** As its sources: the building and statue sit on the owner's ruling
-  for `frlg-towns.png`, the banners stay CC0, and the rest is the owner's own.
+- **How it was made.** `scripts/draw-raid-arena.mjs` and `scripts/raid-arena/`
+  are the whole method, adapted from the scripts the first-hour plan drew its
+  board with. The colosseum is ray-marched through a heightfield of a round
+  building of stepped stands round a pit, seen the way FireRed sees a town, and
+  painted pixel by pixel in FireRed's conventions: one warm stone ramp, an
+  ordered dither in sixteenths, a one-pixel outline, light from the top left,
+  every colour on the GBA's 15-bit grid. The fire bowls and the red runner are
+  drawn from nothing in the same way.
+- **The statues.** OMASTAR, KABUTOPS and AERODACTYL are carved from their own
+  FireRed fronts in this repository (`public/assets/pokemon/front/139.png`,
+  `141.png`, `142.png`, above, on the owner's ruling for those sprites: ripped
+  FireRed/LeafGreen art, rights holders Nintendo / Creatures / Game Freak,
+  accepted knowingly): each pose is enlarged with Scale2x, every colour turned
+  to a level of one stone ramp, relit from the top left and weathered with moss
+  and cracks, so no pixel of the sprite's own colour survives, but the
+  silhouettes are FireRed's. The plinths, with each fossil's sign cut in, are
+  drawn here.
+- **Terms.** The statues' silhouettes sit on the owner's ruling for the
+  Pokémon fronts; the rest is the owner's own.
+
+### `raid-arena-crowd.png` - THE RAID ARENA's crowd, in three layers
+
+**Drawn here, for this game, on 2026-11-30**, by the same script, from the same
+geometry as the colosseum: the people in its far stands as three layers, a
+scattering, a crowd and a full house, each a frame the colosseum's size, which
+the harbour lays over the building as a save comes home from more raids.
+Nothing in it is taken from anywhere. **Terms:** the owner's own.
 
 ### `promenade.png` - THE PROMENADE's things and THE GAME CORNER's front
 

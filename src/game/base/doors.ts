@@ -2,7 +2,8 @@ import { BOUTIQUE_NAME } from '../look/wearables';
 import { GREAT_LIBRARY_NAME } from '../library/books';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import type { CastCharacterDesignId } from '../world/characterDesigns';
-import type { BasePropName } from './baseTileset';
+import { BASE_TILESET, type BasePropName } from './baseTileset';
+import { COLOSSEUM_IN_PIECE } from './generated/raidArenaPieces';
 
 /**
  * The buildings in the base, and how you get into each: the four keepers'
@@ -58,6 +59,13 @@ export interface BaseBuilding {
   /** Top-left of the prop, as `MapSketch.plant` takes it. */
   readonly x: number;
   readonly y: number;
+  /**
+   * The building itself, in tiles, when its picture is more than the building:
+   * THE RAID ARENA's carries the statues on the avenue before it. Its caption
+   * is seated against this, and kept off it, as every other building's is
+   * against its whole picture (`doorFace`).
+   */
+  readonly face?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 }
 
 /** The player's own house. It is not the one door without a keeper's screen: THE GREAT LIBRARY has none either. */
@@ -97,47 +105,66 @@ export interface BaseDoor {
  * CORNER's is. A tile clear of the DERBY's board on its west: the board's leg
  * stood against its wall, and the two read as one thing.
  */
-export const BATTLE_ARENA_LOT = { x: 67, y: 5, width: 6, height: 5, door: { x: 70, y: 9 } } as const;
+export const BATTLE_ARENA_LOT = { x: 67, y: 29, width: 6, height: 5, door: { x: 70, y: 33 } } as const;
 
 export const BASE_DOORS: readonly BaseDoor[] = [
   {
-    // The way into every raid: a FireRed Gym on its own stone forecourt at
-    // the west end of the harbour, between statues and under its banners. It
-    // stands nearest the jetty, because coming home and going back out is the
-    // loop the harbour is walked for.
+    // The way into every raid: THE RAID ARENA, a colosseum round the pit at
+    // the top of FOSSIL AVENUE, its tunnel on the line of HARBOUR SQUARE's
+    // fountain, the long pier and the S.S. Anne (the captain's pick, 30 Nov
+    // 2026). The building is 27x19 with its two stone AERODACTYL, and its
+    // door is the tunnel's mouth, three tiles wide, the middle three of the
+    // colosseum's bottom row (`raidArenaSheet.ts`).
     id: 'raid-arena',
     screen: 'arena',
     name: 'RAID ARENA',
-    building: { prop: 'raidArena', x: 5, y: 8 },
-    tiles: [{ x: 8, y: 12 }],
-    returnTo: { x: 8, y: 13 },
+    building: {
+      prop: 'raidArena',
+      x: 15,
+      y: 2,
+      face: {
+        x: 15 + COLOSSEUM_IN_PIECE.x,
+        y: 2 + COLOSSEUM_IN_PIECE.y,
+        width: COLOSSEUM_IN_PIECE.width,
+        height: COLOSSEUM_IN_PIECE.height,
+      },
+    },
+    tiles: [
+      { x: 27, y: 16 },
+      { x: 28, y: 16 },
+      { x: 29, y: 16 },
+    ],
+    returnTo: { x: 28, y: 17 },
   },
   {
     id: 'pokemon-centre',
     screen: 'stash',
     name: 'POKÉMON CENTER',
-    building: { prop: 'pokemonCentre', x: 17, y: 7 },
-    tiles: [{ x: 19, y: 11 }],
-    returnTo: { x: 19, y: 12 },
+    building: { prop: 'pokemonCentre', x: 17, y: 31 },
+    tiles: [{ x: 19, y: 35 }],
+    returnTo: { x: 19, y: 36 },
   },
   {
+    // Oak's Lab and Brock's Workshop stand side by side where THE RAID
+    // ARENA's forecourt was, at the west end by the jetty, with the wood
+    // opened up behind them and the old forecourt's paving at their doors.
     id: 'oaks-lab',
     screen: 'lab',
     name: 'OAK’S LAB',
-    building: { prop: 'oakLab', x: 24, y: 8 },
+    building: { prop: 'oakLab', x: 3, y: 32 },
     tiles: [
-      { x: 25, y: 11 },
-      { x: 26, y: 11 },
+      { x: 4, y: 35 },
+      { x: 5, y: 35 },
     ],
-    returnTo: { x: 25, y: 12 },
+    returnTo: { x: 4, y: 36 },
   },
   {
     id: 'brocks-workshop',
     screen: 'workshop',
     name: 'BROCK’S WORKSHOP',
-    building: { prop: 'workshop', x: 30, y: 8 },
-    tiles: [{ x: 31, y: 11 }],
-    returnTo: { x: 31, y: 12 },
+    building: { prop: 'workshop', x: 9, y: 32 },
+    tiles: [{ x: 10, y: 35 }],
+    returnTo: { x: 10, y: 36 },
   },
   {
     id: 'bills-cottage',
@@ -145,9 +172,9 @@ export const BASE_DOORS: readonly BaseDoor[] = [
     name: 'BILL’S COTTAGE',
     // On the yard's edge beside the jetty, with its door on the quay: four
     // steps from where the boat puts a raid down.
-    building: { prop: 'billsCottage', x: 13, y: 15 },
-    tiles: [{ x: 14, y: 17 }],
-    returnTo: { x: 14, y: 18 },
+    building: { prop: 'billsCottage', x: 13, y: 39 },
+    tiles: [{ x: 14, y: 41 }],
+    returnTo: { x: 14, y: 42 },
   },
   {
     // The player's own house, at the end of the row the keepers stand in, with
@@ -157,10 +184,10 @@ export const BASE_DOORS: readonly BaseDoor[] = [
     id: HOUSE_DOOR_ID,
     screen: null,
     name: 'THE BOLTHOLE',
-    building: { prop: 'bolthole', x: 36, y: 7 },
-    tiles: [{ x: 37, y: 10 }],
+    building: { prop: 'bolthole', x: 36, y: 31 },
+    tiles: [{ x: 37, y: 34 }],
     // The step between the window boxes.
-    returnTo: { x: 37, y: 11 },
+    returnTo: { x: 37, y: 35 },
   },
   {
     // THE HARBOUR BOUTIQUE (`look/wearables.ts`): Vermilion's Pokémon Fan
@@ -173,9 +200,9 @@ export const BASE_DOORS: readonly BaseDoor[] = [
     id: 'boutique',
     screen: 'boutique',
     name: BOUTIQUE_NAME,
-    building: { prop: 'boutique', x: 48, y: 14 },
-    tiles: [{ x: 49, y: 17 }],
-    returnTo: { x: 49, y: 18 },
+    building: { prop: 'boutique', x: 48, y: 38 },
+    tiles: [{ x: 49, y: 41 }],
+    returnTo: { x: 49, y: 42 },
   },
   {
     // THE GAME CORNER (`gameCorner.ts`), out along THE PROMENADE: Celadon's own,
@@ -187,17 +214,17 @@ export const BASE_DOORS: readonly BaseDoor[] = [
     id: 'game-corner',
     screen: 'game-corner',
     name: 'GAME CORNER',
-    building: { prop: 'gameCorner', x: 82, y: 4 },
-    tiles: [{ x: 85, y: 8 }],
-    returnTo: { x: 85, y: 9 },
+    building: { prop: 'gameCorner', x: 82, y: 28 },
+    tiles: [{ x: 85, y: 32 }],
+    returnTo: { x: 85, y: 33 },
   },
   {
     id: 'prize-window',
     screen: 'prizes',
     name: 'PRIZE WINDOW',
-    building: { prop: 'prizeWindow', x: 89, y: 4 },
-    tiles: [{ x: 90, y: 7 }],
-    returnTo: { x: 90, y: 8 },
+    building: { prop: 'prizeWindow', x: 89, y: 28 },
+    tiles: [{ x: 90, y: 31 }],
+    returnTo: { x: 90, y: 32 },
   },
   {
     // THE GREAT LIBRARY (`../library/`): a portico of its own at the head of
@@ -209,9 +236,9 @@ export const BASE_DOORS: readonly BaseDoor[] = [
     id: 'great-library',
     screen: null,
     name: GREAT_LIBRARY_NAME,
-    building: { prop: 'greatLibrary', x: 55, y: 2 },
-    tiles: [{ x: 57, y: 5 }],
-    returnTo: { x: 57, y: 6 },
+    building: { prop: 'greatLibrary', x: 55, y: 26 },
+    tiles: [{ x: 57, y: 29 }],
+    returnTo: { x: 57, y: 30 },
   },
   {
     // THE BATTLE ARENA (`../arena/`): Saffron's Fighting Dojo on its lot at the
@@ -232,6 +259,17 @@ export const BASE_DOORS: readonly BaseDoor[] = [
  * (`baseMap.test.ts`), not the keepers' short stroll.
  */
 export const PLACES_TO_GO: readonly string[] = ['boutique', 'game-corner', 'prize-window', 'battle-arena', 'great-library'];
+
+/**
+ * The building a door is in, in tiles: what its caption is seated against and
+ * kept off. The whole of its picture, but where the picture carries more than
+ * the building (`BaseBuilding.face`).
+ */
+export function doorFace(door: BaseDoor): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  if (door.building.face) return door.building.face;
+  const art = BASE_TILESET.props[door.building.prop];
+  return { x: door.building.x, y: door.building.y, width: art.width, height: art.height };
+}
 
 export function doorAt(tile: GridPosition): BaseDoor | undefined {
   return BASE_DOORS.find((door) =>

@@ -63,20 +63,20 @@ export const START_X = 64;
 /** The pier's own line, down from PIER SQUARE on THE GAME CORNER's door. */
 const PIER_X = 85;
 
-const FRONT_OUT = leg('out', 'land', [at(START_X, 12), at(82, 12)]);
+const FRONT_OUT = leg('out', 'land', [at(START_X, 36), at(82, 36)]);
 // Down through the pier's gate from the near side of the square: short, and a tight turn onto it.
-const INSIDE = leg('inside', 'land', [at(82, 12), at(84, 12), at(84, 19), at(PIER_X, 20)], { tight: [1] });
+const INSIDE = leg('inside', 'land', [at(82, 36), at(84, 36), at(84, 43), at(PIER_X, 44)], { tight: [1] });
 // Out across the square and round under the arch in a sweep: longer, no tight turn.
-const WIDE = leg('wide', 'land', [at(82, 12), at(87, 13), at(86, 16), at(PIER_X, 20)]);
-const PIER = leg('pier', 'land', [at(PIER_X, 20), at(PIER_X, 27)]);
+const WIDE = leg('wide', 'land', [at(82, 36), at(87, 37), at(86, 40), at(PIER_X, 44)]);
+const PIER = leg('pier', 'land', [at(PIER_X, 44), at(PIER_X, 51)]);
 // Round the pier head and back: two tight turns, at the head and at the pier's foot.
-const BACK = leg('back', 'land', [at(PIER_X, 27), at(86, 28), at(84, 28), at(PIER_X, 27), at(PIER_X, 13), at(START_X, 13)], { tight: [2, 4] });
+const BACK = leg('back', 'land', [at(PIER_X, 51), at(86, 52), at(84, 52), at(PIER_X, 51), at(PIER_X, 37), at(START_X, 37)], { tight: [2, 4] });
 // Off the head's landward edge and across the bay to the beach under THE DIG, between the rocks.
-const HEAD_WEST = leg('head-west', 'land', [at(PIER_X, 27), at(83, 27)]);
-const BAY_SWIM = leg('bay-swim', 'water', [at(83, 27), at(82, 26), at(77, 26), at(71, 25), at(70, 23)]);
+const HEAD_WEST = leg('head-west', 'land', [at(PIER_X, 51), at(83, 51)]);
+const BAY_SWIM = leg('bay-swim', 'water', [at(83, 51), at(82, 50), at(77, 50), at(71, 49), at(70, 47)]);
 // Out of the water up the sand - a scramble, and a tight one for a big swimmer - and up the steps.
-const BAY_RUN = leg('bay-run', 'land', [at(70, 23), at(69, 22), at(69, 13), at(START_X, 13)], { tight: [1, 2] });
-const AIR = leg('air', 'air', [at(PIER_X, 27), at(START_X, 13)]);
+const BAY_RUN = leg('bay-run', 'land', [at(70, 47), at(69, 46), at(69, 37), at(START_X, 37)], { tight: [1, 2] });
+const AIR = leg('air', 'air', [at(PIER_X, 51), at(START_X, 37)]);
 
 /** The first fork, at the pier's gate: the tight inside turn, or the wide sweep. */
 const FIRST_FORK: DerbyStretch = { id: 'first', lines: [line('inside', 'down', [INSIDE]), line('wide', 'right', [WIDE])] };
@@ -96,9 +96,9 @@ export const THE_FRONT: DerbyLevel = {
       lines: [line('pier', 'up', [BACK]), line('bay', 'left', [HEAD_WEST, BAY_SWIM, BAY_RUN], 'water'), line('air', 'right', [AIR], 'flying')],
     },
   ],
-  start: { x: START_X, from: 12, to: 13 },
-  finish: { x: START_X, from: 12, to: 13 },
-  view: { x: 59, y: 11, width: 33, height: 21 },
+  start: { x: START_X, from: 36, to: 37 },
+  finish: { x: START_X, from: 36, to: 37 },
+  view: { x: 59, y: 35, width: 33, height: 21 },
   field: { rivals: 5, skill: 0, stages: 0 },
   longestMs: 60_000,
 };
@@ -109,14 +109,14 @@ export const THE_FRONT: DerbyLevel = {
  * held frame for frame to every race it ran (`derbyFront.fixture.json`).
  */
 export const SHIPPED_FRONT: DerbyLevel = (() => {
-  const out = leg('out', 'land', [at(64, 13), at(77, 13)]);
-  const inside = leg('inside', 'land', [at(77, 13), at(80, 13), at(80, 20)], { tight: [1] });
-  const wide = leg('wide', 'land', [at(77, 13), at(82, 13), at(82, 16), at(81, 18), at(80, 20)]);
-  const pier = leg('pier', 'land', [at(80, 20), at(80, 28)]);
-  const back = leg('back', 'land', [at(80, 28), at(81, 29), at(79, 29), at(80, 28), at(80, 14), at(64, 14)], { tight: [2, 4] });
-  const swim = leg('bay-swim', 'water', [at(80, 28), at(77, 27), at(74, 25), at(73, 22)]);
-  const run = leg('bay-run', 'land', [at(73, 22), at(73, 21), at(73, 14), at(64, 14)], { tight: [1, 2] });
-  const air = leg('air', 'air', [at(80, 28), at(64, 14)]);
+  const out = leg('out', 'land', [at(64, 37), at(77, 37)]);
+  const inside = leg('inside', 'land', [at(77, 37), at(80, 37), at(80, 44)], { tight: [1] });
+  const wide = leg('wide', 'land', [at(77, 37), at(82, 37), at(82, 40), at(81, 42), at(80, 44)]);
+  const pier = leg('pier', 'land', [at(80, 44), at(80, 52)]);
+  const back = leg('back', 'land', [at(80, 52), at(81, 53), at(79, 53), at(80, 52), at(80, 38), at(64, 38)], { tight: [2, 4] });
+  const swim = leg('bay-swim', 'water', [at(80, 52), at(77, 51), at(74, 49), at(73, 46)]);
+  const run = leg('bay-run', 'land', [at(73, 46), at(73, 45), at(73, 38), at(64, 38)], { tight: [1, 2] });
+  const air = leg('air', 'air', [at(80, 52), at(64, 38)]);
   return {
     ...THE_FRONT,
     stretches: [
@@ -125,19 +125,19 @@ export const SHIPPED_FRONT: DerbyLevel = (() => {
       road('pier', pier),
       { id: 'second', lines: [line('pier', 'up', [back]), line('bay', 'left', [swim, run], 'water'), line('air', 'right', [air], 'flying')] },
     ],
-    start: { x: 64, from: 13, to: 14 },
-    finish: { x: 64, from: 13, to: 14 },
-    view: { x: 59, y: 11, width: 28, height: 21 },
+    start: { x: 64, from: 37, to: 38 },
+    finish: { x: 64, from: 37, to: 38 },
+    view: { x: 59, y: 35, width: 28, height: 21 },
   };
 })();
 
 // --- what the later courses share ------------------------------------------------
 
 /** The west beach's finish line, on the sand below THE GREEN. */
-const WEST_LINE = { x: 55, from: 17, to: 19 } as const;
+const WEST_LINE = { x: 55, from: 41, to: 43 } as const;
 
-// The pier with a crate on it, at (85,24): leapt going down and again coming back.
-const PIER_CRATE = leg('pier-crate', 'land', [at(PIER_X, 20), at(PIER_X, 24), at(PIER_X, 27)], { hurdles: [1] });
+// The pier with a crate on it, at (85,48): leapt going down and again coming back.
+const PIER_CRATE = leg('pier-crate', 'land', [at(PIER_X, 44), at(PIER_X, 48), at(PIER_X, 51)], { hurdles: [1] });
 
 /**
  * The second fork from the pier head to the foot of THE GREEN at `x 60`, row
@@ -147,23 +147,23 @@ const PIER_CRATE = leg('pier-crate', 'land', [at(PIER_X, 20), at(PIER_X, 24), at
  */
 function homeFork(end: number): DerbyStretch {
   // Up the breakwater's root, or - on sand - up the beach beside it.
-  const tail = end === 21 ? [at(60, 21)] : [at(60, 21), at(60, end)];
-  const sandTail = end === 21 ? [at(60, 21)] : [at(61, 20), at(60, 19), at(60, end)];
+  const tail = end === 45 ? [at(60, 45)] : [at(60, 45), at(60, end)];
+  const sandTail = end === 45 ? [at(60, 45)] : [at(61, 44), at(60, 43), at(60, end)];
   return {
     id: 'second',
     lines: [
       line('pier', 'up', [
-        leg('home-pier', 'land', [at(PIER_X, 27), at(86, 28), at(84, 28), at(PIER_X, 27), at(PIER_X, 24), at(PIER_X, 13), at(72, 13), at(60, 13), at(60, end)], {
+        leg('home-pier', 'land', [at(PIER_X, 51), at(86, 52), at(84, 52), at(PIER_X, 51), at(PIER_X, 48), at(PIER_X, 37), at(72, 37), at(60, 37), at(60, end)], {
           tight: [2, 5, 7],
           hurdles: [4, 6],
         }),
       ]),
       line('sands', 'down', [
-        leg('off-pier', 'land', [at(PIER_X, 27), at(86, 28), at(84, 28), at(PIER_X, 27), at(PIER_X, 24), at(PIER_X, 21), at(81, 21)], { tight: [2, 5], hurdles: [4] }),
-        leg('the-sands', 'sand', [at(81, 21), at(80, 22), at(66, 22), at(63, 21), ...sandTail]),
+        leg('off-pier', 'land', [at(PIER_X, 51), at(86, 52), at(84, 52), at(PIER_X, 51), at(PIER_X, 48), at(PIER_X, 45), at(81, 45)], { tight: [2, 5], hurdles: [4] }),
+        leg('the-sands', 'sand', [at(81, 45), at(80, 46), at(66, 46), at(63, 45), ...sandTail]),
       ]),
-      line('bay', 'left', [HEAD_WEST, leg('bay-cross', 'water', [at(83, 27), at(82, 26), at(79, 26), at(70, 26), at(64, 25), at(62, 23), at(61, 22)]), leg('bay-climb', 'land', [at(61, 22), ...tail])], 'water'),
-      line('air', 'right', [leg('air-home', 'air', [at(PIER_X, 27), at(60, end)])], 'flying'),
+      line('bay', 'left', [HEAD_WEST, leg('bay-cross', 'water', [at(83, 51), at(82, 50), at(79, 50), at(70, 50), at(64, 49), at(62, 47), at(61, 46)]), leg('bay-climb', 'land', [at(61, 46), ...tail])], 'water'),
+      line('air', 'right', [leg('air-home', 'air', [at(PIER_X, 51), at(60, end)])], 'flying'),
     ],
   };
 }
@@ -175,7 +175,7 @@ const ARM_WAVES = { everyMs: 5200, offsetMs: 4400 } as const;
 /** Out along the breakwater from its root, the waves over its stem and its arm, and round its end in a hairpin. */
 const MOLE_OUT: DerbyStretch = road(
   'mole-out',
-  leg('mole-out', 'land', [at(60, 21), at(60, 24), at(60, 29), at(59, 30), at(56, 30), at(46, 30), at(41, 30), at(40, 30), at(40, 31), at(41, 31)], {
+  leg('mole-out', 'land', [at(60, 45), at(60, 48), at(60, 53), at(59, 54), at(56, 54), at(46, 54), at(41, 54), at(40, 54), at(40, 55), at(41, 55)], {
     tight: [3, 7, 8],
     waves: [
       { from: 1, to: 2, ...STEM_WAVES },
@@ -185,7 +185,7 @@ const MOLE_OUT: DerbyStretch = road(
 );
 
 // Back along the breakwater's other lane: the same waves over it again.
-const MOLE_BACK = leg('mole-back', 'land', [at(41, 31), at(46, 31), at(56, 31), at(59, 31), at(59, 29), at(59, 24), at(59, 21), at(59, 19), at(55, 18)], {
+const MOLE_BACK = leg('mole-back', 'land', [at(41, 55), at(46, 55), at(56, 55), at(59, 55), at(59, 53), at(59, 48), at(59, 45), at(59, 43), at(55, 42)], {
   tight: [3, 7],
   waves: [
     { from: 1, to: 2, ...ARM_WAVES },
@@ -198,8 +198,8 @@ const MOLE_HOME: DerbyStretch = {
   id: 'third',
   lines: [
     line('mole', 'up', [MOLE_BACK], undefined, 'STONE'),
-    line('swim', 'left', [leg('mole-swim', 'water', [at(41, 31), at(45, 27), at(57, 24), at(57, 20)]), leg('mole-wade', 'sand', [at(57, 20), at(55, 18)])], 'water'),
-    line('air', 'right', [leg('mole-air', 'air', [at(41, 31), at(55, 18)])], 'flying'),
+    line('swim', 'left', [leg('mole-swim', 'water', [at(41, 55), at(45, 51), at(57, 48), at(57, 44)]), leg('mole-wade', 'sand', [at(57, 44), at(55, 42)])], 'water'),
+    line('air', 'right', [leg('mole-air', 'air', [at(41, 55), at(55, 42)])], 'flying'),
   ],
 };
 
@@ -215,12 +215,12 @@ export const THE_SANDS: DerbyLevel = {
     road('out', FRONT_OUT),
     FIRST_FORK,
     road('pier', PIER_CRATE),
-    homeFork(18),
-    road('run-in', leg('run-in', 'sand', [at(60, 18), at(WEST_LINE.x, 18)])),
+    homeFork(42),
+    road('run-in', leg('run-in', 'sand', [at(60, 42), at(WEST_LINE.x, 42)])),
   ],
-  start: { x: START_X, from: 12, to: 13 },
+  start: { x: START_X, from: 36, to: 37 },
   finish: WEST_LINE,
-  view: { x: 49, y: 11, width: 43, height: 21 },
+  view: { x: 49, y: 35, width: 43, height: 21 },
   field: { rivals: 5, skill: 0.1, stages: 0 },
   longestMs: 75_000,
 };
@@ -233,10 +233,10 @@ export const THE_BREAKWATER: DerbyLevel = {
   name: 'THE BREAKWATER',
   blurb: 'The sands, then out along the breakwater and round its end.',
   news: ['Waves break over the breakwater', 'sprint through before one breaks'],
-  stretches: [road('out', FRONT_OUT), FIRST_FORK, road('pier', PIER_CRATE), homeFork(21), MOLE_OUT, MOLE_HOME],
-  start: { x: START_X, from: 12, to: 13 },
+  stretches: [road('out', FRONT_OUT), FIRST_FORK, road('pier', PIER_CRATE), homeFork(45), MOLE_OUT, MOLE_HOME],
+  start: { x: START_X, from: 36, to: 37 },
   finish: WEST_LINE,
-  view: { x: 38, y: 11, width: 54, height: 23 },
+  view: { x: 38, y: 35, width: 54, height: 23 },
   field: { rivals: 6, skill: 0.2, stages: 1 },
   longestMs: 100_000,
 };
@@ -247,8 +247,8 @@ export const THE_BREAKWATER: DerbyLevel = {
 const START_FORK: DerbyStretch = {
   id: 'start',
   lines: [
-    line('green', 'up', [leg('the-green', 'land', [at(55, 18), at(55, 16), at(59, 16), at(61, 12)], { tight: [1, 2] })]),
-    line('shore', 'down', [leg('the-shore', 'sand', [at(55, 18), at(59, 18), at(60, 17)]), leg('shore-climb', 'land', [at(60, 17), at(60, 14), at(61, 12)])]),
+    line('green', 'up', [leg('the-green', 'land', [at(55, 42), at(55, 40), at(59, 40), at(61, 36)], { tight: [1, 2] })]),
+    line('shore', 'down', [leg('the-shore', 'sand', [at(55, 42), at(59, 42), at(60, 41)]), leg('shore-climb', 'land', [at(60, 41), at(60, 38), at(61, 36)])]),
   ],
 };
 
@@ -260,16 +260,16 @@ export const THE_GRAND_DERBY: DerbyLevel = {
   news: ['Crates down the front', 'seven riders on their best'],
   stretches: [
     START_FORK,
-    road('front', leg('the-front', 'land', [at(61, 12), at(68, 12), at(74, 12), at(82, 12)], { hurdles: [1, 2] })),
+    road('front', leg('the-front', 'land', [at(61, 36), at(68, 36), at(74, 36), at(82, 36)], { hurdles: [1, 2] })),
     FIRST_FORK,
     road('pier', PIER_CRATE),
-    homeFork(21),
+    homeFork(45),
     MOLE_OUT,
     MOLE_HOME,
   ],
   start: WEST_LINE,
   finish: WEST_LINE,
-  view: { x: 38, y: 11, width: 54, height: 23 },
+  view: { x: 38, y: 35, width: 54, height: 23 },
   field: { rivals: 7, skill: 0.3, stages: 2 },
   longestMs: 120_000,
 };

@@ -9,13 +9,11 @@ import { KANTO_TILESET } from '../world/tileset/kantoTileset';
 import { TOWN_PROPS, TOWN_SHEET_SOURCE } from '../world/tileset/townSheet';
 import { TILE_ANIMATION_SOURCE } from '../world/tileAnimation';
 import {
-  RAID_ARENA_BANNERS,
+  FIRE_BOWL,
   RAID_ARENA_BUILDING,
   RAID_ARENA_RUNNER,
   RAID_ARENA_RUNNER_FOOT,
-  RAID_ARENA_RUNNER_HEAD,
   RAID_ARENA_SHEET_SOURCE,
-  RAID_ARENA_STATUE,
 } from './raidArenaSheet';
 import { BATTLE_ARENA_BUILDING, GAME_CORNER_HALL, PRIZE_WINDOW_BUILDING, PROMENADE_SHEET_SOURCE, promenadeArch,
   promenadeLeanTo, promenadePost, promenadeProp } from './promenadeSheet';
@@ -41,11 +39,9 @@ import { GREAT_LIBRARY_BUILDING, LIBRARY_SHEET_SOURCE } from './librarySheet';
 export type BasePropName =
   | FloodTownPropName
   | 'raidArena'
-  | 'arenaBanners'
-  | 'arenaRunnerHead'
+  | 'fireBowl'
   | 'arenaRunner'
   | 'arenaRunnerFoot'
-  | 'gymStatue'
   | 'oakLab'
   | 'pokemonCentre'
   | 'workshop'
@@ -323,7 +319,7 @@ export const BASE_TILESET: TilesetCatalogue<BasePropName> = {
     ...FLOOD_TOWN_TILESET.sources,
     BASE_SHEET_SOURCE.source,
     TOWN_SHEET_SOURCE.source,
-    // THE RAID ARENA's own front, its banners and its runner (`raidArenaSheet.ts`).
+    // THE RAID ARENA's colosseum, its statues, fire bowls and runner (`raidArenaSheet.ts`).
     RAID_ARENA_SHEET_SOURCE.source,
     // THE PROMENADE's own art and THE GAME CORNER's front (`promenadeSheet.ts`).
     PROMENADE_SHEET_SOURCE.source,
@@ -335,21 +331,17 @@ export const BASE_TILESET: TilesetCatalogue<BasePropName> = {
   ],
   props: {
     ...FLOOD_TOWN_TILESET.props,
-    // 7x5. THE RAID ARENA: Saffron's Gym from FireRed's own town - a Gym is
-    // the one building Kanto puts up to fight in, which is what a raid is -
-    // made its own by `scripts/draw-raid-arena.mjs`: RAID where the plate said
-    // GYM, a badge reading ARENA across the door, the door lit and flags on
-    // the roof. Its door is open where the Gym's was.
+    // 27x26. THE RAID ARENA: a colosseum round the pit, drawn for this game
+    // by `scripts/draw-raid-arena.mjs` (the captain's pick, 30 Nov 2026: the
+    // Gym it was "looks pretty shit"), with a stone AERODACTYL either side of
+    // its tunnel and OMASTAR and KABUTOPS half way down FOSSIL AVENUE. The
+    // tunnel's mouth is its door.
     raidArena: RAID_ARENA_BUILDING,
-    // Its colours either side of the forecourt, and the red runner from its
-    // door down between the statues, which is walked on.
-    arenaBanners: RAID_ARENA_BANNERS,
-    arenaRunnerHead: RAID_ARENA_RUNNER_HEAD,
+    // The avenue's own things: a fire bowl either side of its head and its
+    // foot, and the red runner from the tunnel, which is walked on.
+    fireBowl: FIRE_BOWL,
     arenaRunner: RAID_ARENA_RUNNER,
     arenaRunnerFoot: RAID_ARENA_RUNNER_FOOT,
-    // FireRed's own Gym statue, which stands either side of every Gym's door -
-    // with RAID on its plinth where it said GYM.
-    gymStatue: RAID_ARENA_STATUE,
     // 4x4. The shop front, which is the one building on the FireRed sheet and
     // the only one that reads as an institution rather than as somebody's home.
     oakLab: withDoorway(FLOOD_TOWN_TILESET.props.building, [
@@ -361,7 +353,7 @@ export const BASE_TILESET: TilesetCatalogue<BasePropName> = {
     // FireRed harbour that came from a different game.
     pokemonCentre: KANTO_TILESET.props.pokemonCenterDoor,
     // 4x4. A FireRed shed under a corrugated roof, with its plank door at the
-    // west end - the end nearest the lab, so the walk to it stays seven steps.
+    // west end - the end nearest the lab beside it.
     workshop: workshopShed(),
     billsCottage: mirroredCottage(),
     // 5x5. THE BOLTHOLE: a FireRed house with window boxes either side of its

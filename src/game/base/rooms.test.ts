@@ -151,10 +151,13 @@ describe('the rooms behind the base doors', () => {
    */
   it('keeps every keeper a short walk from the door, and every door where it was', () => {
     const game = baseGame({ built: EVERY_RUNG });
-    // A stroll from where the game opens (`baseMap.test.ts`), and from the
-    // quay the length of the widened yard: the Raid Arena and Bill are what a
-    // raid comes home to, and they stand beside the jetty.
-    const limits: Record<string, number> = { 'the yard': 18, 'the quay': 28 };
+    // A walk from where the game opens, on FOSSIL AVENUE under THE RAID
+    // ARENA, and from the quay at the other end of the harbour (measured with
+    // every rung built: 39 and 42). The Arena stood beside the jetty with the
+    // keepers' doors seven to eighteen steps off; it is the middle of the
+    // harbour now (the captain's pick, 30 Nov 2026), with Joy and the house
+    // at the avenue's foot and Oak, Brock and Bill at the quay's west end.
+    const limits: Record<string, number> = { 'the yard': 40, 'the quay': 43 };
     for (const start of BASE_STARTS) {
       for (const walk of walksToKeepers(start.tile, game)) {
         // THE HARBOUR BOUTIQUE and THE GAME CORNER are somewhere to go, not a

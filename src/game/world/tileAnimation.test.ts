@@ -3,7 +3,7 @@ import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { getBaseMap } from '../base/baseMap';
 import { TILE_ANIMATIONS, TILE_ANIMATION_SHEET } from './generated/tileAnimations';
-import { TILE_ANIMATIONS_BY_TILE, TILE_ANIMATION_SOURCE, TileAnimator, animatedTileAt } from './tileAnimation';
+import { OWN_TILE_ANIMATIONS, TILE_ANIMATIONS_BY_TILE, TILE_ANIMATION_SOURCE, TileAnimator, animatedTileAt } from './tileAnimation';
 
 /** Decodes a non-interlaced 8-bit RGBA PNG, which is what all three sheets are. */
 function decodePng(path: string): { width: number; pixels: Buffer } {
@@ -98,7 +98,9 @@ describe('FireRed\'s moving ground', () => {
     expect(animatedTileAt(still, animation.frameMs)).toBe(animation.frames[1 % animation.frames.length]);
     expect(animatedTileAt(still, animation.frameMs * animation.frames.length)).toBe(animation.frames[0]);
     expect(animatedTileAt(-1, 500)).toBe(-1);
-    for (const each of TILE_ANIMATIONS_BY_TILE.values()) {
+    // FireRed's own frames are all on the sheet cut from it; the few drawn
+    // for this game (the Raid Arena's fire bowls) are on their own.
+    for (const each of [...TILE_ANIMATIONS_BY_TILE.values()].filter((animation) => !OWN_TILE_ANIMATIONS.includes(animation))) {
       for (const frame of each.frames) {
         expect(frame).toBeGreaterThanOrEqual(TILE_ANIMATION_SOURCE.source.firstIndex);
         expect(frame).toBeLessThan(

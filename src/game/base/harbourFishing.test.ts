@@ -23,7 +23,7 @@ const rolls = (...values: number[]) => {
 describe('fishing off the harbour', () => {
   it('has Magikarp in the shallows and Horsea and Krabby as well out in the deep, from FireRed\'s own sea', () => {
     expect(HARBOUR_KINDS).toEqual(['magikarp', 'horsea', 'krabby']);
-    expect(new Set(harbourTable({ x: 10, y: 20 }).entries.map((entry) => entry.speciesId))).toEqual(new Set(['magikarp']));
+    expect(new Set(harbourTable({ x: 10, y: 44 }).entries.map((entry) => entry.speciesId))).toEqual(new Set(['magikarp']));
     expect(new Set(harbourTable({ x: 10, y: DEEP_WATER_FROM_ROW }).entries.map((entry) => entry.speciesId))).toEqual(
       new Set(['horsea', 'magikarp', 'krabby']),
     );
@@ -36,12 +36,12 @@ describe('fishing off the harbour', () => {
     expect(isDeepWater({ x: pierEnd.x - 3, y: pierEnd.y })).toBe(true);
     expect(map.terrain[pierEnd.y][pierEnd.x - 3]).toBe('water');
     // The water at the foot of the west quay, where a raid lands.
-    expect(isDeepWater({ x: 18, y: 20 })).toBe(false);
-    expect(map.terrain[20][18]).toBe('water');
+    expect(isDeepWater({ x: 18, y: 44 })).toBe(false);
+    expect(map.terrain[44][18]).toBe('water');
   });
 
   it('reels in a named kind at a level its slot allows, and lets it go', () => {
-    const bite = harbourBite({ x: 10, y: 30 }, rolls(0, 0, 0))!;
+    const bite = harbourBite({ x: 10, y: 54 }, rolls(0, 0, 0))!;
     expect(HARBOUR_KINDS).toContain(bite.speciesId);
     expect(bite.level).toBeGreaterThanOrEqual(5);
     expect(bite.level).toBeLessThanOrEqual(15);
@@ -84,11 +84,11 @@ describe('fishing off the harbour', () => {
       });
     }
     expect(castable).toEqual([]);
-    // The red rowing boat under the fish stall, which a playtest reeled a MAGIKARP out of from (38,20).
-    expect(open[21][38]).toBe(false);
+    // The red rowing boat under the fish stall, which a playtest reeled a MAGIKARP out of from (38,44).
+    expect(open[45][38]).toBe(false);
     // And the sea itself still bites: beside that boat, at the foot of the west quay and off the end of the long pier.
-    expect(open[21][40]).toBe(true);
-    expect(open[20][18]).toBe(true);
+    expect(open[45][40]).toBe(true);
+    expect(open[44][18]).toBe(true);
     const shipNear = HARBOUR_LANDMARKS.find((landmark) => landmark.id === 'ss-anne')!.near!;
     const pierEnd = shipNear.reduce((low, tile) => (tile.y > low.y ? tile : low));
     expect(open[pierEnd.y][pierEnd.x - 3]).toBe(true);

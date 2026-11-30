@@ -3,12 +3,13 @@ import type { GridPosition } from '../movement/gridMovement';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
 import { WORKSHOP_UPGRADES } from '../hub/workshop';
 import { FRLG_GRASS_FLOWERS_TILE } from '../world/tileset/frlgTileset';
-import { BASE_LANDING, BASE_SPAWN, FLOWER_BEDS, getBaseMap } from './baseMap';
+import { BASE_SPAWN, FIRE_BOWLS, FLOWER_BEDS, getBaseMap } from './baseMap';
 import { DAY_CARE_PEN } from './dayCarePen';
 import { harbourLifeAt, onLand } from './harbourLife';
 import { harbourPlaceAt } from './harbourPlaces';
 import { HARBOUR_LANDMARKS } from './landmarks';
 import { BASE_TILESET, type BasePropName } from './baseTileset';
+import { COLOSSEUM_IN_PIECE } from './raidArenaSheet';
 import { BASE_DOORS, doorNamed } from './doors';
 import { tabOverGame } from '../feedback/feedbackTabCover';
 
@@ -131,14 +132,19 @@ describe.each([
   });
 
   describe('its paths', () => {
-    it('run under the walker the whole way east: gravel from the forecourt to the DERBY, then stone to THE POINT, across PIER SQUARE', () => {
-      // The row everybody walks, from ARENA SQUARE's edge to the end of THE PROMENADE.
-      const row = Array.from({ length: END_OF_THE_WALK + 1 - 14 }, (_, index) => map.terrain[13][14 + index]);
-      const offPath = row.flatMap((material, index) => (material === 'earth' || material === 'stone' ? [] : [`${14 + index},13 is ${material}`]));
+    it('run under the walker the whole way east: gravel from the quay to the DERBY, then stone to THE POINT, across PIER SQUARE', () => {
+      // The row everybody walks, from the quay's west end to the end of THE PROMENADE.
+      const row = Array.from({ length: END_OF_THE_WALK + 1 - 14 }, (_, index) => map.terrain[37][14 + index]);
+      const offPath = row.flatMap((material, index) => (material === 'earth' || material === 'stone' ? [] : [`${14 + index},37 is ${material}`]));
       expect(offPath).toEqual([]);
-      // Gravel once and then stone once, PIER SQUARE's stone the walk's own: it never gives out into lawn and starts again.
+      // Gravel and then stone, PIER SQUARE's stone the walk's own: it never
+      // gives out into lawn and starts again. The gravel is crossed once, by
+      // FOSSIL AVENUE's stone on its way down from THE RAID ARENA to HARBOUR
+      // SQUARE, the one line the whole harbour stands on.
       const runs = row.filter((material, index) => index === 0 || material !== row[index - 1]);
-      expect(runs).toEqual(['earth', 'stone']);
+      expect(runs).toEqual(['earth', 'stone', 'earth', 'stone']);
+      const crossing = row.flatMap((material, index) => (material === 'stone' && 14 + index < 60 ? [14 + index] : []));
+      expect(crossing).toEqual([26, 27, 28, 29, 30]);
     });
 
     it('are two rows wide all the way, with nothing planted on them', () => {
@@ -147,7 +153,7 @@ describe.each([
       const startLine = BASE_TILESET.props.startLine.cells[0].tile;
       for (let x = 14; x <= END_OF_THE_WALK; x += 1) {
         // The gravel's two rows, and the walk's two landward rows, on from them.
-        for (const y of [12, 13]) {
+        for (const y of [36, 37]) {
           if (!WAY_MATERIALS.has(map.terrain[y][x])) faults.push(`${x},${y} is ${map.terrain[y][x]}`);
           if (map.collision[y][x]) faults.push(`${x},${y} is shut`);
           if (map.layers.detail.tiles[y][x] >= 0 && map.layers.detail.tiles[y][x] !== startLine) faults.push(`${x},${y} has something on it`);
@@ -161,7 +167,7 @@ describe.each([
       ['between the warehouses and the boutique', 46, 47],
     ])('lead down from KEEPERS’ ROW to the quay %s, where the way down is walked', (_where, from, to) => {
       const faults: string[] = [];
-      for (let y = 14; y <= 16; y += 1) {
+      for (let y = 38; y <= 40; y += 1) {
         for (let x = from; x <= to; x += 1) {
           if (map.terrain[y][x] !== 'earth') faults.push(`${x},${y} is ${map.terrain[y][x]}`);
           if (map.collision[y][x] || map.layers.detail.tiles[y][x] >= 0) faults.push(`${x},${y} has something on it`);
@@ -225,7 +231,6 @@ describe.each([
         'barrel',
         'barrelPair',
         'sack',
-        'gymStatue',
         'homeSign',
         'noticeBoard',
         'townMap',
@@ -330,9 +335,11 @@ describe.each([
       expect(shut).toEqual([]);
     });
 
-    it('keeps like with like: the keepers on their row, trade on the quay, the games on the front, home beside the Day-Care', () => {
+    it('keeps like with like: the keepers on one line, trade on the quay, the games on the front, home beside the Day-Care', () => {
       const where = (id: string): string | undefined => harbourPlaceAt(door(id).returnTo)?.id;
-      expect(['pokemon-centre', 'oaks-lab', 'brocks-workshop'].map(where)).toEqual(['yard', 'yard', 'yard']);
+      // Joy on KEEPERS' ROW, and Oak and Brock at its west end, on THE QUAY
+      // where THE RAID ARENA's forecourt was, all three on one building line.
+      expect(['pokemon-centre', 'oaks-lab', 'brocks-workshop'].map(where)).toEqual(['yard', 'quay', 'quay']);
       expect(new Set(['pokemon-centre', 'oaks-lab', 'brocks-workshop'].map(foot)).size).toBe(1);
       expect(['bills-cottage', 'boutique'].map(where)).toEqual(['quay', 'docks']);
       expect(harbourPlaceAt({ x: warehouses.x, y: warehouses.y + 4 })?.id).toBe('docks');
@@ -356,9 +363,11 @@ describe.each([
     const OVER_WATER = new Set(['pleasure-pier', 'long-pier', 'breakwater']);
     /**
      * How many steps each open tile of the town is from something to look at:
-     * a building, a prop, a tree, a fence, a person or a Pokémon. Open water
-     * is not something: a quay with nothing on it is bare however much sea is
-     * beside it, and a boat on that sea is what makes it a harbour.
+     * a building, a prop, a tree, a fence, a person or a Pokémon - and a prop
+     * is one whether it is walked round or walked on, as FOSSIL AVENUE's red
+     * runner and a bed of flowers are. Open water is not something: a quay
+     * with nothing on it is bare however much sea is beside it, and a boat on
+     * that sea is what makes it a harbour.
      */
     const stepsFromSomething = (): number[][] => {
       const steps = Array.from({ length: map.height }, () => Array<number>(map.width).fill(Infinity));
@@ -370,7 +379,7 @@ describe.each([
       };
       for (let y = 0; y < map.height; y += 1) {
         for (let x = 0; x < map.width; x += 1) {
-          if (map.collision[y][x] && (map.terrain[y][x] !== 'water' || map.layers.detail.tiles[y][x] >= 0)) something(x, y);
+          if ((map.collision[y][x] && map.terrain[y][x] !== 'water') || map.layers.detail.tiles[y][x] >= 0) something(x, y);
         }
       }
       for (const figure of harbourLifeAt('day').filter(onLand)) something(figure.position.x, figure.position.y);
@@ -398,8 +407,10 @@ describe.each([
       }
       expect(Math.max(...open)).toBeLessThanOrEqual(4);
       // Before the quay was filled 11% of the town was three steps or more from
-      // anything with nothing built and 8% with everything; it is 5% and 3%,
-      // and what is left is the middle of a way and the clearings Brock builds in.
+      // anything with nothing built and 8% with everything; it was 5% and 3%,
+      // and since THE RAID ARENA moved up FOSSIL AVENUE it is 5.9% and 4.6%:
+      // what is left is the middle of a way, the clearing behind Oak's and
+      // Brock's that Brock builds in, and the avenue's lawns.
       expect(open.filter((each) => each >= 3).length / open.length).toBeLessThan(0.06);
     });
 
@@ -453,16 +464,16 @@ describe.each([
       return door.tiles;
     };
 
-    it('shows a new visit the Arena’s door, the Center’s, the lab’s and Bill’s at once, on the smallest screen there is', () => {
+    it('shows a new visit THE RAID ARENA’s tunnel, on the smallest screen there is', () => {
+      // The Arena is the middle of the harbour and the one door every raid
+      // goes through: a visit opens on FOSSIL AVENUE looking up at it.
       const shown = windowOn(BASE_SPAWN, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT);
-      expect(['raid-arena', 'pokemon-centre', 'oaks-lab', 'bills-cottage'].filter((id) => !doorTiles(id).every(shown))).toEqual([]);
+      expect(doorTiles('raid-arena').filter((tile) => !shown(tile))).toEqual([]);
     });
 
-    it('keeps those doorways out from under the FEEDBACK tab on the smallest screen, at twice and three times over', () => {
+    it('keeps the tunnel out from under the FEEDBACK tab on the smallest screen, at twice and three times over', () => {
       // The smallest screen at 640x480 and at 960x720, the tab as `style.css` sizes it in the yard.
-      // A door is read by its doorway, drawn across the middle half of its
-      // tiles (the lab's straddles the join of its two): at 640x480 the tab's
-      // corner may touch the foot of the pillar beside it, never the door.
+      // A door is read by its doorway, drawn across the middle half of its tiles.
       const under: string[] = [];
       for (const zoom of [2, 3]) {
         const window = { left: 0, top: 0, width: BASE_STAGE_WIDTH * zoom, height: BASE_STAGE_HEIGHT * zoom };
@@ -472,37 +483,36 @@ describe.each([
           { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT },
         )!;
         const view = viewOn(BASE_SPAWN, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT);
-        for (const id of ['raid-arena', 'pokemon-centre', 'oaks-lab', 'bills-cottage']) {
-          const tiles = doorTiles(id);
-          const from = Math.min(...tiles.map((tile) => tile.x)) * 16;
-          const to = (Math.max(...tiles.map((tile) => tile.x)) + 1) * 16;
-          const left = from + (to - from) / 4 - view.left;
-          const right = to - (to - from) / 4 - view.left;
-          for (const tile of tiles) {
-            const y = tile.y * 16 - view.top;
-            if (left < tab.x + tab.width && right > tab.x && y < tab.y + tab.height && y + 16 > tab.y) {
-              under.push(`${id} at ${tile.x},${tile.y}, ${zoom}x`);
-            }
+        const tiles = doorTiles('raid-arena');
+        const from = Math.min(...tiles.map((tile) => tile.x)) * 16;
+        const to = (Math.max(...tiles.map((tile) => tile.x)) + 1) * 16;
+        const left = from + (to - from) / 4 - view.left;
+        const right = to - (to - from) / 4 - view.left;
+        for (const tile of tiles) {
+          const y = tile.y * 16 - view.top;
+          if (left < tab.x + tab.width && right > tab.x && y < tab.y + tab.height && y + 16 > tab.y) {
+            under.push(`raid-arena at ${tile.x},${tile.y}, ${zoom}x`);
           }
         }
       }
       expect(under).toEqual([]);
     });
 
-    it('shows a raid come home the Arena’s door and Bill’s, on the smallest screen there is', () => {
-      const shown = windowOn(BASE_LANDING, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT);
-      expect(['raid-arena', 'bills-cottage'].filter((id) => !doorTiles(id).every(shown))).toEqual([]);
+    it('shows a new visit the colosseum’s whole front and the fire bowls at the avenue’s head, on the largest', () => {
+      const shown = windowOn(BASE_SPAWN, MAX_STAGE_WIDTH, MAX_STAGE_HEIGHT);
+      const arena = doorNamed('raid-arena')!.building;
+      const front = Array.from({ length: COLOSSEUM_IN_PIECE.width }, (_, dx) => ({
+        x: arena.x + COLOSSEUM_IN_PIECE.x + dx,
+        y: arena.y + COLOSSEUM_IN_PIECE.y + COLOSSEUM_IN_PIECE.height - 1,
+      }));
+      const head = FIRE_BOWLS.filter((bowl) => bowl.y < BASE_SPAWN.y + 4);
+      expect(head).toHaveLength(2);
+      expect([...front, ...head].filter((tile) => !shown(tile))).toEqual([]);
     });
 
-    it('shows a new visit the whole of the Arena, the Center, the lab and Bill’s cottage on the largest', () => {
-      const shown = windowOn(BASE_SPAWN, MAX_STAGE_WIDTH, MAX_STAGE_HEIGHT);
-      const cut = ['raid-arena', 'pokemon-centre', 'oaks-lab', 'bills-cottage'].filter((id) => {
-        const door = doorNamed(id);
-        if (!door) return true;
-        const building = BASE_TILESET.props[door.building.prop];
-        return !shown({ x: door.building.x, y: door.building.y }) || !shown({ x: door.building.x + building.width - 1, y: door.building.y + building.height - 1 });
-      });
-      expect(cut).toEqual([]);
+    it('shows a player coming out of the tunnel the way down FOSSIL AVENUE: the fire bowls at its head, on the smallest screen', () => {
+      const shown = windowOn(doorNamed('raid-arena')!.returnTo, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT);
+      expect(FIRE_BOWLS.filter((bowl) => bowl.y < BASE_SPAWN.y + 4 && !shown(bowl))).toEqual([]);
     });
   });
 });

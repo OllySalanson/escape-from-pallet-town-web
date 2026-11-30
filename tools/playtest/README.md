@@ -238,8 +238,9 @@ press. Each time the next tile is taken - a prop, a figure on its beat, a tree -
 is a snag, written to `<dir>/snags.json` with what was in the way, and the walk
 steps round it and carries on. Run it against a build from before a change and
 after (`docs/screens/walkable-millbrook/`). `--area=harbour` walks THE HARBOUR
-the same way instead: a new game, then 23 routes and back from where a visit
-starts and from the jetty a raid comes home to - every keeper's door, east from
+the same way instead: a new game, then 25 routes and back from where a visit
+starts, on FOSSIL AVENUE, and from the jetty the Seagallop ties up to - the Raid
+Arena's tunnel and every keeper's door, east from
 KEEPERS' ROW to the end of THE PROMENADE, the boardwalk, down the steps and along
 the beach, the waterfront and the breakwater - each ending on a door's step, never
 in its doorway (`docs/screens/walkable-harbour/`). `--area=tanglewood` walks
@@ -411,7 +412,7 @@ does not leave it - `docs/screens/base-rooms/` is what it photographs.
 `arenaHall.mjs <url> <dir> [--tour] [--window=] [--still] [--port=]` gets ready for a raid in THE RAID ARENA's great hall as a player and goes over the fence: the marshal, the bench, the rack, the locker, the rim, the jump, the landing, and the cloud lifting on the way home - `docs/screens/arena-raid-start/`. `deploy.mjs` is how every other driver does the same: `walkIntoBase(page, 'raid-arena')` walks through the door and up to the bench, `openHallPanel(page, 'rack')` walks on to the next and opens it (the bench is YOUR TEAM, the rack and the locker YOUR THINGS), and `jumpIn(page, { insertion, press, until, wait })` goes to the rim and over.
 
 `raidArena.mjs <url> <dir>` plays the one way into a raid: a fresh save walks to
-the Raid Arena at the harbour's west end, opens the bench in its hall, walks back
+the Raid Arena at the top of FOSSIL AVENUE, opens the bench in its hall, walks back
 out of the door, checks Oak's Lab starts no raid, and jumps in from the Arena's
 rim - `docs/screens/raid-arena/`.
 `billCabinet.mjs <url> <dir> [--traded=N]` strikes a barter at Bill's table,

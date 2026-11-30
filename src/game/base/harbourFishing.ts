@@ -25,7 +25,7 @@ import { BASE_TILESET } from './baseTileset';
  */
 
 /** Water this far down the map is out in the harbour rather than along a quay's foot. */
-export const DEEP_WATER_FROM_ROW = 24;
+export const DEEP_WATER_FROM_ROW = 48;
 
 /** Whether a cast into `tile` is out in the deep water. */
 export function isDeepWater(tile: GridPosition): boolean {

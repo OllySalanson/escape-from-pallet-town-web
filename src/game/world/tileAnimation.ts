@@ -1,3 +1,4 @@
+import { FIRE_BOWL_ANIMATION } from '../base/raidArenaSheet';
 import { TILE_ANIMATIONS, TILE_ANIMATION_SHEET } from './generated/tileAnimations';
 import { tileReader } from './tileset/catalogue';
 import { FRLG_TILESET } from './tileset/frlgTileset';
@@ -45,9 +46,16 @@ const SHEET_COLUMNS = {
   kanto: KANTO_SHEET_SOURCE.source.columns,
 } as const;
 
+/**
+ * What moves that was drawn for this game rather than cut from FireRed: THE
+ * RAID ARENA's fire bowls (`base/raidArenaSheet.ts`), whose frames are on their
+ * own sheet.
+ */
+export const OWN_TILE_ANIMATIONS: readonly TileAnimation[] = [FIRE_BOWL_ANIMATION];
+
 /** Every animated tile, by the still tile index a layer holds. */
-export const TILE_ANIMATIONS_BY_TILE: ReadonlyMap<number, TileAnimation> = new Map(
-  TILE_ANIMATIONS.map((animation, row) => {
+export const TILE_ANIMATIONS_BY_TILE: ReadonlyMap<number, TileAnimation> = new Map([
+  ...TILE_ANIMATIONS.map((animation, row) => {
     const still = SHEET_FIRST_INDEX[animation.sheet] + animation.row * SHEET_COLUMNS[animation.sheet] + animation.column;
     return [
       still,
@@ -58,7 +66,8 @@ export const TILE_ANIMATIONS_BY_TILE: ReadonlyMap<number, TileAnimation> = new M
       },
     ] as const;
   }),
-);
+  ...OWN_TILE_ANIMATIONS.map((animation) => [animation.still, animation] as const),
+]);
 
 /**
  * The tile to draw for `tile` this long into the animation: the tile itself

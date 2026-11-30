@@ -5,6 +5,7 @@ import {
   PAPER_MS,
   angleInHall,
   bandPose,
+  colosseumCrowdLayer,
   crowdShare,
   lapLine,
   leaverTurn,
@@ -49,6 +50,19 @@ describe('how full the house is', () => {
     expect(thin.every((seat) => full.has(seat))).toBe(true);
     // Fills the stands evenly, with nobody left over at a full house.
     expect(seatedAt(1).length).toBe(seats.length);
+  });
+});
+
+describe('the colosseum\'s stands, seen from the harbour', () => {
+  it('holds a scattering for a new save, a crowd from its tenth raid home and a full house from its hundredth', () => {
+    const out = (extracted: number) => ({ 'greystone-vale': { deployed: extracted + 3, extracted, wiped: 3 } });
+    expect(colosseumCrowdLayer(undefined)).toBe(0);
+    expect(colosseumCrowdLayer(out(9))).toBe(0);
+    expect(colosseumCrowdLayer(out(10))).toBe(1);
+    expect(colosseumCrowdLayer(out(99))).toBe(1);
+    expect(colosseumCrowdLayer(out(100))).toBe(2);
+    // Raids out of every map count; a raid lost never empties a seat.
+    expect(colosseumCrowdLayer({ a: { deployed: 6, extracted: 5, wiped: 1 }, b: { deployed: 5, extracted: 5, wiped: 0 } })).toBe(1);
   });
 });
 

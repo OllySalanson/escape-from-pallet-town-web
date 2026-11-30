@@ -23,7 +23,7 @@ describe('the one next thing', () => {
   afterEach(() => retireMapsForTests([]));
 
   it('sends a save that has not been on a raid to the RAID ARENA', () => {
-    expect(nextStepCard(DEFAULT_RAID_PROGRESS)).toEqual({ heading: 'NEXT', name: 'YOUR FIRST RAID', where: 'At the RAID ARENA, west across the yard' });
+    expect(nextStepCard(DEFAULT_RAID_PROGRESS)).toEqual({ heading: 'NEXT', name: 'YOUR FIRST RAID', where: 'At the RAID ARENA, up FOSSIL AVENUE' });
   });
 
   it('says the same after a raid that banked nothing, never that a new job is up', () => {
