@@ -7,7 +7,7 @@ import { advancePokemonJump, type PokemonJumpGame } from './pokemonJump';
  * **The ready beat.** SPACE at a cabinet starts the game at once with the
  * first lineup (`whoPlays.ts`). For a moment the game stands ready - the
  * player's Pokémon in place, a plate over it saying who plays - and it ends
- * by itself, or on SPACE. P in it opens the game's own list of who plays
+ * by itself, or on SPACE. TAB in it opens the game's own list of who plays
  * (the screens `minigames/gameCornerView.ts` and `outdoorView.ts` draw),
  * which is where somebody else, or THE DERBY's other courses, are chosen:
  * the list is the menu screens' own, and an arrow in the beat would only be
@@ -41,12 +41,16 @@ export function readyBeat(): ReadyBeat {
 /** What a key does in the ready beat, and on a game's result card. */
 export type ReadyAction = { readonly kind: 'pick' } | { readonly kind: 'go' } | { readonly kind: 'leave' };
 
-/** The key that opens a game's list of who plays, from its ready beat or its result card. */
-export const PICK_KEY = 'p';
+/**
+ * The key that opens a game's list of who plays, from its ready beat or its
+ * result card: TAB, the next part of the screen as HELP has it. It was P,
+ * which is YOUR TEAM everywhere else (the cynic's row 25).
+ */
+export const PICK_KEY = 'Tab';
 
 /**
  * A key pressed while the game stands ready, or on its result card: SPACE or
- * ENTER starts now (or again), P opens the list of who plays, ESC leaves.
+ * ENTER starts now (or again), TAB opens the list of who plays, ESC leaves.
  * Every other key does nothing here: the arrows are the game's own.
  */
 export function readyKey(key: string): ReadyAction | null {

@@ -1,7 +1,7 @@
 // Plays a harbour minigame from the SPACE that opens it, as a player would,
 // and photographs each step: the game standing ready, the list of who plays
-// behind P, ESC back to the game, the beat running out into play, the result
-// card, P from there, and PLAY on the list standing somebody else ready. At
+// behind TAB, ESC back to the game, the beat running out into play, the result
+// card, TAB from there, and PLAY on the list standing somebody else ready. At
 // THE DIG it also holds that the first arrow in the ready beat starts the dig
 // and moves the spade. Stepped loop, against a test-mode build; exits 1 on a
 // failed check. `docs/screens/games-straight-in/` was made with it.
@@ -148,11 +148,11 @@ try {
       `typeof ${game}.canPick === 'function' ? ${game}.canPick() : ${game}.lineups.length > 1`,
     );
     if (!choice) {
-      // Nobody else to choose: the plate names no key, and P does nothing.
-      await page.tap('KeyP');
+      // Nobody else to choose: the plate names no key, and TAB does nothing.
+      await page.tap('Tab');
       await step(10);
       expect(
-        'with nobody else to choose, P opens nothing',
+        'with nobody else to choose, TAB opens nothing',
         !(await page.evaluate(listUp)) && (await phase()) === 'ready',
       );
       await stepUntil(`${game}.phaseKind === 'playing'`, 'play starting by itself', 600);
@@ -163,10 +163,10 @@ try {
       await step(90);
       expect('the game ends on its result card', (await phase()) === 'result');
       await shot('04-result');
-      await page.tap('KeyP');
+      await page.tap('Tab');
       await step(10);
       expect(
-        'P on the result card opens nothing either',
+        'TAB on the result card opens nothing either',
         !(await page.evaluate(listUp)) && (await phase()) === 'result',
       );
       break checks;
@@ -191,11 +191,11 @@ try {
       note(`at result: ${await phase()} active ${await page.evaluate(sceneIs(sceneKey))}`);
       await step(10);
       note(`10 frames on: ${await phase()} active ${await page.evaluate(sceneIs(sceneKey))}`);
-      await page.tap('KeyP');
+      await page.tap('Tab');
       await step(10);
-      note(`after P: ${await phase()} active ${await page.evaluate(sceneIs(sceneKey))}`);
+      note(`after TAB: ${await phase()} active ${await page.evaluate(sceneIs(sceneKey))}`);
       expect(
-        'P on the result card opens the list',
+        'TAB on the result card opens the list',
         (await page.evaluate(listUp)) && (await phase()) === 'choosing',
       );
       await page.tap('Escape');
@@ -225,10 +225,10 @@ try {
       await stepUntil(`${game}.phaseKind === 'ready'`, 'the dig again', 600);
       await step(20);
     }
-    await page.tap('KeyP');
+    await page.tap('Tab');
     await step(10);
     expect(
-      'P opens the list of who plays',
+      'TAB opens the list of who plays',
       (await page.evaluate(listUp)) && (await phase()) === 'choosing',
     );
     await step(30);
@@ -255,10 +255,10 @@ try {
     await step(90);
     expect('the game ends on its result card', (await phase()) === 'result');
     await shot('04-result');
-    await page.tap('KeyP');
+    await page.tap('Tab');
     await step(10);
     expect(
-      'P on the result card opens the list',
+      'TAB on the result card opens the list',
       (await page.evaluate(listUp)) && (await phase()) === 'choosing',
     );
     await step(30);

@@ -100,7 +100,7 @@ describe('a harbour minigame is one press from playing, with somebody playing', 
 
 /**
  * The scenes, read as text: none of them opens on a form. Each game's list of
- * who plays is still there, behind P from its ready beat or its result card:
+ * who plays is still there, behind TAB from its ready beat or its result card:
  * the menu redesign restyled those lists (#1016), and it takes precedence
  * (the captain, 27 Nov 2026), so they are drawn by the very markup it made.
  */
@@ -115,12 +115,12 @@ describe('nothing stands between the press and the game', () => {
   } as const;
 
   for (const [game, path] of Object.entries(SCENES)) {
-    it(`${game} opens on the game standing ready, its list of who plays only behind P`, () => {
+    it(`${game} opens on the game standing ready, its list of who plays only behind TAB`, () => {
       const text = source(path);
       const create = /public create\(\): void \{([\s\S]*?)\n {2}\}/.exec(text)?.[1] ?? '';
       expect(create).toContain('this.standReady()');
       expect(create).not.toMatch(/openPicker|showJumpList|wirePickerFind|TeamMarkup|PickMarkup/);
-      // The list opens from one place: P, in the ready beat or on the result card, when it has another choice.
+      // The list opens from one place: TAB, in the ready beat or on the result card, when it has another choice.
       expect(text.match(/this\.openPicker\(\)/g)).toHaveLength(1);
       expect(text).toMatch(/action\.kind === 'pick'\) \{\s*if \([^\n]*\) this\.openPicker\(\);/);
       // And it is the menu screens' own list, never one of the game's.

@@ -126,6 +126,28 @@ try {
   // The cabinet opens on the game itself, its jumpers standing ready under the vine.
   await until(`${GAME}.scene.getScene('game-corner').phaseKind === 'ready'`, 'the ready beat');
   await shoot('06-ready');
+  // Each jumper stands on the worn patch: its lowest drawn row, read off its
+  // picture's pixels here, within a few pixels of the ground line (the cynic's
+  // row 25 read them as sunk: a back picture is cut flat at the waist).
+  const sunk = JSON.parse(await page.evaluate(`(() => {
+    const scene = ${GAME}.scene.getScene('game-corner');
+    const ground = scene.scale.height - 26;
+    return JSON.stringify(scene.jumperSprites.map((sprite) => {
+      const source = sprite.texture.getSourceImage();
+      const canvas = document.createElement('canvas');
+      canvas.width = source.width;
+      canvas.height = source.height;
+      const context = canvas.getContext('2d');
+      context.drawImage(source, 0, 0);
+      const { data } = context.getImageData(0, 0, source.width, source.height);
+      let lowest = 0;
+      for (let y = 0; y < source.height; y += 1) for (let x = 0; x < source.width; x += 1) if (data[(y * source.width + x) * 4 + 3] > 0) lowest = y;
+      const artBottom = sprite.y - sprite.displayHeight + ((lowest + 1) / source.height) * sprite.displayHeight;
+      return Math.round(artBottom - ground);
+    }));
+  })()`));
+  console.log(`jumpers' feet below the ground line: ${sunk.join(', ')}px`);
+  if (sunk.some((by) => by > 6)) fail(`a jumper is sunk ${Math.max(...sunk)}px into the ground`);
   await wait(400);
   await shoot('07-countdown');
   await until(`${GAME}.scene.getScene('game-corner').phaseKind === 'playing'`, 'the vine');
