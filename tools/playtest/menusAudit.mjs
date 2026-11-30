@@ -153,6 +153,23 @@ const DEAD_KEYS = `(() => {
   return choices.length === 0 ? line.dataset.keys : null;
 })()`;
 let deadKeys = 0;
+
+/**
+ * A side panel with a dead half: its content in the top of the column and
+ * dimmed world between it and the help strip (the cynic's row 16). Asked of a
+ * panel standing as a column; the room left, in game pixels, over 40 is a fault.
+ */
+const DEAD_HALF = `(() => {
+  const panel = document.querySelector('#screens .side-panel[data-layout="side"]');
+  const body = panel?.querySelector('.px-body');
+  const help = panel?.querySelector('.px-help');
+  if (!body || !help) return null;
+  const u = Number.parseFloat(getComputedStyle(panel).getPropertyValue('--u')) || 2;
+  const bottoms = [...body.children].map((child) => child.getBoundingClientRect().bottom);
+  const room = (help.getBoundingClientRect().top - Math.max(body.getBoundingClientRect().top, ...bottoms)) / u;
+  return room > 40 ? Math.round(room) : null;
+})()`;
+let deadHalves = 0;
 /** Each screen's game pixel and type size, which must be one at a window size (the cynic's row 3). */
 const sizes = new Map();
 const SIZE = `(() => {
@@ -263,6 +280,11 @@ try {
         deadKeys += 1;
         console.log(`  DEAD KEYS ${name}: "${dead}" over a screen with nothing to choose`);
       }
+      const half = await page.evaluate(DEAD_HALF);
+      if (half) {
+        deadHalves += 1;
+        console.log(`  DEAD HALF ${name}: ${half} game pixels of empty column between the panel's content and its help`);
+      }
       for (const loose of await page.evaluate(LOOSE_KEYS)) {
         looseKeys += 1;
         console.log(`  LOOSE KEY ${name}: ${loose}`);
@@ -284,6 +306,10 @@ try {
 console.log(`${failed} screens failed`);
 if (deadKeys > 0) {
   console.log(`${deadKeys} screens offering keys with nothing to choose`);
+  process.exitCode = 1;
+}
+if (deadHalves > 0) {
+  console.log(`${deadHalves} side panels with a dead half`);
   process.exitCode = 1;
 }
 if (looseKeys > 0) {
