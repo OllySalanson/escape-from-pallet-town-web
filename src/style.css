@@ -10736,11 +10736,12 @@ body.touch-play .feedback-tab {
   padding: 0 calc(var(--u) * 4);
   gap: calc(var(--u) * 4);
 }
+/* Its head is every tile's: the keycap beside the word, never over it (the
+   cynic's row 24). It is taller than the rest only for its icons. */
 .pixel-ui.controls-bar .cb-team-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: calc(var(--u) * 2);
+  gap: calc(var(--u) * 3);
 }
 .pixel-ui.controls-bar .cb-mons {
   display: flex;

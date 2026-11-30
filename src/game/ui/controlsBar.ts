@@ -270,8 +270,12 @@ export function installControlsBar(host: ControlsBarHost): ControlsBar {
       return;
     }
     const scenes = host.scenes();
-    before = menuOverTheGame(scenes) ? [] : shortcutsFrom(scenes, before);
-    const markup = controlsBarMarkup(before, teamFrom(scenes), host.fullScreen());
+    // In a fight no key on the bar answers, so it shows none - only SETTINGS,
+    // HELP and FULL SCREEN - rather than a row of dead grey tiles (the cynic's
+    // row 24). The touch pad keeps its tray, dimmed, where a thumb rests.
+    const fighting = scenes.some((scene) => dimsTouchTray(scene));
+    before = menuOverTheGame(scenes) || fighting ? [] : shortcutsFrom(scenes, before);
+    const markup = controlsBarMarkup(before, fighting ? [] : teamFrom(scenes), host.fullScreen());
     if (markup !== shown) {
       shown = markup;
       root.innerHTML = markup;

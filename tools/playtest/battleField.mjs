@@ -157,6 +157,12 @@ try {
     if (leftEdge !== middle || rightEdge !== middle) {
       faults.push(`${name}: the panel stops short of the screen's edge (${leftEdge} | ${middle} | ${rightEdge})`);
     }
+    // The bar under a fight shows no key tiles, none of which answers there:
+    // it was a row of dead grey ones (the cynic's row 24).
+    const deadKeys = await page.evaluate(`document.querySelectorAll('.controls-bar :is(.cb-tile, .cb-team):is([data-key], .is-inert)').length`);
+    if (deadKeys > 0) {
+      faults.push(`${name}: the bar under the fight shows ${deadKeys} key tiles`);
+    }
     await page.close();
   }
 } finally {
