@@ -935,11 +935,11 @@ describe('a small window', () => {
     expect(body(':where(.pixel-ui) .px-stat')).toContain('minmax(calc(var(--u) * 34), auto);');
   });
 
-  it("keeps on that card what choosing needs: no picture, no keys, numbers two abreast, what it holds beside its speed", () => {
-    const gone = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes(`${small} .chest-card-foot`));
-    expect(gone?.[1]).toContain(`${small} .chest-card-side > .px-portrait`);
-    expect(gone?.[1]).toContain(`${small} .chest-card-figures > .px-stat:last-of-type`);
+  it("keeps on that card what choosing needs: no picture, numbers two abreast, and its keys (the cynic's row 30)", () => {
+    const gone = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes(`${small} .chest-card-side > .px-portrait`));
     expect(gone?.[2]).toContain('display: none;');
+    expect(gone?.[1]).not.toContain(`${small} .chest-card-foot`);
+    expect(body(`${small} .chest-card-foot`)).toContain('grid-column: 1 / -1;');
     expect(body(`${small} .chest-card-figures`)).toContain('display: contents;');
     expect(body(`${small} .chest-card-side`)).toContain('order: 2;');
   });
