@@ -24,7 +24,7 @@ import { JUMP_PRIZE_BERRIES } from '../minigames/gameCornerTalk';
 import { derbyClearedAfter, derbyScore, readDerbyCleared, type DerbyLevel } from '../minigames/derby';
 import type { OrdinaryRivalId } from '../world/hunters';
 import { COIN_PRICE, giftWaiting, type PitGift, type PitRecord } from '../base/pitCoins';
-import { readRaidMemory, remembering, type RaidMarkKind, type RaidMemory, type RaidWalk } from '../world/raidMemory';
+import { readRaidMemory, remembering, type RaidChase, type RaidMarkKind, type RaidMemory, type RaidWalk } from '../world/raidMemory';
 import { canWear, readLook, type DressedLook, type PlayerLook } from '../look/look';
 import { billFor, billLine, checkBill, ownedWearables, unownedIn } from '../look/wardrobe';
 import { honoursEarned, honoursWorn, isHonourId, readHonours, type HonourId } from '../look/gymHonours';
@@ -2825,7 +2825,14 @@ export class SaveManager {
     mapId: string,
     outcome: 'extracted' | 'wiped',
     survey: { readonly width: number; readonly walked: Iterable<number>; readonly trodden?: Iterable<number> } | undefined = undefined,
-    memory: { readonly walk: RaidWalk | undefined; readonly ending: { readonly kind: RaidMarkKind; readonly line: string } } | undefined = undefined,
+    memory:
+      | {
+          readonly walk: RaidWalk | undefined;
+          readonly ending: { readonly kind: RaidMarkKind; readonly line: string };
+          /** The hunter after the player, for the pit's replay (`world/raidMemory.ts`). */
+          readonly chased?: RaidChase;
+        }
+      | undefined = undefined,
     clockMs: number | undefined = undefined,
     raidId: string | undefined = undefined,
   ): boolean {
@@ -2842,7 +2849,7 @@ export class SaveManager {
       raidProgress = countShortRaid(raidProgress);
     }
     if (memory) {
-      raidProgress = { ...raidProgress, raidMemory: remembering(raidProgress.raidMemory, mapId, memory.walk, memory.ending) };
+      raidProgress = { ...raidProgress, raidMemory: remembering(raidProgress.raidMemory, mapId, memory.walk, memory.ending, memory.chased) };
     }
     if (survey && survey.width > 0) {
       raidProgress = {

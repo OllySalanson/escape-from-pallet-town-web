@@ -979,8 +979,11 @@ describe('the last white screens on the wood floor', () => {
     }
   });
 
-  it('letters a lit tile, a chosen one, a lit name plate and a field being typed in with the ink of the plate they are', () => {
-    const tiles = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes('.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected)'));
+  it('letters a lit tile, a chosen one, one in hand, a lit name plate and a field being typed in with the ink of the plate they are', () => {
+    // One in hand is YOUR TEAM's swap (#1111), washed red as a chosen one is washed green.
+    const tiles = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) =>
+      selectors.includes('.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected, .is-in-hand)'),
+    );
     expect(tiles?.[1]).toContain('.team-stand:focus .team-plate');
     expect(tiles?.[2]).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-field:focus')).toContain('--ink: var(--raised-ink);');

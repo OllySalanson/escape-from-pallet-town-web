@@ -351,6 +351,18 @@ with the bag of the player's own where they fell, the medicine bag not laid
 twice, and taken back out of it on air - failing on any of it, with a picture of
 each (`docs/screens/lost-haul/`).
 
+`pitReplay.mjs <test-mode build url> <dir> [--port=N] [--before]` plays the pit
+playing a raid back (`world/raidMemory.ts` `replayAt`): a first raid walked a
+little way with the team on 1 HP and caught by its hunter where it stood, the
+walk and the chase kept with their times, and home with Oak at the rail - his
+words read first with the replay waiting under them, the portal going down to
+the walk and into focus on the place, the walk drawn and the hunter's run after
+it, Oak naming the red line, and BLUE climbing out of the pit, reading the walk
+and going back over the rail, once. It plays what comes after the replay at
+real speed, because BLUE's climb is tweened. `--before` plays the same raid and
+only photographs coming home, for a build from before the replay - failing on
+any of it, with a picture of each (`docs/screens/pit-replay/`).
+
 `onAir.mjs <test-mode build url> <dir> [--port=N]` plays a raid going on air
 (`world/onAir.ts`): a first raid with Joy's medicine bag in hand, nobody
 watching on the way to it, the pit's beam coming down as it is picked up with

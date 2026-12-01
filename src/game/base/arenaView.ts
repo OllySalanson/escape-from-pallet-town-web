@@ -31,6 +31,10 @@ import { deepened } from './hallCamera';
 import { windowLight, type WindowLight } from './homeClock';
 import { addSparsePicture } from './sparsePicture';
 import type { PortalSource } from './arenaPortalView';
+import { closeZooms, type PortalRegion } from './arenaPortal';
+import { CHART_CELLS, chartLight, fogChart, foggedChart, paintChart, tileCells, type ChartSheet } from '../world/chart';
+import { knownOnChart } from '../world/chartKnown';
+import { chartSheetsFor } from '../ui/chartSheets';
 import { TWINKLE_STEP_MS, isDimmed, townLights, type TownLight } from './pitClock';
 import { FLARE_FRAMES, FLARE_HEIGHT, FLARE_WIDTH, RING_OF_FIRE_MS, flareAt } from './ringOfFire';
 import { shareTheRim, showsThroughTheHole, type RimLanding, type RimShare } from './arenaRim';
@@ -101,7 +105,7 @@ import { rumourRings } from './rumourRings';
 import { treasureMark } from '../treasure/treasureMark';
 import { sealedQuarters } from './sealedQuarters';
 import { openedDoors } from '../world/gates';
-import { marksOn, trailDots, type RaidMark } from '../world/raidMemory';
+import { marksOn, REPLAY_MS, replayAt, replayRuns, trailDots, type RaidMark } from '../world/raidMemory';
 import { LOST_HAUL_PIT_LINE } from '../run/lostHaul';
 import { PLAYER_BANNER_AT, PLAYER_BANNER_SIZE, paintPlayerBanner } from './arenaBouts';
 import { COINS_TO_WAKE_THE_EYES, COIN_PLINK_MS, coinAt } from './pitCoins';
@@ -871,7 +875,166 @@ export class ArenaView {
       lightTexture: LIGHT_TEXTURE,
       lookTexture: LOOK_TEXTURE,
       lifting: () => this.liftingPatch(),
+      replay: () => this.replayOnTheFloor(),
+      replayFloor: () => this.replayFloor(),
+      closeUp: (square, size) => this.closeUp(square, size),
     };
+  }
+
+  /**
+   * How far into playing the last raid back, or null when it is not being
+   * played (`BaseScene.advanceReplay`): below 0 while the portal goes down to
+   * it, before the walk starts.
+   */
+  private replayMs: number | null = null;
+
+  /** Plays the last raid back this far into it, or stops it. */
+  public playReplay(ms: number | null): void {
+    this.replayMs = ms;
+  }
+
+  /**
+   * The whole of the last raid's walk, in floor pixels, while it is played
+   * back, and the map's own pixels: what the portal goes down to. The hunter's
+   * is not asked about: it comes in from wherever it was, off the edge if need
+   * be, so a long chase never holds the view far off a short walk.
+   */
+  private replayFloor(): { readonly walked: PortalRegion; readonly map: PortalRegion; readonly zooms: readonly number[] } | null {
+    if (this.replayMs === null) {
+      return null;
+    }
+    const whole = replayAt(this.game.raidProgress.raidMemory, this.mapIdValue, REPLAY_MS);
+    const pixels = whole ? whole.route.map((tile) => this.floorPixelOf(tile)) : [];
+    if (pixels.length === 0) {
+      return null;
+    }
+    const xs = pixels.map(({ x }) => x);
+    const ys = pixels.map(({ y }) => y);
+    const left = Math.min(...xs);
+    const top = Math.min(...ys);
+    const { width, height, scale } = this.frameValue;
+    return {
+      walked: { left, top, width: Math.max(...xs) - left + 1, height: Math.max(...ys) - top + 1 },
+      map: { left: (PIT_FLOOR_SIZE - width * scale) / 2, top: (PIT_FLOOR_SIZE - height * scale) / 2, width: width * scale, height: height * scale },
+      zooms: closeZooms(scale),
+    };
+  }
+
+  /** The sheets the map is drawn from, as THE MAP reads them: asked for once, null until they come. */
+  private sheets: readonly ChartSheet[] | null = null;
+  private sheetsAsked = false;
+  /** The last close view drawn, kept while it is the one asked for. */
+  private closeUpDrawn: { readonly key: string; readonly pixels: ImageData } | null = null;
+
+  /** Home with a raid to play back: the sheets the close view is drawn from are sent for now, so they are there when it is. */
+  public prepareReplay(): void {
+    if (this.sheetsAsked) {
+      return;
+    }
+    this.sheetsAsked = true;
+    chartSheetsFor(getWorldMap(this.mapIdValue).tileset.sources).then(
+      (sheets) => {
+        this.sheets = sheets;
+      },
+      () => {
+        // Without them the portal stays on the pit's own floor.
+      },
+    );
+  }
+
+  /**
+   * A square of the floor as the place itself looks close, at `size` - its own
+   * tiles shrunk, in colour where it has been walked and fog where it has not,
+   * as THE MAP draws it (`world/chart.ts`) - where the portal has gone down
+   * to a whole number of the chart's cells to each of its pixels: four pixels
+   * to the tile on the vale, or two with each the mean of four cells. Null at
+   * any other closeness, and until the sheets have come.
+   */
+  private closeUp(square: PortalRegion, size: { readonly width: number; readonly height: number }): ImageData | null {
+    const { width, height, scale } = this.frameValue;
+    // The chart's cells to a floor pixel, and to each pixel of the close view.
+    const cells = CHART_CELLS / scale;
+    const close = size.width / square.width;
+    const per = Math.round(cells / close);
+    const mapLeft = (PIT_FLOOR_SIZE - width * scale) / 2;
+    const mapTop = (PIT_FLOOR_SIZE - height * scale) / 2;
+    const whole = [cells, square.left, square.top, mapLeft, mapTop].every(Number.isInteger);
+    const even = Math.abs(cells / close - per) < 1e-6 && Math.abs(size.height / square.height - close) < 1e-6;
+    if (!whole || !even || per < 1 || close < 2) {
+      return null;
+    }
+    const key = `${square.left},${square.top},${size.width}x${size.height}`;
+    if (this.closeUpDrawn?.key === key) {
+      return this.closeUpDrawn.pixels;
+    }
+    const sheets = this.sheets;
+    if (!sheets) {
+      this.prepareReplay();
+      return null;
+    }
+    // The square's first cell of the chart, and the tiles that cover it.
+    const cellLeft = (square.left - mapLeft) * cells;
+    const cellTop = (square.top - mapTop) * cells;
+    const rect = {
+      x: Math.floor(cellLeft / CHART_CELLS),
+      y: Math.floor(cellTop / CHART_CELLS),
+      width: Math.ceil((cellLeft + size.width * per) / CHART_CELLS) - Math.floor(cellLeft / CHART_CELLS),
+      height: Math.ceil((cellTop + size.height * per) / CHART_CELLS) - Math.floor(cellTop / CHART_CELLS),
+    };
+    const map = getWorldMap(this.mapIdValue);
+    const colour = paintChart(map, rect, tileCells(sheets));
+    const known = knownOnChart(this.mapIdValue, map.width, this.game.raidProgress);
+    const light = chartLight(rect, (tile) => tile.x >= 0 && tile.x < map.width && known.has(tile.y * map.width + tile.x));
+    const chart = fogChart(colour, foggedChart(colour, rect), rect, light);
+    const data = new Uint8ClampedArray(size.width * size.height * 4);
+    const offsetX = cellLeft - rect.x * CHART_CELLS;
+    const offsetY = cellTop - rect.y * CHART_CELLS;
+    // Each pixel the mean of the cells it covers, as the chart's own cells are of the sheet.
+    for (let y = 0; y < size.height; y += 1) {
+      for (let x = 0; x < size.width; x += 1) {
+        const to = (y * size.width + x) * 4;
+        for (let channel = 0; channel < 3; channel += 1) {
+          let sum = 0;
+          for (let dy = 0; dy < per; dy += 1) {
+            for (let dx = 0; dx < per; dx += 1) {
+              sum += chart.data[((offsetY + y * per + dy) * chart.width + offsetX + x * per + dx) * 4 + channel];
+            }
+          }
+          data[to + channel] = Math.round(sum / (per * per));
+        }
+        data[to + 3] = 255;
+      }
+    }
+    const pixels = new ImageData(data, size.width, size.height);
+    this.closeUpDrawn = { key, pixels };
+    return pixels;
+  }
+
+  /** Whether the last raid can be played back on this floor: it walked here and kept the times to play it by. */
+  public get hasReplay(): boolean {
+    return replayAt(this.game.raidProgress.raidMemory, this.mapIdValue, 0) !== null;
+  }
+
+  /**
+   * The replay as far as it has got, in floor pixels, for the portal to draw
+   * (`PortalSource.replay`): the middle of each tile, and not rounded, so a
+   * walker between two tiles glides through the portal's close view.
+   */
+  private replayOnTheFloor(): {
+    readonly route: readonly (readonly { x: number; y: number }[])[];
+    readonly chase: readonly (readonly { x: number; y: number }[])[];
+  } | null {
+    if (this.replayMs === null || this.replayMs < 0) {
+      return null;
+    }
+    const frame = replayAt(this.game.raidProgress.raidMemory, this.mapIdValue, this.replayMs);
+    const { scale, width, height } = this.frameValue;
+    const onFloor = (tile: { readonly x: number; readonly y: number }): { x: number; y: number } => ({
+      x: (PIT_FLOOR_SIZE - width * scale) / 2 + (tile.x + 0.5) * scale,
+      y: (PIT_FLOOR_SIZE - height * scale) / 2 + (tile.y + 0.5) * scale,
+    });
+    const drawn = (walk: readonly { readonly x: number; readonly y: number }[]) => replayRuns(walk).map((run) => run.map(onFloor));
+    return frame ? { route: drawn(frame.route), chase: drawn(frame.chase) } : null;
   }
 
   /** Where the hole the floor shows through is on the screen now, for the portal to draw back from. */
@@ -1742,3 +1905,4 @@ export class ArenaView {
 function oldShare(picture: Minimap): number {
   return picture.walkable === 0 ? 0 : picture.knownWalkable / picture.walkable;
 }
+

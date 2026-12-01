@@ -7123,7 +7123,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     session.walk ??= newWalk();
-    noteWalked(session.walk, this.currentTile);
+    noteWalked(session.walk, this.currentTile, session.manager.snapshot().elapsedMs);
+  }
+
+  /**
+   * A step of the hunter after the player, for the pit's replay to run behind
+   * the walk (`world/raidMemory.ts` `replayAt`): written as the walk is, a tile
+   * at a time and outdoors only, whichever hunter it is.
+   */
+  private noteTheChase(lead: { readonly position: GridPosition; readonly rivalId: string } | null): void {
+    const session = this.runSession;
+    const areas = this.currentMap.areas;
+    const at = lead?.position;
+    if (!session || !lead || !at || (areas && placedAreaAt(areas, at) !== areas[0])) {
+      return;
+    }
+    const chased = (session.chased ??= newWalk());
+    if (chased.last && chased.last.x === at.x && chased.last.y === at.y) {
+      return;
+    }
+    session.chasedBy = lead.rivalId;
+    noteWalked(chased, at, session.manager.snapshot().elapsedMs);
   }
 
   /** The survey's disc round one tile, kept to the place of the map that tile is in. */
@@ -7181,6 +7201,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       {
         walk: this.runSession?.walk,
         ending: outcome === 'extracted' ? { kind: 'out', line: closeCall ?? outLine(exitLabel ?? 'the way out') } : { kind: 'fell', line: clockLine() },
+        chased: { walk: this.runSession?.chased, by: this.runSession?.chasedBy, gasped: this.runSession?.gasped },
       },
       this.runSession?.manager.snapshot().elapsedMs,
       this.runSession?.raidId,
@@ -7978,6 +7999,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     this.standsHeard = { cry, atMs: this.time.now };
+    if (cry === 'gasp' && this.runSession) {
+      // For the pit's replay to say whose it was (`base/replayReading.ts`).
+      this.runSession.gasped = true;
+    }
     const sound = STANDS_SOUNDS[cry];
     if (sound) {
       audioManager.play(sound);
@@ -13308,6 +13333,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.onPackEvent(event);
     }
     const lead = pack.lead(this.currentTile);
+    this.noteTheChase(lead ?? null);
     const proximity = nextHunterProximity(this.hunterNear, lead ? lead.gap : null);
     this.hunterNear = proximity.near;
     if (proximity.warn) {

@@ -221,6 +221,8 @@ import {
 } from '../base/harbourCloud';
 import { HarbourCloudView } from '../base/harbourCloudView';
 import { firstMissionLine, keeperAtTheShore, missionWantedBy, type BankMission } from '../base/bankMissions';
+import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
+import { REPLAY_MS } from '../world/raidMemory';
 import { facingToward } from '../world/guards';
 import { HarbourBird } from '../base/harbourBird';
 import { isDawn, windowLight } from '../base/homeClock';
@@ -334,7 +336,7 @@ import { MAX_RUN_PARTY } from '../hub/deploymentFlow';
 import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBar, type ArenaKit } from '../base/arenaKit';
 import { ArenaDiveView } from '../base/arenaDiveView';
 import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
-import { portalShapeFor } from '../base/arenaPortal';
+import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
 import { RunnerWayMarks, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet } from '../base/heldBreath';
@@ -534,6 +536,8 @@ let bestLapMs: number | null = null;
 const PIT_GIFT_WAIT_MS = 1200;
 /** How long a raid's fog lifts before a key can cut it short. */
 const FOG_LISTENS_AFTER_MS = 200;
+/** How long the end of the replay stays on the floor before the view comes back to the hall. */
+const REPLAY_HOLD_MS = 900;
 /** How often a held raid room is told this player is getting ready, and asked who else is. */
 const HALL_ROOM_TICK_MS = 250;
 
@@ -1003,6 +1007,12 @@ export class BaseScene extends Phaser.Scene {
     readonly sign: PlaceNameSign;
     readonly line: string;
   } | null = null;
+  /**
+   * The last raid played back in the pit on coming home, once the cloud has
+   * lifted off it (`world/raidMemory.ts` `replayAt`, drawn in the portal):
+   * from when it starts, and since coming home at all.
+   */
+  private replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number } | null = null;
   /** How much longer the view stays turned to the crowd, on coming home. A key takes it back at once. */
   private crowdLookMs = 0;
   /** How long the player has stood at the rail with nothing else going on. */
@@ -1091,11 +1101,12 @@ export class BaseScene extends Phaser.Scene {
   /** The ball the question in the box is about. */
   private askedBall: StarterSpeciesId | null = null;
   /**
-   * BLUE at the rail in a new game's hand-over, walking up for the starter that
-   * beats the partner and over the fence with it (`rivalTakesHisBall`): while
-   * he is, nothing is the player's to do.
+   * BLUE at the rail: in a new game's hand-over, walking up for the starter
+   * that beats the partner and over the fence with it (`rivalTakesHisBall`),
+   * and up out of the pit to read the first replay (`rivalReadsTheReplay`).
+   * While he is, nothing is the player's to do.
    */
-  private rivalAtTheRail: { readonly sprite: Phaser.GameObjects.Sprite; readonly ball: Phaser.GameObjects.Image } | null = null;
+  private rivalAtTheRail: { readonly sprite: Phaser.GameObjects.Sprite; readonly ball: Phaser.GameObjects.Image | null } | null = null;
   /** The "!" over each person about the harbour with a favour to ask, by their id: it walks their beat with them. */
   private harbourMarks = new Map<string, Phaser.GameObjects.Graphics>();
   /**
@@ -1208,7 +1219,7 @@ export class BaseScene extends Phaser.Scene {
     // places, dimmed, as the raid's do. LOOK is read before all of that and
     // still answers.
     const held = Boolean(
-      this.dialogBox?.visible || this.boxQuestion || this.knockPrompt || this.fishing || this.inspecting?.by === 'keys' || this.fogLift,
+      this.dialogBox?.visible || this.boxQuestion || this.knockPrompt || this.fishing || this.inspecting?.by === 'keys' || this.homecomingHeld,
     );
     const standing = YARD_KEY_WORDS.filter(([id]) => id !== 'walk').map(([id, key, word]) => ({
       ...letterShortcut(key, word),
@@ -1511,6 +1522,7 @@ export class BaseScene extends Phaser.Scene {
     this.railTileRead = null;
     this.jump = null;
     this.fogLift = null;
+    this.replay = null;
     this.walkPlan = null;
     this.roomTickMs = 0;
     this.pointedBall = null;
@@ -1810,6 +1822,7 @@ export class BaseScene extends Phaser.Scene {
       this.jump?.dive?.destroy();
       this.fogLift?.sign.destroy();
       this.fogLift = null;
+      this.replay = null;
       this.hallSign?.destroy();
       this.hallSign = null;
       this.closeHallPanel();
@@ -1852,6 +1865,7 @@ export class BaseScene extends Phaser.Scene {
         this.hallSign.show(data.closeCall);
       }
       this.beginFogLift();
+      this.beginReplay();
     }
     // Arriving in the harbour - off the title or off the boat, not out of a
     // door - it says its name, as a FireRed town does.
@@ -2066,9 +2080,12 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
-    if (this.fogLift) {
-      const cut = this.advanceFogLift(deltaMs);
-      if (this.fogLift) {
+    // Words said on arriving are read first (the first-hour plan: "Today's
+    // result card first ... and Oak gets his parcel. Then the pit plays the raid
+    // back"): the cloud and the replay wait under them, and go on after.
+    if (this.homecomingHeld && !this.dialogBox.visible) {
+      const cut = this.advanceHomecoming(deltaMs);
+      if (this.homecomingHeld) {
         return;
       }
       // The press that took the view back is also what it was pressed for: home,
@@ -2571,12 +2588,13 @@ export class BaseScene extends Phaser.Scene {
     if (!portal || !arena) {
       return;
     }
-    // Home from a raid, the cloud lifts off what it walked in the portal too, once the crowd has had its look.
-    const lifting = this.fogLift !== null && this.fogLift.elapsedMs >= 0;
+    // Home from a raid, the cloud lifts off what it walked in the portal too, once the crowd has had its look,
+    // and then the raid is played back in it.
+    const lifting = (this.fogLift !== null && this.fogLift.elapsedMs >= 0) || (this.replay?.elapsedMs ?? -1) >= 0;
     // The card's room is only known once the browser has laid it out.
     const cardLaidOut = this.arenaPanel !== 'rim' || Boolean(document.querySelector('#screens .arena-panel.is-rim')?.getBoundingClientRect().height);
     const region = this.portalRegion();
-    const wanted = cardLaidOut && portalShapeFor(region) !== null && (lifting || ((this.arenaPanel === 'rim' || this.firstJumpAsking) && !this.fogLift));
+    const wanted = cardLaidOut && portalShapeFor(region) !== null && (lifting || ((this.arenaPanel === 'rim' || this.firstJumpAsking) && !this.homecomingHeld));
     if (wanted && !portal.open) {
       portal.show(arena.portalSource(), {
         region,
@@ -2628,7 +2646,7 @@ export class BaseScene extends Phaser.Scene {
       // Being spoken to on the way to the rim's panel: a way in chosen on the way here is still the one chosen.
     } else if (this.railTileRead) {
       // Back from the rim's panel without a step: NOT YET keeps the way in it was on.
-    } else if (!this.targetTile && isAtRim(this.currentTile) && !this.fogLift) {
+    } else if (!this.targetTile && isAtRim(this.currentTile) && !this.homecomingHeld) {
       const below = landingBelow(this.currentTile, arena.share);
       if (below && below.id !== this.aimed?.id) {
         kit.flow.chooseInsertion(below.id as RunInsertionId);
@@ -2638,7 +2656,7 @@ export class BaseScene extends Phaser.Scene {
       this.aimed = null;
     }
     arena.aimAt(this.aimed, this.aimed ? this.landingName(this.aimed) : '');
-    arena.atTheRail(!this.arenaPanel && !this.fogLift && isAtRim(this.currentTile));
+    arena.atTheRail(!this.arenaPanel && !this.homecomingHeld && isAtRim(this.currentTile));
   }
 
   /** How much of the canvas a panel over the hall covers, in game pixels from the right and from the foot. */
@@ -3310,6 +3328,192 @@ export class BaseScene extends Phaser.Scene {
     };
   }
 
+  /**
+   * Home from a raid, the pit plays it back (the first-hour plan's "the pit
+   * replays the raid from above: Sam's route in yellow, and a red one a step
+   * behind it all the way"), after the crowd's look and whatever cloud lifts off
+   * it. A raid that kept no times to play it by is not played.
+   */
+  private beginReplay(): void {
+    if (!this.arena?.hasReplay) {
+      return;
+    }
+    this.arena.prepareReplay();
+    this.standStill();
+    // In step with the cloud lifting, if it does: both wait for the crowd's look,
+    // and the portal goes down to the walk once the cloud is off it, or once it is open.
+    this.replay = { elapsedMs: -this.crowdLookMs, heldMs: 0, downAtMs: this.fogLift ? FOG_LIFT_MS : PORTAL_OPEN_MS };
+  }
+
+  /** Whether coming home still holds the view: the cloud lifting, or the raid being played back. */
+  private get homecomingHeld(): boolean {
+    return Boolean(this.fogLift ?? this.replay);
+  }
+
+  /**
+   * A frame of coming home: the cloud lifting off what the raid walked and the
+   * raid played back over it, in the one view at once rather than one after
+   * the other. A key cuts both short, and is answered.
+   */
+  private advanceHomecoming(deltaMs: number): 'interact' | 'other' | null {
+    // Words said on arriving put off the look round at the crowd: what waited on it goes on at once.
+    if (this.crowdLookMs === 0) {
+      for (const held of [this.fogLift, this.replay]) {
+        if (held && held.elapsedMs < 0) {
+          held.elapsedMs = 0;
+        }
+      }
+    }
+    if (this.fogLift) {
+      const cut = this.advanceFogLift(deltaMs);
+      if (cut) {
+        this.endReplay();
+        return cut;
+      }
+      // The lift listens for the keys while it is up.
+      this.advanceReplay(deltaMs, false);
+      return null;
+    }
+    return this.advanceReplay(deltaMs, true);
+  }
+
+  /** A frame of the replay; played to its end, BLUE has been watching too (`afterTheReplay`). */
+  private advanceReplay(deltaMs: number, listening: boolean): 'interact' | 'other' | null {
+    const replay = this.replay;
+    if (!replay) {
+      return null;
+    }
+    replay.elapsedMs += deltaMs;
+    replay.heldMs += deltaMs;
+    // Down to the walk first; it starts once the portal is there.
+    const walkMs = replay.elapsedMs - replay.downAtMs - REPLAY_ZOOM_MS;
+    this.arena?.playReplay(replay.elapsedMs >= replay.downAtMs ? walkMs : null);
+    // The key that left the result screen is still on its way up as this starts.
+    const cut = !listening || replay.heldMs <= FOG_LISTENS_AFTER_MS ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
+    if (cut) {
+      this.endReplay();
+      return cut;
+    }
+    if (walkMs >= REPLAY_MS + REPLAY_HOLD_MS) {
+      this.endReplay();
+      this.afterTheReplay();
+    }
+    return null;
+  }
+
+  private endReplay(): void {
+    this.arena?.playReplay(null);
+    this.replay = null;
+    this.crowdLookMs = 0;
+  }
+
+  /**
+   * The first replay a save watches to its end is talked over, once (the
+   * first-hour plan: 'Oak: "That gasp was him." BLUE climbs out of the pit and
+   * reads it like homework: "Market, fountain, south lane. Predictable." That
+   * is the only warning.'): Oak names the red line, if there was one and he is
+   * at the rail to see it, and BLUE reads the walk (`base/replayReading.ts`).
+   * A replay cut short is not talked over, and the next one is.
+   */
+  private afterTheReplay(): void {
+    const arena = this.arena;
+    const { raidProgress } = this.savedGame;
+    if (!arena || hasHeard(raidProgress.firstWordsHeard, 'replay')) {
+      return;
+    }
+    const reading = blueReadsTheRaid(raidProgress.raidMemory, arena.mapId);
+    if (!reading) {
+      return;
+    }
+    const oakHere = (this.place.room?.people ?? []).some((person) => person.id === 'prof-oak');
+    const oak = oakHere ? oakSeesTheChase(raidProgress.raidMemory) : null;
+    this.hearFirstWords('replay');
+    if (oak) {
+      this.say([oak], [OAK_AT_THE_RAIL], () => this.rivalReadsTheReplay(reading));
+      return;
+    }
+    this.rivalReadsTheReplay(reading);
+  }
+
+  /**
+   * BLUE climbs out of the pit beside the player and reads the raid just played
+   * back like homework: up over the fence where he vaulted it in a new game's
+   * hand-over (`rivalTakesHisBall`), a look down at the pit, his line, and back
+   * over it. Where the rail beside the player has no room for him, the line is
+   * only said.
+   */
+  private rivalReadsTheReplay(reading: string): void {
+    const stand = this.railBesideThePlayer();
+    if (!stand) {
+      this.say([reading], []);
+      return;
+    }
+    const appearance = getWorldCharacterAppearance('npc', 'blue');
+    const floorY = stand.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET;
+    const sprite = this.add
+      .sprite(stand.x * TILE_SIZE, floorY - TILE_SIZE * 3, appearance.textureKey, worldCharacterIdleFrame(appearance, 'down'))
+      .setOrigin(0, 0)
+      .setTint(appearance.tint ?? NO_TINT)
+      .setDepth(atRow(FIGURE_BAND, stand.y))
+      .setAlpha(0);
+    this.rivalAtTheRail = { sprite, ball: null };
+    audioManager.play('ledgeHop');
+    const over = (then: () => void): void => {
+      sprite.setFrame(worldCharacterIdleFrame(appearance, 'up'));
+      audioManager.play('diveRush');
+      this.tweens.add({
+        targets: sprite,
+        y: floorY - TILE_SIZE * 2,
+        duration: 260,
+        ease: 'Quad.easeOut',
+        onComplete: () =>
+          this.tweens.add({ targets: sprite, y: floorY - TILE_SIZE * 3, alpha: 0, duration: 320, ease: 'Quad.easeIn', onComplete: then }),
+      });
+    };
+    // The vault the other way: up out of the pit on to the fence, and down on to the floor.
+    this.tweens.add({
+      targets: sprite,
+      y: floorY - TILE_SIZE * 2,
+      alpha: 1,
+      duration: 320,
+      ease: 'Quad.easeOut',
+      onComplete: () =>
+        this.tweens.add({
+          targets: sprite,
+          y: floorY,
+          duration: 260,
+          ease: 'Quad.easeIn',
+          onComplete: () => {
+            audioManager.play('landThud');
+            // A look back down at it first.
+            sprite.setFrame(worldCharacterIdleFrame(appearance, 'up'));
+            this.time.delayedCall(RIVAL_READS_MS, () => {
+              sprite.setFrame(worldCharacterIdleFrame(appearance, facingToward(stand, this.currentTile)));
+              this.say([reading], [stand], () =>
+                over(() => {
+                  sprite.destroy();
+                  this.rivalAtTheRail = null;
+                }),
+              );
+            });
+          },
+        }),
+    });
+  }
+
+  /** A tile of the rail beside the player that BLUE can climb out on to, nearest first: not Oak's, nor their partner's. */
+  private railBesideThePlayer(): GridPosition | null {
+    const partner = this.partner?.standingTile() ?? null;
+    for (const across of [1, -1, 2, -2, 3, -3]) {
+      const tile = { x: this.currentTile.x + across, y: this.currentTile.y };
+      const taken = sameTile(tile, OAK_AT_THE_RAIL) || (partner !== null && sameTile(tile, partner));
+      if (isAtRim(tile) && !taken && !this.isBlocked(tile)) {
+        return tile;
+      }
+    }
+    return null;
+  }
+
   /** The crowd takes the raid that has just come home, with the view gone round to look at them. */
   private crowdHeardFrom(mood: CrowdMood | undefined): void {
     if (!mood || !this.arena) {
@@ -3747,7 +3951,7 @@ export class BaseScene extends Phaser.Scene {
       !this.telescope &&
       !this.arenaPanel &&
       !this.jump &&
-      !this.fogLift &&
+      !this.homecomingHeld &&
       !this.leaving &&
       !this.dialogBox.visible &&
       !this.boxQuestion &&
@@ -7515,7 +7719,7 @@ export class BaseScene extends Phaser.Scene {
    * next one home asks again, until there is a name.
    */
   private askTheNameOnceHome(): void {
-    if (!this.nameDue || this.fogLift || this.crowdLookMs > 0 || this.dialogBox.visible || this.namePrompt || this.arenaPanel) {
+    if (!this.nameDue || this.homecomingHeld || this.crowdLookMs > 0 || this.dialogBox.visible || this.namePrompt || this.arenaPanel) {
       return;
     }
     this.nameDue = false;
@@ -9543,6 +9747,8 @@ const ROOMS_ANSWERING_A_POINTER: ReadonlySet<string> = new Set([
  */
 /** How long BLUE takes over a tile of the hall: brisker than anybody's walk, because he is in a hurry. */
 const RIVAL_STEP_MS = 170;
+/** How long BLUE looks down at the pit, out of it, before he says what he read there. */
+const RIVAL_READS_MS = 700;
 /** How far down the hall BLUE comes from, in steps. */
 const RIVAL_WALK_STEPS = 8;
 

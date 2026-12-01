@@ -21,6 +21,9 @@ import {
   portalPointOfFloor,
   portalShapeFor,
   portalStance,
+  REPLAY_ZOOM_MS,
+  replaySquare,
+  squareBetween,
   type PortalPoint,
   type PortalRegion,
   type PortalShape,
@@ -42,6 +45,24 @@ const FLOOR_DEPTH = PORTAL_DEPTH + 1;
 const LIGHT_DEPTH = PORTAL_DEPTH + 3;
 const FIGURE_DEPTH = PORTAL_DEPTH + 4;
 const PLATE_DEPTH = PORTAL_DEPTH + 5;
+/** The replay over the floor and under the ring, so its edge stays inside the hole. */
+const REPLAY_DEPTH = FLOOR_DEPTH + 0.5;
+/**
+ * The replay as the plan's film drew it: the player's walk a pair of pale gold
+ * pixels every few along it and its walker a gold square, the hunter's after
+ * it a red dash every few, a row lower so both show where they share a road,
+ * and its walker a red square - each mark with dark under it, so all of it
+ * reads on grass, path, sea and fog.
+ */
+const REPLAY_SHADE = 0x202028;
+const ROUTE_DOT = 0xfff0a0;
+const ROUTE_HEAD = 0xffd030;
+const ROUTE_EVERY = 5;
+const CHASE_DASH = 0xe04040;
+const CHASE_HEAD = 0xe03030;
+const CHASE_EVERY = 9;
+/** How long the close view of a raid takes to come up over the pit's floor once the portal is down to it. */
+const CLOSE_UP_MS = 260;
 
 /** The hall's darkest stone, which is what the hall goes down to round the portal. */
 const DIM_INK = 0x0c0a10;
@@ -75,6 +96,25 @@ export interface PortalSource {
   readonly lookTexture: string;
   /** The old cloud lifting off what a raid has just walked, laid over the floor while it lifts. */
   readonly lifting: () => { readonly pixels: ImageData; readonly left: number; readonly top: number } | null;
+  /**
+   * The last raid played back on the floor, as far as the replay has got
+   * (`world/raidMemory.ts` `replayAt`): the player's walk and the hunter's after
+   * them, each in floor pixels, the last of each where its walker is now.
+   */
+  readonly replay?: () => { readonly route: readonly (readonly PortalPoint[])[]; readonly chase: readonly (readonly PortalPoint[])[] } | null;
+  /**
+   * The floor the last raid is played back on while it is: the whole of its
+   * walk and the hunter's, and the map's own pixels, in floor pixels, for the
+   * portal to go down to, and the closenesses the place can be drawn at
+   * (`replaySquare`). Null while nothing is played back.
+   */
+  readonly replayFloor?: () => { readonly walked: PortalRegion; readonly map: PortalRegion; readonly zooms: readonly number[] } | null;
+  /**
+   * A square of the floor as the place itself looks close, at the hole's size,
+   * where it can be drawn that close (`ArenaView.closeUp`): what the portal
+   * comes into focus on once it is down to a raid. Null until it can.
+   */
+  readonly closeUp?: (square: PortalRegion, size: { readonly width: number; readonly height: number }) => ImageData | null;
 }
 
 /** Over the portal, for a board put up while it is looked at. */
@@ -111,8 +151,10 @@ export class ArenaPortalView {
   private mistStep = 0;
   /** Pixels of the floor where cloud has just lifted, and how much longer each glints. */
   private readonly glints = new Map<number, number>();
-  private lights: { readonly id: string; readonly at: PortalPoint; readonly image: Phaser.GameObjects.Image }[] = [];
+  private lights: { readonly id: string; readonly floorPixel: PortalPoint; at: PortalPoint; readonly image: Phaser.GameObjects.Image }[] = [];
   private look: Phaser.GameObjects.Image | null = null;
+  /** The last raid played back on the floor while it is (`PortalSource.replay`). */
+  private replayLayer: Phaser.GameObjects.Graphics | null = null;
   private readonly plate: Phaser.GameObjects.Graphics;
   private readonly plateText: Phaser.GameObjects.Text;
   private plateName = '';
@@ -120,7 +162,17 @@ export class ArenaPortalView {
   private partner: Phaser.GameObjects.Image | null = null;
   private shape: PortalShape | null = null;
   private source: PortalSource | null = null;
+  /** The square of the floor the hole shows now: the whole map (`wholeSquare`), or closer while a raid is played back. */
   private square: PortalRegion | null = null;
+  private wholeSquare: PortalRegion | null = null;
+  /** The portal going down to a raid played back, or back up from it (`replaySquare`). */
+  private zoom: { readonly from: PortalRegion; readonly to: PortalRegion; ms: number } | null = null;
+  /** The floor picture as last read, with any cloud lifting off it laid on (`readFloor`). */
+  private floorRead: ImageData | null = null;
+  /** The floor drawn down through the square it is showing, before any close view comes up over it. */
+  private condensedBase: ImageData | null = null;
+  /** The place itself close, coming up over the floor once the portal is down to a raid (`PortalSource.closeUp`). */
+  private closeView: { readonly pixels: ImageData; ms: number } | null = null;
   private place: PortalPoint = { x: 0, y: 0 };
   private placeGoal: PortalPoint = { x: 0, y: 0 };
   private shownAt: PortalPoint = { x: 0, y: 0 };
@@ -336,16 +388,166 @@ export class ArenaPortalView {
     if (!this.still) {
       this.drift(deltaMs);
     }
+    this.followTheReplay(deltaMs);
     this.frame();
+  }
+
+  /**
+   * Down to the raid being played back, and back up after it
+   * (`PortalSource.replayFloor`): the floor drawn again through each square on
+   * the way, and the lights moved with it. On the way back up as it closes.
+   */
+  private followTheReplay(deltaMs: number): void {
+    const { source, shape, wholeSquare, floorRead, square } = this;
+    if (!source || !shape || !wholeSquare || !floorRead || !square) {
+      return;
+    }
+    const walked = this.phase === 'closing' ? null : (source.replayFloor?.() ?? null);
+    const hole = { width: Math.round(shape.hole.rx * 2), height: Math.round(shape.hole.ry * 2) };
+    const goal = walked ? replaySquare(walked.walked, hole, wholeSquare, walked.map, walked.zooms) : wholeSquare;
+    if (!sameRegion(goal, this.zoom?.to ?? square)) {
+      this.zoom = { from: square, to: goal, ms: 0 };
+      // Leaving, it goes back to the pit's own floor at once: the way up is a camera moving.
+      if (this.closeView) {
+        this.closeView = null;
+        this.floorBase = this.condensedBase;
+      }
+    }
+    const zoom = this.zoom;
+    if (!zoom) {
+      this.focusClose(goal, hole, shape, deltaMs);
+      return;
+    }
+    zoom.ms += this.still ? REPLAY_ZOOM_MS : deltaMs;
+    const between = squareBetween(zoom.from, zoom.to, zoom.ms / REPLAY_ZOOM_MS);
+    // Never past the floor's edge, on the way.
+    this.square = {
+      ...between,
+      left: Math.max(0, Math.min(floorRead.width - between.width, between.left)),
+      top: Math.max(0, Math.min(floorRead.height - between.height, between.top)),
+    };
+    if (zoom.ms >= REPLAY_ZOOM_MS) {
+      this.zoom = null;
+    }
+    // What glinted was a pixel of the old square.
+    this.glints.clear();
+    this.floorBase = this.condense(shape);
+    this.drawFloor();
+    for (const light of this.lights) {
+      light.at = portalPointOfFloor(light.floorPixel, this.square, shape);
+    }
+  }
+
+  /**
+   * Down at a raid, the place itself comes up over the pit's floor: its own
+   * tiles, as THE MAP draws them, in a short cross-fade, the way a glass comes
+   * into focus.
+   */
+  private focusClose(goal: PortalRegion, hole: { readonly width: number; readonly height: number }, shape: PortalShape, deltaMs: number): void {
+    if (goal === this.wholeSquare || !this.source?.closeUp || !this.condensedBase) {
+      return;
+    }
+    if (!this.closeView) {
+      const close = this.source.closeUp(goal, hole);
+      if (!close) {
+        return;
+      }
+      const cut = cutPortalFloor({ width: close.width, height: close.height, data: close.data }, shape);
+      this.closeView = { pixels: new ImageData(cut.data, cut.width, cut.height), ms: 0 };
+    }
+    const view = this.closeView;
+    if (view.ms >= CLOSE_UP_MS) {
+      return;
+    }
+    view.ms = this.still ? CLOSE_UP_MS : Math.min(CLOSE_UP_MS, view.ms + deltaMs);
+    const share = view.ms / CLOSE_UP_MS;
+    const from = this.condensedBase.data;
+    const to = view.pixels.data;
+    const mixed = new Uint8ClampedArray(to.length);
+    for (let at = 0; at < to.length; at += 1) {
+      mixed[at] = from[at] + (to[at] - from[at]) * share;
+    }
+    this.floorBase = new ImageData(mixed, view.pixels.width, view.pixels.height);
+    this.drawFloor();
+  }
+
+  /**
+   * The last raid played back on the floor (`PortalSource.replay`): its walk in
+   * gold and the hunter's after it in red, as far as the replay has got, each
+   * led by where its walker is now. Only what falls inside the hole is drawn.
+   */
+  private drawReplay(floorPoint: (at: PortalPoint) => PortalPoint, shape: PortalShape, shown: number, diving: boolean): void {
+    const replay = this.source?.replay?.() ?? null;
+    if (!replay || diving || !this.square) {
+      this.replayLayer?.clear().setVisible(false);
+      return;
+    }
+    const layer = (this.replayLayer ??= this.scene.add.graphics().setScrollFactor(0).setDepth(REPLAY_DEPTH));
+    layer.clear().setVisible(true).setAlpha(shown);
+    const { hole } = shape;
+    const inHole = (at: PortalPoint): boolean => ((at.x - hole.x) / hole.rx) ** 2 + ((at.y - hole.y) / hole.ry) ** 2 <= 1;
+    const square = this.square;
+    // On the portal's picture, not rounded until it is on the screen, so a walker glides.
+    const portalAt = (at: PortalPoint): PortalPoint => ({
+      x: hole.x - hole.rx + ((at.x - square.left) / square.width) * hole.rx * 2,
+      y: hole.y - hole.ry + ((at.y - square.top) / square.height) * hole.ry * 2,
+    });
+    // A mark every so many pixels along each run of a walk.
+    const along = (runs: readonly (readonly PortalPoint[])[], every: number, mark: (at: PortalPoint) => void): void => {
+      for (const run of runs) {
+        const path = run.map(portalAt);
+        let next = 0;
+        let done = 0;
+        path.forEach((to, index) => {
+          const from = path[index - 1] ?? to;
+          const length = Math.hypot(to.x - from.x, to.y - from.y);
+          for (; next <= done + length; next += every) {
+            const share = length === 0 ? 0 : (next - done) / length;
+            const at = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+            if (inHole(at)) {
+              mark(floorPoint(at));
+            }
+          }
+          done += length;
+        });
+      }
+    };
+    const head = (runs: readonly (readonly PortalPoint[])[], ink: number): void => {
+      const now = runs[runs.length - 1]?.[runs[runs.length - 1].length - 1];
+      const at = now ? portalAt(now) : null;
+      if (at && inHole(at)) {
+        const { x, y } = floorPoint(at);
+        layer.fillStyle(REPLAY_SHADE, 1).fillRect(x - 3, y - 3, 6, 6);
+        layer.fillStyle(ink, 1).fillRect(x - 2, y - 2, 4, 4);
+      }
+    };
+    along(replay.route, ROUTE_EVERY, ({ x, y }) => {
+      layer.fillStyle(REPLAY_SHADE, 1).fillRect(x - 1, y + 1, 2, 1);
+      layer.fillStyle(ROUTE_DOT, 1).fillRect(x - 1, y - 1, 2, 2);
+    });
+    along(replay.chase, CHASE_EVERY, ({ x, y }) => {
+      layer.fillStyle(REPLAY_SHADE, 1).fillRect(x - 1, y + 3, 2, 1);
+      layer.fillStyle(CHASE_DASH, 1).fillRect(x - 1, y + 2, 2, 1);
+    });
+    // The hunter's walker last: where it is on the player's, it has caught them.
+    head(replay.route, ROUTE_HEAD);
+    head(replay.chase, CHASE_HEAD);
   }
 
   private shut(): void {
     this.phase = 'shut';
+    // Shut part of the way down to a replay, it is painted afresh the next time it opens.
+    if (this.square !== this.wholeSquare) {
+      this.square = this.wholeSquare;
+      this.zoom = null;
+      this.sizeKey = '';
+    }
     this.dim.setVisible(false);
     this.ring?.setVisible(false);
     this.floor?.setVisible(false);
     this.look?.setVisible(false);
     this.lights.forEach((light) => light.image.setVisible(false));
+    this.replayLayer?.clear().setVisible(false);
     this.player?.setVisible(false);
     this.partner?.setVisible(false);
     this.plate.setVisible(false);
@@ -358,6 +560,7 @@ export class ArenaPortalView {
     this.floor?.destroy();
     this.look?.destroy();
     this.lights.forEach((light) => light.image.destroy());
+    this.replayLayer?.destroy();
     this.player?.destroy();
     this.partner?.destroy();
     this.plate.destroy();
@@ -378,6 +581,8 @@ export class ArenaPortalView {
       return;
     }
     this.sizeKey = key;
+    this.square = null;
+    this.zoom = null;
     const { textures } = this.scene;
     const ringKey = `arena-portal-ring-${shape.width}x${shape.height}`;
     if (!textures.exists(ringKey)) {
@@ -403,6 +608,7 @@ export class ArenaPortalView {
     this.lights.forEach((light) => light.image.destroy());
     this.lights = source.landings.map((landing) => ({
       id: landing.id,
+      floorPixel: landing.floorPixel,
       at: portalPointOfFloor(landing.floorPixel, this.square!, shape),
       image: this.scene.add.image(0, 0, source.lightTexture).setScrollFactor(0).setDepth(LIGHT_DEPTH),
     }));
@@ -411,6 +617,20 @@ export class ArenaPortalView {
 
   /** The pit's floor, with any cloud still lifting off it, drawn down into the hole. */
   private condensedFloor(source: PortalSource, shape: PortalShape): ImageData {
+    this.readFloor(source);
+    return this.condense(shape);
+  }
+
+  /** The floor as last read, drawn down into the hole through the square it is showing. */
+  private condense(shape: PortalShape): ImageData {
+    const holeSize = { width: Math.round(shape.hole.rx * 2), height: Math.round(shape.hole.ry * 2) };
+    const cut = cutPortalFloor(condensedFloor(this.floorRead!, this.square!, holeSize), shape);
+    this.condensedBase = new ImageData(cut.data, cut.width, cut.height);
+    return this.condensedBase;
+  }
+
+  /** The pit's floor read again, with any cloud still lifting off it laid on. */
+  private readFloor(source: PortalSource): void {
     const floorPicture = this.scene.textures.get(source.floorTexture).getSourceImage() as HTMLCanvasElement;
     const floorPixels = floorPicture.getContext('2d')!.getImageData(0, 0, floorPicture.width, floorPicture.height);
     const patch = source.lifting();
@@ -429,10 +649,10 @@ export class ArenaPortalView {
         }
       }
     }
-    this.square = portalFloorSquare(floorPicture.width, source.mapSpan);
-    const holeSize = { width: Math.round(shape.hole.rx * 2), height: Math.round(shape.hole.ry * 2) };
-    const cut = cutPortalFloor(condensedFloor(floorPixels, this.square, holeSize), shape);
-    return new ImageData(cut.data, cut.width, cut.height);
+    this.floorRead = floorPixels;
+    this.wholeSquare = portalFloorSquare(floorPicture.width, source.mapSpan);
+    // Painted afresh it shows the whole map; a step of cloud lifting keeps the square it was on.
+    this.square ??= this.wholeSquare;
   }
 
   /**
@@ -587,12 +807,15 @@ export class ArenaPortalView {
     });
     // The way in chosen keeps its light, and the mark round it breathes in and out a pixel.
     const beat = !this.still && Math.floor(this.lightMs / LIGHT_BEAT_MS) % 2 === 1;
+    // Only the lights in the hole: gone down to a raid played back, most are off its edge.
+    const inHole = (at: PortalPoint): boolean => ((at.x - shape.hole.x) / shape.hole.rx) ** 2 + ((at.y - shape.hole.y) / shape.hole.ry) ** 2 <= 1;
     for (const light of this.lights) {
       const at = floorPoint(light.at);
-      light.image.setPosition(at.x, at.y).setAlpha(pose.shown).setVisible(!diving);
+      light.image.setPosition(at.x, at.y).setAlpha(pose.shown).setVisible(!diving && inHole(light.at));
     }
+    this.drawReplay(floorPoint, shape, pose.shown, diving);
     const look = this.lookAt();
-    const lookOn = look && !diving && this.look;
+    const lookOn = look && !diving && this.look && inHole(look);
     if (this.look) {
       this.look.setVisible(Boolean(lookOn)).setAlpha(pose.shown);
       if (look) {
@@ -636,3 +859,5 @@ export class ArenaPortalView {
     this.partner?.setPosition(stance.x + side * 14 + partnerHop.x, stance.y + 6 + partnerHop.y).setAlpha(diving ? 1 : figuresShown);
   }
 }
+
+const sameRegion = (a: PortalRegion, b: PortalRegion): boolean => a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
