@@ -858,6 +858,35 @@ export class DeploymentFlow {
     return undefined;
   }
 
+  /**
+   * One from the chest goes in for one of the team, in that one's place - the
+   * lead's too, so the one going in leads - and the one it went in for stays
+   * home: a full team changed in one move rather than two (the captain, 1 Dec
+   * 2026: a KOFFING dragged onto a full team said only that it was full).
+   * @returns A message when it was refused, otherwise undefined.
+   */
+  public swapPokemon(incomingId: string, outgoingId: string): string | undefined {
+    const place = this.selectedPokemonIds.indexOf(outgoingId);
+    if (place < 0) {
+      return 'Take it on the team first.';
+    }
+    if (this.selectedPokemonIds.includes(incomingId)) {
+      return this.placeAt(incomingId, place);
+    }
+    const incoming = this.stash.listPokemon().find((stored) => stored.id === incomingId)?.pokemon;
+    if (!incoming) {
+      return "That Pokémon isn't in the chest.";
+    }
+    if (incoming.isFainted) {
+      return faintedRefusal(incoming.name);
+    }
+    this.standInId = undefined;
+    this.selectedPokemonIds = this.selectedPokemonIds.map((id) => (id === outgoingId ? incomingId : id));
+    this.securedPokemonIds = this.securedPokemonIds.filter((secured) => secured !== outgoingId);
+    this.refillSecureSlot();
+    return undefined;
+  }
+
   /** @returns A message when the change was refused, otherwise undefined. */
   public togglePokemon(id: string): string | undefined {
     this.standInId = undefined;

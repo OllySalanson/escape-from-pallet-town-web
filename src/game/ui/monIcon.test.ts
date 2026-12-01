@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
-import { MON_ICON_TICKS, monIconCell, monIconPace, pixelItemTile, pixelMonIcon, pixelMonTile, pixelStack } from './monIcon';
+import { decodePng } from '../testing/pngPixels';
+import { ICON_FIGURE, MON_ICON_TICKS, monIconCell, monIconPace, pixelItemTile, pixelMonIcon, pixelMonTile, pixelStack } from './monIcon';
 
 describe('a Pokémon on a menu, as FireRed draws it', () => {
   it('flaps at FireRed’s pace for its health, and stands still fainted', () => {
@@ -74,5 +76,39 @@ describe('a stack of a thing', () => {
     expect(many.match(/is-taken/g)).toHaveLength(10);
     expect(many).toContain('<small class="px-stack-more">+4</small>');
     expect(pixelStack(potion, 0, 0)).not.toContain('px-stack-one');
+  });
+});
+
+describe('a figure shown by its own rows, where a whole frame has no room (the captain, 1 Dec 2026)', () => {
+  const sheet = decodePng(readFileSync(new URL(`../../../public/${POKEMON_ICON_SHEET.imagePath}`, import.meta.url)));
+  /** The rows of a species' two frames that hold any of its figure. */
+  const figureRows = (index: number): { readonly top: number; readonly bottom: number } => {
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (let frame = index * POKEMON_ICON_SHEET.framesPerSpecies; frame < (index + 1) * POKEMON_ICON_SHEET.framesPerSpecies; frame += 1) {
+      const left = (frame % POKEMON_ICON_SHEET.columns) * 32;
+      const high = Math.floor(frame / POKEMON_ICON_SHEET.columns) * 32;
+      for (let y = 0; y < 32; y += 1) {
+        for (let x = 0; x < 32; x += 1) {
+          if (sheet.at(left + x, high + y)[3] > 0) {
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y);
+          }
+        }
+      }
+    }
+    return { top, bottom };
+  };
+
+  it.each(POKEMON_ICON_ORDER.map((species, index) => [species, index] as const))('shows every row of %s, both frames, feet and all', (_species, index) => {
+    const { top, bottom } = figureRows(index);
+    expect(top).toBeGreaterThanOrEqual(ICON_FIGURE.top);
+    expect(bottom).toBeLessThan(ICON_FIGURE.top + ICON_FIGURE.rows);
+  });
+
+  it('is asked for by YOUR TEAM\'s pill, and only there', () => {
+    const koffing = { name: 'KOFFING', currentHp: 10, maxHp: 10, base: { id: 'koffing' } };
+    expect(pixelMonIcon(koffing, { figure: true })).toContain(`--icon-top:${ICON_FIGURE.top};--icon-rows:${ICON_FIGURE.rows}`);
+    expect(pixelMonIcon(koffing)).not.toContain('--icon-rows');
   });
 });

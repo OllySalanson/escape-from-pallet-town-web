@@ -38,6 +38,16 @@ export interface TeamViewState {
   readonly team: readonly string[];
   /** The partner's stash id, which the row names. */
   readonly partnerId?: string;
+  /**
+   * One from the chest taken in hand by ENTER or a tap with the team full, to
+   * be swapped in for whichever of the team is chosen next (`TeamScene.toggle`).
+   */
+  readonly hand?: string;
+  /**
+   * Where in the chest's list one swapped out lies: the place the one it was
+   * swapped for lay, so the two trade places rather than the list reshuffling.
+   */
+  readonly chestSeats?: ReadonlyMap<string, number>;
 }
 
 /** Who is going, in team order, then everybody else, best fits first: the order the panel lists them. */
@@ -48,7 +58,20 @@ export function teamRows(state: TeamViewState): { readonly team: readonly Picker
     return entry ? [entry] : [];
   });
   const going = new Set(team.map((entry) => entry.id));
-  return { team, boxes: pickerOrder(state.entries.filter((entry) => !going.has(entry.id)), ABLE_TO_FIGHT) };
+  return { team, boxes: seatInChest(pickerOrder(state.entries.filter((entry) => !going.has(entry.id)), ABLE_TO_FIGHT), state.chestSeats) };
+}
+
+/** The chest's list with each seated one moved to its seat, the rest in order round them. */
+function seatInChest(boxes: readonly PickerEntry[], seats: ReadonlyMap<string, number> | undefined): readonly PickerEntry[] {
+  if (!seats || seats.size === 0) {
+    return boxes;
+  }
+  const seated = boxes.filter((entry) => seats.has(entry.id)).sort((one, other) => seats.get(one.id)! - seats.get(other.id)!);
+  const list = boxes.filter((entry) => !seats.has(entry.id));
+  for (const entry of seated) {
+    list.splice(Math.min(seats.get(entry.id)!, list.length), 0, entry);
+  }
+  return list;
 }
 
 /** The keys the panel answers, on its hint bar: L is the lead (`TeamScene.lead`). */
@@ -73,17 +96,26 @@ export interface TeamDragRef {
 }
 
 /**
- * What a drop on YOUR TEAM does, before whether it may (fainted, full, the last
+ * What a drop on YOUR TEAM does, before whether it may (fainted, the last
  * one): `place` stands the one carried at that place on the stage, the others
- * moved along - onto another's place, from the stage or the chest; `toggle` is
+ * moved along - onto another's place, from the stage or the chest; `swap` is
+ * one from the chest onto one of a full team, which goes in for that one, in
+ * its place, and that one stays home (the captain, 1 Dec 2026); `toggle` is
  * ENTER - from the chest onto the stage's floor, or from the stage onto the
  * chest; null is no target for it. Every place on the stage takes one, not only
  * the lead's (the captain, 29 Nov 2026).
  */
-export function teamDropDeed(team: readonly string[], source: TeamDragRef, target: TeamDragRef): { readonly place: number } | 'toggle' | null {
+export function teamDropDeed(
+  team: readonly string[],
+  source: TeamDragRef,
+  target: TeamDragRef,
+): { readonly place: number } | { readonly swap: string; readonly place: number } | 'toggle' | null {
   if (target.kind === 'stand') {
     const place = team.indexOf(target.id);
-    return place < 0 || source.id === target.id || (source.kind !== 'box' && source.kind !== 'stand') ? null : { place };
+    if (place < 0 || source.id === target.id || (source.kind !== 'box' && source.kind !== 'stand')) {
+      return null;
+    }
+    return source.kind === 'box' && team.length >= MAX_RUN_PARTY ? { swap: target.id, place } : { place };
   }
   if (source.kind === 'box' && target.kind === 'stage') {
     return 'toggle';
@@ -93,6 +125,19 @@ export function teamDropDeed(team: readonly string[], source: TeamDragRef, targe
 
 /** The places on the stage, as a status line says them. */
 const PLACES = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const;
+
+/**
+ * Said when one from the chest is taken in hand with the team full: FireRed's
+ * own question when a Pokémon is picked up to be moved ("Move to where?").
+ */
+export function swapQuestion(name: string): string {
+  return `Swap ${name} in for which Pokémon?`;
+}
+
+/** Said once one from the chest has gone in for one of the team. */
+export function swapLine(incoming: string, outgoing: string, index: number): string {
+  return index <= 0 ? `${incoming} goes in for ${outgoing}, and leads.` : `${incoming} goes in for ${outgoing}.`;
+}
 
 /** Said once a Pokémon is stood at a place on the stage (0 leads): dragged onto another's place, or L. */
 export function placeLine(name: string, index: number): string {
@@ -124,7 +169,7 @@ export function teamRowHelp(entry: PickerEntry, going: boolean, lead: boolean, s
     return faintedRefusal(name);
   }
   if (size >= MAX_RUN_PARTY) {
-    return `The team is full (${MAX_RUN_PARTY}). Leave somebody at home first.`;
+    return `ENTER swaps ${name} in.`;
   }
   return `ENTER takes ${name} on the next raid.`;
 }
@@ -191,7 +236,10 @@ function teamCard(entry: PickerEntry, going: boolean, partner: boolean, size: nu
   // line under the screen (`teamRowHelp`), and was said here as well, in keys
   // too wide for the card: two of them made it wider than its frame and
   // taller than the stage.
-  const deeds = going ? [] : pokemon.isFainted ? ['<span class="team-key is-off">Fainted</span>'] : size >= MAX_RUN_PARTY ? ['<span class="team-key is-off">Team full</span>'] : [];
+  // With the team full, one in the chest swaps in: the chip says so, in the
+  // green every place that takes it is lit in (it said TEAM FULL, greyed, and
+  // the captain took that for no way in, 1 Dec 2026).
+  const deeds = going ? [] : pokemon.isFainted ? ['<span class="team-key is-off">Fainted</span>'] : size >= MAX_RUN_PARTY ? ['<span class="team-key is-go is-swap"><span class="team-swap-mark" aria-hidden="true"></span>Swap in</span>'] : [];
   // What it holds, on a HOLDING line of its own, then where it is, as a chip:
   // "Next raid" alone on a plank seam read as a struck-out label (the
   // cynic's row 28). A small window shows only what it holds, beside its speed.
@@ -208,16 +256,19 @@ function teamCard(entry: PickerEntry, going: boolean, partner: boolean, size: nu
  * in a fight: its front sprite on a platform, its plate under it - name, level
  * and health - and the partner's rosette. The lead stands first.
  */
-function teamStand(entry: PickerEntry, index: number, size: number, partner: boolean): string {
+function teamStand(entry: PickerEntry, index: number, size: number, partner: boolean, hand: PickerEntry | undefined): string {
   const { pokemon } = entry;
   const lead = index === 0;
+  // With one in hand, every one standing is a place it can go in: lit as a
+  // drag lights it, and its help says who for whom.
+  const help = hand ? `ENTER swaps ${hand.pokemon.name} in for ${pokemon.name}.` : teamRowHelp(entry, true, lead, size);
   // To a mouse (`ui/menuDrag.ts`) one standing is dragged back to the chest to
   // leave, or onto another's place to stand there; and its place is where one
   // is dropped - from the chest or the stage - to stand in it.
-  const attributes = `data-member="${escapeAttribute(entry.id)}" ${dragSource('stand', entry.id)} ${dropTarget('stand', entry.id)} data-shows="${escapeAttribute(entry.id)}" aria-label="${escapeAttribute(spokenName(entry))}"${lead ? ' data-cursor-start' : ''} data-help="${escapeAttribute(teamRowHelp(entry, true, lead, size))}"`;
+  const attributes = `data-member="${escapeAttribute(entry.id)}" ${dragSource('stand', entry.id)} ${dropTarget('stand', entry.id)} data-shows="${escapeAttribute(entry.id)}" aria-label="${escapeAttribute(spokenName(entry))}"${lead ? ' data-cursor-start' : ''} data-help="${escapeAttribute(help)}"`;
   // Its platform is the battle's own, cut to the width of its place by leaving
   // out middle columns (`.team-mound`); where it stands is `teamStage.ts`.
-  return `<button class="team-stand${pokemon.isFainted ? ' is-fainted' : ''}" ${attributes}>`
+  return `<button class="team-stand${pokemon.isFainted ? ' is-fainted' : ''}${hand ? ' is-swap-target' : ''}" ${attributes}>`
     + '<span class="team-mound" aria-hidden="true"></span>'
     + pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)
     + `<span class="team-plate">${partner ? partnerRosette() : ''}${lead && size > 1 ? '<span class="team-plate-lead">Lead</span>' : ''}<span class="team-plate-name">${pixelPokemonName(pokemon)}</span><span class="team-plate-level">${levelText(pokemon.level)}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, 24)}</span>`
@@ -225,10 +276,11 @@ function teamStand(entry: PickerEntry, index: number, size: number, partner: boo
 }
 
 /** One in a box: the icon at its pace, its name and level, as the PC box stands them. */
-function boxTile(entry: PickerEntry, size: number, first: boolean, partner: boolean): string {
-  const disabled = entry.pokemon.isFainted || size >= MAX_RUN_PARTY;
+function boxTile(entry: PickerEntry, size: number, first: boolean, partner: boolean, inHand: boolean): string {
+  // A full team is no reason to grey one out: it swaps in (`teamDropDeed`).
+  const disabled = entry.pokemon.isFainted;
   return pixelMonTile(entry.pokemon, {
-    classes: ['team-box-tile'],
+    classes: ['team-box-tile', ...(inHand ? ['is-in-hand'] : [])],
     attributes: `data-member="${escapeAttribute(entry.id)}" ${dragSource('box', entry.id)} data-shows="${escapeAttribute(entry.id)}" ${pickerRowAttributes(entry)} aria-label="${escapeAttribute(spokenName(entry))}"${first ? ' data-cursor-start' : ''}${disabled ? ' aria-disabled="true"' : ''} data-help="${escapeAttribute(teamRowHelp(entry, false, false, size))}"`,
     line: `${partner ? partnerRosette() : ''}<span class="team-box-name">${escapeAttribute(entry.pokemon.name)}</span><span class="team-box-level">${levelText(entry.pokemon.level)}</span>`,
   });
@@ -237,17 +289,20 @@ function boxTile(entry: PickerEntry, size: number, first: boolean, partner: bool
 /** The title strip's pill: who is going, as their icons, and how many of six. */
 export function teamPill(state: TeamViewState): string {
   const { team } = teamRows(state);
-  return `${team.map((entry) => pixelMonIcon(entry.pokemon)).join('')}<span>${team.length} OF ${MAX_RUN_PARTY}</span>`;
+  // Only the rows a figure stands in, at half size (`.px-title-aside .px-mon-icon`):
+  // a whole frame is taller than the strip, and cut to it every one lost its feet.
+  return `${team.map((entry) => pixelMonIcon(entry.pokemon, { figure: true })).join('')}<span>${team.length} OF ${MAX_RUN_PARTY}</span>`;
 }
 
 /** The screen's body: the team on the stage, the card for the one under the cursor, and the boxes along the bottom. */
 export function teamBody(state: TeamViewState): string {
   const { team, boxes } = teamRows(state);
   const size = team.length;
-  const stands = team.map((entry, index) => teamStand(entry, index, size, entry.id === state.partnerId)).join('');
+  const hand = boxes.find((entry) => entry.id === state.hand);
+  const stands = team.map((entry, index) => teamStand(entry, index, size, entry.id === state.partnerId, hand)).join('');
   const tiles =
     boxes.length > 0
-      ? boxes.map((entry, index) => boxTile(entry, size, team.length === 0 && index === 0, entry.id === state.partnerId)).join('')
+      ? boxes.map((entry, index) => boxTile(entry, size, team.length === 0 && index === 0, entry.id === state.partnerId, entry === hand)).join('')
       : `<p class="team-chest-room" ${dropTarget('chest', 'all')}>${EMPTY_CHEST}</p>`;
   const cards = [
     ...team.map((entry) => teamCard(entry, true, entry.id === state.partnerId, size)),

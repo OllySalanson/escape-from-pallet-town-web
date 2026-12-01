@@ -61,18 +61,31 @@ export interface MonIconSubject {
 }
 
 /**
+ * The rows of a 32x32 frame every figure on the sheet stands in, both frames
+ * of all 151: FireRed draws them feet down, so the top eight rows are empty on
+ * every one, and the tallest (VICTREEBEL, ONIX, HYPNO, KOFFING and the rest)
+ * fill the other 24. Where there is no room for a whole frame - the title
+ * pill's twelve game pixels, at half size - these rows are what is shown, so
+ * no figure loses its feet; `monIcon.test.ts` measures every species against
+ * them on the sheet itself.
+ */
+export const ICON_FIGURE = { top: 8, rows: 24 } as const;
+
+/**
  * The icon as markup: a span whose background is the sheet, placed on the
  * species' first frame, with its pace as a class. A species with no icon (none
- * should be) is its first letter, as the portrait's stand-in is.
+ * should be) is its first letter, as the portrait's stand-in is. `figure`
+ * shows only the rows its figure stands in (`ICON_FIGURE`).
  */
-export function pixelMonIcon(pokemon: MonIconSubject): string {
+export function pixelMonIcon(pokemon: MonIconSubject, { figure = false }: { readonly figure?: boolean } = {}): string {
   const cell = monIconCell(pokemon.base.id);
   const label = escapeAttribute(pokemon.name);
   if (!cell) {
     return `<span class="px-mon-icon is-missing" role="img" aria-label="${label}">${escapeAttribute(pokemon.name.slice(0, 1))}</span>`;
   }
   const pace = monIconPace(pokemon.currentHp, pokemon.maxHp);
-  return `<span class="px-mon-icon is-${pace}" role="img" aria-label="${label}" style="--icon-col:${cell.column};--icon-row:${cell.row}"></span>`;
+  const rows = figure ? `;--icon-top:${ICON_FIGURE.top};--icon-rows:${ICON_FIGURE.rows}` : '';
+  return `<span class="px-mon-icon is-${pace}" role="img" aria-label="${label}" style="--icon-col:${cell.column};--icon-row:${cell.row}${rows}"></span>`;
 }
 
 /** The bar under a party slot's name, in game pixels: what is left of the slot beside its level. */
