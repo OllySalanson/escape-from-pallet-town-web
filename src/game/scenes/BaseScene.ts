@@ -45,6 +45,9 @@ import { startNewGame } from '../save/newGame';
 import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId, type StashedPokemon } from '../stash';
 import {
   ballAt,
+  CHOOSING_ROOM,
+  OAK_AT_THE_RAIL,
+  OAK_THAT_CAN_WAIT,
   CHOOSING_HINT,
   OAK_DONT_GO,
   OAK_GO_ON,
@@ -686,9 +689,9 @@ export interface BaseSceneData {
    * room's keeper: the TRADER, after his list. Absent is the Day-Care Man.
    */
   readonly saidBy?: GridPosition;
-  /** A new game, with nothing written yet: this is Oak's table with all three balls on it (`base/starterTable.ts`). */
+  /** A new game, with nothing written yet: this is Oak at THE RAID ARENA's rail with all three balls on it (`base/starterTable.ts`). */
   readonly choosing?: boolean;
-  /** The ball just taken off that table, so Oak hands it over and says what a raid is. */
+  /** The ball just taken off that rail, so Oak hands it over and says what a raid is. */
   readonly chose?: StarterSpeciesId;
 }
 
@@ -1037,7 +1040,7 @@ export class BaseScene extends Phaser.Scene {
   private boxClicked = false;
   /** The "!" over a keeper who has something to say about their favour. */
   private keeperMark: Phaser.GameObjects.Graphics | null = null;
-  /** There is a partner to choose on Oak's table, and no game in storage yet (`base/starterTable.ts`). */
+  /** There is a partner to choose at the rail, and no game in storage yet (`base/starterTable.ts`). */
   private choosing = false;
   private starterPreview: StarterPreview | null = null;
   /** The ball the pointer is resting on, which only asks what is in it. */
@@ -1460,7 +1463,7 @@ export class BaseScene extends Phaser.Scene {
 
     const room = data.room === undefined ? undefined : roomNamed(data.room);
     // Never over a game that exists: another tab may have started one since.
-    this.choosing = data.choosing === true && room?.id === 'oaks-lab' && this.saveManager.load() === null;
+    this.choosing = data.choosing === true && room?.id === CHOOSING_ROOM && this.saveManager.load() === null;
     // A visit is to somebody's house and nowhere else: their house is drawn
     // from their snapshot, read as any save is, and everything in it is
     // theirs by name.
@@ -1469,7 +1472,12 @@ export class BaseScene extends Phaser.Scene {
     if (room) {
       const visit = this.visit;
       this.roomBuiltAt = new Date();
-      const drawn = buildRoom(room, visit ? visit.game : loaded, this.roomBuiltAt, { choosing: this.choosing });
+      // Oak stands at the rail with the balls while a new game chooses its
+      // partner there, and while he hands it over (`base/starterTable.ts`).
+      const drawn = buildRoom(room, visit ? visit.game : loaded, this.roomBuiltAt, {
+        choosing: this.choosing,
+        oakAtTheRail: room.id === CHOOSING_ROOM && (this.choosing || data.chose !== undefined),
+      });
       const built = visit
         ? {
             ...drawn,
@@ -1660,6 +1668,11 @@ export class BaseScene extends Phaser.Scene {
     this.leaningOver = false;
     this.wasLeaningOver = false;
     this.settleHallCamera(0, true);
+    // Phaser works the camera's view out as it draws, so until the first frame
+    // `worldView` is wherever the camera was before it was placed: a box said on
+    // arriving (Oak's first words at the rail) was seated clear of nobody and
+    // came down over the player. Worked out now, it is what the first frame shows.
+    this.cameras.main.preRender();
     // The dialogue box and the hint are anchored to the screen, and the camera
     // centres a small room in it, so a resized window re-does both.
     const relayout = (): void => this.layoutForStage();
@@ -1775,9 +1788,9 @@ export class BaseScene extends Phaser.Scene {
     // whatever the screen handed back to say (`oweFavour`).
     const turnsToYou = this.favourOwedIn(room);
     if (this.choosing) {
-      this.say(oakOpeningLines(houseName()), room?.keeper ? [room.keeper.position] : []);
+      this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
     } else if (data.chose) {
-      this.handOverPartner(data.chose, room?.keeper ? [room.keeper.position] : []);
+      this.handOverPartner(data.chose, [OAK_AT_THE_RAIL]);
     } else if (abandoned) {
       this.say(abandonedRaidLines(abandoned), []);
     } else if (boutAbandoned) {
@@ -2576,6 +2589,11 @@ export class BaseScene extends Phaser.Scene {
       y: this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
     };
     const cover = this.panelCover();
+    // While a new game chooses at the rail, Oak's box and its question come up
+    // along the foot as FireRed's do, with the ball's picture in the top corner:
+    // lifted by half the box's band, the player stands clear of it by the lean's
+    // own limit, so the box is never sent up over the picture to keep off them.
+    const band = this.choosing ? DIALOG_HEIGHT + DIALOG_MARGIN * 2 : 0;
     const seen = { width: this.scale.width - cover.right, height: this.scale.height - cover.bottom };
     // A window too small for the portal beside its card (a phone) still looks round to the way in under the card.
     const wayIn = this.arenaPanel === 'rim' && this.aimed && !this.portal?.open ? this.arena.pointOfLanding(this.aimed) : null;
@@ -2588,7 +2606,7 @@ export class BaseScene extends Phaser.Scene {
     this.hallView = hallFrame(this.hallView, {
       player: middle,
       seen,
-      shift: { x: cover.right / 2, y: cover.bottom / 2 },
+      shift: { x: cover.right / 2, y: (cover.bottom + band) / 2 },
       lookedAt: wayIn ?? (kept ? { x: middle.x + kept.x, y: middle.y + kept.y } : null),
       peeking: this.peeking,
       deltaMs,
@@ -3716,6 +3734,14 @@ export class BaseScene extends Phaser.Scene {
       // The list's own rows say what the pointer may do.
       return;
     }
+    if (this.choosing) {
+      // While a new game chooses at the rail, the balls are all there is to
+      // point at: resting on one asks what is in it, and asking commits nothing.
+      const ball = ballAt(this.tileUnder(pointer));
+      this.pointedBall = ball;
+      this.game.canvas.style.cursor = this.canTakeAPointer() && ball ? 'pointer' : '';
+      return;
+    }
     this.game.canvas.style.cursor = this.canTakeAPointer() && this.hallThingAt(pointer) ? 'pointer' : '';
   }
 
@@ -3734,6 +3760,16 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (!this.canTakeAPointer()) {
+      return;
+    }
+    if (this.choosing) {
+      // A click on a ball walks up to the floor in front of it and asks, by the
+      // press a player would make; anywhere else, nothing.
+      const tile = this.tileUnder(pointer);
+      const ball = ballAt(tile);
+      if (ball) {
+        this.walkThen([{ x: tile.x, y: tile.y + 1 }], 'up', () => this.askForBall(ball));
+      }
       return;
     }
     const over = this.hallThingAt(pointer);
@@ -7541,7 +7577,7 @@ export class BaseScene extends Phaser.Scene {
   /** Down off the mat: back out into the yard, on the step outside. */
   private leaveRoom(room: BaseRoom): void {
     if (this.choosing) {
-      this.say([OAK_DONT_GO], room.keeper ? [room.keeper.position] : []);
+      this.say([OAK_DONT_GO], [OAK_AT_THE_RAIL]);
       return;
     }
     if (room.screen === 'arena') {
@@ -7719,17 +7755,19 @@ export class BaseScene extends Phaser.Scene {
     return room && screen ? () => this.sayFavourIfAny(screen, room.keeper ? [room.keeper.position] : []) : undefined;
   }
 
-  /** A key pressed in Oak's lab while there is a partner to choose (`base/starterTable.ts`). */
+  /** A key pressed at THE RAID ARENA's rail while there is a partner to choose (`base/starterTable.ts`). */
   private chooseAt(room: BaseRoom, target: GridPosition): void {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     const thing = this.thingFaced(target);
     if (thing?.starter) {
       this.askForBall(thing.starter);
-    } else if (servesFrom(room, target) || this.onMat(room)) {
-      this.say([OAK_GO_ON], room.keeper ? [room.keeper.position] : []);
+    } else if (sameTile(target, OAK_AT_THE_RAIL) || servesFrom(room, target) || this.onMat(room)) {
+      this.say([OAK_GO_ON], [OAK_AT_THE_RAIL]);
     } else if (thing) {
-      this.say(thing.lines ?? [], [target]);
+      // The stations, the telescopes and the friend board all want a game to
+      // open onto: there is none until a partner is chosen.
+      this.say(thing.lines ?? [OAK_THAT_CAN_WAIT], thing.lines ? [target] : [OAK_AT_THE_RAIL]);
     }
   }
 
@@ -7753,7 +7791,7 @@ export class BaseScene extends Phaser.Scene {
     // Written over, everything played in it was gone.
     const madeElsewhere = this.saveManager.load();
     if (madeElsewhere) {
-      this.goTo({ savedGame: madeElsewhere, room: 'oaks-lab', at: { ...this.currentTile }, facing: this.facing }, 'confirm');
+      this.goTo({ savedGame: madeElsewhere, room: CHOOSING_ROOM, at: { ...this.currentTile }, facing: this.facing }, 'confirm');
       return;
     }
     const savedGame = startNewGame(this.saveManager, starter);
@@ -7764,7 +7802,7 @@ export class BaseScene extends Phaser.Scene {
     }
     countPlay({ kind: 'starter', detail: starter });
     harbourToBeNamed = true;
-    this.goTo({ savedGame, room: 'oaks-lab', at: { ...this.currentTile }, facing: this.facing, chose: starter }, 'confirm');
+    this.goTo({ savedGame, room: CHOOSING_ROOM, at: { ...this.currentTile }, facing: this.facing, chose: starter }, 'confirm');
   }
 
   /**
@@ -7778,13 +7816,9 @@ export class BaseScene extends Phaser.Scene {
     audioManager.play('itemObtained');
     audioManager.play('cry', { species: species.dexId });
     this.hearFirstWords('lab');
-    // And out of the door with them: there is nothing else in here for a raid.
-    const room = this.place?.room?.room;
-    this.say([receivedLine(houseName(), species), ...FIRST_WORDS.lab.lines], about, () => {
-      if (room) {
-        this.leaveRoom(room);
-      }
-    });
+    // At the rail already, with the pit in front of them: Oak's words, and
+    // over they go.
+    this.say([receivedLine(houseName(), species), ...FIRST_WORDS.lab.lines], about);
   }
 
   /** The picture of what is in the ball: the one asked about, else pointed at, else faced. */

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FIRST_STANDING } from '../base/starterTable';
+import { CHOOSING_ROOM, FIRST_STANDING } from '../base/starterTable';
 import { gameBeforeChoosing } from '../save/newGame';
 import { SaveManager } from '../save/SaveManager';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -12,13 +12,13 @@ export const CANNOT_SAVE_MESSAGE =
   'This browser is not letting the game save, so a new game cannot start. Allow this site to store data - or leave private browsing - then reload the page.';
 
 export interface StarterSceneData {
-  /** Oak's table was told YES and the browser would not keep the game. */
+  /** Oak's ball was told YES and the browser would not keep the game. */
   readonly refused?: boolean;
 }
 
 /**
- * The way into a new game. The partner is chosen on Oak's table, in the lab
- * itself (`base/starterTable.ts`, `BaseScene`), so all this scene still decides
+ * The way into a new game. The partner is chosen from Oak at THE RAID ARENA's
+ * rail (`base/starterTable.ts`, `BaseScene`), so all this scene still decides
  * is whether there can be a new game at all: every screen after this one reads
  * the game back out of the save, and starting without one was a black screen.
  */
@@ -37,7 +37,7 @@ export class StarterScene extends Phaser.Scene {
       this.renderCannotSave();
       return;
     }
-    this.scene.start('base', { savedGame: gameBeforeChoosing(), room: 'oaks-lab', choosing: true, at: FIRST_STANDING, facing: 'up' });
+    this.scene.start('base', { savedGame: gameBeforeChoosing(), room: CHOOSING_ROOM, choosing: true, at: FIRST_STANDING, facing: 'up' });
   }
 
   /** Said plainly instead of starting a game. */

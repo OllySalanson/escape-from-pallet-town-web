@@ -30,10 +30,11 @@ describe("Oak's first words", () => {
     expect(spokenLines(FIRST_WORDS.stakes, 'ROWAN')).toEqual(FIRST_WORDS.stakes.lines);
   });
 
-  it('says what a raid is on the way out of the lab in two boxes', () => {
+  it('says what a raid is at THE RAID ARENA’s rail in two boxes, and where it goes', () => {
     expect(FIRST_WORDS.lab.lines).toHaveLength(2);
     expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/exit/);
-    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/RAID ARENA/);
+    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/GREYSTONE VALE/);
+    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/rail/);
   });
 });
 

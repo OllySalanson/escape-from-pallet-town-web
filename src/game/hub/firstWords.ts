@@ -58,7 +58,8 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       // player has a pack, a hunter or a clock (the critic's problem 7): the
       // first catch says what a faint costs (`world/firstCatch.ts`), and the
       // first raid to reach 1:00 left says what 0:00 does (`FIRST_WORDS.enraged`).
-      'Every raid starts at the RAID ARENA, up FOSSIL AVENUE.',
+      // Said at THE RAID ARENA's rail, with the pit in front of them.
+      'That’s GREYSTONE VALE down there. Over the rail with you!',
     ],
   },
   // Said in the yard, once, to somebody back from before the old maps were put

@@ -408,10 +408,12 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     return enterRaid(page, { press, click, until, wait, insertion, starter: 'Charizard', team: [], pack, secure: [] });
   }
   await press('Space'); await until(sceneIs('base'));
-  // Oak's table holds the three starters, and which one is taken is a real
-  // variable for anything measured per starter: the Floodplain checkpoint costs
-  // a Charmander and a Bulbasaur different numbers of Potions. A driver takes it
-  // straight off the table and out into the yard; `starterBalls.mjs` plays the walk.
+  // Oak brings the three starters to THE RAID ARENA's rail, and which one is
+  // taken is a real variable for anything measured per starter: the Floodplain
+  // checkpoint costs a Charmander and a Bulbasaur different numbers of Potions.
+  // A driver takes it straight off the rail and starts out in the yard, to walk
+  // in through the Arena's door as every later raid does; `starterBalls.mjs`
+  // plays the choice itself.
   await until(
     `window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter.toLowerCase())}) === true`,
     `the picker to offer ${starter}`,

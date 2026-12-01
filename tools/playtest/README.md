@@ -316,7 +316,7 @@ with nothing to open them, then with the Weir Key, a Lockpick and a Pickaxe:
 the crate picked, the ROCKFALL dug, the gate unlocked and walked out through,
 failing on any line, count or ending the lock rules do not promise.
 
-`starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's table and the partner swap
+`starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
 game out, the save holds another Pokemon than the one chosen, or a swap card
@@ -531,7 +531,7 @@ row in the loadout.
   and a double battle needs two: the engine refuses the second slot when the
   player has nobody for it, so a driver with one Pokemon plays WARDEN HOLT as a
   single battle and never sees the thing it was sent to look at.
-- `--starter=Charmander` - which of the three balls on Oak's table is taken. Anything
+- `--starter=Charmander` - which of the three balls Oak brings to the rail is taken. Anything
   measured per starter needs it; the default is Bulbasaur.
 - `--stash=itemId[:n],..` - a player who has banked supplies, written into the
   save's vault before the lobby opens. The loadout's stepper cannot pack more

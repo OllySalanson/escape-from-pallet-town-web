@@ -5,7 +5,12 @@ import { drawPixelWindow, WINDOW_PAPER, WINDOW_INK } from './pixelWindow';
 import { GAME_FONT } from './gameFont';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 
-const WIDTH = 92;
+/**
+ * Wide enough that no starter's lines wrap past five rows, so the tallest card
+ * (162 pixels) stands clear of the dialogue box along the foot of the shortest
+ * stage (240): at 92 its six rows ran four pixels under the box's top edge.
+ */
+const WIDTH = 116;
 const PADDING = 6;
 const PICTURE = 64;
 const SCREEN_MARGIN = 4;

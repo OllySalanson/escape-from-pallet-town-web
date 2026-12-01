@@ -88,6 +88,8 @@ try {
   const active = (key) => page.evaluate(sceneIs(key));
   const boxUp = () => base(`b.sys.isActive() && b.dialogBox?.visible === true`);
   const boxLine = () => base(`b.dialogBox?.textObject?.text ?? ''`);
+  /** The question in the box, whole: a question is its own prompt, not the dialogue's typing. */
+  const questionLine = () => base(`(b.boxQuestion?.prompt.questionLines ?? []).join(' ')`);
 
   /** Presses through whatever the room's box is saying, as somebody who is not reading it does. */
   const mash = async (why) => {
@@ -166,17 +168,17 @@ try {
   await shot('title');
   say('the title');
   await tap('Space');
-  await settleInto('base', 'the lab');
+  await settleInto('base', 'the rail');
   await wait(600);
-  stage('Title to the lab');
-  await shot('lab');
+  stage('Title to the rail');
+  await shot('rail');
   await mash('Oak');
   const hereTile = await base(`({ ...b.currentTile, choosing: b.choosing })`);
   say(`stands at ${hereTile.x},${hereTile.y}`);
-  // The ball in front of them, as anybody walks up to the middle of a table.
+  // The ball in front of them, as anybody walks straight up the runner to the rail.
   await tap('ArrowUp');
   await wait(300);
-  for (let guard = 0; guard < 8 && (await base(`b.currentTile.y > 6`)); guard += 1) {
+  for (let guard = 0; guard < 8 && (await base(`b.currentTile.y > 53`)); guard += 1) {
     await tap('ArrowUp');
     await wait(300);
   }
@@ -184,7 +186,10 @@ try {
   await tap('Space');
   await wait(400);
   await shot('asked');
-  say(`asked: ${await boxLine()}`);
+  for (let guard = 0; guard < 12 && !(await base(`Boolean(b.boxQuestion)`)); guard += 1) {
+    await wait(100);
+  }
+  say(`asked: ${(await questionLine()) || (await boxLine())}`);
   for (let guard = 0; guard < 12 && !(await base(`Boolean(b.boxQuestion)`)); guard += 1) {
     await tap('Space');
     await wait(300);
@@ -212,49 +217,16 @@ try {
   stage('Oak after the choice');
   await shot('oak-done');
 
-  // Out of the lab, across the yard, in at the Arena's door.
+  // A new game chooses its partner at the rail, so it is in the hall already:
+  // no lab door, no yard and no Arena door between the choice and the jump.
   for (let guard = 0; guard < 40 && !(await base(`b.sys.isActive() && b.ready && !b.leaving`)); guard += 1) {
     await wait(100);
   }
-  const inRoom = await base(`b.room?.id ?? null`);
-  if (inRoom) {
-    await walk(`[b.room.mat]`, 'the lab door');
-    await tap('ArrowDown');
-    await settleInto('base', 'the yard');
-    for (let guard = 0; guard < 200 && (await base(`b.room !== null && b.room !== undefined || !b.ready`)); guard += 1) {
-      await wait(100);
-    }
-    await wait(300);
-  }
-  await shot('yard');
-  await mash('The yard');
-  await walk(`b.doors.find((door) => door.id === 'raid-arena').tiles`, 'the Raid Arena door');
-  for (let guard = 0; guard < 100 && !(await active('arenaIntro')) && !(await base(`b.sys.isActive() && b.ready && b.room?.id === 'raid-arena'`)); guard += 1) {
-    await wait(100);
-  }
-  stage('The yard, to the Arena door');
-
-  if (await active('arenaIntro')) {
-    await wait(1500);
-    await shot('trailer');
-    say('the trailer is playing');
-    for (let guard = 0; guard < 400 && (await active('arenaIntro')); guard += 1) {
-      await tap('Space');
-      await wait(400);
-    }
-  }
-  for (let guard = 0; guard < 200 && !(await base(`b.sys.isActive() && b.ready && b.room?.id === 'raid-arena'`)); guard += 1) {
-    await wait(100);
-  }
-  await wait(500);
-  stage('The door and the trailer');
-  await shot('hall-from-the-door');
-  await mash('The hall');
 
   // Up the runner, and press at whatever stops them at the fence.
   await walk(`b.arenaRim.filter((tile) => tile.x === b.currentTile.x)`, 'the fence, straight ahead');
   await wait(200);
-  stage('The door to the rail');
+  stage('Up to the rail');
   await shot('at-the-rail');
   await tap('Space');
   const jumping = `Boolean(${GAME}.scene.getScene('base')?.jump)`;
@@ -262,14 +234,21 @@ try {
     await wait(300);
     await shot('looking-down');
     await mash('The rail');
-    for (let guard = 0; guard < 60 && !(await active('hub')); guard += 1) {
-      await wait(100);
+    if (await base(`Boolean(b.boxQuestion)`)) {
+      // A first raid asks once in the box, with the cursor on JUMP IN, and goes
+      // straight over with no card (`hub/firstRaid.ts`): somebody not reading presses on.
+      say(`asked: ${await questionLine()}`);
+      await tap('Space');
+    } else {
+      for (let guard = 0; guard < 60 && !(await active('hub')); guard += 1) {
+        await wait(100);
+      }
+      await wait(400);
+      await shot('the-card');
+      const card = await page.evaluate(`document.querySelector('#screens .pixel-ui')?.innerText ?? ''`);
+      say(`the card: ${card.replace(/\s+/g, ' ').trim().slice(0, 300)}`);
+      await tap('Space');
     }
-    await wait(400);
-    await shot('the-card');
-    const card = await page.evaluate(`document.querySelector('#screens .pixel-ui')?.innerText ?? ''`);
-    say(`the card: ${card.replace(/\s+/g, ' ').trim().slice(0, 300)}`);
-    await tap('Space');
   }
   stage('Looking down, the words and the card');
   // Everything from here is the game's own, and nobody has to do anything.
@@ -448,8 +427,8 @@ try {
     console.log(`  ${each.name.padEnd(38)} ${String(each.seconds).padStart(6)}s  ${String(each.presses).padStart(3)} presses`);
   }
   console.log(`  ${'Title to walking in the raid'.padEnd(38)} ${String(total.seconds).padStart(6)}s  ${String(total.presses).padStart(3)} presses`);
-  const fromArenaDoor = stages.filter((each) => !['Title to the lab', 'Choosing a partner', 'Oak after the choice', 'The yard, to the Arena door'].includes(each.name));
-  console.log(`  ${'Arena door to walking in the raid'.padEnd(38)} ${fromArenaDoor.reduce((sum, each) => sum + each.seconds, 0).toFixed(1).padStart(6)}s  ${String(fromArenaDoor.reduce((sum, each) => sum + each.presses, 0)).padStart(3)} presses`);
+  const fromTheChoice = stages.filter((each) => !['Title to the rail', 'Choosing a partner', 'Oak after the choice'].includes(each.name));
+  console.log(`  ${'The partner to walking in the raid'.padEnd(38)} ${fromTheChoice.reduce((sum, each) => sum + each.seconds, 0).toFixed(1).padStart(6)}s  ${String(fromTheChoice.reduce((sum, each) => sum + each.presses, 0)).padStart(3)} presses`);
   writeFileSync(`${out}/first-raid.json`, JSON.stringify({ total, stages, log }, null, 2));
 } catch (error) {
   failed = true;
