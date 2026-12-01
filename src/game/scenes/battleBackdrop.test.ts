@@ -5,6 +5,7 @@ import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH 
 import {
   DOUBLE_PLAYER_PLATFORM,
   FOE_PLATFORM,
+  OPEN_FIELD,
   PLAYER_GROUND,
   doubleBattleBackdrop,
   singleBattleBackdrop,
@@ -96,11 +97,21 @@ describe("the single battle's backdrop (the cynic's menu teardown, row 1)", () =
     return rim;
   };
 
-  it("stands the foe's platform and a copy of it under the player, rim and all", () => {
+  it("stands the foe's platform and a copy of it under the player, rim and all as far as the art goes", () => {
     const painted = rimCount(source, FOE_PLATFORM);
     expect(painted).toBeGreaterThan(150);
     expect(rimCount(single, SINGLE_FOE_PLATFORM)).toBe(painted);
-    expect(rimCount(single, SINGLE_PLAYER_PLATFORM)).toBe(painted);
+    // The player's copy runs on under the panel and past the art's foot, so
+    // its front rim is never drawn: every rim row the art has room for is.
+    let room = 0;
+    for (let y = FOE_PLATFORM.top; y <= FOE_PLATFORM.bottom; y += 1) {
+      for (let x = FOE_PLATFORM.left; x <= FOE_PLATFORM.right; x += 1) {
+        const landsAt = y + SINGLE_PLAYER_PLATFORM.top - FOE_PLATFORM.top;
+        room += landsAt < source.height && pixel(source, x, y) === RIM ? 1 : 0;
+      }
+    }
+    expect(room).toBeGreaterThan(100);
+    expect(rimCount(single, SINGLE_PLAYER_PLATFORM)).toBe(room);
   });
 
   it('leaves no rim anywhere else: the painted platform and ground are gone', () => {
@@ -117,14 +128,19 @@ describe("the single battle's backdrop (the cynic's menu teardown, row 1)", () =
 
   it("moves only the platform's grass with it, never a box of the field behind it", () => {
     // Over the copied rims, where only the tips of the grass stand, every
-    // pixel is either the platform's own grass or the field it was stood on:
-    // both copies go to rows nothing was painted out of.
+    // pixel is either the platform's own grass or the field it was stood on -
+    // the art's own, or where the player's ground was painted out, the open
+    // field it was painted out with.
+    const field = (x: number, y: number) =>
+      y >= PLAYER_GROUND.top && x <= PLAYER_GROUND.right
+        ? pixel(source, OPEN_FIELD.from + (x % OPEN_FIELD.span), y)
+        : pixel(source, x, y);
     let tips = 0;
     for (const at of [SINGLE_FOE_PLATFORM, SINGLE_PLAYER_PLATFORM]) {
       for (let y = at.top; y < at.top + FOE_PLATFORM.rimTop - FOE_PLATFORM.top; y += 1) {
         for (let x = at.left; x <= at.left + FOE_PLATFORM.right - FOE_PLATFORM.left; x += 1) {
           const colour = pixel(single, x, y);
-          if (colour !== pixel(source, x, y)) {
+          if (colour !== field(x, y)) {
             tips += 1;
             expect(PLATFORM_GRASS.has(colour)).toBe(true);
           }

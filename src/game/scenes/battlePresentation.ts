@@ -417,6 +417,8 @@ const DOUBLE_PLATE_WIDTH = 148;
 // four-pixel frame (#799) the bottom half of WATER was drawn under it.
 const DOUBLE_PLATE_HEIGHT = 48;
 const DOUBLE_PLATE_PITCH = 156;
+/** The first double-battle plate's left edge. */
+const DOUBLE_PLATE_LEFT = 4;
 /** The top band, clear of the field; and the bottom one, four pixels over the panel. */
 const DOUBLE_ENEMY_BAND_Y = 2;
 const DOUBLE_PLAYER_BAND_Y = BATTLE_PANEL.y - 4 - DOUBLE_PLATE_HEIGHT;
@@ -493,7 +495,7 @@ export const statusPlateLayout = (
     return side === 'player' ? SINGLE_PLAYER_PLATE : SINGLE_ENEMY_PLATE;
   }
   return {
-    x: 4 + slot * DOUBLE_PLATE_PITCH,
+    x: DOUBLE_PLATE_LEFT + slot * DOUBLE_PLATE_PITCH,
     y: side === 'enemy' ? DOUBLE_ENEMY_BAND_Y : DOUBLE_PLAYER_BAND_Y,
     width: DOUBLE_PLATE_WIDTH,
     height: DOUBLE_PLATE_HEIGHT,
@@ -524,6 +526,12 @@ export interface SpotLayout {
    * each species there by its own empty rows.
    */
   readonly ground: number;
+  /**
+   * The highest row a foe's picture may reach: the top of the screen in a
+   * single battle, the foot of the foe's plates in a double, so a foe that
+   * flies or floats is lifted only as far as it stays whole on the field.
+   */
+  readonly ceiling: number;
 }
 
 /** A battle picture is a 64x64 frame, drawn about its centre. */
@@ -544,28 +552,53 @@ const ENEMY_GROUND = 90;
  */
 const ENEMY_SCALE = 1.4;
 /**
- * Where a single battle's player stands: a little in front of the middle of
- * its own platform (`SINGLE_PLAYER_PLATFORM`, the art's rows 110 to 134 inside
- * its rim), its back picture's straight cut on the platform rather than under
- * the panel.
+ * Where a single battle's player stands: its back picture's straight cut one
+ * pixel under the panel's top edge, as FireRed stands it on its text box, with
+ * its platform (`SINGLE_PLAYER_PLATFORM`) running on under the panel behind
+ * it. FireRed draws every back picture cut flat across where the Pokemon's
+ * body goes on below the frame, so whatever shows under the cut reads as the
+ * Pokemon sunk into it: stood on the middle of its platform, a Wartortle was
+ * "halfway through the platform" (the captain, 1 Dec 2026). The one pixel
+ * under the edge is so no row of field shows between the cut and the panel,
+ * whichever way a pixel rounds.
  */
-const PLAYER_GROUND = 154;
+const PLAYER_GROUND = BATTLE_PANEL.y + 1;
 /**
  * The player's back picture, under the 1.55 it was stood on the panel at: at
- * 1.55 on its platform Gyarados, Lapras, Dratini's line and five more put
- * their heads through the foe's plate; at this only Gyarados touches it.
+ * 1.55 Gyarados, Lapras, Dratini's line and five more put their heads through
+ * the foe's plate.
  */
 const PLAYER_SCALE = 1.45;
 /** The top of the battle screen, which a foe lifted off its platform is never lifted past. */
-const FIELD_TOP = 1;
+const FIELD_TOP = 0;
 /** The middle of the player's platform, across. */
 const PLAYER_SPOT_X = 81;
+/** A double battle's player pair, larger than its foes and lower, nearer. */
+const DOUBLE_PLAYER_SCALE = 1.1;
+/**
+ * Where the second of the player's pair stands across: its whole frame over
+ * the first plate (4 to 152), whose paper its cut is hidden behind.
+ */
+const DOUBLE_PLAYER_SECOND_X = Math.floor(DOUBLE_PLATE_LEFT + DOUBLE_PLATE_WIDTH - (PIC_SIZE / 2) * DOUBLE_PLAYER_SCALE);
+/** And the first, far enough left of it to be seen beside it, its frame still on the plate. */
+const DOUBLE_PLAYER_FIRST_X = 54;
+/** A double battle's foes, smaller than a single battle's so two stand side by side. */
+const DOUBLE_ENEMY_SCALE = 0.9;
+/** The highest row a double battle's foe may reach: the foot of the foe's plates. */
+const DOUBLE_ENEMY_CEILING = DOUBLE_ENEMY_BAND_Y + DOUBLE_PLATE_HEIGHT;
+/**
+ * Where a double battle's first foe stands: low enough that the tallest
+ * picture there is, 64 rows, stands whole under its plate. The second stands
+ * a little lower, nearer the player.
+ */
+const DOUBLE_ENEMY_GROUND = Math.ceil(DOUBLE_ENEMY_CEILING + PIC_SIZE * DOUBLE_ENEMY_SCALE);
 
-const spotOn = (x: number, ground: number, scale: number): SpotLayout => ({
+const spotOn = (x: number, ground: number, scale: number, ceiling = FIELD_TOP): SpotLayout => ({
   x,
   y: ground - (PIC_SIZE / 2 - REFERENCE_PIC_OFFSET) * scale,
   scale,
   ground,
+  ceiling,
 });
 
 /**
@@ -576,14 +609,18 @@ const spotOn = (x: number, ground: number, scale: number): SpotLayout => ({
  * Bulbasaur (sixteen empty rows) stood on the far rim of its platform.
  */
 export const seatedSpriteY = (spot: SpotLayout, side: 'player' | 'enemy', dexId: number): number => {
-  const [front, back, elevation] = BATTLE_PIC_COORDS[dexId] ?? [REFERENCE_PIC_OFFSET, REFERENCE_PIC_OFFSET, 0];
+  const [front, back, elevation, head] = BATTLE_PIC_COORDS[dexId] ?? [REFERENCE_PIC_OFFSET, REFERENCE_PIC_OFFSET, 0, REFERENCE_PIC_OFFSET];
   const empty = side === 'player' ? back : front;
-  // FireRed centres a picture in its frame, so a front picture has as many
-  // empty rows over its head as under its feet: lifted by its whole elevation,
-  // a Dragonite or an Aerodactyl on a platform this near the top of the screen
-  // lost its wings off it, so it is lifted only as far as the screen allows.
-  const room = (spot.ground - FIELD_TOP) / spot.scale - PIC_SIZE + 2 * front;
-  const lift = side === 'player' ? 0 : Math.max(0, Math.min(elevation, room));
+  // Lifted by its whole elevation, a Dragonite or an Aerodactyl on a platform
+  // this near the top of the screen lost its wings off it, and in a double a
+  // Gyarados or an Articuno its head under the foe's plates, so a foe is
+  // lifted only as far as its spot's ceiling allows - by the empty rows its
+  // own picture has over its head, which FireRed does not always centre
+  // (Moltres has none over it and six under it).
+  const room = (spot.ground - spot.ceiling) / spot.scale - PIC_SIZE + front + head;
+  // In whole rows of the picture, as FireRed's elevation is, so a head that
+  // only just fits is never a hair over its ceiling.
+  const lift = side === 'player' ? 0 : Math.max(0, Math.min(elevation, Math.floor(room)));
   return spot.ground - (PIC_SIZE / 2 - empty + lift) * spot.scale;
 };
 
@@ -596,7 +633,7 @@ export const seatedSpriteY = (spot: SpotLayout, side: 'player' | 'enemy', dexId:
  * under it; one that flies or floats is lifted off the line by its elevation.
  */
 export const frontPicSeat = (dexId: number): { readonly drop: number; readonly head: number } => {
-  const [front, , elevation] = BATTLE_PIC_COORDS[dexId] ?? [REFERENCE_PIC_OFFSET, REFERENCE_PIC_OFFSET, 0];
+  const [front, , elevation] = BATTLE_PIC_COORDS[dexId] ?? [REFERENCE_PIC_OFFSET, REFERENCE_PIC_OFFSET, 0, REFERENCE_PIC_OFFSET];
   return { drop: front - elevation, head: Math.max(0, 2 * front - elevation) };
 };
 
@@ -612,25 +649,33 @@ export const combatantSpot = (
   unitCount: number,
 ): SpotLayout => {
   if (unitCount < 2) {
-    // Each on its own platform, the whole of both pictures above the panel.
-    // The player's back picture used to stand on the top of the panel, as
-    // FireRed's stands on its text box, and with no platform under it that
-    // read as a Pokemon cut in half (the cynic's menu teardown, row 1).
+    // Each on its own platform: the foe's feet on its platform's back rim,
+    // the player's cut on the panel's edge with its platform behind it. With
+    // no platform under it at all the player's picture read as a Pokemon cut
+    // in half (the cynic's menu teardown, row 1); with the whole platform
+    // under it, as sunk into it (the captain, 1 Dec 2026).
     return side === 'player' ? spotOn(PLAYER_SPOT_X, PLAYER_GROUND, PLAYER_SCALE) : spotOn(245, ENEMY_GROUND, ENEMY_SCALE);
   }
-  // Inside the 80 pixels of field between the two plate rows. A 64-pixel sprite
+  // Inside the 72 pixels of field between the two plate rows. A 64-pixel sprite
   // at the single battle's 1.45 is 93 tall and two of them will not go, so both
   // pairs are smaller - and the player's pair is drawn larger and lower than the
-  // foe's, which is the only depth cue a field this shallow has room for.
+  // foe's, which is the only depth cue a field this shallow has room for. The
+  // foe's pair stands on its platform's middle, low enough that the tallest
+  // picture there is (Gyarados, 64 rows at 0.9) stays under the foe's plates:
+  // stood on its back rim, 64 kinds put their heads under them.
   if (side === 'enemy') {
-    return slot === 0 ? spotOn(202, 94, 0.9) : spotOn(264, 104, 0.9);
+    return spotOn(slot === 0 ? 202 : 264, slot === 0 ? DOUBLE_ENEMY_GROUND : DOUBLE_ENEMY_GROUND + 7, DOUBLE_ENEMY_SCALE, DOUBLE_ENEMY_CEILING);
   }
   // The player's two back pictures stand on the top of their plate row, which
   // is drawn over them, as FireRed's stand on its text box: a back picture
   // ends in a straight cut where the Pokemon's body goes on below the frame,
   // and stood above the plates both cuts hung in mid-air (the gyms playtest of
-  // 14 Nov 2026, every badge fight being two on two).
-  return spotOn(slot === 0 ? 58 : 128, DOUBLE_PLAYER_GROUND, 1.1);
+  // 14 Nov 2026, every badge fight being two on two). Both stand over the
+  // first plate's paper, the second overlapping the first a little as
+  // FireRed's pair do: at 128 the second's frame ran past that plate's right
+  // edge, and a Charizard's or a Blastoise's cut hung in the gap between the
+  // two plates.
+  return spotOn(slot === 0 ? DOUBLE_PLAYER_FIRST_X : DOUBLE_PLAYER_SECOND_X, DOUBLE_PLAYER_GROUND, DOUBLE_PLAYER_SCALE);
 };
 
 /**

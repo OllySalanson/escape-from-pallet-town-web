@@ -4759,3 +4759,156 @@ describe("a double battle asks each of the player's two what it will do", () => 
     expect(right.setY.mock.calls.at(-1)![0]).toBe(lifted + 1);
   });
 });
+
+/**
+ * Every motion a Pokémon's picture makes in a fight - sliding in, lunging,
+ * blinking under a blow, fainting, the double battle's bob - ends where its
+ * picture belongs, by each species' own seat (`seatedSpriteY`): "these
+ * animation bugs of the Pokemon. They can't be wrong" (the captain, 1 Dec
+ * 2026). Where that seat stands each species against its platform, its plate
+ * and the panel is `battleSpritePlacement.test.ts`; this is that every motion
+ * comes back to it, for the species whose seats are the hardest - a back
+ * picture cut through its shell (Wartortle), a floater (Geodude), the tallest
+ * (Gyarados), a flier with no room over its head (Moltres) and the smallest
+ * (Diglett).
+ */
+describe("where a Pokémon's picture comes to rest after every motion (the captain's Wartortle, 1 Dec 2026)", () => {
+  const species = (name: string) => getSpeciesById(name)!;
+  type Standing = ReturnType<typeof standingSprite> & { setDepth(): Standing; setY(y: number): Standing };
+  const seatOf = (side: 'player' | 'enemy', slot: number, unitCount: number, dexId: number) => {
+    const spot = combatantSpot(side, slot, unitCount);
+    return { x: spot.x, y: seatedSpriteY(spot, side, dexId), alpha: 1, tinted: false };
+  };
+  const restingOf = (sprite: Standing) => ({ x: sprite.x, y: sprite.y, alpha: sprite.alpha, tinted: sprite.tinted });
+  const standing = (x: number, y: number): Standing => {
+    const sprite = standingSprite('player') as Standing;
+    sprite.x = x;
+    sprite.y = y;
+    sprite.setDepth = () => sprite;
+    sprite.setY = (to: number) => ((sprite.y = to), sprite);
+    return sprite;
+  };
+
+  const fightOf = (unitCount: 1 | 2, players: readonly string[], foes: readonly string[]) => {
+    const party = new PokemonParty(players.map((name) => new Pokemon(species(name), 30)));
+    const foeParty = foes.map((name) => new Pokemon(species(name), 30));
+    const harness = createBattleSceneHarness(
+      unitCount === 2 ? { double: true, party, trainerParty: foeParty } : { party, wild: foeParty[0] },
+    );
+    const clock = createFakeClock();
+    const sprites = new Map<string, Standing>();
+    const scene = harness.scene as unknown as {
+      add: { image: unknown };
+      drawCombatants(): void;
+      advanceSlides(): void;
+      presentCombatEvent(event: unknown): void;
+      bobChooser(now: number): void;
+      mode: string;
+      choosingSlot: number;
+    };
+    Object.assign(scene as object, { tweens: clock.tweens, time: clock.time, sprites, slides: undefined });
+    // The entrance builds the sprites itself, off the field, and slides them on.
+    scene.add.image = vi.fn((x: number, y: number) => standing(x, y));
+    return { scene, clock, sprites, harness };
+  };
+  const slotsOf = (unitCount: number) =>
+    (['player', 'enemy'] as const).flatMap((side) => Array.from({ length: unitCount }, (_, slot) => ({ side, slot })));
+  const dexOf = (name: string) => species(name).dexId;
+
+  const pairs = [
+    ['wartortle', 'geodude'],
+    ['gyarados', 'moltres'],
+    ['diglett', 'gyarados'],
+  ] as const;
+
+  it.each(pairs)('slides %s and %s in from off the screen and stands each on its seat, in a single battle', (mine, theirs) => {
+    const { scene, clock, sprites } = fightOf(1, [mine], [theirs]);
+    scene.drawCombatants();
+    for (const [key, sprite] of sprites) {
+      // In from past the screen's edge, already at its seat's height.
+      expect(sprite.x < 0 || sprite.x > 320).toBe(true);
+      const side = key.startsWith('player') ? 'player' : 'enemy';
+      expect(sprite.y).toBe(seatOf(side, 0, 1, dexOf(side === 'player' ? mine : theirs)).y);
+    }
+    for (let frame = 0; frame < 90; frame += 1) {
+      clock.advance(16);
+      scene.advanceSlides();
+    }
+    expect(restingOf(sprites.get('player0')!)).toEqual(seatOf('player', 0, 1, dexOf(mine)));
+    expect(restingOf(sprites.get('enemy0')!)).toEqual(seatOf('enemy', 0, 1, dexOf(theirs)));
+  });
+
+  it.each(pairs)('slides two %s and two %s onto their seats in a double battle', (mine, theirs) => {
+    const { scene, clock, sprites } = fightOf(2, [mine, mine], [theirs, theirs]);
+    scene.drawCombatants();
+    for (let frame = 0; frame < 120; frame += 1) {
+      clock.advance(16);
+      scene.advanceSlides();
+    }
+    for (const { side, slot } of slotsOf(2)) {
+      expect(restingOf(sprites.get(`${side}${slot}`)!)).toEqual(seatOf(side, slot, 2, dexOf(side === 'player' ? mine : theirs)));
+    }
+  });
+
+  it.each(pairs)('brings %s and %s home from a lunge and a blink, both ways', (mine, theirs) => {
+    const { scene, clock, sprites } = fightOf(1, [mine], [theirs]);
+    sprites.set('player0', standing(seatOf('player', 0, 1, dexOf(mine)).x, seatOf('player', 0, 1, dexOf(mine)).y));
+    sprites.set('enemy0', standing(seatOf('enemy', 0, 1, dexOf(theirs)).x, seatOf('enemy', 0, 1, dexOf(theirs)).y));
+    scene.presentCombatEvent({ type: 'used-move', user: 'player', move: 'Tackle', target: 'enemy', damage: 3 });
+    clock.advance(200);
+    // Mid-lunge it is off its seat, across and never up or down.
+    expect(sprites.get('player0')!.x).not.toBe(seatOf('player', 0, 1, dexOf(mine)).x);
+    expect(sprites.get('player0')!.y).toBe(seatOf('player', 0, 1, dexOf(mine)).y);
+    clock.advance(1500);
+    scene.presentCombatEvent({ type: 'used-move', user: 'enemy', move: 'Tackle', target: 'player', damage: 3 });
+    clock.advance(1500);
+    expect(restingOf(sprites.get('player0')!)).toEqual(seatOf('player', 0, 1, dexOf(mine)));
+    expect(restingOf(sprites.get('enemy0')!)).toEqual(seatOf('enemy', 0, 1, dexOf(theirs)));
+  });
+
+  it.each(pairs)('faints %s and %s straight down off their seats, out of sight, from the seat whatever was moving them', (mine, theirs) => {
+    const { scene, clock, sprites } = fightOf(1, [mine], [theirs]);
+    for (const side of ['player', 'enemy'] as const) {
+      const seat = seatOf(side, 0, 1, dexOf(side === 'player' ? mine : theirs));
+      sprites.set(`${side}0`, standing(seat.x, seat.y));
+    }
+    // A lunge still moving the foe when it falls: the fall starts from its seat.
+    scene.presentCombatEvent({ type: 'used-move', user: 'enemy', move: 'Tackle', target: 'player', damage: 3 });
+    clock.advance(100);
+    for (const side of ['enemy', 'player'] as const) {
+      scene.presentCombatEvent({ type: 'fainted', user: side });
+    }
+    clock.advance(1500);
+    for (const side of ['player', 'enemy'] as const) {
+      const seat = seatOf(side, 0, 1, dexOf(side === 'player' ? mine : theirs));
+      const sprite = sprites.get(`${side}0`)!;
+      expect(sprite.x).toBe(seat.x);
+      expect(sprite.y).toBeGreaterThan(seat.y);
+      expect(sprite.alpha).toBe(0);
+    }
+  });
+
+  it('bobs the one of a double battle’s pair being asked by a pixel, and stands it back on its seat once it has answered', () => {
+    const { scene, sprites } = fightOf(2, ['wartortle', 'gyarados'], ['geodude', 'moltres']);
+    const players = [dexOf('wartortle'), dexOf('gyarados')];
+    players.forEach((dexId, slot) => {
+      const seat = seatOf('player', slot, 2, dexId);
+      sprites.set(`player${slot}`, standing(seat.x, seat.y));
+    });
+    scene.mode = 'main';
+    scene.choosingSlot = 0;
+    const heights = new Set<number>();
+    for (let now = 0; now < 1200; now += 50) {
+      scene.bobChooser(now);
+      heights.add(sprites.get('player0')!.y - seatOf('player', 0, 2, players[0]).y);
+    }
+    expect([...heights].every((lift) => Math.abs(lift) <= 1)).toBe(true);
+    expect(heights.size).toBeGreaterThan(1);
+    scene.choosingSlot = 1;
+    scene.bobChooser(1250);
+    expect(restingOf(sprites.get('player0')!)).toEqual(seatOf('player', 0, 2, players[0]));
+    scene.mode = 'events';
+    scene.bobChooser(1300);
+    expect(restingOf(sprites.get('player1')!)).toEqual(seatOf('player', 1, 2, players[1]));
+  });
+});
