@@ -16,6 +16,7 @@ import {
   getWalkFrames,
 } from '../playerFrames';
 import { SPECIES_BY_ID } from '../pokemon/species';
+import { pokemonSpritePath, pokemonTextureKey } from '../pokemon/pokemonSprites';
 import {
   CHARACTER_DESIGN_IDS,
   CHARACTER_DESIGN_SHEET_COLUMNS,
@@ -168,15 +169,13 @@ export class BootScene extends Phaser.Scene {
     // Squirtle shipped as a dimensionless SVG that rasterised to a 150x150
     // block and covered the battle screen, so there is deliberately no escape
     // hatch here: new art must match, and `spriteAssets.test.ts` enforces it.
+    // Named by the battle's own functions, so what is loaded is what is drawn;
+    // one that fails to arrive is asked for again by the fight that needs it
+    // (`pokemon/battleTextures.ts`).
     for (const species of Object.values(SPECIES_BY_ID)) {
-      this.load.image(
-        `pokemon-front-${species.dexId}`,
-        publicAssetUrl(`assets/pokemon/front/${species.dexId}.png`),
-      );
-      this.load.image(
-        `pokemon-back-${species.dexId}`,
-        publicAssetUrl(`assets/pokemon/back/${species.dexId}.png`),
-      );
+      for (const side of ['front', 'back'] as const) {
+        this.load.image(pokemonTextureKey(side, species.dexId), publicAssetUrl(pokemonSpritePath(side, species.dexId)));
+      }
     }
     // FireRed's gold stars, for the sparkle a shiny lands with. A shiny's own
     // colours are fetched by the fight that meets one (`BattleScene.preload`).

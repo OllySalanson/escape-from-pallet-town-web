@@ -72,7 +72,7 @@ import { buildDefeatSequence } from '../run/defeatSequence';
 import type { ExtractionReport } from '../run/extractionReport';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
-import { BattleScene, CATCH_SHAKE_LINE_MS } from './BattleScene';
+import { BattleScene, CATCH_SHAKE_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
 import { combatantSpot, partySlotLayout, PARTY_SLOT, seatedSpriteY } from './battlePresentation';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { audioManager } from '../audio/AudioManager';
@@ -294,6 +294,8 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
   }
 
   Object.assign(scene as object, {
+    // Every ordinary picture arrived as the game booted; no shiny's has.
+    textures: { exists: (key: string) => !key.includes('shiny'), addImage: vi.fn(), get: vi.fn() },
     add: {
       // The party screen - the target picker for an item as well as the switch
       // menu - is built inside a container, so the harness has to hold one.
@@ -3936,11 +3938,96 @@ describe('BattleScene shiny Pokemon', () => {
     Object.assign(sprite, { active: true });
 
     arrived = true;
-    (scene as unknown as { recolourShinies(): void }).recolourShinies();
+    Object.assign(sprite, { texture: { key: 'pokemon-front-1' } });
+    const playerDexId = (scene as unknown as { displayed: Map<string, Pokemon> }).displayed.get('player0')!.base.dexId;
+    Object.assign(player, { active: true, texture: { key: `pokemon-back-${playerDexId}` } });
+    (scene as unknown as { redrawArrivals(): void }).redrawArrivals();
 
     expect(sprite.setTexture).toHaveBeenLastCalledWith('pokemon-shiny-front-1');
     // The player's own Pokemon is not shiny and is left as it stands.
     expect(player.setTexture).not.toHaveBeenCalled();
+  });
+
+  // The captain's LORELEI fight (1 Dec 2026): SHELLDER's front picture had
+  // failed to download as the game booted, and the fight drew Phaser's
+  // missing-texture square - a black box with a green line across it - where
+  // SHELLDER stood. A picture that is not there is asked for again, and the
+  // Pokemon is drawn from it once it comes.
+  it('asks again for a picture the boot never got, and draws the Pokemon from it when it comes', async () => {
+    const { scene } = createBattleSceneHarness();
+    const have = new Set<string>();
+    const fetched: string[] = [];
+    const image = { width: 64, height: 64 } as HTMLImageElement;
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null;
+        set src(url: string) {
+          fetched.push(url);
+          queueMicrotask(() => {
+            Object.assign(image, { src: url });
+            this.onload?.();
+          });
+        }
+      },
+    );
+    try {
+      Object.assign(scene as object, {
+        textures: { exists: (key: string) => have.has(key), addImage: (key: string) => have.add(key), get: vi.fn() },
+      });
+      const sprite = (scene as unknown as { sprites: Map<string, ReturnType<typeof spriteStub>> }).sprites.get('enemy0')!;
+      Object.assign(sprite, { active: true });
+
+      land(scene, new Pokemon(BULBASAUR, 10));
+
+      // Never the missing-texture square: unseen, for the moment it takes.
+      expect(sprite.setTexture).toHaveBeenLastCalledWith(UNSEEN_TEXTURE);
+      expect(fetched.some((url) => url.endsWith('assets/pokemon/front/1.png'))).toBe(true);
+
+      Object.assign(sprite, { texture: { key: UNSEEN_TEXTURE } });
+      await vi.waitFor(() => expect(sprite.setTexture).toHaveBeenLastCalledWith('pokemon-front-1'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('asks again while the fight lasts when the line is still down', async () => {
+    const { scene } = createBattleSceneHarness();
+    const have = new Set<string>();
+    let lineUp = false;
+    const asks: string[] = [];
+    vi.stubGlobal(
+      'Image',
+      class {
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        set src(url: string) {
+          asks.push(url);
+          queueMicrotask(() => (lineUp ? this.onload?.() : this.onerror?.()));
+        }
+      },
+    );
+    const later: (() => void)[] = [];
+    try {
+      Object.assign(scene as object, {
+        textures: { exists: (key: string) => have.has(key), addImage: (key: string) => have.add(key), get: vi.fn() },
+        time: { now: 0, delayedCall: (_ms: number, callback: () => void) => later.push(callback) },
+      });
+      const sprite = (scene as unknown as { sprites: Map<string, ReturnType<typeof spriteStub>> }).sprites.get('enemy0')!;
+      Object.assign(sprite, { active: true, texture: { key: UNSEEN_TEXTURE } });
+
+      land(scene, new Pokemon(getSpeciesById('shellder')!, 13));
+      await vi.waitFor(() => expect(later).toHaveLength(1));
+      expect(sprite.setTexture).toHaveBeenLastCalledWith(UNSEEN_TEXTURE);
+
+      lineUp = true;
+      later.shift()!();
+
+      await vi.waitFor(() => expect(sprite.setTexture).toHaveBeenLastCalledWith('pokemon-front-90'));
+      expect(asks.filter((url) => url.endsWith('assets/pokemon/front/90.png'))).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

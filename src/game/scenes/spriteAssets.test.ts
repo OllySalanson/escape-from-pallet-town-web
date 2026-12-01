@@ -1,5 +1,6 @@
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { battleTexturesFor } from '../pokemon/battleTextures';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { SPECIES_BY_ID } from '../pokemon/species';
 
@@ -51,10 +52,29 @@ describe('Pokemon sprite assets', () => {
   it('loads sprites by dex id with no per-species file-format exception', async () => {
     const source = await readFile(new URL('./BootScene.ts', import.meta.url), 'utf8');
 
-    expect(source).toContain('publicAssetUrl(`assets/pokemon/front/${species.dexId}.png`)');
-    expect(source).toContain('publicAssetUrl(`assets/pokemon/back/${species.dexId}.png`)');
+    expect(source).toContain('for (const side of [\'front\', \'back\'] as const)');
+    expect(source).toContain(
+      'this.load.image(pokemonTextureKey(side, species.dexId), publicAssetUrl(pokemonSpritePath(side, species.dexId)))',
+    );
     expect(source).not.toMatch(/dexId === \d/);
     expect(source).not.toContain('svg');
+  });
+
+  // The captain's LORELEI fight (1 Dec 2026): SHELLDER was a black square with
+  // a green line across it, Phaser's missing texture. Every picture a fight can
+  // ask for - each side of every species, in either colours - is a file there.
+  it('has a file for every battle picture any fight can ask for', async () => {
+    const missing: string[] = [];
+    for (const species of Object.values(SPECIES_BY_ID)) {
+      for (const shiny of [false, true]) {
+        for (const { path } of battleTexturesFor([{ shiny, base: species }])) {
+          if (!(await stat(new URL(`../../../public/${path}`, import.meta.url)).catch(() => null))) {
+            missing.push(`${species.name}: ${path}`);
+          }
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it('draws menu portraits from the same PNGs, so no screen requests a deleted file', async () => {
