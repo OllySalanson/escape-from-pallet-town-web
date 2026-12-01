@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import type { GridPosition } from '../movement/gridMovement';
+import { BANK_MISSIONS } from './bankMissions';
+import { getBaseMapFor } from './baseMap';
+import { doorAt, doorNamed } from './doors';
+import { cloudBankIndexAt, isUnderCloud } from './harbourCloud';
+import {
+  JOY_HOME,
+  OAK_GOES_BACK,
+  joyGoesHome,
+  joyHealed,
+  joySeesToIt,
+  oakAsksJoy,
+  oakEscortDue,
+  oakTakesYou,
+  planEscort,
+  straightestPath,
+} from './oakEscort';
+
+const same = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
+const neighbours = (a: GridPosition, b: GridPosition): boolean => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+
+/** How many times a walk changes direction. */
+function turns(path: readonly GridPosition[]): number {
+  let count = 0;
+  for (let index = 2; index < path.length; index += 1) {
+    const before = { x: path[index - 1].x - path[index - 2].x, y: path[index - 1].y - path[index - 2].y };
+    const after = { x: path[index].x - path[index - 1].x, y: path[index].y - path[index - 1].y };
+    if (before.x !== after.x || before.y !== after.y) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+describe('when Oak takes the player to Joy', () => {
+  it('is due once a raid has been come home from and nobody has watched a bank lift', () => {
+    expect(oakEscortDue({})).toBe(false);
+    expect(oakEscortDue({ cloudEarned: 1 })).toBe(true);
+    expect(oakEscortDue({ cloudEarned: 2, cloudLifted: 0 })).toBe(true);
+    expect(oakEscortDue({ cloudEarned: 1, cloudLifted: 1 })).toBe(false);
+    expect(oakEscortDue({ cloudEarned: 3, cloudLifted: 1 })).toBe(false);
+  });
+
+  it('is Joy at the square: the first bank of cloud is hers, and she goes home through her own door', () => {
+    const [first] = BANK_MISSIONS;
+    expect(first.bank).toBe('square');
+    expect(first.errand.name).toBe('Nurse Joy');
+    // The door she goes home through is the one to the room she gives from.
+    expect(doorNamed(JOY_HOME)?.screen).toBe(first.errand.giver);
+  });
+});
+
+describe('the walk to Joy, on the harbour as it stands after the first raid', () => {
+  const map = getBaseMapFor({ workshopUpgrades: [] });
+  const [square] = BANK_MISSIONS;
+  const arena = doorNamed('raid-arena')!;
+  const outside = arena.returnTo;
+  const blocked = (tile: GridPosition): boolean =>
+    (map.collision[tile.y]?.[tile.x] ?? true) || isUnderCloud(tile, 0) || doorAt(tile) !== undefined || same(tile, square.shore) || same(tile, outside);
+  const tall = (tile: GridPosition): boolean =>
+    (map.layers.canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (map.layers.brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+  const oakFrom = { x: outside.x, y: outside.y + 1 };
+  const plan = planEscort(outside, oakFrom, square.shore, square.facing, blocked, tall);
+
+  it('has a way down the avenue to her', () => {
+    expect(plan).not.toBeNull();
+  });
+
+  it('walks both of them a tile at a time over open ground, never onto the same tile', () => {
+    const { oak, player } = plan!;
+    expect(oak[0]).toEqual(oakFrom);
+    for (const [walk, from] of [
+      [oak.slice(1), oak[0]],
+      [player, outside],
+    ] as const) {
+      [from, ...walk].slice(1).forEach((tile, index) => {
+        expect(neighbours([from, ...walk][index], tile), JSON.stringify(tile)).toBe(true);
+        expect(blocked(tile), JSON.stringify(tile)).toBe(false);
+      });
+    }
+    // Beside him, a pace behind: no tile of his walk is one of theirs.
+    expect(player.some((tile) => oak.some((step) => same(step, tile)))).toBe(false);
+  });
+
+  it('stands them in a line before her on her open side: the player, their partner at their heel, and Oak', () => {
+    const { oak, player, front, beside, aside } = plan!;
+    expect(neighbours(front, square.shore)).toBe(true);
+    expect(cloudBankIndexAt(front)).toBeNull();
+    // She looks out over the square; they come to her from behind, down the avenue.
+    expect(front).toEqual({ x: square.shore.x, y: square.shore.y - 1 });
+    expect(player[player.length - 1]).toEqual(front);
+    expect(player[player.length - 2]).toEqual(beside);
+    expect(oak[oak.length - 1]).toEqual(aside);
+    expect([beside.y, aside.y]).toEqual([front.y, front.y]);
+    expect(beside.x - front.x).toBe(aside.x - beside.x);
+    expect(Math.abs(beside.x - front.x)).toBe(1);
+  });
+
+  it('stops nobody where a fire bowl or a crown would hide them', () => {
+    const { front, beside, aside } = plan!;
+    for (const tile of [front, beside, aside]) {
+      expect(tall(tile), JSON.stringify(tile)).toBe(false);
+    }
+    // The fire bowl beside her hides the tile behind it, so the line runs the other way.
+    expect(tall({ x: square.shore.x - 1, y: square.shore.y - 1 })).toBe(true);
+  });
+
+  it('has Oak walk straight down the carpet, and the player turn no more than they must', () => {
+    expect(turns(plan!.oak)).toBe(0);
+    expect(turns([outside, ...plan!.player])).toBeLessThanOrEqual(2);
+  });
+
+  it('finds no way when somebody stands on every tile before her', () => {
+    const crowded = (tile: GridPosition): boolean =>
+      blocked(tile) || Math.abs(tile.x - square.shore.x) + Math.abs(tile.y - square.shore.y) === 1;
+    expect(planEscort(outside, oakFrom, square.shore, square.facing, crowded, tall)).toBeNull();
+  });
+});
+
+describe('the straightest walk between two tiles', () => {
+  const open = (tile: GridPosition): boolean => tile.x < 0 || tile.y < 0 || tile.x > 9 || tile.y > 9;
+
+  it('goes straight on for as long as it can: one turn, not a staircase', () => {
+    const path = straightestPath({ x: 0, y: 0 }, 'down', { x: 5, y: 5 }, open)!;
+    expect(path).toHaveLength(11);
+    expect(turns(path)).toBe(1);
+    expect(path[1]).toEqual({ x: 0, y: 1 });
+  });
+
+  it('starts the way it is facing, when that way is as short', () => {
+    const path = straightestPath({ x: 0, y: 0 }, 'right', { x: 5, y: 5 }, open)!;
+    expect(path[1]).toEqual({ x: 1, y: 0 });
+    expect(turns(path)).toBe(1);
+  });
+
+  it('goes round a wall, and says when there is no way at all', () => {
+    const wall = (tile: GridPosition): boolean => open(tile) || (tile.x === 3 && tile.y < 9);
+    const round = straightestPath({ x: 0, y: 0 }, 'right', { x: 6, y: 0 }, wall)!;
+    expect(round.every((tile) => !wall(tile))).toBe(true);
+    expect(round[round.length - 1]).toEqual({ x: 6, y: 0 });
+    const shut = (tile: GridPosition): boolean => open(tile) || tile.x === 3;
+    expect(straightestPath({ x: 0, y: 0 }, 'right', { x: 6, y: 0 }, shut)).toBeNull();
+  });
+});
+
+describe('what is said on the way', () => {
+  // FireRed's longest nickname.
+  const longest = 'MMMMMMMMMM';
+
+  it('fits every line in one box of two rows, with the longest name a partner can have', () => {
+    for (const line of [
+      oakTakesYou(longest),
+      oakAsksJoy(longest),
+      joySeesToIt(longest, true),
+      joySeesToIt(longest, false),
+      joyHealed(true),
+      joyHealed(false),
+      joyGoesHome(true),
+      joyGoesHome(false),
+      OAK_GOES_BACK,
+    ]) {
+      expect(line.length, line).toBeLessThanOrEqual(72);
+    }
+  });
+
+  it('says who is talking while two are, as BLUE is told from Oak at the rail', () => {
+    expect(oakAsksJoy('CHARMANDER')).toBe('OAK: "JOY! CHARMANDER\'s had quite a day."');
+    expect(joySeesToIt('CHARMANDER', true)).toBe('JOY: "Leave CHARMANDER with me!"');
+    expect(joyHealed(true)).toBe('JOY: "We\'ve restored your POKéMON to full health."');
+    // Alone with the player, Joy is the only one talking.
+    expect(joyHealed(false)).toBe("We've restored your POKéMON to full health.");
+  });
+});

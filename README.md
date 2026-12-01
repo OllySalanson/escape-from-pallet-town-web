@@ -207,7 +207,9 @@ It starts out mostly cloud, mind. The same cloud that hides the unwalked vale at
 pit lies over the town, and only the colosseum and its avenue stand out of it, with a red roof, a
 smoking chimney and two ship's funnels poking up through the top. Every raid you come home from,
 the pit breathes a bank of it back in - it pours up the avenue like a river and down the hole - and
-that bit of town wakes up: the square first, with Joy's and your own front door, then the docks,
+that bit of town wakes up: the square first, with Joy's and your own front door (home from your
+first raid, Oak marches you down the avenue to Joy at the cloud's edge, and her patching up your
+partner is what does it), then the docks,
 the quay where Oak and Brock live (Oak waits at the rail till then, and isn't shy about it), the
 green, the long pier, the Battle Arena, the Game Corner, and finally the whole bay. Somebody waits at
 the edge of each bit still under cloud, thinking very hard about something they left out in the vale -

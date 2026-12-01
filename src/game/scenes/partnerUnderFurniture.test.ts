@@ -79,6 +79,7 @@ function houseWithPartnerAt(tile: GridPosition) {
     facing: 'left',
     worldLabels: [],
     partner,
+    walkers: [],
     drawMap: () => undefined,
     drawFurniture: () => undefined,
     createRoomCaptions: () => undefined,

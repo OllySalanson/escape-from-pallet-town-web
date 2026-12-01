@@ -121,4 +121,24 @@ describe('THE HARBOUR’s cloud in a save', () => {
     expect(woken.reviveWhileTheCenterIsShut()).toBe(false);
     expect(woken.load()!.stash.listPokemon().every((stored) => stored.pokemon.currentHp === 0)).toBe(true);
   });
+
+  it('has Joy heal the whole team at the cloud\'s edge, hurt or fainted, for nothing (`base/oakEscort.ts`)', () => {
+    const battered = {
+      ...misty,
+      raidProgress: { ...misty.raidProgress, cloudEarned: 1 },
+      stash: {
+        ...misty.stash,
+        pokemon: misty.stash.pokemon.map((stored, index) => ({
+          ...stored,
+          pokemon: { ...stored.pokemon, currentHp: index === 0 ? 0 : 1, primaryStatus: index === 1 ? 'poison' : stored.pokemon.primaryStatus },
+        })),
+      },
+    };
+    const saves = loaded(battered);
+    const money = saves.load()!.stash.itemCount('money');
+    expect(saves.healAtTheShore()).toBe(true);
+    const game = saves.load()!;
+    expect(game.stash.listPokemon().every((stored) => stored.pokemon.currentHp === stored.pokemon.maxHp && stored.pokemon.primaryStatus === null)).toBe(true);
+    expect(game.stash.itemCount('money')).toBe(money);
+  });
 });

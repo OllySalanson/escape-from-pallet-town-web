@@ -572,6 +572,13 @@ export const SOUND_EFFECTS = {
     // The winner's run, then held high and sounded twice: a record.
     tones: [...run([523, 659, 784, 1047], 0.07, 0.07, 0.065), sq(1319, 0.14, 0.07, 0.3), sq(1568, 0.34, 0.075, 0.46), tri(392, 0.5, 0.05, 0.3)],
   },
+  joyHeals: {
+    channel: 'fanfare',
+    moment: "Nurse Joy heals the team at the cloud's edge, home from the first raid (`base/oakEscort.ts`)",
+    // Four soft chimes, one for each time the partner shines white, and a warm
+    // chord under the last: the Center's machine, played out of doors.
+    tones: [...run([659, 784, 988, 1319], 0.1, 0.05, 0.22, 'triangle'), tri(659, 0.3, 0.04, 0.66), tri(988, 0.3, 0.04, 0.66)],
+  },
   raceLost: {
     channel: 'world',
     moment: 'Over the line behind the racer',

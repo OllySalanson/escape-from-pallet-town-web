@@ -1862,6 +1862,25 @@ export class SaveManager {
   }
 
   /**
+   * Nurse Joy at the cloud's edge, as Oak brings the player home from their
+   * first raid (`base/oakEscort.ts`): everybody at base mended, fainted or
+   * not, for nothing - her welcome, before her Center is even out of the
+   * cloud. True when the save was written.
+   */
+  public healAtTheShore(): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    const away = awayOnRaid(game);
+    game.stash
+      .listPokemon()
+      .filter((stored) => !away.has(stored.id))
+      .forEach((stored) => game.stash.recoverPokemon(stored.id));
+    return this.save(game);
+  }
+
+  /**
    * Remembers rumours as heard (`../world/rumours.ts`), so the cork board and
    * the telescope can show them. Nothing is written when nothing is new.
    */
