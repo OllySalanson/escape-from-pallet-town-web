@@ -18,6 +18,19 @@ Counted by `tools/playtest/firstRaid.mjs`, which plays a brand new save as someb
 | **Title to walking in the raid** | **31.0s, 46 presses** | **18.6s, 19 presses** |
 | **Arena door to walking in the raid** | **13.2s, 14 presses** | **7.3s, 2 presses** |
 
+A new game at the rail (1 Dec 2026, `docs/screens/rail-start/`), measured on `main` and on the change by the same driver. The driver used to sit six seconds on the first jump's question waiting for a card a first raid never shows; it answers the question now, so `main` is counted again with that fixed:
+
+| Stretch | Oak's lab | The rail |
+|---|---|---|
+| Title to Oak | 1.1s, 1 press | 1.1s, 1 press |
+| Choosing a partner | 3.5s, 5 presses | 4.7s, 7 presses (three tiles up the runner to the balls) |
+| Oak after the choice | 1.8s, 5 presses | 1.8s, 5 presses |
+| The yard, to the Arena's door | 7.2s, 2 presses | - |
+| The door, and up to the rail | 4.5s, 1 press | 0.2s, no press |
+| Looking down: the question | 0.9s, 2 presses | 0.9s, 2 presses |
+| The jump, the landing and the raid's first box | 5.7s, 2 presses | 5.7s, 2 presses |
+| **Title to walking in the raid** | **24.8s, 18 presses** | **14.5s, 17 presses** |
+
 Routes in the hall, by `tools/playtest/arenaFlow.mjs` (keys, stops, tiles, from the door there, then back):
 
 | To | Before | After |

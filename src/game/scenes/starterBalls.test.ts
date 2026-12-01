@@ -14,7 +14,23 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { ballAt, ballsLeftFor, ballTiles, FIRST_STANDING, LAB_TABLE, OAK_DONT_GO, OAK_GO_ON, oakOpeningLines, receivedLine, starterQuestion } from '../base/starterTable';
+import {
+  ballAt,
+  ballsLeftFor,
+  ballTiles,
+  CHOOSING_ROOM,
+  FIRST_STANDING,
+  LAB_TABLE,
+  OAK_AT_THE_RAIL,
+  OAK_DONT_GO,
+  OAK_GO_ON,
+  OAK_OVER_YOU_GO,
+  OAK_THAT_CAN_WAIT,
+  oakOpeningLines,
+  RAIL_BALLS,
+  receivedLine,
+  starterQuestion,
+} from '../base/starterTable';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { FIRST_WORDS } from '../hub/firstWords';
 import { gameBeforeChoosing, startNewGame } from '../save/newGame';
@@ -35,8 +51,9 @@ class MemoryStorage implements StorageLike {
   }
 }
 
+const hall = roomNamed(CHOOSING_ROOM)!;
 const lab = roomNamed('oaks-lab')!;
-const table = buildRoom(lab, gameBeforeChoosing(), new Date(2026, 9, 31), { choosing: true });
+const rail = buildRoom(hall, gameBeforeChoosing(), new Date(2026, 9, 31), { choosing: true });
 
 /** The real choosing, on a stand-in of the room, with the question answered by `answers` in turn. */
 function room(storage: StorageLike, answers: readonly boolean[] = []) {
@@ -52,11 +69,11 @@ function room(storage: StorageLike, answers: readonly boolean[] = []) {
     leaving: false,
     saveManager: new SaveManager(storage),
     savedGame: gameBeforeChoosing(),
-    currentTile: { x: 9, y: 6 },
+    currentTile: { x: 35, y: 53 },
     facing: 'up',
     askedBall: null as StarterSpeciesId | null,
     player: { stop: () => undefined, setFrame: () => undefined },
-    place: { room: table },
+    place: { room: rail },
     scene: { start: (...args: unknown[]) => started.push(args) },
     thingFaced: scene.thingFaced,
     onMat: scene.onMat,
@@ -72,50 +89,64 @@ function room(storage: StorageLike, answers: readonly boolean[] = []) {
     askedAtAnswer: null as StarterSpeciesId | null,
   };
   const pressAt = (x: number, y: number): void => {
-    (scene.chooseAt as (this: typeof stand, entered: unknown, target: unknown) => void).call(stand, lab, { x, y });
+    (scene.chooseAt as (this: typeof stand, entered: unknown, target: unknown) => void).call(stand, hall, { x, y });
   };
   const leave = (): void => {
-    (scene.leaveRoom as (this: typeof stand, entered: unknown) => void).call(stand, lab);
+    (scene.leaveRoom as (this: typeof stand, entered: unknown) => void).call(stand, hall);
   };
   return { said, asked, went, started, stand, pressAt, leave, scene };
 }
 
-describe('the three balls on Oak’s table', () => {
-  it('stand one to a tile along the table, and every tile of it answers for the ball on it', () => {
+describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
+  it('rest one to a tile along the rail at the runner’s end, and each answers for the ball on it', () => {
     STARTER_SPECIES.forEach(({ id }, index) => {
       const tiles = ballTiles(id);
-      expect(tiles[0]).toEqual({ x: LAB_TABLE.x + index, y: LAB_TABLE.y });
+      expect(tiles).toEqual([{ x: RAIL_BALLS.x + index, y: RAIL_BALLS.y }]);
       for (const tile of tiles) {
         expect(ballAt(tile)).toBe(id);
-        // Solid, so a ball is faced rather than walked over.
-        expect(table.collision[tile.y][tile.x]).toBe(true);
+        // The rail is solid, so a ball is faced rather than walked over.
+        expect(rail.collision[tile.y][tile.x]).toBe(true);
       }
     });
-    expect(ballAt({ x: LAB_TABLE.x - 1, y: LAB_TABLE.y })).toBeNull();
+    expect(ballAt({ x: RAIL_BALLS.x - 1, y: RAIL_BALLS.y })).toBeNull();
   });
 
-  it('can each be walked up to, and a new game stands a step short of them with no ball faced', () => {
+  it('can each be walked up to, and a new game stands on the runner a few steps short of them with no ball faced', () => {
     for (const { id } of STARTER_SPECIES) {
-      const front = ballTiles(id)[1];
-      expect(table.collision[front.y + 1][front.x]).toBe(false);
+      const [ball] = ballTiles(id);
+      expect(rail.collision[ball.y + 1][ball.x]).toBe(false);
     }
-    expect(table.collision[FIRST_STANDING.y][FIRST_STANDING.x]).toBe(false);
+    expect(rail.collision[FIRST_STANDING.y][FIRST_STANDING.x]).toBe(false);
     expect(ballAt({ x: FIRST_STANDING.x, y: FIRST_STANDING.y - 1 })).toBeNull();
+    // Straight up the runner from there is the middle ball, with nothing in the way.
+    for (let y = FIRST_STANDING.y - 1; y > RAIL_BALLS.y; y -= 1) expect(rail.collision[y][FIRST_STANDING.x]).toBe(false);
+    expect(ballAt({ x: FIRST_STANDING.x, y: RAIL_BALLS.y })).toBe('charmander');
   });
 
-  it('are all out while choosing, each a thing that says which it is', () => {
-    expect(table.sprites).toHaveLength(3);
-    expect(table.things.flatMap((thing) => thing.starter ?? [])).toEqual(STARTER_SPECIES.map(({ id }) => id));
+  it('are all out while choosing, each a thing that says which it is, with Oak beside them', () => {
+    expect(rail.sprites).toHaveLength(3);
+    expect(rail.things.flatMap((thing) => thing.starter ?? [])).toEqual(STARTER_SPECIES.map(({ id }) => id));
+    expect(rail.people).toEqual([{ id: 'prof-oak', design: 'prof-oak', tile: OAK_AT_THE_RAIL, facing: 'left' }]);
+    // Oak is stood on, so walked round.
+    expect(rail.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x]).toBe(true);
   });
 
-  it('leave the other two on the table once one is taken, and put the old one back on a swap', () => {
+  it('leave the other two with Oak once one is taken, and he stays to see the partner off', () => {
     const storage = new MemoryStorage();
     const game = startNewGame(new SaveManager(storage), 'charmander')!;
-    const built = buildRoom(lab, game, new Date(2026, 9, 31));
-    expect(built.sprites).toHaveLength(2);
-    expect(built.things.some((thing) => thing.starter)).toBe(false);
+    const handedOver = buildRoom(hall, game, new Date(2026, 9, 31), { oakAtTheRail: true });
+    expect(handedOver.sprites).toHaveLength(2);
+    expect(handedOver.things.some((thing) => thing.starter)).toBe(false);
+    expect(handedOver.things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_OVER_YOU_GO]);
     expect(ballsLeftFor('charmander')).toEqual(['bulbasaur', 'squirtle']);
     expect(ballsLeftFor('squirtle')).toEqual(['bulbasaur', 'charmander']);
+    // Every other visit the rail is the rail, and the two are on his table at home.
+    const later = buildRoom(hall, game, new Date(2026, 9, 31));
+    expect(later.sprites).toEqual([]);
+    expect(later.people).toBeUndefined();
+    expect(later.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x]).toBe(false);
+    const home = buildRoom(lab, game, new Date(2026, 9, 31));
+    expect(home.sprites.filter((sprite) => sprite.y === LAB_TABLE.y)).toHaveLength(2);
   });
 
   it('are asked about in a line that fits the box, with room for its answers', () => {
@@ -137,7 +168,7 @@ describe('choosing, from the room', () => {
     const storage = new MemoryStorage();
     const { asked, went, stand, pressAt } = room(storage, [false]);
 
-    pressAt(9, 5);
+    pressAt(35, 52);
 
     expect(asked).toEqual([{ question: starterQuestion(getStarterSpecies('charmander')), spendsForGood: false }]);
     expect(stand.askedAtAnswer).toBe('charmander');
@@ -146,15 +177,15 @@ describe('choosing, from the room', () => {
     expect(storage.getItem(SAVE_KEY)).toBeNull();
   });
 
-  it('starts the game on YES, in the same room on the same tile, with the ball handed over', () => {
+  it('starts the game on YES, at the rail on the same tile, with the ball handed over', () => {
     const storage = new MemoryStorage();
     const { went, pressAt } = room(storage, [true]);
 
-    pressAt(10, 4);
+    pressAt(36, 52);
 
     expect(new SaveManager(storage).load()?.starterSpeciesId).toBe('squirtle');
     expect(went).toHaveLength(1);
-    expect(went[0]).toMatchObject({ room: 'oaks-lab', at: { x: 9, y: 6 }, facing: 'up', chose: 'squirtle' });
+    expect(went[0]).toMatchObject({ room: CHOOSING_ROOM, at: { x: 35, y: 53 }, facing: 'up', chose: 'squirtle' });
     expect((went[0].savedGame as { starterSpeciesId: string }).starterSpeciesId).toBe('squirtle');
   });
 
@@ -166,26 +197,27 @@ describe('choosing, from the room', () => {
     }
     const { started, went, pressAt } = room(new Refusing(), [true]);
 
-    pressAt(8, 5);
+    pressAt(34, 52);
 
     expect(went).toEqual([]);
     expect(started).toEqual([['starter', { refused: true }]]);
   });
 
-  it('has Oak say to get on with it, and everything else in the room wait', () => {
+  it('has Oak say to get on with it, and everything else in the hall wait', () => {
     const storage = new MemoryStorage();
     const { said, asked, pressAt } = room(storage);
 
-    pressAt(lab.keeper!.position.x, lab.keeper!.position.y);
+    pressAt(OAK_AT_THE_RAIL.x, OAK_AT_THE_RAIL.y);
     expect(said.at(-1)).toEqual([OAK_GO_ON]);
 
-    const wallMap = table.things.find((thing) => thing.name === 'THE WALL MAP')!;
-    expect(wallMap.opens).toBeUndefined();
-    pressAt(wallMap.tiles[0].x, wallMap.tiles[0].y);
-    expect(said.at(-1)).toEqual(wallMap.lines);
+    // The bench, the rack, the locker and the telescopes want a game to open onto.
+    const bench = rail.things.find((thing) => thing.opens === 'bench')!;
+    pressAt(bench.tiles[0].x, bench.tiles[0].y);
+    expect(said.at(-1)).toEqual([OAK_THAT_CAN_WAIT]);
+    const telescope = rail.things.find((thing) => thing.opens === 'telescope')!;
+    pressAt(telescope.tiles[0].x, telescope.tiles[0].y);
+    expect(said.at(-1)).toEqual([OAK_THAT_CAN_WAIT]);
 
-    const board = table.things.find((thing) => thing.name === 'THE BOARD')!;
-    expect(board.reads).toBeUndefined();
     expect(asked).toEqual([]);
     expect(storage.getItem(SAVE_KEY)).toBeNull();
   });
@@ -227,7 +259,7 @@ describe('choosing, from the room', () => {
     expect(game.starterSpeciesId).toBe('squirtle');
     expect(game.stash.itemCount('money')).toBe(555);
     expect(went[0]).not.toHaveProperty('chose');
-    expect(went[0].room).toBe('oaks-lab');
+    expect(went[0].room).toBe(CHOOSING_ROOM);
   });
 
   it('hands the ball over and says what a raid is, once', () => {

@@ -1,4 +1,4 @@
-// Plays a new game's choice of partner on Oak's table, with real keys and a real
+// Plays a new game's choice of partner from Oak at THE RAID ARENA's rail, with real keys and a real
 // pointer: `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]`. Nothing is written until a
 // YES, however the player looks, walks off or says NOT NOW. Then the swap in the
 // Pokémon Center, which is still three cards on a screen: every drawn frame is
@@ -114,7 +114,7 @@ const newGame = async (browser, url, window) => {
   await sleep(1200);
   // Outside test mode YOUR NAME? is asked first, of a project a driver has blocked.
   await page.evaluate(`void (${GAME}.scene.isActive('title') && ${GAME}.scene.getScene('title').scene.start('starter'))`);
-  await page.waitFor(`${GAME}.scene.getScene('base')?.choosing === true && ${GAME}.scene.getScene('base').ready`, { timeoutMs: 60_000, what: "Oak's table" });
+  await page.waitFor(`${GAME}.scene.getScene('base')?.choosing === true && ${GAME}.scene.getScene('base').ready`, { timeoutMs: 60_000, what: "Oak at the rail" });
   await sleep(500);
   return page;
 };
@@ -127,19 +127,20 @@ try {
     // --- The keys ---------------------------------------------------------
     let page = await newGame(browser, url, window);
     let at = await lab(page);
-    expectThat(at.room === 'oaks-lab' && !at.saved && at.reading, `${window.name}: a new game opens in Oak's lab with him talking and nothing written (${JSON.stringify(at)})`);
+    expectThat(at.room === 'raid-arena' && !at.saved && at.reading, `${window.name}: a new game opens at THE RAID ARENA's rail with Oak talking and nothing written (${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-01-oak-speaks.png`));
     await readThrough(page);
-    await page.screenshot(join(out, `${window.name}-02-the-table.png`));
+    await page.screenshot(join(out, `${window.name}-02-the-rail.png`));
 
-    // Looking at a ball is a question, and the answer is free.
-    await tap(page, 'ArrowUp');
+    // Looking at a ball is a question, and the answer is free. Straight up the
+    // runner is the middle ball.
+    for (let guard = 0; guard < 6 && (await lab(page)).tile.y > 53; guard += 1) await tap(page, 'ArrowUp');
     at = await lab(page);
     expectThat(at.preview === 'charmander' && !at.saved, `${window.name}: walking up to a ball shows what is in it (${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-03-faces-charmander.png`));
     await tap(page, 'ArrowLeft');
     at = await lab(page);
-    expectThat(at.preview === null, `${window.name}: side on to the table is looking at nothing (${JSON.stringify(at)})`);
+    expectThat(at.preview === null, `${window.name}: side on to the rail is looking at nothing (${JSON.stringify(at)})`);
     await tap(page, 'ArrowUp');
     at = await lab(page);
     expectThat(at.preview === 'bulbasaur', `${window.name}: turning to the next ball shows that one (${JSON.stringify(at)})`);
@@ -148,6 +149,13 @@ try {
     await tap(page, 'Space');
     at = await lab(page);
     expectThat(at.asked === 'bulbasaur' && at.answer === 0 && !at.saved, `${window.name}: the question opens on YES, as FireRed's does (${JSON.stringify(at)})`);
+    // The picture stands in the top corner and the question along the foot, as
+    // FireRed's do, with the player clear of both: nothing is drawn over anything.
+    for (const id of ['bulbasaur', 'charmander', 'squirtle']) {
+      const seat = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); b.askedBall = '${id}'; b.starterPreview.show(null); b.settleStarterPreview(); const card = b.starterPreview.container.getBounds(); const box = b.boxQuestion.prompt; const top = box.y; const view = b.cameras.main.worldView; const feet = b.player.y - view.top + 28; return { card: Math.ceil(card.bottom), box: top, feet: Math.round(feet), stage: b.scale.height }; })()`);
+      expectThat(seat.card + 4 <= seat.box && seat.feet <= seat.box, `${window.name}: ${id}'s picture and the player stand clear of the question (${JSON.stringify(seat)})`);
+    }
+    await page.evaluate(`void (${GAME}.scene.getScene('base').askedBall = 'bulbasaur')`);
     await page.screenshot(join(out, `${window.name}-04-the-question.png`));
     await tap(page, 'ArrowRight');
     at = await lab(page);
@@ -164,18 +172,18 @@ try {
     await tap(page, 'KeyF', 900);
     const feedback = await page.evaluate(`${GAME}.scene.isActive('feedback')`);
     if (feedback) {
-      await page.screenshot(join(out, `${window.name}-05-feedback-over-the-table.png`));
+      await page.screenshot(join(out, `${window.name}-05-feedback-over-the-rail.png`));
       await tap(page, 'Escape', 600);
     }
     await tap(page, 'ArrowRight', 500);
     at = await lab(page);
-    expectThat(feedback && at.tile.x === 9, `${window.name}: FEEDBACK opens over the table and walking carries on after it (${JSON.stringify(at)})`);
+    expectThat(feedback && at.tile.x === 35, `${window.name}: FEEDBACK opens over the rail and walking carries on after it (${JSON.stringify(at)})`);
 
     // Nobody leaves without a partner, and nothing else opens without a game.
-    await walkTo(page, 6, 11);
+    await walkTo(page, 35, 73);
     await tap(page, 'ArrowDown');
     at = await lab(page);
-    expectThat(at.room === 'oaks-lab' && at.reading, `${window.name}: down off the mat, Oak calls them back (${JSON.stringify(at)})`);
+    expectThat(at.room === 'raid-arena' && at.reading, `${window.name}: down off the hall's mat, Oak calls them back (${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-06-dont-go-away.png`));
     await readThrough(page);
     await tap(page, 'KeyO', 300);
@@ -188,21 +196,21 @@ try {
     pointer = { x: 4, y: 4 };
     page = await newGame(browser, url, window);
     await readThrough(page);
-    for (const [name, x] of [['bulbasaur', 8], ['charmander', 9], ['squirtle', 10], ['charmander', 9]]) {
-      await moveTo(page, await tileOnPage(page, x, 5));
+    for (const [name, x] of [['bulbasaur', 34], ['charmander', 35], ['squirtle', 36], ['charmander', 35]]) {
+      await moveTo(page, await tileOnPage(page, x, 52));
       await sleep(180);
       at = await lab(page);
       expectThat(at.preview === name && !at.asked && !at.saved && at.pointer === 'pointer', `${window.name}: pointing at ${name} previews it and chooses nothing (${JSON.stringify(at)})`);
     }
     await page.screenshot(join(out, `${window.name}-07-pointing.png`));
     // A flick to and fro, several balls inside one frame.
-    const ends = [await tileOnPage(page, 8, 5), await tileOnPage(page, 10, 5)];
+    const ends = [await tileOnPage(page, 34, 52), await tileOnPage(page, 36, 52)];
     for (let pass = 0; pass < 6; pass += 1) await moveTo(page, ends[pass % 2], { steps: 4, gapMs: 0 });
     await sleep(180);
     at = await lab(page);
     expectThat(!at.asked && !at.saved, `${window.name}: a flick across the balls chooses nothing (${JSON.stringify(at)})`);
-    // Off the table, the picture goes and a click does nothing.
-    await moveTo(page, await tileOnPage(page, 3, 6));
+    // Off the rail, the picture goes and a click does nothing.
+    await moveTo(page, await tileOnPage(page, 31, 57));
     await sleep(180);
     const before = await lab(page);
     await click(page);
@@ -211,7 +219,7 @@ try {
     expectThat(before.preview === null && at.tile.x === before.tile.x && at.tile.y === before.tile.y, `${window.name}: a click on the floor does nothing (${JSON.stringify(at)})`);
 
     // A double-click on a ball walks up and asks, and never answers.
-    await moveTo(page, await tileOnPage(page, 10, 5));
+    await moveTo(page, await tileOnPage(page, 36, 52));
     await click(page);
     await click(page);
     await page.waitFor(`${GAME}.scene.getScene('base').askedBall === 'squirtle'`, { timeoutMs: 20_000, what: 'the walk up to Squirtle' });
@@ -229,7 +237,7 @@ try {
     await sleep(400);
     const saved = await page.evaluate(`JSON.parse(${SAVE}).starterSpeciesId`);
     at = await lab(page);
-    expectThat(saved === 'squirtle' && at.room === 'oaks-lab' && at.reading && at.balls === 2, `${window.name}: YES saves the ball the mouse chose, in the same room, with two left (${saved}, ${JSON.stringify(at)})`);
+    expectThat(saved === 'squirtle' && at.room === 'raid-arena' && at.reading && at.balls === 2, `${window.name}: YES saves the ball the mouse chose, at the rail, with two left (${saved}, ${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-09-received.png`));
     const firstWords = await page.evaluate(`JSON.parse(${SAVE}).raidProgress.firstWordsHeard`);
     expectThat(firstWords?.includes('lab'), `${window.name}: Oak has said what a raid is (${JSON.stringify(firstWords)})`);
@@ -237,10 +245,10 @@ try {
     await page.screenshot(join(out, `${window.name}-10-with-a-partner.png`));
     await page.close();
 
-    // --- The keys all the way, and out of the door --------------------------
+    // --- The keys all the way, and over the rail ---------------------------
     page = await newGame(browser, url, window);
     await readThrough(page);
-    await tap(page, 'ArrowUp');
+    for (let guard = 0; guard < 6 && (await lab(page)).tile.y > 53; guard += 1) await tap(page, 'ArrowUp');
     await tap(page, 'Space');
     await tap(page, 'ArrowLeft');
     at = await lab(page);
@@ -249,11 +257,11 @@ try {
     await readThrough(page);
     const keyed = await page.evaluate(`JSON.parse(${SAVE}).starterSpeciesId`);
     expectThat(keyed === 'charmander', `${window.name}: YES by the keys takes the ball faced (${keyed})`);
-    // Oak's last word sends them out of the door, with nothing left to do in the lab.
-    await page.waitFor(`${GAME}.scene.getScene('base').ready && !${GAME}.scene.getScene('base').room`, { timeoutMs: 30_000, what: 'the harbour' });
+    // Oak's last word leaves them at the rail, the pit in front of them.
+    await page.waitFor(`${GAME}.scene.getScene('base').ready && !${GAME}.scene.getScene('base').dialogBox.visible`, { timeoutMs: 30_000, what: 'the rail' });
     at = await lab(page);
-    expectThat(at.room === null, `${window.name}: once Oak has said his piece they are out in the yard (${JSON.stringify(at)})`);
-    await page.screenshot(join(out, `${window.name}-12-the-harbour.png`));
+    expectThat(at.room === 'raid-arena' && !at.choosing, `${window.name}: once Oak has said his piece they are at the rail with their partner (${JSON.stringify(at)})`);
+    await page.screenshot(join(out, `${window.name}-12-at-the-rail.png`));
 
     // The swap in the Pokémon Center is the same three cards on another screen:
     // there, as on every screen, the pointer only previews (`ui/MenuOverlay.ts`):

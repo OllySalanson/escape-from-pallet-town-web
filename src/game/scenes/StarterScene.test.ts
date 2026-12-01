@@ -21,6 +21,7 @@ vi.mock('../ui/MenuOverlay', () => ({
 }));
 
 import { SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
+import { CHOOSING_ROOM, FIRST_STANDING } from '../base/starterTable';
 import { CANNOT_SAVE_MESSAGE, StarterScene } from './StarterScene';
 
 class MemoryStorage implements StorageLike {
@@ -88,15 +89,21 @@ describe('NEW GAME in a browser that cannot save', () => {
 });
 
 describe('NEW GAME in a browser that can', () => {
-  it('goes to Oak’s table with nothing written yet', () => {
+  it('goes to Oak at THE RAID ARENA’s rail with nothing written yet', () => {
     const storage = new MemoryStorage();
     const { start } = openStarter(storage);
 
     expect(start).toHaveBeenCalledTimes(1);
-    const [key, data] = start.mock.calls[0] as [string, { room: string; choosing: boolean; savedGame: { stash: { listPokemon(): unknown[] } } }];
+    const [key, data] = start.mock.calls[0] as [
+      string,
+      { room: string; choosing: boolean; at: unknown; facing: string; savedGame: { stash: { listPokemon(): unknown[] } } },
+    ];
     expect(key).toBe('base');
-    expect(data.room).toBe('oaks-lab');
+    expect(data.room).toBe(CHOOSING_ROOM);
     expect(data.choosing).toBe(true);
+    // On the runner below the balls, looking up it at them.
+    expect(data.at).toEqual(FIRST_STANDING);
+    expect(data.facing).toBe('up');
     // The room stands on a game nobody holds, so closing the tab here costs nothing.
     expect(data.savedGame.stash.listPokemon()).toEqual([]);
     expect(storage.getItem(SAVE_KEY)).toBeNull();

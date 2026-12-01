@@ -4,60 +4,90 @@ import { STARTER_SPECIES, type StarterSpeciesId } from '../stash';
 import { STARTER_NOTES } from '../ui/starterPicker';
 
 /**
- * The three Poké Balls on Oak's table, which is where a new game chooses its
- * partner, as FireRed's does (`PalletTown_ProfessorOaksLab`): walk up to a ball,
- * press, see what is in it, and say yes.
- *
+ * The three Poké Balls Oak brings to THE RAID ARENA's rail, which is where a new
+ * game chooses its partner (the captain's pick of 30 Nov 2026, the first-hour
+ * plan's NEW GAME): Oak at the rail with three balls on its ledge, the portal
+ * below and people in the stands. It is FireRed's own choice
+ * (`PalletTown_ProfessorOaksLab`) - walk up to a ball, press, see what is in
+ * it, and say yes - at the edge of the pit, because the town it used to be
+ * made in is the town a raid wins back.
  * It used to be a screen of three cards, and the captain's word for the menu
  * screens was disengaging. Three rules came across from that screen, each paid
  * for by a playtest (47, and the new-game test of 31 Oct):
- *
  * - **Looking commits nothing.** Facing a ball, or resting the pointer on one,
- *   only shows what is in it, so a mouse crossing the table on its way somewhere
+ *   only shows what is in it, so a mouse crossing the rail on its way somewhere
  *   changes nothing.
  * - **The press that asked is not the answer.** The question takes no click for a
  *   moment, because the second half of a double-click must not pick the partner. It
  *   opens on YES, as FireRed's does: on NOT NOW, somebody pressing on through it
  *   went round and round the same question.
- * - **Nothing is written until YES.** Until then the room stands on a game that is
- *   not in storage (`save/newGame.ts`), so walking away from the question, or
+ * - **Nothing is written until YES.** Until then the hall stands on a game that
+ *   is not in storage (`save/newGame.ts`), so walking away from the question, or
  *   closing the tab, leaves nothing behind.
  */
 
-/** Where the table stands in the lab (`drawLab`): three tiles wide and two deep. */
-export const LAB_TABLE = { x: 8, y: 4, width: 3, height: 2 } as const;
+/** The room a new game chooses its partner in: THE RAID ARENA's great hall. */
+export const CHOOSING_ROOM = 'raid-arena' as const;
 
-/** Where a new game stands: a step short of the table, facing it, with no ball faced yet. */
-export const FIRST_STANDING: GridPosition = { x: 9, y: 7 };
+/**
+ * The three tiles of the rail the balls rest on, left to right in the order
+ * Kanto numbers them and FireRed lays them: on the fence's straight where the
+ * runner meets it, the middle one at the runner's end, so walking straight up
+ * the runner faces a ball, as walking up to FireRed's table does. Each is
+ * faced from the floor below it.
+ */
+export const RAIL_BALLS = { x: 34, y: 52, width: 3 } as const;
 
-/** Left to right along the table, the order Kanto numbers them and FireRed lays them. */
+/** Oak at the rail, on its row just east of the balls, turned to them. */
+export const OAK_AT_THE_RAIL: GridPosition = { x: 37, y: 53 };
+
+/** Where a new game stands: on the runner a few steps below the rail, facing it. */
+export const FIRST_STANDING: GridPosition = { x: 35, y: 56 };
+
+/** Left to right along the rail. */
 const BALL_COLUMNS: Readonly<Record<StarterSpeciesId, number>> = {
-  bulbasaur: LAB_TABLE.x,
-  charmander: LAB_TABLE.x + 1,
-  squirtle: LAB_TABLE.x + 2,
+  bulbasaur: RAIL_BALLS.x,
+  charmander: RAIL_BALLS.x + 1,
+  squirtle: RAIL_BALLS.x + 2,
 };
 
-/** The tile a ball is drawn on, on the table's top. */
+/** The tile a ball is drawn on, on the rail's ledge. */
 export function ballTile(starter: StarterSpeciesId): GridPosition {
-  return { x: BALL_COLUMNS[starter], y: LAB_TABLE.y };
+  return { x: BALL_COLUMNS[starter], y: RAIL_BALLS.y };
 }
 
-/** The tiles a ball answers from: both rows of the table under it, so it is faced from in front. */
+/** The tiles a ball answers from: its own tile of the rail, faced from the floor in front of it. */
 export function ballTiles(starter: StarterSpeciesId): readonly GridPosition[] {
-  const { x, y } = ballTile(starter);
+  return [ballTile(starter)];
+}
+
+/** Which ball, if any, this tile of the rail answers for. */
+export function ballAt(tile: GridPosition): StarterSpeciesId | null {
+  const under = STARTER_SPECIES.find(({ id }) => ballTiles(id).some((each) => each.x === tile.x && each.y === tile.y));
+  return under?.id ?? null;
+}
+
+/**
+ * Where Oak's lab table stands (`drawLab`): three tiles wide and two deep. The
+ * balls nobody took stand on it once Oak is home, as FireRed's do.
+ */
+export const LAB_TABLE = { x: 8, y: 4, width: 3, height: 2 } as const;
+
+/** The tile a ball left with Oak stands on, on his lab's table. */
+export function labBallTile(starter: StarterSpeciesId): GridPosition {
+  return { x: LAB_TABLE.x + (BALL_COLUMNS[starter] - RAIL_BALLS.x), y: LAB_TABLE.y };
+}
+
+/** The tiles a ball on his table answers from: both rows of the table under it, so it is faced from in front. */
+export function labBallTiles(starter: StarterSpeciesId): readonly GridPosition[] {
+  const { x, y } = labBallTile(starter);
   return [
     { x, y },
     { x, y: y + 1 },
   ];
 }
 
-/** Which ball, if any, this tile of the table answers for. */
-export function ballAt(tile: GridPosition): StarterSpeciesId | null {
-  const under = STARTER_SPECIES.find(({ id }) => ballTiles(id).some((each) => each.x === tile.x && each.y === tile.y));
-  return under?.id ?? null;
-}
-
-/** What is left on the table once a partner has been taken: every ball but that one. */
+/** What Oak has left once a partner has been taken: every ball but that one. */
 export function ballsLeftFor(partner: StarterSpeciesId | null): readonly StarterSpeciesId[] {
   return STARTER_SPECIES.map(({ id }) => id).filter((id) => id !== partner);
 }
@@ -78,14 +108,16 @@ export function ballPreviewLines(species: PokemonBase): readonly string[] {
 
 /** Oak, as the player comes in. FireRed's own speech, cut to the two boxes a raid game has time for. */
 export function oakOpeningLines(playerName: string | null): readonly string[] {
-  return [`There you are${playerName ? `, ${playerName}` : ''}! Take a partner off that table.`];
+  return [`There you are${playerName ? `, ${playerName}` : ''}! Take a partner off the rail.`];
 }
 
 /** Oak, spoken to before anything has been chosen. */
 export const OAK_GO_ON = 'Go on, choose! Walk up to a Poké Ball and press.';
 /** FireRed's own line, for anybody who heads for the door first. */
-export const OAK_DONT_GO = 'Hey! Don’t go away yet! Your partner is on the table.';
-/** Anything else in the lab, before the one thing that matters. */
+export const OAK_DONT_GO = 'Hey! Don’t go away yet! Your partner is on the rail.';
+/** Oak at the rail once the partner is handed over, spoken to again. */
+export const OAK_OVER_YOU_GO = 'Go on, over the rail! The vale won’t wait for you.';
+/** Anything else in the hall, before the one thing that matters. */
 export const OAK_THAT_CAN_WAIT = 'That can wait. Choose your partner first!';
 
 /**
@@ -102,7 +134,7 @@ export function receivedLine(playerName: string | null, species: PokemonBase): s
   return `${playerName ?? 'You'} received ${species.name.toUpperCase()} from PROFESSOR OAK!`;
 }
 
-/** What a ball still on the table says, once a partner has been taken. */
+/** What a ball still with Oak says, once a partner has been taken. */
 export const BALL_LEFT_NOTE = 'One of Oak’s last Pokémon';
 export const BALL_LEFT_LINE = 'That’s one of PROFESSOR OAK’s last Pokémon. It stays with him.';
 

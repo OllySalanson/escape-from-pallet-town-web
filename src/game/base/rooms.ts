@@ -51,7 +51,10 @@ import {
   ballsLeftFor,
   ballTile,
   ballTiles,
-  OAK_THAT_CAN_WAIT,
+  labBallTile,
+  labBallTiles,
+  OAK_AT_THE_RAIL,
+  OAK_OVER_YOU_GO,
   typeWords,
 } from './starterTable';
 import {
@@ -605,7 +608,7 @@ export interface RoomThing {
   readonly chalked?: string;
   /** What this is on Bill's shelves: faced and asked, he names the deal (`hub/billTalk.ts`). */
   readonly good?: BillGood;
-  /** Which of the three Poké Balls on Oak's table this is, while a new game chooses (`starterTable.ts`). */
+  /** Which of the three Poké Balls on the rail this is, while a new game chooses (`starterTable.ts`). */
   readonly starter?: StarterSpeciesId;
   /**
    * Which unit of Bill's cabinet it is, if it is one: facing it and asking is
@@ -1735,13 +1738,13 @@ function drawLab(room: BaseRoom, game: RestoredGame): Drawn {
     tiles: CHART_TABLE_TILES,
     lines: chartTableLines(facts, (itemId) => getItemById(itemId)?.displayName ?? itemId),
   };
-  // The balls nobody took are still on the table. They are derived from who the
-  // partner is, so a swap puts the old one back.
+  // The balls nobody took at the rail are on his table, brought home. They are
+  // derived from who the partner is, so a swap puts the old one back.
   const left = ballsLeftFor(game.starterSpeciesId);
   const balls = left.map((starter): RoomThing => ({
     name: 'A POKÉ BALL',
     note: BALL_LEFT_NOTE,
-    tiles: ballTiles(starter),
+    tiles: labBallTiles(starter),
     lines: [BALL_LEFT_LINE],
   }));
   // His computers along the back wall are where FireRed's Oak rates a Pokédex:
@@ -1756,43 +1759,7 @@ function drawLab(room: BaseRoom, game: RestoredGame): Drawn {
     sketch,
     catalogue: LAB,
     things: [wallMap, board, pokedex, fossilMachine, chartTable, ...balls],
-    sprites: left.map(ballSprite),
-    wallMap: OAK_WALL_MAP,
-    posters: [
-      { kind: 'cork-board', area: OAK_BOARD },
-      { kind: 'chart-table', area: OAK_CHART_TABLE },
-    ],
-  };
-}
-
-/**
- * The lab as a new game walks into it (`starterTable.ts`): all three balls out,
- * each saying what is in it, and everything else in the room asked to wait,
- * because there is no game yet for it to open onto.
- */
-function drawLabChoosing(room: BaseRoom, game: RestoredGame): Drawn {
-  const balls = STARTER_SPECIES.map(({ id }): RoomThing => {
-    const species = getStarterSpecies(id);
-    // Quiet, because what it would say is what the preview says as it is looked at.
-    return { name: species.name.toUpperCase(), note: typeWords(species), tiles: ballTiles(id), starter: id, quiet: true };
-  });
-  const waiting = (name: string, note: string, tiles: readonly GridPosition[]): RoomThing => ({
-    name,
-    note,
-    tiles,
-    lines: [OAK_THAT_CAN_WAIT],
-  });
-  return {
-    sketch: labRoom(room),
-    catalogue: LAB,
-    things: [
-      waiting('THE WALL MAP', wallMapNote(game), WALL_MAP_TILES),
-      waiting('THE BOARD', boardNote(game), BOARD_TILES),
-      waiting("OAK'S PC", 'The Pokédex', OAK_PC_TILES),
-      waiting('THE CHART TABLE', chartTableNote(chartTableFacts(game)), CHART_TABLE_TILES),
-      ...balls,
-    ],
-    sprites: STARTER_SPECIES.map(({ id }) => ballSprite(id)),
+    sprites: left.map((starter) => ({ piece: 'ball.one', ...labBallTile(starter) })),
     wallMap: OAK_WALL_MAP,
     posters: [
       { kind: 'cork-board', area: OAK_BOARD },
@@ -1847,9 +1814,6 @@ function labRoom(room: BaseRoom): MapSketch<RoomPropName> {
   return sketch;
 }
 
-function ballSprite(starter: StarterSpeciesId): RoomSprite {
-  return { piece: 'ball.one', ...ballTile(starter) };
-}
 
 /**
  * The Pokémon Center's ground floor. The staircase to the Cable Club is gone
@@ -2536,12 +2500,12 @@ export function buildRoom(
   room: BaseRoom,
   game: RestoredGame,
   now: Date = new Date(),
-  { choosing = false }: { readonly choosing?: boolean } = {},
+  { choosing = false, oakAtTheRail = choosing }: { readonly choosing?: boolean; readonly oakAtTheRail?: boolean } = {},
 ): BuiltRoom {
   if (room.id === 'raid-arena') {
-    return buildArenaHall(room, game);
+    return buildArenaHall(room, game, { choosing, oakAtTheRail });
   }
-  const drawn = choosing && room.id === 'oaks-lab' ? drawLabChoosing(room, game) : DRAWERS[room.id](room, game, now);
+  const drawn = DRAWERS[room.id](room, game, now);
   if (isHomeRoom(room.id)) {
     return buildHome(room, room.id, drawn, game, now);
   }
@@ -2582,7 +2546,11 @@ export const ARENA_STATION_NAMES: Readonly<Record<ArenaStationId, string>> = {
  * (`scripts/draw-arena-hall.mts`) and laid here as two ready layers; what it
  * has to agree with is worked out from the same two ovals (`arenaHall.ts`).
  */
-function buildArenaHall(room: BaseRoom, game: RestoredGame): BuiltRoom {
+function buildArenaHall(
+  room: BaseRoom,
+  game: RestoredGame,
+  { choosing, oakAtTheRail }: { readonly choosing: boolean; readonly oakAtTheRail: boolean },
+): BuiltRoom {
   const { width, height } = room;
   const blank = (): TileLayer => ({
     tiles: Array.from({ length: height }, () => Array<number>(width).fill(-1)),
@@ -2601,6 +2569,10 @@ function buildArenaHall(room: BaseRoom, game: RestoredGame): BuiltRoom {
   const collision = arenaCollision();
   const none = (): boolean[][] => Array.from({ length: height }, () => Array<boolean>(width).fill(false));
   const shown = errandsOnShow(room, game);
+  const rail = oakAtTheRail ? oakAtTheRailOf(game, choosing) : null;
+  if (rail) {
+    collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x] = true;
+  }
   return {
     room,
     sources: [ARENA_HALL_SOURCE.source],
@@ -2635,13 +2607,42 @@ function buildArenaHall(room: BaseRoom, game: RestoredGame): BuiltRoom {
       // Raiding with a friend is asked here, by whoever walks up to it
       // (`BaseScene.askAtTheFriendBoard`), not glued onto the marshal's words.
       { name: ARENA_FRIEND_BOARD_NAME, note: 'Raid in a room together', tiles: [ARENA_FRIEND_BOARD], opens: 'friend' as const },
+      ...(rail?.things ?? []),
       ...shown.things,
     ],
-    sprites: [],
+    sprites: rail?.sprites ?? [],
     icons: shown.icons,
     wallMap: null,
     posters: [],
     pit: true,
+    ...(rail ? { people: rail.people } : {}),
+  };
+}
+
+/**
+ * Oak at THE RAID ARENA's rail with the balls he brought (`base/starterTable.ts`):
+ * all three, each saying what is in it, while a new game chooses; the two
+ * nobody took, once the partner is handed over.
+ */
+function oakAtTheRailOf(
+  game: RestoredGame,
+  choosing: boolean,
+): { readonly things: readonly RoomThing[]; readonly sprites: readonly RoomSprite[]; readonly people: readonly RoomPerson[] } {
+  const balls: readonly StarterSpeciesId[] = choosing ? STARTER_SPECIES.map(({ id }) => id) : ballsLeftFor(game.starterSpeciesId);
+  // Spoken to once the partner is handed over: while there is one to choose,
+  // he only says to choose (`BaseScene.chooseAt`).
+  const oak: readonly RoomThing[] = choosing ? [] : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines: [OAK_OVER_YOU_GO], quiet: true }];
+  return {
+    things: [...oak, ...balls.map((starter): RoomThing => {
+      if (!choosing) {
+        return { name: 'A POKÉ BALL', note: BALL_LEFT_NOTE, tiles: ballTiles(starter), lines: [BALL_LEFT_LINE] };
+      }
+      const species = getStarterSpecies(starter);
+      // Quiet, because what it would say is what the preview says as it is looked at.
+      return { name: species.name.toUpperCase(), note: typeWords(species), tiles: ballTiles(starter), starter, quiet: true };
+    })],
+    sprites: balls.map((starter) => ({ piece: 'ball.one', ...ballTile(starter) })),
+    people: [{ id: 'prof-oak', design: 'prof-oak', tile: OAK_AT_THE_RAIL, facing: 'left' }],
   };
 }
 

@@ -53,8 +53,9 @@ That's it. Go out, get greedy, come home. Or don't come home, and learn somethin
 ### 1. Kit up at the Raid Arena
 
 Walk up Fossil Avenue to the Raid Arena in the middle of the harbour, follow the carpet up the tunnel, shoulder the great doors
-open, carry on up to the fence and press SPACE. That's it: your first raid is packed for you, and you're over the rail and falling before you've
-finished wondering what that hall was. Come home and it's all still there. It's enormous: a great round hall four times the width of anything else in the
+open, carry on up to the fence and press SPACE. Your very first game skips the walk and starts at that fence, with Professor Oak and three
+Poké Balls lined up on the rail. Take one, press SPACE at the fence, say yes, and you're over the rail and falling - first raid packed for you -
+before you've finished wondering what that hall was. Come home and it's all still there. It's enormous: a great round hall four times the width of anything else in the
 harbour, a wide stone platform all the way round with pillars and burning torches, and in the middle a colosseum of steps going
 down to a pit. Lean on the fence and look. That's Greystone Vale at the bottom, from a very long way up - only the parts
 you've walked, with cloud over everything else. Everything you do before a raid, you do right here on the floor.
