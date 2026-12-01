@@ -326,7 +326,7 @@ import { wayInCards } from '../base/wayInCard';
 import { isNightRaid } from '../world/nightRaids';
 import { ArenaFurniture } from '../base/arenaFurniture';
 import { MAX_RUN_PARTY } from '../hub/deploymentFlow';
-import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, type ArenaKit } from '../base/arenaKit';
+import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBar, type ArenaKit } from '../base/arenaKit';
 import { ArenaDiveView } from '../base/arenaDiveView';
 import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
 import { portalShapeFor } from '../base/arenaPortal';
@@ -1151,19 +1151,14 @@ export class BaseScene extends Phaser.Scene {
   /** The save the bar's team was last read from, and that team: read again only when the save is. */
   private barTeamOf: { readonly game: RestoredGame; readonly team: readonly BarTeamMember[] } | undefined;
 
-  /** The next raid's team, for the team on the controls bar (`ui/controlsBar.ts`). */
+  /** The team, for the controls bar (`ui/controlsBar.ts`): the next raid's, fainted ones in their place (`teamOnTheBar`). */
   public barTeam(): readonly BarTeamMember[] {
     const game = this.savedGame;
     if (!game) {
       return [];
     }
     if (this.barTeamOf?.game !== game) {
-      // Nobody chosen yet is somebody going, as YOUR TEAM and the hall stand it
-      // (`DeploymentFlow.packSomebodyIfBenchEmpty`), so the bar shows the team
-      // the next raid would take rather than an empty tile.
-      const flow = flowForGame(game);
-      flow.packSomebodyIfBenchEmpty();
-      this.barTeamOf = { game, team: flow.party.map((stored) => stored.pokemon) };
+      this.barTeamOf = { game, team: teamOnTheBar(game) };
     }
     return this.barTeamOf.team;
   }

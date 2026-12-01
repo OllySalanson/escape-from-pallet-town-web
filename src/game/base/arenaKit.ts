@@ -6,7 +6,8 @@ import { availableContracts, FIRST_CONTRACT_ID, secureGrid, securePokemonLimit }
 import { FIRST_CONTRACT, availableInsertionIds, runInsertions, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
 import { activeSaveSlot, isPlaytestRun } from '../dev/playtestMode';
 import { friendRoom } from '../raidRoom/friendRoom';
-import type { RaidProgress, RestoredGame } from '../save/SaveManager';
+import type { Pokemon } from '../pokemon';
+import { withFaintedKept, type RaidProgress, type RestoredGame } from '../save/SaveManager';
 import type { WorldMapId } from '../worldMap';
 import type { WorldSceneData } from '../scenes/WorldScene';
 
@@ -86,6 +87,23 @@ export function flowForGame(game: RestoredGame): DeploymentFlow {
     // And what was taken out of it stays out.
     game.raidProgress.packLeftOut,
   );
+}
+
+/**
+ * The team as the controls bar shows it at base: the next raid's, as the hall
+ * would stand it, with whoever on the team has fainted kept in their place. The
+ * bar showed only who could go, so a team home from a raid with two fainted
+ * came back two short, and looked whole again only once Nurse Joy had healed
+ * them (the captain, 1 Dec 2026, home with the Soul Badge). A fainted one stands
+ * there still, grey and with its bar empty (`ui/controlsBar.ts`), as in a raid.
+ */
+export function teamOnTheBar(game: RestoredGame): readonly Pokemon[] {
+  const flow = flowForGame(game);
+  // Nobody chosen yet is somebody going, as YOUR TEAM and the hall stand it.
+  flow.packSomebodyIfBenchEmpty();
+  const going = flow.party.map((stored) => stored.id);
+  const held = new Map(game.stash.listPokemon().map((stored) => [stored.id, stored.pokemon]));
+  return withFaintedKept(game.raidProgress.lastBench ?? [], going, game.stash).flatMap((id) => held.get(id) ?? []);
 }
 
 /**
