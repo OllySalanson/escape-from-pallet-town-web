@@ -19,7 +19,7 @@ import { ArenaIntroScene, type ArenaIntroSceneData } from './ArenaIntroScene';
 import type { BaseSceneData } from './BaseScene';
 import { BASE_DOORS } from '../base/doors';
 import { baseGame } from '../base/baseGames.testkit';
-import { ARENA_INTRO_ARMING_MS } from '../cutscene/arenaIntro';
+import { ARENA_INTRO_ARMING_MS, ARENA_INTRO_SHOWN } from '../cutscene/arenaIntro';
 
 const game = baseGame();
 
@@ -63,11 +63,13 @@ describe("THE RAID ARENA's door", () => {
     expect(through('raid-arena')).toEqual([['room', { savedGame: game, room: 'raid-arena', throughDoor: true }]]);
   });
 
-  it('plays the trailer the first time through once a raid has been gone on, on the way into the great hall', () => {
+  it('plays the trailer the first time through once a raid has been gone on, on the way into the great hall, unless it is shelved', () => {
     const beenOut = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
-    expect(through('raid-arena', beenOut)).toEqual([
-      ['arenaIntro', { savedGame: beenOut, hall: { savedGame: beenOut, room: 'raid-arena' } } satisfies ArenaIntroSceneData],
-    ]);
+    expect(through('raid-arena', beenOut)).toEqual(
+      ARENA_INTRO_SHOWN
+        ? [['arenaIntro', { savedGame: beenOut, hall: { savedGame: beenOut, room: 'raid-arena' } } satisfies ArenaIntroSceneData]]
+        : [['room', { savedGame: beenOut, room: 'raid-arena', throughDoor: true }]],
+    );
   });
 
   it('is a door like any other once it has been seen', () => {

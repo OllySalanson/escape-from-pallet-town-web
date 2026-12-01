@@ -30,6 +30,18 @@ import { hunterRival, rivalForRaid, type OrdinaryHunterRival } from '../world/hu
  * unasked, and a save from before it existed reads as never seen.
  */
 
+/**
+ * Whether the trailer plays at all: the one switch, asked by both ways it
+ * starts (the Arena's door, and the Gym Guide's WATCH THE REEL AGAIN?). Shelved
+ * by the captain on 1 Dec 2026, testing as a new player: "I just want to get
+ * rid of that completely now. We can save it for later". Off, the door is a
+ * door on every save, the Gym Guide never offers the reel, and nothing is
+ * written to `arenaIntroSeen`, so a save keeps whatever it said and turning
+ * this back on plays it once to everybody who has not seen it. The script, the
+ * scene and the forest all stay, and their tests still play it.
+ */
+export const ARENA_INTRO_SHOWN = false as boolean;
+
 /** Whether this is the trailer the door plays unasked, or the one the Gym Guide runs again. */
 export type ArenaIntroViewing = 'first' | 'again';
 

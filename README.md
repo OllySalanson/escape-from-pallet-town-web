@@ -60,10 +60,6 @@ before you've finished wondering what that hall was. (He'll be saving that one f
 harbour, a wide stone platform all the way round with pillars and burning torches, and in the middle a colosseum of steps going
 down to a pit. Lean on the fence and look. That's Greystone Vale at the bottom, from a very long way up - only the parts
 you've walked, with cloud over everything else. Everything you do before a raid, you do right here on the floor.
-The next time through the door it shows you what you're in for: a trailer of a raid, played in the game itself, with you in it.
-You sneak about with your partner picking things up, a fight goes your way, and then tonight's hunter turns up with their whole
-team. A Charizard has to come and save you. (Any key skips it, and the Gym Guide by the door will
-run the reel again if you ask.)
 The tunnel in ends in a torchlit room under the stands, with the great doors in the middle of its back wall and everything you kit up with spaced along it. Walk up to the red bench and pick who comes with you; they'll sit there waiting. Walk up to the armoury rack and
 pick what goes in the pack, and which pack. Everything you take is at risk, which is the
 point: a Potion in the pack is a Potion you might lose, and a Potion left at home is a fight you

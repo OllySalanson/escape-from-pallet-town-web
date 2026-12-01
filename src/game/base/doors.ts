@@ -18,7 +18,8 @@ import { COLOSSEUM_IN_PIECE } from './generated/raidArenaPieces';
  * which door a tile belongs to.
  *
  * THE RAID ARENA's opens on the great hall (`arenaHall.ts`), which is the only
- * way into a raid: its trailer plays on the way (`cutscene/arenaIntro.ts`).
+ * way into a raid. Its trailer (`cutscene/arenaIntro.ts`) is shelved for now:
+ * `ARENA_INTRO_SHOWN` is the one switch.
  *
  * Nobody stands in the yard any more. The four keepers used to wait outside
  * their own doors because there was nowhere else for them to be; they are

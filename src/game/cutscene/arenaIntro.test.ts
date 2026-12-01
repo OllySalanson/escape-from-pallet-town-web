@@ -9,6 +9,7 @@ import {
   ARENA_INTRO_ENDS_ON,
   ARENA_INTRO_HOST,
   ARENA_INTRO_NAMELESS,
+  ARENA_INTRO_SHOWN,
   arenaIntroCast,
   arenaIntroOffersSkip,
   arenaIntroViewing,
@@ -16,6 +17,10 @@ import {
 } from './arenaIntro';
 
 describe('THE RAID ARENA trailer', () => {
+  it('is shelved: the door and the Gym Guide play it to nobody until the captain asks for it back', () => {
+    expect(ARENA_INTRO_SHOWN).toBe(false);
+  });
+
   it('plays unasked the first time, and an older save that never knew it has not seen it', () => {
     expect(arenaIntroViewing({})).toBe('first');
     expect(arenaIntroViewing({ arenaIntroSeen: false })).toBe('first');
