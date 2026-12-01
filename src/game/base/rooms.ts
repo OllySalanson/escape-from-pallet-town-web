@@ -1757,8 +1757,9 @@ function drawLab(room: BaseRoom, game: RestoredGame): Drawn {
     tiles: CHART_TABLE_TILES,
     lines: chartTableLines(facts, (itemId) => getItemById(itemId)?.displayName ?? itemId),
   };
-  // The balls nobody took at the rail are on his table, brought home. They are
-  // derived from who the partner is, so a swap puts the old one back.
+  // The ball nobody took at the rail is on his table, brought home - BLUE has
+  // the one that beats the partner. Derived from who the partner is, so a swap
+  // puts the old one back.
   const left = ballsLeftFor(game.starterSpeciesId);
   const balls = left.map((starter): RoomThing => ({
     name: 'A POKÉ BALL',
@@ -2640,13 +2641,13 @@ function buildArenaHall(
 
 /**
  * Oak at THE RAID ARENA's rail with the balls he brought (`base/starterTable.ts`):
- * all three, each saying what is in it, while a new game chooses; the two
- * nobody took, once the partner is handed over.
+ * all three, each saying what is in it, while a new game chooses; the one
+ * nobody took, once the partner is handed over and BLUE has his.
  */
 /**
  * Whether Oak is waiting at THE RAID ARENA's rail: his lab is under the
  * harbour's cloud until THE QUAY wakes (`harbourCloud.ts`), so he keeps to the
- * rail with the two balls nobody took, and reads his board out from there.
+ * rail with the ball nobody took, and reads his board out from there.
  */
 export function oakWaitsAtTheRail(game: Pick<RestoredGame, 'raidProgress'>): boolean {
   return !hasLifted('quay', cloudBanksLifted(game.raidProgress));

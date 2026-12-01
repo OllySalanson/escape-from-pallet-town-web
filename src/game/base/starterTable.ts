@@ -1,6 +1,6 @@
 import type { GridPosition } from '../movement/gridMovement';
 import type { PokemonBase } from '../pokemon';
-import { STARTER_SPECIES, type StarterSpeciesId } from '../stash';
+import { STARTER_SPECIES, getStarterSpecies, type StarterSpeciesId } from '../stash';
 import { STARTER_NOTES } from '../ui/starterPicker';
 
 /**
@@ -87,9 +87,26 @@ export function labBallTiles(starter: StarterSpeciesId): readonly GridPosition[]
   ];
 }
 
-/** What Oak has left once a partner has been taken: every ball but that one. */
+/**
+ * The starter that beats the partner, which BLUE takes off the rail as
+ * FireRed's rival takes his from Oak's table: the first-hour plan's NEW GAME,
+ * "Sam picks CHARMANDER. BLUE grabs the one that beats it ('SQUIRTLE beats
+ * that. Smell ya later!') and jumps first." His best team leads with it
+ * (`world/hunter.ts` `createHunterTrainer`).
+ */
+export function rivalStarterFor(partner: StarterSpeciesId): StarterSpeciesId {
+  const beats: Readonly<Record<StarterSpeciesId, StarterSpeciesId>> = { bulbasaur: 'charmander', charmander: 'squirtle', squirtle: 'bulbasaur' };
+  return beats[partner];
+}
+
+/** What BLUE says as he takes it, and is gone. */
+export function rivalTakesItLine(rival: StarterSpeciesId): string {
+  return `BLUE: "${getStarterSpecies(rival).name.toUpperCase()} beats that. Smell ya later!"`;
+}
+
+/** What Oak has left once the partner has been taken, and BLUE has taken the one that beats it. */
 export function ballsLeftFor(partner: StarterSpeciesId | null): readonly StarterSpeciesId[] {
-  return STARTER_SPECIES.map(({ id }) => id).filter((id) => id !== partner);
+  return STARTER_SPECIES.map(({ id }) => id).filter((id) => partner === null || (id !== partner && id !== rivalStarterFor(partner)));
 }
 
 /** A species' types as a caption says them. */

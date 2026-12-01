@@ -23,6 +23,7 @@ import {
   CHARACTER_FEET_PIXEL_Y,
   CHARACTER_HEAD_PIXEL_Y,
   getIdleFrame,
+  getWalkFrames,
 } from '../playerFrames';
 import {
   getWorldCharacterAppearance,
@@ -45,6 +46,7 @@ import { startNewGame } from '../save/newGame';
 import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId, type StashedPokemon } from '../stash';
 import {
   ballAt,
+  ballTile,
   CHOOSING_ROOM,
   OAK_AT_THE_RAIL,
   OAK_BROUGHT_THEM_ROUND,
@@ -54,6 +56,8 @@ import {
   OAK_GO_ON,
   oakOpeningLines,
   receivedLine,
+  rivalStarterFor,
+  rivalTakesItLine,
   starterQuestion,
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
@@ -217,6 +221,7 @@ import {
 } from '../base/harbourCloud';
 import { HarbourCloudView } from '../base/harbourCloudView';
 import { firstMissionLine, keeperAtTheShore, missionWantedBy, type BankMission } from '../base/bankMissions';
+import { facingToward } from '../world/guards';
 import { HarbourBird } from '../base/harbourBird';
 import { isDawn, windowLight } from '../base/homeClock';
 import { TILE_ANIMATIONS_BY_TILE, animatedTileAt } from '../world/tileAnimation';
@@ -1085,6 +1090,12 @@ export class BaseScene extends Phaser.Scene {
   private nameDue = false;
   /** The ball the question in the box is about. */
   private askedBall: StarterSpeciesId | null = null;
+  /**
+   * BLUE at the rail in a new game's hand-over, walking up for the starter that
+   * beats the partner and over the fence with it (`rivalTakesHisBall`): while
+   * he is, nothing is the player's to do.
+   */
+  private rivalAtTheRail: { readonly sprite: Phaser.GameObjects.Sprite; readonly ball: Phaser.GameObjects.Image } | null = null;
   /** The "!" over each person about the harbour with a favour to ask, by their id: it walks their beat with them. */
   private harbourMarks = new Map<string, Phaser.GameObjects.Graphics>();
   /**
@@ -1477,6 +1488,8 @@ export class BaseScene extends Phaser.Scene {
     this.knockPrompt = null;
     this.boxQuestion = null;
     this.keeperMark = null;
+    // Destroyed with the scene that drew him.
+    this.rivalAtTheRail = null;
     this.harbourMarks = new Map();
     this.thoughts = new Map();
     this.afterSaid = null;
@@ -2097,6 +2110,11 @@ export class BaseScene extends Phaser.Scene {
       this.listAskedMidStep = null;
       this.showTalkHint();
       this.handleDialogInput();
+      return;
+    }
+
+    // BLUE taking his ball off the rail: the player watches.
+    if (this.rivalAtTheRail) {
       return;
     }
 
@@ -8122,11 +8140,139 @@ export class BaseScene extends Phaser.Scene {
     audioManager.play('cry', { species: species.dexId });
     this.hearFirstWords('lab');
     // At the rail already, with the pit in front of them: Oak's words, and
-    // over they go.
+    // over they go - after BLUE, who takes the starter that beats it and goes
+    // first (the first-hour plan's NEW GAME).
     // And the square's want, Joy's, in hand from here (`base/bankMissions.ts`):
     // a new game goes over the rail before it ever walks out to her.
     const [raid, ...over] = FIRST_WORDS.lab.lines;
-    this.say([receivedLine(houseName(), species), raid, firstMissionLine(), ...over], about);
+    this.say([receivedLine(houseName(), species)], about, () =>
+      this.rivalTakesHisBall(rivalStarterFor(starter), () => this.say([raid, firstMissionLine(), ...over], about)),
+    );
+  }
+
+  /**
+   * BLUE comes up the hall to the rail for the starter that beats the partner,
+   * as FireRed's rival takes his from Oak's table, says so, and vaults the
+   * fence into the pit ahead of the player: he jumps first. `then` follows,
+   * with BLUE gone and his ball with him. A hall with nowhere for him to walk
+   * from goes straight on.
+   */
+  private rivalTakesHisBall(rival: StarterSpeciesId, then: () => void): void {
+    const at = ballTile(rival);
+    const stand = { x: at.x, y: at.y + 1 };
+    const path = this.rivalWalkTo(stand);
+    if (!path) {
+      then();
+      return;
+    }
+    const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
+    if (!texture.has('ball.one')) {
+      const piece = BASE_PIECES['ball.one'];
+      texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
+    }
+    const ball = this.add.image(at.x * TILE_SIZE, at.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, at.y));
+    const appearance = getWorldCharacterAppearance('npc', 'blue');
+    const [from] = path;
+    const sprite = this.add
+      .sprite(from.x * TILE_SIZE, from.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET, appearance.textureKey, worldCharacterIdleFrame(appearance, 'up'))
+      .setOrigin(0, 0)
+      .setTint(appearance.tint ?? NO_TINT)
+      .setDepth(atRow(FIGURE_BAND, from.y));
+    this.rivalAtTheRail = { sprite, ball };
+    const step = (index: number): void => {
+      if (index >= path.length) {
+        takeIt();
+        return;
+      }
+      const next = path[index];
+      const frames = getWalkFrames(facingTowards(path[index - 1], next), appearance.sheetColumns);
+      sprite.setFrame(frames[index % frames.length]);
+      this.tweens.add({
+        targets: sprite,
+        x: next.x * TILE_SIZE,
+        y: next.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET,
+        duration: RIVAL_STEP_MS,
+        onComplete: () => {
+          sprite.setDepth(atRow(FIGURE_BAND, next.y));
+          step(index + 1);
+        },
+      });
+    };
+    const takeIt = (): void => {
+      ball.destroy();
+      audioManager.play('lootPickup');
+      sprite.setFrame(worldCharacterIdleFrame(appearance, facingToward(stand, this.currentTile)));
+      this.say([rivalTakesItLine(rival)], [stand], () => {
+        sprite.setFrame(worldCharacterIdleFrame(appearance, 'up'));
+        audioManager.play('diveRush');
+        // Up on to the rail, and over it into the pit.
+        this.tweens.add({
+          targets: sprite,
+          y: sprite.y - TILE_SIZE * 2,
+          duration: 260,
+          ease: 'Quad.easeOut',
+          onComplete: () =>
+            this.tweens.add({
+              targets: sprite,
+              y: sprite.y - TILE_SIZE,
+              alpha: 0,
+              duration: 320,
+              ease: 'Quad.easeIn',
+              onComplete: () => {
+                sprite.destroy();
+                this.rivalAtTheRail = null;
+                then();
+              },
+            }),
+        });
+      });
+    };
+    step(1);
+  }
+
+  /**
+   * BLUE's walk up the hall to the rail: from a tile `RIVAL_WALK_STEPS` down
+   * the floor from where he takes his ball, round the player, Oak and anybody
+   * standing, the way first and the rail last. Null where the hall has no
+   * such walk.
+   */
+  private rivalWalkTo(stand: GridPosition): readonly GridPosition[] | null {
+    const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+    const open = (tile: GridPosition): boolean =>
+      !this.isBlocked(tile) && !sameTile(tile, this.currentTile) && !sameTile(tile, OAK_AT_THE_RAIL);
+    if (!open(stand)) {
+      return null;
+    }
+    // From the rail outwards, so the walk found is a shortest one into it.
+    const towardsRail = new Map<string, GridPosition | null>([[key(stand), null]]);
+    let frontier: GridPosition[] = [stand];
+    for (let reach = 0; reach < RIVAL_WALK_STEPS && frontier.length > 0; reach += 1) {
+      const next: GridPosition[] = [];
+      for (const tile of frontier) {
+        for (const delta of Object.values(DIRECTION_DELTAS)) {
+          const there = { x: tile.x + delta.x, y: tile.y + delta.y };
+          if (towardsRail.has(key(there)) || !open(there)) {
+            continue;
+          }
+          towardsRail.set(key(there), tile);
+          next.push(there);
+        }
+      }
+      if (next.length === 0) {
+        break;
+      }
+      frontier = next;
+    }
+    // Down the hall, towards its door: the farthest of the last ring, lowest first.
+    const start = [...frontier].sort((a, b) => b.y - a.y || a.x - b.x)[0];
+    if (!start || sameTile(start, stand)) {
+      return null;
+    }
+    const walk: GridPosition[] = [start];
+    for (let at = towardsRail.get(key(start)); at; at = towardsRail.get(key(at))) {
+      walk.push(at);
+    }
+    return walk;
   }
 
   /** The picture of what is in the ball: the one asked about, else pointed at, else faced. */
@@ -9395,6 +9541,11 @@ const ROOMS_ANSWERING_A_POINTER: ReadonlySet<string> = new Set([
  * corners cut, and two small rounds trailing down to the head it rises from.
  * Room in it for one 16-pixel icon. Made once.
  */
+/** How long BLUE takes over a tile of the hall: brisker than anybody's walk, because he is in a hurry. */
+const RIVAL_STEP_MS = 170;
+/** How far down the hall BLUE comes from, in steps. */
+const RIVAL_WALK_STEPS = 8;
+
 /** The thought bubble's size, and how far right of a figure's sprite it sits, so its tail is on their head. */
 const THOUGHT_WIDTH = 20;
 const THOUGHT_HEIGHT = 25;
