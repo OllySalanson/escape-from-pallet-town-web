@@ -16,6 +16,9 @@ import {
   portalPointOfFloor,
   portalShapeFor,
   portalStance,
+  closeZooms,
+  replaySquare,
+  squareBetween,
 } from './arenaPortal';
 
 const alphaAt = (picture: { width: number; data: Uint8ClampedArray }, x: number, y: number): number => picture.data[(y * picture.width + x) * 4 + 3];
@@ -121,5 +124,61 @@ describe('the portal in motion', () => {
     // At its most the hole of the biggest portal is wider than the screen's diagonal.
     const shape = portalShapeFor({ left: 0, top: 0, width: 253, height: 240 })!;
     expect(shape.hole.ry * 2 * portalDiveScales(6).floor).toBeGreaterThan(Math.hypot(400, 256));
+  });
+});
+
+/**
+ * Home from a raid, the portal goes down to where it walked and plays it back
+ * (the first-hour plan's "the pit replays the raid from above"): close enough
+ * to read a first raid's few dozen steps, at a whole magnification of the
+ * floor's own pixels so nothing is smeared, and back to the whole map after.
+ */
+describe('the portal going down to a raid played back', () => {
+  const hole = { width: 300, height: 240 };
+  const whole = portalFloorSquare(1024, 384);
+  const map = { left: 320, top: 320, width: 384, height: 384 };
+  // The vale's: four pixels a tile, and two.
+  const zooms = [4, 2];
+
+  it('goes as close as holds the walk and the room round it, at a whole magnification', () => {
+    const square = replaySquare({ left: 400, top: 500, width: 20, height: 10 }, hole, whole, map, zooms);
+    expect(hole.width / square.width).toBe(4);
+    expect(hole.height / square.height).toBe(4);
+    // Centred on the walk, on whole floor pixels.
+    expect(Math.abs(square.left + square.width / 2 - 410)).toBeLessThanOrEqual(1);
+    expect(Math.abs(square.top + square.height / 2 - 505)).toBeLessThanOrEqual(1);
+    expect(Number.isInteger(square.left) && Number.isInteger(square.top)).toBe(true);
+    // A longer walk is shown less close, still whole.
+    const longer = replaySquare({ left: 340, top: 400, width: 120, height: 60 }, hole, whole, map, zooms);
+    expect(hole.width / longer.width).toBe(2);
+    // Never at a closeness the place cannot be drawn at: one that would hold it at three stops at two.
+    const between = replaySquare({ left: 400, top: 450, width: 60, height: 40 }, hole, whole, map, zooms);
+    expect(hole.width / between.width).toBe(2);
+  });
+
+  it('stops only where the place can be drawn close: four and two on the vale, two on a map twice as big a tile', () => {
+    expect(closeZooms(1)).toEqual([4, 2]);
+    expect(closeZooms(2)).toEqual([2]);
+    expect(closeZooms(3)).toEqual([]);
+  });
+
+  it('stays on the map by its edge, and stays whole where it could come no closer', () => {
+    const edge = replaySquare({ left: 320, top: 698, width: 6, height: 6 }, hole, whole, map, zooms);
+    expect(edge.left).toBe(320);
+    expect(edge.top + edge.height).toBeLessThanOrEqual(704);
+    expect(replaySquare({ left: 330, top: 330, width: 360, height: 300 }, hole, whole, map, zooms)).toBe(whole);
+    expect(replaySquare({ left: 400, top: 500, width: 20, height: 10 }, hole, whole, map, [])).toBe(whole);
+  });
+
+  it('gets there evenly, eased at both ends, and is exactly there at the end', () => {
+    const to = replaySquare({ left: 400, top: 500, width: 20, height: 10 }, hole, whole, map, zooms);
+    expect(squareBetween(whole, to, 0)).toEqual(whole);
+    expect(squareBetween(whole, to, 1)).toBe(to);
+    const half = squareBetween(whole, to, 0.5);
+    // Half way in the share it grows by, not in pixels.
+    expect(half.width).toBeCloseTo(Math.sqrt(whole.width * to.width), 5);
+    const early = squareBetween(whole, to, 0.1);
+    const later = squareBetween(whole, to, 0.2);
+    expect(whole.width - early.width).toBeLessThan(early.width - later.width);
   });
 });

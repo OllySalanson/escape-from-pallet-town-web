@@ -298,6 +298,12 @@ export interface ActiveRunSession {
   trodden?: Set<number>;
   /** Where this raid has walked, for the pit to remember (`world/raidMemory.ts`). On the session for the same reason. */
   walk?: RaidWalk;
+  /** Where the hunter after the player walked while one was, for the pit's replay to run behind the walk. */
+  chased?: RaidWalk;
+  /** Which rival was last after the player (`world/hunters.ts`), for the pit's replay. */
+  chasedBy?: string;
+  /** Whether the stands gasped this raid, a rival spotting the player on air (`world/onAir.ts`). */
+  gasped?: boolean;
   /**
    * This raid's race against a townsperson (`world/races.ts`), once one has been
    * agreed: once a raid, and carried through a fight, whose minutes it is charged.

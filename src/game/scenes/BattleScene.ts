@@ -5579,7 +5579,7 @@ export class BattleScene extends Phaser.Scene {
           walked: this.runSession.surveyed ?? [],
           trodden: this.runSession.trodden ?? [],
         },
-        { walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) } },
+        { walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) }, chased: { walk: this.runSession.chased, by: this.runSession.chasedBy, gasped: this.runSession.gasped } },
         this.runSession.manager.snapshot().elapsedMs,
         this.runSession.raidId,
       );

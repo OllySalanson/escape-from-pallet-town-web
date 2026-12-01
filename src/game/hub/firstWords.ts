@@ -26,7 +26,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'replay'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -152,6 +152,15 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       "Read every one, then get out: that's a LINE SURVEY done.",
       "Now you know, he'll put survey jobs on the board for you.",
     ],
+  },
+  // Said in THE RAID ARENA's hall, once, as the pit finishes playing back the
+  // first raid a save comes home from: BLUE reads the walk like homework. The
+  // places are the raid's own (`base/replayReading.ts`), so the line is built
+  // there and only the verdict is kept here.
+  replay: {
+    speaker: 'blue',
+    name: 'BLUE',
+    lines: ['Predictable.'],
   },
 };
 

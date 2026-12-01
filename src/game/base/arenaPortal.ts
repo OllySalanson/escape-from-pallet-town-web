@@ -1,3 +1,4 @@
+import { CHART_CELLS } from '../world/chart';
 import type { PaintedPicture } from '../world/minimap';
 import { PIT_RIM, STONE_RAMP, acrossOval, dithered, scatter, stoneAt, type Oval } from './arenaHall';
 
@@ -109,6 +110,85 @@ export function portalFloorSquare(floorSize: number, mapSpan: number): PortalReg
   const side = Math.min(floorSize, Math.round((mapSpan * PORTAL_FRAMING) / 2) * 2);
   const left = Math.round((floorSize - side) / 2);
   return { left, top: left, width: side, height: side };
+}
+
+/** Floor pixels kept round a raid's walk when the portal goes down to it, on every side. */
+const REPLAY_ROOM = 12;
+/** How long the portal takes to go down to a raid's walk, or back up from it. */
+export const REPLAY_ZOOM_MS = 700;
+
+/**
+ * The square of the floor the portal goes down to for a raid it plays back
+ * (`ArenaPortalView`, the first-hour plan's "the pit replays the raid from
+ * above"): the walk with room round it, at the largest of `zooms` - whole
+ * magnifications of the floor's own pixels the place can be drawn at close
+ * (`ArenaView.closeUp`) - that holds it, and kept on the map's own pixels
+ * (`map`), so what it shows close is the place. The whole square where none
+ * holds it, or it would come no closer than that.
+ */
+export function replaySquare(
+  walked: PortalRegion,
+  hole: { readonly width: number; readonly height: number },
+  whole: PortalRegion,
+  map: PortalRegion,
+  zooms: readonly number[],
+): PortalRegion {
+  const wide = walked.width + REPLAY_ROOM * 2;
+  const tall = walked.height + REPLAY_ROOM * 2;
+  for (const zoom of [...zooms].sort((a, b) => b - a)) {
+    const width = hole.width / zoom;
+    const height = hole.height / zoom;
+    if (width < wide || height < tall) {
+      continue;
+    }
+    if (width >= whole.width) {
+      break;
+    }
+    // On whole floor pixels, and on the map.
+    const keep = (middle: number, side: number, from: number, span: number): number =>
+      Math.max(from, Math.min(Math.floor(from + span - side), Math.round(middle - side / 2)));
+    const left = keep(walked.left + walked.width / 2, width, map.left, map.width);
+    const top = keep(walked.top + walked.height / 2, height, map.top, map.height);
+    return { left, top, width, height };
+  }
+  return whole;
+}
+
+/**
+ * How close the portal can go down to a map drawn `scale` floor pixels to the
+ * tile and still draw the place itself (`ArenaView.closeUp`): every whole
+ * magnification of two or more at which each of its pixels is a whole number of
+ * the chart's cells. Four and two on the vale.
+ */
+export function closeZooms(scale: number): readonly number[] {
+  const cells = CHART_CELLS / scale;
+  const zooms: number[] = [];
+  for (let zoom = cells; zoom >= 2; zoom -= 1) {
+    if (Number.isInteger(cells / zoom)) {
+      zooms.push(zoom);
+    }
+  }
+  return zooms;
+}
+
+/**
+ * The square the portal shows `progress` (0 to 1) of the way from one to
+ * another: its middle moving evenly and its size by the same share each step,
+ * so going down feels as steady as coming up, eased at both ends. Exactly
+ * `to` at the end.
+ */
+export function squareBetween(from: PortalRegion, to: PortalRegion, progress: number): PortalRegion {
+  if (progress >= 1) {
+    return to;
+  }
+  const eased = progress * progress * (3 - 2 * progress);
+  const middle = (a: PortalRegion): PortalPoint => ({ x: a.left + a.width / 2, y: a.top + a.height / 2 });
+  const [start, end] = [middle(from), middle(to)];
+  const width = from.width * (to.width / from.width) ** eased;
+  const height = from.height * (to.height / from.height) ** eased;
+  const x = start.x + (end.x - start.x) * eased;
+  const y = start.y + (end.y - start.y) * eased;
+  return { left: x - width / 2, top: y - height / 2, width, height };
 }
 
 /** A pixel of the floor picture, on the portal's picture. */
