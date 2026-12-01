@@ -119,6 +119,8 @@ function visit(manager: SaveManager, answer: boolean) {
     player: { stop: () => undefined, setFrame: () => undefined },
     showHint: () => undefined,
     clearKeeperMark: () => undefined,
+    // What a mission's keeper is thinking of (`BaseScene.thoughts`): handed over, it goes.
+    thoughts: new Map(),
     standStill: () => undefined,
     dressPlayer: () => undefined,
     spentPresses: { spendHeld: () => undefined },
