@@ -351,6 +351,16 @@ with the bag of the player's own where they fell, the medicine bag not laid
 twice, and taken back out of it on air - failing on any of it, with a picture of
 each (`docs/screens/lost-haul/`).
 
+`arenasOpen.mjs <test-mode build url> <dir> [--port=N]` plays raids six, seven
+and eight opening THE HARBOUR's arenas (`base/harbourCloud.ts`,
+`base/bankMissions.ts`): five banks open and THE BATTLE ARENA's keeper at her
+shore saying what she wants and where; the sixth homecoming lifting THE BATTLE
+ARENA alone with THE GAME CORNER still under cloud and its want given next; the
+belt home and handed over at her counter as it closes back into the room, for a
+FOCUS BAND; the seventh lifting THE GAME CORNER and the eighth the rest of the
+bay, nobody left at a shore - failing on any of it, with a picture of each
+(`docs/screens/arenas-open/`).
+
 `pitReplay.mjs <test-mode build url> <dir> [--port=N] [--before]` plays the pit
 playing a raid back (`world/raidMemory.ts` `replayAt`): a first raid walked a
 little way with the team on 1 HP and caught by its hunter where it stood, the

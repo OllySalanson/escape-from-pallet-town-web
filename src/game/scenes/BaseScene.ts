@@ -1893,15 +1893,24 @@ export class BaseScene extends Phaser.Scene {
     } else if (boutAbandoned) {
       this.say([ABANDONED_BOUT_LINE], []);
     } else if (data.dojoBout && dojoRun) {
+      // What she owes comes after the bout's word: at once, or as her counter
+      // closes again if the run carries on to its next bout.
+      const carryOn = (mode: DojoRunMode): void => {
+        if (room && turnsToYou) {
+          this.oweFavour(room, 'battle-arena');
+        }
+        this.openDojoCounter(mode);
+      };
       this.say(
         [runWent?.line ?? (data.dojoBout.won ? 'You won the bout!' : 'You lost the bout.')],
         [DOJO_RECEPTIONIST.position],
-        runWent?.carriesOn ? () => this.openDojoCounter(dojoRun.mode) : undefined,
+        runWent?.carriesOn ? () => carryOn(dojoRun.mode) : turnsToYou,
       );
     } else if (data.dojoBout) {
       this.say(
         [settlementLine(dojoFoe(data.dojoBout.opponent, classOf(dojoWent?.record)), data.dojoBout.won, dojoWent)],
         [DOJO_RECEPTIONIST.position],
+        turnsToYou,
       );
     } else if (data.said?.length) {
       const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
@@ -9311,6 +9320,14 @@ export class BaseScene extends Phaser.Scene {
       this.input.keyboard?.resetKeys();
       if (chosen) {
         this.startDojoBout(chosen);
+        return;
+      }
+      // Her counter closes back into the room rather than starting it again,
+      // so what she owes (`oweFavour`) is said here, as a room started afresh
+      // says it: the BATTLE ARENA's belt was never taken back otherwise.
+      const turnsToYou = this.favourOwedIn(this.place.room?.room);
+      if (turnsToYou) {
+        turnsToYou();
         return;
       }
       this.showMoment();

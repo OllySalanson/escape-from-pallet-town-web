@@ -37,6 +37,7 @@ import {
   withErrandCompleted,
   withErrandFound,
   withErrandLossesHeard,
+  thingHandedOver,
   type ErrandProgress,
   TM39_NAMED_READERS,
 } from './errands';
@@ -177,7 +178,7 @@ describe('errands', () => {
   it('says the hand-over as what went across, the thanks and what came back', () => {
     const brock = errandOf('workshop')!;
     expect(errandLines({ kind: 'thanks', errand: brock })).toEqual([
-      "You handed over Brock's crate.",
+      "You handed over BROCK'S CRATE.",
       ...brock.thanks,
       'You received TM39 from Brock.',
     ]);
@@ -187,6 +188,23 @@ describe('errands', () => {
     }
     expect(errandLines({ kind: 'ask', errand: oak })).toBe(oak.asks);
     expect(errandLines({ kind: 'lost', errand: brock })).toBe(brock.lost);
+  });
+
+  it("names what went across as FireRed names an item, with 'the' unless it is the giver's own", () => {
+    expect(Object.fromEntries(ERRANDS.map((errand) => [errand.id, thingHandedOver(errand)]))).toEqual({
+      'oaks-parcel': "OAK'S PARCEL",
+      'medicine-bag': 'the MEDICINE BAG',
+      'brocks-crate': "BROCK'S CRATE",
+      'old-amber': 'the OLD AMBER',
+      'ships-log': "the SHIP'S LOG",
+      'gold-teeth': 'the GOLD TEETH',
+      'tackle-box': 'the TACKLE BOX',
+      'watering-can': 'the WATERING CAN',
+      'ships-bell': "the SHIP'S BELL",
+      'champion-belt': 'the CHAMPION BELT',
+      'coin-case': 'the COIN CASE',
+      'sun-hat': 'the SUN HAT',
+    });
   });
 
   it('asks again after the next raid when the favour is turned down, and only the favour', () => {

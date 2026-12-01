@@ -157,7 +157,7 @@ function visit(manager: SaveManager, answer: boolean) {
     (scene.favourOwedIn as (room: BaseRoom) => (() => void) | undefined).call(scene, room)?.();
     for (const after of resumed.splice(0)) after();
   };
-  return { log, speak, backFromTheScreen };
+  return { log, speak, backFromTheScreen, scene };
 }
 
 const KEEPERS: readonly { readonly room: string; readonly opens: boolean }[] = [
@@ -237,12 +237,39 @@ describe("a keeper's favour waits until what they keep is done with", () => {
     // The crate is still the player's until he thanks them for it.
     expect(manager.load()!.stash.itemCount(BROCK.itemId)).toBe(1);
     backFromTheScreen(room);
-    expect(log.slice(2).map((said) => (said.kind === 'box' ? said.text : '')).join(' ')).toContain("You handed over Brock's crate.");
+    expect(log.slice(2).map((said) => (said.kind === 'box' ? said.text : '')).join(' ')).toContain("You handed over BROCK'S CRATE.");
     expect(manager.load()!.stash.itemCount(BROCK.itemId)).toBe(0);
     // Said once: the next time the room starts, nobody turns to you.
     const again = log.length;
     backFromTheScreen(room);
     expect(log).toHaveLength(again);
+  });
+
+  it("thanks the BATTLE ARENA for its belt as her counter closes back into the room, which it does without starting it again", () => {
+    const belt = errandOf('battle-arena')!;
+    const manager = fresh({ errands: [{ id: belt.id, status: 'started', found: 1, lossesHeard: 0 }] }, { [belt.itemId]: 1 });
+    const room = roomNamed('battle-arena')!;
+    const { log, speak, scene } = visit(manager, false);
+    // Her real counter, which pauses the room and resumes it as it closes.
+    let closes: (() => void) | undefined;
+    delete scene.openDojoCounter;
+    Object.assign(scene, {
+      events: { once: (_event: string, handler: () => void) => (closes = handler) },
+      scene: { pause: () => undefined, launch: (key: string) => log.push({ kind: 'opens', what: key }) },
+      input: { keyboard: { resetKeys: () => undefined } },
+      showMoment: () => undefined,
+    });
+    speak(room);
+    expect(log).toEqual([
+      { kind: 'box', text: KEEPER_GREETINGS['battle-arena'] },
+      { kind: 'opens', what: 'dojo-counter' },
+    ]);
+    expect(manager.load()!.stash.itemCount(belt.itemId)).toBe(1);
+    // Closed with no bout chosen.
+    closes?.();
+    expect(log.slice(2).map((said) => (said.kind === 'box' ? said.text : '')).join(' ')).toContain('FOCUS BAND');
+    expect(manager.load()!.stash.itemCount(belt.itemId)).toBe(0);
+    expect(manager.load()!.stash.itemCount('focus-band')).toBe(1);
   });
 
   it('asks a favour after the question is answered, whichever way', () => {
