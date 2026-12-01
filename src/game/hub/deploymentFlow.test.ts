@@ -1241,6 +1241,39 @@ describe('choosing who leads', () => {
     expect(flow.placeAt('pikachu-1', 0)).toBe('Take it on the team first.');
   });
 
+  it('swaps one from the chest in for one of a full team, in its place (the captain, 1 Dec 2026)', () => {
+    const stash = vault();
+    const species = ['pidgey', 'rattata', 'zubat', 'koffing'] as const;
+    species.forEach((id) => stash.addPokemon(new Pokemon(SPECIES_BY_ID[id], 7), `${id}-1`));
+    const team = ['charmander-1', 'squirtle-1', 'ivysaur-1', 'pidgey-1', 'rattata-1', 'zubat-1'];
+    const flow = new DeploymentFlow(stash, undefined, undefined, undefined, undefined, null, team);
+    const order = () => flow.party.map((stored) => stored.id);
+    expect(order()).toEqual(team);
+    expect(flow.togglePokemon('koffing-1')).toMatch(/up to 6/);
+    // Into the fourth place: the fourth stays home, everybody else where they were.
+    expect(flow.swapPokemon('koffing-1', 'pidgey-1')).toBeUndefined();
+    expect(order()).toEqual(['charmander-1', 'squirtle-1', 'ivysaur-1', 'koffing-1', 'rattata-1', 'zubat-1']);
+    // Into the lead's place: it leads.
+    expect(flow.swapPokemon('pidgey-1', 'charmander-1')).toBeUndefined();
+    expect(order()[0]).toBe('pidgey-1');
+    expect(order()).not.toContain('charmander-1');
+    // The one gone home is no longer protected by the container.
+    expect(flow.securedPokemon.map((stored) => stored.id)).not.toContain('charmander-1');
+  });
+
+  it('never swaps in a fainted one, nor out one not on the team', () => {
+    const stash = vault();
+    stash.addPokemon(new Pokemon(SPECIES_BY_ID.pidgey, 7), 'pidgey-1');
+    stash.listPokemon().find((stored) => stored.id === 'pidgey-1')!.pokemon.currentHp = 0;
+    const flow = new DeploymentFlow(stash, undefined, undefined, undefined, undefined, null, ['charmander-1', 'squirtle-1']);
+    expect(flow.swapPokemon('pidgey-1', 'charmander-1')).toMatch(/fainted/);
+    expect(flow.swapPokemon('ivysaur-1', 'pidgey-1')).toBe('Take it on the team first.');
+    expect(flow.party.map((stored) => stored.id)).toEqual(['charmander-1', 'squirtle-1']);
+    // One already on the team simply stands in the other's place.
+    expect(flow.swapPokemon('squirtle-1', 'charmander-1')).toBeUndefined();
+    expect(flow.party.map((stored) => stored.id)).toEqual(['squirtle-1', 'charmander-1']);
+  });
+
   it('comes back in front from the bench it was saved as', () => {
     // `lastBench` is the order `SaveManager.chooseBench` writes, the lead first.
     const flow = new DeploymentFlow(vault(), undefined, undefined, undefined, undefined, null, ['ivysaur-1', 'charmander-1']);

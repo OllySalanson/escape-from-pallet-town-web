@@ -1758,21 +1758,21 @@ button {
 }
 @keyframes mon-flap {
   0% {
-    background-position-x: calc(var(--u) * -32 * var(--icon-col));
+    background-position-x: calc(var(--icon-u, var(--u)) * -32 * var(--icon-col));
   }
   50%,
   100% {
-    background-position-x: calc(var(--u) * -32 * (var(--icon-col) + 1));
+    background-position-x: calc(var(--icon-u, var(--u)) * -32 * (var(--icon-col) + 1));
   }
 }
 @keyframes mon-bounce {
   0% {
-    background-position-x: calc(var(--u) * -32 * var(--icon-col));
+    background-position-x: calc(var(--icon-u, var(--u)) * -32 * var(--icon-col));
     transform: translateY(var(--u));
   }
   50%,
   100% {
-    background-position-x: calc(var(--u) * -32 * (var(--icon-col) + 1));
+    background-position-x: calc(var(--icon-u, var(--u)) * -32 * (var(--icon-col) + 1));
     transform: translateY(calc(var(--u) * -3));
   }
 }
@@ -2306,6 +2306,7 @@ body.touch-play .feedback-tab {
   --px-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 5' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h1v1h1v1h-1v1h-1v1h-1z'/%3E%3C/svg%3E");
   --px-more: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 3' shape-rendering='crispEdges'%3E%3Cpath fill='%235d5c47' d='M0 0h5v1h-1v1h-1v1h-1v-1h-1v-1h-1z'/%3E%3C/svg%3E");
   --px-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h1v1h-1zM5 1h1v1h-1zM4 2h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1z'/%3E%3C/svg%3E");
+  --px-swap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1h-1zM0 1h6v1h-6zM4 2h1v1h-1zM2 4h1v1h-1zM1 5h6v1h-6zM2 6h1v1h-1z'/%3E%3C/svg%3E");
   --px-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1z'/%3E%3C/svg%3E");
   --px-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1z'/%3E%3C/svg%3E");
   --px-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffc823' d='M3 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1z'/%3E%3C/svg%3E");
@@ -2576,6 +2577,13 @@ body.touch-play .feedback-tab {
   padding: 0 calc(var(--u) * 4);
   background: var(--paper);
   color: var(--ink);
+}
+/* The team in the pill (YOUR TEAM's 6 OF 6): every figure whole at half its
+   size, the rows it stands in exactly the pill's twelve - at full size the pill
+   cut ten rows off the top and bottom of every one, and their feet with them
+   (the captain, 1 Dec 2026). */
+:where(.pixel-ui) .px-title-aside .px-mon-icon {
+  --icon-u: calc(var(--u) / 2);
 }
 :where(.pixel-ui) .px-title-aside:empty,
 .pixel-ui.pokedex-menu:not([data-room='tight'], [data-short]) .px-title-aside:has(> .dex-aside:only-child) {
@@ -7588,9 +7596,9 @@ body.touch-play .feedback-tab {
 .pixel-ui.wood-floor .px-body .px-arming .px-warning {
   color: var(--wash-red-ink);
 }
-/* A Pokémon's tile under the cursor is lit, one chosen is washed green, and
-   the plate a Pokémon on a stage stands over is lit under the cursor: plates. */
-.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected),
+/* A Pokémon's tile under the cursor is lit, one chosen is washed green, one in
+   hand (YOUR TEAM's swap) is washed red, and the plate a Pokémon on a stage stands over is lit under the cursor: plates. */
+.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected, .is-in-hand),
 .pixel-ui.wood-floor .px-body .team-stand:focus .team-plate {
   --ink: var(--raised-ink);
   --ink-soft: var(--raised-ink-soft);
@@ -8239,15 +8247,18 @@ body.touch-play .feedback-tab {
   justify-content: center;
 }
 
-/* The icon: one 32x32 frame of the sheet, at its pace. */
+/* The icon: one 32x32 frame of the sheet, at its pace. `--icon-u` is one of
+   its pixels where it is drawn smaller than the screen's own (the title pill's),
+   and `--icon-top`/`--icon-rows` the rows of the frame shown, where only the
+   rows every figure stands in fit (`ICON_FIGURE` in `ui/monIcon.ts`). */
 :where(.pixel-ui) .px-mon-icon {
   flex: none;
   display: block;
-  width: calc(var(--u) * 32);
-  height: calc(var(--u) * 32);
+  width: calc(var(--icon-u, var(--u)) * 32);
+  height: calc(var(--icon-u, var(--u)) * var(--icon-rows, 32));
   background-image: url('/assets/pokemon-icons.png');
-  background-size: calc(var(--u) * 512) calc(var(--u) * 608);
-  background-position: calc(var(--u) * -32 * var(--icon-col)) calc(var(--u) * -32 * var(--icon-row));
+  background-size: calc(var(--icon-u, var(--u)) * 512) calc(var(--icon-u, var(--u)) * 608);
+  background-position: calc(var(--icon-u, var(--u)) * -32 * var(--icon-col)) calc(var(--icon-u, var(--u)) * (-32 * var(--icon-row) - var(--icon-top, 0)));
   background-repeat: no-repeat;
   image-rendering: pixelated;
   animation: mon-flap 0.2s step-end infinite;
@@ -11310,6 +11321,26 @@ body.touch-play .feedback-tab {
   background: var(--plate);
   color: var(--plate-ink);
 }
+:where(.pixel-ui) .team-swap-mark {
+  flex: none;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  margin-left: calc(var(--u) * 3);
+  background: currentColor;
+  mask: var(--px-swap) center / 100% 100% no-repeat;
+  -webkit-mask: var(--px-swap) center / 100% 100% no-repeat;
+}
+/* One in the chest in hand (ENTER or a tap with the team full), red as a thing
+   in the hand is on the raid's PARTY, and every one standing lit as a drag
+   lights a place that takes it. */
+.pixel-ui .px-mon-tile.team-box-tile.is-in-hand {
+  --edge: var(--red);
+  background-color: var(--risk-wash);
+}
+.pixel-ui .team-stand.is-swap-target {
+  outline: calc(var(--u) * 1) dashed var(--go);
+  outline-offset: calc(var(--u) * -1);
+}
 :where(.pixel-ui) .team-key.is-off {
   background: var(--paper-sunk);
   color: var(--ink-soft);
@@ -12504,6 +12535,23 @@ body.touch-play .feedback-tab {
 .pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target.is-drag-over {
   background-color: unset;
   outline: none;
+}
+/* And its no is a frame too, never the whole stage faded: at half opacity the
+   harbour behind the menu showed through it, and the places on it that would
+   take the one carried were greyed with it (the captain, 1 Dec 2026). */
+/* YOUR TEAM's line of stands is the stage's floor too, and faded with it the
+   stands that would take the one carried read as greyed out. */
+.pixel-ui :is(.dc-stage, .tr-stage, .team-stage, .team-line).is-drag-refused {
+  opacity: 1;
+  filter: none;
+}
+.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-refused::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--ink-soft);
 }
 /* The card: its picture and what it holds beside its figures, its keys along the foot. */
 :where(.pixel-ui) .chest-card {

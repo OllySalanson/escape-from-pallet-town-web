@@ -14,7 +14,7 @@ import type { SidePanelView } from '../ui/sidePanel';
 import { pickerEntries, wirePickerFind } from '../ui/boxPicker';
 import { fitTeamStage } from '../ui/teamStage';
 import { fitChestList } from '../ui/chestList';
-import { LAST_ONE_STAYS, placeLine, teamDropDeed, TEAM_HINTS, TEAM_HINTS_NO_LEAD, teamBody, teamPill, teamRowHelp } from '../ui/teamView';
+import { LAST_ONE_STAYS, placeLine, swapLine, swapQuestion, teamDropDeed, TEAM_HINTS, TEAM_HINTS_NO_LEAD, teamBody, teamPill, teamRowHelp } from '../ui/teamView';
 
 export interface TeamSceneData {
   /** Only resume the harbour when this screen paused it. */
@@ -42,6 +42,12 @@ export interface TeamSceneData {
  * to stand there, the others moved along (the captain, 29 Nov 2026: only the
  * lead's place could be reached); a click moves nobody. ENTER and L are as
  * they were.
+ *
+ * With the team full, one from the chest goes in for one of the team in one
+ * move (the captain, 1 Dec 2026: it said "The team is full." and he had to
+ * leave one at home first): dropped onto one standing, it takes that one's
+ * place and that one lies in the chest where it lay; and ENTER or a tap on it
+ * takes it in hand, and ENTER or a tap on one standing swaps them.
  */
 export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private overlay: MenuOverlay | undefined;
@@ -55,6 +61,10 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private find = '';
   private readonly saveManager = new SaveManager();
   private drag: MenuDrag | undefined;
+  /** One from the chest taken in hand with the team full, to swap in for whoever is chosen next. */
+  private hand: string | undefined;
+  /** Where in the chest's list each one swapped out lies: where the one swapped in for it lay. */
+  private readonly chestSeats = new Map<string, number>();
 
   public constructor() {
     super('team');
@@ -67,6 +77,8 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     this.view = data.view;
     this.status = undefined;
     this.find = '';
+    this.hand = undefined;
+    this.chestSeats.clear();
     this.game_ = this.saveManager.load() ?? this.game_;
     if (this.hallFlow && this.game_) {
       this.hallFlow.rebase(this.game_.stash);
@@ -157,6 +169,8 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
             entries: pickerEntries(game.stash),
             team: flow.party.map((stored) => stored.id),
             partnerId: game.stash.partner()?.id,
+            ...(this.hand ? { hand: this.hand } : {}),
+            chestSeats: this.chestSeats,
           })
         : '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>';
     overlay.redraw(
@@ -197,7 +211,9 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       if (stored.pokemon.isFainted) {
         return { ok: false, why: faintedRefusal(stored.pokemon.name) };
       }
-      return flow.party.length >= MAX_RUN_PARTY ? { ok: false, why: 'The team is full.' } : { ok: true };
+      // Onto one standing it swaps in; only the floor, with no one to swap
+      // with, has no room for it.
+      return flow.party.length >= MAX_RUN_PARTY && target.kind !== 'stand' ? { ok: false, why: 'The team is full.' } : { ok: true };
     }
     if (target.kind === 'chest') {
       return flow.party.length === 1 ? { ok: false, why: LAST_ONE_STAYS } : { ok: true };
@@ -213,8 +229,11 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private dropOn(source: DragRef, target: DragRef): void {
     const cursor = this.cursorNow();
     const deed = teamDropDeed(this.teamIds, source, target);
+    this.hand = undefined;
     if (deed === 'toggle') {
       this.toggle(source.id);
+    } else if (deed && 'swap' in deed) {
+      this.swap(source.id, deed.swap);
     } else if (deed) {
       this.place(source.id, deed.place);
     }
@@ -235,6 +254,10 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     }
     if (isOverlayDismissKey(event, 'p')) {
       event.preventDefault();
+      if (this.hand) {
+        this.putDown();
+        return;
+      }
       this.close();
       return;
     }
@@ -299,7 +322,11 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     this.render([`[data-member="${pokemonId}"]`]);
   }
 
-  /** ENTER on a row: in or out of the team, written as the next raid's bench. */
+  /**
+   * ENTER on a row: in or out of the team, written as the next raid's bench.
+   * With the team full, one in the chest is taken in hand instead, and the
+   * next one of the team chosen is swapped out for it.
+   */
   private toggle(pokemonId: string): void {
     const game = this.game_;
     const flow = this.flow;
@@ -311,6 +338,25 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       return;
     }
     const wasIn = flow.includesPokemon(pokemonId);
+    if (this.hand !== undefined) {
+      if (pokemonId === this.hand) {
+        this.putDown();
+      } else if (wasIn) {
+        const held = this.hand;
+        this.hand = undefined;
+        this.swap(held, pokemonId);
+        // The cursor goes with it, onto its place on the stage.
+        this.overlay?.focus(`.team-stand[data-member="${CSS.escape(held)}"]`);
+      } else {
+        this.hand = undefined;
+        this.toggle(pokemonId);
+      }
+      return;
+    }
+    if (!wasIn && flow.party.length >= MAX_RUN_PARTY && !entry.pokemon.isFainted) {
+      this.takeInHand(entry.id, entry.pokemon.name);
+      return;
+    }
     const refusal = wasIn && flow.party.length === 1 ? LAST_ONE_STAYS : flow.togglePokemon(pokemonId);
     if (refusal) {
       audioManager.play('denied');
@@ -328,10 +374,85 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
       return;
     }
     this.game_ = this.saveManager.load() ?? game;
+    this.chestSeats.delete(pokemonId);
     audioManager.play(wasIn ? 'cancel' : 'select');
     recordAction(`${wasIn ? 'Left out' : 'Took'} ${entry.pokemon.name}`);
     this.status = teamRowHelp(entry, !wasIn, false, team.length);
     this.render([`[data-member="${pokemonId}"]`]);
+  }
+
+  /** One from the chest in hand, with the cursor on the team to choose who it goes in for. */
+  private takeInHand(pokemonId: string, name: string): void {
+    this.hand = pokemonId;
+    audioManager.play('select');
+    this.status = swapQuestion(name);
+    this.render();
+    // The cursor goes to the team, to choose who it goes in for.
+    this.overlay?.focus('.team-stand[data-cursor-start]');
+  }
+
+  /** The one in hand put back, the cursor on it again. */
+  private putDown(): void {
+    const held = this.hand;
+    this.hand = undefined;
+    audioManager.play('cancel');
+    this.render();
+    if (held) {
+      this.overlay?.focus(`[data-member="${CSS.escape(held)}"]`);
+    }
+  }
+
+  /**
+   * One from the chest in for one of the team, in its place, written as the
+   * next raid's bench; the one it went in for lies in the chest where it lay.
+   */
+  private swap(incomingId: string, outgoingId: string): void {
+    const prefer = [`[data-member="${CSS.escape(incomingId)}"]`];
+    const game = this.game_;
+    const flow = this.flow;
+    if (!game || !flow) {
+      return;
+    }
+    const entries = pickerEntries(game.stash);
+    const incoming = entries.find((one) => one.id === incomingId);
+    const outgoing = entries.find((one) => one.id === outgoingId);
+    const before = flow.party.map((stored) => stored.id);
+    const place = before.indexOf(outgoingId);
+    if (!incoming || !outgoing || place < 0) {
+      return;
+    }
+    // Where it lay in the chest, as the list was drawn.
+    const seat = this.chestIndexOf(incomingId);
+    const refusal = flow.swapPokemon(incomingId, outgoingId);
+    if (refusal) {
+      audioManager.play('denied');
+      this.status = refusal;
+      this.render(prefer);
+      return;
+    }
+    if (!this.saveManager.chooseBench(flow.party.map((stored) => stored.id))) {
+      // Not written: the team goes back as it was, so the panel never shows a team the save does not hold.
+      flow.swapPokemon(outgoingId, incomingId);
+      audioManager.play('denied');
+      this.status = 'The team could not be saved.';
+      this.render(prefer);
+      return;
+    }
+    this.game_ = this.saveManager.load() ?? game;
+    this.chestSeats.delete(incomingId);
+    if (seat >= 0) {
+      this.chestSeats.set(outgoingId, seat);
+    }
+    audioManager.play('select');
+    recordAction(`Swapped ${incoming.pokemon.name} in for ${outgoing.pokemon.name}`);
+    this.status = swapLine(incoming.pokemon.name, outgoing.pokemon.name, place);
+    this.render(prefer);
+  }
+
+  /** Where one lies in the chest's list as it is drawn, or -1. */
+  private chestIndexOf(pokemonId: string): number {
+    const tiles = [...(this.overlay?.root.querySelectorAll<HTMLElement>('.team-boxes [data-member]') ?? [])];
+    return tiles.findIndex((tile) => tile.dataset.member === pokemonId);
   }
 
   private close(): void {

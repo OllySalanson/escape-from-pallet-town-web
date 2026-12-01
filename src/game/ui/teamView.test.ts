@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Pokemon, getSpeciesById } from '../pokemon';
 import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
-import { EMPTY_CHEST, leadLine, placeLine, TEAM_HINTS, teamBody, teamDropDeed, teamPill, teamRowHelp, teamRows } from './teamView';
+import { EMPTY_CHEST, leadLine, placeLine, swapLine, swapQuestion, TEAM_HINTS, teamBody, teamDropDeed, teamPill, teamRowHelp, teamRows } from './teamView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -56,15 +56,41 @@ describe('YOUR TEAM', () => {
     expect(html).not.toMatch(/class="team-stand[^"]*"[^>]*data-find/);
   });
 
-  it('says the team is full rather than taking a seventh', () => {
+  it('offers a swap rather than a seventh, never a greyed TEAM FULL (the captain, 1 Dec 2026)', () => {
     const members = ['rattata', 'pidgey', 'mankey', 'krabby', 'psyduck', 'oddish', 'diglett'] as const;
     const stash = stashOf(...members.map((species) => [species, 5] as const));
     const state = { entries: pickerEntries(stash), team: stash.listPokemon().slice(0, 6).map((stored) => stored.id) };
     const html = teamBody(state);
     expect(teamPill(state)).toContain('6 OF 6');
-    expect(html).toMatch(/data-member="diglett-6"[^>]*aria-disabled="true"/);
-    expect(html).toContain('The team is full (6)');
-    expect(html).toContain('Team full');
+    // Not greyed: a full team is no reason it cannot go in.
+    expect(html).not.toMatch(/data-member="diglett-6"[^>]*aria-disabled="true"/);
+    expect(html).toContain('ENTER swaps Diglett in.');
+    expect(html).toMatch(/team-key is-go is-swap"><span class="team-swap-mark" aria-hidden="true"><\/span>Swap in</);
+    expect(html).not.toMatch(/Team full|team is full/i);
+  });
+
+  it('marks the one in hand, and lights every one standing as a place it goes in', () => {
+    const members = ['rattata', 'pidgey', 'mankey', 'krabby', 'psyduck', 'oddish', 'diglett'] as const;
+    const stash = stashOf(...members.map((species) => [species, 5] as const));
+    const team = stash.listPokemon().slice(0, 6).map((stored) => stored.id);
+    const html = teamBody({ entries: pickerEntries(stash), team, hand: 'diglett-6' });
+    expect(html).toMatch(/class="[^"]*team-box-tile is-in-hand[^"]*"[^>]*data-member="diglett-6"/);
+    expect(html.match(/class="team-stand is-swap-target"/g)).toHaveLength(6);
+    expect(html).toContain('data-help="ENTER swaps Diglett in for Pidgey."');
+    expect(swapQuestion('DIGLETT')).toBe('Swap DIGLETT in for which Pokémon?');
+  });
+
+  it('lays one swapped out in the chest where the one swapped in lay', () => {
+    const stash = stashOf(['rattata', 5], ['pidgey', 9], ['mankey', 7], ['krabby', 3]);
+    const entries = pickerEntries(stash);
+    // In level order the chest is MANKEY, KRABBY; RATTATA seated first lies first, not by level.
+    const rows = teamRows({ entries, team: ['pidgey-1'], chestSeats: new Map([['rattata-0', 0]]) });
+    expect(rows.boxes.map((entry) => entry.id)).toEqual(['rattata-0', 'mankey-2', 'krabby-3']);
+    // A seat past the end is the end; one going is not in the chest at all.
+    const far = teamRows({ entries, team: ['pidgey-1'], chestSeats: new Map([['rattata-0', 9], ['pidgey-1', 0]]) });
+    expect(far.boxes.map((entry) => entry.id)).toEqual(['mankey-2', 'krabby-3', 'rattata-0']);
+    expect(swapLine('KOFFING', 'ZUBAT', 3)).toBe('KOFFING goes in for ZUBAT.');
+    expect(swapLine('KOFFING', 'PIKACHU', 0)).toBe('KOFFING goes in for PIKACHU, and leads.');
   });
 });
 
@@ -102,8 +128,13 @@ describe("YOUR TEAM's places on the stage (the captain, 29 Nov 2026)", () => {
   it('takes one onto every place, not only the lead', () => {
     team.forEach((id, place) => {
       expect(teamDropDeed(team, stand(team[(place + 1) % 6]), stand(id))).toEqual({ place });
-      expect(teamDropDeed(team, box('z'), stand(id))).toEqual({ place });
     });
+    const three = team.slice(0, 3);
+    three.forEach((id, place) => expect(teamDropDeed(three, box('z'), stand(id))).toEqual({ place }));
+  });
+
+  it('swaps one from the chest in for whoever it is dropped on when the team is full (the captain, 1 Dec 2026)', () => {
+    team.forEach((id, place) => expect(teamDropDeed(team, box('z'), stand(id))).toEqual({ swap: id, place }));
   });
 
   it('is ENTER onto the floor or the chest, and nothing onto its own place or a stranger', () => {
