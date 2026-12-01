@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_JUMP_ANSWERS, FIRST_JUMP_QUESTION_LONGEST, firstJumpQuestion, goesStraightOver, isFirstRaid } from './firstRaid';
+import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, layKitPlates, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 
@@ -30,25 +30,83 @@ describe('the way into a first raid', () => {
   });
 });
 
-/** The critic's problem 5: the first jump had no confirm, and nothing said what the bench, rack and locker were. */
-describe('the question at the rail before the first jump', () => {
-  const kit = { carried: [{ itemId: 'poke-ball', quantity: 3 }], locked: [{ itemId: 'potion', quantity: 3 }] };
+/**
+ * The critic's problem 5: the first jump had no confirm. Then the captain, playing
+ * new (1 Dec 2026): the words that answered it - "CHARMANDER off the BENCH, 3 POKÉ
+ * BALLS off the RACK, 3 POTIONS safe in the LOCKER" - named three things he had
+ * never seen. So the question is a picture of what goes and what stays.
+ */
+describe('the picture at the rail before the first jump', () => {
+  const names: Record<string, string> = { 'poke-ball': 'Poké Ball', potion: 'Potion', antidote: 'Antidote' };
+  const newSave = {
+    safePokemon: [{ name: 'Charmander', species: 'charmander' }],
+    riskedPokemon: [],
+    packAtRisk: true,
+    packIcon: 'raid-pack',
+    secured: [{ itemId: 'potion', quantity: 3 }],
+    risked: [{ itemId: 'poke-ball', quantity: 3 }],
+    homePokemon: [],
+    home: [
+      { itemId: 'poke-ball', quantity: 2 },
+      { itemId: 'potion', quantity: 0 },
+    ],
+    itemName: (itemId: string) => names[itemId] ?? itemId,
+    itemIcon: (itemId: string) => itemId,
+  };
 
-  it('says what each station packed, and asks', () => {
-    expect(firstJumpQuestion({ team: ['Charmander'], ...kit })).toBe(
-      'CHARMANDER off the BENCH, 3 POKÉ BALLS off the RACK, 3 POTIONS safe in the LOCKER. Jump in?',
-    );
+  it('shows the partner and the locked Potions safe, the pack and its balls at risk, and the two balls left at home', () => {
+    const plates = firstJumpPlates(newSave);
+    expect(plates.map(({ kind, lead }) => [kind, lead])).toEqual([
+      ['safe', 'padlock'],
+      ['risk', 'raid-pack'],
+      ['home', 'home'],
+    ]);
+    expect(plates.map(({ things }) => things.map(({ picture, count }) => [picture, count]))).toEqual([
+      [
+        [{ pokemon: 'charmander' }, 1],
+        [{ icon: 'potion' }, 3],
+      ],
+      [[{ icon: 'poke-ball' }, 3]],
+      [[{ icon: 'poke-ball' }, 2]],
+    ]);
     expect(FIRST_JUMP_ANSWERS).toEqual(['JUMP IN', 'NOT YET']);
   });
 
-  it("fits the box's two rows for every starter", () => {
-    for (const starter of ['Bulbasaur', 'Charmander', 'Squirtle']) {
-      expect(firstJumpQuestion({ team: [starter], ...kit }).length).toBeLessThanOrEqual(FIRST_JUMP_QUESTION_LONGEST);
-    }
+  it('says the picture in words for whatever reads rather than looks, and never names a station', () => {
+    const words = kitWords(firstJumpPlates(newSave), 'Raid Pack');
+    expect(words).toBe('SAFE: CHARMANDER, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: POKÉ BALL ×2');
+    expect(words).not.toMatch(/BENCH|RACK|LOCKER/);
   });
 
-  it('leaves out a station that packed nothing', () => {
-    expect(firstJumpQuestion({ team: ['Squirtle'], carried: [], locked: [] })).toBe('SQUIRTLE off the BENCH. Jump in?');
+  it('leaves out a plate with nothing on it, but keeps the pack when it is at stake', () => {
+    const plates = firstJumpPlates({ ...newSave, secured: [], risked: [], home: [], safePokemon: [] });
+    expect(plates.map(({ kind, things }) => [kind, things.length])).toEqual([['risk', 0]]);
+    expect(firstJumpPlates({ ...newSave, risked: [], packAtRisk: false }).map(({ kind }) => kind)).toEqual(['safe', 'home']);
+  });
+
+  const measures: KitMeasures = { inset: 3, gap: 3, between: 8, lead: 16, thing: (thing) => ('pokemon' in thing.picture ? 26 : 16) + (thing.count > 1 ? 13 : 0), more: () => 12 };
+
+  it("lays a new save's kit in one row well inside the box, plates side by side", () => {
+    const laid = layKitPlates(firstJumpPlates(newSave), 284, measures);
+    expect(laid.map(({ more }) => more)).toEqual([0, 0, 0]);
+    expect(laid[1].x).toBe(laid[0].x + laid[0].width + 8);
+    expect(laid[2].x + laid[2].width).toBeLessThanOrEqual(284);
+  });
+
+  it('gives up things from the fullest plate before a row runs past the box, and says how many', () => {
+    const heavy = {
+      ...newSave,
+      safePokemon: [
+        { name: 'Charmander', species: 'charmander' },
+        { name: 'Pidgey', species: 'pidgey' },
+      ],
+      risked: ['poke-ball', 'potion', 'antidote', 'great-ball', 'super-potion', 'repel'].map((itemId, index) => ({ itemId, quantity: 6 - index })),
+    };
+    const laid = layKitPlates(firstJumpPlates(heavy), 220, measures);
+    const right = laid[laid.length - 1].x + laid[laid.length - 1].width;
+    expect(right).toBeLessThanOrEqual(220);
+    expect(laid.every(({ shown }) => shown.length >= 1)).toBe(true);
+    expect(laid[1].more).toBeGreaterThan(0);
+    expect(laid[1].shown.length + laid[1].more).toBe(6);
   });
 });
-

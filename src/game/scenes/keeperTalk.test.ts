@@ -504,7 +504,7 @@ describe('the Day-Care Man, at his fence', () => {
 describe('at the rail', () => {
   const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = []) => {
     const said: (readonly string[])[] = [];
-    const asked: { question: string; options?: readonly string[] }[] = [];
+    const asked: { question: string; options?: readonly string[]; says?: string }[] = [];
     const opened: unknown[][] = [];
     const toggled: string[] = [];
     const left = [...answers];
@@ -523,6 +523,12 @@ describe('at the rail', () => {
         flow: {
           notReady,
           party,
+          partnerOnRaid: party[0],
+          securedPokemon: [],
+          riskedPokemon: [],
+          packItemId: 'raid-pack',
+          packName: 'Raid Pack',
+          packedContents: { 'poke-ball': 3, potion: 3 },
           riskedItems: [{ itemId: 'poke-ball', quantity: 3 }],
           securedItems: [{ itemId: 'potion', quantity: 3 }],
           togglePokemon: (id: string) => toggled.push(id),
@@ -532,26 +538,34 @@ describe('at the rail', () => {
         said.push(lines);
         then?.();
       },
-      askInBox: (question: string, answer: (yes: boolean) => void, options?: { options?: readonly string[] }) => {
-        asked.push({ question, options: options?.options });
+      askInBox: (question: string, answer: (yes: boolean) => void, options?: { options?: readonly string[]; picture?: { says: string } }) => {
+        asked.push({ question, options: options?.options, ...(options?.picture ? { says: options.picture.says } : {}) });
         answer(left.shift() ?? true);
       },
       sayFirstWords: scene.sayFirstWords,
       hearFirstWords: scene.hearFirstWords,
+      firstJumpPicture: scene.firstJumpPicture,
       openHallPanel: (...panel: unknown[]) => opened.push(panel),
     };
     (scene.lookDown as (this: typeof stand) => void).call(stand);
     return { said, asked, opened, toggled, party };
   };
 
-  /** The critic's problem 5: the first jump was one SPACE, with nothing said of what was packed. */
-  it('asks before the first jump, saying what was packed, and goes straight over on JUMP IN', () => {
+  /**
+   * The critic's problem 5: the first jump was one SPACE, with nothing said of
+   * what was packed. It is asked as a picture with no words in it (the captain,
+   * 1 Dec 2026, of the BENCH, RACK and LOCKER it used to name: "I have no idea
+   * what any of that means").
+   */
+  it('asks before the first jump with a picture of what was packed and what stays home, and goes straight over on JUMP IN', () => {
     const { said, asked, opened, party } = lookDown(saved(NOTHING_NEW));
     expect(said).toEqual([]);
+    const partner = party[0].pokemon.name.toUpperCase();
     expect(asked).toEqual([
       {
-        question: `${party[0].pokemon.name.toUpperCase()} off the BENCH, 3 POKÉ BALLS off the RACK, 3 POTIONS safe in the LOCKER. Jump in?`,
+        question: '',
         options: ['JUMP IN', 'NOT YET'],
+        says: `SAFE: ${partner}, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: POKÉ BALL ×2`,
       },
     ]);
     expect(opened).toEqual([['rim', true]]);

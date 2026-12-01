@@ -1,5 +1,3 @@
-import { itemAmountsFor } from '../items';
-
 /**
  * A new save's way into its first raid, which is the one thing it has come for.
  *
@@ -48,31 +46,164 @@ export const FIRST_RAID_BRIEFING: readonly string[] = [
 
 /**
  * Asked at the rail before a new save's first jump, which goes straight over
- * with no card (`goesStraightOver`). The overnight critic walked past three
- * objects called BENCH, RACK and LOCKER that nothing explained, and one SPACE
- * threw him into the valley with no confirmation and, as far as he knew,
- * nothing packed (problem 5, 25 Nov 2026). One FireRed question at the moment
- * it matters says what the three did, by what they hold, and asks; the cursor
- * starts on JUMP IN, as FireRed's starts on YES, because raid one has nothing
- * to lose and a NOT YET default would teach a newcomer to hesitate.
+ * with no card (`goesStraightOver`). The overnight critic was thrown into the
+ * valley by one SPACE with, as far as he knew, nothing packed (problem 5, 25 Nov
+ * 2026), so the first jump asks, once. It asked in words - "CHARMANDER off the
+ * BENCH, 3 POKÉ BALLS off the RACK, 3 POTIONS safe in the LOCKER" - and the
+ * captain, playing new (1 Dec 2026): "I have no idea what any of that means. How
+ * can I make a decision off of something that I don't know what it means?" A
+ * newcomer at the rail has never seen the bench, the rack or the locker, which
+ * stand in the tunnel behind them. So the question is a picture: what is going
+ * over the rail and what stays at home, each thing as its own icon with its
+ * count, on three plates in the colours YOUR THINGS uses - green behind a
+ * padlock for what a lost raid cannot take, red behind the pack for what it
+ * can, and the house for what is not going. The bench, rack and locker are met
+ * where they stand, holding the same things.
  */
-export function firstJumpQuestion(packed: {
-  readonly team: readonly string[];
-  readonly carried: readonly { readonly itemId: string; readonly quantity: number }[];
-  readonly locked: readonly { readonly itemId: string; readonly quantity: number }[];
-}): string {
-  const team = packed.team.map((name) => name.toUpperCase()).join(' and ');
-  const carried = packed.carried.length > 0 ? `, ${itemAmountsFor(packed.carried).toUpperCase()} off the RACK` : '';
-  const locked = packed.locked.length > 0 ? `, ${itemAmountsFor(packed.locked).toUpperCase()} safe in the LOCKER` : '';
-  return `${team} off the BENCH${carried}${locked}. Jump in?`;
+export interface KitThing {
+  /** A Pokémon by its kind, drawn as its party icon; or an item by its icon. */
+  readonly picture: { readonly pokemon: string } | { readonly icon: string };
+  /** How many: one for a Pokémon, the stack for an item. */
+  readonly count: number;
+  /** What it is called, for the words a test or a screen reader reads instead. */
+  readonly name: string;
+}
+
+/** Which plate a thing stands on: kept whatever happens, lost with the raid, or not going. */
+export type KitPlateKind = 'safe' | 'risk' | 'home';
+
+export interface KitPlate {
+  readonly kind: KitPlateKind;
+  /** The icon the plate starts with: the padlock, the pack worn, or the house. */
+  readonly lead: string;
+  readonly things: readonly KitThing[];
+}
+
+interface Stack {
+  readonly itemId: string;
+  readonly quantity: number;
+}
+
+interface Member {
+  readonly name: string;
+  /** The kind it is (`pokemon.base.id`), which its party icon is drawn by. */
+  readonly species: string;
 }
 
 /**
- * The longest the question may be and still sit in the box's two rows: the
- * starter's kit is held to it (`firstRaid.test.ts`), because a third row was
- * drawn below the box's frame.
+ * The plates, in the order they are read: what comes back whatever happens,
+ * what a lost raid takes, and what stays at home. A plate with nothing on it is
+ * left out, but the pack's plate stands whenever the pack worn would be lost
+ * with the raid, because then the pack itself is at stake.
  */
-export const FIRST_JUMP_QUESTION_LONGEST = 92;
+export function firstJumpPlates(packed: {
+  /** The partner and whoever is in the locker. */
+  readonly safePokemon: readonly Member[];
+  readonly riskedPokemon: readonly Member[];
+  /** Whether a lost raid takes the pack worn: every pack but the Satchel nobody is left without. */
+  readonly packAtRisk: boolean;
+  /** The pack's icon, for its plate's lead. */
+  readonly packIcon: string;
+  readonly secured: readonly Stack[];
+  readonly risked: readonly Stack[];
+  readonly homePokemon: readonly Member[];
+  readonly home: readonly Stack[];
+  readonly itemName: (itemId: string) => string;
+  readonly itemIcon: (itemId: string) => string;
+}): readonly KitPlate[] {
+  const pokemon = ({ name, species }: Member): KitThing => ({ picture: { pokemon: species }, count: 1, name: name.toUpperCase() });
+  const items = (stacks: readonly Stack[]): KitThing[] =>
+    [...stacks]
+      .filter(({ quantity }) => quantity > 0)
+      .sort((one, other) => other.quantity - one.quantity)
+      .map(({ itemId, quantity }) => ({ picture: { icon: packed.itemIcon(itemId) }, count: quantity, name: packed.itemName(itemId).toUpperCase() }));
+  const plates: KitPlate[] = [
+    { kind: 'safe', lead: 'padlock', things: [...packed.safePokemon.map(pokemon), ...items(packed.secured)] },
+    {
+      kind: 'risk',
+      lead: packed.packIcon,
+      things: [...packed.riskedPokemon.map(pokemon), ...items(packed.risked)],
+    },
+    { kind: 'home', lead: 'home', things: [...packed.homePokemon.map(pokemon), ...items(packed.home)] },
+  ];
+  return plates.filter((plate) => plate.things.length > 0 || (plate.kind === 'risk' && packed.packAtRisk));
+}
+
+const PLATE_WORDS: Readonly<Record<KitPlateKind, string>> = { safe: 'SAFE', risk: 'AT RISK', home: 'AT HOME' };
+
+/**
+ * The picture in words, for the places that read rather than look: test mode's
+ * `describe()`, a driver's log, a screen reader. Never drawn.
+ */
+export function kitWords(plates: readonly KitPlate[], packAtRisk: string | null): string {
+  return plates
+    .map((plate) => {
+      const things = plate.things.map(({ name, count }) => (count > 1 ? `${name} ×${count}` : name));
+      const named = plate.kind === 'risk' && packAtRisk ? [packAtRisk.toUpperCase(), ...things] : things;
+      return `${PLATE_WORDS[plate.kind]}: ${named.join(', ')}`;
+    })
+    .join(' · ');
+}
+
+/** One plate laid out: where it starts, how wide it is, what fits on it and how many did not. */
+export interface LaidPlate {
+  readonly plate: KitPlate;
+  readonly x: number;
+  readonly width: number;
+  readonly shown: readonly KitThing[];
+  /** Things the room could not take, said as "+N" at the plate's end. */
+  readonly more: number;
+}
+
+/** The measures a laid-out row is made of, in game pixels. */
+export interface KitMeasures {
+  /** Paper inside a plate's edge, each side. */
+  readonly inset: number;
+  /** Between the lead and the first thing, and between things. */
+  readonly gap: number;
+  /** Between two plates. */
+  readonly between: number;
+  /** The lead icon's width. */
+  readonly lead: number;
+  /** A thing's width, its count included. */
+  readonly thing: (thing: KitThing) => number;
+  /** The width of "+N". */
+  readonly more: (count: number) => number;
+}
+
+/**
+ * Lays the plates along a row `room` wide, from its left. A row that would not
+ * fit gives up things from the end of its fullest plate first, each plate
+ * keeping at least one and saying how many it left off, so a heavy kit still
+ * shows a thing on every plate and never runs past the box.
+ */
+export function layKitPlates(plates: readonly KitPlate[], room: number, measures: KitMeasures): readonly LaidPlate[] {
+  const shown = plates.map((plate) => [...plate.things]);
+  const widthOf = (index: number): number => {
+    const things = shown[index];
+    const more = plates[index].things.length - things.length;
+    return (
+      measures.inset * 2 +
+      measures.lead +
+      things.reduce((total, thing) => total + measures.gap + measures.thing(thing), 0) +
+      (more > 0 ? measures.gap + measures.more(more) : 0)
+    );
+  };
+  const total = (): number => plates.reduce((sum, _, index) => sum + widthOf(index), 0) + Math.max(0, plates.length - 1) * measures.between;
+  while (total() > room) {
+    const fullest = shown.reduce((best, things, index) => (things.length > shown[best].length ? index : best), 0);
+    if (shown[fullest].length <= 1) {
+      break;
+    }
+    shown[fullest].pop();
+  }
+  let x = 0;
+  return plates.map((plate, index) => {
+    const laid = { plate, x, width: widthOf(index), shown: shown[index], more: plate.things.length - shown[index].length };
+    x += laid.width + measures.between;
+    return laid;
+  });
+}
 
 /** The two answers at the rail, JUMP IN first. */
 export const FIRST_JUMP_ANSWERS = ['JUMP IN', 'NOT YET'] as const;

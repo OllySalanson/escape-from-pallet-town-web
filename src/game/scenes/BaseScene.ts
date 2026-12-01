@@ -318,7 +318,7 @@ import { PokemonParty } from '../pokemon';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { hunterRival, type OrdinaryHunterRival, type OrdinaryRivalId } from '../world/hunters';
 import { roomPeopleSeen } from '../base/roomPeople';
-import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, itemCountTag, type ItemId, type PackItemId } from '../items/items';
+import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, isPack, itemCountTag, type ItemId, type PackItemId } from '../items/items';
 import { FALLBACK_PACK_ID, STARTING_PACK_ID, bestPackIn, packSquares } from '../items/packs';
 import { COIN_EVERY_MS, COIN_HINT_AFTER_MS, COIN_PLINK_MS, COIN_PRICE, GIFT_FLIGHT_MS, PIT_GIFT_TILE, giftAt, giftLines, giftWaiting, type PitGift } from '../base/pitCoins';
 import { ArenaView } from '../base/arenaView';
@@ -366,7 +366,7 @@ import { MapScreen, chartOfMap } from '../ui/MapScreen';
 import { homeChartMap, knownOnChart } from '../world/chartKnown';
 import { pursesOn } from '../world/purses';
 import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, spokenLines, type FirstWordsId } from '../hub/firstWords';
-import { FIRST_JUMP_ANSWERS, firstJumpQuestion, goesStraightOver, isFirstRaid } from '../hub/firstRaid';
+import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords } from '../hub/firstRaid';
 import { benchOffer, benchOfferQuestion } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
@@ -418,7 +418,8 @@ import {
 } from '../home/knocking';
 import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
-import { ChoicePrompt } from '../ui/ChoicePrompt';
+import { ChoicePrompt, type ChoicePromptOptions } from '../ui/ChoicePrompt';
+import { drawKitPlates } from '../ui/kitPlates';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
   PLAYTEST_BOARD_NAME,
@@ -2632,7 +2633,14 @@ export class BaseScene extends Phaser.Scene {
   private portalRegion(): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } {
     const { width, height } = this.scale;
     if (this.firstJumpAsking) {
-      return { left: 0, top: 0, width, height: Math.max(0, Math.floor(this.dialogBox.y)) };
+      // What the question leaves: above it, or below it when it is seated at
+      // the top of the screen, clear of the player stood low on it. Measured off
+      // the box above alone, a question at the top left the portal no room at all.
+      const asked = this.boxQuestion?.prompt.bounds ?? { y: this.dialogBox.y, height: DIALOG_HEIGHT };
+      const above = Math.max(0, Math.floor(asked.y));
+      const belowTop = Math.ceil(asked.y + asked.height);
+      const below = Math.max(0, height - belowTop);
+      return above >= below ? { left: 0, top: 0, width, height: above } : { left: 0, top: belowTop, width, height: below };
     }
     const cover = this.arenaPanel === 'rim' ? this.panelCover() : { right: 0, bottom: 0 };
     return { left: 0, top: 0, width: Math.floor(width - cover.right), height: Math.floor(height - cover.bottom) };
@@ -3177,6 +3185,42 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     this.playerHeadMark.setVisible(false);
+  }
+
+  /**
+   * The first jump's question as a picture (`hub/firstRaid.ts`): who and what
+   * goes over safe, what a lost raid would take, and what stays at home.
+   */
+  private firstJumpPicture(kit: ArenaKit): NonNullable<ChoicePromptOptions['picture']> {
+    const flow = kit.flow;
+    const stash = kit.game.stash;
+    const packId = flow.packItemId;
+    const packAtRisk = packId !== undefined && packId !== FALLBACK_PACK_ID;
+    const member = ({ pokemon }: { readonly pokemon: { readonly name: string; readonly base: { readonly id: string } } }) => ({
+      name: pokemon.name,
+      species: pokemon.base.id,
+    });
+    const going = new Set(flow.party.map(({ id }) => id));
+    const packed = flow.packedContents;
+    const plates = firstJumpPlates({
+      safePokemon: [...(flow.partnerOnRaid ? [flow.partnerOnRaid] : []), ...flow.securedPokemon].map(member),
+      riskedPokemon: flow.riskedPokemon.map(member),
+      packAtRisk,
+      packIcon: itemIconName(packId ?? FALLBACK_PACK_ID),
+      // Room kept for what might be found is not a thing going over.
+      secured: flow.securedItems.filter(({ itemId }) => !isFoundOnly(itemId)),
+      risked: flow.riskedItems,
+      homePokemon: stash.listPokemon().filter(({ id }) => !going.has(id)).map(member),
+      home: Object.entries(stash.listItems())
+        .filter(([itemId]) => !isPack(itemId) && !isFoundOnly(itemId))
+        .map(([itemId, quantity]) => ({ itemId, quantity: quantity - (packed[itemId] ?? 0) })),
+      itemName: (itemId) => getItemById(itemId)?.displayName ?? itemId,
+      itemIcon: itemIconName,
+    });
+    return {
+      draw: (room) => drawKitPlates(this, plates, room),
+      says: kitWords(plates, packAtRisk ? flow.packName : null),
+    };
   }
 
   /** What is going over the fence and would not come back, and what would. */
@@ -4235,23 +4279,19 @@ export class BaseScene extends Phaser.Scene {
         heldRoomMapId() !== null,
       )
     ) {
-      // The first jump asks, once, saying what the bench, rack and locker
-      // packed (`firstJumpQuestion`): no card, but never one press into the vale.
-      const flow = kit.flow;
+      // The first jump asks, once, with a picture of what is going over and
+      // what stays home (`firstJumpPlates`): no card, but never one press into the vale.
       this.firstJumpAsking = true;
+      const kitPicture = this.firstJumpPicture(kit);
       this.askInBox(
-        firstJumpQuestion({
-          team: flow.party.map(({ pokemon }) => pokemon.name),
-          carried: flow.riskedItems,
-          locked: flow.securedItems,
-        }),
+        '',
         (yes) => {
           this.firstJumpAsking = false;
           if (yes) {
             this.openHallPanel('rim', true);
           }
         },
-        { options: FIRST_JUMP_ANSWERS },
+        { options: FIRST_JUMP_ANSWERS, picture: kitPicture },
       );
       return;
     }
@@ -9202,7 +9242,8 @@ export class BaseScene extends Phaser.Scene {
       spendsForGood = false,
       startOnNotNow = false,
       options = FAVOUR_ANSWERS,
-    }: { spendsForGood?: boolean; startOnNotNow?: boolean; options?: readonly [string, string] } = {},
+      picture,
+    }: { spendsForGood?: boolean; startOnNotNow?: boolean; options?: readonly [string, string]; picture?: ChoicePromptOptions['picture'] } = {},
   ): void {
     audioManager.play('menuOpen');
     this.showHint('');
@@ -9221,8 +9262,9 @@ export class BaseScene extends Phaser.Scene {
         width: DIALOG_WIDTH,
         height: DIALOG_HEIGHT,
         padding: 10,
-        lines: [question],
+        lines: question ? [question] : [],
         options,
+        picture,
         selected: spendsForGood || startOnNotNow ? 1 : 0,
         // Every answer: the click that moved the box on to the question stands
         // where YES may now be drawn.

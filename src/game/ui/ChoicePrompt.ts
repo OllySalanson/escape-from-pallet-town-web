@@ -41,6 +41,16 @@ export interface ChoicePromptOptions {
    * line away, and the second half of a double-click would answer it.
    */
   readonly clickArmingMs?: number;
+  /**
+   * A picture asked in the box's paper, under the lines (or in their place when
+   * there are none): `draw` is handed the room in the box's own space and
+   * returns what it put there. `says` is the picture in words, for whatever
+   * reads rather than looks - test mode's `describe()` and a driver's log.
+   */
+  readonly picture?: {
+    readonly draw: (room: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => readonly Phaser.GameObjects.GameObject[];
+    readonly says: string;
+  };
   readonly onChoose: (index: number) => void;
 }
 
@@ -69,7 +79,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     super(scene, options.x, options.y);
     const padding = options.padding ?? DEFAULT_PADDING;
     this.onChoose = options.onChoose;
-    this.questionLines = options.lines;
+    this.questionLines = options.picture && options.lines.length === 0 ? [options.picture.says] : options.lines;
     this.selectedIndex = options.selected ?? 0;
     this.boxBounds = { width: options.width, height: options.height };
     const clicksFrom = options.clickArmingMs ? scene.time.now + options.clickArmingMs : 0;
@@ -90,6 +100,12 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
         wordWrap: { width: options.width - padding * 2 },
       }),
     );
+
+    if (options.picture) {
+      const top = options.lines.length === 0 ? FRAME_DEPTH : padding + options.lines.length * LINE_HEIGHT;
+      const room = { x: padding, y: top, width: options.width - padding * 2, height: options.height - FRAME_DEPTH - top };
+      options.picture.draw(room).forEach((thing) => this.add(thing));
+    }
 
     this.optionTexts = options.options.map((label) =>
       scene.add.text(0, 0, label, { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css }),

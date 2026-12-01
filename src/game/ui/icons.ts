@@ -194,7 +194,8 @@ export const WORLD_ICONS = {
 /**
  * The jump-in card's own pictures (`hub/rimCard.ts`), drawn by
  * `scripts/draw-briefing-icons.mjs`: the raid clock, the three skies a raid
- * can jump under, and the padlock beside whatever a wipe cannot take.
+ * can jump under, the padlock beside whatever a wipe cannot take, and the
+ * house beside whatever is not going at all (the first jump's question).
  */
 export const BRIEFING_ICONS = {
   raidClock: 'raid-clock',
@@ -202,6 +203,7 @@ export const BRIEFING_ICONS = {
   dusk: 'sky-dusk',
   night: 'sky-night',
   padlock: 'padlock',
+  home: 'home',
 } as const satisfies Record<string, string>;
 
 /** Every icon file that has to exist, in one list so a test can check them. */

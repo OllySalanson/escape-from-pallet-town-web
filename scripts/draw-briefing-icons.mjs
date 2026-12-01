@@ -1,6 +1,6 @@
 // Draws the jump-in card's icons into public/assets/icons: the raid clock, the
-// three skies a raid can jump under, and the padlock that marks what a wipe
-// cannot take.
+// three skies a raid can jump under, the padlock that marks what a wipe
+// cannot take, and the house that marks what stays at home.
 //
 //   node scripts/draw-briefing-icons.mjs
 //
@@ -36,6 +36,10 @@ const C = {
   m: hex('c9a64a'), M: hex('f4e08a'), L: hex('fff6c8'),
   // the padlock's brass
   b: hex('a85e14'), B: hex('f0a02e'), c: hex('f8d878'),
+  // home: a red roof over cream walls, as Pallet Town's houses stand
+  r: hex('a83828'), R: hex('e05838'), h: hex('f89070'),
+  w: hex('f8f0d8'), W: hex('d8c8a0'),
+  D: hex('b07840'), d: hex('8a5a2c'),
 };
 
 const blank = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
@@ -179,6 +183,29 @@ icons['padlock'] = outline(
     '...cBBBBBBBBb...',
     '...bbbbbbbbbb...',
     '................',
+    '................',
+    '................',
+  ]),
+);
+
+// Home: a little house, its roof lit from the top left. What stands beside it
+// is not going on the raid at all (the first jump's question, `hub/firstRaid.ts`).
+icons['home'] = outline(
+  fromRows([
+    '................',
+    '.......rr.......',
+    '......rhRr......',
+    '.....rhRRRr.....',
+    '....rhRRRRRr....',
+    '...rhRRRRRRRr...',
+    '..rhRRRRRRRRRr..',
+    '.rrrrrrrrrrrrrr.',
+    '..wwwwwwwwwwwW..',
+    '..wkkwwwwDDwwW..',
+    '..wkkwwwwDDwwW..',
+    '..wwwwwwwDDwwW..',
+    '..wwwwwwwDDwwW..',
+    '..WWWWWWWddWWW..',
     '................',
     '................',
   ]),
