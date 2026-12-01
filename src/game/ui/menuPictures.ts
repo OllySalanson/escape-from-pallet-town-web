@@ -60,7 +60,7 @@ export function menuPictureUrls(dexIds: Iterable<number>): readonly string[] {
   return [
     ...ICON_NAMES.map((name) => iconUrl(name)),
     ...[...dexIds].map((dexId) => publicAssetUrl(pokemonSpritePath('front', dexId))),
-    ...['assets/pokemon-icons.png', 'assets/character.png', 'assets/battle/shiny-star.png', 'assets/battle/platform.png', 'assets/battle/field-bands.png', 'assets/storage-chest.png'].map(
+    ...['assets/pokemon-icons.png', 'assets/character.png', 'assets/battle/shiny-star.png', 'assets/battle/platform.png', 'assets/battle/field-bands.png', 'assets/storage-chest.png', 'assets/favour-pin.png'].map(
       (path) => publicAssetUrl(path),
     ),
   ];

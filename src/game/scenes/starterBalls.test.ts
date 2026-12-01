@@ -37,6 +37,7 @@ import {
   starterQuestion,
 } from '../base/starterTable';
 import { buildRoom, roomNamed } from '../base/rooms';
+import { withErrandAsked } from '../hub/errands';
 import { FIRST_WORDS } from '../hub/firstWords';
 import { gameBeforeChoosing, startNewGame } from '../save/newGame';
 import { SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
@@ -160,6 +161,16 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     const read = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines ?? [];
     expect(read[0]).toBe(OAK_WAITS_FOR_HIS_LAB);
     expect(read.slice(1)).toEqual(boardLines(raided));
+    // While a mission is open he reminds them of it instead, in one line (the
+    // captain, 1 Dec 2026: "my mind wandered and I've forgotten what to do").
+    const given = { ...game, raidProgress: { ...game.raidProgress, errands: withErrandAsked(undefined, 'medicine-bag') } };
+    const reminded = buildRoom(hall, given, new Date(2026, 9, 31), { oakAtTheRail: true }).things.find((thing) => thing.name === 'PROF. OAK')?.lines;
+    expect(reminded).toEqual(["Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?"]);
+    given.stash.addItem('medicine-bag', 1);
+    expect(buildRoom(hall, given, new Date(2026, 9, 31), { oakAtTheRail: true }).things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([
+      "Joy's MEDICINE BAG is home! Take it to Nurse Joy.",
+    ]);
+    given.stash.removeItem('medicine-bag', 1);
     // Once THE QUAY is out of the cloud the rail is the rail, and the one is on his table at home.
     const woken = { ...raided, raidProgress: { ...raided.raidProgress, cloudEarned: 3, cloudLifted: 3 } };
     const later = buildRoom(hall, woken, new Date(2026, 9, 31));

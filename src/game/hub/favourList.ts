@@ -1,19 +1,19 @@
-import type { ItemId } from '../items';
+import { getItemById, type ItemId } from '../items';
 import { BASE_DOORS } from '../base/doors';
 import { HARBOUR_PEOPLE } from '../base/harbourLife';
 import { harbourPlaceAt } from '../base/harbourPlaces';
 import { iconMarkup, itemIcon, WORLD_ICONS } from '../ui/icons';
-import { COLUMN_MEASURES, pixelColumns, pixelScreen, pixelWindow } from '../ui/pixelUi';
+import { COLUMN_MEASURES, pixelColumns, pixelFootprint, pixelPin, pixelScreen, pixelWindow } from '../ui/pixelUi';
 import {
   ERRANDS,
   errandBeat,
   errandOpen,
   errandRewardFor,
+  errandPlace,
   errandRecord,
-  errandSquares,
   errandThing,
   errandToSay,
-  errandWhere,
+  thingHandedOver,
   type Errand,
   type ErrandProgress,
   type ErrandReward,
@@ -94,41 +94,45 @@ const HEADINGS: Readonly<Record<FavourStanding, string>> = {
   done: 'Done',
 };
 
-/** The row's own line: the one fact about it that matters most. */
+/**
+ * The row's own line, shown rather than said (the captain, 1 Dec 2026, of "In
+ * Millbrook, Greystone Vale, two squares of your pack": "It's just not very
+ * human, is it?"): where the thing lies, on its pin, and what it takes of the
+ * pack, as the pack's own squares; where its giver waits, once it is home or
+ * while they have a favour to ask; what it paid, once it is done.
+ */
 function rowLine(entry: FavourEntry): string {
   const { errand } = entry;
-  const squares = errandSquares(errand);
   switch (entry.standing) {
+    case 'in-hand': {
+      const footprint = getItemById(errand.itemId)?.footprint ?? { width: 1, height: 1 };
+      return `<span class="px-where">${pixelPin(errandPlace(errand))}${pixelFootprint(footprint.width, footprint.height)}</span>`;
+    }
     case 'home':
-      return `Home. Speak to ${errand.name} at ${favourGiverWhere(errand)}.`;
-    case 'in-hand':
-      return `In ${errandWhere(errand)}. ${squares} ${squares === 1 ? 'square' : 'squares'} of your pack.`;
     case 'ask':
-      return `At ${favourGiverWhere(errand)}.`;
     case 'ask-later':
-      return `At ${favourGiverWhere(errand)}. You said not now.`;
+      return `<span class="px-where">${pixelPin(favourGiverWhere(errand))}</span>`;
     case 'done':
-      return `Done. ${entry.reward.summary}.`;
+      return entry.reward.summary;
   }
 }
 
-/** The pane under the list, for the row the cursor is on: the whole of it. */
+/** The pane under the list, for the row the cursor is on: the giver's own words, and what it pays. */
 function detail(entry: FavourEntry): string {
   const { errand } = entry;
-  const thing = errandThing(errand);
   switch (entry.standing) {
     case 'home':
-      return `${thing} is on BILL’S PC. Speak to ${errand.name} at ${favourGiverWhere(errand)} and it is handed over. Reward: ${entry.reward.summary}.`;
+      return `Take it to ${errand.name}. Reward: ${entry.reward.summary}.`;
     case 'in-hand':
-      return `${errand.name} asked you for ${thing}. It lies in ${errandWhere(errand)}, laid there every raid until it comes home. Walk out with it and speak to ${errand.name}. Reward: ${entry.reward.summary}. Lost with the pack if you wipe.`;
+      return `“${errand.asks[0]}” Reward: ${entry.reward.summary}.`;
     case 'ask':
       // No pronoun for a named person: 'Find them... they say' for Professor Oak
       // read as a template filled in (AI playtest, 22 Nov 2026).
-      return `${errand.name} has a favour to ask. Speak to ${errand.name} at ${favourGiverWhere(errand)} to hear it, then say yes or not now.`;
+      return `${errand.name} wants a word.`;
     case 'ask-later':
-      return `${errand.name} will ask again after your next raid, at ${favourGiverWhere(errand)}.`;
+      return `${errand.name} will ask again after your next raid.`;
     case 'done':
-      return `You brought ${errand.name} ${thing}. Reward: ${entry.reward.summary}.`;
+      return `You brought ${errand.name} ${thingHandedOver(errand)}.`;
   }
 }
 

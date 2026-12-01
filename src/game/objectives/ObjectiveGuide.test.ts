@@ -670,16 +670,15 @@ describe('an errand in the field guide', () => {
       currentPosition: { x: 94, y: 160 },
       activatedPoiIds: new Set(),
       carried: (itemId) => (itemId === 'brocks-crate' ? carried : 0),
-    }).hints.filter((hint) => hint.includes('crate'));
+    }).hints.filter((hint) => hint.includes('CRATE'));
 
   it('says where the thing lies, then that it is being carried', () => {
     const session = createErrandSession();
-    expect(errandHints(session, 0)).toEqual([expect.stringMatching(/^Brock's favour: Brock's crate lies in GREYSTONE PEAKS, /)]);
+    // Whose and where, as Oak says it at home, and which way; never how big.
+    expect(errandHints(session, 0)).toEqual([expect.stringMatching(/^BROCK'S CRATE is in GREYSTONE PEAKS, [^.]*\.$/)]);
 
     session.manager.registerFoundItem('brocks-crate', 1);
-    expect(errandHints(session, 1)).toEqual([
-      "You are carrying Brock's crate for Brock. Walk out with it and it is theirs; wipe and it is lost with the pack.",
-    ]);
+    expect(errandHints(session, 1)).toEqual(["You've got BROCK'S CRATE! Get it home."]);
   });
 
   it('is said on the radio while it still lies out here, and not once it is found', () => {
@@ -694,9 +693,9 @@ describe('an errand in the field guide', () => {
         carried: (itemId) => (itemId === 'brocks-crate' ? carried : 0),
       }).radio;
 
-    expect(radio(0)).toContainEqual(expect.stringMatching(/^Brock's favour: Brock's crate lies in GREYSTONE PEAKS, to the /));
+    expect(radio(0)).toContainEqual(expect.stringMatching(/^BROCK'S CRATE is in GREYSTONE PEAKS, to the /));
     session.manager.registerFoundItem('brocks-crate', 1);
-    expect(radio(1).join(' ')).not.toContain("Brock's crate");
+    expect(radio(1).join(' ')).not.toContain("BROCK'S CRATE");
   });
 
   it('never says it is being carried once it has been dropped out of the pack', () => {
@@ -704,9 +703,7 @@ describe('an errand in the field guide', () => {
     session.manager.registerFoundItem('brocks-crate', 1);
 
     // Picked up, then put down for good to make room: the pack no longer holds it.
-    expect(errandHints(session, 0)).toEqual([
-      "You put Brock's crate down. Brock is still waiting for it, and it will be out here again next raid.",
-    ]);
+    expect(errandHints(session, 0)).toEqual(["You put BROCK'S CRATE down. It'll be back here next raid."]);
   });
 });
 
@@ -735,12 +732,12 @@ describe('a favour already done, laid again for what it is', () => {
         currentPosition: { x: 94, y: 160 },
         activatedPoiIds: new Set(),
         ...(favoursInHand ? { favoursInHand } : {}),
-      }).hints.filter((hint) => hint.includes('Amber'));
+      }).hints.filter((hint) => hint.includes('AMBER'));
 
-    expect(hints(['old-amber']).join(' ')).toContain("Bill's favour");
+    expect(hints(['old-amber']).join(' ')).toContain("Bill's OLD AMBER");
     const done = hints([]);
-    expect(done.join(' ')).not.toContain('favour');
-    expect(done.join(' ')).toMatch(/Old Amber lies in PINE HOLLOW/);
+    expect(done.join(' ')).not.toContain('Bill');
+    expect(done.join(' ')).toMatch(/The OLD AMBER is in PINE HOLLOW/);
   });
 });
 

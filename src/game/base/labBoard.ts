@@ -1,6 +1,6 @@
 import { buildContractBoard, type ContractBoardRow } from '../hub/contractBoard';
 import { isStandingBoardOpen } from '../objectives/standingBoard';
-import { errandPlace, errandRewardFor, errandSquares, errandThing, errandsInHand, type Errand } from '../hub/errands';
+import { errandIt, errandRewardFor, errandThingSaid, errandWhereSaid, errandsInHand, type Errand } from '../hub/errands';
 import type { ItemId } from '../items';
 import type { RestoredGame } from '../save/SaveManager';
 import type { Rect } from '../ui/labelPlacement';
@@ -61,15 +61,22 @@ function contractNotice(row: ContractBoardRow): BoardNotice {
   };
 }
 
+/**
+ * A favour on the board, in the words Oak reminds a player of it in
+ * (`oakRemindsOf`), its reward a box of its own as a job's terms are. What it
+ * takes of the pack is the favours list's to show, never a line to read.
+ */
 function errandNotice(errand: Errand, home: boolean, holds: (itemId: ItemId) => boolean): BoardNotice {
-  const thing = errandThing(errand);
+  const thing = errandThingSaid(errand, errand.giver === 'lab');
+  const said = thing.charAt(0).toUpperCase() + thing.slice(1);
+  const it = errandIt(errand);
   if (home) {
-    return { kind: 'errand', line: `${thing} is home. Take it to ${errand.name}.` };
+    return { kind: 'errand', line: `${said} ${it === 'them' ? 'are' : 'is'} home. Take ${it} to ${errand.name}.` };
   }
-  const squares = errandSquares(errand);
   return {
     kind: 'errand',
-    line: `${thing} for ${errand.name}: in ${errandPlace(errand)}. ${squares} ${squares === 1 ? 'square' : 'squares'} of your pack. Reward: ${errandRewardFor(errand, holds).summary}.`,
+    line: `${said} - last seen ${errandWhereSaid(errand)}.`,
+    terms: `Reward: ${errandRewardFor(errand, holds).summary}.`,
   };
 }
 

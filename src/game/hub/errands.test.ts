@@ -37,6 +37,7 @@ import {
   withErrandCompleted,
   withErrandFound,
   withErrandLossesHeard,
+  oakRemindsOf,
   thingHandedOver,
   type ErrandProgress,
   TM39_NAMED_READERS,
@@ -115,14 +116,30 @@ describe('errands', () => {
     expect(ERRANDS.map(errandSquares).sort()).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 4]);
   });
 
-  it('says where the thing is and how big it is in the giver’s own words, and both are true', () => {
+  it('says where the thing is in the giver’s own words, truly, and never how big: the favours list shows that', () => {
     for (const errand of ERRANDS) {
       const place = errandPlace(errand);
       expect(place, `${errand.id} lies in no district`).not.toBe('');
       expect(errand.asks.join(' '), `${errand.id} asks without naming ${place}`).toContain(place);
       expect(errand.lost.join(' '), `${errand.id} is lost without naming ${place}`).toContain(place);
-      const squares = errandSquares(errand);
-      expect(errand.asks.join(' ')).toContain(`${squares} ${squares === 1 ? 'square' : 'squares'}`);
+      // The captain, 1 Dec 2026, of "two squares of your pack": "It's just not very human, is it?"
+      expect(errand.asks.join(' '), `${errand.id} says its size`).not.toMatch(/\bsquares?\b/i);
+    }
+  });
+
+  it("has Oak remind a player of a mission in one line of his, whose and where, or who it goes to once it is home", () => {
+    const joy = getErrand('medicine-bag')!;
+    expect(oakRemindsOf(joy, false)).toBe("Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?");
+    expect(oakRemindsOf(joy, true)).toBe("Joy's MEDICINE BAG is home! Take it to Nurse Joy.");
+    expect(oakRemindsOf(getErrand('brocks-crate')!, false)).toBe("BROCK'S CRATE - last seen in GREYSTONE PEAKS. Bring it home, would you?");
+    // A long place takes the short way of asking, so the line keeps to one box.
+    expect(oakRemindsOf(getErrand('champion-belt')!, false)).toBe('The CHAMPION BELT - last seen at THE GREY STONES. Bring it home!');
+    expect(oakRemindsOf(getErrand('gold-teeth')!, true)).toBe("Fenwick's GOLD TEETH are home! Take them to Warden Fenwick.");
+    for (const errand of ERRANDS) {
+      for (const home of [false, true]) {
+        // One dialogue box of two rows.
+        expect(oakRemindsOf(errand, home).length, `${errand.id}: ${oakRemindsOf(errand, home)}`).toBeLessThanOrEqual(72);
+      }
     }
   });
 

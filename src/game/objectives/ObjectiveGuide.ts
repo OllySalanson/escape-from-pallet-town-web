@@ -7,7 +7,7 @@ import { type WorldMapId, worldMapName } from '../worldMap';
 import { poisForMap, type WorldPoi } from '../world/pois';
 import { fileMap } from '../world/playerMaps';
 import { isLandmarkWorked } from '../world/workedLandmarks';
-import { errandForItem, errandPlace, errandSquares, errandThing } from '../hub/errands';
+import { errandForItem, errandIt, errandThingSaid, errandWhereSaid, thingHandedOver } from '../hub/errands';
 import { isDugExit, itemThatOpens } from '../world/extractionPoints';
 import { ITEMS } from '../items/items';
 import { createRunTrainerEncounters } from '../world/trainers';
@@ -349,7 +349,8 @@ function errandHints(
     if (!errand) {
       return [];
     }
-    const thing = errandThing(errand);
+    const said = errandThingSaid(errand);
+    const it = errandIt(errand);
     // A favour already done is nobody's errand: what lies out here is laid
     // again for what it is (Old Amber, for Oak's machine), and called Bill's
     // errand after he had his it read as a job never handed in (AI playtest,
@@ -363,7 +364,7 @@ function errandHints(
       return [
         {
           found: false,
-          line: `${capitalised(thing)} lies in ${errandPlace(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}.`,
+          line: `${capitalised(thingHandedOver(errand))} ${it === 'them' ? 'are' : 'is'} ${errandWhereSaid(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}.`,
         },
       ];
     }
@@ -375,17 +376,19 @@ function errandHints(
           found: true,
           line:
             (context.carried?.(piece.itemId) ?? 1) > 0
-              ? `You are carrying ${thing} for ${errand.name}. Walk out with it and it is theirs; wipe and it is lost with the pack.`
-              : `You put ${thing} down. ${errand.name} is still waiting for it, and it will be out here again next raid.`,
+              ? `You've got ${said}! Get ${it} home.`
+              : `You put ${said} down. ${capitalised(it)}'ll be back here next raid.`,
         },
       ];
     }
-    const squares = errandSquares(errand);
     const heading = context.towards?.(piece.position) ?? piece.position;
+    // Whose and where, as Oak says it at home (`oakRemindsOf`), and which way:
+    // what it takes of the pack is the favours list's to show (the captain,
+    // 1 Dec 2026: "two squares of your pack ... not very human").
     return [
       {
         found: false,
-        line: `${errand.name}'s favour: ${thing} lies in ${errandPlace(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}. It takes ${squares} ${squares === 1 ? 'square' : 'squares'} of your pack.`,
+        line: `${capitalised(said)} ${it === 'them' ? 'are' : 'is'} ${errandWhereSaid(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}.`,
       },
     ];
   });
