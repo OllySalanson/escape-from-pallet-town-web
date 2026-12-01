@@ -15,7 +15,8 @@
 // 5. One bank lifted: THE DOCKS' want is given on the way in, and the ANGLER
 //    waits at the square's edge thinking of his tackle box, and says so.
 // 6. THE RAID ARENA's hall while his lab is under the cloud: Oak waits at the
-//    rail and reads his board out from there.
+//    rail, and with Joy's medicine bag still out in the vale he reminds the
+//    player of it in one line (`oakRemindsOf`).
 //
 // Every stage checks what it claims and writes a picture. Exit code 1 is a
 // claim that did not hold.
@@ -205,7 +206,10 @@ try {
   // Long enough for the box to type the whole line out.
   await step(page, 40);
   at = await where(page);
-  expectThat(at.reading && /under\s+the\s+cloud/.test(at.line), `Oak waits at the rail while his lab is under the cloud, and says so (${JSON.stringify(at)})`);
+  expectThat(
+    at.reading && /^Joy's MEDICINE BAG - last seen in MILLBROOK\./.test(at.line),
+    `Oak waits at the rail while his lab is under the cloud, and reminds the player of the mission in hand (${JSON.stringify(at)})`,
+  );
   await page.screenshot(join(out, '13-oak-at-the-rail.png'));
   await page.evaluate(`${GAME}.resumeLoop()`);
   await page.close();
