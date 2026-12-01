@@ -259,14 +259,15 @@ export const BUILT_IN_MAP_FILE_LIMITS: MapFileLimits = {
   // waves to come: seventeen secrets were 34 tagged things, over the 32 it was.
   maxSecrets: 64,
   // Room for the vale to be filled a ring at a time out from Mill Square: it
-  // was the thinnest map in the game, and bigger has to mean more places.
-  maxPeople: 384,
+  // was the thinnest map in the game, and bigger has to mean more places. The
+  // fifth ring, its far places, took it past 384 people (1 Dec 2026).
+  maxPeople: 512,
   maxSigns: 256,
   maxLandmarks: 64,
-  maxDistricts: 160,
+  maxDistricts: 224,
   // The vale's caves, hills and far places are where its Pokemon stand to be
   // met: a roost, a herd, the Sleeper (`caveLife.ts`), the safari's rarest.
-  maxPokemon: 384,
+  maxPokemon: 512,
   maxBerryTrees: 96,
   maxTrainers: 48,
   // Every door on the Sunken Quarter's dry streets opens (the captain, 1 Dec

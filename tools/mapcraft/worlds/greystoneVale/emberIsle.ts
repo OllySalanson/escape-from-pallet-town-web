@@ -17,6 +17,14 @@
  * Cinder Boat, which puts out from the west cove late in a raid, or back on
  * the skiff before it stops running.
  *
+ * Filled on 1 December 2026, the fifth ring out from Mill Square: the
+ * charcoal burners are not the only people who live on a volcano. A sulphur
+ * miner works the apron, a woman boils her eggs in the ground, the burners'
+ * families keep the camp, the Cinder Boat's boatman waits at the jetty, a
+ * knapper picks obsidian off the terraces, a beachcomber walks the black
+ * sands in two pairs of shoes, and a prospector sits in the crater itself,
+ * which nobody sensible does.
+ *
  * Drawn letter for letter: W the sea, ~ the beach, . the cone's grassy foot,
  * g its tall grass, d the path, M the jetty and the pier, C the rock and v
  * the crater's ash; the steps cut through the rock are planted over its gaps.
@@ -25,7 +33,7 @@ import { plantCaveMouth } from '../../caves';
 import type { Point } from '../../program';
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
-import { startDistrict } from '../../worldPlan';
+import { planLimits, startDistrict } from '../../worldPlan';
 import { lavaTube } from './lavaTube';
 import { GREYSTONE_VALE } from './plan';
 
@@ -176,13 +184,33 @@ export function emberIsle(): MapcraftResult {
       districts: [
         { name: 'THE HOARD', ...HOARD, wildlife: 'volcano', floorRolls: true },
         { name: 'THE CRATER', x: 22, y: 31, width: 34, height: 15, wildlife: 'volcano', floorRolls: true },
+        { name: 'THE APRON', x: 12, y: 19, width: 30, height: 10, wildlife: 'volcano' },
+        { name: "SMUGGLERS' LANDING", x: 42, y: 14, width: 22, height: 15, wildlife: 'volcano' },
+        { name: "THE BURNERS' CAMP", x: 5, y: 26, width: 15, height: 13, wildlife: 'volcano' },
+        { name: 'THE CINDER JETTY', x: 0, y: 39, width: 20, height: 8, wildlife: 'volcano' },
+        { name: 'THE WEST COVE', x: 5, y: 47, width: 15, height: 10, wildlife: 'volcano' },
+        { name: 'THE TERRACES', x: 20, y: 46, width: 34, height: 11, wildlife: 'volcano' },
+        { name: 'THE BLACK SANDS', x: 10, y: 57, width: 44, height: 4, wildlife: 'volcano' },
       ],
       signs: [
         { x: 15, y: 39, lines: ['EMBER ISLE', 'The path climbs the south face to the Lava Tube. The crater is past it.'] },
         { x: 24, y: 47, lines: ['LAVA TUBE', 'The only way into the crater. Mind your step on the ash.'] },
+        { x: 43, y: 22, lines: ['EGGS', 'Boiled in the ground. Four minutes. The mountain knows.'] },
+        { x: 15, y: 43, lines: ['THE CINDER BOAT', 'Puts out from this jetty late in a raid, for the vale. Charcoal first, passengers second.'] },
         { x: 20, y: 57, lines: ['THE BLACK SANDS', 'The island makes its own beach. The boat is at the jetty on the west shore.'] },
       ],
       people: [
+        // The fill of 1 Dec 2026: who else lives on a volcano.
+        { x: 56, y: 21, name: 'Skiff Hand', look: 'sailor', facing: 'left', lines: ['The skiff runs from the cove till your clock says 2:30. After that it is the Cinder Boat or a swim.', 'Nobody has ever swum it. One man tried. He is a burner now.'], beat: { everyMs: 2750, glances: ['left', 'up'] } },
+        { x: 18, y: 22, name: 'Sulphur Miner', look: 'worker', facing: 'right', lines: ['I dig the yellow out of the vents. It smells of eggs. So do I. So does everything I own.', 'The VULPIX follow me home. I think they like the smell.'], beat: { everyMs: 3150, glances: ['right', 'down'] }, calls: ['Mind the vent!'] },
+        { x: 39, y: 22, name: 'Egg Boiler', look: 'old-woman', facing: 'down', lines: ['I boil my eggs in the ground. Four minutes. The mountain knows.', 'Once it did them in two. That was the day the Volcanologist got excited.'], beat: { everyMs: 3850, glances: ['down', 'left'] } },
+        { x: 7, y: 37, name: "Burner's Wife", look: 'woman', facing: 'right', lines: ['He burns the charcoal. I sell it. The smugglers buy it. Nobody asks where anybody goes.', 'Everything on this island is black by Tuesday. I wash on a Monday.'], beat: { everyMs: 2950, glances: ['right', 'up'] } },
+        { x: 12, y: 43, name: 'Collier Boy', look: 'boy', facing: 'up', lines: ['I carry the sacks down to the boat. One sack, one coin. I have carried a thousand sacks.', 'I have a thousand coins somewhere. They are black as well.'], beat: { everyMs: 2250, glances: ['up', 'right'] }, calls: ['One more sack!'] },
+        { x: 14, y: 42, name: 'Cinder Boatman', look: 'sailor', facing: 'left', lines: ['The Cinder Boat goes back to the vale late in a raid. Charcoal first. You after.', 'If you smell of smoke when you get home, that is the boat. If you smell of eggs, that is the island.'], beat: { everyMs: 3450, glances: ['left', 'down'] }, calls: ['Charcoal first!'] },
+        { x: 33, y: 48, name: 'Knapper', look: 'black-belt', facing: 'down', lines: ['Obsidian. The mountain makes glass and leaves it lying about. I pick it up and make it sharper.', 'I have cut myself on every piece on this terrace. That is how I know it is good.'], beat: { everyMs: 2650, glances: ['down', 'right'] } },
+        { x: 35, y: 52, name: 'Daytripper', look: 'rich-boy', facing: 'up', lines: ['I came out on the skiff to see a volcano. It is very big and very warm and nobody sells ice cream.', 'The smugglers said they would show me the crater. Then they said they would not. I think I am fine with that.'], beat: { everyMs: 2050, glances: ['up', 'left'] } },
+        { x: 34, y: 57, name: 'Beachcomber', look: 'picnicker', facing: 'down', lines: ['The sand is black and it is hot. Bring shoes. Bring two pairs.', 'The sea brings me glass and the mountain brings me glass. I have a lot of glass.'], beat: { everyMs: 3250, glances: ['down', 'right'] }, calls: ['Hot! Hot!'] },
+        { x: 40, y: 35, name: 'Prospector', look: 'poke-maniac', facing: 'down', lines: ['Everything on this ash brings something up. I have been sitting still for a week so it does not.', 'There is a fortune in this crater and a great many things that live in it. I am still deciding.'], beat: { everyMs: 4250, glances: ['down', 'left'] } },
         // The place's local (`world/locals.ts`): their tale puts the whole of the place on THE MAP.
         { x: 45, y: 23, name: "OLD CINDERS", look: "worker", facing: "down", local: true, lines: ["OLD CINDERS, they call me. Born on this island, I'll go up with it. Not gone off in a hundred years. Saving up.", "Every step on the crater's ash brings something up. Hot ground, rich ground. The richest and the worst in the vale.", "The hoard's up there with two smugglers on it. Not smugglers. Collectors. Of a lot of very hot things.", "The skiff runs till your clock reads 2:30, the Cinder Boat from 1:40. Miss both and you'll learn to like charcoal."] },
         {
@@ -266,6 +294,12 @@ export function emberIsle(): MapcraftResult {
         { x: 30, y: 37, species: 'moltres', level: 50, legendary: true },
         { x: 50, y: 53, species: 'vulpix', level: 11 },
         { x: 10, y: 51, species: 'ponyta' },
+        { x: 21, y: 21, species: 'vulpix', beat: { everyMs: 1350, roam: [[1, 0]] } },
+        { x: 37, y: 27, species: 'geodude' },
+        { x: 51, y: 26, species: 'ponyta', level: 14, beat: { everyMs: 1750, roam: [[1, 0]] } },
+        { x: 9, y: 48, species: 'growlithe', beat: { everyMs: 1550, roam: [[1, 0]] } },
+        { x: 40, y: 54, species: 'geodude', level: 14 },
+        { x: 30, y: 58, species: 'krabby', beat: { everyMs: 1150, roam: [[1, 0]] } },
         // In the Lava Tube: a Graveler in the warm north-east chamber and a
         // Growlithe asleep in the north-west one.
         { area: 'lava-tube', x: 18, y: 4, species: 'graveler', level: 15 },
@@ -273,5 +307,5 @@ export function emberIsle(): MapcraftResult {
       ],
     },
   });
-  return { file, notes: p.notes };
+  return { file, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }
