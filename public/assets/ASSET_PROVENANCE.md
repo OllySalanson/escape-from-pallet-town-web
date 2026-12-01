@@ -347,6 +347,11 @@ game.
   with a steel clasp and a gold coin) and `sun-hat` (straw, `#f0d890`,
   `#d8b060`, `#a8803c`, with a red ribbon). Original to this repository; COIN
   CASE is FireRed's name for the thing, the drawing is not.
+  `favour-pin.png` (beside the set rather than in it, because it is 7x10, not
+  16x16) is the same script too: the red pin the favours list puts a favour's
+  place on - a pushpin's round head in the
+  Center's reds (`#d94848`, `#a83030`) with a white lit edge (`#fbf8ef`), on a
+  steel point (`#7d8794`), in the set's outline. Original to this repository.
   The seven berries are `scripts/draw-berry-icons.mjs`: each redrawn by hand at
   16x16 after FireRed's own 24x24 berry icon, because about twenty pixels of
   fruit will not go into sixteen without resampling, and coloured with that

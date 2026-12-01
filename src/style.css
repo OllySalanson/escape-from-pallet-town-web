@@ -3228,6 +3228,42 @@ body.touch-play .feedback-tab {
 .pixel-ui .px-button:not(.is-primary, .is-danger):focus::before {
   background: var(--cursor);
 }
+/* A favour's place on its pin, and what its thing takes of the pack as a piece
+   of the pack's own grid in the thing's own shape: shown rather than said
+   (`pixelPin`, `pixelFootprint`). The pin is drawn at its own 7x10. */
+:where(.pixel-ui) .px-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  white-space: nowrap;
+}
+:where(.pixel-ui) .px-pin::before {
+  content: '';
+  flex: none;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 10);
+  background: url('/assets/favour-pin.png') 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+:where(.pixel-ui) .px-footprint {
+  display: inline-grid;
+  grid-template-columns: repeat(var(--w), calc(var(--u) * 5));
+  grid-template-rows: repeat(var(--h), calc(var(--u) * 5));
+  gap: var(--u);
+  padding: var(--u);
+  background: var(--line);
+  vertical-align: middle;
+}
+:where(.pixel-ui) .px-footprint > i {
+  background: var(--paper-sunk);
+}
+/* A favour's row says where with the pin and how much with the footprint, side by side. */
+:where(.pixel-ui) .px-where {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 3) calc(var(--u) * 6);
+}
 :where(.pixel-ui) .px-tag {
   text-transform: uppercase;
   white-space: nowrap;

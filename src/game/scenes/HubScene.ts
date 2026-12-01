@@ -162,6 +162,8 @@ import {
   pixelColumns,
   pixelCommitBar,
   pixelFigure,
+  pixelFootprint,
+  pixelPin,
   pixelScreen,
   pixelTag,
   pixelWindow,
@@ -178,12 +180,11 @@ import { clampCount, countKeyTarget, countSelector, COUNT_BIG_STEP, neighbourCou
 import {
   errandLoot,
   errandPlace,
-  errandRewardFor,
-  errandSquares,
   errandThing,
   errandsInHand,
   errandsToLay,
   errandForItem,
+  oakRemindsOf,
 } from '../hub/errands';
 import { pokedexOwned } from '../hub/pokedex';
 import { caughtLegends } from '../world/legends';
@@ -2775,17 +2776,17 @@ export class HubScene extends Phaser.Scene {
       : `<h3 class="px-subheading">Errands</h3>${inHand
           .map((errand) => {
             const thing = errandThing(errand);
-            const squares = errandSquares(errand);
             const home = this.stash.itemCount(errand.itemId) > 0;
+            const footprint = getItemById(errand.itemId)?.footprint ?? { width: 1, height: 1 };
+            // Where on its pin and what it takes of the pack as squares, as the
+            // favours list shows them: shown, never said (the captain, 1 Dec 2026).
             return told(
               `<span class="px-row-main"><strong>${thing}</strong><small class="px-wrap">${
                 home
-                  ? `already home - take it to ${errand.name}`
-                  : `for ${errand.name} · ${errandPlace(errand)} · ${squares} ${squares === 1 ? 'square' : 'squares'}`
+                  ? `home - take it to ${errand.name}`
+                  : `<span class="px-where">for ${errand.name}${pixelPin(errandPlace(errand))}${pixelFootprint(footprint.width, footprint.height)}</span>`
               }</small></span>`,
-              home
-                ? `${thing} is already on BILL’S PC. Speak to ${errand.name} and it is handed over.`
-                : `${thing}: ${errand.name} asked for it. It lies in ${errandPlace(errand)}, takes ${squares} ${squares === 1 ? 'square' : 'squares'} of the pack, and is lost with the pack if you do not walk out. ${errand.name} pays ${errandRewardFor(errand, (itemId) => this.stash.itemCount(itemId) > 0).summary.toLowerCase()} for it.`,
+              home ? `Take it to ${errand.name}.` : oakRemindsOf(errand, false),
               ' px-tall',
             );
           })

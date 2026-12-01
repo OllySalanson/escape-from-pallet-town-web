@@ -372,6 +372,27 @@ export function pixelTypeBadge(type: string): string {
   return `<span class="px-type px-type-${type.toLowerCase()}">${type}</span>`;
 }
 
+/**
+ * A place, pinned: the red pin and its name, which is how a favour shows where
+ * its thing lies or who waits for it (the captain, 1 Dec 2026, of "In
+ * Millbrook, Greystone Vale, two squares of your pack": "It's just not very
+ * human, is it?").
+ */
+export function pixelPin(place: string): string {
+  return `<span class="px-pin">${place}</span>`;
+}
+
+/**
+ * What a thing takes of the pack, as a little piece of the pack's own grid in
+ * the thing's own shape: drawn, never said, except to a screen reader and the
+ * pointer.
+ */
+export function pixelFootprint(width: number, height: number): string {
+  const squares = width * height;
+  const said = `${squares} ${squares === 1 ? 'square' : 'squares'} of your pack`;
+  return `<span class="px-footprint" style="--w:${width};--h:${height}" role="img" aria-label="${said}" title="${said}">${'<i></i>'.repeat(squares)}</span>`;
+}
+
 /** A short state word at the end of a row: ADDED, FIT, AT RISK. */
 export function pixelTag(
   label: string,

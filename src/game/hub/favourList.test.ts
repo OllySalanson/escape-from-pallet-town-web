@@ -85,11 +85,22 @@ describe('the favours list', () => {
     expect(entries.at(-1)!.errand).toBe(brock);
 
     const markup = favourListMarkup(entries);
-    // In hand: where it lies and how big, and what it pays below.
-    expect(markup).toContain('In MILLBROOK, Greystone Vale. 2 squares of your pack.');
-    expect(markup).toContain('Lost with the pack if you wipe.');
-    expect(markup).toContain('Home. Speak to Nurse Joy at POKÉMON CENTER.');
-    expect(markup).toContain(`Done. ${brock.reward.summary}.`);
+    // In hand: where it lies on its pin and what it takes of the pack as squares,
+    // shown rather than said (the captain, 1 Dec 2026: "In Millbrook, Greystone
+    // Vale, two squares of your pack ... It's just not very human, is it?").
+    expect(markup).toContain('<span class="px-pin">MILLBROOK</span>');
+    expect(markup).toContain('role="img" aria-label="2 squares of your pack"');
+    expect(markup).not.toContain('Greystone Vale');
+    expect(markup).not.toMatch(/>[^<]*squares? of your pack/);
+    expect(markup).not.toContain('Lost with the pack if you wipe.');
+    // And below, the giver's own words and what it pays.
+    expect(markup).toContain(`“${oak.asks[0]}” Reward: ${oak.reward.summary}.`);
+    // Home: where its giver is, on the pin, and to take it to them.
+    expect(markup).toContain('<span class="px-pin">POKÉMON CENTER</span>');
+    expect(markup).toContain(`Take it to Nurse Joy. Reward: ${joy.reward.summary}.`);
+    // Done: what it paid.
+    expect(markup).toContain(`<span class="px-wrap">${brock.reward.summary}</span>`);
+    expect(markup).toContain("You brought Brock BROCK'S CRATE.");
     expect(markup).toContain('2 in hand · 1 done');
     // A NOT NOW, with nothing in hand, is still on the list and says when it comes round again.
     const declined = favourListMarkup(favourEntries({ ...BEEN_OUT, errands: withErrandCompleted(withErrandAsked(undefined, brock.id), brock.id) }, nothing, 0));

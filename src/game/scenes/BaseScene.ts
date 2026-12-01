@@ -68,6 +68,7 @@ import {
   errandRecord,
   errandToSay,
   harbourGiver,
+  oakRemindsOf,
   withErrandAsked,
   type AskedErrand,
   type Errand,
@@ -220,7 +221,7 @@ import {
   isUnderCloud,
 } from '../base/harbourCloud';
 import { HarbourCloudView } from '../base/harbourCloudView';
-import { firstMissionLine, keeperAtTheShore, missionWantedBy, type BankMission } from '../base/bankMissions';
+import { firstMissionLine, keeperAtTheShore, missionOpen, missionWantedBy, type BankMission } from '../base/bankMissions';
 import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
 import { REPLAY_MS } from '../world/raidMemory';
 import { facingToward } from '../world/guards';
@@ -8995,7 +8996,17 @@ export class BaseScene extends Phaser.Scene {
    */
   private oakAsksAfterThePokedex(about: readonly GridPosition[]): void {
     this.askInBox(OAK_POKEDEX_QUESTION, (yes) => {
-      const favour = (): void => this.sayFavourIfAny('lab', about);
+      // His own favour if he has one, or else the mission open, in one line (`oakRemindsOf`).
+      const favour = (): void => {
+        if (this.favourHere('lab')) {
+          this.sayFavourIfAny('lab', about);
+          return;
+        }
+        const open = missionOpen(this.savedGame.raidProgress);
+        if (open) {
+          this.say([oakRemindsOf(open.errand, this.savedGame.stash.itemCount(open.errand.itemId) > 0)], about);
+        }
+      };
       if (!yes) {
         favour();
         return;

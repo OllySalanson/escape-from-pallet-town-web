@@ -39,13 +39,14 @@ describe("Oak's cork board", () => {
     expect(bankedJobsLine(3)).toContain('3 jobs');
   });
 
-  it('pins a favour in hand under the contracts, saying where it lies and what it costs the pack', () => {
+  it('pins a favour in hand under the contracts, whose and where in the words Oak reminds a player in, and what it pays', () => {
     const game = baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } });
     const favour = boardNotices(game).find((notice) => notice.kind === 'errand');
 
-    expect(favour?.line).toContain('for Brock');
-    expect(favour?.line).toContain('4 squares of your pack');
-    expect(favour?.line).toContain('GREYSTONE PEAKS');
+    expect(favour?.line).toBe("BROCK'S CRATE - last seen in GREYSTONE PEAKS.");
+    expect(favour?.terms).toMatch(/^Reward: /);
+    // How big is the favours list's to show, never a line to read (the captain, 1 Dec 2026).
+    expect(`${favour?.line} ${favour?.terms}`).not.toMatch(/\bsquares?\b/);
   });
 
   it('says a favour whose thing is home is to be handed over, not fetched', () => {

@@ -272,6 +272,13 @@ describe("a keeper's favour waits until what they keep is done with", () => {
     expect(manager.load()!.stash.itemCount('focus-band')).toBe(1);
   });
 
+  it('has Oak remind a player of the mission open after his question, in one line, when he has no favour of his own', () => {
+    const manager = fresh({ errands: [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }] });
+    const { log, speak } = visit(manager, false);
+    speak(roomNamed('oaks-lab')!);
+    expect(log.at(-1)).toEqual({ kind: 'box', text: "Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?" });
+  });
+
   it('asks a favour after the question is answered, whichever way', () => {
     for (const answer of [false, true]) {
       forgetDeclinedErrands();

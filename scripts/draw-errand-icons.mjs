@@ -8,7 +8,10 @@
 // red cross, Brock's crate in steel-banded wood with a grey stone on it, Bill's
 // amber with something dark inside, the Safari Warden's gold teeth on their
 // pink plate, and the captain's ship's log in navy with a gold anchor - and
-// the "!" bubble the favours list marks somebody who wants a word with.
+// the "!" bubble the favours list marks somebody who wants a word with - and,
+// out of the icon set because it is not 16x16, the red pin the favours list
+// puts a favour's place on: public/assets/favour-pin.png at its own 7x10, set
+// beside the place's name (`.px-pin` in style.css).
 //
 // 16x16 RGBA, one shared outline (#241f2e) and a shade/base/light triple per
 // hue, the same rules as the rest of the set (see ASSET_PROVENANCE.md). Drawn
@@ -383,6 +386,21 @@ icons['sun-hat'] = outline(
   ]),
 );
 
+// The pin a favour's place is put on in the favours list: a red pushpin with
+// a lit edge, on a steel point, drawn whole at its own 7x10 with its outline.
+const favourPin = [
+  '..ooo..',
+  '.orrro.',
+  'orWrrRo',
+  'orWrrRo',
+  'orrrRRo',
+  '.oRRRo.',
+  '..oso..',
+  '...s...',
+  '...s...',
+  '...o...',
+].map((row) => [...row].map((ch) => (ch === '.' ? null : ch)));
+
 // PNG, written by hand so the script needs no dependency.
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -403,9 +421,11 @@ const chunk = (type, data) => {
   return Buffer.concat([length, body, crc]);
 };
 const png = (grid) => {
-  const raw = Buffer.alloc((SIZE * 4 + 1) * SIZE);
+  const height = grid.length;
+  const width = grid[0].length;
+  const raw = Buffer.alloc((width * 4 + 1) * height);
   grid.forEach((row, y) => {
-    const base = y * (SIZE * 4 + 1);
+    const base = y * (width * 4 + 1);
     raw[base] = 0;
     row.forEach((key, x) => {
       const [r, g, b, a] = key ? C[key] : [0, 0, 0, 0];
@@ -413,8 +433,8 @@ const png = (grid) => {
     });
   });
   const header = Buffer.alloc(13);
-  header.writeUInt32BE(SIZE, 0);
-  header.writeUInt32BE(SIZE, 4);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
   header.set([8, 6, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -428,3 +448,5 @@ for (const [name, grid] of Object.entries(icons)) {
   writeFileSync(new URL(`${name}.png`, OUT), png(grid));
   console.log(`icons/${name}.png`);
 }
+writeFileSync(new URL('../public/assets/favour-pin.png', import.meta.url), png(favourPin));
+console.log('favour-pin.png');

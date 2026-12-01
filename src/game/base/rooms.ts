@@ -83,7 +83,8 @@ import type { BillGood } from '../hub/billTalk';
 import { FOSSIL_MACHINE, fossilAwake } from '../hub/fossils';
 import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
 import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
-import { ERRANDS, errandRecord, errandThing } from '../hub/errands';
+import { ERRANDS, errandRecord, errandThing, oakRemindsOf } from '../hub/errands';
+import { missionOpen } from './bankMissions';
 import { TILE_SIZE } from '../worldMap';
 import {
   CABINET_UNITS,
@@ -2662,7 +2663,15 @@ function oakAtTheRailOf(
   // he only says to choose (`BaseScene.chooseAt`). Before the first raid he
   // sends them over; after it, with his lab still under the cloud, he says so
   // and reads out what is on his board, which is the lab's whole errand.
-  const lines = raidsDeployed(game.raidProgress) === 0 ? [OAK_OVER_YOU_GO] : [OAK_WAITS_FOR_HIS_LAB, ...boardLines(game)];
+  // While a mission is open, he reminds them of it instead, in one line of his
+  // own (the captain, 1 Dec 2026: "my mind wandered and I've forgotten what to
+  // do ... just a one-liner if you speak to Oak again").
+  const open = missionOpen(game.raidProgress);
+  const lines = open
+    ? [oakRemindsOf(open.errand, game.stash.itemCount(open.errand.itemId) > 0)]
+    : raidsDeployed(game.raidProgress) === 0
+      ? [OAK_OVER_YOU_GO]
+      : [OAK_WAITS_FOR_HIS_LAB, ...boardLines(game)];
   const oak: readonly RoomThing[] = choosing ? [] : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines, quiet: true }];
   return {
     things: [...oak, ...balls.map((starter): RoomThing => {

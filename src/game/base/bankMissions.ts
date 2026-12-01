@@ -103,6 +103,14 @@ export function missionWantedBy(giver: ErrandGiver, progress: Pick<RaidProgress,
 }
 
 /**
+ * The first mission given and not yet handed over, in the order the banks
+ * lift: what Oak reminds the player of when spoken to again (`oakRemindsOf`).
+ */
+export function missionOpen(progress: Pick<RaidProgress, 'errands'>): BankMission | undefined {
+  return BANK_MISSIONS.find(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started');
+}
+
+/**
  * What Oak says of the square's want as he hands a new game its partner at the
  * rail: it jumps before it ever walks out to Joy's, so it is told here.
  */

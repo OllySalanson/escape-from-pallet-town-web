@@ -197,7 +197,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'MILLBROOK',
     asks: [
       "Before you go! A parcel for me never made it from Millbrook.",
-      "It's somewhere in MILLBROOK. It'll want 2 squares of your pack.",
+      "It's somewhere in MILLBROOK.",
     ],
     question: 'Will you bring it to me?',
     accepted: "Splendid! Walk out with it, and I'll make it worth your while.",
@@ -229,8 +229,8 @@ export const ERRANDS: readonly Errand[] = [
     // lies where a first raid can find it.
     place: 'MILLBROOK',
     asks: [
-      'Could I ask a favour? We lent our medicine bag to the Mart.',
-      "It's in MILLBROOK. It'll want 2 squares of your pack.",
+      'We lent our MEDICINE BAG to the Mart.',
+      "It's still there, in MILLBROOK.",
     ],
     thanks: [
       'Our medicine bag! Thank you so much - everything is still in it.',
@@ -262,7 +262,7 @@ export const ERRANDS: readonly Errand[] = [
       // Named as the pack names it, and told apart from the PARTS CRATEs the
       // ground holds: a newcomer took one of those for his (AI playtest, 22 Nov 2026).
       "My tools are in BROCK'S CRATE, stencilled PEWTER, up at the quarry.",
-      "It's in GREYSTONE PEAKS, and heavy: 4 squares. Something stays put.",
+      "It's up in GREYSTONE PEAKS. Heavy, mind.",
     ],
     // What FireRed's Brock says as he hands TM39 over, and then which kinds can
     // read it: FireRed's table, on which none of the three starters is, so
@@ -294,7 +294,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'PINE HOLLOW',
     asks: [
       "There's a lump of OLD AMBER under the pines in PINE HOLLOW.",
-      "It's only 1 square of your pack, and it'd make my cabinet!",
+      "It'd make my cabinet, man!",
     ],
     question: 'Will you fetch it for me?',
     accepted: 'Great! Bring it back, and you get something good for it.',
@@ -329,7 +329,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE WRECK',
     asks: [
       'THE WRECK was my first ship. Her log went down with her.',
-      "It's still out at THE WRECK. It'll want 2 squares of your pack.",
+      "It's still out at THE WRECK.",
     ],
     question: 'Will you bring it home to me?',
     accepted: 'Thank you. I would know her pages anywhere.',
@@ -360,7 +360,7 @@ export const ERRANDS: readonly Errand[] = [
     // His first line is FireRed's own, and so is not being understood.
     asks: [
       'Hif fuff hefifoo! Ha lof ha feef ee hafahi ho!',
-      '(His GOLD TEETH are lost in SAFARI MARSH. They take 1 square.)',
+      '(His GOLD TEETH are lost in SAFARI MARSH.)',
     ],
     question: 'Will you find his teeth for him?',
     accepted: 'Hank hoo! Hank hoo!',
@@ -389,7 +389,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'tackle-box',
     mapId: 'greystone-vale',
     place: 'THE ANGLERS’ STAGE',
-    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "It's at THE ANGLERS’ STAGE. It'll want 2 squares of your pack."],
+    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "It's at THE ANGLERS’ STAGE."],
     thanks: ['My tackle! Every lure still in it.', 'Have my GOOD ROD. It finds the bigger bites.'],
     lost: ['My tackle box, gone again? Well, the fish will keep.', "It'll still be at THE ANGLERS’ STAGE somewhere."],
     // FireRed's Good Rod comes from a fisherman too, in Fuchsia.
@@ -409,7 +409,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'watering-can',
     mapId: 'greystone-vale',
     place: 'THE KITCHEN GARDEN',
-    asks: ["My WATERING CAN's still out under all that cloud.", "It's at THE KITCHEN GARDEN. It'll want 1 square of your pack."],
+    asks: ["My WATERING CAN's still out under all that cloud.", "It's at THE KITCHEN GARDEN."],
     thanks: ['My can! The library beds will drink tonight.', 'Here, three SITRUS BERRIES off my own bush.'],
     lost: ['Lost my can? Never mind. The rain will do for now.', "It'll turn up at THE KITCHEN GARDEN again."],
     reward: {
@@ -428,7 +428,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'ships-bell',
     mapId: 'greystone-vale',
     place: 'GULL STRAND',
-    asks: ["The S.S. Anne's BELL went in a squall and washed up ashore.", "It's at GULL STRAND, and heavy: 2 squares of your pack."],
+    asks: ["The S.S. Anne's BELL went in a squall and washed up ashore.", "It's on GULL STRAND, and heavy."],
     thanks: ["Her bell! Polish her up, and she'll ring again.", 'Take these GREAT BALLS. The captain had a crate going spare.'],
     lost: ['Overboard twice? That bell was never lucky.', "The tide'll have it back at GULL STRAND."],
     reward: {
@@ -447,7 +447,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'champion-belt',
     mapId: 'greystone-vale',
     place: 'THE GREY STONES',
-    asks: ['A sore loser ran off with our CHAMPION BELT!', "It's up at THE GREY STONES. It'll want 2 squares of your pack."],
+    asks: ['A sore loser ran off with our CHAMPION BELT!', "It's up at THE GREY STONES."],
     thanks: ['The belt! Back on its hook, where it belongs.', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
     lost: ['You had the belt, and lost it? That stings.', "It'll be up at THE GREY STONES again."],
     reward: {
@@ -466,7 +466,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'coin-case',
     mapId: 'greystone-vale',
     place: 'THE HONESTY BOX',
-    asks: ['Somebody walked off with our COIN CASE!', "It's at THE HONESTY BOX. It'll want 1 square of your pack."],
+    asks: ['Somebody walked off with our COIN CASE!', "It's at THE HONESTY BOX."],
     thanks: ['Our COIN CASE! Not a coin missing, either.', 'Here, a share of what was in it, for your trouble.'],
     lost: ['The case went missing again? Coins do roll away.', 'Try THE HONESTY BOX. It always ends up there.'],
     reward: {
@@ -486,7 +486,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE LOST PICNIC',
     // The little girl on the beach by day is his.
-    asks: ['My girl left her SUN HAT at the picnic, before the cloud came.', "It's at THE LOST PICNIC. It'll want 1 square of your pack."],
+    asks: ['My girl left her SUN HAT at the picnic, before the cloud came.', "It's at THE LOST PICNIC."],
     thanks: ["Her hat! She'll be over the moon.", 'She wants you to have her PIKA CUSHION. Go on.'],
     lost: ["The hat's gone again? She'll cry, but she'll live.", 'Somebody will find it at THE LOST PICNIC.'],
     reward: {
@@ -575,6 +575,61 @@ export function thingHandedOver(errand: Errand): string {
   const owner = /^(\S+)'s /.exec(name)?.[1]?.toLowerCase();
   const giversOwn = owner !== undefined && errand.name.toLowerCase().split(/\s+/).includes(owner);
   return `${giversOwn ? '' : 'the '}${name.toUpperCase()}`;
+}
+
+/**
+ * Whose the thing is, as somebody at base says it of a favour that is not
+ * theirs: the giver's own name for it ("Joy's MEDICINE BAG", "Ned's TACKLE
+ * BOX"), the name it already has ("BROCK'S CRATE"), or "the" for a place's
+ * ("the CHAMPION BELT"). The giver's own, said by the giver: "my PARCEL".
+ */
+export function errandThingSaid(errand: Errand, byTheGiver = false): string {
+  const name = errandThing(errand);
+  const owned = /^(\S+)'s (.*)$/.exec(name);
+  if (byTheGiver && owned && errand.name.toLowerCase().split(/\s+/).includes(owned[1].toLowerCase())) {
+    return `my ${owned[2].toUpperCase()}`;
+  }
+  if (owned || errand.name.startsWith('the ')) {
+    return thingHandedOver(errand);
+  }
+  const first = errand.name.split(/\s+/).at(-1);
+  return `${first}'s ${name.toUpperCase()}`;
+}
+
+/** Where the thing lies, as it is said: at a place called THE something, in anywhere else. */
+export function errandWhereSaid(errand: Errand): string {
+  const place = errandPlace(errand);
+  return `${place.startsWith('THE ') ? 'at' : 'in'} ${place}`;
+}
+
+/** "it", or "them" for a thing that is more than one. */
+export function errandIt(errand: Errand): string {
+  return /teeth$/i.test(errandThing(errand)) ? 'them' : 'it';
+}
+
+const capitalFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The longest reminder that still sits in one dialogue box of two rows. */
+const REMINDER_LONGEST = 72;
+
+/**
+ * Oak, spoken to again while a mission is open (the captain, 1 Dec 2026:
+ * "my mind wandered and I've forgotten what to do ... just a one-liner if you
+ * speak to Oak again"): what and where in one line of his, or, once it is home,
+ * who it goes to.
+ */
+export function oakRemindsOf(errand: Errand, home: boolean): string {
+  const thing = errandThingSaid(errand, errand.giver === 'lab');
+  const it = errandIt(errand);
+  if (home) {
+    return errand.giver === 'lab'
+      ? `${capitalFirst(thing)}! Hand ${it} over, then!`
+      : `${capitalFirst(thing)} ${it === 'them' ? 'are' : 'is'} home! Take ${it} to ${errand.name}.`;
+  }
+  // One box of two rows: a long place takes the short way of asking.
+  const seen = `${capitalFirst(thing)} - last seen ${errandWhereSaid(errand)}.`;
+  const asked = `${seen} Bring ${it} home, would you?`;
+  return asked.length <= REMINDER_LONGEST ? asked : `${seen} Bring ${it} home!`;
 }
 
 /** The part of the save an errand reads. */
