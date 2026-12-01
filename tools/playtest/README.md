@@ -54,6 +54,12 @@ tints, and this game's water, trees and tall grass are tints, so a `?testmode=1`
 frame of the Floodplain shows a lawn where the river is. The rules of the game
 are identical in all three - see the numbers below.
 
+A **build** takes its mode from `VITE_EPTW_TEST_MODE` and never from the URL
+(`dev/testMode.ts`): one built with `=1` is Canvas at every URL,
+`?testmode=pixels` included, so a build to photograph is
+`VITE_EPTW_TEST_MODE=pixels`. `game.renderer.type` says which it got: 1 is
+Canvas, 2 is WebGL.
+
 In either test mode `window.__escapeFromPalletTownGame__` gains:
 
 - `pauseLoop()` - stop the loop; every scene keeps its state.
@@ -372,6 +378,22 @@ and going back over the rail, once. It plays what comes after the replay at
 real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
+
+`oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
+taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
+first raid with Charmander hurt, out by the first open exit and home with the
+town under cloud; Oak at the rail saying where they are going; out through the
+door with him and down the avenue a step behind, never on his tile; in a line
+before Joy - the player, CHARMANDER at their heel, Oak; Oak's words and hers,
+the team healed for nothing with CHARMANDER shining; the breath, the grey
+square and the flash running out from her; the save having watched it go; Joy
+home and Oak back up the avenue, and the player walking again - failing on any
+of it, with a picture of each and eight of them as one strip. `--before` plays
+the same raid on a build from before the walk and photographs coming home and
+walking out (`docs/screens/oak-to-joy/`). Build it with
+`VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
+every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
+square comes out white and the partner never shines.
 
 `onAir.mjs <test-mode build url> <dir> [--port=N]` plays a raid going on air
 (`world/onAir.ts`): a first raid with Joy's medicine bag in hand, nobody

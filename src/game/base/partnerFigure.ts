@@ -55,6 +55,11 @@ export const PARTNER_VEILED_ALPHA = 0.35;
 export const PARTNER_SPRITE_X_OFFSET = -8;
 /** Top of the player's frame relative to its tile, as both scenes draw the player. */
 const PLAYER_SPRITE_Y_OFFSET = TILE_SIZE - CHARACTER_FEET_PIXEL_Y;
+
+/** Healed at the shore: it shines this many times, one for each chime of `joyHeals`, a chime apart, for this long each. */
+const HEAL_SHINES = 4;
+const HEAL_CHIME_MS = 220;
+const HEAL_SHINE_MS = 100;
 /** Top of the partner's frame relative to its tile, so its feet land where the player's soles do. */
 export const PARTNER_SPRITE_Y_OFFSET = PLAYER_SPRITE_Y_OFFSET + CHARACTER_FEET_PIXEL_Y - PARTNER_FEET_PIXEL_Y;
 const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
@@ -134,6 +139,9 @@ export class PartnerFigure {
   /** Time left looking away from the player. */
   private glanceMs = 0;
   private hopMs: number | null = null;
+  /** Healed at the shore (`healed`): how long ago, while it shines. */
+  private healMs: number | null = null;
+  private shining = false;
   /** How far above its tile it is drawn while it comes down out of the cloud with a raid's landing. */
   private droppingFrom = 0;
   /** Time since it began to come into view, or null once it is in view. */
@@ -295,6 +303,15 @@ export class PartnerFigure {
     this.stillMs = LOOK_AT_PLAYER_AFTER_MS;
   }
 
+  /**
+   * Healed by Joy at the cloud's edge (`base/oakEscort.ts`): it shines white
+   * with each chime of her jingle, as the balls on a Center's machine do, then
+   * hops, happy.
+   */
+  public healed(): void {
+    this.healMs = 0;
+  }
+
   /** A little hop, and the chirp that goes with it. */
   public hop(): void {
     this.hopMs = 0;
@@ -359,6 +376,14 @@ export class PartnerFigure {
           this.showBubble(this.greeting);
           this.greeting = null;
         }
+      }
+    }
+    if (this.healMs !== null) {
+      this.healMs += deltaMs;
+      if (this.healMs >= HEAL_SHINES * HEAL_CHIME_MS) {
+        this.healMs = null;
+        this.hop();
+        this.showBubble('happy');
       }
     }
     if (this.hopMs !== null) {
@@ -508,6 +533,15 @@ export class PartnerFigure {
       alpha = 1 - progress;
     }
     this.sprite.setAlpha(this.outOfSight ? 0 : this.veiled ? Math.min(alpha, PARTNER_VEILED_ALPHA) : alpha);
+    const shining = this.healMs !== null && this.healMs % HEAL_CHIME_MS < HEAL_SHINE_MS;
+    if (shining !== this.shining) {
+      this.shining = shining;
+      if (shining) {
+        this.sprite.setTintFill(0xffffff);
+      } else {
+        this.sprite.clearTint();
+      }
+    }
     if (this.glints) {
       // Round its head, wherever its picture is - mid-step, mid-hop, coming
       // down out of the cloud - and as faint as it is, so one fading into a

@@ -6,9 +6,11 @@
 // 1. A save from before the cloud came in has earned none of it: it arrives on
 //    FOSSIL AVENUE with only the colosseum and the avenue standing out of it.
 // 2. Down the avenue and into the cloud: a bump, a "?" once, and no step taken.
-// 3. One raid come home from: the first breath - the river up the avenue and
-//    down into the pit, the square left grey and still, and the flash at the
-//    first step on it.
+// 3. One raid come home from, and in the yard without Oak (a reload part way
+//    through his walk to Joy, `oakToJoy.mjs`): the cloud waits for Joy at the
+//    shore, and spoken to, she heals the team, and that is the first breath -
+//    the river up the avenue and down into the pit, the square left grey and
+//    still, and the flash running out from her.
 // 4. Two: THE DOCKS go the same way, with no grey to wait on.
 // 5. One bank lifted: THE DOCKS' want is given on the way in, and the ANGLER
 //    waits at the square's edge thinking of his tackle box, and says so.
@@ -50,6 +52,14 @@ async function arrive(page, patch, vault = {}) {
   await step(page, 3);
 }
 
+/** One press of the interact key, on stepped frames. */
+async function talk(page) {
+  await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+  await step(page, 2);
+  await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
+  await step(page, 2);
+}
+
 /** A key held for one tile's walk, on stepped frames. */
 async function walk(page, key, tiles) {
   for (let tile = 0; tile < tiles; tile += 1) {
@@ -87,27 +97,48 @@ try {
   await page.screenshot(join(out, '03-into-the-cloud.png'));
   expectThat(bumped.tile.y === at.tile.y && bumped.tile.y === 35, `the cloud is not walked into (${JSON.stringify(bumped)})`);
 
-  // --- 3. The first breath -------------------------------------------------
+  // --- 3. The first breath: Joy's healing ---------------------------------
   await arrive(page, { cloudEarned: 1 });
+  await step(page, 20);
   at = await where(page);
+  const waiting = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.cloudLifted ?? 0`);
+  const joy = await base(page, `b.shoreKeeper ? { bank: b.shoreKeeper.mission.bank, shore: b.shoreKeeper.mission.shore } : null`);
+  expectThat(waiting === 0 && at.open === 0 && !at.busy, `without Oak, the square's cloud waits for Joy (${waiting}, ${JSON.stringify(at)})`);
+  expectThat(joy?.bank === 'square', `and she is at its shore (${JSON.stringify(joy)})`);
+  await walk(page, 'ArrowLeft', at.tile.x - joy.shore.x);
+  await walk(page, 'ArrowDown', joy.shore.y - 1 - at.tile.y);
+  at = await where(page);
+  await talk(page);
+  await step(page, 20);
+  at = await where(page);
+  await page.screenshot(join(out, '04-joy-at-the-shore.png'));
+  expectThat(/^Oh! Leave .+ with me!$/.test(at.line), `spoken to, she takes the team (${at.line})`);
+  await talk(page);
+  // Her jingle and the partner's shine first, then the line typed out.
+  await step(page, 35);
+  at = await where(page);
+  expectThat(at.line === "We've restored your POKéMON to full health.", `heals it (${at.line})`);
+  await talk(page);
   const saved = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.cloudLifted`);
-  expectThat(saved === 1 && at.open === 0, `the breath is written down before it is shown (${saved}, ${JSON.stringify(at)})`);
+  expectThat(saved === 1, `and the breath is written down before it is shown (${saved})`);
   await step(page, 15);
-  await page.screenshot(join(out, '04-the-breath.png'));
-  await step(page, 12);
   await page.screenshot(join(out, '05-the-river.png'));
-  await step(page, 40);
+  for (let i = 0; i < 80 && !(await where(page)).frozen; i += 1) await step(page, 1);
   at = await where(page);
-  expectThat(at.open === 1 && at.frozen, `the square is open and stands grey until somebody steps on it (${JSON.stringify(at)})`);
-  await walk(page, 'ArrowDown', 34 - at.tile.y);
+  expectThat(at.open === 1 && at.frozen, `the square is open and stands grey (${JSON.stringify(at)})`);
   await page.screenshot(join(out, '06-the-grey-square.png'));
-  await walk(page, 'ArrowDown', 2);
-  await step(page, 3);
+  for (let i = 0; i < 20 && (await where(page)).frozen; i += 1) await step(page, 1);
+  await step(page, 2);
   await page.screenshot(join(out, '07-the-flash.png'));
-  await step(page, 25);
+  for (let i = 0; i < 80 && !(await where(page)).line.startsWith('My CENTER'); i += 1) await step(page, 1);
+  await step(page, 20);
   at = await where(page);
-  expectThat(!at.frozen && !at.busy, `the first step on it sets the flash off, and the place wakes (${JSON.stringify(at)})`);
+  expectThat(!at.frozen && !at.busy, `the flash runs out from her, and the place wakes (${JSON.stringify(at)})`);
   await page.screenshot(join(out, '08-harbour-square.png'));
+  expectThat(/^My CENTER! Come and see me any time\.$/.test(at.line), `and she goes home to her Center (${at.line})`);
+  await talk(page);
+  await step(page, 40);
+  expectThat(await base(page, `b.escort === null && b.walkers.length === 0`), 'in through its door');
 
   // --- 4. The second breath ----------------------------------------------
   await arrive(page, { cloudEarned: 2, cloudLifted: 1 });
