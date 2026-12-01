@@ -267,10 +267,12 @@ describe('the shimmering grass on Greystone Vale', () => {
   });
 
   it('is laid on most raids from most landings: all but the ones with no tall grass in reach', () => {
-    // The drowned port and the cove's cliff top stand behind MISTY's doors on
-    // stone and sand, with no grass a fresh save can walk to.
+    // The cove's cliff top stands behind MISTY's doors on stone and sand, with
+    // no grass a fresh save can walk to. The drowned port did too, until THE
+    // SUNKEN QUARTER was gone over (#1104) and its streets came within reach
+    // of the grass.
     const bare = landings.filter((landing) => (laidFrom.get(landing) ?? 0) === 0);
-    expect(bare.sort()).toEqual(['greystone-vale-cove-steps', 'greystone-vale-old-quay']);
+    expect(bare.sort()).toEqual(['greystone-vale-cove-steps']);
     for (const landing of landings.filter((each) => !bare.includes(each))) {
       expect(laidFrom.get(landing), `${landing} lays a patch on most raids`).toBeGreaterThanOrEqual(SEEDS.length - 2);
     }
