@@ -301,7 +301,7 @@ export function moorChapel(): MapcraftResult {
         { x: 15, y: 30, species: 'cubone' },
         { x: 13, y: 20, species: 'poliwag' },
         { x: 43, y: 33, species: 'venonat', level: 14 },
-        { x: 17, y: 42, species: 'oddish', beat: { everyMs: 1650, roam: [[1, 0]] } },
+        { x: 17, y: 42, species: 'oddish', level: 14, beat: { everyMs: 1650, roam: [[1, 0]] } },
         // Under the chapel: a Haunter at the head of the crypt, the one the
         // channeler upstairs can feel, and a Cubone among the west graves.
         { area: CRYPT.id, x: 14, y: 4, species: 'haunter', level: 14 },

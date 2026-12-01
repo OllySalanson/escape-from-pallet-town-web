@@ -201,7 +201,7 @@ export function emberIsle(): MapcraftResult {
       ],
       people: [
         // The fill of 1 Dec 2026: who else lives on a volcano.
-        { x: 56, y: 21, name: 'Skiff Hand', look: 'sailor', facing: 'left', lines: ['The skiff runs from the cove till your clock says 2:30. After that it is the Cinder Boat or a swim.', 'Nobody has ever swum it. One man tried. He is a burner now.'], beat: { everyMs: 2750, glances: ['left', 'up'] } },
+        { x: 58, y: 21, name: 'Skiff Hand', look: 'sailor', facing: 'left', lines: ['The skiff runs from the cove till your clock says 2:30. After that it is the Cinder Boat or a swim.', 'Nobody has ever swum it. One man tried. He is a burner now.'], beat: { everyMs: 2750, glances: ['left', 'up'] } },
         { x: 18, y: 22, name: 'Sulphur Miner', look: 'worker', facing: 'right', lines: ['I dig the yellow out of the vents. It smells of eggs. So do I. So does everything I own.', 'The VULPIX follow me home. I think they like the smell.'], beat: { everyMs: 3150, glances: ['right', 'down'] }, calls: ['Mind the vent!'] },
         { x: 39, y: 22, name: 'Egg Boiler', look: 'old-woman', facing: 'down', lines: ['I boil my eggs in the ground. Four minutes. The mountain knows.', 'Once it did them in two. That was the day the Volcanologist got excited.'], beat: { everyMs: 3850, glances: ['down', 'left'] } },
         { x: 7, y: 37, name: "Burner's Wife", look: 'woman', facing: 'right', lines: ['He burns the charcoal. I sell it. The smugglers buy it. Nobody asks where anybody goes.', 'Everything on this island is black by Tuesday. I wash on a Monday.'], beat: { everyMs: 2950, glances: ['right', 'up'] } },

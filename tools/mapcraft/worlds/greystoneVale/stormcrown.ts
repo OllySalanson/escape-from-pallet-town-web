@@ -241,7 +241,7 @@ export function stormcrown(): MapcraftResult {
         { x: 30, y: 32, species: 'electabuzz', level: 14 },
         { x: 52, y: 43, species: 'rhyhorn', level: 13 },
         // The mountain's own in the storm: something electric on every shelf.
-        { x: 26, y: 28, species: 'pikachu', beat: { everyMs: 1250, roam: [[1, 0]] } },
+        { x: 26, y: 28, species: 'pikachu', level: 14, beat: { everyMs: 1250, roam: [[1, 0]] } },
         { x: 7, y: 32, species: 'voltorb' },
         { x: 28, y: 13, species: 'psyduck' },
         { x: 19, y: 10, species: 'fearow', level: 15 },
