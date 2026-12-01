@@ -13,12 +13,22 @@
  * lych gate, west off the fell and out of the vale. Under the chapel's floor is
  * the crypt, the one place a raid meets Ghost Pokemon on every step, and what
  * the drovers buried with their dead, and the Spell Tag.
+ *
+ * Filled on 1 December 2026, the fifth ring out from Mill Square: the fell is
+ * a far place a raid finds only at night, and at night it is busy. Old Ned is
+ * being carried up the corpse road to the chapel, the old way, as he asked;
+ * the churchyard keeps a vigil for him; and the fell has its regulars - a
+ * man who fishes the tarn after midnight, a photographer whose pictures come
+ * out with one person too many, two youngsters on a dare at the lych gate,
+ * and a drover still bringing his flock down to a fair that ended a long time
+ * ago. The bothy he never got back to has its door open.
  */
 import type { MapFileArea, MapFileLink } from '../../../../src/game/world/mapFile';
 import { TOWER_GROUND } from '../../../../src/game/world/tileset/insideTileset';
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
+import { withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 /**
@@ -190,6 +200,14 @@ export function moorChapel(): MapcraftResult {
   // flocks came down off the fell, past the drovers' bothy at its bend, where
   // they slept the night before the fair, and on to the gap they left by
   p.building('cottage', 38, 24);
+  // The bothy's bit of ground: the woodpile behind it, and the chopping block.
+  p.building('log', 39, 22).building('stump', 36, 24);
+
+  // -- The night's furniture: what the vigil and the bearers brought with them
+  p.building('pot', 32, 31); // the vigil's lantern
+  p.building('dead-stump', 15, 22).building('rock', 18, 13).building('rock', 34, 13);
+  p.building('round-boulder', 9, 21); // the tarn's own stone, which reads as a grave because it was one
+  p.building('big-stump', 25, 42);
 
   // -- The night track: the sheep track's whole run through the wood is wood
   // by day, so the fog has turned it back before the fell is in sight, and a
@@ -227,6 +245,8 @@ export function moorChapel(): MapcraftResult {
     itemSpots: [
       { x: 32, y: 38, hidden: true }, // in the churchyard's far corner
       { x: 40, y: 12 }, // under the crags
+      { x: 12, y: 19, hidden: true }, // in the heather by the tarn, where the fisher keeps his flask
+      { x: 43, y: 26 }, // by the bothy door
       // In the crypt: the Spell Tag where FireRed's third floor leaves its item,
       // and what else was left in the far corner.
       { area: CRYPT.id, x: 13, y: 2, prize: 'spell-tag' },
@@ -239,6 +259,13 @@ export function moorChapel(): MapcraftResult {
       districts: [
         sheepTrack,
         { name: 'The Churchyard', x: 22, y: 22, width: 12, height: 18, wildlife: 'haunted' },
+        { name: 'The Fell Tarn', x: 8, y: 12, width: 11, height: 10, wildlife: 'meadow' },
+        { name: 'The Heather', x: 19, y: 12, width: 16, height: 7, wildlife: 'meadow' },
+        { name: 'The Lantern Cross', x: 35, y: 12, width: 13, height: 6, wildlife: 'meadow' },
+        { name: 'The Lych Gate', x: 14, y: 22, width: 8, height: 16, wildlife: 'meadow' },
+        { name: 'The Corpse Road', x: 0, y: 38, width: 30, height: 6, wildlife: 'meadow' },
+        { name: 'The Bothy Yard', x: 36, y: 22, width: 12, height: 8, wildlife: 'meadow' },
+        { name: 'The Drove Track', x: 36, y: 30, width: 12, height: 10, wildlife: 'meadow' },
         { area: CRYPT.id, name: 'The Crypt', x: 0, y: 0, width: 24, height: 20, wildlife: 'haunted' },
       ],
       landmarks: [
@@ -250,6 +277,9 @@ export function moorChapel(): MapcraftResult {
         { x: 46, y: 15, lines: ['LANTERN CROSS', 'Lit for the drovers coming over the fell after dark.'] },
         { x: 21, y: 32, lines: ['THE MOOR CHAPEL', 'Erected in the memory of the drovers and their POKéMON.'] },
         { x: 12, y: 42, lines: ['THE CORPSE ROAD', 'West, off the fell.'] },
+        { x: 18, y: 15, lines: ['THE TARN', 'No bathing. Something already is.'] },
+        { x: 18, y: 29, lines: ['THE LYCH GATE', 'Bearers may rest the coffin here. Bearers may not leave it here.'] },
+        { x: 31, y: 31, lines: ['HYMN PRACTICE', 'Midnight, every night. All welcome. All.'] },
         // The secret's clue (`world/secrets.ts`, THE SHADOW IN THE CRYPT): the
         // keeper's notice, inside the ring of stones by the way in.
         { area: CRYPT.id, x: 15, y: 8, secret: 'the-shadow-in-the-crypt', lines: ['KEEPER’S NOTICE', 'The shadow at the foot of the gold graves is nobody’s. Leave it be. It only gets up for a GHOST walking at your heel.'] },
@@ -258,6 +288,20 @@ export function moorChapel(): MapcraftResult {
       // the gravedigger who has stopped minding it.
       pokemon: [
         { x: 9, y: 20, species: 'gastly' },
+        // The night's company on the fell: bats off the crags, moths round the
+        // lantern, the drovers' dog at the bothy, the hearse's Ponyta, a
+        // Cubone come out of the churchyard, and a Gastly that drifts up and
+        // down outside its wall as if it cannot find the gate.
+        { x: 26, y: 12, species: 'zubat', beat: { everyMs: 1150, roam: [[1, 0], [2, 0]] } },
+        { x: 38, y: 13, species: 'zubat', level: 14, beat: { everyMs: 1350, roam: [[1, 0]] } },
+        { x: 41, y: 14, species: 'venonat', beat: { everyMs: 1750, roam: [[1, 0]] } },
+        { x: 46, y: 29, species: 'growlithe', beat: { everyMs: 1450, roam: [[0, 1]] } },
+        { x: 28, y: 41, species: 'ponyta', level: 15 },
+        { x: 16, y: 36, species: 'gastly', level: 14, beat: { everyMs: 2050, roam: [[0, -1]] } },
+        { x: 15, y: 30, species: 'cubone' },
+        { x: 13, y: 20, species: 'poliwag' },
+        { x: 43, y: 33, species: 'venonat', level: 14 },
+        { x: 17, y: 42, species: 'oddish', beat: { everyMs: 1650, roam: [[1, 0]] } },
         // Under the chapel: a Haunter at the head of the crypt, the one the
         // channeler upstairs can feel, and a Cubone among the west graves.
         { area: CRYPT.id, x: 14, y: 4, species: 'haunter', level: 14 },
@@ -278,6 +322,17 @@ export function moorChapel(): MapcraftResult {
           facing: 'down',
           lines: ['You only find this place at night, by the sheep track.', 'The Gastly do no harm. Mostly.'],
         },
+        // The fill of 1 Dec 2026: Old Ned's last walk up the corpse road, and the fell's night regulars.
+        { x: 23, y: 41, name: 'Undertaker', look: 'gentleman', facing: 'right', lines: ['We are taking Old Ned up to the chapel. He asked to go the old way. It is not the quick way.', 'The PONYTA knows the road. Ned taught it. He taught it to stop at the inn, as well, which has been a problem.'], beat: { everyMs: 3150, glances: ['right', 'up'] }, calls: ['Steady, now.'] },
+        { x: 26, y: 40, name: 'Bearer', look: 'heavy-man', facing: 'right', lines: ['Ned was a big man. Ned is still a big man.', 'We rest at the lych gate. Then we rest at the chapel. Then we rest.'], beat: { everyMs: 2650, glances: ['right', 'left'] } },
+        { x: 30, y: 30, name: 'Vigil Keeper', look: 'channeler', facing: 'down', lines: ['We keep a light for Old Ned until he is in. He was always late. He is late now.', 'Hymn practice is at midnight. The ones who come are very keen. Some of them come up out of the ground.'], beat: { everyMs: 3550, glances: ['down', 'left'] }, calls: ['Light for the late!'] },
+        { x: 24, y: 33, name: 'Stonemason', look: 'worker', facing: 'right', lines: ['I carve the stones at night. In the day I cannot see who they are for.', 'This one says NED. I started it last Tuesday. Nobody had told me yet.'], beat: { everyMs: 2850, glances: ['right', 'down'] } },
+        { x: 17, y: 16, name: 'Night Fisher', look: 'fisherman', facing: 'left', lines: ['The tarn bites best after midnight. Nobody has ever told me what bites.', 'I caught something with a face once. It was my face. I put it back.'], beat: { everyMs: 3950, glances: ['left', 'down'] }, calls: ['Got one! No.'] },
+        { x: 33, y: 14, name: 'Ghost Photographer', look: 'cameraman', facing: 'down', lines: ['Every picture I take up here has one more person in it than I counted.', 'I took one of you a minute ago. You are standing next to yourself in it. Do not worry. It is probably the light.'], beat: { everyMs: 3050, glances: ['down', 'left', 'right'] }, calls: ['Hold still! Both of you.'] },
+        { x: 46, y: 16, name: 'Late Drover', look: 'old-man', facing: 'left', lines: ['Evening. I am bringing the flock down for the fair. Have you seen the fair?', 'I have been bringing them a while. They are very good about it. They have not complained once.'], beat: { everyMs: 4150, glances: ['left', 'down'] }, calls: ['Hup! Hup!'] },
+        { x: 18, y: 25, name: 'Youngster on a Dare', look: 'youngster', facing: 'down', lines: ['I bet her a POTION I would touch the chapel door.', 'I touched the fence. The fence is part of the chapel. That counts. It counts!'], beat: { everyMs: 2250, glances: ['down', 'right'] }, calls: ['I touched it!'] },
+        { x: 17, y: 33, name: 'Lass on a Dare', look: 'lass', facing: 'up', lines: ['He touched the fence. It does not count.', 'If he goes in I will go in. If he goes in I am going home.'], beat: { everyMs: 2450, glances: ['up', 'right'] } },
+        { x: 46, y: 31, name: 'Lost Hiker', look: 'hiker', facing: 'left', lines: ['I came up for the sunset. That was a while ago.', 'Every path up here goes to the chapel. I have been to the chapel four times. They are very nice about it.'], beat: { everyMs: 3350, glances: ['left', 'up'] } },
         {
           area: NAVE.id,
           x: 18,
@@ -299,8 +354,12 @@ export function moorChapel(): MapcraftResult {
       ],
     },
   });
+  // The bothy the drovers slept in: one of them never got up for the fair.
+  const opened = withInside(file, 'chapel', 'cottage', 38, 24, "The Drovers' Bothy", [
+    { x: 3, y: 3, name: 'Sleeping Drover', look: 'camper', facing: 'down', lines: ['Mm. Is it the fair? Wake me for the fair.', 'Zzz... the flock knows the way... zzz...'] },
+  ]);
   // The crypt's prize is the game's own map's: checked alone, it is held to the vale's limits.
-  return { file, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
+  return { file: opened, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }
 
 /** For `look.mts`: the district alone. */

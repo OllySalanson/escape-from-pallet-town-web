@@ -18,12 +18,19 @@
  * stops one. The frozen pool on the shore teaches the rule where getting it
  * wrong costs nothing; the lagoon and the cave are where it costs the tide.
  * Every one of them is held to being fair by `frostreef.test.ts`.
+ *
+ * Filled on 1 December 2026, the fifth ring out from Mill Square: an island
+ * nobody walks to keeps its own people. Granny Floe's granddaughter, a woman
+ * who counts the seals, a man who swims every winter morning and started
+ * this one, a sculptor carving the ice, a lookout who cannot see over the
+ * ridge, and the whalers waiting at their channel. Nobody stands on the ice:
+ * a figure is a boulder to a slide, and the lagoon's puzzle is drawn.
  */
 import { plantCaveMouth } from '../../caves';
 import type { Point } from '../../program';
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
-import { startDistrict } from '../../worldPlan';
+import { planLimits, startDistrict } from '../../worldPlan';
 import { bergCave } from './bergCave';
 import { GREYSTONE_VALE } from './plan';
 
@@ -116,10 +123,16 @@ export function frostreef(): MapcraftResult {
   plantCaveMouth(p, SHORE_MOUTH);
   plantCaveMouth(p, LAGOON_MOUTH);
   const cave = bergCave(SHORE_MOUTH, LAGOON_MOUTH);
+  // The island's furniture: the sculptor's block, the whalers' barrels and
+  // the jetty hand's crates, all on the shore and never on the ice.
+  p.building('snowy-boulder-tall', 13, 26, { lot: '.' });
+  p.building('barrels', 56, 31, { lot: 'd' });
+  p.building('crate-pair', 36, 19, { lot: '.' });
 
   const file = districtFile(GREYSTONE_VALE, 'frostreef', p, {
     dropIns: [],
     itemSpots: [
+      { x: 38, y: 22, hidden: true }, // in the tussocks, where the seal counter dropped her pencil
       // On the frozen pool under the headland: whoever slides across it picks it up.
       { x: 15, y: 22 },
       // On the far shore of the lagoon, under the berg's shadow.
@@ -130,9 +143,19 @@ export function frostreef(): MapcraftResult {
       areas: cave.areas,
       links: cave.links,
       districts: [
+        // Listed first, so it names the whalers' landing inside the lagoon's rectangle.
+        { name: "THE WHALERS' CHANNEL", x: 46, y: 29, width: 18, height: 8, wildlife: 'ice' },
         { name: 'THE FROZEN LAGOON', x: 6, y: 28, width: 58, height: 24, wildlife: 'ice' },
+        { name: 'THE SEAL BEACH', x: 10, y: 13, width: 18, height: 6, wildlife: 'ice' },
+        { name: 'THE JETTY FOOT', x: 28, y: 13, width: 12, height: 6, wildlife: 'ice' }, // the jetty itself is FROSTREEF's, the name a raid steps off the Ice Run into
+        { name: 'THE FROZEN POOL', x: 4, y: 19, width: 18, height: 9, wildlife: 'ice' },
+        { name: 'THE DRIFTS', x: 22, y: 19, width: 8, height: 9, wildlife: 'ice' },
+        { name: 'THE TUSSOCKS', x: 30, y: 19, width: 10, height: 6, wildlife: 'ice' },
+        { name: 'THE BERG FOOT', x: 30, y: 25, width: 24, height: 3, wildlife: 'ice' },
       ],
       signs: [
+        { x: 22, y: 18, lines: ['SEAL BEACH', 'Count them. Then count again. They move.'] },
+        { x: 53, y: 32, lines: ["WHALERS' LANDING", 'The boat puts in late. The boat does not wait.'] },
         {
           x: 33,
           y: 16,
@@ -148,6 +171,15 @@ export function frostreef(): MapcraftResult {
         },
       ],
       people: [
+        // The fill of 1 Dec 2026: the island's own, on the shore and never on the ice.
+        { x: 34, y: 15, name: 'Jetty Hand', look: 'sailor', facing: 'left', lines: ['The Ice Run ties up here on the flood. She goes back to the Wreck till your clock says 1:00.', 'After that you are an islander. We have a form for it.'], beat: { everyMs: 3150, glances: ['left', 'down'] }, calls: ['Mind the gap!'] },
+        { x: 21, y: 19, name: 'Seal Counter', look: 'scientist', facing: 'left', lines: ['Forty-one SEEL on this beach. Forty-two. Forty. They will not keep still.', 'I have counted them every day for a year. The answer is always about forty.'], beat: { everyMs: 2650, glances: ['left', 'up'] }, calls: ['Forty-one! Forty!'] },
+        { x: 24, y: 15, name: 'Winter Swimmer', look: 'swimmer', facing: 'down', lines: ['A swim every winter morning. It is a tradition. I started it this morning.', 'The DEWGONG swims with me. It is better at it. It is also not blue.'], beat: { everyMs: 2250, glances: ['down', 'left'] }, calls: ['Bracing!'] },
+        { x: 32, y: 21, name: 'Little Floe', look: 'little-girl', facing: 'down', lines: ["I'm Granny Floe's granddaughter. I've never been on the Ice Run. I don't see why I'd want to.", "Granny knits scarves for the thing in the lagoon. I knit the labels. They say FROM US."], beat: { everyMs: 1850, glances: ['down', 'right'] } },
+        { x: 16, y: 27, name: 'Ice Sculptor', look: 'worker-woman', facing: 'left', lines: ['I carve the ice. That one is a LAPRAS. Before that it was a swan. Before that it was ice.', 'Out here nothing melts. I have to sell them to people who come in boats.'], beat: { everyMs: 3450, glances: ['left', 'down'] } },
+        { x: 31, y: 28, name: 'Lookout', look: 'sailor', facing: 'down', lines: ['From here you can see over the ridge into the lagoon. If you are taller than me.', 'I am the lookout because I am the tallest. We are a short island.'], beat: { everyMs: 2950, glances: ['down', 'right'] } },
+        { x: 52, y: 33, name: 'Whaler Captain', look: 'captain', facing: 'left', lines: ['We put in at this channel late in a raid. Be here. We do not wait.', 'We are whalers. We are very patient with whales. We are not patient with you.'], beat: { everyMs: 3850, glances: ['left', 'up'] }, calls: ['Boat soon!'] },
+        { x: 51, y: 31, name: 'Harpooner', look: 'fisherman', facing: 'down', lines: ['There are no whales in the lagoon. There is a LAPRAS and something colder.', 'We do not hunt either of them. We just like the boat.'], beat: { everyMs: 2450, glances: ['down', 'left'] } },
         // The place's local (`world/locals.ts`): their tale puts the whole of the place on THE MAP.
         { x: 33, y: 19, name: "GRANNY FLOE", look: "old-woman", facing: "down", local: true, lines: ["GRANNY FLOE, born on the ice. Mother came out on the Ice Run for an afternoon, missed the tide, and had me. Never left.", "Out here the tide is read off your clock. The Ice Run sails back till it says 1:00. After that, you're mine.", "Berg Cave's floor is all ice: once you start sliding you go till something stops you. Like life. Like my late husband.", "A Lapras sings in the Frozen Lagoon. Something colder lives further in. I knit it scarves. It never says thank you."] },
         {
@@ -177,6 +209,12 @@ export function frostreef(): MapcraftResult {
         { x: LAPRAS[0], y: LAPRAS[1], species: 'lapras', level: 10 },
         // A Seel hauled out by the landing, and a Jynx at the foot of the berg.
         { x: 19, y: 18, species: 'seel', level: 12 },
+        { x: 14, y: 18, species: 'seel', beat: { everyMs: 1350, roam: [[-1, 0]] } },
+        { x: 17, y: 17, species: 'dewgong', level: 15 },
+        { x: 22, y: 16, species: 'shellder', beat: { everyMs: 1650, roam: [[1, 0]] } },
+        { x: 36, y: 24, species: 'slowpoke' },
+        { x: 16, y: 28, species: 'psyduck' },
+        { x: 10, y: 33, species: 'seel', level: 13 }, // by the lagoon's cave mouth, in the corner no slide reaches
         { x: 34, y: 28, species: 'jynx', level: 14 },
         // Articuno in the far corner of the frozen lagoon, on the sand past the
         // ice, as FireRed keeps it at the bottom of the Seafoam Islands.
@@ -187,5 +225,5 @@ export function frostreef(): MapcraftResult {
       ],
     },
   });
-  return { file, notes: p.notes };
+  return { file, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }

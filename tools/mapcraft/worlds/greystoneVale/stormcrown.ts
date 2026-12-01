@@ -33,6 +33,14 @@
  * in this file with the five floors above it and every ladder (as the other
  * mouths' districts carry them, so it passes its checks alone), and the hole
  * from B4F's far corner down to it (`greystoneDeep`).
+ *
+ * Filled on 1 December 2026, the fifth ring out from Mill Square: the
+ * mountain nobody can walk up has a climbing season anyway. They come up
+ * through the caves like everybody else. A base camp stands at the Chimney's
+ * mouth, a rope team and a geologist work the first shelf, the Storm Shelter
+ * has a weatherman outside it and a climber inside who is waiting for a clear
+ * day, and the summit has a register by the cairn that nobody has signed
+ * dry.
  */
 import { plantCaveMouth } from '../../caves';
 import type { MapcraftResult } from '../../report';
@@ -40,6 +48,7 @@ import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { deepLife } from './caveLife';
 import { caveLadders, chimneyLink, greystoneCaves, greystoneDeep } from './greystoneCaves';
+import { withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 export function stormcrown(): MapcraftResult {
@@ -134,6 +143,12 @@ export function stormcrown(): MapcraftResult {
   // -- The Storm Shelter on the second shelf, and the cairn on the top ------------
   p.building('shed', 50, 23);
   p.building('strange-stone', 28, 5);
+  // The weatherman's rain gauge, the shelter's store of rope and tins, and
+  // the base camp's supplies, carried up through the caves a sack at a time.
+  p.building('pot', 57, 28);
+  p.building('barrel', 55, 22);
+  p.building('crate-pair', 9, 55).building('sack', 12, 55).building('barrel', 20, 54).building('sack', 21, 55);
+  p.building('rock', 12, 40).building('rock', 41, 46).building('rock', 18, 10);
 
   // -- The Chimney: the Greystone Caves' sixth floor comes out in the first crag --
   const mouth: [number, number] = [24, 54];
@@ -162,12 +177,21 @@ export function stormcrown(): MapcraftResult {
       // named, and the crags between them are STORMCROWN itself, which the plan
       // rains on (`plan.ts`).
       districts: [
-        { name: 'THE CAIRN', x: 2, y: 0, width: 60, height: 21, wildlife: 'summit', rain: true },
+        { name: 'THE CAIRN', x: 2, y: 0, width: 34, height: 9, wildlife: 'summit', rain: true },
+        { name: 'THE CLOUD STAIR', x: 36, y: 0, width: 26, height: 13, wildlife: 'summit', rain: true },
+        { name: 'THE SUMMIT TARN', x: 2, y: 9, width: 34, height: 12, wildlife: 'summit', rain: true },
+        { name: 'THE LONG STAIR', x: 36, y: 13, width: 26, height: 8, wildlife: 'summit', rain: true },
+        { name: 'THE SECOND SHELF', x: 2, y: 21, width: 40, height: 12, wildlife: 'summit', rain: true },
+        { name: 'THE SHELTER LEDGE', x: 42, y: 21, width: 20, height: 12, wildlife: 'summit', rain: true },
+        { name: 'THE FIRST SHELF', x: 2, y: 33, width: 30, height: 14, wildlife: 'summit', rain: true },
         { name: 'THE CHIMNEY', x: 2, y: 47, width: 60, height: 15, wildlife: 'summit', rain: true },
       ],
       signs: [
         { x: 26, y: 55, lines: ['STORMCROWN', 'The path climbs round the three crags to the cairn.'] },
         { x: 37, y: 9, lines: ['THE CLOUD STAIR', 'Over the top, and down the far side out of the storm.'] },
+        { x: 34, y: 7, lines: ['SUMMIT REGISTER', 'Signed by 41 climbers. Signed dry by none.', 'The last line is in pink crayon. It says MEW.'] },
+        { x: 13, y: 55, lines: ['BASE CAMP', 'All parties sign out at the Chimney and sign back in. Please sign back in.'] },
+        { x: 54, y: 25, lines: ['WEATHER STATION', "Today: storm. Tomorrow: storm. Records began with the first man up. He wrote 'storm'."] },
         ...life.signs,
       ],
       people: [
@@ -181,6 +205,18 @@ export function stormcrown(): MapcraftResult {
           facing: 'right',
           lines: ['I came up for the view and the storm came with me.', 'Something small and pink watches from the cairn.'],
         },
+        // The fill of 1 Dec 2026: the climbing season nobody is meant to have.
+        { x: 24, y: 10, name: 'Summit Bagger', look: 'cooltrainer-woman', facing: 'down', lines: ['This is my two hundredth summit. It is the first one with a cat on it.', 'I did not see the cat. The register says MEW. I have written it in my book as MEW, with a question mark.'], beat: { everyMs: 3150, glances: ['down', 'right'] }, calls: ['Two hundred!'] },
+        { x: 42, y: 11, name: 'Pilgrim', look: 'old-man', facing: 'left', lines: ['I have come to go over the Cloud Stair. My grandmother went over it. She sent a card.', 'It said WET.'], beat: { everyMs: 3850, glances: ['left', 'up'] } },
+        { x: 55, y: 24, name: 'Weatherman', look: 'scientist', facing: 'down', lines: ['I read the gauge at noon. It says full. It has said full since I put it out.', 'I am writing a paper on the storm. It is very long. So is the storm.'], beat: { everyMs: 2750, glances: ['down', 'right'] }, calls: ['Still raining!'] },
+        { x: 38, y: 28, name: 'Storm Chaser', look: 'cameraman', facing: 'down', lines: ['I have chased storms all over Kanto. This is the first one that chased me back.', 'The lightning hits the cairn every ninety seconds. Something up there seems to like it.'], beat: { everyMs: 2350, glances: ['down', 'up'] }, calls: ['There it goes!'] },
+        { x: 21, y: 39, name: 'Geologist', look: 'scientist', facing: 'left', lines: ['Lightning glass. Where it strikes the scree it melts the stone into tubes. I collect them.', 'I have nine. I was hit for four of them.'], beat: { everyMs: 3450, glances: ['left', 'down'] } },
+        { x: 35, y: 39, name: 'Rope Leader', look: 'camper', facing: 'left', lines: ['We are roped together for safety. If one of us goes, we all go. That is the safety.', 'Kev is at the other end of the rope. I think.'], beat: { everyMs: 2950, glances: ['left', 'up'] }, calls: ['Slack!'] },
+        { x: 33, y: 39, name: 'Kev', look: 'picnicker', facing: 'right', lines: ['I am at the other end of the rope.', 'I am Kev. Kev is short for Kevina. Nobody up here has ever asked.'], beat: { everyMs: 3250, glances: ['right', 'down'] }, calls: ['Take in!'] },
+        { x: 14, y: 59, name: 'Base Camp Cook', look: 'chef', facing: 'up', lines: ['Soup, or soup. The second one has been further up the mountain.', 'Everything up here tastes of rain. I have stopped putting salt in. The storm does it.'], beat: { everyMs: 2550, glances: ['up', 'right'] }, calls: ['Soup!'] },
+        { x: 22, y: 6, name: 'Cairn Builder', look: 'black-belt', facing: 'right', lines: ['Every climber puts a stone on the cairn. I have put on a hundred and six.', 'It is the same stone. I take it home and bring it back. It has been up more often than anybody.'], beat: { everyMs: 4050, glances: ['right', 'down'] } },
+        { x: 39, y: 59, name: 'Caver', look: 'poke-maniac', facing: 'up', lines: ['I came up the Chimney the wrong way round. There is a right way, apparently.', 'Six floors of cave and then it rains on you. Nobody warns you about the rain.'], beat: { everyMs: 2150, glances: ['up', 'left'] } },
+        { x: 18, y: 55, name: 'Porter', look: 'worker-woman', facing: 'left', lines: ['Every sack up here came through the caves on somebody. Mostly on me.', 'They want a piano at the shelter next. I have told them about the Wreck. They do not listen.'], beat: { everyMs: 3650, glances: ['left', 'down'] } },
         {
           x: 6,
           y: 39,
@@ -204,6 +240,21 @@ export function stormcrown(): MapcraftResult {
         { x: 21, y: 28, species: 'machop', level: 13 },
         { x: 30, y: 32, species: 'electabuzz', level: 14 },
         { x: 52, y: 43, species: 'rhyhorn', level: 13 },
+        // The mountain's own in the storm: something electric on every shelf.
+        { x: 26, y: 28, species: 'pikachu', beat: { everyMs: 1250, roam: [[1, 0]] } },
+        { x: 7, y: 32, species: 'voltorb' },
+        { x: 28, y: 13, species: 'psyduck' },
+        { x: 19, y: 10, species: 'fearow', level: 15 },
+        { x: 36, y: 46, species: 'geodude', beat: { everyMs: 1550, roam: [[1, 0]] } },
+        { x: 45, y: 43, species: 'mankey', beat: { everyMs: 1050, roam: [[-1, 0]] } },
+        { x: 21, y: 58, species: 'machop', beat: { everyMs: 1850, roam: [[1, 0]] } },
+        { x: 37, y: 59, species: 'geodude', level: 13 },
+        { x: 42, y: 15, species: 'spearow' },
+        { x: 55, y: 57, species: 'sandshrew' }, // at the gully's foot, where the scree comes down
+        { x: 15, y: 26, species: 'primeape' },
+        { x: 7, y: 42, species: 'geodude', level: 14 },
+        { x: 55, y: 44, species: 'graveler', level: 15 },
+        { x: 43, y: 10, species: 'pidgeotto', beat: { everyMs: 1950, roam: [[-1, 0]] } },
         ...life.pokemon,
       ],
       areas: [...cave.areas, deep.area],
@@ -211,5 +262,9 @@ export function stormcrown(): MapcraftResult {
     },
   });
   // The vale is the game's own map, so it is held to its limits: Mew is a legend.
-  return { file, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
+  // The Storm Shelter: one climber has been in it a fortnight, waiting for a clear day.
+  const opened = withInside(file, 'storm', 'shed', 50, 23, 'The Storm Shelter', [
+    { x: 6, y: 4, name: 'Waiting Climber', look: 'hiker', facing: 'down', lines: ['I am waiting for a clear day. I have been waiting a fortnight.', 'There are tins on the shelf. The ones without labels are a surprise. They are all beans.'] },
+  ]);
+  return { file: opened, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }

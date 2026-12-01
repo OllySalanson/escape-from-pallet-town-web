@@ -13,12 +13,21 @@
  * terrace drops back to the walk. South, through the long beds nobody has cut,
  * is a glade with one old tree in flower: the Old Bloom, where the Miracle
  * Seed is.
+ *
+ * Filled on 1 December 2026, the fifth ring out from Mill Square: a garden
+ * nobody can find is never quite as lost as it looks. Miss Primrose's
+ * regulars come in through the cave, all of them sworn to secrecy and none of
+ * them keeping it - a painter at the fountain, a beekeeper in the orchard, a
+ * boy after the kitchen garden's carrots, a botanist camped by the Old Bloom
+ * for the day it flowers, and an orchid keeper in the glasshouse, which is
+ * open again.
  */
 import type { MapcraftResult } from '../../report';
 import { plantCaveMouth } from '../../caves';
 import { districtFile } from '../../stitch';
-import { startDistrict } from '../../worldPlan';
+import { planLimits, startDistrict } from '../../worldPlan';
 import { fallsCaveArea, fallsMouthLink } from './fallsCave';
+import { GLASSHOUSE_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 /** Where the Falls Cave comes out, at the foot of the west cliff. */
@@ -178,9 +187,25 @@ export function lostGarden(): MapcraftResult {
       landmarks: [{ x: 32, y: 31, name: 'The Glasshouse', kind: 'herbs' }],
       people: [
         // The place's local (`world/locals.ts`): their tale puts the whole of the place on THE MAP.
+        { x: 11, y: 38, name: 'Fern Collector', look: 'bug-catcher', facing: 'right', lines: ['There are ferns by this step that grow nowhere else. I will not tell you which ones.', 'Miss Primrose made me promise not to tell anyone about the garden. I have only told my mum. And her friends.'], beat: { everyMs: 2650, glances: ['right', 'down'] } },
+        { x: 41, y: 32, name: 'Painter', look: 'man', facing: 'left', lines: ['I am painting the glasshouse. I have been painting it for three years.', 'Every time I finish, something has grown over it. I have started painting faster.'], beat: { everyMs: 3550, glances: ['left', 'down'] }, calls: ['Hold still, ivy!'] },
+        { x: 35, y: 39, name: 'Old Couple', look: 'old-woman', facing: 'up', lines: ['We courted in this garden, sixty years ago. Through the cave, both ways. We were younger.', 'Bert is asleep on the bench. Bert has been asleep on this bench since our anniversary. He says it is tradition.'], beat: { everyMs: 3950, glances: ['up', 'left'] } },
+        { x: 29, y: 45, name: 'Scrumper', look: 'little-boy', facing: 'left', lines: ['I am not taking the carrots. I am counting them. There are fewer than when I started.', 'If anyone asks, a POKéMON did it. A big one. With my shoes on.'], beat: { everyMs: 2250, glances: ['left', 'up'] }, calls: ['Not me!'] },
+        { x: 40, y: 11, name: 'Beekeeper', look: 'worker', facing: 'right', lines: ['The bees found this garden before we did. They do not like visitors. Neither do I. You are fine.', "Honey from the station master's roses. I sell it in Millbrook as 'local'. It is very local. Nobody can find it."], beat: { everyMs: 3150, glances: ['right', 'down'] }, calls: ['Easy, girls!'] },
+        { x: 27, y: 21, name: 'Berry Picker', look: 'picnicker', facing: 'up', lines: ["Miss Primrose lets me pick if I leave her the SITRUS. I leave her the SITRUS. I take the rest.", 'The SCYTHER watches me pick. It has never said anything. It does not need to.'], beat: { everyMs: 2850, glances: ['up', 'right'] } },
+        { x: 50, y: 15, name: 'Postman', look: 'youngster', facing: 'down', lines: ['I have a parcel for this address. There is no road to this address.', 'I came through the cave. Behind a waterfall. For a parcel. It is seeds.'], beat: { everyMs: 2450, glances: ['down', 'left'] }, calls: ['Parcel!'] },
+        { x: 56, y: 31, name: 'Woodcutter', look: 'heavy-man', facing: 'left', lines: ['I cut the wood for the lodge stove. There is a lot of wood. There is one stove.', 'Rowan says the beds are his pride. I say the woodpile is mine. We do not talk about it.'], beat: { everyMs: 3350, glances: ['left', 'up'] } },
+        { x: 47, y: 40, name: 'Pond Dipper', look: 'tuber-girl', facing: 'right', lines: ['I am dipping for things in the pond. I have found a boot, a cup and a GOLDEEN that wanted the boot back.', 'The sign says no fishing. This is dipping.'], beat: { everyMs: 1950, glances: ['right', 'down'] }, calls: ['Got one!'] },
+        { x: 51, y: 48, name: 'Botanist', look: 'scientist', facing: 'down', lines: ['The Old Bloom flowers once a year and nobody has seen it do it. I am going to see it do it.', 'I have been here since spring. I have a tent. I had a tent. The SCYTHER had a look at the tent.'], beat: { everyMs: 3750, glances: ['down', 'left'] } },
+        { x: 48, y: 57, name: 'Bloom Watcher', look: 'old-woman', facing: 'up', lines: ['I saw it flower once. I was nine. It smelled of every summer at once.', 'He has been here since spring, that botanist. I have been here since nine.'], beat: { everyMs: 4150, glances: ['up', 'right'] } },
         { x: 49, y: 25, name: "MISS PRIMROSE", look: "beauty", facing: "down", local: true, lines: ["MISS PRIMROSE. Father was station master. He made this garden for Mother and walled it so nobody would find it.", "The Glasshouse was his. The roses were hers. The berry trees are mine. The boulders were here first. They're nobody's.", "Behind the falls, through the cave, stones on the plates: the only way in. Father thought of everything but visitors.", "The Old Bloom flowers once a year. You've come on a good day. Every day is a good day in here."] },
       ],
-      signs: [{ x: 21, y: 33, lines: ["STATION MASTER'S GARDEN", 'Please keep to the paths.'] }],
+      signs: [
+        { x: 21, y: 33, lines: ["STATION MASTER'S GARDEN", 'Please keep to the paths.'] },
+        { x: 43, y: 15, lines: ['BEES', 'Please do not annoy the bees. The bees have not been told about you either.'] },
+        { x: 46, y: 41, lines: ['THE LODGE POND', 'No fishing. The fish have been here longer than the rule.'] },
+        { x: 39, y: 51, lines: ['THE OLD BLOOM', 'Flowers once a year. Nobody knows which day. Several people are waiting.'] },
+      ],
       berryTrees: [
         { x: 26, y: 15, berry: 'oran' },
         { x: 30, y: 15, berry: 'pecha' },
@@ -202,7 +227,17 @@ export function lostGarden(): MapcraftResult {
           lines: ['These beds were the station master\'s pride. Mind where you tread!'],
         },
       ],
-      districts: [{ name: 'THE OLD BLOOM', x: 40, y: 47, width: 16, height: 12, wildlife: 'garden' }],
+      districts: [
+        { name: 'THE OLD BLOOM', x: 40, y: 47, width: 16, height: 12, wildlife: 'garden' },
+        { name: 'THE CAVE STEP', x: 2, y: 32, width: 20, height: 10, wildlife: 'garden' },
+        { name: 'THE GLASSHOUSE COURT', x: 22, y: 26, width: 24, height: 12, wildlife: 'garden' },
+        { name: 'THE KITCHEN BEDS', x: 22, y: 38, width: 24, height: 10, wildlife: 'garden' },
+        { name: 'THE ORCHARD', x: 22, y: 10, width: 20, height: 13, wildlife: 'garden' },
+        { name: 'THE EAST LANE', x: 42, y: 10, width: 10, height: 16, wildlife: 'garden' },
+        { name: 'THE LODGE', x: 49, y: 26, width: 13, height: 10, wildlife: 'garden' },
+        { name: 'THE LODGE POND', x: 46, y: 37, width: 12, height: 8, wildlife: 'garden' },
+        { name: 'THE LONG BEDS', x: 28, y: 47, width: 12, height: 12, wildlife: 'garden' },
+      ],
       // What the garden grew while nobody was looking: a Tangela at the foot
       // of the Old Bloom's glade and an Oddish in its flowers, an Exeggcute
       // under the west wall, a Butterfree over the beds, and a Scyther on the
@@ -210,6 +245,14 @@ export function lostGarden(): MapcraftResult {
       // standing in the vale outside the safari marsh.
       pokemon: [
         { x: 41, y: 58, species: 'tangela', level: 12 },
+        // The fill of 1 Dec 2026: what else the garden grew, and who keeps it.
+        { x: 10, y: 37, species: 'paras' },
+        { x: 24, y: 31, species: 'bellsprout', level: 11 },
+        { x: 40, y: 44, species: 'gloom', level: 13 },
+        { x: 43, y: 13, species: 'beedrill', beat: { everyMs: 1150, roam: [[1, 0]] } },
+        { x: 55, y: 33, species: 'growlithe', beat: { everyMs: 1450, roam: [[1, 0]] } },
+        { x: 54, y: 39, species: 'psyduck' },
+        { x: 37, y: 51, species: 'venonat', beat: { everyMs: 1750, roam: [[1, 0]] } },
         { x: 50, y: 54, species: 'oddish', level: 11 },
         { x: 6, y: 39, species: 'exeggcute', level: 11 },
         { x: 41, y: 45, species: 'butterfree' },
@@ -220,5 +263,9 @@ export function lostGarden(): MapcraftResult {
       links: [fallsMouthLink('garden', GARDEN_MOUTH)],
     },
   });
-  return { file, notes: p.notes };
+  // The glasshouse, still warm, and somebody still in it.
+  const opened = withInside(file, 'garden', 'green-house', 30, 27, 'The Glasshouse', [
+    { x: 3, y: 4, name: 'Orchid Keeper', look: 'beauty', facing: 'down', lines: ['The orchids are the station master\'s. They have outlived him, and the roof, and two of the walls.', 'Do not touch the big one. It is not an orchid. We do not know what it is.'] },
+  ], { room: GLASSHOUSE_ROOM });
+  return { file: opened, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }

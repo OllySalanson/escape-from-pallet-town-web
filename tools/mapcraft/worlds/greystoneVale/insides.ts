@@ -35,6 +35,31 @@ export const INN_ROOM: NonNullable<InsideExtras['room']> = {
   ],
 };
 
+/** A glasshouse: FireRed's house with every wall a window and every floor a pot. */
+export const GLASSHOUSE_ROOM: NonNullable<InsideExtras['room']> = {
+  style: 'house',
+  width: 12,
+  height: 9,
+  ground: HOUSE_GROUND,
+  buildings: [
+    { kind: 'window', x: 1, y: 0 },
+    { kind: 'window', x: 4, y: 0 },
+    { kind: 'window', x: 7, y: 0 },
+    { kind: 'window', x: 10, y: 0 },
+    { kind: 'potted-plant', x: 0, y: 2 },
+    { kind: 'potted-plant', x: 2, y: 2 },
+    { kind: 'potted-plant', x: 9, y: 2 },
+    { kind: 'potted-plant', x: 11, y: 2 },
+    { kind: 'plant', x: 2, y: 5 },
+    { kind: 'plant', x: 4, y: 5 },
+    { kind: 'plant', x: 7, y: 5 },
+    { kind: 'plant', x: 9, y: 5 },
+    { kind: 'house-plant', x: 0, y: 6 },
+    { kind: 'house-plant', x: 11, y: 6 },
+    { kind: 'workbench', x: 5, y: 2 },
+  ],
+};
+
 /** `file` with the building of this kind at this tile opening on a room of this name. */
 export function withInside(
   file: MapFile,

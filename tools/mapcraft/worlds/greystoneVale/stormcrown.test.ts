@@ -26,7 +26,8 @@ describe('Stormcrown', () => {
   it('adds B5F under the five floors that ship, and moves none of them', () => {
     const cave = greystoneCaves();
     expect(cave.areas.map((area) => area.id)).not.toContain(DEEPEST_FLOOR);
-    expect(file.areas?.map((area) => area.id)).toEqual([...cave.areas.map((area) => area.id), DEEPEST_FLOOR]);
+    // ...and then the Storm Shelter's room, opened on 1 Dec 2026.
+    expect(file.areas?.map((area) => area.id)).toEqual([...cave.areas.map((area) => area.id), DEEPEST_FLOOR, 'storm-the-storm-shelter']);
     // Carried here as every other district with a mouth carries them, letter for letter.
     expect(file.areas?.slice(0, cave.areas.length)).toEqual(cave.areas);
   });
@@ -102,7 +103,17 @@ describe('Stormcrown', () => {
     const places = (vale.districts ?? []).filter(
       (place) => place.area === undefined && place.x >= summit.x && place.y >= summit.y && place.x < summit.x + summit.width && place.y < summit.y + summit.height,
     );
-    expect(places.map((place) => place.name)).toEqual(['THE CAIRN', 'THE CHIMNEY', 'STORMCROWN']);
+    expect(places.map((place) => place.name)).toEqual([
+      'THE CAIRN',
+      'THE CLOUD STAIR',
+      'THE SUMMIT TARN',
+      'THE LONG STAIR',
+      'THE SECOND SHELF',
+      'THE SHELTER LEDGE',
+      'THE FIRST SHELF',
+      'THE CHIMNEY',
+      'STORMCROWN',
+    ]);
     expect(places.every((place) => place.rain === true && place.wildlife === 'summit')).toBe(true);
   });
 });

@@ -28,8 +28,8 @@
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC....CCCCCCCCCC.dd.CCCCCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC<==>CCCCCCCCCC.dd.CCCCCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC......CCCCCCCC.dd.CCCCCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.......CCCC....dd....CCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC........gggggg.dd.......CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.......CCCC....dd....CCCC.CCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC........gggggg.dd.......C.CCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.......ggggggggdd.........CCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCC...CCCCCCCC.gggggggggggggggdd.........CCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCC.gggggg....CCCCCC.ggggggggggggggg.dd............CCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
@@ -62,7 +62,7 @@
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC.....CCCCCCCCCCCCCC.dd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT...............CCCCCCC.......CCCCCCCCCCCCC.dd.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT................dd............ggggggggg....dddTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT...gggggggggg.....ddddddddddddddgggggggggddddd......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....gggggggg.....ddddddddddddddgggggggggddddd......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT..ggggggggggggg...ddddddddddddddggggggggdddddd......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.ggggggg........TTTTTTTT......ggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT................TTTTTTTT........TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
@@ -83,7 +83,7 @@
   "TTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....ddddddddddd.f...TT..f.........TTTTTTTTTTTTCCCCCCCCCCCCCCdddWWWWWWWWWWWWWWWWWWdddCCCCCCCCvvvvvvvvvvTTTTTTTTTTTTTT....WWWWWWWWWW.ggggg..TT....TTTTTTTT..f..f........TTTTTTTTTTTTdddddd....WWWWWWWWWWWWWWWWWWWWWWWWW__WWWWWW........f..TTTTTTTTTTTTTTTTTTTTTTCCCC....................TTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT........ddddddd.....TT....f.....f.TTTTTTTTTTTTCCCCCCCCCCCCCCdddddWWWWWWWWWWWWWWW.dddCCCCCCCCvvvvvvvvvvTTTTTTTTTTTTTT.....WWWWWWWW...ggg...TT....TTTTTTTT..............TTTTTTTTTTTTdddddd..f..WWWWWW_________WWWWWWWWW__WWWWWWW..........TTTTTTTTTTTTTTTTTTTTTTCCCC.ggggg..............TTTTTTTTTTTTTTTTTTTTTT",
   "TTTTTTTTCCCCCCCCCCCCCCCC......CCCCCCCC..........TTTTTTTTTTTTTTTTTTTTTT........TTTTTT........ddddddd...................TTTTTTTTTTTTCCCCCCCCggggggddd.fWWWWWWWWWWWWWWf.dddCCCCCCCCddvvvvvvvvTTTTTTTTTTTTTT......f...........dddddddddddd..TTTT.......###......TTTTTTTTTTdd..........WWWWW_________WWWWWWCCCCWWWWWWWWWW........TTTTTTTTTTTTTTTTTTTTTTCCCCggggggg...............f.TTTTTTTTTTTTTTTTTT",
-  "TTTTTTTTCCCCCCCCCCCCC....ggggg..CCCC.......ggg..TTTTTTTTTTTTTTTTTTTTTT..WWWWW.TTTTTTCCCCCCCCCC..ddd.....oo.......###..TTTTTTTTTTTTCCCCCCCCggggggddd....WWWWWWWWWWW...dddCCCCCCCCddvvvvvvvvTTTTTTTTTTTTTT.f..............f.dddddddddddd..TTTT...........f....TTTTTTTTTTdd............WWW_________WWWWWWCCCCCWWWWWWWWWW.......TTTTTTTTTTTTTTTTTTTTTTCCCC..gggg..................TTTTTTTTTTTTTTTTTT",
+  "TTTTTTTTCCCCCCCCCC.CC....ggggg..CC.C.......ggg..TTTTTTTTTTTTTTTTTTTTTT..WWWWW.TTTTTTCCCCCCCCCC..ddd.....oo.......###..TTTTTTTTTTTTCCCCCCCCggggggddd....WWWWWWWWWWW...dddCCCCCCCCddvvvvvvvvTTTTTTTTTTTTTT.f..............f.dddddddddddd..TTTT...........f....TTTTTTTTTTdd............WWW_________WWWWWWCCCCCWWWWWWWWWW.......TTTTTTTTTTTTTTTTTTTTTTCCCC..gggg..................TTTTTTTTTTTTTTTTTT",
   "TTTTTTTTCCCCWWWWCCC....gggggggg..........gggggg.TTTTTTTTTTTTTTTTTTTTTT.WWWWWWWFFFFTTCCCCCCCCCCCCddd.ggggTT..........TTTTTTTTTTTTTTCCCCCCCCggggggdddgggCCCCCCWWWWCCCC.dddCCCCCCCCddvvvvvvvvTTTTTTTTTTTTTTddddddddddddddddddddTTTTTTTTddTTTTTT............fff.TTTTTTTTTTdd..........CCCCCCCWWWWWWWWWWWCCCCCCCWWWWWWWWWW.......TTTTTTTTTTTTTTTTTTTTTTCCCCFFFFFFFFFFF..FFFFFFF..........TTTTTTTTTTTT",
   "TTTTTTTTCCCWWWWWW.....gggggggggg.......gggggggg.TTTTTTTTTTTTTTTTTTTTTT.WWWWWWWF..FTTCCCCCCCCCCCCdddgggggTT..........TTTTTTTTTTTTTTCCCCCCCCggggggdddgggCCCCCCWWWWCCCC.dddCCCCCCCCddvvvvvvvvTTTTTTTTTTTTTTddddddddddddddddddddTTTTTTTTddTTTTTT...........f....TTTTTTTTTTddCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCWWWCCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTCCCCFgg................F..........TTTTTTTTTTTT",
   "TTTTTTTTCCWWWWWWW.....ggggggggggg.....gggggggg..ddTTTTTTTTTTTTTTTTTTTT.WWWWWWWF..FTTCCCCCCCCCCCCdddgggggTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCggggggdddgggCCCCCCWWWWCCCC.dddCCCCCCCCddvvvvvvvvTTTTTTTTTTTTTTdd..gggggg..........TTTTTTTTdd......ggg...ddddd.....TTTTTTTTTTddCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCWWWCCCCCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTCCCCFg.................F..........TTTTTTTTTTTT",
@@ -92,8 +92,8 @@
   "TTTTTTTT..ggggggg..ddddddddddddddddddddddddddddddd............................FFFFTTCCCCCCCCCC..ddd..gggTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCggggggdddgggCCCCCCWWWWCCCC.dddCCCCCCCCdd.gggggg.TTTTTTTTTTTTTTdd..........TTTTTTTTTTTTTTTTddTT....gg..dddddddd....TTTTTTTTTTddTTTTTTTTTTTTTTTT....................WWW.ggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCF..................F.....dd...TTTTTTTTTTTT",
   "TTTTTTTT...gggg....dddddddddddddddddd.......dd..TTTTTTTTTTTTTTTTTTTTTT............TTCCCCCCCCCC..ddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCC......ddd...CCCCCCWWWWCCCC.dddCCCCCCCCdd..ggggg.TTTTTTTTTTTTTTdd..........TTTTTTTTTTTTTTTTddTTTTTT....dd....dd..TTTTTTTTTTTTdd....................................WWWgggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCF.......#.....gggggF.....dd...TTTTTTTTTTTT",
   "TTTTTTTT...........dddddddddddddddddd.......ddggTTTTTTTTTTTTTTTTTTTTTT........f...TT............ddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCC......ddd...CCCCCCWWWWCCCC.dddCCCCCCCCdd......f.TTTTTTTTTTTTTTdd..........TTTTTTTTTTTTTTTTddTTTTTT....dd....dd..TTTTTTTTTTTTdd....................................WWWgggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCF...........gggggggF...f.dd...TTTTTTTTTTTT",
-  "TTTTTTTTTTTTTT.....dddFFFFFFFFFFFFTT........ddggTTTTTTTTTTTTTTTTTTTTTT..f......f..TTTTTT.dddddddddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCC..dddCCCCCCCCCWWWWCCCCCddddddddddddddd..............dddddddd..TTTTTTTTTTTTTTTTTTTTTTTTddTTTTTTTT..dd....ddTTTTTTTTTTTTTTdd....................................WWWgggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCFFFFFF..FFFFFFFFF.FF.....dd...TTTTTTTTTTTT",
-  "TTTTTTTTTTTTTTggg..dddF..........FTT........ddggTTTTTTTTTTTTTTTTTTTTTT.....dd.....TTTTTT.dddddddddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCC..dddCCCCCCCCCWWWWCCCCCddddddddddddddd..............dddddddd..TTTTTTTTTTTTTTTTTTTTTTTTddTTTTTTTT..dd....ddTTTTTTTTTTTTTTdd....................................WWW.ggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCC...f..........f..........dd...TTTTTTTTTTTT",
+  "TTTTTTTT....TT.....dddFFFFFFFFFFFFTT........ddggTTTTTTTTTTTTTTTTTTTTTT..f......f..TTTTTT.dddddddddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCC..dddCCCCCCCCCWWWWCCCCCddddddddddddddd..............dddddddd..TTTTTTTTTTTTTTTTTTTTTTTTddTTTTTTTT..dd....ddTTTTTTTTTTTTTTdd....................................WWWgggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCFFFFFF..FFFFFFFFF.FF.....dd...TTTTTTTTTTTT",
+  "TTTTTTTT....TTggg..dddF..........FTT........ddggTTTTTTTTTTTTTTTTTTTTTT.....dd.....TTTTTT.dddddddddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCC..dddCCCCCCCCCWWWWCCCCCddddddddddddddd..............dddddddd..TTTTTTTTTTTTTTTTTTTTTTTTddTTTTTTTT..dd....ddTTTTTTTTTTTTTTdd....................................WWW.ggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCC...f..........f..........dd...TTTTTTTTTTTT",
   "TTTTTTTTTTTTTTgggg.dddF..........FTT........ddggTTTTTTTTTTTTTTTTTTTTTT.....dddddddddddddddddddddddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCC..dddCCCCCCCCCWWWWCCCCCdddddddddddddddTTTTTTTTTTTTTTTTTTTT..TTTTTTTTTTTTTTTTTTTTTT..TTddTTTTTTTTTTdd..TTdd......TTTTTTTTdd....................ddddddddd.......WWW.gg..........TTTTTTTTTTTTTTTTTTTTTTCCCCCCCCC....CCCCCCC...CCCCC.dd...TTTTTTTTTTTT",
   "TTTTTTTTTTTTTTgggg.dddF..........FTT........ddggTTTTTTTTTTTTTTTTTTTTTT.....ddddddddddddddddddgggggg.....TTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCCCCCCC..dddCCCCCCCCCWWWWCCCCCC......dddf....TTTTTTTTTTTTTTTTTTTT..TTTTTTTTTTTTTTTTTTTTTT..TTddTTTTTTTTTTdd..TTdd......TTTTTTTTdd....................dddddddddd.....MMMMM............TTTTTTTTTTTTTTTTTTTTTTCCCCCCCCC<==>CCCCCCC<=>CCCCC.dd...TTTTTTTTTTTT",
   "TTTTTTTTTTTTTTgggg.dddF..........FTT........dd.gTTTTTTTTTTTTTTTTTTTTTTTTTT........TT.....ddd.gggggg.....TTCCCCCCCCCCCCCCCCTTTTTTTTCCCCCCCCCCCC..dddCCCCCCCCCWWWWCCCCCC..ggggddd.CCCCCCCCCCTTTTTTTTTTTTTT..TTTTTTTTTTTTTTTT........TTddTTTTTTTTTTdd..TTdddddddddddddddddddddddddddddddddddddddddddddddddddddMMMMMdddddddd....TTTTTTTTTTTTTTTTTTTTTTCCCCF......................F.dd...........TTTT",
@@ -112,8 +112,8 @@
   "TTddddddddddddddddddddFFFFFFFFFFFFTTTTddTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTf..f....ddd..........gggg......f......TTTTTTTTdddddd..............CCCCCCWWWWCCCC........ddd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTggggggg...................TTTTTTTTTTTTTTTTTT.F............F.FvvggggggvvvvvvvgggFWWWWWWWWWWWWW.dd....TTTTTT............TTTTTTTTFgggggggg.PP...gggggg..F..WWWWWW....TTTTTT",
   "..dddddddddddddddddddd........TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.f..ddddddd.........TTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC........ddd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTgggggggg..................TTTT....f.......TTTTTTTT.F............F.FvvvggggvvvvvvvggggFWWWWWWWWWWWWW.dd....TTTTTTTTTT......TTTTTTTTTTFgggggggggPP..gggggggg.F..WWWWWWggTTTTTTTT",
   "o.dddddddddddddddddddd........TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....ddddddd.........TTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC........ddd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTgggggggg..................TTTT............TTTTTTTT.F............F.FvvvvvvvvvvvvvvggggFWWWWWWWWWWWWW.dd....TTTTTTTTTT......TTTTTTTTTTF.ggggggg.PP.ggggggggg.F..WWWWWWggTTTTTTTT",
-  "TTTTTTTTTTTT..gggggg......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT<==>ddddddd...gggg..TTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC........ddd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTggggggggTT..........TTTTTTTTTT............TTTTTTTT.FFFFFF..FFFFFF.FFFFFFFFFFvFFFFFFFFFWWWWWWWWWWWW..dd....TTTTTTTTTTTTTTTTTTTTTTTTTTF..ggggg..PP..ggggggg..F..WWWWWW..TTTTTTTT",
-  "TTTTTTTTTTTT...gggggggg...TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....ddd....WWWWWWWWWTTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC..f....fddd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTggggggggTT..........TTTTTTTTTT............TTTTTTTT.......dd.................o.........WWWWWWWWWW....dd....TTTTTTTTTTTTTTTTTTTTTTTTTTF...ggg...PP....gggg...F.gggg.....TTTTTTTT",
+  "TTTTTTTTTTTT..gggggg........TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT<==>ddddddd...gggg..TTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC........ddd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTggggggggTT..........TTTTTTTTTT............TTTTTTTT.FFFFFF..FFFFFF.FFFFFFFFFFvFFFFFFFFFWWWWWWWWWWWW..dd....TTTTTTTTTTTTTTTTTTTTTTTTTTF..ggggg..PP..ggggggg..F..WWWWWW..TTTTTTTT",
+  "TTTTTTTTTTTT...gggggggg.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....ddd....WWWWWWWWWTTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC..f....fddd.CCCCCCCCCCTTTTTTTTTTTTTTTTTTTTTTTTggggggggTT..........TTTTTTTTTT............TTTTTTTT.......dd.................o.........WWWWWWWWWW....dd....TTTTTTTTTTTTTTTTTTTTTTTTTTF...ggg...PP....gggg...F.gggg.....TTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTggggddd.f._____WWWWWTTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC........ddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTggggTTTTTTTTTT..TTTTTTTTTTTTTT............TTTTTTTTgggggg.ddvvvvvvvv.......TTTTTTTT......WWWWWWW.....dd....TTTTTTTTTTTTTTTTTTTTTTTTTTF.........PP...........F..TTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTggg.ddd..._____WWWWWTTCCCCCCCCCCCCCCCCTTTTTTTTTTTTTT......ggggggggCCCCCCWWWWCCCC..f.....ddd.....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTggggTTTTTTTTTT..TTTTTTTTTTTTTT............TTTTTTTTgggggggddvvvvvvvv.......TTTTTTTT...........ggggg..dd....TTTTTTTTTTTTTTTTTTTTTTTTTTF.........PP...........F..TTTTTTTTTTTTTTTT",
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....ddd....WWWWWWWWWTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTCCCCCCFF.FFFFFFFCCCCWWWWCCCCCC......ddddd...TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTggggTTTTTTTTTT..TTTTTTTTTTTTTT.........f..TTTTTTTT.ggggg.ddvvvvvvvv.............TTTTTTgggggggggggg..dd....TTTTTTTTTTTTTTTTTTTTTTTTTTF.........PP...........FTTTTTT....TTTTTTTT",
@@ -345,8 +345,8 @@
   "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCC~~~~~~~~~~~~~~~~dd~~~~~~~~CCCCCCCCCCCCCCCCCCCWWWWW",
   "WWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCWWWWWWWWWWWWWWWWWWMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCCCC~~~~~~~~~~~~~~~~dd~~~~~~~~CCCCCCCCCCCCCCCCCCCWWWWW",
   "WWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCWWWWWWWWWWWWWWWWWMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC~~~~~~........TTTT..dd.......~CCCCCCCCCCCCCCCCCCCWWWWW",
-  "WWWWWWWWWWWWWWWWWWWW~~~~~~CCCCCCC~~~~WWWWWWWWWWWWWMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC.~~~~~~~~.....TTTT..dd...ggg..CCCCCCCCCCCCCCCCCCCWWWWW",
-  "WWWWWWWWWWWWWWWWWWW~......CCCCCC.....~~~~~WWWWWWWWMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC~iiiiiii~~......TT..dd.gggggg.CCCCCCCCCCCCCCCCCCCWWWWW",
+  "WWWWWWWWWWWWWWWWWWWW~~~~~~CCCCCCC~~~~WWWWWWWWWWWWWMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC.~~~~~~~~.....TTTT..dd...g....CCCCCCCCCCCCCCCCCCCWWWWW",
+  "WWWWWWWWWWWWWWWWWWW~......CCCCCC.....~~~~~WWWWWWWWMMWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC~iiiiiii~~......TT..dd.ggg..g.CCCCCCCCCCCCCCCCCCCWWWWW",
   "WWWWWWWWWWWWWW~~~~~~...gg..CCCC.............~WWWWWMMWWWW~~~WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC~iiiiiiiii~....gTT..dd..ggggggCCCCCCCCCCCCCCCCCCCWWWWW",
   "WWWWWWWWWWWWWW~.......gggg.......gg.........~~~~~~MM~~~~~~~~~WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC~iiiiiiiiii~.ggggg..dd....ggggCCCCCCCCCCCCCCCCCCCWWWWW",
   "WWWWWWWWWWWWWW~......ggggggg....ggggg................~~~~~~~~WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCC~iiiiiiiiii~ggggg...dd.....gg.CCCCCCCCCCCCCCCCWWWWWWWW",
@@ -358,7 +358,7 @@
   "WWWWWWWWW~~~.gggdd....ggggCCCCCCCCCCCCCCCCCC....CCCCCCCCCC..~WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCWWWW",
   "WWWWWWWWW~......dd....CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC~~~dddddddddd",
   "WWWWWWWWW~......dd...CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC~~~~dddddddddW",
-  "WWWWWWWWW~......dd...CCCCCCCCCCCvvvvvvvCCCCCCCCCCCCCCCCCCCCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC~~~~~CCCCCCWWWW",
+  "WWWWWWWWW~......dd...CCCCCCCCCCCvvvvvvvCCCCCCCCCCCCCCCCCCCCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC~~~~~CCddCCWWWW",
   "WWWWWWW~~~......dd...CCCCCCCCvvvvvvvvvvvvvvvCCCCCCCCCCCCCCCCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCC~~~iiiiiiiiCCCCCCCCCCCCCiiiiiCCCCCCCCC~~~~~CCCCCCCWWWW",
   "WWWWWWW~..g.....dd..CCCCCCCCvvvvvvvvvvvvvvvvvvCCCCCCCCCCCCCCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCC~~~iiiiiiiiiCCCCCCCCCCCiiiiiiiiCCCCCC~~~~~~~CCCCCCCWWWW",
   "WWWWWWW~.ggg....dd..CCCCCCvvvvvvvvvCCvvvvvvvvvvCCCCCCCCCCCCCCWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCC~iiiiiiiiiiiCCCCCCiiiiCiiiiiiiiiiiiii~~~~~~~CCCCCCCWWWW",
@@ -4578,6 +4578,51 @@
    "kind": "strange-stone"
   },
   {
+   "x": 185,
+   "y": 28,
+   "kind": "pot"
+  },
+  {
+   "x": 183,
+   "y": 22,
+   "kind": "barrel"
+  },
+  {
+   "x": 137,
+   "y": 55,
+   "kind": "crate-pair"
+  },
+  {
+   "x": 140,
+   "y": 55,
+   "kind": "sack"
+  },
+  {
+   "x": 148,
+   "y": 54,
+   "kind": "barrel"
+  },
+  {
+   "x": 149,
+   "y": 55,
+   "kind": "sack"
+  },
+  {
+   "x": 140,
+   "y": 40,
+   "kind": "rock"
+  },
+  {
+   "x": 169,
+   "y": 46,
+   "kind": "rock"
+  },
+  {
+   "x": 146,
+   "y": 10,
+   "kind": "rock"
+  },
+  {
    "x": 152,
    "y": 54,
    "kind": "cave-mouth"
@@ -4708,6 +4753,46 @@
    "kind": "cottage"
   },
   {
+   "x": 39,
+   "y": 86,
+   "kind": "log"
+  },
+  {
+   "x": 36,
+   "y": 88,
+   "kind": "stump"
+  },
+  {
+   "x": 32,
+   "y": 95,
+   "kind": "pot"
+  },
+  {
+   "x": 15,
+   "y": 86,
+   "kind": "dead-stump"
+  },
+  {
+   "x": 18,
+   "y": 77,
+   "kind": "rock"
+  },
+  {
+   "x": 34,
+   "y": 77,
+   "kind": "rock"
+  },
+  {
+   "x": 9,
+   "y": 85,
+   "kind": "round-boulder"
+  },
+  {
+   "x": 25,
+   "y": 106,
+   "kind": "big-stump"
+  },
+  {
    "x": 328,
    "y": 96,
    "kind": "cave-mouth"
@@ -4836,6 +4921,21 @@
    "x": 331,
    "y": 352,
    "kind": "cave-mouth"
+  },
+  {
+   "x": 333,
+   "y": 346,
+   "kind": "snowy-boulder-tall"
+  },
+  {
+   "x": 376,
+   "y": 351,
+   "kind": "barrels"
+  },
+  {
+   "x": 356,
+   "y": 339,
+   "kind": "crate-pair"
   },
   {
    "x": 25,
@@ -6021,6 +6121,15 @@
    "y": 76
   },
   {
+   "x": 12,
+   "y": 83,
+   "hidden": true
+  },
+  {
+   "x": 43,
+   "y": 90
+  },
+  {
    "area": "moor-chapel-crypt",
    "x": 13,
    "y": 2,
@@ -6044,6 +6153,11 @@
   {
    "x": 375,
    "y": 105,
+   "hidden": true
+  },
+  {
+   "x": 358,
+   "y": 342,
    "hidden": true
   },
   {
@@ -13305,6 +13419,222 @@
    ]
   },
   {
+   "x": 152,
+   "y": 10,
+   "name": "Summit Bagger",
+   "look": "cooltrainer-woman",
+   "facing": "down",
+   "lines": [
+    "This is my two hundredth summit. It is the first one with a cat on it.",
+    "I did not see the cat. The register says MEW. I have written it in my book as MEW, with a question mark."
+   ],
+   "beat": {
+    "everyMs": 3150,
+    "glances": [
+     "down",
+     "right"
+    ]
+   },
+   "calls": [
+    "Two hundred!"
+   ]
+  },
+  {
+   "x": 170,
+   "y": 11,
+   "name": "Pilgrim",
+   "look": "old-man",
+   "facing": "left",
+   "lines": [
+    "I have come to go over the Cloud Stair. My grandmother went over it. She sent a card.",
+    "It said WET."
+   ],
+   "beat": {
+    "everyMs": 3850,
+    "glances": [
+     "left",
+     "up"
+    ]
+   }
+  },
+  {
+   "x": 183,
+   "y": 24,
+   "name": "Weatherman",
+   "look": "scientist",
+   "facing": "down",
+   "lines": [
+    "I read the gauge at noon. It says full. It has said full since I put it out.",
+    "I am writing a paper on the storm. It is very long. So is the storm."
+   ],
+   "beat": {
+    "everyMs": 2750,
+    "glances": [
+     "down",
+     "right"
+    ]
+   },
+   "calls": [
+    "Still raining!"
+   ]
+  },
+  {
+   "x": 166,
+   "y": 28,
+   "name": "Storm Chaser",
+   "look": "cameraman",
+   "facing": "down",
+   "lines": [
+    "I have chased storms all over Kanto. This is the first one that chased me back.",
+    "The lightning hits the cairn every ninety seconds. Something up there seems to like it."
+   ],
+   "beat": {
+    "everyMs": 2350,
+    "glances": [
+     "down",
+     "up"
+    ]
+   },
+   "calls": [
+    "There it goes!"
+   ]
+  },
+  {
+   "x": 149,
+   "y": 39,
+   "name": "Geologist",
+   "look": "scientist",
+   "facing": "left",
+   "lines": [
+    "Lightning glass. Where it strikes the scree it melts the stone into tubes. I collect them.",
+    "I have nine. I was hit for four of them."
+   ],
+   "beat": {
+    "everyMs": 3450,
+    "glances": [
+     "left",
+     "down"
+    ]
+   }
+  },
+  {
+   "x": 163,
+   "y": 39,
+   "name": "Rope Leader",
+   "look": "camper",
+   "facing": "left",
+   "lines": [
+    "We are roped together for safety. If one of us goes, we all go. That is the safety.",
+    "Kev is at the other end of the rope. I think."
+   ],
+   "beat": {
+    "everyMs": 2950,
+    "glances": [
+     "left",
+     "up"
+    ]
+   },
+   "calls": [
+    "Slack!"
+   ]
+  },
+  {
+   "x": 161,
+   "y": 39,
+   "name": "Kev",
+   "look": "picnicker",
+   "facing": "right",
+   "lines": [
+    "I am at the other end of the rope.",
+    "I am Kev. Kev is short for Kevina. Nobody up here has ever asked."
+   ],
+   "beat": {
+    "everyMs": 3250,
+    "glances": [
+     "right",
+     "down"
+    ]
+   },
+   "calls": [
+    "Take in!"
+   ]
+  },
+  {
+   "x": 142,
+   "y": 59,
+   "name": "Base Camp Cook",
+   "look": "chef",
+   "facing": "up",
+   "lines": [
+    "Soup, or soup. The second one has been further up the mountain.",
+    "Everything up here tastes of rain. I have stopped putting salt in. The storm does it."
+   ],
+   "beat": {
+    "everyMs": 2550,
+    "glances": [
+     "up",
+     "right"
+    ]
+   },
+   "calls": [
+    "Soup!"
+   ]
+  },
+  {
+   "x": 150,
+   "y": 6,
+   "name": "Cairn Builder",
+   "look": "black-belt",
+   "facing": "right",
+   "lines": [
+    "Every climber puts a stone on the cairn. I have put on a hundred and six.",
+    "It is the same stone. I take it home and bring it back. It has been up more often than anybody."
+   ],
+   "beat": {
+    "everyMs": 4050,
+    "glances": [
+     "right",
+     "down"
+    ]
+   }
+  },
+  {
+   "x": 167,
+   "y": 59,
+   "name": "Caver",
+   "look": "poke-maniac",
+   "facing": "up",
+   "lines": [
+    "I came up the Chimney the wrong way round. There is a right way, apparently.",
+    "Six floors of cave and then it rains on you. Nobody warns you about the rain."
+   ],
+   "beat": {
+    "everyMs": 2150,
+    "glances": [
+     "up",
+     "left"
+    ]
+   }
+  },
+  {
+   "x": 146,
+   "y": 55,
+   "name": "Porter",
+   "look": "worker-woman",
+   "facing": "left",
+   "lines": [
+    "Every sack up here came through the caves on somebody. Mostly on me.",
+    "They want a piano at the shelter next. I have told them about the Wreck. They do not listen."
+   ],
+   "beat": {
+    "everyMs": 3650,
+    "glances": [
+     "left",
+     "down"
+    ]
+   }
+  },
+  {
    "x": 134,
    "y": 39,
    "name": "Cragsman",
@@ -13326,6 +13656,18 @@
     "I am mapping the deepest floor.",
     "Up the far passage there is daylight, and a storm."
    ]
+  },
+  {
+   "x": 6,
+   "y": 4,
+   "name": "Waiting Climber",
+   "look": "hiker",
+   "facing": "down",
+   "lines": [
+    "I am waiting for a clear day. I have been waiting a fortnight.",
+    "There are tins on the shelf. The ones without labels are a surprise. They are all beans."
+   ],
+   "area": "storm-the-storm-shelter"
   },
   {
    "x": 42,
@@ -13353,6 +13695,205 @@
    ]
   },
   {
+   "x": 23,
+   "y": 105,
+   "name": "Undertaker",
+   "look": "gentleman",
+   "facing": "right",
+   "lines": [
+    "We are taking Old Ned up to the chapel. He asked to go the old way. It is not the quick way.",
+    "The PONYTA knows the road. Ned taught it. He taught it to stop at the inn, as well, which has been a problem."
+   ],
+   "beat": {
+    "everyMs": 3150,
+    "glances": [
+     "right",
+     "up"
+    ]
+   },
+   "calls": [
+    "Steady, now."
+   ]
+  },
+  {
+   "x": 26,
+   "y": 104,
+   "name": "Bearer",
+   "look": "heavy-man",
+   "facing": "right",
+   "lines": [
+    "Ned was a big man. Ned is still a big man.",
+    "We rest at the lych gate. Then we rest at the chapel. Then we rest."
+   ],
+   "beat": {
+    "everyMs": 2650,
+    "glances": [
+     "right",
+     "left"
+    ]
+   }
+  },
+  {
+   "x": 30,
+   "y": 94,
+   "name": "Vigil Keeper",
+   "look": "channeler",
+   "facing": "down",
+   "lines": [
+    "We keep a light for Old Ned until he is in. He was always late. He is late now.",
+    "Hymn practice is at midnight. The ones who come are very keen. Some of them come up out of the ground."
+   ],
+   "beat": {
+    "everyMs": 3550,
+    "glances": [
+     "down",
+     "left"
+    ]
+   },
+   "calls": [
+    "Light for the late!"
+   ]
+  },
+  {
+   "x": 24,
+   "y": 97,
+   "name": "Stonemason",
+   "look": "worker",
+   "facing": "right",
+   "lines": [
+    "I carve the stones at night. In the day I cannot see who they are for.",
+    "This one says NED. I started it last Tuesday. Nobody had told me yet."
+   ],
+   "beat": {
+    "everyMs": 2850,
+    "glances": [
+     "right",
+     "down"
+    ]
+   }
+  },
+  {
+   "x": 17,
+   "y": 80,
+   "name": "Night Fisher",
+   "look": "fisherman",
+   "facing": "left",
+   "lines": [
+    "The tarn bites best after midnight. Nobody has ever told me what bites.",
+    "I caught something with a face once. It was my face. I put it back."
+   ],
+   "beat": {
+    "everyMs": 3950,
+    "glances": [
+     "left",
+     "down"
+    ]
+   },
+   "calls": [
+    "Got one! No."
+   ]
+  },
+  {
+   "x": 33,
+   "y": 78,
+   "name": "Ghost Photographer",
+   "look": "cameraman",
+   "facing": "down",
+   "lines": [
+    "Every picture I take up here has one more person in it than I counted.",
+    "I took one of you a minute ago. You are standing next to yourself in it. Do not worry. It is probably the light."
+   ],
+   "beat": {
+    "everyMs": 3050,
+    "glances": [
+     "down",
+     "left",
+     "right"
+    ]
+   },
+   "calls": [
+    "Hold still! Both of you."
+   ]
+  },
+  {
+   "x": 46,
+   "y": 80,
+   "name": "Late Drover",
+   "look": "old-man",
+   "facing": "left",
+   "lines": [
+    "Evening. I am bringing the flock down for the fair. Have you seen the fair?",
+    "I have been bringing them a while. They are very good about it. They have not complained once."
+   ],
+   "beat": {
+    "everyMs": 4150,
+    "glances": [
+     "left",
+     "down"
+    ]
+   },
+   "calls": [
+    "Hup! Hup!"
+   ]
+  },
+  {
+   "x": 18,
+   "y": 89,
+   "name": "Youngster on a Dare",
+   "look": "youngster",
+   "facing": "down",
+   "lines": [
+    "I bet her a POTION I would touch the chapel door.",
+    "I touched the fence. The fence is part of the chapel. That counts. It counts!"
+   ],
+   "beat": {
+    "everyMs": 2250,
+    "glances": [
+     "down",
+     "right"
+    ]
+   },
+   "calls": [
+    "I touched it!"
+   ]
+  },
+  {
+   "x": 17,
+   "y": 97,
+   "name": "Lass on a Dare",
+   "look": "lass",
+   "facing": "up",
+   "lines": [
+    "He touched the fence. It does not count.",
+    "If he goes in I will go in. If he goes in I am going home."
+   ],
+   "beat": {
+    "everyMs": 2450,
+    "glances": [
+     "up",
+     "right"
+    ]
+   }
+  },
+  {
+   "x": 46,
+   "y": 95,
+   "name": "Lost Hiker",
+   "look": "hiker",
+   "facing": "left",
+   "lines": [
+    "I came up for the sunset. That was a while ago.",
+    "Every path up here goes to the chapel. I have been to the chapel four times. They are very nice about it."
+   ],
+   "beat": {
+    "everyMs": 3350,
+    "glances": [
+     "left",
+     "up"
+    ]
+   }
+  },
+  {
    "area": "moor-chapel-nave",
    "x": 18,
    "y": 7,
@@ -13378,6 +13919,231 @@
    ]
   },
   {
+   "x": 3,
+   "y": 3,
+   "name": "Sleeping Drover",
+   "look": "camper",
+   "facing": "down",
+   "lines": [
+    "Mm. Is it the fair? Wake me for the fair.",
+    "Zzz... the flock knows the way... zzz..."
+   ],
+   "area": "chapel-the-drovers-bothy"
+  },
+  {
+   "x": 331,
+   "y": 102,
+   "name": "Fern Collector",
+   "look": "bug-catcher",
+   "facing": "right",
+   "lines": [
+    "There are ferns by this step that grow nowhere else. I will not tell you which ones.",
+    "Miss Primrose made me promise not to tell anyone about the garden. I have only told my mum. And her friends."
+   ],
+   "beat": {
+    "everyMs": 2650,
+    "glances": [
+     "right",
+     "down"
+    ]
+   }
+  },
+  {
+   "x": 361,
+   "y": 96,
+   "name": "Painter",
+   "look": "man",
+   "facing": "left",
+   "lines": [
+    "I am painting the glasshouse. I have been painting it for three years.",
+    "Every time I finish, something has grown over it. I have started painting faster."
+   ],
+   "beat": {
+    "everyMs": 3550,
+    "glances": [
+     "left",
+     "down"
+    ]
+   },
+   "calls": [
+    "Hold still, ivy!"
+   ]
+  },
+  {
+   "x": 355,
+   "y": 103,
+   "name": "Old Couple",
+   "look": "old-woman",
+   "facing": "up",
+   "lines": [
+    "We courted in this garden, sixty years ago. Through the cave, both ways. We were younger.",
+    "Bert is asleep on the bench. Bert has been asleep on this bench since our anniversary. He says it is tradition."
+   ],
+   "beat": {
+    "everyMs": 3950,
+    "glances": [
+     "up",
+     "left"
+    ]
+   }
+  },
+  {
+   "x": 349,
+   "y": 109,
+   "name": "Scrumper",
+   "look": "little-boy",
+   "facing": "left",
+   "lines": [
+    "I am not taking the carrots. I am counting them. There are fewer than when I started.",
+    "If anyone asks, a POKéMON did it. A big one. With my shoes on."
+   ],
+   "beat": {
+    "everyMs": 2250,
+    "glances": [
+     "left",
+     "up"
+    ]
+   },
+   "calls": [
+    "Not me!"
+   ]
+  },
+  {
+   "x": 360,
+   "y": 75,
+   "name": "Beekeeper",
+   "look": "worker",
+   "facing": "right",
+   "lines": [
+    "The bees found this garden before we did. They do not like visitors. Neither do I. You are fine.",
+    "Honey from the station master's roses. I sell it in Millbrook as 'local'. It is very local. Nobody can find it."
+   ],
+   "beat": {
+    "everyMs": 3150,
+    "glances": [
+     "right",
+     "down"
+    ]
+   },
+   "calls": [
+    "Easy, girls!"
+   ]
+  },
+  {
+   "x": 347,
+   "y": 85,
+   "name": "Berry Picker",
+   "look": "picnicker",
+   "facing": "up",
+   "lines": [
+    "Miss Primrose lets me pick if I leave her the SITRUS. I leave her the SITRUS. I take the rest.",
+    "The SCYTHER watches me pick. It has never said anything. It does not need to."
+   ],
+   "beat": {
+    "everyMs": 2850,
+    "glances": [
+     "up",
+     "right"
+    ]
+   }
+  },
+  {
+   "x": 370,
+   "y": 79,
+   "name": "Postman",
+   "look": "youngster",
+   "facing": "down",
+   "lines": [
+    "I have a parcel for this address. There is no road to this address.",
+    "I came through the cave. Behind a waterfall. For a parcel. It is seeds."
+   ],
+   "beat": {
+    "everyMs": 2450,
+    "glances": [
+     "down",
+     "left"
+    ]
+   },
+   "calls": [
+    "Parcel!"
+   ]
+  },
+  {
+   "x": 376,
+   "y": 95,
+   "name": "Woodcutter",
+   "look": "heavy-man",
+   "facing": "left",
+   "lines": [
+    "I cut the wood for the lodge stove. There is a lot of wood. There is one stove.",
+    "Rowan says the beds are his pride. I say the woodpile is mine. We do not talk about it."
+   ],
+   "beat": {
+    "everyMs": 3350,
+    "glances": [
+     "left",
+     "up"
+    ]
+   }
+  },
+  {
+   "x": 367,
+   "y": 104,
+   "name": "Pond Dipper",
+   "look": "tuber-girl",
+   "facing": "right",
+   "lines": [
+    "I am dipping for things in the pond. I have found a boot, a cup and a GOLDEEN that wanted the boot back.",
+    "The sign says no fishing. This is dipping."
+   ],
+   "beat": {
+    "everyMs": 1950,
+    "glances": [
+     "right",
+     "down"
+    ]
+   },
+   "calls": [
+    "Got one!"
+   ]
+  },
+  {
+   "x": 371,
+   "y": 112,
+   "name": "Botanist",
+   "look": "scientist",
+   "facing": "down",
+   "lines": [
+    "The Old Bloom flowers once a year and nobody has seen it do it. I am going to see it do it.",
+    "I have been here since spring. I have a tent. I had a tent. The SCYTHER had a look at the tent."
+   ],
+   "beat": {
+    "everyMs": 3750,
+    "glances": [
+     "down",
+     "left"
+    ]
+   }
+  },
+  {
+   "x": 368,
+   "y": 121,
+   "name": "Bloom Watcher",
+   "look": "old-woman",
+   "facing": "up",
+   "lines": [
+    "I saw it flower once. I was nine. It smelled of every summer at once.",
+    "He has been here since spring, that botanist. I have been here since nine."
+   ],
+   "beat": {
+    "everyMs": 4150,
+    "glances": [
+     "up",
+     "right"
+    ]
+   }
+  },
+  {
    "x": 369,
    "y": 89,
    "name": "MISS PRIMROSE",
@@ -13390,6 +14156,174 @@
     "Behind the falls, through the cave, stones on the plates: the only way in. Father thought of everything but visitors.",
     "The Old Bloom flowers once a year. You've come on a good day. Every day is a good day in here."
    ]
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "name": "Orchid Keeper",
+   "look": "beauty",
+   "facing": "down",
+   "lines": [
+    "The orchids are the station master's. They have outlived him, and the roof, and two of the walls.",
+    "Do not touch the big one. It is not an orchid. We do not know what it is."
+   ],
+   "area": "garden-the-glasshouse"
+  },
+  {
+   "x": 354,
+   "y": 335,
+   "name": "Jetty Hand",
+   "look": "sailor",
+   "facing": "left",
+   "lines": [
+    "The Ice Run ties up here on the flood. She goes back to the Wreck till your clock says 1:00.",
+    "After that you are an islander. We have a form for it."
+   ],
+   "beat": {
+    "everyMs": 3150,
+    "glances": [
+     "left",
+     "down"
+    ]
+   },
+   "calls": [
+    "Mind the gap!"
+   ]
+  },
+  {
+   "x": 341,
+   "y": 339,
+   "name": "Seal Counter",
+   "look": "scientist",
+   "facing": "left",
+   "lines": [
+    "Forty-one SEEL on this beach. Forty-two. Forty. They will not keep still.",
+    "I have counted them every day for a year. The answer is always about forty."
+   ],
+   "beat": {
+    "everyMs": 2650,
+    "glances": [
+     "left",
+     "up"
+    ]
+   },
+   "calls": [
+    "Forty-one! Forty!"
+   ]
+  },
+  {
+   "x": 344,
+   "y": 335,
+   "name": "Winter Swimmer",
+   "look": "swimmer",
+   "facing": "down",
+   "lines": [
+    "A swim every winter morning. It is a tradition. I started it this morning.",
+    "The DEWGONG swims with me. It is better at it. It is also not blue."
+   ],
+   "beat": {
+    "everyMs": 2250,
+    "glances": [
+     "down",
+     "left"
+    ]
+   },
+   "calls": [
+    "Bracing!"
+   ]
+  },
+  {
+   "x": 352,
+   "y": 341,
+   "name": "Little Floe",
+   "look": "little-girl",
+   "facing": "down",
+   "lines": [
+    "I'm Granny Floe's granddaughter. I've never been on the Ice Run. I don't see why I'd want to.",
+    "Granny knits scarves for the thing in the lagoon. I knit the labels. They say FROM US."
+   ],
+   "beat": {
+    "everyMs": 1850,
+    "glances": [
+     "down",
+     "right"
+    ]
+   }
+  },
+  {
+   "x": 336,
+   "y": 347,
+   "name": "Ice Sculptor",
+   "look": "worker-woman",
+   "facing": "left",
+   "lines": [
+    "I carve the ice. That one is a LAPRAS. Before that it was a swan. Before that it was ice.",
+    "Out here nothing melts. I have to sell them to people who come in boats."
+   ],
+   "beat": {
+    "everyMs": 3450,
+    "glances": [
+     "left",
+     "down"
+    ]
+   }
+  },
+  {
+   "x": 351,
+   "y": 348,
+   "name": "Lookout",
+   "look": "sailor",
+   "facing": "down",
+   "lines": [
+    "From here you can see over the ridge into the lagoon. If you are taller than me.",
+    "I am the lookout because I am the tallest. We are a short island."
+   ],
+   "beat": {
+    "everyMs": 2950,
+    "glances": [
+     "down",
+     "right"
+    ]
+   }
+  },
+  {
+   "x": 372,
+   "y": 353,
+   "name": "Whaler Captain",
+   "look": "captain",
+   "facing": "left",
+   "lines": [
+    "We put in at this channel late in a raid. Be here. We do not wait.",
+    "We are whalers. We are very patient with whales. We are not patient with you."
+   ],
+   "beat": {
+    "everyMs": 3850,
+    "glances": [
+     "left",
+     "up"
+    ]
+   },
+   "calls": [
+    "Boat soon!"
+   ]
+  },
+  {
+   "x": 371,
+   "y": 351,
+   "name": "Harpooner",
+   "look": "fisherman",
+   "facing": "down",
+   "lines": [
+    "There are no whales in the lagoon. There is a LAPRAS and something colder.",
+    "We do not hunt either of them. We just like the boat."
+   ],
+   "beat": {
+    "everyMs": 2450,
+    "glances": [
+     "down",
+     "left"
+    ]
+   }
   },
   {
    "x": 353,
@@ -13428,6 +14362,198 @@
     "The hole down is in the far corner, past the ice.",
     "Stop against the right boulder and you are there. Stop against the wrong one and you go round again."
    ]
+  },
+  {
+   "x": 56,
+   "y": 341,
+   "name": "Skiff Hand",
+   "look": "sailor",
+   "facing": "left",
+   "lines": [
+    "The skiff runs from the cove till your clock says 2:30. After that it is the Cinder Boat or a swim.",
+    "Nobody has ever swum it. One man tried. He is a burner now."
+   ],
+   "beat": {
+    "everyMs": 2750,
+    "glances": [
+     "left",
+     "up"
+    ]
+   }
+  },
+  {
+   "x": 18,
+   "y": 342,
+   "name": "Sulphur Miner",
+   "look": "worker",
+   "facing": "right",
+   "lines": [
+    "I dig the yellow out of the vents. It smells of eggs. So do I. So does everything I own.",
+    "The VULPIX follow me home. I think they like the smell."
+   ],
+   "beat": {
+    "everyMs": 3150,
+    "glances": [
+     "right",
+     "down"
+    ]
+   },
+   "calls": [
+    "Mind the vent!"
+   ]
+  },
+  {
+   "x": 39,
+   "y": 342,
+   "name": "Egg Boiler",
+   "look": "old-woman",
+   "facing": "down",
+   "lines": [
+    "I boil my eggs in the ground. Four minutes. The mountain knows.",
+    "Once it did them in two. That was the day the Volcanologist got excited."
+   ],
+   "beat": {
+    "everyMs": 3850,
+    "glances": [
+     "down",
+     "left"
+    ]
+   }
+  },
+  {
+   "x": 7,
+   "y": 357,
+   "name": "Burner's Wife",
+   "look": "woman",
+   "facing": "right",
+   "lines": [
+    "He burns the charcoal. I sell it. The smugglers buy it. Nobody asks where anybody goes.",
+    "Everything on this island is black by Tuesday. I wash on a Monday."
+   ],
+   "beat": {
+    "everyMs": 2950,
+    "glances": [
+     "right",
+     "up"
+    ]
+   }
+  },
+  {
+   "x": 12,
+   "y": 363,
+   "name": "Collier Boy",
+   "look": "boy",
+   "facing": "up",
+   "lines": [
+    "I carry the sacks down to the boat. One sack, one coin. I have carried a thousand sacks.",
+    "I have a thousand coins somewhere. They are black as well."
+   ],
+   "beat": {
+    "everyMs": 2250,
+    "glances": [
+     "up",
+     "right"
+    ]
+   },
+   "calls": [
+    "One more sack!"
+   ]
+  },
+  {
+   "x": 14,
+   "y": 362,
+   "name": "Cinder Boatman",
+   "look": "sailor",
+   "facing": "left",
+   "lines": [
+    "The Cinder Boat goes back to the vale late in a raid. Charcoal first. You after.",
+    "If you smell of smoke when you get home, that is the boat. If you smell of eggs, that is the island."
+   ],
+   "beat": {
+    "everyMs": 3450,
+    "glances": [
+     "left",
+     "down"
+    ]
+   },
+   "calls": [
+    "Charcoal first!"
+   ]
+  },
+  {
+   "x": 33,
+   "y": 368,
+   "name": "Knapper",
+   "look": "black-belt",
+   "facing": "down",
+   "lines": [
+    "Obsidian. The mountain makes glass and leaves it lying about. I pick it up and make it sharper.",
+    "I have cut myself on every piece on this terrace. That is how I know it is good."
+   ],
+   "beat": {
+    "everyMs": 2650,
+    "glances": [
+     "down",
+     "right"
+    ]
+   }
+  },
+  {
+   "x": 35,
+   "y": 372,
+   "name": "Daytripper",
+   "look": "rich-boy",
+   "facing": "up",
+   "lines": [
+    "I came out on the skiff to see a volcano. It is very big and very warm and nobody sells ice cream.",
+    "The smugglers said they would show me the crater. Then they said they would not. I think I am fine with that."
+   ],
+   "beat": {
+    "everyMs": 2050,
+    "glances": [
+     "up",
+     "left"
+    ]
+   }
+  },
+  {
+   "x": 34,
+   "y": 377,
+   "name": "Beachcomber",
+   "look": "picnicker",
+   "facing": "down",
+   "lines": [
+    "The sand is black and it is hot. Bring shoes. Bring two pairs.",
+    "The sea brings me glass and the mountain brings me glass. I have a lot of glass."
+   ],
+   "beat": {
+    "everyMs": 3250,
+    "glances": [
+     "down",
+     "right"
+    ]
+   },
+   "calls": [
+    "Hot! Hot!"
+   ]
+  },
+  {
+   "x": 40,
+   "y": 355,
+   "name": "Prospector",
+   "look": "poke-maniac",
+   "facing": "down",
+   "lines": [
+    "Everything on this ash brings something up. I have been sitting still for a week so it does not.",
+    "There is a fortune in this crater and a great many things that live in it. I am still deciding."
+   ],
+   "beat": {
+    "everyMs": 4250,
+    "glances": [
+     "down",
+     "left"
+    ]
+   }
   },
   {
    "x": 45,
@@ -14841,6 +15967,31 @@
    ]
   },
   {
+   "x": 162,
+   "y": 7,
+   "lines": [
+    "SUMMIT REGISTER",
+    "Signed by 41 climbers. Signed dry by none.",
+    "The last line is in pink crayon. It says MEW."
+   ]
+  },
+  {
+   "x": 141,
+   "y": 55,
+   "lines": [
+    "BASE CAMP",
+    "All parties sign out at the Chimney and sign back in. Please sign back in."
+   ]
+  },
+  {
+   "x": 182,
+   "y": 25,
+   "lines": [
+    "WEATHER STATION",
+    "Today: storm. Tomorrow: storm. Records began with the first man up. He wrote 'storm'."
+   ]
+  },
+  {
    "area": "greystone-caves-b5f",
    "x": 33,
    "y": 9,
@@ -14882,6 +16033,30 @@
    ]
   },
   {
+   "x": 18,
+   "y": 79,
+   "lines": [
+    "THE TARN",
+    "No bathing. Something already is."
+   ]
+  },
+  {
+   "x": 18,
+   "y": 93,
+   "lines": [
+    "THE LYCH GATE",
+    "Bearers may rest the coffin here. Bearers may not leave it here."
+   ]
+  },
+  {
+   "x": 31,
+   "y": 95,
+   "lines": [
+    "HYMN PRACTICE",
+    "Midnight, every night. All welcome. All."
+   ]
+  },
+  {
    "area": "moor-chapel-crypt",
    "x": 15,
    "y": 8,
@@ -14897,6 +16072,46 @@
    "lines": [
     "STATION MASTER'S GARDEN",
     "Please keep to the paths."
+   ]
+  },
+  {
+   "x": 363,
+   "y": 79,
+   "lines": [
+    "BEES",
+    "Please do not annoy the bees. The bees have not been told about you either."
+   ]
+  },
+  {
+   "x": 366,
+   "y": 105,
+   "lines": [
+    "THE LODGE POND",
+    "No fishing. The fish have been here longer than the rule."
+   ]
+  },
+  {
+   "x": 359,
+   "y": 115,
+   "lines": [
+    "THE OLD BLOOM",
+    "Flowers once a year. Nobody knows which day. Several people are waiting."
+   ]
+  },
+  {
+   "x": 342,
+   "y": 338,
+   "lines": [
+    "SEAL BEACH",
+    "Count them. Then count again. They move."
+   ]
+  },
+  {
+   "x": 373,
+   "y": 352,
+   "lines": [
+    "WHALERS' LANDING",
+    "The boat puts in late. The boat does not wait."
    ]
   },
   {
@@ -14922,6 +16137,22 @@
    "lines": [
     "LAVA TUBE",
     "The only way into the crater. Mind your step on the ash."
+   ]
+  },
+  {
+   "x": 43,
+   "y": 342,
+   "lines": [
+    "EGGS",
+    "Boiled in the ground. Four minutes. The mountain knows."
+   ]
+  },
+  {
+   "x": 15,
+   "y": 363,
+   "lines": [
+    "THE CINDER BOAT",
+    "Puts out from this jetty late in a raid, for the vale. Charcoal first, passengers second."
    ]
   },
   {
@@ -16228,8 +17459,62 @@
    "name": "THE CAIRN",
    "x": 130,
    "y": 0,
-   "width": 60,
-   "height": 21,
+   "width": 34,
+   "height": 9,
+   "wildlife": "summit",
+   "rain": true
+  },
+  {
+   "name": "THE CLOUD STAIR",
+   "x": 164,
+   "y": 0,
+   "width": 26,
+   "height": 13,
+   "wildlife": "summit",
+   "rain": true
+  },
+  {
+   "name": "THE SUMMIT TARN",
+   "x": 130,
+   "y": 9,
+   "width": 34,
+   "height": 12,
+   "wildlife": "summit",
+   "rain": true
+  },
+  {
+   "name": "THE LONG STAIR",
+   "x": 164,
+   "y": 13,
+   "width": 26,
+   "height": 8,
+   "wildlife": "summit",
+   "rain": true
+  },
+  {
+   "name": "THE SECOND SHELF",
+   "x": 130,
+   "y": 21,
+   "width": 40,
+   "height": 12,
+   "wildlife": "summit",
+   "rain": true
+  },
+  {
+   "name": "THE SHELTER LEDGE",
+   "x": 170,
+   "y": 21,
+   "width": 20,
+   "height": 12,
+   "wildlife": "summit",
+   "rain": true
+  },
+  {
+   "name": "THE FIRST SHELF",
+   "x": 130,
+   "y": 33,
+   "width": 30,
+   "height": 14,
    "wildlife": "summit",
    "rain": true
   },
@@ -16267,6 +17552,62 @@
    "wildlife": "haunted"
   },
   {
+   "name": "The Fell Tarn",
+   "x": 8,
+   "y": 76,
+   "width": 11,
+   "height": 10,
+   "wildlife": "meadow"
+  },
+  {
+   "name": "The Heather",
+   "x": 19,
+   "y": 76,
+   "width": 16,
+   "height": 7,
+   "wildlife": "meadow"
+  },
+  {
+   "name": "The Lantern Cross",
+   "x": 35,
+   "y": 76,
+   "width": 13,
+   "height": 6,
+   "wildlife": "meadow"
+  },
+  {
+   "name": "The Lych Gate",
+   "x": 14,
+   "y": 86,
+   "width": 8,
+   "height": 16,
+   "wildlife": "meadow"
+  },
+  {
+   "name": "The Corpse Road",
+   "x": 0,
+   "y": 102,
+   "width": 30,
+   "height": 6,
+   "wildlife": "meadow"
+  },
+  {
+   "name": "The Bothy Yard",
+   "x": 36,
+   "y": 86,
+   "width": 12,
+   "height": 8,
+   "wildlife": "meadow"
+  },
+  {
+   "name": "The Drove Track",
+   "x": 36,
+   "y": 94,
+   "width": 12,
+   "height": 10,
+   "wildlife": "meadow"
+  },
+  {
    "area": "moor-chapel-crypt",
    "name": "The Crypt",
    "x": 0,
@@ -16292,6 +17633,70 @@
    "wildlife": "garden"
   },
   {
+   "name": "THE CAVE STEP",
+   "x": 322,
+   "y": 96,
+   "width": 20,
+   "height": 10,
+   "wildlife": "garden"
+  },
+  {
+   "name": "THE GLASSHOUSE COURT",
+   "x": 342,
+   "y": 90,
+   "width": 24,
+   "height": 12,
+   "wildlife": "garden"
+  },
+  {
+   "name": "THE KITCHEN BEDS",
+   "x": 342,
+   "y": 102,
+   "width": 24,
+   "height": 10,
+   "wildlife": "garden"
+  },
+  {
+   "name": "THE ORCHARD",
+   "x": 342,
+   "y": 74,
+   "width": 20,
+   "height": 13,
+   "wildlife": "garden"
+  },
+  {
+   "name": "THE EAST LANE",
+   "x": 362,
+   "y": 74,
+   "width": 10,
+   "height": 16,
+   "wildlife": "garden"
+  },
+  {
+   "name": "THE LODGE",
+   "x": 369,
+   "y": 90,
+   "width": 13,
+   "height": 10,
+   "wildlife": "garden"
+  },
+  {
+   "name": "THE LODGE POND",
+   "x": 366,
+   "y": 101,
+   "width": 12,
+   "height": 8,
+   "wildlife": "garden"
+  },
+  {
+   "name": "THE LONG BEDS",
+   "x": 348,
+   "y": 111,
+   "width": 12,
+   "height": 12,
+   "wildlife": "garden"
+  },
+  {
    "name": "THE LOST GARDEN",
    "x": 320,
    "y": 64,
@@ -16300,11 +17705,67 @@
    "wildlife": "garden"
   },
   {
+   "name": "THE WHALERS' CHANNEL",
+   "x": 366,
+   "y": 349,
+   "width": 18,
+   "height": 8,
+   "wildlife": "ice"
+  },
+  {
    "name": "THE FROZEN LAGOON",
    "x": 326,
    "y": 348,
    "width": 58,
    "height": 24,
+   "wildlife": "ice"
+  },
+  {
+   "name": "THE SEAL BEACH",
+   "x": 330,
+   "y": 333,
+   "width": 18,
+   "height": 6,
+   "wildlife": "ice"
+  },
+  {
+   "name": "THE JETTY FOOT",
+   "x": 348,
+   "y": 333,
+   "width": 12,
+   "height": 6,
+   "wildlife": "ice"
+  },
+  {
+   "name": "THE FROZEN POOL",
+   "x": 324,
+   "y": 339,
+   "width": 18,
+   "height": 9,
+   "wildlife": "ice"
+  },
+  {
+   "name": "THE DRIFTS",
+   "x": 342,
+   "y": 339,
+   "width": 8,
+   "height": 9,
+   "wildlife": "ice"
+  },
+  {
+   "name": "THE TUSSOCKS",
+   "x": 350,
+   "y": 339,
+   "width": 10,
+   "height": 6,
+   "wildlife": "ice"
+  },
+  {
+   "name": "THE BERG FOOT",
+   "x": 350,
+   "y": 345,
+   "width": 24,
+   "height": 3,
    "wildlife": "ice"
   },
   {
@@ -16332,6 +17793,62 @@
    "height": 15,
    "wildlife": "volcano",
    "floorRolls": true
+  },
+  {
+   "name": "THE APRON",
+   "x": 12,
+   "y": 339,
+   "width": 30,
+   "height": 10,
+   "wildlife": "volcano"
+  },
+  {
+   "name": "SMUGGLERS' LANDING",
+   "x": 42,
+   "y": 334,
+   "width": 22,
+   "height": 15,
+   "wildlife": "volcano"
+  },
+  {
+   "name": "THE BURNERS' CAMP",
+   "x": 5,
+   "y": 346,
+   "width": 15,
+   "height": 13,
+   "wildlife": "volcano"
+  },
+  {
+   "name": "THE CINDER JETTY",
+   "x": 0,
+   "y": 359,
+   "width": 20,
+   "height": 8,
+   "wildlife": "volcano"
+  },
+  {
+   "name": "THE WEST COVE",
+   "x": 5,
+   "y": 367,
+   "width": 15,
+   "height": 10,
+   "wildlife": "volcano"
+  },
+  {
+   "name": "THE TERRACES",
+   "x": 20,
+   "y": 366,
+   "width": 34,
+   "height": 11,
+   "wildlife": "volcano"
+  },
+  {
+   "name": "THE BLACK SANDS",
+   "x": 10,
+   "y": 377,
+   "width": 44,
+   "height": 4,
+   "wildlife": "volcano"
   },
   {
    "name": "EMBER ISLE",
@@ -19996,6 +21513,125 @@
    "level": 13
   },
   {
+   "x": 154,
+   "y": 28,
+   "species": "pikachu",
+   "beat": {
+    "everyMs": 1250,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 135,
+   "y": 32,
+   "species": "voltorb"
+  },
+  {
+   "x": 156,
+   "y": 13,
+   "species": "psyduck"
+  },
+  {
+   "x": 147,
+   "y": 10,
+   "species": "fearow",
+   "level": 15
+  },
+  {
+   "x": 164,
+   "y": 46,
+   "species": "geodude",
+   "beat": {
+    "everyMs": 1550,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 173,
+   "y": 43,
+   "species": "mankey",
+   "beat": {
+    "everyMs": 1050,
+    "roam": [
+     [
+      -1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 149,
+   "y": 58,
+   "species": "machop",
+   "beat": {
+    "everyMs": 1850,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 165,
+   "y": 59,
+   "species": "geodude",
+   "level": 13
+  },
+  {
+   "x": 170,
+   "y": 15,
+   "species": "spearow"
+  },
+  {
+   "x": 183,
+   "y": 57,
+   "species": "sandshrew"
+  },
+  {
+   "x": 143,
+   "y": 26,
+   "species": "primeape"
+  },
+  {
+   "x": 135,
+   "y": 42,
+   "species": "geodude",
+   "level": 14
+  },
+  {
+   "x": 183,
+   "y": 44,
+   "species": "graveler",
+   "level": 15
+  },
+  {
+   "x": 171,
+   "y": 10,
+   "species": "pidgeotto",
+   "beat": {
+    "everyMs": 1950,
+    "roam": [
+     [
+      -1,
+      0
+     ]
+    ]
+   }
+  },
+  {
    "area": "greystone-caves-b5f",
    "x": 25,
    "y": 33,
@@ -20028,6 +21664,118 @@
    "species": "gastly"
   },
   {
+   "x": 26,
+   "y": 76,
+   "species": "zubat",
+   "beat": {
+    "everyMs": 1150,
+    "roam": [
+     [
+      1,
+      0
+     ],
+     [
+      2,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 38,
+   "y": 77,
+   "species": "zubat",
+   "level": 14,
+   "beat": {
+    "everyMs": 1350,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 41,
+   "y": 78,
+   "species": "venonat",
+   "beat": {
+    "everyMs": 1750,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 46,
+   "y": 93,
+   "species": "growlithe",
+   "beat": {
+    "everyMs": 1450,
+    "roam": [
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  {
+   "x": 28,
+   "y": 105,
+   "species": "ponyta",
+   "level": 15
+  },
+  {
+   "x": 16,
+   "y": 100,
+   "species": "gastly",
+   "level": 14,
+   "beat": {
+    "everyMs": 2050,
+    "roam": [
+     [
+      0,
+      -1
+     ]
+    ]
+   }
+  },
+  {
+   "x": 15,
+   "y": 94,
+   "species": "cubone"
+  },
+  {
+   "x": 13,
+   "y": 84,
+   "species": "poliwag"
+  },
+  {
+   "x": 43,
+   "y": 97,
+   "species": "venonat",
+   "level": 14
+  },
+  {
+   "x": 17,
+   "y": 106,
+   "species": "oddish",
+   "beat": {
+    "everyMs": 1650,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
    "area": "moor-chapel-crypt",
    "x": 14,
    "y": 4,
@@ -20053,6 +21801,70 @@
    "y": 122,
    "species": "tangela",
    "level": 12
+  },
+  {
+   "x": 330,
+   "y": 101,
+   "species": "paras"
+  },
+  {
+   "x": 344,
+   "y": 95,
+   "species": "bellsprout",
+   "level": 11
+  },
+  {
+   "x": 360,
+   "y": 108,
+   "species": "gloom",
+   "level": 13
+  },
+  {
+   "x": 363,
+   "y": 77,
+   "species": "beedrill",
+   "beat": {
+    "everyMs": 1150,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 375,
+   "y": 97,
+   "species": "growlithe",
+   "beat": {
+    "everyMs": 1450,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 374,
+   "y": 103,
+   "species": "psyduck"
+  },
+  {
+   "x": 357,
+   "y": 115,
+   "species": "venonat",
+   "beat": {
+    "everyMs": 1750,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
   },
   {
    "x": 370,
@@ -20093,6 +21905,56 @@
    "y": 338,
    "species": "seel",
    "level": 12
+  },
+  {
+   "x": 334,
+   "y": 338,
+   "species": "seel",
+   "beat": {
+    "everyMs": 1350,
+    "roam": [
+     [
+      -1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 337,
+   "y": 337,
+   "species": "dewgong",
+   "level": 15
+  },
+  {
+   "x": 342,
+   "y": 336,
+   "species": "shellder",
+   "beat": {
+    "everyMs": 1650,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 356,
+   "y": 344,
+   "species": "slowpoke"
+  },
+  {
+   "x": 336,
+   "y": 348,
+   "species": "psyduck"
+  },
+  {
+   "x": 330,
+   "y": 353,
+   "species": "seel",
+   "level": 13
   },
   {
    "x": 354,
@@ -20142,6 +22004,74 @@
    "x": 10,
    "y": 371,
    "species": "ponyta"
+  },
+  {
+   "x": 21,
+   "y": 341,
+   "species": "vulpix",
+   "beat": {
+    "everyMs": 1350,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 37,
+   "y": 347,
+   "species": "geodude"
+  },
+  {
+   "x": 51,
+   "y": 346,
+   "species": "ponyta",
+   "level": 14,
+   "beat": {
+    "everyMs": 1750,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 9,
+   "y": 368,
+   "species": "growlithe",
+   "beat": {
+    "everyMs": 1550,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "x": 40,
+   "y": 374,
+   "species": "geodude",
+   "level": 14
+  },
+  {
+   "x": 30,
+   "y": 378,
+   "species": "krabby",
+   "beat": {
+    "everyMs": 1150,
+    "roam": [
+     [
+      1,
+      0
+     ]
+    ]
+   }
   },
   {
    "area": "lava-tube",
@@ -24522,6 +26452,50 @@
    ]
   },
   {
+   "id": "storm-the-storm-shelter",
+   "name": "The Storm Shelter",
+   "kind": "inside",
+   "style": "warehouse",
+   "width": 9,
+   "height": 7,
+   "ground": [
+    "BBBBBBBBB",
+    "BBBBBBBBB",
+    "PPPPPPPPP",
+    "PPPPPPPPP",
+    "PPPPPPPPP",
+    "PPPPPPPPP",
+    "PPPPPPPPP"
+   ],
+   "buildings": [
+    {
+     "kind": "boxes",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "kind": "workbench",
+     "x": 3,
+     "y": 2
+    },
+    {
+     "kind": "stool",
+     "x": 5,
+     "y": 3
+    },
+    {
+     "kind": "big-crate",
+     "x": 7,
+     "y": 2
+    },
+    {
+     "kind": "tall-box",
+     "x": 8,
+     "y": 4
+    }
+   ]
+  },
+  {
    "id": "moor-chapel-nave",
    "name": "Moor Chapel",
    "kind": "tower",
@@ -24972,6 +26946,158 @@
      "x": 13,
      "y": 17,
      "kind": "tower-grave"
+    }
+   ]
+  },
+  {
+   "id": "chapel-the-drovers-bothy",
+   "name": "The Drovers' Bothy",
+   "kind": "inside",
+   "style": "house",
+   "width": 12,
+   "height": 9,
+   "ground": [
+    "BBBBBBBBBBBB",
+    "BBBBBBBBBBBB",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP"
+   ],
+   "buildings": [
+    {
+     "kind": "kitchen-sink",
+     "x": 0,
+     "y": 1
+    },
+    {
+     "kind": "cupboard",
+     "x": 2,
+     "y": 0
+    },
+    {
+     "kind": "television",
+     "x": 5,
+     "y": 0
+    },
+    {
+     "kind": "window",
+     "x": 6,
+     "y": 0
+    },
+    {
+     "kind": "dining-table",
+     "x": 4,
+     "y": 4
+    },
+    {
+     "kind": "potted-plant",
+     "x": 0,
+     "y": 6
+    },
+    {
+     "kind": "potted-plant",
+     "x": 11,
+     "y": 6
+    }
+   ]
+  },
+  {
+   "id": "garden-the-glasshouse",
+   "name": "The Glasshouse",
+   "kind": "inside",
+   "style": "house",
+   "width": 12,
+   "height": 9,
+   "ground": [
+    "BBBBBBBBBBBB",
+    "BBBBBBBBBBBB",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP"
+   ],
+   "buildings": [
+    {
+     "kind": "window",
+     "x": 1,
+     "y": 0
+    },
+    {
+     "kind": "window",
+     "x": 4,
+     "y": 0
+    },
+    {
+     "kind": "window",
+     "x": 7,
+     "y": 0
+    },
+    {
+     "kind": "window",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "kind": "potted-plant",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "kind": "potted-plant",
+     "x": 2,
+     "y": 2
+    },
+    {
+     "kind": "potted-plant",
+     "x": 9,
+     "y": 2
+    },
+    {
+     "kind": "potted-plant",
+     "x": 11,
+     "y": 2
+    },
+    {
+     "kind": "plant",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "kind": "plant",
+     "x": 4,
+     "y": 5
+    },
+    {
+     "kind": "plant",
+     "x": 7,
+     "y": 5
+    },
+    {
+     "kind": "plant",
+     "x": 9,
+     "y": 5
+    },
+    {
+     "kind": "house-plant",
+     "x": 0,
+     "y": 6
+    },
+    {
+     "kind": "house-plant",
+     "x": 11,
+     "y": 6
+    },
+    {
+     "kind": "workbench",
+     "x": 5,
+     "y": 2
     }
    ]
   },
@@ -26434,6 +28560,23 @@
   {
    "ends": [
     {
+     "x": 179,
+     "y": 27,
+     "toward": "up",
+     "look": "door"
+    },
+    {
+     "area": "storm-the-storm-shelter",
+     "x": 4,
+     "y": 6,
+     "toward": "down",
+     "look": "mat"
+    }
+   ]
+  },
+  {
+   "ends": [
+    {
      "x": 27,
      "y": 94,
      "toward": "up",
@@ -26469,6 +28612,23 @@
   {
    "ends": [
     {
+     "x": 41,
+     "y": 91,
+     "toward": "up",
+     "look": "door"
+    },
+    {
+     "area": "chapel-the-drovers-bothy",
+     "x": 3,
+     "y": 8,
+     "toward": "down",
+     "look": "mat"
+    }
+   ]
+  },
+  {
+   "ends": [
+    {
      "x": 328,
      "y": 97,
      "toward": "up",
@@ -26480,6 +28640,23 @@
      "y": 24,
      "toward": "down",
      "look": "cave-exit"
+    }
+   ]
+  },
+  {
+   "ends": [
+    {
+     "x": 351,
+     "y": 95,
+     "toward": "up",
+     "look": "door"
+    },
+    {
+     "area": "garden-the-glasshouse",
+     "x": 6,
+     "y": 8,
+     "toward": "down",
+     "look": "mat"
     }
    ]
   },
