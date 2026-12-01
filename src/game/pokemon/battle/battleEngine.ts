@@ -253,7 +253,6 @@ export interface BattleState {
    */
   readonly playerPartner: BattleCombatant | null;
   readonly enemyPartner: BattleCombatant | null;
-  readonly playerStatStages: ReadonlyMap<Pokemon, StatStages>;
   readonly trainer?: TrainerBattle;
   /** Which of the trainer's party is in the enemy's lead slot. */
   readonly enemyPartyIndex: number;
@@ -676,10 +675,7 @@ export const unitAt = (state: BattleState, ref: SlotRef): BattleCombatant | null
 
 const withUnit = (state: BattleState, ref: SlotRef, combatant: BattleCombatant): BattleState => {
   if (ref.side === 'player') {
-    const stages = new Map(state.playerStatStages).set(combatant.pokemon, combatant.statStages);
-    return ref.slot === 0
-      ? { ...state, player: combatant, playerStatStages: stages }
-      : { ...state, playerPartner: combatant, playerStatStages: stages };
+    return ref.slot === 0 ? { ...state, player: combatant } : { ...state, playerPartner: combatant };
   }
   return ref.slot === 0 ? { ...state, enemy: combatant } : { ...state, enemyPartner: combatant };
 };
@@ -936,16 +932,11 @@ export const createBattleState = (
   const enemyPartner = partners.enemy && !partners.enemy.isFainted ? partners.enemy : null;
   const double = playerPartner !== null && enemyPartner !== null;
   const playerPartnerCombatant = double && playerPartner ? toCombatant(playerPartner) : null;
-  const stages = new Map<Pokemon, StatStages>([[player, playerCombatant.statStages]]);
-  if (playerPartnerCombatant) {
-    stages.set(playerPartnerCombatant.pokemon, playerPartnerCombatant.statStages);
-  }
   const opening: BattleState = {
     player: playerCombatant,
     enemy: toCombatant(enemy),
     playerPartner: playerPartnerCombatant,
     enemyPartner: double && enemyPartner ? toCombatant(enemyPartner) : null,
-    playerStatStages: stages,
     enemyPartyIndex: 0,
     enemyPartnerPartyIndex: double ? 1 : null,
     enemySentOut: double ? 2 : 1,
@@ -1346,8 +1337,12 @@ export const replacePlayerPokemon = (
     events.push(...said.events);
   }
 
-  const statStages = withdrawn.playerStatStages.get(pokemon) ?? createStatStages();
-  const arriving = { ...toCombatant(pokemon), statStages };
+  // Whoever arrives arrives fresh: stat stages and confusion are things that
+  // happen to a Pokemon on the field, and FireRed clears them as it goes back
+  // (`SwitchInClearSetData`). What stays with the Pokemon is what stays in its
+  // ball - HP, PP and a primary status - which `persistCombatantToPokemon`
+  // wrote back before the switch was asked for.
+  const arriving = toCombatant(pokemon);
   const placed = withUnit(withdrawn, ref, arriving);
   // Won only if the foe has nobody left to send in either: a trainer whose
   // active fell in the same turn as the player's still has a bench.

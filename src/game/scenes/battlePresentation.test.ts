@@ -411,8 +411,9 @@ describe('battle presentation', () => {
 
     expect(narration.advance()).toBe(false);
     expect(narration.isDone).toBe(true);
+    expect(battleSceneSource).toMatch(/if \(this\.state\.outcome === 'active'\) \{[\s\S]*this\.openTurnCommands\(\);/);
     expect(battleSceneSource).toMatch(
-      /if \(this\.state\.outcome === 'active'\) \{[\s\S]*this\.mode = 'main';[\s\S]*this\.showCommands\(\);/,
+      /private openTurnCommands\(\): void \{[\s\S]*?this\.mode = 'main';[\s\S]*?this\.showCommands\(\);/,
     );
     expect(battleSceneSource).toContain("case 'choose-fight':");
     expect(battleSceneSource).toContain("this.mode = 'moves';");

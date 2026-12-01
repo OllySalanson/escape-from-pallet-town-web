@@ -34,6 +34,7 @@ import {
   STRUGGLE_MOVE_INDEX,
   openingAbilityEvents,
   resolveEnemyTurn,
+  sameSlot,
   resolveTurn,
   getCombatantTypes,
   engagedSlots,
@@ -163,6 +164,8 @@ import {
   STOP_EVOLVING_HINT,
   mainCommandColumns,
   mainCommandLayout,
+  whatWillLayout,
+  whatWillLine,
   partyPrompt,
   partySlotHealth,
   partySlotLayout,
@@ -330,6 +333,11 @@ const LUNGE_LANDS_MS = LUNGE_LEG_MS * 4;
 const ENTRANCE_SLIDE_MS = 650;
 /** How far a fainting Pokemon sinks below its spot as it fades out. */
 const FAINT_DROP = 34;
+/** FireRed's red as a Pokemon called back goes into its ball, and how long it takes to go. */
+const WITHDRAW_TINT = 0xf85838;
+const WITHDRAW_MS = 250;
+/** One bob of the Pokemon being asked, up and down: about FireRed's own pace. */
+const CHOOSER_BOB_MS = 600;
 const BATTLEFIELD_WIDTH = BASE_STAGE_WIDTH;
 const BATTLEFIELD_HEIGHT = BASE_STAGE_HEIGHT;
 /**
@@ -534,7 +542,12 @@ const isEmptyStackLabel = (label: string): boolean => / ×0$/.test(label);
  */
 type StagedNote =
   | BattleNote
-  | { readonly message: string; readonly sound?: SoundEffectName; readonly onShow: () => void }
+  | {
+      readonly message: string;
+      readonly sound?: SoundEffectName;
+      readonly cries?: readonly CrySound[];
+      readonly onShow: () => void;
+    }
   /** "What? X is evolving!" - the line the evolution plays under, and B stops. */
   | { readonly message: string; readonly evolve: PokemonInstance };
 
@@ -733,8 +746,8 @@ export class BattleScene extends Phaser.Scene {
   private rain: RainOverlay | null = null;
   private shownWeather: WeatherId | null = null;
   private thrownBallId?: string;
-  /** "X has no moves left!" for each slot that is about to Struggle this turn. */
-  private struggleLines: string[] = [];
+  /** "X has no moves left!" for each slot that is about to Struggle this turn, by slot. */
+  private struggleLines = new Map<number, string>();
   /**
    * The slots that spent this turn on an item, in a double battle, and what
    * the item said: the other slot still chooses, and the turn is taken with
@@ -743,7 +756,19 @@ export class BattleScene extends Phaser.Scene {
    * playtest, 22 Nov 2026).
    */
   private itemSlotsThisTurn = new Set<number>();
-  private itemLinesThisTurn: StagedNote[] = [];
+  private itemLinesThisTurn = new Map<number, StagedNote>();
+  /**
+   * Who each slot is being swapped for this turn. A switch is a slot's action,
+   * as a move is: in a double battle each of the player's Pokemon is asked
+   * what it will do, and POKéMON from RATTATA's menu calls RATTATA back. Only
+   * the lead could ever be swapped, and the partner lost its turn to the swap
+   * (Olly, 1 Dec 2026, with Pikachu and Rattata out). It is booked, not done,
+   * so B can take it back, and it is played as the turn starts - before any
+   * move, as FireRed takes every switch first (`SetActionsAndBattlersTurnOrder`).
+   */
+  private switchesThisTurn = new Map<number, PokemonInstance>();
+  /** The slot whose Pokemon is bobbing because the menu is asking about it (`bobChooser`). */
+  private bobbing?: SlotRef;
   private victoryRewardsGranted = false;
   /** What this win pays into the pack (`world/prizeMoney.ts`); nothing for a wild fight or a bout. */
   private prizeMoney = 0;
@@ -937,9 +962,13 @@ export class BattleScene extends Phaser.Scene {
         : null,
       trainer: this.trainer?.name ?? null,
       outcome: this.state.outcome,
+      // Which of a double battle's two the menu is asking about.
+      choosing: this.state.unitCount > 1 ? (this.chooser()?.pokemon.name ?? null) : null,
       yours: side(this.state.player, plateKey('player', 0)),
       yoursPartner: side(this.state.playerPartner, plateKey('player', 1)),
-      moves: this.state.player.moves.map((move) => ({
+      // The moves of whoever is choosing: in a double battle that is the
+      // partner on its own turn, not always the lead.
+      moves: (this.chooser() ?? this.state.player).moves.map((move) => ({
         name: move.base.name,
         type: move.base.type,
         power: move.base.power,
@@ -951,7 +980,7 @@ export class BattleScene extends Phaser.Scene {
           move.base.category === MoveCategory.Status || move.base.power <= 0
             ? 'STATUS'
             : effectivenessLabel(
-                describeMoveGuidance(move, getCombatantTypes(this.state.player), {
+                describeMoveGuidance(move, getCombatantTypes(this.chooser() ?? this.state.player), {
                   name: this.state.enemy.pokemon.name,
                   types: getCombatantTypes(this.state.enemy),
                   refusedBy: abilityRefusing(this.state.enemy, move.base),
@@ -981,7 +1010,7 @@ export class BattleScene extends Phaser.Scene {
       audioManager.play('battleStart');
     }
     this.foesFacedBy.clear();
-    this.struggleLines = [];
+    this.struggleLines = new Map();
     this.ballSprite = undefined;
     this.thrownBallId = undefined;
     this.victoryRewardsGranted = false;
@@ -1155,7 +1184,9 @@ export class BattleScene extends Phaser.Scene {
     this.fallen.clear();
     this.pendingChoices = [];
     this.itemSlotsThisTurn = new Set();
-    this.itemLinesThisTurn = [];
+    this.itemLinesThisTurn = new Map();
+    this.switchesThisTurn = new Map();
+    this.bobbing = undefined;
     this.choosingSlot = 0;
     this.replacementSlot = 0;
     this.lastMainCommand = 0;
@@ -1315,11 +1346,12 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  public update(_time: number, delta: number): void {
+  public update(time: number, delta: number): void {
     // A race the player is in goes on while they fight: the racer does not stop
     // (`world/races.ts`), and the fight's own game time is what it costs.
     chargeFight(this.runSession?.race, delta, this.trainer === undefined);
     this.advanceSlides();
+    this.bobChooser(time);
     this.updateRain(delta);
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
@@ -1946,6 +1978,17 @@ export class BattleScene extends Phaser.Scene {
           return text;
         })
       : [];
+    // A double battle's menu says whose it is: each of the two is asked in turn.
+    const asking = this.mode === 'main' && this.state.unitCount > 1 ? (this.chooser() ?? undefined) : undefined;
+    if (asking) {
+      this.commandContainer.add(
+        this.add.text(whatWillLayout.x, COMMAND_Y + whatWillLayout.y, whatWillLine(asking.pokemon.name), {
+          fontFamily: BATTLE_FONT,
+          fontSize: CAPTION_FONT_SIZE,
+          color: WINDOW_INK,
+        }),
+      );
+    }
     // The bag is cards (the round-3 look's "bag in a fight"): each row its
     // item's picture beside its name and count, the chosen one gold.
     const bag = this.bagRowItems(start, labels.length);
@@ -1969,7 +2012,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.commandTexts = labels.map((label, index) => {
       const layout = this.isRowListMode ? moveCommandLayout(index) : undefined;
-      const position = bag && layout ? { ...layout, x: layout.x + BAG_ICON_ROOM, width: layout.width - BAG_ICON_ROOM } : (layout ?? mainCommandLayout(index, labels.length));
+      const position = bag && layout ? { ...layout, x: layout.x + BAG_ICON_ROOM, width: layout.width - BAG_ICON_ROOM } : (layout ?? mainCommandLayout(index, labels.length, asking !== undefined));
       const text = this.add.text(
         position.x,
         COMMAND_Y + position.y,
@@ -2779,15 +2822,7 @@ export class BattleScene extends Phaser.Scene {
   private dispatchAction(action: BattleAction): void {
     switch (action.type) {
       case 'choose-fight':
-        // A slot already locked into a two-turn move has nothing to be asked.
-        this.pendingChoices = this.lockedChoices();
-        this.choosingSlot =
-          this.choosingSlots().find(
-            (ref) =>
-              !(this.itemSlotsThisTurn?.has(ref.slot) ?? false) &&
-              !this.pendingChoices.some((choice) => (choice.slot ?? 0) === ref.slot),
-          )?.slot ?? 0;
-        this.struggleLines = [];
+        // FIGHT is the move list of the Pokemon whose menu this is.
         if (this.struggleIfStuck()) {
           return;
         }
@@ -2975,20 +3010,12 @@ export class BattleScene extends Phaser.Scene {
       audioManager.play('cancel');
       return;
     }
-    // In a double battle, backing out of the second Pokemon's move list goes to
-    // the first one's, not to the main commands: the turn is one decision made
-    // twice, and undoing half of it is what B is for.
-    // An item is spent the moment it is given, so the slot that gave it has
-    // nothing left to undo: backing out would only hand it a second action.
-    if (this.mode === 'moves' && this.pendingChoices.length === 0 && (this.itemSlotsThisTurn?.size ?? 0) > 0) {
-      return;
-    }
-    if (this.mode === 'moves' && this.pendingChoices.length > 0) {
-      const previous = this.pendingChoices.pop()!;
-      this.choosingSlot = previous.slot ?? 0;
-      this.selectedCommand = previous.moveIndex;
-      this.showCommands();
-      audioManager.play('cancel');
+    // In a double battle each of the player's Pokemon has its own menu, and B
+    // on the second one asks the first again, taking back what it chose.
+    if (this.mode === 'main' && this.state.unitCount > 1) {
+      if (this.reaskEarlierSlot()) {
+        audioManager.play('cancel');
+      }
       return;
     }
     if (this.mode !== 'moves' && this.mode !== 'items' && this.mode !== 'balls' && this.mode !== 'party') {
@@ -3190,6 +3217,17 @@ export class BattleScene extends Phaser.Scene {
     if (!chooser || !move) {
       return;
     }
+    // A move with no PP left is refused as it is chosen, as FireRed refuses it
+    // in the move list (`sText_NoPPLeft`), and nothing is booked: refused only
+    // once the turn was being played, a double battle had already made the
+    // other Pokemon's switch and spent its item for nothing.
+    if (move.pp <= 0) {
+      this.mode = 'events';
+      this.commandContainer.setVisible(false);
+      audioManager.play('denied');
+      this.dialog.showMessage(eventToMessage({ type: 'no-pp', user: 'player', move: move.base.name }));
+      return;
+    }
     // A move that lands on one foe, with two foes standing, is the one case
     // there is anything to ask.
     if (move.base.target === MoveTarget.Foe && this.aimableTargets().length > 1) {
@@ -3219,19 +3257,87 @@ export class BattleScene extends Phaser.Scene {
       ...this.pendingChoices.filter((existing) => (existing.slot ?? 0) !== (choice.slot ?? 0)),
       choice,
     ];
-    const answered = new Set([...this.pendingChoices.map((existing) => existing.slot ?? 0), ...(this.itemSlotsThisTurn ?? [])]);
+    this.askNextOrTakeTurn();
+  }
+
+  /** The slots this turn already has an answer from: a move, an item given, or a switch. */
+  private answeredSlots(): Set<number> {
+    return new Set([
+      ...this.pendingChoices.map((choice) => choice.slot ?? 0),
+      ...(this.itemSlotsThisTurn ?? []),
+      ...(this.switchesThisTurn?.keys() ?? []),
+    ]);
+  }
+
+  /**
+   * Asks the next of the player's Pokemon what it will do - its own FIGHT,
+   * POKéMON and ITEM, as FireRed asks "What will RATTATA do?" after PIKACHU has
+   * answered - or plays the turn once every one of them has answered.
+   */
+  private askNextOrTakeTurn(): void {
+    const answered = this.answeredSlots();
     const next = this.choosingSlots().find((ref) => !answered.has(ref.slot));
-    if (next) {
-      this.choosingSlot = next.slot;
-      if (this.struggleIfStuck()) {
-        return;
-      }
-      this.mode = 'moves';
-      this.selectedCommand = this.rememberedMove();
-      this.showCommands();
+    if (!next) {
+      this.takeTurn();
       return;
     }
-    this.useMove(this.pendingChoices);
+    this.choosingSlot = next.slot;
+    this.mode = 'main';
+    this.selectedCommand = this.lastMainCommand;
+    this.showCommands();
+  }
+
+  /**
+   * A new turn's first menu: whoever is locked into a two-turn move is booked
+   * for it, since there is nothing to ask it, and the first of the others is asked.
+   */
+  private openTurnCommands(): void {
+    this.clearBookings();
+    this.pendingChoices = this.lockedChoices();
+    const answered = this.answeredSlots();
+    this.choosingSlot = this.choosingSlots().find((ref) => !answered.has(ref.slot))?.slot ?? 0;
+    this.mode = 'main';
+    this.selectedCommand = this.lastMainCommand;
+    this.commandsBackAt = this.time.now;
+    this.showCommands();
+  }
+
+  /** Forgets everything booked for the turn - it has been played, or a new one starts. */
+  private clearBookings(): void {
+    this.pendingChoices = [];
+    this.struggleLines = new Map();
+    this.itemSlotsThisTurn = new Set();
+    this.itemLinesThisTurn = new Map();
+    this.switchesThisTurn = new Map();
+    this.choosingSlot = 0;
+  }
+
+  /**
+   * B on a double battle's second menu: the first Pokemon is asked again, and
+   * whatever it had chosen is taken back - its move or its switch. An item is
+   * spent the moment it is given, so a slot that gave one has nothing to take
+   * back, and a slot locked into a two-turn move was never asked. Answers
+   * whether there was anything to go back to.
+   */
+  private reaskEarlierSlot(): boolean {
+    const earlier = this.choosingSlots()
+      .filter((ref) => ref.slot < this.choosingSlot && lockedMove(this.state, 'player', ref.slot) === null)
+      .at(-1);
+    if (!earlier || this.itemSlotsThisTurn.has(earlier.slot)) {
+      return false;
+    }
+    const wasSwitch = this.switchesThisTurn.has(earlier.slot);
+    this.switchesThisTurn.delete(earlier.slot);
+    this.struggleLines.delete(earlier.slot);
+    this.pendingChoices = this.pendingChoices.filter((choice) => (choice.slot ?? 0) !== earlier.slot);
+    this.choosingSlot = earlier.slot;
+    this.mode = 'main';
+    this.selectedCommand = Math.max(
+      0,
+      this.mainActions().findIndex((action) => action.type === (wasSwitch ? 'choose-pokemon' : 'choose-fight')),
+    );
+    this.showCommands();
+    return true;
   }
 
   /**
@@ -3250,7 +3356,7 @@ export class BattleScene extends Phaser.Scene {
     if (!chooser || lockedMove(this.state, 'player', this.choosingSlot) !== null || !nothingToChoose) {
       return false;
     }
-    this.struggleLines.push(`${chooser.pokemon.name.toUpperCase()} has no moves left!`);
+    this.struggleLines.set(this.choosingSlot, `${chooser.pokemon.name.toUpperCase()} has no moves left!`);
     this.recordChoice({ slot: this.choosingSlot, moveIndex: STRUGGLE_MOVE_INDEX });
     return true;
   }
@@ -3261,29 +3367,119 @@ export class BattleScene extends Phaser.Scene {
     return chooser ? (this.lastMoveOf.get(chooser.pokemon) ?? 0) : 0;
   }
 
+  /**
+   * Plays a turn of moves and nothing else: every slot locked into a two-turn
+   * move, or - a number - the lead's move in a single battle.
+   */
   private useMove(choice: number | readonly PlayerMoveChoice[]): void {
-    const result = resolveTurn(this.state, choice, () => Math.random());
-    if (result.events.length === 0) {
+    this.clearBookings();
+    this.pendingChoices = typeof choice === 'number' ? [{ slot: 0, moveIndex: choice }] : [...choice];
+    this.takeTurn();
+  }
+
+  /**
+   * Every one of the player's Pokemon has answered, so the turn is played.
+   *
+   * Slot by slot first: an item given is read where its slot comes, and a
+   * switch is made, before any move - FireRed puts every switch and item ahead
+   * of the moves (`SetActionsAndBattlersTurnOrder`), so a foe aiming at the
+   * slot hits whoever came in. Then the moves, everybody's, by priority and
+   * Speed (`resolveTurn`); or, when nobody chose one, the other side's turn alone.
+   */
+  private takeTurn(): void {
+    const leading: StagedNote[] = [];
+    const arrivals: BattleEvent[] = [];
+    for (const ref of slotsOf(this.state, 'player')) {
+      const itemLine = this.itemLinesThisTurn.get(ref.slot);
+      if (itemLine) {
+        leading.push(itemLine);
+      }
+      const incoming = this.switchesThisTurn.get(ref.slot);
+      if (incoming) {
+        const swap = this.sendIntoSlot(incoming, ref, true);
+        leading.push(...swap.lines);
+        arrivals.push(...swap.events);
+      }
+    }
+    leading.push(...this.struggleLines.values());
+    const choices = this.pendingChoices;
+    const spentOnMoves = choices.length > 0;
+    this.clearBookings();
+    const previousState = this.state;
+    const result = spentOnMoves
+      ? resolveTurn(this.state, choices, () => Math.random())
+      : resolveEnemyTurn(this.state, () => Math.random());
+    if (spentOnMoves && result.events.length === 0 && leading.length === 0) {
       return;
     }
-    const previousState = this.state;
     this.state = result.state;
     this.persistActivePokemonHp();
     this.noteWhoFacesWhom();
     this.refreshStatusLabels();
-    const rewardMessages = this.awardTrainerDefeatExperience(previousState, result.events);
+    const events = [...arrivals, ...result.events];
+    // A foe can fall on a turn spent on the bag or a switch - to its own poison
+    // or recoil - and it pays as it would on any other turn.
+    const rewardMessages = this.awardTrainerDefeatExperience(previousState, events);
     // And again with the experience the turn paid, which is paid after it is resolved.
     this.writeFight();
-    this.pendingChoices = [];
-    this.choosingSlot = 0;
     this.prepareForcedReplacement();
     this.mode = 'events';
     this.commandContainer.setVisible(false);
-    const leading = [...(this.itemLinesThisTurn ?? []), ...(this.struggleLines ?? [])];
-    this.struggleLines = [];
-    this.itemSlotsThisTurn = new Set();
-    this.itemLinesThisTurn = [];
-    this.showCombatEvents(result.events, leading, [...this.itemLesson(), ...this.catchLessonLine()], rewardMessages);
+    this.showCombatEvents(
+      events,
+      leading,
+      spentOnMoves ? [...this.itemLesson(), ...this.catchLessonLine()] : [],
+      rewardMessages,
+    );
+  }
+
+  /**
+   * Puts `pokemon` into a slot now, and says so: "X, come back!" for whoever
+   * was standing there (not for one that fainted), then "Go! Y!". The slot is
+   * redrawn as each line is read, not before - the one going back fades as it
+   * is called back, and the newcomer lands, plate and all, on "Go!" - so the
+   * screen never shows the Pokemon a line has not named yet.
+   */
+  private sendIntoSlot(
+    pokemon: PokemonInstance,
+    ref: SlotRef,
+    calledBack: boolean,
+  ): { readonly lines: StagedNote[]; readonly events: readonly BattleEvent[] } {
+    const outgoing = unitAt(this.state, ref);
+    // What the one going back is carrying - its HP, PP and status - goes with
+    // it into its ball.
+    this.persistActivePokemonHp();
+    const switched = replacePlayerPokemon(this.state, pokemon, ref.slot);
+    this.state = switched.state;
+    this.noteWhoFacesWhom();
+    const arrived = unitAt(this.state, ref);
+    const lines: StagedNote[] = [];
+    if (calledBack && outgoing && outgoing.currentHp > 0) {
+      lines.push({ message: withdrawLine(outgoing.pokemon.name), onShow: () => this.withdrawFromSlot(ref) });
+    }
+    lines.push({
+      message: sendOutLine([pokemon.name]),
+      sound: 'sendOut',
+      cries: [{ name: 'cry', species: pokemon.base.dexId }],
+      onShow: () => {
+        if (arrived) {
+          this.landInSlot(ref, arrived);
+        }
+      },
+    });
+    return { lines, events: switched.events };
+  }
+
+  /** The Pokemon called back goes into its ball: its picture and its plate leave the field. */
+  private withdrawFromSlot(ref: SlotRef): void {
+    this.plateFor(ref)?.container.setVisible(false);
+    const sprite = this.standOnSpot(ref);
+    if (!sprite) {
+      return;
+    }
+    // FireRed draws the one going back red as it shrinks into the ball.
+    sprite.setTintFill(WITHDRAW_TINT);
+    this.tweens.add({ targets: sprite, alpha: 0, duration: WITHDRAW_MS, ease: 'Quad.in' });
   }
 
   /**
@@ -3619,7 +3815,12 @@ export class BattleScene extends Phaser.Scene {
     // FireRed's does: opened on the one that just fainted, the key the player
     // was already pressing through the faint lines was answered with a refusal
     // (playtest 45).
-    this.selectedCommand = forcedReplacement ? Math.max(0, this.firstSendableIndex()) : 0;
+    // A switch opens on the Pokemon being asked about, as FireRed's party menu
+    // opens on the battler choosing: in a double battle the list is opened from
+    // one of two menus, and the cursor says which one is going back.
+    this.selectedCommand = forcedReplacement
+      ? Math.max(0, this.firstSendableIndex())
+      : Math.max(0, this.party.pokemon.indexOf(this.chooser()?.pokemon ?? this.state.player.pokemon));
     if (forcedReplacement) {
       this.replacementOpenedAt = this.time.now;
     }
@@ -3722,48 +3923,9 @@ export class BattleScene extends Phaser.Scene {
     this.refreshStatusLabels();
     // In a double battle the item is this slot's action, not the side's turn:
     // the other slot is still asked, and the turn is taken with this line first.
-    const itemLine: StagedNote = { message: use.message, sound: 'heal' };
-    (this.itemSlotsThisTurn ??= new Set()).add(this.choosingSlot);
-    // A partner locked into a two-turn move has nothing to be asked, as FIGHT has it.
-    if (this.pendingChoices.length === 0) {
-      this.pendingChoices = this.lockedChoices().filter((choice) => !this.itemSlotsThisTurn.has(choice.slot ?? 0));
-    }
-    const answered = new Set([...this.pendingChoices.map((choice) => choice.slot ?? 0), ...(this.itemSlotsThisTurn ?? [])]);
-    const next = this.choosingSlots().find((ref) => !answered.has(ref.slot));
-    if (next) {
-      (this.itemLinesThisTurn ??= []).push(itemLine);
-      this.choosingSlot = next.slot;
-      if (this.struggleIfStuck()) {
-        return;
-      }
-      this.mode = 'moves';
-      this.selectedCommand = this.rememberedMove();
-      this.showCommands();
-      return;
-    }
-    if (this.pendingChoices.length > 0) {
-      (this.itemLinesThisTurn ??= []).push(itemLine);
-      this.useMove(this.pendingChoices);
-      return;
-    }
-    const itemLines = [...(this.itemLinesThisTurn ?? []), itemLine];
-    this.itemSlotsThisTurn = new Set();
-    this.itemLinesThisTurn = [];
-    this.choosingSlot = 0;
-    const beforeEnemy = this.state;
-    const enemyResult = resolveEnemyTurn(this.state, () => Math.random());
-    this.state = enemyResult.state;
-    this.persistActivePokemonHp();
-    this.noteWhoFacesWhom();
-    // A foe can fall on a turn spent on the bag - to its own poison or recoil -
-    // and it pays as it would on any other turn.
-    const rewards = this.awardTrainerDefeatExperience(beforeEnemy, enemyResult.events);
-    this.writeFight();
-    this.refreshStatusLabels();
-    this.prepareForcedReplacement();
-    this.mode = 'events';
-    this.commandContainer.setVisible(false);
-    this.showCombatEvents(enemyResult.events, itemLines, [], rewards);
+    this.itemSlotsThisTurn.add(this.choosingSlot);
+    this.itemLinesThisTurn.set(this.choosingSlot, { message: use.message, sound: 'heal' });
+    this.askNextOrTakeTurn();
   }
 
   /**
@@ -3806,6 +3968,13 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
+    // The other of a double battle's two has already been told to come out
+    // this turn: FireRed's `gText_PkmnAlreadySelected`.
+    if (!this.forcedReplacement && [...this.switchesThisTurn.values()].includes(pokemon)) {
+      this.showPartyMessage(`${pokemon.name.toUpperCase()} has already been selected.`);
+      return;
+    }
+
     // A Pokemon just sent out is there to fight: the menu after it comes back
     // on FIGHT, whichever way it came in. Remembering SWITCH, a player who
     // swapped to Pikachu and pressed OK to attack opened the team again
@@ -3817,63 +3986,34 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    // A forced replacement goes into the slot that emptied; a switch the player
-    // chose is the lead's, because the main commands are the lead's.
-    const into = slotRef('player', this.forcedReplacement ? this.replacementSlot : 0);
-    const outgoingName = unitAt(this.state, into)?.pokemon.name.toUpperCase() ?? '';
-    const wasForcedReplacement = this.forcedReplacement;
-    this.persistActivePokemonHp();
-    const switchIn = replacePlayerPokemon(this.state, pokemon, into.slot);
-    const switchedState = switchIn.state;
-    this.state = switchedState;
-    this.noteWhoFacesWhom();
-    this.forcedReplacement = false;
-    this.refreshPlayerCombatant(into);
-    // A Pokemon sent in because the last one fainted comes in free, as in
-    // FireRed: the turn it fainted in is already over, and the next one starts
-    // with both sides choosing. Running the foe's turn here gave it a free hit
-    // on every replacement - the mirror of the trainer's free hit B1 removed
-    // (playtest 20, N2). A switch the player chose still costs the turn.
-    if (wasForcedReplacement) {
-      this.persistActivePokemonHp();
-      this.refreshStatusLabels();
-      // A double battle can have emptied both slots; the other is asked next.
-      this.prepareForcedReplacement();
-      this.mode = 'events';
-      this.commandContainer.setVisible(false);
-      this.showCombatEvents(switchIn.events, [
-        {
-          message: sendOutLine([pokemon.name]),
-          sound: 'sendOut',
-          cries: [{ name: 'cry', species: pokemon.base.dexId }],
-        },
-      ]);
+    if (this.forcedReplacement) {
+      this.sendInReplacement(pokemon);
       return;
     }
-    const result = resolveEnemyTurn(switchedState, () => Math.random());
-    this.state = result.state;
-    this.persistActivePokemonHp();
-    this.noteWhoFacesWhom();
-    const events = [...switchIn.events, ...result.events];
-    const rewards = this.awardTrainerDefeatExperience(switchedState, events);
-    this.writeFight();
+
+    // A switch the player chose is the action of the Pokemon whose menu it was
+    // chosen from, and is played when the turn is.
+    this.switchesThisTurn.set(this.choosingSlot, pokemon);
+    this.askNextOrTakeTurn();
+  }
+
+  /**
+   * A Pokemon sent in because the last one fainted comes in free, as in
+   * FireRed: the turn it fainted in is already over, and the next one starts
+   * with both sides choosing. Running the foe's turn here gave it a free hit
+   * on every replacement - the mirror of the trainer's free hit B1 removed
+   * (playtest 20, N2). It goes into the slot that emptied.
+   */
+  private sendInReplacement(pokemon: PokemonInstance): void {
+    const into = slotRef('player', this.replacementSlot);
+    this.forcedReplacement = false;
+    const swap = this.sendIntoSlot(pokemon, into, false);
     this.refreshStatusLabels();
+    // A double battle can have emptied both slots; the other is asked next.
     this.prepareForcedReplacement();
     this.mode = 'events';
     this.commandContainer.setVisible(false);
-    this.showCombatEvents(
-      events,
-      [
-        ...(wasForcedReplacement ? [] : [withdrawLine(outgoingName)]),
-        {
-          message: sendOutLine([pokemon.name]),
-          sound: 'sendOut',
-          cries: [{ name: 'cry', species: pokemon.base.dexId }],
-        },
-      ],
-      [],
-      rewards,
-    );
+    this.showCombatEvents(swap.events, swap.lines);
   }
 
   /**
@@ -3945,28 +4085,18 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private completeAboutToUseSwitch(pokemon: PokemonInstance): void {
-    const outgoingName = this.state.player.pokemon.name.toUpperCase();
     this.aboutToUseSwitching = false;
     this.aboutToUse = null;
-    this.persistActivePokemonHp();
-    const switchIn = replacePlayerPokemon(this.state, pokemon);
-    this.state = switchIn.state;
+    const swap = this.sendIntoSlot(pokemon, slotRef('player', 0), true);
     // The Pokemon that knocked the last foe out goes back before the next one
     // lands, so this foe is faced by the newcomer alone - FireRed resets who
     // faces a foe to whoever is out when it is sent in.
     this.foesFacedBy.set(this.state.enemy.pokemon, new Set([pokemon]));
-    this.refreshPlayerCombatant();
-    this.refreshStatusLabels();
     this.pendingCombatMessages.unshift(
-      stagedNote(withdrawLine(outgoingName)),
-      stagedNote({
-        message: sendOutLine([pokemon.name]),
-        sound: 'sendOut',
-        cries: [{ name: 'cry', species: pokemon.base.dexId }],
-      }),
+      ...swap.lines.map(stagedNote),
       // Whatever the arrival did - a status shed on the way out, an Intimidate
       // on the way in - is read after the two lines that name the swap.
-      ...switchIn.events.map((event) => stagedNote(eventToMessage(event, this.foeWord()))),
+      ...swap.events.map((event) => stagedNote(eventToMessage(event, this.foeWord()))),
     );
     this.resumeCombatMessages();
   }
@@ -4118,9 +4248,14 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private showStatus(ref: SlotRef, shown: ShownStatus): void {
-    this.shownStatus.set(plateKey(ref.side, ref.slot), shown);
+    const key = plateKey(ref.side, ref.slot);
+    this.shownStatus.set(key, shown);
     const plate = this.plateFor(ref);
-    if (plate) {
+    // A plate names the status of the Pokemon it is drawn for. One still drawn
+    // for whoever is being called back is not handed the newcomer's, which is
+    // put on its own plate as it lands (`landInSlot`).
+    const drawnFor = this.displayed.get(key);
+    if (plate && (drawnFor === undefined || drawnFor === unitAt(this.state, ref)?.pokemon)) {
       plate.statusText.setText(shownStatusLabel(shown));
       this.seatStatusTag(plate);
     }
@@ -4200,12 +4335,55 @@ export class BattleScene extends Phaser.Scene {
     this.forcedReplacement = true;
   }
 
+  /**
+   * In a double battle the Pokemon the menu is asking about bobs, and its plate
+   * with it, as FireRed's does while its action is chosen (`DoBounceEffect`):
+   * it is how the field says which of the two is being asked. A pixel either
+   * way, the plate against the Pokemon, and still again the moment the turn is
+   * taken or the menu is about somebody else.
+   */
+  private bobChooser(now: number): void {
+    const asking =
+      this.state?.unitCount > 1 && (this.mode === 'main' || this.mode === 'moves' || this.mode === 'target')
+        ? slotRef('player', this.choosingSlot)
+        : undefined;
+    if (this.bobbing && (!asking || !sameSlot(asking, this.bobbing))) {
+      this.spriteFor(this.bobbing)?.setY(this.seatedY(this.bobbing));
+      this.plateFor(this.bobbing)?.container.setY(0);
+      this.bobbing = undefined;
+    }
+    const sprite = asking ? this.spriteFor(asking) : undefined;
+    if (!asking || !sprite || this.slides?.has(sprite)) {
+      return;
+    }
+    this.bobbing = asking;
+    const lift = Math.round(Math.sin((now / CHOOSER_BOB_MS) * Math.PI * 2));
+    sprite.setY(this.seatedY(asking) - lift);
+    this.plateFor(asking)?.container.setY(lift);
+  }
+
   /** Redraws one slot's plate and sprite for whoever is standing in it now. */
   private refreshCombatant(ref: SlotRef): void {
     const combatant = unitAt(this.state, ref);
     if (!combatant) {
       return;
     }
+    this.drawInSlot(ref, combatant, () => this.refreshStatusLabels());
+  }
+
+  /**
+   * Draws a Pokemon sent into a slot as it was the moment it landed - not as
+   * the turn it landed in left it, which is still to be read - with the status
+   * its plate is due to show at this point in the reading.
+   */
+  private landInSlot(ref: SlotRef, combatant: BattleCombatant): void {
+    this.drawInSlot(ref, combatant, () => {
+      const shown = this.shownStatus.get(plateKey(ref.side, ref.slot));
+      this.showStatus(ref, shown ?? { primary: combatant.primaryStatus, confused: combatant.confusionTurns > 0 });
+    });
+  }
+
+  private drawInSlot(ref: SlotRef, combatant: BattleCombatant, labelStatus: () => void): void {
     const plate = this.plateFor(ref);
     // Somebody new in the slot, rather than the one already there changing -
     // an evolution, a level - is a Pokemon landing, which is when a shiny
@@ -4214,7 +4392,7 @@ export class BattleScene extends Phaser.Scene {
     plate?.container.destroy();
     this.createStatusBox(ref, combatant);
     this.standOnSpot(ref)?.setTexture(this.spriteTexture(ref.side, combatant.pokemon));
-    this.refreshStatusLabels();
+    labelStatus();
     if (landed) {
       this.sparkleIfShiny(ref, combatant.pokemon);
     }
@@ -4464,10 +4642,13 @@ export class BattleScene extends Phaser.Scene {
         this.useMove(locked);
         return;
       }
-      this.mode = 'main';
-      this.selectedCommand = this.lastMainCommand;
-      this.commandsBackAt = this.time.now;
-      this.showCommands();
+      // A line read in the middle of choosing - a refusal - comes back to the
+      // menu of the Pokemon being asked, with the turn's answers so far kept.
+      if (this.answeredSlots().size > 0) {
+        this.askNextOrTakeTurn();
+        return;
+      }
+      this.openTurnCommands();
       return;
     }
 

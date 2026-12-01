@@ -151,6 +151,11 @@ interface HarnessOptions {
   readonly legendary?: boolean;
   /** The authored opening fight that explains the screen once a save. */
   readonly teachingBattle?: boolean;
+  /**
+   * A double battle: the authored trainer puts two out, and so does the
+   * player - the party's first two.
+   */
+  readonly double?: boolean;
 }
 
 const graphicsStub = () => ({
@@ -171,6 +176,7 @@ const spriteStub = () => ({
   setPosition: vi.fn().mockReturnThis(),
   setAlpha: vi.fn().mockReturnThis(),
   setScale: vi.fn().mockReturnThis(),
+  setY: vi.fn().mockReturnThis(),
 });
 
 function createBattleSceneHarness(options: HarnessOptions = {}): {
@@ -230,16 +236,19 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
         defeatText: 'What?! I was just warming up... Smell ya later!',
         getawayText: 'BLUE: "Run, then!"',
       }
-    : options.authoredTrainer
+    : options.authoredTrainer || options.double
       ? {
           id: 'floodplain-checkpoint-maya',
           name: 'RAIDER MAYA',
-          party: options.trainerParty ?? [new Pokemon(PIDGEY, 7)],
+          party:
+            options.trainerParty ??
+            (options.double ? [new Pokemon(PIDGEY, 7), new Pokemon(getSpeciesById('rattata')!, 7)] : [new Pokemon(PIDGEY, 7)]),
           defeatText: 'The checkpoint is open.',
+          ...(options.double ? { unitCount: 2 } : {}),
         }
       : undefined;
   const state = trainer
-    ? createTrainerBattleState(player, trainer)
+    ? createTrainerBattleState(player, trainer, null, options.double ? (options.party?.pokemon[1] ?? null) : null)
     : createBattleState(player, enemy);
   const scene = Object.create(BattleScene.prototype) as BattleScene;
 
@@ -258,7 +267,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
       }
       const key = `${side}${slot}`;
       plates.set(key, {
-        container: { destroy: vi.fn() },
+        container: { destroy: vi.fn(), setVisible: vi.fn(), setY: vi.fn() },
         hpBar: graphicsStub(),
         barX: 0,
         barY: 0,
@@ -299,6 +308,10 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
           setDepth: vi.fn(() => stub),
           // A line of keys (`ui/keyedLine.ts`) is a container its size.
           setSize: vi.fn(() => stub),
+          // A plate leaves the field with the Pokemon called back, and bobs
+          // with the one being asked.
+          setVisible: vi.fn(() => stub),
+          setY: vi.fn(() => stub),
         };
         return stub;
       }),
@@ -389,6 +402,11 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
     pendingCombatMessages: [],
     combatLinesShown: 0,
     pendingChoices: [],
+    // What each slot has answered this turn: class fields too.
+    struggleLines: new Map(),
+    itemSlotsThisTurn: new Set(),
+    itemLinesThisTurn: new Map(),
+    switchesThisTurn: new Map(),
     choosingSlot: 0,
     aimingMoveIndex: 0,
     replacementSlot: 0,
@@ -4404,5 +4422,253 @@ describe('prize money for a win', () => {
     // Not the save: a wipe loses the prize with the pack, and the trainer pays again.
     expect(recorded).not.toHaveBeenCalled();
     recorded.mockRestore();
+  });
+});
+
+describe("a double battle asks each of the player's two what it will do", () => {
+  // Olly, 1 Dec 2026, with Pikachu and Rattata out: "I change my Pokemon, I can
+  // only change my first Pokemon, the Pikachu". The menu was the side's: POKéMON
+  // always swapped the lead, the partner lost its turn to the swap, and the
+  // partner was only ever offered its moves.
+  type Double = {
+    onMessagesComplete(): void;
+    confirm(): void;
+    goBack(): void;
+    bobChooser(now: number): void;
+    describeForTest(): { choosing?: string | null };
+    mainActions(): readonly { readonly type: string }[];
+    mode: string;
+    selectedCommand: number;
+    choosingSlot: number;
+    partyMessage: string;
+    switchesThisTurn: Map<number, Pokemon>;
+    pendingChoices: readonly unknown[];
+    state: BattleState;
+    displayed: Map<string, Pokemon>;
+    displayedHp: Map<string, number>;
+    sprites: Map<string, ReturnType<typeof spriteStub>>;
+    commandTexts: { text: string; visible: boolean }[];
+  };
+  const doubleFight = (bag = new Bag({ potion: 2 })) => {
+    const pikachu = new Pokemon(getSpeciesById('pikachu')!, 12);
+    const rattata = new Pokemon(getSpeciesById('rattata')!, 10);
+    const pidgey = new Pokemon(PIDGEY, 11);
+    const caterpie = new Pokemon(getSpeciesById('caterpie')!, 9);
+    rattata.currentHp = 14;
+    const harness = createBattleSceneHarness({
+      party: new PokemonParty([pikachu, rattata, pidgey, caterpie]),
+      double: true,
+      bag,
+    });
+    const battle = harness.scene as unknown as Double;
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    harness.dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 10 && battle.mode !== 'main'; step += 1) battle.onMessagesComplete();
+    const choose = (type: string): void => {
+      battle.selectedCommand = battle.mainActions().findIndex((action) => action.type === type);
+      battle.confirm();
+    };
+    const pickRow = (index: number): void => {
+      battle.selectedCommand = index;
+      battle.confirm();
+    };
+    const fight = (): void => {
+      choose('choose-fight');
+      pickRow(0);
+      if (battle.mode === 'target') pickRow(0);
+    };
+    /** Plays the presses that take the turn, reads it through, and answers what it said. */
+    const turn = (presses: () => void): string[] => {
+      const from = harness.dialog.shownMessages.length;
+      presses();
+      for (let step = 0; step < 80 && battle.mode !== 'main' && battle.mode !== 'party'; step += 1) {
+        battle.onMessagesComplete();
+      }
+      return harness.dialog.shownMessages.slice(from);
+    };
+    const prompts = (): string[] =>
+      harness.renderedTexts.map(({ text }) => text).filter((text) => text.startsWith('What will'));
+    return { ...harness, battle, pikachu, rattata, pidgey, caterpie, choose, pickRow, fight, turn, prompts };
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('asks PIKACHU, then RATTATA, each over its own FIGHT, POKéMON and ITEM', () => {
+    const { battle, fight, prompts } = doubleFight();
+
+    expect(battle.mode).toBe('main');
+    expect(prompts().at(-1)).toBe('What will PIKACHU do?');
+    expect(battle.describeForTest().choosing).toBe('Pikachu');
+    fight();
+
+    expect(battle.mode).toBe('main');
+    expect(prompts().at(-1)).toBe('What will RATTATA do?');
+    expect(battle.describeForTest().choosing).toBe('Rattata');
+    expect(battle.mainActions().map((action) => action.type)).toEqual(['choose-fight', 'choose-pokemon', 'choose-item']);
+  });
+
+  it("calls RATTATA back for a POKéMON chosen from RATTATA's menu, and PIKACHU still fights", () => {
+    const { battle, fight, choose, pickRow, turn, pikachu, rattata, pidgey } = doubleFight();
+    fight();
+    choose('choose-pokemon');
+
+    // The team opens on the one being asked about.
+    expect(battle.mode).toBe('party');
+    expect(battle.selectedCommand).toBe(1);
+    const said = turn(() => pickRow(2));
+
+    expect(said.slice(0, 2)).toEqual(['RATTATA, come back!', 'Go! PIDGEY!']);
+    expect(said.some((line) => line.startsWith('Your PIKACHU used'))).toBe(true);
+    expect(battle.state.player.pokemon).toBe(pikachu);
+    expect(battle.state.playerPartner?.pokemon).toBe(pidgey);
+    // RATTATA went back with the HP it had.
+    expect(rattata.currentHp).toBe(14);
+  });
+
+  it('gives RATTATA its own turn when PIKACHU is the one switched', () => {
+    const { battle, fight, choose, pickRow, turn, pidgey, rattata } = doubleFight();
+    choose('choose-pokemon');
+    expect(battle.selectedCommand).toBe(0);
+    pickRow(2);
+
+    // The swap waits for the turn: RATTATA is asked first.
+    expect(battle.mode).toBe('main');
+    expect(battle.choosingSlot).toBe(1);
+    expect(battle.state.player.pokemon.base.id).toBe('pikachu');
+    const said = turn(fight);
+
+    expect(said.slice(0, 2)).toEqual(['PIKACHU, come back!', 'Go! PIDGEY!']);
+    expect(said.some((line) => line.startsWith('Your RATTATA used'))).toBe(true);
+    expect(battle.state.player.pokemon).toBe(pidgey);
+    expect(battle.state.playerPartner?.pokemon).toBe(rattata);
+  });
+
+  it('switches both in one turn, and will not send the same Pokemon out for both', () => {
+    const { battle, choose, pickRow, turn, pidgey, caterpie } = doubleFight();
+    choose('choose-pokemon');
+    pickRow(2);
+    choose('choose-pokemon');
+    pickRow(2);
+
+    // FireRed's gText_PkmnAlreadySelected, and still choosing.
+    expect(battle.mode).toBe('party');
+    expect(battle.partyMessage).toBe('PIDGEY has already been selected.');
+    const said = turn(() => pickRow(3));
+
+    expect(said.slice(0, 4)).toEqual(['PIKACHU, come back!', 'Go! PIDGEY!', 'RATTATA, come back!', 'Go! CATERPIE!']);
+    expect(battle.state.player.pokemon).toBe(pidgey);
+    expect(battle.state.playerPartner?.pokemon).toBe(caterpie);
+  });
+
+  it("takes PIKACHU's answer back on B from RATTATA's menu, and asks PIKACHU again", () => {
+    const { battle, choose, pickRow, fight } = doubleFight();
+    choose('choose-pokemon');
+    pickRow(2);
+    battle.goBack();
+
+    expect(battle.mode).toBe('main');
+    expect(battle.choosingSlot).toBe(0);
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-pokemon');
+    expect(battle.switchesThisTurn.size).toBe(0);
+
+    fight();
+    battle.goBack();
+    expect(battle.choosingSlot).toBe(0);
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-fight');
+    expect(battle.pendingChoices).toEqual([]);
+
+    // B on the first menu has nothing before it.
+    battle.goBack();
+    expect(battle.mode).toBe('main');
+    expect(battle.choosingSlot).toBe(0);
+  });
+
+  it("gives RATTATA the bag from its own menu, and PIKACHU's move is still played", () => {
+    const { battle, fight, choose, pickRow, turn, rattata } = doubleFight();
+    fight();
+    choose('choose-item');
+    pickRow(0);
+    expect(battle.mode).toBe('party');
+    const said = turn(() => pickRow(1));
+
+    expect(said[0]).toMatch(/^RATTATA's HP was restored/);
+    expect(said.some((line) => line.startsWith('Your PIKACHU used'))).toBe(true);
+    expect(said.some((line) => line.includes('come back'))).toBe(false);
+    expect(rattata.currentHp).toBeGreaterThan(14);
+  });
+
+  it('draws the newcomer on the line that sends it out, never before', () => {
+    const { battle, fight, choose, pickRow, rattata, pidgey, dialog } = doubleFight();
+    fight();
+    choose('choose-pokemon');
+    pickRow(2);
+
+    // "RATTATA, come back!" is up: RATTATA is still the one drawn there.
+    expect(dialog.visibleText).toBe('RATTATA, come back!');
+    expect(battle.displayed.get('player1')).toBe(rattata);
+    battle.onMessagesComplete();
+
+    expect(dialog.visibleText).toBe('Go! PIDGEY!');
+    expect(battle.displayed.get('player1')).toBe(pidgey);
+    // As it landed, not as the turn it landed in left it.
+    expect(battle.displayedHp.get('player1')).toBe(pidgey.maxHp);
+  });
+
+  it("keeps PIKACHU's switch when RATTATA chooses a move with no PP, and asks RATTATA again", () => {
+    const { battle, choose, pickRow, rattata, dialog, pikachu } = doubleFight();
+    const spent = new Move(TACKLE);
+    spent.setPp(0);
+    rattata.moves.splice(0, rattata.moves.length, spent, new Move(TAIL_WHIP));
+    battle.state = { ...battle.state, playerPartner: { ...battle.state.playerPartner!, moves: [{ base: TACKLE, pp: 0 }, { base: TAIL_WHIP, pp: 30 }] } };
+    choose('choose-pokemon');
+    pickRow(2);
+    choose('choose-fight');
+    pickRow(0);
+
+    expect(dialog.visibleText).toBe("There's no PP left for this move!");
+    battle.onMessagesComplete();
+    expect(battle.mode).toBe('main');
+    expect(battle.choosingSlot).toBe(1);
+    expect(battle.switchesThisTurn.size).toBe(1);
+    expect(battle.state.player.pokemon).toBe(pikachu);
+  });
+
+  it('fills the slot that emptied when RATTATA faints, says nothing about calling it back, and asks both next turn', () => {
+    const { battle, pikachu, rattata, pidgey, dialog } = doubleFight();
+    const scene = battle as unknown as Double & { prepareForcedReplacement(): void };
+    rattata.currentHp = 0;
+    scene.state = { ...scene.state, playerPartner: { ...scene.state.playerPartner!, currentHp: 0 } };
+    scene.prepareForcedReplacement();
+    scene.mode = 'events';
+    scene.onMessagesComplete();
+
+    expect(scene.mode).toBe('party');
+    // Opened on the first who can go in.
+    expect(scene.selectedCommand).toBe(2);
+    const from = dialog.shownMessages.length;
+    scene.confirm();
+    for (let step = 0; step < 20 && scene.mode !== 'main'; step += 1) scene.onMessagesComplete();
+
+    expect(dialog.shownMessages.slice(from)).toEqual(['Go! PIDGEY!']);
+    expect(scene.state.player.pokemon).toBe(pikachu);
+    expect(scene.state.playerPartner?.pokemon).toBe(pidgey);
+    expect(scene.mode).toBe('main');
+    expect(scene.describeForTest().choosing).toBe('Pikachu');
+  });
+
+  it('bobs the Pokemon being asked about, and only that one, until the turn is taken', () => {
+    const { battle, fight } = doubleFight();
+    fight();
+    const right = battle.sprites.get('player1')!;
+    const left = battle.sprites.get('player0')!;
+    left.setY.mockClear();
+    battle.bobChooser(150);
+
+    expect(right.setY).toHaveBeenCalled();
+    expect(left.setY).not.toHaveBeenCalled();
+    const lifted = right.setY.mock.calls.at(-1)![0] as number;
+    fight();
+    battle.bobChooser(150);
+    // Taken: back on its spot.
+    expect(right.setY.mock.calls.at(-1)![0]).toBe(lifted + 1);
   });
 });
