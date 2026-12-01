@@ -8260,15 +8260,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Where the choice is put, so the chip offers both ways until the player makes it.
       state.caughtAt = { ...this.currentTile };
       // Hurt from the fight, with a hunter coming: the pack's Potion is said first.
-      const pack = this.bag.capacity;
-      this.interrupt([
-        ...firstCatchCaughtLines(
-          pidgey.name,
-          this.nearestExitCue()?.label,
-          pack ? pack.width * pack.height : undefined,
-          this.fieldHealLine(),
-        ),
-      ]);
+      this.interrupt([...firstCatchCaughtLines(pidgey.name, this.nearestExitCue()?.label, this.fieldHealLine())]);
       return true;
     }
     if (this.firstCatchFigure()) {

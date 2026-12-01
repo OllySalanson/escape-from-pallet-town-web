@@ -334,7 +334,7 @@ import { PokemonParty } from '../pokemon';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import { hunterRival, type OrdinaryHunterRival, type OrdinaryRivalId } from '../world/hunters';
 import { roomPeopleSeen } from '../base/roomPeople';
-import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, isPack, itemCountTag, type ItemId, type PackItemId } from '../items/items';
+import { CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID, getItemById, isFoundOnly, isPack, type ItemId, type PackItemId } from '../items/items';
 import { FALLBACK_PACK_ID, STARTING_PACK_ID, bestPackIn, packSquares } from '../items/packs';
 import { COIN_EVERY_MS, COIN_HINT_AFTER_MS, COIN_PLINK_MS, COIN_PRICE, GIFT_FLIGHT_MS, PIT_GIFT_TILE, giftAt, giftLines, giftWaiting, type PitGift } from '../base/pitCoins';
 import { ArenaView } from '../base/arenaView';
@@ -355,7 +355,7 @@ import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
 import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
 import { RunnerWayMarks, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
-import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet } from '../base/heldBreath';
+import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
 import { ARENA_RIM, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
 import {
@@ -3286,19 +3286,25 @@ export class BaseScene extends Phaser.Scene {
     }
     const packId = flow.packItemId;
     const partner = flow.partnerOnRaid;
-    const stack = ({ itemId, quantity }: { readonly itemId: ItemId; readonly quantity: number }): string => `${getItemById(itemId)?.displayName ?? itemId} ${itemCountTag(itemId, quantity)}`;
+    const stack = ({ itemId, quantity }: { readonly itemId: ItemId; readonly quantity: number }): StakeThing => ({
+      name: (getItemById(itemId)?.displayName ?? itemId).toUpperCase(),
+      picture: { icon: itemIconName(itemId) },
+      count: quantity,
+    });
+    const member = ({ pokemon }: StashedPokemon): StakeThing => ({ name: pokemon.name.toUpperCase(), picture: { pokemon: pokemon.base.id }, count: 1 });
+    const biggestFirst = (stacks: readonly { readonly itemId: ItemId; readonly quantity: number }[]) => [...stacks].sort((one, other) => other.quantity - one.quantity);
     return {
       // Never the partner: it has a place of its own beside the container.
-      pokemon: flow.riskedPokemon.map(({ pokemon }) => ({ name: pokemon.name, level: pokemon.level })),
+      pokemon: flow.riskedPokemon.map(({ pokemon }) => ({ name: pokemon.name, level: pokemon.level, species: pokemon.base.id })),
       // Nobody is ever left without a Satchel, so it is no stake.
-      pack: packId === undefined || packId === FALLBACK_PACK_ID ? null : flow.packName,
+      pack: packId === undefined || packId === FALLBACK_PACK_ID ? null : { name: flow.packName, icon: itemIconName(packId) },
       packIsBetter: packId !== undefined && packSquares(packId) > packSquares(STARTING_PACK_ID),
-      items: flow.riskedItems.map(stack),
+      items: biggestFirst(flow.riskedItems).map(stack),
       // Room kept for what might be found is not a thing that is safe yet.
       safe: [
-        ...(partner === undefined ? [] : [`${partner.pokemon.name} (your partner)`]),
-        ...flow.securedPokemon.map(({ pokemon }) => pokemon.name),
-        ...flow.securedItems.filter(({ itemId }) => !isFoundOnly(itemId)).map(stack),
+        ...(partner === undefined ? [] : [member(partner)]),
+        ...flow.securedPokemon.map(member),
+        ...biggestFirst(flow.securedItems.filter(({ itemId }) => !isFoundOnly(itemId))).map(stack),
       ],
     };
   }

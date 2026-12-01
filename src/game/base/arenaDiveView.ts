@@ -6,8 +6,10 @@ import { getWorldCharacterAppearance, worldCharacterIdleFrame } from '../world/c
 import type { HunterRival } from '../world/hunters';
 import { ensureTexture } from './arenaView';
 import { partnerFrame } from './partner';
-import { FIRE_LETTERING, SAFE_LETTERING, stampedWord } from '../ui/stampedLettering';
-import { MOST_WORDS, fitRailStamps, railStampRoom, type RailStamp } from './heldBreath';
+import { FIRE_LETTERING, SAFE_LETTERING, stampedPictures, stampedWord, type StampedPicture } from '../ui/stampedLettering';
+import { fitStakeThings, railStampRoom, type RailStamp, type StakeThing } from './heldBreath';
+import { iconTextureKey } from '../ui/icons';
+import { POKEMON_ICON_TEXTURE, isFigureSpecies, pokemonIconFrames } from '../world/pokemonFigures';
 import type { Rect } from '../ui/labelPlacement';
 
 /**
@@ -41,14 +43,13 @@ const PUFF_POOL = 10;
 
 /** What is going over, stamped over the pit: as big as the screen can hold them all at, from the top down. */
 const STAKE_DEPTH = CLOUD_DEPTH + 1;
-const STAKE_FONTS = ['30px', '20px'] as const;
-/** Three of the big ones fit above the player on the smallest screen, and six of the small. */
-const STAKE_BIG_MOST = 3;
+/** The headings and the counts: AT RISK and SAFE over two rows of pictures fit above the player on the smallest screen. */
+const STAKE_FONT = '20px';
 const STAKE_TOP = 12;
 const STAKE_GAP = 1;
-/** Where a line is stamped to be measured, before the stamp is set. */
-const STAKE_MEASURE = 'arena-stake-measure';
-/** How long a word stands at twice its size as it lands. */
+/** How far down the screen the stamp may reach before its pictures go to their own size: the player stands below. */
+const STAKE_REACH = 0.62;
+/** How long a line stands at twice its size as it lands. */
 const STAKE_POP_MS = 70;
 
 /** Where the player falls on the screen, from its middle, and their partner beside them. Top-left of a frame. */
@@ -144,31 +145,33 @@ export class ArenaDiveView {
   /**
    * Stamps what is at risk, out of sight until it is called for, every line
    * inside the screen and clear of the FEEDBACK tab (`feedbackTab`, in game
-   * pixels, as `feedbackTabOverGame` hands it; `fitRailStamps`,
-   * `railStampRoom`). Hands back how many lines that came to, which is what
-   * goes up a word at a time.
+   * pixels, as `feedbackTabOverGame` hands it; `railStampRoom`): a heading in
+   * words, a row of things as their pictures at twice their size with their
+   * counts, as many of them as fit across (`fitStakeThings`), and the pictures
+   * at their own size if twice it would reach down to the player. Hands back
+   * how many lines that came to, which is what goes up a line at a time.
    */
   public stakesAre(given: readonly RailStamp[], feedbackTab: Rect | null = null): number {
-    const { width } = this.scene.scale;
-    const lettering = (kind: RailStamp['kind'], font: string) => ({
-      fontSize: font,
-      depthPx: 3,
-      ...(kind === 'safe' ? SAFE_LETTERING : FIRE_LETTERING),
-    });
-    const stamp = (stamps: readonly RailStamp[], font: string) =>
-      stamps.map(({ text, kind }, index) => stampedWord(this.scene, `arena-stake-${index}`, text, lettering(kind, font)));
-    const lineHeight = stampedWord(this.scene, STAKE_MEASURE, 'A', lettering('safe', STAKE_FONTS[1])).height;
-    const room = railStampRoom(width, feedbackTab, STAKE_TOP + MOST_WORDS * (lineHeight + STAKE_GAP));
-    const fits = (size: { readonly width: number }) => size.width <= room;
-    let stamps = given;
-    let sizes = stamp(stamps, stamps.length <= STAKE_BIG_MOST ? STAKE_FONTS[0] : STAKE_FONTS[1]);
-    if (!sizes.every(fits)) {
-      stamps = fitRailStamps(given, (text) =>
-        fits(stampedWord(this.scene, STAKE_MEASURE, text, lettering('safe', STAKE_FONTS[1]))),
-      );
-      sizes = stamp(stamps, STAKE_FONTS[1]);
+    const { width, height } = this.scene.scale;
+    const lettering = (kind: RailStamp['kind']) => ({ fontSize: STAKE_FONT, depthPx: 3, ...(kind === 'safe' ? SAFE_LETTERING : FIRE_LETTERING) });
+    const lowest = Math.floor(height * STAKE_REACH);
+    const room = railStampRoom(width, feedbackTab, lowest);
+    const stampAll = (scale: number) =>
+      given.map((stamp, index) => {
+        const key = `arena-stake-${index}`;
+        if (stamp.things === undefined) {
+          return stampedWord(this.scene, key, stamp.text ?? '', lettering(stamp.kind));
+        }
+        const row = (shown: readonly StakeThing[], more: number) =>
+          stampedPictures(this.scene, key, shown.map((thing) => stakePicture(thing, scale)), lettering(stamp.kind), more > 0 ? `+${more}` : undefined);
+        const { shown, more } = fitStakeThings(stamp.things, (each, left) => row(each, left).width <= room);
+        return row(shown, more);
+      });
+    const reach = (sizes: readonly { readonly height: number }[]) => STAKE_TOP + sizes.reduce((total, size) => total + size.height + STAKE_GAP, 0);
+    let sizes = stampAll(2);
+    if (reach(sizes) > lowest) {
+      sizes = stampAll(1);
     }
-    this.scene.textures.remove(STAKE_MEASURE);
     let top = STAKE_TOP;
     this.stakes = sizes.map((size, index) => {
       const image = this.keep(
@@ -181,7 +184,7 @@ export class ArenaDiveView {
       top += size.height + STAKE_GAP;
       return image;
     });
-    return stamps.length;
+    return given.length;
   }
 
   /** So many of the words are up. The newest lands from twice its size, a whole step at a time. */
@@ -307,4 +310,14 @@ export class ArenaDiveView {
   public destroy(): void {
     this.scene.cameras.remove(this.camera);
   }
+}
+
+/** A thing at stake as a stamped picture: its party icon or its item icon, and its count. */
+function stakePicture(thing: StakeThing, scale: number): StampedPicture {
+  const count = thing.count > 1 ? `×${thing.count}` : undefined;
+  const picture = thing.picture;
+  if ('pokemon' in picture && isFigureSpecies(picture.pokemon)) {
+    return { texture: POKEMON_ICON_TEXTURE, frame: pokemonIconFrames(picture.pokemon)[0], scale, count };
+  }
+  return { texture: iconTextureKey('icon' in picture ? picture.icon : 'supply-crate'), scale, count };
 }
