@@ -198,7 +198,16 @@ than the Locker you start with, so every raid you ride it is a raid you could lo
 Between raids you're at The Harbour, your own little base, and it's a place you walk around rather
 than a menu. It's everybody's harbour, too: everyone playing Pallet Town walks the same one, live,
 with the name on their front door over their head, and they see yours. Press T to say hello, ask who fancies a raid or tell somebody their outfit's smashing - a dozen friendly phrases, picked from a list, so nobody can type anything nasty - and the regulars might even answer. Read the sign in your front garden to knock on somebody else's door; if they're in
-and say yes, you're let in to have a nose round for as long as you like (or until they politely see you to the door). Six buildings, four of them kept by people you'll recognise, and each one is a thing you can do:
+and say yes, you're let in to have a nose round for as long as you like (or until they politely see you to the door).
+
+It starts out mostly cloud, mind. The same cloud that hides the unwalked vale at the bottom of the
+pit lies over the town, and only the colosseum and its avenue stand out of it, with a red roof, a
+smoking chimney and two ship's funnels poking up through the top. Every raid you come home from,
+the pit breathes a bank of it back in - it pours up the avenue like a river and down the hole - and
+that bit of town wakes up: the square first, with Joy's and your own front door, then the docks,
+the quay where Oak and Brock live (Oak waits at the rail till then, and isn't shy about it), the
+green, the long pier, the Battle Arena, the Game Corner, and finally the whole bay. Six buildings,
+four of them kept by people you'll recognise, and each one is a thing you can do:
 
 - **The Raid Arena**, a stone colosseum at the top of Fossil Avenue - a red runner up to its
   tunnel between fire bowls and four huge stone statues of the Pokémon Kanto lost to the ages,

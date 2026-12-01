@@ -14,6 +14,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { boardLines } from '../base/labBoard';
 import {
   ballAt,
   ballsLeftFor,
@@ -26,6 +27,7 @@ import {
   OAK_GO_ON,
   OAK_OVER_YOU_GO,
   OAK_THAT_CAN_WAIT,
+  OAK_WAITS_FOR_HIS_LAB,
   oakOpeningLines,
   RAIL_BALLS,
   receivedLine,
@@ -140,12 +142,22 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(handedOver.things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_OVER_YOU_GO]);
     expect(ballsLeftFor('charmander')).toEqual(['bulbasaur', 'squirtle']);
     expect(ballsLeftFor('squirtle')).toEqual(['bulbasaur', 'charmander']);
-    // Every other visit the rail is the rail, and the two are on his table at home.
-    const later = buildRoom(hall, game, new Date(2026, 9, 31));
+    // His lab is under the harbour's cloud, so he waits at the rail with the
+    // two, and once a raid has gone down he reads his board out from there.
+    const waiting = buildRoom(hall, game, new Date(2026, 9, 31));
+    expect(waiting.sprites).toHaveLength(2);
+    expect(waiting.people).toEqual(rail.people);
+    const raided = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
+    const read = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines ?? [];
+    expect(read[0]).toBe(OAK_WAITS_FOR_HIS_LAB);
+    expect(read.slice(1)).toEqual(boardLines(raided));
+    // Once THE QUAY is out of the cloud the rail is the rail, and the two are on his table at home.
+    const woken = { ...raided, raidProgress: { ...raided.raidProgress, cloudEarned: 3, cloudLifted: 3 } };
+    const later = buildRoom(hall, woken, new Date(2026, 9, 31));
     expect(later.sprites).toEqual([]);
     expect(later.people).toBeUndefined();
     expect(later.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x]).toBe(false);
-    const home = buildRoom(lab, game, new Date(2026, 9, 31));
+    const home = buildRoom(lab, woken, new Date(2026, 9, 31));
     expect(home.sprites.filter((sprite) => sprite.y === LAB_TABLE.y)).toHaveLength(2);
   });
 

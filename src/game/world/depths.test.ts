@@ -1,15 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
+  CANOPY_BAND,
   CAPTION_BAND,
   FIGURE_BAND,
   FLOOR_FURNITURE_DEPTH,
+  HARBOUR_CLOUD_DEPTH,
+  HARBOUR_CLOUD_SPILL_DEPTH,
+  HARBOUR_FREEZE_DEPTH,
   MARKER_BAND,
+  RAIN_DEPTH,
   TERRAIN_DEPTH,
   WATCH_SHADING_DEPTH,
   atRow,
 } from './depths';
 import { PLAYER_MARKER_DEPTH } from './characterPresentation';
+import { WASH_DEPTH } from '../base/harbourNight';
 
 /** Maps are at most this tall, so a row offset must never reach the next band. */
 const TALLEST_MAP_ROWS = 64;
@@ -44,6 +50,19 @@ describe('what is drawn over what on the overworld', () => {
 
   it('sorts within a band so the southern object is drawn in front', () => {
     expect(atRow(FIGURE_BAND, 9)).toBeLessThan(atRow(FIGURE_BAND, 10));
+  });
+
+  it('lays the harbour’s cloud over everybody under it, and its edge under everybody beside it', () => {
+    // Over the frozen square's people, crowns and roofs, and over the grey of it.
+    expect(atRow(FIGURE_BAND, TALLEST_MAP_ROWS)).toBeLessThan(HARBOUR_FREEZE_DEPTH);
+    expect(CANOPY_BAND).toBeLessThan(HARBOUR_FREEZE_DEPTH);
+    expect(HARBOUR_FREEZE_DEPTH).toBeLessThan(HARBOUR_CLOUD_DEPTH);
+    // Under the rain and the player's own chevron, so a player at its edge is never lost.
+    expect(HARBOUR_CLOUD_DEPTH).toBeLessThan(RAIN_DEPTH);
+    expect(HARBOUR_CLOUD_DEPTH).toBeLessThan(PLAYER_MARKER_DEPTH);
+    // The edge spilt over open ground: over the night's wash, under every caption and figure.
+    expect(WASH_DEPTH).toBeLessThan(HARBOUR_CLOUD_SPILL_DEPTH);
+    expect(HARBOUR_CLOUD_SPILL_DEPTH).toBeLessThan(CAPTION_BAND);
   });
 
   it('is the only place the overworld names a depth', async () => {

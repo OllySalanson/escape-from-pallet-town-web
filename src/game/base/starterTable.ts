@@ -117,6 +117,10 @@ export const OAK_GO_ON = 'Go on, choose! Walk up to a Poké Ball and press.';
 export const OAK_DONT_GO = 'Hey! Don’t go away yet! Your partner is on the rail.';
 /** Oak at the rail once the partner is handed over, spoken to again. */
 export const OAK_OVER_YOU_GO = 'Go on, over the rail! The vale won’t wait for you.';
+/** Oak at the rail, bringing round a team that came home with nobody standing while Joy's is under the cloud (`SaveManager.reviveWhileTheCenterIsShut`). */
+export const OAK_BROUGHT_THEM_ROUND = 'They gave it everything! Here, let me see to them... There - right as rain.';
+/** Oak at the rail once a raid has gone down, while his lab is still under the harbour's cloud (`harbourCloud.ts`). */
+export const OAK_WAITS_FOR_HIS_LAB = 'My lab’s still under the cloud! I’ll wait here till it turns up. Here’s my board:';
 /** Anything else in the hall, before the one thing that matters. */
 export const OAK_THAT_CAN_WAIT = 'That can wait. Choose your partner first!';
 

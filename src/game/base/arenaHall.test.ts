@@ -56,6 +56,8 @@ import { ARENA_HALL_GROUND, ARENA_HALL_OVER, ARENA_HALL_SHEET } from './generate
 import { BASE_ROOMS, buildRoom, roomNamed } from './rooms';
 import { isAtRim } from './arenaRim';
 import { peekLean, peekWay } from './hallCamera';
+import { CLOUD_BANK_COUNT } from './harbourCloud';
+import { OAK_AT_THE_RAIL } from './starterTable';
 
 const solid = arenaCollision();
 const key = (x: number, y: number): string => `${x},${y}`;
@@ -380,9 +382,14 @@ describe("THE RAID ARENA's great hall", () => {
   });
 
   it('builds as an ordinary room, drawn from a sheet the loader fetches', () => {
-    const built = buildRoom(hall, baseGame());
+    // A town out of the harbour's cloud, so Oak is home in his lab.
+    const built = buildRoom(hall, baseGame({ progress: { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT } }));
     expect(built.pit).toBe(true);
     expect(built.collision).toEqual(solid);
+    // While his lab is under the cloud he waits at the rail, and stands on one tile of it.
+    const waiting = buildRoom(hall, baseGame());
+    const differs = waiting.collision.flatMap((row, y) => row.flatMap((blocked, x) => (blocked === solid[y][x] ? [] : [{ x, y }])));
+    expect(differs).toEqual([OAK_AT_THE_RAIL]);
     expect(built.layers.ground.tiles).toHaveLength(ARENA_HALL_HEIGHT);
     expect(built.layers.ground.tiles[0]).toHaveLength(ARENA_HALL_WIDTH);
     expect(TILE_SOURCES).toContainEqual(ARENA_HALL_SOURCE.source);

@@ -440,6 +440,34 @@ export const SOUND_EFFECTS = {
     // the rubble settling. Noise for the crack, a low fall under it.
     tones: [noise(3200, 0.05, 0.06), noise(1400, 0.12, 0.05, 0.04), sweep(tri(220, 0.18, 0.05, 0.03), 110)],
   },
+  cloudBreath: {
+    // THE RAID ARENA's own big noise, heard out in the harbour.
+    channel: 'hall',
+    moment: "Out in the harbour after a raid come home from: the pit breathes a bank of the town's cloud back in",
+    // The pit's own breath (`pitBreath`), heard from outside and drawing a whole
+    // bank of cloud up the avenue: a long rush of air rising and falling away
+    // over a low rumble under the ground.
+    tones: [
+      noise(500, 0.5, 0.03),
+      noise(800, 0.55, 0.04, 0.35),
+      noise(1100, 0.6, 0.045, 0.75),
+      sweep(noise(1400, 0.65, 0.04, 1.1), 600),
+      sweep(tri(98, 1.75, 0.05), 82),
+    ],
+  },
+  cloudFlash: {
+    channel: 'world',
+    moment: 'A place the cloud has left wakes up: the colour comes back and everybody in it looks round',
+    // A bright climb with a shimmer over it: FireRed's flash of light, and the
+    // morning it lets back in.
+    tones: [
+      sq(784, 0.05, 0.05),
+      sq(1047, 0.05, 0.05, 0.05),
+      sq(1319, 0.05, 0.05, 0.1),
+      sq(1568, 0.14, 0.045, 0.15),
+      noise(6000, 0.3, 0.015, 0.15),
+    ],
+  },
   spin: {
     channel: 'world',
     moment: "An arrow of the Rocket Hideout's floor takes hold and spins the player on",

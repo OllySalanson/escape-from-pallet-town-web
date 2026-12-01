@@ -47,6 +47,7 @@ import {
   ballAt,
   CHOOSING_ROOM,
   OAK_AT_THE_RAIL,
+  OAK_BROUGHT_THEM_ROUND,
   OAK_THAT_CAN_WAIT,
   CHOOSING_HINT,
   OAK_DONT_GO,
@@ -154,6 +155,7 @@ import {
   BASE_ROOMS,
   buildRoom,
   ARENA_STATION_NAMES,
+  oakWaitsAtTheRail,
   roomNamed,
   servesFrom,
   stairArrival,
@@ -175,6 +177,7 @@ import { gardenLines, gardenPokemon, gardenQuestion } from '../base/homeGarden';
 import {
   COURSE_KEEPER_ID,
   HARBOUR_PEOPLE,
+  harbourBeatTiles,
   harbourLifeAt,
   wardenLines,
   PORTER_ID,
@@ -201,7 +204,16 @@ import {
   type CastPlan,
 } from '../world/fishing';
 import { HarbourNight, WASH_DEPTH } from '../base/harbourNight';
-import { lightsAreOn } from '../base/harbourLight';
+import { harbourWash, lightsAreOn } from '../base/harbourLight';
+import {
+  CLOUD_BANK_COUNT,
+  CLOUD_BANKS,
+  cloudBankIndexAt,
+  cloudBanksEarned,
+  cloudBanksLifted,
+  isUnderCloud,
+} from '../base/harbourCloud';
+import { HarbourCloudView } from '../base/harbourCloudView';
 import { HarbourBird } from '../base/harbourBird';
 import { isDawn, windowLight } from '../base/homeClock';
 import { TILE_ANIMATIONS_BY_TILE, animatedTileAt } from '../world/tileAnimation';
@@ -884,6 +896,16 @@ export class BaseScene extends Phaser.Scene {
   private still = false;
   /** THE HARBOUR after dark (`base/harbourNight.ts`), outdoors only. */
   private night: HarbourNight | null = null;
+  /** THE HARBOUR's shut places under the portal's cloud, out in the yard (`base/harbourCloudView.ts`). */
+  private cloud: HarbourCloudView | null = null;
+  /**
+   * How many banks of the cloud are open to walk on (`base/harbourCloud.ts`):
+   * the save's own count, and one more as each breath takes its bank off. Every
+   * bank in a room, where there is no cloud.
+   */
+  private cloudOpen = CLOUD_BANK_COUNT;
+  /** Whether the player has wondered at the cloud yet this visit, with the "?" over their head. */
+  private cloudWondered = false;
   /** The boats on the water, riding the swell (`base/floatingBoats.ts`), outdoors only. */
   private boats: FloatingBoats | null = null;
   /**
@@ -1385,6 +1407,12 @@ export class BaseScene extends Phaser.Scene {
     // it was walked away from (`arena/boutUnderWay.ts`), unless another tab is
     // still fighting it.
     const boutAbandoned = this.saveManager.settleBoutUnderWay((boutId) => boutHeartbeat.liveElsewhere(boutId));
+    // Into THE RAID ARENA's hall with nobody left standing while Joy's Center is
+    // still under the harbour's cloud: Oak brings them round at the rail, as
+    // FireRed brings round a player who whites out (`SaveManager`). Before the
+    // hall reads the team, so its bench has them back on their feet.
+    const revived =
+      data.room === CHOOSING_ROOM && data.choosing !== true && data.visit === undefined && this.saveManager.reviveWhileTheCenterIsShut();
     const loaded = this.saveManager.load() ?? data.savedGame;
     if (!loaded) {
       // A browser with no storage that has also lost the payload: the title
@@ -1473,10 +1501,11 @@ export class BaseScene extends Phaser.Scene {
       const visit = this.visit;
       this.roomBuiltAt = new Date();
       // Oak stands at the rail with the balls while a new game chooses its
-      // partner there, and while he hands it over (`base/starterTable.ts`).
+      // partner there, while he hands it over (`base/starterTable.ts`), and
+      // while his lab is under the harbour's cloud (`base/harbourCloud.ts`).
       const drawn = buildRoom(room, visit ? visit.game : loaded, this.roomBuiltAt, {
         choosing: this.choosing,
-        oakAtTheRail: room.id === CHOOSING_ROOM && (this.choosing || data.chose !== undefined),
+        oakAtTheRail: this.choosing || data.chose !== undefined || oakWaitsAtTheRail(visit ? visit.game : loaded),
       });
       const built = visit
         ? {
@@ -1543,6 +1572,16 @@ export class BaseScene extends Phaser.Scene {
     }
     this.bounds = { width: this.place.width, height: this.place.height };
     this.collision = this.place.collision.map((row) => [...row]);
+    // THE HARBOUR's shut places lie under the portal's cloud, and cloud is not
+    // walked on (`base/harbourCloud.ts`). Anybody who would arrive in it - a
+    // save that stood there before the cloud came in - arrives on the avenue.
+    this.cloudOpen = this.place.room ? CLOUD_BANK_COUNT : cloudBanksLifted(loaded.raidProgress);
+    this.cloudWondered = false;
+    this.shutTheCloud();
+    if (!this.place.room && isUnderCloud(this.currentTile, this.cloudOpen)) {
+      this.currentTile = { ...BASE_SPAWN };
+      this.facing = 'up';
+    }
 
     this.still =
       typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -1608,6 +1647,19 @@ export class BaseScene extends Phaser.Scene {
         beacon: beacon
           ? { x: (beacon.x + BASE_TILESET.props[beacon.name].width / 2) * TILE_SIZE, y: beacon.y * TILE_SIZE + 12 }
           : null,
+      });
+    }
+    // Over every layer of the town, and taking the night's wash as the crowns do.
+    this.cloud?.destroy();
+    this.cloud = null;
+    if (this.tilemap && !this.place.room && this.cloudOpen < CLOUD_BANK_COUNT) {
+      this.cloud = new HarbourCloudView(this, this.cloudOpen, { wash: harbourWash(new Date()), still: this.still });
+      const cloud = this.cloud;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        cloud.destroy();
+        if (this.cloud === cloud) {
+          this.cloud = null;
+        }
       });
     }
     this.drawSprites();
@@ -1791,6 +1843,8 @@ export class BaseScene extends Phaser.Scene {
       this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
     } else if (data.chose) {
       this.handOverPartner(data.chose, [OAK_AT_THE_RAIL]);
+    } else if (revived) {
+      this.say([OAK_BROUGHT_THEM_ROUND], [OAK_AT_THE_RAIL]);
     } else if (abandoned) {
       this.say(abandonedRaidLines(abandoned), []);
     } else if (boutAbandoned) {
@@ -1828,6 +1882,9 @@ export class BaseScene extends Phaser.Scene {
     }
     if (data.placing && !room && !this.visit) {
       this.beginPlacing(data.placing);
+    }
+    if (!room) {
+      this.breatheTheCloudIn();
     }
     // Somebody waving at this player: a hand over them, and a "hi!" to say so.
     harbour()?.link.whenWavedAt(() => audioManager.play('harbourWave'));
@@ -1886,7 +1943,7 @@ export class BaseScene extends Phaser.Scene {
             const saying = talk.saying(figure.id, time);
             return saying ? { ...figure, saying } : figure;
           }),
-        ],
+        ].filter((figure) => !this.underCloud(figure.tile) && !(figure.toward && this.underCloud(figure.toward))),
         this.player,
         this.harbourLife?.standing('person') ?? [],
       );
@@ -1901,6 +1958,11 @@ export class BaseScene extends Phaser.Scene {
       this.rowingBoats?.update(deltaMs);
       this.night?.update(deltaMs);
     }
+    // The square the first breath left grey wakes at the player's first step on it.
+    if (this.cloud?.frozen && cloudBankIndexAt(this.currentTile) === 0) {
+      this.cloud.stepped(this.currentTile);
+    }
+    this.cloud?.update(deltaMs);
     this.settleStarterPreview();
     this.settleHeadMark();
     this.settleOwnWave(deltaMs);
@@ -1916,6 +1978,7 @@ export class BaseScene extends Phaser.Scene {
       deltaMs,
       this.dialogBox.visible ||
         this.boxQuestion !== null ||
+        (this.cloud?.frozen ?? false) ||
         this.leaving ||
         this.namePrompt !== null ||
         this.knockScreen !== null ||
@@ -2172,6 +2235,10 @@ export class BaseScene extends Phaser.Scene {
     this.pushingAgainst = bump.pushingAgainst;
     if (bump.thud) {
       audioManager.play('bump');
+      const into = nextTileFromDirection(this.currentTile, decision.facing);
+      if (this.underCloud(into)) {
+        this.wonderAtTheCloud(into);
+      }
     }
     this.facing = decision.facing;
 
@@ -4745,9 +4812,14 @@ export class BaseScene extends Phaser.Scene {
   private createFigures(): void {
     this.beachBottle = [];
     if (!this.place.room) {
-      this.placeBeachBottle();
-      this.createDayCare();
-      const life = harbourLifeAt(windowLight(new Date()));
+      // Nobody stands under the harbour's cloud, and nothing lies about there.
+      if (!this.underCloud(BEACH_BOTTLE)) {
+        this.placeBeachBottle();
+      }
+      if (!this.underCloud(DAY_CARE_KEEPER.position)) {
+        this.createDayCare();
+      }
+      const life = this.harbourLifeOutOfTheCloud();
       this.harbourLife = new HarbourLifeFigures(this, life);
       this.markHarbourGivers(life);
       this.plantGarden();
@@ -4963,7 +5035,8 @@ export class BaseScene extends Phaser.Scene {
       this.createRoomCaptions(built);
       return;
     }
-    for (const door of BASE_DOORS) {
+    // Nothing under the harbour's cloud is named: it is cloud.
+    for (const door of BASE_DOORS.filter((each) => !this.underCloud(each.tiles[0]))) {
       /*
        * Seated against the whole building, so it stands over its roof or under
        * its front and never on it. It used to be seated against the building's
@@ -4996,7 +5069,7 @@ export class BaseScene extends Phaser.Scene {
         }),
       );
     }
-    this.worldLabels.push(
+    if (!this.underCloud(DAY_CARE_KEEPER.position)) this.worldLabels.push(
       new WorldLabel(this, {
         subject: figureRect(DAY_CARE_KEEPER.position),
         text: `${DAY_CARE_KEEPER.name}\n${dayCareStatusLine(
@@ -5019,7 +5092,7 @@ export class BaseScene extends Phaser.Scene {
         }),
       );
     }
-    for (const landmark of HARBOUR_LANDMARKS) {
+    for (const landmark of HARBOUR_LANDMARKS.filter((each) => !this.underCloud(each.at))) {
       this.worldLabels.push(
         new WorldLabel(this, {
           subject: propsRect(landmark.props),
@@ -5030,7 +5103,7 @@ export class BaseScene extends Phaser.Scene {
         }),
       );
     }
-    for (const fixture of this.fixtures) {
+    for (const fixture of this.fixtures.filter((each) => !this.underCloud(each.at))) {
       this.worldLabels.push(
         new WorldLabel(this, {
           subject: propsRect(fixture.props),
@@ -5745,6 +5818,138 @@ export class BaseScene extends Phaser.Scene {
   // -- walking ---------------------------------------------------------------
 
   /** Whether a tile can be walked onto: the map, and whoever is standing on it. */
+  /** Marks every tile still under the harbour's cloud as not to be walked on (`base/harbourCloud.ts`). */
+  private shutTheCloud(): void {
+    if (this.place.room || this.cloudOpen >= CLOUD_BANK_COUNT) {
+      return;
+    }
+    for (let y = 0; y < this.collision.length; y += 1) {
+      for (let x = 0; x < this.collision[y].length; x += 1) {
+        if (isUnderCloud({ x, y }, this.cloudOpen)) {
+          this.collision[y][x] = true;
+        }
+      }
+    }
+  }
+
+  /** Whether a tile of the yard is under the harbour's cloud, where nobody is seen. */
+  private underCloud(tile: GridPosition): boolean {
+    return !this.place.room && isUnderCloud(tile, this.cloudOpen);
+  }
+
+  /**
+   * Out in the harbour after a raid come home from: the pit breathes in the
+   * banks of cloud the save has earned and the player has not watched go
+   * (`base/harbourCloudView.ts`). Written down as lifted before it is shown, so
+   * a reload part way through never plays it twice.
+   */
+  private breatheTheCloudIn(): void {
+    const cloud = this.cloud;
+    if (!cloud || this.visit) {
+      return;
+    }
+    const progress = this.savedGame.raidProgress;
+    const earned = cloudBanksEarned(progress);
+    const lifted = cloudBanksLifted(progress);
+    if (earned <= lifted || !this.saveManager.recordCloudLifted(earned)) {
+      return;
+    }
+    this.savedGame = this.saveManager.load() ?? this.savedGame;
+    const banks = Array.from({ length: earned - lifted }, (_, index) => lifted + index);
+    this.time.delayedCall(this.still ? 0 : 700, () => {
+      if (this.cloud !== cloud) {
+        return;
+      }
+      audioManager.play('cloudBreath');
+      if (!this.still) {
+        this.cameras.main.shake(900, 0.0025);
+      }
+      cloud.breathe(banks, {
+        opened: (opened) => this.openTheCloud(Math.max(...opened) + 1),
+        awake: (woken) => this.wakeTheCloudedPlace(woken),
+      });
+    });
+  }
+
+  /**
+   * The breath has taken these banks' cloud off: their ground is walked on, and
+   * whoever lives there, their captions and the builds standing there are back.
+   * On the first breath they stand still in the grey until the flash.
+   */
+  private openTheCloud(open: number): void {
+    this.cloudOpen = Math.max(this.cloudOpen, open);
+    this.collision = this.place.collision.map((row) => [...row]);
+    this.shutTheCloud();
+    this.harbourLife?.destroy();
+    this.harbourMarks.forEach((mark) => mark.destroy());
+    this.harbourMarks.clear();
+    const life = this.harbourLifeOutOfTheCloud();
+    this.harbourLife = new HarbourLifeFigures(this, life);
+    this.markHarbourGivers(life);
+    this.garden?.destroy();
+    this.plantGarden();
+    if (!this.figures.has(DAY_CARE_KEEPER.id) && !this.underCloud(DAY_CARE_KEEPER.position)) {
+      this.createDayCare();
+    }
+    if (this.beachBottle.length === 0 && !this.underCloud(BEACH_BOTTLE)) {
+      this.placeBeachBottle();
+    }
+    this.worldLabels.forEach((label) => label.destroy());
+    this.worldLabels = [];
+    this.createCaptions();
+  }
+
+  /** The place has woken: its name goes up, everybody in it looks round, and it rings. */
+  private wakeTheCloudedPlace(banks: readonly number[]): void {
+    const last = banks[banks.length - 1];
+    this.placeSign?.show(CLOUD_BANKS[last].name);
+    audioManager.play('cloudFlash');
+    for (const figure of this.harbourLifeOutOfTheCloud()) {
+      const home = harbourBeatTiles(figure)[0];
+      const bank = home ? cloudBankIndexAt(home) : null;
+      if (figure.kind !== 'person' || bank === null || !banks.includes(bank) || this.harbourMarks.has(figure.id)) {
+        continue;
+      }
+      const mark = drawEmoteBubble(this, 'exclaim');
+      this.harbourMarks.set(figure.id, mark);
+      this.time.delayedCall(1_100, () => {
+        if (this.harbourMarks.get(figure.id) === mark) {
+          mark.destroy();
+          this.harbourMarks.delete(figure.id);
+        }
+      });
+    }
+    this.placeHarbourMarks();
+  }
+
+  /** The harbour's people, but nobody whose beat is still under the cloud. */
+  private harbourLifeOutOfTheCloud(): ReturnType<typeof harbourLifeAt> {
+    return harbourLifeAt(windowLight(new Date())).filter((figure) => !harbourBeatTiles(figure).some((tile) => this.underCloud(tile)));
+  }
+
+  /**
+   * Walking into the cloud: it gives a little, and the first time, the player
+   * wonders what is in there. Nothing says it is shut.
+   */
+  private wonderAtTheCloud(tile: GridPosition): void {
+    this.cloud?.bumped(tile);
+    if (this.cloudWondered || this.still) {
+      return;
+    }
+    this.cloudWondered = true;
+    const bubble = drawEmoteBubble(this, 'question');
+    const place = (): void => {
+      bubble.setPosition(Math.round(this.player.x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2), Math.round(this.player.y - BUBBLE_HEIGHT + 2));
+    };
+    place();
+    const follow = (): void => place();
+    this.events.on(Phaser.Scenes.Events.POST_UPDATE, follow);
+    this.time.delayedCall(1_200, () => {
+      this.events.off(Phaser.Scenes.Events.POST_UPDATE, follow);
+      bubble.destroy();
+    });
+  }
+
   public isBlocked(tile: GridPosition): boolean {
     const keeper = this.place.room ? this.place.room.room.keeper?.position : DAY_CARE_KEEPER.position;
     return (
@@ -6336,6 +6541,12 @@ export class BaseScene extends Phaser.Scene {
       // room service to ask: the board is read as any thing is.
       if (thing?.opens === 'friend' && friendRoomsOffered() && !this.visit) {
         this.askAtTheFriendBoard(room);
+        return;
+      }
+      // Somebody standing at the rail is spoken to before the rail is looked
+      // over: Oak beside the runner answered with the jump's question.
+      if (thing?.lines && this.place.room?.people?.some((person) => sameTile(person.tile, target))) {
+        this.say(thing.lines, [target]);
         return;
       }
       // Anywhere on the rim, whichever way along it the player happens to be
@@ -7838,10 +8049,18 @@ export class BaseScene extends Phaser.Scene {
    */
   public takeStarterForDriver(starter: string): boolean {
     const chosen = STARTER_SPECIES.find(({ id }) => id === starter)?.id;
-    const savedGame = this.ready && this.choosing && chosen ? startNewGame(this.saveManager, chosen) : null;
-    if (!savedGame) {
+    const started = this.ready && this.choosing && chosen ? startNewGame(this.saveManager, chosen) : null;
+    if (!started) {
       return false;
     }
+    // A driver goes to the harbour's doors to measure what is behind them, so
+    // its game starts with the cloud gone (`base/harbourCloud.ts`); a check of
+    // the cloud itself seeds a save that has it.
+    const savedGame = {
+      ...started,
+      raidProgress: { ...started.raidProgress, cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT },
+    };
+    this.saveManager.save(savedGame);
     this.ready = false;
     this.scene.start('base', { savedGame });
     return true;

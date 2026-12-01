@@ -73,6 +73,8 @@ import { pokemonIconFrames, pokemonSoleDrop } from '../../src/game/world/pokemon
 import { CHART_PIECES } from '../../src/game/treasure/treasureMap';
 import { harbourBeatTiles, harbourLifeAt, onLand } from '../../src/game/base/harbourLife';
 import { DAY_CARE_KEEPER } from '../../src/game/base/dayCarePen';
+import { CLOUD_BANKS } from '../../src/game/base/harbourCloud';
+import { cloudGrid, paintCloudBank } from '../../src/game/base/harbourCloudPaint';
 
 const args = process.argv.slice(2).filter((value) => value !== '--');
 const flags = new Set(args.filter((value) => value.startsWith('--')));
@@ -351,6 +353,26 @@ if (room && drawnRoom) {
 }
 drawLayer(place.layers.canopy);
 drawLayer(place.layers.brim);
+
+// `--cloud=N` is THE HARBOUR under the portal's cloud once N banks have lifted
+// (`base/harbourCloud.ts`): 0 is a new game, 8 none left. Over everything, as
+// the game draws it.
+const cloud = option('cloud');
+if (cloud !== undefined && !room) {
+  const lifted = Number(cloud);
+  const grid = cloudGrid(lifted);
+  CLOUD_BANKS.forEach((_bank, index) => {
+    const picture = paintCloudBank(index, lifted, grid);
+    if (!picture) return;
+    for (let y = 0; y < picture.height; y += 1) {
+      for (let x = 0; x < picture.width; x += 1) {
+        const at = (y * picture.width + x) * 4;
+        const alpha = picture.data[at + 3];
+        if (alpha > 0) plot(image, picture.x + x, picture.y + y, [picture.data[at], picture.data[at + 1], picture.data[at + 2]], alpha);
+      }
+    }
+  });
+}
 
 if (flags.has('--collision')) {
   for (let y = 0; y < place.height; y += 1) {

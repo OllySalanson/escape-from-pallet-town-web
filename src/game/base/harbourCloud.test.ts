@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import type { GridPosition } from '../movement/gridMovement';
+import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
+import { BASE_DOORS, doorNamed } from './doors';
+import {
+  CLOUD_BANK_COUNT,
+  CLOUD_BANKS,
+  CLOUD_ISLAND,
+  CLOUD_TEASES,
+  CLOUD_TOP_ROW,
+  cloudBankIndex,
+  cloudBankIndexAt,
+  cloudBanksEarned,
+  cloudBanksLifted,
+  earnCloudBank,
+  isUnderCloud,
+  onCloudIsland,
+  teasesShowing,
+  type CloudBankId,
+} from './harbourCloud';
+
+const STEPS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+const everyTile = (): GridPosition[] =>
+  Array.from({ length: BASE_MAP_HEIGHT }, (_, y) => Array.from({ length: BASE_MAP_WIDTH }, (_, x) => ({ x, y }))).flat();
+
+/** Every walkable tile a walker gets to from where a visit starts, with the cloud of `lifted` banks in the way. */
+function reached(collision: readonly (readonly boolean[])[], lifted: number): Set<string> {
+  const key = (x: number, y: number): string => `${x},${y}`;
+  const open = (x: number, y: number): boolean =>
+    x >= 0 && y >= 0 && y < collision.length && x < collision[0].length && !collision[y][x] && !isUnderCloud({ x, y }, lifted);
+  const seen = new Set([key(BASE_SPAWN.x, BASE_SPAWN.y)]);
+  const queue: [number, number][] = [[BASE_SPAWN.x, BASE_SPAWN.y]];
+  for (let index = 0; index < queue.length; index += 1) {
+    const [x, y] = queue[index];
+    for (const [dx, dy] of STEPS) {
+      if (open(x + dx, y + dy) && !seen.has(key(x + dx, y + dy))) {
+        seen.add(key(x + dx, y + dy));
+        queue.push([x + dx, y + dy]);
+      }
+    }
+  }
+  return seen;
+}
+
+describe('THE HARBOUR under the portal’s cloud', () => {
+  it('lies over the whole town below the wood, bank by bank, and nowhere twice', () => {
+    const wrong: string[] = [];
+    for (const tile of everyTile()) {
+      const banks = CLOUD_BANKS.filter((bank) => bank.areas.some((rect) => tile.x >= rect.x && tile.x < rect.x + rect.width && tile.y >= rect.y && tile.y < rect.y + rect.height));
+      const island = onCloudIsland(tile);
+      if (tile.y >= CLOUD_TOP_ROW && !island && banks.length !== 1) wrong.push(`${tile.x},${tile.y}: ${banks.length} banks`);
+      if (island && banks.length > 0 && !CLOUD_ISLAND.some(() => true)) wrong.push(`${tile.x},${tile.y}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('leaves the colosseum, its statues and the avenue standing out of it, and every walkable tile above the town is on that island', () => {
+    const map = getBaseMap();
+    expect(onCloudIsland(BASE_SPAWN)).toBe(true);
+    for (const tile of doorNamed('raid-arena')!.tiles) expect(onCloudIsland(tile)).toBe(true);
+    const loose = everyTile().filter((tile) => tile.y < CLOUD_TOP_ROW && !map.collision[tile.y][tile.x] && !onCloudIsland(tile));
+    expect(loose).toEqual([]);
+  });
+
+  it('opens each door with the place it is in, the way in and the step out together', () => {
+    const expected: Readonly<Record<string, CloudBankId | null>> = {
+      'raid-arena': null,
+      'pokemon-centre': 'square',
+      bolthole: 'square',
+      boutique: 'docks',
+      'oaks-lab': 'quay',
+      'brocks-workshop': 'quay',
+      'bills-cottage': 'quay',
+      'great-library': 'green',
+      'battle-arena': 'battle-arena',
+      'game-corner': 'game-corner',
+      'prize-window': 'game-corner',
+    };
+    for (const door of BASE_DOORS) {
+      const banks = [...door.tiles, door.returnTo].map((tile) => cloudBankIndexAt(tile));
+      expect(new Set(banks).size, door.id).toBe(1);
+      const want = expected[door.id];
+      expect(banks[0], door.id).toBe(want === null || want === undefined ? null : cloudBankIndex(want));
+    }
+  });
+
+  it('opens home with its own door step and the path in front of it, so no patch is left on the way out', () => {
+    const home = doorNamed('bolthole')!;
+    const square = cloudBankIndex('square');
+    expect(cloudBankIndexAt(home.returnTo)).toBe(square);
+    for (let y = home.returnTo.y; y <= 37; y += 1) {
+      for (let x = 35; x <= 43; x += 1) expect(cloudBankIndexAt({ x, y }), `${x},${y}`).toBe(square);
+    }
+  });
+
+  it('wakes the Battle Arena alone sixth, the Game Corner seventh and the rest of the bay last', () => {
+    expect(CLOUD_BANKS.map((bank) => bank.id)).toEqual([
+      'square',
+      'docks',
+      'quay',
+      'green',
+      'long-pier',
+      'battle-arena',
+      'game-corner',
+      'promenade',
+    ]);
+    expect(cloudBankIndexAt(doorNamed('battle-arena')!.tiles[0])).toBe(5);
+    expect(cloudBankIndexAt(doorNamed('game-corner')!.tiles[0])).toBe(6);
+    // THE POINT's telescope, the pleasure pier and the beach are the last.
+    for (const tile of [{ x: 120, y: 38 }, { x: 85, y: 50 }, { x: 70, y: 44 }]) expect(cloudBankIndexAt(tile)).toBe(7);
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('never cuts off ground it has left open, with %i banks lifted', (lifted) => {
+    for (const map of [getBaseMap(), getBaseMapWithEveryPlace()]) {
+      const everywhere = reached(map.collision, CLOUD_BANK_COUNT);
+      const now = reached(map.collision, lifted);
+      const stranded = [...everywhere].filter((key) => {
+        const [x, y] = key.split(',').map(Number);
+        return !isUnderCloud({ x, y }, lifted) && !now.has(key);
+      });
+      expect(stranded).toEqual([]);
+      for (const door of BASE_DOORS) {
+        if (!isUnderCloud(door.returnTo, lifted)) expect(now.has(`${door.returnTo.x},${door.returnTo.y}`), door.id).toBe(true);
+      }
+    }
+  });
+
+  it('pokes something of every place up through it until it lifts, and nothing after', () => {
+    for (const tease of CLOUD_TEASES) {
+      const bank = cloudBankIndex(tease.bank);
+      expect(bank).toBeGreaterThanOrEqual(0);
+      const tiles = tease.rect
+        ? [{ x: tease.rect.x, y: tease.rect.y }, { x: tease.rect.x + tease.rect.width - 1, y: tease.rect.y + tease.rect.height - 1 }]
+        : [{ x: Math.floor(tease.at!.x), y: Math.floor(tease.at!.y) }];
+      for (const tile of tiles) expect(cloudBankIndexAt(tile), `${tease.kind} ${tile.x},${tile.y}`).toBe(bank);
+    }
+    expect(teasesShowing(0)).toHaveLength(CLOUD_TEASES.length);
+    expect(teasesShowing(1).some((tease) => tease.bank === 'square')).toBe(false);
+    expect(teasesShowing(CLOUD_BANK_COUNT)).toEqual([]);
+  });
+});
+
+describe('a save’s cloud', () => {
+  it('is none at all for a save written before the cloud came in, so its town starts again under it', () => {
+    expect(cloudBanksEarned({})).toBe(0);
+    expect(cloudBanksLifted({})).toBe(0);
+  });
+
+  it('earns a bank for each raid come home from, up to the last', () => {
+    let progress: { cloudEarned?: number } = {};
+    for (let raid = 0; raid < CLOUD_BANK_COUNT + 3; raid += 1) progress = earnCloudBank(progress);
+    expect(cloudBanksEarned(progress)).toBe(CLOUD_BANK_COUNT);
+  });
+
+  it('never has more watched lifting than earned, nor a bank that is not whole', () => {
+    expect(cloudBanksLifted({ cloudEarned: 2, cloudLifted: 5 })).toBe(2);
+    expect(cloudBanksEarned({ cloudEarned: 2.5 })).toBe(0);
+    expect(cloudBanksEarned({ cloudEarned: 40 })).toBe(CLOUD_BANK_COUNT);
+    expect(cloudBanksLifted({ cloudEarned: 3, cloudLifted: -1 })).toBe(0);
+  });
+});
