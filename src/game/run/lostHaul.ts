@@ -1,0 +1,131 @@
+import type { GridPosition } from '../movement/gridMovement';
+import { ITEMS, type ItemId } from '../items/items';
+import { bagAsPoi, bagIdFor, type BagPiece, type TrainerBag } from '../world/trainerBags';
+import type { WorldPoi } from '../world/pois';
+import type { WorldMapId } from '../worldMap';
+
+/**
+ * A lost haul is kept one raid (the first-hour plan Olly picked on 30 Nov 2026:
+ * after a raid lost, "the rod and the PIDGEY glow in the pit where Sam fell ...
+ * 'The cloud keeps them one raid. Then they're gone.'", and in the next raid
+ * "Sam snatches everything back").
+ *
+ * What a lost raid had found - the things it was carrying home that it did not
+ * bring, and the Pokemon it caught - is written down as it is lost, with where
+ * the player fell (`SaveManager.settleWipe`). The very next raid takes it
+ * (`SaveManager.takeLostHaul`): if that raid goes down on the same map, it lies
+ * where they fell, a bag of their own things searched like a beaten trainer's,
+ * and its Pokemon are waiting beside it. Found or not, it was that raid's, and
+ * it is gone with it. What the raid brought from the vault is lost as a wipe
+ * always loses it: the haul is what was found, not the kit.
+ */
+export interface LostHaul {
+  readonly mapId: WorldMapId;
+  /** Where the player fell: the fight's tile, or where they stood as the clock ran out. */
+  readonly position: GridPosition;
+  /** What the raid had found and was carrying, never what it was packed with. */
+  readonly items: readonly { readonly itemId: ItemId; readonly quantity: number }[];
+  /** The Pokemon it was bringing home, as the save keeps them (`serializePokemon`). */
+  readonly pokemon: readonly unknown[];
+}
+
+/** The bag the haul lies in, a cache like a beaten trainer's (`world/trainerBags.ts`). */
+export const LOST_HAUL_BAG_ID = bagIdFor('lost-haul');
+/** What it is called where it lies. */
+export const LOST_HAUL_LABEL = 'YOUR THINGS';
+
+/**
+ * The haul a lost raid leaves: every item it was carrying beyond what it
+ * packed (`carried` less `brought`, never below none), and the Pokemon it was
+ * bringing home. Undefined when there is nothing of the kind, so a raid lost
+ * empty-handed leaves nothing behind.
+ */
+export function lostHaulOf(
+  mapId: WorldMapId,
+  position: GridPosition,
+  carried: readonly { readonly itemId: string; readonly quantity: number }[],
+  brought: readonly { readonly itemId: string; readonly quantity: number }[],
+  pokemon: readonly unknown[],
+): LostHaul | undefined {
+  const packed = new Map<string, number>();
+  for (const { itemId, quantity } of brought) {
+    packed.set(itemId, (packed.get(itemId) ?? 0) + quantity);
+  }
+  const found = new Map<string, number>();
+  for (const { itemId, quantity } of carried) {
+    found.set(itemId, (found.get(itemId) ?? 0) + quantity);
+  }
+  const items = [...found]
+    .map(([itemId, quantity]) => ({ itemId, quantity: quantity - (packed.get(itemId) ?? 0) }))
+    .filter((piece): piece is { itemId: ItemId; quantity: number } => piece.quantity > 0 && piece.itemId in ITEMS);
+  if (items.length === 0 && pokemon.length === 0) {
+    return undefined;
+  }
+  return { mapId, position: { x: position.x, y: position.y }, items, pokemon: [...pokemon] };
+}
+
+/**
+ * The bag the haul lies in on its map, on the tile it is given - the one it
+ * fell on, or the nearest a bag can lie on (`WorldScene.bagRestingTile`). Its
+ * Pokemon are not in it: they are waiting beside it, and come back as it is
+ * opened (`WorldScene.beginSearch`).
+ */
+export function lostHaulBag(haul: LostHaul, position: GridPosition): TrainerBag {
+  const reward: BagPiece[] = haul.items.map(({ itemId, quantity }) => ({ itemId, quantity }));
+  return { id: LOST_HAUL_BAG_ID, mapId: haul.mapId, position: { x: position.x, y: position.y }, label: LOST_HAUL_LABEL, reward, best: 'basic' };
+}
+
+/** The haul's bag as the cache it is searched as, said to be the player's own. */
+export function lostHaulPoi(bag: TrainerBag): WorldPoi {
+  return { ...bagAsPoi(bag), description: 'Your things, where you fell last raid. The cloud keeps them one raid.' };
+}
+
+/** What the rim says of the haul glowing in the pit, in capitals as every mark's line is. */
+export const LOST_HAUL_PIT_LINE = 'YOUR THINGS: THE CLOUD KEEPS THEM ONE RAID';
+
+/** What is said as a Pokemon the last raid lost comes back. */
+export function waitingLine(name: string): string {
+  return `${name} was waiting by your things!`;
+}
+
+/**
+ * A haul as a save holds it, or undefined for anything that is not one: a map
+ * id and a whole tile, items the game still knows with whole positive counts,
+ * and the Pokemon as they were written (each is read back by
+ * `deserializePokemon` as it comes home, which drops one it cannot read).
+ */
+export function readLostHaul(value: unknown): LostHaul | undefined {
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+  const raw = value as { mapId?: unknown; position?: unknown; items?: unknown; pokemon?: unknown };
+  const position = raw.position as { x?: unknown; y?: unknown } | undefined;
+  if (
+    typeof raw.mapId !== 'string' ||
+    typeof position !== 'object' ||
+    position === null ||
+    !Number.isInteger(position.x) ||
+    !Number.isInteger(position.y)
+  ) {
+    return undefined;
+  }
+  const items = (Array.isArray(raw.items) ? raw.items : []).filter(
+    (piece): piece is { itemId: ItemId; quantity: number } =>
+      typeof piece === 'object' &&
+      piece !== null &&
+      typeof (piece as { itemId?: unknown }).itemId === 'string' &&
+      (piece as { itemId: string }).itemId in ITEMS &&
+      Number.isInteger((piece as { quantity?: unknown }).quantity) &&
+      (piece as { quantity: number }).quantity > 0,
+  );
+  const pokemon = Array.isArray(raw.pokemon) ? raw.pokemon : [];
+  if (items.length === 0 && pokemon.length === 0) {
+    return undefined;
+  }
+  return {
+    mapId: raw.mapId as WorldMapId,
+    position: { x: position.x as number, y: position.y as number },
+    items: items.map(({ itemId, quantity }) => ({ itemId, quantity })),
+    pokemon,
+  };
+}

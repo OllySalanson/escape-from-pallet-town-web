@@ -1,0 +1,244 @@
+// A lost haul kept one raid (`src/game/run/lostHaul.ts`), played as a player
+// meets it: a first raid with Joy's medicine bag in hand and the team on 1 HP,
+// the bag picked up, the raid lost to the first raid's hunter, the haul in the
+// save where the player fell and glowing in the pit, the next raid jumped into
+// from the hall with the bag of the player's own things lying where they fell
+// and nothing laid twice, and the medicine bag taken back out of it. Fails on
+// any of it, with a picture of each.
+//
+//   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--port=N]
+import { mkdirSync } from 'node:fs';
+import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
+import { GAME, SAVE_KEY, deploy, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
+
+const args = process.argv.slice(2);
+const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
+const port = args.find((arg) => arg.startsWith('--port='))?.slice('--port='.length);
+if (!base || !outDir) {
+  throw new Error('usage: lostHaul.mjs <test-mode build url> <out dir> [--port=N]');
+}
+mkdirSync(outDir, { recursive: true });
+const url = new URL(base);
+url.searchParams.set('testmode', 'pixels');
+const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const WORLD = `${GAME}.scene.getScene('world')`;
+const DESCRIBE = `${GAME}.describe()`;
+const HAUL_BAG = 'bag:lost-haul';
+const page = await browser.openPage('about:blank');
+const failures = [];
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) failures.push(what);
+};
+try {
+  const wait = (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / 100))})`);
+  const until = async (expression, what = expression) => {
+    for (let i = 0; i < 400; i += 1) {
+      if (await page.evaluate(expression)) return;
+      await wait(100);
+    }
+    throw new Error(`never saw ${what}`);
+  };
+  const press = async (code) => {
+    await page.keyDown(code);
+    await wait(60);
+    await page.keyUp(code);
+  };
+  const click = async (text) => {
+    await until(
+      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+      `button "${text}"`,
+    );
+    await wait(350);
+  };
+  const shot = async (name) => {
+    await page.screenshot(`${outDir}/${name}.png`);
+    console.log(`     ${outDir}/${name}.png`);
+  };
+  const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`);
+  const readThrough = async () => {
+    for (let i = 0; i < 60; i += 1) {
+      const busy = await page.evaluate(`(() => { const w = ${DESCRIBE}.scene.world; return Boolean(w && (w.dialogue || w.choice || w.busy)); })()`);
+      if (!busy) return;
+      await press('Space');
+      await wait(300);
+    }
+  };
+  /** Walks to a tile over the scene's own collision, stepping on to it. */
+  const stepTo = async (target) => {
+    const plan = await page.evaluate(`(() => {
+      const w = ${WORLD}; const from = w.currentTile; const t = ${JSON.stringify(target)};
+      const key = (p) => p.x + ',' + p.y; const ways = [['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0]];
+      const seen = new Map([[key(from), null]]); const queue = [from];
+      while (queue.length) { const at = queue.shift();
+        if (at.x === t.x && at.y === t.y) { const path = []; let k = key(at); while (seen.get(k)) { const [c, p] = seen.get(k); path.unshift(c); k = p; } return path; }
+        for (const [code, dx, dy] of ways) { const n = { x: at.x + dx, y: at.y + dy }; if (seen.has(key(n)) || (w.isBlocked(n) && !(n.x === t.x && n.y === t.y))) continue; seen.set(key(n), [code, key(at)]); queue.push(n); } }
+      return null; })()`);
+    if (!plan) throw new Error(`no way to ${JSON.stringify(target)}`);
+    for (const code of plan) {
+      await press(code);
+      await wait(260);
+      if (await page.evaluate(`Boolean(${DESCRIBE}.scene.world?.dialogue)`)) await readThrough();
+      if (await page.evaluate(`${GAME}.scene.isActive('battle')`)) throw new Error('a fight on the way');
+    }
+  };
+
+  // --- 1. The first raid: pick it up, then go down -------------------------
+  await page.send('Page.navigate', { url: url.toString() });
+  await deploy(page, url.toString(), { press, click, until, wait, paused: true, errands: ['medicine-bag'], hp: 1 });
+  await until(sceneIs('world'), 'the raid');
+  await wait(1500);
+  await readThrough();
+  const thing = await page.evaluate(`(() => { const l = ${WORLD}.lootForCurrentMap().find((each) => each.itemId === 'medicine-bag'); return l ? { x: l.position.x, y: l.position.y } : null; })()`);
+  check(thing !== null, "Joy's medicine bag lies in the raid");
+  await stepTo(thing);
+  await wait(300);
+  await readThrough();
+  check(await page.evaluate(`${WORLD}.bag.count('medicine-bag') === 1`), 'it is picked up');
+  // Standing there, the raid is lost one way or the other: the first raid's
+  // hunter catches the team on 1 HP, or the clock runs out and its enrage
+  // does. A fight can be over between one look and the next.
+  const resultUp = `Boolean(document.querySelector('[data-continue]'))`;
+  const fellAt = await page.evaluate(`${WORLD}.currentTile`);
+  let fought = false;
+  for (let i = 0; i < 160 && !(await page.evaluate(resultUp)); i += 1) {
+    if (await page.evaluate(`${GAME}.scene.isActive('battle')`)) {
+      fought = true;
+      await press('Space');
+      await wait(400);
+      continue;
+    }
+    if (await page.evaluate(`Boolean(${DESCRIBE}.scene.world?.dialogue)`)) {
+      await press('Space');
+    }
+    await wait(5000);
+  }
+  console.log(`     lost ${fought ? 'in a fight' : 'to the clock'}`);
+  // A defeat holds each of its beats for a key.
+  for (let i = 0; i < 40 && !(await page.evaluate(resultUp)); i += 1) {
+    await press('Space');
+    await wait(500);
+  }
+  check(await page.evaluate(resultUp), 'the raid is lost, and the result is up');
+  const lost = (await saved()).lostHaul;
+  console.log('     the haul:', JSON.stringify(lost));
+  check(
+    lost?.items?.some((piece) => piece.itemId === 'medicine-bag') && Math.abs(lost.position.x - fellAt.x) + Math.abs(lost.position.y - fellAt.y) <= 1,
+    'what it found waits where the player fell',
+  );
+  check(!(lost?.items ?? []).some((piece) => piece.itemId === 'potion' || piece.itemId === 'poke-ball'), 'and nothing it was packed with');
+  await shot('1-result');
+
+  // --- 2. Home: the pit ------------------------------------------------------
+  await page.evaluate(`document.querySelector('[data-continue]').click()`);
+  await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the hall');
+  await wait(1500);
+  await readThrough();
+  check((await saved()).lostHaul?.items?.length > 0, 'home, it is still waiting');
+  // At the rail, looking down into the pit: the sparkle on the cross it fell by.
+  for (let i = 0; i < 4; i += 1) {
+    await press('ArrowUp');
+    await wait(300);
+  }
+  await readThrough();
+  await wait(1200);
+  check(await page.evaluate(`typeof ${GAME}.scene.getScene('base').arena?.haulMark === 'function' && Boolean(${GAME}.scene.getScene('base').arena.haulMark())`), 'and glows in the pit where the raid fell');
+  // Where the sparkle is on the picture: the floor's own pixel, through the camera, at the page's scale.
+  const glowAt = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const a = b.arena; const mark = a?.haulMark?.(); if (!mark) return null;
+    const p = a.floorPixelOf(mark); const cam = b.cameras.main; const canvas = b.game.canvas; const k = canvas.getBoundingClientRect().width / b.scale.width;
+    return { x: Math.round((a.floor.x + p.x - cam.worldView.x) * cam.zoom * k), y: Math.round((a.floor.y + p.y - cam.worldView.y) * cam.zoom * k), shown: a.haulGlow.visible }; })()`);
+  console.log('     the sparkle on the picture:', JSON.stringify(glowAt));
+  await shot('2-the-pit');
+  // Through the hall's telescope the whole vale is in view, the sparkle with it.
+  const stance = await page.evaluate(`(() => { const t = ${GAME}.scene.getScene('base').arenaTelescopes?.[1]; return t ? { ...t.stance } : null; })()`);
+  if (stance) {
+    for (let guard = 0; guard < 80; guard += 1) {
+      const move = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.ready || b.targetTile) return { wait: true };
+        if (b.dialogBox.visible) return { key: 'Space' };
+        const goal = ${JSON.stringify(stance)}; const s = b.currentTile; if (s.x === goal.x && s.y === goal.y) return { there: true };
+        const key = (x, y) => x + ',' + y; const prev = new Map([[key(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = false;
+        while (queue.length) { const [x, y] = queue.shift(); if (x === goal.x && y === goal.y) { found = true; break; }
+          for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
+            if (prev.has(key(nx, ny)) || b.isBlocked({ x: nx, y: ny })) continue; prev.set(key(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
+        if (!found) return { unreachable: true };
+        let cur = [goal.x, goal.y], first = null; for (;;) { const p = prev.get(key(cur[0], cur[1])); if (!p) break; first = p[2]; cur = [p[0], p[1]]; }
+        return { key: first }; })()`);
+      if (move?.there || move?.unreachable) break;
+      if (move?.key) await press(move.key);
+      await wait(250);
+    }
+    await press('Space');
+    await until(`${GAME}.scene.getScene('base').telescope?.isOpen === true`, 'the glass');
+    await wait(1500);
+    const inGlass = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const r = b.telescope.rules.mapRect(); const mark = b.arena.haulMark?.(); const map = b.arena.frameValue;
+      const k = b.game.canvas.getBoundingClientRect().width / b.scale.width; if (!mark || !map) return null;
+      return { x: Math.round((r.left + ((mark.x + 0.5) / map.width) * (r.right - r.left)) * k), y: Math.round((r.top + ((mark.y + 0.5) / map.height) * (r.bottom - r.top)) * k) }; })()`);
+    console.log('     the sparkle through the glass:', JSON.stringify(inGlass));
+    await shot('2b-through-the-telescope');
+    await press('Escape');
+    await wait(800);
+  }
+  // The partner came home fainted: seen to by Joy, as a player would, which a
+  // driver does by writing it down (the loader holds HP to the most it can be).
+  // And put back on the bench, which a raid lost leaves empty.
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); for (const stored of save.stash.pokemon) { stored.pokemon.currentHp = 999; stored.pokemon.primaryStatus = null; } save.raidProgress.lastBench = save.stash.pokemon.map((stored) => stored.id).slice(0, 1); localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+
+  // --- 3. The next raid: the bag where they fell ---------------------------
+  // Read from the save again, as a player coming back to the game has it: the
+  // hall keeps the copy it opened on, from before the team was seen to.
+  await page.send('Page.reload', {});
+  await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 90_000, what: 'the title' });
+  await page.evaluate(`${GAME}.pauseLoop()`);
+  await wait(600);
+  await press('Space');
+  await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the harbour');
+  await readThrough();
+  try {
+    await walkIntoBase(page, 'raid-arena', { press, until, wait });
+    await jumpIn(page, { press, until, wait });
+  } catch (error) {
+    await shot('3-the-jump-refused');
+    console.log('     on screen:', JSON.stringify(await page.evaluate(`(document.querySelector('#screens') ?? document.body).innerText.slice(0, 600)`)));
+    console.log('     scenes:', JSON.stringify(await page.evaluate(`${GAME}.scene.getScenes(true).map((each) => each.sys.settings.key)`)));
+    console.log('     stored:', JSON.stringify(await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); return { team: save.stash.pokemon.map((stored) => [stored.id, stored.pokemon.speciesId, stored.pokemon.currentHp]), bench: save.raidProgress.lastBench, inFlight: Boolean(save.raidInFlight) }; })()`)));
+    console.log('     the rim:', JSON.stringify(await page.evaluate(`(() => { const hub = ${GAME}.scene.getScene('hub'); return { picked: hub.flow?.selectedPokemonIds, held: hub.stash?.listPokemon().map((each) => [each.id, each.pokemon.currentHp, each.pokemon.isFainted]) }; })()`)));
+    throw error;
+  }
+  await wait(1500);
+  await readThrough();
+  check((await saved()).lostHaul === undefined, 'the next raid takes it off the save');
+  const bag = await page.evaluate(`(() => { const b = ${WORLD}.runSession.trainerBags?.['${HAUL_BAG}']; return b ? { x: b.position.x, y: b.position.y, label: b.label } : null; })()`);
+  console.log('     the bag:', JSON.stringify(bag));
+  check(bag !== null && Math.abs(bag.x - lost.position.x) <= 2 && Math.abs(bag.y - lost.position.y) <= 2, 'and lays it in a bag where the player fell');
+  if (bag === null) {
+    throw new Error('no bag of the player’s own on the map');
+  }
+  const twice = await page.evaluate(`${WORLD}.lootForCurrentMap().filter((each) => each.itemId === 'medicine-bag').length`);
+  check(twice === 0, 'with the medicine bag not laid again in its own place');
+  await stepTo(bag);
+  await wait(400);
+  // Walked on to, a bag opens; stood beside (a figure on it, say), it is faced and asked for.
+  const stood = await page.evaluate(`(() => { const w = ${WORLD}; return { at: w.currentTile, search: w.search ? w.search.kind : null }; })()`);
+  if (!stood.search && (stood.at.x !== bag.x || stood.at.y !== bag.y)) {
+    const toward = bag.y > stood.at.y ? 'ArrowDown' : bag.y < stood.at.y ? 'ArrowUp' : bag.x > stood.at.x ? 'ArrowRight' : 'ArrowLeft';
+    await press(toward);
+    await wait(300);
+  }
+  console.log('     at the bag:', JSON.stringify(await page.evaluate(`(() => { const w = ${WORLD}; return { at: w.currentTile, facing: w.facing, blocked: w.isBlocked(${JSON.stringify({ x: bag.x, y: bag.y })}), search: w.search ? w.search.kind : null }; })()`)));
+  await shot('3-the-bag-opened');
+  for (let i = 0; i < 8 && !(await page.evaluate(`${WORLD}.bag.count('medicine-bag') === 1`)); i += 1) {
+    await press('Space');
+    await wait(700);
+    console.log('     space:', JSON.stringify(await page.evaluate(`(() => { const w = ${WORLD}; return { search: w.search ? w.search.kind : null, said: w.dialogBox?.visible ? w.dialogBox.textObject?.text : null, count: w.bag.count('medicine-bag') }; })()`)));
+  }
+  await readThrough();
+  check(await page.evaluate(`${WORLD}.bag.count('medicine-bag') === 1`), 'and the medicine bag is taken back out of it');
+  check(await page.evaluate(`${WORLD}.runSession.onAir === true`), 'which puts the raid on air');
+  await shot('4-back-in-the-pack');
+} finally {
+  await browser.close();
+}
+if (failures.length > 0) {
+  console.log(`${failures.length} failed`);
+  process.exit(1);
+}

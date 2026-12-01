@@ -171,7 +171,10 @@ stands faded until its exit opens, then turns up. Hop on and it's off.
 Make it to an exit and everything you carried is banked for good. Go down instead and the pack is
 gone, along with every Pokémon you brought that wasn't tucked into the Locker. Your
 partner is the one exception: it has its own spot beside the container, fully evolved or not, and
-no wipe can touch it. The result screen is very polite about it either way.
+no wipe can touch it. The result screen is very polite about it either way. What you'd *found*,
+though, isn't quite gone yet: it glows in the pit where you fell, and the cloud keeps it there for
+one raid. Go back down, get to the spot, and it's all yours again, the Pokémon you caught included.
+Leave it, and it's gone for good.
 
 <p align="center">
   <img src="docs/readme/extracted.png" width="400" alt="Extracted at Millbrook: JOB DONE!, out with a hunter on your tail. Bulbasaur, Pikachu and Pidgey stand in the place they got out of, beside the raid pack and the chest at home; 260 Pokedollars and six finds are in, with 0:59 left.">

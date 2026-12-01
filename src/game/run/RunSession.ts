@@ -1,4 +1,5 @@
 import type { HonourId } from '../look/gymHonours';
+import type { LostHaul } from './lostHaul';
 import type { RaceState } from '../world/races';
 import type { RepelState } from '../world/repel';
 import type { RaidWalk } from '../world/raidMemory';
@@ -184,6 +185,13 @@ export interface ActiveRunSession {
    * (`world/onAir.ts`). Kept here because a fight rebuilds the world.
    */
   onAir?: boolean;
+  /**
+   * What the last raid lost, waiting where the player fell on this raid's map
+   * (`run/lostHaul.ts`): taken off the save as this raid deployed, and this
+   * raid's alone, found or not. Its things lie in a bag (`trainerBags` under
+   * `LOST_HAUL_BAG_ID`); its Pokemon are taken off it as they come back.
+   */
+  lostHaul?: LostHaul;
   /**
    * Whether this raid's omen has crossed the sky (`world/omens.ts`): seen
    * once, and from then on the field guide says which way it went - which the

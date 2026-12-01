@@ -102,7 +102,8 @@ import {
 } from '../audio/battleSounds';
 import type { SoundEffectName } from '../audio/soundEffects';
 import { getWorldMap } from '../worldMap';
-import { DEFAULT_RAID_PROGRESS, SaveManager } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, serializePokemon } from '../save/SaveManager';
+import { lostHaulOf } from '../run/lostHaul';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
@@ -5589,6 +5590,18 @@ export class BattleScene extends Phaser.Scene {
     // happen in the overworld would be a promise kept three times in four.
     new SaveManager().recordContainerArrangements(this.bag.arrangement);
     const session = this.runSession;
+    // What the raid had found waits where the fight was, for the next raid
+    // only (`run/lostHaul.ts`).
+    const lostHaul = this.returnLocation
+      ? lostHaulOf(
+          this.returnLocation.mapId,
+          this.returnLocation.position,
+          wipe.destroyedItems,
+          session.broughtItems,
+          // Caught this raid and not secured: what was secured comes home anyway.
+          snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon)).map(serializePokemon),
+        )
+      : undefined;
     const settle = () =>
       new SaveManager().settleWipe(
         session.broughtPokemonIds,
@@ -5605,6 +5618,7 @@ export class BattleScene extends Phaser.Scene {
         // How it ended, and how much clock it had used, for the raid log (`run/raidLog.ts`).
         'fainted',
         snapshot.elapsedMs,
+        lostHaul,
       );
     const { saved, restocked } = settle();
     // Storage refused it: tried again at base, so the raid is not settled there

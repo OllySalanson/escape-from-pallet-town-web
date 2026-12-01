@@ -66,6 +66,9 @@ export interface OverviewSource {
   readonly marks: readonly (RaidMark & { readonly age: number })[];
   readonly trail: readonly GridPosition[];
   readonly drawMark: (on: Phaser.GameObjects.Graphics, mark: RaidMark & { readonly age: number }, x: number, y: number) => void;
+  /** What the last raid lost, waiting where it fell (`run/lostHaul.ts`), and how it is drawn: over the marks, and named first. */
+  readonly haul?: (RaidMark & { readonly age: number }) | null;
+  readonly drawHaul?: (on: Phaser.GameObjects.Graphics, x: number, y: number) => void;
   /** What a tile is called, if this save has walked it: never anything under the cloud. */
   readonly placeAt: (tile: GridPosition) => string | null;
   readonly isWalked: (tile: GridPosition) => boolean;
@@ -889,6 +892,11 @@ export class ValeOverviewView {
       const at = this.view.screenOf(mapPointOfTile(mark, scale));
       this.source.drawMark(layer, mark, at.x, at.y);
     }
+    const { haul, drawHaul } = this.source;
+    if (haul && drawHaul) {
+      const at = this.view.screenOf(mapPointOfTile(haul, scale));
+      drawHaul(layer, at.x, at.y);
+    }
   }
 
   private get beat(): boolean {
@@ -976,8 +984,10 @@ export class ValeOverviewView {
       return { title: 'NO WAY IN HERE', lines: [] };
     }
     const { cursor, zoom } = this.view;
-    const { scale, marks } = this.source;
-    const mark = marks.find((each) => Math.hypot((each.x + 0.5) * scale - cursor.x, (each.y + 0.5) * scale - cursor.y) * zoom <= MARK_REACH);
+    const { scale, marks, haul } = this.source;
+    const mark = [...(haul ? [haul] : []), ...marks].find(
+      (each) => Math.hypot((each.x + 0.5) * scale - cursor.x, (each.y + 0.5) * scale - cursor.y) * zoom <= MARK_REACH,
+    );
     if (mark) {
       return { title: mark.line.toUpperCase(), lines: [] };
     }

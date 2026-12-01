@@ -341,6 +341,16 @@ it is (`base/bankMissions.ts`) and taken at home for its reward, and Oak waits
 at the rail while his lab is under it - failing on any of them, with a picture of each (`docs/screens/harbour-cloud/`,
 `docs/screens/harbour-missions/`).
 
+`lostHaul.mjs <test-mode build url> <dir> [--port=N]` plays a lost haul kept
+one raid (`run/lostHaul.ts`): a first raid with Joy's medicine bag in hand and
+the team on 1 HP, the bag picked up and the raid lost, the haul in the save
+where the player fell, nothing it was packed with in it, its sparkle in the pit
+and through the hall's telescope, then the next raid (the team seen to by
+writing it down, and read again from the save as a player coming back has it)
+with the bag of the player's own where they fell, the medicine bag not laid
+twice, and taken back out of it on air - failing on any of it, with a picture of
+each (`docs/screens/lost-haul/`).
+
 `onAir.mjs <test-mode build url> <dir> [--port=N]` plays a raid going on air
 (`world/onAir.ts`): a first raid with Joy's medicine bag in hand, nobody
 watching on the way to it, the pit's beam coming down as it is picked up with
