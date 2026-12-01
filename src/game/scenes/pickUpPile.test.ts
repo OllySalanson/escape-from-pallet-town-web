@@ -1,0 +1,205 @@
+import { describe, expect, it, vi } from 'vitest';
+
+interface StubKey {
+  justDown: boolean;
+  isDown: boolean;
+}
+
+vi.mock('phaser', () => ({
+  default: {
+    Scene: class {},
+    Scenes: { Events: { SHUTDOWN: 'shutdown' } },
+    GameObjects: { Container: class {} },
+    Input: { Keyboard: { JustDown: (key: StubKey) => key?.justDown === true } },
+  },
+}));
+
+vi.mock('../audio/AudioManager', () => ({
+  audioManager: new Proxy({}, { get: () => vi.fn() }),
+}));
+
+import { KeyPresses } from '../input/KeyPresses';
+import { PressLatch } from '../input/pressLatch';
+import { resetTouchPlay, setTouchPlay } from '../input/touchPlay';
+import type { GridPosition } from '../movement/gridMovement';
+import { RunPhase } from '../run/RunManager';
+import { SEARCH_TAP_WORDS } from '../world/cacheSearch';
+import { PILE_TITLE } from '../world/groundPile';
+import type { WorldLoot } from '../world/loot';
+import { SpentPresses } from '../world/spentPresses';
+import { WorldScene } from './WorldScene';
+
+const AT = { x: 40, y: 30 };
+const GREAT_BALL = { id: 'laid-great-ball', itemId: 'great-ball', quantity: 1, position: AT } as WorldLoot;
+const POKE_BALL = { id: 'dropped-0-poke-ball', itemId: 'poke-ball', quantity: 1, position: AT } as WorldLoot;
+
+interface Driven {
+  search: { readonly kind: 'cache' | 'pile'; said: string | null } | null;
+  searchShutAt: GridPosition | null;
+  openSearchUnderfoot(asked?: boolean): boolean;
+  handleSearchInput(): boolean;
+  searchForTest(search: NonNullable<Driven['search']>): { readonly title: string; readonly rows: readonly string[]; readonly footer: readonly string[] };
+  listenForSearchDrag(): void;
+}
+
+/**
+ * The captain's pile, 1 Dec 2026: a Great Ball the full pack refused, and the
+ * Poke Ball put down from the pack to make room for it, on the tile the player
+ * stands on. `room` is how many more things the pack takes.
+ */
+function standingOnThePile(room: number, pieces: readonly WorldLoot[] = [GREAT_BALL, POKE_BALL]) {
+  const collected = new Set<string>();
+  const taken: string[] = [];
+  const key = (): StubKey => ({ justDown: false, isDown: false });
+  const controls = {
+    up: key(), down: key(), left: key(), right: key(),
+    w: key(), a: key(), s: key(), d: key(),
+    interact: [key()],
+    phrases: [key(), key(), key(), key(), key(), key()],
+  };
+  let left = room;
+  const scene = Object.create(WorldScene.prototype) as WorldScene;
+  Object.assign(scene as object, {
+    controls,
+    keyPresses: new KeyPresses(() => 0),
+    spentPresses: new SpentPresses(),
+    directionPresses: new PressLatch(),
+    game: { loop: { frame: 0 } },
+    talkOpenMs: 0,
+    currentMap: { id: 'greystone-vale', pois: [] },
+    currentTile: { ...AT },
+    collectedLootIds: collected,
+    activatedPoiIds: new Set<string>(),
+    completedContracts: [],
+    search: null,
+    searchShutAt: null,
+    runSession: { manager: { phase: RunPhase.InRun }, plan: {} },
+    lootForCurrentMap: () => pieces,
+    poisHere: () => [],
+    collectLootHere: (loot: WorldLoot) => {
+      if (left === 0) {
+        return `No room for ${loot.itemId}.`;
+      }
+      left -= 1;
+      collected.add(loot.id);
+      taken.push(loot.itemId);
+      return `Found ${loot.itemId}!`;
+    },
+    renderSearch: vi.fn(),
+    interrupt: vi.fn(),
+    dialogBox: { visible: false },
+    panelLeanValue: { covering: 0 },
+    scene: { isActive: () => true },
+  });
+  const driven = scene as unknown as Driven;
+  const press = (stub: StubKey) => {
+    stub.justDown = true;
+    driven.handleSearchInput();
+    stub.justDown = false;
+  };
+  return { scene: driven, controls, press, taken };
+}
+
+describe('two or more things on one tile', () => {
+  it('opens the search panel on the pile, each piece a row with its own picture and key, rather than picking it up', () => {
+    const { scene, taken } = standingOnThePile(1);
+
+    expect(scene.openSearchUnderfoot()).toBe(true);
+
+    expect(scene.search?.kind).toBe('pile');
+    const view = scene.searchForTest(scene.search!);
+    expect(view.title).toBe(PILE_TITLE);
+    expect(view.rows).toEqual(['[1] GREAT BALL', '[2] POKÉ BALL']);
+    expect(taken).toEqual([]);
+  });
+
+  it('takes the piece its number names, and says in the panel why the next will not go in', () => {
+    const { scene, controls, press, taken } = standingOnThePile(1);
+    scene.openSearchUnderfoot();
+
+    press(controls.phrases[0]);
+    expect(taken).toEqual(['great-ball']);
+    expect(scene.searchForTest(scene.search!).rows).toEqual(['GREAT BALL - TAKEN', '[2] POKÉ BALL']);
+
+    press(controls.interact[0]);
+    expect(taken).toEqual(['great-ball']);
+    expect(scene.search?.said).toContain('NO ROOM FOR POKÉ BALL');
+  });
+
+  it('closes once everything in it has been taken', () => {
+    const { scene, controls, press, taken } = standingOnThePile(2);
+    scene.openSearchUnderfoot();
+    press(controls.interact[0]);
+    expect(taken).toEqual(['great-ball', 'poke-ball']);
+    expect(scene.search).toBeNull();
+  });
+
+  it('leaves one piece on its own to the step, as it always was', () => {
+    const { scene } = standingOnThePile(1, [GREAT_BALL]);
+    expect(scene.openSearchUnderfoot()).toBe(false);
+    expect(scene.search).toBeNull();
+  });
+
+  it('does not open under a player walking on through, nor again where a step away was refused until they ask', () => {
+    const { scene, controls } = standingOnThePile(1);
+    controls.left.isDown = true;
+    expect(scene.openSearchUnderfoot()).toBe(false);
+    controls.left.isDown = false;
+
+    scene.searchShutAt = { ...AT };
+    expect(scene.openSearchUnderfoot()).toBe(false);
+    expect(scene.openSearchUnderfoot(true)).toBe(true);
+  });
+});
+
+describe('a search played by touch', () => {
+  /** The canvas the panel is drawn on, 3 CSS pixels to a game pixel, and the row a tap lands on. */
+  function tapping(scene: Driven, row: { index: number; itemId: string } | undefined) {
+    const listeners = new Map<string, (event: unknown) => void>();
+    Object.assign(scene as object, {
+      game: { loop: { frame: 0 }, canvas: { addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener), removeEventListener: vi.fn(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 720, height: 480 }) } },
+      scale: { width: 240, height: 160 },
+      events: { once: vi.fn() },
+      searchPanel: { rowAt: () => row },
+    });
+    scene.listenForSearchDrag();
+    return (pointerType: 'touch' | 'mouse') =>
+      listeners.get('pointerdown')!({ button: 0, pointerType, clientX: 600, clientY: 400, preventDefault: vi.fn() });
+  }
+
+  it('takes the row a finger taps, which a number key cannot be pressed for on a phone', () => {
+    const { scene, taken } = standingOnThePile(1);
+    scene.openSearchUnderfoot();
+    const tap = tapping(scene, { index: 0, itemId: 'great-ball' });
+
+    tap('touch');
+
+    expect(taken).toEqual(['great-ball']);
+  });
+
+  it('leaves a mouse click to the drag on to the PACK tile, as the captain asked of the mouse', () => {
+    // A press on a row with the mouse starts following the pointer, on the page.
+    vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    try {
+      const { scene, taken } = standingOnThePile(1);
+      scene.openSearchUnderfoot();
+      tapping(scene, { index: 0, itemId: 'great-ball' })('mouse');
+      expect(taken).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('says to tap a row, not to press its number', () => {
+    resetTouchPlay();
+    const { scene } = standingOnThePile(1);
+    scene.openSearchUnderfoot();
+    expect(scene.searchForTest(scene.search!).footer).toContain('[1-2] TAKE [SPACE] ALL');
+    setTouchPlay(true);
+    try {
+      expect(scene.searchForTest(scene.search!).footer).toContain(`${SEARCH_TAP_WORDS} [SPACE] ALL`);
+    } finally {
+      resetTouchPlay();
+    }
+  });
+});

@@ -86,7 +86,9 @@ export class SearchPanel {
 
   /**
    * The row under a point of the screen, in game pixels, that a mouse may drag
-   * out to the pack: one come to light and still in the cache (it has a key).
+   * out to the pack or a finger take with a tap: one come to light and still
+   * in the cache (it has a key). The whole width of the panel answers, not
+   * only the words, because a finger is wider than a word.
    */
   rowAt(x: number, y: number): { readonly index: number; readonly itemId: string } | undefined {
     const rect = this.shown;

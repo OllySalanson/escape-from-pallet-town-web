@@ -44,6 +44,7 @@ interface Driven {
   poisHere(): readonly WorldPoi[];
   tryActivatePoiAt(tile: GridPosition, steppedOn?: boolean): readonly string[] | null;
   closeSearch(): void;
+  openSearchUnderfoot(asked?: boolean): boolean;
   bagGlints(poi: WorldPoi): boolean;
   trainerBagGlints(trainer: RunTrainerEncounter): boolean;
   poiCaption(poi: WorldPoi, worked: false): string;
@@ -91,6 +92,7 @@ function besideATrainer(trainer: RunTrainerEncounter, seed: number, roadside: re
     currentInterior: null,
     hunterState: { spawned: false, defeated: false },
     activatedPoiIds: new Set<string>(),
+    collectedLootIds: new Set<string>(),
     defeatedTrainerIds: new Set<string>(),
     trainerEncounters: [trainer],
     bagLines: [],
@@ -119,7 +121,7 @@ function besideATrainer(trainer: RunTrainerEncounter, seed: number, roadside: re
         },
         registerFoundItem: vi.fn(),
       },
-      plan: { hunter: { spawnDelayMs: 600_000 }, roadsideTrainers: roadside, ...(firstRaid ? { stagedChase: true } : {}) },
+      plan: { hunter: { spawnDelayMs: 600_000 }, loot: {}, roadsideTrainers: roadside, ...(firstRaid ? { stagedChase: true } : {}) },
     },
     hunterPackHere: () => undefined,
     interrupt: vi.fn(),
@@ -297,6 +299,25 @@ describe("a beaten trainer's bag in a raid", () => {
     expect(scene.search).toBeNull();
     expect(scene.tryActivatePoiAt(hiker.position)).toEqual([]);
     expect(scene.search).not.toBeNull();
+  });
+
+  it('opens a half-searched bag again for a player who steps back on to it and stops, but not one walking on through', () => {
+    // The captain, 1 Dec 2026: off a beaten trainer's bag and back on to it,
+    // and nothing offered to pick anything up.
+    const seed = seedWithABag(hiker);
+    const { scene, controls } = besideATrainer(hiker, seed);
+    scene.defeatedTrainerIds.add(hiker.trainer.id);
+    scene.dropBeatenTrainersBags();
+    scene.tryActivatePoiAt(hiker.position, true);
+    scene.closeSearch();
+
+    scene.currentTile = { ...hiker.position };
+    expect(scene.tryActivatePoiAt(hiker.position, true)).toBeNull();
+    controls.up.isDown = true;
+    expect(scene.openSearchUnderfoot()).toBe(false);
+    controls.up.isDown = false;
+    expect(scene.openSearchUnderfoot()).toBe(true);
+    expect(scene.search?.poi.id).toBe(bagIdFor(hiker.trainer.id));
   });
 
   it("always puts a find in the bags of a new save's first raid, roadside or not: the first bags sell bags", () => {
