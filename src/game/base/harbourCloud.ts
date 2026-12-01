@@ -1,0 +1,230 @@
+import type { GridPosition } from '../movement/gridMovement';
+import type { RaidProgress } from '../save/SaveManager';
+
+/**
+ * THE HARBOUR under the portal's own cloud (the captain's pick of the
+ * first-hour plan, 30 Nov 2026: SEA OF CLOUD, to the first film's feel).
+ *
+ * The town's shut parts lie under the same cloud that hides the unwalked vale
+ * in the pit. THE RAID ARENA and FOSSIL AVENUE stand out of it like an island,
+ * and every raid the player comes home from, the pit breathes a bank of it
+ * back in and that part of town wakes up, in this order. Nothing says a place
+ * is shut: it is under cloud, and things poke up through it (`CLOUD_TEASES`).
+ *
+ * The order is the plan's, with the captain's own changes: home opens with the
+ * square, and the patch of cloud on the path in front of its door goes with it;
+ * the sixth bank is the Battle Arena alone, the seventh the Game Corner, and the
+ * eighth the rest of the bay.
+ *
+ * Every save written before the cloud came in has earned none of it, so a
+ * player already playing sees the new order as a new player does - their town
+ * under cloud again, and everything they own untouched (`SaveManager`).
+ */
+
+/** A rectangle of harbour tiles. */
+export interface TileRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export type CloudBankId =
+  | 'square'
+  | 'docks'
+  | 'quay'
+  | 'green'
+  | 'long-pier'
+  | 'battle-arena'
+  | 'game-corner'
+  | 'promenade';
+
+export interface CloudBank {
+  readonly id: CloudBankId;
+  /** What the place sign says as it wakes. */
+  readonly name: string;
+  /** The tiles the bank lies over. Together the banks and the island are the whole town. */
+  readonly areas: readonly TileRect[];
+}
+
+/**
+ * The island that is never under cloud: the colosseum, its statues and the
+ * avenue down to KEEPERS' ROW (`FOSSIL AVENUE` in `harbourPlaces.ts`), and the
+ * wood above the town, which the cloud lies below as the plan's films show it.
+ */
+export const CLOUD_ISLAND: readonly TileRect[] = [
+  { x: 14, y: 2, width: 29, height: 28 },
+  { x: 22, y: 30, width: 13, height: 6 },
+];
+
+/** The first row of the town, below the wood: the cloud lies from here down, except on the island. */
+export const CLOUD_TOP_ROW = 26;
+
+export const CLOUD_BANKS: readonly CloudBank[] = [
+  {
+    // The first breath: Joy's, home and the street between them, and HARBOUR
+    // SQUARE with its fountain, down to the quay's edge. The street runs on past
+    // the Bolthole's door to the green, so nothing is left lying on its path.
+    id: 'square',
+    name: 'HARBOUR SQUARE',
+    areas: [
+      { x: 14, y: 30, width: 8, height: 8 },
+      { x: 35, y: 30, width: 9, height: 8 },
+      { x: 22, y: 36, width: 13, height: 2 },
+      { x: 21, y: 38, width: 15, height: 6 },
+    ],
+  },
+  {
+    // The warehouses and the boutique on their quay, THE COVE where the
+    // ANGLER fishes, and THE BREAKWATER out across the bay. Not the lane up
+    // between the warehouses and the boutique: a build may stand at its foot,
+    // and then it is the street's, which wakes with THE GREEN.
+    id: 'docks',
+    name: 'THE DOCKS',
+    areas: [
+      { x: 36, y: 38, width: 10, height: 6 },
+      { x: 46, y: 43, width: 2, height: 1 },
+      { x: 48, y: 38, width: 13, height: 6 },
+      { x: 38, y: 44, width: 23, height: 14 },
+    ],
+  },
+  {
+    // Oak's Lab and Brock's Workshop on the old forecourt and the clearing
+    // behind them, Bill's cottage, the jetty and the SEAGALLOP.
+    id: 'quay',
+    name: 'THE QUAY',
+    areas: [
+      { x: 0, y: CLOUD_TOP_ROW, width: 14, height: 32 },
+      { x: 14, y: 38, width: 7, height: 20 },
+    ],
+  },
+  {
+    // THE GREEN, THE GREAT LIBRARY, the derby's board at its east end, and the
+    // lane down from the street between the warehouses and the boutique.
+    id: 'green',
+    name: 'THE GREEN',
+    areas: [
+      { x: 43, y: CLOUD_TOP_ROW, width: 22, height: 4 },
+      { x: 44, y: 30, width: 21, height: 8 },
+      { x: 61, y: 38, width: 4, height: 2 },
+      { x: 46, y: 38, width: 2, height: 5 },
+    ],
+  },
+  {
+    // The long pier out from the square, and the S.S. Anne tied up beside it.
+    id: 'long-pier',
+    name: 'THE LONG PIER',
+    areas: [{ x: 21, y: 44, width: 17, height: 14 }],
+  },
+  {
+    // The Battle Arena alone, with its forecourt and the promenade in front of it.
+    id: 'battle-arena',
+    name: 'THE BATTLE ARENA',
+    areas: [{ x: 65, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
+  },
+  {
+    // The Game Corner and its prize window, and the promenade in front of them.
+    id: 'game-corner',
+    name: 'THE GAME CORNER',
+    areas: [{ x: 80, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
+  },
+  {
+    // The rest of the bay: the gardens, THE POINT and the course, the beach,
+    // the pleasure pier and the sea.
+    id: 'promenade',
+    name: 'THE PROMENADE',
+    areas: [
+      { x: 95, y: CLOUD_TOP_ROW, width: 35, height: 14 },
+      { x: 61, y: 40, width: 69, height: 18 },
+    ],
+  },
+];
+
+/** How many banks there are: a save that has come home this many times has a town with no cloud left on it. */
+export const CLOUD_BANK_COUNT = CLOUD_BANKS.length;
+
+const inRect = (tile: GridPosition, rect: TileRect): boolean =>
+  tile.x >= rect.x && tile.x < rect.x + rect.width && tile.y >= rect.y && tile.y < rect.y + rect.height;
+
+/** Whether a tile is on the island, which no cloud ever covers. */
+export function onCloudIsland(tile: GridPosition): boolean {
+  return CLOUD_ISLAND.some((rect) => inRect(tile, rect));
+}
+
+/** Which bank a tile lies under while it is shut, or null for the island, the wood above the town and anywhere off the map's town. */
+export function cloudBankIndexAt(tile: GridPosition): number | null {
+  if (onCloudIsland(tile)) {
+    return null;
+  }
+  const index = CLOUD_BANKS.findIndex((bank) => bank.areas.some((rect) => inRect(tile, rect)));
+  return index < 0 ? null : index;
+}
+
+/** The bank by its id. */
+export function cloudBankIndex(id: CloudBankId): number {
+  return CLOUD_BANKS.findIndex((bank) => bank.id === id);
+}
+
+/** Whether a tile is still under cloud once this many banks have lifted. */
+export function isUnderCloud(tile: GridPosition, lifted: number): boolean {
+  const index = cloudBankIndexAt(tile);
+  return index !== null && index >= lifted;
+}
+
+/** Whether a bank has lifted, once this many have. */
+export function hasLifted(id: CloudBankId, lifted: number): boolean {
+  return cloudBankIndex(id) < lifted;
+}
+
+const clampBanks = (value: number | undefined): number =>
+  Number.isInteger(value) ? Math.max(0, Math.min(CLOUD_BANK_COUNT, value as number)) : 0;
+
+/** How many banks the save has earned: one for every raid it came home from since the cloud came in. */
+export function cloudBanksEarned(progress: Pick<RaidProgress, 'cloudEarned'>): number {
+  return clampBanks(progress.cloudEarned);
+}
+
+/** How many banks the player has watched lift. The rest lift the next time they are out in the harbour. */
+export function cloudBanksLifted(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): number {
+  return Math.min(cloudBanksEarned(progress), clampBanks(progress.cloudLifted));
+}
+
+/** One more bank earned, for a raid come home from: never past the last. */
+export function earnCloudBank<T extends Pick<RaidProgress, 'cloudEarned'>>(progress: T): T {
+  const earned = cloudBanksEarned(progress);
+  return earned >= CLOUD_BANK_COUNT ? progress : { ...progress, cloudEarned: earned + 1 };
+}
+
+/**
+ * Something of a shut place poking up through its cloud, which is how the town
+ * says what is under there without a word: a red roof, a chimney smoking, two
+ * funnels, a pink glow, sparks from a workshop. Each goes with its bank.
+ */
+export interface CloudTease {
+  readonly bank: CloudBankId;
+  readonly kind: 'roof' | 'smoke' | 'glow' | 'sparks';
+  /** For a roof: the tiles of it that show through a hole in the cloud. */
+  readonly rect?: TileRect;
+  /** For smoke, a glow or sparks: where it rises from, in tiles (fractions allowed). */
+  readonly at?: { readonly x: number; readonly y: number };
+}
+
+export const CLOUD_TEASES: readonly CloudTease[] = [
+  // Joy's red roof, beside the avenue's foot.
+  { bank: 'square', kind: 'roof', rect: { x: 17, y: 31, width: 5, height: 2 } },
+  // The Bolthole's chimney: someone has lit a fire.
+  { bank: 'square', kind: 'smoke', at: { x: 39.5, y: 31.2 } },
+  // Brock at work in his shut workshop.
+  { bank: 'quay', kind: 'sparks', at: { x: 10.5, y: 32.4 } },
+  // The S.S. Anne's two funnels, out past the square.
+  { bank: 'long-pier', kind: 'roof', rect: { x: 34, y: 47, width: 3, height: 2 } },
+  { bank: 'long-pier', kind: 'smoke', at: { x: 35.3, y: 48.1 } },
+  { bank: 'long-pier', kind: 'smoke', at: { x: 36.3, y: 48.1 } },
+  // The Game Corner's neon, a pink glow through the cloud.
+  { bank: 'game-corner', kind: 'glow', at: { x: 85.5, y: 28.6 } },
+];
+
+/** The teases still standing out of the cloud, once this many banks have lifted. */
+export function teasesShowing(lifted: number): readonly CloudTease[] {
+  return CLOUD_TEASES.filter((tease) => !hasLifted(tease.bank, lifted));
+}

@@ -1,3 +1,4 @@
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { Bag } from '../items';
 import { CURRENCY_ITEM_ID, ITEM_DEFINITIONS } from '../items/items';
 import { POKEDOLLARS_PER_STANDING, TRADER_STANDINGS } from '../hub/trader';
@@ -115,6 +116,10 @@ export function playtestRaidProgress(): RaidProgress {
     gameCorner: withPlaytestTickets(DEFAULT_RAID_PROGRESS).gameCorner,
     gymsMet: withEveryLeaderMet(DEFAULT_RAID_PROGRESS).gymsMet,
     derbyCleared: withEveryDerbyLevel(DEFAULT_RAID_PROGRESS).derbyCleared,
+    // The whole harbour out of the portal's cloud (`base/harbourCloud.ts`):
+    // somebody exploring the maps is not waking a town.
+    cloudEarned: CLOUD_BANK_COUNT,
+    cloudLifted: CLOUD_BANK_COUNT,
   };
 }
 
@@ -139,12 +144,14 @@ export function withEverythingCurrent(progress: RaidProgress): RaidProgress {
   const openedGates = union(heldGates, fresh.openedGates ?? []);
   const unsurveyed = Object.entries(fresh.surveyed ?? {}).filter(([mapId]) => !progress.surveyed?.[mapId]);
   const untrodden = Object.entries(fresh.trodden ?? {}).filter(([mapId]) => !progress.trodden?.[mapId]);
+  const clouded = progress.cloudEarned !== CLOUD_BANK_COUNT || progress.cloudLifted !== CLOUD_BANK_COUNT;
   const added =
     unlockedInsertions.length !== progress.unlockedInsertions.length ||
     reachedInsertions.length !== progress.reachedInsertions.length ||
     openedGates.length !== heldGates.length ||
     unsurveyed.length > 0 ||
-    untrodden.length > 0;
+    untrodden.length > 0 ||
+    clouded;
   if (!added) {
     return progress;
   }
@@ -155,6 +162,9 @@ export function withEverythingCurrent(progress: RaidProgress): RaidProgress {
     openedGates,
     surveyed: { ...progress.surveyed, ...Object.fromEntries(unsurveyed) },
     trodden: { ...progress.trodden, ...Object.fromEntries(untrodden) },
+    // An explorer run from before the cloud came in has none of it either.
+    cloudEarned: CLOUD_BANK_COUNT,
+    cloudLifted: CLOUD_BANK_COUNT,
   };
 }
 

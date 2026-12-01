@@ -320,9 +320,20 @@ failing on any line, count or ending the lock rules do not promise.
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
 game out, the save holds another Pokemon than the one chosen, or a swap card
-changes shape on any painted frame (`docs/screens/starter-balls/`). A driver that
+changes shape on any painted frame (`docs/screens/starter-balls/`), or if the
+ball's picture or the player stands under the question. A driver that
 is testing something else takes its partner with
-`scene.getScene('base').takeStarterForDriver(id)`, straight out into the yard.
+`scene.getScene('base').takeStarterForDriver(id)`, straight out into the yard,
+with the harbour's cloud gone so every door is there to walk to.
+
+`harbourCloud.mjs <url> <dir> [--port=N]` plays THE HARBOUR under the portal's
+cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
+`cloudEarned`/`cloudLifted` for each stage: a save from before the cloud arrives
+with every bank shut, the cloud is bumped and not walked into, the first breath
+is written down before it is shown and leaves the square grey until the first
+step on it sets the flash off, THE DOCKS wake with no grey to wait on, and Oak
+waits at the rail while his lab is under it - failing on any of them, with a
+picture of each (`docs/screens/harbour-cloud/`).
 
 `storyLines.mjs <test-mode build url> <dir> [--port=N]` reads the story where it
 is told: the Seagallop's sailor on a new save and on one with raids on record,

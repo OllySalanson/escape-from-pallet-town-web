@@ -338,7 +338,7 @@ export const HOP_MS = HOP_PIXELS.length * HOP_STEP_MS;
  * What shows in a bubble over somebody's head: the partner's, and a hand that
  * goes up over a player who waves in the shared harbour (`wave`).
  */
-export type PartnerEmote = 'heart' | 'note' | 'happy' | 'ellipsis' | 'sleepy' | 'exclaim' | 'wave';
+export type PartnerEmote = 'heart' | 'note' | 'happy' | 'ellipsis' | 'sleepy' | 'exclaim' | 'wave' | 'question';
 
 export interface PartnerReaction {
   readonly line: string;
@@ -520,6 +520,20 @@ export const EMOTE_ART: Record<PartnerEmote, readonly string[]> = {
     '...rrr...',
     '...rrr...',
     '.........',
+    '.........',
+  ],
+  // Over the player who has just walked into the harbour's cloud: what is in there?
+  question: [
+    '.........',
+    '..kkkkk..',
+    '.kk...kk.',
+    '......kk.',
+    '.....kk..',
+    '....kk...',
+    '....kk...',
+    '.........',
+    '....kk...',
+    '....kk...',
     '.........',
   ],
   wave: [

@@ -31,6 +31,7 @@ import { honoursEarned, honoursWorn, isHonourId, readHonours, type HonourId } fr
 import { isWearableId } from '../look/wearables';
 import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
+import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, earnCloudBank, hasLifted } from '../base/harbourCloud';
 import {
   applyRecovery,
   healDayOf,
@@ -579,6 +580,17 @@ export interface RaidProgress {
   readonly benchRaids?: number;
   /** Raids that ended with no time on the clock to speak of, or abandoned: the Day-Care does not count them (`hub/dayCare.ts`). */
   readonly shortRaids?: number;
+  /**
+   * The banks of the portal's cloud over THE HARBOUR this save has earned: one
+   * for every raid it came home from since the cloud came in, up to the last
+   * (`base/harbourCloud.ts`). Absent reads as none, which is what every save
+   * written before the cloud is: a player already playing has their town under
+   * cloud again and wakes it in the new order, as a new player does (the
+   * captain, 30 Nov 2026), with everything they own untouched.
+   */
+  readonly cloudEarned?: number;
+  /** How many of those banks the player has watched lift: the rest lift the next time they are out in the harbour. */
+  readonly cloudLifted?: number;
   /**
    * How the player last laid the two containers out, as lists of seats
    * (`items/itemGrid.ts`). A pack somebody arranged by hand comes back the way
@@ -1781,6 +1793,48 @@ export class SaveManager {
   }
 
   /**
+   * The banks of the harbour's cloud the player is about to watch go
+   * (`base/harbourCloud.ts`), written as the breath starts, so a reload in the
+   * middle of it never shows it twice. Never more than the save has earned, and
+   * never fewer than it had already watched.
+   */
+  public recordCloudLifted(count: number): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    const was = cloudBanksLifted(game.raidProgress);
+    const lifted = Math.min(cloudBanksEarned(game.raidProgress), Math.max(was, count));
+    if (lifted === was) {
+      return true;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, cloudLifted: lifted } });
+  }
+
+  /**
+   * Professor Oak at THE RAID ARENA's rail, while Joy's Center is still under
+   * the harbour's cloud (`base/harbourCloud.ts`): a team come home with nobody
+   * at base left standing is brought round, every one of them, as FireRed
+   * brings round a player who whites out before there is a Center to go back
+   * to. Nothing is charged, for there is no Joy to charge it; and nothing is
+   * done while anybody at base can still fight, or once the Center is out of
+   * the cloud. True when he did.
+   */
+  public reviveWhileTheCenterIsShut(): boolean {
+    const game = this.load();
+    if (!game || hasLifted('square', cloudBanksLifted(game.raidProgress))) {
+      return false;
+    }
+    const away = awayOnRaid(game);
+    const home = game.stash.listPokemon().filter((stored) => !away.has(stored.id));
+    if (home.length === 0 || home.some((stored) => !stored.pokemon.isFainted)) {
+      return false;
+    }
+    home.forEach((stored) => game.stash.recoverPokemon(stored.id));
+    return this.save(game);
+  }
+
+  /**
    * Remembers rumours as heard (`../world/rumours.ts`), so the cork board and
    * the telescope can show them. Nothing is written when nothing is new.
    */
@@ -2739,6 +2793,10 @@ export class SaveManager {
       return false;
     }
     let raidProgress = bumpRaid(game.raidProgress, mapId, outcome);
+    // A raid come home from is a bank of the harbour's cloud for the pit to drink.
+    if (outcome === 'extracted') {
+      raidProgress = earnCloudBank(raidProgress);
+    }
     if (clockMs !== undefined && clockMs < DAY_CARE_LEAST_RAID_MS) {
       raidProgress = countShortRaid(raidProgress);
     }
@@ -3259,6 +3317,22 @@ function withFaintedKept(before: readonly string[], chosen: readonly string[], s
   return team;
 }
 
+/**
+ * The harbour's cloud as a save holds it: whole numbers of banks, none past the
+ * last, and never more watched lifting than earned. Nothing for a save that has
+ * earned none, which is what keeps a save from before the cloud as it was written.
+ */
+function readCloud(earned: unknown, lifted: unknown): Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'> {
+  const whole = (value: unknown): number =>
+    Number.isInteger(value) ? Math.max(0, Math.min(CLOUD_BANK_COUNT, value as number)) : 0;
+  const banks = whole(earned);
+  const watched = Math.min(banks, whole(lifted));
+  return {
+    ...(banks > 0 ? { cloudEarned: banks } : {}),
+    ...(watched > 0 ? { cloudLifted: watched } : {}),
+  };
+}
+
 function countShortRaid(progress: RaidProgress): RaidProgress {
   return { ...progress, shortRaids: (progress.shortRaids ?? 0) + 1 };
 }
@@ -3641,6 +3715,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
     ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
     ...(Number.isInteger(value.shortRaids) && (value.shortRaids as number) > 0 ? { shortRaids: value.shortRaids as number } : {}),
+    ...readCloud(value.cloudEarned, value.cloudLifted),
     packArrangement: readArrangement(value.packArrangement),
     secureArrangement: readArrangement(value.secureArrangement),
     ...(value.stashArrangement === undefined ? {} : { stashArrangement: readArrangement(value.stashArrangement) }),

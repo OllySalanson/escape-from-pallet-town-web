@@ -55,6 +55,7 @@ import {
   labBallTiles,
   OAK_AT_THE_RAIL,
   OAK_OVER_YOU_GO,
+  OAK_WAITS_FOR_HIS_LAB,
   typeWords,
 } from './starterTable';
 import {
@@ -80,7 +81,7 @@ import { bayArea } from './chalk';
 import { GOOD_LIFT, goodIcon, goodName, goodsOnShelves, SHELF_RUNS, SHELF_TILES } from './billGoods';
 import type { BillGood } from '../hub/billTalk';
 import { FOSSIL_MACHINE, fossilAwake } from '../hub/fossils';
-import { traderCounterFor } from '../save/SaveManager';
+import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
 import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
 import { ERRANDS, errandRecord, errandThing } from '../hub/errands';
 import { TILE_SIZE } from '../worldMap';
@@ -93,7 +94,8 @@ import {
   type CabinetLayout,
 } from './cabinet';
 import { wallMapNote } from './wallMap';
-import { boardNote } from './labBoard';
+import { boardLines, boardNote } from './labBoard';
+import { cloudBanksLifted, hasLifted } from './harbourCloud';
 import { chartTableFacts, chartTableLines, chartTableNote } from '../treasure/chartTable';
 import { getItemById } from '../items';
 import { badgeCaseLines, badgeCaseNote } from './badgeCase';
@@ -2500,7 +2502,7 @@ export function buildRoom(
   room: BaseRoom,
   game: RestoredGame,
   now: Date = new Date(),
-  { choosing = false, oakAtTheRail = choosing }: { readonly choosing?: boolean; readonly oakAtTheRail?: boolean } = {},
+  { choosing = false, oakAtTheRail = choosing || oakWaitsAtTheRail(game) }: { readonly choosing?: boolean; readonly oakAtTheRail?: boolean } = {},
 ): BuiltRoom {
   if (room.id === 'raid-arena') {
     return buildArenaHall(room, game, { choosing, oakAtTheRail });
@@ -2624,14 +2626,26 @@ function buildArenaHall(
  * all three, each saying what is in it, while a new game chooses; the two
  * nobody took, once the partner is handed over.
  */
+/**
+ * Whether Oak is waiting at THE RAID ARENA's rail: his lab is under the
+ * harbour's cloud until THE QUAY wakes (`harbourCloud.ts`), so he keeps to the
+ * rail with the two balls nobody took, and reads his board out from there.
+ */
+export function oakWaitsAtTheRail(game: Pick<RestoredGame, 'raidProgress'>): boolean {
+  return !hasLifted('quay', cloudBanksLifted(game.raidProgress));
+}
+
 function oakAtTheRailOf(
   game: RestoredGame,
   choosing: boolean,
 ): { readonly things: readonly RoomThing[]; readonly sprites: readonly RoomSprite[]; readonly people: readonly RoomPerson[] } {
   const balls: readonly StarterSpeciesId[] = choosing ? STARTER_SPECIES.map(({ id }) => id) : ballsLeftFor(game.starterSpeciesId);
   // Spoken to once the partner is handed over: while there is one to choose,
-  // he only says to choose (`BaseScene.chooseAt`).
-  const oak: readonly RoomThing[] = choosing ? [] : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines: [OAK_OVER_YOU_GO], quiet: true }];
+  // he only says to choose (`BaseScene.chooseAt`). Before the first raid he
+  // sends them over; after it, with his lab still under the cloud, he says so
+  // and reads out what is on his board, which is the lab's whole errand.
+  const lines = raidsDeployed(game.raidProgress) === 0 ? [OAK_OVER_YOU_GO] : [OAK_WAITS_FOR_HIS_LAB, ...boardLines(game)];
+  const oak: readonly RoomThing[] = choosing ? [] : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines, quiet: true }];
   return {
     things: [...oak, ...balls.map((starter): RoomThing => {
       if (!choosing) {

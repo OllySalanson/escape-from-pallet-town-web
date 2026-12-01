@@ -411,9 +411,10 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
   // Oak brings the three starters to THE RAID ARENA's rail, and which one is
   // taken is a real variable for anything measured per starter: the Floodplain
   // checkpoint costs a Charmander and a Bulbasaur different numbers of Potions.
-  // A driver takes it straight off the rail and starts out in the yard, to walk
-  // in through the Arena's door as every later raid does; `starterBalls.mjs`
-  // plays the choice itself.
+  // A driver takes it straight off the rail and starts out in the yard, with
+  // the harbour's cloud gone (`base/harbourCloud.ts`), to walk in through the
+  // Arena's door as every later raid does; `starterBalls.mjs` plays the choice
+  // itself, and a check of the cloud seeds a save that has it.
   await until(
     `window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter.toLowerCase())}) === true`,
     `the picker to offer ${starter}`,

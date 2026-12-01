@@ -93,3 +93,27 @@ export const AREA_DARK_DEPTH = 2.9;
  * roofs and the rain and under the dark round a place and the dialogue box.
  */
 export const CHEER_DEPTH = 2.75;
+
+/**
+ * The portal's cloud over THE HARBOUR's shut places (`base/harbourCloud.ts`):
+ * over every layer of the town - its figures, crowns and roofs, and the night's
+ * wash - so nothing under it is seen but what pokes up through it, and under
+ * the rain, the cheer and the screen's own furniture. Just under a partner's
+ * bubble, which only ever stands on open ground, and the player's head chevron
+ * is over it, so a player at its very edge is never lost.
+ */
+export const HARBOUR_CLOUD_DEPTH = 2.64;
+
+/**
+ * The cloud's edge where it spills out over open ground: over the map's art,
+ * the night's wash and its lit windows, and under every caption and figure, so
+ * nobody standing at the cloud's edge is ever lost in it - it laps round their
+ * feet. Under the captions too, so a name seated by the edge stays read.
+ */
+export const HARBOUR_CLOUD_SPILL_DEPTH = 1.78;
+
+/**
+ * The grey a bank of cloud leaves behind on the first breath, until the flash
+ * runs through it: over the people standing frozen in it, under the cloud.
+ */
+export const HARBOUR_FREEZE_DEPTH = 2.62;
