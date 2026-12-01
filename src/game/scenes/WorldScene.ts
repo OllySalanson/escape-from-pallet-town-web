@@ -53,7 +53,7 @@ import {
   getWalkAnimationKey,
   getWalkFrames,
 } from '../playerFrames';
-import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
+import type { CharacterDesignId } from '../world/characterDesigns';
 import {
   getWorldCharacterAppearance,
   headMarkCoversSomebody,
@@ -313,7 +313,7 @@ import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type Rect } from '../ui/labelPlacement';
 import { PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
-import { BUBBLE_HEIGHT, BUBBLE_WIDTH, PartnerFigure, drawEmoteBubble, type PartnerHost } from '../base/partnerFigure';
+import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
 import { raidFollower, sameFollower, shinyFollowerSheets, type RaidFollower } from '../world/raidFollower';
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
@@ -1326,8 +1326,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private revealDue: string | null = null;
   /** THE MAP while a place comes up on it, the world paused under it. */
   private revealScreen: MapScreen | null = null;
-  /** The "!" over each local whose tale is still to be heard (`markUnheardLocal`). */
-  private localMarks = new Map<string, Phaser.GameObjects.Graphics>();
   private radioChip: RadioChip | undefined;
   /** The pointer came down while a box was up: read as the key that moves it on. */
   private boxClicked = false;
@@ -1488,7 +1486,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Closed, not forgotten: a screen left up would hold the keyboard over whatever came next.
     this.mapScreen?.close();
     this.mapScreen = null;
-    this.localMarks = new Map();
     this.mapDue = false;
     this.revealDue = null;
     this.revealScreen?.close();
@@ -3737,8 +3734,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     this.createLedgeLabels();
     this.idleFigures = createIdleFigures(this.currentMap.entities, Math.random);
-    // Read once for every local on the map, and only on a map that has one.
-    let heard: readonly string[] | undefined;
     for (const entity of this.currentMap.entities) {
       if (this.wasMet(entity) || this.racerAway(entity)) {
         continue;
@@ -3773,11 +3768,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         }
         continue;
       }
+      // A local wears nothing that says so: finding the one whose tale fills in
+      // the map, by chatting to everybody, is the reward (the captain, 1 Dec 2026).
       this.createFigure(entity.id, entity.position, entity.facing, 'npc', entity.design);
-      if (entity.local) {
-        heard ??= this.placesHeard();
-        this.markUnheardLocal(entity, heard);
-      }
     }
 
     for (const encounter of this.trainersForCurrentMap()) {
@@ -6353,20 +6346,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.playerHeadMark.setAlpha(headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
-    // And a local's "!" gives way to the player: placed once over the local's
-    // head, it stood on the player walking past above them, who was lost under
-    // it, their partner and their own chevron (the cynic's menu teardown, row 14).
-    // A world built without its constructor (a test's) has no locals marked.
-    const marks: ReadonlyMap<string, Phaser.GameObjects.Graphics> | undefined = this.localMarks;
-    if (!marks || marks.size === 0) {
-      return;
-    }
-    const body = this.player.getBounds();
-    for (const mark of marks.values()) {
-      const over =
-        mark.x < body.right && mark.x + BUBBLE_WIDTH > body.left && mark.y < body.bottom && mark.y + BUBBLE_HEIGHT > body.top;
-      mark.setAlpha(over ? 0 : 1);
-    }
   }
 
   // -- the partner -----------------------------------------------------------
@@ -7827,26 +7806,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The harbour's "!" over a local whose tale this save has not heard to the
-   * end, so the person everybody knows is the one a player walks up to. A
-   * local keeps no beat (`locals.test.ts`), so it is placed once.
-   */
-  private markUnheardLocal(entity: WorldEntity, heard: readonly string[]): void {
-    const place = placeOfLocal(this.currentMap.id, entity.position);
-    if (!place || heard.includes(place.name)) {
-      return;
-    }
-    const sprite = this.npcSprites.get(entity.id);
-    const head = entity.design ? getCharacterDesign(entity.design).headPixelY : CHARACTER_HEAD_PIXEL_Y;
-    const mark = drawEmoteBubble(this, 'exclaim').setPosition(
-      Math.round(entity.position.x * TILE_SIZE + TILE_SIZE / 2 - BUBBLE_WIDTH / 2),
-      (sprite?.y ?? entity.position.y * TILE_SIZE) + head - BUBBLE_HEIGHT,
-    );
-    this.localMarks.set(entity.id, mark);
-    this.mapObjects.push(mark);
-  }
-
-  /**
    * A place's local tells their tale (`world/locals.ts`), and the first time it
    * is heard to the end they fill the whole place in on the player's map. It is
    * written down the moment that last box is up, held for a beat like any
@@ -7866,8 +7825,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!this.placesHeard().includes(place.name)) {
         return;
       }
-      this.localMarks.get(entity.id)?.destroy();
-      this.localMarks.delete(entity.id);
       audioManager.play('landmarkWorked');
       this.dialogBox.hold(PLACE_ON_MAP_HOLD_MS);
       this.revealDue = place.name;

@@ -285,7 +285,8 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     design: 'straw-hat',
     position: at(60, 30),
     facing: 'left',
-    byDayOnly: true,
+    // Out after dark too: she is THE GREEN's want (`bankMissions.ts`), and a
+    // giver is out at every hour, so her can is always taken off you.
     idle: { glances: ['down', 'left'], beatMs: 6400 },
     lines: [
       'A flower wants a bed. Leave it to itself and it comes up in the middle of the path.',

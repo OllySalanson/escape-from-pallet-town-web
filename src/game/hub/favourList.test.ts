@@ -40,14 +40,20 @@ describe('the favours list', () => {
   });
 
   it('lists every favour a save can be asked, by who asks it and where they are found', () => {
-    // A new save is asked everything but the Marsh's two, which lie past Koga.
+    // A new save is asked everything but the Marsh's two, which lie past Koga,
+    // and the harbour's missions, which are given as each bank comes next
+    // rather than asked (`base/bankMissions.ts`).
     const marsh = ['gold-teeth', 'ships-log'];
+    const asked = ERRANDS.filter((errand) => errand.mission === undefined);
     expect(favourEntries(BEEN_OUT, nothing, 0).map((entry) => entry.errand.id).sort()).toEqual(
-      ERRANDS.map((errand) => errand.id).filter((id) => !marsh.includes(id)).sort(),
+      asked.map((errand) => errand.id).filter((id) => !marsh.includes(id)).sort(),
     );
     const entries = favourEntries(GYMS_BEATEN, nothing, 0);
-    expect(entries.map((entry) => entry.errand.id).sort()).toEqual(ERRANDS.map((errand) => errand.id).sort());
+    expect(entries.map((entry) => entry.errand.id).sort()).toEqual(asked.map((errand) => errand.id).sort());
     expect(entries.every((entry) => entry.standing === 'ask')).toBe(true);
+    // A mission given is in hand, and listed by who wants it.
+    const given = favourEntries({ ...BEEN_OUT, errands: withErrandAsked(undefined, 'tackle-box') }, nothing, 0);
+    expect(given.find((entry) => entry.errand.id === 'tackle-box')?.standing).not.toBe('ask');
     expect(favourGiverWhere(errandOf('lab')!)).toBe('OAK’S LAB');
     expect(favourGiverWhere(errandOf('workshop')!)).toBe('BROCK’S WORKSHOP');
     expect(favourGiverWhere(errandOf(harbourGiver('ss-anne-captain'))!)).toBe('THE LONG PIER');
@@ -56,7 +62,7 @@ describe('the favours list', () => {
 
   it('never names a favour nobody has asked yet: the giver says what it is', () => {
     const markup = favourListMarkup(favourEntries(GYMS_BEATEN, nothing, 0));
-    for (const errand of ERRANDS) {
+    for (const errand of ERRANDS.filter((each) => each.mission === undefined)) {
       expect(markup, errand.id).toContain(errand.name);
       expect(markup, errand.id).not.toContain(errandThing(errand));
     }

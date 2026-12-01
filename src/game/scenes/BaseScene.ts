@@ -33,7 +33,7 @@ import {
   worldCharacterIdleFrame,
   type MarkerLayer,
 } from '../world/characterPresentation';
-import { getCharacterDesign } from '../world/characterDesigns';
+import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
 import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
@@ -65,6 +65,7 @@ import {
   errandToSay,
   harbourGiver,
   withErrandAsked,
+  type AskedErrand,
   type Errand,
   type ErrandBeat,
   type ErrandGiver,
@@ -109,6 +110,7 @@ import {
   CANOPY_BAND,
   CAPTION_BAND,
   FIGURE_BAND,
+  HARBOUR_CLOUD_DEPTH,
   MARKER_BAND,
   TERRAIN_DEPTH,
   atRow,
@@ -214,6 +216,7 @@ import {
   isUnderCloud,
 } from '../base/harbourCloud';
 import { HarbourCloudView } from '../base/harbourCloudView';
+import { firstMissionLine, keeperAtTheShore, missionWantedBy, type BankMission } from '../base/bankMissions';
 import { HarbourBird } from '../base/harbourBird';
 import { isDawn, windowLight } from '../base/homeClock';
 import { TILE_ANIMATIONS_BY_TILE, animatedTileAt } from '../world/tileAnimation';
@@ -906,6 +909,11 @@ export class BaseScene extends Phaser.Scene {
   private cloudOpen = CLOUD_BANK_COUNT;
   /** Whether the player has wondered at the cloud yet this visit, with the "?" over their head. */
   private cloudWondered = false;
+  /**
+   * Somebody waiting at the cloud's edge for their bank to wake, what they
+   * want in a thought bubble over them (`base/bankMissions.ts`).
+   */
+  private shoreKeeper: { readonly mission: BankMission; readonly sprite: Phaser.GameObjects.Sprite; readonly bubble: Phaser.GameObjects.Container } | null = null;
   /** The boats on the water, riding the swell (`base/floatingBoats.ts`), outdoors only. */
   private boats: FloatingBoats | null = null;
   /**
@@ -1079,6 +1087,13 @@ export class BaseScene extends Phaser.Scene {
   private askedBall: StarterSpeciesId | null = null;
   /** The "!" over each person about the harbour with a favour to ask, by their id: it walks their beat with them. */
   private harbourMarks = new Map<string, Phaser.GameObjects.Graphics>();
+  /**
+   * What each mission's giver in sight is thinking of while it is in hand: the
+   * thing in a thought bubble over them, never a "!" (the captain, 1 Dec 2026:
+   * nobody spoken to about a part of the map wears one; `missionWantedBy`). By
+   * harbour person, or `ROOM_THOUGHT` for the keeper of the room stood in.
+   */
+  private thoughts = new Map<string, Phaser.GameObjects.Container>();
   /** What to do once the dialogue box now up has been read to its end (`say`). */
   private afterSaid: (() => void) | null = null;
   /**
@@ -1413,6 +1428,11 @@ export class BaseScene extends Phaser.Scene {
     // hall reads the team, so its bench has them back on their feet.
     const revived =
       data.room === CHOOSING_ROOM && data.choosing !== true && data.visit === undefined && this.saveManager.reviveWhileTheCenterIsShut();
+    // The want of the next bank of the harbour's cloud is in hand from the
+    // moment it comes next, before anything is shown (`base/bankMissions.ts`).
+    if (data.choosing !== true && data.visit === undefined) {
+      this.saveManager.giveMissions();
+    }
     const loaded = this.saveManager.load() ?? data.savedGame;
     if (!loaded) {
       // A browser with no storage that has also lost the payload: the title
@@ -1463,6 +1483,7 @@ export class BaseScene extends Phaser.Scene {
     this.boxQuestion = null;
     this.keeperMark = null;
     this.harbourMarks = new Map();
+    this.thoughts = new Map();
     this.afterSaid = null;
     this.boxClicked = false;
     this.doorTold = false;
@@ -4822,6 +4843,7 @@ export class BaseScene extends Phaser.Scene {
       const life = this.harbourLifeOutOfTheCloud();
       this.harbourLife = new HarbourLifeFigures(this, life);
       this.markHarbourGivers(life);
+      this.placeShoreKeeper();
       this.plantGarden();
       this.placeSign = new PlaceNameSign(this);
       // Nothing flies over the harbour at night.
@@ -4833,6 +4855,7 @@ export class BaseScene extends Phaser.Scene {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         this.harbourLife?.destroy();
         this.harbourLife = null;
+        this.dropShoreKeeper();
         this.garden?.destroy();
         this.garden = null;
         this.placeSign?.destroy();
@@ -5592,6 +5615,13 @@ export class BaseScene extends Phaser.Scene {
             width: BUBBLE_WIDTH,
             height: BUBBLE_HEIGHT,
           })),
+          // And what anybody waiting on a mission is thinking of, at the shore or at home.
+          ...[...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])].map((thought) => ({
+            x: thought.x,
+            y: thought.y,
+            width: THOUGHT_WIDTH,
+            height: THOUGHT_HEIGHT,
+          })),
           // What the partner is saying: a door's name seated across its bubble hid
           // the heart it answers a word with, on the quay and at the Day-Care.
           ...(bubble ? [bubble] : []),
@@ -5880,9 +5910,15 @@ export class BaseScene extends Phaser.Scene {
     this.cloudOpen = Math.max(this.cloudOpen, open);
     this.collision = this.place.collision.map((row) => [...row]);
     this.shutTheCloud();
+    // The next bank's want comes due as this one wakes, and its keeper is at the shore.
+    this.saveManager.giveMissions();
+    this.savedGame = this.saveManager.load() ?? this.savedGame;
+    this.placeShoreKeeper();
     this.harbourLife?.destroy();
     this.harbourMarks.forEach((mark) => mark.destroy());
     this.harbourMarks.clear();
+    this.thoughts.forEach((thought) => thought.destroy());
+    this.thoughts.clear();
     const life = this.harbourLifeOutOfTheCloud();
     this.harbourLife = new HarbourLifeFigures(this, life);
     this.markHarbourGivers(life);
@@ -5922,6 +5958,60 @@ export class BaseScene extends Phaser.Scene {
     this.placeHarbourMarks();
   }
 
+  /**
+   * The keeper of the next bank of the cloud, waiting at its shore while their
+   * mission is in hand, what they want in a thought bubble over them
+   * (`base/bankMissions.ts`). Nobody in a room, and nobody on a visit.
+   */
+  private placeShoreKeeper(): void {
+    this.dropShoreKeeper();
+    const mission = this.place.room || this.visit ? null : keeperAtTheShore(this.savedGame.raidProgress);
+    if (!mission) {
+      return;
+    }
+    const { shore, facing, errand } = mission;
+    const appearance = getWorldCharacterAppearance('npc', errand.speaker);
+    const sprite = this.add
+      .sprite(shore.x * TILE_SIZE, shore.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET, appearance.textureKey, worldCharacterIdleFrame(appearance, facing))
+      .setOrigin(0, 0)
+      .setTint(appearance.tint ?? NO_TINT)
+      .setDepth(atRow(FIGURE_BAND, shore.y));
+    // Over the cloud, so it reads against it: the bubble is what they want, not where they are.
+    const bubble = this.thinkingOf(errand.itemId, HARBOUR_CLOUD_DEPTH + 0.02);
+    this.seatThought(bubble, { x: sprite.x, y: sprite.y }, errand.speaker);
+    this.shoreKeeper = { mission, sprite, bubble };
+  }
+
+  private dropShoreKeeper(): void {
+    this.shoreKeeper?.sprite.destroy();
+    this.shoreKeeper?.bubble.destroy();
+    this.shoreKeeper = null;
+  }
+
+  /**
+   * The keeper at the shore, spoken to: they turn, and say what they want and
+   * where it is - or, with it home already, take it there and then.
+   */
+  private speakToShoreKeeper(mission: BankMission, at: GridPosition): void {
+    const toward = directionBetween(at, this.currentTile) ?? 'down';
+    const appearance = getWorldCharacterAppearance('npc', mission.errand.speaker);
+    this.shoreKeeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, toward));
+    this.player.stop();
+    this.player.setFrame(getIdleFrame(this.facing));
+    const beat = this.favourHere(mission.errand.giver);
+    const back = (): void => {
+      this.shoreKeeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, mission.facing));
+    };
+    if (beat && beat.kind !== 'ask') {
+      this.sayFavour(beat, [at], () => {
+        back();
+        this.placeShoreKeeper();
+      }, () => undefined);
+      return;
+    }
+    this.say(mission.errand.asks, [at], back);
+  }
+
   /** The harbour's people, but nobody whose beat is still under the cloud. */
   private harbourLifeOutOfTheCloud(): ReturnType<typeof harbourLifeAt> {
     return harbourLifeAt(windowLight(new Date())).filter((figure) => !harbourBeatTiles(figure).some((tile) => this.underCloud(tile)));
@@ -5958,7 +6048,8 @@ export class BaseScene extends Phaser.Scene {
       this.leaderOn(tile) !== undefined ||
       (keeper !== undefined && keeper.x === tile.x && keeper.y === tile.y) ||
       (this.harbourLife?.holds(tile) ?? false) ||
-      (this.garden?.holds(tile) ?? false)
+      (this.garden?.holds(tile) ?? false) ||
+      (this.shoreKeeper ? sameTile(tile, this.shoreKeeper.mission.shore) : false)
     );
   }
 
@@ -6659,6 +6750,10 @@ export class BaseScene extends Phaser.Scene {
     const door = doorAt(target);
     if (door) {
       this.enterRoom(door);
+      return;
+    }
+    if (this.shoreKeeper && sameTile(target, this.shoreKeeper.mission.shore)) {
+      this.speakToShoreKeeper(this.shoreKeeper.mission, target);
       return;
     }
     const local = this.harbourLife?.at(target);
@@ -7907,7 +8002,7 @@ export class BaseScene extends Phaser.Scene {
       // THE GAME CORNER's attendant has nothing to open: her greeting is the
       // place, and the cabinets are walked up to.
       case 'game-corner':
-        greet();
+        greet(() => this.sayFavourIfAny('game-corner', about));
         return;
       // The clerk sells the POKé FLUTE, and knows what one is for: her rumour
       // is said once, as the window closes (`world/rumours.ts`). Before it,
@@ -7922,7 +8017,11 @@ export class BaseScene extends Phaser.Scene {
         );
         return;
       case 'battle-arena':
-        greet(() => this.openDojoCounter());
+        // A favour owed is said back in the room, as Brock's is.
+        greet(() => {
+          this.oweFavour(room, screen);
+          this.openDojoCounter();
+        });
         return;
       // The hall's marshal is `speakToMarshal`: everything in it is on the floor.
       case 'arena':
@@ -8029,7 +8128,10 @@ export class BaseScene extends Phaser.Scene {
     this.hearFirstWords('lab');
     // At the rail already, with the pit in front of them: Oak's words, and
     // over they go.
-    this.say([receivedLine(houseName(), species), ...FIRST_WORDS.lab.lines], about);
+    // And the square's want, Joy's, in hand from here (`base/bankMissions.ts`):
+    // a new game goes over the rail before it ever walks out to her.
+    const [raid, ...over] = FIRST_WORDS.lab.lines;
+    this.say([receivedLine(houseName(), species), raid, firstMissionLine(), ...over], about);
   }
 
   /** The picture of what is in the ball: the one asked about, else pointed at, else faced. */
@@ -8704,7 +8806,8 @@ export class BaseScene extends Phaser.Scene {
     this.showHint('');
     const { errand } = beat;
     if (beat.kind === 'ask') {
-      this.say(errandLines(beat), about, () => this.askFavour(errand, about, then, answered));
+      const asked = beat.errand;
+      this.say(errandLines(beat), about, () => this.askFavour(asked, about, then, answered));
       return;
     }
     answered();
@@ -8715,6 +8818,7 @@ export class BaseScene extends Phaser.Scene {
         return;
       }
       this.savedGame = this.saveManager.load() ?? this.savedGame;
+      this.stopThinkingOf(errand);
       // What was paid: an HM already owned comes as its worth at Bill's.
       const lines = errandLines(beat, done.reward);
       this.say(lines, about, then, (index) => {
@@ -8773,7 +8877,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** The favour's question, once what they had to say about it is read. */
-  private askFavour(errand: Errand, about: readonly GridPosition[], then: () => void, answered: () => void): void {
+  private askFavour(errand: AskedErrand, about: readonly GridPosition[], then: () => void, answered: () => void): void {
     this.askInBox(errand.question, (yes) => this.answerFavour(errand, yes, about, then, answered));
   }
 
@@ -8783,7 +8887,7 @@ export class BaseScene extends Phaser.Scene {
    * the next raid. Either way the giver says one line about it.
    */
   private answerFavour(
-    errand: Errand,
+    errand: AskedErrand,
     yes: boolean,
     about: readonly GridPosition[],
     then: () => void,
@@ -8815,9 +8919,19 @@ export class BaseScene extends Phaser.Scene {
     if (this.choosing) {
       return;
     }
+    if (!keeper || room.screen === null) {
+      return;
+    }
+    // A mission's keeper thinks of their thing until it is home, and never wears a "!".
+    const wanted = missionWantedBy(room.screen, this.savedGame.raidProgress);
+    if (wanted) {
+      const thought = this.thinkingOf(wanted.itemId, CANOPY_BAND + 0.15);
+      this.seatThought(thought, { x: keeper.position.x * TILE_SIZE, y: keeper.position.y * TILE_SIZE + PLAYER_SPRITE_Y_OFFSET }, keeper.design);
+      this.thoughts.set(ROOM_THOUGHT, thought);
+      return;
+    }
     // Only a favour wants a word: a greeting is said to anybody, so it marks nobody.
-    const wantsAWord = room.screen !== null && this.favourHere(room.screen) !== undefined;
-    if (!keeper || !wantsAWord) {
+    if (this.favourHere(room.screen) === undefined) {
       return;
     }
     const head = getCharacterDesign(keeper.design).headPixelY;
@@ -9061,7 +9175,13 @@ export class BaseScene extends Phaser.Scene {
         (figure.id === PORTER_ID && porterHasNews(this.beachBottle.length > 0, this.raidsGoneOn())) ||
         (figure.id === GYM_GUIDE_ID &&
           (gymGuideHasStakesNews(this.savedGame.raidProgress) || gymGuideHonourNews(this.savedGame.raidProgress) !== undefined));
-      if (figure.kind === 'person' && (news || this.favourHere(harbourGiver(figure.id)))) {
+      if (figure.kind !== 'person') {
+        continue;
+      }
+      const wanted = missionWantedBy(harbourGiver(figure.id), this.savedGame.raidProgress);
+      if (wanted) {
+        this.thoughts.set(figure.id, this.thinkingOf(wanted.itemId, CANOPY_BAND + 0.15));
+      } else if (news || this.favourHere(harbourGiver(figure.id))) {
         this.harbourMarks.set(figure.id, drawEmoteBubble(this, 'exclaim'));
       }
     }
@@ -9096,6 +9216,51 @@ export class BaseScene extends Phaser.Scene {
           ),
       );
     }
+    for (const [id, thought] of this.thoughts) {
+      const at = id === ROOM_THOUGHT ? undefined : this.harbourLife?.spriteAt(id);
+      const person = HARBOUR_PEOPLE.find((each) => each.id === id);
+      if (!at || !person) {
+        continue;
+      }
+      this.seatThought(thought, at, person.design);
+    }
+  }
+
+  /**
+   * A thought bubble over a figure whose sprite's top left is `at`: its tail
+   * on their head and the bubble off to their right, as FireRed's thinking is
+   * drawn. It steps aside from the player's head as the "!" does.
+   */
+  private seatThought(thought: Phaser.GameObjects.Container, at: { readonly x: number; readonly y: number }, design: CharacterDesignId): void {
+    const x = at.x + THOUGHT_LEFT;
+    const y = at.y + getCharacterDesign(design).headPixelY - THOUGHT_HEIGHT;
+    thought.setPosition(x, y);
+    const player = this.player as Phaser.GameObjects.Sprite | undefined;
+    thought.setVisible(
+      !player?.active ||
+        !Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(x, y, THOUGHT_WIDTH, THOUGHT_HEIGHT), player.getBounds()),
+    );
+  }
+
+  /** A thought bubble with a thing in it: what somebody is waiting to have carried home. */
+  private thinkingOf(itemId: string, depth: number): Phaser.GameObjects.Container {
+    return this.add
+      .container(0, 0, [
+        this.add.image(0, 0, thoughtBubbleTexture(this)).setOrigin(0, 0),
+        this.add.image(3, 2, iconTextureKey(itemIconName(itemId))).setOrigin(0, 0),
+      ])
+      .setDepth(depth);
+  }
+
+  /** The thing is home: whoever was thinking of it stops. */
+  private stopThinkingOf(errand: Errand): void {
+    const room = this.place.room?.room;
+    const key = room && room.screen === errand.giver ? ROOM_THOUGHT : errand.giver.startsWith('harbour:') ? errand.giver.slice('harbour:'.length) : null;
+    if (key === null) {
+      return;
+    }
+    this.thoughts.get(key)?.destroy();
+    this.thoughts.delete(key);
   }
 
   private clearHarbourMark(id: string): void {
@@ -9229,3 +9394,65 @@ const ROOMS_ANSWERING_A_POINTER: ReadonlySet<string> = new Set([
   'bills-cottage',
   'boutique',
 ]);
+
+/**
+ * A thought bubble, as FireRed's people wonder: a cream box with a dark rim,
+ * corners cut, and two small rounds trailing down to the head it rises from.
+ * Room in it for one 16-pixel icon. Made once.
+ */
+/** The thought bubble's size, and how far right of a figure's sprite it sits, so its tail is on their head. */
+const THOUGHT_WIDTH = 20;
+const THOUGHT_HEIGHT = 25;
+const THOUGHT_LEFT = 3;
+/** The key in `thoughts` of the keeper of the room the player is in. */
+const ROOM_THOUGHT = 'room';
+
+function thoughtBubbleTexture(scene: Phaser.Scene): string {
+  const key = 'thought-bubble';
+  if (scene.textures.exists(key)) {
+    return key;
+  }
+  const rows = [
+    '..oooooooooooooooo..',
+    '.occcccccccccccccco.',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    'occcccccccccccccccco',
+    '.occcccccccccccccco.',
+    '..oooooooooooooooo..',
+    '....ooo.............',
+    '...occco............',
+    '....ooo.............',
+    '.....oo.............',
+    '.....oo.............',
+  ];
+  const width = rows[0].length;
+  const texture = scene.textures.createCanvas(key, width, rows.length);
+  if (!texture) {
+    return key;
+  }
+  const image = texture.context.createImageData(width, rows.length);
+  const inks: Readonly<Record<string, readonly [number, number, number]>> = { o: [23, 23, 23], c: [253, 246, 227] };
+  rows.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      const ink = inks[ch];
+      if (ink) image.data.set([ink[0], ink[1], ink[2], 255], (y * width + x) * 4);
+    }),
+  );
+  texture.context.putImageData(image, 0, 0);
+  texture.refresh();
+  return key;
+}

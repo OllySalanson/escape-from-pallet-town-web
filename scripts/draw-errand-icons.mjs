@@ -40,6 +40,10 @@ const C = {
   q: hex('ef8fa4'), Q: hex('c25c76'),
   // a ship's log's navy cloth
   N: hex('3d5d92'), v: hex('283f68'), V: hex('6489c2'),
+  // green-painted tin, for a tackle box and a watering can
+  E: hex('5aa864'), e: hex('3c7a48'), F: hex('9ad8a0'),
+  // straw, for a sun hat
+  L: hex('f0d890'), l: hex('d8b060'), h: hex('a8803c'),
 };
 
 const blank = () => Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
@@ -246,6 +250,134 @@ icons['favour-ask'] = outline(
     '.....WWWWWW.....',
     '.......WW.......',
     '.......W........',
+    '................',
+    '................',
+  ]),
+);
+
+// The harbour's missions (`src/game/base/bankMissions.ts`): what the people of
+// each bank of the cloud want carried home.
+icons['tackle-box'] = outline(
+  fromRows([
+    '................',
+    '................',
+    '................',
+    '.....ssss..rr...',
+    '....s....s.WW...',
+    '..FFFFFFFFFFFF..',
+    '..EEEEEEEEEEEe..',
+    '..eeeeeSSeeeee..',
+    '..EEEEESSEEEEe..',
+    '..EEEEEEEEEEEe..',
+    '..EEEEEEEEEEEe..',
+    '..EEEEEEEEEEEe..',
+    '..eeeeeeeeeeee..',
+    '................',
+    '................',
+    '................',
+  ]),
+);
+
+icons['watering-can'] = outline(
+  fromRows([
+    '................',
+    '................',
+    '................',
+    '.....ssss.......',
+    '....s....s......',
+    '....s....s......',
+    '..EEEEEEEEE..EE.',
+    '..FEEEEEEEe.EE..',
+    '..FEEEEEEEeEE...',
+    '..FEEEEEEEe.....',
+    '..FEEEEEEEe.....',
+    '..FEEEEEEEe.....',
+    '..eeeeeeeee.....',
+    '................',
+    '................',
+    '................',
+  ]),
+);
+
+icons['ships-bell'] = outline(
+  fromRows([
+    '................',
+    '......tttt......',
+    '.....TTTTTT.....',
+    '.......kk.......',
+    '......AAAA......',
+    '.....AYYAAa.....',
+    '.....AYAAAa.....',
+    '....AYAAAAam....',
+    '....AYAAAAam....',
+    '....AAAAAAam....',
+    '...AAAAAAAAam...',
+    '...aaaaaaaaam...',
+    '...mmmmmmmmmm...',
+    '.......nn.......',
+    '.......nn.......',
+    '................',
+  ]),
+);
+
+icons['champion-belt'] = outline(
+  fromRows([
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....AAAAAA.....',
+    '....AYYYYYAa....',
+    '.rrrAYAAAAAarrr.',
+    '.RRRAYArrAAaRRR.',
+    '.rrrAYArrAAarrr.',
+    '.RRRAAAAAAAaRRR.',
+    '....aAAAAAam....',
+    '.....mmmmmm.....',
+    '................',
+    '................',
+    '................',
+    '................',
+  ]),
+);
+
+icons['coin-case'] = outline(
+  fromRows([
+    '................',
+    '................',
+    '................',
+    '......SS........',
+    '.....S..S.......',
+    '...TTTTTTTT.....',
+    '..TTTTTTTTTt....',
+    '..TTTTTTTTTt....',
+    '..TTttttttTt....',
+    '..TTTTTTTTTtAA..',
+    '..TTTTTTTTTAYYA.',
+    '..tttttttttAAAa.',
+    '...........aaa..',
+    '................',
+    '................',
+    '................',
+  ]),
+);
+
+icons['sun-hat'] = outline(
+  fromRows([
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....LLLLL......',
+    '....LLllllL.....',
+    '....Lllllll.....',
+    '....rrrrrrR.....',
+    '..LLLLLLLLLLL...',
+    '.LLllllllllllh..',
+    '..hhhhhhhhhhh...',
+    '................',
+    '................',
+    '................',
     '................',
     '................',
   ]),

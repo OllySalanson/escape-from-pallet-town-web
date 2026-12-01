@@ -89,6 +89,15 @@ export const ITEM_ICONS = {
   'old-amber': 'old-amber',
   'ships-log': 'ships-log',
   'gold-teeth': 'gold-teeth',
+  // The harbour's missions (`base/bankMissions.ts`), the same script: the
+  // ANGLER's tackle box, the GARDENER's can, the S.S. Anne's bell, THE BATTLE
+  // ARENA's belt, THE GAME CORNER's coin case and a little girl's sun hat.
+  'tackle-box': 'tackle-box',
+  'watering-can': 'watering-can',
+  'ships-bell': 'ships-bell',
+  'champion-belt': 'champion-belt',
+  'coin-case': 'coin-case',
+  'sun-hat': 'sun-hat',
   // The vale's secret finds (`scripts/draw-relic-icons.mjs`): three torn
   // corners of one chart, and FireRed's two fossils.
   'chart-piece-1': 'chart-piece-1',

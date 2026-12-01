@@ -1,4 +1,5 @@
 import type { BaseScreen } from '../base/doors';
+import type { CloudBankId } from '../base/harbourCloud';
 import { getItemById, itemAmountsFor, type ErrandItemId, type ItemId } from '../items';
 import { MACHINES } from '../pokemon/machines';
 import { TRADER_BARTERS } from './trader';
@@ -92,7 +93,8 @@ export function harbourGiver(personId: string): ErrandGiver {
   return `harbour:${personId}`;
 }
 
-export interface Errand {
+/** What every errand has, asked with a question or given as a mission. */
+interface ErrandCommon {
   readonly id: string;
   /** Who asks it: a keeper's screen, or somebody about THE HARBOUR (`harbourGiver`). */
   readonly giver: ErrandGiver;
@@ -123,15 +125,10 @@ export interface Errand {
   /**
    * Said in the dialogue box when the giver is spoken to and the errand can be
    * done: the scene, then what to fetch, where and how big it is - a box each,
-   * which is all a favour gets before it is answered (`errandLines`).
+   * which is all a favour gets before it is answered (`errandLines`). A
+   * mission's keeper says the same at the shore while it is in hand.
    */
   readonly asks: readonly string[];
-  /** The question the favour ends on, asked with YES and NOT NOW beneath it. */
-  readonly question: string;
-  /** Said to a YES. */
-  readonly accepted: string;
-  /** Said to a NOT NOW: it will be asked again after the next raid. */
-  readonly declined: string;
   /** Said when the thing is handed over, before the reward. */
   readonly thanks: readonly string[];
   /**
@@ -149,6 +146,28 @@ export interface Errand {
    */
   readonly afterwards?: { readonly whileUnowned: string };
 }
+
+/** A favour asked in the dialogue box, YES and NOT NOW beneath its question. */
+export interface AskedErrand extends ErrandCommon {
+  /** The question the favour ends on, asked with YES and NOT NOW beneath it. */
+  readonly question: string;
+  /** Said to a YES. */
+  readonly accepted: string;
+  /** Said to a NOT NOW: it will be asked again after the next raid. */
+  readonly declined: string;
+  readonly mission?: undefined;
+}
+
+/**
+ * One of the harbour's missions (`base/bankMissions.ts`): the want of the
+ * people of a bank of the cloud, given as that bank comes next and handed over
+ * once it wakes. It is never asked, so it has no question to end on.
+ */
+export interface MissionErrand extends ErrandCommon {
+  readonly mission: CloudBankId;
+}
+
+export type Errand = AskedErrand | MissionErrand;
 
 /**
  * The first four, one for each person at base, each in a different country
@@ -199,27 +218,27 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'medicine-bag',
+    mission: 'square',
     giver: 'stash',
     speaker: 'nurse-joy',
     name: 'Nurse Joy',
     itemId: 'medicine-bag',
     mapId: 'greystone-vale',
-    // The vale's farm, down the terraces in the south-east.
-    place: 'ORCHARD TERRACES',
+    // The village every first raid lands in: Joy's is the square's want, the
+    // first bank of the harbour's cloud (`base/bankMissions.ts`), so her bag
+    // lies where a first raid can find it.
+    place: 'MILLBROOK',
     asks: [
-      'Could I ask a favour? We lent our medicine bag to the farm.',
-      "It's down at ORCHARD TERRACES. It'll want 2 squares of your pack.",
+      'Could I ask a favour? We lent our medicine bag to the Mart.',
+      "It's in MILLBROOK. It'll want 2 squares of your pack.",
     ],
-    question: 'Will you bring it home for us?',
-    accepted: 'Thank you so much! Do come back safe.',
-    declined: "Of course. I'll ask again after your next raid.",
     thanks: [
       'Our medicine bag! Thank you so much - everything is still in it.',
       'Take these Leftovers. A Pokémon holding them heals every turn.',
     ],
     lost: [
       'Oh dear. You had the bag, and it never made it back?',
-      'As long as you are safe. The farm has a spare at ORCHARD TERRACES.',
+      'As long as you are safe. The Mart has it again, in MILLBROOK.',
     ],
     // Not FireRed's - no Joy there gives anything - but it is the one piece of
     // gear that does her job: it heals, a little, every turn.
@@ -231,6 +250,7 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'brocks-crate',
+    mission: 'quay',
     giver: 'workshop',
     speaker: 'brock',
     name: 'Brock',
@@ -244,9 +264,6 @@ export const ERRANDS: readonly Errand[] = [
       "My tools are in BROCK'S CRATE, stencilled PEWTER, up at the quarry.",
       "It's in GREYSTONE PEAKS, and heavy: 4 squares. Something stays put.",
     ],
-    question: 'Will you bring it back for me?',
-    accepted: "Thanks. There's something in it for you.",
-    declined: "Fair enough. I'll ask again after your next raid.",
     // What FireRed's Brock says as he hands TM39 over, and then which kinds can
     // read it: FireRed's table, on which none of the three starters is, so
     // Brock says so rather than letting the disc be found useless in the pack
@@ -358,6 +375,124 @@ export const ERRANDS: readonly Errand[] = [
       items: [{ itemId: 'hm04-strength', quantity: 1 }],
       received: 'You received HM04 from Warden Fenwick.',
       summary: 'HM04 Strength',
+    },
+  },
+  // The harbour's missions (`base/bankMissions.ts`): what the people of each
+  // bank of the cloud want carried home, given as their bank comes next.
+  {
+    id: 'tackle-box',
+    mission: 'docks',
+    giver: harbourGiver('cove-angler'),
+    speaker: 'fisherman',
+    name: 'Angler Ned',
+    called: 'Angler',
+    itemId: 'tackle-box',
+    mapId: 'greystone-vale',
+    place: 'THE ANGLERS’ STAGE',
+    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "It's at THE ANGLERS’ STAGE. It'll want 2 squares of your pack."],
+    thanks: ['My tackle! Every lure still in it.', 'Have my GOOD ROD. It finds the bigger bites.'],
+    lost: ['My tackle box, gone again? Well, the fish will keep.', "It'll still be at THE ANGLERS’ STAGE somewhere."],
+    // FireRed's Good Rod comes from a fisherman too, in Fuchsia.
+    reward: {
+      items: [{ itemId: 'good-rod', quantity: 1 }],
+      received: 'You received a GOOD ROD from Angler Ned.',
+      summary: 'A GOOD ROD',
+    },
+  },
+  {
+    id: 'watering-can',
+    mission: 'green',
+    giver: harbourGiver('green-gardener'),
+    speaker: 'straw-hat',
+    name: 'Gardener Ivy',
+    called: 'Gardener',
+    itemId: 'watering-can',
+    mapId: 'greystone-vale',
+    place: 'THE KITCHEN GARDEN',
+    asks: ["My WATERING CAN's still out under all that cloud.", "It's at THE KITCHEN GARDEN. It'll want 1 square of your pack."],
+    thanks: ['My can! The library beds will drink tonight.', 'Here, three SITRUS BERRIES off my own bush.'],
+    lost: ['Lost my can? Never mind. The rain will do for now.', "It'll turn up at THE KITCHEN GARDEN again."],
+    reward: {
+      items: [{ itemId: 'sitrus-berry', quantity: 3 }],
+      received: 'You received three SITRUS BERRIES.',
+      summary: 'Three SITRUS BERRIES',
+    },
+  },
+  {
+    id: 'ships-bell',
+    mission: 'long-pier',
+    giver: harbourGiver('dock-worker'),
+    speaker: 'worker',
+    name: 'Dock Worker Sid',
+    called: 'Dock worker',
+    itemId: 'ships-bell',
+    mapId: 'greystone-vale',
+    place: 'GULL STRAND',
+    asks: ["The S.S. Anne's BELL went in a squall and washed up ashore.", "It's at GULL STRAND, and heavy: 2 squares of your pack."],
+    thanks: ["Her bell! Polish her up, and she'll ring again.", 'Take these GREAT BALLS. The captain had a crate going spare.'],
+    lost: ['Overboard twice? That bell was never lucky.', "The tide'll have it back at GULL STRAND."],
+    reward: {
+      items: [{ itemId: 'great-ball', quantity: 5 }],
+      received: 'You received five GREAT BALLS.',
+      summary: 'Five GREAT BALLS',
+    },
+  },
+  {
+    id: 'champion-belt',
+    mission: 'battle-arena',
+    giver: 'battle-arena',
+    speaker: 'black-belt',
+    name: 'the Battle Arena',
+    called: 'Reception',
+    itemId: 'champion-belt',
+    mapId: 'greystone-vale',
+    place: 'THE GREY STONES',
+    asks: ['A sore loser ran off with our CHAMPION BELT!', "It's up at THE GREY STONES. It'll want 2 squares of your pack."],
+    thanks: ['The belt! Back on its hook, where it belongs.', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
+    lost: ['You had the belt, and lost it? That stings.', "It'll be up at THE GREY STONES again."],
+    reward: {
+      items: [{ itemId: 'focus-band', quantity: 1 }],
+      received: 'You received a FOCUS BAND.',
+      summary: 'A FOCUS BAND, to hold',
+    },
+  },
+  {
+    id: 'coin-case',
+    mission: 'game-corner',
+    giver: 'game-corner',
+    speaker: 'beauty',
+    name: 'the Game Corner',
+    called: 'Attendant',
+    itemId: 'coin-case',
+    mapId: 'greystone-vale',
+    place: 'THE HONESTY BOX',
+    asks: ['Somebody walked off with our COIN CASE!', "It's at THE HONESTY BOX. It'll want 1 square of your pack."],
+    thanks: ['Our COIN CASE! Not a coin missing, either.', 'Here, a share of what was in it, for your trouble.'],
+    lost: ['The case went missing again? Coins do roll away.', 'Try THE HONESTY BOX. It always ends up there.'],
+    reward: {
+      items: [{ itemId: 'money', quantity: 1500 }],
+      received: 'You received 1500 Pokédollars.',
+      summary: '1500 Pokédollars',
+    },
+  },
+  {
+    id: 'sun-hat',
+    mission: 'promenade',
+    giver: harbourGiver('course-keeper'),
+    speaker: 'hiker',
+    name: 'Course Keeper Bram',
+    called: 'Course keeper',
+    itemId: 'sun-hat',
+    mapId: 'greystone-vale',
+    place: 'THE LOST PICNIC',
+    // The little girl on the beach by day is his.
+    asks: ['My girl left her SUN HAT at the picnic, before the cloud came.', "It's at THE LOST PICNIC. It'll want 1 square of your pack."],
+    thanks: ["Her hat! She'll be over the moon.", 'She wants you to have her PIKA CUSHION. Go on.'],
+    lost: ["The hat's gone again? She'll cry, but she'll live.", 'Somebody will find it at THE LOST PICNIC.'],
+    reward: {
+      items: [{ itemId: 'pika-cushion', quantity: 1 }],
+      received: 'You received a PIKA CUSHION.',
+      summary: 'A PIKA CUSHION, for the house',
     },
   },
 ];
@@ -483,17 +618,20 @@ export function errandQuarter(errand: Errand): ValeQuarter | undefined {
  * raid to four keepers each asking one, on top of a job, a stake and a gym
  * (problem 9, 25 Nov 2026); one at a time, after the first job, is a path
  * rather than a pile. A favour already in hand is kept, whatever this says.
+ * One of the harbour's missions in hand is not the favour: it was given with
+ * its bank of the cloud rather than asked (`base/bankMissions.ts`), and a save
+ * always has one until the cloud is gone.
  */
 export function mayAskAFavour(progress: ErrandProgress): boolean {
   return (
     (progress.completedContracts?.length ?? 0) + (progress.standingContractsBanked ?? 0) > 0 &&
-    errandsInHand(progress).length === 0
+    errandsInHand(progress).filter((errand) => errand.mission === undefined).length === 0
   );
 }
 
 /** What a giver has to say when spoken to, if anything. */
 export type ErrandBeat =
-  | { readonly kind: 'ask'; readonly errand: Errand }
+  | { readonly kind: 'ask'; readonly errand: AskedErrand }
   | { readonly kind: 'thanks'; readonly errand: Errand }
   | { readonly kind: 'lost'; readonly errand: Errand };
 
@@ -519,7 +657,8 @@ export function errandBeat(
     return undefined;
   }
   if (record === undefined) {
-    return errandOpen(errand, progress) && mayAskAFavour(progress) ? { kind: 'ask', errand } : undefined;
+    // One of the harbour's missions is given as its bank comes next, never asked (`base/bankMissions.ts`).
+    return errand.mission === undefined && errandOpen(errand, progress) && mayAskAFavour(progress) ? { kind: 'ask', errand } : undefined;
   }
   if (held(errand.itemId) > 0) {
     return { kind: 'thanks', errand };

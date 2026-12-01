@@ -331,9 +331,11 @@ cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
 `cloudEarned`/`cloudLifted` for each stage: a save from before the cloud arrives
 with every bank shut, the cloud is bumped and not walked into, the first breath
 is written down before it is shown and leaves the square grey until the first
-step on it sets the flash off, THE DOCKS wake with no grey to wait on, and Oak
-waits at the rail while his lab is under it - failing on any of them, with a
-picture of each (`docs/screens/harbour-cloud/`).
+step on it sets the flash off, THE DOCKS wake with no grey to wait on, the next
+bank's want is in hand on the way in with its keeper at the shore saying what
+it is (`base/bankMissions.ts`) and taken at home for its reward, and Oak waits
+at the rail while his lab is under it - failing on any of them, with a picture of each (`docs/screens/harbour-cloud/`,
+`docs/screens/harbour-missions/`).
 
 `storyLines.mjs <test-mode build url> <dir> [--port=N]` reads the story where it
 is told: the Seagallop's sailor on a new save and on one with raids on record,
@@ -682,8 +684,6 @@ Shrinking a 3440-wide window straight to a phone left the headless page laid
 out for the wide one; take a phone picture in its own run.
 
 `clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` and `rimCard.mjs` fail on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
-
-`localMarkClear.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before]` walks onto the tile above each unheard local on Mill Square. It fails if that local's "!" still shows over the player there, or does not come back once the player walks away (`docs/screens/local-mark/`).
 
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
 
