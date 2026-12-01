@@ -63,6 +63,21 @@ describe('hardChecks', () => {
     expect(check(through, 'one-piece')?.passed).toBe(true);
   });
 
+  it('finds a path that comes up to a house beside its door rather than at it', () => {
+    // A house's door is in its second column, stood at from the row below it.
+    // A path to the column beside it is THE WRECK's two houses before 1 Dec 2026.
+    const house = (path: number) =>
+      strip((p) => {
+        p.building('house', 10, 2);
+        p.block(path, 6, 2, 1, 'd');
+      });
+    expect(check(house(12), 'doors-on-their-paths')?.passed).toBe(false);
+    expect(check(house(10), 'doors-on-their-paths')?.passed).toBe(true);
+    expect(check(house(11), 'doors-on-their-paths')?.passed).toBe(true);
+    // A cottage in a field, no path near it, is fine.
+    expect(check(strip((p) => p.building('house', 10, 2)), 'doors-on-their-paths')?.passed).toBe(true);
+  });
+
   it('finds a half-drawn tree, but only where it is asked to look', () => {
     const file = strip();
     const hand = {

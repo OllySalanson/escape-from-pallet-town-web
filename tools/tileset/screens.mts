@@ -26,7 +26,12 @@ import type { MapLayers } from '../../src/game/world/tiles';
 import vale from '../../src/game/world/maps/greystoneVale.json';
 
 const VIEW = { width: 25, height: 16 };
-const RINGS: readonly (readonly [number, number])[] = [[0, 40], [40, 80], [80, 130], [130, 200], [200, 300]];
+/**
+ * Rings of walking steps out from Mill Square. The first four were filled on
+ * 30-31 Oct 2026; the fifth is the far places, past three hundred steps or
+ * reached only by boat, through a cave or across a link (`Infinity`).
+ */
+const RINGS: readonly (readonly [number, number])[] = [[0, 40], [40, 80], [80, 130], [130, 200], [200, 300], [300, Infinity]];
 
 interface Spot {
   readonly x: number;
@@ -131,10 +136,13 @@ if (process.argv.includes('--rings')) {
   const worth = ({ art, figures, readable, finds }: Screen) => figures * 3 + readable * 2 + finds + art / 8;
   const placeOf = (t: Spot) =>
     districts.find((d) => t.x >= d.x && t.x < d.x + d.width && t.y >= d.y && t.y < d.y + d.height)?.name ?? '?';
+  // Ground no walk reaches from the square is the far side of a boat, a cave or a link: the last ring.
+  const stepsTo = (t: Spot) => (steps[t.y * width + t.x] < 0 ? Infinity : steps[t.y * width + t.x]);
   for (const [low, high] of RINGS) {
-    const ring = tiles.filter((t) => steps[t.y * width + t.x] >= low && steps[t.y * width + t.x] < high);
+    const ring = tiles.filter((t) => stepsTo(t) >= low && (stepsTo(t) < high || high === Infinity));
     if (ring.length === 0) continue;
-    console.log(`\n${low}-${high} steps from ${vale.dropIns[0].name}:`);
+    const span = high === Infinity ? `${low} steps and more, or not on foot,` : `${low}-${high} steps`;
+    console.log(`\n${span} from ${vale.dropIns[0].name}:`);
     report('this ring', ring, view);
     const worst = ring
       .map((tile) => ({ tile, screen: view(tile.x, tile.y) }))
@@ -144,12 +152,12 @@ if (process.argv.includes('--rings')) {
       if (shown.every((s) => Math.abs(s.tile.x - one.tile.x) >= VIEW.width || Math.abs(s.tile.y - one.tile.y) >= VIEW.height)) {
         shown.push(one);
       }
-      if (shown.length === 6) break;
+      if (shown.length === (high === Infinity ? 12 : 6)) break;
     }
     for (const { tile, screen } of shown) {
       console.log(
         `  ${tile.x},${tile.y}`.padEnd(11) +
-          `${placeOf(tile).padEnd(20)} ${String(steps[tile.y * width + tile.x]).padStart(3)} steps   art ${screen.art}  figures ${screen.figures}  readable ${screen.readable}  finds ${screen.finds}`,
+          `${placeOf(tile).padEnd(20)} ${(Number.isFinite(stepsTo(tile)) ? `${stepsTo(tile)} steps` : 'not on foot').padStart(11)}   art ${screen.art}  figures ${screen.figures}  readable ${screen.readable}  finds ${screen.finds}`,
       );
     }
   }

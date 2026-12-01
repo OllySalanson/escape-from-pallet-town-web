@@ -1,5 +1,6 @@
 import type { PropCell, PropDefinition, TilesetCatalogue } from './catalogue';
 import { spinnerFallback } from './catalogue';
+import { FLAG_FRAMES, FLAG_ROW } from './overworldSheet';
 import { OVERWORLD } from './sheets';
 
 /**
@@ -363,7 +364,8 @@ const PROPS = {
   banner: block('banner', 5, 27, 1, 2),
   /** Two of them side by side, for either hand of a gate. */
   bannerPair: block('banners', 5, 27, 2, 2),
-  flag: block('flag', 4, 29, 2, 2),
+  /** A flag on a pole, the pole in its left column: the first of its four frames (`FLAG_FRAMES`). */
+  flag: block('flag', FLAG_FRAMES[0], FLAG_ROW, 2, 2),
 
   // --- Growing things -------------------------------------------------------
   /**

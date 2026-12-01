@@ -79,8 +79,10 @@ starts at (0, 0), so a district meant to join a bigger map starts on an even til
 
 **Hard checks** (`checks.ts`) are what a map has to pass: the game's own ten
 (`checkMapFile`, the same the map maker and the publish workflow run), then
-*every tree is whole*, *every open tile can be walked to*, and the brief's
-walking rules (`reach`, and `shortcut`: the ledges save at least so many steps).
+*every tree is whole*, *every open tile can be walked to*, *a path up to a
+building comes up to its door* (not to the wall beside it: THE WRECK's two
+houses, 1 Dec 2026), and the brief's walking rules (`reach`, and `shortcut`:
+the ledges save at least so many steps).
 
 **Advice** (`patterns.ts`) is never a gate - the only gate on a map is whether it
 works. Each item names a move, what the map does and what FireRed's routes do:

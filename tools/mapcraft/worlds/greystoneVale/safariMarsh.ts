@@ -143,6 +143,11 @@ export function safariMarsh(): MapcraftResult {
   p.building('warden-house', 27, 26);
   p.building('green-cottage', 44, 18);
   p.building('bench', 31, 31, { lot: '.' });
+  // The west path runs on along the front to the rest house's door, and the
+  // south road comes up to meet it; the shrub in the corner between them is
+  // what a player holding left on the landing walks into.
+  p.block(26, 31, 4, 1, 'd');
+  p.block(28, 32, 2, 2, 'd');
   p.bushes([27, 32], [30, 33]); // shrubs in the rest house's yard
 
   // -- The gate's forecourt, the third ring out from Mill Square: the only part of the
@@ -180,7 +185,7 @@ export function safariMarsh(): MapcraftResult {
   stand('crate-stack', 37, 26);
   stand('sack', 37, 29);
   stand('barrel', 32, 25);
-  stand('town-map', 26, 31);
+  stand('town-map', 23, 30);
   stand('bench', 24, 36);
 
   // -- The great pool's stage, out from the reeds on its north shore -------------------

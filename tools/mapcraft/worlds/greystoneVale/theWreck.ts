@@ -216,21 +216,25 @@ export function theWreck(): MapcraftResult {
   stand('signpost', 37, 27);
   p.flowers([41, 27], [32, 29], [43, 28]);
 
-  // -- The salvage master's house, above the camp, and the washing -------------------
-  p.building('house', 46, 23);
-  p.flowers([45, 26], [51, 25], [51, 26]);
-  p.yard(52, 24, 6, 4, { gates: [[52, 25]], inner: '"' });
+  // -- The salvage master's house, above the camp, and his garden ---------------------
+  // Its back is to the signal station's lane and its door opens onto the road
+  // down the cleft, so the garden gate is off the lane.
+  p.building('house', 46, 24);
+  p.yard(52, 24, 6, 4, { gates: [[53, 24], [54, 24]], inner: '.' });
   stand('seedlings', 54, 25);
   stand('seedlings', 55, 25);
   stand('yellow-crop', 56, 25);
   stand('yellow-crop', 54, 26);
+  p.flowers([51, 24], [51, 25], [51, 26], [51, 27]);
 
   // -- The signal station, on the end of the cape -----------------------------------
-  p.block(50, 18, 8, 6, '.');
+  // The lane runs out to it from the road and stops at its door; the flag it
+  // signals with flies beside it, and the bench looks out past it to the reef.
+  p.block(50, 18, 12, 6, '.');
   p.building('shed', 52, 18);
   stand('flag', 50, 20);
-  stand('bench', 54, 22);
-  p.flowers([57, 19], [57, 22]);
+  stand('bench', 57, 22);
+  p.flowers([57, 19], [58, 19], [60, 22]);
 
   // -- The Spearow's rocks, west along the top of the cliff --------------------------
   stand('rock', 8, 19);
@@ -242,11 +246,9 @@ export function theWreck(): MapcraftResult {
 
   // -- Roads, drawn last so nothing cuts them -----------------------------------
   p.road([[0, 30], [12, 30], [12, 28], [32, 28], [32, 24], [44, 24], [44, 34]]); // along the cliff top, round the beds, and down the camp cleft
-  p.road([[48, 27], [48, 26]]); // the house door
-  p.road([[17, 26], [17, 28]]); // the inn door
-  p.road([[53, 22], [53, 23]]); // the signal station's door path, and down the side of the garden
-  p.road([[50, 23], [53, 23]]);
-  p.road([[50, 23], [50, 25]]);
+  p.road([[46, 28], [46, 28]]); // the house door, onto the road down the cleft
+  p.road([[16, 26], [16, 27]]); // the inn door, onto the cliff road
+  p.road([[44, 22], [54, 22]]); // the signal station's lane, off the road to its door
   p.trail([[20, 0], [20, 4]]);
   p.trail([[20, 4], [24, 4], [24, 16]]); // down through the wood from the Safari Marsh, by the piano
 
@@ -327,7 +329,7 @@ export function theWreck(): MapcraftResult {
       // The cape's own: the Spearow on their rocks, a Fearow over them all, the
       // crabs that have taken to first class, and what got out of the wreck.
       pokemon: [
-        { x: 44, y: 22, species: 'fearow', level: 17 },
+        { x: 47, y: 21, species: 'fearow', level: 17 },
         { x: 11, y: 18, species: 'spearow', beat: { everyMs: 1100, roam: [[1, 0]] } },
         { x: 7, y: 21, species: 'spearow', level: 15 },
         { x: 13, y: 20, species: 'spearow', beat: { everyMs: 1300, roam: [[0, 1]] } },
