@@ -10,12 +10,14 @@
  *   a hand edit can break it);
  * - **one piece**: every tile somebody could stand on can be walked to from the
  *   first drop-in, so there is no walled-off lawn drawn for nothing;
+ * - **doors on their paths**: a path that comes up to a building comes up to
+ *   its door, not to the wall beside it;
  * - **walking rules**: what the district's brief promises, in steps - "the way
  *   up from the foot exists", "down by the ledges is at least six steps
  *   quicker than walking" - written beside the program that has to keep them.
  */
 import { checkMapFile } from '../../src/game/world/mapFileChecks';
-import type { MapFile, MapFileLimits } from '../../src/game/world/mapFile';
+import { buildingDoorways, doorwayTiles, plantedProp, type MapFile, type MapFileLimits } from '../../src/game/world/mapFile';
 import { readTiles, walkable, walkingSteps, type TileMap, type TileRect } from './tiles';
 import type { Point } from './program';
 
@@ -86,6 +88,7 @@ export function hardChecks(
     ...game,
     wholeTrees(file, trees),
     onePiece(file, map),
+    doorsOnTheirPaths(file, map),
     ...rules.map((rule) => walkRule(map, rule)),
   ];
 }
@@ -173,6 +176,49 @@ function onePiece(file: MapFile, map: TileMap): HardCheck {
         : [
             `${cut.length} open tiles cannot be walked to from a drop-in, first at ${cut.slice(0, 4).join('; ')}.`,
           ],
+  };
+}
+
+/**
+ * A path that comes up to a building comes up to its door. When a building is
+ * moved a tile, or swapped for one whose door is elsewhere, the path drawn to
+ * its door is left as a spur against the blank wall beside it, the door opens
+ * onto the lawn, and the place looks broken: THE WRECK's two houses did, in the
+ * captain's screenshot of 1 Dec 2026. A door with no path near it at all is a
+ * cottage in a field, and fine.
+ */
+function doorsOnTheirPaths(file: MapFile, map: TileMap): HardCheck {
+  const onRoad = (x: number, y: number) => map.kinds[y]?.[x] === 'road';
+  const problems: string[] = [];
+  for (const building of file.buildings) {
+    if (building.area !== undefined) continue;
+    const doorways = buildingDoorways(building);
+    const steps = doorways.flatMap((doorway) => doorwayTiles(doorway));
+    // A door with its path is served, and so is the wall a tile either side of
+    // its step, where a path two wide runs on past it.
+    const served = steps.filter((step) => onRoad(step.x, step.y));
+    const nearServed = (x: number, y: number) =>
+      served.some((step) => Math.abs(step.x - x) + Math.abs(step.y - y) <= 1);
+    const prop = plantedProp(building.kind);
+    for (const doorway of doorways) {
+      const tiles = doorwayTiles(doorway);
+      if (tiles.some((step) => onRoad(step.x, step.y))) continue;
+      const alongARow = doorway.toward === 'up' || doorway.toward === 'down';
+      const wall = alongARow
+        ? Array.from({ length: prop.width }, (_, i) => ({ x: building.x + i, y: doorway.y }))
+        : Array.from({ length: prop.height }, (_, i) => ({ x: doorway.x, y: building.y + i }));
+      const beside = wall.find(({ x, y }) => onRoad(x, y) && !nearServed(x, y));
+      if (beside)
+        problems.push(
+          `The path at ${beside.x},${beside.y} comes up to the ${building.kind} at ${building.x},${building.y} beside its door, which is stood at from ${doorway.x},${doorway.y}.`,
+        );
+    }
+  }
+  return {
+    id: 'doors-on-their-paths',
+    label: 'A path up to a building comes up to its door',
+    passed: problems.length === 0,
+    problems: problems.slice(0, 8),
   };
 }
 

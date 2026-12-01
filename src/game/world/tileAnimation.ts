@@ -3,6 +3,7 @@ import { TILE_ANIMATIONS, TILE_ANIMATION_SHEET } from './generated/tileAnimation
 import { tileReader } from './tileset/catalogue';
 import { FRLG_TILESET } from './tileset/frlgTileset';
 import { KANTO_SHEET_SOURCE } from './tileset/kantoTileset';
+import { FLAG_ANIMATIONS } from './tileset/overworldSheet';
 
 /**
  * FireRed's moving ground: the sea that ripples, the surf that laps a beach,
@@ -47,11 +48,12 @@ const SHEET_COLUMNS = {
 } as const;
 
 /**
- * What moves that was drawn for this game rather than cut from FireRed: THE
- * RAID ARENA's fire bowls (`base/raidArenaSheet.ts`), whose frames are on their
- * own sheet.
+ * What moves that was not cut from FireRed's own tile animations: THE RAID
+ * ARENA's fire bowls (`base/raidArenaSheet.ts`), whose frames are on their own
+ * sheet, and the flag on a pole, whose four flapping frames stand side by side
+ * on `Overworld.png` (`tileset/overworldSheet.ts`).
  */
-export const OWN_TILE_ANIMATIONS: readonly TileAnimation[] = [FIRE_BOWL_ANIMATION];
+export const OWN_TILE_ANIMATIONS: readonly TileAnimation[] = [FIRE_BOWL_ANIMATION, ...FLAG_ANIMATIONS];
 
 /** Every animated tile, by the still tile index a layer holds. */
 export const TILE_ANIMATIONS_BY_TILE: ReadonlyMap<number, TileAnimation> = new Map([

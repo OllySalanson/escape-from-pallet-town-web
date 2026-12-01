@@ -208,7 +208,7 @@ export function gullStrand(): MapcraftResult {
   // -- Fisher Row, along the path to the strand --------------------------------------------
   stand('blue-cottage', 44, 32);
   stand('flower-house', 56, 29);
-  p.block(58, 33, 2, 1, ',');
+  p.block(52, 33, 6, 1, ','); // the path along the fronts, from the loft's gate to the flower house's door
   p.road([[47, 35], [50, 35]], { letter: ',' });
   for (const y of [36, 38]) stand('fence-post', 58, y);
   stand('barrels', 46, 37);

@@ -17,6 +17,7 @@ import { PROMENADE_SHEET_SOURCE } from '../../base/promenadeSheet';
 import { GAME_CORNER_SHEET_SOURCE } from '../../base/gameCornerSheet';
 import { DOJO_SHEET_SOURCE } from '../../base/dojoSheet';
 import { LIBRARY_SHEET_SOURCE } from '../../base/librarySheet';
+import { OVERWORLD } from './overworldSheet';
 
 /**
  * The images the game draws maps from, and where each one's tiles sit in the
@@ -39,10 +40,7 @@ export const CLASSIC = tileReader(
   0,
 );
 
-export const OVERWORLD = tileReader(
-  { textureKey: 'overworld', imagePath: 'assets/Overworld.png', columns: 40, rows: 36 },
-  1000,
-);
+export { OVERWORLD };
 
 /**
  * Every image the loader has to fetch, whatever any one map uses.
