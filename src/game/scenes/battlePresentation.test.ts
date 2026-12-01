@@ -1011,22 +1011,28 @@ describe('where a Pokemon stands on the field', () => {
     expect(base(seatedSpriteY(spot, 'player', 6), spot.scale, 4)).toBeCloseTo(spot.ground);
   });
 
-  it('stands the whole of every back picture above the panel, on the middle of its platform (the cynic, row 1)', () => {
+  it("stands every back picture's cut on the panel's edge, its platform running on under the panel behind it (the captain's Wartortle)", () => {
     const spot = combatantSpot('player', 0, 1);
-    // Stood on the top of the panel, the cut a back picture ends in read as a
-    // Pokemon cut in half by the menu box, at every size.
-    expect(spot.ground).toBeLessThan(BATTLE_PANEL.y);
+    // Stood on the middle of a whole platform, the straight cut every back
+    // picture ends in read as the Pokemon sunk halfway into it; stood on a
+    // panel with no platform behind it, as a Pokemon cut in half (the
+    // cynic, row 1). On the panel's edge with its platform behind, it is
+    // FireRed's own picture: the Pokemon goes on below the frame.
+    expect(spot.ground).toBeGreaterThanOrEqual(BATTLE_PANEL.y);
+    expect(spot.ground).toBeLessThanOrEqual(BATTLE_PANEL.y + 2);
     const platform = screenRect(SINGLE_PLAYER_PLATFORM);
-    expect(spot.ground).toBeGreaterThan(platform.top + (platform.bottom - platform.top) / 3);
-    expect(spot.ground).toBeLessThan(platform.bottom - (platform.bottom - platform.top) / 4);
+    const rimTop = (SINGLE_PLAYER_PLATFORM.top + FOE_PLATFORM.rimTop - FOE_PLATFORM.top) * ART_TO_SCREEN.down;
+    expect(rimTop).toBeLessThan(BATTLE_PANEL.y - 12);
+    expect(platform.bottom).toBeGreaterThan(BATTLE_PANEL.y);
     expect(Math.abs(spot.x - (platform.left + platform.right) / 2)).toBeLessThan(2);
   });
 
   it("keeps every foe's head on the screen, lifting a flier only as far as there is room", () => {
     const spot = combatantSpot('enemy', 0, 1);
-    for (const [dexId, [front]] of Object.entries(BATTLE_PIC_COORDS)) {
-      // FireRed centres a picture, so its head has as many empty rows over it as its feet under them.
-      const top = seatedSpriteY(spot, 'enemy', Number(dexId)) - (32 - front) * spot.scale;
+    for (const [dexId, [, , , head]] of Object.entries(BATTLE_PIC_COORDS)) {
+      // Measured by the picture's own empty rows over its head: FireRed does
+      // not centre them all, and Aerodactyl's and Zapdos's heads went off the top.
+      const top = seatedSpriteY(spot, 'enemy', Number(dexId)) - (32 - head) * spot.scale;
       expect(top).toBeGreaterThanOrEqual(0);
     }
   });
@@ -1064,8 +1070,15 @@ describe('where a Pokemon stands on the field', () => {
     expect(base(seatedSpriteY(spot, 'enemy', 74), spot.scale, 18)).toBeCloseTo(spot.ground - 16 * spot.scale);
   });
 
-  it('keeps the double battle’s spots where they were authored for a typical picture', () => {
-    expect(combatantSpot('enemy', 0, 2)).toMatchObject({ x: 202, y: 76, scale: 0.9 });
+  it('stands the double battle’s foes on their platform low enough for the tallest picture to stay under their plates', () => {
+    // Stood on the platform's back rim, 64 kinds - Gyarados, Articuno - put their heads under the foe's plates.
+    const plate = statusPlateLayout('enemy', 0, 2);
+    for (const slot of [0, 1]) {
+      const spot = combatantSpot('enemy', slot, 2);
+      expect(spot.ceiling).toBe(plate.y + plate.height);
+      expect(spot.ground - 64 * spot.scale).toBeGreaterThanOrEqual(spot.ceiling);
+    }
+    expect(combatantSpot('enemy', 0, 2)).toMatchObject({ x: 202, y: 90, scale: 0.9 });
   });
 
   it('stands both of the player’s back pictures in a double on the top of their plates, so no cut hangs in mid-air', () => {

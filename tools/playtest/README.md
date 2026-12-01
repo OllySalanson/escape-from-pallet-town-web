@@ -138,7 +138,7 @@ open the list and throw nothing (`docs/screens/ball-choice/`).
 with the churchyard's Gastly, a paralysed lead and a CHERI BERRY packed: each swap
 must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/`).
 
-`battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose lowest drawn row is under the panel's top, or a panel whose paper stops short of the canvas's edges (`docs/screens/battle-field/`).
+`battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose straight cut does not end on the panel's top edge (above it, it reads as sunk into its platform; more than 2.5 game pixels under it, as sunk into the panel), or a panel whose paper stops short of the canvas's edges (`docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`).
 
 `missingSprite.mjs <test-mode build dir> <dir> [--drop=front/90] [--before]` serves a build with a battle picture refused from boot until a fight is under way, has LORELEI's hunter catch a new save, photographs the fight and fails any Pokémon on the field drawn from Phaser's missing-texture square or still unseen once the picture could be fetched (`docs/screens/battle-missing-sprite/`).
 

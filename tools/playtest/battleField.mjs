@@ -1,6 +1,8 @@
-// A fight's field at every window size: the player's own Pokémon stands whole
-// above the panel, and the panel spans the screen (the cynic's menu teardown,
-// 28 Nov 2026, row 1; `docs/screens/battle-field/`).
+// A fight's field at every window size: the player's own Pokémon stands on its
+// platform with its back picture's straight cut on the panel's edge, and the
+// panel spans the screen (the cynic's menu teardown, 28 Nov 2026, row 1; the
+// captain's Wartortle, 1 Dec 2026; `docs/screens/battle-field/`,
+// `docs/screens/battle-sprite-placement/`).
 //
 //   node tools/playtest/battleField.mjs <test-mode build dir> <out dir> [--port=N] [--windows=800x600,1213x869,1280x800,1920x1080] [--lead=bulbasaur] [--foe=rattata] [--before]
 //
@@ -10,14 +12,16 @@
 // Then it asks the screen itself:
 //
 // - the lowest drawn row of the player's back picture (read off the texture's
-//   own alpha) is at least `CLEAR_OF_PANEL` game pixels above the panel's top,
-//   so it stands on its platform: stood on the panel itself, the straight cut a
-//   back picture ends in read as a Pokémon cut in half by the menu box;
+//   own alpha) ends on the panel's top edge, at most `TUCK` game pixels under
+//   it: FireRed draws every back picture cut flat where the body goes on below
+//   the frame, so a row of field under the cut read as the Pokémon sunk into
+//   its platform, and more than a row or two under the panel as sunk into that;
 // - the panel's paper reaches both edges of the canvas, rather than standing
 //   in the middle of the field's black foot.
 //
 // It fails on either unless `--before` is given, which reports what a build
-// without the fix does instead.
+// without the fix does instead. Every species, front and back, in both kinds
+// of fight, is measured without a browser by `battleSpritePlacement.test.ts`.
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -56,8 +60,8 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}${BASE}?testmode=pixels`;
 
 const port = option('port');
-/** How far over the panel the back picture's lowest row must be, in game pixels: the platform's front half. */
-const CLEAR_OF_PANEL = 12;
+/** How far under the panel's edge the back picture's cut may end, in game pixels, before the Pokémon itself is hidden. */
+const TUCK = 2.5;
 const BATTLE = `${GAME}.scene.getScene('battle')`;
 /** The player's back picture and the panel, in screen pixels of the page. */
 const MEASURE = `(() => {
@@ -150,9 +154,11 @@ try {
       panel: { left: leftEdge, middle, right: rightEdge },
     };
     console.log(JSON.stringify(report));
-    const clearance = (measured.panelTop - measured.spriteBottom) / measured.zoom;
-    if (clearance < CLEAR_OF_PANEL) {
-      faults.push(`${name}: ${lead}'s back picture ends ${Math.round(clearance)} game pixels over the panel, on no platform`);
+    const under = (measured.spriteBottom - measured.panelTop) / measured.zoom;
+    if (under < 0) {
+      faults.push(`${name}: ${lead}'s back picture's cut ends ${Math.round(-under)} game pixels over the panel, sunk into its platform`);
+    } else if (under > TUCK) {
+      faults.push(`${name}: ${lead}'s back picture ends ${Math.round(under)} game pixels under the panel, sunk into it`);
     }
     if (leftEdge !== middle || rightEdge !== middle) {
       faults.push(`${name}: the panel stops short of the screen's edge (${leftEdge} | ${middle} | ${rightEdge})`);
@@ -173,5 +179,5 @@ if (faults.length > 0) {
   console.log(faults.join('\n'));
   if (!before) process.exitCode = 1;
 } else {
-  console.log('every window: the player stands whole above a panel that spans the screen');
+  console.log("every window: the player's cut stands on the edge of a panel that spans the screen");
 }

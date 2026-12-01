@@ -12,6 +12,7 @@ re-implements what the game does can disagree with it, and this one cannot.
   `mapcraft/README.md`.
 - `abilities/` - what the engine can say about an ability, and what abilities
   moved. See `abilities/README.md`.
+- `battle/` - `contactSheet.mts` draws every Pokémon on its fight's platform, single or double, plain or shiny, from the same drawing `battleSpritePlacement.test.ts` measures. See `docs/screens/battle-sprite-placement/README.md`.
 - `playtest/` - a headless browser for one verification session, and a whole raid
   played through it. See `playtest/README.md`.
 - `moves/` - how much of the 151's move list the engine can express, from a

@@ -32,7 +32,7 @@ export const DOUBLE_PLAYER_PLATFORM = { left: 2, top: 84 } as const;
  * which is what the foreground is painted out with, row by row - the field is
  * horizontal bands, so the same row further along is the right paint.
  */
-const OPEN_FIELD = { from: 170, span: 80 } as const;
+export const OPEN_FIELD = { from: 170, span: 80 } as const;
 
 /** The rim's own ink, which bounds the platform in every row it crosses. */
 const RIM_INK = [88, 72, 32] as const;
@@ -114,13 +114,19 @@ export const platformRowMask = (art: RgbaImage, y: number): readonly boolean[] =
 /**
  * Where a single battle's two platforms stand, in the art: the foe's moved up
  * clear of the player's HP plate, and a copy of it under the player's own
- * Pokemon, which stands on it whole (the cynic's menu teardown, 28 Nov 2026,
- * row 1). As painted, the foe's ellipse ran under the player's plate and the
- * player had no platform at all - only the top of a ground that ran on under
- * the panel, so its back picture was cut off by the panel at its middle.
+ * Pokemon (the cynic's menu teardown, 28 Nov 2026, row 1). As painted, the
+ * foe's ellipse ran under the player's plate and the player had no platform at
+ * all - only the top of a ground that ran on under the panel.
+ *
+ * The player's copy runs on under the panel, which crosses it two rows in
+ * front of its middle (the art's row 138), because the back picture stood on
+ * it ends in FireRed's straight cut and is stood with that cut on the panel's
+ * edge: stood on the middle of a whole platform instead, every back picture
+ * read as sunk into it (the captain's Wartortle, 1 Dec 2026). Its front rim is
+ * below the art's foot and is never drawn.
  */
 export const SINGLE_FOE_PLATFORM = { left: FOE_PLATFORM.left, top: 64 } as const;
-export const SINGLE_PLAYER_PLATFORM = { left: 2, top: 103 } as const;
+export const SINGLE_PLAYER_PLATFORM = { left: 2, top: 117 } as const;
 
 /**
  * A stretch of the field left of the foe's platform, in the rows it was
