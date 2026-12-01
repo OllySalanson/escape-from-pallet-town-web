@@ -47,6 +47,10 @@ describe('the controls bar', () => {
     expect(markup).toContain('class="cb-team" data-key="KeyP"');
     expect(markup.match(/class="cb-mon /g)).toHaveLength(2);
     expect(markup).toContain('cb-mon is-out');
+    // A fainted one stands still, never at a healthy one's pace, over an empty bar.
+    const out = markup.slice(markup.indexOf('cb-mon is-out'));
+    expect(out).toMatch(/^cb-mon is-out" title="Pikachu"><span class="px-mon-icon is-still"/);
+    expect(out).toContain('<i style="width:0%">');
   });
 
   it('always offers SETTINGS and HELP', () => {

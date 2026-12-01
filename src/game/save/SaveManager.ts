@@ -3325,7 +3325,7 @@ export function raidsDeployed(progress: RaidProgress): number {
 }
 
 /** A team as chosen, with every fainted member of the team before it kept in their place. */
-function withFaintedKept(before: readonly string[], chosen: readonly string[], stash: Stash): string[] {
+export function withFaintedKept(before: readonly string[], chosen: readonly string[], stash: Stash): string[] {
   const team = [...chosen];
   before.forEach((id, index) => {
     const stored = stash.listPokemon().find((each) => each.id === id);

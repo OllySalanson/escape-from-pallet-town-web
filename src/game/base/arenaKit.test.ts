@@ -3,7 +3,7 @@ import { Bag } from '../items';
 import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
-import { benchToKeep, flowForGame } from './arenaKit';
+import { benchToKeep, flowForGame, teamOnTheBar } from './arenaKit';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -108,3 +108,70 @@ describe("the hall's bench", () => {
   });
 });
 
+describe('the team on the controls bar at base', () => {
+  function saveWithTeam(): { saves: SaveManager; ids: readonly string[] } {
+    const stash = createStartingStash(CHARMANDER);
+    stash.addPokemon(new Pokemon(PIDGEY, 12), 'pidgey-1');
+    stash.addPokemon(new Pokemon(PIDGEY, 14), 'pidgey-2');
+    const saves = new SaveManager(new MemoryStorage());
+    saves.save({
+      party: new PokemonParty(),
+      mapId: 'pallet-town',
+      position: { x: 6, y: 8 },
+      bag: new Bag(),
+      stash,
+      starterSpeciesId: 'charmander',
+      raidProgress: { ...DEFAULT_RAID_PROGRESS },
+    });
+    const ids = stash.listPokemon().map((stored) => stored.id);
+    saves.recordBench(ids);
+    return { saves, ids };
+  }
+
+  /**
+   * The captain, 1 Dec 2026, home from a raid with the Soul Badge: the bar
+   * showed one of the team that went down, and the whole team again only once
+   * Nurse Joy had healed them. Fainted, they could not go on the next raid, and
+   * the bar showed only who could.
+   */
+  it('shows the whole team home from a raid, the fainted ones in their places', () => {
+    const { saves, ids } = saveWithTeam();
+    const home = saves.load()!;
+    for (const id of [ids[0], ids[1]]) {
+      home.stash.listPokemon().find((stored) => stored.id === id)!.pokemon.currentHp = 0;
+    }
+    saves.save(home);
+
+    const game = saves.load()!;
+    // Only one of them can go on the next raid...
+    expect(flowForGame(game).party.map((stored) => stored.pokemon.name)).toHaveLength(1);
+    // ...and the bar shows all three, as they went down, the fainted ones as fainted.
+    const shown = teamOnTheBar(game);
+    const held = new Map(game.stash.listPokemon().map((stored) => [stored.pokemon, stored.id]));
+    expect(shown.map((pokemon) => held.get(pokemon))).toEqual(ids);
+    expect(shown.map((pokemon) => pokemon.isFainted)).toEqual([true, true, false]);
+  });
+
+  it('is the same team once Nurse Joy has healed it', () => {
+    const { saves, ids } = saveWithTeam();
+    const game = saves.load()!;
+    const held = new Map(game.stash.listPokemon().map((stored) => [stored.pokemon, stored.id]));
+    expect(teamOnTheBar(game).map((pokemon) => held.get(pokemon))).toEqual(ids);
+    expect(teamOnTheBar(game).some((pokemon) => pokemon.isFainted)).toBe(false);
+  });
+
+  it('shows the one the hall would stand when nobody has been chosen yet', () => {
+    const stash = createStartingStash(CHARMANDER);
+    const saves = new SaveManager(new MemoryStorage());
+    saves.save({
+      party: new PokemonParty(),
+      mapId: 'pallet-town',
+      position: { x: 6, y: 8 },
+      bag: new Bag(),
+      stash,
+      starterSpeciesId: 'charmander',
+      raidProgress: { ...DEFAULT_RAID_PROGRESS },
+    });
+    expect(teamOnTheBar(saves.load()!).map((pokemon) => pokemon.base.id)).toEqual(['charmander']);
+  });
+});
