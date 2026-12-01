@@ -81,7 +81,7 @@ import { audioManager } from '../audio/AudioManager';
 import { pokemonSpritePath, pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { keepPicturesLoaded } from '../ui/menuPictures';
-import { shinyTexturesFor } from '../pokemon/shiny';
+import { battleTexturesFor } from '../pokemon/battleTextures';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import {
   SHINY_SPARKLE_TEXTURE,
@@ -360,6 +360,11 @@ const BATTLE_RAIN_DEPTH = 4;
 const WIDE_BACKDROP_KEY = 'battle-background-grass-wide';
 /** The double battle's, made from its own field (`doubleBattleBackdrop`). */
 const WIDE_DOUBLE_BACKDROP_KEY = 'battle-background-grass-double-wide';
+/** Phaser's own see-through texture: what a Pokemon whose picture is still on its way is drawn from (`spriteTexture`). */
+export const UNSEEN_TEXTURE = '__DEFAULT';
+/** How many times a fight asks for a picture that is not there, and how long it waits between asks (`fetchPictures`). */
+const PICTURE_ASKS = 5;
+const PICTURE_ASK_AGAIN_MS = 2000;
 const MATCHUP_COLORS: Readonly<Record<MatchupTone, string>> = {
   // Read on the panel's cream, so these are the dark end of each hue.
   good: '#1d6c2e',
@@ -1151,15 +1156,9 @@ export class BattleScene extends Phaser.Scene {
     // before it: a scene's preload holds its first frame, and a fight that
     // waited on them was a black screen for as long as the line took
     // (`pokemon/shinyTextureFetch.ts`). The world asked for them first; until
-    // they come, the ordinary colours stand in.
-    const fight = this.fight;
-    void fetchTextures(this.textures, shinyTexturesFor([...this.party.pokemon, ...(data.trainer?.party ?? [wildPokemon])])).then(
-      (arrived) => {
-        if (arrived && this.fight === fight) {
-          this.recolourShinies();
-        }
-      },
-    );
+    // they come, the ordinary colours stand in. Any ordinary picture the boot
+    // failed to fetch is asked for again here too (`battleTexturesFor`).
+    this.fetchPictures(battleTexturesFor([...this.party.pokemon, ...(data.trainer?.party ?? [wildPokemon])]));
     recordAction(
       data.trainer
         ? `Fight with ${data.trainer.name}`
@@ -4398,12 +4397,39 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** Redraws whoever stands on the field from the textures there are now: a shiny's colours arrived. */
-  private recolourShinies(): void {
+  /**
+   * Fetches pictures this fight draws that are not there yet, in the
+   * background, and redraws whoever stands on the field when any arrive - if
+   * this is still the fight that asked. A line that is down now may be up in a
+   * moment, so what did not come is asked for again a few times while the
+   * fight lasts.
+   */
+  private fetchPictures(wanted: readonly { readonly key: string; readonly path: string }[], asked = 1): void {
+    const fight = this.fight;
+    void fetchTextures(this.textures, wanted).then((arrived) => {
+      if (this.fight !== fight) {
+        return;
+      }
+      if (arrived) {
+        this.redrawArrivals();
+      }
+      const missing = wanted.filter(({ key }) => !this.textures.exists(key));
+      if (missing.length > 0 && asked < PICTURE_ASKS) {
+        this.time?.delayedCall(PICTURE_ASK_AGAIN_MS, () => this.fetchPictures(missing, asked + 1));
+      }
+    });
+  }
+
+  /** Redraws whoever stands on the field from the textures there are now: a shiny's colours, or a picture that was missing, arrived. */
+  private redrawArrivals(): void {
     for (const [key, sprite] of this.sprites) {
       const pokemon = this.displayed.get(key);
-      if (pokemon?.shiny && sprite.active) {
-        sprite.setTexture(this.spriteTexture(key.startsWith('player') ? 'player' : 'enemy', pokemon));
+      if (!pokemon || !sprite.active) {
+        continue;
+      }
+      const texture = this.spriteTexture(key.startsWith('player') ? 'player' : 'enemy', pokemon);
+      if (sprite.texture?.key !== texture) {
+        sprite.setTexture(texture);
       }
     }
   }
@@ -4411,12 +4437,23 @@ export class BattleScene extends Phaser.Scene {
   /**
    * The texture a Pokemon is drawn from on its side of the field: its shiny
    * colours when it is shiny and they have arrived (`fetchTextures`), its own
-   * otherwise - never Phaser's missing-texture square.
+   * otherwise - and never Phaser's missing-texture square. A picture the game
+   * failed to fetch as it booted is not there at all: the Pokemon stands
+   * unseen for the moment it takes to ask for it again, and is drawn when it
+   * comes (`redrawArrivals`).
    */
   private spriteTexture(side: 'player' | 'enemy', pokemon: PokemonInstance): string {
     const facing = side === 'player' ? 'back' : 'front';
     const shiny = pokemonTextureKey(facing, pokemon.base.dexId, true);
-    return pokemon.shiny && this.textures.exists(shiny) ? shiny : pokemonTextureKey(facing, pokemon.base.dexId);
+    if (pokemon.shiny && this.textures.exists(shiny)) {
+      return shiny;
+    }
+    const own = pokemonTextureKey(facing, pokemon.base.dexId);
+    if (this.textures.exists(own)) {
+      return own;
+    }
+    this.fetchPictures([{ key: own, path: pokemonSpritePath(facing, pokemon.base.dexId) }]);
+    return UNSEEN_TEXTURE;
   }
 
   /**
