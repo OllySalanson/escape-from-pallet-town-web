@@ -154,7 +154,7 @@ import { describeBag, describeTeam, inView, tileOf, viewTiles } from '../dev/des
 import { doorStatusLine } from '../base/doorStatus';
 import { mapTooltipsOn } from '../settings/mapTooltips';
 import { GYM_GUIDE_REEL_QUESTION, gymGuideHasStakesNews, gymGuideHonourNews, gymGuideLines } from '../base/gymGuide';
-import { ARENA_INTRO_ENDS_ON, arenaIntroViewing } from '../cutscene/arenaIntro';
+import { ARENA_INTRO_ENDS_ON, ARENA_INTRO_SHOWN, arenaIntroViewing } from '../cutscene/arenaIntro';
 import { BASE_SHEET_SOURCE } from '../base/baseSheet';
 import { BASE_PIECES } from '../base/generated/basePieces';
 import {
@@ -7601,7 +7601,9 @@ export class BaseScene extends Phaser.Scene {
     // has been gone on, so it stands between nobody and their first (`hub/firstRaid.ts`),
     // and ends in its great hall (`cutscene/arenaIntro.ts`). After that this is a door
     // like any other, and the Gym Guide beside it will run the reel again for anybody who asks.
+    // Shelved for now (`ARENA_INTRO_SHOWN`), when it is a door like any other on every save.
     if (
+      ARENA_INTRO_SHOWN &&
       door.screen === 'arena' &&
       arenaIntroViewing(this.savedGame.raidProgress) === 'first' &&
       !isFirstRaid(this.savedGame.raidProgress)
@@ -9626,7 +9628,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** The Gym Guide closes the trailer, so he is who runs it again, once it has been seen. */
   private offerTheReel(): void {
-    if (arenaIntroViewing(this.savedGame.raidProgress) === 'first') {
+    if (!ARENA_INTRO_SHOWN || arenaIntroViewing(this.savedGame.raidProgress) === 'first') {
       return;
     }
     this.askInBox(
