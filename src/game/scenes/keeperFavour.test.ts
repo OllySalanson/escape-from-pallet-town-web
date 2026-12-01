@@ -55,7 +55,7 @@ import {
   type StorageLike,
 } from '../save/SaveManager';
 import { roomNamed } from '../base/rooms';
-import { errandOf, forgetDeclinedErrands, harbourGiver, type ErrandRecord } from '../hub/errands';
+import { errandOf, forgetDeclinedErrands, harbourGiver, type AskedErrand, type Errand, type ErrandRecord } from '../hub/errands';
 import { HARBOUR_PEOPLE } from '../base/harbourLife';
 import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
 
@@ -72,8 +72,23 @@ class MemoryStorage implements StorageLike {
   }
 }
 
+/** A favour asked with a question: never one of the harbour's missions, which are given. */
+function asked(errand: Errand | undefined): AskedErrand {
+  if (!errand || errand.mission !== undefined) {
+    throw new Error(`${errand?.id ?? 'nobody'} is not asked`);
+  }
+  return errand;
+}
+
 const BROCK = errandOf('workshop')!;
 const GREETING = [KEEPER_GREETINGS.workshop];
+/**
+ * Bill's amber, the favour these ask about: Brock's crate is THE QUAY's
+ * mission now, given as its bank of the harbour's cloud comes next and never
+ * asked (`base/bankMissions.ts`), and its hand-over and its loss are his still.
+ */
+const AMBER = asked(errandOf('trader'));
+const BILL_GREETING = [KEEPER_GREETINGS.trader];
 
 /**
  * Brock's workshop with the player on its mat: a save that has opened his
@@ -84,7 +99,7 @@ function workshop(
   errands: readonly ErrandRecord[] = [],
   vault: Record<string, number> = {},
   raidProgress: Partial<RaidProgress> = {},
-  where: 'workshop' | 'pier' = 'workshop',
+  where: 'workshop' | 'pier' | 'cottage' = 'workshop',
 ) {
   questions.length = 0;
   const storage = new MemoryStorage();
@@ -108,7 +123,7 @@ function workshop(
       ...raidProgress,
     },
   });
-  const room = roomNamed('brocks-workshop')!;
+  const room = roomNamed(where === 'cottage' ? 'bills-cottage' : 'brocks-workshop')!;
   const captain = HARBOUR_PEOPLE.find((person) => person.id === 'ss-anne-captain')!;
   const faced: string[] = [];
   const said: string[][] = [];
@@ -119,7 +134,7 @@ function workshop(
   Object.assign(scene, {
     saveManager: saves,
     savedGame: saves.load()!,
-    ...(where === 'workshop'
+    ...(where === 'workshop' || where === 'cottage'
       ? { place: { room: { room } }, currentTile: room.mat!, facing: 'up' }
       : {
           // On the long pier, just south of the captain and facing him.
@@ -140,6 +155,7 @@ function workshop(
     spentPresses: { spendHeld: () => undefined },
     directionKeys: () => [],
     keeperMark: null,
+    thoughts: new Map(),
     leaving: false,
     visit: null,
     openHub: (payload: { view: string }) => opened.push(payload.view),
@@ -178,22 +194,33 @@ describe("a keeper's favour, asked in the room", () => {
   beforeEach(() => forgetDeclinedErrands());
 
   it('waits for his screen to close, then sets the scene, says what to fetch, and asks - YES first, as FireRed asks', () => {
+    const bill = workshop([], {}, {}, 'cottage');
+    bill.talk();
+    expect(bill.said).toEqual([BILL_GREETING]);
+    bill.read();
+    // Bill asks first whether to see his list, and YES opens it.
+    expect(questions).toHaveLength(1);
+    bill.answer('YES');
+    expect(bill.opened).toEqual(['trader']);
+    bill.back();
+    expect(bill.said.at(-1)).toEqual(AMBER.asks);
+    // Nothing is taken on until it is answered.
+    expect(questions).toHaveLength(1);
+    bill.read();
+    expect(questions).toHaveLength(2);
+    expect(questions[1].lines).toEqual([AMBER.question]);
+    expect(questions[1].options).toEqual(['YES', 'NOT NOW']);
+    expect(questions[1].selected).toBe(0);
+    expect(bill.stored().raidProgress.errands).toEqual([]);
+  });
+
+  it('never asks for a mission: Brock waits for his crate without a word about it', () => {
     const brock = workshop();
     brock.talk();
-    expect(brock.said).toEqual([GREETING]);
     brock.read();
-    expect(brock.opened).toEqual(['workshop']);
-    expect(questions).toHaveLength(0);
     brock.back();
-    expect(brock.said.at(-1)).toEqual(BROCK.asks);
-    // Nothing is taken on until it is answered.
+    expect(brock.said).toEqual([GREETING]);
     expect(questions).toHaveLength(0);
-    brock.read();
-    expect(questions).toHaveLength(1);
-    expect(questions[0].lines).toEqual([BROCK.question]);
-    expect(questions[0].options).toEqual(['YES', 'NOT NOW']);
-    expect(questions[0].selected).toBe(0);
-    expect(brock.stored().raidProgress.errands).toEqual([]);
   });
 
   it('is the keeper\'s key on the mat even with the partner standing in front, where it arrives', () => {
@@ -206,43 +233,47 @@ describe("a keeper's favour, asked in the room", () => {
   });
 
   it('takes the favour on a YES and says so', () => {
-    const brock = workshop();
-    brock.talk();
-    brock.read();
-    brock.back();
-    brock.read();
-    brock.answer('YES');
-    expect(questions[0].destroyed).toBe(true);
-    expect(brock.said.at(-1)).toEqual([BROCK.accepted]);
-    expect(brock.stored().raidProgress.errands).toEqual([
-      { id: BROCK.id, status: 'started', found: 0, lossesHeard: 0 },
+    const bill = workshop([], {}, {}, 'cottage');
+    bill.talk();
+    bill.read();
+    bill.answer('YES');
+    bill.back();
+    bill.read();
+    bill.answer('YES');
+    expect(questions[1].destroyed).toBe(true);
+    expect(bill.said.at(-1)).toEqual([AMBER.accepted]);
+    expect(bill.stored().raidProgress.errands).toEqual([
+      { id: AMBER.id, status: 'started', found: 0, lossesHeard: 0 },
     ]);
   });
 
   it('leaves a NOT NOW untaken, and asks again only after the next raid', () => {
-    const brock = workshop();
-    brock.talk();
-    brock.read();
-    brock.back();
-    brock.read();
-    brock.answer('NOT NOW');
-    expect(brock.said.at(-1)).toEqual([BROCK.declined]);
-    expect(brock.stored().raidProgress.errands).toEqual([]);
+    const bill = workshop([], {}, {}, 'cottage');
+    bill.talk();
+    bill.read();
+    bill.answer('YES');
+    bill.back();
+    bill.read();
+    bill.answer('NOT NOW');
+    expect(bill.said.at(-1)).toEqual([AMBER.declined]);
+    expect(bill.stored().raidProgress.errands).toEqual([]);
 
-    // Back at his counter before going anywhere: his greeting and his screen, and no favour.
-    brock.talk();
-    expect(brock.said.at(-1)).toEqual(GREETING);
-    brock.read();
-    brock.back();
-    expect(brock.said.at(-1)).toEqual(GREETING);
-    expect(brock.said.filter((lines) => lines[0] === BROCK.asks[0])).toHaveLength(1);
+    // Back at his counter before going anywhere: his greeting and his list, and no favour.
+    bill.talk();
+    expect(bill.said.at(-1)).toEqual(BILL_GREETING);
+    bill.read();
+    bill.answer('YES');
+    bill.back();
+    expect(bill.said.at(-1)).toEqual(BILL_GREETING);
+    expect(bill.said.filter((lines) => lines[0] === AMBER.asks[0])).toHaveLength(1);
 
     // A raid later, the same save is asked again.
-    const later = workshop([], {}, { raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 1, wiped: 0 } } });
+    const later = workshop([], {}, { raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 1, wiped: 0 } } }, 'cottage');
     later.talk();
     later.read();
+    later.answer('YES');
     later.back();
-    expect(later.said).toEqual([GREETING, BROCK.asks]);
+    expect(later.said).toEqual([BILL_GREETING, AMBER.asks]);
   });
 
   it('asks nothing of a favour already taken', () => {
@@ -254,12 +285,13 @@ describe("a keeper's favour, asked in the room", () => {
   });
 
   it('greets the same on every visit, whatever the save has heard', () => {
-    const brock = workshop([], {}, { firstWordsHeard: [] });
-    brock.talk();
-    expect(brock.said[0]).toEqual(GREETING);
-    brock.read();
-    brock.back();
-    expect(brock.said[1]).toEqual(BROCK.asks);
+    const bill = workshop([], {}, { firstWordsHeard: [] }, 'cottage');
+    bill.talk();
+    expect(bill.said[0]).toEqual(BILL_GREETING);
+    bill.read();
+    bill.answer('YES');
+    bill.back();
+    expect(bill.said[1]).toEqual(AMBER.asks);
   });
 
   it('takes the crate and pays as his screen closes, paid as it is said', () => {
@@ -299,7 +331,7 @@ describe("a keeper's favour, asked in the room", () => {
  */
 describe('a favour asked by somebody about the harbour', () => {
   beforeEach(() => forgetDeclinedErrands());
-  const LOG = errandOf(harbourGiver('ss-anne-captain'))!;
+  const LOG = asked(errandOf(harbourGiver('ss-anne-captain')));
 
   it('waits to ask while the Marsh his ship lies in is shut behind Koga', () => {
     const pier = workshop([], {}, { defeatedBosses: [MISTY_BOSS_ID] }, 'pier');

@@ -10,7 +10,9 @@
 //    down into the pit, the square left grey and still, and the flash at the
 //    first step on it.
 // 4. Two: THE DOCKS go the same way, with no grey to wait on.
-// 5. THE RAID ARENA's hall while his lab is under the cloud: Oak waits at the
+// 5. One bank lifted: THE DOCKS' want is given on the way in, and the ANGLER
+//    waits at the square's edge thinking of his tackle box, and says so.
+// 6. THE RAID ARENA's hall while his lab is under the cloud: Oak waits at the
 //    rail and reads his board out from there.
 //
 // Every stage checks what it claims and writes a picture. Exit code 1 is a
@@ -37,8 +39,8 @@ const where = (page) =>
   base(page, `({ room: b.room?.id ?? null, tile: b.currentTile, facing: b.facing, open: b.cloudOpen, reading: b.dialogBox.visible, line: b.dialogBox.textObject?.text ?? '', busy: b.cloud?.busy ?? false, frozen: b.cloud?.frozen ?? false, sign: b.placeSign?.shown ?? null })`);
 
 /** Into the harbour from the title, on a save patched by `patch`, with the loop paused there. */
-async function arrive(page, patch) {
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); const p = save.raidProgress; delete p.cloudEarned; delete p.cloudLifted; Object.assign(p, ${JSON.stringify(patch)}); localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
+async function arrive(page, patch, vault = {}) {
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); const p = save.raidProgress; delete p.cloudEarned; delete p.cloudLifted; Object.assign(p, ${JSON.stringify(patch)}); Object.assign(save.stash.items, ${JSON.stringify(vault)}); localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
   await page.send('Page.reload', {});
   await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 60_000, what: 'the title' });
   await sleep(600);
@@ -115,7 +117,48 @@ try {
   at = await where(page);
   expectThat(at.open === 2 && !at.frozen && !at.busy, `THE DOCKS wake with no grey to wait on (${JSON.stringify(at)})`);
 
-  // --- 5. Oak at the rail ---------------------------------------------------
+  // --- 5. The next bank's want ---------------------------------------------
+  // One bank lifted: THE DOCKS come next, so their mission is given on the way
+  // in and the ANGLER waits at the square's east edge thinking of his tackle.
+  await arrive(page, { cloudEarned: 1, cloudLifted: 1 });
+  const errands = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.errands ?? []`);
+  const keeper = await base(page, `b.shoreKeeper ? { bank: b.shoreKeeper.mission.bank, shore: b.shoreKeeper.mission.shore } : null`);
+  expectThat(
+    errands.some((each) => each.id === 'tackle-box' && each.status === 'started') && keeper?.bank === 'docks',
+    `THE DOCKS' want is in hand on the way in, and the ANGLER waits at their shore (${JSON.stringify({ keeper, errands })})`,
+  );
+  await base(page, `b.walkThen([{ x: 34, y: 42 }], 'right', () => undefined)`);
+  await step(page, 80);
+  await page.screenshot(join(out, '10-the-angler-at-the-shore.png'));
+  await page.tap('Space');
+  await step(page, 40);
+  at = await where(page);
+  expectThat(at.reading && /TACKLE\s+BOX/.test(at.line), `the ANGLER says what he wants and where (${JSON.stringify(at)})`);
+  await page.screenshot(join(out, '11-what-he-wants.png'));
+
+  // --- 5b. Home with it -----------------------------------------------------
+  // THE DOCKS awake and the tackle box in the vault: the ANGLER is home on the
+  // cove, still thinking of it (the bubble is the want, with no "!" on top),
+  // and takes it for a GOOD ROD.
+  await arrive(page, { cloudEarned: 2, cloudLifted: 2 }, { 'tackle-box': 1 });
+  const home = await base(page, `({ thinks: b.thoughts.has('cove-angler'), exclaims: b.harbourMarks.has('cove-angler') })`);
+  expectThat(home.thinks && !home.exclaims, `home, the ANGLER thinks of his tackle box and wears no "!" (${JSON.stringify(home)})`);
+  await base(page, `b.walkThen([{ x: 55, y: 45 }, { x: 54, y: 46 }, { x: 56, y: 46 }, { x: 55, y: 47 }], null, () => undefined)`);
+  await step(page, 160);
+  const stood = await base(page, `b.currentTile`);
+  const toward = stood.y < 46 ? 'ArrowDown' : stood.y > 46 ? 'ArrowUp' : stood.x < 55 ? 'ArrowRight' : 'ArrowLeft';
+  await page.tap(toward);
+  await step(page, 3);
+  await page.screenshot(join(out, '12-home-with-his-tackle.png'));
+  for (let line = 0; line < 6 && !/GOOD\s+ROD/.test((await where(page)).line); line += 1) {
+    await page.tap('Space');
+    await step(page, 30);
+  }
+  const paid = await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); return { rod: save.stash.items['good-rod'] ?? 0, done: (save.raidProgress.errands ?? []).some((each) => each.id === 'tackle-box' && each.status === 'completed') }; })()`);
+  const after = await base(page, `b.thoughts.has('cove-angler')`);
+  expectThat(paid.rod === 1 && paid.done && !after, `he takes it, pays a GOOD ROD and stops thinking of it (${JSON.stringify({ paid, after })})`);
+
+  // --- 6. Oak at the rail ---------------------------------------------------
   // The Arena's trailer has been seen, or it would play on the first way in after a raid.
   await arrive(page, { cloudEarned: 1, cloudLifted: 1, arenaIntroSeen: true, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } });
   at = await where(page);
@@ -132,7 +175,7 @@ try {
   await step(page, 40);
   at = await where(page);
   expectThat(at.reading && /under\s+the\s+cloud/.test(at.line), `Oak waits at the rail while his lab is under the cloud, and says so (${JSON.stringify(at)})`);
-  await page.screenshot(join(out, '10-oak-at-the-rail.png'));
+  await page.screenshot(join(out, '13-oak-at-the-rail.png'));
   await page.evaluate(`${GAME}.resumeLoop()`);
   await page.close();
 } finally {

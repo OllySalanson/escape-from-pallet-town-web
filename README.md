@@ -206,8 +206,10 @@ smoking chimney and two ship's funnels poking up through the top. Every raid you
 the pit breathes a bank of it back in - it pours up the avenue like a river and down the hole - and
 that bit of town wakes up: the square first, with Joy's and your own front door, then the docks,
 the quay where Oak and Brock live (Oak waits at the rail till then, and isn't shy about it), the
-green, the long pier, the Battle Arena, the Game Corner, and finally the whole bay. Six buildings,
-four of them kept by people you'll recognise, and each one is a thing you can do:
+green, the long pier, the Battle Arena, the Game Corner, and finally the whole bay. Somebody waits at
+the edge of each bit still under cloud, thinking very hard about something they left out in the vale -
+bring it home, go and find them once their bit wakes up, and they'll give you something back. Six
+buildings, four of them kept by people you'll recognise, and each one is a thing you can do:
 
 - **The Raid Arena**, a stone colosseum at the top of Fossil Avenue - a red runner up to its
   tunnel between fire bowls and four huge stone statues of the Pokémon Kanto lost to the ages,

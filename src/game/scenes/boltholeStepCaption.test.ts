@@ -124,6 +124,7 @@ function walkingOutOfTheBolthole() {
     dialogBox: { visible: false },
     // Nobody about the harbour with a favour on their mind.
     harbourMarks: new Map(),
+    thoughts: new Map(),
     penPokemon: null,
     partner,
   });

@@ -337,6 +337,15 @@ game.
   draws over them. Original to this repository; the names are
   FireRed's where FireRed has the thing (OAK'S PARCEL, OLD AMBER, GOLD TEETH),
   the drawings are not.
+  The harbour's six missions (`src/game/base/bankMissions.ts`) are the same
+  script on the same outline: `tackle-box` (green-painted tin, `#5aa864`,
+  `#3c7a48`, `#9ad8a0`, a steel handle and clasp and a red-and-white float),
+  `watering-can` (the same green, with its spout), `ships-bell` (brass in the
+  amber's golds on a wooden yoke, a dark clapper under it), `champion-belt` (a
+  red strap through a gold plate with a red stone), `coin-case` (brown leather
+  with a steel clasp and a gold coin) and `sun-hat` (straw, `#f0d890`,
+  `#d8b060`, `#a8803c`, with a red ribbon). Original to this repository; COIN
+  CASE is FireRed's name for the thing, the drawing is not.
   The seven berries are `scripts/draw-berry-icons.mjs`: each redrawn by hand at
   16x16 after FireRed's own 24x24 berry icon, because about twenty pixels of
   fruit will not go into sixteen without resampling, and coloured with that

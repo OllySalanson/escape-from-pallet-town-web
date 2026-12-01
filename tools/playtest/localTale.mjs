@@ -1,8 +1,8 @@
 // A place's local (`src/game/world/locals.ts`), played as a player meets them:
-// a new save's first raid, the "!" over the local's head, a walk up to them,
-// their tale read to the end, the box where they ink the place in, and THE MAP
-// on M with the whole of the place on it - and the "!" gone, and the tale told
-// again without the inking the second time.
+// a new save's first raid, the local with nothing over their head to say who
+// they are, a walk up to them, their tale read to the end, the box where they
+// ink the place in, and THE MAP on M with the whole of the place on it - and
+// the tale told again without the inking the second time.
 //
 //   node tools/playtest/localTale.mjs <test-mode build url> <out dir> [--local=NAME] [--port=N]
 //
@@ -98,9 +98,10 @@ try {
   await wait(1500);
   await readThrough();
   const local = await page.evaluate(`(() => { const e = ${WORLD}.currentMap.entities.find((one) => one.local?.name === ${JSON.stringify(localName)}); return e ? { x: e.position.x, y: e.position.y, id: e.id } : null; })()`);
-  check(local !== null, `${localName} stands on the map`);
-  check(await page.evaluate(`${WORLD}.localMarks.has(${JSON.stringify(local.id)})`), 'with a "!" over their head');
-  await shot('1-local-marked');
+  // Nothing over their head says so: finding them by chatting to everybody is
+  // the reward (the captain, 1 Dec 2026).
+  check(local !== null, `${localName} stands on the map, with nothing marking them out`);
+  await shot('1-local');
   await walkUpTo(local);
   await press('Space');
   await wait(400);
@@ -142,7 +143,6 @@ try {
   check(lines.at(-1)?.includes('filled in'), `it ends with the inking: "${lines.at(-1)}"`);
   const places = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.placesOnMap`);
   check(Object.values(places ?? {}).flat().length === 1, `the place is saved at once (${JSON.stringify(places)})`);
-  check(!(await page.evaluate(`${WORLD}.localMarks.has(${JSON.stringify(local.id)})`)), 'and the "!" is gone');
   await shot('3-after-tale');
 
   await press('KeyM');

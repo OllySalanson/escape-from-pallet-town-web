@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import type { GridPosition } from '../movement/gridMovement';
+import { ERRANDS, errandDistrict, harbourGiver, withErrandCompleted } from '../hub/errands';
+import { frontDoorFor } from '../run/runGeneration';
+import { districtsForMap } from '../world/districts';
+import { BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
+import { BANK_MISSIONS, keeperAtTheShore, missionWantedBy, missionsDue, withMissionsGiven } from './bankMissions';
+import { BASE_DOORS } from './doors';
+import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
+import { HARBOUR_PEOPLE } from './harbourLife';
+
+const STEPS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+const ahead = (tile: GridPosition, facing: string): GridPosition =>
+  ({ up: { x: tile.x, y: tile.y - 1 }, down: { x: tile.x, y: tile.y + 1 }, left: { x: tile.x - 1, y: tile.y }, right: { x: tile.x + 1, y: tile.y } })[facing]!;
+
+/** Where somebody who asks for a mission lives: a keeper behind their door, or out about the harbour. */
+function homeOf(giver: string): GridPosition | undefined {
+  if (giver.startsWith('harbour:')) {
+    return HARBOUR_PEOPLE.find((person) => harbourGiver(person.id) === giver)?.position;
+  }
+  return BASE_DOORS.find((door) => door.screen === giver)?.tiles[0];
+}
+
+describe('the harbour’s missions', () => {
+  it('want one thing for each bank of the cloud, asked for by somebody who lives in it', () => {
+    expect(BANK_MISSIONS.map((mission) => mission.bank)).toEqual(CLOUD_BANKS.map((bank) => bank.id));
+    expect(ERRANDS.filter((errand) => errand.mission !== undefined)).toHaveLength(CLOUD_BANK_COUNT);
+    BANK_MISSIONS.forEach((mission, index) => {
+      const home = homeOf(mission.errand.giver);
+      expect(home, mission.errand.id).toBeDefined();
+      expect(cloudBankIndexAt(home!), mission.errand.id).toBe(index);
+    });
+  });
+
+  it('start with Nurse Joy’s, whose thing lies where a new save’s first raid lands', () => {
+    const first = BANK_MISSIONS[0].errand;
+    const door = frontDoorFor(first.mapId)!;
+    const landing = districtsForMap(first.mapId).find((district) =>
+      district.areas.some((area) => door.position.x >= area.x && door.position.x < area.x + area.width && door.position.y >= area.y && door.position.y < area.y + area.height),
+    );
+    expect(first.giver).toBe('stash');
+    expect(errandDistrict(first)?.id).toBe(landing?.id);
+  });
+
+  it.each(BANK_MISSIONS.map((mission, index) => [mission.bank, mission, index] as const))(
+    'wait for %s at a shore that is open ground looking over its cloud, in nobody’s way',
+    (_bank, mission, index) => {
+      for (const map of [getBaseMap(), getBaseMapWithEveryPlace()]) {
+        const { shore, facing } = mission;
+        expect(map.collision[shore.y][shore.x], `${mission.bank} shore is solid`).toBe(false);
+        expect(isUnderCloud(shore, index), `${mission.bank} shore is under cloud`).toBe(false);
+        expect(cloudBankIndexAt(ahead(shore, facing)), `${mission.bank} keeper looks elsewhere`).toBe(index);
+        // With the keeper standing there, every door that is open is still walked to.
+        const key = (x: number, y: number): string => `${x},${y}`;
+        const open = (x: number, y: number): boolean =>
+          x >= 0 && y >= 0 && y < map.height && x < map.width && !map.collision[y][x] && !isUnderCloud({ x, y }, index) && !(x === shore.x && y === shore.y);
+        const seen = new Set([key(BASE_SPAWN.x, BASE_SPAWN.y)]);
+        const queue: [number, number][] = [[BASE_SPAWN.x, BASE_SPAWN.y]];
+        for (let at = 0; at < queue.length; at += 1) {
+          const [x, y] = queue[at];
+          for (const [dx, dy] of STEPS) {
+            if (open(x + dx, y + dy) && !seen.has(key(x + dx, y + dy))) {
+              seen.add(key(x + dx, y + dy));
+              queue.push([x + dx, y + dy]);
+            }
+          }
+        }
+        for (const door of BASE_DOORS) {
+          if (!isUnderCloud(door.returnTo, index)) expect(seen.has(key(door.returnTo.x, door.returnTo.y)), `${mission.bank}: ${door.id}`).toBe(true);
+        }
+      }
+    },
+  );
+
+  it('are given one at a time as each bank comes next, and none once the cloud is gone', () => {
+    expect(missionsDue({}).map((mission) => mission.bank)).toEqual(['square']);
+    expect(missionsDue({ cloudEarned: 4, cloudLifted: 3 }).map((mission) => mission.bank)).toEqual(['square', 'docks', 'quay', 'green']);
+    expect(missionsDue({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT })).toEqual([]);
+  });
+
+  it('are written down as given without touching a favour already done', () => {
+    const done = withErrandCompleted([{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }], 'medicine-bag');
+    const given = withMissionsGiven({ cloudEarned: 2, cloudLifted: 1, errands: done });
+    expect(given).toEqual([
+      { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
+      { id: 'tackle-box', status: 'started', found: 0, lossesHeard: 0 },
+    ]);
+  });
+
+  it('are thought of by their givers while in hand, and only missions are', () => {
+    const given = withMissionsGiven({ cloudEarned: 2, cloudLifted: 2 });
+    expect(missionWantedBy('stash', { errands: given })?.id).toBe('medicine-bag');
+    expect(missionWantedBy(harbourGiver('cove-angler'), { errands: given })?.id).toBe('tackle-box');
+    expect(missionWantedBy(harbourGiver('cove-angler'), { errands: withErrandCompleted(given, 'tackle-box') })).toBeUndefined();
+    // The favours that are asked are not missions, however they stand.
+    expect(missionWantedBy('trader', { errands: [{ id: 'old-amber', status: 'started', found: 1, lossesHeard: 0 }] })).toBeUndefined();
+  });
+
+  it('have the next bank’s keeper wait at its shore while their mission is in hand', () => {
+    const given = withMissionsGiven({ cloudEarned: 1, cloudLifted: 1 });
+    expect(keeperAtTheShore({ cloudEarned: 1, cloudLifted: 1, errands: given })?.bank).toBe('docks');
+    const handed = withErrandCompleted(given, 'tackle-box');
+    expect(keeperAtTheShore({ cloudEarned: 1, cloudLifted: 1, errands: handed })).toBeNull();
+    expect(keeperAtTheShore({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, errands: given })).toBeNull();
+  });
+});

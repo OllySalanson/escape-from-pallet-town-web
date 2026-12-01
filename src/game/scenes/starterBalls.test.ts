@@ -14,6 +14,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { firstMissionLine } from '../base/bankMissions';
 import { boardLines } from '../base/labBoard';
 import {
   ballAt,
@@ -290,7 +291,9 @@ describe('choosing, from the room', () => {
     (scene.handOverPartner as (this: typeof stand, starter: string, about: unknown[]) => void).call(stand, 'bulbasaur', []);
 
     expect(said[0]).toContain('BULBASAUR');
-    expect(said.slice(1)).toEqual(FIRST_WORDS.lab.lines);
+    // What a raid is, then the square's want - Joy's, from the harbour's missions - then over the rail.
+    expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)]);
+    expect(firstMissionLine()).toBe("Nurse Joy's MEDICINE BAG is in MILLBROOK. Bring it home for her!");
     expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
   });
 });

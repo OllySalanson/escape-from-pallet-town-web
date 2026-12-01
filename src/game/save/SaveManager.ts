@@ -32,6 +32,7 @@ import { isWearableId } from '../look/wearables';
 import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, earnCloudBank, hasLifted } from '../base/harbourCloud';
+import { withMissionsGiven } from '../base/bankMissions';
 import {
   applyRecovery,
   healDayOf,
@@ -1809,6 +1810,24 @@ export class SaveManager {
       return true;
     }
     return this.save({ ...game, raidProgress: { ...game.raidProgress, cloudLifted: lifted } });
+  }
+
+  /**
+   * The harbour's missions due now, given (`base/bankMissions.ts`): the want of
+   * every bank up to the next one still under cloud, in hand from now on and
+   * laid on every raid until it is found. Written as the harbour or the hall
+   * opens, before anything is shown. True when one was given.
+   */
+  public giveMissions(): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    const errands = withMissionsGiven(game.raidProgress);
+    if (errands === game.raidProgress.errands) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, errands } });
   }
 
   /**
