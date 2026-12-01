@@ -126,14 +126,28 @@ export const moveCommandLayout = (index: number): MoveCommandLayout => {
  */
 export const mainCommandColumns = (count: number): number => (count > 4 ? 3 : 2);
 
-export const mainCommandLayout = (index: number, count: number): { x: number; y: number } => {
+/**
+ * Where a command sits in the main menu. `asked` is a double battle's menu,
+ * which has a line over its rows naming the Pokemon it is asking
+ * (`whatWillLine`), and its two rows stand lower and closer to make room.
+ */
+export const mainCommandLayout = (index: number, count: number, asked = false): { x: number; y: number } => {
   const columns = mainCommandColumns(count);
   const pitch = Math.floor((BATTLE_PANEL.width - PANEL_INSET_X * 2) / columns);
   return {
     x: BATTLE_PANEL.x + PANEL_INSET_X + (index % columns) * pitch,
-    y: 11 + Math.floor(index / columns) * 25,
+    y: (asked ? 19 : 11) + Math.floor(index / columns) * (asked ? 22 : 25),
   };
 };
+
+/**
+ * FireRed's `gText_WhatWillPkmnDo`, over a double battle's menu: each of the
+ * player's two is asked in turn, and the menu has to say which one it is
+ * asking. A single battle's menu has only one Pokemon to ask about and keeps
+ * its authored rows.
+ */
+export const whatWillLine = (name: string): string => `What will ${name.toUpperCase()} do?`;
+export const whatWillLayout = { x: BATTLE_PANEL.x + PANEL_INSET_X, y: 4 } as const;
 
 /**
  * The party list: a prompt line, then the party two abreast - six fit the panel.
@@ -1463,9 +1477,11 @@ export const eventToMessage = (event: BattleEvent, foe: FoeWord = 'Foe'): string
       // The move named itself on the line above; this says what it took off
       // this one. One number could only be a sum of the two hits, and a sum
       // explains neither. It is only ever emitted for a hit that took HP, so
-      // there is no "and nothing happened to the other one" line to read.
-      const stab = event.isStab ? ` · SAME-TYPE ${formatMultiplier(STAB_MULTIPLIER)}` : '';
-      return `${combatantName({ user: event.target, name: event.name }, foe)} -${event.damage} HP${stab}`;
+      // there is no "and nothing happened to the other one" line to read. The
+      // HP and nothing after it, as a single hit's line came to say nothing
+      // after the move: "SAME-TYPE x1.5" was arithmetic the double battle
+      // alone was still reading out (1 Dec 2026).
+      return `${combatantName({ user: event.target, name: event.name }, foe)} -${event.damage} HP`;
     }
     case 'missed':
       // FireRed's `sText_AttackMissed`: whose attack it was, because in a

@@ -520,6 +520,38 @@ describe('battle turn resolution', () => {
     expect(turn.events.some((event) => event.type === 'status-prevented' && event.user === 'player')).toBe(true);
   });
 
+  /**
+   * FireRed clears a Pokemon's stat stages and confusion as it goes back
+   * (`SwitchInClearSetData`): they are things that happen on the field. What it
+   * carries into its ball - HP, PP and a status - comes back out with it. This
+   * engine remembered every stage a Pokemon had ever earned and handed them
+   * back on its return (1 Dec 2026).
+   */
+  it('brings a Pokemon back without the stat stages or confusion it went out with, and with its HP and status', () => {
+    const squirtle = new Pokemon(SQUIRTLE, 10);
+    squirtle.moves.splice(0, squirtle.moves.length, new Move(MOVE_CATALOGUE['swords-dance']));
+    const pidgey = new Pokemon(PIDGEY, 10);
+    const bulbasaur = new Pokemon(BULBASAUR, 10);
+    bulbasaur.moves.splice(0, bulbasaur.moves.length, new Move(GROWL));
+    const opening = createBattleState(squirtle, bulbasaur);
+    // The +2 is earned by a turn of the fight, the way a boost is.
+    const danced = resolveTurn(opening, 0, maximumRandom).state;
+    expect(danced.player.statStages.attack).toBe(1);
+    const fought = {
+      ...danced,
+      player: { ...danced.player, currentHp: 9, primaryStatus: PrimaryStatus.Poison, confusionTurns: 3 },
+    };
+    persistCombatantToPokemon(fought.player);
+
+    const back = replacePlayerPokemon(replacePlayerPokemon(fought, pidgey).state, squirtle).state;
+
+    expect(back.player.pokemon).toBe(squirtle);
+    expect(back.player.statStages).toEqual(createStatStages());
+    expect(back.player.confusionTurns).toBe(0);
+    expect(back.player.currentHp).toBe(9);
+    expect(back.player.primaryStatus).toBe(PrimaryStatus.Poison);
+  });
+
   it('allows a healthy replacement and gives the enemy the next move', () => {
     const charmander = new Pokemon(CHARMANDER, 10);
     const pidgey = new Pokemon(PIDGEY, 10);

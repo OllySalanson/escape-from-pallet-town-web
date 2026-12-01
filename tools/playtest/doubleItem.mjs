@@ -1,4 +1,4 @@
-// A double battle: ITEM > POTION > the hurt Squirtle on the left. Is the Rattata on the right then asked for its move?
+// A double battle: ITEM > POTION > the hurt Squirtle on the left. Is the Rattata on the right then asked what it will do?
 // Run against the dev server: node tools/playtest/doubleItem.mjs http://localhost:5173/
 const R = new URL('./', import.meta.url).pathname;
 const { launchBrowser } = await import(R + 'browser.mjs');
@@ -35,9 +35,11 @@ try {
   }
   await pick(/ITEM/); await pick(/POTION/i); await pick(/SQUIRTLE/i);
   const after = (await hands.settle(60)).scene.battle;
-  console.log('after the Potion:', after.mode, JSON.stringify(after.commands), after.message?.text ?? '');
+  console.log('after the Potion:', after.mode, after.choosing, JSON.stringify(after.commands), after.message?.text ?? '');
   const start = (await hands.look()).lastEvent;
-  if (after.mode === 'moves') {
+  // Each of the two has its own menu: the Rattata's FIGHT, then its move.
+  if (after.mode === 'main' && after.choosing === 'Rattata') {
+    await pick(/FIGHT/);
     await pick(/TACKLE/);
     if ((await hands.settle(60)).scene.battle.mode === 'target') await pick(/./);
   }
