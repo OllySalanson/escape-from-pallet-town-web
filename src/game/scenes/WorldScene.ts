@@ -507,7 +507,9 @@ import {
   type SearchPiece,
   isPrizeFind,
 } from '../world/cacheSearch';
-import { SearchPanel } from '../ui/SearchPanel';
+import { SearchPanel, type SearchPanelView } from '../ui/SearchPanel';
+import { PILE_TITLE, isPile, pileFooter, pileRows, pileToTake, piecesOnTile, type PilePiece } from '../world/groundPile';
+import { touchPlay } from '../input/touchPlay';
 import {
   isLandmarkWorked,
   withWorkedExitsOpen,
@@ -653,8 +655,38 @@ const CHEVRON_HEIGHT = 6;
  * clear of the gleam rather than through the middle of it - the same rule the
  * player's own chevron gets from `landingRect` below.
  */
+/** What a find's line adds when the pack re-seated itself to fit it (`reseatNote`). */
+const RESEAT_NOTE = ' Your pack re-packed itself to fit it.';
+
 /** How many walks to a tile the compass keeps at once: the stake, the money, a way out or two. */
 const WAY_FIELDS_KEPT = 6;
+
+/**
+ * A cache being searched (`world/cacheSearch.ts`). Where the search has got
+ * to is the raid's (`ActiveRunSession.cachesSearched`); this is only which
+ * cache the panel is open on, whether TAKE ALL was asked for, and the line the
+ * panel is saying, so it is dropped with the scene.
+ */
+interface CacheSearchOpen {
+  readonly kind: 'cache';
+  readonly poi: WorldPoi;
+  readonly pieces: readonly SearchPiece[];
+  takingAll: boolean;
+  said: string | null;
+}
+
+/**
+ * A pile on the ground being taken from (`world/groundPile.ts`): the tile,
+ * and every piece that was on it while the panel has been open, in the order
+ * it is listed - one picked up stays on the list as TAKEN, and one put down
+ * on to the pile meanwhile joins the end of it.
+ */
+interface PileSearchOpen {
+  readonly kind: 'pile';
+  readonly tile: GridPosition;
+  readonly lootIds: string[];
+  said: string | null;
+}
 
 /** Where the raid is going (`WorldScene.raidWay`): the compass's needle, and the same thing in words. */
 interface RaidWay {
@@ -1205,18 +1237,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * on the controls bar beside the game instead (`touchShortcuts`).
    */
   private momentLine = '';
+  /** The cache or the pile on the ground being searched, while one is. */
+  private search: CacheSearchOpen | PileSearchOpen | null = null;
   /**
-   * The cache being searched, while one is (`world/cacheSearch.ts`). Where the
-   * search has got to is the raid's (`ActiveRunSession.cachesSearched`); this
-   * is only which cache the panel is open on, whether TAKE ALL was asked for,
-   * and the line the panel is saying, so it is dropped with the scene.
+   * The tile a search was walked away from without the walk leaving it - a
+   * step refused, the player turned in place - so it is not opened again
+   * under them until they step off it or ask for it (`openSearchUnderfoot`).
    */
-  private search: {
-    readonly poi: WorldPoi;
-    readonly pieces: readonly SearchPiece[];
-    takingAll: boolean;
-    said: string | null;
-  } | null = null;
+  private searchShutAt: GridPosition | null = null;
   /** The search, drawn down the right of the screen. */
   private searchPanel: SearchPanel | undefined;
   private readonly poiSprites = new Map<string, Phaser.GameObjects.Container>();
@@ -1585,6 +1613,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.knownInsertionIds.clear();
     this.pushingAgainst = null;
     this.search = null;
+    this.searchShutAt = null;
     this.hunterNear = false;
     this.hunterArrived = null;
     this.hunterFacing = 'down';
@@ -2803,6 +2832,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
+    // A pile, or a cache already opened, under a player standing still on it
+    // opens its search here - not on the step that arrived, so a player
+    // walking on through a lane is not stopped by a bag they left.
+    this.openSearchUnderfoot();
+
     // An open search has the number keys and the interact key; a direction
     // closes it and walks on below.
     if (this.handleSearchInput()) {
@@ -2938,7 +2972,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return '';
     }
     this.packReseated = false;
-    return ' Your pack re-packed itself to fit it.';
+    return RESEAT_NOTE;
   }
 
   private createMap(): void {
@@ -6719,7 +6753,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.cutscene) line += ' cutscene';
     if (this.dialogBox?.visible) line += ' talking';
     if (this.trainerPrompt) line += ' asked';
-    if (this.search) line += ` searching ${this.search.poi.label}`;
+    if (this.search) line += ` searching ${this.searchTitle(this.search)}`;
     if (this.mapScreen) line += ' map';
     return line;
   }
@@ -7703,7 +7737,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     if (!entity && !trainer) {
-      // Facing nobody, SPACE takes what the player stands on (`lootUnderfoot`).
+      // Facing nobody, SPACE searches a pile or an opened cache the player
+      // stands on, even one just walked away from by a step that was refused.
+      if (this.openSearchUnderfoot(true)) {
+        return;
+      }
+      // And takes a piece lying there on its own (`lootUnderfoot`).
       const underfoot = this.lootUnderfoot() ? this.tryCollectLootAt(this.currentTile) : null;
       if (underfoot !== null) {
         this.dialogBox.showMessage(underfoot);
@@ -9635,8 +9674,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // therefore never been openable. Reaching a landmark is the cost of it, not
     // standing on the correct side of it - and it is on the same footing as a
     // pickup here, so a watched landmark cannot be worked for free either.
+    //
+    // Two things or more on one tile are a pile, searched from the panel once
+    // the player stands on it (`openSearchUnderfoot`) rather than picked up
+    // whole by the step: what would not fit was refused in the same line as
+    // what did, under whichever picture lay on top (the captain, 1 Dec 2026).
+    const onAPile = this.isLootAvailable() && isPile(this.pileHere());
     const pickup =
-      this.tryCollectLootAt(this.currentTile) ??
+      (onAPile ? null : this.tryCollectLootAt(this.currentTile)) ??
       this.tryMakeContractStopAt(this.currentTile) ??
       this.tryReachDropInAt(this.currentTile);
     const spoken = pickup === null ? this.tryActivatePoiAt(this.currentTile, true) : [pickup];
@@ -10722,7 +10767,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (poi && this.isLootAvailable() && this.activatedPoiIds.has(poi.id) && this.piecesLeftIn(poi) > 0) {
       // A bag lies where a trainer stood, often in a lane: one left half
       // searched for want of room is walked over on the way through, and
-      // should not open on every pass. Faced and asked for, it opens.
+      // should not stop the walk on every pass. Faced and asked for, it opens,
+      // and so it does for a player who stops on it (`openSearchUnderfoot`).
       if (steppedOn && isBagId(poi.id)) {
         return null;
       }
@@ -10821,7 +10867,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private beginSearch(poi: WorldPoi): void {
     recordAction(`Search opened: ${poi.label}`);
     this.spentPresses.spendHeld(this.directionKeys);
-    this.search = { poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null };
+    this.search = { kind: 'cache', poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null };
     this.refreshPoiCaption(poi);
     this.renderSearch();
   }
@@ -10834,7 +10880,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private advanceSearch(clockMs: number): void {
     const search = this.search;
     const session = this.runSession;
-    if (!search || !session || clockMs <= 0) {
+    // A pile is lying in the open: nothing in it waits to come to light.
+    if (!search || search.kind === 'pile' || !session || clockMs <= 0) {
       return;
     }
     const was = this.searchStateOf(search.poi);
@@ -10865,6 +10912,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private takeSearched(indices: readonly number[]): void {
     const search = this.search;
     const session = this.runSession;
+    if (search?.kind === 'pile') {
+      this.takeFromPile(search, indices);
+      return;
+    }
     if (!search || !session) {
       return;
     }
@@ -11005,7 +11056,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     };
     const down = (event: PointerEvent): void => {
-      if (event.button !== 0 || !fromMouse(event) || !this.search || !this.searchPanel) {
+      if (event.button !== 0 || !this.search || !this.searchPanel) {
         return;
       }
       const box = canvas.getBoundingClientRect();
@@ -11014,6 +11065,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ((event.clientY - box.top) / box.height) * this.scale.height,
       );
       if (!row) {
+        return;
+      }
+      // A finger has no number keys and no PACK tile under it to drag to: the
+      // row tapped is the row taken, as a question's answer is
+      // (`ui/ChoicePrompt.ts`). The captain, 1 Dec 2026: "I obviously can't
+      // press those on a mobile."
+      if (!fromMouse(event)) {
+        event.preventDefault();
+        if (this.searchAnswersPointer()) {
+          this.takeSearched([row.index]);
+        }
         return;
       }
       event.preventDefault();
@@ -11028,13 +11090,147 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /**
+   * Whether a tap on the search panel is the panel's to answer: nothing else
+   * is on screen to read or answer, and no side panel stands over it.
+   */
+  private searchAnswersPointer(): boolean {
+    return Boolean(
+      this.search &&
+        !this.dialogBox.visible &&
+        !this.trainerPrompt &&
+        !this.cutscene &&
+        !this.isWarping &&
+        !this.pendingHubTransition &&
+        this.panelLean.covering === 0 &&
+        this.scene.isActive(),
+    );
+  }
+
   /** Puts the search panel away; the cache keeps what was not taken. */
   private closeSearch(): void {
     if (this.search) {
-      recordAction(`Search shut: ${this.search.poi.label}`);
+      recordAction(`Search shut: ${this.searchTitle(this.search)}`);
     }
     this.search = null;
     this.searchPanel?.hide();
+  }
+
+  /** The pieces still lying where the player stands (`world/groundPile.ts`). */
+  private pileHere(): WorldLoot[] {
+    return piecesOnTile(this.lootForCurrentMap(), this.currentTile, this.collectedLootIds);
+  }
+
+  /**
+   * Opens the search of what the player is standing on, if there is one to
+   * open and none is: a pile on the ground, or a cache this raid has already
+   * opened that still holds something - a beaten trainer's bag left half
+   * searched included. Asked on every frame the player stands still with
+   * nothing on screen to read, and so never while a direction is held: a bag
+   * in a lane is walked over on the way through, as it always was, and opens
+   * for whoever stops on it. Stepping back on to a bag offered nothing at all
+   * (the captain, 1 Dec 2026). `asked` is SPACE: it opens one walked away
+   * from by a step that was refused, too. True when a search was opened.
+   */
+  private openSearchUnderfoot(asked = false): boolean {
+    if (this.search || !this.isLootAvailable()) {
+      return false;
+    }
+    const here = this.currentTile;
+    if (this.searchShutAt && (this.searchShutAt.x !== here.x || this.searchShutAt.y !== here.y)) {
+      this.searchShutAt = null;
+    }
+    if (!asked) {
+      const input = this.readInput();
+      if (this.searchShutAt || input.up || input.down || input.left || input.right) {
+        return false;
+      }
+    }
+    this.searchShutAt = null;
+    const pile = this.pileHere();
+    if (isPile(pile)) {
+      recordAction(`Search opened: ${PILE_TITLE}`);
+      this.search = { kind: 'pile', tile: { ...here }, lootIds: pile.map((piece) => piece.id), said: null };
+      audioManager.play('select');
+      this.renderSearch();
+      return true;
+    }
+    const opened = this.poisHere().find(
+      (poi) =>
+        poi.position.x === here.x &&
+        poi.position.y === here.y &&
+        this.activatedPoiIds.has(poi.id) &&
+        !isLandmarkWorked(poi.id, this.completedContracts) &&
+        this.piecesLeftIn(poi) > 0,
+    );
+    if (!opened) {
+      return false;
+    }
+    this.beginSearch(opened);
+    return true;
+  }
+
+  /**
+   * An open pile as the panel lists it: every piece it was opened on, the
+   * ones picked up since marked taken, and anything put down on it meanwhile
+   * - the pack is opened over the panel to make room - added at the end.
+   */
+  private pilePieces(search: PileSearchOpen): PilePiece[] {
+    const { x, y } = search.tile;
+    const here = this.lootForCurrentMap().filter((loot) => loot.position.x === x && loot.position.y === y);
+    for (const loot of here) {
+      if (!search.lootIds.includes(loot.id) && !this.collectedLootIds.has(loot.id)) {
+        search.lootIds.push(loot.id);
+      }
+    }
+    return search.lootIds.flatMap((id) => {
+      const loot = here.find((piece) => piece.id === id);
+      return loot ? [{ loot, taken: this.collectedLootIds.has(id) }] : [];
+    });
+  }
+
+  /**
+   * Picks pieces of a pile up, one at a time, until one will not go in - said
+   * in the panel, as a cache says it, with the way to the pack. Each goes in
+   * exactly as stepping on it alone would have put it in (`tryCollectOnePiece`):
+   * a dropped piece back, a find as a find, a room's piece by its claim. What
+   * the panel cannot say - an errand's thing found, a secret's - is said in a
+   * box once the pile is gone; a plain find needs no box, its row says TAKEN.
+   */
+  private takeFromPile(search: PileSearchOpen, indices: readonly number[]): void {
+    const notes: string[] = [];
+    for (const index of indices) {
+      const piece = this.pilePieces(search)[index];
+      if (!piece || piece.taken) {
+        continue;
+      }
+      const { loot } = piece;
+      const worthABox = !isDroppedPiece(loot) && (loot.secret !== undefined || openErrandForItem(loot.itemId, new SaveManager().load()?.raidProgress?.errands) !== undefined);
+      const line = this.tryCollectOnePiece(loot);
+      if (!this.collectedLootIds.has(loot.id)) {
+        // Refused for room (a room's piece still being claimed says nothing).
+        if (line !== null) {
+          search.said = searchRefusal(loot.itemId);
+          break;
+        }
+        continue;
+      }
+      search.said = line?.includes(RESEAT_NOTE) ? SEARCH_RESEATED : null;
+      if (worthABox && line) {
+        notes.push(line);
+      }
+    }
+    if (pileToTake(this.pilePieces(search)).length === 0) {
+      this.closeSearch();
+    }
+    if (notes.length > 0) {
+      this.interrupt(notes);
+    }
+  }
+
+  /** What the panel is headed with: the cache's name, or the ground. */
+  private searchTitle(search: CacheSearchOpen | PileSearchOpen): string {
+    return search.kind === 'cache' ? search.poi.label : PILE_TITLE;
   }
 
   /**
@@ -11057,6 +11253,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return true;
     }
     if (this.isInteractionPressed()) {
+      if (search.kind === 'pile') {
+        this.takeSearched(pileToTake(this.pilePieces(search)));
+        return true;
+      }
       search.takingAll = true;
       this.takeSearched(piecesToTake(this.searchStateOf(search.poi), search.pieces));
       return true;
@@ -11064,21 +11264,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const input = this.readInput();
     if (input.up || input.down || input.left || input.right) {
       this.closeSearch();
+      // Walked away from: not opened again under a player whose step is refused.
+      this.searchShutAt = { ...this.currentTile };
     }
     return false;
   }
 
-  /** Draws the search panel as the search now stands, or nothing while none is open. */
-  /** The search panel's words, for `describeForTest`: what `renderSearch` draws. */
-  private searchForTest(search: NonNullable<WorldScene['search']>): { readonly title: string; readonly rows: readonly string[]; readonly footer: readonly string[] } {
+  /**
+   * The search panel's words as the search now stands: a cache's, or a pile's.
+   * Played by touch, the footer says to tap a row rather than naming its key.
+   */
+  private searchView(search: CacheSearchOpen | PileSearchOpen): SearchPanelView {
+    if (search.kind === 'pile') {
+      const pieces = this.pilePieces(search);
+      return { title: PILE_TITLE, rows: pileRows(pieces), footer: pileFooter(pieces, search.said, touchPlay()) };
+    }
     const state = this.searchStateOf(search.poi);
     return {
       title: search.poi.label,
-      rows: searchRows(state, search.pieces).map((row) => (row.key ? `[${row.key}] ${row.text}` : row.text)),
-      footer: searchFooter(state, search.pieces, search.takingAll, search.said),
+      rows: searchRows(state, search.pieces),
+      footer: searchFooter(state, search.pieces, search.takingAll, search.said, touchPlay()),
     };
   }
 
+  /** The search panel's words, for `describeForTest`: what `renderSearch` draws. */
+  private searchForTest(search: CacheSearchOpen | PileSearchOpen): { readonly title: string; readonly rows: readonly string[]; readonly footer: readonly string[] } {
+    const view = this.searchView(search);
+    return {
+      title: view.title,
+      rows: view.rows.map((row) => (row.key ? `[${row.key}] ${row.text}` : row.text)),
+      footer: view.footer,
+    };
+  }
+
+  /** Draws the search panel as the search now stands, or nothing while none is open. */
   private renderSearch(): void {
     const search = this.search;
     // A side panel stands over the same corner: a sliver of the search showing
@@ -11087,12 +11306,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.searchPanel?.hide();
       return;
     }
-    const state = this.searchStateOf(search.poi);
-    this.searchPanel?.render({
-      title: search.poi.label,
-      rows: searchRows(state, search.pieces),
-      footer: searchFooter(state, search.pieces, search.takingAll, search.said),
-    });
+    this.searchPanel?.render(this.searchView(search));
   }
 
   private restoreSavedGame(savedGame: RestoredGame | undefined): void {

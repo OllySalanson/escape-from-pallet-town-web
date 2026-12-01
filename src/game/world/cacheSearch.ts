@@ -223,26 +223,42 @@ export function madeRoomLine(amount: string, itemName: string): string {
 export const SEARCH_RESEATED = 'YOUR PACK RE-PACKED ITSELF';
 
 /**
+ * What a phone says for the number keys: a finger has none, and a row is
+ * taken by tapping it where it is drawn (`ui/SearchPanel.ts`'s `rowAt`).
+ * The captain, 1 Dec 2026: "it brings up one, two, three to pick things up.
+ * But I obviously can't press those on a mobile."
+ */
+export const SEARCH_TAP_WORDS = 'TAP ONE TO TAKE';
+
+/**
+ * The keys that take what can be taken now: the numbers of those rows - or,
+ * played by touch, a tap on them - then SPACE for all of it. Shared by a
+ * cache's search and a pile on the ground (`groundPile.ts`).
+ */
+export function searchTakeKeys(takeable: readonly number[], touch: boolean): string {
+  const numbers = takeable.filter((index) => index < SEARCH_ROWS).map((index) => index + 1);
+  const take =
+    numbers.length === 0
+      ? []
+      : [touch ? SEARCH_TAP_WORDS : keyHint(numbers.length === 1 ? `${numbers[0]}` : `${numbers[0]}-${numbers[numbers.length - 1]}`, 'TAKE')];
+  return [...take, keyHint('SPACE', 'ALL')].join(' ');
+}
+
+/** How a search is left, which is walking away, so nobody has to learn a key to stop searching. */
+export const SEARCH_LEAVE_LINE = 'WALK AWAY TO LEAVE';
+
+/**
  * The panel's last lines: why a key was just refused, if one was, then the
- * keys that do something now, then how to leave - which is walking away, so
- * nobody has to learn a key to stop searching.
+ * keys that do something now, then how to leave.
  */
 export function searchFooter(
   state: CacheSearchState,
   pieces: readonly SearchPiece[],
   takingAll: boolean,
   said: string | null,
+  touch = false,
 ): string[] {
-  const numbers = piecesToTake(state, pieces)
-    .filter((index) => index < SEARCH_ROWS)
-    .map((index) => index + 1);
-  const finished = searchFinished(state, pieces);
   const keys =
-    takingAll && !finished
-      ? 'TAKING EACH AS FOUND'
-      : [
-        ...(numbers.length === 0 ? [] : [keyHint(numbers.length === 1 ? `${numbers[0]}` : `${numbers[0]}-${numbers[numbers.length - 1]}`, 'TAKE')]),
-        keyHint('SPACE', 'ALL'),
-      ].join(' ');
-  return [...(said ? [said] : []), keys, 'WALK AWAY TO LEAVE'];
+    takingAll && !searchFinished(state, pieces) ? 'TAKING EACH AS FOUND' : searchTakeKeys(piecesToTake(state, pieces), touch);
+  return [...(said ? [said] : []), keys, SEARCH_LEAVE_LINE];
 }

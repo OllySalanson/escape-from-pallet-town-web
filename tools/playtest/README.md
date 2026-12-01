@@ -116,6 +116,8 @@ dry way, `wade` the fewest steps through the grass, and `cut` with
 `--opened=greystone-vale/door-2` the woodcutter's ride; it prints the clock, who
 crossed first, every line at the finish, the pack and the save's record.
 
+`pickUp.mjs <test-mode build url> <out dir> [--device=portrait|landscape|small]` is a phone from the first page, played by touch once the raid is deployed: a beaten trainer's bag searched by tapping its rows, stepped off and back on to, and a Great Ball the full pack refused lying with the Poké Ball dropped to make room for it, taken from the pile's own panel; it prints what the search, the box and the pack said at each picture (`docs/screens/pick-up/`).
+
 `stairs.mjs <test-mode build url> <dir>` drops the explorer run in at The Strand, walks to the foot of Gull Strand's cliff steps from each of its two tiles and presses UP until the player stands over their head (`src/game/world/stairs.test.ts` asks every flight a map file plants; `docs/screens/stairs-blocked/`).
 
 `stalePage.mjs <build dir> [--shot=dir] [--before]` serves a build under the Pages folder and plays a page from before a publish, whose bundles are gone: it must reload once into the current page, and a page whose files never come must reload once, stop and say so with TRY AGAIN, never loop (index.html's boot guard, `src/bootGuard.test.ts`; `docs/screens/stale-page/`).
