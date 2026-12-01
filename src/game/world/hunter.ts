@@ -288,12 +288,18 @@ const sameLine = (a: PokemonBase, b: PokemonBase): boolean =>
 /**
  * A rival's team before levels: their signature, then their own escorts
  * (`HunterRival.escorts`), skipping the signature's own line should one of
- * them ever be it (none is today).
+ * them ever be it (none is today). With an `ace`, the ace leads and the
+ * signature follows it: BLUE's best team (`createHunterTrainer`).
  */
-export function hunterLineupFor(rivalId: HunterRivalId): readonly PokemonBase[] {
+export function hunterLineupFor(rivalId: HunterRivalId, ace?: string): readonly PokemonBase[] {
   const rival = hunterRival(rivalId);
   const signature = species(rival.signature);
-  return [signature, ...rival.escorts.map(species).filter((escort) => !sameLine(escort, signature))];
+  const lineup = [signature, ...rival.escorts.map(species).filter((escort) => !sameLine(escort, signature))];
+  if (ace === undefined) {
+    return lineup;
+  }
+  const lead = species(ace);
+  return [lead, ...lineup.filter((member) => !sameLine(member, lead))];
 }
 
 /** The lowest level the hunter fields, which is what a Lv 5 starter meets on rung 1. */
@@ -407,8 +413,9 @@ export function hunterTeamFor(
   tier: HunterTier,
   opponents: readonly HunterOpponent[],
   rivalId: HunterRivalId = FIRST_HUNTER_RIVAL,
+  ace?: string,
 ): readonly HunterTeamMember[] {
-  const lineup = hunterLineupFor(rivalId);
+  const lineup = hunterLineupFor(rivalId, ace);
   // Strongest first: the hunter's lead answers the party's strongest, whoever
   // walks in front. Paired in the party's own order, a Lv 4 Drowzee leading a
   // Lv 20 Ivysaur met a Lv 2 lead and the Ivysaur was switched in against it
@@ -477,6 +484,14 @@ export const hunterIntelFor = (
 /**
  * The fight the hunter brings: this raid's rival, on the rung the clock is
  * at, against the party the player can fight with right now.
+ *
+ * BLUE, met once the clock has run out ("Time's up, loser! Now you get my best
+ * team."), leads with the starter that beats the partner, which he took off
+ * THE RAID ARENA's rail (`HunterTuning.rivalStarter`; the first-hour plan's
+ * "BLUE takes the counter starter ... and can win"). Never before: on the
+ * ordinary rungs he leads Eevee, because a typed lead against a lone starter
+ * is a starter's lottery (`hunter.test.ts`), and a loss to him must come from
+ * staying late.
  */
 export const createHunterTrainer = (
   elapsedMs: number,
@@ -485,10 +500,11 @@ export const createHunterTrainer = (
   opponents: readonly HunterOpponent[] = [],
 ): TrainerBattle => {
   const rival = hunterRival(tuning.rivalId);
+  const ace = isEnraged && rival.id === 'blue' ? tuning.rivalStarter : undefined;
   return {
     id: HUNTER_ID,
     name: rival.name,
-    party: hunterTeamFor(hunterTierFor(elapsedMs, isEnraged, tuning), opponents, rival.id).map(
+    party: hunterTeamFor(hunterTierFor(elapsedMs, isEnraged, tuning), opponents, rival.id, ace).map(
       (member) => new Pokemon(member.species, member.level),
     ),
     defeatText: rival.defeat,

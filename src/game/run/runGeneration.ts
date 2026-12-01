@@ -565,6 +565,13 @@ export interface HunterTuning {
    * in a raid with a friend, whose one hunter is drawn from the five.
    */
   readonly hardRivalId?: HunterRivalId;
+  /**
+   * BLUE's own starter, the one that beats the player's partner, which he took
+   * off THE RAID ARENA's rail (`base/starterTable.ts` `rivalStarterFor`): his
+   * best team, fought once the clock has run out, leads with it. Absent for a
+   * save with no partner chosen.
+   */
+  readonly rivalStarter?: string;
 }
 
 export interface RunPlan {

@@ -63,6 +63,8 @@ export interface HunterThreat {
    * against the party as deployed, so the final check can say he does not go easy.
    */
   readonly hard?: { readonly rival: HunterRivalId; readonly openingTeam: readonly HunterTeamMember[] };
+  /** BLUE's own starter, carried into the raid's tuning for his best team (`HunterTuning.rivalStarter`). */
+  readonly rivalStarter?: string;
   /**
    * Rungs the raid's contract added. It is the whole of `tierOffset` now: the
    * party no longer climbs the ladder, because the hunter's levels are read off
@@ -93,6 +95,8 @@ export function hunterThreatFor(
   rival: HunterRivalId = FIRST_HUNTER_RIVAL,
   /** GIOVANNI when he hunts this raid too (`hardHunterForRaid`). */
   hard?: HunterRivalId,
+  /** BLUE's own starter, which leads his best team (`HunterTuning.rivalStarter`). */
+  rivalStarter?: string,
 ): HunterThreat {
   // The hunter's lead answers the party's strongest that can fight (the first
   // of them, at a tie), whoever walks in front (`hunterTeamFor`).
@@ -109,6 +113,7 @@ export function hunterThreatFor(
     arrivesSoonerMs: tierOffset * HUNTER_ARRIVAL_LEAD_PER_TIER_MS,
     ...(lead === undefined ? {} : { matchedTo: { name: lead.name, level: lead.level } }),
     ...(hard === undefined ? {} : { hard: { rival: hard, openingTeam: hunterTeamFor(hunterTiersFor(hard)[tierOffset], party, hard) } }),
+    ...(rivalStarter === undefined ? {} : { rivalStarter }),
     contractTiers: tierOffset,
   };
 }
@@ -121,6 +126,7 @@ export function applyHunterThreat(tuning: HunterTuning, threat: HunterThreat): H
     teamTierOffset: tuning.teamTierOffset + threat.tierOffset,
     rivalId: threat.rival,
     ...(threat.hard ? { hardRivalId: threat.hard.rival } : {}),
+    ...(threat.rivalStarter ? { rivalStarter: threat.rivalStarter } : {}),
   };
 }
 

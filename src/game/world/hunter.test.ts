@@ -1,3 +1,4 @@
+import { RAID_DURATION_MS } from '../run/raidClock';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { describe, expect, it } from 'vitest';
 import { Pokemon } from '../pokemon';
@@ -538,6 +539,25 @@ describe('hunterTeamFor', () => {
    * starter, at every level a first stage is measured at, wins at least this
    * often against every rival (`tools/hunter/measure.mts` prints the table).
    */
+  /**
+   * BLUE took the starter that beats the partner off THE RAID ARENA's rail
+   * (`base/starterTable.ts`), and his best team - the one a raid that stayed
+   * late meets ("Time's up, loser! Now you get my best team.") - leads with
+   * it. Never before the clock runs out, which keeps the lottery below away
+   * from every ordinary rung, and nobody else's best team does.
+   */
+  it("leads BLUE's best team with the starter that beats the partner, and only once the clock has run out", () => {
+    const party = [{ level: 6, isFainted: false }];
+    const blue = { ...DEFAULT_HUNTER_TUNING, rivalId: 'blue' as const, rivalStarter: 'squirtle' };
+    expect(createHunterTrainer(0, false, blue, party).party[0].base.id).toBe('eevee');
+    const late = createHunterTrainer(RAID_DURATION_MS, true, blue, party);
+    expect(late.party[0].base.id).toBe('squirtle');
+    // Two of yours, two of his: his own starter, then his signature.
+    const two = createHunterTrainer(RAID_DURATION_MS, true, blue, [...party, { level: 5, isFainted: false }]);
+    expect(two.party.map((each) => each.base.id)).toEqual(['squirtle', 'eevee']);
+    expect(createHunterTrainer(RAID_DURATION_MS, true, { ...blue, rivalId: 'lorelei' }, party).party[0].base.id).toBe('shellder');
+  });
+
   it("is no starter's lottery: every lone starter beats every rival's last rung", () => {
     const FLOOR = 0.6;
     const lastRung = HUNTER_TIERS[HUNTER_TIERS.length - 1];

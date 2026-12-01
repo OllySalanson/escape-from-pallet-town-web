@@ -63,6 +63,7 @@ import { fromMouse } from '../ui/gridArranging';
 import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
+import { rivalStarterFor } from '../base/starterTable';
 import { PokemonParty, type PokemonBase } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { activeRunManager } from '../run';
@@ -702,6 +703,8 @@ export class HubScene extends Phaser.Scene {
       rivalForRaid(raidsDeployed(this.savedGame.raidProgress)),
       // GIOVANNI from the fifth raid, on a raid alone: a room's one hunter is drawn from the five.
       friendRoom()?.room ? undefined : hardHunterForRaid(raidsDeployed(this.savedGame.raidProgress)),
+      // BLUE's own starter, the one that beats the partner, for his best team.
+      this.savedGame.starterSpeciesId ? rivalStarterFor(this.savedGame.starterSpeciesId) : undefined,
     );
   }
 

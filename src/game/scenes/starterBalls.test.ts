@@ -19,6 +19,8 @@ import { boardLines } from '../base/labBoard';
 import {
   ballAt,
   ballsLeftFor,
+  rivalStarterFor,
+  rivalTakesItLine,
   ballTiles,
   CHOOSING_ROOM,
   FIRST_STANDING,
@@ -134,32 +136,38 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(rail.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x]).toBe(true);
   });
 
-  it('leave the other two with Oak once one is taken, and he stays to see the partner off', () => {
+  it('leave Oak the one nobody took once BLUE has the one that beats the partner, and he stays to see the partner off', () => {
     const storage = new MemoryStorage();
     const game = startNewGame(new SaveManager(storage), 'charmander')!;
     const handedOver = buildRoom(hall, game, new Date(2026, 9, 31), { oakAtTheRail: true });
-    expect(handedOver.sprites).toHaveLength(2);
+    expect(handedOver.sprites).toHaveLength(1);
     expect(handedOver.things.some((thing) => thing.starter)).toBe(false);
     expect(handedOver.things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_OVER_YOU_GO]);
-    expect(ballsLeftFor('charmander')).toEqual(['bulbasaur', 'squirtle']);
-    expect(ballsLeftFor('squirtle')).toEqual(['bulbasaur', 'charmander']);
+    // FireRed's rival takes the one that beats yours: water beats fire, grass water, fire grass.
+    expect(rivalStarterFor('charmander')).toBe('squirtle');
+    expect(rivalStarterFor('squirtle')).toBe('bulbasaur');
+    expect(rivalStarterFor('bulbasaur')).toBe('charmander');
+    expect(ballsLeftFor('charmander')).toEqual(['bulbasaur']);
+    expect(ballsLeftFor('squirtle')).toEqual(['charmander']);
+    expect(ballsLeftFor(null)).toHaveLength(3);
+    expect(rivalTakesItLine('squirtle')).toBe('BLUE: "SQUIRTLE beats that. Smell ya later!"');
     // His lab is under the harbour's cloud, so he waits at the rail with the
-    // two, and once a raid has gone down he reads his board out from there.
+    // one, and once a raid has gone down he reads his board out from there.
     const waiting = buildRoom(hall, game, new Date(2026, 9, 31));
-    expect(waiting.sprites).toHaveLength(2);
+    expect(waiting.sprites).toHaveLength(1);
     expect(waiting.people).toEqual(rail.people);
     const raided = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
     const read = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines ?? [];
     expect(read[0]).toBe(OAK_WAITS_FOR_HIS_LAB);
     expect(read.slice(1)).toEqual(boardLines(raided));
-    // Once THE QUAY is out of the cloud the rail is the rail, and the two are on his table at home.
+    // Once THE QUAY is out of the cloud the rail is the rail, and the one is on his table at home.
     const woken = { ...raided, raidProgress: { ...raided.raidProgress, cloudEarned: 3, cloudLifted: 3 } };
     const later = buildRoom(hall, woken, new Date(2026, 9, 31));
     expect(later.sprites).toEqual([]);
     expect(later.people).toBeUndefined();
     expect(later.collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x]).toBe(false);
     const home = buildRoom(lab, woken, new Date(2026, 9, 31));
-    expect(home.sprites.filter((sprite) => sprite.y === LAB_TABLE.y)).toHaveLength(2);
+    expect(home.sprites.filter((sprite) => sprite.y === LAB_TABLE.y)).toHaveLength(1);
   });
 
   it('are asked about in a line that fits the box, with room for its answers', () => {
@@ -280,17 +288,28 @@ describe('choosing, from the room', () => {
     const manager = new SaveManager(storage);
     const game = startNewGame(manager, 'bulbasaur')!;
     const said: string[] = [];
+    const rival: string[] = [];
     const scene = BaseScene.prototype as unknown as Record<string, unknown>;
     const stand = {
       saveManager: manager,
       savedGame: game,
       hearFirstWords: scene.hearFirstWords,
-      say: (lines: readonly string[]) => said.push(...lines),
+      say: (lines: readonly string[], _about: unknown, then?: () => void) => {
+        said.push(...lines);
+        then?.();
+      },
+      // BLUE's walk is drawn; here he takes his ball at once and goes on.
+      rivalTakesHisBall: (taken: string, then: () => void) => {
+        rival.push(taken);
+        then();
+      },
     };
 
     (scene.handOverPartner as (this: typeof stand, starter: string, about: unknown[]) => void).call(stand, 'bulbasaur', []);
 
     expect(said[0]).toContain('BULBASAUR');
+    // BLUE takes the one that beats it between the fanfare and Oak's words.
+    expect(rival).toEqual(['charmander']);
     // What a raid is, then the square's want - Joy's, from the harbour's missions - then over the rail.
     expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)]);
     expect(firstMissionLine()).toBe("Nurse Joy's MEDICINE BAG is in MILLBROOK. Bring it home for her!");
