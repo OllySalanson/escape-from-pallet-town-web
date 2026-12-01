@@ -14364,7 +14364,7 @@
    ]
   },
   {
-   "x": 56,
+   "x": 58,
    "y": 341,
    "name": "Skiff Hand",
    "look": "sailor",
@@ -21516,6 +21516,7 @@
    "x": 154,
    "y": 28,
    "species": "pikachu",
+   "level": 14,
    "beat": {
     "everyMs": 1250,
     "roam": [
@@ -21765,6 +21766,7 @@
    "x": 17,
    "y": 106,
    "species": "oddish",
+   "level": 14,
    "beat": {
     "everyMs": 1650,
     "roam": [
