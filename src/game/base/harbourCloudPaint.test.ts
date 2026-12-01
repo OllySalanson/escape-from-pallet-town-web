@@ -51,7 +51,7 @@ describe('THE HARBOUR’s cloud, painted', () => {
     expect(bare.slice(0, 5)).toEqual([]);
   });
 
-  it.each(cases)('spills no further out over open ground than a step, and only over the wood further, for bank $bank with $lifted lifted', ({ bank, lifted }) => {
+  it.each(cases)('spills no further out over open ground than CLOUD_SPILL, and only over the wood further, for bank $bank with $lifted lifted', ({ bank, lifted }) => {
     const picture = paintCloudBank(bank, lifted, cloudGrid(lifted))!;
     const tooFar: string[] = [];
     for (const { x, y } of painted(picture)) {
@@ -60,8 +60,8 @@ describe('THE HARBOUR’s cloud, painted', () => {
       const wood = tile.y < CLOUD_TOP_ROW && !onCloudIsland(tile);
       const reach = (wood ? CLOUD_SPILL_OVER_WOOD : CLOUD_SPILL) + 1;
       let near = false;
-      for (let dy = -2; dy <= 2 && !near; dy += 1) {
-        for (let dx = -2; dx <= 2 && !near; dx += 1) {
+      for (let dy = -3; dy <= 3 && !near; dy += 1) {
+        for (let dx = -3; dx <= 3 && !near; dx += 1) {
           const tx = tile.x + dx;
           const ty = tile.y + dy;
           if (cloudBankIndexAt({ x: tx, y: ty }) !== bank || !isUnderCloud({ x: tx, y: ty }, lifted)) continue;
@@ -72,6 +72,65 @@ describe('THE HARBOUR’s cloud, painted', () => {
       if (!near) tooFar.push(`${x},${y}`);
     }
     expect(tooFar.slice(0, 5)).toEqual([]);
+  });
+
+  /** How far a pixel is from the nearest of a bank's shut tiles, in pixels, looking three tiles round. */
+  const fromBank = (bank: number, lifted: number, x: number, y: number): number => {
+    const tile = { x: Math.floor(x / TILE), y: Math.floor(y / TILE) };
+    let nearest = Infinity;
+    for (let dy = -3; dy <= 3; dy += 1) {
+      for (let dx = -3; dx <= 3; dx += 1) {
+        const there = { x: tile.x + dx, y: tile.y + dy };
+        if (cloudBankIndexAt(there) !== bank || !isUnderCloud(there, lifted)) continue;
+        const across = Math.max(there.x * TILE - (x + 0.5), 0, x + 0.5 - (there.x + 1) * TILE);
+        const down = Math.max(there.y * TILE - (y + 0.5), 0, y + 0.5 - (there.y + 1) * TILE);
+        nearest = Math.min(nearest, Math.hypot(across, down));
+      }
+    }
+    return nearest;
+  };
+
+  // The captain, 1 Dec 2026: "They're huge squares of smoke." The line the
+  // cloud lies to is the grid's, so wherever it can be seen the cloud is a box.
+  it.each(cases)('buries the grid line it lies to, for bank $bank with $lifted lifted: open ground beside it is cloud or its shade', ({ bank, lifted }) => {
+    const picture = paintCloudBank(bank, lifted, cloudGrid(lifted))!;
+    let beside = 0;
+    let buried = 0;
+    for (let y = picture.y; y < picture.y + picture.height; y += 1) {
+      for (let x = picture.x; x < picture.x + picture.width; x += 1) {
+        if (isUnderCloud({ x: Math.floor(x / TILE), y: Math.floor(y / TILE) }, lifted) || fromBank(bank, lifted, x, y) >= 3) continue;
+        beside += 1;
+        if (alphaAt(picture, x, y) > 0) buried += 1;
+      }
+    }
+    expect(beside).toBeGreaterThan(500);
+    expect(buried / beside).toBeGreaterThan(0.95);
+  });
+
+  it('wanders out over the wood in long slow waves, never along a ruled line', () => {
+    const grid = cloudGrid(0);
+    const line = CLOUD_TOP_ROW * TILE;
+    const reaches: number[] = [];
+    CLOUD_BANKS.forEach((_, bank) => {
+      const picture = paintCloudBank(bank, 0, grid)!;
+      for (let x = picture.x; x < picture.x + picture.width; x += 1) {
+        const tx = Math.floor(x / TILE);
+        if (cloudBankIndexAt({ x: tx, y: CLOUD_TOP_ROW }) !== bank || onCloudIsland({ x: tx, y: CLOUD_TOP_ROW - 1 })) continue;
+        let top = line;
+        for (let y = line - 1; y >= picture.y; y -= 1) {
+          if (alphaAt(picture, x, y) > 0) top = y;
+        }
+        reaches.push(line - top);
+      }
+    });
+    // How far it reaches, nine columns at a time: the waves, not the dither at its rim.
+    const waves = reaches.map((_, index) => {
+      const near = reaches.slice(Math.max(0, index - 8), index + 9);
+      return near.reduce((sum, reach) => sum + reach, 0) / near.length;
+    });
+    expect(reaches.length).toBeGreaterThan(1000);
+    expect(Math.max(...waves) - Math.min(...waves)).toBeGreaterThanOrEqual(24);
+    expect(Math.max(...reaches)).toBeLessThanOrEqual(CLOUD_SPILL_OVER_WOOD + 1);
   });
 
   it('is split into what lies on its own shut tiles and what has spilt over open ground, and nothing lost', () => {

@@ -28,16 +28,38 @@ export const CLOUD_GAP_INK: readonly [number, number, number] = [40, 56, 104];
 /** How much of the town a gap lets through. */
 export const CLOUD_GAP_ALPHA = 150;
 
-/** How far the cloud's edge may spill out over open ground, in pixels: never more than most of a step, so nobody walking is hidden. */
-export const CLOUD_SPILL = 12;
+/**
+ * How far the cloud's edge may spill out over open ground, in pixels: a step
+ * and a half at the most, thinning all the way to wisps, so the ground under
+ * it still reads as ground; and drawn under every figure and caption
+ * (`HARBOUR_CLOUD_SPILL_DEPTH`), so it laps round the feet of anybody at its
+ * edge and hides nobody.
+ */
+export const CLOUD_SPILL = 26;
 /** How far it may lap up over the wood above the town, where nobody walks. */
-export const CLOUD_SPILL_OVER_WOOD = 28;
+export const CLOUD_SPILL_OVER_WOOD = 44;
 
 /** In `cloudGrid`, ground the cloud never lies on and does not lie beside: the wood above the town. */
 const WOOD = -3;
 
-/** How deep into the cloud the edge's thinning reaches, in pixels. */
-const EDGE_DEPTH = 24;
+/**
+ * The edge, the film's way (the captain, 1 Dec 2026, of the first cloud: "I
+ * don't like how squared off the smokes are. They're huge squares of smoke"):
+ * the line between the tiles it lies on and the open ground is buried in
+ * cloud, and the edge wanders out past it over the open ground in long slow
+ * waves - never less than `CLOUD_SPILL_LEAST`, never more than the spill -
+ * thinning as it goes to lumps, wisps and a dithered rim, so the eye never
+ * finds the grid's ruled line in it.
+ */
+const EDGE_WAVE = 0.3;
+
+/** The least the cloud spills past the line it lies to, so the line is never seen. */
+export const CLOUD_SPILL_LEAST = 6;
+/** The outermost pixels of a spill, dithered away rather than cut. */
+const RIM = 6;
+
+/** How far past a bank's own tiles its picture reaches, in tiles: as far as its widest spill. */
+const EDGE_SEARCH = Math.ceil(CLOUD_SPILL_OVER_WOOD / TILE);
 
 const FIELD_SIZE = 256;
 let field: Float32Array | null = null;
@@ -143,101 +165,105 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
     return null;
   }
   const around = boundsOf(CLOUD_BANKS[bank].areas);
-  const left = Math.max(0, around.x - 1);
-  const top = Math.max(0, around.y - 1);
-  const right = Math.min(BASE_MAP_WIDTH, around.x + around.width + 1);
-  const bottom = Math.min(BASE_MAP_HEIGHT, around.y + around.height + 1);
+  const left = Math.max(0, around.x - EDGE_SEARCH);
+  const top = Math.max(0, around.y - EDGE_SEARCH);
+  const right = Math.min(BASE_MAP_WIDTH, around.x + around.width + EDGE_SEARCH);
+  const bottom = Math.min(BASE_MAP_HEIGHT, around.y + around.height + EDGE_SEARCH);
   const width = (right - left) * TILE;
   const height = (bottom - top) * TILE;
   const data = new Uint8ClampedArray(new ArrayBuffer(width * height * 4));
   const at = (tx: number, ty: number): number =>
     tx < 0 || ty < 0 || tx >= BASE_MAP_WIDTH || ty >= BASE_MAP_HEIGHT ? -2 : grid[ty * BASE_MAP_WIDTH + tx];
+  const paint = (x: number, y: number, edge: number, shut: boolean): void => {
+    const lumps = cloudThickness(x * 0.5, y * 0.9);
+    const need = 0.34 + (1 - edge) * 0.3;
+    const offset = ((y - top * TILE) * width + (x - left * TILE)) * 4;
+    if (lumps < need) {
+      // A gap: over a shut tile the town shows dim through it, and out over
+      // open ground its shade fades with the cloud, so a gap that runs across
+      // the line is one gap, not cut along it.
+      if (lumps > need - 0.07 && dithered(0.5, x, y)) {
+        const [r, g, b] = SEA_CLOUD_INKS[4];
+        data.set([r, g, b, 255], offset);
+      } else {
+        const [r, g, b] = CLOUD_GAP_INK;
+        const alpha = Math.round(CLOUD_GAP_ALPHA * (shut ? 1 : edge * edge));
+        if (alpha > 0) data.set([r, g, b, alpha], offset);
+      }
+      return;
+    }
+    const lit = (lumps - need) / 0.42;
+    const ink =
+      lit > 0.75
+        ? SEA_CLOUD_INKS[0]
+        : lit > 0.5
+          ? SEA_CLOUD_INKS[dithered((lit - 0.5) * 4, x, y) ? 0 : 1]
+          : lit > 0.28
+            ? SEA_CLOUD_INKS[2]
+            : SEA_CLOUD_INKS[dithered(lit * 3.5, x, y) ? 2 : 3];
+    data.set([ink[0], ink[1], ink[2], 255], offset);
+  };
 
   for (let ty = top; ty < bottom; ty += 1) {
     for (let tx = left; tx < right; tx += 1) {
       const here = at(tx, ty);
-      // Open ground near enough to be spilled on, and which bank's cloud is
-      // nearest it: a spill is painted by the bank it spills from.
-      const near: { tx: number; ty: number }[] = [];
-      const open = here === -1 || here === WOOD;
+      // The bank's own tiles are whole cloud to their edge, so nothing of
+      // the line they end on is ever seen: the edge is all out over the
+      // open ground.
       if (here === bank) {
-        for (let dy = -2; dy <= 2; dy += 1) {
-          for (let dx = -2; dx <= 2; dx += 1) {
-            const there = at(tx + dx, ty + dy);
-            if (there === -1 || there === WOOD) near.push({ tx: tx + dx, ty: ty + dy });
+        for (let y = ty * TILE; y < (ty + 1) * TILE; y += 1) {
+          for (let x = tx * TILE; x < (tx + 1) * TILE; x += 1) {
+            paint(x, y, 1, true);
           }
         }
-      } else if (open) {
-        for (let dy = -2; dy <= 2; dy += 1) {
-          for (let dx = -2; dx <= 2; dx += 1) {
-            if (at(tx + dx, ty + dy) >= 0) near.push({ tx: tx + dx, ty: ty + dy });
-          }
-        }
-        if (near.length === 0) {
-          continue;
-        }
-      } else {
         continue;
       }
+      if (here !== -1 && here !== WOOD) {
+        continue;
+      }
+      // Open ground near enough to be spilled on, and the cloud's tiles round
+      // it: a spill is painted by the bank whose cloud is nearest.
       const spill = here === WOOD ? CLOUD_SPILL_OVER_WOOD : CLOUD_SPILL;
+      const search = Math.ceil(spill / TILE);
+      const near: { tx: number; ty: number }[] = [];
+      for (let dy = -search; dy <= search; dy += 1) {
+        for (let dx = -search; dx <= search; dx += 1) {
+          if (at(tx + dx, ty + dy) >= 0) near.push({ tx: tx + dx, ty: ty + dy });
+        }
+      }
+      if (near.length === 0) {
+        continue;
+      }
       for (let y = ty * TILE; y < (ty + 1) * TILE; y += 1) {
         for (let x = tx * TILE; x < (tx + 1) * TILE; x += 1) {
           const px = x + 0.5;
           const py = y + 0.5;
-          // How deep into the cloud this pixel is: from open ground if it is
-          // on the bank's own tile, and out from the cloud if it is not.
-          let depth: number;
-          if (here === bank) {
-            depth = EDGE_DEPTH + CLOUD_SPILL_OVER_WOOD;
-            for (const tile of near) depth = Math.min(depth, fromTile(px, py, tile.tx, tile.ty));
-          } else {
-            let nearest = Infinity;
-            let owner = -1;
-            for (const tile of near) {
-              const away = fromTile(px, py, tile.tx, tile.ty);
-              if (away < nearest) {
-                nearest = away;
-                owner = at(tile.tx, tile.ty);
-              }
+          let nearest = Infinity;
+          let owner = -1;
+          for (const tile of near) {
+            const away = fromTile(px, py, tile.tx, tile.ty);
+            if (away < nearest) {
+              nearest = away;
+              owner = at(tile.tx, tile.ty);
             }
-            if (owner !== bank) {
-              continue;
-            }
-            depth = -nearest;
           }
-          // The edge billows out over open ground, never in over what is shut:
-          // lumps of every size along it, so it never runs along a ruled line.
-          const reach = (cloudThickness(x * 1.3 + 17, y * 1.3 + 41) - 0.5) * 2.6 + 0.5;
-          const into = depth + spill * Math.max(0, Math.min(1, reach));
-          if (into <= 0) {
+          if (owner !== bank || nearest >= spill) {
             continue;
           }
-          const edge = Math.min(1, into / EDGE_DEPTH);
-          const lumps = cloudThickness(x * 0.5, y * 0.9);
-          const need = 0.34 + (1 - edge) * 0.2;
-          const offset = ((y - top * TILE) * width + (x - left * TILE)) * 4;
-          if (lumps < need) {
-            // A gap: over a shut tile the town shows dim through it, and at the
-            // cloud's spilt edge it is only the ground the cloud has not reached.
-            if (lumps > need - 0.07 && dithered(0.5, x, y)) {
-              const [r, g, b] = SEA_CLOUD_INKS[4];
-              data.set([r, g, b, 255], offset);
-            } else if (depth > 0) {
-              const [r, g, b] = CLOUD_GAP_INK;
-              data.set([r, g, b, CLOUD_GAP_ALPHA], offset);
-            }
+          // How far out it reaches here: a long slow wave and lumps along it,
+          // between the least and the spill.
+          const wave = (cloudThickness(x * EDGE_WAVE + 101, y * EDGE_WAVE + 57) - 0.5) / 0.2;
+          const lump = (cloudThickness(x * 1.3 + 17, y * 1.3 + 41) - 0.5) / 0.2;
+          const out = (Math.max(-1, Math.min(1, wave * 0.75 + lump * 0.25)) + 1) / 2;
+          const reach = CLOUD_SPILL_LEAST + (spill - CLOUD_SPILL_LEAST) * out;
+          const toGo = reach - nearest;
+          // Past its reach, nothing; at its rim, dithered away rather than cut.
+          if (toGo <= 0 || (toGo < RIM && !dithered(toGo / RIM, x, y))) {
             continue;
           }
-          const lit = (lumps - need) / 0.42;
-          const ink =
-            lit > 0.75
-              ? SEA_CLOUD_INKS[0]
-              : lit > 0.5
-                ? SEA_CLOUD_INKS[dithered((lit - 0.5) * 4, x, y) ? 0 : 1]
-                : lit > 0.28
-                  ? SEA_CLOUD_INKS[2]
-                  : SEA_CLOUD_INKS[dithered(lit * 3.5, x, y) ? 2 : 3];
-          data.set([ink[0], ink[1], ink[2], 255], offset);
+          // Thinner the further it has gone of the way it reaches: its
+          // thickest lumps, and then wisps.
+          paint(x, y, toGo / reach, false);
         }
       }
     }
