@@ -564,6 +564,19 @@ export function errandThing(errand: Errand): string {
   return getItemById(errand.itemId)?.displayName ?? errand.itemId;
 }
 
+/**
+ * The thing as the hand-over says it, as FireRed names an item: in capitals,
+ * with "the" before it unless its name already says it is the giver's own
+ * (BROCK'S CRATE, to Brock). "You handed over Champion belt." read as a
+ * label stuck to the line, beside "our CHAMPION BELT" in the giver's own.
+ */
+export function thingHandedOver(errand: Errand): string {
+  const name = errandThing(errand);
+  const owner = /^(\S+)'s /.exec(name)?.[1]?.toLowerCase();
+  const giversOwn = owner !== undefined && errand.name.toLowerCase().split(/\s+/).includes(owner);
+  return `${giversOwn ? '' : 'the '}${name.toUpperCase()}`;
+}
+
 /** The part of the save an errand reads. */
 export interface ErrandProgress {
   readonly unlockedInsertions: readonly string[];
@@ -715,7 +728,7 @@ export function errandLines(beat: ErrandBeat, reward: ErrandReward = beat.errand
     case 'ask':
       return errand.asks;
     case 'thanks':
-      return [`You handed over ${errandThing(errand)}.`, ...errand.thanks, reward.received];
+      return [`You handed over ${thingHandedOver(errand)}.`, ...errand.thanks, reward.received];
     case 'lost':
       return errand.lost;
   }
