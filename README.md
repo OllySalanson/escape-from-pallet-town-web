@@ -110,7 +110,10 @@ something about ghosts. There is a gate only its own key
 opens, and somewhere on the map is the key. Find it, get it home, and from then on you can bring
 it along for a shortcut out. Lose a raid with it in your pack and it's gone. Jobs
 from the board send you looking for something specific. Somewhere on the map there is a prize,
-glinting, that is definitely worth the detour. Probably.
+glinting, that is definitely worth the detour. Probably. Pick up what you came for and the pit's
+beam comes down on you out of the sky: you're on air now, and the stands back at the Raid Arena
+are heard on your radio - an "Ooooooh!" for the lift, a GASP the moment a rival spots you, and a
+roar if you beat them.
 
 <p align="center">
   <img src="docs/readme/quarry.png" width="800" alt="The Quarry in Greystone Peaks mid-raid: a hut under the cliffs with a cache by its door and a wild Pokémon sat on it in red hatching, a ledge you can only drop down, pine woods all round, a little money by the cave mouth, and the raid clock at 4:59 with the compass under it.">

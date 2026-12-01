@@ -107,6 +107,8 @@ function besideATrainer(trainer: RunTrainerEncounter, seed: number, roadside: re
     dialogBox: { visible: false, showMessages: vi.fn(), setY: vi.fn() },
     party: new PokemonParty([new Pokemon(CHARMANDER, 10)]),
     cameras: { main: { flash: vi.fn() } },
+    // A prize taken puts the raid on air (`world/onAir.ts`), on the scene's clock.
+    time: { now: 0 },
     runSession: {
       seed,
       stepsTaken: 40,

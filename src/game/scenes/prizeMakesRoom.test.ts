@@ -51,6 +51,8 @@ function besideABag(pieces: readonly SearchPiece[]) {
     packReseated: false,
     isLootAvailable: () => false,
     interrupt,
+    // A prize taken puts the raid on air (`world/onAir.ts`), on the scene's clock.
+    time: { now: 0 },
   });
   return { scene: scene as unknown as Driven, bag, runSession, interrupt };
 }

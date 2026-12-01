@@ -178,6 +178,13 @@ export interface ActiveRunSession {
    */
   shimmerMet?: boolean;
   /**
+   * Whether this raid has lifted what it went down for - its stake, a prize,
+   * or a thing somebody at home is waiting on - and so is on air: the pit's
+   * beam stays on the player and the stands are heard on the radio
+   * (`world/onAir.ts`). Kept here because a fight rebuilds the world.
+   */
+  onAir?: boolean;
+  /**
    * Whether this raid's omen has crossed the sky (`world/omens.ts`): seen
    * once, and from then on the field guide says which way it went - which the
    * world, rebuilt after every fight, has to be told.
