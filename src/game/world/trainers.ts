@@ -1263,16 +1263,17 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
   // -- Greystone Vale ----------------------------------------------------------
   {
     // The keeper of the Sunken Quarter, the drowned lower town at the end of
-    // the jetty from Gull Strand. He stands on the lower street at the head of
-    // the old high street, on the town's side of the sandbags he has piled
-    // across it, and the drowned street in from the shingle under the west
-    // cliff is sandbagged too (`maps/greystoneVale.json`, its `boss` doors,
-    // drawn by `tools/mapcraft/worlds/greystoneVale/sunkenQuarter.ts`). The
-    // mansion and the Low Water Stair are behind them. Beaten, both come down,
-    // and the cove's shingle is a short way back into the drowned town. No
-    // watch: a boss who is the door does not need one.
+    // the jetty from Gull Strand. He stands on the sandbag line beside the
+    // sandbags he has piled across the old high street where it leaves the
+    // lower street, off the street itself, and the drowned street in from the
+    // shingle under the west cliff is sandbagged too (`maps/greystoneVale.json`,
+    // its `boss` doors, drawn by
+    // `tools/mapcraft/worlds/greystoneVale/sunkenQuarter.ts`). The mansion and
+    // the Low Water Stair are behind them. Beaten, both come down, and the
+    // cove's shingle is a short way back into the drowned town. No watch: a
+    // boss who is the door does not need one.
     mapId: 'greystone-vale',
-    position: { x: 158, y: 285 },
+    position: { x: 160, y: 286 },
     facing: 'up',
     fixedPosition: true,
     bossId: 'vale-quay-keeper',
@@ -1363,12 +1364,13 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
   },
 
   // -- THE COAST, its streets and its cove: the trainers who stood there with toll teams -------------
-  // The drowned town's cellar diver: a Poliwag's Hypnosis, then a Shellder's spears.
+  // The drowned town's cellar diver, at the end of the divers' stage off Market
+  // Street: a Poliwag's Hypnosis, then a Shellder's spears.
   quarterTrainer(
     'vale-coast-diver-coral',
     'DIVER CORAL',
-    { x: 158, y: 304 },
-    'up',
+    { x: 165, y: 306 },
+    'left',
     'swimmer-woman',
     ['I dive the mansion cellars. Finders keepers!'],
     [gymPokemon('poliwag', 14, ['Hypnosis', 'Water Gun', 'Bubble']), gymPokemon('shellder', 14, ['Icicle Spear', 'Supersonic', 'Withdraw'])],

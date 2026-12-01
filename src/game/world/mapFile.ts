@@ -269,7 +269,9 @@ export const BUILT_IN_MAP_FILE_LIMITS: MapFileLimits = {
   maxPokemon: 384,
   maxBerryTrees: 96,
   maxTrainers: 48,
-  maxAreas: 64,
+  // Every door on the Sunken Quarter's dry streets opens (the captain, 1 Dec
+  // 2026: "You can't go in the houses"), which took the vale past 64 rooms.
+  maxAreas: 80,
   maxLinks: 128,
   // Mew on Stormcrown, and Kanto's four in their FireRed homes: Zapdos in the
   // power station, Moltres on the volcano, Articuno on the ice, Mewtwo in the
