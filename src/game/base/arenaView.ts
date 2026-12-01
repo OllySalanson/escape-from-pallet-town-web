@@ -102,6 +102,7 @@ import { treasureMark } from '../treasure/treasureMark';
 import { sealedQuarters } from './sealedQuarters';
 import { openedDoors } from '../world/gates';
 import { marksOn, trailDots, type RaidMark } from '../world/raidMemory';
+import { LOST_HAUL_PIT_LINE } from '../run/lostHaul';
 import { PLAYER_BANNER_AT, PLAYER_BANNER_SIZE, paintPlayerBanner } from './arenaBouts';
 import { COINS_TO_WAKE_THE_EYES, COIN_PLINK_MS, coinAt } from './pitCoins';
 import { HALO_FRAME, HALO_SIZES, floorLight, haloSize, mistLeft, paintLandingHalos, sixteenthsTint, stoneLight } from './pitGlow';
@@ -399,6 +400,24 @@ function drawRaidMark(on: Phaser.GameObjects.Graphics, mark: RaidMark & { readon
 }
 
 
+/**
+ * What the last raid lost, seen from high up where it fell (`run/lostHaul.ts`):
+ * a small gold sparkle ringed in ink, so it reads on sea, wood and cloud, drawn
+ * over the cross and blinking a beat behind it.
+ */
+const HAUL_GLOW_ROWS = ['...k...', '..kyk..', '.kywyk.', 'kywwwyk', '.kywyk.', '..kyk..', '...k...'] as const;
+const HAUL_GLOW_INKS: Readonly<Record<string, number>> = { k: MARK_SHADE, y: 0xf0b830, w: 0xfff4c0 };
+
+function drawHaulGlow(on: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  HAUL_GLOW_ROWS.forEach((row, dy) =>
+    [...row].forEach((ink, dx) => {
+      if (ink !== '.') {
+        on.fillStyle(HAUL_GLOW_INKS[ink], 1).fillRect(x + dx - 3, y + dy - 3, 1, 1);
+      }
+    }),
+  );
+}
+
 /** A way in, seen from high up: a small steady gold light with a dark ring round it, so it reads on sea, wood and cloud. */
 function paintLandingLight(): PaintedPicture {
   const rows = [
@@ -507,6 +526,8 @@ export class ArenaView {
   /** What the pit remembers (`world/raidMemory.ts`), laid on the floor, and the plate that says what a mark was. */
   private readonly memoryLayer: Phaser.GameObjects.Graphics;
   private readonly newestMark: Phaser.GameObjects.Graphics;
+  /** What the last raid lost, glowing on the cross where it fell while it waits (`run/lostHaul.ts`). */
+  private readonly haulGlow: Phaser.GameObjects.Graphics;
   private readonly markFrame: Phaser.GameObjects.Graphics;
   private readonly markText: Phaser.GameObjects.Text;
   private markShown: (RaidMark & { readonly age: number }) | null = null;
@@ -601,6 +622,7 @@ export class ArenaView {
     this.placeTownLights();
     this.memoryLayer = scene.add.graphics().setDepth(MEMORY_DEPTH);
     this.newestMark = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0001);
+    this.haulGlow = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0002);
     this.drawMemory();
 
     ensureTexture(scene, PODIUM_TEXTURE, paintPodium);
@@ -776,6 +798,20 @@ export class ArenaView {
       const { x, y } = this.floorPixelOf(mark);
       drawRaidMark(mark.age === 0 ? this.newestMark : layer, mark, x, y);
     }
+    this.haulGlow.clear();
+    const haul = this.haulMark();
+    if (haul) {
+      const { x, y } = this.floorPixelOf(haul);
+      drawHaulGlow(this.haulGlow, x, y);
+    }
+  }
+
+  /** The last raid's things as a mark on this map's floor, while they wait one raid there. */
+  private haulMark(): (RaidMark & { readonly age: number }) | null {
+    const haul = this.game.raidProgress.lostHaul;
+    return haul && haul.mapId === this.mapIdValue
+      ? { mapId: haul.mapId, x: haul.position.x, y: haul.position.y, kind: 'fell', line: LOST_HAUL_PIT_LINE, age: 0 }
+      : null;
   }
 
   /** What a telescope shows (`valeOverviewView.ts`): the floor's own picture and everything laid on it. */
@@ -801,6 +837,8 @@ export class ArenaView {
       marks: marksOn(memory, this.mapIdValue),
       trail: trailDots(memory, this.mapIdValue),
       drawMark: drawRaidMark,
+      haul: this.haulMark(),
+      drawHaul: drawHaulGlow,
       placeAt: (tile) => (this.isWalked(tile) ? (districtAt(this.mapIdValue, tile)?.name ?? null) : null),
       isWalked: (tile) => this.isWalked(tile),
       cloudInk: calmCloudInk(this.light),
@@ -937,7 +975,9 @@ export class ArenaView {
     if (this.lookingAtRim) {
       const view = this.scene.cameras.main.worldView;
       let nearest = Infinity;
-      for (const mark of marksOn(this.game.raidProgress.raidMemory, this.mapIdValue)) {
+      // The haul first: on the cross it fell by, it is the one named.
+      const haul = this.haulMark();
+      for (const mark of [...(haul ? [haul] : []), ...marksOn(this.game.raidProgress.raidMemory, this.mapIdValue)]) {
         const at = pitPointOf(mark, player, this.frameValue);
         const away = Math.hypot(at.x - player.x, at.y - player.y);
         if (away < nearest && view.contains(at.x, at.y) && showsThroughTheHole(mark, player, this.frameValue, this.podiumAmount())) {
@@ -1041,6 +1081,8 @@ export class ArenaView {
     this.nameTheMark(player);
     this.flyCoins(deltaMs);
     this.newestMark.setVisible(this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 3);
+    // A beat behind the cross's, so the one shows through the other's blink.
+    this.haulGlow.setVisible(this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 1);
     if (this.still) {
       this.moveTheCrowd(deltaMs);
       return;
@@ -1534,6 +1576,7 @@ export class ArenaView {
     this.townLightLayer.setPosition(this.floor.x, this.floor.y);
     this.memoryLayer.setPosition(this.floor.x, this.floor.y);
     this.newestMark.setPosition(this.floor.x, this.floor.y);
+    this.haulGlow.setPosition(this.floor.x, this.floor.y);
     if (this.lifting) {
       this.lifting.image.setPosition(this.floor.x + this.lifting.left, this.floor.y + this.lifting.top);
     }

@@ -251,7 +251,8 @@ import {
   nextBump,
   nextHunterProximity,
 } from '../audio/worldSounds';
-import { DEFAULT_RAID_PROGRESS, SaveManager, raidsDeployed, type RestoredGame } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, serializePokemon, type RestoredGame } from '../save/SaveManager';
+import { LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
 import { gymOf, nextGym } from '../world/valeQuarters';
 import { fieldHealHint } from '../world/fieldHealHint';
 import { FIRST_WORDS } from '../hub/firstWords';
@@ -1812,6 +1813,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.applyPendingHunterBreakaway();
     this.settlePackAfterFight(data.returnLocation !== undefined);
     this.dropBeatenTrainersBags();
+    this.layLostHaul();
     this.createEntities();
     this.letBagsFall();
     this.liftBeatenWatches();
@@ -4243,7 +4245,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const bags = Object.values(this.runSession?.trainerBags ?? {}).filter(
       (bag): bag is TrainerBag => bag !== null && bag.mapId === this.currentMap.id,
     );
-    return bags.length === 0 ? this.currentMap.pois : [...this.currentMap.pois, ...bags.map(bagAsPoi)];
+    return bags.length === 0
+      ? this.currentMap.pois
+      : [...this.currentMap.pois, ...bags.map((bag) => (bag.id === LOST_HAUL_BAG_ID ? lostHaulPoi(bag) : bagAsPoi(bag)))];
   }
 
   /**
@@ -4259,6 +4263,64 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       this.dropBag(this.bagOwnerOf(encounter), encounter.mapId, () => this.whereTrainerFell(encounter));
     }
+  }
+
+  /**
+   * What the last raid lost lies where the player fell, in a bag of their own
+   * things (`run/lostHaul.ts`): laid the first time this raid's world is built
+   * on its map, and kept with the trainers' bags from then, so a fight never
+   * moves it.
+   */
+  private layLostHaul(): void {
+    const session = this.runSession;
+    const haul = session?.lostHaul;
+    if (!session || !haul || haul.mapId !== this.currentMap.id || session.trainerBags?.[LOST_HAUL_BAG_ID] !== undefined) {
+      return;
+    }
+    (session.trainerBags ??= {})[LOST_HAUL_BAG_ID] = lostHaulBag(haul, this.bagRestingTile(haul.position) ?? haul.position);
+  }
+
+  /**
+   * The Pokemon the last raid lost were waiting by its things: they come back
+   * as the bag is opened, into the pack as a catch does, so one there is no
+   * room for waits on and comes when the bag is opened again with room made.
+   * What is said of each, in order.
+   */
+  private welcomeBackLostPokemon(): string[] {
+    const session = this.runSession;
+    const haul = session?.lostHaul;
+    if (!session || !haul || haul.pokemon.length === 0) {
+      return [];
+    }
+    const lines: string[] = [];
+    const left: unknown[] = [];
+    for (const saved of haul.pokemon) {
+      const pokemon = deserializePokemon(saved);
+      if (!pokemon) {
+        continue;
+      }
+      const room = clearPackRoomForPokemon(this.bag, pokemon);
+      if (!room.fits) {
+        left.push(saved);
+        lines.push(packFullForPokemonLine(pokemon, this.bag));
+        continue;
+      }
+      session.manager.registerCaughtPokemon(pokemon);
+      syncPackCargo(this.bag, session.manager.snapshot());
+      this.packReseated = this.packReseated || room.reseated;
+      if (this.party.pokemon.length < PARTY_LIMIT) {
+        this.party.addPokemon(pokemon);
+      } else {
+        this.caughtPokemonStash.push(pokemon);
+      }
+      lines.push(waitingLine(pokemon.name.toUpperCase()));
+    }
+    session.lostHaul = { ...haul, pokemon: left };
+    if (left.length < haul.pokemon.length) {
+      audioManager.play('catchSuccess');
+      this.goOnAir();
+    }
+    return lines;
   }
 
   /**
@@ -10883,6 +10945,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // standing on it must not say either of those things again.
         !isLandmarkWorked(candidate.id, this.completedContracts),
     );
+    // The last raid's Pokemon were waiting by its things (`run/lostHaul.ts`),
+    // and come back whenever the bag is opened with room for them.
+    const lostHaul = poi?.id === LOST_HAUL_BAG_ID && !(steppedOn && this.activatedPoiIds.has(poi.id));
+    const welcomed = lostHaul && this.isLootAvailable() ? this.welcomeBackLostPokemon() : [];
     if (poi && this.isLootAvailable() && this.activatedPoiIds.has(poi.id) && this.piecesLeftIn(poi) > 0) {
       // A bag lies where a trainer stood, often in a lane: one left half
       // searched for want of room is walked over on the way through, and
@@ -10892,7 +10958,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         return null;
       }
       this.beginSearch(poi);
-      return [];
+      return welcomed;
     }
     const result = openPoi(
       poi,
@@ -10901,7 +10967,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       { count: () => this.bag.count('lockpick'), spend: () => this.bag.remove('lockpick', 1) },
     );
     if (result === 'unavailable') {
-      return null;
+      return welcomed.length > 0 ? welcomed : null;
     }
     if (result === 'locked') {
       audioManager.play('denied');
@@ -10914,7 +10980,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     audioManager.play(poi!.effect === 'unlock-extraction' ? 'landmarkWorked' : 'cacheOpen');
     if (this.cacheReward(poi!).length > 0) {
       this.beginSearch(poi!);
-    } else {
+    } else if (!(lostHaul && (this.runSession?.lostHaul?.pokemon.length ?? 0) > 0)) {
+      // Kept while a Pokemon of the last raid's still waits by it for room.
       this.removePoi(poi!.id);
     }
     if (poi!.effect === 'unlock-extraction') {
@@ -10922,7 +10989,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.refreshExtractionMarkers();
       return [`${poi!.label}: ${exit} is open.`, this.rangerForecast()];
     }
-    return poi!.locked ? ['The Lockpick turned the lock, and snapped in it.'] : [];
+    return poi!.locked ? ['The Lockpick turned the lock, and snapped in it.'] : welcomed;
   }
 
   /** Where this raid's search of a cache has got to (`ActiveRunSession.cachesSearched`). */
@@ -11058,7 +11125,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       (session.cachesSearched ??= {})[search.poi.id] = taken;
       audioManager.play('lootPickup');
-      if (isPrizeFind(search.pieces[index])) {
+      // A prize, or the things the last raid lost (`run/lostHaul.ts`): what the raid went down for.
+      if (isPrizeFind(search.pieces[index]) || search.poi.id === LOST_HAUL_BAG_ID) {
         this.goOnAir();
       }
       // Said in the panel rather than a line: the search is still open.
@@ -12513,6 +12581,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     this.recordRaid('wiped');
     const session = this.runSession;
+    // What the raid had found waits where the clock ran out on it, for the
+    // next raid only (`run/lostHaul.ts`).
+    const lostHaul = lostHaulOf(
+      this.currentMap.id,
+      this.currentTile,
+      wipe.destroyedItems,
+      session.broughtItems,
+      // Caught this raid and not secured: what was secured comes home anyway.
+      snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon)).map(serializePokemon),
+    );
     const settle = () =>
       new SaveManager().settleWipe(
         session.broughtPokemonIds,
@@ -12528,6 +12606,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // How it ended, and how much clock it had used, for the raid log (`run/raidLog.ts`).
         'clock',
         snapshot.elapsedMs,
+        lostHaul,
       );
     const { saved, restocked } = settle();
     // Storage refused it: tried again at base, so the raid is not settled there

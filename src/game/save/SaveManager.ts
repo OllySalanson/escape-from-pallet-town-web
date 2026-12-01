@@ -33,6 +33,7 @@ import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/works
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, earnCloudBank, hasLifted } from '../base/harbourCloud';
 import { withMissionsGiven } from '../base/bankMissions';
+import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
   healDayOf,
@@ -592,6 +593,13 @@ export interface RaidProgress {
   readonly cloudEarned?: number;
   /** How many of those banks the player has watched lift: the rest lift the next time they are out in the harbour. */
   readonly cloudLifted?: number;
+  /**
+   * What the last raid lost had found, and where the player fell, waiting for
+   * the next raid only (`run/lostHaul.ts`): written with the wipe's settlement
+   * and taken off the save as the next raid deploys (`takeLostHaul`), found
+   * or not. Absent reads as nothing waiting.
+   */
+  readonly lostHaul?: LostHaul;
   /**
    * How the player last laid the two containers out, as lists of seats
    * (`items/itemGrid.ts`). A pack somebody arranged by hand comes back the way
@@ -2666,6 +2674,20 @@ export class SaveManager {
   }
 
   /**
+   * Takes what the last raid lost off the save for the raid deploying now
+   * (`run/lostHaul.ts`): it is that raid's, found or not, and never waits for
+   * a second. Undefined when nothing was waiting.
+   */
+  public takeLostHaul(): LostHaul | undefined {
+    const game = this.load();
+    const haul = game?.raidProgress.lostHaul;
+    if (!game || !haul) {
+      return undefined;
+    }
+    return this.save({ ...game, raidProgress: withLostHaul(game.raidProgress, undefined) }) ? haul : undefined;
+  }
+
+  /**
    * Counts one raid deployed to a map, at the moment the player commits to it.
    *
    * Deployments are counted where they are made rather than where they end,
@@ -3238,6 +3260,8 @@ export class SaveManager {
     raidId?: string,
     ending: 'clock' | 'fainted' = 'fainted',
     elapsedMs?: number,
+    /** What the raid had found, left where the player fell for the next raid (`run/lostHaul.ts`). */
+    lostHaul?: LostHaul,
   ): { readonly saved: boolean; readonly restocked: readonly { readonly itemId: string; readonly quantity: number }[] } {
     const game = this.load();
     if (!game || !endsRaidInFlight(game, raidId)) {
@@ -3271,7 +3295,7 @@ export class SaveManager {
       game.stash.removeItem(packItemId, 1);
     }
     const afterLoss = game.stash.listItems();
-    const raidProgress = withRaidEnded(game.raidProgress, start, game.stash, ending, elapsedMs);
+    const raidProgress = withLostHaul(withRaidEnded(game.raidProgress, start, game.stash, ending, elapsedMs), lostHaul);
     // A wipe must never hand the player back a run they cannot attempt: a fresh
     // starter when none survived, and whatever the kit is short of either way,
     // including when the secure slot saved a Pokemon but no items. It is the
@@ -3350,6 +3374,19 @@ function readCloud(earned: unknown, lifted: unknown): Pick<RaidProgress, 'cloudE
     ...(banks > 0 ? { cloudEarned: banks } : {}),
     ...(watched > 0 ? { cloudLifted: watched } : {}),
   };
+}
+
+/** Raid progress with this haul waiting, or with none when there is none. */
+function withLostHaul(progress: RaidProgress, haul: LostHaul | undefined): RaidProgress {
+  if (haul) {
+    return { ...progress, lostHaul: haul };
+  }
+  if (progress.lostHaul === undefined) {
+    return progress;
+  }
+  const rest: { -readonly [Field in keyof RaidProgress]: RaidProgress[Field] } = { ...progress };
+  delete rest.lostHaul;
+  return rest;
 }
 
 function countShortRaid(progress: RaidProgress): RaidProgress {
@@ -3735,6 +3772,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
     ...(Number.isInteger(value.shortRaids) && (value.shortRaids as number) > 0 ? { shortRaids: value.shortRaids as number } : {}),
     ...readCloud(value.cloudEarned, value.cloudLifted),
+    ...(readLostHaul(value.lostHaul) ? { lostHaul: readLostHaul(value.lostHaul) } : {}),
     packArrangement: readArrangement(value.packArrangement),
     secureArrangement: readArrangement(value.secureArrangement),
     ...(value.stashArrangement === undefined ? {} : { stashArrangement: readArrangement(value.stashArrangement) }),

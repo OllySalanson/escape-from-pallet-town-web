@@ -1148,8 +1148,14 @@ export class HubScene extends Phaser.Scene {
       this.raidLight === 'night',
       // The legends the Pokedex owns, which stand nowhere this raid.
       caughtLegends(pokedexOwned(this.savedGame.raidProgress.pokedexOwned, this.stash)),
-      // What the people at base are waiting on, each laid in its own place.
-      errandsToLay(this.savedGame.raidProgress, (itemId) => this.heldOrOnTheMachine(itemId), (speciesId) => this.pokedexOwns(speciesId)).map(errandLoot),
+      // What the people at base are waiting on, each laid in its own place -
+      // but not a thing already waiting where the last raid fell on this map
+      // (`run/lostHaul.ts`), which is one thing lying in one place.
+      errandsToLay(
+        this.savedGame.raidProgress,
+        (itemId) => this.heldOrOnTheMachine(itemId) + this.waitingInTheHaul(itemId, requireInsertion(deployment.insertionId).mapId),
+        (speciesId) => this.pokedexOwns(speciesId),
+      ).map(errandLoot),
       // What the vale's secrets wait for, fixed now for the whole raid: the
       // hour, the day, who leads, what is packed and the badges in the case
       // (`world/secrets.ts`).
@@ -1192,6 +1198,13 @@ export class HubScene extends Phaser.Scene {
       recorded ? inFlight.id : undefined,
       honoursWorn(this.savedGame.raidProgress),
     );
+    // What the last raid lost waits one raid where it fell (`run/lostHaul.ts`):
+    // this raid takes it off the save, and it lies on the map only if this is
+    // that map. Either way it was this raid's, and it does not wait again.
+    const lostHaul = this.saveManager.takeLostHaul();
+    if (lostHaul && lostHaul.mapId === plan.insertion.mapId) {
+      runSession.lostHaul = lostHaul;
+    }
     const world = {
       party: new PokemonParty(deployment.party.map((stored) => stored.pokemon)),
       // The pack goes into the raid at the size the loadout was packed
@@ -3686,6 +3699,12 @@ export class HubScene extends Phaser.Scene {
   /** How many of a thing the save holds: the vault's, and one on Oak's fossil machine. */
   private heldOrOnTheMachine(itemId: string): number {
     return this.stash.itemCount(itemId) + (this.savedGame.raidProgress.fossil?.itemId === itemId ? 1 : 0);
+  }
+
+  /** How many of a thing lie waiting where the last raid fell, if that is on this map (`run/lostHaul.ts`). */
+  private waitingInTheHaul(itemId: string, mapId: string): number {
+    const haul = this.savedGame.raidProgress.lostHaul;
+    return haul?.mapId === mapId ? (haul.items.find((piece) => piece.itemId === itemId)?.quantity ?? 0) : 0;
   }
 
   /** Whether the Pokédex owns a kind: the save's register and the vault's own. */
