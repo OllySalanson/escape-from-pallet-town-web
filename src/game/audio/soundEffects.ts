@@ -311,6 +311,21 @@ export const SOUND_EFFECTS = {
     tones: [sweep(noise(520, 0.54, 0.055), 260), sweep(saw(130, 0.5, 0.022), 90)],
     yields: true,
   },
+  standsOoh: {
+    channel: 'hall',
+    moment: "The Raid Arena's stands heard on the radio as a raid lifts what it went down for: one long, rising ooh",
+    // The crowd's noise, as narrow as a radio carries it, sliding up under a
+    // soft vowel of two triangles a fifth apart: a lot of people impressed at once.
+    tones: [sweep(noise(900, 0.9, 0.03), 1300), sweep(tri(196, 0.9, 0.012), 262), sweep(tri(294, 0.9, 0.008), 392)],
+    yields: true,
+  },
+  standsGasp: {
+    channel: 'hall',
+    moment: "The Raid Arena's stands heard on the radio drawing breath together: a hunter has the player in its sights",
+    // A breath in through the whole house: high noise rising fast and cut short.
+    tones: [sweep(noise(1200, 0.22, 0.06), 3200), sweep(noise(700, 0.16, 0.03, 0.02), 1800)],
+    yields: true,
+  },
   arenaDoors: {
     channel: 'world',
     moment: "The Raid Arena's great doors pushed open at the head of the tunnel in",

@@ -341,6 +341,13 @@ it is (`base/bankMissions.ts`) and taken at home for its reward, and Oak waits
 at the rail while his lab is under it - failing on any of them, with a picture of each (`docs/screens/harbour-cloud/`,
 `docs/screens/harbour-missions/`).
 
+`onAir.mjs <test-mode build url> <dir> [--port=N]` plays a raid going on air
+(`world/onAir.ts`): a first raid with Joy's medicine bag in hand, nobody
+watching on the way to it, the pit's beam coming down as it is picked up with
+the stands' "Ooooooh!" on the radio, the beam settled and following the player,
+and the stands' GASP as the first raid's hunter sees them - failing on any of
+them, with a picture of each (`docs/screens/on-air/`).
+
 `storyLines.mjs <test-mode build url> <dir> [--port=N]` reads the story where it
 is told: the Seagallop's sailor on a new save and on one with raids on record,
 the ferry's plate, the notice board, the Arena's sign, Oak's door, the old man on

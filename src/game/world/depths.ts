@@ -65,6 +65,17 @@ export const ROOF_BAND = 2.6;
 export const RAID_NAME_PLATE_DEPTH = 2.88;
 
 /**
+ * The pit's beam on a player who is on air (`world/onAir.ts`), from the sky down
+ * to their head: over every canopy and lid north of them, because a column of
+ * light standing on the player is in front of whatever stands behind them, and
+ * under the speech bubbles and the marks over heads (`CANOPY_BAND + 0.15`), so
+ * no word or "!" is ever dotted by it. The part of the beam behind the
+ * player's own body is drawn just under them, in the figures' band, so they
+ * stand in it.
+ */
+export const ON_AIR_BEAM_DEPTH = 2.63;
+
+/**
  * The rain over a place that rains (`ui/rainOverlay.ts`): pinned to the
  * screen, over the canopy and the roofs it falls on, and under another
  * player's name plate and the dark over the rooms laid beside the map, so it

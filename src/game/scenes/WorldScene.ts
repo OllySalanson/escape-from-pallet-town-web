@@ -243,7 +243,7 @@ import { hasPlayerSetOff } from '../world/hunterArrival';
 import { SpentPresses } from '../world/spentPresses';
 import { consumeTeachingEncounter } from '../world/teachingEncounter';
 import { audioManager } from '../audio/AudioManager';
-import { SOUND_EFFECTS, soundEffectLength } from '../audio/soundEffects';
+import { SOUND_EFFECTS, soundEffectLength, type SoundEffectName } from '../audio/soundEffects';
 import { getSpeciesById } from '../pokemon/species';
 import {
   entersTallGrass,
@@ -333,6 +333,7 @@ import {
   AREA_DARK_DEPTH,
   RAID_NAME_PLATE_DEPTH,
   RAIN_DEPTH,
+  ON_AIR_BEAM_DEPTH,
   atRow,
 } from '../world/depths';
 import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
@@ -364,6 +365,19 @@ import { SURVEY_RADIUS, tilesAround } from '../world/minimap';
 import { chartTileOf } from '../world/chart';
 import { knownOnChart } from '../world/chartKnown';
 import { PLACE_ON_MAP_HOLD_MS, placeOfLocal, taleLines } from '../world/locals';
+import {
+  BEAM_GROW_MS,
+  BEAM_HEIGHT,
+  BEAM_INKS,
+  BEAM_STAYS,
+  BEAM_WIDTH,
+  beamMotes,
+  beamPixels,
+  beamStrength,
+  standsChip,
+  type StandsCry,
+  type StandsCryHeard,
+} from '../world/onAir';
 import { drawPixelWindow } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
 import { spaceHint } from '../ui/hintLine';
@@ -583,6 +597,17 @@ const PLAYER_SPRITE_Y_OFFSET = TILE_SIZE - CHARACTER_FEET_PIXEL_Y;
 
 /** Hair to soles, inclusive: the part of a figure's frame that is drawn on. */
 const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
+
+/**
+ * What the stands sound like on the radio, cry by cry (`world/onAir.ts`): the
+ * Raid Arena's own crowd, on its own channel. A hush is no sound at all.
+ */
+const STANDS_SOUNDS: Readonly<Record<StandsCry, SoundEffectName | null>> = {
+  ooh: 'standsOoh',
+  gasp: 'standsGasp',
+  hush: null,
+  roar: 'crowdRoar',
+};
 const HUNTER_FIGURE_ID = 'rival-hunter';
 /** The racer's own figure once a race is agreed (`world/races.ts`). */
 const RACER_FIGURE_ID = 'race-racer';
@@ -1364,6 +1389,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private spentPresses = new SpentPresses<Phaser.Input.Keyboard.Key>();
   private hunterState: HunterState = createHunterState();
   private timerThreat: 'normal' | 'urgent' | 'enraged' = 'normal';
+  /** The stands' last cry while the raid is on air (`world/onAir.ts`), on its chip for a moment. */
+  private standsHeard: StandsCryHeard | null = null;
+  /** When the player last lifted what the raid went down for, on this scene's clock: the beam's moment. */
+  private liftedAtMs: number | null = null;
+  /**
+   * The pit's beam on the player while on air: the column down to their head,
+   * over everything behind them; the part behind their body, just under them;
+   * and the motes climbing it.
+   */
+  private onAirBeam: {
+    readonly sky: Phaser.GameObjects.Image;
+    readonly foot: Phaser.GameObjects.Image;
+    readonly motes: Phaser.GameObjects.Graphics;
+  } | null = null;
   /**
    * Every boss beaten as of this moment: the ones the save already held when
    * the raid deployed, plus the ones beaten during it. It decides which gates
@@ -1598,6 +1637,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.voyaging = undefined;
     this.boatAwayToldAt = null;
     this.timerThreat = 'normal';
+    this.standsHeard = null;
+    this.liftedAtMs = null;
+    // Destroyed with the scene; on air or not is the session's.
+    this.onAirBeam = null;
     this.exitCue = undefined;
     this.exitCueKey = '';
     this.exitCueGrid = undefined;
@@ -2089,6 +2132,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.settleHeadMark();
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(deltaMs);
+    this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.tendTrainerGlints();
     this.tendGuards(deltaMs);
@@ -7126,6 +7170,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.timerThreat = tier;
         flashScreen(this.cameras.main, 120, [251, 191, 36]);
         audioManager.play('clockUrgent');
+        // The whole house holds its breath.
+        if (tier === 'urgent') {
+          this.standsCry('hush');
+        }
       }
     }
 
@@ -7159,6 +7207,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         weather: looking ? weatherChipLine(this.currentWeather()) : null,
         friend: this.friendChip(),
         race: this.raceChip(),
+        stands: standsChip(this.standsHeard, this.time.now),
         behind: this.figuresOnScreen(),
       },
       this.time.now,
@@ -7842,6 +7891,113 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The places of this map whose local this save has heard to the end. */
   private placesHeard(): readonly string[] {
     return new SaveManager().load()?.raidProgress.placesOnMap?.[this.currentMap.id] ?? [];
+  }
+
+  // -- on air ---------------------------------------------------------------
+
+  /**
+   * The pit's beam comes down on the player: they have lifted what the raid
+   * went down for, and the stands are watching from here on (`world/onAir.ts`).
+   * Every lift is its own moment, so a second prize brings the beam down again.
+   */
+  private goOnAir(): void {
+    const session = this.runSession;
+    if (!session) {
+      return;
+    }
+    session.onAir = true;
+    this.liftedAtMs = this.time.now;
+    this.standsCry('ooh');
+  }
+
+  /** The stands shout, heard on the radio - but only once the raid is on air. */
+  private standsCry(cry: StandsCry): void {
+    if (this.runSession?.onAir !== true) {
+      return;
+    }
+    this.standsHeard = { cry, atMs: this.time.now };
+    const sound = STANDS_SOUNDS[cry];
+    if (sound) {
+      audioManager.play(sound);
+    }
+  }
+
+  /** The beam's picture at a strength, drawn once and kept (`beamPixels`). */
+  private beamTexture(strength: number): string {
+    const key = `on-air-beam-${strength}`;
+    if (this.textures.exists(key)) {
+      return key;
+    }
+    const texture = this.textures.createCanvas(key, BEAM_WIDTH, BEAM_HEIGHT);
+    if (!texture) {
+      return key;
+    }
+    const image = texture.context.createImageData(BEAM_WIDTH, BEAM_HEIGHT);
+    for (const pixel of beamPixels(strength)) {
+      const ink = BEAM_INKS[pixel.ink];
+      const at = (pixel.y * BEAM_WIDTH + pixel.x) * 4;
+      image.data[at] = (ink >> 16) & 0xff;
+      image.data[at + 1] = (ink >> 8) & 0xff;
+      image.data[at + 2] = ink & 0xff;
+      image.data[at + 3] = 0xff;
+    }
+    texture.context.putImageData(image, 0, 0);
+    texture.refresh();
+    return key;
+  }
+
+  /**
+   * The pit's beam on the player while the raid is on air: bright for the
+   * moment of a lift, then faint for the rest of the raid, and out of doors
+   * only, since a room has no sky. The column down to their head is drawn over
+   * everything behind them, and the part behind their body just under them,
+   * so they stand in it (`ON_AIR_BEAM_DEPTH`).
+   */
+  private drawOnAirBeam(): void {
+    const shown = this.runSession?.onAir === true && this.ridePlace() === 'outdoors' && this.player.visible;
+    if (!shown) {
+      this.onAirBeam?.sky.setVisible(false);
+      this.onAirBeam?.foot.setVisible(false);
+      this.onAirBeam?.motes.clear();
+      return;
+    }
+    const sinceLift = this.liftedAtMs === null ? null : this.time.now - this.liftedAtMs;
+    const strength = beamStrength(sinceLift);
+    // Settled for good: nothing after this frame depends on when it was lifted.
+    if (sinceLift !== null && sinceLift > BEAM_GROW_MS && strength === BEAM_STAYS) {
+      this.liftedAtMs = null;
+    }
+    const key = this.beamTexture(strength);
+    const body = FIGURE_HEIGHT;
+    if (!this.onAirBeam) {
+      // The middle column on a whole pixel: the beam is an odd number wide.
+      const across = (BEAM_WIDTH - 1) / 2 / BEAM_WIDTH;
+      this.onAirBeam = {
+        sky: this.add.image(0, 0, key).setOrigin(across, 1).setDepth(ON_AIR_BEAM_DEPTH),
+        foot: this.add.image(0, 0, key).setOrigin(across, 1),
+        motes: this.add.graphics().setDepth(ON_AIR_BEAM_DEPTH),
+      };
+    }
+    const { sky, foot, motes } = this.onAirBeam;
+    if (sky.texture.key !== key) {
+      sky.setTexture(key);
+      foot.setTexture(key);
+    }
+    sky.setCrop(0, 0, BEAM_WIDTH, BEAM_HEIGHT - body);
+    foot.setCrop(0, BEAM_HEIGHT - body, BEAM_WIDTH, body);
+    // Its last row on the player's feet, its middle column on theirs.
+    const x = Math.round(this.player.x + TILE_SIZE / 2);
+    const y = Math.round(this.player.y + CHARACTER_FEET_PIXEL_Y + 1);
+    sky.setPosition(x, y).setVisible(true);
+    foot.setPosition(x, y).setVisible(true).setDepth(this.player.depth - 0.0005);
+    motes.clear();
+    if (strength > BEAM_STAYS) {
+      const head = y - body;
+      motes.fillStyle(BEAM_INKS.core, 1);
+      for (const mote of beamMotes(this.time.now, Math.max(0, head - this.cameras.main.worldView.y))) {
+        motes.fillRect(x + mote.x, head + mote.y - 2, 1, 2);
+      }
+    }
   }
 
   /**
@@ -10679,18 +10835,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const amount = isCurrency(item.id) ? formatMoney(loot!.quantity) : item.displayName;
       return `Picked up ${amount} again.${this.reseatNote()}`;
     }
+    // What the raid went down for: the pit's beam comes down (`world/onAir.ts`).
+    if (isStake(loot!) || isPrize(loot!)) {
+      this.goOnAir();
+    }
     // Somebody at base is waiting on this one (`hub/errands.ts`). That it was
     // picked up is written now, as a beaten boss is, so the giver knows to ask
     // after it whichever way the raid ends.
     const errand = openErrandForItem(item.id, new SaveManager().load()?.raidProgress?.errands);
     if (errand) {
       new SaveManager().recordErrandFound(item.id);
+      this.goOnAir();
       return `Found ${item.displayName}! Walk out with it and ${errand.name} gets it back.${this.reseatNote()}`;
     }
     // A secret's find is said as the clue promised it, and is only the
     // player's once it is carried home (`world/secrets.ts`).
     const secret = loot!.secret !== undefined ? secretById(loot!.secret) : undefined;
     if (secret?.rewards.some((reward) => reward.kind === 'item' && reward.itemId === item.id)) {
+      this.goOnAir();
       return `${secret.foundLine} Found ${item.displayName}! It is only yours once you carry it home.${this.reseatNote()}`;
     }
     // Money is found as a sum, the way these games pay it out: "Found ₽40!".
@@ -10896,6 +11058,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       (session.cachesSearched ??= {})[search.poi.id] = taken;
       audioManager.play('lootPickup');
+      if (isPrizeFind(search.pieces[index])) {
+        this.goOnAir();
+      }
       // Said in the panel rather than a line: the search is still open.
       search.said = madeRoom > 0 ? searchMadeRoom(formatMoney(madeRoom)) : this.packReseated ? SEARCH_RESEATED : null;
       this.packReseated = false;
@@ -13135,6 +13300,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     audioManager.play('trainerSpotted');
     this.packShouter = event.hunter;
     this.hunterArrived = { atMs: this.time.now, returning: false };
+    // The stands saw it first.
+    this.standsCry('gasp');
   }
 
   /**
@@ -13153,6 +13320,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.packShouter = sent.hunter;
     this.hunterArrived = { atMs: this.time.now, returning: sent.back };
     audioManager.play('hunterArrival');
+    this.standsCry('gasp');
   }
 
   /**
@@ -13175,6 +13343,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (engaged && outcome.defeated) {
       pack.beaten(engaged);
+      if (fromBattle) {
+        this.standsCry('roar');
+      }
       this.dropBag(this.hunterBagOwner(engaged), this.currentMap.id, () => this.bagRestingTile(engaged.position));
     } else if (engaged && outcome.pendingBreakaway) {
       const ground = this.hunterBlocker();

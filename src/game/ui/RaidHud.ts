@@ -6,6 +6,7 @@ import { overlaps, type Rect } from './labelPlacement';
 import { UI } from './uiPalette';
 import type { RaidClockTone, RaidClockView } from '../scenes/raidHud';
 import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type CompassView } from '../world/raidCompass';
+import { STANDS_CRIES, type StandsCry } from '../world/onAir';
 
 /**
  * The chips' paper and line are the menus' own (`uiPalette.ts`): they were the
@@ -86,6 +87,29 @@ const COMPASS_FLASH_RIM = 0xfff6c8;
  */
 const RACE_STYLE: ChipStyle = { fill: 0xfbfbf4, ink: 0x101418, heavy: true };
 
+/**
+ * The stands on the radio (`world/onAir.ts`): the furniture's cream, and the
+ * GASP in the clock's own alarm red, so the one cry that means a hunter reads
+ * as a warning without a second alarm-coloured box in the corner.
+ */
+const STANDS_ALARM_INK = 0xb0201c;
+
+/**
+ * The little crowd on the stands' chip: three heads in three shirts, as the
+ * stands are painted (`base/arenaStands.ts`), drawn a pixel at a time.
+ */
+const CROWD_SHIRTS = [0xd84848, 0x4870d8, 0x48a858] as const;
+const CROWD_SKIN = 0xf8c8a0;
+const CROWD_HAIR = 0x302820;
+/** Each head's width and the gap after it, and the crowd's width on the chip, a pixel clear of the word. */
+const CROWD_HEAD = 5;
+const CROWD_GAP = 1;
+const CROWD_WIDTH = CROWD_SHIRTS.length * (CROWD_HEAD + CROWD_GAP) + 1;
+/** How often a loud crowd's heads jump, each one a beat after the last. */
+const CROWD_BOB_MS = 140;
+/** A cry's chip drops a pixel as it lands, and settles, so it arrives rather than appears. */
+const STANDS_LANDING_MS = 90;
+
 export interface RaidHudState {
   readonly clock: RaidClockView;
   /** Which way the raid is going, under the clock; null when there is nowhere to point. */
@@ -98,6 +122,8 @@ export interface RaidHudState {
   readonly friend?: readonly string[] | null;
   /** A race under way (`raceChipLines`): the clock, the racer, the line. */
   readonly race?: readonly string[] | null;
+  /** The stands' cry on the radio, while it is fresh (`world/onAir.ts` `standsChip`). */
+  readonly stands?: { readonly cry: StandsCry; readonly ageMs: number } | null;
   /**
    * Where figures, finds and landmarks stand on the screen this frame. A chip
    * over one of them is drawn see-through (`SEEN_THROUGH_ALPHA`), so a figure
@@ -128,6 +154,7 @@ export class RaidHud {
   private readonly weatherText: Phaser.GameObjects.Text;
   private readonly friendText: Phaser.GameObjects.Text;
   private readonly raceText: Phaser.GameObjects.Text;
+  private readonly standsText: Phaser.GameObjects.Text;
 
   private readonly scene: Phaser.Scene;
 
@@ -139,6 +166,7 @@ export class RaidHud {
     this.weatherText = this.createText(CHIP_FONT_SIZE);
     this.friendText = this.createText(CHIP_FONT_SIZE);
     this.raceText = this.createText(CHIP_FONT_SIZE);
+    this.standsText = this.createText(CHIP_FONT_SIZE);
   }
 
   /** The chips' screen rectangles, for anything that has to avoid them. */
@@ -231,7 +259,7 @@ export class RaidHud {
       this.friendText.setVisible(false);
     }
     if (state.place) {
-      this.placeChip(
+      column = this.placeChip(
         this.placeText,
         [state.place],
         { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
@@ -240,6 +268,13 @@ export class RaidHud {
       );
     } else {
       this.placeText.setVisible(false);
+    }
+    // The stands' cry comes and goes in two seconds, so it takes the last
+    // seat: nothing that stays is ever pushed down for it.
+    if (state.stands) {
+      this.placeStands(state.stands, column, timeMs);
+    } else {
+      this.standsText.setVisible(false);
     }
 
     // The compass stands under the clock, its right edge on the clock's: the
@@ -256,6 +291,42 @@ export class RaidHud {
     this.weatherText.destroy();
     this.friendText.destroy();
     this.raceText.destroy();
+    this.standsText.destroy();
+  }
+
+  /**
+   * The stands on the radio: the little crowd, and what it shouted, in the
+   * left column under everything that stays. A loud cry sets the heads
+   * jumping, one after another.
+   */
+  private placeStands(stands: { readonly cry: StandsCry; readonly ageMs: number }, below: PixelWindowRect, timeMs: number): void {
+    const cry = STANDS_CRIES[stands.cry];
+    const landing = stands.ageMs < STANDS_LANDING_MS ? 1 : 0;
+    const rect = this.placeChip(
+      this.standsText,
+      [cry.words],
+      { fill: WINDOW_PAPER, ink: cry.alarm ? STANDS_ALARM_INK : WINDOW_INK_VALUE },
+      1,
+      () => ({ x: EDGE_MARGIN, y: below.y + below.height + CHIP_GAP + landing }),
+      CROWD_WIDTH,
+    );
+    if (!this.standsText.visible) {
+      return;
+    }
+    const seenThrough = this.behind.some((thing) => overlaps(rect, thing));
+    const alpha = seenThrough ? SEEN_THROUGH_ALPHA : 1;
+    const foot = rect.y + rect.height - TEXT_PADDING_Y;
+    CROWD_SHIRTS.forEach((shirt, index) => {
+      const jump = cry.loud && Math.floor(timeMs / CROWD_BOB_MS + index) % 2 === 0 ? 1 : 0;
+      const x = rect.x + TEXT_PADDING_X + index * (CROWD_HEAD + CROWD_GAP);
+      const top = foot - 7 - jump;
+      this.frames.fillStyle(CROWD_HAIR, alpha);
+      this.frames.fillRect(x + 1, top, CROWD_HEAD - 2, 1);
+      this.frames.fillStyle(CROWD_SKIN, alpha);
+      this.frames.fillRect(x + 1, top + 1, CROWD_HEAD - 2, 3);
+      this.frames.fillStyle(shirt, alpha);
+      this.frames.fillRect(x, top + 4, CROWD_HEAD, 3);
+    });
   }
 
   private createText(fontSize: string): Phaser.GameObjects.Text {
@@ -281,9 +352,11 @@ export class RaidHud {
     style: ChipStyle,
     chipAlpha: number,
     anchor: (width: number, height: number) => { readonly x: number; readonly y: number },
+    /** Room kept on the chip's left for a picture drawn there (the stands' crowd). */
+    picture = 0,
   ): PixelWindowRect {
     text.setVisible(true).setColor(toCssColor(style.ink)).setText([...lines]);
-    const width = Math.ceil(text.width) + TEXT_PADDING_X * 2;
+    const width = Math.ceil(text.width) + TEXT_PADDING_X * 2 + picture;
     const height = Math.ceil(text.height) + TEXT_PADDING_Y * 2;
     const { x, y } = anchor(width, height);
     const rect = { x: Math.round(x), y: Math.round(y), width, height };
@@ -306,7 +379,7 @@ export class RaidHud {
       this.frames.fillRect(rect.x + rect.width - 2, rect.y + 2, 1, rect.height - 4);
     }
     text
-      .setPosition(rect.x + TEXT_PADDING_X, rect.y + TEXT_PADDING_Y)
+      .setPosition(rect.x + TEXT_PADDING_X + picture, rect.y + TEXT_PADDING_Y)
       .setAlpha(chipAlpha);
     return rect;
   }

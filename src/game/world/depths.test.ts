@@ -9,7 +9,9 @@ import {
   HARBOUR_CLOUD_SPILL_DEPTH,
   HARBOUR_FREEZE_DEPTH,
   MARKER_BAND,
+  ON_AIR_BEAM_DEPTH,
   RAIN_DEPTH,
+  ROOF_BAND,
   TERRAIN_DEPTH,
   WATCH_SHADING_DEPTH,
   atRow,
@@ -63,6 +65,16 @@ describe('what is drawn over what on the overworld', () => {
     // The edge spilt over open ground: over the night's wash, under every caption and figure.
     expect(WASH_DEPTH).toBeLessThan(HARBOUR_CLOUD_SPILL_DEPTH);
     expect(HARBOUR_CLOUD_SPILL_DEPTH).toBeLessThan(CAPTION_BAND);
+  });
+
+  it('stands the beam on a player on air in front of everything behind them, under the rain and their own chevron', () => {
+    expect(atRow(FIGURE_BAND, TALLEST_MAP_ROWS)).toBeLessThan(ON_AIR_BEAM_DEPTH);
+    expect(CANOPY_BAND).toBeLessThan(ON_AIR_BEAM_DEPTH);
+    expect(ROOF_BAND).toBeLessThan(ON_AIR_BEAM_DEPTH);
+    expect(ON_AIR_BEAM_DEPTH).toBeLessThan(RAIN_DEPTH);
+    expect(ON_AIR_BEAM_DEPTH).toBeLessThan(PLAYER_MARKER_DEPTH);
+    // Under a speech bubble and a "!" over a head (`base/speechBubble.ts`, `drawEmoteBubble`), so neither is dotted by it.
+    expect(ON_AIR_BEAM_DEPTH).toBeLessThan(CANOPY_BAND + 0.15);
   });
 
   it('is the only place the overworld names a depth', async () => {
