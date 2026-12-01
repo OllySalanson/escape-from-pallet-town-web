@@ -55,6 +55,7 @@ describe('THE COAST, past Misty', () => {
         'THE LANDING STAGE',
         'THE OLD QUAY',
         'THE REVENUE POST',
+        "THE SMUGGLERS' PATH",
         'THE SUNKEN QUARTER',
       ].sort(),
     );
