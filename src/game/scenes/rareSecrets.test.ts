@@ -402,6 +402,46 @@ describe('THE HERON THAT IS NOT', () => {
     expect(bubble.x + bubble.width).toBeGreaterThan(heronMan.position.x * 16 + 8);
   });
 
+  it("never seats a call's bubble under an open search panel (the fresh-player playtest, 2 Dec 2026: \"Not fai\")", () => {
+    const { internals } = stood(0);
+    const scene = internals as unknown as Record<string, unknown> & { advanceVillageCalls(deltaMs: number): void };
+    const map = scene.currentMap as { entities: readonly WorldEntity[] };
+    const heronMan = map.entities.find((candidate) => candidate.secret === heron.id && candidate.kind === 'npc' && candidate.pokemon === undefined)!;
+    const top = heronMan.position.y * 16 + 16 - 27;
+    const sprite = { x: heronMan.position.x * 16, y: top, getBounds: () => ({ centerX: heronMan.position.x * 16 + 8, top }) };
+    const drawn = (): unknown => new Proxy({}, { get: (_target, key) => (key === 'width' ? 84 : key === 'height' ? 12 : () => drawn()) });
+    const call = () => {
+      Object.assign(scene, {
+        npcSprites: new Map([[heronMan.id, sprite]]),
+        add: { graphics: drawn, text: drawn },
+        targetTile: null,
+        voyaging: null,
+        isWarping: false,
+        pendingHubTransition: false,
+        trainerPrompt: undefined,
+        dialogBox: { visible: false },
+        villageBubble: null,
+        villageCall: { saying: { id: heronMan.id, words: 'Hush. There it goes.', leftMs: 2_000 }, untilNextMs: 0, lastId: heronMan.id },
+      });
+      scene.advanceVillageCalls(16);
+      return (scene.villageBubble as { box: { x: number; y: number; width: number; height: number } } | null)?.box ?? null;
+    };
+    // The camera a little way into the map, so screen and world are told apart.
+    const view = { left: 32, top: 16 };
+    Object.assign((scene.cameras as { main: object }).main, { worldView: view });
+    // Where it is said with nothing open, and a search panel opened over exactly there.
+    const free = call()!;
+    const panel = { x: free.x - view.left, y: free.y - view.top, width: free.width, height: free.height };
+    Object.assign(scene, { searchPanel: { occupied: panel } });
+
+    const seated = call();
+    // Slid clear of it, or not said at all: never under it.
+    if (seated) {
+      const under = seated.x < free.x + free.width && free.x < seated.x + seated.width && seated.y < free.y + free.height && free.y < seated.y + seated.height;
+      expect(under).toBe(false);
+    }
+  });
+
   it('counts standing still in raid clock, and a step or a turn starts the count again', () => {
     const scene = Object.create(WorldScene.prototype) as WorldScene;
     const stance = { currentTile: { x: 5, y: 5 }, facing: 'left', targetTile: null as GridPosition | null, stoodStillMs: 0, stoodAs: '' };

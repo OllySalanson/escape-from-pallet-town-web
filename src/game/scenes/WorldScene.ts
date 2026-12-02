@@ -3586,15 +3586,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * What is pinned over the world on the screen, in screen pixels: the raid's
+   * chips, the FEEDBACK tab over the right edge (`feedbackTabCover.ts`), an
+   * open search panel, and a side panel - a caption or a bubble half under any
+   * of them is half a one.
+   */
+  private screenFurniture(): Rect[] {
+    const tab = feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize);
+    const searching = this.searchPanel?.occupied ? [this.searchPanel.occupied] : [];
+    const covered = this.panelLean.covering;
+    const panel = covered > 0 ? [{ x: this.scale.width - covered, y: 0, width: covered, height: this.scale.height }] : [];
+    return [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...searching, ...panel];
+  }
+
+  /**
    * What a call's bubble may not cover: the player, the signs on the map, and
-   * the raid's chips - a bubble slid under the objective read "ce hat, eh?".
-   * The captions on the screen are kept clear of as well, but by their own
-   * rule (`advanceVillageCalls`).
+   * what is pinned over the world on the screen - a bubble slid under the
+   * objective read "ce hat, eh?", and one under a cache's search panel
+   * "Not fai" (fresh-player playtest, 2 Dec 2026). The captions on the screen
+   * are kept clear of as well, but by their own rule (`advanceVillageCalls`).
    */
   private callKeepsClear(): Rect[] {
     const view = this.cameras.main.worldView;
-    const chips = (this.raidHud?.occupied ?? []).map((chip) => ({ ...chip, x: chip.x + view.left, y: chip.y + view.top }));
-    return [...this.captionPlayer(), ...this.signRects(), ...chips];
+    const pinned = this.screenFurniture().map((chip) => ({ ...chip, x: chip.x + view.left, y: chip.y + view.top }));
+    return [...this.captionPlayer(), ...this.signRects(), ...pinned];
   }
 
   /** Every sign standing on this map, a tile each. */
@@ -10532,14 +10547,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const dialog = this.dialogBox?.visible
       ? [{ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }]
       : [];
-    // The FEEDBACK tab stands over the right edge of the screen (`feedbackTabCover.ts`).
-    const tab = feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize);
-    // An open search panel is screen furniture too.
-    const searching = this.searchPanel?.occupied ? [this.searchPanel.occupied] : [];
-    // So is a side panel: a caption half under it is half a caption.
-    const covered = this.panelLean.covering;
-    const panel = covered > 0 ? [{ x: this.scale.width - covered, y: 0, width: covered, height: this.scale.height }] : [];
-    const furniture = [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...searching, ...panel, ...dialog].map((chip) => ({
+    const furniture = [...this.screenFurniture(), ...dialog].map((chip) => ({
       x: chip.x + view.left,
       y: chip.y + view.top,
       width: chip.width,
