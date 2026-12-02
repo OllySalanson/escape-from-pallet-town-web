@@ -227,7 +227,9 @@ function stackIcon(stack: RimTileStack): string {
 
 /**
  * THE PACK: what a wipe takes, the pack first because it is the biggest single
- * thing it takes, and under it, after a padlock, what the locker keeps.
+ * thing it takes, and under it, after a padlock and SAFE, what the locker
+ * keeps: under the padlock alone they read as more that a wipe takes (the
+ * fresh-phone hunt, 2 Dec 2026, finding 12).
  */
 export function rimPackTile(options: {
   readonly risked: readonly RimTileStack[];
@@ -246,8 +248,17 @@ export function rimPackTile(options: {
   const kept =
     options.kept.length === 0
       ? ''
-      : `<div class="rim-line is-kept">${briefingIcon('padlock', 'safe')}${options.kept.map(stackIcon).join('')}</div>`;
+      : `<div class="rim-line is-kept"><small class="rim-note rim-safe">${briefingIcon('padlock', 'safe')}SAFE</small>${options.kept.map(stackIcon).join('')}</div>`;
   return tile('risk', 'A wipe takes', `<div class="rim-line">${risked}</div>${kept}`, options.help, options.risked.length + options.lostPokemon.length > 0 ? 'is-risk' : 'is-safe');
+}
+
+/**
+ * Their lead's level beside your best's, in two halves that each stay whole:
+ * on a phone the line ran past the tile's edge and "YOURS Lv 5" lost its 5
+ * (the fresh-phone hunt, 2 Dec 2026, finding 12), so YOURS drops under.
+ */
+function leadFact(lead: { readonly theirs: number; readonly yours: number }, warning: boolean): string {
+  return `<span class="rim-fact${warning ? ' px-warning' : ''}"><span class="rim-half"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(lead.theirs)}</b> ·</span> <span class="rim-half">YOURS <span class="px-level">${levelText(lead.yours)}</span></span></span>`;
 }
 
 /**
@@ -283,14 +294,14 @@ export function rimHunterTile(options: {
       ? ''
       : `<span class="rim-balls" role="img" aria-label="${options.count} Pokémon">${Array.from({ length: options.count }, () => '<span class="rim-ball"></span>').join('')}</span>`;
   const lead = options.lead
-    ? `<span class="rim-fact${options.lead.theirs >= options.lead.yours ? ' px-warning' : ''}"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(options.lead.theirs)}</b> · YOURS <span class="px-level">${levelText(options.lead.yours)}</span></span>`
+    ? leadFact(options.lead, options.lead.theirs >= options.lead.yours)
     : '';
   const sooner = options.soonerSeconds > 0 ? `<span class="rim-fact px-warning">COMES ${options.soonerSeconds}S SOONER</span>` : '';
   // GIOVANNI under the pack, in the warning colour: his lead is above yours, and the tile says so before the raid.
   const hard = options.hard
     ? `<div class="rim-hunter is-hard" data-rim-hard>${pixelFigure(options.hard.design, options.hard.name)}<div class="rim-hunter-words"><span><strong class="px-name px-warning">${options.hard.name}</strong> <small class="px-warning">NEXT DISTRICT</small></span>${
       options.hard.lead
-        ? `<span class="rim-facts"><span class="rim-fact px-warning"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(options.hard.lead.theirs)}</b> · YOURS <span class="px-level">${levelText(options.hard.lead.yours)}</span></span></span>`
+        ? `<span class="rim-facts">${leadFact(options.hard.lead, true)}</span>`
         : ''
     }</div></div>`
     : '';
@@ -375,4 +386,59 @@ export function rimSkyValue(light: 'day' | 'dusk' | 'night', waited: boolean, no
   const icon = light === 'night' ? briefingIcon('night', 'night') : light === 'dusk' ? briefingIcon('dusk', 'dusk') : briefingIcon('day', 'day');
   const word = light === 'night' ? (waited ? 'Dark' : 'Night') : light === 'dusk' ? 'Dusk' : 'Day';
   return `${icon}<strong>${word}</strong>${note ? `<small class="rim-note rim-wide">${note}</small>` : ''}`;
+}
+
+/**
+ * Holds the rim card's foot at the height of the longest thing it can say.
+ *
+ * The foot's sentence is the place's own until a control or a tile is pressed
+ * or pointed at, when it is that control's. The card stands on the foot of the
+ * window, so a shorter sentence dropped the whole card: on a phone a finger on
+ * DETAILS focused it at the press, its two lines took the place of the
+ * description's four, and the card fell 24 pixels before the finger lifted,
+ * so the release landed on the clock above and DETAILS never opened (the
+ * fresh-phone fixes, 2 Dec 2026). Every sentence is tried in the foot and the
+ * tallest is its height, so nothing on the card moves while it is used.
+ */
+export function holdRimFoot(root: ParentNode): void {
+  const help = root.querySelector<HTMLElement>('.rim-help');
+  const foot = help?.closest<HTMLElement>('.rim-foot');
+  if (!help || !foot) {
+    return;
+  }
+  const said = help.textContent;
+  const sentences = [help.dataset.helpDefault ?? '', ...[...root.querySelectorAll<HTMLElement>('[data-help]')].map((each) => each.dataset.help ?? '')];
+  foot.style.minHeight = '';
+  const tallest = tallestFoot(sentences, (sentence) => {
+    help.textContent = sentence;
+    return foot.getBoundingClientRect().height;
+  });
+  help.textContent = said;
+  foot.style.minHeight = tallest > 0 ? `${tallest}px` : '';
+  // A sentence takes more lines in a narrower card: the window turned, or the
+  // touch pad laid out round the game at the first touch. Measured again then.
+  if (!heldFeet.has(foot) && typeof ResizeObserver !== 'undefined') {
+    heldFeet.add(foot);
+    let width = foot.getBoundingClientRect().width;
+    const watcher = new ResizeObserver(() => {
+      if (!foot.isConnected) {
+        watcher.disconnect();
+        return;
+      }
+      const now = foot.getBoundingClientRect().width;
+      if (now !== width) {
+        width = now;
+        holdRimFoot(root);
+      }
+    });
+    watcher.observe(foot);
+  }
+}
+
+/** The feet `holdRimFoot` measures again when their width changes. */
+const heldFeet = new WeakSet<HTMLElement>();
+
+/** The tallest the foot is with any of `sentences` in it, each tried once. */
+export function tallestFoot(sentences: readonly string[], heightWith: (sentence: string) => number): number {
+  return Math.max(0, ...[...new Set(sentences)].map(heightWith));
 }

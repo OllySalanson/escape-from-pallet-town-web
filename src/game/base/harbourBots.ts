@@ -1,7 +1,7 @@
 import type { HonourId } from '../look/gymHonours';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { createSeededRng, type SeededRng } from '../run/rng';
-import { BASE_LANDING, BASE_SIGNS, BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
+import { BASE_LANDING, BASE_SIGNS, BASE_SPAWN, FIRE_BOWLS, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
 import { everyPlaceFilled } from './fixtures';
 import { HARBOUR_LANDMARKS } from './landmarks';
 import { LOITER_SPOTS } from './generated/harbourBotSpots';
@@ -356,8 +356,13 @@ function walkableGround() {
     // BOLTHOLE's window boxes, and FOSSIL AVENUE's lawn runs past it.
     ...BASE_DOORS.filter(isHouseDoor).map((door) => key(door.returnTo)),
   ]);
+  // Nor behind a fire bowl's fire, the tile over its base that its flame is
+  // drawn on: a regular there had it over their face, and their Pokemon
+  // walked through the bowl (the fresh-phone hunt, 2 Dec 2026, finding 10).
+  // The player may stand there; no regular is put there.
+  const behindTheFire = new Set<string>(FIRE_BOWLS.map((bowl) => key({ x: bowl.x, y: bowl.y - 1 })));
   const walks = bare.collision.map((row, y) =>
-    row.map((solid, x) => !solid && built.collision[y][x] === false && !kept.has(key({ x, y }))),
+    row.map((solid, x) => !solid && built.collision[y][x] === false && !kept.has(key({ x, y })) && !behindTheFire.has(key({ x, y }))),
   );
   return { width: bare.width, height: bare.height, walks, bare, built, kept };
 }

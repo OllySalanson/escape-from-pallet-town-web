@@ -100,6 +100,7 @@ import { deferPendingMoves, nextPendingMoveOffer } from '../hub/pendingMoves';
 import { benchRailWarning, rimOpensAwayFromJumpIn, type RailWarning } from '../hub/railWarning';
 import {
   cycleChoice,
+  holdRimFoot,
   rimChoiceRow,
   rimClock,
   rimHunterTile,
@@ -574,6 +575,7 @@ export class HubScene extends Phaser.Scene {
       this.dockPanel(unit);
       fitMapPictures(this.overlay.root, unit, (key, step) => this.drawPicture(key, step));
       fitRoomPictures(this.overlay.root, unit);
+      holdRimFoot(this.overlay.root);
     };
     if (this.goOverIfThereIsNothingToRead()) {
       return;

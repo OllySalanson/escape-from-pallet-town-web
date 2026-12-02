@@ -7339,9 +7339,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A question raised to the top is a box over them too: chips half under it
     // peeked out either side ("STAKE" and "THE LAS" round the race's stone choice).
     const looking = isLooking(this.lookMs, this.controls.look.isDown);
-    const dialogOver = this.dialogBox.visible
-      ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }
-      : (this.trainerPrompt?.rects ?? null);
+    // THE MAP over the raid is a box over all of them, its own clock in its
+    // heading: the chip's last digit stood out past the map's X (the
+    // fresh-phone hunt, 2 Dec 2026, finding 18).
+    const dialogOver = this.mapScreen || this.revealScreen
+      ? { x: 0, y: 0, width: this.scale.width, height: this.scale.height }
+      : this.dialogBox.visible
+        ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }
+        : (this.trainerPrompt?.rects ?? null);
     hud.render(
       {
         clock: this.withTryHint(
@@ -8731,6 +8736,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.input.keyboard?.resetKeys();
       this.spentPresses.spendHeld(this.directionKeys);
     });
+    this.raidHud?.standAside();
     this.scene.pause();
     this.revealScreen = new MapScreen(
       this,

@@ -25,7 +25,7 @@ import { bikeAction } from '../world/bicycle';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { itemIcon } from '../ui/icons';
 import { MenuOverlay } from '../ui/MenuOverlay';
-import { GridArranging } from '../ui/gridArranging';
+import { fromMouse, GridArranging } from '../ui/gridArranging';
 import { dragSource, dropTarget, MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { dockSidePanel, type SidePanelView } from '../ui/sidePanel';
 import { bagFocusPreference } from '../ui/menuFocus';
@@ -236,6 +236,8 @@ export class BagScene extends Phaser.Scene {
   private partner?: Pokemon;
   /** The item whose recipient list is open, if one is. */
   private usingItemId?: string;
+  /** The thing a finger came down on away from the cursor: its tap only looks. */
+  private tapLooksFirst?: HTMLElement;
   /**
    * The party member chosen to read the disc that is open, before TEACH is
    * pressed. Choosing is not teaching: the card is marked and the bar asks.
@@ -366,6 +368,29 @@ export class BagScene extends Phaser.Scene {
     // carried home - which has no row, because it is not a supply - says what
     // it is on the help line and lights its own blocks.
     this.menuOverlay.root.addEventListener('mouseover', (event) => this.pointAtPack(event));
+    // A tap on a thing is a look first, as a click on it is (`menuDrag.ts`):
+    // it puts the cursor there, and a tap on the thing under the cursor uses
+    // it. One tap went straight to "USE POTION ON" before the pane had said
+    // what was tapped (the fresh-phone hunt, 2 Dec 2026, finding 17).
+    const root = this.menuOverlay.root;
+    root.addEventListener('pointerdown', (event) => {
+      const item = (event.target as Element | null)?.closest?.<HTMLElement>('[data-item]');
+      this.tapLooksFirst = item !== null && item !== undefined && !fromMouse(event) && root.ownerDocument.activeElement !== item ? item : undefined;
+    });
+    root.addEventListener(
+      'click',
+      (event) => {
+        const looked = this.tapLooksFirst;
+        this.tapLooksFirst = undefined;
+        if (looked && (event.target as Element | null)?.closest?.('[data-item]') === looked) {
+          event.preventDefault();
+          event.stopPropagation();
+          looked.focus();
+          audioManager.play('select');
+        }
+      },
+      true,
+    );
     this.dragValue?.forget();
     this.drag.attach(this.menuOverlay.root);
     this.render();
@@ -576,9 +601,10 @@ export class BagScene extends Phaser.Scene {
    * pictures and counts.
    */
   private itemRow(item: ItemDefinition): string {
-    const machine = machineForItem(item);
-    const learners = machine ? learnersLine(machine, this.party.pokemon) : undefined;
-    const help = `${item.displayName}: ${item.description}${learners ? ` ${learners}.` : ''} ${this.useLabel(item)} X drops ${this.dropWords(item)}.`;
+    // What the keys do with it, and no more: its name, its words and a disc's
+    // learners are the pane's beside it, and said again here the help bar read
+    // as the pane twice (the fresh-phone hunt, 2 Dec 2026, finding 17).
+    const help = `${this.useLabel(item)} X drops ${this.dropWords(item)}.`;
     const count = itemCountTag(item.id, this.bag.count(item.id));
     const riding = item.effect.type === 'bike' && this.bike?.riding;
     // A thing that goes onto a Pokémon is dragged there; one that is ridden,

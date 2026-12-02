@@ -289,3 +289,23 @@ describe('RaidHud compass', () => {
     expect(alphas).toEqual(new Set([SEEN_THROUGH_ALPHA, 1]));
   });
 });
+
+describe('RaidHud under THE MAP (the fresh-phone hunt, 2 Dec 2026, finding 18)', () => {
+  it('draws nothing while the map stands over the whole screen', () => {
+    const { scene, fills, texts } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0, { x: 0, y: 0, width: 400, height: 240 });
+    expect(texts.filter((text) => text.visible)).toEqual([]);
+    expect(fills).toEqual([]);
+    expect(hud.occupied).toEqual([]);
+  });
+
+  it('stands aside at once for a place coming up, which renders nothing until it goes', () => {
+    const { scene, texts } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    hud.standAside();
+    expect(texts.filter((text) => text.visible)).toEqual([]);
+    expect(hud.occupied).toEqual([]);
+  });
+});

@@ -3,7 +3,6 @@ import { GAME_FONT } from './gameFont';
 import { LARGE_CURSOR_HEIGHT, drawFramedWindow, drawPopupCursor } from './pixelWindow';
 import { FRAME_DEPTH, UI } from './uiPalette';
 import { DIALOG_FONT_SIZE } from './screenType';
-import { CANOPY_BAND } from '../world/depths';
 import { CHIP_FONT_SIZE } from './screenType';
 import { addKeyedLine, type KeyedLine } from './keyedLine';
 
@@ -32,6 +31,9 @@ const FOOT_GAP = 4;
 
 let remembered = 0;
 
+/** The phrase window's depth: over every world band and marker, under dialogue. */
+export const PHRASE_PICKER_DEPTH = 4;
+
 export class PhrasePicker {
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly rows: Phaser.GameObjects.Text[];
@@ -50,7 +52,12 @@ export class PhrasePicker {
   public constructor(scene: Phaser.Scene, phrases: readonly string[], onSay: (index: number) => void, keys?: string) {
     this.onSay = onSay;
     this.selected = Math.min(remembered, phrases.length - 1);
-    const depth = CANOPY_BAND + 0.22;
+    // Over the whole world, the player's head mark and every marker included
+    // (figures sort at 2, markers at 3, `characterPresentation.ts`): at the
+    // canopy's band the teal mark over the player stood on its words, "[D-P▼D]
+    // CHOOSE" (the fresh-phone hunt, 2 Dec 2026, finding 9). Under a line of
+    // dialogue, which is 1000.
+    const depth = PHRASE_PICKER_DEPTH;
     const style = { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: UI.ink.css };
     this.frame = scene.add.graphics().setScrollFactor(0).setDepth(depth);
     this.rows = phrases.map((words, index) =>
