@@ -18,7 +18,7 @@ describe('the move chooser', () => {
     }
     expect(markup).toContain('WATER GUN');
     expect(markup).toContain('px-type-water');
-    expect(markup).toContain(`POW ${WATER_GUN.power}`);
+    expect(markup).toContain(`POWER ${WATER_GUN.power}`);
     expect(markup.match(/data-forget="/g)).toHaveLength(4);
   });
 
@@ -93,8 +93,8 @@ describe('the move chooser', () => {
   });
 
   it('prints a status move without a made-up power', () => {
-    expect(moveFacts(GROWL)).toContain('POW -');
-    expect(moveFacts(EMBER)).toContain(`POW ${EMBER.power}`);
+    expect(moveFacts(GROWL)).toContain('NO DAMAGE');
+    expect(moveFacts(EMBER)).toContain(`POWER ${EMBER.power}`);
     expect(moveFacts(TACKLE, 3)).toContain(`PP 3/${TACKLE.pp}`);
   });
 });

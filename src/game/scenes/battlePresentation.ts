@@ -802,7 +802,8 @@ export const describeMoveGuidance = (
 
   if (move.base.category === MoveCategory.Status || move.base.power <= 0) {
     return {
-      summary: `${move.base.type.toUpperCase()} · STATUS · ${pp}`,
+      // NO DAMAGE, as the summary screen says it: STATUS was a category's name.
+      summary: `${move.base.type.toUpperCase()} · NO DAMAGE · ${pp}`,
       // FireRed's fight shows a move's type and PP and nothing of what it
       // does: that is the summary screen's to say, in FireRed's own words
       // (`generated/moveDescriptions.ts`). The rules line it said here ("Lowers

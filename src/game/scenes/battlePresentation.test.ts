@@ -269,7 +269,7 @@ describe('battle presentation', () => {
       types: [PokemonType.Normal, PokemonType.Flying],
     });
 
-    expect(guidance.summary).toBe('NORMAL · STATUS · PP 20/20');
+    expect(guidance.summary).toBe('NORMAL · NO DAMAGE · PP 20/20');
     expect(guidance.matchup).toBe('');
     // What it does is the summary's to say, in FireRed's own words.
     expect(SUPERSONIC.description).toBe('The user generates odd sound waves. It may confuse the foe.');

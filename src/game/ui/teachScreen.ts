@@ -108,7 +108,7 @@ const VERDICT_TAG: Readonly<Record<PupilVerdict, string>> = {
 /** The move the disc teaches, and what becomes of the disc. */
 function discWindow(view: TeachView): string {
   const move = view.machine.move;
-  const body = `<div class="teach-disc">${itemIcon(view.item.id, view.item.displayName)}<div class="teach-disc-words"><span class="px-row-line"><strong class="px-name">${move.name}</strong>${pixelTypeBadge(move.type)}<small>${move.category.toUpperCase()} · ${moveFacts(move)}</small></span><p class="px-wrap">${view.item.description}</p><small class="px-wrap teach-disc-fate">${discFate(view.machine)}</small></div></div>`;
+  const body = `<div class="teach-disc">${itemIcon(view.item.id, view.item.displayName)}<div class="teach-disc-words"><span class="px-row-line"><strong class="px-name">${move.name}</strong>${pixelTypeBadge(move.type)}<small>${moveFacts(move)}</small></span><p class="px-wrap">${view.item.description}</p><small class="px-wrap teach-disc-fate">${discFate(view.machine)}</small></div></div>`;
   return pixelWindow(body, {
     className: 'teach-disc-window px-tone-primary',
     heading: `${view.machine.number} ${move.name}`,
