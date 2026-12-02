@@ -46,7 +46,7 @@ import {
   bunkerSigns,
   bunkerTrainers,
 } from './bunker';
-import { INN_ROOM, withInside } from './insides';
+import { CANTEEN_ROOM, CLUB_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 /** The Falls Cave's mouth, in the cliff behind the water where it spills through the dam. */
@@ -589,9 +589,9 @@ function withInsides(file: MapFile): MapFile {
   let next = withInside(file, 'station', 'orange-house', 21, 21, 'The Works Canteen', [
     { x: 4, y: 2, name: 'Dinner Lady', look: 'chef', facing: 'down', lines: ['Pie. It was going to be pie on the Thursday, and the Thursday has not properly finished.', 'Eat up. You look like the night shift.'] },
     { x: 6, y: 7, name: 'Night Shift', look: 'man', facing: 'left', lines: ['We are not on strike. We were asleep when they called it, and nobody has told us officially.'] },
-  ], { room: INN_ROOM, pokemon: [{ x: 5, y: 4, species: 'meowth' }] });
+  ], { room: CANTEEN_ROOM, pokemon: [{ x: 5, y: 4, species: 'meowth' }] });
   next = withInside(next, 'station', 'grey-house', 4, 31, 'The Union Hall', [
     { x: 7, y: 6, name: 'Branch Secretary', look: 'woman', facing: 'down', lines: ['All in favour of carrying on? Carried. It has been carried every month for nine years.', 'That card you are after, by the way. The Card Key. It went in the pines, with the last man who cared.'] },
-  ], { itemSpots: [{ x: 10, y: 7, hidden: true }] });
+  ], { room: CLUB_ROOM, itemSpots: [{ x: 10, y: 7, hidden: true }] });
   return next;
 }

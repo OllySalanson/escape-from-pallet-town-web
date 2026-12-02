@@ -48,7 +48,7 @@ import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { deepLife } from './caveLife';
 import { caveLadders, chimneyLink, greystoneCaves, greystoneDeep } from './greystoneCaves';
-import { withInside } from './insides';
+import { SHELTER_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 export function stormcrown(): MapcraftResult {
@@ -263,10 +263,8 @@ export function stormcrown(): MapcraftResult {
   });
   // The vale is the game's own map, so it is held to its limits: Mew is a legend.
   // The Storm Shelter: one climber has been in it a fortnight, waiting for a clear day.
-  // He sits at the back of the nook behind the stool: stood in its mouth he was
-  // the only way into it, which no townsperson may be (`mapStructure.testkit.ts`).
   const opened = withInside(file, 'storm', 'shed', 50, 23, 'The Storm Shelter', [
-    { x: 5, y: 2, name: 'Waiting Climber', look: 'hiker', facing: 'down', lines: ['I am waiting for a clear day. I have been waiting a fortnight.', 'There are tins on the shelf. The ones without labels are a surprise. They are all beans.'] },
-  ]);
+    { x: 6, y: 4, name: 'Waiting Climber', look: 'hiker', facing: 'down', lines: ['I am waiting for a clear day. I have been waiting a fortnight.', 'There are tins on the shelf. The ones without labels are a surprise. They are all beans.'] },
+  ], { room: SHELTER_ROOM });
   return { file: opened, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }

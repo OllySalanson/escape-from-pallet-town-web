@@ -29,7 +29,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { openingsOf, openingTiles, planLimits, startDistrict } from '../../worldPlan';
-import { withInside } from './insides';
+import { PARLOUR_ROOM, RECORDS_ROOM, STORE_ROOM, withInside } from './insides';
 import { MISTY_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 import { GREYSTONE_VALE } from './plan';
 
@@ -307,10 +307,10 @@ export function smugglersCove(): MapcraftResult {
 function withInsides(file: MapFile): MapFile {
   let next = withInside(file, 'cove', 'grey-house', 42, 15, 'The Revenue House', [
     { x: 3, y: 3, name: 'Mrs Pym', look: 'woman', facing: 'down', lines: ['He has never once looked behind him. Thirty years.', 'I let them know when he has gone to bed. They bring me the good tea.'] },
-  ], { itemSpots: [{ x: 1, y: 6, hidden: true }] });
+  ], { room: RECORDS_ROOM, itemSpots: [{ x: 1, y: 6, hidden: true }] });
   next = withInside(next, 'cove', 'hut', 33, 27, 'Aunt Lizzie’s', [
     { x: 3, y: 3, name: 'Old Gaffer', look: 'old-man', facing: 'down', lines: ['Sixty years a fisherman. I have caught nineteen fish.', 'I paid for this whole house out of those fish.'] },
-  ]);
-  next = withInside(next, 'cove', 'shed', 30, 44, 'The Sail Loft', [], { itemSpots: [{ x: 7, y: 5 }] });
+  ], { room: PARLOUR_ROOM });
+  next = withInside(next, 'cove', 'shed', 30, 44, 'The Sail Loft', [], { room: STORE_ROOM, itemSpots: [{ x: 7, y: 5 }] });
   return next;
 }

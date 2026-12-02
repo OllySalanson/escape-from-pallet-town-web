@@ -38,7 +38,7 @@ import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { caveLife } from './caveLife';
 import { caveLadders, caveMouthLink, greystoneCaves } from './greystoneCaves';
-import { INN_ROOM, withInside } from './insides';
+import { BIG_STORE_ROOM, CLUB_ROOM, RECORDS_ROOM, SNUG_ROOM, withInside } from './insides';
 import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 import { gymDoorGuide } from '../../../../src/game/world/gymGuide';
 import { GREYSTONE_VALE } from './plan';
@@ -503,14 +503,14 @@ function withInsides(file: MapFile): MapFile {
       { x: 6, y: 4, name: 'Regular', look: 'old-man', facing: 'left', lines: ['I only came in to ask the way.', 'That was before the old king died. Which old king? Exactly.'] },
       { x: 7, y: 7, name: 'Lost Salesman', look: 'gentleman', facing: 'right', lines: ['I had an appointment in Millbrook at ten.', 'I think I can still make it, if nobody stops me having this one.'] },
     ],
-    { room: INN_ROOM, itemSpots: [{ x: 11, y: 8, hidden: true }], pokemon: [{ x: 9, y: 2, species: 'meowth' }] },
+    { room: SNUG_ROOM, itemSpots: [{ x: 11, y: 8, hidden: true }], pokemon: [{ x: 9, y: 2, species: 'meowth' }] },
   );
-  next = withInside(next, 'tanglewood', 'hut', 5, 4, 'The Drying Hut', [], { itemSpots: [{ x: 5, y: 3 }] });
+  next = withInside(next, 'tanglewood', 'hut', 5, 4, 'The Drying Hut', [], { room: BIG_STORE_ROOM, itemSpots: [{ x: 5, y: 3 }] });
   next = withInside(next, 'tanglewood', 'hut', 16, 50, 'The Bug Club', [
     { x: 3, y: 3, name: 'Club Secretary', look: 'bug-catcher', facing: 'down', lines: ['The club has eleven members and four hundred and six Weedle, and only the Weedle pay their dues.', 'Mostly in Poison Sting.'] },
-  ]);
+  ], { room: CLUB_ROOM });
   next = withInside(next, 'tanglewood', 'timber-house', 9, 54, 'The Map Room', [
     { x: 9, y: 5, name: 'Forester’s Wife', look: 'old-woman', facing: 'left', lines: ['Every wall in here is the map of that wood, and no two of them agree.', 'He went out to look at the east lanes in the spring. He says it was yesterday.'] },
-  ], { itemSpots: [{ x: 1, y: 6, hidden: true }] });
+  ], { room: RECORDS_ROOM, itemSpots: [{ x: 1, y: 6, hidden: true }] });
   return next;
 }

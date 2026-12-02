@@ -28,7 +28,7 @@ import type { MapFile, MapFileArea, MapFileOutdoorBuildingKind } from '../../../
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, SEAM_DEPTH, startDistrict } from '../../worldPlan';
-import { INN_ROOM, withInside } from './insides';
+import { TAPROOM_ROOM, withInside } from './insides';
 import { KOGA_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 import { GREYSTONE_VALE } from './plan';
 
@@ -364,6 +364,6 @@ function withInsides(file: MapFile): MapFile {
   next = withInside(next, 'wreck', 'house', 15, 22, 'The Ship Inn', [
     { x: 4, y: 2, name: 'Ship’s Cook', look: 'chef', facing: 'down', lines: ['I do fourteen courses or I do nothing. Tonight it is nothing, with a light sauce.'] },
     { x: 6, y: 7, name: 'Regular', look: 'old-man', facing: 'left', lines: ['This used to be a decent pub. Now it has got a chandelier and I cannot see the darts.', 'I sit in a first-class chair and I have never been so uncomfortable.'] },
-  ], { room: INN_ROOM });
+  ], { room: TAPROOM_ROOM });
   return next;
 }

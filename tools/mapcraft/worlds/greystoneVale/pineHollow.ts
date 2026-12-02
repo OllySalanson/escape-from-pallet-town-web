@@ -41,7 +41,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
-import { withInside } from './insides';
+import { BIG_STORE_ROOM, PARLOUR_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 /** The wood, a letter a lattice cell: T pines, . the trail and the clearings, g tall grass. */
@@ -303,7 +303,7 @@ export function pineHollow(): MapcraftResult {
 function withInsides(file: MapFile): MapFile {
   let next = withInside(file, 'pines', 'hut', 10, 9, 'Old Wren’s', [
     { x: 3, y: 3, name: 'Old Wren’s Sister', look: 'old-woman', facing: 'down', lines: ['She told you nothing. She tells everybody nothing. She has been telling me nothing for seventy years.', 'The oak glade is east. There. Now you know as much as I do.'] },
-  ]);
-  next = withInside(next, 'pines', 'hut', 30, 26, 'The Tappers’ Lean-to', [], { itemSpots: [{ x: 5, y: 3 }] });
+  ], { room: PARLOUR_ROOM });
+  next = withInside(next, 'pines', 'hut', 30, 26, 'The Tappers’ Lean-to', [], { room: BIG_STORE_ROOM, itemSpots: [{ x: 5, y: 3 }] });
   return next;
 }

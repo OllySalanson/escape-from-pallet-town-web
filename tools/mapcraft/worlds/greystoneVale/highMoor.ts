@@ -28,7 +28,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
-import { withInside } from './insides';
+import { BEDROOM_ROOM, PARLOUR_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 export function highMoor(): MapcraftResult {
@@ -295,8 +295,8 @@ export function highMoor(): MapcraftResult {
 function withInsides(file: MapFile): MapFile {
   const next = withInside(file, 'moor', 'cottage', 21, 5, 'The Clerk’s House', [
     { x: 3, y: 4, name: 'Clerk’s Mother', look: 'old-woman', facing: 'down', lines: ['Forty years of ledgers in this house and not a penny in any of them.', 'He does lovely handwriting.'] },
-  ], { itemSpots: [{ x: 9, y: 2 + 5, hidden: true }] });
+  ], { room: PARLOUR_ROOM, itemSpots: [{ x: 9, y: 2 + 5, hidden: true }] });
   return withInside(next, 'moor', 'cottage', 9, 20, 'Shepherd’s Cottage', [
     { x: 3, y: 4, name: 'Shepherd’s Wife', look: 'old-woman', facing: 'down', lines: ['He went up after a lost one on a night raid once, along the track to the old chapel.', 'He came back. He does not go up at night now. He does not say why. Nor does the dog.'] },
-  ]);
+  ], { room: BEDROOM_ROOM });
 }

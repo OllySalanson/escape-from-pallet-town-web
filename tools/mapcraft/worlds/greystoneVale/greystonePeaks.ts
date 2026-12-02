@@ -33,7 +33,7 @@ import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { caveLadders, caveMouthLink, greystoneCaves } from './greystoneCaves';
-import { withInside } from './insides';
+import { SHOP_ROOM, SNUG_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 export function greystonePeaks(): MapcraftResult {
@@ -334,10 +334,10 @@ export function greystonePeaks(): MapcraftResult {
 
 /** The roofs on the way up, and who is under them. */
 function withInsides(file: MapFile): MapFile {
-  let next = withInside(file, 'peaks', 'hut', 42, 4, 'The Kettle Room', [], { itemSpots: [{ x: 5, y: 3, hidden: true }] });
+  let next = withInside(file, 'peaks', 'hut', 42, 4, 'The Kettle Room', [], { room: SNUG_ROOM, itemSpots: [{ x: 5, y: 3, hidden: true }] });
   next = withInside(next, 'peaks', 'grey-house', 38, 37, 'Mrs Gantry’s Shop', [
     { x: 3, y: 3, name: 'Mrs Gantry', look: 'old-woman', facing: 'down', lines: ["Rope? I've got rope. I've got tea, if you don't want rope.", 'Everybody who goes up that pass wants rope on the way back. They never think of it on the way up.'] },
-  ]);
+  ], { room: SHOP_ROOM });
   next = withInside(next, 'peaks', 'shed', 52, 11, 'The Quarry Hut', [
     { x: 5, y: 5, name: 'Tally Clerk', look: 'clerk', facing: 'left', lines: ['Tons out: forty thousand. Tons left: all of it.', 'I have sent the figures to Millbrook. They have asked me to stop.'] },
   ]);

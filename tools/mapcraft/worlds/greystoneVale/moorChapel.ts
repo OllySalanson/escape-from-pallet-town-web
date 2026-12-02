@@ -28,7 +28,7 @@ import { TOWER_GROUND } from '../../../../src/game/world/tileset/insideTileset';
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
-import { withInside } from './insides';
+import { BOTHY_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 /**
@@ -357,7 +357,7 @@ export function moorChapel(): MapcraftResult {
   // The bothy the drovers slept in: one of them never got up for the fair.
   const opened = withInside(file, 'chapel', 'cottage', 38, 24, "The Drovers' Bothy", [
     { x: 3, y: 3, name: 'Sleeping Drover', look: 'camper', facing: 'down', lines: ['Mm. Is it the fair? Wake me for the fair.', 'Zzz... the flock knows the way... zzz...'] },
-  ]);
+  ], { room: BOTHY_ROOM });
   // The crypt's prize is the game's own map's: checked alone, it is held to the vale's limits.
   return { file: opened, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }

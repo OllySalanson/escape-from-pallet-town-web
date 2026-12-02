@@ -34,7 +34,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
-import { INN_ROOM, withInside } from './insides';
+import { GATEHOUSE_ROOM, HIDE_ROOM, INN_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 /** Where the wood stands, a letter a lattice cell: T wood, . cleared. */
@@ -382,10 +382,10 @@ function withInsides(file: MapFile): MapFile {
   );
   next = withInside(next, 'crossing', 'grey-house', 42, 24, 'The Toll House', [
     { x: 3, y: 3, name: 'Keeper’s Wife', look: 'woman', facing: 'down', lines: ['He has not taken a penny on that bridge in thirty years, and he is out there every day.', 'I married a very honest man. I would not recommend it.'] },
-  ]);
+  ], { room: GATEHOUSE_ROOM });
   next = withInside(next, 'crossing', 'shed', 44, 9, 'The Masons’ Shed', [], { itemSpots: [{ x: 7, y: 5 }] });
   next = withInside(next, 'crossing', 'shed', 34, 54, 'The Heron Hide', [
     { x: 5, y: 5, name: 'Watcher', look: 'cameraman', facing: 'left', lines: ['There is a slot in the wall for looking at the herons through, and they know about it.', 'They stand just out of the slot. I have started to take it personally.'] },
-  ]);
+  ], { room: HIDE_ROOM });
   return next;
 }

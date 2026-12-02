@@ -13622,8 +13622,8 @@
    ]
   },
   {
-   "x": 5,
-   "y": 2,
+   "x": 6,
+   "y": 4,
    "name": "Waiting Climber",
    "look": "hiker",
    "facing": "down",
@@ -22290,24 +22290,34 @@
    ],
    "buildings": [
     {
-     "kind": "boxes",
+     "kind": "big-crate",
      "x": 0,
      "y": 2
     },
     {
-     "kind": "workbench",
-     "x": 3,
+     "kind": "big-crate",
+     "x": 2,
      "y": 2
     },
     {
-     "kind": "stool",
+     "kind": "boxes",
+     "x": 4,
+     "y": 2
+    },
+    {
+     "kind": "tall-box",
      "x": 5,
-     "y": 3
+     "y": 2
     },
     {
      "kind": "big-crate",
      "x": 7,
      "y": 2
+    },
+    {
+     "kind": "box",
+     "x": 0,
+     "y": 4
     },
     {
      "kind": "tall-box",
@@ -22336,18 +22346,13 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookshelf",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
      "kind": "television",
-     "x": 5,
+     "x": 3,
      "y": 0
     },
     {
@@ -22356,8 +22361,13 @@
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "tall-drawers",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "kind": "rug",
+     "x": 3,
      "y": 4
     },
     {
@@ -22392,39 +22402,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "single-bed",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
-     "x": 5,
+     "kind": "tall-drawers",
+     "x": 3,
      "y": 0
     },
     {
      "kind": "window",
-     "x": 6,
+     "x": 5,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "bookshelf",
+     "x": 9,
+     "y": 0
+    },
+    {
+     "kind": "computer-desk",
+     "x": 10,
      "y": 4
+    },
+    {
+     "kind": "small-rug",
+     "x": 6,
+     "y": 5
     },
     {
      "kind": "potted-plant",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -22827,39 +22837,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookshelf",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
-     "x": 5,
      "y": 0
     },
     {
      "kind": "window",
+     "x": 3,
+     "y": 0
+    },
+    {
+     "kind": "notice",
      "x": 6,
      "y": 0
     },
     {
+     "kind": "cupboard",
+     "x": 10,
+     "y": 0
+    },
+    {
      "kind": "dining-table",
-     "x": 4,
-     "y": 4
+     "x": 3,
+     "y": 5
     },
     {
      "kind": "potted-plant",
      "x": 0,
-     "y": 6
+     "y": 7
     },
     {
      "kind": "potted-plant",
      "x": 11,
-     "y": 6
+     "y": 5
     }
    ]
   },
@@ -22867,7 +22877,7 @@
    "id": "peaks-mrs-gantry-s-shop",
    "name": "Mrs Gantry’s Shop",
    "kind": "inside",
-   "style": "house",
+   "style": "mart",
    "width": 12,
    "height": 9,
    "ground": [
@@ -22883,39 +22893,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "mart-wall-shelves",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
+     "kind": "mart-poster",
      "x": 6,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "mart-fridges",
+     "x": 9,
+     "y": 1
+    },
+    {
+     "kind": "mart-counter",
+     "x": 2,
      "y": 4
     },
     {
-     "kind": "potted-plant",
-     "x": 0,
-     "y": 6
+     "kind": "mart-racks",
+     "x": 6,
+     "y": 3
     },
     {
-     "kind": "potted-plant",
+     "kind": "mart-rack",
+     "x": 9,
+     "y": 4
+    },
+    {
+     "kind": "mart-plant",
      "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -22983,18 +22993,13 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookshelf",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
      "kind": "television",
-     "x": 5,
+     "x": 3,
      "y": 0
     },
     {
@@ -23003,8 +23008,13 @@
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "tall-drawers",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "kind": "rug",
+     "x": 3,
      "y": 4
     },
     {
@@ -23023,7 +23033,7 @@
    "id": "pines-the-tappers-lean-to",
    "name": "The Tappers’ Lean-to",
    "kind": "inside",
-   "style": "house",
+   "style": "warehouse",
    "width": 12,
    "height": 9,
    "ground": [
@@ -23039,39 +23049,44 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "big-crate",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
+     "kind": "tall-box",
      "x": 2,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
+     "kind": "boxes",
+     "x": 3,
+     "y": 2
     },
     {
-     "kind": "window",
+     "kind": "big-crate",
      "x": 6,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "dining-table",
+     "kind": "boxes",
+     "x": 8,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 10,
+     "y": 2
+    },
+    {
+     "kind": "box",
      "x": 4,
-     "y": 4
+     "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "tall-box",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -23150,7 +23165,7 @@
    "id": "crossing-the-toll-house",
    "name": "The Toll House",
    "kind": "inside",
-   "style": "house",
+   "style": "gatehouse",
    "width": 12,
    "height": 9,
    "ground": [
@@ -23166,38 +23181,43 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
-     "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
+     "kind": "gate-window",
+     "x": 1,
      "y": 0
     },
     {
-     "kind": "television",
+     "kind": "gate-window",
      "x": 5,
      "y": 0
     },
     {
-     "kind": "window",
-     "x": 6,
+     "kind": "gate-window",
+     "x": 9,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
-     "y": 4
+     "kind": "gate-plant",
+     "x": 0,
+     "y": 2
     },
     {
-     "kind": "potted-plant",
-     "x": 0,
+     "kind": "gate-plant",
+     "x": 11,
+     "y": 2
+    },
+    {
+     "kind": "gate-chair",
+     "x": 7,
      "y": 6
     },
     {
-     "kind": "potted-plant",
-     "x": 11,
+     "kind": "gate-table",
+     "x": 8,
+     "y": 6
+    },
+    {
+     "kind": "gate-chair-east",
+     "x": 10,
      "y": 6
     }
    ]
@@ -23250,7 +23270,7 @@
    "id": "crossing-the-heron-hide",
    "name": "The Heron Hide",
    "kind": "inside",
-   "style": "warehouse",
+   "style": "cottage",
    "width": 9,
    "height": 7,
    "ground": [
@@ -23264,29 +23284,34 @@
    ],
    "buildings": [
     {
-     "kind": "boxes",
-     "x": 0,
-     "y": 2
+     "kind": "gate-window",
+     "x": 1,
+     "y": 0
     },
     {
-     "kind": "workbench",
-     "x": 3,
-     "y": 2
-    },
-    {
-     "kind": "stool",
+     "kind": "gate-window",
      "x": 5,
-     "y": 3
+     "y": 0
     },
     {
-     "kind": "big-crate",
-     "x": 7,
+     "kind": "gate-chair",
+     "x": 2,
      "y": 2
     },
     {
-     "kind": "tall-box",
+     "kind": "gate-chair",
+     "x": 6,
+     "y": 2
+    },
+    {
+     "kind": "books",
      "x": 8,
-     "y": 4
+     "y": 2
+    },
+    {
+     "kind": "wooden-box",
+     "x": 0,
+     "y": 5
     }
    ]
   },
@@ -23398,54 +23423,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookshelf",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "notice",
-     "x": 5,
      "y": 0
     },
     {
      "kind": "window",
-     "x": 7,
+     "x": 3,
      "y": 0
     },
     {
-     "kind": "tall-drawers",
+     "kind": "notice",
+     "x": 6,
+     "y": 0
+    },
+    {
+     "kind": "cupboard",
      "x": 10,
      "y": 0
     },
     {
      "kind": "dining-table",
-     "x": 1,
-     "y": 3
+     "x": 3,
+     "y": 5
     },
     {
-     "kind": "dining-table",
-     "x": 7,
-     "y": 3
-    },
-    {
-     "kind": "dining-table",
-     "x": 1,
-     "y": 6
-    },
-    {
-     "kind": "dining-table",
-     "x": 8,
-     "y": 6
+     "kind": "potted-plant",
+     "x": 0,
+     "y": 7
     },
     {
      "kind": "potted-plant",
      "x": 11,
-     "y": 2
+     "y": 5
     }
    ]
   },
@@ -23453,7 +23463,7 @@
    "id": "tanglewood-the-drying-hut",
    "name": "The Drying Hut",
    "kind": "inside",
-   "style": "house",
+   "style": "warehouse",
    "width": 12,
    "height": 9,
    "ground": [
@@ -23469,39 +23479,44 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "big-crate",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
+     "kind": "tall-box",
      "x": 2,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
+     "kind": "boxes",
+     "x": 3,
+     "y": 2
     },
     {
-     "kind": "window",
+     "kind": "big-crate",
      "x": 6,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "dining-table",
+     "kind": "boxes",
+     "x": 8,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 10,
+     "y": 2
+    },
+    {
+     "kind": "box",
      "x": 4,
-     "y": 4
+     "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "tall-box",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -23509,7 +23524,7 @@
    "id": "tanglewood-the-bug-club",
    "name": "The Bug Club",
    "kind": "inside",
-   "style": "house",
+   "style": "cottage",
    "width": 12,
    "height": 9,
    "ground": [
@@ -23525,39 +23540,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
-     "x": 0,
+     "kind": "pc",
+     "x": 1,
      "y": 1
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
+     "kind": "books",
+     "x": 8,
+     "y": 2
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
+     "kind": "books",
+     "x": 9,
+     "y": 2
     },
     {
-     "kind": "window",
-     "x": 6,
-     "y": 0
+     "kind": "drawers",
+     "x": 10,
+     "y": 2
     },
     {
-     "kind": "dining-table",
+     "kind": "desk",
      "x": 4,
      "y": 4
     },
     {
-     "kind": "potted-plant",
+     "kind": "house-plant",
      "x": 0,
      "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "house-plant",
      "x": 11,
-     "y": 6
+     "y": 5
     }
    ]
   },
@@ -23565,7 +23580,7 @@
    "id": "tanglewood-the-map-room",
    "name": "The Map Room",
    "kind": "inside",
-   "style": "house",
+   "style": "lab",
    "width": 12,
    "height": 9,
    "ground": [
@@ -23581,39 +23596,24 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "shelves-books",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
+     "kind": "shelves-empty",
      "x": 6,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
-     "y": 4
-    },
-    {
-     "kind": "potted-plant",
-     "x": 0,
+     "kind": "table",
+     "x": 6,
      "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "plant-pot",
      "x": 11,
-     "y": 6
+     "y": 2
     }
    ]
   },
@@ -23653,38 +23653,28 @@
     },
     {
      "kind": "window",
-     "x": 7,
+     "x": 8,
      "y": 0
     },
     {
      "kind": "tall-drawers",
-     "x": 10,
+     "x": 11,
      "y": 0
     },
     {
      "kind": "dining-table",
      "x": 1,
-     "y": 3
+     "y": 5
     },
     {
      "kind": "dining-table",
      "x": 7,
-     "y": 3
-    },
-    {
-     "kind": "dining-table",
-     "x": 1,
-     "y": 6
-    },
-    {
-     "kind": "dining-table",
-     "x": 8,
-     "y": 6
+     "y": 5
     },
     {
      "kind": "potted-plant",
-     "x": 11,
-     "y": 2
+     "x": 0,
+     "y": 7
     }
    ]
   },
@@ -23708,39 +23698,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "single-bed",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
-     "x": 5,
+     "kind": "tall-drawers",
+     "x": 3,
      "y": 0
     },
     {
      "kind": "window",
-     "x": 6,
+     "x": 5,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "bookshelf",
+     "x": 9,
+     "y": 0
+    },
+    {
+     "kind": "computer-desk",
+     "x": 10,
      "y": 4
+    },
+    {
+     "kind": "small-rug",
+     "x": 6,
+     "y": 5
     },
     {
      "kind": "potted-plant",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -23748,7 +23738,7 @@
    "id": "reedmere-the-net-loft",
    "name": "The Net Loft",
    "kind": "inside",
-   "style": "house",
+   "style": "warehouse",
    "width": 12,
    "height": 9,
    "ground": [
@@ -23764,39 +23754,44 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "big-crate",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
+     "kind": "tall-box",
      "x": 2,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
+     "kind": "boxes",
+     "x": 3,
+     "y": 2
     },
     {
-     "kind": "window",
+     "kind": "big-crate",
      "x": 6,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "dining-table",
+     "kind": "boxes",
+     "x": 8,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 10,
+     "y": 2
+    },
+    {
+     "kind": "box",
      "x": 4,
-     "y": 4
+     "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "tall-box",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -23804,7 +23799,7 @@
    "id": "reedmere-tess-s-hide",
    "name": "Tess’s Hide",
    "kind": "inside",
-   "style": "warehouse",
+   "style": "cottage",
    "width": 9,
    "height": 7,
    "ground": [
@@ -23818,29 +23813,34 @@
    ],
    "buildings": [
     {
-     "kind": "boxes",
-     "x": 0,
-     "y": 2
+     "kind": "gate-window",
+     "x": 1,
+     "y": 0
     },
     {
-     "kind": "workbench",
-     "x": 3,
-     "y": 2
-    },
-    {
-     "kind": "stool",
+     "kind": "gate-window",
      "x": 5,
-     "y": 3
+     "y": 0
     },
     {
-     "kind": "big-crate",
-     "x": 7,
+     "kind": "gate-chair",
+     "x": 2,
      "y": 2
     },
     {
-     "kind": "tall-box",
+     "kind": "gate-chair",
+     "x": 6,
+     "y": 2
+    },
+    {
+     "kind": "books",
      "x": 8,
-     "y": 4
+     "y": 2
+    },
+    {
+     "kind": "wooden-box",
+     "x": 0,
+     "y": 5
     }
    ]
   },
@@ -24011,39 +24011,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "single-bed",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
-     "x": 5,
+     "kind": "tall-drawers",
+     "x": 3,
      "y": 0
     },
     {
      "kind": "window",
-     "x": 6,
+     "x": 5,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "bookshelf",
+     "x": 9,
+     "y": 0
+    },
+    {
+     "kind": "computer-desk",
+     "x": 10,
      "y": 4
+    },
+    {
+     "kind": "small-rug",
+     "x": 6,
+     "y": 5
     },
     {
      "kind": "potted-plant",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -24127,121 +24127,6 @@
      "y": 0
     },
     {
-     "kind": "notice",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
-     "x": 7,
-     "y": 0
-    },
-    {
-     "kind": "tall-drawers",
-     "x": 10,
-     "y": 0
-    },
-    {
-     "kind": "dining-table",
-     "x": 1,
-     "y": 3
-    },
-    {
-     "kind": "dining-table",
-     "x": 7,
-     "y": 3
-    },
-    {
-     "kind": "dining-table",
-     "x": 1,
-     "y": 6
-    },
-    {
-     "kind": "dining-table",
-     "x": 8,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 2
-    }
-   ]
-  },
-  {
-   "id": "orchard-the-apple-store",
-   "name": "The Apple Store",
-   "kind": "inside",
-   "style": "warehouse",
-   "width": 9,
-   "height": 7,
-   "ground": [
-    "BBBBBBBBB",
-    "BBBBBBBBB",
-    "PPPPPPPPP",
-    "PPPPPPPPP",
-    "PPPPPPPPP",
-    "PPPPPPPPP",
-    "PPPPPPPPP"
-   ],
-   "buildings": [
-    {
-     "kind": "boxes",
-     "x": 0,
-     "y": 2
-    },
-    {
-     "kind": "workbench",
-     "x": 3,
-     "y": 2
-    },
-    {
-     "kind": "stool",
-     "x": 5,
-     "y": 3
-    },
-    {
-     "kind": "big-crate",
-     "x": 7,
-     "y": 2
-    },
-    {
-     "kind": "tall-box",
-     "x": 8,
-     "y": 4
-    }
-   ]
-  },
-  {
-   "id": "orchard-the-barn",
-   "name": "The Barn",
-   "kind": "inside",
-   "style": "house",
-   "width": 12,
-   "height": 9,
-   "ground": [
-    "BBBBBBBBBBBB",
-    "BBBBBBBBBBBB",
-    "PPPPPPPPPPPP",
-    "PPPPPPPPPPPP",
-    "PPPPPPPPPPPP",
-    "PPPPPPPPPPPP",
-    "PPPPPPPPPPPP",
-    "PPPPPPPPPPPP",
-    "PPPPPPPPPPPP"
-   ],
-   "buildings": [
-    {
-     "kind": "kitchen-sink",
-     "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
      "kind": "television",
      "x": 5,
      "y": 0
@@ -24265,6 +24150,121 @@
      "kind": "potted-plant",
      "x": 11,
      "y": 6
+    }
+   ]
+  },
+  {
+   "id": "orchard-the-apple-store",
+   "name": "The Apple Store",
+   "kind": "inside",
+   "style": "warehouse",
+   "width": 9,
+   "height": 7,
+   "ground": [
+    "BBBBBBBBB",
+    "BBBBBBBBB",
+    "PPPPPPPPP",
+    "PPPPPPPPP",
+    "PPPPPPPPP",
+    "PPPPPPPPP",
+    "PPPPPPPPP"
+   ],
+   "buildings": [
+    {
+     "kind": "big-crate",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 2,
+     "y": 2
+    },
+    {
+     "kind": "boxes",
+     "x": 4,
+     "y": 2
+    },
+    {
+     "kind": "tall-box",
+     "x": 5,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 7,
+     "y": 2
+    },
+    {
+     "kind": "box",
+     "x": 0,
+     "y": 4
+    },
+    {
+     "kind": "tall-box",
+     "x": 8,
+     "y": 4
+    }
+   ]
+  },
+  {
+   "id": "orchard-the-barn",
+   "name": "The Barn",
+   "kind": "inside",
+   "style": "warehouse",
+   "width": 12,
+   "height": 9,
+   "ground": [
+    "BBBBBBBBBBBB",
+    "BBBBBBBBBBBB",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP"
+   ],
+   "buildings": [
+    {
+     "kind": "big-crate",
+     "x": 0,
+     "y": 2
+    },
+    {
+     "kind": "tall-box",
+     "x": 2,
+     "y": 2
+    },
+    {
+     "kind": "boxes",
+     "x": 3,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 6,
+     "y": 2
+    },
+    {
+     "kind": "boxes",
+     "x": 8,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 10,
+     "y": 2
+    },
+    {
+     "kind": "box",
+     "x": 4,
+     "y": 6
+    },
+    {
+     "kind": "tall-box",
+     "x": 0,
+     "y": 7
     }
    ]
   },
@@ -25157,38 +25157,28 @@
     },
     {
      "kind": "window",
-     "x": 7,
+     "x": 8,
      "y": 0
     },
     {
      "kind": "tall-drawers",
-     "x": 10,
+     "x": 11,
      "y": 0
     },
     {
      "kind": "dining-table",
      "x": 1,
-     "y": 3
+     "y": 5
     },
     {
      "kind": "dining-table",
      "x": 7,
-     "y": 3
-    },
-    {
-     "kind": "dining-table",
-     "x": 1,
-     "y": 6
-    },
-    {
-     "kind": "dining-table",
-     "x": 8,
-     "y": 6
+     "y": 5
     },
     {
      "kind": "potted-plant",
-     "x": 11,
-     "y": 2
+     "x": 0,
+     "y": 7
     }
    ]
   },
@@ -25196,7 +25186,7 @@
    "id": "station-the-union-hall",
    "name": "The Union Hall",
    "kind": "inside",
-   "style": "house",
+   "style": "cottage",
    "width": 12,
    "height": 9,
    "ground": [
@@ -25212,39 +25202,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
-     "x": 0,
+     "kind": "pc",
+     "x": 1,
      "y": 1
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
+     "kind": "books",
+     "x": 8,
+     "y": 2
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
+     "kind": "books",
+     "x": 9,
+     "y": 2
     },
     {
-     "kind": "window",
-     "x": 6,
-     "y": 0
+     "kind": "drawers",
+     "x": 10,
+     "y": 2
     },
     {
-     "kind": "dining-table",
+     "kind": "desk",
      "x": 4,
      "y": 4
     },
     {
-     "kind": "potted-plant",
+     "kind": "house-plant",
      "x": 0,
      "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "house-plant",
      "x": 11,
-     "y": 6
+     "y": 5
     }
    ]
   },
@@ -25252,7 +25242,7 @@
    "id": "safari-the-rest-house",
    "name": "The Rest House",
    "kind": "inside",
-   "style": "house",
+   "style": "cottage",
    "width": 12,
    "height": 9,
    "ground": [
@@ -25268,38 +25258,28 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bed",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
+     "kind": "bed",
      "x": 6,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "dining-table",
-     "x": 4,
-     "y": 4
+     "kind": "bed",
+     "x": 9,
+     "y": 2
     },
     {
-     "kind": "potted-plant",
-     "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
+     "kind": "drawers",
      "x": 11,
+     "y": 2
+    },
+    {
+     "kind": "house-plant",
+     "x": 0,
      "y": 6
     }
    ]
@@ -25308,43 +25288,50 @@
    "id": "safari-the-property-office",
    "name": "The Property Office",
    "kind": "inside",
-   "style": "warehouse",
-   "width": 9,
-   "height": 7,
+   "style": "lab",
+   "width": 12,
+   "height": 9,
    "ground": [
-    "BBBBBBBBB",
-    "BBBBBBBBB",
-    "PPPPPPPPP",
-    "PPPPPPPPP",
-    "PPPPPPPPP",
-    "PPPPPPPPP",
-    "PPPPPPPPP"
+    "BBBBBBBBBBBB",
+    "BBBBBBBBBBBB",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP",
+    "PPPPPPPPPPPP"
    ],
    "buildings": [
     {
-     "kind": "boxes",
+     "kind": "bookcase",
      "x": 0,
-     "y": 2
+     "y": 0
     },
     {
-     "kind": "workbench",
-     "x": 3,
-     "y": 2
+     "kind": "shelves-books",
+     "x": 6,
+     "y": 0
     },
     {
-     "kind": "stool",
-     "x": 5,
-     "y": 3
-    },
-    {
-     "kind": "big-crate",
-     "x": 7,
-     "y": 2
-    },
-    {
-     "kind": "tall-box",
+     "kind": "computers",
      "x": 8,
+     "y": 2
+    },
+    {
+     "kind": "table",
+     "x": 4,
      "y": 4
+    },
+    {
+     "kind": "plant",
+     "x": 0,
+     "y": 6
+    },
+    {
+     "kind": "plant",
+     "x": 11,
+     "y": 6
     }
    ]
   },
@@ -25451,54 +25438,34 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
-     "x": 0,
-     "y": 1
+     "kind": "tall-drawers",
+     "x": 6,
+     "y": 0
     },
     {
      "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "notice",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
      "x": 7,
      "y": 0
     },
     {
-     "kind": "tall-drawers",
+     "kind": "kitchen-sink",
      "x": 10,
-     "y": 0
+     "y": 1
+    },
+    {
+     "kind": "gate-long-counter",
+     "x": 3,
+     "y": 4
     },
     {
      "kind": "dining-table",
      "x": 1,
-     "y": 3
+     "y": 6
     },
     {
      "kind": "dining-table",
      "x": 7,
-     "y": 3
-    },
-    {
-     "kind": "dining-table",
-     "x": 1,
      "y": 6
-    },
-    {
-     "kind": "dining-table",
-     "x": 8,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 2
     }
    ]
   },
@@ -25522,18 +25489,13 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookshelf",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
      "kind": "television",
-     "x": 5,
+     "x": 3,
      "y": 0
     },
     {
@@ -25542,8 +25504,13 @@
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "tall-drawers",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "kind": "rug",
+     "x": 3,
      "y": 4
     },
     {
@@ -25578,39 +25545,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "single-bed",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
-     "x": 5,
+     "kind": "tall-drawers",
+     "x": 3,
      "y": 0
     },
     {
      "kind": "window",
-     "x": 6,
+     "x": 5,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "bookshelf",
+     "x": 9,
+     "y": 0
+    },
+    {
+     "kind": "computer-desk",
+     "x": 10,
      "y": 4
+    },
+    {
+     "kind": "small-rug",
+     "x": 6,
+     "y": 5
     },
     {
      "kind": "potted-plant",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -25634,18 +25601,13 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookshelf",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
      "kind": "television",
-     "x": 5,
+     "x": 3,
      "y": 0
     },
     {
@@ -25654,8 +25616,13 @@
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "tall-drawers",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "kind": "rug",
+     "x": 3,
      "y": 4
     },
     {
@@ -25674,7 +25641,7 @@
    "id": "quarter-the-harbour-office",
    "name": "The Harbour Office",
    "kind": "inside",
-   "style": "house",
+   "style": "lab",
    "width": 12,
    "height": 9,
    "ground": [
@@ -25690,37 +25657,32 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookcase",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
+     "kind": "shelves-books",
      "x": 6,
      "y": 0
     },
     {
-     "kind": "dining-table",
+     "kind": "computers",
+     "x": 8,
+     "y": 2
+    },
+    {
+     "kind": "table",
      "x": 4,
      "y": 4
     },
     {
-     "kind": "potted-plant",
+     "kind": "plant",
      "x": 0,
      "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "plant",
      "x": 11,
      "y": 6
     }
@@ -25746,39 +25708,39 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "single-bed",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
-     "x": 5,
+     "kind": "tall-drawers",
+     "x": 3,
      "y": 0
     },
     {
      "kind": "window",
-     "x": 6,
+     "x": 5,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "bookshelf",
+     "x": 9,
+     "y": 0
+    },
+    {
+     "kind": "computer-desk",
+     "x": 10,
      "y": 4
+    },
+    {
+     "kind": "small-rug",
+     "x": 6,
+     "y": 5
     },
     {
      "kind": "potted-plant",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -25786,7 +25748,7 @@
    "id": "quarter-the-sand-store",
    "name": "The Sand Store",
    "kind": "inside",
-   "style": "house",
+   "style": "warehouse",
    "width": 12,
    "height": 9,
    "ground": [
@@ -25802,39 +25764,44 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "big-crate",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
+     "kind": "tall-box",
      "x": 2,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
+     "kind": "boxes",
+     "x": 3,
+     "y": 2
     },
     {
-     "kind": "window",
+     "kind": "big-crate",
      "x": 6,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "dining-table",
+     "kind": "boxes",
+     "x": 8,
+     "y": 2
+    },
+    {
+     "kind": "big-crate",
+     "x": 10,
+     "y": 2
+    },
+    {
+     "kind": "box",
      "x": 4,
-     "y": 4
+     "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "tall-box",
      "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 6
+     "y": 7
     }
    ]
   },
@@ -25858,54 +25825,34 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
-     "x": 0,
-     "y": 1
+     "kind": "tall-drawers",
+     "x": 6,
+     "y": 0
     },
     {
      "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "notice",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
      "x": 7,
      "y": 0
     },
     {
-     "kind": "tall-drawers",
+     "kind": "kitchen-sink",
      "x": 10,
-     "y": 0
+     "y": 1
+    },
+    {
+     "kind": "gate-long-counter",
+     "x": 3,
+     "y": 4
     },
     {
      "kind": "dining-table",
      "x": 1,
-     "y": 3
+     "y": 6
     },
     {
      "kind": "dining-table",
      "x": 7,
-     "y": 3
-    },
-    {
-     "kind": "dining-table",
-     "x": 1,
      "y": 6
-    },
-    {
-     "kind": "dining-table",
-     "x": 8,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
-     "x": 11,
-     "y": 2
     }
    ]
   },
@@ -25913,7 +25860,7 @@
    "id": "quarter-the-warden-s-post",
    "name": "The Warden’s Post",
    "kind": "inside",
-   "style": "house",
+   "style": "gatehouse",
    "width": 12,
    "height": 9,
    "ground": [
@@ -25929,38 +25876,43 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
-     "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
+     "kind": "gate-window",
+     "x": 1,
      "y": 0
     },
     {
-     "kind": "television",
+     "kind": "gate-window",
      "x": 5,
      "y": 0
     },
     {
-     "kind": "window",
-     "x": 6,
+     "kind": "gate-window",
+     "x": 9,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
-     "y": 4
+     "kind": "gate-plant",
+     "x": 0,
+     "y": 2
     },
     {
-     "kind": "potted-plant",
-     "x": 0,
+     "kind": "gate-plant",
+     "x": 11,
+     "y": 2
+    },
+    {
+     "kind": "gate-chair",
+     "x": 7,
      "y": 6
     },
     {
-     "kind": "potted-plant",
-     "x": 11,
+     "kind": "gate-table",
+     "x": 8,
+     "y": 6
+    },
+    {
+     "kind": "gate-chair-east",
+     "x": 10,
      "y": 6
     }
    ]
@@ -26123,7 +26075,7 @@
    "id": "cove-the-revenue-house",
    "name": "The Revenue House",
    "kind": "inside",
-   "style": "house",
+   "style": "lab",
    "width": 12,
    "height": 9,
    "ground": [
@@ -26139,39 +26091,24 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "shelves-books",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
-     "kind": "television",
-     "x": 5,
-     "y": 0
-    },
-    {
-     "kind": "window",
+     "kind": "shelves-empty",
      "x": 6,
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
-     "y": 4
-    },
-    {
-     "kind": "potted-plant",
-     "x": 0,
+     "kind": "table",
+     "x": 6,
      "y": 6
     },
     {
-     "kind": "potted-plant",
+     "kind": "plant-pot",
      "x": 11,
-     "y": 6
+     "y": 2
     }
    ]
   },
@@ -26195,18 +26132,13 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bookshelf",
      "x": 0,
-     "y": 1
-    },
-    {
-     "kind": "cupboard",
-     "x": 2,
      "y": 0
     },
     {
      "kind": "television",
-     "x": 5,
+     "x": 3,
      "y": 0
     },
     {
@@ -26215,8 +26147,13 @@
      "y": 0
     },
     {
-     "kind": "dining-table",
-     "x": 4,
+     "kind": "tall-drawers",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "kind": "rug",
+     "x": 3,
      "y": 4
     },
     {
@@ -26249,24 +26186,34 @@
    ],
    "buildings": [
     {
-     "kind": "boxes",
+     "kind": "big-crate",
      "x": 0,
      "y": 2
     },
     {
-     "kind": "workbench",
-     "x": 3,
+     "kind": "big-crate",
+     "x": 2,
      "y": 2
     },
     {
-     "kind": "stool",
+     "kind": "boxes",
+     "x": 4,
+     "y": 2
+    },
+    {
+     "kind": "tall-box",
      "x": 5,
-     "y": 3
+     "y": 2
     },
     {
      "kind": "big-crate",
      "x": 7,
      "y": 2
+    },
+    {
+     "kind": "box",
+     "x": 0,
+     "y": 4
     },
     {
      "kind": "tall-box",
@@ -26421,29 +26368,24 @@
    ],
    "buildings": [
     {
-     "kind": "boxes",
+     "kind": "bunk",
      "x": 0,
      "y": 2
     },
     {
-     "kind": "workbench",
+     "kind": "sofa",
      "x": 3,
      "y": 2
     },
     {
-     "kind": "stool",
+     "kind": "telephone",
      "x": 5,
-     "y": 3
+     "y": 0
     },
     {
-     "kind": "big-crate",
+     "kind": "bunk",
      "x": 7,
      "y": 2
-    },
-    {
-     "kind": "tall-box",
-     "x": 8,
-     "y": 4
     }
    ]
   },
@@ -26905,7 +26847,7 @@
    "id": "chapel-the-drovers-bothy",
    "name": "The Drovers' Bothy",
    "kind": "inside",
-   "style": "house",
+   "style": "cottage",
    "width": 12,
    "height": 9,
    "ground": [
@@ -26921,39 +26863,34 @@
    ],
    "buildings": [
     {
-     "kind": "kitchen-sink",
+     "kind": "bed",
      "x": 0,
-     "y": 1
+     "y": 2
     },
     {
-     "kind": "cupboard",
-     "x": 2,
-     "y": 0
-    },
-    {
-     "kind": "television",
+     "kind": "wooden-box",
      "x": 5,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "window",
+     "kind": "wooden-box",
      "x": 6,
-     "y": 0
+     "y": 2
     },
     {
-     "kind": "dining-table",
-     "x": 4,
-     "y": 4
+     "kind": "books",
+     "x": 7,
+     "y": 2
     },
     {
-     "kind": "potted-plant",
-     "x": 0,
-     "y": 6
-    },
-    {
-     "kind": "potted-plant",
+     "kind": "drawers",
      "x": 11,
-     "y": 6
+     "y": 2
+    },
+    {
+     "kind": "desk",
+     "x": 8,
+     "y": 5
     }
    ]
   },
@@ -27322,7 +27259,7 @@
     },
     {
      "area": "moor-the-clerk-s-house",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27339,7 +27276,7 @@
     },
     {
      "area": "moor-shepherd-s-cottage",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27535,7 +27472,7 @@
     },
     {
      "area": "peaks-the-kettle-room",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27552,7 +27489,7 @@
     },
     {
      "area": "peaks-mrs-gantry-s-shop",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27586,7 +27523,7 @@
     },
     {
      "area": "pines-old-wren-s",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27603,7 +27540,7 @@
     },
     {
      "area": "pines-the-tappers-lean-to",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27637,7 +27574,7 @@
     },
     {
      "area": "crossing-the-toll-house",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27739,7 +27676,7 @@
     },
     {
      "area": "tanglewood-the-drying-hut",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27756,7 +27693,7 @@
     },
     {
      "area": "tanglewood-the-bug-club",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27773,7 +27710,7 @@
     },
     {
      "area": "tanglewood-the-map-room",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27830,7 +27767,7 @@
     },
     {
      "area": "reedmere-mrs-pike-s",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27847,7 +27784,7 @@
     },
     {
      "area": "reedmere-the-net-loft",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -27932,7 +27869,7 @@
     },
     {
      "area": "strand-skipper-s-loft",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28000,7 +27937,7 @@
     },
     {
      "area": "orchard-the-barn",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28161,7 +28098,7 @@
     },
     {
      "area": "station-the-union-hall",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28178,7 +28115,7 @@
     },
     {
      "area": "safari-the-rest-house",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28195,8 +28132,8 @@
     },
     {
      "area": "safari-the-property-office",
-     "x": 4,
-     "y": 6,
+     "x": 6,
+     "y": 8,
      "toward": "down",
      "look": "mat"
     }
@@ -28246,7 +28183,7 @@
     },
     {
      "area": "quarter-mr-ledger-s",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28263,7 +28200,7 @@
     },
     {
      "area": "quarter-mrs-tide-s",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28280,7 +28217,7 @@
     },
     {
      "area": "quarter-the-tide-house",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28297,7 +28234,7 @@
     },
     {
      "area": "quarter-the-harbour-office",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28314,7 +28251,7 @@
     },
     {
      "area": "quarter-grandad-finch-s",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28331,7 +28268,7 @@
     },
     {
      "area": "quarter-the-sand-store",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28365,7 +28302,7 @@
     },
     {
      "area": "quarter-the-warden-s-post",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28433,7 +28370,7 @@
     },
     {
      "area": "cove-the-revenue-house",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28450,7 +28387,7 @@
     },
     {
      "area": "cove-aunt-lizzie-s",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"
@@ -28571,7 +28508,7 @@
     },
     {
      "area": "chapel-the-drovers-bothy",
-     "x": 3,
+     "x": 6,
      "y": 8,
      "toward": "down",
      "look": "mat"

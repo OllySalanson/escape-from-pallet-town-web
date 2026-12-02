@@ -30,7 +30,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
-import { withInside, type InsideExtras } from './insides';
+import { STORE_ROOM, type InsideExtras, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 /**
@@ -464,7 +464,7 @@ function withInsides(file: MapFile): MapFile {
   inside('grey-house', 12, 13, 'Ott’s Cottage', [
     { x: 2, y: 3, name: 'Mrs Ott', look: 'old-woman', facing: 'down', lines: ['He told you about the snow, did he.', 'There was no snow.'] },
   ]);
-  inside('shed', 20, 54, 'The Woodshed', [], { itemSpots: [{ x: 7, y: 5 }] });
+  inside('shed', 20, 54, 'The Woodshed', [], { room: STORE_ROOM, itemSpots: [{ x: 7, y: 5 }] });
   return next;
 }
 
