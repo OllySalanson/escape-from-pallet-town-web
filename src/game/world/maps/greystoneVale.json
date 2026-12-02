@@ -13658,8 +13658,8 @@
    ]
   },
   {
-   "x": 6,
-   "y": 4,
+   "x": 5,
+   "y": 2,
    "name": "Waiting Climber",
    "look": "hiker",
    "facing": "down",
@@ -14158,8 +14158,8 @@
    ]
   },
   {
-   "x": 3,
-   "y": 4,
+   "x": 6,
+   "y": 7,
    "name": "Orchid Keeper",
    "look": "beauty",
    "facing": "down",

@@ -263,9 +263,11 @@ export function lostGarden(): MapcraftResult {
       links: [fallsMouthLink('garden', GARDEN_MOUTH)],
     },
   });
-  // The glasshouse, still warm, and somebody still in it.
+  // The glasshouse, still warm, and somebody still in it: out on the open
+  // floor, not in the aisle between the pots, where she was the only way into
+  // the corner behind her (`mapStructure.testkit.ts`).
   const opened = withInside(file, 'garden', 'green-house', 30, 27, 'The Glasshouse', [
-    { x: 3, y: 4, name: 'Orchid Keeper', look: 'beauty', facing: 'down', lines: ['The orchids are the station master\'s. They have outlived him, and the roof, and two of the walls.', 'Do not touch the big one. It is not an orchid. We do not know what it is.'] },
+    { x: 6, y: 7, name: 'Orchid Keeper', look: 'beauty', facing: 'down', lines: ['The orchids are the station master\'s. They have outlived him, and the roof, and two of the walls.', 'Do not touch the big one. It is not an orchid. We do not know what it is.'] },
   ], { room: GLASSHOUSE_ROOM });
   return { file: opened, notes: p.notes, limits: planLimits(GREYSTONE_VALE) };
 }
