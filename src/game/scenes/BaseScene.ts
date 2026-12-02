@@ -155,7 +155,7 @@ import type { SceneDescription } from '../dev/testDescribe';
 import { describeBag, describeTeam, inView, tileOf, viewTiles } from '../dev/describeParts';
 import { doorStatusLine } from '../base/doorStatus';
 import { mapTooltipsOn } from '../settings/mapTooltips';
-import { GYM_GUIDE_REEL_QUESTION, gymGuideHasStakesNews, gymGuideHonourNews, gymGuideLines } from '../base/gymGuide';
+import { GYM_GUIDE_REEL_QUESTION, gymGuideHonourNews, gymGuideLines, gymGuideWatches, raidToWelcome } from '../base/gymGuide';
 import { ARENA_INTRO_ENDS_ON, ARENA_INTRO_SHOWN, arenaIntroViewing } from '../cutscene/arenaIntro';
 import { BASE_SHEET_SOURCE } from '../base/baseSheet';
 import { BASE_PIECES } from '../base/generated/basePieces';
@@ -401,7 +401,7 @@ import { roomPosterPicture } from '../base/roomPosters';
 import { goodsOnShelves } from '../base/billGoods';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '../hub/pokedex';
-import { boardLines } from '../base/labBoard';
+import { boardReading } from '../base/labBoard';
 import { friendRoom, friendRoomsOffered } from '../raidRoom/friendRoom';
 import { abandonedRaidLines, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
@@ -648,7 +648,7 @@ const CAPTAIN_ID = 'ss-anne-captain';
 let spyglassLooks = 0;
 /** The angler on the cove's jetty, who lends his rod (`base/harbourFishing.ts`). */
 const ANGLER_ID = 'cove-angler';
-/** The Gym Guide at the Raid Arena's door, who says the day's work (`base/gymGuide.ts`). */
+/** The Gym Guide at the Raid Arena's door, who has a word on the raid just had (`base/gymGuide.ts`). */
 const GYM_GUIDE_ID = 'gym-guide';
 /** The Safari Warden above THE COVE, who can be understood once his GOLD TEETH are back (`hub/errands.ts`). */
 const WARDEN_ID = 'safari-warden';
@@ -1337,7 +1337,7 @@ export class BaseScene extends Phaser.Scene {
               .map((thing) => ({ name: thing.name, tile: tileOf(thing.tiles[0]), ...this.usedFrom(thing) }))
           : [],
         // The harbour's own people and Pokémon out of doors: the SAILOR, the
-        // GYM GUIDE and the rest give errands and the chart's leads, and the AI
+        // GYM GUIDE and the rest give errands, leads and news, and the AI
         // playtester could not see a single one of them (scenario loop, 23 Nov 2026).
         // In a room: its keeper and people, and the hall's rival and gym leaders.
         people: room
@@ -2119,6 +2119,7 @@ export class BaseScene extends Phaser.Scene {
         this.knockScreen !== null ||
         this.favoursScreen !== null,
       (tile) => this.someoneElseOn(tile),
+      this.guideWatching(),
     );
     this.placeHarbourMarks();
     // Seated last, against this frame's figures: seated before the partner's
@@ -7411,6 +7412,11 @@ export class BaseScene extends Phaser.Scene {
       // Somebody standing at the rail is spoken to before the rail is looked
       // over: Oak beside the runner answered with the jump's question.
       if (thing?.lines && this.place.room?.people?.some((person) => sameTile(person.tile, target))) {
+        // Oak waiting at the rail says his line, then reads his board out as it stands.
+        if (thing.reads === 'board') {
+          this.readTheBoard([target], thing.lines);
+          return;
+        }
         this.say(thing.lines, [target]);
         return;
       }
@@ -7565,23 +7571,19 @@ export class BaseScene extends Phaser.Scene {
     if (local?.id === GYM_GUIDE_ID) {
       this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
       const lines = gymGuideLines(this.savedGame.raidProgress);
-      // Said once he opens his mouth, read to the end or not, as first words
-      // are: from here on the board deals survey jobs, and his "!" goes.
-      if (gymGuideHasStakesNews(this.savedGame.raidProgress)) {
-        this.hearFirstWords('stakes');
-      }
-      // And a new gym honour, noticed once (`look/gymHonours.ts`).
+      // A new gym honour, noticed once (`look/gymHonours.ts`), said in place of
+      // his word on the raid, as first words are: once he opens his mouth.
       const noticed = gymGuideHonourNews(this.savedGame.raidProgress);
       if (noticed) {
         this.hearFirstWords(noticed);
       }
-      // His "!" goes once he has nothing left to tell: a second honour keeps it up.
-      const told = (): void => {
-        if (!gymGuideHasStakesNews(this.savedGame.raidProgress) && gymGuideHonourNews(this.savedGame.raidProgress) === undefined) {
-          this.clearHarbourMark(GYM_GUIDE_ID);
-        }
-      };
-      this.say(lines, [target], () => this.offerTheReel(), told);
+      // And he has had his word on the raid: he stops watching the player go
+      // by until the next one, and says the same again if asked.
+      const raid = raidToWelcome(this.savedGame.raidProgress);
+      if (raid) {
+        this.welcomeHome(raid.at);
+      }
+      this.say(lines, [target], () => this.offerTheReel());
       return;
     }
     if (local?.id === PORTER_ID) {
@@ -9568,10 +9570,17 @@ export class BaseScene extends Phaser.Scene {
    * The cork board, a notice a line (`base/labBoard.ts`): read off the wall, or
    * read out by Oak from the mat with whatever news he has first.
    */
-  private readTheBoard(about: readonly GridPosition[]): void {
+  private readTheBoard(about: readonly GridPosition[], lead: readonly string[] = []): void {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
-    this.say(boardLines(this.savedGame), about);
+    // Oak says what a survey stake is the first time his board pins one up,
+    // which it holds back until he has: heard once the box opens, as first
+    // words are (`labBoard.ts`, `boardReading`).
+    const reading = boardReading(this.savedGame);
+    if (reading.explainsStakes) {
+      this.hearFirstWords('stakes');
+    }
+    this.say([...lead, ...reading.lines], about);
   }
 
   /**
@@ -10101,14 +10110,12 @@ export class BaseScene extends Phaser.Scene {
    * about a favour, and over the porter while he has the bottle on THE BEACH
    * to tell of (`porterHasNews`), so a player walking the yard can see who
    * wants a word from across it. It walks their beat with them
-   * (`placeHarbourMarks`).
+   * (`placeHarbourMarks`). Never over the Gym Guide: he turns to watch the
+   * player instead (`guideWatching`).
    */
   private markHarbourGivers(life: readonly HarbourFigure[]): void {
     for (const figure of life) {
-      const news =
-        (figure.id === PORTER_ID && porterHasNews(this.beachBottle.length > 0, this.raidsGoneOn())) ||
-        (figure.id === GYM_GUIDE_ID &&
-          (gymGuideHasStakesNews(this.savedGame.raidProgress) || gymGuideHonourNews(this.savedGame.raidProgress) !== undefined));
+      const news = figure.id === PORTER_ID && porterHasNews(this.beachBottle.length > 0, this.raidsGoneOn());
       if (figure.kind !== 'person') {
         continue;
       }
@@ -10263,6 +10270,26 @@ export class BaseScene extends Phaser.Scene {
       ...this.savedGame,
       raidProgress: { ...raidProgress, firstWordsHeard: [...(raidProgress.firstWordsHeard ?? []), id] },
     };
+  }
+
+  /**
+   * Writes down that the Gym Guide has had his word on the raid logged at
+   * `at`, in storage and in this scene's copy of the game, so he stops
+   * watching the player go by (`gymGuideWatches`).
+   */
+  private welcomeHome(at: string): void {
+    this.saveManager.welcomeHome(at);
+    this.savedGame = { ...this.savedGame, raidProgress: { ...this.savedGame.raidProgress, welcomedHomeFrom: at } };
+  }
+
+  /**
+   * Who of the harbour's people is watching the player this frame, and where
+   * the player stands: the Gym Guide, while he has a word on a raid he has not
+   * yet had, or a gym honour he has not yet seen (`gymGuideWatches`). It is
+   * the one sign he has something to say, since he wears no "!".
+   */
+  private guideWatching(): { readonly id: string; readonly tile: GridPosition } | undefined {
+    return gymGuideWatches(this.savedGame.raidProgress) ? { id: GYM_GUIDE_ID, tile: this.currentTile } : undefined;
   }
 
   /** The Gym Guide closes the trailer, so he is who runs it again, once it has been seen. */

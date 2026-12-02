@@ -37,3 +37,7 @@ node tools/playtest/firstJob.mjs <url>?testmode=pixels <out> --port=<cdp>
 It loads `src/game/save/realSave.newcomer.fixture.json`, talks to the Gym Guide
 twice with a picture of every box, then opens the rim in THE RAID ARENA's hall.
 On `main` it fails six checks; here it passes them all.
+
+Later the same day the Gym Guide stopped reading the board out at all, and has
+one line on the raid just had instead (`docs/screens/door-man/`), so
+`firstJob.mjs` now checks the rim alone.

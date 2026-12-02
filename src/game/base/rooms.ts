@@ -96,7 +96,7 @@ import {
   type CabinetLayout,
 } from './cabinet';
 import { wallMapNote } from './wallMap';
-import { boardLines, boardNote } from './labBoard';
+import { boardNote } from './labBoard';
 import { cloudBanksLifted, hasLifted } from './harbourCloud';
 import { chartTableFacts, chartTableLines, chartTableNote } from '../treasure/chartTable';
 import { getItemById } from '../items';
@@ -647,7 +647,8 @@ export interface RoomThing {
   readonly book?: string;
   /**
    * It is read in the dialogue box, a notice a line, with what its notices are
-   * worked out when it is read: Oak's cork board (`base/labBoard.ts`).
+   * worked out when it is read: Oak's cork board (`base/labBoard.ts`). Oak
+   * waiting at THE RAID ARENA's rail reads it out after his `lines`.
    */
   readonly reads?: 'board';
   /**
@@ -2671,14 +2672,20 @@ function oakAtTheRailOf(
   // Nobody can jump: Joy first, whatever else is open.
   const kept = game.stash.listPokemon();
   const allFainted = kept.length > 0 && kept.every((stored) => stored.pokemon.isFainted);
+  // His board is read as he is spoken to, so it is the board as it stands then:
+  // the first survey job it pins up comes with his words on the stakes, once
+  // (`labBoard.ts`, `boardReading`).
+  const readsBoard = !allFainted && !open && raidsDeployed(game.raidProgress) > 0;
   const lines = allFainted
     ? [OAK_SEE_JOY]
     : open
       ? [oakRemindsOf(open.errand, game.stash.itemCount(open.errand.itemId) > 0)]
-      : raidsDeployed(game.raidProgress) === 0
-        ? [OAK_OVER_YOU_GO]
-        : [OAK_WAITS_FOR_HIS_LAB, ...boardLines(game)];
-  const oak: readonly RoomThing[] = choosing ? [] : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines, quiet: true }];
+      : readsBoard
+        ? [OAK_WAITS_FOR_HIS_LAB]
+        : [OAK_OVER_YOU_GO];
+  const oak: readonly RoomThing[] = choosing
+    ? []
+    : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines, ...(readsBoard ? { reads: 'board' as const } : {}), quiet: true }];
   return {
     things: [...oak, ...balls.map((starter): RoomThing => {
       if (!choosing) {

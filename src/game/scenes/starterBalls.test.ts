@@ -15,7 +15,6 @@ vi.mock('phaser', () => ({
 }));
 
 import { firstMissionLine } from '../base/bankMissions';
-import { boardLines } from '../base/labBoard';
 import {
   ballAt,
   ballsLeftFor,
@@ -159,12 +158,17 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(waiting.sprites).toHaveLength(1);
     expect(waiting.people).toEqual(rail.people);
     const raided = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
-    const read = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines ?? [];
-    expect(read[0]).toBe(OAK_WAITS_FOR_HIS_LAB);
-    expect(read.slice(1)).toEqual(boardLines(raided));
+    const oak = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK');
+    expect(oak?.lines).toEqual([OAK_WAITS_FOR_HIS_LAB]);
+    // Read out as he is spoken to, so it is his board as it stands then, and
+    // the first survey job it pins up comes with his words on the stakes, once
+    // (`BaseScene.readTheBoard`, `labBoard.ts`'s `boardReading`).
+    expect(oak?.reads).toBe('board');
     // Everybody fainted: Joy, before any errand (fresh-player playtest, 2 Dec 2026).
     for (const stored of raided.stash.listPokemon()) stored.pokemon.currentHp = 0;
-    expect(buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_SEE_JOY]);
+    const toJoy = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK');
+    expect(toJoy?.lines).toEqual([OAK_SEE_JOY]);
+    expect(toJoy).not.toHaveProperty('reads');
     for (const stored of raided.stash.listPokemon()) stored.pokemon.currentHp = stored.pokemon.maxHp;
     // While a mission is open he reminds them of it instead, in one line (the
     // captain, 1 Dec 2026: "my mind wandered and I've forgotten what to do").

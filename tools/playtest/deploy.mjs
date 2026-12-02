@@ -137,6 +137,16 @@ export async function walkIntoBase(page, door, options = {}) {
       await settle(settleMs);
       continue;
     }
+    // Words said on arriving are read through, as a player reads them: BLUE
+    // reading the raid the pit has just played back, the first time a save
+    // comes home (`BaseScene.afterTheReplay`), stood the walk under them
+    // pressing arrows until it gave up - `raid.mjs` failed on every new save
+    // with "never saw the oaks-lab" (2 Dec 2026).
+    if (await page.evaluate(`Boolean(${GAME}.scene.getScene('base')?.dialogBox?.visible)`)) {
+      await press('Space');
+      await settle(settleMs);
+      continue;
+    }
     const move = await page.evaluate(
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b || !b.sys.isActive() || !b.ready || b.leaving) return { wait: true };
         const room = b.room;

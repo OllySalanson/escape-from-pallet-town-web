@@ -163,7 +163,7 @@ import { readHomeLayout, type Placement } from '../home/arrangement';
 import { betterMedal, courseById, type RaceMedal, type RaceRecord } from '../world/races';
 import { readTrail, type RaceTrail } from '../world/raceGhost';
 import { saveWritten } from './keepSavesSafe';
-import { closeRaidLog, raidLogStart, readRaidLog, withRaidLogged, type RaidLogEnding, type RaidLogEntry, type RaidLogStart } from '../run/raidLog';
+import { closeRaidLog, raidLogStart, readRaidLog, withRaidLogged, type RaidLogEnding, type RaidLogEntry, type RaidLogStart, type RaidTale } from '../run/raidLog';
 
 export const SAVE_KEY = 'escape-from-pallet-town.save.v1';
 /** Beside a slot's save: how far its raid in flight has got (`writeRaidResume`). */
@@ -377,6 +377,13 @@ export interface RaidProgress {
   readonly raidMemory?: RaidMemory;
   /** The last thirty raids: who and what went, came home and was lost (`run/raidLog.ts`). Absent is none. */
   readonly raidLog?: readonly RaidLogEntry[];
+  /**
+   * The raid the Gym Guide at THE RAID ARENA's door has talked to the player
+   * about, by its log entry's `at` (`base/gymGuide.ts`): until a newer raid is
+   * logged he has nothing new to say, and stops turning to watch the player go
+   * by. Absent is none talked about.
+   */
+  readonly welcomedHomeFrom?: string;
   /**
    * The first words already said (`../hub/firstWords`): Professor Oak and Nurse
    * Joy speak a few lines the first time each of their screens opens, once per
@@ -888,11 +895,12 @@ function withRaidEnded(
   settled: Stash,
   ending: RaidLogEnding,
   elapsedMs?: number,
+  tale?: RaidTale,
 ): RaidProgress {
   if (start === null) {
     return progress;
   }
-  const raidLog = withRaidLogged(progress.raidLog, closeRaidLog(start, settled, ending, new Date(), elapsedMs));
+  const raidLog = withRaidLogged(progress.raidLog, closeRaidLog(start, settled, ending, new Date(), elapsedMs, tale));
   return raidLog === undefined ? progress : { ...progress, raidLog };
 }
 
@@ -1378,7 +1386,7 @@ export class SaveManager {
    * callers with nothing to settle (tests, and any future reward-only banking)
    * stay honest rather than passing an invented one.
    */
-  public bankRun(result: RunResult, settlement?: RaidSettlement, elapsedMs?: number, raidId?: string): boolean {
+  public bankRun(result: RunResult, settlement?: RaidSettlement, elapsedMs?: number, raidId?: string, tale?: RaidTale): boolean {
     const loaded = this.load();
     if (!loaded || !endsRaidInFlight(loaded, raidId)) {
       return false;
@@ -1388,7 +1396,7 @@ export class SaveManager {
 
     applySettlement(game.stash, settlement);
     game.stash.bankRun(result);
-    const raidProgress = withRaidEnded(game.raidProgress, start, game.stash, 'out', elapsedMs);
+    const raidProgress = withRaidEnded(game.raidProgress, start, game.stash, 'out', elapsedMs, tale);
     // The raid this debt paid for has now resolved, so it is settled. Charging
     // on resolution rather than on deployment is what stops a player healing,
     // deploying into the shortened raid and reloading the page to shed the bill.
@@ -1413,6 +1421,8 @@ export class SaveManager {
     settlement?: RaidSettlement,
     elapsedMs?: number,
     raidId?: string,
+    /** How the raid ended, as only the raid could say, for the raid log (`run/raidLog.ts`). */
+    tale?: RaidTale,
   ): { readonly saved: boolean; readonly granted: boolean } {
     const loaded = this.load();
     if (!loaded || !endsRaidInFlight(loaded, raidId)) {
@@ -1421,7 +1431,7 @@ export class SaveManager {
     const start = raidLogStart(loaded.raidInFlight, loaded.stash);
     const game = withGiftsAndHoardsBanked(loaded, result);
     // Written last of all, so a contract's reward is logged as come home with the raid.
-    const logged = (progress: RaidProgress): RaidProgress => withRaidEnded(progress, start, game.stash, 'out', elapsedMs);
+    const logged = (progress: RaidProgress): RaidProgress => withRaidEnded(progress, start, game.stash, 'out', elapsedMs, tale);
 
     applySettlement(game.stash, settlement);
     game.stash.bankRun(result);
@@ -1764,6 +1774,19 @@ export class SaveManager {
     }
     this.save({ ...game, raidProgress: { ...game.raidProgress, firstWordsHeard: [...heard, id] } });
     return true;
+  }
+
+  /**
+   * Writes down that the Gym Guide has talked about the raid logged at `at`
+   * (`base/gymGuide.ts`), so he stops watching the player go by until the next
+   * one. Loads first, as every write from the harbour does.
+   */
+  public welcomeHome(at: string): boolean {
+    const game = this.load();
+    if (!game || game.raidProgress.welcomedHomeFrom === at) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, welcomedHomeFrom: at } });
   }
 
   /**
@@ -3288,6 +3311,8 @@ export class SaveManager {
     elapsedMs?: number,
     /** What the raid had found, left where the player fell for the next raid (`run/lostHaul.ts`). */
     lostHaul?: LostHaul,
+    /** How the raid ended, as only the raid could say - who won the fight - for the raid log (`run/raidLog.ts`). */
+    tale?: RaidTale,
   ): { readonly saved: boolean; readonly restocked: readonly { readonly itemId: string; readonly quantity: number }[] } {
     const game = this.load();
     if (!game || !endsRaidInFlight(game, raidId)) {
@@ -3321,7 +3346,7 @@ export class SaveManager {
       game.stash.removeItem(packItemId, 1);
     }
     const afterLoss = game.stash.listItems();
-    const raidProgress = withLostHaul(withRaidEnded(game.raidProgress, start, game.stash, ending, elapsedMs), lostHaul);
+    const raidProgress = withLostHaul(withRaidEnded(game.raidProgress, start, game.stash, ending, elapsedMs, tale), lostHaul);
     // A wipe must never hand the player back a run they cannot attempt: a fresh
     // starter when none survived, and whatever the kit is short of either way,
     // including when the secure slot saved a Pokemon but no items. It is the
@@ -3744,6 +3769,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(Array.isArray(value.gymsMet) ? { gymsMet: uniqueStrings(value.gymsMet).filter((id) => gymOf(id) !== undefined) } : {}),
     ...(value.raidMemory === undefined ? {} : { raidMemory: readRaidMemory(value.raidMemory) }),
     ...(readRaidLog(value.raidLog) === undefined ? {} : { raidLog: readRaidLog(value.raidLog) }),
+    ...(typeof value.welcomedHomeFrom === 'string' ? { welcomedHomeFrom: value.welcomedHomeFrom } : {}),
     ...(Array.isArray(value.firstWordsHeard)
       ? { firstWordsHeard: uniqueStrings(value.firstWordsHeard).filter(isFirstWordsId) }
       : {}),

@@ -1,82 +1,199 @@
-import { buildContractBoard } from '../hub/contractBoard';
-import type { ErrandProgress } from '../hub/errands';
-import { boardContracts, secondStandingJob, standingJobFits } from '../objectives/standingBoard';
-import { RAID_DURATION_MS } from '../run/raidClock';
 import { FIRST_WORDS, hasHeard, type FirstWordsId } from '../hub/firstWords';
 import { honoursWorn, type HonourId } from '../look/gymHonours';
-import type { StandingBoardProgress } from '../objectives/standingBoard';
-import type { RaidContract } from '../objectives/contracts';
-import { nextGym } from '../world/valeQuarters';
+import { getSpeciesById } from '../pokemon/species';
+import { formatElapsedClock } from '../run/raidClock';
+import type { RaidLogEntry } from '../run/raidLog';
+import { landingPlace, runInsertion } from '../run/runGeneration';
+import { CLOSE_CALL_CLOCK_MS } from '../world/raidMemory';
+import { isWorldMapId, worldMapName } from '../worldMap';
 
 /**
- * What the Gym Guide at the Raid Arena's door says: the day's work, in his own
- * words, a box a line.
+ * What the Gym Guide at THE RAID ARENA's door says: one line about the raid
+ * the player has just come home from, read off the raid itself.
  *
- * Every raid starts through that door, so he is the one person a player passes
- * on the way out, and what they are going out for is the thing worth hearing
- * there. The contract board is work from nobody, read off a list in Oak's Lab;
- * here somebody says it - the job on the board that fits one raid, and what
- * it pays, in one line, then the next gym - in the ordinary dialogue box, as
- * the captain asked a quest to be ("a normal Pokémon chat"). It is
- * said, never offered: a contract is taken by choosing where to drop in, and
- * nothing here changes what the board asks or pays (`contractBoard.ts` is the
- * one source of every word about a contract).
+ * He was the board read aloud - the day's job, what it paid, then the next gym
+ * and a tip - and the captain found he "basically reminds you of your mission
+ * and it just doesn't work very well" (1 Dec 2026). Then he was offered a job
+ * of his own, a bookie, an announcer or BLUE's corner man, and the captain
+ * wanted none of them: "he can just be pretty simple, he doesn't need this
+ * whole backstory" (2 Dec 2026). He picked WELCOME HOME
+ * (`docs/screens/door-man/`): FireRed's Gym Guide cheering a badge, and Hades'
+ * Hypnos with a word on every death, kept to one box.
  *
- * Phaser-free, so `gymGuide.test.ts` holds the words to the board and the
- * favours they describe.
+ * So every raid gets its own line, and every line names one real thing from
+ * that raid - the clock, the catch, the one who beat you, the place - never
+ * "nice raid". It is the same line until the next raid, as a FireRed
+ * townsperson says the same thing twice. Nothing about jobs or gyms: the board
+ * is Oak's, and the gym's level is on its door.
+ *
+ * He wears no "!" (the captain, 1 Dec 2026: "with the guys that reveal the
+ * map, they shouldn't have the exclamation mark or any indication"). The one
+ * hint that he has something to say is that he turns and watches the player go
+ * by (`gymGuideWatches`, `BaseScene`), until they have talked to him.
+ *
+ * Phaser-free, so `gymGuide.test.ts` holds every line he can say to one box.
  */
-/** Asked after his day's work, of anybody who has seen the trailer he closes. */
+
+/** Asked after his word, of anybody who has seen the trailer he closes. */
 export const GYM_GUIDE_REEL_QUESTION = 'WATCH THE REEL AGAIN?';
 
-export function gymGuideLines(
-  progress: StandingBoardProgress &
-    ErrandProgress & { readonly gymsMet?: readonly string[]; readonly firstWordsHeard?: readonly string[]; readonly honoursHidden?: readonly string[] },
-): readonly string[] {
-  // A gym honour he has not seen yet comes first: he cannot help himself.
-  const noticed = gymGuideHonourNews(progress);
-  // Told what a survey stake is, the board deals survey jobs from this line on
-  // (`standingBoard.ts`), so the job he names next is the board as it now stands.
-  const explains = gymGuideHasStakesNews(progress);
-  const told = explains ? { ...progress, firstWordsHeard: [...(progress.firstWordsHeard ?? []), 'stakes'] } : progress;
-  const board = buildContractBoard(told);
-  // A job he names is one a raid can do: he named LINE SURVEY while the rim
-  // said it needed 6:39 of a 5:00 clock (the harbour critic tour, 26 Nov 2026).
-  // And the board's second job is a job too: he said nothing fitted while
-  // the rim had a SEALED DISPATCH that needed 2:58 (the veteran hunt, 2 Dec 2026).
-  const contracts = boardContracts(told);
-  const job = board.rows
-    .flatMap((row): readonly { readonly name: string; readonly reward: string; readonly contract?: RaidContract }[] => {
-      const contract = contracts.find((each) => each.id === row.contractId);
-      const second = contract && secondStandingJob(contract, told);
-      return [
-        { name: row.name, reward: row.reward, contract },
-        ...(second ? [{ name: second.name, reward: second.reward.summary, contract: second }] : []),
-      ];
-    })
-    .find(({ contract }) => !contract || standingJobFits(contract, told, RAID_DURATION_MS));
-  const greeting = explains || noticed ? '' : 'Yo, champ! ';
-  // One line, the job and its pay: he read out the board, every favour in
-  // hand and the gym, seventeen boxes before his question (the critic tour).
-  // The rest is on Oak's board, and a favour is its giver's to remind.
-  const work = job
-    ? [`${greeting}Today's job: ${job.name.toUpperCase()}. It pays ${job.reward.replace(/[.!?]$/, '')}.`]
-    : [`${greeting}Nothing on the board fits one raid today. Raid for what the vale holds!`];
-  // The gym waits for a talk with no news in it: news, the job and the gym
-  // made ten boxes (the veteran hunt, 2 Dec 2026).
-  return [...(noticed ? FIRST_WORDS[noticed].lines : []), ...(explains ? FIRST_WORDS.stakes.lines : []), ...work, ...(noticed || explains ? [] : gymAdvice(told))];
+/**
+ * Said while no raid is written down: before the first, and on a save from
+ * before raids were (26 Nov 2026) until its next. FireRed's guide's greeting,
+ * and that he waits.
+ */
+export const BEFORE_ANY_RAID = "Yo! Champ in the making! I'll be right here when you come back out.";
+
+/** What he reads: the raid log, the raid count, and what he has already seen and said. */
+export interface GymGuideProgress {
+  readonly raidLog?: readonly RaidLogEntry[];
+  readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>>;
+  readonly welcomedHomeFrom?: string;
+  readonly defeatedBosses: readonly string[];
+  readonly honoursHidden?: readonly string[];
+  readonly firstWordsHeard?: readonly string[];
 }
 
 /**
- * Whether the Gym Guide has survey stakes to explain: once a raid has been gone
- * on (a first raid has no job, `hub/firstRaid.ts`) and until he has said it.
- * It is also when he wears the harbour's "!" (`BaseScene.markHarbourGivers`),
- * so the survey jobs it opens are never missed for want of a word with him.
+ * Everything he says when spoken to: a gym honour he has not seen on the player
+ * yet, which he cannot help but notice first and which is that raid's news,
+ * else his line about the last raid.
  */
-export function gymGuideHasStakesNews(progress: {
-  readonly firstWordsHeard?: readonly string[];
-  readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>>;
-}): boolean {
-  return raidsGoneOn(progress) > 0 && !hasHeard(progress.firstWordsHeard, 'stakes');
+export function gymGuideLines(progress: GymGuideProgress): readonly string[] {
+  const noticed = gymGuideHonourNews(progress);
+  return noticed ? FIRST_WORDS[noticed].lines : [welcomeHomeLine(progress)];
+}
+
+/**
+ * The raid he has not yet talked to the player about: the last one logged,
+ * until they have spoken to him since (`SaveManager.welcomeHome`).
+ */
+export function raidToWelcome(progress: GymGuideProgress): RaidLogEntry | undefined {
+  const raid = progress.raidLog?.at(-1);
+  return raid && raid.at !== progress.welcomedHomeFrom ? raid : undefined;
+}
+
+/**
+ * Whether he turns to watch the player go by: while he has a word on a raid
+ * he has not yet had, or a gym honour on them he has not yet seen.
+ */
+export function gymGuideWatches(progress: GymGuideProgress): boolean {
+  return raidToWelcome(progress) !== undefined || gymGuideHonourNews(progress) !== undefined;
+}
+
+/**
+ * His line about the last raid logged, or his greeting before there is one.
+ * The hundredth raid and the first are said as such; after that the ending
+ * decides, and the first thing in it worth telling a friend is what he says.
+ */
+export function welcomeHomeLine(progress: GymGuideProgress): string {
+  const log = progress.raidLog ?? [];
+  const raid = log.at(-1);
+  if (!raid) {
+    return BEFORE_ANY_RAID;
+  }
+  const raids = raidsGoneOn(progress);
+  if (raids === 100) {
+    return "A hundred raids, champ. They'll put you on a statue.";
+  }
+  if (raids === 1) {
+    return raid.ending === 'out' ? 'You came back! First raid, and you came home!' : "First raid, and the vale won? Next one's yours, champ!";
+  }
+  switch (raid.ending) {
+    case 'out':
+      return gotOutLine(raid);
+    case 'fainted':
+      return beatenLine(raid, log.slice(0, -1), placeOf(raid));
+    case 'clock':
+      return 'Still down there at 0:00? Rough one, champ.';
+    case 'walked-away':
+      return "Never saw you come out last time, champ. Where'd you get to?";
+  }
+}
+
+/** How close a raid that got out cut it, in his words: past 0:00, the last seconds, or a hunter behind. */
+function gotOutLine(raid: RaidLogEntry): string {
+  if (raid.leftMs !== undefined && raid.leftMs <= 0) {
+    return "Out AFTER the clock ran out?! I couldn't look, champ!";
+  }
+  if (raid.leftMs !== undefined && raid.leftMs <= CLOSE_CALL_CLOCK_MS) {
+    // As the raid's clock read it: a part second counts as a whole one (`formatRaidClock`).
+    const seconds = Math.ceil(raid.leftMs / 1_000);
+    return seconds <= 20
+      ? `Out with ${numberWord(seconds)} ${seconds === 1 ? 'second' : 'seconds'} on the clock?! Ice in your veins, champ!`
+      : 'Out with half a minute to spare? You like it close, champ!';
+  }
+  if (raid.onTail) {
+    return `${raid.onTail.toUpperCase()} right on your heels, and you still got out? Ha!`;
+  }
+  const caught = catchesOf(raid);
+  if (caught.length === 1) {
+    return `Is that ${withArticle(caught[0])}?! Where'd you find that?`;
+  }
+  if (caught.length === 2) {
+    return `Is that ${withArticle(caught[0])} and ${withArticle(caught[1])}?! Where'd you find them?`;
+  }
+  if (caught.length > 2) {
+    return `${capitalise(withArticle(caught[0]))} and ${numberWord(caught.length - 1)} more?! Where'd you find them all?`;
+  }
+  if (raid.elapsedMs !== undefined && raid.elapsedMs <= QUICK_RAID_MS) {
+    return `In and out in ${formatElapsedClock(raid.elapsedMs)}? Quick work, champ!`;
+  }
+  return `Home from ${placeOf(raid)} in one piece? Good going, champ.`;
+}
+
+/** A raid out in no more than this is quick enough for him to say so: well under a third of the clock. */
+export const QUICK_RAID_MS = 90_000;
+
+/** Who beat the player, if the raid knew, and a hunter met before is "again"; else where it went in. */
+function beatenLine(raid: RaidLogEntry, before: readonly RaidLogEntry[], place: string): string {
+  const foe = raid.beatenBy;
+  if (!foe) {
+    return `Went in at ${place} and lost the lot? Shake it off, champ.`;
+  }
+  if (foe.kind === 'wild') {
+    return `${capitalise(withArticle(speciesName(foe.species)))} got the lot? I won't tell a soul, champ.`;
+  }
+  const name = foe.name.toUpperCase();
+  if (foe.kind === 'trainer') {
+    return `${name} beat you? Shake it off, champ.`;
+  }
+  const again = before.some((earlier) => earlier.beatenBy?.kind === 'hunter' && earlier.beatenBy.name.toUpperCase() === name);
+  return again ? `${name} again?! Got your number, that one.` : `${name} caught you? Shake it off, champ.`;
+}
+
+/** The kinds a raid brought home that did not go out with it: its catches, and anything given on it. */
+function catchesOf(raid: RaidLogEntry): readonly string[] {
+  const went = new Set(raid.took.pokemon.map(({ id }) => id));
+  return raid.home.pokemon.filter(({ id }) => !went.has(id)).map(({ species }) => speciesName(species));
+}
+
+/** Where the raid went in: the place its landing drops you, else its map. */
+function placeOf(raid: RaidLogEntry): string {
+  const landing = raid.insertionId === undefined ? undefined : runInsertion(raid.insertionId);
+  if (landing) {
+    return landingPlace(landing).toUpperCase();
+  }
+  return isWorldMapId(raid.mapId) ? worldMapName(raid.mapId).toUpperCase() : 'THE VALE';
+}
+
+const speciesName = (speciesId: string): string => (getSpeciesById(speciesId)?.name ?? speciesId).toUpperCase();
+
+/** "a PIKACHU", "an EEVEE". */
+const withArticle = (name: string): string => `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}`;
+
+const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+const NUMBER_WORDS = [
+  'NO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN',
+  'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN', 'TWENTY',
+] as const;
+
+/** A count as he says it, in capitals as FireRed stresses a word; past twenty, in figures. */
+const numberWord = (count: number): string => NUMBER_WORDS[count] ?? String(count);
+
+function raidsGoneOn(progress: GymGuideProgress): number {
+  return Object.values(progress.raidRecord ?? {}).reduce((sum, record) => sum + record.deployed, 0);
 }
 
 /** The words the Gym Guide says on first seeing each gym honour (`look/gymHonours.ts`). */
@@ -84,9 +201,8 @@ export const HONOUR_NOTICED: Readonly<Record<HonourId, FirstWordsId>> = { cascad
 
 /**
  * A gym honour the player wears that the Gym Guide has not yet seen on them,
- * as the words he says about it: the first, in the order they are won. While
- * there is one he wears the harbour's "!" (`BaseScene.markHarbourGivers`), so a
- * player home in a new honour is drawn over to hear it noticed. One taken off
+ * as the words he says about it: the first, in the order they are won. He says
+ * it first when spoken to, and the next honour the time after. One taken off
  * is not seen, and is noticed the day it is put back on.
  */
 export function gymGuideHonourNews(progress: {
@@ -98,40 +214,3 @@ export function gymGuideHonourNews(progress: {
     .map((id) => HONOUR_NOTICED[id])
     .find((id) => !hasHeard(progress.firstWordsHeard, id));
 }
-
-function raidsGoneOn(progress: { readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>> }): number {
-  return Object.values(progress.raidRecord ?? {}).reduce((sum, record) => sum + record.deployed, 0);
-}
-
-/**
- * The next gym and one thing that does well there, a different one each raid,
- * in FireRed's Gym Guide's own manner - the facts, never the answer - once a
- * raid has been gone on (a first
- * raid has nothing on its way that the fall does not need, `hub/firstRaid.ts`).
- * Once the leader has been met, he says they will spar in the hall for nothing
- * - THE RAID ARENA's, by name: "the hall" alone sent a
- * first-time friend looking round the harbour for a hall (the overnight
- * retest, 23 Nov 2026).
- */
-export function gymAdvice(progress: {
-  readonly defeatedBosses: readonly string[];
-  readonly gymsMet?: readonly string[];
-  readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>>;
-}): readonly string[] {
-  const raids = raidsGoneOn(progress);
-  const gym = nextGym(progress.defeatedBosses);
-  if (!gym || raids === 0) {
-    return [];
-  }
-  const met = progress.gymsMet?.includes(gym.bossId) ?? false;
-  const [where, ...tips] = gym.advice;
-  const practise = met
-    ? // "Practise", the word the far floor's question uses: three words for one free fight read as three things (the critic tour).
-      `You've met ${gym.leader.toUpperCase()}. Practise for free in THE RAID ARENA's hall!`
-    : `Meet ${gym.leader.toUpperCase()} once, then practise for free in THE RAID ARENA's hall.`;
-  // The gym and one tip, a different one each raid: all of them at once was
-  // five boxes of a ten-box talk (the veteran hunt, 2 Dec 2026).
-  const rotation = [...tips, practise];
-  return where === undefined ? [practise] : [where, rotation[(raids - 1) % rotation.length]];
-}
-

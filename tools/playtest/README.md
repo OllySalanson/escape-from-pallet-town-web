@@ -465,7 +465,11 @@ tiles copied in here would not. Most keepers have no screen behind the mat: for
 to the tally on his wall, which is the whole ladder, for `bills-cottage` to his PC,
 which is the whole list, and for `oaks-lab` it stops on the mat with nothing said.
 `raid-arena` with `{ hallOnly: true }` stops on the hall's floor, and
-`openFriendRoom` walks to the WITH A FRIEND board by the rack and answers its question. `inRoomTalk.mjs` plays all of that
+`openFriendRoom` walks to the WITH A FRIEND board by the rack and answers its question.
+Anything said as the player arrives is read through, as a player reads it: the
+first time a save comes home, BLUE reads out the raid the pit has just played
+back, and until 2 Dec 2026 the walk stood under his words pressing arrows, so
+`raid.mjs` failed on every new save with "never saw the oaks-lab". `inRoomTalk.mjs` plays all of that
 talk, and the radio, as a player meets it; `workshopBill.mjs` plays Brock's chalk
 and Bill's shelves, by keys and by mouse; `billShelf.mjs <url> <dir> [--port=N]
 [--before]` presses twice, three frames apart, at both of Bill's shelves - his
@@ -493,6 +497,12 @@ does not leave it - `docs/screens/base-rooms/` is what it photographs.
 the Raid Arena at the top of FOSSIL AVENUE, opens the bench in its hall, walks back
 out of the door, checks Oak's Lab starts no raid, and jumps in from the Arena's
 rim - `docs/screens/raid-arena/`.
+`welcomeHome.mjs <test-mode build url> <dir> <save.json> [--port=N] [--before]`
+plays the Gym Guide outside the Arena on a save a real raid kept
+(`raid.mjs --save-out=`): out of the door he wears no "!" and turns to follow
+the player, walked up to he has one line on that raid, five more raids written
+into the save's log each get their own, and Oak says what a survey stake is the
+first time his board would pin one up - `docs/screens/door-man/`.
 `billCabinet.mjs <url> <dir> [--traded=N]` strikes a barter at Bill's table,
 backs out into his cottage and looks along his cabinet with the keys and the
 pointer, failing if the goods paid are not on the shelf or the look moves the

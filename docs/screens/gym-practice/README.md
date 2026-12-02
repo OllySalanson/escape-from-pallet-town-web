@@ -19,7 +19,7 @@ small browser:
    ```
 
 2. Home with that save: practise, read the line, check the save is unchanged,
-   look through the telescope, hear the Gym Guide:
+   look through the telescope:
 
    ```
    node tools/playtest/gymPractice.mjs <build url> <out dir> met-misty.json
@@ -49,6 +49,8 @@ it, and the card over it:
 ![the Coast sealed](06-telescope-coast-sealed.png)
 ![the Coast's card](07-telescope-coast-card.png)
 
-The Gym Guide at the Arena's door:
+The Gym Guide at the Arena's door, as he was when this was made (he stopped
+naming the next gym on 2 Dec 2026, and has a word on the raid just had instead:
+`docs/screens/door-man/`; `gymPractice.mjs` no longer asks him):
 
 ![the Gym Guide's advice](08-gym-guide-advice.png)

@@ -1,8 +1,7 @@
 // Plays step 2 of the gyms plan, learn before you risk it, as a player meets it at
 // home after losing to Misty in a raid: she waits on THE RAID ARENA's far floor,
 // spars with her real gym team for nothing, says what beat you, and the save is
-// the same byte for byte afterwards; the Gym Guide at the Arena's door names her
-// gym and what does well there; and the telescope shows THE COAST sealed.
+// the same byte for byte afterwards; and the telescope shows THE COAST sealed.
 //
 //   node tools/playtest/gymPractice.mjs <test-mode build url> <out-dir> <save.json> [--port=N] [--window=1200x768]
 //
@@ -61,7 +60,6 @@ try {
   const shot = (name) => page.screenshot(`${out}/${name}.png`);
   const raw = () => page.evaluate(`localStorage.getItem(${JSON.stringify(SAVE_KEY)})`);
   const inHall = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'raid-arena'; })()`;
-  const inYard = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.room; })()`;
 
   const keyTowards = (goals) =>
     page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving) return null;
@@ -199,26 +197,6 @@ try {
   expect(`the card over the Coast names it (${card})`, card === 'THE COAST');
   await press('Escape', 800);
   await step(600);
-
-  // --- the Gym Guide at the door ------------------------------------------------------
-  for (let guard = 0; guard < 120 && !(await page.evaluate(inYard)); guard += 1) {
-    if (await base('Boolean(b.dialogBox?.visible)')) {
-      await press('Space', 300);
-      continue;
-    }
-    const key = await keyTowards(await base('b.room?.mat ? [b.room.mat] : null'));
-    await press(key === 'there' ? 'ArrowDown' : (key ?? 'ArrowDown'));
-  }
-  await until(inYard, 'the yard');
-  await step(800);
-  const guide = await base(`(() => { const f = b.harbourLife.figures.find((each) => each.id === 'gym-guide'); return f ? { ...f.position } : null; })()`);
-  const fronts = [[0, 1, 'ArrowUp'], [0, -1, 'ArrowDown'], [1, 0, 'ArrowLeft'], [-1, 0, 'ArrowRight']].map(([dx, dy, key]) => ({ x: guide.x + dx, y: guide.y + dy, key }));
-  await walkTo(fronts.map(({ x, y }) => ({ x, y })));
-  const here = await base('({ ...b.currentTile })');
-  await press(fronts.find((each) => each.x === here.x && each.y === here.y).key, 300);
-  await press('Space', 600);
-  const advice = await readThrough(/You've met MISTY/, '08-gym-guide-advice');
-  expect(`the Gym Guide names the next gym and says she spars now (${advice})`, advice !== null);
   await page.evaluate(`${GAME}.resumeLoop?.()`);
 } finally {
   await browser.close();

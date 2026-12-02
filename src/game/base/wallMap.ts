@@ -99,8 +99,7 @@ export interface WallMapEntry {
    * The gym to beat next, when its leader holds doors on this map: who, the
    * building and where it stands. "3 keepers still holding doors" named nobody,
    * and both AI playtesters raided for hours without learning a gym existed or
-   * where MISTY or KOGA were (20 Nov 2026); the Gym Guide said it, but only to
-   * a player who stopped to talk to him.
+   * where MISTY or KOGA were (20 Nov 2026).
    */
   readonly nextGym?: { readonly leader: string; readonly building: string; readonly standsIn: string };
 }

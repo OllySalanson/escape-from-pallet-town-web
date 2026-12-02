@@ -26,7 +26,7 @@ const progressAt = (standingContractsBanked: number): StandingBoardProgress => (
   workshopUpgrades: [],
   unlockedInsertions: [],
   reachedInsertions: [],
-  // Told what a survey stake is, as a save is once it has spoken to the Gym Guide.
+  // Told what a survey stake is, as a save is once Oak has read it his board.
   firstWordsHeard: ['stakes'],
 });
 

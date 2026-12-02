@@ -44,12 +44,6 @@ export interface ValeGym {
    */
   readonly design: CastCharacterDesignId;
   /**
-   * What the Gym Guide at the Raid Arena's door says about them before the
-   * badge is won, in FireRed's Gym Guide's manner: the gym, and the types that
-   * do well there. Facts, never the answer: the pairs are the player's to find.
-   */
-  readonly advice: readonly string[];
-  /**
    * The level the quarter behind the gym is measured at - its wildlife
    * (`districtEncounters.test.ts`) and its trainers (`quarterPuzzle.test.ts`)
    * meet a team at this level. Absent, it is the leader's highest. MISTY came
@@ -132,15 +126,6 @@ export const VALE_QUARTERS: readonly ValeQuarter[] = [
       standsIn: 'GULL STRAND',
       design: 'misty',
       quarterLevel: 15,
-      advice: [
-        'Next gym: CERULEAN GYM on GULL STRAND. MISTY holds THE COAST.',
-        // Her lead's level, as her door sign asks (`gymDoorGuide`, pinned by
-        // `mistyCounters.test.ts`): every friend of the 22 Nov retest walked in
-        // alone at Lv 8 to 11, and none beat her.
-        'Train to about Lv 12 and bring two Pokémon, not one!',
-        'Her Water types swim fast in her rain. Electric and Grass hit hard!',
-        'Catch PIKACHU in PINE HOLLOW, ODDISH or BELLSPROUT in REEDMERE!',
-      ],
       practice: {
         offer: 'MISTY: "Try my gym team? Same Pokémon, same rain, no stakes."',
         beaten: "Hmph! That's practice. No badge for practice!",
@@ -167,10 +152,6 @@ export const VALE_QUARTERS: readonly ValeQuarter[] = [
       building: 'Fuchsia Gym',
       standsIn: 'TANGLEWOOD',
       design: 'koga',
-      advice: [
-        'Next gym: FUCHSIA GYM in TANGLEWOOD. KOGA holds THE MARSH.',
-        'His Poison types float and wear you down. A Ghost shrugs them off!',
-      ],
       practice: {
         offer: 'KOGA: "Spar with my gym team? Same poison. Nothing at stake."',
         beaten: 'Humph! A drill is a drill. No badge for a drill!',
