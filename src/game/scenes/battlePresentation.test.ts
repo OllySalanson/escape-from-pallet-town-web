@@ -1085,7 +1085,7 @@ describe('the make-room list run to more than one page', () => {
 
 describe("HEAL, the wild fight's sixth command", () => {
   it('uses the weakest medicine that makes the missing HP up, else the strongest', async () => {
-    const { quickHealChoice, formatHealCommand } = await import('./battlePresentation');
+    const { quickHealChoice, HEAL_COMMAND } = await import('./battlePresentation');
     const potions = [
       { id: 'super-potion', amount: 50 },
       { id: 'potion', amount: 20 },
@@ -1095,7 +1095,8 @@ describe("HEAL, the wild fight's sixth command", () => {
     expect(quickHealChoice(potions, 25)?.id).toBe('fresh-water');
     expect(quickHealChoice(potions, 80)?.id).toBe('super-potion');
     expect(quickHealChoice([], 10)).toBeNull();
-    expect(formatHealCommand(3)).toBe('HEAL ×3');
+    // Not counted: ITEM counts the same Potions (the menus hunt, 2 Dec 2026).
+    expect(HEAL_COMMAND).toBe('HEAL');
   });
 });
 

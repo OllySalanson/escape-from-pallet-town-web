@@ -860,9 +860,11 @@ export const formatItemCommand = (count: number): string => `ITEM ×${count}`;
  * The wild fight's sixth command (the captain, 25 Nov 2026: keep the 3x2 grid
  * so catching stays one press, and fill its empty cell with something useful
  * that is not already one press away): HEAL, the fighting Pokémon a Potion in
- * one press, at ITEM's own cost - the turn. Counted as ITEM is.
+ * one press, at ITEM's own cost - the turn. Not counted: ITEM ×3 beside
+ * HEAL ×3 was the same three Potions twice, and a newcomer read six (the menus
+ * hunt, 2 Dec 2026). With nothing to heal with, or nobody hurt, it is grey.
  */
-export const formatHealCommand = (count: number): string => `HEAL ×${count}`;
+export const HEAL_COMMAND = 'HEAL';
 
 /**
  * Which medicine HEAL uses: the weakest that makes the missing HP up in full,

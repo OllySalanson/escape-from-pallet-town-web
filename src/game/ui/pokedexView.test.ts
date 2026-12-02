@@ -215,7 +215,9 @@ describe('a kind’s page', () => {
     expect(neighbourPage(DEX, 1, -1)).toBe(1);
     expect(neighbourPage(DEX, 145, 1)).toBe(145);
     const last = dexEntryBody(DEX, 145)!;
-    expect(last).toMatch(/data-dex-turn="145" aria-disabled="true"/);
+    // No way on from the last page, so no ON A PAGE.
+    expect(last).not.toMatch(/data-dex-turn="145"/);
+    expect(last).not.toContain('On a page');
     expect(last).toMatch(/data-dex-turn="143"/);
   });
 

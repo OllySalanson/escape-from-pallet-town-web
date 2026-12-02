@@ -50,6 +50,8 @@ import {
   findDoorCard,
   pocketTabs,
   stashLayout,
+  stashRowsThatFit,
+  STASH_MIN_ROWS,
   staysHome,
   stoneTargetsBody,
   thingsScreen,
@@ -236,6 +238,17 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     });
     this.overlay.stickyPreview = true;
     this.overlay.onPointed = (control) => this.answerPointed(control);
+    // The chest shows the rows its pane holds, known once it is measured: a
+    // change redraws it once, and the redraw measures the same.
+    this.stashRows = STASH_MIN_ROWS;
+    const root = this.overlay.root;
+    this.overlay.onMeasure = () => {
+      const fit = stashRowsThatFit(root);
+      if (fit !== null && fit !== this.stashRows) {
+        this.stashRows = fit;
+        this.render();
+      }
+    };
     this.render(this.startAt === 'locker' ? ['.things-locker .px-grid-block', '.things-pack .px-grid-block'] : []);
   }
 
@@ -324,6 +337,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     );
   }
 
+  /** The rows the chest's pane holds, once measured (`stashRowsThatFit`). */
+  private stashRows = STASH_MIN_ROWS;
+
   private get stashArrangement(): GridArrangement {
     return this.game_?.raidProgress.stashArrangement ?? { items: [], cargo: [] };
   }
@@ -333,7 +349,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.arrangingValue ??= new GridArranging({
       packing: (name) =>
         name === 'stash'
-          ? stashLayout(this.stashContents(), this.stashArrangement)
+          ? stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)
           : name === 'locker'
             ? (this.flow?.secureLayout() ?? null)
             : (this.flow?.bagLayout() ?? null),
@@ -385,6 +401,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     return {
       stash: this.stashContents(),
       stashArrangement: this.stashArrangement,
+      stashRows: this.stashRows,
       pocket: this.pocket,
       team: flow.party.map((one) => ({
         id: one.id,
@@ -906,7 +923,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       }
       this.keepPack();
       if (!wasHome) {
-        const stash = stashLayout(this.stashContents(), this.stashArrangement);
+        const stash = stashLayout(this.stashContents(), this.stashArrangement, this.stashRows);
         const seat = withinGrid(stash.size, itemId, { x, y, rotated });
         const seated = seatPiece(stash, { kind: 'cargo', cargoId: itemId }, seat.x, seat.y, rotated);
         if (seated) {

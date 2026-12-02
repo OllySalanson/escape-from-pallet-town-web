@@ -144,6 +144,16 @@ export class TitleScene extends Phaser.Scene {
   private built: Phaser.GameObjects.GameObject[] = [];
   /** The menu's own objects, so moving the cursor redraws the menu and nothing under it. */
   private menuBuilt: Phaser.GameObjects.GameObject[] = [];
+  /** The logo, its glint and the tagline: with the menu, what HELP or SETTINGS hides (`cover`). */
+  private faceBuilt: Phaser.GameObjects.GameObject[] = [];
+  /**
+   * Whether a screen - HELP, SETTINGS, FEEDBACK - is open over the title,
+   * which pauses it. The town drifts on under the screen's dim, but the logo
+   * and the menu go: read through the dim, CONTINUE and MAKE A MAP stood
+   * between HELP's cards as if they were HELP's own, and SETTINGS' one board
+   * sat on the logo as part of it (the menus hunt, 2 Dec 2026).
+   */
+  private covered = false;
   private titleBottom = 0;
   private readonly saveManager = new SaveManager();
   private summary: SaveSummary = { kind: 'none' };
@@ -206,6 +216,8 @@ export class TitleScene extends Phaser.Scene {
     this.redrawPending = false;
     this.built = [];
     this.menuBuilt = [];
+    this.faceBuilt = [];
+    this.covered = false;
     this.prompt = [];
     // The title is the one screen both games are reached from, so it is where
     // the slot is set - every ordinary path leaves it on the ordinary save, and
@@ -257,6 +269,10 @@ export class TitleScene extends Phaser.Scene {
 
     const relayout = () => this.rebuild();
     this.scale.on?.(Phaser.Scale.Events.RESIZE, relayout);
+    const cover = () => this.cover(true);
+    const uncover = () => this.cover(false);
+    this.events.on(Phaser.Scenes.Events.PAUSE, cover);
+    this.events.on(Phaser.Scenes.Events.RESUME, uncover);
     const keyboard = this.input.keyboard;
     const onKey = (key: string, act: () => void) => keyboard?.on(`keydown-${key}`, act);
     onKey('ENTER', () => this.chooseSelected());
@@ -276,6 +292,8 @@ export class TitleScene extends Phaser.Scene {
       this.naming = null;
       this.sitting += 1;
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout);
+      this.events.off(Phaser.Scenes.Events.PAUSE, cover);
+      this.events.off(Phaser.Scenes.Events.RESUME, uncover);
       keyboard?.removeAllListeners();
       audioManager.stopTheme();
       if (this.logo && this.textures.exists(this.logo.key)) {
@@ -314,6 +332,7 @@ export class TitleScene extends Phaser.Scene {
     }
     this.built = [];
     this.menuBuilt = [];
+    this.faceBuilt = [];
     this.build();
     if (label) {
       this.setPrompt(label);
@@ -327,6 +346,15 @@ export class TitleScene extends Phaser.Scene {
     this.menuBuilt = [];
     this.createMenu(this.scale.width, this.scale.height, this.titleBottom);
     this.animate(this.still ? 0 : this.time.now - this.bornAt);
+    this.cover(this.covered);
+  }
+
+  /** Hides the logo, the tagline and the menu while a screen is open over the title, and shows them again after. */
+  private cover(covered: boolean): void {
+    this.covered = covered;
+    for (const object of [...this.faceBuilt, ...this.menuBuilt]) {
+      (object as unknown as Phaser.GameObjects.Components.Visible).setVisible(!covered);
+    }
   }
 
   /** Drawn to the live screen size, on whole pixels. */
@@ -336,16 +364,22 @@ export class TitleScene extends Phaser.Scene {
     this.drawTown(width, height);
     this.drawDusk(width, height);
     this.sky = this.track(this.add.graphics().setDepth(6));
-    this.glint = this.track(this.add.graphics().setDepth(12));
+    this.glint = this.trackFace(this.add.graphics().setDepth(12));
     this.createChase(height);
     this.titleBottom = this.createTitle(width, height);
     this.createMenu(width, height, this.titleBottom);
     this.animate(this.still ? 0 : this.time.now - this.bornAt);
+    this.cover(this.covered);
   }
 
   private track<T extends Phaser.GameObjects.GameObject>(object: T): T {
     this.built.push(object);
     return object;
+  }
+
+  private trackFace<T extends Phaser.GameObjects.GameObject>(object: T): T {
+    this.faceBuilt.push(object);
+    return this.track(object);
   }
 
   private trackMenu<T extends Phaser.GameObjects.GameObject>(object: T): T {
@@ -609,13 +643,13 @@ export class TitleScene extends Phaser.Scene {
     const logo = this.logo!;
     const top = Math.max(6, Math.round(height * 0.035));
     const left = Math.floor((width - logo.canvas.width) / 2);
-    this.track(this.add.image(left, top, logo.key).setOrigin(0, 0).setDepth(10));
+    this.trackFace(this.add.image(left, top, logo.key).setOrigin(0, 0).setDepth(10));
     this.logoAt = { x: left, y: top };
     const logoBottom = top + logo.canvas.height;
 
     const centre = Math.floor(width / 2);
     const taglineY = logoBottom + 2;
-    this.edgedWords(centre, taglineY, TAGLINE_TEXT, TAGLINE, CHIP_FONT_SIZE, 10, (object) => this.track(object));
+    this.edgedWords(centre, taglineY, TAGLINE_TEXT, TAGLINE, CHIP_FONT_SIZE, 10, (object) => this.trackFace(object));
 
     return taglineY + 10;
   }

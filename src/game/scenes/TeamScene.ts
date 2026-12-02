@@ -14,7 +14,7 @@ import type { SidePanelView } from '../ui/sidePanel';
 import { pickerEntries, wirePickerFind } from '../ui/boxPicker';
 import { fitTeamStage } from '../ui/teamStage';
 import { fitChestList } from '../ui/chestList';
-import { LAST_ONE_STAYS, placeLine, swapLine, swapQuestion, teamDropDeed, TEAM_HINTS, TEAM_HINTS_NO_LEAD, teamBody, teamPill, teamRowHelp } from '../ui/teamView';
+import { LAST_ONE_STAYS, placeLine, swapLine, swapQuestion, teamDropDeed, teamBody, teamHints, teamPill, teamRowHelp } from '../ui/teamView';
 
 export interface TeamSceneData {
   /** Only resume the harbour when this screen paused it. */
@@ -127,7 +127,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     this.render();
   }
 
-  /** `TEAM_HINTS` with L, or without it on the lead already and off any Pokémon (`TEAM_HINTS_NO_LEAD`). */
+  /** The hint line with L, or without it on the lead already and off any Pokémon (`teamHints`). */
   private teachLeadWhereItWorks(): void {
     const line = this.overlay?.root.querySelector<HTMLElement>('[data-help-default]');
     if (!line) {
@@ -135,7 +135,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     }
     const under = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-member]')?.dataset.member;
     const leads = under !== undefined && this.flow?.party[0]?.id !== under;
-    line.dataset.helpDefault = leads ? TEAM_HINTS : TEAM_HINTS_NO_LEAD;
+    line.dataset.helpDefault = teamHints(leads, this.overlay?.root.querySelector('[data-picker-find]') != null);
   }
 
   public update(_time: number, deltaMs: number): void {
@@ -181,7 +181,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
           : {}),
         close: { attribute: 'data-close' },
         body,
-        hints: TEAM_HINTS,
+        hints: teamHints(true, body.includes('data-picker-find')),
         ...(status ? { status } : {}),
       }),
     );

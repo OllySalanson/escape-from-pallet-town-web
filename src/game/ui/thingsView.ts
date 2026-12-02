@@ -175,7 +175,11 @@ export function storedPockets(
 
 /** The stash is this many squares across; it grows downwards, never sideways. */
 export const STASH_COLUMNS = 8;
-/** However little is kept, the stash shows at least this many rows. */
+/**
+ * However little is kept, the stash shows at least this many rows - until the
+ * screen is measured, when it shows as many as its pane holds
+ * (`fitStashRows`), so a chest of two things never scrolls to empty squares.
+ */
 export const STASH_MIN_ROWS = 7;
 /** How far down a stash may be laid out before it is trimmed to what it holds. */
 const STASH_DEPTH = 400;
@@ -221,11 +225,50 @@ export function stashCargo(contents: Readonly<Record<string, number>>): GridCarg
  * what it holds and one spare row under that, so there is always a row to put
  * a thing down in and the grid grows as it fills.
  */
-export function stashLayout(contents: Readonly<Record<string, number>>, arrangement: GridArrangement = EMPTY_ARRANGEMENT): GridPacking {
+export function stashLayout(
+  contents: Readonly<Record<string, number>>,
+  arrangement: GridArrangement = EMPTY_ARRANGEMENT,
+  leastRows: number = STASH_MIN_ROWS,
+): GridPacking {
   const laid = packContents({}, { width: STASH_COLUMNS, height: STASH_DEPTH }, stashCargo(contents), arrangement);
   const bottom = laid.cargo.reduce((deepest, piece) => Math.max(deepest, piece.y + piece.height), 0);
-  const height = Math.max(STASH_MIN_ROWS, bottom + 1);
+  const height = Math.max(1, leastRows, bottom + 1);
   return { ...laid, size: { width: STASH_COLUMNS, height }, cellsTotal: STASH_COLUMNS * height };
+}
+
+/**
+ * How many rows of squares the chest's pane holds whole, measured on the
+ * screen as drawn (null before there is one to measure). At 1280x800 the pane
+ * held six rows and a sliver and `STASH_MIN_ROWS` drew seven, so a chest of
+ * two things showed MORE and a scroll bar over a row of empty squares (the
+ * menus hunt, 2 Dec 2026). Under "The chest is empty." the line's own room is
+ * kept too.
+ */
+export function stashRowsThatFit(root: ParentNode): number | null {
+  const pane = root.querySelector<HTMLElement>('.things-stash-scroll');
+  const grid = pane?.querySelector<HTMLElement>('.things-stash-grid');
+  const cells = grid?.querySelector<HTMLElement>('.px-grid-cells');
+  if (!pane || !grid || !cells || pane.clientHeight <= 0) {
+    return null;
+  }
+  const paneStyle = getComputedStyle(pane);
+  const gridStyle = getComputedStyle(grid);
+  const cellStyle = getComputedStyle(cells);
+  const row = Number.parseFloat(cellStyle.gridTemplateRows.split(' ')[0] ?? '');
+  const gap = Number.parseFloat(cellStyle.rowGap) || 0;
+  if (!(row > 0)) {
+    return null;
+  }
+  const empty = pane.querySelector<HTMLElement>('.things-empty');
+  const emptyRoom = empty ? empty.offsetHeight + (Number.parseFloat(getComputedStyle(empty).marginTop) || 0) : 0;
+  const room =
+    pane.clientHeight
+    - (Number.parseFloat(paneStyle.paddingTop) || 0)
+    - (Number.parseFloat(paneStyle.paddingBottom) || 0)
+    - (Number.parseFloat(gridStyle.paddingTop) || 0)
+    - (Number.parseFloat(gridStyle.paddingBottom) || 0)
+    - emptyRoom;
+  return Math.max(1, Math.floor((room + gap + 0.5) / (row + gap)));
 }
 
 /** The pockets the stash has something in, after ALL, for its tabs. */
@@ -261,6 +304,8 @@ export interface ThingsScreen {
   /** What is at base and not packed, by id. */
   readonly stash: Readonly<Record<string, number>>;
   readonly stashArrangement: GridArrangement;
+  /** The rows the chest's pane holds, once measured (`fitStashRows`): the least the chest shows. */
+  readonly stashRows?: number;
   readonly pocket: PocketTab;
   /** Who goes on the next raid, in order, each with what a wipe would do to them. */
   readonly team: readonly TeamMember[];
@@ -317,7 +362,7 @@ function bigBlock(piece: { readonly width: number; readonly height: number }): s
 
 function stashCard(view: ThingsScreen): string {
   const tabs = pocketTabs(view.stash);
-  const layout = stashLayout(view.stash, view.stashArrangement);
+  const layout = stashLayout(view.stash, view.stashArrangement, view.stashRows);
   const grid = pixelGrid(layout, (itemId) => itemIcon(itemId), {
     className: 'things-stash-grid',
     label: 'Chest',

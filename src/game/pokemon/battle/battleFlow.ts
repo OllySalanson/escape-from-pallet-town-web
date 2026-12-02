@@ -110,7 +110,7 @@ export function itemLessonMessage(facts: {
   if (!facts.fightGoesOn || !facts.medicine || facts.currentHp <= 0 || facts.currentHp >= facts.maxHp) {
     return null;
   }
-  // HEAL is the one press that does it (`formatHealCommand`); the lesson once
+  // HEAL is the one press that does it (`HEAL_COMMAND`); the lesson once
   // pointed at ITEM, beside a HEAL button doing the same, and said nobody's
   // line about turns (the first-hour words pass, 1 Dec 2026).
   return `OAK: Hurt? HEAL gives it ${withArticle(battleCaps(facts.medicine))}!`;

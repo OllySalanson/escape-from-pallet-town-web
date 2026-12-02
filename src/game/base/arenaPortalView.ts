@@ -831,7 +831,12 @@ export class ArenaPortalView {
     if (plateShown && look) {
       const at = floorPoint(look);
       const region = opening.region;
-      const clampX = (left: number): number => Math.max(region.left + 1, Math.min(region.left + region.width - plateWidth - 1, Math.round(left)));
+      // Inside the portal and inside the screen: on a phone the portal runs
+      // past the screen's left edge, and MILL SQUARE's plate was cut at its
+      // first letter (the menus hunt, 2 Dec 2026).
+      const leftmost = Math.max(region.left, 0) + 1;
+      const rightmost = Math.min(region.left + region.width, this.scene.scale.width) - plateWidth - 1;
+      const clampX = (left: number): number => Math.max(leftmost, Math.min(rightmost, Math.round(left)));
       const above = at.y - 8 - PLATE_GAP - PLATE_HEIGHT;
       const below = at.y + 8 + PLATE_GAP;
       const covers = (left: number, top: number): boolean =>
