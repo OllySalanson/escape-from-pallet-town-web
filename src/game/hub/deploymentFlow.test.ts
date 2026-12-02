@@ -892,6 +892,32 @@ describe('deployment flow', () => {
     expect(flow.itemQuantity('potion')).toBe(1);
   });
 
+  it('packs no more than the pack worn now can hold when the worn one is gone from under it', () => {
+    // A Hauler frame packed full, then a wipe in another tab takes it: the
+    // Satchel that is left holds twelve squares, and the rack listed every
+    // Potion as going while the pack's squares held only twelve of them.
+    const stash = new Stash();
+    stash.addItem('hauler-frame', 1);
+    stash.addItem('satchel', 1);
+    stash.addItem('potion', 20);
+    const flow = new DeploymentFlow(stash);
+    flow.setItemQuantity('potion', 20);
+    expect(flow.itemQuantity('potion')).toBe(20);
+    const later = new Stash();
+    later.addItem('satchel', 1);
+    later.addItem('potion', 20);
+
+    flow.rebase(later);
+
+    expect(flow.packItemId).toBe('satchel');
+    const layout = flow.bagLayout();
+    expect(layout.overflow).toEqual([]);
+    const seated = layout.placements.filter((placement) => placement.itemId === 'potion').reduce((total, placement) => total + placement.quantity, 0);
+    expect(flow.itemQuantity('potion')).toBe(seated);
+    expect(flow.items).toEqual([{ itemId: 'potion', quantity: seated }]);
+    expect(seated).toBe(gridCells(packGridFor('satchel')) * stackSizeOf('potion'));
+  });
+
   it('says why nobody can go, in the words a player can act on', () => {
     const { flow } = seedFlow();
     expect(flow.notReady).toMatch(/Nobody is on the bench/);

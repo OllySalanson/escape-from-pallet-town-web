@@ -45,6 +45,86 @@ export function keepPicturesLoaded(urls: Iterable<string>): Promise<void> {
   return Promise.all(waits).then(() => undefined);
 }
 
+/**
+ * How long a menu's picture that failed to download waits before it is asked
+ * for again, then again: each wait longer than the last, the last repeated for
+ * as long as the picture is on screen.
+ */
+export const PICTURE_RETRY_MS: readonly number[] = [1000, 2000, 4000, 8000];
+
+/** The parts of an `<img>` the retry reads and sets. */
+interface RetriedPicture {
+  readonly tagName: string;
+  readonly isConnected: boolean;
+  readonly complete: boolean;
+  readonly naturalWidth: number;
+  getAttribute(name: string): string | null;
+  setAttribute(name: string, value: string): void;
+}
+
+/**
+ * Asks again for every picture under `root` that failed to download, until it
+ * comes or leaves the screen, and asks for all of them at once when the
+ * browser says it is back online.
+ *
+ * A browser gives up on an `<img>` whose download failed and never asks again,
+ * so the picture is blank for as long as that markup stands: the captain's
+ * rack, 25 Nov 2026 - home from a raid, the rack said one Poke Ball was packed
+ * and the pack's squares showed nothing until he took the ball out and put it
+ * back, which drew the square afresh and asked again. A held copy
+ * (`keepPicturesLoaded`) is no answer to a line that was down as the game
+ * booted, because the held copy failed too, so it is asked for again with the
+ * picture. `tools/playtest/rackPicture.mjs` plays the rack with the ball's
+ * picture refused until the rack is open.
+ */
+export function askAgainForFailedPictures(root: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>, online?: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>): () => void {
+  const tries = new WeakMap<RetriedPicture, number>();
+  const waiting = new Map<RetriedPicture, ReturnType<typeof setTimeout>>();
+  const drawn = (picture: RetriedPicture): boolean => picture.complete && picture.naturalWidth > 0;
+  const askAgain = (picture: RetriedPicture): void => {
+    clearTimeout(waiting.get(picture));
+    waiting.delete(picture);
+    const url = picture.getAttribute('src');
+    if (!picture.isConnected || drawn(picture) || !url) {
+      return;
+    }
+    holdAgain(url);
+    // Setting `src`, even to what it was, is what makes the browser load it again.
+    picture.setAttribute('src', url);
+  };
+  const failed = (event: Event): void => {
+    const picture = event.target as RetriedPicture | null;
+    if (!picture || picture.tagName !== 'IMG' || !picture.isConnected) {
+      return;
+    }
+    const tried = tries.get(picture) ?? 0;
+    tries.set(picture, tried + 1);
+    clearTimeout(waiting.get(picture));
+    waiting.set(
+      picture,
+      setTimeout(() => askAgain(picture), PICTURE_RETRY_MS[Math.min(tried, PICTURE_RETRY_MS.length - 1)]),
+    );
+  };
+  const backOnline = (): void => [...waiting.keys()].forEach(askAgain);
+  // A failed download is an `error` that does not bubble, so it is caught on the way down.
+  root.addEventListener('error', failed, true);
+  online?.addEventListener('online', backOnline);
+  return () => {
+    root.removeEventListener('error', failed, true);
+    online?.removeEventListener('online', backOnline);
+    waiting.forEach((timer) => clearTimeout(timer));
+    waiting.clear();
+  };
+}
+
+/** A held picture that failed is asked for again too, so the next screen to draw it is drawn at once. */
+function holdAgain(url: string): void {
+  const image = held.get(url);
+  if (image && image.complete && image.naturalWidth === 0) {
+    image.src = url;
+  }
+}
+
 /** Whether a picture is held, for tests. */
 export function isPictureHeld(url: string): boolean {
   return held.has(url);

@@ -43,7 +43,7 @@ import { FURNITURE_PATH, FURNITURE_TEXTURE, STORAGE_CHEST_PATH, STORAGE_CHEST_TE
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
 import { isTestLabRequested } from '../dev/testLabAccess';
 import { ICON_NAMES, iconTextureKey } from '../ui/icons';
-import { keepPicturesLoaded, menuPictureUrls, standInUntilDrawn } from '../ui/menuPictures';
+import { askAgainForFailedPictures, keepPicturesLoaded, menuPictureUrls, standInUntilDrawn } from '../ui/menuPictures';
 import { awaitGameFont } from '../ui/gameFont';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { drawPixelWindow } from '../ui/pixelWindow';
@@ -194,6 +194,9 @@ export class BootScene extends Phaser.Scene {
     // in its squares until it is, rather than nothing (`standInUntilDrawn`).
     if (typeof document !== 'undefined' && document.body) {
       standInUntilDrawn(document.body);
+      // And a menu's picture whose download failed is asked for again until it
+      // comes, never left blank until the screen happens to be drawn afresh.
+      askAgainForFailedPictures(document, window);
     }
     // The game font is an asset like any other, so it is waited for here rather
     // than hoped for later: Phaser paints canvas text with whatever face is

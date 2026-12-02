@@ -5,7 +5,7 @@ import { ICON_NAMES, iconUrl } from './icons';
 import { pokemonCargo } from '../pokemon/pokemonCargo';
 import { Pokemon } from '../pokemon/Pokemon';
 import { getSpeciesById } from '../pokemon/species';
-import { isPictureHeld, keepPicturesLoaded, menuPictureUrls, STAND_IN_ATTRIBUTE, standInUntilDrawn } from './menuPictures';
+import { askAgainForFailedPictures, isPictureHeld, keepPicturesLoaded, menuPictureUrls, PICTURE_RETRY_MS, STAND_IN_ATTRIBUTE, standInUntilDrawn } from './menuPictures';
 import { pixelGrid } from './pixelUi';
 
 /** An `Image` that records what it was asked to load and decodes at once. */
@@ -107,6 +107,120 @@ class FakeObserver {
     this.callback([{ addedNodes: [node] }]);
   }
 }
+
+/** An `<img>` whose download can fail, and the root a failed download is caught on. */
+class FailingPicture {
+  readonly tagName = 'IMG';
+  isConnected = true;
+  complete = true;
+  naturalWidth = 0;
+  asked = 0;
+  private url: string;
+  constructor(url: string) {
+    this.url = url;
+  }
+  getAttribute(): string {
+    return this.url;
+  }
+  setAttribute(_name: string, value: string): void {
+    this.url = value;
+    this.asked += 1;
+  }
+}
+class FakeRoot {
+  readonly listeners = new Map<string, { listener: (event: Event) => void; capture: boolean }>();
+  addEventListener(type: string, listener: (event: Event) => void, capture?: boolean): void {
+    this.listeners.set(type, { listener, capture: capture === true });
+  }
+  removeEventListener(type: string): void {
+    this.listeners.delete(type);
+  }
+  fire(type: string, target?: unknown): void {
+    this.listeners.get(type)?.listener({ target } as unknown as Event);
+  }
+}
+
+describe("a menu's picture that failed to download", () => {
+  // The captain at the rack, 25 Nov 2026: one Poke Ball packed, the pack's
+  // squares empty, until he took the ball out and put it back.
+  it('is asked for again, and again, each wait longer, until it comes', () => {
+    vi.useFakeTimers();
+    try {
+      const root = new FakeRoot();
+      askAgainForFailedPictures(root);
+      expect(root.listeners.get('error')?.capture).toBe(true);
+      const ball = new FailingPicture('assets/icons/poke-ball.png');
+      root.fire('error', ball);
+      vi.advanceTimersByTime(PICTURE_RETRY_MS[0] - 1);
+      expect(ball.asked).toBe(0);
+      vi.advanceTimersByTime(1);
+      expect(ball.asked).toBe(1);
+      root.fire('error', ball);
+      vi.advanceTimersByTime(PICTURE_RETRY_MS[1]);
+      expect(ball.asked).toBe(2);
+      // It comes: nothing more is asked.
+      root.fire('error', ball);
+      ball.naturalWidth = 16;
+      vi.advanceTimersByTime(PICTURE_RETRY_MS[PICTURE_RETRY_MS.length - 1]);
+      expect(ball.asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps asking at the longest wait for as long as it is on screen, and stops once it is not', () => {
+    vi.useFakeTimers();
+    try {
+      const root = new FakeRoot();
+      askAgainForFailedPictures(root);
+      const ball = new FailingPicture('assets/icons/poke-ball.png');
+      const longest = PICTURE_RETRY_MS[PICTURE_RETRY_MS.length - 1];
+      for (let tried = 0; tried < PICTURE_RETRY_MS.length + 3; tried += 1) {
+        root.fire('error', ball);
+        vi.advanceTimersByTime(longest);
+      }
+      expect(ball.asked).toBe(PICTURE_RETRY_MS.length + 3);
+      root.fire('error', ball);
+      ball.isConnected = false;
+      vi.advanceTimersByTime(longest);
+      expect(ball.asked).toBe(PICTURE_RETRY_MS.length + 3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('is asked for at once when the browser is back online', () => {
+    vi.useFakeTimers();
+    try {
+      const root = new FakeRoot();
+      const online = new FakeRoot();
+      askAgainForFailedPictures(root, online);
+      const ball = new FailingPicture('assets/icons/poke-ball.png');
+      root.fire('error', ball);
+      online.fire('online');
+      expect(ball.asked).toBe(1);
+      // The wait it was in is over: it is not asked twice.
+      vi.advanceTimersByTime(PICTURE_RETRY_MS[0]);
+      expect(ball.asked).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('leaves alone an error that is not a picture', () => {
+    vi.useFakeTimers();
+    try {
+      const root = new FakeRoot();
+      askAgainForFailedPictures(root);
+      const script = Object.assign(new FailingPicture('a.js'), { tagName: 'SCRIPT' });
+      root.fire('error', script);
+      vi.advanceTimersByTime(PICTURE_RETRY_MS[0]);
+      expect(script.asked).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe("a carried Pokemon's squares, never empty", () => {
   // The captain, 28 Nov 2026: a Doduo just caught, and its squares in the PACK

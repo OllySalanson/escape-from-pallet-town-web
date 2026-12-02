@@ -154,6 +154,8 @@ must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/
 
 `missingSprite.mjs <test-mode build dir> <dir> [--drop=front/90] [--before]` serves a build with a battle picture refused from boot until a fight is under way, has LORELEI's hunter catch a new save, photographs the fight and fails any Pokémon on the field drawn from Phaser's missing-texture square or still unseen once the picture could be fetched (`docs/screens/battle-missing-sprite/`).
 
+`rackPicture.mjs <test-mode build dir> <dir> [--drop=poke-ball] [--before]` serves a build with a menu icon refused from boot until YOUR THINGS is open at THE RAID ARENA's rack, plays a save whose last raid's pack held one Poke Ball onto the rack, and fails if the ball's square is still empty a few seconds after its picture could be fetched, with nothing pressed; then it takes the ball out and puts it back, the captain's own way out (`docs/screens/rack-picture/`).
+
 `battleLines.mjs <test-mode build url> <dir> [--port=N]` prints and photographs
 every line of a wild Gastly fight against a Charmander on 7 HP, through one SCRATCH,
 so two builds' fights can be laid side by side (`docs/screens/battle-lines/`);
