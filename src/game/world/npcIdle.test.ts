@@ -5,6 +5,7 @@ import {
   IDLE_STEP_MS,
   advanceIdleFigures,
   giveWay,
+  holdingStill,
   createIdleFigures,
   idleBeatTiles,
   idleFrames,
@@ -291,5 +292,34 @@ describe('a townsperson walked into', () => {
   it('is left alone with nowhere of their beat to go, or when somebody else was walked into', () => {
     expect(giveWay(standing(), { x: 88, y: 162 }, () => false, () => 0)[0]).toEqual(standing()[0]);
     expect(giveWay(standing(), { x: 89, y: 162 }, anywhere, () => 0)[0]).toEqual(standing()[0]);
+  });
+});
+
+describe('the first raid\'s Pidgey to catch (the fresh-phone hunt, 2 Dec 2026, finding 21)', () => {
+  const pidgey = townsperson({ id: 'square-pidgey', pokemon: 'pidgey', idle: { roam: [{ x: 5, y: 4 }], beatMs: 1000 } });
+  const step = (figures: IdleFigure[]): IdleFigure[] =>
+    advanceIdleFigures(figures, { deltaMs: 100, frozen: false, isTileFree: anywhere, random: () => 0 });
+
+  it('stands where the compass points, however long the player takes to walk up', () => {
+    let figures = due(pidgey);
+    for (let frame = 0; frame < 100; frame += 1) {
+      figures = holdingStill(figures, step(figures), 'square-pidgey');
+    }
+    expect(figures[0].position).toEqual({ x: 4, y: 4 });
+    expect(figures[0].walk).toBeNull();
+  });
+
+  it('finishes a step it was already taking, so it is never left between two tiles', () => {
+    let figures = step(due(pidgey));
+    expect(figures[0].walk).not.toBeNull();
+    for (let frame = 0; frame < 20; frame += 1) {
+      figures = holdingStill(figures, step(figures), 'square-pidgey');
+    }
+    expect(figures[0].walk).toBeNull();
+  });
+
+  it('lets every other figure keep its beat', () => {
+    const figures = due(pidgey);
+    expect(holdingStill(figures, step(figures), undefined)[0].walk).not.toBeNull();
   });
 });

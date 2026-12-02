@@ -289,3 +289,14 @@ export function giveWay(
     return { ...figure, untilBeatMs: Math.min(figure.untilBeatMs, GIVE_WAY_MS), stepAsideTo: way.to };
   });
 }
+
+/**
+ * The figures a frame has moved on, with one held as it stood: a figure that
+ * must stay put - the first raid's Pidgey to catch, which the compass points
+ * at - starts no step and turns no way, and one caught mid-step finishes it
+ * first, so it is never left between two tiles.
+ */
+export function holdingStill(before: readonly IdleFigure[], after: IdleFigure[], id: string | undefined): IdleFigure[] {
+  const standing = id === undefined ? undefined : before.find((figure) => figure.id === id && figure.walk === null);
+  return standing ? after.map((figure) => (figure.id === standing.id ? standing : figure)) : after;
+}

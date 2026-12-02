@@ -137,6 +137,7 @@ import {
   advanceIdleFigures,
   createIdleFigures,
   giveWay,
+  holdingStill,
   idleFrames,
   idleHeldTiles,
   type IdleFigure,
@@ -586,6 +587,10 @@ import { withArticle } from '../ui/article';
 const CAMERA_ZOOM = 1;
 /** How far above a Pokemon icon's feet its spotted mark's top sits: on its head, for a party icon's height. */
 const POKEMON_MARK_ABOVE_SOLE = 36;
+/** How long the first catch's "!" holds each pixel of its bob. */
+const FIRST_CATCH_MARK_BOB_MS = 400;
+/** Past the spotted mark's pop, so it is placed settled. */
+const FIRST_CATCH_MARK_SETTLED_MS = 1_000;
 /** The dark a doorway is gone through in, each way: FireRed's own door is about this quick. */
 const DOOR_FADE_MS = 180;
 /** A bird takes this long over a screen of a raid map, a harbour's width being a longer glide. */
@@ -1035,6 +1040,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private collisionData!: boolean[][];
   private currentMap: WorldMapDefinition = getWorldMap('pallet-town');
   private mapObjects: Phaser.GameObjects.GameObject[] = [];
+  /** The "!" over the first raid's Pidgey to catch (`markFirstCatch`), and how long it has bobbed. */
+  private firstCatchMark?: Phaser.GameObjects.Graphics;
+  private firstCatchMarkMs = 0;
   private readonly npcSprites = new Map<string, Phaser.GameObjects.Sprite>();
   private readonly npcAppearances = new Map<string, WorldCharacterAppearance>();
   /** The townsfolk keeping a beat on this map, and where each of them stands now. */
@@ -5702,23 +5710,59 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * whatever the street happens to be doing.
    */
   private advanceIdleFigures(deltaMs: number): void {
-    if (this.idleFigures.length === 0) {
+    // The first raid's Pidgey to catch stands still once it is still, so the
+    // compass's target stays put and OK pressed at it meets it: wandered off a
+    // step, the first OK met the empty square and the partner sang (the
+    // fresh-phone hunt, 2 Dec 2026, finding 21).
+    const held = this.firstCatchFigure();
+    if (this.idleFigures.length > 0) {
+      const frozen =
+        this.isWarping ||
+        this.pendingHubTransition ||
+        this.trainerPrompt !== undefined ||
+        this.dialogBox.visible;
+      this.idleFigures = holdingStill(
+        this.idleFigures,
+        advanceIdleFigures(this.idleFigures, {
+          deltaMs,
+          frozen,
+          isTileFree: (tile) => !this.isBlocked(tile) && !this.isPlayerOn(tile),
+          random: Math.random,
+        }),
+        held?.id,
+      );
+      for (const frame of idleFrames(this.idleFigures)) {
+        this.placeFigure(frame.id, frame.x, frame.y, frame.facing, { striding: frame.striding });
+      }
+    }
+    this.markFirstCatch(held, deltaMs);
+  }
+
+  /**
+   * FireRed's "!" over the Pidgey a first raid catches, bobbing, so it is not
+   * one more of the square's scenery Pidgey that only cry (the fresh-phone
+   * hunt, finding 21). Gone the moment it is met.
+   */
+  private markFirstCatch(held: WorldEntity | undefined, deltaMs: number): void {
+    if (!held || this.wasMet(held)) {
+      this.firstCatchMark?.setVisible(false);
       return;
     }
-    const frozen =
-      this.isWarping ||
-      this.pendingHubTransition ||
-      this.trainerPrompt !== undefined ||
-      this.dialogBox.visible;
-    this.idleFigures = advanceIdleFigures(this.idleFigures, {
-      deltaMs,
-      frozen,
-      isTileFree: (tile) => !this.isBlocked(tile) && !this.isPlayerOn(tile),
-      random: Math.random,
-    });
-    for (const frame of idleFrames(this.idleFigures)) {
-      this.placeFigure(frame.id, frame.x, frame.y, frame.facing, { striding: frame.striding });
+    if (!this.firstCatchMark || !this.firstCatchMark.active) {
+      this.firstCatchMark = this.add.graphics();
+      this.paintSpottedMark(this.firstCatchMark);
+      this.mapObjects.push(this.firstCatchMark);
+      this.firstCatchMarkMs = 0;
     }
+    this.firstCatchMarkMs += deltaMs;
+    const at = idleFrames(this.idleFigures).find((frame) => frame.id === held.id) ?? held.position;
+    // Up a pixel and down again, slowly: a mark that is waiting, not a fright.
+    const bob = Math.floor(this.firstCatchMarkMs / FIRST_CATCH_MARK_BOB_MS) % 2;
+    this.placeSpottedMark(this.firstCatchMark, at.x, at.y, FIRST_CATCH_MARK_SETTLED_MS, this.pokemonSoles.get(held.id));
+    this.firstCatchMark
+      .setY(this.firstCatchMark.y - bob)
+      .setDepth(atRow(CANOPY_BAND, at.y) + 0.1)
+      .setVisible(true);
   }
 
   /** The two tiles the player owns: the one they are on, and the one they are crossing to. */

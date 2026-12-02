@@ -41,6 +41,13 @@ export interface FirstWords {
    * what they are called (playtest 47). `spokenLines` puts the name in.
    */
   readonly greeting?: string;
+  /**
+   * The name each line is said under, `OAK: "..."`, where somebody else on
+   * the spot speaks named too: at THE RAID ARENA's rail BLUE's lines were
+   * named and Oak's beside them were not (the fresh-phone hunt, 2 Dec 2026,
+   * finding 20).
+   */
+  readonly says?: string;
 }
 
 /** Who keeps THE RAID ARENA's great hall (`base/rooms.ts`). */
@@ -52,6 +59,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     greeting: 'there you are!',
+    says: 'OAK',
     lines: [
       'On a raid, grab what you can and walk out through an exit.',
       // Fainting and 0:00 are said where they are true, not here, before the
@@ -198,12 +206,13 @@ export function heldLandingNews(progress: {
 
 /** The lines as said to this player: the greeting by name, else without one. */
 export function spokenLines(words: FirstWords, playerName: string | null): readonly string[] {
+  const named = (lines: readonly string[]): readonly string[] => (words.says === undefined ? lines : lines.map((line) => `${words.says}: "${line}"`));
   if (words.greeting === undefined) {
-    return words.lines;
+    return named(words.lines);
   }
   const [first = '', ...rest] = words.lines;
   const ah = playerName ? `Ah, ${playerName}, ${words.greeting}` : `Ah, ${words.greeting}`;
-  return [`${ah} ${first}`.trim(), ...rest];
+  return named([`${ah} ${first}`.trim(), ...rest]);
 }
 
 /** Whether a save has already heard these words. */
