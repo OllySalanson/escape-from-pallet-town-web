@@ -7,7 +7,7 @@ description: Load after any district, room or stretch of Greystone Vale or the h
 
 Every other hunter walks the vale to get somewhere. This one walks it **to see whether it makes sense**: where the water comes from and goes, who lives in the houses, what the road was built for, what is in the corner nobody was meant to stand in. It takes the world literally, and reports where it stops being a place.
 
-It is modelled on the published videos of **Any Austin**, a YouTuber who looks at game worlds as places: his series on "unremarkable and odd places" in open-world games, and (by reputation) videos that follow one ordinary thing through a whole world. His captions could not be fetched for this skill, so it rests on his published titles and the method they describe, and quotes nothing. It copies the way of looking; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published videos of **Any Austin**, a YouTuber who looks at game worlds as places: a series on "unremarkable and odd places" in open-world games, and (by reputation) videos that follow one ordinary thing through a whole world. The captions could not be fetched for this skill, so it rests on the published titles and the method they describe, and quotes nothing. It copies the way of looking; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

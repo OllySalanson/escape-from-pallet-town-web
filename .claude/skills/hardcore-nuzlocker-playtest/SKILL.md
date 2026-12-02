@@ -7,7 +7,7 @@ description: Load after any change to a boss, a gym leader, a hunter, a trainer'
 
 The veteran wins fights. This one asks **could I have known?** Before every fight it writes down what the game has told it, plans the fight from that alone, plays it once with no second chance, and then lists everything that decided the fight which the game had not shown. In an extraction game a wipe is a Nuzlocke's death, so the question is fair.
 
-It is modelled on the published runs of the streamer and YouTuber **Pokemon Challenges**, known for finishing the hardest Nuzlocke runs: a fainted Pokemon is gone, no items in battle, level caps, every fight planned from the numbers before it starts. His streams were not read for this skill, so nothing is quoted; the rules are the community's hardcore rules as published (`https://garygoessky.github.io/nuzlocke.github.io/`). It copies the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published runs of the streamer and YouTuber **Pokemon Challenges**, known for finishing the hardest Nuzlocke runs: a fainted Pokemon is gone, no items in battle, level caps, every fight planned from the numbers before it starts. The streams were not read for this skill, so nothing is quoted; the rules are the community's hardcore rules as published (`https://garygoessky.github.io/nuzlocke.github.io/`). It copies the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

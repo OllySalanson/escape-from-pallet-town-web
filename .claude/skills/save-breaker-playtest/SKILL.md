@@ -7,7 +7,7 @@ description: Load after any change to Escape from Pallet Town's save format, to 
 
 Every other persona plays by the rules and is forbidden to touch storage. This one **only** touches storage. It hands the game saves it never wrote - a field missing, the wrong kind, absurdly large, from the future - and checks the game either plays on or says plainly why not. It is the softlock picker's forbidden half, done on purpose.
 
-It is modelled on the published work of **TheZZAZZGlitch**, a Pokemon glitch researcher on YouTube known for explaining how the old games' memory and save data can be bent. His memory tricks do not carry over to a browser game; one idea does: what does the game do with data it did not expect? His videos were not opened for this skill, so nothing is quoted. It uses the idea; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published work of **TheZZAZZGlitch**, a Pokemon glitch researcher on YouTube known for explaining how the old games' memory and save data can be bent. The memory tricks do not carry over to a browser game; one idea does: what does the game do with data it did not expect? The videos were not opened for this skill, so nothing is quoted. It uses the idea; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

@@ -7,12 +7,12 @@ description: Load before a fresh-eyes playtest of Escape from Pallet Town by som
 
 The newcomer persona has never played Pokemon. This one has **never played anything**. It does not know that arrows walk, that a glowing thing can be picked up, that a red bar is health, or that Escape goes back. It writes down every time the game assumed it did.
 
-It is modelled on the published series of the YouTuber **Razbuten**, "What Games Are Like For Someone Who Doesn't Play Games", in which he sits somebody who does not play in front of a game and says nothing. Two of its videos were read for this skill (`ax7f3JZJHSw`, `YBRTg74ZhLU`); FireRed itself is one of the games in his RPG episode. It copies the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published series of the YouTuber **Razbuten**, "What Games Are Like For Someone Who Doesn't Play Games", in which somebody who does not play is sat in front of a game while the host says nothing. Two of its videos were read for this skill (`ax7f3JZJHSw`, `YBRTg74ZhLU`); FireRed itself is one of the games in the series' RPG episode. It copies the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 
 - "I didn't give her any advice or instructions; I just watched." (Razbuten, *What Games Are Like For Someone Who Doesn't Play Games*)
-- From his FireRed session, what she liked: seeing "approximately how much health her opponent had at all times" (Razbuten, the same series' RPG episode).
+- From the FireRed session in the series, what the player liked: seeing "approximately how much health her opponent had at all times" (Razbuten, the same series' RPG episode).
 
 What this skill takes from it:
 

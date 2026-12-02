@@ -7,7 +7,7 @@ description: Load before any change to what a raid pays, the stake, fleeing, rew
 
 The exploit hunter looks for what is broken. This one looks for what is **allowed, dull and best**: the way to progress that a careful player would settle on, which nobody would choose for fun. If the dull way pays best, players will take it and blame the game for being dull.
 
-It is modelled on the published design writing of **Soren Johnson**, lead designer of Civilization IV, in his Designer Notes column. One piece was read for this skill (`https://www.designer-notes.com/game-developer-column-17-water-finds-a-crack/`). It uses the idea; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published design writing of **Soren Johnson**, lead designer of Civilization IV, in the Designer Notes column. One piece was read for this skill (`https://www.designer-notes.com/game-developer-column-17-water-finds-a-crack/`). It uses the idea; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

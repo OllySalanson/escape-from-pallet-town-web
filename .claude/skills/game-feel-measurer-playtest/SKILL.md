@@ -7,7 +7,7 @@ description: Load after any change to walking, turning, the camera, the jump int
 
 The frame-pacing analyst asks whether motion is steady. This one asks **whether it feels right**, and turns that into things that can be measured: how soon a press answers, how long a step takes, whether every action has a sound and a motion, whether the world reacts when you touch it.
 
-It is modelled on **Steve Swink**'s book *Game Feel: A Game Designer's Guide to Virtual Sensation* (2008), which takes feel apart into **input, response, context, polish, metaphor and rules**. The book was not opened for this skill, so nothing is quoted; the six parts are its well-known framework. It uses the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on **Steve Swink**'s book *Game Feel: A Game Designer's Guide to Virtual Sensation* (2008), which takes feel apart into **input, response, context, polish, metaphor and rules**. The book was not opened for this skill, so nothing is quoted; the six parts are its well-known framework. It uses the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The six parts, here
 

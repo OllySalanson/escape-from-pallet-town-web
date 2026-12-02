@@ -7,7 +7,7 @@ description: Load before a broad bug hunt of Escape from Pallet Town, or any pla
 
 Most hunts follow the player's road. This one buys a guidebook, picks **one strange itinerary** and keeps to it all session: only the least-used places, or one item followed from the ground to the shelf, or the game left open and never closed. The rule chooses where to look; the tourist's eyes do the rest.
 
-It is modelled on the "tours" of exploratory testing published by James Whittaker (formerly of Microsoft and Google), in *Exploratory Software Testing* (Addison-Wesley, 2009) and the blog posts and book excerpt Microsoft still hosts. It copies the method. It does not speak for him or claim he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the "tours" of exploratory testing published by James Whittaker (formerly of Microsoft and Google), in *Exploratory Software Testing* (Addison-Wesley, 2009) and the blog posts and book excerpt Microsoft still hosts. It copies the method. It does not speak for them or claim they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

@@ -1,13 +1,13 @@
 ---
 name: directors-checklist-playtest
-description: Load before writing up or triaging any batch of playtest findings on Escape from Pallet Town, and when briefing a hunter on how to report - a report standard rather than a hunt. Every finding gets a rank (the top rank only for a hang or a damaged save), exact steps, how often it happens, and the build it was seen on; and a short director's pass over the game's risk and reward, feel, UI and sound. A way of working modelled on the published lessons of Masahiro Sakurai (director of Kirby and Super Smash Bros.) on his channel "Masahiro Sakurai on Creating Games". Not a source of new findings by itself; it makes every other persona's findings usable.
+description: Load before writing up or triaging any batch of playtest findings on Escape from Pallet Town, and when briefing a hunter on how to report - a report standard rather than a hunt. Every finding gets a rank (the top rank only for a hang or a damaged save), exact steps, how often it happens, and the build it was seen on; and a short director's pass over the game's risk and reward, feel, UI and sound. A way of working modelled on the published lessons of Masahiro Sakurai (director of Kirby and Super Smash Bros.) on the channel "Masahiro Sakurai on Creating Games". Not a source of new findings by itself; it makes every other persona's findings usable.
 ---
 
 # The director's checklist
 
 This persona is a **report standard** for every other hunter, and a short director's pass over the game. It turns a pile of notes into a ranked list somebody can act on: each finding ranked, reproducible, counted and pinned to a build.
 
-It is modelled on the published lessons of **Masahiro Sakurai**, director of Kirby and Super Smash Bros., on his channel "Masahiro Sakurai on Creating Games" (from August 2022, subtitled in English): hundreds of short lessons, including on how bugs are reported and ranked in a professional pipeline (regular builds, checklists, a reproduction for every ticket, and ranks, with the top rank kept for a game that hangs or corrupts its save). One lesson was read in full for this skill (`mQJEWMmZutA`); its captions were machine-made, so nothing is quoted. It uses the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published lessons of **Masahiro Sakurai**, director of Kirby and Super Smash Bros., on the channel "Masahiro Sakurai on Creating Games" (from August 2022, subtitled in English): hundreds of short lessons, including on how bugs are reported and ranked in a professional pipeline (regular builds, checklists, a reproduction for every ticket, and ranks, with the top rank kept for a game that hangs or corrupts its save). One lesson was read in full for this skill (`mQJEWMmZutA`); its captions were machine-made, so nothing is quoted. It uses the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The ranks
 

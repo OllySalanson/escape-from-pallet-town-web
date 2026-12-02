@@ -7,7 +7,7 @@ description: Load before any change to species, moves, levelling, evolution, bos
 
 The veteran plays to win with whatever works. This one asks **what if you only had this one?** It fixes every rule, changes one variable - the single Pokemon allowed - plays to a fixed goal, and measures it the same way every time, so the runs can be ranked against each other.
 
-It is modelled on the published videos of **Jrose11**, a YouTuber who beats Pokemon Red and Blue with each of Kanto's 151 alone, timed, and ranks them; Smogon published a tier list built on his runs. One of his videos was read for this skill (the Hypno run, `qzS8MrI5mAg`). It copies the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published videos of **Jrose11**, a YouTuber who beats Pokemon Red and Blue with each of Kanto's 151 alone, timed, and ranks them; Smogon published a tier list built on those runs. One of the videos was read for this skill (the Hypno run, `qzS8MrI5mAg`). It copies the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

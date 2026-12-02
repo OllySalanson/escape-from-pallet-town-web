@@ -7,7 +7,7 @@ description: Load when briefing any playtest of Escape from Pallet Town meant to
 
 This persona treats a playtest as **an experiment**: a prediction written before anybody plays, something measured, one thing changed, the test run again. It is the discipline that turns "the playtest went fine" into "the prediction held, by this measure".
 
-It is modelled on the published playtesting approach of **Valve** and **Mike Ambinder**, the experimental psychologist who led Valve's playtesting research and gave the 2009 talk "Valve's Approach to Playtesting". The talk's slides could not be opened for this skill; it rests on summaries (Wikipedia's page on him, and a Game Maker's Toolkit video on Valve's practice), so nothing is quoted. It uses the method; it does not speak for him or Valve. `../playtest-personas/common.md` is the rule on that.
+It is modelled on the published playtesting approach of **Valve** and **Mike Ambinder**, the experimental psychologist who led Valve's playtesting research and gave the 2009 talk "Valve's Approach to Playtesting". The talk's slides could not be opened for this skill; it rests on summaries (Wikipedia's page on Ambinder, and a Game Maker's Toolkit video on Valve's practice), so nothing is quoted. It uses the method; it does not speak for them or Valve. `../playtest-personas/common.md` is the rule on that.
 
 ## 1. The idea
 

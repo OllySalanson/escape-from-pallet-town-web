@@ -7,7 +7,7 @@ description: Load before judging any screen, room, hint or moment a new player o
 
 The newcomer persona says where it got lost. This one says **why**: what the player had to notice, remember and want at that moment, and which of those the screen did not give them. It turns "this is confusing" into a cause somebody can fix.
 
-It is modelled on the published work of **Celia Hodent**, a psychologist who led user experience at Ubisoft, LucasArts and then Epic Games on Fortnite, and wrote *The Gamer's Brain* (CRC Press, 2017). Her framework splits a game's experience into **usability** (can the player perceive, understand and use it) and **engage-ability** (do they want to). Two of her articles were read for this skill (her blog's piece on Fortnite's UX, and a Game Developer write-up of her GDC masterclass). It uses the framework; it does not speak for her or say she has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published work of **Celia Hodent**, a psychologist who led user experience at Ubisoft, LucasArts and then Epic Games on Fortnite, and wrote *The Gamer's Brain* (CRC Press, 2017). The framework splits a game's experience into **usability** (can the player perceive, understand and use it) and **engage-ability** (do they want to). Two articles were read for this skill (a blog piece on Fortnite's UX, and a Game Developer write-up of a GDC masterclass). It uses the framework; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

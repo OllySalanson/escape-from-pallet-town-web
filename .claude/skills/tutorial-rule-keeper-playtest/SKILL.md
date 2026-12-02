@@ -1,13 +1,13 @@
 ---
 name: tutorial-rule-keeper-playtest
-description: Load after any change to how Escape from Pallet Town teaches - the first raid, a new mechanic's first appearance, a hint line, a keeper's explanation, Oak's radio - and for any review whose question is whether the game teaches without seeming to. Ten checks, one per rule, one picture each, on a new save; count the words in every box. A way of reviewing modelled on George Fan's published ten tutorial rules from his GDC 2012 talk on Plants vs. Zombies. Small, sharp, done in twenty minutes. Not for bugs or balance.
+description: Load after any change to how Escape from Pallet Town teaches - the first raid, a new mechanic's first appearance, a hint line, a keeper's explanation, Oak's radio - and for any review whose question is whether the game teaches without seeming to. Ten checks, one per rule, one picture each, on a new save; count the words in every box. A way of reviewing modelled on George Fan's published ten tutorial rules from a GDC 2012 talk on Plants vs. Zombies. Small, sharp, done in twenty minutes. Not for bugs or balance.
 ---
 
 # The tutorial rule-keeper
 
 This persona holds the game's teaching to **ten rules**, one picture each, and counts the words in every box. It is the fastest persona on the list: twenty minutes on a new save, and a pass or fail for each rule.
 
-It is modelled on **George Fan**, designer of Plants vs. Zombies, and his GDC 2012 talk "How I Got My Mom to Play Through Plants vs. Zombies", whose captions were read for this skill (`fbzhHSexzpY`). It uses his ten rules as a checklist; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on **George Fan**, designer of Plants vs. Zombies, and the GDC 2012 talk "How I Got My Mom to Play Through Plants vs. Zombies", whose captions were read for this skill (`fbzhHSexzpY`). It uses the ten rules as a checklist; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The ten rules
 

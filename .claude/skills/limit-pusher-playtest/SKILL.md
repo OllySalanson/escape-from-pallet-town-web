@@ -7,7 +7,7 @@ description: Load before the map maker or the Bolthole's decorating gets a new t
 
 Most hunters play within the game's sense of scale. This one asks **what is the most?** The biggest map, the most doors, the most figures, the most furniture in one room. It pushes a counter until something slows, clips or refuses, and checks the refusal is said plainly.
 
-It is modelled on the published videos of **Let's Game It Out**, a YouTuber who plays building and management games in the least intended way possible: towering, overfilled, absurd builds that find where a game's systems stop holding. One video was read for this skill (`t2X3wlvoShg`). It copies the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published videos of **Let's Game It Out**, a YouTuber who plays building and management games in the least intended way possible: towering, overfilled, absurd builds that find where a game's systems stop holding. One video was read for this skill (`t2X3wlvoShg`). It copies the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

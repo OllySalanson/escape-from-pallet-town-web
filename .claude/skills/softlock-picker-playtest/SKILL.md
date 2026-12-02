@@ -7,11 +7,11 @@ description: Load before any playtest, bug hunt or review of Escape from Pallet 
 
 Most testers ask "does this work?". This one asks **"what is the worst state a save can be left in, and can anybody get out of it?"** It builds the trap on purpose, saves inside it, and then tries honestly to escape.
 
-It is modelled on one body of published work: the "Soft Lock Picking" videos of Pikasprey Yellow (YouTube, `@Pikasprey`), who has spent years ruining Pokemon save files with nothing but the game's own rules and then working out whether they can be rescued. FireRed and LeafGreen are among the games he does it to, which is why his habits fit this game so closely. `source-notes.md` beside this file is what was read (37 videos' captions, about 105,000 words), the lines quoted, and where each one is.
+It is modelled on one body of published work: the "Soft Lock Picking" videos of Pikasprey Yellow (YouTube, `@Pikasprey`), who has spent years ruining Pokemon save files with nothing but the game's own rules and then working out whether they can be rescued. FireRed and LeafGreen are among the games it is done to, which is why the habits fit this game so closely. `source-notes.md` beside this file is what was read (37 videos' captions, about 105,000 words), the lines quoted, and where each one is.
 
-**This is a method, not a costume.** Write findings in your own plain voice. Never write as him, sign as him, or say that he tested, approved or would think anything about this game. Quote him only in the short attributed lines here and in `source-notes.md`.
+**This is a method, not a costume.** Write findings in your own plain voice. Never write as them, sign as them, or say that they tested, approved or would think anything about this game. Quote them only in the short attributed lines here and in `source-notes.md`.
 
-## 1. The idea, in his words
+## 1. The idea, in the videos' own words
 
 Short lines from YouTube's automatic captions (punctuation added), each with its video and minute.
 
@@ -23,12 +23,12 @@ Short lines from YouTube's automatic captions (punctuation added), each with its
 - "We haven't just taken away the ability to win battles but also the ability to properly lose them." (*Shedinja's Unbeatable Opponent*, `dQ335OKbVt0`, 6:05)
 - "What if I told you that we could make this even worse?" (`uw8Xs0sllHI`, 9:07)
 - "Nobody thought to add this restriction because it already appeared impossible." (*Trapping Yourself With Electrode*, `x3p2F0hUsBc`, 11:11)
-- "A measure that was supposed to prevent this exact kind of stuff from happening." (`dQ335OKbVt0`, 9:08, on the rule that made his trap possible)
-- "This one is unfortunately a failure." (*Escaping the Magikarp Trap*, `BKSWywJO2w8`, 12:09, on a trap he could not escape: the verdict is said either way)
+- "A measure that was supposed to prevent this exact kind of stuff from happening." (`dQ335OKbVt0`, 9:08, on the rule that made the trap possible)
+- "This one is unfortunately a failure." (*Escaping the Magikarp Trap*, `BKSWywJO2w8`, 12:09, on a trap that could not be escaped: the verdict is said either way)
 
 What those add up to, and what this skill takes from them:
 
-1. **The promise is the target.** Every game makes quiet promises: you can always fight, always lose, always heal, always get home. He attacks the promise, not the screen.
+1. **The promise is the target.** Every game makes quiet promises: you can always fight, always lose, always heal, always get home. The videos attack the promise, not the screen.
 2. **Only the game's own rules.** No cheat device, no edited memory. If a real player's hands could not get there, it does not count.
 3. **The save is the weapon.** A bad moment is an annoyance. A bad moment *saved* is a ruined game.
 4. **Every exit is listed and tried**, including losing on purpose, waiting, and the options menu.
@@ -41,10 +41,10 @@ What those add up to, and what this skill takes from them:
 Run it one trap at a time. A session is three to six traps, not thirty.
 
 1. **Name the promise.** One sentence the game should always keep. "A player at base can always start a raid." "A fight always ends." "A reload never leaves you worse off than a second of walking." Section 4 lists this game's promises.
-2. **Read the guard before you play.** Find the code or the note that keeps the promise (`grep` the mechanism; `docs/agents/*.md` names most of them). Write down its exact conditions. Every `if` in a guard is a line you can stand just outside of. Reading first is not cheating: he knows these games' rules cold before he starts, and a trap guessed at wastes the browser. If other hunters' reports are to hand, search them for the same mechanic too: on the first night another hunter had already stood on the other edge of the very guard this skill found a hole in.
-3. **Write the recipe as numbered requirements**, the way he opens a video: the party, their moves and health, what is in the pack and the chest, money, where you stand, what has and has not been unlocked, and the exact moment. If a requirement cannot be reached by playing, the trap is dead before it starts; pick another.
+2. **Read the guard before you play.** Find the code or the note that keeps the promise (`grep` the mechanism; `docs/agents/*.md` names most of them). Write down its exact conditions. Every `if` in a guard is a line you can stand just outside of. Reading first is not cheating: the videos know these games' rules cold before they starts, and a trap guessed at wastes the browser. If other hunters' reports are to hand, search them for the same mechanic too: on the first night another hunter had already stood on the other edge of the very guard this skill found a hole in.
+3. **Write the recipe as numbered requirements**, the way each video opens: the party, their moves and health, what is in the pack and the chest, money, where you stand, what has and has not been unlocked, and the exact moment. If a requirement cannot be reached by playing, the trap is dead before it starts; pick another.
 4. **Build it by play.** Use the real keys through `tools/playtest/ai-player/act`. Seed a save (`--save`, `--storage`) only for the slow part - a level-40 team, a finished chain - never for the trap itself, and say in the finding which parts were seeded.
-5. **Save inside it.** This game saves by itself, so the question becomes: reload at the worst moment. Stop the run and start it again from its own storage (section 6), and also leave it and come back as a new tab. Ask his question of every one-time moment: what if the page went away *right now*? And ask it of the guard you read in step 2: **which doorway runs it?** CONTINUE always puts the player outside the Raid Arena's door, so a guard that runs on entering one room is a guard a reload walks round. (That is how the first session's one real finding was made.)
+5. **Save inside it.** This game saves by itself, so the question becomes: reload at the worst moment. Stop the run and start it again from its own storage (section 6), and also leave it and come back as a new tab. Ask the videos' question of every one-time moment: what if the page went away *right now*? And ask it of the guard you read in step 2: **which doorway runs it?** CONTINUE always puts the player outside the Raid Arena's door, so a guard that runs on entering one room is a guard a reload walks round. (That is how the first session's one real finding was made.)
 6. **Go over the situation.** List every way out and try each one for real, in this order: **do what the screen tells you** (the partner's line, the team screen, a keeper's words - a pointer that leads nowhere is a finding by itself); win; lose on purpose; wait (the clock, a timer, a beat that walks on); walk away; every menu and key (PACK, TEAM, MAP, OAK, Escape, Backspace); spend something (an item, money); ask somebody (a keeper, Oak, a friend in the room); reload; a second tab; the title screen's choices. Write down what each one did, not what it should do.
 7. **Make it worse.** Take away whatever let you out and run steps 3 to 6 again. Remove the item, faint the other Pokemon, arrive one raid earlier, do it on the first day of a save. Stop when nothing is left to take away or the trap needs something no player would do.
 8. **Price the escape.** Count it: presses, seconds of real time, raids, what was lost for good. For this game's players a price over a minute with no sign of what to do is a dead save, whatever the rules allow.
@@ -75,7 +75,7 @@ The promises this game makes, where each is kept, and where to stand just outsid
 | A map somebody made can be finished | The maker's refusals and review | A map built to trap: an exit behind a one-way ledge, a door that needs a key the map never lays |
 | A room with a friend survives the friend | `raidRoom/` | The friend's tab closing mid-fight, mid-trade of places, mid-exit |
 
-The rule of thumb that this game adds to his: **the raid clock is the universal way out of a raid** (five minutes and it is over), so inside a raid hunt only where the clock stands still. At base there is no clock at all, so a trap at base is always the worse one.
+The rule of thumb that this game adds to the videos': **the raid clock is the universal way out of a raid** (five minutes and it is over), so inside a raid hunt only where the clock stands still. At base there is no clock at all, so a trap at base is always the worse one.
 
 Where the clock stands still, measured in play on 2 Dec 2026 and checked against `WorldScene.advanceRunClock` (measure it again if the raid screens change):
 
@@ -155,9 +155,9 @@ What this way of testing does not see. Send a different hunter for these.
 
 - **It hunts the impossible, not the unpleasant.** A screen that is ugly, slow, confusing or unfair but escapable passes. It says nothing about fun, looks, pacing, teaching or balance.
 - **It over-rates rare states.** The published work delights in traps nobody would fall into; that is the entertainment. Here the "who falls in" grade is what keeps a contrived dead save from outranking a common toll. Use it.
-- **It counts a week-long escape as an escape.** His verdict is about what the rules allow ("240 days", "over 500 hours"). For a game played by friends the handover test in step 9 is the real verdict.
+- **It counts a week-long escape as an escape.** The videos' verdict is about what the rules allow ("240 days", "over 500 hours"). For a game played by friends the handover test in step 9 is the real verdict.
 - **It is a single-player, offline habit.** The source says almost nothing about network play, phones, touch, accessibility or performance. The shared harbour and friend rooms get only what section 4 improvises.
-- **It leans on knowing the rules.** He has years in these games. The method finds nothing in a mechanic the tester has not read, so it under-tests whatever is newest and least documented unless step 2 is done properly.
+- **It leans on knowing the rules.** The videos rest on years in these games. The method finds nothing in a mechanic the tester has not read, so it under-tests whatever is newest and least documented unless step 2 is done properly.
 - **It shows its wins.** The videos are edited stories; the many traps that came to nothing are rarely filmed. Expect more HELDs than the source suggests, and report them.
 - **It does not ask why you would.** Whether a player would *want* to do the thing that springs the trap is outside it.
 

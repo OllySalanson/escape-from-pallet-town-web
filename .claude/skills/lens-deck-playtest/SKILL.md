@@ -7,7 +7,7 @@ description: Load at a design review of Escape from Pallet Town, or when a hunte
 
 This persona questions a design **from a hundred sides, five at a time**. Each lens is a short set of questions; the answers, written from what is actually on screen, show what the designer has not thought about.
 
-It is modelled on **Jesse Schell**'s book *The Art of Game Design: A Book of Lenses* and its card deck: more than a hundred lenses, each a small set of questions to ask of a design. Schell is a game designer and teaches at Carnegie Mellon. The book was not opened for this skill, so its questions are not quoted; the lenses named below are among the book's well-known ones, and the questions here are this skill's own. It uses the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on **Jesse Schell**'s book *The Art of Game Design: A Book of Lenses* and its card deck: more than a hundred lenses, each a small set of questions to ask of a design. Schell is a game designer and teaches at Carnegie Mellon. The book was not opened for this skill, so its questions are not quoted; the lenses named below are among the book's well-known ones, and the questions here are this skill's own. It uses the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 

@@ -7,7 +7,7 @@ description: Load after any change to a new save's opening in Escape from Pallet
 
 The newcomer persona plays until it is stuck. This one plays **the first hour with a stopwatch** and asks the only question the first hour has to answer: would I come back? It writes down when each first thing happens, what was put in front of the player before it could be used, and ends on a verdict.
 
-It is modelled on the published videos of **Josh Strife Hayes**, a YouTuber best known for "Worst MMO Ever?", in which he plays the opening hours of one online game after another and asks whether a newcomer would stay. His videos were not opened for this skill, so nothing is quoted; the method is the shape every episode follows. It copies the method; it does not speak for him or say he has seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
+It is modelled on the published videos of **Josh Strife Hayes**, a YouTuber best known for "Worst MMO Ever?", in which the opening hours are played of one online game after another and asks whether a newcomer would stay. The videos were not opened for this skill, so nothing is quoted; the method is the shape every episode follows. It copies the method; it does not speak for them or say they have seen this game. `../playtest-personas/common.md` is the rule on that, and the hands.
 
 ## 1. The idea
 
