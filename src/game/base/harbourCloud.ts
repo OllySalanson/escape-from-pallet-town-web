@@ -185,6 +185,39 @@ export function isUnderCloud(tile: GridPosition, lifted: number): boolean {
   return index !== null && index >= lifted;
 }
 
+/** A figure's picture in world pixels, and the row of tiles it stands on. */
+export interface FigurePicture {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly row: number;
+}
+
+/**
+ * Whether a figure standing out of the cloud has its picture over a shut bank,
+ * where the cloud, drawn over every figure to bury what stands in a shut place,
+ * would cut it. A figure is drawn taller and often wider than its tile - a head
+ * over the row behind, feet a few pixels into the row in front, a Pokémon 32
+ * pixels wide - so one beside a bank lost a slice to it (the veteran hunt of
+ * 2 Dec 2026: "half a Rattata and half a Pokémon poke out of the cloud's
+ * edge"). One standing in a shut bank is buried, as meant, so it is never cut.
+ */
+export function cutByCloud(picture: FigurePicture, lifted: number, tile = 16): boolean {
+  const stand = { x: Math.floor((picture.left + picture.width / 2) / tile), y: picture.row };
+  if (isUnderCloud(stand, lifted)) {
+    return false;
+  }
+  for (let y = Math.floor(picture.top / tile); y <= Math.floor((picture.top + picture.height - 1) / tile); y += 1) {
+    for (let x = Math.floor(picture.left / tile); x <= Math.floor((picture.left + picture.width - 1) / tile); x += 1) {
+      if (isUnderCloud({ x, y }, lifted)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** Whether a bank has lifted, once this many have. */
 export function hasLifted(id: CloudBankId, lifted: number): boolean {
   return cloudBankIndex(id) < lifted;

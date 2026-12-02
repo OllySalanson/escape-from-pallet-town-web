@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BASE_MAP_WIDTH } from './baseMap';
 import { CLOUD_BANKS, CLOUD_TEASES, CLOUD_TOP_ROW, cloudBankIndex, cloudBankIndexAt, isUnderCloud, onCloudIsland } from './harbourCloud';
 import {
   CLOUD_SPILL,
@@ -6,6 +7,7 @@ import {
   cloudGrid,
   cloudShape,
   paintCloudBank,
+  railingTiles,
   splitCloud,
   type CloudPicture,
 } from './harbourCloudPaint';
@@ -105,6 +107,35 @@ describe('THE HARBOUR’s cloud, painted', () => {
     }
     expect(beside).toBeGreaterThan(500);
     expect(buried / beside).toBeGreaterThan(0.95);
+  });
+
+  // The veteran hunt, 2 Dec 2026: with THE BATTLE ARENA open and THE
+  // PROMENADE still shut, the spill's wandering edge lay over the walk's rail
+  // and left it in broken dashes through the cloud's rim.
+  it('stops at a railing, as the sand does: up to its foot, none past it, and up through the steps', () => {
+    const promenade = cloudBankIndex('promenade');
+    const lifted = cloudBankIndex('game-corner');
+    const picture = paintCloudBank(promenade, lifted, cloudGrid(lifted))!;
+    const rails = railingTiles();
+    const onRail: string[] = [];
+    const pastRail: string[] = [];
+    let upTheSteps = 0;
+    let underRail = 0;
+    for (const { x, y } of painted(picture)) {
+      const tile = { x: Math.floor(x / TILE), y: Math.floor(y / TILE) };
+      if (isUnderCloud(tile, lifted)) continue;
+      // On the rail's tile, only the two rows under its feet, which would show a strip of ground.
+      if (rails.has(tile.y * BASE_MAP_WIDTH + tile.x) && y - tile.y * TILE < 14) onRail.push(`${x},${y}`);
+      if (rails.has(tile.y * BASE_MAP_WIDTH + tile.x)) underRail += 1;
+      // The walk above the rail in front of THE BATTLE ARENA, well clear of its steps at 68 and 69.
+      if (tile.y === 38 && tile.x >= 61 && tile.x <= 65) pastRail.push(`${x},${y}`);
+      if (tile.y === 39 && (tile.x === 68 || tile.x === 69)) upTheSteps += 1;
+    }
+    expect(rails.size).toBeGreaterThan(40);
+    expect(onRail.slice(0, 5)).toEqual([]);
+    expect(pastRail.slice(0, 5)).toEqual([]);
+    expect(underRail).toBeGreaterThan(100);
+    expect(upTheSteps).toBeGreaterThan(50);
   });
 
   it('wanders out over the wood in long slow waves, never along a ruled line', () => {

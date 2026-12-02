@@ -924,8 +924,11 @@ export class ExtractionScene extends Phaser.Scene {
     // verdict above already says what was banked beside it. An unpaid contract
     // is said last, after the experience, as before: under a four-line contract
     // row a level gained in the field was below the fold (playtest 4).
+    // An unpaid job's line - it stays on the board, or what it opened stays
+    // open - is news, not a warning: in the page's red on the wood it could
+    // hardly be read (the veteran hunt, 2 Dec 2026).
     const contract = report.contract
-      ? `<h3 class="px-subheading">Job</h3><div class="px-row has-icon${report.contract.complete ? ' is-secured' : ''}">${objectiveIcon('Contract')}<span class="px-row-main"><strong class="px-wrap">Job ${report.contract.complete ? 'done' : 'unpaid'}: ${escapeHtml(report.contract.description)}</strong><small class="px-wrap${report.contract.complete ? '' : ' px-warning'}">${escapeHtml(report.contract.reward)}</small></span></div>`
+      ? `<h3 class="px-subheading">Job</h3><div class="px-row has-icon${report.contract.complete ? ' is-secured' : ''}">${objectiveIcon('Contract')}<span class="px-row-main"><strong class="px-wrap">Job ${report.contract.complete ? 'done' : 'unpaid'}: ${escapeHtml(report.contract.description)}</strong><small class="px-wrap">${escapeHtml(report.contract.reward)}</small></span></div>`
       : '';
     return pixelWindow(
       report.contract?.complete

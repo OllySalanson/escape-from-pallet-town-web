@@ -888,7 +888,8 @@ describe('a small window', () => {
   it('gives that list room for its bar and one row of tiles, in any window', () => {
     // 18 and 58: at 62 a list of one row scrolled for nothing, and the MORE strip pushed the row under the cursor out of the top.
     for (const who of ['dc', 'tr']) expect(body(`:where(.pixel-ui) .${who}-who .px-mon-tiles`)).toContain('max-height: calc(var(--u) * 76);');
-    expect(body('.pixel-ui .px-mon-tile:is(.team-box-tile, .dc-tile, .is-named)')).toMatch(/width: calc\(var\(--u\) \* 58\);\s*height: calc\(var\(--u\) \* 58\);/);
+    // Tall enough for that row; wide enough for CHARMANDER, 59.7 (the veteran hunt, 2 Dec 2026).
+    expect(body('.pixel-ui .px-mon-tile:is(.team-box-tile, .dc-tile, .is-named)')).toMatch(/width: calc\(var\(--u\) \* 62\);\s*height: calc\(var\(--u\) \* 58\);/);
   });
 
   it("stands who the Trader shows at the art's own size, and NEW IN THE POKéDEX on top of its plate", () => {

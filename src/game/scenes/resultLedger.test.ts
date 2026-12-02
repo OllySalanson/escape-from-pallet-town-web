@@ -63,6 +63,9 @@ describe('the result screen ledger', () => {
 
     expect(html).toContain('Level 5 to 6');
     expect(html.indexOf('Field experience')).toBeLessThan(html.indexOf('Job unpaid'));
+    // News, not a warning: the page's red on the wood could hardly be read (the veteran hunt, 2 Dec 2026).
+    expect(html).toContain('<small class="px-wrap">It stays on the board.</small>');
+    expect(html).not.toContain('px-warning');
   });
 
   it('leads with a contract banked, so what it paid for good is never under the fold (playtest 47)', () => {

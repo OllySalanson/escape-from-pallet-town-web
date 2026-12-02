@@ -8123,6 +8123,16 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed) .rim-grid {
   grid-template-columns: minmax(0, 1fr);
 }
+/* A card down the side that cannot stand there whole folds the same way
+   (`foldRimCard`): the tiles behind DETAILS, and DETAILS shows them where
+   LAND, JOB, SKY and the clock were, so it is whole either way. */
+.pixel-ui:is([data-rim-side][data-rim-folded]) .rim-more {
+  display: inline-flex;
+}
+.pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card:not(.is-detailed) .rim-board,
+.pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-detailed .rim-controls > :not(.rim-actions) {
+  display: none;
+}
 /* What stops a catch, heading the card: a red strip the card's width, its
    words white. Salmon on the card's brown under the X, it was hard to read. */
 .pixel-ui.wood-floor .px-body .rim-card .px-warning.rim-caution {
@@ -11557,11 +11567,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   color: var(--ink-soft);
   padding-left: calc(var(--u) * 4);
 }
+/* Flush under the stage and against the frame, as the stage is: set in by
+   four, it left a sliver of the harbour showing round it (the veteran hunt of
+   2 Dec 2026). */
 :where(.pixel-ui) .team-boxes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, auto);
-  margin: calc(var(--u) * 4);
+  margin: 0;
 }
 :where(.pixel-ui) .team-boxes .px-mon-tiles {
   /* One row and the MORE strip under it, until the screen is measured and
@@ -11638,15 +11651,17 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   color: var(--ink);
 }
 /* A tile that names its Pokémon under the icon - YOUR TEAM's boxes - is wide
-   enough for a ten-letter name and tall enough for its level under it. The
-   partner's rosette stands on its corner, clear of the name. (Fifty-two was
-   not enough for the widest ten: KANGASKHAN lost its N.) */
+   enough for the widest of the 151 names and tall enough for its level under
+   it. The partner's rosette stands on its corner, clear of the name. (Fifty-two
+   was not enough for KANGASKHAN, which lost its N; fifty-eight not for
+   CHARMANDER, 59.7 game pixels, which lost the leg of its R - the veteran hunt
+   of 2 Dec 2026. `tools/playtest/chestNames.mjs` measures every name in one.) */
 :where(.pixel-ui) .px-mon-tiles:has(> .team-box-tile, > .dc-tile, > .is-named) {
-  grid-template-columns: repeat(auto-fill, calc(var(--u) * 58));
+  grid-template-columns: repeat(auto-fill, calc(var(--u) * 62));
 }
 .pixel-ui .px-mon-tile:is(.team-box-tile, .dc-tile, .is-named) {
   position: relative;
-  width: calc(var(--u) * 58);
+  width: calc(var(--u) * 62);
   height: calc(var(--u) * 58);
 }
 .pixel-ui .px-mon-tile .px-rosette {

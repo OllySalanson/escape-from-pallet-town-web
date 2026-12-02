@@ -85,12 +85,24 @@ try {
   expectThat(before > 0 && at.open === 0, `home under cloud with a Pokémon fainted (${before} fainted, ${at.open} banks open)`);
   expectThat(joy?.bank === 'square', `and Joy waits at the square's shore (${JSON.stringify(joy)})`);
   await page.screenshot(join(out, '01-home-under-cloud.png'));
+  // The head mark gives way to a thought bubble it would sit on: it sat on the
+  // corner of Joy's medicine bag (the hunt's 004). Her bubble is put over the
+  // mark for a frame, and back.
+  const bubbleWas = await base(page, `(() => { const bubble = b.shoreKeeper.bubble; const was = { x: bubble.x, y: bubble.y, alpha: bubble.alpha }; bubble.setAlpha(1); const body = b.player.getBounds(); for (let dy = -40; dy <= 0; dy += 1) { bubble.setPosition(b.playerHeadMark.x - 4, b.playerHeadMark.y + dy); if (b.headMarkOnAThought() && !(bubble.x < body.right && bubble.x + 20 > body.left && bubble.y < body.bottom && bubble.y + 25 > body.top)) break; } return was; })()`);
+  await step(page, 1);
+  const markOnBubble = await base(page, `({ shown: b.playerHeadMark.visible, onThought: b.headMarkOnAThought() })`);
+  await base(page, `(b.shoreKeeper.bubble.setPosition(${bubbleWas.x}, ${bubbleWas.y}).setAlpha(${bubbleWas.alpha}), true)`);
+  await step(page, 1);
+  expectThat(markOnBubble.onThought && !markOnBubble.shown, `the head mark is not drawn over a thought bubble (${JSON.stringify(markOnBubble)})`);
   await walk(page, at.tile.x > joy.shore.x ? 'ArrowLeft' : 'ArrowRight', Math.abs(at.tile.x - joy.shore.x));
   await walk(page, 'ArrowDown', joy.shore.y - 1 - (await where(page)).tile.y);
   await talk(page);
   await step(page, 25);
   at = await where(page);
   await page.screenshot(join(out, '02-joy-takes-it.png'));
+  // Nobody else talks over her box: a regular's "CUTE POKéMON!" sat half under it (the hunt's 067).
+  const calls = await base(page, `b.harbourFigures?.bubbleRects().length ?? 0`);
+  expectThat(at.reading && calls === 0, `while she talks, no regular's call is up (${calls})`);
   expectThat(/^Oh! Leave CHARMANDER with me!$/.test(at.line), `spoken to, she takes the fainted one first (${at.line})`);
   await talk(page);
   await step(page, 35);

@@ -1,6 +1,6 @@
 import type { PaintedPicture } from '../world/minimap';
 import { dithered, scatter } from './arenaHall';
-import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH } from './baseMap';
+import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, getBaseMap } from './baseMap';
 import { CLOUD_BANKS, CLOUD_TEASES, CLOUD_TOP_ROW, cloudBankIndexAt, onCloudIsland, type TileRect } from './harbourCloud';
 
 /**
@@ -147,6 +147,22 @@ export interface CloudPicture extends PaintedPicture {
   readonly y: number;
 }
 
+/**
+ * The tiles a railing stands on, which hold the cloud's spill back as they
+ * hold the sand: a railing is solid, so nobody stands there for it to lap
+ * round, and the spill's wandering edge laid over the promenade's rail left
+ * it in broken dashes through the cloud's rim (the veteran hunt of 2 Dec
+ * 2026). The cloud piles up against the rail instead, and comes up through
+ * the gaps where steps go down to the sand.
+ */
+let railings: ReadonlySet<number> | null = null;
+/** The rows of its tile the railing's art is drawn in (`promenadeSheet.ts`'s `railing`): its rails and posts, from the top one up to its feet. */
+const RAIL_ART = { top: 3, bottom: 14 } as const;
+export function railingTiles(): ReadonlySet<number> {
+  railings ??= new Set(getBaseMap().planted.filter((prop) => prop.name === 'railing').map((prop) => prop.y * BASE_MAP_WIDTH + prop.x));
+  return railings;
+}
+
 /** How far a pixel's middle is from a tile, in pixels: nought on it. */
 function fromTile(px: number, py: number, tx: number, ty: number): number {
   const dx = Math.max(tx * TILE - px, 0, px - (tx + 1) * TILE);
@@ -234,20 +250,37 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
       if (near.length === 0) {
         continue;
       }
+      const railed = railingTiles();
+      const railing = (x: number, y: number): boolean => railed.has(y * BASE_MAP_WIDTH + x);
+      const onRail = railing(tx, ty);
       for (let y = ty * TILE; y < (ty + 1) * TILE; y += 1) {
         for (let x = tx * TILE; x < (tx + 1) * TILE; x += 1) {
           const px = x + 0.5;
           const py = y + 0.5;
           let nearest = Infinity;
           let owner = -1;
+          let from = near[0];
           for (const tile of near) {
             const away = fromTile(px, py, tile.tx, tile.ty);
             if (away < nearest) {
               nearest = away;
               owner = at(tile.tx, tile.ty);
+              from = tile;
             }
           }
           if (owner !== bank || nearest >= spill) {
+            continue;
+          }
+          // On a railing, only round its foot or its head on the cloud's
+          // side, so the cloud laps up to the rail and no ruled strip of
+          // ground shows between them; nor past a railing between it and the
+          // cloud it comes from.
+          const within = y - ty * TILE;
+          if (onRail && !(from.ty > ty ? within >= RAIL_ART.bottom : from.ty < ty && within < RAIL_ART.top)) {
+            continue;
+          }
+          const step = { tx: tx + Math.sign(from.tx - tx), ty: ty + Math.sign(from.ty - ty) };
+          if ((step.tx !== from.tx || step.ty !== from.ty) && railing(step.tx, step.ty)) {
             continue;
           }
           // How far out it reaches here: a long slow wave and lumps along it,

@@ -114,6 +114,7 @@ import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import {
   CANOPY_BAND,
   CAPTION_BAND,
+  FIGURES_OVER_THE_CLOUD,
   FIGURE_BAND,
   HARBOUR_CLOUD_DEPTH,
   MARKER_BAND,
@@ -218,6 +219,7 @@ import {
   cloudBankIndexAt,
   cloudBanksEarned,
   cloudBanksLifted,
+  cutByCloud,
   isUnderCloud,
 } from '../base/harbourCloud';
 import { HarbourCloudView } from '../base/harbourCloudView';
@@ -933,6 +935,8 @@ export class BaseScene extends Phaser.Scene {
   private night: HarbourNight | null = null;
   /** THE HARBOUR's shut places under the portal's cloud, out in the yard (`base/harbourCloudView.ts`). */
   private cloud: HarbourCloudView | null = null;
+  /** The figures drawn over the cloud this frame, and the depth each had (`keepFiguresWholeAtTheCloud`). */
+  private readonly wholeAtTheCloud = new Map<Phaser.GameObjects.Sprite | Phaser.GameObjects.Image, { readonly was: number; readonly lifted: number }>();
   /**
    * How many banks of the cloud are open to walk on (`base/harbourCloud.ts`):
    * the save's own count, and one more as each breath takes its bank off. Every
@@ -2063,10 +2067,17 @@ export class BaseScene extends Phaser.Scene {
         [
           ...(shared?.figuresHere() ?? []),
           ...(watcher ? (regulars?.figures(watcher.place) ?? []) : []).map((figure) => {
-            const saying = talk.saying(figure.id, time);
+            // Nobody talks over a box being read, as nobody walks off during
+            // one: a call half under the box could not be read either (the
+            // veteran hunt of 2 Dec 2026, "CUTE POKéMON!" under Joy's words).
+            const saying = this.dialogBox.visible ? undefined : talk.saying(figure.id, time);
             return saying ? { ...figure, saying } : figure;
           }),
-        ].filter((figure) => !this.underCloud(figure.tile) && !(figure.toward && this.underCloud(figure.toward))),
+        ]
+          .filter((figure) => !this.underCloud(figure.tile) && !(figure.toward && this.underCloud(figure.toward)))
+          // Somebody just out of the cloud has their partner arrive beside them,
+          // not trail out of a shut bank with half of it poking over the edge.
+          .map((figure) => (figure.behind && this.underCloud(figure.behind) ? { ...figure, behind: null } : figure)),
         this.player,
         this.harbourLife?.standing('person') ?? [],
       );
@@ -2117,6 +2128,8 @@ export class BaseScene extends Phaser.Scene {
     // And the chevron after them, against this frame's captions: placed
     // before, it stood on a caption for the frame that caption arrived.
     this.tendTheWayMarks(deltaMs);
+    // Last of all, against where every figure stands this frame.
+    this.keepFiguresWholeAtTheCloud();
   }
 
   private updateWalking(deltaMs: number): void {
@@ -4899,7 +4912,32 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered);
+    this.playerHeadMark.setVisible(!covered && !this.headMarkOnAThought());
+  }
+
+  /**
+   * Whether the head mark would be drawn over somebody's thought bubble: the
+   * bubble is what is being said, and the player standing beside it is plain
+   * to see (the veteran hunt of 2 Dec 2026: the mark sat on the corner of Joy's
+   * medicine bag).
+   */
+  private headMarkOnAThought(): boolean {
+    // A Graphics has no bounds of its own: the chevron's are its painted rectangles.
+    const rects = PLAYER_MARKER_HEAD_LAYERS.flatMap((layer) => layer.rects);
+    const left = Math.min(...rects.map((rect) => rect.x));
+    const top = Math.min(...rects.map((rect) => rect.y));
+    const mark = new Phaser.Geom.Rectangle(
+      this.playerHeadMark.x + left,
+      this.playerHeadMark.y + top,
+      Math.max(...rects.map((rect) => rect.x + rect.width)) - left,
+      Math.max(...rects.map((rect) => rect.y + rect.height)) - top,
+    );
+    return [...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])].some(
+      (thought) =>
+        thought.visible &&
+        thought.alpha > 0 &&
+        Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(thought.x, thought.y, THOUGHT_WIDTH, THOUGHT_HEIGHT), mark),
+    );
   }
 
   /**
@@ -10153,6 +10191,40 @@ export class BaseScene extends Phaser.Scene {
     for (const thought of [...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])]) {
       const over = Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(thought.x, thought.y, THOUGHT_WIDTH, THOUGHT_HEIGHT), body);
       thought.setAlpha(over ? 0 : 1);
+    }
+  }
+
+  /**
+   * Nobody standing out of the cloud is cut by it (the veteran hunt of 2 Dec
+   * 2026). The cloud is drawn over every figure, to bury what stands in a shut
+   * place, so a picture reaching over a shut bank - a Pokémon wider than its
+   * tile, a head over the row behind - lost a slice to it (`cutByCloud`). Such a
+   * figure is drawn over the cloud for the frame, whole, in its row's order; the
+   * row is the one its depth was given (`atRow`). Put back first, so a figure
+   * its owner did not move this frame is asked again where it stands.
+   */
+  private keepFiguresWholeAtTheCloud(): void {
+    for (const [figure, depths] of this.wholeAtTheCloud) {
+      if (figure.active && figure.depth === depths.lifted) figure.setDepth(depths.was);
+    }
+    this.wholeAtTheCloud.clear();
+    if (this.place.room || this.cloudOpen >= CLOUD_BANK_COUNT || this.cloud?.busy) {
+      return;
+    }
+    for (const object of this.children.list) {
+      if (!(object instanceof Phaser.GameObjects.Sprite || object instanceof Phaser.GameObjects.Image)) continue;
+      if (!object.visible || object.alpha === 0 || !(object.depth >= FIGURE_BAND && object.depth < CANOPY_BAND)) continue;
+      const picture = {
+        left: object.x - object.displayOriginX * Math.abs(object.scaleX),
+        top: object.y - object.displayOriginY * Math.abs(object.scaleY),
+        width: object.displayWidth,
+        height: object.displayHeight,
+        row: Math.round((object.depth - FIGURE_BAND) * 1000),
+      };
+      if (!cutByCloud(picture, this.cloudOpen, TILE_SIZE)) continue;
+      const lifted = HARBOUR_CLOUD_DEPTH + FIGURES_OVER_THE_CLOUD + (object.depth - FIGURE_BAND) / 100;
+      this.wholeAtTheCloud.set(object, { was: object.depth, lifted });
+      object.setDepth(lifted);
     }
   }
 

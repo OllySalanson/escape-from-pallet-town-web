@@ -12,6 +12,7 @@ import {
   cloudBankIndexAt,
   cloudBanksEarned,
   cloudBanksLifted,
+  cutByCloud,
   earnCloudBank,
   isUnderCloud,
   onCloudIsland,
@@ -151,6 +152,33 @@ describe('THE HARBOUR under the portal’s cloud', () => {
     expect(teasesShowing(0)).toHaveLength(CLOUD_TEASES.length);
     expect(teasesShowing(1).some((tease) => tease.bank === 'square')).toBe(false);
     expect(teasesShowing(CLOUD_BANK_COUNT)).toEqual([]);
+  });
+});
+
+describe('a figure at the cloud’s edge (the veteran hunt, 2 Dec 2026)', () => {
+  // A Pokémon at somebody's heel: 32 pixels wide on its 16-pixel tile, as `partnerFigure.ts` draws it.
+  const pokemonOn = (tile: GridPosition) => ({ left: tile.x * 16 - 8, top: tile.y * 16 - 11, width: 32, height: 32, row: tile.y });
+  // A person: one tile wide, the head over the row behind, the feet a hair into the row in front.
+  const personOn = (tile: GridPosition) => ({ left: tile.x * 16, top: tile.y * 16 - 11, width: 16, height: 32, row: tile.y });
+  const besideABank = everyTile().find((tile) => !isUnderCloud(tile, 0) && isUnderCloud({ x: tile.x + 1, y: tile.y }, 0))!;
+  const underABank = everyTile().find((tile) => !isUnderCloud(tile, 0) && isUnderCloud({ x: tile.x, y: tile.y - 1 }, 0));
+  const inABank = everyTile().find((tile) => isUnderCloud(tile, 0) && !isUnderCloud({ x: tile.x - 1, y: tile.y }, 0))!;
+
+  it('is cut where its picture reaches over a shut bank, so the harbour draws it over the cloud', () => {
+    expect(besideABank).toBeDefined();
+    expect(cutByCloud(pokemonOn(besideABank), 0)).toBe(true);
+    if (underABank) expect(cutByCloud(personOn(underABank), 0)).toBe(true);
+  });
+
+  it('is not cut once that bank has lifted, nor anywhere out of reach of the cloud', () => {
+    const bank = cloudBankIndexAt({ x: besideABank.x + 1, y: besideABank.y })!;
+    expect(cutByCloud(pokemonOn(besideABank), bank + 1)).toBe(false);
+    expect(cutByCloud(pokemonOn(besideABank), CLOUD_BANK_COUNT)).toBe(false);
+  });
+
+  it('is buried, not cut, when it stands in a shut bank', () => {
+    expect(cutByCloud(pokemonOn(inABank), 0)).toBe(false);
+    expect(cutByCloud(personOn(inABank), 0)).toBe(false);
   });
 });
 
