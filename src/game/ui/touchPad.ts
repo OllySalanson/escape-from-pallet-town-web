@@ -59,6 +59,9 @@ type Direction = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
 export const REPEAT_DELAY_MS = 380;
 export const REPEAT_EVERY_MS = 85;
 
+/** How long a tray key pressed over a screen waits for that screen to go before it gives up (`switchScreenTo`). */
+const SWITCH_WAIT_MS = 1500;
+
 /** The middle of the d-pad that is no direction, as a share of its width. */
 export const DPAD_DEAD_ZONE = 0.14;
 
@@ -81,13 +84,15 @@ export function dpadDirection(x: number, y: number, size: number): Direction | n
 /**
  * The keys the pad should offer now: the topmost running or paused scene that
  * has any. A scene that dims the tray (a battle) leaves `before` - the keys
- * last offered - where they stood, every one dimmed, so the pad keeps its
- * shape and a thumb finds nothing new under it.
+ * last offered - where they stood, every one dead and out of sight
+ * (`TouchShortcut.away`), so the pad keeps its shape and a thumb finds
+ * nothing new under it; drawn dimmed, they were five grey keys under every
+ * fight that looked live and did nothing.
  */
 export function shortcutsFrom(scenes: readonly unknown[], before: readonly TouchShortcut[] = []): readonly TouchShortcut[] {
   for (const scene of [...scenes].reverse()) {
     if (dimsTouchTray(scene)) {
-      return before.filter((key) => !key.extra).map((key) => ({ ...key, inert: true }));
+      return before.filter((key) => !key.extra).map((key) => ({ ...key, inert: true, away: true }));
     }
     if (hasTouchShortcuts(scene)) {
       const list = scene.touchShortcuts();
@@ -146,6 +151,17 @@ export function chipFit(overflows: (fit: 'line' | 'wrap' | 'small') => boolean):
     return 'line';
   }
   return overflows('wrap') ? 'small' : 'wrap';
+}
+
+/**
+ * The one size a tray's keys are drawn at, in px: the size they are designed
+ * at, or where a word does not fit its key (`room` against its one-line
+ * `width`), the largest whole size at which every such word does - never
+ * under `small`.
+ */
+export function trayFontSize(normal: number, small: number, needs: readonly { readonly room: number; readonly width: number }[]): number {
+  const scale = Math.min(1, ...needs.map(({ room, width }) => (width > 0 ? room / width : 1)));
+  return scale >= 1 ? normal : Math.max(small, Math.floor(normal * scale));
 }
 
 /** The rows `count` keys take in a tray `columns` wide: never fewer than the tray is laid out for. */
@@ -384,6 +400,44 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     return here && root.contains(here) ? here : null;
   };
 
+  /** Whether a press on `element` is a tab to another screen: a standing tray key, not the open screen's own, while a screen is up. */
+  const switchesScreens = (element: HTMLElement, code: string): boolean =>
+    code !== ''
+    && element.classList.contains('tp-chip')
+    && !element.classList.contains('is-extra')
+    && !element.classList.contains('is-open')
+    && code !== openedBy
+    && document.querySelector('#screens > .menu-overlay') !== null;
+  /**
+   * Puts the screen up away with BACK, as a thumb would, and once it has
+   * gone - and the scene under it is running again to hear a key - presses
+   * `code` to open the next. A screen that does not go on BACK (a question
+   * waiting on an answer) keeps the key from ever arriving.
+   */
+  const switchScreenTo = (code: string) => {
+    sendKey(keys, 'Escape', 'keydown');
+    sendKey(keys, 'Escape', 'keyup');
+    const asked = Date.now();
+    const whenGone = () => {
+      if (document.querySelector('#screens > .menu-overlay') !== null) {
+        if (Date.now() - asked < SWITCH_WAIT_MS) {
+          requestAnimationFrame(whenGone);
+        }
+        return;
+      }
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          openedBy = code;
+          openedAt = Date.now();
+          sawScreen = false;
+          sendKey(keys, code, 'keydown');
+          requestAnimationFrame(() => sendKey(keys, code, 'keyup'));
+        }),
+      );
+    };
+    requestAnimationFrame(whenGone);
+  };
+
   /** Which key each finger on a button is holding down. */
   const pressed = new Map<number, { readonly code: string; readonly element: HTMLElement }>();
   const press = (event: PointerEvent) => {
@@ -407,6 +461,15 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       return;
     }
     const code = element.dataset.key ?? '';
+    // A standing key - MAP, DEX, FAVOURS - pressed while another key's screen
+    // is up is a tab: that screen is put away and this one's opened. It was a
+    // bright key that did nothing, because the screen up holds the keyboard
+    // and the scene under it is paused (the fresh-phone hunt, finding 15).
+    if (switchesScreens(element, code)) {
+      pressed.set(event.pointerId, { code: '', element });
+      switchScreenTo(code);
+      return;
+    }
     pressed.set(event.pointerId, { code, element });
     // Only a key pressed over the world opens a screen; one pressed on a
     // screen (DROP on the pack) works that screen and lights nothing.
@@ -580,7 +643,10 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
             chip.setAttribute('aria-hidden', 'true');
             return chip;
           }
-          chip.className = ['tp-chip', shortcut.extra ? 'is-extra' : '', shortcut.inert ? 'is-inert' : ''].filter(Boolean).join(' ');
+          chip.className = ['tp-chip', shortcut.extra ? 'is-extra' : '', shortcut.inert ? 'is-inert' : '', shortcut.away ? 'is-away' : ''].filter(Boolean).join(' ');
+          if (shortcut.away) {
+            chip.setAttribute('aria-hidden', 'true');
+          }
           // A dead key presses nothing: it has no key to press.
           if (!shortcut.inert) {
             chip.dataset.key = shortcut.code;
@@ -597,16 +663,45 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     });
     fitChipWords();
   };
-  /** Every key's word fitted to its key (`chipFit`): measured, because the font's widths are its own. */
+  /**
+   * Every key's word fitted to its key (`chipFit`): measured, because the
+   * font's widths are its own. A tray's keys are one size: FAVOURS, a pixel
+   * or two too wide for its key, was drawn at half the size of LOOK beside it
+   * (the fresh-phone hunt, 2 Dec 2026, finding 16). So where one key's word
+   * would not fit, every key in its tray is drawn at the largest size at which
+   * all of them do (`trayFontSize`), and no smaller than the small size.
+   */
   const fitChipWords = () => {
-    for (const chip of trays.querySelectorAll<HTMLElement>('.tp-chip:not(.is-spare)')) {
-      const fit = chipFit((tried) => {
-        chip.classList.toggle('is-wrapped', tried !== 'line');
-        chip.classList.toggle('is-small', tried === 'small');
-        return chip.scrollWidth > chip.clientWidth || chip.scrollHeight > chip.clientHeight;
+    const overflows = (chip: HTMLElement) => chip.scrollWidth > chip.clientWidth || chip.scrollHeight > chip.clientHeight;
+    for (const tray of trays.children) {
+      const chips = [...tray.querySelectorAll<HTMLElement>('.tp-chip:not(.is-spare)')];
+      for (const chip of chips) {
+        chip.style.fontSize = '';
+        chip.classList.remove('is-wrapped', 'is-small');
+      }
+      const fits = chips.map((chip) =>
+        chipFit((tried) => {
+          chip.classList.toggle('is-wrapped', tried !== 'line');
+          chip.classList.toggle('is-small', tried === 'small');
+          return overflows(chip);
+        }),
+      );
+      // How far each word that would not fit must shrink, measured on one line.
+      const needs = chips.flatMap((chip, index) => {
+        if (fits[index] !== 'small') {
+          return [];
+        }
+        chip.classList.remove('is-wrapped', 'is-small');
+        return [{ room: chip.clientWidth, width: chip.scrollWidth }];
       });
-      chip.classList.toggle('is-wrapped', fit !== 'line');
-      chip.classList.toggle('is-small', fit === 'small');
+      const normal = chips[0] ? Number.parseFloat(getComputedStyle(chips[0]).fontSize) : 0;
+      const small = chips[0] ? Number.parseFloat(getComputedStyle(chips[0]).getPropertyValue('--tp-text-small')) || normal / 2 : 0;
+      const size = trayFontSize(normal, small, needs);
+      chips.forEach((chip, index) => {
+        chip.classList.remove('is-wrapped', 'is-small');
+        chip.style.fontSize = size === normal ? '' : `${size}px`;
+        chip.classList.toggle('is-wrapped', fits[index] !== 'line' && overflows(chip));
+      });
     }
   };
   const watchShortcuts = setInterval(() => {
@@ -614,6 +709,12 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       drawShortcuts();
     }
   }, 200);
+  // A key's word is fitted by measuring it, and measured in the stand-in face
+  // before Orange Kid has loaded it is measured in the wrong widths: fitted
+  // again once the face is in.
+  const refitChipWords = () => fitChipWords();
+  document.fonts?.addEventListener?.('loadingdone', refitChipWords);
+  void document.fonts?.ready?.then(refitChipWords);
 
   return {
     trayRows: () => wantedRows,
@@ -665,6 +766,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     },
     destroy() {
       clearInterval(watchShortcuts);
+      document.fonts?.removeEventListener?.('loadingdone', refitChipWords);
       hold(null);
       root.remove();
       document.body.classList.remove('touch-play');

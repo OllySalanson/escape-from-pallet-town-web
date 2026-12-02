@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { helpLineKeys } from '../input/touchWords';
 import { pixelScreen } from './pixelUi';
-import { screenKeyLines } from './menuWords';
+import { KEYCAPS, screenKeyLines } from './menuWords';
+import { handCard } from './thingsView';
+import { getItemById } from '../items/items';
 
 /** A stand-in for the menu layer: the elements each selector would find, with their `data-` attributes. */
 function layer(found: Record<string, readonly Record<string, string>[]>): ParentNode {
@@ -38,5 +40,13 @@ describe('the keys a screen names, for the touch pad', () => {
   it('reads only the screen on top', () => {
     const lines = screenKeyLines(layer({ '[data-keys]': [{ keys: 'X drop' }, { keys: 'L full report' }] }));
     expect(helpLineKeys(lines.join(' · '))).toEqual([{ code: 'KeyL', label: 'FULL REPORT' }]);
+  });
+});
+
+describe('keycaps on a phone (the fresh-phone hunt, 2 Dec 2026, finding 5)', () => {
+  it("knows YOUR THINGS' own caps, so its [B] THINGS, [Q] and [R] TURN go on the touch pad as every other screen's do", () => {
+    const capClass = /<span class="([^"]+)">ENTER<\/span>/.exec(handCard(getItemById('potion'), 'stash', { canPack: true }))?.[1];
+    expect(capClass).toBe('things-cap');
+    expect(KEYCAPS.split(',').map((each) => each.trim())).toContain(`.${capClass}`);
   });
 });

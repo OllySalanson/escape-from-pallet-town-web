@@ -1989,6 +1989,31 @@ body.touch-play .feedback-tab {
 .tp-chip.is-spare {
   visibility: hidden;
 }
+/* A raid's key under a battle: kept in its place, out of sight (`TouchShortcut.away`). */
+.tp-chip.is-away {
+  visibility: hidden;
+}
+/* Kept out of the Pixel UI block below, whose every rule is scoped to a screen: these hang off the page's touch play. */
+/* Tapped, each row and button is a fingertip tall: at a phone's game pixel
+   they were 16 to 18 CSS pixels, under half a thumb, while the card had room
+   to spare (the fresh-phone hunt, 2 Dec 2026, finding 13). Rounded to an even
+   number of game pixels, so what is centred in one stays on the grid. */
+body.touch-play .pixel-ui .rim-choice,
+body.touch-play .pixel-ui .rim-actions .px-button {
+  height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
+  min-height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
+}
+body.touch-play .pixel-ui .rim-actions .px-button {
+  display: grid;
+  place-items: center;
+}
+body.touch-play .pixel-ui .rim-choice:focus::before {
+  top: calc(50% - var(--u) * 2);
+}
+/* A key the touch pad has no button for, on a phone: gone, its button's words say it (`ui/menuWords.ts`). */
+[data-touch-gone] {
+  display: none !important;
+}
 .tp-chip.is-inert {
   border-color: #3b3436;
   color: #625a5d;
