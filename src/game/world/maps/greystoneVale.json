@@ -13622,8 +13622,8 @@
    ]
   },
   {
-   "x": 6,
-   "y": 4,
+   "x": 5,
+   "y": 2,
    "name": "Waiting Climber",
    "look": "hiker",
    "facing": "down",
