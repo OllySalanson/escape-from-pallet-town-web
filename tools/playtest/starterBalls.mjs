@@ -138,9 +138,15 @@ try {
     at = await lab(page);
     expectThat(at.preview === 'charmander' && !at.saved, `${window.name}: walking up to a ball shows what is in it (${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-03-faces-charmander.png`));
+    // Faced from the tile under it, the ball is not behind the marker over the player's head:
+    // it rises off the ledge and is drawn over them (fresh-player playtest, 2 Dec 2026).
+    const ball = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const ball = b.railBalls?.get('charmander'); return ball ? { y: ball.y, depth: ball.depth, player: b.player.depth } : null; })()`);
+    expectThat(ball !== null && ball.depth > ball.player && ball.y < 52 * 16, `${window.name}: the ball faced rises over the player's head (${JSON.stringify(ball)})`);
     await tap(page, 'ArrowLeft');
     at = await lab(page);
     expectThat(at.preview === null, `${window.name}: side on to the rail is looking at nothing (${JSON.stringify(at)})`);
+    const settled = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return b.railBalls?.get('charmander')?.y ?? null; })()`);
+    expectThat(settled === 52 * 16, `${window.name}: looked away from, the ball is back on its ledge (${settled})`);
     await tap(page, 'ArrowUp');
     at = await lab(page);
     expectThat(at.preview === 'bulbasaur', `${window.name}: turning to the next ball shows that one (${JSON.stringify(at)})`);
@@ -237,7 +243,7 @@ try {
     await sleep(400);
     const saved = await page.evaluate(`JSON.parse(${SAVE}).starterSpeciesId`);
     at = await lab(page);
-    expectThat(saved === 'squirtle' && at.room === 'raid-arena' && at.reading && at.balls === 2, `${window.name}: YES saves the ball the mouse chose, at the rail, with two left (${saved}, ${JSON.stringify(at)})`);
+    expectThat(saved === 'squirtle' && at.room === 'raid-arena' && at.reading && at.balls === 1, `${window.name}: YES saves the ball the mouse chose, at the rail, with one left once BLUE has taken the one that beats it (${saved}, ${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-09-received.png`));
     const firstWords = await page.evaluate(`JSON.parse(${SAVE}).raidProgress.firstWordsHeard`);
     expectThat(firstWords?.includes('lab'), `${window.name}: Oak has said what a raid is (${JSON.stringify(firstWords)})`);

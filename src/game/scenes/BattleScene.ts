@@ -620,6 +620,8 @@ const plateKey = (side: BattleSide, slot: number): string => `${side}${slot}`;
 
 /** How long a catch's shake line ("1...") stands before it moves on by itself: the wobble, and a beat. */
 export const CATCH_SHAKE_LINE_MS = 700;
+/** How long "Threw a POKé BALL at PIDGEY!" stands before the shakes: the ball's flight and the foe drawn in (`throwBallSprite`), and a beat. */
+export const BALL_THROWN_LINE_MS = 900;
 
 export class BattleScene extends Phaser.Scene {
   /**
@@ -722,6 +724,8 @@ export class BattleScene extends Phaser.Scene {
   private lineClicked = false;
   /** The row the pointer is resting on, whose guidance is shown while it is. */
   private pointedRow: number | undefined;
+  /** When the pointer came on to `pointedRow`, on the scene's clock: a row pointed at since a panel came up is aimed at. */
+  private pointedAt = 0;
   private launchedFromWorld = false;
   /** The guard this fight is with (`world/guards.ts`), by its entity id, recorded met only once it is beaten or caught. */
   private guardId: string | null = null;
@@ -1453,15 +1457,19 @@ export class BattleScene extends Phaser.Scene {
    * tap - comes through `confirm`, so this is asked there and nowhere else.
    */
   private stillArming(): boolean {
-    const since =
-      this.mode === 'main'
-        ? this.commandsBackAt
-        : this.mode === 'balls'
-          ? this.ballsOpenedAt
-          : this.mode === 'party' && this.forcedReplacement
-            ? this.replacementOpenedAt
-            : undefined;
+    const since = this.armedSince();
     return since !== undefined && this.time.now - since < RELEASE_ARMING_MS;
+  }
+
+  /** When the panel that spends came up, if one is up. */
+  private armedSince(): number | undefined {
+    return this.mode === 'main'
+      ? this.commandsBackAt
+      : this.mode === 'balls'
+        ? this.ballsOpenedAt
+        : this.mode === 'party' && this.forcedReplacement
+          ? this.replacementOpenedAt
+          : undefined;
   }
 
   /**
@@ -2054,7 +2062,7 @@ export class BattleScene extends Phaser.Scene {
       );
       text
         .setInteractive({ useHandCursor: true })
-        .on('pointerover', () => this.lightRow(text, start + index))
+        .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, start + index, pointer))
         .on('pointerout', () => this.unlightRow())
         .on('pointerdown', () => this.clickRow(start + index));
       this.commandContainer.add(text);
@@ -2215,7 +2223,7 @@ export class BattleScene extends Phaser.Scene {
       }
       text
         .setInteractive({ useHandCursor: !pokemon.isFainted })
-        .on('pointerover', () => this.lightRow(text, index))
+        .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, index, pointer))
         .on('pointerout', () => this.unlightRow())
         .on('pointerdown', () => this.clickRow(index));
       container.add(text);
@@ -2262,7 +2270,7 @@ export class BattleScene extends Phaser.Scene {
       );
       text
         .setInteractive({ useHandCursor: true })
-        .on('pointerover', () => this.lightRow(text, index))
+        .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, index, pointer))
         .on('pointerout', () => this.unlightRow())
         .on('pointerdown', () => this.clickRow(index));
       container.add(text);
@@ -2338,7 +2346,7 @@ export class BattleScene extends Phaser.Scene {
       });
       text
         .setInteractive({ useHandCursor: true })
-        .on('pointerover', () => this.lightRow(text, index))
+        .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, index, pointer))
         .on('pointerout', () => this.unlightRow())
         .on('pointerdown', () => this.clickRow(index));
       container.add(text);
@@ -2416,7 +2424,7 @@ export class BattleScene extends Phaser.Scene {
       );
       text
         .setInteractive({ useHandCursor: true })
-        .on('pointerover', () => this.lightRow(text, start + offset))
+        .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, start + offset, pointer))
         .on('pointerout', () => this.unlightRow())
         .on('pointerdown', () => this.clickRow(start + offset, false));
       container.add(text);
@@ -2569,8 +2577,14 @@ export class BattleScene extends Phaser.Scene {
    * the next Space or Enter did (the navigation audit, 25 Nov 2026). Only a
    * click presses; leaving the row puts its ink back (`updateSelection`).
    */
-  private lightRow(text: Phaser.GameObjects.Text, index: number): void {
+  private lightRow(text: Phaser.GameObjects.Text, index: number, pointer?: Phaser.Input.Pointer): void {
     this.pointedRow = index;
+    // Phaser also finds a pointer over a row on a press and on its release, if
+    // the row came up under it: only a pointer moved there was aimed, or the
+    // second click of a double click on BALL would throw from the list that
+    // the first one opened under it.
+    const moved = pointer === undefined || /move$/.test(pointer.event?.type ?? '');
+    this.pointedAt = moved ? this.time.now : Number.NEGATIVE_INFINITY;
     this.refreshMoveGuidance();
     if (text.text.includes('FNT') || this.refusedRows?.has(text) === true || this.refusesLabel(text.text)) {
       return;
@@ -2590,14 +2604,21 @@ export class BattleScene extends Phaser.Scene {
    * click of a double click neither throws nor shifts the cursor.
    */
   private clickRow(index: number, redrawn = true): void {
-    if (this.stillArming()) {
+    // The arming is for a press meant for the line before (a held key, a
+    // mashed click) landing on a panel that has just come up under it. A
+    // pointer moved on to this row since the panel came up was aimed at it:
+    // dropping that click left RUN lit gold and the fight going on (fresh-player
+    // playtest, 2 Dec 2026), and the second click was the one that ran.
+    const since = this.armedSince();
+    const aimed = this.pointedRow === index && since !== undefined && this.pointedAt >= since;
+    if (this.stillArming() && !aimed) {
       return;
     }
     this.selectedCommand = index;
     if (redrawn) {
       this.updateSelection();
     }
-    this.confirm();
+    this.confirm(aimed);
   }
 
   private updateSelection(): void {
@@ -2776,8 +2797,9 @@ export class BattleScene extends Phaser.Scene {
       .setColor(MATCHUP_COLORS[guidance.tone]);
   }
 
-  private confirm(): void {
-    if (this.mode === 'evolving' || this.stillArming()) {
+  /** OK: the row under the cursor. `aimed` is a click on a row the pointer was moved to since the panel came up (`clickRow`). */
+  private confirm(aimed = false): void {
+    if (this.mode === 'evolving' || (this.stillArming() && !aimed)) {
       return;
     }
     audioManager.play('confirm');
@@ -5317,19 +5339,40 @@ export class BattleScene extends Phaser.Scene {
     this.moveOffer = next.offerMove ?? null;
     this.dialog.showMessage(next.message);
     this.combatLinesShown += 1;
-    if (next.event?.type === 'catch-shake') {
-      // A shake is watched, not read: FireRed's ball wobbles and the catch
-      // carries on by itself. Held for a press, "1..." stood still and a new
-      // player thought the game had frozen on their first catch (AI playtest,
-      // 20 Nov 2026). A press still moves it on sooner; the timer moves on only
-      // the line it was set for.
-      const line = this.combatLinesShown;
-      this.time.delayedCall(CATCH_SHAKE_LINE_MS, () => {
-        if (this.combatLinesShown === line && this.isPresentingCombatEvents) {
-          this.dialog.advance();
-        }
-      });
+    if (next.event?.type === 'catch-shake' || next.event?.type === 'ball-thrown') {
+      // A catch is watched, not read: FireRed's ball flies and wobbles and the
+      // catch carries on by itself. Held for a press, "1..." stood still and a
+      // new player thought the game had frozen on their first catch (AI
+      // playtest, 20 Nov 2026), and the throw's own line asked for a press
+      // before the ball had landed (fresh-player playtest, 2 Dec 2026). A
+      // press still moves it on sooner; the timer moves on only the line it
+      // was set for, and only once that line is whole.
+      this.moveOnBySelf(next.event.type === 'ball-thrown' ? BALL_THROWN_LINE_MS : CATCH_SHAKE_LINE_MS);
     }
+  }
+
+  /**
+   * Reads the line now up on after `ms`, as a press would, once it has
+   * finished typing: looked at again every tenth of a second for up to three
+   * seconds, after which it waits for the press as any line does.
+   */
+  private moveOnBySelf(ms: number): void {
+    const line = this.combatLinesShown;
+    let looks = 30;
+    const moveOn = (): void => {
+      if (this.combatLinesShown !== line || !this.isPresentingCombatEvents) {
+        return;
+      }
+      if (!this.dialog.isCurrentMessageComplete) {
+        looks -= 1;
+        if (looks > 0) {
+          this.time.delayedCall(100, moveOn);
+        }
+        return;
+      }
+      this.dialog.advance();
+    };
+    this.time.delayedCall(ms, moveOn);
   }
 
   private advanceStatusLabel(event: BattleEvent): void {

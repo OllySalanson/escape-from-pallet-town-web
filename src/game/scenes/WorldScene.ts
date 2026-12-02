@@ -503,6 +503,7 @@ import {
   kitFor,
   rollBagContents,
   standingOf,
+  stepBeyond,
   type BagOwner,
   type TrainerBag,
 } from '../world/trainerBags';
@@ -4597,6 +4598,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private bagGlints(poi: WorldPoi): boolean {
     const taken = this.searchStateOf(poi).taken;
     return searchPieces(poi.reward).some((piece, index) => isPrizeFind(piece) && !taken.includes(index));
+  }
+
+  /**
+   * Where a beaten hunter's bag falls: a step beyond where they stood, away
+   * from the player. A hunter is beaten from the tile touching the player, and
+   * a bag laid there read as dropped on the player's feet (fresh-player
+   * playtest, 2 Dec 2026); a step back it reads as theirs, let go as they gave
+   * up. Where that step is not a place a bag can lie, the nearest that is.
+   */
+  private hunterBagTile(stood: GridPosition): GridPosition | undefined {
+    return this.bagRestingTile(stepBeyond(this.currentTile, stood)) ?? this.bagRestingTile(stood);
   }
 
   /**
@@ -13611,7 +13623,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (fromBattle) {
         this.standsCry('roar');
       }
-      this.dropBag(this.hunterBagOwner(engaged), this.currentMap.id, () => this.bagRestingTile(engaged.position));
+      this.dropBag(this.hunterBagOwner(engaged), this.currentMap.id, () => this.hunterBagTile(engaged.position));
     } else if (engaged && outcome.pendingBreakaway) {
       const ground = this.hunterBlocker();
       const fallback = findHunterBreakawayTile(

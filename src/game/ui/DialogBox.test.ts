@@ -184,7 +184,7 @@ describe('DialogBox', () => {
     box.skip();
     box.nudge();
     expect(prompt()).toBe('SPACE ▼');
-    // Nothing was read on.
-    expect((box as unknown as { textObject: FakeText }).textObject.text).toBe('RAIDER MAYA wants to fight!');
+    // Nothing was read on (its rows are broken so it does not end on "fight!" alone).
+    expect((box as unknown as { textObject: FakeText }).textObject.text).toBe('RAIDER MAYA wants\nto fight!');
   });
 });

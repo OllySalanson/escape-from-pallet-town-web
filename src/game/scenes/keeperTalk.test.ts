@@ -566,6 +566,8 @@ describe('at the rail', () => {
       hearFirstWords: scene.hearFirstWords,
       firstJumpPicture: scene.firstJumpPicture,
       openHallPanel: (...panel: unknown[]) => opened.push(panel),
+      // Looking down is learning SPACE at the rail (`railKeyHint.test.ts`).
+      learnKey: () => undefined,
     };
     (scene.lookDown as (this: typeof stand) => void).call(stand);
     return { said, asked, opened, toggled, party };

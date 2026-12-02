@@ -20,6 +20,7 @@ import {
   kitFor,
   rollBagContents,
   standingOf,
+  stepBeyond,
   travellingLightLine,
   VETERAN_LEVEL,
   type BagKit,
@@ -211,5 +212,17 @@ describe("a beaten trainer's bag", () => {
     expect(kitFor('rocket-grunt').noun).toBe('DUFFEL');
     expect(kitFor(undefined)).toBe(BAG_KITS.bag);
     expect(travellingLightLine('SWIMMER NELL')).toBe('SWIMMER NELL was travelling light: no bag to search.');
+  });
+});
+
+describe("where a beaten hunter's bag falls", () => {
+  // The fresh-player playtest of 2 Dec 2026: laid where the hunter stood, the
+  // tile touching the player, the bag read as dropped on the player's feet.
+  it('is a step beyond where the hunter stood, away from the player, whichever side they fought from', () => {
+    const player = { x: 10, y: 10 };
+    expect(stepBeyond(player, { x: 10, y: 11 })).toEqual({ x: 10, y: 12 });
+    expect(stepBeyond(player, { x: 10, y: 9 })).toEqual({ x: 10, y: 8 });
+    expect(stepBeyond(player, { x: 9, y: 10 })).toEqual({ x: 8, y: 10 });
+    expect(stepBeyond(player, { x: 11, y: 10 })).toEqual({ x: 12, y: 10 });
   });
 });

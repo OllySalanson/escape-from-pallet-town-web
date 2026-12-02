@@ -16,7 +16,7 @@ import {
 } from '../treasure/treasureMap';
 import { RUMOURS } from '../world/rumours';
 import { SECRETS } from '../world/secrets';
-import { shareLine, STRAY_BOX_CHARACTERS } from './dialogBoxes';
+import { shareLine, STRAY_BOX_CHARACTERS, withoutWidow } from './dialogBoxes';
 
 /**
  * The harbour's dialogue box, as words: two rows of about 38 characters
@@ -144,5 +144,36 @@ describe('the treasure hunt, the library and the secrets', () => {
 
   it.each(lines)('never leaves a box holding one stray word: %s', (line) => {
     expect(strayBoxes(line)).toEqual([]);
+  });
+});
+
+describe('a box never ends on a word alone', () => {
+  // The fresh-player playtest of 2 Dec 2026: "Dispatch case in hand. Only
+  // TAILRACE PATH will take" and then "it." on a row of its own.
+  it('carries the word before down to keep the last one company', () => {
+    // The battle and raid box is wider than the harbour's: about 52 letters a row.
+    const wide = (text: string): string[] =>
+      text.split(' ').reduce<string[]>((rows, word) => {
+        const last = rows.at(-1);
+        if (last !== undefined && `${last} ${word}`.length <= 52) rows[rows.length - 1] = `${last} ${word}`;
+        else rows.push(word);
+        return rows;
+      }, []);
+    const line = 'Dispatch case in hand. Only TAILRACE PATH will take it.';
+    expect(wide(line).at(-1)).toBe('it.');
+    expect(withoutWidow(line, wide).split('\n')).toEqual(['Dispatch case in hand. Only TAILRACE PATH will', 'take it.']);
+  });
+
+  it('leaves a box alone that ends on two words, fits one row, or was broken by hand', () => {
+    expect(withoutWidow('Go on, then. The lad is waiting by the pier for you.', wrap)).toBe('Go on, then. The lad is waiting by the pier for you.');
+    expect(withoutWidow('Go on.', wrap)).toBe('Go on.');
+    expect(withoutWidow('One line\nand another.', wrap)).toBe('One line\nand another.');
+  });
+
+  it('leaves the row above at least two words', () => {
+    // Carried down, "abcdefghijklmnopqrstuvwxyz abcdefghij" would be left one word.
+    const line = 'abcdefghijklmnopqrstuvwxyz abcdefghij end.';
+    expect(wrap(line)).toEqual(['abcdefghijklmnopqrstuvwxyz abcdefghij', 'end.']);
+    expect(withoutWidow(line, wrap)).toBe(line);
   });
 });

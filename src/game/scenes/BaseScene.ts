@@ -1131,6 +1131,8 @@ export class BaseScene extends Phaser.Scene {
   private starterPreview: StarterPreview | null = null;
   /** The ball the pointer is resting on, which only asks what is in it. */
   private pointedBall: StarterSpeciesId | null = null;
+  /** The three balls on the rail while there is one to choose, each as drawn: the one looked at is lifted (`settleStarterPreview`). */
+  private railBalls = new Map<StarterSpeciesId, Phaser.GameObjects.Image>();
   /** Until the first raid has begun, what shows the way to it: over the Arena's door, and up the hall's runner. */
   private yardWayMark: YardWayMark | null = null;
   /** Whether a push into an arch stood on goes through it: not until the key that came through is let go. */
@@ -1585,6 +1587,7 @@ export class BaseScene extends Phaser.Scene {
     this.walkPlan = null;
     this.roomTickMs = 0;
     this.pointedBall = null;
+    this.railBalls = new Map();
     this.askedBall = null;
     this.nameDue = false;
     this.starterPreview = null;
@@ -4665,6 +4668,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** Looking down from the rim, facing the fence: the panel that starts the raid. */
   private lookDown(): void {
+    this.learnKey('rail');
     const fence = fenceBeside(this.currentTile);
     if (fence) {
       this.facing = facingTowards(this.currentTile, fence);
@@ -5056,10 +5060,14 @@ export class BaseScene extends Phaser.Scene {
           piece.height * TILE_SIZE,
         );
       }
-      this.add
+      const image = this.add
         .image(sprite.x * TILE_SIZE, sprite.y * TILE_SIZE, texture.key, sprite.piece)
         .setOrigin(0, 0)
         .setDepth(atRow(MARKER_BAND, sprite.y));
+      const ball = this.choosing ? ballAt(sprite) : null;
+      if (ball) {
+        this.railBalls.set(ball, image);
+      }
     }
   }
 
@@ -6044,8 +6052,8 @@ export class BaseScene extends Phaser.Scene {
       const coin = this.canTossACoin() && this.railStandMs >= COIN_HINT_AFTER_MS ? coinKeyHint(new Set(this.savedGame.raidProgress.keysLearned ?? [])) : '';
       // SPACE draws back to the portal, the pit seen whole: that is what it does
       // from every rail, so that is what it says (the jump is a press on from there).
-      const line = '[SPACE] LOOK DOWN';
-      return coin ? `${line}   ${coin}` : line;
+      const line = RAIL_HINT;
+      return coin && this.railKeyLearned() ? `${line}   ${coin}` : line;
     }
     // A thing at home with something to say says SPACE, beside the house's
     // own key: the calendar, the bed, the pennants and the bookcase answered a
@@ -6087,6 +6095,11 @@ export class BaseScene extends Phaser.Scene {
     return firstOddityAt(placed, facing, unit, TILE_SIZE);
   }
 
+  /** Whether this save has looked down from the rail with SPACE (or by any way) before. */
+  private railKeyLearned(): boolean {
+    return this.savedGame.raidProgress.keysLearned?.includes('rail') === true;
+  }
+
   /**
    * A key used for the first time on this save, so the yard stops naming it.
    * The scene's copy of the game learns it too: every door and room hands that
@@ -6124,7 +6137,11 @@ export class BaseScene extends Phaser.Scene {
    */
   private showMoment(): void {
     const line = this.hintHere();
-    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true);
+    // The rail's SPACE is drawn too until it has been pressed: a player who
+    // had only ever been taken over by Oak stood at the rail of their second
+    // raid with nothing anywhere saying what to press (fresh-player playtest,
+    // 2 Dec 2026). The bar beside the game has no room for a SPACE tile.
+    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true) || (line === RAIL_HINT && !this.railKeyLearned());
     this.showHint(line, newcomer);
   }
 
@@ -9063,6 +9080,16 @@ export class BaseScene extends Phaser.Scene {
     const faced = this.dialogBox.visible || this.targetTile ? null : ballAt(nextTileFromDirection(this.currentTile, this.facing));
     const looking = this.askedBall ?? (this.canTakeAPointer() ? (this.pointedBall ?? faced) : null);
     this.starterPreview.show(looking ? getStarterSpecies(looking) : null);
+    // The ball looked at rises off the ledge and over whoever stands below
+    // it: walking up the runner faces the middle ball from the tile under it,
+    // and the marker over the player's head stood on the very ball being
+    // chosen (fresh-player playtest, 2 Dec 2026).
+    for (const [starter, image] of this.railBalls) {
+      const at = ballTile(starter);
+      const lifted = starter === looking;
+      image.setY(at.y * TILE_SIZE - (lifted ? RAIL_BALL_LIFT : 0));
+      image.setDepth(lifted ? atRow(FIGURE_BAND, at.y + 1.5) : atRow(MARKER_BAND, at.y));
+    }
   }
 
   /**
@@ -10378,6 +10405,11 @@ function insideThePit(x: number, y: number): boolean {
 
 /** Offered on the controls bar while somebody has more to say (`showTalkHint`). */
 const TALK_SKIP_HINT = '[ESC] SKIP';
+/** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
+export const RAIL_HINT = '[SPACE] LOOK DOWN';
+
+/** How far a ball on the rail rises off its ledge while it is looked at, in pixels: clear of the marker over the head of whoever faces it from below. */
+export const RAIL_BALL_LIFT = 10;
 
 /**
  * The name the player gave, for this sitting. It is kept on the device

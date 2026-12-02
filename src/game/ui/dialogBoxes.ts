@@ -128,3 +128,34 @@ export function shareLine(text: string, rows: number, wrap: (text: string) => re
   }
   return boxes;
 }
+
+/**
+ * A box whose last row would hold one word alone - "Only TAILRACE PATH will
+ * take / it." (fresh-player playtest, 2 Dec 2026) - with the word before it
+ * carried down to keep it company, so the box ends on a pair. Rows are then
+ * broken where the box's own wrap broke them, written out as line breaks.
+ * Left as it is when it already has its own breaks, when the row above would
+ * be left a pair or less, or when the pair would not fit a row.
+ */
+export function withoutWidow(box: string, wrap: (text: string) => readonly string[]): string {
+  if (box.includes('\n')) {
+    return box;
+  }
+  const rows = wrap(box)
+    .map((row) => row.trim())
+    .filter((row) => row.length > 0);
+  const last = rows.at(-1);
+  if (rows.length < 2 || last === undefined || last.includes(' ')) {
+    return box;
+  }
+  const above = rows[rows.length - 2].split(' ');
+  if (above.length < 3) {
+    return box;
+  }
+  const carried = above.pop();
+  const pair = `${carried} ${last}`;
+  if (wrap(pair).length !== 1) {
+    return box;
+  }
+  return [...rows.slice(0, -2), above.join(' '), pair].join('\n');
+}
