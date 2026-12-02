@@ -95,7 +95,12 @@ export function touchWording(text: string): string {
     .map((line) => LINES[line] ?? line)
     .join('\n');
   said = said.replace(KEY_PAIR, (_match, _back: string, _next: string, words: string) => `[< ${words.trim()} >]`);
-  said = said.replace(KEY_AND_WORDS, (match, _key: string, words: string) => (words.trim() ? `[${words.trim()}]` : match));
+  // A letter that only shuts what it opened - the phrase list's "[T] CLOSE" -
+  // is BACK's job, and "[CLOSE]" was a button the pad does not have (the
+  // fresh-phone fixes, 2 Dec 2026).
+  said = said.replace(KEY_AND_WORDS, (match, _key: string, words: string) =>
+    !words.trim() ? match : /^(?:CLOSE|BACK)$/i.test(words.trim()) ? '[BACK]' : `[${words.trim()}]`,
+  );
   for (const [pattern, word] of KEY_WORDS) {
     said = said.replace(pattern, word);
   }

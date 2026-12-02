@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DPAD_DEAD_ZONE, chipFit, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom } from './touchPad';
+import { DPAD_DEAD_ZONE, chipFit, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom } from './touchPad';
 
 describe('the touch pad', () => {
   it('reads a thumb on the d-pad by the axis it is further along, with a still middle', () => {
@@ -99,6 +99,12 @@ describe('a sentence of a menu\'s help on the touch pad', () => {
     // A phone playtest (26 Nov 2026): FULL REPORT, TOSS A COIN, YOUR NAME and
     // SHELVES/BAR ran past their keys' edges on a 375-wide phone, cut off.
     const fits = (fitting: readonly string[]) => chipFit((tried) => !fitting.includes(tried));
+    // A tray's keys are one size: FAVOURS a pixel too wide for its key drew
+    // at half LOOK's size beside it (the fresh-phone hunt, 2 Dec 2026, finding
+    // 16). The tray shrinks only as far as its widest word needs.
+    expect(trayFontSize(25, 12.5, [])).toBe(25);
+    expect(trayFontSize(25, 12.5, [{ room: 79, width: 82 }])).toBe(24);
+    expect(trayFontSize(25, 12.5, [{ room: 79, width: 82 }, { room: 79, width: 300 }])).toBe(12.5);
     expect(fits(['line', 'wrap', 'small'])).toBe('line');
     expect(fits(['wrap', 'small'])).toBe('wrap');
     expect(fits(['small'])).toBe('small');

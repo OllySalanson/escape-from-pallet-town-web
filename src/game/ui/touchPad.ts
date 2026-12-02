@@ -153,6 +153,17 @@ export function chipFit(overflows: (fit: 'line' | 'wrap' | 'small') => boolean):
   return overflows('wrap') ? 'small' : 'wrap';
 }
 
+/**
+ * The one size a tray's keys are drawn at, in px: the size they are designed
+ * at, or where a word does not fit its key (`room` against its one-line
+ * `width`), the largest whole size at which every such word does - never
+ * under `small`.
+ */
+export function trayFontSize(normal: number, small: number, needs: readonly { readonly room: number; readonly width: number }[]): number {
+  const scale = Math.min(1, ...needs.map(({ room, width }) => (width > 0 ? room / width : 1)));
+  return scale >= 1 ? normal : Math.max(small, Math.floor(normal * scale));
+}
+
 /** The rows `count` keys take in a tray `columns` wide: never fewer than the tray is laid out for. */
 export function rowsFor(count: number, columns: number): number {
   return Math.max(TRAY_ROWS, Math.ceil(count / Math.max(1, columns)));
@@ -652,16 +663,45 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     });
     fitChipWords();
   };
-  /** Every key's word fitted to its key (`chipFit`): measured, because the font's widths are its own. */
+  /**
+   * Every key's word fitted to its key (`chipFit`): measured, because the
+   * font's widths are its own. A tray's keys are one size: FAVOURS, a pixel
+   * or two too wide for its key, was drawn at half the size of LOOK beside it
+   * (the fresh-phone hunt, 2 Dec 2026, finding 16). So where one key's word
+   * would not fit, every key in its tray is drawn at the largest size at which
+   * all of them do (`trayFontSize`), and no smaller than the small size.
+   */
   const fitChipWords = () => {
-    for (const chip of trays.querySelectorAll<HTMLElement>('.tp-chip:not(.is-spare)')) {
-      const fit = chipFit((tried) => {
-        chip.classList.toggle('is-wrapped', tried !== 'line');
-        chip.classList.toggle('is-small', tried === 'small');
-        return chip.scrollWidth > chip.clientWidth || chip.scrollHeight > chip.clientHeight;
+    const overflows = (chip: HTMLElement) => chip.scrollWidth > chip.clientWidth || chip.scrollHeight > chip.clientHeight;
+    for (const tray of trays.children) {
+      const chips = [...tray.querySelectorAll<HTMLElement>('.tp-chip:not(.is-spare)')];
+      for (const chip of chips) {
+        chip.style.fontSize = '';
+        chip.classList.remove('is-wrapped', 'is-small');
+      }
+      const fits = chips.map((chip) =>
+        chipFit((tried) => {
+          chip.classList.toggle('is-wrapped', tried !== 'line');
+          chip.classList.toggle('is-small', tried === 'small');
+          return overflows(chip);
+        }),
+      );
+      // How far each word that would not fit must shrink, measured on one line.
+      const needs = chips.flatMap((chip, index) => {
+        if (fits[index] !== 'small') {
+          return [];
+        }
+        chip.classList.remove('is-wrapped', 'is-small');
+        return [{ room: chip.clientWidth, width: chip.scrollWidth }];
       });
-      chip.classList.toggle('is-wrapped', fit !== 'line');
-      chip.classList.toggle('is-small', fit === 'small');
+      const normal = chips[0] ? Number.parseFloat(getComputedStyle(chips[0]).fontSize) : 0;
+      const small = chips[0] ? Number.parseFloat(getComputedStyle(chips[0]).getPropertyValue('--tp-text-small')) || normal / 2 : 0;
+      const size = trayFontSize(normal, small, needs);
+      chips.forEach((chip, index) => {
+        chip.classList.remove('is-wrapped', 'is-small');
+        chip.style.fontSize = size === normal ? '' : `${size}px`;
+        chip.classList.toggle('is-wrapped', fits[index] !== 'line' && overflows(chip));
+      });
     }
   };
   const watchShortcuts = setInterval(() => {
@@ -670,9 +710,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     }
   }, 200);
   // A key's word is fitted by measuring it, and measured in the stand-in face
-  // before Orange Kid had loaded, FAVOURS was fitted at the small size and
-  // kept it, a size under its neighbours, until the tray next changed (the
-  // fresh-phone hunt, finding 16). Fitted again once the face is in.
+  // before Orange Kid has loaded it is measured in the wrong widths: fitted
+  // again once the face is in.
   const refitChipWords = () => fitChipWords();
   document.fonts?.addEventListener?.('loadingdone', refitChipWords);
   void document.fonts?.ready?.then(refitChipWords);

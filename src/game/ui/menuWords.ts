@@ -18,7 +18,7 @@ import { keysLineMarkup } from './keycaps';
 const UNTOUCHED = 'script, style, textarea, input, [contenteditable="true"]';
 
 /** A key drawn as a cap on a menu: every screen's (`ui/keycaps.ts`), and SETTINGS' own. HELP's caps are the keyboard's list, and stay. */
-const KEYCAPS = '.px-keycap, .cs-setting-keys .cs-cap';
+export const KEYCAPS = '.px-keycap, .things-cap, .cs-setting-keys .cs-cap';
 
 /** A screen's letter keys named in a sentence by their tray words: "X drops one Potion." is "[DROP] drops one Potion." */
 export function namingTrayKeys(sentence: string, keys: readonly { readonly code: string; readonly label: string }[]): string {

@@ -12,6 +12,8 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     expect(touchWording('[SPACE] BULBASAUR')).toBe('[OK] BULBASAUR');
     expect(touchWording('WALK UP TO A POKÉ BALL AND PRESS [SPACE]')).toBe('WALK UP TO A POKÉ BALL AND PRESS [OK]');
     expect(touchWording('[ESC] SKIP')).toBe('[BACK] SKIP');
+    // A letter that only shuts the list it opened is BACK, never a [CLOSE] button.
+    expect(touchWording('[ARROWS] CHOOSE   [SPACE] SAY   [T] CLOSE')).toBe('[D-PAD] CHOOSE   [OK] SAY   [BACK]');
     // A button named for what it does is said once.
     expect(touchWording('[Z] ZOOM  [SPACE] DROP HERE  [ESC] BACK')).toBe('[ZOOM]  [OK] DROP HERE  [BACK]');
     expect(touchWording('[ARROWS] WALK')).toBe('[D-PAD] WALK');
