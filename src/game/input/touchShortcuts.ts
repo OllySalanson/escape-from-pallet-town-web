@@ -32,6 +32,13 @@ export interface TouchShortcut {
    * key under a thumb that knows it.
    */
   readonly inert?: boolean;
+  /**
+   * A dead key that is not drawn at all, only kept in its place: the raid's
+   * OAK, PACK and the rest under a battle, which drew five dead grey keys
+   * under every fight (the fresh-phone hunt, 2 Dec 2026, finding 15). The
+   * tray keeps its shape, so nothing jumps when the fight ends.
+   */
+  readonly away?: boolean;
 }
 
 /** A scene with keys of its own for the pad. */
@@ -126,7 +133,8 @@ export function sameShortcuts(a: readonly TouchShortcut[], b: readonly TouchShor
         each.code === b[index].code &&
         each.label === b[index].label &&
         Boolean(each.extra) === Boolean(b[index].extra) &&
-        Boolean(each.inert) === Boolean(b[index].inert),
+        Boolean(each.inert) === Boolean(b[index].inert) &&
+        Boolean(each.away) === Boolean(b[index].away),
     )
   );
 }

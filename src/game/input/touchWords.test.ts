@@ -3,7 +3,7 @@ import { resetTouchPlay, setTouchPlay } from './touchPlay';
 import { shortcutsInHint } from './touchShortcuts';
 import { WINDOW_PAUSE_LINES } from '../world/windowPause';
 import { READ_IN_A_RAID } from '../items/teaching';
-import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchWording } from './touchWords';
+import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
 
@@ -129,5 +129,23 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
   it('leaves a letter in brackets that names no screen\'s key alone', () => {
     expect(touchWording('Plan (A) at base')).toBe('Plan (A) at base');
     expect(touchWording('[B] PACK')).toBe('[PACK]');
+  });
+});
+
+describe('a menu\'s keycaps, on the touch pad', () => {
+  it('says the pad\'s own buttons by their words', () => {
+    expect(touchKeycap('ENTER')).toBe('OK');
+    expect(touchKeycap('SPACE')).toBe('OK');
+    expect(touchKeycap('ESC')).toBe('BACK');
+    expect(touchKeycap('ARROWS')).toBe('D-PAD');
+  });
+
+  it('drops a key a thumb cannot press, which drew a dead second button on every screen', () => {
+    // The fresh-phone hunt (2 Dec 2026): PACK's "DROP ONE [X]" read as a close
+    // box, THE MAP's "[Z] WHOLE", YOUR THINGS' "[L] LOCK", "[BKSP] TAKE ONE
+    // OUT" and "[R] TURN", the result's "FULL REPORT [L]".
+    for (const key of ['X', 'Z', 'L', 'R', 'U', 'BKSP', 'N', 'F', 'ALT', 'TAB', 'Q']) {
+      expect(touchKeycap(key)).toBeUndefined();
+    }
   });
 });

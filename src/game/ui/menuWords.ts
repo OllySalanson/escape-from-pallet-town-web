@@ -1,4 +1,4 @@
-import { helpLineKeys, touchHelpLine, touchWording } from '../input/touchWords';
+import { helpLineKeys, touchHelpLine, touchKeycap, touchWording } from '../input/touchWords';
 import { keysLineMarkup } from './keycaps';
 
 /**
@@ -16,6 +16,9 @@ import { keysLineMarkup } from './keycaps';
 
 /** Text that is never reworded: code, and anything a player is typing into. */
 const UNTOUCHED = 'script, style, textarea, input, [contenteditable="true"]';
+
+/** A key drawn as a cap on a menu: every screen's (`ui/keycaps.ts`), and SETTINGS' own. HELP's caps are the keyboard's list, and stay. */
+const KEYCAPS = '.px-keycap, .cs-setting-keys .cs-cap';
 
 /** A screen's letter keys named in a sentence by their tray words: "X drops one Potion." is "[DROP] drops one Potion." */
 export function namingTrayKeys(sentence: string, keys: readonly { readonly code: string; readonly label: string }[]): string {
@@ -93,6 +96,30 @@ export function watchMenuWords(layer: HTMLElement, playing: () => boolean): Menu
     }
   };
 
+  /**
+   * A keycap on a button or a tag says the pad's word for its key, or goes
+   * while touch plays (`touchKeycap`): "[L] LOCK" is LOCK, "[ENTER] Put
+   * down" is "[OK] Put down". SETTINGS' caps are keyboard shortcuts for a
+   * row a thumb taps anyway (N for sound, ALT ENTER for full screen), so
+   * each goes. The cap is hidden by an attribute, so nothing a screen wrote
+   * is lost, and stopping touch play shows it again.
+   */
+  const rewordCap = (node: Text, cap: HTMLElement) => {
+    const known = sources.get(node);
+    const source = known && known.written === node.data ? known.source : node.data;
+    const word = !playing() ? source : cap.matches('.cs-cap') ? undefined : touchKeycap(source);
+    const written = word ?? source;
+    sources.set(node, { source, written });
+    if (node.data !== written) {
+      node.data = written;
+    }
+    if (word === undefined) {
+      cap.dataset.touchGone = '';
+    } else {
+      delete cap.dataset.touchGone;
+    }
+  };
+
   const rewordNode = (node: Text) => {
     if (node.parentElement?.closest(UNTOUCHED)) {
       return;
@@ -100,6 +127,11 @@ export function watchMenuWords(layer: HTMLElement, playing: () => boolean): Menu
     const keysLine = node.parentElement?.closest<HTMLElement>('[data-keys]');
     if (keysLine) {
       rewordKeysLine(keysLine);
+      return;
+    }
+    const cap = node.parentElement?.closest<HTMLElement>(KEYCAPS);
+    if (cap) {
+      rewordCap(node, cap);
       return;
     }
     const known = sources.get(node);

@@ -58,6 +58,34 @@ const KEY_PAIR = /\[([A-Z0-9])\]\[([A-Z0-9])\]\s+([^[\n]*?)(?=\s{2,}|\s*\[|\s*\n
 /** One letter or digit key and the words after it, up to the next key or a gap of two spaces. */
 const KEY_AND_WORDS = /(?<!\])\[([A-Z0-9])\]\s+([^[\n]*?)(?=\s{2,}|\s*\[|\s*\n|\s*$)/g;
 
+/**
+ * A keycap on a menu (`.px-keycap`, `ui/keycaps.ts`) as the touch pad says it:
+ * the pad's own buttons by their words - SPACE and ENTER are OK, ESC is BACK,
+ * the arrows the D-PAD - and any other key not at all, `undefined`. A letter
+ * key a thumb cannot press drawn on a button that a thumb presses anyway -
+ * "[L] LOCK", "DROP ONE [X]", "[Z] WHOLE" - read as a second, dead button,
+ * and the X beside DROP ONE as a close box (the fresh-phone hunt, 2 Dec 2026,
+ * finding 5); the button's own words, and the tray's key of the same name,
+ * already say it.
+ */
+export function touchKeycap(key: string): string | undefined {
+  switch (key.trim().toUpperCase()) {
+    case 'SPACE':
+    case 'ENTER':
+    case 'OK':
+      return 'OK';
+    case 'ESC':
+    case 'BACK':
+      return 'BACK';
+    case 'ARROWS':
+    case 'ARROWS/WASD':
+    case 'D-PAD':
+      return 'D-PAD';
+    default:
+      return undefined;
+  }
+}
+
 /** `text` as the touch pad would say it. */
 export function touchWording(text: string): string {
   // A line said whole wherever it stands, alone or among others in one text
