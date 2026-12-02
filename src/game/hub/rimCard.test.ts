@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleChoice, JUMP_IN_HELP, jumpInHelp, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
+import { cycleChoice, foldRimCard, JUMP_IN_HELP, jumpInHelp, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
 
 const way = (id: string, x: number, y: number, mapId = 'vale') => ({ id, mapId, position: { x, y } });
 // Five lights as the vale's lie in the pit: two up top, one left, the middle, one down right.
@@ -138,5 +138,46 @@ describe('the JUMP IN help line', () => {
     for (const pressing of [hurt, lost, long]) {
       expect(jumpInHelp([pressing]).length).toBeLessThanOrEqual(130);
     }
+  });
+});
+
+describe('foldRimCard (the veteran hunt, 2 Dec 2026)', () => {
+  /** A panel as the browser measures it: the attributes it holds, how tall its card is and how tall it is. */
+  const panel = (attributes: string[], scrollHeight: number, clientHeight: number, card = true) => {
+    const held = new Set(attributes);
+    return {
+      held,
+      scrollHeight,
+      clientHeight,
+      hasAttribute: (name: string) => held.has(name),
+      toggleAttribute: (name: string, force?: boolean) => {
+        const on = force ?? !held.has(name);
+        if (on) held.add(name);
+        else held.delete(name);
+        return on;
+      },
+      querySelector: () => (card ? ({} as Element) : null),
+    };
+  };
+
+  it('folds a card down the side that is taller than the window, as 1280x800 drew it', () => {
+    const root = panel(['data-rim-side'], 814, 720);
+    foldRimCard(root);
+    expect(root.held.has('data-rim-folded')).toBe(true);
+  });
+
+  it('leaves a card that stands whole, and unfolds one that has room again', () => {
+    const root = panel(['data-rim-side', 'data-rim-folded'], 700, 720);
+    foldRimCard(root);
+    expect(root.held.has('data-rim-folded')).toBe(false);
+  });
+
+  it('never folds the card along the foot, nor a panel that is not the rim', () => {
+    const foot = panel([], 900, 720);
+    foldRimCard(foot);
+    expect(foot.held.has('data-rim-folded')).toBe(false);
+    const bench = panel(['data-rim-side', 'data-rim-folded'], 900, 720, false);
+    foldRimCard(bench);
+    expect(bench.held.has('data-rim-folded')).toBe(false);
   });
 });

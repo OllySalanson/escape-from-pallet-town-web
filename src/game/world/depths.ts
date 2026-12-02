@@ -116,6 +116,15 @@ export const CHEER_DEPTH = 2.75;
 export const HARBOUR_CLOUD_DEPTH = 2.64;
 
 /**
+ * A figure standing out of the cloud whose picture reaches over a shut bank -
+ * a Pokémon wider than its tile, a head over the row behind - is drawn this far
+ * over the cloud, whole, rather than cut by it (`harbourCloud.ts`'s
+ * `cutByCloud`; the veteran hunt of 2 Dec 2026). Over the cloud's teases, under
+ * its breath.
+ */
+export const FIGURES_OVER_THE_CLOUD = 0.005;
+
+/**
  * The cloud's edge where it spills out over open ground: over the map's art,
  * the night's wash and its lit windows, and under every caption and figure, so
  * nobody standing at the cloud's edge is ever lost in it - it laps round their

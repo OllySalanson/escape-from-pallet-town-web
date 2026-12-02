@@ -93,6 +93,27 @@ const REPORTS = {
     gambleVerdict: 'The secure slot held. Bulbasaur came home as your partner.',
     fallen: [],
   },
+  // Out with the job not done: its line says it stays on the board, in the
+  // card's own ink - in red on the wood it was hard to read, and read as a
+  // telling-off (the veteran hunt, 2 Dec 2026).
+  unpaid: {
+    ...common,
+    outcome: 'ESCAPED',
+    eyebrow: 'Out by Mere Path',
+    headline: 'YOU GOT OUT WITH A LITTLE.',
+    summary: 'You brought home a Radio valve. 3 Potions and your Raid pack: at risk, and home safe.',
+    progress: [],
+    gear: [],
+    contract: { description: 'Find the dispatch case in Greystone Vale and carry it out', complete: false, reward: 'Unfinished, so it stays on the board for the next raid.' },
+    ledger: group([], [item('radio-valve', 'Radio valve', 1)]),
+    ledgerFound: group([], [item('radio-valve', 'Radio valve', 1)]),
+    ledgerPaid: group([], []),
+    ledgerHeading: 'Brought home',
+    ledgerEmptyText: 'Nothing was banked.',
+    secured: group([], [item('potion', 'Potion', 2)]),
+    risked: group([], [item('potion', 'Potion', 3)]),
+    gambleVerdict: 'Had you gone down, you would have lost the Raid pack.',
+  },
   // A raid another window settled while this one was away: nothing here counts, and the screen says only that.
   settled: { ...common, outcome: 'WIPED', eyebrow: 'Raid lost · Mere Path', headline: '', summary: '', baseNote: null, settledElsewhere: true, contract: undefined, progress: [], ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []), secured: group([], []), risked: group([], []), fallen: [] },
 };

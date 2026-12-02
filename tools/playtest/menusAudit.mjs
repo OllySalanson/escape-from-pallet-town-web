@@ -1,7 +1,7 @@
 // Photographs every menu, pop-up and card the harbour opens, one per page load,
 // on a save some raids in - for the menus audit and the menu look's before and after (`docs/screens/menu-look/`).
 //
-//   node tools/playtest/menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=1280x800] [--port=CDP port] [--fit]
+//   node tools/playtest/menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=1280x800] [--port=CDP port] [--fit] [--veteran]
 //
 // `--fit` also asks each screen whether everything on it is inside it, for a
 // small-window pass: it names any card drawn past the foot or the side of the
@@ -32,6 +32,8 @@ const [width, height] = (option('window') ?? '1280x800').split('x').map(Number);
 const only = option('only')?.split(',');
 // --team-of-two: the next raid's team is Squirtle and Pikachu rather than Squirtle alone.
 const TEAM_OF_TWO = args.includes('--team-of-two');
+// --veteran: a save six raids in, so GIOVANNI hunts beside the rival and the rim's card has both to say.
+const VETERAN = args.includes('--veteran');
 // --with=spearow:9,abra:12: more Pokémon in the first box (the trader wants some kinds and not others).
 const WITH = (option('with') ?? '').split(',').filter(Boolean).map((entry) => entry.split(':'));
 mkdirSync(out, { recursive: true });
@@ -110,6 +112,14 @@ const SPILLS = `JSON.stringify((() => {
     const down = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
     if (across > 3 && down > 3) worst(out, name(a) + ' and ' + name(b), Math.round(Math.min(across, down)));
   }));
+  // The body itself run past the panel or the window that holds it: the rim's
+  // card down the side was 94 pixels taller than the window at 1280x800, and
+  // everything above measured it against itself (the veteran hunt, 2 Dec 2026).
+  const screen = body.closest('.menu-overlay')?.getBoundingClientRect();
+  if (screen) {
+    const by = Math.round(Math.max(box.bottom - Math.min(screen.bottom, innerHeight), box.right - Math.min(screen.right, innerWidth)));
+    if (by > 1) worst(past, 'px-body', by);
+  }
   return [
     ...[...past].map(([what, by]) => what + ' is ' + by + 'px past the screen'),
     ...[...cut].map(([what, by]) => 'something in ' + what + ' is cut by ' + by + 'px'),
@@ -220,6 +230,8 @@ const SCREENS = {
   'boutique-wardrobe': open("openBoutique('wardrobe')"),
   'hall-bench': async (page) => { await walkIntoBase(page, 'raid-arena'); await openHallPanel(page, 'bench'); },
   'hall-rack': async (page) => { await walkIntoBase(page, 'raid-arena'); await page.waitFor(takePokemon('Squirtle')); await openHallPanel(page, 'rack'); },
+  // The rim's card, down the side of a wide window and along the foot of a small one.
+  'hall-rim': async (page) => { await walkIntoBase(page, 'raid-arena'); await page.waitFor(takePokemon('Squirtle')); await openHallPanel(page, 'rim'); },
   'hall-locker': async (page) => { await walkIntoBase(page, 'raid-arena'); await page.waitFor(takePokemon('Squirtle')); await openHallPanel(page, 'locker'); },
   // The one book left in THE GREAT LIBRARY (`library/books.ts`). The audit asked
   // for THE BOLTHOLE's after it was taken out, and photographed the yard. VALE
@@ -258,6 +270,7 @@ try {
     save.stash.pokemon.push({ id: 'audit-pikachu', pokemon: { speciesId: 'pikachu', level: 9, currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } });
     if (Array.isArray(save.stash.boxes) && save.stash.boxes[0]) save.stash.boxes[0].pokemonIds.push('audit-pikachu');
     for (const [speciesId, level] of ${JSON.stringify(WITH)}) { const id = 'audit-' + speciesId; save.stash.pokemon.push({ id, pokemon: { speciesId, level: Number(level), currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } }); if (Array.isArray(save.stash.boxes) && save.stash.boxes[0]) save.stash.boxes[0].pokemonIds.push(id); }
+    if (${VETERAN}) p.raidRecord = { 'greystone-vale': { deployed: 6, extracted: 4, wiped: 2 } };
     if (${TEAM_OF_TWO}) p.lastBench = [save.stash.pokemon[0].id, 'audit-pikachu'];
     Object.assign(save.stash.items, { 'poke-ball': 6, 'great-ball': 2, potion: 5, leftovers: 1, satchel: 1, 'radio-valve': 3, 'mooring-rope': 2, money: 640 });
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);

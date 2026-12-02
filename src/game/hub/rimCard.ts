@@ -450,6 +450,26 @@ export function holdRimFoot(root: ParentNode): void {
   }
 }
 
+/**
+ * Folds the rim's card down the side of the window when it cannot stand there
+ * whole: its four tiles go behind DETAILS, as the small window's card along
+ * the foot keeps them, and DETAILS shows them in place of LAND, JOB, SKY and
+ * the clock. Asked once the card is laid out and its foot held
+ * (`holdRimFoot`), and again at every measure, so it folds only while it must.
+ *
+ * At 1280x800 a veteran's card - two hunters, the job's pay, the foot's two
+ * lines - was 403 game pixels tall in a window 400 tall, and the help line and
+ * PAYS ran off the bottom with nothing to scroll (the veteran hunt of 2 Dec
+ * 2026). `tools/playtest/menusAudit.mjs --fit` opens the card to ask.
+ */
+export function foldRimCard(root: Pick<HTMLElement, 'hasAttribute' | 'toggleAttribute' | 'querySelector' | 'scrollHeight' | 'clientHeight'>): void {
+  root.toggleAttribute('data-rim-folded', false);
+  if (!root.hasAttribute('data-rim-side') || !root.querySelector('.rim-card')) {
+    return;
+  }
+  root.toggleAttribute('data-rim-folded', root.scrollHeight > root.clientHeight);
+}
+
 /** The feet `holdRimFoot` measures again when their width changes. */
 const heldFeet = new WeakSet<HTMLElement>();
 

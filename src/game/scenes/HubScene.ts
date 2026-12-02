@@ -100,6 +100,7 @@ import { deferPendingMoves, nextPendingMoveOffer } from '../hub/pendingMoves';
 import { benchRailWarning, rimOpensAwayFromJumpIn, type RailWarning } from '../hub/railWarning';
 import {
   cycleChoice,
+  foldRimCard,
   holdRimFoot,
   jumpInHelp,
   rimChoiceRow,
@@ -577,6 +578,7 @@ export class HubScene extends Phaser.Scene {
       fitMapPictures(this.overlay.root, unit, (key, step) => this.drawPicture(key, step));
       fitRoomPictures(this.overlay.root, unit);
       holdRimFoot(this.overlay.root);
+      foldRimCard(this.overlay.root);
     };
     if (this.goOverIfThereIsNothingToRead()) {
       return;
@@ -2286,9 +2288,10 @@ export class HubScene extends Phaser.Scene {
       return true;
     }
     if (event.key === 'Tab') {
-      // Round the rows and the buttons that are drawn: DETAILS only in a small window.
+      // Round the rows and the buttons that are drawn: DETAILS only on a card
+      // that folds, and on one folded open at its tiles, not the rows it hides.
       const stops = [...this.overlay.root.querySelectorAll<HTMLElement>('[data-rim-row], .rim-actions button')].filter(
-        (stop) => !stop.hasAttribute('data-rim-more') || (typeof stop.getClientRects === 'function' && stop.getClientRects().length > 0),
+        (stop) => typeof stop.getClientRects !== 'function' || stop.getClientRects().length > 0,
       );
       const at = stops.indexOf(document.activeElement as HTMLElement);
       stops[rimTabStep(stops.length, at, event.shiftKey)]?.focus();

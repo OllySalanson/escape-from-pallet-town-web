@@ -16,10 +16,10 @@ against a test-mode build (`VITE_EPTW_TEST_MODE=pixels`).
 | 17. Joy's thought bubble sits on the player's head | ![](17-before-bubble-over-player.png) | ![](1-after-joy-asks.png) the bubble fades while the player stands under it |
 
 The white bar under FAVOURS (finding 7, and still in `7-after-favours.png`)
-is not drawn by the game. The WebGL canvas reads black at that spot
-(`gl.readPixels` right after a frame), and no page element covers it. It stays
-when every object in the harbour scene is hidden. It is a stale tile in
-headless Chromium's screenshot, so a player never sees it.
+was a real hole in the game under the menu layer, not a picture fault as this
+page first said: Chromium culled the game canvas under the menu layer's opaque
+parts in the wrong place. #1139 fixed it for every screen
+(`docs/screens/fresh-player-frames/`).
 
 ## How to make them again
 
