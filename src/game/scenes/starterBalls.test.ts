@@ -322,7 +322,7 @@ describe('choosing, from the room', () => {
     // BLUE takes the one that beats it between the fanfare and Oak's words.
     expect(rival).toEqual(['charmander']);
     // What a raid is, then the square's want - Joy's, from the harbour's missions - then over the rail.
-    expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)]);
+    expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)].map((line) => `OAK: "${line}"`));
     expect(firstMissionLine()).toBe("Nurse Joy's MEDICINE BAG is in MILLBROOK. Bring it home for her!");
     expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
   });

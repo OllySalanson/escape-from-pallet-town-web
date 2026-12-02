@@ -205,8 +205,13 @@ export function heldLandingNews(progress: {
 }
 
 /** The lines as said to this player: the greeting by name, else without one. */
+/** Lines said in the speaker's name, where the words are (`FirstWords.says`): `OAK: "..."`. */
+export function namedLines(words: FirstWords, lines: readonly string[]): readonly string[] {
+  return words.says === undefined ? lines : lines.map((line) => `${words.says}: "${line}"`);
+}
+
 export function spokenLines(words: FirstWords, playerName: string | null): readonly string[] {
-  const named = (lines: readonly string[]): readonly string[] => (words.says === undefined ? lines : lines.map((line) => `${words.says}: "${line}"`));
+  const named = (lines: readonly string[]): readonly string[] => namedLines(words, lines);
   if (words.greeting === undefined) {
     return named(words.lines);
   }
