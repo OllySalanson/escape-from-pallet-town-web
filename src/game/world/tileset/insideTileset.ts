@@ -13,6 +13,7 @@ import { EMBER_SHEET_SOURCE, emberProp, emberTile } from './emberSheet';
 import { HIDEOUT_SHEET_SOURCE, hideoutProp, hideoutTile } from './hideoutSheet';
 import type { HideoutPieceName } from '../generated/hideoutPieces';
 import { GYM_SHEET_SOURCE, gymProp, gymTile } from './gymSheet';
+import { SHIP_SHEET_SOURCE, shipProp, shipTile } from './shipSheet';
 import type { GymPieceName } from '../generated/gymPieces';
 import type { MaterialTiles, PropDefinition, TilesetCatalogue } from './catalogue';
 import type { Material } from './materials';
@@ -87,7 +88,8 @@ export type RoomStyle =
   | 'hideout'
   | 'power-plant'
   | 'cerulean-gym'
-  | 'fuchsia-gym';
+  | 'fuchsia-gym'
+  | 'ship';
 /** The caves a cave may be drawn as: Mt. Moon's, Icefall Cave's ice, or Mt. Ember's Ruby Path. */
 export type CaveStyle = 'cave' | 'ice' | 'ember';
 /** The tunnels a tunnel may be drawn as: the Underground Path's. */
@@ -305,6 +307,12 @@ export const INSIDE_PROPS = {
   // What hangs on its back wall: a porthole on the cream face, and the water
   // badge over the middle of it, its drop in the cornice.
   poolPorthole: gymProp('pool.porthole', 'porthole'),
+
+  // --- The S.S. Anne ---------------------------------------------------------------
+  // A porthole in the lower course of her wall, and what stands on her deck.
+  shipPorthole: shipProp('ship.porthole', 'porthole'),
+  shipDrum: shipProp('ship.drum', 'drum'),
+  shipBin: shipProp('ship.bin', 'bin'),
   poolBadge: gymProp('pool.badge', 'badge'),
   // The leader's dais, walked onto, its plaque at the middle - and the plaque's
   // top, standing up out of whatever is behind the dais.
@@ -950,6 +958,16 @@ const STYLE_ART: Readonly<Record<InsideStyle, StyleArt>> = {
     },
     mat: 'mazeMat',
   },
+  // FireRed's S.S. Anne, below decks: her planked deck, shaded under her
+  // white wall, and the brass rail along its lower course. Its portholes are
+  // furniture (`ship-porthole`), set into the wall where a file puts them.
+  // Her own rooms are left by stairs; a hold is left by the hole it was
+  // walked into, so its mat is the warehouse's.
+  ship: {
+    floor: { roles: { fill: shipTile('ship.floor'), 'edge-n': shipTile('ship.floorShade') } },
+    wall: { roles: { fill: shipTile('ship.wallUpper'), 'edge-s': shipTile('ship.wallLower') } },
+    mat: 'warehouseMat',
+  },
 };
 
 /** A weave cut from FireRed's own ground, as the tiles each of its cells is. */
@@ -1001,6 +1019,7 @@ function styleCatalogue(style: InsideStyle): TilesetCatalogue<InsidePropName> {
       EMBER_SHEET_SOURCE.source,
       HIDEOUT_SHEET_SOURCE.source,
       GYM_SHEET_SOURCE.source,
+      SHIP_SHEET_SOURCE.source,
     ],
     materials: {
       ...floors,
@@ -1029,6 +1048,7 @@ export const ROOM_STYLES: readonly RoomStyle[] = [
   'power-plant',
   'cerulean-gym',
   'fuchsia-gym',
+  'ship',
 ];
 export const CAVE_STYLES: readonly CaveStyle[] = ['cave', 'ice', 'ember'];
 export const TUNNEL_STYLES: readonly TunnelStyle[] = ['underground'];

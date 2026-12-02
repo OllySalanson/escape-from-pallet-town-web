@@ -1271,6 +1271,33 @@ Nintendo / Creatures / Game Freak, no licence from them.
   both of a metatile's layers, with FireRed's black lifted out of a border
   piece so it stands against whatever dark the game draws round a room.
 
+### `frlg-ship.png` - The Wreck, and the S.S. Anne below decks
+
+**RIPPED FROM A COMMERCIAL POKEMON GAME, accepted knowingly** on the same ruling
+as `frlg-areas.png` below: Pokemon FireRed/LeafGreen art, rights holders
+Nintendo / Creatures / Game Freak, no licence from them. Part of it is that art
+painted over here.
+
+- **Source.** pret's FireRed disassembly, **pret/pokefirered**
+  (<https://github.com/pret/pokefirered>), at commit
+  `037335f4c725d7c9aecdac87066f2002b4bd7e14`, read 2026-12-02: the S.S. Anne's
+  pair, `data/tilesets/primary/general` with `secondary/ss_anne`, named by
+  metatile as `data/layouts/SSAnne_B1F_Corridor` and `SSAnne_Kitchen` use them:
+  her planked deck and its shade under the wall, her white wall's two courses,
+  the lower with its brass rail, plain and with a porthole, the galley's steel
+  drum (stood on the corridor's planks) and the corridor's bin.
+- **The wreck.** The liner on `frlg-towns.png` (`ssAnne`, cut from Vermilion
+  City by `scripts/cut-frlg-towns.mjs`), painted over pixel by pixel in her own
+  colours: her back broken behind the bridge with the sea in the gap, the bow
+  lifted and the stern settled into the water, her aft funnel snapped off at
+  the deck and lying in the sea off her stern, rust run down from her
+  portholes, and a hole torn in her side. FireRed has no wreck to cut.
+- **Terms.** As for `frlg-areas.png`: nothing of the checkout is committed;
+  what ships is a cut - the wreck and 7 named pieces on a new 16x5 grid.
+- **How it was cut.** `scripts/cut-frlg-ship.mjs` is the whole method, and
+  writes `src/game/world/generated/shipPieces.ts`. Colours are read back to
+  the GBA's five bits a channel and written `x << 3`.
+
 ### `frlg-gyms.png` - Cerulean Gym's pool and Fuchsia Gym's maze
 
 **RIPPED FROM A COMMERCIAL POKEMON GAME, accepted knowingly** on the same ruling
