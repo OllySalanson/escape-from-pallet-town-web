@@ -16,6 +16,8 @@ import {
   chestGifts,
   chestKept,
   chestPokemonBody,
+  chestPlacesThatFit,
+  CHEST_PLACES_STEP,
   chestTabs,
   giftAnswer,
   giftKind,
@@ -110,6 +112,8 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   private mouseDeed = false;
   /** A stone has just evolved one: the moment is the screen until it has been seen. */
   private moment: (EvolveMomentView & { readonly openedAt: number; readonly pokemonId: string }) | undefined;
+  /** How many places the grid draws: as many as fill its pane (`chestPlacesThatFit`). */
+  private places = CHEST_PLACES_STEP;
   private readonly saveManager = new SaveManager();
 
   public constructor() {
@@ -132,6 +136,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     this.asking = null;
     this.mouseDeed = false;
     this.moment = undefined;
+    this.places = CHEST_PLACES_STEP;
     this.reload();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.dropCarried();
@@ -145,6 +150,14 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   public create(): void {
     this.overlay = new MenuOverlay(this, 'things-menu chest-pokemon-menu pixel-ui wood-floor', (event) => this.onKey(event));
     this.overlay.root.setAttribute('aria-label', `${this.title}: Pokémon`);
+    const root = this.overlay.root;
+    this.overlay.onMeasure = () => {
+      const fit = chestPlacesThatFit(root);
+      if (fit !== null && fit !== this.places) {
+        this.places = fit;
+        this.render();
+      }
+    };
     this.overlay.root.addEventListener('pointerdown', (event) => this.pointerDown(event));
     this.overlay.root.addEventListener('pointermove', (event) => this.pointerMove(event));
     this.overlay.root.addEventListener('pointerup', (event) => this.pointerUp(event));
@@ -244,7 +257,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
         tabs: chestTabs('pokemon'),
         ...(state ? { aside: chestKept(state.entries.length) } : {}),
         close: { attribute: 'data-close' },
-        body: state ? chestPokemonBody(state) : '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>',
+        body: state ? chestPokemonBody(state, this.places) : '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>',
         hints: CHEST_POKEMON_KEYS,
         ...(status ? { status } : {}),
       }),

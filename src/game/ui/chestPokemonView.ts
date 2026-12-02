@@ -154,7 +154,36 @@ export const CHEST_COLUMNS = 4;
  * four, so it reads as room and a MORE never points at nothing - and four rows
  * of the three a small window draws them in, so its last row is whole there too.
  */
-const CHEST_PLACES_STEP = CHEST_COLUMNS * 3;
+export const CHEST_PLACES_STEP = CHEST_COLUMNS * 3;
+
+/**
+ * How many places of the grid fit its pane without scrolling, in whole rows of
+ * however many it is across, or null before it is drawn. A phone's pane holds
+ * two rows of three, and twelve places there put a MORE strip and a scroll bar
+ * under a chest of two Pokémon (the menus and battles hunt, 2 Dec 2026).
+ */
+export function chestPlacesThatFit(root: ParentNode): number | null {
+  const pane = root.querySelector<HTMLElement>('.chest-mon-scroll');
+  const grid = pane?.querySelector<HTMLElement>('.chest-mon-grid');
+  if (!pane || !grid || pane.clientHeight <= 0) {
+    return null;
+  }
+  const paneStyle = getComputedStyle(pane);
+  const gridStyle = getComputedStyle(grid);
+  const columns = gridStyle.gridTemplateColumns.split(' ').filter(Boolean).length;
+  const row = Number.parseFloat(gridStyle.gridAutoRows);
+  const gap = Number.parseFloat(gridStyle.rowGap) || 0;
+  if (columns === 0 || !(row > 0)) {
+    return null;
+  }
+  const room =
+    pane.clientHeight
+    - (Number.parseFloat(paneStyle.paddingTop) || 0)
+    - (Number.parseFloat(paneStyle.paddingBottom) || 0)
+    - (Number.parseFloat(gridStyle.paddingTop) || 0)
+    - (Number.parseFloat(gridStyle.paddingBottom) || 0);
+  return Math.max(1, Math.floor((room + gap + 0.5) / (row + gap))) * columns;
+}
 
 /** The keys the tab answers, on its keys line. */
 export const CHEST_POKEMON_KEYS = 'ARROWS move · ENTER team · G garden · L lead · T take back · B things · ESC close';
@@ -291,14 +320,21 @@ function giftStrip(gifts: readonly Gift[]): string {
   return `<section class="px-window chest-give"><header class="px-heading"><span class="things-side-name">To give</span><small>${gifts.length} ${gifts.length === 1 ? 'kind' : 'kinds'}</small></header><div class="chest-gifts" data-drop="gifts">${squares || '<p class="px-empty">Nothing to give.</p>'}</div></section>`;
 }
 
-/** The tab's body: the next raid and the garden across the top, the grid under them, the card and TO GIVE beside it. */
-export function chestPokemonBody(state: ChestPokemonState): string {
+/**
+ * The tab's body: the next raid and the garden across the top, the grid under
+ * them, the card and TO GIVE beside it. `leastPlaces` is how many places fill
+ * the pane (`chestPlacesThatFit`).
+ */
+export function chestPokemonBody(state: ChestPokemonState, leastPlaces: number = CHEST_PLACES_STEP): string {
   const byId = new Map(state.entries.map((entry) => [entry.id, entry]));
   const team = state.team.flatMap((id) => byId.get(id) ?? []);
   const garden = state.garden.flatMap((id) => byId.get(id) ?? []);
-  // Empty places drawn as the bag draws an empty square, four to a place, up
-  // to the next twelve: the grid's last row filled out, however many it is across.
-  const places = Math.max(1, Math.ceil(state.entries.length / CHEST_PLACES_STEP)) * CHEST_PLACES_STEP;
+  // Empty places drawn as the bag draws an empty square, four to a place: as
+  // many as fill the pane, or past that up to the next twelve, so the grid's
+  // last row is filled out however many it is across.
+  const places = state.entries.length <= leastPlaces
+    ? leastPlaces
+    : Math.ceil(state.entries.length / CHEST_PLACES_STEP) * CHEST_PLACES_STEP;
   const gaps = '<span class="chest-mon-gap" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'.repeat(places - state.entries.length);
   const tiles = state.entries.map((entry, index) => monTile(state, entry, index === 0)).join('') + gaps;
   const grid = state.entries.length > 0

@@ -12634,11 +12634,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
    picture: a Kangaskhan, a Gyarados or a Tentacruel fills its square to the
    foot, and drawn straight onto it "Lv30" could not be read (the cynic's menu
    teardown, 28 Nov 2026, row 5; `tools/playtest/chestTiles.mjs`). */
+/* The plate stands a pixel clear of the bar under it: at 4 it sat over the
+   bar's top two pixels and "Lv 5" read as written on the bar (the menus and
+   battles hunt, 2 Dec 2026, z-pk-tile). The bar is 4 tall from 2 up. */
 :where(.pixel-ui) .chest-mon-lv {
   position: absolute;
   z-index: 1;
   left: var(--u);
-  bottom: calc(var(--u) * 4);
+  bottom: calc(var(--u) * 7);
   padding: var(--u) calc(var(--u) * 2) 0;
   line-height: 1;
   background: inherit;

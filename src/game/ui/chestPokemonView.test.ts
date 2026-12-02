@@ -66,6 +66,17 @@ describe("THE CHEST's POKéMON tab", () => {
     expect(full.match(/chest-mon-gap/g)).toBeNull();
   });
 
+  it('draws only the places that fit its pane, so a short chest never scrolls, and past them goes on in twelves', () => {
+    // A phone's pane holds two rows of three.
+    const two = chestPokemonBody(stateOf(stashOf(['rattata', 5], ['pidgey', 3])), 6);
+    expect(two.match(/chest-mon-gap/g)).toHaveLength(4);
+    const seven = chestPokemonBody(stateOf(stashOf(...Array.from({ length: 7 }, (_one, index) => ['rattata', index + 2] as const))), 6);
+    expect(seven.match(/chest-mon-gap/g)).toHaveLength(5);
+    // A tall window's pane, four rows of four, is filled out to its foot.
+    const tall = chestPokemonBody(stateOf(stashOf(['rattata', 5])), 16);
+    expect(tall.match(/chest-mon-gap/g)).toHaveLength(15);
+  });
+
   it('stands the next raid and the garden as six places each, a gap where nobody is', () => {
     const stash = stashOf(['pikachu', 14], ['pidgey', 9], ['oddish', 7]);
     const html = chestPokemonBody(stateOf(stash, { team: ['pidgey-1', 'pikachu-0'], garden: ['oddish-2'] }));
