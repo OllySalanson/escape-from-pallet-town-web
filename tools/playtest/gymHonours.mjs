@@ -228,9 +228,9 @@ try {
   // The result card a gym's badge opens on.
   const report = {
     outcome: 'ESCAPED',
-    eyebrow: 'Extracted · Gull Strand',
+    eyebrow: 'Out by Gull Strand',
     headline: 'YOU WALKED OUT.',
-    summary: 'Banked a Mystic Water.',
+    summary: 'You brought home a Mystic Water.',
     clockLabel: '3:10 used of 5:00',
     elapsedMs: 190000,
     durationMs: 300000,
@@ -250,7 +250,7 @@ try {
     ledger: { pokemon: [], items: [{ itemId: 'money', label: 'Pokédollars', quantity: 620 }] },
     ledgerFound: { pokemon: [], items: [] },
     ledgerPaid: { pokemon: [], items: [{ itemId: 'money', label: 'Pokédollars', quantity: 620 }] },
-    ledgerHeading: 'Banked',
+    ledgerHeading: 'Brought home',
     ledgerEmptyText: 'Nothing was banked.',
     secured: { pokemon: [], items: [] },
     risked: { pokemon: [], items: [] },

@@ -930,8 +930,8 @@ export class ExtractionScene extends Phaser.Scene {
     return pixelWindow(
       report.contract?.complete
         ? // Under the job and the experience, what came home: the pane's own
-          // heading is BANKED already, and said again here it was twice in one pane.
-          `<div class="px-list px-scroll" data-reads>${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">Brought home</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
+          // heading is BROUGHT HOME already, and said again here it was twice in one pane.
+          `<div class="px-list px-scroll" data-reads>${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">Found</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
         : `<div class="px-list px-scroll" data-reads>${rows || `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`}${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
       {
         className: 'extraction-ledger',
@@ -939,7 +939,8 @@ export class ExtractionScene extends Phaser.Scene {
         // Where it went is the heading's own word - BANKED or GONE FOR GOOD -
         // so the note only counts. Spelled out as well, it was the one lid
         // long enough to clip itself at the smallest stage.
-        note: `${total} ${total === 1 ? 'entry' : 'entries'}`,
+        // A count, as the chest's lid counts: "1 ENTRY" was ledger talk.
+        note: `${total}`,
       },
     );
   }
@@ -971,11 +972,11 @@ export class ExtractionScene extends Phaser.Scene {
     // survived one lists what rode out unprotected and came back anyway.
     const risked =
       report.outcome === 'ESCAPED'
-        ? `<h3 class="px-subheading">Carried at risk</h3>${riskedRows || '<p class="px-empty">Nothing was carried unprotected.</p>'}`
+        ? `<h3 class="px-subheading">At risk</h3>${riskedRows || '<p class="px-empty">Nothing was at risk.</p>'}`
         : '';
     return pixelWindow(
-      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">Secure slot</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}${risked}<p class="px-wrap gamble-verdict">${escapeHtml(report.gambleVerdict)}</p></div>`,
-      { className: 'extraction-gamble', heading: 'The gamble' },
+      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">The locker</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}${risked}<p class="px-wrap gamble-verdict">${escapeHtml(report.gambleVerdict)}</p></div>`,
+      { className: 'extraction-gamble', heading: 'At stake' },
     );
   }
 
@@ -1060,10 +1061,10 @@ export class ExtractionScene extends Phaser.Scene {
       // is not the same claim as "nothing was spent".
       ...(spent === undefined
         ? []
-        : [spent.length ? `Supplies spent: ${spent.map(itemText).join(', ')}` : 'No supplies spent']),
+        : [spent.length ? `Used: ${spent.map(itemText).join(', ')}` : 'Nothing used']),
       // Put down for room is not spent: nothing drank it (playtest 43 B6).
       ...(this.report.dropped.length > 0
-        ? [`Put down for room: ${this.report.dropped.map(itemText).join(', ')}`]
+        ? [`Put down to make room: ${this.report.dropped.map(itemText).join(', ')}`]
         : []),
       ...this.report.pressure,
     ];
@@ -1117,13 +1118,13 @@ export class ExtractionScene extends Phaser.Scene {
       return this.whereTheHaulIs();
     }
     if (this.report.progress.length > 0) {
-      return 'No gear banked, but what your party learned is banked with them.';
+      return 'Nothing new to keep, but your team came home stronger.';
     }
     // A loadout that drank its Potions is not "back at base": the panel above
     // has just listed what it spent.
     return this.spentSupplies
-      ? 'Nothing new to bank. What is left of your loadout is back at base.'
-      : 'Nothing new to bank, but your loadout is back at base and ready to redeploy.';
+      ? 'Nothing new. What is left of what you took is back at base.'
+      : 'Nothing new, and what you took is back at base for next time.';
   }
 
   /**
@@ -1138,11 +1139,13 @@ export class ExtractionScene extends Phaser.Scene {
     // nor P, and the captain read "in your things, B at base" as noise (26 Nov 2026).
     const things = 'YOUR THINGS';
     const team = 'YOUR TEAM';
+    // "Everything above" took in the pack, the partner and the locker as well,
+    // which are not on YOUR TEAM (the first-hour words pass, 2 Dec 2026).
     if (pokemon.length === 0) {
-      return `Everything above is in ${things}, ready for your next raid.`;
+      return `What you brought home is in ${things}, ready for your next raid.`;
     }
     return items.length === 0
-      ? `Everything above is on ${team}, ready for your next raid.`
+      ? `What you brought home is on ${team}, ready for your next raid.`
       : `The things are in ${things} and the Pokémon on ${team}, ready for your next raid.`;
   }
 
@@ -1227,9 +1230,9 @@ function defeatFigure(figure: DefeatFigure, index: number): string {
 type RowTag = 'banked' | 'lost' | 'secured' | 'partner' | 'survived' | 'reward';
 
 const ROW_TAGS: Record<RowTag, string> = {
-  banked: pixelTag('Banked', 'good', true),
+  banked: pixelTag('Home', 'good', true),
   lost: pixelTag('Gone', 'risk'),
-  secured: pixelTag('Protected', 'secure'),
+  secured: pixelTag('Safe', 'secure'),
   partner: pixelTag('Safe', 'secure'),
   survived: pixelTag('Made it', 'plain', true),
   reward: pixelTag('Reward', 'good', true),
@@ -1237,9 +1240,9 @@ const ROW_TAGS: Record<RowTag, string> = {
 
 /** What became of a thing, in a word, for the tile that shows it by colour and mark instead. */
 const TILE_WORDS: Record<RowTag, string> = {
-  banked: 'banked',
+  banked: 'home',
   lost: 'gone',
-  secured: 'protected',
+  secured: 'safe',
   partner: 'safe',
   survived: 'made it',
   reward: 'reward',

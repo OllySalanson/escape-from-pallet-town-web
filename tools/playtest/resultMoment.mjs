@@ -54,36 +54,36 @@ const team = [mate('Bulbasaur', 1, 13, 12, 0, 0.3), mate('Pikachu', 25, 10, 10, 
 const pack = { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'kept' };
 const common = {
   outcome: 'ESCAPED', summary: '', clockLabel: '2:38 used of 3:00', elapsedMs: 158000, durationMs: 180000, haulTier: 'light',
-  ledgerHeading: 'Banked', ledgerEmptyText: 'Nothing was banked.', secured: group([], []), risked: group([], []), gambleVerdict: '',
+  ledgerHeading: 'Brought home', ledgerEmptyText: 'Nothing was banked.', secured: group([], []), risked: group([], []), gambleVerdict: '',
   securedEmptyText: '', spent: [], dropped: [], progress: [], progressSummary: null, gear: [], gearSummary: null, pack,
   packSummary: null, pressure: [], baseNote: null, saved: true, headline: 'YOU WALKED OUT.', team,
 };
 const haul = [item('money', 'Pokédollars', 10), item('mooring-rope', 'Mooring rope', 1), item('lamp-oil', 'Lamp oil', 1)];
 const REPORTS = {
   // The captain's raid of 26 Nov 2026.
-  haul: { ...common, eyebrow: 'Extracted · Deer Gap', closeCall: 'OUT WITH 0:22 LEFT', ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
+  haul: { ...common, eyebrow: 'Out by Deer Gap', closeCall: 'OUT WITH 0:22 LEFT', ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
   catch: {
-    ...common, eyebrow: 'Extracted · Mere Path', elapsedMs: 96000,
+    ...common, eyebrow: 'Out by Mere Path', elapsedMs: 96000,
     ledger: group([pidgey], [item('money', 'Pokédollars', 140), item('super-potion', 'Super Potion', 2)]),
     ledgerFound: group([pidgey], [item('money', 'Pokédollars', 140), item('super-potion', 'Super Potion', 2)]),
     ledgerPaid: group([], []),
     progress: [{ name: 'Bulbasaur', dexId: 1, fromLevel: 6, toLevel: 7, experienceGained: 80, experienceToNextLevel: 40 }],
   },
   job: {
-    ...common, eyebrow: 'Extracted · Millbrook', elapsedMs: 121000, closeCall: 'OUT WITH A HUNTER ON YOUR TAIL',
+    ...common, eyebrow: 'Out by Millbrook', elapsedMs: 121000, closeCall: 'OUT WITH A HUNTER ON YOUR TAIL',
     contract: { description: 'Sealed dispatch', complete: true, reward: 'A Great Ball' },
     ledger: group([], [item('money', 'Pokédollars', 260), item('great-ball', 'Great Ball', 1), item('radio-valve', 'Radio valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen roll', 1)]),
     ledgerFound: group([], [item('money', 'Pokédollars', 200), item('radio-valve', 'Radio valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen roll', 1)]),
     ledgerPaid: group([], [item('money', 'Pokédollars', 60), item('great-ball', 'Great Ball', 1)]),
   },
-  empty: { ...common, eyebrow: 'Extracted · Deer Gap', haulTier: 'empty', elapsedMs: 40000, ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []) },
+  empty: { ...common, eyebrow: 'Out by Deer Gap', haulTier: 'empty', elapsedMs: 40000, ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []) },
   // A full team of six, which closes up to stand in the room there is.
   six: {
-    ...common, eyebrow: 'Extracted · High Moor', haulTier: 'loaded', elapsedMs: 80000, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []),
+    ...common, eyebrow: 'Out by High Moor', haulTier: 'loaded', elapsedMs: 80000, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []),
     team: [...team, mate('Charmeleon', 5, 18, 17, 0, 0.5), mate('Gyarados', 130, 22, 22, 0.1, 0.6), mate('Butterfree', 12, 14, 14, 0.5, 0.9)],
   },
   // A raid the browser could not save: nothing went into the chest, so none is drawn.
-  unsaved: { ...common, eyebrow: 'Extracted · Mere Path', haulTier: 'thin', elapsedMs: 70000, saved: false, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
+  unsaved: { ...common, eyebrow: 'Out by Mere Path', haulTier: 'thin', elapsedMs: 70000, saved: false, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
 };
 
 /** How much slower the stage plays while it is recorded, and which frames of the recording are also kept as stills. */

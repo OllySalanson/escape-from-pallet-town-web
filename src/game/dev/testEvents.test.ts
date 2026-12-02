@@ -81,15 +81,15 @@ describe('EventWatcher', () => {
     watcher.observe(probe({ world: {}, battle: { foe: { name: 'PIDGEY' }, trainer: null, outcome: 'active' } }));
     watcher.observe(probe({ world: {}, battle: { foe: { name: 'PIDGEY' }, trainer: null, outcome: 'victory' } }));
     watcher.observe(probe({ world: {} }));
-    watcher.observe(probe({ extraction: { outcome: 'ESCAPED', exit: 'Extracted · Goat Track' } }));
-    watcher.observe(probe({ extraction: { outcome: 'ESCAPED', exit: 'Extracted · Goat Track' } }));
+    watcher.observe(probe({ extraction: { outcome: 'ESCAPED', exit: 'Out by Goat Track' } }));
+    watcher.observe(probe({ extraction: { outcome: 'ESCAPED', exit: 'Out by Goat Track' } }));
     watcher.observe(probe({ base: {} }));
     watcher.observe(probe({ extraction: { outcome: 'WIPED' } }));
     const story = log.since().filter((event) => event.kind !== 'scene' && event.kind !== 'moved');
     expect(story.map((event) => event.kind)).toEqual(['battle-start', 'battle-end', 'extracted', 'wiped']);
     expect(story[0].foe).toBe('PIDGEY');
     expect(story[1].outcome).toBe('victory');
-    expect(story[2].exit).toBe('Extracted · Goat Track');
+    expect(story[2].exit).toBe('Out by Goat Track');
   });
 
   it('writes down a milestone the first time the save reaches it, and not the ones it started with', () => {
