@@ -482,7 +482,8 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ...(input.cause ? { cause: input.cause } : {}),
     ...(input.closeCall ? { closeCall: input.closeCall } : {}),
     eyebrow: escaped
-      ? `Extracted${input.exitLabel ? ` · ${input.exitLabel}` : ''}`
+      ? // EXTRACTED was a shooter's word; a newcomer reads OUT BY (the first-hour words pass, 2 Dec 2026).
+        input.exitLabel ? `Out by ${input.exitLabel}` : 'Out'
       : 'Raid lost',
     headline: escaped
       ? (relicHeadline(ledgerFound, input.favoursInHand) ??
@@ -514,7 +515,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ledger,
     ledgerPaid,
     ledgerFound,
-    ledgerHeading: escaped ? 'Banked' : 'Gone for good',
+    ledgerHeading: escaped ? 'Brought home' : 'Gone for good',
     ledgerEmptyText: escaped
       ? gear.some((piece) => piece.fate === 'found')
         // The pack is empty and the gear is on a Pokemon, which is exactly why
@@ -755,9 +756,10 @@ function escapeSummary(
   // count the player could see.
   const riskLine = isEmptyGroup(risked)
     ? pack === null
-      ? 'Nothing you took in was ever exposed.'
-      : `Nothing you took in was exposed but your ${pack.name}.`
-    : `${capitalise(describeStakes(risked, [], pack, twice) ?? '')} rode out unprotected and came home.${lockerLine(secured)}`;
+      ? 'Nothing you took in was at risk.'
+      : `Only your ${pack.name} was at risk.`
+    : // "rode out unprotected" was a briefing's words (the first-hour words pass, 2 Dec 2026).
+      `${capitalise(describeStakes(risked, [], pack, twice) ?? '')}: at risk, and home safe.${lockerLine(secured)}`;
   if (haul === null) {
     // A raid that levelled a Pokemon, or walked a piece of gear out of the
     // field, is not an empty raid - and saying "no new haul" about it was the
@@ -766,10 +768,10 @@ function escapeSummary(
       carried.length > 0
         ? `${listNames(carried)} came out of the field with you.`
         : progressSummary(progress);
-    const opening = contractComplete ? 'Job banked.' : earned === null ? 'No new haul.' : null;
+    const opening = contractComplete ? 'Job done.' : earned === null ? 'Nothing new.' : null;
     return [lost, opening, earned, riskLine].filter((part) => part !== null).join(' ');
   }
-  return [lost, `${contractComplete ? 'Job banked, plus ' : 'Banked '}${haul}. ${riskLine}`]
+  return [lost, `${contractComplete ? 'Job done, and you brought home ' : 'You brought home '}${haul}. ${riskLine}`]
     .filter((part) => part !== null)
     .join(' ');
 }
@@ -782,7 +784,7 @@ function wipeSummary(
 ): string {
   const opening =
     cause === 'timer'
-      ? 'The extraction window closed on you.'
+      ? 'Time ran out.'
       : 'The raid ended where you fell.';
   // Said whichever way the rest went, because it is the one thing a FireRed
   // player fears for and the one thing no wipe can touch.
@@ -809,7 +811,8 @@ function gambleVerdict(escaped: boolean, secured: ReportGroup, riskedDescription
         ? 'You jumped in with nothing to lose, so THE LOCKER had nothing to do.'
         : `Everything you took in was protected, so the raid was never a gamble.`;
     }
-    return `A wipe would have cost you ${riskedDescription}. It did not happen this time.`;
+    // "A wipe would have cost you": wipe is a raider's word for a whole team down.
+    return `Had you gone down, you would have lost ${riskedDescription}.`;
   }
   if (securedDescription === null) {
     return riskedDescription === null
@@ -893,14 +896,9 @@ function pressureLines(
   // what it was for and that you did not get it.
   if (leftBehind.length > 0) {
     const named = [...new Set(leftBehind)].map((name) => name.toUpperCase());
-    // One name can be several things: '2 Parts crates' is a prize of two, and
-    // "2 PARTS CRATES - you walked out past it" read wrong (persona playtest, 23 Nov 2026).
-    const several = leftBehind.length > 1 || /^([2-9]|\d{2,}) /.test(leftBehind[0]);
-    lines.push(
-      `Left on the ground: ${named.join(', ')}${
-        escaped ? ` - you walked out past ${several ? 'them' : 'it'}` : ''
-      }`,
-    );
+    // It said "- you walked out past it", which got 'it' and 'them' wrong of a
+    // prize of two (persona playtest, 23 Nov 2026) and told the player off.
+    lines.push(`Left behind: ${named.join(', ')}`);
   }
   if (snapshot.hunterFlees > 0) {
     const clockCost = Array.from({ length: snapshot.hunterFlees }, (_unused, index) =>
@@ -919,7 +917,7 @@ function pressureLines(
     lines.push(`${snapshot.visitedMapIds.length} areas crossed`);
   }
   if (snapshot.isEnraged && escaped) {
-    lines.push('Extracted after the raid enraged');
+    lines.push('Out after the clock ran out');
   }
   return lines;
 }
@@ -989,8 +987,10 @@ function packSummary(pack: ReportPack | null): string | null {
   if (pack === null) {
     return null;
   }
+  // Come home, it says nothing: its row's CAME HOME says it, and the
+  // sentence under it named the pack a second time.
   return pack.fate === 'kept'
-    ? `Your ${pack.name} came home, all ${pack.squares} squares of it.`
+    ? null
     : `Your ${pack.name} went down with the raid - ${pack.squares} squares, gone. Whatever else you own is still at base.`;
 }
 

@@ -125,9 +125,9 @@ describe('extraction report after a survived raid', () => {
       saved: true,
     });
 
-    expect(report.eyebrow).toBe('Extracted · FERRY DOCK');
+    expect(report.eyebrow).toBe('Out by FERRY DOCK');
     expect(report.haulTier).toBe('loaded');
-    expect(report.ledgerHeading).toBe('Banked');
+    expect(report.ledgerHeading).toBe('Brought home');
     expect(report.ledger.pokemon).toEqual([
       { name: 'Pidgey', dexId: 16, level: 4, currentHp: caught.maxHp, maxHp: caught.maxHp },
     ]);
@@ -150,7 +150,7 @@ describe('extraction report after a survived raid', () => {
     // The verdict is everything a wipe would have taken: the catch and the
     // found Great Balls rode home outside the slot as much as the balls did.
     expect(report.gambleVerdict).toBe(
-      'A wipe would have cost you Pidgey, 2 Poké Balls and 2 Great Balls. It did not happen this time.',
+      'Had you gone down, you would have lost Pidgey, 2 Poké Balls and 2 Great Balls.',
     );
     // Spent is measured against the bag, so found supplies used up still count.
     expect(report.spent).toEqual([
@@ -255,7 +255,7 @@ describe('extraction report after a survived raid', () => {
       { itemId: 'poke-ball', label: 'Poké Ball', quantity: 1 },
     ]);
     expect(report.gambleVerdict).toBe(
-      'A wipe would have cost you Bulbasaur and 1 Poké Ball. It did not happen this time.',
+      'Had you gone down, you would have lost Bulbasaur and 1 Poké Ball.',
     );
   });
 
@@ -322,10 +322,10 @@ describe('extraction report after a survived raid', () => {
     expect(report.contract).toMatchObject({ complete: false });
     // Said first, at the top: the contract's own row is the last thing in its
     // pane and was under the fold (break-it test, 23 Nov 2026).
-    expect(report.summary.startsWith('Job unpaid: SOUTH GATE is not WEST CULVERT. Banked ')).toBe(true);
+    expect(report.summary.startsWith('Job unpaid: SOUTH GATE is not WEST CULVERT. You brought home ')).toBe(true);
     // The haul is graded on what was actually banked, so an unpaid contract
     // cannot flatter the headline.
-    expect(report.summary.startsWith('Job banked')).toBe(false);
+    expect(report.summary.startsWith('Job done')).toBe(false);
   });
 
   /**
@@ -370,10 +370,10 @@ describe('extraction report after a survived raid', () => {
     // The ledger still lists what the stash received, contract pay included.
     expect(withHaul.ledger.items.map(({ itemId }) => itemId)).toEqual(['cable-coil', 'great-ball']);
     expect(withHaul.ledger.pokemon).toHaveLength(2);
-    expect(withHaul.summary).toMatch(/^Job banked, plus Pidgey and 2 Cable coils\. /);
+    expect(withHaul.summary).toMatch(/^Job done, and you brought home Pidgey and 2 Cable coils\. /);
 
     const contractOnly = reportFor(false);
-    expect(contractOnly.summary).toMatch(/^Job banked\. /);
+    expect(contractOnly.summary).toMatch(/^Job done\. /);
     expect(contractOnly.summary).not.toContain('Great Ball');
   });
 
@@ -471,13 +471,13 @@ describe('extraction report after a survived raid', () => {
 
     expect(report.haulTier).toBe('thin');
     expect(report.headline).toBe('You got out with a little.');
-    expect(report.summary).toContain('Banked 1 Antidote');
+    expect(report.summary).toContain('You brought home 1 Antidote');
     // Nothing was protected, so every entry was exposed and the screen says so -
     // but the three Potions were drunk, and a wipe cannot take what is gone.
     expect(report.secured).toEqual({ pokemon: [], items: [] });
     expect(report.securedEmptyText).toBe('You protected nothing.');
     expect(report.gambleVerdict).toBe(
-      'A wipe would have cost you Charmander and 1 Antidote. It did not happen this time.',
+      'Had you gone down, you would have lost Charmander and 1 Antidote.',
     );
     expect(report.pressure).toContain('2 escapes from the hunter, for 1:40 off the clock');
     expect(report.spent).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 3 }]);
@@ -682,7 +682,7 @@ describe('extraction report after a lost raid', () => {
 
     expect(report.partner?.name).toBe('Charmeleon');
     expect(report.risked.pokemon.map(({ name }) => name)).toEqual(['Pidgey']);
-    expect(report.gambleVerdict).toBe('A wipe would have cost you Pidgey. It did not happen this time.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost Pidgey.');
   });
 
   it('distinguishes being beaten from running out of time, and says when nothing was protected', () => {
@@ -1176,7 +1176,8 @@ describe('what the result screen says about the pack', () => {
       squares: 24,
       fate: 'kept',
     });
-    expect(report.packSummary).toContain('Ranger pack came home');
+    // Its row says CAME HOME; a sentence under it named the pack twice.
+    expect(report.packSummary).toBeNull();
   });
 
   it('says the pack went down with the raid, and how much of it', () => {
@@ -1215,36 +1216,36 @@ describe('what the raid left on the ground', () => {
 
   it('names what was seen and walked past, in the words the map used', () => {
     expect(raid(['Fire Stone']).pressure[0]).toBe(
-      'Left on the ground: FIRE STONE - you walked out past it',
+      'Left behind: FIRE STONE',
     );
   });
 
   it('names each one once, however many were in view of the same clearing', () => {
     expect(raid(['Fire Stone', 'Fire Stone', 'Ranger pack']).pressure[0]).toBe(
-      'Left on the ground: FIRE STONE, RANGER PACK - you walked out past them',
+      'Left behind: FIRE STONE, RANGER PACK',
     );
   });
 
   it('says "them" of more than one thing walked past, and "it" of one', () => {
     expect(raid(['Water Stone', 'Raid pack', 'TM09 Bullet Seed']).pressure[0]).toBe(
-      'Left on the ground: WATER STONE, RAID PACK, TM09 BULLET SEED - you walked out past them',
+      'Left behind: WATER STONE, RAID PACK, TM09 BULLET SEED',
     );
     expect(raid(['Fire Stone', 'Fire Stone']).pressure[0]).toBe(
-      'Left on the ground: FIRE STONE - you walked out past them',
+      'Left behind: FIRE STONE',
     );
   });
 
   it('says "them" of one prize that is several things, and "it" of one sum of money', () => {
-    expect(raid(['2 Parts crates']).pressure[0]).toBe('Left on the ground: 2 PARTS CRATES - you walked out past them');
-    expect(raid(['₽40']).pressure[0]).toBe('Left on the ground: ₽40 - you walked out past it');
+    expect(raid(['2 Parts crates']).pressure[0]).toBe('Left behind: 2 PARTS CRATES');
+    expect(raid(['₽40']).pressure[0]).toBe('Left behind: ₽40');
   });
 
   it('says it of a raid that was lost too, without the walking out', () => {
-    expect(raid(['Moon Stone'], 'WIPED').pressure[0]).toBe('Left on the ground: MOON STONE');
+    expect(raid(['Moon Stone'], 'WIPED').pressure[0]).toBe('Left behind: MOON STONE');
   });
 
   it('says nothing at all on the raids that saw nothing, which is most of them', () => {
-    expect(raid([]).pressure.some((line) => line.startsWith('Left on the ground'))).toBe(false);
+    expect(raid([]).pressure.some((line) => line.startsWith('Left behind'))).toBe(false);
   });
 });
 
@@ -1361,7 +1362,7 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.gambleVerdict).toBe('A wipe would have cost you Pidgey. It did not happen this time.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost Pidgey.');
   });
 
   it('counts the gear on an unprotected Pokemon and the pack it all rode in', () => {
@@ -1380,7 +1381,7 @@ describe('what the raid had at stake', () => {
     });
 
     expect(report.gambleVerdict).toBe(
-      "A wipe would have cost you Bulbasaur, Bulbasaur's Leftovers and your Raid pack. It did not happen this time.",
+      "Had you gone down, you would have lost Bulbasaur, Bulbasaur's Leftovers and your Raid pack.",
     );
   });
 
@@ -1406,7 +1407,7 @@ describe('what the raid had at stake', () => {
       carriedOut: { 'poke-ball': 5, potion: 2 },
       saved: true,
     });
-    expect(report.summary).toMatch(/rode out unprotected and came home\. 2 Potions came home in THE LOCKER\.$/);
+    expect(report.summary).toMatch(/: at risk, and home safe\. 2 Potions came home in THE LOCKER\.$/);
   });
 
   it('names the pack beside what else rode out unprotected and came home', () => {
@@ -1432,9 +1433,9 @@ describe('what the raid had at stake', () => {
     // pack, so the headline may not count the Potions and forget the pack.
     // And it names them: "One entry" was the ledger's word, and the player
     // could see three Potions under CARRIED AT RISK beside it.
-    expect(report.summary).toContain('3 Potions and your Raid pack rode out unprotected and came home.');
+    expect(report.summary).toContain('3 Potions and your Raid pack: at risk, and home safe.');
     expect(report.summary).not.toContain('entry');
-    expect(report.gambleVerdict).toBe('A wipe would have cost you 3 Potions and your Raid pack. It did not happen this time.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost 3 Potions and your Raid pack.');
   });
 
   it('names an unprotected Pokemon and every kind of supply that rode out', () => {
@@ -1459,7 +1460,7 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('Bulbasaur, 2 Potions and 1 Poké Ball rode out unprotected and came home.');
+    expect(report.summary).toContain('Bulbasaur, 2 Potions and 1 Poké Ball: at risk, and home safe.');
   });
 
   // Break-it test, 23 Nov 2026: 'Banked Pidgey and ₽25. Pidgey, Rattata ...
@@ -1481,8 +1482,8 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('Banked Pidgey Lv 4.');
-    expect(report.summary).toContain('Pidgey Lv 6 rode out unprotected and came home.');
+    expect(report.summary).toContain('You brought home Pidgey Lv 4.');
+    expect(report.summary).toContain('Pidgey Lv 6: at risk, and home safe.');
   });
 
   it('says a protected party was still a gamble on the pack', () => {
@@ -1504,7 +1505,7 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.gambleVerdict).toBe('A wipe would have cost you your Raid pack. It did not happen this time.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost your Raid pack.');
   });
 
   it('calls a pack found on the raid a spare, never the same name twice beside the worn one', () => {
@@ -1527,7 +1528,7 @@ describe('what the raid had at stake', () => {
     });
     // Seen on a Pallet Town raid: "3 Potions, 1 Raid pack and your Raid pack".
     expect(escaped.gambleVerdict).toBe(
-      'A wipe would have cost you 3 Potions, 1 spare Raid pack and your Raid pack. It did not happen this time.',
+      'Had you gone down, you would have lost 3 Potions, 1 spare Raid pack and your Raid pack.',
     );
 
     const lost = buildExtractionReport({
@@ -1609,7 +1610,7 @@ describe('what the raid had at stake', () => {
     });
 
     expect(report.summary).toBe(
-      "The extraction window closed on you. You lost Bulbasaur and Bulbasaur's Leftovers. Nothing was protected.",
+      "Time ran out. You lost Bulbasaur and Bulbasaur's Leftovers. Nothing was protected.",
     );
   });
 });

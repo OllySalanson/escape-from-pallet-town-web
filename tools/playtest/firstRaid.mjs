@@ -451,8 +451,15 @@ try {
     }
     await wait(1500);
     stage('Out');
+    const resultWords = async () =>
+      (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
     await shot('the-result');
-    say(`the result: ${(await page.evaluate(`document.querySelector('#screens .pixel-ui')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim().slice(0, 400)}`);
+    say(`the result: ${(await resultWords()).slice(0, 400)}`);
+    // L opens the full report: every word on it, as a newcomer reads it.
+    await tap('KeyL');
+    await wait(800);
+    await shot('the-report');
+    say(`the report: ${await resultWords()}`);
   }
   const total = { seconds: Number((clockMs / 1000).toFixed(1)), presses };
   console.log('\nBarriers, in order:');

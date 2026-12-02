@@ -406,7 +406,7 @@ describe('the result screen counts what it lists', () => {
     const { root, advance } = open(report);
     readThrough(advance);
 
-    expect(root.html).toContain('<h2>Gone for good</h2><small>3 entries</small>');
+    expect(root.html).toContain('<h2>Gone for good</h2><small>3</small>');
   });
 
   it('does not count a pack that came home among what was banked', () => {
@@ -418,7 +418,7 @@ describe('the result screen counts what it lists', () => {
     expect(report.ledger.pokemon.length + report.ledger.items.length).toBe(1);
     const { root } = open(report, true);
 
-    expect(root.html).toContain('<h2>Banked</h2><small>1 entry</small>');
+    expect(root.html).toContain('<h2>Brought home</h2><small>1</small>');
   });
 });
 
@@ -431,8 +431,8 @@ describe('the result screen on what was put down', () => {
     };
     const { root } = open(report, true);
 
-    expect(root.html).toContain('Put down for room: 1× Parts crate');
-    expect(root.html).not.toMatch(/Supplies spent:[^<]*Parts crate/);
+    expect(root.html).toContain('Put down to make room: 1× Parts crate');
+    expect(root.html).not.toMatch(/Used:[^<]*Parts crate/);
   });
 });
 
@@ -496,7 +496,7 @@ describe('the result screen on what a contract paid', () => {
     // Charmander, the Great Ball found (BANKED) and the two paid (REWARD) are
     // three rows under the heading; the ledger merged the balls into one entry,
     // and "2 entries" over three rows read as the screen miscounting.
-    expect(root.html).toContain('<h2>Banked</h2><small>3 entries</small>');
+    expect(root.html).toContain('<h2>Brought home</h2><small>3</small>');
   });
 });
 

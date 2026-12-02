@@ -46,7 +46,7 @@ describe('the result screen ledger', () => {
       ledger: { pokemon: [], items: [] },
       ledgerFound: { pokemon: [], items: [] },
       ledgerPaid: { pokemon: [], items: [] },
-      ledgerHeading: 'Banked',
+      ledgerHeading: 'Brought home',
       ledgerEmptyText: 'Nothing.',
       contract: { description: 'Recover the lost field kit', complete: false, reward: 'It stays on the board.' },
       progress: [
@@ -72,7 +72,7 @@ describe('the result screen ledger', () => {
       ledger: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 }] },
       ledgerFound: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 }] },
       ledgerPaid: { pokemon: [], items: [] },
-      ledgerHeading: 'Banked',
+      ledgerHeading: 'Brought home',
       ledgerEmptyText: 'Nothing.',
       contract: { description: 'Recover the lost field kit', complete: true, reward: 'Four more insertions are permanently unlocked.' },
       progress: [
@@ -81,7 +81,7 @@ describe('the result screen ledger', () => {
       gear: [],
       gearSummary: null,
       pack: { itemId: 'satchel', name: 'Satchel', squares: 12, fate: 'kept' },
-      packSummary: 'Your Satchel came home, all 12 squares of it.',
+      packSummary: null,
     } as unknown as ExtractionReport;
     Object.assign(scene as object, { report });
 
@@ -104,7 +104,7 @@ describe('the result screen ledger', () => {
       ledger: { pokemon: [], items: [] },
       ledgerFound: { pokemon: [], items: [] },
       ledgerPaid: { pokemon: [], items: [] },
-      ledgerHeading: 'Banked',
+      ledgerHeading: 'Brought home',
       ledgerEmptyText: 'Nothing.',
       progress: [
         { name: 'Charmander', fromLevel: 5, toLevel: 6, experienceGained: 40, experienceToNextLevel: 20, shiny: true },
@@ -133,7 +133,7 @@ describe('the result screen ledger', () => {
       ledger: { pokemon: [], items: [] },
       ledgerFound: { pokemon: [], items: [] },
       ledgerPaid: { pokemon: [], items: [] },
-      ledgerHeading: 'Banked',
+      ledgerHeading: 'Brought home',
       ledgerEmptyText: 'Nothing.',
       progress: [
         { name: 'Bulbasaur', fromLevel: 5, toLevel: 5, experienceGained: 43, experienceToNextLevel: 1 },
@@ -453,7 +453,7 @@ describe('reading the result screen with the keyboard', () => {
     ledger: { pokemon: [], items: [] },
     ledgerFound: { pokemon: [], items: [] },
     ledgerPaid: { pokemon: [], items: [] },
-    ledgerHeading: 'Banked',
+    ledgerHeading: 'Brought home',
     ledgerEmptyText: 'Nothing.',
     contract: { description: 'Survey the braid', complete: true, reward: 'A long reward.' },
     secured: { pokemon: [], items: [] },
@@ -525,7 +525,7 @@ describe('the result screen of a map maker try', () => {
       secured: { pokemon: [], items: [] },
       risked: { pokemon: [], items: [{ itemId: 'potion', label: 'Potion', quantity: 5 }] },
       securedEmptyText: 'You protected nothing.',
-      gambleVerdict: 'A wipe would have cost you Charizard and 5 Potions. It did not happen this time.',
+      gambleVerdict: 'Had you gone down, you would have lost Charizard and 5 Potions.',
     } as unknown as ExtractionReport;
     Object.assign(scene as object, { report });
     return (scene as unknown as { gamblePanel(): string }).gamblePanel();
@@ -545,12 +545,12 @@ describe('the result screen of a map maker try', () => {
     expect(escaped).toContain('Your try');
     expect(escaped).toContain('The walk counts');
     expect(escaped).toContain('your saved game was not touched');
-    expect(escaped).not.toContain('The gamble');
-    expect(escaped).not.toContain('A wipe would have cost you');
+    expect(escaped).not.toContain('At stake');
+    expect(escaped).not.toContain('Had you gone down');
 
     const lost = gamble('WIPED');
     expect(lost).toContain('The walk does not count yet');
-    expect(lost).not.toContain('The gamble');
+    expect(lost).not.toContain('At stake');
   });
 
   it('says what happened on the map under the headline instead of what rode out unprotected', () => {
@@ -559,12 +559,12 @@ describe('the result screen of a map maker try', () => {
       const report = {
         outcome,
         cause,
-        summary: '3 Potions and your Raid pack rode out unprotected and came home.',
+        summary: '3 Potions and your Raid pack: at risk, and home safe.',
       } as unknown as ExtractionReport;
       Object.assign(scene as object, { report });
       return (scene as unknown as { verdictSummary(): string }).verdictSummary();
     };
-    expect(verdict('ESCAPED')).toContain('rode out unprotected');
+    expect(verdict('ESCAPED')).toContain('at risk, and home safe');
 
     beginTry('draft-a', sampleLane as MapFile, 'walk');
     setActiveSaveSlot('try-it');
@@ -596,8 +596,8 @@ describe('the result screen of a map maker try', () => {
 
   it('still lays out the gamble on a raid of the game', () => {
     const html = gamble('ESCAPED');
-    expect(html).toContain('The gamble');
-    expect(html).toContain('A wipe would have cost you Charizard');
+    expect(html).toContain('At stake');
+    expect(html).toContain('Had you gone down, you would have lost Charizard');
   });
 });
 
@@ -657,8 +657,8 @@ describe("the full report's last line", () => {
   const rope = { itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 };
 
   it('says where the haul is without naming a key', () => {
-    expect(note({ pokemon: [], items: [rope] })).toBe('Everything above is in YOUR THINGS, ready for your next raid.');
-    expect(note({ pokemon: [pidgey], items: [] })).toBe('Everything above is on YOUR TEAM, ready for your next raid.');
+    expect(note({ pokemon: [], items: [rope] })).toBe('What you brought home is in YOUR THINGS, ready for your next raid.');
+    expect(note({ pokemon: [pidgey], items: [] })).toBe('What you brought home is on YOUR TEAM, ready for your next raid.');
     expect(note({ pokemon: [pidgey], items: [rope] })).toBe('The things are in YOUR THINGS and the Pokémon on YOUR TEAM, ready for your next raid.');
     for (const ledger of [{ pokemon: [], items: [rope] }, { pokemon: [pidgey], items: [rope] }]) {
       expect(note(ledger)).not.toMatch(/\(|at base/);
