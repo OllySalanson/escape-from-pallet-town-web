@@ -61,6 +61,12 @@ export interface ExitRide {
   readonly facing: Direction;
   /** The tile it stands on: the exit itself, or a boat's water beside it. */
   readonly at: GridPosition;
+  /**
+   * A boat's: the tiles of open water past `at` the way it faces, up to
+   * `ANCHORAGE_TILES`, which is how far out it lies at anchor while its exit is
+   * shut (`rideLocked`). A river's far bank is closer than the open sea.
+   */
+  readonly anchorage?: number;
 }
 
 const STEPS: Readonly<Record<Direction, GridPosition>> = {
@@ -134,7 +140,23 @@ export function exitRideFor(ground: ExitGround, exit: GridPosition): ExitRide {
   }
   if (water) {
     const step = STEPS[water.facing];
-    return { vehicle: 'boat', facing: water.facing, at: { x: exit.x + step.x, y: exit.y + step.y } };
+    // Open water past the mooring, and the sea running on past the map's edge.
+    let anchorage = 0;
+    while (anchorage < ANCHORAGE_TILES) {
+      const x = exit.x + step.x * (anchorage + 2);
+      const y = exit.y + step.y * (anchorage + 2);
+      const offTheMap = x < 0 || y < 0 || x >= ground.width || y >= ground.height;
+      if (!offTheMap && ground.materialAt(x, y) !== 'water') {
+        break;
+      }
+      anchorage += 1;
+    }
+    return {
+      vehicle: 'boat',
+      facing: water.facing,
+      at: { x: exit.x + step.x, y: exit.y + step.y },
+      anchorage,
+    };
   }
 
   for (let dy = -HIGH_GROUND_REACH; dy <= HIGH_GROUND_REACH; dy += 1) {
@@ -282,7 +304,10 @@ export interface RidePose {
   readonly beat: number;
 }
 
-/** How a locked exit's ride is drawn: there, but not yet come for anybody. */
+/**
+ * How a locked exit's ride is drawn, when it is on land: there, but not yet
+ * come for anybody. A boat is never drawn so: see `rideLocked`.
+ */
 export const LOCKED_RIDE_ALPHA = 0.4;
 /** How long a ride takes to come in once its exit opens. */
 export const RIDE_ARRIVAL_MS = 600;
@@ -294,6 +319,8 @@ export const RIDE_DEPARTURE_MS = 640;
 /** How far a ride goes in its departure, and comes from in its arrival. */
 const DEPARTURE_PIXELS = 3 * TILE;
 const ARRIVAL_PIXELS = 2 * TILE;
+/** The furthest out a boat lies at anchor, in tiles: where its arrival starts. */
+export const ANCHORAGE_TILES = 2;
 /** How long a bird's wing takes to beat, idle and in flight. */
 const WING_BEAT_MS = 360;
 const FLIGHT_WING_BEAT_MS = 120;
@@ -316,11 +343,43 @@ export function rideIdle(vehicle: ExitVehicle, nowMs: number): RidePose {
   return { dx: 0, dy: 0, alpha: 1, beat: 0 };
 }
 
+/**
+ * While its exit is shut. A boat lies at anchor out on the water, whole, where
+ * its arrival will start from, riding the swell: drawn half there at the end of
+ * the jetty it read as a ghost, a glitch on the map (the vale screen hunt of
+ * 2 Dec 2026, at THE SALVAGE CAMP and the Gull Strand jetty). A ride on land
+ * waits faint on its exit.
+ */
+export function rideLocked(ride: ExitRide, nowMs: number): RidePose {
+  if (ride.vehicle === 'boat') {
+    const step = STEPS[ride.facing];
+    const out = anchoragePixels(ride);
+    // On a channel with no water past its mooring it has not come yet at all.
+    return {
+      dx: step.x * out,
+      dy: step.y * out + rideIdle('boat', nowMs).dy,
+      alpha: out > 0 ? 1 : 0,
+      beat: 0,
+    };
+  }
+  return { dx: 0, dy: 0, alpha: LOCKED_RIDE_ALPHA, beat: 0 };
+}
+
+/** How far out a boat waits: its anchorage, as far as the water ahead allows. */
+function anchoragePixels(ride: ExitRide): number {
+  return Math.min(ARRIVAL_PIXELS, (ride.anchorage ?? ANCHORAGE_TILES) * TILE);
+}
+
 /** Coming in, as the exit opens: from the way it will leave by (a bird from the sky), easing to rest. */
 export function rideArrival(ride: ExitRide, elapsedMs: number): RidePose {
   const t = clamp01(elapsedMs / RIDE_ARRIVAL_MS);
-  const remaining = Math.round(ARRIVAL_PIXELS * (1 - t) * (1 - t));
-  const alpha = LOCKED_RIDE_ALPHA + (1 - LOCKED_RIDE_ALPHA) * t;
+  // A boat comes in from its anchorage; anything else from two tiles off.
+  const from = ride.vehicle === 'boat' ? anchoragePixels(ride) : ARRIVAL_PIXELS;
+  const remaining = Math.round(from * (1 - t) * (1 - t));
+  // A boat comes in from its anchorage already whole, or out of nowhere where it
+  // had none; a ride on land firms up.
+  const alpha =
+    ride.vehicle === 'boat' ? (from > 0 ? 1 : t) : LOCKED_RIDE_ALPHA + (1 - LOCKED_RIDE_ALPHA) * t;
   if (ride.vehicle === 'bird') {
     return { dx: 0, dy: -remaining, alpha, beat: Math.floor(elapsedMs / FLIGHT_WING_BEAT_MS) % 2 };
   }

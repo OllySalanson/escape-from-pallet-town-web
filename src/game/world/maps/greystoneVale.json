@@ -6340,19 +6340,10 @@
    ],
    "beat": {
     "everyMs": 2900,
-    "roam": [
-     [
-      1,
-      0
-     ],
-     [
-      -1,
-      0
-     ]
-    ],
     "glances": [
      "up",
-     "left"
+     "left",
+     "right"
     ]
    },
    "calls": [
@@ -7518,13 +7509,8 @@
    ],
    "beat": {
     "everyMs": 2700,
-    "roam": [
-     [
-      -1,
-      0
-     ]
-    ],
     "glances": [
+     "left",
      "up"
     ]
    },
@@ -8488,12 +8474,6 @@
    ],
    "beat": {
     "everyMs": 3200,
-    "roam": [
-     [
-      0,
-      1
-     ]
-    ],
     "glances": [
      "down",
      "right"
@@ -9492,13 +9472,8 @@
    ],
    "beat": {
     "everyMs": 3300,
-    "roam": [
-     [
-      1,
-      0
-     ]
-    ],
     "glances": [
+     "right",
      "up",
      "down"
     ]
@@ -10284,12 +10259,6 @@
    ],
    "beat": {
     "everyMs": 2500,
-    "roam": [
-     [
-      1,
-      0
-     ]
-    ],
     "glances": [
      "right"
     ]
@@ -12704,13 +12673,8 @@
    ],
    "beat": {
     "everyMs": 3100,
-    "roam": [
-     [
-      1,
-      0
-     ]
-    ],
     "glances": [
+     "right",
      "up"
     ]
    },
@@ -18411,16 +18375,14 @@
    }
   },
   {
-   "x": 100,
-   "y": 162,
+   "x": 101,
+   "y": 164,
    "species": "pidgey",
    "beat": {
     "everyMs": 1300,
-    "roam": [
-     [
-      0,
-      -1
-     ]
+    "glances": [
+     "left",
+     "up"
     ]
    }
   },
@@ -18567,11 +18529,9 @@
    "species": "spearow",
    "beat": {
     "everyMs": 1700,
-    "roam": [
-     [
-      0,
-      1
-     ]
+    "glances": [
+     "down",
+     "left"
     ]
    }
   },
@@ -20212,11 +20172,9 @@
    "species": "doduo",
    "beat": {
     "everyMs": 1400,
-    "roam": [
-     [
-      1,
-      0
-     ]
+    "glances": [
+     "right",
+     "up"
     ]
    }
   },
@@ -20234,11 +20192,9 @@
    "species": "doduo",
    "beat": {
     "everyMs": 1300,
-    "roam": [
-     [
-      1,
-      0
-     ]
+    "glances": [
+     "right",
+     "up"
     ]
    }
   },
@@ -20787,11 +20743,9 @@
    "species": "doduo",
    "beat": {
     "everyMs": 1500,
-    "roam": [
-     [
-      1,
-      0
-     ]
+    "glances": [
+     "right",
+     "up"
     ]
    }
   },
@@ -21230,11 +21184,9 @@
    "species": "meowth",
    "beat": {
     "everyMs": 1900,
-    "roam": [
-     [
-      0,
-      -1
-     ]
+    "glances": [
+     "up",
+     "left"
     ]
    }
   },
@@ -21434,11 +21386,9 @@
    "species": "spearow",
    "beat": {
     "everyMs": 1300,
-    "roam": [
-     [
-      1,
-      0
-     ]
+    "glances": [
+     "right",
+     "up"
     ]
    }
   },

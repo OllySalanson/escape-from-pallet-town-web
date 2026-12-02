@@ -11,6 +11,7 @@ import {
   rideArrival,
   rideDeparture,
   rideIdle,
+  rideLocked,
   rideOnMap,
   ridePicture,
   type ExitGround,
@@ -52,7 +53,10 @@ const rideOf = (rows: readonly string[], underground = false): ExitRide => {
 
 describe('the ride an exit gets from its ground', () => {
   it('is a boat moored on the deep water beside a quay, bow to the open water', () => {
-    expect(rideOf(['TTTTT', 'MM*MM', 'WWWWW', 'WWWWW'])).toEqual({ vehicle: 'boat', facing: 'down', at: { x: 2, y: 2 } });
+    // The sea runs on past the edge of the map, so it lies out two tiles.
+    expect(rideOf(['TTTTT', 'MM*MM', 'WWWWW', 'WWWWW'])).toEqual({ vehicle: 'boat', facing: 'down', at: { x: 2, y: 2 }, anchorage: 2 });
+    // A river's far bank is a tile past its mooring: it lies out one.
+    expect(rideOf(['TTTTT', 'MM*MM', 'WWWWW', 'WWWWW', 'MMMMM'])).toMatchObject({ anchorage: 1 });
     // Water on two sides: the side with more water beyond it is the sea.
     expect(rideOf(['TTWTT', 'MM*WW', 'MMMWW', 'MMMMM'])).toMatchObject({ vehicle: 'boat', facing: 'right', at: { x: 3, y: 1 } });
   });
@@ -90,6 +94,19 @@ describe('every exit on every map', () => {
       const under = map.terrain[ride.at.y]?.[ride.at.x];
       if (ride.vehicle === 'boat') {
         expect(under, `${point.label} moors its boat on deep water`).toBe('water');
+        // And lies at anchor on water while its exit is shut, out over open
+        // water ahead of it, never on a beach, a quay or a river's far bank.
+        const out = rideLocked(ride, 0);
+        const tiles = Math.max(Math.abs(out.dx), Math.abs(out.dy)) / 16;
+        // Or, on a channel with no water past its mooring, is not there yet.
+        expect(tiles > 0 || out.alpha === 0, `${point.label}'s boat lies out at anchor or has not come`).toBe(true);
+        for (let tile = 1; tile <= tiles; tile += 1) {
+          const x = ride.at.x + Math.sign(out.dx) * tile;
+          const y = ride.at.y + Math.sign(out.dy) * tile;
+          // Past the map's edge is the sea running on, out of sight.
+          const offTheMap = y < 0 || y >= map.height || x < 0 || x >= map.width;
+          expect(offTheMap ? 'water' : map.terrain[y]?.[x], `${point.label}'s boat waits on water at ${x},${y}`).toBe('water');
+        }
       } else {
         expect(ride.at, `${point.label}'s ${ride.vehicle} stands on the exit`).toEqual(point.position);
       }
@@ -107,6 +124,15 @@ describe('every exit on every map', () => {
     );
     for (const boat of ["FISHERS' BOAT", "SMUGGLERS' BOAT", "WHALER'S BOAT", 'CINDER BOAT', 'SALVAGE LAUNCH']) {
       expect(rides.get(boat), boat).toBe('boat');
+    }
+    // Every boat in the vale lies out at anchor while its exit is shut, whole:
+    // half there at the jetty's end, it read as a ghost (the hunt of 2 Dec 2026).
+    for (const point of extractionPointsOn('greystone-vale')) {
+      const ride = rideOnMap(getWorldMap('greystone-vale'), point.position);
+      if (ride.vehicle === 'boat') {
+        expect(rideLocked(ride, 0), point.label).toMatchObject({ alpha: 1 });
+        expect(ride.anchorage, point.label).toBeGreaterThan(0);
+      }
     }
     expect(rides.get('CLOUD STAIR')).toBe('bird');
     expect(rides.get('ESCAPE HATCH')).toBe('minecart');
@@ -179,17 +205,31 @@ describe('how a ride moves', () => {
     for (const vehicle of EXIT_VEHICLES) {
       const each = { ...ride, vehicle };
       for (let ms = 0; ms <= 2_000; ms += 17) {
-        for (const pose of [rideIdle(vehicle, ms), rideArrival(each, ms), rideDeparture(each, ms)]) {
+        for (const pose of [rideLocked(each, ms), rideIdle(vehicle, ms), rideArrival(each, ms), rideDeparture(each, ms)]) {
           expect(Number.isInteger(pose.dx) && Number.isInteger(pose.dy), `${vehicle} at ${ms}ms`).toBe(true);
         }
       }
     }
   });
 
+  it('waits whole out at anchor while its exit is shut, as far as its water goes, and faint on land', () => {
+    expect(rideLocked(ride, 0)).toMatchObject({ dx: 0, dy: 32, alpha: 1 });
+    expect(rideLocked({ ...ride, facing: 'left' }, 0)).toMatchObject({ dx: -32, dy: 0, alpha: 1 });
+    expect(rideLocked({ ...ride, facing: 'left', anchorage: 1 }, 0)).toMatchObject({ dx: -16, dy: 0, alpha: 1 });
+    expect(rideArrival({ ...ride, anchorage: 1 }, 0)).toMatchObject({ dy: 16, alpha: 1 });
+    // With no water past its mooring it is not there at all until it comes.
+    expect(rideLocked({ ...ride, anchorage: 0 }, 0)).toMatchObject({ dx: 0, dy: 0, alpha: 0 });
+    expect(rideArrival({ ...ride, anchorage: 0 }, 0)).toMatchObject({ dy: 0, alpha: 0 });
+    expect(rideLocked({ ...ride, vehicle: 'bike' }, 0)).toEqual({ dx: 0, dy: 0, alpha: LOCKED_RIDE_ALPHA, beat: 0 });
+  });
+
   it('comes in from the way it will leave by, and comes to rest when its exit has opened', () => {
     const first = rideArrival(ride, 0);
     expect(first.dy).toBeGreaterThan(0);
-    expect(first.alpha).toBe(LOCKED_RIDE_ALPHA);
+    // A boat comes in from where it lay at anchor, so the first frame of its
+    // arrival is the last of its wait.
+    expect(first).toMatchObject({ dx: rideLocked(ride, 0).dx, dy: 32, alpha: 1 });
+    expect(rideArrival({ ...ride, vehicle: 'bike' }, 0).alpha).toBe(LOCKED_RIDE_ALPHA);
     expect(rideArrival(ride, RIDE_ARRIVAL_MS)).toMatchObject({ dx: 0, dy: 0, alpha: 1 });
     expect(rideArrival({ ...ride, vehicle: 'bird', facing: 'up' }, 0).dy).toBeLessThan(0);
   });

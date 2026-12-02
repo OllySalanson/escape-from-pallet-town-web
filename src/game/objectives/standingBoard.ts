@@ -978,7 +978,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         "They're spread out, so it's the long way round.",
         'Any exit banks it, once all of them are read.',
       ],
-      deploymentBriefing: `${SURVEY_STAKES} survey stakes ${where}: ${regions(ground.map, stakes)}.`,
+      deploymentBriefing: `OAK: Find the ${SURVEY_STAKES} stakes and read them: ${regions(ground.map, stakes)}.`,
     };
   },
 
@@ -1026,7 +1026,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         `Only ${exit.label} banks it, and that is ${exitWalk} steps from the case. ${nearest.label} is ${nearestWalk}.`,
         `${nearest.label} will still take you home. It will not take the case.`,
       ],
-      deploymentBriefing: `Dispatch case in ${regions(ground.map, [position])}, then out through ${exit.label} and nowhere else.`,
+      deploymentBriefing: `OAK: A sealed case is lost in ${regions(ground.map, [position])}. Only ${exit.label} gets it home!`,
     };
   },
 
@@ -1060,7 +1060,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         `The cache is in ${regions(ground.map, [position])} - and whatever you spend getting there, you cannot spend those.`,
         'Any exit banks it, once the drop is made.',
       ],
-      deploymentBriefing: `${asked} to the outpost cache, in ${regions(ground.map, [position])}.`,
+      deploymentBriefing: `OAK: Take ${asked} to the cache in ${regions(ground.map, [position])}.`,
     };
   },
 
@@ -1108,7 +1108,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
           ? `Only ${exit.label} banks it - the way out on the far side of the gate.`
           : 'Both caches are past the gate. Any exit banks it, once both are recovered.',
       ],
-      deploymentBriefing: `The cache is past the ${gate}${inRooms}. ${district.bossName} holds it - beat them and it opens.`,
+      deploymentBriefing: `OAK: The cache is past the ${gate}${inRooms}. Beat ${district.bossName} and it opens!`,
     };
   },
 };
