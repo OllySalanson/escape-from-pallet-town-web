@@ -10964,6 +10964,13 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 .pixel-ui.controls-bar .cb-mon .px-mon-icon {
   flex: none;
+  /* Stood six of its pixels up, clear of the pip: every party icon is empty
+     for its top eight rows and drawn down to its last, so standing where its
+     box does, its feet were on the chip's frame and the pip sat on the frame
+     too - the chip's white ran straight off the bar with its health cut off
+     (fresh-player playtest, 2 Dec 2026, at 1280x800). */
+  position: relative;
+  top: calc(var(--u) * -6);
 }
 .pixel-ui.controls-bar .cb-mon.is-out .px-mon-icon {
   filter: grayscale(1);
@@ -10973,7 +10980,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   position: absolute;
   left: calc(var(--u) * 4);
   right: calc(var(--u) * 4);
-  bottom: 0;
+  /* A pixel of white between its ink and the chip's. */
+  bottom: calc(var(--u) * 2);
   height: calc(var(--u) * 3);
   background: var(--paper-sunk);
   box-shadow: 0 0 0 var(--u) var(--line);
