@@ -69,6 +69,29 @@ export const FIRST_CATCH_LANDING_LINES: readonly string[] = [
 export const FIRST_CATCH_HUNTER_STEPS = 6;
 
 /**
+ * Whether a new save's first raid's one staged hunter comes now: forty
+ * seconds in (`spawnDelayMs`), or once the first catch is made, a few steps
+ * after Oak's last word about it - and then never by the clock, because the
+ * clock runs while those words are read, and a slow reader had BLUE walk up
+ * and start the fight in the middle of them (the fresh-phone hunt, 2 Dec
+ * 2026, finding 2). Never while a line is being read at all.
+ */
+export function stagedChaseDue(now: {
+  readonly elapsedMs: number;
+  readonly spawnDelayMs: number;
+  readonly stepsTaken: number;
+  readonly caughtAtStep: number | undefined;
+  readonly reading: boolean;
+}): boolean {
+  if (now.reading) {
+    return false;
+  }
+  return now.caughtAtStep !== undefined
+    ? now.stepsTaken >= now.caughtAtStep + FIRST_CATCH_HUNTER_STEPS
+    : now.elapsedMs >= now.spawnDelayMs;
+}
+
+/**
  * Said on the way back from the fight that caught it: the pack, the Potion when
  * somebody is hurt (before anything else, because the hunter is next), then the
  * risk and the choice. It once said how many of the pack's squares the catch

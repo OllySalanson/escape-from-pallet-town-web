@@ -64,6 +64,8 @@ export interface IdleFigure {
    * is what stops the player being let through the tile it is crossing.
    */
   readonly walk: { readonly from: GridPosition; readonly elapsedMs: number } | null;
+  /** Where a figure the player walked into is stepping aside to, on its next beat (`giveWay`). */
+  readonly stepAsideTo?: GridPosition;
 }
 
 /**
@@ -213,6 +215,15 @@ function beatFigure(figure: IdleFigure, options: AdvanceIdleOptions): IdleFigure
   // The whole interval again, not the overflow: a frame that ran long must not
   // make the next beat arrive early, and test mode hands the world 100ms frames.
   const untilBeatMs = figure.idle.beatMs;
+  // Walked into, and stepping aside: that step, if its tile is still free.
+  const aside = figure.stepAsideTo;
+  if (aside) {
+    const facing = stepDirection(figure.position, aside);
+    const settled: IdleFigure = { ...figure, stepAsideTo: undefined };
+    return facing && options.isTileFree(aside)
+      ? { ...settled, position: aside, facing, untilBeatMs, walk: { from: figure.position, elapsedMs: 0 } }
+      : beatFigure(settled, options);
+  }
   const steps = figure.beat
     .filter((tile) => !sameTile(tile, figure.position))
     .map((tile) => ({ tile, direction: stepDirection(figure.position, tile) }))
@@ -241,4 +252,40 @@ function beatFigure(figure: IdleFigure, options: AdvanceIdleOptions): IdleFigure
     untilBeatMs,
     walk: { from: figure.position, elapsedMs: 0 },
   };
+}
+
+/** How soon a townsperson the player walks into steps aside, in game time: a beat of surprise, never a shove. */
+export const GIVE_WAY_MS = 250;
+
+/**
+ * A townsperson the player has walked into, stepping aside along their own
+ * beat. Two of Mill Square's people stood on the two tiles beside a newcomer
+ * by the fountain, each on a tile of their beat, and every way the compass
+ * asked for was a person: they turned on the spot as often as they stepped,
+ * and the last forty seconds of a first raid ran out with the player walking
+ * into them (the fresh-phone hunt, 2 Dec 2026, finding 3). Bumped, a figure
+ * standing still has its next beat brought forward and that beat is a step
+ * off the tile, to any free tile of its beat - never a turn. One mid-stride,
+ * already going, or with nowhere of its beat to go, is left as it is.
+ */
+export function giveWay(
+  figures: readonly IdleFigure[],
+  tile: GridPosition,
+  isTileFree: (tile: GridPosition) => boolean,
+  random: () => number,
+): IdleFigure[] {
+  return figures.map((figure) => {
+    if (figure.walk || figure.stepAsideTo || !sameTile(figure.position, tile)) {
+      return figure;
+    }
+    const aside = figure.beat
+      .filter((other) => !sameTile(other, figure.position))
+      .map((other) => ({ to: other, facing: stepDirection(figure.position, other) }))
+      .filter((way): way is { to: GridPosition; facing: Direction } => way.facing !== null && isTileFree(way.to));
+    const way = pick(aside, random);
+    if (!way) {
+      return figure;
+    }
+    return { ...figure, untilBeatMs: Math.min(figure.untilBeatMs, GIVE_WAY_MS), stepAsideTo: way.to };
+  });
 }

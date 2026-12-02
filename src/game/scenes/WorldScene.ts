@@ -136,6 +136,7 @@ import { linesSpoken, spokenLines, type WorldEntity } from '../world/npcs';
 import {
   advanceIdleFigures,
   createIdleFigures,
+  giveWay,
   idleFrames,
   idleHeldTiles,
   type IdleFigure,
@@ -259,7 +260,7 @@ import { FIRST_WORDS } from '../hub/firstWords';
 import {
   FIRST_CATCH_AGAIN_LINE,
   FIRST_CATCH_CUE,
-  FIRST_CATCH_HUNTER_STEPS,
+  stagedChaseDue,
   FIRST_CATCH_LANDING_LINES,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_SPECIES,
@@ -2959,6 +2960,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pushingAgainst = bump.pushingAgainst;
     if (bump.thud) {
       audioManager.play('bump');
+    }
+    // Walked into, a townsperson keeping a beat steps aside along it (`giveWay`).
+    if (!decision.target && pushing && this.idleFigures.length > 0) {
+      const ahead = nextTileFromDirection(this.currentTile, decision.facing);
+      this.idleFigures = giveWay(this.idleFigures, ahead, (tile) => !this.isBlocked(tile) && !this.isPlayerOn(tile), Math.random);
     }
     this.facing = decision.facing;
 
@@ -13329,11 +13335,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (
       session.plan?.stagedChase &&
       !session.stagedChaseCome &&
-      // Forty seconds in, or the moment the first catch is made: the catch is
-      // what there is to lose, and the hunter is what could take it.
-      (elapsedMs >= session.plan.hunter.spawnDelayMs ||
-        (session.firstCatch?.caughtAtStep !== undefined &&
-          (session.stepsTaken ?? 0) >= session.firstCatch.caughtAtStep + FIRST_CATCH_HUNTER_STEPS)) &&
+      stagedChaseDue({
+        elapsedMs,
+        spawnDelayMs: session.plan.hunter.spawnDelayMs,
+        stepsTaken: session.stepsTaken ?? 0,
+        caughtAtStep: session.firstCatch?.caughtAtStep,
+        reading: this.dialogBox.visible,
+      }) &&
       hasPlayerSetOff(session.stepsTaken) &&
       this.ridePlace() === 'outdoors'
     ) {

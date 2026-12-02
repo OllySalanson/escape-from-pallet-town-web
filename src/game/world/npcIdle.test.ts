@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import {
+  GIVE_WAY_MS,
   IDLE_STEP_MS,
   advanceIdleFigures,
+  giveWay,
   createIdleFigures,
   idleBeatTiles,
   idleFrames,
@@ -255,5 +257,39 @@ describe('the townsfolk the game ships', () => {
         `${mapId}: ${intervals.length} of ${intervals.length}`,
       );
     }
+  });
+});
+
+describe('a townsperson walked into', () => {
+  // Mill Square by the fountain (the fresh-phone hunt, 2 Dec 2026, finding 3):
+  // a man on his home tile beside the player, his beat a tile north and south.
+  const man = townsperson({ position: { x: 88, y: 162 }, facing: 'up', idle: { roam: [{ x: 88, y: 161 }, { x: 88, y: 163 }], glances: ['up'], beatMs: 1900 } });
+  const standing = (): IdleFigure[] => createIdleFigures([man], () => 0.5).map((figure) => ({ ...figure, untilBeatMs: 1900 }));
+  const frames = (figures: IdleFigure[], ms: number): IdleFigure[] => {
+    let now = figures;
+    for (let at = 0; at < ms; at += 100) {
+      now = advanceIdleFigures(now, { deltaMs: 100, frozen: false, isTileFree: anywhere, random: () => 0.99 });
+    }
+    return now;
+  };
+
+  it('steps aside along their beat in a moment, rather than turning on the spot for as long as they like', () => {
+    const bumped = giveWay(standing(), { x: 88, y: 162 }, anywhere, () => 0);
+    expect(bumped[0].untilBeatMs).toBeLessThanOrEqual(GIVE_WAY_MS);
+    // random 0.99 would have been a turn on an ordinary beat: this one is a step.
+    const after = frames(bumped, GIVE_WAY_MS + IDLE_STEP_MS);
+    expect(after[0].position).not.toEqual({ x: 88, y: 162 });
+    expect(after[0].walk).toBeNull();
+  });
+
+  it('only steps to a tile that is free', () => {
+    const north = { x: 88, y: 161 };
+    const bumped = giveWay(standing(), { x: 88, y: 162 }, (tile) => tile.y !== north.y, () => 0);
+    expect(bumped[0].stepAsideTo).toEqual({ x: 88, y: 163 });
+  });
+
+  it('is left alone with nowhere of their beat to go, or when somebody else was walked into', () => {
+    expect(giveWay(standing(), { x: 88, y: 162 }, () => false, () => 0)[0]).toEqual(standing()[0]);
+    expect(giveWay(standing(), { x: 89, y: 162 }, anywhere, () => 0)[0]).toEqual(standing()[0]);
   });
 });
