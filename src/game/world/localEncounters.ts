@@ -79,3 +79,40 @@ export function stepRolls(
 function rollsUnderfoot(area: PlacedArea | undefined): boolean {
   return area !== undefined && area.kind !== 'outdoors' && floorHabitat(area.kind, area.style) !== undefined;
 }
+
+/**
+ * Where a step may meet wildlife above `level`: every tile that rolls
+ * (`stepRolls`) on a table - its district's, by day or by night
+ * (`nightRaids.ts`), or the map's own - with a slot that tops out higher. One
+ * byte a tile in reading order (`y * width + x`), 1 where it does. The
+ * standing board asks it of a save's first jobs, so their roads keep to grass a
+ * fresh team can walk (`NEAR_JOB_TOP_WILD_LEVEL`).
+ */
+export function wildAbove(
+  map: Pick<WorldMapDefinition, 'id' | 'tallGrass' | 'areas' | 'collision' | 'encounters'>,
+  level: number,
+): Uint8Array {
+  const height = map.collision.length;
+  const width = map.collision[0]?.length ?? 0;
+  const byDay = districtEncounterTables(map.id, false);
+  const byNight = districtEncounterTables(map.id, true);
+  const tops = (table: WildEncounterTable | undefined): number =>
+    Math.max(0, ...(table?.entries ?? []).map((entry) => entry.maxLevel));
+  const mask = new Uint8Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const tile = { x, y };
+      if (!stepRolls(map, tile)) {
+        continue;
+      }
+      const top = Math.max(
+        tops(encounterTableAt(map.id, tile, map.encounters, byDay)),
+        tops(encounterTableAt(map.id, tile, map.encounters, byNight)),
+      );
+      if (top > level) {
+        mask[y * width + x] = 1;
+      }
+    }
+  }
+  return mask;
+}

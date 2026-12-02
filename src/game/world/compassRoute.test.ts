@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compassStepCosts, GRASS_STEP_COST, SHIMMER_STEP_COST } from './compassRoute';
-import { routeDistances, stepDistances } from './mapStructure';
+import { routeDistances, routeDistancesFrom, stepDistances } from './mapStructure';
 import { aheadAlongWalk } from './raidCompass';
 import { aheadOnWalk } from './raidStake';
 
@@ -85,5 +85,35 @@ describe("the compass's walk keeps to the road", () => {
     const field = routeDistances(meadow.collision, job, costs);
     // From the landing the road starts north or south; straight east is the grass.
     expect(aheadOnWalk(field, landing, job, undefined, undefined, costs).x).toBe(landing.x);
+  });
+});
+
+describe('a walk grown from several tiles at once (routeDistancesFrom)', () => {
+  const plain = ground(['.........', '.#######.', '.........']);
+  const costs = compassStepCosts(plain.tallGrass, plain.width);
+
+  it('is routeDistances from one seed at no cost', () => {
+    expect(routeDistancesFrom(plain.collision, [{ tile: { x: 8, y: 2 }, cost: 0 }], costs)).toEqual(
+      routeDistances(plain.collision, { x: 8, y: 2 }, costs),
+    );
+  });
+
+  it("gives each tile the cheapest of every seed's cost and the walk to it, however far apart the seeds start", () => {
+    const left = { x: 0, y: 0 };
+    const right = { x: 8, y: 0 };
+    const field = routeDistancesFrom(plain.collision, [{ tile: right, cost: 40 }, { tile: left, cost: 3 }], costs);
+    const fromLeft = routeDistances(plain.collision, left, costs);
+    const fromRight = routeDistances(plain.collision, right, costs);
+    for (let y = 0; y < 3; y += 1) {
+      for (let x = 0; x < 9; x += 1) {
+        const expected = fromLeft[y][x] < 0 ? -1 : Math.min(3 + fromLeft[y][x], 40 + fromRight[y][x]);
+        expect(field[y][x], `${x},${y}`).toBe(expected);
+      }
+    }
+  });
+
+  it('never starts from a seed on a wall', () => {
+    const field = routeDistancesFrom(plain.collision, [{ tile: { x: 3, y: 1 }, cost: 0 }], costs);
+    expect([...field.flatMap((row) => [...row])].every((value) => value === -1)).toBe(true);
   });
 });
