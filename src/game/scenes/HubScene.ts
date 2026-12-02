@@ -101,6 +101,7 @@ import { benchRailWarning, rimOpensAwayFromJumpIn, type RailWarning } from '../h
 import {
   cycleChoice,
   holdRimFoot,
+  jumpInHelp,
   rimChoiceRow,
   rimClock,
   rimHunterTile,
@@ -2148,9 +2149,8 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * What JUMP IN says on the help line: the one or two things that matter most
-   * about going now - a hurt team, a Pokémon a wipe would lose for good, a job
-   * longer than the clock - before the warning that there is no way back.
+   * What JUMP IN says on the help line (`jumpInHelp`): what is pressing about
+   * going now, most pressing first.
    */
   private rimJumpHelp(insertionId: RunInsertionId): string {
     const job = this.rimJob(insertionId);
@@ -2162,8 +2162,8 @@ export class HubScene extends Phaser.Scene {
       ...(job.tooLong && job.walk !== undefined
         ? [`The job needs ${formatRecoveryClock(job.walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE)} of your ${formatRecoveryClock(this.raidClockMs)}.`]
         : []),
-    ].slice(0, 2);
-    return `${pressing.length > 0 ? `${pressing.join(' ')} ` : ''}Down into the pit: there is no way back from here, and the raid starts.`;
+    ];
+    return jumpInHelp(pressing);
   }
 
   /** The card's value rows, top to bottom: where, which job, which sky. */
