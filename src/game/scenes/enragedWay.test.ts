@@ -38,6 +38,7 @@ function holdingAJob(elapsedMs: number, firstRaid = false): Driven {
     collisionData: grid,
     currentTile: { x: 65, y: 158 },
     wayFields: new Map(),
+    routeFields: new Map(),
     collectedLootIds: new Set(),
     activatedPoiIds: new Set(),
     bag: { revision: 0 },

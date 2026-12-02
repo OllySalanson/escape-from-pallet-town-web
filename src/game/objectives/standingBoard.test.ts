@@ -478,6 +478,21 @@ describe('every standing contract', () => {
       }
     }
   });
+
+  /**
+   * Said where the player lands, so it says the compass and never a part of the
+   * map: "in the west of the map" beside a needle pointing SOUTH told a new
+   * friend two ways at once (fresh-player playtest, 2 Dec 2026).
+   */
+  it('lands every job on the compass, never on a part of the map', () => {
+    for (const { contract } of everyBoard()) {
+      if (contract.standingTemplate === 'sealed') {
+        continue;
+      }
+      expect(contract.deploymentBriefing, contract.id).toContain('The compass points to');
+      expect(contract.deploymentBriefing, contract.id).not.toMatch(/of the map|the (north|south|east|west|centre)/);
+    }
+  });
 });
 
 describe('the sealed district', () => {

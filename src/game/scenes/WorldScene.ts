@@ -352,7 +352,8 @@ import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../worl
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
 import { doorwayTowards, nearestByWalk, stepsTowards, wayTowards } from '../world/areaRoutes';
 import { aheadOnWalk } from '../world/raidStake';
-import { stepDistances } from '../world/mapStructure';
+import { routeDistances, stepDistances, type StepCosts } from '../world/mapStructure';
+import { compassStepCosts } from '../world/compassRoute';
 import { districtAt, districtsForMap, weatherAt } from '../world/districts';
 import { stepDirection } from '../world/npcIdle';
 import { brimRuns, type MapLayers } from '../world/tiles';
@@ -1227,6 +1228,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private wayBag: Bag | undefined;
   private wayFieldsGrid: readonly (readonly boolean[])[] | undefined;
   private readonly wayFields = new Map<string, readonly Int32Array[]>();
+  /** The cheapest walks the compass points along (`routeField`), grown over `routeCosts`. */
+  private readonly routeFields = new Map<string, readonly Int32Array[]>();
+  /** What each tile costs the compass's walk (`world/compassRoute.ts`), for the grid and the patch it was priced on. */
+  private routeCostsFor: { readonly grid: readonly (readonly boolean[])[]; readonly avoid: string; readonly costs: StepCosts } | undefined;
   /** The collision the cue was walked over: a door opened mid-raid rebuilds it. */
   private exitCueGrid: readonly (readonly boolean[])[] | undefined;
   /** The district the player is standing in, and how long its arrival plate has left. */
@@ -1619,6 +1624,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.compassMode = undefined;
     this.compassSwitchedAtMs = null;
     this.wayFields.clear();
+    this.routeFields.clear();
+    this.routeCostsFor = undefined;
     this.wayFieldsGrid = undefined;
     this.packReseated = false;
     // The box itself is rebuilt at the bottom by create(), so the note that it was moved goes too.
@@ -9070,6 +9077,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.wayFieldsGrid !== this.collisionData) {
       this.wayFieldsGrid = this.collisionData;
       this.wayFields.clear();
+      this.routeFields.clear();
     }
     this.wayCacheKey = key;
     this.wayBag = this.bag;
@@ -9230,18 +9238,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // from, and stood there the compass points into it (`doorwayTowards`).
     const doorway = doorwayTowards(this.currentMap, this.currentTile, tile);
     const links = playerLinks(this.currentMap);
+    // Along the cheapest walk, which keeps to the road and off the grass
+    // where it can (`world/compassRoute.ts`).
+    const costs = this.routeCosts();
     const aim = !doorway
-      ? aheadOnWalk(this.wayField(tile), this.currentTile, tile, links, this.facing)
+      ? aheadOnWalk(this.routeField(tile), this.currentTile, tile, links, this.facing, costs)
       : this.currentTile.x === doorway.stand.x && this.currentTile.y === doorway.stand.y
         ? doorway.into
-        : aheadOnWalk(this.wayField(doorway.stand), this.currentTile, doorway.stand, links, this.facing);
+        : aheadOnWalk(this.routeField(doorway.stand), this.currentTile, doorway.stand, links, this.facing, costs);
     // The compass looks a few steps along the same walk, so it points round a
     // cliff rather than into it; with no walk from here, straight at the thing.
     const ahead = !doorway
-      ? aheadAlongWalk(this.wayField(tile), this.currentTile)
+      ? aheadAlongWalk(this.routeField(tile), this.currentTile, undefined, costs)
       : this.currentTile.x === doorway.stand.x && this.currentTile.y === doorway.stand.y
         ? doorway.into
-        : aheadAlongWalk(this.wayField(doorway.stand), this.currentTile);
+        : aheadAlongWalk(this.routeField(doorway.stand), this.currentTile, undefined, costs);
     const lead = ahead.x === this.currentTile.x && ahead.y === this.currentTile.y ? (doorway?.stand ?? tile) : ahead;
     return {
       target: worldTile(tile),
@@ -9261,10 +9272,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!mark) {
       return false;
     }
-    const field = this.wayField({ x: Math.floor(mark.target.x / TILE_SIZE), y: Math.floor(mark.target.y / TILE_SIZE) });
+    const field = this.routeField({ x: Math.floor(mark.target.x / TILE_SIZE), y: Math.floor(mark.target.y / TILE_SIZE) });
     const here = field[this.currentTile.y]?.[this.currentTile.x] ?? -1;
     const there = field[next.y]?.[next.x] ?? -1;
     return here > 0 && there >= 0 && there < here;
+  }
+
+  /** What each tile costs the compass's walk on this map now: grass dearer, the shimmering patch dearest. */
+  private routeCosts(): StepCosts {
+    const shimmer = this.shimmerHere();
+    const avoid = shimmer ? `${shimmer.x},${shimmer.y}` : '';
+    const known = this.routeCostsFor;
+    if (known && known.grid === this.collisionData && known.avoid === avoid) {
+      return known.costs;
+    }
+    const costs = compassStepCosts(this.currentMap.tallGrass, this.collisionData[0]?.length ?? 0, shimmer ? [shimmer] : []);
+    this.routeCostsFor = { grid: this.collisionData, avoid, costs };
+    this.routeFields.clear();
+    return costs;
+  }
+
+  /** The cheapest walk to a tile from anywhere in its place (`routeDistances`): what the compass points along. */
+  private routeField(tile: GridPosition): readonly Int32Array[] {
+    const costs = this.routeCosts();
+    const key = `${tile.x},${tile.y}`;
+    const known = this.routeFields.get(key);
+    if (known) {
+      return known;
+    }
+    const field = routeDistances(this.collisionData, tile, costs, playerLinks(this.currentMap));
+    if (this.routeFields.size >= WAY_FIELDS_KEPT) {
+      this.routeFields.clear();
+    }
+    this.routeFields.set(key, field);
+    return field;
   }
 
   /** Walking steps to a tile from anywhere in its place, kept for the raid's handful of targets. */

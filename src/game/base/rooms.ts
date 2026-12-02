@@ -55,6 +55,7 @@ import {
   labBallTiles,
   OAK_AT_THE_RAIL,
   OAK_OVER_YOU_GO,
+  OAK_SEE_JOY,
   OAK_WAITS_FOR_HIS_LAB,
   typeWords,
 } from './starterTable';
@@ -2667,11 +2668,16 @@ function oakAtTheRailOf(
   // own (the captain, 1 Dec 2026: "my mind wandered and I've forgotten what to
   // do ... just a one-liner if you speak to Oak again").
   const open = missionOpen(game.raidProgress);
-  const lines = open
-    ? [oakRemindsOf(open.errand, game.stash.itemCount(open.errand.itemId) > 0)]
-    : raidsDeployed(game.raidProgress) === 0
-      ? [OAK_OVER_YOU_GO]
-      : [OAK_WAITS_FOR_HIS_LAB, ...boardLines(game)];
+  // Nobody can jump: Joy first, whatever else is open.
+  const kept = game.stash.listPokemon();
+  const allFainted = kept.length > 0 && kept.every((stored) => stored.pokemon.isFainted);
+  const lines = allFainted
+    ? [OAK_SEE_JOY]
+    : open
+      ? [oakRemindsOf(open.errand, game.stash.itemCount(open.errand.itemId) > 0)]
+      : raidsDeployed(game.raidProgress) === 0
+        ? [OAK_OVER_YOU_GO]
+        : [OAK_WAITS_FOR_HIS_LAB, ...boardLines(game)];
   const oak: readonly RoomThing[] = choosing ? [] : [{ name: 'PROF. OAK', note: '', tiles: [OAK_AT_THE_RAIL], lines, quiet: true }];
   return {
     things: [...oak, ...balls.map((starter): RoomThing => {

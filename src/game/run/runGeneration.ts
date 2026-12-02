@@ -25,7 +25,7 @@ import { withWorkedExitsOpen } from '../world/workedLandmarks';
 import { isLandingOpen } from '../world/valeQuarters';
 import { isStakeTrail, type WorldLoot } from '../world/loot';
 import { hasRaidStake, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
-import { hasShimmer, layShimmer, rarestOf, shimmerSeats, type Shimmer } from '../world/shimmer';
+import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
   createRunTrainerEncounters,
@@ -712,6 +712,12 @@ export interface RunOutfitting {
   readonly raidClockMs?: number;
   /** This is the save's first raid (`hub/firstRaid.ts`): it is staged, and its stake is money. */
   readonly firstRaid?: boolean;
+  /**
+   * The level of the strongest Pokemon going down. The shimmering grass holds
+   * something rarer and a level stronger than anything else in its place, and
+   * a team weaker than it is not shown it (`shimmerFor`).
+   */
+  readonly strongestLevel?: number;
 }
 
 export const BEACON_EXIT_LABEL = 'BEACON';
@@ -943,7 +949,7 @@ export function generateRunPlan(
   // holds its place's rarest Pokemon (`world/shimmer.ts`). Last, on a stream
   // of its own and on a tile nothing else has, so it moves no other roll.
   const stake = (loot[insertion.mapId] ?? []).find((piece) => piece.id === `${insertion.mapId}/stake`);
-  const shimmer =
+  const laidShimmer =
     stakes && hasShimmer(insertion.mapId) && outfitting.firstRaid !== true
       ? layShimmer(
           shimmerSeats(
@@ -974,6 +980,7 @@ export function generateRunPlan(
           createSeededRng((seed ^ SHIMMER_STREAM) >>> 0),
         )
       : undefined;
+  const shimmer = shimmerFor(laidShimmer, outfitting.strongestLevel);
 
   // The errand things, last of everything laid on the ground: the stake's
   // trail and the shimmer each choose among the tiles nothing has taken, so an
@@ -988,8 +995,10 @@ export function generateRunPlan(
       reserve(reservedTiles, mapId, piece.position);
     }
   }
-  if (shimmer) {
-    reserve(reservedTiles, insertion.mapId, shimmer.position);
+  // Its tile is kept whether or not this team is shown it, so the errands
+  // land where they would for a stronger one.
+  if (laidShimmer) {
+    reserve(reservedTiles, insertion.mapId, laidShimmer.position);
   }
   layErrands(loot, errands, content.maps, reservedTiles, createSeededRng((seed ^ ERRAND_STREAM) >>> 0), isReachable);
 

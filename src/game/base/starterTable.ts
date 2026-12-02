@@ -142,6 +142,13 @@ export const OAK_GO_ON = oakSays('Go on, choose! Walk up to a Poké Ball and pre
 export const OAK_DONT_GO = oakSays('Hey! Don’t go away yet! Your partner is on the rail.');
 /** Oak at the rail once the partner is handed over, spoken to again. */
 export const OAK_OVER_YOU_GO = oakSays('Go on, over the rail! The vale won’t wait for you.');
+/**
+ * Oak at the rail when everybody the player has is fainted and Joy's is open:
+ * the one thing to do next, before any errand. After a wipe he went on about
+ * the tackle box and only the rim's small print said who could help (fresh-player
+ * playtest, 2 Dec 2026).
+ */
+export const OAK_SEE_JOY = oakSays('They’re all fainted! NURSE JOY will fix them - out the door, across the yard.');
 /** Oak at the rail, bringing round a team that came home with nobody standing while Joy's is under the cloud (`SaveManager.reviveWhileTheCenterIsShut`). */
 export const OAK_BROUGHT_THEM_ROUND = 'They gave it everything! Here, let me see to them... There - right as rain.';
 /** Oak at the rail once a raid has gone down, while his lab is still under the harbour's cloud (`harbourCloud.ts`). */

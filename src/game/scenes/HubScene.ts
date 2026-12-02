@@ -138,12 +138,13 @@ import {
 import { iconMarkup, itemIcon } from '../ui/icons';
 import { hunterThreatFor, hunterThreatLine, type HunterThreat } from '../world/hunterThreat';
 import { hardHunterForRaid, hunterRival, rivalForRaid } from '../world/hunters';
-import { HUNTER_TIERS } from '../world/hunter';
+import { HUNTER_TIERS, hunterTeamFor } from '../world/hunter';
 import { isNightRaid } from '../world/nightRaids';
 import { clockAfterWaiting, raidSky, waitableSkies, waitedSkyNote, WAIT_FOR_DARK_MS } from '../base/raidSky';
 import { windowLight, type WindowLight } from '../base/homeClock';
 import type { GridPosition } from '../movement/gridMovement';
-import { type WorldMapId, worldMapIds, worldMapMaker, worldMapName } from '../worldMap';
+import { getWorldMap, type WorldMapId, worldMapIds, worldMapMaker, worldMapName } from '../worldMap';
+import { packFacesOn } from '../world/mapHuntingGrounds';
 import { MINIMAP_PALETTE, type Minimap } from '../world/minimap';
 import { fitMapPictures, mapPictureFrame, pictureRowAttributes } from '../ui/mapPicture';
 import { wallMapContext, wallMapOrder, wallMapEntries, wallMapNote, wallMapPicture, type WallMapEntry } from '../base/wallMap';
@@ -1147,6 +1148,10 @@ export class HubScene extends Phaser.Scene {
       // sooner as the clock is short and stand as far before its end as drawn.
       {
         raidClockMs: this.raidClockMs,
+        // The shimmering grass is shown only to a team as strong as what is in it.
+        ...(deployment.party.length > 0
+          ? { strongestLevel: Math.max(...deployment.party.map((stored) => stored.pokemon.level)) }
+          : {}),
         ...(hasBeacon(this.builtUpgradeIds) ? { beaconUnlockAtMs: beaconUnlockAtMs(this.raidClockMs) } : {}),
         // Read before this raid is counted. The explorer's walk and a maker's try are not a first raid.
         ...(isFirstRaid(this.savedGame.raidProgress) && !isPlaytestRun() && hasRaidStake(requireInsertion(deployment.insertionId).mapId)
@@ -2516,14 +2521,27 @@ export class HubScene extends Phaser.Scene {
     const hunter = hunterThreatLine(threat, pack);
     const rival = hunterRival(threat.rival);
     const lead = threat.openingTeam[0];
+    const landing = requireInsertion(insertionId);
+    const others = pack
+      ? packFacesOn(getWorldMap(landing.mapId, this.savedGame.raidProgress.defeatedBosses), threat.rival, landing.position)
+          .filter((id) => id !== threat.rival)
+          .map((id) => ({ name: hunterRival(id).name, design: hunterRival(id).design }))
+      : [];
+    // The lead's level on the last rung before 0:00, as the clock climbs the ladder.
+    const latest = lead
+      ? hunterTeamFor(HUNTER_TIERS[HUNTER_TIERS.length - 1], this.flow.party.map((stored) => stored.pokemon), threat.rival)[0]?.level
+      : undefined;
     const hunters = rimHunterTile({
       name: rival.name,
       design: rival.design,
       pack,
+      others,
       rung: threat.tierOffset + 1,
       rungs: HUNTER_TIERS.length,
       ...(threat.matchedTo ? { count: threat.openingTeam.length } : {}),
-      ...(threat.matchedTo && lead ? { lead: { theirs: lead.level, yours: threat.matchedTo.level } } : {}),
+      ...(threat.matchedTo && lead
+        ? { lead: { theirs: lead.level, yours: threat.matchedTo.level, ...(latest === undefined ? {} : { latest }) } }
+        : {}),
       soonerSeconds: Math.round(threat.arrivesSoonerMs / 1_000),
       ...(pack && threat.hard
         ? {

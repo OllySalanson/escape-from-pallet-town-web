@@ -78,6 +78,31 @@ describe('the hunters tile', () => {
     expect(hard).toContain('<b class="px-level">Lv 11</b> ·</span> <span class="rim-half">YOURS <span class="px-level">Lv 10</span>');
     expect(hard).toContain('is-risk');
   });
+
+  /**
+   * A raid alone meets a hunter a district. The tile said one name and "+1 PER
+   * DISTRICT", and a new friend met BLUE at Lv 6 under a card that promised
+   * AGATHA at Lv 3 (fresh-player playtest, 2 Dec 2026): it draws every face
+   * of the pack and the lead's level from first to last rung.
+   */
+  it("draws the pack's other faces and the level their lead climbs to, and never says PER DISTRICT", () => {
+    const tile = rimHunterTile({
+      ...base,
+      name: 'AGATHA',
+      design: 'agatha',
+      lead: { theirs: 3, yours: 7, latest: 6 },
+      others: [
+        { name: 'BLUE', design: 'blue' },
+        { name: 'BRUNO', design: 'bruno' },
+      ],
+    });
+    expect(tile).not.toContain('PER DISTRICT');
+    expect(tile).toContain('<b class="px-level">Lv 3-6</b>');
+    expect(tile).toContain('aria-label="and BLUE, BRUNO"');
+    expect(tile.match(/class="px-figure"/g)).toHaveLength(3);
+    // A room's one shared hunter has no pack to draw.
+    expect(rimHunterTile({ ...base, pack: false, others: [{ name: 'BLUE', design: 'blue' }] })).not.toContain('rim-pack');
+  });
 });
 
 describe('A WIPE TAKES (the fresh-phone hunt, 2 Dec 2026, finding 12)', () => {

@@ -310,6 +310,134 @@ export function stepDistances(
   return distances;
 }
 
+/**
+ * What stepping onto each tile costs a walk that is choosing its way rather
+ * than counting it: 1 for plain ground and more where the step has a price,
+ * one byte a tile in reading order (`y * width + x`). A walk down a field
+ * grown over these (`routeDistances`) is the cheapest, not the shortest.
+ */
+export interface StepCosts {
+  readonly width: number;
+  readonly costs: Uint8Array;
+}
+
+/** What stepping onto a tile costs under `costs`: 1 with none, and off the grid. */
+export function stepCostAt(costs: StepCosts | undefined, x: number, y: number): number {
+  if (!costs || x < 0 || y < 0 || x >= costs.width) {
+    return 1;
+  }
+  return costs.costs[y * costs.width + x] ?? 1;
+}
+
+/**
+ * The cost of the cheapest walk from every reachable tile to `from`, stepping
+ * onto tiles priced by `costs` (`StepCosts`); -1 where unreachable. A tile's
+ * value is the one beside it on the walk plus what stepping onto that one
+ * costs, so a walker goes downhill by taking the neighbour whose value is its
+ * own less that neighbour's cost (`stepCostAt`) - with every cost 1 this is
+ * `stepDistances` exactly. Grown as Dijkstra's search over buckets, because
+ * every cost is a small whole number.
+ */
+export function routeDistances(
+  collision: CollisionGrid,
+  from: GridPosition,
+  costs: StepCosts,
+  links?: GridLinks,
+): readonly Int32Array[] {
+  const height = collision.length;
+  const width = collision[0]?.length ?? 0;
+  const field = new Int32Array(width * height).fill(-1);
+  const distances: Int32Array[] = [];
+  for (let y = 0; y < height; y += 1) {
+    distances.push(field.subarray(y * width, (y + 1) * width));
+  }
+  if (from.x < 0 || from.y < 0 || from.x >= width || from.y >= height) {
+    return distances;
+  }
+  const open = new Uint8Array(width * height);
+  for (let y = 0; y < height; y += 1) {
+    const row = collision[y];
+    const reach = Math.min(width, row.length);
+    for (let x = 0; x < reach; x += 1) {
+      if (!row[x]) {
+        open[y * width + x] = 1;
+      }
+    }
+  }
+  const start = from.y * width + from.x;
+  if (open[start] === 0) {
+    return distances;
+  }
+  const price = (index: number): number =>
+    costs.width === width ? Math.max(1, costs.costs[index] ?? 1) : 1;
+  let dearest = 1;
+  if (costs.width === width) {
+    for (let index = 0; index < costs.costs.length; index += 1) {
+      dearest = Math.max(dearest, costs.costs[index]);
+    }
+  }
+  // A ring of buckets, one per cost a step can add and one more: everything
+  // waiting is within `dearest` of the bucket being emptied.
+  const buckets: number[][] = Array.from({ length: dearest + 1 }, () => []);
+  const settled = new Uint8Array(width * height);
+  // The tiles a doorway leaves from, so the lookups are made only there.
+  let linked: Uint8Array | null = null;
+  if (links !== undefined && links.size > 0) {
+    linked = new Uint8Array(width * height);
+    for (const key of links.keys()) {
+      const index = Math.floor(key / 4);
+      if (index >= 0 && index < linked.length) {
+        linked[index] = 1;
+      }
+    }
+  }
+  field[start] = 0;
+  buckets[0].push(start);
+  let waiting = 1;
+  const last = width * height;
+  const reach = (to: number, cost: number): void => {
+    if (to < 0 || to >= last || open[to] === 0 || settled[to] === 1) {
+      return;
+    }
+    if (field[to] === -1 || cost < field[to]) {
+      field[to] = cost;
+      buckets[cost % buckets.length].push(to);
+      waiting += 1;
+    }
+  };
+  for (let cost = 0; waiting > 0; cost += 1) {
+    const bucket = buckets[cost % buckets.length];
+    while (bucket.length > 0) {
+      const here = bucket.pop()!;
+      waiting -= 1;
+      if (settled[here] === 1 || field[here] !== cost) {
+        continue;
+      }
+      settled[here] = 1;
+      // A walker beside `here` steps onto it, and pays for it.
+      const next = cost + price(here);
+      const x = here % width;
+      reach(here - width, next);
+      reach(here + width, next);
+      if (x > 0) {
+        reach(here - 1, next);
+      }
+      if (x < width - 1) {
+        reach(here + 1, next);
+      }
+      if (linked !== null && linked[here] === 1) {
+        for (let direction = 0; direction < 4; direction += 1) {
+          const index = links!.get(linkKey(here, direction));
+          if (index !== undefined) {
+            reach(index, next);
+          }
+        }
+      }
+    }
+  }
+  return distances;
+}
+
 function blockedMask(keys: ReadonlySet<string>, width: number, height: number): Uint8Array | null {
   if (keys.size === 0) {
     return null;
