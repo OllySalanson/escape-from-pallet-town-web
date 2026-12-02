@@ -112,8 +112,23 @@ class FakeElement {
   public readonly children: unknown[] = [];
   public readonly appended: unknown[] = [];
   public removed = false;
+  /** The box, in CSS pixels, as a test sets it: the browser's layout. */
+  public clientWidth = 0;
+  public clientHeight = 0;
+  public readonly dataset: Record<string, string> = {};
+  public readonly classList = { contains: () => false };
   public setAttribute(name: string, value: string): void {
     this.attributes.set(name, value);
+  }
+  public toggleAttribute(name: string, on: boolean): void {
+    if (on) {
+      this.attributes.set(name, '');
+    } else {
+      this.attributes.delete(name);
+    }
+  }
+  public querySelectorAll(): unknown[] {
+    return [];
   }
   public addEventListener(): void {}
   public removeEventListener(): void {}
@@ -206,6 +221,65 @@ describe('where a screen asks for the cursor', () => {
       // And nothing is left waiting on a screen that has gone.
       overlay.destroy();
       expect(cancelled).toEqual([1, 2]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+/**
+ * The chest card hunt (2 Dec 2026): on a wide window played by touch, THE
+ * CHEST's Pokémon card was squeezed to a third of its numbers. Touch play hands
+ * the window's sides to the pad, so the screen's box shrank from 600 game
+ * pixels across to 392 - but the window did not resize, and a screen measured
+ * only at a window resize kept the layout it had opened in.
+ */
+describe('a screen measured again when its own box changes', () => {
+  it('lays out afresh when touch play takes the window\'s sides, which is no window resize', () => {
+    let watch: (() => void) | undefined;
+    const watched: unknown[] = [];
+    let disconnected = false;
+    vi.stubGlobal('ResizeObserver', class {
+      public constructor(callback: () => void) {
+        watch = callback;
+      }
+      public observe(target: unknown): void {
+        watched.push(target);
+      }
+      public disconnect(): void {
+        disconnected = true;
+      }
+    });
+    vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name: string) => (name === '--u' ? '2' : '') }));
+    const scene = { events: { once: () => {} } } as never;
+    const overlay = new MenuOverlay(scene, 'test-menu', () => {});
+    try {
+      const root = overlay.root as unknown as FakeElement;
+      expect(watched).toEqual([root]);
+      // The room is what the screen's own measure (THE CHEST's places) is read
+      // in, so it is settled before that measure is asked for.
+      const roomsMeasuredIn: string[] = [];
+      overlay.onMeasure = () => roomsMeasuredIn.push(root.dataset.room);
+
+      // 1280x800 played on keys: 600 game pixels across at 2x.
+      root.clientWidth = 1200;
+      root.clientHeight = 720;
+      overlay.layout();
+      expect(root.dataset.room).toBe('narrow');
+
+      // A finger on the glass: the pad takes the sides, and only the box knows.
+      root.clientWidth = 784;
+      root.clientHeight = 784;
+      watch?.();
+      expect(root.dataset.room).toBe('tight');
+      expect(roomsMeasuredIn).toEqual(['narrow', 'tight']);
+
+      // The watch's own first call, or one for a box that is the same, measures nothing again.
+      watch?.();
+      expect(roomsMeasuredIn).toHaveLength(2);
+
+      overlay.destroy();
+      expect(disconnected).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }

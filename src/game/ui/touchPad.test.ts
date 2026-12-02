@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DPAD_DEAD_ZONE, chipFit, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom } from './touchPad';
+import { DPAD_DEAD_ZONE, chipFit, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom } from './touchPad';
 
 describe('the touch pad', () => {
   it('reads a thumb on the d-pad by the axis it is further along, with a still middle', () => {
@@ -32,6 +32,19 @@ describe('the touch pad', () => {
     expect(padPixel(2.2857, 2.625) * 2.625).toBeCloseTo(6, 9);
     expect(padPixel(4, 2)).toBe(4);
     expect(padPixel(0.1, 3)).toBeCloseTo(1 / 3, 9);
+  });
+
+  it('draws an icon no bigger than its square, however far the pad is zoomed', () => {
+    // The chest card hunt (2 Dec 2026): at 1920x1080 by touch the pad's pixel
+    // was 6, and SOUND, SETTINGS and FEEDBACK were 66 across in squares of 44,
+    // over THE CHEST's name. Half the square is what a phone draws.
+    expect(padIconPixel(6, 44, 1)).toBe(2);
+    expect(padIconPixel(6, 44, 1) * 11 + padIconPixel(6, 44, 1) * 2).toBeLessThanOrEqual(44);
+    // A phone's own pixel is smaller than that already, and is kept.
+    expect(padIconPixel(1.5, 44, 2)).toBe(1.5);
+    // A narrow square (a phone held upright gives less than 44) shrinks it, on whole device pixels.
+    expect(padIconPixel(2, 36, 2.625) * 2.625).toBe(4);
+    expect(padIconPixel(2, 10, 1)).toBe(1);
   });
 
   it('sets its words at a whole-device-pixel stem, near 18 CSS pixels', () => {

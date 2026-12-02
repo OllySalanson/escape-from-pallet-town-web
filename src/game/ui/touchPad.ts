@@ -104,6 +104,20 @@ export function shortcutsFrom(scenes: readonly unknown[], before: readonly Touch
   return [];
 }
 
+/**
+ * One pixel of a SOUND, SETTINGS or FEEDBACK icon in CSS pixels: the pad's own
+ * pixel, but never more than a 22nd of the icon's square (`systemSize`, at most
+ * 44), so its 11 pixels across and its border fill half the square as they do
+ * on a phone. The square stops growing at 44 and the pad's pixel does not: on a
+ * wide window played by touch, three times zoomed, an icon 66 across in a square
+ * of 44 spilled over the screen beside it and covered THE CHEST's name (the
+ * chest card hunt, 2 Dec 2026). A whole number of device pixels, as `padPixel`.
+ */
+export function padIconPixel(padUnit: number, systemSize: number, devicePixelRatio: number): number {
+  const ratio = devicePixelRatio > 0 ? devicePixelRatio : 1;
+  return Math.min(padUnit, Math.max(1, Math.floor((systemSize * ratio) / 22)) / ratio);
+}
+
 /** One game pixel of pad art in CSS pixels: a whole number of device pixels near `cssTarget`. */
 export function padPixel(cssTarget: number, devicePixelRatio: number): number {
   const ratio = devicePixelRatio > 0 ? devicePixelRatio : 1;
@@ -282,6 +296,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
 
   let layout: TouchLayout | null = null;
   let unit = 2;
+  /** One pixel of an icon's art and border (`padIconPixel`). */
+  let iconUnit = 2;
   let shown: readonly TouchShortcut[] = [];
   let woken = false;
   /** The key a finger last pressed on a tray, lit while the screen it opened is up. */
@@ -303,8 +319,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     const runs = iconRuns(icon);
     const art = svg(document, 11, 9);
     art.append(path(document, runs, 'tp-icon-ink'));
-    art.style.width = `${11 * unit}px`;
-    art.style.height = `${9 * unit}px`;
+    art.style.width = `${11 * iconUnit}px`;
+    art.style.height = `${9 * iconUnit}px`;
     element.replaceChildren(art);
   };
   const showSound = () => {
@@ -746,6 +762,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       place(buttons, next.buttons, ratio);
       place(system, next.system, ratio);
       root.style.setProperty('--tp-system-size', `${next.system.height}px`);
+      iconUnit = padIconPixel(unit, next.system.height, ratio);
+      root.style.setProperty('--tp-icon-unit', `${iconUnit}px`);
       place(trays, { x: 0, y: 0, width: 0, height: 0 }, ratio);
       trays.replaceChildren(
         ...next.trays.map((box) => {

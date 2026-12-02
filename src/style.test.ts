@@ -937,12 +937,18 @@ describe('a small window', () => {
   });
 
   it("keeps on that card what choosing needs: no picture, numbers two abreast, and its keys (the cynic's row 30)", () => {
-    const gone = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes(`${small} .chest-card-side > .px-portrait`));
+    // A window as shallow as 1920x1080's closes the card up the same way: its
+    // seven rows of numbers stood its keys on its foot (the chest card hunt, 2 Dec 2026).
+    const closed = ".pixel-ui:is([data-room='tight'], [data-short], [data-shallow])";
+    const gone = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.includes(`${closed} .chest-card-side > .px-portrait`));
     expect(gone?.[2]).toContain('display: none;');
-    expect(gone?.[1]).not.toContain(`${small} .chest-card-foot`);
-    expect(body(`${small} .chest-card-foot`)).toContain('grid-column: 1 / -1;');
-    expect(body(`${small} .chest-card-figures`)).toContain('display: contents;');
-    expect(body(`${small} .chest-card-side`)).toContain('order: 2;');
+    expect(gone?.[1]).not.toContain(`${closed} .chest-card-foot`);
+    expect(body(`${closed} .chest-card-foot`)).toContain('grid-column: 1 / -1;');
+    expect(body(`${closed} .chest-card-figures`)).toContain('display: contents;');
+    expect(body(`${closed} .chest-card-side`)).toContain('order: 2;');
+    expect(body(`${closed} .chest-card`)).toContain('padding-top: calc(var(--u) * 2);');
+    // And a card with still more than its window holds gives up its keys rather than standing them past its foot.
+    expect(body(':where(.pixel-ui) .chest-card[data-crowded] .chest-card-foot')).toContain('display: none;');
   });
 });
 
