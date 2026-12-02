@@ -1444,6 +1444,13 @@ holders Nintendo / Creatures / Game Freak, no licence from them.
   whole set can be refetched without anybody choosing a file by hand. It is
   still one rip of one generation's art, and everything below applies to all of
   it identically.
+- **What was changed.** Five pixels of Eevee's front, in both palettes
+  (`front/133.png`, `shiny/front/133.png`): a 3x3 plus on its muzzle in an
+  index nothing else on the picture uses, pure red in the normal palette, is
+  set to the fur's own index beside it (2 Dec 2026).
+  `scripts/repaint-pokemon-sprites.mjs` is the whole method, and
+  `fetch-pokemon-sprites.mjs` runs it after every fetch; every other file is
+  byte for byte as downloaded.
 - **Licence - the first two lines of that repository's own `LICENCE.txt`,
   verbatim:**
 

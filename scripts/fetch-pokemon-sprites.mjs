@@ -18,6 +18,7 @@
 import { mkdir, writeFile, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { repaintPokemonSprites } from './repaint-pokemon-sprites.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', 'public', 'assets', 'pokemon');
@@ -63,4 +64,6 @@ for (const { side, url } of SIDES) {
     written += 1;
   }
 }
+// The rip's few faults, mended in every fetch (`repaint-pokemon-sprites.mjs`).
+await repaintPokemonSprites();
 process.stderr.write(`${written} written, ${kept} already here\n`);

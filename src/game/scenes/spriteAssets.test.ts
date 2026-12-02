@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { battleTexturesFor } from '../pokemon/battleTextures';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { SPECIES_BY_ID } from '../pokemon/species';
+import { decodePng } from '../testing/pngPixels';
 
 const SPRITE_ROOT = new URL('../../../public/assets/pokemon/', import.meta.url);
 // The shiny rip sits beside the ordinary one and is held to the same rules.
@@ -87,5 +88,17 @@ describe('Pokemon sprite assets', () => {
     expect(pokemonSpritePath('front', 7, true)).toBe('assets/pokemon/shiny/front/7.png');
     expect(source).not.toMatch(/dexId === \d/);
     expect(source).not.toContain('svg');
+  });
+
+  it("holds no stray mark the rip put on a picture, as Eevee's red plus was", async () => {
+    // A 3x3 plus of pure red on Eevee's muzzle in every fight, from PokeAPI's
+    // rip (the fresh-phone hunt, 2 Dec 2026, finding 6), mended by
+    // `scripts/repaint-pokemon-sprites.mjs`, which every fetch now runs.
+    for (const side of ['front', 'shiny/front']) {
+      const eevee = decodePng(await readFile(new URL(`${side}/133.png`, SPRITE_ROOT)));
+      for (const [x, y] of [[22, 31], [21, 32], [22, 32], [23, 32], [22, 33]]) {
+        expect(eevee.at(x, y), `${side} at ${x},${y}`).toEqual(eevee.at(24, 32));
+      }
+    }
   });
 });
