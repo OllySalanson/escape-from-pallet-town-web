@@ -36,8 +36,11 @@ describe('where a hunter patrols a peopled map', () => {
   );
 
   // Frostreef's ice is the sea frozen, so its sand keeps its waterline there too.
+  // Away from the water a beach is plain sand, or meets the turf with the sand
+  // road's own grass fringe (`beachAgainstTurf`), but never draws surf.
   it('draws surf where a beach meets the water and nowhere else', () => {
-    const fill = PLAYER_MAP_TILESET.materials.beach.roles.fill;
+    const { fill, ...edges } = PLAYER_MAP_TILESET.materials.beach.roles;
+    const surf = new Set(Object.values(edges).filter((tile) => tile !== fill));
     const wrong: string[] = [];
     for (let y = 1; y < map.height - 1; y += 1) {
       for (let x = 1; x < map.width - 1; x += 1) {
@@ -45,7 +48,7 @@ describe('where a hunter patrols a peopled map', () => {
         const nearWater = [-1, 0, 1].some((dy) =>
           [-1, 0, 1].some((dx) => ['water', 'ice'].includes(map.terrain[y + dy][x + dx] ?? '')),
         );
-        if (!nearWater && map.layers.ground.tiles[y][x] !== fill) wrong.push(`${x},${y}`);
+        if (!nearWater && surf.has(map.layers.ground.tiles[y][x])) wrong.push(`${x},${y}`);
       }
     }
     expect(wrong).toEqual([]);

@@ -98,11 +98,13 @@ function groundUnder(
   x: number,
   y: number,
 ): Material {
-  const floor = catalogue.materials[sketch.surfaceAt(x, y)]?.floor;
-  if (floor !== undefined) {
-    return floor;
+  const here = catalogue.materials[sketch.surfaceAt(x, y)];
+  if (here?.floor !== undefined) {
+    return here.floor;
   }
+  const seaToo = here?.floorAround === true;
   const tally = new Map<Material, number>();
+  let sea = 0;
   for (const [dx, dy] of [
     [0, -1],
     [0, 1],
@@ -114,6 +116,7 @@ function groundUnder(
       continue;
     }
     if (neighbour === 'water') {
+      sea += 1;
       continue;
     }
     tally.set(neighbour, (tally.get(neighbour) ?? 0) + 1);
@@ -130,7 +133,9 @@ function groundUnder(
       bestCount = count;
     }
   }
-  return best;
+  // The sea only where it is most of what is round: a rock on the beach with
+  // the sea at its back showed a notch of sea beside the sand at its shoulder.
+  return seaToo && sea > bestCount ? 'water' : best;
 }
 
 /** Which of the eight shoreline pieces this tile of bank is. */
@@ -197,6 +202,14 @@ export function buildMapLayers(
   );
   const isWood = (x: number, y: number): boolean => surface[y]?.[x] === wood && !planted[y]?.[x];
 
+  // A range of rock is a heap of whole mounds, worked out once for the map.
+  const heaps = new Map<Material, MoundHeap>();
+  for (const material of Object.keys(catalogue.materials) as Material[]) {
+    const cells = catalogue.materials[material].mound;
+    if (cells === undefined) continue;
+    heaps.set(material, moundHeap(cells, (ax, ay) => materialAt(ax, ay) === material, width, height));
+  }
+
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const material = surface[y][x];
@@ -251,6 +264,20 @@ export function buildMapLayers(
       }
 
       if (material === wood && planted[y][x]) {
+        continue;
+      }
+      const heap = heaps.get(material);
+      if (heap !== undefined) {
+        overlay.tiles[y][x] = heap.front[y][x];
+        // A mound with another behind it shows that rock round its rim, never
+        // the meadow the range stands in.
+        if (heap.behind[y][x]) {
+          ground.tiles[y][x] = heap.rock;
+          ground.tints[y][x] = NONE;
+        }
+        if (tiles.tint !== undefined) {
+          overlay.tints[y][x] = tiles.tint;
+        }
         continue;
       }
       overlay.tiles[y][x] = overlayTile(
@@ -385,6 +412,146 @@ function moundTile(
   const end = columns.length - 1;
   const column = west === 0 ? 0 : east === 0 ? end : west === 1 ? 1 : east === 1 ? end - 1 : 2;
   return columns[column];
+}
+
+/** A range of rock drawn as a heap of whole mounds. */
+interface MoundHeap {
+  /** The cell drawn on each tile: the front mound's. */
+  readonly front: number[][];
+  /** Whether another mound stands behind the front one on that tile. */
+  readonly behind: boolean[][];
+  /** The plateau, drawn under a tile with rock behind it. */
+  readonly rock: number;
+}
+
+interface MoundRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * A range of rock as FireRed's artists heap it: whole mounds, the nearer in
+ * front of the further.
+ *
+ * The mound art has no inside corner, so one rule read off a range's whole
+ * outline drew a plateau's flat top straight across the face of the rock beside
+ * it wherever the range widened or turned (994 seams in Greystone Vale, the
+ * vale screen hunt, 2 Dec 2026). The range is cut instead into the largest
+ * rectangles it holds - a map program lays rock as rectangles, and this finds
+ * them again - and each is drawn as a mound of its own, from the back of the
+ * range (the north) to the front, so every join is one mound's rim standing in
+ * front of another's rock.
+ */
+function moundHeap(
+  cells: readonly (readonly number[])[],
+  isHere: (x: number, y: number) => boolean,
+  width: number,
+  height: number,
+): MoundHeap {
+  const rects: MoundRect[] = [];
+  const covered = Array.from({ length: height }, () => Array<boolean>(width).fill(false));
+  // Whole mounds first, then whatever scraps one tile wide or deep are left:
+  // laid first, a stub at a coast's head took the column under it as a strip.
+  for (const scraps of [false, true]) {
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        if (!isHere(x, y) || covered[y][x]) continue;
+        const rect = largestRectAround(isHere, covered, width, height, x, y, scraps);
+        if (rect === undefined) continue;
+        rects.push(rect);
+        for (let ry = rect.y; ry < rect.y + rect.height; ry += 1) {
+          for (let rx = rect.x; rx < rect.x + rect.width; rx += 1) covered[ry][rx] = true;
+        }
+      }
+    }
+  }
+  // The back of the range first: a mound whose foot is further south stands in front.
+  rects.sort((a, b) => a.y + a.height - (b.y + b.height) || a.y - b.y || a.x - b.x);
+  const front = Array.from({ length: height }, () => Array<number>(width).fill(NONE));
+  const behind = Array.from({ length: height }, () => Array<boolean>(width).fill(false));
+  for (const rect of rects) {
+    // Off the map the range carries on, as the whole range's rule had it.
+    const inRect = (ax: number, ay: number): boolean => {
+      const cx = Math.min(width - 1, Math.max(0, ax));
+      const cy = Math.min(height - 1, Math.max(0, ay));
+      const offMap = ax !== cx || ay !== cy;
+      const inside = (px: number, py: number) =>
+        px >= rect.x && py >= rect.y && px < rect.x + rect.width && py < rect.y + rect.height;
+      return inside(ax, ay) || (offMap && inside(cx, cy));
+    };
+    for (let ry = rect.y; ry < rect.y + rect.height; ry += 1) {
+      for (let rx = rect.x; rx < rect.x + rect.width; rx += 1) {
+        if (front[ry][rx] !== NONE) behind[ry][rx] = true;
+        front[ry][rx] = moundTile(cells, inRect, rx, ry);
+      }
+    }
+  }
+  return { front, behind, rock: cells[2][2] };
+}
+
+/**
+ * The best rectangle of the material that holds this tile, which may run over
+ * tiles another has already taken: the one that takes the most tiles nobody
+ * has yet, as near a whole mound (four wide and five deep) as the rock allows,
+ * and of two as good the one that covers less of what is drawn already.
+ */
+function largestRectAround(
+  isHere: (x: number, y: number) => boolean,
+  covered: readonly (readonly boolean[])[],
+  width: number,
+  height: number,
+  tx: number,
+  ty: number,
+  scraps: boolean,
+): MoundRect | undefined {
+  const run = (y: number): [number, number] => {
+    let left = tx;
+    let right = tx;
+    while (left > 0 && isHere(left - 1, y)) left -= 1;
+    while (right < width - 1 && isHere(right + 1, y)) right += 1;
+    return [left, right];
+  };
+  let top = ty;
+  while (top > 0 && isHere(tx, top - 1)) top -= 1;
+  let bottom = ty;
+  while (bottom < height - 1 && isHere(tx, bottom + 1)) bottom += 1;
+  const runs = new Map<number, [number, number]>();
+  for (let y = top; y <= bottom; y += 1) runs.set(y, run(y));
+  let best: MoundRect | undefined;
+  let bestScore = -Infinity;
+  for (let y0 = ty; y0 >= top; y0 -= 1) {
+    let left = 0;
+    let right = width - 1;
+    for (let y = y0; y < ty; y += 1) {
+      const [l, r] = runs.get(y)!;
+      left = Math.max(left, l);
+      right = Math.min(right, r);
+    }
+    for (let y1 = ty; y1 <= bottom; y1 += 1) {
+      const [l, r] = runs.get(y1)!;
+      left = Math.max(left, l);
+      right = Math.min(right, r);
+      const w = right - left + 1;
+      const h = y1 - y0 + 1;
+      if (!scraps && (w < 2 || h < 2)) continue;
+      let fresh = 0;
+      for (let y = y0; y <= y1; y += 1) {
+        for (let x = left; x <= right; x += 1) if (!covered[y][x]) fresh += 1;
+      }
+      // A scrap is no mound however long it runs, so it takes the rock nobody
+      // has and never stretches over what is drawn: in front of a whole mound it
+      // cut a sliver down its side.
+      const shape = scraps ? 1 : Math.min(1, w / 4) * Math.min(1, h / 5);
+      const score = fresh * shape - (w * h - fresh) * 1e-6;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { x: left, y: y0, width: w, height: h };
+      }
+    }
+  }
+  return best;
 }
 
 /**

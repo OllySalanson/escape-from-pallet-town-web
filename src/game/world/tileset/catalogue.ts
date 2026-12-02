@@ -100,6 +100,14 @@ export interface MaterialTiles {
    */
   readonly floor?: Material;
   /**
+   * An overlay with open corners in its art stands on the ground around it, the
+   * sea included, where one with no `floor` takes the commonest dry ground. A
+   * rock mound's rounded corners are open: stood on grass whatever was beside
+   * it, a cliff on Frostreef's ice or out in the sea had green squares at its
+   * corners (the vale screen hunt, 2 Dec 2026).
+   */
+  readonly floorAround?: boolean;
+  /**
    * A wood of FireRed's conifers: see `LatticeTiles`. Drawn by the lattice
    * rule in `lattice.ts` rather than by an edge role.
    */
@@ -121,8 +129,9 @@ export interface MaterialTiles {
    * face two tiles deep at the foot, sides two wide. `cells` is the source
    * mound, eight wide and six deep, and every tile of the material takes the
    * cell its distance from each edge picks - so any rectangle four wide and
-   * five deep is a mound. A mound that is not a rectangle has no inside corner
-   * drawn for it, so a map draws them square.
+   * five deep is a mound. The art has no inside corner, so a range of any other
+   * shape is drawn as a heap of rectangles, each a whole mound and the nearer in
+   * front (`moundHeap` in `tiles.ts`).
    */
   readonly mound?: readonly (readonly number[])[];
   /**
