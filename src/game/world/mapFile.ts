@@ -575,7 +575,8 @@ export const MAP_FILE_BUILDINGS = {
   'gym-statue': 'gymStatue',
   'town-map': 'townMap',
   'lapras-doll': 'laprasDoll',
-  'strange-stone': 'ancientStone',
+  // FireRed has no standing stone; this one is painted for the vale.
+  'strange-stone': 'standingStone',
   'ss-anne': 'ssAnne',
   'ferry': 'seagallop',
 } as const satisfies Record<string, PlayerMapPropName>;

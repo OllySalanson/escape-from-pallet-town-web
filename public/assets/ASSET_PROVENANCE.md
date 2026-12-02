@@ -920,6 +920,20 @@ accepted knowingly.
 - **Licence.** This project's own work. What is in the pit (the steps, the cloud,
   the vale from the air) and the flames are painted at run time and are no file.
 
+### `standing-stones.png` - the vale's strange stones
+
+- **What it is.** Two tiles by two: a tall standing stone with a cup-and-ring
+  mark cut into its face and a shorter stone leaning on it, lichen on both. Every
+  `strange-stone` a map file plants (The Cairn, The Little Stones, The Waystones,
+  Bridge End, The Shrine Glade).
+- **Who made it.** Drawn for this game by `scripts/draw-standing-stones.mts` on
+  2 Dec 2026, a pixel at a time, in FireRed's conventions (one grey ramp, ordered
+  dither, a hard one-pixel outline, light from the top left). Nothing is taken
+  from any other source. It replaces Birth Island's triangle (`ancientStone` in
+  `frlg-towns.png`), which map files planted under this name and which read as a
+  flat black hole in the picture.
+- **Licence.** This project's own work.
+
 ### `raid-arena.png` - THE RAID ARENA's colosseum, its statues, fire bowls and runner
 
 **Drawn here, for this game, on 2026-11-30, except the statues' poses.** The

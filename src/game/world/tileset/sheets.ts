@@ -9,6 +9,7 @@ import { AREA_SHEET_SOURCE } from './areaSheet';
 import { ICE_SHEET_SOURCE } from './iceSheet';
 import { EMBER_SHEET_SOURCE } from './emberSheet';
 import { BOARDS_SHEET_SOURCE } from './boardsSheet';
+import { STANDING_STONE_SOURCE } from './standingStoneSheet';
 import { HIDEOUT_SHEET_SOURCE } from './hideoutSheet';
 import { GYM_SHEET_SOURCE } from './gymSheet';
 import { RAID_ARENA_SHEET_SOURCE } from '../../base/raidArenaSheet';
@@ -72,6 +73,8 @@ export const TILE_SOURCES: readonly TileSource[] = [
   EMBER_SHEET_SOURCE.source,
   // A boardwalk: FireRed's plank decking (`boardsSheet.ts`).
   BOARDS_SHEET_SOURCE.source,
+  // The vale's strange stones, painted for it (`standingStoneSheet.ts`).
+  STANDING_STONE_SOURCE.source,
   // A room dressed as the Rocket Hideout or the Power Plant (`hideoutSheet.ts`).
   HIDEOUT_SHEET_SOURCE.source,
   // A room dressed as Cerulean Gym or Fuchsia Gym (`gymSheet.ts`).
