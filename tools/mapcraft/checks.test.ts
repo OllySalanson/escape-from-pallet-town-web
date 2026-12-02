@@ -98,6 +98,17 @@ describe('hardChecks', () => {
     expect(check(pidgey(20, { roam: [[1, 0]] }), 'room-off-a-landing', { limits })?.passed).toBe(true);
   });
 
+  it('finds turf meeting the beach along a ruled line, and passes a line the tide drew', () => {
+    // The strip's meadow runs down to a beach at row 12 the whole width: ruled.
+    const ruled = strip((p) => p.block(0, 12, 32, 2, '~'));
+    expect(check(ruled, 'a-shore-that-wanders')?.passed).toBe(false);
+    const wandering = strip((p) => {
+      p.block(0, 12, 32, 2, '~');
+      p.draw(6, 11, ['~~~~']).draw(18, 11, ['~~~']).draw(26, 12, ['..']);
+    });
+    expect(check(wandering, 'a-shore-that-wanders')?.problems).toEqual([]);
+  });
+
   it('finds a half-drawn tree, but only where it is asked to look', () => {
     const file = strip();
     const hand = {

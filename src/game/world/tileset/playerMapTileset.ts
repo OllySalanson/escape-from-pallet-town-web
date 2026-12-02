@@ -1,4 +1,5 @@
-import type { PropDefinition, TilesetCatalogue } from './catalogue';
+import type { MaterialTiles, PropDefinition, TilesetCatalogue } from './catalogue';
+import { roleFor } from './autotile';
 import type { Material } from './materials';
 import { FLOOD_TOWN_TILESET } from './floodTownTileset';
 import { KANTO_TILESET, type KantoPropName } from './kantoTileset';
@@ -170,6 +171,42 @@ const BEACH_MEETS: readonly Material[] = [
   'boards',
 ];
 
+/** The green a beach is fringed against, as the sand road is. */
+const TURF: readonly (Material | undefined)[] = ['grass', 'turf', 'tall-grass'];
+
+/**
+ * A beach where it meets turf and not the sea: the sand road's own fringe of
+ * grass, because FireRed's beach and its sand are one yellow and only the road
+ * has the edge. Laid with no edge at all, the meadow above THE COCKLE BEDS met
+ * the beach in a ruled line two flat colours wide (the vale screen hunt, 2 Dec
+ * 2026). The surf wins: a tile with the sea anywhere round it is the beach's.
+ */
+function beachAgainstTurf(sand: MaterialTiles) {
+  return (at: (dx: number, dy: number) => Material | undefined): number | undefined => {
+    let turf = false;
+    for (let dy = -1; dy <= 1; dy += 1) {
+      for (let dx = -1; dx <= 1; dx += 1) {
+        const there = at(dx, dy);
+        if (there === 'water' || there === 'ford') return undefined;
+        if (TURF.includes(there)) turf = true;
+      }
+    }
+    if (!turf) return undefined;
+    const away = (dx: number, dy: number): boolean => !TURF.includes(at(dx, dy));
+    const role = roleFor({
+      north: away(0, -1),
+      south: away(0, 1),
+      east: away(1, 0),
+      west: away(-1, 0),
+      northEast: away(1, -1),
+      northWest: away(-1, -1),
+      southEast: away(1, 1),
+      southWest: away(-1, 1),
+    });
+    return role === 'fill' ? undefined : sand.roles[role];
+  };
+}
+
 export const PLAYER_MAP_TILESET: TilesetCatalogue<PlayerMapPropName> = {
   ...KANTO_TILESET,
   sources: [
@@ -190,7 +227,11 @@ export const PLAYER_MAP_TILESET: TilesetCatalogue<PlayerMapPropName> = {
     // A beach draws its surf where it meets the sea and nowhere else, or the tide
     // comes in against the cliff at the back of a cove and round every tree on the
     // shore. FireRed draws a waterline in the sand, so the sea gives up its bank.
-    beach: { ...KANTO_TILESET.materials.beach, joins: BEACH_MEETS },
+    beach: {
+      ...KANTO_TILESET.materials.beach,
+      joins: BEACH_MEETS,
+      pick: beachAgainstTurf(KANTO_TILESET.materials.sand),
+    },
     // A deck stands over water with no bank under it: the bank is for land.
     water: {
       ...KANTO_TILESET.materials.water,

@@ -262,7 +262,7 @@ export const KANTO_TILESET: TilesetCatalogue<KantoPropName> = {
     },
     cliff: {
       overlay: true,
-      floor: 'grass',
+      floorAround: true,
       roles: { fill: MOUND[2][2] },
       mound: MOUND,
     },

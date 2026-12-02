@@ -93,10 +93,13 @@ export function tanglewood(): MapcraftResult {
     p.building(kind, x, y, { lot });
   };
 
-  // -- The shrine: a statue on ground worn bare round it, in a glade the wood
-  // closes round, the stones of its ring fallen, one broadleaf leaning over it
-  p.draw(38, 22, [' dddddd ', 'dddddddd', 'dddddddd', ' dddddd ']);
-  p.building('shrine', 41, 22, { lot: 'd' });
+  // -- The shrine: a statue in a glade the wood closes round, the stones of its
+  // ring fallen, one broadleaf leaning over it, and the ground worn bare in
+  // front of it where the keeper stands and the spur comes in. The shrine and
+  // its ring stand back on the grass: worn bare under them as well, they stood
+  // in a row on what read as the road to the caves (the vale screen hunt, 2 Dec 2026).
+  p.draw(38, 24, [' dddddd ', ' dddddd ', '  dddd  ']);
+  p.building('shrine', 41, 22);
   p.building('rock', 48, 26).building('rock', 49, 26).building('rock', 48, 27); // fallen together
   tree(34, 25);
   p.road([[40, 26], [40, 32]]); // the one spur off the road that goes somewhere
@@ -105,7 +108,7 @@ export function tanglewood(): MapcraftResult {
   // The statues stand at the worn ground's corners, off the path to the caves.
   stand('grave-statue', 38, 22);
   stand('grave-statue', 45, 22);
-  stand('strange-stone', 44, 22, 'd');
+  stand('strange-stone', 44, 22);
   stand('gravestone-worn', 36, 22);
   stand('pot', 43, 23);
   stand('pot', 40, 23);

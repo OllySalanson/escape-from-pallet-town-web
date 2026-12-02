@@ -14,6 +14,7 @@
  *   its door, not to the wall beside it;
  * - **room off a landing**: nobody near a landing keeps a beat the player
  *   can pin them in, in the way;
+ * - **a shore that wanders**: turf never meets the beach along a ruled line;
  * - **walking rules**: what the district's brief promises, in steps - "the way
  *   up from the foot exists", "down by the ledges is at least six steps
  *   quicker than walking" - written beside the program that has to keep them.
@@ -100,6 +101,7 @@ export function hardChecks(
     onePiece(file, map),
     doorsOnTheirPaths(file, map),
     roomOffALanding(file, map),
+    aShoreThatWanders(file),
     ...rules.map((rule) => walkRule(map, rule)),
   ];
 }
@@ -297,6 +299,55 @@ function roomOffALanding(file: MapFile, map: TileMap): HardCheck {
     label: 'Nobody near a landing can be pinned in the way',
     passed: problems.length === 0,
     problems: problems.slice(0, 12),
+  };
+}
+
+/** The longest a beach may run along turf in a dead straight line, in tiles. */
+export const LONGEST_RULED_SHORE = 12;
+
+/**
+ * Turf meets the beach along a line the tide drew, never a ruler.
+ *
+ * Grass and beach share no edge art, so the line between them is exactly the
+ * line the map draws: THE COCKLE BEDS drew it straight for thirty tiles and it
+ * read as two flat colours butted together (the vale screen hunt, 2 Dec 2026).
+ * A road is a different thing - FireRed rules its paths - so only the beach is
+ * asked.
+ */
+function aShoreThatWanders(file: MapFile): HardCheck {
+  const turf = new Set(['.', 'g', '"']);
+  const beach = '~';
+  const at = (x: number, y: number): string | undefined => file.ground[y]?.[x];
+  const problems: string[] = [];
+  const along = (
+    length: number,
+    lines: number,
+    meets: (line: number, step: number) => boolean,
+    say: (line: number, from: number, to: number) => string,
+  ) => {
+    for (let line = 0; line < lines; line += 1) {
+      let run = 0;
+      for (let step = 0; step <= length; step += 1) {
+        if (step < length && meets(line, step)) {
+          run += 1;
+          continue;
+        }
+        if (run > LONGEST_RULED_SHORE) problems.push(say(line, step - run, step - 1));
+        run = 0;
+      }
+    }
+  };
+  for (const side of [1, -1]) {
+    along(file.width, file.height, (y, x) => turf.has(at(x, y) ?? '') && at(x, y + side) === beach,
+      (y, from, to) => `Turf meets the beach in a straight line along row ${y}, from ${from} to ${to}.`);
+    along(file.height, file.width, (x, y) => turf.has(at(x, y) ?? '') && at(x + side, y) === beach,
+      (x, from, to) => `Turf meets the beach in a straight line down column ${x}, from ${from} to ${to}.`);
+  }
+  return {
+    id: 'a-shore-that-wanders',
+    label: 'Turf never meets the beach along a ruled line',
+    passed: problems.length === 0,
+    problems: problems.slice(0, 8),
   };
 }
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MapSketch } from './mapGrid';
 import { brimRuns, buildMapLayers } from './tiles';
@@ -8,6 +9,8 @@ import { POKEMON_GROUND_TILESET } from './tileset/pokemonGround';
 import { KANTO_TILESET } from './tileset/kantoTileset';
 import { PLAYER_MAP_TILESET, type PlayerMapPropName } from './tileset/playerMapTileset';
 import { sketchViridianCity } from './maps/viridianCity';
+import { composeMapFile } from './mapAreas';
+import type { MapFile } from './mapFile';
 
 /** A small map drawn as character art, the way a real map is authored. */
 function sketch(rows: readonly string[]) {
@@ -334,5 +337,132 @@ describe('a landmark planted on a wood (a map made before the maker cleared one)
     });
     // Viridian City is the one shipped map drawn on the lattice: nothing of it stands in its wood.
     expect(onWood).toEqual([]);
+  });
+});
+
+/**
+ * Where two of a range's rock tiles meet: whole, as they meet inside one mound,
+ * or one rock's rim or foot standing in front of the other. Anything else is a
+ * seam - a plateau's flat top laid across a face - and the vale screen hunt of
+ * 2 Dec 2026 found 994 of them.
+ */
+function rockSeams(terrain: readonly (readonly string[])[], overlay: readonly (readonly number[])[]): string[] {
+  const mound = KANTO_TILESET.materials.cliff.mound!;
+  const cellOf = new Map<number, [number, number]>();
+  mound.forEach((row, r) => row.forEach((index, c) => cellOf.set(index, [r, c])));
+  const last = mound.length - 1;
+  const end = mound[0].length - 1;
+  // Every pair of cells that sits side by side, or one over the other, in a whole mound.
+  const across = new Set<string>();
+  const down = new Set<string>();
+  for (let width = 1; width <= 10; width += 1) {
+    for (let height = 1; height <= 10; height += 1) {
+      const rows = Array.from({ length: height + 2 }, (_r, y) =>
+        Array.from({ length: width + 2 }, (_c, x) =>
+          x > 0 && y > 0 && x <= width && y <= height ? 'C' : '.',
+        ).join(''),
+      );
+      const whole = buildMapLayers(sketch(rows), KANTO_TILESET).overlay.tiles;
+      for (let y = 1; y <= height; y += 1) {
+        for (let x = 1; x <= width; x += 1) {
+          if (x < width) across.add(`${whole[y][x]},${whole[y][x + 1]}`);
+          if (y < height) down.add(`${whole[y][x]},${whole[y + 1][x]}`);
+        }
+      }
+    }
+  }
+  const seams: string[] = [];
+  for (let y = 0; y < terrain.length; y += 1) {
+    for (let x = 0; x < terrain[y].length; x += 1) {
+      if (terrain[y][x] !== 'cliff') continue;
+      const [row, column] = cellOf.get(overlay[y][x]) ?? [-1, -1];
+      if (terrain[y][x + 1] === 'cliff' && !across.has(`${overlay[y][x]},${overlay[y][x + 1]}`)) {
+        const [, next] = cellOf.get(overlay[y][x + 1]) ?? [-1, -1];
+        if (column !== end && next !== 0) seams.push(`${x},${y} across`);
+      }
+      if (terrain[y + 1]?.[x] === 'cliff' && !down.has(`${overlay[y][x]},${overlay[y + 1][x]}`)) {
+        // The top of the rock below: a rim, or the face of a mound too short for one.
+        const [below] = cellOf.get(overlay[y + 1][x]) ?? [-1, -1];
+        if (row !== last && below !== 0 && below < last - 1) seams.push(`${x},${y} down`);
+      }
+    }
+  }
+  return seams;
+}
+
+describe('a range of rock', () => {
+  const terrainOf = (rows: readonly string[]) =>
+    rows.map((row) => [...row].map((letter) => (letter === 'C' ? 'cliff' : 'grass')));
+
+  it('draws a rectangle as one whole mound, as it always has', () => {
+    const rows = ['..........', '.CCCCCCCC.', '.CCCCCCCC.', '.CCCCCCCC.', '.CCCCCCCC.', '.CCCCCCCC.', '.CCCCCCCC.', '..........'];
+    const { overlay } = buildMapLayers(sketch(rows), KANTO_TILESET);
+    const mound = KANTO_TILESET.materials.cliff.mound!;
+    expect(overlay.tiles[1][1]).toBe(mound[0][0]);
+    expect(overlay.tiles[1][8]).toBe(mound[0][7]);
+    expect(overlay.tiles[6][1]).toBe(mound[5][0]);
+    expect(overlay.tiles[3][4]).toBe(mound[2][2]);
+    expect(rockSeams(terrainOf(rows), overlay.tiles)).toEqual([]);
+  });
+
+  it('draws a range that widens and turns as rock in front of rock, never a slab across a face', () => {
+    // The Peaks canyon's wall, four wide, with a spur two wide on its west side.
+    const rows = [
+      '..........',
+      '....CCCC..',
+      '....CCCC..',
+      '....CCCC..',
+      '..CCCCCC..',
+      '..CCCCCC..',
+      '..CCCCCC..',
+      '..CCCCCC..',
+      '..CCCCCC..',
+      '....CCCC..',
+      '....CCCC..',
+      '....CCCC..',
+      '..........',
+    ];
+    const { overlay, ground } = buildMapLayers(sketch(rows), KANTO_TILESET);
+    expect(rockSeams(terrainOf(rows), overlay.tiles)).toEqual([]);
+    // Where the spur stands behind the wall, what shows round the wall's rim is rock, not lawn.
+    const rock = KANTO_TILESET.materials.cliff.mound![2][2];
+    expect(ground.tiles[5][4]).toBe(rock);
+    expect(ground.tiles[5][2]).not.toBe(rock);
+  });
+
+  it('draws every range in Greystone Vale without a seam', () => {
+    const file = JSON.parse(readFileSync(new URL('./maps/greystoneVale.json', import.meta.url), 'utf8')) as MapFile;
+    const { layers, terrain } = composeMapFile(file);
+    // The outdoors: a cave's rock under it is another sheet's, drawn another way.
+    const outdoors = terrain.slice(0, file.height).map((row) => row.slice(0, file.width));
+    expect(rockSeams(outdoors, layers.overlay.tiles)).toEqual([]);
+  });
+
+  it('stands on the sea, the ice or the sand round it, not on a square of lawn', () => {
+    const layers = buildMapLayers(
+      sketch(['WWWWWWWW', 'WCCCCCCW', 'WCCCCCCW', 'WCCCCCCW', 'WCCCCCCW', 'WCCCCCCW', 'WWWWWWWW']),
+      PLAYER_MAP_TILESET,
+    );
+    const sea = buildMapLayers(sketch(['WWW', 'WWW', 'WWW']), PLAYER_MAP_TILESET).ground.tiles[1][1];
+    const lawn = buildMapLayers(sketch(['...', '...', '...']), PLAYER_MAP_TILESET).ground.tiles[1][1];
+    expect(layers.ground.tiles[1][1]).toBe(sea);
+    expect(layers.ground.tiles[1][1]).not.toBe(lawn);
+    const iced = buildMapLayers(sketch(['iiiiiiii', 'iCCCCCCi', 'iCCCCCCi', 'iCCCCCCi', 'iCCCCCCi', 'iCCCCCCi', 'iiiiiiii']), PLAYER_MAP_TILESET);
+    expect(iced.ground.tiles[5][6]).toBe(PLAYER_MAP_TILESET.materials.ice.roles.fill);
+  });
+});
+
+describe('a beach', () => {
+  it('meets turf with the sand road\'s own fringe, and the sea with its surf', () => {
+    const { ground } = buildMapLayers(
+      sketch(['.....', '.....', '~~~~~', '~~~~~', '~~~~~', 'WWWWW']),
+      PLAYER_MAP_TILESET,
+    );
+    const sand = PLAYER_MAP_TILESET.materials.sand.roles;
+    const beach = PLAYER_MAP_TILESET.materials.beach.roles;
+    expect(ground.tiles[2][2]).toBe(sand['edge-n']);
+    // In the middle of the sands it is beach, and by the sea the surf is drawn.
+    expect(ground.tiles[3][2]).toBe(beach.fill);
+    expect(ground.tiles[4][2]).not.toBe(sand['edge-s']);
   });
 });

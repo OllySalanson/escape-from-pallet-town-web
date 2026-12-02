@@ -130,6 +130,15 @@ export function orchardTerraces(): MapcraftResult {
   p.block(0, 52, 64, 12, 'W');
   p.block(0, 52, 2, 2, 'W').block(62, 52, 2, 2, 'W'); // the sea, not the sand, meets the rim
   p.block(2, 48, 2, 2, '~'); // a nook in the wood at the west end of the sands, where the cockle path goes up
+  // Where the pasture meets the sands the tide has had bites out of the turf and
+  // the turf has crept back onto the sand: ruled straight for thirty tiles, the
+  // two met in one line nobody drew (the vale screen hunt, 2 Dec 2026).
+  p.draw(5, 48, [' ~~~ ', '~~~~~~']);
+  p.draw(13, 50, ['....']);
+  p.draw(24, 48, [' ~~~', '~~~~~']);
+  p.draw(41, 48, [' ~~~ ', '~~~~~~']);
+  p.draw(48, 50, ['....']);
+  p.draw(52, 49, ['~~']);
   p.draw(2, 52, [
     '~~~~~~~~~~~~~~~~~~~~~WWWW~~~~~~~~~~~~~~~~~~WWW~~~~~~~~~~~~~',
     '~~~~~~~~~~~~~~~~~~~~WWWWWW~~~~~~~~~~~~~~~~WWWWW~~~~~~~~~~~',
