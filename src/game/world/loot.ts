@@ -161,7 +161,7 @@ export function findName(itemId: ItemId, quantity: number): string {
 export function lootRefusalLine(itemId: ItemId, quantity: number, carried: number): string {
   const squares = squaresFindNeeds(itemId, quantity, carried);
   const name = findName(itemId, quantity);
-  return `No room for ${name} - it needs ${squares} ${squares === 1 ? 'square' : 'squares'}. Drop something from the PACK and come back for it.`;
+  return `No room for ${name} - it needs ${squares} ${squares === 1 ? 'square' : 'squares'}. Make room in your PACK, then take it.`;
 }
 
 /**

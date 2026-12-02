@@ -2078,7 +2078,7 @@ export class HubScene extends Phaser.Scene {
         : 'No Poké Balls at base, so you can only catch with a ball you find out there.';
     }
     if (balls && party.length > 0 && !this.flow.packHasRoomForACatch) {
-      return 'Your pack is full, so a catch has nowhere to go: a Pokémon needs 4 free squares.';
+      return 'Your pack is full: leave 4 squares free for a catch.';
     }
     return '';
   }
@@ -3476,7 +3476,7 @@ export class HubScene extends Phaser.Scene {
     if (!spare) return '<main class="px-body"><p class="px-window px-empty">You have more than one Pokémon, so there is nothing to swap.</p></main>';
     const chosen = getStarterSpecies(this.reselectStarterId);
     const held = `${spare.pokemon.name} (Level ${spare.pokemon.level})`;
-    return `<main class="px-body starter-shell reselect-shell"><p class="starter-brief">${held} is your last Pokémon. Swapping releases it for good for a level 5 starter as hurt as it is now, with no supplies.</p><div class="starter-grid" ${pixelColumns(100, { maximum: 3, widest: 132 })}>${starterCards(this.reselectStarterId, { heldSpeciesId: spare.pokemon.base.id, selectHelp: 'Swap to this starter.' })}</div><div data-swap-footer>${this.swapFooter(spare, chosen)}</div></main>`;
+    return `<main class="px-body starter-shell reselect-shell"><p class="starter-brief">Swap ${held} for another starter, just as hurt? ${spare.pokemon.name} goes for good.</p><div class="starter-grid" ${pixelColumns(100, { maximum: 3, widest: 132 })}>${starterCards(this.reselectStarterId, { heldSpeciesId: spare.pokemon.base.id, selectHelp: 'Swap to this starter.' })}</div><div data-swap-footer>${this.swapFooter(spare, chosen)}</div></main>`;
   }
 
   private swapFooter(spare: StashedPokemon, chosen: PokemonBase): string {

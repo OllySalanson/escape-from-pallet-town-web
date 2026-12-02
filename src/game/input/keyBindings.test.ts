@@ -140,13 +140,13 @@ describe('the keys a HUD names', () => {
 
   it('names B by the word a full pack tells the player to open', () => {
     // A find refused for room sends the player to the screen B opens; the hint
-    // that teaches B has to call it the same thing, or "drop something from
-    // the PACK" points at a key the HUD calls something else.
+    // that teaches B has to call it the same thing, or "make room in your
+    // PACK" points at a key the HUD calls something else.
     const word = namedKeys(raidKeysLine()).find(([key]) => key === 'B')?.[1];
     const refusal = lootRefusalLine('potion', 1, 0);
 
     expect(word).toBe('PACK');
-    expect(refusal).toContain(`from the ${word}`);
+    expect(refusal).toContain(`in your ${word}`);
   });
 
   it('are the keys the yard binds', () => {

@@ -192,10 +192,10 @@ describe('where a stone comes from', () => {
 describe('a find the pack has no room for', () => {
   it('prices the whole pile, not one of it', () => {
     expect(lootRefusalLine('potion', 3, 0)).toBe(
-      'No room for 3 POTIONS - it needs 3 squares. Drop something from the PACK and come back for it.',
+      'No room for 3 POTIONS - it needs 3 squares. Make room in your PACK, then take it.',
     );
     expect(lootRefusalLine('potion', 1, 2)).toBe(
-      'No room for POTION - it needs 1 square. Drop something from the PACK and come back for it.',
+      'No room for POTION - it needs 1 square. Make room in your PACK, then take it.',
     );
   });
 
