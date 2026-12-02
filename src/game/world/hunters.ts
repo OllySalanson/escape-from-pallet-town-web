@@ -227,7 +227,10 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     caught: ['BRUNO: "That loot you found? It\'s mine now! Hoo hah!"', 'BRUNO: "We will grind you down with our superior power!"'],
     lateCaught: ['BRUNO: "Time\'s up! Now I fight at full strength! Hoo hah!"', 'BRUNO: "You stayed out too long. Brace yourself!"'],
     getaway: 'BRUNO: "Running is training too! I\'ll catch you next lap!"',
-    defeat: 'Why? How could I lose? ...My job is done. Go!',
+    // FireRed's "Why? How could I lose?", then the respect he has for anyone
+    // who stands their ground: "My job is done" read oddly from a hunter who
+    // just lost (fresh-player playtest, 2 Dec 2026).
+    defeat: 'Why? How could I lose? ...You stood your ground. Go!',
     hall: {
       first: 'BRUNO: "A new challenger! I\'ll be out there. Train hard!"',
       afterLoss: 'BRUNO: "You went down out there. Get up. Train harder. Hoo hah!"',

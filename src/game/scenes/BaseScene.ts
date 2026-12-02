@@ -648,6 +648,9 @@ const CAPTAIN_ID = 'ss-anne-captain';
 let spyglassLooks = 0;
 /** The angler on the cove's jetty, who lends his rod (`base/harbourFishing.ts`). */
 const ANGLER_ID = 'cove-angler';
+/** How near anybody in Oak's walk to Joy a regular may be drawn while it plays (`onTheEscortsStage`). */
+const ESCORT_STAGE_REACH = 2;
+
 /** The Gym Guide at the Raid Arena's door, who has a word on the raid just had (`base/gymGuide.ts`). */
 const GYM_GUIDE_ID = 'gym-guide';
 /** The Safari Warden above THE COVE, who can be understood once his GOLD TEETH are back (`hub/errands.ts`). */
@@ -1054,6 +1057,8 @@ export class BaseScene extends Phaser.Scene {
    * or ESC still in the hand - cut it, and the save never saw it.
    */
   private replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number; readonly whole: boolean } | null = null;
+  /** The replay played out and its last frame held in the portal while Oak names the red line in it (`afterTheReplay`). */
+  private redLineHeld = false;
   /** How much longer the view stays turned to the crowd, on coming home. A key takes it back at once. */
   private crowdLookMs = 0;
   /** How long the player has stood at the rail with nothing else going on. */
@@ -1581,6 +1586,7 @@ export class BaseScene extends Phaser.Scene {
     this.jump = null;
     this.fogLift = null;
     this.replay = null;
+    this.redLineHeld = false;
     this.escortDue = false;
     this.escort = null;
     this.walkers = [];
@@ -1885,6 +1891,7 @@ export class BaseScene extends Phaser.Scene {
       this.fogLift?.sign.destroy();
       this.fogLift = null;
       this.replay = null;
+      this.redLineHeld = false;
       this.hallSign?.destroy();
       this.hallSign = null;
       this.closeHallPanel();
@@ -2081,6 +2088,9 @@ export class BaseScene extends Phaser.Scene {
           }),
         ]
           .filter((figure) => !this.underCloud(figure.tile) && !(figure.toward && this.underCloud(figure.toward)))
+          // Nobody walks into Joy's healing: a regular's Venusaur stood on the
+          // line before her for the whole of it (fresh-player playtest, 2 Dec 2026).
+          .filter((figure) => !this.onTheEscortsStage(figure.tile) && !(figure.behind && this.onTheEscortsStage(figure.behind)))
           // Somebody just out of the cloud has their partner arrive beside them,
           // not trail out of a shut bank with half of it poking over the edge.
           .map((figure) => (figure.behind && this.underCloud(figure.behind) ? { ...figure, behind: null } : figure)),
@@ -2708,7 +2718,8 @@ export class BaseScene extends Phaser.Scene {
     }
     // Home from a raid, the cloud lifts off what it walked in the portal too, once the crowd has had its look,
     // and then the raid is played back in it.
-    const lifting = (this.fogLift !== null && this.fogLift.elapsedMs >= 0) || (this.replay?.elapsedMs ?? -1) >= 0;
+    // Played out, it stays down on the walk while Oak names the red line in it.
+    const lifting = (this.fogLift !== null && this.fogLift.elapsedMs >= 0) || (this.replay?.elapsedMs ?? -1) >= 0 || this.redLineHeld;
     // The card's room is only known once the browser has laid it out.
     const cardLaidOut = this.arenaPanel !== 'rim' || Boolean(document.querySelector('#screens .arena-panel.is-rim')?.getBoundingClientRect().height);
     const region = this.portalRegion();
@@ -3566,14 +3577,28 @@ export class BaseScene extends Phaser.Scene {
       return cut;
     }
     if (walkMs >= REPLAY_MS + REPLAY_HOLD_MS) {
-      this.endReplay();
-      this.afterTheReplay();
+      // Oak says "See the red?" of the line as it stands, so the portal stays
+      // down on its last frame until he has: cleared first, and the view back
+      // up at the rail, he pointed at an empty floor (fresh-player playtest,
+      // 2 Dec 2026).
+      this.endReplay(true);
+      const seen = (): void => {
+        this.redLineHeld = false;
+        this.arena?.playReplay(null);
+      };
+      this.redLineHeld = true;
+      if (!this.afterTheReplay(seen)) {
+        seen();
+      }
     }
     return null;
   }
 
-  private endReplay(): void {
-    this.arena?.playReplay(null);
+  /** The replay over; `keepTheLastFrame` leaves its picture in the pit for whoever clears it. */
+  private endReplay(keepTheLastFrame = false): void {
+    if (!keepTheLastFrame) {
+      this.arena?.playReplay(null);
+    }
     this.replay = null;
     this.crowdLookMs = 0;
   }
@@ -3584,26 +3609,31 @@ export class BaseScene extends Phaser.Scene {
    * reads it like homework: "Market, fountain, south lane. Predictable." That
    * is the only warning.'): Oak names the red line, if there was one and he is
    * at the rail to see it, and BLUE reads the walk (`base/replayReading.ts`).
-   * A replay cut short is not talked over, and the next one is.
+   * A replay cut short is not talked over, and the next one is. True when Oak
+   * talks over the red line, and `seen` is called once he has said it.
    */
-  private afterTheReplay(): void {
+  private afterTheReplay(seen: () => void): boolean {
     const arena = this.arena;
     const { raidProgress } = this.savedGame;
     if (!arena || hasHeard(raidProgress.firstWordsHeard, 'replay')) {
-      return;
+      return false;
     }
     const reading = blueReadsTheRaid(raidProgress.raidMemory, arena.mapId);
     if (!reading) {
-      return;
+      return false;
     }
     const oakHere = (this.place.room?.people ?? []).some((person) => person.id === 'prof-oak');
     const oak = oakHere ? oakSeesTheChase(raidProgress.raidMemory) : null;
     this.hearFirstWords('replay');
     if (oak) {
-      this.say([oak], [OAK_AT_THE_RAIL], () => this.rivalReadsTheReplay(reading));
-      return;
+      this.say([oak], [OAK_AT_THE_RAIL], () => {
+        seen();
+        this.rivalReadsTheReplay(reading);
+      });
+      return true;
     }
     this.rivalReadsTheReplay(reading);
+    return false;
   }
 
   /**
@@ -6783,7 +6813,7 @@ export class BaseScene extends Phaser.Scene {
    * where it is - or, with it home already, take it there and then.
    */
   private speakToShoreKeeper(mission: BankMission, at: GridPosition): void {
-    const toward = directionBetween(at, this.currentTile) ?? 'down';
+    const toward = this.towardThePlayer(at);
     const appearance = getWorldCharacterAppearance('npc', mission.errand.speaker);
     this.shoreKeeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, toward));
     this.player.stop();
@@ -6995,6 +7025,56 @@ export class BaseScene extends Phaser.Scene {
       (this.place.room !== null || doorAt(tile) === undefined) &&
       (this.place.layers.canopy.tiles[tile.y]?.[tile.x] ?? -1) < 0
     );
+  }
+
+  /**
+   * Out in the harbour, the tile of somebody with a word for the player - a
+   * "!" or a thought bubble over them, or the Gym Guide while he turns to
+   * watch them (`guideWatching`) - standing just past the partner the player
+   * is facing: the key is for them. The partner at heel steps in between as
+   * the player walks up, and the Gym Guide was answered by CHARMANDER
+   * (fresh-player playtest, 2 Dec 2026).
+   */
+  private waitingPastThePartner(): GridPosition | undefined {
+    const next = nextTileFromDirection(this.currentTile, this.facing);
+    if (this.place.room || !this.partnerAt(next)) {
+      return undefined;
+    }
+    const past = nextTileFromDirection(next, this.facing);
+    if (this.shoreKeeper && sameTile(past, this.shoreKeeper.mission.shore)) {
+      return past;
+    }
+    const local = this.harbourLife?.at(past);
+    if (local?.kind !== 'person') {
+      return undefined;
+    }
+    const wantsAWord = this.harbourMarks.has(local.id) || this.thoughts.has(local.id) || (local.id === GYM_GUIDE_ID && this.guideWatching() !== undefined);
+    return wantsAWord ? past : undefined;
+  }
+
+  /**
+   * The way somebody on `tile` turns to face the player: straight back along
+   * the player's facing when the partner stands between them
+   * (`waitingPastThePartner`).
+   */
+  private towardThePlayer(tile: GridPosition): Direction {
+    const back: Record<Direction, Direction> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+    return directionBetween(tile, this.currentTile) ?? back[this.facing];
+  }
+
+  /**
+   * Whether `tile` is within two steps of anybody in Oak's walk to Joy and her
+   * healing - the player, Oak, Joy, or the shore she waits at - while it plays:
+   * the harbour's regulars keep a clock of their own and walk where they walk,
+   * so one there is left out of the picture until it is over.
+   */
+  private onTheEscortsStage(tile: GridPosition): boolean {
+    const escort = this.escort;
+    if (!escort) {
+      return false;
+    }
+    const cast = [this.currentTile, escort.mission.shore, ...(escort.oak ? [escort.oak.tile] : []), ...(escort.joy ? [escort.joy.tile] : [])];
+    return cast.some((at) => Math.abs(at.x - tile.x) <= ESCORT_STAGE_REACH && Math.abs(at.y - tile.y) <= ESCORT_STAGE_REACH);
   }
 
   /** Whether the partner is out and standing on `tile`. */
@@ -7359,11 +7439,11 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private tryInteract(): void {
-    const target = nextTileFromDirection(this.currentTile, this.facing);
+    const room = this.place.room?.room;
+    const target = this.waitingPastThePartner() ?? nextTileFromDirection(this.currentTile, this.facing);
     if (this.readPlaytestBoard(target)) {
       return;
     }
-    const room = this.place.room?.room;
     // The partner first - facing it is facing it on purpose, so a key pressed
     // at it is meant for it - except on a keeper's mat. The partner arrives in
     // front of the player there, so nobody turned to it, and the keeper is one
@@ -7573,14 +7653,14 @@ export class BaseScene extends Phaser.Scene {
     }
     // THE TRADER says what he is after, and his list is what to trade.
     if (local?.id === TRADER_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       this.say(traderLines(this.freshGame().raidProgress.tradesMade ?? []), [target], () =>
         this.openHub({ savedGame: this.savedGame, view: 'trades', at: { ...this.currentTile } }),
       );
       return;
     }
     if (local?.id === SAILOR_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       const log = seagallopLines(this.savedGame.raidProgress.raidRecord);
       const rumour = this.hearRumour('sailor');
       const told = rumour ? [...log, rumour] : log;
@@ -7588,7 +7668,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (local?.id === CAPTAIN_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       // After dark the glass also catches something nobody can explain (`world/rumours.ts`).
       const light = windowLight(new Date());
       const sighting = light === 'night' ? this.hearRumour('spyglass') : undefined;
@@ -7598,7 +7678,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (local?.id === GYM_GUIDE_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       const lines = gymGuideLines(this.savedGame.raidProgress);
       // A new gym honour, noticed once (`look/gymHonours.ts`), said in place of
       // his word on the raid, as first words are: once he opens his mouth.
@@ -7616,26 +7696,26 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (local?.id === PORTER_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       // His "!" goes once his first line is up, read to the end or not.
       this.say(porterLines(this.beachBottle.length > 0, this.raidsGoneOn()), [target], undefined, () => this.clearHarbourMark(PORTER_ID));
       return;
     }
     if (local?.id === WARDEN_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       const teeth = errandRecord(this.savedGame.raidProgress.errands, 'gold-teeth')?.status === 'completed';
       this.say(wardenLines(teeth), [target]);
       return;
     }
     if (local?.id === COURSE_KEEPER_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       // Spoken to, he opens the course at once: who goes round, and what it
       // asks, are the course's own first moments (the harbour audit, 27 Nov 2026).
       this.openMinigame('field-course');
       return;
     }
     if (local?.id === ANGLER_ID) {
-      this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
       const lines = anglerLines(harbourRodLent || this.hasHarbourRod(), this.harbourCatchNames());
       harbourRodLent = true;
       const rumour = this.hearRumour('angler');
@@ -7645,7 +7725,7 @@ export class BaseScene extends Phaser.Scene {
     if (local) {
       // Spoken to, a person turns to look back; a Pokemon cries first.
       if (local.kind === 'person') {
-        this.harbourLife?.face(local.id, directionBetween(target, this.currentTile) ?? 'down');
+        this.harbourLife?.face(local.id, this.towardThePlayer(target));
       } else {
         this.harbourLife?.cry(local);
       }
@@ -9644,19 +9724,25 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Nurse Joy at her counter, after her greeting (`hub/centerCounter.ts`): she
    * asks, with who she would heal and what it costs in the question, and YES
-   * or NOT NOW. Her favour, if she has one, comes after the answer - except a
-   * thing of hers brought home to a team with nobody hurt: then she takes it
-   * and thanks the player, and asks nothing about healing Pokémon she has just
-   * seen are fit (the menus hunt, 2 Dec 2026: she healed CHARMANDER at the
-   * shore, and the MEDICINE BAG walked in to "Shall I heal your Pokémon?").
+   * or NOT NOW. Her favour, if she has one, comes after the answer - except
+   * her own bag brought home, which she sees and thanks you for first: asked
+   * to heal and sent off before a word about it, a newcomer carrying it was
+   * thanked last (fresh-player playtest, 2 Dec 2026). Brought home to a team
+   * with nobody hurt, she then asks nothing about healing Pokémon she has
+   * just seen are fit (the menus hunt, 2 Dec 2026: she healed CHARMANDER at
+   * the shore, and the MEDICINE BAG walked in to "Shall I heal your Pokémon?").
    */
-  private joyOffers(about: readonly GridPosition[]): void {
+  private joyOffers(about: readonly GridPosition[], thanked = false): void {
     this.savedGame = this.saveManager.load() ?? this.savedGame;
+    const brought = thanked ? undefined : this.favourHere('stash');
+    if (brought?.kind === 'thanks') {
+      this.sayFavour(brought, about, () => this.joyOffers(about, true), () => this.clearKeeperMark());
+      return;
+    }
     const free = isPlaytestRun();
     const offer = centerOffer(this.savedGame, free);
     const favour = (): void => this.sayFavourIfAny('stash', about);
-    if (offer.allFit && this.favourHere('stash')?.kind === 'thanks') {
-      favour();
+    if (offer.allFit && thanked) {
       return;
     }
     this.askInBox(
@@ -9764,7 +9850,7 @@ export class BaseScene extends Phaser.Scene {
     if (!beat) {
       return false;
     }
-    this.harbourLife?.face(person.id, directionBetween(at, this.currentTile) ?? 'down');
+    this.harbourLife?.face(person.id, this.towardThePlayer(at));
     this.sayFavour(beat, [at], () => undefined, () => this.clearHarbourMark(person.id));
     return true;
   }

@@ -182,6 +182,8 @@ try {
     const box = () => page.evaluate(`${HALL}.dialogBox.visible ? ${HALL}.dialogBox.textObject.text : ''`);
     const blueUp = () => page.evaluate(`Boolean(${HALL}.rivalAtTheRail)`);
     const said = [];
+    /** Whether the portal was still down on the walk while each line was up. */
+    const portalDown = [];
     for (let i = 0; i < 60 && said.length < 2; i += 1) {
       const text = await box();
       if (!text || said.includes(text)) {
@@ -190,6 +192,7 @@ try {
       }
       await sleep(2200);
       said.push(await box());
+      portalDown.push(await page.evaluate(`Boolean(${HALL}.portal?.open)`));
       await shot(`${6 + said.length * 2 - 1}-said`);
       // A plain tap: a stepped press would put the loop to sleep under BLUE's climb.
       await page.tap('Space');
@@ -203,6 +206,7 @@ try {
     await shot('11-gone');
     console.log('     said:', JSON.stringify(said));
     check(/^OAK: ".+ A step behind you, all the way\."$/.test(said[0] ?? ''), 'Oak names the red line');
+    check(portalDown[0] === true, 'with the portal still down on the walk and the red line in it');
     check(/^BLUE: ".+\. Predictable\."$/.test(said[1] ?? ''), 'and BLUE climbs out of the pit and reads the walk like homework');
     check(!(await blueUp()), 'and goes back over the rail');
     check((await saved()).firstWordsHeard?.includes('replay'), 'and the save has heard it, so it is said once');

@@ -138,6 +138,15 @@ describe("Oak's next thing as a card", () => {
     expect(nextStepCard(raided(2, { standingContractsBanked: 1 }))?.heading).toBe('YOUR SECOND JOB');
   });
 
+  it('says a job of the kind just banked is another one, not the same one again', () => {
+    // The fresh-player playtest of 2 Dec 2026 banked a SEALED DISPATCH and was
+    // shown "YOUR SECOND JOB: SEALED DISPATCH" with nothing to say it was new.
+    const before = nextStepCard(raided(2))!;
+    const after = nextStepCard(raided(3, { standingContractsBanked: 1 }))!;
+    expect(after.where).toBe(after.name === before.name ? 'Another one, on the rail at the RAID ARENA' : 'On the rail at the RAID ARENA');
+    expect(nextStepCard(raided(2, { standingContractsBanked: 1 }))?.where).toMatch(/on the rail at the RAID ARENA$/i);
+  });
+
   it('then a landing to walk to, then the next gym, as the lines do', () => {
     const progress = raided(4, { standingContractsBanked: 2 });
     expect(nextStepCard(progress)).toEqual({

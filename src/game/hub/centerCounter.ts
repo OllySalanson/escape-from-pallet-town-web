@@ -78,6 +78,9 @@ export interface CenterOffer {
 /** What she asks when nobody she could treat is hurt: YES is answered with why. */
 export const PLAIN_HEAL_QUESTION = 'Shall I heal your Pokémon?';
 
+/** What Joy says a heal costs when it costs nothing. */
+export const FREE_HEAL = "It's on the house!";
+
 /** How she says the clock the next raid would start on. */
 function clockAfter(pendingMs: number): string {
   return formatRecoveryClock(raidClockAfterRecovery(RAID_DURATION_MS, pendingMs));
@@ -189,7 +192,10 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
   // The heal's price, not a charge already made: 'It takes 0:45 off your next
   // raid' said before the question read as lost whatever the answer (AI
   // playtest, 22 Nov 2026). In the question, it is what YES costs.
-  const price = quoteMs === 0 ? "It won't cost your next raid a second." : `It takes ${formatRecoveryClock(quoteMs)} off your next raid.`;
+  // Free is said as free: "It won't cost your next raid a second" was a
+  // newcomer told about a price they had never been charged (fresh-player
+  // playtest, 2 Dec 2026).
+  const price = quoteMs === 0 ? FREE_HEAL : `It takes ${formatRecoveryClock(quoteMs)} off your next raid.`;
   return {
     question: `Shall I heal ${them}? ${price}`,
     heals: true,

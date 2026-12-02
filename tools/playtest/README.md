@@ -411,6 +411,15 @@ Oak's field notes as a player does (O, then O again): it photographs the radio,
 the cards and the first cards under the cursor, and checks each card's own
 words are the only ones shown (`docs/screens/field-notes-cards/`).
 
+`freshPlayerBeats.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--before]`
+plays three authored beats on seeded saves, by key presses: the result screen's
+card home from a sealed dispatch with another dealt (it says "Another one");
+Nurse Joy handed her MEDICINE BAG at her counter (thanks first, then today's
+free heal "on the house"); and the Gym Guide watching the player with the
+partner between them (the key is his). Every claim is checked; `--before` names
+the pictures for a build from before the fixes, where the claims fail
+(`docs/screens/fresh-player-beats/`).
+
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
 first raid with Charmander hurt, out by the first open exit and home with the
