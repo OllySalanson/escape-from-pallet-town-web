@@ -3,7 +3,7 @@
 // screen looks like after it. See PLAYTEST.md beside this for how an AI plays
 // with it, and README.md for how a person starts and watches a run.
 //
-//   node tools/playtest/ai-player/act.mjs start --persona=veteran|newcomer [--resume=<run-id>] [--save=<file>] [--storage=<file>] [--harbour=local] [--port=CDP]
+//   node tools/playtest/ai-player/act.mjs start --persona=<one of runs.mjs's PERSONAS> [--resume=<run-id>] [--save=<file>] [--storage=<file>] [--harbour=local] [--port=CDP]
 //   node tools/playtest/ai-player/act.mjs look [--json]
 //   node tools/playtest/ai-player/act.mjs walk <x> <y> | walk <name on screen> | walk way | walk left [tiles]
 //   node tools/playtest/ai-player/act.mjs talk [up|down|left|right]
@@ -31,9 +31,11 @@ import { LOGIC_WINDOW, reattachPage, sleep, writeScreenshot } from '../browser.m
 import { GAME, createHands } from './game.mjs';
 import { renderScreen } from './render.mjs';
 import {
+  PERSONAS,
   createRun,
   currentRunId,
   foldAction,
+  personaBrief,
   progressSignature,
   readSession,
   readStatus,
@@ -204,9 +206,10 @@ async function start() {
   const resume = flags.resume;
   const previous = resume ? readStatus(resume) : null;
   if (resume && !previous) fail(`no run ${resume}`);
+  if (!previous && !(persona in PERSONAS)) fail(`--persona= is one of ${Object.keys(PERSONAS).join(', ')}`);
   ensureBuild();
   // A new tab's event log starts again at 1.
-  const status = previous ? { ...previous, state: 'playing', lastEvent: 0, sameFor: 0, stuck: false } : createRun({ persona: persona ?? fail('--persona=veteran or --persona=newcomer') });
+  const status = previous ? { ...previous, state: 'playing', lastEvent: 0, sameFor: 0, stuck: false } : createRun({ persona });
   const runId = status.runId;
   // One game open at a time. A start used to leave the last run's tab running
   // and its server serving, so a night of starts held a tab and a server for
@@ -253,6 +256,8 @@ async function start() {
   const hands = createHands(page);
   const screen = await hands.settle(100);
   console.log(`RUN ${runId} (${status.personaLabel})${storage ? ' - from the storage given' : save ? ' - resumed from its save' : ''}`);
+  const brief = personaBrief(status.persona);
+  if (brief) console.log(brief);
   console.log(renderScreen(screen));
   await page.close();
 }
@@ -491,7 +496,7 @@ if (command === 'start') {
   await stopRun(runId, words.join(' '));
 } else if (command) {
   const runId = flags.run ?? currentRunId();
-  if (!runId) fail('no current run: act.mjs start --persona=veteran|newcomer');
+  if (!runId) fail('no current run: act.mjs start --persona=veteran (or any of runs.mjs\'s PERSONAS)');
   await act(runId);
 } else {
   console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 22).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));

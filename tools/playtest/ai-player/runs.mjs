@@ -13,10 +13,33 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renam
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * Who a run plays as. The veteran and the newcomer play for the finish line
+ * (`PLAYTEST.md`). Every other persona is a way of testing written down as a
+ * skill, `.claude/skills/<persona>-playtest/SKILL.md`, which the session reads
+ * first and plays by instead; `.claude/skills/playtest-personas/README.md`
+ * lists them all, with what each finds best, so one can be picked to send.
+ */
 export const PERSONAS = {
   veteran: 'Veteran: knows Pokemon inside out and plays to win',
   newcomer: 'Newcomer: has never played a Pokemon game and knows nothing',
+  'softlock-picker': 'Softlock picker: leaves a save in the worst state it can, then tries to get out',
 };
+
+/** The personas that play for the finish line rather than by a skill. */
+const FINISH_LINE_PERSONAS = new Set(['veteran', 'newcomer']);
+
+/** The skill a persona plays by, from the repository's root, or null for the veteran and the newcomer. */
+export const personaSkill = (persona) => (FINISH_LINE_PERSONAS.has(persona) ? null : `.claude/skills/${persona}-playtest/SKILL.md`);
+
+/** What a session is told about its persona's skill before it plays: nothing for the veteran and the newcomer. */
+export function personaBrief(persona) {
+  const skill = personaSkill(persona);
+  if (!skill) {
+    return '';
+  }
+  return `Your persona is ${PERSONAS[persona]}. Before anything else, read ${skill} and play by it: its method, not the finish line, is what this session is for. Write every finding with \`act note\`, its picture with it, in the skill's own format.`;
+}
 
 export const FINDING_KINDS = ['bug', 'confusing', 'ai-feel'];
 

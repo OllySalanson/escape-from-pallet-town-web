@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // AI playtesters, one after another, until a deadline: each session is a
 // headless Claude Code session that plays one persona's run through
-// `act.mjs` for up to `--session-minutes`, then hands over to the other
+// `act.mjs` for up to `--session-minutes`, then hands over to the next
 // persona. A run is carried on across sessions (its save and its memory.md
 // stay in its folder) until it is finished, then a fresh one starts.
 //
 //   node tools/playtest/ai-player/overnight.mjs [--until=10:00] [--session-minutes=60]
-//        [--persona=both|veteran|newcomer] [--model=<id>] [--dry]
+//        [--persona=both|<persona>[,<persona>...]] [--model=<id>] [--dry]
 //
 // One browser at a time, always: sessions never overlap. Before each session
 // it waits while the machine is short of memory or busy (`machineReady`), and
@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { cpus, loadavg } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { currentRunId, readStatus, runDir, runsDir, writeJson } from './runs.mjs';
+import { PERSONAS, currentRunId, personaBrief, readStatus, runDir, runsDir, writeJson } from './runs.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -71,6 +71,7 @@ const prompt = (runId) => `${readFileSync(join(here, 'PLAYTEST.md'), 'utf8')}
 ---
 
 Your run is ${runId}. It is already started and the game is on screen. Its folder is ${runDir(runId)}.
+${personaBrief(readStatus(runId)?.persona)}
 Read ${join(runDir(runId), 'memory.md')} first if it exists. Then play. Every action says how many minutes this session has left: keep playing until one says TIME IS UP - do not stop early to sum up. When it does, update memory.md and end.`;
 
 let child = null;
@@ -86,7 +87,12 @@ const stopEverything = (signal) => {
 async function main() {
   const deadline = deadlineFrom(flags.until ?? '10:00');
   const sessionMs = Number(flags['session-minutes'] ?? 60) * 60_000;
-  const personas = flags.persona && flags.persona !== 'both' ? [flags.persona] : ['veteran', 'newcomer'];
+  const personas = typeof flags.persona === 'string' && flags.persona !== 'both' ? flags.persona.split(',') : ['veteran', 'newcomer'];
+  const unknown = personas.filter((persona) => !(persona in PERSONAS));
+  if (unknown.length > 0) {
+    console.error(`no persona ${unknown.join(', ')}: --persona= is both or any of ${Object.keys(PERSONAS).join(', ')}`);
+    process.exit(2);
+  }
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => stopEverything(signal));
   writeOvernight({ state: 'running', startedAt: Date.now(), deadline: deadline.getTime(), personas });
   let turn = 0;
