@@ -143,7 +143,7 @@ describe("Oak's next thing as a card", () => {
     expect(nextStepCard(progress)).toEqual({
       heading: 'NEW LANDING',
       name: landingToWalkTo(progress)!.label.toUpperCase(),
-      where: 'Walk to it on a raid, and you can land there next time',
+      where: 'Stand on its mark in a raid to land there',
     });
     let walked = progress;
     for (let landing = landingToWalkTo(walked); landing; landing = landingToWalkTo(walked)) {

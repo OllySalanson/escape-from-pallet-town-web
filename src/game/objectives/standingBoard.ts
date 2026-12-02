@@ -283,9 +283,32 @@ export function jobsForMap(mapId: WorldMapId, progress: StandingBoardProgress): 
   return second ? [main, second] : [main];
 }
 
+/**
+ * The jobs on offer with those that fit one raid from this landing first,
+ * the board's order kept within each: the rim offers the first, and the
+ * Gym Guide names it. A newcomer's first job was a LINE SURVEY that needed
+ * 5:54 of a 5:00 raid every time, with a SEALED DISPATCH that needed 2:58
+ * one press away (the veteran hunt, 2 Dec 2026).
+ */
+export function jobsThatFitFirst(
+  jobs: readonly RaidContract[],
+  from: GridPosition,
+  progress: StandingBoardProgress,
+  raidMs: number,
+): readonly RaidContract[] {
+  const fits = (job: RaidContract): boolean => {
+    const walk = standingJobWalk(job, from, progress);
+    return walk === undefined || walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE <= raidMs;
+  };
+  return [...jobs.filter(fits), ...jobs.filter((job) => !fits(job))];
+}
+
 /** What a player who turned the job down has chosen, for these jobs: it lapses with them. */
 export function noJobChoice(jobs: readonly RaidContract[]): string | undefined {
-  return jobs[0] === undefined ? undefined : `none:${jobs[0].id}`;
+  // Keyed to the board's own job, whichever is offered first
+  // (`jobsThatFitFirst`), so a job turned down stays down from any landing.
+  const board = jobs.find((job) => !job.id.endsWith(SECOND_JOB_SUFFIX)) ?? jobs[0];
+  return board === undefined ? undefined : `none:${board.id}`;
 }
 
 /** Whether these jobs may be turned down: a standing job may, the authored chain's may not. */

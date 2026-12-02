@@ -12,6 +12,7 @@ import { gateBossIds, gatesForMap } from '../world/gates';
 import { HUNTER_TIERS } from '../world/hunter';
 import { stepDistances } from '../world/mapStructure';
 import { trainersOn } from '../world/mapTrainers';
+import { STEP_DURATION_MS } from '../movement/stepClock';
 import { isPublishedMap, playerMaps } from '../world/playerMaps';
 import { createRunTrainerEncounters, withoutDefeatedBosses } from '../world/trainers';
 import { trainerSightTiles } from '../world/trainerSight';
@@ -27,6 +28,10 @@ import {
   STANDING_BANKS_PER_PRESSURE,
   standingBoard,
   standingBoardSeed,
+  JOB_WALK_ALLOWANCE,
+  jobsForMap,
+  jobsThatFitFirst,
+  noJobChoice,
   standingJobWalk,
   standingOffers,
   DISPATCH_MOST_WALK,
@@ -669,6 +674,34 @@ describe('how far a standing job is walked', () => {
         const farthest = Math.max(...contract.markers.map(({ position }) => steps[position.y][position.x]));
         expect(walk!, contract.id).toBeGreaterThanOrEqual(farthest);
       }
+    }
+  });
+
+  it('offers a job that fits the raid first, and keeps the board order within each', () => {
+    // A newcomer's first job was a LINE SURVEY needing 5:54 of a 5:00 raid,
+    // with a SEALED DISPATCH needing 2:58 one press away (the veteran hunt).
+    const ms = (walk: number): number => walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE;
+    const pairs = [NEAR_JOBS, NEAR_JOBS + 1, NEAR_JOBS + 2, NEAR_JOBS + 3].flatMap((banked) => {
+      const progress = progressWith({ standingContractsBanked: banked });
+      return deployableMapIds(progress).flatMap((mapId) => {
+        const jobs = jobsForMap(mapId, progress);
+        const landing = frontDoorFor(mapId)?.position;
+        const walks = landing ? jobs.map((job) => standingJobWalk(job, landing, progress)) : [];
+        return landing && jobs.length === 2 && walks[0] !== undefined && walks[1] !== undefined && walks[0] !== walks[1]
+          ? [{ jobs, landing, progress, walks: [walks[0], walks[1]] }]
+          : [];
+      });
+    });
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const { jobs, landing, progress, walks } of pairs.slice(0, 6)) {
+      const between = (ms(walks[0]) + ms(walks[1])) / 2;
+      const fitting = walks[0] < walks[1] ? jobs[0] : jobs[1];
+      expect(jobsThatFitFirst(jobs, landing, progress, between)[0]).toBe(fitting);
+      // Both fit, or neither: the board's own order.
+      expect(jobsThatFitFirst(jobs, landing, progress, ms(Math.max(...walks)))).toEqual(jobs);
+      expect(jobsThatFitFirst(jobs, landing, progress, 0)).toEqual(jobs);
+      // Turning the job down is the same choice whichever is offered first.
+      expect(noJobChoice(jobsThatFitFirst(jobs, landing, progress, between))).toBe(noJobChoice(jobs));
     }
   });
 

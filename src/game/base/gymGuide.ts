@@ -1,10 +1,11 @@
 import { buildContractBoard } from '../hub/contractBoard';
 import type { ErrandProgress } from '../hub/errands';
-import { boardContracts, standingJobFits } from '../objectives/standingBoard';
+import { boardContracts, secondStandingJob, standingJobFits } from '../objectives/standingBoard';
 import { RAID_DURATION_MS } from '../run/raidClock';
 import { FIRST_WORDS, hasHeard, type FirstWordsId } from '../hub/firstWords';
 import { honoursWorn, type HonourId } from '../look/gymHonours';
 import type { StandingBoardProgress } from '../objectives/standingBoard';
+import type { RaidContract } from '../objectives/contracts';
 import { nextGym } from '../world/valeQuarters';
 
 /**
@@ -40,11 +41,19 @@ export function gymGuideLines(
   const board = buildContractBoard(told);
   // A job he names is one a raid can do: he named LINE SURVEY while the rim
   // said it needed 6:39 of a 5:00 clock (the harbour critic tour, 26 Nov 2026).
+  // And the board's second job is a job too: he said nothing fitted while
+  // the rim had a SEALED DISPATCH that needed 2:58 (the veteran hunt, 2 Dec 2026).
   const contracts = boardContracts(told);
-  const job = board.rows.find((row) => {
-    const contract = contracts.find((each) => each.id === row.contractId);
-    return !contract || standingJobFits(contract, told, RAID_DURATION_MS);
-  });
+  const job = board.rows
+    .flatMap((row): readonly { readonly name: string; readonly reward: string; readonly contract?: RaidContract }[] => {
+      const contract = contracts.find((each) => each.id === row.contractId);
+      const second = contract && secondStandingJob(contract, told);
+      return [
+        { name: row.name, reward: row.reward, contract },
+        ...(second ? [{ name: second.name, reward: second.reward.summary, contract: second }] : []),
+      ];
+    })
+    .find(({ contract }) => !contract || standingJobFits(contract, told, RAID_DURATION_MS));
   const greeting = explains || noticed ? '' : 'Yo, champ! ';
   // One line, the job and its pay: he read out the board, every favour in
   // hand and the gym, seventeen boxes before his question (the critic tour).
@@ -52,7 +61,9 @@ export function gymGuideLines(
   const work = job
     ? [`${greeting}Today's job: ${job.name.toUpperCase()}. It pays ${job.reward.replace(/[.!?]$/, '')}.`]
     : [`${greeting}Nothing on the board fits one raid today. Raid for what the vale holds!`];
-  return [...(noticed ? FIRST_WORDS[noticed].lines : []), ...(explains ? FIRST_WORDS.stakes.lines : []), ...work, ...gymAdvice(told)];
+  // The gym waits for a talk with no news in it: news, the job and the gym
+  // made ten boxes (the veteran hunt, 2 Dec 2026).
+  return [...(noticed ? FIRST_WORDS[noticed].lines : []), ...(explains ? FIRST_WORDS.stakes.lines : []), ...work, ...(noticed || explains ? [] : gymAdvice(told))];
 }
 
 /**
@@ -93,8 +104,9 @@ function raidsGoneOn(progress: { readonly raidRecord?: Readonly<Record<string, {
 }
 
 /**
- * The next gym and the types that do well there, in FireRed's Gym Guide's own
- * manner - the facts, never the answer - once a raid has been gone on (a first
+ * The next gym and one thing that does well there, a different one each raid,
+ * in FireRed's Gym Guide's own manner - the facts, never the answer - once a
+ * raid has been gone on (a first
  * raid has nothing on its way that the fall does not need, `hub/firstRaid.ts`).
  * Once the leader has been met, he says they will spar in the hall for nothing
  * - THE RAID ARENA's, by name: "the hall" alone sent a
@@ -112,12 +124,14 @@ export function gymAdvice(progress: {
     return [];
   }
   const met = progress.gymsMet?.includes(gym.bossId) ?? false;
-  return [
-    ...gym.advice,
-    met
-      ? // "Practise", the word the far floor's question uses: three words for one free fight read as three things (the critic tour).
-        `You've met ${gym.leader.toUpperCase()}. Practise for free in THE RAID ARENA's hall!`
-      : `Meet ${gym.leader.toUpperCase()} once, then practise for free in THE RAID ARENA's hall.`,
-  ];
+  const [where, ...tips] = gym.advice;
+  const practise = met
+    ? // "Practise", the word the far floor's question uses: three words for one free fight read as three things (the critic tour).
+      `You've met ${gym.leader.toUpperCase()}. Practise for free in THE RAID ARENA's hall!`
+    : `Meet ${gym.leader.toUpperCase()} once, then practise for free in THE RAID ARENA's hall.`;
+  // The gym and one tip, a different one each raid: all of them at once was
+  // five boxes of a ten-box talk (the veteran hunt, 2 Dec 2026).
+  const rotation = [...tips, practise];
+  return where === undefined ? [practise] : [where, rotation[(raids - 1) % rotation.length]];
 }
 

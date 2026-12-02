@@ -193,7 +193,7 @@ import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
 import { isFirstRaid } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
-import { JOB_WALK_ALLOWANCE, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
+import { JOB_WALK_ALLOWANCE, jobsThatFitFirst, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { joyRailLine } from '../hub/centerCounter';
 import { DAY_CARE_LEAST_RAID_MS, dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
@@ -688,9 +688,17 @@ export class HubScene extends Phaser.Scene {
     return jobChoice(this.jobsAt(insertionId), this.jobPick);
   }
 
-  /** The jobs a raid inserting here may carry (`jobsForMap`), none on a first raid. */
+  /**
+   * The jobs a raid inserting here may carry (`jobsForMap`), none on a first
+   * raid, with one that fits this raid from this landing offered first
+   * (`jobsThatFitFirst`).
+   */
   private jobsAt(insertionId: RunInsertionId): readonly RaidContract[] {
-    return isFirstRaid(this.savedGame.raidProgress) ? [] : jobsForMap(requireInsertion(insertionId).mapId, this.savedGame.raidProgress);
+    if (isFirstRaid(this.savedGame.raidProgress)) {
+      return [];
+    }
+    const landing = requireInsertion(insertionId);
+    return jobsThatFitFirst(jobsForMap(landing.mapId, this.savedGame.raidProgress), landing.position, this.savedGame.raidProgress, this.raidClockMs);
   }
 
   /**
