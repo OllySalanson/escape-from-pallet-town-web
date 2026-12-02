@@ -179,9 +179,11 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
       where: banked === 0 ? 'Pick it at the RAID ARENA before you jump' : 'On the rail at the RAID ARENA',
     };
   }
+  // Said as the thing to do: "you can land there next time" was read as a
+  // promise by a player who never stood on it (the veteran hunt, 2 Dec 2026).
   const landing = landingToWalkTo(progress);
   if (landing) {
-    return { heading: 'NEW LANDING', name: landing.label.toUpperCase(), where: 'Walk to it on a raid, and you can land there next time' };
+    return { heading: 'NEW LANDING', name: landing.label.toUpperCase(), where: 'Stand on its mark in a raid to land there' };
   }
   const gym = nextGym(progress.defeatedBosses);
   if (gym) {

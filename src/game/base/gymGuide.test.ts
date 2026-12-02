@@ -7,6 +7,8 @@ import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import { GYM_HONOURS } from '../look/gymHonours';
 import { gymAdvice, gymGuideHasStakesNews, gymGuideHonourNews, gymGuideLines, HONOUR_NOTICED } from './gymGuide';
 import { KOGA_BOSS_ID, MISTY_BOSS_ID, VALE_QUARTERS } from '../world/valeQuarters';
+import { boardContracts, secondStandingJob, standingJobFits } from '../objectives/standingBoard';
+import { RAID_DURATION_MS } from '../run/raidClock';
 
 /** A save with a raid behind it: the board has nothing for anybody yet to go on one. */
 const BEEN_OUT = { ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
@@ -49,9 +51,26 @@ describe("the Gym Guide's word on the day's work", () => {
     const [job] = buildContractBoard(TOLD).rows;
     expect(lines[stakes.length]).toMatch(/^Today's job: [A-Z' ]+\. It pays |^Nothing on the board fits one raid today/);
     void job;
+    // And nothing after it: the gym waits for the next talk (ten boxes, the veteran hunt).
+    expect(lines).toHaveLength(stakes.length + 1);
     expect(gymGuideLines(TOLD).join(' ')).not.toContain(stakes[0]);
     for (const line of stakes) {
       expect(line.length, line).toBeLessThanOrEqual(68);
+    }
+  });
+
+  it("names the board's second job when its first will not fit one raid (the veteran hunt: \"nothing fits\" beside a 2:58 job)", () => {
+    retireMapsForTests(RETIRED_MAPS);
+    const cases = Array.from({ length: 60 }, (_, banked) => ({ ...TOLD, standingContractsBanked: banked })).flatMap((progress) => {
+      const [main] = boardContracts(progress);
+      const second = main && secondStandingJob(main, progress);
+      return main && second && !standingJobFits(main, progress, RAID_DURATION_MS) && standingJobFits(second, progress, RAID_DURATION_MS)
+        ? [{ progress, second }]
+        : [];
+    });
+    expect(cases.length).toBeGreaterThan(0);
+    for (const { progress, second } of cases.slice(0, 3)) {
+      expect(gymGuideLines(progress)[0]).toContain(`Today's job: ${second.name.toUpperCase()}.`);
     }
   });
 
@@ -67,25 +86,38 @@ describe("the Gym Guide's word on the next gym", () => {
     expect(gymAdvice(DEFAULT_RAID_PROGRESS)).toEqual([]);
   });
 
-  it('names the next gym and what does well there, then says the leader spars once met', () => {
+  /** What he says of the next gym over this many raids, one talk after each. */
+  const overRaids = (count: number, progress: Partial<typeof BEEN_OUT> & { readonly gymsMet?: readonly string[] } = {}): readonly (readonly string[])[] =>
+    Array.from({ length: count }, (_, index) =>
+      gymAdvice({ ...BEEN_OUT, ...progress, raidRecord: { 'greystone-vale': { deployed: index + 1 } } }),
+    );
+
+  it('names the next gym and one thing that does well there, a different one each raid, and that the leader spars once met', () => {
     const coast = VALE_QUARTERS.find((quarter) => quarter.gym?.bossId === MISTY_BOSS_ID)!.gym!;
-    const unmet = gymAdvice(BEEN_OUT);
-    expect(unmet.slice(0, coast.advice.length)).toEqual(coast.advice);
-    expect(unmet.at(-1)).toContain('Meet MISTY once');
-    expect(gymAdvice({ ...BEEN_OUT, gymsMet: [MISTY_BOSS_ID] }).at(-1)).toContain("You've met MISTY");
-    expect(gymGuideLines({ ...BEEN_OUT, gymsMet: [MISTY_BOSS_ID] })).toContain(coast.advice[0]);
+    const talks = overRaids(coast.advice.length);
+    // Two boxes a talk: the gym, then one tip (ten boxes, the veteran hunt).
+    for (const talk of talks) {
+      expect(talk).toHaveLength(2);
+      expect(talk[0]).toBe(coast.advice[0]);
+    }
+    const tips = talks.map((talk) => talk[1]);
+    expect(new Set(tips)).toEqual(new Set([...coast.advice.slice(1), tips.find((tip) => tip.includes('Meet MISTY once'))]));
+    expect(tips.some((tip) => tip.includes('Meet MISTY once'))).toBe(true);
+    expect(overRaids(coast.advice.length, { gymsMet: [MISTY_BOSS_ID] }).some((talk) => talk[1].includes("You've met MISTY"))).toBe(true);
+    expect(gymGuideLines({ ...TOLD, gymsMet: [MISTY_BOSS_ID] })).toContain(coast.advice[0]);
     // A box a line: every line fits the box's two rows.
-    for (const line of [...unmet, ...gymAdvice({ ...BEEN_OUT, gymsMet: [MISTY_BOSS_ID] })]) {
+    for (const line of [...talks.flat(), ...overRaids(coast.advice.length, { gymsMet: [MISTY_BOSS_ID] }).flat()]) {
       expect(line.length, line).toBeLessThanOrEqual(68);
     }
   });
 
   it('names Koga next once Misty is beaten, in lines that fit the box', () => {
     const marsh = VALE_QUARTERS.find((quarter) => quarter.gym?.bossId === KOGA_BOSS_ID)!.gym!;
-    const next = gymAdvice({ ...BEEN_OUT, defeatedBosses: [MISTY_BOSS_ID] });
-    expect(next.slice(0, marsh.advice.length)).toEqual(marsh.advice);
-    expect(next.at(-1)).toContain('Meet KOGA once');
-    for (const line of [...next, ...gymAdvice({ ...BEEN_OUT, defeatedBosses: [MISTY_BOSS_ID], gymsMet: [KOGA_BOSS_ID] })]) {
+    const talks = overRaids(marsh.advice.length, { defeatedBosses: [MISTY_BOSS_ID] });
+    expect(talks.every((talk) => talk[0] === marsh.advice[0])).toBe(true);
+    expect(new Set(talks.map((talk) => talk[1]))).toEqual(new Set([...marsh.advice.slice(1), talks.map((talk) => talk[1]).find((tip) => tip.includes('Meet KOGA once'))]));
+    expect(talks.some((talk) => talk[1].includes('Meet KOGA once'))).toBe(true);
+    for (const line of [...talks.flat(), ...overRaids(marsh.advice.length, { defeatedBosses: [MISTY_BOSS_ID], gymsMet: [KOGA_BOSS_ID] }).flat()]) {
       expect(line.length, line).toBeLessThanOrEqual(68);
     }
   });
