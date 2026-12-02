@@ -18,12 +18,12 @@ describe("Oak's first words", () => {
   it('greet the player by the name they have just given (playtest 47)', () => {
     const lines = spokenLines(FIRST_WORDS.lab, 'ROWAN');
 
-    expect(lines[0]).toBe(`Ah, ROWAN, there you are! ${FIRST_WORDS.lab.lines[0]}`);
-    expect(lines.slice(1)).toEqual(FIRST_WORDS.lab.lines.slice(1));
+    expect(lines[0]).toBe(`OAK: "Ah, ROWAN, there you are! ${FIRST_WORDS.lab.lines[0]}"`);
+    expect(lines.slice(1)).toEqual(FIRST_WORDS.lab.lines.slice(1).map((line) => `OAK: "${line}"`));
   });
 
   it('still greet a player the game has no name for', () => {
-    expect(spokenLines(FIRST_WORDS.lab, null)[0]).toBe(`Ah, there you are! ${FIRST_WORDS.lab.lines[0]}`);
+    expect(spokenLines(FIRST_WORDS.lab, null)[0]).toBe(`OAK: "Ah, there you are! ${FIRST_WORDS.lab.lines[0]}"`);
   });
 
   it('leave words with no greeting as they are written', () => {

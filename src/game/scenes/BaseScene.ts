@@ -381,7 +381,7 @@ import { getWorldMap, worldMapName, type WorldMapId } from '../worldMap';
 import { MapScreen, chartOfMap } from '../ui/MapScreen';
 import { homeChartMap, knownOnChart } from '../world/chartKnown';
 import { pursesOn } from '../world/purses';
-import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, spokenLines, type FirstWordsId } from '../hub/firstWords';
+import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
 import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords } from '../hub/firstRaid';
 import { benchOffer, benchOfferQuestion } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
@@ -8737,7 +8737,7 @@ export class BaseScene extends Phaser.Scene {
     // a new game goes over the rail before it ever walks out to her.
     const [raid, ...over] = FIRST_WORDS.lab.lines;
     this.say([receivedLine(houseName(), species)], about, () =>
-      this.rivalTakesHisBall(rivalStarterFor(starter), () => this.say([raid, firstMissionLine(), ...over], about)),
+      this.rivalTakesHisBall(rivalStarterFor(starter), () => this.say(namedLines(FIRST_WORDS.lab, [raid, firstMissionLine(), ...over]), about)),
     );
   }
 

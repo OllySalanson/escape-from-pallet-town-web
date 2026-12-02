@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import {
+  GIVE_WAY_MS,
   IDLE_STEP_MS,
   advanceIdleFigures,
+  giveWay,
+  holdingStill,
   createIdleFigures,
   idleBeatTiles,
   idleFrames,
@@ -255,5 +258,68 @@ describe('the townsfolk the game ships', () => {
         `${mapId}: ${intervals.length} of ${intervals.length}`,
       );
     }
+  });
+});
+
+describe('a townsperson walked into', () => {
+  // Mill Square by the fountain (the fresh-phone hunt, 2 Dec 2026, finding 3):
+  // a man on his home tile beside the player, his beat a tile north and south.
+  const man = townsperson({ position: { x: 88, y: 162 }, facing: 'up', idle: { roam: [{ x: 88, y: 161 }, { x: 88, y: 163 }], glances: ['up'], beatMs: 1900 } });
+  const standing = (): IdleFigure[] => createIdleFigures([man], () => 0.5).map((figure) => ({ ...figure, untilBeatMs: 1900 }));
+  const frames = (figures: IdleFigure[], ms: number): IdleFigure[] => {
+    let now = figures;
+    for (let at = 0; at < ms; at += 100) {
+      now = advanceIdleFigures(now, { deltaMs: 100, frozen: false, isTileFree: anywhere, random: () => 0.99 });
+    }
+    return now;
+  };
+
+  it('steps aside along their beat in a moment, rather than turning on the spot for as long as they like', () => {
+    const bumped = giveWay(standing(), { x: 88, y: 162 }, anywhere, () => 0);
+    expect(bumped[0].untilBeatMs).toBeLessThanOrEqual(GIVE_WAY_MS);
+    // random 0.99 would have been a turn on an ordinary beat: this one is a step.
+    const after = frames(bumped, GIVE_WAY_MS + IDLE_STEP_MS);
+    expect(after[0].position).not.toEqual({ x: 88, y: 162 });
+    expect(after[0].walk).toBeNull();
+  });
+
+  it('only steps to a tile that is free', () => {
+    const north = { x: 88, y: 161 };
+    const bumped = giveWay(standing(), { x: 88, y: 162 }, (tile) => tile.y !== north.y, () => 0);
+    expect(bumped[0].stepAsideTo).toEqual({ x: 88, y: 163 });
+  });
+
+  it('is left alone with nowhere of their beat to go, or when somebody else was walked into', () => {
+    expect(giveWay(standing(), { x: 88, y: 162 }, () => false, () => 0)[0]).toEqual(standing()[0]);
+    expect(giveWay(standing(), { x: 89, y: 162 }, anywhere, () => 0)[0]).toEqual(standing()[0]);
+  });
+});
+
+describe('the first raid\'s Pidgey to catch (the fresh-phone hunt, 2 Dec 2026, finding 21)', () => {
+  const pidgey = townsperson({ id: 'square-pidgey', pokemon: 'pidgey', idle: { roam: [{ x: 5, y: 4 }], beatMs: 1000 } });
+  const step = (figures: IdleFigure[]): IdleFigure[] =>
+    advanceIdleFigures(figures, { deltaMs: 100, frozen: false, isTileFree: anywhere, random: () => 0 });
+
+  it('stands where the compass points, however long the player takes to walk up', () => {
+    let figures = due(pidgey);
+    for (let frame = 0; frame < 100; frame += 1) {
+      figures = holdingStill(figures, step(figures), 'square-pidgey');
+    }
+    expect(figures[0].position).toEqual({ x: 4, y: 4 });
+    expect(figures[0].walk).toBeNull();
+  });
+
+  it('finishes a step it was already taking, so it is never left between two tiles', () => {
+    let figures = step(due(pidgey));
+    expect(figures[0].walk).not.toBeNull();
+    for (let frame = 0; frame < 20; frame += 1) {
+      figures = holdingStill(figures, step(figures), 'square-pidgey');
+    }
+    expect(figures[0].walk).toBeNull();
+  });
+
+  it('lets every other figure keep its beat', () => {
+    const figures = due(pidgey);
+    expect(holdingStill(figures, step(figures), undefined)[0].walk).not.toBeNull();
   });
 });

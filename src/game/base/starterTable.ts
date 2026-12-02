@@ -123,17 +123,25 @@ export function ballPreviewLines(species: PokemonBase): readonly string[] {
   return [typeWords(species), STARTER_NOTES[species.id], `Lv 5: ${moves}`];
 }
 
+/**
+ * Oak's voice at the rail is named, as FireRed names his "OAK: Hey! Wait!" from
+ * across Pallet Town: he stands steps away, and BLUE beside him speaks named,
+ * so a newcomer on a phone could not tell whose an unnamed line was (the
+ * fresh-phone hunt, 2 Dec 2026, finding 20).
+ */
+const oakSays = (line: string): string => `OAK: "${line}"`;
+
 /** Oak, as the player comes in. FireRed's own speech, cut to the two boxes a raid game has time for. */
 export function oakOpeningLines(playerName: string | null): readonly string[] {
-  return [`There you are${playerName ? `, ${playerName}` : ''}! Take a partner off the rail.`];
+  return [oakSays(`There you are${playerName ? `, ${playerName}` : ''}! Take a partner off the rail.`)];
 }
 
 /** Oak, spoken to before anything has been chosen. */
-export const OAK_GO_ON = 'Go on, choose! Walk up to a Poké Ball and press.';
+export const OAK_GO_ON = oakSays('Go on, choose! Walk up to a Poké Ball and press.');
 /** FireRed's own line, for anybody who heads for the door first. */
-export const OAK_DONT_GO = 'Hey! Don’t go away yet! Your partner is on the rail.';
+export const OAK_DONT_GO = oakSays('Hey! Don’t go away yet! Your partner is on the rail.');
 /** Oak at the rail once the partner is handed over, spoken to again. */
-export const OAK_OVER_YOU_GO = 'Go on, over the rail! The vale won’t wait for you.';
+export const OAK_OVER_YOU_GO = oakSays('Go on, over the rail! The vale won’t wait for you.');
 /** Oak at the rail, bringing round a team that came home with nobody standing while Joy's is under the cloud (`SaveManager.reviveWhileTheCenterIsShut`). */
 export const OAK_BROUGHT_THEM_ROUND = 'They gave it everything! Here, let me see to them... There - right as rain.';
 /** Oak at the rail once a raid has gone down, while his lab is still under the harbour's cloud (`harbourCloud.ts`). */
