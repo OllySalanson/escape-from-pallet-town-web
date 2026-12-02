@@ -8274,6 +8274,17 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   display: grid;
   min-width: 0;
 }
+/* The pack's other faces, a district each: a "+" and a row of heads. */
+:where(.pixel-ui) .rim-pack {
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+  color: var(--ink-soft);
+}
+:where(.pixel-ui) .rim-pack .px-figure {
+  --figure-scale: 1;
+  display: block;
+}
 :where(.pixel-ui) .rim-hunter-words .px-name small {
   color: var(--ink-soft);
 }

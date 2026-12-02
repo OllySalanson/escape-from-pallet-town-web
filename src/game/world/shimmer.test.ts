@@ -27,6 +27,7 @@ import {
   SHIMMER_MOST_WALK,
   SHIMMER_OFF_TRAIL,
   SHIMMER_SHINY_ODDS,
+  shimmerFor,
   shimmerSeats,
 } from './shimmer';
 
@@ -312,5 +313,32 @@ describe('the shimmering grass on Greystone Vale', () => {
     expect(night.shimmer).toBeDefined();
     const place = districtAt(VALE, night.shimmer!.position)!;
     expect(rarestOf(districtTableFor(place, true), place.encounters)?.speciesIds).toContain(night.shimmer?.speciesId);
+  });
+});
+
+describe('the patch a team is shown', () => {
+  const patch = { position: { x: 4, y: 4 }, speciesId: 'farfetchd', level: 7 };
+
+  it('is none while the strongest going down is under what is in it', () => {
+    // The fresh-player playtest's second raid: a level-5 Charmander, and a level-7 Farfetch'd beside the walk.
+    expect(shimmerFor(patch, 5)).toBeUndefined();
+    expect(shimmerFor(patch, 6)).toBeUndefined();
+  });
+
+  it('glitters once the team has grown into it, and for a raid with no team to measure', () => {
+    expect(shimmerFor(patch, 7)).toBe(patch);
+    expect(shimmerFor(patch, 30)).toBe(patch);
+    expect(shimmerFor(patch, undefined)).toBe(patch);
+    expect(shimmerFor(undefined, 30)).toBeUndefined();
+  });
+
+  it('moves nothing else the raid lays: a weak team and a strong one get the same raid but for the patch', () => {
+    const insertion = runInsertions().find((each) => each.mapId === 'greystone-vale')!;
+    for (const seed of [11, 12, 13, 14, 15]) {
+      const strong = generateRunPlan(seed, undefined, insertion.id, undefined, undefined, [], { strongestLevel: 99 });
+      const weak = generateRunPlan(seed, undefined, insertion.id, undefined, undefined, [], { strongestLevel: 1 });
+      expect(weak.shimmer).toBeUndefined();
+      expect(weak.loot).toEqual(strong.loot);
+    }
   });
 });

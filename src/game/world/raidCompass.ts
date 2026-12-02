@@ -1,4 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
+import { stepCostAt, type StepCosts } from './mapStructure';
 
 /**
  * The raid's compass: one small dial in the corner under the clock, and the
@@ -75,7 +76,13 @@ export const COMPASS_LOOK_AHEAD_STEPS = 6;
  * Downhill keeps to the way it last went while that is still downhill, so a
  * walk across open ground goes in straight lines rather than a staircase.
  */
-export function aheadAlongWalk(field: readonly Int32Array[], from: GridPosition, steps = COMPASS_LOOK_AHEAD_STEPS): GridPosition {
+export function aheadAlongWalk(
+  field: readonly Int32Array[],
+  from: GridPosition,
+  steps = COMPASS_LOOK_AHEAD_STEPS,
+  /** What the field was grown over (`routeDistances`): a step goes onto the neighbour its own cost below. */
+  costs?: StepCosts,
+): GridPosition {
   const at = (tile: GridPosition): number => field[tile.y]?.[tile.x] ?? -1;
   let here = from;
   let heading: GridPosition | null = null;
@@ -87,7 +94,11 @@ export function aheadAlongWalk(field: readonly Int32Array[], from: GridPosition,
     const ways: readonly GridPosition[] = heading
       ? [heading, { x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]
       : [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
-    const way = ways.find((option) => at({ x: here.x + option.x, y: here.y + option.y }) === distance - 1);
+    const way = ways.find((option) => {
+      const x = here.x + option.x;
+      const y = here.y + option.y;
+      return at({ x, y }) === distance - stepCostAt(costs, x, y);
+    });
     if (!way) {
       // The walk goes on through a door or over a ledge here: this is as far as the field says.
       break;

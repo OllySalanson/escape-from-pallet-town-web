@@ -42,7 +42,8 @@ import type { WorldMapDefinition, WorldMapId } from '../worldMap';
  *
  * Laid on a stream of its own (`SHIMMER_STREAM` in `runGeneration.ts`), so no
  * other roll of any raid moves; never on a new save's first raid, whose first
- * five minutes are spoken for (`hub/firstRaid.ts`).
+ * five minutes are spoken for (`hub/firstRaid.ts`), and never shown to a team
+ * whose strongest is under what is in it (`shimmerFor`).
  */
 
 /** The maps a raid shimmers on. A retired map coming back is a row here; a player's map has no stake to lay it by. */
@@ -260,6 +261,24 @@ export function layShimmer(
     }
   }
   return undefined;
+}
+
+/**
+ * The patch a team is shown: none while the strongest Pokemon going down is
+ * under the level of what is in it. What glitters is the rarest thing in its
+ * place and a level over anything else there, and measured over the engine it
+ * beats a starter a level or two under it nearly every time - a level-7
+ * Farfetch'd took a level-5 Charmander 49 times in 50 - so a new team was
+ * being shown a fight it could only lose, beside the walk it was sent along,
+ * on its second raid (fresh-player playtest, 2 Dec 2026). The patch is still
+ * laid, so nothing else of the raid moves; it glitters once the team has
+ * grown into it. `strongestLevel` absent is a raid with no team to measure.
+ */
+export function shimmerFor(shimmer: Shimmer | undefined, strongestLevel: number | undefined): Shimmer | undefined {
+  if (!shimmer || (strongestLevel !== undefined && strongestLevel < shimmer.level)) {
+    return undefined;
+  }
+  return shimmer;
 }
 
 /**

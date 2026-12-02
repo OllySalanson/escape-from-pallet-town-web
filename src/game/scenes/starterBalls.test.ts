@@ -29,6 +29,7 @@ import {
   OAK_DONT_GO,
   OAK_GO_ON,
   OAK_OVER_YOU_GO,
+  OAK_SEE_JOY,
   OAK_THAT_CAN_WAIT,
   OAK_WAITS_FOR_HIS_LAB,
   oakOpeningLines,
@@ -161,6 +162,10 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     const read = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines ?? [];
     expect(read[0]).toBe(OAK_WAITS_FOR_HIS_LAB);
     expect(read.slice(1)).toEqual(boardLines(raided));
+    // Everybody fainted: Joy, before any errand (fresh-player playtest, 2 Dec 2026).
+    for (const stored of raided.stash.listPokemon()) stored.pokemon.currentHp = 0;
+    expect(buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([OAK_SEE_JOY]);
+    for (const stored of raided.stash.listPokemon()) stored.pokemon.currentHp = stored.pokemon.maxHp;
     // While a mission is open he reminds them of it instead, in one line (the
     // captain, 1 Dec 2026: "my mind wandered and I've forgotten what to do").
     const given = { ...game, raidProgress: { ...game.raidProgress, errands: withErrandAsked(undefined, 'medicine-bag') } };

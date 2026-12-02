@@ -4,7 +4,7 @@ import type { SeededRng } from '../run/rng';
 import type { WorldMapDefinition, WorldMapId } from '../worldMap';
 import type { WorldLoot } from './loot';
 import { guardedTiles } from './guards';
-import { stepDistances } from './mapStructure';
+import { stepCostAt, stepDistances, type StepCosts } from './mapStructure';
 import { trainerSightTiles, type TrainerWatch } from './trainerSight';
 
 /**
@@ -304,6 +304,8 @@ export function aheadOnWalk(
   target: GridPosition,
   links?: GridLinks,
   facing?: Direction,
+  /** What the field was grown over (`routeDistances`): a step goes onto the neighbour its own cost below. */
+  costs?: StepCosts,
 ): GridPosition {
   const walkAt = (x: number, y: number): number => field[y]?.[x] ?? -1;
   if (walkAt(from.x, from.y) < 0) {
@@ -316,7 +318,7 @@ export function aheadOnWalk(
     let y = at.y;
     while (length < WAY_AHEAD_STEPS) {
       const next = walkAt(x + dx, y + dy);
-      if (next < 0 || next !== walkAt(x, y) - 1) {
+      if (next < 0 || next !== walkAt(x, y) - stepCostAt(costs, x + dx, y + dy)) {
         break;
       }
       x += dx;
@@ -328,7 +330,7 @@ export function aheadOnWalk(
   const runs = WAY_STEPS.map((step) => ({ ...step, length: runFrom(from, step.dx, step.dy) })).filter((run) => run.length > 0);
   if (runs.length === 0) {
     const width = field[0]?.length ?? 0;
-    return (links ? doorwayOnWalk(field, links, width, from, walkAt(from.x, from.y)) : undefined) ?? from;
+    return (links ? doorwayOnWalk(field, links, width, from, walkAt(from.x, from.y), costs) : undefined) ?? from;
   }
   const chosen =
     runs.find((run) => run.direction === facing) ??
@@ -343,11 +345,12 @@ function doorwayOnWalk(
   width: number,
   at: GridPosition,
   walk: number,
+  costs?: StepCosts,
 ): GridPosition | undefined {
   const here = at.y * width + at.x;
   for (let direction = 0; direction < STEP_DIRECTIONS.length; direction += 1) {
     const to = links.get(linkKey(here, direction));
-    if (to !== undefined && field[Math.floor(to / width)]?.[to % width] === walk - 1) {
+    if (to !== undefined && field[Math.floor(to / width)]?.[to % width] === walk - stepCostAt(costs, to % width, Math.floor(to / width))) {
       return nextTileFromDirection(at, STEP_DIRECTIONS[direction]);
     }
   }

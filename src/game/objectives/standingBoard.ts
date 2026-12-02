@@ -1001,7 +1001,10 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         "They're spread out, so it's the long way round.",
         'Any exit banks it, once all of them are read.',
       ],
-      deploymentBriefing: `OAK: Find the ${SURVEY_STAKES} stakes and read them: ${regions(ground.map, stakes)}.`,
+      // Said where the player lands, so it says the compass rather than a part of
+      // the map: "in the west of the map" beside a needle pointing SOUTH was a
+      // newcomer told two ways at once (fresh-player playtest, 2 Dec 2026).
+      deploymentBriefing: `OAK: Find the ${SURVEY_STAKES} survey stakes and read them${roomsOf(ground.map, stakes)}. The compass points to the nearest.`,
     };
   },
 
@@ -1049,7 +1052,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         `Only ${exit.label} banks it, and that is ${exitWalk} steps from the case. ${nearest.label} is ${nearestWalk}.`,
         `${nearest.label} will still take you home. It will not take the case.`,
       ],
-      deploymentBriefing: `OAK: A sealed case is lost in ${regions(ground.map, [position])}. Only ${exit.label} gets it home!`,
+      deploymentBriefing: `OAK: The compass points to the dispatch case${roomsOf(ground.map, [position])}. Only ${exit.label} gets it home!`,
     };
   },
 
@@ -1083,7 +1086,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         `The cache is in ${regions(ground.map, [position])} - and whatever you spend getting there, you cannot spend those.`,
         'Any exit banks it, once the drop is made.',
       ],
-      deploymentBriefing: `OAK: Take ${asked} to the cache in ${regions(ground.map, [position])}.`,
+      deploymentBriefing: `OAK: Take ${asked} to the outpost cache${roomsOf(ground.map, [position])}. The compass points to it.`,
     };
   },
 
@@ -1337,6 +1340,16 @@ function regions(map: WorldMapDefinition, tiles: readonly GridPosition[]): strin
 function roomLine(map: WorldMapDefinition, tile: GridPosition): string {
   const place = insidePlace(map, tile);
   return place ? `\n${place.toUpperCase()}` : '';
+}
+
+/**
+ * ", in THE OLD MILL" for stops indoors, and nothing for stops outdoors: a room
+ * is where a thing is in a way the compass cannot say, and a part of the map is
+ * not (`deploymentBriefing`).
+ */
+function roomsOf(map: WorldMapDefinition, tiles: readonly GridPosition[]): string {
+  const rooms = [...new Set(tiles.map((tile) => insidePlace(map, tile)).filter((room) => room !== undefined))];
+  return rooms.length > 0 ? `, in ${rooms.join(' and ')}` : '';
 }
 
 /** The name of the room a tile is in, or undefined outdoors. */

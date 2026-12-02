@@ -267,13 +267,16 @@ export function rimPackTile(options: {
   return tile('risk', 'A wipe takes', `<div class="rim-line">${risked}</div>${kept}`, options.help, options.risked.length + options.lostPokemon.length > 0 ? 'is-risk' : 'is-safe');
 }
 
+/** How much of each of the pack's other faces the hunters tile draws: the head and shoulders. */
+const RIM_FACE_ROWS = 13;
+
 /**
  * Their lead's level beside your best's, in two halves that each stay whole:
  * on a phone the line ran past the tile's edge and "YOURS Lv 5" lost its 5
  * (the fresh-phone hunt, 2 Dec 2026, finding 12), so YOURS drops under.
  */
-function leadFact(lead: { readonly theirs: number; readonly yours: number }, warning: boolean): string {
-  return `<span class="rim-fact${warning ? ' px-warning' : ''}"><span class="rim-half"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(lead.theirs)}</b> ·</span> <span class="rim-half">YOURS <span class="px-level">${levelText(lead.yours)}</span></span></span>`;
+function leadFact(lead: { readonly theirs: number; readonly yours: number }, warning: boolean, latest = ''): string {
+  return `<span class="rim-fact${warning ? ' px-warning' : ''}"><span class="rim-half"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(lead.theirs)}${latest}</b> ·</span> <span class="rim-half">YOURS <span class="px-level">${levelText(lead.yours)}</span></span></span>`;
 }
 
 /**
@@ -291,8 +294,10 @@ export function rimHunterTile(options: {
   readonly rungs: number;
   /** How many Pokémon they bring. */
   readonly count?: number;
-  /** Their lead's level, and your best's. */
-  readonly lead?: { readonly theirs: number; readonly yours: number };
+  /** Their lead's level, and your best's; `latest` is their lead's level on the last rung before 0:00. */
+  readonly lead?: { readonly theirs: number; readonly yours: number; readonly latest?: number };
+  /** The pack's other faces, a district each (`packFacesOn`): drawn as a row of faces beside the first. */
+  readonly others?: readonly { readonly name: string; readonly design: CharacterDesignId }[];
   /** Seconds sooner a job brings it, said when it is any. */
   readonly soonerSeconds: number;
   /** GIOVANNI, the one hard hunter, when he keeps a district beside the landing: drawn under the pack. */
@@ -308,9 +313,17 @@ export function rimHunterTile(options: {
     options.count === undefined
       ? ''
       : `<span class="rim-balls" role="img" aria-label="${options.count} Pokémon">${Array.from({ length: options.count }, () => '<span class="rim-ball"></span>').join('')}</span>`;
+  // From the level they open on to the one they reach by the end: a hunter met
+  // late is stronger than the card's first number, and the card says so.
+  const latest = options.lead?.latest !== undefined && options.lead.latest > options.lead.theirs ? `-${options.lead.latest}` : '';
   const lead = options.lead
-    ? leadFact(options.lead, options.lead.theirs >= options.lead.yours)
+    ? leadFact(options.lead, Math.max(options.lead.theirs, options.lead.latest ?? 0) >= options.lead.yours, latest)
     : '';
+  // One face a district: who else is out, drawn rather than counted.
+  const others =
+    options.pack && options.others && options.others.length > 0
+      ? `<span class="rim-pack" role="img" aria-label="and ${options.others.map((other) => other.name).join(', ')}">+${options.others.map((other) => pixelFigure(other.design, other.name, RIM_FACE_ROWS)).join('')}</span>`
+      : '';
   const sooner = options.soonerSeconds > 0 ? `<span class="rim-fact px-warning">COMES ${options.soonerSeconds}S SOONER</span>` : '';
   // GIOVANNI under the pack, in the warning colour: his lead is above yours, and the tile says so before the raid.
   const hard = options.hard
@@ -323,7 +336,7 @@ export function rimHunterTile(options: {
   return tile(
     'hunters',
     `${options.pack ? 'Hunters' : 'Hunter'}<span class="rim-pips" role="img" aria-label="danger ${options.rung} of ${options.rungs}">${pips}</span>`,
-    `<div class="rim-hunter">${pixelFigure(options.design, options.name)}<div class="rim-hunter-words"><span><strong class="px-name">${options.name}</strong> ${brings}${options.pack ? '<small class="rim-wide"> +1 PER DISTRICT</small>' : ''}</span><span class="rim-facts">${lead}</span>${sooner}</div></div>${hard}`,
+    `<div class="rim-hunter">${pixelFigure(options.design, options.name)}<div class="rim-hunter-words"><span><strong class="px-name">${options.name}</strong> ${brings}</span><span class="rim-facts">${lead}</span>${others}${sooner}</div></div>${hard}`,
     options.help,
     options.rung > 1 || options.hard ? 'is-risk' : '',
   );

@@ -322,9 +322,15 @@ export function pixelXpBar(fill: number, label: string): string {
  * layout has to guess at. The crop is read off the registry, so a design with a
  * taller hat needs nothing written here.
  */
-export function pixelFigure(design: CharacterDesignId, name: string): string {
+export function pixelFigure(
+  design: CharacterDesignId,
+  name: string,
+  /** Only this many rows from the top of the head: a face, where a row of people must fit beside words. */
+  rows?: number,
+): string {
   const top = Math.max(0, getCharacterDesign(design).headPixelY - 1);
-  const height = CHARACTER_FEET_PIXEL_Y + 2 - top;
+  const whole = CHARACTER_FEET_PIXEL_Y + 2 - top;
+  const height = rows === undefined ? whole : Math.min(whole, rows);
   // The sheet is the element's own background rather than an `<img>` inside it:
   // a child four times the width of its clipping box is a box, and every audit
   // that asks "is anything drawn outside this screen?" answers yes on the card

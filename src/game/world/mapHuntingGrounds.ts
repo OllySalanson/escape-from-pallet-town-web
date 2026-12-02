@@ -1,6 +1,8 @@
 import { extractionPointsOn } from './extractionPoints';
 import { districtsForMap } from './districts';
-import { huntingGrounds, type HunterGround } from './hunterPack';
+import { huntingGrounds, rivalsForGrounds, type HunterGround } from './hunterPack';
+import type { HunterRivalId } from './hunters';
+import type { GridPosition } from '../movement/gridMovement';
 import { trainersOn } from './mapTrainers';
 import { idleBeatTiles } from './npcIdle';
 import { entitiesForMap } from './npcs';
@@ -35,4 +37,28 @@ export function huntingGroundsOn(map: WorldMapDefinition): readonly HunterGround
       ...trainersOn(map.id).map((trainer) => trainer.position),
     ],
   });
+}
+
+const groundsKnown = new WeakMap<WorldMapDefinition, readonly HunterGround[]>();
+
+/**
+ * Every ordinary face of the pack a raid alone meets on `map`, landing at
+ * `landing`: the raid's own rival first (it keeps the landing's patch), then
+ * the others in the order their patches come (`rivalsForGrounds`). The final
+ * check draws them all, because the rim said one name and "+1 PER DISTRICT",
+ * and a new friend met another hunter at another level and could not have
+ * known (fresh-player playtest, 2 Dec 2026). GIOVANNI is left out: the card
+ * draws him on his own line.
+ */
+export function packFacesOn(
+  map: WorldMapDefinition,
+  raidRival: HunterRivalId,
+  landing: GridPosition,
+): readonly HunterRivalId[] {
+  let grounds = groundsKnown.get(map);
+  if (!grounds) {
+    grounds = huntingGroundsOn(map);
+    groundsKnown.set(map, grounds);
+  }
+  return [...new Set([raidRival, ...rivalsForGrounds(grounds, raidRival, landing)])];
 }
