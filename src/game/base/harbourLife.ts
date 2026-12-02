@@ -3,6 +3,7 @@ import type { CastCharacterDesignId } from '../world/characterDesigns';
 import type { NpcIdle } from '../world/npcIdle';
 import type { WindowLight } from './homeClock';
 import { HARBOUR_POKEMON_ART } from './generated/harbourPokemonArt';
+import { BEFORE_ANY_RAID } from './gymGuide';
 import { anglerLines } from './harbourFishing';
 import { spyglassLines } from './spyglass';
 import { seagallopLines } from './seagallopLog';
@@ -158,13 +159,10 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     position: at(23, 18),
     facing: 'right',
     idle: { roam: [at(23, 19)], glances: ['down', 'up'], beatMs: 4700 },
-    // Spoken to, he says the day's work: the board's job and the favours in
-    // hand (`gymGuide.ts`). These are his words with nothing to report.
-    lines: [
-      'Yo! Champ in the making!',
-      'Every raid starts through that door. Pack Potions. Then pack more Potions.',
-      'And watch the telly in your house: it says who\'s hunting tonight.',
-    ],
+    // Spoken to, he has a word on the raid just had, read off the raid
+    // (`gymGuide.ts`), and turns to watch the player go by until he has had it.
+    // This is his word before there has been one.
+    lines: [BEFORE_ANY_RAID],
   },
   {
     id: 'ss-anne-captain',

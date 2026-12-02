@@ -16,8 +16,10 @@ const FRAME_MS = 100;
 /** How long a doorway takes to open onto its room, in game time. */
 const ROOM_ARRIVES_MS = 300;
 
-function pausedBase({ pressesAStep = 1 } = {}) {
+function pausedBase({ pressesAStep = 1, linesOnArriving = 0 } = {}) {
   const clock = { ms: 0 };
+  // Somebody talking as the player arrives, a box at a time, which only SPACE moves on.
+  let linesLeft = linesOnArriving;
   // On a loaded machine a press can take many tries to become a step: only every `pressesAStep`-th arrow is taken.
   let arrows = 0;
   let pending = null;
@@ -31,6 +33,11 @@ function pausedBase({ pressesAStep = 1 } = {}) {
     leaving: false,
     room: null,
     currentTile: { x: 2, y: 3 },
+    dialogBox: {
+      get visible() {
+        return linesLeft > 0;
+      },
+    },
     doors: [{ id: 'boutique', tiles: [{ x: 2, y: 1 }] }],
     // A yard five tiles square with a wall along the top but for the door.
     collision: Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => y === 0 || (y === 1 && x !== 2))),
@@ -52,6 +59,14 @@ function pausedBase({ pressesAStep = 1 } = {}) {
     const key = pending;
     pending = null;
     if (!key || base.leaving) {
+      return;
+    }
+    if (key === 'Space' && linesLeft > 0) {
+      linesLeft -= 1;
+      return;
+    }
+    // Nobody walks off while being talked to.
+    if (linesLeft > 0) {
       return;
     }
     if (key === 'Space') {
@@ -127,6 +142,16 @@ describe('walking into the base under a paused loop', () => {
     const { game, page, press, until, wait } = pausedBase({ pressesAStep: 90 });
     globalThis.window.__escapeFromPalletTownGame__ = game;
     // Two steps to the door at ninety presses a step: 180 presses, past the 120 it used to be allowed.
+    await walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 0 });
+    expect(game.scene.getScenes(true).map((s) => s.scene.key)).toEqual(['hub']);
+  });
+
+  // 2 Dec 2026: home from a new save's first raid, BLUE reads the raid the pit
+  // has just played back, and the walk on to Oak's Lab stood under his words
+  // pressing arrows until it gave up, so `raid.mjs` failed on every new save.
+  it('reads through what is said as the player arrives, then walks on', async () => {
+    const { game, page, press, until, wait } = pausedBase({ linesOnArriving: 3 });
+    globalThis.window.__escapeFromPalletTownGame__ = game;
     await walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 0 });
     expect(game.scene.getScenes(true).map((s) => s.scene.key)).toEqual(['hub']);
   });

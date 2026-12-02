@@ -22,6 +22,8 @@ figure looked.
   class ball.
 - `gym-guide-mark.png`, `gym-guide-notices.png` - home in a new honour, the Gym Guide wears
   the harbour's "!" and notices it when spoken to. Before, he only ever said the day's work.
+  Since 2 Dec 2026 he wears no "!" and turns to watch the player go by instead
+  (`docs/screens/door-man/`), and `gymHonours.mjs` takes `01a-gym-guide-watching.png`.
 - `result-card.png` - the card a gym's badge opens on: the player turning round in
   what they won.
 

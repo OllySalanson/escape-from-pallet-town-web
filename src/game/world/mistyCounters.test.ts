@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { districtAt } from './districts';
 import { entitiesForMap } from './npcs';
 import { gymLeadLevel } from './gymGuide';
-import { MISTY_BOSS_ID, valeGyms } from './valeQuarters';
+import { MISTY_BOSS_ID } from './valeQuarters';
 import vale from './maps/greystoneVale.json';
 
 /**
@@ -12,7 +12,7 @@ import vale from './maps/greystoneVale.json';
  * Bellsprout standing about the vale were how a newcomer read that - but some
  * of them were scenery, and pressing SPACE on one only got its cry (AI
  * playtests 3 and 5, 22 Nov 2026: six of sixteen quits were at her door). Now
- * every one of them is a fight that can end in a catch, and both her guides say
+ * every one of them is a fight that can end in a catch, and her Gym Guide says
  * where they are.
  */
 
@@ -49,11 +49,6 @@ describe("MISTY's counters on the map", () => {
     }
   });
 
-  it('are named by the Gym Guide at the Raid Arena door too', () => {
-    const misty = valeGyms().find((gym) => gym.bossId === MISTY_BOSS_ID)!;
-    expect(misty.advice.join(' ')).toMatch(/PIKACHU.*PINE HOLLOW.*ODDISH.*BELLSPROUT.*REEDMERE/);
-  });
-
   it('say plainly how strong to be: her lead\'s level, and two Pokémon', () => {
     // Every friend of the 22 Nov retest walked in alone at Lv 8 to 11 and none
     // beat her; her door sign asked for her lead's level, and nothing inside did.
@@ -62,7 +57,5 @@ describe("MISTY's counters on the map", () => {
       (person) => person.name === 'Gym Guide' && person.lines.some((line) => line.includes('MISTY')),
     );
     expect(guide!.lines.join(' ')).toMatch(plainly);
-    const misty = valeGyms().find((gym) => gym.bossId === MISTY_BOSS_ID)!;
-    expect(misty.advice.join(' ')).toMatch(plainly);
   });
 });

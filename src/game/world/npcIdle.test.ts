@@ -3,9 +3,12 @@ import type { GridPosition } from '../movement/gridMovement';
 import {
   GIVE_WAY_MS,
   IDLE_STEP_MS,
+  WATCH_REACH,
   advanceIdleFigures,
+  facingTowards,
   giveWay,
   holdingStill,
+  watching,
   createIdleFigures,
   idleBeatTiles,
   idleFrames,
@@ -321,5 +324,57 @@ describe('the first raid\'s Pidgey to catch (the fresh-phone hunt, 2 Dec 2026, f
   it('lets every other figure keep its beat', () => {
     const figures = due(pidgey);
     expect(holdingStill(figures, step(figures), undefined)[0].walk).not.toBeNull();
+  });
+});
+
+/**
+ * The Gym Guide at THE RAID ARENA's door wears no "!": while he has a word on
+ * the raid just had he turns to watch the player go by (`base/gymGuide.ts`).
+ */
+describe('a townsperson watching the player go by', () => {
+  const guide = townsperson({ id: 'gym-guide', facing: 'right', idle: { roam: [{ x: 4, y: 5 }], glances: ['up', 'down'], beatMs: 1000 } });
+  const step = (figures: IdleFigure[]): IdleFigure[] =>
+    advanceIdleFigures(figures, { deltaMs: 100, frozen: false, isTileFree: anywhere, random: () => 0 });
+
+  it('looks along whichever way the player is further off, and sideways on a tie', () => {
+    const at = { x: 4, y: 4 };
+    expect(facingTowards(at, { x: 9, y: 3 })).toBe('right');
+    expect(facingTowards(at, { x: 1, y: 6 })).toBe('left');
+    expect(facingTowards(at, { x: 5, y: 8 })).toBe('down');
+    expect(facingTowards(at, { x: 3, y: 0 })).toBe('up');
+    expect(facingTowards(at, { x: 6, y: 6 })).toBe('right');
+    expect(facingTowards(at, at)).toBeUndefined();
+  });
+
+  it('stands where he is and turns to follow the player as they pass', () => {
+    let figures = due(guide);
+    for (const [player, facing] of [
+      [{ x: 9, y: 3 }, 'right'],
+      [{ x: 5, y: 7 }, 'down'],
+      [{ x: 1, y: 5 }, 'left'],
+    ] as const) {
+      for (let frame = 0; frame < 30; frame += 1) {
+        figures = watching(figures, step(figures), 'gym-guide', player);
+      }
+      expect(figures[0].position).toEqual({ x: 4, y: 4 });
+      expect(figures[0].walk).toBeNull();
+      expect(figures[0].facing).toBe(facing);
+    }
+  });
+
+  it('keeps his beat while the player is out of reach, and finishes a step before he looks', () => {
+    const far = { x: 4 + WATCH_REACH.across + 1, y: 4 };
+    const figures = due(guide);
+    expect(watching(figures, step(figures), 'gym-guide', far)).toEqual(step(figures));
+    let stepping = step(due(guide));
+    expect(stepping[0].walk).not.toBeNull();
+    // Stepping down onto his roam tile, with the player behind him.
+    expect(stepping[0].facing).toBe('down');
+    for (let frame = 0; frame < 20; frame += 1) {
+      stepping = watching(stepping, step(stepping), 'gym-guide', { x: 4, y: 1 });
+    }
+    expect(stepping[0].position).toEqual({ x: 4, y: 5 });
+    expect(stepping[0].walk).toBeNull();
+    expect(stepping[0].facing).toBe('up');
   });
 });

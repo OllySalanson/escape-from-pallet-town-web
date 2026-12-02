@@ -1,10 +1,10 @@
 // The harbour's own favours (`src/game/hub/errands.ts`, `harbourGiver`), played
 // the way a player meets them: a "!" over somebody walking the yard, walk up to
 // them, the interact key, the favour in the dialogue box and YES or NOT NOW
-// (`BaseScene.speakForFavour`) - and the Gym Guide's word on the day's work
-// (`base/gymGuide.ts`), which after a first raid opens with what a survey stake
-// is, under his own "!", before the board deals a survey job. Photographs each beat and fails loudly when one is not
-// what it promises.
+// (`BaseScene.speakForFavour`). Photographs each beat and fails loudly when one
+// is not what it promises. The Gym Guide at THE RAID ARENA's door never wears
+// the "!" (`base/gymGuide.ts`): he turns to watch the player go by instead, and
+// `welcomeHome.mjs` plays him.
 //
 //   node tools/playtest/harbourFavours.mjs <url> <out dir> [--window=1200x768] [--port=N]
 //
@@ -123,41 +123,12 @@ try {
   await press('Space');
   await page.waitFor(sceneIs('base'));
   await sleep(1500);
-  // One raid in and no job banked yet: the Gym Guide alone has a "!", for the
-  // survey stakes, and nobody asks a favour until a job is banked (`mayAskAFavour`).
-  // The porter's is the bottle on THE BEACH (`porterHasNews`).
+  // One raid in and no job banked yet: nobody asks a favour until a job is
+  // banked (`mayAskAFavour`), so the one "!" is the porter's, for the bottle on
+  // THE BEACH (`porterHasNews`) - never the Gym Guide's.
   const firstMarks = (await scene()).marks.sort();
-  if (JSON.stringify(firstMarks) !== JSON.stringify(['gym-guide', 'quay-porter'])) throw new Error(`the "!" stands over ${JSON.stringify(firstMarks)}`);
+  if (JSON.stringify(firstMarks) !== JSON.stringify(['quay-porter'])) throw new Error(`the "!" stands over ${JSON.stringify(firstMarks)}`);
   console.log(`"!" over, one raid in: ${firstMarks.join(', ')}`);
-
-  // The Gym Guide at the Raid Arena's door: what a survey stake is, once, and
-  // no survey job on the board until he has said it (`objectives/standingBoard.ts`).
-  // The board is asked of the game's own module, as the rim and Oak's board ask it.
-  const boardJobs = () =>
-    page.evaluate(`import('/src/game/objectives/standingBoard.ts').then((m) => m.jobsForMap('greystone-vale', JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress).map((job) => job.name))`);
-  const untold = await boardJobs();
-  if (untold.includes('Line survey')) throw new Error(`a survey is on the board before anybody said what a stake is: ${untold}`);
-  console.log(`jobs before the Gym Guide: ${untold.join(', ')}`);
-  if (!(await scene()).marks.includes('gym-guide')) throw new Error('the Gym Guide has no "!" with the stakes to tell of');
-  await walkUpTo('gym-guide');
-  await page.screenshot(`${out}/7-gym-guide-mark.png`);
-  await press('Space', 400);
-  await shotOfLine('8-gym-guide-stakes');
-  const guide = await readOn();
-  expectSaid(guide, "Yo, champ! Seen PROFESSOR OAK's survey stakes", 'the Gym Guide explains');
-  if (!guide.some((line) => line.startsWith("Today's job:"))) throw new Error('the Gym Guide never said the job');
-  if (!guide.some((line) => line.startsWith('It pays '))) throw new Error('the Gym Guide never said what the job pays');
-  if ((await scene()).marks.includes('gym-guide')) throw new Error('the "!" stayed up over the Gym Guide once he had said it');
-  if (!(await progress()).firstWordsHeard?.includes('stakes')) throw new Error('the save does not remember the stakes explained');
-  const told = await boardJobs();
-  if (!told.includes('Line survey')) throw new Error(`no survey on the board once explained: ${told}`);
-  console.log(`jobs after the Gym Guide: ${told.join(', ')}`);
-  // He offers his trailer again only to somebody who has seen it: not now.
-  if ((await scene()).prompt !== null) {
-    await press('ArrowRight');
-    await press('Space', 400);
-    await readOn();
-  }
 
   // A job banked, and back to the harbour from the title: now the favours.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
@@ -221,12 +192,6 @@ try {
   const vault = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.items`);
   if (vault['ships-log'] || vault['hm01-cut'] !== 1) throw new Error(`the vault holds ${JSON.stringify(vault)}`);
   console.log('HM01 is in the vault');
-
-  // The Gym Guide, spoken to again: the day's work alone.
-  await walkUpTo('gym-guide');
-  await press('Space', 400);
-  const again = await readOn();
-  expectSaid(again, "Yo, champ! Today's job:", 'the Gym Guide, asked already');
 } finally {
   await page.close();
   await browser.close();

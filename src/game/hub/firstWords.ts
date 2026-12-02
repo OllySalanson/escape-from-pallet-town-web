@@ -6,8 +6,9 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
 /**
  * What somebody says once, the first time it is true, and never again: Oak as
  * he hands the partner over, the news in the yard of a map put away or a
- * landing held back, the radio's word at a minute left, the Gym Guide's on the
- * stakes and on a gym's honour worn, Oak's when every gym is beaten, and the rail's on a catch at base.
+ * landing held back, the radio's word at a minute left, Oak's on his survey
+ * stakes, the Gym Guide's on a gym's honour worn, Oak's when every gym is
+ * beaten, and the rail's on a catch at base.
  *
  * Playtest 43 lost a newcomer at about fifty-four minutes because nothing had
  * ever said what a raid is, so the people a newcomer met first spoke a few
@@ -148,19 +149,19 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     name: 'Professor Oak',
     lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED, and you've ${ENRAGE_GRACE_MS / 1000} seconds to get out. Head for an exit!`],
   },
-  // Said by the Gym Guide on THE RAID ARENA's forecourt, the first time he is
-  // spoken to after a raid (`base/gymGuide.ts`). Until then no survey job is
-  // dealt (`objectives/standingBoard.ts`): the captain was offered "read all 3
-  // survey stakes" from his second raid and was only told what one was on his
-  // fifth (25 Nov 2026). He wears the harbour's "!" while he has it to say.
+  // Said by Oak as his board is read, the first time it would pin up a survey
+  // job (`base/labBoard.ts`, `oakExplainsStakes`), and the job read straight
+  // after. Until then no survey job is dealt (`objectives/standingBoard.ts`):
+  // the captain was offered "read all 3 survey stakes" from his second raid
+  // and was only told what one was on his fifth (25 Nov 2026). The Gym Guide
+  // said it after any raid until he stopped reading the board out (2 Dec 2026).
   stakes: {
-    speaker: 'gym-guide',
-    name: 'GYM GUIDE',
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    says: 'OAK',
     lines: [
-      "Yo, champ! Seen PROFESSOR OAK's survey stakes out in the vale?",
-      'Wooden posts he hammers in to map it. Stand on one to read it.',
-      "Read every one, then get out: that's a LINE SURVEY done.",
-      "Now you know, he'll put survey jobs on the board for you.",
+      'My SURVEY STAKES! Posts I hammer into the vale to map it.',
+      "Stand on each to read it, then get out. That's a LINE SURVEY!",
     ],
   },
   // Said in THE RAID ARENA's hall, once, as the pit finishes playing back the

@@ -40,7 +40,31 @@ export interface RaidLogSide {
   readonly items: BagContents;
 }
 
-export interface RaidLogEntry {
+/**
+ * The other side of the fight a raid was lost in: a wild Pokemon by species id,
+ * a trainer or a hunter by the name the fight printed.
+ */
+export type RaidFoe =
+  | { readonly kind: 'wild'; readonly species: string }
+  | { readonly kind: 'trainer'; readonly name: string }
+  | { readonly kind: 'hunter'; readonly name: string };
+
+/**
+ * What only the raid could say of how it ended, handed to the log by the scene
+ * that ended it, and told back by the man at THE RAID ARENA's door
+ * (`base/gymGuide.ts`). The time left is read off the raid's own clock, which a
+ * heal and a wait for a darker sky both shorten, so the log could not work it
+ * out from `elapsedMs`; below zero is out after 0:00, in the hunters' grace.
+ */
+export interface RaidTale {
+  readonly leftMs?: number;
+  /** The hunter on the player's tail at the way out, by name (`WorldScene.hunterOnTail`). */
+  readonly onTail?: string;
+  /** Who won the fight the raid was lost in. */
+  readonly beatenBy?: RaidFoe;
+}
+
+export interface RaidLogEntry extends RaidTale {
   /** When the raid settled, as an ISO time. */
   readonly at: string;
   readonly mapId: string;
@@ -104,6 +128,7 @@ export function closeRaidLog(
   ending: RaidLogEnding,
   now: Date,
   elapsedMs?: number,
+  tale: RaidTale = {},
 ): RaidLogEntry {
   const { raid } = start;
   const after = new Map(settled.listPokemon().map(({ id, pokemon }) => [id, logged(id, pokemon)]));
@@ -141,6 +166,7 @@ export function closeRaidLog(
     ...(raid.insertionId === undefined ? {} : { insertionId: raid.insertionId }),
     ending,
     ...(elapsedMs === undefined || !Number.isFinite(elapsedMs) ? {} : { elapsedMs: Math.max(0, Math.round(elapsedMs)) }),
+    ...tidyTale(tale),
     took: { pokemon: took, items: { ...raid.items }, ...(raid.packItemId === undefined ? {} : { pack: raid.packItemId }) },
     home: { pokemon: [...cameBack, ...found], items: homeItems },
     lost: { pokemon: lostPokemon, items: lostItems, ...(packLost ? { pack: raid.packItemId } : {}) },
@@ -154,6 +180,28 @@ export function withRaidLogged(log: readonly RaidLogEntry[] | undefined, entry: 
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const whole = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
+
+/** A tale with only what it holds: a whole number of milliseconds left, a name that is one, a foe. */
+function tidyTale(tale: RaidTale): RaidTale {
+  return {
+    ...(tale.leftMs === undefined || !Number.isFinite(tale.leftMs) ? {} : { leftMs: Math.round(tale.leftMs) }),
+    ...(tale.onTail ? { onTail: tale.onTail } : {}),
+    ...(tale.beatenBy ? { beatenBy: tale.beatenBy } : {}),
+  };
+}
+
+function readFoe(value: unknown): RaidFoe | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  if (value.kind === 'wild' && typeof value.species === 'string' && value.species !== '') {
+    return { kind: 'wild', species: value.species };
+  }
+  if ((value.kind === 'trainer' || value.kind === 'hunter') && typeof value.name === 'string' && value.name !== '') {
+    return { kind: value.kind, name: value.name };
+  }
+  return undefined;
+}
 
 function readPokemon(value: unknown): LoggedPokemon[] {
   return (Array.isArray(value) ? value : []).flatMap((entry: unknown) =>
@@ -206,6 +254,11 @@ export function readRaidLog(value: unknown): readonly RaidLogEntry[] | undefined
         ...(typeof entry.insertionId === 'string' ? { insertionId: entry.insertionId } : {}),
         ending: entry.ending as RaidLogEnding,
         ...(whole(entry.elapsedMs) ? { elapsedMs: entry.elapsedMs } : {}),
+        ...tidyTale({
+          leftMs: typeof entry.leftMs === 'number' ? entry.leftMs : undefined,
+          onTail: typeof entry.onTail === 'string' ? entry.onTail : undefined,
+          beatenBy: readFoe(entry.beatenBy),
+        }),
         took: readSide(entry.took),
         home: { pokemon: home.pokemon, items: home.items },
         lost: readSide(entry.lost),

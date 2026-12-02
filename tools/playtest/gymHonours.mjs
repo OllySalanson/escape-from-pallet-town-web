@@ -108,10 +108,13 @@ try {
   }
   await shoot('01-in-the-yard');
 
-  // The Gym Guide notices a new honour: he wears the harbour's "!" until he
-  // has, says it first when spoken to, and never again.
-  const guideState = `(() => { const b = ${GAME}.scene.getScene('base'); return { box: !!b.dialogBox?.visible, marks: [...(b.harbourMarks?.keys() ?? [])] }; })()`;
-  if (!(await page.evaluate(guideState)).marks.includes('gym-guide')) fail('the Gym Guide has no "!" for the new honours');
+  // The Gym Guide notices a new honour: he wears no "!", but turns to watch the
+  // player go by until he has (`BaseScene.guideWatching`), says it first when
+  // spoken to, and never again.
+  const guideState = `(() => { const b = ${GAME}.scene.getScene('base'); return { box: !!b.dialogBox?.visible, marks: [...(b.harbourMarks?.keys() ?? [])], watching: b.guideWatching() !== undefined }; })()`;
+  const before = await page.evaluate(guideState);
+  if (before.marks.includes('gym-guide')) fail('the Gym Guide wears a "!"');
+  if (!before.watching) fail('the Gym Guide is not watching the player, with new honours to notice');
   for (let guard = 0; guard < 300; guard += 1) {
     const move = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.ready || b.dialogBox.visible) return { wait: true };
       const at = b.harbourLife.spriteAt('gym-guide'); if (!at) return { missing: true };
@@ -144,7 +147,7 @@ try {
     if (move.key) await press(move.key);
     await wait(200);
   }
-  await shoot('01a-gym-guide-mark');
+  await shoot('01a-gym-guide-watching');
   await press('Space');
   await until(`${GAME}.scene.getScene('base').dialogBox.visible && ${GAME}.scene.getScene('base').dialogBox.isCurrentMessageComplete`, 'the Gym Guide speaking');
   await shoot('01b-gym-guide-notices');
@@ -159,8 +162,8 @@ try {
   console.log(`the Gym Guide: ${said.slice(0, 4).join(' / ')}`);
   const heard = await saved('raidProgress.firstWordsHeard');
   if (!heard?.includes('cascadeWorn')) fail('the neckerchief was not noted as noticed');
-  if (!(await page.evaluate(guideState)).marks.includes('gym-guide')) fail('the "!" went while the SOUL BAND was still unnoticed');
-  // The next word with him is the SOUL BAND, and then the "!" goes.
+  if (!(await page.evaluate(guideState)).watching) fail('he stopped watching while the SOUL BAND was still unnoticed');
+  // The next word with him is the SOUL BAND, and then he stops watching.
   await press('Space');
   await until(`${GAME}.scene.getScene('base').dialogBox.visible && ${GAME}.scene.getScene('base').dialogBox.isCurrentMessageComplete`, 'the Gym Guide again');
   const second = await page.evaluate(`${GAME}.scene.getScene('base').dialogBox.textObject.text.replace(/\\s+/g, ' ').trim()`);
@@ -170,7 +173,7 @@ try {
     await press('Space');
     await wait(300);
   }
-  if ((await page.evaluate(guideState)).marks.includes('gym-guide')) fail('the "!" stayed up once both honours were noticed');
+  if ((await page.evaluate(guideState)).watching) fail('he still watches the player once both honours were noticed');
   console.log(`then: ${second}`);
 
   // A regular wearing honours, with a badge pip each on their name plate. The

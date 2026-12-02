@@ -1,5 +1,6 @@
 import { buildContractBoard, type ContractBoardRow } from '../hub/contractBoard';
-import { isStandingBoardOpen } from '../objectives/standingBoard';
+import { FIRST_WORDS, namedLines, type FirstWordsId } from '../hub/firstWords';
+import { boardContracts, isStandingBoardOpen, surveyStakesExplained, type StandingBoardProgress } from '../objectives/standingBoard';
 import { errandIt, errandRewardFor, errandThingSaid, errandWhereSaid, errandsInHand, type Errand } from '../hub/errands';
 import type { ItemId } from '../items';
 import type { RestoredGame } from '../save/SaveManager';
@@ -16,13 +17,13 @@ import { secretById, secretSpent } from '../world/secrets';
  * the door mat without taking a step, of rows that all did nothing when chosen,
  * because a contract is taken by choosing where to drop in. All it ever was is
  * something to read, so it is read: one notice a line in the room's dialogue
- * box, walked up to as the wall map beside it is, or read out by Oak from the
- * mat (`BaseScene.readTheBoard`).
+ * box, walked up to as the wall map beside it is, or read out by Oak at THE
+ * RAID ARENA's rail while his lab is under the cloud (`BaseScene.readTheBoard`).
  *
  * Nothing is stored. The words come from what the board's rows already were
- * (`hub/contractBoard.ts`), so the board, a door's caption and the Gym Guide
- * cannot disagree, and the picture is painted from the same list: one slip a
- * notice, so a player can count what is on it from across the room.
+ * (`hub/contractBoard.ts`), so the board, a door's caption and the rim cannot
+ * disagree, and the picture is painted from the same list: one slip a notice,
+ * so a player can count what is on it from across the room.
  */
 
 /**
@@ -46,6 +47,32 @@ export const RUMOURS_PINNED_LINE = 'Rumours you have heard, pinned up in the cor
 
 /** What the board says when nothing is pinned to it. */
 export const BARE_BOARD_LINE = 'Nothing pinned up.';
+
+/** The first words that say what a survey stake is (`FIRST_WORDS.stakes`). */
+const STAKES: FirstWordsId = 'stakes';
+
+const withStakesExplained = <T extends { readonly firstWordsHeard?: readonly string[] }>(progress: T): T => ({
+  ...progress,
+  firstWordsHeard: [...(progress.firstWordsHeard ?? []), STAKES],
+});
+
+/**
+ * Whether Oak says what a survey stake is as his board is read: the first time
+ * it would pin a survey job up. It holds them back until he has
+ * (`surveyStakesExplained`), so this asks of the board as it will stand once
+ * he has - and he says it with the job there to read, never before there is
+ * one. The Gym Guide outside THE RAID ARENA said it after any raid, job or no
+ * job, until he stopped reading the board out (2 Dec 2026): the stakes are
+ * Oak's, so it is Oak who says what they are.
+ */
+export function oakExplainsStakes(progress: StandingBoardProgress): boolean {
+  if (surveyStakesExplained(progress)) {
+    return false;
+  }
+  const told = withStakesExplained(progress);
+  const pinned = new Set(buildContractBoard(told).rows.map(({ contractId }) => contractId));
+  return boardContracts(told).some((contract) => pinned.has(contract.id) && contract.standingTemplate === 'survey');
+}
 
 function contractNotice(row: ContractBoardRow): BoardNotice {
   // Each thing a job asks is a sentence of its own, so a box breaks between them.
@@ -129,6 +156,24 @@ export function boardLines(game: Pick<RestoredGame, 'raidProgress' | 'stash'>): 
   const work = notices.filter((notice) => notice.kind !== 'rumour').flatMap((notice) => (notice.terms ? [notice.line, notice.terms] : [notice.line]));
   const rumours = notices.filter((notice) => notice.kind === 'rumour').map((notice) => notice.line);
   return [...lead, ...work, ...(rumours.length === 0 ? [] : [RUMOURS_PINNED_LINE, ...rumours])];
+}
+
+/**
+ * The board as it is read out when somebody reads it: its lines, with Oak's
+ * words on the survey stakes before them the first time it pins one up
+ * (`oakExplainsStakes`) - and then the board as it stands once he has said
+ * them, survey and all. `explainsStakes` is for the reader to record them as
+ * heard (`SaveManager.hearFirstWords`), once said.
+ */
+export function boardReading(game: Pick<RestoredGame, 'raidProgress' | 'stash'>): {
+  readonly lines: readonly string[];
+  readonly explainsStakes: boolean;
+} {
+  if (!oakExplainsStakes(game.raidProgress)) {
+    return { lines: boardLines(game), explainsStakes: false };
+  }
+  const told = { ...game, raidProgress: withStakesExplained(game.raidProgress) };
+  return { lines: [...namedLines(FIRST_WORDS.stakes, FIRST_WORDS.stakes.lines), ...boardLines(told)], explainsStakes: true };
 }
 
 /** The line under the board's caption: how much is on it. */

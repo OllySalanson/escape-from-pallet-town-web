@@ -300,3 +300,47 @@ export function holdingStill(before: readonly IdleFigure[], after: IdleFigure[],
   const standing = id === undefined ? undefined : before.find((figure) => figure.id === id && figure.walk === null);
   return standing ? after.map((figure) => (figure.id === standing.id ? standing : figure)) : after;
 }
+
+/**
+ * How far off a figure still watches somebody go by, in tiles across and
+ * down: about half of FireRed's screen each way from where it stands, so the
+ * turn to look is made where the player can see it.
+ */
+export const WATCH_REACH = { across: 7, down: 5 } as const;
+
+/**
+ * The way to look from one tile at another: along whichever way it is further
+ * off, sideways when it is as far both ways. Undefined from a tile to itself.
+ */
+export function facingTowards(from: GridPosition, to: GridPosition): Direction | undefined {
+  const across = to.x - from.x;
+  const down = to.y - from.y;
+  if (across === 0 && down === 0) {
+    return undefined;
+  }
+  if (Math.abs(across) >= Math.abs(down)) {
+    return across > 0 ? 'right' : 'left';
+  }
+  return down > 0 ? 'down' : 'up';
+}
+
+/**
+ * The figures a frame has moved on, with one watching a tile within
+ * `WATCH_REACH`: held where it stood (`holdingStill`) and turned on the spot to
+ * look at it, as the Gym Guide follows the player with his eyes while he has
+ * something to say (`base/gymGuide.ts`). One out of reach keeps its beat, and
+ * one caught mid-step finishes the step before it looks.
+ */
+export function watching(before: readonly IdleFigure[], after: IdleFigure[], id: string, tile: GridPosition): IdleFigure[] {
+  const watcher = before.find((figure) => figure.id === id);
+  if (
+    !watcher ||
+    watcher.walk !== null ||
+    Math.abs(tile.x - watcher.position.x) > WATCH_REACH.across ||
+    Math.abs(tile.y - watcher.position.y) > WATCH_REACH.down
+  ) {
+    return after;
+  }
+  const facing = facingTowards(watcher.position, tile) ?? watcher.facing;
+  return holdingStill(before, after, id).map((figure) => (figure.id === id ? { ...figure, facing } : figure));
+}

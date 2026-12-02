@@ -10,6 +10,7 @@ import {
   createIdleFigures,
   idleFrames,
   idleHeldTiles,
+  watching,
   type IdleFigure,
 } from '../world/npcIdle';
 import { TILE_SIZE } from '../worldMap';
@@ -129,16 +130,25 @@ export class HarbourLifeFigures {
   /**
    * One frame of beats. `frozen` while anything is on screen to read, and
    * `blocked` is everything else that stands on a tile: the player, the
-   * partner, the Day-Care man.
+   * partner, the Day-Care man. `watcher` is somebody who stops their beat to
+   * look at a tile while it is near (`npcIdle.watching`): the Gym Guide,
+   * watching the player go by while he has something to say.
    */
-  public update(deltaMs: number, frozen: boolean, blocked: (tile: GridPosition) => boolean): void {
+  public update(
+    deltaMs: number,
+    frozen: boolean,
+    blocked: (tile: GridPosition) => boolean,
+    watcher?: { readonly id: string; readonly tile: GridPosition },
+  ): void {
     this.poseMs = (this.poseMs + deltaMs) % (POSE_MS * 2);
-    this.figures = advanceIdleFigures(this.figures, {
+    const before = this.figures;
+    const after = advanceIdleFigures(before, {
       deltaMs,
       frozen,
       random: Math.random,
       isTileFree: (tile) => !blocked(tile) && !this.holdsOther(tile),
     });
+    this.figures = watcher ? watching(before, after, watcher.id, watcher.tile) : after;
     this.draw();
   }
 

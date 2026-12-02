@@ -26,8 +26,20 @@ describe("Oak's first words", () => {
     expect(spokenLines(FIRST_WORDS.lab, null)[0]).toBe(`OAK: "Ah, there you are! ${FIRST_WORDS.lab.lines[0]}"`);
   });
 
-  it('leave words with no greeting as they are written', () => {
-    expect(spokenLines(FIRST_WORDS.stakes, 'ROWAN')).toEqual(FIRST_WORDS.stakes.lines);
+  it('leave words with no greeting and no name to say them under as they are written', () => {
+    expect(spokenLines(FIRST_WORDS.cascadeWorn, 'ROWAN')).toEqual(FIRST_WORDS.cascadeWorn.lines);
+  });
+
+  // The stakes are his, so he says what they are, at his board (`base/labBoard.ts`):
+  // the Gym Guide at the arena door said it until he stopped reading the board out.
+  it('say what a survey stake is in his own name, each in one box', () => {
+    const said = spokenLines(FIRST_WORDS.stakes, 'ROWAN');
+    expect(FIRST_WORDS.stakes.speaker).toBe('prof-oak');
+    expect(said).toEqual(FIRST_WORDS.stakes.lines.map((line) => `OAK: "${line}"`));
+    expect(said.join(' ')).toMatch(/SURVEY STAKES.*LINE SURVEY/);
+    for (const line of said) {
+      expect(line.length, line).toBeLessThanOrEqual(68);
+    }
   });
 
   it('says what a raid is at THE RAID ARENA’s rail in two boxes, and where it goes', () => {

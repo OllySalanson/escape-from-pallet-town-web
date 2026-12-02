@@ -3400,6 +3400,36 @@ describe('gym leaders met', () => {
   });
 });
 
+describe('the raid the Gym Guide has had his word on', () => {
+  const fresh = (): { saves: SaveManager; storage: MemoryStorage } => {
+    const storage = new MemoryStorage();
+    const saves = new SaveManager(storage);
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(CHARMANDER, 5), 'charmander-1');
+    saves.save({ party: new PokemonParty([]), mapId: 'greystone-vale', position: { x: 1, y: 1 }, bag: new Bag(), stash });
+    return { saves, storage };
+  };
+
+  it('is written once, kept across a reload, and touches nothing else', () => {
+    const { saves, storage } = fresh();
+    const before = saves.load()!;
+    expect(before.raidProgress.welcomedHomeFrom).toBeUndefined();
+    expect(saves.welcomeHome('2026-12-02T15:00:00.000Z')).toBe(true);
+    expect(saves.welcomeHome('2026-12-02T15:00:00.000Z')).toBe(false);
+    const after = new SaveManager(storage).load()!;
+    expect(after.raidProgress.welcomedHomeFrom).toBe('2026-12-02T15:00:00.000Z');
+    expect({ ...after.raidProgress, welcomedHomeFrom: undefined }).toEqual({ ...before.raidProgress, welcomedHomeFrom: undefined });
+  });
+
+  it('is dropped when it is not a time', () => {
+    const { storage } = fresh();
+    const raw = JSON.parse(storage.getItem(storage.keys()[0])!) as { raidProgress: Record<string, unknown> };
+    raw.raidProgress.welcomedHomeFrom = 7;
+    storage.setItem(storage.keys()[0], JSON.stringify(raw));
+    expect(new SaveManager(storage).load()!.raidProgress.welcomedHomeFrom).toBeUndefined();
+  });
+});
+
 /**
  * A save written before the partner had a place of its own (11 Nov 2026,
  * option B). Its container may have been laid out with the partner in it: the

@@ -101,21 +101,22 @@ export interface StandingBoardProgress {
   readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>>;
   /**
    * The first words this save has heard (`hub/firstWords.ts`). A survey job is
-   * dealt only once the Gym Guide has said what a survey stake is
+   * dealt only once Oak has said what a survey stake is
    * (`surveyStakesExplained`). Optional with none heard, as the save field is.
    */
   readonly firstWordsHeard?: readonly string[];
 }
 
-/** The first words that say what a survey stake is: the Gym Guide's (`base/gymGuide.ts`). */
+/** The first words that say what a survey stake is: Oak's, as his board is read (`base/labBoard.ts`). */
 const STAKES_EXPLAINED: FirstWordsId = 'stakes';
 
 /**
  * Whether this save has been told what a survey stake is. Until it has, the
  * board deals no survey: the captain was asked to "read all 3 survey stakes"
  * from his second raid and only heard what one was on his fifth, from the Gym
- * Guide outside THE RAID ARENA (25 Nov 2026). The Gym Guide wears the harbour's
- * "!" until he has said it, so the jobs are never shut away for good.
+ * Guide outside THE RAID ARENA (25 Nov 2026). Oak says it the first time his
+ * board would pin one up (`base/labBoard.ts`, `oakExplainsStakes`), with the
+ * job there to read, so whoever reads the board meets them.
  */
 export function surveyStakesExplained(progress: Pick<StandingBoardProgress, 'firstWordsHeard'>): boolean {
   return progress.firstWordsHeard?.includes(STAKES_EXPLAINED) ?? false;
@@ -285,8 +286,8 @@ export function jobsForMap(mapId: WorldMapId, progress: StandingBoardProgress): 
 
 /**
  * The jobs on offer with those that fit one raid from this landing first,
- * the board's order kept within each: the rim offers the first, and the
- * Gym Guide names it. A newcomer's first job was a LINE SURVEY that needed
+ * the board's order kept within each: the rim offers the first. A
+ * newcomer's first job was a LINE SURVEY that needed
  * 5:54 of a 5:00 raid every time, with a SEALED DISPATCH that needed 2:58
  * one press away (the veteran hunt, 2 Dec 2026).
  */
@@ -384,20 +385,9 @@ const jobWalks = new Map<string, number | undefined>();
 /**
  * How much more than a job's straight walk a raid should allow for it: the
  * stops, the fights and the getting lost. The rim says a job needs this much
- * of the clock, and the Gym Guide names only a job that fits one raid.
+ * of the clock.
  */
 export const JOB_WALK_ALLOWANCE = 2.5;
-
-/**
- * Whether a standing job, walked from its map's front door, fits in one raid
- * of `raidMs` once `JOB_WALK_ALLOWANCE` is allowed for it. A job that is not a
- * standing one, or has nothing to walk to, fits.
- */
-export function standingJobFits(contract: RaidContract, progress: StandingBoardProgress, raidMs: number): boolean {
-  const door = frontDoorFor(contract.mapId);
-  const walk = door ? standingJobWalk(contract, door.position, progress) : undefined;
-  return walk === undefined || walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE <= raidMs;
-}
 
 export function standingJobWalk(
   contract: RaidContract,

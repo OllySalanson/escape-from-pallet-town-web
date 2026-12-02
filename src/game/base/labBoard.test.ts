@@ -1,6 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { baseGame } from './baseGames.testkit';
-import { BARE_BOARD_LINE, RUMOURS_PINNED_LINE, bankedJobsLine, SCRAP_HEIGHT, SCRAP_WIDTH, boardLines, boardNote, boardNotices, boardPoster, scrapSeats, slipSeats } from './labBoard';
+import {
+  BARE_BOARD_LINE,
+  RUMOURS_PINNED_LINE,
+  bankedJobsLine,
+  SCRAP_HEIGHT,
+  SCRAP_WIDTH,
+  boardLines,
+  boardNote,
+  boardNotices,
+  boardPoster,
+  boardReading,
+  oakExplainsStakes,
+  scrapSeats,
+  slipSeats,
+} from './labBoard';
 import { BOARD_TILES, OAK_BOARD, OAK_CHART_TABLE, OAK_WALL_MAP, buildRoom, roomNamed } from './rooms';
 import { RUMOURS } from '../world/rumours';
 import { RUMOUR_BOUGHT_LINE } from '../minigames/tickets';
@@ -8,10 +22,62 @@ import { SECRETS, rewardKey } from '../world/secrets';
 import { buildContractBoard } from '../hub/contractBoard';
 import { RAID_CONTRACTS } from '../objectives/contracts';
 import { getErrand, withErrandAsked } from '../hub/errands';
+import { FIRST_WORDS } from '../hub/firstWords';
+import { boardContracts } from '../objectives/standingBoard';
+import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
 
 const lab = roomNamed('oaks-lab')!;
 /** A raid behind it: nothing is pinned up for anybody yet to go on one. */
 const BEEN_OUT = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
+
+/**
+ * No survey job is dealt until somebody has said what a survey stake is: the
+ * captain was asked to "read all 3 survey stakes" from his second raid and only
+ * heard what one was on his fifth (25 Nov 2026). The stakes are Oak's, so Oak
+ * says it, as his board is read, the first time it would pin one up.
+ */
+describe('Oak on his survey stakes', () => {
+  afterEach(() => retireMapsForTests([]));
+
+  /** A save that has raided and banked `round` standing jobs, on the vale as shipped. */
+  const atRound = (round: number, heard: readonly string[] = []) =>
+    baseGame({ progress: { ...BEEN_OUT, standingContractsBanked: round, firstWordsHeard: heard } });
+  const pinsASurvey = (round: number): boolean =>
+    boardContracts(atRound(round, ['stakes']).raidProgress).some((contract) => contract.standingTemplate === 'survey');
+
+  it('says what one is the first time his board would pin a survey up, and the board is read with it straight after', () => {
+    retireMapsForTests(RETIRED_MAPS);
+    const rounds = Array.from({ length: 16 }, (_, round) => round);
+    const survey = rounds.find(pinsASurvey);
+    const other = rounds.find((round) => !pinsASurvey(round));
+    expect(survey).toBeDefined();
+    expect(other).toBeDefined();
+
+    const untold = atRound(survey!);
+    expect(oakExplainsStakes(untold.raidProgress)).toBe(true);
+    // Held back until he has said it.
+    expect(boardLines(untold).join(' ')).not.toContain('LINE SURVEY');
+    const reading = boardReading(untold);
+    const words = FIRST_WORDS.stakes.lines.map((line) => `OAK: "${line}"`);
+    expect(reading.explainsStakes).toBe(true);
+    expect(reading.lines.slice(0, words.length)).toEqual(words);
+    expect(reading.lines.slice(words.length)).toEqual(boardLines(atRound(survey!, ['stakes'])));
+    expect(reading.lines.slice(words.length).join(' ')).toContain('LINE SURVEY');
+
+    // Once: told, his board is read as it is.
+    const told = atRound(survey!, ['stakes']);
+    expect(oakExplainsStakes(told.raidProgress)).toBe(false);
+    expect(boardReading(told)).toEqual({ lines: boardLines(told), explainsStakes: false });
+    // And never with no survey there to read.
+    expect(oakExplainsStakes(atRound(other!).raidProgress)).toBe(false);
+  });
+
+  it('says nothing of stakes before the first raid, when nothing is pinned up', () => {
+    retireMapsForTests(RETIRED_MAPS);
+    expect(oakExplainsStakes(baseGame().raidProgress)).toBe(false);
+    expect(boardReading(baseGame()).explainsStakes).toBe(false);
+  });
+});
 
 describe("Oak's cork board", () => {
   it('reads a job in two lines: what it is, then its terms and its reward', () => {

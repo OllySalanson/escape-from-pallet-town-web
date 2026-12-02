@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Bag, STARTING_PACK_ID } from '../items';
 import { PIDGEOTTO, PIKACHU, Pokemon, PokemonParty, SPECIES_BY_ID, SQUIRTLE } from '../pokemon';
 import { createRaidInFlight } from '../run/raidInFlight';
-import { RAIDS_LOGGED } from '../run/raidLog';
+import { RAIDS_LOGGED, readRaidLog } from '../run/raidLog';
 import { Stash } from '../stash';
 import { SaveManager } from './SaveManager';
 
@@ -124,6 +124,18 @@ describe('a raid lost in a fight', () => {
     expect(vaultIds(storage)).toEqual(['drowzee-1', 'magikarp-1', 'pikachu-1', 'squirtle-1']);
     expect(lastLog(storage).ending).toBe('fainted');
   });
+
+  it('logs who won the fight, for the man at the door to tell back', () => {
+    const { storage, saves } = olliesSave();
+    const raidId = deploy(saves, ['squirtle-1', 'pidgey-1']);
+
+    saves.settleWipe(['squirtle-1', 'pidgey-1'], [], {}, [], STARTING_PACK_ID, raidId, 'fainted', 200_000, undefined, {
+      beatenBy: { kind: 'wild', species: 'weedle' },
+    });
+
+    expect(lastLog(storage).beatenBy).toEqual({ kind: 'wild', species: 'weedle' });
+    expect(lastLog(storage).leftMs).toBeUndefined();
+  });
 });
 
 describe('a raid walked away from', () => {
@@ -182,6 +194,18 @@ describe('a raid that got home', () => {
     // One Potion drunk, the rest and the balls back, and a find.
     expect(entry.home.items).toEqual({ potion: 1, 'poke-ball': 3, 'parts-crate': 1 });
   });
+
+  it('logs how close it was: the time left on its own clock, below nothing past 0:00, and who was on its heels', () => {
+    const { storage, saves } = olliesSave();
+    const raidId = deploy(saves, ['squirtle-1']);
+    expect(saves.bankRun({ pokemon: [], items: [] }, undefined, 296_000, raidId, { leftMs: 3_600.4, onTail: 'BLUE' })).toBe(true);
+    expect(lastLog(storage)).toMatchObject({ ending: 'out', leftMs: 3_600, onTail: 'BLUE' });
+
+    const late = deploy(saves, ['squirtle-1']);
+    expect(saves.bankRun({ pokemon: [], items: [] }, undefined, 306_000, late, { leftMs: -6_000 })).toBe(true);
+    expect(lastLog(storage).leftMs).toBe(-6_000);
+    expect(lastLog(storage).onTail).toBeUndefined();
+  });
 });
 
 describe('the raid log', () => {
@@ -196,6 +220,20 @@ describe('the raid log', () => {
     expect(log).toHaveLength(RAIDS_LOGGED);
     expect(log.at(-1)!.elapsedMs).toBe((RAIDS_LOGGED + 2) * 1000);
     expect(log[0].elapsedMs).toBe(3000);
+  });
+
+  it('reads back what a raid said of itself, and drops what is not one', () => {
+    const entry = { at: '2026-12-02T15:00:00.000Z', mapId: 'greystone-vale', ending: 'fainted', took: {}, home: {}, lost: {} };
+    expect(readRaidLog([{ ...entry, leftMs: 4_000, onTail: 'BLUE', beatenBy: { kind: 'hunter', name: 'BLUE' } }])![0]).toMatchObject({
+      leftMs: 4_000,
+      onTail: 'BLUE',
+      beatenBy: { kind: 'hunter', name: 'BLUE' },
+    });
+    const [garbled] = readRaidLog([{ ...entry, leftMs: 'soon', onTail: 7, beatenBy: { kind: 'ghost', name: 'BLUE' } }])!;
+    expect(garbled).not.toHaveProperty('leftMs');
+    expect(garbled).not.toHaveProperty('onTail');
+    expect(garbled).not.toHaveProperty('beatenBy');
+    expect(readRaidLog([{ ...entry, beatenBy: { kind: 'wild', species: '' } }])![0]).not.toHaveProperty('beatenBy');
   });
 
   it('logs nothing for an ending with no raid in flight', () => {

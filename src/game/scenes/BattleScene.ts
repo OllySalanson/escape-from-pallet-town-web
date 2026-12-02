@@ -104,6 +104,7 @@ import type { SoundEffectName } from '../audio/soundEffects';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_RAID_PROGRESS, SaveManager, serializePokemon } from '../save/SaveManager';
 import { lostHaulOf } from '../run/lostHaul';
+import type { RaidFoe } from '../run/raidLog';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
@@ -5181,6 +5182,18 @@ export class BattleScene extends Phaser.Scene {
     return events;
   }
 
+  /**
+   * Who won the fight the raid is lost in, for the raid log and the man at THE
+   * RAID ARENA's door who tells it back (`base/gymGuide.ts`): the hunter or the
+   * trainer by the name the fight printed, a wild Pokemon by its kind.
+   */
+  private foeThatWon(): RaidFoe {
+    if (this.trainer) {
+      return { kind: this.hunterBattle ? 'hunter' : 'trainer', name: this.trainer.name };
+    }
+    return { kind: 'wild', species: this.state.enemy.pokemon.base.id };
+  }
+
   /** What beat the player in this fight, if one thing stands out (`whatBeatYou`). */
   private whatBeatThePlayer(): string | null {
     return whatBeatYou(this.fightTurns ?? [], this.fightWeather ?? null, this.wildEscapeAttempts);
@@ -5611,10 +5624,11 @@ export class BattleScene extends Phaser.Scene {
         // secure container cannot protect it either.
         session.packItemId,
         session.raidId,
-        // How it ended, and how much clock it had used, for the raid log (`run/raidLog.ts`).
+        // How it ended, how much clock it had used and who won, for the raid log (`run/raidLog.ts`).
         'fainted',
         snapshot.elapsedMs,
         lostHaul,
+        { beatenBy: this.foeThatWon() },
       );
     const { saved, restocked } = settle();
     // Storage refused it: tried again at base, so the raid is not settled there

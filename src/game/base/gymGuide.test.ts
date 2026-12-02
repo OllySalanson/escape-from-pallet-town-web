@@ -1,138 +1,190 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { buildContractBoard } from '../hub/contractBoard';
+import { describe, expect, it } from 'vitest';
 import { FIRST_WORDS } from '../hub/firstWords';
-import { errandOf, harbourGiver, withErrandAsked } from '../hub/errands';
-import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
-import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import { GYM_HONOURS } from '../look/gymHonours';
-import { gymAdvice, gymGuideHasStakesNews, gymGuideHonourNews, gymGuideLines, HONOUR_NOTICED } from './gymGuide';
-import { KOGA_BOSS_ID, MISTY_BOSS_ID, VALE_QUARTERS } from '../world/valeQuarters';
-import { boardContracts, secondStandingJob, standingJobFits } from '../objectives/standingBoard';
-import { RAID_DURATION_MS } from '../run/raidClock';
+import { ALL_SPECIES } from '../pokemon/species';
+import type { RaidFoe, RaidLogEntry } from '../run/raidLog';
+import { runInsertions } from '../run/runGeneration';
+import { EVERY_HUNTER } from '../world/hunters';
+import vale from '../world/maps/greystoneVale.json';
+import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
+import {
+  BEFORE_ANY_RAID,
+  gymGuideHonourNews,
+  gymGuideLines,
+  gymGuideWatches,
+  HONOUR_NOTICED,
+  QUICK_RAID_MS,
+  raidToWelcome,
+  welcomeHomeLine,
+  type GymGuideProgress,
+} from './gymGuide';
 
-/** A save with a raid behind it: the board has nothing for anybody yet to go on one. */
-const BEEN_OUT = { ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
-/** The same save once the Gym Guide has said what a survey stake is. */
-const TOLD = { ...BEEN_OUT, firstWordsHeard: ['stakes'] };
+const AT = '2026-12-02T15:00:00.000Z';
+const CHARMANDER = { id: 'charmander-1', species: 'charmander', level: 9 };
+
+/** A raid that got out from the vale's front door, ordinary in every way: two and a half minutes, nothing caught. */
+function raid(over: Partial<RaidLogEntry> = {}): RaidLogEntry {
+  return {
+    at: AT,
+    mapId: 'greystone-vale',
+    insertionId: 'greystone-vale',
+    ending: 'out',
+    elapsedMs: 150_000,
+    leftMs: 150_000,
+    took: { pokemon: [CHARMANDER], items: {} },
+    home: { pokemon: [CHARMANDER], items: {} },
+    lost: { pokemon: [], items: {} },
+    ...over,
+  };
+}
+
+/** A save home from these raids, the newest last, with `raids` gone on in all. */
+function homeFrom(log: readonly RaidLogEntry[], raids = 5, over: Partial<GymGuideProgress> = {}): GymGuideProgress {
+  return { raidLog: log, raidRecord: { 'greystone-vale': { deployed: raids } }, defeatedBosses: [], ...over };
+}
+
+/** What he says of one raid, the fifth. */
+const line = (over: Partial<RaidLogEntry> = {}): string => welcomeHomeLine(homeFrom([raid(over)]));
+
+/** A raid that came home with these kinds besides the team that went. */
+const caught = (...species: readonly string[]): Partial<RaidLogEntry> => ({
+  home: { pokemon: [CHARMANDER, ...species.map((each, index) => ({ id: `${each}-${index}`, species: each, level: 5 }))], items: {} },
+});
+
+/** A raid lost in a fight with this foe, or with none the log knew. */
+const lost = (foe?: RaidFoe): Partial<RaidLogEntry> => ({
+  ending: 'fainted',
+  leftMs: undefined,
+  ...(foe ? { beatenBy: foe } : {}),
+  home: { pokemon: [], items: {} },
+  lost: { pokemon: [CHARMANDER], items: {} },
+});
 
 /**
- * The Gym Guide at the Raid Arena's door says the day's work in the dialogue
- * box: what the board has, what it pays, and whose favours are in hand - the
- * quest said by a person, a box a line, rather than read off a list.
+ * The Gym Guide at THE RAID ARENA's door has one line about the raid the
+ * player has just come home from, read off the raid: the captain picked it
+ * from three simple ways for him (2 Dec 2026, `docs/screens/door-man/`).
  */
-describe("the Gym Guide's word on the day's work", () => {
-  afterEach(() => retireMapsForTests([]));
-
-  it("says the board's job and its pay in one line, then the gym, and nothing else (the harbour critic tour: seventeen boxes)", () => {
-    // The roster as shipped: the standing board deals on Greystone Vale.
-    retireMapsForTests(RETIRED_MAPS);
-    const lines = gymGuideLines(TOLD);
-    const rows = buildContractBoard(TOLD).rows;
-    const named = rows.find((row) => lines[0].includes(row.name.toUpperCase()));
-    expect(named).toBeDefined();
-    expect(lines[0]).toBe(`Yo, champ! Today's job: ${named!.name.toUpperCase()}. It pays ${named!.reward.replace(/[.!?]$/, '')}.`);
-    expect(lines.slice(1)).toEqual(gymAdvice(TOLD));
+describe("the Gym Guide's word on the raid just had", () => {
+  it('greets a save that has not raided yet, and does not watch it', () => {
+    expect(gymGuideLines(homeFrom([], 0))).toEqual([BEFORE_ANY_RAID]);
+    expect(gymGuideWatches(homeFrom([], 0))).toBe(false);
   });
 
-  it('says what a survey stake is the first time after a raid, then names the job as the board now deals it', () => {
-    retireMapsForTests(RETIRED_MAPS);
-    // Nothing to explain before a raid, and nothing once said.
-    expect(gymGuideHasStakesNews(DEFAULT_RAID_PROGRESS)).toBe(false);
-    expect(gymGuideHasStakesNews(BEEN_OUT)).toBe(true);
-    expect(gymGuideHasStakesNews(TOLD)).toBe(false);
-    // Before he has said it the board holds no survey (`standingBoard.ts`).
-    expect(buildContractBoard(BEEN_OUT).rows.map((row) => row.description).join(' ')).not.toMatch(/survey stake/i);
+  it('says how close a raid that got out cut it, as its clock read', () => {
+    expect(line({ leftMs: 4_000 })).toBe('Out with FOUR seconds on the clock?! Ice in your veins, champ!');
+    // A part second counts as a whole one, as on the raid's clock (`formatRaidClock`).
+    expect(line({ leftMs: 3_200 })).toBe(line({ leftMs: 4_000 }));
+    expect(line({ leftMs: 900 })).toBe('Out with ONE second on the clock?! Ice in your veins, champ!');
+    expect(line({ leftMs: 25_000 })).toBe('Out with half a minute to spare? You like it close, champ!');
+    // At 0:00 and after it, in the hunters' grace.
+    expect(line({ leftMs: 0 })).toBe("Out AFTER the clock ran out?! I couldn't look, champ!");
+    expect(line({ leftMs: -6_000 })).toBe(line({ leftMs: 0 }));
+  });
 
-    const lines = gymGuideLines(BEEN_OUT);
-    const stakes = FIRST_WORDS.stakes.lines;
-    expect(lines.slice(0, stakes.length)).toEqual(stakes);
-    expect(stakes.join(' ')).toMatch(/Stand on one/);
-    // The job he names next is the board's once the stakes are known.
-    const [job] = buildContractBoard(TOLD).rows;
-    expect(lines[stakes.length]).toMatch(/^Today's job: [A-Z' ]+\. It pays |^Nothing on the board fits one raid today/);
-    void job;
-    // And nothing after it: the gym waits for the next talk (ten boxes, the veteran hunt).
-    expect(lines).toHaveLength(stakes.length + 1);
-    expect(gymGuideLines(TOLD).join(' ')).not.toContain(stakes[0]);
-    for (const line of stakes) {
-      expect(line.length, line).toBeLessThanOrEqual(68);
+  it('names the hunter on their heels, then the catch, before anything ordinary', () => {
+    expect(line({ onTail: 'BLUE' })).toBe('BLUE right on your heels, and you still got out? Ha!');
+    expect(line(caught('pikachu'))).toBe("Is that a PIKACHU?! Where'd you find that?");
+    expect(line(caught('eevee'))).toBe("Is that an EEVEE?! Where'd you find that?");
+    expect(line(caught('pikachu', 'zubat'))).toBe("Is that a PIKACHU and a ZUBAT?! Where'd you find them?");
+    expect(line(caught('pikachu', 'zubat', 'oddish'))).toBe("A PIKACHU and TWO more?! Where'd you find them all?");
+    // The closest call is what he tells: four seconds says more than a catch.
+    expect(line({ leftMs: 4_000, onTail: 'BLUE', ...caught('pikachu') })).toContain('FOUR seconds');
+    expect(line({ onTail: 'BLUE', ...caught('pikachu') })).toContain('BLUE');
+  });
+
+  it('says a quick raid was quick, and otherwise where it went in', () => {
+    expect(line({ elapsedMs: 72_000 })).toBe('In and out in 1:12? Quick work, champ!');
+    expect(line({ elapsedMs: QUICK_RAID_MS + 1_000 })).toBe('Home from MILL SQUARE in one piece? Good going, champ.');
+    expect(line({ insertionId: 'greystone-vale-old-quay' })).toBe('Home from OLD QUAY in one piece? Good going, champ.');
+  });
+
+  it('says who won a raid that was lost, and that a hunter has had them before', () => {
+    expect(line(lost({ kind: 'wild', species: 'weedle' }))).toBe("A WEEDLE got the lot? I won't tell a soul, champ.");
+    expect(line(lost({ kind: 'wild', species: 'onix' }))).toBe("An ONIX got the lot? I won't tell a soul, champ.");
+    expect(line(lost({ kind: 'trainer', name: 'Hiker Pell' }))).toBe('HIKER PELL beat you? Shake it off, champ.');
+    expect(line(lost({ kind: 'hunter', name: 'BLUE' }))).toBe('BLUE caught you? Shake it off, champ.');
+    const blue = raid({ ...lost({ kind: 'hunter', name: 'BLUE' }), at: '2026-12-01T10:00:00.000Z' });
+    expect(welcomeHomeLine(homeFrom([blue, raid(caught('rattata')), raid(lost({ kind: 'hunter', name: 'BLUE' }))]))).toBe(
+      'BLUE again?! Got your number, that one.',
+    );
+    expect(welcomeHomeLine(homeFrom([blue, raid(lost({ kind: 'hunter', name: 'LORELEI' }))]))).toBe('LORELEI caught you? Shake it off, champ.');
+    // A faint the log has no foe for: where it went in.
+    expect(line(lost())).toBe('Went in at MILL SQUARE and lost the lot? Shake it off, champ.');
+  });
+
+  it('says the clock and a raid walked away from as they were', () => {
+    expect(line({ ending: 'clock', leftMs: undefined })).toBe('Still down there at 0:00? Rough one, champ.');
+    expect(line({ ending: 'walked-away', leftMs: undefined })).toBe("Never saw you come out last time, champ. Where'd you get to?");
+  });
+
+  it('makes something of the first raid and the hundredth', () => {
+    expect(welcomeHomeLine(homeFrom([raid()], 1))).toBe('You came back! First raid, and you came home!');
+    expect(welcomeHomeLine(homeFrom([raid(lost())], 1))).toBe("First raid, and the vale won? Next one's yours, champ!");
+    expect(welcomeHomeLine(homeFrom([raid({ leftMs: 4_000 })], 100))).toBe("A hundred raids, champ. They'll put you on a statue.");
+  });
+
+  it('says one box a talk, and every box he can say fits one, whoever and wherever it was', () => {
+    const species = ALL_SPECIES.map(({ id }) => id);
+    const longest = [...species].sort((a, b) => b.length - a.length).slice(0, 2);
+    const every = [
+      BEFORE_ANY_RAID,
+      ...Array.from({ length: 32 }, (_, second) => line({ leftMs: (second - 1) * 1_000 })),
+      ...EVERY_HUNTER.flatMap(({ name }) => [
+        line({ onTail: name }),
+        line(lost({ kind: 'hunter', name })),
+        welcomeHomeLine(homeFrom([raid(lost({ kind: 'hunter', name })), raid(lost({ kind: 'hunter', name }))])),
+      ]),
+      ...vale.trainers.map(({ name }) => line(lost({ kind: 'trainer', name }))),
+      ...species.flatMap((each) => [line(caught(each)), line(lost({ kind: 'wild', species: each }))]),
+      line(caught(...longest)),
+      line(caught(...longest, ...species.slice(0, 20))),
+      ...runInsertions().flatMap(({ id }) => [line({ insertionId: id }), line({ ...lost(), insertionId: id })]),
+      line({ elapsedMs: QUICK_RAID_MS }),
+      line({ ending: 'clock' }),
+      line({ ending: 'walked-away' }),
+      welcomeHomeLine(homeFrom([raid()], 1)),
+      welcomeHomeLine(homeFrom([raid(lost())], 1)),
+      welcomeHomeLine(homeFrom([raid()], 100)),
+    ];
+    for (const said of every) {
+      expect(said.length, said).toBeLessThanOrEqual(68);
+      // Nothing about the day's work or a gym: the board is Oak's, and a gym's level is on its door.
+      expect(said, said).not.toMatch(/\bjob|board|pays|reward|\bgym\b|Lv /i);
     }
-  });
-
-  it("names the board's second job when its first will not fit one raid (the veteran hunt: \"nothing fits\" beside a 2:58 job)", () => {
-    retireMapsForTests(RETIRED_MAPS);
-    // The board's first row is the one he passes over: the suite's own player
-    // map deals a job too, and its row can come first, so which seeds make a
-    // case is the maps' business and the case says what it is.
-    const cases = Array.from({ length: 60 }, (_, banked) => ({ ...TOLD, standingContractsBanked: banked })).flatMap((progress) => {
-      const firstRow = buildContractBoard(progress).rows[0];
-      const main = boardContracts(progress).find((contract) => contract.id === firstRow?.contractId);
-      const second = main && secondStandingJob(main, progress);
-      return main && second && !standingJobFits(main, progress, RAID_DURATION_MS) && standingJobFits(second, progress, RAID_DURATION_MS)
-        ? [{ progress, second }]
-        : [];
-    });
-    expect(cases.length).toBeGreaterThan(0);
-    for (const { progress, second } of cases.slice(0, 3)) {
-      expect(gymGuideLines(progress)[0]).toContain(`Today's job: ${second.name.toUpperCase()}.`);
-    }
-  });
-
-  it("leaves a favour to its giver to remind", () => {
-    const errands = withErrandAsked(withErrandAsked(undefined, 'old-amber'), 'gold-teeth');
-    expect(gymGuideLines({ ...DEFAULT_RAID_PROGRESS, errands }).join(' ')).not.toContain('waiting on');
-    expect(errandOf(harbourGiver('safari-warden'))?.id).toBe('gold-teeth');
+    expect(gymGuideLines(homeFrom([raid(caught('pikachu'))]))).toHaveLength(1);
   });
 });
 
-describe("the Gym Guide's word on the next gym", () => {
-  it('says nothing about gyms before the first raid, which has nothing on its way but the fall', () => {
-    expect(gymAdvice(DEFAULT_RAID_PROGRESS)).toEqual([]);
+/**
+ * He wears no "!" (the captain: "with the guys that reveal the map, they
+ * shouldn't have the exclamation mark or any indication"): while he has
+ * something to say he turns to watch the player go by, and stops once said.
+ */
+describe('the Gym Guide watching the player go by', () => {
+  it('watches from a raid home until he has had his word on it, and again after the next', () => {
+    const first = raid({ at: '2026-12-02T15:00:00.000Z' });
+    const home = homeFrom([first]);
+    expect(gymGuideWatches(home)).toBe(true);
+    expect(raidToWelcome(home)).toBe(first);
+    const welcomed = { ...home, welcomedHomeFrom: first.at };
+    expect(gymGuideWatches(welcomed)).toBe(false);
+    expect(raidToWelcome(welcomed)).toBeUndefined();
+    // Asked again, he says the same: one line a raid, as a FireRed townsperson.
+    expect(gymGuideLines(welcomed)).toEqual(gymGuideLines(home));
+    const next = { ...welcomed, raidLog: [first, raid({ at: '2026-12-02T15:10:00.000Z', ...caught('pikachu') })] };
+    expect(gymGuideWatches(next)).toBe(true);
   });
 
-  /** What he says of the next gym over this many raids, one talk after each. */
-  const overRaids = (count: number, progress: Partial<typeof BEEN_OUT> & { readonly gymsMet?: readonly string[] } = {}): readonly (readonly string[])[] =>
-    Array.from({ length: count }, (_, index) =>
-      gymAdvice({ ...BEEN_OUT, ...progress, raidRecord: { 'greystone-vale': { deployed: index + 1 } } }),
-    );
-
-  it('names the next gym and one thing that does well there, a different one each raid, and that the leader spars once met', () => {
-    const coast = VALE_QUARTERS.find((quarter) => quarter.gym?.bossId === MISTY_BOSS_ID)!.gym!;
-    const talks = overRaids(coast.advice.length);
-    // Two boxes a talk: the gym, then one tip (ten boxes, the veteran hunt).
-    for (const talk of talks) {
-      expect(talk).toHaveLength(2);
-      expect(talk[0]).toBe(coast.advice[0]);
-    }
-    const tips = talks.map((talk) => talk[1]);
-    expect(new Set(tips)).toEqual(new Set([...coast.advice.slice(1), tips.find((tip) => tip.includes('Meet MISTY once'))]));
-    expect(tips.some((tip) => tip.includes('Meet MISTY once'))).toBe(true);
-    expect(overRaids(coast.advice.length, { gymsMet: [MISTY_BOSS_ID] }).some((talk) => talk[1].includes("You've met MISTY"))).toBe(true);
-    expect(gymGuideLines({ ...TOLD, gymsMet: [MISTY_BOSS_ID] })).toContain(coast.advice[0]);
-    // A box a line: every line fits the box's two rows.
-    for (const line of [...talks.flat(), ...overRaids(coast.advice.length, { gymsMet: [MISTY_BOSS_ID] }).flat()]) {
-      expect(line.length, line).toBeLessThanOrEqual(68);
-    }
-  });
-
-  it('names Koga next once Misty is beaten, in lines that fit the box', () => {
-    const marsh = VALE_QUARTERS.find((quarter) => quarter.gym?.bossId === KOGA_BOSS_ID)!.gym!;
-    const talks = overRaids(marsh.advice.length, { defeatedBosses: [MISTY_BOSS_ID] });
-    expect(talks.every((talk) => talk[0] === marsh.advice[0])).toBe(true);
-    expect(new Set(talks.map((talk) => talk[1]))).toEqual(new Set([...marsh.advice.slice(1), talks.map((talk) => talk[1]).find((tip) => tip.includes('Meet KOGA once'))]));
-    expect(talks.some((talk) => talk[1].includes('Meet KOGA once'))).toBe(true);
-    for (const line of [...talks.flat(), ...overRaids(marsh.advice.length, { defeatedBosses: [MISTY_BOSS_ID], gymsMet: [KOGA_BOSS_ID] }).flat()]) {
-      expect(line.length, line).toBeLessThanOrEqual(68);
-    }
-  });
-
-  it('has nothing more to say once every gym is beaten', () => {
-    expect(gymAdvice({ ...BEEN_OUT, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] })).toEqual([]);
+  it('watches somebody wearing an honour he has not yet seen on them', () => {
+    const wearing = homeFrom([raid()], 5, { defeatedBosses: [MISTY_BOSS_ID], welcomedHomeFrom: AT });
+    expect(gymGuideWatches(wearing)).toBe(true);
+    expect(gymGuideWatches({ ...wearing, firstWordsHeard: ['cascadeWorn'] })).toBe(false);
   });
 });
 
 describe('the Gym Guide noticing a gym honour', () => {
-  const both = { ...TOLD, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] };
+  const both = homeFrom([raid()], 5, { defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] });
 
   it('has words for every honour, his own', () => {
     for (const honour of GYM_HONOURS) {
@@ -142,15 +194,15 @@ describe('the Gym Guide noticing a gym honour', () => {
     }
   });
 
-  it('says it first, once for each honour, in the order they were won, and greets nobody over it', () => {
-    expect(gymGuideHonourNews(TOLD)).toBeUndefined();
+  it('says it in place of his word on the raid, once for each honour, in the order they were won', () => {
+    expect(gymGuideHonourNews(homeFrom([raid()]))).toBeUndefined();
     expect(gymGuideHonourNews(both)).toBe('cascadeWorn');
-    const lines = gymGuideLines(both);
-    expect(lines.slice(0, FIRST_WORDS.cascadeWorn.lines.length)).toEqual(FIRST_WORDS.cascadeWorn.lines);
-    expect(lines.join(' ')).not.toContain('Yo, champ!');
-    const seen = { ...both, firstWordsHeard: [...both.firstWordsHeard, 'cascadeWorn'] };
+    expect(gymGuideLines(both)).toEqual(FIRST_WORDS.cascadeWorn.lines);
+    const seen = { ...both, firstWordsHeard: ['cascadeWorn'] };
     expect(gymGuideHonourNews(seen)).toBe('soulWorn');
-    expect(gymGuideHonourNews({ ...seen, firstWordsHeard: [...seen.firstWordsHeard, 'soulWorn'] })).toBeUndefined();
+    const allSeen = { ...seen, firstWordsHeard: ['cascadeWorn', 'soulWorn'] };
+    expect(gymGuideHonourNews(allSeen)).toBeUndefined();
+    expect(gymGuideLines(allSeen)).toEqual([welcomeHomeLine(both)]);
   });
 
   it('does not see an honour taken off', () => {

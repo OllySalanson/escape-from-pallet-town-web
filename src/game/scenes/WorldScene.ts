@@ -11947,10 +11947,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // carry them out rather than overwrite them.
     // Past the raid's end there is no clock left to read, only the hunters' grace.
     const clockLeftMs = Math.max(0, snapshot.remainingMs);
+    const onTail = this.hunterOnTail();
     const closeCall = closeCallLine(
       { ms: clockLeftMs, reads: formatRaidClock(clockLeftMs), pastTheEnd: snapshot.remainingMs <= 0 },
-      this.hunterOnTail(),
+      onTail,
     );
+    // How close it was, as only the raid can say, for the raid log and the
+    // man at THE RAID ARENA's door who tells it back (`base/gymGuide.ts`).
+    // `remainingMs` stops at 0:00; this goes on below it, into the hunters' grace.
+    const tale = { leftMs: snapshot.durationMs - snapshot.elapsedMs, ...(onTail ? { onTail } : {}) };
     // Asked before anything is written: a raid another tab has already settled
     // has nothing to bank, and every write below refuses it anyway.
     const raidId = this.runSession.raidId;
@@ -11959,8 +11964,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const trainersPaid = this.runSession.trainersPaid ?? [];
     const bank = () => {
       const banked = banksContract
-        ? new SaveManager().bankContract(contract, runResult, settlement, snapshot.elapsedMs, raidId)
-        : { saved: new SaveManager().bankRun(runResult, settlement, snapshot.elapsedMs, raidId), granted: false };
+        ? new SaveManager().bankContract(contract, runResult, settlement, snapshot.elapsedMs, raidId, tale)
+        : { saved: new SaveManager().bankRun(runResult, settlement, snapshot.elapsedMs, raidId, tale), granted: false };
       // The prizes came home, so the trainers who paid them have paid this
       // save (`world/prizeMoney.ts`); a raid that never got here owes nothing.
       if (banked.saved) {
