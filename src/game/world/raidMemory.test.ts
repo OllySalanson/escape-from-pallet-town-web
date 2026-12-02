@@ -6,6 +6,7 @@ import {
   clockLine,
   fellLine,
   marksOn,
+  markToName,
   newWalk,
   noteWalked,
   outLine,
@@ -199,5 +200,26 @@ describe("the replay's runs", () => {
       const frame = replayAt(memory, 'greystone-vale', ms)!;
       expect(frame.route.every((point) => point.x <= 2 || point.x === 50)).toBe(true);
     }
+  });
+});
+
+describe('which mark the rim names', () => {
+  const old = { mark: { age: 1, line: 'CHARMANDER FELL HERE' }, away: 10 };
+  const last = { mark: { age: 0, line: 'OUT BY GOAT TRACK' }, away: 90 };
+  const older = { mark: { age: 4, line: 'OUT BY DEER GAP' }, away: 5 };
+
+  it('names the raid just played back before a nearer, older one', () => {
+    expect(markToName([old, last, older])).toBe(last);
+  });
+
+  it('names the nearest when the last raid is not in view', () => {
+    expect(markToName([old, older])).toBe(older);
+    expect(markToName([])).toBeUndefined();
+  });
+
+  it('names the haul before anything', () => {
+    const haul = { age: 0, line: 'YOUR HAUL' };
+    const lying = { mark: haul, away: 200 };
+    expect(markToName([last, lying, old], haul)).toBe(lying);
   });
 });

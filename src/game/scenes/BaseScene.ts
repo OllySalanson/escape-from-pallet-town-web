@@ -553,6 +553,10 @@ let bestLapMs: number | null = null;
 const PIT_GIFT_WAIT_MS = 1200;
 /** How long a raid's fog lifts before a key can cut it short. */
 const FOG_LISTENS_AFTER_MS = 200;
+/** How long the camera takes to go to a bank of the harbour's cloud as it lifts, and to come back. */
+const CLOUD_LOOK_PAN_MS = 1_100;
+/** How long it stays on the place once it is awake, its name up, before it comes back. */
+const CLOUD_LOOK_HOLD_MS = 1_600;
 /** How long the end of the replay stays on the floor before the view comes back to the hall. */
 const REPLAY_HOLD_MS = 900;
 /** How often a held raid room is told this player is getting ready, and asked who else is. */
@@ -982,6 +986,14 @@ export class BaseScene extends Phaser.Scene {
   private seaGlass: SeaTelescopeView | null = null;
   /** The yard's fireworks for every gym in the vale beaten, while they are up (`base/everyGymBeaten.ts`). */
   private cheer: EveryGymBeatenView | null = null;
+  /** The ending, put off while the camera is away watching a bank of cloud lift: it plays once the view is back. */
+  private cheerAfterTheLook = false;
+  /**
+   * The camera gone to watch a bank of THE HARBOUR's cloud lift, and where it
+   * left from, so it comes back to the player: the player is held while it is
+   * away, as they are while Oak walks them to Joy.
+   */
+  private cloudLook: { readonly from: { readonly x: number; readonly y: number }; readonly offset: { readonly x: number; readonly y: number }; back: boolean } | null = null;
   /** The way in the player is stood over, or has under the cursor. */
   private aimed: RimLanding | null = null;
   /** The rail tile whose way in has had its say: a way in chosen from here stays chosen until a step is taken. */
@@ -1031,7 +1043,13 @@ export class BaseScene extends Phaser.Scene {
    * lifted off it (`world/raidMemory.ts` `replayAt`, drawn in the portal):
    * from when it starts, and since coming home at all.
    */
-  private replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number } | null = null;
+  /**
+   * The pit playing the last raid back. `whole` is the first one a save is to
+   * have talked over (Oak names the red line, BLUE reads it): that one plays
+   * to its end, because a key pressed on the way in from the result - an ENTER
+   * or ESC still in the hand - cut it, and the save never saw it.
+   */
+  private replay: { elapsedMs: number; heldMs: number; readonly downAtMs: number; readonly whole: boolean } | null = null;
   /** How much longer the view stays turned to the crowd, on coming home. A key takes it back at once. */
   private crowdLookMs = 0;
   /** How long the player has stood at the rail with nothing else going on. */
@@ -1544,6 +1562,8 @@ export class BaseScene extends Phaser.Scene {
     this.telescope = null;
     this.seaGlass = null;
     this.cheer = null;
+    this.cheerAfterTheLook = false;
+    this.cloudLook = null;
     this.aimed = null;
     this.portal = null;
     this.jumpScroll = null;
@@ -1953,7 +1973,13 @@ export class BaseScene extends Phaser.Scene {
     } else if (turnsToYou) {
       turnsToYou();
     } else if (!room && !this.visit && !isPlaytestRun() && everyGymBeatenDue(this.savedGame.raidProgress)) {
-      this.beginCheer();
+      // Two big moments never at once: a bank of cloud lifting on the way out
+      // is watched first, and the ending plays when the view is back.
+      if (cloudBanksEarned(this.savedGame.raidProgress) > cloudBanksLifted(this.savedGame.raidProgress)) {
+        this.cheerAfterTheLook = true;
+      } else {
+        this.beginCheer();
+      }
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
       this.say(FIRST_WORDS.moved.lines, []);
@@ -2026,6 +2052,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.updateWalkers(deltaMs);
     this.updateWalking(deltaMs);
+    this.clearThoughtsOffThePlayer();
     // After the walk, so every figure and name is seated against where this
     // player is this frame rather than where they were last frame.
     if (shared || regulars) {
@@ -2143,8 +2170,9 @@ export class BaseScene extends Phaser.Scene {
         return;
       }
       // The press that took the view back is also what it was pressed for: home,
-      // SPACE, ENTER is the whole cost of going again, new ground or not.
-      if (cut === 'interact') {
+      // SPACE, ENTER is the whole cost of going again, new ground or not - unless
+      // Oak is about to take them to Joy, whose words would open over the card.
+      if (cut === 'interact' && !this.escortDue) {
         this.tryInteract();
         return;
       }
@@ -2186,6 +2214,11 @@ export class BaseScene extends Phaser.Scene {
 
     // BLUE taking his ball off the rail: the player watches.
     if (this.rivalAtTheRail) {
+      return;
+    }
+
+    // The camera away watching a part of the harbour wake: the player waits for it.
+    if (this.cloudLook) {
       return;
     }
 
@@ -3456,7 +3489,9 @@ export class BaseScene extends Phaser.Scene {
     this.standStill();
     // In step with the cloud lifting, if it does: both wait for the crowd's look,
     // and the portal goes down to the walk once the cloud is off it, or once it is open.
-    this.replay = { elapsedMs: -this.crowdLookMs, heldMs: 0, downAtMs: this.fogLift ? FOG_LIFT_MS : PORTAL_OPEN_MS };
+    const { raidProgress } = this.savedGame;
+    const talkedOver = !hasHeard(raidProgress.firstWordsHeard, 'replay') && blueReadsTheRaid(raidProgress.raidMemory, this.arena.mapId) !== null;
+    this.replay = { elapsedMs: -this.crowdLookMs, heldMs: 0, downAtMs: this.fogLift ? FOG_LIFT_MS : PORTAL_OPEN_MS, whole: talkedOver };
   }
 
   /** Whether coming home still holds the view: the cloud lifting, or the raid being played back. */
@@ -3480,7 +3515,7 @@ export class BaseScene extends Phaser.Scene {
     }
     if (this.fogLift) {
       const cut = this.advanceFogLift(deltaMs);
-      if (cut) {
+      if (cut && !this.replay?.whole) {
         this.endReplay();
         return cut;
       }
@@ -3503,7 +3538,8 @@ export class BaseScene extends Phaser.Scene {
     const walkMs = replay.elapsedMs - replay.downAtMs - REPLAY_ZOOM_MS;
     this.arena?.playReplay(replay.elapsedMs >= replay.downAtMs ? walkMs : null);
     // The key that left the result screen is still on its way up as this starts.
-    const cut = !listening || replay.heldMs <= FOG_LISTENS_AFTER_MS ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
+    const cut =
+      !listening || replay.whole || replay.heldMs <= FOG_LISTENS_AFTER_MS ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
     if (cut) {
       this.endReplay();
       return cut;
@@ -3667,9 +3703,9 @@ export class BaseScene extends Phaser.Scene {
    * while she is the one to see (a reload part way through Oak's walk): she
    * sees to the team herself, and the cloud goes all the same.
    */
-  private joySeesYouAlone(mission: BankMission): void {
+  private joySeesYouAlone(mission: BankMission, mendingOnly = false): void {
     this.standStill();
-    const escort: Escort = { phase: 'talking', pause: null, oak: null, trail: [], mission, joy: null };
+    const escort: Escort = { phase: 'talking', pause: null, oak: null, trail: [], mission, joy: null, mendingOnly };
     this.escort = escort;
     this.talkWithJoy(escort);
   }
@@ -3771,7 +3807,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** Oak asks, Joy sees to the team, and the partner shines with each chime of her jingle. */
   private talkWithJoy(escort: Escort): void {
-    const partner = this.partnerName() ?? 'your POKéMON';
+    const partner = (escort.mendingOnly ? this.faintedAtBase() : undefined) ?? this.partnerName() ?? 'your POKéMON';
     const joy = escort.mission.shore;
     // She is thinking of the team now, not of what she lent.
     this.shoreKeeper?.bubble.setVisible(false);
@@ -3793,7 +3829,29 @@ export class BaseScene extends Phaser.Scene {
    */
   private joyHasHealed(escort: Escort): void {
     const joy = escort.mission.shore;
-    this.say([joyHealed(escort.oak !== null)], [joy], () => {
+    if (escort.mendingOnly) {
+      // Mended, and she is the keeper at the shore again, thinking of her bag.
+      this.say([joyHealed(false), ...escort.mission.errand.asks], [joy], () => {
+        this.shoreKeeper?.bubble.setVisible(true);
+        const keeper = this.shoreKeeper;
+        if (keeper) {
+          const appearance = getWorldCharacterAppearance('npc', keeper.mission.errand.speaker);
+          keeper.sprite.setFrame(worldCharacterIdleFrame(appearance, keeper.mission.facing));
+        }
+        this.escort = null;
+      });
+      return;
+    }
+    // Her bag home already: she takes it there and then, before she goes.
+    const beat = this.favourHere(escort.mission.errand.giver);
+    const handOver = (then: () => void): void => {
+      if (beat?.kind === 'thanks' && beat.errand.id === escort.mission.errand.id) {
+        this.sayFavour(beat, [joy], then, () => undefined);
+      } else {
+        then();
+      }
+    };
+    this.say([joyHealed(escort.oak !== null)], [joy], () => handOver(() => {
       const keeper = this.shoreKeeper;
       if (keeper) {
         keeper.bubble.destroy();
@@ -3811,7 +3869,7 @@ export class BaseScene extends Phaser.Scene {
       if (!this.breatheTheCloudIn(() => this.joyWokeTheSquare(escort))) {
         this.joyAndOakGoHome(escort);
       }
-    });
+    }));
   }
 
   /** The square is awake: a moment to see it, then Joy goes home to it. */
@@ -6485,15 +6543,84 @@ export class BaseScene extends Phaser.Scene {
       if (!this.still) {
         this.cameras.main.shake(900, 0.0025);
       }
+      const looked = this.lookAtTheCloud(banks[banks.length - 1]);
       cloud.breathe(banks, {
         opened: (opened) => this.openTheCloud(Math.max(...opened) + 1),
         awake: (woken) => {
           this.wakeTheCloudedPlace(woken);
           woke?.();
+          if (looked) {
+            this.time.delayedCall(this.still ? 0 : CLOUD_LOOK_HOLD_MS, () => this.lookBackFromTheCloud());
+          } else {
+            this.afterTheLook();
+          }
         },
       });
     });
     return true;
+  }
+
+  /**
+   * The camera goes to the place waking, if it is out of sight, so the player
+   * sees it open rather than reading its name in the corner. Answers whether it went.
+   */
+  private lookAtTheCloud(bank: number): boolean {
+    const camera = this.cameras.main;
+    const look = CLOUD_BANKS[bank]?.look;
+    // Joy's own breath, the square's, is watched where it happens: from beside her.
+    if (!look || this.place.room || this.cloudLook || this.escort) {
+      return false;
+    }
+    const x = look.x * TILE_SIZE + TILE_SIZE / 2;
+    const y = look.y * TILE_SIZE + TILE_SIZE / 2;
+    const view = camera.worldView;
+    const margin = TILE_SIZE * 3;
+    if (x > view.x + margin && x < view.right - margin && y > view.y + margin && y < view.bottom - margin) {
+      return false;
+    }
+    this.standStill();
+    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    camera.stopFollow();
+    if (this.still) {
+      camera.centerOn(x, y);
+    } else {
+      camera.pan(x, y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut');
+    }
+    return true;
+  }
+
+  /** Back to the player from the place that woke, and the harbour is theirs again. */
+  private lookBackFromTheCloud(): void {
+    const look = this.cloudLook;
+    if (!look || look.back) {
+      return;
+    }
+    look.back = true;
+    const camera = this.cameras.main;
+    const home = (): void => {
+      camera.startFollow(this.player, true);
+      camera.setFollowOffset(look.offset.x, look.offset.y);
+      this.cloudLook = null;
+      this.afterTheLook();
+    };
+    if (this.still) {
+      camera.centerOn(look.from.x, look.from.y);
+      home();
+      return;
+    }
+    camera.pan(look.from.x, look.from.y, CLOUD_LOOK_PAN_MS, 'Sine.easeInOut', true, (_camera: Phaser.Cameras.Scene2D.Camera, progress: number) => {
+      if (progress >= 1) {
+        home();
+      }
+    });
+  }
+
+  /** Whatever waited for the cloud: the ending, if it is due. */
+  private afterTheLook(): void {
+    if (this.cheerAfterTheLook) {
+      this.cheerAfterTheLook = false;
+      this.beginCheer();
+    }
   }
 
   /**
@@ -6596,6 +6723,13 @@ export class BaseScene extends Phaser.Scene {
     // Joy, while she is the one to see after a raid (`base/oakEscort.ts`): she heals the team, and the cloud goes.
     if (!this.escort && mission.bank === 'square' && oakEscortDue(this.savedGame.raidProgress)) {
       this.joySeesYouAlone(mission);
+      return;
+    }
+    // Joy, to a player whose Pokémon fainted before her Center was out of the
+    // cloud - a save from before the cloud came in: she heals it where she
+    // stands, and then says what she wants. The cloud waits for a raid.
+    if (!this.escort && mission.bank === 'square' && this.faintedAtBase()) {
+      this.joySeesYouAlone(mission, true);
       return;
     }
     const beat = this.favourHere(mission.errand.giver);
@@ -7603,10 +7737,13 @@ export class BaseScene extends Phaser.Scene {
     this.showHint('');
     audioManager.play('menuOpen');
     const game = this.savedGame;
+    // Nobody under the harbour's cloud is listed, even from inside a room.
+    const lifted = cloudBanksLifted(game.raidProgress);
     const entries = favourEntries(
       game.raidProgress,
       (itemId) => game.stash.itemCount(itemId),
       raidsDeployed(game.raidProgress),
+      (tile) => !isUnderCloud(tile, lifted),
     );
     this.favoursScreen = openFavourList(
       this,
@@ -8974,6 +9111,13 @@ export class BaseScene extends Phaser.Scene {
     return this.savedGame.stash.partner()?.pokemon.name.toUpperCase();
   }
 
+  /** The name of a Pokémon at base that has fainted, the partner first: what Joy at the shore sees to. */
+  private faintedAtBase(): string | undefined {
+    const partner = this.savedGame.stash.partner();
+    const fainted = partner?.pokemon.isFainted ? partner : this.savedGame.stash.listPokemon().find((stored) => stored.pokemon.isFainted);
+    return fainted?.pokemon.name.toUpperCase();
+  }
+
   /**
    * The bottle on THE BEACH, while it lies there (`BEACH_BOTTLE`): the chart's
    * first piece, drawn as itself on the sand with a glint now and then. It is
@@ -9994,6 +10138,24 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
+  /**
+   * A thought bubble stands over its thinker's head, which is where the player
+   * stands to talk to somebody facing up: there it went over the player's own
+   * head and their marker (the veteran hunt, 2 Dec 2026). It fades while the
+   * player is under it, every frame, as the player walks up to it.
+   */
+  private clearThoughtsOffThePlayer(): void {
+    const player = this.player as Phaser.GameObjects.Sprite | undefined;
+    if (!player?.active) {
+      return;
+    }
+    const body = player.getBounds();
+    for (const thought of [...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])]) {
+      const over = Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(thought.x, thought.y, THOUGHT_WIDTH, THOUGHT_HEIGHT), body);
+      thought.setAlpha(over ? 0 : 1);
+    }
+  }
+
   /** A thought bubble with a thing in it: what somebody is waiting to have carried home. */
   private thinkingOf(itemId: string, depth: number): Phaser.GameObjects.Container {
     return this.add
@@ -10177,6 +10339,11 @@ interface Escort {
   readonly mission: BankMission;
   /** Joy, once she is somebody walking rather than the keeper at the shore. */
   joy: ScriptedWalker | null;
+  /**
+   * Only mending: a Pokémon at base fainted before any raid has come home, so
+   * Joy heals it and the square's cloud stays for the raid that lifts it.
+   */
+  readonly mendingOnly?: boolean;
 }
 /** How far down the hall BLUE comes from, in steps. */
 const RIVAL_WALK_STEPS = 8;

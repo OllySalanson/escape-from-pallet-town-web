@@ -105,7 +105,7 @@ import { rumourRings } from './rumourRings';
 import { treasureMark } from '../treasure/treasureMark';
 import { sealedQuarters } from './sealedQuarters';
 import { openedDoors } from '../world/gates';
-import { marksOn, REPLAY_MS, replayAt, replayRuns, trailDots, type RaidMark } from '../world/raidMemory';
+import { marksOn, markToName, REPLAY_MS, replayAt, replayRuns, trailDots, type RaidMark } from '../world/raidMemory';
 import { LOST_HAUL_PIT_LINE } from '../run/lostHaul';
 import { PLAYER_BANNER_AT, PLAYER_BANNER_SIZE, paintPlayerBanner } from './arenaBouts';
 import { COINS_TO_WAKE_THE_EYES, COIN_PLINK_MS, coinAt } from './pitCoins';
@@ -1137,17 +1137,19 @@ export class ArenaView {
     let point = { x: 0, y: 0 };
     if (this.lookingAtRim) {
       const view = this.scene.cameras.main.worldView;
-      let nearest = Infinity;
-      // The haul first: on the cross it fell by, it is the one named.
+      // The haul first: on the cross it fell by, it is the one named. Then the
+      // raid just played back (`markToName`).
       const haul = this.haulMark();
-      for (const mark of [...(haul ? [haul] : []), ...marksOn(this.game.raidProgress.raidMemory, this.mapIdValue)]) {
+      const seen = [...(haul ? [haul] : []), ...marksOn(this.game.raidProgress.raidMemory, this.mapIdValue)].flatMap((mark) => {
         const at = pitPointOf(mark, player, this.frameValue);
-        const away = Math.hypot(at.x - player.x, at.y - player.y);
-        if (away < nearest && view.contains(at.x, at.y) && showsThroughTheHole(mark, player, this.frameValue, this.podiumAmount())) {
-          nearest = away;
-          best = mark;
-          point = at;
-        }
+        return view.contains(at.x, at.y) && showsThroughTheHole(mark, player, this.frameValue, this.podiumAmount())
+          ? [{ mark, at, away: Math.hypot(at.x - player.x, at.y - player.y) }]
+          : [];
+      });
+      const named = markToName(seen, haul);
+      if (named) {
+        best = named.mark;
+        point = named.at;
       }
     }
     if (best !== this.markShown && (best?.line !== this.markShown?.line || best?.kind !== this.markShown?.kind)) {

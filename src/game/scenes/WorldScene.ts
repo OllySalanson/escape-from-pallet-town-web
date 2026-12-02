@@ -8319,6 +8319,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * Oak's "One minute left!" goes when the minute has: left up, it said one
+   * minute and fifteen seconds over a bar reading ENRAGED 0:00, and the
+   * fifteen seconds ran out under it (the softlock hunt, 2 Dec 2026).
+   */
+  private putAwayTheMinuteWarning(remainingMs: number): void {
+    // A stand-in clock may not say what is left: only a clock at 0:00 puts it away.
+    if (!(remainingMs <= 0) || !this.dialogBox?.visible) {
+      return;
+    }
+    const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
+    const shown = flat(this.dialogBox.shownText ?? '');
+    if (shown.length > 0 && FIRST_WORDS.enraged.lines.some((line) => flat(line).includes(shown))) {
+      this.dialogBox.dismiss();
+    }
+  }
+
+  /**
    * Oak, on the way back from the first raid's catch: caught - the pack, the
    * risk and the choice, and the hunter sent; knocked out or left - the other
    * Pidgey, while there is one. Answers whether anything was said.
@@ -12095,6 +12112,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.placeHunterIfDue(snapshot.elapsedMs);
     this.advanceHunterPack(clockMs, snapshot.elapsedMs);
     this.warnOfEnrage(snapshot.remainingMs);
+    this.putAwayTheMinuteWarning(snapshot.remainingMs);
     this.refreshExtractionMarkers();
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);

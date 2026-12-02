@@ -87,6 +87,10 @@ try {
 
   // --- 1. A first raid: a little way out, then caught -----------------------
   await page.send('Page.navigate', { url: url.toString() });
+  // A new player: nothing left on this origin from a run before.
+  await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+  await page.evaluate('localStorage.clear()');
+  await page.send('Page.reload', {});
   await deploy(page, url.toString(), { press, click, until, wait, paused: true, hp: 1 });
   await until(sceneIs('world'), 'the raid');
   await wait(1500);
@@ -117,7 +121,18 @@ try {
   // --- 2. Home: words first, then the replay --------------------------------
   // Oak's lab still under the harbour's cloud, as on a first raid home, so he is at the rail.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.cloudLifted = 0; save.raidProgress.cloudEarned = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
-  await page.evaluate(`document.querySelector('[data-continue]').click()`);
+  if (before) {
+    await page.evaluate(`document.querySelector('[data-continue]').click()`);
+  } else {
+    // Left as the veteran hunt left it (2 Dec 2026): the full report with L,
+    // out with ESC, and ENTER pressed in the hall at once. That ENTER cut the
+    // first replay short and opened the jump card under Oak's words: the first
+    // one a save is to have talked over plays to its end whatever is pressed.
+    await wait(2000);
+    await press('KeyL');
+    await wait(800);
+    await press('Escape');
+  }
   await until(`${GAME}.scene.isActive('base') && ${HALL}.ready`, 'the hall');
   await wait(1500);
   if (before) {
@@ -141,6 +156,11 @@ try {
       await press('Space');
       await wait(300);
     }
+    // ENTER, as soon as nothing is being said: the first replay plays on.
+    await press('Enter');
+    await wait(300);
+    check((await page.evaluate(replayAt)) !== null, 'an ENTER pressed as it starts does not cut the first replay short');
+    check(!(await page.evaluate(`Boolean(${HALL}.arenaPanel)`)), 'and opens no card over the homecoming');
     // Pictures by how far into the walk it is: after the cloud, if it lifted, and the way down.
     const walkAt = `(${HALL}.replay ? Math.round(${HALL}.replay.elapsedMs - ${HALL}.replay.downAtMs - 700) : null)`;
     const shots = [[-350, '2-going-down'], [150, '3-in-focus'], [1500, '4-the-walk'], [4000, '5-the-red-one'], [4900, '6-caught']];

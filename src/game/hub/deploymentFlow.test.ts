@@ -370,7 +370,7 @@ describe('deployment flow', () => {
     fainted.takeDamage(fainted.maxHp);
 
     expect(flow.togglePokemon('charmander-1')).toBe(
-      `${fainted.name} has fainted and cannot fight. Only the Pokémon Center can revive it.`,
+      `${fainted.name} has fainted and cannot fight. Nurse Joy can revive it.`,
     );
     expect(flow.togglePokemon('bulbasaur-1')).toBeUndefined();
 

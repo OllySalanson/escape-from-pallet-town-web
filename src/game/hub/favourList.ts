@@ -1,4 +1,5 @@
 import { getItemById, type ItemId } from '../items';
+import type { GridPosition } from '../movement/gridMovement';
 import { BASE_DOORS } from '../base/doors';
 import { HARBOUR_PEOPLE } from '../base/harbourLife';
 import { harbourPlaceAt } from '../base/harbourPlaces';
@@ -50,11 +51,16 @@ export interface FavourEntry {
 
 const ORDER: readonly FavourStanding[] = ['home', 'in-hand', 'ask', 'ask-later', 'done'];
 
-/** Every favour that can be done from here, and where it stands. A favour on a map nobody can drop into is left out. */
+/**
+ * Every favour that can be done from here, and where it stands. A favour on a
+ * map nobody can drop into is left out, and so is one whose giver is still
+ * under THE HARBOUR's cloud (`seen` says no): nobody is sent to a pin in it.
+ */
 export function favourEntries(
   progress: ErrandProgress,
   held: (itemId: ItemId) => number,
   raidsDeployed: number,
+  seen: (tile: GridPosition) => boolean = () => true,
 ): readonly FavourEntry[] {
   const entries = ERRANDS.flatMap((errand): FavourEntry[] => {
     const status = errandRecord(progress.errands, errand.id)?.status;
@@ -69,11 +75,24 @@ export function favourEntries(
     if (!errandOpen(errand, progress) || errandBeat(errand.giver, progress, held)?.kind !== 'ask') {
       return [];
     }
+    const giverAt = favourGiverTile(errand);
+    if (giverAt && !seen(giverAt)) {
+      return [];
+    }
     // Turned down since the last raid: still theirs to ask, after the next one.
     const asking = errandToSay(errand.giver, progress, held, raidsDeployed)?.kind === 'ask';
     return [{ errand, standing: asking ? 'ask' : 'ask-later', reward }];
   });
   return [...entries].sort((a, b) => ORDER.indexOf(a.standing) - ORDER.indexOf(b.standing));
+}
+
+/** The harbour tile somebody who gives a favour is found at: their keeper's door, or where they stand about. */
+export function favourGiverTile(errand: Errand): GridPosition | undefined {
+  if (errand.giver.startsWith('harbour:')) {
+    const id = errand.giver.slice('harbour:'.length);
+    return HARBOUR_PEOPLE.find((each) => each.id === id)?.position;
+  }
+  return BASE_DOORS.find((door) => door.screen === errand.giver)?.tiles[0];
 }
 
 /** Where somebody who gives a favour is found: a keeper's building, or the part of the harbour they walk. */
