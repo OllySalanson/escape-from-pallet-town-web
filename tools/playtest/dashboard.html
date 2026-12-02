@@ -141,7 +141,8 @@
   const REFRESH_MS = 30000;
   /** Over this long since its last action, a playtester is shown red. */
   const STALE_MS = 5 * 60 * 1000;
-  const NAMES = { veteran: 'Veteran', newcomer: 'Newcomer' };
+  /** A persona's id as a name: `softlock-picker` is 'Softlock picker'. */
+  const personaName = (persona = '') => `${persona.charAt(0).toUpperCase()}${persona.slice(1).replace(/-/g, ' ')}`;
   const KINDS = [
     ['bug', 'Bugs'],
     ['confusing', 'Confusing'],
@@ -240,7 +241,7 @@
     if (blockers.newest.length > 0) {
       card.append(el('ol', {}, blockers.newest.slice(0, 10).map((finding) => el('li', {},
         finding.shot ? el('a', { href: finding.shot, target: '_blank' }, finding.text) : finding.text,
-        el('div', { class: 'meta' }, `${finding.runner} · ${NAMES[finding.persona] ?? finding.persona} · ${ago(now - finding.at)}${finding.where ? ` · ${finding.where}` : ''}`),
+        el('div', { class: 'meta' }, `${finding.runner} · ${personaName(finding.persona)} · ${ago(now - finding.at)}${finding.where ? ` · ${finding.where}` : ''}`),
       ))));
     }
   }
@@ -248,7 +249,7 @@
   function renderPlayer(entry, now) {
     const run = entry.current;
     const card = el('div', { class: 'card' });
-    card.append(el('div', { class: 'who' }, el('div', { class: 'big' }, NAMES[entry.persona] ?? entry.persona), run ? el('div', { class: 'label' }, run.state === 'playing' ? `playing for ${span(now - run.startedAt)}` : run.state) : null));
+    card.append(el('div', { class: 'who' }, el('div', { class: 'big' }, personaName(entry.persona)), run ? el('div', { class: 'label' }, run.state === 'playing' ? `playing for ${span(now - run.startedAt)}` : run.state) : null));
     if (!run) {
       card.append(el('p', { class: 'empty' }, 'No run yet'));
       return card;
@@ -287,7 +288,7 @@
           : el('div', { class: 'noimg' });
         column.append(el('div', { class: 'finding' }, picture, el('div', {},
           el('p', {}, finding.text),
-          el('div', { class: 'meta' }, `${finding.runner} · ${NAMES[finding.persona] ?? finding.persona} · ${ago(now - finding.at)}${finding.where ? ` · ${finding.where}` : ''}`),
+          el('div', { class: 'meta' }, `${finding.runner} · ${personaName(finding.persona)} · ${ago(now - finding.at)}${finding.where ? ` · ${finding.where}` : ''}`),
         )));
       }
       return column;

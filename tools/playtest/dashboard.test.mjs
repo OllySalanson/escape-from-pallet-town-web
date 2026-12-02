@@ -47,6 +47,13 @@ describe('dashboard', () => {
     expect(state.machine.usedPercent).toBeGreaterThanOrEqual(0);
   });
 
+  it('shows a persona that plays by a skill beside the veteran, as its own card', () => {
+    createRun({ persona: 'veteran', runId: 'v', root, now: 1 });
+    createRun({ persona: 'softlock-picker', runId: 's', root, now: 2 });
+    const [runner] = dashboardState(root, 30).runners;
+    expect(runner.personas.map((entry) => entry.persona)).toEqual(['veteran', 'softlock-picker']);
+  });
+
   it('shows every runner side by side, with their findings together and named by runner', () => {
     const second = join(root, 'eptw-ai-playtest-3', 'runs');
     const first = join(root, 'eptw-ai-playtest-2', 'runs');

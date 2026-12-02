@@ -2,7 +2,9 @@
 
 An AI plays the real game, start to finish, as a veteran or as a newcomer, and
 writes down the bugs, the confusing moments and the lines that sound
-machine-written. A dashboard shows what each one is doing.
+machine-written. Or it plays as one of the testing personas written as skills
+(`.claude/skills/playtest-personas/README.md` lists them, with what each finds
+best), hunting by that persona's method rather than for the finish line. A dashboard shows what each one is doing.
 
 | file | what it is |
 |---|---|
@@ -17,7 +19,7 @@ machine-written. A dashboard shows what each one is doing.
 ## One run, by hand
 
 ```bash
-tools/playtest/ai-player/act start --persona=newcomer   # or veteran; builds the game once
+tools/playtest/ai-player/act start --persona=newcomer   # or veteran, softlock-picker...; builds the game once
 tools/playtest/ai-player/act look
 tools/playtest/ai-player/act choose NEW GAME
 ...
@@ -47,6 +49,7 @@ waiting whenever the machine is short of memory or busy:
 
 ```bash
 node tools/playtest/ai-player/overnight.mjs --until=10:00 --session-minutes=60
+node tools/playtest/ai-player/overnight.mjs --persona=softlock-picker,veteran   # the personas to send, in turn
 ```
 
 Each run carries on across sessions until it is finished: its save and its

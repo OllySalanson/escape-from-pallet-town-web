@@ -1,17 +1,21 @@
 // The AI playtester's run tracking: the status file the dashboard reads, the
 // findings file a report is written from, and the stuck rule.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   GIVE_UP_AFTER,
+  PERSONAS,
   RELOAD_SAFE_SCENES,
   STUCK_AFTER,
   createRun,
   foldAction,
   listRuns,
   newRunId,
+  personaBrief,
+  personaSkill,
   progressSignature,
   readFindings,
   readStatus,
@@ -110,6 +114,31 @@ describe('foldAction', () => {
     const { status: after, advice } = fold(status, screen({ done: 7 }));
     expect(after).toMatchObject({ finished: true, state: 'finished' });
     expect(advice).toMatch(/^FINISHED/);
+  });
+});
+
+describe('personas', () => {
+  const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+
+  it('plays the veteran and the newcomer for the finish line, with no skill to read', () => {
+    expect(personaSkill('veteran')).toBeNull();
+    expect(personaBrief('newcomer')).toBe('');
+  });
+
+  it('gives every other persona a skill that is there to read, and tells the session to read it', () => {
+    const skilled = Object.keys(PERSONAS).filter((persona) => personaSkill(persona));
+    expect(skilled).toContain('softlock-picker');
+    for (const persona of skilled) {
+      expect(existsSync(join(repo, personaSkill(persona))), persona).toBe(true);
+      expect(personaBrief(persona)).toContain(personaSkill(persona));
+    }
+  });
+
+  it('lists every persona that plays by a skill in the personas index', () => {
+    const index = readFileSync(join(repo, '.claude/skills/playtest-personas/README.md'), 'utf8');
+    for (const persona of Object.keys(PERSONAS).filter((each) => personaSkill(each))) {
+      expect(index, persona).toContain(`--persona=${persona}`);
+    }
   });
 });
 

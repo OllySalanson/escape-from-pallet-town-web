@@ -1,0 +1,130 @@
+# The trap catalogue for Escape from Pallet Town
+
+The working list behind `SKILL.md` section 4: each promise the game makes, the guard that keeps it, the traps tried against it with their verdicts, and the ones nobody has tried yet. Add to it after every session. Verdicts are the skill's four: DEAD SAVE, DEAD END, TOLL, HELD.
+
+File and line references are to `main` at `0fc0f041` (2 Dec 2026). Lines drift; the function names do not.
+
+## What the first session learned about hunting here
+
+- **CONTINUE always puts the player outside the Raid Arena's door**, on FOSSIL AVENUE at (28,21) facing up, whatever screen they left from. So a guard that runs when a particular room is entered is a guard a reload walks round. Ask of every guard: *which doorway runs it, and where does CONTINUE put me?*
+- **Follow the game's own pointer.** Inside a trap, do exactly what the screen says to do (the partner's line, the team screen, a keeper's words). The one real finding of the first session was a pointer that led to somebody who could not help.
+- **Know which screens stop the raid clock.** Measured on 2 Dec 2026: PACK (B), TEAM (P) and OAK (O) stop it; MAP (M) and LOOK (L) do not; a fight stops it; a hunter's catch line stops it until a key is pressed; at 0:00 an open line of dialogue holds the raid until it is dismissed. A trap inside a raid is only permanent where the clock stands still.
+- **There is no way to give a raid up.** Escape does nothing in a raid and PACK offers no way out. A raid ends at an exit, in a lost fight, or on the clock, and the clock does not run in a fight. The title offers only CONTINUE (back into the raid) and NEW GAME (ERASES THE SAVE). So any hang inside a fight or a beat would be a save that boots back into it every time.
+- **The driver reloads the tab itself** once the browser passes 1300 MB on a base screen. A title screen appearing from nowhere is that, not the game: check `reloads` in the run's `status.json` before writing it down.
+- **Chasing people who walk a beat is slow with step-by-step hands.** Use a modal you control (an overlay, a question you opened) rather than one that depends on catching a walker.
+- **Keep the save at the moment of the trap.** `act stop` inside it and copy the run's `storage.json` then, before trying the exits. The first session forgot, and had to build the trap a third time to have a file that boots into it (`docs/screens/softlock-picker-first-night/saves/`).
+- **Believe the picture, not the driver's HINT line.** Twice the driver's text reported a hint the screen was not showing (`[ESC] SKIP` through the whole rail scene; a bar without THINGS and TEAM). Take a picture before writing anything about a hint or a chip.
+- **A reload inside a fight forgets stat stages on both sides** (`run/raidResume.ts` says so). Not a trap. One for the exploit hunter.
+
+## 1. "A player at base can always start a raid"
+
+Guards:
+- `Stash.ensurePlayable` (`src/game/stash/Stash.ts:545`) - an empty vault is given a fresh level 5 starter and the minimum kit. A Pokemon at the Day-Care does not count as in the vault.
+- `SaveManager.reviveWhileTheCenterIsShut` (`src/game/save/SaveManager.ts:1850`) - while the square is under cloud, a team with nobody standing is brought round by Oak for nothing. Called from one place: entering the hall (`src/game/scenes/BaseScene.ts:1476`).
+- `SaveManager.healAtTheShore` (`SaveManager.ts:1870`) - Joy at the cloud's edge heals everybody, but only while Oak's walk is due (`oakEscortDue`, `src/game/base/oakEscort.ts:22`).
+- `isRecoveryHeldBack` (`src/game/hub/recovery.ts:155`) - the heal debt's cap holds a treatment back *unless nobody at base can raid*.
+- `dayCareRefusal` (`src/game/hub/dayCare.ts:157`) - he will not take the only Pokemon, a fainted one, or the last one standing.
+- `Stash.applyWipeLoss` (`Stash.ts:717`) - a wipe never takes the partner.
+
+Tried:
+
+| Trap | Verdict | Session |
+|---|---|---|
+| New game, no partner chosen: jump, leave by the door, open the menus | HELD - the rim does not answer, Oak calls you back from the door ("Hey! Don't go away yet!") | 2 Dec 2026 |
+| New game, reload before a partner is chosen | HELD - nothing is saved until a partner is taken; the title says NO SAVED GAME | 2 Dec 2026 |
+| First raid lost with the partner fainted, then come back later (reload), Centre under cloud | **TOLL, by accident** - the game says "NURSE JOY could help it" and "Only the Pokemon Center can revive your only Pokemon"; Joy asks for her bag and the Centre is under cloud; the real way out is Oak, inside the hall, and nothing says so (`docs/screens/softlock-picker-first-night/README.md`, finding 1). Built three times; `docs/screens/softlock-picker-first-night/saves/first-raid-lost-tab-closed.storage.json` boots into it | 2 Dec 2026 |
+| The same, with no reload | HELD - BACK TO THE ARENA lands on the rim and Oak brings the partner round at once | 2 Dec 2026 |
+| Inside that trap, swap the fainted last partner (CHANGE PARTNER, `src/game/scenes/HubScene.ts:3479`) | HELD - the offer says "as hurt as it is now" and shows "Arrives as: Level 5 - 0/19 HP - fainted"; the chest keeps its supplies; Oak in the hall brings the new one round | 2 Dec 2026 |
+| Home from a wipe with the square open and only the partner | HELD - Joy: "Shall I heal Charmander? It won't cost your next raid a second." | 2 Dec 2026 |
+| Partner fainted, somebody else standing, Centre under cloud (a returning save) | Found by the veteran hunter of the same night, not this skill (its report is kept outside the repository): nobody is revived, because the rule asks for nobody standing; the partner stays down until the square opens. The same guard's other edge. A fix worker was briefed on it the same night | 2 Dec 2026 |
+
+Not tried yet:
+- Partner fainted, one weak second Pokemon standing, heal debt at its cap, square open: Joy says "raid first", so the only way on is a raid of 40 seconds or more with the weak one. Price it.
+- The partner left at the Day-Care, every other Pokemon lost in a wipe: does the fresh starter from `ensurePlayable` become a second partner, and what does the Day-Care hand back?
+- Everybody fainted *and* the only fit Pokemon out on a raid in another tab.
+- Bill's barter and the Trader: can the last fit Pokemon be handed over?
+- After whatever fix lands for the two rows above: build both again and boot the kept save.
+
+## 2. "A raid always ends"
+
+Guards: the raid clock (`RAID_DURATION_MS`), the enrage and last stand (`WorldScene.makeLastStand`, `src/game/scenes/WorldScene.ts:12067`), the exits, the wipe.
+
+Tried:
+
+| Trap | Verdict | Session |
+|---|---|---|
+| Look for a way to give the raid up (Escape, PACK) | None exists. Not a trap by itself; see the note above on what it means for any future hang | 2 Dec 2026 |
+| Stand still with the MAP open until the hunter comes | HELD - the map is put away, the hunter's line plays, the fight starts | 2 Dec 2026 |
+| Let the clock reach 0:00 with the MAP open | HELD - Oak's one-minute line is raised over it; at 0:00 the raid is held while the line is up, then the last stand begins. The box still says "One minute left!" under a HUD that says ENRAGED 0:00 (`docs/screens/softlock-picker-first-night/README.md`, finding 3) | 2 Dec 2026 |
+| Stand in the pump pocket in Mill Square, (89,162) and (89,163), with the two walkers round it | HELD - they move on every two seconds or so and the partner at your heel is not a wall. The phone hunter's 40 seconds was not reproduced | 2 Dec 2026 |
+| Stand still on the landing tile for a whole raid (a save's second raid) | HELD - no hunter came in 4:35; at 0:00 LORELEI arrived six seconds into the fifteen, and the last stand's menu has FLEE: RAID LOST | 2 Dec 2026 |
+
+Not tried yet:
+- A question left open (a trainer's CHALLENGE / BACK AWAY, the racer's) as the clock reaches 0:00.
+- A trainer's walk-up with its lane blocked by a townsperson or the partner: does the beat wait for ever with the clock stopped?
+- A search bar running at 0:00; a catch's nickname box at 0:00; a ledge hop at 0:00.
+- The friend room: the friend's tab closing during the other player's last stand.
+
+## 3. "A fight always ends"
+
+Guards: Struggle (`mustStruggle`) and FireRed's draw rule (`outcomeOf`) in `src/game/pokemon/battle/battleEngine.ts`; an enemy pays PP too, so both sides reach Struggle.
+
+Tried:
+
+| Trap | Verdict | Session |
+|---|---|---|
+| Trainer fight: try RUN, try BALL | HELD as designed - the menu is FIGHT / POKeMON / ITEM only | 2 Dec 2026 |
+| Hunter fight | FLEE -40s is on the menu; in the last stand it reads FLEE: RAID LOST | 2 Dec 2026 |
+| Lose on purpose with a status move only | Works: a new player can always "properly lose" | 2 Dec 2026 |
+| Floor the foe's Attack with GROWL until "won't go lower!", hoping it can no longer hurt | HELD - it still chips, and a critical hit ignores the drop; the fight ends | 2 Dec 2026 |
+
+Not tried yet:
+- Two Pokemon that cannot hurt each other (Normal moves against a Ghost that has only Ghost moves): count the turns to Struggle and price it.
+- A forced switch with nobody to send; the double battle with one side down; a ball thrown with the pack full.
+- The last PP spent and the menu before Struggle is offered.
+
+## 4. "A reload costs a second and buys nothing"
+
+Guard: `src/game/run/raidResume.ts` - the raid is written about once a second, each turn as it is resolved, and when the page is hidden.
+
+Tried (each by stopping the run and starting it again from its own storage):
+
+| Reloaded at | What CONTINUE gave | Verdict |
+|---|---|---|
+| The scene after a partner is chosen | Outside the hall with the partner; the rest of the scene is skipped, as ESC would skip it | HELD |
+| Oak's first words on landing | "Back where you left off, with 5:00 on the clock." | HELD |
+| The defeat line-up | Base, with the wipe already settled once | HELD |
+| The extraction's result screen | Base, the cloud bank already earned | HELD |
+| A trainer fight's first line | "The fight picks up where it left off." | HELD |
+| A turn's lines still playing | The turn stands as it was resolved: 15/18 against 10/15 | HELD |
+
+Not tried yet: mid-jump; a catch's nickname box; a throw in flight; a trainer's mark before the line; a search bar; the pit's replay; a keeper mid-sentence at base; the moment a favour's thing is handed over.
+
+## 5. "A one-time scene finishes"
+
+Guards: each scene's own rule read off the save (`oakEscortDue`; `SaveManager.recordCloudLifted`, `SaveManager.ts:1810`, written as the cloud starts to go).
+
+Tried:
+
+| Trap | Verdict | Session |
+|---|---|---|
+| Reload as Oak and the player reach Joy | HELD - Joy at the cloud's edge does it herself when spoken to | 2 Dec 2026 |
+| Reload as the cloud starts to lift | HELD, at a small price - the lift is written first, so the reveal is never shown again; the square is simply open on return | 2 Dec 2026 |
+
+Not tried yet: the starter rail with BLUE; a gym's badge scene; the treasure chest; the legendary bird's crossing; the Raid Arena's doors; a first visit to each room.
+
+## 6. "Nobody can wall you in"
+
+Guards: the structure sweeps for figures that stand (`src/game/world/mapStructure.testkit.ts`); townsfolk walk a beat; the partner is not collision.
+
+Tried: the pump pocket in Mill Square (HELD, above).
+
+Not tried yet: a friend and their follower in a one-tile lane in a friend room; a harbour regular or another player in a doorway at base; a visitor in the Bolthole's stairwell; a hunter beside a ledge.
+
+## 7. Left for later
+
+- Two tabs (already hunted by `tools/playtest/staleTab.mjs` and `twoTabRaid.mjs`).
+- Old saves (pinned in `SaveManager.test.ts`).
+- A map built to trap, through MAKE A MAP.
+- The device clock: the daily notice, the weekly cup, night raids "TILL 5AM".
+- Going offline in the shared harbour and in a friend room.

@@ -16,7 +16,7 @@ import { createServer } from 'node:http';
 import { cpus, loadavg } from 'node:os';
 import { basename, dirname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listRuns, readFindings, readLines, runDir, runsDir } from './ai-player/runs.mjs';
+import { PERSONAS, listRuns, readFindings, readLines, runDir, runsDir } from './ai-player/runs.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.argv.find((a) => a.startsWith('--port='))?.split('=')[1] ?? process.env.PORT ?? 4719);
@@ -105,7 +105,7 @@ export function runnerState(root, index = 0) {
     })),
   );
   const overnight = readJson(join(root, 'overnight.json'));
-  const played = ['veteran', 'newcomer'].filter((persona) => runs.some((run) => run.persona === persona) || overnight?.personas?.includes(persona));
+  const played = Object.keys(PERSONAS).filter((persona) => runs.some((run) => run.persona === persona) || overnight?.personas?.includes(persona));
   const personas = (played.length > 0 ? played : ['veteran', 'newcomer']).map((persona) => {
     const theirs = runs.filter((run) => run.persona === persona);
     return {
