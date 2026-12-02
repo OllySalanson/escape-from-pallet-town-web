@@ -1,10 +1,10 @@
 import type Phaser from 'phaser';
 import {
-  LOCKED_RIDE_ALPHA,
   RIDE_ARRIVAL_MS,
   rideArrival,
   rideDeparture,
   rideIdle,
+  rideLocked,
   ridePicture,
   type ExitRide,
   type RidePicture,
@@ -18,7 +18,7 @@ const SHADOW_HEIGHT = 4;
 
 /**
  * One exit's ride, drawn: the picture `ridePicture` describes, posed every
- * frame by `rideIdle`, `rideArrival` and `rideDeparture` on the scene's own
+ * frame by `rideLocked`, `rideIdle`, `rideArrival` and `rideDeparture` on the scene's own
  * clock. It is drawn and nothing else - the exit's tile, its rules and its
  * collision are the scene's, exactly as they were for the square it replaces.
  */
@@ -60,7 +60,7 @@ export class ExitVehicleSprite {
       .image(this.restX, this.restY, this.picture.texture, this.picture.frame)
       .setFlipX(this.picture.flipX);
     this.settleDepth();
-    this.pose(this.open ? rideIdle(ride.vehicle, 0) : this.lockedPose());
+    this.pose(this.open ? rideIdle(ride.vehicle, 0) : rideLocked(ride, 0));
   }
 
   /** The pixels the ride covers at rest: what its caption is seated round. */
@@ -109,7 +109,7 @@ export class ExitVehicleSprite {
       return;
     }
     if (!this.open) {
-      this.pose(this.lockedPose());
+      this.pose(rideLocked(this.ride, nowMs));
       return;
     }
     if (this.arrivedAt !== undefined && nowMs - this.arrivedAt < RIDE_ARRIVAL_MS) {
@@ -128,10 +128,6 @@ export class ExitVehicleSprite {
     const depth = this.open ? this.depths.open : this.depths.waiting;
     this.image.setDepth(depth);
     this.shadow?.setDepth(depth - 0.0001);
-  }
-
-  private lockedPose(): RidePose {
-    return { dx: 0, dy: 0, alpha: LOCKED_RIDE_ALPHA, beat: 0 };
   }
 
   private pose(pose: RidePose): void {

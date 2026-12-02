@@ -341,7 +341,7 @@ export function millbrook(): MapcraftResult {
         { x: 33, y: 25, name: 'Trader', look: 'woman', facing: 'down', lines: ['Fresh from the orchards over the river. Well. Over the road.', 'Two for one on the bruised ones. They\u2019re all bruised.'], beat: { everyMs: 3100, glances: ['down', 'left'] }, calls: ['Fresh apples!', 'Best in the vale!'] },
         { x: 25, y: 33, name: 'Ada', look: 'little-girl', facing: 'right', lines: ['There\u2019s a cave up in the peaks. Mum says it goes all the way to the sea.'], beat: { everyMs: 1700, roam: [[0, 1], [0, 2]], glances: ['right', 'up'] }, calls: ['Pip! Wait for me!', 'Not fair!'] },
         { x: 24, y: 34, name: 'Pip', look: 'little-boy', facing: 'right', lines: ['Race you to the fountain!', 'I always win. Ada says that doesn\u2019t count because I start closer.', 'My big sister LINNET races grown-ups, down by the alley. All the way to the mere. She always wins.'], beat: { everyMs: 1900, roam: [[0, -1], [0, 1]], glances: ['up'] }, calls: ['Can\u2019t catch me!', 'Race you!'] },
-        { x: 34, y: 29, name: 'Old Peg', look: 'old-woman', facing: 'up', lines: ['Everything on that stall was cheaper before you got here.', 'Everything was cheaper before anybody got here.'], beat: { everyMs: 2900, roam: [[1, 0], [-1, 0]], glances: ['up', 'left'] }, calls: ['Daylight robbery.', 'How much for that?'] },
+        { x: 34, y: 29, name: 'Old Peg', look: 'old-woman', facing: 'up', lines: ['Everything on that stall was cheaper before you got here.', 'Everything was cheaper before anybody got here.'], beat: { everyMs: 2900, glances: ['up', 'left', 'right'] }, calls: ['Daylight robbery.', 'How much for that?'] },
         { x: 36, y: 25, name: 'Stallholder', look: 'straw-hat', facing: 'down', lines: ['Apples from the orchard, down the lane past the brook.', 'Or pick them yourself. Everybody else does.'], beat: { everyMs: 3700, glances: ['left', 'right'] }, calls: ['Lovely carrots!', 'Turnips! Get your turnips!'] },
         // -- The mill and the lane -----------------------------------------------
         { x: 47, y: 21, name: 'Miller', look: 'worker', facing: 'down', lines: ['The pond turns the wheel all year. It would be nice if it paid as well.', 'The brook runs right through the village and comes out at Tom’s pool.'], beat: { everyMs: 2700, roam: [[-1, 0]], glances: ['left', 'up'] }, calls: ['Who left the sluice open?', 'Sacks for the Mart!'] },
@@ -370,9 +370,12 @@ export function millbrook(): MapcraftResult {
         { x: 12, y: 45, name: 'Tom', look: 'youngster', facing: 'right', lines: ['The pool is full of Magikarp!', 'Nobody believes me. There\u2019s something on the island too. Mind the gaps.'], calls: ['Magikarp! Loads of them!', 'There IS something out there!'] },
       ],
       pokemon: [
-        // The square's Pidgey, after what the stalls drop.
+        // The square's Pidgey, after what the stalls drop. The second pecks where
+        // it stands, at the sacks below the crate, five steps from the landing:
+        // walking a beat out on the square it could be pinned in the way, and a
+        // newcomer's first walk leant on it for nine seconds (`roomOffALanding`).
         { x: 26, y: 28, species: 'pidgey', beat: { everyMs: 1500, roam: [[1, 0], [0, -1]] } },
-        { x: 36, y: 34, species: 'pidgey', beat: { everyMs: 1300, roam: [[0, -1]] } },
+        { x: 36, y: 35, species: 'pidgey', beat: { everyMs: 1300, glances: ['down', 'left', 'up'] } },
         // A dog at the east gate and a cat in the mill yard, who say their names and nothing else.
         { x: 59, y: 28, species: 'growlithe', beat: { everyMs: 2100, roam: [[-1, 0]] } },
         { x: 51, y: 21, species: 'meowth', level: 4, beat: { everyMs: 1800, roam: [[0, -1]] } },

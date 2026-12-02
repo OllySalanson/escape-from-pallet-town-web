@@ -225,7 +225,7 @@ export function highMoor(): MapcraftResult {
       pokemon: [
         { x: 38, y: 60, species: 'tauros', level: 7 },
         { x: 22, y: 59, species: 'clefairy', beat: { everyMs: 2300, roam: [[0, 1]] } },
-        { x: 20, y: 40, species: 'spearow', beat: { everyMs: 1700, roam: [[0, 1]] } },
+        { x: 20, y: 40, species: 'spearow', beat: { everyMs: 1700, glances: ['down', 'left'] } },
         // The flock the Shepherd will not discuss, and the dog that does not believe it either.
         { x: 16, y: 16, species: 'nidoran-f', beat: { everyMs: 2500, roam: [[0, 1]] } },
         { x: 15, y: 18, species: 'nidoran-m', beat: { everyMs: 2100, roam: [[1, 0]] } },

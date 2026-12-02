@@ -6,6 +6,8 @@ import { MapProgram } from './program';
 import { reportOn } from './report';
 import { shippedRows } from './shipped';
 import viridianSouth from './examples/viridianSouth';
+import { planLimits } from './worldPlan';
+import { GREYSTONE_VALE } from './worlds/greystoneVale/plan';
 
 function strip(draw: (p: MapProgram) => void = () => undefined): MapFile {
   const p = new MapProgram(32, 16);
@@ -76,6 +78,24 @@ describe('hardChecks', () => {
     expect(check(house(11), 'doors-on-their-paths')?.passed).toBe(true);
     // A cottage in a field, no path near it, is fine.
     expect(check(strip((p) => p.building('house', 10, 2)), 'doors-on-their-paths')?.passed).toBe(true);
+  });
+
+  it('finds somebody near a landing who can be pinned in the way, and nobody further off', () => {
+    // A Pidgey whose beat is one step along the road, four steps from the
+    // landing: stand on its other tile and it cannot move, and the road on past
+    // it is the way on. Mill Square's market Pidgey, 2 Dec 2026.
+    const limits = planLimits(GREYSTONE_VALE);
+    const pidgey = (x: number, beat: Record<string, unknown>) => ({
+      ...strip(),
+      pokemon: [{ x, y: 7, species: 'pidgey' as const, beat: { everyMs: 1300, ...beat } }],
+    });
+    const pinned = check(pidgey(5, { roam: [[1, 0]] }), 'room-off-a-landing', { limits });
+    expect(pinned?.passed).toBe(false);
+    expect(pinned?.problems[0]).toMatch(/^pidgey at 5,7 cannot move while the player stands on 6,7/);
+    // Standing on one tile and turning, it is only ever in the way like a post is.
+    expect(check(pidgey(5, { glances: ['left'] }), 'room-off-a-landing', { limits })?.passed).toBe(true);
+    // Out past the raid's first steps, walking round it is the answer.
+    expect(check(pidgey(20, { roam: [[1, 0]] }), 'room-off-a-landing', { limits })?.passed).toBe(true);
   });
 
   it('finds a half-drawn tree, but only where it is asked to look', () => {

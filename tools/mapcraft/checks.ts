@@ -12,12 +12,22 @@
  *   first drop-in, so there is no walled-off lawn drawn for nothing;
  * - **doors on their paths**: a path that comes up to a building comes up to
  *   its door, not to the wall beside it;
+ * - **room off a landing**: nobody near a landing keeps a beat the player
+ *   can pin them in, in the way;
  * - **walking rules**: what the district's brief promises, in steps - "the way
  *   up from the foot exists", "down by the ledges is at least six steps
  *   quicker than walking" - written beside the program that has to keep them.
  */
 import { checkMapFile } from '../../src/game/world/mapFileChecks';
-import { buildingDoorways, doorwayTiles, plantedProp, type MapFile, type MapFileLimits } from '../../src/game/world/mapFile';
+import {
+  beatSpots,
+  buildingDoorways,
+  doorwayTiles,
+  plantedProp,
+  type MapFile,
+  type MapFileLimits,
+  type MapFileSpot,
+} from '../../src/game/world/mapFile';
 import { readTiles, walkable, walkingSteps, type TileMap, type TileRect } from './tiles';
 import type { Point } from './program';
 
@@ -89,6 +99,7 @@ export function hardChecks(
     wholeTrees(file, trees),
     onePiece(file, map),
     doorsOnTheirPaths(file, map),
+    roomOffALanding(file, map),
     ...rules.map((rule) => walkRule(map, rule)),
   ];
 }
@@ -219,6 +230,73 @@ function doorsOnTheirPaths(file: MapFile, map: TileMap): HardCheck {
     label: 'A path up to a building comes up to its door',
     passed: problems.length === 0,
     problems: problems.slice(0, 8),
+  };
+}
+
+/**
+ * How far from a landing, in steps, the ground is the raid's first steps.
+ * Mill Square's market Pidgey was five from the vale's front door.
+ */
+export const LANDING_FIRST_STEPS = 8;
+
+/**
+ * Nobody near a landing keeps a beat the player can pin them in, standing in the way.
+ *
+ * A figure with a beat steps only onto its own beat's tiles, so one whose only
+ * other tile is the one the player stands on cannot move until the player
+ * does: lean into it and nothing happens, for as long as the key is held. Out
+ * in a field that is a step round; on the first steps of a raid it is the
+ * first thing the game does, and the hunt of 2 Dec 2026 walked four steps off
+ * Mill Square's landing into the market Pidgey and held Down against it for
+ * nine seconds. So near a landing, a figure that can be pinned stands where
+ * pinning it walls off nothing: in a nook, its far side solid. Every beat tile
+ * counts as solid for every other figure, as the structure sweep has it.
+ */
+function roomOffALanding(file: MapFile, map: TileMap): HardCheck {
+  const outdoors = (spot: { readonly area?: string }) => spot.area === undefined;
+  const key = (spot: MapFileSpot) => `${spot.x},${spot.y}`;
+  const keepers = [...(file.people ?? []), ...(file.pokemon ?? [])].filter(
+    (figure) => outdoors(figure) && (figure.beat?.roam?.length ?? 0) > 0,
+  );
+  const taken = new Set(
+    [...(file.people ?? []), ...(file.pokemon ?? []), ...(file.trainers ?? []), ...(file.signs ?? [])]
+      .filter(outdoors)
+      .flatMap((figure) => beatSpots(figure as MapFileSpot).map(key)),
+  );
+  const landings = file.dropIns.filter(outdoors).map((dropIn) => walkingSteps(map, [dropIn.x, dropIn.y]));
+  const nearALanding = (spot: MapFileSpot) =>
+    landings.some((steps) => {
+      const away = steps[spot.y]?.[spot.x] ?? -1;
+      return away !== -1 && away <= LANDING_FIRST_STEPS;
+    });
+  const beside = (spot: MapFileSpot): MapFileSpot[] =>
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: spot.x + dx, y: spot.y + dy }));
+  const touching = (a: MapFileSpot, b: MapFileSpot) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+  const problems: string[] = [];
+  for (const figure of keepers) {
+    const beat = beatSpots(figure);
+    const own = new Set(beat.map(key));
+    const open = (spot: MapFileSpot) => walkable(map, spot.x, spot.y) && !taken.has(key(spot));
+    for (const at of beat) {
+      if (!nearALanding(at)) continue;
+      for (const player of beat.filter((spot) => touching(spot, at))) {
+        // Where the player could never stand, they can never pin anybody.
+        if (!beside(player).some((spot) => !own.has(key(spot)) && open(spot))) continue;
+        if (beat.some((spot) => spot !== player && touching(spot, at))) continue;
+        const through = beside(at).filter((spot) => !own.has(key(spot)) && open(spot));
+        if (through.length === 0) continue;
+        const who = 'name' in figure ? figure.name : figure.species;
+        problems.push(
+          `${who} at ${at.x},${at.y} cannot move while the player stands on ${player.x},${player.y}, and stands in the way to ${through.map(key).join(' and ')}.`,
+        );
+      }
+    }
+  }
+  return {
+    id: 'room-off-a-landing',
+    label: 'Nobody near a landing can be pinned in the way',
+    passed: problems.length === 0,
+    problems: problems.slice(0, 12),
   };
 }
 

@@ -265,7 +265,7 @@ export function sunkenQuarter(): MapcraftResult {
       pokemon: [
         { x: 8, y: 18, species: 'slowpoke' },
         { x: 53, y: 13, species: 'krabby' },
-        { x: 32, y: 13, species: 'meowth', beat: { everyMs: 1900, roam: [[0, -1]] } },
+        { x: 32, y: 13, species: 'meowth', beat: { everyMs: 1900, glances: ['up', 'left'] } },
         { x: 24, y: 12, species: 'pidgey', beat: { everyMs: 1400, roam: [[1, 0]] } },
         { x: 23, y: 20, species: 'rattata' },
         { x: 40, y: 21, species: 'pidgey', level: 11 },
@@ -286,7 +286,7 @@ export function sunkenQuarter(): MapcraftResult {
         { x: 42, y: 13, name: "CRIER CLEM", look: "old-man", facing: "down", local: true, lines: ["CRIER CLEM. I've cried the hours here since I was a boy. The town went under the sea. I didn't see why the hours should.", "Middle Street's the high street now. The old high street's under the harbour. The fish market's forty yards inland.", "Past Cragg's barricades the Drowned Town comes up at low water. The stair opens at half three. The bell says otherwise.", "Hear ye, hear ye: it's raining. It's always raining. That's the news."] },
         // -- The Old Quay -----------------------------------------------------------------
         { x: 20, y: 15, name: 'Fish Wife', look: 'old-woman', facing: 'down', lines: ['Same pitch as my mother and hers. It was forty yards inland in her day.', 'The fish are fresher now. They just swim up.'], beat: { everyMs: 2900, glances: ['left', 'right'] }, calls: ['Fresh off the street!'] },
-        { x: 37, y: 12, name: 'Quay Porter', look: 'heavy-man', facing: 'right', lines: ['Boats still come. They tie up to what used to be the Town Hall, and I carry it over.', 'North is the jetty and Gull Strand. Fishers go out from the elbow if you need off quick.'], beat: { everyMs: 3100, roam: [[1, 0]], glances: ['up'] }, calls: ['Mind your backs!'] },
+        { x: 37, y: 12, name: 'Quay Porter', look: 'heavy-man', facing: 'right', lines: ['Boats still come. They tie up to what used to be the Town Hall, and I carry it over.', 'North is the jetty and Gull Strand. Fishers go out from the elbow if you need off quick.'], beat: { everyMs: 3100, glances: ['right', 'up'] }, calls: ['Mind your backs!'] },
         { x: 14, y: 13, name: 'Young Angler', look: 'tuber-boy', facing: 'left', lines: ['Grandad says I am fishing in his bedroom.', 'I have caught a slipper.'], beat: { everyMs: 2000, glances: ['left', 'up'] }, calls: ['Got another slipper!'] },
         // -- The upper street -----------------------------------------------------------------
         { x: 39, y: 19, name: 'Flood Warden', look: 'sailor', facing: 'right', lines: ['The sea came over the wall and never went home.', 'The sandbags hold the lower streets. Most days.'], beat: { everyMs: 3600, glances: ['down', 'right'] }, calls: ['Mind your feet down there!'] },

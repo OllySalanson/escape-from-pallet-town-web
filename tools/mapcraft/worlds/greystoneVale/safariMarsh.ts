@@ -266,7 +266,7 @@ export function safariMarsh(): MapcraftResult {
         { x: 18, y: 53, species: 'nidoran-f', level: 15 },
         { x: 4, y: 46, species: 'rattata', beat: { everyMs: 1400, roam: [[1, 0]] } },
         { x: 12, y: 43, species: 'venonat', level: 15 },
-        { x: 33, y: 34, species: 'doduo', beat: { everyMs: 1500, roam: [[1, 0]] } },
+        { x: 33, y: 34, species: 'doduo', beat: { everyMs: 1500, glances: ['right', 'up'] } },
         // The nursery: two mothers, and the Chansey who has taken charge of them.
         { x: 48, y: 23, species: 'kangaskhan', beat: { everyMs: 2400, roam: [[1, 0]] } },
         { x: 51, y: 24, species: 'cubone', beat: { everyMs: 1300, roam: [[0, -1]] } },

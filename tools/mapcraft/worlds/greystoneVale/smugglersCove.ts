@@ -258,7 +258,7 @@ export function smugglersCove(): MapcraftResult {
         { x: 38, y: 36, species: 'krabby', level: 11 },
         { x: 23, y: 34, species: 'slowpoke' },
         { x: 33, y: 42, species: 'meowth', beat: { everyMs: 2400, roam: [[1, 0]] } },
-        { x: 33, y: 22, species: 'spearow', beat: { everyMs: 1300, roam: [[1, 0]] } },
+        { x: 33, y: 22, species: 'spearow', beat: { everyMs: 1300, glances: ['right', 'up'] } },
         { x: 55, y: 19, species: 'pidgey', beat: { everyMs: 1500, roam: [[0, 1]] } },
         { x: 8, y: 12, species: 'poliwag', beat: { everyMs: 2000, roam: [[0, 1]] } },
         { x: 24, y: 12, species: 'slowpoke', level: 11 },
