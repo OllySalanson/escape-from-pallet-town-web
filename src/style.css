@@ -8778,7 +8778,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   background-color: var(--risk-wash);
 }
 .pixel-ui .result-tile.is-lost > .item-icon {
-  filter: grayscale(1);
+  /* Dulled, never drained: the wash and the cross already say it is gone, and
+     drained to grey a POTION and an ANTIDOTE were the same bottle (fresh-player
+     playtest, 2 Dec 2026). Under half its colour, each is still itself. */
+  filter: saturate(0.45);
 }
 .pixel-ui .result-tile::after {
   content: '';
