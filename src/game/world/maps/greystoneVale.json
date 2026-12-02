@@ -13358,7 +13358,7 @@
    "area": "cove-aunt-lizzie-s"
   },
   {
-   "x": 183,
+   "x": 185,
    "y": 26,
    "name": "OLD THUNDER",
    "look": "hiker",
@@ -13422,7 +13422,7 @@
    }
   },
   {
-   "x": 183,
+   "x": 182,
    "y": 24,
    "name": "Weatherman",
    "look": "scientist",
@@ -13698,7 +13698,7 @@
    }
   },
   {
-   "x": 30,
+   "x": 29,
    "y": 94,
    "name": "Vigil Keeper",
    "look": "channeler",
@@ -13738,7 +13738,7 @@
   },
   {
    "x": 17,
-   "y": 80,
+   "y": 79,
    "name": "Night Fisher",
    "look": "fisherman",
    "facing": "left",
@@ -14134,11 +14134,11 @@
    "area": "garden-the-glasshouse"
   },
   {
-   "x": 354,
+   "x": 353,
    "y": 335,
    "name": "Jetty Hand",
    "look": "sailor",
-   "facing": "left",
+   "facing": "right",
    "lines": [
     "The Ice Run ties up here on the flood. She goes back to the Wreck till your clock says 1:00.",
     "After that you are an islander. We have a form for it."
