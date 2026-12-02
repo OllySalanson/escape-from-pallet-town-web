@@ -986,7 +986,7 @@ export class BattleScene extends Phaser.Scene {
           move.base.category === MoveCategory.Status || move.base.power <= 0
             ? 'STATUS'
             : effectivenessLabel(
-                describeMoveGuidance(move, getCombatantTypes(this.chooser() ?? this.state.player), {
+                describeMoveGuidance(move, {
                   name: this.state.enemy.pokemon.name,
                   types: getCombatantTypes(this.state.enemy),
                   refusedBy: abilityRefusing(this.state.enemy, move.base),
@@ -2688,7 +2688,7 @@ export class BattleScene extends Phaser.Scene {
           )
         : undefined;
       this.moveGuidanceTexts[0]
-        ?.setText(this.fitCaption(ball ? describeBallGuidance(ball, chance) : ''))
+        ?.setText(this.fitCaption(chance === undefined ? '' : describeBallGuidance(chance)))
         .setColor(PANEL_GUIDANCE_INK);
       this.moveGuidanceTexts[1]
         ?.setText(this.fitCaption(rowListPageNote(rowListPage(shown).page, carriedBalls(this.bag).length)))
@@ -2709,18 +2709,14 @@ export class BattleScene extends Phaser.Scene {
     // the other one's line is on its own plate.
     const aim = this.aimableTargets();
     const against = unitAt(this.state, aim[Math.min(this.choosingSlot, aim.length - 1)] ?? aim[0]);
-    const guidance = describeMoveGuidance(move, getCombatantTypes(chooser), {
+    const guidance = describeMoveGuidance(move, {
       name: against?.pokemon.name ?? '',
       types: against ? getCombatantTypes(against) : [],
       refusedBy: against ? abilityRefusing(against, move.base) : undefined,
     });
     this.moveGuidanceTexts[0]
       ?.setText(
-        this.fitCaption(
-          [guidance.summary, guidance.compactSummary].map((summary) =>
-            moveGuidanceFor(summary, { name: chooser.pokemon.name }, this.state.unitCount),
-          ),
-        ),
+        this.fitCaption([moveGuidanceFor(guidance.summary, { name: chooser.pokemon.name }, this.state.unitCount)]),
       )
       .setColor(PANEL_GUIDANCE_INK);
     this.moveGuidanceTexts[1]

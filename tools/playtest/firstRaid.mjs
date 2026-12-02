@@ -213,7 +213,15 @@ try {
   stage('Choosing a partner');
   await shot('chosen');
   await mash('Oak');
-  await wait(200);
+  // BLUE comes up for his ball, has his say and vaults the rail (`rivalAtTheRail`
+  // while he is about, on tweens that keep the wall clock), and Oak answers him.
+  for (let guard = 0; guard < 600 && (await base(`Boolean(b.rivalAtTheRail) || (b.dialogBox?.visible === true && !b.boxQuestion)`)); guard += 1) {
+    if (await boxUp()) {
+      await mash('The hall');
+    } else {
+      await wait(100);
+    }
+  }
   stage('Oak after the choice');
   await shot('oak-done');
 
@@ -323,6 +331,7 @@ try {
       let lastLine = '';
       let stalled = 0;
       let toldToThrow = false;
+      let movesShown = false;
       for (let guard = 0; guard < 600 && (await active('battle')); guard += 1) {
         const view = await fightView();
         if (view.message && view.message.text !== lastLine) {
@@ -330,6 +339,11 @@ try {
           stalled = 0;
           toldToThrow ||= lastLine.includes('Throw a BALL now');
           say(`the fight says: ${lastLine}`);
+          if (target && /Wear it down|^(OAK: )?Hurt\?|It's weak!/.test(lastLine)) {
+            // The teaching fight's lessons, once each line has typed out.
+            await wait(1200);
+            await shot('lesson');
+          }
         } else if ((stalled += 1) > 40) {
           throw new Error(`the fight stopped moving: ${JSON.stringify(view)}`);
         }
@@ -358,6 +372,10 @@ try {
             await choose('FIGHT');
           }
         } else if (view.mode === 'moves') {
+          if (target && !movesShown) {
+            movesShown = true;
+            await shot('the-moves');
+          }
           const move = view.moves.find((each) => each.power > 0 && each.pp > 0) ?? view.moves[0];
           await choose(move.name.toUpperCase().slice(0, 6));
         } else {

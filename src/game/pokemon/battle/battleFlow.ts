@@ -51,11 +51,11 @@ const listNames = (names: readonly string[]): string =>
 export function teachingBattleMessages(playerName: string, enemyName: string): string[] {
   // Each line is kept short enough to fit the two text lines the battle
   // dialogue box can show without spilling past its frame.
-  return [
-    `Wild ${enemyName.toUpperCase()} appeared!`,
-    `${playerName.toUpperCase()} is stronger. This fight is yours to win.`,
-    "FIGHT shows each move's POWER and type matchup.",
-  ];
+  // Oak cheers, once. It used to say the fight was rigged ("is stronger. This
+  // fight is yours to win.") and then read out the move panel ("FIGHT shows
+  // each move's POWER and type matchup."), which shows itself the moment FIGHT
+  // is opened (the first-hour words pass, 1 Dec 2026).
+  return [`Wild ${enemyName.toUpperCase()} appeared!`, `OAK: Go on, ${playerName.toUpperCase()}! Show it what you've got!`];
 }
 
 /**
@@ -63,11 +63,7 @@ export function teachingBattleMessages(playerName: string, enemyName: string): s
  * what a ball is for and when to throw it. Short enough for two text lines a box.
  */
 export function catchLessonOpening(enemyName: string): string[] {
-  return [
-    `Wild ${enemyName.toUpperCase()} appeared!`,
-    'Wear it down with FIGHT, then throw a BALL to keep it.',
-    "FIGHT shows each move's POWER and type matchup.",
-  ];
+  return [`Wild ${enemyName.toUpperCase()} appeared!`, 'OAK: Wear it down with FIGHT, then throw a BALL!'];
 }
 
 /**
@@ -92,7 +88,7 @@ export function catchLessonMessage(facts: {
   if (!facts.fightGoesOn || facts.enemyHp <= 0 || facts.enemyHp > facts.enemyMaxHp * CATCH_LESSON_SHARE) {
     return null;
   }
-  return "It's weak! Throw a BALL now. Knock it out and it's gone.";
+  return "OAK: It's weak! Throw a BALL now, before it faints!";
 }
 
 /**
@@ -114,5 +110,8 @@ export function itemLessonMessage(facts: {
   if (!facts.fightGoesOn || !facts.medicine || facts.currentHp <= 0 || facts.currentHp >= facts.maxHp) {
     return null;
   }
-  return `Hurt? ITEM drinks ${withArticle(battleCaps(facts.medicine))}. It costs your turn.`;
+  // HEAL is the one press that does it (`formatHealCommand`); the lesson once
+  // pointed at ITEM, beside a HEAL button doing the same, and said nobody's
+  // line about turns (the first-hour words pass, 1 Dec 2026).
+  return `OAK: Hurt? HEAL gives it ${withArticle(battleCaps(facts.medicine))}!`;
 }

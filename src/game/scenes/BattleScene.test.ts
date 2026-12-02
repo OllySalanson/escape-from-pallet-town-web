@@ -561,8 +561,8 @@ describe('BattleScene command presentation', () => {
       true,
     );
     // Charmander's Scratch is highlighted, so the panel describes that move.
-    expect(summaryLine.text).toBe('NORMAL · PHYSICAL · POWER 40 · PP 35/35');
-    expect(matchupLine.text).toBe('vs BULBASAUR: NORMAL DAMAGE x1');
+    expect(summaryLine.text).toBe('NORMAL · POWER 40 · PP 35/35');
+    expect(matchupLine.text).toBe('vs BULBASAUR: NORMAL DAMAGE');
 
     (scene as unknown as { goBack(): void }).goBack();
 
@@ -603,8 +603,8 @@ describe('BattleScene command presentation', () => {
     const [summaryLine, matchupLine, , , emberRow] = read(renderedTexts).slice(6);
     emberRow.handlers.pointerover();
 
-    expect(summaryLine.text).toBe('FIRE · SPECIAL · POWER 40 · PP 25/25 · SAME-TYPE x1.5');
-    expect(matchupLine.text).toBe('vs BULBASAUR: SUPER EFFECTIVE x2');
+    expect(summaryLine.text).toBe('FIRE · POWER 40 · PP 25/25');
+    expect(matchupLine.text).toBe('vs BULBASAUR: SUPER EFFECTIVE');
     expect(matchupLine.setColor).toHaveBeenLastCalledWith('#1d6c2e');
   });
 
@@ -737,8 +737,8 @@ describe('escaping the hunter', () => {
       'You broke away from BLUE!',
       // The hunter's own parting shot, which is the rival's line (`hunters.ts`).
       'BLUE: "Run, then!"',
-      'BLUE lost your trail and holds off for 20s.',
-      'Breaking contact cost 40s of raid time.',
+      'BLUE lost your trail for 20s.',
+      'That cost 40s off the clock.',
     ]);
     const hunterState = (scene as unknown as { hunterState: { searchRemainingMs?: number; pendingBreakaway?: boolean } })
       .hunterState;
@@ -1175,7 +1175,7 @@ describe('using an item in a battle', () => {
  * newcomer met the toll past it half drained and lost with Potions unused.
  */
 describe('the teaching fight teaching ITEM', () => {
-  const ITEM_LESSON = 'Hurt? ITEM drinks a POTION. It costs your turn.';
+  const ITEM_LESSON = 'OAK: Hurt? HEAL gives it a POTION!';
   const playTurn = (scene: BattleScene): void => {
     (scene as unknown as { useMove(choice: number): void }).useMove(0);
   };
@@ -1253,7 +1253,7 @@ describe('the teaching fight teaching ITEM', () => {
       for (let step = 0; step < 20 && (scene as unknown as { mode: string }).mode !== 'main'; step += 1) {
         (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       }
-      expect(dialog.shownMessages.join(' ')).not.toContain('ITEM drinks');
+      expect(dialog.shownMessages.join(' ')).not.toContain('HEAL gives it');
     }
   });
 });
