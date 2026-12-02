@@ -224,14 +224,13 @@ describe('battle presentation', () => {
 
   it('states power, category and the matchup for a damaging move', () => {
     expect(
-      describeMoveGuidance({ base: EMBER, pp: 25 }, [PokemonType.Fire], {
+      describeMoveGuidance({ base: EMBER, pp: 25 }, {
         name: 'Bulbasaur',
         types: [PokemonType.Grass, PokemonType.Poison],
       }),
     ).toEqual({
-      summary: 'FIRE · SPECIAL · POWER 40 · PP 25/25 · SAME-TYPE x1.5',
-      compactSummary: 'FIRE · POWER 40 · PP 25/25 · SAME-TYPE x1.5',
-      matchup: 'vs BULBASAUR: SUPER EFFECTIVE x2',
+      summary: 'FIRE · POWER 40 · PP 25/25',
+      matchup: 'vs BULBASAUR: SUPER EFFECTIVE',
       tone: 'good',
       effectiveness: 2,
     });
@@ -240,34 +239,32 @@ describe('battle presentation', () => {
   it("warns when the attacker's own signature move is resisted", () => {
     const guidance = describeMoveGuidance(
       { base: VINE_WHIP, pp: 20 },
-      [PokemonType.Grass, PokemonType.Poison],
       {
         name: 'Bulbasaur',
         types: [PokemonType.Grass, PokemonType.Poison],
       },
     );
 
-    expect(guidance.matchup).toBe('vs BULBASAUR: RESISTED x0.25');
+    expect(guidance.matchup).toBe('vs BULBASAUR: NOT VERY EFFECTIVE');
     expect(guidance.tone).toBe('bad');
   });
 
   it('reports a neutral matchup rather than staying silent about it', () => {
     const guidance = describeMoveGuidance(
       { base: TACKLE, pp: 18 },
-      [PokemonType.Grass, PokemonType.Poison],
       {
         name: 'Pidgey',
         types: [PokemonType.Normal, PokemonType.Flying],
       },
     );
 
-    expect(guidance.summary).toBe('NORMAL · PHYSICAL · POWER 35 · PP 18/35');
-    expect(guidance.matchup).toBe('vs PIDGEY: NORMAL DAMAGE x1');
+    expect(guidance.summary).toBe('NORMAL · POWER 35 · PP 18/35');
+    expect(guidance.matchup).toBe('vs PIDGEY: NORMAL DAMAGE');
     expect(guidance.tone).toBe('neutral');
   });
 
   it("says nothing of what a status move does in the fight, as FireRed's fight does not", () => {
-    const guidance = describeMoveGuidance({ base: SUPERSONIC, pp: 20 }, [PokemonType.Grass], {
+    const guidance = describeMoveGuidance({ base: SUPERSONIC, pp: 20 }, {
       name: 'Pidgey',
       types: [PokemonType.Normal, PokemonType.Flying],
     });
@@ -283,7 +280,7 @@ describe('battle presentation', () => {
     // then said Levitate made it miss (veteran playtest, 20 Nov 2026).
     const koffing = createBattleState(new Pokemon(getSpeciesById('kabutops')!, 30), new Pokemon(getSpeciesById('koffing')!, 20));
     const mudShot = MOVE_CATALOGUE['mud-shot'];
-    const guidance = describeMoveGuidance({ base: mudShot, pp: 15 }, [PokemonType.Rock, PokemonType.Water], {
+    const guidance = describeMoveGuidance({ base: mudShot, pp: 15 }, {
       name: 'Koffing',
       types: [PokemonType.Poison],
       refusedBy: abilityRefusing(koffing.enemy, mudShot),
@@ -294,22 +291,19 @@ describe('battle presentation', () => {
     expect(abilityRefusing(koffing.enemy, MOVE_CATALOGUE['tackle'])).toBeUndefined();
   });
 
-  it('opens the teaching fight by explaining the guidance surfaces', () => {
+  it('opens the teaching fight with Oak cheering, and never reads the move panel out', () => {
     const messages = teachingBattleMessages('Squirtle', 'Pidgey');
 
-    expect(messages[0]).toBe('Wild PIDGEY appeared!');
-    expect(messages.join(' ')).toContain('SQUIRTLE is stronger');
-    expect(messages.some((message) => message.includes('POWER'))).toBe(true);
+    expect(messages).toEqual(['Wild PIDGEY appeared!', "OAK: Go on, SQUIRTLE! Show it what you've got!"]);
+    expect(messages.join(' ')).not.toMatch(/POWER|matchup|stronger/);
     // The battle dialogue frame fits two lines of about 34 characters.
     expect(Math.max(...messages.map((message) => message.length))).toBeLessThanOrEqual(68);
   });
 
-  it('teaches ITEM only to a Pokemon that is hurt, standing and carrying medicine', () => {
+  it('teaches HEAL only to a Pokemon that is hurt, standing and carrying medicine', () => {
     const hurt = { currentHp: 8, maxHp: 19, fightGoesOn: true, medicine: 'Super Potion' };
-    expect(itemLessonMessage(hurt)).toBe('Hurt? ITEM drinks a SUPER POTION. It costs your turn.');
-    expect(itemLessonMessage({ ...hurt, medicine: 'Oran Berry' })).toBe(
-      'Hurt? ITEM drinks an ORAN BERRY. It costs your turn.',
-    );
+    expect(itemLessonMessage(hurt)).toBe('OAK: Hurt? HEAL gives it a SUPER POTION!');
+    expect(itemLessonMessage({ ...hurt, medicine: 'Oran Berry' })).toBe('OAK: Hurt? HEAL gives it an ORAN BERRY!');
     expect(itemLessonMessage({ ...hurt, currentHp: 19 })).toBeNull();
     expect(itemLessonMessage({ ...hurt, currentHp: 0 })).toBeNull();
     expect(itemLessonMessage({ ...hurt, fightGoesOn: false })).toBeNull();
@@ -513,10 +507,10 @@ describe('battle presentation', () => {
       // FLEE: RAID LOST, pressed: "LORELEI lost your trail and holds off for
       // 20s" came just before the raid was lost (scenario loop, 23 Nov 2026).
       const lost = hunterFleeMessages('LORELEI', undefined, 80_000, 20_000, true);
-      expect(lost).toEqual(['You broke away from LORELEI!', 'Breaking contact cost 80s of raid time, and that was the last of it.']);
+      expect(lost).toEqual(['You broke away from LORELEI!', 'That cost 80s, the last of the clock.']);
       const away = hunterFleeMessages('LORELEI', undefined, 40_000, 20_000);
-      expect(away).toContain('LORELEI lost your trail and holds off for 20s.');
-      expect(away.at(-1)).toBe('Breaking contact cost 40s of raid time.');
+      expect(away).toContain('LORELEI lost your trail for 20s.');
+      expect(away.at(-1)).toBe('That cost 40s off the clock.');
     });
   });
 });
@@ -840,33 +834,10 @@ describe('a caption line too long for the panel', () => {
   });
 });
 
-describe("a double battle's move line, which carries the chooser's name too", () => {
-  it('falls back to the line without the category before running off the panel', () => {
-    const lines = [
-      'PIDGEY · NORMAL · PHYSICAL · POWER 40 · PP 20/20 · SAME-TYPE x1.5',
-      'PIDGEY · NORMAL · POWER 40 · PP 20/20 · SAME-TYPE x1.5',
-    ];
-    // Only the short one fits, closed up or not.
-    const fits = (line: string) => !line.includes('PHYSICAL');
-    expect(fitCaption(lines, fits)).toBe(captionWords(lines[1]));
-  });
-
-  it('offers the summary without the category, which a generation III type already implies', () => {
-    const guidance = describeMoveGuidance({ base: EMBER, pp: 25 }, [PokemonType.Fire], {
-      name: 'Bulbasaur',
-      types: [PokemonType.Grass],
-    });
-    expect(guidance.compactSummary).toBe('FIRE · POWER 40 · PP 25/25 · SAME-TYPE x1.5');
-  });
-});
-
 describe("the ball list's help line", () => {
-  const ball = { effect: { type: 'capture-modifier', multiplier: 1 } };
-  it('says what the throw would catch it with now, as RUN says its odds', () => {
-    expect(describeBallGuidance(ball, 0.34)).toBe('Standard catch rate. 34% to catch it now.');
-    expect(
-      describeBallGuidance({ effect: { type: 'capture-modifier', multiplier: 1.5 } }, 0.5),
-    ).toBe('1.5x catch rate. 50% to catch it now.');
+  it('says the chance this throw catches it, as RUN says its odds, and no multiplier', () => {
+    expect(describeBallGuidance(0.34)).toBe('34% chance to catch it.');
+    expect(describeBallGuidance(0.5)).not.toMatch(/rate|x/);
   });
 
   it('never calls a small chance nothing', () => {
@@ -918,8 +889,8 @@ describe('a status move caption', () => {
       'Restores 20 HP.',
     ]);
     expect(captionBySentence('')).toEqual(['']);
-    expect(captionBySentence('vs PIDGEY: NORMAL DAMAGE x1')).toEqual([
-      'vs PIDGEY: NORMAL DAMAGE x1',
+    expect(captionBySentence('vs PIDGEY: NORMAL DAMAGE')).toEqual([
+      'vs PIDGEY: NORMAL DAMAGE',
     ]);
   });
 });

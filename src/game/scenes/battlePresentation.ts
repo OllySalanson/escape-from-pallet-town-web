@@ -5,7 +5,6 @@ import type { AbsorbedOutcome } from '../pokemon/AbilityBase';
 import type { PokemonType } from '../pokemon/PokemonType';
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
-import { STAB_MULTIPLIER } from '../pokemon/battle/damage';
 import { WeatherId, weatherLabel } from '../pokemon/battle/weather';
 import { battleCaps, withArticle } from '../pokemon/battle/battleItems';
 import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status';
@@ -742,22 +741,18 @@ export const moveGuidanceLayout = (line: number): MoveCommandLayout => ({
 export type MatchupTone = 'good' | 'bad' | 'neutral' | 'none';
 
 export interface MoveGuidance {
-  /** Type, category, power and PP: what the move is. */
-  readonly summary: string;
   /**
-   * The same without the category, for a line that has no room for it. In
-   * generation III a move's category follows from its type, so this loses
-   * nothing the type does not already say.
+   * Type, power and PP: what the move is, as FireRed's fight shows its type and
+   * PP. It also said PHYSICAL or SPECIAL, which FireRed never shows (in
+   * generation III the type decides it), and "SAME-TYPE x1.5", arithmetic a
+   * newcomer could do nothing with (the first-hour words pass, 1 Dec 2026).
    */
-  readonly compactSummary: string;
+  readonly summary: string;
   /** How the move lands on the Pokemon currently facing the player. */
   readonly matchup: string;
   readonly tone: MatchupTone;
   readonly effectiveness: number;
 }
-
-export const formatMultiplier = (multiplier: number): string =>
-  `x${Number.isInteger(multiplier) ? multiplier : multiplier.toFixed(2).replace(/0+$/, '')}`;
 
 export const effectivenessLabel = (multiplier: number): string => {
   if (multiplier === 0) {
@@ -766,7 +761,8 @@ export const effectivenessLabel = (multiplier: number): string => {
   if (multiplier > 1) {
     return 'SUPER EFFECTIVE';
   }
-  return multiplier < 1 ? 'RESISTED' : 'NORMAL DAMAGE';
+  // FireRed's own words for it ("It's not very effective..."); RESISTED was ours.
+  return multiplier < 1 ? 'NOT VERY EFFECTIVE' : 'NORMAL DAMAGE';
 };
 
 export const matchupTone = (multiplier: number): MatchupTone => {
@@ -786,7 +782,6 @@ export const formatTypeList = (types: readonly PokemonType[]): string =>
  */
 export const describeMoveGuidance = (
   move: { readonly base: MoveBase; readonly pp: number },
-  attackerTypes: readonly PokemonType[],
   defender: {
     readonly name: string;
     readonly types: readonly PokemonType[];
@@ -800,8 +795,6 @@ export const describeMoveGuidance = (
     readonly refusedBy?: string;
   },
 ): MoveGuidance => {
-  const isStab = attackerTypes.includes(move.base.type);
-  const stabSuffix = isStab ? ` · SAME-TYPE ${formatMultiplier(STAB_MULTIPLIER)}` : '';
   const pp = `PP ${move.pp}/${move.base.pp}`;
   const refused = defender.refusedBy
     ? { matchup: `vs ${defender.name.toUpperCase()}: NO EFFECT (${defender.refusedBy})`, tone: matchupTone(0), effectiveness: 0 }
@@ -810,7 +803,6 @@ export const describeMoveGuidance = (
   if (move.base.category === MoveCategory.Status || move.base.power <= 0) {
     return {
       summary: `${move.base.type.toUpperCase()} · STATUS · ${pp}`,
-      compactSummary: `${move.base.type.toUpperCase()} · STATUS · ${pp}`,
       // FireRed's fight shows a move's type and PP and nothing of what it
       // does: that is the summary screen's to say, in FireRed's own words
       // (`generated/moveDescriptions.ts`). The rules line it said here ("Lowers
@@ -825,9 +817,9 @@ export const describeMoveGuidance = (
 
   const effectiveness = getTypeEffectiveness(move.base.type, defender.types);
   return {
-    summary: `${move.base.type.toUpperCase()} · ${move.base.category.toUpperCase()} · POWER ${move.base.power} · ${pp}${stabSuffix}`,
-    compactSummary: `${move.base.type.toUpperCase()} · POWER ${move.base.power} · ${pp}${stabSuffix}`,
-    matchup: `vs ${defender.name.toUpperCase()}: ${effectivenessLabel(effectiveness)} ${formatMultiplier(effectiveness)}`,
+    summary: `${move.base.type.toUpperCase()} · POWER ${move.base.power} · ${pp}`,
+    // The words alone: FireRed says "super effective", never "x2".
+    matchup: `vs ${defender.name.toUpperCase()}: ${effectivenessLabel(effectiveness)}`,
     tone: matchupTone(effectiveness),
     effectiveness,
     ...refused,
@@ -843,14 +835,12 @@ export const formatBallCommand = (count: number): string => `BALL ×${count}`;
 
 /** What the highlighted ball does, on the line a move's numbers take. */
 export const describeBallGuidance = (
-  ball: { readonly effect: { readonly type: string; readonly multiplier?: number } },
-  /** The chance this ball catches the Pokemon in front of the player now, if known. */
-  chance?: number,
-): string => {
-  const multiplier = ball.effect.type === 'capture-modifier' ? (ball.effect.multiplier ?? 1) : 1;
-  const rate = multiplier === 1 ? 'Standard catch rate.' : `${multiplier}x catch rate.`;
-  return chance === undefined ? rate : `${rate} ${catchChanceLabel(chance)} to catch it now.`;
-};
+  /** The chance this ball catches the Pokemon in front of the player now. */
+  chance: number,
+  // It said "Standard catch rate." or "1.5x catch rate." first: a multiplier a
+  // newcomer could do nothing with, when the chance already counts it (the
+  // first-hour words pass, 2 Dec 2026).
+): string => `${catchChanceLabel(chance)} chance to catch it.`;
 
 /**
  * A catch chance in the words the RUN command already uses for its odds - a
@@ -1128,10 +1118,12 @@ export const hunterFleeMessages = (
 ): readonly string[] => [
   `You broke away from ${hunterName}!`,
   ...(getaway ? [getaway] : []),
-  ...(endsRaid ? [] : [`${hunterName} lost your trail and holds off for ${formatSeconds(searchMs)}.`]),
+  // "holds off for" and "Breaking contact cost ... of raid time" were a
+  // briefing's words, not a game's (the first-hour words pass, 2 Dec 2026).
+  ...(endsRaid ? [] : [`${hunterName} lost your trail for ${formatSeconds(searchMs)}.`]),
   endsRaid
-    ? `Breaking contact cost ${formatSeconds(penaltyMs)} of raid time, and that was the last of it.`
-    : `Breaking contact cost ${formatSeconds(penaltyMs)} of raid time.`,
+    ? `That cost ${formatSeconds(penaltyMs)}, the last of the clock.`
+    : `That cost ${formatSeconds(penaltyMs)} off the clock.`,
 ];
 
 export const WILD_ESCAPE_SUCCESS_MESSAGE = 'Got away safely!';

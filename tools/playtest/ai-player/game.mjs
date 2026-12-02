@@ -415,7 +415,7 @@ export function createHands(page) {
 
   // --- Fighting ---------------------------------------------------------------
 
-  const EFFECT_ORDER = { 'SUPER EFFECTIVE': 2, 'NORMAL DAMAGE': 1, RESISTED: 0.5, 'NO EFFECT': 0 };
+  const EFFECT_ORDER = { 'SUPER EFFECTIVE': 2, 'NORMAL DAMAGE': 1, 'NOT VERY EFFECTIVE': 0.5, 'NO EFFECT': 0 };
 
   /** Which move a policy picks: the strongest hit for the veteran, the first one for the newcomer. */
   const pickMove = (battle, policy) => {
