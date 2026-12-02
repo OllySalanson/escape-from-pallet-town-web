@@ -253,6 +253,21 @@ describe('the menu screens are laid out against the window', () => {
   });
 });
 
+describe('the game is drawn whole under every screen', () => {
+  it('keeps the menu layer a hair short of opaque, so the browser never skips a strip of the game under it', () => {
+    // Fully opaque, Chromium placed what a screen's own layers covered in the
+    // wrong place and never drew the game there: a see-through hole under
+    // FAVOURS and a band above THE POKéDEX's grid (fresh-player playtest, 2 Dec 2026).
+    const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    const rule = /#screens,\s*\.screens-leaving \{\s*opacity: ([\d.]+);/.exec(css);
+    expect(rule).not.toBeNull();
+    const opacity = Number(rule![1]);
+    expect(opacity).toBeLessThan(1);
+    // Less than one step of any 8-bit colour.
+    expect((1 - opacity) * 255).toBeLessThan(1);
+  });
+});
+
 describe('one text size for every menu at a given window size (the cynic\'s row 3)', () => {
   it('has no screen drawn in the world\'s own pixel: the `px-world` rule is gone from the stylesheet and every screen', () => {
     const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');

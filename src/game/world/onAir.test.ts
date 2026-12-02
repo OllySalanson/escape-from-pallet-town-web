@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BEAM_DRAWN,
   BEAM_FULL,
   BEAM_GROW_MS,
   BEAM_HEIGHT,
@@ -10,6 +11,7 @@ import {
   STANDS_CRIES,
   STANDS_CRY_MS,
   beamMotes,
+  beamOpacity,
   beamPixels,
   beamStrength,
   standsChip,
@@ -71,6 +73,20 @@ describe('on air', () => {
     expect(heart.length).toBeGreaterThan(0);
     expect(heart.every((pixel) => Math.abs(pixel.x - middle) <= 12)).toBe(true);
     expect(beamPixels(0)).toEqual([]);
+  });
+
+  it('shows a strength as how opaque one dense beam is, so the faint beam that stays is a column of light, not a lattice of dots (the fresh-player playtest, 2 Dec 2026)', () => {
+    const drawn = new Set(beamPixels(BEAM_DRAWN).map(key));
+    const middle = (BEAM_WIDTH - 1) / 2;
+    // Its heart is one unbroken line from the sky to the player's feet.
+    for (let y = 0; y < BEAM_HEIGHT; y += 1) {
+      expect(drawn.has(key({ x: middle, y })), `row ${y}`).toBe(true);
+    }
+    // Stepped in whole sixteenths, from nothing to the moment of a lift and back to what stays.
+    expect(beamOpacity(0)).toBe(0);
+    expect(beamOpacity(BEAM_STAYS)).toBe(BEAM_STAYS / 16);
+    expect(beamOpacity(BEAM_FULL)).toBe(BEAM_FULL / 16);
+    expect(beamOpacity(BEAM_STAYS)).toBeGreaterThan(0);
   });
 
   it('only ever adds light as it strengthens, so a step never flickers a pixel off', () => {

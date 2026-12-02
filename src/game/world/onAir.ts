@@ -55,14 +55,14 @@ export function standsChip(heard: StandsCryHeard | null, nowMs: number): { reado
  * The beam's strength, in sixteenths of the light at its heart, as long after
  * the lift: it comes down over `BEAM_GROW_MS`, holds for `BEAM_HOLD_MS`, then
  * settles over `BEAM_SETTLE_MS` to what stays on the player while they are on
- * air. Stepped in whole sixteenths, as the pit's glow is (`base/pitGlow.ts`),
- * so each step is one drawn texture rather than a fade over dithered pixels.
+ * air. Stepped in whole sixteenths, as the pit's glow is (`base/pitGlow.ts`):
+ * each step is one opacity of the one drawn beam (`beamOpacity`), never a fade.
  */
 export const BEAM_GROW_MS = 500;
 export const BEAM_HOLD_MS = 1_800;
 export const BEAM_SETTLE_MS = 700;
 export const BEAM_FULL = 8;
-export const BEAM_STAYS = 3;
+export const BEAM_STAYS = 5;
 
 /**
  * @param sinceLiftMs How long since the last lift, or null when the beam is
@@ -128,6 +128,20 @@ export function beamPixels(strength: number): readonly { readonly x: number; rea
     }
   }
   return lit;
+}
+
+/**
+ * The strength the beam is drawn at, once: dense, its heart all but solid. A
+ * strength is shown as how opaque that one picture is (`beamOpacity`), never
+ * as a thinner dither of it: thinned to the few pixels in sixteen it settled
+ * at, the beam was a lattice of dots that read as a broken dotted line (the
+ * fresh-player playtest, 2 Dec 2026). Shown faint, it is a column of light.
+ */
+export const BEAM_DRAWN = 24;
+
+/** How opaque the beam is shown at a strength: the light at its heart, in sixteenths. */
+export function beamOpacity(strength: number): number {
+  return Math.max(0, Math.min(16, strength)) / 16;
 }
 
 /** The beam's inks: FireRed's flash white at the heart, and the sky's pale blue round it. */

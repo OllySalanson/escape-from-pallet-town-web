@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 
 /**
  * Drives the real ExtractionScene through a lost raid's defeat sequence.
@@ -742,5 +743,27 @@ describe('the result screen as it arrives', () => {
 
     expect(root.continueButton.disabled).toBe(true);
     expect(laidOut.at(-1)).toBe(root.html);
+  });
+});
+
+describe('the result screen on what was lost', () => {
+  it('dulls a lost thing\'s picture but keeps its colour, so a POTION and an ANTIDOTE are still two things (the fresh-player playtest, 2 Dec 2026)', () => {
+    const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    const rule = /\.pixel-ui \.result-tile\.is-lost > \.item-icon \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/filter: saturate\(0\.\d+\)/);
+    expect(rule).not.toMatch(/grayscale\(1\)/);
+  });
+});
+
+describe('the stage a raid that got out opens on, standing in the place', () => {
+  it('stands the line-up on a band of its own, so nothing of the place stands among the team (the fresh-player playtest, 2 Dec 2026)', () => {
+    const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    const band = /\.moment-stage\.is-in-place \.moment-scene::before \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    // Behind everything on the stage, past both its edges (the stage clips it), and darker than the stage's own dimming.
+    expect(band).toContain('z-index: -2;');
+    expect(band).toMatch(/left: calc\(var\(--u\) \* -400\);\s*right: calc\(var\(--u\) \* -400\);/);
+    const stage = /\.moment-stage\.is-in-place \{\s*background: rgb\(18 16 17 \/ (\d+)%\);/.exec(css);
+    const core = /--band: rgb\(18 16 17 \/ (\d+)%\);/.exec(band);
+    expect(Number(core?.[1])).toBeGreaterThan(Number(stage?.[1]));
   });
 });

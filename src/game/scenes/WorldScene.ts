@@ -369,12 +369,14 @@ import { chartTileOf } from '../world/chart';
 import { knownOnChart } from '../world/chartKnown';
 import { PLACE_ON_MAP_HOLD_MS, placeOfLocal, taleLines } from '../world/locals';
 import {
+  BEAM_DRAWN,
   BEAM_GROW_MS,
   BEAM_HEIGHT,
   BEAM_INKS,
   BEAM_STAYS,
   BEAM_WIDTH,
   beamMotes,
+  beamOpacity,
   beamPixels,
   beamStrength,
   standsChip,
@@ -3586,15 +3588,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * What is pinned over the world on the screen, in screen pixels: the raid's
+   * chips, the FEEDBACK tab over the right edge (`feedbackTabCover.ts`), an
+   * open search panel, and a side panel - a caption or a bubble half under any
+   * of them is half a one.
+   */
+  private screenFurniture(): Rect[] {
+    const tab = feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize);
+    const searching = this.searchPanel?.occupied ? [this.searchPanel.occupied] : [];
+    const covered = this.panelLean.covering;
+    const panel = covered > 0 ? [{ x: this.scale.width - covered, y: 0, width: covered, height: this.scale.height }] : [];
+    return [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...searching, ...panel];
+  }
+
+  /**
    * What a call's bubble may not cover: the player, the signs on the map, and
-   * the raid's chips - a bubble slid under the objective read "ce hat, eh?".
-   * The captions on the screen are kept clear of as well, but by their own
-   * rule (`advanceVillageCalls`).
+   * what is pinned over the world on the screen - a bubble slid under the
+   * objective read "ce hat, eh?", and one under a cache's search panel
+   * "Not fai" (fresh-player playtest, 2 Dec 2026). The captions on the screen
+   * are kept clear of as well, but by their own rule (`advanceVillageCalls`).
    */
   private callKeepsClear(): Rect[] {
     const view = this.cameras.main.worldView;
-    const chips = (this.raidHud?.occupied ?? []).map((chip) => ({ ...chip, x: chip.x + view.left, y: chip.y + view.top }));
-    return [...this.captionPlayer(), ...this.signRects(), ...chips];
+    const pinned = this.screenFurniture().map((chip) => ({ ...chip, x: chip.x + view.left, y: chip.y + view.top }));
+    return [...this.captionPlayer(), ...this.signRects(), ...pinned];
   }
 
   /** Every sign standing on this map, a tile each. */
@@ -8133,7 +8150,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (sinceLift !== null && sinceLift > BEAM_GROW_MS && strength === BEAM_STAYS) {
       this.liftedAtMs = null;
     }
-    const key = this.beamTexture(strength);
+    const key = this.beamTexture(BEAM_DRAWN);
     const body = FIGURE_HEIGHT;
     if (!this.onAirBeam) {
       // The middle column on a whole pixel: the beam is an odd number wide.
@@ -8145,10 +8162,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       };
     }
     const { sky, foot, motes } = this.onAirBeam;
-    if (sky.texture.key !== key) {
-      sky.setTexture(key);
-      foot.setTexture(key);
-    }
+    sky.setAlpha(beamOpacity(strength));
+    foot.setAlpha(beamOpacity(strength));
     sky.setCrop(0, 0, BEAM_WIDTH, BEAM_HEIGHT - body);
     foot.setCrop(0, BEAM_HEIGHT - body, BEAM_WIDTH, body);
     // Its last row on the player's feet, its middle column on theirs.
@@ -10549,14 +10564,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const dialog = this.dialogBox?.visible
       ? [{ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }]
       : [];
-    // The FEEDBACK tab stands over the right edge of the screen (`feedbackTabCover.ts`).
-    const tab = feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize);
-    // An open search panel is screen furniture too.
-    const searching = this.searchPanel?.occupied ? [this.searchPanel.occupied] : [];
-    // So is a side panel: a caption half under it is half a caption.
-    const covered = this.panelLean.covering;
-    const panel = covered > 0 ? [{ x: this.scale.width - covered, y: 0, width: covered, height: this.scale.height }] : [];
-    const furniture = [...(tab ? [tab] : []), ...(this.raidHud?.occupied ?? []), ...searching, ...panel, ...dialog].map((chip) => ({
+    const furniture = [...this.screenFurniture(), ...dialog].map((chip) => ({
       x: chip.x + view.left,
       y: chip.y + view.top,
       width: chip.width,
@@ -12057,6 +12065,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     try {
       this.cameras.main.ignore(this.children.list.filter((child) => (child as { scrollFactorX?: number }).scrollFactorX === 0));
+      // Nor the beam: it is the stands watching a raid that is over, and a
+      // column of light over the line-up it no longer stands on.
+      if (this.onAirBeam) {
+        this.cameras.main.ignore([this.onAirBeam.sky, this.onAirBeam.foot, this.onAirBeam.motes]);
+      }
       this.game.renderer.snapshot((image) => hand(image instanceof HTMLImageElement ? image : undefined));
     } catch {
       hand();

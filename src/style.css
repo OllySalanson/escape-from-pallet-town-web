@@ -87,6 +87,18 @@ body {
      A screen takes them back for itself. */
   pointer-events: none;
 }
+/* Every screen is drawn over the game, and the game is drawn under all of it.
+   The browser skips drawing whatever an opaque layer above covers, and
+   Chromium worked out what a menu's own layers covered in the wrong place: a
+   strip of the game under a screen was never drawn - a see-through hole onto
+   nothing under FAVOURS in the Pokemon Center, where the cursor's row was, and
+   a band above THE POKéDEX's grid (fresh-player playtest, 2 Dec 2026). A layer
+   a hair short of opaque is drawn as one surface and is never taken for a
+   cover; the hair is less than one step of any colour. */
+#screens,
+.screens-leaving {
+  opacity: 0.999;
+}
 /* A screen on its way out stands here for a tenth of a second, in the menu
    layer's own box (given inline, as the layer's is) and under it, where nothing
    on it can be pressed and nothing that asks whether a screen is up finds it
@@ -4440,6 +4452,30 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .moment-stage.is-in-place {
   background: rgb(18 16 17 / 40%);
 }
+/* And the row the team and the haul stand in is a band of its own across the
+   place, darker again, its edges stepped: dimmed only as far as the rest, the
+   place's roofs and passers-by stood among the line-up - PIDGEY on a hut's roof,
+   a hiker as one of the team (fresh-player playtest, 2 Dec 2026). The place
+   still shows above the band and below it. */
+:where(.pixel-ui) .moment-stage.is-in-place .moment-scene {
+  position: relative;
+}
+:where(.pixel-ui) .moment-stage.is-in-place .moment-scene::before {
+  --band: rgb(18 16 17 / 72%);
+  --band-edge: rgb(18 16 17 / 36%);
+  content: '';
+  position: absolute;
+  z-index: -2;
+  top: calc(var(--u) * -10);
+  bottom: calc(var(--u) * -8);
+  left: calc(var(--u) * -400);
+  right: calc(var(--u) * -400);
+  pointer-events: none;
+  background:
+    linear-gradient(var(--band-edge), var(--band-edge)) 0 0 / 100% calc(var(--u) * 2) no-repeat,
+    linear-gradient(var(--band), var(--band)) 0 calc(var(--u) * 2) / 100% calc(100% - var(--u) * 4) no-repeat,
+    linear-gradient(var(--band-edge), var(--band-edge)) 0 100% / 100% calc(var(--u) * 2) no-repeat;
+}
 /* Its help strip is as tall as what it says: the keys, and a note over them
    only when there is one. The two lines every other screen keeps empty for the
    thing under the cursor are a fifth of this one, and nothing here is asked. */
@@ -8646,6 +8682,15 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .px-row.pack-partner > .px-row-main {
   display: contents;
 }
+/* Down the side its place is the narrow half beside the squares, too narrow for
+   a ten-letter name beside the icon: CHARMANDER ran into the card's frame
+   (fresh-player playtest, 2 Dec 2026). There it stands over its name, as a
+   party slot stands it. */
+:where(.pixel-ui[data-layout='side']) .px-row.pack-partner {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  row-gap: 0;
+}
 
 /* The raid PARTY's dossier, and the bench's, in a side column or a tight room
    leads with the Pokémon itself - the portrait with its types beside it, its
@@ -8766,7 +8811,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   background-color: var(--risk-wash);
 }
 .pixel-ui .result-tile.is-lost > .item-icon {
-  filter: grayscale(1);
+  /* Dulled, never drained: the wash and the cross already say it is gone, and
+     drained to grey a POTION and an ANTIDOTE were the same bottle (fresh-player
+     playtest, 2 Dec 2026). Under half its colour, each is still itself. */
+  filter: saturate(0.45);
 }
 .pixel-ui .result-tile::after {
   content: '';
@@ -10952,6 +11000,13 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 .pixel-ui.controls-bar .cb-mon .px-mon-icon {
   flex: none;
+  /* Stood six of its pixels up, clear of the pip: every party icon is empty
+     for its top eight rows and drawn down to its last, so standing where its
+     box does, its feet were on the chip's frame and the pip sat on the frame
+     too - the chip's white ran straight off the bar with its health cut off
+     (fresh-player playtest, 2 Dec 2026, at 1280x800). */
+  position: relative;
+  top: calc(var(--u) * -6);
 }
 .pixel-ui.controls-bar .cb-mon.is-out .px-mon-icon {
   filter: grayscale(1);
@@ -10961,7 +11016,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   position: absolute;
   left: calc(var(--u) * 4);
   right: calc(var(--u) * 4);
-  bottom: 0;
+  /* A pixel of white between its ink and the chip's. */
+  bottom: calc(var(--u) * 2);
   height: calc(var(--u) * 3);
   background: var(--paper-sunk);
   box-shadow: 0 0 0 var(--u) var(--line);

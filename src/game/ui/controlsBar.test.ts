@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { letterShortcut } from '../input/touchShortcuts';
+import { ICON_FIGURE } from './monIcon';
 import { BAR_FIT_STEPS, BAR_MIN_FIT_UNIT, controlsBarMarkup, keycapOf, menuOverTheGame, keyPicture, splitRoundTeam, teamFrom, type BarTeamMember } from './controlsBar';
 
 const yard = [
@@ -135,5 +136,41 @@ describe('the controls bar short of room', () => {
         expect(selector.split(',').every((each) => !each.includes('.cb-word') || /cb-settings|cb-help/.test(each)), rule).toBe(true);
       }
     }
+  });
+});
+
+describe('the team chip stands its party whole inside the bar', () => {
+  // Read off the stylesheet, in game pixels (`--u`): the chip's 32-pixel
+  // icon box, how far each icon is stood up in it, and where the health pip is.
+  const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+  const ruleOf = (selector: string): string => {
+    const at = css.indexOf(`${selector} {`);
+    expect(at, selector).toBeGreaterThan(-1);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  const units = (rule: string, property: string): number => {
+    const match = new RegExp(`\\n\\s*${property}: (?:calc\\(var\\(--u\\) \\* (-?\\d+)\\)|(0))`).exec(rule);
+    expect(match, property).not.toBeNull();
+    return Number(match![1] ?? match![2]);
+  };
+  const box = units(ruleOf('.pixel-ui.controls-bar .cb-mon'), 'height');
+  const raised = -units(ruleOf('.pixel-ui.controls-bar .cb-mon .px-mon-icon'), 'top');
+  const pip = ruleOf('.pixel-ui.controls-bar .cb-hp');
+  const pipBottom = units(pip, 'bottom');
+  const pipHeight = units(pip, 'height');
+  // The pip's ink is one game pixel round it (`box-shadow: 0 0 0 var(--u)`).
+  expect(pip).toContain('box-shadow: 0 0 0 var(--u) var(--line)');
+
+  it('keeps a pixel of white between the pip\'s ink and the chip\'s frame (the fresh-player playtest, 2 Dec 2026: its health was cut off at 1280x800)', () => {
+    expect(pipBottom - 1).toBeGreaterThanOrEqual(1);
+  });
+
+  it('stands every Pokémon\'s feet clear of the pip, and its head inside the chip', () => {
+    // The lowest row any figure is drawn in, and the highest (`ICON_FIGURE`, proven against the sheet).
+    const lowest = ICON_FIGURE.top + ICON_FIGURE.rows;
+    const feet = box - 32 - raised + lowest;
+    const pipInkTop = box - pipBottom - pipHeight - 1;
+    expect(feet).toBeLessThanOrEqual(pipInkTop);
+    expect(ICON_FIGURE.top - raised).toBeGreaterThanOrEqual(0);
   });
 });

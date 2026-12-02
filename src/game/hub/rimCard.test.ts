@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleChoice, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
+import { cycleChoice, JUMP_IN_HELP, jumpInHelp, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
 
 const way = (id: string, x: number, y: number, mapId = 'vale') => ({ id, mapId, position: { x, y } });
 // Five lights as the vale's lie in the pit: two up top, one left, the middle, one down right.
@@ -110,5 +110,33 @@ describe("the rim card's foot (the fresh-phone fixes, 2 Dec 2026)", () => {
     expect(height).toBe(50);
     expect(tried).toHaveLength(2);
     expect(tallestFoot([], () => 10)).toBe(0);
+  });
+});
+
+describe('the JUMP IN help line', () => {
+  // The longest each pressing sentence runs: a hurt team with Joy's price, two
+  // Pokémon a wipe would lose, a job longer than the clock.
+  const hurt = 'Charmander is at 8/22. Nurse Joy can heal them for 1:30 of your next raid.';
+  const lost = 'A wipe loses Charmander and Bulbasaur for good.';
+  const long = 'The job needs 4:30 of your 3:00.';
+
+  it('says the warning alone when nothing is pressing', () => {
+    expect(jumpInHelp([])).toBe(JUMP_IN_HELP);
+  });
+
+  it('says the one most pressing thing, never two, so the line holds in its card (the fresh-player playtest, 2 Dec 2026)', () => {
+    const line = jumpInHelp([hurt, lost, long]);
+    expect(line.startsWith(hurt)).toBe(true);
+    expect(line).not.toContain(lost);
+    expect(line).not.toContain(long);
+    expect(line).toContain('no way back');
+  });
+
+  it('fits the three lines it has down the side, whatever is pressing', () => {
+    // The warning alone is what the card's lines were sized for; three lines
+    // down the side hold about 150 letters.
+    for (const pressing of [hurt, lost, long]) {
+      expect(jumpInHelp([pressing]).length).toBeLessThanOrEqual(130);
+    }
   });
 });

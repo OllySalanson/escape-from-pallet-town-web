@@ -29,6 +29,21 @@ import { pixelMonIcon } from '../ui/monIcon';
 import { escapeAttribute, pixelFigure, pixelHpBar } from '../ui/pixelUi';
 import type { CharacterDesignId } from '../world/characterDesigns';
 
+/** What JUMP IN says on the help line when nothing about going now is pressing. */
+export const JUMP_IN_HELP = 'Down into the pit: there is no way back from here, and the raid starts.';
+
+/**
+ * What JUMP IN says on the help line: the one thing that matters most about
+ * going now - a hurt team, a Pokémon a wipe would lose for good, a job longer
+ * than the clock, most pressing first - and that there is no way back. One,
+ * because the line is two lines deep under the pit and three down the side,
+ * and two of them with the warning after ran four lines and out of the card,
+ * its last word cut off (fresh-player playtest, 2 Dec 2026).
+ */
+export function jumpInHelp(pressing: readonly string[]): string {
+  return pressing.length > 0 ? `${pressing[0]} Once down, there is no way back.` : JUMP_IN_HELP;
+}
+
 /** A row of the card that holds a value: a click on its arrows changes it, and SPACE on JOB or SKY. */
 export type RimRowId = 'landing' | 'job' | 'sky';
 

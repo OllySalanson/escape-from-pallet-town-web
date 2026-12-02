@@ -100,6 +100,13 @@ describe('the pack', () => {
     // answers for the other - `ui/hoverDescribe.ts` owns that key.
     expect(await read('../ui/pixelUi.ts')).toContain("describeKey('item', placement.itemId)");
   });
+
+  it('stands the partner over its name down the side, where the place beside the squares is too narrow for both abreast', async () => {
+    // CHARMANDER ran into the card's frame at 1280x800 (the fresh-player playtest, 2 Dec 2026).
+    const style = await read('../../style.css');
+    expect(style).toMatch(/:where\(\.pixel-ui\[data-layout='side'\]\) \.px-row\.pack-partner \{\s*grid-template-columns: minmax\(0, 1fr\);\s*justify-items: center;/);
+    expect(await read('./BagScene.ts')).toContain('pack-partner');
+  });
 });
 
 describe('the raid party', () => {
