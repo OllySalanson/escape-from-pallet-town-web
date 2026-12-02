@@ -56,7 +56,7 @@ The save for this shot is a wiped team with Joy's square already woken, as Sam's
 |---|---|
 | ![AGATHA, LEAD Lv 3, "+1 PER DISTRICT"](7-before-rim-hunters.png) | ![AGATHA, LEAD Lv 2-4, and a row of the pack's other faces](7-after-rim-hunters.png) |
 
-Before: the tile drew one hunter and "+1 PER DISTRICT", and BLUE came instead. After: the rest of the pack is a row of faces, one for each district (`packFacesOn`). The lead's level is now the range it climbs through by 0:00, and the tile warns when the top of that range is at or above yours.
+Before: the tile drew one hunter and "+1 PER DISTRICT", and BLUE came instead. (The after shot has DETAILS open, which since #1145 is how the rim card shows its tiles at 1280x800.) After: the rest of the pack is a row of faces, one for each district (`packFacesOn`). The lead's level is now the range it climbs through by 0:00, and the tile warns when the top of that range is at or above yours.
 
 Also in the hunt's finding 7: at the rail BLUE takes Squirtle, but fights with Eevee. That is deliberate. His starter leads only his best team, which he brings once a raid's clock has run out (`docs/agents/harbour.md`), so it is left as it is.
 
