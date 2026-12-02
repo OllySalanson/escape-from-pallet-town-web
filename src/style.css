@@ -87,6 +87,18 @@ body {
      A screen takes them back for itself. */
   pointer-events: none;
 }
+/* Every screen is drawn over the game, and the game is drawn under all of it.
+   The browser skips drawing whatever an opaque layer above covers, and
+   Chromium worked out what a menu's own layers covered in the wrong place: a
+   strip of the game under a screen was never drawn - a see-through hole onto
+   nothing under FAVOURS in the Pokemon Center, where the cursor's row was, and
+   a band above THE POKéDEX's grid (fresh-player playtest, 2 Dec 2026). A layer
+   a hair short of opaque is drawn as one surface and is never taken for a
+   cover; the hair is less than one step of any colour. */
+#screens,
+.screens-leaving {
+  opacity: 0.999;
+}
 /* A screen on its way out stands here for a tenth of a second, in the menu
    layer's own box (given inline, as the layer's is) and under it, where nothing
    on it can be pressed and nothing that asks whether a screen is up finds it
