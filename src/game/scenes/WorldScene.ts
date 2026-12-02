@@ -369,12 +369,14 @@ import { chartTileOf } from '../world/chart';
 import { knownOnChart } from '../world/chartKnown';
 import { PLACE_ON_MAP_HOLD_MS, placeOfLocal, taleLines } from '../world/locals';
 import {
+  BEAM_DRAWN,
   BEAM_GROW_MS,
   BEAM_HEIGHT,
   BEAM_INKS,
   BEAM_STAYS,
   BEAM_WIDTH,
   beamMotes,
+  beamOpacity,
   beamPixels,
   beamStrength,
   standsChip,
@@ -8148,7 +8150,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (sinceLift !== null && sinceLift > BEAM_GROW_MS && strength === BEAM_STAYS) {
       this.liftedAtMs = null;
     }
-    const key = this.beamTexture(strength);
+    const key = this.beamTexture(BEAM_DRAWN);
     const body = FIGURE_HEIGHT;
     if (!this.onAirBeam) {
       // The middle column on a whole pixel: the beam is an odd number wide.
@@ -8160,10 +8162,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       };
     }
     const { sky, foot, motes } = this.onAirBeam;
-    if (sky.texture.key !== key) {
-      sky.setTexture(key);
-      foot.setTexture(key);
-    }
+    sky.setAlpha(beamOpacity(strength));
+    foot.setAlpha(beamOpacity(strength));
     sky.setCrop(0, 0, BEAM_WIDTH, BEAM_HEIGHT - body);
     foot.setCrop(0, BEAM_HEIGHT - body, BEAM_WIDTH, body);
     // Its last row on the player's feet, its middle column on theirs.
@@ -12048,6 +12048,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     try {
       this.cameras.main.ignore(this.children.list.filter((child) => (child as { scrollFactorX?: number }).scrollFactorX === 0));
+      // Nor the beam: it is the stands watching a raid that is over, and a
+      // column of light over the line-up it no longer stands on.
+      if (this.onAirBeam) {
+        this.cameras.main.ignore([this.onAirBeam.sky, this.onAirBeam.foot, this.onAirBeam.motes]);
+      }
       this.game.renderer.snapshot((image) => hand(image instanceof HTMLImageElement ? image : undefined));
     } catch {
       hand();
