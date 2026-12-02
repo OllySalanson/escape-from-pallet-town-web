@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { WORKSHOP_UPGRADES } from '../hub/workshop';
-import { BASE_LANDING, BASE_SPAWN, getBaseMap } from './baseMap';
+import { BASE_LANDING, BASE_SPAWN, FIRE_BOWLS, getBaseMap } from './baseMap';
 import { servingTiles, stepsFrom } from './baseWalks';
 import { baseGame } from './baseGames.testkit';
 import { buildRoom, roomNamed } from './rooms';
@@ -190,6 +190,8 @@ describe('where the regulars stand', () => {
         leg.path.forEach((tile, index) => {
           const ends = index === 0 || index === leg.path.length - 1;
           expect(walks[tile.y][tile.x] || (ends && gateTiles.has(key(tile)))).toBe(true);
+          // Never behind a fire bowl's flame (the fresh-phone hunt, finding 10).
+          expect(FIRE_BOWLS.some((bowl) => bowl.x === tile.x && bowl.y - 1 === tile.y), `a regular behind a fire bowl at ${key(tile)}`).toBe(false);
           if (index > 0) {
             const before = leg.path[index - 1];
             expect(Math.abs(before.x - tile.x) + Math.abs(before.y - tile.y)).toBe(1);

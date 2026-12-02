@@ -227,7 +227,9 @@ function stackIcon(stack: RimTileStack): string {
 
 /**
  * THE PACK: what a wipe takes, the pack first because it is the biggest single
- * thing it takes, and under it, after a padlock, what the locker keeps.
+ * thing it takes, and under it, after a padlock and SAFE, what the locker
+ * keeps: under the padlock alone they read as more that a wipe takes (the
+ * fresh-phone hunt, 2 Dec 2026, finding 12).
  */
 export function rimPackTile(options: {
   readonly risked: readonly RimTileStack[];
@@ -246,8 +248,17 @@ export function rimPackTile(options: {
   const kept =
     options.kept.length === 0
       ? ''
-      : `<div class="rim-line is-kept">${briefingIcon('padlock', 'safe')}${options.kept.map(stackIcon).join('')}</div>`;
+      : `<div class="rim-line is-kept"><small class="rim-note rim-safe">${briefingIcon('padlock', 'safe')}SAFE</small>${options.kept.map(stackIcon).join('')}</div>`;
   return tile('risk', 'A wipe takes', `<div class="rim-line">${risked}</div>${kept}`, options.help, options.risked.length + options.lostPokemon.length > 0 ? 'is-risk' : 'is-safe');
+}
+
+/**
+ * Their lead's level beside your best's, in two halves that each stay whole:
+ * on a phone the line ran past the tile's edge and "YOURS Lv 5" lost its 5
+ * (the fresh-phone hunt, 2 Dec 2026, finding 12), so YOURS drops under.
+ */
+function leadFact(lead: { readonly theirs: number; readonly yours: number }, warning: boolean): string {
+  return `<span class="rim-fact${warning ? ' px-warning' : ''}"><span class="rim-half"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(lead.theirs)}</b> ·</span> <span class="rim-half">YOURS <span class="px-level">${levelText(lead.yours)}</span></span></span>`;
 }
 
 /**
@@ -283,14 +294,14 @@ export function rimHunterTile(options: {
       ? ''
       : `<span class="rim-balls" role="img" aria-label="${options.count} Pokémon">${Array.from({ length: options.count }, () => '<span class="rim-ball"></span>').join('')}</span>`;
   const lead = options.lead
-    ? `<span class="rim-fact${options.lead.theirs >= options.lead.yours ? ' px-warning' : ''}"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(options.lead.theirs)}</b> · YOURS <span class="px-level">${levelText(options.lead.yours)}</span></span>`
+    ? leadFact(options.lead, options.lead.theirs >= options.lead.yours)
     : '';
   const sooner = options.soonerSeconds > 0 ? `<span class="rim-fact px-warning">COMES ${options.soonerSeconds}S SOONER</span>` : '';
   // GIOVANNI under the pack, in the warning colour: his lead is above yours, and the tile says so before the raid.
   const hard = options.hard
     ? `<div class="rim-hunter is-hard" data-rim-hard>${pixelFigure(options.hard.design, options.hard.name)}<div class="rim-hunter-words"><span><strong class="px-name px-warning">${options.hard.name}</strong> <small class="px-warning">NEXT DISTRICT</small></span>${
       options.hard.lead
-        ? `<span class="rim-facts"><span class="rim-fact px-warning"><span class="rim-wide">LEAD </span><b class="px-level">${levelText(options.hard.lead.theirs)}</b> · YOURS <span class="px-level">${levelText(options.hard.lead.yours)}</span></span></span>`
+        ? `<span class="rim-facts">${leadFact(options.hard.lead, true)}</span>`
         : ''
     }</div></div>`
     : '';

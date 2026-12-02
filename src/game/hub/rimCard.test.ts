@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleChoice, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimTabStep } from './rimCard';
+import { cycleChoice, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
 
 const way = (id: string, x: number, y: number, mapId = 'vale') => ({ id, mapId, position: { x, y } });
 // Five lights as the vale's lie in the pit: two up top, one left, the middle, one down right.
@@ -75,7 +75,23 @@ describe('the hunters tile', () => {
     const hard = rimHunterTile({ ...base, hard: { name: 'GIOVANNI', design: 'giovanni', lead: { theirs: 11, yours: 10 } } });
     expect(hard).toContain('data-rim-hard');
     expect(hard).toContain('GIOVANNI');
-    expect(hard).toContain('<b class="px-level">Lv 11</b> · YOURS <span class="px-level">Lv 10</span>');
+    expect(hard).toContain('<b class="px-level">Lv 11</b> ·</span> <span class="rim-half">YOURS <span class="px-level">Lv 10</span>');
     expect(hard).toContain('is-risk');
+  });
+});
+
+describe('A WIPE TAKES (the fresh-phone hunt, 2 Dec 2026, finding 12)', () => {
+  it('sets what the locker keeps apart under SAFE, so it never reads as more a wipe takes', () => {
+    const tile = rimPackTile({
+      risked: [{ itemId: 'poke-ball', name: 'Poke Ball', quantity: 2 }],
+      kept: [{ itemId: 'potion', name: 'Potion', quantity: 3 }],
+      lostPokemon: [],
+      help: '',
+    });
+    const [taken, kept] = tile.split('rim-line is-kept');
+    expect(taken).toContain('Poke Ball');
+    expect(taken).not.toContain('Potion');
+    expect(kept).toContain('SAFE');
+    expect(kept).toContain('Potion');
   });
 });

@@ -284,6 +284,20 @@ export class RaidHud {
     }
   }
 
+  /**
+   * Every chip withheld until the next render: for a screen drawn over the
+   * whole world while it is paused, which renders nothing until it goes (a
+   * place coming up on THE MAP). Drawn, the clock's last digit stood out past
+   * the map's X (the fresh-phone hunt, 2 Dec 2026, finding 18).
+   */
+  public standAside(): void {
+    this.frames.clear();
+    this.covered = [];
+    for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText]) {
+      text.setVisible(false);
+    }
+  }
+
   public destroy(): void {
     this.frames.destroy();
     this.clockText.destroy();

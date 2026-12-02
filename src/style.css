@@ -1334,6 +1334,59 @@ button {
 .defeat-figure.is-trainer .defeat-meta {
   color: #d8a79c;
 }
+/* A phone held upright has room for four or five columns, not nine: the
+   line-up squeezed every column under its own picture until YOU, SQUIRTLE and
+   PIDGEY stood in one place, their names printed through each other, and
+   POKÉDOLLARS broke as POKÉDOLL / ARS (the fresh-phone hunt, 2 Dec 2026,
+   finding 7). There it stands in rows, each column at its own width on a
+   strip of the ground of its own, and a name breaks only between words. */
+@media (width <= 600px) {
+  .defeat-cast,
+  .defeat-cast:has(> .defeat-figure:nth-child(7)) {
+    flex-wrap: wrap;
+    align-content: flex-end;
+    gap: 10px 6px;
+  }
+  .defeat-field::before {
+    display: none;
+  }
+  .defeat-figure,
+  .defeat-figure.is-last-stand,
+  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
+    flex: none;
+    width: 76px;
+  }
+  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
+    flex: none;
+    width: 76px;
+  }
+  .defeat-figure::before {
+    content: '';
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    bottom: 0;
+    height: var(--defeat-band);
+    background:
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 26%) 0 4px, transparent 4px 8px),
+      linear-gradient(#1e2f1e, #0d1710);
+    border-top: 3px solid #3a5233;
+  }
+  .defeat-sprite,
+  .defeat-figure.is-last-stand .defeat-sprite,
+  .defeat-figure.is-trainer .defeat-sprite {
+    --defeat-tall: 96px;
+    height: 80px;
+  }
+  .defeat-figure.is-last-stand .defeat-sprite,
+  .defeat-figure.is-trainer .defeat-sprite {
+    height: var(--defeat-tall);
+  }
+  .defeat-plate {
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+}
 /* Beat one: the line-up goes down. Stepped easing keeps the motion reading as
    sprite animation rather than as a CSS transition, and each kind falls the way
    its kind would: a Pokemon tips over, a bag of supplies just drops. */
@@ -8101,6 +8154,12 @@ body.touch-play .feedback-tab {
 :where(.pixel-ui) .rim-line.is-kept {
   gap: calc(var(--u) * 2);
 }
+:where(.pixel-ui) .rim-safe {
+  display: flex;
+  align-items: center;
+  gap: var(--u);
+  color: var(--safe-ink);
+}
 :where(.pixel-ui) .rim-stack {
   position: relative;
   display: flex;
@@ -8138,6 +8197,14 @@ body.touch-play .feedback-tab {
   display: flex;
   flex-wrap: wrap;
   gap: 0 calc(var(--u) * 6);
+  white-space: nowrap;
+}
+/* The lead beside yours breaks between its halves, never inside one. */
+:where(.pixel-ui) .rim-fact {
+  white-space: normal;
+}
+:where(.pixel-ui) .rim-half {
+  display: inline-block;
   white-space: nowrap;
 }
 /* Danger: a pip a rung of the ladder, lit red to the rung this raid opens on. */
@@ -9191,6 +9258,20 @@ body.touch-play .feedback-tab {
 }
 
 
+/* The empty places give way first where the strip is narrower than six of
+   them and the pack: on a phone the pack's own square was cut through by the
+   locker beside it and WORN read WO (the fresh-phone hunt, 2 Dec 2026,
+   finding 11). A Pokémon's square never shrinks. */
+:where(.pixel-ui) .things-team-strip {
+  min-width: 0;
+}
+:where(.pixel-ui) .things-place:has(> .things-member.is-free) {
+  flex: 0 1 calc(var(--u) * 34);
+  min-width: calc(var(--u) * 6);
+}
+:where(.pixel-ui) .things-place > .things-member.is-free {
+  width: 100%;
+}
 /* The pack worn: its picture in a slot of its own at the end of the team, as
    the gear a raid goes out in. */
 :where(.pixel-ui) .things-worn {
