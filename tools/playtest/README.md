@@ -700,8 +700,15 @@ plain build asks a name on the title, which it answers LATER.
 other pressing JUMP IN at the rim. It fails unless the refusal is on screen,
 with a size, and the card drops its help bar again once the line is taken down.
 The friend drivers (`friendRaid`, `friendHunter`, `friendTalk`, `friendBoss`,
-`friendLoot`, `knocking`) start from `friendTabs.mjs`; `friendLoot.mjs
---keep-going` says each fault and plays on, to photograph an old build.
+`friendLoot`, `friendFollowers`, `knocking`) start from `friendTabs.mjs`;
+`friendLoot.mjs --keep-going` says each fault and plays on, to photograph an old
+build, and `friendFollowers.mjs` always does: each friend's lead walking at
+their heel on the other's screen, and gone once their party faints
+(`docs/screens/raid-friend-followers/`). On a loaded machine the stand-in
+forgets a tab it has not heard from for four seconds while the watchdog pauses
+the browser for ten, so a friend can blink out between a read and a picture:
+give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
+honour too.
 
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer

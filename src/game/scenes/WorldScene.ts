@@ -2330,6 +2330,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const pack = this.runSession?.packItemId;
+    this.carryFollowerToRoom();
     rooms.inRaid(
       this.currentMap.id,
       this.currentTile,
@@ -2338,7 +2339,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       isPackId(pack) ? pack : null,
       this.wornHonours(),
     );
-    this.friendFigures = new HarbourFigures(this, () => RAID_NAME_PLATE_DEPTH);
+    // A friend's follower arrives beside them on first sight, on ground this
+    // player's own could stand on, rather than waiting for their first step.
+    this.friendFigures = new HarbourFigures(this, () => RAID_NAME_PLATE_DEPTH, (tile) => this.partnerCanStand(tile));
     // Anything the others took before this player dropped in, or while they
     // were in a fight, is already gone.
     rooms.askWhatWasTaken();
@@ -2606,6 +2609,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.friendFigures || !rooms?.room) {
       return;
     }
+    this.carryFollowerToRoom();
     rooms.moved(this.currentTile, this.facing);
     rooms.tick(this.time.now, deltaMs);
     // What somebody is saying rides on their name plate while it is said. Two
@@ -2626,15 +2630,35 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.surveyWithFriends(rooms.figuresOn(this.currentMap.id));
   }
 
+  /**
+   * Tells the room who walks at the player's heel, asked of the party as it
+   * stands (`followerNow`), so a friend sees the same Pokemon follow them -
+   * shiny when it is - and none once the last of the party has fainted. Said
+   * only when it changes (`HarbourLink.carry`).
+   */
+  private carryFollowerToRoom(): void {
+    const who = this.followerNow();
+    friendRoom()?.carry(who ? { species: who.species, shiny: who.pokemon.shiny } : null);
+  }
+
   /** The friend as drawn, for a playtest to read (`tools/playtest/friendRaid.mjs`). */
-  public get friendFiguresShown(): readonly { readonly name: string; readonly tile: GridPosition; readonly look: string }[] {
+  public get friendFiguresShown(): readonly {
+    readonly name: string;
+    readonly tile: GridPosition;
+    readonly look: string;
+    readonly partner: { readonly species: string; readonly shiny: boolean; readonly drawn: boolean } | null;
+  }[] {
     if (!this.friendFigures) {
       return [];
     }
+    const heels = this.friendFigures.heelsShown();
     return (friendRoom()?.figuresOn(this.currentMap.id) ?? []).map((figure) => ({
       name: figure.name,
       tile: { ...figure.tile },
       look: lookKey(figure.look ?? null),
+      partner: figure.partner
+        ? { species: figure.partner, shiny: figure.partnerShiny === true, drawn: heels.get(figure.id) === true }
+        : null,
     }));
   }
 

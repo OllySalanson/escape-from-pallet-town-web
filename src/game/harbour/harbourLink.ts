@@ -1,7 +1,7 @@
 import { honoursKey, type HonourId } from '../look/gymHonours';
 import type { DojoClassId } from '../arena/dojoRecord';
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import type { PartnerSpeciesId } from '../base/partner';
+import type { FollowerSpeciesId } from '../base/partner';
 import type { PackItemId } from '../items/items';
 import { lookKey, type DressedLook } from '../look/look';
 import { HarbourCrowd, type HarbourFigure } from './harbourCrowd';
@@ -112,7 +112,8 @@ export class HarbourLink<P extends string = HarbourPlace> {
   private place: P | null = null;
   private tile: GridPosition = { x: 0, y: 0 };
   private facing: Direction = 'down';
-  private partner: PartnerSpeciesId | null = null;
+  private partner: FollowerSpeciesId | null = null;
+  private partnerShiny = false;
   private look: DressedLook | null = null;
   private pack: PackItemId | null = null;
   private honours: readonly HonourId[] = [];
@@ -175,13 +176,17 @@ export class HarbourLink<P extends string = HarbourPlace> {
   /**
    * The kind of Pokemon walking at this player's heel, or none. Said with
    * every move from now on, and at once to anybody here if it changed - a
-   * partner swapped at the Pokemon Center comes out of the door as itself.
+   * partner swapped at the Pokemon Center comes out of the door as itself, and
+   * a raid's lead that faints is gone from behind its player at once. Shiny
+   * only matters with a partner: a raid room draws it in its own colours.
    */
-  public carry(partner: PartnerSpeciesId | null): void {
-    if (partner === this.partner) {
+  public carry(partner: FollowerSpeciesId | null, shiny = false): void {
+    const partnerShiny = partner !== null && shiny;
+    if (partner === this.partner && partnerShiny === this.partnerShiny) {
       return;
     }
     this.partner = partner;
+    this.partnerShiny = partnerShiny;
     if (this.seen() && this.anybodyElse()) {
       this.sendNow();
     }
@@ -439,6 +444,7 @@ export class HarbourLink<P extends string = HarbourPlace> {
       path: [...path],
       facing: this.facing,
       ...(this.partner ? { partner: this.partner } : {}),
+      ...(this.partnerShiny ? { partnerShiny: true } : {}),
       ...(this.look ? { look: this.look } : {}),
       ...(this.pack ? { pack: this.pack } : {}),
       ...(this.honours.length > 0 ? { honours: this.honours } : {}),

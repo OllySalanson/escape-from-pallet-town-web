@@ -10,11 +10,13 @@ vi.mock('phaser', () => ({
 
 const room = vi.hoisted(() => ({
   saying: null as string | null,
+  carried: [] as unknown[],
 }));
 
 vi.mock('../raidRoom/friendRoom', () => ({
   friendRoom: () => ({
     room: { code: 'BCDF', mapId: 'floodplain-relay' },
+    carry: (partner: unknown) => void room.carried.push(partner),
     moved: () => undefined,
     tick: () => undefined,
     talk: { saying: () => room.saying },
@@ -31,7 +33,7 @@ import { WorldScene } from './WorldScene';
  * the friend's name plate over the head they share read as this player's own
  * (the raid half of playtest 48 finding 6, which the harbour already fixed).
  */
-function friendsOnOneTile() {
+function friendsOnOneTile(party: unknown[] = []) {
   const calls: { figures: { name: string; speaking?: boolean }[]; self: unknown }[] = [];
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   const player = { x: 160, y: 156 };
@@ -44,6 +46,7 @@ function friendsOnOneTile() {
     facing: 'down',
     time: { now: 1000 },
     player,
+    party: { pokemon: party },
     settleRoomLoot: () => undefined,
     talkInTheRoom: () => undefined,
     drawPings: () => undefined,
@@ -69,5 +72,15 @@ describe('a friend on this player\'s tile in a raid room', () => {
     const { updateFriend, calls } = friendsOnOneTile();
     updateFriend(16);
     expect(calls[0].figures[0]).toMatchObject({ name: 'AMY: OVER HERE!', speaking: true });
+  });
+
+  it("tells the room who walks at this player's heel, and nobody once the party has fainted (the captain, 1 Dec 2026)", () => {
+    room.carried = [];
+    const lead = { isFainted: false, shiny: true, base: { id: 'pikachu' } };
+    friendsOnOneTile([lead]).updateFriend(16);
+    expect(room.carried).toEqual([{ species: 'pikachu', shiny: true }]);
+    lead.isFainted = true;
+    friendsOnOneTile([lead]).updateFriend(16);
+    expect(room.carried.at(-1)).toBeNull();
   });
 });

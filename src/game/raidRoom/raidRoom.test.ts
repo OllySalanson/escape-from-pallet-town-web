@@ -72,6 +72,29 @@ describe('what two players in a room tell each other', () => {
     expect(readRaidMove({ ...encodeRaidMove(move), w: 'hiker-hat' })).toEqual(move);
   });
 
+  it('carries who walks at a friend\'s heel, believing only a kind with walking art (the captain, 1 Dec 2026)', () => {
+    // ZELNORM and TROLLOLOL in one room could not see each other's Pokemon
+    // following them: the raid's wire never said who it was.
+    const followed: RaidMove = { ...move, partner: 'pikachu' };
+    expect(readRaidMove(encodeRaidMove(followed))).toEqual(followed);
+    const shiny: RaidMove = { ...move, partner: 'gengar', partnerShiny: true };
+    expect(readRaidMove(encodeRaidMove(shiny))).toEqual(shiny);
+    expect(Object.keys(encodeRaidMove(move))).toEqual(['u', 'p', 's', 'f']);
+    // Not a Kanto kind with walking art, or shiny with nobody to be: the steps are still believed.
+    expect(readRaidMove({ ...encodeRaidMove(move), k: 'missingno' })).toEqual(move);
+    expect(readRaidMove({ ...encodeRaidMove(move), k: '__proto__' })).toEqual(move);
+    expect(readRaidMove({ ...encodeRaidMove(move), k: 7 })).toEqual(move);
+    expect(readRaidMove({ ...encodeRaidMove(move), y: 1 })).toEqual(move);
+    expect(readRaidMove({ ...encodeRaidMove(followed), y: true })).toEqual(followed);
+  });
+
+  it('carries the pack on a friend\'s back, believing only the catalogue\'s own', () => {
+    const packed: RaidMove = { ...move, pack: 'raid-pack' };
+    expect(readRaidMove(encodeRaidMove(packed))).toEqual(packed);
+    expect(readRaidMove({ ...encodeRaidMove(move), b: 'potion' })).toEqual(move);
+    expect(readRaidMove({ ...encodeRaidMove(move), b: ['raid-pack'] })).toEqual(move);
+  });
+
   it('knows a player at the lab from a player on a map, and nothing else', () => {
     expect(isRaidPlace('lab')).toBe(true);
     expect(isRaidPlace('map:floodplain-relay')).toBe(true);
@@ -266,6 +289,47 @@ describe('raiding with a friend', () => {
     room.tick(2_000 + HARBOUR_SEND_EVERY_MS, 16);
     expect(wire.sent.at(-1)?.path).toEqual([{ x: 1, y: 3 }]);
     expect(wire.sent.at(-1)?.place).toBe('map:route-1');
+  });
+
+  it('tells the friend who walks at its heel, at once when that changes, and nobody at the lab', async () => {
+    const { room, wire } = await inRoom();
+    room.carry({ species: 'pidgeotto', shiny: false });
+    room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+    wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+    await settle();
+    room.tick(2_000, 16);
+    expect(wire.sent.at(-1)).toMatchObject({ partner: 'pidgeotto' });
+    expect(wire.sent.at(-1)).not.toHaveProperty('partnerShiny');
+    // The lead fainted and a shiny took the front: said now, not at the next step.
+    const before = wire.sent.length;
+    room.carry({ species: 'gengar', shiny: true });
+    expect(wire.sent).toHaveLength(before + 1);
+    expect(wire.sent.at(-1)).toMatchObject({ partner: 'gengar', partnerShiny: true });
+    // Asked again every frame, it says nothing new.
+    room.carry({ species: 'gengar', shiny: true });
+    expect(wire.sent).toHaveLength(before + 1);
+    // The last of the party fainted: walking alone.
+    room.carry(null);
+    expect(wire.sent.at(-1)).not.toHaveProperty('partner');
+    room.carry({ species: 'gengar', shiny: false });
+    room.atLab();
+    room.tick(3_000, 16);
+    expect(wire.sent.at(-1)).toMatchObject({ place: 'lab' });
+    expect(wire.sent.at(-1)).not.toHaveProperty('partner');
+  });
+
+  it("draws the friend's follower behind them, and none once they say there is none", async () => {
+    const { room, wire } = await inRoom();
+    room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+    wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+    await settle();
+    wire.move({ from: ASH, place: mapPlace('route-1'), path: [{ x: 9, y: 9 }], facing: 'left', partner: 'gengar', partnerShiny: true });
+    room.tick(1_000, 16);
+    expect(room.figuresOn('route-1')[0]).toMatchObject({ partner: 'gengar', partnerShiny: true });
+    wire.move({ from: ASH, place: mapPlace('route-1'), path: [{ x: 8, y: 9 }], facing: 'left' });
+    room.tick(1_100, 16);
+    expect(room.figuresOn('route-1')[0]).not.toHaveProperty('partner');
+    expect(room.figuresOn('route-1')[0]).not.toHaveProperty('partnerShiny');
   });
 
   it('keeps what the player steps on once the room has closed under them, and says so once', async () => {

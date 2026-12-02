@@ -304,12 +304,21 @@ export const LOCAL_NAME_KEY = 'eptw-harbour-local-name';
  */
 export const LOCAL_TAKEN_KEY = 'eptw-names-local-taken';
 
-/** Whether the local stand-in's test says somebody else has this name. */
+/**
+ * Whether the local stand-in's test says somebody else has this name. No name
+ * is nobody's: a raid room asks for the tab's id under none (`friendRoom.ts`),
+ * and an empty list split on its commas is one empty name, which once answered
+ * that every tab was nobody - one player, id and all, in every tab.
+ */
 export function locallyTaken(name: string): boolean {
+  const wanted = name.trim().toUpperCase();
+  if (!wanted) {
+    return false;
+  }
   try {
     return (window.sessionStorage.getItem(LOCAL_TAKEN_KEY) ?? '')
       .split(',')
-      .some((each) => each.trim().toUpperCase() === name.toUpperCase());
+      .some((each) => each.trim().toUpperCase() === wanted);
   } catch {
     return false;
   }

@@ -2,7 +2,7 @@ import type { HonourId } from '../look/gymHonours';
 import type { DojoClassId } from '../arena/dojoRecord';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
-import type { PartnerSpeciesId } from '../base/partner';
+import type { FollowerSpeciesId } from '../base/partner';
 import type { PackItemId } from '../items/items';
 import type { DressedLook } from '../look/look';
 import type { HarbourMove, HarbourPlace } from './harbourProtocol';
@@ -45,7 +45,9 @@ export interface HarbourFigure<P extends string = HarbourPlace> {
   readonly progress: number;
   readonly facing: Direction;
   /** The kind of Pokemon at its heel, if it has one. */
-  readonly partner?: PartnerSpeciesId;
+  readonly partner?: FollowerSpeciesId;
+  /** Whether that partner is shiny. */
+  readonly partnerShiny?: boolean;
   /** What it wears, if it is not the classic look. */
   readonly look?: DressedLook;
   /** The pack on its back, if it has one. */
@@ -67,7 +69,8 @@ interface Walker<P extends string> {
   facing: Direction;
   /** The facing to turn to once the queue is walked. */
   endFacing: Direction;
-  partner?: PartnerSpeciesId;
+  partner?: FollowerSpeciesId;
+  partnerShiny?: boolean;
   look?: DressedLook;
   pack?: PackItemId;
   honours?: readonly HonourId[];
@@ -106,6 +109,7 @@ export class HarbourCrowd<P extends string = HarbourPlace> {
         facing: move.facing,
         endFacing: move.facing,
         partner: move.partner,
+        partnerShiny: move.partnerShiny,
         look: move.look,
         pack: move.pack,
         honours: move.honours,
@@ -115,6 +119,7 @@ export class HarbourCrowd<P extends string = HarbourPlace> {
       return;
     }
     walker.partner = move.partner;
+    walker.partnerShiny = move.partnerShiny;
     walker.look = move.look;
     walker.pack = move.pack;
     walker.honours = move.honours;
@@ -269,6 +274,7 @@ export class HarbourCrowd<P extends string = HarbourPlace> {
         progress: walker.queue[0] && !walker.waiting ? walker.progress : 0,
         facing: walker.facing,
         ...(walker.partner ? { partner: walker.partner } : {}),
+        ...(walker.partner && walker.partnerShiny ? { partnerShiny: true } : {}),
         ...(walker.look ? { look: walker.look } : {}),
         ...(walker.pack ? { pack: walker.pack } : {}),
         ...(walker.honours && walker.honours.length > 0 ? { honours: walker.honours } : {}),

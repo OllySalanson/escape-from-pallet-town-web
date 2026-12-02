@@ -284,8 +284,10 @@ export async function jumpIn(page, { insertion, press, until, wait } = {}) {
  * is a friend coming (`BaseScene.askAtTheFriendBoard`). The marshal asked it
  * after everything she said until the keepers took to one greeting each (the
  * harbour audit, 27 Nov 2026), and Oak before her. The board is stood in front
- * of from the row below, facing up, and the cursor is moved to YES, by where
- * the box says it is, before SPACE.
+ * of from whichever side of it is open and nearest - since the hall's
+ * redraw the row below it is wall, and it is read from the carpet above or
+ * beside it - and the cursor is moved to YES, by where the box says it is,
+ * before SPACE.
  */
 export async function openFriendRoom(page, { press, settle = sleep, settleMs = 180 }) {
   const base = `${GAME}.scene.getScene('base')`;
@@ -297,12 +299,15 @@ export async function openFriendRoom(page, { press, settle = sleep, settleMs = 1
         if (b.dialogBox?.visible) return { talking: true };
         const board = b.place?.room?.things.find((thing) => thing.opens === 'friend')?.tiles[0];
         if (!board) throw new Error('openFriendRoom: not in the hall with the friend board');
-        const s = b.currentTile, goal = { x: board.x, y: board.y + 1 };
-        if (s.x === goal.x && s.y === goal.y) return { key: b.facing === 'up' ? 'Space' : 'ArrowUp' };
+        const s = b.currentTile;
+        const sides = [[0, 1, 'up', 'ArrowUp'], [0, -1, 'down', 'ArrowDown'], [-1, 0, 'right', 'ArrowRight'], [1, 0, 'left', 'ArrowLeft']];
+        const here = sides.find(([dx, dy]) => s.x === board.x + dx && s.y === board.y + dy);
+        if (here) return { key: b.facing === here[2] ? 'Space' : here[3] };
         const c = b.collision, H = c.length, W = c[0].length, id = (x, y) => y * W + x;
+        const goals = new Set(sides.map(([dx, dy]) => id(board.x + dx, board.y + dy)));
         const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = null;
         while (queue.length) { const [x, y] = queue.shift();
-          if (x === goal.x && y === goal.y) { found = [x, y]; break; }
+          if (goals.has(id(x, y))) { found = [x, y]; break; }
           for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny))) continue;
             if (b.isBlocked({ x: nx, y: ny })) continue;

@@ -19,7 +19,7 @@ vi.mock('../console/playerName', async (original) => ({
 }));
 
 import type * as PlayerName from '../console/playerName';
-import { AWAY_TICK_MS, HarbourSession, liveIdentity, placeFor, type HarbourIdentity } from './harbour';
+import { AWAY_TICK_MS, HarbourSession, LOCAL_TAKEN_KEY, liveIdentity, localIdentity, locallyTaken, placeFor, type HarbourIdentity } from './harbour';
 import { AWAY_GRACE_MS, LEAVE_AFTER_MS, type HarbourWire } from './harbourLink';
 import type { HarbourPlace } from './harbourProtocol';
 import { harbourMode, membersOf } from './harbourWire';
@@ -264,5 +264,39 @@ describe('who the live harbour sees this browser as', () => {
     await settle();
     expect(session.seenAs).toBeNull();
     expect(signIn.signInAsPlayer).not.toHaveBeenCalled();
+  });
+});
+
+describe("the local stand-in's tabs", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    gaveUp.length = 0;
+  });
+
+  function tab(entries: [string, string][] = []) {
+    const stored = new Map(entries);
+    vi.stubGlobal('window', {
+      sessionStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) },
+    });
+    vi.stubGlobal('crypto', { randomUUID: () => ME });
+  }
+
+  it('gives a raid room an id under no name, so two tabs are two players (the friend drivers, 2 Dec 2026)', async () => {
+    // An empty taken list split on its commas is one empty name, and the room
+    // asks under none: every tab was nobody, so the second tab to a room was
+    // told it was its maker.
+    tab();
+    expect(locallyTaken('')).toBe(false);
+    expect(await localIdentity().seenAs('')).toBe(ME);
+    tab([[LOCAL_TAKEN_KEY, '']]);
+    expect(await localIdentity().seenAs('')).toBe(ME);
+    expect(gaveUp).toEqual([]);
+  });
+
+  it('still keeps nobody under a name the test says is taken', async () => {
+    tab([[LOCAL_TAKEN_KEY, 'MATE, oak']]);
+    expect(locallyTaken('Oak')).toBe(true);
+    expect(await localIdentity().seenAs('OAK')).toBeNull();
+    expect(await localIdentity().seenAs('AMY')).toBe(ME);
   });
 });

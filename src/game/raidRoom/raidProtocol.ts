@@ -1,3 +1,5 @@
+import { isFollowerSpecies } from '../base/partner';
+import { isPackId } from '../items/packs';
 import { readHonours } from '../look/gymHonours';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { encodeLook, HARBOUR_PATH_MAX, isPlayerId, readWireLook, type HarbourMove } from '../harbour/harbourProtocol';
@@ -12,6 +14,12 @@ import { encodeLook, HARBOUR_PATH_MAX, isPlayerId, readWireLook, type HarbourMov
  * sends - a place, a short path of whole tiles, a facing - and drop anything
  * else whole. A message never carries a name: the name over a figure is the one
  * on that player's door (`harbour_names`).
+ *
+ * Beyond the walk a move says how the player looks - what they wear, the pack
+ * on their back, their gym honours - and who walks at their heel: the party's
+ * lead (`world/raidFollower.ts`), believed only as a kind with walking art and
+ * shiny only as `1`, so a friend's Pokemon follows them on this screen as it
+ * does on theirs and a friend with none out walks alone.
  *
  * Where a player is, is the room's map while they raid it and `lab` while they
  * are getting ready at base: the two never share a screen, but the other
@@ -56,8 +64,13 @@ export function encodeRaidMove(move: RaidMove): Record<string, unknown> {
     p: move.place,
     s: move.path.slice(-HARBOUR_PATH_MAX).map((tile) => [tile.x, tile.y]),
     f: move.facing,
+    // Who walks at their heel, and whether it is shiny.
+    ...(move.partner ? { k: move.partner } : {}),
+    ...(move.partner && move.partnerShiny ? { y: 1 } : {}),
     // What they wear, as the harbour says it (`harbour/harbourProtocol.ts`).
     ...(move.look ? { w: encodeLook(move.look) } : {}),
+    // The pack on their back.
+    ...(move.pack ? { b: move.pack } : {}),
     // And the gym honours they wear, as the harbour says them.
     ...(move.honours && move.honours.length > 0 ? { g: move.honours } : {}),
   };
@@ -68,7 +81,7 @@ export function readRaidMove(payload: unknown): RaidMove | null {
   if (typeof payload !== 'object' || payload === null) {
     return null;
   }
-  const { u, p, s, f, w, g } = payload as Record<string, unknown>;
+  const { u, p, s, f, k, y, w, b, g } = payload as Record<string, unknown>;
   if (!isPlayerId(u) || !isRaidPlace(p) || typeof f !== 'string' || !FACINGS.includes(f as Direction)) {
     return null;
   }
@@ -82,11 +95,25 @@ export function readRaidMove(payload: unknown): RaidMove | null {
     }
     path.push({ x: step[0], y: step[1] });
   }
+  // A partner is believed only as a kind the game can draw walking; anything else walks alone.
+  const partner = typeof k === 'string' && isFollowerSpecies(k) ? k : undefined;
   // A look is believed only as the boutique's own pieces; anything else is the classic figure.
   const look = readWireLook(w);
+  // A pack is believed only as one the catalogue has; anything else is nothing on their back.
+  const pack = typeof b === 'string' && isPackId(b) ? b : undefined;
   // Honours are believed only as the catalogue's own (`look/gymHonours.ts`).
   const honours = readHonours(g);
-  return { from: u, place: p, path, facing: f as Direction, ...(look ? { look } : {}), ...(honours.length > 0 ? { honours } : {}) };
+  return {
+    from: u,
+    place: p,
+    path,
+    facing: f as Direction,
+    ...(partner ? { partner } : {}),
+    ...(partner && y === 1 ? { partnerShiny: true } : {}),
+    ...(look ? { look } : {}),
+    ...(pack ? { pack } : {}),
+    ...(honours.length > 0 ? { honours } : {}),
+  };
 }
 
 /** What a player says about themselves on joining: only where they are. */
