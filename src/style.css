@@ -4452,6 +4452,30 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .moment-stage.is-in-place {
   background: rgb(18 16 17 / 40%);
 }
+/* And the row the team and the haul stand in is a band of its own across the
+   place, darker again, its edges stepped: dimmed only as far as the rest, the
+   place's roofs and passers-by stood among the line-up - PIDGEY on a hut's roof,
+   a hiker as one of the team (fresh-player playtest, 2 Dec 2026). The place
+   still shows above the band and below it. */
+:where(.pixel-ui) .moment-stage.is-in-place .moment-scene {
+  position: relative;
+}
+:where(.pixel-ui) .moment-stage.is-in-place .moment-scene::before {
+  --band: rgb(18 16 17 / 72%);
+  --band-edge: rgb(18 16 17 / 36%);
+  content: '';
+  position: absolute;
+  z-index: -2;
+  top: calc(var(--u) * -10);
+  bottom: calc(var(--u) * -8);
+  left: -100vw;
+  right: -100vw;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--band-edge), var(--band-edge)) 0 0 / 100% calc(var(--u) * 2) no-repeat,
+    linear-gradient(var(--band), var(--band)) 0 calc(var(--u) * 2) / 100% calc(100% - var(--u) * 4) no-repeat,
+    linear-gradient(var(--band-edge), var(--band-edge)) 0 100% / 100% calc(var(--u) * 2) no-repeat;
+}
 /* Its help strip is as tall as what it says: the keys, and a note over them
    only when there is one. The two lines every other screen keeps empty for the
    thing under the cursor are a fifth of this one, and nothing here is asked. */
