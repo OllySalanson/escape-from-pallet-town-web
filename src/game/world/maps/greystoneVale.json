@@ -18375,13 +18375,12 @@
    }
   },
   {
-   "x": 100,
-   "y": 163,
+   "x": 101,
+   "y": 164,
    "species": "pidgey",
    "beat": {
     "everyMs": 1300,
     "glances": [
-     "down",
      "left",
      "up"
     ]

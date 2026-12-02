@@ -371,11 +371,11 @@ export function millbrook(): MapcraftResult {
       ],
       pokemon: [
         // The square's Pidgey, after what the stalls drop. The second pecks where
-        // it stands, at the sacks below the crate, five steps from the landing:
+        // it stands, in the square's corner by the sacks, six steps from the landing:
         // walking a beat out on the square it could be pinned in the way, and a
         // newcomer's first walk leant on it for nine seconds (`roomOffALanding`).
         { x: 26, y: 28, species: 'pidgey', beat: { everyMs: 1500, roam: [[1, 0], [0, -1]] } },
-        { x: 36, y: 35, species: 'pidgey', beat: { everyMs: 1300, glances: ['down', 'left', 'up'] } },
+        { x: 37, y: 36, species: 'pidgey', beat: { everyMs: 1300, glances: ['left', 'up'] } },
         // A dog at the east gate and a cat in the mill yard, who say their names and nothing else.
         { x: 59, y: 28, species: 'growlithe', beat: { everyMs: 2100, roam: [[-1, 0]] } },
         { x: 51, y: 21, species: 'meowth', level: 4, beat: { everyMs: 1800, roam: [[0, -1]] } },
