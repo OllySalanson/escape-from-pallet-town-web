@@ -609,6 +609,31 @@ export class DeploymentFlow {
   public rebase(stash: Stash): void {
     this.stash = stash;
     this.packItemIdValue = this.packItemId;
+    this.fitToPack();
+  }
+
+  /**
+   * Takes out whatever the pack worn now has no squares for. The worn pack can
+   * go from under an open loadout - a wipe in another tab takes it - and the
+   * smaller one that stands in for it held only some of what was packed, while
+   * the count said all of it was going and the raid would have carried it: the
+   * rack has to say what the pack holds, nothing more.
+   */
+  private fitToPack(): void {
+    const { overflow } = this.bagLayout();
+    if (overflow.length === 0) {
+      return;
+    }
+    for (const { itemId, quantity } of overflow) {
+      const left = this.itemQuantity(itemId as ItemId) - quantity;
+      if (left > 0) {
+        this.selectedItems.set(itemId as ItemId, left);
+      } else {
+        this.selectedItems.delete(itemId as ItemId);
+      }
+    }
+    this.refillSecureSlot();
+    this.holdLayouts();
   }
 
   public get insertionId(): RunInsertionId {
