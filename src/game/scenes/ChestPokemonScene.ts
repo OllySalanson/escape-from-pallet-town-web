@@ -27,6 +27,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { pupilVerdict } from '../ui/teachScreen';
 import { fromMouse } from '../ui/gridArranging';
 import { MenuOverlay } from '../ui/MenuOverlay';
+import { MENU_DRAGGING } from '../ui/menuDrag';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
@@ -311,13 +312,6 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     }
     const id = control.closest<HTMLElement>('[data-shows]')?.dataset.shows;
     if (!id || !root.querySelector(`.chest-card[data-shown-by="${CSS.escape(id)}"]`)) {
-      return;
-    }
-    // A thing being carried keeps a Pokémon's card up, with its Holding square
-    // to drop on: passing over TO GIVE on the way swapped it for the thing's
-    // own card, and the square the player was aiming for went from under the
-    // pointer (the menus hunt, 2 Dec 2026).
-    if (this.carried?.ghost && this.carried.kind !== 'mon' && id.startsWith('gift:')) {
       return;
     }
     if (!id.startsWith('gift:')) {
@@ -835,7 +829,11 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       }
       this.overlay?.root.appendChild(ghost);
       carried.ghost = ghost;
-      this.overlay?.root.classList.add('is-carrying');
+      // While it is carried the look stays where it is (`MENU_DRAGGING`), as on
+      // every other screen's drag: passing over TO GIVE on the way swapped the
+      // Pokémon's card for the thing's own, and the Holding square the player
+      // was aiming for went from under the pointer (the menus hunt, 2 Dec 2026).
+      this.overlay?.root.classList.add('is-carrying', MENU_DRAGGING);
       // A thing to give is picked up from TO GIVE, whose look put the thing's
       // own card up: the card goes back to a Pokémon, so its Holding square is
       // there to be dropped on.
@@ -963,7 +961,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   private dropCarried(): void {
     this.carried?.ghost?.remove();
     this.carried = null;
-    this.overlay?.root.classList.remove('is-carrying', 'is-giving');
+    this.overlay?.root.classList.remove('is-carrying', 'is-giving', MENU_DRAGGING);
     this.markDrop(undefined);
     this.markGiftOver(undefined);
   }
