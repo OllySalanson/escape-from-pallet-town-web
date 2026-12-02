@@ -25,7 +25,7 @@ import type { Point } from '../../program';
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, SEAM_DEPTH, startDistrict } from '../../worldPlan';
-import { withInside } from './insides';
+import { BEDROOM_ROOM, withInside } from './insides';
 import { caveLadders, caveMouthLink, greystoneCaves } from './greystoneCaves';
 import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 import { gymDoorGuide, gymLeadLevel } from '../../../../src/game/world/gymGuide';
@@ -466,7 +466,7 @@ function withInsides(file: MapFile): MapFile {
   ]);
   next = withInside(next, 'strand', 'cottage', 50, 30, 'Skipper’s Loft', [
     { x: 3, y: 4, name: 'Old Skipper', look: 'sailor', facing: 'down', lines: ['Forty years I fished off that strand and I have never yet seen the Mere Punt come out to sea.', 'It is a very small boat. They are very sensible.'] },
-  ], { itemSpots: [{ x: 9, y: 7, hidden: true }] });
+  ], { room: BEDROOM_ROOM, itemSpots: [{ x: 9, y: 7, hidden: true }] });
   next = withInside(next, 'strand', 'blue-cottage', 44, 32, 'Mrs Sprat’s', [
     { x: 3, y: 4, name: 'Mrs Sprat', look: 'old-woman', facing: 'down', lines: ['The lower town was my mother’s. You can see her roof, at low water, off the end of the jetty.', 'We did not sell it. It sort of went.'] },
   ]);

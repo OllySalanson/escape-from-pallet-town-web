@@ -34,7 +34,7 @@ import type { MapFileOutdoorBuildingKind } from '../../../../src/game/world/mapF
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
-import { withInside } from './insides';
+import { HOSTEL_ROOM, OFFICE_ROOM, withInside } from './insides';
 import { KOGA_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 import { GREYSTONE_VALE } from './plan';
 
@@ -343,11 +343,11 @@ export function safariMarsh(): MapcraftResult {
   const rested = withInside(file, 'safari', 'warden-house', 27, 26, 'The Rest House', [
     { x: 4, y: 2, name: 'Warden’s Wife', look: 'woman', facing: 'down', lines: ['Tea? Everybody comes in here wet and tells me about the one that got away.', 'Nobody has ever told me about one that stayed.'] },
     { x: 7, y: 7, name: 'Wet Birder', look: 'cameraman', facing: 'left', lines: ['Three weeks I have been here, and I have a very good picture of some reeds.'] },
-  ]);
+  ], { room: HOSTEL_ROOM });
   return {
     file: withInside(rested, 'safari', 'shed', 33, 26, 'The Property Office', [
       { x: 2, y: 5, name: 'Lost Uncle', look: 'old-man', facing: 'down', lines: ['I was handed in on a Wednesday. They have been very good about it.', 'Nobody has claimed me yet. There is a form, and I am told it is in the marsh.'] },
-    ], { itemSpots: [{ x: 7, y: 5, hidden: true }] }),
+    ], { room: OFFICE_ROOM, itemSpots: [{ x: 7, y: 5, hidden: true }] }),
     notes: p.notes,
     limits: planLimits(GREYSTONE_VALE),
   };

@@ -29,7 +29,7 @@ import type { MapProgram } from '../../program';
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
-import { INN_ROOM, withInside } from './insides';
+import { BEDROOM_ROOM, BIG_STORE_ROOM, CANTEEN_ROOM, HIDE_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 import { MISTY_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 
@@ -518,14 +518,14 @@ function withInsides(file: MapFile): MapFile {
       { x: 5, y: 4, name: 'Old Soak', look: 'old-man', facing: 'left', lines: ['There is a hermit on that island owes me eleven years of ale.', 'Tell him I said hello. Tell him I said eleven.'] },
       { x: 6, y: 6, name: 'Eel Man', look: 'fisherman', facing: 'left', lines: ['Same seat, same pint, forty years. I have asked them to move the door, it lets the bay in.', 'They have asked me to move.'] },
     ],
-    { room: INN_ROOM, itemSpots: [{ x: 11, y: 8, hidden: true }], pokemon: [{ x: 9, y: 2, species: 'psyduck' }] },
+    { room: CANTEEN_ROOM, itemSpots: [{ x: 11, y: 8, hidden: true }], pokemon: [{ x: 9, y: 2, species: 'psyduck' }] },
   );
   next = withInside(next, 'reedmere', 'cottage', 32, 41, 'Mrs Pike’s', [
     { x: 3, y: 3, name: 'Young Pike', look: 'little-boy', facing: 'down', lines: ['Mum says we have to keep the door shut or the bay gets in.', 'It got in anyway. Look at the floor.'] },
-  ]);
+  ], { room: BEDROOM_ROOM });
   next = withInside(next, 'reedmere', 'timber-house', 24, 41, 'The Net Loft', [
     { x: 9, y: 5, name: 'Net Mender', look: 'worker-woman', facing: 'down', lines: ['Every hole in every net in the vale comes through this room.', 'You would not believe the holes. I have seen a hole that was mostly hole.'] },
-  ], { itemSpots: [{ x: 1, y: 6, hidden: true }] });
-  next = withInside(next, 'reedmere', 'shed', 8, 48, 'Tess’s Hide', [], { itemSpots: [{ x: 7, y: 5 }] });
+  ], { room: BIG_STORE_ROOM, itemSpots: [{ x: 1, y: 6, hidden: true }] });
+  next = withInside(next, 'reedmere', 'shed', 8, 48, 'Tess’s Hide', [], { room: HIDE_ROOM, itemSpots: [{ x: 7, y: 5 }] });
   return next;
 }

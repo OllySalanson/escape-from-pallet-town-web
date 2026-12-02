@@ -49,7 +49,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { openingsOf, openingTiles, planLimits, startDistrict } from '../../worldPlan';
-import { INN_ROOM, withInside } from './insides';
+import { BEDROOM_ROOM, BIG_STORE_ROOM, GATEHOUSE_ROOM, OFFICE_ROOM, PARLOUR_ROOM, TAPROOM_ROOM, withInside } from './insides';
 import { MISTY_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 import { GREYSTONE_VALE } from './plan';
 
@@ -328,28 +328,28 @@ export function sunkenQuarter(): MapcraftResult {
 /** Every door that opens, and who has not left. */
 function withInsides(file: MapFile): MapFile {
   // -- Row A, on the upper street --
-  let next = withInside(file, 'quarter', 'house', 12, 18, 'Mr Ledger’s', [], {
+  let next = withInside(file, 'quarter', 'house', 12, 18, 'Mr Ledger’s', [], { room: PARLOUR_ROOM,
     itemSpots: [{ x: 9, y: 3, hidden: true }],
     pokemon: [{ x: 2, y: 5, species: 'meowth' }],
   });
   next = withInside(next, 'quarter', 'orange-house', 19, 18, 'Mrs Tide’s', [
     { x: 9, y: 4, name: 'Mr Tide', look: 'old-man', facing: 'down', lines: ['She has packed again. I am sitting on the boxes.', 'Every time the sea comes up a street, so do we. I have stopped unpacking the good plates.'] },
-  ], { itemSpots: [{ x: 2, y: 5 }] });
+  ], { room: BEDROOM_ROOM, itemSpots: [{ x: 2, y: 5 }] });
   next = withInside(next, 'quarter', 'grey-house', 34, 18, 'The Tide House', [
     { x: 3, y: 3, name: 'Old Mrs Dunn', look: 'old-woman', facing: 'down', lines: ['My husband went down to check the cellar.', 'I keep his dinner in the oven. It is a very good oven.'] },
-  ], { itemSpots: [{ x: 1, y: 6, hidden: true }] });
+  ], { room: PARLOUR_ROOM, itemSpots: [{ x: 1, y: 6, hidden: true }] });
   next = withInside(next, 'quarter', 'cottage', 45, 19, 'The Harbour Office', [
     { x: 3, y: 3, name: 'Clerk of Tides', look: 'clerk', facing: 'down', lines: ['High water, low water, high water. Three hundred years in these ledgers.', 'There is a gap of one night, marked: see outside.'] },
-  ], { itemSpots: [{ x: 1, y: 6, hidden: true }] });
+  ], { room: OFFICE_ROOM, itemSpots: [{ x: 1, y: 6, hidden: true }] });
   // -- Row B, on the lower street --
   next = withInside(next, 'quarter', 'house-door', 13, 24, 'Grandad Finch’s', [
     { x: 6, y: 3, name: 'Grandad Finch', look: 'old-man', facing: 'down', lines: ['My old bedroom is under the harbour. The boy fishes in it.', 'He caught my slipper. Then he caught the other one. I am proud of him and I want them back.'] },
-  ], { itemSpots: [{ x: 1, y: 6, hidden: true }] });
-  next = withInside(next, 'quarter', 'green-house', 21, 24, 'The Sand Store', [], { itemSpots: [{ x: 9, y: 5 }] });
+  ], { room: BEDROOM_ROOM, itemSpots: [{ x: 1, y: 6, hidden: true }] });
+  next = withInside(next, 'quarter', 'green-house', 21, 24, 'The Sand Store', [], { room: BIG_STORE_ROOM, itemSpots: [{ x: 9, y: 5 }] });
   next = withInside(next, 'quarter', 'blue-house', 33, 24, 'The High Water', [
     { x: 9, y: 2, name: 'Landlord', look: 'heavy-man', facing: 'down', lines: ['Last orders are at high water. After that the cellar is a swimming bath.', 'The Boatswain drinks here. He sits with his back to the wall and his eyes on the high street.'] },
-  ], { room: INN_ROOM });
-  next = withInside(next, 'quarter', 'purple-house', 42, 24, 'The Warden’s Post', [], {
+  ], { room: TAPROOM_ROOM });
+  next = withInside(next, 'quarter', 'purple-house', 42, 24, 'The Warden’s Post', [], { room: GATEHOUSE_ROOM,
     itemSpots: [{ x: 9, y: 5 }],
     pokemon: [{ x: 3, y: 4, species: 'psyduck' }],
   });

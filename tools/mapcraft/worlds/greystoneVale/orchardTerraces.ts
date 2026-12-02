@@ -29,7 +29,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import type { MapcraftResult } from '../../report';
 import { districtFile } from '../../stitch';
 import { planLimits, SEAM_DEPTH, startDistrict } from '../../worldPlan';
-import { INN_ROOM, withInside } from './insides';
+import { BIG_STORE_ROOM, KITCHEN_ROOM, STORE_ROOM, withInside } from './insides';
 import { GREYSTONE_VALE } from './plan';
 
 export function orchardTerraces(): MapcraftResult {
@@ -358,11 +358,11 @@ function withInsides(file: MapFile): MapFile {
   let next = withInside(file, 'orchard', 'warden-house', 20, 7, 'The Farmhouse', [
     { x: 4, y: 2, name: 'Gran Hale', look: 'old-woman', facing: 'down', lines: ['Sit down. You look thin. Everybody who comes through here looks thin, and I blame the raids.', 'The Pokémon Center sent a girl for that medicine bag. We fed her. She went home in the end.'] },
     { x: 7, y: 7, name: 'Hungry Picker', look: 'boy', facing: 'left', lines: ['Dinner is at twelve. It is not twelve. I am going to stand here until it is.'] },
-  ], { room: INN_ROOM, pokemon: [{ x: 9, y: 2, species: 'meowth' }] });
-  next = withInside(next, 'orchard', 'shed', 29, 8, 'The Apple Store', [], { itemSpots: [{ x: 7, y: 5 }] });
+  ], { room: KITCHEN_ROOM, pokemon: [{ x: 9, y: 2, species: 'meowth' }] });
+  next = withInside(next, 'orchard', 'shed', 29, 8, 'The Apple Store', [], { room: STORE_ROOM, itemSpots: [{ x: 7, y: 5 }] });
   next = withInside(next, 'orchard', 'timber-house', 33, 6, 'The Barn', [
     { x: 9, y: 5, name: 'Sleeping Hand', look: 'man', facing: 'down', lines: ['Zzz... the hay... the hay is finished, Mr Hale... zzz...'] },
-  ], { itemSpots: [{ x: 1, y: 6, hidden: true }] });
+  ], { room: BIG_STORE_ROOM, itemSpots: [{ x: 1, y: 6, hidden: true }] });
   next = withInside(next, 'orchard', 'house', 14, 25, 'The Cowman’s Kitchen', [
     { x: 3, y: 3, name: 'Cowman’s Wife', look: 'woman', facing: 'down', lines: ['He calls me Buttercup as well. I have asked him to stop. He has asked me which one I am.'] },
   ]);
