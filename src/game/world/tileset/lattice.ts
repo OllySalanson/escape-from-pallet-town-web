@@ -74,3 +74,102 @@ export function latticeTip(tiles: LatticeTiles, isTree: TreeAt, x: number, y: nu
   }
   return tiles.tip[x - 2 * c];
 }
+
+/**
+ * Where a wood has a tree missing, so that no screen of it is one pine over and
+ * over (the vale screen hunt, 2 Dec 2026, found 186 of its 384 outdoor screens
+ * only trees or only sea). FireRed's own woods do the same: here and there a
+ * tree is gone, the trees round it show their open sides, and a bush or a bed
+ * of flowers grows in the gap.
+ *
+ * The wood is cut into blocks of `GLADE_BLOCK` trees, half a screen each way,
+ * so every screen of wood holds a whole block. In each block one tree is gone,
+ * chosen by a hash of the block, from its trees with two rings of wood round
+ * them (or one, where the wood is thinner) and no glade beside them: a glade
+ * is always closed in by wood, so nobody looks for a way into it, and two
+ * glades always have a tree between them. It is only a picture. The wood is
+ * solid where a tree is missing, as it was, so no route, sightline or rule
+ * changes with it.
+ *
+ * Returns the glades' cells, as `"c,r"` of the tree's lattice cell.
+ */
+export const GLADE_BLOCK = { columns: 6, rows: 4 } as const;
+
+export function woodGlades(isTree: TreeAt, width: number, height: number): ReadonlySet<string> {
+  const glades = new Set<string>();
+  const cellsWide = Math.floor(width / 2);
+  const cellsHigh = Math.floor(height / 2);
+  const closedIn = (c: number, r: number, depth: number): boolean => {
+    if (c < depth || r < depth || c + depth >= cellsWide || r + depth >= cellsHigh) {
+      return false;
+    }
+    for (let dr = -depth; dr <= depth; dr += 1) {
+      for (let dc = -depth; dc <= depth; dc += 1) {
+        if (!treeStands(isTree, c + dc, r + dr)) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+  for (let br = 0; br * GLADE_BLOCK.rows < cellsHigh; br += 1) {
+    for (let bc = 0; bc * GLADE_BLOCK.columns < cellsWide; bc += 1) {
+      const block: [number, number][] = [];
+      for (let r = br * GLADE_BLOCK.rows; r < (br + 1) * GLADE_BLOCK.rows; r += 1) {
+        for (let c = bc * GLADE_BLOCK.columns; c < (bc + 1) * GLADE_BLOCK.columns; c += 1) {
+          let apart = true;
+          for (let dr = -1; dr <= 1; dr += 1) {
+            for (let dc = -1; dc <= 1; dc += 1) {
+              if (glades.has(`${c + dc},${r + dr}`)) apart = false;
+            }
+          }
+          if (apart) block.push([c, r]);
+        }
+      }
+      // Two trees deep if the block has room, so a gap never looks like a nook
+      // off the path; one tree deep only where the wood is too thin for that.
+      const deep = block.filter(([c, r]) => closedIn(c, r, 2));
+      const candidates = deep.length > 0 ? deep : block.filter(([c, r]) => closedIn(c, r, 1));
+      if (candidates.length > 0) {
+        const [c, r] = candidates[mix(bc, br) % candidates.length];
+        glades.add(`${c},${r}`);
+      }
+    }
+  }
+  return glades;
+}
+
+/**
+ * What a tile of a glade is drawn with, or -1 for the ground alone. The open
+ * row is the glade's top one; the bottom one is under the tip of the tree below
+ * (`latticeTip`), so nothing grows there.
+ */
+export function gladeTile(tiles: LatticeTiles, x: number, y: number): number {
+  const growth = tiles.glade ?? [];
+  if (y % 2 === 1 || growth.length === 0) {
+    return -1;
+  }
+  const c = Math.floor(x / 2);
+  const r = Math.floor(y / 2);
+  const bush = growth[0];
+  const flowers = growth[1] ?? bush;
+  // Six plantings, so neighbouring glades are not twins.
+  const PLANTINGS: readonly (readonly [number, number])[] = [
+    [bush, -1],
+    [-1, bush],
+    [flowers, flowers],
+    [bush, flowers],
+    [flowers, -1],
+    [-1, -1],
+  ];
+  return PLANTINGS[mix(c, r) % PLANTINGS.length][x - 2 * c];
+}
+
+/** A small, stable hash of two whole numbers, the same on every machine. */
+function mix(a: number, b: number): number {
+  let h = Math.imul(a + 0x9e37, 0x85ebca6b) ^ Math.imul(b + 0x7f4a, 0xc2b2ae35);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x27d4eb2f);
+  h ^= h >>> 13;
+  return h >>> 0;
+}
