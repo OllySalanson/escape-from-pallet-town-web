@@ -54,6 +54,12 @@ tints, and this game's water, trees and tall grass are tints, so a `?testmode=1`
 frame of the Floodplain shows a lawn where the river is. The rules of the game
 are identical in all three - see the numbers below.
 
+The plain pass is a player's game, live harbour and all, where a test-mode page
+is on none unless it asks (`?harbour=local`). So only a plain page asks YOUR
+NAME? on CONTINUE when the save has no name (`TitleScene.startGame`): answer
+LATER with Escape, or the pass stands on the title. A driven page still reaches
+nothing of the game's Supabase project (`openPage`'s `project`).
+
 A **build** takes its mode from `VITE_EPTW_TEST_MODE` and never from the URL
 (`dev/testMode.ts`): one built with `=1` is Canvas at every URL,
 `?testmode=pixels` included, so a build to photograph is
