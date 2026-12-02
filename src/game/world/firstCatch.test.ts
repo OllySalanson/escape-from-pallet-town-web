@@ -44,7 +44,8 @@ describe("the first raid's catch", () => {
     expect(FIRST_CATCH_LANDING_LINES[0]).not.toMatch(/ENRAGED|pack|hunter/);
     const lines = firstCatchCaughtLines('Pidgey', 'Westward Road');
     // No squares: a newcomer has never opened the pack (1 Dec 2026).
-    expect(lines[0]).toBe("OAK: Got it! PIDGEY is in your pack. Get out of the vale and it's yours.");
+    // One box, read with the clock running (the menus hunt, 2 Dec 2026).
+    expect(lines).toEqual(['OAK: Got it! Now get PIDGEY out by WESTWARD ROAD. A hunter heard that fight!']);
     expect(lines.join(' ')).not.toMatch(/square/i);
     // Hurt, the Potion comes straight after: the hunter is next.
     expect(firstCatchCaughtLines('Pidgey', 'Westward Road', 'POTION LINE')[1]).toBe('POTION LINE');

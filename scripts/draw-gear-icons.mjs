@@ -20,8 +20,6 @@ const hex = (value) => [
 ];
 const C = {
   o: hex('241f2e'),
-  // roast meat, for the leftovers
-  m: hex('7f3f18'), M: hex('c06a30'), E: hex('e8a35c'),
   // band red, with a cream stripe
   d: hex('96291f'), D: hex('d94f3d'), e: hex('f08c74'), f: hex('f4efe2'),
   // orb purple, with its highlight
@@ -84,26 +82,28 @@ const outline = (grid) => {
 
 const icons = {};
 
-// Leftovers: a drumstick, half eaten. Food that is still worth something is the
-// whole idea, and a drumstick is the one food shape that survives sixteen
-// pixels - an apple with a bite out of it reads as an apple.
+// Leftovers: an apple core, as FireRed's own Leftovers icon is - the red skin
+// left at the top and the foot, the flesh eaten to the seeds between them, and
+// the stalk with its leaf. The drumstick it replaced stood its bone under a
+// round brown cap, and at sixteen pixels a newcomer read it as a mushroom
+// (the menus hunt, 2 Dec 2026).
 icons.leftovers = outline(
   fromRows([
     '................',
-    '......EEEEE.....',
-    '....EEMMMMME....',
-    '...EMMMMMMMME...',
-    '..EMMMMMMMMMME..',
-    '..EMMMMMMMMMMm..',
-    '..mMMMMMMMMMmm..',
-    '...mMMMMMMMmm...',
-    '....NNmmmmm.....',
-    '...lNNn.........',
-    '...lNNn.........',
-    '..lNNNNl........',
-    '..lNNNNl........',
-    '..lNNNNl........',
-    '...llll.........',
+    '........vSS.....',
+    '........vSt.....',
+    '.....dDDvDDd....',
+    '....dDeeDDDDd...',
+    '....dDeDDDDDd...',
+    '.....dDDDDDd....',
+    '......NfffN.....',
+    '.......fof......',
+    '.......fff......',
+    '.......fof......',
+    '......NfffN.....',
+    '.....dDDDDDd....',
+    '....dDDDDDDDd...',
+    '.....ddDDDdd....',
     '................',
   ]),
 );

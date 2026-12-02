@@ -2307,6 +2307,35 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   box-shadow: inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #b87818, 0 0 0 var(--u) #000;
   pointer-events: none;
 }
+/* Where the compass points (`MapScreenView.goal`): to the job, the stake or
+   the gym, the FAVOURS list's own red pin, its point on the tile; to the way
+   out, the way-out mark the rest of the game draws an exit with. Held at the
+   frame's edge, blinking, when it is off the view. */
+/* Twice the FAVOURS list's size, each of its pixels two of the screen's: at one
+   it was a speck on the whole vale. */
+.chart-screen .chart-goal {
+  position: absolute;
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 20);
+  transform: translate(-50%, -100%);
+  background: url('/assets/favour-pin.png') 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.chart-screen .chart-goal.is-out {
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+  transform: translate(-50%, -50%);
+  background-image: url('/assets/icons/extraction-open.png');
+}
+.chart-screen .chart-goal.is-edge {
+  animation: chart-goal-edge 0.8s steps(2, end) infinite;
+}
+@keyframes chart-goal-edge {
+  50% {
+    opacity: 0.4;
+  }
+}
 @keyframes chart-here-beat {
   from {
     inset: calc(var(--u) * -2);
@@ -9441,6 +9470,12 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui.things-menu .px-grid-block.is-kept-free > .item-icon {
   opacity: 0.4;
 }
+/* The locker's drawing of a kept thing is a promise on the one in the pack,
+   so it is faded: three Potions locked read as three, never as six with the
+   pack's solid three beside them (the menus hunt, 2 Dec 2026). */
+.pixel-ui.things-menu .things-locker-grid .px-grid-block.is-locked > .item-icon {
+  opacity: 0.45;
+}
 /* L refused for want of room: the locker shakes once, its count in red. */
 .pixel-ui .things-locker.is-refusing {
   animation: things-shake 0.3s steps(6, end);
@@ -12953,6 +12988,13 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 :where(.pixel-ui) button.chest-held-square * {
   pointer-events: none;
+}
+/* A thing to give being carried: the card's Holding square opens for it, a
+   dashed gold ring where it would land, so the drop has a place to aim at. */
+:where(.pixel-ui).is-giving .chest-card:not([hidden]) .chest-held-square:not(button) {
+  box-shadow: inset 0 0 0 var(--u) var(--line), var(--sunk);
+  outline: var(--u) dashed var(--gold);
+  outline-offset: calc(var(--u) * -3);
 }
 /* A thing carried over a Pokémon: green where it would go, red and shaking where it would not. */
 :where(.pixel-ui) :is(.chest-mon, .chest-slot, .chest-card).is-gift-yes {

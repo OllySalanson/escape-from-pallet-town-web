@@ -641,7 +641,7 @@ describe("the moment's note", () => {
     const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
     const pidgey = { name: 'Pidgey', dexId: 16, level: 3, currentHp: 5, maxHp: 15 };
     Object.assign(scene as object, { report: { saved: true, ledger: { pokemon: [pidgey], items: [] } } });
-    expect((scene as unknown as { momentNote(): string }).momentNote()).toBe('PIDGEY is waiting at base for your next raid.');
+    expect((scene as unknown as { momentNote(): string }).momentNote()).toBe('PIDGEY is waiting at base.');
   });
 });
 
@@ -661,8 +661,8 @@ describe("the full report's last line", () => {
 
   it('says where the haul is without naming a key', () => {
     expect(note({ pokemon: [], items: [rope] })).toBe('What you brought home is in YOUR THINGS, ready for your next raid.');
-    expect(note({ pokemon: [pidgey], items: [] })).toBe('What you brought home is on YOUR TEAM, ready for your next raid.');
-    expect(note({ pokemon: [pidgey], items: [rope] })).toBe('The things are in YOUR THINGS and the Pokémon on YOUR TEAM, ready for your next raid.');
+    expect(note({ pokemon: [pidgey], items: [] })).toBe('What you brought home is on YOUR TEAM.');
+    expect(note({ pokemon: [pidgey], items: [rope] })).toBe('The things are in YOUR THINGS and the Pokémon on YOUR TEAM.');
     for (const ledger of [{ pokemon: [], items: [rope] }, { pokemon: [pidgey], items: [rope] }]) {
       expect(note(ledger)).not.toMatch(/\(|at base/);
     }

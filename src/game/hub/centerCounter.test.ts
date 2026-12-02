@@ -25,11 +25,14 @@ describe('Nurse Joy at her counter', () => {
     expect(offer.question).toBe(PLAIN_HEAL_QUESTION);
     expect(offer.heals).toBe(false);
     expect(offer.lines).toEqual(['Your Pokémon are all fit to raid.']);
+    // All fit, so a thing of hers brought home is thanked for without the question.
+    expect(offer.allFit).toBe(true);
   });
 
   it('says what the clock already lost, when a fit team has a bill', () => {
     const game = { ...baseGame(), pendingRecoveryMs: 30_000 };
     expect(centerOffer(game).lines[1]).toBe('Your next raid runs 4:30: 0:30 went on recovery.');
+    expect(centerOffer(game).allFit).toBeUndefined();
   });
 
   it('opens on YES when everybody has fainted, because no other answer helps', () => {

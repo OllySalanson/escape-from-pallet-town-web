@@ -68,6 +68,11 @@ export interface CenterOffer {
    * that read her greeting away is still under the player's finger.
    */
   readonly spendsForGood?: boolean;
+  /**
+   * Nobody at base is hurt, nobody is away, and no recovery is owed: YES would
+   * only be told so. A thing of hers brought home is thanked for without it.
+   */
+  readonly allFit?: boolean;
 }
 
 /** What she asks when nobody she could treat is hurt: YES is answered with why. */
@@ -155,6 +160,7 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
     return {
       question: PLAIN_HEAL_QUESTION,
       heals: false,
+      ...(out.length === 0 && (pending === 0 || free) ? { allFit: true } : {}),
       lines: [
         ...(out.length === 0 ? ['Your Pokémon are all fit to raid.'] : outLine),
         ...(pending > 0 && !free
