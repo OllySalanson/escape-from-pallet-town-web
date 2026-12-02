@@ -61,8 +61,12 @@ describe("the Gym Guide's word on the day's work", () => {
 
   it("names the board's second job when its first will not fit one raid (the veteran hunt: \"nothing fits\" beside a 2:58 job)", () => {
     retireMapsForTests(RETIRED_MAPS);
+    // The board's first row is the one he passes over: the suite's own player
+    // map deals a job too, and its row can come first, so which seeds make a
+    // case is the maps' business and the case says what it is.
     const cases = Array.from({ length: 60 }, (_, banked) => ({ ...TOLD, standingContractsBanked: banked })).flatMap((progress) => {
-      const [main] = boardContracts(progress);
+      const firstRow = buildContractBoard(progress).rows[0];
+      const main = boardContracts(progress).find((contract) => contract.id === firstRow?.contractId);
       const second = main && secondStandingJob(main, progress);
       return main && second && !standingJobFits(main, progress, RAID_DURATION_MS) && standingJobFits(second, progress, RAID_DURATION_MS)
         ? [{ progress, second }]
