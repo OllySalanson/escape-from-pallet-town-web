@@ -45,10 +45,14 @@ describe("the stylesheet's files", () => {
   });
 
   it('resolves every one of them under the dev server', async () => {
+    // One address, named: `localhost` binds the server to ::1 alone, and a
+    // fetch to it races ::1 against 127.0.0.1, so on a busy CI runner the ::1
+    // attempt timed out, 127.0.0.1 was refused, and the test failed on nothing
+    // the stylesheet did.
     const server = await createServer({
       root: ROOT,
       logLevel: 'silent',
-      server: { port: 0, strictPort: false },
+      server: { host: '127.0.0.1', port: 0, strictPort: false },
     });
     try {
       await server.listen();
