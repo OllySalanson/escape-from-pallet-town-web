@@ -87,9 +87,11 @@ describe('the drawn window frame', () => {
     expect(dialogue).toContain('backgroundColor: UI.paper.value');
     // The plain windows in the fight are the chosen card in the bag's list
     // (#949) and the chosen slot on the party screen (#1067): each a chip
-    // inside its own window, not a window of its own.
-    expect(battle.match(/drawPixelWindow\(/g) ?? []).toHaveLength(2);
+    // inside its own window, not a window of its own. The bag card's outline
+    // is drawn twice, the second time over its picture (the menus hunt, 2 Dec 2026).
+    expect(battle.match(/drawPixelWindow\(/g) ?? []).toHaveLength(3);
     expect(battle).toContain('drawPixelWindow(this.bagCard,');
+    expect(battle).toContain('drawPixelWindow(this.bagCardEdge,');
     expect(battle).toContain('drawPixelWindow(this.partySlotCard,');
     expect(dialogue).toContain('color: WINDOW_INK');
     // The 22px text inset only existed to clear the stretched texture's painted

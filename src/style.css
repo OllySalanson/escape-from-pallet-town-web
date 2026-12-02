@@ -11562,7 +11562,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 2);
+  max-width: 100%;
   white-space: nowrap;
+}
+/* A name too long for the card ends in a cut, never past its frame. */
+:where(.pixel-ui) .team-card-held-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 :where(.pixel-ui) .team-keys {
   display: flex;
@@ -11764,7 +11771,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .px-stat:not(:first-of-type) > .px-stat-bar,
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .px-stat:last-of-type,
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-card-place,
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-keys {
+.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-keys,
+/* Beside SPEED, the held thing's picture and name say it: the word HOLDING
+   pushed LEFTOVERS off the card on a phone (the menus hunt, 2 Dec 2026). */
+.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card .team-card-holding {
   display: none;
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-card > .team-card-foot {

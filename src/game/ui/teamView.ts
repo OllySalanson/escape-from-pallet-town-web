@@ -84,6 +84,12 @@ export const TEAM_HINTS = 'ARROWS move · ENTER take or leave · L lead · FIND 
  */
 export const TEAM_HINTS_NO_LEAD = 'ARROWS move · ENTER take or leave · FIND a name · P close';
 
+/** The hint line, with L only where it leads and FIND only where the chest has somebody to find. */
+export function teamHints(lead: boolean, canFind: boolean): string {
+  const line = lead ? TEAM_HINTS : TEAM_HINTS_NO_LEAD;
+  return canFind ? line : line.replace(' · FIND a name', '');
+}
+
 /** Said once a Pokémon is put in front. */
 export function leadLine(name: string): string {
   return `${name} leads now: out first in every fight.`;
@@ -243,7 +249,7 @@ function teamCard(entry: PickerEntry, going: boolean, partner: boolean, size: nu
   // What it holds, on a HOLDING line of its own, then where it is, as a chip:
   // "Next raid" alone on a plank seam read as a struck-out label (the
   // cynic's row 28). A small window shows only what it holds, beside its speed.
-  const where = `${held ? `<span class="team-card-held"><span class="team-card-holding">Holding</span>${itemIcon(held.id, held.displayName)}${escapeAttribute(held.displayName)}</span>` : ''}<span class="team-card-place ${going ? 'is-going' : 'is-home'}">${going ? 'Going on the next raid' : 'In the chest'}</span>`;
+  const where = `${held ? `<span class="team-card-held"><span class="team-card-holding">Holding</span>${itemIcon(held.id, held.displayName)}<span class="team-card-held-name">${escapeAttribute(held.displayName)}</span></span>` : ''}<span class="team-card-place ${going ? 'is-going' : 'is-home'}">${going ? 'Going on the next raid' : 'In the chest'}</span>`;
   return `<section class="px-window team-card" data-shown-by="${escapeAttribute(entry.id)}" hidden>`
     + `<header class="px-heading"><span>${partner ? partnerRosette() : ''}${pixelPokemonName(pokemon)}<span class="team-card-level">${levelText(pokemon.level)}</span></span><small>${pokemonTypeBadges(pokemon)}</small></header>`
     + pokemonCardFigures(pokemon)
@@ -313,7 +319,8 @@ export function teamBody(state: TeamViewState): string {
   // at 1280x800 is what buys the list its second row of tiles; the band at the
   // list's foot is the MORE strip's, so the strip covers no tile
   // (`ui/chestList.ts`). The list is sized for everybody who could be in it -
-  // all but the one who must go - so it is one size whoever is going.
-  const inBoxes = `<section class="px-window team-boxes" ${dropTarget('chest', 'all')}><header class="px-heading"><span>In the chest</span>${pickerFindField()}<small>${boxes.length}</small></header><div class="px-mon-tiles px-scroll" data-room-for="${Math.max(1, state.entries.length - 1)}">${tiles}<span class="chest-list-foot" aria-hidden="true"></span></div></section>`;
+  // all but the one who must go - so it is one size whoever is going. An empty
+  // chest has nothing to find, so no find field (the menus hunt, 2 Dec 2026).
+  const inBoxes = `<section class="px-window team-boxes" ${dropTarget('chest', 'all')}><header class="px-heading"><span>In the chest</span>${boxes.length > 0 ? pickerFindField() : ''}<small>${boxes.length}</small></header><div class="px-mon-tiles px-scroll" data-room-for="${Math.max(1, state.entries.length - 1)}">${tiles}<span class="chest-list-foot" aria-hidden="true"></span></div></section>`;
   return `<main class="px-body team-layout">${stage}${inBoxes}</main>`;
 }

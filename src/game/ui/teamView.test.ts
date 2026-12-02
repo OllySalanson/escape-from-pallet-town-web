@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Pokemon, getSpeciesById } from '../pokemon';
 import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
-import { EMPTY_CHEST, leadLine, placeLine, swapLine, swapQuestion, TEAM_HINTS, teamBody, teamDropDeed, teamPill, teamRowHelp, teamRows } from './teamView';
+import { EMPTY_CHEST, leadLine, placeLine, swapLine, swapQuestion, TEAM_HINTS, teamBody, teamDropDeed, teamHints, teamPill, teamRowHelp, teamRows } from './teamView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -42,7 +42,7 @@ describe('YOUR TEAM', () => {
     const stash = stashOf(['rattata', 5]);
     stash.listPokemon()[0].pokemon.heldItemId = 'oran-berry';
     const html = teamBody({ entries: pickerEntries(stash), team: ['rattata-0'] });
-    expect(html).toMatch(/team-card-held"><span class="team-card-holding">Holding<\/span>.*Oran Berry<\/span><span class="team-card-place is-going">/);
+    expect(html).toMatch(/team-card-held"><span class="team-card-holding">Holding<\/span>.*<span class="team-card-held-name">Oran Berry<\/span><\/span><span class="team-card-place is-going">/);
   });
 
   it('stands everyone going on the field, the lead first, and counts them in the title', () => {
@@ -113,6 +113,10 @@ describe("YOUR TEAM's chest, with everybody going (the captain, 29 Nov 2026)", (
     const html = teamBody({ entries: pickerEntries(stash), team: all });
     expect(html).toMatch(new RegExp(`<p class="team-chest-room" data-drop-target="chest:all">${EMPTY_CHEST}</p>`));
     expect(html).toContain('data-room-for="5"');
+    // Nothing in it to find, and the keys line does not name FIND.
+    expect(html).not.toContain('data-picker-find');
+    expect(teamHints(true, false)).not.toContain('FIND');
+    expect(teamHints(true, true)).toContain('FIND a name');
     // One going: the same room is planned for, now holding five.
     const one = teamBody({ entries: pickerEntries(stash), team: all.slice(0, 1) });
     expect(one).toContain('data-room-for="5"');

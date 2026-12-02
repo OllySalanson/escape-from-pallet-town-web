@@ -541,7 +541,7 @@ describe('BattleScene command presentation', () => {
       // and in FireRed the faster Pokemon always gets away.
       { text: '  RUN 100%', x: 112, y: 210 },
       // The sixth cell: the Pokémon fighting a Potion in one press (the captain).
-      { text: '  HEAL ×2', x: 206, y: 210 },
+      { text: '  HEAL', x: 206, y: 210 },
     ]);
     // Six commands are three columns of the same two rows four commands use:
     // as a third row the last one sat six pixels off the panel's border.
@@ -572,7 +572,7 @@ describe('BattleScene command presentation', () => {
       '  POKéMON',
       '  ITEM ×2',
       '  RUN 100%',
-      '  HEAL ×2',
+      '  HEAL',
     ]);
   });
 
@@ -2827,7 +2827,7 @@ describe('a catch the pack has no room for', () => {
       '  POKéMON',
       '  ITEM ×17',
       expect.stringContaining('RUN'),
-      '  HEAL ×17',
+      '  HEAL',
     ]);
   });
 

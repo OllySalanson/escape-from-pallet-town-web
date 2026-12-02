@@ -201,7 +201,7 @@ import {
   foeWordFor,
   type FoeWord,
   formatHunterFleeCommand,
-  formatHealCommand,
+  HEAL_COMMAND,
   formatItemCommand,
   fullHpHealMessage,
   quickHealChoice,
@@ -631,6 +631,12 @@ export class BattleScene extends Phaser.Scene {
   private state!: BattleState;
   private dialog!: DialogBox;
   private plates = new Map<string, CombatantPlate>();
+  /**
+   * The plates the party screen took down, put back once it is gone
+   * (`coverPlatesForParty`): under its dim the foe's plate stood out below the
+   * first slot as a sliver of a second card (the menus hunt, 2 Dec 2026).
+   */
+  private platesUnderParty: CombatantPlate[] = [];
   private sprites = new Map<string, Phaser.GameObjects.Image>();
   /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
   private slides = new Map<Phaser.GameObjects.Image, { readonly fromX: number; readonly toX: number; readonly startsAt: number; readonly landed: () => void }>();
@@ -739,6 +745,12 @@ export class BattleScene extends Phaser.Scene {
    * every other list.
    */
   private bagCard?: Phaser.GameObjects.Graphics;
+  /**
+   * The chosen card's outline again, over the pictures: a picture is 16 tall
+   * and so is a card, and drawn over the outline a POKé BALL took its gold top
+   * and bottom away (the menus hunt, 2 Dec 2026).
+   */
+  private bagCardEdge?: Phaser.GameObjects.Graphics;
   /** The party screen's slots (`partySlotLayout`), and the gold one under the cursor. */
   private partySlotRects: { x: number; y: number; width: number; height: number }[] = [];
   private partySlotCard?: Phaser.GameObjects.Graphics;
@@ -1181,6 +1193,7 @@ export class BattleScene extends Phaser.Scene {
       this.scale.off?.(Phaser.Scale.Events.RESIZE, recentre),
     );
     this.plates.clear();
+    this.platesUnderParty = [];
     this.sprites.clear();
     this.slides?.clear();
     this.displayed.clear();
@@ -1356,6 +1369,7 @@ export class BattleScene extends Phaser.Scene {
     // (`world/races.ts`), and the fight's own game time is what it costs.
     chargeFight(this.runSession?.race, delta, this.trainer === undefined);
     this.advanceSlides();
+    this.uncoverPlatesAfterParty();
     this.bobChooser(time);
     this.updateRain(delta);
     // A press is an answer to the line as it stood when the frame began. Typed
@@ -1939,7 +1953,7 @@ export class BattleScene extends Phaser.Scene {
         'POKéMON',
         item,
         this.wildEscapeLabel(),
-        formatHealCommand(this.healers().reduce((sum, healer) => sum + this.bag.count(healer.id), 0)),
+        HEAL_COMMAND,
       ];
   }
 
@@ -1998,6 +2012,7 @@ export class BattleScene extends Phaser.Scene {
     // item's picture beside its name and count, the chosen one gold.
     const bag = this.bagRowItems(start, labels.length);
     this.bagCard = undefined;
+    this.bagCardEdge = undefined;
     this.bagCardRects = [];
     if (bag) {
       this.bagCard = this.add.graphics();
@@ -2014,6 +2029,8 @@ export class BattleScene extends Phaser.Scene {
           this.add.image(card.x + BAG_CARD_PAD + BAG_ICON_SIZE / 2, card.y + BAG_ICON_SIZE / 2, iconTextureKey(itemIconName(itemId))),
         );
       });
+      this.bagCardEdge = this.add.graphics();
+      this.commandContainer.add(this.bagCardEdge);
     }
     this.commandTexts = labels.map((label, index) => {
       const layout = this.isRowListMode ? moveCommandLayout(index) : undefined;
@@ -2055,10 +2072,14 @@ export class BattleScene extends Phaser.Scene {
   private drawBagCard(cursor: number): void {
     const card = this.bagCardRects[cursor];
     this.bagCard?.clear();
+    this.bagCardEdge?.clear();
     if (!this.bagCard || !card) {
       return;
     }
     drawPixelWindow(this.bagCard, card, { fill: UI.paperLit.value, border: BAG_CARD_EDGE });
+    if (this.bagCardEdge) {
+      drawPixelWindow(this.bagCardEdge, card, { fill: UI.paperLit.value, fillAlpha: 0, border: BAG_CARD_EDGE });
+    }
   }
 
   /** The frame every state of the bottom panel is drawn in: the dialogue's own. */
@@ -2068,7 +2089,32 @@ export class BattleScene extends Phaser.Scene {
     return frame;
   }
 
+  /** Takes the plates down under the party screen, which stands in their place. */
+  private coverPlatesForParty(): void {
+    this.platesUnderParty ??= [];
+    for (const plate of this.plates.values()) {
+      if (plate.container.visible && !this.platesUnderParty.includes(plate)) {
+        plate.container.setVisible(false);
+        this.platesUnderParty.push(plate);
+      }
+    }
+  }
+
+  /** Puts back what `coverPlatesForParty` took down, once the party screen is not up. */
+  private uncoverPlatesAfterParty(): void {
+    if (!this.platesUnderParty?.length || (this.mode === 'party' && this.commandContainer.visible)) {
+      return;
+    }
+    for (const plate of this.platesUnderParty) {
+      if (plate.container.active) {
+        plate.container.setVisible(true);
+      }
+    }
+    this.platesUnderParty = [];
+  }
+
   private createPartyBox(): Phaser.GameObjects.Container {
+    this.coverPlatesForParty();
     const container = this.add.container(0, 0);
     container.add(this.createPanelFrame());
     // Its key as a keycap, as every screen names one (`ui/keyedLine.ts`).
@@ -2101,6 +2147,7 @@ export class BattleScene extends Phaser.Scene {
     cover.fillRect(BATTLE_PANEL_FRAME.x, -BATTLE_PANEL_FRAME.height, BATTLE_PANEL_FRAME.width, BATTLE_PANEL.y + BATTLE_PANEL_FRAME.height);
     container.add(cover);
     this.bagCard = undefined;
+    this.bagCardEdge = undefined;
     this.bagCardRects = [];
     this.partySlotRects = this.party.pokemon.map((_, index) => ({ ...partySlotLayout(index), ...PARTY_SLOT }));
     const refused = new WeakSet<Phaser.GameObjects.Text>();
@@ -2910,11 +2957,11 @@ export class BattleScene extends Phaser.Scene {
     if (isEmptyStackLabel(label)) {
       return true;
     }
-    if (this.mode !== 'main' || !label.startsWith('HEAL')) {
+    if (this.mode !== 'main' || label !== HEAL_COMMAND) {
       return false;
     }
     const active = this.state.player;
-    return active.currentHp >= active.pokemon.maxHp;
+    return active.currentHp >= active.pokemon.maxHp || this.healers().length === 0;
   }
 
   /** The pack's HP medicine on hand, for HEAL. */
