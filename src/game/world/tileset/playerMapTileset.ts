@@ -10,6 +10,7 @@ import type { TownPieceName } from '../generated/townPieces';
 import { ICE_SHEET_SOURCE, iceProp, iceTile } from './iceSheet';
 import { EMBER_SHEET_SOURCE, emberProp } from './emberSheet';
 import { BOARDS, BOARDS_SHEET_SOURCE } from './boardsSheet';
+import { STANDING_STONE, STANDING_STONE_SOURCE } from './standingStoneSheet';
 
 /**
  * What a player's map is drawn with: the Kanto catalogue Viridian City is
@@ -136,6 +137,11 @@ const TOWER_STONES = {
   graveStatue: areaProp('tower.statue', 'statue'),
 } as const satisfies Record<string, PropDefinition>;
 
+/** The vale's strange stones, painted for it (`standingStoneSheet.ts`). */
+const STANDING_STONES = {
+  standingStone: STANDING_STONE,
+} as const satisfies Record<string, PropDefinition>;
+
 export type PlayerMapPropName =
   | KantoPropName
   | Cc0ObjectName
@@ -143,6 +149,7 @@ export type PlayerMapPropName =
   | keyof typeof ICE
   | keyof typeof MOUNTAIN
   | keyof typeof TOWER_STONES
+  | keyof typeof STANDING_STONES
   | keyof typeof WATER_PLANTS
   | TownPieceName;
 
@@ -174,6 +181,7 @@ export const PLAYER_MAP_TILESET: TilesetCatalogue<PlayerMapPropName> = {
     EMBER_SHEET_SOURCE.source,
     AREA_SHEET_SOURCE.source,
     BOARDS_SHEET_SOURCE.source,
+    STANDING_STONE_SOURCE.source,
   ],
   materials: {
     ...KANTO_TILESET.materials,
@@ -193,6 +201,7 @@ export const PLAYER_MAP_TILESET: TilesetCatalogue<PlayerMapPropName> = {
     ...cc0,
     ...BASE_BUILDINGS,
     ...TOWER_STONES,
+    ...STANDING_STONES,
     ...WATER_PLANTS,
     ...TOWN_PROPS,
     ...ICE,

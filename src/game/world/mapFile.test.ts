@@ -370,6 +370,8 @@ describe('a map from a file is a map like any other', () => {
       'assets/frlg-areas.png',
       // The Sevii Islands' planks, a boardwalk's.
       'assets/frlg-boards.png',
+      // The strange stones, painted for the vale.
+      'assets/standing-stones.png',
     ]);
     // Tall grass is the file's `g`, so it costs encounters exactly where it is drawn.
     expect(map.tallGrass[4][6]).toBe(true);
