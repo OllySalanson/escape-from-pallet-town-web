@@ -888,6 +888,37 @@ export class DeploymentFlow {
   }
 
   /** @returns A message when the change was refused, otherwise undefined. */
+  /**
+   * What `read` sees with this Pokemon toggled, the flow left exactly as it
+   * was afterwards. The rail asks about a catch waiting at base with a picture
+   * of the kit as it would go with the catch along (`hub/benchOffer.ts`), and
+   * toggling it on and off again was not the same flow: it forgot the stand-in
+   * (`benchIsStandIn`), so the bench was written back as a team chosen.
+   */
+  public withPokemonToggled<T>(id: string, read: () => T): T {
+    const fields = this as unknown as Record<string, unknown>;
+    const before = Object.entries(fields).map(([key, value]): [string, unknown, unknown] => [
+      key,
+      value,
+      value instanceof Map ? new Map(value) : value instanceof Set ? new Set(value) : Array.isArray(value) ? [...(value as unknown[])] : undefined,
+    ]);
+    try {
+      this.togglePokemon(id);
+      return read();
+    } finally {
+      for (const [key, value, copy] of before) {
+        if (value instanceof Map && copy instanceof Map) {
+          value.clear();
+          copy.forEach((entry, entryKey) => value.set(entryKey, entry));
+        } else if (value instanceof Set && copy instanceof Set) {
+          value.clear();
+          copy.forEach((entry) => value.add(entry));
+        }
+        fields[key] = Array.isArray(copy) ? copy : value;
+      }
+    }
+  }
+
   public togglePokemon(id: string): string | undefined {
     this.standInId = undefined;
     if (this.selectedPokemonIds.includes(id)) {

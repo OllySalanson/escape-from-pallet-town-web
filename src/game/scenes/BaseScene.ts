@@ -4703,9 +4703,7 @@ export class BaseScene extends Phaser.Scene {
         // Asked as the kit would go over with the catch along: the locker fills
         // itself with Pokemon first, so its medicine may move to AT RISK, and
         // that is shown before YES rather than found on the wipe.
-        kit.flow.togglePokemon(offer.id);
-        const along = this.firstJumpPicture(kit);
-        kit.flow.togglePokemon(offer.id);
+        const along = kit.flow.withPokemonToggled(offer.id, () => this.firstJumpPicture(kit));
         this.askInBox(
           '',
           (yes) => {
