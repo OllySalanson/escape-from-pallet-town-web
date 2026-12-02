@@ -3,7 +3,7 @@ import { TypewriterQueue } from './TypewriterQueue';
 import { drawFramedWindow, drawPixelWindow } from './pixelWindow';
 import { GAME_FONT } from './gameFont';
 import { DIALOG_FONT_SIZE } from './screenType';
-import { shareLine } from './dialogBoxes';
+import { shareLine, withoutWidow } from './dialogBoxes';
 import { touchPlay } from '../input/touchPlay';
 
 export interface DialogBoxOptions {
@@ -319,12 +319,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
     return this.typewriter?.isDone ?? true;
   }
 
-  /** Every line as the boxes it is read in, cut where a reader would pause (`dialogBoxes.ts`). */
+  /** Every line as the boxes it is read in, cut where a reader would pause, and no box ending on a word alone (`dialogBoxes.ts`). */
   private shareIntoBoxes(texts: readonly string[]): { text: string; line: number }[] {
     const rows = this.rowsPerBox();
-    return texts.flatMap((text, line) =>
-      shareLine(text, rows, (words) => this.textObject.getWrappedText(words)).map((box) => ({ text: box, line })),
-    );
+    const wrap = (words: string): readonly string[] => this.textObject.getWrappedText(words);
+    return texts.flatMap((text, line) => shareLine(text, rows, wrap).map((box) => ({ text: withoutWidow(box, wrap), line })));
   }
 
   /**

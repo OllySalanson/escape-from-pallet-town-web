@@ -72,7 +72,7 @@ import { buildDefeatSequence } from '../run/defeatSequence';
 import type { ExtractionReport } from '../run/extractionReport';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
-import { BattleScene, CATCH_SHAKE_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
+import { BALL_THROWN_LINE_MS, BattleScene, CATCH_SHAKE_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
 import { combatantSpot, partySlotLayout, PARTY_SLOT, seatedSpriteY } from './battlePresentation';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { audioManager } from '../audio/AudioManager';
@@ -114,7 +114,7 @@ interface RenderedText {
   visible: boolean;
   readonly style: Record<string, unknown>;
   text: string;
-  readonly handlers: Record<string, () => void>;
+  readonly handlers: Record<string, (pointer?: { readonly event: { readonly type: string } }) => void>;
   setInteractive: ReturnType<typeof vi.fn>;
   on: ReturnType<typeof vi.fn>;
   setText: ReturnType<typeof vi.fn>;
@@ -341,7 +341,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
           text,
           handlers: {},
           setInteractive: vi.fn().mockReturnThis(),
-          on: vi.fn(function (this: RenderedText, event: string, handler: () => void) {
+          on: vi.fn(function (this: RenderedText, event: string, handler: (pointer?: { readonly event: { readonly type: string } }) => void) {
             this.handlers[event] = handler;
             return this;
           }),
@@ -3484,6 +3484,37 @@ describe("a Pokemon's own cry", () => {
     expect(harness.dialog.advance).not.toHaveBeenCalled();
   });
 
+  it('moves the throw line on by itself once the ball has landed, and waits for a line still typing', () => {
+    // The fresh-player playtest of 2 Dec 2026: "Threw a POKé BALL at PIDGEY!"
+    // asked for a press before the shakes, so a catch was four presses.
+    const wild = new Pokemon(PIDGEY, 3);
+    wild.takeDamage(wild.maxHp - 1);
+    const harness = createBattleSceneHarness({ wild });
+    type Throwing = { onMessagesComplete(): void; throwBall(index: number): void; time: unknown; cameras: unknown };
+    const scene = harness.scene as unknown as Throwing;
+    scene.cameras = { main: { flash: vi.fn(), shake: vi.fn(), fadeOut: vi.fn(), once: vi.fn() } };
+    const timers: { ms: number; run: () => void }[] = [];
+    scene.time = { delayedCall: (ms: number, run: () => void) => timers.push({ ms, run }) };
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    scene.onMessagesComplete();
+    scene.throwBall(0);
+    harness.dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 10 && !harness.dialog.visibleText.startsWith('Threw'); step += 1) {
+      scene.onMessagesComplete();
+    }
+    expect(harness.dialog.visibleText).toMatch(/^Threw a POKé BALL at PIDGEY!/);
+    const thrown = timers.filter((timer) => timer.ms === BALL_THROWN_LINE_MS);
+    expect(thrown).toHaveLength(1);
+    // Still typing when the timer runs: it looks again shortly, and reads on once whole.
+    harness.dialog.isCurrentMessageComplete = false;
+    harness.dialog.advance.mockClear();
+    thrown[0].run();
+    expect(harness.dialog.advance).not.toHaveBeenCalled();
+    harness.dialog.isCurrentMessageComplete = true;
+    timers.at(-1)!.run();
+    expect(harness.dialog.advance).toHaveBeenCalledTimes(1);
+  });
+
   describe('a nickname for the catch', () => {
     type Catching = {
       mode: string;
@@ -4910,5 +4941,56 @@ describe("where a Pokémon's picture comes to rest after every motion (the capta
     scene.mode = 'events';
     scene.bobChooser(1300);
     expect(restingOf(sprites.get('player1')!)).toEqual(seatOf('player', 1, 2, players[1]));
+  });
+});
+
+describe('a click aimed at a row the moment the commands come up', () => {
+  // The fresh-player playtest of 2 Dec 2026: the mouse went to RUN, RUN lit
+  // gold, the click did nothing, and only a second one ran. A click is dropped
+  // just after the commands come up so a press meant for the line before
+  // cannot spend; a pointer moved on to the row since was aimed at it.
+  function commandsUp() {
+    const harness = createBattleSceneHarness();
+    const clock = createFakeClock();
+    clock.advance(10_000);
+    Object.assign(harness.scene as object, { tweens: clock.tweens, time: clock.time });
+    (harness.scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
+    const fight = read(harness.renderedTexts).find(({ text }) => text.includes('FIGHT'))!;
+    const mode = () => (harness.scene as unknown as { mode: string }).mode;
+    return { ...harness, clock, fight, mode };
+  }
+
+  it('is taken at once when the pointer came on to the row after they did', () => {
+    const { clock, fight, mode } = commandsUp();
+    clock.advance(100);
+    fight.handlers.pointerover();
+    fight.handlers.pointerdown();
+    expect(mode()).toBe('moves');
+  });
+
+  it('is still dropped from a pointer that was resting there before they came up', () => {
+    const { clock, fight, mode } = commandsUp();
+    clock.advance(100);
+    fight.handlers.pointerdown();
+    expect(mode()).toBe('main');
+    clock.advance(RELEASE_ARMING_MS);
+    fight.handlers.pointerdown();
+    expect(mode()).toBe('moves');
+  });
+
+  it('is still dropped when the pointer was only found over the row by the click before it, as a mashed click is', () => {
+    const { clock, fight, mode } = commandsUp();
+    clock.advance(100);
+    fight.handlers.pointerdown();
+    // Phaser's own order on a press: the row's pointerdown, then its
+    // pointerover; and on the release, pointerover again if it came up since.
+    fight.handlers.pointerover({ event: { type: 'mousedown' } });
+    fight.handlers.pointerover({ event: { type: 'mouseup' } });
+    clock.advance(100);
+    fight.handlers.pointerdown();
+    expect(mode()).toBe('main');
+    fight.handlers.pointerover({ event: { type: 'mousemove' } });
+    fight.handlers.pointerdown();
+    expect(mode()).toBe('moves');
   });
 });

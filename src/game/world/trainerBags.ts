@@ -642,3 +642,12 @@ export function bagAsPoi(bag: TrainerBag): WorldPoi {
     reward: bag.reward,
   };
 }
+
+/**
+ * The tile a step on from `stood`, away from `from`: where a beaten hunter's
+ * bag falls, a step back from the player they were fighting
+ * (`WorldScene.hunterBagTile`). The same tile when the two are one.
+ */
+export function stepBeyond(from: GridPosition, stood: GridPosition): GridPosition {
+  return { x: stood.x + Math.sign(stood.x - from.x), y: stood.y + Math.sign(stood.y - from.y) };
+}

@@ -334,12 +334,30 @@ with nothing to open them, then with the Weir Key, a Lockpick and a Pickaxe:
 the crate picked, the ROCKFALL dug, the gate unlocked and walked out through,
 failing on any line, count or ending the lock rules do not promise.
 
+The fresh-player polish drivers (`docs/screens/fresh-player-polish/`), each
+`<test-mode build url> <out dir> [--port=N] [--before]`, stepped, and each with
+`--before` photographing and printing without asserting, for a build from
+before its fix:
+
+- `battleClick.mjs` plays a fight by mouse: one click on RUN as the commands
+  come up runs, a click from a pointer resting there as they came up is held
+  off, and a double click on BALL opens the list and throws nothing.
+- `railKey.mjs` walks a save to THE RAID ARENA's rail and fails unless
+  `[SPACE] LOOK DOWN` is drawn there for a save that has never looked down.
+- `hunterBag.mjs [--from=up|down|left|right]` is caught by the nearest hunter
+  of the pack, wins, and fails if the bag lands touching the player.
+- `catchLines.mjs` throws a ball at a Pidgey on its last HP and presses only a
+  line that has stood still three seconds: from the throw to "Gotcha!" none may.
+- `dialogWidow.mjs` puts a line that used to end on a word alone in the raid's
+  box and fails if its last row is one word.
+
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
 game out, the save holds another Pokemon than the one chosen, or a swap card
-changes shape on any painted frame (`docs/screens/starter-balls/`), or if the
-ball's picture or the player stands under the question. A driver that
+changes shape on any painted frame (`docs/screens/starter-balls/`), if the
+ball's picture or the player stands under the question, or if the ball faced
+does not rise over the marker on the player's head and drop back when looked away from. A driver that
 is testing something else takes its partner with
 `scene.getScene('base').takeStarterForDriver(id)`, straight out into the yard,
 with the harbour's cloud gone so every door is there to walk to.
