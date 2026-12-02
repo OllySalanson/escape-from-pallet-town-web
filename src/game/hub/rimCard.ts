@@ -387,3 +387,58 @@ export function rimSkyValue(light: 'day' | 'dusk' | 'night', waited: boolean, no
   const word = light === 'night' ? (waited ? 'Dark' : 'Night') : light === 'dusk' ? 'Dusk' : 'Day';
   return `${icon}<strong>${word}</strong>${note ? `<small class="rim-note rim-wide">${note}</small>` : ''}`;
 }
+
+/**
+ * Holds the rim card's foot at the height of the longest thing it can say.
+ *
+ * The foot's sentence is the place's own until a control or a tile is pressed
+ * or pointed at, when it is that control's. The card stands on the foot of the
+ * window, so a shorter sentence dropped the whole card: on a phone a finger on
+ * DETAILS focused it at the press, its two lines took the place of the
+ * description's four, and the card fell 24 pixels before the finger lifted,
+ * so the release landed on the clock above and DETAILS never opened (the
+ * fresh-phone fixes, 2 Dec 2026). Every sentence is tried in the foot and the
+ * tallest is its height, so nothing on the card moves while it is used.
+ */
+export function holdRimFoot(root: ParentNode): void {
+  const help = root.querySelector<HTMLElement>('.rim-help');
+  const foot = help?.closest<HTMLElement>('.rim-foot');
+  if (!help || !foot) {
+    return;
+  }
+  const said = help.textContent;
+  const sentences = [help.dataset.helpDefault ?? '', ...[...root.querySelectorAll<HTMLElement>('[data-help]')].map((each) => each.dataset.help ?? '')];
+  foot.style.minHeight = '';
+  const tallest = tallestFoot(sentences, (sentence) => {
+    help.textContent = sentence;
+    return foot.getBoundingClientRect().height;
+  });
+  help.textContent = said;
+  foot.style.minHeight = tallest > 0 ? `${tallest}px` : '';
+  // A sentence takes more lines in a narrower card: the window turned, or the
+  // touch pad laid out round the game at the first touch. Measured again then.
+  if (!heldFeet.has(foot) && typeof ResizeObserver !== 'undefined') {
+    heldFeet.add(foot);
+    let width = foot.getBoundingClientRect().width;
+    const watcher = new ResizeObserver(() => {
+      if (!foot.isConnected) {
+        watcher.disconnect();
+        return;
+      }
+      const now = foot.getBoundingClientRect().width;
+      if (now !== width) {
+        width = now;
+        holdRimFoot(root);
+      }
+    });
+    watcher.observe(foot);
+  }
+}
+
+/** The feet `holdRimFoot` measures again when their width changes. */
+const heldFeet = new WeakSet<HTMLElement>();
+
+/** The tallest the foot is with any of `sentences` in it, each tried once. */
+export function tallestFoot(sentences: readonly string[], heightWith: (sentence: string) => number): number {
+  return Math.max(0, ...[...new Set(sentences)].map(heightWith));
+}

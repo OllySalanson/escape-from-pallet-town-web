@@ -1372,11 +1372,24 @@ button {
       linear-gradient(#1e2f1e, #0d1710);
     border-top: 3px solid #3a5233;
   }
+  /* Two rows on a screen a third the height of a desktop's: everything a
+     size down, so the stage holds without a scroll bar. */
+  .defeat-stage {
+    gap: 10px;
+  }
+  .defeat-clock {
+    width: 56px;
+    height: 56px;
+  }
+  .defeat-clock img {
+    width: 48px;
+    height: 48px;
+  }
   .defeat-sprite,
   .defeat-figure.is-last-stand .defeat-sprite,
   .defeat-figure.is-trainer .defeat-sprite {
-    --defeat-tall: 96px;
-    height: 80px;
+    --defeat-tall: 64px;
+    height: 64px;
   }
   .defeat-figure.is-last-stand .defeat-sprite,
   .defeat-figure.is-trainer .defeat-sprite {

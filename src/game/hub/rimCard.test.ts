@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleChoice, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
+import { cycleChoice, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
 
 const way = (id: string, x: number, y: number, mapId = 'vale') => ({ id, mapId, position: { x, y } });
 // Five lights as the vale's lie in the pit: two up top, one left, the middle, one down right.
@@ -93,5 +93,22 @@ describe('A WIPE TAKES (the fresh-phone hunt, 2 Dec 2026, finding 12)', () => {
     expect(taken).not.toContain('Potion');
     expect(kept).toContain('SAFE');
     expect(kept).toContain('Potion');
+  });
+});
+
+describe("the rim card's foot (the fresh-phone fixes, 2 Dec 2026)", () => {
+  it('is as tall as the longest thing it can say, so a shorter one never drops the card under a finger', () => {
+    const lines = new Map([
+      ['Mill Square in Millbrook, where every road starts', 50],
+      ['Who comes, what a wipe takes', 26],
+    ]);
+    const tried: string[] = [];
+    const height = tallestFoot([...lines.keys(), 'Who comes, what a wipe takes'], (sentence) => {
+      tried.push(sentence);
+      return lines.get(sentence) ?? 0;
+    });
+    expect(height).toBe(50);
+    expect(tried).toHaveLength(2);
+    expect(tallestFoot([], () => 10)).toBe(0);
   });
 });
