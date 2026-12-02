@@ -326,7 +326,10 @@ Scores are judgement, made once by one reader in one night. The top of the list 
 - **Why last.** Opinion at speed, with no stated method that somebody else could follow. A skill built on it would be an impression of a voice, which is exactly what these skills must not be.
 - **Sources.** *Known.*
 
-## Needs the captain's say before it is touched
+## Left out
+
+Decided when the personas were written (2 Dec 2026): nobody who has died is modelled. The check below is kept with no name on it, as the tourist's Settings tour.
+
 
 - **TotalBiscuit (John Bain)** - his port reports, which open the options menu before anything else, are a clean, repeatable check and would score about 20 (*read:* captions of `ak7Sqs_ituU`). He died in 2018. Modelling a skill on somebody who cannot object is a different thing from modelling one on a living author, so it is left out of the ranking. The check itself (settings, key rebinding, window sizes, volume, text speed) can go into the tourist's skill with no name on it.
 
