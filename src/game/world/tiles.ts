@@ -169,10 +169,22 @@ export function shoreTile(
   return NONE;
 }
 
+/** How a map is drawn beyond what its sketch says. */
+export interface BuildOptions {
+  /**
+   * Whether a wood has its glades (`woodGlades`), as the game draws it. The map
+   * maker's canvas leaves them out: it redraws a few tiles at a time from a
+   * crop of the map (`maker/layerPatch.ts`), and a glade is chosen for a whole
+   * block of the wood, so no crop could know it.
+   */
+  readonly glades?: boolean;
+}
+
 export function buildMapLayers(
   sketch: MapSketch,
   catalogue: TilesetCatalogue,
   roofs: readonly RoofPatch[] = [],
+  options: BuildOptions = {},
 ): MapLayers {
   const { width, height } = sketch;
   const surface = Array.from({ length: height }, (_row, y) =>
@@ -205,7 +217,7 @@ export function buildMapLayers(
   // drawn as a glade, solid as the wood it is in.
   const lattice = wood === undefined ? undefined : catalogue.materials[wood].lattice;
   const glades =
-    lattice?.glade === undefined
+    lattice?.glade === undefined || options.glades === false
       ? new Set<string>()
       : woodGlades(
           (x, y) => x < 0 || y < 0 || x >= width || y >= height || isStanding(x, y),

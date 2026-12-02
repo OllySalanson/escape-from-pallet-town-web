@@ -331,9 +331,13 @@ export function layersFor(
   inside?: { readonly area: MapFileArea; readonly links: readonly MapFileLink[] },
 ): MapLayers {
   if (!inside) {
+    // Without the woods' glades: the canvas is patched a crop at a time, and a
+    // glade is chosen for a whole block of the wood (`BuildOptions`).
     return buildMapLayers(
       applyGates(sketchMapFile(file), fileDoorGates(file), []),
       PLAYER_MAP_TILESET,
+      [],
+      { glades: false },
     );
   }
   const area: MapFileArea = {
