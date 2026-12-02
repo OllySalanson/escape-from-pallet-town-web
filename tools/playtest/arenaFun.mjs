@@ -46,7 +46,8 @@ try {
       if (await page.evaluate(expression)) return;
       await step(100);
     }
-    throw new Error(`never saw ${what}`);
+    const state = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return JSON.stringify({ scenes: ${GAME}.scene.getScenes(true).map((s) => s.sys.settings.key), room: b?.room?.id, tile: b?.currentTile, escort: b?.escort?.phase ?? null, replay: Boolean(b?.replay), cutscene: Boolean(b?.cutscene), line: b?.dialogBox?.visible ? b.dialogBox.shownText : null, facing: b?.facing, panel: b?.arenaPanel ?? null, leaving: b?.leaving ?? null, kit: Boolean(b?.kit), choosing: Boolean(b?.choosing), asking: Boolean(b?.firstJumpAsking), dialog: Boolean(b?.dialogBox?.visible), keys: b ? Object.keys(b).filter((k) => /oak|lock|busy|wait|pending|due|look|cheer|rival|jump|hold/i.test(k) && b[k] !== null && b[k] !== false && b[k] !== undefined && typeof b[k] !== 'function').map((k) => k + '=' + (typeof b[k] === 'object' ? 'obj' : b[k])) : [] }); })()`);
+    throw new Error(`never saw ${what}: ${state}`);
   };
   const press = async (code, after = FRAME_MS * 2) => {
     await page.tap(code, 0);
@@ -320,7 +321,9 @@ try {
       if (ending === 'out') {
         await world(`(() => { w.extractThrough(w.runSession.plan.extractionPoints[0]); return 1; })()`);
       } else {
-        await world(`(() => { const r = w.runSession.manager; r.elapsedMsValue = r.durationMs - 300; return 1; })()`);
+        // Past 0:00 and its grace, with the last stand already lost: the raid ends
+        // on its timer screen, as one nobody came for does.
+        await world(`(() => { const r = w.runSession.manager; w.runSession.lastStand = 'lost'; r.elapsedMsValue = r.durationMs + 60000; return 1; })()`);
         await step(1000);
         for (let guard = 0; guard < 8 && (await world('w.dialogBox.visible')); guard += 1) {
           await press('Space', 400);
@@ -329,12 +332,26 @@ try {
       await step(1500);
       await until(sceneIs('extraction'), 'the result screen');
       await step(1500);
-      await press('Enter', 200);
-      await until(sceneIs('base'), 'home');
-      for (let guard = 0; guard < 80 && (await base('Boolean(b.fogLift)')); guard += 1) {
-        await step(100);
+      // A lost raid's result opens on its line-up first, and ENTER passes it.
+      for (let guard = 0; guard < 12 && !(await page.evaluate(sceneIs('base'))); guard += 1) {
+        await press('Enter', 600);
       }
-      await step(300);
+      await until(sceneIs('base'), 'home');
+      // The homecoming plays out: the fog, the replay (the first plays whole,
+      // and no key cuts it short), and BLUE climbing out to read it, whose
+      // line comes a beat after he lands. Walked into, he held the rail.
+      for (let guard = 0, quiet = 0; guard < 600 && quiet < 15; guard += 1) {
+        if (await base('b.dialogBox.visible')) {
+          quiet = 0;
+          await press('Space', 400);
+        } else if (await base('Boolean(b.fogLift) || Boolean(b.replay) || Boolean(b.rivalAtTheRail)')) {
+          quiet = 0;
+          await step(100);
+        } else {
+          quiet += 1;
+          await step(100);
+        }
+      }
     };
     await raid(150, 190, 1, 0, 'out');
     let memory = await held();

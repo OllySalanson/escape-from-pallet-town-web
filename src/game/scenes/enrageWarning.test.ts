@@ -14,6 +14,7 @@ import { WorldScene } from './WorldScene';
 interface Warned {
   runSession: { enrageWarned?: boolean };
   warnOfEnrage(remainingMs: number | undefined): void;
+  putAwayTheMinuteWarning(remainingMs: number | undefined): void;
 }
 
 /** A raid's world, as far as Oak's minute-left word reads it. */
@@ -51,5 +52,31 @@ describe("Oak's minute-left word about the enrage", () => {
       scene.warnOfEnrage(remaining);
       expect(said).toEqual([]);
     }
+  });
+
+  it('puts its box away at 0:00, so the screen never says a minute under a clock at nothing', () => {
+    let up = true;
+    const dialogBox = {
+      get visible() {
+        return up;
+      },
+      shownText: FIRST_WORDS.enraged.lines[0].slice(0, 40),
+      dismiss: () => {
+        up = false;
+      },
+    };
+    const scene = Object.create(WorldScene.prototype) as unknown as Warned;
+    Object.assign(scene as object, { dialogBox });
+    scene.putAwayTheMinuteWarning(12_000);
+    expect(up).toBe(true);
+    scene.putAwayTheMinuteWarning(undefined);
+    expect(up).toBe(true);
+    scene.putAwayTheMinuteWarning(0);
+    expect(up).toBe(false);
+    // Anything else said at 0:00 is left to be read.
+    up = true;
+    dialogBox.shownText = 'FOUND YOU.';
+    scene.putAwayTheMinuteWarning(-2_000);
+    expect(up).toBe(true);
   });
 });

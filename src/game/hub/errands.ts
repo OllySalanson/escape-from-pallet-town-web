@@ -228,9 +228,10 @@ export const ERRANDS: readonly Errand[] = [
     // first bank of the harbour's cloud (`base/bankMissions.ts`), so her bag
     // lies where a first raid can find it.
     place: 'MILLBROOK',
+    // Where it really is: laid on the ground somewhere in the village, not on a shelf.
     asks: [
-      'We lent our MEDICINE BAG to the Mart.',
-      "It's still there, in MILLBROOK.",
+      'Our MEDICINE BAG went out to MILLBROOK and never came home.',
+      "It's lying out there somewhere in the village.",
     ],
     thanks: [
       'Our medicine bag! Thank you so much - everything is still in it.',
@@ -238,7 +239,7 @@ export const ERRANDS: readonly Errand[] = [
     ],
     lost: [
       'Oh dear. You had the bag, and it never made it back?',
-      'As long as you are safe. The Mart has it again, in MILLBROOK.',
+      "As long as you are safe. It will be lying in MILLBROOK again.",
     ],
     // Not FireRed's - no Joy there gives anything - but it is the one piece of
     // gear that does her job: it heals, a little, every turn.

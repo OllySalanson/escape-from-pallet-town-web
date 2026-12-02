@@ -73,7 +73,7 @@ export const BALLS_PREPACKED = 3;
 
 /** Why a fainted Pokemon stays out of the raid party: the row's help line and the refusal of a press on it. */
 export const faintedRefusal = (name: string, only = false): string =>
-  `${name} has fainted and cannot fight. Only the Pokémon Center can revive ${only ? 'your only Pokémon' : 'it'}.`;
+  `${name} has fainted and cannot fight. Nurse Joy can revive ${only ? 'your only Pokémon' : 'it'}.`;
 
 /**
  * What the *base* has built: the container a wipe cannot touch, and how many

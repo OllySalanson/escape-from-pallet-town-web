@@ -45,6 +45,12 @@ export interface CloudBank {
   readonly name: string;
   /** The tiles the bank lies over. Together the banks and the island are the whole town. */
   readonly areas: readonly TileRect[];
+  /**
+   * Where the camera looks as it wakes: the heart of the place, which the
+   * player is shown before they are given the harbour back (the veteran hunt
+   * of 2 Dec 2026: every bank after the first opened out of sight).
+   */
+  readonly look: GridPosition;
 }
 
 /**
@@ -67,6 +73,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     // the Bolthole's door to the green, so nothing is left lying on its path.
     id: 'square',
     name: 'HARBOUR SQUARE',
+    look: { x: 28, y: 39 },
     areas: [
       { x: 14, y: 30, width: 8, height: 8 },
       { x: 35, y: 30, width: 9, height: 8 },
@@ -81,6 +88,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     // and then it is the street's, which wakes with THE GREEN.
     id: 'docks',
     name: 'THE DOCKS',
+    look: { x: 48, y: 41 },
     areas: [
       { x: 36, y: 38, width: 10, height: 6 },
       { x: 46, y: 43, width: 2, height: 1 },
@@ -93,6 +101,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     // behind them, Bill's cottage, the jetty and the SEAGALLOP.
     id: 'quay',
     name: 'THE QUAY',
+    look: { x: 9, y: 36 },
     areas: [
       { x: 0, y: CLOUD_TOP_ROW, width: 14, height: 32 },
       { x: 14, y: 38, width: 7, height: 20 },
@@ -103,6 +112,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     // lane down from the street between the warehouses and the boutique.
     id: 'green',
     name: 'THE GREEN',
+    look: { x: 54, y: 32 },
     areas: [
       { x: 43, y: CLOUD_TOP_ROW, width: 22, height: 4 },
       { x: 44, y: 30, width: 21, height: 8 },
@@ -114,18 +124,21 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     // The long pier out from the square, and the S.S. Anne tied up beside it.
     id: 'long-pier',
     name: 'THE LONG PIER',
+    look: { x: 29, y: 49 },
     areas: [{ x: 21, y: 44, width: 17, height: 14 }],
   },
   {
     // The Battle Arena alone, with its forecourt and the promenade in front of it.
     id: 'battle-arena',
     name: 'THE BATTLE ARENA',
+    look: { x: 72, y: 32 },
     areas: [{ x: 65, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
   },
   {
     // The Game Corner and its prize window, and the promenade in front of them.
     id: 'game-corner',
     name: 'THE GAME CORNER',
+    look: { x: 87, y: 32 },
     areas: [{ x: 80, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
   },
   {
@@ -133,6 +146,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     // the pleasure pier and the sea.
     id: 'promenade',
     name: 'THE PROMENADE',
+    look: { x: 106, y: 38 },
     areas: [
       { x: 95, y: CLOUD_TOP_ROW, width: 35, height: 14 },
       { x: 61, y: 40, width: 69, height: 18 },

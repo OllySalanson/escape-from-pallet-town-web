@@ -110,6 +110,13 @@ try {
   const home = await saved();
   check(home.raidProgress.cloudEarned === 1 && !home.raidProgress.cloudLifted, 'a raid come home from earns the square, and nobody has watched it go yet');
 
+  // Her MEDICINE BAG came home in the pack, as it does from most first raids:
+  // she takes it at the shore, before she goes (the veteran hunt, 2 Dec 2026:
+  // she healed in the square and walked off without it).
+  if (!before) {
+    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.stash.items['medicine-bag'] = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  }
+
   // --- 2. Home: Oak at the rail says where they are going ---------------------
   // The card has to have arrived before it takes a press, as a player's would.
   await wait(2000);
@@ -187,8 +194,19 @@ try {
     await shot('6-restored');
     check(done === 'JOY: "We\'ve restored your POKéMON to full health."', `as FireRed's Joy says it (${done})`);
 
+    // She takes her bag there and then.
+    const handed = [];
+    for (let i = 0; i < 8 && !(await page.evaluate(`${BASE}.cloud?.busy === true`)); i += 1) {
+      await press('Space');
+      await wait(2500);
+      const line = await box();
+      if (line) handed.push(line);
+    }
+    await shot('6b-her-bag');
+    check(handed[0] === 'You handed over the MEDICINE BAG.', `she takes her MEDICINE BAG at the shore (${JSON.stringify(handed)})`);
+    check((await saved()).raidProgress.errands?.find((errand) => errand.id === 'medicine-bag')?.status === 'completed', 'and the favour is done');
+
     // --- 5. The cloud goes, and the square wakes from her -----------------------
-    await press('Space');
     await until(`${BASE}.cloud?.busy === true`, 'the breath');
     await wait(1300);
     await shot('7-the-breath', true);

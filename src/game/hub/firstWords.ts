@@ -128,7 +128,9 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   gymsBeaten: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
-    lines: ['Oak on the radio: every gym in the vale, beaten! The whole harbour saw that.'],
+    // Said with the harbour still under its cloud as often as not, so it
+    // claims nobody watched (the veteran hunt, 2 Dec 2026).
+    lines: ['Oak on the radio: every gym in the vale, beaten! Wait till the harbour hears!'],
   },
   // Said at the rail, once, before a lone Pokemon goes over with a catch at
   // base (`hub/benchOffer.ts`): the reason to take it, before the question.

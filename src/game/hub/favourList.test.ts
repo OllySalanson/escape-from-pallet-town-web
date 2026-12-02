@@ -14,7 +14,8 @@ import {
   withErrandCompleted,
   type ErrandProgress,
 } from './errands';
-import { favourEntries, favourGiverWhere, favourListMarkup } from './favourList';
+import { isUnderCloud } from '../base/harbourCloud';
+import { favourEntries, favourGiverTile, favourGiverWhere, favourListMarkup } from './favourList';
 
 const nothing = (): number => 0;
 
@@ -58,6 +59,23 @@ describe('the favours list', () => {
     expect(favourGiverWhere(errandOf('workshop')!)).toBe('BROCK’S WORKSHOP');
     expect(favourGiverWhere(errandOf(harbourGiver('ss-anne-captain'))!)).toBe('THE LONG PIER');
     expect(favourGiverWhere(errandOf(harbourGiver('safari-warden'))!)).toBe('THE COVE');
+  });
+
+  it('sends nobody to a giver still under the harbour cloud', () => {
+    // A veteran home to a town under cloud, the square lifted: Oak's Lab and
+    // Bill's cottage are on THE QUAY, still under it, so neither is listed.
+    const lifted = 1;
+    const seen = (tile: { x: number; y: number }): boolean => !isUnderCloud(tile, lifted);
+    const ids = favourEntries(BEEN_OUT, nothing, 0, seen).map((entry) => entry.errand.id);
+    expect(ids).not.toContain(errandOf('lab')!.id);
+    expect(ids).not.toContain(errandOf('trader')!.id);
+    // Every one still listed has its giver out of the cloud.
+    for (const entry of favourEntries(BEEN_OUT, nothing, 0, seen)) {
+      const at = favourGiverTile(entry.errand);
+      expect(at === undefined || seen(at), entry.errand.id).toBe(true);
+    }
+    // With the cloud gone they are back.
+    expect(favourEntries(BEEN_OUT, nothing, 0, () => true).map((entry) => entry.errand.id)).toContain(errandOf('lab')!.id);
   });
 
   it('never names a favour nobody has asked yet: the giver says what it is', () => {

@@ -222,6 +222,26 @@ export function marksOn(memory: RaidMemory | undefined, mapId: string): readonly
   return marks.flatMap((mark, index) => (mark.mapId === mapId ? [{ ...mark, age: marks.length - 1 - index }] : []));
 }
 
+/**
+ * Which of the marks in view the rim names: the haul's, then the raid just
+ * played back, then whichever is nearest. Named by nearness alone, an older
+ * raid's CHARMANDER FELL HERE was what a clean run came home to (the veteran
+ * hunt, 2 Dec 2026).
+ */
+export function markToName<T extends { readonly mark: { readonly age: number }; readonly away: number }>(
+  seen: readonly T[],
+  haul?: unknown,
+): T | undefined {
+  const rank = (one: T): number => (one.mark === haul ? 0 : one.mark.age === 0 ? 1 : 2);
+  let best: T | undefined;
+  for (const one of seen) {
+    if (!best || rank(one) < rank(best) || (rank(one) === rank(best) && one.away < best.away)) {
+      best = one;
+    }
+  }
+  return best;
+}
+
 /** The dots of the last raid's walk on a map, every other one, so it reads as a dotted line. */
 export function trailDots(memory: RaidMemory | undefined, mapId: string): readonly GridPosition[] {
   const trail = memory?.trail;

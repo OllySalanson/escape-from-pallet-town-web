@@ -131,6 +131,14 @@ describe('THE HARBOUR under the portal’s cloud', () => {
     }
   });
 
+  it('shows each place as it wakes: the camera looks at open ground of that bank, never at another', () => {
+    const map = getBaseMapWithEveryPlace();
+    CLOUD_BANKS.forEach((bank, index) => {
+      expect(cloudBankIndexAt(bank.look), bank.id).toBe(index);
+      expect(map.collision[bank.look.y]?.[bank.look.x], `${bank.id} looks at ground`).toBeDefined();
+    });
+  });
+
   it('pokes something of every place up through it until it lifts, and nothing after', () => {
     for (const tease of CLOUD_TEASES) {
       const bank = cloudBankIndex(tease.bank);
