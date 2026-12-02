@@ -27,6 +27,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { pupilVerdict } from '../ui/teachScreen';
 import { fromMouse } from '../ui/gridArranging';
 import { MenuOverlay } from '../ui/MenuOverlay';
+import { MENU_DRAGGING } from '../ui/menuDrag';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
@@ -95,6 +96,8 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   private carried: Carried | null = null;
   /** The Pokémon whose card is on show. */
   private shown: string | undefined;
+  /** The last Pokémon whose card the pointer put up, for a thing carried to be dropped on. */
+  private lastMonShown: string | undefined;
   /** A thing chosen to give with a click or ENTER, waiting for a Pokémon to be chosen. */
   private armed: string | null = null;
   /** The question on screen: give this to that Pokémon? Asked of a mouse's drag, the answer leaves the cursor where it was. */
@@ -124,6 +127,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     this.status = undefined;
     this.carried = null;
     this.shown = undefined;
+    this.lastMonShown = undefined;
     this.armed = null;
     this.asking = null;
     this.mouseDeed = false;
@@ -310,7 +314,14 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     if (!id || !root.querySelector(`.chest-card[data-shown-by="${CSS.escape(id)}"]`)) {
       return;
     }
-    root.querySelectorAll<HTMLElement>('.chest-card').forEach((card) => {
+    if (!id.startsWith('gift:')) {
+      this.lastMonShown = id;
+    }
+    this.showCard(id);
+  }
+
+  private showCard(id: string): void {
+    this.overlay?.root.querySelectorAll<HTMLElement>('.chest-card').forEach((card) => {
       card.hidden = card.dataset.shownBy !== id;
     });
   }
@@ -818,7 +829,23 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       }
       this.overlay?.root.appendChild(ghost);
       carried.ghost = ghost;
-      this.overlay?.root.classList.add('is-carrying');
+      // While it is carried the look stays where it is (`MENU_DRAGGING`), as on
+      // every other screen's drag: passing over TO GIVE on the way swapped the
+      // Pokémon's card for the thing's own, and the Holding square the player
+      // was aiming for went from under the pointer (the menus hunt, 2 Dec 2026).
+      this.overlay?.root.classList.add('is-carrying', MENU_DRAGGING);
+      // A thing to give is picked up from TO GIVE, whose look put the thing's
+      // own card up: the card goes back to a Pokémon, so its Holding square is
+      // there to be dropped on.
+      if (carried.kind === 'gift') {
+        this.overlay?.root.classList.add('is-giving');
+        const mon = this.underCursor() ?? this.lastMonShown ?? (this.shown?.startsWith('gift:') ? undefined : this.shown);
+        const card = mon ? this.overlay?.root.querySelector<HTMLElement>(`.chest-card[data-shown-by="${CSS.escape(mon)}"]`) : null;
+        const shownBy = (card ?? this.overlay?.root.querySelector<HTMLElement>('.chest-card:not(.chest-gift-card)'))?.dataset.shownBy;
+        if (shownBy) {
+          this.showCard(shownBy);
+        }
+      }
     }
     carried.ghost.style.left = `${event.clientX}px`;
     carried.ghost.style.top = `${event.clientY}px`;
@@ -934,7 +961,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   private dropCarried(): void {
     this.carried?.ghost?.remove();
     this.carried = null;
-    this.overlay?.root.classList.remove('is-carrying');
+    this.overlay?.root.classList.remove('is-carrying', 'is-giving', MENU_DRAGGING);
     this.markDrop(undefined);
     this.markGiftOver(undefined);
   }

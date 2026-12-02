@@ -335,6 +335,10 @@ const LUNGE_LANDS_MS = LUNGE_LEG_MS * 4;
 const ENTRANCE_SLIDE_MS = 650;
 /** How far a fainting Pokemon sinks below its spot as it fades out. */
 const FAINT_DROP = 34;
+/** How far a fainted Pokemon's plate slides off towards its own edge of the screen as it goes, in game pixels. */
+const FAINT_PLATE_SLIDE = 24;
+/** The plate goes once the fall is well under way, not with the first frame of it. */
+const FAINT_PLATE_DELAY_MS = 240;
 /** FireRed's red as a Pokemon called back goes into its ball, and how long it takes to go. */
 const WITHDRAW_TINT = 0xf85838;
 const WITHDRAW_MS = 250;
@@ -4386,7 +4390,11 @@ export class BattleScene extends Phaser.Scene {
     // an evolution, a level - is a Pokemon landing, which is when a shiny
     // sparkles.
     const landed = this.displayed.get(plateKey(ref.side, ref.slot)) !== combatant.pokemon;
-    plate?.container.destroy();
+    if (plate) {
+      // A quick reader sends the next one out while the last one's plate is still going (`FAINT_PLATE_SLIDE`).
+      this.tweens.killTweensOf(plate.container);
+      plate.container.destroy();
+    }
     this.createStatusBox(ref, combatant);
     this.standOnSpot(ref)?.setTexture(this.spriteTexture(ref.side, combatant.pokemon));
     labelStatus();
@@ -5376,6 +5384,20 @@ export class BattleScene extends Phaser.Scene {
           y: sprite.y + FAINT_DROP,
           alpha: 0,
           duration: 500,
+          ease: 'Quad.in',
+        });
+      }
+      // Its plate goes with it, as FireRed's healthbox does: left up, an empty
+      // bar stood over an empty spot (the menus hunt, 2 Dec 2026). The next
+      // one sent out draws a plate of its own (`drawInSlot`).
+      const plate = this.plateFor(ref);
+      if (plate) {
+        this.tweens.add({
+          targets: plate.container,
+          x: ref.side === 'player' ? FAINT_PLATE_SLIDE : -FAINT_PLATE_SLIDE,
+          alpha: 0,
+          delay: FAINT_PLATE_DELAY_MS,
+          duration: 260,
           ease: 'Quad.in',
         });
       }

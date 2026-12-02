@@ -532,6 +532,26 @@ describe('at the rail', () => {
           riskedItems: [{ itemId: 'poke-ball', quantity: 3 }],
           securedItems: [{ itemId: 'potion', quantity: 3 }],
           togglePokemon: (id: string) => toggled.push(id),
+          // The catch along, as the locker would take it: Pokemon first, so
+          // the Potions it was keeping go into the pack.
+          withPokemonToggled<T>(this: Record<string, unknown>, id: string, read: () => T): T {
+            const before = { ...this };
+            const catchOf = game.stash.listPokemon().find((stored) => stored.id === id);
+            Object.assign(this, {
+              party: catchOf ? [...party, catchOf] : party,
+              securedPokemon: catchOf ? [catchOf] : [],
+              securedItems: [],
+              riskedItems: [
+                { itemId: 'poke-ball', quantity: 3 },
+                { itemId: 'potion', quantity: 3 },
+              ],
+            });
+            try {
+              return read();
+            } finally {
+              Object.assign(this, before);
+            }
+          },
         },
       },
       say: (lines: readonly string[], _about: unknown, then?: () => void) => {
@@ -595,7 +615,10 @@ describe('at the rail', () => {
     });
     const first = lookDown(manager);
     expect(first.said).toEqual([FIRST_WORDS.benchCatch.lines]);
-    expect(first.asked.map(({ question }) => question)).toEqual(['Take PIDGEY along?']);
+    // Asked as a picture of the kit with PIDGEY along: the locker takes PIDGEY
+    // and the Potions it was keeping go AT RISK, shown before the answer (the
+    // menus hunt, 2 Dec 2026).
+    expect(first.asked).toEqual([{ question: '', options: ['TAKE PIDGEY', 'NOT NOW'], says: 'SAFE: CHARMANDER, PIDGEY · AT RISK: RAID PACK, POKÉ BALL ×3, POTION ×3 · AT HOME: POKÉ BALL ×2' }]);
     expect(first.toggled).toEqual(['pidgey-1']);
     expect(first.opened).toEqual([['rim']]);
 

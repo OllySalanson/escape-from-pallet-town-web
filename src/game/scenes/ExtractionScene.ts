@@ -730,11 +730,14 @@ export class ExtractionScene extends Phaser.Scene {
       return word;
     }
     // A caught Pokémon is the stage's picture, but not where it went: in the
-    // words the rail uses next (the critic's fourth pass).
+    // words the rail uses next (the critic's fourth pass). Not "for your next
+    // raid": a catch waits at home until it is taken along, and a newcomer who
+    // read that looked for it on NEXT RAID and found it in the GARDEN (the
+    // menus hunt, 2 Dec 2026).
     if (ledger.pokemon.length > 0) {
       const names = ledger.pokemon.map((pokemon) => pokemon.name.toUpperCase());
       const who = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} are`;
-      return `${who} waiting at base for your next raid.`;
+      return `${who} waiting at base.`;
     }
     return '';
   }
@@ -1147,9 +1150,8 @@ export class ExtractionScene extends Phaser.Scene {
     if (pokemon.length === 0) {
       return `What you brought home is in ${things}, ready for your next raid.`;
     }
-    return items.length === 0
-      ? `What you brought home is on ${team}, ready for your next raid.`
-      : `The things are in ${things} and the Pokémon on ${team}, ready for your next raid.`;
+    // A Pokémon brought home is not on the next raid until it is taken along.
+    return items.length === 0 ? `What you brought home is on ${team}.` : `The things are in ${things} and the Pokémon on ${team}.`;
   }
 
   private get spentSupplies(): boolean {

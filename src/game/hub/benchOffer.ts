@@ -9,7 +9,8 @@ import { isFirstRaid } from './firstRaid';
  * the raid (problems 6 and 26, 25 Nov 2026). So at the rail, once per save, the
  * first time a lone Pokemon is about to go over with a fit one at base, the
  * hall asks, with the reason first, because without it a newcomer says no (the
- * critic's second pass); the rim's card then says what the raid puts at risk.
+ * critic's second pass), and asks with a picture of what the raid would put at
+ * risk with the catch along.
  *
  * Asked at the rail rather than in the tunnel after raid one, because the
  * decision belongs to the next jump. Phaser-free; `BaseScene.lookDown` asks it.
@@ -40,11 +41,15 @@ export function benchOffer(
 }
 
 /**
- * The question. The price is not in it, though the critic's second pass asked
- * for one: the locker fills itself with Pokemon first (`secureAutofill.ts`), so
- * a catch taken along is as often safe as at risk, and the rim's card that
- * opens straight after says which, under AT RISK and SAFE.
+ * The answers. The question itself is a picture rather than words: the kit as
+ * it would go over with the catch taken along (`BaseScene.lookDown`, the first
+ * jump's plates). The locker fills itself with Pokemon first
+ * (`secureAutofill.ts`), so the catch that says YES can push the medicine the
+ * locker was keeping out into the pack, and "Take PIDGEY along?" said nothing
+ * of it: a newcomer saw three Potions SAFE in YOUR THINGS, said YES, and lost
+ * them on the wipe (the menus hunt, 2 Dec 2026). The plates show the catch on
+ * SAFE and the Potions on AT RISK before the answer, not after it.
  */
-export function benchOfferQuestion(offer: BenchOffer): string {
-  return `Take ${offer.name.toUpperCase()} along?`;
+export function benchOfferAnswers(offer: BenchOffer): readonly [string, string] {
+  return [`TAKE ${offer.name.toUpperCase()}`, 'NOT NOW'];
 }

@@ -288,6 +288,22 @@ describe('deployment flow', () => {
       expect(chosen.party.map(({ id }) => id)).toEqual([ids[1]]);
     });
 
+    it('shows the kit with one more along and leaves the flow as it was, stand-in and all', () => {
+      const { stash, ids } = teamOfThree();
+      const flow = new DeploymentFlow(stash);
+      flow.packSomebodyIfBenchEmpty();
+      const other = ids.find((id) => id !== stash.partnerId())!;
+      const before = { party: flow.party, secured: flow.securedPokemon, items: flow.securedItems, risked: flow.riskedItems };
+      const along = flow.withPokemonToggled(other, () => ({ party: flow.party.map(({ id }) => id), secured: flow.securedPokemon }));
+      expect(along.party).toEqual([stash.partnerId(), other]);
+      expect(flow.party).toEqual(before.party);
+      expect(flow.securedPokemon).toEqual(before.secured);
+      expect(flow.securedItems).toEqual(before.items);
+      expect(flow.riskedItems).toEqual(before.risked);
+      // Toggled on and off by hand, the bench would read as a team the player chose.
+      expect(flow.benchIsStandIn).toBe(true);
+    });
+
     it('asks nothing of a player who has never been down, and is a default, never a cage', () => {
       const { stash, ids } = teamOfThree();
       expect(benchOf(stash, [])).toEqual([]);

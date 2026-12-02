@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getSpeciesById, Pokemon } from '../pokemon';
-import { benchOffer, benchOfferQuestion } from './benchOffer';
+import { benchOffer, benchOfferAnswers } from './benchOffer';
 import { FIRST_WORDS } from './firstWords';
 
 const stashed = (id: string, species: string, level: number, fainted = false) => {
@@ -19,7 +19,7 @@ describe('the catch waiting at base, offered at the rail', () => {
 
   it('is offered once a raid has been gone on, to a lone Pokemon with a fit one at base', () => {
     expect(benchOffer(BEEN_OUT, [starter], [starter, pidgey])).toEqual({ id: 'pidgey-1', name: pidgey.pokemon.name });
-    expect(benchOfferQuestion({ id: 'pidgey-1', name: 'Pidgey' })).toBe('Take PIDGEY along?');
+    expect(benchOfferAnswers({ id: 'pidgey-1', name: 'Pidgey' })).toEqual(['TAKE PIDGEY', 'NOT NOW']);
     // The reason comes first, in the hall's own voice.
     expect(FIRST_WORDS.benchCatch.lines[0]).toContain("one faint won't end the raid");
   });

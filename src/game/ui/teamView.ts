@@ -213,7 +213,7 @@ export function pokemonCardFigures(pokemon: PickerEntry['pokemon']): string {
     `<span class="px-stat-n">${pokemon.currentHp}/${pokemon.maxHp}</span>`,
   )
     + pixelStatBar('ATTACK', stats.attack, top)
-    + pixelStatBar('DEFENCE', stats.defense, top)
+    + pixelStatBar('DEFENSE', stats.defense, top)
     + pixelStatBar('SP. ATK', stats.spAttack, top)
     + pixelStatBar('SP. DEF', stats.spDefense, top)
     + pixelStatBar('SPEED', stats.speed, top)

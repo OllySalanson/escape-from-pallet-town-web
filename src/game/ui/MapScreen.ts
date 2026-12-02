@@ -63,6 +63,15 @@ export interface MapScreenView {
   };
   /** Trainers the player has walked beside who would still pay their prize (`world/purses.ts`), each marked with a coin. */
   readonly purses?: readonly PurseMark[];
+  /**
+   * Where the raid's compass points (`WorldScene.raidWay`), pinned: gold to the
+   * job, the stake or the gym, green to the way out. The compass already says
+   * which way it is, so the pin gives away no lane through the fog - only where
+   * the needle ends. Without it THE MAP was fog and a red dot the moment Oak
+   * named WESTWARD ROAD (the menus hunt, 2 Dec 2026). Off the close view it
+   * stands at the frame's edge, on the line towards it.
+   */
+  readonly goal?: { readonly tile: GridPosition; readonly out: boolean } | null;
 }
 
 /** A map's picture in colour and the same under fog, painted once a page: a map does not change while a page is open. */
@@ -125,6 +134,8 @@ export class MapScreen {
   private readonly standing: GridPosition | null;
   /** The coins on the chart, each beside the trainer it marks. */
   private readonly purses: readonly { readonly mark: PurseMark; readonly element: HTMLElement }[];
+  /** The compass's goal, pinned (`MapScreenView.goal`). */
+  private readonly goal: { readonly tile: GridPosition; readonly element: HTMLElement } | null;
   /** The picture as seen this opening, colour and fog together, ready to draw from. */
   private source: HTMLCanvasElement | null = null;
   /** For a place coming up: the map as it was, and when the moment began. */
@@ -186,6 +197,19 @@ export class MapScreen {
       frameOf.insertBefore(element, frameOf.querySelector('[data-chart-here]'));
       return { mark, element };
     });
+    const goal = view.goal && inChart(view.goal.tile) ? view.goal : null;
+    if (goal) {
+      const element = document.createElement('span');
+      element.className = `chart-goal${goal.out ? ' is-out' : ''}`;
+      element.hidden = true;
+      element.setAttribute('role', 'img');
+      element.setAttribute('aria-label', goal.out ? 'The way out' : 'Where the raid is going');
+      // Over the coins, under the player's own mark.
+      frameOf.insertBefore(element, frameOf.querySelector('[data-chart-here]'));
+      this.goal = { tile: goal.tile, element };
+    } else {
+      this.goal = null;
+    }
     this.canvas = this.overlay.root.querySelector<HTMLCanvasElement>('[data-chart-canvas]')!;
     this.frame = this.overlay.root.querySelector<HTMLElement>('[data-chart-frame]')!;
     this.here = this.overlay.root.querySelector<HTMLElement>('[data-chart-here]');
@@ -425,6 +449,26 @@ export class MapScreen {
       element.hidden = false;
       element.style.left = `${(place.left + (mark.tile.x - this.rect.x + 0.5) * place.tilePixels) / ratio}px`;
       element.style.top = `${(place.top + (mark.tile.y - this.rect.y + 0.5) * place.tilePixels) / ratio}px`;
+    }
+    if (this.goal) {
+      // Off the close view, it is held at the frame's edge on the line from
+      // the middle towards it, a pin's width in, so the way is still shown.
+      const atX = (place.left + (this.goal.tile.x - this.rect.x + 0.5) * place.tilePixels) / ratio;
+      const atY = (place.top + (this.goal.tile.y - this.rect.y + 0.5) * place.tilePixels) / ratio;
+      const across = width / ratio;
+      const down = height / ratio;
+      const inset = unit * 6;
+      const [midX, midY] = [across / 2, down / 2];
+      const reach = Math.max(
+        1,
+        Math.abs(atX - midX) / Math.max(1, midX - inset),
+        Math.abs(atY - midY) / Math.max(1, midY - inset),
+      );
+      const element = this.goal.element;
+      element.hidden = false;
+      element.classList.toggle('is-edge', reach > 1);
+      element.style.left = `${Math.round(midX + (atX - midX) / reach)}px`;
+      element.style.top = `${Math.round(midY + (atY - midY) / reach)}px`;
     }
     if (this.here && this.standing) {
       this.here.hidden = false;

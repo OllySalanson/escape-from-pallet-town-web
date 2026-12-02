@@ -385,7 +385,7 @@ import { homeChartMap, knownOnChart } from '../world/chartKnown';
 import { pursesOn } from '../world/purses';
 import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
 import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords } from '../hub/firstRaid';
-import { benchOffer, benchOfferQuestion } from '../hub/benchOffer';
+import { benchOffer, benchOfferAnswers } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
 import { FRIEND_BOARD_QUESTION, heldRoomQuestion, keeperGreeting, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
@@ -1229,6 +1229,9 @@ export class BaseScene extends Phaser.Scene {
     const game = this.savedGame;
     if (!game) {
       return [];
+    }
+    if (this.kit) {
+      return teamOnTheBar(game, this.kit.flow);
     }
     if (this.barTeamOf?.game !== game) {
       this.barTeamOf = { game, team: teamOnTheBar(game) };
@@ -3291,7 +3294,8 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The first jump's question as a picture (`hub/firstRaid.ts`): who and what
-   * goes over safe, what a lost raid would take, and what stays at home.
+   * goes over safe, what a lost raid would take, and what stays at home. The
+   * catch offered at the rail is asked with it too (`hub/benchOffer.ts`).
    */
   private firstJumpPicture(kit: ArenaKit): NonNullable<ChoicePromptOptions['picture']> {
     const flow = kit.flow;
@@ -4695,15 +4699,23 @@ export class BaseScene extends Phaser.Scene {
     // A catch at base and one on the bench: asked once (`hub/benchOffer.ts`).
     const offer = kit && benchOffer(this.savedGame.raidProgress, kit.flow.party, kit.game.stash.listPokemon());
     if (kit && offer) {
-      this.sayFirstWords('benchCatch', [], () =>
-        this.askInBox(benchOfferQuestion(offer), (yes) => {
-          if (yes) {
-            kit.flow.togglePokemon(offer.id);
-          }
-          audioManager.play('select');
-          this.openHallPanel('rim');
-        }),
-      );
+      this.sayFirstWords('benchCatch', [], () => {
+        // Asked as the kit would go over with the catch along: the locker fills
+        // itself with Pokemon first, so its medicine may move to AT RISK, and
+        // that is shown before YES rather than found on the wipe.
+        const along = kit.flow.withPokemonToggled(offer.id, () => this.firstJumpPicture(kit));
+        this.askInBox(
+          '',
+          (yes) => {
+            if (yes) {
+              kit.flow.togglePokemon(offer.id);
+            }
+            audioManager.play('select');
+            this.openHallPanel('rim');
+          },
+          { options: benchOfferAnswers(offer), picture: along },
+        );
+      });
       return;
     }
     audioManager.play('select');
@@ -9605,13 +9617,21 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Nurse Joy at her counter, after her greeting (`hub/centerCounter.ts`): she
    * asks, with who she would heal and what it costs in the question, and YES
-   * or NOT NOW. Her favour, if she has one, comes after the answer.
+   * or NOT NOW. Her favour, if she has one, comes after the answer - except a
+   * thing of hers brought home to a team with nobody hurt: then she takes it
+   * and thanks the player, and asks nothing about healing Pokémon she has just
+   * seen are fit (the menus hunt, 2 Dec 2026: she healed CHARMANDER at the
+   * shore, and the MEDICINE BAG walked in to "Shall I heal your Pokémon?").
    */
   private joyOffers(about: readonly GridPosition[]): void {
     this.savedGame = this.saveManager.load() ?? this.savedGame;
     const free = isPlaytestRun();
     const offer = centerOffer(this.savedGame, free);
     const favour = (): void => this.sayFavourIfAny('stash', about);
+    if (offer.allFit && this.favourHere('stash')?.kind === 'thanks') {
+      favour();
+      return;
+    }
     this.askInBox(
       offer.question,
       (yes) => {

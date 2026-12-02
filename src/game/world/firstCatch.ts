@@ -92,21 +92,18 @@ export function stagedChaseDue(now: {
 }
 
 /**
- * Said on the way back from the fight that caught it: the pack, the Potion when
- * somebody is hurt (before anything else, because the hunter is next), then the
- * risk and the choice. It once said how many of the pack's squares the catch
- * took ("It takes 4 of the 18 squares"), to somebody who had never opened the
- * pack (the captain's first-hour words pass, 1 Dec 2026); the pack shows that
- * when it is opened.
+ * Said on the way back from the fight that caught it: one box, and the Potion
+ * after it when somebody is hurt. It once said how many of the pack's squares
+ * the catch took (the captain's first-hour words pass, 1 Dec 2026), and then
+ * three boxes - the pack, that a faint loses it, and a choice between the way
+ * out and the money - read with the clock running (the menus hunt, 2 Dec
+ * 2026). The way out, and that a hunter is coming, are what this moment needs:
+ * the compass and THE MAP's pin show the way, the hunter shows itself, and
+ * what a lost raid takes is the result screen's to show.
  */
 export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, heal: string | null = null): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  return [
-    `OAK: Got it! ${name.toUpperCase()} is in your pack. Get out of the vale and it's yours.`,
-    ...(heal ? [heal] : []),
-    `Faint before you're out, and it's lost. And a hunter will have heard that fight...`,
-    `The quickest way out is ${exit}. Or go on for the money, with a hunter about. Your call!`,
-  ];
+  return [`OAK: Got it! Now get ${name.toUpperCase()} out by ${exit}. A hunter heard that fight!`, ...(heal ? [heal] : [])];
 }
 
 /** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */

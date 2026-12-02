@@ -97,13 +97,20 @@ export function flowForGame(game: RestoredGame): DeploymentFlow {
  * them (the captain, 1 Dec 2026, home with the Soul Badge). A fainted one stands
  * there still, grey and with its bar empty (`ui/controlsBar.ts`), as in a raid.
  */
-export function teamOnTheBar(game: RestoredGame): readonly Pokemon[] {
-  const flow = flowForGame(game);
-  // Nobody chosen yet is somebody going, as YOUR TEAM and the hall stand it.
-  flow.packSomebodyIfBenchEmpty();
+export function teamOnTheBar(game: RestoredGame, hall?: Pick<DeploymentFlow, 'party'>): readonly Pokemon[] {
+  // In the hall, the bench being chosen is the next raid's, before it is
+  // written back: TAKE PIDGEY at the rim left the bar on CHARMANDER alone,
+  // under a card with both (the menus hunt, 2 Dec 2026).
+  const flow = hall ?? benchOrSomebody(flowForGame(game));
   const going = flow.party.map((stored) => stored.id);
   const held = new Map(game.stash.listPokemon().map((stored) => [stored.id, stored.pokemon]));
   return withFaintedKept(game.raidProgress.lastBench ?? [], going, game.stash).flatMap((id) => held.get(id) ?? []);
+}
+
+/** Nobody chosen yet is somebody going, as YOUR TEAM and the hall stand it. */
+function benchOrSomebody(flow: DeploymentFlow): DeploymentFlow {
+  flow.packSomebodyIfBenchEmpty();
+  return flow;
 }
 
 /**

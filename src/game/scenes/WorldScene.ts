@@ -8719,6 +8719,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         isKnown,
         standing: chartTileOf(map, this.currentTile),
         ...(this.runSession ? { clockMs: this.runSession.manager.remainingMs() } : {}),
+        goal: this.compassGoalOnChart(),
         purses: pursesOn(
           map.id,
           [...(new SaveManager().load()?.raidProgress.trainersPaid ?? []), ...(this.runSession?.trainersPaid ?? [])],
@@ -8732,6 +8733,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.spentPresses.spendHeld(this.directionKeys);
       },
     );
+  }
+
+  /** Where the compass points, as a tile of THE MAP (`MapScreenView.goal`): a room's thing is pinned at its door. */
+  private compassGoalOnChart(): { readonly tile: GridPosition; readonly out: boolean } | null {
+    const mark = this.raidWay().mark;
+    const tile = mark && chartTileOf(this.currentMap, { x: Math.floor(mark.target.x / TILE_SIZE), y: Math.floor(mark.target.y / TILE_SIZE) });
+    return mark && tile ? { tile, out: mark.out } : null;
   }
 
   /**
@@ -9112,8 +9120,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const trail = this.lootForCurrentMap().filter((loot) => isStakeTrail(loot));
       const stake = hunted ? undefined : this.stakeAhead(trail);
       if (stake && exit && this.choosingAfterTheCatch(exit.position, stake.stake.position)) {
-        // Oak has just said "your call": the cue says both, and the compass is
-        // on the way out until the player walks towards the money.
+        // Just after the catch, with Oak sending the player out: the cue says
+        // both, and the compass is on the way out until the player walks
+        // towards the money.
         cue = `OUT: ${exit.heading} · OR ${prizeWords(stake.stake).toUpperCase()}: ${this.headingTo(stake.stake.position)}`;
         tile = exit.position;
         out = true;

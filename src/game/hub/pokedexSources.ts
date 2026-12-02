@@ -394,7 +394,7 @@ export function sourceLines(sources: readonly KindSource[]): readonly string[] {
         lines.push(`For a favour done for ${source.giver}`);
         break;
       case 'starter':
-        lines.push('One of the three on Professor Oak’s table');
+        lines.push('One of the three Oak brought to THE RAID ARENA’s rail');
         break;
       case 'dojo':
         lines.push(`${source.master}’s prize at THE BATTLE ARENA`);
