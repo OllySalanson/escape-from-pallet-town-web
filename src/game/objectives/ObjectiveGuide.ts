@@ -14,6 +14,9 @@ import { createRunTrainerEncounters } from '../world/trainers';
 import { districtAt, districtsForMap } from '../world/districts';
 import { OMEN_ROOSTS, omenLine } from '../world/omens';
 import { CHEST_ITEM_ID, COAST_SHUT_LINE, MARLOW, TREASURE_GOAL, TREASURE_PLACE, TREASURE_SECRET_ID } from '../treasure/treasureMap';
+import { compassPoint } from '../world/raidCompass';
+import { ITEM_ICONS, WORLD_ICONS, itemIconName } from '../ui/icons';
+import type { CastCharacterDesignId } from '../world/characterDesigns';
 
 export interface ObjectiveGuideContext {
   readonly currentMapId: WorldMapId;
@@ -66,7 +69,7 @@ export interface ObjectiveGuideContext {
    * not beaten (`hunters.ts`): where he stands. Oak warns of him by name and
    * bearing, because he is the one hunter a player should go round.
    */
-  readonly hardHunter?: { readonly name: string; readonly position: GridPosition };
+  readonly hardHunter?: { readonly name: string; readonly position: GridPosition; readonly design?: CastCharacterDesignId };
   /**
    * The raid's stake while the compass points to it (`WorldScene.raidWay`),
    * in its caption's words ('₽75'). Absent when the compass is after a job, a
@@ -87,6 +90,11 @@ export interface ObjectiveGuideContext {
    */
   readonly hunter?: readonly string[];
   /**
+   * Who the hunter in those lines is, for the field notes' picture of them,
+   * and where they stand when the raid knows (absent before one has landed).
+   */
+  readonly hunterWho?: { readonly name: string; readonly design: CastCharacterDesignId; readonly position?: GridPosition };
+  /**
    * Whether the base has the radio mast. Without it the full list says once
    * what it would have heard: the mast is what makes the hunter's team known.
    */
@@ -106,6 +114,8 @@ export interface NextGymHere {
   /** The district it stands in, in the map's capitals: 'GULL STRAND'. */
   readonly standsIn: string;
   readonly leader: string;
+  /** How the leader is drawn, for the field notes' picture of them. */
+  readonly design?: CastCharacterDesignId;
   readonly inside: GridPosition;
   /**
    * The level the leader's team leads at, and the highest of the player's
@@ -122,11 +132,46 @@ export interface ObjectiveGuideObjective {
   readonly reward: string;
 }
 
+/**
+ * One thing out here as the field notes draw it: a picture of it, its name,
+ * the compass's needle towards it and how many steps, and what Oak says of it
+ * when the cursor is on it. Ten numbered sentences was what the notes were,
+ * and a new player read them as a wall (fresh-player playtest, 2 Dec 2026).
+ */
+export interface FieldNote {
+  /** An icon file (`ui/icons.ts`) to draw it with. */
+  readonly icon?: string;
+  /** Somebody to draw, rather than an icon: a hunter, a leader. */
+  readonly figure?: CastCharacterDesignId;
+  /** What it is called, in the capitals every place and thing in a raid is named in. */
+  readonly name: string;
+  /**
+   * Which way it is, on the raid compass's sixteen points (`compassPoint`,
+   * null when it is right here), and how many walking steps, when measured.
+   * Absent for a thing with no place: something carried, the hunter before
+   * one has landed.
+   */
+  readonly way?: { readonly point: number | null; readonly steps?: number };
+  /** A way out, drawn in the compass's green rather than its gold. */
+  readonly out?: boolean;
+  /** Oak's words about it, in the order the list used to say them. */
+  readonly says: readonly string[];
+}
+
 export interface ObjectiveGuideModel {
   readonly isFirstContract: boolean;
   readonly contractLabel: string;
   readonly objectives: readonly ObjectiveGuideObjective[];
+  /**
+   * Everything Oak can say, as sentences in order: what the notes say between
+   * them, and where the radio's lines are taken from.
+   */
   readonly hints: readonly string[];
+  /**
+   * The field notes: one card a thing, what the compass is after first, then
+   * the way out, the hunters, and whatever else is out here.
+   */
+  readonly notes: readonly FieldNote[];
   /**
    * What Professor Oak says on the radio: where to go next, and how to get out,
    * then which way a favour still lying out here is, and which way the next gym
@@ -156,9 +201,12 @@ export function buildObjectiveGuide(
   const safeExit = session.plan?.extractionPoints.find(
     (point) => point.mapId === session.plan?.insertion.mapId,
   );
-  const route = contract
-    ? contractHints(contract, session, context, snapshot.contractSteps, safeExit?.label, currentExit?.label)
-    : laterRunHints(session, context, currentExit?.label);
+  const routeNotes = contract
+    ? contractNotes(contract, session, context, snapshot.contractSteps, safeExit, currentExit)
+    : laterRunNotes(session, context, currentExit);
+  // Said in the order the list always said it: on a raid with no job the
+  // cards group the lines by what they are about instead.
+  const route = contract ? routeNotes.flatMap((note) => note.says) : laterRunHints(session, context, currentExit?.label);
   const treasure = treasureHints(session, context, snapshot.foundItems);
   const gym = nextGymHint(context);
   const errands = errandHints(session, context, snapshot.foundItems);
@@ -172,6 +220,49 @@ export function buildObjectiveGuide(
   const gymFirst = gym !== undefined && context.gymLeads === true && !contract && !treasure;
   const [first, last] = radioLines(contract !== undefined, route, session, context, treasure?.radio ?? (gymFirst ? gym : stake));
   const hunter = context.hunter ?? [];
+  const noMast = hunter.length > 0 && context.mast === false ? [NO_MAST_LINE] : [];
+  const barred = barredExitNotes(session, context);
+  const locked = lockedCacheNotes(session, context);
+  const shimmer = shimmerNotes(session, context);
+  const omen = omenNotes(session, context);
+  const shiny = shinyNotes(snapshot.caughtPokemon);
+  const gymNote = gym && context.nextGym ? nextGymNote(context.nextGym, gym, context) : undefined;
+  const stakeNote = stake && context.stake ? stakeFieldNote(context.stake, stake, context) : undefined;
+  const hunterNote: FieldNote | undefined =
+    hunter.length > 0
+      ? {
+          ...(context.hunterWho ? { figure: context.hunterWho.design } : { icon: WORLD_ICONS.radioMast }),
+          name: context.hunterWho?.name ?? 'HUNTER',
+          ...(context.hunterWho?.position ? { way: wayTo(context, context.hunterWho.position) } : {}),
+          says: [...hunter, ...noMast],
+        }
+      : undefined;
+  const hardHunterNote: FieldNote | undefined =
+    hardHunter && context.hardHunter
+      ? {
+          ...(context.hardHunter.design ? { figure: context.hardHunter.design } : {}),
+          name: context.hardHunter.name,
+          way: wayTo(context, context.hardHunter.position),
+          says: [hardHunter],
+        }
+      : undefined;
+  // What the compass is after comes first, as it does on the radio: a whole
+  // chart's X, else the job, else the gym or the stake a raid with no job is
+  // out for. Then the way out, and then who is after the player.
+  const leading = treasure ? [treasure.note] : gymFirst && gymNote ? [gymNote] : stakeNote ? [stakeNote] : [];
+  const notes: FieldNote[] = [
+    ...leading,
+    ...routeNotes,
+    ...(hardHunterNote ? [hardHunterNote] : []),
+    ...(hunterNote ? [hunterNote] : []),
+    ...barred,
+    ...locked,
+    ...errands.map((errand) => errand.note),
+    ...shimmer,
+    ...omen,
+    ...shiny,
+    ...(gymNote && !gymFirst ? [gymNote] : []),
+  ];
 
   return {
     isFirstContract,
@@ -199,16 +290,43 @@ export function buildObjectiveGuide(
       ...(gymFirst ? [gym] : stake ? [stake] : []),
       ...(hardHunter ? [hardHunter] : []),
       ...hunter,
-      ...(hunter.length > 0 && context.mast === false ? [NO_MAST_LINE] : []),
+      ...noMast,
       ...route,
-      ...barredExitHints(session, context),
-      ...lockedCacheHints(session, context),
+      ...[...barred, ...locked].flatMap((note) => note.says),
       ...errands.map((errand) => errand.line),
-      ...shimmerHints(session, context),
-      ...omenHints(session, context),
-      ...shinyHints(snapshot.caughtPokemon),
+      ...[...shimmer, ...omen, ...shiny].flatMap((note) => note.says),
       ...(gym && !gymFirst ? [gym] : []),
     ],
+    notes,
+  };
+}
+
+/** Which way a tile is from here, as the compass would point, and how far on foot. */
+function wayTo(context: ObjectiveGuideContext, target: GridPosition): NonNullable<FieldNote['way']> {
+  const steps = context.stepsTo?.(target);
+  return {
+    point: compassPoint(context.currentPosition, context.towards?.(target) ?? target),
+    ...(steps === undefined || steps === 0 ? {} : { steps }),
+  };
+}
+
+/** The next gym as a card: its leader, its building, and which way. */
+function nextGymNote(gym: NextGymHere, line: string, context: ObjectiveGuideContext): FieldNote {
+  return {
+    ...(gym.design ? { figure: gym.design } : { icon: WORLD_ICONS.signPost }),
+    name: gym.building.toUpperCase(),
+    way: wayTo(context, gym.inside),
+    says: [line],
+  };
+}
+
+/** The raid's stake as a card: money is drawn as money. */
+function stakeFieldNote(stake: StakeHere, line: string, context: ObjectiveGuideContext): FieldNote {
+  return {
+    icon: stake.words.startsWith('₽') ? itemIconName('money') : WORLD_ICONS.supplyCache,
+    name: stake.words.toUpperCase(),
+    way: wayTo(context, stake.position),
+    says: [line],
   };
 }
 
@@ -299,8 +417,28 @@ function radioLines(
 function treasureHints(
   session: ActiveRunSession,
   context: ObjectiveGuideContext,
+  foundItems: readonly { readonly itemId: string }[],
+): { readonly hint: string; readonly radio?: string; readonly note: FieldNote } | undefined {
+  const found = treasureLines(session, context, foundItems);
+  if (!found) {
+    return undefined;
+  }
+  return {
+    ...found,
+    note: {
+      icon: itemIconName(CHEST_ITEM_ID),
+      name: TREASURE_GOAL.prize.toUpperCase(),
+      ...(found.at ? { way: wayTo(context, found.at) } : {}),
+      says: [found.hint],
+    },
+  };
+}
+
+function treasureLines(
+  session: ActiveRunSession,
+  context: ObjectiveGuideContext,
   found: readonly { readonly itemId: string }[],
-): { readonly hint: string; readonly radio?: string } | undefined {
+): { readonly hint: string; readonly radio?: string; readonly at?: GridPosition } | undefined {
   const open = session.plan?.secrets?.find((secret) => secret.id === TREASURE_SECRET_ID);
   if (!open || open.reward?.kind !== 'item' || open.reward.itemId !== CHEST_ITEM_ID) {
     return undefined;
@@ -327,6 +465,7 @@ function treasureHints(
   // A spot nobody can walk to from here is behind MISTY: say so rather than point at a wall.
   const shut = context.stepsTo !== undefined && steps === undefined;
   return {
+    ...(shut ? {} : { at: spot.position }),
     hint: `${TREASURE_GOAL.title}: dig up the ${TREASURE_GOAL.prize} in ${TREASURE_PLACE}, ${where}${away}, ${TREASURE_GOAL.spot}.${shut ? ` ${COAST_SHUT_LINE}` : ''}`,
     radio: shut
       ? `${TREASURE_GOAL.title}, in ${TREASURE_PLACE}. ${COAST_SHUT_LINE}`
@@ -343,55 +482,72 @@ function errandHints(
   session: ActiveRunSession,
   context: ObjectiveGuideContext,
   found: readonly { readonly itemId: string }[],
+): { readonly line: string; readonly found: boolean; readonly note: FieldNote }[] {
+  return (session.plan?.loot[context.currentMapId] ?? []).flatMap((piece) =>
+    errandLines(piece, context, found).map((said) => ({
+      ...said,
+      note: {
+        icon: itemIconName(piece.itemId),
+        name: (ITEMS[piece.itemId]?.displayName ?? piece.itemId).toUpperCase(),
+        // Found, it is in the pack: nothing to point at.
+        ...(said.found ? {} : { way: wayTo(context, piece.position) }),
+        says: [said.line],
+      },
+    })),
+  );
+}
+
+function errandLines(
+  piece: { readonly itemId: string; readonly position: GridPosition },
+  context: ObjectiveGuideContext,
+  found: readonly { readonly itemId: string }[],
 ): { readonly line: string; readonly found: boolean }[] {
-  return (session.plan?.loot[context.currentMapId] ?? []).flatMap((piece): { readonly line: string; readonly found: boolean }[] => {
-    const errand = errandForItem(piece.itemId);
-    if (!errand) {
+  const errand = errandForItem(piece.itemId);
+  if (!errand) {
+    return [];
+  }
+  const said = errandThingSaid(errand);
+  const it = errandIt(errand);
+  // A favour already done is nobody's errand: what lies out here is laid
+  // again for what it is (Old Amber, for Oak's machine), and called Bill's
+  // errand after he had his it read as a job never handed in (AI playtest,
+  // 22 Nov 2026).
+  const done = context.favoursInHand !== undefined && !context.favoursInHand.includes(errand.id);
+  if (done) {
+    if (found.some((stack) => stack.itemId === piece.itemId)) {
       return [];
     }
-    const said = errandThingSaid(errand);
-    const it = errandIt(errand);
-    // A favour already done is nobody's errand: what lies out here is laid
-    // again for what it is (Old Amber, for Oak's machine), and called Bill's
-    // errand after he had his it read as a job never handed in (AI playtest,
-    // 22 Nov 2026).
-    const done = context.favoursInHand !== undefined && !context.favoursInHand.includes(errand.id);
-    if (done) {
-      if (found.some((stack) => stack.itemId === piece.itemId)) {
-        return [];
-      }
-      const heading = context.towards?.(piece.position) ?? piece.position;
-      return [
-        {
-          found: false,
-          line: `${capitalised(thingHandedOver(errand))} ${it === 'them' ? 'are' : 'is'} ${errandWhereSaid(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}.`,
-        },
-      ];
-    }
-    if (found.some((stack) => stack.itemId === piece.itemId)) {
-      // Found is not carried: the pack can put it down for good to make room,
-      // and then it is not out here this raid any more.
-      return [
-        {
-          found: true,
-          line:
-            (context.carried?.(piece.itemId) ?? 1) > 0
-              ? `You've got ${said}! Get ${it} home.`
-              : `You put ${said} down. ${capitalised(it)}'ll be back here next raid.`,
-        },
-      ];
-    }
     const heading = context.towards?.(piece.position) ?? piece.position;
-    // Whose and where, as Oak says it at home (`oakRemindsOf`), and which way:
-    // what it takes of the pack is the favours list's to show (the captain,
-    // 1 Dec 2026: "two squares of your pack ... not very human").
     return [
       {
         found: false,
-        line: `${capitalised(said)} ${it === 'them' ? 'are' : 'is'} ${errandWhereSaid(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}.`,
+        line: `${capitalised(thingHandedOver(errand))} ${it === 'them' ? 'are' : 'is'} ${errandWhereSaid(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}.`,
       },
     ];
-  });
+  }
+  if (found.some((stack) => stack.itemId === piece.itemId)) {
+    // Found is not carried: the pack can put it down for good to make room,
+    // and then it is not out here this raid any more.
+    return [
+      {
+        found: true,
+        line:
+          (context.carried?.(piece.itemId) ?? 1) > 0
+            ? `You've got ${said}! Get ${it} home.`
+            : `You put ${said} down. ${capitalised(it)}'ll be back here next raid.`,
+      },
+    ];
+  }
+  const heading = context.towards?.(piece.position) ?? piece.position;
+  // Whose and where, as Oak says it at home (`oakRemindsOf`), and which way:
+  // what it takes of the pack is the favours list's to show (the captain,
+  // 1 Dec 2026: "two squares of your pack ... not very human").
+  return [
+    {
+      found: false,
+      line: `${capitalised(said)} ${it === 'them' ? 'are' : 'is'} ${errandWhereSaid(errand)}, ${directionTo(context.currentPosition, heading)}${stepsAway(context.stepsTo?.(piece.position))}.`,
+    },
+  ];
 }
 
 /**
@@ -401,7 +557,7 @@ function errandHints(
  * carried a key in at the risk of losing it was never told where its gate is.
  * Said only while it is still barred: opened, it is an ordinary way out.
  */
-function barredExitHints(session: ActiveRunSession, context: ObjectiveGuideContext): string[] {
+function barredExitNotes(session: ActiveRunSession, context: ObjectiveGuideContext): FieldNote[] {
   const opened = session.exitsOpened ?? [];
   return (session.plan?.extractionPoints ?? []).flatMap((point) => {
     const opener = itemThatOpens(point);
@@ -414,9 +570,20 @@ function barredExitHints(session: ActiveRunSession, context: ObjectiveGuideConte
       return [];
     }
     const where = directionTo(context.currentPosition, context.towards?.(point.position) ?? point.position);
-    return isDugExit(point)
-      ? [`Your ${ITEMS[opener].displayName} can dig out ${point.label}, ${where}, as a way out for this raid.`]
-      : [`You carry the ${ITEMS[opener].displayName}: it opens ${point.label}, ${where}, as a way out for this raid.`];
+    const dug = isDugExit(point);
+    return [
+      {
+        icon: dug ? WORLD_ICONS.rubble : WORLD_ICONS.lockedGate,
+        name: point.label,
+        way: wayTo(context, point.position),
+        out: true,
+        says: [
+          dug
+            ? `Your ${ITEMS[opener].displayName} can dig out ${point.label}, ${where}, as a way out for this raid.`
+            : `You carry the ${ITEMS[opener].displayName}: it opens ${point.label}, ${where}, as a way out for this raid.`,
+        ],
+      },
+    ];
   });
 }
 
@@ -425,7 +592,7 @@ function barredExitHints(session: ActiveRunSession, context: ObjectiveGuideConte
  * the one thing that opens it. Never named as the landmark to work otherwise
  * (`nearestLandmarkToWork`), because a pack with no pick is only refused at it.
  */
-function lockedCacheHints(session: ActiveRunSession, context: ObjectiveGuideContext): string[] {
+function lockedCacheNotes(session: ActiveRunSession, context: ObjectiveGuideContext): FieldNote[] {
   if ((context.carried?.('lockpick') ?? 0) === 0) {
     return [];
   }
@@ -434,7 +601,14 @@ function lockedCacheHints(session: ActiveRunSession, context: ObjectiveGuideCont
     return [];
   }
   const where = directionTo(context.currentPosition, context.towards?.(cache.position) ?? cache.position);
-  return [`You carry a Lockpick: ${cache.label}, ${where}, is locked and pays more than the open caches round it.`];
+  return [
+    {
+      icon: WORLD_ICONS.lockedCrate,
+      name: cache.label,
+      way: wayTo(context, cache.position),
+      says: [`You carry a Lockpick: ${cache.label}, ${where}, is locked and pays more than the open caches round it.`],
+    },
+  ];
 }
 
 /**
@@ -442,7 +616,7 @@ function lockedCacheHints(session: ActiveRunSession, context: ObjectiveGuideCont
  * been through it: the place and the way, and that what moves in it is rare.
  * Never what it is - the glitter says go and look, and so does this.
  */
-function shimmerHints(session: ActiveRunSession, context: ObjectiveGuideContext): string[] {
+function shimmerNotes(session: ActiveRunSession, context: ObjectiveGuideContext): FieldNote[] {
   const shimmer = session.plan?.shimmer;
   if (!shimmer || session.shimmerMet || session.plan?.insertion.mapId !== context.currentMapId) {
     return [];
@@ -450,7 +624,12 @@ function shimmerHints(session: ActiveRunSession, context: ObjectiveGuideContext)
   const place = districtAt(context.currentMapId, shimmer.position)?.name;
   const heading = context.towards?.(shimmer.position) ?? shimmer.position;
   return [
-    `Something rare is moving in the tall grass${place ? ` in ${place}` : ''}, ${directionTo(context.currentPosition, heading)}. Look for the glitter.`,
+    {
+      icon: ITEM_ICONS['glitter-mat'],
+      name: place ?? 'TALL GRASS',
+      way: wayTo(context, shimmer.position),
+      says: [`Something rare is moving in the tall grass${place ? ` in ${place}` : ''}, ${directionTo(context.currentPosition, heading)}. Look for the glitter.`],
+    },
   ];
 }
 
@@ -459,14 +638,20 @@ function shimmerHints(session: ActiveRunSession, context: ObjectiveGuideContext)
  * the bird went, what it was, and where they say it roosts. Nothing before -
  * an omen foretold is no omen.
  */
-function omenHints(session: ActiveRunSession, context: ObjectiveGuideContext): string[] {
+function omenNotes(session: ActiveRunSession, context: ObjectiveGuideContext): FieldNote[] {
   const omen = session.plan?.omen;
   if (!omen || !session.omenSeen || session.plan?.insertion.mapId !== context.currentMapId) {
     return [];
   }
   const roost = omenRoost(context.currentMapId, omen.speciesId);
   const bearing = roost ? compassBearing(context.currentPosition, roost) : undefined;
-  return [omenLine(omen, bearing ? compassWord(bearing) : undefined)];
+  return [
+    {
+      name: omen.speciesId.toUpperCase(),
+      ...(roost ? { way: { point: compassPoint(context.currentPosition, roost) } } : {}),
+      says: [omenLine(omen, bearing ? compassWord(bearing) : undefined)],
+    },
+  ];
 }
 
 /** The middle of the district a bird roosts in, on this map. */
@@ -480,10 +665,13 @@ export function omenRoost(mapId: WorldMapId, speciesId: keyof typeof OMEN_ROOSTS
  * being carried: it is the rarest thing a raid can hold, and like every catch
  * it is only the player's once they walk out with it.
  */
-function shinyHints(caught: readonly { readonly shiny: boolean; readonly base: { readonly name: string } }[]): string[] {
+function shinyNotes(caught: readonly { readonly shiny: boolean; readonly base: { readonly name: string } }[]): FieldNote[] {
   return caught
     .filter((pokemon) => pokemon.shiny)
-    .map((pokemon) => `You are carrying a shiny ${pokemon.base.name}. It is only yours once you extract.`);
+    .map((pokemon) => ({
+      name: `SHINY ${pokemon.base.name.toUpperCase()}`,
+      says: [`You are carrying a shiny ${pokemon.base.name}. It is only yours once you extract.`],
+    }));
 }
 
 function contractLabel(contract: RaidContract, isFirstContract: boolean): string {
@@ -516,34 +704,77 @@ function objectiveModel(
  * A contract that only banks through one exit says so before the guide names
  * any other gate, because that is the fact a player leaves the wrong way for.
  */
-function contractHints(
+function contractNotes(
   contract: RaidContract,
   session: ActiveRunSession,
   context: ObjectiveGuideContext,
   contractSteps: readonly string[],
-  safeExit: string | undefined,
-  currentExit: string | undefined,
-): readonly string[] {
+  safeExit: ExitHere | undefined,
+  currentExit: ExitHere | undefined,
+): readonly FieldNote[] {
   const outstanding = remainingMarkers(contract, contractSteps);
-  const extractionHint = bankingHint(contract, session, context, safeExit, currentExit, outstanding.length === 0);
+  const ready = outstanding.length === 0;
+  const extractionHint = bankingHint(contract, session, context, safeExit?.label, currentExit?.label, ready);
+  const exit = bankingExit(contract, session, context, safeExit, currentExit);
+  const exitNote: FieldNote = {
+    icon: WORLD_ICONS.extractionOpen,
+    name: exit?.label ?? 'WAY OUT',
+    ...(exit && exit.mapId === context.currentMapId ? { way: wayTo(context, exit.position) } : {}),
+    out: true,
+    says: [extractionHint],
+  };
+  const name = contract.name.toUpperCase();
 
-  if (outstanding.length === 0) {
-    return [
-      `${contract.name} is ready. It only banks when you extract.`,
-      extractionHint,
-    ];
+  if (ready) {
+    return [{ icon: WORLD_ICONS.fieldKit, name, says: [`${contract.name} is ready. It only banks when you extract.`] }, exitNote];
   }
 
+  const stop = (context.nextStop?.(outstanding) ?? outstanding[0]).position;
   // Unnumbered: the field guide renders these in an ordered list, and hints
   // that numbered themselves as well came out as "1. 1. You are in ...".
   return [
-    `You are in ${locationHint(contract, session, context, (context.nextStop?.(outstanding) ?? outstanding[0]).position)}.`,
-    ...(contract.markers.length > 1
-      ? [`${contractStopsDone(contract, contractSteps)} of ${contract.markers.length} stops made.`]
-      : []),
-    ...contract.briefing,
-    extractionHint,
+    {
+      icon: WORLD_ICONS.fieldKit,
+      name,
+      ...(context.currentMapId === contract.mapId ? { way: wayTo(context, stop) } : {}),
+      says: [
+        `You are in ${locationHint(contract, session, context, stop)}.`,
+        ...(contract.markers.length > 1
+          ? [`${contractStopsDone(contract, contractSteps)} of ${contract.markers.length} stops made.`]
+          : []),
+        ...contract.briefing,
+      ],
+    },
+    exitNote,
   ];
+}
+
+/** An exit on the raid's plan, as far as the notes need it. */
+interface ExitHere {
+  readonly label: string;
+  readonly mapId: WorldMapId;
+  readonly position: GridPosition;
+}
+
+/**
+ * The exit `bankingHint` names, for the card that points at it: the one exit
+ * that banks the job when it has one, else the nearest open, else the landing's
+ * safe exit, else this map's.
+ */
+function bankingExit(
+  contract: RaidContract,
+  session: ActiveRunSession,
+  context: ObjectiveGuideContext,
+  safeExit: ExitHere | undefined,
+  currentExit: ExitHere | undefined,
+): ExitHere | undefined {
+  if (contract.requiredExitLabel) {
+    return session.plan?.extractionPoints.find(
+      (point) => point.mapId === context.currentMapId && point.label === contract.requiredExitLabel,
+    ) ?? undefined;
+  }
+  const nearest = context.nearestOpenExit;
+  return nearest ? { ...nearest, mapId: context.currentMapId } : (safeExit ?? currentExit);
 }
 
 function locationHint(
@@ -579,6 +810,40 @@ function directionTo(from: GridPosition, to: GridPosition): string {
 
 /** The Floodplain's toll on the shore road (`../world/trainers`). */
 const MAYA_ID = 'floodplain-checkpoint-maya';
+
+function laterRunNotes(
+  session: ActiveRunSession,
+  context: ObjectiveGuideContext,
+  currentExit: ExitHere | undefined,
+): readonly FieldNote[] {
+  const lines = laterRunHints(session, context, currentExit?.label);
+  const landmark = nearestLandmarkToWork(
+    session,
+    context,
+    context.currentMapId === 'floodplain-relay' ? (poi) => poi.effect === undefined : undefined,
+  );
+  const exit = context.nearestOpenExit ?? (currentExit && currentExit.mapId === context.currentMapId ? currentExit : undefined);
+  const exitLine = lines[lines.length - 1];
+  const landmarkLine = landmark ? lines.find((line) => line.startsWith(landmarkWhere(landmark, context))) : undefined;
+  // The rest of what the list says here - the Floodplain's toll and its
+  // station, or that nothing is left to search - is said under the landmark,
+  // or under the way out when there is no landmark.
+  const rest = lines.filter((line) => line !== exitLine && line !== landmarkLine);
+  const exitNote: FieldNote = {
+    icon: WORLD_ICONS.extractionOpen,
+    name: exit?.label ?? 'WAY OUT',
+    ...(exit ? { way: wayTo(context, exit.position) } : {}),
+    out: true,
+    says: [exitLine],
+  };
+  if (!landmark || !landmarkLine) {
+    return [{ ...exitNote, says: [...rest, exitLine] }];
+  }
+  return [
+    { icon: WORLD_ICONS.supplyCache, name: landmark.label, way: wayTo(context, landmark.position), says: [...rest, landmarkLine] },
+    exitNote,
+  ];
+}
 
 function laterRunHints(
   session: ActiveRunSession,

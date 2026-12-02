@@ -4043,7 +4043,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui .loadout-layout > .px-window:has(.px-detail),
 .pixel-ui .daycare-layout > .px-window:has(.px-detail),
 .pixel-ui .raid-bag-layout > .px-window:has(.px-detail),
-.pixel-ui .raid-party-layout > .px-window:has(.px-detail) {
+.pixel-ui .raid-party-layout > .px-window:has(.px-detail),
+.pixel-ui .raid-guide-layout > .px-window:has(.px-detail) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 /* A Pokemon's dossier is the one pane under a list that has more to say than
@@ -5317,8 +5318,31 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   grid-auto-rows: minmax(0, auto);
   height: 100%;
 }
-/* A numbered note in the field guide: the route is read in order, and the
-   typeface has no list marker, so the number is drawn in a gutter of its own. */
+/* Oak's field notes are cards (`ObjectivesScene.fieldNoteRow`): a picture of
+   the thing, its name, and on the right the raid compass's own dial pointing
+   at it with the steps beside it, so the list is read at a glance and the
+   sentence is only under whichever card the cursor is on. */
+:where(.pixel-ui) .field-note .px-figure {
+  --figure-scale: 1;
+  display: block;
+}
+:where(.pixel-ui) .field-note-way {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+}
+:where(.pixel-ui) .field-note-dial {
+  display: block;
+  width: calc(var(--u) * 17);
+  height: calc(var(--u) * 17);
+}
+/* Wide enough for three figures, so the dials stand in one column down the list. */
+:where(.pixel-ui) .field-note-steps {
+  min-width: calc(var(--u) * 18);
+  text-align: right;
+}
+/* A numbered row (the console's leaderboard): the typeface has no list
+   marker, so the number is drawn in a gutter of its own. */
 :where(.pixel-ui) .px-row.has-number {
   /* The cursor still owns the left gutter, so the number starts after it. */
   grid-template-columns: auto minmax(0, 1fr);

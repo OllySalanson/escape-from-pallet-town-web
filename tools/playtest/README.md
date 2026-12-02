@@ -387,6 +387,12 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
+`fieldNotes.mjs <test-mode build url> <dir> [--raids=3] [--after=40] [--port=N] [--window=WxH] [--before]`
+deploys a save some raids in, lets `--after` seconds of raid pass, and opens
+Oak's field notes as a player does (O, then O again): it photographs the radio,
+the cards and the first cards under the cursor, and checks each card's own
+words are the only ones shown (`docs/screens/field-notes-cards/`).
+
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
 first raid with Charmander hurt, out by the first open exit and home with the

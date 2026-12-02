@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { buildObjectiveGuide, type ObjectiveGuideContext } from '../objectives/ObjectiveGuide';
+import { buildObjectiveGuide, type FieldNote, type ObjectiveGuideContext } from '../objectives/ObjectiveGuide';
 import type { GridPosition } from '../movement/gridMovement';
 import type { ActiveRunSession } from '../run/RunSession';
 import type { WorldMapId } from '../worldMap';
@@ -9,11 +9,14 @@ import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import {
   COLUMN_MEASURES,
   pixelColumns,
+  pixelFigure,
   pixelScreen,
   pixelTag,
   pixelWindow,
 } from '../ui/pixelUi';
-import { objectiveIcon } from '../ui/icons';
+import { iconMarkup, objectiveIcon } from '../ui/icons';
+import { COMPASS_INKS } from '../ui/RaidHud';
+import { COMPASS_SIZE, compassPixels } from '../world/raidCompass';
 
 export interface ObjectivesSceneData {
   readonly runSession: ActiveRunSession;
@@ -40,6 +43,10 @@ export interface ObjectivesSceneData {
   readonly gymLeads?: ObjectiveGuideContext['gymLeads'];
   /** What the radio says of the hunter (`ObjectiveGuideContext.hunter`). */
   readonly hunter?: ObjectiveGuideContext['hunter'];
+  /** Who that hunter is (`ObjectiveGuideContext.hunterWho`). */
+  readonly hunterWho?: ObjectiveGuideContext['hunterWho'];
+  /** GIOVANNI, while he keeps a patch here (`ObjectiveGuideContext.hardHunter`). */
+  readonly hardHunter?: ObjectiveGuideContext['hardHunter'];
   /** Whether the base has the radio mast (`ObjectiveGuideContext.mast`). */
   readonly mast?: ObjectiveGuideContext['mast'];
   /** The favours asked and not yet done (`ObjectiveGuideContext.favoursInHand`). */
@@ -57,10 +64,14 @@ export interface ObjectivesSceneData {
  * It used to be a third look again - a green terminal with its own header, its
  * own panels and its own footer - beside a rounded bag and a pixel-ui lobby.
  * It is two windows of rows now, like every other screen: what the contract
- * still wants, and what to do about it. Every row is a control the cursor can
- * rest on even though none of them does anything, because a pane with nothing
- * focusable in it cannot be scrolled with the arrow keys, and this is the one
- * screen in a raid whose panes are made of sentences.
+ * still wants, and what is out here. The second is Oak's field notes as cards
+ * (`FieldNote`): one thing a card - a picture of it, its name, the raid
+ * compass's own dial pointing at it and the steps - and what Oak says of it in
+ * the pane under the list, for whichever card the cursor is on. Ten numbered
+ * sentences was a wall a new player read past (fresh-player playtest, 2 Dec
+ * 2026). Every row is a control the cursor can rest on even though none of
+ * them does anything, because a pane with nothing focusable in it cannot be
+ * scrolled with the arrow keys.
  */
 export class ObjectivesScene extends Phaser.Scene {
   private menuOverlay!: MenuOverlay;
@@ -86,6 +97,8 @@ export class ObjectivesScene extends Phaser.Scene {
       ...(data.stake ? { stake: data.stake } : {}),
       ...(data.gymLeads ? { gymLeads: data.gymLeads } : {}),
       ...(data.hunter ? { hunter: data.hunter } : {}),
+      ...(data.hunterWho ? { hunterWho: data.hunterWho } : {}),
+      ...(data.hardHunter ? { hardHunter: data.hardHunter } : {}),
       ...(data.mast === undefined ? {} : { mast: data.mast }),
       ...(data.favoursInHand ? { favoursInHand: data.favoursInHand } : {}),
     });
@@ -127,12 +140,13 @@ export class ObjectivesScene extends Phaser.Scene {
           )
           .join('')
       : '<p class="px-empty px-wrap">No job this raid.</p>';
-    // Numbered, because the notes are a route read in order and the typeface
-    // has no list marker: the number stands in a gutter of its own.
-    const notes = guide.hints
+    const notes = guide.notes.map((note, index) => fieldNoteRow(note, `note-${index}`)).join('');
+    // What Oak says of each, in the pane under the list: the first shown, the
+    // rest swapped in as the cursor reaches their card (`data-shows`).
+    const says = guide.notes
       .map(
-        (hint, index) =>
-          `<button class="px-row has-number px-tall" aria-disabled="true"><span class="px-number">${index + 1}</span><span class="px-row-main"><span class="px-wrap">${escapeHtml(hint)}</span></span></button>`,
+        (note, index) =>
+          `<div class="px-detail field-note-says" data-shown-by="note-${index}"${index === 0 ? '' : ' hidden'}><span class="px-wrap">${escapeHtml(note.says.join(' '))}</span></div>`,
       )
       .join('');
     const body = `<main class="px-body raid-guide-layout">${pixelWindow(
@@ -141,7 +155,7 @@ export class ObjectivesScene extends Phaser.Scene {
         heading: 'Job status',
         note: guide.objectives.length ? `${done} of ${guide.objectives.length} done` : 'nothing owed',
       },
-    )}${pixelWindow(`<div class="px-list px-scroll" ${pixelColumns(COLUMN_MEASURES.brief)}>${notes}</div>`, {
+    )}${pixelWindow(`<div class="px-list px-scroll field-notes" ${pixelColumns(COLUMN_MEASURES.brief)}>${notes}</div>${says}`, {
       heading: 'What to do next',
       note: guide.isFirstContract ? 'first run briefing' : 'field notes',
     })}</main>`;
@@ -153,7 +167,9 @@ export class ObjectivesScene extends Phaser.Scene {
       hints: 'ARROWS read · ESC back',
     });
     this.menuOverlay.root.querySelector<HTMLButtonElement>('[data-close]')!.onclick = () => this.close();
-    this.menuOverlay.focus('.px-list button', '[data-close]');
+    // On the first card, whose words are the ones shown: started on the job's
+    // row, the pane under the cards spoke for a card the cursor was not on.
+    this.menuOverlay.focus('.field-note', '.px-list button', '[data-close]');
   }
 
   private close(): void {
@@ -168,6 +184,38 @@ export class ObjectivesScene extends Phaser.Scene {
       this.scene.resume('world');
     }
   }
+}
+
+/** One card of the field notes: the picture, the name, and which way and how far. */
+function fieldNoteRow(note: FieldNote, id: string): string {
+  const name = escapeHtml(note.name);
+  const picture = note.figure
+    ? pixelFigure(note.figure, name, FIGURE_ROWS)
+    : note.icon
+      ? iconMarkup(note.icon, name)
+      : '<span class="item-icon" aria-hidden="true"></span>';
+  const way = note.way
+    ? `<span class="field-note-way">${compassDial(note.way.point, note.out === true)}${
+        note.way.steps === undefined ? '' : `<span class="field-note-steps">${note.way.steps}</span>`
+      }</span>`
+    : '';
+  return `<button class="px-row has-icon field-note${note.figure ? ' has-figure' : ''}${note.out ? ' is-out' : ''}" aria-disabled="true" data-shows="${id}">${picture}<span class="px-row-main"><span class="px-name px-wrap">${name}</span></span>${way}</button>`;
+}
+
+/** How much of a hunter or a leader the card draws: the head and shoulders, as the rim's hunters tile does. */
+const FIGURE_ROWS = 16;
+
+/**
+ * The raid compass under the clock, as a picture in the notes: the same
+ * pixels (`compassPixels`) and the same gold to a thing and green to a way
+ * out, so a card's needle reads as the compass the player already follows.
+ */
+function compassDial(point: number | null, out: boolean): string {
+  const inks = COMPASS_INKS[out ? 'out' : 'job'];
+  const rects = compassPixels(point)
+    .map((pixel) => `<rect x="${pixel.x}" y="${pixel.y}" width="1" height="1" fill="#${inks[pixel.ink].toString(16).padStart(6, '0')}"/>`)
+    .join('');
+  return `<svg class="field-note-dial" viewBox="0 0 ${COMPASS_SIZE} ${COMPASS_SIZE}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
 
 function escapeHtml(value: string): string {

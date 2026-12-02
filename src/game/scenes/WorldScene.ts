@@ -53,7 +53,7 @@ import {
   getWalkAnimationKey,
   getWalkFrames,
 } from '../playerFrames';
-import type { CharacterDesignId } from '../world/characterDesigns';
+import type { CastCharacterDesignId, CharacterDesignId } from '../world/characterDesigns';
 import {
   getWorldCharacterAppearance,
   headMarkCoversSomebody,
@@ -1984,6 +1984,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       building: gym.building,
       standsIn: gym.standsIn,
       leader: gym.leader,
+      ...(boss?.design ? { design: boss.design } : {}),
       inside: { x: room.rect.x + Math.floor(room.rect.width / 2), y: room.rect.y + Math.floor(room.rect.height / 2) },
       ...(leads === undefined ? {} : { levels: { leads, ...(standing.length === 0 ? {} : { yours: Math.max(...standing) }) } }),
     };
@@ -7545,9 +7546,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /** GIOVANNI for Oak's radio, while he keeps a patch here and is not beaten (`ObjectiveGuideContext.hardHunter`). */
-  private hardHunterForGuide(): { hardHunter?: { name: string; position: GridPosition } } {
+  private hardHunterForGuide(): { hardHunter?: { name: string; position: GridPosition; design: CastCharacterDesignId } } {
     const hard = this.hardHunterHere();
-    return hard ? { hardHunter: { name: hunterRival(hard.hunter.rivalId).name, position: { ...hard.hunter.position } } } : {};
+    const rival = hard ? hunterRival(hard.hunter.rivalId) : undefined;
+    return hard && rival ? { hardHunter: { name: rival.name, position: { ...hard.hunter.position }, design: rival.design } } : {};
+  }
+
+  /**
+   * Who the hunter Oak reports on is, for the field notes' picture of them
+   * (`ObjectiveGuideContext.hunterWho`), and where they stand once they are
+   * anywhere near. Nothing once the raid's hunter is beaten.
+   */
+  private hunterWhoForGuide(): { hunterWho?: { name: string; design: CastCharacterDesignId; position?: GridPosition } } {
+    if (!this.runSession || this.hunterState.defeated) {
+      return {};
+    }
+    const rival = this.hunterRival();
+    const at = this.hunterStepsAway() === null ? null : (this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position);
+    return { hunterWho: { name: rival.name, design: rival.design, ...(at ? { position: { ...at } } : {}) } };
   }
 
   /**
@@ -9385,8 +9401,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       defeatedTrainerIds: [...this.defeatedTrainerIds],
       nextStop: <Stop extends { readonly position: GridPosition }>(stops: readonly Stop[]) => nearestByWalk(this.currentMap, this.currentTile, stops),
       nextGym: this.nextGymHere(),
+      ...this.hardHunterForGuide(),
       ...this.arrowForGuide(),
       hunter: this.hunterReport(),
+      ...this.hunterWhoForGuide(),
       mast: hasHunterIntel(this.runSession.workshopUpgrades),
       pausedWorld: true,
     });
