@@ -233,7 +233,22 @@ try {
   if (!(await page.evaluate(jumping))) {
     await wait(300);
     await shot('looking-down');
-    await mash('The rail');
+    // Whoever speaks at the rail first - BLUE vaulting over ahead of them, then
+    // Oak - says it in boxes with a beat between, so the box goes down and up
+    // again: press through each, and SPACE at the fence again once nobody is
+    // speaking, until the question, the card or the jump.
+    const settled = async () =>
+      (await page.evaluate(jumping)) || (await active('hub')) || (await base(`Boolean(b.boxQuestion)`));
+    for (let guard = 0; guard < 40 && !(await settled()); guard += 1) {
+      if (await boxUp()) {
+        await mash('The rail');
+        continue;
+      }
+      await wait(400);
+      if (!(await settled()) && !(await boxUp())) {
+        await tap('Space');
+      }
+    }
     if (await base(`Boolean(b.boxQuestion)`)) {
       // A first raid asks once in the box, with the cursor on JUMP IN, and goes
       // straight over with no card (`hub/firstRaid.ts`): somebody not reading presses on.

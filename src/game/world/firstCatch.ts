@@ -1,4 +1,3 @@
-import { pokemonCargoCells } from '../pokemon/pokemonCargo';
 import type { GridPosition } from '../movement/gridMovement';
 import type { WorldEntity } from './npcs';
 
@@ -72,19 +71,15 @@ export const FIRST_CATCH_HUNTER_STEPS = 6;
 /**
  * Said on the way back from the fight that caught it: the pack, the Potion when
  * somebody is hurt (before anything else, because the hunter is next), then the
- * risk and the choice.
+ * risk and the choice. It once said how many of the pack's squares the catch
+ * took ("It takes 4 of the 18 squares"), to somebody who had never opened the
+ * pack (the captain's first-hour words pass, 1 Dec 2026); the pack shows that
+ * when it is opened.
  */
-export function firstCatchCaughtLines(
-  name: string,
-  exitLabel: string | undefined,
-  packSquares: number | undefined,
-  heal: string | null = null,
-): readonly string[] {
-  const squares = pokemonCargoCells(FIRST_CATCH_SPECIES);
+export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, heal: string | null = null): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  const room = packSquares ? `It takes ${squares} of the ${packSquares} squares.` : `It takes ${squares} squares.`;
   return [
-    `OAK: Got it! ${name.toUpperCase()} is in your pack. ${room} Get out of the vale and it's yours.`,
+    `OAK: Got it! ${name.toUpperCase()} is in your pack. Get out of the vale and it's yours.`,
     ...(heal ? [heal] : []),
     `Faint before you're out, and it's lost. And a hunter will have heard that fight...`,
     `The quickest way out is ${exit}. Or go on for the money, with a hunter about. Your call!`,

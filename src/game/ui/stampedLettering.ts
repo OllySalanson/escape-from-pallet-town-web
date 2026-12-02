@@ -101,23 +101,15 @@ export interface StampedWordStyle {
 }
 
 /**
- * A whole stamped word as a texture, under `key`: an edge round everything,
- * the rim inside it, the depth below, and the banded fill. Hands back its
- * size; made again if the key is already taken, so a name can change.
+ * A stamped word on a canvas of its own: an edge round everything, the rim
+ * inside it, the depth below, and the banded fill.
  */
-export function stampedWord(
-  scene: Phaser.Scene,
-  key: string,
-  text: string,
-  style: StampedWordStyle,
-): { readonly width: number; readonly height: number } {
+function stampedWordCanvas(scene: Phaser.Scene, text: string, style: StampedWordStyle): HTMLCanvasElement {
   const word = letteringMask(scene, text, style.fontSize);
   const pad = 3;
-  const width = word.width + pad * 2;
-  const height = word.height + style.depthPx + pad * 2;
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = word.width + pad * 2;
+  canvas.height = word.height + style.depthPx + pad * 2;
   const context = canvas.getContext('2d')!;
   stampMask(context, word, style.edge, pad, pad, 2, style.depthPx);
   stampMask(context, word, style.depth, pad, pad, 1, style.depthPx - 1);
@@ -135,9 +127,130 @@ export function stampedWord(
   fillContext.globalCompositeOperation = 'destination-in';
   fillContext.drawImage(word, 0, 0);
   context.drawImage(fill, pad, pad);
+  return canvas;
+}
+
+function addCanvasTexture(scene: Phaser.Scene, key: string, canvas: HTMLCanvasElement): { readonly width: number; readonly height: number } {
   if (scene.textures.exists(key)) {
     scene.textures.remove(key);
   }
   scene.textures.addCanvas(key, canvas);
-  return { width, height };
+  return { width: canvas.width, height: canvas.height };
+}
+
+/**
+ * A whole stamped word as a texture, under `key`: an edge round everything,
+ * the rim inside it, the depth below, and the banded fill. Hands back its
+ * size; made again if the key is already taken, so a name can change.
+ */
+export function stampedWord(
+  scene: Phaser.Scene,
+  key: string,
+  text: string,
+  style: StampedWordStyle,
+): { readonly width: number; readonly height: number } {
+  return addCanvasTexture(scene, key, stampedWordCanvas(scene, text, style));
+}
+
+/** One picture in a stamped row: a frame of a loaded texture, drawn a whole number of times over, and the count stamped after it. */
+export interface StampedPicture {
+  readonly texture: string;
+  readonly frame?: string | number;
+  /** How many times over it is drawn: always whole, so its pixels stay square. */
+  readonly scale: number;
+  /** Stamped in the row's lettering after it ("×3"), when there is more than one. */
+  readonly count?: string;
+}
+
+/** A texture frame drawn `scale` times over and cropped to its ink, so its edge is drawn round what is there. */
+function pictureCanvas(scene: Phaser.Scene, picture: StampedPicture): HTMLCanvasElement {
+  const frame = scene.textures.getFrame(picture.texture, picture.frame);
+  const drawn = document.createElement('canvas');
+  drawn.width = frame.cutWidth * picture.scale;
+  drawn.height = frame.cutHeight * picture.scale;
+  const context = drawn.getContext('2d', { willReadFrequently: true })!;
+  context.imageSmoothingEnabled = false;
+  context.drawImage(
+    frame.source.image as CanvasImageSource,
+    frame.cutX,
+    frame.cutY,
+    frame.cutWidth,
+    frame.cutHeight,
+    0,
+    0,
+    drawn.width,
+    drawn.height,
+  );
+  const data = context.getImageData(0, 0, drawn.width, drawn.height).data;
+  let top = drawn.height;
+  let bottom = -1;
+  let left = drawn.width;
+  let right = -1;
+  for (let y = 0; y < drawn.height; y += 1) {
+    for (let x = 0; x < drawn.width; x += 1) {
+      if (data[(y * drawn.width + x) * 4 + 3] >= 128) {
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+      }
+    }
+  }
+  const cropped = document.createElement('canvas');
+  cropped.width = Math.max(1, right - left + 1);
+  cropped.height = Math.max(1, bottom - top + 1);
+  cropped.getContext('2d')!.drawImage(drawn, -left, -top);
+  return cropped;
+}
+
+/** Between two things in a stamped row, and between a picture and its count. */
+const ROW_GAP = 6;
+const COUNT_GAP = 3;
+
+/**
+ * A row of pictures as one stamped texture, under `key`: each picture with
+ * the lettering's dark edge round it and its depth under it, so it stands off
+ * whatever is behind it as the words do, and its count stamped after it in
+ * the row's lettering. Everything stands on one line, its feet level. Hands
+ * back its size; made again if the key is already taken.
+ */
+export function stampedPictures(
+  scene: Phaser.Scene,
+  key: string,
+  pictures: readonly StampedPicture[],
+  style: StampedWordStyle,
+  /** Stamped at the row's end, in its lettering: how many things were left off ("+2"). */
+  tail?: string,
+): { readonly width: number; readonly height: number } {
+  const pad = 3;
+  const parts: { readonly canvas: HTMLCanvasElement; readonly gapBefore: number }[] = [];
+  pictures.forEach((picture, index) => {
+    const art = pictureCanvas(scene, picture);
+    const stamped = document.createElement('canvas');
+    stamped.width = art.width + pad * 2;
+    stamped.height = art.height + style.depthPx + pad * 2;
+    const context = stamped.getContext('2d')!;
+    stampMask(context, art, style.edge, pad, pad, 2, style.depthPx);
+    context.drawImage(art, pad, pad);
+    parts.push({ canvas: stamped, gapBefore: index === 0 ? 0 : ROW_GAP });
+    if (picture.count) {
+      parts.push({ canvas: stampedWordCanvas(scene, picture.count, style), gapBefore: COUNT_GAP - pad * 2 });
+    }
+  });
+  if (tail) {
+    parts.push({ canvas: stampedWordCanvas(scene, tail, style), gapBefore: ROW_GAP });
+  }
+  const height = Math.max(1, ...parts.map(({ canvas }) => canvas.height));
+  const width = Math.max(1, parts.reduce((total, { canvas, gapBefore }) => total + gapBefore + canvas.width, 0));
+  const row = document.createElement('canvas');
+  row.width = width;
+  row.height = height;
+  const context = row.getContext('2d')!;
+  let x = 0;
+  for (const { canvas, gapBefore } of parts) {
+    x += gapBefore;
+    context.drawImage(canvas, x, height - canvas.height);
+    x += canvas.width;
+  }
+  return addCanvasTexture(scene, key, row);
 }
