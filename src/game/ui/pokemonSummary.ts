@@ -98,7 +98,7 @@ export function experienceBarFill(progress: ExperienceProgress): number {
 export interface MoveSummary {
   readonly name: string;
   readonly type: string;
-  /** Type, category and the numbers, on one line. */
+  /** Type and the numbers, on one line, in FireRed's words: no PHYSICAL or SPECIAL. */
   readonly detail: string;
   /** What the move does, in the words authored on the move itself. */
   readonly description: string;
@@ -125,7 +125,7 @@ export function moveSummary(move: {
   return {
     name: base.name,
     type: base.type,
-    detail: `${base.type.toUpperCase()} · ${base.category.toUpperCase()} · ${power} · ACC ${base.accuracy} · PP ${move.pp}/${base.pp}`,
+    detail: `${base.type.toUpperCase()} · ${power} · ACCURACY ${base.accuracy} · PP ${move.pp}/${base.pp}`,
     description: base.description || 'No description on record.',
     pp: move.pp,
     maxPp: base.pp,

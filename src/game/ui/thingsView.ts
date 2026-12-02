@@ -390,7 +390,7 @@ function packCard(view: ThingsScreen): string {
   });
   return `<section class="px-window px-tone-risk things-pack"><header class="px-heading"><span class="things-pack-name">${escapeAttribute(
     view.pack.name,
-  )}<b class="things-count" aria-label="${view.pack.used} of ${view.pack.total} squares">${view.pack.used}/${view.pack.total}</b></span><small>Lost on a wipe</small></header><div class="things-pack-body">${grid}</div></section>`;
+  )}<b class="things-count" aria-label="${view.pack.used} of ${view.pack.total} squares">${view.pack.used}/${view.pack.total}</b></span><small>At risk</small></header><div class="things-pack-body">${grid}</div></section>`;
 }
 
 function lockerCard(view: ThingsScreen): string {
@@ -406,7 +406,7 @@ function lockerCard(view: ThingsScreen): string {
   return `<section class="px-window px-tone-secure things-locker"><header class="px-heading"><span class="things-lock-name">${iconMarkup(
     'padlock',
     '',
-  )}Locker</span><small class="things-kept-note">Kept</small></header><div class="things-locker-body">${grid}<p class="things-kept"><b class="things-count" aria-label="${view.locker.used} of ${
+  )}Locker</span><small class="things-kept-note">Safe</small></header><div class="things-locker-body">${grid}<p class="things-kept"><b class="things-count" aria-label="${view.locker.used} of ${
     view.locker.total
   } squares">${view.locker.used}/${view.locker.total}</b></p>${
     view.findRoom ? '<button type="button" class="px-window px-button things-find-open" data-find-open tabindex="-1">Room for a find</button>' : ''

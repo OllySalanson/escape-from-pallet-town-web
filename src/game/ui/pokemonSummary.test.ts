@@ -76,7 +76,7 @@ describe('move summary', () => {
   it('says the type, the category, the numbers and what the move is for', () => {
     const summary = moveSummary({ base: EMBER, pp: 21 });
 
-    expect(summary.detail).toBe('FIRE · SPECIAL · POWER 40 · ACC 100 · PP 21/25');
+    expect(summary.detail).toBe('FIRE · POWER 40 · ACCURACY 100 · PP 21/25');
     expect(summary.description).toBe(EMBER.description);
   });
 
@@ -84,7 +84,7 @@ describe('move summary', () => {
   it('names a status move as doing no damage rather than printing a zero', () => {
     const summary = moveSummary({ base: GROWL, pp: 30 });
 
-    expect(summary.detail).toBe('NORMAL · STATUS · NO DAMAGE · ACC 100 · PP 30/30');
+    expect(summary.detail).toBe('NORMAL · NO DAMAGE · ACCURACY 100 · PP 30/30');
     expect(summary.description).toBe(GROWL.description);
   });
 

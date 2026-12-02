@@ -162,10 +162,10 @@ describe('the screen', () => {
     expect(html).toContain('data-grid="locker"');
     expect(html).toMatch(/things-stash.*things-chest.*Chest<\/span><small>Safe/);
     expect(html).toMatch(/things-team.*Next raid/);
-    expect(html).toMatch(/px-tone-risk things-pack.*Raid pack.*Lost on a wipe/);
+    expect(html).toMatch(/px-tone-risk things-pack.*Raid pack.*At risk/);
     // The locker says KEPT in its heading, as the chest says SAFE, and its count alone under its squares
     // (the cynic's rows 3 and 18: KEPT ON A / WIPE under them broke, and at 3x stood its button out of the card).
-    expect(html).toContain('Locker</span><small class="things-kept-note">Kept</small></header>');
+    expect(html).toContain('Locker</span><small class="things-kept-note">Safe</small></header>');
     expect(html).not.toContain('Kept on a wipe');
     expect(html).toContain('>2/18</b>');
     expect(html).not.toMatch(/data-drop|Drop one/);

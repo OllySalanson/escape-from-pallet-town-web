@@ -161,7 +161,7 @@ try {
   await press('KeyQ');
   await wait(200);
   if (await page.evaluate(`Boolean(document.querySelector('#screens .things-menu [data-drop]'))`)) fail('something can be dropped');
-  if (!(await page.evaluate(`document.querySelector('#screens .things-menu .things-pack')?.textContent.includes('Lost on a wipe')`))) {
+  if (!(await page.evaluate(`document.querySelector('#screens .things-menu .things-pack')?.textContent.includes('At risk')`))) {
     fail('the next raid pack is not shown');
   }
   if (!(await page.evaluate(`document.querySelector('#screens .things-menu .things-team')?.textContent.includes('Next raid')`))) {

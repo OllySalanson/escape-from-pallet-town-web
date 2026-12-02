@@ -44,8 +44,11 @@ export interface MoveChooserView {
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// FireRed's own words, POWER and ACCURACY, and no PHYSICAL or SPECIAL, which
+// FireRed never shows (in generation III the type decides it): POW, ACC and the
+// category were a spec sheet's (the first-hour words pass, 2 Dec 2026).
 export const moveFacts = (move: MoveBase, pp?: number): string =>
-  `${move.category === 'Status' || move.power === 0 ? 'POW -' : `POW ${move.power}`} · ACC ${move.accuracy} · PP ${pp ?? move.pp}/${move.pp}`;
+  `${move.category === 'Status' || move.power === 0 ? 'NO DAMAGE' : `POWER ${move.power}`} · ACCURACY ${move.accuracy} · PP ${pp ?? move.pp}/${move.pp}`;
 
 /**
  * One move as a card: its name and type on the first line, what kind of move
@@ -54,7 +57,7 @@ export const moveFacts = (move: MoveBase, pp?: number): string =>
  * same terms, side by side, rather than as a line of numbers each.
  */
 const moveCard = (move: MoveBase, facts: string, attributes: string, tag = '', marked = false): string =>
-  `<button class="px-row move-card${marked ? ' is-forgetting' : ''}" ${attributes}><span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(move.name.toUpperCase())}</strong>${pixelTypeBadge(move.type)}${tag}</span><small>${move.category.toUpperCase()} · ${facts}</small>${
+  `<button class="px-row move-card${marked ? ' is-forgetting' : ''}" ${attributes}><span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(move.name.toUpperCase())}</strong>${pixelTypeBadge(move.type)}${tag}</span><small>${facts}</small>${
     move.description ? `<small class="px-wrap move-card-words">${escapeHtml(move.description)}</small>` : ''
   }</span></button>`;
 
