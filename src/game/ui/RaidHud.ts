@@ -73,7 +73,7 @@ const WEATHER_STYLE: ChipStyle = { fill: 0xa9c3d6, ink: 0x14232e };
  * the eye on the road. The tail and ticks are the soft ink, and a switch
  * lights the rim for a moment (`CompassView.flash`).
  */
-const COMPASS_INKS: Readonly<Record<CompassMode, Readonly<Record<CompassInk, number>>>> = {
+export const COMPASS_INKS: Readonly<Record<CompassMode, Readonly<Record<CompassInk, number>>>> = {
   job: { line: WINDOW_BORDER, rim: 0xe8b43c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb47a0c, tail: 0x9a9094, pin: WINDOW_BORDER },
   out: { line: WINDOW_BORDER, rim: 0x6ccf7f, face: WINDOW_PAPER, tick: 0x9a9094, head: 0x1f8a3c, tail: 0x9a9094, pin: WINDOW_BORDER },
 };

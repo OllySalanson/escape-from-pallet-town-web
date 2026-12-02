@@ -7,6 +7,7 @@ import { generateRunPlan, RUN_INSERTIONS, type RunInsertionId, requireInsertion 
 import { FIRST_CONTRACT, getContract } from './contracts';
 import { objectivesForContract } from './RunObjectives';
 import { buildObjectiveGuide, NO_MAST_LINE } from './ObjectiveGuide';
+import { compassPoint } from '../world/raidCompass';
 import { ERRANDS, errandLoot } from '../hub/errands';
 import { EXTRACTION_POINTS } from '../world/extractionPoints';
 import { WORLD_POIS, poisForMap } from '../world/pois';
@@ -1049,5 +1050,63 @@ describe("Oak's warning of GIOVANNI", () => {
     expect(warned.radio[2]).toBe(line);
     expect(warned.hints).toContain(line);
     expect(buildObjectiveGuide(session, context).radio.join(' ')).not.toContain('GIOVANNI');
+  });
+});
+
+/**
+ * The field notes as cards: ten numbered sentences was a wall a new player read
+ * past (fresh-player playtest, 2 Dec 2026). One card a thing, with a picture,
+ * its name, the compass's point towards it and the steps; Oak's words under it.
+ */
+describe('the field notes, as cards', () => {
+  const here = { currentMapId: 'floodplain-relay' as WorldMapId, currentPosition: { x: 10, y: 10 }, activatedPoiIds: new Set<string>() };
+  const southGate = EXTRACTION_POINTS.find((point) => point.mapId === 'floodplain-relay' && point.label === 'SOUTH GATE')!;
+
+  it('leads with the job and then the way out, gold to the one and green to the other, saying between them all the list says', () => {
+    const guide = buildObjectiveGuide(createFirstContractSession(), {
+      ...here,
+      nearestOpenExit: { label: southGate.label, position: southGate.position },
+      stepsTo: () => 40,
+    });
+    const [job, exit] = guide.notes;
+    expect(job).toMatchObject({ icon: 'field-kit', name: FIRST_CONTRACT.name.toUpperCase(), way: { steps: 40 } });
+    expect(job.out).toBeUndefined();
+    expect(exit).toMatchObject({ icon: 'extraction-open', name: 'SOUTH GATE', out: true, way: { steps: 40 } });
+    expect(typeof exit.way?.point).toBe('number');
+    // Nothing is lost: every sentence of the list is under one card or another.
+    expect(guide.notes.flatMap((note) => note.says).sort()).toEqual([...guide.hints].sort());
+  });
+
+  it('draws the hunter as who they are, pointing at them only once they are anywhere near', () => {
+    const far = buildObjectiveGuide(createFirstContractSession(), {
+      ...here,
+      hunter: ['No hunter is on your trail.'],
+      hunterWho: { name: 'BLUE', design: 'blue' },
+      mast: false,
+    });
+    const blue = far.notes.find((note) => note.name === 'BLUE')!;
+    expect(blue).toMatchObject({ figure: 'blue', says: ['No hunter is on your trail.', NO_MAST_LINE] });
+    expect(blue.way).toBeUndefined();
+
+    const near = buildObjectiveGuide(createFirstContractSession(), {
+      ...here,
+      hunter: ['BLUE is closing in, to the north, 4 steps away!'],
+      hunterWho: { name: 'BLUE', design: 'blue', position: { x: 10, y: 6 } },
+      mast: true,
+    });
+    expect(near.notes.find((note) => note.name === 'BLUE')?.way?.point).toBe(compassPoint({ x: 10, y: 10 }, { x: 10, y: 6 }));
+  });
+
+  it('has no card for a hunter there is not', () => {
+    const guide = buildObjectiveGuide(createFirstContractSession(), { ...here, hunter: [], hunterWho: { name: 'BLUE', design: 'blue' } });
+    expect(guide.notes.some((note) => note.name === 'BLUE')).toBe(false);
+  });
+
+  it('draws the next gym as its leader, by its building', () => {
+    const guide = buildObjectiveGuide(createFirstContractSession(), {
+      ...here,
+      nextGym: { building: 'Cerulean Gym', standsIn: 'GULL STRAND', leader: 'Misty', design: 'misty', inside: { x: 10, y: 60 } },
+    });
+    expect(guide.notes.at(-1)).toMatchObject({ figure: 'misty', name: 'CERULEAN GYM', way: { point: compassPoint({ x: 10, y: 10 }, { x: 10, y: 60 }) } });
   });
 });
