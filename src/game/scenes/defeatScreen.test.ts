@@ -759,9 +759,9 @@ describe('the stage a raid that got out opens on, standing in the place', () => 
   it('stands the line-up on a band of its own, so nothing of the place stands among the team (the fresh-player playtest, 2 Dec 2026)', () => {
     const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
     const band = /\.moment-stage\.is-in-place \.moment-scene::before \{([^}]*)\}/.exec(css)?.[1] ?? '';
-    // Behind everything on the stage, across the whole of it, and darker than the stage's own dimming.
+    // Behind everything on the stage, past both its edges (the stage clips it), and darker than the stage's own dimming.
     expect(band).toContain('z-index: -2;');
-    expect(band).toMatch(/left: -100vw;\s*right: -100vw;/);
+    expect(band).toMatch(/left: calc\(var\(--u\) \* -400\);\s*right: calc\(var\(--u\) \* -400\);/);
     const stage = /\.moment-stage\.is-in-place \{\s*background: rgb\(18 16 17 \/ (\d+)%\);/.exec(css);
     const core = /--band: rgb\(18 16 17 \/ (\d+)%\);/.exec(band);
     expect(Number(core?.[1])).toBeGreaterThan(Number(stage?.[1]));

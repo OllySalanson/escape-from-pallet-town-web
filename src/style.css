@@ -4468,8 +4468,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   z-index: -2;
   top: calc(var(--u) * -10);
   bottom: calc(var(--u) * -8);
-  left: -100vw;
-  right: -100vw;
+  left: calc(var(--u) * -400);
+  right: calc(var(--u) * -400);
   pointer-events: none;
   background:
     linear-gradient(var(--band-edge), var(--band-edge)) 0 0 / 100% calc(var(--u) * 2) no-repeat,
