@@ -178,6 +178,11 @@ export interface LatticeTiles {
   readonly baseEdge: readonly [number, number];
   /** A tile of the material that no whole tree covers: a bush, rather than half a tree. */
   readonly stray: number;
+  /**
+   * What grows where a tree is missing from the middle of a wood: a bush, a bed
+   * of flowers (`woodGlades` in `lattice.ts`). Without it a wood has no glades.
+   */
+  readonly glade?: readonly number[];
 }
 
 export interface PropCell {

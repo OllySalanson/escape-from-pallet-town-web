@@ -6,7 +6,7 @@ import {
   type ShoreTiles,
   type TilesetCatalogue,
 } from './tileset/catalogue';
-import { latticeTile, latticeTip } from './tileset/lattice';
+import { gladeTile, latticeTile, latticeTip, woodGlades } from './tileset/lattice';
 import { MATERIALS, type Material } from './tileset/materials';
 import type { MapSketch } from './mapGrid';
 import type { Rect } from './interiors';
@@ -169,10 +169,22 @@ export function shoreTile(
   return NONE;
 }
 
+/** How a map is drawn beyond what its sketch says. */
+export interface BuildOptions {
+  /**
+   * Whether a wood has its glades (`woodGlades`), as the game draws it. The map
+   * maker's canvas leaves them out: it redraws a few tiles at a time from a
+   * crop of the map (`maker/layerPatch.ts`), and a glade is chosen for a whole
+   * block of the wood, so no crop could know it.
+   */
+  readonly glades?: boolean;
+}
+
 export function buildMapLayers(
   sketch: MapSketch,
   catalogue: TilesetCatalogue,
   roofs: readonly RoofPatch[] = [],
+  options: BuildOptions = {},
 ): MapLayers {
   const { width, height } = sketch;
   const surface = Array.from({ length: height }, (_row, y) =>
@@ -200,7 +212,20 @@ export function buildMapLayers(
   const wood = (Object.keys(catalogue.materials) as Material[]).find(
     (candidate) => catalogue.materials[candidate].lattice !== undefined,
   );
-  const isWood = (x: number, y: number): boolean => surface[y]?.[x] === wood && !planted[y]?.[x];
+  const isStanding = (x: number, y: number): boolean => surface[y]?.[x] === wood && !planted[y]?.[x];
+  // Here and there a tree is missing from the middle of a wood (`woodGlades`):
+  // drawn as a glade, solid as the wood it is in.
+  const lattice = wood === undefined ? undefined : catalogue.materials[wood].lattice;
+  const glades =
+    lattice?.glade === undefined || options.glades === false
+      ? new Set<string>()
+      : woodGlades(
+          (x, y) => x < 0 || y < 0 || x >= width || y >= height || isStanding(x, y),
+          width,
+          height,
+        );
+  const inGlade = (x: number, y: number): boolean => glades.has(`${Math.floor(x / 2)},${Math.floor(y / 2)}`);
+  const isWood = (x: number, y: number): boolean => isStanding(x, y) && !inGlade(x, y);
 
   // A range of rock is a heap of whole mounds, worked out once for the map.
   const heaps = new Map<Material, MoundHeap>();
@@ -266,6 +291,10 @@ export function buildMapLayers(
       if (material === wood && planted[y][x]) {
         continue;
       }
+      if (material === wood && lattice !== undefined && inGlade(x, y)) {
+        overlay.tiles[y][x] = gladeTile(lattice, x, y);
+        continue;
+      }
       const heap = heaps.get(material);
       if (heap !== undefined) {
         overlay.tiles[y][x] = heap.front[y][x];
@@ -294,7 +323,7 @@ export function buildMapLayers(
     }
   }
 
-  drawTips(catalogue, surface, canopy, isWood);
+  drawTips(catalogue, surface, canopy, isWood, inGlade);
   applyShoreline(sketch, catalogue, surface, ground);
   plantProps(sketch, catalogue, detail, canopy, collision, tallGrass, crowned);
   drawBrims(sketch, catalogue, brim, brimDepth);
@@ -565,6 +594,7 @@ function drawTips(
   surface: Material[][],
   canopy: TileLayer,
   isWood: (x: number, y: number) => boolean,
+  inGlade: (x: number, y: number) => boolean,
 ): void {
   const wood = (Object.keys(catalogue.materials) as Material[]).find(
     (material) => catalogue.materials[material].lattice !== undefined,
@@ -581,7 +611,8 @@ function drawTips(
     for (let x = 0; x < width; x += 1) {
       // A tree off the map is imagined for the wood's edges, never drawn: its
       // tip on the map's last row would be a point of a tree nobody can see.
-      if (surface[y][x] === wood || y + 1 >= height) continue;
+      // A glade is wood with its tree gone, so the tree below hangs its tip in.
+      if ((surface[y][x] === wood && !inGlade(x, y)) || y + 1 >= height) continue;
       const tip = latticeTip(lattice, isTree, x, y);
       if (tip >= 0) {
         canopy.tiles[y][x] = tip;

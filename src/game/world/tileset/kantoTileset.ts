@@ -245,6 +245,7 @@ export const KANTO_TILESET: TilesetCatalogue<KantoPropName> = {
         base: [piece('tree.baseWest'), piece('tree.baseEast')],
         baseEdge: [piece('tree.baseEdgeWest'), piece('tree.baseEdgeEast')],
         stray: shrub,
+        glade: [shrub, piece('flowers')],
       },
     },
     // FireRed's hedge is a clipped strip one tile deep with a rounded end each
