@@ -65,8 +65,8 @@ fails turf meeting the beach in a straight line longer than twelve tiles.
 The worn ground ran under the whole shrine row and into the road to the caves, so
 the offerings stood in a row on what read as a path. The shrine and its ring now
 stand back on the grass. The worn ground is a forecourt in front of them, where the
-keeper stands and the spur comes in. (The black triangle is the strange stone, a
-separate finding.)
+keeper stands and the spur comes in. (The black triangle is the strange stone: these pictures were
+taken before #1131 painted it as standing stones.)
 
 ## How these were made
 
