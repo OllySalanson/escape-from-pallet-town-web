@@ -3,7 +3,7 @@ import type { PackItemId } from '../items/items';
 import { isPackId } from '../items/packs';
 import { readLook, type DressedLook } from '../look/look';
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { isPartnerSpecies, type PartnerSpeciesId } from '../base/partner';
+import { isPartnerSpecies, type FollowerSpeciesId } from '../base/partner';
 import { isDojoClassId, type DojoClassId } from '../arena/dojoRecord';
 import { isHarbourPhraseId, type HarbourPhraseId } from './harbourPhrases';
 
@@ -104,7 +104,14 @@ export interface HarbourMove<P extends string = HarbourPlace> {
   readonly place: P;
   readonly path: readonly GridPosition[];
   readonly facing: Direction;
-  readonly partner?: PartnerSpeciesId;
+  /**
+   * The kind at their heel. THE HARBOUR only ever walks a starter's line
+   * (`readHarbourMove` believes no other); a raid room walks the party's lead,
+   * any of Kanto's 151 (`raidRoom/raidProtocol.ts`).
+   */
+  readonly partner?: FollowerSpeciesId;
+  /** Whether that partner is shiny, which only a raid room says. */
+  readonly partnerShiny?: boolean;
   /** What they wear (`../look/look`), if it is not the classic look. */
   readonly look?: DressedLook;
   /** The pack on their back (`../look/wornPack`), if they have one. */

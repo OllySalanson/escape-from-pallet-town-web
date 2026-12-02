@@ -65,7 +65,8 @@ export async function twoInARoom(browser, url, out) {
     );
     await sleep(300);
   };
-  const until = async (tab, what, test, timeoutMs = 10_000) => {
+  // As long as `waitFor` waits (`EPTW_WAIT_MS`): a loaded machine pauses a browser ten seconds at a time.
+  const until = async (tab, what, test, timeoutMs = Number(process.env.EPTW_WAIT_MS) || 10_000) => {
     const started = Date.now();
     for (;;) {
       const now = await tab.evaluate(raid);

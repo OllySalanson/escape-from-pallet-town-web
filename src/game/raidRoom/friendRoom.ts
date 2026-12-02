@@ -1,6 +1,7 @@
 import type { HonourId } from '../look/gymHonours';
 import { activeSaveSlot, isPlaytestRun } from '../dev/playtestMode';
 import type { PackItemId } from '../items/items';
+import type { FollowerSpeciesId } from '../base/partner';
 import type { DressedLook } from '../look/look';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { HarbourLink, type HarbourWire, type NamedFigure } from '../harbour/harbourLink';
@@ -76,6 +77,12 @@ export interface FriendNews {
   readonly at: number;
 }
 
+/** The Pokemon walking at a player's heel on a raid: its kind, and whether it is shiny. */
+export interface RoomPartner {
+  readonly species: FollowerSpeciesId;
+  readonly shiny: boolean;
+}
+
 /** Another player in the room as the raid sees them: their name and where they are. */
 export interface FriendHere {
   readonly id: string;
@@ -91,6 +98,8 @@ export class FriendRoom {
   private look: DressedLook | null = null;
   private pack: PackItemId | null = null;
   private honours: readonly HonourId[] = [];
+  /** Who walks at this player's heel on the raid (`world/raidFollower.ts`), for the room to see it follow them. */
+  private partner: RoomPartner | null = null;
   private known = new Map<string, string>();
   private lastNews: FriendNews | null = null;
   private now = 0;
@@ -185,9 +194,21 @@ export class FriendRoom {
     void this.service.leave(held.code);
   }
 
-  /** The player is getting ready at base. */
+  /** The player is getting ready at base, where nobody walks at their heel. */
   public atLab(): void {
+    this.partner = null;
     this.stand('lab', { x: 0, y: 0 }, 'down');
+  }
+
+  /**
+   * Who walks at this player's heel now - the raid's follower, shiny or not -
+   * or nobody, once the last of the party has fainted. Said with every step
+   * from now on, and at once to the room when it changes, so a friend sees a
+   * lead that faints gone from behind its player and the next one come out.
+   */
+  public carry(partner: RoomPartner | null): void {
+    this.partner = partner;
+    this.link?.carry(partner?.species ?? null, partner?.shiny ?? false);
   }
 
   /**
@@ -545,6 +566,9 @@ export class FriendRoom {
         }
       });
     }
+    // Who follows is settled before the move into the new place is said, so
+    // that move never carries a Pokemon left behind in the last one.
+    this.link.carry(this.partner?.species ?? null, this.partner?.shiny ?? false);
     this.link.enter(held.me, place, tile, facing);
     this.link.wear(this.look, this.pack, this.honours);
   }

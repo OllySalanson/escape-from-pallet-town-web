@@ -7,7 +7,7 @@ import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
 import { FIGURE_BAND, atRow } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
 import { HEEL_BEHIND, HarbourFigures, OTHER_PLAYERS_BEHIND, clearOfHeel, clearOfSelf, clearOfStanding, heelOf, plateCrossesSelf, spreadPlates, stackPlates, withinPlace } from './harbourFigures';
-import { PARTNER_FEET_PIXEL_Y, partnerFrame, partnerTextureKey } from './partner';
+import { PARTNER_FEET_PIXEL_Y, followerTextureKey, partnerFrame, partnerTextureKey } from './partner';
 import { BUBBLE_HEIGHT, BUBBLE_WIDTH, PARTNER_SPRITE_Y_OFFSET, PartnerFigure, type PartnerHost } from './partnerFigure';
 
 /**
@@ -420,6 +420,42 @@ describe('another player\'s partner, walking at their heel', () => {
     others.update([{ ...at, partner: 'charmeleon' }]);
     const partners = amy.filter((sprite) => sprite.key.startsWith('partner-'));
     expect(partners.map((sprite) => sprite.key)).toEqual([partnerTextureKey('charmander'), partnerTextureKey('charmeleon')]);
+  });
+
+  it("walks a raid friend's shiny in its own colours once its sheet arrives, asking for it once", () => {
+    const loaded = new Set<string>();
+    const asked: string[] = [];
+    let started = 0;
+    const sprites: { key: string; drawn: Drawn & { setTexture(key: string): Drawn } }[] = [];
+    const scene = {
+      add: {
+        sprite: (_x: number, _y: number, key: string) => {
+          const entry = { key, drawn: Object.assign(new Drawn(), { setTexture: (next: string) => ((entry.key = next), entry.drawn) }) };
+          sprites.push(entry);
+          return entry.drawn;
+        },
+        graphics: () => new Drawn(),
+        text: (_x: number, _y: number, text: string) => new Drawn().setText(text),
+      },
+      textures: { exists: (key: string) => loaded.has(key) },
+      load: { spritesheet: (key: string) => asked.push(key), start: () => (started += 1) },
+    } as unknown as Phaser.Scene;
+    const others = new HarbourFigures(scene);
+    const at = { ...still, tile: { x: 10, y: 10 }, behind: { x: 10, y: 9 }, name: 'ZELNORM', partner: 'gengar' as const, partnerShiny: true };
+    others.update([at]);
+    others.update([at]);
+    const heel = sprites.find((sprite) => sprite.key.startsWith('partner-'))!;
+    expect(heel.key).toBe(followerTextureKey('gengar'));
+    expect(asked).toEqual([followerTextureKey('gengar', true)]);
+    expect(started).toBe(1);
+    loaded.add(followerTextureKey('gengar', true));
+    others.update([at]);
+    expect(heel.key).toBe(followerTextureKey('gengar', true));
+    expect(heel.drawn.visible).toBe(true);
+    // No longer shiny - a different lead of the same kind - is a different Pokemon at her heel.
+    others.update([{ ...at, partnerShiny: false }]);
+    expect(heel.drawn.gone).toBe(true);
+    expect(sprites.at(-1)!.key).toBe(followerTextureKey('gengar'));
   });
 
   it('tells the scene where it stands, as company a caption may go over', () => {

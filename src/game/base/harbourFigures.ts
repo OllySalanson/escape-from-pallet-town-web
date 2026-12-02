@@ -13,15 +13,18 @@ import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { CAPTION_BAND, FIGURE_BAND, atRow } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
 import { FOLLOWER_ART } from './generated/followerArt';
+import { publicAssetUrl } from '../publicAssetUrl';
 import {
   PARTNER_FEET_PIXEL_Y,
+  PARTNER_FRAME,
   arrivalPlace,
   directionBetween,
+  followerAssetPath,
+  followerTextureKey,
   partnerFrame,
   partnerPose,
-  partnerTextureKey,
   sameTile,
-  type PartnerSpeciesId,
+  type FollowerSpeciesId,
 } from './partner';
 import {
   BUBBLE_HEIGHT,
@@ -122,7 +125,10 @@ const HEAD_MARK_CLEARANCE = 8;
 export type PlateFigure = NamedFigure<string> & { readonly speaking?: boolean; readonly fade?: number };
 
 interface Heel {
-  readonly species: PartnerSpeciesId;
+  readonly species: FollowerSpeciesId;
+  readonly shiny: boolean;
+  /** The sheet it is drawn from now: its ordinary colours until a shiny one's own arrive. */
+  texture: string;
   readonly sprite: Phaser.GameObjects.Sprite;
   /** Where it stands while its player does, and the tile of theirs that was worked out for. */
   rest: GridPosition | null;
@@ -164,6 +170,8 @@ export class HarbourFigures {
   private readonly plateDepth: (row: number) => number;
   private readonly canStand: ((tile: GridPosition) => boolean) | null;
   private readonly placeWidth: (() => number) | null;
+  /** The shiny walking sheets asked for, each once: a sheet that never arrives is walked in ordinary colours. */
+  private readonly sheetsAsked = new Set<string>();
 
   /**
    * @param plateDepth Where a name plate is drawn for a figure on this row:
@@ -454,24 +462,38 @@ export class HarbourFigures {
     drawn.wave.setPosition(Math.round(x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2), Math.round(over - BUBBLE_HEIGHT));
   }
 
+  /** Whether each figure's partner is on screen this frame, by figure id, for a playtest to read. */
+  public heelsShown(): ReadonlyMap<string, boolean> {
+    return new Map([...this.drawn].map(([id, { heel }]) => [id, heel?.sprite.visible === true]));
+  }
+
   /** The partner at a figure's heel, stood up, moved on, swapped or taken down as the figure says. */
   private drawHeel(drawn: Drawn, figure: PlateFigure): void {
-    if (drawn.heel && drawn.heel.species !== figure.partner) {
+    const shiny = figure.partnerShiny === true;
+    if (drawn.heel && (drawn.heel.species !== figure.partner || drawn.heel.shiny !== shiny)) {
       drawn.heel.sprite.destroy();
       drawn.heel = null;
     }
     if (!figure.partner) {
       return;
     }
+    const texture = this.heelTexture(figure.partner, shiny);
     const heel =
       drawn.heel ??
       (drawn.heel = {
         species: figure.partner,
-        sprite: this.scene.add.sprite(0, 0, partnerTextureKey(figure.partner), 0).setOrigin(0, 0),
+        shiny,
+        texture,
+        sprite: this.scene.add.sprite(0, 0, texture, 0).setOrigin(0, 0),
         rest: null,
         restFor: null,
         walkPose: 0,
       });
+    if (heel.texture !== texture) {
+      // Its shiny sheet has arrived since it came out in ordinary colours.
+      heel.texture = texture;
+      heel.sprite.setTexture(texture);
+    }
     if (figure.behind) {
       if (!heel.restFor || !sameTile(heel.restFor, figure.tile)) {
         // A step taken: the next one starts on the other foot.
@@ -496,6 +518,32 @@ export class HarbourFigures {
       .setPosition(at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET)
       // A hair behind its player, who is a hair behind this player's own figures.
       .setDepth(atRow(FIGURE_BAND, at.y) - OTHER_PLAYERS_BEHIND - HEEL_BEHIND);
+  }
+
+  /**
+   * The sheet a partner at somebody's heel walks in. A shiny one's colours are
+   * not loaded with the game (`world/raidFollower.ts`), so the first sight of
+   * one asks for its sheet and walks it in ordinary colours until it comes, as
+   * this player's own does when a sheet never arrives.
+   */
+  private heelTexture(species: FollowerSpeciesId, shiny: boolean): string {
+    const plain = followerTextureKey(species);
+    if (!shiny) {
+      return plain;
+    }
+    const key = followerTextureKey(species, true);
+    if (this.scene.textures.exists(key)) {
+      return key;
+    }
+    if (!this.sheetsAsked.has(key)) {
+      this.sheetsAsked.add(key);
+      this.scene.load.spritesheet(key, publicAssetUrl(followerAssetPath(species, true)), {
+        frameWidth: PARTNER_FRAME,
+        frameHeight: PARTNER_FRAME,
+      });
+      this.scene.load.start();
+    }
+    return plain;
   }
 
   private standUp(figure: PlateFigure): Drawn {

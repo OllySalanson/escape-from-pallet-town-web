@@ -289,6 +289,21 @@ describe('the partner at this player\'s heel, as the others are told', () => {
     expect(wire.sent[greeted + 1]).not.toHaveProperty('partner');
   });
 
+  it('says a shiny one shiny, and shiny with nobody to be is nothing', async () => {
+    const { link, wire } = await joined();
+    wire.present([[ME, 'yard'], [AMY, 'yard']]);
+    link.tick(10_000, 16);
+    const greeted = wire.sent.length;
+    link.carry('charmander', true);
+    expect(wire.sent[greeted]).toMatchObject({ partner: 'charmander', partnerShiny: true });
+    link.carry('charmander', false);
+    expect(wire.sent[greeted + 1]).not.toHaveProperty('partnerShiny');
+    link.carry(null, true);
+    expect(wire.sent[greeted + 2]).not.toHaveProperty('partnerShiny');
+    link.carry(null, false);
+    expect(wire.sent).toHaveLength(greeted + 3);
+  });
+
   it('is not said to an empty harbour', async () => {
     const { link, wire } = await joined();
     wire.present([[ME, 'yard']]);
