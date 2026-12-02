@@ -24,6 +24,9 @@ export const PERSONAS = {
   veteran: 'Veteran: knows Pokemon inside out and plays to win',
   newcomer: 'Newcomer: has never played a Pokemon game and knows nothing',
   'softlock-picker': 'Softlock picker: leaves a save in the worst state it can, then tries to get out',
+  tourist: 'Tourist: holds to one odd itinerary all session and notes everything off the path',
+  'accessibility-checker': 'Accessibility checker: walks the accessibility guidelines line by line, a picture for each',
+  'exploit-hunter': 'Exploit hunter: finds what pays more than it costs and runs it until it breaks',
 };
 
 /** The personas that play for the finish line rather than by a skill. */
