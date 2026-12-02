@@ -97,7 +97,7 @@ describe('Nurse Joy at her counter', () => {
     const { game } = hurtGame();
     const ward = { ...game, raidProgress: { workshopUpgrades: ['quarantine-ward'] } };
     // Fainted: the bed brings it round, and the price is nothing.
-    expect(centerOffer(ward).question).toContain("It won't cost your next raid a second.");
+    expect(centerOffer(ward).question).toContain("It's on the house!");
     expect(centerOffer(ward).spendsForGood).toBe(false);
     expect([centerOffer(ward).question, ...centerOffer(ward).lines].join(' ')).not.toContain('WARD');
   });
@@ -107,13 +107,13 @@ describe('Nurse Joy at her counter', () => {
     stored.pokemon.takeDamage(stored.pokemon.currentHp);
     const today = new Date(2026, 10, 22, 18);
     const offer = centerOffer({ ...game, freeHealDay: undefined }, false, today);
-    expect(offer.question).toBe(`Shall I heal ${stored.pokemon.name}? It won't cost your next raid a second.`);
+    expect(offer.question).toBe(`Shall I heal ${stored.pokemon.name}? It's on the house!`);
     // A free heal opens on YES, as FireRed's does.
     expect(offer.spendsForGood).toBe(false);
     // Taken today, she charges; tomorrow it is free again.
     const taken = { ...game, freeHealDay: healDayOf(today) };
     expect(centerOffer(taken, false, today).question).toContain('It takes');
-    expect(centerOffer(taken, false, new Date(2026, 10, 23, 9)).question).toContain("It won't cost");
+    expect(centerOffer(taken, false, new Date(2026, 10, 23, 9)).question).toContain("It's on the house");
   });
 
   it('never explains a rule: no line or question says what healing ever costs', () => {
@@ -127,7 +127,7 @@ describe('Nurse Joy at her counter', () => {
 
   it('charges an explorer run nothing, whose clock nothing can shorten', () => {
     const { game } = hurtGame();
-    expect(centerOffer(game, true).question).toContain("It won't cost your next raid a second.");
+    expect(centerOffer(game, true).question).toContain("It's on the house!");
     expect(centerOffer(game, true).spendsForGood).toBe(false);
   });
 
@@ -159,6 +159,6 @@ describe("the rim's word on Nurse Joy", () => {
     first.pokemon.currentHp = first.pokemon.maxHp - 2;
     const offer = centerOffer(scratched);
     expect(offer.lines.join(' ')).not.toContain('first heal today');
-    expect(offer.question).toContain("It won't cost your next raid a second.");
+    expect(offer.question).toContain("It's on the house!");
   });
 });

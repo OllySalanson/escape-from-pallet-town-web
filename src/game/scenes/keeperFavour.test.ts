@@ -340,6 +340,58 @@ describe('a favour asked by somebody about the harbour', () => {
     expect(pier.stored().raidProgress.errands ?? []).toEqual([]);
   });
 
+  it('is spoken to past the partner when the partner stands between, and the partner when nobody wants a word', () => {
+    // The fresh-player playtest of 2 Dec 2026 walked up to the Gym Guide's "!",
+    // and CHARMANDER, at heel between them, answered the key.
+    const pier = workshop([], {}, { defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] }, 'pier');
+    const captain = HARBOUR_PEOPLE.find((person) => person.id === 'ss-anne-captain')!;
+    const partnerTile = { x: captain.position.x, y: captain.position.y + 1 };
+    const partnerTalks: number[] = [];
+    Object.assign(pier.scene, {
+      currentTile: { x: captain.position.x, y: captain.position.y + 2 },
+      partnerAt: (tile: { x: number; y: number }) => tile.x === partnerTile.x && tile.y === partnerTile.y,
+      talkToPartner: () => partnerTalks.push(1),
+      harbourMarks: new Map([[captain.id, {}]]),
+    });
+    pier.talk();
+    expect(partnerTalks).toEqual([]);
+    expect(pier.faced).toEqual(['ss-anne-captain']);
+    expect(pier.said).toEqual([LOG.asks]);
+
+    const quiet = workshop([], {}, {}, 'pier');
+    Object.assign(quiet.scene, {
+      currentTile: { x: captain.position.x, y: captain.position.y + 2 },
+      partnerAt: (tile: { x: number; y: number }) => tile.x === partnerTile.x && tile.y === partnerTile.y,
+      talkToPartner: () => partnerTalks.push(1),
+    });
+    quiet.talk();
+    expect(partnerTalks).toEqual([1]);
+    expect(quiet.said).toEqual([]);
+  });
+
+  it('is spoken to past the partner at the Gym Guide while he watches for a word, and not once he has had it', () => {
+    // He wears no "!" (`base/gymGuide.ts`): turning to watch the player is his
+    // one sign, and the partner at heel took the key meant for him.
+    const guide = HARBOUR_PEOPLE.find((person) => person.id === 'gym-guide')!;
+    const past = (watching: boolean) => {
+      const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+      Object.assign(scene, {
+        place: { room: undefined },
+        currentTile: { x: guide.position.x, y: guide.position.y + 2 },
+        facing: 'up',
+        partnerAt: (tile: { x: number; y: number }) => tile.x === guide.position.x && tile.y === guide.position.y + 1,
+        harbourLife: { at: (tile: { x: number; y: number }) => (tile.x === guide.position.x && tile.y === guide.position.y ? guide : undefined) },
+        harbourMarks: new Map(),
+        thoughts: new Map(),
+        shoreKeeper: null,
+        guideWatching: () => (watching ? { id: guide.id, tile: { x: 0, y: 0 } } : undefined),
+      });
+      return (scene.waitingPastThePartner as () => unknown).call(scene);
+    };
+    expect(past(true)).toEqual(guide.position);
+    expect(past(false)).toBeUndefined();
+  });
+
   it('turns to the player, asks, and takes a YES with nothing opened after', () => {
     // THE WRECK is in the Marsh, so the log is asked for once Koga is beaten.
     const pier = workshop([], {}, { defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] }, 'pier');

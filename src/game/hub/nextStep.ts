@@ -162,6 +162,18 @@ export interface NextStepCard {
   readonly where: string;
 }
 
+/**
+ * Whether the board dealt a job of this name in the round just banked, so the
+ * card says it is another: "YOUR SECOND JOB: SEALED DISPATCH" straight after a
+ * sealed dispatch was banked read as the same job again (fresh-player
+ * playtest, 2 Dec 2026). The standing board deals the same few kinds of job
+ * round after round, each one new.
+ */
+function againOnTheRail(progress: NextStepProgress, name: string): boolean {
+  const round = progress.standingContractsBanked ?? 0;
+  return round > 0 && buildContractBoard({ ...progress, standingContractsBanked: round - 1 }).rows.some((row) => row.name === name);
+}
+
 /** The one next thing as a card, or undefined when there is nothing next to name. */
 export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = {}): NextStepCard | undefined {
   if (isFirstRaid(progress)) {
@@ -176,7 +188,7 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
     return {
       heading: banked === 0 ? 'NEXT JOB' : `YOUR ${(['FIRST', 'SECOND', 'THIRD', 'FOURTH'][banked] ?? 'NEXT')} JOB`,
       name: job.name.toUpperCase(),
-      where: banked === 0 ? 'Pick it at the RAID ARENA before you jump' : 'On the rail at the RAID ARENA',
+      where: banked === 0 ? 'Pick it at the RAID ARENA before you jump' : againOnTheRail(progress, job.name) ? 'Another one, on the rail at the RAID ARENA' : 'On the rail at the RAID ARENA',
     };
   }
   // Said as the thing to do: "you can land there next time" was read as a

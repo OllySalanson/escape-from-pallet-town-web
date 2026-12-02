@@ -115,7 +115,13 @@ describe('coming home to the pit playing the raid back', () => {
     expect(home.hall.replay).toBeNull();
     expect(home.said.map(({ lines }) => lines)).toEqual([['OAK: "That gasp was him. A step behind you, all the way."']]);
     expect(home.read).toEqual([]);
+    // The red line he names is still in the pit while he says it (the fresh-player
+    // hunt, 2 Dec 2026: cleared first, "See the red?" was said of an empty floor).
+    expect(home.played.at(-1)).toBeGreaterThanOrEqual(REPLAY_MS);
+    expect(home.hall.redLineHeld).toBe(true);
     home.said[0].then?.();
+    expect(home.played.at(-1)).toBeNull();
+    expect(home.hall.redLineHeld).toBe(false);
     expect(home.read).toHaveLength(1);
     expect(home.read[0]).toMatch(/^BLUE: ".+\. Predictable\."$/);
     expect(home.hall.savedGame.raidProgress.firstWordsHeard).toContain('replay');
@@ -128,6 +134,8 @@ describe('coming home to the pit playing the raid back', () => {
     }
     expect(away.said).toEqual([]);
     expect(away.read).toHaveLength(1);
+    expect(away.played.at(-1)).toBeNull();
+    expect(away.hall.redLineHeld).toBe(false);
     const again = homeFromARaid({ heard: ['replay'] });
     for (let ms = 0; ms < 10_000 && again.hall.replay; ms += 100) {
       again.frame(100);

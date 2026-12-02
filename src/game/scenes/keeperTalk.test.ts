@@ -79,6 +79,7 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     place: { room: { room: roomNamed('pokemon-centre') } },
     showHint: () => undefined,
     clearKeeperMark: () => undefined,
+    stopThinkingOf: () => undefined,
     openScreen: (_room: unknown, screen: string) => opened.push(screen),
     openHub: (payload: unknown) => opened.push(payload),
     goTo: (data: { said?: readonly string[]; room?: string }) => went.push(data),
@@ -327,7 +328,7 @@ describe('Nurse Joy, at her counter', () => {
     const manager = fainted(false);
     const joy = room(manager, [true]);
     joy.speak('pokemon-centre', 'stash');
-    expect(joy.asked[0]).toBe("Shall I heal Charmander? It won't cost your next raid a second.");
+    expect(joy.asked[0]).toBe("Shall I heal Charmander? It's on the house!");
     expect([...joy.said, ...(joy.went[0].said ?? [])].join(' ')).not.toMatch(/free|Only a faint/);
     const after = manager.load()!;
     expect(after.pendingRecoveryMs).toBe(0);
@@ -340,6 +341,34 @@ describe('Nurse Joy, at her counter', () => {
     expect(joy.asked).toEqual(['Shall I heal your Pokémon?']);
     expect(joy.said).toEqual([KEEPER_GREETINGS.stash, 'Your Pokémon are all fit to raid.']);
     expect(joy.went).toEqual([]);
+  });
+
+  it('thanks you for her bag before she asks about a heal', () => {
+    // The fresh-player playtest of 2 Dec 2026 carried it in and was asked to
+    // heal, then sent off, and only thanked after.
+    const manager = saved({ ...NOTHING_NEW, errands: [{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }] }, (stash) => {
+      stash.addItem('medicine-bag', 1);
+      const [first] = stash.listPokemon();
+      first.pokemon.takeDamage(1);
+    });
+    const joy = room(manager, [false]);
+    joy.speak('pokemon-centre', 'stash');
+    expect(joy.said[0]).toBe(KEEPER_GREETINGS.stash);
+    expect(joy.said[1]).toMatch(/^You handed over /);
+    expect(joy.said).toContain('Our medicine bag! Thank you so much - everything is still in it.');
+    expect(joy.asked).toHaveLength(1);
+    expect(joy.asked[0]).toMatch(/^Shall I heal /);
+    expect(manager.load()!.stash.itemCount('medicine-bag')).toBe(0);
+  });
+
+  it('thanks a team with nobody hurt for her bag and asks nothing about healing', () => {
+    const manager = saved({ ...NOTHING_NEW, errands: [{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }] }, (stash) =>
+      stash.addItem('medicine-bag', 1),
+    );
+    const joy = room(manager, []);
+    joy.speak('pokemon-centre', 'stash');
+    expect(joy.said).toContain('Our medicine bag! Thank you so much - everything is still in it.');
+    expect(joy.asked).toEqual([]);
   });
 
   it('greets first even with everybody fainted, and then asks on YES', () => {
