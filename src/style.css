@@ -2114,7 +2114,7 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   place-items: center;
   flex: 0 0 var(--tp-system-size, 44px);
   height: var(--tp-system-size, 44px);
-  border: var(--tp-unit) solid #625a5d;
+  border: var(--tp-icon-unit, var(--tp-unit)) solid #625a5d;
   background: #1c1819;
 }
 .tp-icon .tp-icon-ink {
@@ -12529,19 +12529,27 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
    the cursor is on, two columns to the left. Its numbers stand two abreast
    under the HP and its bar, with what it holds beside them; its moves; and
    its buttons under them: four moves with long names take four rows, and all
-   of it is inside. */
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-body {
+   of it is inside. A window as shallow as 1920x1080's (`data-shallow`) has the
+   width for the whole card but not the height: there its seven rows of numbers
+   and its moves took 125 game pixels of the 123 it had, and its buttons stood
+   on its foot (the chest card hunt, 2 Dec 2026), so it closes up the same way. */
+/* Its top closes up as YOUR TEAM's card does in a small window: the two it
+   gives are what four moves on two rows need at 1920x1080. */
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card {
+  padding-top: calc(var(--u) * 2);
+}
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-body {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--u) calc(var(--u) * 6);
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures {
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures {
   display: contents;
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures > .px-stat:first-of-type,
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures > .team-moves {
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .px-stat:first-of-type,
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .team-moves {
   grid-column: 1 / -1;
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures > .px-stat:not(:first-of-type) {
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .px-stat:not(:first-of-type) {
   order: 1;
   grid-template-columns: minmax(0, 1fr) auto;
 }
@@ -12549,23 +12557,30 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
    third of itself empty under the moves without them (800x600, the cynic's
    row 30). Its bars and its picture are what go (and NEXT LV, in a window as
    shallow as this, above). */
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures > .px-stat:not(:first-of-type) > .px-stat-bar,
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-side > .px-portrait {
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .px-stat:not(:first-of-type) > .px-stat-bar,
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-side > .px-portrait {
   display: none;
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-foot {
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-foot {
   order: 4;
   grid-column: 1 / -1;
   margin-top: var(--u);
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-side {
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-side {
   order: 2;
   justify-items: start;
   align-content: center;
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .chest-card-figures > .team-moves {
+.pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-figures > .team-moves {
   order: 3;
   margin-top: 0;
+}
+/* And a card with still more than its window holds - four long moves, three
+   rows of them, at 800x600 - gives up its buttons rather than standing them on
+   its foot and under TO GIVE (`fitChestCard`): every one of them is a key on
+   the keys line and a key on the pad, and its numbers are what it is there for. */
+:where(.pixel-ui) .chest-card[data-crowded] .chest-card-foot {
+  display: none;
 }
 /* What there is to give is one row of squares there, and the rest is scrolled to. */
 .pixel-ui:is([data-room='tight'], [data-short]) .chest-gifts {

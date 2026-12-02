@@ -17,6 +17,7 @@ import {
   chestKept,
   chestPokemonBody,
   chestPlacesThatFit,
+  fitChestCard,
   CHEST_PLACES_STEP,
   chestTabs,
   giftAnswer,
@@ -158,6 +159,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
         this.render();
       }
     };
+    this.overlay.onLaidOut = () => this.fitShownCard();
     this.overlay.root.addEventListener('pointerdown', (event) => this.pointerDown(event));
     this.overlay.root.addEventListener('pointermove', (event) => this.pointerMove(event));
     this.overlay.root.addEventListener('pointerup', (event) => this.pointerUp(event));
@@ -294,9 +296,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       overlay.forgetLook();
       overlay.focus('[data-ask-yes]');
       this.shown = asking.pokemonId;
-      overlay.root.querySelectorAll<HTMLElement>('.chest-card').forEach((card) => {
-        card.hidden = card.dataset.shownBy !== asking.pokemonId;
-      });
+      this.showCard(asking.pokemonId);
       return;
     }
     this.asking = null;
@@ -337,6 +337,15 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     this.overlay?.root.querySelectorAll<HTMLElement>('.chest-card').forEach((card) => {
       card.hidden = card.dataset.shownBy !== id;
     });
+    this.fitShownCard();
+  }
+
+  /** The card on show gives up its buttons if it cannot hold them (`fitChestCard`). */
+  private fitShownCard(): void {
+    const card = this.overlay?.root.querySelector<HTMLElement>('.chest-card:not([hidden])');
+    if (card) {
+      fitChestCard(card);
+    }
   }
 
   /** Shows the card of the Pokémon last looked at when the cursor's own control shows none. */
@@ -350,6 +359,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       root.querySelector<HTMLElement>('.chest-card');
     if (card) {
       card.hidden = false;
+      fitChestCard(card);
     }
   }
 

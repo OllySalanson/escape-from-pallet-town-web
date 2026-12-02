@@ -1,0 +1,16 @@
+# THE CHEST's Pokémon card, whole at every size and on keys or by touch
+
+Seen by the menus and battles fixer on 2 Dec 2026: on a wide window played by touch, THE CHEST's Pokémon card cut its numbers off on the right. Pictures with `t` are played by touch, `k` on the keyboard; the number is the window's width (1280x800, 1600x900, 1920x1080, 800x600).
+
+| Before | After | What changed |
+| --- | --- | --- |
+| `before-t1280-chest.png` | `after-t1280-chest.png` | **The bug.** Touch play hands the window's sides to the pad, so the screen went from 600 game pixels across to 392, but the window never resized, and a menu only measured itself on a window resize. The chest kept the four-across grid it had opened in on the keyboard, and the card was squeezed into 108 game pixels: HP, ATTACK and the rest with no bars and no numbers, the moves cut through. A menu now measures itself whenever its own box changes. At 392 across the chest is in its small-window layout: three across, the card the height of the next raid and the grid together, its numbers two abreast. |
+| `before-t1600-chest.png` | `after-t1600-chest.png` | The pad's SOUND, SETTINGS and FEEDBACK icons were drawn on the pad's pixel, twice the game's zoom, in squares that stop at 44 CSS pixels. At 1600 and wider they spilled over the screen and covered "THE CHEST" in its title bar. An icon now draws on a pixel of its own, at most a 22nd of its square, which is what a phone has always drawn. |
+| `before-t1920-chest.png` | `after-t1920-chest.png` | The same icons at 1920x1080, over NEXT RAID's heading. The card here was already whole. |
+| `before-k1920-charmander.png` | `after-k1920-charmander.png` | At 1920x1080 on the keyboard the screen is shallow (`data-shallow`, 320 game pixels high), and the card needed 125 of its 123: its buttons stood on its foot. There it now closes up as it does in a small window, with no picture (the tile under the cursor is the picture) and the numbers two abreast under the HP. |
+| `before-k1920-pikachu.png` | `after-k1920-pikachu.png` | PIKACHU's four moves take two rows, and the card was 15 game pixels short: the buttons stood under the card. Closed up, with two pixels more off its top (as YOUR TEAM's card does in a small window), all of it fits. |
+| `before-k800-pikachu.png` | `after-k800-pikachu.png` | The smallest window, 800x600. Four long moves take three rows there, and nothing more can close. A card with more than its window holds gives up its buttons (`fitChestCard`): ENTER, G and T are on the keys line under it, and on the pad by touch. A card that fits keeps them, so CHARMANDER's card here still has its buttons. |
+
+`node tools/playtest/chestCardFit.mjs <url> <dir> --right=1` checks the card on PIKACHU at eight sizes from 800x600 to 2560x1440, each once on keys and once by touch. It fails on the old build (ten faults) and passes on this one.
+
+All were taken in the WSL Chromium helper (`fm-browser.sh`) against a `VITE_EPTW_TEST_MODE=pixels` build, served under the Pages folder, one browser resized through every size by device metrics. Touch play was started by a touch tap in the window's top-left corner and stopped by a key that nothing answers. The save is a new game's CHARMANDER holding Leftovers, with PIKACHU, MACHOP, GROWLITHE, PSYDUCK and GASTLY added (PIKACHU knows four moves).

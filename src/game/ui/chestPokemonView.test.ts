@@ -4,7 +4,7 @@ import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
 import { escapeAttribute } from './pixelUi';
 import { getItemById } from '../items';
-import { CHEST_COLUMNS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
+import { CHEST_COLUMNS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, fitChestCard, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -186,5 +186,63 @@ describe('giving a thing to a Pokémon from THE CHEST', () => {
     expect(whole).toContain(escapeAttribute(thing.description));
     // Never a Pokémon's stash id.
     expect(shows).not.toBe(id);
+  });
+});
+
+/** Enough card for `fitChestCard`: its box, its content's height, and its attributes. */
+class FakeCard {
+  public readonly attributes = new Set<string>();
+  public hidden: boolean;
+  public clientHeight: number;
+  private readonly heights: { readonly crowded: number; readonly roomy: number };
+  public constructor(hidden: boolean, clientHeight: number, heights: { readonly crowded: number; readonly roomy: number }) {
+    this.hidden = hidden;
+    this.clientHeight = clientHeight;
+    this.heights = heights;
+  }
+  /** The content's height, which is less with the buttons gone. */
+  public get scrollHeight(): number {
+    return this.attributes.has('data-crowded') ? this.heights.crowded : this.heights.roomy;
+  }
+  public removeAttribute(name: string): void {
+    this.attributes.delete(name);
+  }
+  public toggleAttribute(name: string, on: boolean): void {
+    if (on) {
+      this.attributes.add(name);
+    } else {
+      this.attributes.delete(name);
+    }
+  }
+}
+
+describe("THE CHEST's Pokémon card in a window too small for it", () => {
+  const fit = (card: FakeCard) => fitChestCard(card as unknown as HTMLElement);
+
+  it('gives up its buttons when four long moves leave no room for them', () => {
+    // 800x600 at 2x, Pikachu's four moves on three rows: 138 game pixels in 129.
+    const card = new FakeCard(false, 258, { roomy: 276, crowded: 248 });
+    fit(card);
+    expect(card.attributes.has('data-crowded')).toBe(true);
+  });
+
+  it('keeps them when they fit, and takes them back when the room comes back', () => {
+    const card = new FakeCard(false, 258, { roomy: 276, crowded: 248 });
+    fit(card);
+    // A bigger window: measured again with the buttons in, they fit.
+    card.clientHeight = 300;
+    fit(card);
+    expect(card.attributes.has('data-crowded')).toBe(false);
+    // A rounding's half pixel is no overflow.
+    const flush = new FakeCard(false, 246, { roomy: 246.4, crowded: 220 });
+    fit(flush);
+    expect(flush.attributes.has('data-crowded')).toBe(false);
+  });
+
+  it('leaves a card that is not on show as it is, since it measures nothing', () => {
+    const card = new FakeCard(true, 0, { roomy: 0, crowded: 0 });
+    card.attributes.add('data-crowded');
+    fit(card);
+    expect(card.attributes.has('data-crowded')).toBe(true);
   });
 });

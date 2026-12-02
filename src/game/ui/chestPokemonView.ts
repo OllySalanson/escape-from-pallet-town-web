@@ -185,6 +185,21 @@ export function chestPlacesThatFit(root: ParentNode): number | null {
   return Math.max(1, Math.floor((room + gap + 0.5) / (row + gap))) * columns;
 }
 
+/**
+ * Whether a card has more to show than its window holds, with its buttons in.
+ * Its height is the room the layout gives it, so the one thing a card can give
+ * up is its buttons (`data-crowded`): four long moves on three rows at 800x600
+ * stood them on the card's foot and under TO GIVE (the chest card hunt, 2 Dec
+ * 2026). A card that is not on show measures nothing and is left as it is.
+ */
+export function fitChestCard(card: HTMLElement): void {
+  if (card.hidden) {
+    return;
+  }
+  card.removeAttribute('data-crowded');
+  card.toggleAttribute('data-crowded', card.scrollHeight > card.clientHeight + 0.5);
+}
+
 /** The keys the tab answers, on its keys line. */
 export const CHEST_POKEMON_KEYS = 'ARROWS move · ENTER team · G garden · L lead · T take back · B things · ESC close';
 

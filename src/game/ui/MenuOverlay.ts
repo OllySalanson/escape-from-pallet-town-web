@@ -26,6 +26,16 @@ export class MenuOverlay {
   private readonly leaveHandler: () => void;
   private readonly pointer: PointerPreview<HTMLElement>;
   private readonly resizeHandler: () => void;
+  /**
+   * Watches the screen's own box, which changes without the window resizing:
+   * touch play hands the window's sides to the pad (`display/touchLayout.ts`)
+   * and gives them back at a key press. Measured only at a window resize, THE
+   * CHEST kept the layout it was opened in, and on a wide window going over to
+   * touch its Pokémon card was squeezed to a third of its numbers.
+   */
+  private readonly boxWatch: ResizeObserver | undefined;
+  /** The screen's size at its last measure, so the box watch acts only on a change. */
+  private measuredBox = '';
   /** Which control the player was last on, so a re-render can put them back. */
   private lastFocusKey: string | null = null;
   /** The control the cursor was last on in each area of the screen, for Tab to land back on (`areaHopIndex`). */
@@ -49,6 +59,13 @@ export class MenuOverlay {
    * screen pixels.
    */
   public onMeasure: ((unit: number) => void) | undefined;
+
+  /**
+   * The screen has been laid out: its room, its columns and its boxes of words
+   * all settled, so what a screen asks of its own boxes now is what is drawn.
+   * THE CHEST asks whether its card still holds its buttons (`fitChestCard`).
+   */
+  public onLaidOut: (() => void) | undefined;
 
   /**
    * The pointer has come to rest on a control, or left it (`null`: the
@@ -207,6 +224,14 @@ export class MenuOverlay {
     // `scroll` does not bubble, so it is caught on the way down.
     this.root.addEventListener('scroll', () => this.markScrollCues(), true);
     window.addEventListener('resize', this.resizeHandler);
+    this.boxWatch = typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(() => {
+        if (`${this.root.clientWidth}x${this.root.clientHeight}` !== this.measuredBox) {
+          this.resizeHandler();
+        }
+      });
+    this.boxWatch?.observe(this.root);
     // A box is as wide as its words in the face they were measured in. Boot
     // waits for Orange Kid but not for ever (`GAME_FONT_TIMEOUT_MS`), and a
     // screen snapped in the monospace fallback kept those widths when the real
@@ -227,6 +252,7 @@ export class MenuOverlay {
     }
     this.gone = true;
     this.arrival?.disconnect();
+    this.boxWatch?.disconnect();
     if (this.cursorFrame !== undefined) {
       cancelAnimationFrame(this.cursorFrame);
     }
@@ -481,13 +507,18 @@ export class MenuOverlay {
    * settled - how wide each box of words is.
    */
   private relayout(): void {
+    this.measuredBox = `${this.root.clientWidth}x${this.root.clientHeight}`;
     const unit = Number.parseFloat(getComputedStyle(this.root).getPropertyValue('--u')) || 0;
+    // The room first: it chooses the layout that a screen's own measure
+    // (THE CHEST's places, `chestPlacesThatFit`) and the columns are read in.
+    this.measureRoom(unit);
     if (unit > 0) {
       this.onMeasure?.(unit);
     }
     this.layoutColumns();
     this.clearStickyHeads();
     this.snapTextBoxes();
+    this.onLaidOut?.();
   }
 
   /**
@@ -523,17 +554,22 @@ export class MenuOverlay {
    * are written as whole game pixels rather than left to `1fr`, which divides
    * the room into thirds of a pixel and draws every frame in the list soft.
    */
-  private layoutColumns(): void {
-    const unit = Number.parseFloat(getComputedStyle(this.root).getPropertyValue('--u')) || 0;
-    // How much room the screen has, as a word the stylesheet can key off. It is
-    // for the one thing columns cannot say - whether a layout fits at all - and
-    // exactly one rule uses it; see `roomFor`.
+  /**
+   * How much room the screen has, as a word the stylesheet can key off. It is
+   * for the one thing columns cannot say - whether a layout fits at all - and
+   * exactly one rule uses it; see `roomFor`.
+   */
+  private measureRoom(unit: number): void {
     if (unit > 0) {
       this.root.dataset.room = roomFor(this.root.clientWidth / unit, this.root.clientHeight / unit);
       this.root.toggleAttribute('data-short', isShortRoom(this.root.clientHeight / unit));
       this.root.toggleAttribute('data-low', isLowRoom(this.root.clientHeight / unit));
       this.root.toggleAttribute('data-shallow', isShallowRoom(this.root.clientHeight / unit));
     }
+  }
+
+  private layoutColumns(): void {
+    const unit = Number.parseFloat(getComputedStyle(this.root).getPropertyValue('--u')) || 0;
     this.root.querySelectorAll<HTMLElement>('[data-columns]').forEach((pane) => {
       // Cleared first, so the room measured is the room the pane would have
       // with no columns in it - otherwise last render's tracks decide this one's.
