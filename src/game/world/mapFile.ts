@@ -578,6 +578,8 @@ export const MAP_FILE_BUILDINGS = {
   // FireRed has no standing stone; this one is painted for the vale.
   'strange-stone': 'standingStone',
   'ss-anne': 'ssAnne',
+  // The same liner on the reef at The Wreck, her back broken (`shipSheet.ts`).
+  'wrecked-liner': 'wreckedLiner',
   'ferry': 'seagallop',
 } as const satisfies Record<string, PlayerMapPropName>;
 
@@ -734,6 +736,10 @@ export const MAP_FILE_FURNITURE = {
   'maze-badge': 'mazeBadge',
   'maze-dais': 'mazeDais',
   'maze-statue': 'mazeStatue',
+  // The S.S. Anne's: a porthole in her wall, and her galley's drum and bin.
+  'ship-porthole': 'shipPorthole',
+  'ship-drum': 'shipDrum',
+  'ship-bin': 'shipBin',
 } as const satisfies Record<string, InsidePropName>;
 
 export type MapFileFurnitureKind = keyof typeof MAP_FILE_FURNITURE;
@@ -887,6 +893,7 @@ export const MAP_FILE_BUILDING_DOORS: Readonly<
   // The liner has no door FireRed draws on its side, but a ship has one you can
   // walk up to from a stage alongside: The Wreck's hole, with a hold behind it.
   'ss-anne': [door(2, 3)],
+  'wrecked-liner': [door(2, 3)],
   // And every one of Kanto's town buildings FireRed lets you into.
   ...Object.fromEntries(
     (Object.entries(MAP_FILE_BUILDINGS) as [MapFileOutdoorBuildingKind, string][]).flatMap(

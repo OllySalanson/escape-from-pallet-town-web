@@ -139,6 +139,17 @@ describe("a building's inside, as the maker makes it", () => {
     expect(readMapFile(file).ok).toBe(true);
   });
 
+  it('takes a ship below her decks, not into a house or a warehouse', () => {
+    for (const kind of ['ss-anne', 'wrecked-liner'] as const) {
+      const file: MapFile = { ...SAMPLE, buildings: [...SAMPLE.buildings, { kind, x: 2, y: 10 }] };
+      const made = makeInside(file, file.buildings.length - 1);
+      if (!made.made) throw new Error(`${kind}: ${made.reason}`);
+      const below = made.file.areas?.at(-1);
+      expect(below?.style).toBe('ship');
+      expect(below?.buildings.filter((piece) => piece.kind === 'ship-porthole').length).toBeGreaterThan(0);
+    }
+  });
+
   it('names a second house House 2, and gives it an id of its own', () => {
     const { file } = withHouse();
     const placed = placeBuilding(file, 'house', { x: 6, y: 15 });

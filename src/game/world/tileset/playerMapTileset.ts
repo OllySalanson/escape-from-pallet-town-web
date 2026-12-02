@@ -12,6 +12,7 @@ import { ICE_SHEET_SOURCE, iceProp, iceTile } from './iceSheet';
 import { EMBER_SHEET_SOURCE, emberProp } from './emberSheet';
 import { BOARDS, BOARDS_SHEET_SOURCE } from './boardsSheet';
 import { STANDING_STONE, STANDING_STONE_SOURCE } from './standingStoneSheet';
+import { SHIP_SHEET_SOURCE, WRECKED_LINER } from './shipSheet';
 
 /**
  * What a player's map is drawn with: the Kanto catalogue Viridian City is
@@ -143,6 +144,11 @@ const STANDING_STONES = {
   standingStone: STANDING_STONE,
 } as const satisfies Record<string, PropDefinition>;
 
+/** The Wreck's liner, aground and broken (`shipSheet.ts`). */
+const WRECKS = {
+  wreckedLiner: WRECKED_LINER,
+} as const satisfies Record<string, PropDefinition>;
+
 export type PlayerMapPropName =
   | KantoPropName
   | Cc0ObjectName
@@ -151,6 +157,7 @@ export type PlayerMapPropName =
   | keyof typeof MOUNTAIN
   | keyof typeof TOWER_STONES
   | keyof typeof STANDING_STONES
+  | keyof typeof WRECKS
   | keyof typeof WATER_PLANTS
   | TownPieceName;
 
@@ -219,6 +226,7 @@ export const PLAYER_MAP_TILESET: TilesetCatalogue<PlayerMapPropName> = {
     AREA_SHEET_SOURCE.source,
     BOARDS_SHEET_SOURCE.source,
     STANDING_STONE_SOURCE.source,
+    SHIP_SHEET_SOURCE.source,
   ],
   materials: {
     ...KANTO_TILESET.materials,
@@ -243,6 +251,7 @@ export const PLAYER_MAP_TILESET: TilesetCatalogue<PlayerMapPropName> = {
     ...BASE_BUILDINGS,
     ...TOWER_STONES,
     ...STANDING_STONES,
+    ...WRECKS,
     ...WATER_PLANTS,
     ...TOWN_PROPS,
     ...ICE,

@@ -399,6 +399,25 @@ function templateFor(kind: MapFileOutdoorBuildingKind): InsideTemplate {
           { kind: 'tall-box', x: 8, y: 4 },
         ],
       };
+    case 'ss-anne':
+    case 'wrecked-liner':
+      // A ship's inside is below her decks: FireRed's own S.S. Anne, her white
+      // wall with its portholes over her planking, and her galley's drums.
+      return {
+        name: 'Below Decks',
+        style: 'ship',
+        width: 13,
+        height: 8,
+        ground: wallAndFloor(13, 8),
+        furniture: [
+          { kind: 'ship-porthole', x: 2, y: 1 },
+          { kind: 'ship-porthole', x: 6, y: 1 },
+          { kind: 'ship-porthole', x: 10, y: 1 },
+          { kind: 'ship-drum', x: 0, y: 2 },
+          { kind: 'ship-drum', x: 12, y: 2 },
+          { kind: 'ship-bin', x: 12, y: 6 },
+        ],
+      };
     case 'blue-cottage':
       // Bill's house, which this cottage is outside: his PC by the wall, his
       // desk, his books.

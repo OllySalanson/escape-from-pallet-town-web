@@ -56,13 +56,20 @@ const CAPE = [
   '..............................TT',
 ];
 
-/** The room the hole in her side opens on: the forward hold, stacked to the deckhead. */
+/**
+ * The room the hole in her side opens on: the forward hold, stacked to the
+ * deckhead, below her own decks - FireRed's S.S. Anne's white wall and
+ * portholes over her planking, and her galley's drums among the cargo.
+ */
 const HOLD: Pick<MapFileArea, 'style' | 'width' | 'height' | 'ground' | 'buildings'> = {
-  style: 'warehouse',
+  style: 'ship',
   width: 17,
   height: 11,
   ground: ['BBBBBBBBBBBBBBBBB', 'BBBBBBBBBBBBBBBBB', ...Array<string>(9).fill('PPPPPPPPPPPPPPPPP')],
   buildings: [
+    { kind: 'ship-porthole', x: 2, y: 1 },
+    { kind: 'ship-porthole', x: 8, y: 1 },
+    { kind: 'ship-porthole', x: 13, y: 1 },
     { kind: 'big-crate', x: 0, y: 2 },
     { kind: 'boxes', x: 3, y: 2 },
     { kind: 'tall-box', x: 5, y: 2 },
@@ -72,7 +79,8 @@ const HOLD: Pick<MapFileArea, 'style' | 'width' | 'height' | 'ground' | 'buildin
     { kind: 'big-crate', x: 3, y: 6 },
     { kind: 'boxes', x: 6, y: 6 },
     { kind: 'big-crate', x: 11, y: 6 },
-    { kind: 'wooden-box', x: 14, y: 7 },
+    { kind: 'ship-drum', x: 14, y: 7 },
+    { kind: 'ship-drum', x: 8, y: 6 },
     { kind: 'boxes', x: 0, y: 8 },
     { kind: 'big-crate', x: 15, y: 9 },
   ],
@@ -153,7 +161,9 @@ export function theWreck(): MapcraftResult {
     '    ~~~~~~~~~~~~',
     '    ~~~~~~~~~~~~',
   ]);
-  p.building('ss-anne', 24, 48, { lot: 'W' }); // the wreck, aground on the reef
+  // The wreck, aground on the reef: her back broken behind the bridge, her
+  // stern settled, and her aft funnel in the sea off it (`shipSheet.ts`).
+  p.building('wrecked-liner', 24, 48, { lot: 'W' });
   stand('rock', 23, 45);
   stand('rock', 33, 47);
 
@@ -276,6 +286,9 @@ export function theWreck(): MapcraftResult {
         { name: 'THE SALVAGE CAMP', x: 30, y: 36, width: 28, height: 8, wildlife: 'poison-marsh' },
         { name: 'THE SALVAGE STAGE', x: 20, y: 47, width: 18, height: 8, wildlife: 'poison-marsh' },
         { name: 'THE PIANO', x: 14, y: 4, width: 16, height: 9, wildlife: 'poison-marsh' },
+        // The wood the trail comes down through from the marsh, so the
+        // district's own name is left for the sea round the wreck.
+        { name: 'THE CAPE WOOD', x: 0, y: 0, width: 64, height: 30, wildlife: 'poison-marsh' },
       ],
       signs: [
         { x: 26, y: 30, lines: ['THE WRECK', 'The liner went onto the reef in the last storm. The camp is below the cliff.'] },
@@ -357,7 +370,7 @@ export function theWreck(): MapcraftResult {
 
 /** Her forward hold, and the inn with the ship's chairs in it. */
 function withInsides(file: MapFile): MapFile {
-  let next = withInside(file, 'wreck', 'ss-anne', 24, 48, 'The Forward Hold', [
+  let next = withInside(file, 'wreck', 'wrecked-liner', 24, 48, 'The Forward Hold', [
     { x: 8, y: 9, name: 'Purser', look: 'clerk', facing: 'down', lines: ['Tickets, please. All tickets to be shown. I am aware of the situation.', 'If you have no ticket you may pay the difference, and the difference is the whole ship.'] },
     { x: 13, y: 5, name: 'Stowaway', look: 'youngster', facing: 'left', lines: ['You have not seen me. I got on at the last port for a free ride to the islands.', 'It is the longest anyone has ever got away with it. I am never going home.'] },
   ], { room: HOLD, itemSpots: [{ x: 1, y: 5 }, { x: 16, y: 7, hidden: true }, { x: 9, y: 3 }], pokemon: [{ x: 7, y: 4, species: 'meowth', level: 16 }, { x: 2, y: 7, species: 'rattata' }, { x: 13, y: 9, species: 'tentacool' }] });

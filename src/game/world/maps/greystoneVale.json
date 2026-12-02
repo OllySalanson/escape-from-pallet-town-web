@@ -3880,7 +3880,7 @@
   {
    "x": 280,
    "y": 240,
-   "kind": "ss-anne"
+   "kind": "wrecked-liner"
   },
   {
    "x": 279,
@@ -17295,6 +17295,14 @@
    "wildlife": "poison-marsh"
   },
   {
+   "name": "THE CAPE WOOD",
+   "x": 256,
+   "y": 192,
+   "width": 64,
+   "height": 30,
+   "wildlife": "poison-marsh"
+  },
+  {
    "name": "THE WRECK",
    "x": 256,
    "y": 192,
@@ -25339,7 +25347,7 @@
    "id": "wreck-the-forward-hold",
    "name": "The Forward Hold",
    "kind": "inside",
-   "style": "warehouse",
+   "style": "ship",
    "width": 17,
    "height": 11,
    "ground": [
@@ -25356,6 +25364,21 @@
     "PPPPPPPPPPPPPPPPP"
    ],
    "buildings": [
+    {
+     "kind": "ship-porthole",
+     "x": 2,
+     "y": 1
+    },
+    {
+     "kind": "ship-porthole",
+     "x": 8,
+     "y": 1
+    },
+    {
+     "kind": "ship-porthole",
+     "x": 13,
+     "y": 1
+    },
     {
      "kind": "big-crate",
      "x": 0,
@@ -25402,9 +25425,14 @@
      "y": 6
     },
     {
-     "kind": "wooden-box",
+     "kind": "ship-drum",
      "x": 14,
      "y": 7
+    },
+    {
+     "kind": "ship-drum",
+     "x": 8,
+     "y": 6
     },
     {
      "kind": "boxes",
