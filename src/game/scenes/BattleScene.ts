@@ -142,7 +142,7 @@ import {
 } from '../pokemon/battle/battleItems';
 import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMoney';
 import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
-import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, baseCompositionOffset } from '../display/stage';
+import { BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import { WINDOW_INK, drawFramedWindow, drawPixelWindow } from '../ui/pixelWindow';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import { UI } from '../ui/uiPalette';
@@ -250,6 +250,7 @@ import {
   statusAfterLine,
   statusTagSeat,
   statusBeforeLines,
+  battleCompositionOffset,
   type MatchupTone,
   type ShownStatus,
 } from './battlePresentation';
@@ -347,7 +348,6 @@ const WITHDRAW_MS = 250;
 /** One bob of the Pokemon being asked, up and down: about FireRed's own pace. */
 const CHOOSER_BOB_MS = 600;
 const BATTLEFIELD_WIDTH = BASE_STAGE_WIDTH;
-const BATTLEFIELD_HEIGHT = BASE_STAGE_HEIGHT;
 /**
  * The art inside `background-grass.png`, which is not the whole file: the crop
  * it was cut from left a black row along the top and the bottom and a black
@@ -1504,11 +1504,7 @@ export class BattleScene extends Phaser.Scene {
    * knows the window size.
    */
   private centreComposition(): void {
-    const offset = baseCompositionOffset({
-      width: this.scale.width,
-      height: this.scale.height,
-      zoom: 1,
-    });
+    const offset = battleCompositionOffset({ width: this.scale.width, height: this.scale.height });
     this.cameras.main.setScroll(-offset.x, -offset.y);
   }
 
@@ -5471,11 +5467,12 @@ export class BattleScene extends Phaser.Scene {
     this.rain ??= new RainOverlay(this, BATTLE_RAIN_DEPTH, false);
     // Over the whole field, which runs to the screen's edges (`drawBackdrop`).
     const margin = (MAX_STAGE_WIDTH - BATTLEFIELD_WIDTH) / 2;
+    const skyAbove = battleCompositionOffset({ width: MAX_STAGE_WIDTH, height: MAX_UPRIGHT_STAGE_HEIGHT }).y;
     this.rain.update(deltaMs, raining, {
       x: -margin,
-      y: -(MAX_STAGE_HEIGHT - BATTLEFIELD_HEIGHT) / 2,
+      y: -skyAbove,
       width: BATTLEFIELD_WIDTH + margin * 2,
-      height: GRASS_BACKDROP_DEPTH + (MAX_STAGE_HEIGHT - BATTLEFIELD_HEIGHT) / 2,
+      height: GRASS_BACKDROP_DEPTH + skyAbove,
     });
   }
 

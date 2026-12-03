@@ -113,8 +113,13 @@ const rect = (x: number, y: number, width: number, height: number): Rect => ({
 });
 
 /** The canvas's box once `stage.ts` has fitted the game into `room`, placed on device pixels, and its zoom. */
-function placeCanvas(room: Rect, devicePixelRatio: number, lean: number): { readonly box: Rect; readonly stage: StageSize } {
-  const stage = computeStage(room.width, room.height, devicePixelRatio);
+function placeCanvas(
+  room: Rect,
+  devicePixelRatio: number,
+  lean: number,
+  upright: boolean,
+): { readonly box: Rect; readonly stage: StageSize } {
+  const stage = computeStage(room.width, room.height, devicePixelRatio, upright);
   const width = stage.width * stage.zoom;
   const height = stage.height * stage.zoom;
   return {
@@ -166,13 +171,27 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
   const padHeight = (scale: number) =>
     Math.round(Math.max(PAD.dpad, PAD.buttonsHeight) * scale) + PAD.gap + trayHeight(scale) + PAD.gap;
   const bottom = height - Math.max(PAD.margin, insets.bottom + PAD.margin / 2);
-  // Fitted first in all the height the smallest pad leaves, the game is as big
-  // as the phone's width allows; then the pad takes everything under it.
-  const fitRoom = rect(0, roomTop, width, bottom - padHeight(MIN_PAD_SCALE) - roomTop);
-  const canvas = placeCanvas(fitRoom, ratio, 0);
-  const under = canvas.box.y + canvas.box.height + PAD.gap;
   const designed = PAD.dpad + PAD.buttonsWidth + PAD.gap;
   const byWidth = (right - left) / designed;
+  // The game is fitted in the height the pad leaves at its designed size (or
+  // as big as the phone's width allows it), and grows down into all of it:
+  // an upright screen may be 25 tiles tall (`MAX_UPRIGHT_STAGE_HEIGHT`). Only
+  // where that room cannot hold the smallest game screen is it fitted over the
+  // smallest pad instead, and the pad is drawn smaller to make way. Then the
+  // pad takes everything under the game.
+  // The designed room is measured as `byHeight` below measures the pad, so
+  // the pad it leaves is the designed one.
+  const designedRoom = rect(
+    0,
+    roomTop,
+    width,
+    bottom - Math.max(PAD.dpad, PAD.buttonsHeight) * Math.min(1, byWidth) - PAD.gap * 3 - trayHeight(1) - roomTop,
+  );
+  const atDesign = placeCanvas(designedRoom, ratio, 0, true);
+  const fits = atDesign.box.height <= designedRoom.height + 1e-6;
+  const fitRoom = fits ? designedRoom : rect(0, roomTop, width, bottom - padHeight(MIN_PAD_SCALE) - roomTop);
+  const canvas = fits ? atDesign : placeCanvas(fitRoom, ratio, 0, true);
+  const under = canvas.box.y + canvas.box.height + PAD.gap;
   const byHeight = (bottom - under - PAD.gap - trayHeight(1) - PAD.gap) / Math.max(PAD.dpad, PAD.buttonsHeight);
   const padScale = Math.max(MIN_PAD_SCALE, Math.min(MAX_PAD_SCALE, byWidth, byHeight));
   const dpadSize = Math.round(PAD.dpad * padScale);
@@ -218,7 +237,7 @@ function landscape(width: number, height: number, ratio: number, insets: SafeIns
   const padScale = Math.max(MIN_PAD_SCALE, Math.min(1, roomForColumns / designedColumn));
   const column = Math.round(designedColumn * padScale) + sideInsets;
   const game = rect(column, insets.top, width - column * 2, height - insets.top - insets.bottom);
-  const placed = placeCanvas(game, ratio, 0.5);
+  const placed = placeCanvas(game, ratio, 0.5, false);
   const canvas = placed.box;
   // The columns take whatever the game left them.
   const leftColumn = rect(insets.left, 0, canvas.x - insets.left, height);

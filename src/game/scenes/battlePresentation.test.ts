@@ -3,6 +3,7 @@ import { abilityRefusing, createBattleState } from '../pokemon/battle/battleEngi
 import { Pokemon } from '../pokemon/Pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { describe, expect, it } from 'vitest';
+import { MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import {
   EMBER,
   GROWL,
@@ -78,6 +79,7 @@ import {
   statusAfterLine,
   statusBeforeLines,
   DOUBLE_PLAYER_GROUND,
+  battleCompositionOffset,
 } from './battlePresentation';
 
 const battleSceneSource = await readFile(new URL('./BattleScene.ts', import.meta.url), 'utf8');
@@ -1133,5 +1135,20 @@ describe("a status plate's rows", () => {
   it("keep a double battle's player plates off the panel", () => {
     const plate = statusPlateLayout('player', 0, 2);
     expect(plate.y + plate.height).toBeLessThan(BATTLE_PANEL.y);
+  });
+});
+
+describe('where the battle stands on a screen', () => {
+  it('is centred on every landscape screen, as it always was', () => {
+    expect(battleCompositionOffset({ width: 320, height: 240 })).toEqual({ x: 0, y: 0 });
+    expect(battleCompositionOffset({ width: 400, height: 256 })).toEqual({ x: 40, y: 8 });
+  });
+
+  it('stands on the foot of an upright screen, its text box along the bottom', () => {
+    // The screen's foot is 248 down the composition, where a 256 screen's is,
+    // so the panel's window (`BATTLE_PANEL_FRAME`) still runs past it.
+    const offset = battleCompositionOffset({ width: 360, height: MAX_UPRIGHT_STAGE_HEIGHT });
+    expect(offset).toEqual({ x: 20, y: MAX_UPRIGHT_STAGE_HEIGHT - 248 });
+    expect(BATTLE_PANEL_FRAME.y + BATTLE_PANEL_FRAME.height).toBeGreaterThanOrEqual(MAX_UPRIGHT_STAGE_HEIGHT - offset.y);
   });
 });

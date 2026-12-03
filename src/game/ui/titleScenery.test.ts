@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_MAPS } from '../worldMap';
 import { TILE_SIZE } from '../worldMap';
+import { MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import {
   chaseAt,
   chaseRunMs,
@@ -24,7 +25,7 @@ describe('the town behind the title', () => {
   it('is a band of a real map, taller than any stage', () => {
     const map = WORLD_MAPS[TITLE_TOWN.map];
     expect(TITLE_TOWN.top + TITLE_TOWN.rows).toBeLessThanOrEqual(map.height);
-    expect(TITLE_TOWN.rows * TILE_SIZE).toBeGreaterThanOrEqual(256);
+    expect(TITLE_TOWN.rows * TILE_SIZE).toBeGreaterThanOrEqual(MAX_UPRIGHT_STAGE_HEIGHT);
   });
 
   it('drifts a whole pixel at a time, one way and back, and never off the town', () => {
