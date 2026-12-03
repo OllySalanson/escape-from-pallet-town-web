@@ -97,8 +97,15 @@ Tried (each by stopping the run and starting it again from its own storage):
 | The extraction's result screen | Base, the cloud bank already earned | HELD |
 | A trainer fight's first line | "The fight picks up where it left off." | HELD |
 | A turn's lines still playing | The turn stands as it was resolved: 15/18 against 10/15 | HELD |
+| The first raid's ball wobbling ("1...") | The Pidgey in the team, but the compass said CATCH THE PIDGEY at an empty tile until 0:30 left (3 Dec 2026) | DEAD END at worst; fixed by settling the catch on taking the raid up |
+| A throw before its roll | Back in the fight, the ball spent and the Pidgey's turn taken | HELD |
+| BLUE's challenge picture, or his walk-up | Into the fight; the picture is skipped by design | HELD |
+| The pit's replay, the first homecoming | Outside the Arena; Oak's walk to Joy still starts in the hall | HELD |
+| Joy's question, partner home fainted | Outside the Arena, no walk to Joy, the rim offering JUMP IN with the Pidgey alone (3 Dec 2026) | TOLL |
 
-Not tried yet: mid-jump; a catch's nickname box; a throw in flight; a trainer's mark before the line; a search bar; the pit's replay; a keeper mid-sentence at base; the moment a favour's thing is handed over.
+**The pattern behind both 3 Dec finds: a thing done "on the way back" is skipped by a reload.** A raid taken up comes back into the world by its own branch (`data.resumed` in `WorldScene.sayOnArrival`), not the way back from a fight, and the base comes back by CONTINUE, not the arrival from a raid. So whatever is only done on those arrivals - Oak's first-catch line, a gate a fight opened, a beaten guard's bag, the field-heal hint, Oak's walk to Joy - is skipped by a reload at the right moment. Hunt each one: reload in the last moment before its arrival, and ask whether anything the game *counts* (not only says) was done there.
+
+Not tried yet: mid-jump; a catch's nickname box; a trainer's mark before the line; a search bar; a keeper mid-sentence at base; the moment a favour's thing is handed over; a gate opened by a boss fight, or a guard's bag, reloaded before the world comes back.
 
 ## 5. "A one-time scene finishes"
 
