@@ -11,6 +11,7 @@
 //   node tools/playtest/ai-player/act.mjs choose <label>         a question's answer, a battle command, a menu button
 //   node tools/playtest/ai-player/act.mjs fight [strongest|first|run]
 //   node tools/playtest/ai-player/act.mjs press <key> [times]    ArrowUp, Space, Escape, KeyB, Enter...
+//   node tools/playtest/ai-player/act.mjs tap <x> <y> [frames]   a finger at CSS pixel x,y; a phone run (EPTW_DEVICE) taps
 //   node tools/playtest/ai-player/act.mjs wait [seconds]         game seconds, default 2
 //   node tools/playtest/ai-player/act.mjs goal <what you are trying to do>
 //   node tools/playtest/ai-player/act.mjs giveup [why]          log STUCK for the goal and drop it
@@ -49,6 +50,7 @@ import {
   writeStatus,
 } from './runs.mjs';
 import { SAVE_KEY } from '../deploy.mjs';
+import { DEVICES, emulateDevice } from '../phone.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
@@ -157,12 +159,30 @@ const alive = (pid) => {
 };
 
 /**
+ * The phone the game is played on, if any: `EPTW_DEVICE=portrait` (or any
+ * other of `phone.mjs`'s `DEVICES`) puts the page in that phone's shoes - its
+ * viewport, pixel ratio and touch - so the game plays on its touch pad and
+ * `tap x y` presses it. The first-hour playtest of 2 Dec 2026 judged the phone
+ * with a patched copy of this file; this is that patch.
+ */
+const DEVICE = (() => {
+  const name = process.env.EPTW_DEVICE;
+  if (!name) return null;
+  if (!Object.hasOwn(DEVICES, name)) {
+    console.error(`EPTW_DEVICE=${name} is not a device phone.mjs knows: ${Object.keys(DEVICES).join(', ')}`);
+    process.exit(2);
+  }
+  return DEVICES[name];
+})();
+
+/**
  * The window the game is played in: 400x256 by default, which is the
  * smallest a logic check needs, and `EPTW_WINDOW=1200x768` for the window a
  * player on a laptop has - a harbour judged only at 400x256 broke at a normal
- * window (the harbour loop audit, 27 Nov 2026).
+ * window (the harbour loop audit, 27 Nov 2026). A phone's is its own.
  */
 const WINDOW = (() => {
+  if (DEVICE) return { width: DEVICE.width, height: DEVICE.height };
   const [width, height] = (process.env.EPTW_WINDOW ?? '').split('x').map(Number);
   return width > 0 && height > 0 ? { width, height } : LOGIC_WINDOW;
 })();
@@ -171,7 +191,8 @@ const WINDOW = (() => {
 async function openGame(cdpPort, url, save, storage = null) {
   const target = await (await fetch(`http://127.0.0.1:${cdpPort}/json/new?about:blank`, { method: 'PUT' })).json();
   const page = await reattachPage(cdpPort, target.id, { window: WINDOW });
-  await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: 1, mobile: false });
+  if (DEVICE) await emulateDevice(page, DEVICE);
+  else await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: 1, mobile: false });
   await page.send('Network.enable');
   await page.send('Network.setBlockedURLs', { urls: ['*supabase.co*'] });
   // A whole page's storage - a save and the raid written down beside it
@@ -306,7 +327,8 @@ async function act(runId) {
     page = await reattachPage(session.cdpPort, session.targetId);
     // A window of the caller's own is held on every action: an override lives
     // only as long as the connection that set it.
-    if (WINDOW !== LOGIC_WINDOW) await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: 1, mobile: false });
+    if (DEVICE) await emulateDevice(page, DEVICE);
+    else if (WINDOW !== LOGIC_WINDOW) await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: 1, mobile: false });
   } catch (error) {
     fail(`the game tab is gone (${error.message}). Start the run again with: act.mjs start --resume=${runId}`);
   }
@@ -353,6 +375,19 @@ async function act(runId) {
       const times = Math.min(20, Number(words[1] ?? 1) || 1);
       for (let i = 0; i < times; i += 1) await hands.press(words[0] ?? fail('press <key> [times]'), 3);
       result = { ok: true, note: `pressed ${words[0]} x${times}`, screen: await hands.settle(60) };
+      break;
+    }
+    case 'tap': {
+      // tap x y [frames held]: a finger down at CSS pixel x,y, that many 100ms
+      // frames stepped, and up. A key press takes a phone page out of touch
+      // play, so a phone run taps.
+      const [x, y, held] = words.map(Number);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) fail('tap <x> <y> [frames held]');
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await hands.step(held || 1);
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await hands.step(3);
+      result = { ok: true, note: `tapped ${x},${y} for ${held || 1} frames`, screen: await hands.settle(30) };
       break;
     }
     case 'wait': {
@@ -408,6 +443,9 @@ async function act(runId) {
   if (save) writeFileSync(join(runDir(runId), 'save.json'), save);
   await copyStorageOut(page, runId);
   // Memory, and a reload from the save when it has grown past what the watchdog allows.
+  // Collected first: a raid tab's heap halves after a forced collection, so a
+  // reload is only for memory the game really holds.
+  await page.send('HeapProfiler.collectGarbage').catch(() => undefined);
   const memory = session.browserName ? browserMb(session.browserName) : null;
   let reloaded = false;
   if (memory !== null) {
