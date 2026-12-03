@@ -1,6 +1,7 @@
 import { MAP_FILE_LIMITS, readMapFile, type MapFile } from '../world/mapFile';
 import { blankMap, keepOnMap, setMaker } from './draft';
 import { isGeneratedMapName } from './mapNames';
+import { carriesMarkup } from '../save/storedText';
 
 /**
  * The maps a player is drawing, kept in this browser.
@@ -54,6 +55,10 @@ function defaultStorage(): Storage | undefined {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A stored string that carries no markup, or undefined. */
+const plainWord = (value: unknown): string | undefined =>
+  typeof value === 'string' && !carriesMarkup(value) ? value : undefined;
 
 /**
  * A stored map as a draft the editor can open: as it is, or with whatever
@@ -110,19 +115,24 @@ function readMakerStore(storage: Storage | undefined): MakerStore | undefined {
     ? [...(parsed.unreadable as unknown[])]
     : [];
   const drafts = parsed.drafts.flatMap((entry): StoredDraft[] => {
-    const file =
-      isRecord(entry) && typeof entry.key === 'string' ? openable(entry.file) : undefined;
-    if (!isRecord(entry) || typeof entry.key !== 'string' || !file) {
+    // The map is held to the map file's rule by `openable`; the draft's own
+    // words beside it to the same rule, as everything read back from storage
+    // is (`save/storedText.ts`).
+    const key = isRecord(entry) ? plainWord(entry.key) : undefined;
+    const file = isRecord(entry) && key !== undefined ? openable(entry.file) : undefined;
+    if (!isRecord(entry) || key === undefined || !file) {
       unreadable.push(entry);
       return [];
     }
+    const walkedOut = plainWord(entry.walkedOut);
+    const sentAs = plainWord(entry.sentAs);
     return [
       {
-        key: entry.key,
+        key,
         file,
         updatedAt: typeof entry.updatedAt === 'number' ? entry.updatedAt : 0,
-        ...(typeof entry.walkedOut === 'string' ? { walkedOut: entry.walkedOut } : {}),
-        ...(typeof entry.sentAs === 'string' ? { sentAs: entry.sentAs } : {}),
+        ...(walkedOut === undefined ? {} : { walkedOut }),
+        ...(sentAs === undefined ? {} : { sentAs }),
       },
     ];
   });

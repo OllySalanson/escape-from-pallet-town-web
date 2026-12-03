@@ -53,9 +53,20 @@ describe('a nickname is saved with the Pokemon', () => {
     pidgey.giveNickname('Sparky');
     const { saves, storage } = saveWith(pidgey);
     for (const [key, text] of storage.values) {
-      storage.values.set(key, text.replace('"nickname":"Sparky"', '"nickname":"<img src=x>Sparkytastic"'));
+      storage.values.set(key, text.replace('"nickname":"Sparky"', '"nickname":"Spárky\u2728tastic"'));
     }
 
-    expect(loaded(saves)?.name).toBe('img src=xS');
+    expect(loaded(saves)?.name).toBe('Sparkytast');
+  });
+
+  it('drops a name that carries markup, which nothing in the game could have typed', () => {
+    const pidgey = new Pokemon(getSpeciesById('pidgey')!, 4);
+    pidgey.giveNickname('Sparky');
+    const { saves, storage } = saveWith(pidgey);
+    for (const [key, text] of storage.values) {
+      storage.values.set(key, text.replace('"nickname":"Sparky"', '"nickname":"<img src=x>Sparky"'));
+    }
+
+    expect(loaded(saves)?.name).toBe(new Pokemon(getSpeciesById('pidgey')!, 4).name);
   });
 });

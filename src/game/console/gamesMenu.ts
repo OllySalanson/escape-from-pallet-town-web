@@ -79,7 +79,7 @@ export function boardRows(game: ConsoleGame, board: Board | undefined): string {
   const places = board.entries
     .map(
       (entry, index) =>
-        `<button class="px-row has-number${entry.mine ? ' is-selected' : ''}" aria-disabled="true" data-shows="${game.id}" data-help="${escapeAttribute(`${entry.name}: ${formatScore(entry.score)}${entry.mine ? ' - that is you.' : '.'}`)}"><span class="px-number">${index + 1}</span><span class="px-row-main console-place"><strong class="px-name">${entry.name}</strong>${pixelTag(formatScore(entry.score), entry.mine ? 'good' : 'plain')}</span></button>`,
+        `<button class="px-row has-number${entry.mine ? ' is-selected' : ''}" aria-disabled="true" data-shows="${game.id}" data-help="${escapeAttribute(`${entry.name}: ${formatScore(entry.score)}${entry.mine ? ' - that is you.' : '.'}`)}"><span class="px-number">${index + 1}</span><span class="px-row-main console-place"><strong class="px-name">${escapeAttribute(entry.name)}</strong>${pixelTag(formatScore(entry.score), entry.mine ? 'good' : 'plain')}</span></button>`,
     )
     .join('');
   return `${whose}${places}`;

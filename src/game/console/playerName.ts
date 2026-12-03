@@ -100,15 +100,24 @@ function deviceStorage(): Storage | undefined {
  */
 export function loadPlayerName(store: NameStore | undefined = deviceStorage()): string | null {
   try {
-    const stored = store?.getItem(PLAYER_NAME_STORAGE_KEY);
-    if (!stored) {
-      return null;
-    }
-    const check = checkPlayerName(stored);
-    return check.ok && check.name === stored ? check.name : null;
+    return storedPlayerName(store?.getItem(PLAYER_NAME_STORAGE_KEY));
   } catch {
     return null;
   }
+}
+
+/**
+ * A name read back from storage, or null when it is not one the rule allows
+ * exactly as it stands. Whatever this device keeps can have been written by
+ * any page on the game's web address, so a stored name is a name only if
+ * typing it would have made the same name.
+ */
+export function storedPlayerName(stored: unknown): string | null {
+  if (typeof stored !== 'string' || !stored) {
+    return null;
+  }
+  const check = checkPlayerName(stored);
+  return check.ok && check.name === stored ? check.name : null;
 }
 
 /**
@@ -148,10 +157,16 @@ export function giveUpPlayerName(
   }
 }
 
-/** The name this device last had to give up, until the player has one of their own (`savePlayerName`). */
+/**
+ * The name this device last had to give up, until the player has one of their
+ * own (`savePlayerName`). It is held to the name rule as it is read, as the
+ * player's own name is: the name screen says it in a sentence, and a stored
+ * value that was markup once ran there as script (security review of
+ * 3 Dec 2026, F2).
+ */
 export function givenUpPlayerName(store: NameStore | undefined = deviceStorage()): string | null {
   try {
-    return loadPlayerName(store) === null ? (store?.getItem(TAKEN_PLAYER_NAME_KEY) ?? null) : null;
+    return loadPlayerName(store) === null ? storedPlayerName(store?.getItem(TAKEN_PLAYER_NAME_KEY)) : null;
   } catch {
     return null;
   }

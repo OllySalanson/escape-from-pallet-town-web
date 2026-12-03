@@ -175,7 +175,7 @@ export const GAME_STORAGE_PREFIX = 'escape-from-pallet-town.';
  * feedback pack's count, another tab's pulse (a replay would think the raid
  * is being played elsewhere), the map maker's drafts and the console's scores.
  */
-const LEFT_OUT_STORAGE = [
+export const LEFT_OUT_STORAGE = [
   'escape-from-pallet-town.play-counter.',
   'escape-from-pallet-town.feedback',
   'escape-from-pallet-town.review.',

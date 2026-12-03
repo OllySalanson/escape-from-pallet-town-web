@@ -163,6 +163,7 @@ import { readHomeLayout, type Placement } from '../home/arrangement';
 import { betterMedal, courseById, type RaceMedal, type RaceRecord } from '../world/races';
 import { readTrail, type RaceTrail } from '../world/raceGhost';
 import { saveWritten } from './keepSavesSafe';
+import { withoutMarkup } from './storedText';
 import { closeRaidLog, raidLogStart, readRaidLog, withRaidLogged, type RaidLogEnding, type RaidLogEntry, type RaidLogStart, type RaidTale } from '../run/raidLog';
 
 export const SAVE_KEY = 'escape-from-pallet-town.save.v1';
@@ -3535,7 +3536,11 @@ function readFossil(value: unknown): FossilOnMachine | undefined {
     : undefined;
 }
 
-export function deserializeGame(value: unknown): RestoredGame | null {
+export function deserializeGame(stored: unknown): RestoredGame | null {
+  // A save is ids, numbers and cleaned names, so markup in one was put there by
+  // somebody else: on this origin's storage, or in a house snapshot another
+  // player sent (`storedText.ts`; the security review of 3 Dec 2026, F11).
+  const value = withoutMarkup(stored);
   if (
     !isRecord(value) ||
     typeof value.version !== 'number' ||
