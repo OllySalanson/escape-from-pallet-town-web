@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
+import { assetPacks } from './tools/assetPacks/vitePlugin';
 import { lowerOwnPriority } from './tools/lowPriority.mjs';
 
 /** The dev server, preview and build run at low CPU priority: `tools/lowPriority.mjs`. */
@@ -26,6 +27,8 @@ function buildVersion(): string {
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? GITHUB_PAGES_BASE : '/',
+  // The boot's small pictures, a folder to a file (`src/game/assets/assetPacks.ts`).
+  plugins: [assetPacks()],
   define:
     command === 'build'
       ? {

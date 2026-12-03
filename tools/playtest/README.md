@@ -209,6 +209,15 @@ press used not to (`--no-keys` is the control).
 
 `resultMoment.mjs <test-mode build dir> <out dir> [--window=WxH] [--clip] [--port=CDP port]` photographs the stage a raid that got out opens on for a haul, a catch, a job, an empty raid, a team of six and a raid the browser could not save, on a save one raid in so Oak's next job is on its card. It deploys into the vale and ends the raid there on a report of its own through the world's own hand-over, so the stage stands in the place the raid got out of, and it fails any part drawn off the stage, a stage with no place behind it or not in the menus' one pixel, a find that did not reach the chest and a lid left open; `--clip` records the haul playing, slowed for the camera and played back at the game's speed (`docs/screens/wood-floor/`, 'After a raid'; `docs/screens/result-stage/` is the stage before it).
 
+`phoneLoad.mjs <url> [--network=4g|slow4g|3g|none] [--warm] [--stall=0.005] [--runs=n] [--port=N] [--shots=dir] [--json=file]`
+times a first load as an Android phone on a mobile network sees it - to the
+boot's bar, to its end, to the title - and counts requests and bytes;
+`--stall` holds that share of the image requests for ever, as a connection
+that died under the phone does. Run it against a build served by
+`pagesLikeServer.mjs [dist] [--port=4443]`, which serves as GitHub Pages does
+(HTTP/2, gzip, `max-age=600`, the subpath), or against the live site
+(`docs/screens/phone-load/`).
+
 `menuSprites.mjs <test-mode build dir> [--latency=80] [--cpu=4] [--stale] [--shot=dir]` serves a build as Pages does and times every picture of Bill's shelf (first and second open) and the raid's result from being put on screen to being drawn; `--stale` serves every file as past Pages' ten minutes (`docs/screens/menu-sprites/`).
 
 `caughtPicture.mjs <test-mode build dir> [--plain] [--shiny] [--cold] [--slow=ms] [--stale] [--pressure] [--shot=dir]` serves a build as Pages does, catches a Pokémon in the vale the way a fight does and presses B at once, and fails if the catch's squares in the PACK are empty as it opens. `--cold --slow=6000` is a browser that no longer holds the catch's picture, which this Chromium never lets go of by itself; then its party icon must be standing in (`docs/screens/caught-picture/`).

@@ -45,7 +45,9 @@ import { isTestLabRequested } from '../dev/testLabAccess';
 import { ICON_NAMES, iconTextureKey } from '../ui/icons';
 import { askAgainForFailedPictures, keepPicturesLoaded, menuPictureUrls, standInUntilDrawn } from '../ui/menuPictures';
 import { awaitGameFont } from '../ui/gameFont';
-import { publicAssetUrl } from '../publicAssetUrl';
+import { builtPackFiles } from '../assets/assetPacks';
+import { PackedLoad } from '../assets/packedLoad';
+import { keepTrying } from '../assets/steadyLoading';
 import { drawPixelWindow } from '../ui/pixelWindow';
 import { TILE_SOURCES } from '../world/tileset/sheets';
 import {
@@ -66,17 +68,22 @@ export class BootScene extends Phaser.Scene {
   }
 
   public preload(): void {
-    this.drawLoading();
-    this.load.spritesheet(SHARED_CHARACTER_TEXTURE, publicAssetUrl('assets/character.png'), {
+    // The boot's every picture is needed, so a download that fails or stalls
+    // is asked for again until it comes (`assets/steadyLoading.ts`); and the
+    // small ones come a folder to a request (`assets/assetPacks.ts`).
+    keepTrying(this.load);
+    const art = new PackedLoad(this.load, builtPackFiles(import.meta.env.VITE_ASSET_PACKS));
+    this.drawLoading(art);
+    art.spritesheet(SHARED_CHARACTER_TEXTURE, 'assets/character.png', {
       frameWidth: CHARACTER_FRAME_WIDTH,
       frameHeight: CHARACTER_FRAME_HEIGHT,
     });
     // Every registered design, at the same frame size as the shared sheet, so a
     // figure that names one is a change of texture key and nothing else.
     for (const design of CHARACTER_DESIGN_IDS) {
-      this.load.spritesheet(
+      art.spritesheet(
         characterDesignTextureKey(design),
-        publicAssetUrl(characterDesignAssetPath(design)),
+        characterDesignAssetPath(design),
         {
           frameWidth: CHARACTER_FRAME_WIDTH,
           frameHeight: CHARACTER_FRAME_HEIGHT,
@@ -84,7 +91,7 @@ export class BootScene extends Phaser.Scene {
       );
     }
     // FireRed's Bicycle, ridden: the figure the player becomes on it.
-    this.load.spritesheet(BIKE_TEXTURE, publicAssetUrl(BIKE_ASSET_PATH), {
+    art.spritesheet(BIKE_TEXTURE, BIKE_ASSET_PATH, {
       frameWidth: BIKE_FRAME_SIZE,
       frameHeight: BIKE_FRAME_SIZE,
     });
@@ -95,74 +102,74 @@ export class BootScene extends Phaser.Scene {
     // of them, as the battle sprites are; a shiny's colours are fetched by the
     // raid that walks one (`WorldScene.preload`).
     for (const species of FOLLOWER_SPECIES) {
-      this.load.spritesheet(followerTextureKey(species), publicAssetUrl(followerAssetPath(species)), {
+      art.spritesheet(followerTextureKey(species), followerAssetPath(species), {
         frameWidth: PARTNER_FRAME,
         frameHeight: PARTNER_FRAME,
       });
     }
     // The bird that glides over the harbour (`base/harbourBird.ts`).
-    this.load.image(HARBOUR_BIRD_TEXTURE, publicAssetUrl(HARBOUR_BIRD_PATH));
+    art.image(HARBOUR_BIRD_TEXTURE, HARBOUR_BIRD_PATH);
     // THE RAID ARENA's crowd in its stands, a frame for each of its three
     // houses (`base/raidArenaSheet.ts`).
-    this.load.spritesheet(RAID_ARENA_CROWD_SHEET.textureKey, publicAssetUrl(RAID_ARENA_CROWD_SHEET.imagePath), {
+    art.spritesheet(RAID_ARENA_CROWD_SHEET.textureKey, RAID_ARENA_CROWD_SHEET.imagePath, {
       frameWidth: RAID_ARENA_CROWD_SHEET.frameWidth,
       frameHeight: RAID_ARENA_CROWD_SHEET.frameHeight,
     });
-    this.load.image(PUNT_TEXTURE, publicAssetUrl(PUNT_PATH));
+    art.image(PUNT_TEXTURE, PUNT_PATH);
     // The rides that stand on a raid's ways out (`world/exitVehicles.ts`): the
     // boat, the bicycle and the minecart on one strip, and Pidgeot on its own.
-    this.load.spritesheet(EXIT_VEHICLE_TEXTURE, publicAssetUrl(EXIT_VEHICLE_PATH), {
+    art.spritesheet(EXIT_VEHICLE_TEXTURE, EXIT_VEHICLE_PATH, {
       frameWidth: RIDE_FRAME,
       frameHeight: RIDE_FRAME,
     });
-    this.load.spritesheet(PIDGEOT_RIDE_TEXTURE, publicAssetUrl(PIDGEOT_RIDE_PATH), {
+    art.spritesheet(PIDGEOT_RIDE_TEXTURE, PIDGEOT_RIDE_PATH, {
       frameWidth: RIDE_FRAME,
       frameHeight: RIDE_FRAME,
     });
     // The harbour's own Pokemon (`base/harbourLife.ts`), cut the same way.
     for (const species of HARBOUR_SPECIES) {
-      this.load.spritesheet(harbourPokemonTextureKey(species), publicAssetUrl(harbourPokemonAssetPath(species)), {
+      art.spritesheet(harbourPokemonTextureKey(species), harbourPokemonAssetPath(species), {
         frameWidth: PARTNER_FRAME,
         frameHeight: PARTNER_FRAME,
       });
     }
     // FireRed's party icons, for the Pokemon a map maker stands in the world.
-    this.load.spritesheet(POKEMON_ICON_TEXTURE, publicAssetUrl(POKEMON_ICON_PATH), {
+    art.spritesheet(POKEMON_ICON_TEXTURE, POKEMON_ICON_PATH, {
       frameWidth: POKEMON_ICON_SIZE,
       frameHeight: POKEMON_ICON_SIZE,
     });
     // Emerald's berry trees, for the ones a map maker plants.
-    this.load.spritesheet(BERRY_TREE_TEXTURE, publicAssetUrl(BERRY_TREE_PATH), {
+    art.spritesheet(BERRY_TREE_TEXTURE, BERRY_TREE_PATH, {
       frameWidth: BERRY_TREE_FRAME_WIDTH,
       frameHeight: BERRY_TREE_FRAME_HEIGHT,
     });
     // The furniture a player arranges in their house: Emerald's Secret Base
     // decorations and the house's own plants and table (`home/furniture.ts`).
-    this.load.image(FURNITURE_TEXTURE, publicAssetUrl(FURNITURE_PATH));
-    this.load.spritesheet(STORAGE_CHEST_TEXTURE, publicAssetUrl(STORAGE_CHEST_PATH), {
+    art.image(FURNITURE_TEXTURE, FURNITURE_PATH);
+    art.spritesheet(STORAGE_CHEST_TEXTURE, STORAGE_CHEST_PATH, {
       frameWidth: STORAGE_CHEST_SHEET.frameWidth,
       frameHeight: STORAGE_CHEST_SHEET.frameHeight,
     });
     // Every piece the boutique sells, cut from FireRed's people
     // (`look/generated/wearablePieces.ts`): a look is composed from it.
-    this.load.image(WEARABLES_TEXTURE, publicAssetUrl(WEARABLES_ASSET_PATH));
+    art.image(WEARABLES_TEXTURE, WEARABLES_ASSET_PATH);
     // Every sheet a map might be drawn from. A catalogue is chosen per map and
     // may draw from more than one sheet at a time, so the loader takes the list
     // rather than naming any of them: `frlg-tiles.png` for the ground, and
     // ArMM1998's CC0 `Overworld.png` for the objects standing on it.
     for (const source of TILE_SOURCES) {
-      this.load.image(source.textureKey, publicAssetUrl(source.imagePath));
+      art.image(source.textureKey, source.imagePath);
     }
-    this.load.image(
+    art.image(
       'battle-background-grass',
-      publicAssetUrl('assets/battle/background-grass.png'),
+      'assets/battle/background-grass.png',
     );
 
     // The raid's markers are pixel art rather than tinted rectangles. They are
     // all one tile square, so a marker drawn at the centre of a tile lands on
     // whole pixels; `iconAssets.test.ts` enforces both facts.
     for (const name of ICON_NAMES) {
-      this.load.image(iconTextureKey(name), publicAssetUrl(`assets/icons/${name}.png`));
+      art.image(iconTextureKey(name), `assets/icons/${name}.png`);
     }
 
     // Every species sprite is a PNG. A per-species file-format exception is how
@@ -174,12 +181,12 @@ export class BootScene extends Phaser.Scene {
     // (`pokemon/battleTextures.ts`).
     for (const species of Object.values(SPECIES_BY_ID)) {
       for (const side of ['front', 'back'] as const) {
-        this.load.image(pokemonTextureKey(side, species.dexId), publicAssetUrl(pokemonSpritePath(side, species.dexId)));
+        art.image(pokemonTextureKey(side, species.dexId), pokemonSpritePath(side, species.dexId));
       }
     }
     // FireRed's gold stars, for the sparkle a shiny lands with. A shiny's own
     // colours are fetched by the fight that meets one (`BattleScene.preload`).
-    this.load.image(SHINY_SPARKLE_TEXTURE, publicAssetUrl('assets/battle/shiny-sparkle.png'));
+    art.image(SHINY_SPARKLE_TEXTURE, 'assets/battle/shiny-sparkle.png');
   }
 
   public create(): void {
@@ -187,9 +194,13 @@ export class BootScene extends Phaser.Scene {
     this.createDesignAnimations();
     // Phaser has just fetched every icon and species into its own textures,
     // which a menu's `<img>` cannot draw from: the same files are held for the
-    // DOM too, from the cache, so no menu's first open waits on its pictures
-    // (`ui/menuPictures.ts`).
-    void keepPicturesLoaded(menuPictureUrls(Object.values(SPECIES_BY_ID).map((species) => species.dexId)));
+    // DOM too, from memory or the cache, so no menu's first open waits on its
+    // pictures (`ui/menuPictures.ts`). Once the title is up and the page has a
+    // moment, so the title is not kept waiting for a menu nobody has opened;
+    // a menu opened before then is handed the same pictures from memory.
+    whenIdle(() => {
+      void keepPicturesLoaded(menuPictureUrls(Object.values(SPECIES_BY_ID).map((species) => species.dexId)));
+    });
     // And a carried Pokemon whose sprite is not drawn yet shows its party icon
     // in its squares until it is, rather than nothing (`standInUntilDrawn`).
     if (typeof document !== 'undefined' && document.body) {
@@ -215,7 +226,7 @@ export class BootScene extends Phaser.Scene {
    * title it is about to become rather than a black box. No words - the
    * typeface is one of the things still on its way.
    */
-  private drawLoading(): void {
+  private drawLoading(art: PackedLoad): void {
     const { width, height } = this.scale;
     const dusk = this.add.graphics();
     dusk.fillStyle(0x0a1428, 1);
@@ -224,7 +235,10 @@ export class BootScene extends Phaser.Scene {
     const bar = { x: Math.floor((width - barWidth) / 2), y: Math.floor(height * 0.62), width: barWidth, height: 7 };
     drawPixelWindow(dusk, bar, { fill: 0x221d1e });
     const fill = this.add.graphics();
-    this.load.on('progress', (progress: number) => {
+    let shown = 0;
+    this.load.on('progress', () => {
+      const progress = Math.max(shown, art.progress());
+      shown = progress;
       fill.clear();
       fill.fillStyle(0x8ed4c2, 1);
       fill.fillRect(bar.x + 2, bar.y + 2, Math.round((bar.width - 4) * progress), bar.height - 4);
@@ -277,5 +291,15 @@ export class BootScene extends Phaser.Scene {
         repeat: -1,
       });
     }
+  }
+}
+
+/** Runs `work` when the page next has a moment to spare, or within two seconds whatever happens. */
+function whenIdle(work: () => void): void {
+  const idle = (globalThis as { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+  if (typeof idle === 'function') {
+    idle(work, { timeout: 2000 });
+  } else {
+    setTimeout(work, 500);
   }
 }

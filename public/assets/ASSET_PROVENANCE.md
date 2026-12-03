@@ -9,6 +9,11 @@ Provenance is recorded from the source, never inferred from a filename, a
 folder, a mirror, or the fact that something is widely reused. Where a licence
 could not be confirmed at the publisher, this file says so rather than guessing.
 
+The build's `assets/packs/*.pack` files are not new assets: each is the PNGs
+of one folder listed here, byte for byte, behind an index of their names
+(`src/game/assets/assetPacks.ts`). They carry each file's own provenance and
+licence, and are made from `public/` on every build rather than kept here.
+
 ## Verifying a claim in this file
 
 Every "byte-identical to upstream" claim below is a Git blob SHA, so it can be

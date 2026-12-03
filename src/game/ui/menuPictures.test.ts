@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { publicAssetUrl } from '../publicAssetUrl';
+import { publicAssetUrl, publicFileUrl } from '../publicAssetUrl';
 import { ICON_NAMES, iconUrl } from './icons';
+import { forgetUnpacked, holdUnpacked, unpackedUrl } from '../assets/unpackedFiles';
 import { pokemonCargo } from '../pokemon/pokemonCargo';
 import { Pokemon } from '../pokemon/Pokemon';
 import { getSpeciesById } from '../pokemon/species';
@@ -50,9 +51,22 @@ describe('the pictures the menus draw, held from boot', () => {
     expect(urls).toContain(publicAssetUrl('assets/pokemon/front/25.png'));
   });
 
+  it('holds an unpacked picture where menus ask for it, and a stylesheet picture at its own address', () => {
+    holdUnpacked(new Map([['assets/icons/padlock.png', new Uint8Array([1])], ['assets/pokemon/front/25.png', new Uint8Array([2])]]));
+    try {
+      const urls = menuPictureUrls([25]);
+      expect(urls).toContain(unpackedUrl('assets/pokemon/front/25.png'));
+      expect(urls).toContain(unpackedUrl('assets/icons/padlock.png'));
+      expect(urls).toContain(publicFileUrl('assets/icons/padlock.png'));
+      expect(urls).not.toContain(publicFileUrl('assets/pokemon/front/25.png'));
+    } finally {
+      forgetUnpacked();
+    }
+  });
+
   it('holds every picture the stylesheet draws from', async () => {
     const css = await readFile(new URL('../../style.css', import.meta.url), 'utf8');
-    const drawn = [...css.matchAll(/url\('\/(assets\/[^']+\.png)'\)/g)].map((match) => publicAssetUrl(match[1]));
+    const drawn = [...css.matchAll(/url\('\/(assets\/[^']+\.png)'\)/g)].map((match) => publicFileUrl(match[1]));
     expect(drawn.length).toBeGreaterThan(0);
     const urls = menuPictureUrls([]);
     for (const url of drawn) expect(urls, `${url} is drawn by a menu and not held`).toContain(url);

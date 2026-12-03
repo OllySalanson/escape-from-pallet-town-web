@@ -55,7 +55,7 @@ describe('Pokemon sprite assets', () => {
 
     expect(source).toContain('for (const side of [\'front\', \'back\'] as const)');
     expect(source).toContain(
-      'this.load.image(pokemonTextureKey(side, species.dexId), publicAssetUrl(pokemonSpritePath(side, species.dexId)))',
+      'art.image(pokemonTextureKey(side, species.dexId), pokemonSpritePath(side, species.dexId))',
     );
     expect(source).not.toMatch(/dexId === \d/);
     expect(source).not.toContain('svg');

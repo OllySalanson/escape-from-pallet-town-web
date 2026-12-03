@@ -87,9 +87,9 @@ describe('game start flow', () => {
           return paint();
         },
       });
-    const loaderEvents = new Map<string, (progress: number) => void>();
+    const loaderEvents = new Map<string, (...args: unknown[]) => void>();
     Object.assign(boot as unknown as Record<string, unknown>, {
-      load: { spritesheet, image, on: (event: string, handler: (progress: number) => void) => loaderEvents.set(event, handler) },
+      load: { spritesheet, image, on: (event: string, handler: (...args: unknown[]) => void) => loaderEvents.set(event, handler) },
       anims: { create, generateFrameNumbers },
       scene: { start },
       scale: { width: 320, height: 240 },
@@ -99,9 +99,14 @@ describe('game start flow', () => {
     boot.preload();
     expect(painted).toContainEqual(['fillStyle', [0x0a1428, 1]]);
     expect(painted).toContainEqual(['fillRect', [0, 0, 320, 240]]);
-    loaderEvents.get('progress')?.(0.5);
+    // The bar fills as the pictures come, half of them half the bar.
+    const pictures = image.mock.calls.length + spritesheet.mock.calls.length;
+    for (let done = 0; done < pictures / 2; done += 1) {
+      loaderEvents.get('filecomplete')?.(`picture-${done}`, 'image', {});
+    }
+    loaderEvents.get('progress')?.(0);
     expect(painted).toContainEqual(['fillStyle', [0x8ed4c2, 1]]);
-    expect(painted).toContainEqual(['fillRect', [102, 150, 58, 3]]);
+    expect(painted).toContainEqual(['fillRect', [102, 150, Math.round(116 * (Math.ceil(pictures / 2) / pictures)), 3]]);
     boot.create();
 
     expect(spritesheet).toHaveBeenCalledWith('character', publicAssetUrl('assets/character.png'), {
