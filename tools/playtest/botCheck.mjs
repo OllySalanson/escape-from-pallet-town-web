@@ -19,17 +19,29 @@
 // - a check Turnstile has to ask about comes up over the screen, and goes;
 // - a console score that could not go is kept and sent the next time;
 // - the map maker says why a map did not go, and sends it once the check passes;
-// - walking about THE HARBOUR signs nobody in and never stops the player.
+// - walking about THE HARBOUR signs nobody in and never stops the player;
+// - the page's content safety rule (`tools/contentSecurity/policy.ts`) is
+//   broken by nothing the game, the map sender or the check does - every
+//   violation on every page is reported here - and it refuses the security
+//   review's own payload, markup with a script on it, put into the page.
+//
+// --port=N plays in a browser already running on that DevTools port (the
+// machine's own, `fm-browser.sh`) rather than launching one; --phone plays it
+// as a phone does (390x844, touch, a phone's browser), with every check the same.
 //
 // Photographs go to <out-dir>. Exit code 1 is a broken promise.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { launchBrowser, sleep } from './browser.mjs';
+import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'bot-check-shots'] = args.filter((arg) => !arg.startsWith('--'));
 const real = args.includes('--real');
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const port = option('port');
+const phone = args.includes('--phone');
+const WINDOW = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
 mkdirSync(out, { recursive: true });
 
 const failures = [];
@@ -90,9 +102,40 @@ const STUB_TURNSTILE = `
     remove() {},
   };`;
 
-const browser = await launchBrowser({ window: { width: 1280, height: 800 } });
+/** Every content safety violation any page reported, with the page it was on. */
+const violations = [];
+const WATCH_RULE = `document.addEventListener('securitypolicyviolation', (event) => {
+  try {
+    window.__eptwPolicyViolation(JSON.stringify({ directive: event.effectiveDirective, blocked: event.blockedURI, sample: event.sample, at: event.sourceFile + ':' + event.lineNumber }));
+  } catch {
+    // The binding is the driver's; a page it never bound has nobody to tell.
+  }
+});`;
+
+/** Listens for the rule on a page from its next document on, and makes it a phone first if this run is one. */
+async function watchRule(target, label) {
+  await target.send('Runtime.enable');
+  await target.send('Runtime.addBinding', { name: '__eptwPolicyViolation' });
+  target.on('Runtime.bindingCalled', ({ name, payload }) => {
+    if (name === '__eptwPolicyViolation') {
+      violations.push({ page: label, ...JSON.parse(payload) });
+    }
+  });
+  await target.send('Page.addScriptToEvaluateOnNewDocument', { source: WATCH_RULE });
+  if (phone) {
+    await target.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: 2, mobile: true });
+    await target.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await target.send('Emulation.setUserAgentOverride', {
+      userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+      platform: 'Android',
+    });
+  }
+}
+
+const browser = port ? attachBrowser(Number(port), { window: WINDOW }) : await launchBrowser({ window: WINDOW });
 try {
   const page = await browser.openPage('about:blank', { project: true, ...(real ? {} : { init: STUB_TURNSTILE }) });
+  await watchRule(page, 'the game');
   await page.send('Fetch.enable', { patterns: [{ urlPattern: '*supabase.co*', requestStage: 'Request' }] });
   page.on('Fetch.requestPaused', ({ requestId, request }) => {
     const path = new URL(request.url).pathname + new URL(request.url).search;
@@ -143,7 +186,7 @@ try {
     await page.waitFor(`!!document.querySelector('.bot-check.is-asking')`, { what: 'the check asking' });
     const box = await page.evaluate(`(() => { const r = document.querySelector('.bot-check-card').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, text: document.querySelector('.bot-check p').textContent, z: getComputedStyle(document.querySelector('.bot-check')).zIndex }; })()`);
     await shot('2-feedback-check-asking');
-    check(box.top >= 0 && box.bottom <= 800 && box.left >= 0 && box.right <= 1280 && /not a bot/.test(box.text), `the check asks in view, and says what it is (${JSON.stringify(box)})`);
+    check(box.top >= 0 && box.bottom <= WINDOW.height && box.left >= 0 && box.right <= WINDOW.width && /not a bot/.test(box.text), `the check asks in view, and says what it is (${JSON.stringify(box)})`);
     await page.evaluate(`window.__answer(); true`);
     await page.waitFor(`/Message extracted/.test(document.querySelector('.feedback-outcome')?.textContent ?? '')`, { what: 'the message sent' });
     await shot('3-feedback-sent-after-retry');
@@ -160,6 +203,7 @@ try {
   if (!real) {
     await signOut();
     const blocked = await browser.openPage('about:blank');
+    await watchRule(blocked, 'the page with the check blocked');
     try {
       await blocked.send('Network.enable');
       await blocked.send('Network.setBlockedURLs', { urls: ['*supabase.co*', '*challenges.cloudflare.com*'] });
@@ -258,6 +302,21 @@ try {
     check(signUps().length === 0, `and signs nobody up (${asked.join(', ') || 'nothing asked'})`);
     check(walked, `the player walks on (${from} -> ${await tile()})`);
   }
+
+  // 7. The content safety rule: it bites, and nothing above broke it. The
+  // security review's payload (F2) - an image whose onerror runs script - put
+  // straight into the page, as a screen that drew a stored value unescaped would.
+  // Its own violations are the ones after this line; every one before it is the game's.
+  const before = violations.length;
+  const ran = await page.evaluate(`new Promise((resolve) => {
+    document.body.insertAdjacentHTML('beforeend', '<img id="eptw-rule-control" src="x" onerror="window.__ranAnyway = true">');
+    setTimeout(() => { document.getElementById('eptw-rule-control')?.remove(); resolve(window.__ranAnyway === true); }, 1500);
+  })`);
+  check(!ran, 'markup with a script on it, put into the page, does not run');
+  const refused = violations.slice(before);
+  check(refused.some((each) => each.directive === 'script-src-attr'), `and the page says its rule refused it (${JSON.stringify(refused)})`);
+  const games = violations.slice(0, before);
+  check(games.length === 0, `nothing the game did broke the rule (${games.length ? JSON.stringify(games) : 'no violation'})`);
 } finally {
   await browser.close();
 }

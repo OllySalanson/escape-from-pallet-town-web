@@ -18,3 +18,10 @@ export const SUBMISSIONS_PUBLISHABLE_KEY = 'sb_publishable_QEg_5n-gSmRZZPU4NZU0n
  * or off without a build. Empty would mean no check is drawn at all.
  */
 export const TURNSTILE_SITE_KEY = '0x4AAAAAAFU2WopkVTcJJdi1';
+
+/**
+ * Cloudflare's script that draws the check, fetched on the first sign-in
+ * (`turnstile.ts`). The page's content safety rule lets in scripts and frames
+ * from its address and no other (`tools/contentSecurity/policy.ts`).
+ */
+export const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
