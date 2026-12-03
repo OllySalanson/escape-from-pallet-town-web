@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LATER_PART_MODULE, laterScriptList, withFinalSizes, type ListedChunk } from './vitePlugin';
+import { LATER_PART_MODULE, laterScriptList, withLaterScriptList, type ListedChunk } from './vitePlugin';
 
 const chunk = (fileName: string, code: string, extra: Partial<ListedChunk> = {}): ListedChunk => ({
   type: 'chunk',
@@ -40,16 +40,24 @@ describe('the build lists the later script part in the page', () => {
     expect(() => laterScriptList({ 'assets/index-1.js': chunk('assets/index-1.js', 'all', { isEntry: true }) })).toThrow(/later part/);
   });
 
-  it('puts the sizes right once the chunks are final', () => {
+  it('writes the list into the head, with the final sizes, as data nothing can close early', () => {
     const bundle = {
       'assets/index-1.js': chunk('assets/index-1.js', 'first', { isEntry: true }),
       'assets/gameScenes-3.js': chunk('assets/gameScenes-3.js', 'scenes with their preload list', {
         isDynamicEntry: true,
         facadeModuleId: LATER_PART_MODULE,
+        imports: ['assets/later</script>-4.js'],
       }),
+      'assets/later</script>-4.js': chunk('assets/later</script>-4.js', 'odd'),
     };
-    const page = '<head><script type="application/json" id="later-script">[["assets/gameScenes-3.js",6]]</script></head>';
-    expect(withFinalSizes(page, bundle)).toBe('<head><script type="application/json" id="later-script">[["assets/gameScenes-3.js",30]]</script></head>');
-    expect(withFinalSizes('<head></head>', bundle)).toBe('<head></head>');
+    const page = withLaterScriptList('<html><head><title>x</title></head><body></body></html>', bundle);
+    expect(page).toBe(
+      '<html><head><title>x</title>  <script type="application/json" id="later-script">' +
+        '[["assets/gameScenes-3.js",30],["assets/later\\u003c/script>-4.js",3]]</script>\n  </head><body></body></html>',
+    );
+    // The page reads back what was written.
+    const text = /<script type="application\/json" id="later-script">(.*?)<\/script>/.exec(page)?.[1] ?? '';
+    expect(JSON.parse(text)).toEqual([['assets/gameScenes-3.js', 30], ['assets/later</script>-4.js', 3]]);
+    expect(() => withLaterScriptList('<body></body>', bundle)).toThrow(/head/);
   });
 });

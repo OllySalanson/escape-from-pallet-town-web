@@ -89,51 +89,35 @@ export function laterScriptList(bundle: Readonly<Record<string, ListedChunk | Li
     .filter(([, bytes]) => bytes > 0);
 }
 
-/** The page's list with each size made the file's final one. */
-export function withFinalSizes(html: string, bundle: Parameters<typeof laterScriptList>[0]): string {
-  const start = `<script type="application/json" id="${LATER_SCRIPT_ELEMENT_ID}">`;
-  const at = html.indexOf(start);
+/**
+ * The page with the later part's list in its head. Written once every chunk is
+ * final, because Vite fills in each import()'s list of files to preload after
+ * the page is made, which changes their sizes; and after the page's content
+ * safety rule has hashed its inline scripts (`tools/contentSecurity/policy.ts`),
+ * which this list is not: it is data, and never runs.
+ */
+export function withLaterScriptList(html: string, bundle: Parameters<typeof laterScriptList>[0]): string {
+  const at = html.indexOf('</head>');
   if (at < 0) {
-    return html;
+    throw new Error('the page has no </head> for the later part\'s list');
   }
-  const end = html.indexOf('</script>', at);
-  const listed = JSON.parse(html.slice(at + start.length, end)) as [string, number][];
-  const sized = laterScriptList(bundle);
-  const final = listed.map(([path, bytes]): [string, number] => [path, sized.find(([name]) => name === path)?.[1] ?? bytes]);
-  return `${html.slice(0, at + start.length)}${JSON.stringify(final)}${html.slice(end)}`;
+  // `<` written as an escape, so nothing in a file name can end the element.
+  const list = JSON.stringify(laterScriptList(bundle)).replaceAll('<', '\\u003c');
+  return `${html.slice(0, at)}  <script type="application/json" id="${LATER_SCRIPT_ELEMENT_ID}">${list}</script>\n  ${html.slice(at)}`;
 }
 
 export function laterScript(): Plugin {
   return {
     name: 'eptw-later-script',
     apply: 'build',
-    // The page is written before Vite has finished with the chunks (it fills
-    // in each import()'s list of files to preload afterwards), so the sizes
-    // are put right once every chunk is final.
     generateBundle: {
       order: 'post',
       handler(_options, bundle) {
         for (const output of Object.values(bundle)) {
-          if (output.type === 'asset' && output.fileName.endsWith('.html') && typeof output.source === 'string') {
-            output.source = withFinalSizes(output.source, bundle as unknown as Parameters<typeof laterScriptList>[0]);
+          if (output.type === 'asset' && output.fileName === 'index.html' && typeof output.source === 'string') {
+            output.source = withLaterScriptList(output.source, bundle as unknown as Parameters<typeof laterScriptList>[0]);
           }
         }
-      },
-    },
-    transformIndexHtml: {
-      order: 'post',
-      handler(_html, context) {
-        if (!context.bundle) {
-          return [];
-        }
-        return [
-          {
-            tag: 'script',
-            attrs: { type: 'application/json', id: LATER_SCRIPT_ELEMENT_ID },
-            children: JSON.stringify(laterScriptList(context.bundle)),
-            injectTo: 'head',
-          },
-        ];
       },
     },
   };
