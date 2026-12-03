@@ -1,10 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
-  HUNTER_ALERT_DISTANCE,
   RAID_CLOCK_CAUTION_MS,
   RAID_CLOCK_URGENT_MS,
-  hunterRadioLines,
   raidClockAlertTier,
   raidClockView,
   raidLight,
@@ -52,7 +50,7 @@ describe('the map speaks only when asked', () => {
 
   it('advances the look before the early returns, so it answers under a dialogue too', () => {
     const look = sceneSource.indexOf('this.lookMs = advanceLookMs(');
-    const firstReturn = sceneSource.indexOf('this.openObjectives();');
+    const firstReturn = sceneSource.indexOf('this.answerRadioKey();');
     expect(look).toBeGreaterThan(0);
     expect(look).toBeLessThan(firstReturn);
     // Phaser reuses one scene instance per raid - see `resetStateFromPreviousRaid`.
@@ -245,7 +243,7 @@ describe('hunter disengagement wiring', () => {
     // A placed Pokemon met on the map commits to its fight the same way: the
     // cry is read and the battle follows, so neither is billed.
     expect(clock.replace(/\s+/g, ' ')).toContain(
-      "this.pendingTrainerBattle || this.pendingWildBattle || this.openingBriefingOpen || this.onRadio || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
+      "this.pendingTrainerBattle || this.pendingWildBattle || this.openingBriefingOpen || this.wireless !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
     );
     // A race's countdown is the world's own beat too (`world/races.ts`).
     // And the same rule for an authored beat: the raid is charged for time the
@@ -306,22 +304,23 @@ describe('hunter disengagement wiring', () => {
     expect(reset).toContain('this.spentPresses = new SpentPresses();');
   });
 
-  it('says on the radio how long an escape still holds', () => {
-    expect(
-      hunterRadioLines({ searching: true, searchRemainingMs: 6_400, distance: 2, direction: 'to the north' }),
-    ).toEqual(['The hunter has lost you, for 7 more seconds.']);
-    expect(sceneSource).toContain('searching: this.hunterBlindMs() !== null');
-    expect(sceneSource).toContain('hunter: this.hunterReport(),');
+  it("tells Oak's wireless how long an escape still holds, and who is after the player", () => {
+    // What he says of it is `objectives/oakWireless.ts`; the scene hands over the facts.
+    expect(sceneSource).toContain('const lostForMs = this.hunterBlindMs();');
+    expect(sceneSource).toContain('const distance = this.hunterStepsAway();');
+    expect(sceneSource).toContain('alertDistance: HUNTER_ALERT_DISTANCE,');
+    expect(sceneSource).toContain('...(hunter ? { hunter } : {}),');
   });
 
-  it('says on the radio a hunter that is actually near, and which way it is', () => {
-    expect(hunterRadioLines({ searching: false, distance: 4, direction: 'to the north-west' })).toEqual([
-      'The hunter is closing in, to the north-west, 4 steps away!',
-    ]);
-    expect(hunterRadioLines({ searching: false, distance: null, direction: 'right here' })).toEqual(['No hunter is on your trail.']);
-    expect(
-      hunterRadioLines({ searching: false, distance: HUNTER_ALERT_DISTANCE + 1, direction: 'to the south' }),
-    ).toEqual(['No hunter is on your trail.']);
+  it("holds the world and the clock under Oak's wireless, and takes it down for anything the world raises", () => {
+    expect(sceneSource.replace(/\s+/g, ' ')).toContain(
+      'if (this.wireless) { if (this.radioBusy() || this.pendingHubTransition) { this.putWirelessAway(); } else { this.workWireless(deltaMs); return; } }',
+    );
+    // And it is on the per-raid reset list, because Phaser reuses the scene.
+    const reset = sceneSource.slice(sceneSource.indexOf('private resetStateFromPreviousRaid('), sceneSource.indexOf('public create('));
+    expect(reset).toContain('this.wireless = undefined;');
+    // A hunter who catches the player is met from then on: the set knows their name and face.
+    expect(sceneSource.match(/new SaveManager\(\)\.recordHunterMet\(/g)).toHaveLength(2);
   });
 });
 

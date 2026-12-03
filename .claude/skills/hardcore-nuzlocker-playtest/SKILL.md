@@ -19,8 +19,8 @@ It is modelled on the published runs of the streamer and YouTuber **Pokemon Chal
 
 | Question | Where the answer should be |
 |---|---|
-| Who is on the other side, and how many? | A trainer's mark, a boss's door, Oak's radio (O) on who is hunting you |
-| What can they do? | The field guide, what the game has said about the trainer kind |
+| Who is on the other side, and how many? | A trainer's mark, a boss's door, the hunter's key on Oak's wireless (O) |
+| What can they do? | The team beside the hunter's key on Oak's wireless (dark shapes without Brock's radio mast), what the game has said about the trainer kind |
 | How hard is it? | Anything the game says about difficulty; `tools/trainers/report.mts` is the truth to compare with |
 | What does a loss cost? | The result screen's rules, the secure container, what a wipe takes (`docs/agents/raid-and-stash.md`) |
 | Can I leave? | Whether the fight can be fled (`docs/agents/hunter.md`: two different mechanics; an authored trainer fight has no exit) |

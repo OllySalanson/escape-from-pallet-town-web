@@ -193,6 +193,13 @@ export interface ActiveRunSession {
    */
   lostHaul?: LostHaul;
   /**
+   * Oak's wireless this raid (`WorldScene.callOak`): how many times he has been
+   * called - the set sweeps its dial on the first - and the thing it was last
+   * tuned to, which it comes up on again. On the session because a fight
+   * rebuilds the world.
+   */
+  oak?: { calls: number; asked?: string };
+  /**
    * Whether this raid's omen has crossed the sky (`world/omens.ts`): seen
    * once, and from then on the field guide says which way it went - which the
    * world, rebuilt after every fight, has to be told.

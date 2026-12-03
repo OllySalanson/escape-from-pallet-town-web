@@ -102,7 +102,6 @@ function packBeside(mode: PackHunter['mode']) {
       packShouter: PackHunter | null;
       currentTile: GridPosition;
       runSession: { plan: unknown; stagedChaseCome?: boolean; stepsTaken?: number };
-      hunterShout(): string | null;
       huntersOnTheMap(): GridPosition[];
       hunterRival(): { name: string };
       time: { now: number };
@@ -187,14 +186,14 @@ describe('the pack in the scene', () => {
     }
   });
 
-  it('says which hunter lost you when one gives up, for a moment, while no other is after you', () => {
+  it('knows which hunter lost you when one gives up, for a moment, while no other is after you', () => {
     const { scene, hunter } = packBeside('chase');
     hunter.mode = 'return';
     scene.onPackEvent({ kind: 'gave-up', hunter });
-    expect(scene.hunterShout()).toBe('lost');
+    // Oak's wireless has no shout for it (the green "?" on the map is the sign): the scene still names who.
     expect(scene.hunterRival().name).toBe(hunterRival('lorelei').name);
     scene.time.now += 5_000;
-    expect(scene.hunterShout()).toBeNull();
+    expect(scene.hunterRival().name).not.toBe(hunterRival('lorelei').name);
   });
 
   it('puts a beaten hunter out of the raid', () => {

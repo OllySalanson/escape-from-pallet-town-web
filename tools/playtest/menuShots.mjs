@@ -298,7 +298,8 @@ try {
       await press('Space');
       await sleep(350);
     }
-    for (const [key, name] of [['KeyP', 'party'], ['KeyB', 'bag'], ['KeyO', 'field-guide']]) {
+    // O is Oak's wireless, which is drawn on the canvas and is no DOM screen: `oakWireless.mjs` photographs it.
+    for (const [key, name] of [['KeyP', 'party'], ['KeyB', 'bag']]) {
       await press(key);
       await shoot(name);
       // Take the partner's gear into the pack, so the bag is photographed with

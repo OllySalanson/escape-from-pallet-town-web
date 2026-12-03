@@ -32,6 +32,8 @@ export interface ValeGym {
   readonly bossId: string;
   /** The leader, as dialogue names them. */
   readonly leader: string;
+  /** Whose their Pokémon are, as Oak says it on the wireless once the player has met them: 'Her best is Lv 12.' */
+  readonly possessive: 'His' | 'Her';
   /** The badge they give, which is the same fact as their doors being open. */
   readonly badge: string;
   /** The gym building, as the stitched file names it. */
@@ -121,6 +123,7 @@ export const VALE_QUARTERS: readonly ValeQuarter[] = [
     gym: {
       bossId: MISTY_BOSS_ID,
       leader: 'Misty',
+      possessive: 'Her',
       badge: 'CASCADE BADGE',
       building: 'Cerulean Gym',
       standsIn: 'GULL STRAND',
@@ -148,6 +151,7 @@ export const VALE_QUARTERS: readonly ValeQuarter[] = [
     gym: {
       bossId: KOGA_BOSS_ID,
       leader: 'Koga',
+      possessive: 'His',
       badge: 'SOUL BADGE',
       building: 'Fuchsia Gym',
       standsIn: 'TANGLEWOOD',

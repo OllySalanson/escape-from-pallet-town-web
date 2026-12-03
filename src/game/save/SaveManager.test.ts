@@ -3398,6 +3398,26 @@ describe('gym leaders met', () => {
     storage.setItem(storage.keys()[0], JSON.stringify(raw));
     expect(new SaveManager(storage).load()!.raidProgress.gymsMet).toEqual(['vale-gym-misty']);
   });
+
+  it('records a hunter met once, keeps it across a reload, and touches nothing else', () => {
+    const { saves, storage } = fresh();
+    const before = saves.load()!;
+    expect(before.raidProgress.huntersMet).toBeUndefined();
+    expect(saves.recordHunterMet('agatha')).toBe(true);
+    expect(saves.recordHunterMet('agatha')).toBe(false);
+    const after = new SaveManager(storage).load()!;
+    expect(after.raidProgress.huntersMet).toEqual(['agatha']);
+    expect({ ...after.raidProgress, huntersMet: undefined }).toEqual({ ...before.raidProgress, huntersMet: undefined });
+  });
+
+  it('is only ever a hunter: anybody else, stored or asked, is dropped', () => {
+    const { saves, storage } = fresh();
+    expect(saves.recordHunterMet('vale-gym-misty')).toBe(false);
+    const raw = JSON.parse(storage.getItem(storage.keys()[0])!) as { raidProgress: Record<string, unknown> };
+    raw.raidProgress.huntersMet = ['giovanni', 'oak', 7, 'giovanni', 'blue'];
+    storage.setItem(storage.keys()[0], JSON.stringify(raw));
+    expect(new SaveManager(storage).load()!.raidProgress.huntersMet).toEqual(['giovanni', 'blue']);
+  });
 });
 
 describe('the raid the Gym Guide has had his word on', () => {

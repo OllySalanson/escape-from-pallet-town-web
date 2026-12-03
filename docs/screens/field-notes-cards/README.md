@@ -36,7 +36,7 @@ is unchanged.
 
 ## How they were made
 
-`node tools/playtest/fieldNotes.mjs <url> <dir>` against a `VITE_EPTW_TEST_MODE=pixels`
+`node tools/playtest/fieldNotes.mjs <url> <dir>` (the driver went with the screen on 3 Dec 2026, when O became Oak's wireless: `docs/screens/oak-wireless/`) against a `VITE_EPTW_TEST_MODE=pixels`
 build of this branch, and with `--before` against one of `main` at 399ec5bf, at
 1280x800 (and `--window=800x600`) in the WSL Chromium helper. It deploys a save
 three raids in, opens Oak with O and the notes with O again, and walks the cursor

@@ -7,14 +7,11 @@ const menuOverlaySource = await readFile(new URL('../ui/MenuOverlay.ts', import.
 
 
 describe('raid objective overlay controls', () => {
-  it('opens through O', () => {
+  it("O in a raid is Oak's wireless, and no longer opens this screen", () => {
     expect(worldSource).toContain('KeyCodes[RAID_KEY_LETTERS.objectives]');
-    expect(worldSource).toContain("this.scene.launch('objectives'");
-  });
-
-  it('pauses the world and suppresses its update input while the field guide is open', () => {
     expect(worldSource).toMatch(/justPressed\(this\.controls\.objectives\)[\s\S]*?this\.answerRadioKey\(\)[\s\S]*?return;/);
-    expect(worldSource).toMatch(/private openObjectives\(\)[\s\S]*?this\.scene\.pause\(\)[\s\S]*?pausedWorld: true/);
+    expect(worldSource).toMatch(/private answerRadioKey\(\)[\s\S]*?this\.callOak\(\);/);
+    expect(worldSource).not.toContain("this.scene.launch('objectives'");
   });
 
   it('closes with O, Escape, or the visible close control', () => {

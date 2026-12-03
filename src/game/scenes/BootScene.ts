@@ -43,6 +43,7 @@ import { FURNITURE_PATH, FURNITURE_TEXTURE, STORAGE_CHEST_PATH, STORAGE_CHEST_TE
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
 import { isTestLabRequested } from '../dev/testLabAccess';
 import { ICON_NAMES, iconTextureKey } from '../ui/icons';
+import { OAK_WIRELESS_FRAME, OAK_WIRELESS_PATH, OAK_WIRELESS_TEXTURE } from '../ui/OakWireless';
 import { askAgainForFailedPictures, keepPicturesLoaded, menuPictureUrls, standInUntilDrawn } from '../ui/menuPictures';
 import { awaitGameFont } from '../ui/gameFont';
 import { builtPackFiles } from '../assets/assetPacks';
@@ -135,6 +136,8 @@ export class BootScene extends Phaser.Scene {
         frameHeight: PARTNER_FRAME,
       });
     }
+    // Oak's wireless (`ui/OakWireless.ts`): the set with its plain aerial, and with Brock's mast.
+    art.spritesheet(OAK_WIRELESS_TEXTURE, OAK_WIRELESS_PATH, OAK_WIRELESS_FRAME);
     // FireRed's party icons, for the Pokemon a map maker stands in the world.
     art.spritesheet(POKEMON_ICON_TEXTURE, POKEMON_ICON_PATH, {
       frameWidth: POKEMON_ICON_SIZE,

@@ -1,0 +1,217 @@
+// Calls Professor Oak in a raid and plays his wireless: O brings the set up,
+// the arrows tune it from key to key, a click on a key or a pin tunes it too,
+// and O puts it away. Writes a picture of every key and what Oak says of each,
+// and fails a line that is not the one the set was built with, a set that
+// does not come up or go, or a raid clock that ran while it was up.
+//
+//   node tools/playtest/oakWireless.mjs <test-mode build url> <out dir> [--port=N]
+//        [--window=1280x800] [--phone=portrait|landscape|small] [--at=3,40]
+//        [deploy options: --raids=N --errands=a,b --level=N ...]
+//
+// `--hunter=N` brings the pack out and puts the nearest hunter N tiles off and
+// after the player before the set comes up (`--met` for one who has caught them
+// before, `--mast` for a base with Brock's radio mast), and stops once every key
+// is photographed: put away, the set would hand the player to the hunter.
+//
+// `--live` plays it on a plain URL at real speed, with nothing stepped: the
+// one pass a change is owed before it is called done.
+//
+// `docs/screens/oak-wireless/` is made with it.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { attachBrowser, launchBrowser } from './browser.mjs';
+import { GAME, deploy, deployOptions, sceneIs } from './deploy.mjs';
+import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
+
+const args = process.argv.slice(2);
+const [base, out] = args.filter((arg) => !arg.startsWith('--'));
+const option = (name, fallback) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
+if (!base || !out) throw new Error('usage: oakWireless.mjs <url> <out dir> [--at=3,40] [--phone=portrait]');
+mkdirSync(out, { recursive: true });
+const [width, height] = option('window', '1280x800').split('x').map(Number);
+const times = option('at', '3,40').split(',').map(Number);
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+const live = args.includes('--live');
+const hunterAt = option('hunter') ? Number(option('hunter')) : undefined;
+const url = new URL(base);
+if (!live) url.searchParams.set('testmode', 'pixels');
+const browser = option('port') ? attachBrowser(Number(option('port')), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
+const world = `${GAME}.scene.getScene('world')`;
+const log = { window: phone ? option('phone') : `${width}x${height}`, calls: [] };
+const faults = [];
+
+try {
+  const page = await browser.openPage('about:blank');
+  await page.send('Page.navigate', { url: url.href });
+  const wait = live ? (ms) => new Promise((done) => setTimeout(done, ms)) : (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / 100))})`);
+  const until = async (expression, what = expression) => {
+    for (let i = 0; i < 900; i += 1) {
+      if (await page.evaluate(expression)) return;
+      await wait(100);
+    }
+    throw new Error(`never saw ${what}`);
+  };
+  const press = async (code) => {
+    await page.keyDown(code);
+    await wait(60);
+    await page.keyUp(code);
+  };
+  const click = async (text) => {
+    await until(`(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`, `button "${text}"`);
+    await wait(350);
+  };
+  await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+  await page.evaluate(`(() => { localStorage.clear(); sessionStorage.clear(); })()`);
+  await page.send('Page.reload', {});
+  const raids = option('raids');
+  await deploy(page, url.href, { press, click, until, wait, paused: !live, ...deployOptions(args), ...(raids === undefined ? {} : { raids }) });
+  await until(sceneIs('world'), 'the raid');
+  // A phone is played by touch from here on, and never by a key: a key pressed
+  // from here is a keyboard, which takes the pad away and moves the stage under
+  // the next finger. The first touch is what brings the pad up.
+  const padTap = async (selector, at = [0.5, 0.5]) => {
+    const spot = await page.evaluate(`(() => { const e = document.querySelector('.touch-pad:not([hidden]) ${selector}'); if (!e) return null; const r = e.getBoundingClientRect(); return r.width === 0 ? null : [r.left + r.width * ${at[0]}, r.top + r.height * ${at[1]}]; })()`);
+    if (!spot) throw new Error(`the touch pad has no ${selector} to press`);
+    await touchTap(page, spot[0], spot[1]);
+  };
+  if (phone) {
+    await emulateDevice(page, phone);
+    await wait(600);
+    await touchTap(page, 4, 4);
+    await wait(600);
+    if (!(await page.evaluate(`document.body.classList.contains('touch-play')`))) throw new Error('a touch did not bring the pad up');
+  }
+  const set = () => page.evaluate(`${world}.describeForTest().wireless`);
+  const clock = () => page.evaluate(`${world}.runSession.manager.remainingMs()`);
+  // Whatever the raid opens on is read through first.
+  for (let i = 0; i < 20 && (await page.evaluate(`${world}.dialogBox.visible`)); i += 1) {
+    await page.evaluate(`${world}.dialogBox.skip()`);
+    await wait(100);
+    await (phone ? padTap('.tp-ok') : press('Space'));
+    await wait(250);
+  }
+  const callOak = async () => {
+    if (phone) {
+      await padTap('[data-key="KeyO"]');
+      await wait(200);
+      return;
+    }
+    await press('KeyO');
+  };
+  // On a phone the pad's own arrow tunes, as a finger does.
+  const tuneOn = () => (phone ? padTap('.tp-dpad', [0.85, 0.5]) : press('ArrowRight'));
+  let elapsed = 0;
+  for (const at of times) {
+    if (at > elapsed) {
+      await wait((at - elapsed) * 1000);
+      elapsed = at;
+    }
+    if (await page.evaluate(sceneIs('battle'))) {
+      log.calls.push({ at, interrupted: 'a fight began' });
+      break;
+    }
+    if (hunterAt !== undefined) {
+      await page.evaluate(`(() => { const s = ${world}.runSession; s.plan = { ...s.plan, hunter: { ...s.plan.hunter, spawnDelayMs: 0 } }; s.stepsTaken = 99; })()`);
+      await wait(400);
+      const after = await page.evaluate(`(() => {
+        const w = ${world}; const pack = w.runSession.hunterPacks.get(w.currentMap.id); const here = w.currentTile;
+        const far = (h) => Math.abs(h.position.x - here.x) + Math.abs(h.position.y - here.y);
+        const h = [...pack.hunters].filter((each) => each.rivalId !== 'giovanni').sort((a, b) => far(a) - far(b))[0];
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) {
+          const t = { x: here.x + dx * ${hunterAt}, y: here.y + dy * ${hunterAt} };
+          if (w.isBlocked(t)) continue;
+          Object.assign(h, { mode: 'chase', position: t, next: null, lastSeen: { ...here } });
+          const key = 'escape-from-pallet-town.save.v1'; const save = JSON.parse(localStorage.getItem(key));
+          if (${args.includes('--met')}) save.raidProgress.huntersMet = [h.rivalId];
+          // The mast is the raid's own: what was built when it deployed.
+          if (${args.includes('--mast')}) w.runSession.workshopUpgrades = [...new Set([...(w.runSession.workshopUpgrades ?? []), 'radio-mast'])];
+          localStorage.setItem(key, JSON.stringify(save));
+          return h.rivalId;
+        }
+        return null;
+      })()`);
+      if (!after) throw new Error('no open tile to stand the hunter on');
+      console.log(`${after} is ${hunterAt} tiles off and after the player`);
+    }
+    await page.screenshot(`${out}/t${at}-before.png`);
+    await callOak();
+    await until(`${world}.describeForTest().wireless !== null || ${sceneIs('battle')}`, "Oak's wireless");
+    // The sweep on a first call, part-way round.
+    await wait(200);
+    await page.screenshot(`${out}/t${at}-rising.png`);
+    await wait(1200);
+    const opened = await set();
+    if (!opened) {
+      log.calls.push({ at, interrupted: 'a fight began' });
+      break;
+    }
+    const before = await clock();
+    const said = [];
+    for (let i = 0; i < opened.things.length; i += 1) {
+      const now = await set();
+      said.push({ id: now.tuned, name: now.name, steps: now.steps, says: now.says });
+      await wait(900);
+      await page.screenshot(`${out}/t${at}-${String(i + 1).padStart(2, '0')}-${now.tuned.replace(/[^a-z0-9]+/gi, '-')}.png`);
+      await tuneOn();
+      await wait(200);
+    }
+    const round = await set();
+    if (round.tuned !== opened.tuned) faults.push(`t${at}: right round every key came back to ${round.tuned}, not ${opened.tuned}`);
+    if (new Set(said.map((each) => each.id)).size !== opened.things.length) faults.push(`t${at}: the arrows did not reach every key (${said.map((each) => each.id).join(', ')} of ${opened.things.join(', ')})`);
+    const after = await clock();
+    if (after !== before) faults.push(`t${at}: the raid clock ran while the set was up (${before} to ${after})`);
+    if (live) console.log(`t${at}: ${said.length} keys read at real speed, the clock held at ${before}`);
+    if (hunterAt !== undefined) {
+      if (!said.some((each) => each.id === 'hunter')) faults.push(`t${at}: a hunter ${hunterAt} tiles off is not on the set`);
+      log.calls.push({ at, opened: opened.tuned, keys: opened.things, said });
+      break;
+    }
+    // A click on a key tunes to it, a click on a pin tunes to that, and a click off the set puts it away.
+    const onScreen = (x, y) => page.evaluate(`(() => { const c = ${GAME}.canvas.getBoundingClientRect(); return [c.left + ${x} * c.width / ${GAME}.scale.width, c.top + ${y} * c.height / ${GAME}.scale.height]; })()`);
+    const tap = async (x, y) => {
+      const [px, py] = await onScreen(x, y);
+      if (phone) {
+        await touchTap(page, px, py);
+      } else {
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: px, y: py });
+        await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: px, y: py, button: 'left', clickCount: 1 });
+        await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: px, y: py, button: 'left', clickCount: 1 });
+      }
+      await wait(300);
+    };
+    const last = round.keys[round.keys.length - 1];
+    await tap(last.x, last.y);
+    if ((await set())?.tuned !== last.id) {
+      // What the finger landed on, when it was not the key.
+      const [px, py] = await onScreen(last.x, last.y);
+      const under = await page.evaluate(`(() => { const e = document.elementFromPoint(${px}, ${py}); return e ? e.tagName + '.' + e.className : 'nothing'; })()`);
+      faults.push(`t${at}: a click on the ${last.id} key (${Math.round(px)},${Math.round(py)}, on ${under}) left the set on ${(await set())?.tuned}`);
+    }
+    const pin = round.pins.find((each) => each.id !== last.id);
+    if (pin) {
+      await tap(pin.x, pin.y);
+      const now = await set();
+      // Two pins can lie one over the other: the click is good if it tuned to a thing with a pin there.
+      const under = round.pins.filter((each) => Math.abs(each.x - pin.x) <= 6 && Math.abs(each.y - pin.y) <= 6).map((each) => each.id);
+      if (!under.includes(now?.tuned)) faults.push(`t${at}: a click on the ${pin.id} pin left the set on ${now?.tuned}`);
+      await wait(700);
+      await page.screenshot(`${out}/t${at}-pin-${pin.id.replace(/[^a-z0-9]+/gi, '-')}.png`);
+    }
+    await tap(12, 12);
+    if (await set()) faults.push(`t${at}: a click off the set did not put it away`);
+    await callOak();
+    await until(`${world}.describeForTest().wireless !== null`, "Oak's wireless again");
+    await wait(400);
+    const again = await set();
+    if (pin && again.tuned !== (await page.evaluate(`${world}.runSession.oak.asked`))) faults.push(`t${at}: the set came back on ${again.tuned}, not what was asked last`);
+    await callOak();
+    await wait(300);
+    if (await set()) faults.push(`t${at}: O did not put the set away`);
+    await page.screenshot(`${out}/t${at}-away.png`);
+    log.calls.push({ at, opened: opened.tuned, keys: opened.things, said });
+  }
+  writeFileSync(`${out}/said.json`, JSON.stringify({ ...log, faults }, null, 2));
+  console.log(JSON.stringify({ ...log, faults }, null, 2));
+  if (faults.length > 0) process.exitCode = 1;
+} finally {
+  await browser.close();
+}

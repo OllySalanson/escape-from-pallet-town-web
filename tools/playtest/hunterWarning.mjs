@@ -72,9 +72,9 @@ const main = async () => {
     boxed ||= await page.evaluate(`${world}.dialogBox.visible`);
     if (i === 5) await shot('arrival');
   }
-  const chip = await page.evaluate(`${world}.raidHud ? JSON.stringify(${world}.hunterShout()) : null`);
+  const who = await page.evaluate(`${world}.hunterRival().name`);
   console.log('arrival, every 50ms:', samples.map((s) => s.toFixed(2)).join(' '));
-  console.log('a dialogue box went up:', boxed, '- chip shout:', chip);
+  console.log('a dialogue box went up:', boxed, '- the hunter is:', who);
   console.log('raid clock ran for', clockAt - (await page.evaluate(`${world}.runSession.manager.snapshot().remainingMs`)), 'ms of 2000');
 
   // The trail: the hunter a few steps away, beating.

@@ -935,6 +935,21 @@ accepted knowingly.
 - **Licence.** This project's own work. What is in the pit (the steps, the cloud,
   the vale from the air) and the flames are painted at run time and are no file.
 
+### `oak-wireless.png` - Professor Oak's wireless, the set a raid calls him on
+
+- **What it is.** Two frames, one above the other, of the wooden wireless set that
+  rises over the bottom of the map on O: its strap and aerial, its case, the brass
+  compass dial, the cream window Oak's words are read in, the row the picture keys
+  sit in, the speaker grille and the Poke Ball knob. The second frame has Brock's
+  radio mast in place of the plain aerial.
+- **Who made it.** Drawn for this game by `scripts/draw-oak-wireless.mts`, which
+  writes down what `src/game/ui/oakWirelessArt.ts` paints, a pixel at a time, in
+  FireRed's conventions (one shading ramp a material, hard outlines, light from the
+  top left). Nothing is taken from any other source: FireRed has no such object.
+- **Licence.** This project's own work. The needle, the pins, the sweep and the
+  lit key are painted at run time by the same painter and are no file; the pictures
+  on its keys are the game's own icons and figures, which have their own entries.
+
 ### `standing-stones.png` - the vale's strange stones
 
 - **What it is.** Two tiles by two: a tall standing stone with a cup-and-ring

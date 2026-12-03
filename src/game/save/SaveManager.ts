@@ -22,7 +22,7 @@ import {
 } from '../minigames/tickets';
 import { JUMP_PRIZE_BERRIES } from '../minigames/gameCornerTalk';
 import { derbyClearedAfter, derbyScore, readDerbyCleared, type DerbyLevel } from '../minigames/derby';
-import type { OrdinaryRivalId } from '../world/hunters';
+import { EVERY_HUNTER, type OrdinaryRivalId } from '../world/hunters';
 import { COIN_PRICE, giftWaiting, type PitGift, type PitRecord } from '../base/pitCoins';
 import { readRaidMemory, remembering, type RaidChase, type RaidMarkKind, type RaidMemory, type RaidWalk } from '../world/raidMemory';
 import { canWear, readLook, type DressedLook, type PlayerLook } from '../look/look';
@@ -372,6 +372,14 @@ export interface RaidProgress {
    * team for nothing. Written as the fight starts (`recordGymMet`). Absent is none.
    */
   readonly gymsMet?: readonly string[];
+  /**
+   * The hunters who have caught this save in a raid, won or lost
+   * (`world/hunters.ts`). Until one has, Oak's wireless calls them A HUNTER and
+   * shows no face: he never says a name the player has not seen on the screen
+   * (`objectives/oakWireless.ts`). Written as the fight starts
+   * (`recordHunterMet`). Absent is none.
+   */
+  readonly huntersMet?: readonly string[];
   /** Coins over the rail and what has been picked up for them (`base/pitCoins.ts`). Absent on a save that has tossed none. */
   readonly pit?: PitRecord;
   /** What the pit remembers of the raids that went down into it (`world/raidMemory.ts`). */
@@ -1620,6 +1628,21 @@ export class SaveManager {
       return false;
     }
     return this.save({ ...game, raidProgress: { ...game.raidProgress, gymsMet: [...met, bossId] } });
+  }
+
+  /**
+   * A hunter who has caught the player, written as the fight starts for the
+   * reason a gym leader met is: a raid lost to them has still met them. Nothing
+   * but `raidProgress.huntersMet` is touched. Answers whether this was the
+   * first meeting.
+   */
+  public recordHunterMet(rivalId: string): boolean {
+    const game = this.load();
+    const met = game?.raidProgress.huntersMet ?? [];
+    if (!game || !EVERY_HUNTER.some((rival) => rival.id === rivalId) || met.includes(rivalId)) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, huntersMet: [...met, rivalId] } });
   }
 
   /**
@@ -3772,6 +3795,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.dojo === undefined ? {} : { dojo: readDojoRecord(value.dojo) }),
     ...(readBoutUnderWay(value.boutUnderWay) === undefined ? {} : { boutUnderWay: readBoutUnderWay(value.boutUnderWay) }),
     ...(Array.isArray(value.gymsMet) ? { gymsMet: uniqueStrings(value.gymsMet).filter((id) => gymOf(id) !== undefined) } : {}),
+    ...(Array.isArray(value.huntersMet) ? { huntersMet: uniqueStrings(value.huntersMet).filter((id) => EVERY_HUNTER.some((rival) => rival.id === id)) } : {}),
     ...(value.raidMemory === undefined ? {} : { raidMemory: readRaidMemory(value.raidMemory) }),
     ...(readRaidLog(value.raidLog) === undefined ? {} : { raidLog: readRaidLog(value.raidLog) }),
     ...(typeof value.welcomedHomeFrom === 'string' ? { welcomedHomeFrom: value.welcomedHomeFrom } : {}),
