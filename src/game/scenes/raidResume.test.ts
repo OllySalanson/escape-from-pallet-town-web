@@ -6,22 +6,52 @@ vi.mock('phaser', () => ({
     Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
     Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
     GameObjects: { Container: class {} },
-    Input: { Keyboard: { JustDown: () => false } },
+    Input: { Keyboard: { JustDown: () => false, KeyCodes: new Proxy({}, { get: () => 0 }) } },
+    Scale: { Events: { RESIZE: 'resize' } },
+  },
+}));
+
+/** The battle's text box, as the lines it was handed: the one a player reads is the last. */
+vi.mock('../ui/DialogBox', () => ({
+  DialogBox: class {
+    public static readonly shown: string[] = [];
+    public visible = true;
+    public isCurrentMessageComplete = true;
+    public shownText = '';
+    public showMessage(line: string): void {
+      this.shownText = line;
+      (this.constructor as unknown as { shown: string[] }).shown.push(line);
+    }
+    public showMessages(lines: readonly string[]): void {
+      lines.forEach((line) => this.showMessage(line));
+    }
+    public holdWithNote(): void {}
+    public setVisible(): this {
+      return this;
+    }
+    public advance(): void {}
+    public skip(): void {}
+    public update(): void {}
   },
 }));
 
 import { Bag } from '../items';
-import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
+import { CHARMANDER, PIDGEY, Pokemon, PokemonParty, experienceForLevel } from '../pokemon';
+import { getSpeciesById } from '../pokemon/species';
+import { createBattleState } from '../pokemon/battle/battleEngine';
+import { createHunterState } from '../world/hunter';
+import { DialogBox } from '../ui/DialogBox';
 import { activeRunManager, RunPhase } from '../run';
 import type { RaidCarriage } from '../run/raidCarriage';
 import { raidHeartbeat } from '../run/raidInFlight';
-import { elsewhereFacts, RAID_RESUME_VERSION, takeUpRaid, writeRaidResume } from '../run/raidResume';
+import { elsewhereFacts, RAID_RESUME_VERSION, takenUpStart, takeUpRaid, writeFightOverResume, writeRaidResume } from '../run/raidResume';
 import { createStartingStash } from '../stash';
 import type { DeploymentFlow } from '../hub';
 import { RAID_RESUME_SUFFIX, SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
 import { HubScene } from './HubScene';
-import { raidTakenUpLine, WorldScene } from './WorldScene';
-import type { ActiveRunSession } from '../run/RunSession';
+import { arrivalSettlesAFight, raidTakenUpLine, WorldScene } from './WorldScene';
+import { BattleScene } from './BattleScene';
+import type { ActiveRunSession, RaidLocation } from '../run/RunSession';
 import type { WorldEntity } from '../world/npcs';
 import { FIRST_CATCH_SPECIES } from '../world/firstCatch';
 import { RAID_CONTRACTS } from '../objectives/contracts';
@@ -60,9 +90,9 @@ interface HubInternals {
   readonly flow: DeploymentFlow;
 }
 
-function seedSave(storage: MemoryStorage): void {
+function seedSave(storage: MemoryStorage, level = 9): void {
   const stash = createStartingStash();
-  const charmander = new Pokemon(CHARMANDER, 9);
+  const charmander = new Pokemon(CHARMANDER, level);
   charmander.takeDamage(6);
   stash.addPokemon(charmander, 'charmander-1');
   stash.addItem('potion', 5);
@@ -377,5 +407,363 @@ describe('a new save\'s first catch, its page gone before the world came back fr
     world.sayOnArrival({ returnLocation: { mapId: 'greystone-vale', position: { x: 0, y: 0 }, facing: 'up' } }, []);
     expect(session.firstCatch).toMatchObject({ answered: true, caught: true });
     expect(said[0]?.[0]).toMatch(/^OAK: Got it! Now get PIDGEY out by WESTWARD ROAD\./);
+  });
+});
+
+interface PackStub {
+  hunters: never[];
+  engagedId: string | null;
+  afterFight: ReturnType<typeof vi.fn>;
+  heardFight: ReturnType<typeof vi.fn>;
+}
+
+/**
+ * The world, as `create` settles its district's pack on arrival, with the pack
+ * standing in: what it is told, and only that.
+ */
+function settlingWorld(raid: Partial<Pick<RaidCarriage, 'runSession' | 'returnLocation'>>) {
+  const pack: PackStub = { hunters: [], engagedId: null, afterFight: vi.fn(), heardFight: vi.fn(() => []) };
+  const world = Object.create(WorldScene.prototype) as { settlePackAfterFight(fromBattle: boolean): void };
+  Object.assign(world as object, {
+    runSession: raid.runSession,
+    hunterState: createHunterState(),
+    currentTile: { ...raid.returnLocation!.position },
+    hunterPackHere: () => pack,
+    packWorld: () => ({}),
+    onPackEvent: vi.fn(),
+  });
+  return { world, pack };
+}
+
+/** A raid taken up as the next page takes it up, and the world settling its pack as `create` does. */
+function takeUpAndSettle(storage: MemoryStorage) {
+  const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+  const start = takenUpStart(taken);
+  if (start.key !== 'world') {
+    throw new Error('A raid written on the world was taken up on a fight.');
+  }
+  const { world, pack } = settlingWorld(start.data);
+  world.settlePackAfterFight(arrivalSettlesAFight(start.data));
+  return { pack, start };
+}
+
+describe('a reload is not a fight', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+  });
+
+  it('leaves the district\'s hunters as they were when the raid is taken up from the walk', () => {
+    // Settled as a fight, a reload sent Tanglewood's AGATHA from her round
+    // straight to a player standing still, who was caught twelve seconds
+    // later, and the grass round them hid nobody for a minute (the reload
+    // hunt, 3 Dec 2026).
+    const storage = new MemoryStorage();
+    seedSave(storage);
+    expect(writeRaidResume(new SaveManager(storage), 'world', deploy(storage))).toBe(true);
+
+    const { pack, start } = takeUpAndSettle(storage);
+
+    expect(start.data).not.toHaveProperty('fightOver');
+    expect(pack.heardFight).not.toHaveBeenCalled();
+    expect(pack.afterFight).not.toHaveBeenCalled();
+  });
+
+  it('settles the fight a getaway or a catch wrote as it ended, however often it is taken up', () => {
+    const storage = new MemoryStorage();
+    seedSave(storage);
+    const raid = deploy(storage);
+    expect(writeFightOverResume(new SaveManager(storage), raid)).toBe(true);
+
+    const first = takeUpAndSettle(storage);
+    expect(first.pack.heardFight).toHaveBeenCalledWith(raid.returnLocation!.position);
+    // Taken up again before the world wrote itself: still that fight's to settle.
+    const second = takeUpAndSettle(storage);
+    expect(second.start.data).toMatchObject({ resumed: true, fightOver: true });
+    expect(second.pack.heardFight).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles a fight on the ordinary way back from one, as before', () => {
+    const returnLocation: RaidLocation = { mapId: 'greystone-vale', position: { x: 3, y: 4 }, facing: 'up' };
+    expect(arrivalSettlesAFight({ returnLocation })).toBe(true);
+    expect(arrivalSettlesAFight({})).toBe(false);
+    expect(arrivalSettlesAFight({ returnLocation, resumed: true })).toBe(false);
+    expect(arrivalSettlesAFight({ returnLocation, resumed: true, fightOver: true })).toBe(true);
+  });
+});
+
+interface CatchingBattle {
+  storeCaughtPokemon(): void;
+  settleGuard(): void;
+}
+
+describe('a guard caught just before the page went', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+    vi.unstubAllGlobals();
+  });
+
+  it('is gone from its hoard when the raid is taken up, its catch in the team', () => {
+    // Marked only as the fight closed, a reload on "Gotcha! WEEDLE was caught!"
+    // put the same Weedle back on HIVE ROW, to be fought - and caught - again
+    // (the reload hunt, 3 Dec 2026).
+    const storage = new MemoryStorage();
+    // A fight writes to the page's own storage.
+    vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    seedSave(storage);
+    const raid = deploy(storage);
+    const weedle = new Pokemon(getSpeciesById('weedle')!, 4);
+    const battle = Object.create(BattleScene.prototype) as CatchingBattle;
+    Object.assign(battle as object, {
+      ...raid,
+      defeatedTrainerIds: new Set(),
+      collectedLootIds: new Set(),
+      seenPrizeIds: new Set(),
+      activatedPoiIds: new Set(),
+      guardId: 'hive-row-weedle',
+      state: { ...createBattleState(raid.party.pokemon[0], weedle, null), outcome: 'caught' },
+    });
+
+    battle.storeCaughtPokemon();
+    const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+
+    expect(taken.fightOver).toBe(true);
+    expect(taken.data.party?.pokemon.map((pokemon) => pokemon.base.id)).toEqual(['charmander', 'weedle']);
+    expect(taken.data.runSession.pokemonMet).toEqual(['hive-row-weedle']);
+    // And the world says what it gave up, once the box is free.
+    expect(taken.data.runSession.guardBeaten).toBe('hive-row-weedle');
+    // The way back, when the page stays, finds it done and marks it once.
+    battle.settleGuard();
+    expect(raid.runSession!.pokemonMet).toEqual(['hive-row-weedle']);
+  });
+});
+
+interface HealingWorld {
+  sayOnArrival(data: { resumed?: boolean }, openedGates: readonly string[]): void;
+}
+
+/** A raid taken up with its lead on `hp`, the pack known or not, and what the world says as it comes up. */
+function healTakenUp(hp: number, packKnown = false) {
+  const storage = new MemoryStorage();
+  seedSave(storage);
+  const raid = deploy(storage);
+  const lead = raid.party.pokemon[0];
+  lead.takeDamage(lead.currentHp - hp);
+  writeRaidResume(new SaveManager(storage), 'world', raid);
+  const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+  const said: string[][] = [];
+  const world = Object.create(WorldScene.prototype) as HealingWorld;
+  Object.assign(world as object, {
+    runSession: taken.data.runSession,
+    party: taken.data.party,
+    bag: taken.data.bag,
+    keysLearned: new Set(packKnown ? ['bag'] : []),
+    bagLines: [],
+    interrupt: (lines: readonly string[]) => said.push([...lines]),
+  });
+  return { world, said, session: taken.data.runSession };
+}
+
+describe('Oak\'s Potion line on a raid taken up', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+  });
+
+  it('is said after where the raid stands, when the team is worn out and the pack is not known', () => {
+    // Taken up after a getaway at 4 HP, the raid walked on unwarned: the line
+    // was owed by the way back from the fight, which a reload never takes
+    // (the reload hunt, 3 Dec 2026).
+    const { world, said, session } = healTakenUp(4);
+    world.sayOnArrival({ resumed: true }, []);
+    expect(said).toEqual([
+      [
+        raidTakenUpLine(session.manager.snapshot().remainingMs),
+        'OAK: CHARMANDER is worn out! Open your PACK (B) and give it a POTION before the next fight.',
+      ],
+    ]);
+    // Once a raid, as on the way back from a fight.
+    said.length = 0;
+    world.sayOnArrival({ resumed: true }, []);
+    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
+  });
+
+  it.each([
+    ['a team that is not worn out', 20, false],
+    ['a player who has opened the pack', 4, true],
+  ] as const)('is not said to %s', (_who, hp, packKnown) => {
+    const { world, said, session } = healTakenUp(hp, packKnown);
+    world.sayOnArrival({ resumed: true }, []);
+    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
+  });
+});
+
+/** Anything a battle draws with, or on, answering with itself. */
+const chainable = (): never => {
+  const members: Record<string | symbol, unknown> = {};
+  const proxy: unknown = new Proxy(members, {
+    get: (target, property) => {
+      if (property === 'then') return undefined;
+      if (property === 'height' || property === 'width') return 10;
+      if (property === 'text') return '';
+      if (!(property in target)) {
+        target[property] = vi.fn(() => proxy);
+      }
+      return target[property];
+    },
+  });
+  return proxy as never;
+};
+
+/** Something every member of which is a factory of stand-ins. */
+const factory = (): never => new Proxy({}, { get: () => () => chainable() }) as never;
+
+interface DrivenBattle {
+  create(data: object): void;
+  onMessagesComplete(): void;
+  goBack(): void;
+  mode: string;
+  state: { outcome: string; enemy: { currentHp: number } };
+  party: PokemonParty;
+}
+
+const linesShown = (): string[] => (DialogBox as unknown as { shown: string[] }).shown;
+
+/**
+ * The real battle screen, started as the world or a reload starts it, on stubs
+ * that draw nothing; the evolution's own wait is held for the test to run out.
+ */
+function startBattle(data: object) {
+  const battle = new BattleScene() as unknown as DrivenBattle;
+  const waits: (() => void)[] = [];
+  Object.assign(battle as object, {
+    // Every factory makes a stand-in, whose own `text` reads as a string.
+    add: factory(),
+    make: factory(),
+    tweens: chainable(),
+    textures: chainable(),
+    anims: chainable(),
+    sound: chainable(),
+    load: chainable(),
+    input: new Proxy({}, { get: (_input, member) => (member === 'keyboard' ? factory() : () => chainable()) }),
+    events: chainable(),
+    sys: chainable(),
+    game: chainable(),
+    cameras: { main: chainable() },
+    scale: { width: 480, height: 320, on: vi.fn(), off: vi.fn() },
+    scene: { start: vi.fn(), manager: { keys: {} } },
+    time: {
+      now: 0,
+      delayedCall: (ms: number, then: () => void) => {
+        if (ms >= 3000) {
+          waits.push(then);
+        } else {
+          then();
+        }
+        return chainable();
+      },
+    },
+  });
+  battle.create(data);
+  return { battle, waits };
+}
+
+/** Reads lines as pressing through them does, until the battle is evolving or has finished. */
+function readOn(battle: DrivenBattle, until: string): void {
+  for (let step = 0; step < 40 && battle.mode !== until; step += 1) {
+    battle.onMessagesComplete();
+  }
+  expect(battle.mode).toBe(until);
+}
+
+describe('an evolution a won fight set going, its page gone before it was seen through', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+    linesShown().length = 0;
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** A Charmander one point of experience short of 16 knocks out a wild Pidgey, and the page goes on "is evolving!". */
+  function evolvingWhenThePageWent(storage: MemoryStorage) {
+    vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    seedSave(storage, 15);
+    const raid = deploy(storage);
+    const charmander = raid.party.pokemon[0];
+    charmander.experience = experienceForLevel(16, CHARMANDER.growthRate) - 1;
+    const { battle, waits } = startBattle({ ...raid, wild: { speciesId: 'pidgey', level: 3, shiny: false }, teachingBattle: false, weather: null });
+    // Knocked out by the first turn, as the engine leaves it.
+    battle.state.enemy.currentHp = 0;
+    battle.state = { ...battle.state, outcome: 'victory' };
+    readOn(battle, 'evolving');
+    expect(linesShown().at(-1)).toBe('What? CHARMANDER is evolving!');
+    return { battle, waits };
+  }
+
+  it('is asked again when the fight is taken up, rather than put off a whole level', () => {
+    // Taken up, the win was paid and said "The fight was already won.", and the
+    // Charmander stayed a Charmander until 17 (the reload hunt, 3 Dec 2026).
+    const storage = new MemoryStorage();
+    evolvingWhenThePageWent(storage);
+
+    const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+    const start = takenUpStart(taken);
+    expect(start.key).toBe('battle');
+    expect(taken.fight).toMatchObject({ rewarded: true, evolving: [0] });
+    linesShown().length = 0;
+    const { battle, waits } = startBattle(start.data);
+    expect(linesShown()).toEqual(['The fight was already won.']);
+    // The Pidgey that fell is not stood back up on the field to watch it.
+    const drawn = battle as unknown as { sprites: Map<string, { setVisible: ReturnType<typeof vi.fn> }>; plates: Map<string, { container: { setVisible: ReturnType<typeof vi.fn> } }> };
+    expect(drawn.sprites.get('enemy0')?.setVisible).toHaveBeenLastCalledWith(false);
+    expect(drawn.plates.get('enemy0')?.container.setVisible).toHaveBeenLastCalledWith(false);
+    readOn(battle, 'evolving');
+    expect(linesShown().at(-1)).toBe('What? CHARMANDER is evolving!');
+    waits.forEach((wait) => wait());
+
+    expect(battle.party.pokemon[0].base.id).toBe('charmeleon');
+    expect(linesShown()).toContain('Congratulations! Your CHARMANDER evolved into CHARMELEON!');
+    // Seen through, it is owed no longer: taken up again, the win is all there is.
+    const again = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+    expect(again.fight?.evolving).toBeUndefined();
+    expect(again.data.party?.pokemon[0].base.id).toBe('charmeleon');
+  });
+
+  it('is not asked again once B stopped it, which waits for the next level as FireRed\'s does', () => {
+    const storage = new MemoryStorage();
+    const { battle } = evolvingWhenThePageWent(storage);
+    battle.goBack();
+    expect(linesShown().at(-1)).toBe('Huh? CHARMANDER stopped evolving!');
+
+    const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+    expect(taken.fight?.evolving).toBeUndefined();
+    linesShown().length = 0;
+    const resumed = startBattle(takenUpStart(taken).data);
+    expect(linesShown()).toEqual(['The fight was already won.']);
+    resumed.battle.onMessagesComplete();
+    expect(resumed.battle.mode).not.toBe('evolving');
+    expect(resumed.battle.party.pokemon[0].base.id).toBe('charmander');
   });
 });

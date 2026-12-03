@@ -410,7 +410,7 @@ import { boardReading } from '../base/labBoard';
 import { friendRoom, friendRoomsOffered } from '../raidRoom/friendRoom';
 import { abandonedRaidLines, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
-import { takeUpRaid } from '../run/raidResume';
+import { takenUpStart, takeUpRaid } from '../run/raidResume';
 import { ABANDONED_BOUT_LINE, newBoutId, type BoutUnderWay } from '../arena/boutUnderWay';
 import { isHomeRoom, ownedFurniture, type Placement } from '../home/arrangement';
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
@@ -1494,11 +1494,8 @@ export class BaseScene extends Phaser.Scene {
       const taken = takeUpRaid(this.saveManager, (raidId) => raidHeartbeat.liveElsewhere(raidId));
       if (taken) {
         this.leaving = true;
-        if (taken.scene === 'battle') {
-          this.scene.start('battle', { ...taken.data, resumed: taken.fight ?? {} });
-        } else {
-          this.scene.start('world', { ...taken.data, resumed: true });
-        }
+        const start = takenUpStart(taken);
+        this.scene.start(start.key, start.data);
         return;
       }
     }

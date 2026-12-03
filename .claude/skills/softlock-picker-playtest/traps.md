@@ -102,8 +102,16 @@ Tried (each by stopping the run and starting it again from its own storage):
 | BLUE's challenge picture, or his walk-up | Into the fight; the picture is skipped by design | HELD |
 | The pit's replay, the first homecoming | Outside the Arena; Oak's walk to Joy still starts in the hall | HELD |
 | Joy's question, partner home fainted | Outside the Arena, no walk to Joy, the rim offering JUMP IN with the Pidgey alone (3 Dec 2026) | TOLL |
+| Standing still in TANGLEWOOD, nobody near | AGATHA turned from her round and walked straight to the player, caught them 12 s later; the grass hid nobody for a minute (3 Dec 2026) | TOLL; fixed - only a record a fight wrote as it ended settles a fight |
+| "Gotcha! WEEDLE was caught!" on a guard | The Weedle in the team and the same Weedle back on HIVE ROW, to be fought and caught again (3 Dec 2026) | TOLL and an exploit; fixed - the guard is marked before the catch is written |
+| "What? CHARMANDER is evolving!" | "The fight was already won.", and a Charmander until 17 (3 Dec 2026) | TOLL; fixed - the won fight's record keeps the evolutions it owes |
+| "Got away safely!" at 4 HP, pack never opened | Back on the map with no Potion line (3 Dec 2026) | HINT LOST; fixed - said after "Back where you left off" while owed |
 
 **The pattern behind both 3 Dec finds: a thing done "on the way back" is skipped by a reload.** A raid taken up comes back into the world by its own branch (`data.resumed` in `WorldScene.sayOnArrival`), not the way back from a fight, and the base comes back by CONTINUE, not the arrival from a raid. So whatever is only done on those arrivals - Oak's first-catch line, a gate a fight opened, a beaten guard's bag, the field-heal hint, Oak's walk to Joy - is skipped by a reload at the right moment. Hunt each one: reload in the last moment before its arrival, and ask whether anything the game *counts* (not only says) was done there.
+
+**A reload counts as a fight, unless the record says one happened.** A raid taken up always names the tile it stood on, which is how the world tells a fight's way back, so the taken-up world settled a fight nobody had: the pack heard it. Now only a record a fight wrote as it ended (`writeFightOverResume`) settles one. Ask of anything new done on arrival: *is it keyed on the way back, or on a fight having happened?*
+
+**A fight's bookkeeping done only as the battle closes is lost by a reload after it wrote itself down.** A catch, a getaway and a legend's one throw write the raid as the world they hand back to before the fade, so anything `completeReturnToWorld` does after that - a guard marked met, a trainer marked beaten - is undone by a reload in between. The next places to look are any `completeReturnToWorld` step after a `writeFightOver`.
 
 Not tried yet: mid-jump; a catch's nickname box; a trainer's mark before the line; a search bar; a keeper mid-sentence at base; the moment a favour's thing is handed over; a gate opened by a boss fight, or a guard's bag, reloaded before the world comes back.
 
