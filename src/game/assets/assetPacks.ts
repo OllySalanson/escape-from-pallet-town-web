@@ -37,6 +37,7 @@ export const ASSET_PACKS: readonly AssetPack[] = [
   { name: 'followers', folder: 'assets/followers/' },
   { name: 'icons', folder: 'assets/icons/' },
   { name: 'characters', folder: 'assets/characters/' },
+  { name: 'trainers', folder: 'assets/trainers/' },
   { name: 'harbour-pokemon', folder: 'assets/harbour-pokemon/' },
 ];
 

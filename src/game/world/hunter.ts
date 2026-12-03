@@ -504,6 +504,7 @@ export const createHunterTrainer = (
   return {
     id: HUNTER_ID,
     name: rival.name,
+    frontPic: rival.id,
     party: hunterTeamFor(hunterTierFor(elapsedMs, isEnraged, tuning), opponents, rival.id, ace).map(
       (member) => new Pokemon(member.species, member.level),
     ),

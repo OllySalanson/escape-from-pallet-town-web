@@ -23,6 +23,7 @@ import {
   characterDesignAssetPath,
   characterDesignTextureKey,
 } from '../world/characterDesigns';
+import { TRAINER_FRONT_PIC_IDS, trainerFrontPicPath, trainerFrontPicTextureKey } from '../pokemon/battle/trainerFrontPics';
 import { FOLLOWER_SPECIES, PARTNER_FRAME, followerAssetPath, followerTextureKey } from '../base/partner';
 import { HARBOUR_SPECIES, harbourPokemonAssetPath, harbourPokemonTextureKey } from '../base/harbourLife';
 import { HARBOUR_BIRD_PATH, HARBOUR_BIRD_TEXTURE } from '../base/harbourBird';
@@ -192,6 +193,10 @@ export class BootScene extends Phaser.Scene {
     // FireRed's gold stars, for the sparkle a shiny lands with. A shiny's own
     // colours are fetched by the fight that meets one (`BattleScene.preload`).
     art.image(SHINY_SPARKLE_TEXTURE, 'assets/battle/shiny-sparkle.png');
+    // FireRed's pictures of the hunters, stood on the field as they challenge.
+    for (const id of TRAINER_FRONT_PIC_IDS) {
+      art.image(trainerFrontPicTextureKey(id), trainerFrontPicPath(id));
+    }
   }
 
   public create(): void {

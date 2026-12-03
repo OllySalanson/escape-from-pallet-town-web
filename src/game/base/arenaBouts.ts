@@ -92,6 +92,7 @@ export function boutTrainer(rival: OrdinaryHunterRival, party: readonly Pokemon[
   return {
     id: `exhibition-${rival.id}`,
     name: rival.name,
+    frontPic: rival.id,
     party: hunterTeamFor(top, party, rival.id).map((member) => new Pokemon(member.species, member.level)),
     defeatText: rival.hall.beaten,
   };

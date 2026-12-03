@@ -177,6 +177,7 @@ const spriteStub = () => ({
   setAlpha: vi.fn().mockReturnThis(),
   setScale: vi.fn().mockReturnThis(),
   setY: vi.fn().mockReturnThis(),
+  setVisible: vi.fn().mockReturnThis(),
 });
 
 function createBattleSceneHarness(options: HarnessOptions = {}): {
@@ -687,6 +688,49 @@ const startedRunSession = () => {
   );
   return createActiveRunSession(manager, {}, {}, [], []);
 };
+
+describe("a hunter's picture", () => {
+  type Intro = {
+    standTrainerOnField(id: 'blue'): void;
+    trainerMakesWay(): void;
+    slides: Map<unknown, { readonly toX: number }>;
+    add: { image: ReturnType<typeof vi.fn> };
+    plates: Map<string, { container: Stub }>;
+    sprites: Map<string, Stub>;
+  };
+  type Stub = { setVisible: ReturnType<typeof vi.fn> };
+
+  it('stands on the field while they challenge, with their Pokemon and its plate not out yet', () => {
+    const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
+    const intro = scene as unknown as Intro;
+    const { plates, sprites } = intro;
+
+    intro.standTrainerOnField('blue');
+
+    expect(intro.add.image).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), 'trainer-front-blue');
+    const pic: unknown = intro.add.image.mock.results.at(-1)?.value;
+    expect(intro.slides.get(pic)?.toX).toBe(combatantSpot('enemy', 0, 1).x);
+    expect(sprites.get('enemy0')?.setVisible).toHaveBeenLastCalledWith(false);
+    expect(plates.get('enemy0')?.container.setVisible).toHaveBeenLastCalledWith(false);
+  });
+
+  it('slides back off the way it came as they send out, and their Pokemon is on its spot with its plate', () => {
+    const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
+    const intro = scene as unknown as Intro;
+    const { plates, sprites } = intro;
+    intro.standTrainerOnField('blue');
+    const pic: unknown = intro.add.image.mock.results.at(-1)?.value;
+
+    intro.trainerMakesWay();
+
+    expect(intro.slides.get(pic)?.toX).toBeGreaterThan(combatantSpot('enemy', 0, 1).x);
+    expect(sprites.get('enemy0')?.setVisible).toHaveBeenLastCalledWith(true);
+    expect(plates.get('enemy0')?.container.setVisible).toHaveBeenLastCalledWith(true);
+    // Said once: a second send-out line moves nothing.
+    intro.trainerMakesWay();
+    expect(intro.slides.get(pic)?.toX).toBeGreaterThan(combatantSpot('enemy', 0, 1).x);
+  });
+});
 
 describe('escaping the hunter', () => {
   it('prices the escape on the command before the player commits to it', () => {
