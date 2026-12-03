@@ -198,12 +198,18 @@ describe('the straightest walk between two tiles', () => {
 });
 
 describe('what is said on the way', () => {
+  it('names who needs JOY, and never a partner at full health', () => {
+    expect(oakTakesYou('PIDGEY')).toBe("Let's get PIDGEY seen to. JOY's just outside - follow me!");
+    expect(oakTakesYou(undefined)).toBe("Come and meet JOY. She's just outside - follow me!");
+  });
+
   // FireRed's longest nickname.
   const longest = 'MMMMMMMMMM';
 
   it('fits every line in one box of two rows, with the longest name a partner can have', () => {
     for (const line of [
       oakTakesYou(longest),
+      oakTakesYou(undefined),
       oakAsksJoy(longest),
       joySeesToIt(longest, true),
       joySeesToIt(longest, false),

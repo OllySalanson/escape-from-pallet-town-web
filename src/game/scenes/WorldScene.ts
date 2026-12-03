@@ -13926,12 +13926,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
         this.hunterFaces(),
       ),
-      introLines: caughtLines(rival, session.manager.isEnraged),
+      introLines: caughtLines(rival, session.manager.isEnraged, session.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
     this.drawHunterPack();
     this.playCutscene(
-      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, session.manager.isEnraged)),
+      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, session.manager.isEnraged, session.plan?.hunter?.rivalStarter)),
     );
   }
 
@@ -14079,7 +14079,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.runSession!.plan?.hunter && { ...this.runSession!.plan.hunter, rivalId: this.hunterRival().id },
         this.hunterFaces(),
       ),
-      introLines: caughtLines(this.hunterRival(), this.runSession!.manager.isEnraged),
+      introLines: caughtLines(this.hunterRival(), this.runSession!.manager.isEnraged, this.runSession!.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
     this.playCutscene(

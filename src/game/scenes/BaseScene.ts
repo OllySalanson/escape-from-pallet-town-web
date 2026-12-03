@@ -3769,7 +3769,7 @@ export class BaseScene extends Phaser.Scene {
   private oakTakesYouToJoy(to: 'shore' | 'center'): void {
     this.standStill();
     const partner = this.partnerName() ?? 'your POKéMON';
-    this.say([to === 'center' ? oakTakesYouToTheCenter(partner) : oakTakesYou(partner)], [OAK_AT_THE_RAIL], () => {
+    this.say([to === 'center' ? oakTakesYouToTheCenter(partner) : oakTakesYou(this.hurtAtBase())], [OAK_AT_THE_RAIL], () => {
       hallDoorsOpen = false;
       this.goTo(
         { savedGame: this.savedGame, from: CHOOSING_ROOM, throughDoor: true, escort: to === 'center' ? 'center' : true },
@@ -9435,6 +9435,15 @@ export class BaseScene extends Phaser.Scene {
   /** The partner's name, said in MARLOW's story, if the save still has one. */
   private partnerName(): string | undefined {
     return this.savedGame.stash.partner()?.pokemon.name.toUpperCase();
+  }
+
+  /** The name of a Pokémon at base short of its HP or with a status, the partner first: who Oak says needs Joy. */
+  private hurtAtBase(): string | undefined {
+    const hurt = (stored: StashedPokemon | undefined): stored is StashedPokemon =>
+      stored !== undefined && (stored.pokemon.currentHp < stored.pokemon.maxHp || stored.pokemon.primaryStatus !== null);
+    const partner = this.savedGame.stash.partner();
+    const found = hurt(partner) ? partner : this.savedGame.stash.listPokemon().find((stored) => hurt(stored));
+    return found?.pokemon.name.toUpperCase();
   }
 
   /** The name of a Pokémon at base that has fainted, the partner first: what Joy at the shore sees to. */

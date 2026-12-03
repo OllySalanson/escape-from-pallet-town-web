@@ -94,6 +94,22 @@ describe('the five hunters', () => {
     }
     expect(new Set(HUNTER_RIVALS.map((rival) => rival.lateCaught[0])).size).toBe(HUNTER_RIVALS.length);
   });
+
+  /**
+   * BLUE said "CHARMANDER beats that" as he took it off the rail and then
+   * fought with an Eevee (first-hour critic, 3 Dec 2026): his catch says which
+   * he brings now and when the other comes.
+   */
+  it('has BLUE say his Eevee now and the starter he took for when the clock runs out', () => {
+    const blue = HUNTER_RIVALS.find((rival) => rival.id === 'blue')!;
+    const [first, second] = caughtLines(blue, false, 'charmander');
+    expect(first).toBe(blue.caught[0]);
+    expect(second).toBe(`BLUE: "You get EEVEE. CHARMANDER's for when time's up!"`);
+    expect(caughtLines(blue, true, 'charmander')).toBe(blue.lateCaught);
+    expect(caughtLines(blue, false)).toBe(blue.caught);
+    const other = HUNTER_RIVALS.find((rival) => rival.id !== 'blue')!;
+    expect(caughtLines(other, false, 'charmander')).toBe(other.caught);
+  });
 });
 
 describe('a hunter is never a gym leader', () => {

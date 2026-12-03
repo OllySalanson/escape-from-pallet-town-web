@@ -386,9 +386,20 @@ export function hunterRival(id: HunterRivalId): HunterRival {
 /** Whether a hunter is the one who does not go easy (`GIOVANNI`). */
 export const isHardHunter = (id: HunterRivalId): boolean => hunterRival(id).temperament === 'hard';
 
-/** What a hunter says as they catch you: past 0:00, their late lines (`HunterRival.lateCaught`). */
-export const caughtLines = (rival: HunterRival, enraged: boolean): readonly [string, string] =>
-  enraged ? rival.lateCaught : rival.caught;
+/**
+ * What a hunter says as they catch you: past 0:00, their late lines
+ * (`HunterRival.lateCaught`). BLUE, before then, says what he took off the rail
+ * is waiting: he said "CHARMANDER beats that" as he took it and then fought
+ * with an Eevee, which read as a promise broken (first-hour critic, 3 Dec 2026).
+ * His starter leads only his best team, past 0:00 (`createHunterTrainer`), and
+ * now he says so - the threat a player stays late against.
+ */
+export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?: string): readonly [string, string] =>
+  enraged
+    ? rival.lateCaught
+    : rival.id === 'blue' && rivalStarter !== undefined
+      ? [rival.caught[0], `BLUE: "You get ${rival.signature.toUpperCase()}. ${rivalStarter.toUpperCase()}'s for when time's up!"`]
+      : rival.caught;
 
 /**
  * Who hunts the next raid: one each, in turn, counted in raids deployed.

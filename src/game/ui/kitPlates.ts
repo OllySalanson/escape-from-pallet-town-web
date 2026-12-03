@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { layKitPlates, type KitPlate, type KitPlateKind, type KitThing } from '../hub/firstRaid';
+import { PLATE_WORDS, layKitPlates, type KitPlate, type KitPlateKind, type KitThing } from '../hub/firstRaid';
 import { POKEMON_ICON_FRAME_MS, POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE, isFigureSpecies, pokemonIconFrames } from '../world/pokemonFigures';
 import { GAME_FONT } from './gameFont';
 import { ICON_SIZE, iconTextureKey } from './icons';
@@ -46,6 +46,11 @@ const PLATE_COLOURS: Readonly<Record<KitPlateKind, { readonly fill: number; read
   home: { fill: UI.paperSunk.value, line: UI.inkSoft.value, lineWidth: 1 },
 };
 
+/** The word under each plate (`PLATE_WORDS`) in its plate's own line colour; dropped where the box is too short to hold it. */
+const WORD_COLOURS: Readonly<Record<KitPlateKind, string>> = { safe: '#2f9e46', risk: UI.seam.css, home: UI.inkSoft.css };
+/** Between a plate and its word. */
+const WORD_GAP = 2;
+
 const countLabel = (count: number): string => `×${count}`;
 
 /**
@@ -77,7 +82,14 @@ export function drawKitPlates(
   });
   const rowWidth = laid.length === 0 ? 0 : laid[laid.length - 1].x + laid[laid.length - 1].width;
   const left = room.x + Math.floor((room.width - rowWidth) / 2);
-  const top = room.y + Math.floor((room.height - PLATE_HEIGHT) / 2);
+  const wordHeight = (() => {
+    const probe = text(PLATE_WORDS.risk);
+    const height = Math.ceil(probe.height);
+    probe.destroy();
+    return height;
+  })();
+  const worded = room.height >= PLATE_HEIGHT + WORD_GAP + wordHeight;
+  const top = room.y + Math.floor((room.height - PLATE_HEIGHT - (worded ? WORD_GAP + wordHeight : 0)) / 2);
   const middle = top + PLATE_HEIGHT / 2;
   const made: Phaser.GameObjects.GameObject[] = [];
   /** Everything packed on to a plate after its lead, in the order it lands. */
@@ -91,6 +103,11 @@ export function drawKitPlates(
     back.lineStyle(colours.lineWidth, colours.line, 1);
     back.strokeRect(left + x + colours.lineWidth / 2, top + colours.lineWidth / 2, width - colours.lineWidth, PLATE_HEIGHT - colours.lineWidth);
     made.push(back);
+    if (worded) {
+      const word = text(PLATE_WORDS[plate.kind]).setColor(WORD_COLOURS[plate.kind]).setOrigin(0, 0);
+      word.setPosition(left + x + Math.floor((width - Math.ceil(word.width)) / 2), top + PLATE_HEIGHT + WORD_GAP);
+      made.push(word);
+    }
     let at = left + x + INSET;
     made.push(scene.add.image(at, Math.round(middle - ICON_SIZE / 2), iconTextureKey(plate.lead)).setOrigin(0, 0));
     at += ICON_SIZE;
