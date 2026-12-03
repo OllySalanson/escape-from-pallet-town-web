@@ -674,6 +674,7 @@ export class BagScene extends Phaser.Scene {
         return pixelPartySlot(pokemon, {
           lead: index === 0,
           note,
+          helps: itemWouldHelp(pokemon, item),
           attributes: `data-target="${index}" ${dropTarget('mon', index)} data-item="${item.id}" aria-label="${escapeAttribute(`${pokemon.name}, ${note}`)}" data-help="${escapeAttribute(
             `Use ${item.displayName} on ${pokemon.name}. ${this.targetHelp(pokemon, item) ?? note}`,
           )}"`,
@@ -1256,20 +1257,32 @@ export function fieldItemRefusal(item: ItemDefinition, pokemon: Pokemon): string
  * masher, 23 Nov 2026).
  */
 export function firstTargetFor(party: readonly Pokemon[], item: ItemDefinition): number | undefined {
-  const effect = item.effect;
-  const able = party.map((pokemon, index) => ({ pokemon, index })).filter(({ pokemon }) => !pokemon.isFainted);
-  if (effect.type === 'heal') {
-    const hurt = able.filter(({ pokemon }) => pokemon.currentHp < pokemon.maxHp);
-    hurt.sort((one, other) => one.pokemon.currentHp / one.pokemon.maxHp - other.pokemon.currentHp / other.pokemon.maxHp);
-    return hurt[0]?.index;
+  const helped = party.map((pokemon, index) => ({ pokemon, index })).filter(({ pokemon }) => itemWouldHelp(pokemon, item));
+  if (item.effect.type === 'heal') {
+    helped.sort((one, other) => one.pokemon.currentHp / one.pokemon.maxHp - other.pokemon.currentHp / other.pokemon.maxHp);
   }
-  if (effect.type === 'cure-status') {
-    return able.find(({ pokemon }) => pokemon.primaryStatus === effect.status)?.index;
-  }
-  if (effect.type === 'evolution-stone') {
-    const evolves = party.findIndex((pokemon) => evolutionByStone(pokemon.base.id, item.id) !== undefined);
-    return evolves < 0 ? undefined : evolves;
-  }
-  return undefined;
+  return helped[0]?.index;
 }
 
+/**
+ * Whether giving the item to this one would do anything: a heal for one hurt
+ * and standing, a cure for one with that very status, a stone for one it
+ * evolves - `useFieldItem`'s own rules, asked before it is spent. The
+ * recipient list lights the ones it would help and dims the rest, so the
+ * poisoned one is seen before a name is read (the captain, 3 Dec 2026: "it
+ * didn't tell me which Pokemon was poisoned"). Undefined for an item that is
+ * not that kind of question.
+ */
+export function itemWouldHelp(pokemon: Pokemon, item: ItemDefinition): boolean | undefined {
+  const effect = item.effect;
+  switch (effect.type) {
+    case 'heal':
+      return !pokemon.isFainted && pokemon.currentHp < pokemon.maxHp;
+    case 'cure-status':
+      return !pokemon.isFainted && pokemon.primaryStatus === effect.status;
+    case 'evolution-stone':
+      return evolutionByStone(pokemon.base.id, item.id) !== undefined;
+    default:
+      return undefined;
+  }
+}

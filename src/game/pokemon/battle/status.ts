@@ -33,6 +33,27 @@ export const statusAbbreviation = (status: PrimaryStatus | null, confusionTurns:
 };
 
 /**
+ * What a slot's status badge says - FireRed's own three letters, FNT for one
+ * that cannot fight - and the colour it is drawn on, as FireRed's party screen
+ * colours them. Null for a Pokémon that is fine. The battle's party panel and
+ * every menu's party slot (`ui/monIcon.ts`) wear the same one.
+ */
+export const partyStatusBadge = (pokemon: {
+  readonly isFainted: boolean;
+  readonly primaryStatus?: PrimaryStatus | null;
+}): { readonly label: string; readonly fill: number } | null => {
+  if (pokemon.isFainted) {
+    return { label: 'FNT', fill: 0x8c3a3a };
+  }
+  const label = statusAbbreviation(pokemon.primaryStatus ?? null, 0);
+  if (!label) {
+    return null;
+  }
+  const fills: Record<string, number> = { PSN: 0x8858a8, BRN: 0xd8603a, PAR: 0xb8a028, SLP: 0x787890, FRZ: 0x5898c8 };
+  return { label, fill: fills[label] ?? 0x787890 };
+};
+
+/**
  * The types generation III makes immune to a status, whatever inflicts it.
  *
  * Read off FireRed's `SetMoveEffect` (pret/pokefirered `battle_script_commands.c`
