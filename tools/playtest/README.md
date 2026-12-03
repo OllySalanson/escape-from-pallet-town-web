@@ -198,8 +198,9 @@ Everything Oak said is written to `said.json`. After each call it sends the comp
 under the clock after a thing (`--follow=home,job,favour:oaks-parcel`; the way home
 unless told): it tunes the set to it and puts the set away, and fails unless the
 compass is then after that thing (`describe().raid.way.thing` and `.asked`), green
-to a way home, with its picture beside the dial, and back on the raid's own errand
-once the set is left on YOU; on a new save's first raid it fails a compass that left
+to a way home, with its picture beside the dial, still after it once the set is
+looked at again and put away untouched, and back on the raid's own errand once the
+set is left on YOU; on a new save's first raid it fails a compass that left
 the catch. `--live` is the same on a plain URL at real speed
 (`docs/screens/oak-wireless/`, `docs/screens/oak-compass/`).
 

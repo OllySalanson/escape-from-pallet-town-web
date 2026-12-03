@@ -70,5 +70,6 @@ node tools/playtest/oakWireless.mjs <url> out --raids=4 --at=3 --errands=oaks-pa
 runs' `t3-away.png` on the build before this change. The close pictures are the
 clock's corner (240 by 160 screen pixels from 1000,0) at three times the size.
 Each run also fails unless the compass is then after the thing asked for, green
-to a way home, with a picture beside the dial, and back on the raid's own errand
-once the set is left on YOU.
+to a way home, with a picture beside the dial, still after it when the set is
+looked at again and put away untouched, and back on the raid's own errand once
+the set is left on YOU.
