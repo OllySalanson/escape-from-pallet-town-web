@@ -29,6 +29,7 @@ act next                     # read on through dialogue
 act choose YES               # answer a question, pick a battle command, press a menu button
 act fight                    # fight until the battle ends (strongest | first | run)
 act press Escape             # any key: ArrowUp, Space, Enter, Escape, KeyB, KeyP, KeyO...
+act tap 206 820              # on a phone (EPTW_DEVICE): a finger at that CSS pixel; keys leave touch play
 act wait 5                   # let 5 seconds of game time pass
 act note bug "..."           # write down a finding (a screenshot is taken for you)
 act note confusing "..."
