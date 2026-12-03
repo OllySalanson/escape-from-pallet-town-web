@@ -29,13 +29,13 @@ function progress(current: number, target: number): ObjectiveProgress {
 }
 
 /**
- * The objective line a contract shows in the field guide.
+ * The objective a raid carries for its contract.
  *
  * A contract is one objective however many stops it has, because "1/3 stakes
  * read" is the progress the player cares about and three separate rows would
  * read as three contracts. The reward is empty here on purpose: contract
  * rewards are granted by the save on the first bank, not handed out per raid,
- * and the guide prints the contract's own reward summary instead.
+ * and the board prints the contract's own reward summary instead.
  */
 export function objectivesForContract(contract: RaidContract): readonly RunObjective[] {
   return [

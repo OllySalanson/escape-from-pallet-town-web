@@ -50,7 +50,7 @@ export interface ErrandReward {
   readonly pokemon?: readonly ContractPokemon[];
   /** What is said as it is handed over, in FireRed's own form: "You received ...". */
   readonly received: string;
-  /** The reward in a few words, for the drop-in screen and the field guide. */
+  /** The reward in a few words, for the drop-in screen and the favours list. */
   readonly summary: string;
 }
 
@@ -709,7 +709,7 @@ export type ErrandBeat =
  * thing is home, so they take it and pay; it was found and lost, so they ask
  * about it; or they have not asked yet and the errand can be done, so they
  * ask. An errand in hand and in progress says nothing - Oak's board, the
- * drop-in screen and the field guide carry it from there, and a giver who
+ * drop-in screen and his wireless carry it from there, and a giver who
  * repeated the request every visit would be a nag rather than a person.
  */
 export function errandBeat(

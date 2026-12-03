@@ -27,8 +27,8 @@ import { WINDOW_PAUSE_LINES, WINDOW_PAUSE_TITLE, watchWindowFocus } from '../wor
 import { WorldScene } from './WorldScene';
 
 /**
- * The world scene as Phaser holds it: running, paused (by the pack, the party,
- * the field guide or the plate) or gone. A paused scene is not stepped at all,
+ * The world scene as Phaser holds it: running, paused (by the pack, the party
+ * or the plate) or gone. A paused scene is not stepped at all,
  * which is what stops the raid clock and the hunter - both are charged in
  * `update` - so `frame()` steps it only while it runs, as Phaser's loop does.
  */

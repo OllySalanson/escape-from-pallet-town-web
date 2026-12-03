@@ -238,7 +238,7 @@ export function isTypingTarget(target: unknown): boolean {
 
 /**
  * Escape always closes an overlay, and so does the key that opened it - the HUD
- * says "[O] FIELD GUIDE", so O is the key the player will press to put it away.
+ * names the pack on B, so B is the key the player will press to put it away.
  * A key held with a modifier belongs to the browser (Ctrl+P, Cmd+B), never here.
  */
 export function isOverlayDismissKey(

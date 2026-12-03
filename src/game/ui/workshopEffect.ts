@@ -1,5 +1,6 @@
-import { hunterIntelLine } from '../scenes/raidHud';
+import { levelText } from '../pokemon/levelText';
 import { iconMarkup } from './icons';
+import { pixelMonIcon } from './monIcon';
 import { getWorkshopUpgrade } from '../hub/workshop';
 import { formatRecoveryClock, recoveryPrices } from '../hub/recovery';
 
@@ -9,9 +10,9 @@ import { formatRecoveryClock, recoveryPrices } from '../hub/recovery';
  * build screen's "information box could be a bit better styled"; the round-3
  * look: explain with pictures, not text).
  *
- * Each picture is made of what the raid itself shows: the radio mast's is the
- * hunter's team and the next one, as Oak's radio hears them, in the fewest
- * characters (`hunterIntelLine`), a locker's
+ * Each picture is made of what the raid itself shows: the radio mast's is a
+ * hunter's Pokémon as Oak's wireless shows it, a shape before and itself with
+ * its level after (`ui/OakWireless.ts`), a locker's
  * is THE LOCKER's own squares with the new ones in gold, a healing machine's is
  * the raid clock a revive costs.
  */
@@ -37,12 +38,15 @@ function clock(time: string, tone: '' | 'is-good' = ''): string {
   return `<span class="ws-clock ${tone}">${iconMarkup('raid-clock', 'Raid clock')}<b>${time}</b></span>`;
 }
 
+/** A hunter's Pokémon, as Oak's wireless draws one beside his words. */
+const HUNTERS_POKEMON = pixelMonIcon({ name: 'A hunter’s Pokémon', currentHp: 1, maxHp: 1, base: { id: 'gastly' } }, { figure: true });
+
 /** The picture of what a build does in a raid, or nothing for one the raid never shows. */
 export function workshopEffectPicture(upgradeId: string): string {
   switch (upgradeId) {
     case 'radio-mast':
-      // What the radio hears with the mast up, as short as it goes.
-      return `<span class="ws-chip">${iconMarkup('radio-mast', 'Radio mast')}<span>HUNTER LV6 x2</span><span class="ws-arrow" aria-hidden="true"></span><b>${hunterIntelLine({ level: 6, teamSize: 2, next: { level: 9, teamSize: 3, inMs: 80_000 } })}</b></span>`;
+      // What Oak's wireless shows of a hunter: a shape without the mast, the Pokémon and its level with it.
+      return `<span class="ws-chip">${iconMarkup('radio-mast', 'Radio mast')}${becomes(`<span class="ws-shape">${HUNTERS_POKEMON}</span>`, `${HUNTERS_POKEMON}<b>${levelText(9)}</b>`)}</span>`;
     case 'beacon':
       // It opens at half the clock (`BEACON_UNLOCK_SHARE`): "LATE" sold it as later than it is.
       return `<span class="ws-chip">${clock('HALFWAY')}<span class="ws-arrow" aria-hidden="true"></span>${iconMarkup('extraction-open', 'A way out')}<b>WHERE YOU LANDED</b></span>`;

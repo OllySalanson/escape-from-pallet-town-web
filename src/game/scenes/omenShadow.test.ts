@@ -19,7 +19,6 @@ vi.mock('../audio/AudioManager', () => ({
   ),
 }));
 
-import { buildObjectiveGuide } from '../objectives/ObjectiveGuide';
 import { getSpeciesById } from '../pokemon/species';
 import { OMEN_CROSSING_MS, OMEN_SHADOW_SCALE, type Omen } from '../world/omens';
 import { getWorldMap } from '../worldMap';
@@ -28,8 +27,8 @@ import { WorldScene } from './WorldScene';
 /**
  * A raid's omen through the real WorldScene (`world/omens.ts`): nothing until
  * its moment on the raid's clock, then the bird's cry and its shadow across
- * the screen towards its roost, once - and from then on the field guide says
- * which way it went.
+ * the screen towards its roost, once. Oak's wireless says which way it went
+ * from then on (`objectives/oakWireless.test.ts`).
  */
 
 const VALE = 'greystone-vale';
@@ -167,24 +166,5 @@ describe('an omen in a raid', () => {
     tick(120_000);
     expect(shadows).toEqual([]);
     expect(played).toEqual([]);
-  });
-
-  it('is in the field guide only once it has crossed, with the way it went', () => {
-    const session = {
-      plan: { omen: zapdos, insertion: { mapId: VALE }, extractionPoints: [], loot: {} },
-      objectives: [],
-      manager: { snapshot: () => ({ elapsedMs: 0, contractSteps: [], foundItems: [], caughtPokemon: [] }) },
-      omenSeen: false,
-    };
-    const hints = () =>
-      buildObjectiveGuide(session as never, { currentMapId: VALE, currentPosition: MILL_SQUARE, activatedPoiIds: new Set() }).hints.filter((hint) =>
-        hint.includes('shadow'),
-      );
-    expect(hints()).toEqual([]);
-    session.omenSeen = true;
-    // The Power Station lies three districts east of Mill Square and one north: east, to the nearest of eight.
-    expect(hints()).toEqual([
-      'A great shadow crossed the vale, heading east. That cry was ZAPDOS. They say it roosts in the TURBINE HALL at THE POWER STATION.',
-    ]);
   });
 });

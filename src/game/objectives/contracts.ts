@@ -71,8 +71,8 @@ export interface ContractMarker {
 /**
  * What banking a contract pays, once and for good.
  *
- * `summary` is the sentence the lobby, the field guide and the extraction report
- * all print, so the promise cannot drift between the three places it is made.
+ * `summary` is the sentence the lobby and the extraction report both print,
+ * so the promise cannot drift between the places it is made.
  */
 /** A Pokemon a contract pays in, by species and level. It arrives at base, fit. */
 export interface ContractPokemon {
@@ -100,7 +100,7 @@ export interface RaidContract {
   readonly id: string;
   /** The contract's name, as the lobby lists it. */
   readonly name: string;
-  /** The objective sentence, as the field guide and the report print it. */
+  /** The objective sentence, as the board and the report print it. */
   readonly description: string;
   readonly mapId: WorldMapId;
   readonly markers: readonly ContractMarker[];
@@ -123,7 +123,7 @@ export interface RaidContract {
    */
   readonly sealedBehind?: { readonly gateLabel: string; readonly bossName: string };
   readonly reward: ContractReward;
-  /** What the raid actually asks of the player, in the field guide's own voice. */
+  /** What the raid actually asks of the player, a sentence a line. */
   readonly briefing: readonly string[];
   /** The one line shown on the map as the raid opens. */
   readonly deploymentBriefing: string;

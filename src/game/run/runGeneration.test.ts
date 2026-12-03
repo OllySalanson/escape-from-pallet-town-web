@@ -542,7 +542,7 @@ describe('run generation', () => {
       }
     });
 
-    it('lists the exits on this side of the gate first, so the field guide never names a sealed one', () => {
+    it('lists the exits on this side of the gate first, so nothing that names the first one names a sealed one', () => {
       // Only a raid sealed behind the gate sees the difference: every exit but
       // the Overlook's own is on the far side of the fence.
       const sealed = RUN_INSERTIONS['route-1-overlook'];

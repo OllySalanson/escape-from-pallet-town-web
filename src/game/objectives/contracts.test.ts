@@ -375,7 +375,7 @@ describe('what making a stop says', () => {
   });
 
   /**
-   * What a raid says about a contract - the field guide's briefing, the line the
+   * What a raid says about a contract - its briefing, the line the
    * raid opens on, a stop's line - names a place in the capitals its caption,
    * plate or chip uses, as the standing board's contracts and the guide's own
    * exit lines do. The cordon ledger's guide said "Only the West Culvert banks

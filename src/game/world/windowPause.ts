@@ -12,7 +12,7 @@
  * alt-tabbing back to read the screen is exactly when they are not.
  *
  * Only a raid being walked pauses. The base has no clock; a fight, the pack,
- * the party and the field guide already stop the raid clock by design (the
+ * the party and Oak's wireless already stop the raid clock by design (the
  * clock only runs in `WorldScene.update`); and a menu screen is the player's to
  * look at for as long as they like. Test mode never pauses: the drivers that
  * play the game headless open second tabs and step a stopped loop, and a plate

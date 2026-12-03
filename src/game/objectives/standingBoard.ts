@@ -533,7 +533,7 @@ interface Ground {
    * player. It places stops and never goes into a briefing: the board is dealt
    * before a landing is chosen, so "326 steps from Greystone Vale" was wrong
    * for whoever dropped in at FARMHOUSE (the midgame bug hunt of 11 Nov 2026).
-   * The field guide says the walk from where the player stands instead.
+   * Oak's wireless says the walk from where the player stands instead.
    */
   readonly steps: readonly Int32Array[];
   readonly longestWalk: number;
@@ -1631,9 +1631,9 @@ function compass(map: WorldMapDefinition, tile: GridPosition): string {
 
 /**
  * Where these tiles are, as parts of the map: "the north-west of the map". A
- * part of the map and never a heading - the field guide prints the heading from
- * where the player is standing on the line above, and "to the north-west"
- * beside its "to the south-west" read as the guide contradicting itself.
+ * part of the map and never a heading - Oak's wireless says the heading from
+ * where the player is standing, and "to the north-west" beside its "to the
+ * south-west" read as Oak contradicting himself.
  */
 function regions(map: WorldMapDefinition, tiles: readonly GridPosition[]): string {
   const andList = (parts: readonly string[]): string =>

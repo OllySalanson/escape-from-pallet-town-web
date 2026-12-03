@@ -11,8 +11,8 @@
 // captain's complaint was about - and fails the run on anything that escapes its
 // screen or puts a scrollbar down the side of the browser.
 //
-// `--raid` also walks into a raid and photographs the three screens that are
-// only reachable from inside one: the party, the bag and the field guide.
+// `--raid` also walks into a raid and photographs the two screens that are
+// only reachable from inside one: the party and the bag.
 // `--resize` instead opens one screen and drags the window through every size
 // without reloading, which is the only way the live relayout is checked.
 // `--keys` walks the arrow keys over a screen laid out in columns and fails if
@@ -111,7 +111,7 @@ const AUDIT = `(() => {
   // paints a background-drawn frame on whole device pixels either way, which is
   // why this asks about the pictures and the unit rather than about every box.
   // Only of a pixel-ui screen, which since #152 is every screen the game has -
-  // the in-raid party, bag and field guide included.
+  // the in-raid party and bag included.
   const pixel = screen.classList.contains('pixel-ui');
   const unit = Number.parseFloat(getComputedStyle(screen).getPropertyValue('--u')) || 0;
   const layer = screen.parentElement.getBoundingClientRect();

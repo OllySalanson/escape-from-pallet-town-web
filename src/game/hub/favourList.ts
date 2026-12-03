@@ -22,15 +22,15 @@ import {
 
 /**
  * Every favour in one notebook, a side panel opened with O anywhere at base -
- * the key the raid's field guide is on.
+ * the key Oak's wireless is on in a raid.
  *
  * A favour is asked face to face, a box a line (`BaseScene.speakToKeeper`), and
  * the detail that used to be laid over a keeper's screen is here instead, for
  * whoever wants to read it and not in anybody's way: what is in hand, where it
  * lies and what it pays; what is home waiting to be handed over; who has a
  * favour to ask and where they stand, without saying what it is - they say
- * that themselves; and what is done. Oak's board, the drop-in screen and the
- * field guide still name a favour where it matters to them.
+ * that themselves; and what is done. Oak's board, the drop-in screen and his
+ * wireless still name a favour where it matters to them.
  *
  * Phaser-free, so `favourList.test.ts` holds the words; the screen is
  * `ui/FavourListOverlay.ts`.

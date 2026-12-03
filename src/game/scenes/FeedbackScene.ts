@@ -57,7 +57,7 @@ type Phase = 'writing' | 'scrapping' | 'sending' | 'done';
  * The feedback panel: a column down the right of the window, over a game that
  * is paused underneath it (`feedback/feedbackDesk.ts` pauses and resumes).
  *
- * It is a scene of its own, as the field guide is, so it opens over any screen
+ * It is a scene of its own, as the pack is, so it opens over any screen
  * at all - a raid, a fight, a menu, the title - and the MenuOverlay it owns is
  * on top of the keyboard while it is up: a key typed into the box is never a
  * step in the raid.

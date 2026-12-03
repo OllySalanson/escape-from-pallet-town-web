@@ -309,8 +309,7 @@ import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { rideOnMap } from '../world/exitVehicles';
 import { ChoicePrompt } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
-import type { NextGymHere } from '../objectives/ObjectiveGuide';
-import { buildWireless, wirelessOpensOn, type WirelessContext, type WirelessHunter, type WirelessThing } from '../objectives/oakWireless';
+import { buildWireless, wirelessOpensOn, type WirelessContext, type WirelessGym, type WirelessHunter, type WirelessThing } from '../objectives/oakWireless';
 import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -738,9 +737,9 @@ interface RaidWay {
    * `out` is the way out, drawn green. Null for a dial with nothing to point at.
    */
   readonly mark: { readonly target: GridPosition; readonly aim: GridPosition; readonly lead: GridPosition; readonly out: boolean } | null;
-  /** The stake, when it is what the compass is after: Oak's radio names it too (`ObjectiveGuideContext.stake`). */
+  /** The stake, when it is what the compass is after: Oak's wireless has its key too (`WirelessContext.stake`). */
   readonly stake?: WorldLoot;
-  /** Whether the compass is after the next gym's door, which Oak's radio then leads with (`ObjectiveGuideContext.gymLeads`). */
+  /** Whether the compass is after the next gym's door, which Oak's wireless then opens on (`WirelessContext.gymLeads`). */
   readonly gym?: true;
 }
 
@@ -1856,7 +1855,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout),
     );
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.clearMap());
-    // Every way the world is paused - the pack, the team, the field guide,
+    // Every way the world is paused - the pack, the team,
     // FEEDBACK, a window gone to the back - is said to the room (`sayAway`).
     const away = () => this.sayAway(true);
     const back = () => this.sayAway(false);
@@ -1964,9 +1963,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * The next gym this save has to beat, if its room is on this map and the
-   * player is not already in it: what Oak's radio says the way to.
+   * player is not already in it: what Oak's wireless has a key for.
    */
-  private nextGymHere(): NextGymHere | undefined {
+  private nextGymHere(): Pick<WirelessGym, 'building' | 'design' | 'inside' | 'levels'> | undefined {
     const gym = nextGym([...(this.runSession?.plan?.defeatedBosses ?? []), ...this.bossesBeatenThisRaid()]);
     const room = gym && this.currentMap.areas?.find((area) => area.name === gym.building);
     if (!gym || !room || this.currentArea() === room) {
@@ -1977,8 +1976,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const standing = (this.party?.pokemon ?? []).filter((pokemon) => !pokemon.isFainted).map((pokemon) => pokemon.level);
     return {
       building: gym.building,
-      standsIn: gym.standsIn,
-      leader: gym.leader,
       ...(boss?.design ? { design: boss.design } : {}),
       inside: { x: room.rect.x + Math.floor(room.rect.width / 2), y: room.rect.y + Math.floor(room.rect.height / 2) },
       ...(leads === undefined ? {} : { levels: { leads, ...(standing.length === 0 ? {} : { yours: Math.max(...standing) }) } }),
@@ -3662,7 +3659,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * has come and the player is out of doors on the map they landed on, the
    * bird's cry and its shadow across the screen, flying for its roost. Seen
    * once: the session keeps that, because the world is rebuilt after a fight,
-   * and the field guide says which way it went from then on.
+   * and Oak's wireless says which way it went from then on.
    */
   private updateOmen(deltaMs: number): void {
     const session = this.runSession;
@@ -9482,7 +9479,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return this.exitCue;
   }
 
-  /** The open exit the fewest walking steps from the player, for the field guide. */
+  /** The open exit the fewest walking steps from the player, for Oak's wireless. */
   private nearestOpenExitHere(): { readonly nearestOpenExit?: { readonly label: string; readonly position: GridPosition } } {
     const exit = nearestOpenExit(
       (this.runSession?.plan?.extractionPoints ?? []).filter((point) => point.mapId === this.currentMap.id),
@@ -9579,7 +9576,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A contract that needs supplies out of the pack says so before the first
     // step, because arriving at the drop without them wastes the whole raid -
     // after the briefing, never instead of it, or the raid opens without saying
-    // where the drop is or which key is the field guide (playtest 47).
+    // where the drop is or which key is Oak (playtest 47).
     const missing = missingCarryIn(contractCarryIn(contract), (itemId) => this.bag.count(itemId));
     this.dialogBox.showMessages(
       missing.length === 0
@@ -11219,7 +11216,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     flashScreen(this.cameras.main, 140, [56, 189, 248]);
     // A cache opens; a landmark is worked. They are different deeds on the
-    // map and the field guide, so they are different sounds.
+    // map, so they are different sounds.
     audioManager.play(poi!.effect === 'unlock-extraction' ? 'landmarkWorked' : 'cacheOpen');
     if (this.cacheReward(poi!).length > 0) {
       this.beginSearch(poi!);

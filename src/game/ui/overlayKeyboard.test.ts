@@ -564,7 +564,6 @@ describe('what closes an overlay', () => {
 
 describe('every mid-raid overlay closes on the key the HUD says opened it', () => {
   it.each([
-    ['ObjectivesScene', "isOverlayDismissKey(event, 'o')"],
     ['PartyScene', "isOverlayDismissKey(event, 'p')"],
     ['BagScene', "isOverlayDismissKey(event, 'b')"],
   ])('%s', async (scene, expected) => {

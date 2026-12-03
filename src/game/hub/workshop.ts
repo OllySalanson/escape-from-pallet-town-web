@@ -122,9 +122,9 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     id: 'radio-mast',
     icon: 'radio-mast',
     name: 'Radio mast',
-    effect: 'You hear the hunter’s team on the radio, before it reaches you.',
+    effect: 'Oak’s wireless shows the hunter’s team, and how strong it is.',
     detail:
-      'Oak’s radio (O) names the hunter’s current team and counts down to the next, stronger one. Information only: the hunter is not slowed.',
+      'On Oak’s wireless (O) a hunter’s Pokémon are dark shapes. With the mast they are seen in colour, and Oak says how their best level stands against yours. Information only: the hunter is not slowed.',
     cost: {
       supplies: [
         { itemId: 'radio-valve', quantity: 3 },

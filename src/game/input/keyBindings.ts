@@ -50,7 +50,7 @@ export const ROOM_KEY_LETTERS = {
 
 /**
  * What the yard teaches until it has been done: walking, the look, the
- * favours list - on O, the key the raid's field guide is on, because it is the
+ * favours list - on O, the key Oak's wireless is on in a raid, because it is the
  * same question asked at home: what am I out for (`hub/favourList.ts`) - and
  * the quick phrases, on T as in a raid room.
  */

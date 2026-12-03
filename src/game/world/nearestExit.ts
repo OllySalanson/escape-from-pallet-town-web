@@ -6,7 +6,7 @@ import { stepDistances } from './mapStructure';
  * The open exit the player can walk to in the fewest steps from where they
  * stand, through the map's doors, or undefined when none is open and in reach.
  *
- * The field guide names this one. It used to name the first exit in the map's
+ * Oak's wireless names this one. It used to name the first exit in the map's
  * authored list, which on the vast maps sent a player standing nine steps from
  * the QUARRY TRACK across the whole of Pallet's valley to the SOUTH GATE. A
  * straight-line nearest would be no better: it names an exit behind a shut
@@ -36,7 +36,7 @@ export function nearestOpenExit(
 
 /**
  * How many walking steps from `from` each tile is, through the map's doors, as
- * a question the field guide can ask of any place: the tile itself, else the
+ * a question Oak's wireless can ask of any place: the tile itself, else the
  * nearest tile beside it (a landmark on a solid tile is worked from beside it).
  * Undefined is out of reach - behind a shut gate, or across water.
  */

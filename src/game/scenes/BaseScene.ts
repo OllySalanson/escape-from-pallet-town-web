@@ -771,7 +771,7 @@ interface BaseControls {
   readonly run: Phaser.Input.Keyboard.Key;
   readonly interact: readonly Phaser.Input.Keyboard.Key[];
   readonly back: Phaser.Input.Keyboard.Key;
-  /** O: the favours list (`hub/favourList.ts`), on the key the raid's field guide is on. */
+  /** O: the favours list (`hub/favourList.ts`), on the key Oak's wireless is on in a raid. */
   readonly favours: Phaser.Input.Keyboard.Key;
   /** B: YOUR THINGS (`scenes/ThingsScene.ts`), on the key the raid's pack is on. */
   readonly things: Phaser.Input.Keyboard.Key;

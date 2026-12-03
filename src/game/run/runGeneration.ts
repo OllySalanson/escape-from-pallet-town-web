@@ -1283,7 +1283,7 @@ function generateExtractionPoints(
       walkable[0] ??
       available.find((point) => point.mapId === insertion.mapId) ??
       available[0]);
-  // Exits this raid can walk to now are listed first. The field guide names the
+  // Exits this raid can walk to now are listed first. Whoever names the
   // first exit on the map, and naming one on the far side of a shut gate would
   // send the player to a door they cannot reach. Order is otherwise authored.
   const walkableNow = new Set(walkable);
@@ -1525,7 +1525,7 @@ function generateLoot(
  * other piece of the raid exactly as one without.
  *
  * An errand whose place this raid cannot walk to, behind a door not yet open,
- * is simply not laid, as a prize is not: the field guide says so rather than
+ * is simply not laid, as a prize is not: Oak's wireless has no key for it rather than
  * pointing at ground nobody can reach.
  */
 function layErrands(

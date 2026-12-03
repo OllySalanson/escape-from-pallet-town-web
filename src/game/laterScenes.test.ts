@@ -102,7 +102,7 @@ describe('the scenes past the title', () => {
     for (const file of ['../main.ts', './gameConfig.ts', './scenes/BootScene.ts', './scenes/TitleScene.ts', './scenes/ControlsScene.ts', './scenes/FeedbackScene.ts']) {
       const source = await readFile(new URL(file, import.meta.url), 'utf8');
       for (const line of source.split('\n').filter((each) => /^import (?!type)/.test(each))) {
-        expect(line, file).not.toMatch(/scenes\/(Starter|Base|ArenaIntro|Hub|World|Battle|Party|Bag|Objectives|Console|Boutique|Things|Team|ChestPokemon|Pokedex|DojoCounter|GameCorner|BerryPicking|FieldCourse|Derby|Dig|FishingDerby|LibraryBook|Extraction|MapMaker|Stats)Scene'/);
+        expect(line, file).not.toMatch(/scenes\/(Starter|Base|ArenaIntro|Hub|World|Battle|Party|Bag|Console|Boutique|Things|Team|ChestPokemon|Pokedex|DojoCounter|GameCorner|BerryPicking|FieldCourse|Derby|Dig|FishingDerby|LibraryBook|Extraction|MapMaker|Stats)Scene'/);
         expect(line, file).not.toContain("'./gameScenes'");
       }
     }
