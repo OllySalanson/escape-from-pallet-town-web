@@ -554,9 +554,12 @@ interface Ground {
   readonly roads?: NearRoads;
 }
 
-/** The grass a save's first jobs keep off, and the ways of walking a road there are. */
+/** The ground a save's first jobs keep off, and the ways of walking a road there are. */
 interface NearRoads {
-  /** 1 on each tile of grass above `NEAR_JOB_TOP_WILD_LEVEL` (`wildAbove`). */
+  /**
+   * 1 on each tile of grass above `NEAR_JOB_TOP_WILD_LEVEL` (`wildAbove`), and
+   * on each tile a guard above it reaches (`nearJobGuardReaches`).
+   */
   readonly hot: Uint8Array;
   readonly hotTiles: readonly GridPosition[];
   /**
@@ -730,17 +733,27 @@ function nearGround(ground: Ground): Ground {
 
 /**
  * The grass is the map's and never the gates', so it is read once per map:
- * every gate state's ground shares its grid (`getWorldMap`).
+ * every gate state's ground shares its grid (`getWorldMap`). A guard's reach
+ * is read off the ground's own walls, so the whole of it is kept per ground map.
  */
-const roadsByGrass = new WeakMap<WorldMapDefinition['tallGrass'], NearRoads>();
+const grassByMap = new WeakMap<WorldMapDefinition['tallGrass'], { readonly hot: Uint8Array; readonly compass: StepCosts }>();
+const roadsByMap = new WeakMap<WorldMapDefinition, NearRoads>();
 
 function nearRoads(map: WorldMapDefinition): NearRoads {
-  const known = roadsByGrass.get(map.tallGrass);
+  const known = roadsByMap.get(map);
   if (known) {
     return known;
   }
   const width = map.collision[0]?.length ?? 0;
-  const hot = wildAbove(map, NEAR_JOB_TOP_WILD_LEVEL);
+  let grass = grassByMap.get(map.tallGrass);
+  if (!grass) {
+    grass = { hot: wildAbove(map, NEAR_JOB_TOP_WILD_LEVEL), compass: compassStepCosts(map.tallGrass, width) };
+    grassByMap.set(map.tallGrass, grass);
+  }
+  const hot = grass.hot.slice();
+  for (const tile of nearJobGuardReaches(map)) {
+    hot[tile.y * width + tile.x] = 1;
+  }
   const hotTiles: GridPosition[] = [];
   hot.forEach((isHot, index) => {
     if (isHot === 1) {
@@ -748,9 +761,25 @@ function nearRoads(map: WorldMapDefinition): NearRoads {
     }
   });
   const fewestSteps: StepCosts = { width, costs: new Uint8Array(hot.length).fill(1) };
-  const roads: NearRoads = { hot, hotTiles, walks: [compassStepCosts(map.tallGrass, width), fewestSteps] };
-  roadsByGrass.set(map.tallGrass, roads);
+  const roads: NearRoads = { hot, hotTiles, walks: [grass.compass, fewestSteps] };
+  roadsByMap.set(map, roads);
   return roads;
+}
+
+/**
+ * Every tile a guard above `NEAR_JOB_TOP_WILD_LEVEL` reaches (`world/guards.ts`):
+ * a step onto one is that guard's fight, as sure as a step through deep grass
+ * is a wild one. A first job's road kept off level 6-8 grass and still walked
+ * every new save's SEALED DISPATCH between the store wall and the Apple Cart
+ * at ORCHARD TERRACES, into a level 9 Doduo's reach: it wiped the team three
+ * times out of three in the first-hour playtest of 3 Dec 2026.
+ */
+export function nearJobGuardReaches(map: Pick<WorldMapDefinition, 'entities' | 'collision'>): GridPosition[] {
+  const isBlocked = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] ?? true;
+  return guardedTiles(
+    map.entities.filter((entity) => (entity.wildLevel ?? Infinity) > NEAR_JOB_TOP_WILD_LEVEL),
+    isBlocked,
+  ).filter((tile) => !isBlocked(tile));
 }
 
 /**
@@ -773,7 +802,7 @@ function distancesToHotGrass(ground: Ground, roads: NearRoads): readonly (readon
 /**
  * Which tiles every cheapest road from `from` - by the compass's walk and by
  * the fewest steps (`NearRoads.walks`) - reaches without stepping on grass
- * above `NEAR_JOB_TOP_WILD_LEVEL`. Of several roads as cheap a walker may take
+ * above `NEAR_JOB_TOP_WILD_LEVEL` or into a guard's reach above it (`NearRoads.hot`). Of several roads as cheap a walker may take
  * any (`aheadOnWalk`), so a road counts only when the cheapest one by that
  * grass costs more. A walk's price is charged on the tiles it steps onto, so
  * the walk out from `from` and the walk in to it price the same ground, and
@@ -970,7 +999,8 @@ export const NEAR_JOB_MOST_WALK = 130;
  * runs of the first-hour playtest of 2 Dec 2026 lost there - one wiped, its pack
  * gone, the other's partner knocked out 35 steps from the case. So while a save
  * is on its near jobs, the compass's road to each stop and on to the exit that
- * banks it keeps to grass no higher than this (`nearGround`, `coolRoadsFrom`).
+ * banks it keeps to grass no higher than this (`nearGround`, `coolRoadsFrom`),
+ * and out of the reach of any guard above it (`nearJobGuardReaches`).
  */
 export const NEAR_JOB_TOP_WILD_LEVEL = 6;
 

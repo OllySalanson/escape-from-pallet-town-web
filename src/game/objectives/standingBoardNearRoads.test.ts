@@ -3,6 +3,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { frontDoorFor } from '../run/runGeneration';
 import { compassStepCosts } from '../world/compassRoute';
 import { extractionPointsOn, isBarredExit } from '../world/extractionPoints';
+import { guardReach } from '../world/guards';
 import { wildAbove } from '../world/localEncounters';
 import { routeDistances, stepDistances, type StepCosts } from '../world/mapStructure';
 import { isPublishedMap } from '../world/playerMaps';
@@ -24,7 +25,10 @@ import {
  * as its compass leads - the front door, each stop nearest first, then the exit
  * that banks it - and asks every tile of every cheapest road, by the compass's
  * walk and by the fewest steps (a walker may take any of them, `aheadOnWalk`),
- * whether its grass is above a fresh team.
+ * whether its grass is above a fresh team, or a guard above one reaches it: the
+ * first-hour playtest of 3 Dec 2026 lost three raids out of three to the level
+ * 9 Doduo on the Apple Cart at ORCHARD TERRACES, whose reach the SEALED
+ * DISPATCH's road to PICKERS' PATH walked through.
  */
 
 const SEEDS = Array.from({ length: 60 }, (_, index) => Math.imul(index + 1, 0x9e3779b1) >>> 0);
@@ -61,6 +65,19 @@ interface Walked {
 
 const walkedMaps = new Map<WorldMapId, Walked>();
 
+/** Grass above a fresh team, and every tile a guard above one comes at the player from. */
+function tooHot(map: WorldMapDefinition): Uint8Array {
+  const width = map.collision[0]?.length ?? 0;
+  const hot = wildAbove(map, NEAR_JOB_TOP_WILD_LEVEL);
+  const isBlocked = ({ x, y }: GridPosition): boolean => map.collision[y]?.[x] ?? true;
+  for (const guard of map.entities.filter((entity) => entity.guards && (entity.wildLevel ?? Infinity) > NEAR_JOB_TOP_WILD_LEVEL)) {
+    for (const { x, y } of guardReach(guard.position, isBlocked)) {
+      hot[y * width + x] = 1;
+    }
+  }
+  return hot;
+}
+
 /** The map as the board deals on it: walked by a raid that brought nothing, so a boulder is a wall. */
 function walked(mapId: WorldMapId): Walked {
   let known = walkedMaps.get(mapId);
@@ -72,7 +89,7 @@ function walked(mapId: WorldMapId): Walked {
     const map = { ...raw, collision: raw.collision.map((row, y) => row.map((solid, x) => solid || fixed.has(`${x},${y}`))) };
     known = {
       map,
-      hot: wildAbove(map, NEAR_JOB_TOP_WILD_LEVEL),
+      hot: tooHot(map),
       walks: [
         compassStepCosts(map.tallGrass, map.collision[0]?.length ?? 0),
         { width: map.collision[0]?.length ?? 0, costs: new Uint8Array(map.collision.length * (map.collision[0]?.length ?? 0)).fill(1) },
@@ -126,6 +143,15 @@ function hotTileOnWalk(
 beforeEach(() => forgetStandingBoards());
 
 describe("a save's first jobs walk only grass a fresh team can", () => {
+  it("counts the Apple Cart's level 9 Doduo, whose reach every new save's second job walked into", () => {
+    const { map, hot } = walked('greystone-vale');
+    const width = map.collision[0]?.length ?? 0;
+    const doduo = map.entities.find((entity) => entity.guards?.name === 'Apple Cart');
+    expect(doduo?.wildLevel).toBeGreaterThan(NEAR_JOB_TOP_WILD_LEVEL);
+    // The tile the playtest's driver was charged on, between the store wall and the cart.
+    expect(hot[204 * width + 223]).toBe(1);
+  });
+
   it('keeps the road to every stop, and on to the exit that banks it, to grass no higher than a fresh starter and one', () => {
     const faults: string[] = [];
     let walkedJobs = 0;
