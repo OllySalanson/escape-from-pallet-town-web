@@ -1,4 +1,4 @@
-import { TURNSTILE_SITE_KEY } from './submitConfig';
+import { TURNSTILE_SCRIPT_URL, TURNSTILE_SITE_KEY } from './submitConfig';
 
 /**
  * The bot check a browser passes before it signs in as a player: Cloudflare
@@ -56,7 +56,6 @@ export const BOT_CHECK_QUIET_MS = 30_000;
  */
 export const BOT_CHECK_TIMEOUT_MS = 120_000;
 
-const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 let loading: Promise<TurnstileApi | undefined> | undefined;
 
@@ -67,7 +66,7 @@ function loadTurnstile(): Promise<TurnstileApi | undefined> {
       return;
     }
     const script = document.createElement('script');
-    script.src = SCRIPT_URL;
+    script.src = TURNSTILE_SCRIPT_URL;
     script.async = true;
     script.onload = () => resolve(window.turnstile);
     script.onerror = () => {
