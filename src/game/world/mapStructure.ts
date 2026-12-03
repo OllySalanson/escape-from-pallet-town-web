@@ -343,6 +343,26 @@ export function routeDistances(
   from: GridPosition,
   costs: StepCosts,
   links?: GridLinks,
+  /** Where to stop: a tile dearer than this is left at -1, as if out of reach. */
+  mostCost = Infinity,
+): readonly Int32Array[] {
+  return routeDistancesFrom(collision, [{ tile: from, cost: 0 }], costs, links, mostCost);
+}
+
+/**
+ * `routeDistances` grown from several tiles at once, each starting at a cost
+ * of its own: a tile's value is the cheapest of every seed's own cost plus the
+ * walk from the tile to that seed. A seed on a blocked tile is never reached.
+ * The standing board asks it for the cheapest walk that goes by any tile of a
+ * kind (`standingBoard.ts`, `coolRoadsFrom`).
+ */
+export function routeDistancesFrom(
+  collision: CollisionGrid,
+  seeds: readonly { readonly tile: GridPosition; readonly cost: number }[],
+  costs: StepCosts,
+  links?: GridLinks,
+  /** Where to stop: a tile dearer than this is left at -1, as if out of reach. */
+  mostCost = Infinity,
 ): readonly Int32Array[] {
   const height = collision.length;
   const width = collision[0]?.length ?? 0;
@@ -350,9 +370,6 @@ export function routeDistances(
   const distances: Int32Array[] = [];
   for (let y = 0; y < height; y += 1) {
     distances.push(field.subarray(y * width, (y + 1) * width));
-  }
-  if (from.x < 0 || from.y < 0 || from.x >= width || from.y >= height) {
-    return distances;
   }
   const open = new Uint8Array(width * height);
   for (let y = 0; y < height; y += 1) {
@@ -364,8 +381,14 @@ export function routeDistances(
       }
     }
   }
-  const start = from.y * width + from.x;
-  if (open[start] === 0) {
+  // Cheapest first, each let into the search when it costs what the search
+  // has reached: a seed waiting in the ring of buckets further ahead than the
+  // dearest step would be read in a lap too early.
+  const waitingSeeds = seeds
+    .filter(({ tile, cost }) => cost >= 0 && cost <= mostCost && tile.x >= 0 && tile.y >= 0 && tile.x < width && tile.y < height && open[tile.y * width + tile.x] === 1)
+    .map(({ tile, cost }) => ({ index: tile.y * width + tile.x, cost }))
+    .sort((a, b) => a.cost - b.cost);
+  if (waitingSeeds.length === 0) {
     return distances;
   }
   const price = (index: number): number =>
@@ -391,12 +414,11 @@ export function routeDistances(
       }
     }
   }
-  field[start] = 0;
-  buckets[0].push(start);
-  let waiting = 1;
+  let waiting = 0;
+  let nextSeed = 0;
   const last = width * height;
   const reach = (to: number, cost: number): void => {
-    if (to < 0 || to >= last || open[to] === 0 || settled[to] === 1) {
+    if (to < 0 || to >= last || open[to] === 0 || settled[to] === 1 || cost > mostCost) {
       return;
     }
     if (field[to] === -1 || cost < field[to]) {
@@ -405,7 +427,16 @@ export function routeDistances(
       waiting += 1;
     }
   };
-  for (let cost = 0; waiting > 0; cost += 1) {
+  for (let cost = waitingSeeds[0].cost; waiting > 0 || nextSeed < waitingSeeds.length; cost += 1) {
+    while (nextSeed < waitingSeeds.length && waitingSeeds[nextSeed].cost === cost) {
+      reach(waitingSeeds[nextSeed].index, cost);
+      nextSeed += 1;
+    }
+    if (waiting === 0 && nextSeed < waitingSeeds.length) {
+      // Nothing between here and the next seed: go straight to it.
+      cost = waitingSeeds[nextSeed].cost - 1;
+      continue;
+    }
     const bucket = buckets[cost % buckets.length];
     while (bucket.length > 0) {
       const here = bucket.pop()!;

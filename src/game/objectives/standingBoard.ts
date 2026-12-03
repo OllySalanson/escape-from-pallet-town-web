@@ -21,9 +21,10 @@ import {
   type MapGate,
 } from '../world/gates';
 import { HUNTER_TIERS } from '../world/hunter';
-import { encounterTableAt } from '../world/localEncounters';
+import { compassStepCosts, GRASS_STEP_COST } from '../world/compassRoute';
+import { encounterTableAt, wildAbove } from '../world/localEncounters';
 import { placedAreaAt } from '../world/mapAreas';
-import { stepDistances } from '../world/mapStructure';
+import { routeDistances, routeDistancesFrom, stepDistances, type StepCosts } from '../world/mapStructure';
 import { createRunTrainerEncounters, withoutDefeatedBosses } from '../world/trainers';
 import { trainerSightTiles } from '../world/trainerSight';
 import {
@@ -545,6 +546,27 @@ interface Ground {
    */
   readonly exits: readonly ExtractionPoint[];
   readonly districts: readonly SealedDistrict[];
+  /**
+   * Set on a save's first jobs' ground (`nearGround`) when it has any road a
+   * fresh team can walk: a named exit is then one the compass's road from the
+   * stop reaches without that grass.
+   */
+  readonly roads?: NearRoads;
+}
+
+/** The grass a save's first jobs keep off, and the ways of walking a road there are. */
+interface NearRoads {
+  /** 1 on each tile of grass above `NEAR_JOB_TOP_WILD_LEVEL` (`wildAbove`). */
+  readonly hot: Uint8Array;
+  readonly hotTiles: readonly GridPosition[];
+  /**
+   * The compass's walk, which keeps to paths where it can (`compassRoute.ts`),
+   * and the fewest steps, which is the walk a player who looks at the map
+   * rather than the needle takes: the first-hour playtest's driver walked the
+   * straight line from THE CROSSING to TAILRACE PATH through Pine Hollow's
+   * woods, where the compass went round them.
+   */
+  readonly walks: readonly [compass: StepCosts, fewestSteps: StepCosts];
 }
 
 const grounds = new Map<string, Ground | undefined>();
@@ -675,7 +697,9 @@ function jobMayNameExit(exit: ExtractionPoint): boolean {
 }
 
 /**
- * The ground a save's first jobs are set on: outdoors and a short walk off. All of it, on a map too small to have any.
+ * The ground a save's first jobs are set on: outdoors, a short walk off, and on
+ * a compass road that keeps to grass a fresh team can walk
+ * (`NEAR_JOB_TOP_WILD_LEVEL`). All of it, on a map too small to have any.
  * Kept beside the ground it was cut from, like `farTiles`, because it is the same for every board dealt on it.
  */
 const nearGrounds = new WeakMap<Ground, Ground>();
@@ -685,13 +709,186 @@ function nearGround(ground: Ground): Ground {
   if (known) {
     return known;
   }
-  const open = ground.open.filter((tile) => {
+  const near = ground.open.filter((tile) => {
     const walkTo = ground.steps[tile.y][tile.x];
     return walkTo >= NEAR_JOB_LEAST_WALK && walkTo <= NEAR_JOB_MOST_WALK && insidePlace(ground.map, tile) === undefined;
   });
-  const near = open.length === 0 ? ground : { ...ground, open, longestWalk: NEAR_JOB_MOST_WALK };
-  nearGrounds.set(ground, near);
-  return near;
+  const roads = nearRoads(ground.map);
+  const onCoolRoad = coolRoadsFrom(ground.map, roads, ground.landing.position, NEAR_JOB_MOST_WALK);
+  const cool = near.filter(onCoolRoad);
+  // Where no stop has a cool road the job is set as near as before: a map of
+  // nothing but deep grass still deals its first jobs.
+  const result: Ground =
+    cool.length > 0
+      ? { ...ground, open: cool, longestWalk: NEAR_JOB_MOST_WALK, roads }
+      : near.length > 0
+        ? { ...ground, open: near, longestWalk: NEAR_JOB_MOST_WALK }
+        : ground;
+  nearGrounds.set(ground, result);
+  return result;
+}
+
+/**
+ * The grass is the map's and never the gates', so it is read once per map:
+ * every gate state's ground shares its grid (`getWorldMap`).
+ */
+const roadsByGrass = new WeakMap<WorldMapDefinition['tallGrass'], NearRoads>();
+
+function nearRoads(map: WorldMapDefinition): NearRoads {
+  const known = roadsByGrass.get(map.tallGrass);
+  if (known) {
+    return known;
+  }
+  const width = map.collision[0]?.length ?? 0;
+  const hot = wildAbove(map, NEAR_JOB_TOP_WILD_LEVEL);
+  const hotTiles: GridPosition[] = [];
+  hot.forEach((isHot, index) => {
+    if (isHot === 1) {
+      hotTiles.push({ x: index % width, y: Math.floor(index / width) });
+    }
+  });
+  const fewestSteps: StepCosts = { width, costs: new Uint8Array(hot.length).fill(1) };
+  const roads: NearRoads = { hot, hotTiles, walks: [compassStepCosts(map.tallGrass, width), fewestSteps] };
+  roadsByGrass.set(map.tallGrass, roads);
+  return roads;
+}
+
+/**
+ * How far every tile is from that grass, by each walk, on the ground as its
+ * gates stand: kept with the ground, for `spreadTiles`'s quick answer.
+ */
+const hotDistances = new WeakMap<Ground, readonly (readonly Int32Array[])[]>();
+
+function distancesToHotGrass(ground: Ground, roads: NearRoads): readonly (readonly Int32Array[])[] {
+  let known = hotDistances.get(ground);
+  if (!known) {
+    known = roads.walks.map((costs) =>
+      routeDistancesFrom(ground.map.collision, roads.hotTiles.map((tile) => ({ tile, cost: 0 })), costs, ground.map.links),
+    );
+    hotDistances.set(ground, known);
+  }
+  return known;
+}
+
+/**
+ * Which tiles every cheapest road from `from` - by the compass's walk and by
+ * the fewest steps (`NearRoads.walks`) - reaches without stepping on grass
+ * above `NEAR_JOB_TOP_WILD_LEVEL`. Of several roads as cheap a walker may take
+ * any (`aheadOnWalk`), so a road counts only when the cheapest one by that
+ * grass costs more. A walk's price is charged on the tiles it steps onto, so
+ * the walk out from `from` and the walk in to it price the same ground, and
+ * the answer holds either way.
+ */
+function coolRoadsFrom(
+  map: WorldMapDefinition,
+  roads: NearRoads,
+  from: GridPosition,
+  /** The longest road asked about, in steps: nothing further is searched, and nothing further is cool. */
+  mostSteps: number,
+): (tile: GridPosition) => boolean {
+  const width = map.collision[0]?.length ?? 0;
+  const fields = roads.walks.map((costs, index) => {
+    // A step costs at most GRASS_STEP_COST on the compass's walk, and one on the fewest steps.
+    const mostCost = index === 0 ? mostSteps * GRASS_STEP_COST : mostSteps;
+    const walk = routeDistances(map.collision, from, costs, map.links, mostCost);
+    // The cheapest walk in to `from` that steps onto that grass somewhere: from
+    // each tile of it on, at what the rest of the walk costs from there.
+    const byHotGrass = routeDistancesFrom(
+      map.collision,
+      roads.hotTiles.map((tile) => ({ tile, cost: walk[tile.y][tile.x] })),
+      costs,
+      map.links,
+      mostCost,
+    );
+    return { walk, byHotGrass };
+  });
+  // Read into one mask, so a road kept for later is a byte a tile rather than four fields.
+  const cool = new Uint8Array(roads.hot.length);
+  for (let y = 0; y < map.collision.length; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const index = y * width + x;
+      if (roads.hot[index] === 1) {
+        continue;
+      }
+      let fits = 1;
+      for (const { walk, byHotGrass } of fields) {
+        const cheapest = walk[y][x];
+        const throughHot = byHotGrass[y][x];
+        if (cheapest < 0 || (throughHot >= 0 && throughHot <= cheapest)) {
+          fits = 0;
+          break;
+        }
+      }
+      cool[index] = fits;
+    }
+  }
+  return (tile) => tile.x >= 0 && tile.x < width && cool[tile.y * width + tile.x] === 1;
+}
+
+/** Each exit's cool roads, kept with the ground, because a board asks them of every stop it tries. */
+const exitRoads = new WeakMap<Ground, Map<string, (tile: GridPosition) => boolean>>();
+
+function coolRoadsFromExit(ground: Ground, roads: NearRoads, exit: ExtractionPoint): (tile: GridPosition) => boolean {
+  let known = exitRoads.get(ground);
+  if (!known) {
+    known = new Map();
+    exitRoads.set(ground, known);
+  }
+  let cool = known.get(exit.label);
+  if (!cool) {
+    // No job is walked further than a dispatch may ask.
+    cool = coolRoadsFrom(ground.map, roads, exit.position, DISPATCH_MOST_WALK);
+    known.set(exit.label, cool);
+  }
+  return cool;
+}
+
+/**
+ * Whether every cheapest road between `from` and `tile`, by each walk, is
+ * surely clear of that grass, read off how far each end is from it: a road by
+ * the grass costs at least the walk from one end to it and from it to the
+ * other, less what stepping on it costs over stepping on the far end
+ * (`GRASS_STEP_COST - 1` on the compass's walk, nothing on the fewest steps).
+ * A road cheaper than that cannot be one. False says only that a full search
+ * must answer.
+ */
+function farFromHotGrass(
+  toHot: readonly (readonly Int32Array[])[],
+  /** The cheapest road between them by each walk, in `NearRoads.walks`' order; -1 where there is none. */
+  roads: readonly number[],
+  from: GridPosition,
+  tile: GridPosition,
+): boolean {
+  return roads.every((road, index) => {
+    const fromEnd = toHot[index][from.y]?.[from.x] ?? -1;
+    const tileEnd = toHot[index][tile.y]?.[tile.x] ?? -1;
+    if (road < 0) {
+      return false;
+    }
+    if (fromEnd < 0 || tileEnd < 0) {
+      // No such grass can be reached from one end, so no road between them goes by it.
+      return true;
+    }
+    const slack = index === 0 ? GRASS_STEP_COST - 1 : 0;
+    return road < fromEnd + tileEnd - slack;
+  });
+}
+
+/** Each exit's compass walk, kept with the ground, for the quick answer out of every stop a board tries. */
+const exitCompassWalks = new WeakMap<Ground, Map<string, readonly Int32Array[]>>();
+
+function exitCompassWalk(ground: Ground, roads: NearRoads, exit: ExtractionPoint): readonly Int32Array[] {
+  let known = exitCompassWalks.get(ground);
+  if (!known) {
+    known = new Map();
+    exitCompassWalks.set(ground, known);
+  }
+  let walk = known.get(exit.label);
+  if (!walk) {
+    walk = routeDistances(ground.map.collision, exit.position, roads.walks[0], ground.map.links, DISPATCH_MOST_WALK * GRASS_STEP_COST);
+    known.set(exit.label, walk);
+  }
+  return walk;
 }
 
 /**
@@ -765,6 +962,17 @@ export const DISPATCH_MOST_WALK = Math.floor(RAID_DURATION_MS / 4 / STEP_DURATIO
 export const NEAR_JOBS = 2;
 export const NEAR_JOB_LEAST_WALK = 40;
 export const NEAR_JOB_MOST_WALK = 130;
+/**
+ * The highest wild level a first job's road may cross: a fresh starter's 5 and
+ * one. A first job's stop was near, but the one exit that banked it was not:
+ * every new save's second raid carried the SEALED DISPATCH case from THE
+ * CROSSING to TAILRACE PATH through Pine Hollow's level 6-8 woods, and both
+ * runs of the first-hour playtest of 2 Dec 2026 lost there - one wiped, its pack
+ * gone, the other's partner knocked out 35 steps from the case. So while a save
+ * is on its near jobs, the compass's road to each stop and on to the exit that
+ * banks it keeps to grass no higher than this (`nearGround`, `coolRoadsFrom`).
+ */
+export const NEAR_JOB_TOP_WILD_LEVEL = 6;
 
 /**
  * Whether Oak's first jobs are done: the authored chain banked and the near
@@ -968,7 +1176,7 @@ interface Draft {
 const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Ground) => Draft | undefined>> = {
   /** Three stakes, far from the landing and far from each other: the raid is a circuit. */
   survey(rng, ground) {
-    const stakes = spreadTiles(rng, ground, farTiles(ground), SURVEY_STAKES);
+    const stakes = spreadTiles(rng, ground, farTiles(ground), SURVEY_STAKES, { out: 'nearest' });
     if (stakes.length < SURVEY_STAKES) {
       return undefined;
     }
@@ -1010,10 +1218,27 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
     );
     const [nearest, ...others] = byWalk;
     const toCase = ground.steps[position.y][position.x];
+    // On a first job the road out to it keeps to grass a fresh team can walk:
+    // the quick answer first, and a full search from the case only if it is not one.
+    const roads = ground.roads;
+    let caseRoads: ((tile: GridPosition) => boolean) | undefined;
+    let caseCompass: readonly Int32Array[] | undefined;
+    const onCoolRoad = (exit: ExtractionPoint): boolean => {
+      if (!roads) {
+        return true;
+      }
+      caseCompass ??= routeDistances(ground.map.collision, position, roads.walks[0], ground.map.links, DISPATCH_MOST_WALK * GRASS_STEP_COST);
+      const at = exit.position;
+      if (farFromHotGrass(distancesToHotGrass(ground, roads), [caseCompass[at.y][at.x], fromCase[at.y][at.x]], position, at)) {
+        return true;
+      }
+      caseRoads ??= coolRoadsFrom(ground.map, roads, position, DISPATCH_MOST_WALK);
+      return caseRoads(exit.position);
+    };
     const nameable = others.filter(
       (exit) => {
         const out = fromCase[exit.position.y][exit.position.x];
-        return jobMayNameExit(exit) && out >= 0 && toCase + out <= DISPATCH_MOST_WALK;
+        return jobMayNameExit(exit) && out >= 0 && toCase + out <= DISPATCH_MOST_WALK && onCoolRoad(exit);
       },
     );
     if (nameable.length === 0) {
@@ -1048,7 +1273,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
 
   /** A delivery: decided at the loadout screen, and paid back a grade up. */
   resupply(rng, ground) {
-    const [position] = spreadTiles(rng, ground, farTiles(ground), 1);
+    const [position] = spreadTiles(rng, ground, farTiles(ground), 1, { out: 'nearest' });
     if (!position) {
       return undefined;
     }
@@ -1171,6 +1396,12 @@ function farTiles(ground: Ground): readonly GridPosition[] {
  * every other in walking steps. The share is relaxed only when the ground
  * cannot hold it, so a cramped map gets closer stakes rather than fewer.
  *
+ * On a save's first jobs (`Ground.roads`) a tile is taken only if the roads
+ * from it to every tile already taken keep to grass a fresh team can walk,
+ * and - for a job any exit banks, `out: 'nearest'` - so does the road from it
+ * to the exit nearest it, which is where the compass sends a finished job
+ * (`WorldScene.contractTarget`).
+ *
  * A walk from a chosen tile is searched only when a later tile is held to it,
  * and once for the whole call: on Greystone Vale one search is a few
  * milliseconds, and searching from every tile as it was chosen - the last
@@ -1182,6 +1413,7 @@ function spreadTiles(
   ground: Ground,
   candidates: readonly GridPosition[],
   count: number,
+  { out }: { readonly out?: 'nearest' } = {},
 ): readonly GridPosition[] {
   const shuffled = rng.shuffle(candidates);
   const walks = new Map<GridPosition, readonly Int32Array[]>();
@@ -1193,13 +1425,74 @@ function spreadTiles(
     }
     return walk;
   };
+  const roads = ground.roads;
+  const cools = new Map<GridPosition, (tile: GridPosition) => boolean>();
+  const coolFrom = (tile: GridPosition): ((other: GridPosition) => boolean) => {
+    let cool = cools.get(tile);
+    if (cool === undefined) {
+      // Two stops near the landing are at most two near walks apart.
+      cool = roads ? coolRoadsFrom(ground.map, roads, tile, 2 * NEAR_JOB_MOST_WALK) : () => true;
+      cools.set(tile, cool);
+    }
+    return cool;
+  };
+  // The quick answer for a road between two tiles: cheaper than the walk to any
+  // of that grass from both ends can be (`farFromHotGrass`), and only a road
+  // that is not is searched for in full.
+  const compassWalks = new Map<GridPosition, readonly Int32Array[]>();
+  const quicklyCool = (from: GridPosition, tile: GridPosition): boolean => {
+    if (!roads) {
+      return true;
+    }
+    // Two stops near the landing are at most two near walks apart.
+    let compass = compassWalks.get(from);
+    if (compass === undefined) {
+      compass = routeDistances(ground.map.collision, from, roads.walks[0], ground.map.links, 2 * NEAR_JOB_MOST_WALK * GRASS_STEP_COST);
+      compassWalks.set(from, compass);
+    }
+    const roadsBetween = [compass[tile.y]?.[tile.x] ?? -1, walkFrom(from)[tile.y]?.[tile.x] ?? -1];
+    return farFromHotGrass(distancesToHotGrass(ground, roads), roadsBetween, from, tile);
+  };
+  const leavesCool = new Map<GridPosition, boolean>();
+  const roadsFit = (tile: GridPosition, chosen: readonly GridPosition[]): boolean => {
+    if (!roads) {
+      return true;
+    }
+    if (!chosen.every((other) => quicklyCool(other, tile) || coolFrom(other)(tile))) {
+      return false;
+    }
+    if (out !== 'nearest') {
+      return true;
+    }
+    let fits = leavesCool.get(tile);
+    if (fits === undefined) {
+      const steps = walkFrom(tile);
+      const stepsTo = (exit: ExtractionPoint): number => steps[exit.position.y]?.[exit.position.x] ?? -1;
+      const reached = ground.exits.filter((exit) => stepsTo(exit) >= 0);
+      const fewest = Math.min(...reached.map(stepsTo));
+      // Every exit as near, because the compass may send the player to any of them.
+      const nearest = reached.filter((exit) => stepsTo(exit) === fewest);
+      fits =
+        nearest.length > 0 &&
+        nearest.every((exit) => {
+          // Read off the exit's own walk, which every stop tried on this ground shares.
+          const compass = exitCompassWalk(ground, roads, exit)[tile.y]?.[tile.x] ?? -1;
+          return (
+            farFromHotGrass(distancesToHotGrass(ground, roads), [compass, stepsTo(exit)], exit.position, tile) ||
+            coolRoadsFromExit(ground, roads, exit)(tile)
+          );
+        });
+      leavesCool.set(tile, fits);
+    }
+    return fits;
+  };
   for (let spread = ground.longestWalk * SPREAD_SHARE; ; spread *= 0.75) {
     const chosen: GridPosition[] = [];
     for (const tile of shuffled) {
       if (chosen.length === count) {
         break;
       }
-      if (chosen.every((other) => (walkFrom(other)[tile.y]?.[tile.x] ?? -1) >= spread)) {
+      if (chosen.every((other) => (walkFrom(other)[tile.y]?.[tile.x] ?? -1) >= spread) && roadsFit(tile, chosen)) {
         chosen.push(tile);
       }
     }
