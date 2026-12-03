@@ -6,8 +6,9 @@ import { FLOOR_FURNITURE_DEPTH } from '../world/depths';
 /**
  * The one thing a new save is shown to do next, with no words: a gold chevron over
  * the Raid Arena's door, or at the edge of the screen on the way to it, and chevrons
- * running up the hall's runner to the rail. It is there until the first raid has
- * begun and never again (`hub/firstRaid.ts`). Where each goes is a pure function of
+ * running up the hall's runner to the rail. The runner's are there until the first
+ * raid has begun; the door's stays for a newcomer's next two homecomings too
+ * (`showsTheWayToTheArena` in `hub/firstRaid.ts`). Where each goes is a pure function of
  * the time and the view, so it is held by a test rather than by eye.
  */
 

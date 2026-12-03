@@ -129,11 +129,11 @@ describe("Oak's next thing as a card", () => {
   beforeEach(() => retireMapsForTests(RETIRED_MAPS));
   afterEach(() => retireMapsForTests([]));
 
-  it('names the job on the rail after the first raid, and where to pick it', () => {
+  it('names the job on the rail after the first raid, and says it waits there rather than asking for a pick', () => {
     const card = nextStepCard(raided(1));
     expect(card?.heading).toBe('NEXT JOB');
     expect(card?.name).toMatch(/^[A-Z' ,.!-]+$/);
-    expect(card?.where).toBe('Pick it at the RAID ARENA before you jump');
+    expect(card?.where).toBe('It waits on the rail at the RAID ARENA');
   });
 
   it('counts the job after a banked one, when it is a new kind', () => {
