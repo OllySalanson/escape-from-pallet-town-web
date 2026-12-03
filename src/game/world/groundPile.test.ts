@@ -32,6 +32,24 @@ describe('a pile on the ground', () => {
     expect(pileToTake([{ loot: piece('a', 'great-ball'), taken: true }, { loot: piece('b', 'poke-ball'), taken: false }])).toEqual([1]);
   });
 
+  it('lists two of one thing lying apart as one row with how many, which one key takes', () => {
+    const pile = [
+      { loot: piece('a', 'repel'), taken: false },
+      { loot: piece('b', 'potion'), taken: false },
+      { loot: piece('c', 'repel'), taken: false },
+      { loot: piece('d', 'money', 10), taken: false },
+      { loot: piece('e', 'money', 25), taken: false },
+    ];
+    expect(pileRows(pile).map((row) => [row.key, row.text, row.takes])).toEqual([
+      ['1', 'REPEL x2', [0, 2]],
+      ['2', 'POTION', [1]],
+      ['3', '₽35', [3, 4]],
+    ]);
+    const oneLeft = pile.map((each) => (each.loot.id === 'a' ? { ...each, taken: true } : each));
+    expect(pileRows(oneLeft)[0]).toMatchObject({ key: '1', text: 'REPEL', takes: [2] });
+    expect(pileFooter(pile, null, false)[0]).toBe('[1-3] TAKE [SPACE] ALL');
+  });
+
   it('says the keys as a crate does, and to tap a row on a phone', () => {
     const open = [
       { loot: piece('a', 'great-ball'), taken: false },

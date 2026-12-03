@@ -73,7 +73,7 @@ export class SearchPanel {
   /** When the panel last came up from hidden, on the scene's clock: its arrival runs from here. */
   private arrivedAtMs: number | null = null;
   private readonly reducedMotion = prefersReducedMotion();
-  /** Where each row stands on screen, in game pixels, and the piece a drag would take from it. */
+  /** Where each row stands on screen, in game pixels, and which row a drag or a tap would take from. */
   private rows: { readonly y: number; readonly index: number; readonly itemId: string; readonly takeable: boolean }[] = [];
   private readonly scene: Phaser.Scene;
 

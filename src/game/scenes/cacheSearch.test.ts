@@ -173,18 +173,21 @@ describe('searching a cache in a raid', () => {
     expect(scene.runSession.cachesSearched?.[cache.id]?.searchedMs).toBeGreaterThan(0);
   });
 
-  it('takes a piece by its number once it has come to light, and not before', () => {
+  it('takes a row by its number once it has come to light, and not before - all of that thing, however many', () => {
     const { scene, press, controls, bag, cache } = searchingWithTheHunterNear();
     const pieces = searchPieces(cache.reward);
+    const first = cache.reward[0];
+    expect(first.quantity).toBeGreaterThan(1);
     scene.tryActivatePoiAt(cache.position);
 
     expect(press(controls.phrases[0])).toBe(true);
-    expect(bag.count(pieces[0].itemId)).toBe(0);
+    expect(bag.count(first.itemId)).toBe(0);
 
     frames(scene, searchDurationMs(pieces));
     press(controls.phrases[0]);
-    expect(bag.count(pieces[0].itemId)).toBe(1);
-    expect(scene.runSession.cachesSearched?.[cache.id]?.taken).toEqual([0]);
+    // One key, one row, the whole of it: never "1 takes one, 2 takes the other".
+    expect(bag.count(first.itemId)).toBe(first.quantity);
+    expect(scene.runSession.cachesSearched?.[cache.id]?.taken).toEqual(Array.from({ length: first.quantity }, (_piece, index) => index));
     expect(played).toContain('lootPickup');
   });
 
@@ -237,7 +240,7 @@ describe('searching a cache in a raid', () => {
     expect(press(controls.left)).toBe(false);
     controls.left.isDown = false;
     expect(scene.search).toBeNull();
-    expect(bag.count(pieces[0].itemId)).toBe(1);
+    expect(bag.count(cache.reward[0].itemId)).toBe(cache.reward[0].quantity);
 
     expect(scene.tryActivatePoiAt(cache.position)).toEqual([]);
     expect(scene.search?.poi.id).toBe(cache.id);

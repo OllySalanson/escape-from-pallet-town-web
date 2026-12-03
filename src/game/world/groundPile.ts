@@ -1,11 +1,11 @@
 import { ITEMS, formatMoney, isCurrency } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
-import { SEARCH_LEAVE_LINE, SEARCH_ROWS, searchTakeKeys, type SearchRow } from './cacheSearch';
+import { SEARCH_LEAVE_LINE, SEARCH_ROWS, searchTakeKeys, takeableRows, type SearchRow } from './cacheSearch';
 import type { WorldLoot } from './loot';
 
 /**
  * Two or more things lying on one tile are a pile, and a pile is taken as a
- * cache is: the search panel lists every piece with its own picture and the
+ * cache is: the search panel lists every thing with its own picture and the
  * number key - or, on a phone, the tap - that takes it, and SPACE takes all.
  *
  * The captain, 1 Dec 2026: a Great Ball the full pack refused, and the Poke
@@ -55,13 +55,30 @@ export interface PilePiece {
   readonly taken: boolean;
 }
 
-/** The panel's rows for a pile: every piece by name with its key, and one taken since struck as TAKEN. */
+/**
+ * The panel's rows for a pile, one to a thing, as a cache's are: two Repels
+ * lying apart on one tile are REPEL x2 and one key takes both, and a thing
+ * all picked up since the panel opened is struck as TAKEN.
+ */
 export function pileRows(pieces: readonly PilePiece[]): SearchRow[] {
-  return pieces.slice(0, SEARCH_ROWS).map(({ loot, taken }, index): SearchRow =>
-    taken
-      ? { key: null, itemId: loot.itemId, text: `${pileName(loot)} - TAKEN`, status: 'taken' }
-      : { key: String(index + 1), itemId: loot.itemId, text: pileName(loot), status: 'found' },
-  );
+  const groups: number[][] = [];
+  pieces.forEach(({ loot }, index) => {
+    const same = groups.find((group) => pieces[group[0]].loot.itemId === loot.itemId);
+    if (same) {
+      same.push(index);
+    } else {
+      groups.push([index]);
+    }
+  });
+  return groups.slice(0, SEARCH_ROWS).map((group, row): SearchRow => {
+    const { itemId } = pieces[group[0]].loot;
+    const takes = group.filter((index) => !pieces[index].taken);
+    const quantity = (takes.length > 0 ? takes : group).reduce((sum, index) => sum + pieces[index].loot.quantity, 0);
+    const name = pileName({ itemId, quantity });
+    return takes.length > 0
+      ? { key: String(row + 1), itemId, text: name, status: 'found', takes }
+      : { key: null, itemId, text: `${name} - TAKEN`, status: 'taken', takes: [] };
+  });
 }
 
 /** The pieces of an open pile that can still be taken, by index. */
@@ -71,5 +88,5 @@ export function pileToTake(pieces: readonly PilePiece[]): number[] {
 
 /** The panel's last lines for a pile, as a cache's: why a key was refused, the keys, and how to leave. */
 export function pileFooter(pieces: readonly PilePiece[], said: string | null, touch: boolean): string[] {
-  return [...(said ? [said] : []), searchTakeKeys(pileToTake(pieces), touch), SEARCH_LEAVE_LINE];
+  return [...(said ? [said] : []), searchTakeKeys(takeableRows(pileRows(pieces)), touch), SEARCH_LEAVE_LINE];
 }

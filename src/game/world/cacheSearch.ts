@@ -148,6 +148,12 @@ export interface SearchRow {
   readonly status: SearchRowStatus;
   /** A rare or treasure find that has come to light, which the panel inks apart. */
   readonly prize?: 'rare' | 'treasure';
+  /**
+   * The pieces its key, tap or drag takes now, by index: every one of its
+   * kind that has come to light and is still there. Empty while it cannot be
+   * taken.
+   */
+  readonly takes: readonly number[];
 }
 
 /**
@@ -166,31 +172,68 @@ export const PRIZE_FIND_WORD: Readonly<Record<'rare' | 'treasure', string>> = {
   treasure: 'TREASURE!',
 };
 
+/** How many of a thing a row says: nothing for one, "x2" for two, as the pack and a pile say it. */
+export function countWord(count: number): string {
+  return count > 1 ? ` x${count}` : '';
+}
+
 /**
- * What the search panel says, row by row: a piece that has come to light by
- * name with the number key that takes it, a piece taken struck through as
- * TAKEN, the next piece as SEARCHING with as many dots as it is far along, and
- * the rest as a row of question marks - how many things are in a cache is
- * known from the lid, what they are is not.
+ * The pieces a search lists on one row each: a run of the same thing is one
+ * row. A pair of Lockpicks is one find, and listed one to a row it read
+ * "LOCKPICK - RARE FIND" then a plain "LOCKPICK", as if an everyday thing had
+ * turned up after the prize (the captain, 3 Dec 2026: "a repel, a rare find,
+ * and then another repel right afterwards"). Pokemon's bag, a pile on the
+ * ground and a Tarkov stack all say it once, with how many.
+ */
+export function searchGroups(pieces: readonly SearchPiece[]): number[][] {
+  const groups: number[][] = [];
+  pieces.forEach((piece, index) => {
+    const last = groups[groups.length - 1];
+    if (last && pieces[last[0]].itemId === piece.itemId) {
+      last.push(index);
+    } else {
+      groups.push([index]);
+    }
+  });
+  return groups;
+}
+
+/**
+ * What the search panel says, row by row, one row to a thing: a thing that
+ * has come to light by name, how many of it, and the number key that takes
+ * them all - its count going up as the rest of it comes to light - struck
+ * through as TAKEN once all of it is in the pack, the next thing as SEARCHING
+ * with as many dots as it is far along, and the rest as a row of question
+ * marks: how many things are in a cache is known from the lid, what they are
+ * is not.
  */
 export function searchRows(state: CacheSearchState, pieces: readonly SearchPiece[]): SearchRow[] {
   const revealed = piecesRevealed(pieces, state.searchedMs);
-  const rows = pieces.slice(0, SEARCH_ROWS).map((piece, index): SearchRow => {
-    const name = ITEMS[piece.itemId].displayName.toUpperCase();
-    if (state.taken.includes(index)) {
-      return { key: null, itemId: piece.itemId, text: `${name} - TAKEN`, status: 'taken' };
-    }
-    if (index < revealed) {
-      return isPrizeFind(piece)
-        ? { key: String(index + 1), itemId: piece.itemId, text: `${name} - ${PRIZE_FIND_WORD[piece.find]}`, status: 'found', prize: piece.find }
-        : { key: String(index + 1), itemId: piece.itemId, text: name, status: 'found' };
-    }
-    if (index === revealed) {
-      return { key: null, itemId: null, text: `SEARCHING${'.'.repeat(1 + searchProgress(state, pieces, index))}`, status: 'searching' };
-    }
-    return { key: null, itemId: null, text: '???', status: 'hidden' };
-  });
-  return rows;
+  return searchGroups(pieces)
+    .slice(0, SEARCH_ROWS)
+    .map((group, row): SearchRow => {
+      const { itemId } = pieces[group[0]];
+      const name = ITEMS[itemId].displayName.toUpperCase();
+      const cameToLight = group.filter((index) => index < revealed);
+      const takes = cameToLight.filter((index) => !state.taken.includes(index));
+      const prize = group.map((index) => pieces[index]).find(isPrizeFind)?.find;
+      const named = (count: number) => `${name}${countWord(count)}${prize ? ` - ${PRIZE_FIND_WORD[prize]}` : ''}`;
+      if (takes.length > 0) {
+        return { key: String(row + 1), itemId, text: named(takes.length), status: 'found', ...(prize ? { prize } : {}), takes };
+      }
+      if (cameToLight.length === group.length) {
+        return { key: null, itemId, text: `${name}${countWord(group.length)} - TAKEN`, status: 'taken', takes: [] };
+      }
+      if (group.includes(revealed)) {
+        return { key: null, itemId: null, text: `SEARCHING${'.'.repeat(1 + searchProgress(state, pieces, revealed))}`, status: 'searching', takes: [] };
+      }
+      return { key: null, itemId: null, text: '???', status: 'hidden', takes: [] };
+    });
+}
+
+/** The rows that a key, a tap or a drag takes something from now, by row. */
+export function takeableRows(rows: readonly SearchRow[]): number[] {
+  return rows.flatMap((row, index) => (row.takes.length > 0 ? [index] : []));
 }
 
 /** How far along the piece now being searched is, in three dots. */
@@ -231,8 +274,9 @@ export const SEARCH_RESEATED = 'YOUR PACK RE-PACKED ITSELF';
 export const SEARCH_TAP_WORDS = 'TAP ONE TO TAKE';
 
 /**
- * The keys that take what can be taken now: the numbers of those rows - or,
- * played by touch, a tap on them - then SPACE for all of it. Shared by a
+ * The keys that take what can be taken now: the numbers of those rows (by
+ * row, `takeableRows`) - or, played by touch, a tap on them - then SPACE for
+ * all of it. Shared by a
  * cache's search and a pile on the ground (`groundPile.ts`).
  */
 export function searchTakeKeys(takeable: readonly number[], touch: boolean): string {
@@ -259,6 +303,6 @@ export function searchFooter(
   touch = false,
 ): string[] {
   const keys =
-    takingAll && !searchFinished(state, pieces) ? 'TAKING EACH AS FOUND' : searchTakeKeys(piecesToTake(state, pieces), touch);
+    takingAll && !searchFinished(state, pieces) ? 'TAKING EACH AS FOUND' : searchTakeKeys(takeableRows(searchRows(state, pieces)), touch);
   return [...(said ? [said] : []), keys, SEARCH_LEAVE_LINE];
 }

@@ -11449,7 +11449,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         return;
       }
       if (onPack && this.search) {
-        this.takeSearched([was.index]);
+        this.takeSearchRow(was.index);
       } else {
         audioManager.play('denied');
       }
@@ -11473,7 +11473,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!fromMouse(event)) {
         event.preventDefault();
         if (this.searchAnswersPointer()) {
-          this.takeSearched([row.index]);
+          this.takeSearchRow(row.index);
         }
         return;
       }
@@ -11504,6 +11504,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.panelLean.covering === 0 &&
         this.scene.isActive(),
     );
+  }
+
+  /**
+   * Takes what one row of the open search lists: a row is a thing, however
+   * many of it there are, so its number key, tap or drag takes all of it that
+   * has come to light - as many as the pack will hold.
+   */
+  private takeSearchRow(row: number): void {
+    if (this.search) {
+      this.takeSearched(this.searchView(this.search).rows[row]?.takes ?? []);
+    }
   }
 
   /** Puts the search panel away; the cache keeps what was not taken. */
@@ -11634,7 +11645,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * What the keys do while a search is open, asked with nothing else on
-   * screen to read. A number takes that piece, the interact key takes every
+   * screen to read. A number takes that row's thing, the interact key takes every
    * piece that has come to light and every one still to come, and any
    * direction pressed since it opened is walking away (one still held from
    * the step onto it is spent, `beginSearch`) - the search closes and the step is taken, so
@@ -11648,7 +11659,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const numbered = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
     if (numbered >= 0 && this.talkOpenMs === 0) {
-      this.takeSearched([numbered]);
+      this.takeSearchRow(numbered);
       return true;
     }
     if (this.isInteractionPressed()) {

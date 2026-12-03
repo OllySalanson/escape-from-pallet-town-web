@@ -132,6 +132,8 @@ crossed first, every line at the finish, the pack and the save's record.
 
 `pickUp.mjs <test-mode build url> <out dir> [--device=portrait|landscape|small]` is a phone from the first page, played by touch once the raid is deployed: a beaten trainer's bag searched by tapping its rows, stepped off and back on to, and a Great Ball the full pack refused lying with the Poké Ball dropped to make room for it, taken from the pile's own panel; it prints what the search, the box and the pack said at each picture (`docs/screens/pick-up/`).
 
+`stackedFinds.mjs <test-mode build url> <out dir> [--device=desktop|portrait] [--port=N]` lays a beaten trainer's bag whose rare find is two Lockpicks, and two Repels with a Potion on one tile, and takes each pair's row with one number key (a tap on a phone): a thing is one row with how many, never the find and then a plain copy of it (`docs/screens/stacked-finds/`).
+
 `stairs.mjs <test-mode build url> <dir>` drops the explorer run in at The Strand, walks to the foot of Gull Strand's cliff steps from each of its two tiles and presses UP until the player stands over their head (`src/game/world/stairs.test.ts` asks every flight a map file plants; `docs/screens/stairs-blocked/`).
 
 `stalePage.mjs <build dir> [--shot=dir] [--before]` serves a build under the Pages folder and plays a page from before a publish, whose bundles are gone: it must reload once into the current page, and a page whose files never come must reload once, stop and say so with TRY AGAIN, never loop (index.html's boot guard, `src/bootGuard.test.ts`; `docs/screens/stale-page/`).
