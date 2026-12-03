@@ -109,6 +109,27 @@ describe('Millbrook, walked in the stitched vale', () => {
     }
   });
 
+  it('leaves the fountain’s south side open to the west, with the children counted as walls', () => {
+    // The non-gamer playtest of 3 Dec 2026 stood on the square's south row just
+    // west of the fountain and found a planter to the west, the blue house's
+    // roof below and Ada racing on the tile above: half a minute of raid clock
+    // pushed at a pocket. Walking west along that row is the obvious way to the
+    // Westward Road, so it goes somewhere.
+    const map = getWorldMap('greystone-vale');
+    const beats = new Set(
+      [...(file.people ?? []), ...(file.pokemon ?? [])].filter(OUTDOORS).flatMap((figure) => beatSpots(figure)).map((spot) => `${at(spot.x, spot.y).x},${at(spot.x, spot.y).y}`),
+    );
+    const corner = at(25, 36);
+    for (const step of [1, 2, 3]) {
+      expect(`${corner.x - step}: ${map.collision[corner.y][corner.x - step]}`).toBe(`${corner.x - step}: false`);
+    }
+    const steps = stepDistances(map.collision, corner, beats, map.links);
+    const westRoad = at(1, 30);
+    // The way round the fountain and the children is a short one.
+    expect(steps[westRoad.y][westRoad.x]).toBeGreaterThan(0);
+    expect(steps[westRoad.y][westRoad.x]).toBeLessThan(40);
+  });
+
   it('reaches the island in the pool on foot, over the stones', () => {
     const island = at(28, 47);
     expect(walk()[island.y][island.x]).toBeGreaterThan(0);
