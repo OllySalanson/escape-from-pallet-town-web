@@ -1224,8 +1224,10 @@ describe('the teaching fight teaching ITEM', () => {
     (scene as unknown as { useMove(choice: number): void }).useMove(0);
   };
 
-  it('says what ITEM does after the first turn that hurt, and only once', () => {
+  it('says what ITEM does after the first turn that leaves it at half or under, and only once', () => {
     const charmander = new Pokemon(CHARMANDER, 5);
+    // One Tackle short of half: the turn that takes it under is the one the lesson follows.
+    charmander.currentHp = Math.floor(charmander.maxHp / 2) + 1;
     const { scene, dialog } = createBattleSceneHarness({
       teachingBattle: true,
       party: new PokemonParty([charmander]),
@@ -1261,9 +1263,11 @@ describe('the teaching fight teaching ITEM', () => {
       teachingEncounterUsed: true,
     });
     const fight = (runSession: ReturnType<typeof firstRaid>) => {
+      const charmander = new Pokemon(CHARMANDER, 5);
+      charmander.currentHp = Math.floor(charmander.maxHp / 2) + 1;
       const { scene, dialog } = createBattleSceneHarness({
         runSession,
-        party: new PokemonParty([new Pokemon(CHARMANDER, 5)]),
+        party: new PokemonParty([charmander]),
         wild: new Pokemon(PIDGEY, 5),
       });
       vi.spyOn(Math, 'random').mockReturnValue(0.1);

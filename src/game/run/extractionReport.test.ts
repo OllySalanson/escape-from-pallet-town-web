@@ -728,6 +728,37 @@ describe('extraction report after a lost raid', () => {
     expect(report('timer').beatenBy).toBeUndefined();
   });
 
+  // First-hour critic, 3 Dec 2026, finding 3: every wipe of the evening fell
+  // with Potions in the pack, and the report never put the two together.
+  it('names the medicine a raid lost in a fight never drank', () => {
+    const report = (carriedOut: Record<string, number>, beatenBy?: string, cause: 'defeated' | 'timer' = 'defeated') => {
+      const manager = startedRun({ party: [new Pokemon(CHARMANDER, 5)], items: [{ itemId: 'potion', quantity: 3 }, { itemId: 'antidote', quantity: 1 }] });
+      const result = manager.resolveWipe();
+      return buildExtractionReport({
+        outcome: 'WIPED',
+        cause,
+        snapshot: manager.snapshot(),
+        durationMs: RAID_DURATION_MS,
+        lost: { pokemon: result.lostPokemon, items: result.lostItems },
+        carriedOut,
+        ...(beatenBy ? { beatenBy } : {}),
+        saved: true,
+      });
+    };
+    expect(report({ potion: 3, antidote: 1 }, "Knocked out by PIDGEY's TACKLE.").beatenBy).toBe(
+      "Knocked out by PIDGEY's TACKLE. 3 POTIONS never used.",
+    );
+    // Said on its own when nothing in the fight stood out.
+    expect(report({ potion: 3, antidote: 1 }).beatenBy).toBe('3 POTIONS never used.');
+    // One found in the raid is counted with the rest.
+    expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).beatenBy).toBe('3 POTIONS and a SUPER POTION never used.');
+    // A raid that drank a Potion was healing; an Antidote is no answer to a knockout.
+    expect(report({ potion: 2, antidote: 1 }).beatenBy).toBeUndefined();
+    expect(report({ antidote: 1 }).beatenBy).toBeUndefined();
+    // The clock is not a fight.
+    expect(report({ potion: 3, antidote: 1 }, undefined, 'timer').beatenBy).toBeUndefined();
+  });
+
   /**
    * A lone Bulbasaur, secured by default and beaten in the Floodplain, came
    * home on 0/17 HP - and the result screen's last word was "a loadout you can

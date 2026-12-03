@@ -99,13 +99,23 @@ export function catchLessonMessage(facts: {
 }
 
 /**
+ * The share of its HP at or under which a Pokemon is hurt enough to be told
+ * about HEAL. FireRed's own bar turns yellow here.
+ */
+export const ITEM_LESSON_SHARE = 1 / 2;
+
+/**
  * The teaching fight's last lesson, said once, after the first turn that left
- * the player's Pokemon hurt and still standing with medicine in the pack. The
- * opening lines teach FIGHT; nothing taught ITEM, and the toll on the road
- * just past this fight is beaten by drinking a Potion in the yellow, so a
- * newcomer lost to it with Potions unused (playtest 47, finding 1). Said when
- * it is true rather than up front, because a lesson about being hurt read
- * before the first hit is a lesson about nothing.
+ * the player's Pokemon at or under half its HP (`ITEM_LESSON_SHARE`) and still
+ * standing with medicine in the pack. The opening lines teach FIGHT; nothing
+ * taught ITEM, and the toll on the road just past this fight is beaten by
+ * drinking a Potion in the yellow, so a newcomer lost to it with Potions unused
+ * (playtest 47, finding 1). Said when it is true rather than up front, because
+ * a lesson about being hurt read before the first hit is a lesson about
+ * nothing - and said at the first scratch it was a lesson about nothing too:
+ * at 15 of 18 HP it came, and "It's weak! Throw a BALL now" two seconds later,
+ * so the Potion was forgotten by the time it was needed (first-hour critic,
+ * 3 Dec 2026, finding 3).
  */
 export function itemLessonMessage(facts: {
   readonly currentHp: number;
@@ -114,7 +124,7 @@ export function itemLessonMessage(facts: {
   /** The first medicine the ITEM list offers, or undefined with none packed. */
   readonly medicine: string | undefined;
 }): string | null {
-  if (!facts.fightGoesOn || !facts.medicine || facts.currentHp <= 0 || facts.currentHp >= facts.maxHp) {
+  if (!facts.fightGoesOn || !facts.medicine || facts.currentHp <= 0 || facts.currentHp > facts.maxHp * ITEM_LESSON_SHARE) {
     return null;
   }
   // HEAL is the one press that does it (`HEAL_COMMAND`); the lesson once

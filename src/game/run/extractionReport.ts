@@ -1,7 +1,9 @@
 import { honoursEarned, type HonourId } from '../look/gymHonours';
 import {
   CURRENCY_ITEM_ID,
+  getItemById,
   ITEM_DEFINITIONS,
+  ItemCategory,
   heldItemName,
   isFoundOnly,
   isPackId,
@@ -572,7 +574,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     // The clock takes the whole line-up at once, so nobody stands front and centre.
     ...(input.cause === 'timer' ? { fallen: fallenParty(snapshot, null) } : {}),
     ...(input.cause === 'defeated' && input.lostTo ? { lostTo: input.lostTo } : {}),
-    ...(input.cause === 'defeated' && input.beatenBy ? { beatenBy: input.beatenBy } : {}),
+    ...beatenByLine(input.cause === 'defeated' ? input.beatenBy : undefined, input.cause === 'defeated' ? unusedMedicineLine(input.carriedOut, spent) : null),
     ...badgeLines(input.bossesBeaten ?? []),
     ...(honoursEarned(input.bossesBeaten ?? []).length > 0 ? { honoursWon: honoursEarned(input.bossesBeaten ?? []) } : {}),
     ...(snapshot.secureFilledForYou ? { secureFilledForYou: true } : {}),
@@ -828,6 +830,43 @@ function gambleVerdict(escaped: boolean, secured: ReportGroup, riskedDescription
  * Supplies burned during the raid: what was carried in, plus what was picked up,
  * minus what was still in the bag at the end and what was put down for room.
  */
+/** What beat you, with the medicine that never came out of the pack said after it. */
+function beatenByLine(fact: string | undefined, unused: string | null): { readonly beatenBy?: string } {
+  const line = [fact, unused].filter((part): part is string => Boolean(part)).join(' ');
+  return line ? { beatenBy: line } : {};
+}
+
+/**
+ * The medicine a lost raid was still carrying, when it drank none: "3 POTIONS
+ * never used." Every wipe of the first-hour critic's evening (3 Dec 2026,
+ * finding 3) fell with Potions in the pack, and the report said "Nothing used"
+ * in one place and "YOUR PACK IS LOST: 3 Potions" in another without ever
+ * putting the two together. Only medicine that heals HP is named - a Potion is
+ * the answer to being knocked out, an Antidote is not - and nothing is said
+ * once any medicine was drunk, because that raid was already healing.
+ */
+export function unusedMedicineLine(carriedOut: BagContents | undefined, spent: readonly ReportItem[] | undefined): string | null {
+  if (carriedOut === undefined || spent === undefined) {
+    return null;
+  }
+  const isMedicine = (itemId: string) => getItemById(itemId)?.category === ItemCategory.Medicine;
+  if (spent.some((item) => item.quantity > 0 && isMedicine(item.itemId))) {
+    return null;
+  }
+  const heals = Object.entries(carriedOut).filter(
+    ([itemId, quantity]) => quantity > 0 && getItemById(itemId)?.effect.type === 'heal',
+  );
+  if (heals.length === 0) {
+    return null;
+  }
+  const named = heals.map(([itemId, quantity]) => {
+    const name = itemNameFor(itemId, quantity).toUpperCase();
+    return quantity === 1 ? `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}` : `${quantity} ${name}`;
+  });
+  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
+  return `${list[0].toUpperCase()}${list.slice(1)} never used.`;
+}
+
 function suppliesSpent(snapshot: RunSnapshot, carriedOut: BagContents): ReportItem[] {
   const held = new Map<string, number>();
   for (const { itemId, quantity } of [...(snapshot.loadout?.items ?? []), ...snapshot.foundItems]) {
