@@ -9372,7 +9372,7 @@ export class BaseScene extends Phaser.Scene {
           gardenPokemon(this.freshGame()),
           (tile) => this.someoneElseOn(tile) || Math.abs(tile.x - this.currentTile.x) + Math.abs(tile.y - this.currentTile.y) <= 2,
         );
-        this.say([`${stored.pokemon.name} will go on the next raid. Press P to see the team.`], [at]);
+        this.say([`${stored.pokemon.name} will go on the next raid. See it on YOUR TEAM (P).`], [at]);
       }),
     );
   }

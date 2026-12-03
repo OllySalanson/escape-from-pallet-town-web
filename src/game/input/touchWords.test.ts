@@ -1,8 +1,12 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resetTouchPlay, setTouchPlay } from './touchPlay';
 import { shortcutsInHint } from './touchShortcuts';
 import { WINDOW_PAUSE_LINES } from '../world/windowPause';
 import { READ_IN_A_RAID } from '../items/teaching';
+import { fieldHealHint } from '../world/fieldHealHint';
+import { awayLine } from '../base/homeGarden';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
@@ -126,6 +130,43 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
       'The things are in YOUR THINGS and the Pokémon on YOUR TEAM, ready for your next raid.',
     );
     expect(touchWording(READ_IN_A_RAID)).toBe('Read it from YOUR THINGS anywhere at base, or pack it and read it from your pack in a raid.');
+  });
+
+  /**
+   * The non-gamer playtest of 3 Dec 2026, on a phone: Oak said "Press B for
+   * your pack", the only button with a B on it was BACK, and BACK shut the
+   * line. The partner went into the next fight hurt. A line names the
+   * button's word, and the letter in an aside the pad drops.
+   */
+  it('tells a thumb the button to press, never a letter it has no key for', () => {
+    const worn = fieldHealHint([{ name: 'Bulbasaur', currentHp: 3, maxHp: 19 }], 'Potion', false)!;
+    expect(worn).toContain('PACK (B)');
+    expect(touchWording(worn)).toBe('OAK: BULBASAUR is worn out! Open your PACK and give it a POTION before the next fight.');
+    expect(touchWording(awayLine('PIDGEY', 'team'))).toBe("PIDGEY is on the next raid's team. Change it on YOUR TEAM.");
+    expect(touchWording('PIDGEY will go on the next raid. See it on YOUR TEAM (P).')).toBe('PIDGEY will go on the next raid. See it on YOUR TEAM.');
+    expect(touchWording('Put it out in THE BOLTHOLE: DECORATE (H) in the house.')).toBe('Put it out in THE BOLTHOLE: DECORATE in the house.');
+    expect(touchWording('That was the last Potion. Point at what to drop next, then DROP ONE (X).')).toBe(
+      'That was the last Potion. Point at what to drop next, then DROP ONE.',
+    );
+  });
+
+  it('is held to by every line in the game: none says "press" and a letter', () => {
+    const sources = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          return entry.name === 'generated' || entry.name === 'vendor' ? [] : sources(path);
+        }
+        return /\.ts$/.test(entry.name) && !/\.test(kit)?\.ts$/.test(entry.name) ? [path] : [];
+      });
+    const game = join(__dirname, '..');
+    const pressed = sources(game).flatMap((file) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\b[Pp]ress [A-Z](?![A-Za-z])/.test(line))
+        .map((line) => `${file.slice(game.length + 1)}: ${line.trim()}`),
+    );
+    expect(pressed).toEqual([]);
   });
 
   it('leaves a letter in brackets that names no screen\'s key alone', () => {

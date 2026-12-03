@@ -114,7 +114,7 @@ describe('X after the last of something is put down', () => {
     // The cursor is on the money now, which nobody pointed at.
     scene.dropByKey('money');
     expect(bag.count('money')).toBe(35);
-    expect(scene.status).toBe('That was the last Potion. Point at what to drop next, then press X.');
+    expect(scene.status).toBe('That was the last Potion. Point at what to drop next, then DROP ONE (X).');
     // Pointed at, it drops.
     scene.droppedLastOf = undefined;
     scene.dropByKey('money');

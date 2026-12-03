@@ -1157,7 +1157,7 @@ export class BagScene extends Phaser.Scene {
   private dropByKey(itemId: string): void {
     if (this.droppedLastOf !== undefined) {
       audioManager.play('denied');
-      this.status = `That was the last ${this.droppedLastOf}. Point at what to drop next, then press X.`;
+      this.status = `That was the last ${this.droppedLastOf}. Point at what to drop next, then DROP ONE (X).`;
       this.render([`[data-item="${itemId}"]`]);
       return;
     }

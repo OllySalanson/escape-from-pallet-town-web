@@ -40,6 +40,6 @@ export function fieldHealHint(
   }
   const worn = team.find((member) => member.currentHp > 0 && member.currentHp < member.maxHp * FIELD_HEAL_SHARE);
   return worn
-    ? `OAK: ${worn.name.toUpperCase()} is worn out! Press B for your pack and give it a ${medicine.toUpperCase()} before the next fight.`
+    ? `OAK: ${worn.name.toUpperCase()} is worn out! Open your PACK (B) and give it a ${medicine.toUpperCase()} before the next fight.`
     : null;
 }
