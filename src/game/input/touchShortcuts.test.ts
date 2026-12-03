@@ -39,5 +39,9 @@ describe('the screen\'s own keys on the touch pad', () => {
     expect(hasTouchShortcuts(null)).toBe(false);
     expect(sameShortcuts([letterShortcut('B', 'PACK')], [letterShortcut('B', 'PACK')])).toBe(true);
     expect(sameShortcuts([letterShortcut('B', 'PACK')], [letterShortcut('B', 'THINGS')])).toBe(false);
+    // A key that starts to ring, or stops shaking, is drawn again.
+    expect(sameShortcuts([letterShortcut('O', 'OAK')], [{ ...letterShortcut('O', 'OAK'), ringing: 'ring' }])).toBe(false);
+    expect(sameShortcuts([{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }], [{ ...letterShortcut('O', 'OAK'), ringing: 'ring' }])).toBe(false);
+    expect(sameShortcuts([{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }], [{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }])).toBe(true);
   });
 });

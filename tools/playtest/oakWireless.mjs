@@ -19,6 +19,15 @@
 // the raid's own errand once the set is left on YOU. `--follow=home,job` names
 // the things (the way home, unless told); one not on the set is passed over.
 //
+// With `--hunter` it also checks that Oak rings: his key beside the game (the
+// bar's on a desktop, the tray's on a phone) is lit once the hunters are out,
+// no box has come up, O then opens the set on the hunter, and the light goes.
+//
+// `--face=ride,glitter,guard,box,gate` stands the player in front of each of
+// those in turn, facing it, and calls: the set must open on that thing with
+// Oak's one line about it ("That bike takes you home. Hop on when you're
+// ready."). A kind the map has none of this raid is skipped and said so.
+//
 // `--live` plays it on a plain URL at real speed, with nothing stepped: the
 // one pass a change is owed before it is called done.
 //
@@ -120,6 +129,36 @@ try {
     if (hunterAt !== undefined) {
       await page.evaluate(`(() => { const s = ${world}.runSession; s.plan = { ...s.plan, hunter: { ...s.plan.hunter, spawnDelayMs: 0 } }; s.stepsTaken = 99; })()`);
       await wait(400);
+      // Oak rings: the hunters have come out on to their patches, none of them near yet, so his key
+      // beside the game is lit, and nothing else has come up.
+      const key = phone ? '.touch-pad:not([hidden]) .tp-chip[data-key="KeyO"]' : '.controls-bar .cb-tile[data-key="KeyO"]';
+      const lit = () => page.evaluate(`document.querySelector(${JSON.stringify(key)})?.classList.contains('is-ringing') === true`);
+      await wait(1000);
+      for (let i = 0; i < 12 && !(await lit()); i += 1) await new Promise((done) => setTimeout(done, 250));
+      const rings = { news: await page.evaluate(`${world}.describeForTest().raid.oakRinging`), lit: await lit(), box: await page.evaluate(`${world}.dialogBox.visible`) };
+      await page.screenshot(`${out}/t${at}-ringing.png`);
+      // The shake is over in a second or so; the key stays lit until it is answered.
+      await wait(1600);
+      await new Promise((done) => setTimeout(done, 500));
+      rings.shaking = await page.evaluate(`document.querySelector(${JSON.stringify(key)})?.classList.contains('is-ring-now') === true`);
+      rings.stillLit = await lit();
+      await page.screenshot(`${out}/t${at}-ring-lit.png`);
+      if (rings.shaking) faults.push(`t${at}: Oak's key is still shaking two seconds after it rang`);
+      if (!rings.stillLit) faults.push(`t${at}: Oak's key went out before it was answered`);
+      if (rings.news !== 'hunter') faults.push(`t${at}: the hunters came out and Oak has not rung about them (${rings.news})`);
+      if (!rings.lit) faults.push(`t${at}: Oak rang and his key is not lit`);
+      if (rings.box) faults.push(`t${at}: Oak rang and a box came up`);
+      await callOak();
+      await until(`${world}.describeForTest().wireless !== null || ${sceneIs('battle')}`, "Oak's wireless, answering the ring");
+      await wait(400);
+      const answered = await set();
+      if (answered && !['hunter', 'hard-hunter'].includes(answered.tuned)) faults.push(`t${at}: the ring was about the hunters and the set opened on ${answered.tuned}`);
+      await page.screenshot(`${out}/t${at}-ring-answered.png`);
+      await callOak();
+      await wait(300);
+      for (let i = 0; i < 12 && (await lit()); i += 1) await new Promise((done) => setTimeout(done, 250));
+      if (await lit()) faults.push(`t${at}: the ring was answered and Oak's key is still lit`);
+      log.rings = { ...rings, answeredOn: answered?.tuned ?? null };
       const after = await page.evaluate(`(() => {
         const w = ${world}; const pack = w.runSession.hunterPacks.get(w.currentMap.id); const here = w.currentTile;
         const far = (h) => Math.abs(h.position.x - here.x) + Math.abs(h.position.y - here.y);
@@ -266,6 +305,79 @@ try {
       }
     }
     log.calls.push({ at, opened: opened.tuned, keys: opened.things, said, follows });
+  }
+  // Asked at a thing: stood in front of it and facing it, O opens the set on that thing with Oak's line about it.
+  const faces = option('face') ? option('face').split(',') : [];
+  if (faces.length > 0 && (await page.evaluate(sceneIs('world')))) {
+    const EXPECT = {
+      ride: { keys: ['home', 'faced'], says: /^That (bike|boat|PIDGEOT|minecart) / },
+      glitter: { keys: ['glitter'], says: /^Ooh! Something rare is/ },
+      guard: { keys: ["faced"], says: /^That [A-Z.♀♂ '-]+ is sitting on treasure!$/ },
+      box: { keys: ['faced', 'box'], says: /LOCKPICK opens it/ },
+      gate: { keys: ['faced'], says: /^Locked! (A trainer nearby has the key\.|The .+ BADGE opens it\.)/ },
+    };
+    log.faced = [];
+    for (const kind of faces) {
+      // Where the thing is, and a tile to ask from: beside it, or two off for a guard, which charges at the step beside it.
+      const stood = await page.evaluate(`(() => {
+        const w = ${world}; const s = w.runSession; const map = w.currentMap.id; const here = w.currentTile;
+        const far = (t) => Math.abs(t.x - here.x) + Math.abs(t.y - here.y);
+        const nearest = (list) => [...list].sort((a, b) => far(a) - far(b));
+        const targets = {
+          ride: () => nearest(s.plan.extractionPoints.filter((p) => p.mapId === map).map((p) => p.position)),
+          glitter: () => (s.plan.shimmer && !s.shimmerMet ? [s.plan.shimmer.position] : []),
+          guard: () => nearest(w.guardsHere().map((g) => g.position)),
+          box: () => nearest(w.poisHere().filter((p) => p.locked === true && !w.activatedPoiIds.has(p.id)).map((p) => p.position)),
+          gate: () => nearest(w.currentMap.gates.filter((g) => g.bossId !== undefined && !w.openedDoorKeys().includes(g.bossId)).map((g) => g.tiles[0])),
+        }[${JSON.stringify(kind)}]();
+        const gap = ${JSON.stringify(kind)} === 'guard' ? 2 : 1;
+        for (const target of targets) {
+          for (const [facing, dx, dy] of [['up', 0, 1], ['down', 0, -1], ['left', 1, 0], ['right', -1, 0]]) {
+            const tiles = Array.from({ length: gap }, (_, i) => ({ x: target.x + dx * (i + 1), y: target.y + dy * (i + 1) }));
+            if (tiles.some((t) => w.isBlocked(t))) continue;
+            const at = tiles[gap - 1]; const off = w.player.y - w.currentTile.y * 16;
+            w.currentTile = at; w.setPlayerPosition(at.x * 16, at.y * 16 + off); w.facing = facing; w.showIdlePose();
+            w.configureCamera(); w.cameras.main.centerOn(w.player.x, w.player.y);
+            return { target, at, facing };
+          }
+        }
+        return null;
+      })()`);
+      if (!stood) {
+        log.faced.push({ kind, skipped: 'none on this map this raid, or nowhere to stand' });
+        continue;
+      }
+      await wait(600);
+      // With their back to it the call is the call it always was: no key is made for the thing behind them.
+      const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' }[stood.facing];
+      await page.evaluate(`(() => { const w = ${world}; w.facing = ${JSON.stringify(opposite)}; w.showIdlePose(); })()`);
+      await wait(200);
+      await callOak();
+      await until(`${world}.describeForTest().wireless !== null || ${sceneIs('battle')}`, `Oak's wireless, back turned to a ${kind}`);
+      await wait(900);
+      const turned = await set();
+      await page.screenshot(`${out}/away-${kind}.png`);
+      if (turned?.tuned === 'faced') faults.push(`face ${kind}: with the player's back to it the set still opened on it`);
+      await callOak();
+      await wait(300);
+      await page.evaluate(`(() => { const w = ${world}; w.facing = ${JSON.stringify(stood.facing)}; w.showIdlePose(); })()`);
+      await wait(200);
+      await callOak();
+      await until(`${world}.describeForTest().wireless !== null || ${sceneIs('battle')}`, `Oak's wireless, asked at a ${kind}`);
+      await wait(900);
+      const asked = await set();
+      await page.screenshot(`${out}/face-${kind}.png`);
+      log.faced.push({ kind, ...stood, backTurned: turned?.tuned ?? null, tuned: asked?.tuned ?? null, name: asked?.name ?? null, says: asked?.says ?? null });
+      if (!asked) {
+        faults.push(`face ${kind}: the set did not come up`);
+        continue;
+      }
+      if (!EXPECT[kind].keys.includes(asked.tuned)) faults.push(`face ${kind}: the set opened on ${asked.tuned}`);
+      if (!EXPECT[kind].says.test(asked.says)) faults.push(`face ${kind}: Oak said "${asked.says}"`);
+      await callOak();
+      await wait(300);
+      if (await set()) faults.push(`face ${kind}: O did not put the set away`);
+    }
   }
   writeFileSync(`${out}/said.json`, JSON.stringify({ ...log, faults }, null, 2));
   console.log(JSON.stringify({ ...log, faults }, null, 2));

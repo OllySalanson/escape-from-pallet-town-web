@@ -719,7 +719,17 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
             chip.setAttribute('aria-hidden', 'true');
             return chip;
           }
-          chip.className = ['tp-chip', shortcut.extra ? 'is-extra' : '', shortcut.inert ? 'is-inert' : '', shortcut.away ? 'is-away' : ''].filter(Boolean).join(' ');
+          chip.className = [
+            'tp-chip',
+            shortcut.extra ? 'is-extra' : '',
+            shortcut.inert ? 'is-inert' : '',
+            shortcut.away ? 'is-away' : '',
+            // Ringing: lit, and shaking for the second it rings (`TouchShortcut.ringing`).
+            shortcut.ringing ? 'is-ringing' : '',
+            shortcut.ringing === 'ring' ? 'is-ring-now' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
           if (shortcut.away) {
             chip.setAttribute('aria-hidden', 'true');
           }

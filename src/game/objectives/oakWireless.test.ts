@@ -16,7 +16,7 @@ import { CHEST_ITEM_ID, COAST_SHUT_LINE, TREASURE_GOAL } from '../treasure/treas
 import { wirelessFits, wirelessLaidOut, wirelessStepsLabel } from '../ui/oakWirelessWords';
 import { FIRST_CONTRACT, type RaidContract } from './contracts';
 import { objectivesForContract } from './RunObjectives';
-import { buildWireless, compassThing, WIRELESS_NEAR_STEPS, wirelessOpensOn, type WirelessContext, type WirelessHunter, type WirelessThing } from './oakWireless';
+import { buildWireless, compassThing, FACED_ID, WIRELESS_NEAR_STEPS, wirelessOpensOn, withFaced, type WirelessContext, type WirelessHunter, type WirelessThing } from './oakWireless';
 
 /**
  * Oak's wireless (`oakWireless.ts`): what can be asked about on a raid, and
@@ -459,6 +459,111 @@ describe('what the compass under the clock is after', () => {
   it('keeps to its own errand while it is held to it, whatever was asked', () => {
     // The last thirty seconds are for the way out, and a new save's first catch for the catch.
     expect(compassThing(things(), 'home', 'job', true)).toMatchObject({ thing: { id: 'home' }, asked: false });
+  });
+});
+
+describe('what Oak says of the thing the player stands facing', () => {
+  const AHEAD = { x: HERE.x, y: HERE.y - 1 };
+  const session = () => raid(VALE);
+  const set = (of = session(), context = standing()) => buildWireless(of, context);
+
+  it('opens on a thing the set already has a key for, and adds nothing', () => {
+    const things = set();
+    expect(withFaced(things, { kind: 'thing', id: 'home' }, session(), standing())).toEqual({ things, opensOn: 'home' });
+    // A key that has gone since: the set opens as it would have.
+    expect(withFaced(things, { kind: 'thing', id: 'favour:oaks-parcel' }, session(), standing())).toEqual({ things, opensOn: undefined });
+  });
+
+  it("says a boss's shut gate is locked and who has the key, and points at them", () => {
+    const keeper = { x: HERE.x + 6, y: HERE.y - 9 };
+    const faced = withFaced(set(), { kind: 'gate', at: AHEAD, label: 'CLIFF ROAD', keeper }, session(), standing());
+    expect(faced.opensOn).toBe(FACED_ID);
+    expect(faced.things[0]).toMatchObject({
+      id: FACED_ID,
+      name: 'CLIFF ROAD',
+      tone: 'gold',
+      at: keeper,
+      steps: 15,
+      say: 'Locked! A trainer nearby has the key. Win the battle to get it.',
+    });
+    // Every other key is still there, after it.
+    expect(faced.things.slice(1)).toEqual(set());
+    // A gym leader is nobody nearby: the gate asks for the badge its caption names.
+    expect(withFaced(set(), { kind: 'gate', at: AHEAD, label: 'CLIFF ROAD', keeper, badge: 'SOUL BADGE' }, session(), standing()).things[0]).toMatchObject({
+      at: keeper,
+      say: 'Locked! The SOUL BADGE opens it. Win it at the GYM!',
+    });
+    // With the keeper somewhere else, the pin is the gate.
+    expect(withFaced(set(), { kind: 'gate', at: AHEAD, label: 'CLIFF ROAD' }, session(), standing()).things[0]).toMatchObject({ at: AHEAD });
+  });
+
+  it('says what opens a locked box, and that the pack has it when it has', () => {
+    expect(withFaced(set(), { kind: 'box', at: AHEAD }, session(), standing()).things[0]).toMatchObject({
+      id: FACED_ID,
+      name: 'A LOCKED BOX',
+      say: 'Locked! A LOCKPICK opens it.',
+    });
+    const picking = standing({ carried: (itemId) => (itemId === 'lockpick' ? 1 : 0) });
+    expect(withFaced(set(), { kind: 'box', at: AHEAD }, session(), picking).things[0]).toMatchObject({ say: 'Your LOCKPICK opens it!' });
+  });
+
+  it("says the glittering grass in front is worth going into, on the set's own key for it", () => {
+    const glittering = session();
+    const at = glittering.plan!.shimmer!.position;
+    const things = set(glittering);
+    const faced = withFaced(things, { kind: 'glitter', at }, glittering, standing());
+    expect(faced.opensOn).toBe('glitter');
+    expect(faced.things.map((each) => each.id)).toEqual(things.map((each) => each.id));
+    expect(faced.things.find((each) => each.id === 'glitter')?.say).toBe('Ooh! Something rare is hiding in there. Go on in!');
+  });
+
+  it('says a guard is sitting on treasure', () => {
+    expect(withFaced(set(), { kind: 'guard', at: { x: HERE.x, y: HERE.y - 3 }, name: 'SNORLAX' }, session(), standing()).things[0]).toMatchObject({
+      id: FACED_ID,
+      name: 'TREASURE',
+      steps: 3,
+      say: 'That SNORLAX is sitting on treasure!',
+    });
+  });
+
+  it('says a ride in front takes you home, as the ride it is', () => {
+    const ride = (vehicle: 'bike' | 'boat' | 'bird' | 'minecart', open = true) =>
+      withFaced(set(), { kind: 'ride', at: AHEAD, label: 'Somewhere', vehicle, open }, session(), standing()).things[0];
+    expect(ride('bike')).toMatchObject({ id: FACED_ID, name: 'A BIKE', tone: 'green', say: "That bike takes you home. Hop on when you're ready." });
+    expect(ride('boat').say).toBe("That boat takes you home. Hop in when you're ready.");
+    expect(ride('bird').say).toBe("That PIDGEOT takes you home. Climb on when you're ready.");
+    expect(ride('minecart').say).toBe("That minecart takes you home. Hop in when you're ready.");
+    expect(ride('bike', false).say).toBe('That bike is shut for now!');
+  });
+
+  it("says it on WAY HOME's own key when that is the very ride in front", () => {
+    const at = { x: HERE.x + 1, y: HERE.y };
+    const context = standing({ nearestOpenExit: { label: 'Mill Gate', position: at } });
+    const things = set(session(), context);
+    const faced = withFaced(things, { kind: 'ride', at, label: 'Mill Gate', vehicle: 'bike', open: true }, session(), context);
+    expect(faced.opensOn).toBe('home');
+    expect(faced.things).toHaveLength(things.length);
+    expect(faced.things.find((each) => each.id === 'home')?.say).toBe("That bike takes you home. Hop on when you're ready.");
+  });
+
+  it('says a ride that cannot carry the job cannot, rather than sending the job home on it', () => {
+    const carrying = raid(VALE, job('dispatch', { x: HERE.x, y: HERE.y + 60 }, { requiredExitLabel: 'The One Bike' }));
+    const faced = withFaced(set(carrying), { kind: 'ride', at: AHEAD, label: 'Another Bike', vehicle: 'bike', open: true }, carrying, standing());
+    expect(faced.things[0].say).toBe("That bike takes you home, but it can't carry the case!");
+  });
+
+  it('says every line in the window', () => {
+    const lines = [
+      withFaced(set(), { kind: 'gate', at: AHEAD, label: 'CLIFF ROAD' }, session(), standing()),
+      ...valeGyms().map((gym) => withFaced(set(), { kind: 'gate', at: AHEAD, label: 'CLIFF ROAD', badge: gym.badge.toUpperCase() }, session(), standing())),
+      withFaced(set(), { kind: 'box', at: AHEAD }, session(), standing()),
+      // The longest name a Kanto Pokémon has.
+      withFaced(set(), { kind: 'guard', at: AHEAD, name: 'FEAROW'.padEnd(10, 'W') }, session(), standing()),
+      ...(['bike', 'boat', 'bird', 'minecart'] as const).map((vehicle) => withFaced(set(), { kind: 'ride', at: AHEAD, label: 'x', vehicle, open: true }, session(), standing())),
+    ].map((faced) => faced.things[0].say);
+    for (const line of lines) {
+      expect(wirelessFits(line), line).toBe(true);
+    }
   });
 });
 

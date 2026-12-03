@@ -645,6 +645,12 @@ export const SOUND_EFFECTS = {
     moment: 'The hunter stops searching and is back on your trail',
     tones: [sq(294, 0.07, 0.06), sq(277, 0.07, 0.06, 0.1), sq(294, 0.12, 0.06, 0.2)],
   },
+  oakRings: {
+    channel: 'ui',
+    moment: "Oak has news: the OAK key beside the game lights, and rings once (`objectives/oakRings.ts`)",
+    // A telephone's two trills, high and thin so it sits over the hunters' low sting and is never mistaken for it.
+    tones: [...run([1319, 1568, 1319, 1568], 0.045, 0.045, 0.05), ...run([1319, 1568, 1319, 1568], 0.045, 0.045, 0.05).map((tone) => ({ ...tone, delay: (tone.delay ?? 0) + 0.32 }))],
+  },
   clockUrgent: {
     channel: 'alert',
     moment: 'The raid clock crosses into its urgent tier',

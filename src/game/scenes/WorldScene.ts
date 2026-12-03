@@ -69,6 +69,7 @@ import {
   POKEMON_ICON_FRAME_MS,
   POKEMON_ICON_TEXTURE,
   pokemonIconFrames,
+  pokemonName,
   pokemonSoleDrop,
   type FigureSpeciesId,
 } from '../world/pokemonFigures';
@@ -309,10 +310,15 @@ import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { rideOnMap } from '../world/exitVehicles';
 import { ChoicePrompt } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
+import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
 import {
   buildWireless,
   compassThing,
+  FACED_ID,
+  OAK_FACED_GUARD_REACH,
   oakFollowing,
+  withFaced,
+  type WirelessFaced,
   wirelessOpensOn,
   type CompassErrand,
   type WirelessContext,
@@ -1237,6 +1243,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private compassThingId: string | undefined;
   /** The raid's own errand as a thing of the set, and what it was worked out for (`compassThingFor`). */
   private errandThing: { readonly key: string; readonly grid: unknown; readonly thing: WirelessThing | undefined } | undefined;
+  /** When Oak last rang (`objectives/oakRings.ts`), on the scene's clock: the key shakes for a second from then. */
+  private oakRangAtMs = Number.NEGATIVE_INFINITY;
   /** Whether the player tuned the set this call: put away, the compass follows what it was left on. */
   private wirelessTuned = false;
   /** The save's progress as it was last read for the wireless, and the stored text it was read from. */
@@ -1641,6 +1649,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.compassMode = undefined;
     this.compassThingId = undefined;
     this.errandThing = undefined;
+    this.oakRangAtMs = Number.NEGATIVE_INFINITY;
     this.wirelessTuned = false;
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
@@ -7036,9 +7045,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // While a box waits to be read, the pack and the party are not opened
     // (`updateRaid` returns before it reads them); OAK and LOOK still answer.
     const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing);
+    // Oak's key is lit while a ring of his is unanswered, and shakes for the second it rings.
+    const sinceRang = this.runSession?.oak?.ringing === undefined ? undefined : this.time.now - this.oakRangAtMs;
+    const ringing = sinceRang === undefined ? undefined : sinceRang >= 0 && sinceRang < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
     const standing = RAID_KEY_WORDS.map(([id, word]) => ({
       ...letterShortcut(RAID_KEY_LETTERS[id], word),
       ...(held && (id === 'bag' || id === 'party' || id === 'map') ? { inert: true } : {}),
+      ...(id === 'objectives' && ringing ? { ringing } : {}),
     }));
     const rooms = friendRoom();
     const inRoom = Boolean(rooms?.room && rooms.room.mapId === this.currentMap?.id && this.runSession);
@@ -7186,6 +7199,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                 : way.cue
                   ? { cue: way.cue }
                   : null,
+              // The news Oak's key is lit for and not yet answered (`objectives/oakRings.ts`), and all he has rung about.
+              oakRinging: session.oak?.ringing ?? null,
+              oakRang: [...(session.oak?.rang ?? [])],
               exits: (session.plan?.extractionPoints ?? [])
                 .filter((point) => point.mapId === this.currentMap.id)
                 .map((point) => ({
@@ -7371,6 +7387,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.surveyGround();
     this.notePrizesInView();
     this.warnOfHardHunter();
+    this.listenForOakNews(snapshot.remainingMs, snapshot.contractSteps);
 
     if (manager.isEnraged) {
       if (this.timerThreat !== 'enraged') {
@@ -8978,14 +8995,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const context = this.wirelessContext(session);
-    const things = buildWireless(session, context);
+    const built = buildWireless(session, context);
     const asked = session.oak?.asked;
+    // A ring answered: the set opens on what the news was about.
+    const rung = session.oak?.ringing === undefined ? undefined : ringOpensOn(session.oak.ringing, built);
+    // Faced and asked: the set opens on what is in front of the player (`withFaced`).
+    const faced = rung === undefined ? this.facedForOak(session, built) : undefined;
+    const front = faced ? withFaced(built, faced, session, context) : undefined;
+    const things = front?.things ?? built;
     audioManager.play('menuOpen');
     this.showIdlePose();
     this.wireless = new OakWireless(this, {
       things,
       // The first call opens on what the compass is after; a later one on what was asked last, while it is still out here.
-      opensOn: !context.compassOut && asked !== undefined && things.some((thing) => thing.id === asked) ? asked : wirelessOpensOn(things, context),
+      opensOn: rung ?? front?.opensOn ?? (!context.compassOut && asked !== undefined && things.some((thing) => thing.id === asked) ? asked : wirelessOpensOn(things, context)),
       mast: context.mast,
       sweep: (session.oak?.calls ?? 0) === 0,
       // The player as they are dressed, facing the screen.
@@ -8994,7 +9017,91 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
     this.wirelessTuned = false;
     // What the compass was sent after is kept: a set looked at again changes nothing.
-    session.oak = { ...session.oak, calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
+    session.oak = { ...withRingAnswered(session.oak ?? {}), calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
+  }
+
+  /**
+   * What the player stands facing, for a call made at it (`WirelessFaced`): a
+   * boss's shut gate, a locked box, the glittering grass or a way out's ride
+   * on the tile in front, a guard or its cache within a few tiles ahead, or
+   * anything else the set already has a key for on that tile.
+   */
+  private facedForOak(session: ActiveRunSession, things: readonly WirelessThing[]): WirelessFaced | undefined {
+    const mapId = this.currentMap.id;
+    const guards = this.guardsHere();
+    const pois = this.poisHere();
+    let tile = this.currentTile;
+    for (let step = 1; step <= OAK_FACED_GUARD_REACH; step += 1) {
+      tile = nextTileFromDirection(tile, this.facing);
+      const at = tile;
+      const here = (other: GridPosition): boolean => other.x === at.x && other.y === at.y;
+      const guard = guards.find((each) => here(each.position) || pois.some((poi) => poi.id === each.guards.poiId && here(poi.position)));
+      if (guard) {
+        return { kind: 'guard', at, name: pokemonName(guard.species).toUpperCase() };
+      }
+      if (step === 1) {
+        const shimmer = session.plan?.shimmer;
+        if (shimmer && !session.shimmerMet && session.plan?.insertion.mapId === mapId && here(shimmer.position)) {
+          return { kind: 'glitter', at };
+        }
+        const exit = (session.plan?.extractionPoints ?? []).find((point) => point.mapId === mapId && here(point.position));
+        if (exit) {
+          return { kind: 'ride', at, label: exit.label, vehicle: rideOnMap(this.currentMap, exit.position).vehicle, open: this.isExtractionOpen(exit) };
+        }
+        const doors = this.openedDoorKeys();
+        const gate = gatesForMap(mapId).find((each) => each.bossId !== undefined && each.tiles.some(here) && !isGateOpen(each, doors));
+        if (gate) {
+          const keeper = this.trainerEncounters.find((encounter) => encounter.bossId === gate.bossId && encounter.mapId === mapId);
+          const badge = gate.bossId === undefined ? undefined : gymOf(gate.bossId)?.badge;
+          return { kind: 'gate', at, label: gate.label, ...(keeper ? { keeper: keeper.position } : {}), ...(badge ? { badge: badge.toUpperCase() } : {}) };
+        }
+        const known = things.find((thing) => thing.at !== undefined && here(thing.at));
+        if (known) {
+          return { kind: 'thing', id: known.id };
+        }
+        if (pois.some((poi) => poi.locked === true && here(poi.position) && !this.activatedPoiIds.has(poi.id) && !isLandmarkWorked(poi.id, this.completedContracts))) {
+          return { kind: 'box', at };
+        }
+      }
+      if (this.isBlocked(at)) {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
+  /**
+   * Oak rings (`objectives/oakRings.ts`): the hunters have come out, the job
+   * is done and wants taking home, or there is a minute left. His key beside
+   * the game lights and rings once (`touchShortcuts`), nothing comes up, and
+   * the raid goes on; O then opens the set on what the news was about. Each
+   * rings once a raid, and never while the set is already up.
+   */
+  private listenForOakNews(remainingMs: number, contractSteps: readonly string[]): void {
+    const session = this.runSession;
+    if (!session || this.wireless) {
+      return;
+    }
+    const contract = session.plan?.contract;
+    const pack = this.hunterPackHere();
+    const news = oakNewsDue(
+      {
+        hunterOut: pack ? pack.cameOut === true : this.hunterArrived !== null,
+        jobDone: contract !== undefined && remainingMarkers(contract, contractSteps).length === 0,
+        remainingMs,
+        enraged: session.manager.isEnraged,
+      },
+      session.oak?.rang,
+    );
+    if (news === undefined) {
+      return;
+    }
+    session.oak = withRing(session.oak ?? { calls: 0 }, news);
+    // The key lights now. The hunters' own sting is sounding as they come out,
+    // so there the ring, and the key's shake with it, wait for that to end.
+    const wait = news === 'hunter' ? OAK_RING_AFTER_STING_MS : 0;
+    this.oakRangAtMs = this.time.now + wait;
+    this.time.delayedCall(wait, () => audioManager.play('oakRings'));
   }
 
   /** A key, a pin or an arrow tuned the set to another thing: a click, and a hunter close by is heard. */
@@ -9626,7 +9733,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private putWirelessAway(): void {
     const left = this.wireless?.current();
-    if (left && this.wirelessTuned && this.runSession?.oak) {
+    // A thing only in front of the player (`FACED_ID`) is not somewhere to be sent: the compass keeps what it had.
+    if (left && left.id !== FACED_ID && this.wirelessTuned && this.runSession?.oak) {
       this.runSession.oak = oakFollowing(this.runSession.oak, left.at ? left.id : undefined);
       this.wayCacheKey = '';
     }

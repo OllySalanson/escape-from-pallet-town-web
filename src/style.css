@@ -2092,6 +2092,35 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 [data-touch-gone] {
   display: none !important;
 }
+/* Ringing (`TouchShortcut.ringing`): somebody has news and this key asks for
+   it. Lit gold until it is answered, and it shakes for the second it rings. */
+.tp-chip.is-ringing {
+  border-color: #ffc823;
+  background: #ffc823;
+  color: #221d1e;
+}
+.tp-chip.is-ring-now {
+  animation: key-ring 0.3s steps(6, end) 4;
+}
+@keyframes key-ring {
+  0%,
+  100% {
+    transform: none;
+  }
+  25%,
+  75% {
+    transform: translateX(calc(var(--tp-unit, var(--u, 1px)) * -1));
+  }
+  50% {
+    transform: translateX(calc(var(--tp-unit, var(--u, 1px)) * 1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-chip.is-ring-now,
+  .pixel-ui.controls-bar .cb-tile.is-ring-now {
+    animation: none;
+  }
+}
 .tp-chip.is-inert {
   border-color: #3b3436;
   color: #625a5d;
@@ -11075,6 +11104,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 .pixel-ui.controls-bar .cb-tile.is-extra {
   box-shadow: inset 0 0 0 var(--u) var(--line), inset 0 calc(var(--u) * -2) 0 var(--gold);
+}
+/* Ringing: the whole tile gold, as nothing else on the bar is, until it is answered. */
+.pixel-ui.controls-bar .cb-tile.is-ringing {
+  background: var(--gold);
+  box-shadow: inset 0 0 0 var(--u) var(--line);
+}
+.pixel-ui.controls-bar .cb-tile.is-ring-now {
+  animation: key-ring 0.3s steps(6, end) 4;
 }
 .pixel-ui.controls-bar :is(.cb-tile, .cb-team).is-inert {
   background: var(--paper-sunk);

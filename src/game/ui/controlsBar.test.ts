@@ -43,6 +43,14 @@ describe('the controls bar', () => {
     expect(markup).toContain('is-inert');
   });
 
+  it('lights a key that is ringing, and shakes it only for the second it rings', () => {
+    const ringing = controlsBarMarkup([{ ...letterShortcut('O', 'OAK'), ringing: 'ring' }, letterShortcut('L', 'LOOK')], []);
+    expect(ringing).toMatch(/class="cb-tile is-ringing is-ring-now" data-key="KeyO"/);
+    expect(ringing).toMatch(/class="cb-tile" data-key="KeyL"/);
+    const lit = controlsBarMarkup([{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }], []);
+    expect(lit).toMatch(/class="cb-tile is-ringing" data-key="KeyO"/);
+  });
+
   it('shows the team as the party\'s icons, and pressing it is P', () => {
     const markup = controlsBarMarkup(yard, [squirtle, { ...squirtle, name: 'Pikachu', base: { id: 'pikachu' }, currentHp: 0, isFainted: true }]);
     expect(markup).toContain('class="cb-team" data-key="KeyP"');

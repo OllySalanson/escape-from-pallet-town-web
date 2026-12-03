@@ -1,4 +1,5 @@
 import type { HonourId } from '../look/gymHonours';
+import type { OakNews } from '../objectives/oakRings';
 import type { LostHaul } from './lostHaul';
 import type { RaceState } from '../world/races';
 import type { RepelState } from '../world/repel';
@@ -197,9 +198,11 @@ export interface ActiveRunSession {
    * called - the set sweeps its dial on the first - the thing it was last
    * tuned to, which it comes up on again, and the thing the player tuned it to
    * and put it away on, which the compass under the clock then follows
-   * (`compassThing`). On the session because a fight rebuilds the world.
+   * (`compassThing`). `rang` is every piece of news he has rung about this
+   * raid, each once, and `ringing` the one whose ring is still unanswered
+   * (`objectives/oakRings.ts`). On the session because a fight rebuilds the world.
    */
-  oak?: { calls: number; asked?: string; follows?: string };
+  oak?: { calls: number; asked?: string; follows?: string; rang?: readonly OakNews[]; ringing?: OakNews };
   /**
    * Whether this raid's omen has crossed the sky (`world/omens.ts`): seen
    * once, and from then on Oak's wireless says which way it went - which the
