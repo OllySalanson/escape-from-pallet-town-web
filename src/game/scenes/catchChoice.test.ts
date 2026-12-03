@@ -9,6 +9,8 @@ vi.mock('phaser', () => ({
 }));
 
 import type { GridPosition } from '../movement/gridMovement';
+import { BULBASAUR, Pokemon } from '../pokemon';
+import { RunManager } from '../run';
 import { WorldScene } from './WorldScene';
 
 interface Choosing {
@@ -49,5 +51,65 @@ describe("the first raid's choice after the catch", () => {
 
   it('is no question before the catch', () => {
     expect(afterTheCatch({ x: 12, y: 0 }, false).choosingAfterTheCatch(EXIT, STAKE)).toBe(false);
+  });
+});
+
+interface Compass {
+  raidWay(): { readonly cue?: string; readonly mark: { readonly tile: GridPosition; readonly out: boolean } | null };
+}
+
+/**
+ * The real scene's `raidWay` on that row, the catch not yet said: both of the
+ * square's Pidgey tried, as on a retry, so no figure is left for the compass.
+ */
+function retryCaughtOnTheSquare() {
+  const manager = new RunManager();
+  manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs: 300_000 });
+  const firstCatch: { tried: string[]; caughtBefore: number; answered: boolean; caught: boolean; caughtAt?: GridPosition } = {
+    tried: ['pidgey-1', 'pidgey-2'],
+    caughtBefore: 0,
+    answered: true,
+    caught: false,
+  };
+  const stake = { id: 'stake', itemId: 'money', quantity: 75, position: STAKE };
+  const scene = Object.create(WorldScene.prototype) as WorldScene;
+  Object.assign(scene as object, {
+    currentMap: { id: 'greystone-vale' },
+    collisionData: [[true]],
+    currentTile: { x: 12, y: 0 },
+    facing: 'right',
+    wayFields: new Map(),
+    routeFields: new Map(),
+    collectedLootIds: new Set(),
+    activatedPoiIds: new Set(),
+    bag: { revision: 0 },
+    runSession: { manager, plan: { stagedChase: true }, firstCatch },
+    hunterPackHere: () => undefined,
+    nearestExitCue: () => ({ label: 'Westward Road', heading: 'WEST', position: EXIT }),
+    contractTarget: () => undefined,
+    gymDoorNear: () => undefined,
+    leaderHere: () => undefined,
+    firstCatchFigure: () => undefined,
+    lootForCurrentMap: () => [],
+    stakeAhead: () => ({ stake }),
+    headingTo: (tile: GridPosition) => (tile.x < 12 ? 'WEST' : 'EAST'),
+    wayField: (to: GridPosition) => [Array.from({ length: 21 }, (_unused, x) => Math.abs(x - to.x))],
+    wayMarkTo: (tile: GridPosition, out: boolean) => ({ tile, out }),
+  });
+  return { compass: scene as unknown as Compass, firstCatch };
+}
+
+describe('the compass when the catch is made', () => {
+  it('turns to the choice the moment a retry catch is made, standing where it was before', () => {
+    // Caught on the retry, the compass kept TAKE ₽10 ON THE WAY TO ₽75, east,
+    // while Oak said WESTWARD ROAD, and the hunter came (first-hour playtest,
+    // 2 Dec 2026): nothing it was worked out from had changed.
+    const { compass, firstCatch } = retryCaughtOnTheSquare();
+    expect(compass.raidWay().cue).toBe('TAKE ₽75: EAST');
+    firstCatch.caught = true;
+    firstCatch.caughtAt = { x: 12, y: 0 };
+    const way = compass.raidWay();
+    expect(way.cue).toBe('OUT: WEST · OR ₽75: EAST');
+    expect(way.mark).toEqual({ tile: EXIT, out: true });
   });
 });

@@ -9106,6 +9106,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         const at = figure && this.entityHeldTiles(figure)[0];
         return figure ? `${figure.id}@${at?.x},${at?.y}` : '';
       })(),
+      // The catch made, which puts the choice after it (`choosingAfterTheCatch`).
+      // A catch on the retry changes nothing above - both of the square's
+      // Pidgey are tried before the fight, so the figure was gone already -
+      // and the compass kept the money it had found before Oak said the catch
+      // was made: TAKE ₽10 ON THE WAY TO ₽75, east, while Oak said WESTWARD
+      // ROAD, and the hunter came (first-hour playtest, 2 Dec 2026).
+      this.runSession.firstCatch?.caught === true,
     ].join(':');
     if (key === this.wayCacheKey && this.wayFieldsGrid === this.collisionData && this.wayBag === this.bag) {
       return this.wayCache;
