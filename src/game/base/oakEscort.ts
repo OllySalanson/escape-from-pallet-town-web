@@ -23,6 +23,33 @@ export function oakEscortDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloud
   return cloudBanksEarned(progress) >= 1 && cloudBanksLifted(progress) === 0;
 }
 
+/**
+ * Home from a later raid with the partner fainted, Oak walks the player to
+ * Joy's door, and she speaks to them as they come in (`BaseScene.walkToJoysDoor`).
+ * After raid 1 he walked a newcomer to Joy. After raid 2 the partner came home
+ * fainted and nobody said a word: the rim offered the jump with only the
+ * Pidgey on the team (first-hour playtest, 2 Dec 2026). This is due on every
+ * homecoming that brings the partner home fainted, once her Center is out of
+ * the cloud. Until then the first walk, to her at the shore, is still the
+ * one owed (`oakEscortDue`).
+ */
+export function oakWalksYouToJoysDoor(
+  progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>,
+  partnerFainted: boolean,
+  centerOpen: boolean,
+): boolean {
+  return partnerFainted && centerOpen && !oakEscortDue(progress);
+}
+
+/**
+ * Oak at the rail, home with the partner fainted, as he sets off for Joy's
+ * door. Named, because BLUE may have just had his say there too.
+ */
+export const oakTakesYouToTheCenter = (partner: string): string => says('OAK', `${partner} needs JOY first. I'll walk you!`);
+
+/** Oak at Joy's door, as the player goes in. */
+export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go. JOY will see to ${partner}!`);
+
 /** Oak at the rail, as he sets off with them: the only one talking in the hall. */
 export const oakTakesYou = (partner: string): string => `Let's get ${partner} seen to. JOY's just outside - follow me!`;
 

@@ -445,6 +445,21 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
+`oakToJoysDoor.mjs <test-mode build url> <dir> [--port=N] [--before]` plays
+Oak walking the player to Joy's door when the partner comes home fainted from
+a later raid (`oakWalksYouToJoysDoor`). The raid starts with the square
+already out of the cloud. The player goes out by the first open exit, and the
+partner comes home fainted. The script checks each step and takes a picture of
+it, and fails if any step goes wrong:
+- Oak names the partner at the rail;
+- the player goes out with him and never steps onto his tile;
+- they reach the Pokémon Center's door facing it, and Oak says "In you go";
+- inside, Joy greets the player and asks her question.
+
+`--before` plays the same raid on a build without the walk, and photographs
+the rail where nobody mentions Joy (`docs/screens/oak-to-joys-door/`). Build it
+with `VITE_EPTW_TEST_MODE=pixels`, as above.
+
 `onAir.mjs <test-mode build url> <dir> [--port=N]` plays a raid going on air
 (`world/onAir.ts`): a first raid with Joy's medicine bag in hand, nobody
 watching on the way to it, the pit's beam coming down as it is picked up with

@@ -234,8 +234,11 @@ import {
   joyHealed,
   joySeesToIt,
   oakAsksJoy,
+  oakAtJoysDoor,
   oakEscortDue,
   oakTakesYou,
+  oakTakesYouToTheCenter,
+  oakWalksYouToJoysDoor,
   planEscort,
   straightestPath,
 } from '../base/oakEscort';
@@ -701,8 +704,14 @@ export interface BaseSceneData {
   readonly throughDoor?: boolean;
   /** Set by the result screen: a raid puts the player back on THE RAID ARENA's rim. */
   readonly arrival?: 'raid';
-  /** Out of THE RAID ARENA behind Oak, home from the first raid, on the way to Joy (`base/oakEscort.ts`). */
-  readonly escort?: boolean;
+  /**
+   * Out of THE RAID ARENA behind Oak (`base/oakEscort.ts`): home from the first
+   * raid, on the way to Joy at the shore (true), or home with the partner
+   * fainted, on the way to her Center's door ('center').
+   */
+  readonly escort?: true | 'center';
+  /** Walked in through Joy's door by Oak: she speaks to the player first (`walkToJoysDoor`). */
+  readonly joySeesYou?: boolean;
   /** What the crowd made of the raid that has just ended, handed over by the result screen. */
   readonly raidMood?: CrowdMood;
   /** How close a raid out was, when it was, said on the board in front of the crowd. */
@@ -1155,8 +1164,15 @@ export class BaseScene extends Phaser.Scene {
    * While he is, nothing is the player's to do.
    */
   private rivalAtTheRail: { readonly sprite: Phaser.GameObjects.Sprite; readonly ball: Phaser.GameObjects.Image | null } | null = null;
-  /** Home from the first raid with the square still under cloud: Oak is to take the player to Joy (`base/oakEscort.ts`). */
-  private escortDue = false;
+  /**
+   * Oak is to take the player to Joy (`base/oakEscort.ts`): home from the first
+   * raid, to her at the shore; home with the partner fainted, to her Center's door.
+   */
+  private escortDue: 'shore' | 'center' | null = null;
+  /** Oak walking the player to Joy's door, and then in through it (`walkToJoysDoor`). */
+  private toJoysDoor: DoorEscort | null = null;
+  /** The step being taken is into Joy's door behind Oak, so she speaks first inside (`enterRoom`). */
+  private intoJoysDoor = false;
   /**
    * Oak walking the player down FOSSIL AVENUE to Joy, and her healing that
    * breathes the square's cloud away (`walkToJoy`): while it plays, the
@@ -1587,8 +1603,10 @@ export class BaseScene extends Phaser.Scene {
     this.fogLift = null;
     this.replay = null;
     this.redLineHeld = false;
-    this.escortDue = false;
+    this.escortDue = null;
     this.escort = null;
+    this.toJoysDoor = null;
+    this.intoJoysDoor = false;
     this.walkers = [];
     this.walkPlan = null;
     this.roomTickMs = 0;
@@ -1923,9 +1941,10 @@ export class BaseScene extends Phaser.Scene {
     if (data.practice) {
       this.tellThePractice(data.practice);
     }
-    // Home from the first raid, Oak takes the player to Joy (`base/oakEscort.ts`),
-    // once whatever coming home holds the view for is done.
-    this.escortDue = this.arena !== null && !this.visit && !this.choosing && data.chose === undefined && oakEscortDue(this.savedGame.raidProgress);
+    // Home from the first raid, Oak takes the player to Joy, and home with the
+    // partner fainted, to her door (`base/oakEscort.ts`), once whatever coming
+    // home holds the view for is done.
+    this.escortDue = this.arena !== null && !this.visit && !this.choosing && data.chose === undefined ? this.oakTakesYouTo(data) : null;
     if (this.arena && data.arrival === 'raid') {
       // Every raid home asks a player who has no name yet, not only the first:
       // LATER only puts it off, so nobody stays nameless - and off every knock
@@ -1984,6 +2003,9 @@ export class BaseScene extends Phaser.Scene {
         [DOJO_RECEPTIONIST.position],
         turnsToYou,
       );
+    } else if (room && data.joySeesYou && room.screen) {
+      // Walked to her door by Oak, the partner fainted: she speaks as they come in.
+      this.speakToKeeper(room, room.screen);
     } else if (data.said?.length) {
       const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
       this.say(data.said, speaker ? [speaker] : [], turnsToYou);
@@ -2022,6 +2044,10 @@ export class BaseScene extends Phaser.Scene {
         this.walkToJoy();
       } else if (!joyWaits) {
         this.breatheTheCloudIn();
+        // A bank lifting is watched first, and the walk waits under it (`cloudLook`).
+        if (data.escort === 'center') {
+          this.walkToJoysDoor();
+        }
       }
     }
     // Somebody waving at this player: a hand over them, and a "hi!" to say so.
@@ -2252,14 +2278,19 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
-    // Home from the first raid, Oak takes the player to Joy, and they are taken.
+    // Home from the first raid, or with the partner fainted, Oak takes the player to Joy, and they are taken.
     if (this.escortDue && !this.leaving && this.crowdLookMs <= 0 && !this.nameDue) {
-      this.escortDue = false;
-      this.oakTakesYouToJoy();
+      const to = this.escortDue;
+      this.escortDue = null;
+      this.oakTakesYouToJoy(to);
       return;
     }
     if (this.escort) {
       this.advanceEscort(deltaMs);
+      return;
+    }
+    if (this.toJoysDoor) {
+      this.advanceDoorEscort(this.toJoysDoor, deltaMs);
       return;
     }
 
@@ -3703,14 +3734,98 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Oak at the rail, home from the first raid (`base/oakEscort.ts`): he says
-   * where they are going, and out through the hall's door they go together.
+   * Where Oak is to take a player arriving in the hall (`base/oakEscort.ts`):
+   * to Joy at the shore while the first homecoming is owed, to her Center's door
+   * when a raid has brought the partner home fainted, else nowhere.
    */
-  private oakTakesYouToJoy(): void {
+  private oakTakesYouTo(data: BaseSceneData): 'shore' | 'center' | null {
+    const progress = this.savedGame.raidProgress;
+    if (oakEscortDue(progress)) {
+      return 'shore';
+    }
+    const door = doorNamed(JOY_HOME);
+    const centerOpen = door !== undefined && !door.tiles.some((tile) => isUnderCloud(tile, cloudBanksLifted(progress)));
+    const partnerFainted = this.savedGame.stash.partner()?.pokemon.isFainted === true;
+    return data.arrival === 'raid' && oakWalksYouToJoysDoor(progress, partnerFainted, centerOpen) ? 'center' : null;
+  }
+
+  /**
+   * Oak at the rail (`base/oakEscort.ts`): he says where they are going, and
+   * out through the hall's door they go together.
+   */
+  private oakTakesYouToJoy(to: 'shore' | 'center'): void {
     this.standStill();
-    this.say([oakTakesYou(this.partnerName() ?? 'your POKéMON')], [OAK_AT_THE_RAIL], () => {
+    const partner = this.partnerName() ?? 'your POKéMON';
+    this.say([to === 'center' ? oakTakesYouToTheCenter(partner) : oakTakesYou(partner)], [OAK_AT_THE_RAIL], () => {
       hallDoorsOpen = false;
-      this.goTo({ savedGame: this.savedGame, from: CHOOSING_ROOM, throughDoor: true, escort: true }, 'interiorLeave');
+      this.goTo(
+        { savedGame: this.savedGame, from: CHOOSING_ROOM, throughDoor: true, escort: to === 'center' ? 'center' : true },
+        'interiorLeave',
+      );
+    });
+  }
+
+  /**
+   * Out of THE RAID ARENA with Oak, the partner fainted: he leads the player to
+   * the Pokémon Center's door, a step ahead with them beside him, as he walked
+   * them to Joy at the shore after their first raid (`planEscort`). There he
+   * sends them in, and she speaks first (`joySeesYou`). With no clear way to
+   * the door, they are left to walk it.
+   */
+  private walkToJoysDoor(): void {
+    const door = doorNamed(JOY_HOME);
+    const here = { ...this.currentTile };
+    const blocked = (tile: GridPosition): boolean => this.isBlocked(tile) || sameTile(tile, here) || doorAt(tile) !== undefined;
+    const { canopy, brimDepth } = this.place.layers;
+    const tall = (tile: GridPosition): boolean =>
+      (canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+    const oakFrom = [this.facing, 'left', 'right']
+      .map((direction) => nextTileFromDirection(here, direction as Direction))
+      .find((tile) => !blocked(tile));
+    // The door is met from below, as every door in the harbour is: its middle tile.
+    const doorway = door?.tiles[Math.floor(door.tiles.length / 2)];
+    const plan = doorway && oakFrom ? planEscort(here, oakFrom, doorway, 'up', blocked, tall) : null;
+    if (!door || !doorway || !oakFrom || !plan || plan.front.x !== doorway.x || plan.front.y !== doorway.y + 1) {
+      return;
+    }
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, oakFrom, this.facing, ESCORT_STEP_MS);
+    this.walkers.push(oak);
+    this.standStill();
+    this.toJoysDoor = {
+      pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => oak.walk(plan.oak) },
+      oak,
+      trail: plan.player.slice(),
+      doorway,
+      sentIn: false,
+    };
+  }
+
+  /** A frame of the walk to Joy's door: a pause, the walk beside Oak, and in through it once he has said so. */
+  private advanceDoorEscort(walk: DoorEscort, deltaMs: number): void {
+    const pause = walk.pause;
+    if (pause) {
+      pause.leftMs -= deltaMs;
+      if (pause.leftMs > 0) {
+        return;
+      }
+      walk.pause = null;
+      pause.then();
+      return;
+    }
+    this.walkWithOak(walk, deltaMs, () => {
+      if (walk.sentIn) {
+        return;
+      }
+      walk.sentIn = true;
+      this.facing = 'up';
+      this.player.setFrame(getIdleFrame(this.facing));
+      walk.oak.face(facingToward(walk.oak.tile, this.currentTile));
+      this.say([oakAtJoysDoor(this.partnerName() ?? 'your POKéMON')], [walk.oak.tile], () => {
+        walk.oak.face(facingToward(walk.oak.tile, walk.doorway));
+        // The step up into the doorway is what takes them in (`enterRoom`).
+        this.intoJoysDoor = true;
+        walk.trail.push(walk.doorway);
+      });
     });
   }
 
@@ -3782,7 +3897,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (escort.phase === 'walking') {
-      this.walkWithOak(escort, deltaMs);
+      this.walkWithOak(escort, deltaMs, () => this.arriveAtJoy(escort));
       return;
     }
     // The breath has gone up the avenue and left the square grey: Joy's healing
@@ -3802,7 +3917,7 @@ export class BaseScene extends Phaser.Scene {
    * him if he is in the way. A step that ends part way through a frame begins
    * the next in it (`movement/stepClock.ts`).
    */
-  private walkWithOak(escort: Escort, deltaMs: number): void {
+  private walkWithOak(escort: { readonly oak: ScriptedWalker | null; readonly trail: GridPosition[] }, deltaMs: number, arrive: () => void): void {
     const oak = escort.oak;
     const mayStepInto = (tile: GridPosition): boolean => {
       if (!oak || oak.gone) {
@@ -3835,7 +3950,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.standStill();
     if (escort.trail.length === 0 && (!oak || oak.gone || oak.standing)) {
-      this.arriveAtJoy(escort);
+      arrive();
     }
   }
 
@@ -8282,7 +8397,9 @@ export class BaseScene extends Phaser.Scene {
       this.openArenaIntro({ savedGame: this.savedGame, hall: { savedGame: this.savedGame, room: door.id } });
       return;
     }
-    this.goTo({ savedGame: this.savedGame, room: door.id, throughDoor: true }, 'interiorEnter');
+    const joySeesYou = this.intoJoysDoor && door.id === JOY_HOME;
+    this.intoJoysDoor = false;
+    this.goTo({ savedGame: this.savedGame, room: door.id, throughDoor: true, ...(joySeesYou ? { joySeesYou } : {}) }, 'interiorEnter');
   }
 
   /**
@@ -10565,6 +10682,19 @@ const ESCORT_GREY_MS = 450;
 const ESCORT_AWAKE_MS = 900;
 
 /** Oak walking the player to Joy, and what follows it (`BaseScene.walkToJoy`, `base/oakEscort.ts`). */
+/** Oak walking the player to Joy's door (`BaseScene.walkToJoysDoor`). */
+interface DoorEscort {
+  /** A pause running down, and what comes after it. */
+  pause: { leftMs: number; readonly then: () => void } | null;
+  readonly oak: ScriptedWalker;
+  /** The player's tiles still to step, beside Oak and then into the doorway. */
+  readonly trail: GridPosition[];
+  /** The door's tile the player steps up into. */
+  readonly doorway: GridPosition;
+  /** Oak has said "In you go". */
+  sentIn: boolean;
+}
+
 interface Escort {
   phase: 'walking' | 'talking' | 'healing' | 'breath' | 'flash' | 'awake' | 'farewell';
   /** A pause running down, and what comes after it. */
