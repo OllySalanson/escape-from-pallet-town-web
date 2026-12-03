@@ -33,7 +33,7 @@ vi.mock('../objectives/oakWireless', async (original) => ({
 }));
 
 const ON_THE_SET = [
-  { id: 'job', name: 'SEALED DISPATCH', tone: 'gold' },
+  { id: 'job', name: 'THE CASE', tone: 'gold' },
   { id: 'home', name: 'WAY HOME', tone: 'green' },
   { id: 'hunter', name: 'A HUNTER', tone: 'red' },
   { id: 'you', name: 'YOU' },

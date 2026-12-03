@@ -36,7 +36,7 @@ const BEEN_OUT = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, 
  * heard what one was on his fifth (25 Nov 2026). The stakes are Oak's, so Oak
  * says it, as his board is read, the first time it would pin one up.
  */
-describe('Oak on his survey stakes', () => {
+describe('Oak on his signposts', () => {
   afterEach(() => retireMapsForTests([]));
 
   /** A save that has raided and banked `round` standing jobs, on the vale as shipped. */
@@ -56,13 +56,13 @@ describe('Oak on his survey stakes', () => {
     const untold = atRound(survey!);
     expect(oakExplainsStakes(untold.raidProgress)).toBe(true);
     // Held back until he has said it.
-    expect(boardLines(untold).join(' ')).not.toContain('LINE SURVEY');
+    expect(boardLines(untold).join(' ')).not.toContain('THREE POSTS');
     const reading = boardReading(untold);
     const words = FIRST_WORDS.stakes.lines.map((line) => `OAK: "${line}"`);
     expect(reading.explainsStakes).toBe(true);
     expect(reading.lines.slice(0, words.length)).toEqual(words);
     expect(reading.lines.slice(words.length)).toEqual(boardLines(atRound(survey!, ['stakes'])));
-    expect(reading.lines.slice(words.length).join(' ')).toContain('LINE SURVEY');
+    expect(reading.lines.slice(words.length).join(' ')).toContain('THREE POSTS');
 
     // Once: told, his board is read as it is.
     const told = atRound(survey!, ['stakes']);

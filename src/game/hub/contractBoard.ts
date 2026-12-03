@@ -1,6 +1,9 @@
 import { isFirstRaid } from './firstRaid';
 import { contractCarryIn, type RaidContract } from '../objectives/contracts';
 import { formatStacks } from '../objectives/RunObjectives';
+import { RIDE_NOUNS, rideOnMap } from '../world/exitVehicles';
+import { extractionPointsOn } from '../world/extractionPoints';
+import { getWorldMap } from '../worldMap';
 import {
   boardContracts,
   isStandingBoardOpen,
@@ -54,6 +57,19 @@ export function buildContractBoard(progress: StandingBoardProgress): ContractBoa
   };
 }
 
+/**
+ * The one way home that takes a job, said as its ride: "Only one bike can
+ * carry it home". It was "Only PICKERS' PATH takes it home", a gate's name
+ * nobody had learned (the captain, 3 Dec 2026: "What does that mean?"). The
+ * gate's name is the fallback for an exit this build cannot find.
+ */
+function onlyWayHome(contract: RaidContract): string {
+  const exit = extractionPointsOn(contract.mapId).find((point) => point.label === contract.requiredExitLabel);
+  return exit
+    ? `Only one ${RIDE_NOUNS[rideOnMap(getWorldMap(contract.mapId), exit.position).vehicle]} can carry it home`
+    : `Only ${contract.requiredExitLabel} takes it home`;
+}
+
 export function contractBoardRow(contract: RaidContract): ContractBoardRow {
   const carryIn = contractCarryIn(contract);
   const pressure = contract.hunterPressure ?? 0;
@@ -69,7 +85,7 @@ export function contractBoardRow(contract: RaidContract): ContractBoardRow {
       // Said as a player would pin it up, never the code's own words: "Banks
       // only through" and a bare "A stronger hunter." were the board's "ley
       // lines" moment (the owner, 25 Nov 2026; the harbour critic tour).
-      ...(contract.requiredExitLabel ? [`Only ${contract.requiredExitLabel} takes it home`] : []),
+      ...(contract.requiredExitLabel ? [onlyWayHome(contract)] : []),
       ...(carryIn.length > 0 ? [`Bring ${formatStacks(carryIn)}`] : []),
       // Not 'Hunter +1 tier', a designer's stat line nobody could read (AI playtest, 22 Nov 2026).
       ...(pressure > 0 ? [pressure === 1 ? 'The hunter is tougher' : 'The hunter is much tougher'] : []),

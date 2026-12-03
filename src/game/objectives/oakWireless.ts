@@ -470,8 +470,10 @@ function jobNoun(contract: RaidContract): string {
 /** The job: where its next place is and what to do there, or that it is done. */
 function jobThing(contract: RaidContract, context: WirelessContext, contractSteps: readonly string[]): WirelessThing {
   const name = contract.name.toUpperCase();
-  const icon = WORLD_ICONS.fieldKit;
   const left = remainingMarkers(contract, contractSteps);
+  // Drawn as the thing it is out there: the case, Oak's box, or one of his signposts.
+  const drawn = (left[0] ?? contract.markers[0])?.icon;
+  const icon = drawn === 'supply-cache' ? WORLD_ICONS.supplyCache : drawn === 'oak-post' ? WORLD_ICONS.oakPost : WORLD_ICONS.fieldKit;
   if (left.length === 0) {
     return { id: 'job', name, icon, tone: 'gold', say: "That's the job done! Now get it home." };
   }
@@ -489,7 +491,8 @@ function jobThing(contract: RaidContract, context: WirelessContext, contractStep
       : contract.standingTemplate === 'survey'
         ? whereSay(context, at, `Touch my post!${done > 0 ? ` ${left.length} to go.` : ''}`)
         : contract.standingTemplate === 'resupply' && asked
-          ? whereSay(context, at, `Leave ${asked.quantity} ${(ITEMS[asked.itemId]?.displayName ?? asked.itemId).toUpperCase()} there!`)
+          ? // "Leave 2 POTIONS in my box!": it said "Leave 2 POTION there!".
+            whereSay(context, at, `Leave ${asked.quantity} ${(ITEMS[asked.itemId]?.displayName ?? asked.itemId).toUpperCase()}${asked.quantity === 1 ? '' : 'S'} in my box!`)
           : whereSay(context, at, 'Go and get it!');
   return { id: 'job', name, icon, tone: 'gold', ...placed(context, at), say };
 }

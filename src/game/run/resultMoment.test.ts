@@ -76,7 +76,7 @@ describe('the moment a raid that got out opens on', () => {
     const job = resultMoment(
       report({
         saved: true,
-        contract: { description: 'Line survey', complete: true, reward: '1 Linen roll' },
+        contract: { description: 'Three posts', complete: true, reward: '1 Linen roll' },
         ledger: { pokemon: [], items: reward },
         ledgerPaid: { pokemon: [], items: reward },
       }),

@@ -176,6 +176,22 @@ function againOnTheRail(progress: NextStepProgress, name: string): boolean {
   return round > 0 && buildContractBoard({ ...progress, standingContractsBanked: round - 1 }).rows.some((row) => row.name === name);
 }
 
+/**
+ * A job of a kind just banked, said as another of it: ANOTHER CASE for THE
+ * CASE, THREE MORE POSTS for THREE POSTS, ANOTHER POTION RUN - and BEHIND THE
+ * GATE, AGAIN for a name that is where rather than what.
+ */
+export function anotherOf(name: string): string {
+  const counted = /^(TWO|THREE|FOUR|FIVE) (.+)$/.exec(name);
+  if (counted) {
+    return `${counted[1]} MORE ${counted[2]}`;
+  }
+  if (name.startsWith('THE ')) {
+    return `ANOTHER ${name.slice(4)}`;
+  }
+  return /^(BEHIND|PAST|UNDER|OVER) /.test(name) ? `${name}, AGAIN` : `ANOTHER ${name}`;
+}
+
 /** The one next thing as a card, or undefined when there is nothing next to name. */
 export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = {}): NextStepCard | undefined {
   if (isFirstRaid(progress)) {
@@ -196,7 +212,7 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
     const another = againOnTheRail(progress, job.name);
     return {
       heading: another ? 'NEXT JOB' : `YOUR ${(['FIRST', 'SECOND', 'THIRD', 'FOURTH'][banked] ?? 'NEXT')} JOB`,
-      name: `${another ? 'ANOTHER ' : ''}${job.name.toUpperCase()}`,
+      name: another ? anotherOf(job.name.toUpperCase()) : job.name.toUpperCase(),
       where: 'On the rail at the RAID ARENA',
     };
   }

@@ -160,8 +160,8 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     name: 'Professor Oak',
     says: 'OAK',
     lines: [
-      'My SURVEY STAKES! Posts I hammer into the vale to map it.',
-      "Stand on each to read it, then get out. That's a LINE SURVEY!",
+      'My SIGNPOSTS! I put them up all over the vale.',
+      "Touch each one, then come home. That's THREE POSTS!",
     ],
   },
   // Said in THE RAID ARENA's hall, once, as the pit finishes playing back the

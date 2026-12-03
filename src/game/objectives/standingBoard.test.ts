@@ -133,7 +133,7 @@ describe("a save's first jobs", () => {
   it('asks nothing out of the pack the first time, and is a short walk on open ground for the first few', () => {
     for (const seed of SEEDS.slice(0, 40)) {
       for (const contract of standingOffers(seed, progressWith()).filter((each) => !each.sealedBehind)) {
-        expect(contract.name, contract.id).toBe('Line survey');
+        expect(contract.name, contract.id).toBe('Three posts');
         expect(contract.markers.every((marker) => (marker.carriedIn ?? []).length === 0)).toBe(true);
       }
       for (const banked of [0, NEAR_JOBS - 1]) {

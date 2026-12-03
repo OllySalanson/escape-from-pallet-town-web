@@ -248,7 +248,7 @@ game.
   surfaces. A replacement icon only has to match the 16x16 size; matching the
   palette is what keeps the set looking like a set.
 - **Contents.** `potion`, `super-potion`, `antidote`, `poke-ball`, `great-ball`,
-  `field-kit`, `supply-crate`, `supply-cache`, `radio-mast`, `sign-post`,
+  `field-kit`, `supply-crate`, `supply-cache`, `radio-mast`, `sign-post`, `oak-post`,
   `extraction-open` (the beacon rung's, since a raid's exits are rides), `landmark-worked`, the four packs
   `satchel`, `raid-pack`, `ranger-pack` and `hauler-frame`, plus the six
   Brock materials
@@ -311,6 +311,12 @@ game.
   the rope running off the foot of the tile into the sea below. It is what THE
   DROWNED BELL's nook is drawn as on the map, in place of a signpost. Original
   to this repository.
+  `oak-post` is `scripts/draw-oak-post-icon.mjs`: the wooden `sign-post`'s own
+  post (`#6b4222`) under a board painted as a Poke Ball is, red over white
+  (`#ff917b`, `#e25345`, `#a82f2c`; `#eff4fa`, `#9db0c4`, the `poke-ball` icon's
+  own) with a button on the seam. It is one of Professor Oak's signposts, the
+  three a THREE POSTS job sends a raid to, painted so it is never taken for a
+  map's own wooden sign. Original to this repository.
   The twelve machines - `tm09-bullet-seed`, `tm11-sunny-day`, `tm13-ice-beam`,
   `tm18-rain-dance`, `tm23-iron-tail`, `tm28-dig`, `tm39-rock-tomb`,
   `tm40-aerial-ace`, `hm01-cut`, `hm03-surf`, `hm04-strength` and
