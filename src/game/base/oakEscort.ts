@@ -50,8 +50,16 @@ export const oakTakesYouToTheCenter = (partner: string): string => says('OAK', `
 /** Oak at Joy's door, as the player goes in. */
 export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go. JOY will see to ${partner}!`);
 
-/** Oak at the rail, as he sets off with them: the only one talking in the hall. */
-export const oakTakesYou = (partner: string): string => `Let's get ${partner} seen to. JOY's just outside - follow me!`;
+/**
+ * Oak at the rail, as he sets off with them: the only one talking in the hall.
+ * `hurt` is the one who needs Joy, the partner first (`BaseScene.hurtAtBase`):
+ * after raid 1 he said "Let's get BULBASAUR seen to" over a Bulbasaur at 19/19
+ * when only the Pidgey was hurt (first-hour critic, 3 Dec 2026). With nobody
+ * hurt he still takes them, because Joy is who lifts the first cloud, and says
+ * only that.
+ */
+export const oakTakesYou = (hurt: string | undefined): string =>
+  hurt === undefined ? "Come and meet JOY. She's just outside - follow me!" : `Let's get ${hurt} seen to. JOY's just outside - follow me!`;
 
 /** Two people talking at the shore, as BLUE and Oak are told apart at the rail. */
 const says = (name: string, line: string): string => `${name}: "${line}"`;

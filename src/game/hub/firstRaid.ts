@@ -157,11 +157,17 @@ export function firstJumpPlates(packed: {
   return plates.filter((plate) => plate.things.length > 0 || (plate.kind === 'risk' && packed.packAtRisk));
 }
 
-const PLATE_WORDS: Readonly<Record<KitPlateKind, string>> = { safe: 'SAFE', risk: 'AT RISK', home: 'AT HOME' };
+/**
+ * Each plate's one word, YOUR THINGS' own for the same colours (its LOCKER says
+ * SAFE, its RAID PACK AT RISK). Drawn under each plate (`ui/kitPlates.ts`):
+ * the red plate said "at risk" by colour alone, and a newcomer's first card had
+ * no word on it at all (first-hour critic, 3 Dec 2026).
+ */
+export const PLATE_WORDS: Readonly<Record<KitPlateKind, string>> = { safe: 'SAFE', risk: 'AT RISK', home: 'AT HOME' };
 
 /**
  * The picture in words, for the places that read rather than look: test mode's
- * `describe()`, a driver's log, a screen reader. Never drawn.
+ * `describe()`, a driver's log, a screen reader.
  */
 export function kitWords(plates: readonly KitPlate[], packAtRisk: string | null): string {
   return plates
