@@ -2257,6 +2257,13 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   background: var(--paper);
   color: var(--ink);
 }
+/* CLOCK RUNNING before the time, as the pack's pill says CLOCK STOPPED: in the
+   soft ink, so the time is what the eye lands on. */
+.chart-screen .chart-clock-note {
+  margin-right: var(--u);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
 .chart-screen .chart-clock img {
   width: calc(var(--u) * 16);
   height: calc(var(--u) * 16);
