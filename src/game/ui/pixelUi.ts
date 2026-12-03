@@ -263,6 +263,13 @@ export function rollMoneyBox(
  */
 export const CLOCK_STOPPED = 'Clock stopped';
 
+/**
+ * What THE MAP's clock says over a raid: the world goes on under it, and a
+ * player who learned from the pack that a screen stops the clock lost time on
+ * the map (non-gamer playtest, 3 Dec 2026, finding 9).
+ */
+export const CLOCK_RUNNING = 'Clock running';
+
 export interface PixelWindowOptions {
   /** Extra classes: a tone (`px-tone-good`, `px-tone-risk`...) or a layout hook. */
   readonly className?: string;

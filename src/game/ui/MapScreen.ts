@@ -24,6 +24,7 @@ import type { PurseMark } from '../world/purses';
 import { chartSheetsFor } from './chartSheets';
 import { REVEAL_TOTAL_MS, revealFrame } from '../world/chartReveal';
 import { iconUrl } from './icons';
+import { CLOCK_RUNNING } from './pixelUi';
 import { MenuOverlay } from './MenuOverlay';
 import { isOverlayDismissKey } from './overlayKeyboard';
 import { CHART_ZOOM_KEY, RAID_KEY_LETTERS, keyHint } from '../input/keyBindings';
@@ -41,6 +42,15 @@ import { CHART_ZOOM_KEY, RAID_KEY_LETTERS, keyHint } from '../input/keyBindings'
  * under it - but the map is still the raid's, never the harbour's (the captain,
  * 26 Nov 2026: "we just want the map of the raid"; `BaseScene.openMap`).
  */
+/**
+ * The raid clock on THE MAP's bar, saying in words that it is still running:
+ * the pack and the team say CLOCK STOPPED, and the map is the screen over a
+ * raid that does not stop it.
+ */
+export function chartClockMarkup(clockMs: number): string {
+  return `<p class="chart-clock"><span class="chart-clock-note">${CLOCK_RUNNING}</span><img src="${iconUrl('raid-clock')}" alt=""><span data-chart-clock>${formatRaidClock(clockMs)}</span></p>`;
+}
+
 export interface MapScreenView {
   /** The raid map it is of (`chartOfMap`). */
   readonly subject: ChartSubject;
@@ -171,7 +181,7 @@ export class MapScreen {
       <div class="chart-bar">
         <h2 class="chart-name">${view.subject.name.toUpperCase()}</h2>
         <button type="button" class="chart-zoom" data-chart-zoom${view.reveal ? ' hidden' : ''}></button>
-        ${view.clockMs === undefined ? '' : `<p class="chart-clock"><img src="${iconUrl('raid-clock')}" alt=""><span data-chart-clock>${formatRaidClock(view.clockMs)}</span></p>`}
+        ${view.clockMs === undefined ? '' : chartClockMarkup(view.clockMs)}
         <button type="button" class="chart-close" data-chart-close aria-label="Close the map"></button>
       </div>
       <div class="chart-frame" data-chart-frame>
