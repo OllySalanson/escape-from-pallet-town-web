@@ -392,6 +392,16 @@ describe('battle presentation', () => {
     );
   });
 
+  it('says what a trainer who stood on the field sends out, single battle or not', () => {
+    // FireRed's sText_Trainer1SentOutPkmn: the trainer's picture goes and the
+    // Pokemon comes on this line, so it is said even with one foe.
+    expect(battleOpeningMessages('BLUE', ['Charmander'], ['Eevee'], true)).toEqual([
+      'BLUE would like to battle!',
+      'BLUE sent out EEVEE!',
+      'Go! CHARMANDER!',
+    ]);
+  });
+
   it("calls a Pokemon back in FireRed's own words", () => {
     // pret's sText_PkmnComeBack.
     expect(withdrawLine('Squirtle')).toBe('SQUIRTLE, come back!');

@@ -220,6 +220,7 @@ import {
   combatantSpot,
   seatedSpriteY,
   combatantEntryX,
+  trainerPicSpot,
   statusPlateLayout,
   captionBySentence,
   fitCaption,
@@ -252,6 +253,7 @@ import {
   type MatchupTone,
   type ShownStatus,
 } from './battlePresentation';
+import { trainerFrontPicTextureKey, type TrainerFrontPicId } from '../pokemon/battle/trainerFrontPics';
 
 type CommandMode =
   | 'main'
@@ -640,6 +642,8 @@ export class BattleScene extends Phaser.Scene {
    */
   private platesUnderParty: CombatantPlate[] = [];
   private sprites = new Map<string, Phaser.GameObjects.Image>();
+  /** The trainer's picture while it stands on the field, challenging (`standTrainerOnField`); gone once they send out. */
+  private trainerPic: Phaser.GameObjects.Image | undefined;
   /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
   private slides = new Map<Phaser.GameObjects.Image, { readonly fromX: number; readonly toX: number; readonly startsAt: number; readonly landed: () => void }>();
   /**
@@ -1218,6 +1222,18 @@ export class BattleScene extends Phaser.Scene {
     this.lastMoveOf.clear();
     this.drawCombatants();
     this.drawStatusBoxes();
+    // The last fight's picture went down with the scene that drew it.
+    this.trainerPic = undefined;
+    const frontPic = data.trainer?.frontPic;
+    if (
+      frontPic !== undefined &&
+      !this.teachingBattle &&
+      data.resumed === undefined &&
+      this.textures.exists(trainerFrontPicTextureKey(frontPic))
+    ) {
+      this.standTrainerOnField(frontPic);
+    }
+    const trainerOnField = this.trainerPic !== undefined;
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
       ...BATTLE_PANEL,
@@ -1296,6 +1312,7 @@ export class BattleScene extends Phaser.Scene {
       this.teachingBattle ? undefined : data.trainer?.name,
       fielded('player').map((pokemon) => pokemon.base.dexId),
       fielded('enemy').map((pokemon) => pokemon.base.dexId),
+      trainerOnField,
     );
     // An ability that acts the moment its Pokemon lands has already acted -
     // `createBattleState` applied it - so these are the words for what is
@@ -1330,6 +1347,7 @@ export class BattleScene extends Phaser.Scene {
               const combatant = unitAt(this.state, ref);
               return combatant ? [combatant.pokemon.name] : [];
             }),
+            trainerOnField,
           )),
       // The weather the fight is already in is said once, on the way in, in the
       // same words a move that brought it on would use. Nothing else announces
@@ -1337,6 +1355,10 @@ export class BattleScene extends Phaser.Scene {
       ...(this.state.weather ? [weatherSetMessage(this.state.weather.id, false)] : []),
       ...this.noteOpening(openingAbilityEvents(this.state)).map((event) => eventToMessage(event, this.foeWord())),
     ], (index) => {
+      // The line after the challenge is the send-out: the trainer makes way.
+      if (index - takenUp.length === 1) {
+        this.trainerMakesWay();
+      }
       const line = openingSounds[index - takenUp.length];
       if (line?.sound) {
         audioManager.play(line.sound);
@@ -1621,6 +1643,52 @@ export class BattleScene extends Phaser.Scene {
         // plate is up (`TryShinyAnimation`).
         this.slideOntoSpot(sprite, spot.x, delay, () => this.sparkleIfShiny(ref, combatant.pokemon));
         delay += 180;
+      }
+    }
+  }
+
+  /**
+   * FireRed's opening against a trainer with a picture: the trainer slides in
+   * to where their Pokemon will stand and challenges, and their Pokemon and
+   * its plate are not on the field yet. `trainerMakesWay` sends them out.
+   */
+  private standTrainerOnField(id: TrainerFrontPicId): void {
+    const spot = trainerPicSpot();
+    const pic = this.add
+      .image(spot.offX, spot.y, trainerFrontPicTextureKey(id))
+      .setScale(spot.scale)
+      .setDepth(2);
+    this.trainerPic = pic;
+    this.slideOntoSpot(pic, spot.x, 0, () => undefined);
+    for (const ref of slotsOf(this.state, 'enemy')) {
+      const sprite = this.spriteFor(ref);
+      if (sprite) {
+        this.slides?.delete(sprite);
+        sprite.setVisible(false);
+      }
+      this.plateFor(ref)?.container.setVisible(false);
+    }
+  }
+
+  /**
+   * The trainer's send-out: their picture slides back off the field the way it
+   * came, and their Pokemon is on its spot, plate and all, as a trainer's next
+   * Pokemon arrives later in the fight.
+   */
+  private trainerMakesWay(): void {
+    const pic = this.trainerPic;
+    if (!pic) {
+      return;
+    }
+    this.trainerPic = undefined;
+    this.slides?.delete(pic);
+    this.slideOntoSpot(pic, trainerPicSpot().offX, 0, () => pic.destroy());
+    for (const ref of slotsOf(this.state, 'enemy')) {
+      const combatant = unitAt(this.state, ref);
+      this.standOnSpot(ref)?.setVisible(true);
+      this.plateFor(ref)?.container.setVisible(true);
+      if (combatant) {
+        this.sparkleIfShiny(ref, combatant.pokemon);
       }
     }
   }

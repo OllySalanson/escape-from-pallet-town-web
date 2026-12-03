@@ -4,11 +4,17 @@ import { battleCaps, withArticle } from './battleItems';
  * `names` is everybody the side is sending out, in slot order: one in a single
  * battle and two in a double, joined with "and" exactly as the tutorial's own
  * send-out line joins them.
+ *
+ * `trainerOnField` is a trainer whose picture stands on the field while they
+ * challenge (`TrainerBattle.frontPic`): their send-out is then something that
+ * happens on screen - the picture goes, the Pokemon comes - so it is said in a
+ * single battle too, as FireRed says it.
  */
 export function battleOpeningMessages(
   trainerName: string | undefined,
   playerNames: readonly string[],
   enemyNames: readonly string[],
+  trainerOnField = false,
 ): string[] {
   if (!trainerName) {
     // FireRed's sText_WildPkmnAppeared, which has no article.
@@ -19,8 +25,9 @@ export function battleOpeningMessages(
     // Only a double battle names what was sent out. A single battle's one foe
     // is named on the plate and in every line of the log that follows, and an
     // extra press before every trainer fight in the game is not worth saying it
-    // twice.
-    ...(enemyNames.length > 1 ? [`${trainerName} sent out ${listNames(enemyNames)}!`] : []),
+    // twice - unless the trainer stood there first, and the line is the moment
+    // they make way for it.
+    ...(enemyNames.length > 1 || trainerOnField ? [`${trainerName} sent out ${listNames(enemyNames)}!`] : []),
     sendOutLine(playerNames),
   ];
 }

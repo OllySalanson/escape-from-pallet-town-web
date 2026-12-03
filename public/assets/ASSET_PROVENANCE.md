@@ -1122,6 +1122,28 @@ raid (`src/game/world/bicycle.ts`), the captain's ask of 2026-10-12. The
 Bicycle's bag icon is not a cut: it is `icons/bicycle.png`, drawn here (see the
 pixel icons above).
 
+### `trainers/*.png` - the six hunters' battle pictures
+
+**RIPPED FROM A COMMERCIAL POKEMON GAME, accepted knowingly**, on the same
+ruling and from the same source as `player-bike.png` above: pret/pokefirered at
+commit `037335f`, read 2026-12-03. Six of FireRed's trainer front pictures under
+`graphics/trainers/front_pics/`, each coloured from its own palette in
+`graphics/trainers/palettes/` - the one the game loads for it
+(`gTrainerFrontPicPaletteTable`) - with index 0 left clear, and nothing else
+changed: every file is pret's 64x64 frame, unscaled and unmoved, as RGBA.
+`scripts/cut-frlg-trainer-pics.mjs` is the whole method. Nothing from pret is
+committed. They stand on the field while a hunter challenges, as FireRed's do
+(`src/game/pokemon/battle/trainerFrontPics.ts`).
+
+| File | pret picture |
+| --- | --- |
+| `trainers/blue.png` | `rival_early` |
+| `trainers/lorelei.png` | `elite_four_lorelei` |
+| `trainers/bruno.png` | `elite_four_bruno` |
+| `trainers/agatha.png` | `elite_four_agatha` |
+| `trainers/lance.png` | `elite_four_lance` |
+| `trainers/giovanni.png` | `leader_giovanni` |
+
 ### `wearables.png` - every piece THE HARBOUR BOUTIQUE sells
 
 **RIPPED FROM A COMMERCIAL POKEMON GAME, accepted knowingly**, on the same

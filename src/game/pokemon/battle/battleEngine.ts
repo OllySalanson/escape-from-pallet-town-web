@@ -51,6 +51,7 @@ import {
 } from './status';
 import { getTypeEffectiveness } from './typeChart';
 import { chooseTrainerMove, type TrainerAi, type TrainerMoveChoice } from './trainerAi';
+import type { TrainerFrontPicId } from './trainerFrontPics';
 import { WEATHER_MOVE_TURNS, WeatherId, weatherChipDamage } from './weather';
 import {
   applyStatBoost,
@@ -194,7 +195,12 @@ export interface TrainerBattle {
   readonly id: string;
   readonly name: string;
   readonly party: readonly Pokemon[];
-  readonly sprite?: string;
+  /**
+   * FireRed's picture of this trainer, stood on the field while they challenge
+   * and slid off as they send their first Pokemon out (`trainerFrontPics.ts`).
+   * Absent, the fight opens with their Pokemon already standing there.
+   */
+  readonly frontPic?: TrainerFrontPicId;
   readonly defeatText?: string;
   /** What they shout after a player who breaks away - only the hunter can be fled. */
   readonly getawayText?: string;

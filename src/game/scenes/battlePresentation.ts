@@ -669,6 +669,35 @@ export const combatantEntryX = (side: 'player' | 'enemy'): number => {
   return side === 'player' ? -margin - ENTRY_CLEARANCE : BASE_STAGE_WIDTH + margin + ENTRY_CLEARANCE;
 };
 
+/**
+ * The empty rows under a trainer's picture: FireRed gives every one the same
+ * coordinates (`gTrainerFrontPicCoords`, a full 64-row frame lifted by one), so
+ * a trainer's feet are on the frame's last row but one.
+ */
+const TRAINER_PIC_EMPTY_ROWS = 1;
+
+/**
+ * Where a trainer's picture stands while they challenge: where a single
+ * battle's foe stands, on its platform, at a foe's own size - FireRed draws its
+ * trainers at the size it draws its Pokemon - and centred on it, its feet on
+ * the platform's rim as a foe's are.
+ */
+export const trainerPicSpot = (): {
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+  /** Where it comes in from and goes back to: wholly off the widest screen, as a foe's entrance is. */
+  readonly offX: number;
+} => {
+  const spot = combatantSpot('enemy', 0, 1);
+  return {
+    x: spot.x,
+    y: spot.ground - (PIC_SIZE / 2 - TRAINER_PIC_EMPTY_ROWS) * spot.scale,
+    scale: spot.scale,
+    offX: combatantEntryX('enemy') - ENTRY_CLEARANCE + Math.ceil((PIC_SIZE / 2) * spot.scale),
+  };
+};
+
 /** More than half the widest Pokemon picture on the field (64 pixels at 1.1). */
 const ENTRY_CLEARANCE = 40;
 

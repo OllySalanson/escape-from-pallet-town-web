@@ -230,18 +230,21 @@ const cries = (species: readonly number[]): CrySound[] => species.map((id) => ({
  * which is the opening send-out the playtest found silent (playtest 28, S2).
  * The teaching fight's opening is the wild opening with two lines after it,
  * and anything the scene reads after these lines (the weather, an ability)
- * sounds nothing here.
+ * sounds nothing here. A trainer whose picture stands on the field
+ * (`trainerOnField`) names what it sends out in a single battle too, and its
+ * Pokemon cry there, as they come out, rather than under the picture.
  */
 export function openingLineSounds(
   trainerName: string | undefined,
   playerSpecies: readonly number[],
   enemySpecies: readonly number[],
+  trainerOnField = false,
 ): OpeningLineSound[] {
   if (!trainerName) {
     return [{ cries: cries(enemySpecies) }];
   }
   const goLine: OpeningLineSound = { sound: 'sendOut', cries: cries(playerSpecies) };
-  if (enemySpecies.length > 1) {
+  if (enemySpecies.length > 1 || trainerOnField) {
     return [{ cries: [] }, { sound: 'sendOut', cries: cries(enemySpecies) }, goLine];
   }
   return [{ cries: cries(enemySpecies) }, goLine];

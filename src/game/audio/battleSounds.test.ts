@@ -150,6 +150,17 @@ describe('openingLineSounds', () => {
     ]);
   });
 
+  it("cries a trainer's Pokemon as it is sent out when the trainer stood on the field first", () => {
+    const lines = battleOpeningMessages('BLUE', ['Charmander'], ['Eevee'], true);
+    const sounds = openingLineSounds('BLUE', [4], [133], true);
+    expect(sounds).toHaveLength(lines.length);
+    expect(sounds).toEqual([
+      { cries: [] },
+      { sound: 'sendOut', cries: [{ name: 'cry', species: 133 }] },
+      { sound: 'sendOut', cries: [{ name: 'cry', species: 4 }] },
+    ]);
+  });
+
   it('has a sound for every opening line, in a fight of either kind', () => {
     expect(openingLineSounds(undefined, [4], [16])).toHaveLength(battleOpeningMessages(undefined, ['A'], ['B']).length);
     expect(openingLineSounds('MAYA', [4], [16])).toHaveLength(battleOpeningMessages('MAYA', ['A'], ['B']).length);
