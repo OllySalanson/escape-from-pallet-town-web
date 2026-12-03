@@ -11,8 +11,8 @@ import { errandForItem, errandIt, errandThingSaid, errandWhereSaid, thingHandedO
 import { isDugExit, itemThatOpens } from '../world/extractionPoints';
 import { ITEMS } from '../items/items';
 import { createRunTrainerEncounters } from '../world/trainers';
-import { districtAt, districtsForMap } from '../world/districts';
-import { OMEN_ROOSTS, omenLine } from '../world/omens';
+import { districtAt } from '../world/districts';
+import { omenLine, omenRoost } from '../world/omens';
 import { CHEST_ITEM_ID, COAST_SHUT_LINE, MARLOW, TREASURE_GOAL, TREASURE_PLACE, TREASURE_SECRET_ID } from '../treasure/treasureMap';
 import { compassPoint } from '../world/raidCompass';
 import { ITEM_ICONS, WORLD_ICONS, itemIconName } from '../ui/icons';
@@ -652,12 +652,6 @@ function omenNotes(session: ActiveRunSession, context: ObjectiveGuideContext): F
       says: [omenLine(omen, bearing ? compassWord(bearing) : undefined)],
     },
   ];
-}
-
-/** The middle of the district a bird roosts in, on this map. */
-export function omenRoost(mapId: WorldMapId, speciesId: keyof typeof OMEN_ROOSTS): GridPosition | undefined {
-  const area = districtsForMap(mapId).find((district) => district.name === OMEN_ROOSTS[speciesId].district)?.areas[0];
-  return area ? { x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) } : undefined;
 }
 
 /**

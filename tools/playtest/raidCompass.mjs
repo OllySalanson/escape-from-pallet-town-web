@@ -43,7 +43,6 @@ try {
   const world = `${GAME}.scene.getScene('world')`;
   const describe = () => page.evaluate(`JSON.stringify(${GAME}.describe())`).then((text) => JSON.parse(text));
   const way = async () => { const w = (await describe())?.scene?.world; return w?.raid?.way ?? w?.state?.raid?.way ?? null; };
-  const said = () => page.evaluate(`${world}.dialogBox.visible ? String(${world}.dialogBox.textObject?.text ?? '').replace(/\\n/g, ' ') : null`);
   const readThrough = async () => {
     for (let guard = 0; guard < 40 && (await page.evaluate(`${world}.dialogBox.visible || Boolean(${world}.cutscene)`)); guard += 1) await press('Space');
     await wait(400);
@@ -70,19 +69,26 @@ try {
       await until(`${sceneIs('base')} && ${base}.ready`, 'the base again');
     }
   };
-  /** Every page Oak says on O, read through to the end. */
+  /** Everything on Oak's wireless on O: each key tuned to in turn, photographed, and what he says of it. */
   const radio = async (name) => {
+    // The pack out at once: a hunter is on the set only once one is on the map.
+    await page.evaluate(`(() => { const s = ${world}.runSession; s.plan = { ...s.plan, hunter: { ...s.plan.hunter, spawnDelayMs: 0 } }; s.stepsTaken = 99; })()`);
+    await wait(400);
     await press('KeyO');
-    await wait(800);
+    await wait(1500);
+    const tuned = () => page.evaluate(`${world}.describeForTest().wireless`);
+    const set = await tuned();
     const lines = [];
-    for (let guard = 0; guard < 12; guard += 1) {
-      await wait(2500);
-      const line = await said();
-      if (line === null) break;
-      lines.push(line);
-      await shot(`${name}-${lines.length}`);
-      await press('Space');
+    for (let key = 0; key < (set?.things.length ?? 0); key += 1) {
+      const now = await tuned();
+      lines.push(`${now.name}: ${now.says}`);
+      await wait(900);
+      await shot(`${name}-${lines.length}-${now.tuned.replace(/[^a-z0-9]+/gi, '-')}`);
+      await press('ArrowRight');
+      await wait(300);
     }
+    await press('KeyO');
+    await wait(400);
     return lines;
   };
   const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.benchRaids = 9; save.raidProgress.arenaIntroSeen = true;`;
@@ -122,7 +128,7 @@ try {
     await wait(200);
     const lines = await radio('job-radio');
     note(`radio: ${JSON.stringify(lines)}`);
-    check('the radio says the mast\'s report on the hunter', lines.some((line) => /radio mast hears .+ with \d+ Pokémon leading at Lv \d+/.test(line)), lines.join(' | '));
+    check('with the mast the wireless weighs the hunter\'s team against the player\'s', lines.some((line) => /^(A HUNTER|BLUE|LORELEI|BRUNO|AGATHA|LANCE): .*(best is Lv \d+\. Yours is Lv \d+\.|RUN!$)/.test(line)), lines.join(' | '));
     // The clock short: the compass turns to the way out, and spins as it does.
     await page.evaluate(`(() => { const m = ${world}.runSession.manager; m.tick(m.remainingMs() - 31_000); })()`);
     await step(3);
@@ -163,7 +169,7 @@ try {
     check('a raid with no job still points somewhere, in gold', contract === null && free?.out === false, JSON.stringify(free));
     const lines = await radio('nojob-radio');
     note(`radio: ${JSON.stringify(lines)}`);
-    check('without the mast the radio still says where the hunter is', lines.some((line) => /hunter|on your trail|closing in|lost you/i.test(line)), lines.join(' | '));
+    check('without the mast the wireless still says where the hunter is', lines.some((line) => /^(A HUNTER|BLUE|LORELEI|BRUNO|AGATHA|LANCE): .*(hunting you|seen you|RUN!|got away|hidden|gives you away)/i.test(line)), lines.join(' | '));
   }
 } finally {
   writeFileSync(`${out}/log.txt`, `${log.join('\n')}\n`);

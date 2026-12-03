@@ -143,13 +143,12 @@ const main = async () => {
   note(`GIOVANNI keeps ${s.world?.giovanni?.ground}, at ${JSON.stringify(s.world?.giovanni?.at)}, ${s.world?.giovanni?.steps} steps off, ${s.world?.giovanni?.mode}, at ${Math.round((s.world?.elapsedMs ?? 0) / 1000)}s`);
 
   // What Oak says about him on O.
-  await page.evaluate(`(() => { const box = ${world}.dialogBox; const show = box.showMessages.bind(box); window.__said = [];
-    box.showMessages = (texts, ...rest) => { window.__said.push(...texts); return show(texts, ...rest); }; })()`);
   await press('KeyO');
   await wait(300);
-  const radio = await page.evaluate(`window.__said.join(' | ')`);
-  note(`Oak's radio: ${radio || '(nothing open)'}`);
-  for (let i = 0; i < 8 && (await page.evaluate(`${world}.dialogBox.visible`)); i += 1) { await press('Space'); await wait(300); }
+  const asked = await page.evaluate(`(() => { const w = ${world}; return w.wireless && w.wireless.ask('hard-hunter') ? w.wireless.describe() : null; })()`);
+  note(`Oak's wireless: ${asked ? `${asked.name}: ${asked.says}` : '(he is not on it)'}`);
+  await press('KeyO');
+  await wait(300);
 
   // Walk at him by answering the scene's input with a route to where he stands, worked out again every few steps.
   await page.evaluate(`(() => { const w = ${world};

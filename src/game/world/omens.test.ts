@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_PENDING_RECOVERY_MS } from '../hub/recovery';
-import { omenRoost } from '../objectives/ObjectiveGuide';
 import { RAID_DURATION_MS } from '../run/raidClock';
 import { generateRunPlan, runInsertions } from '../run/runGeneration';
 import { createSeededRng } from '../run/rng';
@@ -17,6 +16,7 @@ import {
   OMEN_ROOSTS,
   OMEN_SHADOW_PIXELS,
   omenLine,
+  omenRoost,
   omenShadowAt,
 } from './omens';
 

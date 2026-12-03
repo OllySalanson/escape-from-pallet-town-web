@@ -182,10 +182,20 @@ playing one place's battles starts in that place.
 `raidCompass.mjs <test-mode build url> <out dir> [--port=N] [--only=first,job,nojob]`
 plays the raid compass (`world/raidCompass.ts`): a new save's first raid points it
 gold at the catch, a later raid with a job and the radio mast points it gold at the
-job and hears the hunter's team on O, the clock run down to thirty seconds turns it
-green to the way out with its spin photographed frame by frame, and a raid with the
-job turned down at the rim still points somewhere and hears where the hunter is
-without the mast (`docs/screens/raid-compass/`).
+job and has Oak weigh the hunter's team on his wireless (O, with the pack brought
+out first, since a hunter is on the set only once one is on the map), the clock run
+down to thirty seconds turns it green to the way out with its spin photographed
+frame by frame, and a raid with the job turned down at the rim still points
+somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
+
+`oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--live] [deploy options]`
+plays Oak's wireless (`ui/OakWireless.ts`, O in a raid): at each `--at` second of
+the raid it brings the set up, tunes to every key with the arrows and photographs
+each, and fails unless the arrows reach every key and wrap round, the raid clock
+stood still while it was up, a click on a key and on a pin tunes to it, a click off
+the set puts it away, it comes back up on what was asked last and O puts it away.
+Everything Oak said is written to `said.json`. `--live` is the same on a plain URL
+at real speed (`docs/screens/oak-wireless/`).
 
 `standRaid.mjs <test-mode build url> <storage.json> [--insertion=<id>] [--to=x,y] [--hour=H] [--level=N] [--team=..] [--pack=..]`
 is the same for any square of the vale: it deploys at the landing asked for
@@ -425,12 +435,6 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
-`fieldNotes.mjs <test-mode build url> <dir> [--raids=3] [--after=40] [--port=N] [--window=WxH] [--before]`
-deploys a save some raids in, lets `--after` seconds of raid pass, and opens
-Oak's field notes as a player does (O, then O again): it photographs the radio,
-the cards and the first cards under the cursor, and checks each card's own
-words are the only ones shown (`docs/screens/field-notes-cards/`).
-
 `freshPlayerBeats.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--before]`
 plays three authored beats on seeded saves, by key presses: the result screen's
 card home from a sealed dispatch with another dealt (it says "Another one");
@@ -546,7 +550,7 @@ Anything said as the player arrives is read through, as a player reads it: the
 first time a save comes home, BLUE reads out the raid the pit has just played
 back, and until 2 Dec 2026 the walk stood under his words pressing arrows, so
 `raid.mjs` failed on every new save with "never saw the oaks-lab". `inRoomTalk.mjs` plays all of that
-talk, and the radio, as a player meets it; `workshopBill.mjs` plays Brock's chalk
+talk, and Oak's wireless, as a player meets it; `workshopBill.mjs` plays Brock's chalk
 and Bill's shelves, by keys and by mouse; `billShelf.mjs <url> <dir> [--port=N]
 [--before]` presses twice, three frames apart, at both of Bill's shelves - his
 cottage's Potion and his whole list - and fails on anything bought by the double

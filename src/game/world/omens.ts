@@ -1,6 +1,7 @@
 import type { GridPosition } from '../movement/gridMovement';
 import type { SeededRng } from '../run/rng';
 import type { WorldMapId } from '../worldMap';
+import { districtsForMap } from './districts';
 
 /**
  * **Omens: one raid in three, a legend's shadow crosses the sky.**
@@ -123,4 +124,10 @@ export const OMEN_SHADOW_PIXELS = 64 * OMEN_SHADOW_SCALE;
 export function omenLine(omen: Omen, towards: string | undefined): string {
   const went = towards ? `heading ${towards}` : 'and came down close by';
   return `A great shadow crossed the vale, ${went}. That cry was ${omen.speciesId.toUpperCase()}. They say it roosts in ${OMEN_ROOSTS[omen.speciesId].roost}.`;
+}
+
+/** The middle of the district a bird roosts in, on this map. */
+export function omenRoost(mapId: WorldMapId, speciesId: keyof typeof OMEN_ROOSTS): GridPosition | undefined {
+  const area = districtsForMap(mapId).find((district) => district.name === OMEN_ROOSTS[speciesId].district)?.areas[0];
+  return area ? { x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) } : undefined;
 }

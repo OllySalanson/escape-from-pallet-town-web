@@ -1,6 +1,6 @@
 // Plays the rooms' talk as a player meets it: Oak on the mat and the cork board,
 // Joy's price and YES at her counter, BILL'S PC, the Day-Care's words in the
-// yard, and Professor Oak on the radio with the full list behind him.
+// yard, and Professor Oak's wireless in a raid.
 //
 //   node tools/playtest/inRoomTalk.mjs <url> <outDir> [--port=<cdp port>] [--window=WxH]
 //
@@ -238,23 +238,22 @@ try {
   await sleep(500);
   const clockBeforeRadio = await world('w.runSession.manager.snapshot().elapsedMs');
   await press('KeyO', 800);
-  for (let guard = 0; guard < 40 && !(await world('w.dialogBox.isCurrentMessageComplete')); guard += 1) await sleep(100);
-  const radio = await world('w.dialogBox.textObject.text');
-  console.log(`radio: ${radio}`);
-  expect('Oak comes on the radio with no screen', radio.startsWith('Oak here!') && !(await page.evaluate(sceneIs('objectives'))), radio);
-  await shot('30-radio');
+  const set = await world('w.describeForTest().wireless');
+  console.log(`wireless: ${JSON.stringify(set)}`);
+  expect("Oak's wireless comes up with no box and no screen", set !== null && set.things.includes('you') && !(await world('w.dialogBox.visible')), JSON.stringify(set));
   await sleep(1500);
+  await shot('30-wireless');
   const clockOnRadio = await world('w.runSession.manager.snapshot().elapsedMs');
-  expect('the radio is free of the clock', clockOnRadio - clockBeforeRadio < 1000, `${clockOnRadio - clockBeforeRadio}ms`);
+  expect('the wireless is free of the clock', clockOnRadio - clockBeforeRadio < 1000, `${clockOnRadio - clockBeforeRadio}ms`);
+  await press('ArrowRight', 500);
+  const next = await world('w.describeForTest().wireless');
+  expect('right tunes it to the next key', next !== null && next.tuned === set.things[(set.things.indexOf(set.tuned) + 1) % set.things.length], JSON.stringify(next));
+  await shot('31-next-key');
   await press('KeyO', 800);
-  await until(sceneIs('objectives'), 'the full list');
-  expect('O again is the full list, and he has gone', !(await world('w.dialogBox.visible')));
-  await shot('31-full-list');
-  await press('Escape', 600);
-  await until(`!${sceneIs('objectives')}`, 'the raid again');
+  expect('O again puts it away', (await world('w.describeForTest().wireless')) === null);
   await press('KeyO', 700);
   await press('Escape', 400);
-  expect('ESC hangs up', !(await world('w.dialogBox.visible')));
+  expect('ESC puts it away', (await world('w.describeForTest().wireless')) === null);
   console.log('all played');
 }
 catch (error) { console.error(error); process.exitCode = 1; }

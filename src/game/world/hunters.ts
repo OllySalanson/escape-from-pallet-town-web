@@ -81,6 +81,8 @@ export interface HunterRival {
   readonly personality: string;
   /** `ordinary` for the five who take turns; `hard` for `GIOVANNI` alone (see the header). */
   readonly temperament: HunterTemperament;
+  /** Whose their Pokémon are, as Oak says it on the wireless once the player has met them: 'Her best is Lv 9.' */
+  readonly possessive: 'His' | 'Her';
   /**
    * The species id of the first stage of the Pokemon they lead with. It
    * evolves with the level it is fielded at, like the rest of the team
@@ -166,6 +168,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     design: 'blue',
     personality: 'Your rival. Cocky, always one step ahead in his own head, never lets you forget it.',
     temperament: 'ordinary',
+    possessive: 'His',
     signature: 'eevee',
     // FireRed's own: his Rattata at Cerulean (the only hunter with one now)
     // and his Pidgey from Route 22, then the other birds and the Normal types a
@@ -192,6 +195,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     design: 'lorelei',
     personality: 'The ice queen of the Elite Four. Cool, poised, amused; freezes you out with a smile.',
     temperament: 'ordinary',
+    possessive: 'Her',
     signature: 'shellder',
     // The rest of her FireRed team's first stages - Slowpoke, Seel, Jynx and
     // Lapras - then the sea she keeps them in.
@@ -217,6 +221,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     design: 'bruno',
     personality: 'The fighter of the Elite Four. Loud, trains without rest, respects anyone who stands their ground.',
     temperament: 'ordinary',
+    possessive: 'His',
     signature: 'mankey',
     // A Poliwag for the Poliwrath he'd make of it, the Geodude a man who
     // trains in caves picks up, then his FireRed Hitmonchan, Onix and
@@ -248,6 +253,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     design: 'agatha',
     personality: "The oldest of the Elite Four. Cackling, cranky, calls you child, and has a lifelong grudge against Oak.",
     temperament: 'ordinary',
+    possessive: 'Her',
     signature: 'zubat',
     // Her FireRed Arbok's Ekans, then poison and ghosts: the Gastly late,
     // because a Ghost is no fight for a team whose Pokemon only Tackle.
@@ -273,6 +279,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     design: 'lance',
     personality: 'The dragon tamer who leads the Elite Four. Proud, grand, sure dragons are better than anything you own.',
     temperament: 'ordinary',
+    possessive: 'His',
     signature: 'ekans',
     // Dragons are rare, and neither of his can lead: a Dratini has only Wrap
     // and Leer below 15, and a Horsea's Bubble is a Charmander's lottery. So a
@@ -341,6 +348,7 @@ export const GIOVANNI: HunterRival = {
   design: 'giovanni',
   personality: 'The boss of TEAM ROCKET. Quiet, cold, all business; never raises his voice and never needs to.',
   temperament: 'hard',
+  possessive: 'His',
   signature: 'meowth',
   // His FireRed teams' first stages, Rocket Hideout to Viridian Gym, Rock
   // last. The Nidoran take their stone at FireRed's own first Nidoking and

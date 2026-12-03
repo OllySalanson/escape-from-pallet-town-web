@@ -53,7 +53,7 @@ import {
   getWalkAnimationKey,
   getWalkFrames,
 } from '../playerFrames';
-import type { CastCharacterDesignId, CharacterDesignId } from '../world/characterDesigns';
+import type { CharacterDesignId } from '../world/characterDesigns';
 import {
   getWorldCharacterAppearance,
   headMarkCoversSomebody,
@@ -227,8 +227,7 @@ import { paintFloat } from '../world/fishingFloat';
 import { rollShiny, shinyTexturesFor } from '../pokemon/shiny';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import { rollShimmerShiny } from '../world/shimmer';
-import { OMEN_SHADOW_SCALE, omenShadowAt } from '../world/omens';
-import { omenRoost } from '../objectives/ObjectiveGuide';
+import { OMEN_SHADOW_SCALE, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
 import {
@@ -309,8 +308,10 @@ import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/Worl
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { rideOnMap } from '../world/exitVehicles';
 import { ChoicePrompt } from '../ui/ChoicePrompt';
-import { RadioChip } from '../ui/RadioChip';
-import { buildObjectiveGuide, type NextGymHere, type StakeHere } from '../objectives/ObjectiveGuide';
+import { OakWireless } from '../ui/OakWireless';
+import type { NextGymHere } from '../objectives/ObjectiveGuide';
+import { buildWireless, wirelessOpensOn, type WirelessContext, type WirelessHunter, type WirelessThing } from '../objectives/oakWireless';
+import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type Rect } from '../ui/labelPlacement';
@@ -390,7 +391,7 @@ import { spaceHint } from '../ui/hintLine';
 import {
   PLACE_PLATE_MS,
   HUNTER_SHOUT_MS,
-  hunterRadioLines,
+  HUNTER_ALERT_DISTANCE,
   placePlateLine,
   weatherChipLine,
   friendChipLines,
@@ -568,7 +569,6 @@ import {
   isHunterEligibleForFirstContract,
   isHunterContactingPlayer,
   type HunterState,
-  hunterIntelFor,
 } from '../world/hunter';
 import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, type HunterRival } from '../world/hunters';
 import {
@@ -924,8 +924,6 @@ const SEARCH_MARK = 0x3f8f3a;
  * turns four lines of narration into a billboard across half the map.
  */
 const DIALOG_WIDTH = BASE_STAGE_WIDTH - 16;
-/** The key that opens the whole field guide instead of Oak's two lines. */
-const RADIO_CHIP_WORDS = `[${RAID_KEY_LETTERS.objectives}] FULL LIST`;
 const DIALOG_HEIGHT = 80;
 const DIALOG_MARGIN = 8;
 
@@ -1382,11 +1380,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private openingBriefingOpen = false;
   /**
-   * Professor Oak is on the radio (`callOak`). Free of the clock, as the screen
-   * it stands in for always was: asking what to do next has never cost a raid
-   * anything, and a chase is no time to start charging for it.
+   * Oak's wireless, while it is up (`callOak`, `ui/OakWireless.ts`). The world
+   * holds still under it and it is free of the clock, as asking Oak always was:
+   * asking what to do next has never cost a raid anything, and a chase is no
+   * time to start charging for it.
    */
-  private onRadio = false;
+  private wireless: OakWireless | undefined;
   /** O was pressed mid-step: he is called on the tile the step ends on. */
   private radioDue = false;
   /** THE MAP, while it is open over the raid: the world goes on under it (`openMap`). */
@@ -1397,7 +1396,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private revealDue: string | null = null;
   /** THE MAP while a place comes up on it, the world paused under it. */
   private revealScreen: MapScreen | null = null;
-  private radioChip: RadioChip | undefined;
   /** The pointer came down while a box was up: read as the key that moves it on. */
   private boxClicked = false;
   /**
@@ -1503,8 +1501,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private packShouter: PackHunter | null = null;
   /** The hunter that last gave up on the player, and when, so the radio can say so. */
   private packLost: { readonly hunter: PackHunter; readonly atMs: number } | null = null;
-  /** When the patch's keeper last heard a fight and set off to look (`HunterPack.heardFight`), so the radio can say so. */
-  private packHeard: { readonly atMs: number } | null = null;
   /** The "?" over each hunter of the pack looking about for the player where it lost them. */
   private packSearchMarks = new Map<string, Phaser.GameObjects.Graphics>();
   /** The dark red ring GIOVANNI stands in, so the one hard hunter is told from the five at a glance. */
@@ -1602,7 +1598,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hardHunterWarned = false;
     this.packShouter = null;
     this.packLost = null;
-    this.packHeard = null;
     this.packCameOutAtMs = Number.NEGATIVE_INFINITY;
     this.packWorldCache = null;
     this.spin = null;
@@ -1632,10 +1627,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The box itself is rebuilt at the bottom by create(), so the note that it was moved goes too.
     this.dialogRaised = false;
     this.openingBriefingOpen = false;
-    this.onRadio = false;
+    this.wireless = undefined;
     this.radioDue = false;
     // Destroyed with the scene.
-    this.radioChip = undefined;
     this.boxClicked = false;
     this.spentPresses = new SpentPresses();
     // Phaser destroyed the object with the last raid's scene, so this only has
@@ -1844,7 +1838,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createDialogBox();
     // A click moves a box on as the key does. A question's answers take their own.
     const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
-      this.boxClicked = this.dialogBox.visible && over.length === 0;
+      this.boxClicked = (this.dialogBox.visible || this.wireless !== undefined) && over.length === 0;
     };
     this.input.on?.('pointerdown', clicked);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
@@ -2760,6 +2754,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.mapScreen && this.keepMapOpen(deltaMs)) {
       return;
     }
+    // Oak's wireless has the keys while it is up, and the world waits under it.
+    // Anything the world raises of its own accord takes the set down first.
+    if (this.wireless) {
+      if (this.radioBusy() || this.pendingHubTransition) {
+        this.putWirelessAway();
+      } else {
+        this.workWireless(deltaMs);
+        return;
+      }
+    }
     if (this.pendingHubTransition) {
       this.handleDialogInput();
       return;
@@ -2798,12 +2802,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.dialogBox.visible) {
-      if (this.onRadio && this.keyPresses.justPressed(this.controls.back)) {
-        this.hangUp();
-        return;
-      }
       this.handleDialogInput();
-      this.settleRadio();
       return;
     }
 
@@ -7112,6 +7111,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       hint: this.momentLine || null,
       // THE MAP on M, while it is open: how many tiles it shows in colour, once drawn.
       chart: this.mapScreen ? { known: this.mapScreen.knownTiles } : null,
+      // Oak's wireless, while it is up: its keys, the one it is tuned to, and what he says of it.
+      wireless: this.wireless?.describe() ?? null,
       dialogue: this.dialogBox.visible
         ? {
             text: this.dialogBox.shownText.replace(/\s+/g, ' ').trim(),
@@ -7439,73 +7440,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * What Oak says of the hunter on the radio (`hunterRadioLines`): every fact
-   * the hunter chip under the clock used to carry - who, how near and which
-   * way, lost you or closing, the grass that still gives you away - and with
-   * the radio mast, the team it carries and when the next one lands. Said of
-   * whichever hunter is after the player, so a pack's or a hunter rival added
-   * later is reported with its own team (`hunterRival`). Nothing once the
-   * raid's hunter is beaten.
-   */
-  private hunterReport(): readonly string[] {
-    const session = this.runSession;
-    if (!session || this.hunterState.defeated) {
-      return [];
-    }
-    const manager = session.manager;
-    const snapshot = manager.snapshot();
-    const rival = this.hunterRival();
-    const hunter = this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position;
-    const bearing = hunter ? compassBearing(this.currentTile, wayTowards(this.currentMap, this.currentTile, hunter)) : null;
-    return hunterRadioLines({
-      who: rival.name,
-      shout: this.hunterShout(),
-      searching: this.hunterBlindMs() !== null,
-      searchRemainingMs: this.hunterBlindMs() ?? undefined,
-      distance: this.hunterStepsAway(),
-      direction: bearing ? `to the ${compassWord(bearing)}` : 'right here',
-      enraged: manager.isEnraged,
-      heardLeftMs: isTallGrassInMap(this.currentMap, this.currentTile) ? (this.hunterPackHere()?.trampledLeftMs(this.currentTile) ?? null) : null,
-      offTheScent: this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile),
-      ...(hasHunterIntel(session.workshopUpgrades) && session.plan?.hunter
-        ? {
-          intel: hunterIntelFor(
-            snapshot.elapsedMs,
-            snapshot.durationMs,
-            manager.isEnraged,
-            { ...session.plan.hunter, rivalId: rival.id },
-            this.party.pokemon,
-          ),
-        }
-        : {}),
-    });
-  }
-
-  /** What the radio says of the hunter for a moment after it arrives, hears a fight or gives up, or null (`HUNTER_SHOUT_MS`). */
-  private hunterShout(): 'arrived' | 'back' | 'lost' | 'heard' | null {
-    const pack = this.hunterPackHere();
-    const lost = this.packLost;
-    if (
-      pack &&
-      lost &&
-      this.time.now - lost.atMs < HUNTER_SHOUT_MS &&
-      !pack.lead(this.currentTile) &&
-      (!this.hunterArrived || this.hunterArrived.atMs < lost.atMs)
-    ) {
-      return 'lost';
-    }
-    const heard = this.packHeard;
-    if (pack && heard && this.time.now - heard.atMs < HUNTER_SHOUT_MS && (!this.hunterArrived || this.hunterArrived.atMs < heard.atMs)) {
-      return 'heard';
-    }
-    const arrived = this.hunterArrived;
-    if (!arrived || this.hunterState.defeated || this.time.now - arrived.atMs >= HUNTER_SHOUT_MS) {
-      return null;
-    }
-    return arrived.returning ? 'back' : 'arrived';
-  }
-
-  /**
    * What is left of the window a fled hunter stays blind for, or null when no
    * hunter is in it. On a raid alone it is the nearest hunter of the pack that
    * was fled from, and only while no other is after the player.
@@ -7561,27 +7495,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       .map((hunter) => ({ hunter, distance: Math.abs(hunter.position.x - here.x) + Math.abs(hunter.position.y - here.y) }))
       .sort((a, b) => a.distance - b.distance)[0];
     return hard ?? null;
-  }
-
-  /** GIOVANNI for Oak's radio, while he keeps a patch here and is not beaten (`ObjectiveGuideContext.hardHunter`). */
-  private hardHunterForGuide(): { hardHunter?: { name: string; position: GridPosition; design: CastCharacterDesignId } } {
-    const hard = this.hardHunterHere();
-    const rival = hard ? hunterRival(hard.hunter.rivalId) : undefined;
-    return hard && rival ? { hardHunter: { name: rival.name, position: { ...hard.hunter.position }, design: rival.design } } : {};
-  }
-
-  /**
-   * Who the hunter Oak reports on is, for the field notes' picture of them
-   * (`ObjectiveGuideContext.hunterWho`), and where they stand once they are
-   * anywhere near. Nothing once the raid's hunter is beaten.
-   */
-  private hunterWhoForGuide(): { hunterWho?: { name: string; design: CastCharacterDesignId; position?: GridPosition } } {
-    if (!this.runSession || this.hunterState.defeated) {
-      return {};
-    }
-    const rival = this.hunterRival();
-    const at = this.hunterStepsAway() === null ? null : (this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position);
-    return { hunterWho: { name: rival.name, design: rival.design, ...(at ? { position: { ...at } } : {}) } };
   }
 
   /**
@@ -8955,22 +8868,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * O in a raid: Professor Oak on the radio, two lines in the dialogue box and
-   * no screen (`buildObjectiveGuide`'s `radio`). Pressed while he is talking, or
-   * while something else is being read, it is the whole field guide instead.
+   * O in a raid: Oak's wireless comes up (`callOak`), and O again puts it
+   * away. Pressed while something else is being read it does nothing: the box
+   * on screen is what is being answered.
    */
   private answerRadioKey(): void {
-    // The screen is already going dark for a fight or a door: nothing to open over it.
-    if (this.isWarping) {
-      return;
-    }
-    if (this.onRadio) {
+    if (this.wireless) {
       this.hangUp();
-      this.openObjectives();
       return;
     }
+    // The screen is already going dark for a fight or a door, or a box is up: nothing to open over it.
     if (this.radioBusy()) {
-      this.openObjectives();
       return;
     }
     if (this.targetTile) {
@@ -8995,44 +8903,208 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
+  /**
+   * Calls Professor Oak: his wireless comes up over the bottom of the raid
+   * with a key for each thing out here, tuned to what the compass is after -
+   * or to the way home, while the compass is on that (`objectives/oakWireless.ts`).
+   */
   private callOak(): void {
-    if (
-      !this.runSession ||
-      this.runSession.manager.phase !== RunPhase.InRun ||
-      this.pendingHubTransition ||
-      this.radioBusy()
-    ) {
+    const session = this.runSession;
+    if (!session || session.manager.phase !== RunPhase.InRun || this.pendingHubTransition || this.wireless || this.radioBusy()) {
       return;
     }
-    const guide = buildObjectiveGuide(this.runSession, {
-      currentMapId: this.currentMap.id,
+    const context = this.wirelessContext(session);
+    const things = buildWireless(session, context);
+    const asked = session.oak?.asked;
+    audioManager.play('menuOpen');
+    this.showIdlePose();
+    this.wireless = new OakWireless(this, {
+      things,
+      // The first call opens on what the compass is after; a later one on what was asked last, while it is still out here.
+      opensOn: !context.compassOut && asked !== undefined && things.some((thing) => thing.id === asked) ? asked : wirelessOpensOn(things, context),
+      mast: context.mast,
+      sweep: (session.oak?.calls ?? 0) === 0,
+      // The player as they are dressed, facing the screen.
+      player: { key: this.walkingTexture(), frame: getIdleFrame('down'), headY: CHARACTER_HEAD_PIXEL_Y },
+      onAsk: (thing) => this.askedOak(thing),
+    });
+    session.oak = { calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
+  }
+
+  /** A key, a pin or an arrow tuned the set to another thing: a click, and a hunter close by is heard. */
+  private askedOak(thing: WirelessThing): void {
+    audioManager.play(thing.hot ? 'hunterNear' : 'select');
+    if (this.runSession?.oak) {
+      this.runSession.oak = { ...this.runSession.oak, asked: thing.id };
+    }
+  }
+
+  /** The set's keys: left and right tune it, and OK or BACK puts it away. A click off the set puts it away too. */
+  private workWireless(deltaMs: number): void {
+    const set = this.wireless;
+    if (!set) {
+      return;
+    }
+    set.advance(deltaMs);
+    const clickedAway = this.boxClicked;
+    this.boxClicked = false;
+    if (
+      this.keyPresses.justPressed(this.controls.left) ||
+      this.keyPresses.justPressed(this.controls.a) ||
+      this.keyPresses.justPressed(this.controls.up) ||
+      this.keyPresses.justPressed(this.controls.w)
+    ) {
+      set.step(-1);
+      return;
+    }
+    if (
+      this.keyPresses.justPressed(this.controls.right) ||
+      this.keyPresses.justPressed(this.controls.d) ||
+      this.keyPresses.justPressed(this.controls.down) ||
+      this.keyPresses.justPressed(this.controls.s)
+    ) {
+      set.step(1);
+      return;
+    }
+    if (clickedAway || this.keyPresses.justPressed(this.controls.back) || this.isInteractionPressed()) {
+      this.hangUp();
+    }
+  }
+
+  /** Everything Oak's wireless is told about the raid as it stands (`objectives/oakWireless.ts` says what he makes of it). */
+  private wirelessContext(session: ActiveRunSession): WirelessContext {
+    const map = this.currentMap;
+    const progress = new SaveManager().load()?.raidProgress;
+    // A place is named once the player has stood in it, or a local has filled it in on THE MAP.
+    const named = new Set<string>();
+    for (const index of [...knownOnChart(map.id, map.width, progress), ...(session.trodden ?? [])]) {
+      const name = districtAt(map.id, { x: index % map.width, y: Math.floor(index / map.width) })?.name;
+      if (name) {
+        named.add(name);
+      }
+    }
+    const way = this.raidWay();
+    const snapshot = session.manager.snapshot();
+    const standing = (this.party?.pokemon ?? []).filter((pokemon) => !pokemon.isFainted);
+    const yours = standing.length === 0 ? undefined : Math.max(...standing.map((pokemon) => pokemon.level));
+    const gym = this.nextGymHere();
+    const leader = gym ? nextGym([...(session.plan?.defeatedBosses ?? []), ...this.bossesBeatenThisRaid()]) : undefined;
+    const hard = this.hardHunterHere();
+    const hardRival = hard ? hunterRival(hard.hunter.rivalId) : undefined;
+    // Written as the catch begins (`recordHunterMet`), so one who caught the player this raid is met already.
+    const met = (rivalId: string): boolean => progress?.huntersMet?.includes(rivalId) === true;
+    const first = this.firstCatchFigure();
+    const firstAt = first && this.entityHeldTiles(first)[0];
+    const hunter = this.hunterForWireless(session, yours, met);
+    return {
+      currentMapId: map.id,
       currentPosition: this.currentTile,
-      towards: (target: GridPosition) => wayTowards(this.currentMap, this.currentTile, target),
-      favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
+      // Headings across a door point at the door (`areaRoutes.ts`).
+      towards: (target: GridPosition) => wayTowards(map, this.currentTile, target),
+      stepsTo: walkingStepsFrom(this.currentTile, this.collisionData, playerLinks(map)),
+      place: (tile: GridPosition) => {
+        const place = placeAt(map.id, tile);
+        return place ? { ...(named.has(place.name) ? { name: place.name } : {}), ...(place.look ? { look: place.look } : {}) } : undefined;
+      },
       activatedPoiIds: new Set(this.activatedPoiIds),
+      favoursInHand: favoursInHand(progress),
       carried: (itemId: string) => this.bag.count(itemId),
       ...this.nearestOpenExitHere(),
-      stepsTo: walkingStepsFrom(this.currentTile, this.collisionData, playerLinks(this.currentMap)),
-      defeatedTrainerIds: new Set(this.defeatedTrainerIds),
-      nextStop: (stops) => nearestByWalk(this.currentMap, this.currentTile, stops),
-      nextGym: this.nextGymHere(),
-      ...this.hardHunterForGuide(),
-      ...this.arrowForGuide(),
-      hunter: this.hunterReport(),
-      mast: hasHunterIntel(this.runSession.workshopUpgrades),
-    });
-    audioManager.play('menuOpen');
-    this.player.stop();
-    this.player.setFrame(this.playerIdleFrame(this.facing));
-    this.onRadio = true;
-    this.seatDialog([this.currentTile]);
-    this.dialogBox.showMessages([...guide.radio]);
-    this.radioChip = new RadioChip(
-      this,
-      RADIO_CHIP_WORDS,
-      { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
-      () => this.answerRadioKey(),
-    );
+      ride: (exit: GridPosition) => rideOnMap(map, exit).vehicle,
+      nextStop: (stops) => nearestByWalk(map, this.currentTile, stops),
+      ...(gym && leader
+        ? {
+            nextGym: {
+              building: gym.building,
+              ...(gym.design ? { design: gym.design } : {}),
+              inside: gym.inside,
+              met: progress?.gymsMet?.includes(leader.bossId) === true,
+              possessive: leader.possessive,
+              ...(gym.levels ? { levels: gym.levels } : {}),
+            },
+          }
+        : {}),
+      ...(hard && hardRival
+        ? {
+            hardHunter: {
+              name: hardRival.name,
+              position: { ...hard.hunter.position },
+              design: hardRival.design,
+              possessive: hardRival.possessive,
+              met: met(hardRival.id),
+            },
+          }
+        : {}),
+      ...(way.stake ? { stake: { words: prizeWords(way.stake), position: way.stake.position, money: isCurrency(way.stake.itemId) } } : {}),
+      ...(first && firstAt ? { firstCatch: { name: getSpeciesById(FIRST_CATCH_SPECIES)?.name ?? FIRST_CATCH_SPECIES, position: firstAt } } : {}),
+      compassOut: way.mark?.out === true,
+      ...(way.gym ? { gymLeads: true } : {}),
+      ...(hunter ? { hunter } : {}),
+      mast: hasHunterIntel(session.workshopUpgrades),
+      you: {
+        remainingMs: session.manager.remainingMs(),
+        enraged: session.manager.isEnraged,
+        packEmpty: snapshot.foundItems.length === 0 && snapshot.caughtPokemon.length === 0,
+        packFull: !this.bag.wouldTakeFind('potion'),
+        hurt: standing.length > 0 && standing.every((pokemon) => pokemon.currentHp * 2 < pokemon.maxHp),
+      },
+    };
+  }
+
+  /**
+   * Whoever is after the player, for the wireless: where they are, how near,
+   * and the team they would field against the party as it stands. With nobody
+   * on the trail and nobody just shaken off it is the nearest hunter out on
+   * the map, who has not seen the player. Nothing while none is out, and
+   * nothing once the raid's hunter is beaten.
+   */
+  private hunterForWireless(session: ActiveRunSession, yours: number | undefined, met: (rivalId: string) => boolean): WirelessHunter | undefined {
+    if (this.hunterState.defeated) {
+      return undefined;
+    }
+    const distance = this.hunterStepsAway();
+    const lostForMs = this.hunterBlindMs();
+    const offTheScent = this.playerIsHidden() && isHunterOffTheScent(this.hunterState, this.currentTile);
+    const here = this.currentTile;
+    const idle = distance === null && lostForMs === null && !offTheScent;
+    // GIOVANNI has a key of his own.
+    const prowler = idle
+      ? this.hunterPackHere()
+          ?.hunters.filter((each) => isAbroad(each) && !isHardHunter(each.rivalId))
+          .sort(
+            (one, other) =>
+              Math.abs(one.position.x - here.x) + Math.abs(one.position.y - here.y) - Math.abs(other.position.x - here.x) - Math.abs(other.position.y - here.y),
+          )[0]
+      : undefined;
+    if (idle && !prowler) {
+      return undefined;
+    }
+    const rival = prowler ? hunterRival(prowler.rivalId) : this.hunterRival();
+    const at = prowler ? prowler.position : distance === null ? null : (this.hunterPackHere()?.lead(this.currentTile)?.position ?? this.hunterState.position);
+    const team = session.plan?.hunter
+      ? createHunterTrainer(
+          session.manager.snapshot().elapsedMs,
+          session.manager.isEnraged,
+          { ...session.plan.hunter, rivalId: rival.id },
+          this.hunterFaces(),
+        ).party
+      : [];
+    return {
+      name: rival.name,
+      design: rival.design,
+      possessive: rival.possessive,
+      met: met(rival.id),
+      ...(at ? { position: { ...at } } : {}),
+      distance,
+      ...(prowler ? { prowling: true } : {}),
+      alertDistance: HUNTER_ALERT_DISTANCE,
+      ...(lostForMs === null ? {} : { lostForMs }),
+      ...(offTheScent ? { offTheScent: true } : {}),
+      ...(session.manager.isEnraged ? { enraged: true } : {}),
+      grassTellsMs: isTallGrassInMap(this.currentMap, this.currentTile) ? (this.hunterPackHere()?.trampledLeftMs(this.currentTile) ?? null) : null,
+      ...(team.length > 0 ? { team: { species: team.map((pokemon) => pokemon.base.id), level: Math.max(...team.map((pokemon) => pokemon.level)) } } : {}),
+      ...(yours === undefined ? {} : { yours }),
+    };
   }
 
   /**
@@ -9376,63 +9448,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return field;
   }
 
-  /** Takes the chip down once his lines have been read. */
-  private settleRadio(): void {
-    if (this.onRadio && !this.dialogBox.visible) {
-      this.onRadio = false;
-      this.radioChip?.destroy();
-      this.radioChip = undefined;
-    }
-  }
-
-  /** What the compass is after, for Oak to lead with the same thing (`ObjectiveGuideContext.stake`, `gymLeads`). */
-  private arrowForGuide(): { readonly stake?: StakeHere; readonly gymLeads?: true } {
-    const way = this.raidWay();
-    if (way.gym) {
-      return { gymLeads: true };
-    }
-    return way.stake
-      ? { stake: { words: prizeWords(way.stake), position: way.stake.position } }
-      : {};
-  }
-
-  /** ESC, or on to the whole list: his lines go at once. */
+  /** O, OK, BACK or a click off the set: it goes at once, and the walk picks up where it stopped. */
   private hangUp(): void {
+    this.putWirelessAway();
     this.spentPresses.spendHeld(this.directionKeys);
-    this.dialogBox.dismiss();
-    this.seatDialog([]);
-    this.settleRadio();
     audioManager.play('menuClose');
   }
 
-  private openObjectives(): void {
-    if (!this.runSession || this.runSession.manager.phase !== RunPhase.InRun || this.pendingHubTransition) {
-      return;
-    }
-
-    audioManager.play('menuOpen');
-    this.scene.pause();
-    this.scene.launch('objectives', {
-      runSession: this.runSession,
-      currentMapId: this.currentMap.id,
-      currentPosition: this.currentTile,
-      // Headings across a door point at the door (`areaRoutes.ts`).
-      towards: (target: GridPosition) => wayTowards(this.currentMap, this.currentTile, target),
-      favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
-      activatedPoiIds: [...this.activatedPoiIds],
-      carried: (itemId: string) => this.bag.count(itemId),
-      ...this.nearestOpenExitHere(),
-      stepsTo: walkingStepsFrom(this.currentTile, this.collisionData, playerLinks(this.currentMap)),
-      defeatedTrainerIds: [...this.defeatedTrainerIds],
-      nextStop: <Stop extends { readonly position: GridPosition }>(stops: readonly Stop[]) => nearestByWalk(this.currentMap, this.currentTile, stops),
-      nextGym: this.nextGymHere(),
-      ...this.hardHunterForGuide(),
-      ...this.arrowForGuide(),
-      hunter: this.hunterReport(),
-      ...this.hunterWhoForGuide(),
-      mast: hasHunterIntel(this.runSession.workshopUpgrades),
-      pausedWorld: true,
-    });
+  /** Takes the set down, however it came to go. */
+  private putWirelessAway(): void {
+    this.wireless?.destroy();
+    this.wireless = undefined;
   }
 
   /**
@@ -12217,7 +12243,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.pendingTrainerBattle ||
       this.pendingWildBattle ||
       this.openingBriefingOpen ||
-      this.onRadio ||
+      this.wireless !== undefined ||
       cutsceneRunning ||
       this.runSession.race?.phase === 'countdown'
         ? 0
@@ -13601,9 +13627,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     if (event.kind === 'heard') {
-      // It heard the fight and is on its way: the radio says who, and the edges warn.
+      // It heard the fight and is on its way: the wireless says who, and the edges warn.
       this.packShouter = event.hunter;
-      this.packHeard = { atMs: this.time.now };
       audioManager.play('hunterNear');
       return;
     }
@@ -13712,6 +13737,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.packShouter = hunter;
     const session = this.runSession!;
     const rival = hunterRival(hunter.rivalId);
+    // Met as the catch begins, won or lost: from then on Oak's wireless knows their name and face.
+    new SaveManager().recordHunterMet(rival.id);
     this.hunterState = {
       spawned: true,
       defeated: false,
@@ -13868,6 +13895,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Whichever way the two of them met, the hunter has the player: a search
     // window left running would have it blind to someone it is already holding.
     this.hunterState = { ...this.hunterState, searchRemainingMs: 0 };
+    new SaveManager().recordHunterMet(this.hunterRival().id);
     this.pendingTrainerBattle = {
       // Matched to the party that can fight *now*: one Pokemon for each of
       // theirs still standing, so a raid that lost two on the way meets one.

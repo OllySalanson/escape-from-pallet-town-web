@@ -139,7 +139,7 @@ out.
 From your fifth raid there's one more, and he doesn't do "a few levels below". **Giovanni**, the
 boss of Team Rocket, keeps a district next to wherever you land, and his Pokémon stand above yours.
 He's the one hunter worth going round: he stands in a ring of Rocket red, a low growl plays when
-he gets close, and Oak's radio (O) tells you which way he is. Beat him and his briefcase is yours.
+he gets close, and Oak's wireless (O) shows you which way he is. Beat him and his briefcase is yours.
 
 <p align="center">
   <img src="docs/readme/hunter.png" width="800" alt="The hunters come out, in Millbrook: the screen's edges flush red, the clock and its compass are all there is in the corner, and you keep walking past the allotments.">
@@ -411,7 +411,7 @@ sightseeing.
 | <kbd>B</kbd> | Open the pack | Your things: everything in storage, the next raid's pack, and a disc or stone to use |
 | <kbd>P</kbd> | Open the party | Your team: pick who goes on the next raid from everyone in your chest |
 | <kbd>X</kbd> | Nothing: the Pokédex stays at home | The Pokédex: all 151, and a page for every one you've met |
-| <kbd>O</kbd> | Professor Oak on the radio: where the job is and who's hunting you (with a radio mast, what they're carrying too); again for the whole field guide | Every favour you have been asked, on one screen |
+| <kbd>O</kbd> | Professor Oak's wireless: a dial with a pin for the job, the way home, the gym and whoever's hunting you. Left and right tune between them, and Oak says a line about each (with a radio mast, you see the hunter's team too) | Every favour you have been asked, on one screen |
 | <kbd>L</kbd> (hold) | Look: every caption on screen speaks | Look |
 | <kbd>T</kbd> | Raiding with a friend: pick a quick phrase to say | Pick a quick phrase to say |
 | <kbd>M</kbd> | The map, close round you: everywhere you've stood is in colour, the rest is fog. <kbd>Z</kbd> for the whole vale, the arrows to look about. The raid clock keeps ticking while you look | The whole vale, to plan the next raid on |

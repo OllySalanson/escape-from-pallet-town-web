@@ -580,7 +580,7 @@ try {
   // laid), `shimmer` and `shimmer:in` (beside this raid's shimmering grass, and
   // into it; `shimmer:shiny` forces its shiny roll first, for a picture), `omen`
   // (stands until this raid's omen is half way across the screen), `radio` (the
-  // guide key twice: Oak on the radio, then the whole field guide) and `shot:name`
+  // O key: Oak's wireless, every key on it read out) and `shot:name`
   // (a picture, with --shot). It is how the Lost Garden is
   // walked: in behind the falls, the Falls Cave's boulders onto their switches,
   // out under the garden's cliff, the Miracle Seed, and the Gardener's Gate.
@@ -757,23 +757,27 @@ try {
         await page.screenshot(option('shot').replace(/\.png$/, `-${parts[0]}.png`));
       }
     } else if (kind === 'radio') {
-      // `radio`: the guide key, once for Professor Oak on the radio and again
-      // while he is talking for the whole field guide, each photographed with
-      // --shot (`-radio.png`, `-guide.png`) and noted, then back to the raid.
-      // Nothing else being read, or the key is the whole guide at once.
+      // `radio`: the O key, which brings Oak's wireless up: every key on it
+      // is tuned to in turn and what he says of each noted, the first
+      // photographed with --shot (`-radio.png`), then O again and back to the
+      // raid. Nothing else being read, or the key does nothing.
       for (let line = 0; line < 12 && (await state()).world?.dialog; line += 1) {
         await press('Space');
         await wait(300);
       }
       await press('KeyO');
       await wait(2200);
-      note(`radio: ${JSON.stringify(await page.evaluate(`${GAME}.scene.getScene('world').dialogBox?.textObject?.text ?? null`))}`);
+      const tuned = () => page.evaluate(`${GAME}.scene.getScene('world').describeForTest().wireless`);
+      const set = await tuned();
       if (option('shot')) await page.screenshot(option('shot').replace(/\.png$/, '-radio.png'));
+      for (let key = 0; key < (set?.things.length ?? 0); key += 1) {
+        const now = await tuned();
+        note(`radio: ${now.name}: ${now.says}`);
+        await press('ArrowRight');
+        await wait(300);
+      }
+      if (!set) note('radio: nothing came up');
       await press('KeyO');
-      await wait(900);
-      note(`guide: ${JSON.stringify(await page.evaluate(`[...document.querySelectorAll('.objectives-menu .px-row .px-wrap')].slice(0, 4).map((row) => row.textContent)`))}`);
-      if (option('shot')) await page.screenshot(option('shot').replace(/\.png$/, '-guide.png'));
-      await press('Escape');
       await wait(600);
     } else {
       throw new Error(`no such step as ${kind}`);
