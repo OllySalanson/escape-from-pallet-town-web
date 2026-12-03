@@ -6,11 +6,13 @@
 // (`world/mapText.ts`) instead of the usual set; any other value is the
 // glyphs themselves.
 //
-// `ui/pixelText.ts` turns Orange Kid into a bitmap font at run time, and a
-// change to how it cuts a glyph (`inkMask`, the threshold, the nudges) changes
-// letters nobody was looking at. So a change there is judged glyph by glyph:
-// write a sheet before, make the change, write one after with `--against`, and
-// read every glyph it lists. Each is drawn at the two sizes the game sets text
+// `ui/pixelText.ts` turns Orange Kid into a bitmap font, and a change to how it
+// cuts a glyph (`inkMask`, the threshold, the nudges) changes letters nobody was
+// looking at. So a change there is judged glyph by glyph: write a sheet before,
+// make the change, cut the shipped glyphs again (`tools/pixelText/bakeGlyphs.mjs`
+// - the sheet draws what the game draws, and that is the shipped file wherever
+// it holds the glyph), write one after with `--against`, and read every glyph it
+// lists. Each is drawn at the two sizes the game sets text
 // in (`screenType.ts`: 12px and 14px), filled and with the three-pixel outline
 // the battle banners wear (`#` ink, `o` outline, `.` paper). Against the face's
 // true shapes, render the same letters large in any browser.
@@ -54,6 +56,9 @@ try {
           context.fillStyle = '#000000';
           context.strokeStyle = '#ff0000';
           context.lineWidth = 3;
+          // As Phaser strokes a Text, which is what the shipped outlines were cut for.
+          context.lineJoin = 'round';
+          context.lineCap = 'round';
           if (pass === 'outline') context.strokeText(char, 5, size + 5);
           context.fillText(char, 5, size + 5);
           const data = context.getImageData(0, 0, canvas.width, canvas.height).data;

@@ -25,7 +25,14 @@
  * the face does not survive being made one-bit, so nothing is set smaller.
  *
  * The arithmetic is kept apart from the canvas so it is testable without one.
+ *
+ * The cut is made from the coverage this browser's own text rasteriser hands
+ * over, and that differs from one system to the next - so the game ships the
+ * cut the desktop makes (`bakedGlyphs.ts`) and a browser cuts a glyph itself
+ * only where the shipped file has none.
  */
+
+import { bakedGlyph, type BakedGlyph, type BakedPass } from './bakedGlyphs';
 
 /** A stem of the game's face, as a fraction of the em: 78 units of 1000. */
 const ORANGE_KID_STEM_EM = 0.078;
@@ -250,7 +257,7 @@ export function fontSizeOf(font: string): number | null {
   return match ? Number(match[1]) : null;
 }
 
-type Pass = 'fill' | 'stroke';
+type Pass = BakedPass;
 
 interface GlyphMetrics {
   /** Sub-pixel nudge that lands the ink on a column. */
@@ -495,7 +502,16 @@ function baselineNudge(context: CanvasRenderingContext2D, threshold: number): nu
   return nudge;
 }
 
+/**
+ * How a glyph is set: the shipped cut where `bakedGlyphs.ts` has one, so every
+ * browser sets a line alike, else the cut made here.
+ */
 function metricsFor(context: CanvasRenderingContext2D, char: string, threshold: number): GlyphMetrics {
+  return bakedGlyph(context.font, char, 'fill', 0) ?? cutMetrics(context, char, threshold);
+}
+
+/** How a glyph is set when this browser cuts it itself. */
+function cutMetrics(context: CanvasRenderingContext2D, char: string, threshold: number): GlyphMetrics {
   const key = `${context.font}|${char}`;
   const cached = metricsCache.get(key);
   if (cached) {
@@ -567,15 +583,90 @@ function bitmapFor(
     // A gradient or a pattern has no value to cache by; the callers never send one here.
     return null;
   }
-  const key = `${context.font}|${char}|${pass}|${paint}|${pass === 'stroke' ? context.lineWidth : 0}`;
+  const lineWidth = pass === 'stroke' ? context.lineWidth : 0;
+  const key = `${context.font}|${char}|${pass}|${paint}|${lineWidth}`;
   if (bitmapCache.has(key)) {
     return bitmapCache.get(key) ?? null;
+  }
+  // The shipped outlines were cut with Phaser's round joins; any other is cut here.
+  const baked = pass === 'fill' || context.lineJoin === 'round' ? bakedGlyph(context.font, char, pass, lineWidth) : undefined;
+  if (baked) {
+    const shipped = paintBaked(baked, paint);
+    bitmapCache.set(key, shipped);
+    return shipped;
   }
   const { bitmap } = rasterise(context, char, pass, metrics.dx, metrics.dy, threshold);
   if (isFontReady(context.font)) {
     bitmapCache.set(key, bitmap);
   }
   return bitmap;
+}
+
+/** A shipped glyph's mask in one colour, or null for a glyph with no ink. */
+function paintBaked(glyph: BakedGlyph, paint: string): GlyphBitmap | null {
+  if (glyph.width === 0 || glyph.height === 0) {
+    return null;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = glyph.width;
+  canvas.height = glyph.height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    return null;
+  }
+  const image = context.createImageData(glyph.width, glyph.height);
+  for (let at = 0; at < glyph.mask.length; at += 1) {
+    image.data[at * 4 + 3] = glyph.mask[at] ? 255 : 0;
+  }
+  context.putImageData(image, 0, 0);
+  context.globalCompositeOperation = 'source-in';
+  context.fillStyle = paint;
+  context.fillRect(0, 0, glyph.width, glyph.height);
+  return { canvas, left: glyph.left, top: glyph.top };
+}
+
+/**
+ * One glyph cut by this browser, never the shipped one, cropped to its ink:
+ * what `tools/pixelText/bakeGlyphs.mjs` writes into the shipped file. The
+ * outline is cut as Phaser strokes it, with round joins.
+ */
+export function cutGlyphOnThisHost(font: string, char: string, pass: Pass, lineWidth: number): BakedGlyph {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) {
+    throw new Error('A 2D canvas context is required to cut a glyph.');
+  }
+  context.font = font;
+  context.textBaseline = 'alphabetic';
+  context.fillStyle = MASK_INK;
+  context.strokeStyle = MASK_INK;
+  context.lineWidth = lineWidth;
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  const threshold = inkThreshold(fontSizeOf(font) ?? 0);
+  const metrics = cutMetrics(context, char, threshold);
+  const { bitmap } = rasterise(context, char, pass, metrics.dx, metrics.dy, threshold);
+  const setting = { inkLeft: metrics.inkLeft, advance: metrics.advance, dx: metrics.dx, dy: metrics.dy };
+  if (!bitmap) {
+    return { width: 0, height: 0, left: 0, top: 0, ...setting, mask: new Uint8Array(0) };
+  }
+  const { width, height } = bitmap.canvas;
+  const alpha = bitmap.canvas.getContext('2d')!.getImageData(0, 0, width, height).data;
+  let [top, bottom, left, right] = [height, -1, width, -1];
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (alpha[(y * width + x) * 4 + 3]) {
+        [top, bottom, left, right] = [Math.min(top, y), Math.max(bottom, y), Math.min(left, x), Math.max(right, x)];
+      }
+    }
+  }
+  const cropped = { width: right - left + 1, height: bottom - top + 1 };
+  const mask = new Uint8Array(cropped.width * cropped.height);
+  for (let y = 0; y < cropped.height; y += 1) {
+    for (let x = 0; x < cropped.width; x += 1) {
+      mask[y * cropped.width + x] = alpha[((y + top) * width + x + left) * 4 + 3] ? 1 : 0;
+    }
+  }
+  return { ...cropped, left: bitmap.left - left, top: bitmap.top - top, ...setting, mask };
 }
 
 /**
