@@ -646,7 +646,13 @@ export const SOUND_EFFECTS = {
     tones: [sq(294, 0.07, 0.06), sq(277, 0.07, 0.06, 0.1), sq(294, 0.12, 0.06, 0.2)],
   },
   oakRings: {
-    channel: 'ui',
+    // An alert, never the cursor's channel: two trills are longer than a
+    // cursor may be, and a footstep cuts whatever the cursor's channel is
+    // saying, which would end the ring on its first note. Nothing else on
+    // this channel sounds with it: the hunters' sting is over before it
+    // starts (`OAK_RING_AFTER_STING_MS`) and the clock's own alert is half a
+    // minute after the ring about the clock.
+    channel: 'alert',
     moment: "Oak has news: the OAK key beside the game lights, and rings once (`objectives/oakRings.ts`)",
     // A telephone's two trills, high and thin so it sits over the hunters' low sting and is never mistaken for it.
     tones: [...run([1319, 1568, 1319, 1568], 0.045, 0.045, 0.05), ...run([1319, 1568, 1319, 1568], 0.045, 0.045, 0.05).map((tone) => ({ ...tone, delay: (tone.delay ?? 0) + 0.32 }))],
