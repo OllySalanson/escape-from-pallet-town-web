@@ -1,7 +1,7 @@
 // The game as a phone sees it: a mobile viewport at the phone's own pixel
 // ratio, touch input, and the screenshots a phone would show. See README.md.
 //
-//   node tools/playtest/phone.mjs <url> <out dir> [--device=portrait|landscape|tablet|desktop]
+//   node tools/playtest/phone.mjs <url> <out dir> [--device=portrait|landscape|iphone|small|tablet|desktop]
 //        [--save=file.json] [--steps=file.json]
 //
 // A step is { "tap": [x, y] } (CSS pixels, a real touch through CDP),
@@ -18,6 +18,8 @@ export const DEVICES = {
   portrait: { width: 412, height: 915, deviceScaleFactor: 2.625, mobile: true, touch: true },
   // The same phone on its side, with the browser's bars taken off the height.
   landscape: { width: 915, height: 360, deviceScaleFactor: 2.625, mobile: true, touch: true },
+  // A current iPhone held upright (12 to 15 class), at its pixel ratio of 3.
+  iphone: { width: 390, height: 844, deviceScaleFactor: 3, mobile: true, touch: true },
   // A small iPhone (SE / mini class), the narrowest the game must hold.
   small: { width: 375, height: 667, deviceScaleFactor: 2, mobile: true, touch: true },
   tablet: { width: 820, height: 1180, deviceScaleFactor: 2, mobile: true, touch: true },
@@ -35,7 +37,8 @@ export async function emulateDevice(page, device) {
       ? { type: 'landscapePrimary', angle: 90 }
       : { type: 'portraitPrimary', angle: 0 },
   });
-  await page.send('Emulation.setTouchEmulationEnabled', { enabled: device.touch, maxTouchPoints: device.touch ? 5 : 0 });
+  // Chromium refuses a count of 0, so a device without touch names none.
+  await page.send('Emulation.setTouchEmulationEnabled', device.touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
   // `(pointer: coarse)` and `(hover: none)` are what a phone answers.
   await page.send('Emulation.setEmitTouchEventsForMouse', { enabled: device.touch, configuration: device.mobile ? 'mobile' : 'desktop' });
 }

@@ -972,10 +972,10 @@ the pack, and the clock and a chasing hunter standing still until the panel shut
 
 ## On a phone
 
-`phone.mjs <test-mode build url> <dir> --device=portrait|landscape|small|tablet|desktop
+`phone.mjs <test-mode build url> <dir> --device=portrait|landscape|iphone|small|tablet|desktop
 [--save=file.json] [--steps=file.json]` opens the game as a phone sees it: a
 mobile viewport at the phone's own pixel ratio (`DEVICES`: a 412x915 Android at
-2.625, the same on its side, a 375x667 iPhone at 2), `(pointer: coarse)`, and
+2.625, the same on its side, a 390x844 iPhone at 3, a 375x667 iPhone at 2), `(pointer: coarse)`, and
 real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `{ "touch": "selector" }`, `{ "hold": [x, y, ms] }`, `{ "key": "Space" }`,
 `{ "wait": ms }`, `{ "eval": "js" }` or `{ "shot": "name" }`; `emulateDevice`,

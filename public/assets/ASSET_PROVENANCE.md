@@ -162,6 +162,16 @@ Kid's tables; the file is written by hand in the script, so it is byte-stable an
 has no other source. **Licence: CC0 1.0**, as the face it is drawn after is, and
 its name table says so.
 
+### `src/game/ui/generated/orangeKidGlyphs.json` - the two faces above, cut to pixels
+
+Not a file under `public/assets`, but shipped in the bundle: every glyph of the
+two faces above at the sizes the game sets text in, cut to one-bit masks by the
+game's own `ui/pixelText.ts` in a headless Chromium and written by
+`tools/pixelText/bakeGlyphs.mjs` (`ui/bakedGlyphs.ts` says why it is shipped).
+It holds only characters those two faces draw - a character they lack would be
+the system's fallback font, which is not ours to ship, and is left out. **Licence:
+CC0 1.0**, as both faces are.
+
 ### What this replaces, and why the licence question is now closed
 
 The file that shipped until 2026-09-08 was `battle/orange-kid.ttf`, version

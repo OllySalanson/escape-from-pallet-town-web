@@ -13,6 +13,9 @@ re-implements what the game does can disagree with it, and this one cannot.
 - `abilities/` - what the engine can say about an ability, and what abilities
   moved. See `abilities/README.md`.
 - `battle/` - `contactSheet.mts` draws every Pokémon on its fight's platform, single or double, plain or shiny, from the same drawing `battleSpritePlacement.test.ts` measures. See `docs/screens/battle-sprite-placement/README.md`.
+- `pixelText/` - `bakeGlyphs.mjs` cuts the game's lettering once in a desktop
+  browser and writes `src/game/ui/generated/orangeKidGlyphs.json`, so every
+  browser stamps the same letters (`src/game/ui/bakedGlyphs.ts` says why).
 - `playtest/` - a headless browser for one verification session, and a whole raid
   played through it. See `playtest/README.md`.
 - `moves/` - how much of the 151's move list the engine can express, from a
