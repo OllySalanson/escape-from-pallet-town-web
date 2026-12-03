@@ -24,6 +24,7 @@ import { HUNTER_TIERS } from '../world/hunter';
 import { compassStepCosts, GRASS_STEP_COST } from '../world/compassRoute';
 import { encounterTableAt, wildAbove } from '../world/localEncounters';
 import { placedAreaAt } from '../world/mapAreas';
+import { RIDE_NOUNS, rideOnMap } from '../world/exitVehicles';
 import { routeDistances, routeDistancesFrom, stepDistances, type StepCosts } from '../world/mapStructure';
 import { createRunTrainerEncounters, withoutDefeatedBosses } from '../world/trainers';
 import { trainerSightTiles } from '../world/trainerSight';
@@ -1025,6 +1026,8 @@ const FAR_SHARE = 0.45;
 /** Survey stakes start this share of the longest walk apart, relaxed only if the map cannot hold it. */
 const SPREAD_SHARE = 0.3;
 const SURVEY_STAKES = 3;
+/** The same, as the job's name says it: THREE POSTS. */
+const POSTS = ['No', 'One', 'Two', 'Three', 'Four', 'Five'][SURVEY_STAKES];
 /** The share of boards on which a map with a shut gate offers what is behind it. */
 const SEALED_SHARE = 0.5;
 /** Every template that is played on ground the player can already walk. */
@@ -1213,26 +1216,28 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
     const where = mapPhrase(ground.map.id);
     return {
       template: 'survey',
-      name: 'Line survey',
-      // A stake is a marked post: said on the notice, because "survey stakes"
-      // alone was the board's "ley lines" to the owner (25 Nov 2026).
-      description: `Find the ${SURVEY_STAKES} survey stakes ${where}, marked posts in the ground, and read each one`,
+      // Named for what the player does (the captain's pick of 3 Dec 2026): it
+      // was 'Line survey', of 'survey stakes', which were the board's "ley
+      // lines" to him (25 Nov 2026). A stake is one of Oak's signposts, and is
+      // drawn as one: painted, so it is never taken for a map's own sign.
+      name: `${POSTS} posts`,
+      description: `Find my ${POSTS.toLowerCase()} signposts ${where} and touch each one`,
       markers: stakes.map((position, index) => ({
         position,
-        label: `SURVEY STAKE ${index + 1}\n${compass(ground.map, position).toUpperCase()}`,
-        cue: `STAKE ${index + 1}`,
-        icon: 'field-kit',
-        collectedMessage: `Stake ${index + 1} logged.`,
+        label: `SIGNPOST ${index + 1}\n${compass(ground.map, position).toUpperCase()}`,
+        cue: `POST ${index + 1}`,
+        icon: 'oak-post',
+        collectedMessage: `Signpost ${index + 1} found.`,
       })),
       briefing: [
-        `${SURVEY_STAKES} stakes, in any order: ${regions(ground.map, stakes)}.`,
+        `${POSTS} signposts, in any order: ${regions(ground.map, stakes)}.`,
         "They're spread out, so it's the long way round.",
-        'Any exit banks it, once all of them are read.',
+        'Any way home counts, once you have touched them all.',
       ],
       // Said where the player lands, so it says the compass rather than a part of
       // the map: "in the west of the map" beside a needle pointing SOUTH was a
       // newcomer told two ways at once (fresh-player playtest, 2 Dec 2026).
-      deploymentBriefing: `OAK: Find the ${SURVEY_STAKES} survey stakes and read them${roomsOf(ground.map, stakes)}. The compass points to the nearest.`,
+      deploymentBriefing: `OAK: Find my ${POSTS.toLowerCase()} signposts and touch each one${roomsOf(ground.map, stakes)}. The compass points to the nearest.`,
     };
   },
 
@@ -1280,24 +1285,26 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
     const where = mapPhrase(ground.map.id);
     return {
       template: 'dispatch',
-      name: 'Sealed dispatch',
-      description: `Find the dispatch case ${where} and carry it out`,
+      // It was 'Sealed dispatch', of a 'dispatch case' that "only PICKERS' PATH
+      // takes home". The way home is said as its ride, which can be seen.
+      name: 'The case',
+      description: `Find the blue case ${where} and carry it home`,
       requiredExitLabel: exit.label,
       markers: [
         {
           position,
-          label: `DISPATCH CASE\n${compass(ground.map, position).toUpperCase()}`,
-          cue: 'DISPATCH',
+          label: `THE CASE\n${compass(ground.map, position).toUpperCase()}`,
+          cue: 'THE CASE',
           icon: 'field-kit',
-          collectedMessage: `Dispatch case in hand. Only ${exit.label} will take it.`,
+          collectedMessage: `You've got the case! ${onlyOneRide(ground.map, exit)}`,
         },
       ],
       briefing: [
         `The case is in ${regions(ground.map, [position])}.`,
-        `Only ${exit.label} banks it, and that is ${exitWalk} steps from the case. ${nearest.label} is ${nearestWalk}.`,
-        `${nearest.label} will still take you home. It will not take the case.`,
+        `${onlyOneRide(ground.map, exit)} That is ${exitWalk} steps from the case. The nearest way home is ${nearestWalk}.`,
+        'The nearest way home will still take you. It will not take the case.',
       ],
-      deploymentBriefing: `OAK: The compass points to the dispatch case${roomsOf(ground.map, [position])}. Only ${exit.label} gets it home!`,
+      deploymentBriefing: `OAK: The compass points to the case${roomsOf(ground.map, [position])}. ${onlyOneRide(ground.map, exit)}`,
     };
   },
 
@@ -1308,30 +1315,33 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
       return undefined;
     }
     const delivery = rng.pick(DELIVERIES);
-    const asked = `${delivery.asks.quantity} ${ITEMS[delivery.asks.itemId].displayName}s`;
+    const item = ITEMS[delivery.asks.itemId].displayName;
+    const asked = `${delivery.asks.quantity} ${item}s`;
     const where = mapPhrase(ground.map.id);
     return {
       template: 'resupply',
-      name: 'Outpost resupply',
-      description: `Deliver ${asked} to the outpost cache ${where}`,
+      // It was 'Outpost resupply', to an 'outpost cache'. Named for what is
+      // carried: a Potion run, a Poké Ball run. The cache is Oak's box.
+      name: `${item} run`,
+      description: `Leave ${asked} in my box ${where}`,
       paysIn: delivery.paysIn,
       markers: [
         {
           position,
-          label: `OUTPOST CACHE${roomLine(ground.map, position)}\nNEEDS ${asked.toUpperCase()}`,
-          cue: 'CACHE DROP',
+          label: `OAK'S BOX${roomLine(ground.map, position)}\nNEEDS ${asked.toUpperCase()}`,
+          cue: "OAK'S BOX",
           icon: 'supply-cache',
           carriedIn: [delivery.asks],
-          collectedMessage: `${asked} into the outpost cache. Now get out.`,
-          shortMessage: `The outpost cache is empty. It needs ${asked} out of your own pack.`,
+          collectedMessage: `${asked} left in the box. Now get home!`,
+          shortMessage: `The box is empty. It needs ${asked} out of your own pack.`,
         },
       ],
       briefing: [
-        `Pack ${asked} at base. They are handed over at the cache and do not come back.`,
-        `The cache is in ${regions(ground.map, [position])} - and whatever you spend getting there, you cannot spend those.`,
-        'Any exit banks it, once the drop is made.',
+        `Pack ${asked} at base. They are left in the box and do not come back.`,
+        `The box is in ${regions(ground.map, [position])} - and whatever you spend getting there, you cannot spend those.`,
+        'Any way home counts, once they are in the box.',
       ],
-      deploymentBriefing: `OAK: Take ${asked} to the outpost cache${roomsOf(ground.map, [position])}. The compass points to it.`,
+      deploymentBriefing: `OAK: Take ${asked} to my box${roomsOf(ground.map, [position])}. The compass points to it.`,
     };
   },
 
@@ -1360,26 +1370,26 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
     const inRooms = rooms.length > 0 ? `, in ${rooms.join(' and ')}` : '';
     return {
       template: 'sealed',
-      name: `Past the ${titleCase(gate)}`,
-      description: `Recover what is cached ${where}`,
+      // It was 'Past the Weir Gate', of a 'sealed cache'. The gate is named in
+      // what the job asks (`contractBoardRow`) and on the box's own caption.
+      name: 'Behind the gate',
+      description: `Fetch ${stops.length > 1 ? 'my two boxes' : 'my box'} from behind ${gate} ${where}`,
       sealedBehind: { gateLabel: gate, bossName: district.bossName },
       ...(exit ? { requiredExitLabel: exit.label } : {}),
       markers: stops.map((position, index) => ({
         position,
-        label: `SEALED CACHE${stops.length > 1 ? ` ${index + 1}` : ''}${roomLine(ground.map, position)}\nPAST ${gate}`,
-        cue: stops.length > 1 ? `SEALED ${index + 1}` : 'SEALED CACHE',
+        label: `OAK'S BOX${stops.length > 1 ? ` ${index + 1}` : ''}${roomLine(ground.map, position)}\nBEHIND ${gate}`,
+        cue: stops.length > 1 ? `BOX ${index + 1}` : "OAK'S BOX",
         icon: 'supply-cache',
-        collectedMessage: exit
-          ? `Sealed cache recovered. Only ${exit.label} will take it.`
-          : 'Sealed cache recovered.',
+        collectedMessage: exit ? `You've got the box! ${onlyOneRide(ground.map, exit)}` : "You've got the box!",
       })),
       briefing: [
-        `The cache is behind the ${gate}, and ${district.bossName} holds it shut. Nobody walks round: beat them and the gate opens, in this raid and every one after.`,
+        `The box is behind ${gate}, and ${district.bossName} holds it shut. Nobody walks round: beat them and the gate opens, in this raid and every one after.`,
         exit
-          ? `Only ${exit.label} banks it - the way out on the far side of the gate.`
-          : 'Both caches are past the gate. Any exit banks it, once both are recovered.',
+          ? `${onlyOneRide(ground.map, exit)} It is on the far side of the gate.`
+          : 'Both boxes are behind the gate. Any way home counts, once you have both.',
       ],
-      deploymentBriefing: `OAK: The cache is past the ${gate}${inRooms}. Beat ${district.bossName} and it opens!`,
+      deploymentBriefing: `OAK: My ${stops.length > 1 ? 'boxes are' : 'box is'} behind ${gate}${inRooms}. Beat ${district.bossName} and it opens!`,
     };
   },
 };
@@ -1665,14 +1675,20 @@ function roomsOf(map: WorldMapDefinition, tiles: readonly GridPosition[]): strin
   return rooms.length > 0 ? `, in ${rooms.join(' and ')}` : '';
 }
 
+/**
+ * "Only one bike can carry it home!" The one way home that takes a job, said
+ * as the ride standing on it - a thing the player can see - and never as its
+ * gate's name (the captain, 3 Dec 2026). The compass turns to it as the thing
+ * is lifted, so nothing here says where.
+ */
+function onlyOneRide(map: WorldMapDefinition, exit: ExtractionPoint): string {
+  return `Only one ${RIDE_NOUNS[rideOnMap(map, exit.position).vehicle]} can carry it home!`;
+}
+
 /** The name of the room a tile is in, or undefined outdoors. */
 function insidePlace(map: WorldMapDefinition, tile: GridPosition): string | undefined {
   const place = map.areas ? placedAreaAt(map.areas, tile) : undefined;
   return place && place.id !== undefined ? place.name : undefined;
-}
-
-function titleCase(label: string): string {
-  return label.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, gap: string, letter: string) => `${gap}${letter.toUpperCase()}`);
 }
 
 function allTiles(map: WorldMapDefinition): GridPosition[] {

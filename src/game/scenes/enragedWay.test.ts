@@ -47,7 +47,7 @@ interface Driven {
 /** WESTWARD ROAD, one step west of where the player stands. */
 const EXIT = { label: 'Westward Road', heading: 'WEST', position: { x: 64, y: 158 } };
 /** The job's next stop, the other way. */
-const STAKE = { cue: 'STAKE 1: E (3 LEFT)', tile: { x: 150, y: 153 }, out: false };
+const STAKE = { cue: 'POST 1: E (3 LEFT)', tile: { x: 150, y: 153 }, out: false };
 
 /**
  * The real scene's `raidWay`, standing beside an exit with a job still to do,
@@ -85,7 +85,7 @@ function holdingAJob(elapsedMs: number, firstRaid = false): Driven {
 
 const PARCEL = { id: 'favour:oaks-parcel', name: "OAK'S PARCEL", tone: 'blue', at: { x: 70, y: 120 } };
 const ON_THE_SET = [
-  { id: 'job', name: 'SEALED DISPATCH', tone: 'gold', at: STAKE.tile },
+  { id: 'job', name: 'THREE POSTS', tone: 'gold', at: STAKE.tile },
   { id: 'home', name: 'WAY HOME', tone: 'green', at: EXIT.position },
   PARCEL,
   { id: 'you', name: 'YOU', tone: 'plain' },

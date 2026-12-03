@@ -6,7 +6,7 @@
 //   2. THE RAID ARENA's rim card opens with the cursor off JUMP IN, for a fit
 //      team too, so the jump is always a second, deliberate press.
 //   3. Home with a job of the kind just banked, the result card says NEXT JOB:
-//      ANOTHER SEALED DISPATCH, never YOUR SECOND JOB over the same name.
+//      ANOTHER CASE, never YOUR SECOND JOB over the same name.
 //   4. A new save's first raid has one hunter: beat it, and nobody else comes,
 //      and the raid writes down that the hunter on the red line was beaten.
 //
@@ -121,15 +121,15 @@ try {
   await press('Escape');
   await wait(400);
 
-  // --- 3: home with another sealed dispatch -----------------------------------
+  // --- 3: home with another case to fetch -----------------------------------
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 3, extracted: 3, wiped: 0 } };
     save.raidProgress.standingContractsBanked = 1;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   const report = {
-    outcome: 'ESCAPED', eyebrow: 'Out by Mere Path', headline: 'YOU GOT OUT WITH A LITTLE.', summary: 'You brought home the sealed dispatch.',
+    outcome: 'ESCAPED', eyebrow: 'Out by Mere Path', headline: 'YOU GOT OUT WITH A LITTLE.', summary: 'You brought home the case.',
     clockLabel: '3:10 used of 5:00', elapsedMs: 190000, durationMs: 300000, haulTier: 'light',
-    contract: { description: 'Find the dispatch case in Greystone Vale and carry it out', complete: true, reward: '₽300' },
+    contract: { description: 'Find the blue case in Greystone Vale and carry it home', complete: true, reward: '₽300' },
     partner: { name: 'Charmander', dexId: 4, level: 6, currentHp: 18, maxHp: 22 },
     securedEmptyText: 'Nothing was in the secure slot.', spent: [], dropped: [], progress: [], progressSummary: null, gear: [], gearSummary: null,
     pack: { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'kept' }, packSummary: null, pressure: [], baseNote: null, saved: true,
@@ -146,7 +146,7 @@ try {
   const card = await page.evaluate(`document.querySelector('#screens .menu-overlay')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
   console.log(`the result card: ${/(NEXT JOB|YOUR \w+ JOB).{0,80}/.exec(card)?.[0] ?? card.slice(0, 200)}`);
   await page.screenshot(`${out}/${when}-3-another-dispatch.png`);
-  if (!before) expect('the card says NEXT JOB: ANOTHER SEALED DISPATCH', /NEXT JOB ANOTHER SEALED DISPATCH/.test(card) && !/SECOND JOB/.test(card), card);
+  if (!before) expect('the card says NEXT JOB: ANOTHER CASE', /NEXT JOB ANOTHER CASE/.test(card) && !/SECOND JOB/.test(card), card);
 
   // --- 4: a first raid's one hunter -------------------------------------------
   await page.evaluate(`(() => { localStorage.clear(); sessionStorage.clear(); })()`);

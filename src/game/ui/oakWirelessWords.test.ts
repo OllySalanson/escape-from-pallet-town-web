@@ -70,7 +70,7 @@ describe("the wireless window's words", () => {
     expect(wirelessStepsLabel('WAY HOME', 12, shows)).toBe('12 steps away');
     expect(wirelessStepsLabel('WAY HOME', 1, shows)).toBe('1 step away');
     expect(wirelessStepsLabel('WAY HOME', undefined, shows)).toBe('');
-    expect(wirelessStepsLabel('OUTPOST RESUPPLY', 123, shows)).toBe('123 steps');
+    expect(wirelessStepsLabel('BEHIND THE GATE', 123, shows)).toBe('123 steps');
     expect(wirelessStepsLabel('THE GLASSHOUSE COURT IN THE RAIN', 123, shows)).toBe('');
   });
 });

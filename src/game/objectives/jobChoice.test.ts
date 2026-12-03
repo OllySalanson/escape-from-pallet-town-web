@@ -50,10 +50,10 @@ describe('the jobs a raid may carry', () => {
     expect(other.hunterPressure).toBe(board.hunterPressure);
   });
 
-  it('leads the first round with LINE SURVEY, and offers another kind beside it', () => {
+  it('leads the first round with THREE POSTS, and offers another kind beside it', () => {
     const [board, other] = jobsForMap('greystone-vale', progressAt(0));
-    expect(board.name).toBe('Line survey');
-    expect(other.name).not.toBe('Line survey');
+    expect(board.name).toBe('Three posts');
+    expect(other.name).not.toBe('Three posts');
   });
 
   it.each([0, 1, 2, 5])('deals no survey in round %i to a save nobody has told what a survey stake is', (round) => {

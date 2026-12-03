@@ -1,7 +1,7 @@
 // Three authored beats the fresh-player playtest of 2 Dec 2026 caught, played
 // on seeded saves and photographed (`docs/screens/fresh-player-beats/`):
 //
-// - 15: home from a sealed dispatch with a sealed dispatch next on the rail,
+// - 15: home from THE CASE with another case next on the rail,
 //   Oak's card on the result screen says it is another one (`hub/nextStep.ts`).
 // - 19 and 23: Nurse Joy, handed her MEDICINE BAG at her counter, thanks the
 //   player before she asks about a heal, and today's free heal is "on the
@@ -89,7 +89,7 @@ try {
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'a save');
   await sleep(800);
 
-  // --- 15: another sealed dispatch -------------------------------------------
+  // --- 15: another case -------------------------------------------
   // One standing job banked, three raids out: the board deals a sealed
   // dispatch again (`objectives/standingBoard.ts`), and the result screen's
   // card says it is another.
@@ -101,12 +101,12 @@ try {
     outcome: 'ESCAPED',
     eyebrow: 'Out by Mere Path',
     headline: 'YOU GOT OUT WITH A LITTLE.',
-    summary: 'You brought home the sealed dispatch.',
+    summary: 'You brought home the case.',
     clockLabel: '3:10 used of 5:00',
     elapsedMs: 190000,
     durationMs: 300000,
     haulTier: 'light',
-    contract: { description: 'Find the dispatch case in Greystone Vale and carry it out', complete: true, reward: '₽300' },
+    contract: { description: 'Find the blue case in Greystone Vale and carry it home', complete: true, reward: '₽300' },
     partner: { name: 'Charmander', dexId: 4, level: 6, currentHp: 18, maxHp: 22 },
     securedEmptyText: 'Nothing was in the secure slot.',
     spent: [],
@@ -133,8 +133,8 @@ try {
   await until(`Boolean(document.querySelector('#screens .menu-overlay [data-continue]'))`, 'the result screen');
   await sleep(2500);
   const card = await page.evaluate(`document.querySelector('#screens .menu-overlay')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
-  expect('the card names the sealed dispatch again', /SEALED DISPATCH/.test(card), card);
-  expect('and says it is another one, never YOUR SECOND JOB over the same name', /NEXT JOB ANOTHER SEALED DISPATCH/.test(card) && !/SECOND JOB/.test(card), card);
+  expect('the card names the case again', /CASE/.test(card), card);
+  expect('and says it is another one, never YOUR SECOND JOB over the same name', /NEXT JOB ANOTHER CASE/.test(card) && !/SECOND JOB/.test(card), card);
   await shot(`15-${when}-another-one`);
 
   // --- 19 and 23: Joy's bag, then the heal -----------------------------------

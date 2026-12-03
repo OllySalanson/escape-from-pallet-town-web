@@ -59,7 +59,7 @@ describe('a board of one map', () => {
     const map = getWorldMap('greystone-vale', []);
     let surveys = 0;
     for (let round = 0; round < 24; round += 1) {
-      for (const contract of boardContracts(progressAt(round)).filter((each) => each.name === 'Line survey')) {
+      for (const contract of boardContracts(progressAt(round)).filter((each) => each.name === 'Three posts')) {
         surveys += 1;
         for (const { position } of contract.markers) {
           const place = map.areas ? placedAreaAt(map.areas, position) : undefined;

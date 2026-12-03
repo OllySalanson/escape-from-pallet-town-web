@@ -415,7 +415,7 @@ describe('extraction report after a survived raid', () => {
         exitLabel: 'WESTWARD ROAD',
         banked: { pokemon: [], items: [{ itemId: 'money', quantity: 10 }] },
         carriedOut: { money: 10 },
-        contract: { description: 'Line survey', complete, reward: 'A Linen roll.' },
+        contract: { description: 'Three posts', complete, reward: 'A Linen roll.' },
         saved: true,
       });
     };

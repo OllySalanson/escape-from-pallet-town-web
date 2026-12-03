@@ -52,8 +52,8 @@ delete kept.raidProgress.welcomedHomeFrom;
 /** What he says while no raid is logged (`BEFORE_ANY_RAID`). */
 const BEFORE_ANY_RAID = "Yo! Champ in the making! I'll be right here when you come back out.";
 const OAK_ON_STAKES = [
-  'OAK: "My SURVEY STAKES! Posts I hammer into the vale to map it."',
-  'OAK: "Stand on each to read it, then get out. That\'s a LINE SURVEY!"',
+  'OAK: "My SIGNPOSTS! I put them up all over the vale."',
+  'OAK: "Touch each one, then come home. That\'s THREE POSTS!"',
 ];
 
 // --- The raids he tells of, written as the game writes them -------------------
@@ -370,13 +370,13 @@ try {
   } else {
     const { round, said } = explained;
     console.log(`Oak's board, round ${round}: ${JSON.stringify(said)}`);
-    promise(said[0] === OAK_ON_STAKES[0] && said[1] === OAK_ON_STAKES[1], 'Oak says what a survey stake is, in his own words');
-    promise(said.slice(2).some((line) => /line survey/i.test(line)), 'and the survey is on the board he reads straight after');
+    promise(said[0] === OAK_ON_STAKES[0] && said[1] === OAK_ON_STAKES[1], 'Oak says what his signposts are, in his own words');
+    promise(said.slice(2).some((line) => /three posts/i.test(line)), 'and THREE POSTS is on the board he reads straight after');
     promise((await saved()).firstWordsHeard?.includes('stakes'), 'the save remembers he has said it');
     await press('Space', 400);
     const twice = await readOn();
     promise(!twice.includes(OAK_ON_STAKES[0]), `read again, the board alone (${twice[0]})`);
-    promise(twice.some((line) => /line survey/i.test(line)), 'with the survey still on it');
+    promise(twice.some((line) => /three posts/i.test(line)), 'with THREE POSTS still on it');
   }
 } finally {
   await browser.close();

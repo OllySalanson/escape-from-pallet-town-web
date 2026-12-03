@@ -71,7 +71,7 @@ const REPORTS = {
   },
   job: {
     ...common, eyebrow: 'Out by Millbrook', elapsedMs: 121000, closeCall: 'OUT WITH A HUNTER ON YOUR TAIL',
-    contract: { description: 'Sealed dispatch', complete: true, reward: 'A Great Ball' },
+    contract: { description: 'The case', complete: true, reward: 'A Great Ball' },
     ledger: group([], [item('money', 'Pokédollars', 260), item('great-ball', 'Great Ball', 1), item('radio-valve', 'Radio valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen roll', 1)]),
     ledgerFound: group([], [item('money', 'Pokédollars', 200), item('radio-valve', 'Radio valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen roll', 1)]),
     ledgerPaid: group([], [item('money', 'Pokédollars', 60), item('great-ball', 'Great Ball', 1)]),

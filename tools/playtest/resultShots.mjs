@@ -104,7 +104,7 @@ const REPORTS = {
     summary: 'You brought home a Radio valve. 3 Potions and your Raid pack: at risk, and home safe.',
     progress: [],
     gear: [],
-    contract: { description: 'Find the dispatch case in Greystone Vale and carry it out', complete: false, reward: 'Unfinished, so it stays on the board for the next raid.' },
+    contract: { description: 'Find the blue case in Greystone Vale and carry it home', complete: false, reward: 'Unfinished, so it stays on the board for the next raid.' },
     ledger: group([], [item('radio-valve', 'Radio valve', 1)]),
     ledgerFound: group([], [item('radio-valve', 'Radio valve', 1)]),
     ledgerPaid: group([], []),

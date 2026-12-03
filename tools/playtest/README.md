@@ -188,6 +188,17 @@ down to thirty seconds turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
 
+`jobNames.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--before] [--live] [deploy options]`
+lands a raid with a job and reads every place the job is named: Oak's words as
+the raid lands, the caption and picture of its first place (L held), and his
+wireless tuned to it. It fails a word nobody was taught (survey, stake,
+dispatch, outpost, cache, sealed), a job that is not THE CASE, THREE POSTS, a
+RUN or BEHIND THE GATE, and a way home said as a gate's name. `--banked=N`
+picks the job (the board deals on that count) and `--told=stakes` is a save Oak
+has told what his signposts are, without which THREE POSTS is never dealt;
+`--before` photographs an older build and judges nothing
+(`docs/screens/job-names/`).
+
 `oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--hunter=N] [--face=ride,glitter,guard,gate,box] [--live] [deploy options]`
 plays Oak's wireless (`ui/OakWireless.ts`, O in a raid): at each `--at` second of
 the raid it brings the set up, tunes to every key with the arrows and photographs
@@ -393,7 +404,7 @@ before its fix:
   of the pack, wins, and fails if the bag lands touching the player.
 - `firstHourPolish.mjs [--before]` checks four first-hour findings of 2 Dec
   2026 at 1200x800: the harbour bar at minute one offers no empty list, the rim
-  card opens off JUMP IN, the result card says ANOTHER SEALED DISPATCH, and a
+  card opens off JUMP IN, the result card says ANOTHER CASE, and a
   first raid's beaten hunter sends the rest of the pack home
   (`docs/screens/first-hour-polish/`).
 - `catchLines.mjs` throws a ball at a Pidgey on its last HP and presses only a
@@ -457,7 +468,7 @@ any of it, with a picture of each (`docs/screens/pit-replay/`).
 
 `freshPlayerBeats.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--before]`
 plays three authored beats on seeded saves, by key presses: the result screen's
-card home from a sealed dispatch with another dealt (it says "Another one");
+card home from THE CASE with another dealt (it says "Another one");
 Nurse Joy handed her MEDICINE BAG at her counter (thanks first, then today's
 free heal "on the house"); and the Gym Guide watching the player with the
 partner between them (the key is his). Every claim is checked; `--before` names
@@ -601,7 +612,7 @@ rim - `docs/screens/raid-arena/`.
 plays the Gym Guide outside the Arena on a save a real raid kept
 (`raid.mjs --save-out=`): out of the door he wears no "!" and turns to follow
 the player, walked up to he has one line on that raid, five more raids written
-into the save's log each get their own, and Oak says what a survey stake is the
+into the save's log each get their own, and Oak says what his signposts are the
 first time his board would pin one up - `docs/screens/door-man/`.
 `billCabinet.mjs <url> <dir> [--traded=N]` strikes a barter at Bill's table,
 backs out into his cottage and looks along his cabinet with the keys and the

@@ -138,27 +138,28 @@ describe("Oak's next thing as a card", () => {
 
   it('counts the job after a banked one, when it is a new kind', () => {
     // The suite's published map deals the second round's first job: a kind the first round did not.
-    expect(nextStepCard(raided(2))?.name).toBe('SEALED DISPATCH');
+    expect(nextStepCard(raided(2))?.name).toBe('THE CASE');
     expect(nextStepCard(raided(3, { standingContractsBanked: 1 }))).toEqual({
       heading: 'YOUR SECOND JOB',
-      name: 'PAST THE COAST JETTY',
+      name: 'BEHIND THE GATE',
       where: 'On the rail at the RAID ARENA',
     });
   });
 
   it('says a job of the kind just banked is another one, never "YOUR SECOND JOB" over the same name', () => {
-    // The fresh-player playtest of 2 Dec 2026 banked a SEALED DISPATCH and was
-    // shown "YOUR SECOND JOB: SEALED DISPATCH"; the first-hour playtest the
+    // The fresh-player playtest of 2 Dec 2026 banked a SEALED DISPATCH (THE
+    // CASE's name then) and was shown "YOUR SECOND JOB: SEALED DISPATCH"; the
+    // first-hour playtest the
     // same day read it, at the moment of a win, as "you did not finish it".
     // Without the suite's published map, as a new save plays it, the first two
     // rounds both deal one.
     const fixture = playerMap(PUBLISHED_FIXTURE_MAP_ID)!;
     unregisterPlayerMap(PUBLISHED_FIXTURE_MAP_ID);
     try {
-      expect(nextStepCard(raided(2))?.name).toBe('SEALED DISPATCH');
+      expect(nextStepCard(raided(2))?.name).toBe('THE CASE');
       expect(nextStepCard(raided(3, { standingContractsBanked: 1 }))).toEqual({
         heading: 'NEXT JOB',
-        name: 'ANOTHER SEALED DISPATCH',
+        name: 'ANOTHER CASE',
         where: 'On the rail at the RAID ARENA',
       });
     } finally {

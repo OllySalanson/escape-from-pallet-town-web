@@ -152,7 +152,7 @@ describe('the lobby’s contract board', () => {
     const board = buildContractBoard({ ...DEFAULT_RAID_PROGRESS, completedContracts: [CHAIN[0], CHAIN[1]] });
     expect(board).toMatchObject({ heading: 'Job board', note: '2 open · rewards require extraction' });
     expect(board.rows.map((row) => [row.name, row.asks])).toEqual([
-      ['Cordon ledger', 'Only WEST CULVERT takes it home'],
+      ['Cordon ledger', 'Only one bike can carry it home'],
       ['Warden’s resupply', 'Bring 2× Potion'],
     ]);
   });

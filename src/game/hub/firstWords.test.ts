@@ -32,11 +32,11 @@ describe("Oak's first words", () => {
 
   // The stakes are his, so he says what they are, at his board (`base/labBoard.ts`):
   // the Gym Guide at the arena door said it until he stopped reading the board out.
-  it('say what a survey stake is in his own name, each in one box', () => {
+  it('say what a signpost of his is in his own name, each in one box', () => {
     const said = spokenLines(FIRST_WORDS.stakes, 'ROWAN');
     expect(FIRST_WORDS.stakes.speaker).toBe('prof-oak');
     expect(said).toEqual(FIRST_WORDS.stakes.lines.map((line) => `OAK: "${line}"`));
-    expect(said.join(' ')).toMatch(/SURVEY STAKES.*LINE SURVEY/);
+    expect(said.join(' ')).toMatch(/SIGNPOSTS.*THREE POSTS/);
     for (const line of said) {
       expect(line.length, line).toBeLessThanOrEqual(68);
     }

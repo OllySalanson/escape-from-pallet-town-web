@@ -55,8 +55,8 @@ export interface ContractMarker {
   readonly label: string;
   /** The same stop in one short line, for the raid HUD's objective chip. */
   readonly cue: string;
-  /** Which of the two authored objective icons this stop draws as. */
-  readonly icon: 'field-kit' | 'supply-cache';
+  /** Which of the authored objective icons this stop draws as: a case, a box, or one of Oak's painted signposts. */
+  readonly icon: 'field-kit' | 'supply-cache' | 'oak-post';
   /** Supplies taken out of the bag here. The stop cannot be made without them. */
   readonly carriedIn?: readonly ContractStack[];
   /**

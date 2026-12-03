@@ -14253,7 +14253,7 @@ const PUNT_DECK_Y = 12;
  */
 
 function contractMarkerIcon(marker: ContractMarker): string {
-  return marker.icon === 'supply-cache' ? WORLD_ICONS.supplyCache : WORLD_ICONS.fieldKit;
+  return marker.icon === 'supply-cache' ? WORLD_ICONS.supplyCache : marker.icon === 'oak-post' ? WORLD_ICONS.oakPost : WORLD_ICONS.fieldKit;
 }
 
 /**

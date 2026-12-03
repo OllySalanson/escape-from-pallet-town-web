@@ -62,7 +62,7 @@ function job(template: NonNullable<RaidContract['standingTemplate']>, at: GridPo
   return {
     ...FIRST_CONTRACT,
     id: `standing-1-${VALE}`,
-    name: 'Sealed dispatch',
+    name: 'The case',
     mapId: VALE,
     standingTemplate: template,
     markers: [{ ...FIRST_CONTRACT.markers[0], position: at }],
@@ -116,7 +116,7 @@ describe("Oak's wireless", () => {
     const at = { x: HERE.x, y: HERE.y + 60 };
     const session = raid(VALE, job('dispatch', at));
     const dark = buildWireless(session, standing({ place: (tile) => (tile.y > HERE.y + 30 ? { look: PLACE_LOOKS.woodland } : { look: PLACE_LOOKS.town }) }));
-    expect(thing(dark, 'job')).toMatchObject({ name: 'SEALED DISPATCH', bearing: 180, steps: 60, say: 'In the woods to the south. Go and get it!' });
+    expect(thing(dark, 'job')).toMatchObject({ name: 'THE CASE', bearing: 180, steps: 60, say: 'In the woods to the south. Go and get it!' });
 
     const lit = buildWireless(
       session,
@@ -133,7 +133,7 @@ describe("Oak's wireless", () => {
     const at = { x: HERE.x + 50, y: HERE.y };
     expect(thing(buildWireless(raid(VALE, job('survey', at)), standing()), 'job').say).toBe('To the east. Touch my post!');
     const resupply = job('resupply', at, { markers: [{ ...FIRST_CONTRACT.markers[0], position: at, carriedIn: [{ itemId: 'potion', quantity: 2 }] }] });
-    expect(thing(buildWireless(raid(VALE, resupply), standing()), 'job').say).toBe('To the east. Leave 2 POTION there!');
+    expect(thing(buildWireless(raid(VALE, resupply), standing()), 'job').say).toBe('To the east. Leave 2 POTIONS in my box!');
     const sealed = job('sealed', at, { sealedBehind: { gateLabel: 'THE MOOR GATE', bossName: 'WARDEN HOLT' } });
     expect(thing(buildWireless(raid(VALE, sealed), standing()), 'job').say).toBe('To the east. Go and get it!');
     expect(thing(buildWireless(raid(VALE, sealed), standing({ stepsTo: () => undefined })), 'job').say).toBe(

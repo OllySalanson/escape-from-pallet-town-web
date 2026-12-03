@@ -170,6 +170,8 @@ export const WORLD_ICONS = {
   /** A landmark a banked contract finished with: the mast, standing, switched on. */
   landmarkWorked: 'landmark-worked',
   signPost: 'sign-post',
+  /** One of Oak's signposts, painted red over white as a Poké Ball is: a THREE POSTS job's place, never a map's own wooden sign. */
+  oakPost: 'oak-post',
   /** The drowned church's spire and its bell rope: THE DROWNED BELL's nook (`world/secrets.ts`). */
   bellRope: 'bell-rope',
   extractionOpen: 'extraction-open',
