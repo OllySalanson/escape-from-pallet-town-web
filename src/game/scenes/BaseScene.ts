@@ -100,7 +100,9 @@ import {
   houseKeyHintLine,
   yardKeyHintLine,
   YARD_KEY_WORDS,
+  yardKeysInUse,
   type LearnableKeyId,
+  type YardKeyId,
 } from '../input/keyBindings';
 import { WorldLabel, type WorldLabelTone } from '../ui/WorldLabel';
 import { captionBoundsOverRoom, placeCaptions, placeDialog, seatedOver, type Rect } from '../ui/labelPlacement';
@@ -916,6 +918,8 @@ export class BaseScene extends Phaser.Scene {
    */
   /** THE MAP, while it is open over the harbour. */
   private mapScreen: MapScreen | null = null;
+  /** The yard's keys with something behind them, for the save they were worked out from (`yardKeysInUse`). */
+  private keysInUse: { readonly game: RestoredGame; readonly ids: ReadonlySet<YardKeyId> } | null = null;
   private listAskedMidStep: 'favours' | 'things' | 'team' | 'dex' | 'map' | 'talk' | null = null;
   /** What this player is saying, over their head while they say it. */
   private ownBubble: SpeechBubble | null = null;
@@ -985,15 +989,6 @@ export class BaseScene extends Phaser.Scene {
   private hallDoors: ArenaDoorsView | null = null;
   /** The panel open over the hall, if any: the hall burns on behind it and the player stands still. */
   private arenaPanel: ArenaPanel | null = null;
-  /**
-   * Home from a raid and not a step taken since. A player mashing SPACE through
-   * the result screen lands here with the rim in front of them, and the next
-   * two presses opened the card and jumped (the raids bug hunt of 9 Nov 2026,
-   * fault 4), so every card opened from here starts on NOT YET until the
-   * player takes a step: a press on NOT YET only closes it, and the next opens
-   * it again, so mashing never reaches JUMP IN.
-   */
-  private homeOnTheRail = false;
   /** Counts the times the base has opened, so an answer that comes back after it opened again is dropped. */
   private visits = 0;
   /** Somebody's eye to one of the hall's telescopes (`base/valeOverviewView.ts`). */
@@ -1298,11 +1293,31 @@ export class BaseScene extends Phaser.Scene {
     const held = Boolean(
       this.dialogBox?.visible || this.boxQuestion || this.knockPrompt || this.fishing || this.inspecting?.by === 'keys' || this.homecomingHeld,
     );
-    const standing = YARD_KEY_WORDS.filter(([id]) => id !== 'walk').map(([id, key, word]) => ({
+    const inUse = this.yardKeysInUse();
+    const standing = YARD_KEY_WORDS.filter(([id]) => id !== 'walk' && inUse.has(id)).map(([id, key, word]) => ({
       ...letterShortcut(key, word),
       ...(held && id !== 'look' ? { inert: true } : {}),
     }));
     return withMoment(standing, moment);
+  }
+
+  /** The yard's keys with something behind them yet (`yardKeysInUse`), worked out again only when the save changes. */
+  private yardKeysInUse(): ReadonlySet<YardKeyId> {
+    const game = this.savedGame;
+    if (this.keysInUse?.game !== game) {
+      const lifted = cloudBanksLifted(game.raidProgress);
+      const favours = favourEntries(
+        game.raidProgress,
+        (itemId) => game.stash.itemCount(itemId),
+        raidsDeployed(game.raidProgress),
+        (tile) => !isUnderCloud(tile, lifted),
+      ).length;
+      this.keysInUse = {
+        game,
+        ids: yardKeysInUse({ raidsDeployed: raidsDeployed(game.raidProgress), kindsOwned: game.raidProgress.pokedexOwned?.length ?? 0, favours }),
+      };
+    }
+    return this.keysInUse.ids;
   }
 
   public describeForTest(): SceneDescription {
@@ -1717,7 +1732,6 @@ export class BaseScene extends Phaser.Scene {
     // Out in the harbour for the first time since a raid, the boat that brought
     // it all home ties up and says so.
     const boatHome = !this.place.room && boatDueHome;
-    this.homeOnTheRail = data.arrival === 'raid';
     if (data.arrival === 'raid') {
       boatDueHome = true;
     } else if (boatHome) {
@@ -3141,13 +3155,11 @@ export class BaseScene extends Phaser.Scene {
     if (!straightOver) {
       audioManager.play('menuOpen');
     }
-    const justHome = view === 'rim' && this.homeOnTheRail;
     this.scene.launch('hub', {
       view,
       kit,
       from: this.place.room?.room.id,
       straightOver,
-      ...(justHome ? { justHome } : {}),
     } satisfies HubSceneData);
   }
 
@@ -6120,7 +6132,7 @@ export class BaseScene extends Phaser.Scene {
         return '[SPACE] FISH';
       }
       // On the touch pad the yard's keys are its tray, so the line teaches only the d-pad.
-      return partner ?? yardKeyHintLine(new Set(this.savedGame.raidProgress.keysLearned ?? []), isFirstRaid(this.savedGame.raidProgress) || touchPlay());
+      return partner ?? yardKeyHintLine(new Set(this.savedGame.raidProgress.keysLearned ?? []), isFirstRaid(this.savedGame.raidProgress) || touchPlay(), this.yardKeysInUse());
     }
     const keeper = room.keeper ? `[SPACE] ${room.keeper.name}` : '';
     // Stood in an arch, the way through it is said as a mat's way out is.
@@ -7024,7 +7036,6 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private beginStep(targetTile: GridPosition): void {
-    this.homeOnTheRail = false;
     this.targetTile = targetTile;
     this.stepProgress = 0;
     this.stepDurationMs =

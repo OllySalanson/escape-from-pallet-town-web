@@ -97,7 +97,7 @@ import {
   type RaidContract,
 } from '../objectives';
 import { deferPendingMoves, nextPendingMoveOffer } from '../hub/pendingMoves';
-import { benchRailWarning, rimOpensAwayFromJumpIn, type RailWarning } from '../hub/railWarning';
+import { benchRailWarning, type RailWarning } from '../hub/railWarning';
 import {
   cycleChoice,
   foldRimCard,
@@ -240,12 +240,6 @@ export interface HubSceneData {
    * talked about, or the chalked bay the player walked up to.
    */
   readonly build?: string;
-  /**
-   * The rim's card opened by a player just home from a raid, who has not taken
-   * a step: the cursor starts on the card's first row, so SPACE pressed through the result
-   * screen does not carry on over the fence (`BaseScene.homeOnTheRail`).
-   */
-  readonly justHome?: boolean;
 }
 
 /**
@@ -298,6 +292,14 @@ const PANEL_MIN_WIDTH = 320;
 const PANEL_SHARE = 0.56;
 /** The rim card's heading while nobody can go: what the card is saying, before where it would have gone. */
 export const RIM_REFUSED_TITLE = 'Nobody can jump yet';
+
+/**
+ * The rim card's DETAILS, while the card draws it: in a short card and in a
+ * folded one down the side, as `style.css` draws `.rim-more`. The cursor
+ * starts there when it is drawn (`rimView`).
+ */
+const RIM_DETAILS_DRAWN =
+  ".pixel-ui[data-room='tight']:not([data-rim-side]) .rim-more, .pixel-ui[data-rim-side][data-rim-folded] .rim-more";
 
 /** Below this many game pixels across, the rim card's tiles say each fact in its short form. */
 const RIM_NARROW_WIDTH = 560;
@@ -420,7 +422,6 @@ export class HubScene extends Phaser.Scene {
    * the key that started the raid used to start it again and throw.
    */
   private straightOver = false;
-  private justHome = false;
   /**
    * A darker sky the rim was asked to wait for (`base/raidSky.ts`): the moor's
    * dusk or the fold's night for a player whose own clock is not there. It is
@@ -491,7 +492,6 @@ export class HubScene extends Phaser.Scene {
     this.enteredAt = data.at;
     this.straightOver = data.straightOver === true;
     this.workshopStartsOn = data.build;
-    this.justHome = data.justHome === true;
     this.waitedSky = undefined;
     this.jobPick = undefined;
     // Looking down from the rim is looking the plan over, as far as it can be.
@@ -1736,7 +1736,7 @@ export class HubScene extends Phaser.Scene {
     // The cursor starts on what the screen is for, never on the way out of it:
     // a screen with nothing to choose yet (raiding with a friend before a name
     // is chosen) starts with no cursor at all, and ESC or the X still close it.
-    this.overlay.refocus('.px-field', '[data-cursor-start]', '.px-body button:not([disabled])', 'button:not(.px-close, [data-close])');
+    this.overlay.refocus('.px-field', RIM_DETAILS_DRAWN, '[data-cursor-start]', '.px-body button:not([disabled])', 'button:not(.px-close, [data-close])');
     // Drawn again under a drag, the ghost and the lit places come back.
     this.hubDrag?.refresh();
   }
@@ -2124,7 +2124,6 @@ export class HubScene extends Phaser.Scene {
     const underWay = this.saveManager.load()?.raidInFlight;
     const elsewhere = underWay ? raidHeartbeat.liveElsewhere(underWay.id) : false;
     const warning = refusal ? undefined : this.packWarning();
-    const stay = rimOpensAwayFromJumpIn(this.flow, this.justHome);
     const rows = this.rimRows(chosen);
     // Why nobody can go heads the card, in red, where the eye starts. At the
     // foot, in the small print under the stakes, it was missed: a player home
@@ -2141,23 +2140,26 @@ export class HubScene extends Phaser.Scene {
       // under the X, it was hard to read (the cynic's row 21).
       ...(warning ? [`<small class="px-wrap px-warning rim-caution">${warning}</small>`] : []),
     ].filter((line) => line !== '');
-    // With nobody able to go, a team about to be finished by the first thing
-    // it meets, or a player only just home and still pressing through the
-    // result, the cursor starts on the card's first row rather than on JUMP
-    // IN, so SPACE does not spend the raid. The X and ESC are the way back.
-    // In a small window the card is short - LAND, JOB, SKY and JUMP IN - so the
+    // The cursor never starts on JUMP IN: it starts on DETAILS where the card
+    // draws it, else on its first row, so the jump is always a second,
+    // deliberate press. Started on JUMP IN for a fit team, OK mashed through
+    // Oak's words at the rail opened the card and jumped, past the job, the
+    // team and what a wipe takes (first-hour playtest, 2 Dec 2026, on the
+    // phone and on the desktop). Before that it already stayed off for a hurt
+    // team, nobody able to go and a player just home. The X and ESC are the
+    // way back. In a small window the card is short - LAND, JOB, SKY and JUMP IN - so the
     // pit and the landing's mark stay in view over it, and the four tiles are
     // one more stop round TAB: DETAILS, which SPACE or a click opens - ENTER
     // still jumps in from anywhere on the card (the cynic's row 21). The
     // button is only drawn there (`.rim-more`).
     const more = `<button class="px-window px-button rim-more" data-rim-more data-help="Who comes, what a wipe takes, who hunts and what the job pays.">${this.rimDetails ? 'Hide details' : 'Details'}</button>`;
-    const actions = `<div class="px-bar-actions rim-actions">${more}<button class="px-window px-button is-primary" data-start${stay ? '' : ' data-cursor-start'}${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
+    const actions = `<div class="px-bar-actions rim-actions">${more}<button class="px-window px-button is-primary" data-start${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
     const landing = requireInsertion(chosen);
     const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), keyHint('TAB', 'JOB, SKY')].join(' ');
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
-      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 && stay ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
+      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
       { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}`, tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;
@@ -2307,17 +2309,16 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * Enter jumps in. A card that opened off JUMP IN (a hurt team, nobody able
-   * to go, a player just home and still pressing through the result) takes a
-   * first Enter to put the highlight on JUMP IN, so a press meant for the
-   * screen before never spends the raid; the next one goes.
+   * Enter jumps in from anywhere on the card, but never from where it opened:
+   * the card opens off JUMP IN, a first Enter puts the highlight on it, and
+   * the next one goes. A press meant for the screen before never spends the raid.
    */
   private rimEnter(): void {
     const jump = this.overlay.root.querySelector<HTMLElement>('.rim-actions [data-start]');
     if (!jump) {
       return;
     }
-    if (document.activeElement !== jump && rimOpensAwayFromJumpIn(this.flow, this.justHome)) {
+    if (document.activeElement !== jump) {
       jump.focus();
       audioManager.play('select');
       return;

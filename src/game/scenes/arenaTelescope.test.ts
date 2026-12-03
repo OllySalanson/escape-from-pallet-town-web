@@ -21,6 +21,7 @@ import { buildRoom, roomNamed } from '../base/rooms';
 import { baseGame } from '../base/baseGames.testkit';
 import { BaseScene } from './BaseScene';
 import { ValeOverviewView } from '../base/valeOverviewView';
+import { YARD_KEY_WORDS } from '../input/keyBindings';
 
 const atTelescope = (standing: GridPosition, facing: GridPosition, visit: unknown = null): boolean =>
   (BaseScene.prototype as unknown as { atTelescope(this: unknown, facing: GridPosition): boolean }).atTelescope.call(
@@ -132,12 +133,21 @@ describe("THE RAID ARENA's telescope keys", () => {
     // on the pad stood lit and did nothing when tapped.
     const keys = (scene: Record<string, unknown>) =>
       (BaseScene.prototype as unknown as { touchShortcuts(this: unknown): readonly { label: string; inert?: boolean }[] }).touchShortcuts
-        .call({ hintText: null, momentLine: '', ...scene })
+        .call({ hintText: null, momentLine: '', yardKeysInUse: () => new Set(YARD_KEY_WORDS.map(([id]) => id)), ...scene })
         .map(({ label, inert }) => (inert ? `(${label})` : label));
     expect(keys({ dialogBox: { visible: false } })).toEqual(['LOOK', 'FAVOURS', 'THINGS', 'TEAM', 'DEX', 'MAP', 'SAY']);
     const dimmed = ['LOOK', '(FAVOURS)', '(THINGS)', '(TEAM)', '(DEX)', '(MAP)', '(SAY)'];
     expect(keys({ dialogBox: { visible: true } })).toEqual(dimmed);
     expect(keys({ dialogBox: { visible: false }, boxQuestion: { prompt: {} } })).toEqual(dimmed);
     expect(keys({ dialogBox: { visible: false }, fishing: {} })).toEqual(dimmed);
+  });
+
+  it('offers a list only once it has something in it', () => {
+    // The first-hour playtest of 2 Dec 2026: FAVOURS, DEX, MAP and SAY stood on the bar at minute one with nothing behind them.
+    const labels = (inUse: readonly string[]) =>
+      (BaseScene.prototype as unknown as { touchShortcuts(this: unknown): readonly { label: string }[] }).touchShortcuts
+        .call({ hintText: null, momentLine: '', dialogBox: { visible: false }, yardKeysInUse: () => new Set(inUse) })
+        .map(({ label }) => label);
+    expect(labels(['walk', 'look', 'things', 'team'])).toEqual(['LOOK', 'THINGS', 'TEAM']);
   });
 });

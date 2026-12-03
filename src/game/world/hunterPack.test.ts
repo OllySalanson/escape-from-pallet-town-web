@@ -466,6 +466,40 @@ describe('the enrage sends one hunter from the same walk off, wherever you stand
   });
 });
 
+describe('a new save\'s first raid has one hunter', () => {
+  // The first-hour playtest of 2 Dec 2026 beat BLUE at Mill Square and met
+  // LORELEI at THE CROSSING three minutes later.
+  const road = grid(Array.from({ length: 5 }, () => '.'.repeat(240)));
+  const player = { x: 120, y: 2 };
+  const gate = { x: 126, y: 2 };
+  const grounds = [
+    { id: 'west', name: 'WEST', rects: [{ x: 0, y: 0, width: 120, height: 5 }], post: { x: 2, y: 2 }, route: [{ x: 2, y: 2 }] },
+    { id: 'east', name: 'EAST', rects: [{ x: 120, y: 0, width: 120, height: 5 }], post: { x: 200, y: 2 }, route: [{ x: 200, y: 2 }] },
+  ];
+
+  it('sends the rest home once its hunter is beaten, chasing or still to come, and nobody else comes for the player', () => {
+    const hunters = createHunterPack(grounds, ['blue', 'lorelei']);
+    const [blue, lorelei] = hunters;
+    Object.assign(blue, { mode: 'chase', position: { x: 60, y: 2 } });
+    Object.assign(lorelei, { mode: 'chase', position: { x: 124, y: 2 } });
+    const pack = new HunterPack(hunters);
+    pack.beaten(blue);
+    pack.standDown(blue);
+    expect(lorelei.mode).toBe('beaten');
+    expect(pack.abroad()).toEqual([]);
+    expect(pack.comeFor(worldOf(road, player), [gate])).toEqual([]);
+  });
+
+  it('lets the enrage bring back only the hunter that was beaten, even standing in another keeper\'s patch', () => {
+    const hunters = createHunterPack(grounds, ['blue', 'lorelei']);
+    const [blue] = hunters;
+    const pack = new HunterPack(hunters);
+    pack.beaten(blue);
+    pack.standDown(blue);
+    expect(pack.enrage(worldOf(road, player, { enraged: true }), [gate])).toEqual({ hunter: blue, back: true });
+  });
+});
+
 describe('a fight is loud', () => {
   // The critic trained in one patch of tall grass for 2:20, about thirty
   // fights, and no hunter came: the training spot was the hiding spot

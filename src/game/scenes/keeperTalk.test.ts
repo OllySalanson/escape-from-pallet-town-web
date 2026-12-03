@@ -659,56 +659,6 @@ describe('at the rail', () => {
   });
 });
 
-describe('the rim card opened just home from a raid', () => {
-  // SPACE mashed through the result screen landed on the rail, opened the rim
-  // card and jumped (raids bug hunt, fault 4). Every card opened before a step
-  // is taken is asked to start off JUMP IN, so mashing only bumps on its first row.
-  const hall = (homeOnTheRail: boolean) => {
-    const launched: Record<string, unknown>[] = [];
-    const scene = BaseScene.prototype as unknown as Record<string, unknown>;
-    const stand = {
-      kit: { flow: {} },
-      arenaPanel: null as string | null,
-      leaving: false,
-      walkPlan: null,
-      homeOnTheRail,
-      place: { room: { room: { id: 'raid-arena' } } },
-      standStill: () => undefined,
-      scene: { launch: (_key: string, data: Record<string, unknown>) => launched.push(data) },
-      currentTile: { x: 32, y: 53 },
-      facing: 'right',
-      controls: { run: { isDown: false } },
-      stepStart: { set: () => undefined },
-      stepEnd: { set: () => undefined },
-      player: { play: () => undefined },
-      playerTexture: 'player',
-      partner: null,
-    };
-    const open = (view: string) => {
-      stand.arenaPanel = null;
-      (scene.openHallPanel as (this: typeof stand, view: string) => void).call(stand, view);
-    };
-    // A step off the rail, as the walk takes one.
-    const step = () => (scene.beginStep as (this: typeof stand, tile: { x: number; y: number }) => void).call(stand, { x: 33, y: 53 });
-    return { open, launched, step };
-  };
-
-  it('asks for the cursor off JUMP IN every time until a step is taken', () => {
-    const { open, launched, step } = hall(true);
-    open('rim');
-    open('rim');
-    step();
-    open('rim');
-    expect(launched.map((data) => data.justHome)).toEqual([true, true, undefined]);
-  });
-
-  it('asks nothing of a card opened after walking up to the rail', () => {
-    const { open, launched } = hall(false);
-    open('rim');
-    expect(launched[0].justHome).toBeUndefined();
-  });
-});
-
 describe('a base opened over a raid a crash left', () => {
   const opened = (pageStillThere: boolean) => {
     const restart = vi.fn();

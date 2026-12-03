@@ -355,6 +355,11 @@ before its fix:
   `[SPACE] LOOK DOWN` is drawn there for a save that has never looked down.
 - `hunterBag.mjs [--from=up|down|left|right]` is caught by the nearest hunter
   of the pack, wins, and fails if the bag lands touching the player.
+- `firstHourPolish.mjs [--before]` checks four first-hour findings of 2 Dec
+  2026 at 1200x800: the harbour bar at minute one offers no empty list, the rim
+  card opens off JUMP IN, the result card says ANOTHER SEALED DISPATCH, and a
+  first raid's beaten hunter sends the rest of the pack home
+  (`docs/screens/first-hour-polish/`).
 - `catchLines.mjs` throws a ball at a Pidgey on its last HP and presses only a
   line that has stood still three seconds: from the throw to "Gotcha!" none may.
 - `dialogWidow.mjs` puts a line that used to end on a word alone in the raid's

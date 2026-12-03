@@ -1556,18 +1556,6 @@ describe('what the base screen leads with', () => {
     expect(rim).not.toMatch(/data-start data-cursor-start/);
   });
 
-  it('starts on the first row for a fit team just home from a raid, so SPACE through the result does not jump', () => {
-    const { hub } = createHub();
-    const savedGame = (hub as unknown as { savedGame: RestoredGame }).savedGame;
-    hub.init({ view: 'rim', justHome: true, savedGame });
-    hub.flow.togglePokemon('charmander-1');
-    readyToDeploy(hub);
-    expect(hub.flow.notReady).toBeUndefined();
-    const rim = markupOf(hub);
-    expect(rim).not.toContain('Hurt:');
-    expect(rim).toMatch(/<button data-cursor-start class="rim-choice[^"]*" data-rim-row="landing"/);
-    expect(rim).not.toMatch(/data-start data-cursor-start/);
-  });
 
   /**
    * Presses `key` on the rim with the highlight on `on` - JUMP IN (`start`) or
@@ -1638,10 +1626,10 @@ describe('what the base screen leads with', () => {
     expect(hub.flow.insertionId).toBe(landing);
   });
 
-  // A hurt team, nobody able to go or a player just home: a press meant for
-  // the screen before never spends the raid, so the first Enter only puts the
-  // highlight on JUMP IN, from a row or from nothing at all.
-  it('takes two Enters to jump with a card that opened away from JUMP IN, and one with the highlight on it', () => {
+  // Every card opens off JUMP IN: a press meant for the screen before never
+  // spends the raid, so the first Enter only puts the highlight on JUMP IN,
+  // from a row or from nothing at all.
+  it('takes two Enters to jump with a hurt team, and one with the highlight on JUMP IN', () => {
     const { hub } = createHub();
     hub.flow.togglePokemon('charmander-1');
     const { pokemon } = hub.flow.party[0];
@@ -1653,12 +1641,12 @@ describe('what the base screen leads with', () => {
     expect(pressOnTheRimFully(hub, 'start', 'Enter')).toEqual({ at: 'start', jumped: true });
   });
 
-  it('jumps in on Enter from anywhere on a fit team’s card', () => {
+  it('takes two Enters to jump with a fit team too, from anywhere on the card', () => {
     const { hub } = createHub();
     hub.flow.togglePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(pressOnTheRimFully(hub, 'job', 'Enter')).toEqual({ at: 'start', jumped: true });
+    expect(pressOnTheRimFully(hub, 'job', 'Enter')).toEqual({ at: 'start', jumped: false });
     expect(pressOnTheRimFully(hub, 'start', 'Enter')).toEqual({ at: 'start', jumped: true });
   });
 
@@ -1702,14 +1690,17 @@ describe('what the base screen leads with', () => {
     expect(hub.flow.insertionId).toBe('route-1');
   });
 
-  it('keeps the cursor on JUMP IN for a team that is fit', () => {
+  it('starts off JUMP IN for a team that is fit too, so OK mashed through words never jumps', () => {
+    // Oak's words at the rail, then the card on JUMP IN: one more OK was the
+    // raid, unread (first-hour playtest, 2 Dec 2026).
     const { hub } = createHub();
     hub.flow.togglePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
     const rim = markupOf(hub);
     expect(rim).not.toContain('Hurt:');
-    expect(rim).toMatch(/data-start data-cursor-start/);
+    expect(rim).toMatch(/<button data-cursor-start class="rim-choice[^"]*" data-rim-row="landing"/);
+    expect(rim).not.toMatch(/data-start data-cursor-start/);
   });
 });
 
