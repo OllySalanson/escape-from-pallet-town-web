@@ -116,7 +116,8 @@ export function takenNameLead(name: string): string {
 
 export function nameScreenMarkup(view: NameScreenView): string {
   const words = WORDS[view.where];
-  const lead = view.takenName ? takenNameLead(view.takenName) : words.lead;
+  // The name given up was read back from storage: it is said as words, never as markup.
+  const lead = view.takenName ? escapeAttribute(takenNameLead(view.takenName)) : words.lead;
   const field = `<input class="px-window px-field naming-field" data-name-field name="name" value="${escapeAttribute(
     view.value,
   )}" maxlength="${PLAYER_NAME_MAX_LENGTH}" autocomplete="off" spellcheck="false" aria-label="Your name" placeholder="NAME" data-help="${escapeAttribute(

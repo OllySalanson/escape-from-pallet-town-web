@@ -29,10 +29,10 @@
 // problem appearing again, 1 not, 2 a replay that could not run.
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gunzipSync } from 'node:zlib';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
 import { eventFlashes, flashes, fromRestart, replayVerdict, steadiestStart, verdictLines } from './replayReport.mjs';
+import { readRecordingBytes, storageToSeed } from './replayRecording.mjs';
 
 const args = process.argv.slice(2);
 const [buildUrl, source] = args.filter((arg) => !arg.startsWith('--'));
@@ -45,14 +45,10 @@ const out = option('out') ?? 'replay-out';
 mkdirSync(out, { recursive: true });
 const lookFor = option('look-for') ? new RegExp(option('look-for')) : null;
 
-/** The recording, from whichever of its three forms was named. */
+/** The recording, from whichever of its three forms was named, read as a stranger's (`replayRecording.mjs`). */
 function readRecording(path) {
   const file = statSync(path).isDirectory() ? join(path, 'recording.json') : path;
-  const bytes = readFileSync(file);
-  const text = bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes).toString('utf8') : bytes.toString('utf8');
-  const recording = JSON.parse(text);
-  if (recording.version !== 1) throw new Error(`a recording of version ${recording.version}, which this replay does not read`);
-  return recording;
+  return readRecordingBytes(readFileSync(file));
 }
 
 const whole = readRecording(source);
@@ -65,12 +61,16 @@ const recording = fromRestart(whole, startIndex);
 console.log(`replaying from keyframe ${startIndex} of ${1 + (whole.restarts?.length ?? 0)} (${recording.startScenes.join(', ')}, ${recording.startSteady === false ? 'mid-move' : 'standing still'})`);
 const tag = statSync(source).isDirectory() ? (/FB-[A-Z0-9]{4}/.exec(source)?.[0] ?? 'the recording') : 'the recording';
 
-/** Before any of the game's own scripts: the storage as it was, once for this tab. */
+/**
+ * Before any of the game's own scripts: the storage as it was, once for this
+ * tab - only the game's own keys the recorder copies, never anything else the
+ * recording holds.
+ */
 const seedStorage = `(() => {
   if (sessionStorage.getItem('eptw.replay.seeded')) return;
   sessionStorage.setItem('eptw.replay.seeded', '1');
   for (const key of Object.keys(localStorage)) if (key.startsWith('escape-from-pallet-town.')) localStorage.removeItem(key);
-  const storage = ${JSON.stringify(recording.storage ?? {})};
+  const storage = ${JSON.stringify(storageToSeed(recording.storage))};
   for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
 })();`;
 

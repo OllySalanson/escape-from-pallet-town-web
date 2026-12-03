@@ -1,4 +1,6 @@
 import { BOT_CHECK_TIMEOUT_MS } from '../maker/turnstile';
+import { consoleGame } from './consoleGames';
+import { storedPlayerName } from './playerName';
 
 /**
  * The Pallet Town leaderboards the house console shows: one per game, every
@@ -138,11 +140,14 @@ export class DeviceBoard {
       if (!Array.isArray(raw)) {
         return [];
       }
+      // A name on the board is held to the name rule as it is read: the board
+      // is drawn as markup, and what this device keeps can have been written
+      // by any page on the game's web address (security review of 3 Dec 2026, F2).
       const entries = raw.filter(
         (entry): entry is StoredEntry =>
           typeof entry === 'object' &&
           entry !== null &&
-          typeof (entry as StoredEntry).name === 'string' &&
+          storedPlayerName((entry as StoredEntry).name) !== null &&
           Number.isFinite((entry as StoredEntry).score) &&
           Number.isFinite((entry as StoredEntry).at),
       );
@@ -262,7 +267,8 @@ function isWaitingScore(entry: unknown): entry is WaitingScore {
     typeof entry === 'object' &&
     entry !== null &&
     typeof candidate.game === 'string' &&
-    typeof candidate.name === 'string' &&
+    consoleGame(candidate.game) !== undefined &&
+    storedPlayerName(candidate.name) !== null &&
     Number.isFinite(candidate.at) &&
     typeof candidate.score === 'object' &&
     candidate.score !== null &&
