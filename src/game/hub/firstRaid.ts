@@ -12,13 +12,41 @@
  * It is read off what the save has done rather than kept, so a save written before
  * any of this, which has raids behind it or a contract banked, is simply past it.
  */
-export function isFirstRaid(progress: {
+export function isFirstRaid(progress: FirstRaidProgress): boolean {
+  return raidsBegun(progress) === 0 && (progress.completedContracts?.length ?? 0) === 0 && (progress.standingContractsBanked ?? 0) === 0;
+}
+
+/** What `isFirstRaid` and `showsTheWayToTheArena` read off a save. */
+export interface FirstRaidProgress {
   readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>>;
   readonly completedContracts?: readonly string[];
   readonly standingContractsBanked?: number;
-}): boolean {
-  const raids = Object.values(progress.raidRecord ?? {}).reduce((total, record) => total + record.deployed, 0);
-  return raids === 0 && (progress.completedContracts?.length ?? 0) === 0 && (progress.standingContractsBanked ?? 0) === 0;
+}
+
+/** How many raids this save has jumped into, on every map. */
+function raidsBegun(progress: FirstRaidProgress): number {
+  return Object.values(progress.raidRecord ?? {}).reduce((total, record) => total + record.deployed, 0);
+}
+
+/**
+ * The yard's gold chevron to THE RAID ARENA's door (`base/wayMark.ts`) stands
+ * until this many raids have begun. Before the first it is the way to the first
+ * raid; after it, a newcomer home from a raid - healed by Joy at the shore,
+ * with Oak gone back up the avenue - stood in the harbour with nothing saying
+ * where the next one starts, and found the arena by guessing at the red carpet
+ * (the non-gamer playtest, 3 Dec 2026). Two homecomings later the way is known.
+ */
+export const WAY_MARK_RAIDS = 3;
+
+/** Whether the yard still shows the way to THE RAID ARENA, with no words. */
+export function showsTheWayToTheArena(progress: FirstRaidProgress): boolean {
+  if (isFirstRaid(progress)) {
+    return true;
+  }
+  // A save past its first raid by a banked contract alone was written before
+  // raids were counted, and is no newcomer.
+  const begun = raidsBegun(progress);
+  return begun >= 1 && begun < WAY_MARK_RAIDS;
 }
 
 /**

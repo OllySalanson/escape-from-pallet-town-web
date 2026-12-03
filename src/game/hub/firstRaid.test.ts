@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, layKitPlates, type KitMeasures } from './firstRaid';
+import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, layKitPlates, showsTheWayToTheArena, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 
@@ -36,6 +36,33 @@ describe('the way into a first raid', () => {
  * BALLS off the RACK, 3 POTIONS safe in the LOCKER" - named three things he had
  * never seen. So the question is a picture of what goes and what stays.
  */
+describe("the yard's chevron to THE RAID ARENA", () => {
+  const raided = (deployed: number, more: Partial<typeof DEFAULT_RAID_PROGRESS> = {}) => ({
+    ...DEFAULT_RAID_PROGRESS,
+    raidRecord: deployed === 0 ? {} : { 'greystone-vale': { deployed } },
+    ...more,
+  });
+
+  it('shows the way to the first raid', () => {
+    expect(showsTheWayToTheArena(DEFAULT_RAID_PROGRESS)).toBe(true);
+  });
+
+  it('still shows the way back after a newcomer\u2019s first raids, whether they got out or not', () => {
+    // The non-gamer playtest of 3 Dec 2026: home from the first raid, healed at
+    // the shore, nothing pointed back to the arena.
+    for (let deployed = 1; deployed < WAY_MARK_RAIDS; deployed += 1) {
+      expect(showsTheWayToTheArena(raided(deployed))).toBe(true);
+      expect(showsTheWayToTheArena(raided(deployed, { standingContractsBanked: 1 }))).toBe(true);
+    }
+  });
+
+  it('goes once the way is known, and never shows to a save from before raids were counted', () => {
+    expect(showsTheWayToTheArena(raided(WAY_MARK_RAIDS))).toBe(false);
+    expect(showsTheWayToTheArena(raided(12))).toBe(false);
+    expect(showsTheWayToTheArena(raided(0, { completedContracts: ['some-contract'] }))).toBe(false);
+  });
+});
+
 describe('the picture at the rail before the first jump', () => {
   const names: Record<string, string> = { 'poke-ball': 'Poké Ball', potion: 'Potion', antidote: 'Antidote' };
   const newSave = {

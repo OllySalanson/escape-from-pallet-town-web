@@ -188,7 +188,10 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
       return banked === 0 ? { heading: 'NEXT', name: 'ANOTHER RAID', where: 'Every raid starts at the RAID ARENA' } : undefined;
     }
     if (banked === 0) {
-      return { heading: 'NEXT JOB', name: job.name.toUpperCase(), where: 'Pick it at the RAID ARENA before you jump' };
+      // Said as where it waits, not as a thing to do there: the rail has the job
+      // ready, so "Pick it" sent a newcomer looking for a choice that was
+      // never offered (the non-gamer playtest, 3 Dec 2026).
+      return { heading: 'NEXT JOB', name: job.name.toUpperCase(), where: 'It waits on the rail at the RAID ARENA' };
     }
     const another = againOnTheRail(progress, job.name);
     return {

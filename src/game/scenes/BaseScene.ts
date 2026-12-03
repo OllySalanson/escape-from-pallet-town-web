@@ -389,7 +389,7 @@ import { MapScreen, chartOfMap } from '../ui/MapScreen';
 import { homeChartMap, knownOnChart } from '../world/chartKnown';
 import { pursesOn } from '../world/purses';
 import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
-import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords } from '../hub/firstRaid';
+import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, showsTheWayToTheArena } from '../hub/firstRaid';
 import { benchOffer, benchOfferAnswers } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
@@ -1937,7 +1937,7 @@ export class BaseScene extends Phaser.Scene {
     if (boatHome) {
       audioManager.play('shipHorn');
     }
-    this.showTheWayToTheFirstRaid();
+    this.showTheWayToTheArena();
     this.layThePitGift();
     this.standTheRival(data.bout ? hunterRival(data.bout.rival) : undefined);
     // The rival and the leaders stand after the partner arrived: one that came
@@ -8475,13 +8475,21 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
-  /** A save yet to go on a raid is shown the way to one, with no words (`base/wayMark.ts`). */
-  private showTheWayToTheFirstRaid(): void {
-    if (this.choosing || this.visit || !isFirstRaid(this.savedGame.raidProgress)) {
+  /**
+   * A save yet to go on a raid is shown the way to one, with no words
+   * (`base/wayMark.ts`), and a newcomer home from one is shown the way back to
+   * THE RAID ARENA's door (`showsTheWayToTheArena`).
+   */
+  private showTheWayToTheArena(): void {
+    if (this.choosing || this.visit || !showsTheWayToTheArena(this.savedGame.raidProgress)) {
       return;
     }
     const room = this.place.room?.room;
     if (this.arena) {
+      // Up the runner only the first time: from the second raid on the rail has its own words (`RAIL_HINT`).
+      if (!isFirstRaid(this.savedGame.raidProgress)) {
+        return;
+      }
       const rail = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x).reduce((a, b) => (a.y > b.y ? a : b));
       this.runnerWayMarks = new RunnerWayMarks(this, rail.y * TILE_SIZE + TILE_SIZE / 2, this.still);
     } else if (!room) {
@@ -8503,9 +8511,11 @@ export class BaseScene extends Phaser.Scene {
     }
     this.wayMarkMs += deltaMs;
     const reading = this.dialogBox.visible || this.boxQuestion !== null || this.leaving;
+    // While Oak or Joy lead the player somewhere, the chevron does not point another way.
+    const led = this.escort !== null || this.toJoysDoor !== null || (this.cloud?.frozen ?? false);
     // Clear of every caption on show, as the raid's is (`WorldScene.settleWayMark`).
     const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []) : [];
-    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading, captions);
+    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions);
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
