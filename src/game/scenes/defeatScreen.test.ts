@@ -81,7 +81,20 @@ class FakeElement {
     add: (name: string) => this.classes.add(name),
     remove: (name: string) => this.classes.delete(name),
   };
+  public isConnected = true;
   private readonly children = new Map<string, FakeElement>();
+  private readonly listeners = new Map<string, (() => void)[]>();
+
+  public addEventListener(type: string, listener: () => void): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  /** Fires what the browser would: the listeners for an event, each once. */
+  public fire(type: string): void {
+    const waiting = this.listeners.get(type) ?? [];
+    this.listeners.delete(type);
+    waiting.forEach((listener) => listener());
+  }
 
   public child(selector: string): FakeElement {
     const existing = this.children.get(selector);
@@ -108,6 +121,8 @@ class FakeRoot {
   };
   public readonly stage = new FakeElement();
   public readonly continueButton = new FakeElement();
+  /** The last of the haul's tiles, where the markup has any. */
+  public readonly lastTile = new FakeElement();
 
   public constructor() {
     this.stage.child('[data-defeat-headline]');
@@ -135,6 +150,10 @@ class FakeRoot {
       return this.html.includes('data-continue') ? this.continueButton : null;
     }
     return null;
+  }
+
+  public querySelectorAll(selector: string): FakeElement[] {
+    return selector === '.result-tile' && this.html.includes('result-tile ') ? [this.lastTile] : [];
   }
 }
 
@@ -742,6 +761,23 @@ describe('the result screen as it arrives', () => {
     readThrough(advance);
 
     expect(root.continueButton.disabled).toBe(true);
+    expect(laidOut.at(-1)).toBe(root.html);
+  });
+
+  /**
+   * The haul's tiles rise four game pixels into place. A pane measured while
+   * they were still low drew its MORE strip that far under where they came to
+   * rest, and the tops of the first tiles under the fold showed above it.
+   */
+  it('is measured again once the last of its tiles has risen into place', () => {
+    const { root, advance } = open(defeatReport());
+    readThrough(advance);
+    expect(root.html).toContain('result-tile ');
+    const measured = laidOut.length;
+
+    root.lastTile.fire('animationend');
+
+    expect(laidOut.length).toBe(measured + 1);
     expect(laidOut.at(-1)).toBe(root.html);
   });
 });

@@ -265,7 +265,8 @@ import {
 } from '../base/cabinet';
 import { oddityLabel } from '../hub/traderCabinet';
 import { wallMapPoster } from '../base/wallMap';
-import type { PaintedPicture } from '../world/minimap';
+import { fitPicture, type PaintedPicture } from '../world/minimap';
+import { mapPictureSize } from '../hub/dropIn';
 import {
   arrivalPlace,
   throughTheDoorPlace,
@@ -406,7 +407,9 @@ import { roomPosterPicture } from '../base/roomPosters';
 import { goodsOnShelves } from '../base/billGoods';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '../hub/pokedex';
-import { boardReading } from '../base/labBoard';
+import { oakBeforeHisBoard } from '../base/labBoard';
+import { corkBoard } from '../base/corkBoard';
+import { openCorkBoard } from '../ui/CorkBoardOverlay';
 import { friendRoom, friendRoomsOffered } from '../raidRoom/friendRoom';
 import { abandonedRaidLines, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
@@ -7673,7 +7676,7 @@ export class BaseScene extends Phaser.Scene {
       // Somebody standing at the rail is spoken to before the rail is looked
       // over: Oak beside the runner answered with the jump's question.
       if (thing?.lines && this.place.room?.people?.some((person) => sameTile(person.tile, target))) {
-        // Oak waiting at the rail says his line, then reads his board out as it stands.
+        // Oak waiting at the rail says his line, then shows his board as it stands.
         if (thing.reads === 'board') {
           this.readTheBoard([target], thing.lines);
           return;
@@ -9859,20 +9862,53 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The cork board, a notice a line (`base/labBoard.ts`): read off the wall, or
-   * read out by Oak from the mat with whatever news he has first.
+   * The cork board (`base/corkBoard.ts`): walked up to on the lab's wall, or
+   * shown by Oak at the rail after whatever he has to say first.
    */
   private readTheBoard(about: readonly GridPosition[], lead: readonly string[] = []): void {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
-    // Oak says what a survey stake is the first time his board pins one up,
-    // which it holds back until he has: heard once the box opens, as first
-    // words are (`labBoard.ts`, `boardReading`).
-    const reading = boardReading(this.savedGame);
-    if (reading.explainsStakes) {
+    // Oak says what his signposts are the first time his board pins THREE
+    // POSTS up, which it holds back until he has: heard once the box opens, as
+    // first words are (`labBoard.ts`, `oakBeforeHisBoard`). Then the board is
+    // looked at close, and nothing on it is read out (`corkBoard.ts`).
+    const posts = oakBeforeHisBoard(this.savedGame);
+    if (posts.length > 0) {
       this.hearFirstWords('stakes');
     }
-    this.say([...lead, ...reading.lines], about);
+    const words = [...lead, ...posts];
+    // Shown by Oak at the rail, it is his board and not his lab's wall.
+    const look = (): void => this.lookAtTheBoard(lead.length > 0 ? 'Professor Oak' : undefined);
+    if (words.length === 0) {
+      look();
+      return;
+    }
+    this.say(words, about, look);
+  }
+
+  /** Oak's cork board up close: every job and favour a slip with a picture on it. */
+  private lookAtTheBoard(place?: string): void {
+    if (this.leaving || this.favoursScreen || this.choosing) {
+      return;
+    }
+    this.showHint('');
+    audioManager.play('menuOpen');
+    const game = this.savedGame;
+    // It stands in the favours list's slot: one screen over the harbour at a
+    // time, held still under it the same way.
+    this.favoursScreen = openCorkBoard(
+      this,
+      corkBoard(game),
+      (mapId, room) => wallMapPicture(game, mapId, fitPicture(mapPictureSize(mapId), room).step),
+      () => {
+        this.favoursScreen = null;
+        this.input.keyboard?.resetKeys();
+        this.spentPresses.spendHeld(this.directionKeys());
+        audioManager.play('menuClose');
+        this.showMoment();
+      },
+      place,
+    );
   }
 
   /**

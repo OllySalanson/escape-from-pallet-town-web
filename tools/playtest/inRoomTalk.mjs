@@ -27,12 +27,8 @@ const said = async () => {
   for (let guard = 0; guard < 40 && (await base('b.dialogBox.visible && !b.dialogBox.isCurrentMessageComplete')); guard += 1) await sleep(100);
   return base(`b.dialogBox.visible ? b.dialogBox.textObject.text : ''`);
 };
-/**
- * A contract read off the board, its name in capitals first (`base/labBoard.ts`):
- * whichever the board holds, which since the vale's standing board is no longer
- * always RESUPPLY.
- */
-const NOTICE = /^[A-Z][A-Z0-9'. -]+: /;
+/** The slips pinned to Oak's board up close, by name (`base/corkBoard.ts`), or null while it is not up. */
+const boardSlips = () => page.evaluate(`(() => { const root = document.querySelector('.cork-menu'); return root ? [...root.querySelectorAll('.cork-slip .cork-name')].map((name) => name.innerText.trim()) : null; })()`);
 /** Oak's one next thing: a job, a landing, a gym (`hub/nextStep.ts`). */
 /** The question in the box, as its prompt was handed it. */
 const asking = () => base(`(b.boxQuestion?.prompt.questionLines ?? []).join(' ')`);
@@ -100,7 +96,7 @@ try {
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'a save');
   await sleep(800);
   // A save with no raid behind it has no job on the board (`hub/firstRaid.ts`),
-  // so this one has been on one: Oak still greets it, and reads it the board.
+  // so this one has been on one: Oak still greets it, and its board has a job on it.
   await editSave((save) => {
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
   });
@@ -116,24 +112,35 @@ try {
   await press('Space', 500);
   expect('and asks after the Pokédex straight after', /take a look/.test(await asking()), await asking());
   await shot('03-oak-asks');
-  // NOT NOW, and past his favour if he has one to ask: he never reads the board
-  // out, it is read off the wall below.
+  // NOT NOW, and past his favour if he has one to ask: he never says what is
+  // on the board, it is looked at on the wall below.
   await press('ArrowRight', 200);
   await press('Space', 400);
   for (let guard = 0; guard < 8 && (await base('Boolean(b.boxQuestion) || b.dialogBox.visible')); guard += 1) await press('Escape', 300);
   expect('still in the lab, on the mat', (await base('b.room?.id')) === 'oaks-lab' && !(await page.evaluate(sceneIs('hub'))));
 
-  // The board on the wall, read like the wall map.
+  // The board on the wall, walked up to like the wall map: Oak says what his
+  // signposts are, once, and then it is looked at close - slips, not sentences.
   const board = await base(`b.place.room.things.find((thing) => thing.reads === 'board').tiles`);
   const foot = board.filter((tile) => tile.y === Math.max(...board.map((each) => each.y)));
   await walkUnder(foot[1]);
   await sleep(400);
-  expect('the hint names the board', (await base('b.hintShown')) === '[SPACE] THE BOARD', await base('b.hintShown'));
+  // The line is drawn on the game only for a newcomer; everybody else has it in the bar beside the game (`momentLine`).
+  expect('the hint names the board', (await base('b.momentLine')) === '[SPACE] THE BOARD', await base('b.momentLine'));
   await shot('05-cork-board');
   await press('Space', 700);
+  for (let guard = 0; guard < 6 && (await boardSlips()) === null && (await base('b.dialogBox.visible')); guard += 1) {
+    expect('before the board, Oak speaks of his signposts and nothing else', /^OAK: /.test(await said()), await said());
+    await press('Space', 500);
+  }
+  await until(`document.querySelector('.cork-menu') !== null`, "Oak's board up close");
+  await sleep(500);
   await shot('06-cork-board-read');
-  expect('the board reads a notice in the box', NOTICE.test(await said()), await said());
+  const pinned = await boardSlips();
+  expect('the board is slips, each with a name', pinned.length > 0 && pinned.every((name) => /^[A-ZÉ0-9'. -]+$/.test(name)), JSON.stringify(pinned));
+  expect('and nothing is read out under it', !(await base('b.dialogBox.visible')));
   await press('Escape', 400);
+  expect('ESC puts the board away', (await boardSlips()) === null);
 
   // Joy: a hurt team, her price, NOT NOW and then YES.
   await editSave((save) => {
@@ -177,7 +184,7 @@ try {
   const pc = await base(`b.place.room.things.find((thing) => thing.name === "BILL'S PC").tiles[0]`);
   await walkUnder(pc);
   await sleep(400);
-  expect('the hint names the PC', (await base('b.hintShown')) === "[SPACE] BILL'S PC", await base('b.hintShown'));
+  expect('the hint names the PC', (await base('b.momentLine')) === "[SPACE] BILL'S PC", await base('b.momentLine'));
   await shot('15-pc');
   await press('Space', 900);
   const pcSays = await said();

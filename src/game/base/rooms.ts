@@ -2650,7 +2650,7 @@ function buildArenaHall(
 /**
  * Whether Oak is waiting at THE RAID ARENA's rail: his lab is under the
  * harbour's cloud until THE QUAY wakes (`harbourCloud.ts`), so he keeps to the
- * rail with the ball nobody took, and reads his board out from there.
+ * rail with the ball nobody took, and shows his board from there.
  */
 export function oakWaitsAtTheRail(game: Pick<RestoredGame, 'raidProgress'>): boolean {
   return !hasLifted('quay', cloudBanksLifted(game.raidProgress));
@@ -2664,7 +2664,7 @@ function oakAtTheRailOf(
   // Spoken to once the partner is handed over: while there is one to choose,
   // he only says to choose (`BaseScene.chooseAt`). Before the first raid he
   // sends them over; after it, with his lab still under the cloud, he says so
-  // and reads out what is on his board, which is the lab's whole errand.
+  // and shows what is on his board, which is the lab's whole errand.
   // While a mission is open, he reminds them of it instead, in one line of his
   // own (the captain, 1 Dec 2026: "my mind wandered and I've forgotten what to
   // do ... just a one-liner if you speak to Oak again").
@@ -2672,9 +2672,9 @@ function oakAtTheRailOf(
   // Nobody can jump: Joy first, whatever else is open.
   const kept = game.stash.listPokemon();
   const allFainted = kept.length > 0 && kept.every((stored) => stored.pokemon.isFainted);
-  // His board is read as he is spoken to, so it is the board as it stands then:
-  // the first survey job it pins up comes with his words on the stakes, once
-  // (`labBoard.ts`, `boardReading`).
+  // His board is shown as he is spoken to, so it is the board as it stands then:
+  // the first THREE POSTS it pins up comes with his words on his signposts, once
+  // (`labBoard.ts`, `oakBeforeHisBoard`).
   const readsBoard = !allFainted && !open && raidsDeployed(game.raidProgress) > 0;
   const lines = allFainted
     ? [OAK_SEE_JOY]

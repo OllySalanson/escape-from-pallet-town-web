@@ -270,6 +270,7 @@ import {
 } from '../world/firstCatch';
 import { usableBattleItems } from '../pokemon/battle/battleItems';
 import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, itemAmountsFor, type ItemDefinition, type ItemId } from '../items';
+import { jobPicture } from '../objectives/jobPicture';
 import {
   areContractStopsComplete,
   completedObjectiveRewards,
@@ -12419,6 +12420,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                 description: contract.description,
                 complete: banksContract,
                 reward: contractReportLine(contract, outcome),
+                name: contract.name.toUpperCase(),
+                icon: jobPicture(contract).icon,
                 ...(gate === null ? {} : { missedGate: gate }),
               };
             })({

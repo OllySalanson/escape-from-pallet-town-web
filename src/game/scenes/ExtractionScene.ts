@@ -25,6 +25,7 @@ import {
 } from '../run/defeatSequence';
 import type {
   ExtractionReport,
+  ReportContract,
   ReportGroup,
   ReportItem,
   ReportPokemon,
@@ -33,7 +34,7 @@ import { formatMoney, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
-import { BRIEFING_ICONS, iconUrl, itemIcon, itemIconName, objectiveIcon } from '../ui/icons';
+import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon } from '../ui/icons';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { whenPicturesDrawn } from '../ui/menuPictures';
 import type { SceneDescription } from '../dev/testDescribe';
@@ -127,6 +128,26 @@ export const TAKEN_UP_ELSEWHERE = {
   title: 'Still out in another window',
   note: 'Nothing here was banked: finish the raid in the other window.',
 } as const;
+
+/**
+ * The result screen's row for the job a raid carried. Banked, it is the job as
+ * Oak's cork board pinned it up - its picture and its name - stamped DONE: the
+ * stamp is drawn waiting and comes down as the screen answers, with the thump
+ * the fanfare starts on. It was a sentence, "Job done: Find the blue case in
+ * Greystone Vale and carry it home" (the captain, 3 Dec 2026: "walls of
+ * text"). Unpaid, it still says which job and why, because that is news.
+ *
+ * `struck` is a row drawn once the screen has answered - the full account,
+ * opened from the stage - where the stamp is already down and lands as the
+ * row appears.
+ */
+export function jobRow(contract: ReportContract, struck = false): string {
+  const reward = `<small class="px-wrap">${escapeHtml(contract.reward)}</small>`;
+  if (contract.complete && contract.name && contract.icon) {
+    return `<div class="px-row has-icon is-secured job-row">${iconMarkup(contract.icon, '')}<span class="px-row-main"><strong class="px-wrap">${escapeHtml(contract.name)}</strong>${reward}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-job-stamp>DONE</span></div>`;
+  }
+  return `<div class="px-row has-icon${contract.complete ? ' is-secured' : ''}">${objectiveIcon('Contract')}<span class="px-row-main"><strong class="px-wrap">Job ${contract.complete ? 'done' : 'unpaid'}: ${escapeHtml(contract.description)}</strong>${reward}</span></div>`;
+}
 
 export class ExtractionScene extends Phaser.Scene {
   private overlay!: MenuOverlay;
@@ -382,6 +403,7 @@ export class ExtractionScene extends Phaser.Scene {
     // Measured now rather than when the cursor lands, which waits out the lock:
     // the screen a player reads first is the one with its MORE strips drawn.
     this.overlay.layout();
+    this.layoutOncePopped();
     const control = this.overlay.root.querySelector<HTMLButtonElement>('[data-continue]')!;
     control.onclick = () => this.leave();
     control.disabled = true;
@@ -396,6 +418,8 @@ export class ExtractionScene extends Phaser.Scene {
       // extraction jingle, two rising phrases running into each other. The
       // contract's fanfare says what the sack's chime would, so it is the one.
       if (this.contractToSound()) {
+        // The stamp comes down on the job as the sound's thump does.
+        this.overlay.root.querySelector('[data-job-stamp]')?.classList.add('is-struck');
         audioManager.play('contractBanked');
       } else if (this.chimeAtLock) {
         audioManager.play('haulStowed');
@@ -645,6 +669,26 @@ export class ExtractionScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The haul's tiles rise four game pixels into place (`result-pop`), and a
+   * pane measured while they are still low draws its MORE strip that far under
+   * where they come to rest: the tops of the first tiles under the fold showed
+   * as a green line above the strip. Measured again once the last is in.
+   */
+  private layoutOncePopped(): void {
+    const tiles = this.overlay.root.querySelectorAll<HTMLElement>('.result-tile');
+    const last = tiles[tiles.length - 1];
+    last?.addEventListener(
+      'animationend',
+      () => {
+        if (last.isConnected) {
+          this.overlay.layout();
+        }
+      },
+      { once: true },
+    );
+  }
+
   /** From the moment to the whole account of the raid, the cursor on the way out. */
   private openFullReport(): void {
     if (this.fullReport || this.leaving) {
@@ -655,6 +699,7 @@ export class ExtractionScene extends Phaser.Scene {
     this.overlay.root.innerHTML = this.markup();
     this.dressForWhatIsShown();
     this.overlay.layout();
+    this.layoutOncePopped();
     const control = this.overlay.root.querySelector<HTMLButtonElement>('[data-continue]')!;
     control.onclick = () => this.leave();
     control.disabled = this.locked;
@@ -930,9 +975,7 @@ export class ExtractionScene extends Phaser.Scene {
     // An unpaid job's line - it stays on the board, or what it opened stays
     // open - is news, not a warning: in the page's red on the wood it could
     // hardly be read (the veteran hunt, 2 Dec 2026).
-    const contract = report.contract
-      ? `<h3 class="px-subheading">Job</h3><div class="px-row has-icon${report.contract.complete ? ' is-secured' : ''}">${objectiveIcon('Contract')}<span class="px-row-main"><strong class="px-wrap">Job ${report.contract.complete ? 'done' : 'unpaid'}: ${escapeHtml(report.contract.description)}</strong><small class="px-wrap">${escapeHtml(report.contract.reward)}</small></span></div>`
-      : '';
+    const contract = report.contract ? `<h3 class="px-subheading">Job</h3>${jobRow(report.contract, !this.locked)}` : '';
     return pixelWindow(
       report.contract?.complete
         ? // Under the job and the experience, what came home: the pane's own

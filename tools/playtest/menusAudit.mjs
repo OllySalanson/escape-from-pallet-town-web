@@ -217,6 +217,8 @@ const SCREENS = {
   pokedex: open('openPokedex()'),
   'the-map': open('openMap()'),
   favours: open('openFavours()'),
+  // Oak's cork board up close, as walking up to it in his lab opens it.
+  'oaks-board': open('lookAtTheBoard()'),
   phrases: open('openPhrases()'),
   feedback: key('KeyF'),
   // The controls bar's two: SETTINGS and HELP.

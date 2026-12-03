@@ -162,6 +162,13 @@ export interface ReportContract {
   readonly complete: boolean;
   readonly reward: string;
   /**
+   * The job as Oak's cork board pinned it up: its name, and the icon of the
+   * thing it is about (`objectives/jobPicture.ts`). A job banked is shown as
+   * that, stamped DONE. Absent on a report written before a job had either.
+   */
+  readonly name?: string;
+  readonly icon?: string;
+  /**
    * Every stop was made and the job walked out of the wrong exit, as
    * `SMUGGLERS' PATH is not DEER GAP` (`missedGate` in
    * `objectives/contractReport.ts`); the summary leads with it.

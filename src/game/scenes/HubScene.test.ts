@@ -107,7 +107,7 @@ describe('the lobby as a screen of the game', () => {
     }
   });
 
-  it('leaves the lab no screen: the board is read in the room, and preparation packs nobody', () => {
+  it('leaves the lab no screen: the board is looked at in the room, and preparation packs nobody', () => {
     const { hub } = createHub({
       ...DEFAULT_RAID_PROGRESS,
       firstContractExtracted: true,

@@ -31,7 +31,7 @@ import {
   settledScrollTop, standsOnARowOf } from '../ui/MenuOverlay';
 import { pokemonDossier } from '../ui/pokemonDossier';
 import { KOGA_BOSS_ID } from '../world/valeQuarters';
-import { ExtractionScene } from './ExtractionScene';
+import { ExtractionScene, jobRow } from './ExtractionScene';
 
 /**
  * Playtest 4: the first level-up of a save was below the fold of the result
@@ -95,9 +95,44 @@ describe('the result screen ledger', () => {
     // then what was banked beside them - still under a heading of its own.
     expect(at('Job done')).toBeGreaterThan(-1);
     expect(at('Job done')).toBeLessThan(at('Field experience'));
+    // A report from before a job had a name and a picture is still a sentence.
+    expect(html).not.toContain('data-job-stamp');
     expect(at('Four more insertions')).toBeLessThan(at('Field experience'));
     expect(at('Field experience')).toBeLessThan(at('Mooring rope'));
     expect(at('Field experience')).toBeLessThan(at('Satchel'));
+  });
+
+  it('shows a job banked as the board pinned it up, stamped DONE, and never as a sentence', () => {
+    const banked = jobRow({
+      description: 'Find the blue case in Greystone Vale and carry it home',
+      complete: true,
+      reward: '2× Radio valve, waiting at base.',
+      name: 'THE CASE',
+      icon: 'field-kit',
+    });
+    expect(banked).toContain('class="px-row has-icon is-secured job-row"');
+    expect(banked).toContain('field-kit.png');
+    expect(banked).toContain('<strong class="px-wrap">THE CASE</strong>');
+    expect(banked).toContain('<small class="px-wrap">2× Radio valve, waiting at base.</small>');
+    expect(banked).toContain('<span class="job-stamp" data-job-stamp>DONE</span>');
+    expect(banked).not.toContain('Find the blue case');
+    expect(banked).not.toContain('Job done');
+    // Drawn once the screen has answered, the stamp is already down.
+    expect(jobRow({ description: '', complete: true, reward: '', name: 'THE CASE', icon: 'field-kit' }, true)).toContain(
+      '<span class="job-stamp is-struck" data-job-stamp>DONE</span>',
+    );
+
+    // Unpaid, it is still said which job and why: that is news, and nothing is stamped.
+    const unpaid = jobRow({
+      description: 'Find the blue case in Greystone Vale and carry it home',
+      complete: false,
+      reward: 'You had it, and DEER GAP is not PICKERS\' PATH. It came home unpaid.',
+      name: 'THE CASE',
+      icon: 'field-kit',
+    });
+    expect(unpaid).toContain('Job unpaid: Find the blue case in Greystone Vale and carry it home');
+    expect(unpaid).not.toContain('data-job-stamp');
+    expect(unpaid).not.toContain('is-secured');
   });
 
   it('stars a shiny in the field experience rows, as every list naming a Pokemon does', () => {

@@ -149,9 +149,9 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     name: 'Professor Oak',
     lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED, and you've ${ENRAGE_GRACE_MS / 1000} seconds to get out. Head for an exit!`],
   },
-  // Said by Oak as his board is read, the first time it would pin up a survey
-  // job (`base/labBoard.ts`, `oakExplainsStakes`), and the job read straight
-  // after. Until then no survey job is dealt (`objectives/standingBoard.ts`):
+  // Said by Oak as his board is walked up to, the first time it would pin up
+  // a survey job (`base/labBoard.ts`, `oakExplainsStakes`), and the job is on
+  // the board he shows straight after. Until then no survey job is dealt (`objectives/standingBoard.ts`):
   // the captain was offered "read all 3 survey stakes" from his second raid
   // and was only told what one was on his fifth (25 Nov 2026). The Gym Guide
   // said it after any raid until he stopped reading the board out (2 Dec 2026).
