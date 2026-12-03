@@ -122,7 +122,9 @@ export function splitRoundTeam(keys: readonly TouchShortcut[]): { readonly befor
 function keyTile(key: TouchShortcut): string {
   const picture = keyPicture(key.label);
   const pressable = key.inert ? '' : ` data-key="${escapeAttribute(key.code)}"`;
-  const classes = ['cb-tile', key.extra ? 'is-extra' : '', key.inert ? 'is-inert' : ''].filter(Boolean).join(' ');
+  const classes = ['cb-tile', key.extra ? 'is-extra' : '', key.inert ? 'is-inert' : '', key.ringing ? 'is-ringing' : '', key.ringing === 'ring' ? 'is-ring-now' : '']
+    .filter(Boolean)
+    .join(' ');
   return `<button type="button" class="${classes}"${pressable} tabindex="-1" aria-label="${escapeAttribute(`${keycapOf(key.code)}: ${key.label}`)}">`
     + `<span class="cb-cap">${escapeHtml(keycapOf(key.code))}</span>`
     + (picture ? iconMarkup(picture, '') : '')

@@ -188,7 +188,7 @@ down to thirty seconds turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
 
-`oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--live] [deploy options]`
+`oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--hunter=N] [--face=ride,glitter,guard,gate,box] [--live] [deploy options]`
 plays Oak's wireless (`ui/OakWireless.ts`, O in a raid): at each `--at` second of
 the raid it brings the set up, tunes to every key with the arrows and photographs
 each, and fails unless the arrows reach every key and wrap round, the raid clock
@@ -201,8 +201,16 @@ compass is then after that thing (`describe().raid.way.thing` and `.asked`), gre
 to a way home, with its picture beside the dial, still after it once the set is
 looked at again and put away untouched, and back on the raid's own errand once the
 set is left on YOU; on a new save's first raid it fails a compass that left
-the catch. `--live` is the same on a plain URL at real speed
-(`docs/screens/oak-wireless/`, `docs/screens/oak-compass/`).
+the catch. With `--hunter=N` it brings the hunters out and checks that Oak rings
+(`objectives/oakRings.ts`): his key beside the game - the bar's on a desktop, the
+tray's on a phone - is lit, no box came up, it has stopped shaking and is still lit
+two seconds on, O opens the set on the hunter, and the light then goes.
+`--face=ride,glitter,guard,gate,box` stands the player in front of each of those in
+turn, back turned and then facing it, and fails unless the set opens on the thing
+faced with Oak's line about it (`--level=30` for the glitter, which is laid only
+for a team that can meet what is in it; run it without `--hunter`, whose chase
+would interrupt). `--live` is the same on a plain URL at real speed
+(`docs/screens/oak-wireless/`, `docs/screens/oak-compass/`, `docs/screens/oak-rings/`).
 
 `standRaid.mjs <test-mode build url> <storage.json> [--insertion=<id>] [--to=x,y] [--hour=H] [--level=N] [--team=..] [--pack=..]`
 is the same for any square of the vale: it deploys at the landing asked for

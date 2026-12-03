@@ -414,7 +414,7 @@ sightseeing.
 | <kbd>B</kbd> | Open the pack | Your things: everything in storage, the next raid's pack, and a disc or stone to use |
 | <kbd>P</kbd> | Open the party | Your team: pick who goes on the next raid from everyone in your chest |
 | <kbd>X</kbd> | Nothing: the Pokédex stays at home | The Pokédex: all 151, and a page for every one you've met |
-| <kbd>O</kbd> | Professor Oak's wireless: a dial with a pin for the job, the way home, the gym and whoever's hunting you. Left and right tune between them, and Oak says a line about each (with a radio mast, you see the hunter's team too). Put it away on a thing and the compass follows it | Every favour you have been asked, on one screen |
+| <kbd>O</kbd> | Professor Oak's wireless: a dial with a pin for the job, the way home, the gym and whoever's hunting you. Left and right tune between them, and Oak says a line about each (with a radio mast, you see the hunter's team too). Put it away on a thing and the compass follows it. Face a thing and press it, and he tells you about that. When the key turns gold, he's ringing you | Every favour you have been asked, on one screen |
 | <kbd>L</kbd> (hold) | Look: every caption on screen speaks | Look |
 | <kbd>T</kbd> | Raiding with a friend: pick a quick phrase to say | Pick a quick phrase to say |
 | <kbd>M</kbd> | The map, close round you: everywhere you've stood is in colour, the rest is fog. <kbd>Z</kbd> for the whole vale, the arrows to look about. The raid clock keeps ticking while you look | The whole vale, to plan the next raid on |

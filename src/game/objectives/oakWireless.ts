@@ -213,6 +213,124 @@ export function buildWireless(session: ActiveRunSession, context: WirelessContex
   ];
 }
 
+/**
+ * What the player stands facing when they call, as far as the scene can tell
+ * (`WorldScene.facedForOak`): walk up to a thing, face it and press O, and Oak
+ * says one line about that thing (the captain's pick of 3 Dec 2026). The call
+ * is the same call and the set the same set; it only opens on what is in
+ * front of the player, with a key for it when it had none.
+ */
+export type WirelessFaced =
+  /** Something already on the set, by its key: a job's place, a favour, a way home the pack can open. */
+  | { readonly kind: 'thing'; readonly id: string }
+  /**
+   * A boss's gate, still shut, by the name its caption gives it (a gate in the
+   * vale is as often a boulder or a barricade as a gate); where the trainer who keeps it stands when that
+   * is on this map; and the badge its caption asks for when the keeper is a
+   * gym's leader (`gateCaption`), who is a quarter of the vale away and nobody
+   * "nearby".
+   */
+  | { readonly kind: 'gate'; readonly at: GridPosition; readonly label: string; readonly keeper?: GridPosition; readonly badge?: string }
+  /** A locked box, to a pack with no Lockpick in it. */
+  | { readonly kind: 'box'; readonly at: GridPosition }
+  /** This raid's glittering grass. */
+  | { readonly kind: 'glitter'; readonly at: GridPosition }
+  /** A wild Pokémon sat on a cache, or the cache it sits on, and what the Pokémon is: 'WEEDLE'. */
+  | { readonly kind: 'guard'; readonly at: GridPosition; readonly name: string }
+  /** A way out, by the ride standing on it. */
+  | { readonly kind: 'ride'; readonly at: GridPosition; readonly label: string; readonly vehicle: ExitVehicle; readonly open: boolean };
+
+/**
+ * How far ahead a guard counts as "in front": it is faced from outside its
+ * reach, never from beside it, where it would already have charged. Everything
+ * else is faced as FireRed faces a thing: from the tile next to it.
+ */
+export const OAK_FACED_GUARD_REACH = 3;
+
+/** The key of a faced thing the set had no key for. */
+export const FACED_ID = 'faced';
+
+/**
+ * The set with what the player is facing on it: the key it opens on, and the
+ * list with that thing's line said as Oak says it of something right there -
+ * "That bike takes you home." and not which way the bike is.
+ */
+export function withFaced(
+  things: readonly WirelessThing[],
+  faced: WirelessFaced,
+  session: ActiveRunSession,
+  context: WirelessContext,
+): { readonly things: readonly WirelessThing[]; readonly opensOn: string | undefined } {
+  if (faced.kind === 'thing') {
+    return { things, opensOn: things.some((thing) => thing.id === faced.id) ? faced.id : undefined };
+  }
+  const sameTile = (thing: WirelessThing): boolean => thing.at?.x === faced.at.x && thing.at.y === faced.at.y;
+  /**
+   * Says it of a key the set already has for that very tile, or puts a new key
+   * first. The new key's pin is where the thing is - or `pin`, when what the
+   * line sends the player to is somewhere else.
+   */
+  const said = (
+    id: string,
+    key: Omit<WirelessThing, 'id' | 'at' | 'bearing' | 'steps'>,
+    pin: GridPosition = faced.at,
+  ): { readonly things: readonly WirelessThing[]; readonly opensOn: string } => {
+    const known = things.find((thing) => thing.id === id && sameTile(thing));
+    return known
+      ? { things: things.map((thing) => (thing === known ? { ...thing, say: key.say } : thing)), opensOn: id }
+      : { things: [{ id: FACED_ID, ...key, ...placed(context, pin) }, ...things], opensOn: FACED_ID };
+  };
+  switch (faced.kind) {
+    case 'gate':
+      // The pin is the trainer, so the set's needle and steps are the way to the key.
+      return said(
+        '',
+        {
+          name: faced.label,
+          icon: WORLD_ICONS.lockedGate,
+          tone: 'gold',
+          say: faced.badge
+            ? wirelessSays([`Locked! The ${faced.badge} opens it. Win it at the GYM!`, `Locked! The ${faced.badge} opens it.`])
+            : wirelessSays(['Locked! A trainer nearby has the key. Win the battle to get it.', 'Locked! A trainer nearby has the key.']),
+        },
+        faced.keeper,
+      );
+    case 'box':
+      return said('box', {
+        name: 'A LOCKED BOX',
+        icon: WORLD_ICONS.lockedCrate,
+        tone: 'gold',
+        say: (context.carried?.('lockpick') ?? 0) > 0 ? 'Your LOCKPICK opens it!' : 'Locked! A LOCKPICK opens it.',
+      });
+    case 'glitter':
+      return said('glitter', {
+        name: 'GLITTER',
+        icon: ITEM_ICONS['glitter-mat'],
+        tone: 'gold',
+        say: wirelessSays(['Ooh! Something rare is hiding in there. Go on in!', 'Ooh! Something rare is in there. Go on!']),
+      });
+    case 'guard':
+      // By its name: the board's "that big POKéMON" is not true of a WEEDLE.
+      return said('', { name: 'TREASURE', icon: WORLD_ICONS.supplyCache, tone: 'gold', say: `That ${faced.name} is sitting on treasure!` });
+    case 'ride': {
+      const ride = RIDE_WORDS[faced.vehicle];
+      const contract = session.plan?.contract;
+      const other = contract?.requiredExitLabel !== undefined && contract.requiredExitLabel !== faced.label;
+      const say = !faced.open
+        ? `${ride.that} is shut for now!`
+        : other
+          ? wirelessSays([`${ride.that} takes you home, but it can't carry ${jobNoun(contract)}!`, `${ride.that} can't carry ${jobNoun(contract)}!`])
+          : wirelessSays([`${ride.that} takes you home. ${ride.on} when you're ready.`, `${ride.that} takes you home!`]);
+      return said('home', {
+        name: ride.a.toUpperCase(),
+        icon: faced.vehicle === 'bike' ? itemIconName('bicycle') : BRIEFING_ICONS.home,
+        tone: 'green',
+        say,
+      });
+    }
+  }
+}
+
 /** Which thing the set opens on: the way home while the compass is on it, else the first. */
 export function wirelessOpensOn(things: readonly WirelessThing[], context: Pick<WirelessContext, 'compassOut'>): string {
   return (context.compassOut ? things.find((thing) => thing.id === 'home') : undefined)?.id ?? things[0].id;
@@ -227,7 +345,8 @@ export type CompassErrand = 'catch' | 'job' | 'gym' | 'prize' | 'home';
  * errand.
  */
 export function oakFollowing(oak: NonNullable<ActiveRunSession['oak']>, follows?: string): NonNullable<ActiveRunSession['oak']> {
-  return { calls: oak.calls, ...(oak.asked === undefined ? {} : { asked: oak.asked }), ...(follows === undefined ? {} : { follows }) };
+  const rest = Object.fromEntries(Object.entries(oak).filter(([field]) => field !== 'follows')) as NonNullable<ActiveRunSession['oak']>;
+  return follows === undefined ? rest : { ...rest, follows };
 }
 
 /**
@@ -375,11 +494,11 @@ function jobThing(contract: RaidContract, context: WirelessContext, contractStep
   return { id: 'job', name, icon, tone: 'gold', ...placed(context, at), say };
 }
 
-const RIDE_WORDS: Readonly<Record<ExitVehicle, { readonly a: string; readonly the: string; readonly home: string }>> = {
-  bike: { a: 'A bike', the: 'The bike', home: 'Ride it home!' },
-  boat: { a: 'A boat', the: 'The boat', home: 'Sail it home!' },
-  bird: { a: 'A PIDGEOT', the: 'The PIDGEOT', home: 'It will fly you home!' },
-  minecart: { a: 'A minecart', the: 'The minecart', home: 'Ride it home!' },
+const RIDE_WORDS: Readonly<Record<ExitVehicle, { readonly a: string; readonly the: string; readonly that: string; readonly home: string; readonly on: string }>> = {
+  bike: { a: 'A bike', the: 'The bike', that: 'That bike', home: 'Ride it home!', on: 'Hop on' },
+  boat: { a: 'A boat', the: 'The boat', that: 'That boat', home: 'Sail it home!', on: 'Hop in' },
+  bird: { a: 'A PIDGEOT', the: 'The PIDGEOT', that: 'That PIDGEOT', home: 'It will fly you home!', on: 'Climb on' },
+  minecart: { a: 'A minecart', the: 'The minecart', that: 'That minecart', home: 'Ride it home!', on: 'Hop in' },
 };
 
 /**

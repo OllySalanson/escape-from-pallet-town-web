@@ -163,6 +163,8 @@ describe("putting Oak's wireless away", () => {
     Object.assign(scene as object, {
       dialogBox: { visible: false },
       wirelessContext: () => ({ compassOut: false, mast: false }),
+      // Stood on open ground: nothing in front to be asked about.
+      facedForOak: () => undefined,
       showIdlePose: () => undefined,
       walkingTexture: () => 'player',
     });

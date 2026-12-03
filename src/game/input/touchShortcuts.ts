@@ -39,6 +39,13 @@ export interface TouchShortcut {
    * tray keeps its shape, so nothing jumps when the fight ends.
    */
   readonly away?: boolean;
+  /**
+   * A key that is ringing: somebody has news, and this is the key that asks
+   * for it (Oak's, in a raid: `objectives/oakRings.ts`). `'ring'` while it
+   * shakes, for a second or so, and `'lit'` from then until it is answered.
+   * Nothing comes up and nothing stops: the key is the whole of it.
+   */
+  readonly ringing?: 'ring' | 'lit';
 }
 
 /** A scene with keys of its own for the pad. */
@@ -134,7 +141,8 @@ export function sameShortcuts(a: readonly TouchShortcut[], b: readonly TouchShor
         each.label === b[index].label &&
         Boolean(each.extra) === Boolean(b[index].extra) &&
         Boolean(each.inert) === Boolean(b[index].inert) &&
-        Boolean(each.away) === Boolean(b[index].away),
+        Boolean(each.away) === Boolean(b[index].away) &&
+        each.ringing === b[index].ringing,
     )
   );
 }
