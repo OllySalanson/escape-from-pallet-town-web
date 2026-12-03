@@ -5,6 +5,7 @@ import {
   MAX_STAGE_HEIGHT,
   MAX_STAGE_WIDTH,
   MAX_STAGE_ZOOM,
+  MAX_UPRIGHT_STAGE_HEIGHT,
   MIN_STAGE_ZOOM,
   baseCompositionOffset,
   computeStage,
@@ -125,6 +126,18 @@ describe('fitting the game screen to a window', () => {
     // 0.76 CSS pixels, smaller than the 1x it had.
     expect(phonePixelZoom(330, 700, 2.625, 320, 240, 2)).toBeUndefined();
     expect(computeStage(330, 700, 2.625).zoom).toBe(1);
+  });
+
+  it('spends an upright phone\'s height on world, up to 25 tiles down as across', () => {
+    // The room a 412x915 phone leaves the game over its pad (`touchLayout.ts`).
+    const upright = computeStage(412, 610, 2.625);
+    expect(upright).toEqual({ width: 360, height: MAX_UPRIGHT_STAGE_HEIGHT, zoom: 3 / 2.625 });
+    expect(MAX_UPRIGHT_STAGE_HEIGHT).toBe(MAX_STAGE_WIDTH);
+    // A tall desktop window grows down too, and never past the same bound.
+    expect(computeStage(700, 1000).height).toBe(MAX_UPRIGHT_STAGE_HEIGHT);
+    expect(computeStage(700, 600).height).toBe(MAX_STAGE_HEIGHT);
+    // On its side the phone keeps the bound it had.
+    expect(computeStage(915, 412, 2.625).height).toBeLessThanOrEqual(MAX_STAGE_HEIGHT);
   });
 
   it('places a corner on a whole device pixel', () => {

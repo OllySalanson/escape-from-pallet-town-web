@@ -193,10 +193,13 @@ export const doubleBattleBackdrop = (art: RgbaImage): RgbaImage => {
 export const BACKDROP_SIDE = 40;
 
 /**
- * How many rows of sky are carried on above the art: a screen is up to 256
- * tall against the battle's 240, so 8 screen pixels, which is 7 of the art's.
+ * How many rows of sky are carried on above the art. A phone held upright is
+ * up to 400 tall (`MAX_UPRIGHT_STAGE_HEIGHT`) and the battle stands on its
+ * foot there (`battleCompositionOffset`), so up to 152 screen pixels of sky,
+ * which is 121 of the art's (it is drawn at 180 / 143). A few more so no
+ * screen ever sees where the carried sky stops.
  */
-export const BACKDROP_SKY = 8;
+export const BACKDROP_SKY = 128;
 
 /**
  * The backdrop carried on to the edges of the screen, so a battle fills the

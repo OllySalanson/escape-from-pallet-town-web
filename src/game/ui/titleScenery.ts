@@ -21,9 +21,13 @@
  */
 export const TITLE_TOWN = {
   map: 'viridian-city',
-  /** First tile row of the band, and how many rows it is. 17 rows is 272 pixels, taller than any stage. */
+  /**
+   * First tile row of the band, and how many rows it is. 26 rows is 416
+   * pixels, taller than any stage - an upright phone's is 400
+   * (`MAX_UPRIGHT_STAGE_HEIGHT`); at 17 rows it stood over a band of dusk.
+   */
   top: 17,
-  rows: 17,
+  rows: 26,
 } as const;
 
 /** One pixel of drift every this many milliseconds: 752 pixels of town in about 48 seconds, as the banner drifts. */

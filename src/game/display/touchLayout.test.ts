@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from './stage';
-import { MAX_PAD_SCALE, MIN_PAD_SCALE, computeTouchLayout, type Rect } from './touchLayout';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from './stage';
+import { MAX_PAD_SCALE, MIN_PAD_SCALE, PAD, computeTouchLayout, type Rect } from './touchLayout';
 
 /** [css width, css height, devicePixelRatio] */
 const PHONES: readonly (readonly [number, number, number])[] = [
@@ -157,5 +157,24 @@ describe('laying a touch screen out round the pad', () => {
   it('has the room for a third row on a tall phone', () => {
     expect(computeTouchLayout(412, 915, 2.625, undefined, 3).trayRows).toBe(3);
     expect(computeTouchLayout(412, 915, 2.625, undefined, 1).trayRows).toBe(2);
+  });
+
+  it('grows the game down an upright phone rather than leaving a band under it', () => {
+    // Held to 256 game pixels down, a 412x915 phone drew the game 292px tall
+    // with 255px of nothing between it and the keys (first-hour critic, 3 Dec 2026).
+    const layout = computeTouchLayout(412, 915, 2.625);
+    expect(layout.stage.height).toBe(MAX_UPRIGHT_STAGE_HEIGHT);
+    expect(layout.canvas.height).toBeGreaterThan(450);
+    expect(layout.trays[0].y - (layout.canvas.y + layout.canvas.height)).toBeLessThan(100);
+  });
+
+  it.each([
+    [375, 667, 2],
+    [360, 640, 3],
+  ] as const)('never shrinks the pad below its design to grow the game, at %ix%i', (width, height, ratio) => {
+    const layout = computeTouchLayout(width, height, ratio);
+    const byWidth = (width - PAD.margin * 2) / (PAD.dpad + PAD.buttonsWidth + PAD.gap);
+    expect(layout.padScale).toBeCloseTo(Math.min(1, byWidth), 6);
+    expect(layout.stage.height).toBeGreaterThan(BASE_STAGE_HEIGHT);
   });
 });

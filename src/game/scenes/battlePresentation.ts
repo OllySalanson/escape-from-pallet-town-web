@@ -10,7 +10,7 @@ import { battleCaps, withArticle } from '../pokemon/battle/battleItems';
 import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status';
 export { partyStatusBadge } from '../pokemon/battle/status';
 import { isCurrency, itemAmountFor, itemCountTag } from '../items';
-import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, baseCompositionOffset } from '../display/stage';
 
 export const BATTLE_SCREEN_WIDTH = 320;
 export const MOVE_COLUMN_WIDTH = 148;
@@ -38,6 +38,22 @@ export const BATTLE_PANEL_FRAME = {
   width: MAX_STAGE_WIDTH + 16,
   height: BASE_STAGE_HEIGHT - BATTLE_PANEL.y + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2 + 8,
 } as const;
+/**
+ * Where the battle's 320x240 composition stands on a screen: centred across,
+ * and centred down until the screen is taller than the tallest landscape one
+ * (`MAX_STAGE_HEIGHT`). Past that - a phone held upright - it stands on the
+ * screen's foot as it does at 256, its text box along the bottom as FireRed's
+ * is, and the room above is sky (`BACKDROP_SKY`): centred, the text box ended
+ * half way down the screen with the field's black under it.
+ */
+export function battleCompositionOffset(screen: { readonly width: number; readonly height: number }): {
+  readonly x: number;
+  readonly y: number;
+} {
+  const centred = baseCompositionOffset({ ...screen, zoom: 1 });
+  const onFoot = screen.height - BASE_STAGE_HEIGHT - (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2;
+  return { x: centred.x, y: Math.max(centred.y, onFoot) };
+}
 /** Text starts this far inside the panel's left edge. */
 const PANEL_INSET_X = 10;
 export const MOVE_COMMAND_ROWS = 2;

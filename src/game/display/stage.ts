@@ -18,12 +18,24 @@
  * The growth is deliberately bounded. Maps are 32 tiles wide, so an unbounded
  * screen would eventually show a whole map at once and the hunter - which
  * arrives `HUNTER_SPAWN_DISTANCE` tiles away - would stop being a thing you
- * discover. 25 columns keeps the camera scrolling on every authored map.
+ * discover. 25 columns keeps the camera scrolling on every authored map, and
+ * an upright screen - a phone held upright - takes the same 25 tiles down
+ * (`MAX_UPRIGHT_STAGE_HEIGHT`).
  */
 export const BASE_STAGE_WIDTH = 320;
 export const BASE_STAGE_HEIGHT = 240;
 export const MAX_STAGE_WIDTH = 400;
 export const MAX_STAGE_HEIGHT = 256;
+/**
+ * How tall the screen may grow in a room taller than it is wide - a phone held
+ * upright. The bound is the one `MAX_STAGE_WIDTH` sets across, turned on its
+ * side: 25 tiles along the long side, whichever way the screen is held. Held
+ * to 256 there, the game was a strip across the top of an upright phone with a
+ * band of nothing under it the height of the game itself (first-hour critic,
+ * 3 Dec 2026, finding 2).
+ */
+export const MAX_UPRIGHT_STAGE_HEIGHT = MAX_STAGE_WIDTH;
+
 
 /**
  * A window that cannot hold the screen at 2x - in practice a phone, whose pixels
@@ -57,9 +69,21 @@ const toEven = (value: number): number => Math.floor(value / 2) * 2;
  * of them: 1x drew every game pixel two device pixels wide and the next three,
  * and smaller than the screen could have held it.
  */
-export function computeStage(viewportWidth: number, viewportHeight: number, devicePixelRatio = 1): StageSize {
+export function computeStage(
+  viewportWidth: number,
+  viewportHeight: number,
+  devicePixelRatio = 1,
+  /**
+   * Whether the screen is held upright, which lets it grow to
+   * `MAX_UPRIGHT_STAGE_HEIGHT`. A window taller than wide is; so is the room an
+   * upright phone leaves over its pad (`touchLayout.ts`), which on a short phone
+   * is a little wider than tall and would otherwise be held to 256.
+   */
+  upright = viewportHeight > viewportWidth,
+): StageSize {
   const usableWidth = Math.max(1, Math.floor(viewportWidth));
   const usableHeight = Math.max(1, Math.floor(viewportHeight));
+  const maxHeight = upright ? MAX_UPRIGHT_STAGE_HEIGHT : MAX_STAGE_HEIGHT;
   const devicePixels = phonePixelZoom(
     viewportWidth,
     viewportHeight,
@@ -71,7 +95,7 @@ export function computeStage(viewportWidth: number, viewportHeight: number, devi
   if (devicePixels !== undefined) {
     return {
       width: clamp(toEven(devicePixels.deviceWidth / devicePixels.devicePerPixel), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
-      height: clamp(toEven(devicePixels.deviceHeight / devicePixels.devicePerPixel), BASE_STAGE_HEIGHT, MAX_STAGE_HEIGHT),
+      height: clamp(toEven(devicePixels.deviceHeight / devicePixels.devicePerPixel), BASE_STAGE_HEIGHT, maxHeight),
       zoom: devicePixels.zoom,
     };
   }
@@ -86,7 +110,7 @@ export function computeStage(viewportWidth: number, viewportHeight: number, devi
 
   return {
     width: clamp(toEven(usableWidth / zoom), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
-    height: clamp(toEven(usableHeight / zoom), BASE_STAGE_HEIGHT, MAX_STAGE_HEIGHT),
+    height: clamp(toEven(usableHeight / zoom), BASE_STAGE_HEIGHT, maxHeight),
     zoom,
   };
 }

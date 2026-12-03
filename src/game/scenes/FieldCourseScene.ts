@@ -705,7 +705,10 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
     if (!run) return;
     const { width: columns, height: rows } = run.course;
     this.cameras.main.setBackgroundColor('#081008');
-    this.cameras.main.setBounds(0, 0, Math.max(columns * TILE, this.scale.width), rows * TILE);
+    // A screen taller than the course (a phone held upright) has it centred,
+    // rather than standing on the top with the dark under it.
+    const spare = Math.max(0, this.scale.height - rows * TILE);
+    this.cameras.main.setBounds(0, -Math.floor(spare / 2), Math.max(columns * TILE, this.scale.width), rows * TILE + spare);
     this.layTiles();
     // The start's white flag and the finish's chequered line.
     const marks = this.add.graphics().setDepth(2);
