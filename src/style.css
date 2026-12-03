@@ -2260,7 +2260,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 /* CLOCK RUNNING before the time, as the pack's pill says CLOCK STOPPED: in the
    soft ink, so the time is what the eye lands on. */
 .chart-screen .chart-clock-note {
-  margin-right: var(--u);
+  /* The pill's own padding is the icon's, which stood first in it. */
+  margin: 0 var(--u) 0 calc(var(--u) * 3);
   color: var(--ink-soft);
   white-space: nowrap;
 }
