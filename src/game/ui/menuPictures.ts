@@ -1,4 +1,4 @@
-import { publicAssetUrl } from '../publicAssetUrl';
+import { publicAssetUrl, publicFileUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { ICON_NAMES, iconUrl } from './icons';
 
@@ -20,7 +20,10 @@ import { ICON_NAMES, iconUrl } from './icons';
  * file loaded, and it never asks the network again for a file the document
  * holds. So each picture is loaded once here, as the game boots - straight
  * after Phaser has fetched them all, so from the cache and not the network -
- * and its `Image` kept, which is what keeps it held.
+ * and its `Image` kept, which is what keeps it held. An icon or a species the
+ * boot took from a pack (`assets/assetPacks.ts`) is held at its unpacked
+ * `blob:` address, which is the address `publicAssetUrl` gives every menu, so
+ * it never touches the network at all.
  */
 const held = new Map<string, HTMLImageElement>();
 
@@ -131,18 +134,33 @@ export function isPictureHeld(url: string): boolean {
 }
 
 /**
+ * The sheets the stylesheet draws from by their own address (party icons, the
+ * player's figure, the shiny star, the padlock, a way out, the battle's
+ * ground, THE CHEST at the head of storage). Held at that address, never an
+ * unpacked copy (`assets/assetPacks.ts`), because the address is what the
+ * stylesheet asks for.
+ */
+export const STYLESHEET_PICTURES: readonly string[] = [
+  'assets/pokemon-icons.png',
+  'assets/character.png',
+  'assets/battle/shiny-star.png',
+  'assets/battle/platform.png',
+  'assets/battle/field-bands.png',
+  'assets/storage-chest.png',
+  'assets/favour-pin.png',
+  'assets/icons/padlock.png',
+  'assets/icons/extraction-open.png',
+];
+
+/**
  * Every picture a menu can draw: the icons, each species as it stands in a
- * menu, and the sheets the stylesheet draws from (party icons, the player's
- * figure, the shiny star, the padlock, the battle's ground, THE CHEST at the
- * head of storage).
+ * menu, and the sheets the stylesheet draws from.
  */
 export function menuPictureUrls(dexIds: Iterable<number>): readonly string[] {
   return [
     ...ICON_NAMES.map((name) => iconUrl(name)),
     ...[...dexIds].map((dexId) => publicAssetUrl(pokemonSpritePath('front', dexId))),
-    ...['assets/pokemon-icons.png', 'assets/character.png', 'assets/battle/shiny-star.png', 'assets/battle/platform.png', 'assets/battle/field-bands.png', 'assets/storage-chest.png', 'assets/favour-pin.png'].map(
-      (path) => publicAssetUrl(path),
-    ),
+    ...STYLESHEET_PICTURES.map((path) => publicFileUrl(path)),
   ];
 }
 

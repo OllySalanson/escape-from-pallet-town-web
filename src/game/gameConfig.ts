@@ -32,6 +32,7 @@ import { WorldScene } from './scenes/WorldScene';
 import { TEST_MODE_LOOP, requestedTestMode, type TestMode } from './dev/testMode';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, computeStage } from './display/stage';
 import { viewportSize } from './display/viewport';
+import { STEADY_LOADING_PLUGIN } from './assets/steadyLoadingPlugin';
 
 const BASE_SCENES = [
   BootScene,
@@ -101,6 +102,16 @@ export function createGameConfig(
       autoCenter: Phaser.Scale.CENTER_BOTH,
       zoom: stage.zoom,
     },
+    loader: {
+      // Phaser asks an Android phone for six files at a time, a rule from
+      // HTTP/1.1, where a browser opened six connections to a site. GitHub
+      // Pages speaks HTTP/2, which carries every request down one connection,
+      // so six at a time only added round trips (`assets/assetPacks.ts`).
+      maxParallelDownloads: 32,
+    },
+    // Every scene's downloads are watched, and a stalled or failed one asked
+    // for again (`assets/steadyLoading.ts`).
+    plugins: { scene: [{ ...STEADY_LOADING_PLUGIN }] },
     scene: [...BASE_SCENES, ...developmentScenes],
   };
 }
