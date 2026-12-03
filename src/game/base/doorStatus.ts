@@ -172,7 +172,7 @@ export function doorStatusLine(door: BaseDoor, game: RestoredGame): string {
  * What a door says about its keeper's errand, when there is something to go in
  * for (`../hub/errands`): a favour to be asked, a thing to hand over, or a loss
  * they want to hear about. An errand merely in progress says nothing here - it
- * is on the drop-in screen and in the field guide, and a door that nagged would
+ * is on the drop-in screen and on Oak's wireless, and a door that nagged would
  * hide the line the room is usually read for.
  */
 function errandLine(giver: BaseScreen, game: RestoredGame): string | undefined {

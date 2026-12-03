@@ -7,7 +7,7 @@ import { gateKey } from './gates';
 import { collisionBlocker, findHunterPursuitPath, findHunterSpawnTile } from './hunter';
 import { composeMapFile, doorwayOf } from './mapAreas';
 import { doorwayTowards, keptRouteFields, nearestByWalk, ROUTE_FIELDS_KEPT, stepsTowards, wayTowards } from './areaRoutes';
-import { hunterRadioLines } from '../scenes/raidHud';
+import { HUNTER_ALERT_DISTANCE } from '../scenes/raidHud';
 import {
   buildPlayerMap,
   doorFront,
@@ -280,12 +280,8 @@ describe('a map with the inside of a building', () => {
     expect(Math.abs(hunter.x - mat.x) + Math.abs(hunter.y - mat.y)).toBeGreaterThan(8);
     const steps = stepsTowards(world, mat, hunter);
     expect(steps).toBe(2);
-    const radio = hunterRadioLines({
-      searching: false,
-      distance: steps,
-      direction: 'to the south',
-    });
-    expect(radio).toEqual(['The hunter is closing in, to the south, 2 steps away!']);
+    // Near enough for Oak's wireless to say RUN! and the edge to glow.
+    expect(steps).toBeLessThanOrEqual(HUNTER_ALERT_DISTANCE);
   });
 
   it('names the contract stop nearest the room by the walk out through its door', () => {

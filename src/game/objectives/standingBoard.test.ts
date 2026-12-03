@@ -155,7 +155,7 @@ describe("a save's first jobs", () => {
    * The midgame bug hunt of 11 Nov 2026: dropped in at FARMHOUSE, the briefing
    * said the cache was "326 steps from Greystone Vale" - the front door, where
    * the player was not. A board is dealt before the landing is chosen, so no
-   * briefing line counts steps; the field guide measures from where they stand.
+   * briefing line counts steps; Oak's wireless measures from where they stand.
    */
   it('counts no steps in a briefing, because it is dealt before the landing is chosen', () => {
     for (const seed of SEEDS.slice(0, 40)) {

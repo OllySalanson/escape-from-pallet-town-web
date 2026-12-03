@@ -2,7 +2,7 @@
  * How long one extraction raid lasts, and the schedule everything else hangs off.
  *
  * The clock only advances inside WorldScene: battles, the bag, the party screen
- * and the field guide all stop or pause it. So a raid's clock cost is walking
+ * and Oak's wireless all stop or pause it. So a raid's clock cost is walking
  * plus dialogue plus deliberation, not combat, and that is what the duration has
  * to be measured against.
  *

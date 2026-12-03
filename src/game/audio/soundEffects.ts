@@ -181,12 +181,12 @@ export const SOUND_EFFECTS = {
   },
   menuOpen: {
     channel: 'ui',
-    moment: 'Bag, party or field guide opens over the raid',
+    moment: "Bag, party or Oak's wireless opens over the raid",
     tones: [tri(440, 0.05, 0.06), tri(659, 0.07, 0.06, 0.04)],
   },
   menuClose: {
     channel: 'ui',
-    moment: 'Bag, party or field guide closes',
+    moment: "Bag, party or Oak's wireless closes",
     tones: [tri(659, 0.05, 0.06), tri(440, 0.07, 0.06, 0.04)],
   },
   pageTurn: {

@@ -18,7 +18,7 @@ const WORDS: Readonly<Record<CompassPoint, string>> = {
 /**
  * The compass point from one tile towards another, to the nearest of eight, or
  * null when they are the same tile. Every heading the raid prints is this one:
- * the objective chip, the hunter chip and the field guide each used to name a
+ * the objective chip, the hunter chip and the old field guide each used to name a
  * bare quadrant, so a kit two tiles west and eleven south read `SW` on the chip
  * under a briefing that (rightly) called it SOUTH.
  */

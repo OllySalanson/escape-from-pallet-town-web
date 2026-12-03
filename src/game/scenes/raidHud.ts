@@ -1,4 +1,3 @@
-import { levelText } from '../pokemon/levelText';
 import type { WindowLight } from '../base/homeClock';
 import { formatRaidClock } from '../run/raidClock';
 import { PLAYTEST_CLOCK_LABEL } from '../dev/playtestMode';
@@ -129,145 +128,15 @@ export function weatherChipLine(weather: WeatherId | null): string | null {
   return weather === null ? null : weatherLabel(weather);
 }
 
-/** Tiles between the player and the hunter inside which the radio says how near it is, and the edge glow lights. */
+/** Tiles between the player and the hunter inside which Oak's wireless says RUN!, and the edge glow lights. */
 export const HUNTER_ALERT_DISTANCE = 8;
 
 /**
- * How long after the hunter arrives, comes back, hears a fight or gives up the
- * radio still says so. What is left of the arrival's dialogue box, which
- * stopped the player dead (`world/hunterWarning.ts`), is the edge glow and the
- * sting; who it was is Oak's to say.
+ * How long after a hunter of the pack gives up on the player it is still the
+ * one the raid names (`WorldScene.hunterRival`): who was fled from a moment
+ * ago, for the fight's lines and the glow.
  */
 export const HUNTER_SHOUT_MS = 3_000;
-
-/** What the radio mast knows. Mirrors `HunterIntel` in `../world/hunter`. */
-export interface HunterReportIntel {
-  readonly level: number;
-  readonly teamSize: number;
-  readonly next: { readonly level: number; readonly teamSize: number; readonly inMs: number } | null;
-}
-
-/**
- * What Oak's radio is told about the hunter (`hunterRadioLines`). The raid
- * screen used to carry it in a red chip under the clock; the captain took the
- * chip away (28 Nov 2026), and every fact on it is said here instead.
- */
-export interface HunterReportInput {
-  /** The rival hunting this raid, as their name is printed: `BLUE`. Absent reads `The hunter`. */
-  readonly who?: string;
-  /**
-   * For `HUNTER_SHOUT_MS` after the hunter arrives: whether it has just arrived
-   * or come back for the enrage - or heard a fight, or, after a hunter of the
-   * pack gives up on the player, that it has lost them.
-   */
-  readonly shout?: 'arrived' | 'back' | 'lost' | 'heard' | null;
-  /** True while an escape is still holding the hunter off the trail. */
-  readonly searching: boolean;
-  readonly searchRemainingMs?: number;
-  /** Steps between the player and the hunter, or null when it is elsewhere. */
-  readonly distance: number | null;
-  /** Which way it is from the player, in the radio's words: `to the north-west`. */
-  readonly direction: string;
-  /**
-   * True while the player is under a roof and the hunter is chasing a sighting
-   * that is no longer true (`interiors.ts`). It outranks the distance: that it
-   * does not know where you are is the whole reason to be standing in a cave.
-   */
-  readonly offTheScent?: boolean;
-  /** Past 0:00: the hunter sent for the player is said wherever it is, not only once it is near. */
-  readonly enraged?: boolean;
-  /**
-   * How long the grass the player stands in still gives them away, round a
-   * fight a hunter heard (`HunterPack.trampledLeftMs`).
-   */
-  readonly heardLeftMs?: number | null;
-  /**
-   * Present only on a raid deployed from a base with the radio mast, and only
-   * while there is still a hunter to report on.
-   */
-  readonly intel?: HunterReportIntel;
-}
-
-/** One hunter team in the fewest characters that still name it: `LV9 x2` (the build screen's picture of the mast). */
-function hunterTeamLabel(team: { readonly level: number; readonly teamSize: number }): string {
-  return `${levelText(team.level)} ×${team.teamSize}`;
-}
-
-/**
- * The mast's report in the fewest characters: the next team and when, or that
- * this is the last. The build screen draws it as the picture of what the mast
- * does (`ui/workshopEffect.ts`).
- */
-export function hunterIntelLine(intel: HunterReportIntel): string {
-  return intel.next === null
-    ? 'FINAL TEAM'
-    : `${hunterTeamLabel(intel.next)} IN ${formatRaidClock(intel.next.inMs)}`;
-}
-
-function teamWords(team: { readonly level: number; readonly teamSize: number }): string {
-  return `${team.teamSize} Pokémon leading at Lv ${team.level}`;
-}
-
-/**
- * What Oak says of the hunter when the player calls him (O): where it is and
- * what it is doing, and with the radio mast, what it is carrying and when the
- * next, stronger team lands. Empty when there is nothing to say - a raid with
- * no hunter, or one already beaten.
- *
- * The contact comes first and is one sentence, in the order the chip used to
- * rank it: an escape still holding, a roof between, a hunter that just gave
- * up, heard a fight, or arrived, then how near it is, and last the grass that
- * still gives the player away. Without the mast, a hunter nowhere near is
- * said as plainly as one that is.
- *
- * The mast's sentence is information and nothing else - it does not slow the
- * hunter or soften its team - so what it changes is routing: whether there is
- * time for one more stop before the fight waiting outside gets worse.
- */
-export function hunterRadioLines(input: HunterReportInput): readonly string[] {
-  const contact = hunterContactLine(input);
-  const intel = input.intel;
-  if (!intel) {
-    return [contact ?? 'No hunter is on your trail.'];
-  }
-  const who = input.who ?? 'the hunter';
-  const next =
-    intel.next === null
-      ? 'That is their final team.'
-      : `Their next team is ${teamWords(intel.next)}, in ${formatRaidClock(intel.next.inMs)}.`;
-  const mast = `The radio mast hears ${who} with ${teamWords(intel)}. ${next}`;
-  return contact ? [`${contact} ${mast}`] : [mast];
-}
-
-function hunterContactLine(input: HunterReportInput): string | null {
-  const who = input.who ?? 'The hunter';
-  if (input.searching) {
-    const seconds = Math.max(0, Math.ceil((input.searchRemainingMs ?? 0) / 1_000));
-    return `${who} has lost you, for ${seconds} more ${seconds === 1 ? 'second' : 'seconds'}.`;
-  }
-  if (input.offTheScent === true) {
-    return `${who} is off your scent while you are under this roof.`;
-  }
-  if (input.shout === 'lost') {
-    return `${who} has lost you.`;
-  }
-  if (input.shout === 'heard') {
-    return `${who} heard that fight!`;
-  }
-  if (input.shout === 'back') {
-    return `${who} is back!`;
-  }
-  if (input.shout === 'arrived') {
-    return `${who} is on your tail!`;
-  }
-  if (input.distance !== null && (input.distance <= HUNTER_ALERT_DISTANCE || input.enraged === true)) {
-    return `${who} is closing in, ${input.direction}, ${input.distance} ${input.distance === 1 ? 'step' : 'steps'} away!`;
-  }
-  if (input.heardLeftMs !== undefined && input.heardLeftMs !== null) {
-    return `The grass here still gives you away to ${who} for ${formatRaidClock(input.heardLeftMs)}.`;
-  }
-  return null;
-}
 
 // ---------------------------------------------------------------------------
 // The friend chip

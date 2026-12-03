@@ -21,7 +21,7 @@ import { RAID_CLOCK_URGENT_MS } from '../scenes/raidHud';
  *   within `CAPTION_NEAR_STEPS` of it and is silent otherwise. Everything a name
  *   used to carry permanently is already screen furniture - the objective chip
  *   names the contract stop and its bearing, the arrival plate names the
- *   district, the field guide lists the exits and what opens them - so a
+ *   district, Oak's wireless has a key for each shut way out - so a
  *   permanent window was the same fact said twice, over the map.
  * - *What is on this screen?* The look (`[L]`) is a deliberate glance: while it
  *   is held every caption whose subject is in view speaks, and the map goes

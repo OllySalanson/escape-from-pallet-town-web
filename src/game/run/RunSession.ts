@@ -201,7 +201,7 @@ export interface ActiveRunSession {
   oak?: { calls: number; asked?: string };
   /**
    * Whether this raid's omen has crossed the sky (`world/omens.ts`): seen
-   * once, and from then on the field guide says which way it went - which the
+   * once, and from then on Oak's wireless says which way it went - which the
    * world, rebuilt after every fight, has to be told.
    */
   omenSeen?: boolean;

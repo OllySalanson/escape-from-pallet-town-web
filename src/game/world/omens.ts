@@ -14,8 +14,7 @@ import { districtsForMap } from './districts';
  *
  * So on one raid in three, while a bird is still uncaught, it is abroad: some
  * way into the raid its shadow crosses the screen with its cry, flying for
- * home, and from then on Oak's full list says which way it went and where
- * they say it roosts. Nothing else changes - it is not there to be fought on
+ * home, and from then on Oak's wireless says which way it went. Nothing else changes - it is not there to be fought on
  * the way, its fight is no easier, and the place it roosts is as hard to reach
  * as it was. An omen is the map saying where its best things are, to somebody
  * who has not been.
@@ -114,17 +113,6 @@ export function omenShadowAt(
  */
 export const OMEN_SHADOW_SCALE = 3;
 export const OMEN_SHADOW_PIXELS = 64 * OMEN_SHADOW_SCALE;
-
-/**
- * What Oak's full list says once the shadow has crossed, for the rest of the
- * raid: which way it went, what it was, and where they say it roosts.
- * `towards` is the compass word for the way to the roost from where the
- * player stands ("north-east"), or nothing when they are standing under it.
- */
-export function omenLine(omen: Omen, towards: string | undefined): string {
-  const went = towards ? `heading ${towards}` : 'and came down close by';
-  return `A great shadow crossed the vale, ${went}. That cry was ${omen.speciesId.toUpperCase()}. They say it roosts in ${OMEN_ROOSTS[omen.speciesId].roost}.`;
-}
 
 /** The middle of the district a bird roosts in, on this map. */
 export function omenRoost(mapId: WorldMapId, speciesId: keyof typeof OMEN_ROOSTS): GridPosition | undefined {

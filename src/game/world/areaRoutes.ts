@@ -7,7 +7,7 @@ import { stepDistances } from './mapStructure';
  * Where to head for something that may be in another place of the map.
  *
  * Every heading the raid prints - the objective chip, the hunter chip, a prize
- * in view, the field guide - is a compass point from the player to a tile. On
+ * in view, Oak's wireless - is a compass point from the player to a tile. On
  * a map made of several places laid side by side (`mapAreas.ts`) a straight
  * line from a room to the outdoors points at wherever the room happens to lie
  * in the grid, which is nowhere a player can walk. So the heading is to the

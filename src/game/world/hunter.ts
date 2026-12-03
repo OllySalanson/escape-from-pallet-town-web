@@ -432,55 +432,6 @@ export function hunterTeamFor(
   });
 }
 
-/** What Brock's radio mast reads off the hunter, before it is worded. */
-export interface HunterIntel {
-  /** The level of the hunter's strongest Pokemon, which is the number that decides a fight. */
-  readonly level: number;
-  readonly teamSize: number;
-  /** The next team to land and how much raid clock is left before it does. */
-  readonly next: { readonly level: number; readonly teamSize: number; readonly inMs: number } | null;
-}
-
-/**
- * The hunter's team right now, and the next change to it, against the party
- * the player is carrying now.
- *
- * It asks `hunterTierFor` rather than reading `HUNTER_TIERS` itself, so a raid
- * whose tuning shifts the tiers is reported as it will actually be fought. The
- * enrage is the last entry on the schedule: a raid shortened by booked recovery
- * can run out before a later tier ever starts, and then the enraged team is
- * what lands next.
- */
-export const hunterIntelFor = (
-  elapsedMs: number,
-  raidDurationMs: number,
-  isEnraged: boolean,
-  tuning: HunterTuning = DEFAULT_HUNTER_TUNING,
-  opponents: readonly HunterOpponent[] = [],
-): HunterIntel => {
-  const current = hunterTierFor(elapsedMs, isEnraged, tuning);
-  const describe = (tier: HunterTier): { level: number; teamSize: number } => {
-    const team = hunterTeamFor(tier, opponents, tuning.rivalId);
-    return { level: Math.max(...team.map((member) => member.level)), teamSize: team.length };
-  };
-  if (isEnraged) {
-    return { ...describe(current), next: null };
-  }
-  const changes = [
-    ...hunterTiersFor(tuning.rivalId).map((tier) => tier.startsAtMs).filter(
-      (startsAtMs) => startsAtMs > elapsedMs && startsAtMs < raidDurationMs,
-    ),
-    raidDurationMs,
-  ];
-  for (const atMs of changes) {
-    const tier = hunterTierFor(atMs, atMs >= raidDurationMs, tuning);
-    if (tier !== current) {
-      return { ...describe(current), next: { ...describe(tier), inMs: Math.max(0, atMs - elapsedMs) } };
-    }
-  }
-  return { ...describe(current), next: null };
-};
-
 /**
  * The fight the hunter brings: this raid's rival, on the rung the clock is
  * at, against the party the player can fight with right now.

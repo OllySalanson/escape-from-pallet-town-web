@@ -35,7 +35,7 @@ import { formatMoney } from '../items/items';
  *    **From then the hunt is said as one goal, in the same few words wherever
  *    a player looks** (`TREASURE_GOAL`, `treasureGoalLines`): MARLOW and the
  *    board, Oak's chart table, a red X on THE RAID ARENA's telescope, and in
- *    the raid the field guide, Oak's radio and an X on the sand itself.
+ *    the raid Oak's wireless and an X on the sand itself.
  * 6. **The chest** is carried to MARLOW, who opens it (`CHEST_CONTENTS`, and
  *    `CHEST_POKEMON` in an old POKé BALL packed among them) and keeps the
  *    empty chest on show in his room.

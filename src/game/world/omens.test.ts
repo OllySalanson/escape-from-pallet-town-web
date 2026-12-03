@@ -15,7 +15,6 @@ import {
   OMEN_LATEST_MS,
   OMEN_ROOSTS,
   OMEN_SHADOW_PIXELS,
-  omenLine,
   omenRoost,
   omenShadowAt,
 } from './omens';
@@ -175,20 +174,5 @@ describe('omens on Greystone Vale', () => {
     expect(caught.extractionPoints).toEqual(fresh.extractionPoints);
     expect(caught.hunter).toEqual(fresh.hunter);
     expect(caught.districtEncounters).toEqual(fresh.districtEncounters);
-  });
-});
-
-describe('what Oak says of an omen', () => {
-  it('says which way it went, what it was and where they say it roosts', () => {
-    expect(omenLine({ speciesId: 'zapdos', atMs: 0 }, 'north-east')).toBe(
-      'A great shadow crossed the vale, heading north-east. That cry was ZAPDOS. They say it roosts in the TURBINE HALL at THE POWER STATION.',
-    );
-    expect(omenLine({ speciesId: 'articuno', atMs: 0 }, undefined)).toBe(
-      'A great shadow crossed the vale, and came down close by. That cry was ARTICUNO. They say it roosts in THE FROZEN LAGOON on FROSTREEF.',
-    );
-    // One box of the field guide: two lines of it at most.
-    for (const bird of OMEN_BIRDS) {
-      expect(omenLine({ speciesId: bird, atMs: 0 }, 'south-west').length).toBeLessThanOrEqual(140);
-    }
   });
 });

@@ -4051,8 +4051,7 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .secure-layout > .px-window,
 :where(.pixel-ui) .raid-bag-layout > .px-window,
 :where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window,
-:where(.pixel-ui) .raid-guide-layout > .px-window {
+:where(.pixel-ui) .raid-party-layout > .px-window {
   display: grid;
   /* Named, or the implicit column is as wide as the longest unbroken line. */
   grid-template-columns: minmax(0, 1fr);
@@ -4077,8 +4076,7 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .secure-layout > .px-window,
 :where(.pixel-ui) .raid-bag-layout > .px-window,
 :where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window,
-:where(.pixel-ui) .raid-guide-layout > .px-window {
+:where(.pixel-ui) .raid-party-layout > .px-window {
   align-self: start;
   max-height: 100%;
 }
@@ -4086,8 +4084,7 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui .loadout-layout > .px-window:has(.px-detail),
 .pixel-ui .daycare-layout > .px-window:has(.px-detail),
 .pixel-ui .raid-bag-layout > .px-window:has(.px-detail),
-.pixel-ui .raid-party-layout > .px-window:has(.px-detail),
-.pixel-ui .raid-guide-layout > .px-window:has(.px-detail) {
+.pixel-ui .raid-party-layout > .px-window:has(.px-detail) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 /* A Pokemon's dossier is the one pane under a list that has more to say than
@@ -5302,8 +5299,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   box-shadow: none;
 }
 
-/* --- The three screens a raid opens over the world ----------------------- *
-   The pack, the party and the field guide. They are the same screens as the
+/* --- The two screens a raid opens over the world ------------------------- *
+   The pack and the party. They are the same screens as the
    ones at base and are laid out by the same rules, with one difference that is
    the whole point of them: they are read under the clock with the hunter
    somewhere on the map, so nothing here is behind a tab, a chip or a second
@@ -5349,40 +5346,6 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui .gear-piece > .item-icon img {
   width: calc(var(--u) * 16);
   height: calc(var(--u) * 16);
-}
-/* The guide is two panes of sentences, side by side while there is room for
-   two columns of them and stacked when there is not. Every row is as tall as
-   its pane and no taller, sharing the screen only once they cannot both be
-   whole: one first row of `1fr` took the whole screen when the panes stacked,
-   so a short CONTRACT STATUS stood at the top and WHAT TO DO NEXT at the foot
-   with half a screen of backdrop between them. */
-:where(.pixel-ui) .raid-guide-layout {
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 260), 1fr));
-  grid-auto-rows: minmax(0, auto);
-  height: 100%;
-}
-/* Oak's field notes are cards (`ObjectivesScene.fieldNoteRow`): a picture of
-   the thing, its name, and on the right the raid compass's own dial pointing
-   at it with the steps beside it, so the list is read at a glance and the
-   sentence is only under whichever card the cursor is on. */
-:where(.pixel-ui) .field-note .px-figure {
-  --figure-scale: 1;
-  display: block;
-}
-:where(.pixel-ui) .field-note-way {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-}
-:where(.pixel-ui) .field-note-dial {
-  display: block;
-  width: calc(var(--u) * 17);
-  height: calc(var(--u) * 17);
-}
-/* Wide enough for three figures, so the dials stand in one column down the list. */
-:where(.pixel-ui) .field-note-steps {
-  min-width: calc(var(--u) * 18);
-  text-align: right;
 }
 /* A numbered row (the console's leaderboard): the typeface has no list
    marker, so the number is drawn in a gutter of its own. */
@@ -10894,6 +10857,13 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 :where(.pixel-ui) .ws-picture .ws-arrow {
   background: var(--gold);
+}
+/* A hunter's Pokémon before the mast is built: its shape and nothing else, as
+   Oak's wireless shows it (pale here, where the wireless's is black on paper). */
+:where(.pixel-ui) .ws-shape .px-mon-icon {
+  filter: brightness(0) invert(1);
+  opacity: 0.4;
+  animation: none;
 }
 :where(.pixel-ui) .ws-squares {
   display: grid;

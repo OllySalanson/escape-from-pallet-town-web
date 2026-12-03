@@ -7,8 +7,12 @@ import { ERRANDS, errandLoot } from '../hub/errands';
 import type { GridPosition } from '../movement/gridMovement';
 import { districtsForMap } from '../world/districts';
 import { EVERY_HUNTER } from '../world/hunters';
+import { walkingStepsFrom } from '../world/nearestExit';
 import { PLACE_LOOKS } from '../world/placeLooks';
-import { valeGyms } from '../world/valeQuarters';
+import { raidConditions } from '../world/secrets';
+import { MISTY_BOSS_ID, valeGyms } from '../world/valeQuarters';
+import { getWorldMap } from '../worldMap';
+import { CHEST_ITEM_ID, COAST_SHUT_LINE, TREASURE_GOAL } from '../treasure/treasureMap';
 import { wirelessFits, wirelessLaidOut, wirelessStepsLabel } from '../ui/oakWirelessWords';
 import { FIRST_CONTRACT, type RaidContract } from './contracts';
 import { objectivesForContract } from './RunObjectives';
@@ -264,6 +268,167 @@ describe("Oak's wireless", () => {
     expect(thing(things, 'home').bearing).toBe(45);
     expect(thing(things, 'home').steps).toBe(6);
     expect(6).toBeLessThanOrEqual(WIRELESS_NEAR_STEPS);
+  });
+});
+
+describe("a favour on Oak's wireless", () => {
+  const brock = ERRANDS.find((errand) => errand.id === 'brocks-crate')!;
+  const crate = (session: ReturnType<typeof raid>, carried: number, favoursInHand?: readonly string[]) =>
+    buildWireless(session, standing({ carried: (itemId) => (itemId === 'brocks-crate' ? carried : 0), ...(favoursInHand ? { favoursInHand } : {}) })).find(
+      (each) => each.id === 'favour:brocks-crate',
+    );
+
+  it('says where the thing lies, then that it is in the pack and only counts at home', () => {
+    const session = raid(VALE, undefined, [brock]);
+    // Whose is on the key's name; where and which way is the line.
+    expect(crate(session, 0)).toMatchObject({ name: "BROCK'S CRATE", tone: 'blue', say: expect.stringMatching(/ Go and get it!$/) as string });
+    expect(crate(session, 0)?.bearing).toBeDefined();
+
+    session.manager.registerFoundItem('brocks-crate', 1);
+    const carried = crate(session, 1);
+    expect(carried?.say).toBe("You've got it! Get it home.");
+    // In the pack it is nowhere to point at.
+    expect(carried?.bearing).toBeUndefined();
+  });
+
+  it('never says it is in the pack once it has been put down to make room', () => {
+    const session = raid(VALE, undefined, [brock]);
+    session.manager.registerFoundItem('brocks-crate', 1);
+    expect(crate(session, 0)?.say).toBe("You put it down. It'll be back next raid.");
+  });
+
+  it("has no key for a favour already done, though the thing is laid again for what it is", () => {
+    // After Bill had his Old Amber the radio still called it Bill's errand (AI playtest, 22 Nov 2026).
+    const session = raid(VALE, undefined, [brock]);
+    expect(crate(session, 0, ['brocks-crate'])).toBeDefined();
+    expect(crate(session, 0, [])).toBeUndefined();
+  });
+});
+
+describe("what the pack opens, on Oak's wireless", () => {
+  const ROUTE = 'route-1';
+  const beside = (session: ReturnType<typeof raid>, carried: readonly string[], overrides: Partial<WirelessContext> = {}) =>
+    buildWireless(
+      session,
+      standing({ currentMapId: ROUTE, currentPosition: { x: 50, y: 24 }, carried: (itemId) => (carried.includes(itemId) ? 1 : 0), ...overrides }),
+    );
+  const gates = (things: readonly WirelessThing[]) => things.filter((each) => each.id.startsWith('gate:'));
+
+  it('has a key for a shut way home whose key is carried, green as a way home is, and says what opens it', () => {
+    const [gate] = gates(beside(raid(ROUTE), ['paddock-key']));
+    expect(gate).toMatchObject({ id: 'gate:PADDOCK GATE', name: 'A LOCKED GATE', tone: 'green', say: expect.stringMatching(/ Your PADDOCK KEY opens it!$/) as string });
+    expect(gate.bearing).toBeDefined();
+  });
+
+  it('has one for rubble a carried Pickaxe digs out', () => {
+    expect(gates(beside(raid(ROUTE), ['pickaxe']))).toEqual([expect.objectContaining({ id: 'gate:FALLEN CUT', name: 'A BLOCKED WAY', say: expect.stringMatching(/ Your PICKAXE opens it!$/) as string })]);
+  });
+
+  it('has none with nothing in the pack to open it, or once it is open', () => {
+    expect(gates(beside(raid(ROUTE), []))).toEqual([]);
+    const opened = raid(ROUTE);
+    opened.exitsOpened = ['PADDOCK GATE', 'FALLEN CUT'];
+    expect(gates(beside(opened, ['paddock-key', 'pickaxe']))).toEqual([]);
+  });
+
+  it('has a locked box only for a pack with a Lockpick, and not once it has been opened', () => {
+    const box = (carried: readonly string[], opened: readonly string[] = []) =>
+      beside(raid(ROUTE), carried, { currentPosition: { x: 45, y: 24 }, activatedPoiIds: new Set(opened) }).find((each) => each.id === 'box');
+    // To a pack with no pick it is a box that refuses, and nowhere to send anybody.
+    expect(box([])).toBeUndefined();
+    expect(box(['lockpick'])).toMatchObject({ name: 'A LOCKED BOX', tone: 'gold', say: expect.stringMatching(/ Your LOCKPICK opens it!$/) as string });
+    // The nearest one: PACKER'S CHEST, a step west. Opened, the set moves on to the next or has none.
+    const nearest = box(['lockpick'])!;
+    const next = box(['lockpick'], ['route-1-packers-chest']);
+    expect(next?.at).not.toEqual(nearest.at);
+  });
+});
+
+describe("the rare things on Oak's wireless", () => {
+  it('has a shiny caught this raid, and an ordinary catch not at all', () => {
+    const session = raid(VALE);
+    const shiny = new Pokemon(BULBASAUR, 4);
+    shiny.shiny = true;
+    session.manager.registerCaughtPokemon(new Pokemon(BULBASAUR, 3));
+    session.manager.registerCaughtPokemon(shiny);
+    expect(buildWireless(session, standing()).filter((each) => each.id.startsWith('shiny'))).toEqual([
+      expect.objectContaining({ name: 'SHINY BULBASAUR', say: 'A shiny! It is only yours if you get home.' }),
+    ]);
+  });
+
+  it('says where the grass glitters and never what is in it, and nothing once something has been through it', () => {
+    const session = raid(VALE);
+    const shimmer = session.plan!.shimmer!;
+    expect(shimmer).toBeDefined();
+    const glitter = () => buildWireless(session, standing()).find((each) => each.id === 'glitter');
+    expect(glitter()).toMatchObject({ name: 'GLITTER', at: shimmer.position, say: expect.stringMatching(/ Something rare is in that grass!$/) as string });
+    expect(`${glitter()!.name} ${glitter()!.say}`.toLowerCase()).not.toContain(shimmer.speciesId);
+    session.shimmerMet = true;
+    expect(glitter()).toBeUndefined();
+  });
+
+  it("has the omen only once its shadow has crossed, by the bird's name and the way it went", () => {
+    const plain = raid(VALE);
+    const session = { ...plain, plan: { ...plain.plan!, omen: { speciesId: 'zapdos' as const, atMs: 60_000 } }, omenSeen: false };
+    // Mill Square: the Power Station lies three districts east and one north - east, to the nearest of eight.
+    const omen = () => buildWireless(session, standing({ currentPosition: { x: 94, y: 160 } })).find((each) => each.id === 'omen');
+    expect(omen()).toBeUndefined();
+    session.omenSeen = true;
+    expect(omen()).toMatchObject({ name: 'ZAPDOS', tone: 'gold', say: 'That shadow! It flew off to the east.' });
+    expect(omen()?.bearing).toBeDefined();
+  });
+
+  it('has no glitter on a map with no patch', () => {
+    const session = raid('floodplain-relay');
+    expect(session.plan!.shimmer).toBeUndefined();
+    expect(buildWireless(session, standing({ currentMapId: 'floodplain-relay' })).some((each) => each.id === 'glitter')).toBe(false);
+  });
+});
+
+describe("the treasure chest on Oak's wireless", () => {
+  const whole = raidConditions(new Date(2026, 10, 7, 12), [], [], true, []);
+
+  /** A raid on the vale from the Moor Top, with the chart whole or not and MISTY beaten or not. */
+  function valeRaid(chartWhole: boolean, beaten: readonly string[], secretsFound: readonly string[] = []) {
+    const manager = new RunManager();
+    manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: VALE, durationMs: 300_000 });
+    const plan = generateRunPlan(7, undefined, 'greystone-vale-moor-top', undefined, undefined, beaten, undefined, undefined, undefined, undefined, undefined, undefined, {
+      conditions: { ...whole, chartWhole },
+      known: { secretsFound, giftsReceived: [] },
+    });
+    return createActiveRunSession(manager, {}, {}, [], [], [], plan);
+  }
+
+  /** The set from where that raid landed, every walk measured on the map as it stands with those bosses beaten. */
+  const setFor = (session: ReturnType<typeof valeRaid>, opened: readonly string[], carried = 1) => {
+    const map = getWorldMap(VALE, opened);
+    const from = session.plan!.insertion.position;
+    return buildWireless(session, standing({ currentPosition: from, stepsTo: walkingStepsFrom(from, map.collision, map.links), carried: () => carried }));
+  };
+
+  it('has no key for it on a raid that set out without the whole chart', () => {
+    expect(setFor(valeRaid(false, [MISTY_BOSS_ID]), [MISTY_BOSS_ID]).some((each) => each.id === 'chart')).toBe(false);
+  });
+
+  it('is the first key, gold, with the X to walk to and what to do there', () => {
+    const things = setFor(valeRaid(true, [MISTY_BOSS_ID]), [MISTY_BOSS_ID]);
+    expect(things[0]).toMatchObject({ id: 'chart', name: TREASURE_GOAL.prize.toUpperCase(), tone: 'gold', say: expect.stringMatching(/ Dig under the X!$/) as string });
+    expect(things[0].steps).toBeGreaterThan(0);
+    expect(things[0].say).not.toContain('MISTY');
+  });
+
+  it('says MISTY is in the way while the cove cannot be walked to, and points nowhere', () => {
+    const chest = setFor(valeRaid(true, []), [])[0];
+    expect(chest).toMatchObject({ id: 'chart', say: COAST_SHUT_LINE });
+    expect(chest.bearing).toBeUndefined();
+  });
+
+  it('turns to carrying it home once it is dug up, and is off the set once it has been home', () => {
+    const session = valeRaid(true, [MISTY_BOSS_ID]);
+    session.manager.registerFoundItem(CHEST_ITEM_ID);
+    expect(setFor(session, [MISTY_BOSS_ID])[0]).toMatchObject({ id: 'chart', say: "You've got it! Get it home." });
+    expect(setFor(session, [MISTY_BOSS_ID], 0)[0]).toMatchObject({ id: 'chart', say: "You put it down. It'll be back next raid." });
+    expect(setFor(valeRaid(true, [MISTY_BOSS_ID], [CHEST_ITEM_ID]), [MISTY_BOSS_ID]).some((each) => each.id === 'chart')).toBe(false);
   });
 });
 

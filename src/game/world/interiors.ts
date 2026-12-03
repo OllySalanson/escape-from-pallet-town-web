@@ -57,7 +57,7 @@ export interface MapInterior {
   readonly mapId: WorldMapId;
   /** What a caption at a mouth calls it. */
   readonly label: string;
-  /** The line the field guide and the drop-in screen read. */
+  /** The line the drop-in screen reads. */
   readonly description: string;
   /**
    * Every tile the roof covers. The floor is whatever of it the sketch drew

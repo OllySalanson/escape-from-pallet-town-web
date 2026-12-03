@@ -36,8 +36,8 @@ function deviceStorage(): Storage | undefined {
 /**
  * The console in the player's room: the GAMES menu, and the game it starts.
  *
- * The menu is a pixel-ui screen over the paused house, the way the field guide
- * is over a paused raid (`ObjectivesScene`). Picking a game takes the menu down
+ * The menu is a pixel-ui screen over the paused house, the way the pack is
+ * over a paused raid (`BagScene`). Picking a game takes the menu down
  * - and with it the menu's claim on the keyboard (`ui/overlayKeyboard.ts`),
  * which stops every key at the window before it reaches anything else - and
  * plays the game full-window over everything, in an element of its own that the

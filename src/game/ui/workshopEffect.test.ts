@@ -7,8 +7,13 @@ describe("what each of Brock's builds does in a raid, as a picture", () => {
     expect(WORKSHOP_UPGRADES.filter((upgrade) => workshopEffectPicture(upgrade.id) === '').map((upgrade) => upgrade.id)).toEqual([]);
   });
 
-  it("draws the radio mast as the hunter chip the HUD prints with it up, in the HUD's own words", () => {
-    expect(workshopEffectPicture('radio-mast')).toContain('Lv 9 ×3 IN 1:20');
+  it("draws the radio mast as Oak's wireless shows a hunter's Pokémon: a shape before, itself and its level after", () => {
+    const picture = workshopEffectPicture('radio-mast');
+    expect(picture.match(/px-mon-icon/g)).toHaveLength(2);
+    expect(picture).toMatch(/<span class="ws-shape"><span class="px-mon-icon[^>]*><\/span><\/span><span class="ws-arrow"/);
+    expect(picture).toContain('<b>Lv 9</b>');
+    // What the wireless never says is not promised: no clock, no team to come.
+    expect(picture).not.toMatch(/\d:\d\d/);
   });
 
   it('draws a locker as the squares it adds, the new ones marked', () => {

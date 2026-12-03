@@ -35,7 +35,7 @@ favour in hand), and O again opened the field notes over the whole map.
 - The world and the raid clock hold still while it is up, as they did under the
   radio's boxes. It comes back up on whatever was asked last.
 
-There is no second screen: the field notes are no longer opened by a raid.
+There is no second screen: the field notes are gone from the game.
 
 | A new save's first raid | A favour in hand |
 |---|---|
@@ -71,6 +71,16 @@ On a phone the pad's OAK key brings it up and puts it away, the D-pad tunes, and
 tap on a key or a pin tunes to it. The driver plays a phone by touch only: a key
 pressed from a driver is a keyboard, which takes the pad away.
 
+### What Brock says the mast does
+
+Brock's build screen drew the mast as the old radio's report ("HUNTER LV6 x2",
+then "Lv 9 x3 IN 1:20"). It now draws what the wireless shows: a shape, then the
+Pokemon and its level.
+
+| Before | After | After, at a phone's width |
+|---|---|---|
+| ![The radio mast's card: HUNTER LV6 x2, an arrow, Lv 9 x3 IN 1:20](before-mast-build.png) | ![The radio mast's card: a pale shape of a Pokemon, an arrow, the Pokemon in colour and Lv 9](after-mast-build.png) | ![The same card in a window 412 wide](after-mast-build-phone.png) |
+
 ## What was kept and what was not
 
 - Every fact the radio and the field notes said that a player acts on has a key:
@@ -84,6 +94,8 @@ pressed from a driver is a keyboard, which takes the pad away.
   away. Move!", "You got away! 7 seconds to hide. Go!").
 - A hunter's steps do not count down on the set: the world holds still while it is
   up.
+- The mast no longer counts down to the hunter's next, stronger team. Nothing on
+  the set says it, so Brock no longer promises it.
 
 ## Directions weighed
 
@@ -107,7 +119,9 @@ browser at a time: a new save (`--at=3,45`), four raids in with two favours
 (`--window=800x600`) and one pass on a plain URL at real speed (`--live`). The
 hunter who has not seen the player, and the mast's weighing of one, are
 `raidCompass.mjs --only=job,nojob`. The before pictures are a save three raids in
-on `main` at 51e981d4.
+on `main` at 51e981d4. Brock's card is
+`menusAudit.mjs --only=brocks-workshop` at 1280x800, and with `--fit` at 412x915
+and 800x600 (nothing outside its screen at either).
 
 The driver fails unless the arrows reach every key and wrap round, the raid clock
 stood still while the set was up, a click on a key and on a pin tunes to it, a

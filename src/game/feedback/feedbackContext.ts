@@ -58,6 +58,7 @@ export const SCREEN_NAMES: Readonly<Record<string, string>> = {
   battle: 'Battle',
   party: 'Raid party',
   bag: 'Raid pack',
+  // Gone since Oak's wireless; kept because feedback already sent names it (`tools/feedback/inbox.ts`).
   objectives: 'Field guide',
   console: 'House console',
   extraction: 'Raid result',

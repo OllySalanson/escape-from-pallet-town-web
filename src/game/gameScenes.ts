@@ -26,7 +26,6 @@ import { ExtractionScene } from './scenes/ExtractionScene';
 import { LibraryBookScene } from './scenes/LibraryBookScene';
 import { HubScene } from './scenes/HubScene';
 import { MapMakerScene } from './scenes/MapMakerScene';
-import { ObjectivesScene } from './scenes/ObjectivesScene';
 import { PartyScene } from './scenes/PartyScene';
 import { StarterScene } from './scenes/StarterScene';
 import { StatsScene } from './scenes/StatsScene';
@@ -42,7 +41,6 @@ export const GAME_SCENES = [
   BattleScene,
   PartyScene,
   BagScene,
-  ObjectivesScene,
   ConsoleScene,
   BoutiqueScene,
   ThingsScene,

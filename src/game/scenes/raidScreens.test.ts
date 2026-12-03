@@ -2,12 +2,13 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The three screens a raid opens over the world - the pack, the party and the
- * field guide - and the one thing that is true of all of them: they are the
- * same screens as the ones at base.
+ * The two screens a raid opens over the world - the pack and the party - and
+ * the one thing that is true of both: they are the same screens as the ones
+ * at base. (O is no screen: Oak's wireless is drawn in the raid's own canvas,
+ * `ui/OakWireless.ts`.)
  *
  * Two menu changes shipped the lobby side of that (#148, #149) and left these
- * three in an older rounded language, so the captain opened the bag mid-raid
+ * in an older rounded language, so the captain opened the bag mid-raid
  * and found a different game. What is pinned here is the part a screenshot
  * cannot show: that they are built from the same parts, laid out by the same
  * rules, and have not grown a layer of their own.
@@ -15,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 const read = (file: string): Promise<string> =>
   readFile(new URL(file, import.meta.url), 'utf8');
 
-const RAID_SCREENS = ['BagScene', 'PartyScene', 'ObjectivesScene'] as const;
+const RAID_SCREENS = ['BagScene', 'PartyScene'] as const;
 
 describe('the screens a raid opens over the world', () => {
   it('are all pixel-ui, like every other screen the game has', async () => {
@@ -40,7 +41,6 @@ describe('the screens a raid opens over the world', () => {
     const across: Record<(typeof RAID_SCREENS)[number], string> = {
       BagScene: 'pixelItemTile(',
       PartyScene: 'pixelPartySlot(',
-      ObjectivesScene: 'pixelColumns(COLUMN_MEASURES.',
     };
     for (const scene of RAID_SCREENS) {
       const source = await read(`./${scene}.ts`);
@@ -58,7 +58,6 @@ describe('the screens a raid opens over the world', () => {
       // Backspace is Escape on every overlay (`asOverlayEvent`), so none lists it.
       BagScene: "isOverlayDismissKey(event, 'b')",
       PartyScene: "isOverlayDismissKey(event, 'p')",
-      ObjectivesScene: "isOverlayDismissKey(event, 'o')",
     };
     for (const scene of RAID_SCREENS) {
       expect(await read(`./${scene}.ts`)).toContain(keys[scene]);
