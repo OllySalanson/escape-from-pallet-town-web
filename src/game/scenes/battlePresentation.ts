@@ -8,6 +8,7 @@ import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { WeatherId, weatherLabel } from '../pokemon/battle/weather';
 import { battleCaps, withArticle } from '../pokemon/battle/battleItems';
 import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status';
+export { partyStatusBadge } from '../pokemon/battle/status';
 import { isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
 
@@ -188,26 +189,6 @@ export const PARTY_SLOT_PARTS = {
   status: { x: 44, y: 33 },
   health: { right: 142, y: 32 },
 } as const;
-
-/**
- * What a slot's status badge says - FireRed's own three letters, FNT for one
- * that cannot fight - and the colour it is drawn on, as FireRed's party screen
- * colours them. Null for a Pokémon that is fine.
- */
-export const partyStatusBadge = (pokemon: {
-  readonly isFainted: boolean;
-  readonly primaryStatus?: PrimaryStatus | null;
-}): { readonly label: string; readonly fill: number } | null => {
-  if (pokemon.isFainted) {
-    return { label: 'FNT', fill: 0x8c3a3a };
-  }
-  const label = statusAbbreviation(pokemon.primaryStatus ?? null, 0);
-  if (!label) {
-    return null;
-  }
-  const fills: Record<string, number> = { PSN: 0x8858a8, BRN: 0xd8603a, PAR: 0xb8a028, SLP: 0x787890, FRZ: 0x5898c8 };
-  return { label, fill: fills[label] ?? 0x787890 };
-};
 
 /** A slot's health, as numbers under its bar. */
 export const partySlotHealth = (pokemon: { readonly currentHp: number; readonly maxHp: number }): string =>

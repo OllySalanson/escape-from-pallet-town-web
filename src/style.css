@@ -8684,6 +8684,32 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   height: calc(var(--u) * 46);
 }
 
+/* FireRed's status mark where the level stands (`pixelStatusBadge`): its three
+   letters in white on the status's own colour, a one-pixel dark edge round it,
+   sat on the line's capitals as the level is. */
+:where(.pixel-ui) .px-status {
+  flex: none;
+  align-self: flex-start;
+  margin-top: var(--u);
+  padding: 0 calc(var(--u) * 2);
+  line-height: calc(var(--u) * 10);
+  color: #ffffff;
+  background: var(--status);
+  box-shadow: 0 0 0 var(--u) var(--line);
+  text-transform: uppercase;
+}
+
+/* Giving an item: the ones it would do nothing for stand back, so the one it
+   is for - the poisoned one for an Antidote, the hurt one for a Potion - is
+   seen before a word is read. */
+.pixel-ui .px-party-slot.is-unhelped > :is(.px-mon-icon, .px-slot-gear, .px-party-slot-words) {
+  opacity: 0.45;
+}
+.pixel-ui .px-party-slot.is-unhelped > .px-mon-icon {
+  filter: grayscale(1);
+  animation: none;
+}
+
 /* --- The raid PACK's pockets as a grid of things (`scenes/BagScene.ts`) -----
    Each kind its icon at twice its size with how many on its corner, six to a
    row in the side column as the boxes are, pocket after pocket; the name, the

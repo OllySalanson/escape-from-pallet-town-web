@@ -20,6 +20,7 @@ import { levelText } from '../pokemon/levelText';
 import { POKEMON_ICON_ORDER } from '../pokemon/generated/pokemonIcons';
 import { monIconCell } from '../pokemon/pokemonIconCell';
 import { getHeldItem } from '../items';
+import { partyStatusBadge, type PrimaryStatus } from '../pokemon/battle/status';
 import { itemIcon } from './icons';
 import { escapeAttribute, pixelHpBar, pixelPokemonName } from './pixelUi';
 
@@ -96,6 +97,7 @@ export interface PartySlotSubject extends MonIconSubject {
   readonly shiny: boolean;
   readonly isFainted: boolean;
   readonly heldItemId: string | null;
+  readonly primaryStatus?: PrimaryStatus | null;
 }
 
 export interface PartySlotOptions {
@@ -111,11 +113,28 @@ export interface PartySlotOptions {
    * being used.
    */
   readonly note?: string;
+  /**
+   * Whether the item being given would do anything for this one: true lights
+   * it, false dims it, as FireRed's party greys a slot a TM cannot teach.
+   * Unset on a screen that is not giving anything.
+   */
+  readonly helps?: boolean;
+}
+
+/**
+ * FireRed's status mark where the level stands - PSN on purple, BRN on red,
+ * FNT for one down - as its party menu draws a slot whose Pokémon is not well.
+ * The fill is the battle's own (`partyStatusBadge`), so the two never differ.
+ */
+export function pixelStatusBadge(pokemon: { readonly isFainted: boolean; readonly primaryStatus?: PrimaryStatus | null }): string | null {
+  const badge = partyStatusBadge(pokemon);
+  return badge ? `<span class="px-status" style="--status:#${badge.fill.toString(16).padStart(6, '0')}">${badge.label}</span>` : null;
 }
 
 /**
  * One of a party's six, as FireRed's party menu draws a slot: the icon at its
- * pace with what it holds on its corner, the name, and the level beside a bar.
+ * pace with what it holds on its corner, the name, and the level beside a bar -
+ * or, where the level stands, its status mark when it is not well.
  * YOUR TEAM's six and the raid's PARTY are the same slot, so the two cannot
  * drift.
  */
@@ -126,10 +145,12 @@ export function pixelPartySlot(pokemon: PartySlotSubject, options: PartySlotOpti
     ...(options.holding ? ['is-holding'] : []),
     ...(pokemon.isFainted ? ['is-fainted'] : []),
     ...(options.note === undefined ? [] : ['has-note']),
+    ...(options.helps === undefined ? [] : [options.helps ? 'is-helped' : 'is-unhelped']),
   ].join(' ');
+  const level = pixelStatusBadge(pokemon) ?? `<span class="px-mon-level">${levelText(pokemon.level)}</span>`;
   const held = getHeldItem(pokemon.heldItemId);
   const gear = held ? `<span class="px-slot-gear">${itemIcon(held.id, `holding ${held.displayName}`)}</span>` : '';
-  return `<button class="${classes}" ${options.attributes}>${pixelMonIcon(pokemon)}${gear}<span class="px-party-slot-words">${pixelPokemonName(pokemon)}<span class="px-party-slot-line"><span class="px-mon-level">${levelText(pokemon.level)}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, PARTY_SLOT_BAR)}</span>${options.note === undefined ? '' : `<span class="px-tag">${escapeAttribute(options.note)}</span>`}</span></button>`;
+  return `<button class="${classes}" ${options.attributes}>${pixelMonIcon(pokemon)}${gear}<span class="px-party-slot-words">${pixelPokemonName(pokemon)}<span class="px-party-slot-line">${level}${pixelHpBar(pokemon.currentHp, pokemon.maxHp, PARTY_SLOT_BAR)}</span>${options.note === undefined ? '' : `<span class="px-tag">${escapeAttribute(options.note)}</span>`}</span></button>`;
 }
 
 /** A slot with nobody in it: a dim Poké Ball, so a party of three is three of six. */

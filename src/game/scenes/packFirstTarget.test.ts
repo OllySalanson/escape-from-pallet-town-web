@@ -8,7 +8,7 @@ vi.mock('../audio/AudioManager', () => ({
 import { getItemById } from '../items';
 import { getSpeciesById, Pokemon } from '../pokemon';
 import { PrimaryStatus } from '../pokemon/battle/status';
-import { firstTargetFor } from './BagScene';
+import { firstTargetFor, itemWouldHelp } from './BagScene';
 
 const mon = (species: string, level: number, hp?: number): Pokemon => {
   const pokemon = new Pokemon(getSpeciesById(species)!, level);
@@ -46,5 +46,32 @@ describe('who the recipient list opens on', () => {
 
   it('leaves the list where it starts when the item would help nobody', () => {
     expect(firstTargetFor([mon('pidgey', 5), mon('rattata', 5)], getItemById('potion')!)).toBeUndefined();
+  });
+});
+
+/**
+ * The captain, 3 Dec 2026, on a phone: an Antidote's list "didn't tell me which
+ * Pokemon was poisoned". The list lights the ones the item would help and dims
+ * the rest, by the same rules that spend it.
+ */
+describe('who the item would help', () => {
+  it('a cure helps only the one with that very condition, and standing', () => {
+    const poisoned = mon('rattata', 5);
+    poisoned.primaryStatus = PrimaryStatus.Poison;
+    const burned = mon('pidgey', 5);
+    burned.primaryStatus = PrimaryStatus.Burn;
+    const down = mon('rattata', 5, 0);
+    down.primaryStatus = PrimaryStatus.Poison;
+    const antidote = getItemById('antidote')!;
+    expect([poisoned, burned, mon('pidgey', 5), down].map((pokemon) => itemWouldHelp(pokemon, antidote))).toEqual([true, false, false, false]);
+  });
+
+  it('a heal helps the hurt and standing', () => {
+    const potion = getItemById('potion')!;
+    expect([mon('pidgey', 5, 3), mon('pidgey', 5), mon('pidgey', 5, 0)].map((pokemon) => itemWouldHelp(pokemon, potion))).toEqual([true, false, false]);
+  });
+
+  it('asks nothing of an item that is not that kind of question', () => {
+    expect(itemWouldHelp(mon('pidgey', 5), getItemById('leftovers')!)).toBeUndefined();
   });
 });
