@@ -231,6 +231,12 @@ describe('where the partner arrives', () => {
     expect(arrivalPlace({ x: 5, y: 5 }, 'up', open([])).tile).toEqual({ x: 5, y: 4 });
   });
 
+  it('comes to their side when they dropped in facing down, never onto their head', () => {
+    // The first-hour playtest of 3 Dec 2026, landing on Millbrook's square.
+    expect(arrivalPlace({ x: 5, y: 5 }, 'down', open([]), true).tile).toEqual({ x: 6, y: 5 });
+    expect(arrivalPlace({ x: 5, y: 5 }, 'down', open([{ x: 6, y: 5 }]), true).tile).toEqual({ x: 4, y: 5 });
+  });
+
   it('stands beside them when behind is solid, and in front - turned to face them - when both sides are', () => {
     expect(arrivalPlace({ x: 5, y: 5 }, 'down', open([{ x: 5, y: 4 }])).tile).toEqual({ x: 6, y: 5 });
     const front = arrivalPlace({ x: 5, y: 5 }, 'left', open([{ x: 6, y: 5 }, { x: 5, y: 4 }]));

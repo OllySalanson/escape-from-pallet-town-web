@@ -2159,6 +2159,7 @@ export class BaseScene extends Phaser.Scene {
     this.settleOwnWave(deltaMs);
     this.settleOwnBubble();
     this.bird?.update(deltaMs);
+    this.partnerOutOfItsBall();
     this.partner?.update(deltaMs);
     this.wanderPen(deltaMs);
     this.garden?.update(deltaMs, this.dialogBox.visible || this.boxQuestion !== null, (tile) => this.someoneElseOn(tile));
@@ -3994,6 +3995,8 @@ export class BaseScene extends Phaser.Scene {
       this.saveManager.healAtTheShore();
       this.savedGame = this.saveManager.load() ?? this.savedGame;
       audioManager.play('joyHeals');
+      // Out of its ball if it had fainted, to shine with the jingle.
+      this.partnerOutOfItsBall(null);
       this.partner?.healed();
       escort.phase = 'healing';
       escort.pause = { leftMs: this.still ? 0 : ESCORT_HEAL_MS, then: () => this.joyHasHealed(escort) };
@@ -7100,10 +7103,15 @@ export class BaseScene extends Phaser.Scene {
    * as a following Pokémon does in the games. Put anywhere at the moment of
    * arrival, it stood in front of them on every mat - the tile behind is the
    * door - and the first step walked through it (the harbour audit, 27 Nov 2026).
+   *
+   * Fainted, it is in its ball, as a raid's fainted partner is
+   * (`world/raidFollower.ts`), and comes out once it is healed
+   * (`partnerOutOfItsBall`): walking about green and bright at the rim with the
+   * whole team fainted, it said nothing of the wipe (first-hour playtest, 3 Dec 2026).
    */
   private createPartner(data: BaseSceneData): void {
     const partner = partnerOf(this.savedGame.stash);
-    if (!partner) {
+    if (!partner || partner.pokemon.isFainted) {
       return;
     }
     const place = data.throughDoor
@@ -7112,16 +7120,33 @@ export class BaseScene extends Phaser.Scene {
     const fromARaid = data.arrival === 'raid';
     const greeting: PartnerEmote | null =
       fromARaid || data.chose || (data.from === undefined && data.room === undefined && data.at === undefined)
-        ? partner.pokemon.isFainted
-          ? 'sleepy'
-          : partner.pokemon.currentHp * 4 <= partner.pokemon.maxHp || data.raidMood === 'groan'
-            ? 'ellipsis'
-            : fromARaid
-              ? 'heart'
-              : 'happy'
+        ? partner.pokemon.currentHp * 4 <= partner.pokemon.maxHp || data.raidMood === 'groan'
+          ? 'ellipsis'
+          : fromARaid
+            ? 'heart'
+            : 'happy'
         : null;
     // Home from a raid the house has the floor, and the chirp would talk over it.
     this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, quietGreeting: fromARaid });
+  }
+
+  /**
+   * A partner that was in its ball because it had fainted comes out beside the
+   * player the moment it is healed - by Joy at the shore or her counter, by a
+   * bed in the ward, by anything that heals it - with a hop. Asked every frame
+   * while no partner is out, so no way of healing it can forget to.
+   */
+  private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
+    if (this.partner || this.leaving || this.jump) {
+      return;
+    }
+    const partner = partnerOf(this.savedGame.stash);
+    if (!partner || partner.pokemon.isFainted) {
+      return;
+    }
+    // Beside them where there is room: in front, the player at a counter hides it.
+    const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
+    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting });
   }
 
   /** The player, as the partner reads them (`PartnerHost`). */
