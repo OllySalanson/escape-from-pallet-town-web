@@ -8,7 +8,7 @@
 // Only `vite build` has chunks; the dev server serves every module on its
 // own, so there the page has no list and the game simply imports the part.
 import type { Plugin } from 'vite';
-import { LATER_SCRIPT_ELEMENT_ID } from '../../src/game/assets/laterScript';
+import { LATER_SCRIPT_ELEMENT_ID } from '../../src/game/assets/laterScript.ts';
 
 /** The module whose `import()` is the later part. */
 export const LATER_PART_MODULE = 'src/game/gameScenes.ts';
