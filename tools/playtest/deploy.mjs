@@ -234,6 +234,9 @@ export async function openHallPanel(page, panel, options = {}) {
     const move = await page.evaluate(
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
         if (b.dialogBox.visible) return { key: 'Space' };
+        // A new save's first jump is asked in the box with the cursor on NOT
+        // YET (\`BaseScene.lookDown\`): up to JUMP IN, then SPACE.
+        if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };
         const panel = ${JSON.stringify(panel)};
         const station = b.arenaStations.find((each) => each.id === panel);
         const goals = station ? station.tiles.map((tile) => ({ x: tile.x, y: tile.y + 1 })) : b.arenaRim;

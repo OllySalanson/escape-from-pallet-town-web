@@ -533,7 +533,7 @@ describe('the Day-Care Man, at his fence', () => {
 describe('at the rail', () => {
   const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = []) => {
     const said: (readonly string[])[] = [];
-    const asked: { question: string; options?: readonly string[]; says?: string }[] = [];
+    const asked: { question: string; options?: readonly string[]; says?: string; startsOn?: string }[] = [];
     const opened: unknown[][] = [];
     const toggled: string[] = [];
     const left = [...answers];
@@ -587,8 +587,17 @@ describe('at the rail', () => {
         said.push(lines);
         then?.();
       },
-      askInBox: (question: string, answer: (yes: boolean) => void, options?: { options?: readonly string[]; picture?: { says: string } }) => {
-        asked.push({ question, options: options?.options, ...(options?.picture ? { says: options.picture.says } : {}) });
+      askInBox: (
+        question: string,
+        answer: (yes: boolean) => void,
+        options?: { options?: readonly string[]; picture?: { says: string }; startOnNotNow?: boolean },
+      ) => {
+        asked.push({
+          question,
+          options: options?.options,
+          ...(options?.picture ? { says: options.picture.says } : {}),
+          ...(options?.startOnNotNow ? { startsOn: options.options?.[1] } : {}),
+        });
         answer(left.shift() ?? true);
       },
       sayFirstWords: scene.sayFirstWords,
@@ -617,9 +626,21 @@ describe('at the rail', () => {
         question: '',
         options: ['JUMP IN', 'NOT YET'],
         says: `SAFE: ${partner}, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: POKÉ BALL ×2`,
+        startsOn: 'NOT YET',
       },
     ]);
     expect(opened).toEqual([['rim', true]]);
+  });
+
+  /**
+   * The first-hour playtest of 3 Dec 2026: OK tapped on through Oak's three
+   * lines at the rail landed on this question with JUMP IN under the cursor,
+   * and the next tap was the jump. The cursor opens on NOT YET, so JUMP IN is
+   * always a deliberate move and a press, as on the rim's card.
+   */
+  it('opens the first jump on NOT YET, so OK tapped on through Oak never jumps', () => {
+    const { asked } = lookDown(saved(NOTHING_NEW), undefined, [false]);
+    expect(asked.map(({ startsOn }) => startsOn)).toEqual(['NOT YET']);
   });
 
   it('stays at the rail on NOT YET', () => {
