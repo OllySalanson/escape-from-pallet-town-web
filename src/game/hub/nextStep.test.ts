@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
+import { playerMap, registerPlayerMap, unregisterPlayerMap } from '../world/playerMaps';
+import { PUBLISHED_FIXTURE_MAP_ID } from '../world/publishedMapFixture.testkit';
 import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
 import { readFileSync } from 'node:fs';
 import { CHART_PIECES } from '../treasure/treasureMap';
@@ -134,18 +136,37 @@ describe("Oak's next thing as a card", () => {
     expect(card?.where).toBe('Pick it at the RAID ARENA before you jump');
   });
 
-  it('counts the job after a banked one', () => {
-    expect(nextStepCard(raided(2, { standingContractsBanked: 1 }))?.heading).toBe('YOUR SECOND JOB');
+  it('counts the job after a banked one, when it is a new kind', () => {
+    // The suite's published map deals the second round's first job: a kind the first round did not.
+    expect(nextStepCard(raided(2))?.name).toBe('SEALED DISPATCH');
+    expect(nextStepCard(raided(3, { standingContractsBanked: 1 }))).toEqual({
+      heading: 'YOUR SECOND JOB',
+      name: 'PAST THE COAST JETTY',
+      where: 'On the rail at the RAID ARENA',
+    });
   });
 
-  it('says a job of the kind just banked is another one, not the same one again', () => {
+  it('says a job of the kind just banked is another one, never "YOUR SECOND JOB" over the same name', () => {
     // The fresh-player playtest of 2 Dec 2026 banked a SEALED DISPATCH and was
-    // shown "YOUR SECOND JOB: SEALED DISPATCH" with nothing to say it was new.
-    const before = nextStepCard(raided(2))!;
-    const after = nextStepCard(raided(3, { standingContractsBanked: 1 }))!;
-    expect(after.where).toBe(after.name === before.name ? 'Another one, on the rail at the RAID ARENA' : 'On the rail at the RAID ARENA');
-    expect(nextStepCard(raided(2, { standingContractsBanked: 1 }))?.where).toMatch(/on the rail at the RAID ARENA$/i);
+    // shown "YOUR SECOND JOB: SEALED DISPATCH"; the first-hour playtest the
+    // same day read it, at the moment of a win, as "you did not finish it".
+    // Without the suite's published map, as a new save plays it, the first two
+    // rounds both deal one.
+    const fixture = playerMap(PUBLISHED_FIXTURE_MAP_ID)!;
+    unregisterPlayerMap(PUBLISHED_FIXTURE_MAP_ID);
+    try {
+      expect(nextStepCard(raided(2))?.name).toBe('SEALED DISPATCH');
+      expect(nextStepCard(raided(3, { standingContractsBanked: 1 }))).toEqual({
+        heading: 'NEXT JOB',
+        name: 'ANOTHER SEALED DISPATCH',
+        where: 'On the rail at the RAID ARENA',
+      });
+    } finally {
+      registerPlayerMap(fixture, { published: true });
+    }
   });
+
+
 
   it('then a landing to walk to, then the next gym, as the lines do', () => {
     const progress = raided(4, { standingContractsBanked: 2 });

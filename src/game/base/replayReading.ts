@@ -46,7 +46,10 @@ export function blueReadsTheRaid(memory: RaidMemory | undefined, mapId: WorldMap
  * Oak names the red line the replay ran a step behind the walk (the plan's
  * 'Oak: "That gasp was him. A step behind you, all the way."'): the gasp, if
  * the stands gasped that raid, and "him" for BLUE, who climbs out of the pit
- * next; anybody else by their name. Null where nobody was after the player.
+ * next; anybody else by their name. A hunter the player beat after its last
+ * step was not behind them all the way, and Oak says so: the first-hour
+ * playtest of 2 Dec 2026 beat LORELEI and was told she had been a step behind
+ * all the way. Null where nobody was after the player.
  */
 export function oakSeesTheChase(memory: RaidMemory | undefined): string | null {
   const chase = memory?.chase;
@@ -56,5 +59,5 @@ export function oakSeesTheChase(memory: RaidMemory | undefined): string | null {
   const rival = [...HUNTER_RIVALS, GIOVANNI].find((each) => each.id === chase.by);
   const who = rival === undefined ? 'a hunter' : rival.id === 'blue' ? 'him' : rival.name;
   const named = chase.gasped ? `That gasp was ${who}.` : `See the red? That was ${who}.`;
-  return `OAK: "${named} A step behind you, all the way."`;
+  return `OAK: "${named} ${chase.beaten === true ? 'Caught you up, and lost!' : 'A step behind you, all the way.'}"`;
 }

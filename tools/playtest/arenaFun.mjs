@@ -89,8 +89,7 @@ try {
     return false;
   };
   /**
-   * To the rail, by way of a real step: the rim's card opens off JUMP IN for somebody just home from a
-   * raid who has not moved (`BaseScene.homeOnTheRail`), so ENTER on it would not jump, as it would not for a player.
+   * To the rail, by way of a real step along it, as a player walks up to it.
    */
   const toTheRail = async () => {
     const rail = { x: 35, y: 53 };
@@ -247,6 +246,8 @@ try {
     }
     await until(sceneIs('hub'), 'the rim');
     await step(500);
+    // The card opens off JUMP IN: the first ENTER puts the highlight on it (`HubScene.rimEnter`).
+    await press('Enter', 100);
     await press('Enter', 100);
     for (let frame = 0; frame < 80 && !(await page.evaluate(sceneIs('world'))); frame += 1) {
       await page.keyDown('ArrowLeft');
@@ -309,6 +310,8 @@ try {
       }
       await until(sceneIs('hub'), 'the rim');
       await step(500);
+      // The card opens off JUMP IN: the first ENTER puts the highlight on it (`HubScene.rimEnter`).
+      await press('Enter', 100);
       await press('Enter', 100);
       await until(sceneIs('world'), 'the raid');
       for (let guard = 0; guard < 40 && (await world('Boolean(w.arrival)')); guard += 1) {

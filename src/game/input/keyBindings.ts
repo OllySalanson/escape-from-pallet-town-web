@@ -167,13 +167,52 @@ export function keyHint(key: string, word: string): string {
   return `[${key}] ${word}`;
 }
 
+/** What the yard's lists hold, as far as whether each has anything in it yet (`yardKeysInUse`). */
+export interface YardKeyUse {
+  /** Raids gone on: THE MAP is of the ground walked on them, and SAY is for the harbour after one. */
+  readonly raidsDeployed: number;
+  /** Kinds in the Pokédex. */
+  readonly kindsOwned: number;
+  /** Favours on FAVOURS' list. */
+  readonly favours: number;
+}
+
+/**
+ * The yard's keys with something behind them yet. A key is offered on the bar
+ * the first time its list has something in it, as PACK and MAP come up in a
+ * raid: FAVOURS once somebody has asked one, DEX once a second kind is owned,
+ * and MAP and SAY once a raid has been gone on. Seven buttons stood on the bar
+ * at minute one, most of them empty - FAVOURS with nothing on it, a Pokédex of
+ * one, a MAP of nowhere walked, SAY to nobody - and taught that most buttons
+ * do nothing yet; on a phone they took a third of the screen (first-hour
+ * playtest, 2 Dec 2026). The keys themselves still answer.
+ */
+export function yardKeysInUse(use: YardKeyUse): ReadonlySet<YardKeyId> {
+  return new Set(
+    YARD_KEY_WORDS.map(([id]) => id).filter((id) => {
+      switch (id) {
+        case 'favours':
+          return use.favours > 0;
+        case 'dex':
+          return use.kindsOwned > 1;
+        case 'map':
+        case 'talk':
+          return use.raidsDeployed > 0;
+        default:
+          return true;
+      }
+    }),
+  );
+}
+
 /**
  * What the yard would say while nothing else is to be said: the keys not yet
- * used. It is offered on the controls bar beside the game rather than written
- * on the harbour (`BaseScene.showMoment`), except a newcomer's `[ARROWS] WALK`.
+ * used, of those with something behind them (`yardKeysInUse`). It is offered
+ * on the controls bar beside the game rather than written on the harbour
+ * (`BaseScene.showMoment`), except a newcomer's `[ARROWS] WALK`.
  */
-export function yardKeyHintLine(learned: ReadonlySet<string>, walkingOnly = false): string {
-  return YARD_KEY_WORDS.filter(([id]) => !learned.has(id) && (!walkingOnly || id === 'walk'))
+export function yardKeyHintLine(learned: ReadonlySet<string>, walkingOnly = false, inUse?: ReadonlySet<YardKeyId>): string {
+  return YARD_KEY_WORDS.filter(([id]) => !learned.has(id) && (!walkingOnly || id === 'walk') && (inUse === undefined || inUse.has(id)))
     .map(([, key, word]) => keyHint(key, word))
     .join('   ');
 }

@@ -134,7 +134,7 @@ try {
   await sleep(2500);
   const card = await page.evaluate(`document.querySelector('#screens .menu-overlay')?.innerText.replace(/\\s+/g, ' ') ?? ''`);
   expect('the card names the sealed dispatch again', /SEALED DISPATCH/.test(card), card);
-  expect('and says it is another one', /Another one, on the rail at the RAID ARENA/.test(card), card);
+  expect('and says it is another one, never YOUR SECOND JOB over the same name', /NEXT JOB ANOTHER SEALED DISPATCH/.test(card) && !/SECOND JOB/.test(card), card);
   await shot(`15-${when}-another-one`);
 
   // --- 19 and 23: Joy's bag, then the heal -----------------------------------

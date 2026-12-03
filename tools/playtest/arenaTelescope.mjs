@@ -436,12 +436,12 @@ try {
         lightsClear: (() => { const b = ${GAME}.scene.getScene('base'); const k = canvas.width / b.scale.width; const lights = b.portal.lightsOnScreen();
           // A window with no room for the portal beside its card (this one is small) has no lights to clear.
           return lights.every((l) => { const x = canvas.left + l.x * k; const y = canvas.top + l.y * k; return x < box.left || x > box.right || y < box.top || y > box.bottom; }); })(),
-        focused: document.activeElement?.hasAttribute('data-start') === true,
+        offJumpIn: document.activeElement !== null && document.activeElement?.hasAttribute('data-start') !== true,
       };
     })()`);
     expect('the rim is one card: no list and nothing to scroll', rimCard.lists === 0 && !rimCard.overflow);
     expect('whole on the screen, with the whole portal clear of it', rimCard.bottom <= rimCard.windowHeight && rimCard.lightsClear);
-    expect('and the cursor on JUMP IN, for the second press', rimCard.focused);
+    expect('and the cursor off JUMP IN, so the jump is a press of its own', rimCard.offJumpIn);
     expect('with the player round at the rail', await base(`b.arenaRim.some((tile) => tile.x === b.currentTile.x && tile.y === b.currentTile.y)`));
     if (landings > 1) {
       const way = () => base('b.kit.flow.insertionId');
@@ -502,6 +502,9 @@ try {
     await until(sceneIs('hub'), 'the rim');
     expect('the two presses at the rail never touch the telescope', !(await base('Boolean(b.telescope)')));
     await step(400);
+    // The card opens off JUMP IN: the first ENTER puts the highlight on it (`HubScene.rimEnter`).
+    await page.tap('Enter', 0);
+    await step(200);
   }
   await page.tap('Enter', 0);
   await until(sceneIs('world'), 'the raid');

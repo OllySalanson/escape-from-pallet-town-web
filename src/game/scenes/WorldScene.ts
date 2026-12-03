@@ -7254,6 +7254,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     session.chasedBy = lead.rivalId;
+    session.chaserBeaten = false;
     noteWalked(chased, at, session.manager.snapshot().elapsedMs);
   }
 
@@ -7312,7 +7313,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       {
         walk: this.runSession?.walk,
         ending: outcome === 'extracted' ? { kind: 'out', line: closeCall ?? outLine(exitLabel ?? 'the way out') } : { kind: 'fell', line: clockLine() },
-        chased: { walk: this.runSession?.chased, by: this.runSession?.chasedBy, gasped: this.runSession?.gasped },
+        chased: {
+          walk: this.runSession?.chased,
+          by: this.runSession?.chasedBy,
+          gasped: this.runSession?.gasped,
+          beaten: this.runSession?.chaserBeaten,
+        },
       },
       this.runSession?.manager.snapshot().elapsedMs,
       this.runSession?.raidId,
@@ -13645,6 +13651,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (engaged && outcome.defeated) {
       pack.beaten(engaged);
+      const session = this.runSession;
+      if (session && engaged.rivalId === session.chasedBy) {
+        session.chaserBeaten = true;
+      }
+      // A new save's first raid has one hunter: once it is beaten the rest go
+      // home, and the staged chase has nobody left to send (`HunterPack.standDown`).
+      if (session?.plan?.stagedChase === true) {
+        pack.standDown(engaged);
+        session.stagedChaseCome = true;
+      }
       if (fromBattle) {
         this.standsCry('roar');
       }

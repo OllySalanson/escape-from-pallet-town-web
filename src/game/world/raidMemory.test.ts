@@ -135,10 +135,10 @@ describe("the pit's replay of a raid", () => {
     expect([...long.times!].sort((a, b) => a - b)).toEqual(long.times);
   });
 
-  it('remembers the hunter after the player beside the walk, who it was and the gasp, and reads them back', () => {
-    const memory = remembering(undefined, 'greystone-vale', timed(30), { kind: 'out', line: outLine('x') }, { walk: timed(20, 3_000, 41), by: 'blue', gasped: true });
+  it('remembers the hunter after the player beside the walk, who it was, the gasp and whether it was beaten, and reads them back', () => {
+    const memory = remembering(undefined, 'greystone-vale', timed(30), { kind: 'out', line: outLine('x') }, { walk: timed(20, 3_000, 41), by: 'blue', gasped: true, beaten: true });
     expect(memory?.chase?.times[0]).toBe(3_000);
-    expect(memory?.chase).toMatchObject({ by: 'blue', gasped: true });
+    expect(memory?.chase).toMatchObject({ by: 'blue', gasped: true, beaten: true });
     const read = readRaidMemory(JSON.parse(JSON.stringify(memory)));
     expect(read?.trail?.times).toEqual(memory?.trail?.times);
     expect(read?.chase).toEqual(memory?.chase);

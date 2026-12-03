@@ -29,7 +29,7 @@ function hintBesideTheBottle(facing: 'left' | 'right', lying: boolean): string {
     beachBottle: lying ? [{}] : [],
     currentTile: { x: BEACH_BOTTLE.x - 1, y: BEACH_BOTTLE.y },
     facing,
-    savedGame: { raidProgress: { keysLearned: [] } },
+    savedGame: { raidProgress: { keysLearned: [] }, stash: { itemCount: () => 0 } },
   });
   return (scene as unknown as { hintHere(): string }).hintHere();
 }

@@ -768,6 +768,8 @@ export class HunterPack {
   cameOut = false;
   /** Whether the enrage has brought a beaten keeper back yet: it does so once. */
   enrageAnswered = false;
+  /** The one hunter left on the map once the rest have gone home (`standDown`), or null while all of them hunt. */
+  onlyHunterId: string | null = null;
   /** Where the last fight was, and until when on the pack's clock the grass round it hides nobody (`heardFight`). */
   trampled: { readonly at: GridPosition; readonly untilMs: number } | null = null;
 
@@ -1040,7 +1042,8 @@ export class HunterPack {
       Math.abs(hunter.position.x - world.player.x) + Math.abs(hunter.position.y - world.player.y);
     // One still to come counts too: a player who never left the landing never
     // brought the pack out, and stood there through the enrage untouched.
-    const free = this.hunters.filter((hunter) => hunter.mode !== 'stunned');
+    // Once the rest have gone home (`standDown`), only the one left can be sent.
+    const free = this.hunters.filter((hunter) => hunter.mode !== 'stunned' && (this.onlyHunterId === null || hunter.id === this.onlyHunterId));
     const hunter =
       free.find((candidate) => inGround(candidate.ground, world.player)) ??
       [...free].sort((one, other) => distanceTo(one) - distanceTo(other))[0];
@@ -1546,6 +1549,23 @@ export class HunterPack {
     hunter.mode = 'beaten';
     hunter.next = null;
     hunter.gap = null;
+  }
+
+  /**
+   * Every hunter but `kept` goes home for the rest of the raid, wherever it
+   * was and whatever it was doing, and `kept` is the only one the enrage can
+   * bring back. It is a new save's first raid, once its hunter is beaten
+   * (`WorldScene.settlePackAfterFight`): the first-hour playtest of 2 Dec 2026
+   * beat BLUE at Mill Square and met LORELEI at THE CROSSING three minutes
+   * later, and the raid's one big scare became routine the second time.
+   */
+  standDown(kept: PackHunter): void {
+    this.onlyHunterId = kept.id;
+    for (const hunter of this.hunters) {
+      if (hunter !== kept) {
+        this.beaten(hunter);
+      }
+    }
   }
 
   /** A beaten keeper brought back for the enrage, standing at `tile`, after you. */

@@ -35,14 +35,16 @@ export interface RaidMemory {
   /**
    * The last raid's hunter after the player: the walk of whichever was nearest
    * them while one was after them, kept as the trail is, for the pit's replay
-   * to run a step behind (`replayAt`); which rival it was last (`by`), and
-   * whether the stands gasped when one spotted the player on air (`gasped`).
+   * to run a step behind (`replayAt`); which rival it was last (`by`),
+   * whether the stands gasped when one spotted the player on air (`gasped`),
+   * and whether the player beat it after its last step (`beaten`).
    */
   readonly chase?: {
     readonly points: readonly number[];
     readonly times: readonly number[];
     readonly by?: string;
     readonly gasped?: boolean;
+    readonly beaten?: boolean;
   };
 }
 
@@ -52,6 +54,8 @@ export interface RaidChase {
   /** The rival last after the player (`world/hunters.ts`). */
   readonly by?: string;
   readonly gasped?: boolean;
+  /** Whether the player beat it after its last step: then it was not behind them all the way. */
+  readonly beaten?: boolean;
 }
 
 /** How many raids' ends are kept, and how the walk is sampled: one tile in so many, so far. */
@@ -160,6 +164,7 @@ export function remembering(
             times: chase.times,
             ...(chased?.by ? { by: chased.by } : {}),
             ...(chased?.gasped === true ? { gasped: true } : {}),
+            ...(chased?.beaten === true ? { beaten: true } : {}),
           },
         }
       : {}),
@@ -188,7 +193,10 @@ export function readRaidMemory(value: unknown): RaidMemory | undefined {
   const points = Array.isArray(walked?.points) ? walked.points.filter(whole).slice(0, TRAIL_MOST * 2 + 2) : [];
   const even = points.slice(0, points.length - (points.length % 2));
   const times = timesFor(walked?.times, even.length / 2);
-  const chased = (value as { chase?: unknown }).chase as { points?: unknown; times?: unknown; by?: unknown; gasped?: unknown } | null | undefined;
+  const chased = (value as { chase?: unknown }).chase as
+    | { points?: unknown; times?: unknown; by?: unknown; gasped?: unknown; beaten?: unknown }
+    | null
+    | undefined;
   const chasePoints = Array.isArray(chased?.points) ? chased.points.filter(whole).slice(0, TRAIL_MOST * 2 + 2) : [];
   const chaseEven = chasePoints.slice(0, chasePoints.length - (chasePoints.length % 2));
   const chaseTimes = timesFor(chased?.times, chaseEven.length / 2);
@@ -202,6 +210,7 @@ export function readRaidMemory(value: unknown): RaidMemory | undefined {
             times: chaseTimes,
             ...(typeof chased?.by === 'string' && /^[a-z-]{1,24}$/.test(chased.by) ? { by: chased.by } : {}),
             ...(chased?.gasped === true ? { gasped: true } : {}),
+            ...(chased?.beaten === true ? { beaten: true } : {}),
           },
         }
       : {}),

@@ -302,6 +302,8 @@ export interface ActiveRunSession {
   chased?: RaidWalk;
   /** Which rival was last after the player (`world/hunters.ts`), for the pit's replay. */
   chasedBy?: string;
+  /** Whether the player beat that rival after its last step after them, so Oak at home does not say it was behind them all the way. */
+  chaserBeaten?: boolean;
   /** Whether the stands gasped this raid, a rival spotting the player on air (`world/onAir.ts`). */
   gasped?: boolean;
   /**

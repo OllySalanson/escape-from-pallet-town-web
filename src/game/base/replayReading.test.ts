@@ -61,6 +61,12 @@ describe('Oak naming the red line', () => {
     expect(oakSeesTheChase(chase('lorelei', true))).toBe('OAK: "That gasp was LORELEI. A step behind you, all the way."');
   });
 
+  it('never says a hunter the player beat was behind them all the way', () => {
+    // The first-hour playtest of 2 Dec 2026 beat LORELEI and was told she had been.
+    const beaten = { marks: [], trail: through(3), chase: { points: [1, 2], times: [0], by: 'lorelei', gasped: true, beaten: true } };
+    expect(oakSeesTheChase(beaten)).toBe('OAK: "That gasp was LORELEI. Caught you up, and lost!"');
+  });
+
   it('says nothing where nobody was after the player', () => {
     expect(oakSeesTheChase({ marks: [], trail: through(3) })).toBeNull();
     expect(oakSeesTheChase(undefined)).toBeNull();
