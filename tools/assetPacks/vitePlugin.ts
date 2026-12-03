@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { ASSET_PACKS, PACK_FOLDER, encodePack, packFileName, type AssetPack } from '../../src/game/assets/assetPacks';
+import { ASSET_PACKS, PACK_FOLDER, encodePack, packFileName, type AssetPack } from '../../src/game/assets/assetPacks.ts';
 
 interface BuiltPack {
   readonly name: string;

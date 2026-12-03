@@ -20,7 +20,7 @@
 // comes with the game's own web address (the review's F1).
 import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
-import { SUBMISSIONS_URL, TURNSTILE_SCRIPT_URL } from '../../src/game/maker/submitConfig';
+import { SUBMISSIONS_URL, TURNSTILE_SCRIPT_URL } from '../../src/game/maker/submitConfig.ts';
 
 /** The game's Supabase project, for its API and for the harbour's live channel. */
 const PROJECT = new URL(SUBMISSIONS_URL);

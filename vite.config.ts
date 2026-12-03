@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
-import { assetPacks } from './tools/assetPacks/vitePlugin';
-import { contentSecurity } from './tools/contentSecurity/policy';
+import { assetPacks } from './tools/assetPacks/vitePlugin.ts';
+import { contentSecurity } from './tools/contentSecurity/policy.ts';
 import { lowerOwnPriority } from './tools/lowPriority.mjs';
 
 /** The dev server, preview and build run at low CPU priority: `tools/lowPriority.mjs`. */
