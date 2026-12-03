@@ -11,8 +11,11 @@ import {
   joyHealed,
   joySeesToIt,
   oakAsksJoy,
+  oakAtJoysDoor,
   oakEscortDue,
   oakTakesYou,
+  oakTakesYouToTheCenter,
+  oakWalksYouToJoysDoor,
   planEscort,
   straightestPath,
 } from './oakEscort';
@@ -115,6 +118,56 @@ describe('the walk to Joy, on the harbour as it stands after the first raid', ()
     const crowded = (tile: GridPosition): boolean =>
       blocked(tile) || Math.abs(tile.x - square.shore.x) + Math.abs(tile.y - square.shore.y) === 1;
     expect(planEscort(outside, oakFrom, square.shore, square.facing, crowded, tall)).toBeNull();
+  });
+});
+
+describe("when Oak walks the player to Joy's door", () => {
+  it('is due whenever a raid brings the partner home fainted, once her Center is out of the cloud', () => {
+    // The playtest's second raid: home with SQUIRTLE fainted, and nobody said a word (2 Dec 2026).
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, true, true)).toBe(true);
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 9, cloudLifted: 9 }, true, true)).toBe(true);
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, false, true)).toBe(false);
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, true, false)).toBe(false);
+  });
+
+  it('gives way to the first walk, to her at the shore, while that is still owed', () => {
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 1 }, true, true)).toBe(false);
+    expect(oakEscortDue({ cloudEarned: 1 })).toBe(true);
+  });
+
+  it("names the partner at the rail and at her door, in Oak's own words", () => {
+    expect(oakTakesYouToTheCenter('SQUIRTLE')).toBe('OAK: "SQUIRTLE needs JOY first. I\'ll walk you!"');
+    expect(oakAtJoysDoor('SQUIRTLE')).toBe('OAK: "In you go. JOY will see to SQUIRTLE!"');
+  });
+});
+
+describe("the walk to Joy's door, from THE RAID ARENA, on the harbour after the square has lifted", () => {
+  const map = getBaseMapFor({ workshopUpgrades: [] });
+  const arena = doorNamed('raid-arena')!;
+  const center = doorNamed(JOY_HOME)!;
+  const outside = arena.returnTo;
+  const doorway = center.tiles[Math.floor(center.tiles.length / 2)];
+  const blocked = (tile: GridPosition): boolean =>
+    (map.collision[tile.y]?.[tile.x] ?? true) || isUnderCloud(tile, 1) || doorAt(tile) !== undefined || same(tile, outside);
+  const tall = (tile: GridPosition): boolean =>
+    (map.layers.canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (map.layers.brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+  const oakFrom = { x: outside.x, y: outside.y + 1 };
+  const plan = planEscort(outside, oakFrom, doorway, 'up', blocked, tall);
+
+  it('is out of the cloud once the square has lifted', () => {
+    expect(center.tiles.some((tile) => isUnderCloud(tile, 1))).toBe(false);
+  });
+
+  it('ends with the player on the tile below her door, Oak beside them, nobody hidden', () => {
+    expect(plan).not.toBeNull();
+    const { oak, player, front, beside, aside } = plan!;
+    expect(front).toEqual({ x: doorway.x, y: doorway.y + 1 });
+    expect(player[player.length - 1]).toEqual(front);
+    expect(oak[oak.length - 1]).toEqual(aside);
+    for (const tile of [front, beside, aside]) {
+      expect(tall(tile), JSON.stringify(tile)).toBe(false);
+    }
+    expect(player.some((tile) => oak.some((step) => same(step, tile)))).toBe(false);
   });
 });
 
