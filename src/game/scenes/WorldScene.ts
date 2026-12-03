@@ -1869,22 +1869,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.arrival) {
       this.showFirstDeploymentBriefing();
     }
-    // What a beaten guard gave up is said by `update` once the box is free, so
-    // a line raised as the world comes back (Oak's field-heal hint, a bag's
-    // drop) never replaces it.
-    const bagLines = this.bagLines;
-    this.bagLines = [];
-    if (openedGates.length > 0 || bagLines.length > 0) {
-      // Said on the return from the fight that won it, and raised as an
-      // interruption so the key already held walks the player at the door.
-      this.interrupt([...openedGates, ...bagLines]);
-    } else if (data.resumed && this.runSession) {
-      this.interrupt([raidTakenUpLine(this.runSession.manager.snapshot().remainingMs)]);
-      // Raised by the raid on its first frame, as the briefing is, so as free.
-      this.openingBriefingOpen = true;
-    } else if (data.returnLocation !== undefined && !this.sayFirstCatchOutcome()) {
-      this.sayFieldHealHint();
-    }
+    this.sayOnArrival(data, openedGates);
     // Written down from its first frame here, and from then on as it is played,
     // so the page going is never the raid going with it.
     if (this.runSession?.raidId !== undefined) {
@@ -8304,15 +8289,51 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * Oak, on the way back from the first raid's catch: caught - the pack, the
-   * risk and the choice, and the hunter sent; knocked out or left - the other
-   * Pidgey, while there is one. Answers whether anything was said.
+   * What the world says as it comes up: the doors a fight opened and a beaten
+   * guard's bag, else - on a raid taken up after its page went - where it
+   * stands, else - back from a fight - Oak on the first catch or the field
+   * heal. One line at a time, so none replaces another.
    */
-  private sayFirstCatchOutcome(): boolean {
+  private sayOnArrival(data: WorldSceneData, openedGates: readonly WorldLine[]): void {
+    // What a beaten guard gave up is said by `update` once the box is free, so
+    // a line raised as the world comes back (Oak's field-heal hint, a bag's
+    // drop) never replaces it.
+    const bagLines = this.bagLines;
+    this.bagLines = [];
+    if (data.resumed) {
+      // A raid taken up after its page went, between the first catch's fight
+      // and the world coming back, never came back from that fight: settled
+      // only there, the catch was in the team while the compass said CATCH THE
+      // PIDGEY at an empty tile for the rest of the raid (the softlock hunt,
+      // 3 Dec 2026). Settled here without a word: whether Oak says the catch
+      // again on taking the raid up is still to be decided.
+      this.settleFirstCatch();
+    }
+    if (openedGates.length > 0 || bagLines.length > 0) {
+      // Said on the return from the fight that won it, and raised as an
+      // interruption so the key already held walks the player at the door.
+      this.interrupt([...openedGates, ...bagLines]);
+    } else if (data.resumed && this.runSession) {
+      this.interrupt([raidTakenUpLine(this.runSession.manager.snapshot().remainingMs)]);
+      // Raised by the raid on its first frame, as the briefing is, so as free.
+      this.openingBriefingOpen = true;
+    } else if (data.returnLocation !== undefined && !this.sayFirstCatchOutcome()) {
+      this.sayFieldHealHint();
+    }
+  }
+
+  /**
+   * The first raid's catch, once its fight is over and only once: caught, it
+   * is marked so, with the step and the tile it was made on - the hunter who
+   * heard it and the choice after it are counted from there - and the compass
+   * turns from the Pidgey. Answers what the fight left (the Pidgey caught, if
+   * it was), or nothing when there was no catch to settle.
+   */
+  private settleFirstCatch(): { readonly pidgey: Pokemon | undefined } | undefined {
     const session = this.runSession;
     const state = session?.firstCatch;
     if (!session || !state || state.answered) {
-      return false;
+      return undefined;
     }
     state.answered = true;
     const caught = session.manager.snapshot().caughtPokemon.slice(state.caughtBefore);
@@ -8323,8 +8344,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       state.caughtAtStep = session.stepsTaken ?? 0;
       // Where the choice is put, so the chip offers both ways until the player makes it.
       state.caughtAt = { ...this.currentTile };
+    }
+    return { pidgey };
+  }
+
+  /**
+   * Oak, on the way back from the first raid's catch: caught - the pack, the
+   * risk and the choice, and the hunter sent; knocked out or left - the other
+   * Pidgey, while there is one. Answers whether anything was said.
+   */
+  private sayFirstCatchOutcome(): boolean {
+    const settled = this.settleFirstCatch();
+    if (!settled) {
+      return false;
+    }
+    if (settled.pidgey) {
       // Hurt from the fight, with a hunter coming: the pack's Potion is said first.
-      this.interrupt([...firstCatchCaughtLines(pidgey.name, this.nearestExitCue()?.label, this.fieldHealLine())]);
+      this.interrupt([...firstCatchCaughtLines(settled.pidgey.name, this.nearestExitCue()?.label, this.fieldHealLine())]);
       return true;
     }
     if (this.firstCatchFigure()) {

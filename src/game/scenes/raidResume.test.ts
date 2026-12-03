@@ -5,11 +5,13 @@ vi.mock('phaser', () => ({
     Scene: class {},
     Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
     Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
+    GameObjects: { Container: class {} },
+    Input: { Keyboard: { JustDown: () => false } },
   },
 }));
 
 import { Bag } from '../items';
-import { CHARMANDER, Pokemon, PokemonParty } from '../pokemon';
+import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
 import { activeRunManager, RunPhase } from '../run';
 import type { RaidCarriage } from '../run/raidCarriage';
 import { raidHeartbeat } from '../run/raidInFlight';
@@ -18,6 +20,10 @@ import { createStartingStash } from '../stash';
 import type { DeploymentFlow } from '../hub';
 import { RAID_RESUME_SUFFIX, SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
 import { HubScene } from './HubScene';
+import { raidTakenUpLine, WorldScene } from './WorldScene';
+import type { ActiveRunSession } from '../run/RunSession';
+import type { WorldEntity } from '../world/npcs';
+import { FIRST_CATCH_SPECIES } from '../world/firstCatch';
 import { RAID_CONTRACTS } from '../objectives/contracts';
 import { objectivesForContract } from '../objectives/RunObjectives';
 
@@ -275,5 +281,101 @@ describe('a raid taken up after the page it was in went', () => {
     new SaveManager(storage).settleAbandonedRaid();
     expect(writeRaidResume(new SaveManager(storage), 'world', raid)).toBe(false);
     expect(takeUpRaid(new SaveManager(storage), nobodyElse)).toBeNull();
+  });
+});
+
+interface ArrivingWorld {
+  sayOnArrival(data: { resumed?: boolean; returnLocation?: RaidCarriage['returnLocation'] }, openedGates: readonly string[]): void;
+  firstCatchFigure(): WorldEntity | undefined;
+}
+
+/**
+ * A new save's first raid, written down after the square's nearer Pidgey was
+ * met and the fight ended - caught, or not - and before the world came back
+ * from it, then taken up as the next page would.
+ */
+function firstCatchTakenUp(caught: boolean) {
+  const storage = new MemoryStorage();
+  seedSave(storage);
+  const raid = deploy(storage);
+  const deployed = raid.runSession!;
+  const landing = deployed.plan!.insertion;
+  const pidgey = (id: string, dx: number): WorldEntity =>
+    ({
+      id,
+      mapId: landing.mapId,
+      kind: 'pokemon',
+      pokemon: FIRST_CATCH_SPECIES,
+      position: { x: landing.position.x + dx, y: landing.position.y },
+      facing: 'down',
+      dialogLines: ['PIDGEY: Pijji!'],
+    }) as unknown as WorldEntity;
+  const session: ActiveRunSession = {
+    ...deployed,
+    plan: { ...deployed.plan!, stagedChase: true },
+    // As `meetPokemon` leaves it as the fight is promised.
+    firstCatch: { tried: ['pidgey-near'], caughtBefore: 0, answered: false, caught: false },
+  };
+  if (caught) {
+    session.manager.registerCaughtPokemon(new Pokemon(PIDGEY, 2));
+  }
+  expect(writeRaidResume(new SaveManager(storage), 'world', { ...raid, runSession: session })).toBe(true);
+  const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+  const said: string[][] = [];
+  const world = Object.create(WorldScene.prototype) as ArrivingWorld;
+  Object.assign(world as object, {
+    runSession: taken.data.runSession,
+    currentMap: { id: landing.mapId, entities: [pidgey('pidgey-near', 1), pidgey('pidgey-far', 4)] },
+    currentTile: { x: landing.position.x + 1, y: landing.position.y + 1 },
+    bagLines: [],
+    interrupt: (lines: readonly string[]) => said.push([...lines]),
+    nearestExitCue: () => ({ label: 'Westward Road' }),
+    fieldHealLine: () => null,
+    sayFieldHealHint: () => undefined,
+  });
+  return { world, said, session: taken.data.runSession };
+}
+
+describe('a new save\'s first catch, its page gone before the world came back from the fight', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+  });
+
+  it('is settled as the raid is taken up, so the compass turns from the Pidgey already caught', () => {
+    // Taken up with the Pidgey in the team, the compass said CATCH THE PIDGEY
+    // at the square's other Pidgey, held back because a catch was made: an
+    // empty tile, for the rest of the raid (the softlock hunt, 3 Dec 2026).
+    const { world, said, session } = firstCatchTakenUp(true);
+    expect(session.firstCatch).toMatchObject({ answered: false, caught: false });
+    expect(world.firstCatchFigure()?.id).toBe('pidgey-far');
+
+    world.sayOnArrival({ resumed: true }, []);
+
+    expect(session.firstCatch).toMatchObject({ answered: true, caught: true });
+    expect(session.firstCatch?.caughtAt).toEqual({ x: session.plan!.insertion.position.x + 1, y: session.plan!.insertion.position.y + 1 });
+    expect(world.firstCatchFigure()).toBeUndefined();
+    // Nothing but where the raid stands: whether Oak says the catch again is still to be decided.
+    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
+  });
+
+  it('leaves the retry standing when the first was knocked out, and says nothing of it', () => {
+    const { world, said, session } = firstCatchTakenUp(false);
+    world.sayOnArrival({ resumed: true }, []);
+    expect(session.firstCatch).toMatchObject({ answered: true, caught: false });
+    expect(world.firstCatchFigure()?.id).toBe('pidgey-far');
+    expect(said).toEqual([[raidTakenUpLine(session.manager.snapshot().remainingMs)]]);
+  });
+
+  it('is still said by Oak on the ordinary way back from the fight', () => {
+    const { world, said, session } = firstCatchTakenUp(true);
+    world.sayOnArrival({ returnLocation: { mapId: 'greystone-vale', position: { x: 0, y: 0 }, facing: 'up' } }, []);
+    expect(session.firstCatch).toMatchObject({ answered: true, caught: true });
+    expect(said[0]?.[0]).toMatch(/^OAK: Got it! Now get PIDGEY out by WESTWARD ROAD\./);
   });
 });
