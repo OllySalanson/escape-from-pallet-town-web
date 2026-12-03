@@ -20,7 +20,7 @@
  * writes the files and their sizes into the page (`tools/laterScript/vitePlugin.ts`),
  * which is what lets the wait be shown as an honest bar.
  */
-import { LOAD_RETRY_MS, LOAD_STALL_MS, WATCH_MS, browserClock, isPassingFailure, type LoadingClock } from './steadyLoading';
+import { LOAD_RETRY_MS, LOAD_STALL_MS, WATCH_MS, browserClock, isPassingFailure, type LoadingClock } from './steadyLoading.ts';
 
 /** The `id` of the page's list of the later part's files, written by the build. */
 export const LATER_SCRIPT_ELEMENT_ID = 'later-script';
