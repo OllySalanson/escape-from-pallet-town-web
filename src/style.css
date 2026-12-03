@@ -2126,6 +2126,41 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .tp-icon.is-pressed {
   background: #3b3436;
 }
+/* FULL SCREEN, alone in the other top corner, and the card an iPhone gets
+   from it: Safari's share button, then its Add to Home Screen row, drawn as
+   the phone draws them, framed gold as a key the moment adds is. */
+.tp-corner[hidden],
+.tp-card[hidden] {
+  display: none;
+}
+.tp-corner > .tp-icon {
+  width: 100%;
+  height: 100%;
+}
+.tp-card {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--tp-icon-unit, var(--tp-unit)) * 3);
+  padding: calc(var(--tp-icon-unit, var(--tp-unit)) * 3) calc(var(--tp-icon-unit, var(--tp-unit)) * 4);
+  border: var(--tp-icon-unit, var(--tp-unit)) solid #f8d878;
+  background: #1c1819;
+  box-shadow: 0 calc(var(--tp-unit) * 2) 0 #0c0a0b;
+  color: #ffffff;
+  font-size: var(--tp-text);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tp-card .tp-icon-ink {
+  fill: #ffffff;
+}
+.touch-pad[data-orientation='landscape'] .tp-card {
+  left: auto;
+  right: 0;
+}
 
 /* ==========================================================================
    THE MAP, on M (`src/game/ui/MapScreen.ts`): the place's own tiles, shrunk,

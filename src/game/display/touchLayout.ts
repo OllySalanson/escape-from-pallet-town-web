@@ -5,10 +5,12 @@
  *
  * A phone held upright is a Game Boy: the game across the top, the pad across
  * the bottom - the d-pad under the left thumb, OK and BACK under the right, the
- * screen's own keys (PACK, TEAM...) in a row above them, and SOUND and FEEDBACK
- * in a bar over the game. On its side it is a Game Boy Advance: the game in the
- * middle, the d-pad in the left-hand column and OK and BACK in the right, with
- * the screen's keys over the buttons and SOUND and FEEDBACK over the d-pad.
+ * screen's own keys (PACK, TEAM...) in a row above them, and SOUND, SETTINGS
+ * and FEEDBACK in a bar over the game, with FULL SCREEN in the other top
+ * corner. On its side it is a Game Boy Advance: the game in the middle, the
+ * d-pad in the left-hand column and OK and BACK in the right, with the screen's
+ * keys over the buttons, SOUND, SETTINGS and FEEDBACK over the d-pad, and FULL
+ * SCREEN at the top of the buttons' column.
  *
  * Every number is CSS pixels. The game itself is still fitted by
  * `display/stage.ts`, only into `game` rather than the whole window, and the
@@ -64,8 +66,15 @@ export interface TouchLayout {
    * pockets) and the phone has the room above them. On its side, two.
    */
   readonly trayRows: number;
-  /** SOUND and FEEDBACK. */
+  /** SOUND, SETTINGS and FEEDBACK. */
   readonly system: Rect;
+  /**
+   * FULL SCREEN, one square the size of those, in the top corner across from
+   * them: where the browser can put the page full screen or onto the phone's
+   * home screen (`display/fullScreen.ts`), and null where it can do neither or
+   * already has.
+   */
+  readonly fullScreen: Rect | null;
 }
 
 /** The pad as designed, before `padScale`. */
@@ -126,12 +135,14 @@ export function computeTouchLayout(
   insets: SafeInsets = NO_INSETS,
   /** The rows of keys the screen up names, upright: more than `TRAY_ROWS` are given where the phone has the room. */
   trayRows = TRAY_ROWS,
+  /** Whether there is a FULL SCREEN button to stand (`TouchLayout.fullScreen`). */
+  fullScreenButton = false,
 ): TouchLayout {
   const width = Math.max(1, Math.floor(viewportWidth));
   const height = Math.max(1, Math.floor(viewportHeight));
   return width > height
-    ? landscape(width, height, devicePixelRatio, insets)
-    : portrait(width, height, devicePixelRatio, insets, Math.max(TRAY_ROWS, Math.floor(trayRows)));
+    ? landscape(width, height, devicePixelRatio, insets, fullScreenButton)
+    : portrait(width, height, devicePixelRatio, insets, Math.max(TRAY_ROWS, Math.floor(trayRows)), fullScreenButton);
 }
 
 /** The page's own buttons - SOUND, SETTINGS and FEEDBACK - side by side. */
@@ -140,13 +151,16 @@ function systemWidth(): number {
   return PAD.systemSize * SYSTEM_BUTTONS + PAD.chipGap * (SYSTEM_BUTTONS - 1);
 }
 
-function portrait(width: number, height: number, ratio: number, insets: SafeInsets, wantedRows: number): TouchLayout {
+function portrait(width: number, height: number, ratio: number, insets: SafeInsets, wantedRows: number, fullScreenButton: boolean): TouchLayout {
   const left = insets.left + PAD.margin;
   const right = width - insets.right - PAD.margin;
   // The top bar: SOUND, SETTINGS and FEEDBACK, and the game straight under it, as a
   // Game Boy's screen sits at the top of its face.
   const systemTop = insets.top + PAD.margin / 2;
   const system = rect(right - systemWidth(), systemTop, systemWidth(), PAD.systemSize);
+  // FULL SCREEN in the top left, across the bar from them: the one press a
+  // phone wants once, apart from the three it may want any time.
+  const fullScreen = fullScreenButton ? rect(left, systemTop, PAD.systemSize, PAD.systemSize) : null;
   const roomTop = systemTop + PAD.systemSize + PAD.margin / 2;
   const trayHeight = (scale: number, rows = TRAY_ROWS) => Math.round(PAD.chipHeight * Math.min(1, scale)) * rows + PAD.chipGap * (rows - 1);
   const padHeight = (scale: number) =>
@@ -192,10 +206,11 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
     trayColumns: 4,
     trayRows,
     system,
+    fullScreen,
   };
 }
 
-function landscape(width: number, height: number, ratio: number, insets: SafeInsets): TouchLayout {
+function landscape(width: number, height: number, ratio: number, insets: SafeInsets, fullScreenButton: boolean): TouchLayout {
   const designedColumn = Math.max(PAD.dpad, PAD.buttonsWidth) + PAD.margin * 2;
   const sideInsets = Math.max(insets.left, insets.right);
   // The game's column must hold the smallest game screen; the pad shrinks before it does.
@@ -229,6 +244,13 @@ function landscape(width: number, height: number, ratio: number, insets: SafeIns
   const systemSize = Math.min(PAD.systemSize, Math.floor((leftInner.width - PAD.chipGap * (SYSTEM_BUTTONS - 1)) / SYSTEM_BUTTONS));
   const system = rect(leftInner.x, top, systemSize * SYSTEM_BUTTONS + PAD.chipGap * (SYSTEM_BUTTONS - 1), systemSize);
   const leftTrayTop = system.y + system.height + PAD.chipGap;
+  // FULL SCREEN at the top of the buttons' column, mirroring the three at the
+  // top of the d-pad's, and the keys over the buttons start level with the
+  // keys over the d-pad under it.
+  const fullScreen = fullScreenButton
+    ? rect(rightInner.x + rightInner.width - systemSize, top, systemSize, systemSize)
+    : null;
+  const rightTrayTop = fullScreen ? leftTrayTop : top;
   return {
     orientation: 'landscape',
     padScale,
@@ -242,10 +264,11 @@ function landscape(width: number, height: number, ratio: number, insets: SafeIns
     buttons,
     trays: [
       rect(leftInner.x, leftTrayTop, leftInner.width, dpad.y - PAD.gap - leftTrayTop),
-      rect(rightInner.x, top, rightInner.width, buttons.y - PAD.gap - top),
+      rect(rightInner.x, rightTrayTop, rightInner.width, buttons.y - PAD.gap - rightTrayTop),
     ],
     trayColumns: 2,
     trayRows: TRAY_ROWS,
     system,
+    fullScreen,
   };
 }

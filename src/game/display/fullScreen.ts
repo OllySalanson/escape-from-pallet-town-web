@@ -17,6 +17,13 @@
  *
  * The browser owns the way out: ESC leaves full screen in every browser, and
  * the tile and ALT ENTER toggle it either way.
+ *
+ * On a phone (the captain, 3 Dec 2026: "the web version needs like a full
+ * screen tap so that it makes the URL bar go away") the first touch of a page
+ * puts it full screen (`fullScreenOnFirstTouch`), and the touch pad has its
+ * own FULL SCREEN button in the top corner (`phoneFullScreen`): on an iPhone,
+ * which has no full screen, it shows how to put the game on the home screen
+ * instead, which does the same thing.
  */
 
 /** The parts of a document full screen needs, standard and Safari's prefixed. */
@@ -125,4 +132,116 @@ export function watchFullScreenKey(window: Window, document: FullScreenDocument)
   };
   window.addEventListener('keydown', onKeyDown, true);
   return () => window.removeEventListener('keydown', onKeyDown, true);
+}
+
+/**
+ * What the touch pad's FULL SCREEN button is: full screen off or on, a card
+ * showing how to put the game on the home screen (an iPhone's Safari, the one
+ * browser with neither), or nothing - a browser that has neither, and the
+ * game already opened from the home screen, which has no browser bars to hide.
+ */
+export type PhoneFullScreen = 'off' | 'on' | 'home-screen' | 'none';
+
+/** The parts of `window` the phone's full screen asks. */
+export interface PhoneWindow {
+  /** Safari's on Apple's phones and tablets has `standalone`, and no other browser's has. */
+  readonly navigator?: object;
+  matchMedia?(query: string): { readonly matches: boolean };
+}
+
+/** Safari's own answer: true when the game was opened from the home screen, absent in every other browser. */
+function standalone(window: PhoneWindow): boolean | undefined {
+  const navigator = window.navigator as { readonly standalone?: unknown } | undefined;
+  return typeof navigator?.standalone === 'boolean' ? navigator.standalone : undefined;
+}
+
+/** The game opened from the home screen (`manifest.webmanifest`), with no browser round it. */
+export function openedAsApp(window: PhoneWindow): boolean {
+  return standalone(window) === true || window.matchMedia?.('(display-mode: fullscreen), (display-mode: standalone)').matches === true;
+}
+
+export function phoneFullScreen(document: FullScreenDocument, window: PhoneWindow): PhoneFullScreen {
+  // Asked first: a page put full screen also matches `display-mode: fullscreen`.
+  if (isFullScreen(document)) {
+    return 'on';
+  }
+  if (openedAsApp(window)) {
+    return 'none';
+  }
+  if (fullScreenOffered(document)) {
+    return 'off';
+  }
+  // Only Safari on Apple's phones and tablets has `navigator.standalone`, and
+  // a tablet has full screen, asked above.
+  return standalone(window) === false ? 'home-screen' : 'none';
+}
+
+/** The part of `localStorage` the player's choice is kept in. */
+export interface ChoiceStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/**
+ * The player's last press of the pad's FULL SCREEN button: `window` once they
+ * have chosen to come out of it, so the first touch of a page stops putting
+ * them back; gone once they choose it again.
+ */
+export const FULL_SCREEN_CHOICE_KEY = 'escape-from-pallet-town.full-screen';
+
+function readChoice(storage: ChoiceStorage | undefined): string | null {
+  try {
+    return storage?.getItem(FULL_SCREEN_CHOICE_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The pad's FULL SCREEN button: toggles, and remembers which way the player chose. */
+export function choosePhoneFullScreen(document: FullScreenDocument, storage: ChoiceStorage | undefined): Promise<void> {
+  try {
+    storage?.setItem(FULL_SCREEN_CHOICE_KEY, isFullScreen(document) ? 'window' : 'full');
+  } catch {
+    // Storage refused: the choice lasts this page only.
+  }
+  return toggleFullScreen(document);
+}
+
+/** The part of `window` the first touch is heard on. */
+export interface FirstTouchWindow {
+  addEventListener(type: 'pointerup', listener: (event: PointerEvent) => void, capture: boolean): void;
+  removeEventListener(type: 'pointerup', listener: (event: PointerEvent) => void, capture: boolean): void;
+}
+
+/**
+ * The first touch of a page puts it full screen, as a phone game's "tap to
+ * start" does: the browser's bars go before the first thing is played. Once a
+ * page, so a player who comes out of it is never put back while they play, and
+ * never once they have come out by the pad's own button (`choosePhoneFullScreen`).
+ * Heard on the lift, never the press: a browser lets a page go full screen only
+ * from the end of a touch. A touch on the FULL SCREEN button itself is left to
+ * the button. Returns the teardown.
+ */
+export function fullScreenOnFirstTouch(
+  window: FirstTouchWindow,
+  document: FullScreenDocument,
+  /** Whether the page is being played by touch, with the pad up (`input/touchPlay.ts`). */
+  playedByTouch: () => boolean,
+  storage: ChoiceStorage | undefined,
+  phone: PhoneWindow,
+): () => void {
+  const onLift = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch') {
+      return;
+    }
+    stop();
+    const onButton = (event.target as { closest?: (selector: string) => unknown } | null)?.closest?.('[data-action="full-screen"]');
+    if (onButton || !playedByTouch() || readChoice(storage) === 'window' || phoneFullScreen(document, phone) !== 'off') {
+      return;
+    }
+    void toggleFullScreen(document);
+  };
+  const stop = () => window.removeEventListener('pointerup', onLift, true);
+  window.addEventListener('pointerup', onLift, true);
+  return stop;
 }
