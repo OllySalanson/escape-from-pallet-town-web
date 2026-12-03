@@ -32,9 +32,11 @@ import { decodeRaidSnapshot, encodeRaidSnapshot, type RaidSnapshotGraph } from '
  *    whoever was out, so a turn seen going badly cannot be chosen again and a
  *    foe knocked out stays knocked out. A turn that loses the fight is written
  *    as lost, and taken up it is the wipe it was; one that wins it is written
- *    as won, and taken up it is that win, its experience paid once. A catch, a
- *    legend's one throw and a getaway are written as the world they hand back
- *    to, the getaway's price paid. The walk between is written about once
+ *    as won, and taken up it is that win, its experience paid once and any
+ *    evolution it set going asked again. A catch, a legend's one throw and a
+ *    getaway are written as the world they hand back to, the getaway's price
+ *    paid and what the fight beat or caught marked so, and taken up the world
+ *    settles that fight as it would have on the way back. The walk between is written about once
  *    a second and whenever the page is hidden, reloaded or frozen, so the most a
  *    crash costs is a second of walking - and it costs the clock that second
  *    back with it, so nothing is gained.
@@ -76,6 +78,13 @@ export interface FightState {
   readonly lead?: number;
   /** A won fight whose reward was already paid. */
   readonly rewarded?: boolean;
+  /**
+   * The party, by place, whose evolution a won fight set going and had not yet
+   * seen through or been stopped on: asked again when the fight is taken up,
+   * because FireRed asks only on a level gained and the level is already paid
+   * (the reload hunt, 3 Dec 2026).
+   */
+  readonly evolving?: readonly number[];
 }
 
 /** Which screen the raid was on, and so which one it is taken up on. */
@@ -88,6 +97,8 @@ interface RaidResumeRecord {
   readonly data: RaidSnapshotGraph;
   /** A fight's own state, for a record on the battle. */
   readonly fight?: FightState;
+  /** A record on the world written by a fight as it ended, before the world came back from it. */
+  readonly fightOver?: true;
 }
 
 interface RaidPlanRecord {
@@ -103,6 +114,13 @@ export interface TakenUpRaid {
   readonly scene: ResumeScene;
   readonly data: RaidPayload & { readonly runSession: ActiveRunSession };
   readonly fight?: FightState;
+  /**
+   * The world was written by a fight as it ended (`writeFightOverResume`): the
+   * fight happened and the world never came back from it, so taken up, the
+   * world settles it. Any other record on the world is the world as it was
+   * walked, and taking it up settles no fight - a reload is not one.
+   */
+  readonly fightOver?: true;
 }
 
 /**
@@ -116,6 +134,27 @@ export function writeRaidResume(
   scene: ResumeScene,
   data: RaidPayload,
   fight?: FightState,
+): boolean {
+  return writeRecord(saves, scene, data, fight === undefined ? {} : { fight });
+}
+
+/**
+ * Writes the raid down as the world a fight hands back to, for an ending that
+ * cannot be played again (a catch, a getaway, a legend's one throw), marked as
+ * written by that fight: taken up, the world settles the fight - the pack hears
+ * it - as it would have on the way back. Without the mark, a reload anywhere
+ * on the map was a fight: the district's hunter came straight for the player
+ * and the grass round them hid nobody for a minute (the reload hunt, 3 Dec 2026).
+ */
+export function writeFightOverResume(saves: SaveManager, data: RaidPayload): boolean {
+  return writeRecord(saves, 'world', data, { fightOver: true });
+}
+
+function writeRecord(
+  saves: SaveManager,
+  scene: ResumeScene,
+  data: RaidPayload,
+  extra: Pick<RaidResumeRecord, 'fight' | 'fightOver'>,
 ): boolean {
   const session = data.runSession;
   const raidId = session?.raidId;
@@ -138,7 +177,7 @@ export function writeRaidResume(
       raidId,
       scene,
       data: encodeRaidSnapshot(data, named),
-      ...(fight === undefined ? {} : { fight }),
+      ...extra,
     };
     return saves.writeRaidResume(raidId, JSON.stringify(record), () => {
       const written: RaidPlanRecord = { raidId, graph: encodeRaidSnapshot(plan ?? null) };
@@ -151,6 +190,21 @@ export function writeRaidResume(
     saves.clearRaidResume();
     return false;
   }
+}
+
+/**
+ * The scene a raid taken up is started on, and what it is started with: a
+ * fight is handed its own state as `resumed`; the world is told it is taken
+ * up, and whether a fight wrote it as it ended (`TakenUpRaid.fightOver`).
+ */
+export function takenUpStart(
+  taken: TakenUpRaid,
+):
+  | { readonly key: 'battle'; readonly data: TakenUpRaid['data'] & { readonly resumed: Partial<FightState> } }
+  | { readonly key: 'world'; readonly data: TakenUpRaid['data'] & { readonly resumed: true; readonly fightOver?: true } } {
+  return taken.scene === 'battle'
+    ? { key: 'battle', data: { ...taken.data, resumed: taken.fight ?? {} } }
+    : { key: 'world', data: { ...taken.data, resumed: true, ...(taken.fightOver ? { fightOver: true } : {}) } };
 }
 
 /**
@@ -185,8 +239,12 @@ export function takeUpRaid(saves: SaveManager, liveElsewhere: (raidId: string) =
   // is what every ending settles, so it is the new one from here.
   (read.data.runSession as { raidId?: string }).raidId = newId;
   raidHeartbeat.start(newId, () => saves.raidInFlightId() === newId);
-  // Written again at once under the new id, so a second reload takes this up.
-  writeRaidResume(saves, read.scene, read.data, read.fight);
+  // Written again at once under the new id, so a second reload takes this up -
+  // as what it was, so a fight it owed settling is still owed.
+  writeRecord(saves, read.scene, read.data, {
+    ...(read.fight ? { fight: read.fight } : {}),
+    ...(read.fightOver ? { fightOver: true } : {}),
+  });
   return read;
 }
 
@@ -243,6 +301,7 @@ function readRecords(recordText: string, planText: string, raidId: string): Take
       scene: record.scene,
       data: data as TakenUpRaid['data'],
       ...(record.fight && Array.isArray(record.fight.foes) ? { fight: record.fight } : {}),
+      ...(record.scene === 'world' && record.fightOver === true ? { fightOver: true } : {}),
     };
   } catch (error) {
     console.error(error);

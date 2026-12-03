@@ -111,7 +111,7 @@ import { buildExtractionReport } from '../run/extractionReport';
 import { wipedContractReport } from '../objectives/contractReport';
 import { buildWipeSettlement, deployedRaidCondition } from '../run/raidSettlement';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
-import { clearRaidResumeWriter, elsewhereFacts, setRaidResumeWriter, writeRaidResume, type FightState, type FoeState } from '../run/raidResume';
+import { clearRaidResumeWriter, elsewhereFacts, setRaidResumeWriter, writeFightOverResume, writeRaidResume, type FightState, type FoeState } from '../run/raidResume';
 import {
   packFullForPokemonLine,
   clearPackRoomForPokemon,
@@ -937,6 +937,12 @@ export class BattleScene extends Phaser.Scene {
    */
   private evolving: { readonly pokemon: PokemonInstance; readonly run: number } | null = null;
   private evolutionRuns = 0;
+  /**
+   * The party this won fight has set evolving and not yet seen through or been
+   * stopped on, written down with the fight (`FightState.evolving`) so a
+   * reload part-way through is asked again rather than put off a level.
+   */
+  private evolutionsOwed: PokemonInstance[] = [];
 
   public constructor() {
     super('battle');
@@ -1113,6 +1119,7 @@ export class BattleScene extends Phaser.Scene {
     this.nicknameAsked = false;
     // An evolution a wipe or an exit overtook belongs to the fight it was in.
     this.evolving = null;
+    this.evolutionsOwed = [];
     // A fight taken up after the turn that lost it opens on the Pokemon that
     // fell, only to be the wipe it already was.
     // And one taken up opens on whoever was out, if they still stand.
@@ -1157,6 +1164,15 @@ export class BattleScene extends Phaser.Scene {
       this.state = { ...this.state, outcome: 'victory' };
       this.victoryRewardsGranted = data.resumed?.rewarded === true;
       this.foesFacedBy.set(this.state.enemy.pokemon, new Set([playerPokemon]));
+      // The evolutions the win set going that the page went before seeing
+      // through: asked again, or each was put off a whole level, because
+      // FireRed asks only on a level gained and this one is paid.
+      if (this.victoryRewardsGranted) {
+        this.evolutionsOwed = [...new Set(data.resumed?.evolving ?? [])].flatMap((index) => {
+          const pokemon = this.party.pokemon[index];
+          return pokemon?.levelEvolutionDue ? [pokemon] : [];
+        });
+      }
     }
     this.fight = {
       ...(data.wild ? { wild: data.wild } : {}),
@@ -1222,6 +1238,15 @@ export class BattleScene extends Phaser.Scene {
     this.lastMoveOf.clear();
     this.drawCombatants();
     this.drawStatusBoxes();
+    if (wonAlready) {
+      // Taken up already won, the other side has fallen: it stood on the field
+      // over its empty plate while the win was said, and while an evolution
+      // the win owed played in front of it (the reload hunt, 3 Dec 2026).
+      for (const ref of slotsOf(this.state, 'enemy')) {
+        this.spriteFor(ref)?.setVisible(false);
+        this.plateFor(ref)?.container.setVisible(false);
+      }
+    }
     // The last fight's picture went down with the scene that drew it.
     this.trainerPic = undefined;
     const frontPic = data.trainer?.frontPic;
@@ -1322,6 +1347,13 @@ export class BattleScene extends Phaser.Scene {
       setRaidResumeWriter(this.resumeWriter);
       this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => clearRaidResumeWriter(this.resumeWriter));
       this.writeFight();
+    }
+    if (wonAlready && this.evolutionsOwed.length > 0) {
+      this.showCombatEvents(
+        [],
+        [{ message: FIGHT_ALREADY_WON_LINE }, ...this.evolutionsOwed.map((pokemon) => ({ message: evolvingLine(pokemon.name), evolve: pokemon }))],
+      );
+      return;
     }
     if (lostAlready || wonAlready) {
       this.dialog.showMessages([lostAlready ? FIGHT_ALREADY_LOST_LINE : FIGHT_ALREADY_WON_LINE]);
@@ -3921,6 +3953,24 @@ export class BattleScene extends Phaser.Scene {
     );
   }
 
+  /**
+   * A guard beaten or caught has let the player by for the raid; one fled from
+   * is still sat where it was (`world/guards.ts`). Once a fight: a catch
+   * settles it as the catch is written down, and the way back finds it done.
+   */
+  private settleGuard(): void {
+    const session = this.runSession;
+    const guard = this.guardId;
+    if (guard === null || !session || (this.state.outcome !== 'victory' && this.state.outcome !== 'caught')) {
+      return;
+    }
+    if (session.pokemonMet?.includes(guard)) {
+      return;
+    }
+    (session.pokemonMet ??= []).push(guard);
+    session.guardBeaten = guard;
+  }
+
   private storeCaughtPokemon(): void {
     const caughtPokemon = this.state.enemy.pokemon;
     // A Pokemon in a ball is never one that fainted. Only a beaten legend's one
@@ -3940,6 +3990,10 @@ export class BattleScene extends Phaser.Scene {
     } else {
       this.caughtPokemonStash.push(caughtPokemon);
     }
+    // A guard caught is gone from its hoard before the catch is written down:
+    // marked only on the way back, a reload in between put the same guard
+    // back on its hoard, its catch already in the team (the reload hunt, 3 Dec 2026).
+    this.settleGuard();
     // Caught is caught: a reload from here is the world with it in the party.
     this.writeFightOver();
   }
@@ -4340,6 +4394,7 @@ export class BattleScene extends Phaser.Scene {
       foes,
       ...(lead > 0 ? { lead } : {}),
       ...(this.victoryRewardsGranted ? { rewarded: true } : {}),
+      ...((this.evolutionsOwed ?? []).length > 0 ? { evolving: this.evolutionsOwed.map((pokemon) => this.party.pokemon.indexOf(pokemon)) } : {}),
     });
   }
 
@@ -4350,7 +4405,7 @@ export class BattleScene extends Phaser.Scene {
    */
   private writeFightOver(): void {
     if (this.runSession?.raidId !== undefined && !this.exhibition) {
-      writeRaidResume(new SaveManager(), 'world', this.raidCarriageNow());
+      writeFightOverResume(new SaveManager(), this.raidCarriageNow());
     }
   }
 
@@ -5095,7 +5150,15 @@ export class BattleScene extends Phaser.Scene {
       message: stoppedEvolvingLine(pokemon.name),
       cries: [{ name: 'cry', species: pokemon.base.dexId }],
     });
+    // Stopped is answered: it tries again at its next level, as FireRed's does.
+    this.evolutionAnswered(pokemon);
     this.showNextCombatMessage();
+  }
+
+  /** An evolution seen through or stopped is no longer owed, and the fight is written so. */
+  private evolutionAnswered(pokemon: PokemonInstance): void {
+    this.evolutionsOwed = (this.evolutionsOwed ?? []).filter((owed) => owed !== pokemon);
+    this.writeFight();
   }
 
   private finishEvolution(run: number): void {
@@ -5108,6 +5171,7 @@ export class BattleScene extends Phaser.Scene {
     }
     const maxHpBefore = pokemon.maxHp;
     const result = pokemon.evolveByLevel();
+    this.evolutionAnswered(pokemon);
     if (!result) {
       this.showNextCombatMessage();
       return;
@@ -5237,6 +5301,8 @@ export class BattleScene extends Phaser.Scene {
       // level, never on a fight it merely took part in.
       if (result.levelsGained.length > 0 && pokemon.levelEvolutionDue) {
         messages.push({ message: evolvingLine(grewAs), evolve: pokemon });
+        // A scene a test builds without `create` has no list yet: it starts here.
+        (this.evolutionsOwed ??= []).push(pokemon);
       }
     }
 
@@ -5702,12 +5768,7 @@ export class BattleScene extends Phaser.Scene {
         this.defeatedTrainerIds.add(this.trainer.id);
         this.runSession?.manager.registerTrainerDefeat();
       }
-      // A guard beaten or caught has let the player by for the raid; one fled
-      // from is still sat where it was (`world/guards.ts`).
-      if (this.guardId !== null && this.runSession && (this.state.outcome === 'victory' || this.state.outcome === 'caught')) {
-        (this.runSession.pokemonMet ??= []).push(this.guardId);
-        this.runSession.guardBeaten = this.guardId;
-      }
+      this.settleGuard();
       this.persistActivePokemonHp();
       // Typed as the whole carriage, so a field the world packed and this
       // scene forgot to hand back is a compile error rather than a raid that

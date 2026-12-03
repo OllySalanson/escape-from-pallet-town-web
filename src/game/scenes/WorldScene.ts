@@ -986,6 +986,24 @@ export interface WorldSceneData extends Partial<RaidCarriage> {
   readonly droppedIn?: boolean;
   /** The raid is being taken up where it stood after the page it was in went (`run/raidResume.ts`). */
   readonly resumed?: boolean;
+  /**
+   * Taken up from what a fight wrote as it ended, before the world came back
+   * from it (`TakenUpRaid.fightOver`): that fight is settled now. Any other
+   * raid taken up settles none, because a reload is not a fight.
+   */
+  readonly fightOver?: boolean;
+}
+
+/**
+ * Whether the world is coming back from a fight it has yet to settle - the
+ * pack hearing it, among the rest. A fight's way back names the tile it left
+ * from; so does a raid taken up after a reload, always, but only the record a
+ * fight wrote as it ended has a fight in it. A reload anywhere else is not
+ * one: settled as one, the district's hunter came straight for the player
+ * and the grass round them hid nobody for a minute (the reload hunt, 3 Dec 2026).
+ */
+export function arrivalSettlesAFight(data: Pick<WorldSceneData, 'resumed' | 'fightOver' | 'returnLocation'>): boolean {
+  return data.resumed === true ? data.fightOver === true : data.returnLocation !== undefined;
 }
 
 /** What a raid taken up after a reload says, with the clock it picks up on. */
@@ -1858,7 +1876,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createMap();
     this.ensureHunterPack();
     this.applyPendingHunterBreakaway();
-    this.settlePackAfterFight(data.returnLocation !== undefined);
+    this.settlePackAfterFight(arrivalSettlesAFight(data));
     this.dropBeatenTrainersBags();
     this.layLostHaul();
     this.createEntities();
@@ -8337,8 +8355,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * What the world says as it comes up: the doors a fight opened and a beaten
    * guard's bag, else - on a raid taken up after its page went - where it
-   * stands, else - back from a fight - Oak on the first catch or the field
-   * heal. One line at a time, so none replaces another.
+   * stands and the field heal if it is owed, else - back from a fight - Oak
+   * on the first catch or the field heal. One line at a time, so none
+   * replaces another.
    */
   private sayOnArrival(data: WorldSceneData, openedGates: readonly WorldLine[]): void {
     // What a beaten guard gave up is said by `update` once the box is free, so
@@ -8360,7 +8379,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // interruption so the key already held walks the player at the door.
       this.interrupt([...openedGates, ...bagLines]);
     } else if (data.resumed && this.runSession) {
-      this.interrupt([raidTakenUpLine(this.runSession.manager.snapshot().remainingMs)]);
+      // Oak's Potion line is owed by the team and the pack, not by the way
+      // back: taken up after a getaway or a catch at 4 HP, the raid walked on
+      // unwarned into the next fight (the reload hunt, 3 Dec 2026).
+      const heal = this.fieldHealLine();
+      this.interrupt([raidTakenUpLine(this.runSession.manager.snapshot().remainingMs), ...(heal === null ? [] : [heal])]);
       // Raised by the raid on its first frame, as the briefing is, so as free.
       this.openingBriefingOpen = true;
     } else if (data.returnLocation !== undefined && !this.sayFirstCatchOutcome()) {
