@@ -3,15 +3,21 @@
 // a mobile network's delay and bandwidth, and an empty cache unless --warm.
 //
 //   node tools/playtest/phoneLoad.mjs <url> [--network=4g|slow4g|3g] [--warm]
-//        [--stall=0.01] [--runs=1] [--port=<CDP port>] [--json=out.json]
-//        [--shots=<dir>]
+//        [--stall=0.01] [--hold=<regex>] [--runs=1] [--port=<CDP port>]
+//        [--json=out.json] [--shots=<dir>]
 //
 // It prints, for each run, the seconds to the boot's loading bar (the game's
-// script has arrived and run), to the bar's end, and to the title screen, and
-// the requests and bytes it took. `--stall=p` holds that fraction of the
-// game's own image requests forever, as a dropped connection on a phone does,
-// which is how the bar that stopped part-way (the captain, 3 Dec 2026) is
-// played on purpose. `--shots` photographs the phone's screen every five
+// first script part has arrived and run), to the bar's end, to the title
+// screen, and to the scenes past the title being in (the later script part,
+// `src/game/assets/laterScript.ts`; the same moment as the bar on a build from
+// before the split), and the requests and bytes it took. `--stall=p` holds
+// that fraction of the game's own image requests forever, as a dropped
+// connection on a phone does, which is how the bar that stopped part-way (the
+// captain, 3 Dec 2026) is played on purpose; `--hold=<regex>` holds the first
+// request whose address matches, such as `--hold=gameScenes-` for the later
+// part. Chromium keeps nothing in its cache from a server whose certificate it
+// was told to ignore, as `pagesLikeServer.mjs`'s is, so there the later part's
+// import downloads it a second time, which the live site's does not. `--shots` photographs the phone's screen every five
 // seconds of the load and once at the title. `--port` drives a browser somebody else started (the
 // machine's own, which its watchdog can see); without it one is launched.
 import { writeFileSync } from 'node:fs';
@@ -38,7 +44,7 @@ function option(name, fallback) {
   return found ? found.slice(name.length + 3) : fallback;
 }
 
-async function measure(page, url, { network, warm, stall, shots }) {
+async function measure(page, url, { network, warm, stall, hold, shots }) {
   const requests = new Map();
   let stalled = 0;
   page.on('Network.requestWillBeSent', ({ requestId, request }) => {
@@ -57,10 +63,16 @@ async function measure(page, url, { network, warm, stall, shots }) {
       entry.failed = true;
     }
   });
-  if (stall > 0) {
+  if (stall > 0 || hold) {
     // Held and never answered: what a request on a dead mobile connection does.
+    let held = false;
     page.on('Fetch.requestPaused', ({ requestId, request }) => {
-      if (/\.png(\?|$)/.test(request.url) && Math.random() < stall) {
+      if (stall > 0 && /\.png(\?|$)/.test(request.url) && Math.random() < stall) {
+        stalled += 1;
+        return;
+      }
+      if (hold && !held && new RegExp(hold).test(request.url)) {
+        held = true;
         stalled += 1;
         return;
       }
@@ -86,7 +98,7 @@ async function measure(page, url, { network, warm, stall, shots }) {
 
   const started = Date.now();
   await page.send('Page.navigate', { url });
-  const marks = { bar: null, barEnd: null, title: null, lastProgress: 0, stuckAt: null };
+  const marks = { bar: null, barEnd: null, title: null, scenes: null, lastProgress: 0, stuckAt: null };
   let lastChange = Date.now();
   let nextShot = 0;
   const shoot = async (name) => {
@@ -101,7 +113,9 @@ async function measure(page, url, { network, warm, stall, shots }) {
         if (!game || !game.scene) return { phase: 'script' };
         const boot = game.scene.getScene('boot');
         const title = game.scene.isActive('title') || game.scene.isActive('starter') || game.scene.isActive('base');
-        return { phase: title ? 'title' : 'boot', progress: boot && boot.load ? boot.load.progress : 0, loading: boot && boot.load ? boot.load.isLoading() : false };
+        const base = game.scene.getScene('base');
+        const scenes = Boolean(base) && base.standIn !== true;
+        return { phase: title ? 'title' : 'boot', scenes, progress: boot && boot.load ? boot.load.progress : 0, loading: boot && boot.load ? boot.load.isLoading() : false };
       })()`)
       .catch(() => ({ phase: 'script' }));
     const now = Date.now() - started;
@@ -119,11 +133,15 @@ async function measure(page, url, { network, warm, stall, shots }) {
     if (state.phase === 'boot' && state.progress >= 1 && marks.barEnd === null) {
       marks.barEnd = now;
     }
-    if (state.phase === 'title') {
+    if (state.phase === 'title' && marks.title === null) {
       marks.barEnd ??= now;
       marks.title = now;
-      await sleep(1500);
       await shoot('title');
+    }
+    if (state.scenes && marks.scenes === null) {
+      marks.scenes = now;
+    }
+    if (marks.title !== null && marks.scenes !== null) {
       break;
     }
     if (now > GIVE_UP_MS || (marks.bar !== null && Date.now() - lastChange > 60_000)) {
@@ -146,11 +164,13 @@ async function measure(page, url, { network, warm, stall, shots }) {
     network,
     warm,
     stall,
+    ...(hold ? { hold } : {}),
     stalled,
     seconds: {
       bar: marks.bar === null ? null : marks.bar / 1000,
       barEnd: marks.barEnd === null ? null : marks.barEnd / 1000,
       title: marks.title === null ? null : marks.title / 1000,
+      scenes: marks.scenes === null ? null : marks.scenes / 1000,
     },
     stuckAt: marks.stuckAt,
     ...(marks.waitingOn ? { waitingOn: marks.waitingOn } : {}),
@@ -164,7 +184,7 @@ async function measure(page, url, { network, warm, stall, shots }) {
 async function main() {
   const url = process.argv[2];
   if (!url || url.startsWith('--')) {
-    throw new Error('usage: node tools/playtest/phoneLoad.mjs <url> [--network=4g|slow4g|3g] [--warm] [--stall=p] [--runs=n] [--port=n]');
+    throw new Error('usage: node tools/playtest/phoneLoad.mjs <url> [--network=4g|slow4g|3g] [--warm] [--stall=p] [--hold=regex] [--runs=n] [--port=n]');
   }
   const network = option('network', '4g');
   if (!(network in NETWORKS)) {
@@ -187,7 +207,7 @@ async function main() {
         await page.send('Page.navigate', { url });
         await page.waitFor(`(() => { const g = window.__escapeFromPalletTownGame__; return g && g.scene && g.scene.isActive('title'); })()`, { timeoutMs: GIVE_UP_MS });
       }
-      const result = await measure(page, url, { network, warm, stall, shots: option('shots', null) });
+      const result = await measure(page, url, { network, warm, stall, hold: option('hold', null), shots: option('shots', null) });
       results.push(result);
       console.log(JSON.stringify(result));
       await page.close();

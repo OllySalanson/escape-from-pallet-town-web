@@ -48,7 +48,9 @@ import { awaitGameFont } from '../ui/gameFont';
 import { builtPackFiles } from '../assets/assetPacks';
 import { PackedLoad } from '../assets/packedLoad';
 import { keepTrying } from '../assets/steadyLoading';
-import { drawPixelWindow } from '../ui/pixelWindow';
+import { drawLoadingBar } from '../ui/loadingBar';
+import { bringInLaterScenes } from '../laterScenes';
+import { requestedTestMode } from '../dev/testMode';
 import { TILE_SOURCES } from '../world/tileset/sheets';
 import {
   BIKE_ASSET_PATH,
@@ -215,34 +217,21 @@ export class BootScene extends Phaser.Scene {
     // face arrives keeps the browser's monospace for the life of that screen.
     // `awaitGameFont` resolves either way, so a missing file delays boot by at
     // most `GAME_FONT_TIMEOUT_MS` instead of wedging it.
-    void awaitGameFont().then(() => {
+    //
+    // Every scene past the title comes in the game's later script part, asked
+    // for now that the bar is full and fetched while the title is up
+    // (`laterScenes.ts`). Test mode waits for it here, so a driver that starts
+    // a scene from the title finds the scene itself rather than its stand-in.
+    const later = bringInLaterScenes(this.game);
+    void Promise.all([awaitGameFont(), requestedTestMode() === 'off' ? null : later]).then(() => {
       this.scene.start(isTestLabRequested() ? 'test-lab' : 'title');
     });
   }
 
-  /**
-   * What shows while the game's art arrives: the title's own dusk, and a bar
-   * filling in its mint, so the first thing on screen is the colour of the
-   * title it is about to become rather than a black box. No words - the
-   * typeface is one of the things still on its way.
-   */
+  /** The boot's bar (`ui/loadingBar.ts`), filled by the pictures as they come. */
   private drawLoading(art: PackedLoad): void {
-    const { width, height } = this.scale;
-    const dusk = this.add.graphics();
-    dusk.fillStyle(0x0a1428, 1);
-    dusk.fillRect(0, 0, width, height);
-    const barWidth = Math.min(120, width - 64);
-    const bar = { x: Math.floor((width - barWidth) / 2), y: Math.floor(height * 0.62), width: barWidth, height: 7 };
-    drawPixelWindow(dusk, bar, { fill: 0x221d1e });
-    const fill = this.add.graphics();
-    let shown = 0;
-    this.load.on('progress', () => {
-      const progress = Math.max(shown, art.progress());
-      shown = progress;
-      fill.clear();
-      fill.fillStyle(0x8ed4c2, 1);
-      fill.fillRect(bar.x + 2, bar.y + 2, Math.round((bar.width - 4) * progress), bar.height - 4);
-    });
+    const showProgress = drawLoadingBar(this);
+    this.load.on('progress', () => showProgress(art.progress()));
   }
 
   private createPlayerAnimations(): void {

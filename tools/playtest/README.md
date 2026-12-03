@@ -215,11 +215,16 @@ press used not to (`--no-keys` is the control).
 
 `resultMoment.mjs <test-mode build dir> <out dir> [--window=WxH] [--clip] [--port=CDP port]` photographs the stage a raid that got out opens on for a haul, a catch, a job, an empty raid, a team of six and a raid the browser could not save, on a save one raid in so Oak's next job is on its card. It deploys into the vale and ends the raid there on a report of its own through the world's own hand-over, so the stage stands in the place the raid got out of, and it fails any part drawn off the stage, a stage with no place behind it or not in the menus' one pixel, a find that did not reach the chest and a lid left open; `--clip` records the haul playing, slowed for the camera and played back at the game's speed (`docs/screens/wood-floor/`, 'After a raid'; `docs/screens/result-stage/` is the stage before it).
 
-`phoneLoad.mjs <url> [--network=4g|slow4g|3g|none] [--warm] [--stall=0.005] [--runs=n] [--port=N] [--shots=dir] [--json=file]`
+`phoneLoad.mjs <url> [--network=4g|slow4g|3g|none] [--warm] [--stall=0.005] [--hold=regex] [--runs=n] [--port=N] [--shots=dir] [--json=file]`
 times a first load as an Android phone on a mobile network sees it - to the
-boot's bar, to its end, to the title - and counts requests and bytes;
+boot's bar, to its end, to the title, and to the scenes past the title being
+in (the game's later script part, `src/game/assets/laterScript.ts`) - and
+counts requests and bytes;
 `--stall` holds that share of the image requests for ever, as a connection
-that died under the phone does. Run it against a build served by
+that died under the phone does, and `--hold=gameScenes-` holds the first
+request for the later part. Chromium caches nothing from `pagesLikeServer.mjs`,
+whose certificate it is told to ignore, so there the later part is downloaded
+twice and counted twice; the live site's is not (`docs/screens/script-split/`). Run it against a build served by
 `pagesLikeServer.mjs [dist] [--port=4443]`, which serves as GitHub Pages does
 (HTTP/2, gzip, `max-age=600`, the subpath), or against the live site
 (`docs/screens/phone-load/`).

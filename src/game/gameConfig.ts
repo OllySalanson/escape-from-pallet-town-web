@@ -1,73 +1,30 @@
 import Phaser from 'phaser';
-import { ArenaIntroScene } from './scenes/ArenaIntroScene';
-import { BaseScene } from './scenes/BaseScene';
-import { BattleScene } from './scenes/BattleScene';
-import { BagScene } from './scenes/BagScene';
 import { BootScene } from './scenes/BootScene';
-import { ConsoleScene } from './scenes/ConsoleScene';
-import { BoutiqueScene } from './scenes/BoutiqueScene';
-import { ThingsScene } from './scenes/ThingsScene';
-import { TeamScene } from './scenes/TeamScene';
-import { ChestPokemonScene } from './scenes/ChestPokemonScene';
-import { PokedexScene } from './scenes/PokedexScene';
-import { DojoCounterScene } from './scenes/DojoCounterScene';
-import { GameCornerScene } from './scenes/GameCornerScene';
-import { BerryPickingScene } from './scenes/BerryPickingScene';
-import { FieldCourseScene } from './scenes/FieldCourseScene';
-import { DerbyScene } from './scenes/DerbyScene';
-import { DigScene } from './scenes/DigScene';
-import { FishingDerbyScene } from './scenes/FishingDerbyScene';
-import { ExtractionScene } from './scenes/ExtractionScene';
-import { LibraryBookScene } from './scenes/LibraryBookScene';
 import { ControlsScene } from './scenes/ControlsScene';
 import { FeedbackScene } from './scenes/FeedbackScene';
-import { HubScene } from './scenes/HubScene';
-import { MapMakerScene } from './scenes/MapMakerScene';
-import { ObjectivesScene } from './scenes/ObjectivesScene';
-import { PartyScene } from './scenes/PartyScene';
-import { StarterScene } from './scenes/StarterScene';
-import { StatsScene } from './scenes/StatsScene';
 import { TitleScene } from './scenes/TitleScene';
-import { WorldScene } from './scenes/WorldScene';
 import { TEST_MODE_LOOP, requestedTestMode, type TestMode } from './dev/testMode';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, computeStage } from './display/stage';
 import { viewportSize } from './display/viewport';
 import { STEADY_LOADING_PLUGIN } from './assets/steadyLoadingPlugin';
+import { standInScenes } from './laterScenes';
 
-const BASE_SCENES = [
-  BootScene,
-  TitleScene,
-  StarterScene,
-  BaseScene,
-  ArenaIntroScene,
-  HubScene,
-  WorldScene,
-  BattleScene,
-  PartyScene,
-  BagScene,
-  ObjectivesScene,
-  ConsoleScene,
-  BoutiqueScene,
-  ThingsScene,
-  TeamScene,
-  ChestPokemonScene,
-  PokedexScene,
-  DojoCounterScene,
-  GameCornerScene,
-  BerryPickingScene,
-  FieldCourseScene,
-  DerbyScene,
-  DigScene,
-  FishingDerbyScene,
-  LibraryBookScene,
-  ExtractionScene,
-  MapMakerScene,
-  StatsScene,
-  // HELP and SETTINGS, from the controls bar: above every game scene.
-  ControlsScene,
-  // Last, so the panel is above every other scene whatever it opens over.
-  FeedbackScene,
-];
+/**
+ * The title's own scenes, with a stand-in under the key of every scene past it:
+ * those come in the game's later script part, fetched while the title is up,
+ * and each takes its stand-in's place as it arrives (`laterScenes.ts`).
+ */
+function baseScenes(): Phaser.Types.Scenes.SceneType[] {
+  return [
+    BootScene,
+    TitleScene,
+    ...standInScenes(),
+    // HELP and SETTINGS, from the controls bar: above every game scene.
+    ControlsScene,
+    // Last, so the panel is above every other scene whatever it opens over.
+    FeedbackScene,
+  ];
+}
 
 export function createGameConfig(
   developmentScenes: Phaser.Types.Scenes.SceneType[] = [],
@@ -112,7 +69,7 @@ export function createGameConfig(
     // Every scene's downloads are watched, and a stalled or failed one asked
     // for again (`assets/steadyLoading.ts`).
     plugins: { scene: [{ ...STEADY_LOADING_PLUGIN }] },
-    scene: [...BASE_SCENES, ...developmentScenes],
+    scene: [...baseScenes(), ...developmentScenes],
   };
 }
 

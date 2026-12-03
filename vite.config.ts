@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import { assetPacks } from './tools/assetPacks/vitePlugin.ts';
 import { contentSecurity } from './tools/contentSecurity/policy.ts';
+import { laterScript } from './tools/laterScript/vitePlugin.ts';
 import { lowerOwnPriority } from './tools/lowPriority.mjs';
 
 /** The dev server, preview and build run at low CPU priority: `tools/lowPriority.mjs`. */
@@ -29,8 +30,10 @@ function buildVersion(): string {
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? GITHUB_PAGES_BASE : '/',
   // The boot's small pictures, a folder to a file (`src/game/assets/assetPacks.ts`),
-  // and the page's content safety rule (`tools/contentSecurity/policy.ts`).
-  plugins: [assetPacks(), contentSecurity()],
+  // the page told which files are the game's later script part
+  // (`src/game/assets/laterScript.ts`), and the page's content safety rule
+  // (`tools/contentSecurity/policy.ts`), last, so it sees the finished page.
+  plugins: [assetPacks(), laterScript(), contentSecurity()],
   define:
     command === 'build'
       ? {

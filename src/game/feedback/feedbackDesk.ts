@@ -20,6 +20,7 @@ import { browserOutbox } from './outbox';
 import { installFlightRecorder, type FlightRecorder } from './flightRecorder';
 import { writeRaidNow } from '../run/raidResume';
 import { menuLayer } from '../display/menuStage';
+import { LATER_SCENES_ARRIVED, isStandIn } from '../scenes/standIn';
 import type { SessionTape } from './sessionTape';
 
 /**
@@ -301,21 +302,26 @@ function logWhatHappens(game: Phaser.Game): () => void {
   window.addEventListener('error', onError);
   window.addEventListener('unhandledrejection', onRejection);
 
-  const watchScenes = (): void => {
-    for (const scene of game.scene.getScenes(false)) {
+  const watchScenes = (scenes: readonly Phaser.Scene[]): void => {
+    for (const scene of scenes) {
       const key = scene.sys.settings.key;
-      if (key === 'feedback' || key === 'boot') {
+      // A stand-in's opening is its real scene's, said when that one starts.
+      if (key === 'feedback' || key === 'boot' || isStandIn(scene)) {
         continue;
       }
       scene.sys.events.on(Phaser.Scenes.Events.START, () => recordAction(`Opened ${screenName([key])}`));
     }
   };
+  const watchAll = (): void => watchScenes(game.scene.getScenes(false));
   if (game.isBooted) {
-    watchScenes();
+    watchAll();
   } else {
-    game.events.once(Phaser.Core.Events.READY, watchScenes);
+    game.events.once(Phaser.Core.Events.READY, watchAll);
   }
+  // The scenes past the title arrive after the title (`laterScenes.ts`).
+  game.events.on(LATER_SCENES_ARRIVED, watchScenes);
   return () => {
+    game.events.off(LATER_SCENES_ARRIVED, watchScenes);
     document.removeEventListener('click', onClick, true);
     window.removeEventListener('error', onError);
     window.removeEventListener('unhandledrejection', onRejection);
