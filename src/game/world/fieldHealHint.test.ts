@@ -4,7 +4,7 @@ import { fieldHealHint } from './fieldHealHint';
 describe("Oak's word after a fight that left somebody worn out", () => {
   it('names who, and where the medicine is', () => {
     expect(fieldHealHint([{ name: 'Bulbasaur', currentHp: 4, maxHp: 23 }], 'Potion', false)).toBe(
-      'OAK: BULBASAUR is worn out! Press B for your pack and give it a POTION before the next fight.',
+      'OAK: BULBASAUR is worn out! Open your PACK (B) and give it a POTION before the next fight.',
     );
   });
 

@@ -35,6 +35,6 @@ describe("Oak's word about healing from the pack", () => {
     say();
     say();
     expect(interrupt).toHaveBeenCalledTimes(1);
-    expect(interrupt.mock.calls[0][0][0]).toMatch(/^OAK: BULBASAUR is worn out! Press B/);
+    expect(interrupt.mock.calls[0][0][0]).toMatch(/^OAK: BULBASAUR is worn out! Open your PACK/);
   });
 });
