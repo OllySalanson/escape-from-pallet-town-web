@@ -281,6 +281,20 @@ describe('who walks at the heel on a raid', () => {
     expect(Math.abs(tile.x - driven.currentTile.x) + Math.abs(tile.y - driven.currentTile.y)).toBe(1);
   });
 
+  /**
+   * The first-hour playtest of 3 Dec 2026: a player falls in facing down, and
+   * the partner stood on the row behind them - above, where their head is drawn
+   * over its feet, so it sat on them like a hat. It lands at their side.
+   */
+  it('lands at the player\'s side, never on the row above them', () => {
+    // A landing open all round, as Mill Square is.
+    const { driven } = dropIn({ party: [new Pokemon(BULBASAUR, 5)], insertion: 'route-1' });
+    expect(driven.isBlocked(neighbour(driven.currentTile, 'up'))).toBe(false);
+    const sides = (['left', 'right'] as const).filter((side) => !driven.isBlocked(neighbour(driven.currentTile, side)));
+    expect(sides.length).toBeGreaterThan(0);
+    expect(driven.partner!.place.tile.y).toBe(driven.currentTile.y);
+  });
+
   it('is the lead whatever its kind, and the partner only for a lead with no walking art', () => {
     const starter = new Pokemon(CHARMANDER, 5);
     const pidgey = new Pokemon(PIDGEY, 4);

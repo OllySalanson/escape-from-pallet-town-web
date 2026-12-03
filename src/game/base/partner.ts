@@ -204,12 +204,16 @@ export function arrivalPlace(
   facing: Direction,
   canStand: (tile: GridPosition) => boolean,
   /**
-   * Back from a fight rather than through a door: the tile in front is where
-   * the trainer just fought stood, so the partner comes to the player's side
-   * first. Put on a beaten leader's tile, a small partner above the player read
-   * as a hat (the gyms playtest of 14 Nov 2026, at Misty and at Koga).
+   * Not walked in through a door, so behind is no better than beside: back
+   * from a fight, where the tile in front is where the trainer just fought
+   * stood, and dropped into a raid, where the player lands facing down. Either
+   * way the partner comes to the player's side first. Put on a beaten
+   * leader's tile, a small partner above the player read as a hat (the gyms
+   * playtest of 14 Nov 2026, at Misty and at Koga), and so did one landing
+   * behind a player who fell in facing down (the first-hour playtest of 3 Dec
+   * 2026, on Millbrook's square).
    */
-  afterFight = false,
+  besideFirst = false,
 ): PartnerPlace {
   const sides: Record<Direction, readonly Direction[]> = {
     up: ['left', 'right'],
@@ -222,7 +226,7 @@ export function arrivalPlace(
   // the player crowds half of them (its picture is two tiles wide), while one a
   // row above is drawn behind them whole. Turned to face them, it is the first
   // thing walked into, which is a swap.
-  const order: readonly Direction[] = afterFight
+  const order: readonly Direction[] = besideFirst
     ? [...sides[facing], OPPOSITE[facing], facing]
     : facing === 'up'
       ? ['up', ...sides.up, 'down']

@@ -6609,18 +6609,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The follower, standing where it would have walked in: behind the player,
-   * else beside them (`arrivalPlace`). Dropping in, it comes out of its ball
-   * after them; back from a fight, it is simply there, as the player is.
+   * The follower, at the player's side (`arrivalPlace`). Dropping in, it comes
+   * out of its ball after them; back from a fight, it is simply there, as the
+   * player is.
    */
   private createPartner(fadeIn: boolean): void {
     const who = this.followerNow();
     if (!who) {
       return;
     }
-    // Back from a fight it comes to the player's side, never onto the tile of
-    // the trainer just beaten in front of them (`arrivalPlace`'s `afterFight`).
-    const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), this.arrivedFromBattle);
+    // Nobody walked in: back from a fight it comes to the player's side, never
+    // onto the tile of the trainer just beaten in front of them, and landing
+    // it comes to their side too, never onto the row above a player who fell
+    // in facing down, where it sat on their head (`arrivalPlace`'s `besideFirst`).
+    const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
     this.partner = new PartnerFigure(this, this.partnerHost(), who, place, { fadeIn });
   }
 
