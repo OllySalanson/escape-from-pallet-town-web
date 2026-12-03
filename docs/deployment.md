@@ -12,6 +12,7 @@ After a merge to `main`, the live game is at:
 
 - `.github/workflows/ci.yml` runs every check on each commit to `main`. When it passes, `publish-after-ci.yml` starts `pages.yml`.
 - `pages.yml` tests nothing again: it finds the newest commit on `main` that passed CI, checks that commit out, builds it, uploads `dist/`, and deploys through the official Pages actions. A commit whose CI failed is never published; the game stays on the last pass until a newer commit passes.
+- Every action a workflow runs is named by the commit it runs, with its release in a comment (`uses: actions/checkout@<40 hex> # v4.4.0`), never by a tag its owner can move (security review F12; `tools/workflows/pinnedActions.test.ts` holds it). Updating one is deliberate: look up the release's commit (`gh api repos/<owner>/<action>/commits/<tag> -q .sha`) and change the commit and the comment together, everywhere the action is used.
 - Starting **Deploy GitHub Pages** by hand does the same thing, so it publishes the newest pass rather than the tip of `main` if the tip has not passed yet.
 - Deployments are serialized (`concurrency.group: pages`). A newer publish may replace a waiting one and loses nothing, because the commit is chosen when a run starts, so the survivor publishes everything that has passed. CI runs finishing out of order cannot put the live game back.
 - `publish-after-ci.yml` is separate so that a failed CI run, which also fires `workflow_run`, never joins that queue and pushes out a waiting publish.
