@@ -1,5 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fullScreenOffered, isFullScreen, isFullScreenKey, onFullScreenChange, toggleFullScreen, watchFullScreenKey, type FullScreenDocument } from './fullScreen';
+import {
+  FULL_SCREEN_CHOICE_KEY,
+  choosePhoneFullScreen,
+  fullScreenOffered,
+  fullScreenOnFirstTouch,
+  isFullScreen,
+  isFullScreenKey,
+  onFullScreenChange,
+  phoneFullScreen,
+  toggleFullScreen,
+  watchFullScreenKey,
+  type FirstTouchWindow,
+  type FullScreenDocument,
+  type PhoneWindow,
+} from './fullScreen';
 
 /** A document as a browser hands it over: standard, Safari's prefixed, or an iPhone's (neither). */
 function page(kind: 'standard' | 'webkit' | 'none', enabled = true) {
@@ -96,5 +110,107 @@ describe('full screen', () => {
       expect(preventDefault).toHaveBeenCalledTimes(taken ? 1 : 0);
       expect(isFullScreen(document)).toBe(taken);
     }
+  });
+});
+
+/** A phone's window: Android's Chrome, an iPhone's Safari, or the game opened from the home screen. */
+function phone(kind: 'android' | 'iphone' | 'app'): PhoneWindow {
+  return {
+    navigator: kind === 'android' ? {} : { standalone: kind === 'app' },
+    matchMedia: () => ({ matches: kind === 'app' }),
+  };
+}
+
+function storage(initial: Record<string, string> = {}) {
+  const items = new Map(Object.entries(initial));
+  return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), items };
+}
+
+/** A window that hears one kind of lift and hands it to whoever listens. */
+function touchWindow() {
+  const listeners = new Set<(event: PointerEvent) => void>();
+  const window: FirstTouchWindow & { lift(pointerType: string, target?: unknown): void; listening(): number } = {
+    addEventListener: (_type, listener) => void listeners.add(listener),
+    removeEventListener: (_type, listener) => void listeners.delete(listener),
+    lift: (pointerType, target = null) => [...listeners].forEach((listener) => listener({ pointerType, target } as unknown as PointerEvent)),
+    listening: () => listeners.size,
+  };
+  return window;
+}
+
+describe('full screen on a phone', () => {
+  it('is a button where the browser has it, a home-screen card on an iPhone, and nothing opened from the home screen', () => {
+    expect(phoneFullScreen(page('standard'), phone('android'))).toBe('off');
+    expect(phoneFullScreen(page('none'), phone('iphone'))).toBe('home-screen');
+    expect(phoneFullScreen(page('none'), phone('app'))).toBe('none');
+    expect(phoneFullScreen(page('standard'), phone('app'))).toBe('none');
+    // A browser with neither, that is not Safari: nothing to offer.
+    expect(phoneFullScreen(page('none'), phone('android'))).toBe('none');
+    expect(phoneFullScreen(page('none'), {})).toBe('none');
+  });
+
+  it('is on while the page is full screen, which a browser also calls the fullscreen display mode', async () => {
+    const document = page('standard');
+    await toggleFullScreen(document);
+    expect(phoneFullScreen(document, { navigator: {}, matchMedia: () => ({ matches: true }) })).toBe('on');
+  });
+
+  it('puts the page full screen at the first touch, and never again that page', async () => {
+    const document = page('standard');
+    const window = touchWindow();
+    fullScreenOnFirstTouch(window, document, () => true, storage(), phone('android'));
+    window.lift('touch');
+    await Promise.resolve();
+    expect(isFullScreen(document)).toBe(true);
+    expect(window.listening()).toBe(0);
+    await toggleFullScreen(document);
+    window.lift('touch');
+    await Promise.resolve();
+    expect(isFullScreen(document)).toBe(false);
+  });
+
+  it('waits for a touch: a mouse or a pen lift is not one', async () => {
+    const document = page('standard');
+    const window = touchWindow();
+    fullScreenOnFirstTouch(window, document, () => true, storage(), phone('android'));
+    window.lift('mouse');
+    window.lift('pen');
+    await Promise.resolve();
+    expect(isFullScreen(document)).toBe(false);
+    expect(window.listening()).toBe(1);
+  });
+
+  it('leaves the page alone where the player chose the window, off the pad, on the button itself, or on an iPhone', async () => {
+    const cases: readonly [() => boolean, ReturnType<typeof storage>, PhoneWindow, FullScreenDocument, unknown][] = [
+      [() => true, storage({ [FULL_SCREEN_CHOICE_KEY]: 'window' }), phone('android'), page('standard'), null],
+      [() => false, storage(), phone('android'), page('standard'), null],
+      [() => true, storage(), phone('android'), page('standard'), { closest: (selector: string) => (selector.includes('full-screen') ? {} : null) }],
+      [() => true, storage(), phone('iphone'), page('none'), null],
+      [() => true, storage(), phone('app'), page('standard'), null],
+    ];
+    for (const [playedByTouch, kept, phoneWindow, document, target] of cases) {
+      const window = touchWindow();
+      fullScreenOnFirstTouch(window, document, playedByTouch, kept, phoneWindow);
+      window.lift('touch', target);
+      await Promise.resolve();
+      expect(isFullScreen(document)).toBe(false);
+      // Asked once a page, whatever the answer.
+      expect(window.listening()).toBe(0);
+    }
+  });
+
+  it('remembers which way the pad\'s button was last pressed', async () => {
+    const document = page('standard');
+    const kept = storage();
+    await choosePhoneFullScreen(document, kept);
+    expect(isFullScreen(document)).toBe(true);
+    expect(kept.items.get(FULL_SCREEN_CHOICE_KEY)).toBe('full');
+    await choosePhoneFullScreen(document, kept);
+    expect(isFullScreen(document)).toBe(false);
+    expect(kept.items.get(FULL_SCREEN_CHOICE_KEY)).toBe('window');
+    // Storage that refuses still lets the button work.
+    const refusing = { getItem: () => null, setItem: () => { throw new Error('full'); } };
+    await choosePhoneFullScreen(document, refusing);
+    expect(isFullScreen(document)).toBe(true);
   });
 });

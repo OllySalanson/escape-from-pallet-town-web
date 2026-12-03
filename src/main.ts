@@ -17,7 +17,16 @@ import { watchMenuWords } from './game/ui/menuWords';
 import { menuLayer } from './game/display/menuStage';
 import { installTouchPad } from './game/ui/touchPad';
 import { installControlsBar } from './game/ui/controlsBar';
-import { fullScreenOffered, isFullScreen, onFullScreenChange, toggleFullScreen, watchFullScreenKey } from './game/display/fullScreen';
+import {
+  choosePhoneFullScreen,
+  fullScreenOffered,
+  fullScreenOnFirstTouch,
+  isFullScreen,
+  onFullScreenChange,
+  phoneFullScreen,
+  toggleFullScreen,
+  watchFullScreenKey,
+} from './game/display/fullScreen';
 import { frameLayout, installStageFrame } from './game/display/stageFrame';
 import { openControlsScreen } from './game/scenes/ControlsScene';
 import { audioManager } from './game/audio/AudioManager';
@@ -109,7 +118,15 @@ const touchPad = installTouchPad({
   toggleSound: () => audioManager.toggleMute(),
   soundMuted: () => audioManager.isMuted,
   wakeSound: () => void audioManager.activate(),
+  fullScreen: () => phoneFullScreen(document, window),
+  toggleFullScreen: () => void choosePhoneFullScreen(document, safeLocalStorage()),
 });
+// A phone's first touch puts the page full screen, the browser's bars and all
+// (`display/fullScreen.ts`). Not in test mode, whose drivers tap a phone page
+// and photograph it as it was laid out.
+const stopFullScreenOnTouch = testMode === 'off'
+  ? fullScreenOnFirstTouch(window, document, () => padWanted(), safeLocalStorage(), window)
+  : () => undefined;
 // ...and so do the menu screens (`ui/menuWords.ts`).
 const menuWords = watchMenuWords(menuLayer(), touchPlay);
 const stopRewording = onTouchPlayChange(() => {
@@ -135,7 +152,10 @@ const stageFrame = installStageFrame({
   toggleFullScreen: () => void toggleFullScreen(document),
 });
 const stopWatchingFullScreenKey = watchFullScreenKey(window, document);
-const stopWatchingFullScreen = onFullScreenChange(document, () => stageFrame.refresh());
+const stopWatchingFullScreen = onFullScreenChange(document, () => {
+  stageFrame.refresh();
+  touchPad.refreshFullScreen();
+});
 const stopWatchingViewport = watchViewport(
   game,
   {
@@ -152,6 +172,7 @@ const stopWatchingViewport = watchViewport(
     },
     place: (layout) => touchPad.place(layout),
     trayRows: () => touchPad.trayRows(),
+    fullScreenButton: () => touchPad.fullScreenButton(),
   },
   'app',
   controlsBar,
@@ -220,6 +241,7 @@ if (import.meta.hot) {
     stageFrame.destroy();
     stopWatchingFullScreenKey();
     stopWatchingFullScreen();
+    stopFullScreenOnTouch();
     feedbackDesk.destroy();
     stopWatchingFocus();
     stopGuardingLeave();

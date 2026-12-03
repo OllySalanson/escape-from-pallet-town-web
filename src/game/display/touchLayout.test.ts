@@ -122,6 +122,38 @@ describe('laying a touch screen out round the pad', () => {
     }
   });
 
+  it.each(PHONES)('stands FULL SCREEN in the top corner across from the other three, clear of everything, at %ix%i', (width, height, ratio) => {
+    const without = computeTouchLayout(width, height, ratio);
+    const layout = computeTouchLayout(width, height, ratio, undefined, undefined, true);
+    expect(without.fullScreen).toBeNull();
+    const button = layout.fullScreen;
+    expect(button).not.toBeNull();
+    if (!button) {
+      return;
+    }
+    expect(inside(button, width, height)).toBe(true);
+    for (const box of [layout.canvas, layout.dpad, layout.buttons, layout.system, ...layout.trays]) {
+      expect(overlaps(button, box), JSON.stringify(box)).toBe(false);
+    }
+    // The same square as SOUND's, level with it, at the other side.
+    expect(button.width).toBe(layout.system.height);
+    expect(button.height).toBe(layout.system.height);
+    expect(button.y).toBe(layout.system.y);
+    if (layout.orientation === 'portrait') {
+      expect(button.x + button.width).toBeLessThan(layout.system.x);
+    } else {
+      expect(button.x).toBeGreaterThanOrEqual(layout.canvas.x + layout.canvas.width);
+      // The keys over the buttons start level with the keys over the d-pad.
+      expect(layout.trays[1].y).toBe(layout.trays[0].y);
+    }
+    // Nothing the thumbs or the eyes have learned moves for it.
+    expect(layout.canvas).toEqual(without.canvas);
+    expect(layout.dpad).toEqual(without.dpad);
+    expect(layout.buttons).toEqual(without.buttons);
+    expect(layout.system).toEqual(without.system);
+    expect(layout.trays[0]).toEqual(without.trays[0]);
+  });
+
   it('has the room for a third row on a tall phone', () => {
     expect(computeTouchLayout(412, 915, 2.625, undefined, 3).trayRows).toBe(3);
     expect(computeTouchLayout(412, 915, 2.625, undefined, 1).trayRows).toBe(2);

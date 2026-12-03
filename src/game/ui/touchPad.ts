@@ -1,3 +1,4 @@
+import type { PhoneFullScreen } from '../display/fullScreen';
 import { TRAY_ROWS, type TouchLayout, type Rect } from '../display/touchLayout';
 import { sendKey, type KeyTarget } from '../input/syntheticKeys';
 import { dimsTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
@@ -14,8 +15,8 @@ import { arrowRuns, bottomEdgeRuns, crossRuns, discRuns, iconRuns, outlineRuns, 
  * reach. The d-pad is the arrows, OK is SPACE - talk, read, choose, press the
  * button the cursor is on - and BACK is ESC; the row above them is the screen's
  * own keys by name (`input/touchShortcuts.ts`): PACK, TEAM, OAK, LOOK on a raid,
- * DECORATE in the house, a phrase while the list is open. SOUND and FEEDBACK
- * are the page's, on every screen.
+ * DECORATE in the house, a phrase while the list is open. SOUND, SETTINGS,
+ * FEEDBACK and FULL SCREEN are the page's, on every screen.
  *
  * - The whole of the d-pad's square answers, by the angle from its middle, and
  *   a thumb slid round it changes direction without lifting, as a real d-pad
@@ -41,6 +42,10 @@ export interface TouchPadHost {
   soundMuted(): boolean;
   /** Unlocks audio on the page's first touch: a browser keeps it asleep until a press. */
   wakeSound(): void;
+  /** What the FULL SCREEN button is now (`display/fullScreen.ts`); 'none' stands no button. */
+  fullScreen(): PhoneFullScreen;
+  /** FULL SCREEN pressed where the browser has it: in, or back out. */
+  toggleFullScreen(): void;
 }
 
 export interface TouchPad {
@@ -50,6 +55,10 @@ export interface TouchPad {
   trayRows(): number;
   /** Called when that changes, so the window is laid out again round the tray. Returns the unsubscribe. */
   onTrayRowsChange(listener: () => void): () => void;
+  /** Whether there is a FULL SCREEN button to lay out (`computeTouchLayout`'s `fullScreenButton`). */
+  fullScreenButton(): boolean;
+  /** Draws the FULL SCREEN button again, for the page having gone in or out of full screen. */
+  refreshFullScreen(): void;
   destroy(): void;
 }
 
@@ -291,7 +300,20 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
   feedback.dataset.action = 'feedback';
   feedback.setAttribute('aria-label', 'Feedback');
   system.append(sound, settings, feedback);
-  root.append(system, trays, dpad, buttons);
+  // FULL SCREEN, in the other top corner; on an iPhone it shows a card of the
+  // two presses that put the game on the home screen, which has no browser bars.
+  const corner = document.createElement('div');
+  corner.className = 'tp-corner';
+  const fullScreen = document.createElement('div');
+  fullScreen.className = 'tp-icon';
+  fullScreen.dataset.action = 'full-screen';
+  const card = document.createElement('div');
+  card.className = 'tp-card';
+  card.hidden = true;
+  card.setAttribute('role', 'note');
+  card.setAttribute('aria-label', 'Press Share, then Add to Home Screen');
+  corner.append(fullScreen, card);
+  root.append(system, corner, trays, dpad, buttons);
   document.body.append(root);
 
   let layout: TouchLayout | null = null;
@@ -315,13 +337,34 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       // A phone that will not buzz is still played.
     }
   };
-  const drawIcon = (element: HTMLElement, icon: PadIcon) => {
-    const runs = iconRuns(icon);
+  const iconArt = (icon: PadIcon) => {
     const art = svg(document, 11, 9);
-    art.append(path(document, runs, 'tp-icon-ink'));
+    art.append(path(document, iconRuns(icon), 'tp-icon-ink'));
     art.style.width = `${11 * iconUnit}px`;
     art.style.height = `${9 * iconUnit}px`;
-    element.replaceChildren(art);
+    return art;
+  };
+  const drawIcon = (element: HTMLElement, icon: PadIcon) => {
+    element.replaceChildren(iconArt(icon));
+  };
+  const showFullScreen = () => {
+    const state = layout?.fullScreen ? host.fullScreen() : 'none';
+    corner.hidden = state === 'none';
+    if (state !== 'home-screen') {
+      card.hidden = true;
+    }
+    drawIcon(fullScreen, state === 'on' ? 'leaveFullScreen' : 'fullScreen');
+    fullScreen.classList.toggle('is-on', state === 'on');
+    fullScreen.setAttribute(
+      'aria-label',
+      state === 'on' ? 'Leave full screen' : state === 'home-screen' ? 'Full screen: add the game to your home screen' : 'Full screen',
+    );
+  };
+  const drawCard = () => {
+    const words = document.createElement('span');
+    words.className = 'tp-card-words';
+    words.textContent = 'ADD TO HOME SCREEN';
+    card.replaceChildren(iconArt('share'), iconArt('then'), iconArt('addToHomeScreen'), words);
   };
   const showSound = () => {
     const muted = host.soundMuted();
@@ -472,7 +515,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       pressed.set(event.pointerId, { code: '', element });
       return;
     }
-    if (action === 'feedback' || action === 'settings') {
+    if (action === 'feedback' || action === 'settings' || action === 'full-screen') {
       pressed.set(event.pointerId, { code: '', element });
       return;
     }
@@ -514,8 +557,18 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     if (press.element.dataset.action === 'settings' && event.type === 'pointerup') {
       host.openSettings();
     }
+    // Full screen too, and it must: a browser lets a page go full screen only
+    // from the end of a touch.
+    if (press.element.dataset.action === 'full-screen' && event.type === 'pointerup') {
+      if (host.fullScreen() === 'home-screen') {
+        card.hidden = !card.hidden;
+      } else {
+        host.toggleFullScreen();
+        showFullScreen();
+      }
+    }
   };
-  for (const zone of [buttons, trays, system]) {
+  for (const zone of [buttons, trays, system, corner]) {
     zone.addEventListener('pointerdown', press);
     zone.addEventListener('pointerup', release);
     zone.addEventListener('pointercancel', release);
@@ -530,6 +583,13 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     }
   };
   root.addEventListener('pointerup', wake);
+  // The home-screen card goes at the next touch anywhere else.
+  const putCardAway = (event: Event) => {
+    if (!card.hidden && !corner.contains(event.target as Node | null)) {
+      card.hidden = true;
+    }
+  };
+  document.addEventListener('pointerdown', putCardAway, true);
   // A long press is a press, never the browser's menu for the thing pressed.
   root.addEventListener('contextmenu', (event) => event.preventDefault());
 
@@ -738,6 +798,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       rowListeners.add(listener);
       return () => rowListeners.delete(listener);
     },
+    fullScreenButton: () => host.fullScreen() !== 'none',
+    refreshFullScreen: () => showFullScreen(),
     place(next) {
       layout = next;
       if (!next) {
@@ -761,6 +823,9 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       place(dpad, next.dpad, ratio);
       place(buttons, next.buttons, ratio);
       place(system, next.system, ratio);
+      if (next.fullScreen) {
+        place(corner, next.fullScreen, ratio);
+      }
       root.style.setProperty('--tp-system-size', `${next.system.height}px`);
       iconUnit = padIconPixel(unit, next.system.height, ratio);
       root.style.setProperty('--tp-icon-unit', `${iconUnit}px`);
@@ -779,6 +844,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       showSound();
       drawIcon(settings, 'settings');
       drawIcon(feedback, 'feedback');
+      showFullScreen();
+      drawCard();
       shown = [];
       drawShortcuts();
     },
@@ -786,6 +853,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       clearInterval(watchShortcuts);
       document.fonts?.removeEventListener?.('loadingdone', refitChipWords);
       hold(null);
+      document.removeEventListener('pointerdown', putCardAway, true);
       root.remove();
       document.body.classList.remove('touch-play');
     },
