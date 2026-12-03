@@ -14,8 +14,14 @@ vi.mock('phaser', () => ({
 interface Driven {
   raidWay(): {
     readonly cue?: string;
+    readonly errand?: string;
+    readonly asked?: { readonly id: string };
     readonly mark: { readonly tile: { x: number; y: number }; readonly out: boolean } | null;
   };
+  putWirelessAway(): void;
+  runSession: { oak?: { calls: number; asked?: string; follows?: string } };
+  wireless: unknown;
+  wirelessTuned: boolean;
 }
 
 /** WESTWARD ROAD, one step west of where the player stands. */
@@ -50,9 +56,93 @@ function holdingAJob(elapsedMs: number, firstRaid = false): Driven {
     leaderHere: () => undefined,
     lootForCurrentMap: () => [],
     wayMarkTo: (tile: { x: number; y: number }, out: boolean) => ({ tile, out }),
+    // Oak's wireless as it stands: the job, the way home, a favour, and YOU, who has no place.
+    wirelessThings: () => ON_THE_SET,
+    headingTo: () => 'NORTH',
   });
   return scene as unknown as Driven;
 }
+
+const PARCEL = { id: 'favour:oaks-parcel', name: "OAK'S PARCEL", tone: 'blue', at: { x: 70, y: 120 } };
+const ON_THE_SET = [
+  { id: 'job', name: 'SEALED DISPATCH', tone: 'gold', at: STAKE.tile },
+  { id: 'home', name: 'WAY HOME', tone: 'green', at: EXIT.position },
+  PARCEL,
+  { id: 'you', name: 'YOU', tone: 'plain' },
+];
+
+/** The same raid with Oak's wireless left on `follows` an earlier call. */
+function following(follows: string, elapsedMs = 0): Driven {
+  const scene = holdingAJob(elapsedMs);
+  scene.runSession.oak = { calls: 1, asked: follows, follows };
+  return scene;
+}
+
+describe("the compass after what Oak's wireless was left on (objectives/oakWireless.ts compassThing)", () => {
+  it("is the raid's own errand, by the key it has on the set, until something is asked for", () => {
+    const way = holdingAJob(0).raidWay();
+    expect(way.errand).toBe('job');
+    expect(way.asked).toBeUndefined();
+    expect(way.mark).toEqual({ tile: STAKE.tile, out: false });
+  });
+
+  it('turns to the thing asked for, and is the green of a way out when that is what was asked for', () => {
+    const favour = following(PARCEL.id).raidWay();
+    expect(favour.asked).toBe(PARCEL);
+    expect(favour.cue).toBe("OAK'S PARCEL: NORTH");
+    expect(favour.mark).toEqual({ tile: PARCEL.at, out: false });
+
+    const home = following('home').raidWay();
+    expect(home.asked?.id).toBe('home');
+    expect(home.mark).toEqual({ tile: EXIT.position, out: true });
+  });
+
+  it('leaves what was asked for at thirty seconds, for the nearest way out', () => {
+    const scene = following(PARCEL.id, 31_000);
+    const way = scene.raidWay();
+    expect(way.asked).toBeUndefined();
+    expect(way.mark).toEqual({ tile: EXIT.position, out: true });
+    // Held, not forgotten: it was the clock that took the compass.
+    expect(scene.runSession.oak?.follows).toBe(PARCEL.id);
+  });
+
+  it("forgets a thing that is got or gone, and is the raid's own again", () => {
+    const scene = following('favour:brocks-crate');
+    const way = scene.raidWay();
+    expect(way.asked).toBeUndefined();
+    expect(way.mark).toEqual({ tile: STAKE.tile, out: false });
+    expect(scene.runSession.oak).toEqual({ calls: 1, asked: 'favour:brocks-crate' });
+  });
+});
+
+describe("putting Oak's wireless away", () => {
+  const leftOn = (thing: object, tuned: boolean, before?: string): Driven => {
+    const scene = holdingAJob(0);
+    scene.runSession.oak = { calls: 1, asked: 'job', ...(before === undefined ? {} : { follows: before }) };
+    scene.wireless = { current: () => thing, destroy: vi.fn() };
+    scene.wirelessTuned = tuned;
+    scene.putWirelessAway();
+    return scene;
+  };
+
+  it('sends the compass after the thing the set was tuned to', () => {
+    const scene = leftOn(PARCEL, true);
+    expect(scene.runSession.oak?.follows).toBe(PARCEL.id);
+    expect(scene.wireless).toBeUndefined();
+    expect(scene.raidWay().asked).toBe(PARCEL);
+  });
+
+  it('changes nothing when the set was only looked at', () => {
+    expect(leftOn(PARCEL, false).runSession.oak?.follows).toBeUndefined();
+    expect(leftOn(PARCEL, false, 'home').runSession.oak?.follows).toBe('home');
+  });
+
+  it("gives the compass back to the raid's own errand when it is left on YOU, who is nowhere to point at", () => {
+    const scene = leftOn(ON_THE_SET[3], true, 'home');
+    expect(scene.runSession.oak).toEqual({ calls: 1, asked: 'job' });
+    expect(scene.raidWay().asked).toBeUndefined();
+  });
+});
 
 describe('the compass once the hunters are ENRAGED', () => {
   it('leaves the job for the nearest way out, on a first raid as on any other', () => {

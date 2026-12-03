@@ -1,4 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
+import type { WirelessTone } from '../ui/oakWirelessArt';
 import { stepCostAt, type StepCosts } from './mapStructure';
 
 /**
@@ -20,18 +21,37 @@ import { stepCostAt, type StepCosts } from './mapStructure';
  * Which of the two it is doing is told by its whole look, not by its needle:
  * gold rim and needle to the job, green to the way out, and the needle spins
  * once round the dial at the moment it changes (`compassNeedlePoint`), so the
- * switch is seen with the eye on the road.
+ * switch is seen with the eye on the road. What it is after is drawn beside
+ * it (`CompassPicture`).
+ *
+ * **The player chooses what it hunts for** (the captain's pick of 3 Dec 2026):
+ * tune Oak's wireless to a thing and put the set away, and the compass follows
+ * that thing until it is got, gone, or something else is asked for
+ * (`compassThing` in `objectives/oakWireless.ts`) - red to a hunter, who is
+ * where not to go. Tuned to YOU, it goes back to the raid's own errand.
  *
  * Where it points is worked out by `WorldScene.raidWay`, the same decision the
- * arrow made, so Oak's radio and the compass can never send a player two ways.
+ * arrow made, so Oak's wireless and the compass can never send a player two ways.
  * Everything here is Phaser-free and drawn by `ui/RaidHud.ts`.
  */
 
 /** How many ways the needle can point: sixteen, the most a dial this small can draw as different pictures. */
 export const COMPASS_POINTS = 16;
 
-/** Gold: to the job, the stake or the gym. Green: to the way out. */
-export type CompassMode = 'job' | 'out';
+/**
+ * Gold: to the job, the stake, the gym or anything else asked for. Green: to
+ * a way out. Red: to a hunter the player asked Oak about - where not to go.
+ */
+export type CompassMode = 'job' | 'out' | 'hunter';
+
+/**
+ * What the compass is after, drawn beside the dial: an icon (`ui/icons.ts`),
+ * somebody's face cut from their figure, or the pin of somebody not yet met.
+ */
+export type CompassPicture =
+  | { readonly icon: string }
+  | { readonly face: { readonly key: string; readonly frame: number; readonly headY: number } }
+  | { readonly pin: WirelessTone };
 
 /**
  * How long before 0:00 the compass turns to the way out, on every raid. Equal
@@ -133,6 +153,8 @@ export interface CompassView {
   readonly point: number | null;
   /** True for the first moments after a switch: the rim is drawn lit (`COMPASS_FLASH_MS`). */
   readonly flash?: boolean;
+  /** What it is after, beside the dial, so the needle is never to nobody knows what. */
+  readonly picture?: CompassPicture;
 }
 
 /** How long the rim is drawn lit after a switch. */

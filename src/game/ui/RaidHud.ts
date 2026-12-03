@@ -5,7 +5,9 @@ import { CHIP_FONT_SIZE, CLOCK_FONT_SIZE } from './screenType';
 import { overlaps, type Rect } from './labelPlacement';
 import { UI } from './uiPalette';
 import type { RaidClockTone, RaidClockView } from '../scenes/raidHud';
-import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type CompassView } from '../world/raidCompass';
+import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
+import { ICON_SIZE, iconTextureKey } from './icons';
+import { WIRELESS_PIN_SIZE, paintWirelessPin } from './oakWirelessArt';
 import { STANDS_CRIES, type StandsCry } from '../world/onAir';
 
 /**
@@ -68,15 +70,24 @@ const WEATHER_STYLE: ChipStyle = { fill: 0xa9c3d6, ink: 0x14232e };
 
 /**
  * The compass's inks (`compassPixels`): the menus' paper and line, and the
- * rim and needle in gold to the job or green to the way out - the whole dial
- * changes colour when it changes what it points at, so the switch reads with
- * the eye on the road. The tail and ticks are the soft ink, and a switch
+ * rim and needle in gold to the job, green to the way out or red to a hunter
+ * asked about - the whole dial changes colour when it changes what it points
+ * at, so the switch reads with the eye on the road. The tail and ticks are the soft ink, and a switch
  * lights the rim for a moment (`CompassView.flash`).
  */
 export const COMPASS_INKS: Readonly<Record<CompassMode, Readonly<Record<CompassInk, number>>>> = {
   job: { line: WINDOW_BORDER, rim: 0xe8b43c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb47a0c, tail: 0x9a9094, pin: WINDOW_BORDER },
   out: { line: WINDOW_BORDER, rim: 0x6ccf7f, face: WINDOW_PAPER, tick: 0x9a9094, head: 0x1f8a3c, tail: 0x9a9094, pin: WINDOW_BORDER },
+  hunter: { line: WINDOW_BORDER, rim: 0xe86a5c, face: WINDOW_PAPER, tick: 0x9a9094, head: 0xb0201c, tail: 0x9a9094, pin: WINDOW_BORDER },
 };
+/** The gap between the dial and the plate of what it is after, on the dial's left. */
+const COMPASS_PICTURE_GAP = 1;
+/**
+ * From the plate's edge to the picture on it: a pixel of ink as the clock's
+ * window has, and a pixel of paper, because most of the icons are drawn to
+ * their own edge and a parcel's dark lid against the line read as a thick one.
+ */
+const COMPASS_PLATE_INSET = 2;
 const COMPASS_FLASH_RIM = 0xfff6c8;
 
 /**
@@ -155,6 +166,8 @@ export class RaidHud {
   private readonly friendText: Phaser.GameObjects.Text;
   private readonly raceText: Phaser.GameObjects.Text;
   private readonly standsText: Phaser.GameObjects.Text;
+  /** What the compass is after, beside the dial; made the first time there is one to draw. */
+  private compassPicture: Phaser.GameObjects.Image | undefined;
 
   private readonly scene: Phaser.Scene;
 
@@ -279,6 +292,7 @@ export class RaidHud {
 
     // The compass stands under the clock, its right edge on the clock's: the
     // corner is the time and the way, read together.
+    this.compassPicture?.setVisible(false);
     if (state.compass) {
       this.placeCompass(state.compass, clock);
     }
@@ -293,6 +307,7 @@ export class RaidHud {
   public standAside(): void {
     this.frames.clear();
     this.covered = [];
+    this.compassPicture?.setVisible(false);
     for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText]) {
       text.setVisible(false);
     }
@@ -306,6 +321,7 @@ export class RaidHud {
     this.friendText.destroy();
     this.raceText.destroy();
     this.standsText.destroy();
+    this.compassPicture?.destroy();
   }
 
   /**
@@ -414,6 +430,9 @@ export class RaidHud {
     if (this.under.some((box) => overlaps(rect, box))) {
       return;
     }
+    if (compass.picture) {
+      this.placeCompassPicture(compass.picture, rect);
+    }
     this.covered.push(rect);
     const alpha = this.behind.some((thing) => overlaps(rect, thing)) ? SEEN_THROUGH_ALPHA : 1;
     const inks = COMPASS_INKS[compass.mode];
@@ -423,5 +442,46 @@ export class RaidHud {
       this.frames.fillStyle(ink, pixel.ink === 'head' || pixel.ink === 'pin' ? 1 : alpha);
       this.frames.fillRect(rect.x + pixel.x, rect.y + pixel.y, 1, 1);
     }
+  }
+
+  /**
+   * What the compass is after, on the dial's left: the same picture the thing
+   * has on Oak's wireless (`ui/OakWireless.ts`), so a needle is never to
+   * nobody knows what. It stands on a plate of its own, as the clock does: a
+   * red bicycle drawn straight onto a red roof was no picture at all. The
+   * plate is seen through over a figure, and the picture stays solid, as the
+   * needle does.
+   */
+  private placeCompassPicture(picture: CompassPicture, dial: Rect): void {
+    const side = ICON_SIZE + COMPASS_PLATE_INSET * 2;
+    // Its middle on the dial's, to the nearest whole pixel: a square beside a circle is read by its middle.
+    const plate = { x: dial.x - COMPASS_PICTURE_GAP - side, y: dial.y - Math.floor((side - dial.height) / 2), width: side, height: side };
+    this.covered.push(plate);
+    const seenThrough = this.behind.some((thing) => overlaps(plate, thing));
+    const alpha = seenThrough ? SEEN_THROUGH_ALPHA : 1;
+    drawPixelWindow(this.frames, plate, { fill: WINDOW_PAPER, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: alpha });
+    const rect = { x: plate.x + COMPASS_PLATE_INSET, y: plate.y + COMPASS_PLATE_INSET, width: ICON_SIZE, height: ICON_SIZE };
+    if ('pin' in picture) {
+      const inset = Math.floor((ICON_SIZE - WIRELESS_PIN_SIZE) / 2);
+      paintWirelessPin(
+        (x, y, colour, width = 1, height = 1) => {
+          this.frames.fillStyle(colour, 1);
+          this.frames.fillRect(x, y, width, height);
+        },
+        picture.pin,
+        rect.x + inset,
+        rect.y + inset,
+      );
+      return;
+    }
+    this.compassPicture ??= this.scene.add.image(0, 0, iconTextureKey('poke-ball')).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+    if ('face' in picture) {
+      // The sixteen rows of a figure that are its face, as the wireless cuts them.
+      const top = Math.max(0, Math.min(16, picture.face.headY - 1));
+      this.compassPicture.setTexture(picture.face.key, picture.face.frame).setCrop(0, top, ICON_SIZE, ICON_SIZE).setPosition(rect.x, rect.y - top);
+    } else {
+      this.compassPicture.setTexture(iconTextureKey(picture.icon)).setCrop().setPosition(rect.x, rect.y);
+    }
+    this.compassPicture.setVisible(true);
   }
 }

@@ -84,6 +84,9 @@ Nothing on the screen tells you what to do. There's the clock, and under it a li
 points at the job (or, with no job on, whatever's worth having); green, it points the way out. When it
 changes its mind the needle spins right round, so you'll notice even with your eyes on the road. It goes
 green when the job's done, when somebody's after you, and with thirty seconds left, whatever you think.
+A little picture beside it shows what it's after. Want it after something else? Ask Oak (O), tune his
+wireless to the thing, and put the set away: the compass follows that instead. Ask after a hunter and
+it goes red, which is your cue to walk the other way.
 
 Want the whole lot at once? There's a big brass telescope on the rail to the left and another to the right.
 Put your eye to one and you get all of Greystone Vale on one screen, cloud, way-in lights and whatever that is
@@ -411,7 +414,7 @@ sightseeing.
 | <kbd>B</kbd> | Open the pack | Your things: everything in storage, the next raid's pack, and a disc or stone to use |
 | <kbd>P</kbd> | Open the party | Your team: pick who goes on the next raid from everyone in your chest |
 | <kbd>X</kbd> | Nothing: the Pokédex stays at home | The Pokédex: all 151, and a page for every one you've met |
-| <kbd>O</kbd> | Professor Oak's wireless: a dial with a pin for the job, the way home, the gym and whoever's hunting you. Left and right tune between them, and Oak says a line about each (with a radio mast, you see the hunter's team too) | Every favour you have been asked, on one screen |
+| <kbd>O</kbd> | Professor Oak's wireless: a dial with a pin for the job, the way home, the gym and whoever's hunting you. Left and right tune between them, and Oak says a line about each (with a radio mast, you see the hunter's team too). Put it away on a thing and the compass follows it | Every favour you have been asked, on one screen |
 | <kbd>L</kbd> (hold) | Look: every caption on screen speaks | Look |
 | <kbd>T</kbd> | Raiding with a friend: pick a quick phrase to say | Pick a quick phrase to say |
 | <kbd>M</kbd> | The map, close round you: everywhere you've stood is in colour, the rest is fog. <kbd>Z</kbd> for the whole vale, the arrows to look about. The raid clock keeps ticking while you look | The whole vale, to plan the next raid on |

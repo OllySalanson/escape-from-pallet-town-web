@@ -3,6 +3,7 @@ import type Phaser from 'phaser';
 import { RaidHud, SEEN_THROUGH_ALPHA, type RaidHudState } from './RaidHud';
 import { overlaps, type Rect } from './labelPlacement';
 import { COMPASS_SIZE } from '../world/raidCompass';
+import { iconTextureKey } from './icons';
 
 /**
  * A scene with just enough of Phaser for the HUD: graphics that record the
@@ -63,16 +64,21 @@ function stubScene(width: number) {
     };
     return text;
   };
-  const images: { visible: boolean; texture: string }[] = [];
+  const images: { visible: boolean; texture: string; x: number; y: number }[] = [];
   const makeImage = () => {
-    const record = { visible: true, texture: '' };
+    const record = { visible: true, texture: '', x: 0, y: 0 };
     images.push(record);
     const image = {
       setOrigin: vi.fn(() => image),
       setScrollFactor: vi.fn(() => image),
       setDepth: vi.fn(() => image),
       setDisplaySize: vi.fn(() => image),
-      setPosition: vi.fn(() => image),
+      setCrop: vi.fn(() => image),
+      setPosition: vi.fn((x: number, y: number) => {
+        record.x = x;
+        record.y = y;
+        return image;
+      }),
       setTexture: vi.fn((key: string) => {
         record.texture = key;
         return image;
@@ -287,6 +293,78 @@ describe('RaidHud compass', () => {
     hud.render({ ...STATE, behind: [{ ...compass }] }, 0);
     const alphas = new Set(fills.filter((fill) => overlaps(fill, compass)).map((fill) => fill.alpha));
     expect(alphas).toEqual(new Set([SEEN_THROUGH_ALPHA, 1]));
+  });
+});
+
+describe("what the compass is after, beside the dial", () => {
+  const dialOf = (hud: RaidHud) => hud.occupied[hud.occupied.length - 1];
+  const pictureOf = (hud: RaidHud) => hud.occupied[hud.occupied.length - 2];
+
+  it('draws the thing on the left of the dial, under the clock, and keeps captions out from under it', () => {
+    const { scene, fills, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, compass: { mode: 'job', point: 2, picture: { icon: 'contract-recover' } } }, 0);
+    const dial = dialOf(hud);
+    const picture = pictureOf(hud);
+
+    // On a plate of its own, as the clock stands on one: a pixel of line and a pixel of paper round the picture.
+    expect(images).toEqual([expect.objectContaining({ visible: true, texture: iconTextureKey('contract-recover'), x: picture.x + 2, y: picture.y + 2 })]);
+    expect(picture.width).toBe(20);
+    expect(fills.some((fill) => fill.x === picture.x + 1 && fill.y === picture.y + 1 && fill.width === picture.width - 2 && fill.height === picture.height - 2)).toBe(true);
+    expect(picture.x + picture.width).toBeLessThan(dial.x);
+    // Its middle on the dial's, to the nearest whole pixel.
+    expect(Math.abs(picture.y + picture.height / 2 - (dial.y + dial.height / 2))).toBeLessThanOrEqual(0.5);
+    expect(overlaps(picture, dial)).toBe(false);
+    expect(overlaps(picture, hud.occupied[0])).toBe(false);
+  });
+
+  it("cuts somebody's face from their figure, as Oak's wireless does", () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, compass: { mode: 'hunter', point: 2, picture: { face: { key: 'agatha', frame: 0, headY: 5 } } } }, 0);
+    // The face starts four rows down the figure, so the figure is drawn that much higher.
+    expect(images).toEqual([expect.objectContaining({ visible: true, texture: 'agatha', y: pictureOf(hud).y + 2 - 4 })]);
+  });
+
+  it("is the pin's own shape for somebody not yet met, drawn a pixel at a time", () => {
+    const { scene, fills, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, compass: { mode: 'hunter', point: 2, picture: { pin: 'red' } } }, 0);
+    const picture = pictureOf(hud);
+    expect(images).toEqual([]);
+    expect(fills.filter((fill) => overlaps(fill, picture)).length).toBeGreaterThan(8);
+  });
+
+  it('goes with the dial: no picture with nothing to point at, under a box, or once the compass has none', () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    const withPicture = { ...STATE, compass: { mode: 'out' as const, point: 2, picture: { icon: 'extraction-open' } } };
+    hud.render(withPicture, 0);
+    expect(images[0].visible).toBe(true);
+    hud.render({ ...STATE, compass: null }, 0);
+    expect(images[0].visible).toBe(false);
+    hud.render(withPicture, 0);
+    hud.render(withPicture, 0, { x: 0, y: 0, width: 320, height: 80 });
+    expect(images[0].visible).toBe(false);
+    hud.render(withPicture, 0);
+    hud.render(STATE, 0);
+    expect(images[0].visible).toBe(false);
+    hud.render(withPicture, 0);
+    hud.standAside();
+    expect(images[0].visible).toBe(false);
+  });
+
+  it('is red to a hunter, and neither the gold of the job nor the green of the way out', () => {
+    const colours = (mode: 'job' | 'out' | 'hunter') => {
+      const { scene, fills } = stubScene(320);
+      const hud = new RaidHud(scene);
+      hud.render({ ...STATE, compass: { mode, point: 2 } }, 0);
+      const dial = dialOf(hud);
+      return new Set(fills.filter((fill) => overlaps(fill, dial)).map((fill) => fill.colour));
+    };
+    const hunter = colours('hunter');
+    expect([...hunter].filter((colour) => !colours('job').has(colour)).length).toBeGreaterThan(0);
+    expect([...hunter].filter((colour) => !colours('out').has(colour)).length).toBeGreaterThan(0);
   });
 });
 

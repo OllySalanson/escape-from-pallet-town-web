@@ -218,6 +218,41 @@ export function wirelessOpensOn(things: readonly WirelessThing[], context: Pick<
   return (context.compassOut ? things.find((thing) => thing.id === 'home') : undefined)?.id ?? things[0].id;
 }
 
+/** What the compass goes after left to itself, as the key it is on the set (`WorldScene.raidWay`). */
+export type CompassErrand = 'catch' | 'job' | 'gym' | 'prize' | 'home';
+
+/**
+ * A raid's record of its calls to Oak with the compass sent after `follows`,
+ * a thing by its key on the set - or, with none, given back to the raid's own
+ * errand.
+ */
+export function oakFollowing(oak: NonNullable<ActiveRunSession['oak']>, follows?: string): NonNullable<ActiveRunSession['oak']> {
+  return { calls: oak.calls, ...(oak.asked === undefined ? {} : { asked: oak.asked }), ...(follows === undefined ? {} : { follows }) };
+}
+
+/**
+ * What the compass under the clock is after, as a thing of the set: whatever
+ * the player last tuned Oak to, for as long as it is out here and has a place
+ * to point at - "where is it?" stops being a sentence and is a needle to
+ * follow at a run. Otherwise what the raid itself is going for (`errand`).
+ *
+ * `held` is the compass kept to its own errand whatever was asked: the last
+ * thirty seconds, when it is for the way out and nothing else, and a new
+ * save's first catch.
+ */
+export function compassThing(
+  things: readonly WirelessThing[],
+  errand: CompassErrand | undefined,
+  follows: string | undefined,
+  held = false,
+): { readonly thing: WirelessThing | undefined; readonly asked: boolean } {
+  const asked = held || follows === undefined ? undefined : things.find((thing) => thing.id === follows && thing.at !== undefined);
+  if (asked) {
+    return { thing: asked, asked: true };
+  }
+  return { thing: errand === undefined ? undefined : things.find((thing) => thing.id === errand), asked: false };
+}
+
 /** Which way a tile is, and how far: what the pin and the window's top line show. */
 function placed(context: WirelessContext, at: GridPosition): Pick<WirelessThing, 'at' | 'bearing' | 'steps'> {
   const heading = context.towards?.(at) ?? at;

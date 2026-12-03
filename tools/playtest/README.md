@@ -194,8 +194,14 @@ the raid it brings the set up, tunes to every key with the arrows and photograph
 each, and fails unless the arrows reach every key and wrap round, the raid clock
 stood still while it was up, a click on a key and on a pin tunes to it, a click off
 the set puts it away, it comes back up on what was asked last and O puts it away.
-Everything Oak said is written to `said.json`. `--live` is the same on a plain URL
-at real speed (`docs/screens/oak-wireless/`).
+Everything Oak said is written to `said.json`. After each call it sends the compass
+under the clock after a thing (`--follow=home,job,favour:oaks-parcel`; the way home
+unless told): it tunes the set to it and puts the set away, and fails unless the
+compass is then after that thing (`describe().raid.way.thing` and `.asked`), green
+to a way home, with its picture beside the dial, and back on the raid's own errand
+once the set is left on YOU; on a new save's first raid it fails a compass that left
+the catch. `--live` is the same on a plain URL at real speed
+(`docs/screens/oak-wireless/`, `docs/screens/oak-compass/`).
 
 `standRaid.mjs <test-mode build url> <storage.json> [--insertion=<id>] [--to=x,y] [--hour=H] [--level=N] [--team=..] [--pack=..]`
 is the same for any square of the vale: it deploys at the landing asked for

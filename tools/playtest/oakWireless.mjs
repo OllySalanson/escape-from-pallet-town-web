@@ -13,6 +13,12 @@
 // before, `--mast` for a base with Brock's radio mast), and stops once every key
 // is photographed: put away, the set would hand the player to the hunter.
 //
+// After each call it sends the compass under the clock after a thing: tunes the
+// set to it and puts the set away, and fails a compass that is not then after
+// that thing with its picture beside the dial, or one that does not go back to
+// the raid's own errand once the set is left on YOU. `--follow=home,job` names
+// the things (the way home, unless told); one not on the set is passed over.
+//
 // `--live` plays it on a plain URL at real speed, with nothing stepped: the
 // one pass a change is owed before it is called done.
 //
@@ -82,6 +88,8 @@ try {
   }
   const set = () => page.evaluate(`${world}.describeForTest().wireless`);
   const clock = () => page.evaluate(`${world}.runSession.manager.remainingMs()`);
+  /** What the compass under the clock is after: the thing, whether it was asked for, and whether it is a way out. */
+  const way = () => page.evaluate(`(() => { const w = ${world}.describeForTest().raid?.way; return w && w.toward ? { thing: w.thing, asked: w.asked, out: w.out, toward: w.toward } : null; })()`);
   // Whatever the raid opens on is read through first.
   for (let i = 0; i < 20 && (await page.evaluate(`${world}.dialogBox.visible`)); i += 1) {
     await page.evaluate(`${world}.dialogBox.skip()`);
@@ -207,7 +215,47 @@ try {
     await wait(300);
     if (await set()) faults.push(`t${at}: O did not put the set away`);
     await page.screenshot(`${out}/t${at}-away.png`);
-    log.calls.push({ at, opened: opened.tuned, keys: opened.things, said });
+    // The compass follows what the set was tuned to and put away on.
+    const follows = [];
+    for (const id of [...option('follow', 'home').split(','), 'you']) {
+      if (!opened.things.includes(id)) continue;
+      const before = await way();
+      await callOak();
+      await until(`${world}.describeForTest().wireless !== null`, "Oak's wireless, to send the compass");
+      for (let turn = 0; turn < opened.things.length && (await set())?.tuned !== id; turn += 1) {
+        await tuneOn();
+        await wait(200);
+      }
+      if ((await set())?.tuned !== id) {
+        faults.push(`t${at}: the set could not be tuned to ${id}`);
+        await callOak();
+        continue;
+      }
+      await callOak();
+      // Part-way round the needle's spin, then at rest.
+      await wait(200);
+      await page.screenshot(`${out}/t${at}-follow-${id.replace(/[^a-z0-9]+/gi, '-')}-turning.png`);
+      await wait(600);
+      const after = await way();
+      const picture = await page.evaluate(`(() => { const p = ${world}.raidHud?.compassPicture; return p ? { visible: p.visible, texture: p.texture.key } : null; })()`);
+      // What working the way out again costs while a thing is followed, in milliseconds: it is asked every step.
+      const costMs = await page.evaluate(`(() => { const w = ${world}; const t = performance.now(); for (let i = 0; i < 20; i += 1) { w.wayCacheKey = ''; w.raidWay(); } return Math.round(((performance.now() - t) / 20) * 100) / 100; })()`);
+      follows.push({ id, before, after, picture, costMs });
+      await page.screenshot(`${out}/t${at}-follow-${id.replace(/[^a-z0-9]+/gi, '-')}.png`);
+      if (id === 'you') {
+        if (after?.asked) faults.push(`t${at}: left on YOU, the compass is still after ${after.thing}`);
+      } else if (before?.thing === 'catch') {
+        // A new save's first catch keeps the compass, whatever is asked.
+        if (after?.asked || after?.thing !== 'catch') faults.push(`t${at}: asked for ${id} before the first catch, the compass left the catch for ${after?.thing}`);
+      } else if (after && (!after.asked || after.thing !== id)) {
+        faults.push(`t${at}: tuned to ${id} and put away, the compass is after ${after.thing}${after.asked ? '' : ' (not asked)'}`);
+      } else if (after && id === 'home' && !after.out) {
+        faults.push(`t${at}: the compass is after the way home and is not green`);
+      } else if (after && !picture?.visible && !(await page.evaluate(`${world}.raidWay().asked?.unmet === true`))) {
+        faults.push(`t${at}: the compass is after ${id} with no picture of it beside the dial`);
+      }
+    }
+    log.calls.push({ at, opened: opened.tuned, keys: opened.things, said, follows });
   }
   writeFileSync(`${out}/said.json`, JSON.stringify({ ...log, faults }, null, 2));
   console.log(JSON.stringify({ ...log, faults }, null, 2));
