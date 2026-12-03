@@ -4842,7 +4842,11 @@ export class BaseScene extends Phaser.Scene {
       )
     ) {
       // The first jump asks, once, with a picture of what is going over and
-      // what stays home (`firstJumpPlates`): no card, but never one press into the vale.
+      // what stays home (`firstJumpPlates`): no card, but never one press into
+      // the vale - and the cursor opens on NOT YET, so OK tapped on through
+      // Oak's lines answers it with a stay rather than a jump (first-hour
+      // playtest, 3 Dec 2026: a phone tapped straight into the first raid), as
+      // the rim's card opens on LAND for every raid after.
       this.firstJumpAsking = true;
       const kitPicture = this.firstJumpPicture(kit);
       this.askInBox(
@@ -4853,7 +4857,7 @@ export class BaseScene extends Phaser.Scene {
             this.openHallPanel('rim', true);
           }
         },
-        { options: FIRST_JUMP_ANSWERS, picture: kitPicture },
+        { options: FIRST_JUMP_ANSWERS, picture: kitPicture, startOnNotNow: true },
       );
       return;
     }
