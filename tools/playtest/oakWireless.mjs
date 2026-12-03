@@ -240,7 +240,17 @@ try {
       const picture = await page.evaluate(`(() => { const p = ${world}.raidHud?.compassPicture; return p ? { visible: p.visible, texture: p.texture.key } : null; })()`);
       // What working the way out again costs while a thing is followed, in milliseconds: it is asked every step.
       const costMs = await page.evaluate(`(() => { const w = ${world}; const t = performance.now(); for (let i = 0; i < 20; i += 1) { w.wayCacheKey = ''; w.raidWay(); } return Math.round(((performance.now() - t) / 20) * 100) / 100; })()`);
-      follows.push({ id, before, after, picture, costMs });
+      // Looked at again and put away untouched, the compass keeps what it was sent after.
+      await callOak();
+      await until(`${world}.describeForTest().wireless !== null`, "Oak's wireless, only to look");
+      await wait(300);
+      await callOak();
+      await wait(300);
+      const looked = await way();
+      if (looked?.thing !== after?.thing || looked?.asked !== after?.asked) {
+        faults.push(`t${at}: the set was only looked at, and the compass went from ${after?.thing} to ${looked?.thing}`);
+      }
+      follows.push({ id, before, after, looked, picture, costMs });
       await page.screenshot(`${out}/t${at}-follow-${id.replace(/[^a-z0-9]+/gi, '-')}.png`);
       if (id === 'you') {
         if (after?.asked) faults.push(`t${at}: left on YOU, the compass is still after ${after.thing}`);

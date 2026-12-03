@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RunManager } from '../run';
 import { Pokemon, BULBASAUR } from '../pokemon';
 import { WorldScene } from './WorldScene';
+import type * as OakWirelessModule from '../objectives/oakWireless';
 
 vi.mock('phaser', () => ({
   default: {
@@ -9,6 +10,24 @@ vi.mock('phaser', () => ({
     GameObjects: { Container: class {} },
     Input: { Keyboard: { JustDown: () => false } },
   },
+}));
+
+// The set itself is not under test here: a stand-in that opens on the key it is told to.
+vi.mock('../ui/OakWireless', () => ({
+  OakWireless: class {
+    private readonly options: { readonly things: readonly { readonly id: string }[]; readonly opensOn: string };
+    constructor(_scene: unknown, options: { readonly things: readonly { readonly id: string }[]; readonly opensOn: string }) {
+      this.options = options;
+    }
+    current(): { readonly id: string } | undefined {
+      return this.options.things.find((thing) => thing.id === this.options.opensOn);
+    }
+    destroy(): void {}
+  },
+}));
+vi.mock('../objectives/oakWireless', async (original) => ({
+  ...(await original<typeof OakWirelessModule>()),
+  buildWireless: () => ON_THE_SET,
 }));
 
 interface Driven {
@@ -19,6 +38,7 @@ interface Driven {
     readonly mark: { readonly tile: { x: number; y: number }; readonly out: boolean } | null;
   };
   putWirelessAway(): void;
+  callOak(): void;
   runSession: { oak?: { calls: number; asked?: string; follows?: string } };
   wireless: unknown;
   wirelessTuned: boolean;
@@ -135,6 +155,21 @@ describe("putting Oak's wireless away", () => {
   it('changes nothing when the set was only looked at', () => {
     expect(leftOn(PARCEL, false).runSession.oak?.follows).toBeUndefined();
     expect(leftOn(PARCEL, false, 'home').runSession.oak?.follows).toBe('home');
+  });
+
+  it('keeps what the compass was sent after when Oak is called again and nothing is tuned', () => {
+    // Calling him wrote the raid's record afresh and dropped it: a second look gave the compass back to the job.
+    const scene = following(PARCEL.id);
+    Object.assign(scene as object, {
+      dialogBox: { visible: false },
+      wirelessContext: () => ({ compassOut: false, mast: false }),
+      showIdlePose: () => undefined,
+      walkingTexture: () => 'player',
+    });
+    scene.callOak();
+    expect(scene.runSession.oak).toEqual({ calls: 2, asked: PARCEL.id, follows: PARCEL.id });
+    scene.putWirelessAway();
+    expect(scene.raidWay().asked).toBe(PARCEL);
   });
 
   it("gives the compass back to the raid's own errand when it is left on YOU, who is nowhere to point at", () => {

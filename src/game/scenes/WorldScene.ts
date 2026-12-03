@@ -8957,7 +8957,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       onAsk: (thing) => this.askedOak(thing),
     });
     this.wirelessTuned = false;
-    session.oak = { calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
+    // What the compass was sent after is kept: a set looked at again changes nothing.
+    session.oak = { ...session.oak, calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
   }
 
   /** A key, a pin or an arrow tuned the set to another thing: a click, and a hunter close by is heard. */
