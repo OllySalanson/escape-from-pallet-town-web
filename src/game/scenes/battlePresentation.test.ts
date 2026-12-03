@@ -300,8 +300,12 @@ describe('battle presentation', () => {
     expect(Math.max(...messages.map((message) => message.length))).toBeLessThanOrEqual(68);
   });
 
-  it('teaches HEAL only to a Pokemon that is hurt, standing and carrying medicine', () => {
+  it('teaches HEAL only to a Pokemon that is at half its HP or under, standing and carrying medicine', () => {
     const hurt = { currentHp: 8, maxHp: 19, fightGoesOn: true, medicine: 'Super Potion' };
+    // A scratch is no time to drink a Potion: 15 of 18 was told to, and forgot by the time it mattered.
+    expect(itemLessonMessage({ ...hurt, currentHp: 15, maxHp: 18 })).toBeNull();
+    expect(itemLessonMessage({ ...hurt, currentHp: 10, maxHp: 19 })).toBeNull();
+    expect(itemLessonMessage({ ...hurt, currentHp: 9, maxHp: 18 })).not.toBeNull();
     expect(itemLessonMessage(hurt)).toBe('OAK: Hurt? HEAL gives it a SUPER POTION!');
     expect(itemLessonMessage({ ...hurt, medicine: 'Oran Berry' })).toBe('OAK: Hurt? HEAL gives it an ORAN BERRY!');
     expect(itemLessonMessage({ ...hurt, currentHp: 19 })).toBeNull();
