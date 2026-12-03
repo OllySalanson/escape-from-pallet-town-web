@@ -1,27 +1,23 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { baseGame } from './baseGames.testkit';
 import {
-  BARE_BOARD_LINE,
-  RUMOURS_PINNED_LINE,
-  bankedJobsLine,
   SCRAP_HEIGHT,
   SCRAP_WIDTH,
-  boardLines,
   boardNote,
   boardNotices,
   boardPoster,
-  boardReading,
+  oakBeforeHisBoard,
   oakExplainsStakes,
   scrapSeats,
   slipSeats,
 } from './labBoard';
+import { BARE_CORK_LINE, corkBoard, corkBoardMarkup } from './corkBoard';
 import { BOARD_TILES, OAK_BOARD, OAK_CHART_TABLE, OAK_WALL_MAP, buildRoom, roomNamed } from './rooms';
 import { RUMOURS } from '../world/rumours';
 import { RUMOUR_BOUGHT_LINE } from '../minigames/tickets';
 import { SECRETS, rewardKey } from '../world/secrets';
 import { buildContractBoard } from '../hub/contractBoard';
-import { RAID_CONTRACTS } from '../objectives/contracts';
-import { getErrand, withErrandAsked } from '../hub/errands';
+import { withErrandAsked } from '../hub/errands';
 import { FIRST_WORDS } from '../hub/firstWords';
 import { boardContracts } from '../objectives/standingBoard';
 import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
@@ -34,7 +30,7 @@ const BEEN_OUT = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, 
  * No survey job is dealt until somebody has said what a survey stake is: the
  * captain was asked to "read all 3 survey stakes" from his second raid and only
  * heard what one was on his fifth (25 Nov 2026). The stakes are Oak's, so Oak
- * says it, as his board is read, the first time it would pin one up.
+ * says it, as his board is walked up to, the first time it would pin one up.
  */
 describe('Oak on his signposts', () => {
   afterEach(() => retireMapsForTests([]));
@@ -45,7 +41,7 @@ describe('Oak on his signposts', () => {
   const pinsASurvey = (round: number): boolean =>
     boardContracts(atRound(round, ['stakes']).raidProgress).some((contract) => contract.standingTemplate === 'survey');
 
-  it('says what one is the first time his board would pin a survey up, and the board is read with it straight after', () => {
+  it('says what one is the first time his board would pin THREE POSTS up, and the board is looked at with it there', () => {
     retireMapsForTests(RETIRED_MAPS);
     const rounds = Array.from({ length: 16 }, (_, round) => round);
     const survey = rounds.find(pinsASurvey);
@@ -55,78 +51,49 @@ describe('Oak on his signposts', () => {
 
     const untold = atRound(survey!);
     expect(oakExplainsStakes(untold.raidProgress)).toBe(true);
-    // Held back until he has said it.
-    expect(boardLines(untold).join(' ')).not.toContain('THREE POSTS');
-    const reading = boardReading(untold);
-    const words = FIRST_WORDS.stakes.lines.map((line) => `OAK: "${line}"`);
-    expect(reading.explainsStakes).toBe(true);
-    expect(reading.lines.slice(0, words.length)).toEqual(words);
-    expect(reading.lines.slice(words.length)).toEqual(boardLines(atRound(survey!, ['stakes'])));
-    expect(reading.lines.slice(words.length).join(' ')).toContain('THREE POSTS');
+    // Held back on the wall until he has said it.
+    expect(boardNotices(untold).map((notice) => notice.line)).not.toContain('THREE POSTS');
+    expect(oakBeforeHisBoard(untold)).toEqual(FIRST_WORDS.stakes.lines.map((line) => `OAK: "${line}"`));
+    // Looked at close straight after, the job is on it.
+    expect(corkBoard(untold).slips.map((slip) => slip.name)).toContain('THREE POSTS');
+    expect(corkBoard(untold)).toEqual(corkBoard(atRound(survey!, ['stakes'])));
 
-    // Once: told, his board is read as it is.
+    // Once: told, he says nothing before his board, and the wall has it too.
     const told = atRound(survey!, ['stakes']);
     expect(oakExplainsStakes(told.raidProgress)).toBe(false);
-    expect(boardReading(told)).toEqual({ lines: boardLines(told), explainsStakes: false });
-    // And never with no survey there to read.
+    expect(oakBeforeHisBoard(told)).toEqual([]);
+    expect(boardNotices(told).map((notice) => notice.line)).toContain('THREE POSTS');
+    // And never with no THREE POSTS there to look at.
     expect(oakExplainsStakes(atRound(other!).raidProgress)).toBe(false);
   });
 
   it('says nothing of stakes before the first raid, when nothing is pinned up', () => {
     retireMapsForTests(RETIRED_MAPS);
     expect(oakExplainsStakes(baseGame().raidProgress)).toBe(false);
-    expect(boardReading(baseGame()).explainsStakes).toBe(false);
+    expect(oakBeforeHisBoard(baseGame())).toEqual([]);
   });
 });
 
 describe("Oak's cork board", () => {
-  it('reads a job in two lines: what it is, then its terms and its reward', () => {
-    const game = baseGame({ progress: BEEN_OUT });
-    const [row] = buildContractBoard(game.raidProgress).rows;
-    const lines = boardLines(game);
+  it('pins a notice for every job, by its name, and one for a favour in hand, by its thing', () => {
+    const game = baseGame({ progress: { ...BEEN_OUT, errands: withErrandAsked(undefined, 'brocks-crate') } });
+    const rows = buildContractBoard(game.raidProgress).rows;
+    const notices = boardNotices(game);
 
-    expect(lines).toHaveLength(buildContractBoard(game.raidProgress).rows.length * 2);
-    expect(lines[0]).toContain(row.name.toUpperCase());
-    expect(lines[0]).toContain(row.description);
-    expect(lines[1]).toContain(`Reward: ${row.reward}`);
-    for (const ask of row.asks ? row.asks.split(' · ') : []) {
-      expect(lines[1]).toContain(`${ask}.`);
-    }
+    expect(rows.length).toBeGreaterThan(0);
+    expect(notices.filter((notice) => notice.kind === 'contract').map((notice) => notice.line)).toEqual(
+      rows.map((row) => row.name.toUpperCase()),
+    );
+    expect(notices.filter((notice) => notice.kind === 'errand').map((notice) => notice.line)).toEqual(["BROCK'S CRATE"]);
+    // The wall and the board up close hold the same things, in the same order.
+    expect(corkBoard(game).slips.map((slip) => slip.name)).toEqual(
+      notices.filter((notice) => notice.kind !== 'rumour').map((notice) => notice.line),
+    );
   });
 
-  it('says a job dealt after one is banked is a new one, so the same kind of job does not read as the last not counting', () => {
-    const chain = RAID_CONTRACTS.map((contract) => contract.id);
-    const fresh = baseGame({ progress: { ...BEEN_OUT, completedContracts: chain, standingContractsBanked: 0 } });
-    const after = baseGame({ progress: { ...BEEN_OUT, completedContracts: chain, standingContractsBanked: 1 } });
-    expect(buildContractBoard(after.raidProgress).rows.length).toBeGreaterThan(0);
-    expect(boardLines(fresh)).not.toContain(bankedJobsLine(0));
-    expect(boardLines(after)[0]).toBe(bankedJobsLine(1));
-    expect(bankedJobsLine(1)).toBe('1 job done so far. These are new ones, in new places:');
-    expect(bankedJobsLine(3)).toContain('3 jobs');
-  });
-
-  it('pins a favour in hand under the contracts, whose and where in the words Oak reminds a player in, and what it pays', () => {
-    const game = baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } });
-    const favour = boardNotices(game).find((notice) => notice.kind === 'errand');
-
-    expect(favour?.line).toBe("BROCK'S CRATE - last seen in GREYSTONE PEAKS.");
-    expect(favour?.terms).toMatch(/^Reward: /);
-    // How big is the favours list's to show, never a line to read (the captain, 1 Dec 2026).
-    expect(`${favour?.line} ${favour?.terms}`).not.toMatch(/\bsquares?\b/);
-  });
-
-  it('says a favour whose thing is home is to be handed over, not fetched', () => {
-    const game = baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } });
-    game.stash.addItem(getErrand('brocks-crate')!.itemId, 1);
-
-    const favour = boardNotices(game).find((notice) => notice.kind === 'errand');
-    expect(favour?.line).toContain('is home. Take it to Brock.');
-  });
-
-  it('never reads as a blank when nothing is pinned up', () => {
-    const everyContract = baseGame();
-    expect(boardLines(everyContract).length).toBeGreaterThan(0);
-    expect(BARE_BOARD_LINE).toContain('Nothing pinned up');
+  it('says so on its caption when nothing is pinned up', () => {
+    expect(boardNotices(baseGame())).toEqual([]);
+    expect(boardNote(baseGame())).toBe('Nothing pinned up');
   });
 
   it('counts its notices on its caption', () => {
@@ -183,17 +150,15 @@ describe("Oak's cork board", () => {
     expect(RUMOUR_BOUGHT_LINE).toContain('OAK’S LAB');
   });
 
-  it('pins every rumour heard as a scrap of its own, read after the work under a line saying what they are', () => {
+  it('pins every rumour heard as a scrap of its own, after the work, in the words it was heard in', () => {
       const game = baseGame({ progress: { ...BEEN_OUT, rumoursHeard: heard } });
       const rumours = boardNotices(game).filter((notice) => notice.kind === 'rumour');
       expect(rumours).toHaveLength(3);
-      // The board's own heading is dropped: the board says they are rumours once, before them.
+      // The rumour's own heading is dropped: a scrap is headed RUMOUR on the board.
       expect(rumours[0].line).not.toMatch(/^RUMOUR:/);
       expect(rumours[0].line).toContain('THE GREY STONES');
-      const lines = boardLines(game);
-      const at = lines.indexOf(RUMOURS_PINNED_LINE);
-      expect(at).toBe(lines.length - 4);
-      expect(lines.slice(at + 1)).toEqual(rumours.map((notice) => notice.line));
+      expect(boardNotices(game).slice(-3)).toEqual(rumours);
+      expect(corkBoard(game).scraps).toEqual(rumours.map((notice) => notice.line));
       expect(boardNote(game)).toContain('3 rumours');
     });
 
@@ -206,9 +171,11 @@ describe("Oak's cork board", () => {
       expect(rumours).toHaveLength(2);
     });
 
-    it('reads as rumours alone when nothing else is pinned up, never as the bare board', () => {
+    it('is rumours alone when nothing else is pinned up, never the bare board', () => {
       const game = baseGame({ progress: { rumoursHeard: ['angler-red-one'] } });
-      expect(boardLines(game)[0]).toBe(RUMOURS_PINNED_LINE);
+      expect(corkBoard(game).slips).toEqual([]);
+      expect(corkBoard(game).scraps).toHaveLength(1);
+      expect(corkBoardMarkup(corkBoard(game))).not.toContain(BARE_CORK_LINE);
       expect(boardNote(game)).toBe('1 rumour');
     });
 

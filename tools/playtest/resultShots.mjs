@@ -36,7 +36,8 @@ const common = {
   elapsedMs: 240000,
   durationMs: 300000,
   haulTier: 'loaded',
-  contract: { description: 'Bring Oak the parcel from Millbrook', complete: true, reward: 'A Great Ball, and the Quarry opens as a way in.' },
+  // A job banked, as the board pinned it up: its name and its picture, which the screen stamps DONE.
+  contract: { description: 'Find the blue case in Greystone Vale and carry it home', complete: true, reward: 'A Great Ball, and the Quarry opens as a way in.', name: 'THE CASE', icon: 'field-kit' },
   partner: bulbasaur,
   securedEmptyText: 'Nothing was in the secure slot.',
   spent: [item('potion', 'Potion', 1)],
@@ -162,10 +163,26 @@ try {
     console.log(`${name}: ${await page.evaluate(METRICS)}`);
     const back = await page.evaluate(`(() => { const r = document.querySelector('#screens [data-continue]').getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= innerWidth && r.width > 0; })()`);
     if (!back) throw new Error(`resultShots: the way back is off the ${name} screen`);
+    // Nothing shows over a MORE strip: a pane measured while its tiles were still rising drew the strip a few
+    // pixels under where they came to rest, and their tops showed as a line above it.
+    const over = await page.evaluate(`[...document.querySelectorAll('#screens .px-scroll[data-more]')].flatMap((pane) => {
+      const fold = pane.getBoundingClientRect().bottom - (parseFloat(pane.style.getPropertyValue('--more-cover')) || 0);
+      return [...pane.querySelectorAll('.px-row, .result-tile')].filter((row) => !row.hasAttribute('data-folded') && !row.closest('[data-folded]'))
+        .map((row) => row.getBoundingClientRect()).filter((r) => r.height > 0 && r.top < fold - 0.5 && r.bottom > fold + 0.5).map((r) => Math.round(fold - r.top) + 'px');
+    })`);
+    if (!before && over.length > 0) throw new Error(`resultShots: on the ${name} screen an entry shows ${over.join(', ')} over a MORE strip`);
+    // A job banked is stamped DONE, and the stamp is down and whole in its row.
+    if (!before && report.contract?.complete && report.contract.name) {
+      const stamp = await page.evaluate(`(() => { const s = document.querySelector('#screens [data-job-stamp]'); if (!s) return 'no stamp'; const r = s.getBoundingClientRect(); const row = s.closest('.px-row').getBoundingClientRect();
+        return !s.classList.contains('is-struck') || getComputedStyle(s).visibility !== 'visible' ? 'not struck' : r.right > row.right + 0.5 || r.left < row.left ? 'outside its row' : 'ok'; })()`);
+      if (stamp !== 'ok') throw new Error(`resultShots: the ${name} screen's DONE stamp is ${stamp}`);
+    }
     // Each list's first entry whole, clear of its MORE strip: at 800x600 they
     // showed one entry apiece, cut through by MORE (the cynic's row 20).
     const cut = await page.evaluate(`[...document.querySelectorAll('#screens :is(.extraction-ledger, .extraction-gamble) .px-scroll')].flatMap((list) => {
-      const row = list.querySelector('.px-row');
+      // An entry is a row or a tile: a raid that came home with little and an unpaid job leads with its tiles,
+      // and its first row is rightly under the fold (this failed every 800x600 run of the unpaid screen).
+      const row = list.querySelector('.px-row, .result-tile');
       if (!row || list.scrollHeight <= list.clientHeight + 1) return [];
       const strip = list.hasAttribute('data-more') ? parseFloat(getComputedStyle(list, '::after').height) || 0 : 0;
       const by = Math.round(row.getBoundingClientRect().bottom - (list.getBoundingClientRect().bottom - strip));

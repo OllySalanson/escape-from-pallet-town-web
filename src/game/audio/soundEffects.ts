@@ -902,8 +902,19 @@ export const SOUND_EFFECTS = {
   },
   contractBanked: {
     channel: 'fanfare',
-    moment: 'The result screen confirms a banked contract',
-    tones: [sq(659, 0.08, 0.06), sq(784, 0.08, 0.06, 0.09), sq(1047, 0.08, 0.06, 0.18), sq(1319, 0.24, 0.065, 0.27), tri(330, 0.3, 0.05, 0.27)],
+    moment: 'The result screen stamps a banked job DONE',
+    // The stamp comes down first - a low thump with the slap of ink in it -
+    // and the fanfare rises off it, so the two are one sound and the picture
+    // has one moment to keep time with (`ExtractionScene`, the DONE stamp).
+    tones: [
+      sweep(tri(180, 0.1, 0.1), 90),
+      noise(700, 0.05, 0.06),
+      sq(659, 0.08, 0.06, 0.14),
+      sq(784, 0.08, 0.06, 0.23),
+      sq(1047, 0.08, 0.06, 0.32),
+      sq(1319, 0.24, 0.065, 0.41),
+      tri(330, 0.3, 0.05, 0.41),
+    ],
   },
   pokeFlute: {
     channel: 'fanfare',

@@ -199,6 +199,20 @@ has told what his signposts are, without which THREE POSTS is never dealt;
 `--before` photographs an older build and judges nothing
 (`docs/screens/job-names/`).
 
+`corkBoard.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--rail] [--before] [--live] [--raids=N --banked=N --told=stakes --errands=id,.. --heard=id,.. --stash=itemId[:n],..]`
+walks up to Oak's cork board in his lab (or, with `--rail`, to Oak at THE RAID
+ARENA's rail on a save whose lab is still under the cloud) and looks at it:
+`wall.png` from the floor, `said.png` if Oak says anything first, `board.png`
+and one picture a slip as the cursor crosses them, and `said.json`. It fails a
+board read out in the dialogue box, a slip with no map painted, a slip, a name
+or Oak's box cut off or off the grid of game pixels, a job's line of more than
+two rows, a box that changes height as the cursor moves, a slip the arrows
+never reach, a slip cut through by the top of the cork or by its foot, a cork
+that rests anywhere but on a row, and a harbour that does not answer the next
+press once the board is put away. On the grid means within half a device pixel
+of it: a phone's game pixel is a fraction of a CSS pixel. `--before` reads a board that is still read out and counts its
+boxes (`docs/screens/cork-board/`).
+
 `oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--hunter=N] [--face=ride,glitter,guard,gate,box] [--live] [deploy options]`
 plays Oak's wireless (`ui/OakWireless.ts`, O in a raid): at each `--at` second of
 the raid it brings the set up, tunes to every key with the arrows and photographs
@@ -942,7 +956,8 @@ the raid's result screen straight from the title on a report it makes (walked ou
 with a haul, lost, and settled in another window), photographs each and prints the
 glance measure: a raid played to its end only to photograph its last screen is minutes
 of a loaded box. A raid that got out opens on its stage, so its full report is opened
-from there with L, as a player opens it.
+from there with L, as a player opens it. It fails a banked job whose DONE stamp is not
+down and whole in its row, and a list whose first entry - a row or a tile - is under MORE.
 
 `menuShots.mjs <url> <dir> [--window=1920x950] [--raid] [--resize] [--scrollbars]`
 photographs every DOM screen at a real window size and prints, per scrolling

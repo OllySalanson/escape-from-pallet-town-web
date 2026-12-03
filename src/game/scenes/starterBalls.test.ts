@@ -153,16 +153,16 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(ballsLeftFor(null)).toHaveLength(3);
     expect(rivalTakesItLine('squirtle')).toBe('BLUE: "SQUIRTLE beats that. Smell ya later!"');
     // His lab is under the harbour's cloud, so he waits at the rail with the
-    // one, and once a raid has gone down he reads his board out from there.
+    // one, and once a raid has gone down he shows his board from there.
     const waiting = buildRoom(hall, game, new Date(2026, 9, 31));
     expect(waiting.sprites).toHaveLength(1);
     expect(waiting.people).toEqual(rail.people);
     const raided = { ...game, raidProgress: { ...game.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } } };
     const oak = buildRoom(hall, raided, new Date(2026, 9, 31)).things.find((thing) => thing.name === 'PROF. OAK');
     expect(oak?.lines).toEqual([OAK_WAITS_FOR_HIS_LAB]);
-    // Read out as he is spoken to, so it is his board as it stands then, and
-    // the first survey job it pins up comes with his words on the stakes, once
-    // (`BaseScene.readTheBoard`, `labBoard.ts`'s `boardReading`).
+    // Shown as he is spoken to, so it is his board as it stands then, and the
+    // first THREE POSTS it pins up comes with his words on his signposts, once
+    // (`BaseScene.readTheBoard`, `labBoard.ts`'s `oakBeforeHisBoard`).
     expect(oak?.reads).toBe('board');
     // Everybody fainted: Joy, before any errand (fresh-player playtest, 2 Dec 2026).
     for (const stored of raided.stash.listPokemon()) stored.pokemon.currentHp = 0;

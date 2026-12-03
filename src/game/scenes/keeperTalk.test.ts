@@ -18,7 +18,7 @@ import { BaseScene } from './BaseScene';
 import { raidHeartbeat } from '../run/raidInFlight';
 import { roomNamed } from '../base/rooms';
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
-import { BARE_BOARD_LINE, boardLines } from '../base/labBoard';
+import { boardNotices } from '../base/labBoard';
 import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
 import { ALL_SPECIES } from '../pokemon/species';
 import { Bag } from '../items';
@@ -132,7 +132,6 @@ describe('Professor Oak, from the mat', () => {
     expect(first.said).toEqual([KEEPER_GREETINGS.lab]);
     expect(first.asked).toEqual([OAK_POKEDEX_QUESTION]);
     expect(first.opened).toEqual([]);
-    expect(first.said).not.toContain(BARE_BOARD_LINE);
     // Nothing of his is heard once and never again.
     expect(manager.load()!.raidProgress.firstWordsHeard ?? []).toEqual([]);
 
@@ -144,7 +143,7 @@ describe('Professor Oak, from the mat', () => {
 
   /**
    * The critic heard thirteen boxes of job, favours and rumours every time he
-   * spoke to Oak (problem 8): the board is read off the wall, and the next job
+   * spoke to Oak (problem 8): the board is looked at on the wall, and the next job
    * is on the result screen's card (`hub/nextStep.ts`).
    */
   it('says nothing of the board, the next job or who is hurt', () => {
@@ -158,8 +157,10 @@ describe('Professor Oak, from the mat', () => {
       oak.speak('oaks-lab', 'lab');
 
       expect(oak.said).toEqual([KEEPER_GREETINGS.lab]);
-      for (const line of boardLines(game)) {
-        expect(oak.said).not.toContain(line);
+      const pinned = boardNotices(game).map((notice) => notice.line);
+      expect(pinned.length).toBeGreaterThan(0);
+      for (const name of pinned) {
+        expect(oak.said.join(' ')).not.toContain(name);
       }
     } finally {
       retireMapsForTests([]);

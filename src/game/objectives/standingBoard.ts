@@ -118,7 +118,7 @@ const STAKES_EXPLAINED: FirstWordsId = 'stakes';
  * from his second raid and only heard what one was on his fifth, from the Gym
  * Guide outside THE RAID ARENA (25 Nov 2026). Oak says it the first time his
  * board would pin one up (`base/labBoard.ts`, `oakExplainsStakes`), with the
- * job there to read, so whoever reads the board meets them.
+ * job there to look at, so whoever walks up to the board meets them.
  */
 export function surveyStakesExplained(progress: Pick<StandingBoardProgress, 'firstWordsHeard'>): boolean {
   return progress.firstWordsHeard?.includes(STAKES_EXPLAINED) ?? false;

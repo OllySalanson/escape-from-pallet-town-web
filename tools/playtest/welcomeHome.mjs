@@ -147,6 +147,11 @@ try {
     }
     return said;
   };
+  /** The slips on Oak's board up close, by name (`base/corkBoard.ts`), or null while it is not up. */
+  const boardSlips = () => page.evaluate(`(() => { const root = document.querySelector('.cork-menu'); return root ? [...root.querySelectorAll('.cork-slip .cork-name')].map((name) => name.innerText.trim()) : null; })()`);
+  const putBoardAway = async () => {
+    if ((await boardSlips()) !== null) await press('Escape', 400);
+  };
   const inYard = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.room; })()`;
   const inRoom = (id) => `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.room?.id === '${id}'; })()`;
 
@@ -360,23 +365,29 @@ try {
     await typed();
     const first = await boxText();
     if (before || first === OAK_ON_STAKES[0]) {
-      explained = { round, said: await readOn(`${CASES.length + 4}-oaks-board`) };
+      const said = await readOn(`${CASES.length + 4}-oaks-board`);
+      await step(500);
+      explained = { round, said, slips: await boardSlips() };
+      if (explained.slips) await shot(`${CASES.length + 5}-oaks-board-close`);
     } else {
       await readOn();
     }
+    await putBoardAway();
   }
   if (explained === null) {
     check(false, 'no board of the first sixteen rounds, once told, pins a survey');
   } else {
-    const { round, said } = explained;
-    console.log(`Oak's board, round ${round}: ${JSON.stringify(said)}`);
-    promise(said[0] === OAK_ON_STAKES[0] && said[1] === OAK_ON_STAKES[1], 'Oak says what his signposts are, in his own words');
-    promise(said.slice(2).some((line) => /three posts/i.test(line)), 'and THREE POSTS is on the board he reads straight after');
+    const { round, said, slips } = explained;
+    console.log(`Oak's board, round ${round}: ${JSON.stringify(said)} then ${JSON.stringify(slips)}`);
+    promise(said.length === 2 && said[0] === OAK_ON_STAKES[0] && said[1] === OAK_ON_STAKES[1], 'Oak says what his signposts are, in his own words, and nothing more');
+    promise(slips?.includes('THREE POSTS'), 'and THREE POSTS is a slip on the board he shows straight after');
     promise((await saved()).firstWordsHeard?.includes('stakes'), 'the save remembers he has said it');
     await press('Space', 400);
     const twice = await readOn();
-    promise(!twice.includes(OAK_ON_STAKES[0]), `read again, the board alone (${twice[0]})`);
-    promise(twice.some((line) => /three posts/i.test(line)), 'with THREE POSTS still on it');
+    await step(500);
+    promise(twice.length === 0, `looked at again, he says nothing first (${twice[0] ?? 'nothing'})`);
+    promise((await boardSlips())?.includes('THREE POSTS'), 'with THREE POSTS still on it');
+    await putBoardAway();
   }
 } finally {
   await browser.close();

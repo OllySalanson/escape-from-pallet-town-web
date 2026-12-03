@@ -1,29 +1,28 @@
 import { buildContractBoard, type ContractBoardRow } from '../hub/contractBoard';
 import { FIRST_WORDS, namedLines, type FirstWordsId } from '../hub/firstWords';
-import { boardContracts, isStandingBoardOpen, surveyStakesExplained, type StandingBoardProgress } from '../objectives/standingBoard';
-import { errandIt, errandRewardFor, errandThingSaid, errandWhereSaid, errandsInHand, type Errand } from '../hub/errands';
-import type { ItemId } from '../items';
+import { boardContracts, surveyStakesExplained, type StandingBoardProgress } from '../objectives/standingBoard';
+import { errandThing, errandsInHand, type Errand } from '../hub/errands';
 import type { RestoredGame } from '../save/SaveManager';
 import type { Rect } from '../ui/labelPlacement';
 import type { PaintedPicture } from '../world/minimap';
-import { worldMapName } from '../worldMap';
 import { RUMOURS } from '../world/rumours';
 import { secretById, secretSpent } from '../world/secrets';
 
 /**
  * Oak's cork board: the work on offer, pinned to the wall of his lab.
  *
- * It used to be a screen - the playtest's "dark blue spreadsheet", opened from
+ * It was first a screen - the playtest's "dark blue spreadsheet", opened from
  * the door mat without taking a step, of rows that all did nothing when chosen,
- * because a contract is taken by choosing where to drop in. All it ever was is
- * something to read, so it is read: one notice a line in the room's dialogue
- * box, walked up to as the wall map beside it is, or read out by Oak at THE
- * RAID ARENA's rail while his lab is under the cloud (`BaseScene.readTheBoard`).
+ * because a contract is taken by choosing where to drop in. Then it was read
+ * out, a notice a box in the room's dialogue box, which with two jobs, a
+ * favour and a rumour was eight boxes of sentences: the captain's "walls of
+ * text" (3 Dec 2026). Walked up to now, or asked of Oak at THE RAID ARENA's
+ * rail while his lab is under the cloud, it is looked at close: every notice
+ * a slip with a picture on it (`corkBoard.ts`, `BaseScene.readTheBoard`).
  *
- * Nothing is stored. The words come from what the board's rows already were
- * (`hub/contractBoard.ts`), so the board, a door's caption and the rim cannot
- * disagree, and the picture is painted from the same list: one slip a notice,
- * so a player can count what is on it from across the room.
+ * This file is the board on the wall: what is pinned to it, how many, and the
+ * picture of it from across the room - one slip a notice, so a player can
+ * count what is on it before they walk over. Nothing is stored.
  */
 
 /**
@@ -32,21 +31,9 @@ import { secretById, secretSpent } from '../world/secrets';
  */
 export interface BoardNotice {
   readonly kind: 'contract' | 'errand' | 'rumour';
+  /** What it is: a job's name, a favour's thing, a rumour as it was heard. */
   readonly line: string;
-  /**
-   * A job's terms - the way out it must take, what to bring, the hunter, the
-   * reward - read in a box of their own after what the job is, so a box never
-   * breaks inside a name to fit both ("Only CHARCOAL" / "TRACK takes it
-   * home", the harbour critic tour of 26 Nov 2026).
-   */
-  readonly terms?: string;
 }
-
-/** What Oak says before the rumours, so a line about a tarn is not read as a job. */
-export const RUMOURS_PINNED_LINE = 'Rumours you have heard, pinned up in the corner:';
-
-/** What the board says when nothing is pinned to it. */
-export const BARE_BOARD_LINE = 'Nothing pinned up.';
 
 /** The first words that say what a survey stake is (`FIRST_WORDS.stakes`). */
 const STAKES: FirstWordsId = 'stakes';
@@ -75,36 +62,12 @@ export function oakExplainsStakes(progress: StandingBoardProgress): boolean {
 }
 
 function contractNotice(row: ContractBoardRow): BoardNotice {
-  // Each thing a job asks is a sentence of its own, so a box breaks between them.
-  const asks = row.asks ? `${row.asks.split(' · ').join('. ')}. ` : '';
-  // Where it is, unless its own sentence has said: choosing a contract is
-  // choosing where to drop in, and the board may hold one for every map.
-  const map = worldMapName(row.mapId);
-  const where = row.description.includes(map) ? '' : ` On ${map}.`;
-  return {
-    kind: 'contract',
-    line: `${row.name.toUpperCase()}: ${row.description}.${where}`,
-    terms: `${asks}Reward: ${row.reward}`,
-  };
+  return { kind: 'contract', line: row.name.toUpperCase() };
 }
 
-/**
- * A favour on the board, in the words Oak reminds a player of it in
- * (`oakRemindsOf`), its reward a box of its own as a job's terms are. What it
- * takes of the pack is the favours list's to show, never a line to read.
- */
-function errandNotice(errand: Errand, home: boolean, holds: (itemId: ItemId) => boolean): BoardNotice {
-  const thing = errandThingSaid(errand, errand.giver === 'lab');
-  const said = thing.charAt(0).toUpperCase() + thing.slice(1);
-  const it = errandIt(errand);
-  if (home) {
-    return { kind: 'errand', line: `${said} ${it === 'them' ? 'are' : 'is'} home. Take ${it} to ${errand.name}.` };
-  }
-  return {
-    kind: 'errand',
-    line: `${said} - last seen ${errandWhereSaid(errand)}.`,
-    terms: `Reward: ${errandRewardFor(errand, holds).summary}.`,
-  };
+/** A favour in hand, pinned up beside the jobs: its thing. */
+function errandNotice(errand: Errand): BoardNotice {
+  return { kind: 'errand', line: errandThing(errand).toUpperCase() };
 }
 
 /**
@@ -127,53 +90,19 @@ export function rumourNotices(raidProgress: RestoredGame['raidProgress']): reado
 export function boardNotices(game: Pick<RestoredGame, 'raidProgress' | 'stash'>): readonly BoardNotice[] {
   return [
     ...buildContractBoard(game.raidProgress).rows.map(contractNotice),
-    ...errandsInHand(game.raidProgress).map((errand) =>
-      errandNotice(errand, game.stash.itemCount(errand.itemId) > 0, (itemId) => game.stash.itemCount(itemId) > 0),
-    ),
+    ...errandsInHand(game.raidProgress).map(errandNotice),
     ...rumourNotices(game.raidProgress),
   ];
 }
 
 /**
- * Said before the jobs once one has been banked. The standing board deals the
- * same kinds of job again with their stops in new places, so the next LINE
- * SURVEY read word for word like the one just banked, and both new players took
- * it for their first not having counted (AI playtest, 20 Nov 2026).
+ * What Oak says before his board is looked at: his words on his signposts, the
+ * first time the board would pin THREE POSTS up (`oakExplainsStakes`), and
+ * nothing any other time. The caller records them as heard
+ * (`SaveManager.hearFirstWords`), and the board then has the job on it.
  */
-export function bankedJobsLine(banked: number): string {
-  return `${banked} ${banked === 1 ? 'job' : 'jobs'} done so far. These are new ones, in new places:`;
-}
-
-/** What is read off the board, a line a notice, the rumours after a line saying they are rumours. */
-export function boardLines(game: Pick<RestoredGame, 'raidProgress' | 'stash'>): readonly string[] {
-  const notices = boardNotices(game);
-  if (notices.length === 0) {
-    return [BARE_BOARD_LINE];
-  }
-  const jobs = notices.filter((notice) => notice.kind === 'contract').length;
-  const banked = game.raidProgress.standingContractsBanked;
-  const lead = jobs > 0 && banked > 0 && isStandingBoardOpen(game.raidProgress.completedContracts) ? [bankedJobsLine(banked)] : [];
-  const work = notices.filter((notice) => notice.kind !== 'rumour').flatMap((notice) => (notice.terms ? [notice.line, notice.terms] : [notice.line]));
-  const rumours = notices.filter((notice) => notice.kind === 'rumour').map((notice) => notice.line);
-  return [...lead, ...work, ...(rumours.length === 0 ? [] : [RUMOURS_PINNED_LINE, ...rumours])];
-}
-
-/**
- * The board as it is read out when somebody reads it: its lines, with Oak's
- * words on the survey stakes before them the first time it pins one up
- * (`oakExplainsStakes`) - and then the board as it stands once he has said
- * them, survey and all. `explainsStakes` is for the reader to record them as
- * heard (`SaveManager.hearFirstWords`), once said.
- */
-export function boardReading(game: Pick<RestoredGame, 'raidProgress' | 'stash'>): {
-  readonly lines: readonly string[];
-  readonly explainsStakes: boolean;
-} {
-  if (!oakExplainsStakes(game.raidProgress)) {
-    return { lines: boardLines(game), explainsStakes: false };
-  }
-  const told = { ...game, raidProgress: withStakesExplained(game.raidProgress) };
-  return { lines: [...namedLines(FIRST_WORDS.stakes, FIRST_WORDS.stakes.lines), ...boardLines(told)], explainsStakes: true };
+export function oakBeforeHisBoard(game: Pick<RestoredGame, 'raidProgress'>): readonly string[] {
+  return oakExplainsStakes(game.raidProgress) ? namedLines(FIRST_WORDS.stakes, FIRST_WORDS.stakes.lines) : [];
 }
 
 /** The line under the board's caption: how much is on it. */
