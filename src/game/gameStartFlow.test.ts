@@ -30,6 +30,13 @@ vi.mock('phaser', () => ({
   },
 }));
 
+// The scenes past the title arrive in the game's later script part, which a
+// boot asks for; here they are imported above instead (`laterScenes.test.ts`).
+vi.mock('./laterScenes', async (importOriginal) => ({
+  ...(await importOriginal<typeof LaterScenes>()),
+  bringInLaterScenes: vi.fn(() => Promise.resolve()),
+}));
+
 vi.mock('./ui/DialogBox', () => ({
   DialogBox: class {
     public setScrollFactor(): this {
@@ -39,6 +46,10 @@ vi.mock('./ui/DialogBox', () => ({
 }));
 
 import { gameConfig } from './gameConfig';
+import { GAME_SCENES } from './gameScenes';
+import { LATER_SCENE_KEYS } from './laterScenes';
+import type * as LaterScenes from './laterScenes';
+import { isStandIn } from './scenes/standIn';
 import { getWalkAnimationKey } from './playerFrames';
 import { Bag } from './items';
 import { CHARMANDER, Pokemon, PokemonParty } from './pokemon';
@@ -66,8 +77,12 @@ describe('game start flow', () => {
   it('auto-starts Boot so World prerequisites are ready before Title can start it', async () => {
     const scenes = gameConfig.scene as unknown[];
 
-    expect(scenes).toEqual(expect.arrayContaining([BootScene, TitleScene, StarterScene, HubScene, WorldScene]));
+    expect(scenes).toEqual(expect.arrayContaining([BootScene, TitleScene]));
     expect(scenes[0]).toBe(BootScene);
+    // Every scene past the title is held by a stand-in until the game's later
+    // script part brings it (`laterScenes.ts`), and the part has them all.
+    expect(scenes.filter(isStandIn)).toHaveLength(LATER_SCENE_KEYS.length);
+    expect(GAME_SCENES).toEqual(expect.arrayContaining([StarterScene, HubScene, WorldScene]));
 
     const textures = new Set<string>();
     const animations = new Set<string>();

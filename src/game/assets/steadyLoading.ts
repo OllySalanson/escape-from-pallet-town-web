@@ -34,7 +34,7 @@ export const LOAD_STALL_MS = 8000;
 export const LOAD_RETRY_MS: readonly number[] = [500, 1500, 4000, 8000];
 
 /** How often the watch looks for a stalled request. */
-const WATCH_MS = 1000;
+export const WATCH_MS = 1000;
 
 /** The parts of an `XMLHttpRequest` the watch reads. */
 export interface WatchedRequest {
@@ -72,7 +72,7 @@ export interface LoadingClock {
   onOnline(callback: () => void): () => void;
 }
 
-const browserClock: LoadingClock = {
+export const browserClock: LoadingClock = {
   now: () => Date.now(),
   setTimeout: (callback, ms) => globalThis.setTimeout(callback, ms),
   clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),

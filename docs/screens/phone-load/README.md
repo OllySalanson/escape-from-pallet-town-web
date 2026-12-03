@@ -49,7 +49,8 @@ machine was shared and busy; each 4G figure is two runs.
 | Requests at boot | about 1,000 | 58 |
 
 The time before the bar appears (2.8 s on 4G, 10 s on slow 4G) is the game's
-script, 1.4 MB gzipped, which this change does not touch.
+script, 1.4 MB gzipped, which this change does not touch. It has since been split
+so the title needs only part of it: `docs/screens/script-split/`.
 
 ## Pictures
 
