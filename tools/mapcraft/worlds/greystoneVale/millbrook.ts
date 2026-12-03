@@ -145,7 +145,12 @@ export function millbrook(): MapcraftResult {
   stand('barrels', 24, 26);
   stand('sack', 26, 26);
   stand('town-map', 28, 26);
-  stand('planter', 24, 36);
+  // The planter stands by the produce, never on the square's south-west corner:
+  // there, with the bench to its west, the blue house's roof below and the
+  // children racing on the fountain's west side, it shut the step west of the
+  // fountain into a pocket a newcomer pushed at for half a minute of raid clock
+  // (the non-gamer playtest, 3 Dec 2026).
+  stand('planter', 37, 32);
   stand('produce-crate', 37, 33);
   stand('sack', 37, 35);
 
