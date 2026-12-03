@@ -53,7 +53,7 @@ import {
   getWalkAnimationKey,
   getWalkFrames,
 } from '../playerFrames';
-import type { CharacterDesignId } from '../world/characterDesigns';
+import { characterDesignTextureKey, getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
 import {
   getWorldCharacterAppearance,
   headMarkCoversSomebody,
@@ -208,7 +208,7 @@ import { fromMouse } from '../ui/gridArranging';
 import { DRAG_SLOP_PX } from '../ui/menuDrag';
 import { rollEncounter, type WildEncounter } from '../world/wildEncounters';
 import { tableForStep } from '../world/arrowRoutes';
-import { aheadAlongWalk, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, type CompassMode, type CompassView } from '../world/raidCompass';
+import { aheadAlongWalk, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
 import { caughtLegends, legendCaught } from '../world/legends';
 import {
   NOT_EVEN_A_NIBBLE,
@@ -252,7 +252,7 @@ import {
   nextBump,
   nextHunterProximity,
 } from '../audio/worldSounds';
-import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, serializePokemon, type RestoredGame } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, serializePokemon, type RaidProgress, type RestoredGame } from '../save/SaveManager';
 import { LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
 import { gymOf, nextGym } from '../world/valeQuarters';
 import { fieldHealHint } from '../world/fieldHealHint';
@@ -309,7 +309,17 @@ import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { rideOnMap } from '../world/exitVehicles';
 import { ChoicePrompt } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
-import { buildWireless, wirelessOpensOn, type WirelessContext, type WirelessGym, type WirelessHunter, type WirelessThing } from '../objectives/oakWireless';
+import {
+  buildWireless,
+  compassThing,
+  oakFollowing,
+  wirelessOpensOn,
+  type CompassErrand,
+  type WirelessContext,
+  type WirelessGym,
+  type WirelessHunter,
+  type WirelessThing,
+} from '../objectives/oakWireless';
 import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -741,6 +751,10 @@ interface RaidWay {
   readonly stake?: WorldLoot;
   /** Whether the compass is after the next gym's door, which Oak's wireless then opens on (`WirelessContext.gymLeads`). */
   readonly gym?: true;
+  /** What the raid itself is going for, as the key it is on Oak's wireless. */
+  readonly errand?: CompassErrand;
+  /** The thing the player tuned Oak to and sent the compass after instead (`compassThing`). */
+  readonly asked?: WirelessThing;
 }
 
 /** How near the next gym's door, in walking steps, the compass turns to it on a raid with a job (`gymDoorNear`). */
@@ -1219,6 +1233,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private compassMode: CompassMode | undefined;
   private compassSwitchedAtMs: number | null = null;
+  /** The thing the compass was last after, by its key on Oak's wireless: the needle spins when it changes. */
+  private compassThingId: string | undefined;
+  /** The raid's own errand as a thing of the set, and what it was worked out for (`compassThingFor`). */
+  private errandThing: { readonly key: string; readonly grid: unknown; readonly thing: WirelessThing | undefined } | undefined;
+  /** Whether the player tuned the set this call: put away, the compass follows what it was left on. */
+  private wirelessTuned = false;
+  /** The save's progress as it was last read for the wireless, and the stored text it was read from. */
+  private progressRead: { readonly stamp: string | null; readonly progress: RaidProgress | undefined } | undefined;
   /** Whether the step under way goes onto the tile the compass aims at (`world/arrowRoutes.ts`). */
   private stepFollowsArrow = false;
   private wayCacheKey = '';
@@ -1617,6 +1639,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wayCacheKey = '';
     this.wayBag = undefined;
     this.compassMode = undefined;
+    this.compassThingId = undefined;
+    this.errandThing = undefined;
+    this.wirelessTuned = false;
+    this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
     this.wayFields.clear();
     this.routeFields.clear();
@@ -7151,6 +7177,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                     // The tile ahead on the walk there: reachable on foot even when the target is through a door.
                     next: { x: Math.floor(way.mark.aim.x / TILE_SIZE), y: Math.floor(way.mark.aim.y / TILE_SIZE) },
                     out: way.mark.out,
+                    // The thing it is after, by its key on Oak's wireless, and whether the player asked for it.
+                    thing: way.asked?.id ?? way.errand ?? null,
+                    asked: way.asked !== undefined,
                     // The point of the compass's sixteen the needle is drawn at (0 is north).
                     needle: compassPoint(this.currentTile, { x: Math.floor(way.mark.lead.x / TILE_SIZE), y: Math.floor(way.mark.lead.y / TILE_SIZE) }),
                   }
@@ -8963,12 +8992,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       player: { key: this.walkingTexture(), frame: getIdleFrame('down'), headY: CHARACTER_HEAD_PIXEL_Y },
       onAsk: (thing) => this.askedOak(thing),
     });
-    session.oak = { calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
+    this.wirelessTuned = false;
+    // What the compass was sent after is kept: a set looked at again changes nothing.
+    session.oak = { ...session.oak, calls: (session.oak?.calls ?? 0) + 1, asked: this.wireless.current().id };
   }
 
   /** A key, a pin or an arrow tuned the set to another thing: a click, and a hunter close by is heard. */
   private askedOak(thing: WirelessThing): void {
     audioManager.play(thing.hot ? 'hunterNear' : 'select');
+    this.wirelessTuned = true;
     if (this.runSession?.oak) {
       this.runSession.oak = { ...this.runSession.oak, asked: thing.id };
     }
@@ -9006,10 +9038,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
-  /** Everything Oak's wireless is told about the raid as it stands (`objectives/oakWireless.ts` says what he makes of it). */
-  private wirelessContext(session: ActiveRunSession): WirelessContext {
+  /**
+   * The save's progress for the wireless, read again only when the stored save
+   * has changed: the compass asks the set what it is after at every step, and
+   * a whole save is not parsed for a step.
+   */
+  private progressForWireless(): RaidProgress | undefined {
+    const saves = new SaveManager();
+    const stamp = saves.stamp();
+    if (!this.progressRead || this.progressRead.stamp !== stamp) {
+      this.progressRead = { stamp, progress: saves.load()?.raidProgress };
+    }
+    return this.progressRead.progress;
+  }
+
+  /**
+   * Everything Oak's wireless is told about the raid as it stands (`objectives/oakWireless.ts` says what he makes of it).
+   * `way` is where the compass is going: the raid's own, unless the compass itself is asking (`raidWay`).
+   */
+  private wirelessContext(session: ActiveRunSession, way: RaidWay = this.raidWay()): WirelessContext {
     const map = this.currentMap;
-    const progress = new SaveManager().load()?.raidProgress;
+    const progress = this.progressForWireless();
     // A place is named once the player has stood in it, or a local has filled it in on THE MAP.
     const named = new Set<string>();
     for (const index of [...knownOnChart(map.id, map.width, progress), ...(session.trodden ?? [])]) {
@@ -9018,7 +9067,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         named.add(name);
       }
     }
-    const way = this.raidWay();
     const snapshot = session.manager.snapshot();
     const standing = (this.party?.pokemon ?? []).filter((pokemon) => !pokemon.isFainted);
     const yours = standing.length === 0 ? undefined : Math.max(...standing.map((pokemon) => pokemon.level));
@@ -9155,18 +9203,57 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!mark) {
       return null;
     }
-    const mode: CompassMode = mark.out ? 'out' : 'job';
-    if (this.compassMode !== undefined && this.compassMode !== mode) {
+    const way = this.raidWay();
+    const thing = this.compassThingFor(way);
+    // Red to a hunter the player asked about: where not to go.
+    const mode: CompassMode = mark.out ? 'out' : way.asked?.tone === 'red' ? 'hunter' : 'job';
+    // The needle spins when what it is for changes, and when it is sent after another thing.
+    if (this.compassMode !== undefined && (this.compassMode !== mode || this.compassThingId !== thing?.id)) {
       this.compassSwitchedAtMs = this.time.now;
     }
     this.compassMode = mode;
+    this.compassThingId = thing?.id;
     const point = compassPoint(this.currentTile, { x: Math.floor(mark.lead.x / TILE_SIZE), y: Math.floor(mark.lead.y / TILE_SIZE) });
     const since = this.compassSwitchedAtMs === null ? null : this.time.now - this.compassSwitchedAtMs;
     return {
       mode,
       point: point === null ? null : compassNeedlePoint(point, since, prefersReducedMotion()),
       ...(since !== null && since < COMPASS_FLASH_MS ? { flash: true } : {}),
+      ...(thing ? { picture: this.compassPicture(thing) } : {}),
     };
+  }
+
+  /**
+   * The thing the compass is after, for its picture: what the player asked
+   * for, else the raid's own errand as it stands on Oak's wireless. The set is
+   * only asked again when the errand or where it lies has changed, never for
+   * a step along the way to it.
+   */
+  private compassThingFor(way: RaidWay): WirelessThing | undefined {
+    if (way.asked) {
+      return way.asked;
+    }
+    const session = this.runSession;
+    if (!session || !way.mark || way.errand === undefined) {
+      return undefined;
+    }
+    const key = `${this.currentMap.id}:${way.errand}:${way.mark.target.x},${way.mark.target.y}`;
+    // A fight rebuilds the world's grid, and may have changed the picture: a leader met has a face.
+    if (this.errandThing?.key !== key || this.errandThing.grid !== this.collisionData) {
+      this.errandThing = { key, grid: this.collisionData, thing: compassThing(this.wirelessThings(session, way), way.errand, undefined).thing };
+    }
+    return this.errandThing.thing;
+  }
+
+  /** A thing's picture for the compass: the one it has on Oak's wireless (`OakWireless.dress`). */
+  private compassPicture(thing: WirelessThing): CompassPicture {
+    if (thing.unmet) {
+      return { pin: thing.tone ?? 'red' };
+    }
+    if (thing.figure && thing.figure !== 'player') {
+      return { face: { key: characterDesignTextureKey(thing.figure), frame: 0, headY: getCharacterDesign(thing.figure).headPixelY } };
+    }
+    return { icon: thing.icon ?? 'poke-ball' };
   }
 
   /**
@@ -9201,6 +9288,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const leaving = compassLeaving({ remainingMs: this.runSession.manager.remainingMs(), enraged });
     const exit = this.nearestExitCue();
     const contractSteps = this.runSession.manager.snapshot().contractSteps;
+    const follows = this.runSession.oak?.follows;
     const key = [
       this.currentMap.id,
       `${this.currentTile.x},${this.currentTile.y}`,
@@ -9226,6 +9314,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // was made: TAKE ₽10 ON THE WAY TO ₽75, east, while Oak said WESTWARD
       // ROAD, and the hunter came (first-hour playtest, 2 Dec 2026).
       this.runSession.firstCatch?.caught === true,
+      // What the player sent the compass after; a hunter walks while the player stands, so that is asked four times a second.
+      follows ?? '',
+      follows === 'hunter' || follows === 'hard-hunter' ? Math.floor(this.time.now / 250) : '',
     ].join(':');
     if (key === this.wayCacheKey && this.wayFieldsGrid === this.collisionData && this.wayBag === this.bag) {
       return this.wayCache;
@@ -9243,6 +9334,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     let out = false;
     let after: WorldLoot | undefined;
     let toGym = false;
+    let errand: CompassErrand = 'home';
     const gymDoor = hunted || leaving ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
     const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.firstCatchFigure();
@@ -9253,17 +9345,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     } else if (gymDoor) {
       ({ cue, tile } = gymDoor);
       toGym = true;
+      errand = 'gym';
     } else if (leader) {
       // Inside, the leader is what the walk here was for, and the needle
       // points at them across the room: the room is the gym's own puzzle, and
       // its trainers stand on the ways through it.
       ({ cue, tile } = leader);
+      errand = 'gym';
     } else if (catchFigure) {
       // A new save's first raid begins with a catch (`world/firstCatch.ts`).
       tile = this.entityHeldTiles(catchFigure)[0] ?? catchFigure.position;
       cue = `${FIRST_CATCH_CUE}: ${this.headingTo(tile)}`;
+      errand = 'catch';
     } else if (job) {
       ({ cue, tile, out } = job);
+      errand = out ? 'home' : 'job';
     } else {
       const trail = this.lootForCurrentMap().filter((loot) => isStakeTrail(loot));
       const stake = hunted ? undefined : this.stakeAhead(trail);
@@ -9278,19 +9374,51 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         cue = `${stakeWayWords(stake.stake, stake.onTheWay)}: ${this.headingTo(stake.stake.position)}`;
         tile = stake.onTheWay?.position ?? stake.stake.position;
         after = stake.stake;
+        errand = 'prize';
       } else {
         // Nothing left to be out for, or a hunter after you: the way out.
         tile = exit?.position;
         out = true;
       }
     }
-    this.wayCache = {
+    const own: RaidWay = {
       ...(cue === undefined ? {} : { cue }),
+      errand,
       mark: tile ? this.wayMarkTo(tile, out) : null,
       ...(after === undefined ? {} : { stake: after }),
       ...(toGym ? { gym: true as const } : {}),
     };
+    // The last thirty seconds are for the way out, and a new save's first catch for the catch, whatever was asked.
+    const held = leaving || catchFigure !== undefined;
+    this.wayCache = follows !== undefined && !held ? this.wayAsked(this.runSession, own, follows) : own;
     return this.wayCache;
+  }
+
+  /** Everything on Oak's wireless as the raid stands, for the compass: the set's own list, worked out against `way`. */
+  private wirelessThings(session: ActiveRunSession, way: RaidWay): readonly WirelessThing[] {
+    return buildWireless(session, this.wirelessContext(session, way));
+  }
+
+  /**
+   * The raid's own way, turned to what the player tuned Oak's wireless to and
+   * put it away on (`compassThing`). A thing asked for that is got or gone is
+   * forgotten, and the compass is the raid's own again.
+   */
+  private wayAsked(session: ActiveRunSession, own: RaidWay, follows: string): RaidWay {
+    const { thing, asked } = compassThing(this.wirelessThings(session, own), own.errand, follows);
+    if (asked && thing?.at) {
+      return {
+        ...own,
+        cue: `${thing.name}: ${this.headingTo(thing.at)}`,
+        // Green to a way out, whichever one was asked for.
+        mark: this.wayMarkTo(thing.at, thing.tone === 'green'),
+        asked: thing,
+      };
+    }
+    if (session.oak) {
+      session.oak = oakFollowing(session.oak);
+    }
+    return own;
   }
 
   /**
@@ -9490,8 +9618,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     audioManager.play('menuClose');
   }
 
-  /** Takes the set down, however it came to go. */
+  /**
+   * Takes the set down, however it came to go. Tuned to a thing and put away,
+   * the compass under the clock follows that thing from here (`compassThing`);
+   * left on one with nowhere to point at - YOU - it goes back to the raid's
+   * own errand. A set only looked at changes nothing.
+   */
   private putWirelessAway(): void {
+    const left = this.wireless?.current();
+    if (left && this.wirelessTuned && this.runSession?.oak) {
+      this.runSession.oak = oakFollowing(this.runSession.oak, left.at ? left.id : undefined);
+      this.wayCacheKey = '';
+    }
+    this.wirelessTuned = false;
     this.wireless?.destroy();
     this.wireless = undefined;
   }

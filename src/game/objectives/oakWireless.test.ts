@@ -16,7 +16,7 @@ import { CHEST_ITEM_ID, COAST_SHUT_LINE, TREASURE_GOAL } from '../treasure/treas
 import { wirelessFits, wirelessLaidOut, wirelessStepsLabel } from '../ui/oakWirelessWords';
 import { FIRST_CONTRACT, type RaidContract } from './contracts';
 import { objectivesForContract } from './RunObjectives';
-import { buildWireless, WIRELESS_NEAR_STEPS, wirelessOpensOn, type WirelessContext, type WirelessHunter, type WirelessThing } from './oakWireless';
+import { buildWireless, compassThing, WIRELESS_NEAR_STEPS, wirelessOpensOn, type WirelessContext, type WirelessHunter, type WirelessThing } from './oakWireless';
 
 /**
  * Oak's wireless (`oakWireless.ts`): what can be asked about on a raid, and
@@ -429,6 +429,36 @@ describe("the treasure chest on Oak's wireless", () => {
     expect(setFor(session, [MISTY_BOSS_ID])[0]).toMatchObject({ id: 'chart', say: "You've got it! Get it home." });
     expect(setFor(session, [MISTY_BOSS_ID], 0)[0]).toMatchObject({ id: 'chart', say: "You put it down. It'll be back next raid." });
     expect(setFor(valeRaid(true, [MISTY_BOSS_ID], [CHEST_ITEM_ID]), [MISTY_BOSS_ID]).some((each) => each.id === 'chart')).toBe(false);
+  });
+});
+
+describe('what the compass under the clock is after', () => {
+  const things = (): readonly WirelessThing[] => buildWireless(raid(VALE, job('dispatch', { x: HERE.x, y: HERE.y + 60 }), [ERRANDS.find((errand) => errand.id === 'brocks-crate')!]), standing({ nearestOpenExit: { label: 'X', position: { x: HERE.x - 9, y: HERE.y } } }));
+
+  it("is the raid's own errand until the player asks for something else", () => {
+    expect(compassThing(things(), 'job', undefined)).toMatchObject({ thing: { id: 'job' }, asked: false });
+    expect(compassThing(things(), 'home', undefined)).toMatchObject({ thing: { id: 'home' }, asked: false });
+    // An errand with no key on the set has no picture, and is still nobody's asking.
+    expect(compassThing(things(), 'catch', undefined)).toEqual({ thing: undefined, asked: false });
+    expect(compassThing(things(), undefined, undefined)).toEqual({ thing: undefined, asked: false });
+  });
+
+  it('is the thing the set was tuned to and put away on, whatever the raid is going for', () => {
+    expect(compassThing(things(), 'job', 'favour:brocks-crate')).toMatchObject({ thing: { id: 'favour:brocks-crate' }, asked: true });
+    expect(compassThing(things(), 'job', 'home')).toMatchObject({ thing: { id: 'home', tone: 'green' }, asked: true });
+  });
+
+  it("goes back to the raid's own errand once the thing asked for is got or gone, or has nowhere to point at", () => {
+    // Nothing by that key is out here any more.
+    expect(compassThing(things(), 'job', 'favour:oaks-parcel')).toMatchObject({ thing: { id: 'job' }, asked: false });
+    // YOU has no place: tuned to it, the compass is the raid's own again.
+    expect(things().find((each) => each.id === 'you')?.at).toBeUndefined();
+    expect(compassThing(things(), 'job', 'you')).toMatchObject({ thing: { id: 'job' }, asked: false });
+  });
+
+  it('keeps to its own errand while it is held to it, whatever was asked', () => {
+    // The last thirty seconds are for the way out, and a new save's first catch for the catch.
+    expect(compassThing(things(), 'home', 'job', true)).toMatchObject({ thing: { id: 'home' }, asked: false });
   });
 });
 
