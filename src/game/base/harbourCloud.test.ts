@@ -72,13 +72,13 @@ describe('THE HARBOUR under the portal’s cloud', () => {
   it('opens each door with the place it is in, the way in and the step out together', () => {
     const expected: Readonly<Record<string, CloudBankId | null>> = {
       'raid-arena': null,
-      'pokemon-centre': 'square',
-      bolthole: 'square',
-      boutique: 'docks',
-      'oaks-lab': 'quay',
-      'brocks-workshop': 'quay',
-      'bills-cottage': 'quay',
-      'great-library': 'green',
+      'pokemon-centre': 'center',
+      bolthole: 'bolthole',
+      boutique: 'boutique',
+      'oaks-lab': 'lab',
+      'brocks-workshop': 'workshop',
+      'bills-cottage': 'bills',
+      'great-library': 'library',
       'battle-arena': 'battle-arena',
       'game-corner': 'game-corner',
       'prize-window': 'game-corner',
@@ -93,31 +93,37 @@ describe('THE HARBOUR under the portal’s cloud', () => {
 
   it('opens home with its own door step and the path in front of it, so no patch is left on the way out', () => {
     const home = doorNamed('bolthole')!;
-    const square = cloudBankIndex('square');
+    const square = cloudBankIndex('bolthole');
     expect(cloudBankIndexAt(home.returnTo)).toBe(square);
     for (let y = home.returnTo.y; y <= 37; y += 1) {
       for (let x = 35; x <= 43; x += 1) expect(cloudBankIndexAt({ x, y }), `${x},${y}`).toBe(square);
     }
   });
 
-  it('wakes the Battle Arena alone sixth, the Game Corner seventh and the rest of the bay last', () => {
+  it('wakes a building at a time, in the ladder of missions, the playgrounds last', () => {
     expect(CLOUD_BANKS.map((bank) => bank.id)).toEqual([
-      'square',
-      'docks',
-      'quay',
+      'center',
+      'bolthole',
+      'lab',
+      'workshop',
+      'cove',
+      'bills',
+      'boutique',
       'green',
+      'library',
+      'day-care',
       'long-pier',
       'battle-arena',
       'game-corner',
       'promenade',
     ]);
-    expect(cloudBankIndexAt(doorNamed('battle-arena')!.tiles[0])).toBe(5);
-    expect(cloudBankIndexAt(doorNamed('game-corner')!.tiles[0])).toBe(6);
+    expect(cloudBankIndexAt(doorNamed('battle-arena')!.tiles[0])).toBe(cloudBankIndex('battle-arena'));
+    expect(cloudBankIndexAt(doorNamed('game-corner')!.tiles[0])).toBe(cloudBankIndex('game-corner'));
     // THE POINT's telescope, the pleasure pier and the beach are the last.
-    for (const tile of [{ x: 120, y: 38 }, { x: 85, y: 50 }, { x: 70, y: 44 }]) expect(cloudBankIndexAt(tile)).toBe(7);
+    for (const tile of [{ x: 120, y: 38 }, { x: 85, y: 50 }, { x: 70, y: 44 }]) expect(cloudBankIndexAt(tile)).toBe(CLOUD_BANK_COUNT - 1);
   });
 
-  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('never cuts off ground it has left open, with %i banks lifted', (lifted) => {
+  it.each(Array.from({ length: CLOUD_BANK_COUNT + 1 }, (_, lifted) => lifted))('never cuts off ground it has left open, with %i banks lifted', (lifted) => {
     for (const map of [getBaseMap(), getBaseMapWithEveryPlace()]) {
       const everywhere = reached(map.collision, CLOUD_BANK_COUNT);
       const now = reached(map.collision, lifted);
@@ -150,7 +156,7 @@ describe('THE HARBOUR under the portal’s cloud', () => {
       for (const tile of tiles) expect(cloudBankIndexAt(tile), `${tease.kind} ${tile.x},${tile.y}`).toBe(bank);
     }
     expect(teasesShowing(0)).toHaveLength(CLOUD_TEASES.length);
-    expect(teasesShowing(1).some((tease) => tease.bank === 'square')).toBe(false);
+    expect(teasesShowing(1).some((tease) => tease.bank === 'center')).toBe(false);
     expect(teasesShowing(CLOUD_BANK_COUNT)).toEqual([]);
   });
 });

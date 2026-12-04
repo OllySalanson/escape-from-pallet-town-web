@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DAY_CARE_KEEPER } from '../base/dayCarePen';
 import { getItemById, isErrandItem, isFoundOnly, ITEMS, type ItemId } from '../items';
 import { packGrid } from '../items/packs';
 import { getSpeciesById } from '../pokemon';
@@ -69,7 +70,7 @@ describe('errands', () => {
   it('gives one errand to each of the four people at base and to two counters on the bay, and some to people about the harbour', () => {
     const keepers = ERRANDS.map((errand) => errand.giver).filter((giver) => !giver.startsWith('harbour:'));
     // THE BATTLE ARENA's and THE GAME CORNER's are two of the harbour's missions (`base/bankMissions.ts`).
-    expect(keepers.sort()).toEqual(['battle-arena', 'game-corner', 'lab', 'stash', 'trader', 'workshop']);
+    expect(keepers.sort()).toEqual(['battle-arena', 'boutique', 'game-corner', 'lab', 'stash', 'trader', 'workshop']);
     expect(new Set(ERRANDS.map((errand) => errand.id)).size).toBe(ERRANDS.length);
     for (const errand of ERRANDS) {
       expect(errandOf(errand.giver)).toBe(errand);
@@ -83,15 +84,20 @@ describe('errands', () => {
    * favour can always be answered and its thing always handed over.
    */
   it('is asked by somebody about the harbour only if they are a person who is out day and night', () => {
-    const harbour = ERRANDS.filter((errand) => errand.giver.startsWith('harbour:'));
+    // The Day-Care Man is out by his pen at every hour, and is not one of the harbour's walkers.
+    const harbour = ERRANDS.filter((errand) => errand.giver.startsWith('harbour:') && errand.giver !== harbourGiver(DAY_CARE_KEEPER.id));
     expect(harbour.map((errand) => errand.giver).sort()).toEqual([
       harbourGiver('course-keeper'),
       harbourGiver('cove-angler'),
       harbourGiver('dock-worker'),
       harbourGiver('green-gardener'),
+      harbourGiver('harbour-policeman'),
+      harbourGiver('library-reader'),
       harbourGiver('safari-warden'),
       harbourGiver('ss-anne-captain'),
     ]);
+    expect(getErrand('feed-sack')!.giver).toBe(harbourGiver(DAY_CARE_KEEPER.id));
+    expect(getErrand('feed-sack')!.speaker).toBe(DAY_CARE_KEEPER.design);
     for (const errand of harbour) {
       const person = HARBOUR_PEOPLE.find((each) => harbourGiver(each.id) === errand.giver);
       expect(person, errand.giver).toBeDefined();
@@ -113,7 +119,7 @@ describe('errands', () => {
       expect(item!.footprint.height).toBeLessThanOrEqual(satchel.height);
     }
     // Different weights, so each favour costs the pack something different.
-    expect(ERRANDS.map(errandSquares).sort()).toEqual([1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 4]);
+    expect(new Set(ERRANDS.map(errandSquares))).toEqual(new Set([1, 2, 4]));
   });
 
   it('says where the thing is in the giver’s own words, truly, and never how big: the favours list shows that', () => {
@@ -199,11 +205,11 @@ describe('errands', () => {
       ...brock.thanks,
       'You received TM39 from Brock.',
     ]);
-    const oak = errandOf('lab');
-    if (!oak || oak.mission !== undefined) {
-      throw new Error('Oak asks his favour');
+    const captain = errandOf(harbourGiver('ss-anne-captain'));
+    if (!captain || captain.mission !== undefined) {
+      throw new Error('the captain asks his favour');
     }
-    expect(errandLines({ kind: 'ask', errand: oak })).toBe(oak.asks);
+    expect(errandLines({ kind: 'ask', errand: captain })).toBe(captain.asks);
     expect(errandLines({ kind: 'lost', errand: brock })).toBe(brock.lost);
   });
 
@@ -221,24 +227,30 @@ describe('errands', () => {
       'champion-belt': 'the CHAMPION BELT',
       'coin-case': 'the COIN CASE',
       'sun-hat': 'the SUN HAT',
+      'bolthole-key': 'the BOLTHOLE KEY',
+      'pattern-book': 'the PATTERN BOOK',
+      'library-book': 'the LIBRARY BOOK',
+      'feed-sack': 'the FEED SACK',
     });
   });
 
   it('asks again after the next raid when the favour is turned down, and only the favour', () => {
     forgetDeclinedErrands();
-    const oak = errandOf('lab')!;
-    expect(errandToSay('lab', OPENED, nothing, 3)).toEqual({ kind: 'ask', errand: oak });
-    declineErrand(oak.id, 3);
-    expect(errandToSay('lab', OPENED, nothing, 3)).toBeUndefined();
+    const giver = harbourGiver('ss-anne-captain');
+    const other = harbourGiver('safari-warden');
+    const captain = errandOf(giver)!;
+    expect(errandToSay(giver, OPENED, nothing, 3)).toEqual({ kind: 'ask', errand: captain });
+    declineErrand(captain.id, 3);
+    expect(errandToSay(giver, OPENED, nothing, 3)).toBeUndefined();
     // The door still says there is a favour to ask: it is not withdrawn.
-    expect(errandBeat('lab', OPENED, nothing)).toEqual({ kind: 'ask', errand: oak });
-    expect(errandToSay('lab', OPENED, nothing, 4)).toEqual({ kind: 'ask', errand: oak });
+    expect(errandBeat(giver, OPENED, nothing)).toEqual({ kind: 'ask', errand: captain });
+    expect(errandToSay(giver, OPENED, nothing, 4)).toEqual({ kind: 'ask', errand: captain });
     // A turn-down holds nothing else back: a thing home is still taken.
-    const errands = withErrandFound(withErrandAsked(undefined, oak.id), oak.id);
-    const inVault = (itemId: ItemId): number => (itemId === oak.itemId ? 1 : 0);
-    expect(errandToSay('lab', { ...OPENED, errands }, inVault, 3)).toEqual({ kind: 'thanks', errand: oak });
+    const errands = withErrandFound(withErrandAsked(undefined, captain.id), captain.id);
+    const inVault = (itemId: ItemId): number => (itemId === captain.itemId ? 1 : 0);
+    expect(errandToSay(giver, { ...OPENED, errands }, inVault, 3)).toEqual({ kind: 'thanks', errand: captain });
     // Nor does it touch anybody else's favour.
-    expect(errandToSay('trader', OPENED, nothing, 3)).toEqual({ kind: 'ask', errand: errandOf('trader')! });
+    expect(errandToSay(other, OPENED, nothing, 3)).toEqual({ kind: 'ask', errand: errandOf(other)! });
     forgetDeclinedErrands();
   });
 
@@ -305,8 +317,9 @@ describe('errands', () => {
   });
 
   const oneAtATime = (): void => {
-    const [first, second] = ERRANDS.filter((errand) => gymDoorsFor(errand).length === 0 && errand.mission === undefined);
-    const out = { ...FIRST_JOB_DONE };
+    // Every favour still asked rather than given lies past the gyms.
+    const [first, second] = ERRANDS.filter((errand) => errand.mission === undefined);
+    const out = { ...FIRST_JOB_DONE, defeatedBosses: [...gymDoorsFor(first), ...gymDoorsFor(second)] };
     expect(mayAskAFavour(BEEN_OUT)).toBe(false);
     expect(mayAskAFavour(out)).toBe(true);
     expect(errandBeat(second.giver, out, nothing)).toEqual({ kind: 'ask', errand: second });

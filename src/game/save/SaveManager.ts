@@ -31,8 +31,8 @@ import { honoursEarned, honoursWorn, isHonourId, readHonours, type HonourId } fr
 import { isWearableId } from '../look/wearables';
 import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
-import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, earnCloudBank, hasLifted } from '../base/harbourCloud';
-import { withMissionsGiven } from '../base/bankMissions';
+import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
+import { withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
@@ -906,11 +906,14 @@ function withRaidEnded(
   elapsedMs?: number,
   tale?: RaidTale,
 ): RaidProgress {
+  // A mission's thing carried home is a piece of the harbour's cloud for the
+  // pit to drink (`base/bankMissions.ts`); a raid home without one earns none.
+  const earned = ending === 'out' ? withMissionPiecesEarned(progress, (itemId) => settled.itemCount(itemId)) : progress;
   if (start === null) {
-    return progress;
+    return earned;
   }
-  const raidLog = withRaidLogged(progress.raidLog, closeRaidLog(start, settled, ending, new Date(), elapsedMs, tale));
-  return raidLog === undefined ? progress : { ...progress, raidLog };
+  const raidLog = withRaidLogged(earned.raidLog, closeRaidLog(start, settled, ending, new Date(), elapsedMs, tale));
+  return raidLog === undefined ? earned : { ...earned, raidLog };
 }
 
 /** What every raid ending clears: the recovery a resolved raid has now paid for. */
@@ -1896,7 +1899,7 @@ export class SaveManager {
    */
   public reviveWhileTheCenterIsShut(): boolean {
     const game = this.load();
-    if (!game || hasLifted('square', cloudBanksLifted(game.raidProgress))) {
+    if (!game || hasLifted('center', cloudBanksLifted(game.raidProgress))) {
       return false;
     }
     const away = awayOnRaid(game);
@@ -2907,10 +2910,6 @@ export class SaveManager {
       return false;
     }
     let raidProgress = bumpRaid(game.raidProgress, mapId, outcome);
-    // A raid come home from is a bank of the harbour's cloud for the pit to drink.
-    if (outcome === 'extracted') {
-      raidProgress = earnCloudBank(raidProgress);
-    }
     if (clockMs !== undefined && clockMs < DAY_CARE_LEAST_RAID_MS) {
       raidProgress = countShortRaid(raidProgress);
     }

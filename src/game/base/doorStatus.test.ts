@@ -217,9 +217,9 @@ describe("what each of the base's doors says", () => {
   it('says when a keeper has a favour to ask, a thing to take, or a loss to hear about', () => {
     const opened = { completedContracts: [FIRST_CONTRACT_ID], unlockedInsertions: ['floodplain-relay', 'greystone-vale'] };
     const workshop = doorNamed('brocks-workshop');
-    // Bill asks for his amber; Brock's crate is THE QUAY's mission, given and
+    // Bill's amber and Brock's crate are missions of the harbour's cloud, given and
     // never asked (`base/bankMissions.ts`), so his door never says he wants one.
-    expect(doorStatusLine(doorNamed('bills-cottage'), baseGame({ progress: opened }))).toBe('Bill wants a favour');
+    expect(doorStatusLine(doorNamed('bills-cottage'), baseGame({ progress: opened }))).not.toMatch(/favour/);
     expect(doorStatusLine(workshop, baseGame({ progress: opened }))).toMatch(/built/);
     const asked = { ...opened, errands: [{ id: 'brocks-crate', status: 'started' as const, found: 0, lossesHeard: 0 }] };
     // In hand and not found: the room's usual line.

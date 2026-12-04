@@ -82,12 +82,6 @@ function asked(errand: Errand | undefined): AskedErrand {
 
 const BROCK = errandOf('workshop')!;
 const GREETING = [KEEPER_GREETINGS.workshop];
-/**
- * Bill's amber, the favour these ask about: Brock's crate is THE QUAY's
- * mission now, given as its bank of the harbour's cloud comes next and never
- * asked (`base/bankMissions.ts`), and its hand-over and its loss are his still.
- */
-const AMBER = asked(errandOf('trader'));
 const BILL_GREETING = [KEEPER_GREETINGS.trader];
 
 /**
@@ -193,27 +187,6 @@ function workshop(
 describe("a keeper's favour, asked in the room", () => {
   beforeEach(() => forgetDeclinedErrands());
 
-  it('waits for his screen to close, then sets the scene, says what to fetch, and asks - YES first, as FireRed asks', () => {
-    const bill = workshop([], {}, {}, 'cottage');
-    bill.talk();
-    expect(bill.said).toEqual([BILL_GREETING]);
-    bill.read();
-    // Bill asks first whether to see his list, and YES opens it.
-    expect(questions).toHaveLength(1);
-    bill.answer('YES');
-    expect(bill.opened).toEqual(['trader']);
-    bill.back();
-    expect(bill.said.at(-1)).toEqual(AMBER.asks);
-    // Nothing is taken on until it is answered.
-    expect(questions).toHaveLength(1);
-    bill.read();
-    expect(questions).toHaveLength(2);
-    expect(questions[1].lines).toEqual([AMBER.question]);
-    expect(questions[1].options).toEqual(['YES', 'NOT NOW']);
-    expect(questions[1].selected).toBe(0);
-    expect(bill.stored().raidProgress.errands).toEqual([]);
-  });
-
   it('never asks for a mission: Brock waits for his crate without a word about it', () => {
     const brock = workshop();
     brock.talk();
@@ -221,6 +194,17 @@ describe("a keeper's favour, asked in the room", () => {
     brock.back();
     expect(brock.said).toEqual([GREETING]);
     expect(questions).toHaveLength(0);
+  });
+
+  it('never asks for a mission: Bill waits for his amber without a word about it', () => {
+    const bill = workshop([], {}, {}, 'cottage');
+    bill.talk();
+    expect(bill.said).toEqual([BILL_GREETING]);
+    bill.read();
+    bill.answer('YES');
+    bill.back();
+    expect(bill.said).toEqual([BILL_GREETING]);
+    expect(questions).toHaveLength(1);
   });
 
   it('is the keeper\'s key on the mat even with the partner standing in front, where it arrives', () => {
@@ -232,66 +216,12 @@ describe("a keeper's favour, asked in the room", () => {
     expect(brock.said).toEqual([GREETING]);
   });
 
-  it('takes the favour on a YES and says so', () => {
-    const bill = workshop([], {}, {}, 'cottage');
-    bill.talk();
-    bill.read();
-    bill.answer('YES');
-    bill.back();
-    bill.read();
-    bill.answer('YES');
-    expect(questions[1].destroyed).toBe(true);
-    expect(bill.said.at(-1)).toEqual([AMBER.accepted]);
-    expect(bill.stored().raidProgress.errands).toEqual([
-      { id: AMBER.id, status: 'started', found: 0, lossesHeard: 0 },
-    ]);
-  });
-
-  it('leaves a NOT NOW untaken, and asks again only after the next raid', () => {
-    const bill = workshop([], {}, {}, 'cottage');
-    bill.talk();
-    bill.read();
-    bill.answer('YES');
-    bill.back();
-    bill.read();
-    bill.answer('NOT NOW');
-    expect(bill.said.at(-1)).toEqual([AMBER.declined]);
-    expect(bill.stored().raidProgress.errands).toEqual([]);
-
-    // Back at his counter before going anywhere: his greeting and his list, and no favour.
-    bill.talk();
-    expect(bill.said.at(-1)).toEqual(BILL_GREETING);
-    bill.read();
-    bill.answer('YES');
-    bill.back();
-    expect(bill.said.at(-1)).toEqual(BILL_GREETING);
-    expect(bill.said.filter((lines) => lines[0] === AMBER.asks[0])).toHaveLength(1);
-
-    // A raid later, the same save is asked again.
-    const later = workshop([], {}, { raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 1, wiped: 0 } } }, 'cottage');
-    later.talk();
-    later.read();
-    later.answer('YES');
-    later.back();
-    expect(later.said).toEqual([BILL_GREETING, AMBER.asks]);
-  });
-
   it('asks nothing of a favour already taken', () => {
     const brock = workshop([{ id: BROCK.id, status: 'started', found: 0, lossesHeard: 0 }]);
     brock.talk();
     brock.read();
     brock.back();
     expect(brock.said).toEqual([GREETING]);
-  });
-
-  it('greets the same on every visit, whatever the save has heard', () => {
-    const bill = workshop([], {}, { firstWordsHeard: [] }, 'cottage');
-    bill.talk();
-    expect(bill.said[0]).toEqual(BILL_GREETING);
-    bill.read();
-    bill.answer('YES');
-    bill.back();
-    expect(bill.said[1]).toEqual(AMBER.asks);
   });
 
   it('takes the crate and pays as his screen closes, paid as it is said', () => {

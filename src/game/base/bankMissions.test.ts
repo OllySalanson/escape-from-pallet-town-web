@@ -4,9 +4,10 @@ import { ERRANDS, errandDistrict, harbourGiver, withErrandCompleted } from '../h
 import { frontDoorFor } from '../run/runGeneration';
 import { districtsForMap } from '../world/districts';
 import { BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
-import { BANK_MISSIONS, keeperAtTheShore, missionWantedBy, missionsDue, withMissionsGiven } from './bankMissions';
+import { BANK_MISSIONS, keeperAtTheShore, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
 import { BASE_DOORS } from './doors';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
+import { DAY_CARE_KEEPER } from './dayCarePen';
 import { HARBOUR_PEOPLE } from './harbourLife';
 
 const STEPS = [
@@ -20,6 +21,9 @@ const ahead = (tile: GridPosition, facing: string): GridPosition =>
 
 /** Where somebody who asks for a mission lives: a keeper behind their door, or out about the harbour. */
 function homeOf(giver: string): GridPosition | undefined {
+  if (giver === harbourGiver(DAY_CARE_KEEPER.id)) {
+    return DAY_CARE_KEEPER.position;
+  }
   if (giver.startsWith('harbour:')) {
     return HARBOUR_PEOPLE.find((person) => harbourGiver(person.id) === giver)?.position;
   }
@@ -77,9 +81,9 @@ describe('the harbour’s missions', () => {
     },
   );
 
-  it('are given one at a time as each bank comes next, and none once the cloud is gone', () => {
-    expect(missionsDue({}).map((mission) => mission.bank)).toEqual(['square']);
-    expect(missionsDue({ cloudEarned: 4, cloudLifted: 3 }).map((mission) => mission.bank)).toEqual(['square', 'docks', 'quay', 'green']);
+  it('are given one at a time as each piece comes next, and none once the cloud is gone', () => {
+    expect(missionsDue({}).map((mission) => mission.bank)).toEqual(['center']);
+    expect(missionsDue({ cloudEarned: 4, cloudLifted: 3 }).map((mission) => mission.bank)).toEqual(['center', 'bolthole', 'lab', 'workshop']);
     expect(missionsDue({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT })).toEqual([]);
   });
 
@@ -88,24 +92,43 @@ describe('the harbour’s missions', () => {
     const given = withMissionsGiven({ cloudEarned: 2, cloudLifted: 1, errands: done });
     expect(given).toEqual([
       { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
-      { id: 'tackle-box', status: 'started', found: 0, lossesHeard: 0 },
+      { id: 'bolthole-key', status: 'started', found: 0, lossesHeard: 0 },
     ]);
   });
 
   it('are thought of by their givers while in hand, and only missions are', () => {
     const given = withMissionsGiven({ cloudEarned: 2, cloudLifted: 2 });
     expect(missionWantedBy('stash', { errands: given })?.id).toBe('medicine-bag');
-    expect(missionWantedBy(harbourGiver('cove-angler'), { errands: given })?.id).toBe('tackle-box');
-    expect(missionWantedBy(harbourGiver('cove-angler'), { errands: withErrandCompleted(given, 'tackle-box') })).toBeUndefined();
+    expect(missionWantedBy(harbourGiver('harbour-policeman'), { errands: given })?.id).toBe('bolthole-key');
+    expect(missionWantedBy(harbourGiver('harbour-policeman'), { errands: withErrandCompleted(given, 'bolthole-key') })).toBeUndefined();
     // The favours that are asked are not missions, however they stand.
-    expect(missionWantedBy('trader', { errands: [{ id: 'old-amber', status: 'started', found: 1, lossesHeard: 0 }] })).toBeUndefined();
+    expect(missionWantedBy(harbourGiver('ss-anne-captain'), { errands: [{ id: 'ships-log', status: 'started', found: 1, lossesHeard: 0 }] })).toBeUndefined();
   });
 
-  it('have the next bank’s keeper wait at its shore while their mission is in hand', () => {
+  it('have the next piece’s keeper wait at its shore while their mission is in hand', () => {
     const given = withMissionsGiven({ cloudEarned: 1, cloudLifted: 1 });
-    expect(keeperAtTheShore({ cloudEarned: 1, cloudLifted: 1, errands: given })?.bank).toBe('docks');
-    const handed = withErrandCompleted(given, 'tackle-box');
+    expect(keeperAtTheShore({ cloudEarned: 1, cloudLifted: 1, errands: given })?.bank).toBe('bolthole');
+    const handed = withErrandCompleted(given, 'bolthole-key');
     expect(keeperAtTheShore({ cloudEarned: 1, cloudLifted: 1, errands: handed })).toBeNull();
     expect(keeperAtTheShore({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, errands: given })).toBeNull();
+  });
+});
+
+describe('a piece of the harbour’s cloud is earned only by a mission brought home', () => {
+  const none = () => 0;
+  it('earns nothing for a raid home empty-handed', () => {
+    expect(withMissionPiecesEarned({}, none)).toEqual({});
+    expect(withMissionPiecesEarned({ cloudEarned: 3 }, none)).toEqual({ cloudEarned: 3 });
+  });
+
+  it('earns the next piece when its thing is at base, and never one out of order', () => {
+    expect(withMissionPiecesEarned({}, (id) => (id === 'medicine-bag' ? 1 : 0))).toEqual({ cloudEarned: 1 });
+    // The key home before the bag earns nothing: one mission at a time, in order.
+    expect(withMissionPiecesEarned({}, (id) => (id === 'bolthole-key' ? 1 : 0))).toEqual({});
+  });
+
+  it('earns every piece in a row whose thing is home or handed over', () => {
+    const errands = withErrandCompleted([{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }], 'medicine-bag');
+    expect(withMissionPiecesEarned<{ cloudEarned?: number; errands?: typeof errands }>({ errands }, (id) => (id === 'bolthole-key' ? 1 : 0)).cloudEarned).toBe(2);
   });
 });

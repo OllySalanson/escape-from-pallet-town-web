@@ -62,20 +62,23 @@ describe('the favours list', () => {
   });
 
   it('sends nobody to a giver still under the harbour cloud', () => {
-    // A veteran home to a town under cloud, the square lifted: Oak's Lab and
-    // Bill's cottage are on THE QUAY, still under it, so neither is listed.
+    // Home to a town with only Joy's Center out of the cloud: the captain on
+    // the long pier and the Warden at THE COVE are still under it, so neither
+    // asks from there.
     const lifted = 1;
     const seen = (tile: { x: number; y: number }): boolean => !isUnderCloud(tile, lifted);
-    const ids = favourEntries(BEEN_OUT, nothing, 0, seen).map((entry) => entry.errand.id);
-    expect(ids).not.toContain(errandOf('lab')!.id);
-    expect(ids).not.toContain(errandOf('trader')!.id);
+    const captain = errandOf(harbourGiver('ss-anne-captain'))!.id;
+    const warden = errandOf(harbourGiver('safari-warden'))!.id;
+    const ids = favourEntries(GYMS_BEATEN, nothing, 0, seen).map((entry) => entry.errand.id);
+    expect(ids).not.toContain(captain);
+    expect(ids).not.toContain(warden);
     // Every one still listed has its giver out of the cloud.
-    for (const entry of favourEntries(BEEN_OUT, nothing, 0, seen)) {
+    for (const entry of favourEntries(GYMS_BEATEN, nothing, 0, seen)) {
       const at = favourGiverTile(entry.errand);
       expect(at === undefined || seen(at), entry.errand.id).toBe(true);
     }
     // With the cloud gone they are back.
-    expect(favourEntries(BEEN_OUT, nothing, 0, () => true).map((entry) => entry.errand.id)).toContain(errandOf('lab')!.id);
+    expect(favourEntries(GYMS_BEATEN, nothing, 0, () => true).map((entry) => entry.errand.id)).toContain(captain);
   });
 
   it('never names a favour nobody has asked yet: the giver says what it is', () => {
@@ -88,17 +91,18 @@ describe('the favours list', () => {
   });
 
   it('orders what to hand over first, then what is in hand, who wants a word, and what is done', () => {
-    const [oak, joy, brock, bill] = ['lab', 'stash', 'workshop', 'trader'].map((giver) => errandOf(giver as never)!);
+    const [oak, joy, brock] = ['lab', 'stash', 'workshop'].map((giver) => errandOf(giver as never)!);
+    const bill = errandOf(harbourGiver('ss-anne-captain'))!;
     let errands = withErrandAsked(withErrandAsked(withErrandAsked(undefined, oak.id), joy.id), brock.id);
     errands = withErrandCompleted(errands, brock.id);
     declineErrand(bill.id, 0);
-    const progress: ErrandProgress = { ...BEEN_OUT, errands };
+    const progress: ErrandProgress = { ...GYMS_BEATEN, errands };
     const joyHome = (itemId: ItemId): number => (itemId === joy.itemId ? 1 : 0);
     const entries = favourEntries(progress, joyHome, 0);
     const standing = Object.fromEntries(entries.map((entry) => [entry.errand.id, entry.standing]));
     expect(standing).toMatchObject({ [joy.id]: 'home', [oak.id]: 'in-hand', [brock.id]: 'done' });
-    // Nobody asks a new favour while one is in hand, so Bill's is not listed.
-    expect(standing[bill.id]).toBeUndefined();
+    // Turned down, the captain's is listed to be asked again.
+    expect(standing[bill.id]).toBe('ask-later');
     expect(entries[0].errand).toBe(joy);
     expect(entries.at(-1)!.errand).toBe(brock);
 
@@ -121,7 +125,7 @@ describe('the favours list', () => {
     expect(markup).toContain("You brought Brock BROCK'S CRATE.");
     expect(markup).toContain('2 in hand · 1 done');
     // A NOT NOW, with nothing in hand, is still on the list and says when it comes round again.
-    const declined = favourListMarkup(favourEntries({ ...BEEN_OUT, errands: withErrandCompleted(withErrandAsked(undefined, brock.id), brock.id) }, nothing, 0));
+    const declined = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandCompleted(withErrandAsked(undefined, brock.id), brock.id) }, nothing, 0));
     expect(declined).toContain('Asked again after your next raid');
     // The first row is where the cursor starts, and its pane is the one shown.
     expect(markup.match(/data-cursor-start/g)).toHaveLength(1);

@@ -1,7 +1,7 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { ERRANDS, errandPlace, errandRecord, errandThing, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
-import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBanksLifted, type CloudBankId } from './harbourCloud';
+import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
 
 /**
  * The harbour's missions: what the people of each bank of the portal's cloud
@@ -30,16 +30,28 @@ export interface BankMission {
   readonly facing: Direction;
 }
 
-/** Each shore: on the ground the bank before it leaves open, facing the bank's cloud. */
+/** Each shore: on the ground the piece before it leaves open, facing the piece's cloud. */
 const SHORES: Readonly<Record<CloudBankId, { readonly shore: GridPosition; readonly facing: Direction }>> = {
-  // At the avenue's foot, by the fire bowl, over the square.
-  square: { shore: { x: 26, y: 35 }, facing: 'down' },
+  // At the avenue's foot, by the fire bowl, over the street to her Center.
+  center: { shore: { x: 26, y: 35 }, facing: 'down' },
+  // At the street's east end, looking along it to the Bolthole's door.
+  bolthole: { shore: { x: 34, y: 37 }, facing: 'right' },
+  // The street's west end, past the Center, over the old forecourt.
+  lab: { shore: { x: 14, y: 36 }, facing: 'left' },
+  // On the old forecourt, at the workshop's door.
+  workshop: { shore: { x: 10, y: 37 }, facing: 'up' },
   // The square's east side, over the warehouses' quay.
-  docks: { shore: { x: 35, y: 42 }, facing: 'right' },
-  // The street's west end, over the old forecourt.
-  quay: { shore: { x: 14, y: 36 }, facing: 'left' },
+  cove: { shore: { x: 35, y: 42 }, facing: 'right' },
+  // On the quay, at the cottage and the jetty.
+  bills: { shore: { x: 14, y: 43 }, facing: 'up' },
+  // On the quay, at the boutique's door.
+  boutique: { shore: { x: 49, y: 43 }, facing: 'up' },
   // The street's east end, past the Bolthole, over THE GREEN.
   green: { shore: { x: 43, y: 36 }, facing: 'right' },
+  // On the green, below the library's lawn.
+  library: { shore: { x: 58, y: 32 }, facing: 'up' },
+  // On the green, by the pen's fence.
+  'day-care': { shore: { x: 44, y: 35 }, facing: 'right' },
   // The square's south side, beside the gangway down to the long pier.
   'long-pier': { shore: { x: 26, y: 43 }, facing: 'down' },
   // The promenade's west end, past the derby's board.
@@ -50,17 +62,16 @@ const SHORES: Readonly<Record<CloudBankId, { readonly shore: GridPosition; reado
   promenade: { shore: { x: 94, y: 37 }, facing: 'right' },
 };
 
-export const BANK_MISSIONS: readonly BankMission[] = CLOUD_BANKS.map((bank) => {
+/** The missions, in the order their pieces wake. A piece whose people want nothing has none. */
+export const BANK_MISSIONS: readonly BankMission[] = CLOUD_BANKS.flatMap((bank) => {
   const errand = ERRANDS.find((each: Errand): each is MissionErrand => each.mission === bank.id);
-  if (!errand) {
-    throw new Error(`no mission for ${bank.id}`);
-  }
-  return { bank: bank.id, errand, ...SHORES[bank.id] };
+  return errand ? [{ bank: bank.id, errand, ...SHORES[bank.id] }] : [];
 });
 
 /** The mission of a bank, by its order. */
 export function missionOfBank(index: number): BankMission | undefined {
-  return BANK_MISSIONS[index];
+  const bank = CLOUD_BANKS[index];
+  return bank ? BANK_MISSIONS.find((mission) => mission.bank === bank.id) : undefined;
 }
 
 /**
@@ -71,7 +82,7 @@ export function missionOfBank(index: number): BankMission | undefined {
  */
 export function missionsDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): readonly BankMission[] {
   const lifted = cloudBanksLifted(progress);
-  return lifted >= CLOUD_BANK_COUNT ? [] : BANK_MISSIONS.slice(0, lifted + 1);
+  return lifted >= CLOUD_BANK_COUNT ? [] : BANK_MISSIONS.filter((mission) => cloudBankIndex(mission.bank) <= lifted);
 }
 
 /** The errand records with every mission due given: started, unless the errand already has a record. */
@@ -108,6 +119,30 @@ export function missionWantedBy(giver: ErrandGiver, progress: Pick<RaidProgress,
  */
 export function missionOpen(progress: Pick<RaidProgress, 'errands'>): BankMission | undefined {
   return BANK_MISSIONS.find(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started');
+}
+
+/**
+ * The pieces of the harbour's cloud a raid come home has earned: only a
+ * mission brought home lifts cloud (the captain's pick of the guided-missions
+ * plan, 4 Dec 2026: "the harbour should grow by what Sam did, not by turning
+ * up"). Each piece still under cloud, in order, is earned while its mission's
+ * thing is at base - in the vault, carried home - or already handed over; a
+ * raid home empty-handed earns nothing, and its keeper waits at the shore.
+ */
+export function withMissionPiecesEarned<T extends Pick<RaidProgress, 'cloudEarned' | 'errands'>>(
+  progress: T,
+  held: (itemId: string) => number,
+): T {
+  let earned = progress;
+  for (let next = cloudBanksEarned(earned); next < CLOUD_BANK_COUNT; next = cloudBanksEarned(earned)) {
+    const mission = missionOfBank(next);
+    const home = mission !== undefined && (held(mission.errand.itemId) > 0 || errandRecord(progress.errands, mission.errand.id)?.status === 'completed');
+    if (!home) {
+      break;
+    }
+    earned = earnCloudBank(earned);
+  }
+  return earned;
 }
 
 /**

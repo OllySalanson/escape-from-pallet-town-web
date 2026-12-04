@@ -2,6 +2,7 @@ import { getItemById, type ItemId } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { BASE_DOORS } from '../base/doors';
 import { HARBOUR_PEOPLE } from '../base/harbourLife';
+import { DAY_CARE_KEEPER } from '../base/dayCarePen';
 import { harbourPlaceAt } from '../base/harbourPlaces';
 import { iconMarkup, itemIcon, WORLD_ICONS } from '../ui/icons';
 import { COLUMN_MEASURES, pixelColumns, pixelFootprint, pixelPin, pixelScreen, pixelWindow } from '../ui/pixelUi';
@@ -14,6 +15,7 @@ import {
   errandRecord,
   errandThing,
   errandToSay,
+  harbourGiver,
   thingHandedOver,
   type Errand,
   type ErrandProgress,
@@ -88,6 +90,9 @@ export function favourEntries(
 
 /** The harbour tile somebody who gives a favour is found at: their keeper's door, or where they stand about. */
 export function favourGiverTile(errand: Errand): GridPosition | undefined {
+  if (errand.giver === harbourGiver(DAY_CARE_KEEPER.id)) {
+    return DAY_CARE_KEEPER.position;
+  }
   if (errand.giver.startsWith('harbour:')) {
     const id = errand.giver.slice('harbour:'.length);
     return HARBOUR_PEOPLE.find((each) => each.id === id)?.position;
@@ -97,6 +102,9 @@ export function favourGiverTile(errand: Errand): GridPosition | undefined {
 
 /** Where somebody who gives a favour is found: a keeper's building, or the part of the harbour they walk. */
 export function favourGiverWhere(errand: Errand): string {
+  if (errand.giver === harbourGiver(DAY_CARE_KEEPER.id)) {
+    return harbourPlaceAt(DAY_CARE_KEEPER.position)?.name ?? 'THE HARBOUR';
+  }
   if (errand.giver.startsWith('harbour:')) {
     const id = errand.giver.slice('harbour:'.length);
     const person = HARBOUR_PEOPLE.find((each) => each.id === id);

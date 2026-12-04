@@ -368,6 +368,13 @@ game.
   with a steel clasp and a gold coin) and `sun-hat` (straw, `#f0d890`,
   `#d8b060`, `#a8803c`, with a red ribbon). Original to this repository; COIN
   CASE is FireRed's name for the thing, the drawing is not.
+  The ladder's other four missions (the guided-missions plan, 4 Dec 2026) are
+  the same script on the same outline: `bolthole-key` (a brass key in the
+  amber's golds with a red tag on a string), `pattern-book` (a book in the
+  tackle box's green, a pinned paper pattern on its cover and a steel needle
+  through it), `library-book` (brown leather with a gold label and a red
+  ribbon) and `feed-sack` (straw sacking, tied at the neck, with a green
+  sprig). Original to this repository.
   `favour-pin.png` (beside the set rather than in it, because it is 7x10, not
   16x16) is the same script too: the red pin the favours list puts a favour's
   place on - a pushpin's round head in the
