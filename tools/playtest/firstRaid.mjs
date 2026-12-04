@@ -2,11 +2,12 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768] [--shots] [--catch [--ko]]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768] [--shots] [--catch [--ko] [--try-the-ride]]
 //
 // With --catch it plays on through the first raid as a newcomer follows the chip:
 // walks up to the Pidgey Oak names, fights it under half HP and throws a ball (or,
-// with --ko, knocks it out and goes to the second), then walks out by the nearest
+// with --ko, knocks it out and goes to the second), then fetches Joy's MEDICINE BAG
+// the compass turns to (the ride home waits for it), then walks out by the nearest
 // exit, running from anything else wild, to the result card.
 //
 // It presses real keys into the real scene on stepped 60fps frames, so the seconds
@@ -28,6 +29,8 @@ const window = { width: windowWidth, height: windowHeight };
 const shots = args.includes('--shots');
 const playCatch = args.includes('--catch');
 const knockOut = args.includes('--ko');
+// Walks to the ride first, while it waits for the mission's thing, and steps on it.
+const tryTheRide = args.includes('--try-the-ride');
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
@@ -323,7 +326,8 @@ try {
           await tap('Space');
           return true;
         }
-        await tap(guard % 4 === 3 ? 'ArrowDown' : 'ArrowRight');
+        // Round FireRed's two-by-two commands: right, down, left, up visits every one.
+        await tap(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'][guard % 4]);
       }
       throw new Error(`the cursor never reached ${prefix}`);
     };
@@ -430,6 +434,7 @@ try {
         say(`the chip: ${await chip()}; wild figures standing: ${JSON.stringify(await pidgeys())}`);
       }
     }
+    let triedTheRide = false;
     stage('The catch');
     await shot('after-the-catch');
     for (let attempt = 0; attempt < 12 && !(await active('extraction')); attempt += 1) {
@@ -437,6 +442,40 @@ try {
         await fight(false);
       }
       await readOn();
+      // A raid out for the ladder's guided mission waits for its thing before any ride comes (`missionRideHeld`).
+      const thing = await inWorld(`(() => { const p = b.runSession?.plan?.guidedMission; if (!p || b.runSession.missionRideCalled) return null; const at = Object.values(b.runSession.plan.loot).flat().find((piece) => piece.id === 'errand-' + p.errandId); return at && !b.collectedLootIds.has(at.id) ? at.position : null; })()`).catch(() => null);
+      if (thing && tryTheRide && !triedTheRide) {
+        await shot('compass-to-the-mission');
+        const ride = await inWorld(`(() => { const t = b.currentTile; return [...b.runSession.plan.extractionPoints].filter((p) => p.mapId === b.currentMap.id).sort((p, q) => Math.abs(p.position.x - t.x) + Math.abs(p.position.y - t.y) - Math.abs(q.position.x - t.x) - Math.abs(q.position.y - t.y))[0]?.position ?? null; })()`);
+        const near = { x: ride.x + 3, y: ride.y };
+        await walk(`[${JSON.stringify(near)}]`, `the road by the waiting ride`, inWorld).catch((error) => say(String(error.message)));
+        if (await inWorld(`b.currentTile.x === ${near.x} && b.currentTile.y === ${near.y} && !b.dialogBox.visible`)) {
+          await wait(800);
+          await shot('the-ride-from-the-road');
+        }
+        await walk(`[${JSON.stringify(ride)}]`, `the waiting ride at ${ride.x},${ride.y}`, inWorld).catch((error) => say(String(error.message)));
+        // A hunter can stop the walk short: it is tried again once the fight is done.
+        const there = await inWorld(`b.currentTile.x === ${ride.x} && b.currentTile.y === ${ride.y}`);
+        if (!there) {
+          await readOn();
+          continue;
+        }
+        triedTheRide = true;
+        await wait(1500);
+        await shot('the-ride-waits');
+        await readOn();
+        await shot('the-ride-still-waits');
+        continue;
+      }
+      if (thing) {
+        await walk(`[${JSON.stringify(thing)}]`, `the mission's thing at ${thing.x},${thing.y}`, inWorld).catch((error) => say(String(error.message)));
+        await shot('the-mission-said');
+        await readOn();
+        await shot('compass-home');
+        stage('The mission');
+        await shot('the-mission-found');
+        continue;
+      }
       const exit = await inWorld(`b.nearestExitCue()?.position ?? null`).catch(() => null);
       if (!exit) {
         await wait(300);

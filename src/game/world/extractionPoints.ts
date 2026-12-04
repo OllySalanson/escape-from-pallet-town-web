@@ -126,7 +126,11 @@ export function extractionRequirementText(point: ExtractionPoint, elapsedMs: num
  * could name two, both from text elsewhere. A map lives in people's heads as the
  * names of its ways out, so the name goes first, the way a gate's does.
  */
-export function extractionCaption(point: ExtractionPoint, isOpen: boolean, elapsedMs: number): string {
+export function extractionCaption(point: ExtractionPoint, isOpen: boolean, elapsedMs: number, waitsFor?: string): string {
+  // A ride held for a guided mission's thing (`WorldScene.missionRideHeld`) says what it waits for.
+  if (!isOpen && waitsFor !== undefined) {
+    return `${point.label}\nAFTER THE ${waitsFor.toUpperCase()}`;
+  }
   // An exit a landmark has to open says so on a line of its own. On one line it
   // was `EXTRACT ACTIVATE RANGER STATION` - two verbs in a row, and a caption
   // twelve tiles wide lying across the ground it was meant to be beside.

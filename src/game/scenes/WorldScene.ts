@@ -265,6 +265,7 @@ import {
   FIRST_CATCH_LANDING_LINES,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_SPECIES,
+  firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
   firstCatchFigures,
 } from '../world/firstCatch';
@@ -318,6 +319,7 @@ import {
   FACED_ID,
   OAK_FACED_GUARD_REACH,
   oakFollowing,
+  rideWords,
   withFaced,
   type WirelessFaced,
   wirelessOpensOn,
@@ -487,7 +489,7 @@ import {
 import { hasHunterIntel } from '../hub/workshop';
 import { anyoneFitToRaid } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
-import { favoursInHand, openErrandForItem } from '../hub/errands';
+import { errandForItem, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
 import {
   getVisibleLoot,
@@ -1044,6 +1046,15 @@ type SecretMeet = Extract<SecretReward, { kind: 'meet' }>;
 
 /** How much raid clock is left when Oak first warns of the enrage (`WorldScene.warnOfEnrage`). */
 const ENRAGE_WARNING_MS = 60_000;
+
+/** A guided mission's thing as Oak says it: "Joy's MEDICINE BAG". */
+const missionThingSaid = (itemId: ItemId): string => {
+  const errand = errandForItem(itemId);
+  return errand ? errandThingSaid(errand) : ITEMS[itemId].displayName;
+};
+
+/** How long before 0:00 a guided mission's ride comes in without its thing (`WorldScene.missionRideHeld`). */
+const MISSION_RIDE_CALLED_MS = 60_000;
 
 /** What `pokemonMet` records for a secret met on a line, which has no figure of its own. */
 const secretMetKey = (id: string): string => `secret:${id}`;
@@ -3889,7 +3900,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           point.label === BEACON_EXIT_LABEL
             ? landingRect(point.position)
             : unionRect(tileRect(point.position), ride.rect),
-        text: extractionCaption(point, isOpen, this.runSession.manager.snapshot().elapsedMs),
+        text: extractionCaption(point, isOpen, this.runSession.manager.snapshot().elapsedMs, this.missionRideWaitsFor()),
         tone: isOpen ? LABEL_TONES.exitOpen : LABEL_TONES.exitShut,
         depth: atRow(CAPTION_BAND, point.position.y),
         // The one caption that speaks for itself without being walked up to,
@@ -7195,6 +7206,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
               enraged: session.manager.isEnraged,
               enrageGraceMs: Math.round(snapshot.enrageGraceRemainingMs),
               contract: session.plan?.contract?.name ?? null,
+              // A guided mission's thing and where it lies, and whether the ride home has been called (`missionRideHeld`).
+              mission: session.plan?.guidedMission
+                ? {
+                    item: session.plan.guidedMission.itemId,
+                    tile: (() => {
+                      const at = Object.values(session.plan.loot).flat().find((piece) => piece.id === `errand-${session.plan?.guidedMission?.errandId}`);
+                      return at ? tileOf(at.position) : null;
+                    })(),
+                    rideCalled: session.missionRideCalled === true,
+                  }
+                : null,
               stopsLeft: session.plan?.contract
                 ? remainingMarkers(session.plan.contract, snapshot.contractSteps).map((marker) => ({
                     label: marker.label.replace(/\s+/g, ' ').trim(),
@@ -8430,7 +8452,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (settled.pidgey) {
       // Hurt from the fight, with a hunter coming: the pack's Potion is said first.
-      this.interrupt([...firstCatchCaughtLines(settled.pidgey.name, this.nearestExitCue()?.label, this.fieldHealLine())]);
+      const guided = this.guidedMissionLoot();
+      this.interrupt(
+        guided
+          ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), this.fieldHealLine())]
+          : [...firstCatchCaughtLines(settled.pidgey.name, this.nearestExitCue()?.label, this.fieldHealLine())],
+      );
       return true;
     }
     if (this.firstCatchFigure()) {
@@ -9225,6 +9252,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       carried: (itemId: string) => this.bag.count(itemId),
       ...this.nearestOpenExitHere(),
       ride: (exit: GridPosition) => rideOnMap(map, exit).vehicle,
+      ...(() => {
+        const held = this.missionRideHeld();
+        return held === undefined ? {} : { rideWaitsFor: missionThingSaid(held) };
+      })(),
       nextStop: (stops) => nearestByWalk(map, this.currentTile, stops),
       ...(gym && leader
         ? {
@@ -9445,6 +9476,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // was made: TAKE ₽10 ON THE WAY TO ₽75, east, while Oak said WESTWARD
       // ROAD, and the hunter came (first-hour playtest, 2 Dec 2026).
       this.runSession.firstCatch?.caught === true,
+      // The guided mission's ride called in, which turns the compass from its thing to the way home.
+      this.runSession.missionRideCalled === true,
       // What the player sent the compass after; a hunter walks while the player stands, so that is asked four times a second.
       follows ?? '',
       follows === 'hunter' || follows === 'hard-hunter' ? Math.floor(this.time.now / 250) : '',
@@ -9469,6 +9502,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const gymDoor = hunted || leaving ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
     const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.firstCatchFigure();
+    // The guided mission's thing, while the ride waits for it: hunted or not,
+    // since no way out is open to run for until it is got.
+    const guided = leaving || catchFigure ? undefined : this.guidedMissionLoot();
     if (leaving) {
       cue = exit ? `OUT NOW VIA ${exit.label.toUpperCase()}: ${exit.heading}` : undefined;
       tile = exit?.position;
@@ -9488,12 +9524,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       tile = this.entityHeldTiles(catchFigure)[0] ?? catchFigure.position;
       cue = `${FIRST_CATCH_CUE}: ${this.headingTo(tile)}`;
       errand = 'catch';
+    } else if (guided) {
+      tile = guided.position;
+      cue = `${ITEMS[guided.itemId].displayName.toUpperCase()}: ${this.headingTo(tile)}`;
+      errand = `favour:${guided.itemId}`;
     } else if (job) {
       ({ cue, tile, out } = job);
       errand = out ? 'home' : 'job';
     } else {
       const trail = this.lootForCurrentMap().filter((loot) => isStakeTrail(loot));
-      const stake = hunted ? undefined : this.stakeAhead(trail);
+      // A raid out for a guided mission is for its thing: once that is got, the compass is on the ride home it called.
+      const stake = hunted || this.runSession.plan?.guidedMission ? undefined : this.stakeAhead(trail);
       if (stake && exit && this.choosingAfterTheCatch(exit.position, stake.stake.position)) {
         // Just after the catch, with Oak sending the player out: the cue says
         // both, and the compass is on the way out until the player walks
@@ -11455,6 +11496,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (errand) {
       new SaveManager().recordErrandFound(item.id);
       this.goOnAir();
+      // The guided mission's thing calls the ride home in (`missionRideHeld`).
+      const called = this.missionRideHeld() === item.id ? this.callTheMissionRide(true) : null;
+      if (called) {
+        return `Found ${item.displayName}! ${called}${this.reseatNote()}`;
+      }
       return `Found ${item.displayName}! Walk out with it and ${errand.name} gets it back.${this.reseatNote()}`;
     }
     // A secret's find is said as the clue promised it, and is only the
@@ -12185,11 +12231,75 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
+  /**
+   * The guided mission's thing while the ride home waits for it (`RunPlan.guidedMission`):
+   * every ride stays at anchor until it is picked up or the clock is down to a
+   * minute (`MISSION_RIDE_CALLED_MS`), so the way home is the reward for
+   * finding it (the guided-missions plan, 4 Dec 2026). Undefined once called,
+   * and on every raid not out for one.
+   */
+  private missionRideHeld(): ItemId | undefined {
+    const session = this.runSession;
+    const mission = session?.plan?.guidedMission;
+    return mission && !session.missionRideCalled && !isPlaytestRun() ? mission.itemId : undefined;
+  }
+
+  /** The guided mission's thing on this map, while the ride waits for it and it is still on the ground. */
+  private guidedMissionLoot(): WorldLoot | undefined {
+    const held = this.missionRideHeld();
+    const id = this.runSession?.plan?.guidedMission && `errand-${this.runSession.plan.guidedMission.errandId}`;
+    return held === undefined ? undefined : this.lootForCurrentMap().find((loot) => loot.id === id && !this.collectedLootIds.has(loot.id));
+  }
+
+  /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */
+  private missionRideWaitsFor(): string | undefined {
+    const held = this.missionRideHeld();
+    return held === undefined ? undefined : ITEMS[held].displayName;
+  }
+
+  /**
+   * Calls the guided mission's ride in, once: when its thing is picked up, or
+   * at a minute left without it. Answers Oak's line about it, null if the ride
+   * was not waiting.
+   */
+  private callTheMissionRide(found: boolean): string | null {
+    const session = this.runSession;
+    const held = this.missionRideHeld();
+    if (!session || held === undefined) {
+      return null;
+    }
+    session.missionRideCalled = true;
+    this.refreshExtractionMarkers();
+    const exit = this.nearestExitCue();
+    const ride = exit ? rideWords(rideOnMap(this.currentMap, exit.position).vehicle).the : 'Your ride';
+    const where = exit ? ` - ${exit.label.toUpperCase()}, ${exit.heading.toLowerCase()}` : '';
+    return found ? `OAK: Got it! ${ride}'s coming${where}!` : `OAK: Leave it - get home safe! ${ride}'s coming${where}!`;
+  }
+
+  /** At a minute left without the guided mission's thing, Oak calls its ride in anyway: the raid is never lost to it. */
+  private callTheMissionRideAtTheMinute(remainingMs: number): void {
+    if (remainingMs > MISSION_RIDE_CALLED_MS || this.missionRideHeld() === undefined) {
+      return;
+    }
+    const line = this.callTheMissionRide(false);
+    const session = this.runSession;
+    if (!line || !session) {
+      return;
+    }
+    // Oak's minute warning is said with it, in one go, rather than over it.
+    const minute = !session.enrageWarned && remainingMs > 0 && remainingMs <= ENRAGE_WARNING_MS;
+    session.enrageWarned = session.enrageWarned || minute;
+    this.interrupt([line, ...(minute && new SaveManager().hearFirstWords('enraged') ? FIRST_WORDS.enraged.lines : [])]);
+  }
+
   private isExtractionOpen(point: ExtractionPoint): boolean {
     // Everything is open in an explorer run, doors included: what is being
     // looked at is the ground behind them.
     if (isPlaytestRun()) {
       return true;
+    }
+    if (this.missionRideHeld() !== undefined) {
+      return false;
     }
     return isExtractionAvailable(
       point,
@@ -12234,8 +12344,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     if (!this.isExtractionOpen(point)) {
       audioManager.play('denied');
+      const waits = this.missionRideHeld();
       this.dialogBox.showMessage(
-        `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
+        waits !== undefined
+          ? `OAK: Not without ${missionThingSaid(waits)}! The ride comes once it's in your pack.`
+          : `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
       );
       return true;
     }
@@ -12567,6 +12680,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.countStandingStill(clockMs);
     this.placeHunterIfDue(snapshot.elapsedMs);
     this.advanceHunterPack(clockMs, snapshot.elapsedMs);
+    this.callTheMissionRideAtTheMinute(snapshot.remainingMs);
     this.warnOfEnrage(snapshot.remainingMs);
     this.putAwayTheMinuteWarning(snapshot.remainingMs);
     this.refreshExtractionMarkers();
@@ -13124,7 +13238,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       ride.setOpen(isOpen, now);
       label.setText(
-        extractionCaption(point, isOpen, this.runSession?.manager.snapshot().elapsedMs ?? 0),
+        extractionCaption(point, isOpen, this.runSession?.manager.snapshot().elapsedMs ?? 0, this.missionRideWaitsFor()),
         isOpen ? LABEL_TONES.exitOpen : LABEL_TONES.exitShut,
       );
       // An exit that has just opened is now a way out rather than a locked
@@ -13909,9 +14023,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return true;
     }
     // Every way out open on this map: the one nearest now is not always the one they run for.
-    const ways = this.extractionPointsForCurrentMap()
-      .filter((point) => this.isExtractionOpen(point))
-      .map((point) => point.position);
+    // While the rides wait for a guided mission's thing, the thing is what they run for.
+    const guided = this.guidedMissionLoot();
+    const ways = guided
+      ? [guided.position]
+      : this.extractionPointsForCurrentMap()
+          .filter((point) => this.isExtractionOpen(point))
+          .map((point) => point.position);
     const events = pack.comeFor(this.packWorld(), ways);
     events.forEach((event) => this.onPackEvent(event));
     return events.length > 0;
