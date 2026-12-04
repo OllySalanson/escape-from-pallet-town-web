@@ -99,10 +99,17 @@ function harbourEdgeField(grid: Int8Array): CloudEdgeField {
  * distance (`cloudEdgeAway`), read `drift` pixels to one side or the other in
  * slow waves. The pit's cloud draws its edge from it too (`arenaPit.ts`).
  */
-export function cloudEdgeDrifted(field: CloudEdgeField, x: number, y: number, drift: number = CLOUD_EDGE_DRIFT): number {
+export function cloudEdgeDrifted(
+  field: CloudEdgeField,
+  x: number,
+  y: number,
+  drift: number = CLOUD_EDGE_DRIFT,
+  origin: { readonly x: number; readonly y: number } = { x: 0, y: 0 },
+): number {
   const across = drift * ((cloudThickness(x * 0.1 + 311, y * 0.1 + 97) - 0.5) / 0.2);
   const down = drift * ((cloudThickness(x * 0.1 + 733, y * 0.1 + 419) - 0.5) / 0.2);
-  return cloudEdgeAway(field, x + 0.5 + across, y + 0.5 + down);
+  // A field made over part of the world (a raid's, a piece at a time) starts at `origin`, in pixels.
+  return cloudEdgeAway(field, x + 0.5 + across - origin.x, y + 0.5 + down - origin.y);
 }
 
 /**
@@ -252,6 +259,28 @@ function fromTile(px: number, py: number, tx: number, ty: number): number {
 }
 
 /**
+ * Ground the cloud lies over, as the painter reads it: for every tile, the
+ * bank of cloud on it (nought and up), open ground (`CLOUD_OPEN`), ground
+ * its edge may lap further over (`CLOUD_WOOD`), or off the grid
+ * (`CLOUD_OFF`). The harbour's is `cloudGrid`; a raid's is the vale's
+ * (`world/raidCloud.ts`), where one bank lies over every place still held.
+ */
+export interface CloudCover {
+  readonly at: (tx: number, ty: number) => number;
+  /** How far out from the cloud a pixel stands as its edge is drawn, its corners rounded (`cloudEdgeDrifted`). */
+  readonly edge: (x: number, y: number) => number;
+  /** A railing's tile, which holds the spill back as it holds the sand: only the harbour has them. */
+  readonly railing?: (tx: number, ty: number) => boolean;
+}
+
+/** In a `CloudCover`, open ground under no cloud. */
+export const CLOUD_OPEN = -1;
+/** In a `CloudCover`, off the grid. */
+export const CLOUD_OFF = -2;
+/** In a `CloudCover`, ground the cloud's edge laps further over: the harbour's wood above the town. */
+export const CLOUD_WOOD = WOOD;
+
+/**
  * One bank's cloud, painted over its own tiles and the open ground its edge
  * spills onto, once `lifted` banks have gone. Null once it has lifted itself.
  * Where two banks meet under cloud there is no edge between them: each is
@@ -266,16 +295,36 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
   const top = Math.max(0, around.y - EDGE_SEARCH);
   const right = Math.min(BASE_MAP_WIDTH, around.x + around.width + EDGE_SEARCH);
   const bottom = Math.min(BASE_MAP_HEIGHT, around.y + around.height + EDGE_SEARCH);
+  const railed = railingTiles();
+  const edgeField = harbourEdgeField(grid);
+  const cover: CloudCover = {
+    edge: (x, y) => cloudEdgeDrifted(edgeField, x, y),
+    at: (tx, ty) => (tx < 0 || ty < 0 || tx >= BASE_MAP_WIDTH || ty >= BASE_MAP_HEIGHT ? CLOUD_OFF : grid[ty * BASE_MAP_WIDTH + tx]),
+    railing: (tx, ty) => railed.has(ty * BASE_MAP_WIDTH + tx),
+  };
+  const picture = paintCloudOver(cover, bank, { x: left, y: top, width: right - left, height: bottom - top });
+  carveRoofs(picture, CLOUD_BANKS[bank].id);
+  return picture;
+}
+
+/**
+ * One bank of cloud over any ground, painted in this rectangle of tiles: whole
+ * cloud on the bank's own tiles, to their edge, and its edge spilt out over
+ * the open ground round them. Every pixel is a function of where it stands in
+ * the world, so two rectangles painted side by side meet without a seam.
+ */
+export function paintCloudOver(cover: CloudCover, bank: number, area: TileRect): CloudPicture {
+  const { x: left, y: top } = area;
+  const right = area.x + area.width;
+  const bottom = area.y + area.height;
   const width = (right - left) * TILE;
   const height = (bottom - top) * TILE;
   const data = new Uint8ClampedArray(new ArrayBuffer(width * height * 4));
-  const at = (tx: number, ty: number): number =>
-    tx < 0 || ty < 0 || tx >= BASE_MAP_WIDTH || ty >= BASE_MAP_HEIGHT ? -2 : grid[ty * BASE_MAP_WIDTH + tx];
+  const at = cover.at;
   const paint = (x: number, y: number, edge: number, shut: boolean): void => {
     const ink = seaCloudInk(x, y, edge, shut);
     if (ink) data.set(ink, ((y - top * TILE) * width + (x - left * TILE)) * 4);
   };
-  const edgeField = harbourEdgeField(grid);
 
   for (let ty = top; ty < bottom; ty += 1) {
     for (let tx = left; tx < right; tx += 1) {
@@ -307,8 +356,7 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
       if (near.length === 0) {
         continue;
       }
-      const railed = railingTiles();
-      const railing = (x: number, y: number): boolean => railed.has(y * BASE_MAP_WIDTH + x);
+      const railing = (x: number, y: number): boolean => cover.railing?.(x, y) ?? false;
       const onRail = railing(tx, ty);
       for (let y = ty * TILE; y < (ty + 1) * TILE; y += 1) {
         for (let x = tx * TILE; x < (tx + 1) * TILE; x += 1) {
@@ -349,7 +397,7 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
           // Measured from the cloud with its corners rounded; and the first
           // pixels off its own tiles are always cloud, so the line is buried
           // even where a corner is drawn back.
-          const toGo = Math.max(reach - cloudEdgeDrifted(edgeField, x, y), nearest < 3 ? RIM + 3 - nearest : 0);
+          const toGo = Math.max(reach - cover.edge(x, y), nearest < 3 ? RIM + 3 - nearest : 0);
           // Past its reach, nothing; at its rim, dithered away rather than cut.
           if (toGo <= 0 || (toGo < RIM && !dithered(toGo / RIM, x, y))) {
             continue;
@@ -361,9 +409,7 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
       }
     }
   }
-  const picture = { x: left * TILE, y: top * TILE, width, height, data };
-  carveRoofs(picture, CLOUD_BANKS[bank].id);
-  return picture;
+  return { x: left * TILE, y: top * TILE, width, height, data };
 }
 
 /**
@@ -403,6 +449,14 @@ function carveRoofs(picture: CloudPicture, bank: string): void {
  * in it (`HARBOUR_CLOUD_DEPTH`, `HARBOUR_CLOUD_SPILL_DEPTH`).
  */
 export function splitCloud(picture: CloudPicture, bank: number): { readonly body: CloudPicture; readonly spill: CloudPicture } {
+  return splitCloudBy(picture, (tx, ty) => cloudBankIndexAt({ x: tx, y: ty }) === bank);
+}
+
+/** A picture of cloud in two, as `splitCloud`: what lies on the tiles it is `over`, and what spilt off them. */
+export function splitCloudBy(
+  picture: CloudPicture,
+  over: (tx: number, ty: number) => boolean,
+): { readonly body: CloudPicture; readonly spill: CloudPicture } {
   const body = new Uint8ClampedArray(new ArrayBuffer(picture.data.length));
   const spill = new Uint8ClampedArray(new ArrayBuffer(picture.data.length));
   for (let y = 0; y < picture.height; y += 1) {
@@ -410,7 +464,7 @@ export function splitCloud(picture: CloudPicture, bank: number): { readonly body
     for (let x = 0; x < picture.width; x += 1) {
       const at = (y * picture.width + x) * 4;
       if (picture.data[at + 3] === 0) continue;
-      const own = cloudBankIndexAt({ x: Math.floor((picture.x + x) / TILE), y: ty }) === bank;
+      const own = over(Math.floor((picture.x + x) / TILE), ty);
       (own ? body : spill).set(picture.data.subarray(at, at + 4), at);
     }
   }

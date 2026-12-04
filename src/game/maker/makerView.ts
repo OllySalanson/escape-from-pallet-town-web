@@ -810,6 +810,7 @@ function selectedPane(
         surf: 'Surf water',
         night: 'Night track',
         boss: "Keeper's gate",
+        cloud: "Portal's cloud",
       }[door.kind];
       body = `<p class="px-note px-wrap">${
         door.kind === 'surf'

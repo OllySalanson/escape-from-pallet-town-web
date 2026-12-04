@@ -27,6 +27,7 @@
 import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/world/mapFile';
 import type { MapProgram } from '../../program';
 import type { MapcraftResult } from '../../report';
+import { VALE_CLOUD_KEY } from '../../../../src/game/world/valeCloud';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { BEDROOM_ROOM, BIG_STORE_ROOM, CANTEEN_ROOM, HIDE_ROOM, withInside } from './insides';
@@ -361,6 +362,12 @@ export function reedmere(): MapcraftResult {
       { x: 37, y: 52 + 3 },
     ],
     extra: {
+      // The lane and the woodcutter's ride up to Millbrook, under the portal's
+      // cloud until the second mission home lifts it (`world/valeCloud.ts`).
+      doors: [
+        { kind: 'cloud', cloud: VALE_CLOUD_KEY, name: 'Mere Lane', x: 40, y: 0, width: 2, height: 1 },
+        { kind: 'cloud', cloud: VALE_CLOUD_KEY, name: 'Withy Ride', x: 18, y: 0, width: 2, height: 1 },
+      ],
       links: [
         {
           ends: [

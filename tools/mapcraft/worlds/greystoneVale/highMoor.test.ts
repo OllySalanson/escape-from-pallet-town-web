@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateKey, gatesForMap } from '../../../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap } from '../../../../src/game/world/gates';
 import { highMoor } from './highMoor';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
@@ -42,7 +42,7 @@ describe('HIGH MOOR, walked two abreast', () => {
   // The Lost Fold, and the far end of the cut its boulder stands in.
   const lostFold = (x: number, y: number) => x >= 42 && x <= 53 && y >= 8 && y <= 15;
   const CUT_END = { x: 42, y: 12 };
-  const opened = gatesForMap('greystone-vale').map(gateKey);
+  const opened = everyDoorOpen(gatesForMap('greystone-vale'));
   const solid = valeSolid(ORIGIN, opened);
   const walked = walkDistrict(file, solid, [ROAD_IN]);
   const fold = walkDistrict(file, solid, [CUT_END]);

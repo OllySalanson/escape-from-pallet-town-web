@@ -64,6 +64,8 @@ describe('the shipped roster: Greystone Vale alone', () => {
       completedContracts: [FIRST_CONTRACT_ID, RAID_CONTRACTS[1].id],
       unlockedInsertions: ['floodplain-relay', 'town-square', 'route-1', 'viridian-forest'],
       reachedInsertions: ['greystone-vale-the-quarry'],
+      // Two missions home, so the portal's cloud is off the open vale (`valeCloud.ts`).
+      cloudEarned: 2,
     });
     const offered = availableInsertionIds(midChain);
     expect(

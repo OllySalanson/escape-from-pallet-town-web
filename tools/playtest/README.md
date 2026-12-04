@@ -718,6 +718,11 @@ row in the loadout.
   his patch, walks at him, and fights him with the best move or takes `--flee`
   (`--seed=1` lays him at THE CROSSING; `--rim` photographs the final check
   instead; `docs/screens/hard-hunter/`).
+- `--missions=N` - a save with N missions home, so the portal's cloud lies over
+  the harbour and Greystone Vale as far as N has not lifted it
+  (`world/valeCloud.ts`): `--missions=0 --raids=1` is a raid held to Millbrook,
+  `--missions=1 --raids=1` one with THE CROSSING open too. Without it a driver's
+  save has the whole cloud gone.
 - `--insertion=id` - `town-square`, `route-1`, `route-1-overlook`,
   `viridian-forest`, or a Floodplain drop-in. The save says the first contract
   is banked (which is what unlocks the other maps' front doors) and that the

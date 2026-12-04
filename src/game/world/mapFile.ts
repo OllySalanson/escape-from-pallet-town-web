@@ -70,6 +70,7 @@ import { RAID_DURATION_MS } from '../run/raidClock';
 import { filePrizes, hoardOf, leanOf } from './filePrizes';
 import { isSecretId } from './secrets';
 import { GUARD_HOARDS } from './guards';
+import { isCloudKey } from './valeCloud';
 
 /**
  * A raid map as one file.
@@ -182,6 +183,12 @@ export const MAP_FILE_LIMITS = {
    */
   maxBossDoors: 0,
   /**
+   * Doors the portal's cloud holds (`MapFileDoor` 'cloud'): none on a player's
+   * map, which is never under the cloud; the vale's crossings out of its open
+   * ground on the game's own (`world/valeCloud.ts`).
+   */
+  maxCloudDoors: 0,
+  /**
    * The stages of what one person says as bosses fall
    * (`MapFilePerson.afterBeating`): none on a player's map, which has no
    * bosses of its own; a guide's few on the game's own.
@@ -293,6 +300,11 @@ export const BUILT_IN_MAP_FILE_LIMITS: MapFileLimits = {
   // gym leader that holds a quarter of the vale - Misty's Coast first, then
   // Koga's Marsh and Lt. Surge's Station (`valeQuarters.ts`).
   maxBossDoors: 10,
+  // Every crossing out of the ground a new save's raids are held to: Millbrook's
+  // four and The Crossing's four (`world/valeCloud.ts`).
+  maxCloudDoors: 10,
+  // The keepers' ten, the cloud's eight, and the field moves' and night's few.
+  maxDoors: 32,
 };
 
 /** Every file map's id is its own id with this in front, so none can collide with a shipped map. */
@@ -1625,11 +1637,16 @@ export interface MapFileDistrict {
  * after, as every boss's gate is (`BossGate`). The keeper is authored and
  * measured in `trainers.ts` like every boss, so only the game's own maps drawn
  * as files hold one (`maxBossDoors`), each keeper with two.
+ *
+ * And one the portal's cloud holds: a `cloud` door (a rectangle), shut while
+ * the cloud it names (`cloud`, a step of `VALE_CLOUD_STEPS`) is still over the
+ * place behind it, and open once a mission home has lifted it (`CloudGate`).
+ * Only the game's own maps hold one (`maxCloudDoors`).
  */
-export const MAP_FILE_DOOR_KINDS = ['cut-tree', 'surf', 'smash-rock', 'night', 'boss'] as const;
+export const MAP_FILE_DOOR_KINDS = ['cut-tree', 'surf', 'smash-rock', 'night', 'boss', 'cloud'] as const;
 export type MapFileDoorKind = (typeof MAP_FILE_DOOR_KINDS)[number];
-/** The doors the map maker puts down: every kind but a keeper's, which only the game's own maps hold. */
-export type MakerDoorKind = Exclude<MapFileDoorKind, 'boss'>;
+/** The doors the map maker puts down: every kind but a keeper's and the cloud's, which only the game's own maps hold. */
+export type MakerDoorKind = Exclude<MapFileDoorKind, 'boss' | 'cloud'>;
 
 export interface MapFileDoor {
   readonly kind: MapFileDoorKind;
@@ -1641,6 +1658,8 @@ export interface MapFileDoor {
   readonly keeper?: string;
   /** A `boss` door's name, as its caption and the drop-in screen say it. */
   readonly name?: string;
+  /** A `cloud` door's cloud: the key of the step whose lifting opens it (`world/valeCloud.ts`). */
+  readonly cloud?: string;
 }
 
 export interface MapFileTrainer extends MapFileSpot {
@@ -2504,7 +2523,7 @@ export function readMapFile(
         if (!fits) {
           problems.push(`${what} is not on the map.`);
         }
-        if (door.kind !== 'surf' && door.kind !== 'night' && door.kind !== 'boss' && (w !== 1 || h !== 1)) {
+        if (door.kind !== 'surf' && door.kind !== 'night' && door.kind !== 'boss' && door.kind !== 'cloud' && (w !== 1 || h !== 1)) {
           problems.push(`${what} stands on one tile.`);
         }
         if (door.kind === 'boss') {
@@ -2512,10 +2531,26 @@ export function readMapFile(
             problems.push(`${what} must name the keeper who holds it.`);
           }
           nameOf(what, door.name);
-        } else if (door.keeper !== undefined || door.name !== undefined) {
+        } else if (door.keeper !== undefined || (door.name !== undefined && door.kind !== 'cloud')) {
           problems.push(`${what} is no keeper's door, so it has no keeper or name.`);
         }
+        if (door.kind === 'cloud') {
+          if (!isCloudKey(String(door.cloud))) {
+            problems.push(`${what} must name the cloud that holds it.`);
+          }
+          nameOf(what, door.name);
+        } else if (door.cloud !== undefined) {
+          problems.push(`${what} is not the cloud's, so it names no cloud.`);
+        }
       });
+      const clouded = doors.filter((door) => door.kind === 'cloud').length;
+      if (clouded > limits.maxCloudDoors) {
+        problems.push(
+          limits.maxCloudDoors === 0
+            ? "A door the cloud holds is the game's own: a map holds none."
+            : `A map holds at most ${limits.maxCloudDoors} doors the cloud holds.`,
+        );
+      }
       const held = doors.filter((door) => door.kind === 'boss').length;
       if (held > limits.maxBossDoors) {
         problems.push(
@@ -3168,7 +3203,7 @@ function fileBeat(
 
 /** What a field-move door is called over it, and the move that opens it. */
 const DOOR_LOOKS: Readonly<
-  Record<Exclude<MapFileDoorKind, 'night' | 'boss'>, { readonly label: string; readonly fieldMove: FieldMoveId }>
+  Record<Exclude<MapFileDoorKind, 'night' | 'boss' | 'cloud'>, { readonly label: string; readonly fieldMove: FieldMoveId }>
 > = {
   'cut-tree': { label: 'SMALL TREE', fieldMove: 'cut' },
   surf: { label: 'DEEP WATER', fieldMove: 'surf' },
@@ -3215,6 +3250,22 @@ export function fileDoorGates(file: MapFile, id: WorldMapId = playerMapId(file))
         tiles,
         night: true,
         closed: { material: 'tree' },
+        open: { material: ground },
+      };
+    }
+    if (door.kind === 'cloud') {
+      // Under the cloud while it is shut, so what stands there is never seen:
+      // sandbagged, as a keeper's is, and the ground under it walked once the
+      // cloud has lifted.
+      const under = materialOf(file.ground[door.y]?.[door.x]);
+      const ground: Material = under && !MATERIALS[under].solid ? under : 'grass';
+      return {
+        id: `${id}/door-${index + 1}`,
+        mapId: id,
+        label: (door.name ?? 'CLOUD').toUpperCase(),
+        tiles,
+        cloud: door.cloud ?? '',
+        closed: { material: ground, props: tiles.map((tile) => ({ name: 'sack', ...tile })) },
         open: { material: ground },
       };
     }

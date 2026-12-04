@@ -356,6 +356,8 @@ import {
   RAID_NAME_PLATE_DEPTH,
   RAIN_DEPTH,
   ON_AIR_BEAM_DEPTH,
+  RAID_CLOUD_DEPTH,
+  FIGURES_OVER_THE_CLOUD,
   atRow,
 } from '../world/depths';
 import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
@@ -446,8 +448,13 @@ import {
   nightGateAt,
   openedDoors,
   WORLD_GATES,
+  CLOUD_DOOR_LINES,
+  cloudGateAt,
   type MapGate,
 } from '../world/gates';
+import { raidCloud } from '../world/raidCloud';
+import { fileMap } from '../world/playerMaps';
+import { RaidCloudView } from '../world/raidCloudView';
 import {
   fieldMoveLines,
   strengthUsedLine,
@@ -1067,6 +1074,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private readonly stepEnd = new Phaser.Math.Vector2();
 
   /** Dropping into the raid out of the cloud, while that is going on (`world/raidArrival.ts`). */
+  /** The portal's cloud over what of the vale this raid is held from (`world/raidCloud.ts`). */
+  private raidCloudView: RaidCloudView | null = null;
   private arrival: {
     elapsedMs: number;
     readonly cloud: Phaser.GameObjects.TileSprite;
@@ -1623,6 +1632,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private resetStateFromPreviousRaid(): void {
     this.lookMs = 0;
+    // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
+    this.raidCloudView = null;
     // Closed, not forgotten: a screen left up would hold the keyboard over whatever came next.
     this.mapScreen?.close();
     this.mapScreen = null;
@@ -2166,6 +2177,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ...this.roomDoors(mapId),
       // The hour's: a night track stands open for the whole of a night raid.
       ...nightDoors(this.runSession?.plan?.night),
+      // And the portal's cloud still over the vale, which shuts its doors (`valeCloud.ts`).
+      ...(this.runSession?.plan?.clouded ?? []),
     ];
   }
 
@@ -2189,6 +2202,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // room shares (`raidRoom/groupHunter.ts`).
     this.updateGroupHunter();
     this.updateRaid(deltaMs);
+    this.raidCloudView?.update(deltaMs);
     this.drawRace();
     this.animateExitRides();
     this.drawHunterPack();
@@ -3025,6 +3039,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pushingAgainst = bump.pushingAgainst;
     if (bump.thud) {
       audioManager.play('bump');
+      // Walked into, the cloud gives, as the harbour's does: it is cloud, not a wall.
+      if (pushing) {
+        this.raidCloudView?.bumped(nextTileFromDirection(this.currentTile, decision.facing));
+      }
     }
     // Walked into, a townsperson keeping a beat steps aside along it (`giveWay`).
     if (!decision.target && pushing && this.idleFigures.length > 0) {
@@ -3208,7 +3226,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       };
     };
     // A night track is a way nobody signs, by day or by night: nothing names it.
-    for (const doors of gatesByKeeper(this.currentMap.gates.filter((gate) => gate.night !== true))) {
+    // Nor is a door under the portal's cloud: the cloud says it.
+    for (const doors of gatesByKeeper(this.currentMap.gates.filter((gate) => gate.night !== true && gate.cloud === undefined))) {
       const [front] = doors;
       const open = isGateOpen(front, this.openedDoorKeys());
       const tone = open ? LABEL_TONES.gateOpen : LABEL_TONES.gateShut;
@@ -3914,7 +3933,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
 
+  /**
+   * The portal's cloud over what no mission home has lifted (`world/raidCloud.ts`),
+   * painted a piece a frame from where the player stands.
+   */
+  private createRaidCloud(): void {
+    this.raidCloudView?.destroy();
+    this.raidCloudView = null;
+    const clouded = this.runSession?.plan?.clouded ?? [];
+    const file = fileMap(this.currentMap.id);
+    // Anything standing up at the cloud's edge - solid, or a crown a figure walks behind - goes under it whole.
+    const { collision, layers } = this.currentMap;
+    const tall = (tx: number, ty: number): boolean =>
+      collision[ty]?.[tx] === true || (layers.canopy.tiles[ty]?.[tx] ?? -1) >= 0 || (layers.brim.tiles[ty]?.[tx] ?? -1) >= 0;
+    const cloud = file ? raidCloud({ width: file.file.width, height: file.file.height }, file.districts, clouded, tall) : null;
+    if (cloud) {
+      this.raidCloudView = new RaidCloudView(this, cloud, clouded.join('+'), this.currentTile);
+    }
+  }
+
   private createEntities(): void {
+    this.createRaidCloud();
     this.guardHoardsBanked = new Set(new SaveManager().load()?.raidProgress.guardHoardsBanked ?? []);
     this.createSwitchPlates();
     this.createLoot();
@@ -6620,7 +6659,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Sorted into the same `2 + tile y / 1000` band as every other figure, so
     // an NPC to the south is drawn in front of the player and one to the north
     // behind. A flat depth left the player behind every NPC on the map.
-    const depth = atRow(FIGURE_BAND, (y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE);
+    const row = (y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE;
+    // At the cloud's very edge the head reaches up over it, and is drawn
+    // whole rather than cut by it, as at the harbour's (`FIGURES_OVER_THE_CLOUD`).
+    const underTheCloud = this.raidCloudView?.over({ x: Math.round(x / TILE_SIZE - 0.5), y: Math.ceil(row) - 1 }) === true;
+    const depth = underTheCloud ? RAID_CLOUD_DEPTH + FIGURES_OVER_THE_CLOUD : atRow(FIGURE_BAND, row);
     this.player.setDepth(depth);
     this.playerHeadMark.setPosition(x, y + this.headDrop());
   }
@@ -6839,6 +6882,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const track = nightGateAt(gates, faced);
     if (track && !isGateOpen(track, this.openedDoorKeys())) {
       return spaceHint(track.label);
+    }
+    const clouded = cloudGateAt(gates, faced);
+    if (clouded && !isGateOpen(clouded, this.openedDoorKeys())) {
+      return spaceHint('CLOUD');
     }
     const gate = fieldMoveGateAt(gates, faced);
     if (gate && !isGateOpen(gate, this.openedDoorKeys())) {
@@ -8698,6 +8745,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const track = nightGateAt(this.currentMap.gates, tile);
     if (track && !isGateOpen(track, this.openedDoorKeys())) {
       return NIGHT_TRACK_LINES;
+    }
+    // And the cloud, which gives when pressed at as when walked into.
+    const clouded = cloudGateAt(this.currentMap.gates, tile);
+    if (clouded && !isGateOpen(clouded, this.openedDoorKeys())) {
+      this.raidCloudView?.bumped(tile);
+      return CLOUD_DOOR_LINES;
     }
     const gate = fieldMoveGateAt(this.currentMap.gates, tile);
     if (!gate || isGateOpen(gate, this.openedDoorKeys())) {

@@ -172,6 +172,8 @@ describe("Greystone Vale's quarters", () => {
       reachedInsertions: ['greystone-vale-old-quay', 'greystone-vale-the-strand'],
       completedContracts: [],
       defeatedBosses: [] as string[],
+      // Two missions home, so the portal's cloud is off the open vale (`valeCloud.ts`).
+      cloudEarned: 2,
     };
     const before = availableInsertionIds(progress);
     expect(before).toContain('greystone-vale-the-strand');
@@ -192,8 +194,10 @@ describe("Greystone Vale's quarters", () => {
     // Every door shut; each of the two Cut trees (Hazel's garden, and the
     // woodcutter's ride LINNET's race goes down - `world/races.ts`); the night
     // track; Misty's; Misty's and Koga's, because he fights only a holder of
-    // her badge; and every door.
-    expect(states).toHaveLength(7);
+    // her badge; and every door - and in front of them all, the portal's
+    // cloud over all but Millbrook, then over all but Millbrook and The
+    // Crossing (`valeCloud.ts`).
+    expect(states).toHaveLength(9);
     expect(states).toContainEqual([MISTY_BOSS_ID]);
     expect(states).toContainEqual([MISTY_BOSS_ID, KOGA_BOSS_ID]);
     expect(states).not.toContainEqual([KOGA_BOSS_ID]);
@@ -207,6 +211,7 @@ describe("Greystone Vale's quarters", () => {
       reachedInsertions: ['greystone-vale-rest-house', 'greystone-vale-old-quay', 'greystone-vale-the-strand'],
       completedContracts: [],
       defeatedBosses: [MISTY_BOSS_ID] as string[],
+      cloudEarned: 2,
     };
     expect(availableInsertionIds(progress)).not.toContain('greystone-vale-rest-house');
     expect(landingsHeldBack(progress)).toEqual(['greystone-vale-rest-house']);

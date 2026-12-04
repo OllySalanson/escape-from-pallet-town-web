@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateKey, gatesForMap } from '../../../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap } from '../../../../src/game/world/gates';
 import { pineHollow } from './pineHollow';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
@@ -26,7 +26,7 @@ describe('PINE HOLLOW, walked two abreast', () => {
   const ORIGIN = { x: 192, y: 64 };
   // The trail in over the col from Greystone Peaks, its first tile inside the wood.
   const COL_IN = { x: 0, y: 22 };
-  const opened = gatesForMap('greystone-vale').map(gateKey);
+  const opened = everyDoorOpen(gatesForMap('greystone-vale'));
   const walked = walkDistrict(file, valeSolid(ORIGIN, opened), [COL_IN]);
 
   it('comes in over the col with room to walk two abreast', () => {

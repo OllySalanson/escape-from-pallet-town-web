@@ -18,6 +18,7 @@ import { isPlayerMapId, type PlayerMapId } from '../world/mapFile';
 import { fileMap, isPublishedMap, playerMap, playerMaps } from '../world/playerMaps';
 import type { GridPosition } from '../movement/gridMovement';
 import { nightDoors, openedDoors } from '../world/gates';
+import { cloudOver, cloudOverLanding, VALE_CLOUD_MAP_ID } from '../world/valeCloud';
 import { stepDistances } from '../world/mapStructure';
 import { districtEncounterTables } from '../world/localEncounters';
 import { forANewcomer } from '../world/firstRaidWildlife';
@@ -506,6 +507,12 @@ export function availableInsertionIds(progress: {
   readonly defeatedBosses?: readonly string[];
   /** The doors opened another way, which is how the explorer run opens every gym's. */
   readonly openedGates?: readonly string[];
+  /**
+   * The missions this save has brought home (`cloudEarned`): a landing still
+   * under the portal's cloud (`world/valeCloud.ts`) is not offered, however it
+   * was reached, and comes back by itself as the cloud lifts off it.
+   */
+  readonly cloudEarned?: number;
 }): readonly RunInsertionId[] {
   // A map no contract opens is offered once the chain is finished. The chain
   // reads as finished from the first raid while its maps are retired
@@ -518,9 +525,11 @@ export function availableInsertionIds(progress: {
   const playerMapsOpen = chainFinished || progress.completedContracts?.includes(FIRST_CONTRACT_ID) === true;
   const frontDoor = (insertion: RunInsertion): boolean => frontDoorFor(insertion.mapId)?.id === insertion.id;
   const opened = openedDoors({ defeatedBosses: progress.defeatedBosses ?? [], openedGates: progress.openedGates });
+  const clouded = cloudOver(progress.cloudEarned ?? 0);
   return runInsertions()
     .filter((insertion) => isMapOffered(insertion.mapId))
     .filter((insertion) => isLandingOpen(insertion.id, opened))
+    .filter((insertion) => !clouded.includes(cloudOverLanding(insertion.id) ?? ''))
     .filter(
       (insertion) =>
         progress.unlockedInsertions.includes(insertion.id) ||
@@ -620,6 +629,13 @@ export interface RunPlan {
    * nothing that rolls on them asks; it is here for what the raid says.
    */
   readonly night: boolean;
+  /**
+   * The portal's cloud still over the vale as the raid deployed
+   * (`world/valeCloud.ts`), as the keys its doors are shut by: handed in with
+   * the doors the save has opened wherever the raid builds its map, as the
+   * night's key is. Absent where nothing is held.
+   */
+  readonly clouded?: readonly string[];
   readonly loot: Readonly<Record<WorldMapId, readonly WorldLoot[]>>;
   /**
    * The pieces of this raid's loot a raid room shares (`withRoomLoot`): picked
@@ -728,6 +744,13 @@ export interface RunOutfitting {
    */
   readonly guidedMission?: string;
   /**
+   * How many missions the save has brought home (`cloudEarned`), which is how
+   * much of the portal's cloud has lifted off Greystone Vale (`world/valeCloud.ts`):
+   * the raid is played with the rest still over it (`RunPlan.clouded`). Absent
+   * is a raid nothing holds, as a test or a tool deploys.
+   */
+  readonly missionsHome?: number;
+  /**
    * The level of the strongest Pokemon going down. The shimmering grass holds
    * something rarer and a level stronger than anything else in its place, and
    * a team weaker than it is not shown it (`shimmerFor`).
@@ -830,7 +853,10 @@ export function generateRunPlan(
   const rng = createSeededRng(seed);
   const insertion = requireInsertion(insertionId);
   // A night raid is played with every night track open (`gates.ts`).
-  const openedDoorKeys = [...openedDoors({ defeatedBosses, openedGates }), ...nightDoors(night)];
+  // And with the portal's cloud still over what no mission home has lifted.
+  const clouded =
+    outfitting.missionsHome === undefined || insertion.mapId !== VALE_CLOUD_MAP_ID ? [] : cloudOver(outfitting.missionsHome);
+  const openedDoorKeys = [...openedDoors({ defeatedBosses, openedGates }), ...nightDoors(night), ...clouded];
   const authored =
     suppliedContent ?? authoredContent(insertion.mapId, openedDoorKeys, completedContracts);
   // A beaten boss is gone for good, so they are dropped before anything is
@@ -1054,6 +1080,7 @@ export function generateRunPlan(
     ...(shortfallMs > 0 ? { clockShortfallMs: shortfallMs } : {}),
     ...(outfitting.firstRaid ? { stagedChase: true } : {}),
     ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!, itemId: guided.itemId } } : {}),
+    ...(clouded.length > 0 ? { clouded } : {}),
     hunter: applyHunterThreat(
       {
         // Rolled whatever it is replaced with, so a seed spends the same either way.

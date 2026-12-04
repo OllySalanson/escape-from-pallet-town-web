@@ -15,7 +15,7 @@
  */
 import { collisionBlocker, doorIndex, doorsFrom } from '../../src/game/world/hunter';
 import { extractionPointsOn } from '../../src/game/world/extractionPoints';
-import { gateKeys, gatesForMap } from '../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap } from '../../src/game/world/gates';
 import { stepDistances } from '../../src/game/world/mapStructure';
 import { idleBeatTiles } from '../../src/game/world/npcIdle';
 import { playerLinks } from '../../src/game/world/sailing';
@@ -23,7 +23,7 @@ import { getWorldMap, type WorldMapId } from '../../src/game/worldMap';
 
 const mapId = (process.argv.slice(2).find((value) => value !== '--') ?? 'greystone-vale') as WorldMapId;
 const shut = getWorldMap(mapId);
-const open = getWorldMap(mapId, gateKeys(gatesForMap(mapId)));
+const open = getWorldMap(mapId, everyDoorOpen(gatesForMap(mapId)));
 const where = (x: number, y: number) => `${x},${y} (cell ${Math.floor(x / 64) - 1},${Math.floor(y / 64) - 1} tile ${x % 64},${y % 64})`;
 let faults = 0;
 const fault = (line: string) => {

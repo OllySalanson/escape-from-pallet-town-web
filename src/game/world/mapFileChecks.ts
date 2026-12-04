@@ -40,7 +40,7 @@ import {
 import { MATERIAL_CHARS } from './tileset/materials';
 import { insideBackDoor, insideLift, insideSideMat, insideStairs, insideStairwell } from './tileset/insideTileset';
 import { liftLinks, liftNeedsPower } from './lifts';
-import { gateKey } from './gates';
+import { everyDoorOpen } from './gates';
 import { isBlockedAt, stepDistances, type CollisionGrid } from './mapStructure';
 import { pokemonName } from './pokemonFigures';
 import { berryName } from './berries';
@@ -203,6 +203,7 @@ const ON_A_DOOR: Readonly<Record<MapFileDoorKind, string>> = {
   surf: 'stands in deep water',
   night: 'stands on a night track, which is wood by day',
   boss: "stands on a keeper's gate, sandbagged shut",
+  cloud: "stands under the portal's cloud",
 };
 
 /** Words of a piece's name that are names, and are written as the games write them. */
@@ -313,7 +314,7 @@ export function mapFileGrid(
   readonly collision: CollisionGrid;
   readonly links: GridLinks;
 } {
-  const composed = composeMapFile(file, doorsOpen ? fileDoorGates(file).map(gateKey) : []);
+  const composed = composeMapFile(file, doorsOpen ? everyDoorOpen(fileDoorGates(file)) : []);
   return {
     composed,
     collision: composed.layers.collision,

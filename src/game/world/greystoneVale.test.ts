@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLOUD_WARDENS } from './cloudWardens';
 import { playtestRaidProgress } from '../dev/playtestSave';
 import { RAID_CONTRACTS } from '../objectives';
 import {
@@ -70,9 +71,11 @@ describe('Greystone Vale', () => {
     expect(
       extractionPointsOn('greystone-vale').some((exit) => exit.requirement?.kind === 'always'),
     ).toBe(true);
-    expect(entitiesForMap('greystone-vale').map((entity) => entity.id)).toEqual(
-      vale.entities.map((entity) => entity.id),
-    );
+    // The file's people, and who stands at the edge of the portal's cloud (`cloudWardens.ts`).
+    expect(entitiesForMap('greystone-vale').map((entity) => entity.id)).toEqual([
+      ...CLOUD_WARDENS.map((entity) => entity.id),
+      ...vale.entities.map((entity) => entity.id),
+    ]);
     expect(districtsForMap('greystone-vale').map((district) => district.name)).toContain(
       'MILLBROOK',
     );
@@ -156,7 +159,8 @@ describe('Greystone Vale', () => {
     });
 
     it('offers each other landing only once it has been walked to, as every map does', () => {
-      const walked = { ...banked(chain), reachedInsertions: ['greystone-vale-the-dam'] };
+      // Two missions home, so the portal's cloud is off the open vale (`valeCloud.ts`).
+      const walked = { ...banked(chain), reachedInsertions: ['greystone-vale-the-dam'], cloudEarned: 2 };
       expect(onTheVale(walked)).toEqual([
         ...(isMapInProgress('greystone-vale') ? [] : ['greystone-vale']),
         'greystone-vale-the-dam',

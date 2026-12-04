@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildingDoorways, type MapFileSpot } from '../../../../src/game/world/mapFile';
-import { gateKey, gatesForMap } from '../../../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap } from '../../../../src/game/world/gates';
 import { createRunTrainerEncounters } from '../../../../src/game/world/trainers';
 import { MISTY_BOSS_ID } from '../../../../src/game/world/valeQuarters';
 import { KEEPER, sunkenQuarter } from './sunkenQuarter';
@@ -41,7 +41,7 @@ describe('THE SUNKEN QUARTER, walked two abreast', () => {
   const standing = new Set(trainers.map(({ x, y }) => `${x},${y}`));
   const withTrainers = (solid: (x: number, y: number) => boolean) => (x: number, y: number) =>
     solid(x, y) || standing.has(`${x},${y}`);
-  const opened = gatesForMap('greystone-vale').map(gateKey);
+  const opened = everyDoorOpen(gatesForMap('greystone-vale'));
   const walked = walkDistrict(file, withTrainers(valeSolid(ORIGIN, opened)), [JETTY]);
   // Misty beaten and Cragg not: what a raid that has not fought him walks.
   const beforeCragg = walkDistrict(file, withTrainers(valeSolid(ORIGIN, [MISTY_BOSS_ID])), [JETTY]);

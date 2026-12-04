@@ -4,6 +4,7 @@ import { FIELD_MOVES, SMALL_TREE_OBSTACLE, type FieldMoveId } from './fieldMoves
 import type { MapSketch, PlantedProp } from './mapGrid';
 import { MATERIAL_CHARS, type Material } from './tileset/materials';
 import { fileMap } from './playerMaps';
+import { cloudStates } from './valeCloud';
 import { gymInFrontOf, gymsBefore, quarterHeldBy } from './valeQuarters';
 
 /**
@@ -76,6 +77,7 @@ export interface BossGate extends MapGateBase {
   readonly fieldMove?: undefined;
   readonly obstacle?: undefined;
   readonly night?: undefined;
+  readonly cloud?: undefined;
 }
 
 /**
@@ -94,6 +96,7 @@ export interface FieldMoveGate extends MapGateBase {
   readonly obstacle?: string;
   readonly bossId?: undefined;
   readonly night?: undefined;
+  readonly cloud?: undefined;
 }
 
 /**
@@ -110,9 +113,27 @@ export interface NightGate extends MapGateBase {
   readonly bossId?: undefined;
   readonly fieldMove?: undefined;
   readonly obstacle?: undefined;
+  readonly cloud?: undefined;
 }
 
-export type MapGate = BossGate | FieldMoveGate | NightGate;
+/**
+ * A door the portal's cloud holds (`valeCloud.ts`): shut while the cloud is
+ * over the place behind it and open for good once a mission home has lifted
+ * it. Its key turns the other way from every other door's: it is in the list
+ * of doors while the cloud is *over* it (`RunPlan.clouded`), so a list that
+ * names no cloud - a test, a tool, the map as it was before the cloud - leaves
+ * it open. `isGateOpen` is the one place that knows.
+ */
+export interface CloudGate extends MapGateBase {
+  /** The cloud's key (`VALE_CLOUD_STEPS`), shared by every door of one step. */
+  readonly cloud: string;
+  readonly bossId?: undefined;
+  readonly fieldMove?: undefined;
+  readonly obstacle?: undefined;
+  readonly night?: undefined;
+}
+
+export type MapGate = BossGate | FieldMoveGate | NightGate | CloudGate;
 
 /** The key every night door shares: in the opened list exactly while the raid is a night raid. */
 export const NIGHT_KEY = 'night';
@@ -138,8 +159,24 @@ export function nightDoors(night: boolean | undefined): readonly string[] {
  * field gates are the same kind of fact by the time a map is built.
  */
 export function gateKey(gate: MapGate): string {
-  return gate.bossId ?? (gate.night === true ? NIGHT_KEY : gate.id);
+  return gate.bossId ?? gate.cloud ?? (gate.night === true ? NIGHT_KEY : gate.id);
 }
+
+/** The cloud door on this tile, if one of these gates is one there. */
+export function cloudGateAt(gates: readonly MapGate[], tile: GridPosition): CloudGate | undefined {
+  return gates
+    .filter((gate): gate is CloudGate => gate.cloud !== undefined)
+    .find((gate) => gate.tiles.some((own) => own.x === tile.x && own.y === tile.y));
+}
+
+/**
+ * What the cloud says to a player who walks into it: nothing, in words a sign
+ * would use. It gives, and it is cloud.
+ */
+export const CLOUD_DOOR_LINES: readonly string[] = [
+  "The portal's cloud lies over the road, thick as wool.",
+  'Nothing of the vale shows through it. Not yet.',
+];
 
 /** The night door on this tile, if one of these gates is one there. */
 export function nightGateAt(gates: readonly MapGate[], tile: GridPosition): NightGate | undefined {
@@ -615,7 +652,14 @@ export function gatesForMap(mapId: WorldMapId): readonly MapGate[] {
  * lists together; nothing here needs to know which half a key came from.
  */
 export function isGateOpen(gate: MapGate, opened: readonly string[]): boolean {
-  return opened.includes(gateKey(gate));
+  // A cloud's key names the cloud still over the door, so its door is open
+  // when the key is missing (`CloudGate`).
+  return opened.includes(gateKey(gate)) !== (gate.cloud !== undefined);
+}
+
+/** Whether a door stands open when nothing is named: only the cloud's do. */
+function openByDefault(gate: MapGate): boolean {
+  return gate.cloud !== undefined;
 }
 
 /**
@@ -648,8 +692,10 @@ export function applyGates(
  * is what a built map is remembered under.
  */
 export function gateStateKey(gates: readonly MapGate[], opened: readonly string[]): string {
+  // The doors not as they stand when nothing is named, so the map with every
+  // door as it stands then is still the empty key, and built once.
   return gates
-    .filter((gate) => isGateOpen(gate, opened))
+    .filter((gate) => isGateOpen(gate, opened) !== openByDefault(gate))
     .map((gate) => gate.id)
     .sort()
     .join('+');
@@ -668,6 +714,14 @@ export function gateBossIds(gates: readonly MapGate[]): readonly string[] {
 /** Every key that opens something on this map, once each, in authored order. */
 export function gateKeys(gates: readonly MapGate[]): readonly string[] {
   return [...new Set(gates.map(gateKey))];
+}
+
+/**
+ * The keys that stand every door open: every key but the portal's cloud's,
+ * which shuts its door when it is named (`CloudGate`).
+ */
+export function everyDoorOpen(gates: readonly MapGate[]): readonly string[] {
+  return gateKeys(gates.filter((gate) => gate.cloud === undefined));
 }
 
 /**
@@ -690,9 +744,23 @@ export function gateKeys(gates: readonly MapGate[]): readonly string[] {
  * Koga will not fight a save without Misty's badge (`challengedAfter`), so his
  * doors open without hers is a state no save is ever in, and asking it would be
  * a whole sweep spent on nothing.
+ *
+ * The portal's cloud (`valeCloud.ts`) adds a state for each step of it still
+ * over the vale and no more: MILLBROOK alone, and MILLBROOK with THE CROSSING.
+ * Every other state is asked with the cloud gone, which is the only way a
+ * save ever meets a gym's door or a night track.
  */
 export function gateStatesToVerify(gates: readonly MapGate[]): readonly (readonly string[])[] {
-  const keys = gateKeys(gates);
+  // The cloud's doors are asked as the cloud lifts, in front of every other
+  // state: with them all named the map is MILLBROOK alone, and the states
+  // after it are the vale as every save past its second mission plays it.
+  const clouds = gateKeys(gates.filter((gate) => gate.cloud !== undefined));
+  const keys = gateKeys(gates.filter((gate) => gate.cloud === undefined));
+  return [...cloudStates(clouds), ...keyStatesToVerify(keys)];
+}
+
+/** The states the doors other than the cloud's are asked in (`gateStatesToVerify`). */
+function keyStatesToVerify(keys: readonly string[]): readonly (readonly string[])[] {
   if (keys.length === 0) {
     return [[]];
   }

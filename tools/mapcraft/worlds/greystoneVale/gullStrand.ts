@@ -23,6 +23,7 @@ import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/w
 import { plantCaveMouth } from '../../caves';
 import type { Point } from '../../program';
 import type { MapcraftResult } from '../../report';
+import { VALE_CLOUD_KEY } from '../../../../src/game/world/valeCloud';
 import { districtFile } from '../../stitch';
 import { planLimits, SEAM_DEPTH, startDistrict } from '../../worldPlan';
 import { BEDROOM_ROOM, withInside } from './insides';
@@ -277,6 +278,11 @@ export function gullStrand(): MapcraftResult {
       { x: 42, y: 50, hidden: true },
     ],
     extra: {
+      // The road down from The Crossing, under the portal's cloud until the
+      // second mission home lifts it (`world/valeCloud.ts`).
+      doors: [
+        { kind: 'cloud', cloud: VALE_CLOUD_KEY, name: 'Strand Road', x: 46, y: 0, width: 2, height: 1 },
+      ],
       landmarks: [
         { x: 35, y: 45, name: 'River Mouth', kind: 'jetty' },
         { x: 7, y: 15, name: 'The Old Light', kind: 'mast' },

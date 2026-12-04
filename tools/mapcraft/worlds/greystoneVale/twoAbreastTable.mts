@@ -15,7 +15,7 @@
  * place reached only by boat or a cave floor has no rim to start from, so every
  * place in it counts as out of reach: read those rows with that in mind.
  */
-import { gateKey, gatesForMap } from '../../../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap } from '../../../../src/game/world/gates';
 import type { MapFile, MapFileSpot } from '../../../../src/game/world/mapFile';
 import { getWorldMap } from '../../../../src/game/worldMap';
 import greystoneVale from './index';
@@ -24,7 +24,7 @@ import { valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
 const SIZE = GREYSTONE_VALE.districtSize;
 const world = greystoneVale();
-const opened = gatesForMap('greystone-vale').map(gateKey);
+const opened = everyDoorOpen(gatesForMap('greystone-vale'));
 const map = getWorldMap('greystone-vale', opened);
 const districts = world.districts as Record<string, { readonly file: MapFile } | undefined>;
 

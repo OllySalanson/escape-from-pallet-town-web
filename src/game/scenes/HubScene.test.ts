@@ -1274,7 +1274,8 @@ describe('the standing board in the lobby', () => {
    * walks it quickest, when one on offer saves half a minute or more.
    */
   it('names a way in that walks the job much quicker than the one chosen (north bug hunt, 11 Nov 2026)', () => {
-    const progress = { ...chainBanked(6), reachedInsertions: ['greystone-vale-the-dam', 'greystone-vale-farmhouse', 'greystone-vale-moor-top'] };
+    // Two missions home, so the portal's cloud is off the open vale (`valeCloud.ts`).
+    const progress = { ...chainBanked(6), reachedInsertions: ['greystone-vale-the-dam', 'greystone-vale-farmhouse', 'greystone-vale-moor-top'], cloudEarned: 2 };
     const contract = standingBoard(progress).find((one) => one.mapId === 'greystone-vale')!;
     const ways = availableInsertionIds(progress)
       .map((id) => requireInsertion(id))

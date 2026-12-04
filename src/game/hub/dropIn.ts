@@ -426,8 +426,9 @@ export function buildDropInBriefing(
       districts: districts.length,
       surveyed: walkable === 0 ? 0 : knownWalkable / walkable,
     },
-    // A night track is the hour, not a door anybody holds, and nobody signs it.
-    doors: gates.filter((gate) => gate.night !== true).map((gate) => ({
+    // A night track is the hour, not a door anybody holds, and nobody signs it;
+    // nor the portal's cloud, which is no door to a save past its second mission.
+    doors: gates.filter((gate) => gate.night !== true && gate.cloud === undefined).map((gate) => ({
       label: gate.label,
       // A door you opened is lit on the picture whether or not the survey
       // reached it (`mapPicture`), so it is found for the list too.
@@ -630,7 +631,7 @@ export function mapPicture(
     .map((id) => requireInsertion(id))
     .filter((entry) => entry.mapId === mapId);
   const open = openedDoors(context);
-  const opened = gatesForMap(mapId).filter((gate) => isGateOpen(gate, open));
+  const opened = gatesForMap(mapId).filter((gate) => gate.cloud === undefined && isGateOpen(gate, open));
   // A landmark this save finished with. It is lit and glyphed whether or not
   // the survey has reached it, for the same reason a door you opened is: it is
   // yours, and watching the map carry your own work is what this screen is for.
@@ -643,7 +644,7 @@ export function mapPicture(
       char: entry.id === options.chosen ? 'i' : 'I',
       always: true,
     })),
-    ...gatesForMap(mapId).flatMap((gate) =>
+    ...gatesForMap(mapId).filter((gate) => gate.cloud === undefined).flatMap((gate) =>
       gate.tiles.map((tile) => ({
         position: tile,
         char: isGateOpen(gate, open) ? 'O' : 'H',
