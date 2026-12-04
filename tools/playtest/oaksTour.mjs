@@ -1,0 +1,267 @@
+// Oak's tour after each of the first two missions (`src/game/base/oakEscort.ts`),
+// played from the result screen of a raid that brought the mission's thing
+// home: Oak at the rail, out behind him, the keeper who wanted the thing, the
+// piece of the harbour waking, and the walk on.
+//
+// --mission=1: home with Joy's MEDICINE BAG. Joy heals the team and her
+// square wakes; then Oak walks the player on to the POLICEMAN at the next
+// cloud's edge, who says what he wants, and MISSION 2's ribbon is stamped on
+// the screen; Oak goes back up the avenue.
+//
+// --mission=2: home with THE BOLTHOLE's key. Oak walks the player to the
+// POLICEMAN, who takes it, and the house wakes; then to its door, where the
+// key turns and the door goes up; Oak gives MISSION 3 himself, its ribbon is
+// stamped, he sends them in, and goes to stand at his lab's cloud.
+//
+// Every line said is printed, a picture is taken of each, and eight of them
+// are laid side by side as a strip. Fails on any line out of order.
+//
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1|2 [--port=N] [--before]
+import { spawnSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
+import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+
+const args = process.argv.slice(2);
+const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const port = option('port');
+const mission = Number(option('mission') ?? '1');
+// A build from before the tour went on: photograph what it does, and check nothing.
+const before = args.includes('--before');
+if (!base || !outDir || ![1, 2].includes(mission)) {
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1|2 [--port=N]');
+}
+mkdirSync(outDir, { recursive: true });
+const url = new URL(base);
+url.searchParams.set('testmode', 'pixels');
+const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const WORLD = `${GAME}.scene.getScene('world')`;
+const BASE = `${GAME}.scene.getScene('base')`;
+const page = await browser.openPage('about:blank');
+const failures = [];
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) failures.push(what);
+};
+const strip = [];
+
+/** What each tour says, in order: every one of these must be heard, in this order. */
+const EXPECTED = {
+  1: [
+    /follow me!$/,
+    /^OAK: "JOY! .*'s had quite a day\."$/,
+    /^JOY: "Leave .* with me!"$/,
+    /^JOY: "We've restored your POKéMON to full health\."$/,
+    /^You handed over the MEDICINE BAG\.$/,
+    /^JOY: "My CENTER! Come and see me any time\."$/,
+    /^OAK: "Now - the POLICEMAN wants a word\. This way!"$/,
+    /^POLICEMAN: "A MEOWTH ran off with the key to THE BOLTHOLE!"$/,
+    /^POLICEMAN: "It went over the river, into THE CROSSING\."$/,
+    /^OAK: "I'll nap at the rail till my lab turns up!"$/,
+  ],
+  2: [
+    /^You found the KEY! Come on!$/,
+    /^OAK: "OFFICER! Look what turned up\."$/,
+    /^You handed over the BOLTHOLE KEY\.$/,
+    /^OAK: "Well\? Let's see it open!"$/,
+    /^OAK: "Before you go! A parcel for me never made it from Millbrook\."$/,
+    /^OAK: "It's somewhere in MILLBROOK\."$/,
+    /^OAK: "In you go - it's yours!"$/,
+  ],
+}[mission];
+
+try {
+  const wait = (ms, frameMs = 100) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / frameMs))}, ${frameMs})`);
+  const until = async (expression, what = expression, frameMs = 100) => {
+    for (let i = 0; i < 600; i += 1) {
+      if (await page.evaluate(expression)) return;
+      await wait(frameMs, frameMs);
+    }
+    await page.screenshot(join(outDir, 'never-saw.png'));
+    throw new Error(`never saw ${what} (${join(outDir, 'never-saw.png')})`);
+  };
+  const press = async (code) => {
+    await page.keyDown(code);
+    await wait(60);
+    await page.keyUp(code);
+  };
+  const click = async (text) => {
+    await until(
+      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+      `button "${text}"`,
+    );
+    await wait(350);
+  };
+  let shots = 0;
+  const shot = async (name, inStrip = false) => {
+    shots += 1;
+    const path = join(outDir, `${String(shots).padStart(2, '0')}-${name}.png`);
+    await page.screenshot(path);
+    console.log(`     ${path}`);
+    if (inStrip) strip.push(path);
+  };
+  const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}'))`);
+  const state = () =>
+    page.evaluate(`(() => { const b = ${BASE}; if (!b?.ready) return null; const e = b.escort; return {
+      line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
+      phase: e?.phase ?? null, tile: b.currentTile, room: b.place.room?.room?.id ?? null,
+      oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
+      stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor),
+      keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
+      offBeat: [...(b.offTheirBeat ?? [])],
+    }; })()`);
+
+  // --- A raid, out by any exit, and its result ---------------------------------
+  await page.send('Page.navigate', { url: url.toString() });
+  await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+  await page.evaluate('localStorage.clear()');
+  await page.send('Page.reload', {});
+  await deploy(page, url.toString(), { press, click, until, wait, paused: true, starter: 'Charmander', hp: 7 });
+  await until(sceneIs('world'), 'the raid');
+  await wait(1500);
+  await page.evaluate(`(() => { const w = ${WORLD}; const points = w.extractionPointsForCurrentMap(); w.extractThrough(points.find((p) => w.isExtractionOpen(p)) ?? points[0]); })()`);
+  await until(`Boolean(document.querySelector('[data-continue]'))`, 'the result');
+  // The mission's thing came home in the pack, and the harbour stands as it did when it went.
+  await page.evaluate(`(() => {
+    const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+    const p = save.raidProgress;
+    const errand = (id, status) => { p.errands = (p.errands ?? []).filter((e) => e.id !== id); p.errands.push({ id, status, found: 1, lossesHeard: 0 }); };
+    if (${mission} === 1) {
+      p.cloudEarned = 1; p.cloudLifted = 0;
+      errand('medicine-bag', 'started');
+      save.stash.items['medicine-bag'] = 1;
+    } else {
+      p.cloudEarned = 2; p.cloudLifted = 1;
+      errand('medicine-bag', 'completed'); errand('bolthole-key', 'started');
+      delete save.stash.items['medicine-bag'];
+      save.stash.items['bolthole-key'] = 1;
+    }
+    localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
+  })()`);
+  await wait(2000);
+  await press('Enter');
+  await until(`${GAME}.scene.isActive('base') && ${BASE}.ready`, 'the hall');
+
+  // --- The tour: read every line, and picture each beat ------------------------
+  const heard = [];
+  let last = '';
+  let sawStamp = false;
+  let sawDoor = false;
+  let outside = false;
+  let quiet = 0;
+  for (let i = 0; i < 2400; i += 1) {
+    const at = await state();
+    quiet = at?.line || at?.phase ? 0 : quiet + 1;
+    if (before && outside && quiet > 60) {
+      break;
+    }
+    // Nobody takes them anywhere: they walk out of the hall on their own.
+    if (before && mission === 2 && at?.room && quiet > 150) {
+      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      quiet = 0;
+      await wait(1500);
+      continue;
+    }
+    if (before && !outside && at?.room === null && quiet > 30) {
+      outside = true;
+      await shot('out-alone', true);
+    }
+    if (!at) {
+      await wait(100);
+      continue;
+    }
+    if (!outside && at.room === null && at.oak) {
+      outside = true;
+      await shot('out-with-oak', true);
+    }
+    if (at.stamp && !sawStamp) {
+      sawStamp = true;
+      await wait(400);
+      await shot('the-ribbon-stamped', true);
+    }
+    if (at.door && !sawDoor) {
+      sawDoor = true;
+      await wait(500);
+      await shot('the-door-up', true);
+    }
+    if (at.line && at.line !== last) {
+      await wait(2500);
+      const line = (await state())?.line ?? at.line;
+      last = line;
+      heard.push(line);
+      console.log(`     said: ${line}`);
+      const beat = EXPECTED.findIndex((pattern) => pattern.test(line));
+      await shot(`said-${heard.length}`, beat === 0 || beat === EXPECTED.length - 1 || /POLICEMAN|OFFICER|Well/.test(line));
+      await press('Space');
+      await wait(300);
+      continue;
+    }
+    if (outside && !at.line && at.phase === null && !at.stamp && heard.some((line) => EXPECTED[EXPECTED.length - 1].test(line))) {
+      break;
+    }
+    await wait(100);
+  }
+  await wait(4000);
+  await shot('their-own-again', true);
+  const end = await state();
+  if (before) {
+    process.exitCode = 0;
+    throw Object.assign(new Error('before: pictures only'), { before: true });
+  }
+
+  let from = 0;
+  for (const pattern of EXPECTED) {
+    const found = heard.findIndex((line, index) => index >= from && pattern.test(line));
+    check(found >= 0, `heard ${pattern}`);
+    if (found >= 0) from = found + 1;
+  }
+  check(sawStamp, 'a mission ribbon was stamped on the screen');
+  const progress = (await saved()).raidProgress;
+  check(progress.cloudLifted === mission, `the save has watched the piece wake (${progress.cloudLifted})`);
+  check(end?.phase === null, `the player is their own again (${JSON.stringify(end)})`);
+  if (mission === 1) {
+    check(end?.keeper?.id === 'bolthole-key' && end.keeper.shown, `the POLICEMAN waits at the next cloud's edge (${JSON.stringify(end?.keeper)})`);
+  } else {
+    check(sawDoor, 'the door went up');
+    check(progress.errands.find((e) => e.id === 'bolthole-key')?.status === 'completed', 'the key was handed over');
+    check(progress.errands.find((e) => e.id === 'oaks-parcel')?.status === 'started', "Oak's parcel is the mission in hand");
+    await until(`${BASE}.walkers.length === 0`, 'Oak and the POLICEMAN where they belong');
+    const after = await state();
+    check(after.keeper?.id === 'oaks-parcel' && after.keeper.shown && after.keeper.at.x === 14, `Oak stands at his lab's cloud (${JSON.stringify(after.keeper)})`);
+    check(after.offBeat.length === 0, 'the POLICEMAN is back on his beat');
+    await shot('oak-at-his-lab');
+  }
+} catch (error) {
+  if (!error.before) throw error;
+} finally {
+  await browser.close();
+}
+if (strip.length > 0) {
+  const take = strip.slice(0, 8);
+  const made = spawnSync(
+    'ffmpeg',
+    [
+      '-y',
+      '-loglevel',
+      'error',
+      ...take.flatMap((path) => ['-i', path]),
+      '-filter_complex',
+      `${take.map((_, index) => `[${index}]scale=iw/2:ih/2:flags=neighbor[s${index}]`).join(';')};${take.map((_, index) => `[s${index}]`).join('')}xstack=inputs=${take.length}:layout=${take
+        .map((_, index) => {
+          const across = index % 4 === 0 ? '0' : Array.from({ length: index % 4 }, () => 'w0').join('+');
+          const down = index < 4 ? '0' : Array.from({ length: Math.floor(index / 4) }, () => 'h0').join('+');
+          return `${across}_${down}`;
+        })
+        .join('|')}:fill=black`,
+      join(outDir, 'strip.png'),
+    ],
+    { stdio: 'inherit' },
+  );
+  console.log(made.status === 0 ? `     ${join(outDir, 'strip.png')}` : 'the strip was not made');
+}
+if (failures.length > 0) {
+  console.log(`${failures.length} failed`);
+  process.exit(1);
+}

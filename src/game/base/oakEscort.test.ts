@@ -12,7 +12,10 @@ import {
   joySeesToIt,
   oakAsksJoy,
   oakAtJoysDoor,
-  oakEscortDue,
+  oakAtTheRail,
+  oakTourDue,
+  OAK_FOUND_THE_KEY,
+  OAK_TOURS,
   oakTakesYou,
   oakTakesYouToTheCenter,
   oakWalksYouToJoysDoor,
@@ -37,12 +40,22 @@ function turns(path: readonly GridPosition[]): number {
 }
 
 describe('when Oak takes the player to Joy', () => {
-  it('is due once a raid has been come home from and nobody has watched a bank lift', () => {
-    expect(oakEscortDue({})).toBe(false);
-    expect(oakEscortDue({ cloudEarned: 1 })).toBe(true);
-    expect(oakEscortDue({ cloudEarned: 2, cloudLifted: 0 })).toBe(true);
-    expect(oakEscortDue({ cloudEarned: 1, cloudLifted: 1 })).toBe(false);
-    expect(oakEscortDue({ cloudEarned: 3, cloudLifted: 1 })).toBe(false);
+  it('is due once a mission has come home whose piece nobody has watched wake, for the first two', () => {
+    expect(OAK_TOURS).toBe(2);
+    expect(oakTourDue({})).toBe(false);
+    expect(oakTourDue({ cloudEarned: 1 })).toBe(true);
+    expect(oakTourDue({ cloudEarned: 2, cloudLifted: 0 })).toBe(true);
+    expect(oakTourDue({ cloudEarned: 1, cloudLifted: 1 })).toBe(false);
+    // Home with the key: the second walk round.
+    expect(oakTourDue({ cloudEarned: 2, cloudLifted: 1 })).toBe(true);
+    expect(oakTourDue({ cloudEarned: 2, cloudLifted: 2 })).toBe(false);
+    // From the third on, the piece wakes as the player walks out.
+    expect(oakTourDue({ cloudEarned: 3, cloudLifted: 2 })).toBe(false);
+  });
+
+  it("sets off to Joy the first time, and to the key's owner the second", () => {
+    expect(oakAtTheRail({}, undefined)).toContain('JOY');
+    expect(oakAtTheRail({ cloudEarned: 2, cloudLifted: 1 }, undefined)).toBe(OAK_FOUND_THE_KEY);
   });
 
   it('is Joy at the square: the first bank of cloud is hers, and she goes home through her own door', () => {
@@ -124,15 +137,15 @@ describe('the walk to Joy, on the harbour as it stands after the first raid', ()
 describe("when Oak walks the player to Joy's door", () => {
   it('is due whenever a raid brings the partner home fainted, once her Center is out of the cloud', () => {
     // The playtest's second raid: home with SQUIRTLE fainted, and nobody said a word (2 Dec 2026).
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, true, true)).toBe(true);
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 1, cloudLifted: 1 }, true, true)).toBe(true);
     expect(oakWalksYouToJoysDoor({ cloudEarned: 9, cloudLifted: 9 }, true, true)).toBe(true);
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, false, true)).toBe(false);
-    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, true, false)).toBe(false);
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 1, cloudLifted: 1 }, false, true)).toBe(false);
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 1, cloudLifted: 1 }, true, false)).toBe(false);
   });
 
-  it('gives way to the first walk, to her at the shore, while that is still owed', () => {
+  it("gives way to a tour, to her at the shore or to the key's owner, while one is owed", () => {
     expect(oakWalksYouToJoysDoor({ cloudEarned: 1 }, true, true)).toBe(false);
-    expect(oakEscortDue({ cloudEarned: 1 })).toBe(true);
+    expect(oakWalksYouToJoysDoor({ cloudEarned: 2, cloudLifted: 1 }, true, true)).toBe(false);
   });
 
   it("names the partner at the rail and at her door, in Oak's own words", () => {

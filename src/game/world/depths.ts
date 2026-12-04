@@ -148,3 +148,18 @@ export const RAID_CLOUD_DEPTH = HARBOUR_CLOUD_DEPTH;
 
 /** Its edge, spilt out over open ground under every caption and figure, as the harbour's is. */
 export const RAID_CLOUD_SPILL_DEPTH = HARBOUR_CLOUD_SPILL_DEPTH;
+
+/**
+ * A mission's ribbon as it is given, stamped onto the screen
+ * (`base/missionStamp.ts`): over the whole harbour - its roofs, its cloud and
+ * the dark round a place - because it belongs to the screen, and under the
+ * dialogue box, which is never up while it is.
+ */
+export const MISSION_STAMP_DEPTH = 2.95;
+
+/**
+ * A door opening in a building drawn on the map (`base/boltholeDoor.ts`): its
+ * panel and the dark behind it, over the building's own tiles and under
+ * everything that stands in front of it.
+ */
+export const DOOR_OPENING_DEPTH = TERRAIN_DEPTH + 0.01;
