@@ -8,6 +8,7 @@ import type { CastCharacterDesignId } from './characterDesigns';
 import { REEDBEDS_PIKACHU } from './gifts';
 import type { NpcIdle } from './npcIdle';
 import { LEGEND_ENTITIES } from './legends';
+import { CLOUD_WARDENS } from './cloudWardens';
 
 export type WorldEntityKind = 'npc' | 'sign';
 
@@ -89,7 +90,21 @@ export interface WorldEntity {
    * (`MapFilePerson.afterBeating`, `linesSpoken`).
    */
   afterBeating?: readonly { readonly boss: string; readonly lines: readonly string[] }[];
+  /**
+   * The portal's cloud (`valeCloud.ts`) this one stands at the edge of: they
+   * are there only while it is over the vale, and gone from the map - its
+   * collision, its sweeps and the raid alike - once a mission home has lifted
+   * it (`standsIn`).
+   */
+  whileCloud?: string;
 }
+
+/**
+ * Whether somebody stands on the map in this state of its doors: everybody,
+ * but a warden at the cloud's edge only while that cloud is over the vale.
+ */
+export const standsIn = (entity: WorldEntity, doors: readonly string[]): boolean =>
+  entity.whileCloud === undefined || doors.includes(entity.whileCloud);
 
 /**
  * What somebody says to a save that has beaten these bosses, this raid's wins
@@ -2294,6 +2309,8 @@ export const WORLD_ENTITIES: readonly WorldEntity[] = [
   },
   // The four legends, each behind its map's deepest door (`legends.ts`).
   ...LEGEND_ENTITIES,
+  // Who stands at the edge of the portal's cloud over the vale (`cloudWardens.ts`).
+  ...CLOUD_WARDENS,
 ];
 
 /** A map's townsfolk and signs: authored above for a shipped map, from its file for a file map. */

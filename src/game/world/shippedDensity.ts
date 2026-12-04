@@ -3,7 +3,7 @@ import { RAID_CONTRACTS } from '../objectives/contracts';
 import { RUN_INSERTIONS } from '../run/runGeneration';
 import { getWorldMap, type BuiltInMapId, type WorldMapDefinition } from '../worldMap';
 import { extractionPointsOn } from './extractionPoints';
-import { gateKeys, gatesForMap } from './gates';
+import { everyDoorOpen, gatesForMap } from './gates';
 import { nearestThingSteps } from './nearestThing';
 import { trainersOn } from './mapTrainers';
 
@@ -18,7 +18,7 @@ export function permanentThingsOn(mapId: BuiltInMapId): {
   readonly map: WorldMapDefinition;
   readonly things: readonly GridPosition[];
 } {
-  const map = getWorldMap(mapId, gateKeys(gatesForMap(mapId)));
+  const map = getWorldMap(mapId, everyDoorOpen(gatesForMap(mapId)));
   const things = [
     ...extractionPointsOn(mapId).map((point) => point.position),
     ...Object.values(RUN_INSERTIONS)

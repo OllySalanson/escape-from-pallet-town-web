@@ -32,7 +32,7 @@ import { sketchRoute1 } from '../../src/game/world/maps/route1';
 import { sketchViridianForest } from '../../src/game/world/maps/viridianForest';
 import { sketchFloodplainRelay } from '../../src/game/world/maps/floodplainRelay';
 import { getWorldMap } from '../../src/game/worldMap';
-import { gateKeys, gatesForMap, WORLD_GATES } from '../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap, WORLD_GATES } from '../../src/game/world/gates';
 import { EXTRACTION_POINTS } from '../../src/game/world/extractionPoints';
 import { WORLD_POIS } from '../../src/game/world/pois';
 import { RUN_INSERTIONS } from '../../src/game/run/runGeneration';
@@ -47,7 +47,7 @@ const sketch = {
   'floodplain-relay': sketchFloodplainRelay,
 }[id]!();
 const grid = sketch.toGrid();
-const map = getWorldMap(id, gateKeys(gatesForMap(id)));
+const map = getWorldMap(id, everyDoorOpen(gatesForMap(id)));
 const W = sketch.width, H = sketch.height;
 const CLEAR_SKY: Record<string, number[][]> = {
   'route-1': [[18, 16, 31, 22], [21, 0, 31, 11], [0, 22, 9, 31]],

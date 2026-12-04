@@ -18293,6 +18293,78 @@
    "height": 1
   },
   {
+   "kind": "cloud",
+   "cloud": "cloud-the-vale",
+   "name": "Drove Road",
+   "x": 94,
+   "y": 127,
+   "width": 2,
+   "height": 1
+  },
+  {
+   "kind": "cloud",
+   "cloud": "cloud-the-vale",
+   "name": "Quarry Road",
+   "x": 174,
+   "y": 127,
+   "width": 4,
+   "height": 1
+  },
+  {
+   "kind": "cloud",
+   "cloud": "cloud-the-crossing",
+   "name": "Bridge Road",
+   "x": 128,
+   "y": 158,
+   "width": 1,
+   "height": 2
+  },
+  {
+   "kind": "cloud",
+   "cloud": "cloud-the-vale",
+   "name": "Wood Road",
+   "x": 192,
+   "y": 160,
+   "width": 1,
+   "height": 2
+  },
+  {
+   "kind": "cloud",
+   "cloud": "cloud-the-vale",
+   "name": "Wood Trail",
+   "x": 192,
+   "y": 180,
+   "width": 1,
+   "height": 2
+  },
+  {
+   "kind": "cloud",
+   "cloud": "cloud-the-vale",
+   "name": "Mere Lane",
+   "x": 104,
+   "y": 192,
+   "width": 2,
+   "height": 1
+  },
+  {
+   "kind": "cloud",
+   "cloud": "cloud-the-vale",
+   "name": "Withy Ride",
+   "x": 82,
+   "y": 192,
+   "width": 2,
+   "height": 1
+  },
+  {
+   "kind": "cloud",
+   "cloud": "cloud-the-vale",
+   "name": "Strand Road",
+   "x": 174,
+   "y": 192,
+   "width": 2,
+   "height": 1
+  },
+  {
    "kind": "boss",
    "keeper": "vale-gym-koga",
    "name": "Safari Road",

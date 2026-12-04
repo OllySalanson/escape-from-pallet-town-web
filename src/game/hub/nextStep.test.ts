@@ -38,7 +38,8 @@ describe('the one next thing', () => {
   });
 
   it('names a landing not yet walked to, and never one behind a gym still shut', () => {
-    const progress = raided(4, { standingContractsBanked: 2 });
+    // Two missions home, so the portal's cloud is off the open vale (`valeCloud.ts`).
+    const progress = raided(4, { standingContractsBanked: 2, cloudEarned: 2 });
     const first = landingToWalkTo(progress)!;
     const next = landingToWalkTo({ ...progress, reachedInsertions: [first.id] });
     expect(next?.id).not.toBe(first.id);
@@ -46,6 +47,14 @@ describe('the one next thing', () => {
       const named = landingToWalkTo({ ...progress, reachedInsertions: reached });
       expect(named?.id).not.toMatch(/old-quay|cove-steps|rest-house|salvage/);
     }
+  });
+
+  it('never names a landing still under the portal’s cloud, which a save cannot land on', () => {
+    // A newcomer's raids are held to Millbrook: no landing out there is named,
+    // and walking every landing named comes to an end.
+    expect(landingToWalkTo(raided(4, { standingContractsBanked: 2 }))).toBeUndefined();
+    const crossing = landingToWalkTo(raided(4, { standingContractsBanked: 2, cloudEarned: 1 }));
+    expect(crossing?.id).toBe('greystone-vale-stepping-stones');
   });
 
   it('names the next gym in order, and no gym once both are beaten', () => {
@@ -170,7 +179,7 @@ describe("Oak's next thing as a card", () => {
 
 
   it('then a landing to walk to, then the next gym, as the lines do', () => {
-    const progress = raided(4, { standingContractsBanked: 2 });
+    const progress = raided(4, { standingContractsBanked: 2, cloudEarned: 2 });
     expect(nextStepCard(progress)).toEqual({
       heading: 'NEW LANDING',
       name: landingToWalkTo(progress)!.label.toUpperCase(),

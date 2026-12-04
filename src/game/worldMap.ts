@@ -24,7 +24,7 @@ import { sketchViridianForest } from './world/maps/viridianForest';
 import { INSIDE_MARGIN, insideLinks, insidesForMap } from './world/buildingInsides';
 import { composeAreas, searchedLinks, type ComposedMap, type PlacedArea } from './world/mapAreas';
 import type { PlayerMapId } from './world/mapFile';
-import { entitiesForMap, type WorldEntity } from './world/npcs';
+import { entitiesForMap, standsIn, type WorldEntity } from './world/npcs';
 import { builtInFileMap, playerMap, playerMaps } from './world/playerMaps';
 import { PLAYER_MAP_TILESET } from './world/tileset/playerMapTileset';
 import { poisForMap, type WorldPoi } from './world/pois';
@@ -248,7 +248,7 @@ function createMap(
   const gates = gatesForMap(id);
   const composed = content.compose?.(defeatedBosses);
   if (composed) {
-    return createComposedMap(id, content, composed, gates);
+    return createComposedMap(id, content, composed, gates, defeatedBosses);
   }
   const tileset = content.tileset ?? CLASSIC_TILESET;
   const sketch = applyGates(content.sketch(), gates, defeatedBosses);
@@ -275,7 +275,7 @@ function createMap(
       landingsOf: (end) => [{ x: end.x, y: end.y }],
       margin: INSIDE_MARGIN,
     });
-    return { ...createComposedMap(id, content, composedWithRooms, gates), interiors };
+    return { ...createComposedMap(id, content, composedWithRooms, gates, defeatedBosses), interiors };
   }
   return {
     id,
@@ -293,7 +293,7 @@ function createMap(
     tallGrass: layers.tallGrass,
     ...(content.encounters ? { encounters: content.encounters } : {}),
     warps: [],
-    entities: entitiesForMap(id),
+    entities: entitiesForMap(id).filter((entity) => standsIn(entity, defeatedBosses)),
     pois: poisForMap(id),
     gates,
     interiors,
@@ -307,6 +307,7 @@ function createComposedMap(
   content: MapContent,
   composed: ComposedMap,
   gates: readonly MapGate[],
+  defeatedBosses: readonly string[],
 ): WorldMapDefinition {
   const { width, height, layers } = composed;
   const hasAreas = composed.areas.length > 1 || composed.doorways.length > 0;
@@ -330,7 +331,7 @@ function createComposedMap(
       art: doorway.art,
       ...(doorway.primary ? {} : { secondary: true }),
     })),
-    entities: entitiesForMap(id),
+    entities: entitiesForMap(id).filter((entity) => standsIn(entity, defeatedBosses)),
     pois: poisForMap(id),
     gates,
     interiors: [],

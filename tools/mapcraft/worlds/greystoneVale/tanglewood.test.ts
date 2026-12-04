@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateKey, gatesForMap } from '../../../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap } from '../../../../src/game/world/gates';
 import { tanglewood } from './tanglewood';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
@@ -27,7 +27,7 @@ describe('TANGLEWOOD, walked two abreast', () => {
   // The road in from The Crossing, its first tile inside the wood.
   const ROAD_IN = { x: 0, y: 32 };
   // Every gate open, Koga's included: this is about what stands in the way, not who holds a door.
-  const opened = gatesForMap('greystone-vale').map(gateKey);
+  const opened = everyDoorOpen(gatesForMap('greystone-vale'));
   const walked = walkDistrict(file, valeSolid(ORIGIN, opened), [ROAD_IN]);
 
   it('comes in off The Crossing’s road with room to walk two abreast', () => {

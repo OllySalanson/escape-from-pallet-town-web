@@ -30,6 +30,7 @@
 import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/world/mapFile';
 import { caveMouthSpots, plantCaveMouth } from '../../caves';
 import type { MapcraftResult } from '../../report';
+import { VALE_CLOUD_KEY } from '../../../../src/game/world/valeCloud';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { caveLadders, caveMouthLink, greystoneCaves } from './greystoneCaves';
@@ -216,6 +217,11 @@ export function greystonePeaks(): MapcraftResult {
       { x: 12, y: 57 },
     ],
     extra: {
+      // The quarry road down to The Crossing, under the portal's cloud until
+      // the second mission home lifts it (`world/valeCloud.ts`).
+      doors: [
+        { kind: 'cloud', cloud: VALE_CLOUD_KEY, name: 'Quarry Road', x: 46, y: 63, width: 4, height: 1 },
+      ],
       // The quarry and the shelf stay plain GREYSTONE PEAKS: a place's own finds
       // (`filePrizes.ts`, Brock's crate) are seated in what is not named otherwise.
       districts: [

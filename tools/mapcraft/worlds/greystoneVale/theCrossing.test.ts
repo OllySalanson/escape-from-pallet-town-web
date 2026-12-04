@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gateKey, gatesForMap } from '../../../../src/game/world/gates';
+import { everyDoorOpen, gatesForMap } from '../../../../src/game/world/gates';
 import { theCrossing } from './theCrossing';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
@@ -29,7 +29,7 @@ describe('THE CROSSING, walked two abreast', () => {
   const ROAD_IN = { x: 0, y: 31 };
   // The landing at the foot of the valley.
   const STEPPING_STONES = { x: 41, y: 56 };
-  const opened = gatesForMap('greystone-vale').map(gateKey);
+  const opened = everyDoorOpen(gatesForMap('greystone-vale'));
   const walked = walkDistrict(file, valeSolid(ORIGIN, opened), [ROAD_IN]);
 
   it('comes in off Millbrook’s road, and lands at the Stepping Stones, with room to walk two abreast', () => {

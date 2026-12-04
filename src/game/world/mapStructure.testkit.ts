@@ -7,7 +7,8 @@ import {
 } from '../worldMap';
 import { districtAt } from './districts';
 import { extractionPointsOn, isBarredExit } from './extractionPoints';
-import { gateKeys, gatesForMap, gateStatesToVerify } from './gates';
+import { gateKeys, gatesForMap, gateStatesToVerify, isGateOpen } from './gates';
+import { isCloudKey } from './valeCloud';
 import {
   doorIndex,
   collisionBlocker,
@@ -155,18 +156,24 @@ export const MAP_STRUCTURE_PARTS: readonly MapStructurePart[] = [
 export function mapStateNames(mapId: WorldMapId): readonly string[] {
   const gates = gatesForMap(mapId);
   const keys = gateKeys(gates);
-  return gateStatesToVerify(gates).map((defeatedBosses) =>
-    keys.length === 0
-      ? mapId
-      : `${mapId} with ${defeatedBosses.length === 0 ? 'every gate shut' : `${defeatedBosses.join(' and ')} beaten`}`,
-  );
+  return gateStatesToVerify(gates).map((defeatedBosses) => {
+    // The portal's cloud is named as it lies, rather than as a key turned.
+    const clouds = defeatedBosses.filter(isCloudKey);
+    const turned = defeatedBosses.filter((key) => !isCloudKey(key));
+    if (keys.length === 0) {
+      return mapId;
+    }
+    if (clouds.length > 0) {
+      return `${mapId} under ${clouds.join(' and ')}`;
+    }
+    return `${mapId} with ${turned.length === 0 ? 'every gate shut' : `${turned.join(' and ')} beaten`}`;
+  });
 }
 
 /** The gate states one part asks about, built only for that part. */
 function mapStatesOf(part: MapStructurePart): readonly MapState[] {
   const { mapId } = part;
   const gates = gatesForMap(mapId);
-  const keys = gateKeys(gates);
   const names = mapStateNames(mapId);
   return gateStatesToVerify(gates)
     .map((defeatedBosses, index) => ({ defeatedBosses, index }))
@@ -176,10 +183,11 @@ function mapStatesOf(part: MapStructurePart): readonly MapState[] {
       mapId,
       defeatedBosses,
       map: getWorldMap(mapId, defeatedBosses),
-      // Every key, not every boss: a field-move door is one of a map's doors, so
+      // Every door, not every boss: a field-move door is one of a map's doors, so
       // the state that has to be a single connected place is the one with the
-      // wood cut and the reach swum as well as every keeper beaten.
-      fullyOpen: keys.every((key) => defeatedBosses.includes(key)),
+      // wood cut and the reach swum as well as every keeper beaten - and the
+      // portal's cloud gone, which is the cloud's key left out (`CloudGate`).
+      fullyOpen: gates.every((gate) => isGateOpen(gate, defeatedBosses)),
     }));
 }
 

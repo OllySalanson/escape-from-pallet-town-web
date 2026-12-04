@@ -65,6 +65,7 @@ import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
 import { rivalStarterFor } from '../base/starterTable';
 import { guidedMission } from '../base/bankMissions';
+import { cloudBanksEarned } from '../base/harbourCloud';
 import { PokemonParty, type PokemonBase } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { activeRunManager } from '../run';
@@ -1163,6 +1164,9 @@ export class HubScene extends Phaser.Scene {
           const mission = isPlaytestRun() ? undefined : guidedMission(this.savedGame.raidProgress);
           return mission ? { guidedMission: mission.id } : {};
         })(),
+        // The portal's cloud over the vale, as far as the missions home have
+        // lifted it (`world/valeCloud.ts`). The explorer's walk and a maker's try see it all.
+        ...(isPlaytestRun() ? {} : { missionsHome: cloudBanksEarned(this.savedGame.raidProgress) }),
       },
       // Which landmarks the world keeps worked, and whose exits therefore
       // stand open from the first second - the same list the lobby's map read.

@@ -99,7 +99,16 @@ export function playtestRaidProgress(): RaidProgress {
     // Doors, not wins: see the note at the top of this file.
     defeatedBosses: [],
     // Asked per map: `WORLD_GATES` does not list the doors of a map drawn as a file.
-    openedGates: [...new Set(worldMapIds().flatMap((id) => gatesForMap(id)).map((gate) => gateKey(gate)))],
+    // The portal's cloud's doors are not among them: a cloud's key shuts its
+    // door (`CloudGate`), and the cloud is gone with `cloudEarned` below.
+    openedGates: [
+      ...new Set(
+        worldMapIds()
+          .flatMap((id) => gatesForMap(id))
+          .filter((gate) => gate.cloud === undefined)
+          .map((gate) => gateKey(gate)),
+      ),
+    ],
     battleLessonGiven: true,
     // Somebody exploring the maps is not a newcomer to the game: nobody speaks
     // first words on this save, and the HUDs teach no keys.

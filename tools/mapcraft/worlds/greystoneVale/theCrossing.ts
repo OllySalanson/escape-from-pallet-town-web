@@ -32,6 +32,7 @@
  */
 import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/world/mapFile';
 import type { MapcraftResult } from '../../report';
+import { CROSSING_CLOUD_KEY } from '../../../../src/game/world/valeCloud';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { GATEHOUSE_ROOM, HIDE_ROOM, INN_ROOM, withInside } from './insides';
@@ -249,6 +250,12 @@ export function theCrossing(): MapcraftResult {
       { x: 59, y: 56 },
     ],
     extra: {
+      // The road in from Millbrook, under the portal's cloud until the first
+      // mission home lifts it (`world/valeCloud.ts`): the Toll Keeper stands
+      // at its edge (`world/cloudWardens.ts`).
+      doors: [
+        { kind: 'cloud', cloud: CROSSING_CLOUD_KEY, name: 'Bridge Road', x: 0, y: 30, width: 1, height: 2 },
+      ],
       districts: [
         { name: 'THE STONE YARD', x: 40, y: 4, width: 16, height: 12, wildlife: 'wetland' },
         { name: 'THE ANGLERS’ STAGE', x: 26, y: 8, width: 12, height: 8, wildlife: 'wetland' },

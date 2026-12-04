@@ -34,6 +34,7 @@
 import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/world/mapFile';
 import { caveMouthSpots, plantCaveMouth } from '../../caves';
 import type { MapcraftResult } from '../../report';
+import { VALE_CLOUD_KEY } from '../../../../src/game/world/valeCloud';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { caveLife } from './caveLife';
@@ -284,6 +285,12 @@ export function tanglewood(): MapcraftResult {
       ...life.itemSpots,
     ],
     extra: {
+      // The road and the trail in from The Crossing, under the portal's cloud
+      // until the second mission home lifts it (`world/valeCloud.ts`).
+      doors: [
+        { kind: 'cloud', cloud: VALE_CLOUD_KEY, name: 'Wood Road', x: 0, y: 32, width: 1, height: 2 },
+        { kind: 'cloud', cloud: VALE_CLOUD_KEY, name: 'Wood Trail', x: 0, y: 52, width: 1, height: 2 },
+      ],
       districts: [
         { name: 'MISLAID', x: 30, y: 8, width: 16, height: 10, wildlife: 'woodland' },
         { name: 'THE MUSHROOM RING', x: 4, y: 4, width: 12, height: 8, wildlife: 'woodland' },

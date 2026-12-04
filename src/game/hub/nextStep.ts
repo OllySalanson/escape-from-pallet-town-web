@@ -5,6 +5,7 @@ import { NEAR_JOBS, type StandingBoardProgress } from '../objectives/standingBoa
 import { availableInsertionIds, frontDoorFor, RUN_INSERTIONS, type RunInsertion } from '../run/runGeneration';
 import { isMapOffered } from '../world/mapRoster';
 import { isLandingOpen, nextGym } from '../world/valeQuarters';
+import { cloudOver, cloudOverLanding } from '../world/valeCloud';
 import { CHART_PIECES, huntStage, MARLOW, NO_TREASURE_HUNT, TREASURE_GOAL, TREASURE_PLACE, type TreasureHunt } from '../treasure/treasureMap';
 
 /**
@@ -29,6 +30,8 @@ export type NextStepProgress = StandingBoardProgress & ErrandProgress & {
   readonly reachedInsertions: readonly string[];
   readonly unlockedInsertions: readonly string[];
   readonly openedGates?: readonly string[];
+  /** The missions home, which is how far the portal's cloud is off the vale (`world/valeCloud.ts`). */
+  readonly cloudEarned?: number;
   readonly treasureHunt?: TreasureHunt;
   readonly pokedexOwned?: readonly number[];
 };
@@ -136,12 +139,15 @@ export function jobsBanked(progress: Pick<StandingBoardProgress, 'completedContr
 export function landingToWalkTo(progress: NextStepProgress): RunInsertion | undefined {
   const offered = new Set(availableInsertionIds(progress));
   const opened = [...progress.defeatedBosses, ...(progress.openedGates ?? [])];
+  const clouded = cloudOver(progress.cloudEarned ?? 0);
   return (Object.values(RUN_INSERTIONS) as RunInsertion[]).find(
     (landing) =>
       isMapOffered(landing.mapId) &&
       !offered.has(landing.id) &&
-      // Not one behind a gym's doors this save has not opened.
+      // Not one behind a gym's doors this save has not opened, nor one still
+      // under the portal's cloud (`world/valeCloud.ts`).
       isLandingOpen(landing.id, opened) &&
+      !clouded.includes(cloudOverLanding(landing.id) ?? '') &&
       frontDoorFor(landing.mapId)?.id !== landing.id,
   );
 }

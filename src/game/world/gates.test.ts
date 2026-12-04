@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isCloudKey } from './valeCloud';
 import type { GridPosition } from '../movement/gridMovement';
 import { RAID_CONTRACTS } from '../objectives';
 import { MACHINE_DEFINITIONS } from '../pokemon/machines';
@@ -104,8 +105,9 @@ describe('authored gates', () => {
 
   it('is solid when shut and ground when open, however the author drew the two states', () => {
     for (const gate of GATES) {
-      const shut = getWorldMap(gate.mapId);
-      const open = getWorldMap(gate.mapId, [gateKey(gate)]);
+      // The portal's cloud's key turns the other way: named, it shuts the door (`CloudGate`).
+      const shut = getWorldMap(gate.mapId, gate.cloud === undefined ? [] : [gateKey(gate)]);
+      const open = getWorldMap(gate.mapId, gate.cloud === undefined ? [gateKey(gate)] : []);
       // Read off the built collision rather than the material, because a state
       // may be a walkable material with a solid landmark planted across it.
       for (const tile of gate.tiles) {
@@ -185,6 +187,11 @@ describe('authored gates', () => {
       // A night track is the hour's door: nobody holds it and nothing opens it
       // but the clock (`nightDoors`).
       if (gate.night) {
+        continue;
+      }
+      // Nor does anybody hold the portal's cloud: a mission home lifts it (`valeCloud.ts`).
+      if (gate.cloud !== undefined) {
+        expect(isCloudKey(gate.cloud), `${gate.id} names no cloud`).toBe(true);
         continue;
       }
       if (gate.fieldMove !== undefined) {
@@ -415,6 +422,9 @@ describe('gate state', () => {
         const key = gateKey(doors[0]);
         if (doors[0].fieldMove !== undefined || doors[0].night === true) {
           expect(doors).toHaveLength(1);
+        } else if (doors[0].cloud !== undefined) {
+          // The cloud holds every crossing out of the ground it leaves open.
+          expect(doors.length, key).toBeGreaterThanOrEqual(1);
         } else if (quarterHeldBy(key)) {
           expect(doors.length, key).toBeGreaterThanOrEqual(2);
         } else {

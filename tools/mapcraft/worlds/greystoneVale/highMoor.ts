@@ -26,6 +26,7 @@
  */
 import type { MapFile, MapFileOutdoorBuildingKind } from '../../../../src/game/world/mapFile';
 import type { MapcraftResult } from '../../report';
+import { VALE_CLOUD_KEY } from '../../../../src/game/world/valeCloud';
 import { districtFile } from '../../stitch';
 import { planLimits, startDistrict } from '../../worldPlan';
 import { BEDROOM_ROOM, PARLOUR_ROOM, withInside } from './insides';
@@ -192,6 +193,11 @@ export function highMoor(): MapcraftResult {
       { x: 42, y: 14, secret: 'the-lost-fold' },
     ],
     extra: {
+      // The drove road down to Millbrook, under the portal's cloud until the
+      // second mission home lifts it (`world/valeCloud.ts`).
+      doors: [
+        { kind: 'cloud', cloud: VALE_CLOUD_KEY, name: 'Drove Road', x: 30, y: 63, width: 2, height: 1 },
+      ],
       boulders: [{ x: 40, y: 12 }],
       districts: [
         { name: 'THE MOOR GATE', x: 20, y: 2, width: 20, height: 9, wildlife: 'meadow' },

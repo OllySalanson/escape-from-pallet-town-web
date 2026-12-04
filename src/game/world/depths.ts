@@ -137,3 +137,14 @@ export const HARBOUR_CLOUD_SPILL_DEPTH = 1.78;
  * runs through it: over the people standing frozen in it, under the cloud.
  */
 export const HARBOUR_FREEZE_DEPTH = 2.62;
+
+/**
+ * The portal's cloud over a raid on the vale (`world/raidCloud.ts`): the
+ * harbour's cloud seen from the other side, drawn where the harbour's is - over
+ * the trees, the roofs and Oak's beam, under the rain and the screen's
+ * furniture - so the places still held are never seen.
+ */
+export const RAID_CLOUD_DEPTH = HARBOUR_CLOUD_DEPTH;
+
+/** Its edge, spilt out over open ground under every caption and figure, as the harbour's is. */
+export const RAID_CLOUD_SPILL_DEPTH = HARBOUR_CLOUD_SPILL_DEPTH;
