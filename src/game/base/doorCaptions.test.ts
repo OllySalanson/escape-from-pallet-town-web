@@ -43,6 +43,10 @@ const MEASURED_LINE_WIDTH: Record<string, number> = {
   'Professor Oak wants a favour': 161,
   'Prof. Oak wants a favour': 135,
   'Nurse Joy wants a favour': 138,
+  // 91 pixels of words by the baked glyphs (`wirelessTextWidth` at the caption's
+  // size, which gives the three above to within two), under OAK'S LAB's 123: the
+  // name is the wider line, so the caption is the name's width.
+  '1 job on the board': 123,
 };
 /** `WorldLabel`'s own padding, which its window adds round the text. */
 const PADDING_X = 3;
@@ -189,18 +193,20 @@ describe('the harbour door captions', () => {
     },
   );
 
-  it('names OAK’S LAB from its doorstep while Professor Oak wants a favour', () => {
+  it('names OAK’S LAB from its doorstep with what its board holds under it', () => {
     // The lab sits a row below its neighbours, so a caption over it has only
     // the gap between the Pokémon Center's roof and the workshop's, and on its
     // doorstep the player stands under it. "Professor Oak has a favour to ask"
-    // once fitted neither, and the lab two steps away had no name on it.
+    // once fitted neither, and the lab two steps away had no name on it. His
+    // parcel is a mission now, given and never asked (`base/bankMissions.ts`),
+    // so his line is the board's.
     const opened = {
       completedContracts: [FIRST_CONTRACT_ID],
       unlockedInsertions: ['floodplain-relay', 'greystone-vale'],
     };
     const game = baseGame({ progress: opened });
     const line = doorStatusLine(BASE_DOORS.find((door) => door.id === 'oaks-lab')!, game);
-    expect(line).toMatch(/favour/);
+    expect(line).toMatch(/on the board/);
     expect(MEASURED_LINE_WIDTH[line], `measure "${line}" in the yard and add it above`).toBeDefined();
     const doorstep = BASE_DOORS.find((door) => door.id === 'oaks-lab')!.returnTo;
     const named = seatedFrom(doorstep, false, [], (door) => doorStatusLine(door, game)).map(({ door }) => door.id);

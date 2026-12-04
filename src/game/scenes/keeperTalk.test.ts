@@ -177,19 +177,20 @@ describe('Professor Oak, from the mat', () => {
     ]);
   });
 
-  it('asks his favour after his question is answered, never before it', () => {
+  it('asks his question and no favour: his parcel is a mission, given and never asked', () => {
     // His parcel lies on Greystone Vale, which is the map a save is offered.
     retireMapsForTests(RETIRED_MAPS);
     try {
-      // A favour is asked once a job has been banked (`mayAskAFavour`).
+      // A job banked, which is when a keeper's favour used to be asked
+      // (`mayAskAFavour`); the parcel is a mission of the harbour's cloud now
+      // (`base/bankMissions.ts`), given with its piece rather than at his counter.
       const manager = saved({ raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } }, standingContractsBanked: 1 });
       const oak = room(manager, [false, true]);
       oak.speak('oaks-lab', 'lab');
 
-      expect(oak.asked[0]).toBe(OAK_POKEDEX_QUESTION);
-      expect(oak.asked).toHaveLength(2);
+      expect(oak.asked).toEqual([OAK_POKEDEX_QUESTION]);
       expect(oak.said[0]).toBe(KEEPER_GREETINGS.lab);
-      expect(oak.said.findIndex((line) => line.includes('Before you go!'))).toBe(1);
+      expect(oak.said.some((line) => line.includes('Before you go!'))).toBe(false);
     } finally {
       retireMapsForTests([]);
     }
