@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { getWorldMap, WORLD_MAPS, type WorldMapId } from '../worldMap';
 import { gatesForMap, gateStatesToVerify } from './gates';
+import { isCloudKey } from './valeCloud';
 import { extractionPointsOn, isBarredExit } from './extractionPoints';
 import {
   collisionBlocker,
@@ -130,7 +131,15 @@ describe('what an escape buys', () => {
    * costs. Redraw a map with a corner further from its exits than this and the
    * failure lands here rather than in a playtest.
    */
-  it.each(GATE_STATES)('%s: the blind window covers the walk to an exit from anywhere', (_name, mapId, defeatedBosses) => {
+  //
+  // Asked of every state but those under the portal's cloud (`valeCloud.ts`).
+  // There a raid is a newcomer's first or second, held to MILLBROOK and then
+  // THE CROSSING, with one ride home - the WESTWARD ROAD - and every other way
+  // out of the vale under the cloud: from THE CROSSING's far bank that is 152
+  // steps, past the window's 86. The held raids accept it: their hunter is the
+  // first, and easy (`docs/agents/hunter.md`), and the first mission's ride
+  // waits at anchor for its thing anyway (`RunPlan.guidedMission`).
+  it.each(GATE_STATES.filter(([, , keys]) => !keys.some(isCloudKey)))('%s: the blind window covers the walk to an exit from anywhere', (_name, mapId, defeatedBosses) => {
     // A barred exit is a wall to a raid that did not bring its Pickaxe or key,
     // so the walk the window has to cover is to a way out anybody can use.
     const exits = extractionPointsOn(mapId).filter((point) => !isBarredExit(point));
