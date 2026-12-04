@@ -9,7 +9,8 @@
 // when spoken to, and opens no screen; the bench, the rack and the locker each
 // open a panel over the room and backing out of one stands the player where they
 // were; what was chosen stands on the furniture; the rim says which way in it is
-// over and looks down at it; a jump goes over the fence, down through the cloud
+// over and looks down at it, its card opening off JUMP IN so a first Enter only
+// puts the highlight on it; the next goes over the fence, down through the cloud
 // and lands in the raid; a raid's ending comes home to the rim with the cloud
 // lifting off what it walked. `--tour` also stops at the compass points of the
 // ring, `--port=` drives a browser already running, and `--still` asks for
@@ -126,10 +127,14 @@ try {
   // Nobody speaks on arrival, and the marshal wants a word.
   expect('no box from anybody on arriving', !(await base('b.dialogBox.visible')));
   expect('stood on the mat', await base(`b.currentTile.x === b.room.mat.x && b.currentTile.y === b.room.mat.y`));
-  expect('the marshal has something to say to a newcomer', await base('Boolean(b.keeperMark)'));
-  // The partner arrives in front of the player on the mat, so the mat's hint and
-  // its key are theirs (a word from them, never a screen).
-  expect('the hint on the mat says something', (await base('b.hintShown')) !== '');
+  // Her welcome is a greeting, said to anybody, so it marks nobody: only a
+  // favour wants a word (`BaseScene.markKeeper`, #1103).
+  expect('the marshal wears no "!" for a greeting', !(await base('Boolean(b.keeperMark)')));
+  // The mat is the way out ("[DOWN] OUT"), and its key opens no screen.
+  // Offered on the controls bar, never written on the screen: FireRed's
+  // overworld names no key (`BaseScene.showMoment`).
+  const matHint = await base('b.momentLine');
+  expect(`the hint on the mat says something (${JSON.stringify(matHint)})`, matHint !== '');
   expect('the key on the mat opens no screen', await (async () => {
     await press('Space');
     await step(300);
@@ -174,7 +179,8 @@ try {
   const keeper = await base('({ ...b.room.keeper.position })');
   await walkTo({ x: keeper.x + 1, y: keeper.y });
   await face('ArrowLeft');
-  expect('the hint names her', (await base('b.hintShown')) === '[SPACE] THE MARSHAL');
+  const herHint = await base('b.momentLine');
+  expect(`the hint names her (${JSON.stringify(herHint)})`, herHint === '[SPACE] THE MARSHAL');
   await press('Space');
   await step(900);
   expect('she tells a newcomer what the room is', await base('b.dialogBox.visible'));
@@ -202,7 +208,8 @@ try {
     await until(sceneIs(scene), `the ${station}`);
     await step(600);
     await shot(name);
-    expect(`the ${station} opens over the room`, await page.evaluate(sceneIs('base')));
+    // Over the room: the hall is kept, paused under the screen, never left.
+    expect(`the ${station} opens over the room`, await page.evaluate(`${GAME}.scene.isPaused('base') || ${GAME}.scene.isActive('base')`));
     expect(`it is headed ${heading}`, (await page.evaluate(`document.querySelector('.px-title h1')?.textContent`)) === heading);
     if (station === 'rack') {
       // A ball, for something to read on the rack from across the room.
@@ -241,7 +248,9 @@ try {
   await step(900);
   await shot('8-looking-down');
   expect('it is looking the plan over', (await hub('h.flow.step')) === 'confirm');
-  expect('the cursor is on the jump', await page.evaluate(`document.activeElement?.hasAttribute('data-start') === true`));
+  // The card opens off JUMP IN, on its first row, so a press meant for the
+  // rim never spends the raid (#1165, `HubScene.rimEnter`).
+  expect('the cursor opens on the landing, off the jump', await page.evaluate(`document.activeElement?.dataset.rimRow === 'landing'`));
   await press('Escape');
   await step(500);
   expect('ESC is back on the rim', await base(`b.currentTile.x === ${mat.x} && b.currentTile.y === 53 && !b.arenaPanel`));
@@ -249,7 +258,10 @@ try {
   await until(sceneIs('hub'), 'the rim again');
   await step(500);
 
-  // Over the fence.
+  // Over the fence: the first Enter puts the highlight on JUMP IN, the next goes.
+  await press('Enter');
+  await step(200);
+  expect('a first Enter only puts the highlight on JUMP IN', (await page.evaluate(`document.activeElement?.hasAttribute('data-start') === true`)) && (await page.evaluate(sceneIs('hub'))));
   await press('Enter');
   if (still) {
     await until(sceneIs('world'), 'the raid');
