@@ -318,9 +318,10 @@ describe('the world scene draws what this module describes', () => {
 
     // The band is named in `world/depths.ts` now, so the player sorting with
     // every other figure is a shared constant rather than a repeated literal.
-    expect(setter).toContain(
-      'const depth = atRow(FIGURE_BAND, (y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE);',
-    );
+    // At the portal's cloud's very edge the head is drawn whole over it instead
+    // (`FIGURES_OVER_THE_CLOUD`), as at the harbour's.
+    expect(setter).toContain('const row = (y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE;');
+    expect(setter).toContain(': atRow(FIGURE_BAND, row);');
     expect(setter).toContain('this.player.setDepth(depth);');
   });
 });

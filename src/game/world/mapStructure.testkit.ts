@@ -8,7 +8,7 @@ import {
 import { districtAt } from './districts';
 import { extractionPointsOn, isBarredExit } from './extractionPoints';
 import { gateKeys, gatesForMap, gateStatesToVerify, isGateOpen } from './gates';
-import { isCloudKey } from './valeCloud';
+import { cloudOverLanding, isCloudKey } from './valeCloud';
 import {
   doorIndex,
   collisionBlocker,
@@ -248,6 +248,35 @@ function insertionsOn(mapId: WorldMapId) {
   return Object.values(RUN_INSERTIONS).filter((insertion) => insertion.mapId === mapId);
 }
 
+/**
+ * The landings a raid can be offered in this state: under the portal's cloud,
+ * none inside what it is over (`cloudOverLanding`), because those are never
+ * offered while it is. Every landing otherwise.
+ */
+function landingsIn(state: MapState) {
+  const clouds = state.defeatedBosses.filter(isCloudKey);
+  return insertionsOn(state.mapId).filter((insertion) => !clouds.includes(cloudOverLanding(insertion.id) ?? ''));
+}
+
+/**
+ * The ground the sweeps stand the player on in this state. With a keeper's
+ * door shut, a raid can start on either side of it, so that is every tile.
+ * Under the portal's cloud it is only what a held raid can walk to from where
+ * it is offered to land: past the cloud is the vale a newcomer has not been
+ * given, and a pocket cut off by a field move's door and the cloud together -
+ * the woodcutter's ride, behind its Cut tree - is ground nobody under the
+ * cloud can reach, since no field move is earned before the cloud is gone.
+ */
+function standableTiles(state: MapState): readonly GridPosition[] {
+  const { map } = state;
+  const tiles = walkableTiles(map.collision);
+  if (!state.defeatedBosses.some(isCloudKey)) {
+    return tiles;
+  }
+  const fields = landingsIn(state).map((insertion) => stepDistances(map.collision, insertion.position, new Set(), playerLinks(map)));
+  return tiles.filter((tile) => fields.some((field) => (field[tile.y]?.[tile.x] ?? -1) >= 0));
+}
+
 /** Every authored thing a raid on this map has to be able to walk to. */
 function landmarksOn(map: WorldMapDefinition) {
   return [
@@ -461,7 +490,7 @@ export function describeMapStructure(partName: string): void {
       (_name, state) => {
         const { map, mapId } = state;
         const blocked = entityTiles(state);
-        for (const insertion of insertionsOn(mapId)) {
+        for (const insertion of landingsIn(state)) {
           const distances = stepDistances(map.collision, insertion.position, blocked, playerLinks(map));
           const within = (position: GridPosition): boolean =>
             (distances[position.y]?.[position.x] ?? -1) >= 0;
@@ -876,7 +905,7 @@ export function describeMapStructure(partName: string): void {
       const exits = extractionPointsOn(mapId).map(
         (point) => point.position,
       );
-      for (const player of sweptTiles(walkableTiles(map.collision))) {
+      for (const player of sweptTiles(standableTiles(state))) {
         const contact = [
           { x: player.x + 1, y: player.y },
           { x: player.x - 1, y: player.y },
@@ -914,10 +943,11 @@ export function describeMapStructure(partName: string): void {
       }
     }, sweepTimeout);
 
-    it.each(named(MAP_STATES))('%s always gives the hunter somewhere fair to arrive', (_name, { map }) => {
+    it.each(named(MAP_STATES))('%s always gives the hunter somewhere fair to arrive', (_name, state) => {
+      const { map } = state;
       const bounds = boundsOf(map);
       const isBlocked = collisionBlocker(map.collision);
-      for (const tile of sweptTiles(walkableTiles(map.collision))) {
+      for (const tile of sweptTiles(standableTiles(state))) {
         const spawn = findHunterSpawnTile(tile, bounds, isBlocked);
         expect(`${tile.x},${tile.y}: ${spawn === null ? 'nowhere fair' : 'spawn found'}`)
           .toBe(`${tile.x},${tile.y}: spawn found`);
@@ -931,10 +961,11 @@ export function describeMapStructure(partName: string): void {
      * what you want; the failure it must never have is landing on the only door
      * out of wherever the player is standing.
      */
-    it.each(named(MAP_STATES))('%s lets a flee put real ground between hunter and player', (_name, { map, name: mapId }) => {
+    it.each(named(MAP_STATES))('%s lets a flee put real ground between hunter and player', (_name, state) => {
+      const { map, name: mapId } = state;
       const bounds = boundsOf(map);
       const isBlocked = collisionBlocker(map.collision);
-      const tiles = sweptTiles(walkableTiles(map.collision));
+      const tiles = sweptTiles(standableTiles(state));
       let worst = HUNTER_BREAKAWAY_DISTANCE;
       for (const player of tiles) {
         const contact = [
@@ -1037,10 +1068,11 @@ export function describeMapStructure(partName: string): void {
      * no route to the player. Walking the whole route proves the search actually
      * reaches contact rather than stopping at the nearest tile it can stand on.
      */
-    it.each(named(MAP_STATES))('%s lets the hunter path to the player from anywhere it can arrive', (_name, { map, name: mapId }) => {
+    it.each(named(MAP_STATES))('%s lets the hunter path to the player from anywhere it can arrive', (_name, state) => {
+      const { map, name: mapId } = state;
       const bounds = boundsOf(map);
       const isBlocked = collisionBlocker(map.collision);
-      const tiles = sweptTiles(walkableTiles(map.collision));
+      const tiles = sweptTiles(standableTiles(state));
       // Every tile as the player, against the spawn the hunter would really get.
       for (const player of tiles) {
         const spawn = findHunterSpawnTile(player, bounds, isBlocked);
