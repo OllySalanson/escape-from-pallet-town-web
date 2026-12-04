@@ -186,6 +186,7 @@ export type Errand = AskedErrand | MissionErrand;
 export const ERRANDS: readonly Errand[] = [
   {
     id: 'oaks-parcel',
+    mission: 'lab',
     giver: 'lab',
     speaker: 'prof-oak',
     name: 'Professor Oak',
@@ -199,9 +200,6 @@ export const ERRANDS: readonly Errand[] = [
       "Before you go! A parcel for me never made it from Millbrook.",
       "It's somewhere in MILLBROOK.",
     ],
-    question: 'Will you bring it to me?',
-    accepted: "Splendid! Walk out with it, and I'll make it worth your while.",
-    declined: "Not to worry. I'll ask again after your next raid.",
     // The first line is FireRed's own, when the parcel is delivered.
     thanks: ['Ah! It’s the custom Poké Ball! I had it on order. Thank you!', 'Now, these are for you.'],
     lost: [
@@ -218,7 +216,7 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'medicine-bag',
-    mission: 'square',
+    mission: 'center',
     giver: 'stash',
     speaker: 'nurse-joy',
     name: 'Nurse Joy',
@@ -251,7 +249,7 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'brocks-crate',
-    mission: 'quay',
+    mission: 'workshop',
     giver: 'workshop',
     speaker: 'brock',
     name: 'Brock',
@@ -286,6 +284,7 @@ export const ERRANDS: readonly Errand[] = [
   },
   {
     id: 'old-amber',
+    mission: 'bills',
     giver: 'trader',
     speaker: 'bill',
     name: 'Bill',
@@ -297,9 +296,6 @@ export const ERRANDS: readonly Errand[] = [
       "There's a lump of OLD AMBER under the pines in PINE HOLLOW.",
       "It'd make my cabinet, man!",
     ],
-    question: 'Will you fetch it for me?',
-    accepted: 'Great! Bring it back, and you get something good for it.',
-    declined: "No problem. I'll ask again after your next raid.",
     thanks: [
       "That's it! There's something inside! It's going right on my desk.",
       'A deal is a deal. This Eevee has been with me for years. Take it.',
@@ -381,8 +377,86 @@ export const ERRANDS: readonly Errand[] = [
   // The harbour's missions (`base/bankMissions.ts`): what the people of each
   // bank of the cloud want carried home, given as their bank comes next.
   {
+    // The second rung: home. A MEOWTH has been in and out of the empty house,
+    // and the key went with it over the river.
+    id: 'bolthole-key',
+    mission: 'bolthole',
+    giver: harbourGiver('harbour-policeman'),
+    speaker: 'policeman',
+    name: 'the Policeman',
+    called: 'Policeman',
+    itemId: 'bolthole-key',
+    mapId: 'greystone-vale',
+    place: 'THE CROSSING',
+    asks: ["A MEOWTH ran off with the key to THE BOLTHOLE!", "It went over the river, into THE CROSSING."],
+    thanks: ['The BOLTHOLE KEY! The house is yours now.', 'This was left on your step. Go on in!'],
+    lost: ['The key never made it home? That MEOWTH will have it again.', "It'll be over in THE CROSSING."],
+    // The house is the reward; what stood on its step comes with it.
+    reward: {
+      items: [{ itemId: 'ball-cushion', quantity: 1 }],
+      received: 'You received a BALL CUSHION.',
+      summary: 'THE BOLTHOLE, and a BALL CUSHION',
+    },
+  },
+  {
+    id: 'pattern-book',
+    mission: 'boutique',
+    giver: 'boutique',
+    speaker: 'clerk',
+    name: 'the Boutique',
+    itemId: 'pattern-book',
+    mapId: 'greystone-vale',
+    place: 'THE LAST HOUSE',
+    asks: ['Our PATTERN BOOK! Every look we sew is pinned in it.', 'It was left at THE LAST HOUSE.'],
+    thanks: ['Our patterns! Now we can sew again.', "Take this. It's our first sale!"],
+    lost: ["The book never came home? We'll manage.", "It'll still be at THE LAST HOUSE."],
+    reward: {
+      items: [{ itemId: 'money', quantity: 1000 }],
+      received: 'You received 1000 Pokédollars.',
+      summary: '1000 Pokédollars',
+    },
+  },
+  {
+    id: 'library-book',
+    mission: 'library',
+    giver: harbourGiver('library-reader'),
+    speaker: 'old-woman',
+    name: 'Reader Maud',
+    called: 'Reader',
+    itemId: 'library-book',
+    mapId: 'greystone-vale',
+    place: 'THE HERMIT’S GLADE',
+    asks: ['The hermit borrowed a LIBRARY BOOK forty years ago!', "It's at THE HERMIT’S GLADE."],
+    thanks: ['Forty years! And not a page torn.', 'This was pressed inside. Have it!'],
+    lost: ['Gone again? Forty-one years overdue, then.', "It'll still be at THE HERMIT’S GLADE."],
+    reward: {
+      items: [{ itemId: 'moon-stone', quantity: 1 }],
+      received: 'You received a MOON STONE.',
+      summary: 'A MOON STONE',
+    },
+  },
+  {
+    id: 'feed-sack',
+    mission: 'day-care',
+    giver: harbourGiver('day-care-man'),
+    speaker: 'gentleman',
+    name: 'the Day-Care Man',
+    called: 'Day-Care Man',
+    itemId: 'feed-sack',
+    mapId: 'greystone-vale',
+    place: 'THE DROVERS’ REST',
+    asks: ["My FEED SACK fell off the drovers' cart!", "It's at THE DROVERS’ REST. Heavy, mind."],
+    thanks: ['My feed! The little ones will eat tonight.', 'One of them dug this up. Have it!'],
+    lost: ["The sack never made it? We'll make do.", "It'll still be at THE DROVERS’ REST."],
+    reward: {
+      items: [{ itemId: 'quick-claw', quantity: 1 }],
+      received: 'You received a QUICK CLAW.',
+      summary: 'A QUICK CLAW, to hold',
+    },
+  },
+  {
     id: 'tackle-box',
-    mission: 'docks',
+    mission: 'cove',
     giver: harbourGiver('cove-angler'),
     speaker: 'fisherman',
     name: 'Angler Ned',

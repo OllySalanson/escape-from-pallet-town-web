@@ -828,6 +828,15 @@ export const ERRAND_DISPLAY: Readonly<
     tiles: [{ x: 7, y: 5 }],
     note: 'Back on its hook, where it belongs',
   },
+  // THE BOUTIQUE's pattern book, open at the counter's end where the
+  // shopkeeper can reach it.
+  'pattern-book': {
+    room: 'boutique',
+    x: 2 * 16,
+    y: 4 * 16 - 4,
+    tiles: [{ x: 2, y: 4 }],
+    note: 'Open at a new pattern',
+  },
 };
 
 /** The finished errands' things on show in this room, and what each says when faced. */
@@ -2649,11 +2658,11 @@ function buildArenaHall(
  */
 /**
  * Whether Oak is waiting at THE RAID ARENA's rail: his lab is under the
- * harbour's cloud until THE QUAY wakes (`harbourCloud.ts`), so he keeps to the
+ * harbour's cloud until his lab wakes (`harbourCloud.ts`), so he keeps to the
  * rail with the ball nobody took, and shows his board from there.
  */
 export function oakWaitsAtTheRail(game: Pick<RestoredGame, 'raidProgress'>): boolean {
-  return !hasLifted('quay', cloudBanksLifted(game.raidProgress));
+  return !hasLifted('lab', cloudBanksLifted(game.raidProgress));
 }
 
 function oakAtTheRailOf(

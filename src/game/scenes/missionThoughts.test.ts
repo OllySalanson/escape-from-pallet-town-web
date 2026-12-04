@@ -134,10 +134,10 @@ describe('what a mission’s giver wears', () => {
     expect(scene.keeperMark).toBeNull();
   });
 
-  it('lets Bill wear his "!" for the amber he asked for', () => {
+  it('has Bill think of his amber in his cottage, with it home, now that it is a mission', () => {
     const { scene, drawn, room } = harbourWith([started('old-amber', 1)], { 'old-amber': 1 }, 'bills-cottage');
     (scene.markKeeper as (room: unknown) => void).call(scene, room);
-    expect(drawn.map((each) => each.kind)).toEqual(['mark']);
+    expect(drawn.map((each) => each.kind)).toEqual(['thought']);
   });
 
   it('wears nothing once the thing is handed over', () => {

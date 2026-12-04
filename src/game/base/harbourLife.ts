@@ -318,6 +318,21 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
     lines: wardenLines(false),
   },
   {
+    // At the foot of THE GREAT LIBRARY's step with a book under her arm: she is the
+    // library's want (`bankMissions.ts`), out at every hour as a giver is.
+    id: 'library-reader',
+    kind: 'person',
+    name: 'READER',
+    design: 'old-woman',
+    position: at(57, 31),
+    facing: 'down',
+    idle: { glances: ['right', 'down'], beatMs: 7600 },
+    lines: [
+      'Forty years I have been waiting on one book.',
+      'THE GREAT LIBRARY lends to anybody. Bringing it back is another matter.',
+    ],
+  },
+  {
     id: 'harbour-policeman',
     kind: 'person',
     name: 'POLICEMAN',

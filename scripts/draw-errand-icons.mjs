@@ -386,6 +386,94 @@ icons['sun-hat'] = outline(
   ]),
 );
 
+// The ladder's four new missions: THE BOLTHOLE's brass key on a red tag, the
+// boutique's pattern book with a needle through its cover, the library's
+// book in brown leather with a gold label and a ribbon, and the Day-Care's
+// feed sack in straw-coloured sacking, tied at the neck, with a green sprig on it.
+icons['bolthole-key'] = outline(
+  fromRows([
+    '................',
+    '................',
+    '................',
+    '..AAAA..........',
+    '.AYYYAa.........',
+    '.AY..AaAAAAAAAA.',
+    '.AY..AaYYYYYYYa.',
+    '.AAAAAammmAmmAm.',
+    '..aaaa....Am.Am.',
+    '...x.......m..m.',
+    '...x............',
+    '..rrr...........',
+    '.rWrRR..........',
+    '.rrRRR..........',
+    '..RRR...........',
+    '................',
+  ]),
+);
+
+icons['pattern-book'] = outline(
+  fromRows([
+    '................',
+    '............S...',
+    '..EEEEEEEEES....',
+    '..EFFFFFFFSEW...',
+    '..EFPPPPPSFEW...',
+    '..EFPddrPPFEW...',
+    '..EFPPrPPPFEW...',
+    '..EFPrPddPFEW...',
+    '..EFPPPPPPFEW...',
+    '..EFFFFFFFFEW...',
+    '..EEEEEEEEEEW...',
+    '..eeeeeeeeeeW...',
+    '...WWWWWWWWWW...',
+    '................',
+    '................',
+    '................',
+  ]),
+);
+
+icons['library-book'] = outline(
+  fromRows([
+    '................',
+    '................',
+    '...TTTTTTTTT....',
+    '...TttttttTtW...',
+    '...TtAAAAAtTW...',
+    '...TtAYYAatTW...',
+    '...TtaaaaatTW...',
+    '...TttttttTtW...',
+    '...TttttttTtW...',
+    '...TttttttTtW...',
+    '...TTTTTTTTTW...',
+    '...uuuuuuuuuW...',
+    '....WWWWWWWWW...',
+    '......rR........',
+    '......rR........',
+    '.......R........',
+  ]),
+);
+
+icons['feed-sack'] = outline(
+  fromRows([
+    '................',
+    '.......hh.......',
+    '......hLLh......',
+    '.......hh.......',
+    '.....LLLLLL.....',
+    '....LLLLLLLl....',
+    '...LLLLLLLLLl...',
+    '...LLLLLELLLl...',
+    '..LLLLEeELLLll..',
+    '..LLLLLeLLLLll..',
+    '..LLLLLLLLLLll..',
+    '..LLLLLLLLLLll..',
+    '..lLLLLLLLLlll..',
+    '...hhhhhhhhhh...',
+    '................',
+    '................',
+  ]),
+);
+
 // The pin a favour's place is put on in the favours list: a red pushpin with
 // a lit edge, on a steel point, drawn whole at its own 7x10 with its outline.
 const favourPin = [

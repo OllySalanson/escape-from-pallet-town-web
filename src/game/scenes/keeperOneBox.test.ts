@@ -279,14 +279,22 @@ describe("a keeper's favour waits until what they keep is done with", () => {
     expect(log.at(-1)).toEqual({ kind: 'box', text: "Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?" });
   });
 
-  it('asks a favour after the question is answered, whichever way', () => {
+  it('takes his parcel after the question is answered, whichever way', () => {
     for (const answer of [false, true]) {
       forgetDeclinedErrands();
-      const manager = fresh({ completedContracts: [FIRST_CONTRACT_ID], standingContractsBanked: 1, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } });
+      const manager = fresh(
+        {
+          completedContracts: [FIRST_CONTRACT_ID],
+          standingContractsBanked: 1,
+          raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } },
+          errands: [{ id: 'oaks-parcel', status: 'started', found: 1, lossesHeard: 0 }],
+        },
+        { 'oaks-parcel': 1 },
+      );
       const { log, speak } = visit(manager, answer);
       speak(roomNamed('oaks-lab')!);
       const question = log.findIndex((said) => said.kind === 'question');
-      const favour = log.findIndex((said) => said.kind === 'box' && said.text.includes('Before you go!'));
+      const favour = log.findIndex((said) => said.kind === 'box' && said.text.includes("OAK'S PARCEL"));
       expect(question).toBe(1);
       expect(favour).toBeGreaterThan(question);
     }

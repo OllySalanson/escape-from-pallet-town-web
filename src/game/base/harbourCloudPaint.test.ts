@@ -29,10 +29,10 @@ const alphaAt = (picture: CloudPicture, x: number, y: number): number =>
     : picture.data[((y - picture.y) * picture.width + (x - picture.x)) * 4 + 3];
 
 describe('THE HARBOUR’s cloud, painted', () => {
-  // The first bank, as a new game first meets it, and THE QUAY once two have gone.
+  // The first bank, as a new game first meets it, and Oak's Lab once two have gone.
   const cases = [
     { bank: 0, lifted: 0 },
-    { bank: cloudBankIndex('quay'), lifted: 2 },
+    { bank: cloudBankIndex('lab'), lifted: 2 },
   ];
 
   it.each(cases)('covers every pixel of bank $bank’s shut tiles, with $lifted lifted, apart from where a roof stands up through it', ({ bank, lifted }) => {
@@ -185,7 +185,7 @@ describe('THE HARBOUR’s cloud, painted', () => {
   it('leaves the grey of the first breath over the whole square, roofs and all', () => {
     const picture = paintCloudBank(0, 0)!;
     const shape = cloudShape(picture, 0);
-    const roof = CLOUD_TEASES.find((tease) => tease.kind === 'roof' && tease.bank === 'square')!.rect!;
+    const roof = CLOUD_TEASES.find((tease) => tease.kind === 'roof' && tease.bank === 'center')!.rect!;
     expect(alphaAt(shape, (roof.x + 1) * TILE, roof.y * TILE + 8)).toBe(255);
     for (const { x, y } of painted(picture)) expect(alphaAt(shape, x, y)).toBe(255);
   });

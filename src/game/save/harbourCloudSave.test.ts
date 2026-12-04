@@ -67,26 +67,34 @@ describe('a player already playing, when the cloud comes in (the captain, 30 Nov
     const saves = loaded(save);
     const before = owned(saves.load()!);
     expect(before.pokemon.length).toBeGreaterThan(0);
-    // A raid come home from, its bank earned and watched go; and the rail,
-    // where somebody can still fight, so Oak has nobody to bring round.
+    // A raid come home with Joy's bag, its piece earned and watched go; and
+    // the rail, where somebody can still fight, so Oak has nobody to bring round.
     expect(saves.recordDeployment('greystone-vale')).toBe(true);
     expect(saves.recordRaidEnded('greystone-vale', 'extracted')).toBe(true);
+    expect(saves.bankRun({ pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }] })).toBe(true);
     expect(saves.recordCloudLifted(1)).toBe(true);
     expect(saves.reviveWhileTheCenterIsShut()).toBe(false);
     const after = saves.load()!;
     expect(cloudBanksLifted(after.raidProgress)).toBe(1);
-    expect(owned(after)).toEqual(before);
+    const { 'medicine-bag': bag, ...items } = owned(after).items;
+    expect(bag).toBe(1);
+    expect({ ...owned(after), items }).toEqual(before);
   });
 });
 
 describe('THE HARBOUR’s cloud in a save', () => {
-  it('earns a bank for a raid come home from, and none for a raid lost', () => {
+  it('earns a piece only for a raid home with its mission’s thing: none for a raid lost, none for one home empty-handed', () => {
     const saves = loaded(newcomer);
     saves.recordDeployment('greystone-vale');
     saves.recordRaidEnded('greystone-vale', 'wiped');
     expect(cloudBanksEarned(saves.load()!.raidProgress)).toBe(0);
     saves.recordDeployment('greystone-vale');
     saves.recordRaidEnded('greystone-vale', 'extracted');
+    saves.bankRun({ pokemon: [], items: [] });
+    expect(cloudBanksEarned(saves.load()!.raidProgress)).toBe(0);
+    saves.recordDeployment('greystone-vale');
+    saves.recordRaidEnded('greystone-vale', 'extracted');
+    saves.bankRun({ pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }] });
     expect(cloudBanksEarned(saves.load()!.raidProgress)).toBe(1);
   });
 

@@ -30,10 +30,16 @@ export interface TileRect {
 }
 
 export type CloudBankId =
-  | 'square'
-  | 'docks'
-  | 'quay'
+  | 'center'
+  | 'bolthole'
+  | 'lab'
+  | 'workshop'
+  | 'cove'
+  | 'bills'
+  | 'boutique'
   | 'green'
+  | 'library'
+  | 'day-care'
   | 'long-pier'
   | 'battle-arena'
   | 'game-corner'
@@ -68,56 +74,123 @@ export const CLOUD_TOP_ROW = 26;
 
 export const CLOUD_BANKS: readonly CloudBank[] = [
   {
-    // The first breath: Joy's, home and the street between them, and HARBOUR
-    // SQUARE with its fountain, down to the quay's edge. The street runs on past
-    // the Bolthole's door to the green, so nothing is left lying on its path.
-    id: 'square',
+    // Joy's Pokémon Center and its forecourt, and the street along the
+    // avenue's foot that leads to it.
+    id: 'center',
+    name: 'POKéMON CENTER',
+    look: { x: 19, y: 37 },
+    areas: [
+      { x: 14, y: 30, width: 8, height: 8 },
+      { x: 22, y: 36, width: 13, height: 2 },
+    ],
+  },
+  {
+    // Home: THE BOLTHOLE and its garden, the street on past its door to the
+    // green, and HARBOUR SQUARE with its fountain below the avenue's foot,
+    // down to the quay's edge.
+    id: 'bolthole',
     name: 'HARBOUR SQUARE',
     look: { x: 28, y: 39 },
     areas: [
-      { x: 14, y: 30, width: 8, height: 8 },
       { x: 35, y: 30, width: 9, height: 8 },
-      { x: 22, y: 36, width: 13, height: 2 },
       { x: 21, y: 38, width: 15, height: 6 },
     ],
   },
   {
-    // The warehouses and the boutique on their quay, THE COVE where the
-    // ANGLER fishes, and THE BREAKWATER out across the bay. Not the lane up
-    // between the warehouses and the boutique: a build may stand at its foot,
-    // and then it is the street's, which wakes with THE GREEN.
-    id: 'docks',
-    name: 'THE DOCKS',
-    look: { x: 48, y: 41 },
+    // Oak's Lab on the old forecourt, the clearing behind it, and the quay
+    // below down to the water - all of it but Brock's Workshop and Bill's.
+    id: 'lab',
+    name: "OAK'S LAB",
+    look: { x: 5, y: 37 },
+    areas: [
+      { x: 0, y: CLOUD_TOP_ROW, width: 8, height: 10 },
+      { x: 0, y: 36, width: 10, height: 2 },
+      { x: 11, y: 36, width: 3, height: 2 },
+      { x: 10, y: 37, width: 1, height: 1 },
+      { x: 0, y: 38, width: 21, height: 1 },
+      { x: 0, y: 39, width: 12, height: 5 },
+      { x: 18, y: 39, width: 3, height: 5 },
+      { x: 12, y: 43, width: 6, height: 1 },
+    ],
+  },
+  {
+    // Brock's Workshop, and the step of the street at its door.
+    id: 'workshop',
+    name: "BROCK'S WORKSHOP",
+    look: { x: 10, y: 34 },
+    areas: [
+      { x: 8, y: CLOUD_TOP_ROW, width: 6, height: 10 },
+      { x: 10, y: 36, width: 1, height: 1 },
+    ],
+  },
+  {
+    // The warehouses on their quay, THE COVE where the ANGLER fishes, and THE
+    // BREAKWATER out across the bay. Not the lane up between the warehouses
+    // and the boutique: a build may stand at its foot, and then it is the
+    // street's, which wakes with THE GREEN.
+    id: 'cove',
+    name: 'THE COVE',
+    look: { x: 56, y: 43 },
     areas: [
       { x: 36, y: 38, width: 10, height: 6 },
       { x: 46, y: 43, width: 2, height: 1 },
-      { x: 48, y: 38, width: 13, height: 6 },
+      { x: 53, y: 38, width: 8, height: 5 },
+      { x: 48, y: 43, width: 13, height: 1 },
       { x: 38, y: 44, width: 23, height: 14 },
     ],
   },
   {
-    // Oak's Lab and Brock's Workshop on the old forecourt and the clearing
-    // behind them, Bill's cottage, the jetty and the SEAGALLOP.
-    id: 'quay',
-    name: 'THE QUAY',
-    look: { x: 9, y: 36 },
+    // Bill's cottage, the jetty and the SEAGALLOP, and the sea she sails on.
+    id: 'bills',
+    name: "BILL'S COTTAGE",
+    look: { x: 14, y: 42 },
     areas: [
-      { x: 0, y: CLOUD_TOP_ROW, width: 14, height: 32 },
-      { x: 14, y: 38, width: 7, height: 20 },
+      { x: 12, y: 39, width: 6, height: 4 },
+      { x: 0, y: 44, width: 21, height: 14 },
     ],
   },
   {
-    // THE GREEN, THE GREAT LIBRARY, the derby's board at its east end, and the
-    // lane down from the street between the warehouses and the boutique.
+    // The boutique on the quay, with its flower box.
+    id: 'boutique',
+    name: 'THE BOUTIQUE',
+    look: { x: 49, y: 42 },
+    areas: [{ x: 48, y: 38, width: 5, height: 5 }],
+  },
+  {
+    // THE GREEN, the derby's board at its east end, and the lane down from the
+    // street between the warehouses and the boutique.
     id: 'green',
     name: 'THE GREEN',
-    look: { x: 54, y: 32 },
+    look: { x: 54, y: 34 },
     areas: [
-      { x: 43, y: CLOUD_TOP_ROW, width: 22, height: 4 },
-      { x: 44, y: 30, width: 21, height: 8 },
+      { x: 43, y: CLOUD_TOP_ROW, width: 11, height: 4 },
+      { x: 60, y: CLOUD_TOP_ROW, width: 5, height: 5 },
+      { x: 44, y: 30, width: 10, height: 1 },
+      { x: 44, y: 31, width: 2, height: 4 },
+      { x: 44, y: 35, width: 1, height: 1 },
+      { x: 53, y: 31, width: 1, height: 1 },
+      { x: 60, y: 31, width: 5, height: 1 },
+      { x: 53, y: 32, width: 12, height: 4 },
+      { x: 44, y: 36, width: 21, height: 2 },
       { x: 61, y: 38, width: 4, height: 2 },
       { x: 46, y: 38, width: 2, height: 5 },
+    ],
+  },
+  {
+    // THE GREAT LIBRARY at the top of the green, its step and the lawn before it.
+    id: 'library',
+    name: 'THE GREAT LIBRARY',
+    look: { x: 57, y: 30 },
+    areas: [{ x: 54, y: CLOUD_TOP_ROW, width: 6, height: 6 }],
+  },
+  {
+    // THE DAY-CARE's pen on the green, and its keeper at the fence.
+    id: 'day-care',
+    name: 'THE DAY-CARE',
+    look: { x: 49, y: 33 },
+    areas: [
+      { x: 46, y: 31, width: 7, height: 5 },
+      { x: 45, y: 35, width: 1, height: 1 },
     ],
   },
   {
@@ -258,11 +331,11 @@ export interface CloudTease {
 
 export const CLOUD_TEASES: readonly CloudTease[] = [
   // Joy's red roof, beside the avenue's foot.
-  { bank: 'square', kind: 'roof', rect: { x: 17, y: 31, width: 5, height: 2 } },
+  { bank: 'center', kind: 'roof', rect: { x: 17, y: 31, width: 5, height: 2 } },
   // The Bolthole's chimney: someone has lit a fire.
-  { bank: 'square', kind: 'smoke', at: { x: 39.5, y: 31.2 } },
+  { bank: 'bolthole', kind: 'smoke', at: { x: 39.5, y: 31.2 } },
   // Brock at work in his shut workshop.
-  { bank: 'quay', kind: 'sparks', at: { x: 10.5, y: 32.4 } },
+  { bank: 'workshop', kind: 'sparks', at: { x: 10.5, y: 32.4 } },
   // The S.S. Anne's two funnels, out past the square.
   { bank: 'long-pier', kind: 'roof', rect: { x: 34, y: 47, width: 3, height: 2 } },
   { bank: 'long-pier', kind: 'smoke', at: { x: 35.3, y: 48.1 } },

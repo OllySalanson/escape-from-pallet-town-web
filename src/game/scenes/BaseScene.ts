@@ -2053,7 +2053,7 @@ export class BaseScene extends Phaser.Scene {
       // The square's cloud waits for Joy's healing while she is the one to see
       // (`base/oakEscort.ts`): behind Oak, out of the hall, they go to her now;
       // otherwise she is at the shore for them, and heals them when spoken to.
-      const joyWaits = !this.visit && oakEscortDue(this.savedGame.raidProgress) && this.shoreKeeper?.mission.bank === 'square';
+      const joyWaits = !this.visit && oakEscortDue(this.savedGame.raidProgress) && this.shoreKeeper?.mission.bank === 'center';
       if (joyWaits && data.escort === true) {
         this.walkToJoy();
       } else if (!joyWaits) {
@@ -6953,14 +6953,14 @@ export class BaseScene extends Phaser.Scene {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     // Joy, while she is the one to see after a raid (`base/oakEscort.ts`): she heals the team, and the cloud goes.
-    if (!this.escort && mission.bank === 'square' && oakEscortDue(this.savedGame.raidProgress)) {
+    if (!this.escort && mission.bank === 'center' && oakEscortDue(this.savedGame.raidProgress)) {
       this.joySeesYouAlone(mission);
       return;
     }
     // Joy, to a player whose Pokémon fainted before her Center was out of the
     // cloud - a save from before the cloud came in: she heals it where she
     // stands, and then says what she wants. The cloud waits for a raid.
-    if (!this.escort && mission.bank === 'square' && this.faintedAtBase()) {
+    if (!this.escort && mission.bank === 'center' && this.faintedAtBase()) {
       this.joySeesYouAlone(mission, true);
       return;
     }
@@ -10000,6 +10000,12 @@ export class BaseScene extends Phaser.Scene {
   private speakToDayCareMan(at: GridPosition): void {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
+    // His feed sack first, as anybody's favour comes first (`hub/errands.ts`).
+    const favour = this.favourHere(harbourGiver(DAY_CARE_KEEPER.id));
+    if (favour) {
+      this.sayFavour(favour, [at], () => undefined, () => this.clearHarbourMark(DAY_CARE_KEEPER.id));
+      return;
+    }
     const game = this.savedGame;
     const stay = game.stash.dayCare();
     const turnedAway = dayCareTurnedAway(game.stash);

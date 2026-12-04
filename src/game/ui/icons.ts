@@ -98,6 +98,12 @@ export const ITEM_ICONS = {
   'champion-belt': 'champion-belt',
   'coin-case': 'coin-case',
   'sun-hat': 'sun-hat',
+  // The ladder's other four: THE BOLTHOLE's key, the boutique's pattern book,
+  // the library's book and the Day-Care's feed sack.
+  'bolthole-key': 'bolthole-key',
+  'pattern-book': 'pattern-book',
+  'library-book': 'library-book',
+  'feed-sack': 'feed-sack',
   // The vale's secret finds (`scripts/draw-relic-icons.mjs`): three torn
   // corners of one chart, and FireRed's two fossils.
   'chart-piece-1': 'chart-piece-1',
