@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { baseGame } from './baseGames.testkit';
 import { BARE_CORK_LINE, corkBoard, corkBoardMarkup, pinnedOutdoors, type BoardSlip } from './corkBoard';
 import { boardNotices } from './labBoard';
-import { getErrand, oakRemindsOf, withErrandAsked } from '../hub/errands';
+import { ERRANDS, getErrand, oakRemindsOf, withErrandAsked } from '../hub/errands';
+import { BANK_MISSIONS } from './bankMissions';
 import { linkTable } from '../movement/gridMovement';
 import { boardContracts } from '../objectives/standingBoard';
 import { extractionPointsOn } from '../world/extractionPoints';
@@ -172,6 +173,26 @@ describe("Oak's cork board, up close", () => {
     // Home, its slip shows a house where the map was.
     expect(corkBoardMarkup(corkBoard(back))).toContain('cork-map is-home');
     expect(corkBoardMarkup(corkBoard(back))).not.toContain('data-cork-map');
+  });
+
+  // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
+  it("seals a mission in red wax and names it on Oak's ribbon, and nothing else", () => {
+    const [crate] = corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } })).slips;
+    const number = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'brocks-crate') + 1;
+    expect(crate.mission).toEqual({ number, title: "BROCK'S CRATE" });
+    const markup = corkBoardMarkup(corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, 'brocks-crate') } })));
+    expect(markup).toContain('class="cork-slip is-favour is-mission"');
+    expect(markup).toContain('cork-pin is-seal');
+    expect(markup).toContain(`<small class="mission-ribbon-number">MISSION ${number}</small>`);
+    expect(markup).toContain(`aria-label="BROCK'S CRATE, mission ${number}.`);
+
+    // A favour that is no harbour piece's mission.
+    const favour = ERRANDS.find((errand) => errand.mission === undefined)!.id;
+    const [plainSlip] = corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, favour) } })).slips;
+    expect(plainSlip.mission).toBeUndefined();
+    const plain = corkBoardMarkup(corkBoard(baseGame({ progress: { errands: withErrandAsked(undefined, favour) } })));
+    expect(plain).not.toContain('mission-ribbon');
+    expect(plain).not.toContain('is-seal');
   });
 
   describe('as a screen', () => {

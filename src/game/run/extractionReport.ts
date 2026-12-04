@@ -20,7 +20,8 @@ import type { RunSnapshot } from './RunManager';
 import { hunterFleePenaltyMs } from './fleePenalty';
 import { survivingSecureItems } from './raidSettlement';
 import { formatElapsedClock, formatRaidClock } from './raidClock';
-import { errandForItem } from '../hub/errands';
+import { errandForItem, type Errand } from '../hub/errands';
+import { missionTitle } from '../base/bankMissions';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
 import { recoveryStillOwedLine } from '../hub/recovery';
 import { BADGES } from '../base/badgeCase';
@@ -157,6 +158,15 @@ export interface ReportPack {
   readonly fate: 'kept' | 'lost';
 }
 
+/** A mission's thing home from a raid (`missionsHome`). */
+export interface ReportMission {
+  readonly number: number;
+  readonly title: string;
+  readonly itemId: string;
+  /** Who it is for, as their first words name them. */
+  readonly giver: string;
+}
+
 export interface ReportContract {
   readonly description: string;
   readonly complete: boolean;
@@ -255,6 +265,12 @@ export interface ExtractionReport {
   readonly packSummary: string | null;
   /** What the raid put the player through: escapes, fights, the clock. */
   readonly pressure: readonly string[];
+  /**
+   * The harbour's missions whose thing came home this raid: each is a row of
+   * its own on the result screen, its name on Oak's red ribbon, stamped HOME.
+   * Absent on a report written before missions had rows.
+   */
+  readonly missionsHome?: readonly ReportMission[];
   /**
    * The party as the raid was lost, in deployment order: as it went down in a
    * battle, or as it stood when the clock ran out. Present only on a lost raid.
@@ -567,6 +583,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     gearSummary: gearSummary(gear, escaped),
     pack,
     packSummary: packSummary(pack),
+    ...missionsBroughtHome(escaped ? ledger.items : secured.items, input.favoursInHand),
     pressure: [
       ...errandLines(
         escaped ? ledger.items : [],
@@ -921,14 +938,34 @@ function errandLines(
     return errand && label ? [{ errand, thing: label.toUpperCase() }] : [];
   });
   return [
-    ...named([...banked, ...secured]).map(
-      ({ errand, thing }) => `${thing} is home - take it to ${errand.name}`,
-    ),
+    // A mission come home is a row of its own (`missionsBroughtHome`), never a line.
+    ...named([...banked, ...secured])
+      .filter(({ errand }) => missionTitle(errand) === undefined)
+      .map(({ errand, thing }) => `${thing} is home - take it to ${errand.name}`),
     ...named(lost).map(
       ({ errand, thing }) => `${thing} went down with the pack - ${errand.name} will want to hear`,
     ),
     ...leftBehind.map(({ errand, thing }) => `${thing} was left behind - ${errand.name} will want to hear`),
   ];
+}
+
+/**
+ * The missions whose thing is home: banked with the pack, or kept in the
+ * secure container through a wipe. Each once, in the order the banks lift.
+ */
+function missionsBroughtHome(home: readonly ReportItem[], favoursInHand: readonly string[] | undefined): { readonly missionsHome?: readonly ReportMission[] } {
+  const errands = new Map<string, Errand>();
+  for (const item of home) {
+    const errand = errandForItem(item.itemId);
+    if (errand && (favoursInHand === undefined || favoursInHand.includes(errand.id))) {
+      errands.set(errand.id, errand);
+    }
+  }
+  const missions = [...errands.values()].flatMap((errand) => {
+    const mission = missionTitle(errand);
+    return mission ? [{ ...mission, itemId: errand.itemId, giver: errand.name }] : [];
+  });
+  return missions.length === 0 ? {} : { missionsHome: missions.sort((one, other) => one.number - other.number) };
 }
 
 function pressureLines(

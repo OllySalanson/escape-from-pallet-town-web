@@ -2,8 +2,10 @@ import { getItemById, type ItemId } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { BASE_DOORS } from '../base/doors';
 import { HARBOUR_PEOPLE } from '../base/harbourLife';
+import { missionTitle } from '../base/bankMissions';
 import { DAY_CARE_KEEPER } from '../base/dayCarePen';
 import { harbourPlaceAt } from '../base/harbourPlaces';
+import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { iconMarkup, itemIcon, WORLD_ICONS } from '../ui/icons';
 import { COLUMN_MEASURES, pixelColumns, pixelFootprint, pixelPin, pixelScreen, pixelWindow } from '../ui/pixelUi';
 import {
@@ -172,12 +174,14 @@ function row(entry: FavourEntry, first: boolean): string {
   const { errand } = entry;
   const known = entry.standing !== 'ask' && entry.standing !== 'ask-later';
   // A favour not yet asked is said by its giver, never here: the row names them.
-  const name = known ? errandThing(errand) : errand.name;
+  const mission = known ? missionTitle(errand) : undefined;
+  // A mission's name is on Oak's red ribbon, as it is wherever a mission appears.
+  const name = mission ? missionRibbonMarkup(mission) : `<strong class="px-name">${known ? errandThing(errand) : errand.name}</strong>`;
   const by = known ? `<small>for ${errand.name}</small>` : '';
   const icon = known ? itemIcon(errand.itemId, errandThing(errand)) : iconMarkup(WORLD_ICONS.favourAsk, 'Wants a word');
   return `<button class="px-row has-icon px-tall px-contract" data-shows="favour-${errand.id}"${
     first ? ' data-cursor-start' : ''
-  } data-help="">${icon}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${name}</strong>${by}</span><span class="px-wrap">${rowLine(entry)}</span></span></button>`;
+  } data-help="">${icon}<span class="px-row-main"><span class="px-row-line">${name}${by}</span><span class="px-wrap">${rowLine(entry)}</span></span></button>`;
 }
 
 /** The screen: the favours grouped by where they stand, and the whole of the one the cursor is on. */

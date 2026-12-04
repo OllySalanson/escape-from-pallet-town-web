@@ -132,6 +132,19 @@ describe('the favours list', () => {
     expect(markup).toContain(`data-shown-by="favour-${joy.id}">`);
   });
 
+  // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
+  it("names a mission on Oak's ribbon, with its number in a coin, and a favour in plain ink", () => {
+    const joy = errandOf('stash')!;
+    // A favour that is no harbour piece's mission.
+    const favour = ERRANDS.find((errand) => errand.mission === undefined)!;
+    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandAsked(withErrandAsked(undefined, favour.id), joy.id) }, nothing, 0));
+    const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
+    expect(rowOf(joy.id)).toContain('<span class="mission-ribbon-coin" aria-hidden="true">1</span>');
+    expect(rowOf(joy.id)).toContain("JOY'S MEDICINE BAG");
+    expect(rowOf(favour.id)).not.toContain('mission-ribbon');
+    expect(rowOf(favour.id)).toContain(`<strong class="px-name">${errandThing(favour)}</strong>`);
+  });
+
   it('says so when there is nothing to list', () => {
     const everyDone = ERRANDS.reduce(
       (records, errand) => withErrandCompleted(withErrandAsked(records, errand.id), errand.id),

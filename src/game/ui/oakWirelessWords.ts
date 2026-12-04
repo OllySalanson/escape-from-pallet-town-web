@@ -1,6 +1,7 @@
 import { bakedGlyph } from './bakedGlyphs';
 import { GAME_FONT } from './gameFont';
 import { ICON_SIZE } from './icons';
+import { RIBBON_EDGE, RIBBON_TAIL_REACH } from './missionRibbonArt';
 import { WIRELESS_PIN_SIZE, WIRELESS_WINDOW } from './oakWirelessArt';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 
@@ -24,6 +25,10 @@ export const WIRELESS_TEAM_WIDTH = 64;
 export const WIRELESS_ROWS = 2;
 /** The gaps on the top line: after the picture, after the pin, and before how far. */
 export const WIRELESS_TOP_GAP = 3;
+/** Between a mission's name and the edge of Oak's red ribbon round it, either side. */
+export const WIRELESS_RIBBON_PAD = 3;
+/** What the ribbon adds to a mission's name on the top line: both tails, both edges and both pads. */
+export const WIRELESS_RIBBON_EXTRA = 2 * (RIBBON_TAIL_REACH + RIBBON_EDGE + WIRELESS_RIBBON_PAD);
 
 const sizeOf = (fontSize: string): number => Number.parseInt(fontSize, 10);
 /** A letter the shipped file lacks is cut by the browser; it is measured here as a wide one. */
@@ -102,15 +107,21 @@ export function wirelessLaidOut(say: string, besideTeam = false): string {
 /**
  * How far, as the top line says it beside a name: "12 steps away" where there
  * is room, "12 steps" beside a long name, and nothing where even that would
- * run into it (the pin still shows how far).
+ * run into it (the pin still shows how far). A mission's name is on its ribbon,
+ * which heads the line in place of the picture and the pin: the picture is on
+ * the key below, and the longest name (MAUD'S LIBRARY BOOK) beside them left
+ * no room to say how far, which is what a mission most needs said.
  */
-export function wirelessStepsLabel(name: string, steps: number | undefined, shows: { readonly picture: boolean; readonly pin: boolean }): string {
+export function wirelessStepsLabel(
+  name: string,
+  steps: number | undefined,
+  shows: { readonly picture: boolean; readonly pin: boolean; readonly ribbon?: boolean },
+): string {
   if (steps === undefined) {
     return '';
   }
   const taken =
-    (shows.picture ? ICON_SIZE + WIRELESS_TOP_GAP : 0) +
-    (shows.pin ? WIRELESS_PIN_SIZE + WIRELESS_TOP_GAP : 0) +
+    (shows.ribbon ? WIRELESS_RIBBON_EXTRA : (shows.picture ? ICON_SIZE + WIRELESS_TOP_GAP : 0) + (shows.pin ? WIRELESS_PIN_SIZE + WIRELESS_TOP_GAP : 0)) +
     wirelessTextWidth(name) +
     WIRELESS_TOP_GAP;
   const unit = steps === 1 ? 'step' : 'steps';

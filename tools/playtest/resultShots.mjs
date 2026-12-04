@@ -115,6 +115,27 @@ const REPORTS = {
     risked: group([], [item('potion', 'Potion', 3)]),
     gambleVerdict: 'Had you gone down, you would have lost the Raid pack.',
   },
+  // A first raid home with Joy's bag: the mission is a row of its own on Oak's
+  // red ribbon, stamped HOME, over what else came home (`ExtractionScene.missionRow`).
+  mission: {
+    ...common,
+    outcome: 'ESCAPED',
+    eyebrow: 'Out by Westward Road',
+    headline: 'YOU GOT OUT WITH A LITTLE.',
+    summary: 'You brought home a Medicine bag and a Pidgey.',
+    contract: undefined,
+    progress: [],
+    gear: [],
+    missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag', giver: 'Nurse Joy' }],
+    ledger: group([pidgey], [item('medicine-bag', 'Medicine bag', 1)]),
+    ledgerFound: group([pidgey], [item('medicine-bag', 'Medicine bag', 1)]),
+    ledgerPaid: group([], []),
+    ledgerHeading: 'Brought home',
+    ledgerEmptyText: 'Nothing was banked.',
+    secured: group([], []),
+    risked: group([], [item('potion', 'Potion', 3)]),
+    gambleVerdict: 'Had you gone down, you would have lost the Medicine bag.',
+  },
   // A raid another window settled while this one was away: nothing here counts, and the screen says only that.
   settled: { ...common, outcome: 'WIPED', eyebrow: 'Raid lost · Mere Path', headline: '', summary: '', baseNote: null, settledElsewhere: true, contract: undefined, progress: [], ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []), secured: group([], []), risked: group([], []), fallen: [] },
 };
@@ -149,11 +170,15 @@ try {
   const page = await browser.openPage(url.href);
   await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
   for (const [name, report] of Object.entries(REPORTS)) {
-    await page.evaluate(`void ${GAME}.scene.getScenes(true)[0].scene.start('extraction', { report: ${JSON.stringify(report)} })`);
-    await page.waitFor(`Boolean(document.querySelector('#screens .menu-overlay [data-continue]')) && ${GAME}.scene.getScene('extraction').report.outcome === ${JSON.stringify(report.outcome)} && Boolean(${GAME}.scene.getScene('extraction').report.settledElsewhere) === ${Boolean(report.settledElsewhere)}`, { what: `the ${name} result`, timeoutMs: 60000 });
+    // The screen before is marked, so the wait below is for this report's own and never the last one's still up.
+    await page.evaluate(`document.querySelector('#screens .menu-overlay')?.setAttribute('data-stale', ''), void ${GAME}.scene.getScenes(true)[0].scene.start('extraction', { report: ${JSON.stringify(report)} })`);
+    await page.waitFor(`Boolean(document.querySelector('#screens .menu-overlay:not([data-stale]) [data-continue]')) && ${GAME}.scene.getScene('extraction').report.outcome === ${JSON.stringify(report.outcome)} && Boolean(${GAME}.scene.getScene('extraction').report.settledElsewhere) === ${Boolean(report.settledElsewhere)}`, { what: `the ${name} result`, timeoutMs: 60000 });
     if (await page.evaluate(`Boolean(document.querySelector('#screens [data-full-report]'))`)) {
       // Its way on is locked for most of a second after it opens, and L with it.
       await page.waitFor(`document.querySelector('#screens [data-continue]').disabled === false`, { what: `the ${name} stage answering`, timeoutMs: 60000 });
+      // The stage as it answers, with everything on it played in.
+      await sleep(2500);
+      await page.screenshot(`${out}/${name}-stage.png`);
       await page.tap('KeyL');
       await page.waitFor(`document.querySelector('#screens [data-full-report]') === null && Boolean(document.querySelector('#screens .extraction-layout'))`, { what: `the ${name} full report` });
     }
@@ -176,6 +201,12 @@ try {
       const stamp = await page.evaluate(`(() => { const s = document.querySelector('#screens [data-job-stamp]'); if (!s) return 'no stamp'; const r = s.getBoundingClientRect(); const row = s.closest('.px-row').getBoundingClientRect();
         return !s.classList.contains('is-struck') || getComputedStyle(s).visibility !== 'visible' ? 'not struck' : r.right > row.right + 0.5 || r.left < row.left ? 'outside its row' : 'ok'; })()`);
       if (stamp !== 'ok') throw new Error(`resultShots: the ${name} screen's DONE stamp is ${stamp}`);
+    }
+    // A mission come home is on Oak's red ribbon, stamped HOME, the stamp down and whole in its row.
+    if (!before && report.missionsHome) {
+      const stamp = await page.evaluate(`(() => { const s = document.querySelector('#screens [data-mission-stamp]'); if (!s) return 'no stamp'; const row = s.closest('.px-row, .moment-mission'); const r = s.getBoundingClientRect(); const box = row.getBoundingClientRect();
+        return !row.querySelector('.mission-ribbon') ? 'not on a ribbon' : !s.classList.contains('is-struck') || getComputedStyle(s).visibility !== 'visible' ? 'not struck' : (() => { const n = row.querySelector('.mission-ribbon-name').getBoundingClientRect(); return r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top; })() ? 'over the name' : r.right > innerWidth || r.top < box.top - 0.5 ? 'off the screen' : 'ok'; })()`);
+      if (stamp !== 'ok') throw new Error(`resultShots: the ${name} screen's HOME stamp is ${stamp}`);
     }
     // Each list's first entry whole, clear of its MORE strip: at 800x600 they
     // showed one entry apiece, cut through by MORE (the cynic's row 20).

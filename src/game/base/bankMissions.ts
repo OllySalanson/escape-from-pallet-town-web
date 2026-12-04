@@ -1,5 +1,5 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { ERRANDS, errandPlace, errandRecord, errandThing, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
+import { ERRANDS, errandPlace, errandRecord, errandThing, errandThingSaid, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
 
@@ -173,4 +173,26 @@ export function guidedMission(progress: Pick<RaidProgress, 'cloudEarned' | 'erra
 export function firstMissionLine(): string {
   const { errand } = BANK_MISSIONS[0];
   return `${errand.name}'s ${errandThing(errand).toUpperCase()} is in ${errandPlace(errand)}. Bring it home for her!`;
+}
+
+/**
+ * A mission as it is named wherever it appears: its number in the order the
+ * banks lift and its title, the thing as somebody would ask for it by name
+ * (JOY'S MEDICINE BAG, BROCK'S CRATE, THE CHAMPION BELT). A mission is drawn on
+ * Oak's red ribbon (`ui/missionRibbon.ts`) and nothing else is, so the same
+ * words on the same ribbon mean the same job on the cork board, the favours
+ * list, Oak's wireless and the result screen.
+ */
+export interface MissionTitle {
+  readonly number: number;
+  readonly title: string;
+}
+
+/** The title of the mission an errand is, or undefined for a favour that is not one. */
+export function missionTitle(errand: Pick<Errand, 'id'>): MissionTitle | undefined {
+  const index = BANK_MISSIONS.findIndex((mission) => mission.errand.id === errand.id);
+  if (index < 0) {
+    return undefined;
+  }
+  return { number: index + 1, title: errandThingSaid(BANK_MISSIONS[index].errand).toUpperCase() };
 }

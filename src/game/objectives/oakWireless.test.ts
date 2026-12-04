@@ -670,7 +670,7 @@ describe("what Oak says sits in the wireless's window", () => {
 
   it('with a name that leaves room to say how far', () => {
     const cramped = said.filter(
-      ({ thing: each }) => each.steps !== undefined && wirelessStepsLabel(each.name, 999, { picture: !each.unmet, pin: each.tone !== undefined }) === '',
+      ({ thing: each }) => each.steps !== undefined && wirelessStepsLabel(each.name, 999, { picture: !each.unmet, pin: each.tone !== undefined, ribbon: each.mission !== undefined }) === '',
     );
     expect([...new Set(cramped.map(({ thing: each }) => each.name))]).toEqual([]);
   });
