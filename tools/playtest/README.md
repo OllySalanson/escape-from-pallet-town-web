@@ -505,6 +505,15 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
+`oaksTour.mjs <test-mode build url> <dir> --mission=1|2 [--port=N] [--before]`
+plays Oak's tour after one of the first two missions from a raid's result,
+with the mission's thing put in the vault there: mission 1 is Joy, her square
+waking, and Oak's walk on to the POLICEMAN with MISSION 2's ribbon stamped;
+mission 2 is the key handed to the POLICEMAN, the house waking, its door going
+up, and Oak giving MISSION 3 and going to his lab's cloud. Every line said is
+printed and pictured, eight are laid out as `strip.png`, and it fails on a line
+out of order; `--before` only photographs (`docs/screens/guided-ladder/oaks-tour/`).
+
 `oakToJoysDoor.mjs <test-mode build url> <dir> [--port=N] [--before]` plays
 Oak walking the player to Joy's door when the partner comes home fainted from
 a later raid (`oakWalksYouToJoysDoor`). The raid starts with the square

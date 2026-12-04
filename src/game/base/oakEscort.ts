@@ -13,14 +13,37 @@ import { cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
  * as FireRed walks a player behind somebody, to Joy waiting at the cloud's
  * edge. She heals the team, the square's cloud goes up the avenue into the
  * pit, and the square wakes from where she stands (`BaseScene.walkToJoy`).
+ * Then he walks them on to whoever waits at the next cloud's edge, who says
+ * what they want, and its ribbon is stamped on the screen (`missionStamp.ts`).
  *
- * Due while a raid has been come home from and nobody has watched a bank
- * lift: the first homecoming, and after a reload part way through it. Then
- * Oak takes them from the hall whenever they are in it, and Joy at the shore
- * does it herself for a player who walks down to her first.
+ * Home with the second mission's thing, THE BOLTHOLE's key, he walks them to
+ * the POLICEMAN who asked for it, the house wakes as it is handed over, and
+ * he takes them to its door: the key turns and it opens. There he gives the
+ * third mission himself, and goes to stand at his own lab's cloud.
  */
-export function oakEscortDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): boolean {
-  return cloudBanksEarned(progress) >= 1 && cloudBanksLifted(progress) === 0;
+/**
+ * How many of the ladder's missions Oak walks the player round after, in full
+ * (the guided-missions plan, section 7: "missions 1 and 2 are walked in
+ * full"): Joy's bag, which wakes her Center, and the Bolthole's key, which
+ * wakes the house. From the third on, the piece wakes as the player walks out,
+ * and its keeper is at home in it.
+ */
+export const OAK_TOURS = 2;
+
+/**
+ * Whether Oak is to walk the player round now: a mission come home whose
+ * piece has not been watched waking, while it is one of the first
+ * `OAK_TOURS`. True from the raid's end until the walk has lifted the cloud,
+ * so a reload part way through takes them again.
+ */
+export function oakTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): boolean {
+  const lifted = cloudBanksLifted(progress);
+  return cloudBanksEarned(progress) > lifted && lifted < OAK_TOURS;
+}
+
+/** Oak at the rail, as the tour sets off: to Joy the first time, to the key's owner the second. */
+export function oakAtTheRail(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>, hurt: string | undefined): string {
+  return cloudBanksLifted(progress) === 0 ? oakTakesYou(hurt) : OAK_FOUND_THE_KEY;
 }
 
 /**
@@ -31,14 +54,14 @@ export function oakEscortDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloud
  * Pidgey on the team (first-hour playtest, 2 Dec 2026). This is due on every
  * homecoming that brings the partner home fainted, once her Center is out of
  * the cloud. Until then the first walk, to her at the shore, is still the
- * one owed (`oakEscortDue`).
+ * one owed (`oakTourDue`).
  */
 export function oakWalksYouToJoysDoor(
   progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>,
   partnerFainted: boolean,
   centerOpen: boolean,
 ): boolean {
-  return partnerFainted && centerOpen && !oakEscortDue(progress);
+  return partnerFainted && centerOpen && !oakTourDue(progress);
 }
 
 /**
@@ -78,6 +101,31 @@ export const joyHealed = (withOak: boolean): string =>
 /** Joy, with her Center out of the cloud, as she goes home to it. */
 export const joyGoesHome = (withOak: boolean): string =>
   withOak ? says('JOY', 'My CENTER! Come and see me any time.') : 'My CENTER! Come and see me any time.';
+
+/**
+ * Oak at the rail, home with the Bolthole's key: the second walk round, to the
+ * POLICEMAN who asked for it, at the street's end.
+ */
+export const OAK_FOUND_THE_KEY = 'You found the KEY! Come on!';
+
+
+/** Oak, as Joy goes home: the walk goes on to whoever waits at the next cloud's edge. */
+export const oakTakesYouOn = (keeper: string): string => says('OAK', `Now - the ${keeper} wants a word. This way!`);
+
+/** Oak, to the POLICEMAN, as they get there with his key. */
+export const OAK_SHOWS_THE_KEY = says('OAK', 'OFFICER! Look what turned up.');
+
+/** Oak, as the Bolthole wakes: the last few steps are to its door. */
+export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see it open!");
+
+/** Oak at the Bolthole's door, once the key has turned and his own want is said: in they go. */
+export const OAK_SENDS_YOU_IN = says('OAK', "In you go - it's yours!");
+
+/** Oak at the Bolthole's door, home with the partner fainted: in, and then to Joy. */
+export const oakSendsYouToJoy = (partner: string): string => says('OAK', `It's yours! Now get ${partner} to JOY.`);
+
+/** A keeper's line said while Oak is there too, with their name on it, as Oak's and Joy's are. */
+export const saidBy = (name: string, line: string): string => says(name.toUpperCase(), line);
 
 /** Oak, as he goes back up the avenue: his lab is still under the cloud. */
 export const OAK_GOES_BACK = says('OAK', "I'll nap at the rail till my lab turns up!");

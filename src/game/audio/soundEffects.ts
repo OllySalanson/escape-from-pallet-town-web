@@ -916,6 +916,27 @@ export const SOUND_EFFECTS = {
       tri(330, 0.3, 0.05, 0.41),
     ],
   },
+  missionGiven: {
+    channel: 'fanfare',
+    moment: "A mission given in THE HARBOUR: its ribbon stamped onto the screen",
+    // The ribbon comes down as the DONE stamp does, a thump with the slap of
+    // ink in it, and three notes rise off it a step lower than a job banked:
+    // a thing to go and do, not a thing done (`base/missionStamp.ts`).
+    tones: [
+      sweep(tri(160, 0.12, 0.1), 80),
+      noise(600, 0.05, 0.06),
+      sq(523, 0.09, 0.06, 0.12),
+      sq(659, 0.09, 0.06, 0.21),
+      sq(784, 0.26, 0.065, 0.3),
+      tri(262, 0.32, 0.05, 0.3),
+    ],
+  },
+  keyTurns: {
+    channel: 'world',
+    moment: 'A key turned in a door in THE HARBOUR: THE BOLTHOLE, opened with its key',
+    // Two clicks, the bolt drawn back on the second.
+    tones: [noise(2400, 0.03, 0.05), noise(1600, 0.04, 0.06, 0.11), sq(196, 0.05, 0.03, 0.11)],
+  },
   pokeFlute: {
     channel: 'fanfare',
     moment: 'The Poké Flute played from the raid pack',
