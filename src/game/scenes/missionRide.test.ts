@@ -1,0 +1,83 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('phaser', () => ({
+  default: {
+    Scene: class {},
+    GameObjects: { Container: class {} },
+    Input: { Keyboard: { JustDown: () => false } },
+  },
+}));
+
+vi.mock('../audio/AudioManager', () => ({
+  audioManager: new Proxy({}, { get: () => vi.fn() }),
+}));
+
+import type { GridPosition } from '../movement/gridMovement';
+import { RunPhase } from '../run/RunManager';
+import type { ExtractionPoint } from '../world/extractionPoints';
+import { getWorldMap } from '../worldMap';
+import { WorldScene } from './WorldScene';
+
+/** The parts of the scene these tests drive, which are private to it. */
+interface Driven {
+  isExtractionOpen(point: ExtractionPoint): boolean;
+  callTheMissionRide(found: boolean): string | null;
+  callTheMissionRideAtTheMinute(remainingMs: number): void;
+  missionRideHeld(): string | undefined;
+}
+
+const WESTWARD: ExtractionPoint = { mapId: 'greystone-vale', position: { x: 10, y: 10 }, label: 'WESTWARD ROAD', unlockAtMs: 0, requirement: { kind: 'always' } };
+
+/** The world scene in a raid out for Joy's bag (`RunPlan.guidedMission`), or one that is not. */
+function inARaid(guided = true) {
+  const said: string[][] = [];
+  const runSession = {
+    exitsOpened: [] as string[],
+    enrageWarned: false,
+    missionRideCalled: undefined as boolean | undefined,
+    plan: guided ? { guidedMission: { errandId: 'medicine-bag', itemId: 'medicine-bag' } } : {},
+    manager: { phase: RunPhase.InRun, snapshot: () => ({ elapsedMs: 30_000 }) },
+  };
+  const scene = Object.create(WorldScene.prototype) as WorldScene;
+  Object.assign(scene as object, {
+    runSession,
+    activatedPoiIds: new Set<string>(),
+    currentMap: getWorldMap('greystone-vale'),
+    refreshExtractionMarkers: vi.fn(),
+    nearestExitCue: (): { label: string; heading: string; position: GridPosition } => ({ label: 'Westward Road', heading: 'WEST', position: WESTWARD.position }),
+    interrupt: (lines: readonly string[]) => said.push([...lines]),
+  });
+  return { scene: scene as unknown as Driven, runSession, said };
+}
+
+describe('the ride home on a guided mission (the guided-missions plan, mission 1)', () => {
+  it('waits at anchor while the bag is out there, and comes when it is picked up', () => {
+    const raid = inARaid();
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(false);
+    expect(raid.scene.missionRideHeld()).toBe('medicine-bag');
+    expect(raid.scene.callTheMissionRide(true)).toMatch(/^OAK: Got it! .*coming - WESTWARD ROAD, west!$/);
+    expect(raid.runSession.missionRideCalled).toBe(true);
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
+    // Called once: nothing more is said for it.
+    expect(raid.scene.callTheMissionRide(true)).toBeNull();
+  });
+
+  it('comes anyway at a minute left, said with the minute warning rather than over it', () => {
+    const raid = inARaid();
+    raid.scene.callTheMissionRideAtTheMinute(61_000);
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(false);
+    raid.scene.callTheMissionRideAtTheMinute(60_000);
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
+    expect(raid.said[0][0]).toMatch(/^OAK: Leave it - get home safe!/);
+    expect(raid.runSession.enrageWarned).toBe(true);
+    raid.scene.callTheMissionRideAtTheMinute(50_000);
+    expect(raid.said).toHaveLength(1);
+  });
+
+  it('holds nothing on a raid not out for one', () => {
+    const raid = inARaid(false);
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
+    raid.scene.callTheMissionRideAtTheMinute(30_000);
+    expect(raid.said).toEqual([]);
+  });
+});

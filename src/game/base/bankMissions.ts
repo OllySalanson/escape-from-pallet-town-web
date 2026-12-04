@@ -146,6 +146,27 @@ export function withMissionPiecesEarned<T extends Pick<RaidProgress, 'cloudEarne
 }
 
 /**
+ * How many of the ladder's first missions are guided (the guided-missions
+ * plan, 4 Dec 2026, mission 1): the raid is out for the thing and nothing
+ * else. Its thing is laid a short walk from the landing (`GUIDED_SEAT_STEPS`),
+ * the compass goes to it once the first catch is made, and the ride home waits
+ * until it is in the pack or the clock is down to a minute.
+ */
+export const GUIDED_MISSIONS = 1;
+
+/**
+ * The guided mission a raid deploying now is out for: the next piece's, while
+ * it is one of the first `GUIDED_MISSIONS` and in hand. None once its thing is
+ * home, and none on a save with no cloud (the explorer run, a driver's), which
+ * is given no missions.
+ */
+export function guidedMission(progress: Pick<RaidProgress, 'cloudEarned' | 'errands'>): MissionErrand | undefined {
+  const next = cloudBanksEarned(progress);
+  const mission = next < GUIDED_MISSIONS ? missionOfBank(next) : undefined;
+  return mission && errandRecord(progress.errands, mission.errand.id)?.status === 'started' ? mission.errand : undefined;
+}
+
+/**
  * What Oak says of the square's want as he hands a new game its partner at the
  * rail: it jumps before it ever walks out to Joy's, so it is told here.
  */

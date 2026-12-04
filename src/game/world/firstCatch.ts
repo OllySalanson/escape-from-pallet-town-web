@@ -106,5 +106,14 @@ export function firstCatchCaughtLines(name: string, exitLabel: string | undefine
   return [`OAK: Got it! Now get ${name.toUpperCase()} out by ${exit}. A hunter heard that fight!`, ...(heal ? [heal] : [])];
 }
 
+/**
+ * Said on the way back from the catch on a raid out for a guided mission
+ * (`RunPlan.guidedMission`): no ride is waiting yet, so the next thing is the
+ * mission's thing, and the compass has turned to it.
+ */
+export function firstCatchCaughtForMissionLines(thing: string, heal: string | null = null): readonly string[] {
+  return [`OAK: Got it! Now for ${thing} - the compass points to it. A hunter heard that fight!`, ...(heal ? [heal] : [])];
+}
+
 /** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
 export const FIRST_CATCH_AGAIN_LINE = "OAK: Knocked out, it's gone. There's another PIDGEY on the square. Gentler this time!";

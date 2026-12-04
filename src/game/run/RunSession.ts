@@ -141,6 +141,13 @@ export interface ActiveRunSession {
   /** A new save's first chase has come (`RunPlan.stagedChase`), so a fight does not bring it twice. */
   stagedChaseCome?: boolean;
   /**
+   * The ride home has been called on a guided mission's raid (`RunPlan.guidedMission`):
+   * its thing was picked up, or the clock came down to a minute. Until then
+   * every ride waits at anchor. Kept once called, so a thing put down for room
+   * does not send the ride away again.
+   */
+  missionRideCalled?: boolean;
+  /**
    * A new save's first catch (`world/firstCatch.ts`): which of the square's
    * Pidgey have been fought, how many catches the raid held before the last
    * fight began (so the return from it can tell a catch), whether that fight

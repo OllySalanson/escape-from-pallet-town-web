@@ -64,6 +64,7 @@ import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
 import { rivalStarterFor } from '../base/starterTable';
+import { guidedMission } from '../base/bankMissions';
 import { PokemonParty, type PokemonBase } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { activeRunManager } from '../run';
@@ -1157,6 +1158,11 @@ export class HubScene extends Phaser.Scene {
         ...(isFirstRaid(this.savedGame.raidProgress) && !isPlaytestRun() && hasRaidStake(requireInsertion(deployment.insertionId).mapId)
           ? { firstRaid: true }
           : {}),
+        // The ladder's first mission is the whole of the raid that carries it (`guidedMission`).
+        ...(() => {
+          const mission = isPlaytestRun() ? undefined : guidedMission(this.savedGame.raidProgress);
+          return mission ? { guidedMission: mission.id } : {};
+        })(),
       },
       // Which landmarks the world keeps worked, and whose exits therefore
       // stand open from the first second - the same list the lobby's map read.

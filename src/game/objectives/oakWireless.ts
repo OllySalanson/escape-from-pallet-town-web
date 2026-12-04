@@ -161,6 +161,8 @@ export interface WirelessContext {
   readonly nearestOpenExit?: { readonly label: string; readonly position: GridPosition };
   /** The ride standing on an exit (`world/exitVehicles.ts`). Absent is a bike. */
   readonly ride?: (exit: GridPosition) => ExitVehicle;
+  /** A guided mission's thing the rides home wait for, as Oak says it ("Joy's MEDICINE BAG"); absent once they are called. */
+  readonly rideWaitsFor?: string;
   /** Which of a job's places to name next: the one the compass is after. */
   readonly nextStop?: <Stop extends { readonly position: GridPosition }>(stops: readonly Stop[]) => Stop | undefined;
   readonly nextGym?: WirelessGym;
@@ -317,7 +319,9 @@ export function withFaced(
       const contract = session.plan?.contract;
       const other = contract?.requiredExitLabel !== undefined && contract.requiredExitLabel !== faced.label;
       const say = !faced.open
-        ? `${ride.that} is shut for now!`
+        ? context.rideWaitsFor
+          ? `${ride.that} comes once you've got ${context.rideWaitsFor}!`
+          : `${ride.that} is shut for now!`
         : other
           ? wirelessSays([`${ride.that} takes you home, but it can't carry ${jobNoun(contract)}!`, `${ride.that} can't carry ${jobNoun(contract)}!`])
           : wirelessSays([`${ride.that} takes you home. ${ride.on} when you're ready.`, `${ride.that} takes you home!`]);
@@ -337,7 +341,8 @@ export function wirelessOpensOn(things: readonly WirelessThing[], context: Pick<
 }
 
 /** What the compass goes after left to itself, as the key it is on the set (`WorldScene.raidWay`). */
-export type CompassErrand = 'catch' | 'job' | 'gym' | 'prize' | 'home';
+/** What a raid is going for, as its key on Oak's wireless; a favour's thing is `favour:<itemId>` (a guided mission's). */
+export type CompassErrand = 'catch' | 'job' | 'gym' | 'prize' | 'home' | `favour:${string}`;
 
 /**
  * A raid's record of its calls to Oak with the compass sent after `follows`,
@@ -497,6 +502,11 @@ function jobThing(contract: RaidContract, context: WirelessContext, contractStep
   return { id: 'job', name, icon, tone: 'gold', ...placed(context, at), say };
 }
 
+/** How a ride is said ('The bike', 'That boat'), for anybody else who says one. */
+export function rideWords(vehicle: ExitVehicle): (typeof RIDE_WORDS)[ExitVehicle] {
+  return RIDE_WORDS[vehicle];
+}
+
 const RIDE_WORDS: Readonly<Record<ExitVehicle, { readonly a: string; readonly the: string; readonly that: string; readonly home: string; readonly on: string }>> = {
   bike: { a: 'A bike', the: 'The bike', that: 'That bike', home: 'Ride it home!', on: 'Hop on' },
   boat: { a: 'A boat', the: 'The boat', that: 'That boat', home: 'Sail it home!', on: 'Hop in' },
@@ -520,7 +530,8 @@ function homeThing(
   const exit = only ?? context.nearestOpenExit;
   const base = { id: 'home', name: 'WAY HOME', tone: 'green' as const };
   if (!exit) {
-    return { ...base, icon: BRIEFING_ICONS.home, say: 'No way home is open yet. Keep looking!' };
+    const say = context.rideWaitsFor ? `No ride comes till you've got ${context.rideWaitsFor}!` : 'No way home is open yet. Keep looking!';
+    return { ...base, icon: BRIEFING_ICONS.home, say };
   }
   const vehicle = context.ride?.(exit.position) ?? 'bike';
   const ride = RIDE_WORDS[vehicle];

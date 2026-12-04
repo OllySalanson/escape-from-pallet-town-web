@@ -7,10 +7,12 @@ import {
   getWorldMap,
   isLazyMap,
   isMapOffered,
+  isTallGrassInMap,
   type BuiltInMapId,
   type WorldMapDefinition,
   type WorldMapId,
 } from '../worldMap';
+import type { ItemId } from '../items/items';
 import { playerLinks } from '../world/sailing';
 import { isPlayerMapId, type PlayerMapId } from '../world/mapFile';
 import { fileMap, isPublishedMap, playerMap, playerMaps } from '../world/playerMaps';
@@ -642,6 +644,13 @@ export interface RunPlan {
    */
   readonly stagedChase?: boolean;
   /**
+   * The guided mission's thing, when this raid laid it (`RunOutfitting.guidedMission`):
+   * the compass goes to it after the first catch, and every ride home waits
+   * at anchor until it is in the pack or the clock is down to a minute
+   * (`WorldScene.missionRideHeld`). Absent on every other raid.
+   */
+  readonly guidedMission?: { readonly errandId: string; readonly itemId: ItemId };
+  /**
    * How much shorter than `RAID_DURATION_MS` this raid deployed
    * (`clockShortfallMs`): every authored time comes that much sooner. The
    * timed exits in `extractionPoints` already have it taken off; a boat's tide
@@ -712,6 +721,12 @@ export interface RunOutfitting {
   readonly raidClockMs?: number;
   /** This is the save's first raid (`hub/firstRaid.ts`): it is staged, and its stake is money. */
   readonly firstRaid?: boolean;
+  /**
+   * The guided mission this raid is out for (`base/bankMissions.ts`
+   * `guidedMission`), by the id of its errand: its thing is laid a short walk
+   * from the landing, and the ride home waits for it (`RunPlan.guidedMission`).
+   */
+  readonly guidedMission?: string;
   /**
    * The level of the strongest Pokemon going down. The shimmering grass holds
    * something rarer and a level stronger than anything else in its place, and
@@ -1000,7 +1015,8 @@ export function generateRunPlan(
   if (laidShimmer) {
     reserve(reservedTiles, insertion.mapId, laidShimmer.position);
   }
-  layErrands(loot, errands, content.maps, reservedTiles, createSeededRng((seed ^ ERRAND_STREAM) >>> 0), isReachable);
+  const guidedLoot = outfitting.guidedMission === undefined ? undefined : `errand-${outfitting.guidedMission}`;
+  const guided = layErrands(loot, errands, content.maps, reservedTiles, createSeededRng((seed ^ ERRAND_STREAM) >>> 0), isReachable, guidedLoot);
 
   // One raid in three a legend's shadow crosses the sky (`world/omens.ts`):
   // rolled on a stream of its own, so it moves no other roll.
@@ -1037,6 +1053,7 @@ export function generateRunPlan(
     extractionPoints,
     ...(shortfallMs > 0 ? { clockShortfallMs: shortfallMs } : {}),
     ...(outfitting.firstRaid ? { stagedChase: true } : {}),
+    ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!, itemId: guided.itemId } } : {}),
     hunter: applyHunterThreat(
       {
         // Rolled whatever it is replaced with, so a seed spends the same either way.
@@ -1535,7 +1552,10 @@ function layErrands(
   reservedTiles: Map<WorldMapId, Set<string>>,
   rng: ReturnType<typeof createSeededRng>,
   isReachable: Reachability,
-): Record<WorldMapId, readonly WorldLoot[]> {
+  /** The loot id of a guided mission's thing, seated a short walk from the landing (`guidedSeats`). */
+  guidedId?: string,
+): WorldLoot | undefined {
+  let guided: WorldLoot | undefined;
   for (const errand of errands) {
     const map = Object.values(maps).find((candidate) =>
       districtsForMap(candidate.id).some((district) => district.id === errand.district),
@@ -1546,15 +1566,43 @@ function layErrands(
     if (!map || !areas) {
       continue;
     }
-    const seats = validTiles(map, reservedTiles.get(map.id), isReachable).filter((tile) => inAreas(tile, areas));
+    const inPlace = validTiles(map, reservedTiles.get(map.id), isReachable).filter((tile) => inAreas(tile, areas));
+    const seats = errand.id === guidedId && map.id === isReachable.mapId ? guidedSeats(map, inPlace, isReachable.steps) : inPlace;
     if (seats.length === 0) {
       continue;
     }
     const position = seatOn(seats[rng.int(0, seats.length - 1)]);
     reserve(reservedTiles, map.id, position);
-    loot[map.id] = [...(loot[map.id] ?? []), { ...errand, position }];
+    const laid = { ...errand, position };
+    loot[map.id] = [...(loot[map.id] ?? []), laid];
+    if (errand.id === guidedId) {
+      guided = laid;
+    }
   }
-  return loot;
+  return guided;
+}
+
+/**
+ * How far from the landing, in walking steps, a guided mission's thing is laid
+ * (the guided-missions plan, 4 Dec 2026): a short, honest walk on a first raid,
+ * past the square but never out of the village.
+ */
+export const GUIDED_SEAT_STEPS = { least: 25, most: 45 } as const;
+
+/**
+ * Where a guided mission's thing may lie: on open ground rather than in tall
+ * grass, `GUIDED_SEAT_STEPS` from the landing. A place with no tile in that
+ * band offers the tiles nearest it, so the thing is still laid. Every seat is
+ * already off the guards' ground (`reserveGuardedGround`).
+ */
+function guidedSeats(map: WorldMapDefinition, seats: readonly StandingTile[], steps: readonly Int32Array[]): StandingTile[] {
+  const open = seats.filter((tile) => !isTallGrassInMap(map, tile) && steps[tile.y][tile.x] >= 0);
+  const off = (tile: StandingTile): number => {
+    const walk = steps[tile.y][tile.x];
+    return walk < GUIDED_SEAT_STEPS.least ? GUIDED_SEAT_STEPS.least - walk : walk > GUIDED_SEAT_STEPS.most ? walk - GUIDED_SEAT_STEPS.most : 0;
+  };
+  const nearest = Math.min(...open.map(off));
+  return open.filter((tile) => off(tile) === nearest);
 }
 
 /**
