@@ -1,7 +1,7 @@
 // THE HARBOUR under the portal's cloud (`src/game/base/harbourCloud.ts`), met
 // the way a player meets it, on a test-mode build and stepped frames:
 //
-//   node tools/playtest/harbourCloud.mjs <url> <out-dir> [--port=N]
+//   node tools/playtest/harbourCloud.mjs <url> <out-dir> [--port=N] [--window=1280x720] [--phone=portrait|landscape|small]
 //
 // 1. A save from before the cloud came in has earned none of it: it arrives on
 //    FOSSIL AVENUE with only the colosseum and the avenue standing out of it.
@@ -11,9 +11,9 @@
 //    shore, and spoken to, she heals the team, and that is the first breath -
 //    the river up the avenue and down into the pit, the square left grey and
 //    still, and the flash running out from her.
-// 4. Two: THE DOCKS go the same way, with no grey to wait on.
-// 5. One bank lifted: THE DOCKS' want is given on the way in, and the ANGLER
-//    waits at the square's edge thinking of his tackle box, and says so.
+// 4. Two: THE BOLTHOLE goes the same way, with no grey to wait on.
+// 5. Four banks lifted: THE COVE's want is given on the way in, and the ANGLER
+//    waits at its shore thinking of his tackle box, and says so.
 // 6. THE RAID ARENA's hall while his lab is under the cloud: Oak waits at the
 //    rail, and with Joy's medicine bag still out in the vale he reminds the
 //    player of it in one line (`oakRemindsOf`).
@@ -23,9 +23,16 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const [url, out] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
-const port = process.argv.find((arg) => arg.startsWith('--port='))?.slice('--port='.length);
+const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const port = option('port');
+// The cloud's edge is looked at in the window it is played in: any size, or an emulated phone.
+const sized = option('window')?.split('x').map(Number);
+const window = sized ? { width: sized[0], height: sized[1] } : PIXEL_WINDOW;
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`no phone called ${option('phone')}: ${Object.keys(DEVICES).join(', ')}`);
 const GAME = 'window.__escapeFromPalletTownGame__';
 const SAVE = 'escape-from-pallet-town.save.v1';
 const failures = [];
@@ -71,9 +78,10 @@ async function walk(page, key, tiles) {
   }
 }
 
-const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const browser = port ? attachBrowser(Number(port), { window }) : await launchBrowser({ window });
 try {
   const page = await browser.openPage(url);
+  if (phone) await emulateDevice(page, phone);
   await page.evaluate('localStorage.clear()');
   await page.send('Page.reload', {});
   await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 60_000, what: 'the title' });
@@ -105,7 +113,7 @@ try {
   const waiting = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.cloudLifted ?? 0`);
   const joy = await base(page, `b.shoreKeeper ? { bank: b.shoreKeeper.mission.bank, shore: b.shoreKeeper.mission.shore } : null`);
   expectThat(waiting === 0 && at.open === 0 && !at.busy, `without Oak, the square's cloud waits for Joy (${waiting}, ${JSON.stringify(at)})`);
-  expectThat(joy?.bank === 'square', `and she is at its shore (${JSON.stringify(joy)})`);
+  expectThat(joy?.bank === 'center', `and she is at its shore (${JSON.stringify(joy)})`);
   await walk(page, 'ArrowLeft', at.tile.x - joy.shore.x);
   await walk(page, 'ArrowDown', joy.shore.y - 1 - at.tile.y);
   at = await where(page);
@@ -144,20 +152,21 @@ try {
   // --- 4. The second breath ----------------------------------------------
   await arrive(page, { cloudEarned: 2, cloudLifted: 1 });
   await step(page, 20);
-  await page.screenshot(join(out, '09-the-docks-go.png'));
+  await page.screenshot(join(out, '09-the-bolthole-goes.png'));
   await step(page, 60);
   at = await where(page);
-  expectThat(at.open === 2 && !at.frozen && !at.busy, `THE DOCKS wake with no grey to wait on (${JSON.stringify(at)})`);
+  expectThat(at.open === 2 && !at.frozen && !at.busy, `THE BOLTHOLE wakes with no grey to wait on (${JSON.stringify(at)})`);
 
   // --- 5. The next bank's want ---------------------------------------------
-  // One bank lifted: THE DOCKS come next, so their mission is given on the way
-  // in and the ANGLER waits at the square's east edge thinking of his tackle.
-  await arrive(page, { cloudEarned: 1, cloudLifted: 1 });
+  // Four banks lifted (the order is `CLOUD_BANKS`): THE COVE comes next, so its
+  // mission is given on the way in and the ANGLER waits at its shore thinking
+  // of his tackle.
+  await arrive(page, { cloudEarned: 4, cloudLifted: 4 });
   const errands = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.errands ?? []`);
   const keeper = await base(page, `b.shoreKeeper ? { bank: b.shoreKeeper.mission.bank, shore: b.shoreKeeper.mission.shore } : null`);
   expectThat(
-    errands.some((each) => each.id === 'tackle-box' && each.status === 'started') && keeper?.bank === 'docks',
-    `THE DOCKS' want is in hand on the way in, and the ANGLER waits at their shore (${JSON.stringify({ keeper, errands })})`,
+    errands.some((each) => each.id === 'tackle-box' && each.status === 'started') && keeper?.bank === 'cove',
+    `THE COVE's want is in hand on the way in, and the ANGLER waits at its shore (${JSON.stringify({ keeper, errands })})`,
   );
   await base(page, `b.walkThen([{ x: 34, y: 42 }], 'right', () => undefined)`);
   await step(page, 80);
@@ -169,10 +178,10 @@ try {
   await page.screenshot(join(out, '11-what-he-wants.png'));
 
   // --- 5b. Home with it -----------------------------------------------------
-  // THE DOCKS awake and the tackle box in the vault: the ANGLER is home on the
+  // THE COVE awake and the tackle box in the vault: the ANGLER is home on the
   // cove, still thinking of it (the bubble is the want, with no "!" on top),
   // and takes it for a GOOD ROD.
-  await arrive(page, { cloudEarned: 2, cloudLifted: 2 }, { 'tackle-box': 1 });
+  await arrive(page, { cloudEarned: 5, cloudLifted: 5 }, { 'tackle-box': 1 });
   const home = await base(page, `({ thinks: b.thoughts.has('cove-angler'), exclaims: b.harbourMarks.has('cove-angler') })`);
   expectThat(home.thinks && !home.exclaims, `home, the ANGLER thinks of his tackle box and wears no "!" (${JSON.stringify(home)})`);
   await base(page, `b.walkThen([{ x: 55, y: 45 }, { x: 54, y: 46 }, { x: 56, y: 46 }, { x: 55, y: 47 }], null, () => undefined)`);

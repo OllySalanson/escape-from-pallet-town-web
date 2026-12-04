@@ -57,6 +57,7 @@ import { BASE_ROOMS, buildRoom, roomNamed } from './rooms';
 import { isAtRim } from './arenaRim';
 import { peekLean, peekWay } from './hallCamera';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
+import { SEA_CLOUD_INKS } from './harbourCloudPaint';
 import { OAK_AT_THE_RAIL } from './starterTable';
 
 const solid = arenaCollision();
@@ -604,6 +605,33 @@ describe('the pit', () => {
     expect(isGroundKnown('2')).toBe(false);
   });
 
+  // The captain, 4 Dec 2026: the cloud's edge must not turn at right angles. The
+  // pit's is the harbour's, at a pixel to the tile.
+  it('takes the corners of walked ground into the cloud on a curve, not a square', () => {
+    const offset = (PIT_FLOOR_SIZE - PIT_MAP_SIZE) / 2;
+    const { data } = paintPitFloor(picture(200));
+    const green = (mapX: number, mapY: number): boolean => {
+      const at = ((mapY + offset) * PIT_FLOOR_SIZE + mapX + offset) * 4;
+      return data[at + 1] > data[at] && data[at + 1] > data[at + 2];
+    };
+    // How much of a three-pixel square just inside the walked ground is still ground.
+    const ground = (left: number, top: number): number => {
+      let count = 0;
+      for (let y = top; y < top + 3; y += 1) {
+        for (let x = left; x < left + 3; x += 1) {
+          if (green(x, y)) count += 1;
+        }
+      }
+      return count;
+    };
+    // In the walked square's far corner, and in from the middle of either side of it.
+    // A square edge leaves most of the corner's square ground (four of nine
+    // when this was written); a rounded one takes it all, and the sides keep theirs.
+    expect(ground(197, 197)).toBeLessThanOrEqual(1);
+    expect(ground(197, 99)).toBeGreaterThanOrEqual(5);
+    expect(ground(99, 197)).toBeGreaterThanOrEqual(5);
+  });
+
   it('never paints a ring beyond what the hall covers, so no corner of one shows past the wall', () => {
     for (const ring of [paintTier(0), paintPodium()]) {
       expect(ring.data[3]).toBe(0);
@@ -725,7 +753,7 @@ describe('the floor through a telescope', () => {
 
   it('calms the half-cloud on the edge of walked ground as well', () => {
     // The pit's brightest cloud at this hour, on a tile that has been walked.
-    const [red, green, blue] = inkAtHour([176, 184, 200], 'cloud', 'day');
+    const [red, green, blue] = inkAtHour([...SEA_CLOUD_INKS[0]], 'sea', 'day');
     const edge = { width: 1, height: 1, data: new Uint8ClampedArray([red, green, blue, 255]) };
     expect(pixel(calmedFloor(edge, { left: 0, top: 0 }, 1, () => true, ink, 'day').data, 0)[0]).toBeLessThan(red);
   });

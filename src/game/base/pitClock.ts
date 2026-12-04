@@ -13,8 +13,13 @@ import type { WindowLight } from './homeClock';
 
 type Rgb = readonly [number, number, number];
 
-/** What part of the floor an ink is, because the hours do not fall on all of it alike. */
-export type FloorPart = 'ground' | 'cloud' | 'under';
+/**
+ * What part of the floor an ink is, because the hours do not fall on all of it
+ * alike. `sea` is the portal's cloud over the unwalked vale, the harbour's own
+ * (`harbourCloudPaint.ts`): it is drawn by day as it is at the harbour, and its
+ * dusk and night are the old cloud's, as shares of its day.
+ */
+export type FloorPart = 'ground' | 'cloud' | 'under' | 'sea';
 
 /** Multiplied in, channel by channel, for each hour. */
 const HOURS: Readonly<Record<WindowLight, Readonly<Record<FloorPart, Rgb>>>> = {
@@ -22,16 +27,19 @@ const HOURS: Readonly<Record<WindowLight, Readonly<Record<FloorPart, Rgb>>>> = {
     ground: [1.06, 1.08, 1.04],
     cloud: [1.4, 1.34, 1.26],
     under: [1.3, 1.34, 1.3],
+    sea: [1, 1, 1],
   },
   dusk: {
     ground: [0.98, 0.76, 0.62],
     cloud: [1.32, 0.98, 0.84],
     under: [0.92, 0.72, 0.74],
+    sea: [0.94, 0.73, 0.67],
   },
   night: {
     ground: [0.3, 0.36, 0.58],
     cloud: [0.46, 0.52, 0.76],
     under: [0.42, 0.48, 0.72],
+    sea: [0.33, 0.39, 0.6],
   },
 };
 

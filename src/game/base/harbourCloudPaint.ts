@@ -1,6 +1,7 @@
 import type { PaintedPicture } from '../world/minimap';
 import { dithered, scatter } from './arenaHall';
 import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, getBaseMap } from './baseMap';
+import { cloudEdgeAway, cloudEdgeField, type CloudEdgeField } from './cloudEdge';
 import { CLOUD_BANKS, CLOUD_TEASES, CLOUD_TOP_ROW, cloudBankIndexAt, onCloudIsland, type TileRect } from './harbourCloud';
 
 /**
@@ -57,6 +58,86 @@ const EDGE_WAVE = 0.3;
 export const CLOUD_SPILL_LEAST = 6;
 /** The outermost pixels of a spill, dithered away rather than cut. */
 const RIM = 6;
+
+/**
+ * How the edge turns (the captain, 4 Dec 2026: he likes the cloud as it is,
+ * but its edge "changes direction at right angles, which is not how fog
+ * behaves"). It is drawn from the distance to the cloud with its corners
+ * rounded off (`cloudEdge.ts`): a corner the cloud wraps round fills in with a
+ * curve about `CLOUD_EDGE_SOFTNESS` pixels wide, and one it pokes out at is
+ * drawn back into one. The distance is read a little to one side or the other
+ * as the edge goes, by up to `CLOUD_EDGE_DRIFT` pixels, so no two corners curve
+ * alike. Picked from four edges drawn over the same harbour
+ * (`docs/screens/cloud-curves/`).
+ */
+export const CLOUD_EDGE_SOFTNESS = 16;
+export const CLOUD_EDGE_DRIFT = 9;
+/** What a filled-in corner takes of the spill's reach: its curve stands a little further out than the edge either side of it. */
+const CORNER_ROOM = Math.ceil(CLOUD_EDGE_SOFTNESS * 0.3);
+/** How many pixels across a cell of the harbour's edge field is. */
+const EDGE_CELL = 2;
+const edgeFields = new WeakMap<Int8Array, CloudEdgeField>();
+
+/** The harbour's edge field for a grid of its cloud (`cloudGrid`), made once for each grid. */
+function harbourEdgeField(grid: Int8Array): CloudEdgeField {
+  let field = edgeFields.get(grid);
+  if (!field) {
+    field = cloudEdgeField(
+      BASE_MAP_WIDTH * TILE,
+      BASE_MAP_HEIGHT * TILE,
+      EDGE_CELL,
+      (x, y) => grid[Math.floor(y / TILE) * BASE_MAP_WIDTH + Math.floor(x / TILE)] >= 0,
+      CLOUD_EDGE_SOFTNESS,
+    );
+    edgeFields.set(grid, field);
+  }
+  return field;
+}
+
+/**
+ * How far out from the cloud a pixel stands as its edge is drawn: the rounded
+ * distance (`cloudEdgeAway`), read `drift` pixels to one side or the other in
+ * slow waves. The pit's cloud draws its edge from it too (`arenaPit.ts`).
+ */
+export function cloudEdgeDrifted(field: CloudEdgeField, x: number, y: number, drift: number = CLOUD_EDGE_DRIFT): number {
+  const across = drift * ((cloudThickness(x * 0.1 + 311, y * 0.1 + 97) - 0.5) / 0.2);
+  const down = drift * ((cloudThickness(x * 0.1 + 733, y * 0.1 + 419) - 0.5) / 0.2);
+  return cloudEdgeAway(field, x + 0.5 + across, y + 0.5 + down);
+}
+
+/**
+ * One pixel of the cloud, as it is painted wherever it lies: how lit its lumps
+ * are, or a gap in it. `edge` is how far in from where it ends this pixel is,
+ * from nought at its rim to one in its body, and thins it to its thickest lumps
+ * and wisps; `shut` is whether what lies under it is hidden (a gap over a shut
+ * place shows it dim in the cloud's shade). Null where nothing is painted.
+ */
+export function seaCloudInk(x: number, y: number, edge: number, shut: boolean): readonly [number, number, number, number] | null {
+  const lumps = cloudThickness(x * 0.5, y * 0.9);
+  const need = 0.34 + (1 - edge) * 0.3;
+  if (lumps < need) {
+    // A gap: over a shut tile the town shows dim through it, and out over
+    // open ground its shade fades with the cloud, so a gap that runs across
+    // the line is one gap, not cut along it.
+    if (lumps > need - 0.07 && dithered(0.5, x, y)) {
+      const [r, g, b] = SEA_CLOUD_INKS[4];
+      return [r, g, b, 255];
+    }
+    const [r, g, b] = CLOUD_GAP_INK;
+    const alpha = Math.round(CLOUD_GAP_ALPHA * (shut ? 1 : edge * edge));
+    return alpha > 0 ? [r, g, b, alpha] : null;
+  }
+  const lit = (lumps - need) / 0.42;
+  const ink =
+    lit > 0.75
+      ? SEA_CLOUD_INKS[0]
+      : lit > 0.5
+        ? SEA_CLOUD_INKS[dithered((lit - 0.5) * 4, x, y) ? 0 : 1]
+        : lit > 0.28
+          ? SEA_CLOUD_INKS[2]
+          : SEA_CLOUD_INKS[dithered(lit * 3.5, x, y) ? 2 : 3];
+  return [ink[0], ink[1], ink[2], 255];
+}
 
 /** How far past a bank's own tiles its picture reaches, in tiles: as far as its widest spill. */
 const EDGE_SEARCH = Math.ceil(CLOUD_SPILL_OVER_WOOD / TILE);
@@ -191,34 +272,10 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
   const at = (tx: number, ty: number): number =>
     tx < 0 || ty < 0 || tx >= BASE_MAP_WIDTH || ty >= BASE_MAP_HEIGHT ? -2 : grid[ty * BASE_MAP_WIDTH + tx];
   const paint = (x: number, y: number, edge: number, shut: boolean): void => {
-    const lumps = cloudThickness(x * 0.5, y * 0.9);
-    const need = 0.34 + (1 - edge) * 0.3;
-    const offset = ((y - top * TILE) * width + (x - left * TILE)) * 4;
-    if (lumps < need) {
-      // A gap: over a shut tile the town shows dim through it, and out over
-      // open ground its shade fades with the cloud, so a gap that runs across
-      // the line is one gap, not cut along it.
-      if (lumps > need - 0.07 && dithered(0.5, x, y)) {
-        const [r, g, b] = SEA_CLOUD_INKS[4];
-        data.set([r, g, b, 255], offset);
-      } else {
-        const [r, g, b] = CLOUD_GAP_INK;
-        const alpha = Math.round(CLOUD_GAP_ALPHA * (shut ? 1 : edge * edge));
-        if (alpha > 0) data.set([r, g, b, alpha], offset);
-      }
-      return;
-    }
-    const lit = (lumps - need) / 0.42;
-    const ink =
-      lit > 0.75
-        ? SEA_CLOUD_INKS[0]
-        : lit > 0.5
-          ? SEA_CLOUD_INKS[dithered((lit - 0.5) * 4, x, y) ? 0 : 1]
-          : lit > 0.28
-            ? SEA_CLOUD_INKS[2]
-            : SEA_CLOUD_INKS[dithered(lit * 3.5, x, y) ? 2 : 3];
-    data.set([ink[0], ink[1], ink[2], 255], offset);
+    const ink = seaCloudInk(x, y, edge, shut);
+    if (ink) data.set(ink, ((y - top * TILE) * width + (x - left * TILE)) * 4);
   };
+  const edgeField = harbourEdgeField(grid);
 
   for (let ty = top; ty < bottom; ty += 1) {
     for (let tx = left; tx < right; tx += 1) {
@@ -288,15 +345,18 @@ export function paintCloudBank(bank: number, lifted: number, grid: Int8Array = c
           const wave = (cloudThickness(x * EDGE_WAVE + 101, y * EDGE_WAVE + 57) - 0.5) / 0.2;
           const lump = (cloudThickness(x * 1.3 + 17, y * 1.3 + 41) - 0.5) / 0.2;
           const out = (Math.max(-1, Math.min(1, wave * 0.75 + lump * 0.25)) + 1) / 2;
-          const reach = CLOUD_SPILL_LEAST + (spill - CLOUD_SPILL_LEAST) * out;
-          const toGo = reach - nearest;
+          const reach = CLOUD_SPILL_LEAST + (spill - CORNER_ROOM - CLOUD_SPILL_LEAST) * out;
+          // Measured from the cloud with its corners rounded; and the first
+          // pixels off its own tiles are always cloud, so the line is buried
+          // even where a corner is drawn back.
+          const toGo = Math.max(reach - cloudEdgeDrifted(edgeField, x, y), nearest < 3 ? RIM + 3 - nearest : 0);
           // Past its reach, nothing; at its rim, dithered away rather than cut.
           if (toGo <= 0 || (toGo < RIM && !dithered(toGo / RIM, x, y))) {
             continue;
           }
           // Thinner the further it has gone of the way it reaches: its
           // thickest lumps, and then wisps.
-          paint(x, y, toGo / reach, false);
+          paint(x, y, Math.min(1, toGo / reach), false);
         }
       }
     }

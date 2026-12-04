@@ -15,6 +15,8 @@ import {
 } from './arenaHall';
 import type { WindowLight } from './homeClock';
 import { inkAtHour } from './pitClock';
+import { cloudEdgeField } from './cloudEdge';
+import { cloudEdgeDrifted, cloudThickness, SEA_CLOUD_INKS, seaCloudInk } from './harbourCloudPaint';
 import { PIT_GATES } from './pitLife';
 
 /**
@@ -235,25 +237,12 @@ const MARK_INKS: Readonly<Record<string, Rgb>> = {
   K: [144, 216, 248],
 };
 
-/** The cloud over what nobody has walked: its bright tops and its dark hollows. */
-const CLOUD_INKS: readonly Rgb[] = [
-  [40, 56, 80],
-  [56, 72, 104],
-  [80, 96, 128],
-  [112, 128, 152],
-  [144, 160, 176],
-  [176, 184, 200],
-];
-
-/** How much darker the cloud is over what it is hiding: the dark's own hint of a coast and a wood. */
-const CLOUD_HINT: Readonly<Record<string, number>> = {
-  '0': 0.1,
-  '1': 0.02,
-  '2': -0.1,
-  '3': -0.05,
-  '4': -0.1,
-  '+': 0.25,
-};
+/**
+ * The cloud a jump goes down through, from its hollows to its tops: the
+ * harbour's own inks (`SEA_CLOUD_INKS`, which run the other way), so the drop is
+ * through the cloud that lay on the floor.
+ */
+const CLOUD_INKS: readonly Rgb[] = [...SEA_CLOUD_INKS].reverse().map(([red, green, blue]): Rgb => [red, green, blue]);
 
 /** A smooth repeatable field over the plane, in [0, 1], at a scale in pixels. */
 function cloudField(x: number, y: number, scale: number, seed: number): number {
@@ -280,14 +269,6 @@ export function cloudAt(x: number, y: number): number {
   );
 }
 
-function cloudInk(x: number, y: number, hint: number): Rgb {
-  const amount = Math.min(0.999, Math.max(0, (cloudAt(x, y) - 0.44) * 3 + hint));
-  const position = amount * (CLOUD_INKS.length - 1);
-  const whole = Math.floor(position);
-  const index = dithered(position - whole, x, y) ? whole + 1 : whole;
-  return CLOUD_INKS[Math.min(CLOUD_INKS.length - 1, index)];
-}
-
 /**
  * What shows through a gap in the cloud over ground nobody has walked: only the
  * coarse dark the drop-in screen draws (`minimap.ts`), a four-tile block at a
@@ -304,30 +285,54 @@ const UNDER_CLOUD: Readonly<Record<string, Rgb>> = {
 };
 const PAST_THE_MAP: Rgb = [20, 28, 48];
 
-/** The cloud over one pixel of what is not known, and what shows through its gaps. */
-function unknownInk(x: number, y: number, char: string | undefined, fromEdge: number): Rgb {
+/**
+ * The cloud over one pixel of what is not known, and what shows through its
+ * gaps: the harbour's own cloud (`seaCloudInk`), so the cloud is one thing
+ * wherever it lies - what is not yours yet. Through a gap, the country under
+ * it dim in the cloud's shade, thinning to nothing towards the map's edge.
+ */
+function unknownInk(x: number, y: number, char: string | undefined, fromEdge: number): { readonly ink: Rgb; readonly cloud: boolean } {
   const under = UNDER_CLOUD[char ?? ''];
   const inside = Math.max(0, fromEdge);
-  const hint = (CLOUD_HINT[char ?? ''] ?? 0) * Math.min(1, inside / 24);
-  // The cloud banks up along the map's edge, either side of it, which is what
-  // hides its square.
-  const bank = Math.max(0, 1 - Math.abs(fromEdge) / EDGE_CLOUD_BANK) * 0.22;
-  const thickness = cloudAt(x, y) + hint * 0.4 + bank;
   const below = under && dithered(inside / EDGE_CLOUD_BANK, x, y) ? under : PAST_THE_MAP;
-  if (thickness < CLOUD_GAP) {
-    return below;
-  }
-  if (thickness < CLOUD_GAP + 0.05 && !dithered((thickness - CLOUD_GAP) / 0.05, x, y)) {
-    return below;
-  }
-  return cloudInk(x, y, hint + bank);
+  return overGround(seaCloudInk(x, y, 1, true), below);
 }
+
+/** A pixel of the harbour's cloud over the floor: its ink where it is solid, the ground in its shade through a gap. */
+function overGround(cloud: readonly [number, number, number, number] | null, ground: Rgb): { readonly ink: Rgb; readonly cloud: boolean } {
+  if (!cloud) {
+    return { ink: ground, cloud: false };
+  }
+  const [red, green, blue, alpha] = cloud;
+  if (alpha === 255) {
+    return { ink: [red, green, blue], cloud: true };
+  }
+  const share = alpha / 255;
+  return {
+    ink: [
+      Math.round(ground[0] + (red - ground[0]) * share),
+      Math.round(ground[1] + (green - ground[1]) * share),
+      Math.round(ground[2] + (blue - ground[2]) * share),
+    ],
+    cloud: false,
+  };
+}
+
+/**
+ * How walked ground goes into the cloud (`harbourCloudPaint.ts`, the captain,
+ * 4 Dec 2026: the edge must not turn at right angles): the harbour's edge at
+ * the pit's scale, a pixel to the tile. It spills out over walked ground a
+ * pixel or three from the cloud with its corners rounded, wandering as it
+ * goes, and thins to wisps and a dither, so a walked lane is a soft path
+ * through the cloud rather than a staircase of tiles.
+ */
+const PIT_EDGE_SOFTNESS = 2.5;
+const PIT_EDGE_DRIFT = 1;
+const PIT_SPILL_LEAST = 0.5;
+const PIT_SPILL = 2;
 
 /** How far in from the map's edge the cloud banks up, in pixels. */
 const EDGE_CLOUD_BANK = 44;
-
-/** How thin the cloud has to be before the country shows through. */
-const CLOUD_GAP = 0.46;
 
 /** A colour pushed towards the air's blue: everything down there is a long way off. */
 function hazed(ink: Rgb, x: number, y: number): Rgb {
@@ -431,7 +436,7 @@ export function calmedFloor(
   const lift = WALKED_LIFT[light];
   // The edge of what has been walked is half cloud on a dither, and goes with it.
   const key = (at: number): number => (data[at] << 16) | (data[at + 1] << 8) | data[at + 2];
-  const cloudInks = new Set(CLOUD_INKS.map((each) => inkAtHour(each, 'cloud', light)).map(([r, g, b]) => (r << 16) | (g << 8) | b));
+  const cloudInks = new Set(SEA_CLOUD_INKS.map((each) => inkAtHour([...each] as Rgb, 'sea', light)).map(([r, g, b]) => (r << 16) | (g << 8) | b));
   for (let y = 0; y < floor.height; y += 1) {
     const tileY = Math.floor((y - mapFloor.top) / scale);
     for (let x = 0; x < floor.width; x += 1) {
@@ -490,13 +495,22 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day'): Pai
   const size = PIT_FLOOR_SIZE;
   const data = new Uint8ClampedArray(size * size * 4);
   // Marks stay as they are: a way in is a light at any hour.
-  const putCloud = (at: number, ink: Rgb): void => setPixel(data, at, inkAtHour(ink, CLOUD_INKS.includes(ink) ? 'cloud' : 'under', light));
+  const putCloud = (at: number, { ink, cloud }: { readonly ink: Rgb; readonly cloud: boolean }): void =>
+    setPixel(data, at, inkAtHour(ink, cloud ? 'sea' : 'under', light));
   const putGround = (at: number, ink: Rgb): void => setPixel(data, at, inkAtHour(ink, 'ground', light));
   const frame = pitFrameFor(picture.width, picture.height);
   const offsetX = (size - frame.width * frame.scale) / 2;
   const offsetY = (size - frame.height * frame.scale) / 2;
   const rows = picture.rows;
   const charAt = (mapX: number, mapY: number): string | undefined => rows[mapY]?.[mapX];
+  // Where the cloud lies, with its corners rounded: everything not known, in the map and past it.
+  const edge = cloudEdgeField(
+    size,
+    size,
+    1,
+    (x, y) => !isKnown(charAt(Math.floor((x - offsetX) / frame.scale), Math.floor((y - offsetY) / frame.scale))),
+    PIT_EDGE_SOFTNESS,
+  );
   for (let y = 0; y < size; y += 1) {
     const mapY = Math.floor((y - offsetY) / frame.scale);
     for (let x = 0; x < size; x += 1) {
@@ -534,32 +548,33 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day'): Pai
       if ((char === 'T' || char === 'W') && fromEdge < MAP_EDGE_BANK) {
         const reach = 8 + cloudField(x, y, 34, 53) * (MAP_EDGE_BANK - 8);
         if (fromEdge < reach && dithered((reach - fromEdge) / 7, x, y)) {
-          putCloud(at, cloudInk(x, y, 0.2));
-          continue;
+          const banked = seaCloudInk(x, y, 1, true);
+          if (banked && banked[3] === 255) {
+            putCloud(at, { ink: [banked[0], banked[1], banked[2]], cloud: true });
+            continue;
+          }
         }
-      }
-      // The first pixels in from the cloud are half cloud, on a dither.
-      let nearest = 4;
-      for (let reach = 1; reach < 4 && nearest === 4; reach += 1) {
-        if (
-          !isKnown(charAt(mapX - reach, mapY)) ||
-          !isKnown(charAt(mapX + reach, mapY)) ||
-          !isKnown(charAt(mapX, mapY - reach)) ||
-          !isKnown(charAt(mapX, mapY + reach))
-        ) {
-          nearest = reach;
-        }
-      }
-      if (nearest < 4 && dithered((4 - nearest) / 5, x, y)) {
-        putCloud(at, cloudInk(x, y, 0.1));
-        continue;
       }
       const inks = AIR_INKS[char as string];
       const ink = inks[Math.floor(scatter(mapX, mapY) * inks.length)];
       const standsUp = (other: string | undefined): boolean => other === 'T' || other === 'C' || other === 'B';
       const shaded = standsUp(charAt(mapX - 1, mapY - 1)) && !standsUp(char);
       const lit: Rgb = shaded ? [Math.round(ink[0] * 0.62), Math.round(ink[1] * 0.66), Math.round(ink[2] * 0.76)] : ink;
-      putGround(at, hazed(lit, x, y));
+      const ground = hazed(lit, x, y);
+      // The cloud's edge, spilt out over walked ground and thinning as it goes.
+      const wave = (cloudThickness(x * 0.3 + 101, y * 0.3 + 57) - 0.5) / 0.2;
+      const reach = PIT_SPILL_LEAST + (PIT_SPILL - PIT_SPILL_LEAST) * ((Math.max(-1, Math.min(1, wave)) + 1) / 2);
+      const toGo = reach - cloudEdgeDrifted(edge, x, y, PIT_EDGE_DRIFT);
+      if (toGo > 0 && (toGo >= 1 || dithered(toGo, x, y))) {
+        const spilt = overGround(seaCloudInk(x, y, Math.min(1, toGo / reach), false), ground);
+        if (spilt.cloud) {
+          putCloud(at, spilt);
+        } else {
+          putGround(at, spilt.ink);
+        }
+        continue;
+      }
+      putGround(at, ground);
     }
   }
   return { width: size, height: size, data };
@@ -591,7 +606,7 @@ export function cloudSheet(size = 256): PaintedPicture {
     for (let x = 0; x < size; x += 1) {
       const lumps = field(x, y, scale, 3) * 0.5 + field(x, y, scale / 2, 19) * 0.32 + field(x, y, scale / 4, 41) * 0.18;
       const amount = Math.min(0.999, Math.max(0, (lumps - 0.2) * 1.6));
-      const position = 3 + amount * (CLOUD_INKS.length - 4);
+      const position = 2 + amount * (CLOUD_INKS.length - 3);
       const whole = Math.floor(position);
       const index = dithered(position - whole, x, y) ? whole + 1 : whole;
       setPixel(data, (y * size + x) * 4, CLOUD_INKS[Math.min(CLOUD_INKS.length - 1, index)]);
@@ -623,7 +638,7 @@ export function paintCloudPiece(radius: number, seed: number): PaintedPicture {
       if (body <= 0 || !dithered(body * 4.5, x, y)) {
         continue;
       }
-      const position = 2 + Math.min(1, body * 1.7) * (CLOUD_INKS.length - 3);
+      const position = 1 + Math.min(1, body * 1.7) * (CLOUD_INKS.length - 2);
       const whole = Math.floor(position);
       const index = dithered(position - whole, x, y) ? whole + 1 : whole;
       setPixel(data, (y * size + x) * 4, CLOUD_INKS[Math.min(CLOUD_INKS.length - 1, index)]);
