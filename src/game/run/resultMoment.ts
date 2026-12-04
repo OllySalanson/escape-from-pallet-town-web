@@ -1,7 +1,7 @@
 import { honourById, type HonourId } from '../look/gymHonours';
 import { formatMoney, isCurrency, itemAmountFor } from '../items';
 import { STARTING_PACK_ID } from '../items/packs';
-import type { ExtractionReport, ReportItem, ReportPokemon, ReportTeamMate } from './extractionReport';
+import type { ExtractionReport, ReportItem, ReportMission, ReportPokemon, ReportTeamMate } from './extractionReport';
 
 /**
  * What a raid that got out opens on: one moment, before the ledger.
@@ -47,6 +47,11 @@ export interface ResultMoment {
    * before it named its pack is drawn with the pack a save starts with.
    */
   readonly packItemId: string;
+  /**
+   * The first mission whose thing came home: it stands under the deed on Oak's
+   * red ribbon, stamped HOME, because it is what somebody at base is waiting for.
+   */
+  readonly mission?: ReportMission;
 }
 
 /** The things a raid put in YOUR THINGS, as the stage drops them into HOME. */
@@ -127,7 +132,8 @@ export function resultMoment(report: ExtractionReport): ResultMoment | null {
   // when the raid could not be saved, and so has nothing to show going in.
   const unshown = report.saved ? [] : amounts(money, things);
   const alsoHome = (parts: readonly string[]): string => (parts.length > 0 ? `${listed(parts)} came home too.` : '');
-  const base = { money: banked, stow, team: report.team ?? [], packItemId: report.pack?.itemId ?? STARTING_PACK_ID };
+  const mission = report.saved ? report.missionsHome?.[0] : undefined;
+  const base = { money: banked, stow, team: report.team ?? [], packItemId: report.pack?.itemId ?? STARTING_PACK_ID, ...(mission ? { mission } : {}) };
 
   const badge = report.badgesWon?.[0];
   if (badge) {

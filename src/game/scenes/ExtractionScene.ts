@@ -26,6 +26,7 @@ import {
 import type {
   ExtractionReport,
   ReportContract,
+  ReportMission,
   ReportGroup,
   ReportItem,
   ReportPokemon,
@@ -35,6 +36,7 @@ import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
 import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon } from '../ui/icons';
+import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { whenPicturesDrawn } from '../ui/menuPictures';
 import type { SceneDescription } from '../dev/testDescribe';
@@ -128,6 +130,15 @@ export const TAKEN_UP_ELSEWHERE = {
   title: 'Still out in another window',
   note: 'Nothing here was banked: finish the raid in the other window.',
 } as const;
+
+/**
+ * The result screen's row for a mission whose thing came home: the thing, its
+ * name on Oak's red ribbon, who to take it to, stamped HOME in his red as a
+ * banked job is stamped DONE - it is done once it is handed over, at base.
+ */
+export function missionRow(mission: ReportMission, struck = false): string {
+  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}<small class="px-wrap">Take it to ${escapeHtml(mission.giver)}.</small></span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>HOME</span></div>`;
+}
 
 /**
  * The result screen's row for the job a raid carried. Banked, it is the job as
@@ -421,8 +432,12 @@ export class ExtractionScene extends Phaser.Scene {
         // The stamp comes down on the job as the sound's thump does.
         this.overlay.root.querySelector('[data-job-stamp]')?.classList.add('is-struck');
         audioManager.play('contractBanked');
+        this.strikeMissionStamps();
       } else if (this.chimeAtLock) {
         audioManager.play('haulStowed');
+        this.strikeMissionStamps();
+      } else {
+        this.strikeMissionStamps();
       }
       this.chimeAtLock = false;
       // Focus only lands once the button can act on it, so the first keypress a
@@ -477,6 +492,13 @@ export class ExtractionScene extends Phaser.Scene {
       return;
     }
     this.leave();
+  }
+
+  /** Brings each mission's HOME stamp down, as the screen becomes answerable. */
+  private strikeMissionStamps(): void {
+    for (const stamp of this.overlay.root.querySelectorAll('[data-mission-stamp]')) {
+      stamp.classList.add('is-struck');
+    }
   }
 
   private contractToSound(): boolean {
@@ -740,7 +762,7 @@ export class ExtractionScene extends Phaser.Scene {
       hints: this.resultKeys(true),
       body: `<main class="px-body extraction-moment-layout"><section class="moment-stage${this.place ? ' is-in-place' : ''}" data-moment-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
         moment.headline,
-      )}</strong>${sticker}${moment.line ? `<span class="px-wrap moment-line">${escapeHtml(moment.line)}</span>` : ''}</div><div class="moment-scene">${this.haulMarkup(moment)}${this.teamMarkup(moment)}</div><div class="moment-stats">${money}${
+      )}</strong>${sticker}${moment.mission ? this.momentMissionMarkup(moment.mission) : ''}${moment.line ? `<span class="px-wrap moment-line">${escapeHtml(moment.line)}</span>` : ''}</div><div class="moment-scene">${this.haulMarkup(moment)}${this.teamMarkup(moment)}</div><div class="moment-stats">${money}${
         moment.stow ? this.trayMarkup(moment.stow) : ''
       }${clock}</div><div class="moment-way">${card ? this.nextCardMarkup(card) : ''}<div class="moment-actions">${
         footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''
@@ -748,6 +770,15 @@ export class ExtractionScene extends Phaser.Scene {
         currentTry() ? 'Back to the map maker' : 'Back to the Arena'
       }</button></div></div></div></section></main>`,
     });
+  }
+
+  /**
+   * A mission home, under the deed: its name on Oak's red ribbon, twice the
+   * size it is in a list, and the HOME stamp that comes down on it as the
+   * screen answers, as a banked job's DONE does.
+   */
+  private momentMissionMarkup(mission: ReportMission): string {
+    return `<span class="moment-mission">${missionRibbonMarkup(mission, 'full')}<span class="job-stamp moment-mission-stamp${this.locked ? '' : ' is-struck'}" data-mission-stamp>HOME</span></span>`;
   }
 
   /**
@@ -976,12 +1007,16 @@ export class ExtractionScene extends Phaser.Scene {
     // open - is news, not a warning: in the page's red on the wood it could
     // hardly be read (the veteran hunt, 2 Dec 2026).
     const contract = report.contract ? `<h3 class="px-subheading">Job</h3>${jobRow(report.contract, !this.locked)}` : '';
+    // A mission come home leads, over the job: it is the one thing on the
+    // screen somebody at base is waiting for.
+    const missions = (report.missionsHome ?? []).map((mission) => missionRow(mission, !this.locked)).join('');
+    const mission = missions ? `<h3 class="px-subheading">${report.missionsHome?.length === 1 ? 'Mission' : 'Missions'}</h3>${missions}` : '';
     return pixelWindow(
       report.contract?.complete
         ? // Under the job and the experience, what came home: the pane's own
           // heading is BROUGHT HOME already, and said again here it was twice in one pane.
-          `<div class="px-list px-scroll" data-reads>${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">Found</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
-        : `<div class="px-list px-scroll" data-reads>${rows || `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`}${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
+          `<div class="px-list px-scroll" data-reads>${mission}${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">Found</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
+        : `<div class="px-list px-scroll" data-reads>${mission}${rows || `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`}${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
       {
         className: 'extraction-ledger',
         heading: escapeHtml(report.ledgerHeading),

@@ -18,7 +18,17 @@ import {
   type WirelessMark,
   type WirelessPaint,
 } from './oakWirelessArt';
-import { WIRELESS_TEAM_WIDTH, WIRELESS_TOP_GAP, WIRELESS_WORDS_INSET, WIRELESS_WORDS_WIDTH, wirelessLaidOut, wirelessStepsLabel } from './oakWirelessWords';
+import { RIBBON_EDGE, RIBBON_NAME_INK, RIBBON_NAME_SHADOW, RIBBON_TAIL_REACH, paintMissionRibbon } from './missionRibbonArt';
+import {
+  WIRELESS_RIBBON_PAD,
+  WIRELESS_TEAM_WIDTH,
+  WIRELESS_TOP_GAP,
+  WIRELESS_WORDS_INSET,
+  WIRELESS_WORDS_WIDTH,
+  wirelessLaidOut,
+  wirelessStepsLabel,
+  wirelessTextWidth,
+} from './oakWirelessWords';
 import { prefersReducedMotion } from './reducedMotion';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 
@@ -42,6 +52,9 @@ const ALARM_INK = '#c01818';
 /** Where the window's top line and Oak's words start, from the picture's corner. */
 const TEXT_LEFT = WIRELESS_WINDOW.x + WIRELESS_WORDS_INSET;
 const TOP_LINE_Y = WIRELESS_WINDOW.y + 2;
+/** Oak's red ribbon round a mission's name: its top a pixel under the window's, its name's letters inside it. */
+const RIBBON_TOP = TOP_LINE_Y + 1;
+const RIBBON_HEIGHT = 15;
 /** Oak's words: the first row's capitals stand two pixels under the dotted rule, and the second row's tails clear the window's edge. */
 const WORDS_Y = WIRELESS_WINDOW.y + WIRELESS_RULE - 2;
 const TEAM_Y = WIRELESS_WINDOW.y + 15;
@@ -92,6 +105,8 @@ export class OakWireless extends Phaser.GameObjects.Container {
   private readonly onAsk: ((thing: WirelessThing) => void) | undefined;
   private readonly moving: Phaser.GameObjects.Graphics;
   private readonly nameText: Phaser.GameObjects.Text;
+  /** A mission's name's shadow on the ribbon: the same line a pixel down and right, in the ribbon's ink. */
+  private readonly nameShadow: Phaser.GameObjects.Text;
   private readonly stepsText: Phaser.GameObjects.Text;
   private readonly wordsText: Phaser.GameObjects.Text;
   private readonly picture: Phaser.GameObjects.Image;
@@ -135,6 +150,7 @@ export class OakWireless extends Phaser.GameObjects.Container {
     this.moving = scene.add.graphics();
     this.picture = scene.add.image(0, 0, iconTextureKey('poke-ball')).setOrigin(0, 0);
     this.nameText = scene.add.text(0, TOP_LINE_Y, '', { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: INK });
+    this.nameShadow = scene.add.text(0, TOP_LINE_Y + 1, '', { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: RIBBON_NAME_SHADOW }).setVisible(false);
     this.stepsText = scene.add
       .text(WIRELESS_WINDOW.x + WIRELESS_WINDOW.width - 5, TOP_LINE_Y + 2, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: SOFT_INK })
       .setOrigin(1, 0);
@@ -147,7 +163,7 @@ export class OakWireless extends Phaser.GameObjects.Container {
       padding: { bottom: 6 },
       wordWrap: { width: WIRELESS_WORDS_WIDTH },
     });
-    this.add([body, this.moving, this.picture, this.nameText, this.stepsText, this.wordsText]);
+    this.add([body, this.moving, this.picture, this.nameShadow, this.nameText, this.stepsText, this.wordsText]);
     for (let slot = 0; slot < WIRELESS_KEYS_SHOWN; slot += 1) {
       const key = scene.add.image(0, 0, iconTextureKey('poke-ball')).setOrigin(0, 0).setVisible(false);
       this.keyPictures.push(key);
@@ -324,12 +340,20 @@ export class OakWireless extends Phaser.GameObjects.Container {
     const thing = this.current();
     // The row scrolls only as far as it must to keep the key that is down on it.
     this.firstKey = Math.max(Math.min(this.firstKey, this.selected), this.selected - WIRELESS_KEYS_SHOWN + 1, 0);
+    // A mission's name is on Oak's red ribbon (`paint`), in cream with a shadow under it, and the
+    // ribbon heads the line in place of the picture and the pin: its picture is on its key below.
+    const onRibbon = thing.mission !== undefined;
     this.dress(this.picture, thing, TEXT_LEFT, TOP_LINE_Y);
+    this.picture.setVisible(this.picture.visible && !onRibbon);
     const afterPicture = thing.unmet ? TEXT_LEFT : TEXT_LEFT + ICON_SIZE + WIRELESS_TOP_GAP;
     const afterPin = thing.tone ? afterPicture + WIRELESS_PIN_SIZE + WIRELESS_TOP_GAP : afterPicture;
-    this.nameText.setText(thing.name).setX(afterPin).setColor(thing.hot ? ALARM_INK : INK);
+    this.nameText
+      .setText(thing.name)
+      .setX(onRibbon ? TEXT_LEFT + RIBBON_TAIL_REACH + RIBBON_EDGE + WIRELESS_RIBBON_PAD : afterPin)
+      .setColor(onRibbon ? RIBBON_NAME_INK : thing.hot ? ALARM_INK : INK);
+    this.nameShadow.setText(thing.name).setX(this.nameText.x + 1).setVisible(onRibbon);
     this.stepsText
-      .setText(wirelessStepsLabel(thing.name, thing.steps, { picture: !thing.unmet, pin: thing.tone !== undefined }))
+      .setText(wirelessStepsLabel(thing.name, thing.steps, { picture: !thing.unmet, pin: thing.tone !== undefined, ribbon: onRibbon }))
       .setColor(thing.hot ? ALARM_INK : SOFT_INK);
     const team = thing.team?.species ?? [];
     this.wordsText.setWordWrapWidth(team.length > 0 ? WIRELESS_WORDS_WIDTH - WIRELESS_TEAM_WIDTH : WIRELESS_WORDS_WIDTH).setText(wirelessLaidOut(thing.say, team.length > 0));
@@ -410,9 +434,14 @@ export class OakWireless extends Phaser.GameObjects.Container {
       mast: this.mast,
     });
     // The pin's own shape, beside the name it belongs to.
-    if (thing.tone) {
+    if (thing.tone && thing.mission === undefined) {
       const x = thing.unmet ? TEXT_LEFT : TEXT_LEFT + ICON_SIZE + WIRELESS_TOP_GAP;
       paintWirelessPin(paint, thing.tone, x, TOP_LINE_Y + 5);
+    }
+    // A mission's name on Oak's red ribbon, as it is on every screen it appears on.
+    if (thing.mission !== undefined) {
+      const left = this.nameText.x - WIRELESS_RIBBON_PAD - RIBBON_EDGE;
+      paintMissionRibbon(paint, left, RIBBON_TOP, wirelessTextWidth(thing.name) + 2 * (WIRELESS_RIBBON_PAD + RIBBON_EDGE), RIBBON_HEIGHT);
     }
     // And on the key of somebody not yet met, where their face will be.
     for (let slot = 0; slot < WIRELESS_KEYS_SHOWN; slot += 1) {

@@ -3,6 +3,7 @@ import type { ActiveRunSession } from '../run/RunSession';
 import type { GridPosition } from '../movement/gridMovement';
 import { compassBearing, compassWord } from '../world/bearing';
 import type { WorldMapId } from '../worldMap';
+import { missionTitle } from '../base/bankMissions';
 import { errandForItem, errandIt, errandThingSaid } from '../hub/errands';
 import { isDugExit, itemThatOpens } from '../world/extractionPoints';
 import { ITEMS } from '../items/items';
@@ -75,6 +76,8 @@ export interface WirelessThing {
   readonly team?: { readonly species: readonly string[]; readonly dark: boolean };
   /** A hunter close by: the set shows it in the clock's alarm red. */
   readonly hot?: boolean;
+  /** One of the harbour's missions, by its number: its name is on Oak's red ribbon. */
+  readonly mission?: number;
 }
 
 /** The stake as Oak names it, and where it lies. */
@@ -621,11 +624,13 @@ function favourThings(
     if (!errand || (context.favoursInHand !== undefined && !context.favoursInHand.includes(errand.id))) {
       return [];
     }
+    const mission = missionTitle(errand);
     const base = {
       id: `favour:${piece.itemId}`,
-      name: (ITEMS[piece.itemId]?.displayName ?? piece.itemId).toUpperCase(),
+      name: mission?.title ?? (ITEMS[piece.itemId]?.displayName ?? piece.itemId).toUpperCase(),
       icon: itemIconName(piece.itemId),
       tone: 'blue' as const,
+      ...(mission ? { mission: mission.number } : {}),
     };
     const it = errandIt(errand);
     if (found.some((stack) => stack.itemId === piece.itemId)) {

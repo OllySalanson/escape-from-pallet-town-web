@@ -9,11 +9,13 @@ import { getSpeciesById } from '../pokemon/species';
 import type { RestoredGame } from '../save/SaveManager';
 import { BRIEFING_ICONS, iconMarkup, itemIcon, itemIconName } from '../ui/icons';
 import { pixelMonIcon } from '../ui/monIcon';
+import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { pixelScreen } from '../ui/pixelUi';
 import { RIDE_NOUNS, rideOnMap } from '../world/exitVehicles';
 import { extractionPointsOn } from '../world/extractionPoints';
 import { placedAreaAt } from '../world/mapAreas';
 import { getWorldMap, type WorldMapDefinition, type WorldMapId } from '../worldMap';
+import { missionTitle, type MissionTitle } from './bankMissions';
 import { oakExplainsStakes, rumourNotices } from './labBoard';
 
 /**
@@ -46,6 +48,11 @@ export interface BoardSlip {
   /** A favour is on blue paper. */
   readonly kind: 'job' | 'favour';
   readonly name: string;
+  /**
+   * A favour that is one of the harbour's missions: its name is written on
+   * Oak's red ribbon and the slip is sealed in red wax rather than pinned.
+   */
+  readonly mission?: MissionTitle;
   /** The thing, as an icon file's name. */
   readonly icon: string;
   /** How many of it, where that is more than one: three signposts, two Potions. */
@@ -178,10 +185,12 @@ function favourPins(errand: Errand): readonly GridPosition[] {
 
 function favourSlip(errand: Errand, home: boolean, holds: (itemId: ItemId) => boolean): BoardSlip {
   const reward = errandRewardFor(errand, holds);
+  const mission = missionTitle(errand);
   return {
     id: `favour-${errand.id}`,
     kind: 'favour',
-    name: errandThing(errand).toUpperCase(),
+    name: mission?.title ?? errandThing(errand).toUpperCase(),
+    ...(mission ? { mission } : {}),
     icon: itemIconName(errand.itemId),
     mapId: errand.mapId,
     // Home, it is in the chest: there is nowhere out there to point at.
@@ -242,7 +251,8 @@ function slipLabel(slip: BoardSlip): string {
     .map((each) => (each.kind === 'pokemon' ? `a level ${each.level} ${each.name}` : `${each.quantity} ${each.name}`))
     .join(' and ');
   const hunter = slip.tougher === 0 ? '' : slip.tougher === 1 ? ' The hunter is tougher.' : ' The hunter is much tougher.';
-  return `${slip.name}${slip.kind === 'favour' ? ', a favour' : ''}. ${slip.say}${hunter}${pay ? ` Reward: ${pay}.` : ''}`;
+  const kind = slip.mission ? `, mission ${slip.mission.number}` : slip.kind === 'favour' ? ', a favour' : '';
+  return `${slip.name}${kind}. ${slip.say}${hunter}${pay ? ` Reward: ${pay}.` : ''}`;
 }
 
 function slipMarkup(slip: BoardSlip, first: boolean): string {
@@ -252,9 +262,12 @@ function slipMarkup(slip: BoardSlip, first: boolean): string {
   // FireRed's "!" over a trainer who has seen you. The board said it as a sentence.
   const tougher = slip.tougher > 0 ? `<span class="cork-tougher" aria-hidden="true">${'<i></i>'.repeat(slip.tougher)}</span>` : '';
   const map = slip.pins.length > 0 || slip.ride ? `<canvas class="cork-map" data-cork-map="${slip.id}" aria-hidden="true"></canvas>` : `<span class="cork-map is-home" aria-hidden="true">${iconMarkup(BRIEFING_ICONS.home, '')}</span>`;
-  return `<button class="cork-slip${slip.kind === 'favour' ? ' is-favour' : ''}" data-shows="${slip.id}" data-help="" aria-label="${escapeAttribute(slipLabel(slip))}"${
+  // A mission is sealed in Oak's red wax and named on his ribbon; anything else is pinned and named in ink.
+  const name = slip.mission ? `<strong class="cork-name is-ribbon">${missionRibbonMarkup(slip.mission, 'full')}</strong>` : `<strong class="cork-name">${slip.name}</strong>`;
+  const pin = slip.mission ? '<span class="cork-pin is-seal" aria-hidden="true"></span>' : '<span class="cork-pin" aria-hidden="true"></span>';
+  return `<button class="cork-slip${slip.kind === 'favour' ? ' is-favour' : ''}${slip.mission ? ' is-mission' : ''}" data-shows="${slip.id}" data-help="" aria-label="${escapeAttribute(slipLabel(slip))}"${
     first ? ' data-cursor-start' : ''
-  }><span class="cork-pin" aria-hidden="true"></span><strong class="cork-name">${slip.name}</strong><span class="cork-thing" aria-hidden="true">${iconMarkup(slip.icon, '')}${count}</span>${map}${tougher}${ride}<span class="cork-pay" aria-hidden="true"><small>REWARD</small><span class="cork-pay-things">${slip.pay.map(payMarkup).join('')}</span></span></button>`;
+  }>${pin}${name}<span class="cork-thing" aria-hidden="true">${iconMarkup(slip.icon, '')}${count}</span>${map}${tougher}${ride}<span class="cork-pay" aria-hidden="true"><small>REWARD</small><span class="cork-pay-things">${slip.pay.map(payMarkup).join('')}</span></span></button>`;
 }
 
 function scrapMarkup(line: string, index: number, first: boolean): string {

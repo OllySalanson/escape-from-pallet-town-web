@@ -8,6 +8,7 @@ import { Stash } from '../stash/Stash';
 import { anyoneFitToRaid } from '../hub/recovery';
 import type { ItemId } from '../items/items';
 import { ERRANDS } from '../hub/errands';
+import { missionTitle } from '../base/bankMissions';
 import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
 
 /**
@@ -1295,8 +1296,16 @@ describe('what became of an errand', () => {
     });
   };
 
-  it('sends a thing that came home to the person waiting on it', () => {
-    expect(report('ESCAPED').pressure[0]).toBe("BROCK'S CRATE is home - take it to Brock");
+  // Brock's crate is one of the harbour's missions: home, it is a row of its
+  // own on Oak's red ribbon rather than a line among the raid's pressures.
+  it('sends a mission that came home to the person waiting on it, as a row of its own', () => {
+    const home = report('ESCAPED');
+    expect(home.missionsHome).toEqual([{ number: missionTitle({ id: 'brocks-crate' })!.number, title: "BROCK'S CRATE", itemId: 'brocks-crate', giver: 'Brock' }]);
+    expect(home.pressure.some((line) => line.includes("BROCK'S CRATE"))).toBe(false);
+  });
+
+  it('has no mission row for a thing that went down with the pack', () => {
+    expect(report('WIPED').missionsHome).toBeUndefined();
   });
 
   it('owns up to a thing that went down with the pack', () => {
@@ -1316,8 +1325,12 @@ describe('what became of an errand', () => {
         favoursInHand,
       });
     };
-    expect(amberHome(['old-amber']).pressure).toContain('OLD AMBER is home - take it to Bill');
+    // In hand, it is Bill's mission come home: a row of its own, never a line.
+    const wanted = amberHome(['old-amber']);
+    expect(wanted.missionsHome?.map((mission) => mission.giver)).toEqual(['Bill']);
+    expect(wanted.pressure.some((line) => line.includes('OLD AMBER'))).toBe(false);
     const after = amberHome([]);
+    expect(after.missionsHome).toBeUndefined();
     expect(after.pressure.some((line) => line.includes('OLD AMBER'))).toBe(false);
     expect(after.headline).toBe('You brought a fossil home!');
   });
@@ -1352,9 +1365,8 @@ describe('what became of an errand', () => {
       durationMs: RAID_DURATION_MS,
       saved: true,
     });
-    expect(home.pressure.filter((line) => line.includes("BROCK'S CRATE"))).toEqual([
-      "BROCK'S CRATE is home - take it to Brock",
-    ]);
+    expect(home.pressure.filter((line) => line.includes("BROCK'S CRATE"))).toEqual([]);
+    expect(home.missionsHome?.map((mission) => mission.title)).toEqual(["BROCK'S CRATE"]);
   });
 
   // What the giver says next is the same whichever way it was lost, so it may
