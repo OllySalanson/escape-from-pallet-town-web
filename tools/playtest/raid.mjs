@@ -5,7 +5,7 @@
 // check that a raid plays the same at ten frames a second as at sixty.
 //
 //   node tools/playtest/raid.mjs http://localhost:5173/ [--testmode] [--stepped] [--pixels]
-//        [--window=logic|pixel|WxH] [--seed=N] [--shot=path.png] [--taps] [--avoid-watch] [--dry]
+//        [--window=logic|pixel|WxH | --phone=portrait|narrow|small|landscape] [--seed=N] [--shot=path.png] [--taps] [--avoid-watch] [--dry]
 //        [--insertion=id] [--beaten=bossId,..] [--opened=gateId,..] [--completed=contractId,..]
 //        [--hp=N] [--stash=itemId[:n],..] [--read=itemId,..] [--open=LABEL] [--arrange]
 //        [--work=LABEL] [--exit=LABEL] [--via=x:y,x:y] [--through=x:y:dir,..] [--grab=itemId,..] [--fight]
@@ -24,6 +24,7 @@
 // rest, and how the two endings nobody chooses are reached with them.
 import { writeFileSync } from 'node:fs';
 import { LOGIC_WINDOW, PIXEL_WINDOW, attachBrowser, launchBrowser, sleep } from './browser.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 import { GAME, deploy, deployOptions, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
@@ -95,9 +96,16 @@ const SEEDED = (n) => `(() => {
 // are laid out against the browser window now (`src/game/display/menuStage.ts`)
 // and the result screen at the end of a raid is one of them.
 const sized = /^(\d+)x(\d+)$/.exec(option('window') ?? '');
-const windowSize = sized
-  ? { width: Number(sized[1]), height: Number(sized[2]) }
-  : option('window') === 'pixel' ? PIXEL_WINDOW : LOGIC_WINDOW;
+// `--phone=portrait|narrow|small|landscape` plays the raid in a phone's shoes
+// (`phone.mjs`): still by keys, but every picture is taken in touch play, the
+// pad up, as a phone shows it.
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
+const windowSize = phone
+  ? { width: phone.width, height: phone.height }
+  : sized
+    ? { width: Number(sized[1]), height: Number(sized[2]) }
+    : option('window') === 'pixel' ? PIXEL_WINDOW : LOGIC_WINDOW;
 // `--attach=PORT` drives a browser already running on that CDP port - one a
 // machine's memory watchdog can see - rather than launching one of its own.
 const attach = option('attach');
@@ -123,6 +131,16 @@ const note = (line) => {
 try {
   const started = Date.now();
   const page = await browser.openPage('about:blank');
+  if (phone) {
+    await emulateDevice(page, phone);
+    // A key press takes a phone out of touch play; a touch before each picture puts it back.
+    const screenshot = page.screenshot.bind(page);
+    page.screenshot = async (...args) => {
+      await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+      await sleep(150);
+      return screenshot(...args);
+    };
+  }
   if (hour !== undefined) {
     if (!(hour in ZONE_HOUR)) throw new Error('--clock is night, dusk or day');
     const timezoneId = zoneFor(ZONE_HOUR[hour]);
@@ -1196,7 +1214,15 @@ try {
     note(`partner: ${await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const p = b.partner; const stash = b.savedGame.stash;
       return JSON.stringify({ partnerId: stash.partnerId(), vault: stash.listPokemon().map((s) => s.id + ':' + s.pokemon.base.id + ':' + s.pokemon.level),
         follower: p && p.place.out && p.sprite.visible ? { id: stash.partner()?.id ?? null, species: p.pokemon?.base.id, tile: p.place.tile, facing: p.place.facing } : null }); })()`)}`);
-    await walkIntoBase(page, 'oaks-lab', { press, until, wait });
+    // A save with few missions home (`--missions=N`) can have Oak's Lab still
+    // under the portal's cloud, where nothing walks to its door: that is the
+    // save, not a fault, so it is said and the walk is skipped.
+    try {
+      await walkIntoBase(page, 'oaks-lab', { press, until, wait });
+    } catch (error) {
+      if (option('missions') === undefined || !String(error?.message).includes('nothing walks to the oaks-lab')) throw error;
+      note(`Oak's Lab is under the cloud with ${option('missions')} missions home: not walked into`);
+    }
     await wait(400);
     // What the raid left in the record at base: the count, and the ground it
     // walked. `--progress=path.json` writes it out, which is how a screenshot
