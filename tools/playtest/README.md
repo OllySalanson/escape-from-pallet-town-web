@@ -1115,6 +1115,7 @@ changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.
 `minigameTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens POKéMON JUMP on a phone from a new save, reads the plate and the touch pad's keys, taps WHO PLAYS and fails unless the list of who jumps opens; `--before` only reads (`docs/screens/minigame-who-plays-touch/`).
 `harbourNoticeTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` puts the harbour board's LOOK notice in the dialogue box on a phone and photographs it, with `--before` for its old "Hold L" (`docs/screens/harbour-notice-touch/`).
+`libraryBookTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens THE GREAT LIBRARY's golden book on a phone and fails a pad still offering the harbour's keys under it, or a hint asking a phone to click (`docs/screens/library-book-touch/`).
 `phonePause.mjs <plain build url> <dir>` hides a raid's page as a phone does going
 to another app, photographs the pause plate and taps OK to play on; it needs a
 build that is not in test mode, which never pauses.
