@@ -367,7 +367,7 @@ import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
 import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
-import { SpeechBubble, bubbleSeat } from '../base/speechBubble';
+import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
 import { nearestOpenExit, walkingStepsFrom } from '../world/nearestExit';
@@ -3640,6 +3640,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       callers,
       random: Math.random,
     });
+    this.seatVillageBubble();
+  }
+
+  /**
+   * The call being said, in its bubble over the speaker - seated again when
+   * the view moves without the world stepping: a side panel leans the paused
+   * world aside, and a bubble seated before it went was carried to the edge
+   * of the screen and cut by it.
+   */
+  private seatVillageBubble(): void {
     const saying = this.villageCall.saying;
     const sprite = saying && this.npcSprites.get(saying.id);
     if (!saying || !sprite) {
@@ -3655,7 +3665,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // the one being called to - and of every sign: the Heron Man stands under
     // the notice at the end of the boards, and his "Hush" was seated over the
     // very post a player has walked there to read (playtest, 14 Nov 2026).
-    const clearOf = this.callKeepsClear();
+    // And on the screen: a townsperson near its edge had their bubble centred
+    // over them and cut by it, "Wait for me!" with no left side (visual hunt,
+    // 5 Dec 2026). The screen's sides are walls it slides along clear of.
+    const view = this.cameras?.main?.worldView;
+    const clearOf = [...this.callKeepsClear(), ...(view ? offScreenSides(view) : [])];
     // A world handed in without its constructor (a test's) has no captions seated.
     const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...(this.seatedCaptions ?? [])]);
     // And clear of the names on the screen, which are what LOOK is held to
@@ -3664,7 +3678,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // the speaker's; one lifted over a name to clear it hangs off nobody, so
     // that line goes unsaid and the next caller has their turn.
     const free = bubbleSeat(bounds.centerX, tip, this.villageBubble.width, this.villageBubble.height, null, clearOf);
-    if (placed.y + placed.height - 1 < free.tipY) {
+    // A bubble that would not fit on the screen beside its speaker - one at the
+    // very edge, or lifted off its top - is a line half said: it goes unsaid.
+    const offScreen = view !== undefined && !wholeOnScreen(placed, view);
+    if (offScreen || placed.y + placed.height - 1 < free.tipY) {
       this.villageBubble.destroy();
       this.villageBubble = null;
       this.villageCall = { ...this.villageCall, saying: null, untilNextMs: CALL_EVERY_MS / 2 };
@@ -9058,6 +9075,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.panelCaptionsDue) {
       this.panelCaptionsDue = false;
       this.containWorldLabels();
+      this.seatVillageBubble();
     }
     this.panelCaptionsDue = this.panelLean.settle(deltaMs);
   }
