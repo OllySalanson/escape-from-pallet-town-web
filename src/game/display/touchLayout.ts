@@ -175,7 +175,7 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
   const byWidth = (right - left) / designed;
   // The game is fitted in the height the pad leaves at its designed size (or
   // as big as the phone's width allows it), and grows down into all of it:
-  // an upright screen may be 25 tiles tall (`MAX_UPRIGHT_STAGE_HEIGHT`). Only
+  // an upright screen may be 30 tiles tall (`MAX_UPRIGHT_STAGE_HEIGHT`). Only
   // where that room cannot hold the smallest game screen is it fitted over the
   // smallest pad instead, and the pad is drawn smaller to make way. Then the
   // pad takes everything under the game.

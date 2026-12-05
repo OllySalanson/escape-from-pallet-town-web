@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodePng } from '../testing/pngPixels';
-import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH } from '../display/stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
+import { battleCompositionOffset } from './battlePresentation';
 import {
   DOUBLE_PLAYER_PLATFORM,
   FOE_PLATFORM,
@@ -163,6 +164,8 @@ describe('the backdrop carried to the edges of the screen (the box in a box, 25 
     expect((BACKDROP_SIDE * BASE_STAGE_WIDTH) / source.width).toBeGreaterThanOrEqual((MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2);
     // The field is drawn 180 tall from the art's 143 rows.
     expect((BACKDROP_SKY * 180) / source.height).toBeGreaterThanOrEqual((MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2);
+    // An upright phone stands the battle on its foot, so all its extra height is sky.
+    expect((BACKDROP_SKY * 180) / source.height).toBeGreaterThanOrEqual(battleCompositionOffset({ width: MAX_STAGE_WIDTH, height: MAX_UPRIGHT_STAGE_HEIGHT }).y);
   });
 
   for (const [name, art] of [

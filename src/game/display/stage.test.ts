@@ -128,11 +128,11 @@ describe('fitting the game screen to a window', () => {
     expect(computeStage(330, 700, 2.625).zoom).toBe(1);
   });
 
-  it('spends an upright phone\'s height on world, up to 25 tiles down as across', () => {
+  it('spends an upright phone\'s height on world, up to 30 tiles down', () => {
     // The room a 412x915 phone leaves the game over its pad (`touchLayout.ts`).
     const upright = computeStage(412, 610, 2.625);
     expect(upright).toEqual({ width: 360, height: MAX_UPRIGHT_STAGE_HEIGHT, zoom: 3 / 2.625 });
-    expect(MAX_UPRIGHT_STAGE_HEIGHT).toBe(MAX_STAGE_WIDTH);
+    expect(MAX_UPRIGHT_STAGE_HEIGHT).toBe(30 * 16);
     // A tall desktop window grows down too, and never past the same bound.
     expect(computeStage(700, 1000).height).toBe(MAX_UPRIGHT_STAGE_HEIGHT);
     expect(computeStage(700, 600).height).toBe(MAX_STAGE_HEIGHT);

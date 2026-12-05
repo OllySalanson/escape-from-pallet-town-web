@@ -19,7 +19,7 @@
  * screen would eventually show a whole map at once and the hunter - which
  * arrives `HUNTER_SPAWN_DISTANCE` tiles away - would stop being a thing you
  * discover. 25 columns keeps the camera scrolling on every authored map, and
- * an upright screen - a phone held upright - takes the same 25 tiles down
+ * an upright screen - a phone held upright - takes up to 30 tiles down
  * (`MAX_UPRIGHT_STAGE_HEIGHT`).
  */
 export const BASE_STAGE_WIDTH = 320;
@@ -28,13 +28,15 @@ export const MAX_STAGE_WIDTH = 400;
 export const MAX_STAGE_HEIGHT = 256;
 /**
  * How tall the screen may grow in a room taller than it is wide - a phone held
- * upright. The bound is the one `MAX_STAGE_WIDTH` sets across, turned on its
- * side: 25 tiles along the long side, whichever way the screen is held. Held
- * to 256 there, the game was a strip across the top of an upright phone with a
- * band of nothing under it the height of the game itself (first-hour critic,
- * 3 Dec 2026, finding 2).
+ * upright: 30 tiles. Held to 256 there, the game was a strip across the top of
+ * an upright phone with a band of nothing under it the height of the game
+ * itself (first-hour critic, 3 Dec 2026, finding 2). Held to 400 - the 25
+ * tiles `MAX_STAGE_WIDTH` sets across - a 412x915 phone still had 90 pixels of
+ * nothing between the game and its keys (5 Dec 2026). 30 tiles is the room
+ * the common tall phones leave over their pad, and the hunter, five tiles off
+ * when it arrives, is still met inside the screen rather than seen coming.
  */
-export const MAX_UPRIGHT_STAGE_HEIGHT = MAX_STAGE_WIDTH;
+export const MAX_UPRIGHT_STAGE_HEIGHT = 480;
 
 
 /**

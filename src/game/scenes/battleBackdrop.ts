@@ -194,12 +194,12 @@ export const BACKDROP_SIDE = 40;
 
 /**
  * How many rows of sky are carried on above the art. A phone held upright is
- * up to 400 tall (`MAX_UPRIGHT_STAGE_HEIGHT`) and the battle stands on its
- * foot there (`battleCompositionOffset`), so up to 152 screen pixels of sky,
- * which is 121 of the art's (it is drawn at 180 / 143). A few more so no
+ * up to 480 tall (`MAX_UPRIGHT_STAGE_HEIGHT`) and the battle stands on its
+ * foot there (`battleCompositionOffset`), so up to 232 screen pixels of sky,
+ * which is 185 of the art's (it is drawn at 180 / 143). A few more so no
  * screen ever sees where the carried sky stops.
  */
-export const BACKDROP_SKY = 128;
+export const BACKDROP_SKY = 192;
 
 /**
  * The backdrop carried on to the edges of the screen, so a battle fills the
