@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { baseGame } from '../base/baseGames.testkit';
+import { PIDGEY, Pokemon } from '../pokemon';
 import { centerOffer, healedLine, joyRailLine, joyTurnsHurtAway, nobodyCanRaid, PLAIN_HEAL_QUESTION, recoveryTermsFor } from './centerCounter';
 import { formatRecoveryClock, healDayOf, MAX_PENDING_RECOVERY_MS, quoteRecovery } from './recovery';
 
 /**
- * A save that has had today's free heal, and whose first Pokémon came home
- * fainted: bringing it round is the one thing she charges for.
+ * A save that has had today's free heal, and whose PIDGEY came home fainted:
+ * bringing it round is the one thing she charges for. The partner is fit.
  */
 function hurtGame() {
   const game = { ...baseGame(), freeHealDay: healDayOf(new Date()) };
-  const [stored] = game.stash.listPokemon();
+  const stored = game.stash.listPokemon().find((entry) => entry.id !== game.stash.partnerId());
+  if (!stored) throw new Error('the test save has no Pokémon beside the partner');
   stored.pokemon.takeDamage(stored.pokemon.maxHp);
   return { game, stored };
 }
@@ -57,6 +59,28 @@ describe('Nurse Joy at her counter', () => {
     // Asking spends nothing.
     expect(stored.pokemon.currentHp).toBe(0);
     expect(game.pendingRecoveryMs).toBe(0);
+  });
+
+  it('opens on YES when the partner is down, the one Oak walks you to her for', () => {
+    // Answered on OK three times, a newcomer's CHARMANDER stayed fainted and
+    // the next raid went over with a lone PIDGEY (newcomer bug hunt, 5 Dec 2026).
+    const { game } = hurtGame();
+    game.stash.addPokemon(new Pokemon(PIDGEY, 4), 'pidgey-fit');
+    const partner = game.stash.partner();
+    partner?.pokemon.takeDamage(partner.pokemon.currentHp);
+    const offer = centerOffer(game);
+    expect(nobodyCanRaid(game)).toBe(false);
+    expect(offer.question).toContain('It takes');
+    expect(offer.spendsForGood).toBe(false);
+  });
+
+  it('opens on YES for a partner only hurt, not fainted, as for anybody else', () => {
+    const game = { ...baseGame(), freeHealDay: healDayOf(new Date()) };
+    const partner = game.stash.partner();
+    partner?.pokemon.takeDamage(1);
+    const offer = centerOffer(game);
+    // A scratch is healed for nothing, so there is nothing to keep OK from.
+    expect(offer.spendsForGood).toBe(false);
   });
 
   it('holds a treatment back while the debt is already at the cap, and says so to YES', () => {
