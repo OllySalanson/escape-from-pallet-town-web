@@ -170,6 +170,7 @@ const NOT_READ_AS_TEXT: Readonly<Record<string, string>> = {
   'escape-from-pallet-town.review.after': "compared with 'stats' (`takeSignInDestination`)",
   'escape-from-pallet-town.maker.session': "supabase-js's own sign-in record, read only by supabase-js",
   'escape-from-pallet-town.review.session': "supabase-js's own sign-in record, read only by supabase-js, in the tab's session storage",
+  'escape-from-pallet-town.reset.guided-missions': 'a time written once, only asked whether it is there (`betaReset.ts`)',
   'escape-from-pallet-town.harbour.house.v3': 'a fingerprint of the last house written, only compared with the next (`harbour.ts`)',
   'escape-from-pallet-town.raid-pulse': "a raid id and a tab id compared with this page's own, never shown (`raidInFlight.ts`)",
   'escape-from-pallet-town.bout-pulse': "a bout id and a tab id compared with this page's own, never shown (`raidInFlight.ts`)",
