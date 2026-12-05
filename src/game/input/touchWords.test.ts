@@ -151,7 +151,11 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     );
   });
 
-  it('is held to by every line in the game: none says "press" and a letter', () => {
+  it('names LOOK for the harbour board\'s "hold" notice, which the tray\'s LOOK holds', () => {
+    expect(touchWording('Hold LOOK (L) to read the name of everything in view.')).toBe('Hold LOOK to read the name of everything in view.');
+  });
+
+  it('is held to by every line in the game: none says "press" or "hold" and a letter', () => {
     const sources = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const path = join(dir, entry.name);
@@ -164,7 +168,7 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     const pressed = sources(game).flatMap((file) =>
       readFileSync(file, 'utf8')
         .split('\n')
-        .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\b[Pp]ress [A-Z](?![A-Za-z])/.test(line))
+        .filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line) && /\b(?:[Pp]ress|[Hh]old) [A-Z](?![A-Za-z])/.test(line))
         .map((line) => `${file.slice(game.length + 1)}: ${line.trim()}`),
     );
     expect(pressed).toEqual([]);
