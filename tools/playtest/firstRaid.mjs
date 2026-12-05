@@ -2,7 +2,12 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768] [--shots] [--catch [--ko] [--try-the-ride]]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--home] [--full-pack]]
+//
+// --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
+// taken in touch play, as the phone shows it, with the touch pad up. --home goes
+// on from the result into the harbour: Oak's tour after the first mission, every
+// line read and pictured, until the player is their own again.
 //
 // With --catch it plays on through the first raid as a newcomer follows the chip:
 // walks up to the Pidgey Oak names, fights it under half HP and throws a ball (or,
@@ -19,13 +24,21 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url = 'http://localhost:5173/', out = 'first-raid-shots'] = args.filter((arg) => !arg.startsWith('--'));
 mkdirSync(out, { recursive: true });
-const [windowWidth, windowHeight] = (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
+// --dpr=1 draws the same CSS layout at a seventh of the pixels, for a loaded machine.
+const phone = option('phone') && DEVICES[option('phone')] ? { ...DEVICES[option('phone')], ...(option('dpr') ? { deviceScaleFactor: Number(option('dpr')) } : {}) } : undefined;
+if (option('phone') && !phone) {
+  throw new Error(`unknown phone ${option('phone')}`);
+}
+const [windowWidth, windowHeight] = phone ? [phone.width, phone.height] : (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
 const window = { width: windowWidth, height: windowHeight };
+const goHome = args.includes('--home');
+const fullPack = args.includes('--full-pack');
 const shots = args.includes('--shots');
 const playCatch = args.includes('--catch');
 const knockOut = args.includes('--ko');
@@ -40,6 +53,9 @@ const browser = option('port') ? attachBrowser(Number(option('port')), { window 
 let failed = false;
 try {
   const page = await browser.openPage('about:blank');
+  if (phone) {
+    await emulateDevice(page, phone);
+  }
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'), { what: 'the title', timeoutMs: 120000 });
   await page.evaluate(`localStorage.clear()`);
@@ -65,6 +81,11 @@ try {
   };
   const shot = async (name) => {
     if (shots) {
+      // A key press takes a phone out of touch play; a touch puts it back, as the phone would show it.
+      if (phone) {
+        await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+        await frames(2);
+      }
       shotNumber += 1;
       await page.screenshot(`${out}/${String(shotNumber).padStart(2, '0')}-${name}.png`);
     }
@@ -393,6 +414,13 @@ try {
       await wait(400);
     };
     /** Whatever the raid is saying, read through. */
+    // A picture of what the raid says waits for the whole line, or it shows a box still typing its first letter.
+    const lineShot = async (name) => {
+      for (let guard = 0; shots && guard < 80 && (await inWorld(`b.dialogBox?.visible === true && !b.dialogBox.isCurrentMessageComplete`)); guard += 1) {
+        await wait(50);
+      }
+      await shot(name);
+    };
     const readOn = async () => {
       for (let guard = 0; guard < 60 && (await inWorld(`b.sys.isActive() && b.dialogBox?.visible === true`)); guard += 1) {
         say(`the raid says: ${String(await inWorld(`b.dialogBox?.textObject?.text ?? ''`)).replaceAll('\n', ' ')}`);
@@ -437,7 +465,8 @@ try {
     let triedTheRide = false;
     stage('The catch');
     await shot('after-the-catch');
-    for (let attempt = 0; attempt < 12 && !(await active('extraction')); attempt += 1) {
+    // A walk is cut short by whatever the raid says on the way - a find, a pack too full - so it is tried again.
+    for (let attempt = 0; attempt < 40 && !(await active('extraction')); attempt += 1) {
       if (await active('battle')) {
         await fight(false);
       }
@@ -468,8 +497,12 @@ try {
         continue;
       }
       if (thing) {
+        // --full-pack: the pack filled with Potions before the walk to the thing, as a newcomer who took everything fills it.
+        if (fullPack) {
+          say(`filled the pack: ${await inWorld(`(() => { let n = 0; while (b.bag.add('potion', 1)) n += 1; return n; })()`)} Potions`);
+        }
         await walk(`[${JSON.stringify(thing)}]`, `the mission's thing at ${thing.x},${thing.y}`, inWorld).catch((error) => say(String(error.message)));
-        await shot('the-mission-said');
+        await lineShot('the-mission-said');
         await readOn();
         await shot('compass-home');
         stage('The mission');
@@ -490,6 +523,10 @@ try {
       await wait(100);
     }
     await wait(1500);
+    if (!(await active('extraction'))) {
+      await shot('never-out');
+      throw new Error('the raid never ended');
+    }
     stage('Out');
     const resultWords = async () =>
       (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
@@ -500,6 +537,55 @@ try {
     await wait(800);
     await shot('the-report');
     say(`the report: ${await resultWords()}`);
+    if (goHome) {
+      // Home: the result is left as a newcomer leaves it, and whatever the harbour says is read and pictured.
+      await tap('Space');
+      for (let guard = 0; guard < 120 && !(await active('base')); guard += 1) {
+        if (await page.evaluate(`Boolean(document.querySelector('[data-continue]'))`)) {
+          await tap('Enter');
+        }
+        await wait(300);
+      }
+      stageStart = { clockMs, presses };
+      let lastLine = '';
+      let quiet = 0;
+      let outside = false;
+      let stamped = false;
+      let heard = false;
+      // The pit plays the raid back first, with nothing said: quiet counts only once the tour has begun.
+      for (let guard = 0; guard < 3000 && !(quiet >= 80 && (heard || outside)); guard += 1) {
+        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion) } : null`).catch(() => null);
+        if (!at) {
+          await wait(100);
+          continue;
+        }
+        quiet = at.line || at.escort || at.stamp ? 0 : quiet + 1;
+        if (!outside && at.room === null) {
+          outside = true;
+          stage('Home to the harbour');
+          await wait(600);
+          await shot('home-outside');
+        }
+        if (at.stamp && !stamped) {
+          stamped = true;
+          await wait(400);
+          await shot('home-the-ribbon');
+        }
+        if (at.line && at.line !== lastLine) {
+          await wait(1500);
+          lastLine = (await base(`b.dialogBox?.textObject?.text ?? ''`)).replace(/\s*\n\s*/g, ' ') || at.line;
+          heard = true;
+          say(`home says: ${lastLine}`);
+          await shot('home-said');
+          await tap('Space');
+          continue;
+        }
+        await wait(100);
+      }
+      stage('Oak\'s tour');
+      await wait(1000);
+      await shot('home-their-own-again');
+    }
   }
   const total = { seconds: Number((clockMs / 1000).toFixed(1)), presses };
   console.log('\nBarriers, in order:');

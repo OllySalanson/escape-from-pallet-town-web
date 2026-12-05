@@ -9,6 +9,7 @@ vi.mock('phaser', () => ({
 }));
 
 import type { WorldLoot } from '../world/loot';
+import { Bag } from '../items/Bag';
 import { WorldScene } from './WorldScene';
 
 const AT = { x: 237, y: 224 };
@@ -99,5 +100,68 @@ describe('a piece on the tile the player stands on', () => {
 
     expect(collected.has(BAG.id)).toBe(false);
     expect(said).toEqual(['Morning.']);
+  });
+});
+
+describe('a piece the pack has no room for', () => {
+  /** A scene whose pack takes nothing, asked about a radio valve on the ground. */
+  function aFullPack() {
+    const valve = { id: 'loot-valve', itemId: 'radio-valve', quantity: 1, position: AT } as WorldLoot;
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      collectedLootIds: new Set<string>(),
+      refusedLootIds: new Set<string>(),
+      isLootAvailable: () => true,
+      collectRunItem: () => false,
+      bag: { count: () => 0 },
+    });
+    const collect = (stepped: boolean): string | null =>
+      (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): string | null }).collectLootHere(valve, stepped);
+    return { collect };
+  }
+
+  it('says so the first time it is walked onto, and not again on the way past', () => {
+    // First-hour playtest, 5 Dec 2026: walking home full, a newcomer was
+    // stopped by a box on every piece they crossed, one RADIO VALVE twice.
+    const { collect } = aFullPack();
+    expect(collect(true)).toMatch(/^No room for RADIO VALVE/);
+    expect(collect(true)).toBeNull();
+  });
+
+  it('still answers SPACE, every time', () => {
+    const { collect } = aFullPack();
+    expect(collect(true)).not.toBeNull();
+    expect(collect(false)).toMatch(/^No room for RADIO VALVE/);
+    expect(collect(false)).toMatch(/^No room for RADIO VALVE/);
+  });
+});
+
+describe('somebody’s lost thing, and a full pack', () => {
+  it('is never refused: the pack puts down what must go, and says what', () => {
+    // First-hour playtest on a phone, 5 Dec 2026: a newcomer took everything on
+    // the way, and Nurse Joy's MEDICINE BAG said "No room" with the ride waiting on it.
+    const bag = new Bag();
+    bag.add('lamp-oil', 1);
+    while (bag.add('potion', 1)) {
+      // fill the rest
+    }
+    const putDown: { itemId: string; quantity: number }[] = [];
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      collectedLootIds: new Set<string>(),
+      refusedLootIds: new Set<string>(),
+      isLootAvailable: () => true,
+      bag,
+      packReseated: false,
+      runSession: { manager: { registerFoundItem: () => undefined } },
+      putDownHere: (itemId: string, quantity: number) => putDown.push({ itemId, quantity }),
+      errandThingFound: () => 'Found Medicine bag!',
+      cameras: { main: { flash: () => undefined } },
+      takeLootMarksOff: () => undefined,
+    });
+    const said = (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): string | null }).collectLootHere(BAG, true);
+    expect(putDown).toEqual([{ itemId: 'lamp-oil', quantity: 1 }]);
+    expect(bag.count('medicine-bag')).toBe(1);
+    expect(said).toMatch(/^You put down the LAMP OIL to make room for the MEDICINE BAG\. It's on the ground here\. /);
   });
 });
