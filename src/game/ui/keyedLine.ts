@@ -103,7 +103,11 @@ export function addKeyedLine(
       part.cap.fillStyle(style.capFill, 1);
       part.cap.fillRect(left + part.at, capTop, Math.ceil(part.object.width) + CAP_PAD * 2, capHeight);
       container.add(part.cap);
-      part.object.setPosition(left + part.at + CAP_PAD, capTop + 1);
+      // Its letters in the cap's middle: a line with no outline is no taller
+      // than a cap's letters, so the cap is clamped to the line and a pixel's
+      // drop stood its letters a pixel below the words beside it (the visual
+      // hunt, 5 Dec 2026, on THE COIN TELESCOPE's bar).
+      part.object.setPosition(left + part.at + CAP_PAD, capTop + Math.round((capHeight - Math.ceil(part.object.height)) / 2));
     } else {
       part.object.setPosition(left + part.at, top);
     }
