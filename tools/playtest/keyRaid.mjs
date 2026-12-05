@@ -4,7 +4,7 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape]
 //
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
@@ -15,6 +15,7 @@
 // on one or two pieces of furniture; and the raid ends home with the key.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 import { GAME, deploy, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
@@ -26,7 +27,11 @@ const REACTION_MS = 250;
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const KEEPSAKES = ['BALL CUSHION', 'PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
 
-const browser = option('port') ? attachBrowser(Number(option('port')), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+// --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
+const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WINDOW;
+const browser = option('port') ? attachBrowser(Number(option('port')), { window: viewport }) : await launchBrowser({ window: viewport });
 const failures = [];
 const check = (ok, what) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`);
@@ -34,6 +39,7 @@ const check = (ok, what) => {
 };
 try {
   const page = await browser.openPage('about:blank');
+  if (phone) await emulateDevice(page, phone);
   let clockMs = 0;
   let shotNumber = 0;
   const log = [];
@@ -47,6 +53,11 @@ try {
     console.log(`${(clockMs / 1000).toFixed(1).padStart(6)}s  ${what}`);
   };
   const shot = async (name) => {
+    // A key press takes a phone out of touch play; a touch puts it back, as the phone would show it.
+    if (phone) {
+      await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+      await frames(2);
+    }
     shotNumber += 1;
     await page.screenshot(`${out}/${String(shotNumber).padStart(2, '0')}-${name}.png`);
   };

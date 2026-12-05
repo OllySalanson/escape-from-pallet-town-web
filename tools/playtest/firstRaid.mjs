@@ -2,7 +2,7 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--home] [--full-pack]]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--home] [--full-pack]]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --home goes
