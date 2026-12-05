@@ -6740,6 +6740,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   grid-template-rows: minmax(0, 1fr);
   align-content: stretch;
   height: 100%;
+  /* The room is the whole screen: the body's margin round a card showed the
+     dimmed harbour as slivers round the wall, half a place name under the
+     title bar (visual hunt, 5 Dec 2026). */
+  padding: 0;
 }
 .pixel-ui .px-window.prize-room-window {
   --wood: #8a5a34;
