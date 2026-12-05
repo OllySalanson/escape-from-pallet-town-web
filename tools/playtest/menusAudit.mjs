@@ -221,9 +221,10 @@ const SCREENS = {
   'oaks-board': open('lookAtTheBoard()'),
   phrases: open('openPhrases()'),
   feedback: key('KeyF'),
-  // The controls bar's two: SETTINGS and HELP.
-  settings: async (page) => { await page.evaluate(`document.querySelector('.cb-settings').click()`); },
-  help: async (page) => { await page.evaluate(`document.querySelector('.cb-help').click()`); },
+  // SETTINGS and HELP: the controls bar's tiles, or the frame's own buttons
+  // where the bar has no room (1280x720, 1366x768; `display/stageFrame.ts`).
+  settings: async (page) => { await page.evaluate(`document.querySelector('.controls-bar:not([hidden]) .cb-settings, .stage-frame-settings:not([hidden])').click()`); },
+  help: async (page) => { await page.evaluate(`document.querySelector('.controls-bar:not([hidden]) .cb-help, .stage-frame-help:not([hidden])').click()`); },
   'console-games': open('openGames()'),
   'dojo-counter': open('openDojoCounter()'),
   'game-corner': open("openGameCorner('jump')"),
