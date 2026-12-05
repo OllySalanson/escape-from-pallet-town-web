@@ -37,7 +37,7 @@ import {
   type ReadyBeat,
 } from '../minigames/readyBeat';
 import { payLadder, wonLine, wonThings } from '../minigames/payLadder';
-import { drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
+import { countBelowPlate, drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
 import type { TouchShortcut } from '../input/touchShortcuts';
 
 export interface GameCornerSceneData {
@@ -427,7 +427,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
     if (this.phase.kind !== 'ready' || !this.jump) return;
     this.plate?.destroy();
     this.plate = undefined;
-    this.bigText?.setText('');
+    this.bigText?.setText('').setY(Math.round(this.scale.height * 0.55));
     audioManager.play('confirm');
     recordAction(`Played POKéMON JUMP with ${this.lineup().map((player) => player.species).join(', ')}`);
     this.phase = { kind: 'playing' };
@@ -477,6 +477,9 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
       const ticked = tickReady(this.beat, delta);
       this.beat = ticked.beat;
       this.bigText?.setText(String(Math.max(1, Math.ceil(this.beat.leftMs / (READY_MS / 3)))));
+      if (this.plate && this.bigText) {
+        this.bigText.setY(countBelowPlate(Math.round(this.scale.height * 0.55), this.plate.bottom, this.bigText.height));
+      }
       this.plate?.tick(this.beat.leftMs / READY_MS, this.time.now);
       this.drawStage();
       if (ticked.go) this.play();
