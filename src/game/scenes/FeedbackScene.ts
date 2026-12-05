@@ -212,6 +212,8 @@ export class FeedbackScene extends Phaser.Scene {
     if (hadFocus) {
       this.overlay.root.querySelector<HTMLElement>(focus)?.focus();
     }
+    // The row's height changes with what it says, and the list under it is measured from what is left.
+    this.overlay.layout();
   }
 
   /** TALK: start the tape, or stop it. Pressing once records until the next press. */
@@ -340,6 +342,7 @@ export class FeedbackScene extends Phaser.Scene {
     if (hadFocus) {
       this.overlay.root.querySelector<HTMLElement>(selector)?.focus();
     }
+    this.overlay.layout();
   }
 
   private wireCommit(): void {
@@ -568,6 +571,11 @@ export class FeedbackScene extends Phaser.Scene {
         if (hadFocus) {
           this.overlay.root.querySelector<HTMLElement>('[data-picture]')?.focus();
         }
+        // The picture arrives after the panel is drawn, and its row is taller
+        // than "None this time": measured before it, SENT WITH IT was marked
+        // as fitting and clipped its last row through its second line with no
+        // MORE strip (1920x1080, the visual hunt, 5 Dec 2026).
+        this.overlay.layout();
       }
     }
   }
