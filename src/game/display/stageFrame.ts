@@ -37,12 +37,21 @@ export const STUD = 5;
 export const BELT_BUTTON = 14;
 /** The narrowest side margin, in game pixels, that is given the belt. */
 export const BELT_MIN_SIDE = 24;
-/** The FULL SCREEN button, in game pixels, when it stands in the frame. */
+/** A button the frame holds (FULL SCREEN, SETTINGS, HELP), in game pixels. */
 export const FRAME_BUTTON_MAX = 14;
-/** The smallest it is ever drawn, in game pixels: any smaller is a target nobody hits. */
+/** The smallest one is ever drawn, in game pixels: any smaller is a target nobody hits. */
 export const FRAME_BUTTON_MIN = 7;
-/** The smallest it is ever drawn, in CSS pixels. */
-export const FRAME_BUTTON_MIN_CSS = 32;
+/**
+ * The smallest one is ever drawn, in CSS pixels: the web's own floor for a
+ * target (WCAG 2.5.8), and what a 1280x720 window's margin holds at 3x. It is
+ * only ever pointed at with a mouse - the touch pad has buttons of its own.
+ */
+export const FRAME_BUTTON_MIN_CSS = 24;
+/** The FEEDBACK tab's half height on the right edge, in CSS pixels (`.feedback-tab` in `style.css`). */
+const FEEDBACK_TAB_HALF = 56;
+
+/** The two screens the controls bar opens (`scenes/ControlsScene.ts`). */
+export type ControlsView = 'settings' | 'help';
 
 export interface Box {
   readonly x: number;
@@ -64,6 +73,12 @@ export interface FrameInput {
   readonly unit: number;
   /** Whether the frame offers the FULL SCREEN button: the bar has none to offer, and the browser can. */
   readonly fullScreenButton: boolean;
+  /**
+   * Whether the frame offers SETTINGS and HELP: there is no controls bar to
+   * hold them, and no touch pad (whose top bar has its own). A window the bar
+   * has no room in - 1280x720, 1366x768 - had no way to either screen.
+   */
+  readonly controlsButtons?: boolean;
   /**
    * Whether the studs and the belt may be drawn. Not round the touch pad,
    * whose buttons stand in the margins and are the ornament there.
@@ -91,6 +106,8 @@ export interface FrameLayout {
   } | null;
   /** The FULL SCREEN button in the frame, when it has one. */
   readonly button: Box | null;
+  /** SETTINGS and HELP in the frame, under FULL SCREEN, when it has them. */
+  readonly controls: Readonly<Record<ControlsView, Box>> | null;
 }
 
 /** Lays the frame out round the game for a window. */
@@ -152,20 +169,33 @@ export function frameLayout(input: FrameInput): FrameLayout {
     };
   }
 
+  // The frame's buttons: one column top right, outside the ring, a game pixel
+  // clear of it and of the window's edge - FULL SCREEN, then SETTINGS and HELP
+  // - and above the FEEDBACK tab, which stands at the middle of that edge.
   let button: Box | null = null;
-  if (input.fullScreenButton) {
-    // Top right, outside the ring, a game pixel clear of it and of the window's edge.
+  let controls: FrameLayout['controls'] = null;
+  const count = (input.fullScreenButton ? 1 : 0) + (input.controlsButtons ? 2 : 0);
+  if (count > 0) {
+    const top = Math.max(screen.y, unit);
+    const floor = tabOnRight ? Math.floor(height / 2) - FEEDBACK_TAB_HALF : height;
     const across = Math.floor((room.right - 2 * unit) / unit);
-    const down = Math.floor((screen.height + 2 * ring) / unit);
+    const down = Math.floor((Math.min(floor, screen.y + screen.height + ring) - top - (count - 1) * unit) / count / unit);
     const size = Math.min(FRAME_BUTTON_MAX, across, down);
     if (size >= FRAME_BUTTON_MIN && size * unit >= FRAME_BUTTON_MIN_CSS) {
       const px = size * unit;
       const x = screen.x + screen.width + ring + Math.round((room.right - px) / 2 / unit) * unit;
-      button = { x, y: Math.max(screen.y, unit), width: px, height: px };
+      const at = (index: number): Box => ({ x, y: top + index * (px + unit), width: px, height: px });
+      if (input.fullScreenButton) {
+        button = at(0);
+      }
+      if (input.controlsButtons) {
+        const first = input.fullScreenButton ? 1 : 0;
+        controls = { settings: at(first), help: at(first + 1) };
+      }
     }
   }
 
-  return { unit, screen, origin: { x: canvas.x, y: canvas.y }, studs, belt, button };
+  return { unit, screen, origin: { x: canvas.x, y: canvas.y }, studs, belt, button, controls };
 }
 
 export interface StageFrame {
@@ -182,6 +212,8 @@ export interface StageFrameHost {
   fullScreen(): boolean;
   /** Goes full screen, or comes back. */
   toggleFullScreen(): void;
+  /** Opens SETTINGS or HELP over the game, as the controls bar's tiles do. */
+  openScreen(view: ControlsView): void;
 }
 
 const place = (element: HTMLElement, box: Box): void => {
@@ -191,10 +223,23 @@ const place = (element: HTMLElement, box: Box): void => {
   element.style.height = `${box.height}px`;
 };
 
+/** One of the frame's buttons: never focused, since SPACE and ENTER are the game's. */
+const frameButton = (document: Document, kind: string, glyph: string, act: () => void): HTMLButtonElement => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `stage-frame-button stage-frame-${kind}`;
+  button.tabIndex = -1;
+  button.hidden = true;
+  button.innerHTML = `<span class="cb-glyph ${glyph}"></span>`;
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  button.addEventListener('click', act);
+  return button;
+};
+
 /**
- * The frame's two elements: the field behind the page (lattice, ring, studs,
- * belt; it takes no pointer), and the FULL SCREEN button over it, where the
- * frame has one.
+ * The frame's elements: the field behind the page (lattice, ring, studs,
+ * belt; it takes no pointer), and the FULL SCREEN, SETTINGS and HELP buttons
+ * over it, where the frame has them.
  */
 export function installStageFrame(host: StageFrameHost): StageFrame {
   const { document } = host;
@@ -204,17 +249,15 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   const ring = document.createElement('div');
   ring.className = 'stage-frame-ring';
   field.append(ring);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'stage-frame-full';
-  button.tabIndex = -1;
-  button.hidden = true;
-  button.innerHTML = '<span class="cb-glyph"></span>';
-  // Never take focus: SPACE and ENTER are the game's.
-  button.addEventListener('mousedown', (event) => event.preventDefault());
-  button.addEventListener('click', () => host.toggleFullScreen());
+  const button = frameButton(document, 'full', '', () => host.toggleFullScreen());
+  const settings = frameButton(document, 'settings', 'cb-gear', () => host.openScreen('settings'));
+  settings.setAttribute('aria-label', 'Settings');
+  settings.title = 'Settings';
+  const help = frameButton(document, 'help', 'cb-ask', () => host.openScreen('help'));
+  help.setAttribute('aria-label', 'Help: every key');
+  help.title = 'Help: every key';
   document.body.prepend(field);
-  document.body.append(button);
+  document.body.append(button, settings, help);
 
   let last: FrameLayout | null = null;
   const drawButton = (): void => {
@@ -235,11 +278,24 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
     glyph?.classList.toggle('cb-expand', !on);
   };
 
+  const drawControls = (): void => {
+    const boxes = last?.controls ?? null;
+    for (const [element, view] of [[settings, 'settings'], [help, 'help']] as const) {
+      element.hidden = boxes === null;
+      if (boxes) {
+        place(element, boxes[view]);
+        // A glyph seven of its own pixels tall, in whole CSS pixels, with room round it.
+        element.style.setProperty('--gu', `${Math.max(1, Math.floor(boxes[view].height / 12))}px`);
+      }
+    }
+  };
+
   return {
     draw(layout) {
       last = layout;
       field.hidden = layout === null;
       drawButton();
+      drawControls();
       if (!layout) {
         return;
       }
@@ -277,6 +333,8 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
     destroy() {
       field.remove();
       button.remove();
+      settings.remove();
+      help.remove();
     },
   };
 }

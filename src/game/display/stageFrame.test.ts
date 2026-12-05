@@ -74,6 +74,44 @@ describe('the frame round the game', () => {
     expect(button).toBeNull();
   });
 
+  // At 1280x720 and 1366x768 the controls bar has no room, and these were the
+  // only way to SETTINGS and HELP: a desktop player there could reach neither.
+  it.each([
+    ['1280x720', 1280, 720, { x: 40, y: 0, width: 1200, height: 720 }],
+    ['1366x768', 1366, 768, { x: 83, y: 0, width: 1200, height: 768 }],
+    ['2560x1440', 2560, 1440, { x: 80, y: 0, width: 2400, height: 1440 }],
+  ])('stands SETTINGS and HELP under FULL SCREEN at %s, above the FEEDBACK tab', (_, viewportWidth, viewportHeight, canvas) => {
+    const unit = canvas.height / 240 === 6 ? 6 : 3;
+    const { button, controls } = frameLayout(window({ viewportWidth, viewportHeight, canvas, bar: null, unit, fullScreenButton: true, controlsButtons: true }));
+    expect(button).not.toBeNull();
+    expect(controls).not.toBeNull();
+    const column = [button!, controls!.settings, controls!.help];
+    for (const [index, box] of column.entries()) {
+      expect(box.x).toBeGreaterThanOrEqual(canvas.x + canvas.width + RING * unit);
+      expect(box.x + box.width).toBeLessThanOrEqual(viewportWidth);
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.width % unit).toBe(0);
+      if (index > 0) {
+        expect(box.x).toBe(column[0].x);
+        expect(box.y).toBe(column[index - 1].y + box.height + unit);
+      }
+    }
+    // The tab stands at the middle of the right edge, 112 pixels tall.
+    expect(controls!.help.y + controls!.help.height).toBeLessThanOrEqual(viewportHeight / 2 - 56);
+  });
+
+  it('holds SETTINGS and HELP at the top where the browser has no full screen', () => {
+    const { button, controls } = frameLayout(window({ viewportWidth: 1366, viewportHeight: 768, canvas: { x: 83, y: 0, width: 1200, height: 768 }, bar: null, unit: 3, controlsButtons: true }));
+    expect(button).toBeNull();
+    expect(controls!.settings.y).toBe(3);
+  });
+
+  it('has no SETTINGS or HELP where there is no margin for them', () => {
+    const { controls } = frameLayout(window({ viewportWidth: 1216, viewportHeight: 720, canvas: { x: 8, y: 0, width: 1200, height: 720 }, bar: null, unit: 3, controlsButtons: true }));
+    expect(controls).toBeNull();
+    expect(frameLayout(window({})).controls).toBeNull();
+  });
+
   it('has no button when not asked: the bar holds the tile', () => {
     expect(frameLayout(window({ fullScreenButton: false })).button).toBeNull();
   });
