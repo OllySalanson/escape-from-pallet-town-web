@@ -512,7 +512,7 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--port=N] [--before]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--port=N] [--before] [--phone=portrait|narrow|small|landscape]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
 put in the vault there and the missions before it handed over: mission 1 is
 Joy, her square waking, and Oak's walk on to the POLICEMAN with MISSION 2's
