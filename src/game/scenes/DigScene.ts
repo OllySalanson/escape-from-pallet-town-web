@@ -57,7 +57,7 @@ export class DigScene extends OutdoorGameScene {
   protected readonly source = 'dig' as const;
   protected readonly title = 'THE DIG';
   protected readonly words = {
-    place: 'Beach · ',
+    place: 'Beach',
     heading: 'Who digs?',
     doing: 'Digging',
     rules: 'Ten digs, a ping after each. A GROUND type digs five squares; DIG the move is two more digs; darker sand caves in.',

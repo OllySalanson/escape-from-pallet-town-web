@@ -3231,6 +3231,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
      otherwise be cut through by the strip: the strip then takes the whole row. */
   height: var(--more-cover, calc(var(--u) * 13));
   margin-top: calc(var(--more-cover, calc(var(--u) * 13)) * -1 - var(--u));
+  /* And never shrunk to it: in a pane that is a flex column (the PRIZE
+     WINDOW's wall) the strip is a flex item, and an overflowing column shrank
+     it 76 pixels to 60, leaving the tops of a shelf's prizes over it. */
+  flex-shrink: 0;
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -11922,7 +11926,9 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   min-height: 0;
   margin: 0;
 }
-.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes > .px-heading > span {
+/* Only where FIND stands in its place: an empty chest has no find field, and
+   with its name gone the strip was a bare "0" over the dashed room. */
+.pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes > .px-heading:has(> .picker-find) > span {
   display: none;
 }
 .pixel-ui:is([data-room='tight'], [data-short]) .team-layout .team-boxes .px-mon-tiles {

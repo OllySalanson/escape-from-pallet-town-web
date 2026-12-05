@@ -132,7 +132,7 @@ export function jumpTeamMarkup(state: JumpTeamState): string {
   })}</main>`;
   return pixelScreen({
     title: 'POKéMON JUMP',
-    place: 'Game Corner · ',
+    place: 'Game Corner',
     close: { attribute: 'data-close' },
     aside: pixelTag(`${number(state.tickets)} tickets`, 'secure'),
     body,
@@ -389,7 +389,7 @@ export function prizeWindowMarkup(state: PrizeWindowState): string {
   const body = `<main class="px-body prize-room"><section class="px-window prize-room-window"><div class="prize-wall px-scroll"><div class="prize-shelves">${wall}</div></div><div class="prize-counter">${clerk}<div class="prize-counter-top">${cards}${rumour}</div>${meter}</div></section></main>`;
   return pixelScreen({
     title: 'PRIZE WINDOW',
-    place: 'Game Corner · ',
+    place: 'Game Corner',
     close: { attribute: 'data-close' },
     aside: pixelTag(`${number(state.record.tickets)} tickets`, 'secure'),
     body,
@@ -457,7 +457,7 @@ export function berryTeamMarkup(state: BerryTeamState): string {
   })}</main>`;
   return pixelScreen({
     title: 'BERRY PICKING',
-    place: 'Game Corner · ',
+    place: 'Game Corner',
     close: { attribute: 'data-close' },
     aside: pixelTag(`${number(state.tickets)} tickets`, 'secure'),
     body,
@@ -523,7 +523,7 @@ export function courseTeamMarkup(state: CourseTeamState): string {
   })}</main>`;
   return pixelScreen({
     title: 'FIELD-MOVE COURSE',
-    place: 'Promenade · ',
+    place: 'Promenade',
     close: { attribute: 'data-close' },
     aside: pixelTag(`${number(state.tickets)} tickets`, 'secure'),
     body,

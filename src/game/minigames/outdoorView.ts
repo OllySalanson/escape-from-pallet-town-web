@@ -36,7 +36,7 @@ export interface OutdoorCandidate extends PickerBasics {
 export interface OutdoorPickState {
   /** The screen's title: `PROMENADE DERBY`. */
   readonly title: string;
-  /** Where it is, before the title in the bar: `Promenade · `. */
+  /** Where it is, before the title in the bar: `Promenade`. */
   readonly place: string;
   /** The list's heading: `Who races?`. */
   readonly heading: string;
