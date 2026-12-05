@@ -21,6 +21,7 @@ import {
   placementRefusal,
   readHomeLayout,
   refusalLine,
+  standWhatCameHome,
   type FloorPlan,
   type PlacedPiece,
   type Placement,
@@ -364,5 +365,40 @@ describe('THE CHEST', () => {
     ];
     expect(refusal(plan, [chest, ...walls], piece({ id: 'small-desk', x: 11, y: 7 }))).toEqual({ kind: 'blocks', what: 'THE CHEST' });
     expect(refusalLine({ kind: 'blocks', what: 'THE CHEST' })).toBe('IT WOULD BLOCK THE CHEST');
+  });
+});
+
+describe('what came home with THE BOLTHOLE KEY', () => {
+  // Newcomer playtest, 5 Dec 2026: Oak said "Let's see it open!", the house
+  // opened, and the BALL CUSHION from the step and the FIRE CUSHION from the
+  // hoard were in the box, not in the room.
+  const broughtHome = () => {
+    const game = baseGame();
+    game.stash.addItem('ball-cushion', 1);
+    game.stash.addItem('fire-cushion', 1);
+    return game;
+  };
+
+  it('stands every found piece in the front room, beside the table and off the walk in', () => {
+    const game = broughtHome();
+    const layout = standWhatCameHome(plans(game), homeLayoutOf(game.raidProgress), ownedFurniture(game))!;
+    const standing = house(game, layout).filter((each) => each.id === 'ball-cushion' || each.id === 'fire-cushion');
+    expect(standing.map((each) => each.id).sort()).toEqual(['ball-cushion', 'fire-cushion']);
+    for (const each of standing) {
+      expect(each.room).toBe('bolthole');
+      expect([6, 7, 8]).not.toContain(each.x);
+    }
+    expect(boxContents(ownedFurniture(game), house(game, layout)).map((entry) => entry.definition.id)).not.toContain('ball-cushion');
+  });
+
+  it('keeps everything already standing where it was', () => {
+    const game = broughtHome();
+    const layout = standWhatCameHome(plans(game), DEFAULT_HOME_LAYOUT, ownedFurniture(game))!;
+    expect(layout.slice(0, DEFAULT_HOME_LAYOUT.length)).toEqual(DEFAULT_HOME_LAYOUT);
+  });
+
+  it('has nothing to do when nothing found is in the box, and stands no dolls', () => {
+    const game = baseGame();
+    expect(standWhatCameHome(plans(game), homeLayoutOf(game.raidProgress), ownedFurniture(game))).toBeNull();
   });
 });

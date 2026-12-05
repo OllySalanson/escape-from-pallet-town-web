@@ -68,6 +68,7 @@ import type { MapLayers } from '../../src/game/world/tiles';
 import { furnitureDepth } from '../../src/game/base/furnitureArt';
 import { readHomeLayout } from '../../src/game/home/arrangement';
 import { FURNITURE_PIECES } from '../../src/game/home/generated/furniturePieces';
+import { STORAGE_CHEST_SHEET } from '../../src/game/home/furniture';
 import { POKEMON_ICON_SHEET } from '../../src/game/pokemon/generated/pokemonIcons';
 import { pokemonIconFrames, pokemonSoleDrop } from '../../src/game/world/pokemonFigures';
 import { CHART_PIECES } from '../../src/game/treasure/treasureMap';
@@ -303,6 +304,7 @@ if (room && drawnRoom) {
   const placed = drawnRoom.home?.placed ?? [];
   const furnitureSheet = readPng('public/assets/home-furniture.png');
   const iconSheet = readPng(`public/${POKEMON_ICON_SHEET.imagePath}`);
+  const chestSheet = readPng(`public/${STORAGE_CHEST_SHEET.imagePath}`);
   for (const piece of [...placed].sort((a, b) => furnitureDepth(a, placed) - furnitureDepth(b, placed))) {
     const art = piece.definition.facings[piece.facing];
     if (art.kind === 'icon') {
@@ -319,6 +321,20 @@ if (room && drawnRoom) {
         (piece.y + 1) * TILE_SIZE + pokemonSoleDrop(art.species) - size,
         undefined,
         art.flip,
+      );
+      continue;
+    }
+    if (art.kind === 'chest') {
+      // THE CHEST's own picture, shut, standing on its tiles' last row with its lid over the row behind.
+      blit(
+        image,
+        chestSheet,
+        STORAGE_CHEST_SHEET.shut * STORAGE_CHEST_SHEET.frameWidth,
+        0,
+        STORAGE_CHEST_SHEET.frameWidth,
+        STORAGE_CHEST_SHEET.frameHeight,
+        piece.x * TILE_SIZE,
+        (piece.y + 1) * TILE_SIZE - STORAGE_CHEST_SHEET.frameHeight,
       );
       continue;
     }
