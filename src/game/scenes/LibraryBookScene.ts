@@ -91,6 +91,13 @@ export class LibraryBookScene extends Phaser.Scene implements ProvidesFeedbackCo
   private closing = false;
   private static opened = 0;
 
+  /**
+   * The touch pad puts the harbour's LOOK, THINGS and TEAM away while the book
+   * is open (`ui/touchPad.ts`): the harbour under it is paused, and they stood
+   * lit and did nothing (the phone hunt, 5 Dec 2026).
+   */
+  public readonly dimsTouchTray = true as const;
+
   public constructor() {
     super('library-book');
   }

@@ -120,6 +120,15 @@ export function touchWording(text: string): string {
   for (const aside of SCREEN_KEY_ASIDES) {
     said = said.replace(aside, '');
   }
+  // A finger taps: "[D-PAD] or click a page to turn" in THE GREAT LIBRARY's
+  // book, and the landing card's "or click one", asked a phone for a mouse
+  // (the phone hunt, 5 Dec 2026).
+  said = said.replace(/\b(click|Click|CLICK)(s|ed|ing|S|ED|ING)?\b/g, (_match, word: string, ending: string | undefined) => {
+    const end = ending ?? '';
+    const tap = word === 'CLICK' ? 'TAP' : word === 'Click' ? 'Tap' : 'tap';
+    const doubled = /^(?:ed|ing)$/i.test(end) ? (word === 'CLICK' ? 'P' : 'p') : '';
+    return `${tap}${doubled}${end}`;
+  });
   // A button whose name is already what it does is said once: the glass's
   // "[ESC] BACK" is "[BACK]", never "[BACK] BACK".
   said = said.replace(/\[(BACK|OK)\] \1\b/g, '[$1]');

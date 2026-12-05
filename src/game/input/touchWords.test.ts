@@ -181,6 +181,13 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     expect(minigameTouchShortcuts(false)).toEqual([]);
   });
 
+  it('taps where a mouse would click', () => {
+    expect(touchWording('[ARROWS] or click a page to turn')).toBe('[D-PAD] or tap a page to turn');
+    expect(touchWording('The arrows go between the lights on the map, or click one.')).toBe('The arrows go between the lights on the map, or tap one.');
+    expect(touchWording('Click it. CLICK HERE. Clicked twice, clicking on.')).toBe('Tap it. TAP HERE. Tapped twice, tapping on.');
+    expect(touchWording('A clicker of clicks')).toBe('A clicker of taps');
+  });
+
   it('leaves a letter in brackets that names no screen\'s key alone', () => {
     expect(touchWording('Plan (A) at base')).toBe('Plan (A) at base');
     expect(touchWording('[B] PACK')).toBe('[PACK]');
