@@ -176,12 +176,22 @@ export function frameLayout(input: FrameInput): FrameLayout {
   let controls: FrameLayout['controls'] = null;
   const count = (input.fullScreenButton ? 1 : 0) + (input.controlsButtons ? 2 : 0);
   if (count > 0) {
-    const top = Math.max(screen.y, unit);
     const floor = tabOnRight ? Math.floor(height / 2) - FEEDBACK_TAB_HALF : height;
     const across = Math.floor((room.right - 2 * unit) / unit);
-    const down = Math.floor((Math.min(floor, screen.y + screen.height + ring) - top - (count - 1) * unit) / count / unit);
-    const size = Math.min(FRAME_BUTTON_MAX, across, down);
-    if (size >= FRAME_BUTTON_MIN && size * unit >= FRAME_BUTTON_MIN_CSS) {
+    // The most a button may be is the web's floor for a target even where a
+    // game pixel is one CSS pixel: at 915x412 the game stands at 1x with 250
+    // pixels of margin each side, and FRAME_BUTTON_MAX's 14 pixels were under
+    // the floor, so there was no way to SETTINGS or HELP (the visual hunt, 5 Dec 2026).
+    const largest = Math.max(FRAME_BUTTON_MAX, Math.ceil(FRAME_BUTTON_MIN_CSS / unit));
+    const sizeFrom = (top: number): number =>
+      Math.min(largest, across, Math.floor((Math.min(floor, screen.y + screen.height + ring) - top - (count - 1) * unit) / count / unit));
+    const fits = (size: number): boolean => size >= FRAME_BUTTON_MIN && size * unit >= FRAME_BUTTON_MIN_CSS;
+    // Level with the game's top; from the window's own top where the game
+    // stands so low that the column has no room above the FEEDBACK tab.
+    const level = Math.max(screen.y, unit);
+    const top = fits(sizeFrom(level)) ? level : unit;
+    const size = sizeFrom(top);
+    if (fits(size)) {
       const px = size * unit;
       const x = screen.x + screen.width + ring + Math.round((room.right - px) / 2 / unit) * unit;
       const at = (index: number): Box => ({ x, y: top + index * (px + unit), width: px, height: px });
@@ -297,10 +307,13 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
       drawButton();
       drawControls();
       if (!layout) {
+        document.documentElement.style.removeProperty('--stage-fu');
         return;
       }
       const u = layout.unit;
       field.style.setProperty('--fu', `${u}px`);
+      // The game's own frame (`#app` in style.css) keeps inside the ring's first line of ink.
+      document.documentElement.style.setProperty('--stage-fu', `${u}px`);
       field.style.setProperty('--fx', `${layout.origin.x}px`);
       field.style.setProperty('--fy', `${layout.origin.y}px`);
       place(ring, layout.screen);

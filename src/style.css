@@ -55,8 +55,10 @@ body {
    before the scaler runs is never larger than the game itself. */
 #app {
   /* A frame drawn outside the layout box: a border here would eat pixels off
-     the canvas and put the art back on a fractional scale. */
-  box-shadow: 0 0 0 2px #221d1e;
+     the canvas and put the art back on a fractional scale. No wider than one
+     game pixel where the stage frame's ring is drawn round it (`--stage-fu`,
+     `display/stageFrame.ts`): at 1x its two pixels covered the ring's red line. */
+  box-shadow: 0 0 0 min(2px, var(--stage-fu, 2px)) #221d1e;
   width: 640px;
   height: 480px;
   max-width: 100vw;
@@ -113,7 +115,7 @@ body {
    the screen no pixels - `MENU_INSET` is the room kept for it - and only while
    a screen is in the layer, or an empty one drew a rectangle round the raid. */
 #screens:not(:empty) {
-  box-shadow: 0 0 0 2px #221d1e;
+  box-shadow: 0 0 0 min(2px, var(--stage-fu, 2px)) #221d1e;
 }
 #screens .menu-overlay {
   pointer-events: auto;

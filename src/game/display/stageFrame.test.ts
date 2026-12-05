@@ -100,6 +100,22 @@ describe('the frame round the game', () => {
     expect(controls!.help.y + controls!.help.height).toBeLessThanOrEqual(viewportHeight / 2 - 56);
   });
 
+  // At 915x412 the game stands at 1x, 400x256 in the middle of the window,
+  // with 250 pixels of margin each side and no controls bar.
+  it('stands the column in a 1x window, big enough to hit, from the window\'s top when the game is stood lower', () => {
+    const canvas = { x: 257, y: 78, width: 400, height: 256 };
+    const { button, controls } = frameLayout(window({ viewportWidth: 915, viewportHeight: 412, canvas, bar: null, unit: 1, fullScreenButton: true, controlsButtons: true }));
+    expect(button).not.toBeNull();
+    expect(controls).not.toBeNull();
+    for (const box of [button!, controls!.settings, controls!.help]) {
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.x).toBeGreaterThanOrEqual(canvas.x + canvas.width + RING);
+      expect(box.x + box.width).toBeLessThanOrEqual(915);
+    }
+    expect(button!.y).toBeLessThan(canvas.y);
+    expect(controls!.help.y + controls!.help.height).toBeLessThanOrEqual(412 / 2 - 56);
+  });
+
   it('holds SETTINGS and HELP at the top where the browser has no full screen', () => {
     const { button, controls } = frameLayout(window({ viewportWidth: 1366, viewportHeight: 768, canvas: { x: 83, y: 0, width: 1200, height: 768 }, bar: null, unit: 3, controlsButtons: true }));
     expect(button).toBeNull();
