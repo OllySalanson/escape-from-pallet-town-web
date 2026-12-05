@@ -29,13 +29,18 @@ interface Driven {
 const WESTWARD: ExtractionPoint = { mapId: 'greystone-vale', position: { x: 10, y: 10 }, label: 'WESTWARD ROAD', unlockAtMs: 0, requirement: { kind: 'always' } };
 
 /** The world scene in a raid out for Joy's bag (`RunPlan.guidedMission`), or one that is not. */
-function inARaid(guided = true) {
+function inARaid(guided: boolean | 'followed' = true) {
   const said: string[][] = [];
   const runSession = {
     exitsOpened: [] as string[],
     enrageWarned: false,
     missionRideCalled: undefined as boolean | undefined,
-    plan: guided ? { guidedMission: { errandId: 'medicine-bag', itemId: 'medicine-bag' } } : {},
+    plan:
+      guided === 'followed'
+        ? { guidedMission: { errandId: 'oaks-parcel', itemId: 'oaks-parcel' } }
+        : guided
+          ? { guidedMission: { errandId: 'medicine-bag', itemId: 'medicine-bag', held: true } }
+          : {},
     manager: { phase: RunPhase.InRun, snapshot: () => ({ elapsedMs: 30_000 }) },
   };
   const scene = Object.create(WorldScene.prototype) as WorldScene;
@@ -72,6 +77,14 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.runSession.enrageWarned).toBe(true);
     raid.scene.callTheMissionRideAtTheMinute(50_000);
     expect(raid.said).toHaveLength(1);
+  });
+
+  it('holds nothing on a raid out for a mission in free play: the compass follows it and the way home is open', () => {
+    const raid = inARaid('followed');
+    expect(raid.scene.missionRideHeld()).toBeUndefined();
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
+    raid.scene.callTheMissionRideAtTheMinute(30_000);
+    expect(raid.said).toEqual([]);
   });
 
   it('holds nothing on a raid not out for one', () => {

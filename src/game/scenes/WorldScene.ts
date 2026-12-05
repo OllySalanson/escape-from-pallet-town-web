@@ -9558,9 +9558,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const gymDoor = hunted || leaving ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
     const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.firstCatchFigure();
-    // The guided mission's thing, while the ride waits for it: hunted or not,
-    // since no way out is open to run for until it is got.
-    const guided = leaving || catchFigure ? undefined : this.guidedMissionThing();
+    // The mission's thing the raid is out for: a held one's hunted or not,
+    // since no way out is open to run for until it is got, and one followed
+    // in free play's unless a hunter is after the player.
+    const guided =
+      leaving || catchFigure || (hunted && this.missionRideHeld() === undefined) ? undefined : this.guidedMissionThing();
     if (leaving) {
       cue = exit ? `OUT NOW VIA ${exit.label.toUpperCase()}: ${exit.heading}` : undefined;
       tile = exit?.position;
@@ -9589,8 +9591,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       errand = out ? 'home' : 'job';
     } else {
       const trail = this.lootForCurrentMap().filter((loot) => isStakeTrail(loot));
-      // A raid out for a guided mission is for its thing: once that is got, the compass is on the ride home it called.
-      const stake = hunted || this.runSession.plan?.guidedMission ? undefined : this.stakeAhead(trail);
+      // A raid out for a held mission is for its thing: once that is got, the compass is on the ride home it called.
+      const stake = hunted || this.runSession.plan?.guidedMission?.held ? undefined : this.stakeAhead(trail);
       if (stake && exit && this.choosingAfterTheCatch(exit.position, stake.stake.position)) {
         // Just after the catch, with Oak sending the player out: the cue says
         // both, and the compass is on the way out until the player walks
@@ -9700,7 +9702,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return undefined;
     }
     const plan = this.runSession?.plan;
-    const outForTheGym = plan !== undefined && !plan.contract && plan.stagedChase !== true;
+    // A raid out for a mission is out for its thing, not the gym: carrying no
+    // job, the parcel's raid was sent to CERULEAN GYM from the landing (free
+    // play's playtest, 5 Dec 2026).
+    const outForTheGym = plan !== undefined && !plan.contract && !plan.guidedMission && plan.stagedChase !== true;
     // Near means the gym's own door. The first door on the walk can be a cave
     // between: on a job, measured to GREYSTONE CAVES' mouth the gym won outside
     // it and the job won inside, and the arrow walked the critic in and out of
@@ -12319,27 +12324,28 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The guided mission's thing while the ride home waits for it (`RunPlan.guidedMission`):
+   * A held mission's thing while the ride home waits for it (`RunPlan.guidedMission.held`):
    * every ride stays at anchor until it is picked up or the clock is down to a
    * minute (`MISSION_RIDE_CALLED_MS`), so the way home is the reward for
    * finding it (the guided-missions plan, 4 Dec 2026). Undefined once called,
-   * and on every raid not out for one.
+   * and on every raid not out for one of the ladder's first two.
    */
   private missionRideHeld(): ItemId | undefined {
     const session = this.runSession;
     const mission = session?.plan?.guidedMission;
-    return mission && !session.missionRideCalled && !isPlaytestRun() ? mission.itemId : undefined;
+    return mission?.held && !session?.missionRideCalled && !isPlaytestRun() ? mission.itemId : undefined;
   }
 
   /**
-   * The guided mission's thing on this map, while the ride waits for it and it
-   * is still to be had: lying on the ground, or still in the search of the
+   * The thing of the mission this raid is out for, on this map, while it is
+   * still to be had: lying on the ground, or still in the search of the
    * landmark it is kept in (`RunPlan.guidedMission.cache`), at whose tile it is.
+   * A held mission's only while its ride waits: called in at the minute, the
+   * raid is for getting home.
    */
   private guidedMissionThing(): { readonly itemId: ItemId; readonly position: GridPosition } | undefined {
-    const held = this.missionRideHeld();
     const mission = this.runSession?.plan?.guidedMission;
-    if (held === undefined || !mission) {
+    if (!mission || (mission.held && this.missionRideHeld() === undefined)) {
       return undefined;
     }
     if (mission.cache !== undefined) {
@@ -14155,8 +14161,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return true;
     }
     // Every way out open on this map: the one nearest now is not always the one they run for.
-    // While the rides wait for a guided mission's thing, the thing is what they run for.
-    const guided = this.guidedMissionThing();
+    // While the rides wait for a held mission's thing, the thing is what they run for.
+    const guided = this.missionRideHeld() === undefined ? undefined : this.guidedMissionThing();
     const ways = guided
       ? [guided.position]
       : this.extractionPointsForCurrentMap()

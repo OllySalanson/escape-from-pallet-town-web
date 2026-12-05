@@ -4,7 +4,7 @@ import { ERRANDS, errandDistrict, harbourGiver, withErrandCompleted } from '../h
 import { frontDoorFor } from '../run/runGeneration';
 import { districtsForMap } from '../world/districts';
 import { BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
-import { BANK_MISSIONS, keeperAtTheShore, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
+import { BANK_MISSIONS, keeperAtTheShore, missionToFollow, missionWantedBy, missionsDue, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
 import { BASE_DOORS } from './doors';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import { DAY_CARE_KEEPER } from './dayCarePen';
@@ -130,5 +130,37 @@ describe('a piece of the harbour’s cloud is earned only by a mission brought h
   it('earns every piece in a row whose thing is home or handed over', () => {
     const errands = withErrandCompleted([{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }], 'medicine-bag');
     expect(withMissionPiecesEarned<{ cloudEarned?: number; errands?: typeof errands }>({ errands }, (id) => (id === 'bolthole-key' ? 1 : 0)).cloudEarned).toBe(2);
+  });
+});
+
+describe('the mission a raid can be out for', () => {
+  const given = (cloudEarned: number) => ({ cloudEarned, errands: withMissionsGiven({ cloudEarned, cloudLifted: cloudEarned }) });
+  const laid = (progress: { readonly errands?: readonly { readonly id: string; readonly status: string }[] }) =>
+    (progress.errands ?? []).filter((record) => record.status === 'started').map((record) => ({ id: record.id }));
+
+  it('is one of the first two held, its ride waiting for its thing', () => {
+    const first = given(0);
+    expect(missionToFollow(first, laid(first))).toEqual({ errand: BANK_MISSIONS[0].errand, held: true });
+    const second = { ...given(1), errands: withErrandCompleted(given(1).errands, 'medicine-bag') };
+    expect(missionToFollow(second, laid(second))).toEqual({ errand: BANK_MISSIONS[1].errand, held: true });
+  });
+
+  it('is the held one while it is in hand, ahead of an earlier mission still out there', () => {
+    // JOY'S MEDICINE BAG still in hand and laid, with its piece earned: THE BOLTHOLE KEY is the raid's.
+    const second = given(1);
+    expect(missionToFollow(second, laid(second))).toEqual({ errand: BANK_MISSIONS[1].errand, held: true });
+  });
+
+  it('is followed in free play from the third, and never held', () => {
+    const third = { cloudEarned: 2, errands: withErrandCompleted(withErrandCompleted(given(2).errands, 'medicine-bag'), 'bolthole-key') };
+    expect(missionToFollow(third, laid(third))).toEqual({ errand: BANK_MISSIONS[2].errand, held: false });
+  });
+
+  it('is none whose thing this raid does not lay: home already, waiting to be handed over', () => {
+    // OAK'S PARCEL home, its piece earned and not yet watched lift: the next mission is not given until it does.
+    const errands = withErrandCompleted(withErrandCompleted(withMissionsGiven({ cloudEarned: 3, cloudLifted: 2 }) ?? [], 'medicine-bag'), 'bolthole-key');
+    const third = { cloudEarned: 3, errands };
+    expect(missionToFollow(third, laid(third).filter((errand) => errand.id !== BANK_MISSIONS[2].errand.id))).toBeUndefined();
+    expect(missionToFollow({}, [])).toBeUndefined();
   });
 });

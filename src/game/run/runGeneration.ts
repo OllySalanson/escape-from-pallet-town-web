@@ -660,16 +660,22 @@ export interface RunPlan {
    */
   readonly stagedChase?: boolean;
   /**
-   * The guided mission's thing, when this raid laid it (`RunOutfitting.guidedMission`):
-   * the compass goes to it after the first catch, and every ride home waits
-   * at anchor until it is in the pack or the clock is down to a minute
-   * (`WorldScene.missionRideHeld`). Absent on every other raid.
+   * The mission this raid is out for, when it laid its thing
+   * (`RunOutfitting.guidedMission`): the compass goes to it - after the first
+   * catch, on a new save's first raid - until it is got. Absent on every other
+   * raid.
    */
   readonly guidedMission?: {
     readonly errandId: string;
     readonly itemId: ItemId;
     /** The landmark whose search holds it, when it is kept rather than laid (`Errand.keptIn`), by its id. */
     readonly cache?: string;
+    /**
+     * One of the ladder's first two missions: every ride home waits at anchor
+     * until the thing is in the pack or the clock is down to a minute
+     * (`WorldScene.missionRideHeld`). Absent on a mission followed in free play.
+     */
+    readonly held?: true;
   };
   /**
    * What landmarks' searches hold this raid on top of what they pay, by the
@@ -749,11 +755,12 @@ export interface RunOutfitting {
   /** This is the save's first raid (`hub/firstRaid.ts`): it is staged, and its stake is money. */
   readonly firstRaid?: boolean;
   /**
-   * The guided mission this raid is out for (`base/bankMissions.ts`
-   * `guidedMission`), by the id of its errand: its thing is laid a short walk
-   * from the landing, and the ride home waits for it (`RunPlan.guidedMission`).
+   * The mission this raid is out for (`base/bankMissions.ts` `missionToFollow`),
+   * by the id of its errand: the compass goes to its thing (`RunPlan.guidedMission`).
+   * A held one is one of the ladder's first two: its thing is laid a short walk
+   * from the landing, and the ride home waits for it.
    */
-  readonly guidedMission?: string;
+  readonly guidedMission?: { readonly errandId: string; readonly held: boolean };
   /**
    * How many missions the save has brought home (`cloudEarned`), which is how
    * much of the portal's cloud has lifted off Greystone Vale (`world/valeCloud.ts`):
@@ -1052,7 +1059,7 @@ export function generateRunPlan(
   if (laidShimmer) {
     reserve(reservedTiles, insertion.mapId, laidShimmer.position);
   }
-  const guidedLoot = outfitting.guidedMission === undefined ? undefined : `errand-${outfitting.guidedMission}`;
+  const guidedLoot = outfitting.guidedMission === undefined ? undefined : `errand-${outfitting.guidedMission.errandId}`;
   const kept = keepErrands(errands, content.maps, isReachable, createSeededRng((seed ^ KEEPSAKE_STREAM) >>> 0));
   const laidGuided = layErrands(
     loot,
@@ -1062,6 +1069,8 @@ export function generateRunPlan(
     createSeededRng((seed ^ ERRAND_STREAM) >>> 0),
     isReachable,
     guidedLoot,
+    // Only a held mission's thing is seated near: one followed in free play lies anywhere in its place, as any favour's does.
+    outfitting.guidedMission?.held === true,
   );
   const keptGuided = kept.find((each) => each.errand.id === guidedLoot);
   const guided = laidGuided
@@ -1106,7 +1115,7 @@ export function generateRunPlan(
     extractionPoints,
     ...(shortfallMs > 0 ? { clockShortfallMs: shortfallMs } : {}),
     ...(outfitting.firstRaid ? { stagedChase: true } : {}),
-    ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!, ...guided } } : {}),
+    ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!.errandId, ...guided, ...(outfitting.guidedMission!.held ? { held: true as const } : {}) } } : {}),
     ...(kept.length > 0 ? { cacheFinds } : {}),
     ...(clouded.length > 0 ? { clouded } : {}),
     hunter: applyHunterThreat(
@@ -1609,8 +1618,10 @@ function layErrands(
   reservedTiles: Map<WorldMapId, Set<string>>,
   rng: ReturnType<typeof createSeededRng>,
   isReachable: Reachability,
-  /** The loot id of a guided mission's thing, seated a short walk from the landing (`guidedSeats`). */
+  /** The loot id of the mission's thing the raid is out for, handed back as laid. */
   guidedId?: string,
+  /** Whether it is seated a short walk from the landing (`guidedSeats`), as a held mission's is. */
+  seatNear = false,
 ): WorldLoot | undefined {
   let guided: WorldLoot | undefined;
   for (const errand of errands) {
@@ -1624,7 +1635,7 @@ function layErrands(
       continue;
     }
     const inPlace = validTiles(map, reservedTiles.get(map.id), isReachable).filter((tile) => inAreas(tile, areas));
-    const seats = errand.id === guidedId && map.id === isReachable.mapId ? guidedSeats(map, inPlace, isReachable.steps) : inPlace;
+    const seats = seatNear && errand.id === guidedId && map.id === isReachable.mapId ? guidedSeats(map, inPlace, isReachable.steps) : inPlace;
     if (seats.length === 0) {
       continue;
     }

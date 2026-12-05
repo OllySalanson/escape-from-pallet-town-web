@@ -8355,6 +8355,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   display: flex;
   align-items: flex-end;
 }
+/* A mission's thing, then what it is swapped for at home: a small arrow between, in game pixels. */
+:where(.pixel-ui) .rim-for {
+  width: 0;
+  height: 0;
+  border-left: calc(var(--u) * 3) solid var(--ink-soft);
+  border-top: calc(var(--u) * 3) solid transparent;
+  border-bottom: calc(var(--u) * 3) solid transparent;
+}
 :where(.pixel-ui) .rim-stack.is-mon .rim-count {
   margin-left: calc(var(--u) * 4);
 }

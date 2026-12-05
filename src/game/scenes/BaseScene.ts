@@ -377,10 +377,13 @@ import { ARENA_RIM, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLan
 import {
   FOG_APPROACH_MS,
   FOG_LIFT_LEAST_GAIN,
-  FOG_LIFT_MS,
   FOG_LIFT_STEPS,
   steered,
   FOG_STEP_MS,
+  FOG_HOLD_MS,
+  VALE_OPEN_HOLD_MS,
+  VALE_OPEN_STEP_MS,
+  VALE_OPEN_STEPS,
   FALL_MS,
   JUMP_MS,
   TURN_BACK_MS,
@@ -1057,6 +1060,12 @@ export class BaseScene extends Phaser.Scene {
     /** Since coming home at all. */
     heldMs: number;
     steps: number;
+    /** How many steps it lifts in, how long each takes, and how long the view stays: longer when the vale opens. */
+    readonly of: number;
+    readonly stepMs: number;
+    readonly ms: number;
+    /** A step of the portal's cloud rolling back off the vale: the house rises as it goes (`pitHeldCloud.ts`). */
+    readonly opening: boolean;
     readonly sign: PlaceNameSign;
     readonly line: string;
   } | null = null;
@@ -3561,20 +3570,28 @@ export class BaseScene extends Phaser.Scene {
     if (!lifted) {
       return;
     }
-    // A corner of new ground is not worth the view: it clears, and the rim is there.
-    if (lifted.gained < FOG_LIFT_LEAST_GAIN) {
+    // A corner of new ground is not worth the view: it clears, and the rim is
+    // there. The vale opening always is.
+    if (!lifted.opened && lifted.gained < FOG_LIFT_LEAST_GAIN) {
       this.arena?.endFog();
       return;
     }
     const sign = new PlaceNameSign(this, PORTAL_SIGN_DEPTH);
     this.standStill();
+    const opening = lifted.opened !== null;
+    const of = opening ? VALE_OPEN_STEPS : FOG_LIFT_STEPS;
+    const stepMs = opening ? VALE_OPEN_STEP_MS : FOG_STEP_MS;
     // After the look round at the crowd, if there is one to look at.
     this.fogLift = {
       elapsedMs: -this.crowdLookMs,
       steps: 0,
+      of,
+      stepMs,
+      ms: FOG_APPROACH_MS + of * stepMs + (opening ? VALE_OPEN_HOLD_MS : FOG_HOLD_MS),
+      opening,
       sign,
       heldMs: 0,
-      line: `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()}`,
+      line: lifted.opened ?? `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()}`,
     };
   }
 
@@ -3594,7 +3611,7 @@ export class BaseScene extends Phaser.Scene {
     // and the portal goes down to the walk once the cloud is off it, or once it is open.
     const { raidProgress } = this.savedGame;
     const talkedOver = !hasHeard(raidProgress.firstWordsHeard, 'replay') && blueReadsTheRaid(raidProgress.raidMemory, this.arena.mapId) !== null;
-    this.replay = { elapsedMs: -this.crowdLookMs, heldMs: 0, downAtMs: this.fogLift ? FOG_LIFT_MS : PORTAL_OPEN_MS, whole: talkedOver };
+    this.replay = { elapsedMs: -this.crowdLookMs, heldMs: 0, downAtMs: this.fogLift ? this.fogLift.ms : PORTAL_OPEN_MS, whole: talkedOver };
   }
 
   /** Whether coming home still holds the view: the cloud lifting, or the raid being played back. */
@@ -4799,19 +4816,29 @@ export class BaseScene extends Phaser.Scene {
       this.hallSign?.destroy();
       this.hallSign = null;
       lift.sign.show(lift.line);
+      // The portal's cloud draws breath as it starts to roll back off the vale.
+      if (lift.opening) {
+        audioManager.play('cloudBreath');
+      }
     }
     lift.sign.update(deltaMs);
-    const due = Math.min(FOG_LIFT_STEPS, Math.max(0, Math.floor((lift.elapsedMs - FOG_APPROACH_MS) / FOG_STEP_MS)));
+    const due = Math.min(lift.of, Math.max(0, Math.floor((lift.elapsedMs - FOG_APPROACH_MS) / lift.stepMs)));
     while (lift.steps < due) {
       lift.steps += 1;
-      this.arena?.thinTheFog(FOG_LIFT_STEPS);
-      this.portal?.refreshFloor();
+      this.arena?.thinTheFog(lift.of);
+      // The vale's cloud rolls back with no glint: the lighter vale coming out from under it is the show.
+      this.portal?.refreshFloor(!lift.opening);
+      // Off the last of it, the vale rings and the house is on its feet.
+      if (lift.opening && lift.steps === lift.of) {
+        audioManager.play('cloudFlash');
+        this.arena?.crowdReacts('roar', this.figureMiddle());
+      }
     }
     // The key that left the result screen is still on its way up as this starts,
     // and is not a request to skip what it has just opened on.
     const listening = lift.heldMs > FOG_LISTENS_AFTER_MS;
     const cut = !listening ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
-    if (lift.elapsedMs >= FOG_LIFT_MS || cut) {
+    if (lift.elapsedMs >= lift.ms || cut) {
       this.arena?.endFog();
       lift.sign.destroy();
       this.fogLift = null;

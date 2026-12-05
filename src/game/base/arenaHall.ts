@@ -865,7 +865,12 @@ const BAYER_4 = [
 
 /** Whether a share (0 to 1) of a pixel is lit, as an ordered dither: whole pixels only. */
 export function dithered(share: number, x: number, y: number): boolean {
-  return share > (BAYER_4[y & 3][x & 3] + 0.5) / 16;
+  return share > ditherShare(x, y);
+}
+
+/** The share of the way up a ramp at which this pixel of an ordered dither turns: `dithered` is on above it. */
+export function ditherShare(x: number, y: number): number {
+  return (BAYER_4[y & 3][x & 3] + 0.5) / 16;
 }
 
 /** A step along the stone ramp as a colour, the fraction of a step dithered. */
