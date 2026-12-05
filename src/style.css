@@ -6497,6 +6497,17 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui[data-room='tight']) textarea.feedback-text.px-field {
   height: calc(var(--u) * 36);
 }
+/* A short, wide one (a sheet: 800x600, 1024x600) has the SENT WITH IT list
+   one row tall less a few pixels, and its picture row was cut through by the
+   MORE strip under it (visual hunt, 5 Dec 2026). The message box is two lines
+   there, and the picture row as tall as the others. */
+.pixel-ui:is([data-room='tight'][data-layout='sheet']) textarea.feedback-text.px-field {
+  height: calc(var(--u) * 26);
+}
+.pixel-ui:is([data-room='tight'][data-layout='sheet']) .feedback-thumb {
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 24);
+}
 .pixel-ui .feedback-thumb {
   width: calc(var(--u) * 50);
   height: calc(var(--u) * 32);
