@@ -65,8 +65,10 @@ describe('the two boxes', () => {
     const app = rule('#app');
     expect(app).toMatch(/position:\s*relative;/);
     // The canvas is still the only thing sized to the stage, and the frame is
-    // still drawn outside the layout box so it costs the art no pixels.
-    expect(app).toMatch(/box-shadow:\s*0 0 0 2px/);
+    // still drawn outside the layout box so it costs the art no pixels: two
+    // pixels, or one game pixel where that is less, so at 1x it leaves the
+    // ring's red line showing (`--stage-fu`, set by the stage frame).
+    expect(app).toMatch(/box-shadow:\s*0 0 0 min\(2px, var\(--stage-fu, 2px\)\)/);
     expect(rule('#app > canvas')).toMatch(/image-rendering:\s*pixelated;/);
   });
 
@@ -75,7 +77,7 @@ describe('the two boxes', () => {
     expect(rule('#screens .menu-overlay')).toMatch(/pointer-events:\s*auto;/);
     // Including its frame: an empty layer drew a rectangle round the raid.
     expect(rule('#screens')).not.toMatch(/box-shadow/);
-    expect(rule('#screens:not(:empty)')).toMatch(/box-shadow:\s*0 0 0 2px/);
+    expect(rule('#screens:not(:empty)')).toMatch(/box-shadow:\s*0 0 0 min\(2px, var\(--stage-fu, 2px\)\)/);
   });
 });
 
