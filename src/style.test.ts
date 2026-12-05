@@ -990,10 +990,10 @@ describe('the last white screens on the wood floor', () => {
   });
 
   it('stands a screen with no place behind it against a wall of darker boards, not on black', async () => {
-    // The swap of a last Pokémon and the stats page: the hub and the stats scene have nothing under them.
-    const wall = body('.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout)');
+    // The swap of a last Pokémon, RAID WITH A FRIEND and the stats page: the hub and the stats scene have nothing under them.
+    const wall = body('.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout, .friend-layout)');
     expect(wall).toContain('background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));');
-    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'rim'];");
+    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['workshop', 'trader', 'daycare', 'trades', 'reselect', 'rim', 'friend'];");
     // And the starter under the cursor or the pointer is lit: lettered in the plate's ink.
     expect(body('.pixel-ui.wood-floor .px-body .starter-card:is(.is-selected, :hover)')).toContain('--ink: var(--raised-ink);');
   });

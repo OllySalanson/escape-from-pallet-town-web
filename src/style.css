@@ -7894,10 +7894,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   --edge: var(--line);
 }
 /* A screen with no place behind it - the swap of a last Pokémon, the page of
-   play stats, a game that cannot be saved - stood its boards on black. It
-   stands them against a wall of darker boards: the sunk wood, ruled in the
-   floor's line at a plank's height. */
-.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout) {
+   play stats, a game that cannot be saved, RAID WITH A FRIEND - stood its
+   boards on black. It stands them against a wall of darker boards: the sunk
+   wood, ruled in the floor's line at a plank's height. */
+.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout, .friend-layout) {
   background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));
 }
 /* The starter under the cursor is lit, and the one that is yours washed green: plates. */
