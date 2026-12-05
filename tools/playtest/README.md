@@ -600,6 +600,12 @@ opens and the night's wildlife comes out. `--attach=PORT` drives a browser
 already running on that CDP port (one the machine's memory watchdog can see)
 instead of launching its own.
 
+`raid.mjs --phone=portrait` (or `narrow`, `small`, `landscape`) plays the raid in
+a phone's shoes (`phone.mjs`). It still plays by keys, but every picture is
+taken in touch play, with the pad up. With `--missions=N` low enough that Oak's
+Lab is still under the cloud, the walk home into it is said and skipped,
+rather than failing with "nothing walks to the oaks-lab".
+
 `raid.mjs --through=x:y:dir` goes through the doorway whose landing is that tile
 (a cave mouth, a building's door) by pressing `dir` into it, notes the place it
 came out in, and comes back out the same way. Walking cannot do it, because a
