@@ -255,6 +255,18 @@ export function createHands(page) {
   const readThrough = async () => {
     for (let box = 0; box < READ_LIMIT; box += 1) {
       const screen = await settle(120);
+      // A fight's lines are read on too, up to the next thing it asks: SPACE
+      // read them and `next` did not (the first-hour pass, 5 Dec 2026).
+      const battle = screen.scenes.includes('battle') ? screen.scene.battle : null;
+      if (battle) {
+        if (battle.busy) {
+          await step(3);
+          continue;
+        }
+        if (battle.commands.length > 0 && battle.mode !== 'events') return screen;
+        await press('Space', 2);
+        continue;
+      }
       const field = fieldOf(screen);
       if (!field || field.choice || !field.dialogue) return screen;
       await press('Space', 2);
@@ -428,7 +440,8 @@ export function createHands(page) {
 
   /**
    * Plays a fight until it ends or asks something only the player should
-   * answer (a nickname, a move to forget, a legend to let go). `strongest`
+   * answer (a nickname, a move to forget, a legend to let go); a hunter's
+   * "Will you switch?" is answered NO. `strongest`
    * hits with the best move it has; `first` uses the first move, as somebody
    * who has never seen a type chart would; `run` tries to get away.
    */
@@ -485,6 +498,13 @@ export function createHands(page) {
           return done({ ok: false, note: `could not move the cursor to ${battle.moves[index]?.name}: choose a move yourself`, said, screen });
         }
         await press('Space', 3);
+        continue;
+      }
+      // A trainer's next Pokemon is announced with FireRed's "Will you switch?":
+      // keep the one in, as somebody playing on would (it stopped every fight
+      // against a hunter's second Pokemon, 5 Dec 2026).
+      if (battle.mode === 'about-to-use') {
+        if (!(await wantCommand('NO'))) await press('Space', 3);
         continue;
       }
       if (battle.mode === 'target' || battle.mode === 'party') {

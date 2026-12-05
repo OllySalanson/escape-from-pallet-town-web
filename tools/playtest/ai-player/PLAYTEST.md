@@ -25,7 +25,7 @@ act walk way out             # leave the room you are in
 act walk left 10             # walk one way (up/down/left/right) for up to 10 tiles
 act talk                     # press SPACE at what you face, and read what is said
 act talk up                  # face up first
-act next                     # read on through dialogue
+act next                     # read on through dialogue, and a fight's lines up to what it asks
 act choose YES               # answer a question, pick a battle command, press a menu button
 act fight                    # fight until the battle ends (strongest | first | run)
 act press Escape             # any key: ArrowUp, Space, Enter, Escape, KeyB, KeyP, KeyO...
