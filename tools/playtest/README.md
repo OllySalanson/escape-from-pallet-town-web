@@ -147,6 +147,8 @@ crossed first, every line at the finish, the pack and the save's record.
 
 `stalePage.mjs <build dir> [--shot=dir] [--before]` serves a build under the Pages folder and plays a page from before a publish, whose bundles are gone: it must reload once into the current page, and a page whose files never come must reload once, stop and say so with TRY AGAIN, never loop (index.html's boot guard, `src/bootGuard.test.ts`; `docs/screens/stale-page/`).
 
+`frameSurvey.mjs <build url> [--cpu=4] [--seconds=5] [--profile] [--only=title,harbour,raid,fight] [--experiment=<js>]` measures how smoothly a plain build draws on the title, in the harbour standing and walking, in a raid standing and walking and in a wild fight: frames a second, the median and 95th-percentile frame, the game's own update and render time a frame (the steadier number on a loaded machine), long tasks and the heap; `--cpu=4` is a mid-range phone, `--profile` says where the time went, and `--experiment` runs an expression in the raid first, to read a count or take a cause away. It found the partner's one question a frame costing 16ms on Greystone Vale (`figureAtTile.test.ts`).
+
 `battleGap.mjs <build url> [--fights=N] [--latency=ms] [--team=..] [--wild-shiny] [--shot=file.png] [--port=N]`
 times the black between a wild encounter and the battle's first frame, from the
 encounter to `create` and to the frame after it, with the long tasks between, on

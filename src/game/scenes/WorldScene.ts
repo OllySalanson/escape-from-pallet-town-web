@@ -1113,6 +1113,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private readonly npcAppearances = new Map<string, WorldCharacterAppearance>();
   /** The townsfolk keeping a beat on this map, and where each of them stands now. */
   private idleFigures: IdleFigure[] = [];
+  /**
+   * `idleFigures` by id, for the list it was made from (`idleFigureOf`). Found
+   * by searching the list instead, every figure on Greystone Vale (a thousand)
+   * searched the four hundred that keep a beat, and the partner's one question
+   * a frame - is my tile blocked? - cost 16ms, half of every raid frame.
+   */
+  private idleFigureIndex?: { of: readonly IdleFigure[]; byId: Map<string, IdleFigure> };
   /** Which figures are a Pokemon's icon, and how far under its tile its feet are drawn. */
   private readonly pokemonSoles = new Map<string, number>();
   /** `guardsHere`, kept until the map or the Pokemon met this raid change. */
@@ -5834,7 +5841,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * has finished drawing.
    */
   private entityHolds(entity: WorldEntity, tile: GridPosition): boolean {
-    return this.entityHeldTiles(entity).some((stood) => stood.x === tile.x && stood.y === tile.y);
+    // Where it could be at all, before the dearer question of whether it is there.
+    const figure = this.idleFigureOf(entity.id);
+    const on = (stood: GridPosition): boolean => stood.x === tile.x && stood.y === tile.y;
+    const could = figure ? idleHeldTiles(figure).some(on) : on(entity.position) || (entity.boulder !== undefined && on(this.boulderAt(entity)));
+    return could && this.entityHeldTiles(entity).some(on);
+  }
+
+  /** The townsperson keeping a beat under this id, if one is. */
+  private idleFigureOf(id: string): IdleFigure | undefined {
+    let index = this.idleFigureIndex;
+    if (index?.of !== this.idleFigures) {
+      index = this.idleFigureIndex = { of: this.idleFigures, byId: new Map(this.idleFigures.map((figure) => [figure.id, figure])) };
+    }
+    return index.byId.get(id);
   }
 
   /** Every tile a figure stands on now: none once it is out of the way, two mid-step. */
@@ -5848,7 +5868,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (entity.barrier && this.barrierIsOpen(entity.barrier.id)) {
       return [];
     }
-    const figure = this.idleFigures.find((standing) => standing.id === entity.id);
+    const figure = this.idleFigureOf(entity.id);
     return figure ? idleHeldTiles(figure) : [entity.position];
   }
 
