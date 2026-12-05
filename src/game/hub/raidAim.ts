@@ -1,0 +1,83 @@
+import type { RaidContract } from '../objectives/contracts';
+import { jobChoice, mayTurnJobDown, noJobChoice } from '../objectives/standingBoard';
+
+/**
+ * What a raid is out for, as THE RAID ARENA's rim card chooses it: the
+ * mission in hand, one of Oak's jobs, or nothing (the guided-missions plan,
+ * "Free play after mission 2", the captain's pick of decision 5: "the mission
+ * rides on top of the rim card and is followed unless Sam switches it off").
+ *
+ * A mission is always in hand once the first two are home, and never forced
+ * again: its thing is laid on every raid until it comes home, whatever the
+ * raid is out for. What the choice changes is what the compass follows, and
+ * whether a job is carried. The first two missions are the whole of the raid
+ * that carries them, so their row has nothing else on it.
+ *
+ * Phaser-free, so the card's rules are tested without a browser.
+ */
+
+/** The mission a raid could be out for: in hand, laid this raid, and whether its ride waits for it (`guidedMission`). */
+export interface AimMission {
+  readonly errandId: string;
+  readonly held: boolean;
+}
+
+/** The choice that is the mission. */
+export const MISSION_AIM = 'mission';
+/** The choice that is nothing, where no job carries a choice of its own for it (`noJobChoice`). */
+export const NO_AIM = 'none';
+
+export type RaidAim =
+  | { readonly kind: 'mission'; readonly mission: AimMission }
+  | { readonly kind: 'job'; readonly contract: RaidContract }
+  | { readonly kind: 'none' };
+
+/** The choice that is nothing, for these jobs, beside a mission: the jobs' own while they have one. */
+function nothingBeside(jobs: readonly RaidContract[]): string {
+  return noJobChoice(jobs) ?? NO_AIM;
+}
+
+/**
+ * The row's values, in its order: the mission first, then each job, then
+ * nothing. A held mission is the only value its row has; with no mission, the
+ * jobs and nothing only where a job may be turned down, as the JOB row was.
+ */
+export function aimChoices(mission: AimMission | undefined, jobs: readonly RaidContract[]): readonly string[] {
+  if (mission?.held) {
+    return [MISSION_AIM];
+  }
+  const ids = jobs.map((job) => job.id);
+  if (mission) {
+    return [MISSION_AIM, ...ids, nothingBeside(jobs)];
+  }
+  const none = mayTurnJobDown(jobs) ? noJobChoice(jobs) : undefined;
+  return [...ids, ...(none === undefined ? [] : [none])];
+}
+
+/**
+ * What the raid is out for, out of what is on offer and what the player chose
+ * at the rim. The mission while it is chosen, or nothing is chosen, or the
+ * choice has lapsed; a job or nothing only while that is still on offer. With
+ * no mission, the job chosen as `jobChoice` reads it.
+ */
+export function aimChosen(mission: AimMission | undefined, jobs: readonly RaidContract[], chosen: string | undefined): RaidAim {
+  if (mission) {
+    if (!mission.held) {
+      const job = jobs.find((each) => each.id === chosen);
+      if (job) {
+        return { kind: 'job', contract: job };
+      }
+      if (chosen === nothingBeside(jobs)) {
+        return { kind: 'none' };
+      }
+    }
+    return { kind: 'mission', mission };
+  }
+  const contract = jobChoice(jobs, chosen);
+  return contract ? { kind: 'job', contract } : { kind: 'none' };
+}
+
+/** The value of the row a choice is, as `aimChoices` lists it. */
+export function aimChoiceOf(aim: RaidAim, mission: AimMission | undefined, jobs: readonly RaidContract[]): string | undefined {
+  return aim.kind === 'mission' ? MISSION_AIM : aim.kind === 'job' ? aim.contract.id : mission ? nothingBeside(jobs) : noJobChoice(jobs);
+}

@@ -169,6 +169,29 @@ export function guidedMission(progress: Pick<RaidProgress, 'cloudEarned' | 'erra
 }
 
 /**
+ * The mission a raid deploying now can be out for (`hub/raidAim.ts`): the
+ * first in hand whose thing this raid lays (`laid`, `errandsToLay`) - not one
+ * whose thing is already at base, waiting to be handed over - and whether its
+ * ride waits for it, as the first two missions' rides do (`guidedMission`).
+ * From the third on it is never forced: it rides on the rim card, followed
+ * unless the player chooses a job or nothing (the guided-missions plan, "Free
+ * play after mission 2").
+ */
+export function missionToFollow(
+  progress: Pick<RaidProgress, 'cloudEarned' | 'errands'>,
+  laid: readonly Pick<Errand, 'id'>[],
+): { readonly errand: MissionErrand; readonly held: boolean } | undefined {
+  const isLaid = (errand: MissionErrand): boolean => laid.some((each) => each.id === errand.id);
+  // A held mission is the whole of its raid, whatever else is in hand.
+  const held = guidedMission(progress);
+  if (held && isLaid(held)) {
+    return { errand: held, held: true };
+  }
+  const mission = BANK_MISSIONS.find(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started' && isLaid(errand));
+  return mission ? { errand: mission.errand, held: false } : undefined;
+}
+
+/**
  * What Oak says of the square's want as he hands a new game its partner at the
  * rail: it jumps before it ever walks out to Joy's, so it is told here.
  */

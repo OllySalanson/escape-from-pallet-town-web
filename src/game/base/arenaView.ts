@@ -19,7 +19,7 @@ import {
   PIT_TIERS,
   PODIUM_PARALLAX,
   TIER_PARALLAX,
-  dithered,
+  ditherShare,
   namePlatePlace,
   parallaxShift,
   pitFrameFor,
@@ -28,6 +28,9 @@ import {
   type PitFrame,
 } from './arenaHall';
 import { deepened } from './hallCamera';
+import { cloudBanksEarned } from './harbourCloud';
+import { heldOpened, pitHeld, underHeldCloud, type PitHeld } from './pitHeldCloud';
+import { isPlaytestRun } from '../dev/playtestMode';
 import { windowLight, type WindowLight } from './homeClock';
 import { addSparsePicture } from './sparsePicture';
 import type { PortalSource } from './arenaPortalView';
@@ -318,6 +321,15 @@ const MARK_SHADE = 0x101018;
 const COIN_INK = 0xf8d870;
 const COIN_SHADE = 0x584010;
 
+/**
+ * How much of the portal's cloud rolling back off the vale is its front, from
+ * the open ground outward, rather than an ordered dither: the front is what
+ * reads as the cloud going, and the dither keeps its edge from being a line.
+ * About a step of the dither and no more: at 0.85 a fifth of the cloud's depth
+ * was coming off at once, every pixel of it glinting, and the pit washed cream.
+ */
+const ROLL_FRONT = 0.96;
+
 /** How a landing's light beats, and how far a light is from the mark round the one being looked at. */
 const LIGHT_BEAT_MS = 520;
 /**
@@ -325,7 +337,7 @@ const LIGHT_BEAT_MS = 520;
  * ground is shown lifting out of when the player comes home. Kept for the page
  * and nowhere else: a game reloaded in between simply shows the ground as it is.
  */
-let lastSeenBelow: { readonly mapId: string; readonly picture: Minimap } | null = null;
+let lastSeenBelow: { readonly mapId: string; readonly picture: Minimap; readonly held: PitHeld | null } | null = null;
 
 /** A picture in a texture of its own, kept for the next visit: the steps never change. */
 export function ensureTexture(scene: Phaser.Scene, key: string, paint: () => PaintedPicture): void {
@@ -538,6 +550,8 @@ export class ArenaView {
   /** Whether somebody is stood at the rail, looking. */
   private lookingAtRim = false;
   private picture: Minimap;
+  /** The portal's cloud over this floor's map, where a raid is still held out of it (`pitHeldCloud.ts`). */
+  private held: PitHeld | null;
   private walkedShare: number;
   private mapIdValue: WorldMapId;
   private frameValue: PitFrame;
@@ -582,6 +596,8 @@ export class ArenaView {
     readonly image: Phaser.GameObjects.Image;
     readonly texture: Phaser.Textures.CanvasTexture;
     readonly pixels: ImageData;
+    /** How far through the lift each pixel goes, from 0 to 1 (`thinTheFog`). */
+    readonly goneAt: Float32Array;
     readonly left: number;
     readonly top: number;
     step: number;
@@ -595,6 +611,7 @@ export class ArenaView {
     this.still = still;
     this.mapIdValue = mapId;
     this.picture = wallMapPicture(game, mapId);
+    this.held = this.heldOver(mapId);
     this.frameValue = pitFrameFor(this.picture.width, this.picture.height);
     this.walkedShare = this.shareWalked();
     this.shareValue = shareTheRim(landings, this.frameValue);
@@ -741,17 +758,23 @@ export class ArenaView {
     return walkable === 0 ? 0 : knownWalkable / walkable;
   }
 
+  /** The portal's cloud over a map as this save has it lifted: none for the explorer's walk or a maker's try, which see it all. */
+  private heldOver(mapId: WorldMapId): PitHeld | null {
+    return isPlaytestRun() ? null : pitHeld(mapId, cloudBanksEarned(this.game.raidProgress));
+  }
+
   /** The floor's texture for this map, painted again only if what it shows has changed. */
   private paintFloorFor(mapId: string, picture: Minimap): string {
     const key = floorTexture(mapId);
     // The floor is this save's, so it is painted again whenever what it shows
     // has changed - which a trip to the bench and back has not.
-    const shows = this.light + picture.rows.join('');
+    const held = this.held;
+    const shows = `${this.light}${held?.key ?? ''}${picture.rows.join('')}`;
     if (floorShows.get(mapId) !== shows && this.scene.textures.exists(key)) {
       this.scene.textures.remove(key);
     }
     floorShows.set(mapId, shows);
-    ensureTexture(this.scene, key, () => paintPitFloor(picture, this.light));
+    ensureTexture(this.scene, key, () => underHeldCloud(paintPitFloor(picture, this.light), held, calmCloudInk(this.light)));
     return key;
   }
 
@@ -766,6 +789,7 @@ export class ArenaView {
     }
     this.mapIdValue = mapId;
     this.picture = wallMapPicture(this.game, mapId);
+    this.held = this.heldOver(mapId);
     this.frameValue = pitFrameFor(this.picture.width, this.picture.height);
     this.walkedShare = this.shareWalked();
     this.shareValue = shareTheRim(landings, this.frameValue);
@@ -875,6 +899,7 @@ export class ArenaView {
       lightTexture: LIGHT_TEXTURE,
       lookTexture: LOOK_TEXTURE,
       lifting: () => this.liftingPatch(),
+      covered: (floorPixel) => this.stillLiftingAt(floorPixel),
       replay: () => this.replayOnTheFloor(),
       replayFloor: () => this.replayFloor(),
       closeUp: (square, size) => this.closeUp(square, size),
@@ -1635,6 +1660,12 @@ export class ArenaView {
     for (const { landing, image, halo: around } of this.lights) {
       const point = pitPointOf(landing.tile, player, this.frameValue);
       image.setPosition(Math.round(point.x), Math.round(point.y));
+      // A way in under cloud still rolling back off the vale comes on as it goes.
+      if (this.stillLiftingAt(this.floorPixelOf(landing.tile))) {
+        image.setVisible(false);
+        around.setVisible(false);
+        continue;
+      }
       around.setVisible(halo > 0);
       if (halo > 0) {
         around.setFrame(String(halo - 1)).setPosition(Math.round(point.x), Math.round(point.y));
@@ -1777,7 +1808,7 @@ export class ArenaView {
 
   /** Writes down what the pit shows now, for the fog a raid lifts to lift out of. */
   public rememberBelow(): void {
-    lastSeenBelow = { mapId: this.mapIdValue, picture: this.picture };
+    lastSeenBelow = { mapId: this.mapIdValue, picture: this.picture, held: this.held };
     this.stillThePit();
   }
 
@@ -1786,76 +1817,79 @@ export class ArenaView {
   /**
    * Home from a raid: if it walked any ground that was under cloud when it left,
    * lays the old cloud back over that ground and starts taking it away, which the
-   * portal shows (`arenaPortalView.ts`). Hands back how much of the map that was,
-   * or null when there was nothing new - or nothing to compare with, after a reload.
+   * portal shows (`arenaPortalView.ts`). And if a mission it brought home lifted
+   * the portal's cloud off the vale (`pitHeldCloud.ts`), that cloud is laid back
+   * too, and rolls back off the vale from the ground that was open, outward.
+   * Hands back how much of the map was walked, and what was opened, or null when
+   * there was nothing new - or nothing to compare with, after a reload.
    */
-  public liftFogFromLastRaid(): { readonly gained: number } | null {
+  public liftFogFromLastRaid(): { readonly gained: number; readonly opened: string | null } | null {
     const before = lastSeenBelow;
     lastSeenBelow = null;
     if (!before || before.mapId !== this.mapIdValue || this.still) {
       return null;
     }
     const size = PIT_FLOOR_SIZE;
-    const { scale } = this.frameValue;
-    const offsetX = (size - this.frameValue.width * scale) / 2;
-    const offsetY = (size - this.frameValue.height * scale) / 2;
+    const cloudInk = calmCloudInk(this.light);
+    const old = underHeldCloud(paintPitFloor(before.picture, this.light), before.held, cloudInk);
+    const fresh = underHeldCloud(paintPitFloor(this.picture, this.light), this.held, cloudInk);
+    const differs = (at: number): boolean =>
+      old.data[at] !== fresh.data[at] || old.data[at + 1] !== fresh.data[at + 1] || old.data[at + 2] !== fresh.data[at + 2];
     let left = Infinity;
     let top = Infinity;
     let right = -1;
     let bottom = -1;
-    this.picture.rows.forEach((row, y) => {
-      const old = before.picture.rows[y] ?? '';
-      for (let x = 0; x < row.length; x += 1) {
-        if (isGroundKnown(row[x]) && !isGroundKnown(old[x])) {
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        if (differs((y * size + x) * 4)) {
           left = Math.min(left, x);
           top = Math.min(top, y);
           right = Math.max(right, x);
           bottom = Math.max(bottom, y);
         }
       }
-    });
+    }
     if (right < 0) {
       return null;
     }
-    // Round what changed, by the width of the dither the known ground's edge is
-    // drawn with, so nothing at the edge of it pops.
-    const margin = 6;
-    const boxLeft = Math.max(0, Math.floor(offsetX + left * scale) - margin);
-    const boxTop = Math.max(0, Math.floor(offsetY + top * scale) - margin);
-    const boxRight = Math.min(size, Math.ceil(offsetX + (right + 1) * scale) + margin);
-    const boxBottom = Math.min(size, Math.ceil(offsetY + (bottom + 1) * scale) + margin);
-    const width = boxRight - boxLeft;
-    const height = boxBottom - boxTop;
-    const old = paintPitFloor(before.picture, this.light);
-    const fresh = paintPitFloor(this.picture, this.light);
+    const width = right - left + 1;
+    const height = bottom - top + 1;
     const texture = this.scene.textures.createCanvas(LIFTING_TEXTURE, width, height);
     if (!texture) {
       return null;
     }
+    // The portal's cloud rolls back from what was open, the deepest last; the
+    // old cloud over walked ground thins all at once, on an ordered dither.
+    const opened = heldOpened(this.mapIdValue, before.held, this.held);
+    const rolled = opened && before.held ? before.held : null;
+    // Timed by the cloud over the vale itself: past its edges it goes in the last step.
+    const deepest = rolled?.deepest ?? 1;
     const pixels = new ImageData(width, height);
+    const goneAt = new Float32Array(width * height);
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
-        const from = ((y + boxTop) * size + x + boxLeft) * 4;
+        const from = ((y + top) * size + x + left) * 4;
         // Only where the two pictures differ: the rest of the box is the floor already.
-        if (
-          old.data[from] !== fresh.data[from] ||
-          old.data[from + 1] !== fresh.data[from + 1] ||
-          old.data[from + 2] !== fresh.data[from + 2]
-        ) {
-          const to = (y * width + x) * 4;
-          pixels.data[to] = old.data[from];
-          pixels.data[to + 1] = old.data[from + 1];
-          pixels.data[to + 2] = old.data[from + 2];
-          pixels.data[to + 3] = 255;
+        if (!differs(from)) {
+          continue;
         }
+        const to = (y * width + x) * 4;
+        pixels.data[to] = old.data[from];
+        pixels.data[to + 1] = old.data[from + 1];
+        pixels.data[to + 2] = old.data[from + 2];
+        pixels.data[to + 3] = 255;
+        const scatter = ditherShare(x + left, y + top);
+        const depth = rolled ? rolled.depth(x + left, y + top) : -1;
+        goneAt[y * width + x] = depth > -2 ? Math.min(0.999, (Math.max(0, depth) / deepest) * ROLL_FRONT + scatter * (1 - ROLL_FRONT)) : 1 - scatter;
       }
     }
     texture.context.putImageData(pixels, 0, 0);
     texture.refresh();
     const image = this.scene.add.image(0, 0, LIFTING_TEXTURE).setOrigin(0, 0).setDepth(LIFTING_DEPTH).setTint(sixteenthsTint(this.floorLit));
-    this.lifting = { image, texture, pixels, left: boxLeft, top: boxTop, step: 0 };
+    this.lifting = { image, texture, pixels, goneAt, left, top, step: 0 };
     return {
       gained: Math.round(this.walkedShare * 100) - Math.round(oldShare(before.picture) * 100),
+      opened,
     };
   }
 
@@ -1864,21 +1898,33 @@ export class ArenaView {
     return this.lifting ? { pixels: this.lifting.pixels, left: this.lifting.left, top: this.lifting.top } : null;
   }
 
-  /** Takes the next step of the old cloud away, on an ordered dither, as the hall's own stone is lit. */
+  /** Whether a pixel of the floor is still under cloud that is lifting: a way in there stays dark until it has gone. */
+  public stillLiftingAt(point: { readonly x: number; readonly y: number }): boolean {
+    const lifting = this.lifting;
+    if (!lifting) {
+      return false;
+    }
+    const x = Math.floor(point.x) - lifting.left;
+    const y = Math.floor(point.y) - lifting.top;
+    return x >= 0 && y >= 0 && x < lifting.pixels.width && y < lifting.pixels.height && lifting.pixels.data[(y * lifting.pixels.width + x) * 4 + 3] !== 0;
+  }
+
+  /**
+   * Takes the next step of the old cloud away: each pixel goes at its own
+   * share of the way through (`goneAt`), on an ordered dither where the cloud
+   * thins as a whole, and from the open ground outward where it rolls back.
+   */
   public thinTheFog(steps: number): void {
     const lifting = this.lifting;
     if (!lifting || lifting.step >= steps) {
       return;
     }
     lifting.step += 1;
-    const { pixels } = lifting;
-    const stays = 1 - lifting.step / steps;
-    for (let y = 0; y < pixels.height; y += 1) {
-      for (let x = 0; x < pixels.width; x += 1) {
-        const at = (y * pixels.width + x) * 4 + 3;
-        if (pixels.data[at] !== 0 && !dithered(stays, x, y)) {
-          pixels.data[at] = 0;
-        }
+    const { pixels, goneAt } = lifting;
+    const through = lifting.step / steps;
+    for (let at = 0; at < goneAt.length; at += 1) {
+      if (pixels.data[at * 4 + 3] !== 0 && goneAt[at] < through) {
+        pixels.data[at * 4 + 3] = 0;
       }
     }
     lifting.texture.context.putImageData(pixels, 0, 0);

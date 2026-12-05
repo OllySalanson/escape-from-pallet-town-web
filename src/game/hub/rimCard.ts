@@ -370,17 +370,29 @@ export function rimJobTile(
         readonly help: string;
         readonly format: (ms: number) => string;
       }
-    | { readonly kind: 'none'; readonly nextGym?: string; readonly help: string },
+    | { readonly kind: 'none'; readonly nextGym?: string; readonly help: string }
+    | {
+        /** The mission the raid is out for (`hub/raidAim.ts`): its thing, and what its keeper pays for it. */
+        readonly kind: 'mission';
+        readonly thing: RimTileStack;
+        readonly pay: RimJobPay;
+        readonly help: string;
+      },
 ): string {
   if (options.kind === 'none') {
     return tile('job', 'No job', `<small class="rim-note">${options.nextGym ? `NEXT GYM: ${options.nextGym}` : 'NOTHING TO FETCH'}</small>`, options.help, 'is-pay');
   }
-  const pay = [
-    ...options.pay.items.map(stackIcon),
-    ...options.pay.pokemon.map(
-      (pokemon) => `<span class="rim-stack is-mon">${speciesIcon(pokemon.speciesId, pokemon.name)}<span class="rim-count px-level">${levelText(pokemon.level)}</span></span>`,
-    ),
-  ].join('');
+  if (options.kind === 'mission') {
+    // The thing, and what it is swapped for at home, as the things themselves.
+    return tile(
+      'job',
+      'Pays',
+      `<div class="rim-line">${stackIcon(options.thing)}<span class="rim-for" aria-hidden="true"></span>${payIcons(options.pay)}</div>`,
+      options.help,
+      'is-pay',
+    );
+  }
+  const pay = payIcons(options.pay);
   const short =
     options.short.length > 0
       ? `<div class="rim-line is-short"><small class="px-warning">NEEDS</small>${options.short.map(stackIcon).join('')}</div>`
@@ -399,6 +411,16 @@ export function rimJobTile(
     : '';
   const head = `Pays${options.tooLong ? '<small class="px-warning rim-wide">LONGER THAN THE RAID</small>' : ''}`;
   return tile('job', head, `${short || `<div class="rim-line">${pay}</div>`}${walk}${quicker}`, options.help, options.short.length > 0 ? 'is-risk' : 'is-pay');
+}
+
+/** What a job or a mission pays, as the things themselves: each stack, and each Pokémon at its level. */
+function payIcons(pay: RimJobPay): string {
+  return [
+    ...pay.items.map(stackIcon),
+    ...pay.pokemon.map(
+      (pokemon) => `<span class="rim-stack is-mon">${speciesIcon(pokemon.speciesId, pokemon.name)}<span class="rim-count px-level">${levelText(pokemon.level)}</span></span>`,
+    ),
+  ].join('');
 }
 
 /** The clock a raid jumped now starts with, large, and what came off it. */

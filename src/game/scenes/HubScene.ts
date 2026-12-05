@@ -64,8 +64,10 @@ import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
 import { rivalStarterFor } from '../base/starterTable';
-import { guidedMission } from '../base/bankMissions';
-import { cloudBanksEarned } from '../base/harbourCloud';
+import { missionTitle, missionToFollow } from '../base/bankMissions';
+import { cloudBankIndex, cloudBanksEarned } from '../base/harbourCloud';
+import { aimChoiceOf, aimChoices, aimChosen, type AimMission, type RaidAim } from '../hub/raidAim';
+import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { PokemonParty, type PokemonBase } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { activeRunManager } from '../run';
@@ -89,10 +91,7 @@ import {
 } from '../run/runGeneration';
 import {
   contractCarryIn,
-  jobChoice,
   jobsForMap,
-  mayTurnJobDown,
-  noJobChoice,
   formatStacks,
   missingCarryIn,
   objectivesForContract,
@@ -190,7 +189,10 @@ import {
   errandsInHand,
   errandsToLay,
   errandForItem,
+  errandRewardFor,
   oakRemindsOf,
+  type Errand,
+  type MissionErrand,
 } from '../hub/errands';
 import { pokedexOwned } from '../hub/pokedex';
 import { caughtLegends } from '../world/legends';
@@ -431,9 +433,9 @@ export class HubScene extends Phaser.Scene {
    */
   private waitedSky: WindowLight | undefined;
   /**
-   * The job chosen at the rim for this raid (`jobChoice`): a job's id, its
-   * `noJobChoice` to go without one, or undefined for the board's own. This
-   * visit's choice only, as the sky is.
+   * What the raid was chosen at the rim to be out for (`hub/raidAim.ts`): the
+   * mission, a job's id, or nothing, or undefined for the mission in hand and
+   * else the board's own job. This visit's choice only, as the sky is.
    */
   private jobPick: string | undefined;
   /** Whether the browser is being asked if another window's raid is still there. */
@@ -686,24 +688,58 @@ export class HubScene extends Phaser.Scene {
    * fall out of step with it.
    */
   private contractFor(insertionId: RunInsertionId): RaidContract | undefined {
-    // The first raid is for finding out what a raid is (`hub/firstRaid.ts`).
-    if (isFirstRaid(this.savedGame.raidProgress)) {
-      return undefined;
-    }
-    return jobChoice(this.jobsAt(insertionId), this.jobPick);
+    const aim = this.aimAt(insertionId);
+    return aim.kind === 'job' ? aim.contract : undefined;
   }
 
   /**
    * The jobs a raid inserting here may carry (`jobsForMap`), none on a first
    * raid, with one that fits this raid from this landing offered first
-   * (`jobsThatFitFirst`).
+   * (`jobsThatFitFirst`). Until Oak's Lab wakes, Oak reads one job at the
+   * rail; his cork board is where the rest are pinned (the guided-missions
+   * plan, "Free play after mission 2").
    */
   private jobsAt(insertionId: RunInsertionId): readonly RaidContract[] {
+    // The first raid is for finding out what a raid is (`hub/firstRaid.ts`).
     if (isFirstRaid(this.savedGame.raidProgress)) {
       return [];
     }
     const landing = requireInsertion(insertionId);
-    return jobsThatFitFirst(jobsForMap(landing.mapId, this.savedGame.raidProgress), landing.position, this.savedGame.raidProgress, this.raidClockMs);
+    const jobs = jobsThatFitFirst(jobsForMap(landing.mapId, this.savedGame.raidProgress), landing.position, this.savedGame.raidProgress, this.raidClockMs);
+    return this.labAwake() ? jobs : jobs.slice(0, 1);
+  }
+
+  /** Whether Oak's Lab, and his cork board in it, is out of the harbour's cloud: its mission is home. */
+  private labAwake(): boolean {
+    return isPlaytestRun() || cloudBanksEarned(this.savedGame.raidProgress) > cloudBankIndex('lab');
+  }
+
+  /**
+   * The mission a raid inserting here can be out for (`missionToFollow`): the
+   * one in hand whose thing this raid lays, on the map it lands on. The
+   * explorer's walk and a maker's try are out for none.
+   */
+  private missionAt(insertionId: RunInsertionId): (AimMission & { readonly errand: MissionErrand }) | undefined {
+    if (isPlaytestRun()) {
+      return undefined;
+    }
+    const mapId = requireInsertion(insertionId).mapId;
+    const mission = missionToFollow(this.savedGame.raidProgress, this.errandsLaidOn(mapId));
+    return mission && mission.errand.mapId === mapId ? { errandId: mission.errand.id, held: mission.held, errand: mission.errand } : undefined;
+  }
+
+  /** What a raid onto this map lays of what the people at base are waiting on (`errandsToLay`), as `startRun` hands it over. */
+  private errandsLaidOn(mapId: string): readonly Errand[] {
+    return errandsToLay(
+      this.savedGame.raidProgress,
+      (itemId) => this.heldOrOnTheMachine(itemId) + this.waitingInTheHaul(itemId, mapId),
+      (speciesId) => this.pokedexOwns(speciesId),
+    );
+  }
+
+  /** What a raid inserting here is out for, as chosen at the rim (`hub/raidAim.ts`). */
+  private aimAt(insertionId: RunInsertionId): RaidAim {
+    return aimChosen(this.missionAt(insertionId), this.jobsAt(insertionId), this.jobPick);
   }
 
   /**
@@ -1159,10 +1195,12 @@ export class HubScene extends Phaser.Scene {
         ...(isFirstRaid(this.savedGame.raidProgress) && !isPlaytestRun() && hasRaidStake(requireInsertion(deployment.insertionId).mapId)
           ? { firstRaid: true }
           : {}),
-        // The ladder's first mission is the whole of the raid that carries it (`guidedMission`).
+        // The mission the raid is out for, unless a job or nothing was chosen at
+        // the rim (`hub/raidAim.ts`): the ladder's first two are the whole of
+        // the raid that carries them, and their rides wait for their things.
         ...(() => {
-          const mission = isPlaytestRun() ? undefined : guidedMission(this.savedGame.raidProgress);
-          return mission ? { guidedMission: mission.id } : {};
+          const aim = this.aimAt(deployment.insertionId);
+          return aim.kind === 'mission' ? { guidedMission: { errandId: aim.mission.errandId, held: aim.mission.held } } : {};
         })(),
         // The portal's cloud over the vale, as far as the missions home have
         // lifted it (`world/valeCloud.ts`). The explorer's walk and a maker's try see it all.
@@ -1183,11 +1221,7 @@ export class HubScene extends Phaser.Scene {
       // What the people at base are waiting on, each laid in its own place -
       // but not a thing already waiting where the last raid fell on this map
       // (`run/lostHaul.ts`), which is one thing lying in one place.
-      errandsToLay(
-        this.savedGame.raidProgress,
-        (itemId) => this.heldOrOnTheMachine(itemId) + this.waitingInTheHaul(itemId, requireInsertion(deployment.insertionId).mapId),
-        (speciesId) => this.pokedexOwns(speciesId),
-      ).map(errandLoot),
+      this.errandsLaidOn(requireInsertion(deployment.insertionId).mapId).map(errandLoot),
       // What the vale's secrets wait for, fixed now for the whole raid: the
       // hour, the day, who leads, what is packed and the badges in the case
       // (`world/secrets.ts`).
@@ -2165,7 +2199,8 @@ export class HubScene extends Phaser.Scene {
     const more = `<button class="px-window px-button rim-more" data-rim-more data-help="Who comes, what a wipe takes, who hunts and what the job pays.">${this.rimDetails ? 'Hide details' : 'Details'}</button>`;
     const actions = `<div class="px-bar-actions rim-actions">${more}<button class="px-window px-button is-primary" data-start${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
     const landing = requireInsertion(chosen);
-    const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), keyHint('TAB', 'JOB, SKY')].join(' ');
+    // TAB goes to the rows below LAND by their names: FOR, while a mission is in hand.
+    const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), keyHint('TAB', this.missionAt(chosen) ? 'FOR, SKY' : 'JOB, SKY')].join(' ');
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
@@ -2210,20 +2245,25 @@ export class HubScene extends Phaser.Scene {
           : ''
       }`,
     };
-    const jobs = this.rimJobChoices(insertionId);
+    const choices = this.rimJobChoices(insertionId);
     const job = this.rimJob(insertionId);
+    const mission = this.missionAt(insertionId);
+    const aim = this.aimAt(insertionId);
+    const title = mission ? missionTitle(mission.errand) : undefined;
+    // With a mission in hand the row is what the raid is out for: the mission
+    // on Oak's red ribbon first, followed unless a job or nothing is chosen.
     const jobRow: RimChoiceRowOptions[] =
-      jobs.length === 0
+      choices.length === 0
         ? []
         : [
             {
               id: 'job',
-              label: 'Job',
-              value: job.contract ? job.contract.name : 'No job',
-              choices: jobs.length,
-              at: jobs.indexOf(job.contract?.id ?? noJobChoice(this.jobsAt(insertionId)) ?? '') + 1,
-              help: job.sentence,
-              warn: job.warn,
+              label: mission ? 'For' : 'Job',
+              value: aim.kind === 'mission' && title ? missionRibbonMarkup(title) : job.contract ? job.contract.name : 'No job',
+              choices: choices.length,
+              at: choices.indexOf(aimChoiceOf(aim, mission, this.jobsAt(insertionId)) ?? '') + 1,
+              help: aim.kind === 'mission' && mission ? this.rimMissionHelp(mission, choices.length > 1) : job.sentence,
+              warn: aim.kind === 'job' && job.warn,
             },
           ];
     const skies = this.rimSkyChoices();
@@ -2239,11 +2279,18 @@ export class HubScene extends Phaser.Scene {
     return rimLandingOrder(this.offeredWays.map(([, insertion]) => insertion));
   }
 
-  /** The JOB row's values: each job on offer, and none where a job may be turned down. */
+  /** The JOB row's values (`aimChoices`): the mission in hand, each job on offer, and nothing. */
   private rimJobChoices(insertionId: RunInsertionId): readonly string[] {
-    const jobs = this.jobsAt(insertionId);
-    const none = mayTurnJobDown(jobs) ? noJobChoice(jobs) : undefined;
-    return [...jobs.map((job) => job.id), ...(none === undefined ? [] : [none])];
+    return aimChoices(this.missionAt(insertionId), this.jobsAt(insertionId));
+  }
+
+  /** What the row says of the mission the raid is out for: who wants what, from where, and what follows it. */
+  private rimMissionHelp(mission: { readonly errand: MissionErrand; readonly held: boolean }, more: boolean): string {
+    const { errand } = mission;
+    const wants = `${errand.called ?? errand.name} wants ${missionTitle(errand)?.title ?? errandThing(errand)} brought home from ${errandPlace(errand)}.`;
+    return mission.held
+      ? `${wants} Every ride home waits until it is in your pack.`
+      : `${wants} The compass follows it.${more ? ' SPACE for one of Oak\'s jobs, or nothing, instead.' : ''}`;
   }
 
   /** The SKY row's values: now, and each darker sky that can be waited for. */
@@ -2274,7 +2321,7 @@ export class HubScene extends Phaser.Scene {
       }
     } else if (row === 'job') {
       const insertionId = this.flow.insertionId;
-      const current = this.contractFor(insertionId)?.id ?? noJobChoice(this.jobsAt(insertionId));
+      const current = aimChoiceOf(this.aimAt(insertionId), this.missionAt(insertionId), this.jobsAt(insertionId)) ?? '';
       this.jobPick = cycleChoice(this.rimJobChoices(insertionId), current, by);
       this.render();
     } else {
@@ -2568,7 +2615,19 @@ export class HubScene extends Phaser.Scene {
       help: `${hunter.heading}: ${hunter.detail}`,
     }).replace('data-rim-tile="hunters"', `data-rim-tile="hunters" data-hunter-tier="${threat.tierOffset + 1}"`);
     const job = this.rimJob(insertionId);
-    const jobTile = job.contract
+    const mission = this.aimAt(insertionId).kind === 'mission' ? this.missionAt(insertionId) : undefined;
+    const reward = mission ? errandRewardFor(mission.errand, (itemId) => this.heldOrOnTheMachine(itemId) > 0) : undefined;
+    const jobTile = mission && reward
+      ? rimJobTile({
+          kind: 'mission',
+          thing: { itemId: mission.errand.itemId, name: errandThing(mission.errand) },
+          pay: {
+            items: reward.items.map((item) => ({ itemId: item.itemId, name: this.itemName(item.itemId), quantity: item.quantity })),
+            pokemon: (reward.pokemon ?? []).map(({ speciesId, level }) => ({ speciesId, level, name: getSpeciesById(speciesId)?.name ?? speciesId })),
+          },
+          help: `${this.rimMissionHelp(mission, false)} It pays ${reward.summary}.`,
+        })
+      : job.contract
       ? rimJobTile({
           kind: 'job',
           pay: {

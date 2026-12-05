@@ -13,7 +13,7 @@ const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
 const guidedPlan = (seed: number, guided = true) =>
   generateRunPlan(
     seed, undefined, 'greystone-vale', undefined, undefined, [],
-    { firstRaid: true, ...(guided ? { guidedMission: bag.id } : {}) },
+    { firstRaid: true, ...(guided ? { guidedMission: { errandId: bag.id, held: true } } : {}) },
     [], [], false, [], [errandLoot(bag)],
   );
 
@@ -64,7 +64,7 @@ describe('the ladder’s guided mission (the guided-missions plan, mission 1)', 
 const keyPlan = (seed: number, guided = true) =>
   generateRunPlan(
     seed, undefined, 'greystone-vale', undefined, undefined, [],
-    { missionsHome: 1, ...(guided ? { guidedMission: key.id } : {}) },
+    { missionsHome: 1, ...(guided ? { guidedMission: { errandId: key.id, held: true } } : {}) },
     [], [], false, [], [errandLoot(key)],
   );
 

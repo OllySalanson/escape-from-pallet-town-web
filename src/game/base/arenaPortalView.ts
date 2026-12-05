@@ -96,6 +96,8 @@ export interface PortalSource {
   readonly lookTexture: string;
   /** The old cloud lifting off what a raid has just walked, laid over the floor while it lifts. */
   readonly lifting: () => { readonly pixels: ImageData; readonly left: number; readonly top: number } | null;
+  /** Whether a way in still lies under cloud that is lifting: its light comes on once the cloud has gone off it. */
+  readonly covered?: (floorPixel: PortalPoint) => boolean;
   /**
    * The last raid played back on the floor, as far as the replay has got
    * (`world/raidMemory.ts` `replayAt`): the player's walk and the hunter's after
@@ -658,9 +660,12 @@ export class ArenaPortalView {
   /**
    * The floor has changed under it: a step of cloud has lifted. Wherever it has
    * lifted glints for a moment, so new ground is seen coming out from under the
-   * cloud even where it is only a few pixels of the portal.
+   * cloud even where it is only a few pixels of the portal. The vale's own
+   * cloud rolling back does not (`glint` false, `BaseScene`'s fog lift): out
+   * near the rim it crosses much of the portal in a few steps, and every pixel
+   * of that glinting at once washed the pit in cream.
    */
-  public refreshFloor(): void {
+  public refreshFloor(glint = true): void {
     if (!this.source || !this.shape || !this.floorCanvas) {
       return;
     }
@@ -668,7 +673,7 @@ export class ArenaPortalView {
     const now = this.condensedFloor(this.source, this.shape);
     if (was && was.data.length === now.data.length) {
       for (let at = 0; at < now.data.length; at += 4) {
-        if (now.data[at + 3] !== 0 && (now.data[at] !== was.data[at] || now.data[at + 1] !== was.data[at + 1] || now.data[at + 2] !== was.data[at + 2])) {
+        if (glint && now.data[at + 3] !== 0 && (now.data[at] !== was.data[at] || now.data[at + 1] !== was.data[at + 1] || now.data[at + 2] !== was.data[at + 2])) {
           this.glints.set(at, GLINT_MS);
         }
       }
@@ -811,7 +816,10 @@ export class ArenaPortalView {
     const inHole = (at: PortalPoint): boolean => ((at.x - shape.hole.x) / shape.hole.rx) ** 2 + ((at.y - shape.hole.y) / shape.hole.ry) ** 2 <= 1;
     for (const light of this.lights) {
       const at = floorPoint(light.at);
-      light.image.setPosition(at.x, at.y).setAlpha(pose.shown).setVisible(!diving && inHole(light.at));
+      light.image
+        .setPosition(at.x, at.y)
+        .setAlpha(pose.shown)
+        .setVisible(!diving && inHole(light.at) && this.source?.covered?.(light.floorPixel) !== true);
     }
     this.drawReplay(floorPoint, shape, pose.shown, diving);
     const look = this.lookAt();

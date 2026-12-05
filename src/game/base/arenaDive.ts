@@ -271,5 +271,16 @@ export const FOG_LIFT_STEPS = 9;
 export const FOG_STEP_MS = 170;
 export const FOG_HOLD_MS = 500;
 export const FOG_LIFT_MS = FOG_APPROACH_MS + FOG_LIFT_STEPS * FOG_STEP_MS + FOG_HOLD_MS;
+/**
+ * How long the portal's cloud takes to roll back off the vale when a mission
+ * home has lifted a step of it (`pitHeldCloud.ts`): longer than a raid's walk
+ * clears, because it is the whole first ring opening at once (the
+ * guided-missions plan's "plateau moment"), and in more steps, so the front
+ * is seen moving rather than jumping.
+ */
+export const VALE_OPEN_STEPS = 28;
+export const VALE_OPEN_STEP_MS = 100;
+export const VALE_OPEN_HOLD_MS = 1200;
+
 /** How much of a map, in whole percent, a raid must have walked for the view to go and watch the cloud lift. */
 export const FOG_LIFT_LEAST_GAIN = 1;

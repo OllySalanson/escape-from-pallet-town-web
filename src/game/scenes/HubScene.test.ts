@@ -23,6 +23,7 @@ import { activeRunManager, RunPhase } from '../run';
 import { RAID_DURATION_MS } from '../run/raidClock';
 import { flowForGame, type ArenaKit } from '../base/arenaKit';
 import type { RestoredGame } from '../save/SaveManager';
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { raidHeartbeat } from '../run/raidInFlight';
 import { availableInsertionIds, frontDoorFor, requireInsertion, RUN_INSERTIONS } from '../run/runGeneration';
 import { jobsForMap, noJobChoice, QUICKER_LANDING_MS, standingJobWalk } from '../objectives/standingBoard';
@@ -1227,13 +1228,15 @@ describe('the standing board in the lobby', () => {
   /**
    * The raid's job is chosen at the rim, out of the board's and a second of
    * another kind, or turned down: LINE SURVEY was every raid's job until it
-   * was banked, with no way out (AI playtest 4, 22 Nov 2026).
+   * was banked, with no way out (AI playtest 4, 22 Nov 2026). The second is
+   * pinned on Oak's cork board, so it is offered once his lab is out of the
+   * harbour's cloud - here, a save with the whole harbour awake.
    */
   it.each([
     ['the second job', 1],
     ['no job', 'none'],
   ] as const)('lets the rim take %s instead, and the raid carries what was chosen', (_name, pick) => {
-    const progress = chainBanked(2);
+    const progress = { ...chainBanked(2), cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT };
     const jobs = jobsForMap('greystone-vale', progress);
     expect(jobs).toHaveLength(2);
     const insertion = frontDoorFor('greystone-vale')!;
@@ -1264,6 +1267,99 @@ describe('the standing board in the lobby', () => {
     deploy(hub, start);
     const { runSession } = start.mock.calls[0][1] as WorldSceneData;
     expect(runSession.plan?.contract?.id).toBe(pick === 'none' ? undefined : jobs[1].id);
+  });
+
+  /**
+   * Free play after the ladder's first two missions (the guided-missions
+   * plan): the mission in hand rides first on the rim's row, on Oak's red
+   * ribbon, and is followed unless a job or nothing is chosen; until Oak's Lab
+   * wakes, Oak reads one job at the rail and his cork board offers no second.
+   */
+  describe('with OAK’S PARCEL in hand and the lab still under cloud', () => {
+    const progress = (): RaidProgress => ({
+      ...chainBanked(2),
+      cloudEarned: 2,
+      cloudLifted: 2,
+      errands: [
+        { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
+        { id: 'bolthole-key', status: 'completed', found: 1, lossesHeard: 1 },
+        { id: 'oaks-parcel', status: 'started', found: 0, lossesHeard: 0 },
+      ],
+    });
+    const atTheRim = () => {
+      const { hub, start } = createHub(progress());
+      const insertion = frontDoorFor('greystone-vale')!;
+      hub.flow.togglePokemon('bulbasaur-1');
+      hub.flow.chooseInsertion(insertion.id);
+      hub.setView('rim');
+      readyToDeploy(hub);
+      const internals = hub as unknown as { rimJobChoices(id: string): readonly string[]; stepRimRow(row: string, by: -1 | 1): void };
+      return { hub, start, insertion, internals };
+    };
+
+    it('rides the mission first, then the one job Oak reads, then nothing', () => {
+      const { hub, insertion, internals } = atTheRim();
+      const jobs = jobsForMap('greystone-vale', progress());
+      expect(jobs).toHaveLength(2);
+      const choices = internals.rimJobChoices(insertion.id);
+      expect(choices).toHaveLength(3);
+      expect(choices[0]).toBe('mission');
+      const markup = markupOf(hub);
+      expect(markup).toMatch(/data-rim-row="job"[^]*?rim-choice-label">For<[^]*?class="mission-ribbon[^]*?OAK.{1,6}S PARCEL/);
+      expect(rimSays(markup, 'job', 'row')).toContain('The compass follows it.');
+    });
+
+    it('sends the raid out for the parcel with no job, its ride not held', () => {
+      const { hub, start } = atTheRim();
+      deploy(hub, start);
+      const { runSession } = start.mock.calls[0][1] as WorldSceneData;
+      expect(runSession.plan?.contract).toBeUndefined();
+      expect(runSession.plan?.guidedMission?.errandId).toBe('oaks-parcel');
+      expect(runSession.plan?.guidedMission?.held).toBeUndefined();
+    });
+
+    it('carries the job instead once it is chosen', () => {
+      const chosen = atTheRim();
+      chosen.internals.stepRimRow('job', 1);
+      deploy(chosen.hub, chosen.start);
+      const job = (chosen.start.mock.calls[0][1] as WorldSceneData).runSession.plan;
+      expect(job?.contract).toBeDefined();
+      expect(job?.guidedMission).toBeUndefined();
+    });
+
+    it('follows nothing once nothing is chosen', () => {
+      const none = atTheRim();
+      none.internals.stepRimRow('job', -1);
+      expect(rimSays(markupOf(none.hub), 'job', 'row')).toContain('None this raid');
+      deploy(none.hub, none.start);
+      const nothing = (none.start.mock.calls[0][1] as WorldSceneData).runSession.plan;
+      expect(nothing?.contract).toBeUndefined();
+      expect(nothing?.guidedMission).toBeUndefined();
+    });
+  });
+
+  it('offers only the held mission on the ladder’s second raid, which carries no job', () => {
+    const progress: RaidProgress = {
+      ...chainBanked(2),
+      cloudEarned: 1,
+      cloudLifted: 1,
+      errands: [
+        { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
+        { id: 'bolthole-key', status: 'started', found: 0, lossesHeard: 0 },
+      ],
+    };
+    const { hub, start } = createHub(progress);
+    const insertion = frontDoorFor('greystone-vale')!;
+    hub.flow.togglePokemon('bulbasaur-1');
+    hub.flow.chooseInsertion(insertion.id);
+    hub.setView('rim');
+    readyToDeploy(hub);
+    expect((hub as unknown as { rimJobChoices(id: string): readonly string[] }).rimJobChoices(insertion.id)).toEqual(['mission']);
+    expect(rimSays(markupOf(hub), 'job', 'row')).toContain('Every ride home waits until it is in your pack.');
+    deploy(hub, start);
+    const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
+    expect(plan?.contract).toBeUndefined();
+    expect(plan?.guidedMission).toMatchObject({ errandId: 'bolthole-key', held: true });
   });
 
   /**
