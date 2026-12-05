@@ -498,6 +498,7 @@ import { anyoneFitToRaid } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
 import { ERRANDS, errandForItem, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
+import { thingsToPutDown } from '../world/roomForErrand';
 import {
   getVisibleLoot,
   isDroppedPiece,
@@ -1329,6 +1330,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private unclaimedBossGear: RaidCarriage['unclaimedBossGear'] = [];
   private readonly collectedLootIds = new Set<string>();
   /**
+   * Ground loot the pack has already said no to since the scene was made: a
+   * step onto it again says nothing, and the hint line names it for SPACE
+   * (`lootUnderfoot`). Walking home full, a newcomer was stopped by a box on
+   * every piece they crossed, the same RADIO VALVE twice (first-hour playtest,
+   * 5 Dec 2026).
+   */
+  private readonly refusedLootIds = new Set<string>();
+  /**
    * The current map's barred exits - rubble a Pickaxe digs out, gates only
    * their own key opens - read once per map (`barredExitAt`).
    */
@@ -1632,6 +1641,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private resetStateFromPreviousRaid(): void {
     this.lookMs = 0;
+    this.refusedLootIds.clear();
     // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
     this.raidCloudView = null;
     // Closed, not forgotten: a screen left up would hold the keyboard over whatever came next.
@@ -10520,7 +10530,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // what did, under whichever picture lay on top (the captain, 1 Dec 2026).
     const onAPile = this.isLootAvailable() && isPile(this.pileHere());
     const pickup =
-      (onAPile ? null : this.tryCollectLootAt(this.currentTile)) ??
+      (onAPile ? null : this.tryCollectLootAt(this.currentTile, true)) ??
       this.tryMakeContractStopAt(this.currentTile) ??
       this.tryReachDropInAt(this.currentTile);
     const spoken = pickup === null ? this.tryActivatePoiAt(this.currentTile, true) : [pickup];
@@ -11290,7 +11300,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * the step a trainer challenges on, and then both facts have to be said in
    * one dialogue rather than one of them overwriting the other.
    */
-  private tryCollectLootAt(position: GridPosition): string | null {
+  private tryCollectLootAt(position: GridPosition, stepped = false): string | null {
     // A tile can hold a piece already taken and one put down on it since, so
     // only what is still there is asked about - and every piece on it is, each
     // on its own: a pile behind one thing that would not fit stayed on the
@@ -11303,7 +11313,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         !this.collectedLootIds.has(candidate.id),
     );
     const said = pieces.flatMap((loot) => {
-      const line = this.tryCollectOnePiece(loot);
+      const line = this.tryCollectOnePiece(loot, stepped);
       return line === null ? [] : [line];
     });
     return said.length === 0 ? null : said.join(' ');
@@ -11327,7 +11337,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
-  private tryCollectOnePiece(loot: WorldLoot): string | null {
+  private tryCollectOnePiece(loot: WorldLoot, stepped = false): string | null {
     // The room's ground is picked up by whoever the database says was first
     // (`raidRoom/roomLoot.ts`): a step onto a piece nobody holds yet is the
     // claim, and the piece is collected on the frame the answer is this
@@ -11345,7 +11355,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Tried here, so the next frame's `settleRoomLoot` does not say it again.
       rooms.loot.firstTry(loot.id);
     }
-    return this.collectLootHere(loot);
+    return this.collectLootHere(loot, stepped);
   }
 
   /**
@@ -11520,8 +11530,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.prizeLabels.delete(lootId);
   }
 
-  /** Collects a piece of loot into the pack and returns what to say, as `tryCollectLootAt` always has. */
-  private collectLootHere(loot: WorldLoot | undefined): string | null {
+  /**
+   * Collects a piece of loot into the pack and returns what to say, as
+   * `tryCollectLootAt` always has. A piece the pack refused is said once: a
+   * step onto it again (`stepped`) says nothing, and SPACE always answers.
+   */
+  private collectLootHere(loot: WorldLoot | undefined, stepped = false): string | null {
+    // Somebody's lost thing is never refused for room: the pack puts down what it must first.
+    const roomMade = loot && this.isLootAvailable() && !this.collectedLootIds.has(loot.id) && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
     const result = tryCollectLoot(
       loot,
       this.isLootAvailable(),
@@ -11533,6 +11549,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return null;
     }
     if (result === 'bag-full') {
+      if (stepped && this.refusedLootIds.has(loot!.id)) {
+        return null;
+      }
+      this.refusedLootIds.add(loot!.id);
       audioManager.play('denied');
       // The Tarkov moment, and the whole point of a pack with squares in it:
       // the thing is still on the ground, so the choice is what comes out to
@@ -11563,7 +11583,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // after it whichever way the raid ends.
     const errandFound = this.errandThingFound(item.id);
     if (errandFound) {
-      return `${errandFound}${this.reseatNote()}`;
+      return `${roomMade ? `${roomMade} ` : ''}${errandFound}${this.reseatNote()}`;
     }
     // A secret's find is said as the clue promised it, and is only the
     // player's once it is carried home (`world/secrets.ts`).
@@ -11780,9 +11800,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         continue;
       }
       const itemId = search.pieces[index].itemId;
-      const madeRoom = this.collectRunItem(itemId, 1) ? 0 : this.makeRoomWithMoney(search.pieces[index]);
+      let madeRoom = this.collectRunItem(itemId, 1) ? 0 : this.makeRoomWithMoney(search.pieces[index]);
       if (madeRoom) {
         roomMade.push(madeRoomLine(formatMoney(madeRoom), ITEMS[itemId].displayName.toUpperCase()));
+      }
+      // Somebody's lost thing is never refused for room either (`world/roomForErrand.ts`).
+      if (madeRoom === null) {
+        const putDown = this.makeRoomForAnErrand(itemId, 1);
+        if (putDown && this.collectRunItem(itemId, 1)) {
+          roomMade.push(putDown);
+          madeRoom = 0;
+        }
       }
       if (madeRoom === null) {
         audioManager.play('denied');
@@ -11851,6 +11879,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.putDownHere(CURRENCY_ITEM_ID, amount);
     return amount;
+  }
+
+  /**
+   * Makes room in the pack for an errand's thing - a mission's, or a favour's
+   * - that would not go in, by putting down what must go where the player
+   * stands (`world/roomForErrand.ts`), and says what went. Null when the thing
+   * is no errand's, goes in as it is, or would not go in whatever was put down.
+   */
+  private makeRoomForAnErrand(itemId: ItemId, quantity: number): string | null {
+    const errands = new SaveManager().load()?.raidProgress?.errands;
+    if (!openErrandForItem(itemId, errands)) {
+      return null;
+    }
+    const putDown = thingsToPutDown(this.bag, itemId, quantity, (id) => openErrandForItem(id, errands) !== undefined);
+    if (!putDown || putDown.length === 0) {
+      return null;
+    }
+    for (const line of putDown) {
+      this.bag.remove(line.itemId, line.quantity);
+      this.putDownHere(line.itemId as ItemId, line.quantity);
+    }
+    const names = putDown.map((line) => (line.quantity === 1 && line.itemId !== CURRENCY_ITEM_ID ? `the ${findName(line.itemId as ItemId, 1)}` : findName(line.itemId as ItemId, line.quantity)));
+    const said = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+    return madeRoomLine(said, ITEMS[itemId].displayName.toUpperCase());
   }
 
   /** Redraws a cache's caption to say how much is left in it - if it is drawn at all. */
