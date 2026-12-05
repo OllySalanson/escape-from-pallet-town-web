@@ -1113,6 +1113,7 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
 changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.
+`minigameTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens POKéMON JUMP on a phone from a new save, reads the plate and the touch pad's keys, taps WHO PLAYS and fails unless the list of who jumps opens; `--before` only reads (`docs/screens/minigame-who-plays-touch/`).
 `phonePause.mjs <plain build url> <dir>` hides a raid's page as a phone does going
 to another app, photographs the pause plate and taps OK to play on; it needs a
 build that is not in test mode, which never pauses.
