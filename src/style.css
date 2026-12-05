@@ -7251,8 +7251,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   min-height: 0;
   padding: calc(var(--u) * 22) calc(var(--u) * 8) calc(var(--u) * 4);
 }
+/* The stage gives first: 192 holds the three on their spot, so the bill and
+   the prizes stand whole in a menu 532 game pixels wide (1920x1080). */
 .pixel-ui .bold-arena.is-cup .bold-hero {
-  grid-template-columns: minmax(calc(var(--u) * 248), 1fr) calc(var(--u) * 164) calc(var(--u) * 136);
+  grid-template-columns: minmax(calc(var(--u) * 192), 1fr) calc(var(--u) * 164) calc(var(--u) * 136);
 }
 .pixel-ui .bold-arena.is-rental .bold-hero {
   grid-template-columns: minmax(0, 1fr) calc(var(--u) * 150);
@@ -7265,6 +7267,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   justify-items: center;
   justify-self: center;
   align-self: end;
+  /* No wider than its column, so the spot gives and YOUR THREE stays in view. */
+  max-width: 100%;
 }
 .pixel-ui .bold-side {
   position: relative;
@@ -7496,6 +7500,11 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   transform: skewX(-8deg);
   box-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--ink);
 }
+/* Seven bouts in the narrowest menu: each gives a little, as the rental cards do. */
+.pixel-ui .bold-bout {
+  flex: 0 1 calc(var(--u) * 72);
+  min-width: calc(var(--u) * 64);
+}
 .pixel-ui .bold-bout > *,
 .pixel-ui .bold-card > * {
   transform: skewX(8deg);
@@ -7695,6 +7704,37 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 .pixel-ui .bold-card.is-again small {
   text-transform: uppercase;
+}
+/* A screen shallower than a laptop's (1920x1080: 532x320) is too low for the
+   cup's bill and its side at full height, and its strip covered FIGHT BOUT 1.
+   The bill gives up its week sticker and closes up, and the side stands
+   lower; a sprite's empty top is all its frame gives up. */
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-bill {
+  gap: calc(var(--u) * 2);
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-title {
+  line-height: calc(var(--u) * 40);
+}
+/* Slapped over the spot's rim rather than under it. */
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-rule-check {
+  margin-top: calc(var(--u) * -2);
+}
+/* The rule's own sticker already says the level, and the prizes say the week. */
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-week {
+  display: none;
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-go:not(.is-label, .is-small) {
+  margin-top: 0;
+  padding-block: calc(var(--u) * 2);
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-side-mon {
+  height: calc(var(--u) * 100);
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-side-mon > img {
+  margin-top: calc(var(--u) * -28);
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-side-mon.is-empty::before {
+  margin-top: calc(var(--u) * 36);
 }
 /* The smallest screens: the bill and the strip, the pictures given up. */
 .menu-overlay.pixel-ui:where([data-room='tight']) .px-body.bold-arena {

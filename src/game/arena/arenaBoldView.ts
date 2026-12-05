@@ -126,7 +126,7 @@ export function cupPoster(state: CupPosterState): string {
       <div class="bold-bill">
         <h2 class="bold-title">${escapeAttribute(cup.name)}</h2>
         <span class="bold-sticker">${escapeAttribute(cup.rule)}</span>
-        <span class="bold-sticker is-white">Lv ${cup.level} · this week only</span>
+        <span class="bold-sticker is-white bold-week">Lv ${cup.level} · this week only</span>
         ${fight}
       </div>
       <div class="bold-pays-box"><h3>The week's best run pays</h3><div class="bold-pays">${pays}</div><p>Tickets · once a week</p><p>Best this week: ${week.best} of ${CUP_RUN_BOUTS}</p></div>
