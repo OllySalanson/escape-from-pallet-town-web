@@ -155,6 +155,7 @@ const stageFrame = installStageFrame({
   document,
   fullScreen: () => isFullScreen(document),
   toggleFullScreen: () => void toggleFullScreen(document),
+  openScreen: (view) => openControlsScreen(game, view, () => feedbackDesk.open()),
 });
 const stopWatchingFullScreenKey = watchFullScreenKey(window, document);
 const stopWatchingFullScreen = onFullScreenChange(document, () => {
@@ -187,6 +188,7 @@ const stopWatchingViewport = watchViewport(
         frameLayout({
           ...fit,
           fullScreenButton: fit.barSide === null && !fit.touch && fullScreenOffered(document),
+          controlsButtons: fit.barSide === null && !fit.touch,
           ornaments: !fit.touch,
         }),
       ),
