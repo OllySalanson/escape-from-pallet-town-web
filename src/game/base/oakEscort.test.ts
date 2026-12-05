@@ -293,6 +293,33 @@ describe('the short walk, from the third mission on, on the harbour as each piec
   );
 });
 
+describe("the walk on to Joy's door, from whoever wants the next thing, with the partner home fainted", () => {
+  const map = getBaseMapFor({ workshopUpgrades: [] });
+  const outside = doorNamed('raid-arena')!.returnTo;
+  const center = doorNamed(JOY_HOME)!;
+  const doorway = center.tiles[Math.floor(center.tiles.length / 2)];
+  const tall = (tile: GridPosition): boolean =>
+    (map.layers.canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (map.layers.brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+  const blockedAt = (lifted: number, ...standing: GridPosition[]) => (tile: GridPosition): boolean =>
+    (map.collision[tile.y]?.[tile.x] ?? true) || isUnderCloud(tile, lifted) || doorAt(tile) !== undefined || standing.some((at) => same(tile, at));
+
+  // The newcomer bug hunt of 5 Dec 2026: home from mission 5 with CHARMANDER
+  // fainted, Oak walked on to BILL and back to the rail, and mission 6 went
+  // over with only the Pidgey.
+  it.each(BANK_MISSIONS.slice(OAK_TOURS, -1).map((mission, index) => [mission.bank, index + OAK_TOURS] as const))(
+    'goes from the keeper after %s to the tile below her door',
+    (_bank, index) => {
+      const mission = BANK_MISSIONS[index];
+      const next = BANK_MISSIONS[index + 1];
+      const there = planEscort(outside, { x: outside.x, y: outside.y + 1 }, mission.shore, mission.facing, blockedAt(index, mission.shore, outside), tall)!;
+      const on = planEscort(there.front, there.aside, next.shore, next.facing, blockedAt(index + 1, next.shore, there.front), tall)!;
+      const toJoy = planEscort(on.front, on.aside, doorway, 'up', blockedAt(index + 1, next.shore, on.front), tall);
+      expect(toJoy, `from ${next.bank}`).not.toBeNull();
+      expect(toJoy!.front).toEqual({ x: doorway.x, y: doorway.y + 1 });
+    },
+  );
+});
+
 describe('the walk to a keeper at the end of a path one tile wide', () => {
   // Bill's quay as the harbour stands with the cottage's yard about it: the
   // only way to him is a chain of single tiles, round a corner.

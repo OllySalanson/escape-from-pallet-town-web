@@ -3826,10 +3826,16 @@ export class BaseScene extends Phaser.Scene {
     if (data.arrival === 'raid' && oakShortTourDue(progress) && keeperAtTheShore(progress)?.bank === missionOfBank(cloudBanksLifted(progress))?.bank) {
       return 'tour';
     }
+    return data.arrival === 'raid' && this.partnerOwedJoy() ? 'center' : null;
+  }
+
+  /** The partner is home fainted and Joy's Center is out of the cloud: Oak's walk ends at her door (`oakWalksYouToJoysDoor`). */
+  private partnerOwedJoy(): boolean {
+    const progress = this.savedGame.raidProgress;
     const door = doorNamed(JOY_HOME);
     const centerOpen = door !== undefined && !door.tiles.some((tile) => isUnderCloud(tile, cloudBanksLifted(progress)));
     const partnerFainted = this.savedGame.stash.partner()?.pokemon.isFainted === true;
-    return data.arrival === 'raid' && oakWalksYouToJoysDoor(progress, partnerFainted, centerOpen) ? 'center' : null;
+    return oakWalksYouToJoysDoor(progress, partnerFainted, centerOpen);
   }
 
   /**
@@ -4312,14 +4318,45 @@ export class BaseScene extends Phaser.Scene {
     });
   }
 
-  /** Oak says he is going, and goes back up the avenue to the rail. */
+  /**
+   * Oak says he is going, and goes back up the avenue to the rail - unless the
+   * partner came home fainted, when the walk goes on to Joy's door. A tour
+   * home used to end here regardless, and the next raid went over with only
+   * the Pidgey (newcomer bug hunt, 5 Dec 2026: mission 5 came home with
+   * CHARMANDER fainted, Oak walked on to BILL and back, and mission 6 was lost
+   * in its first minute).
+   */
   private oakGoesBack(escort: Escort, oak: ScriptedWalker): void {
+    if (this.partnerOwedJoy() && this.oakWalksOnToJoysDoor(escort, oak)) {
+      return;
+    }
     escort.phase = 'farewell';
     const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
     this.say([labAwake ? OAK_BACK_TO_HIS_LAB : OAK_GOES_BACK], [oak.tile], () => {
       this.oakGoesHome(oak);
       this.escort = null;
     });
+  }
+
+  /**
+   * The end of a tour with the partner fainted: Oak says so, and walks them on
+   * to Joy's door as he would have from the rail (`walkToJoysDoor`). False, and
+   * nothing said, with no clear way there.
+   */
+  private oakWalksOnToJoysDoor(escort: Escort, oak: ScriptedWalker): boolean {
+    const door = doorNamed(JOY_HOME);
+    const doorway = door?.tiles[Math.floor(door.tiles.length / 2)];
+    const plan = doorway ? this.escortPlan(oak.tile, doorway, 'up') : null;
+    if (!doorway || !plan || plan.front.x !== doorway.x || plan.front.y !== doorway.y + 1) {
+      return false;
+    }
+    escort.phase = 'farewell';
+    this.say([oakTakesYouToTheCenter(this.partnerName() ?? 'your POKéMON')], [oak.tile], () => {
+      this.escort = null;
+      this.toJoysDoor = { pause: null, oak, trail: plan.player.slice(), doorway, sentIn: false };
+      oak.walk(plan.oak);
+    });
+    return true;
   }
 
   /** Oak walks home: to his lab once it is out of the cloud, else back up the avenue to the rail. */
