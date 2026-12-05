@@ -201,9 +201,18 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
     heals: true,
     lines: [...(heldBack.length > 0 ? [`${capped} The rest must wait for a raid.`] : []), ...outLine],
     // With nobody able to raid, the only useful answer is yes: a question opening
-    // on NOT NOW sent a newcomer pressing SPACE round her counter for ever.
-    spendsForGood: quoteMs > 0 && !nobodyCanRaid(game),
+    // on NOT NOW sent a newcomer pressing SPACE round her counter for ever. So it
+    // is with the partner fainted, the one Oak walks you to her for: answered on
+    // OK three times, a newcomer's CHARMANDER stayed down and the next raid went
+    // over with a lone PIDGEY (newcomer bug hunt, 5 Dec 2026).
+    spendsForGood: quoteMs > 0 && !nobodyCanRaid(game) && !partnerDown(game, treated),
   };
+}
+
+/** Whether the partner is fainted and among those she would treat. */
+function partnerDown(game: Pick<RestoredGame, 'stash'>, treated: readonly { readonly id: string }[]): boolean {
+  const partner = game.stash.partner();
+  return partner !== undefined && partner.pokemon.isFainted && treated.some((stored) => stored.id === partner.id);
 }
 
 /** Whether everyone at base has fainted, so that she comes first of anything said in her room. */
