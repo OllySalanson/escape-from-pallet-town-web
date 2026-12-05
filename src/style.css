@@ -11887,10 +11887,13 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   background: none;
   box-shadow: none;
 }
+/* As tall as the heading's band: the capitals are seven and a half pixels, and
+   in a field twelve tall they ran over its shaded foot (visual hunt, 5 Dec
+   2026). A field centres its line, so padding lifts the words clear of it. */
 .pixel-ui .team-boxes > .px-heading .px-field {
-  height: calc(var(--u) * 12);
-  padding: 0 calc(var(--u) * 4);
-  line-height: calc(var(--u) * 12);
+  height: calc(var(--u) * 14);
+  padding: 0 calc(var(--u) * 4) calc(var(--u) * 1);
+  line-height: calc(var(--u) * 13);
   text-transform: none;
 }
 :where(.pixel-ui) .team-box-tile .px-mon-tile-line {
