@@ -6785,8 +6785,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   height: 100%;
   /* The room is the whole screen: the body's margin round a card showed the
      dimmed harbour as slivers round the wall, half a place name under the
-     title bar (visual hunt, 5 Dec 2026). */
-  padding: 0;
+     title bar (visual hunt, 5 Dec 2026). All but the foot's one game pixel:
+     the help bar draws its rule over it (`box-shadow` up a pixel), and there it
+     hid the last brass plate's frame at every window 360 high. */
+  padding: 0 0 var(--u);
 }
 .pixel-ui .px-window.prize-room-window {
   --wood: #8a5a34;
@@ -6821,11 +6823,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui .prize-wall[data-more]::after {
   color: var(--paper);
 }
-/* The shelves stand in the middle of a wall with room to spare. */
+/* The shelves stand in the middle of a wall with room to spare. Three pixels
+   between them, so all four fit a screen 360 high (1280x720, 2560x1440) with
+   the room's foot clear of the help bar's rule: at four they were two short,
+   and the last shelf went under the MORE strip. */
 .pixel-ui .prize-shelves {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 4);
+  gap: calc(var(--u) * 3);
   margin: auto;
 }
 .pixel-ui .prize-shelf {
