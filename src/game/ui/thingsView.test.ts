@@ -172,7 +172,7 @@ describe('the screen', () => {
   });
 
   it('counts each kind on its own corner', () => {
-    expect(thingsScreen(screen({ potion: 3 }), '')).toContain('<b>×3</b>');
+    expect(thingsScreen(screen({ potion: 3 }), '')).toContain('<b><span class="things-times">×</span>3</b>');
   });
 
   it("stands back the things a pocket tab leaves out, and lights the tab", () => {

@@ -9314,6 +9314,19 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   color: var(--bar-text);
   line-height: calc(var(--u) * 11);
 }
+/* A tight window's square is sixteen pixels, and "×2" in the menu's one text
+   size covered nearly all of it: on a phone held upright the chest's Poké
+   Balls were a count with no ball (visual hunt, 5 Dec 2026). There the count
+   is the number alone, tucked into the corner, as the raid's pack has it. */
+.pixel-ui.things-menu[data-room='tight'] .px-grid-block > b {
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--u);
+  line-height: calc(var(--u) * 9);
+}
+.pixel-ui.things-menu[data-room='tight'] .things-times {
+  display: none;
+}
 /* A pocket tab not lit: its things stand back. */
 .pixel-ui.things-menu .px-grid-block.is-dim > .item-icon {
   filter: grayscale(1);
