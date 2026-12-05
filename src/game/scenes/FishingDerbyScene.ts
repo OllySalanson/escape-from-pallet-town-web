@@ -53,7 +53,7 @@ export class FishingDerbyScene extends OutdoorGameScene {
   protected readonly source = 'fishing-derby' as const;
   protected readonly title = 'FISHING DERBY';
   protected readonly words = {
-    place: 'Pleasure Pier · ',
+    place: 'Pleasure Pier',
     heading: 'Who sits with you?',
     doing: 'Leading',
     rules: 'Two minutes off the deep end with a borrowed GOOD ROD: a catch scores its level, a kind new this derby ten more. ILLUMINATE draws twice the bites; STENCH drives them off.',

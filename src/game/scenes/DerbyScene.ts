@@ -137,7 +137,7 @@ export class DerbyScene extends OutdoorGameScene {
   }
   protected readonly title = 'PROMENADE DERBY';
   protected readonly words = {
-    place: 'Promenade · ',
+    place: 'Promenade',
     heading: 'Who races?',
     doing: 'Racing',
     rules: 'Speed is pace, HP is the sprint, and a big one loses time at every tight corner. A WATER type may swim the bay home; a FLYING type may fly it.',
