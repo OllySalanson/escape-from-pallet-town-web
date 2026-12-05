@@ -63,7 +63,14 @@ export function addKeyedLine(
     const text = scene.add.text(0, 0, line, textStyle);
     text.setPosition(-Math.round(origin[0] * text.width), -Math.round(origin[1] * text.height));
     container.add(text);
-    return { container, width: Math.ceil(text.width), height: Math.ceil(text.height) };
+    // Sized as the keycapped line is: a minigame's plate reads its lines'
+    // heights to stack them, and a container never sized is none high, so on a
+    // phone "[who plays]" was drawn under the plate, through its countdown bar
+    // (the phone hunt, 5 Dec 2026).
+    const width = Math.ceil(text.width);
+    const height = Math.ceil(text.height);
+    container.setSize(width, height);
+    return { container, width, height };
   }
   const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly at: number }[] = [];
   let across = 0;
