@@ -11,6 +11,7 @@ import { followTesterLink, installPlayCounter, isAutomatedBrowser, shouldCount, 
 import { createSessionTape } from './game/feedback/sessionTape';
 import { loadPlayerName } from './game/console/playerName';
 import { installPixelText } from './game/ui/pixelText';
+import { installUnchangedColourSkip } from './game/ui/textColour';
 import { onTouchPlayChange, padWanted, touchPlay, watchTouchPlay } from './game/input/touchPlay';
 import { installTouchWording, rewordTexts } from './game/input/touchWords';
 import { watchMenuWords } from './game/ui/menuWords';
@@ -55,6 +56,8 @@ const stopWatchingTouch = watchTouchPlay(window);
 installPixelText(Phaser.GameObjects.Text);
 // ...and says its keys the touch pad's way while it is played on one (`input/touchWords.ts`).
 installTouchWording(Phaser.GameObjects.Text);
+// ...and is not painted again for a colour it already has (`ui/textColour.ts`).
+installUnchangedColourSkip(Phaser.GameObjects.TextStyle);
 
 const testMode = requestedTestMode();
 const countingWorld: CountingWorld = {
