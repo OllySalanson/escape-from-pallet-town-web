@@ -20,10 +20,16 @@ const UNTOUCHED = 'script, style, textarea, input, [contenteditable="true"]';
 /** A key drawn as a cap on a menu: every screen's (`ui/keycaps.ts`), and SETTINGS' own. HELP's caps are the keyboard's list, and stay. */
 export const KEYCAPS = '.px-keycap, .things-cap, .cs-setting-keys .cs-cap';
 
-/** A screen's letter keys named in a sentence by their tray words: "X drops one Potion." is "[DROP] drops one Potion." */
+/**
+ * A screen's keys named in a sentence by their tray words: "X drops one
+ * Potion." is "[DROP] drops one Potion.", and FEEDBACK's "TAB takes you on to
+ * TALK and the buttons." is "[BUTTONS] takes you on...", because a phone has
+ * no TAB and the tray's button is what a thumb presses (the phone hunt, 5 Dec 2026).
+ */
 export function namingTrayKeys(sentence: string, keys: readonly { readonly code: string; readonly label: string }[]): string {
-  return sentence.replace(/(^|[\s.(])([A-Z])(?= [a-z])/g, (match, before: string, letter: string) => {
-    const key = keys.find((each) => each.code === `Key${letter}`);
+  return sentence.replace(/(^|[\s.(])(TAB|[A-Z])(?= [a-z])/g, (match, before: string, name: string) => {
+    const code = name === 'TAB' ? 'Tab' : `Key${name}`;
+    const key = keys.find((each) => each.code === code);
     return key ? `${before}[${key.label}]` : match;
   });
 }
