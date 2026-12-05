@@ -268,6 +268,8 @@ try {
 
   /** Whatever is in the way of walking: dialogue, a prompt, a battle, the result. */
   const seenCommands = new Set();
+  /** Which way the cursor is walking the battle menu: right, down, left, up, turned each time it comes back to a command already seen. */
+  let menuHeading = 0;
   let lastSaid = '';
   // --shot-battles (with --shot) photographs every fight at its first two
   // command menus - the field as the fight opened, and again a turn in - which
@@ -316,15 +318,21 @@ try {
           // --fight stays in every one, which with --hp=1 is how a raid is lost.
           const wanted = !flag('fight') && s.battle.commands.some((command) => command.includes('RUN')) ? 'RUN' : 'FIGHT';
           if (!selected.includes(wanted)) {
-            // Whatever shape the menu is this week: walk along the row, and drop a
-            // row whenever that comes back round to a command already seen.
-            const key = seenCommands.has(selected) ? 'ArrowDown' : 'ArrowRight';
+            // Whatever shape the menu is this week: walk one way, and turn -
+            // right, down, left, up - whenever that comes back round to a
+            // command already seen. Turning only down went right along the top
+            // row and down to its end, and never back left to a RUN in the
+            // middle of the bottom row: FIGHT BALL POKéMON over ITEM RUN HEAL
+            // left the cursor on HEAL for good (the phone hunt, 5 Dec 2026).
+            if (seenCommands.has(selected)) menuHeading = (menuHeading + 1) % 4;
+            const key = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'][menuHeading];
             seenCommands.add(selected);
             await press(key);
             await wait(100);
             continue;
           }
           seenCommands.clear();
+          menuHeading = 0;
           note(`battle: ${selected.replace('\u25b6', '').trim()}`);
         }
         // A move with no PP left is drawn "--", and choosing it only says so
