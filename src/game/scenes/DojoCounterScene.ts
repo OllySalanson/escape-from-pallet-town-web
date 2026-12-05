@@ -317,7 +317,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
               ? 'ARROWS move · ENTER choose · Q E ways to fight · ESC back'
               : this.mode === null
               ? 'ARROWS move · ENTER choose · ESC back'
-              : 'ARROWS move · ENTER choose who to fight · ESC back',
+              : 'ARROWS move · ENTER fight · ESC back',
         ...(status ? { status } : {}),
       }),
     );
