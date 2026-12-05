@@ -178,7 +178,9 @@ try {
   expect((await moment()) === beforeFeedback, 'and the raid did not move under either');
   expect((await focused()).toUpperCase().includes('POTION'), 'the cursor starts on the first thing in it');
 
-  // A real mouse: a click on a row is ENTER, and the title bar's way back goes back.
+  // A real mouse: a click on an item asks nothing - a mouse gives a thing by
+  // dragging it (the one mouse rule, `ui/menuDrag.ts`, the captain's of 28 Nov
+  // 2026) and ENTER is the keyboard's - and the title bar's way back goes back.
   const clickOn = async (selector) => {
     const at = await page.evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
     for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
@@ -187,9 +189,8 @@ try {
     await sleep(300);
   };
   await clickOn('[data-item="super-potion"]');
-  expect(await page.evaluate(`document.querySelectorAll('[data-target]').length === 3`), 'a click on a row asks who, as ENTER does');
-  await page.tap('Escape');
-  await sleep(300);
+  expect(await page.evaluate(`document.querySelectorAll('[data-target]').length === 0`), 'a click on an item asks nothing: a mouse drags a thing to give it');
+  expect(await panelUp('.bag-menu'), 'and the pack is still up');
   await page.evaluate(`document.querySelector('[data-item="potion"]').focus()`);
   await sleep(150);
   await press('Enter', 500);
@@ -285,7 +286,8 @@ try {
   const chasing = hunted.hunters.find(([, , mode]) => mode === 'chase' || mode === 'alerted');
   expect(chasing !== undefined, 'a hunter is on the player when the pack opens');
   await holdsTheRaid('.bag-menu', 'the pack with a hunter on the player');
-  expect(await page.evaluate(`${world}.raidHud.hunterText.visible`), 'the hunter chip is showing beside it');
+  // There has been no hunter chip since #1041 - Oak's radio says who is hunting - so the clock is what stands beside it.
+  expect(await page.evaluate(`${world}.raidHud.clockText.visible`), 'the clock is showing beside it');
   await shot('12-pack-hunted');
   await page.evaluate(`document.querySelector('[data-close]').click()`);
   await sleep(350);
