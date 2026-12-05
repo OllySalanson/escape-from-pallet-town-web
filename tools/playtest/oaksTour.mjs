@@ -35,6 +35,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
@@ -62,15 +63,20 @@ const LADDER = [
   'sun-hat',
 ];
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N]');
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
-const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+// --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
+const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WINDOW;
+const browser = port ? attachBrowser(Number(port), { window: viewport }) : await launchBrowser({ window: viewport });
 const WORLD = `${GAME}.scene.getScene('world')`;
 const BASE = `${GAME}.scene.getScene('base')`;
 const page = await browser.openPage('about:blank');
+if (phone) await emulateDevice(page, phone);
 const failures = [];
 const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
@@ -148,6 +154,11 @@ try {
   };
   let shots = 0;
   const shot = async (name, inStrip = false) => {
+    // A key press takes a phone out of touch play; a touch puts it back, as the phone would show it.
+    if (phone) {
+      await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+      await wait(100);
+    }
     shots += 1;
     const path = join(outDir, `${String(shots).padStart(2, '0')}-${name}.png`);
     await page.screenshot(path);
