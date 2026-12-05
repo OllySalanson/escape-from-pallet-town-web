@@ -66,6 +66,7 @@ import {
   declineErrand,
   errandLines,
   errandRecord,
+  errandThingSaid,
   errandToSay,
   harbourGiver,
   oakRemindsOf,
@@ -222,6 +223,7 @@ import {
   cloudBanksEarned,
   cloudBanksLifted,
   cutByCloud,
+  hasLifted,
   isUnderCloud,
 } from '../base/harbourCloud';
 import { HarbourCloudView } from '../base/harbourCloudView';
@@ -243,10 +245,14 @@ import {
   oakAsksJoy,
   oakAtJoysDoor,
   oakAtTheRail,
+  oakComeAndSee,
   oakSendsYouToJoy,
+  oakShortTourDue,
   oakTakesYouOn,
   oakTakesYouToTheCenter,
   oakTourDue,
+  OAK_BACK_TO_HIS_LAB,
+  OAK_YOUR_OWN_WAY,
   saidBy,
   oakWalksYouToJoysDoor,
   planEscort,
@@ -723,9 +729,10 @@ export interface BaseSceneData {
   /**
    * Out of THE RAID ARENA behind Oak (`base/oakEscort.ts`): home from the first
    * raid, on the way to Joy at the shore (true), or home with the partner
-   * fainted, on the way to her Center's door ('center').
+   * fainted, on the way to her Center's door ('center'), or home with a
+   * mission's thing from the third on, on his short walk to its keeper ('tour').
    */
-  readonly escort?: true | 'center';
+  readonly escort?: true | 'center' | 'tour';
   /** Walked in through Joy's door by Oak: she speaks to the player first (`walkToJoysDoor`). */
   readonly joySeesYou?: boolean;
   /** What the crowd made of the raid that has just ended, handed over by the result screen. */
@@ -1183,7 +1190,7 @@ export class BaseScene extends Phaser.Scene {
    * Oak is to take the player to Joy (`base/oakEscort.ts`): home from the first
    * raid, to her at the shore; home with the partner fainted, to her Center's door.
    */
-  private escortDue: 'shore' | 'center' | null = null;
+  private escortDue: 'shore' | 'center' | 'tour' | null = null;
   /** Oak walking the player to Joy's door, and then in through it (`walkToJoysDoor`). */
   private toJoysDoor: DoorEscort | null = null;
   /** The step being taken is into Joy's door behind Oak, so she speaks first inside (`enterRoom`). */
@@ -1677,7 +1684,12 @@ export class BaseScene extends Phaser.Scene {
       // while his lab is under the harbour's cloud (`base/harbourCloud.ts`).
       const drawn = buildRoom(room, visit ? visit.game : loaded, this.roomBuiltAt, {
         choosing: this.choosing,
-        oakAtTheRail: this.choosing || data.chose !== undefined || oakWaitsAtTheRail(visit ? visit.game : loaded),
+        // And home with a mission's thing from the third on, to walk them round (`oakShortTourDue`).
+        oakAtTheRail:
+          this.choosing ||
+          data.chose !== undefined ||
+          oakWaitsAtTheRail(visit ? visit.game : loaded) ||
+          (!visit && data.arrival === 'raid' && oakShortTourDue(loaded.raidProgress)),
       });
       const built = visit
         ? {
@@ -2087,6 +2099,9 @@ export class BaseScene extends Phaser.Scene {
       const keeperWaits = !this.visit && this.tourKeeperWaits();
       if (keeperWaits && data.escort === true) {
         this.walkToJoy();
+      } else if (!this.visit && data.escort === 'tour' && this.shortTourKeeperWaits()) {
+        // From the third mission on, his short walk: theirs to take or leave.
+        this.walkToJoy(true);
       } else if (!keeperWaits) {
         this.breatheTheCloudIn();
         // A bank lifting is watched first, and the walk waits under it (`cloudLook`).
@@ -3795,10 +3810,14 @@ export class BaseScene extends Phaser.Scene {
    * to Joy at the shore while the first homecoming is owed, to her Center's door
    * when a raid has brought the partner home fainted, else nowhere.
    */
-  private oakTakesYouTo(data: BaseSceneData): 'shore' | 'center' | null {
+  private oakTakesYouTo(data: BaseSceneData): 'shore' | 'center' | 'tour' | null {
     const progress = this.savedGame.raidProgress;
     if (oakTourDue(progress)) {
       return 'shore';
+    }
+    // Only straight home from the raid: a reload in the hall has the piece wake as they walk out.
+    if (data.arrival === 'raid' && oakShortTourDue(progress) && keeperAtTheShore(progress)?.bank === missionOfBank(cloudBanksLifted(progress))?.bank) {
+      return 'tour';
     }
     const door = doorNamed(JOY_HOME);
     const centerOpen = door !== undefined && !door.tiles.some((tile) => isUnderCloud(tile, cloudBanksLifted(progress)));
@@ -3810,14 +3829,20 @@ export class BaseScene extends Phaser.Scene {
    * Oak at the rail (`base/oakEscort.ts`): he says where they are going, and
    * out through the hall's door they go together.
    */
-  private oakTakesYouToJoy(to: 'shore' | 'center'): void {
+  private oakTakesYouToJoy(to: 'shore' | 'center' | 'tour'): void {
     this.standStill();
     const partner = this.partnerName() ?? 'your POKéMON';
-    const line = to === 'center' ? oakTakesYouToTheCenter(partner) : oakAtTheRail(this.savedGame.raidProgress, this.hurtAtBase());
+    const home = keeperAtTheShore(this.savedGame.raidProgress);
+    const line =
+      to === 'center'
+        ? oakTakesYouToTheCenter(partner)
+        : to === 'tour' && home
+          ? oakComeAndSee(errandThingSaid(home.errand).toUpperCase())
+          : oakAtTheRail(this.savedGame.raidProgress, this.hurtAtBase());
     this.say([line], [OAK_AT_THE_RAIL], () => {
       hallDoorsOpen = false;
       this.goTo(
-        { savedGame: this.savedGame, from: CHOOSING_ROOM, throughDoor: true, escort: to === 'center' ? 'center' : true },
+        { savedGame: this.savedGame, from: CHOOSING_ROOM, throughDoor: true, escort: to === 'center' ? 'center' : to === 'tour' ? 'tour' : true },
         'interiorLeave',
       );
     });
@@ -3886,7 +3911,7 @@ export class BaseScene extends Phaser.Scene {
    * (`planEscort`). With no clear way to her - somebody standing round her -
    * the cloud lifts as it did before anybody took them.
    */
-  private walkToJoy(): void {
+  private walkToJoy(short = false): void {
     const keeper = this.shoreKeeper;
     const oakFrom = this.besideThePlayer();
     const plan = keeper && oakFrom ? this.escortPlan(oakFrom, keeper.mission.shore, keeper.mission.facing) : null;
@@ -3897,7 +3922,13 @@ export class BaseScene extends Phaser.Scene {
     const oak = ScriptedWalker.standing(this, OAK_DESIGN, oakFrom, this.facing, ESCORT_STEP_MS);
     this.walkers.push(oak);
     this.standStill();
+    // His own want, the parcel: there is one of him, and he is the one walking.
+    if (keeper.mission.errand.speaker === OAK_DESIGN) {
+      keeper.sprite.setVisible(false);
+      keeper.bubble.setVisible(false);
+    }
     const escort: Escort = {
+      short,
       phase: 'walking',
       pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => oak.walk(plan.oak) },
       oak,
@@ -3918,6 +3949,40 @@ export class BaseScene extends Phaser.Scene {
     const progress = this.savedGame.raidProgress;
     const mission = this.shoreKeeper?.mission;
     return oakTourDue(progress) && mission !== undefined && mission.bank === missionOfBank(cloudBanksLifted(progress))?.bank;
+  }
+
+  /** The same, for Oak's short walk from the third mission on (`oakShortTourDue`). */
+  private shortTourKeeperWaits(): boolean {
+    const progress = this.savedGame.raidProgress;
+    const mission = this.shoreKeeper?.mission;
+    return oakShortTourDue(progress) && mission !== undefined && mission.bank === missionOfBank(cloudBanksLifted(progress))?.bank;
+  }
+
+  /**
+   * BACK on Oak's short walk: he lets them go, and goes home himself. The
+   * piece wakes as it would have without him, watched from where they stand;
+   * the keeper takes the thing at home, as any favour is handed over.
+   */
+  private goYourOwnWay(escort: Escort): void {
+    const oak = escort.oak;
+    this.escort = null;
+    this.standStill();
+    this.showMoment();
+    if (escort.mission.errand.speaker === OAK_DESIGN && this.shoreKeeper?.mission === escort.mission) {
+      this.shoreKeeper.sprite.setVisible(true);
+      this.shoreKeeper.bubble.setVisible(true);
+    }
+    // He stops where he is, and turns to them to say so.
+    if (oak && !oak.gone) {
+      oak.halt();
+      oak.face(facingToward(oak.toward ?? oak.tile, this.currentTile));
+    }
+    this.say([OAK_YOUR_OWN_WAY], oak ? [oak.toward ?? oak.tile] : [], () => {
+      if (oak && !oak.gone) {
+        this.oakGoesHome(oak);
+      }
+      this.breatheTheCloudIn();
+    });
   }
 
   /**
@@ -3953,6 +4018,14 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (escort.phase === 'walking') {
+      if (escort.short && this.keyPresses.justPressed(this.controls.back)) {
+        this.goYourOwnWay(escort);
+        return;
+      }
+      // The one key that leaves his walk is named while they walk; whatever is said next takes its place.
+      if (escort.short && this.momentLine !== OWN_WAY_HINT) {
+        this.showHint(OWN_WAY_HINT);
+      }
       this.walkWithOak(escort, deltaMs, escort.arrive);
       return;
     }
@@ -4014,10 +4087,13 @@ export class BaseScene extends Phaser.Scene {
   private arriveAtJoy(escort: Escort): void {
     escort.phase = 'talking';
     const joy = escort.mission.shore;
-    this.facing = directionBetween(this.currentTile, joy) ?? this.facing;
+    // At his own lab's cloud with his parcel, Oak is the one it is handed to: they turn to each other.
+    const oaksOwn = escort.mission.errand.speaker === OAK_DESIGN && escort.oak !== null;
+    const toward = oaksOwn && escort.oak ? escort.oak.tile : joy;
+    this.facing = directionBetween(this.currentTile, toward) ?? this.facing;
     this.player.setFrame(getIdleFrame(this.facing));
     if (escort.oak) {
-      escort.oak.face(facingToward(escort.oak.tile, joy));
+      escort.oak.face(facingToward(escort.oak.tile, oaksOwn ? this.currentTile : joy));
     }
     const keeper = this.shoreKeeper;
     if (keeper) {
@@ -4112,7 +4188,8 @@ export class BaseScene extends Phaser.Scene {
    * as a FireRed keeper takes a thing asked for, and the house wakes.
    */
   private handOverTheThing(escort: Escort): void {
-    const at = escort.mission.shore;
+    // Oak's own want is said by him, beside them, rather than from the shore.
+    const at = escort.mission.errand.speaker === OAK_DESIGN && escort.oak ? escort.oak.tile : escort.mission.shore;
     this.shoreKeeper?.bubble.setVisible(false);
     const beat = this.favourHere(escort.mission.errand.giver);
     const handOver = (): void => {
@@ -4145,14 +4222,20 @@ export class BaseScene extends Phaser.Scene {
   private joyAndOakGoHome(escort: Escort): void {
     escort.phase = 'farewell';
     const joy = escort.joy;
-    // Home with the key: the POLICEMAN goes back to his beat, and Oak on to the door.
+    // Home with the key: the POLICEMAN goes back to his beat, and Oak on to
+    // the door. From the third mission on, the keeper goes home and Oak walks
+    // them on to whoever wants the next thing.
     if (escort.mission.bank !== 'center') {
       if (joy && !joy.gone) {
         this.walkBackToTheirBeat(joy, escort.mission);
       }
       escort.joy = null;
       if (escort.oak && !escort.oak.gone) {
-        this.oakToTheDoor(escort, escort.oak);
+        if (escort.mission.bank === 'bolthole') {
+          this.oakToTheDoor(escort, escort.oak);
+        } else {
+          this.oakWalksYouOn(escort, escort.oak);
+        }
       } else {
         this.escort = null;
       }
@@ -4189,8 +4272,9 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const { errand } = keeper.mission;
-    this.say([oakTakesYouOn((errand.called ?? errand.name).toUpperCase())], [oak.tile], () => {
+    this.say([oakTakesYouOn(errand)], [oak.tile], () => {
       const onward: Escort = {
+        short: escort.short,
         phase: 'walking',
         pause: null,
         oak,
@@ -4224,10 +4308,16 @@ export class BaseScene extends Phaser.Scene {
   /** Oak says he is going, and goes back up the avenue to the rail. */
   private oakGoesBack(escort: Escort, oak: ScriptedWalker): void {
     escort.phase = 'farewell';
-    this.say([OAK_GOES_BACK], [oak.tile], () => {
-      this.walkThroughDoor(oak, CHOOSING_ROOM);
+    const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
+    this.say([labAwake ? OAK_BACK_TO_HIS_LAB : OAK_GOES_BACK], [oak.tile], () => {
+      this.oakGoesHome(oak);
       this.escort = null;
     });
+  }
+
+  /** Oak walks home: to his lab once it is out of the cloud, else back up the avenue to the rail. */
+  private oakGoesHome(oak: ScriptedWalker): void {
+    this.walkThroughDoor(oak, hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress)) ? OAK_LAB_DOOR : CHOOSING_ROOM);
   }
 
   /**
@@ -11044,6 +11134,8 @@ function insideThePit(x: number, y: number): boolean {
 
 /** Offered on the controls bar while somebody has more to say (`showTalkHint`). */
 const TALK_SKIP_HINT = '[ESC] SKIP';
+/** On Oak's short walk, from the third mission on (`goYourOwnWay`). */
+const OWN_WAY_HINT = '[ESC] YOUR OWN WAY';
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
 
@@ -11144,6 +11236,8 @@ interface DoorEscort {
 }
 
 interface Escort {
+  /** Oak's short walk, from the third mission on: BACK while walking goes the player's own way (`goYourOwnWay`). */
+  readonly short?: boolean;
   phase: 'walking' | 'talking' | 'healing' | 'breath' | 'flash' | 'awake' | 'farewell' | 'show' | 'stamp';
   /** A pause running down, and what comes after it. */
   pause: { leftMs: number; readonly then: () => void } | null;
@@ -11162,6 +11256,8 @@ interface Escort {
    */
   readonly mendingOnly?: boolean;
 }
+/** Oak's own door, which he goes home through once his lab is out of the cloud. */
+const OAK_LAB_DOOR = 'oaks-lab';
 /** How far down the hall BLUE comes from, in steps. */
 const RIVAL_WALK_STEPS = 8;
 

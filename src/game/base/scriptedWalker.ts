@@ -110,6 +110,12 @@ export class ScriptedWalker {
     }
   }
 
+  /** Stops where it is going: it finishes the step it is on, and stands there. Nothing it was walking to is called. */
+  public halt(): void {
+    this.path = this.path.slice(0, this.index + (this.progress > 0 ? 2 : 1));
+    this.arrived = null;
+  }
+
   /** Turns to look one way, standing. */
   public face(direction: Direction): void {
     this.facingValue = direction;
