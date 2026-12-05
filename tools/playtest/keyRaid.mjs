@@ -1,0 +1,346 @@
+// The ladder's second mission, THE BOLTHOLE KEY, played as a newcomer plays it:
+// a save with Joy's bag home lands at Mill Square, hears Oak's word, follows the
+// compass into THE CROSSING to MEOWTH'S HOARD, fights the MEOWTH sat on it,
+// searches the hoard, takes the key (which calls the ride home), takes what else
+// the MEOWTH had, and walks out by the way the compass points.
+//
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N]
+//
+// Every frame is stepped at 60fps, with a quarter of a second of a person's
+// reaction before each press, so the seconds it reports are game seconds. Every
+// line is what happened; pictures are numbered in order. It checks, and exits 1
+// on any failure: Oak's word on landing names the Toll Keeper; the compass goes
+// to the hoard; the hoard's caption names the key; the MEOWTH comes at the
+// player; the key is first in the search and calls the ride; the hoard opens again
+// on one or two pieces of furniture; and the raid ends home with the key.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
+import { GAME, deploy, sceneIs } from './deploy.mjs';
+
+const args = process.argv.slice(2);
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const [url = 'http://localhost:4173/', out = 'key-raid-shots'] = args.filter((arg) => !arg.startsWith('--'));
+mkdirSync(out, { recursive: true });
+const FRAME_MS = 1000 / 60;
+const REACTION_MS = 250;
+const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+const KEEPSAKES = ['BALL CUSHION', 'PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
+
+const browser = option('port') ? attachBrowser(Number(option('port')), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const failures = [];
+const check = (ok, what) => {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`);
+  if (!ok) failures.push(what);
+};
+try {
+  const page = await browser.openPage('about:blank');
+  let clockMs = 0;
+  let shotNumber = 0;
+  const log = [];
+  const frames = async (count) => {
+    clockMs += count * FRAME_MS;
+    await page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`);
+  };
+  const wait = (ms) => frames(Math.max(1, Math.round(ms / FRAME_MS)));
+  const say = (what) => {
+    log.push({ seconds: Number((clockMs / 1000).toFixed(1)), what });
+    console.log(`${(clockMs / 1000).toFixed(1).padStart(6)}s  ${what}`);
+  };
+  const shot = async (name) => {
+    shotNumber += 1;
+    await page.screenshot(`${out}/${String(shotNumber).padStart(2, '0')}-${name}.png`);
+  };
+  const tap = async (code) => {
+    await wait(REACTION_MS);
+    await page.keyDown(code);
+    await frames(2);
+    await page.keyUp(code);
+    await frames(2);
+  };
+  const until = async (expression, what = expression) => {
+    for (let guard = 0; guard < 600; guard += 1) {
+      if (await page.evaluate(expression)) return;
+      await wait(100);
+    }
+    throw new Error(`never saw ${what}`);
+  };
+  const press = async (code) => {
+    await page.keyDown(code);
+    await wait(60);
+    await page.keyUp(code);
+  };
+  const click = async (text) => {
+    await until(
+      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+      `button "${text}"`,
+    );
+    await wait(350);
+  };
+  const active = (key) => page.evaluate(sceneIs(key));
+  const world = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('world'); return ${expression}; })()`);
+  const boxLine = async () => String(await world(`b.dialogBox?.visible ? (b.dialogBox.textObject?.text ?? '') : ''`)).replace(/\s+/g, ' ').trim();
+
+  /** Reads whatever the raid is saying, a box at a time, and returns the lines. */
+  const readOn = async () => {
+    const lines = [];
+    for (let guard = 0; guard < 60 && (await world(`b.sys.isActive() && b.dialogBox?.visible === true`)); guard += 1) {
+      await wait(900);
+      const line = await boxLine();
+      if (line && line !== lines.at(-1)) {
+        lines.push(line);
+        say(`the raid says: ${line}`);
+      }
+      await tap('Space');
+    }
+    return lines;
+  };
+
+  /** A walk to the first of some tiles: a breadth-first route, a held key to each straight run. */
+  const walk = async (goals, what) => {
+    const route = await world(`(() => { const goals = ${JSON.stringify(goals)};
+      const c = b.collisionData, H = c.length, W = c[0].length, s = b.currentTile, id = (x, y) => y * W + x;
+      const at = (x, y) => goals.some((g) => g.x === x && g.y === y);
+      const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = null;
+      while (queue.length) { const [x, y] = queue.shift(); if (at(x, y)) { found = [x, y]; break; }
+        for (const [dx, dy, k] of [[0,-1,'up'],[0,1,'down'],[-1,0,'left'],[1,0,'right']]) { const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny))) continue;
+          if (!at(nx, ny) && b.isBlocked({ x: nx, y: ny })) continue;
+          prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
+      if (!found) return null; const steps = []; let cur = found;
+      for (;;) { const p = prev.get(id(cur[0], cur[1])); if (!p) break; steps.unshift(p[2]); cur = [p[0], p[1]]; }
+      return steps; })()`);
+    if (!route) {
+      throw new Error(`nothing walks to ${what}`);
+    }
+    const runs = [];
+    for (const step of route) {
+      if (runs.at(-1)?.direction === step) runs.at(-1).tiles += 1;
+      else runs.push({ direction: step, tiles: 1 });
+    }
+    say(`walks to ${what}: ${route.length} tiles`);
+    for (const run of runs) {
+      await wait(REACTION_MS);
+      const from = await world(`({ ...b.currentTile })`);
+      await page.keyDown(KEY[run.direction]);
+      let stopped = false;
+      for (let guard = 0; guard < 2000; guard += 1) {
+        await frames(1);
+        const at = await world(`({ ...b.currentTile, moving: Boolean(b.targetTile), gone: !b.sys.isActive() || Boolean(b.cutscene) || Boolean(b.dialogBox?.visible) || Boolean(b.search) })`);
+        const walked = Math.abs(at.x - from.x) + Math.abs(at.y - from.y);
+        if (at.gone) stopped = true;
+        if (at.gone || walked >= run.tiles || (walked === run.tiles - 1 && at.moving)) break;
+      }
+      await page.keyUp(KEY[run.direction]);
+      for (let guard = 0; guard < 40 && (await world(`Boolean(b.targetTile) && b.sys.isActive()`)); guard += 1) {
+        await frames(1);
+      }
+      if (stopped) {
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const fightView = () => page.evaluate(`${GAME}.scene.getScene('battle').describeForTest()`);
+  const choose = async (prefix) => {
+    for (let guard = 0; guard < 40; guard += 1) {
+      const view = await fightView();
+      const index = (view.commands ?? []).findIndex((command) => command.startsWith(prefix));
+      if (index < 0) return false;
+      if (view.cursor === index) {
+        await tap('Space');
+        return true;
+      }
+      await tap(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'][guard % 4]);
+    }
+    throw new Error(`the cursor never reached ${prefix}`);
+  };
+  let meowthFought = false;
+  /** A fight to its end: the MEOWTH is fought; anything else is run from. */
+  const fight = async () => {
+    let lastLine = '';
+    let foe = null;
+    for (let guard = 0; guard < 800 && (await active('battle')); guard += 1) {
+      const view = await fightView();
+      foe ??= view.foe?.name ?? null;
+      if (view.message && view.message.text !== lastLine) {
+        lastLine = view.message.text;
+        say(`the fight says: ${lastLine}`);
+      }
+      const meowth = /MEOWTH/i.test(view.foe?.name ?? '');
+      meowthFought ||= meowth;
+      if (view.busy || !view.foe) await wait(200);
+      else if (view.mode === 'nickname') {
+        await tap('ArrowDown');
+        await tap('Space');
+      } else if (view.mode === 'naming') await tap('Escape');
+      else if (view.mode === 'party') {
+        await tap('ArrowRight');
+        await tap('Space');
+      } else if (!(view.commands?.length > 0) || !['main', 'moves'].includes(view.mode)) await tap('Space');
+      else if (view.mode === 'main') {
+        if (meowth || view.trainer) await choose('FIGHT');
+        else if (!(await choose('RUN'))) await choose('FIGHT');
+      } else if (view.mode === 'moves') {
+        const move = view.moves.find((each) => each.power > 0 && each.pp > 0) ?? view.moves[0];
+        await choose(move.name.toUpperCase().slice(0, 6));
+      } else await tap('Space');
+    }
+    for (let guard = 0; guard < 300 && !(await active('world')) && !(await active('extraction')); guard += 1) {
+      await wait(100);
+    }
+    await wait(400);
+    return foe;
+  };
+
+  await page.send('Page.navigate', { url });
+  await deploy(page, url, {
+    press,
+    click,
+    until,
+    wait,
+    paused: true,
+    missions: 1,
+    raids: 1,
+    level: 7,
+    errands: ['bolthole-key'],
+  });
+  await until(sceneIs('world'), 'the raid');
+  for (let guard = 0; guard < 200 && (await world(`Boolean(b.arrival)`)); guard += 1) {
+    await wait(100);
+  }
+  // Oak's first word, typed out, on the square.
+  await wait(1800);
+  await shot('landed');
+  const plan = await world(`({ mission: b.runSession.plan.guidedMission, finds: b.runSession.plan.cacheFinds, clouded: b.runSession.plan.clouded })`);
+  say(`the plan: ${JSON.stringify(plan)}`);
+  check(plan.mission?.errandId === 'bolthole-key' && Boolean(plan.mission.cache), 'the raid is out for THE BOLTHOLE KEY, kept in a landmark');
+  check(JSON.stringify(plan.clouded) === JSON.stringify(['cloud-the-vale']), 'THE CROSSING is open and the rest of the vale under cloud');
+  const landing = await readOn();
+  check(landing.some((line) => line.includes('Toll Keeper')) && landing.some((line) => line.includes('THE CROSSING')), "Oak's word on landing names the Toll Keeper and THE CROSSING");
+  await wait(300);
+  await shot('oaks-word-read');
+  const hoard = await world(`(() => { const poi = b.currentMap.pois.find((p) => p.id === b.runSession.plan.guidedMission.cache); return poi ? { label: poi.label, at: poi.position } : null; })()`);
+  say(`the hoard: ${JSON.stringify(hoard)}`);
+  const cue = await world(`b.wayCache?.cue ?? null`);
+  say(`the compass: ${cue}`);
+  check(String(cue).startsWith('BOLTHOLE KEY'), 'the compass goes to the key');
+  const mark = await world(`b.raidWay?.()?.mark ?? b.wayCache?.mark ?? null`).catch(() => null);
+  say(`the compass mark: ${JSON.stringify(mark)}`);
+
+  // Up the lane to within sight of the hoard, three steps off its MEOWTH: the
+  // caption names what it sits on.
+  const guard = await world(`b.currentMap.entities.find((e) => e.guards?.poiId === b.runSession.plan.guidedMission.cache)?.position ?? null`);
+  const near = await world(`(() => { const g = ${JSON.stringify(guard)}; const tiles = [];
+    for (let dy = -3; dy <= 3; dy += 1) for (let dx = -3; dx <= 3; dx += 1) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== 3) continue;
+      const t = { x: g.x + dx, y: g.y + dy }; if (!b.isBlocked(t)) tiles.push(t); }
+    return tiles; })()`);
+  let there = false;
+  for (let attempt = 0; attempt < 8 && !there; attempt += 1) {
+    if (await active('battle')) {
+      say(`a fight on the way: ${await fight()}`);
+      await readOn();
+      continue;
+    }
+    await walk(near, `three steps off the MEOWTH at ${guard.x},${guard.y}`).catch((error) => say(String(error.message)));
+    await readOn();
+    there = await world(`Math.max(Math.abs(b.currentTile.x - ${guard.x}), Math.abs(b.currentTile.y - ${guard.y})) === 3`);
+  }
+  await wait(1500);
+  await shot('the-hoard-from-the-lane');
+  const caption = String(await world(`(() => { const poi = b.currentMap.pois.find((p) => p.id === b.runSession.plan.guidedMission.cache); return b.poiCaption(poi, false); })()`)).replace(/\s+/g, ' ');
+  say(`the hoard's caption: ${caption}`);
+  check(/HAS THE BOLTHOLE KEY/.test(caption), "the hoard's caption says the MEOWTH has THE BOLTHOLE KEY");
+
+  // On to the hoard: the step into the MEOWTH's reach brings it on.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    if (await active('battle')) {
+      say(`fought: ${await fight()}`);
+      await readOn();
+      continue;
+    }
+    const opened = await world(`Boolean(b.search)`);
+    if (opened) break;
+    await walk([hoard.at], `MEOWTH'S HOARD at ${hoard.at.x},${hoard.at.y}`).catch((error) => say(String(error.message)));
+    if (!(await active('battle')) && (await world(`b.cutscene !== null && b.cutscene !== undefined`))) {
+      await shot('the-meowth-comes');
+    }
+    for (let guard = 0; guard < 40 && !(await active('battle')) && (await world(`Boolean(b.cutscene)`)); guard += 1) {
+      await wait(100);
+    }
+    await readOn();
+    for (let guard = 0; guard < 60 && !(await active('battle')) && !(await world(`Boolean(b.search)`)); guard += 1) {
+      await wait(100);
+    }
+  }
+  check(meowthFought, 'the MEOWTH came at the player and was fought');
+  await until(`${GAME}.scene.getScene('world').search !== null`, 'the hoard searched');
+  await wait(2500);
+  await shot('the-hoard-searched');
+  const pieces = await world(`b.search.pieces.map((p) => p.itemId)`);
+  say(`the hoard holds: ${pieces.join(', ')}`);
+  check(pieces[0] === 'bolthole-key', 'the key comes to light first');
+  await tap('Digit1');
+  let found = '';
+  for (let guard = 0; guard < 40 && !/coming/.test(found); guard += 1) {
+    await wait(100);
+    found = await boxLine();
+  }
+  say(`taking it: ${found}`);
+  check(/Found BOLTHOLE KEY!/i.test(found) && /coming/.test(found), 'taking the key says so and calls the ride');
+  await wait(800);
+  await shot('the-key-found');
+  await readOn();
+  check(await world(`b.runSession.missionRideCalled === true`), 'the ride home is called');
+  for (let guard = 0; guard < 40 && !(await world(`Boolean(b.search)`)); guard += 1) {
+    await wait(100);
+  }
+  await wait(2500);
+  await shot('the-rest-of-the-hoard');
+  const rows = await world(`b.search ? b.searchView(b.search).rows.map((r) => r.label ?? r.name ?? JSON.stringify(r)) : []`).catch(() => []);
+  say(`the hoard again: ${JSON.stringify(rows)}`);
+  const furniture = rows.filter((row) => KEEPSAKES.some((name) => String(row).toUpperCase().includes(name)));
+  check(furniture.length >= 1 && furniture.length <= 2, `the hoard opens again on one or two pieces of furniture (${furniture.length})`);
+  await tap('Space');
+  await wait(3000);
+  await readOn();
+  const bag = await world(`b.bag.getEntries().map((e) => e.itemId + ' x' + e.quantity)`).catch(async () => world(`JSON.stringify(b.bag)`));
+  say(`the pack: ${JSON.stringify(bag)}`);
+  const cueHome = await world(`b.wayCache?.cue ?? null`);
+  say(`the compass now: ${cueHome}`);
+
+  for (let attempt = 0; attempt < 10 && !(await active('extraction')); attempt += 1) {
+    if (await active('battle')) {
+      say(`a fight on the way out: ${await fight()}`);
+      await readOn();
+      continue;
+    }
+    await readOn();
+    const exit = await world(`b.nearestExitCue()?.position ?? null`).catch(() => null);
+    if (!exit) {
+      await wait(300);
+      continue;
+    }
+    await walk([exit], `the way out at ${exit.x},${exit.y}`).catch((error) => say(String(error.message)));
+    for (let guard = 0; guard < 30 && !(await active('extraction')); guard += 1) {
+      await wait(100);
+    }
+  }
+  for (let guard = 0; guard < 300 && !(await active('extraction')); guard += 1) {
+    await wait(100);
+  }
+  await wait(1500);
+  await shot('home');
+  const result = (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
+  say(`the result: ${result.slice(0, 500)}`);
+  check(/BOLTHOLE KEY/i.test(result), 'the raid ends home with the key');
+  writeFileSync(`${out}/key-raid.json`, JSON.stringify({ log, failures }, null, 2));
+} catch (error) {
+  failures.push(String(error?.stack ?? error));
+  console.error(error);
+} finally {
+  await browser.close();
+}
+console.log(failures.length === 0 ? '\nEvery check passed.' : `\n${failures.length} failed.`);
+process.exit(failures.length === 0 ? 0 : 1);

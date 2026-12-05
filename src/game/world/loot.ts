@@ -32,6 +32,12 @@ export interface WorldLoot {
    */
   readonly chance?: number;
   /**
+   * Kept in a landmark rather than laid on the ground (`Errand.keptIn`): the
+   * landmark's search holds it this raid, with one or two of `keepsakes` beside
+   * it, and it lies nowhere else (`RunPlan.cacheFinds`).
+   */
+  readonly keptIn?: { readonly landmark: string; readonly keepsakes: readonly ItemId[] };
+  /**
    * The district (`./districts`) this piece is seated in, by id.
    *
    * Loot is a pool rather than a layout and every piece is re-seated every raid

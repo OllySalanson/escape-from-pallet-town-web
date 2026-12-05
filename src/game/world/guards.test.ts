@@ -72,6 +72,10 @@ describe('a guard’s charge', () => {
       'The GASTLY has given up SAILORS’ REST, and the WATER STONE it was sitting on!',
     );
     expect(guardBeatenLine('gastly', 'Sailors’ Rest', undefined)).toBe('The GASTLY has given up SAILORS’ REST.');
+    // A thing named with its own article keeps the one it has.
+    expect(guardBeatenLine('meowth', 'Meowth’s Hoard', 'the BOLTHOLE KEY')).toBe(
+      'The MEOWTH has given up MEOWTH’S HOARD, and THE BOLTHOLE KEY it was sitting on!',
+    );
   });
 
   it('is a beat that turns the player, lunges and lands back on its own tile, under the cap', () => {

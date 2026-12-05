@@ -16190,6 +16190,12 @@
    "kind": "kiln"
   },
   {
+   "x": 138,
+   "y": 170,
+   "name": "Meowth’s Hoard",
+   "kind": "hoard"
+  },
+  {
    "x": 234,
    "y": 155,
    "name": "Ruined Shrine",
@@ -19316,6 +19322,13 @@
    "level": 4,
    "guards": "Hive Row",
    "sitsOn": "great-ball"
+  },
+  {
+   "x": 139,
+   "y": 170,
+   "species": "meowth",
+   "level": 3,
+   "guards": "Meowth’s Hoard"
   },
   {
    "x": 184,

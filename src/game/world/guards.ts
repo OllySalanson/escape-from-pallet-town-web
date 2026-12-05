@@ -268,7 +268,7 @@ export function hoardTaken(pieces: readonly { readonly itemId: string }[], taken
 export function guardBeatenLine(species: FigureSpeciesId, place: string, hoardName: string | undefined): string {
   const name = pokemonName(species).toUpperCase();
   return hoardName
-    ? `The ${name} has given up ${place.toUpperCase()}, and the ${hoardName.toUpperCase()} it was sitting on!`
+    ? `The ${name} has given up ${place.toUpperCase()}, and ${/^the\s/i.test(hoardName) ? '' : 'the '}${hoardName.toUpperCase()} it was sitting on!`
     : `The ${name} has given up ${place.toUpperCase()}.`;
 }
 

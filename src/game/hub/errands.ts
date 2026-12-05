@@ -123,6 +123,22 @@ interface ErrandCommon {
    */
   readonly place: string;
   /**
+   * Kept rather than lying about: the landmark of `place`, by name, whose
+   * search holds the thing while it is wanted, beside one of `keepsakes` - and
+   * one raid in two, a second. They are rolled as the raid is generated, on a
+   * stream of their own (`generateRunPlan`), so a reload never rolls them again.
+   * THE BOLTHOLE KEY is in MEOWTH'S HOARD with the house's own furniture: the
+   * MEOWTH took what it fancied, and what comes home is luck (the
+   * guided-missions plan, mission 2: "one or two things depending on luck").
+   */
+  readonly keptIn?: { readonly landmark: string; readonly keepsakes: readonly ItemId[] };
+  /**
+   * Oak's word as the raid out for it lands, while it is the raid's guided
+   * mission (`base/bankMissions.ts` `guidedMission`). A raid with a job, or a
+   * new save's first, is told what those are instead.
+   */
+  readonly landing?: readonly string[];
+  /**
    * Said in the dialogue box when the giver is spoken to and the errand can be
    * done: the scene, then what to fetch, where and how big it is - a box each,
    * which is all a favour gets before it is answered (`errandLines`). A
@@ -388,9 +404,16 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'bolthole-key',
     mapId: 'greystone-vale',
     place: 'THE CROSSING',
-    asks: ["A MEOWTH ran off with the key to THE BOLTHOLE!", "It went over the river, into THE CROSSING."],
+    keptIn: {
+      landmark: 'Meowth’s Hoard',
+      // The small pieces from the empty house, each a square or two, so any
+      // one rides home beside the key in the smallest pack.
+      keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
+    },
+    landing: ["OAK: I've had a word with the Toll Keeper. The road's open!", "OAK: That MEOWTH keeps a hoard over in THE CROSSING. Follow the compass!"],
+    asks: ['A MEOWTH has been in and out of THE BOLTHOLE all week!', 'It took the key to its hoard in the withies, in THE CROSSING.'],
     thanks: ['The BOLTHOLE KEY! The house is yours now.', 'This was left on your step. Go on in!'],
-    lost: ['The key never made it home? That MEOWTH will have it again.', "It'll be over in THE CROSSING."],
+    lost: ['The key never made it home? That MEOWTH will have it again.', "It'll be back in its hoard in THE CROSSING."],
     // The house is the reward; what stood on its step comes with it.
     reward: {
       items: [{ itemId: 'ball-cushion', quantity: 1 }],
@@ -908,6 +931,7 @@ export function errandLoot(errand: Errand): WorldLoot {
     // clearing and on the HUD once seen. It is always laid, so the odds are one.
     chance: 1,
     district: errandDistrict(errand)?.id ?? errand.place,
+    ...(errand.keptIn ? { keptIn: errand.keptIn } : {}),
   };
 }
 

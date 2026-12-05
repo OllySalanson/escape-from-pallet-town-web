@@ -514,6 +514,14 @@ up, and Oak giving MISSION 3 and going to his lab's cloud. Every line said is
 printed and pictured, eight are laid out as `strip.png`, and it fails on a line
 out of order; `--before` only photographs (`docs/screens/guided-ladder/oaks-tour/`).
 
+`keyRaid.mjs <test-mode build url> <dir> [--port=N]` plays the ladder's second
+mission, THE BOLTHOLE KEY, from the landing: Oak's word on the Toll Keeper, the
+compass to MEOWTH'S HOARD in THE CROSSING, the hoard's caption naming the key,
+the MEOWTH coming at the player, the key first in the search and calling the
+ride, the hoard opening again on its one or two pieces of furniture, and the walk
+home. Every line said is printed, each step is pictured in order, and it fails
+on any of them (`docs/screens/guided-ladder/mission-2/`).
+
 `oakToJoysDoor.mjs <test-mode build url> <dir> [--port=N] [--before]` plays
 Oak walking the player to Joy's door when the partner comes home fainted from
 a later raid (`oakWalksYouToJoysDoor`). The raid starts with the square
