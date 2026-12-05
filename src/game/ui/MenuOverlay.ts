@@ -1003,10 +1003,12 @@ export function moreLabel(entries: readonly { readonly bottom: number }[], fold:
  * is a `dt` and a `dd` rather than a `small`, so the fold went through the
  * middle of a dossier's `Attack 7 Defense 16` line until each was named here.
  * The drop-in's facts (Wild, Fights, Doors...) are the same `dt` and `dd`, and
- * at the smallest stage the fold went through `Doors 5 held`.
+ * at the smallest stage the fold went through `Doors 5 held`. HELP's key
+ * lines are list items (`.cs-key`), and at 1920x1080 the fold went through
+ * the last of two cards' lines, their top halves drawn over the strip.
  */
 export const SCROLL_ROWS =
-  'button, .px-row, .px-item-tile, .px-subheading, .px-empty, p, .px-dossier-body :is(small, .px-stats > .px-stat), .dropin-facts > div, .px-dossier-figure, .shop-detail-body :is(.px-label, .px-wrap, .shop-price-list > div), .maker-side :is(.px-heading, .maker-check .px-wrap, .maker-check .px-note, .maker-field > span, .px-field)';
+  'button, .px-row, .px-item-tile, .px-subheading, .px-empty, p, .cs-key, .px-dossier-body :is(small, .px-stats > .px-stat), .dropin-facts > div, .px-dossier-figure, .shop-detail-body :is(.px-label, .px-wrap, .shop-price-list > div), .maker-side :is(.px-heading, .maker-check .px-wrap, .maker-check .px-note, .maker-field > span, .px-field)';
 
 /**
  * The lines a run of wrapped copy is set in, top to bottom. A `.px-wrap`
