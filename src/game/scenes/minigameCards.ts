@@ -261,6 +261,15 @@ export interface ResultView {
 }
 
 /**
+ * The result card's width: 296 pixels, or as wide as its keys line and a
+ * 10-pixel margin each side where that is longer, and never closer than 12
+ * pixels to the screen's edge.
+ */
+export function resultCardWidth(screenWidth: number, keysWidth: number): number {
+  return Math.min(screenWidth - 24, Math.max(296, Math.ceil(keysWidth) + 20));
+}
+
+/**
  * The result, over the game it ends, dimmed: the game's name, what it came
  * to, what came home, and the pay ladder - gold tickets under what each asks,
  * the ones today has reached lit, a berry beside them where the cabinet pays
@@ -273,7 +282,11 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   const veil = scene.add.graphics().setScrollFactor(0).setDepth(depth);
   veil.fillStyle(0x101018, 0.55).fillRect(0, 0, width, height);
   parts.push(veil);
-  const boxWidth = Math.min(width - 24, 296);
+  // The keys line is one line, never wrapped, so the card is as wide as it
+  // needs: `[SPACE] race THE GRAND DERBY · [TAB] who plays · [ESC] leave` ran
+  // out of a 296-pixel card at "ESC leav" (the visual hunt, 5 Dec 2026).
+  const keys = keyed(scene, [`[SPACE] ${view.again ?? 'again'}`, ...(view.canPick ? [PICK_KEY_WORDS] : []), '[ESC] leave'].join(' · '));
+  const boxWidth = resultCardWidth(width, keys.width);
   const wrap = boxWidth - 20;
   const centre = Math.round(width / 2);
   const words: Phaser.GameObjects.Text[] = [];
@@ -289,7 +302,6 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   const berryAsk = view.ladder.berryFrom ? text(scene, 0, 0, view.ladder.berryFrom, { colour: QUIET_INK }) : undefined;
   const pays = rungs.map((rung) => text(scene, 0, 0, `+${rung.tickets}`, { colour: rung.reached ? WINDOW_INK : QUIET_INK }));
   const held = text(scene, centre, 0, `You hold ${view.tickets.toLocaleString('en-GB')} tickets`, { colour: QUIET_INK });
-  const keys = keyed(scene, [`[SPACE] ${view.again ?? 'again'}`, ...(view.canPick ? [PICK_KEY_WORDS] : []), '[ESC] leave'].join(' · '));
   const askHeight = asks[0]?.height ?? 12;
   const ladderHeight = askHeight + 18;
   const stack = (part: Phaser.GameObjects.Text | Phaser.GameObjects.Container): number => part.height;
