@@ -201,7 +201,7 @@ export function fitChestCard(card: HTMLElement): void {
 }
 
 /** The keys the tab answers, on its keys line. */
-export const CHEST_POKEMON_KEYS = 'ARROWS move · ENTER team · G garden · L lead · T take back · B things · ESC close';
+export const CHEST_POKEMON_KEYS = 'ARROWS move · ENTER team · G garden · L lead · T take back · B things · ESC back';
 
 /** Where a Pokémon is, in a word, for its card and for a screen reader. */
 export function whereItIs(state: ChestPokemonState, id: string): string {
