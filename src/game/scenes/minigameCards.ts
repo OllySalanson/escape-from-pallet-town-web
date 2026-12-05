@@ -122,6 +122,23 @@ const keyed = (scene: Phaser.Scene, line: string, colour = WINDOW_INK): Phaser.G
  * TAB's key when the list of who plays has another choice, and a bar under it
  * running down to the start. It goes the moment play does.
  */
+/** The ready plate's countdown bar: how far under the plate it stands, and how tall it is. */
+const BAR_BELOW = 2;
+const BAR_HEIGHT = 3;
+/** Clear pixels between the ready plate's countdown bar and the count under it. */
+const COUNT_GAP = 3;
+
+/**
+ * Where a game's countdown - the big 3, 2, 1 - has its middle while the ready
+ * plate is up: where the game puts it, unless the plate reaches down past
+ * that, and then just under the plate's bar. The plate stands over the count,
+ * and only the top of the 3 showed through, a dark notch on the bar (the
+ * visual hunt, 5 Dec 2026).
+ */
+export function countBelowPlate(planned: number, plateBottom: number, countHeight: number): number {
+  return Math.max(planned, Math.ceil(plateBottom + COUNT_GAP + countHeight / 2));
+}
+
 export class ReadyPlate {
   private parts: Phaser.GameObjects.GameObject[] = [];
   private icons: { sprite: Phaser.GameObjects.Sprite; frames: readonly [number, number] }[] = [];
@@ -137,6 +154,11 @@ export class ReadyPlate {
     this.scene = scene;
     this.top = top;
     this.depth = depth;
+  }
+
+  /** The plate's lowest drawn row, its countdown bar's included, as a y down the screen. */
+  public get bottom(): number {
+    return this.box.y + this.box.height + BAR_BELOW + BAR_HEIGHT;
   }
 
   /** Everything the plate is drawn with, for a scene with a second camera to keep off its track. */
@@ -204,8 +226,8 @@ export class ReadyPlate {
     const { x, y, width, height } = this.box;
     const bar = this.bar.clear();
     const full = width - 8;
-    bar.fillStyle(0x202030, 0.6).fillRect(x + 4, y + height + 2, full, 3);
-    bar.fillStyle(0xf8e070, 1).fillRect(x + 4, y + height + 2, Math.round(full * Math.max(0, Math.min(1, left))), 3);
+    bar.fillStyle(0x202030, 0.6).fillRect(x + 4, y + height + BAR_BELOW, full, BAR_HEIGHT);
+    bar.fillStyle(0xf8e070, 1).fillRect(x + 4, y + height + BAR_BELOW, Math.round(full * Math.max(0, Math.min(1, left))), BAR_HEIGHT);
   }
 
   public destroy(): void {

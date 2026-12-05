@@ -37,7 +37,7 @@ import { NO_GAME_CORNER, today, type GameCornerRecord } from '../minigames/ticke
 import { berryLineups, type Lineup } from '../minigames/whoPlays';
 import { FIRST_PACE, learnt, paceAfter, paceScale, READY_MS, readyBeat, readyKey, tickReady, type Pace, type ReadyBeat } from '../minigames/readyBeat';
 import { payLadder, wonLine, wonThings } from '../minigames/payLadder';
-import { drawKeyArrow, drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
+import { countBelowPlate, drawKeyArrow, drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
 import type { TouchShortcut } from '../input/touchShortcuts';
 
 export interface BerryPickingSceneData {
@@ -245,7 +245,7 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
     if (this.phase.kind !== 'ready' || !this.picking) return;
     this.plate?.destroy();
     this.plate = undefined;
-    this.bigText?.setText('');
+    this.bigText?.setText('').setY(Math.round(this.scale.height * 0.45));
     audioManager.play('confirm');
     recordAction(`Played BERRY PICKING with ${this.lineup()[0]?.species ?? 'nobody'}`);
     this.phase = { kind: 'playing' };
@@ -303,6 +303,9 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
       const ticked = tickReady(this.beat, delta);
       this.beat = ticked.beat;
       this.bigText?.setText(String(Math.max(1, Math.ceil(this.beat.leftMs / (READY_MS / 3)))));
+      if (this.plate && this.bigText) {
+        this.bigText.setY(countBelowPlate(Math.round(this.scale.height * 0.45), this.plate.bottom, this.bigText.height));
+      }
       this.plate?.tick(this.beat.leftMs / READY_MS, this.time.now);
       this.drawStage();
       if (ticked.go) this.play();
