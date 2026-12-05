@@ -75,6 +75,34 @@ export function bubbleSeat(
   return { x: centred, tipY: tip };
 }
 
+/** The screen, in world pixels: what a bubble over the world must stand inside. */
+export interface ScreenView {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Either side of the screen as two walls a bubble is seated clear of, so one
+ * over a speaker near an edge slides along inside it rather than being cut by
+ * it. They reach a screen above and below, so a bubble that cannot slide is
+ * lifted right off the screen, where `wholeOnScreen` says so.
+ */
+export function offScreenSides(view: ScreenView): BubbleBox[] {
+  const y = view.top - view.height;
+  const height = view.height * 3;
+  return [
+    { x: view.left - view.width, y, width: view.width, height },
+    { x: view.left + view.width, y, width: view.width, height },
+  ];
+}
+
+/** Whether a seated bubble is wholly on the screen. */
+export function wholeOnScreen(box: BubbleBox, view: ScreenView): boolean {
+  return box.x >= view.left && box.y >= view.top && box.x + box.width <= view.left + view.width && box.y + box.height <= view.top + view.height;
+}
+
 export class SpeechBubble {
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.Text;

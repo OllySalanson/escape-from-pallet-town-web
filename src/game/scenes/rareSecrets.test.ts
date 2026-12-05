@@ -426,8 +426,9 @@ describe('THE HERON THAT IS NOT', () => {
       scene.advanceVillageCalls(16);
       return (scene.villageBubble as { box: { x: number; y: number; width: number; height: number } } | null)?.box ?? null;
     };
-    // The camera a little way into the map, so screen and world are told apart.
-    const view = { left: 32, top: 16 };
+    // The camera a little way into the map, so screen and world are told apart,
+    // and big enough that the bubble is on it (a bubble off the screen is unsaid).
+    const view = { left: 32, top: 16, width: 4_000, height: 4_000 };
     Object.assign((scene.cameras as { main: object }).main, { worldView: view });
     // Where it is said with nothing open, and a search panel opened over exactly there.
     const free = call()!;
