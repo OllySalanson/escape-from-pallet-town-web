@@ -1,5 +1,5 @@
 // Plays THE BATTLE ARENA's classes (the harbour arenas plan's H2b): a player
-// in POKé BALL class with a run of three behind them walks into the dojo,
+// in POKÉ BALL class with a run of three behind them walks into the dojo,
 // finds BLACK BELT HIDEKI standing under the class board, reads the board,
 // asks at the counter - his row lit and first - brings three and beats him on
 // the real battle screen (tried again on a loss, the run seeded afresh, since
@@ -166,7 +166,7 @@ try {
   await press('Space', 600);
   await typed();
   const boardSays = await base(`b.dialogBox?.visible ? b.dialogBox.textObject?.text : ''`);
-  expect(`the class board says the class and the run (${String(boardSays).replace(/\s+/g, ' ')})`, /POKé BALL class/.test(String(boardSays)));
+  expect(`the class board says the class and the run (${String(boardSays).replace(/\s+/g, ' ')})`, /POKÉ BALL class/.test(String(boardSays)));
   await shot('01-the-class-board');
   for (let guard = 0; guard < 6 && (await base('Boolean(b.dialogBox?.visible)')); guard += 1) await press('Space', 400);
 
