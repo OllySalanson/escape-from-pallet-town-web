@@ -6358,6 +6358,28 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui[data-room='tight']) .maker-shell {
   grid-template-columns: calc(var(--u) * 116) minmax(0, 1fr) calc(var(--u) * 152);
 }
+/* ...and the zoom buttons stand three to a row, close together, rather than
+   wrap a button or two a row: at 800x600 they took four rows and left the map
+   being drawn forty pixels tall (visual hunt, 5 Dec 2026). */
+.pixel-ui:is([data-room='tight']) .maker-zooms {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--u);
+  padding: calc(var(--u) * 2);
+}
+.pixel-ui:is([data-room='tight']) .maker-zooms > .maker-zoom {
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.pixel-ui:is([data-room='tight']) .maker-zooms > .maker-zoom::after {
+  margin-left: var(--u);
+}
+.pixel-ui:is([data-room='tight']) .maker-zooms > [data-overview-toggle] {
+  grid-column: 1 / -1;
+}
 /* Sending in, and what became of what was sent. */
 :where(.pixel-ui) .maker-pad {
   padding: calc(var(--u) * 3);
