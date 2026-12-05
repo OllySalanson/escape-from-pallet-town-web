@@ -166,6 +166,7 @@ import {
   BASE_ROOMS,
   buildRoom,
   ARENA_STATION_NAMES,
+  homeFloorPlans,
   oakWaitsAtTheRail,
   roomNamed,
   servesFrom,
@@ -432,7 +433,7 @@ import { abandonedRaidLines, boutHeartbeat, raidHeartbeat } from '../run/raidInF
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
 import { ABANDONED_BOUT_LINE, newBoutId, type BoutUnderWay } from '../arena/boutUnderWay';
-import { isHomeRoom, ownedFurniture, type Placement } from '../home/arrangement';
+import { homeLayoutOf, isHomeRoom, ownedFurniture, standWhatCameHome, type Placement } from '../home/arrangement';
 import { STORAGE_CHEST_SHEET } from '../home/furniture';
 import type { ChestPokemonSceneData } from './ChestPokemonScene';
 import { DecorateMode, type DecorateHost } from '../base/decorateMode';
@@ -4359,6 +4360,7 @@ export class BaseScene extends Phaser.Scene {
     const doorway = doorNamed(HOUSE_DOOR_ID)?.tiles[0];
     const plan = doorway ? this.escortPlan(oak.tile, doorway, 'up') : null;
     if (!doorway || !plan || !sameTile(plan.front, { x: doorway.x, y: doorway.y + 1 })) {
+      this.standWhatCameHome();
       this.oakGivesHisOwn(escort, oak);
       return;
     }
@@ -4377,6 +4379,18 @@ export class BaseScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * What came home with the key stands in the house before its door opens
+   * (`home/arrangement.ts`, `standWhatCameHome`), written as decorating writes.
+   */
+  private standWhatCameHome(): void {
+    const game = this.saveManager.load() ?? this.savedGame;
+    const layout = standWhatCameHome(homeFloorPlans(game), homeLayoutOf(game.raidProgress), ownedFurniture(game));
+    if (layout) {
+      this.savedGame = this.saveManager.arrangeHome(layout) ?? this.savedGame;
+    }
+  }
+
   /** The show: the key turns in THE BOLTHOLE's door, and it opens. */
   private theKeyTurns(escort: Escort, oak: ScriptedWalker, doorway: GridPosition): void {
     escort.phase = 'show';
@@ -4384,6 +4398,7 @@ export class BaseScene extends Phaser.Scene {
     this.player.setFrame(getIdleFrame(this.facing));
     oak.face(facingToward(oak.tile, doorway));
     audioManager.play('keyTurns');
+    this.standWhatCameHome();
     this.boltholeDoor?.destroy();
     this.boltholeDoor = new BoltholeDoor(this, doorway, this.still);
     escort.pause = { leftMs: this.still ? 0 : KEY_TURN_MS, then: () => this.oakGivesHisOwn(escort, oak) };

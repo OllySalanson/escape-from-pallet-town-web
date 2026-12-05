@@ -497,3 +497,63 @@ export function pieceAt(pieces: readonly PlacedPiece[], tile: GridPosition): Pla
 export function samePlacement(a: Placement, b: Placement): boolean {
   return a.id === b.id && a.room === b.room && a.x === b.x && a.y === b.y && a.facing === b.facing;
 }
+
+/**
+ * Where the pieces a homecoming stands are shown off: beside the table, on the
+ * left of the front room, where a player coming in at the door sees them first
+ * and never walks through them (`standWhatCameHome`).
+ */
+export const HOMECOMING_SPOT: GridPosition = { x: 3, y: 6 };
+
+/** How far a tile is from `HOMECOMING_SPOT`, a row away counting as two tiles along it. */
+const fromTheSpot = (tile: GridPosition): number =>
+  Math.abs(tile.x - HOMECOMING_SPOT.x) + 2 * Math.abs(tile.y - HOMECOMING_SPOT.y);
+
+/** The front room's way in and the line walked up from it, which a piece stood for a player is kept off. */
+const WALKING_LINE_XS: readonly number[] = [6, 7, 8];
+
+/**
+ * The layout with every found piece the save owns and the house does not yet
+ * stand put out on the front room's floor, nearest `HOMECOMING_SPOT` first and
+ * off the walk in from the door; null when there is nothing to stand.
+ *
+ * Asked once, as THE BOLTHOLE's key turns: the cushion left on the step and
+ * whatever came home from MEOWTH'S HOARD are standing in the house the first
+ * time it is walked into, as the missions' plan pictured it, rather than in
+ * the box until a newcomer finds H (newcomer playtest, 5 Dec 2026). A piece
+ * found later goes to the box, and the player stands it.
+ */
+export function standWhatCameHome(
+  plans: Readonly<Record<HomeRoomId, FloorPlan>>,
+  layout: readonly Placement[],
+  owned: ReadonlyMap<string, number>,
+): readonly Placement[] | null {
+  const placed = [...arrangeHouse(plans, layout, owned)];
+  const plan = plans.bolthole;
+  const spots = Array.from({ length: plan.width * plan.height }, (_cell, index) => ({
+    x: index % plan.width,
+    y: Math.floor(index / plan.width),
+  }))
+    .filter((spot) => !WALKING_LINE_XS.includes(spot.x))
+    // Along the row first, so two pieces stand side by side rather than one behind the other.
+    .sort((a, b) => fromTheSpot(a) - fromTheSpot(b) || a.x - b.x);
+  const stood: Placement[] = [];
+  for (const definition of FURNITURE) {
+    if (definition.source.kind !== 'found' && definition.source.kind !== 'dug') {
+      continue;
+    }
+    const standing = placed.filter((piece) => piece.id === definition.id).length;
+    for (let left = (owned.get(definition.id) ?? 0) - standing; left > 0; left -= 1) {
+      const inRoom = placed.filter((each) => each.room === 'bolthole');
+      const piece = spots
+        .map((spot) => placedPiece({ id: definition.id, room: 'bolthole', x: spot.x, y: spot.y, facing: 0 }))
+        .find((candidate) => candidate !== undefined && placementRefusal(plan, inRoom, candidate) === null);
+      if (!piece) {
+        break;
+      }
+      placed.push(piece);
+      stood.push({ id: piece.id, room: piece.room, x: piece.x, y: piece.y, facing: piece.facing });
+    }
+  }
+  return stood.length === 0 ? null : [...layout, ...stood];
+}
