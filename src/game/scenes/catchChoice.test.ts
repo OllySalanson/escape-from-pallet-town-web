@@ -113,3 +113,69 @@ describe('the compass when the catch is made', () => {
     expect(way.mark).toEqual({ tile: EXIT, out: true });
   });
 });
+
+/**
+ * The real scene's `raidWay` on that row, out for a mission followed in free
+ * play, its thing at `carried` in the pack or not.
+ */
+function outForAMission(held = false) {
+  const manager = new RunManager();
+  manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs: 300_000 });
+  const pack = { revision: 0, books: 0, count: (itemId: string) => (itemId === 'library-book' ? pack.books : 0) };
+  const stake = { id: 'stake', itemId: 'money', quantity: 75, position: STAKE };
+  const session: Record<string, unknown> = {
+    manager,
+    plan: { guidedMission: { errandId: 'library-book', itemId: 'library-book', ...(held ? { held: true } : {}) } },
+  };
+  const scene = Object.create(WorldScene.prototype) as WorldScene;
+  Object.assign(scene as object, {
+    currentMap: { id: 'greystone-vale' },
+    collisionData: [[true]],
+    currentTile: { x: 12, y: 0 },
+    facing: 'right',
+    wayFields: new Map(),
+    routeFields: new Map(),
+    collectedLootIds: new Set(),
+    activatedPoiIds: new Set(),
+    bag: pack,
+    runSession: session,
+    hunterPackHere: () => undefined,
+    missionRideHeld: () => undefined,
+    nearestExitCue: () => ({ label: 'Westward Road', heading: 'WEST', position: EXIT }),
+    contractTarget: () => undefined,
+    gymDoorNear: () => undefined,
+    leaderHere: () => undefined,
+    firstCatchFigure: () => undefined,
+    lootForCurrentMap: () => [],
+    stakeAhead: () => ({ stake }),
+    headingTo: (tile: GridPosition) => (tile.x < 12 ? 'WEST' : 'EAST'),
+    wayField: (to: GridPosition) => [Array.from({ length: 21 }, (_unused, x) => Math.abs(x - to.x))],
+    wayMarkTo: (tile: GridPosition, out: boolean) => ({ tile, out }),
+  });
+  const carry = (): void => {
+    pack.books = 1;
+    pack.revision += 1;
+  };
+  return { compass: scene as unknown as Compass & { currentTile: GridPosition }, carry, session };
+}
+
+describe('the compass with a mission got', () => {
+  it('offers the way out first, with the stake beside it, the moment the thing is in the pack', () => {
+    const { compass, carry, session } = outForAMission();
+    carry();
+    const way = compass.raidWay();
+    expect(way.cue).toBe('OUT: WEST · OR ₽75: EAST');
+    expect(way.mark).toEqual({ tile: EXIT, out: true });
+    expect(session.missionThingTakenAt).toEqual({ x: 12, y: 0 });
+  });
+
+  it('goes to the money once the player walks towards it, and stays on the way out while they head home', () => {
+    const { compass, carry } = outForAMission();
+    carry();
+    compass.raidWay();
+    compass.currentTile = { x: 8, y: 0 };
+    expect(compass.raidWay().cue).toBe('OUT: WEST · OR ₽75: EAST');
+    compass.currentTile = { x: 14, y: 0 };
+    expect(compass.raidWay().cue).toBe('TAKE ₽75: EAST');
+  });
+});
