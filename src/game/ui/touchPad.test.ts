@@ -96,6 +96,18 @@ describe('a sentence of a menu\'s help on the touch pad', () => {
     expect(namingTrayKeys('I will go.', keys)).toBe('I will go.');
   });
 
+  it('names TAB by its tray word too: a phone has none, and FEEDBACK\'s typing help named it', async () => {
+    const { namingTrayKeys } = await import('./menuWords');
+    const { helpLineKeys } = await import('../input/touchWords');
+    const { PANEL_HINTS } = await import('../feedback/feedbackWords');
+    const keys = helpLineKeys(PANEL_HINTS);
+    expect(namingTrayKeys('Type here. TAB takes you on to TALK and the buttons.', keys)).toBe(
+      'Type here. [BUTTONS] takes you on to TALK and the buttons.',
+    );
+    // A screen with no TAB on its tray keeps the word.
+    expect(namingTrayKeys('TAB takes you on.', [{ code: 'KeyX', label: 'DROP' }])).toBe('TAB takes you on.');
+  });
+
   it('asks for a row for every four keys upright, and never fewer than two', () => {
     expect(rowsFor(0, 4)).toBe(2);
     expect(rowsFor(8, 4)).toBe(2);
