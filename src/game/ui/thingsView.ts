@@ -370,7 +370,9 @@ function stashCard(view: ThingsScreen): string {
     cargoBody: (piece) => {
       const count = view.stash[piece.cargoId] ?? 0;
       const home = staysHome(piece.cargoId) ? '<span class="things-house things-home-mark" role="img" aria-label="Stays at home"></span>' : '';
-      return `${itemIcon(piece.cargoId, piece.name)}${home}${count > 1 ? `<b>×${count}</b>` : ''}`;
+      // The × is its own span, so a square too small for it (a tight window's,
+      // a phone's) can say just the number, as the raid's pack does.
+      return `${itemIcon(piece.cargoId, piece.name)}${home}${count > 1 ? `<b><span class="things-times">×</span>${count}</b>` : ''}`;
     },
     cargoClass: (piece) => {
       const item = getItemById(piece.cargoId);
