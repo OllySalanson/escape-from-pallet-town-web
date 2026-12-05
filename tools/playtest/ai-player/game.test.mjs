@@ -178,3 +178,78 @@ describe('the AI player choosing from a grid', () => {
     expect(state.chosen).toBe('MOORING ROPE x1');
   });
 });
+
+/**
+ * A hunter's fight through a fake page: lines to read, then FireRed's "Will
+ * you switch?" with the cursor on NO, then the main menu, or the fight's end.
+ */
+function fakeHunterFight({ endsAfterSwitch = true } = {}) {
+  const lines = ['LORELEI sent out SLOWPOKE!', 'Foe SLOWPOKE used WATER GUN!'];
+  const state = { line: 0, mode: 'events', cursor: 1, answered: null, over: false, space: false, key: null };
+  const battle = () => {
+    if (state.mode === 'events') return { busy: false, mode: 'events', commands: [], cursor: null, message: { text: lines[state.line], complete: true } };
+    if (state.mode === 'about-to-use') return { busy: false, mode: 'about-to-use', commands: ['YES', 'NO'], cursor: state.cursor, message: null };
+    return { busy: false, mode: 'main', commands: ['FIGHT', 'FLEE -40s', 'POKéMON', 'ITEM'], cursor: 0, message: null };
+  };
+  const describe = () => ({
+    scenes: state.over ? ['world'] : ['world', 'battle'],
+    busy: null,
+    menu: null,
+    lastEvent: 0,
+    scene: state.over
+      ? { world: { facing: 'up', tile: { x: 1, y: 1 }, walking: false, choice: null, dialogue: null } }
+      : { battle: battle() },
+  });
+  const pressSpace = () => {
+    if (state.mode === 'events') {
+      state.line += 1;
+      if (state.line >= lines.length) state.mode = 'about-to-use';
+    } else if (state.mode === 'about-to-use') {
+      state.answered = state.cursor === 1 ? 'NO' : 'YES';
+      if (endsAfterSwitch) state.over = true;
+      else state.mode = 'main';
+    }
+  };
+  const page = {
+    evaluate: async (expression) => {
+      if (expression.endsWith('.describe()')) return describe();
+      if (/\.eventLog\(\d+\)$/.test(expression)) return [];
+      if (expression.includes('.stepFrames(')) {
+        if (state.space) pressSpace();
+        state.space = false;
+        if (state.key === 'ArrowLeft') state.cursor = 0;
+        if (state.key === 'ArrowRight') state.cursor = 1;
+        state.key = null;
+        return undefined;
+      }
+      throw new Error(`unexpected expression ${expression}`);
+    },
+    keyDown: async (code) => {
+      if (code === 'Space') state.space = true;
+      else state.key = code;
+    },
+    keyUp: async () => {},
+  };
+  return { page, state };
+}
+
+describe('the AI player in a hunter fight', () => {
+  it('keeps its Pokemon in when the hunter is about to send the next one', async () => {
+    const { page, state } = fakeHunterFight();
+
+    const result = await createHands(page).fight('strongest');
+
+    expect(result.ok).toBe(true);
+    expect(state.answered).toBe('NO');
+  });
+
+  it('reads on through a fight\'s lines with next, up to the next thing it asks', async () => {
+    const { page, state } = fakeHunterFight();
+
+    const screen = await createHands(page).readThrough();
+
+    expect(state.line).toBe(2);
+    expect(screen.scene.battle.mode).toBe('about-to-use');
+    expect(state.answered).toBeNull();
+  });
+});
