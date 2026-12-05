@@ -4,6 +4,7 @@ import type { Rect } from '../ui/labelPlacement';
 import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { DIALOG_FONT_SIZE } from '../ui/screenType';
 import { CANOPY_BAND } from '../world/depths';
+import { overlaps } from './speechBubble';
 
 /**
  * FireRed's map-name sign: walk into a town and its name drops in at the top
@@ -38,6 +39,18 @@ export function signDrop(ms: number): number | null {
   return leaving < SIGN_SLIDE_MS ? 1 - leaving / SIGN_SLIDE_MS : null;
 }
 
+/**
+ * Whether the board goes at once for a box about to be drawn over it. FireRed
+ * takes its map-name board away when a message box opens; here only a box that
+ * would cover it does, because the talk box usually stands at the foot of the
+ * screen and the board at the top. A keeper who speaks the moment their room
+ * is walked into had the box seated at the top, over the room's name, and
+ * "PRIZE W" showed past its corner (the visual hunt, 5 Dec 2026).
+ */
+export function boardGivesWay(board: Rect | null, box: Rect | null): boolean {
+  return board !== null && box !== null && overlaps(board, box);
+}
+
 export class PlaceNameSign {
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.Text;
@@ -66,6 +79,14 @@ export class PlaceNameSign {
     if (this.upMs === null) return;
     this.upMs += deltaMs;
     this.draw();
+  }
+
+  /** Takes the board down at once if `box`, on the screen, would be drawn over it (`boardGivesWay`). */
+  public giveWayTo(box: Rect | null): void {
+    if (boardGivesWay(this.shown, box)) {
+      this.upMs = null;
+      this.draw();
+    }
   }
 
   /** Where the board is on the screen, while it is: ground a caption must not take. */

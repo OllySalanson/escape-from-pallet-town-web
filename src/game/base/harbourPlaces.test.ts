@@ -54,4 +54,16 @@ describe('the place-name board', () => {
     expect(signDrop(SIGN_SLIDE_MS * 2 + SIGN_HOLD_MS)).toBeNull();
     expect(SIGN_HOLD_MS).toBeGreaterThanOrEqual(2000);
   });
+
+  it('goes at once for a talk box that would cover it, and stays for one that would not', async () => {
+    const { boardGivesWay } = await import('./placeNameSign');
+    const board = { x: 4, y: 4, width: 96, height: 20 };
+    // Seated at the top: the box starts below the board's top and runs across it.
+    expect(boardGivesWay(board, { x: 8, y: 8, width: 464, height: 56 })).toBe(true);
+    // At the foot of the screen, as a box usually stands.
+    expect(boardGivesWay(board, { x: 8, y: 256, width: 464, height: 56 })).toBe(false);
+    // Nothing up, or no box.
+    expect(boardGivesWay(null, { x: 8, y: 8, width: 464, height: 56 })).toBe(false);
+    expect(boardGivesWay(board, null)).toBe(false);
+  });
 });

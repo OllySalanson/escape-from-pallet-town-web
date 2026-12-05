@@ -2267,6 +2267,10 @@ export class BaseScene extends Phaser.Scene {
     }
     this.lookMs = advanceLookMs(this.lookMs, looked, deltaMs);
     this.dialogBox.update(deltaMs);
+    // A box seated at the top takes the place's board down rather than cover half of it.
+    const talking = this.dialogBox.visible ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT } : null;
+    this.placeSign?.giveWayTo(talking);
+    this.hallSign?.giveWayTo(talking);
 
     if (this.leaving || this.resting || this.namePrompt || this.knockScreen || this.favoursScreen || this.arenaPanel) {
       this.closePhrases();
