@@ -7367,6 +7367,11 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   box-shadow: calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--ink);
   transform: rotate(-2deg);
 }
+/* The prizes say the cup's level only where the week's sticker gives way
+   (a shallow screen). */
+.pixel-ui .bold-pays-box .bold-pays-level {
+  display: none;
+}
 .pixel-ui .bold-sticker.is-white {
   background: var(--paper);
   transform: rotate(1deg);
@@ -7723,9 +7728,12 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-rule-check {
   margin-top: calc(var(--u) * -2);
 }
-/* The rule's own sticker already says the level, and the prizes say the week. */
+/* The level moves under the prizes, which already say the week. */
 .pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-week {
   display: none;
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-pays-level {
+  display: block;
 }
 .pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-go:not(.is-label, .is-small) {
   margin-top: 0;
