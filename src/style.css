@@ -7740,6 +7740,52 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui:where([data-shallow]) .bold-arena.is-cup .bold-side-mon.is-empty::before {
   margin-top: calc(var(--u) * 36);
 }
+/* The rentals' bout box ran under the card strip at 1280x720, and at
+   1920x1080 (a shallow screen, 532x320) so did half of it, the bill's label
+   and its foot. The foe's party stands in its icons' empty rows, everywhere. */
+.pixel-ui .bold-arena.is-rental .bold-foe-team .px-mon-icon {
+  margin-block: calc(var(--u) * -8);
+}
+/* FIGHT stands in YOUR THREE's heading row, and the boxes keep a little
+   less at their feet. */
+.pixel-ui .bold-arena.is-rental .bold-box {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-bottom: calc(var(--u) * 4);
+}
+.pixel-ui .bold-arena.is-rental .bold-box > :not(h3, .bold-go) {
+  grid-column: 1 / -1;
+}
+.pixel-ui .bold-arena.is-rental .bold-box > .bold-go {
+  grid-area: 1 / 2;
+  margin-top: 0;
+}
+/* A shallow screen: the boxes and the bill close up, a slot is its icon, and
+   a card's picture gives up its empty rows. */
+.pixel-ui:where([data-shallow]) .bold-arena.is-rental .bold-side-boxes {
+  gap: calc(var(--u) * 4);
+  margin-top: calc(var(--u) * -18);
+}
+/* A slot is its icon alone: the cards below carry LEAD, 2 and 3 too. */
+.pixel-ui:where([data-shallow]) .bold-arena.is-rental .bold-slot {
+  height: calc(var(--u) * 28);
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-rental .bold-slot .px-mon-icon {
+  margin-block: calc(var(--u) * -4);
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-rental .bold-slot small {
+  display: none;
+}
+/* TODAY'S PAIR by name alone: with its two icons it ran under the boxes. */
+.pixel-ui:where([data-shallow]) .bold-arena.is-rental .bold-bill .bold-sticker .px-mon-icon {
+  display: none;
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-rental .bold-bill {
+  gap: calc(var(--u) * 2);
+}
+.pixel-ui:where([data-shallow]) .bold-arena.is-rental .bold-card .bold-mon {
+  margin-block: calc(var(--u) * -8);
+}
 /* The smallest screens: the bill and the strip, the pictures given up. */
 .menu-overlay.pixel-ui:where([data-room='tight']) .px-body.bold-arena {
   grid-template-rows: auto auto;
