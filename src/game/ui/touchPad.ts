@@ -1,7 +1,7 @@
 import type { PhoneFullScreen } from '../display/fullScreen';
 import { TRAY_ROWS, type TouchLayout, type Rect } from '../display/touchLayout';
 import { sendKey, type KeyTarget } from '../input/syntheticKeys';
-import { dimsTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
+import { asExtra, dimsTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { helpLineKeys } from '../input/touchWords';
 import { screenKeyLines } from './menuWords';
 import { arrowRuns, bottomEdgeRuns, crossRuns, discRuns, iconRuns, outlineRuns, runsPath, topEdgeRuns, type PadIcon, type PixelRun } from './touchPadArt';
@@ -96,12 +96,16 @@ export function dpadDirection(x: number, y: number, size: number): Direction | n
  * last offered - where they stood, every one dead and out of sight
  * (`TouchShortcut.away`), so the pad keeps its shape and a thumb finds
  * nothing new under it; drawn dimmed, they were five grey keys under every
- * fight that looked live and did nothing.
+ * fight that looked live and did nothing. Such a scene may still offer keys
+ * of its own, after those, apart: a harbour minigame's WHO PLAYS, over the
+ * yard's LOOK, THINGS and TEAM, which stood lit there and did nothing (the
+ * phone hunt, 5 Dec 2026).
  */
 export function shortcutsFrom(scenes: readonly unknown[], before: readonly TouchShortcut[] = []): readonly TouchShortcut[] {
   for (const scene of [...scenes].reverse()) {
     if (dimsTouchTray(scene)) {
-      return before.filter((key) => !key.extra).map((key) => ({ ...key, inert: true, away: true }));
+      const own = hasTouchShortcuts(scene) ? asExtra(scene.touchShortcuts()) : [];
+      return [...before.filter((key) => !key.extra).map((key) => ({ ...key, inert: true, away: true })), ...own];
     }
     if (hasTouchShortcuts(scene)) {
       const list = scene.touchShortcuts();

@@ -71,7 +71,7 @@ export function hasTouchShortcuts(scene: unknown): scene is TouchShortcutSource 
 }
 
 /**
- * Every letter or digit key a hint line names, with the words it names it by:
+ * Every letter or digit key a hint line names, and TAB, with the words it names it by:
  * `[H] DECORATE`, `[R] TURN   [X] PUT AWAY`, `[1] OVER HERE!`. SPACE, ESC and
  * the arrows are the pad's own buttons, so a hint naming them adds nothing.
  */
@@ -86,7 +86,7 @@ export function shortcutsInHint(hint: string): TouchShortcut[] {
       found.push({ code: back, label: `< ${label}` }, { code: next, label: `${label} >` });
     }
   }
-  const pattern = /(?<!\])\[([A-Z0-9])\]\s+([^[\n]*?)(?=\s{2,}|\s*\[|\s*\n|\s*$)/g;
+  const pattern = /(?<!\])\[([A-Z0-9]|TAB)\]\s+([^[\n]*?)(?=\s{2,}|\s+·\s|\s*\[|\s*\n|\s*$)/g;
   for (const match of hint.matchAll(pattern)) {
     const code = codeForHintKey(match[1]);
     const label = match[2].trim();

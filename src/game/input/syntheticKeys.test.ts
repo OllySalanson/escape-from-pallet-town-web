@@ -15,6 +15,7 @@ describe('keys pressed by the touch pad', () => {
   it('reads the key a hint writes in brackets', () => {
     expect(codeForHintKey('B')).toBe('KeyB');
     expect(codeForHintKey('7')).toBe('Digit7');
+    expect(codeForHintKey('TAB')).toBe('Tab');
     expect(codeForHintKey('SPACE')).toBeUndefined();
   });
 });

@@ -43,7 +43,8 @@ import { NO_GAME_CORNER, today, type GameCornerRecord } from '../minigames/ticke
 import { courseLineups, playerOf, type Lineup } from '../minigames/whoPlays';
 import { READY_MS, readyBeat, readyKey, tickReady, type ReadyBeat } from '../minigames/readyBeat';
 import { payLadder, wonLine, wonThings } from '../minigames/payLadder';
-import { drawResultCard, ReadyPlate, takeDown } from './minigameCards';
+import { drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
+import type { TouchShortcut } from '../input/touchShortcuts';
 import { hideHarbourUnder } from './coverHarbour';
 
 export interface FieldCourseSceneData {
@@ -225,6 +226,14 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
   /** For a playtest driver: where the screen is - `ready`, `running`, `finished` or `result`. */
   public get phaseKind(): Phase['kind'] {
     return this.phase.kind;
+  }
+
+  /** The touch pad dims the harbour's keys under the game (`ui/touchPad.ts`). */
+  public readonly dimsTouchTray = true as const;
+
+  /** WHO PLAYS on the touch pad, while the plate or the card names TAB (`minigameTouchShortcuts`). */
+  public touchShortcuts(): readonly TouchShortcut[] {
+    return minigameTouchShortcuts((this.phase.kind === 'ready' || this.phase.kind === 'result') && this.canPick());
   }
 
   /** For a playtest driver: every lineup on offer, by ids. */

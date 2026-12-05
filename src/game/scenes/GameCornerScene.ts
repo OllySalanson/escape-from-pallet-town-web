@@ -37,7 +37,8 @@ import {
   type ReadyBeat,
 } from '../minigames/readyBeat';
 import { payLadder, wonLine, wonThings } from '../minigames/payLadder';
-import { drawResultCard, ReadyPlate, takeDown } from './minigameCards';
+import { drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
+import type { TouchShortcut } from '../input/touchShortcuts';
 
 export interface GameCornerSceneData {
   readonly mode: 'jump' | 'prizes';
@@ -211,6 +212,14 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
   /** For a playtest driver: where the screen is - `ready`, `playing`, `hit`, `result`, `choosing` for the list of who jumps, or `menu` for the prize window. */
   public get phaseKind(): Phase['kind'] {
     return this.phase.kind;
+  }
+
+  /** The touch pad dims the harbour's keys under the game (`ui/touchPad.ts`). */
+  public readonly dimsTouchTray = true as const;
+
+  /** WHO PLAYS on the touch pad, while the plate or the card names TAB (`minigameTouchShortcuts`). */
+  public touchShortcuts(): readonly TouchShortcut[] {
+    return minigameTouchShortcuts((this.phase.kind === 'ready' || this.phase.kind === 'result') && this.lineups.length > 1);
   }
 
   /** For a playtest driver: who stands ready, or is jumping, by id. */
