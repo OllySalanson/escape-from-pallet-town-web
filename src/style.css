@@ -10400,6 +10400,13 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   width: calc(var(--u) * 16);
   height: calc(var(--u) * 16);
 }
+/* ...and the shelf for parts in two wider columns: three to a row, HM06 ROCK
+   SMASH took two lines and its three parts two more, a card taller than the
+   shelf, and the MORE strip cut its parts through (visual hunt, 5 Dec 2026,
+   800x600). Two to a row, a name and its parts are a line each. */
+.pixel-ui:is([data-room='tight'][data-layout='sheet'], [data-short]) .trader-cards.is-parts {
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 100), 1fr));
+}
 .pixel-ui:is([data-room='tight'], [data-short]) .trader-standing {
   grid-template-rows: auto;
 }
