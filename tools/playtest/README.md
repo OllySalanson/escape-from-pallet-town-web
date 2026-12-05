@@ -115,7 +115,7 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
-`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch] [--home] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|landscape [--dpr=1]]`
+`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch] [--home] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]]`
 plays a brand new save from the title until the first raid is the player's, as
 somebody who does not read, and prints every barrier in order with its presses and
 seconds. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
@@ -526,7 +526,7 @@ are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
 `docs/screens/guided-ladder/short-tour/`).
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N]` plays the ladder's second
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the landing: Oak's word on the Toll Keeper, the
 compass to MEOWTH'S HOARD in THE CROSSING, the hoard's caption naming the key,
 the MEOWTH coming at the player, the key first in the search and calling the
@@ -1102,10 +1102,10 @@ the pack, and the clock and a chasing hunter standing still until the panel shut
 
 ## On a phone
 
-`phone.mjs <test-mode build url> <dir> --device=portrait|landscape|iphone|small|tablet|desktop
+`phone.mjs <test-mode build url> <dir> --device=portrait|landscape|iphone|small|narrow|tablet|desktop
 [--save=file.json] [--steps=file.json]` opens the game as a phone sees it: a
 mobile viewport at the phone's own pixel ratio (`DEVICES`: a 412x915 Android at
-2.625, the same on its side, a 390x844 iPhone at 3, a 375x667 iPhone at 2), `(pointer: coarse)`, and
+2.625, the same on its side, a 390x844 iPhone at 3, a 375x667 iPhone at 2, a 360x740 Android at 3 - `narrow`, the narrowest), `(pointer: coarse)`, and
 real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `{ "touch": "selector" }`, `{ "hold": [x, y, ms] }`, `{ "key": "Space" }`,
 `{ "wait": ms }`, `{ "eval": "js" }` or `{ "shot": "name" }`; `emulateDevice`,
