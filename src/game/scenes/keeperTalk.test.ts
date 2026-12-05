@@ -533,7 +533,8 @@ describe('the Day-Care Man, at his fence', () => {
 });
 
 describe('at the rail', () => {
-  const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = []) => {
+  const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = [], firstJumpDeclined = false) => {
+    const learned: string[] = [];
     const said: (readonly string[])[] = [];
     const asked: { question: string; options?: readonly string[]; says?: string; startsOn?: string }[] = [];
     const opened: unknown[][] = [];
@@ -545,6 +546,7 @@ describe('at the rail', () => {
     const stand = {
       saveManager: manager,
       savedGame: game,
+      firstJumpDeclined,
       currentTile: { x: 40, y: 40 },
       facing: 'up',
       player: { stop: () => undefined, setFrame: () => undefined },
@@ -607,10 +609,10 @@ describe('at the rail', () => {
       firstJumpPicture: scene.firstJumpPicture,
       openHallPanel: (...panel: unknown[]) => opened.push(panel),
       // Looking down is learning SPACE at the rail (`railKeyHint.test.ts`).
-      learnKey: () => undefined,
+      learnKey: (key: string) => learned.push(key),
     };
     (scene.lookDown as (this: typeof stand) => void).call(stand);
-    return { said, asked, opened, toggled, party };
+    return { said, asked, opened, toggled, party, learned, declined: stand.firstJumpDeclined };
   };
 
   /**
@@ -648,6 +650,29 @@ describe('at the rail', () => {
   it('stays at the rail on NOT YET', () => {
     const { opened } = lookDown(saved(NOTHING_NEW), undefined, [false]);
     expect(opened).toEqual([]);
+  });
+
+  /**
+   * The non-gamer playtest of 5 Dec 2026, on a phone: pressing only OK, the
+   * first jump was answered NOT YET, and every OK after opened it on NOT YET
+   * again, with nothing on screen saying what else to press.
+   */
+  it('opens on JUMP IN once NOT YET has been said, and remembers it was', () => {
+    const first = lookDown(saved(NOTHING_NEW), undefined, [false]);
+    expect(first.declined).toBe(true);
+    const again = lookDown(saved(NOTHING_NEW), undefined, [true], true);
+    expect(again.asked.map(({ startsOn }) => startsOn)).toEqual([undefined]);
+    expect(again.opened).toEqual([['rim', true]]);
+  });
+
+  it('learns SPACE at the rail by going over, never by NOT YET, so its hint stays on screen', () => {
+    expect(lookDown(saved(NOTHING_NEW), undefined, [false]).learned).toEqual([]);
+    expect(lookDown(saved(NOTHING_NEW), undefined, [true]).learned).toEqual(['rail']);
+  });
+
+  it('learns SPACE at the rail on every look down after the first raid', () => {
+    const { learned } = lookDown(saved({ ...NOTHING_NEW, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } }));
+    expect(learned).toEqual(['rail']);
   });
 
   it('shows the card when something is wrong with the raid being got ready', () => {

@@ -1003,6 +1003,11 @@ export class BaseScene extends Phaser.Scene {
   private jumpScroll: { readonly x: number; readonly y: number } | null = null;
   /** The first jump's question is being asked at the rail, over the portal. */
   private firstJumpAsking = false;
+  /**
+   * The first jump has been answered NOT YET since the player came into the
+   * hall, so the next look down is a deliberate press and opens on JUMP IN.
+   */
+  private firstJumpDeclined = false;
   /** What the player is getting ready with in THE RAID ARENA's hall (`base/arenaKit.ts`). */
   private kit: ArenaKit | null = null;
   /** Who is on the bench and what is on the rack, where they can be seen. */
@@ -1648,6 +1653,7 @@ export class BaseScene extends Phaser.Scene {
     this.portal = null;
     this.jumpScroll = null;
     this.firstJumpAsking = false;
+    this.firstJumpDeclined = false;
     this.railTileRead = null;
     this.jump = null;
     this.fogLift = null;
@@ -5257,7 +5263,6 @@ export class BaseScene extends Phaser.Scene {
 
   /** Looking down from the rim, facing the fence: the panel that starts the raid. */
   private lookDown(): void {
-    this.learnKey('rail');
     const fence = fenceBeside(this.currentTile);
     if (fence) {
       this.facing = facingTowards(this.currentTile, fence);
@@ -5278,7 +5283,11 @@ export class BaseScene extends Phaser.Scene {
       // the vale - and the cursor opens on NOT YET, so OK tapped on through
       // Oak's lines answers it with a stay rather than a jump (first-hour
       // playtest, 3 Dec 2026: a phone tapped straight into the first raid), as
-      // the rim's card opens on LAND for every raid after.
+      // the rim's card opens on LAND for every raid after. Once answered NOT
+      // YET it opens on JUMP IN, and SPACE at the rail is learned only by
+      // going over: a player who pressed only OK said NOT YET, and the card
+      // came back on NOT YET with every press, while nothing on screen said
+      // what else to do (non-gamer playtest, 5 Dec 2026).
       this.firstJumpAsking = true;
       const kitPicture = this.firstJumpPicture(kit);
       this.askInBox(
@@ -5286,13 +5295,17 @@ export class BaseScene extends Phaser.Scene {
         (yes) => {
           this.firstJumpAsking = false;
           if (yes) {
+            this.learnKey('rail');
             this.openHallPanel('rim', true);
+          } else {
+            this.firstJumpDeclined = true;
           }
         },
-        { options: FIRST_JUMP_ANSWERS, picture: kitPicture, startOnNotNow: true },
+        { options: FIRST_JUMP_ANSWERS, picture: kitPicture, startOnNotNow: !this.firstJumpDeclined },
       );
       return;
     }
+    this.learnKey('rail');
     // A catch at base and one on the bench: asked once (`hub/benchOffer.ts`).
     const offer = kit && benchOffer(this.savedGame.raidProgress, kit.flow.party, kit.game.stash.listPokemon());
     if (kit && offer) {
