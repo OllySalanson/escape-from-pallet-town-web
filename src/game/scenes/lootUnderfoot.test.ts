@@ -107,18 +107,41 @@ describe('a piece the pack has no room for', () => {
   /** A scene whose pack takes nothing, asked about a radio valve on the ground. */
   function aFullPack() {
     const valve = { id: 'loot-valve', itemId: 'radio-valve', quantity: 1, position: AT } as WorldLoot;
+    const shaken: string[] = [];
     const scene = Object.create(WorldScene.prototype) as WorldScene;
     Object.assign(scene as object, {
       collectedLootIds: new Set<string>(),
       refusedLootIds: new Set<string>(),
+      runSession: {},
       isLootAvailable: () => true,
       collectRunItem: () => false,
       bag: { count: () => 0 },
+      shakeRefusedFind: (itemId: string) => shaken.push(itemId),
     });
-    const collect = (stepped: boolean): string | null =>
-      (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): string | null }).collectLootHere(valve, stepped);
-    return { collect };
+    const collectThis = (loot: WorldLoot, stepped: boolean): string | null =>
+      (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): string | null }).collectLootHere(loot, stepped);
+    const collect = (stepped: boolean): string | null => collectThis(valve, stepped);
+    return { collect, collectThis, shaken };
   }
+
+  it('stops the walk with a box once a raid; the next piece walked onto shakes no over the head instead', () => {
+    // Newcomer playtest, 5 Dec 2026: walking out full, five boxes in a row,
+    // one for each Potion, rope and roll on the way to the ride.
+    const { collect, collectThis, shaken } = aFullPack();
+    const rope = { id: 'loot-rope', itemId: 'mooring-rope', quantity: 1, position: AT } as WorldLoot;
+    expect(collect(true)).toMatch(/^No room for RADIO VALVE/);
+    expect(collectThis(rope, true)).toBeNull();
+    expect(shaken).toEqual(['mooring-rope']);
+    expect(collectThis(rope, false)).toMatch(/^No room for MOORING ROPE/);
+  });
+
+  it('still stops the walk for a rare find', () => {
+    const { collect, collectThis, shaken } = aFullPack();
+    const stone = { id: 'loot-stone', itemId: 'fire-stone', quantity: 1, position: AT, chance: 0.1 } as WorldLoot;
+    collect(true);
+    expect(collectThis(stone, true)).toMatch(/^No room for FIRE STONE/);
+    expect(shaken).toEqual([]);
+  });
 
   it('says so the first time it is walked onto, and not again on the way past', () => {
     // First-hour playtest, 5 Dec 2026: walking home full, a newcomer was

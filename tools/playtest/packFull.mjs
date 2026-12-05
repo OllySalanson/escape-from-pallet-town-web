@@ -5,7 +5,12 @@
 //
 //   node tools/playtest/packFull.mjs http://localhost:5173/ <out dir>
 //        [--stepped] [--pixels] [--window=pixel] [--drop] [--keep]
-//        [--loot] [--gift]
+//        [--loot [--second]] [--gift]
+//
+// --second goes on from the first refused piece to the next nearest one, which
+// a raid that has said the pack is full refuses without a box: its icon shakes
+// no over the player's head (`WorldScene.shakeRefusedFind`), photographed as it
+// pops, mid-shake and fading.
 //
 // Nothing else can reach these: the pack is only full when the *loadout* filled
 // it, which needs a vault with the supplies to fill it from (deploy.mjs's
@@ -190,6 +195,34 @@ try {
     }
     await shot(flag('gift') ? 'gift-refused' : 'loot-refused');
     console.log('pack:', await page.evaluate(`JSON.stringify(${GAME}.scene.getScene('world').bag.toJSON())`));
+    if (flag('second')) {
+      // The first piece may have gone in (money joins a bundle with room), so
+      // the walk goes on piece by piece until the pack has said it once in a
+      // box and the next is refused without one.
+      for (let piece = 0; piece < 5; piece += 1) {
+        for (let guard = 0; guard < 6; guard += 1) {
+          if (!(await page.evaluate(`${GAME}.scene.getScene('world').dialogBox.visible`))) break;
+          await press('Space');
+          await wait(300);
+        }
+        const said = await page.evaluate(`Boolean(${GAME}.scene.getScene('world').runSession.fullPackSaid)`);
+        const next = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world');
+            const here = (w.runSession.plan.loot[w.currentMap.id] ?? []).filter((l) => !w.collectedLootIds.has(l.id) && !w.refusedLootIds.has(l.id) && !l.hidden && l.chance === undefined && !l.id.endsWith('/stake')); const s = w.currentTile;
+            const near = [...here].sort((a, b) => (Math.abs(a.position.x - s.x) + Math.abs(a.position.y - s.y)) - (Math.abs(b.position.x - s.x) + Math.abs(b.position.y - s.y)))[0];
+            return near ? near.position : null; })()`);
+        if (!next) throw new Error('no next piece to walk to');
+        console.log('full pack said:', said, 'walking to', JSON.stringify(next));
+        await walkTo(next, 240);
+        const box = await page.evaluate(`${GAME}.scene.getScene('world').dialogBox.visible`);
+        console.log('arrived', await page.evaluate(`JSON.stringify(${GAME}.scene.getScene('world').currentTile)`), 'box up:', box);
+        if (said && !box) {
+          await shot('loot-shakes-no');
+          await sleep(500);
+          await shot('loot-shakes-no-fading');
+          break;
+        }
+      }
+    }
     await browser.close();
     process.exit(0);
   }
