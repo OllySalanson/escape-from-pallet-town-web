@@ -191,10 +191,28 @@ export function frameLayout(input: FrameInput): FrameLayout {
     const level = Math.max(screen.y, unit);
     const top = fits(sizeFrom(level)) ? level : unit;
     const size = sizeFrom(top);
+    // A window taller than the game is wide - a narrow browser window held
+    // with a mouse - has no right margin but a deep one over the game: there
+    // the buttons stand in a row above the ring's top-right corner, a game
+    // pixel clear of it and of the window's edge (the visual hunt, 5 Dec 2026:
+    // at 390x844 nothing led to SETTINGS or HELP).
+    const rowSize = Math.min(
+      largest,
+      Math.floor((room.top - 2 * unit) / unit),
+      Math.floor((width - 2 * unit - (count - 1) * unit) / count / unit),
+    );
+    let at: ((index: number) => Box) | null = null;
     if (fits(size)) {
       const px = size * unit;
       const x = screen.x + screen.width + ring + Math.round((room.right - px) / 2 / unit) * unit;
-      const at = (index: number): Box => ({ x, y: top + index * (px + unit), width: px, height: px });
+      at = (index) => ({ x, y: top + index * (px + unit), width: px, height: px });
+    } else if (fits(rowSize)) {
+      const px = rowSize * unit;
+      const right = Math.min(screen.x + screen.width + ring, width - unit);
+      const y = screen.y - ring - unit - px;
+      at = (index) => ({ x: right - (count - index) * px - (count - 1 - index) * unit, y, width: px, height: px });
+    }
+    if (at) {
       if (input.fullScreenButton) {
         button = at(0);
       }

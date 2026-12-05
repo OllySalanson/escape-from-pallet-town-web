@@ -122,6 +122,23 @@ describe('the frame round the game', () => {
     expect(controls!.settings.y).toBe(3);
   });
 
+  // A narrow browser window held with a mouse: the game fills the width at 1x
+  // with no margin beside it, and 180 pixels over it.
+  it('stands the buttons in a row over the game\'s top-right corner where there is no margin beside it', () => {
+    const canvas = { x: 0, y: 180, width: 390, height: 480 };
+    const { button, controls } = frameLayout(window({ viewportWidth: 390, viewportHeight: 844, canvas, bar: null, unit: 1, fullScreenButton: true, controlsButtons: true }));
+    const row = [button!, controls!.settings, controls!.help];
+    for (const box of row) {
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.x).toBeGreaterThanOrEqual(1);
+      expect(box.x + box.width).toBeLessThanOrEqual(389);
+      expect(box.y + box.height).toBe(canvas.y - RING - 1);
+    }
+    expect(row.map((box) => box.x)).toEqual([...row.map((box) => box.x)].sort((a, b) => a - b));
+    expect(controls!.help.x + controls!.help.width).toBe(389);
+    expect(controls!.settings.x + controls!.settings.width).toBe(controls!.help.x - 1);
+  });
+
   it('has no SETTINGS or HELP where there is no margin for them', () => {
     const { controls } = frameLayout(window({ viewportWidth: 1216, viewportHeight: 720, canvas: { x: 8, y: 0, width: 1200, height: 720 }, bar: null, unit: 3, controlsButtons: true }));
     expect(controls).toBeNull();
