@@ -51,6 +51,7 @@ import {
   pocketTabs,
   stashLayout,
   stashRowsThatFit,
+  chestIsSqueezed,
   STASH_MIN_ROWS,
   staysHome,
   stoneTargetsBody,
@@ -243,6 +244,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.stashRows = STASH_MIN_ROWS;
     const root = this.overlay.root;
     this.overlay.onMeasure = () => {
+      root.toggleAttribute('data-chest-squeezed', chestIsSqueezed(root));
       const fit = stashRowsThatFit(root);
       if (fit !== null && fit !== this.stashRows) {
         this.stashRows = fit;

@@ -271,6 +271,32 @@ export function stashRowsThatFit(root: ParentNode): number | null {
   return Math.max(1, Math.floor((room + gap + 0.5) / (row + gap)));
 }
 
+/**
+ * Whether the chest would be cut at its side in the screen's usual
+ * arrangement, beside the team, the pack and the locker. The chest does not
+ * scroll sideways, so whatever stood in its last columns could not be seen at
+ * all: at 1920x1080 a menu is 532 game pixels wide, `narrow` rather than
+ * `tight`, and the chest showed six and a half of its eight columns (the visual
+ * hunt, 5 Dec 2026). Where it would be, the screen takes the small window's
+ * arrangement (`data-chest-squeezed`), which has the width for all eight.
+ *
+ * Measured in the usual arrangement every time, with the flag taken off for
+ * the reading and put back before anything is drawn, so the answer never
+ * depends on the arrangement it chose last time.
+ */
+export function chestIsSqueezed(root: HTMLElement): boolean {
+  root.removeAttribute('data-chest-squeezed');
+  if (root.matches("[data-room='tight']")) {
+    return false;
+  }
+  const pane = root.querySelector<HTMLElement>('.things-stash-scroll');
+  const grid = pane?.querySelector<HTMLElement>('.things-stash-grid');
+  if (!pane || !grid || pane.clientWidth <= 0) {
+    return false;
+  }
+  return grid.offsetWidth > pane.clientWidth;
+}
+
 /** The pockets the stash has something in, after ALL, for its tabs. */
 export function pocketTabs(contents: Readonly<Record<string, number>>): readonly PocketTab[] {
   return [ALL_POCKETS, ...storedPockets(contents).map(({ pocket }) => pocket)];

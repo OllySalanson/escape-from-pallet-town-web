@@ -4,6 +4,7 @@ import { Pokemon, getSpeciesById } from '../pokemon';
 import {
   ALL_POCKETS,
   ableCount,
+  chestIsSqueezed,
   handCard,
   homeUseOf,
   memberCard,
@@ -318,5 +319,36 @@ describe('the card of what the cursor is on', () => {
     expect(handCard(item('potion'), 'locker', { canPack: true })).toContain('<small>Kept on a wipe · 1 square · ');
     expect(handCard(item('potion'), 'pack', { canPack: true })).not.toContain('Kept on a wipe');
     expect(handCard(item('potion'), 'stash', { canPack: true })).not.toContain('Kept on a wipe');
+  });
+});
+
+describe('a chest the usual arrangement would cut at its side', () => {
+  /** The screen as `chestIsSqueezed` reads it: its room, the chest's pane and the grid in it. */
+  function screen(room: string, paneWidth: number, gridWidth: number) {
+    const attributes = new Set(['data-chest-squeezed']);
+    const grid = { offsetWidth: gridWidth };
+    const pane = { clientWidth: paneWidth, querySelector: () => grid };
+    const root = {
+      attributes,
+      removeAttribute: (name: string) => attributes.delete(name),
+      matches: (selector: string) => selector === "[data-room='tight']" && room === 'tight',
+      querySelector: () => pane,
+    };
+    return root;
+  }
+
+  it('is squeezed where the eight squares are wider than their pane (1920x1080: 795 in 650)', () => {
+    expect(chestIsSqueezed(screen('narrow', 650, 795) as unknown as HTMLElement)).toBe(true);
+  });
+
+  it('is not where they fit (1366x768: 569 in 569), nor in a small window, which has its own arrangement', () => {
+    expect(chestIsSqueezed(screen('narrow', 569, 569) as unknown as HTMLElement)).toBe(false);
+    expect(chestIsSqueezed(screen('tight', 300, 795) as unknown as HTMLElement)).toBe(false);
+  });
+
+  it('takes its flag off to measure, so the answer never depends on the arrangement it chose last time', () => {
+    const root = screen('narrow', 650, 795);
+    chestIsSqueezed(root as unknown as HTMLElement);
+    expect(root.attributes.has('data-chest-squeezed')).toBe(false);
   });
 });
