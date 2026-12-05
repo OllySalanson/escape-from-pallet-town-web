@@ -129,7 +129,7 @@ export function cupPoster(state: CupPosterState): string {
         <span class="bold-sticker is-white bold-week">Lv ${cup.level} · this week only</span>
         ${fight}
       </div>
-      <div class="bold-pays-box"><h3>The week's best run pays</h3><div class="bold-pays">${pays}</div><p>Tickets · once a week</p><p>Best this week: ${week.best} of ${CUP_RUN_BOUTS}</p></div>
+      <div class="bold-pays-box"><h3>The week's best run pays</h3><div class="bold-pays">${pays}</div><p>Tickets · once a week</p><p>Best this week: ${week.best} of ${CUP_RUN_BOUTS}</p><p class="bold-pays-level">Everybody at Lv ${cup.level}</p></div>
     </section>
     <section class="bold-strip" aria-label="The seven bouts"><div class="bold-bouts">${bouts}</div></section>
   </main>`;

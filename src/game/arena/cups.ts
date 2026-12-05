@@ -168,7 +168,7 @@ export const CUPS: readonly Cup[] = [
   {
     id: 'little',
     name: 'LITTLE CUP',
-    rule: 'First stages only, at Lv 15.',
+    rule: 'First stages only.',
     teaches: 'Your catches, not your veterans.',
     level: 15,
     firstStagesOnly: true,
