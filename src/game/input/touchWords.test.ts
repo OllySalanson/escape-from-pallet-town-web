@@ -7,6 +7,7 @@ import { WINDOW_PAUSE_LINES } from '../world/windowPause';
 import { READ_IN_A_RAID } from '../items/teaching';
 import { fieldHealHint } from '../world/fieldHealHint';
 import { awayLine } from '../base/homeGarden';
+import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
@@ -167,6 +168,13 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
         .map((line) => `${file.slice(game.length + 1)}: ${line.trim()}`),
     );
     expect(pressed).toEqual([]);
+  });
+
+  it('says a minigame\'s "[TAB] who plays" as the pad\'s WHO PLAYS', () => {
+    expect(touchWording(PICK_KEY_WORDS)).toBe('[who plays]');
+    expect(touchWording(`[SPACE] again · ${PICK_KEY_WORDS} · [ESC] leave`)).toBe('[OK] again · [who plays] · [BACK] leave');
+    expect(minigameTouchShortcuts(true)).toEqual([{ code: 'Tab', label: 'WHO PLAYS' }]);
+    expect(minigameTouchShortcuts(false)).toEqual([]);
   });
 
   it('leaves a letter in brackets that names no screen\'s key alone', () => {

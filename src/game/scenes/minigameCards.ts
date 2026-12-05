@@ -7,6 +7,7 @@ import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_FRAME_MS, POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import type { PayLadder } from '../minigames/payLadder';
 import type { Lineup } from '../minigames/whoPlays';
+import { shortcutsInHint, type TouchShortcut } from '../input/touchShortcuts';
 
 /**
  * What the harbour's minigames draw on their own canvas round the game
@@ -94,6 +95,18 @@ export interface PlateView {
 
 /** The plate's and the card's words for the key that opens the list of who plays (`readyBeat.PICK_KEY`). */
 export const PICK_KEY_WORDS = '[TAB] who plays';
+
+/**
+ * The touch pad's keys for a harbour minigame standing ready or on its result
+ * card: WHO PLAYS while the plate and the card name TAB, read off those same
+ * words, and none otherwise. A phone has no TAB, and the list of who plays was
+ * out of a thumb's reach in every game (the phone hunt, 5 Dec 2026). A game
+ * also dims the tray (`dimsTouchTray`), so the harbour's LOOK, THINGS and TEAM
+ * under it stand away rather than lit and dead.
+ */
+export function minigameTouchShortcuts(canPick: boolean): readonly TouchShortcut[] {
+  return canPick ? shortcutsInHint(PICK_KEY_WORDS).map((key) => ({ ...key, label: key.label.toUpperCase() })) : [];
+}
 
 /**
  * A card's line of keys, each key a keycap (`ui/keyedLine.ts`; the cynic's

@@ -61,8 +61,13 @@ const KEY_WORDS: readonly (readonly [RegExp, string])[] = [
  */
 const KEY_PAIR = /\[([A-Z0-9])\]\[([A-Z0-9])\]\s+([^[\n]*?)(?=\s{2,}|\s*\[|\s*\n|\s*$)/g;
 
-/** One letter or digit key and the words after it, up to the next key or a gap of two spaces. */
-const KEY_AND_WORDS = /(?<!\])\[([A-Z0-9])\]\s+([^[\n]*?)(?=\s{2,}|\s*\[|\s*\n|\s*$)/g;
+/**
+ * One letter or digit key, or TAB, and the words after it, up to the next key,
+ * a gap of two spaces or the " · " a card's line of keys is joined with. TAB is a harbour minigame's "[TAB] who plays", which
+ * a phone has no key for: the pad offers it as a button of its own (the phone
+ * hunt, 5 Dec 2026).
+ */
+const KEY_AND_WORDS = /(?<!\])\[([A-Z0-9]|TAB)\]\s+([^[\n]*?)(?=\s{2,}|\s+·\s|\s*\[|\s*\n|\s*$)/g;
 
 /**
  * A keycap on a menu (`.px-keycap`, `ui/keycaps.ts`) as the touch pad says it:

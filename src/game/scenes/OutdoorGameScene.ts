@@ -19,7 +19,8 @@ import { traitsOf, type PokemonTraits } from '../minigames/traits';
 import { outdoorLineups, type Lineup, type Player } from '../minigames/whoPlays';
 import { READY_MS, readyBeat, readyKey, tickReady, type ReadyBeat } from '../minigames/readyBeat';
 import { payLadder, wonLine, wonThings, type LadderGame } from '../minigames/payLadder';
-import { drawResultCard, ReadyPlate, takeDown, type PlateView } from './minigameCards';
+import { drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown, type PlateView } from './minigameCards';
+import type { TouchShortcut } from '../input/touchShortcuts';
 import { hideHarbourUnder } from './coverHarbour';
 
 /** The arrows, and W A S D for them, in either case. */
@@ -240,6 +241,14 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
   /** For a playtest driver: where the screen is - `ready`, `playing`, `result` or `choosing`. */
   public get phaseKind(): OutdoorPhase {
     return this.phase;
+  }
+
+  /** The touch pad dims the harbour's keys under the game (`ui/touchPad.ts`). */
+  public readonly dimsTouchTray = true as const;
+
+  /** WHO PLAYS on the touch pad, while the plate or the card names TAB (`minigameTouchShortcuts`). */
+  public touchShortcuts(): readonly TouchShortcut[] {
+    return minigameTouchShortcuts((this.phase === 'ready' || this.phase === 'result') && this.canPick());
   }
 
   /** For a playtest driver: what the last game came to, as its result card heads it. */

@@ -28,6 +28,24 @@ describe('the touch pad', () => {
     expect(shortcutsFrom([{ dimsTouchTray: true }], [pack, drop])).toEqual([{ ...pack, inert: true, away: true }]);
   });
 
+  /**
+   * The phone hunt, 5 Dec 2026: POKéMON JUMP over the harbour showed the
+   * yard's LOOK, THINGS and TEAM lit, every one dead, and its plate's
+   * "[TAB] who plays" had no key on the pad at all.
+   */
+  it('puts the harbour\'s keys away under a minigame, and offers the game\'s own after them', () => {
+    const look = { code: 'KeyL', label: 'LOOK' };
+    const whoPlays = { code: 'Tab', label: 'WHO PLAYS' };
+    const harbour = { touchShortcuts: () => [look] };
+    const game = (keys: readonly (typeof whoPlays)[]) => ({ dimsTouchTray: true, touchShortcuts: () => keys });
+    expect(shortcutsFrom([harbour, game([whoPlays])], [look])).toEqual([{ ...look, inert: true, away: true }, { ...whoPlays, extra: true }]);
+    expect(shortcutsFrom([harbour, game([])], [look])).toEqual([{ ...look, inert: true, away: true }]);
+    // The game's own key is never kept as a dead one once it goes.
+    expect(shortcutsFrom([harbour, game([])], [{ ...look, inert: true, away: true }, { ...whoPlays, extra: true }])).toEqual([
+      { ...look, inert: true, away: true },
+    ]);
+  });
+
   it('draws its art on whole device pixels', () => {
     expect(padPixel(2.2857, 2.625) * 2.625).toBeCloseTo(6, 9);
     expect(padPixel(4, 2)).toBe(4);

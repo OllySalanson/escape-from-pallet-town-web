@@ -55,6 +55,11 @@ export function syntheticKey(code: string): SyntheticKey {
 
 /** The `code` of the key a hint writes as `[B]` or `[1]`: a letter or a digit, else undefined. */
 export function codeForHintKey(name: string): string | undefined {
+  // TAB is the one key a hint names by a word that is not a letter: a
+  // harbour minigame's "[TAB] who plays" (`scenes/minigameCards.ts`).
+  if (name === 'TAB') {
+    return 'Tab';
+  }
   if (/^[A-Z]$/.test(name)) {
     return `Key${name}`;
   }

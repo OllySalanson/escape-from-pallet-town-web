@@ -37,7 +37,8 @@ import { NO_GAME_CORNER, today, type GameCornerRecord } from '../minigames/ticke
 import { berryLineups, type Lineup } from '../minigames/whoPlays';
 import { FIRST_PACE, learnt, paceAfter, paceScale, READY_MS, readyBeat, readyKey, tickReady, type Pace, type ReadyBeat } from '../minigames/readyBeat';
 import { payLadder, wonLine, wonThings } from '../minigames/payLadder';
-import { drawKeyArrow, drawResultCard, ReadyPlate, takeDown } from './minigameCards';
+import { drawKeyArrow, drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
+import type { TouchShortcut } from '../input/touchShortcuts';
 
 export interface BerryPickingSceneData {
   /** Only resume the harbour when this screen paused it. */
@@ -184,6 +185,14 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
   /** For a playtest driver: where the screen is - `ready`, `playing`, `ending`, `result` or `choosing`. */
   public get phaseKind(): Phase['kind'] {
     return this.phase.kind;
+  }
+
+  /** The touch pad dims the harbour's keys under the game (`ui/touchPad.ts`). */
+  public readonly dimsTouchTray = true as const;
+
+  /** WHO PLAYS on the touch pad, while the plate or the card names TAB (`minigameTouchShortcuts`). */
+  public touchShortcuts(): readonly TouchShortcut[] {
+    return minigameTouchShortcuts((this.phase.kind === 'ready' || this.phase.kind === 'result') && this.lineups.length > 1);
   }
 
   /** For a playtest driver: every lineup on offer, by ids. */
