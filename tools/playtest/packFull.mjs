@@ -199,7 +199,8 @@ try {
       // The first piece may have gone in (money joins a bundle with room), so
       // the walk goes on piece by piece until the pack has said it once in a
       // box and the next is refused without one.
-      for (let piece = 0; piece < 5; piece += 1) {
+      const skipped = [];
+      for (let piece = 0; piece < 8; piece += 1) {
         for (let guard = 0; guard < 6; guard += 1) {
           if (!(await page.evaluate(`${GAME}.scene.getScene('world').dialogBox.visible`))) break;
           await press('Space');
@@ -207,12 +208,15 @@ try {
         }
         const said = await page.evaluate(`Boolean(${GAME}.scene.getScene('world').runSession.fullPackSaid)`);
         const next = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world');
-            const here = (w.runSession.plan.loot[w.currentMap.id] ?? []).filter((l) => !w.collectedLootIds.has(l.id) && !w.refusedLootIds.has(l.id) && !l.hidden && l.chance === undefined && !l.id.endsWith('/stake')); const s = w.currentTile;
+            const here = (w.runSession.plan.loot[w.currentMap.id] ?? []).filter((l) => !w.collectedLootIds.has(l.id) && !w.refusedLootIds.has(l.id) && !l.hidden && l.chance === undefined && !l.id.endsWith('/stake') && !${JSON.stringify(skipped)}.includes(l.position.x + ',' + l.position.y)); const s = w.currentTile;
             const near = [...here].sort((a, b) => (Math.abs(a.position.x - s.x) + Math.abs(a.position.y - s.y)) - (Math.abs(b.position.x - s.x) + Math.abs(b.position.y - s.y)))[0];
             return near ? near.position : null; })()`);
         if (!next) throw new Error('no next piece to walk to');
         console.log('full pack said:', said, 'walking to', JSON.stringify(next));
-        await walkTo(next, 240);
+        if (!(await walkTo(next, 240))) {
+          skipped.push(`${next.x},${next.y}`);
+          continue;
+        }
         const box = await page.evaluate(`${GAME}.scene.getScene('world').dialogBox.visible`);
         console.log('arrived', await page.evaluate(`JSON.stringify(${GAME}.scene.getScene('world').currentTile)`), 'box up:', box);
         if (said && !box) {
