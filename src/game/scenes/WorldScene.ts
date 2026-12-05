@@ -705,6 +705,11 @@ const figureRect = (tile: GridPosition): Rect => ({
 });
 /** How long the hand-over to the result waits for the world's last frame, in game time, before it goes without it. */
 const PLACE_PICTURE_WAIT_MS = 300;
+/** A find the full pack refused without a box: how far over the head it shows, its shake and its fade (`shakeRefusedFind`). */
+const REFUSED_FIND_RISE_PX = 16;
+const REFUSED_FIND_SHAKE_MS = 60;
+const REFUSED_FIND_SHOWN_MS = 500;
+const REFUSED_FIND_FADE_MS = 250;
 /** Long enough for the extraction flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
 /** How long the player takes to get on an exit's ride: inside the flash. */
@@ -11572,6 +11577,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       this.refusedLootIds.add(loot!.id);
       audioManager.play('denied');
+      // A full pack is said in a box once a raid; after that a piece walked onto
+      // shakes no over the head and the walk goes on. Walking out full, a
+      // newcomer was stopped by five boxes in a row, one for each Potion, rope
+      // and roll on the way (newcomer playtest, 5 Dec 2026). A rare find or the
+      // stake is a choice worth the box every time.
+      const session = this.runSession;
+      if (stepped && session?.fullPackSaid && !isPrize(loot!) && !isStake(loot!)) {
+        this.shakeRefusedFind(loot!.itemId);
+        return null;
+      }
+      if (session) {
+        session.fullPackSaid = true;
+      }
       // The Tarkov moment, and the whole point of a pack with squares in it:
       // the thing is still on the ground, so the choice is what comes out to
       // make room for it. It names both so the choice can be made from here.
@@ -11615,6 +11633,39 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ? formatMoney(loot!.quantity)
       : `${item.displayName}${loot!.quantity > 1 ? ` x${loot!.quantity}` : ''}`;
     return `Found ${found}${loot!.hidden ? ' hidden here' : ''}!${this.reseatNote()}`;
+  }
+
+  /**
+   * A find the full pack would not take, said without a box: its icon pops up
+   * over the player's head, shakes no and fades, and the walk goes on. SPACE
+   * on it still says what it needs (`lootUnderfoot`).
+   */
+  private shakeRefusedFind(itemId: ItemId): void {
+    const x = Math.round(this.player.x + TILE_SIZE / 2);
+    const y = Math.round(this.player.y - REFUSED_FIND_RISE_PX);
+    const icon = this.add
+      .image(x, y, iconTextureKey(itemIconName(itemId)))
+      .setDepth(atRow(FIGURE_BAND, this.currentTile.y) + 0.001);
+    this.mapObjects.push(icon);
+    this.tweens.add({
+      targets: icon,
+      x: { from: x - 2, to: x + 2 },
+      duration: REFUSED_FIND_SHAKE_MS,
+      yoyo: true,
+      repeat: 2,
+      onUpdate: () => icon.setX(Math.round(icon.x)),
+      onComplete: () => icon.setX(x),
+    });
+    this.tweens.add({
+      targets: icon,
+      alpha: 0,
+      delay: REFUSED_FIND_SHOWN_MS,
+      duration: REFUSED_FIND_FADE_MS,
+      onComplete: () => {
+        this.mapObjects = this.mapObjects.filter((object) => object !== icon);
+        icon.destroy();
+      },
+    });
   }
 
   /**
