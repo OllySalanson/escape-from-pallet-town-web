@@ -7197,7 +7197,11 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   --sun: var(--red);
   --sun-dark: #b82a0a;
   position: relative;
-  overflow: hidden;
+  /* Clipped, never scrolled: the sunburst hangs past the foot, and with
+     `hidden` the body could still be scrolled, so the cursor landing on a
+     card at the bottom scrolled the page up and cut its top off (the visual
+     hunt, 5 Dec 2026). A tight window scrolls it on purpose, below. */
+  overflow: clip;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
