@@ -8382,9 +8382,31 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (state?.caught !== true) {
       return false;
     }
+    return this.stillChoosing(state.caughtAt ?? this.currentTile, exit, stake);
+  }
+
+  /**
+   * Whether a free-play mission's thing is in the pack and the player has not
+   * since walked towards the stake and away from the way out. The pickup says
+   * "Walk out with it", and the compass used to go on to the money: home from
+   * mission 9 the newcomer bug hunt followed it to ₽25 and ₽60 with the
+   * Reader's book in the pack, and LANCE took the lot (5 Dec 2026). Where it
+   * was got is kept on the session, because a fight rebuilds the world.
+   */
+  private choosingAfterTheThing(exit: GridPosition, stake: GridPosition): boolean {
+    const session = this.runSession;
+    const mission = session?.plan?.guidedMission;
+    if (!session || !mission || mission.held || this.bag.count(mission.itemId) === 0) {
+      return false;
+    }
+    session.missionThingTakenAt ??= { ...this.currentTile };
+    return this.stillChoosing(session.missionThingTakenAt, exit, stake);
+  }
+
+  /** Whether, since `from`, the player has not walked towards the stake and away from the way out. */
+  private stillChoosing(from: GridPosition, exit: GridPosition, stake: GridPosition): boolean {
     const exitField = this.wayField(exit);
     const stakeField = this.wayField(stake);
-    const from = state.caughtAt ?? this.currentTile;
     const toExit = exitField[this.currentTile.y]?.[this.currentTile.x] ?? -1;
     const toStake = stakeField[this.currentTile.y]?.[this.currentTile.x] ?? -1;
     if (toExit < 0) {
@@ -9626,10 +9648,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const trail = this.lootForCurrentMap().filter((loot) => isStakeTrail(loot));
       // A raid out for a held mission is for its thing: once that is got, the compass is on the ride home it called.
       const stake = hunted || this.runSession.plan?.guidedMission?.held ? undefined : this.stakeAhead(trail);
-      if (stake && exit && this.choosingAfterTheCatch(exit.position, stake.stake.position)) {
-        // Just after the catch, with Oak sending the player out: the cue says
-        // both, and the compass is on the way out until the player walks
-        // towards the money.
+      if (
+        stake &&
+        exit &&
+        (this.choosingAfterTheCatch(exit.position, stake.stake.position) || this.choosingAfterTheThing(exit.position, stake.stake.position))
+      ) {
+        // Just after the catch, with Oak sending the player out, or with a
+        // mission's thing just got: the cue says both, and the compass is on
+        // the way out until the player walks towards the money.
         cue = `OUT: ${exit.heading} · OR ${prizeWords(stake.stake).toUpperCase()}: ${this.headingTo(stake.stake.position)}`;
         tile = exit.position;
         out = true;

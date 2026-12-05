@@ -148,6 +148,13 @@ export interface ActiveRunSession {
    */
   missionRideCalled?: boolean;
   /**
+   * Where the guided mission's thing was first seen in the pack, on a mission
+   * followed in free play: the compass offers the way out first, with the
+   * stake beside it, until the player walks towards the money
+   * (`WorldScene.choosingAfterTheThing`).
+   */
+  missionThingTakenAt?: GridPosition;
+  /**
    * A new save's first catch (`world/firstCatch.ts`): which of the square's
    * Pidgey have been fought, how many catches the raid held before the last
    * fight began (so the return from it can tell a catch), whether that fight
