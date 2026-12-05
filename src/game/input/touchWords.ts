@@ -22,6 +22,10 @@ const LINES: Readonly<Record<string, string>> = {
   'ARROWS CHOOSE · SPACE SELECT': 'D-PAD CHOOSES · OK SELECTS',
   // The raid's pause plate (`world/windowPause.ts`): any touch plays on.
   'Click or press any key to play on.': 'Tap anywhere to play on.',
+  // YOUR TEAM's empty chest (`ui/teamView.ts`'s EMPTY_CHEST): only a mouse is
+  // dragged (`ui/menuDrag.ts`), and a tap on one standing leaves it at home
+  // (the phone hunt, 5 Dec 2026).
+  'Everybody is going. Drag one here to leave it at home.': 'Everybody is going. Tap one to leave it at home.',
 };
 
 /**

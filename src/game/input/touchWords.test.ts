@@ -8,6 +8,7 @@ import { READ_IN_A_RAID } from '../items/teaching';
 import { fieldHealHint } from '../world/fieldHealHint';
 import { awayLine } from '../base/homeGarden';
 import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards';
+import { EMPTY_CHEST } from '../ui/teamView';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
@@ -39,6 +40,12 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     expect(touchWording('ARROWS CHOOSE · SPACE SELECT')).toBe('D-PAD CHOOSES · OK SELECTS');
     expect(touchWording(WINDOW_PAUSE_LINES[1])).toBe('Tap anywhere to play on.');
     expect(touchWording(WINDOW_PAUSE_LINES.join('\n'))).toBe(`${WINDOW_PAUSE_LINES[0]}\nTap anywhere to play on.`);
+  });
+
+  it('never asks a finger to drag: YOUR TEAM\'s empty chest says a tap leaves one at home', () => {
+    // Only a mouse is dragged (`ui/menuDrag.ts`); a tap on one standing leaves it at home.
+    expect(touchWording(EMPTY_CHEST)).toBe('Everybody is going. Tap one to leave it at home.');
+    expect(touchWording(EMPTY_CHEST)).not.toMatch(/\bdrag/i);
   });
 
   it('leaves words that are not keys alone', () => {
