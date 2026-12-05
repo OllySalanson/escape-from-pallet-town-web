@@ -32,6 +32,7 @@ import { openControlsScreen } from './game/scenes/ControlsScene';
 import { audioManager } from './game/audio/AudioManager';
 import { pausesForWindow, watchWindowFocus } from './game/world/windowPause';
 import { keepSavesSafe } from './game/save/keepSavesSafe';
+import { resetBetaSaves } from './game/save/betaReset';
 import { SaveManager } from './game/save/SaveManager';
 import { guardLeavingDuringRaid } from './game/run/leaveGuard';
 import { boutHeartbeat, raidHeartbeat } from './game/run/raidInFlight';
@@ -75,6 +76,10 @@ function safeLocalStorage(): Storage | undefined {
 // save this page writes. Never in test mode, whose drivers seed and throw away
 // saves by the hundred.
 if (testMode === 'off') {
+  // Once, before anything reads the save: the beta's games start again from
+  // the very beginning (`save/betaReset.ts`). Never in test mode, whose drivers
+  // clear storage and seed a save before the page that reads it opens.
+  resetBetaSaves(safeLocalStorage());
   void keepSavesSafe(navigator.storage, new SaveManager().describe().kind !== 'none');
 }
 const game = mountGame(() => {

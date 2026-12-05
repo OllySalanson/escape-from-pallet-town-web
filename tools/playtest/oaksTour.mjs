@@ -13,10 +13,23 @@
 // key turns and the door goes up; Oak gives MISSION 3 himself, its ribbon is
 // stamped, he sends them in, and goes to stand at his lab's cloud.
 //
+// --mission=3 and --mission=4: from the third mission on, his short walk. Home
+// with OAK'S PARCEL, Oak at the rail says "Come and see!", and out they go to
+// his lab's cloud, where he takes it and the lab wakes; then on to BROCK, who
+// says what he wants, MISSION 4's ribbon comes down, and Oak goes home to his
+// lab. Home with BROCK'S CRATE, the same to Brock and on to the ANGLER, Oak
+// having come back to the rail from his lab to meet them. Any mission up to
+// the fourteenth plays the same walk, read off the ladder (--mission=6 is
+// Bill's, on his one-tile quay; --mission=14 has nobody to walk on to).
+//
+// --own-way, with --mission=3: ESC on the walk out. Oak lets them go and goes
+// home, and the lab wakes as they stand there, watched from where they are;
+// BROCK is at the next cloud's edge.
+//
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1|2 [--port=N] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,8 +43,26 @@ const port = option('port');
 const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
-if (!base || !outDir || ![1, 2].includes(mission)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1|2 [--port=N]');
+const ownWay = args.includes('--own-way');
+/** Each mission's errand, in the ladder's order (`base/bankMissions.ts`). */
+const LADDER = [
+  'medicine-bag',
+  'bolthole-key',
+  'oaks-parcel',
+  'brocks-crate',
+  'tackle-box',
+  'old-amber',
+  'pattern-book',
+  'watering-can',
+  'library-book',
+  'feed-sack',
+  'ships-bell',
+  'champion-belt',
+  'coin-case',
+  'sun-hat',
+];
+if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
@@ -70,7 +101,28 @@ const EXPECTED = {
     /^OAK: "It's somewhere in MILLBROOK\."$/,
     /^OAK: "In you go - it's yours!"$/,
   ],
-}[mission];
+  3: ownWay
+    ? [/^You found OAK'S PARCEL! Come and see!$/, /^OAK: "Off you go, then! I know the way\."$/]
+    : [
+        /^You found OAK'S PARCEL! Come and see!$/,
+        /^You handed over OAK'S PARCEL\.$/,
+        /^OAK: "Now - BROCK wants a word\. This way!"$/,
+        /^BROCK: "My tools are in BROCK'S CRATE/,
+        /^OAK: "I'll be in my lab\. Come and see me!"$/,
+      ],
+  4: [
+    /^You found BROCK'S CRATE! Come and see!$/,
+    /^You handed over BROCK'S CRATE\.$/,
+    /^OAK: "Now - the ANGLER wants a word\. This way!"$/,
+    /^ANGLER: "The cloud came down/,
+    /^OAK: "I'll be in my lab\. Come and see me!"$/,
+  ],
+}[mission] ?? [
+  /! Come and see!$/,
+  /^You handed over /,
+  ...(mission < LADDER.length ? [/^OAK: "Now - .* wants a word\. This way!"$/] : []),
+  /^OAK: "I'll be in my lab\. Come and see me!"$/,
+];
 
 try {
   const wait = (ms, frameMs = 100) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / frameMs))}, ${frameMs})`);
@@ -128,16 +180,12 @@ try {
     const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     const p = save.raidProgress;
     const errand = (id, status) => { p.errands = (p.errands ?? []).filter((e) => e.id !== id); p.errands.push({ id, status, found: 1, lossesHeard: 0 }); };
-    if (${mission} === 1) {
-      p.cloudEarned = 1; p.cloudLifted = 0;
-      errand('medicine-bag', 'started');
-      save.stash.items['medicine-bag'] = 1;
-    } else {
-      p.cloudEarned = 2; p.cloudLifted = 1;
-      errand('medicine-bag', 'completed'); errand('bolthole-key', 'started');
-      delete save.stash.items['medicine-bag'];
-      save.stash.items['bolthole-key'] = 1;
-    }
+    // The missions before this one handed over, and this one's thing home in the vault.
+    const ladder = ${JSON.stringify(LADDER)};
+    p.cloudEarned = ${mission}; p.cloudLifted = ${mission - 1};
+    ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
+    errand(ladder[${mission - 1}], 'started');
+    save.stash.items[ladder[${mission - 1}]] = 1;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
   })()`);
   await wait(2000);
@@ -158,7 +206,7 @@ try {
       break;
     }
     // Nobody takes them anywhere: they walk out of the hall on their own.
-    if (before && mission === 2 && at?.room && quiet > 150) {
+    if (before && mission >= 2 && at?.room && quiet > 150) {
       await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
       quiet = 0;
       await wait(1500);
@@ -175,6 +223,13 @@ try {
     if (!outside && at.room === null && at.oak) {
       outside = true;
       await shot('out-with-oak', true);
+      if (ownWay) {
+        await wait(1200);
+        await shot('your-own-way-named', true);
+        await press('Escape');
+        await wait(200);
+        continue;
+      }
     }
     if (at.stamp && !sawStamp) {
       sawStamp = true;
@@ -217,11 +272,29 @@ try {
     check(found >= 0, `heard ${pattern}`);
     if (found >= 0) from = found + 1;
   }
-  check(sawStamp, 'a mission ribbon was stamped on the screen');
+  if (!ownWay && mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
   const progress = (await saved()).raidProgress;
   check(progress.cloudLifted === mission, `the save has watched the piece wake (${progress.cloudLifted})`);
   check(end?.phase === null, `the player is their own again (${JSON.stringify(end)})`);
-  if (mission === 1) {
+  if (mission >= 3) {
+    const next = LADDER[mission];
+    await until(`${BASE}.walkers.length === 0`, 'Oak and the keeper where they belong');
+    const after = await state();
+    if (next) {
+      check(progress.errands.find((e) => e.id === next)?.status === 'started', `the next mission is in hand (${next})`);
+      check(after.keeper?.id === next && after.keeper.shown, `its keeper waits at the next cloud's edge (${JSON.stringify(after.keeper)})`);
+    } else {
+      check(after.keeper === null, `nobody waits at a shore: the cloud is gone (${JSON.stringify(after.keeper)})`);
+    }
+    check(after.offBeat.length === 0, 'everybody is back where they belong');
+    if (ownWay) {
+      check(!sawStamp, 'no ribbon was stamped: they went their own way');
+      check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'started', 'the parcel is still theirs to hand over at home');
+    } else {
+      check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'completed', 'the thing was handed over');
+    }
+    await shot('the-next-keeper');
+  } else if (mission === 1) {
     check(end?.keeper?.id === 'bolthole-key' && end.keeper.shown, `the POLICEMAN waits at the next cloud's edge (${JSON.stringify(end?.keeper)})`);
   } else {
     check(sawDoor, 'the door went up');

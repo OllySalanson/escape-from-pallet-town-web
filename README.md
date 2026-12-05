@@ -208,15 +208,15 @@ and say yes, you're let in to have a nose round for as long as you like (or unti
 
 It starts out mostly cloud, mind. The same cloud that hides the unwalked vale at the bottom of the
 pit lies over the town, and only the colosseum and its avenue stand out of it, with a red roof, a
-smoking chimney and two ship's funnels poking up through the top. Every raid you come home from,
-the pit breathes a bank of it back in - it pours up the avenue like a river and down the hole - and
-that bit of town wakes up: the square first, with Joy's and your own front door (home from your
-first raid, Oak marches you down the avenue to Joy at the cloud's edge, and her patching up your
-partner is what does it), then the docks,
-the quay where Oak and Brock live (Oak waits at the rail till then, and isn't shy about it), the
-green, the long pier, the Battle Arena, the Game Corner, and finally the whole bay. Somebody waits at
-the edge of each bit still under cloud, thinking very hard about something they left out in the vale -
-bring it home, go and find them once their bit wakes up, and they'll give you something back. Six
+smoking chimney and two ship's funnels poking up through the top. Somebody waits at the edge of each
+bit still under cloud, thinking very hard about something they left out in the vale. Bring it home
+and the pit breathes that bit of cloud back in - it pours up the avenue like a river and down the
+hole - and the town wakes up a piece at a time: Joy's Center first (Oak marches you down the avenue
+to her, and her patching up your partner is what does it), then your own front door, then the quay
+where Oak and Brock live (Oak waits at the rail till then, and isn't shy about it), the docks, the
+green, the long pier, the Battle Arena, the Game Corner, and finally the whole bay. After that, Oak
+meets you at the rail with a "Come and see!" and walks you round to hand it over, and on to whoever
+wants something next - or press ESC and go your own way. Six
 buildings, four of them kept by people you'll recognise, and each one is a thing you can do:
 
 - **The Raid Arena**, a stone colosseum at the top of Fossil Avenue - a red runner up to its

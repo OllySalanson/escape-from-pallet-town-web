@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
+import { errandThingSaid } from '../hub/errands';
 import { BANK_MISSIONS } from './bankMissions';
 import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
@@ -13,7 +14,12 @@ import {
   oakAsksJoy,
   oakAtJoysDoor,
   oakAtTheRail,
+  oakComeAndSee,
+  oakShortTourDue,
+  oakTakesYouOn,
   oakTourDue,
+  OAK_BACK_TO_HIS_LAB,
+  OAK_YOUR_OWN_WAY,
   OAK_FOUND_THE_KEY,
   OAK_TOURS,
   oakTakesYou,
@@ -51,6 +57,14 @@ describe('when Oak takes the player to Joy', () => {
     expect(oakTourDue({ cloudEarned: 2, cloudLifted: 2 })).toBe(false);
     // From the third on, the piece wakes as the player walks out.
     expect(oakTourDue({ cloudEarned: 3, cloudLifted: 2 })).toBe(false);
+  });
+
+  it('walks them round short from the third on, until the last piece has lifted', () => {
+    expect(oakShortTourDue({ cloudEarned: 2, cloudLifted: 1 })).toBe(false);
+    expect(oakShortTourDue({ cloudEarned: 2, cloudLifted: 2 })).toBe(false);
+    expect(oakShortTourDue({ cloudEarned: 3, cloudLifted: 2 })).toBe(true);
+    expect(oakShortTourDue({ cloudEarned: 14, cloudLifted: 13 })).toBe(true);
+    expect(oakShortTourDue({ cloudEarned: 14, cloudLifted: 14 })).toBe(false);
   });
 
   it("sets off to Joy the first time, and to the key's owner the second", () => {
@@ -231,9 +245,19 @@ describe('what is said on the way', () => {
       joyGoesHome(true),
       joyGoesHome(false),
       OAK_GOES_BACK,
+      OAK_YOUR_OWN_WAY,
+      OAK_BACK_TO_HIS_LAB,
+      ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(errandThingSaid(errand).toUpperCase())),
+      ...BANK_MISSIONS.map(({ errand }) => oakTakesYouOn(errand)),
     ]) {
       expect(line.length, line).toBeLessThanOrEqual(72);
     }
+  });
+
+  it('takes them on to a keeper by what they are called, or by their own name', () => {
+    expect(oakTakesYouOn({ name: 'the Policeman', called: 'Policeman' })).toBe('OAK: "Now - the POLICEMAN wants a word. This way!"');
+    expect(oakTakesYouOn({ name: 'Brock' })).toBe('OAK: "Now - BROCK wants a word. This way!"');
+    expect(oakTakesYouOn({ name: 'the Boutique' })).toBe('OAK: "Now - THE BOUTIQUE wants a word. This way!"');
   });
 
   it('says who is talking while two are, as BLUE is told from Oak at the rail', () => {
@@ -242,5 +266,51 @@ describe('what is said on the way', () => {
     expect(joyHealed(true)).toBe('JOY: "We\'ve restored your POKéMON to full health."');
     // Alone with the player, Joy is the only one talking.
     expect(joyHealed(false)).toBe("We've restored your POKéMON to full health.");
+  });
+});
+
+describe('the short walk, from the third mission on, on the harbour as each piece stands', () => {
+  const map = getBaseMapFor({ workshopUpgrades: [] });
+  const outside = doorNamed('raid-arena')!.returnTo;
+  const tall = (tile: GridPosition): boolean =>
+    (map.layers.canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (map.layers.brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+  const blockedAt = (lifted: number, ...standing: GridPosition[]) => (tile: GridPosition): boolean =>
+    (map.collision[tile.y]?.[tile.x] ?? true) || isUnderCloud(tile, lifted) || doorAt(tile) !== undefined || standing.some((at) => same(tile, at));
+
+  it.each(BANK_MISSIONS.slice(OAK_TOURS).map((mission, index) => [mission.bank, mission, index + OAK_TOURS] as const))(
+    'goes from THE RAID ARENA to whoever wants %s, and on to the next',
+    (_bank, mission, index) => {
+      // Out of the arena to the keeper, the piece still under cloud.
+      const there = planEscort(outside, { x: outside.x, y: outside.y + 1 }, mission.shore, mission.facing, blockedAt(index, mission.shore, outside), tall);
+      expect(there, `to ${mission.bank}`).not.toBeNull();
+      const next = BANK_MISSIONS[index + 1];
+      if (!next || !there) return;
+      // The piece awake, from where they stood before its keeper to the next one's shore.
+      const { front, aside } = there;
+      const on = planEscort(front, aside, next.shore, next.facing, blockedAt(index + 1, next.shore, front), tall);
+      expect(on, `on to ${next.bank}`).not.toBeNull();
+    },
+  );
+});
+
+describe('the walk to a keeper at the end of a path one tile wide', () => {
+  // Bill's quay as the harbour stands with the cottage's yard about it: the
+  // only way to him is a chain of single tiles, round a corner.
+  const ground = ['.....', '.....', '##.##', '##.##', '##..K', '#####'];
+  const keeper = { x: 4, y: 4 };
+  const start = { x: 0, y: 0 };
+  const blocked = (tile: GridPosition): boolean => ground[tile.y]?.[tile.x] !== '.' || same(tile, keeper) || same(tile, start);
+
+  it('stands the partner behind the player along it, and Oak off it, clear of the way in', () => {
+    const plan = planEscort(start, { x: 1, y: 0 }, keeper, 'up', blocked);
+    expect(plan).not.toBeNull();
+    const { front, beside, aside, player } = plan!;
+    expect(front).toEqual({ x: 3, y: 4 });
+    expect(beside).toEqual({ x: 2, y: 4 });
+    // Oak waits in the yard, as near as leaves the chain clear: no nearer tile is off it.
+    expect(aside.y).toBeLessThanOrEqual(1);
+    expect(Math.abs(aside.x - beside.x) + Math.abs(aside.y - beside.y)).toBe(4);
+    expect([front, beside].some((tile) => same(tile, aside))).toBe(false);
+    expect(player.some((tile) => same(tile, aside))).toBe(false);
   });
 });

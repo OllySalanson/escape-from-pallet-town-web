@@ -1,7 +1,8 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
+import type { Errand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
-import { cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
+import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
 
 /**
  * Home from the first raid, Oak takes the player to Nurse Joy, and her
@@ -21,6 +22,9 @@ import { cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
  * he takes them to its door: the key turns and it opens. There he gives the
  * third mission himself, and goes to stand at his own lab's cloud.
  */
+/** Two people talking at the shore, as BLUE and Oak are told apart at the rail. */
+const says = (name: string, line: string): string => `${name}: "${line}"`;
+
 /**
  * How many of the ladder's missions Oak walks the player round after, in full
  * (the guided-missions plan, section 7: "missions 1 and 2 are walked in
@@ -40,6 +44,29 @@ export function oakTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLi
   const lifted = cloudBanksLifted(progress);
   return cloudBanksEarned(progress) > lifted && lifted < OAK_TOURS;
 }
+
+/**
+ * Whether Oak's short walk is due (the guided-missions plan, section 7: "from
+ * mission 3 on the walk is optional and quick"): a mission from the third on
+ * come home whose piece has not been watched waking. He meets the player at
+ * the rail as they come home, says "Come and see!", and they may go with him
+ * to its keeper - who takes it there, and the piece wakes from where they
+ * stand - and on to whoever wants the next thing, or press BACK on the way and
+ * go their own way, and the piece wakes as they walk out, as it always has.
+ */
+export function oakShortTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): boolean {
+  const lifted = cloudBanksLifted(progress);
+  return cloudBanksEarned(progress) > lifted && lifted >= OAK_TOURS && lifted < CLOUD_BANK_COUNT;
+}
+
+/** Oak at the rail, home with a mission's thing from the third on: the short walk. */
+export const oakComeAndSee = (thing: string): string => `You found ${thing}! Come and see!`;
+
+/** Oak, as the player goes their own way off his short walk. */
+export const OAK_YOUR_OWN_WAY = says('OAK', 'Off you go, then! I know the way.');
+
+/** Oak, as he goes back to his lab from a walk round: it is out of the cloud. */
+export const OAK_BACK_TO_HIS_LAB = says('OAK', "I'll be in my lab. Come and see me!");
 
 /** Oak at the rail, as the tour sets off: to Joy the first time, to the key's owner the second. */
 export function oakAtTheRail(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>, hurt: string | undefined): string {
@@ -84,8 +111,6 @@ export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go
 export const oakTakesYou = (hurt: string | undefined): string =>
   hurt === undefined ? "Come and meet JOY. She's just outside - follow me!" : `Let's get ${hurt} seen to. JOY's just outside - follow me!`;
 
-/** Two people talking at the shore, as BLUE and Oak are told apart at the rail. */
-const says = (name: string, line: string): string => `${name}: "${line}"`;
 
 /** Oak, to Joy, as they get there. */
 export const oakAsksJoy = (partner: string): string => says('OAK', `JOY! ${partner}'s had quite a day.`);
@@ -109,8 +134,13 @@ export const joyGoesHome = (withOak: boolean): string =>
 export const OAK_FOUND_THE_KEY = 'You found the KEY! Come on!';
 
 
-/** Oak, as Joy goes home: the walk goes on to whoever waits at the next cloud's edge. */
-export const oakTakesYouOn = (keeper: string): string => says('OAK', `Now - the ${keeper} wants a word. This way!`);
+/**
+ * Oak, as Joy goes home: the walk goes on to whoever waits at the next cloud's
+ * edge, by what they are called - the POLICEMAN - or by their name, which
+ * BROCK and THE BOUTIQUE are known by.
+ */
+export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'>): string =>
+  says('OAK', `Now - ${keeper.called ? `the ${keeper.called.toUpperCase()}` : keeper.name.toUpperCase()} wants a word. This way!`);
 
 /** Oak, to the POLICEMAN, as they get there with his key. */
 export const OAK_SHOWS_THE_KEY = says('OAK', 'OFFICER! Look what turned up.');
@@ -183,7 +213,10 @@ const OPPOSITE: Readonly<Record<Direction, Direction>> = { up: 'down', down: 'up
  * else beside her, never from the cloud she looks out over; the line before
  * her runs out to whichever side is the shorter walk; and `tall` - a tile
  * something drawn taller than a tile would hide a person on - is stood on by
- * nobody.
+ * nobody. Where the ground before a keeper is a path one tile wide - Bill's
+ * quay, the promenade's - there is no room for a line across it: the partner
+ * stands behind the player along the path, and Oak as near them as leaves the
+ * way in clear - up to `OAK_STANDS_OFF` steps, where the path is a long one.
  */
 export function planEscort(
   player: GridPosition,
@@ -193,35 +226,65 @@ export function planEscort(
   blocked: (tile: GridPosition) => boolean,
   tall: (tile: GridPosition) => boolean = () => false,
 ): EscortPlan | null {
-  for (const side of [OPPOSITE[joyFacing], ...SIDES[joyFacing]]) {
+  const sides = [OPPOSITE[joyFacing], ...SIDES[joyFacing]];
+  // A line across her open side; else, on a path one tile wide, the partner along it and Oak near.
+  const across = (side: Direction): [GridPosition, GridPosition][] => {
     const front = plus(joy, DIRECTION_DELTAS[side]);
-    if (blocked(front) || tall(front)) {
-      continue;
-    }
-    const ways = SIDES[side].flatMap((along): EscortPlan[] => {
-      const beside = plus(front, DIRECTION_DELTAS[along]);
-      const aside = plus(beside, DIRECTION_DELTAS[along]);
-      if ([beside, aside].some((tile) => blocked(tile) || tall(tile))) {
-        return [];
+    return SIDES[side].map((along) => [plus(front, DIRECTION_DELTAS[along]), plus(front, DIRECTION_DELTAS[along], 2)]);
+  };
+  const alongThePath = (side: Direction): [GridPosition, GridPosition][] => {
+    const beside = plus(joy, DIRECTION_DELTAS[side], 2);
+    const near: [GridPosition, GridPosition][] = [];
+    for (let dy = -OAK_STANDS_OFF; dy <= OAK_STANDS_OFF; dy += 1) {
+      for (let dx = -OAK_STANDS_OFF; dx <= OAK_STANDS_OFF; dx += 1) {
+        const aside = { x: beside.x + dx, y: beside.y + dy };
+        const away = Math.abs(dx) + Math.abs(dy);
+        if (away >= 1 && away <= OAK_STANDS_OFF && !same(aside, plus(joy, DIRECTION_DELTAS[side])) && !same(aside, joy)) {
+          near.push([beside, aside]);
+        }
       }
-      const oak = straightestPath(oakFrom, 'down', aside, (tile) => blocked(tile) || same(tile, front) || same(tile, beside));
-      if (!oak) {
-        return [];
-      }
-      // Beside him rather than behind him where there is room, so neither walks into the other.
-      const off = (tile: GridPosition): boolean => blocked(tile) || same(tile, front) || same(tile, aside);
-      const walk =
-        straightestPath(player, 'down', beside, (tile) => off(tile) || oak.some((step) => same(step, tile))) ??
-        straightestPath(player, 'down', beside, off);
-      return walk ? [{ oak, player: [...walk.slice(1), front], front, beside, aside }] : [];
-    });
-    const shortest = ways.sort((a, b) => a.oak.length + a.player.length - (b.oak.length + b.player.length))[0];
-    if (shortest) {
-      return shortest;
     }
+    return near;
+  };
+  return standBefore(across) ?? standBefore(alongThePath);
+
+  /** The shortest way to the first open side on which one of these stands, for the partner and Oak, is clear. */
+  function standBefore(stands: (side: Direction) => [GridPosition, GridPosition][]): EscortPlan | null {
+    for (const side of sides) {
+      const front = plus(joy, DIRECTION_DELTAS[side]);
+      if (blocked(front) || tall(front)) {
+        continue;
+      }
+      const ways = stands(side).flatMap(([beside, aside]): EscortPlan[] => {
+        if ([beside, aside].some((tile) => blocked(tile) || tall(tile))) {
+          return [];
+        }
+        const oak = straightestPath(oakFrom, 'down', aside, (tile) => blocked(tile) || same(tile, front) || same(tile, beside));
+        if (!oak) {
+          return [];
+        }
+        // Beside him rather than behind him where there is room, so neither walks into the other.
+        const off = (tile: GridPosition): boolean => blocked(tile) || same(tile, front) || same(tile, aside);
+        const walk =
+          straightestPath(player, 'down', beside, (tile) => off(tile) || oak.some((step) => same(step, tile))) ??
+          straightestPath(player, 'down', beside, off);
+        return walk ? [{ oak, player: [...walk.slice(1), front], front, beside, aside }] : [];
+      });
+      // Oak as near them as he can stand first, then the shorter walk.
+      const cost = (way: EscortPlan): number => apart(way.aside, way.beside) * 1000 + way.oak.length + way.player.length;
+      const shortest = ways.sort((a, b) => cost(a) - cost(b))[0];
+      if (shortest) {
+        return shortest;
+      }
+    }
+    return null;
   }
-  return null;
 }
+
+/** How far off the partner Oak may stand, in steps, where the ground before a keeper is a path one tile wide. */
+const OAK_STANDS_OFF = 4;
+
+const apart = (a: GridPosition, b: GridPosition): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
 /**
  * The shortest walk between two tiles that goes straight on for as long as it
