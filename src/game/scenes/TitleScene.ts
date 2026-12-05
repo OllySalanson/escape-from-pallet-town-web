@@ -725,7 +725,9 @@ export class TitleScene extends Phaser.Scene {
     const keep = <T extends Phaser.GameObjects.GameObject>(object: T): T => this.trackMenu(object);
     this.cursor = null;
     if (this.menu.question && layout.question) {
-      this.edgedWords(layout.question.x, layout.question.y - 7, this.menu.question, TITLE_MAIN, DIALOG_FONT_SIZE, 11, keep);
+      // Set high in its band, so its edge stands three pixels clear of the
+      // first choice's plate rather than one (visual hunt, 5 Dec 2026).
+      this.edgedWords(layout.question.x, layout.question.y - 9, this.menu.question, TITLE_MAIN, DIALOG_FONT_SIZE, 11, keep);
     }
     for (const row of layout.rows) {
       const choice = this.menu.choices.find((candidate) => candidate.id === row.id)!;
