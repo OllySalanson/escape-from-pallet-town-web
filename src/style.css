@@ -3087,6 +3087,23 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   --ink-soft: var(--raised-ink-soft);
   color: var(--ink);
 }
+/* A choice from a list is a field with a drawn arrow at its end: the
+   browser's own arrow was a smooth system glyph among pixel plates (the map
+   maker's Try at, visual hunt, 5 Dec 2026). The arrow is a layer of the
+   field's own fill, so the frame, the light and the focus are all the field's. */
+.pixel-ui select.px-field,
+.pixel-ui:is(.wood-floor, .dex-floor) .px-body select.px-window.px-field {
+  appearance: none;
+  padding-right: calc(var(--u) * 12);
+  /* Five pixels, three and one, in the field's own ink, which is dark on a
+     paper field and cream on a dark one. */
+  --grain:
+    linear-gradient(currentColor, currentColor) right calc(var(--u) * 4) top calc(50% - var(--u)) / calc(var(--u) * 5) var(--u) no-repeat,
+    linear-gradient(currentColor, currentColor) right calc(var(--u) * 5) top 50% / calc(var(--u) * 3) var(--u) no-repeat,
+    linear-gradient(currentColor, currentColor) right calc(var(--u) * 6) top calc(50% + var(--u)) / var(--u) var(--u) no-repeat,
+    linear-gradient(var(--fill), var(--fill));
+  cursor: pointer;
+}
 /* The bar a screen's way on stands on is one plank: it is two lines of words
    tall, and a seam every sixteen pixels ran through the feet of its title. */
 .pixel-ui.wood-floor .px-body .px-window.confirm-bar {
