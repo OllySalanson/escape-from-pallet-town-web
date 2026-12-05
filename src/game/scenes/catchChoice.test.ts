@@ -118,7 +118,7 @@ describe('the compass when the catch is made', () => {
  * The real scene's `raidWay` on that row, out for a mission followed in free
  * play, its thing at `carried` in the pack or not.
  */
-function outForAMission(held = false) {
+function outForAMission(held = false, gymNear = false) {
   const manager = new RunManager();
   manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs: 300_000 });
   const pack = { revision: 0, books: 0, count: (itemId: string) => (itemId === 'library-book' ? pack.books : 0) };
@@ -143,7 +143,7 @@ function outForAMission(held = false) {
     missionRideHeld: () => undefined,
     nearestExitCue: () => ({ label: 'Westward Road', heading: 'WEST', position: EXIT }),
     contractTarget: () => undefined,
-    gymDoorNear: () => undefined,
+    gymDoorNear: () => (gymNear ? { cue: 'CERULEAN GYM: NORTH', tile: { x: 12, y: 0 } } : undefined),
     leaderHere: () => undefined,
     firstCatchFigure: () => undefined,
     lootForCurrentMap: () => [],
@@ -177,5 +177,28 @@ describe('the compass with a mission got', () => {
     expect(compass.raidWay().cue).toBe('OUT: WEST · OR ₽75: EAST');
     compass.currentTile = { x: 14, y: 0 };
     expect(compass.raidWay().cue).toBe('TAKE ₽75: EAST');
+  });
+});
+
+describe("a gym's door, with a mission's thing in the pack", () => {
+  it('draws the compass before the thing is got, as it always has', () => {
+    const { compass } = outForAMission(false, true);
+    expect(compass.raidWay().cue).toBe('CERULEAN GYM: NORTH');
+  });
+
+  it('is passed by once the thing is in the pack: the way out first, with the stake beside it', () => {
+    // The newcomer bug hunt of 5 Dec 2026: the Ship's Bell in the pack, the
+    // compass led into CERULEAN GYM to MISTY.
+    const { compass, carry } = outForAMission(false, true);
+    carry();
+    const way = compass.raidWay();
+    expect(way.cue).toBe('OUT: WEST · OR ₽75: EAST');
+    expect(way.mark).toEqual({ tile: EXIT, out: true });
+  });
+
+  it('is passed by on a held mission too, whose thing goes straight home', () => {
+    const { compass, carry } = outForAMission(true, true);
+    carry();
+    expect(compass.raidWay().cue).not.toBe('CERULEAN GYM: NORTH');
   });
 });

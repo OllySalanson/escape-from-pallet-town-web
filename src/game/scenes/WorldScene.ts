@@ -8396,11 +8396,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private choosingAfterTheThing(exit: GridPosition, stake: GridPosition): boolean {
     const session = this.runSession;
     const mission = session?.plan?.guidedMission;
-    if (!session || !mission || mission.held || this.bag.count(mission.itemId) === 0) {
+    if (!session || !mission || mission.held || !this.carryingTheMissionThing()) {
       return false;
     }
     session.missionThingTakenAt ??= { ...this.currentTile };
     return this.stillChoosing(session.missionThingTakenAt, exit, stake);
+  }
+
+  /** The raid is out for a guided mission, and its thing is in the pack: what is left is the way home. */
+  private carryingTheMissionThing(): boolean {
+    const mission = this.runSession?.plan?.guidedMission;
+    return mission !== undefined && this.bag.count(mission.itemId) > 0;
   }
 
   /** Whether, since `from`, the player has not walked towards the stake and away from the way out. */
@@ -9610,7 +9616,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     let after: WorldLoot | undefined;
     let toGym = false;
     let errand: CompassErrand = 'home';
-    const gymDoor = hunted || leaving ? undefined : this.gymDoorNear();
+    // Carrying a mission's thing, a gym's door is passed by: Ship's Bell in
+    // the pack, the compass turned at CERULEAN GYM's door, led in to MISTY,
+    // and back in again from every step out of the door (newcomer bug hunt,
+    // 5 Dec 2026). Walked in anyway, the leader is still pointed to inside.
+    const gymDoor = hunted || leaving || this.carryingTheMissionThing() ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
     const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.firstCatchFigure();
     // The mission's thing the raid is out for: a held one's hunted or not,
