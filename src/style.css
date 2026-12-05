@@ -9283,7 +9283,7 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
    locker stands beside the team, over the pack, and the chest has the width
    that leaves beside the pack: all eight across, fewer down, and down is what
    scrolls. */
-.pixel-ui.things-menu[data-room='tight'] .things-layout {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout {
   grid-template-areas:
     'team team locker'
     'stash pack pack'
@@ -9293,10 +9293,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 /* The team's row closes up there, so the pack under it is three squares deep
    inside its card: its third row stood ten pixels out of the card's foot,
    under the bar beside it (800x600, menusAudit.mjs --fit). */
-.pixel-ui.things-menu[data-room='tight'] .things-team-strip {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-team-strip {
   padding: var(--u) calc(var(--u) * 3);
 }
-.pixel-ui.things-menu[data-room='tight'] .things-pack-body {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-pack-body {
   padding-bottom: 0;
 }
 .pixel-ui .things-layout > .things-stash {
@@ -9757,29 +9757,29 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
    bar under it (800x600). There the heading says KEPT, as the chest's says
    SAFE and the pack's LOST ON A WIPE, and the button and the count stand beside
    the squares. */
-.pixel-ui.things-menu[data-room='tight'] .things-locker-body {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-locker-body {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
   column-gap: calc(var(--u) * 3);
   row-gap: calc(var(--u) * 2);
 }
-.pixel-ui.things-menu[data-room='tight'] .things-locker-body > .things-locker-grid {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-locker-body > .things-locker-grid {
   grid-column: 1;
   grid-row: 1 / span 2;
 }
 /* The count under the button, beside the squares rather than under them: the
    locker sets how tall the team's row is, and every square it took from it was
    one the chest and the pack under it lost (800x600). */
-.pixel-ui.things-menu[data-room='tight'] .things-kept {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-kept {
   grid-column: 2;
   grid-row: 2;
   align-self: end;
   width: auto;
 }
-.pixel-ui.things-menu[data-room='tight'] .things-kept > .things-count {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-kept > .things-count {
   margin: 0 auto;
 }
-.pixel-ui.things-menu[data-room='tight'] .px-button.things-find-open {
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .px-button.things-find-open {
   grid-column: 2;
   grid-row: 1;
   /* As narrow as its words allow, on two or three lines: the team beside the

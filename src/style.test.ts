@@ -847,12 +847,13 @@ describe('a small window', () => {
 
   it("gives the chest its eight squares across: the locker stands beside the team, over the pack", () => {
     // The chest does not scroll sideways, so what was past its third square could not be seen at all.
-    const areas = body(".pixel-ui.things-menu[data-room='tight'] .things-layout").replace(/\s+/g, ' ');
+    // A wider window takes the same arrangement wherever its chest would be cut (1920x1080: `chestIsSqueezed`).
+    const areas = body(".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout").replace(/\s+/g, ' ');
     expect(areas).toContain("grid-template-areas: 'team team locker' 'stash pack pack' 'hand hand hand';");
   });
 
   it("stands ROOM FOR A FIND beside the locker's squares in a small window", () => {
-    const tight = ".pixel-ui.things-menu[data-room='tight']";
+    const tight = ".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed])";
     expect(body(`${tight} .things-locker-body`)).toContain('grid-template-columns: auto minmax(0, 1fr);');
   });
 
