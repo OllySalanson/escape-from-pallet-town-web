@@ -248,15 +248,25 @@ try {
         return out; })()`
     : WATCHED;
 
+  /** How far from the player, in steps, a route asks the whole of `isBlocked` rather than the ground and the barred exits. */
+  const NEAR_EXACT = 24;
   /** The next key towards `goal` over the live collision, or a reason to stop. */
   const nextKey = (goal) => page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world');
     const c = w.collisionData, H = c.length, W = c[0].length, s = w.currentTile, id = (x, y) => y * W + x;
     const watched = ${SHUNNED};
+    // The route is worked out again every step, so only what is near has to be
+    // exact: \`isBlocked\` asks every figure, trainer and hunter on the map for
+    // each tile, which across the vale held the page for a minute a step and
+    // made a walk east take hours. Further off, the ground and the barred
+    // exits, which never walk, are enough.
+    const blocked = (x, y) => Math.abs(x - s.x) + Math.abs(y - s.y) <= ${NEAR_EXACT}
+      ? w.isBlocked({ x, y })
+      : c[y][x] || w.barredExitAt({ x, y }) !== undefined;
     if (s.x === ${goal.x} && s.y === ${goal.y}) return { arrived: true };
     const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]];
-    while (queue.length) { const [x, y] = queue.shift(); if (x === ${goal.x} && y === ${goal.y}) break;
+    for (let head = 0; head < queue.length; head += 1) { const [x, y] = queue[head]; if (x === ${goal.x} && y === ${goal.y}) break;
       for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny)) || watched.has(id(nx, ny)) || w.isBlocked({ x: nx, y: ny })) continue;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny)) || watched.has(id(nx, ny)) || blocked(nx, ny)) continue;
         prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
     let cur = [${goal.x}, ${goal.y}], key = null; if (!prev.has(id(cur[0], cur[1]))) return { unreachable: true };
     for (;;) { const p = prev.get(id(cur[0], cur[1])); if (!p) break; key = p[2]; cur = [p[0], p[1]]; } return { key }; })()`);
@@ -926,7 +936,7 @@ try {
     const mark = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world');
       const c = w.collisionData, H = c.length, W = c[0].length, s = w.currentTile, id = (x, y) => y * W + x;
       const steps = new Map([[id(s.x, s.y), 0]]); const queue = [[s.x, s.y]];
-      while (queue.length) { const [x, y] = queue.shift();
+      for (let head = 0; head < queue.length; head += 1) { const [x, y] = queue[head];
         for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = x + dx, ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H || steps.has(id(nx, ny)) || w.isBlocked({ x: nx, y: ny })) continue;
           steps.set(id(nx, ny), steps.get(id(x, y)) + 1); queue.push([nx, ny]); } }
@@ -947,7 +957,7 @@ try {
       const offing = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world');
         const c = w.collisionData, H = c.length, W = c[0].length, id = (x, y) => y * W + x, t = ${JSON.stringify(mark.at)}, s = w.currentTile;
         const steps = new Map([[id(s.x, s.y), 0]]); const queue = [[s.x, s.y]]; let best = null;
-        while (queue.length) { const [x, y] = queue.shift(); const d = steps.get(id(x, y));
+        for (let head = 0; head < queue.length; head += 1) { const [x, y] = queue[head]; const d = steps.get(id(x, y));
           if (Math.abs(x - t.x) + Math.abs(y - t.y) === 3 && (best === null || d < best.d)) best = { x, y, d };
           for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = x + dx, ny = y + dy;
             if (nx < 0 || ny < 0 || nx >= W || ny >= H || steps.has(id(nx, ny)) || w.isBlocked({ x: nx, y: ny })) continue;
@@ -1133,7 +1143,7 @@ try {
       const c = w.collisionData, H = c.length, W = c[0].length, s = w.currentTile, id = (x, y) => y * W + x;
       const watched = ${WATCHED};
       const steps = new Map([[id(s.x, s.y), 0]]); const queue = [[s.x, s.y]];
-      while (queue.length) { const [x, y] = queue.shift();
+      for (let head = 0; head < queue.length; head += 1) { const [x, y] = queue[head];
         for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = x + dx, ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H || steps.has(id(nx, ny)) || watched.has(id(nx, ny)) || w.isBlocked({ x: nx, y: ny })) continue;
           steps.set(id(nx, ny), steps.get(id(x, y)) + 1); queue.push([nx, ny]); } }
