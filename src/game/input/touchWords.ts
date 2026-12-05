@@ -30,13 +30,15 @@ const LINES: Readonly<Record<string, string>> = {
  * sentence names in an aside: "in YOUR THINGS (B at base)", "from
  * YOUR THINGS (B) anywhere at base", "Open your PACK (B)". To a thumb the
  * aside is a letter there is no key for, and the tray's button is the screen's
- * own name, so it goes. A line that names a key says the button's word and
+ * own name, so it goes. LOOK is the same, though it opens nothing: the
+ * harbour board's "Hold L" was a key a phone has none of, while the tray's
+ * LOOK holds it (the phone hunt, 5 Dec 2026). A line that names a key says the button's word and
  * puts the letter in an aside like these, never "Press B" in prose, which a
  * phone has no B for: the BACK button was what a thumb pressed instead
  * (non-gamer playtest, 3 Dec 2026; `touchWords.test.ts` holds every line to it).
  */
 const SCREEN_LETTERS = [
-  ...new Set([RAID_KEY_LETTERS.bag, RAID_KEY_LETTERS.party, RAID_KEY_LETTERS.objectives, RAID_KEY_LETTERS.map, POKEDEX_KEY, HOME_KEY_LETTERS.decorate]),
+  ...new Set([RAID_KEY_LETTERS.look, RAID_KEY_LETTERS.bag, RAID_KEY_LETTERS.party, RAID_KEY_LETTERS.objectives, RAID_KEY_LETTERS.map, POKEDEX_KEY, HOME_KEY_LETTERS.decorate]),
 ].join('');
 const SCREEN_KEY_ASIDES: readonly RegExp[] = [
   new RegExp(` \\([${SCREEN_LETTERS}](?: (?:anywhere )?at base)?\\)`, 'g'),
