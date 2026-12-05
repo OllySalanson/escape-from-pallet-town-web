@@ -665,7 +665,18 @@ export interface RunPlan {
    * at anchor until it is in the pack or the clock is down to a minute
    * (`WorldScene.missionRideHeld`). Absent on every other raid.
    */
-  readonly guidedMission?: { readonly errandId: string; readonly itemId: ItemId };
+  readonly guidedMission?: {
+    readonly errandId: string;
+    readonly itemId: ItemId;
+    /** The landmark whose search holds it, when it is kept rather than laid (`Errand.keptIn`), by its id. */
+    readonly cache?: string;
+  };
+  /**
+   * What landmarks' searches hold this raid on top of what they pay, by the
+   * landmark's id: an errand's thing kept in one (`Errand.keptIn`), and its
+   * keepsakes. Absent when no errand in hand is kept anywhere.
+   */
+  readonly cacheFinds?: Readonly<Record<string, readonly { readonly itemId: ItemId; readonly quantity: number }[]>>;
   /**
    * How much shorter than `RAID_DURATION_MS` this raid deployed
    * (`clockShortfallMs`): every authored time comes that much sooner. The
@@ -1042,7 +1053,23 @@ export function generateRunPlan(
     reserve(reservedTiles, insertion.mapId, laidShimmer.position);
   }
   const guidedLoot = outfitting.guidedMission === undefined ? undefined : `errand-${outfitting.guidedMission}`;
-  const guided = layErrands(loot, errands, content.maps, reservedTiles, createSeededRng((seed ^ ERRAND_STREAM) >>> 0), isReachable, guidedLoot);
+  const kept = keepErrands(errands, content.maps, isReachable, createSeededRng((seed ^ KEEPSAKE_STREAM) >>> 0));
+  const laidGuided = layErrands(
+    loot,
+    errands.filter((errand) => errand.keptIn === undefined),
+    content.maps,
+    reservedTiles,
+    createSeededRng((seed ^ ERRAND_STREAM) >>> 0),
+    isReachable,
+    guidedLoot,
+  );
+  const keptGuided = kept.find((each) => each.errand.id === guidedLoot);
+  const guided = laidGuided
+    ? { itemId: laidGuided.itemId }
+    : keptGuided
+      ? { itemId: keptGuided.errand.itemId, cache: keptGuided.poiId }
+      : undefined;
+  const cacheFinds = Object.fromEntries(kept.map((each) => [each.poiId, each.pieces]));
 
   // One raid in three a legend's shadow crosses the sky (`world/omens.ts`):
   // rolled on a stream of its own, so it moves no other roll.
@@ -1079,7 +1106,8 @@ export function generateRunPlan(
     extractionPoints,
     ...(shortfallMs > 0 ? { clockShortfallMs: shortfallMs } : {}),
     ...(outfitting.firstRaid ? { stagedChase: true } : {}),
-    ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!, itemId: guided.itemId } } : {}),
+    ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!, ...guided } } : {}),
+    ...(kept.length > 0 ? { cacheFinds } : {}),
     ...(clouded.length > 0 ? { clouded } : {}),
     hunter: applyHunterThreat(
       {
@@ -1201,6 +1229,8 @@ const ROOM_LOOT_STREAM = 0xc2b2ae35;
 
 const DISTRICT_ENCOUNTER_STREAM = 0x9e3779b9;
 const ERRAND_STREAM = 0x85ebca6b;
+/** The keepsakes beside an errand kept in a landmark (`keepErrands`). */
+const KEEPSAKE_STREAM = 0x7feb352d;
 const STAKE_STREAM = 0x27d4eb2f;
 /** The secrets' own stream (`world/secrets.ts`): only what a spent nook holds is rolled on it. */
 const SECRET_STREAM = 0x165667b1;
@@ -1608,6 +1638,41 @@ function layErrands(
   }
   return guided;
 }
+
+/**
+ * The errands kept in a landmark rather than laid (`Errand.keptIn`): each goes
+ * into the search of the landmark of that name on its map, if this raid can
+ * walk to it, beside one of its keepsakes - and one raid in two a second, a
+ * different one. Rolled on a stream of their own, so keeping one moves no
+ * other roll. A landmark nobody can reach this raid keeps nothing, as an
+ * errand whose place is behind a shut door is not laid.
+ */
+function keepErrands(
+  errands: readonly WorldLoot[],
+  maps: Readonly<Record<WorldMapId, WorldMapDefinition>>,
+  isReachable: Reachability,
+  rng: ReturnType<typeof createSeededRng>,
+): { readonly errand: WorldLoot; readonly poiId: string; readonly pieces: readonly { readonly itemId: ItemId; readonly quantity: number }[] }[] {
+  return errands.flatMap((errand) => {
+    const keptIn = errand.keptIn;
+    if (!keptIn) {
+      return [];
+    }
+    const label = keptIn.landmark.toUpperCase();
+    const poi = Object.values(maps)
+      .flatMap((map) => map.pois.map((each) => ({ map, poi: each })))
+      .find(({ map, poi: each }) => each.label === label && isReachable.reaches(map.id, each.position))?.poi;
+    // Rolled whether or not it is kept, so a seed spends the same either way.
+    const keepsakes = rng.shuffle(keptIn.keepsakes).slice(0, rng.chance(SECOND_KEEPSAKE_CHANCE) ? 2 : 1);
+    if (!poi) {
+      return [];
+    }
+    return [{ errand, poiId: poi.id, pieces: [{ itemId: errand.itemId, quantity: 1 }, ...keepsakes.map((itemId) => ({ itemId, quantity: 1 }))] }];
+  });
+}
+
+/** How often an errand kept in a landmark has a second keepsake beside it: one raid in two. */
+export const SECOND_KEEPSAKE_CHANCE = 0.5;
 
 /**
  * How far from the landing, in walking steps, a guided mission's thing is laid

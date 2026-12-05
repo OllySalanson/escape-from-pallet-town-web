@@ -147,12 +147,14 @@ export function withMissionPiecesEarned<T extends Pick<RaidProgress, 'cloudEarne
 
 /**
  * How many of the ladder's first missions are guided (the guided-missions
- * plan, 4 Dec 2026, mission 1): the raid is out for the thing and nothing
- * else. Its thing is laid a short walk from the landing (`GUIDED_SEAT_STEPS`),
- * the compass goes to it once the first catch is made, and the ride home waits
- * until it is in the pack or the clock is down to a minute.
+ * plan, 4 Dec 2026, missions 1 and 2): the raid is out for the thing and
+ * nothing else. The compass goes to it - once the first catch is made, on a
+ * new save's first raid - and the ride home waits until it is in the pack or
+ * the clock is down to a minute. JOY'S MEDICINE BAG is laid a short walk from
+ * the landing (`GUIDED_SEAT_STEPS`); THE BOLTHOLE KEY is kept in MEOWTH'S
+ * HOARD in THE CROSSING (`Errand.keptIn`), guarded by the MEOWTH.
  */
-export const GUIDED_MISSIONS = 1;
+export const GUIDED_MISSIONS = 2;
 
 /**
  * The guided mission a raid deploying now is out for: the next piece's, while

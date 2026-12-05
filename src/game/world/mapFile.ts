@@ -1416,6 +1416,18 @@ export const MAP_FILE_LANDMARKS = {
       { itemId: 'cable-coil', quantity: 1 },
     ],
   },
+  // A Pokémon's pile of whatever it took a fancy to: a ball rolled off a
+  // belt and a berry off a bush. THE CROSSING's MEOWTH keeps one in the
+  // withies, and the BOLTHOLE KEY is in it while the key is wanted at home
+  // (`hub/errands.ts`, `Errand.keptIn`).
+  hoard: {
+    label: 'Hoard',
+    says: 'Whatever a Pokémon took a fancy to, piled up where it sleeps.',
+    reward: [
+      { itemId: 'poke-ball', quantity: 1 },
+      { itemId: 'oran-berry', quantity: 1 },
+    ],
+  },
   strongroom: {
     label: 'Strongroom',
     says: 'Whatever was worth locking away, locked away.',

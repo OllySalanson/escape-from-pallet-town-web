@@ -496,7 +496,7 @@ import {
 import { hasHunterIntel } from '../hub/workshop';
 import { anyoneFitToRaid } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
-import { errandForItem, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
+import { ERRANDS, errandForItem, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
 import {
   getVisibleLoot,
@@ -7258,8 +7258,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                 ? {
                     item: session.plan.guidedMission.itemId,
                     tile: (() => {
-                      const at = Object.values(session.plan.loot).flat().find((piece) => piece.id === `errand-${session.plan?.guidedMission?.errandId}`);
-                      return at ? tileOf(at.position) : null;
+                      const at = this.guidedMissionWhere();
+                      return at ? tileOf(at) : null;
                     })(),
                     rideCalled: session.missionRideCalled === true,
                   }
@@ -8499,7 +8499,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (settled.pidgey) {
       // Hurt from the fight, with a hunter coming: the pack's Potion is said first.
-      const guided = this.guidedMissionLoot();
+      const guided = this.guidedMissionThing();
       this.interrupt(
         guided
           ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), this.fieldHealLine())]
@@ -9545,7 +9545,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.wayCacheKey = key;
     this.wayBag = this.bag;
-    const job = this.contractTarget(contractSteps);
+    // A raid out for a guided mission is for its thing and then home, whatever
+    // job it carries: Oak has just said which way the ride is, and a compass
+    // turning to the job instead sent the player the other way (key raid, 5 Dec 2026).
+    const job = this.runSession.plan?.guidedMission ? undefined : this.contractTarget(contractSteps);
     let cue: string | undefined;
     let tile: GridPosition | undefined;
     let out = false;
@@ -9557,7 +9560,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.firstCatchFigure();
     // The guided mission's thing, while the ride waits for it: hunted or not,
     // since no way out is open to run for until it is got.
-    const guided = leaving || catchFigure ? undefined : this.guidedMissionLoot();
+    const guided = leaving || catchFigure ? undefined : this.guidedMissionThing();
     if (leaving) {
       cue = exit ? `OUT NOW VIA ${exit.label.toUpperCase()}: ${exit.heading}` : undefined;
       tile = exit?.position;
@@ -9958,7 +9961,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A new save's first raid carries no job and is the one raid staged with a
     // chase (`RunPlan.stagedChase`): it is told what a raid is instead.
     const firstRaid = session?.plan?.stagedChase === true;
-    if (!session || (!contract && !firstRaid) || session.firstDeploymentBriefingShown) {
+    // A guided mission's raid lands on Oak's word about it (`Errand.landing`):
+    // mission 2's, that the road into THE CROSSING is open and where the MEOWTH keeps its hoard.
+    const mission = session?.plan?.guidedMission;
+    const landing = firstRaid || !mission ? undefined : ERRANDS.find((errand) => errand.id === mission.errandId)?.landing;
+    if (!session || (!contract && !firstRaid && !landing) || session.firstDeploymentBriefingShown) {
       return;
     }
     session.firstDeploymentBriefingShown = true;
@@ -9970,6 +9977,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // only brought up to date when it is first drawn.
     const camera = this.cameras.main;
     this.seatDialog([this.currentTile], { left: camera.scrollX, top: camera.scrollY });
+    if (landing) {
+      this.dialogBox.showMessages([...landing]);
+      return;
+    }
     if (!contract) {
       this.dialogBox.showMessages([...(this.firstCatchFigure() ? FIRST_CATCH_LANDING_LINES : FIRST_RAID_BRIEFING)]);
       return;
@@ -11545,16 +11556,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Somebody at base is waiting on this one (`hub/errands.ts`). That it was
     // picked up is written now, as a beaten boss is, so the giver knows to ask
     // after it whichever way the raid ends.
-    const errand = openErrandForItem(item.id, new SaveManager().load()?.raidProgress?.errands);
-    if (errand) {
-      new SaveManager().recordErrandFound(item.id);
-      this.goOnAir();
-      // The guided mission's thing calls the ride home in (`missionRideHeld`).
-      const called = this.missionRideHeld() === item.id ? this.callTheMissionRide(true) : null;
-      if (called) {
-        return `Found ${item.displayName}! ${called}${this.reseatNote()}`;
-      }
-      return `Found ${item.displayName}! Walk out with it and ${errand.name} gets it back.${this.reseatNote()}`;
+    const errandFound = this.errandThingFound(item.id);
+    if (errandFound) {
+      return `${errandFound}${this.reseatNote()}`;
     }
     // A secret's find is said as the clue promised it, and is only the
     // player's once it is carried home (`world/secrets.ts`).
@@ -11655,11 +11659,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * a search in progress.
    */
   private cacheReward(poi: WorldPoi): WorldPoi['reward'] {
-    return rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id)) as WorldPoi['reward'];
+    // What an errand left in it this raid comes to light first (`RunPlan.cacheFinds`): it is what the walk here was for.
+    const finds = this.runSession?.plan?.cacheFinds?.[poi.id] ?? [];
+    return [...finds, ...rewardThisRaid(poi.reward, this.hoardIn(poi.id), this.hoardBanked(poi.id))] as WorldPoi['reward'];
   }
 
-  /** The name of the stone a landmark's guard still sits on this save, for its caption. */
+  /**
+   * The name of what a landmark's guard still sits on, for its caption: the
+   * guided mission's thing while it is kept there and still in it (MEOWTH Lv 5
+   * HAS THE BOLTHOLE KEY), or else the stone it sits on this save.
+   */
   private unbankedHoardName(poiId: string): string | undefined {
+    const mission = this.runSession?.plan?.guidedMission;
+    const thing = this.guidedMissionThing();
+    if (mission?.cache === poiId && thing) {
+      return missionThingSaid(thing.itemId);
+    }
     const hoard = this.hoardIn(poiId);
     return hoard && !this.hoardBanked(poiId) ? getItemById(hoard)?.displayName : undefined;
   }
@@ -11752,6 +11767,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const roomMade: string[] = [];
+    let errandFound: string | null = null;
     for (const index of indices) {
       const state = this.searchStateOf(search.poi);
       const taken = takePiece(state, search.pieces, index);
@@ -11778,6 +11794,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // Said in the panel rather than a line: the search is still open.
       search.said = madeRoom > 0 ? searchMadeRoom(formatMoney(madeRoom)) : this.packReseated ? SEARCH_RESEATED : null;
       this.packReseated = false;
+      // An errand's thing kept here (`RunPlan.cacheFinds`) is the walk's whole
+      // point, and a guided mission's calls the ride: it is said in the box,
+      // so the search stops on it. Stood on still, the cache opens again on
+      // what is left once the box is read (`openSearchUnderfoot`).
+      errandFound = this.errandThingFound(itemId);
+      if (errandFound) {
+        break;
+      }
+    }
+    if (errandFound) {
+      if (cacheEmptied(this.searchStateOf(search.poi), search.pieces)) {
+        this.removePoi(search.poi.id);
+      } else {
+        this.refreshPoiCaption(search.poi);
+      }
+      this.closeSearch();
+      this.interrupt([...roomMade, errandFound]);
+      return;
     }
     const after = this.searchStateOf(search.poi);
     if (cacheEmptied(after, search.pieces)) {
@@ -12297,11 +12331,56 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return mission && !session.missionRideCalled && !isPlaytestRun() ? mission.itemId : undefined;
   }
 
-  /** The guided mission's thing on this map, while the ride waits for it and it is still on the ground. */
-  private guidedMissionLoot(): WorldLoot | undefined {
+  /**
+   * The guided mission's thing on this map, while the ride waits for it and it
+   * is still to be had: lying on the ground, or still in the search of the
+   * landmark it is kept in (`RunPlan.guidedMission.cache`), at whose tile it is.
+   */
+  private guidedMissionThing(): { readonly itemId: ItemId; readonly position: GridPosition } | undefined {
     const held = this.missionRideHeld();
-    const id = this.runSession?.plan?.guidedMission && `errand-${this.runSession.plan.guidedMission.errandId}`;
-    return held === undefined ? undefined : this.lootForCurrentMap().find((loot) => loot.id === id && !this.collectedLootIds.has(loot.id));
+    const mission = this.runSession?.plan?.guidedMission;
+    if (held === undefined || !mission) {
+      return undefined;
+    }
+    if (mission.cache !== undefined) {
+      const poi = this.currentMap.pois.find((candidate) => candidate.id === mission.cache);
+      return poi && !hoardTaken(searchPieces(this.cacheReward(poi)), this.searchStateOf(poi).taken, mission.itemId)
+        ? { itemId: mission.itemId, position: poi.position }
+        : undefined;
+    }
+    const id = `errand-${mission.errandId}`;
+    return this.lootForCurrentMap().find((loot) => loot.id === id && !this.collectedLootIds.has(loot.id));
+  }
+
+  /** Where the guided mission's thing was put this raid, taken or not: for the test handle. */
+  private guidedMissionWhere(): GridPosition | undefined {
+    const plan = this.runSession?.plan;
+    const mission = plan?.guidedMission;
+    if (!plan || !mission) {
+      return undefined;
+    }
+    if (mission.cache !== undefined) {
+      return this.currentMap.pois.find((poi) => poi.id === mission.cache)?.position;
+    }
+    return Object.values(plan.loot).flat().find((piece) => piece.id === `errand-${mission.errandId}`)?.position;
+  }
+
+  /**
+   * Somebody at base is waiting on this (`hub/errands.ts`): that it was found
+   * is written now, as a beaten boss is, so the giver knows to ask after it
+   * whichever way the raid ends, and a guided mission's thing calls the ride
+   * home in (`missionRideHeld`). What is said of it, or null for anything else.
+   */
+  private errandThingFound(itemId: ItemId): string | null {
+    const errand = openErrandForItem(itemId, new SaveManager().load()?.raidProgress?.errands);
+    if (!errand) {
+      return null;
+    }
+    const name = ITEMS[itemId].displayName;
+    new SaveManager().recordErrandFound(itemId);
+    this.goOnAir();
+    const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
+    return called ? `Found ${name}! ${called}` : `Found ${name}! Walk out with it and ${errand.name} gets it back.`;
   }
 
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */
@@ -14077,7 +14156,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     // Every way out open on this map: the one nearest now is not always the one they run for.
     // While the rides wait for a guided mission's thing, the thing is what they run for.
-    const guided = this.guidedMissionLoot();
+    const guided = this.guidedMissionThing();
     const ways = guided
       ? [guided.position]
       : this.extractionPointsForCurrentMap()

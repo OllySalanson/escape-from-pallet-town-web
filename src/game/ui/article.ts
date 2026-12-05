@@ -10,6 +10,8 @@ export function aOrAn(word: string): 'a' | 'an' {
 }
 
 const COUNTED = /^(?:two|three|four|five|six|seven|eight|nine|ten)\b/i;
+/** A name that already says whose it is: "the BOLTHOLE KEY", "Joy's MEDICINE BAG". */
+const DETERMINED = /^(?:the\s|\S+'s\s)/i;
 /** Ground that is never one of: "some surf water", never "a surf water". */
 const UNCOUNTED = new Set(['water', 'grass', 'sand', 'ground']);
 
@@ -30,10 +32,10 @@ export function isPluralName(name: string): boolean {
 /**
  * The name with its article: "a ", "an ", "some " for a plural or uncounted
  * name ("some Leftovers", "some surf water"), and nothing before a name that
- * already counts itself ("two crates").
+ * already counts itself ("two crates") or says whose it is ("the BOLTHOLE KEY").
  */
 export function withArticle(name: string): string {
-  if (COUNTED.test(name.trim())) {
+  if (COUNTED.test(name.trim()) || DETERMINED.test(name.trim())) {
     return name;
   }
   if (isPluralName(name) || UNCOUNTED.has(headWord(name).toLowerCase())) {
