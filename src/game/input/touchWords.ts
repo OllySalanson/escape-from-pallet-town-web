@@ -76,6 +76,9 @@ const KEY_WORDS: readonly (readonly [RegExp, string])[] = [
   [/\[ARROWS(?:\/WASD)?\]/g, '[D-PAD]'],
   [/\bARROWS(?:\/WASD)?(?=[\s:·,.]|$)/g, 'D-PAD'],
   [/\bArrows(?=\s)/g, 'D-PAD'],
+  // "ENTER OK" is OK: the name screen's keys line said "OK OK" (the phone
+  // hunt, 6 Dec 2026), as "ESC back" is BACK below.
+  [/\b(?:SPACE|ENTER) ok\b/gi, 'OK'],
   [/\b(?:SPACE|ENTER)\b/g, 'OK'],
   // "ESC back" is BACK, and so is "O or ESC back": the button says the word.
   [/\b(?:[A-Z] or )?ESC(?: or [A-Z])? back\b/g, 'BACK'],
