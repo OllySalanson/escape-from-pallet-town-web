@@ -2515,6 +2515,11 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   --ink: #221d1e;
   --ink-2: #3b3436;
   --ink-soft: #625a5d;
+  /* What a refused button is lettered in (below, on the wood and the glass):
+     on a plate it is the plate's soft ink. Left to the floor's, THE CHEST's
+     ENTER PUT IN THE PACK, refused with the pack full, was cream on the
+     plate's pale grey and could not be read (newcomer bug hunt, 6 Dec 2026). */
+  --floor-ink-soft: var(--ink-soft);
   --line: #221d1e;
   --paper: #ffffff;
   /* The row under the cursor: gold's own wash. */
