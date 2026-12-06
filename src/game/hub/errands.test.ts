@@ -18,6 +18,8 @@ import {
   errandBeat,
   errandDistrict,
   errandLines,
+  LOST_THING_WAITS_LINE,
+  saidWhereItIs,
   errandToSay,
   FAVOUR_ANSWERS,
   forgetDeclinedErrands,
@@ -390,6 +392,38 @@ describe('errands', () => {
     errands = withErrandCompleted(errands, brock.id);
     expect(errandBeat('workshop', { ...OPENED, errands }, inVault)).toBeUndefined();
     expect(errandBeat('workshop', { ...OPENED, errands }, nothing)).toBeUndefined();
+  });
+
+  // Missions first-hour playtest, 6 Dec 2026: the POLICEMAN said the MEOWTH
+  // had the key back in its hoard while the next raid landed to Oak's "YOUR
+  // THINGS are where you fell, BOLTHOLE KEY and all".
+  it('says a lost thing waits where the player fell while the bag there holds it', () => {
+    const policeman = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
+    const errands = withErrandFound(withErrandAsked(undefined, policeman.id), policeman.id);
+    const haul = (itemId: ItemId, mapId = policeman.mapId) => ({ mapId, position: { x: 1, y: 1 }, items: [{ itemId, quantity: 1 }], pokemon: [] });
+    const waiting = errandBeat(policeman.giver, { ...OPENED, errands, lostHaul: haul(policeman.itemId) }, nothing);
+    expect(waiting).toEqual({ kind: 'lost', errand: policeman, waits: true });
+    expect(errandLines(waiting!)).toEqual([policeman.lost[0], LOST_THING_WAITS_LINE]);
+    // A bag that holds something else, or lies on another map, is not where the key is.
+    for (const other of [haul('potion'), haul(policeman.itemId, 'pallet-town')]) {
+      const beat = errandBeat(policeman.giver, { ...OPENED, errands, lostHaul: other }, nothing);
+      expect(beat).toEqual({ kind: 'lost', errand: policeman });
+      expect(errandLines(beat!)).toBe(policeman.lost);
+    }
+    // No giver says where the thing is in the line that is kept: the last line is the one that changes.
+    for (const errand of ERRANDS) {
+      expect(errand.lost.length, errand.id).toBeGreaterThanOrEqual(2);
+    }
+    // The SAFARI WARDEN has lost his teeth, and says it his own way.
+    const warden = ERRANDS.find((errand) => errand.lostWaits !== undefined)!;
+    expect(errandLines({ kind: 'lost', errand: warden, waits: true }).at(-1)).toBe(warden.lostWaits);
+    // Said again at the shore while it is in hand, the POLICEMAN's ask ends where the key is.
+    expect(saidWhereItIs(policeman.asks, policeman, { lostHaul: haul(policeman.itemId) })).toEqual([policeman.asks[0], LOST_THING_WAITS_LINE]);
+    expect(saidWhereItIs(policeman.asks, policeman, {})).toBe(policeman.asks);
+    // Each fits a box, as every other line a giver says does.
+    for (const line of [LOST_THING_WAITS_LINE, warden.lostWaits!]) {
+      expect(line.length, line).toBeLessThanOrEqual(68);
+    }
   });
 
   it('lays only the things still out there: asked, not done, and not already home', () => {
