@@ -151,3 +151,18 @@ describe("the stopwatch's second line", () => {
     expect(line).toMatch(/^FINISH: (NORTH|SOUTH|EAST|WEST|NORTH-EAST|NORTH-WEST|SOUTH-EAST|SOUTH-WEST)$/);
   });
 });
+
+describe("THE FIELD-MOVE COURSE's fences", () => {
+  // A fence tile with no fence beside it is drawn as the tileset's lone piece,
+  // a corner, and under the ROCK SMASH crossing it stood as a post with an arm
+  // poking out of the pines. A course closes a pocket with shrubs instead.
+  it.each(COURSES.map((course) => [course.id, course] as const))('%s has no fence standing alone', (_id, course) => {
+    const isFence = (x: number, y: number) => course.rows[y]?.[x] === 'F';
+    const alone = course.rows.flatMap((row, y) =>
+      [...row].flatMap((char, x) =>
+        char === 'F' && !isFence(x - 1, y) && !isFence(x + 1, y) && !isFence(x, y - 1) && !isFence(x, y + 1) ? [`${x},${y}`] : [],
+      ),
+    );
+    expect(alone).toEqual([]);
+  });
+});
