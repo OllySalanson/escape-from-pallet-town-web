@@ -11,6 +11,7 @@ import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards'
 import { EMPTY_CHEST } from '../ui/teamView';
 import { MOUSE_NOTE } from '../maker/makerView';
 import { CONSOLE_GAMES } from '../console/consoleGames';
+import { nameScreenHints } from '../names/nameScreen';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
@@ -68,6 +69,15 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     expect(CONSOLE_GAMES.map((game) => touchWording(game.help))).toEqual([
       'D-PAD moves, UP turns, OK drops, HOLD holds. BACK on its title screen comes back to the house.',
     ]);
+  });
+
+  // The phone hunt, 6 Dec 2026: the name screen's keys line said "OK OK".
+  it('says OK once where the key\'s job is OK', () => {
+    expect(touchWording(nameScreenHints('home'))).toBe('TYPE your name · OK · BACK later');
+    expect(touchHelpLine('D-PAD move · ENTER ok · ESC back')).toBe('D-PAD move · OK · BACK');
+    expect(touchWording('SPACE ok')).toBe('OK');
+    // A key doing something else keeps its word.
+    expect(touchWording('ENTER play')).toBe('OK play');
   });
 
   it('leaves words that are not keys alone', () => {
