@@ -3023,14 +3023,19 @@ export class BaseScene extends Phaser.Scene {
     if (this.favoursScreen && this.panelLean.covering === 0) {
       return { right: 0, bottom: 0 };
     }
-    const panel = document.querySelector('#screens .arena-panel, #screens .favour-menu')?.getBoundingClientRect();
+    const element = document.querySelector<HTMLElement>('#screens .arena-panel, #screens .favour-menu');
+    const panel = element?.getBoundingClientRect();
     const canvas = this.game.canvas.getBoundingClientRect();
-    if (!panel || canvas.width === 0) {
+    if (!element || !panel || canvas.width === 0) {
       return { right: 0, bottom: 0 };
     }
     const scale = canvas.width / this.scale.width;
-    // The rim's card stands down the right of a wide window, as the other panels do, and along the foot of a tall one.
-    return panel.left > canvas.left + 1
+    // The rim's card stands down the right of a wide window, as the other panels do, and along the foot of a tall one
+    // (`HubScene.dockPanel` says which). Told by where its left edge stood, a phone's card along the foot - the menu
+    // layer stands in from the game's edge round the touch pad - read as covering the whole game, and the pit was
+    // never seen whole (the visual hunt, 6 Dec 2026).
+    const alongTheFoot = element.classList.contains('is-rim') && !element.hasAttribute('data-rim-side');
+    return !alongTheFoot && panel.left > canvas.left + 1
       ? { right: Math.max(0, (canvas.right - panel.left) / scale), bottom: 0 }
       : { right: 0, bottom: Math.max(0, (canvas.bottom - panel.top) / scale) };
   }
