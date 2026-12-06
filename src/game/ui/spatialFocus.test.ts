@@ -5,7 +5,7 @@ import {
   leavingPaneIndex,
   nextFocusIndex,
   type DetailRef,
-  type FocusRect, askedDealIndex } from './spatialFocus';
+  type FocusRect, askedDealIndex, returningCursorIndex } from './spatialFocus';
 
 const rect = (left: number, top: number, width: number, height: number): FocusRect => ({
   left,
@@ -171,5 +171,19 @@ describe('a deal being asked again', () => {
     expect(askedDealIndex('ArrowLeft', 1, 2)).toBe(0);
     expect(askedDealIndex('ArrowUp', 1, 2)).toBe(1);
     expect(askedDealIndex('ArrowDown', 0, 2)).toBe(0);
+  });
+});
+
+describe('an arrow with no cursor on the screen', () => {
+  const keys = ['close', 'row=sound', 'row=tooltips', null];
+
+  it('brings the cursor back to the control it was last on, not to the close button', () => {
+    expect(returningCursorIndex(keys, -1, 'row=tooltips')).toBe(2);
+  });
+
+  it('leaves the arrow alone while the cursor is on a control, before it has been on one, or once its control is gone', () => {
+    expect(returningCursorIndex(keys, 1, 'row=tooltips')).toBeUndefined();
+    expect(returningCursorIndex(keys, -1, null)).toBeUndefined();
+    expect(returningCursorIndex(keys, -1, 'row=gone')).toBeUndefined();
   });
 });

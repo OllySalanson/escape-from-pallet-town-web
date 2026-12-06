@@ -13,6 +13,7 @@ import {
   focusDirectionForKey,
   leavingPaneIndex,
   nextFocusIndex,
+  returningCursorIndex,
   type DetailRef,
 } from './spatialFocus';
 
@@ -412,6 +413,14 @@ export class MenuOverlay {
     }
     const controls = this.cursorControls();
     const current = controls.indexOf(document.activeElement as HTMLElement);
+    // A click on nothing leaves no control focused; the arrow brings the
+    // cursor back to where it was (`returningCursorIndex`).
+    const returning = returningCursorIndex(controls.map(focusKeyOf), current, this.lastFocusKey);
+    if (returning !== undefined) {
+      controls[returning].focus();
+      this.scrollPastTopCut(controls[returning]);
+      return true;
+    }
     const panes: HTMLElement[] = [];
     const rects = controls.map((control) => {
       // The squares of a pack and its TIDY are one place: beside a list, Down from a

@@ -219,3 +219,20 @@ export function leavingPaneIndex(controls: readonly DetailRef[], current: number
 function paneOwnerIndex(controls: readonly DetailRef[], pane: string): number {
   return controls.findIndex((control) => control.inPane === undefined && control.shows === pane);
 }
+
+/**
+ * Where an arrow puts a cursor that is on nothing: back on the control it was
+ * last on, by its focus key, if the screen still has it. A click on the floor
+ * between the panels leaves no control focused, and the arrow after it went
+ * from nowhere to the first control - the close button - so ENTER after that
+ * shut the screen (SETTINGS, newcomer bug hunt, 6 Dec 2026). Undefined while
+ * the cursor is on a control, before it has been on any, or once that control
+ * is gone: the arrow then moves as it always has.
+ */
+export function returningCursorIndex(focusKeys: readonly (string | null)[], current: number, lastKey: string | null): number | undefined {
+  if (current >= 0 || lastKey === null) {
+    return undefined;
+  }
+  const index = focusKeys.indexOf(lastKey);
+  return index < 0 ? undefined : index;
+}
