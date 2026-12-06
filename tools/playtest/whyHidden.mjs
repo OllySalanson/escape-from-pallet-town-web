@@ -48,21 +48,21 @@ try {
     w.worldLabels.forEach((l) => { const s = l.speech; const sub = l.request().subject;
       const cx = sub.x + sub.width / 2, cy = sub.y + sub.height / 2;
       if (l.request().speaks || cx < v.left || cx > v.right || cy < v.top || cy > v.bottom) return;
-      lines.push('SILENT: ' + l.label.text.replace(/\\n/g, ' / ') + '  (' + reveal.stepsToNearest(w.currentTile, s.tiles)
+      lines.push('SILENT: ' + l.caption.replace(/\\n/g, ' / ') + '  (' + reveal.stepsToNearest(w.currentTile, s.tiles)
         + ' steps off, a ' + s.voice + ' speaks within ' + reveal.CAPTION_NEAR_STEPS + ' - or hold L)'); });
     // seated in the rule's own order: warnings before names
     const order = m.seatingOrder(w.worldLabels.map((l) => l.request())); const turn = (i) => order.indexOf(i);
     // a caption silenced by its group (one keeper's doors named together) is not a missing one
     const speaking = m.resolveGroups(w.worldLabels.map((l) => l.request()), bounds);
     w.worldLabels.forEach((l, i) => { const r = speaking[i][0]; if (!r) return; const cx = r.subject.x + r.subject.width / 2, cy = r.subject.y + r.subject.height / 2;
-      const wanted = ${ASKED} !== null && l.label.text.includes(${ASKED});
-      if ((l.label.visible && !wanted) || cx < v.left || cx > v.right || cy < v.top || cy > v.bottom) return;
-      const seated = w.worldLabels.filter((o, j) => turn(j) < turn(i) && o.label.visible).map((o) => ({ x: o.windowX, y: o.windowY, width: o.request().width, height: o.request().height }));
-      lines.push((l.label.visible ? 'SEATED at view-xy ' + Math.round(l.windowX - v.left) + ',' + Math.round(l.windowY - v.top) + ': ' : 'HIDDEN: ') + l.label.text.replace(/\\n/g, ' / ') + '  (' + Math.round(r.width) + 'x' + Math.round(r.height) + ')');
+      const wanted = ${ASKED} !== null && l.caption.includes(${ASKED});
+      if ((l.shown() && !wanted) || cx < v.left || cx > v.right || cy < v.top || cy > v.bottom) return;
+      const seated = w.worldLabels.filter((o, j) => turn(j) < turn(i) && o.shown()).map((o) => ({ x: o.windowX, y: o.windowY, width: o.request().width, height: o.request().height }));
+      lines.push((l.shown() ? 'SEATED at view-xy ' + Math.round(l.windowX - v.left) + ',' + Math.round(l.windowY - v.top) + ': ' : 'HIDDEN: ') + l.caption.replace(/\\n/g, ' / ') + '  (' + Math.round(r.width) + 'x' + Math.round(r.height) + ')');
       const seats = m.explainSeats(r, surroundings, seated);
       // what it is competing with: the subject it names, then every caption seated before it
       lines.push('   names view-xy ' + Math.round(r.subject.x - v.left) + ',' + Math.round(r.subject.y - v.top) + ' ' + Math.round(r.subject.width) + 'x' + Math.round(r.subject.height));
-      w.worldLabels.forEach((o, j) => { if (turn(j) < turn(i) && o.label.visible) lines.push('   seated view-xy ' + String(Math.round(o.windowX - v.left)).padStart(4) + ',' + String(Math.round(o.windowY - v.top)).padStart(4) + ' ' + Math.round(o.request().width) + 'x' + Math.round(o.request().height) + '  ' + o.label.text.split('\\n')[0]); });
+      w.worldLabels.forEach((o, j) => { if (turn(j) < turn(i) && o.shown()) lines.push('   seated view-xy ' + String(Math.round(o.windowX - v.left)).padStart(4) + ',' + String(Math.round(o.windowY - v.top)).padStart(4) + ' ' + Math.round(o.request().width) + 'x' + Math.round(o.request().height) + '  ' + o.caption.split('\\n')[0]); });
       // the seat that only canopy is wrong with, and least of it: name the crowns in it, as tiles
       const fixable = seats.filter((s) => s.outsideView + s.underHud + s.overMapArt + s.againstCaption === 0).sort((a, b) => a.underCanopy - b.underCanopy)[0];
       if (fixable) { const rect = { x: fixable.x, y: fixable.y, width: r.width, height: r.height };

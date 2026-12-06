@@ -165,7 +165,7 @@ try {
   // The house is the player's from the first second: no name is asked at its
   // door, and until there is a name it is THE BOLTHOLE (`src/game/home/houseName.ts`).
   const doorCaption = async () =>
-    (await page.evaluate(`${BASE}.worldLabels.map((label) => label.label.text)`)).find((text) => /BOLTHOLE/.test(text.split('\n')[0]));
+    (await page.evaluate(`${BASE}.worldLabels.map((label) => label.caption)`)).find((text) => /BOLTHOLE/.test(text.split('\n')[0]));
   const unnamed = await doorCaption();
   if (unnamed?.split('\n')[0] !== 'THE BOLTHOLE') throw new Error(`the house's door says "${unnamed}" before there is a name`);
   console.log(`door, no name: ${unnamed.replace('\n', ' / ')}`);

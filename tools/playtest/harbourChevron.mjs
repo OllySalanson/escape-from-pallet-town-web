@@ -65,7 +65,7 @@ try {
       const half = turned ? { x: image.displayHeight / 2, y: image.displayWidth / 2 } : { x: image.displayWidth / 2, y: image.displayHeight / 2 };
       return {
         chevron: image.visible ? { left: image.x - half.x, top: image.y - half.y, width: half.x * 2, height: half.y * 2 } : null,
-        captions: b.worldLabels.flatMap((label) => { const at = label.shown(); return at ? [{ left: at.left - view.left, top: at.top - view.top, width: at.width, height: at.height, text: label.label.text.split('\\n')[0] }] : []; }),
+        captions: b.worldLabels.flatMap((label) => { const at = label.shown(); return at ? [{ left: at.left - view.left, top: at.top - view.top, width: at.width, height: at.height, text: label.caption.split('\\n')[0] }] : []; }),
       }; })()`);
   const crossing = (now) =>
     now.chevron === null

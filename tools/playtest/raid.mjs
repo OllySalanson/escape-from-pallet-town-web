@@ -1201,7 +1201,7 @@ try {
       }
       for (let guard = 0; guard < 4000 && !ended; guard += 1) {
         await clearInterruptions();
-        const open = await page.evaluate(`${GAME}.scene.getScene('world').worldLabels.some((l) => l.label.text.startsWith(${JSON.stringify(exit.label)}) && /EXTRACT OPEN$/.test(l.label.text))`);
+        const open = await page.evaluate(`${GAME}.scene.getScene('world').worldLabels.some((l) => l.caption.startsWith(${JSON.stringify(exit.label)}) && /EXTRACT OPEN$/.test(l.caption))`);
         if (open || ended) break;
         await wait(500);
       }
