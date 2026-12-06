@@ -552,7 +552,7 @@ function homeThing(
   const shut = seal?.kind === 'poi-activated' && !context.activatedPoiIds.has(seal.poiId);
   const say = only
     ? shut
-      ? `${ride.the}, ${where}. It is shut for now!`
+      ? `${ride.the}, ${where}. It's shut for now!`
       : remainingMarkers(contract as RaidContract, contractSteps).length === 0
         ? `${ride.the}, ${where}. ${ride.home}`
         : `${ride.the}, ${where}. Take ${jobNoun(contract as RaidContract)} to it!`
@@ -603,7 +603,7 @@ function hunterThing(hunter: WirelessHunter, context: WirelessContext): Wireless
     hunter.lostForMs !== undefined
       ? `You got away! ${Math.max(1, Math.ceil(hunter.lostForMs / 1_000))} seconds to hide. Go!`
       : hunter.offTheScent
-        ? 'You are hidden in here. Stay put!'
+        ? "You're hidden in here. Stay put!"
         : close && at
           ? whereSay(context, at, 'RUN!', besideTeam)
           : hunter.grassTellsMs !== undefined && hunter.grassTellsMs !== null
@@ -845,7 +845,7 @@ function shinyThings(caught: readonly { readonly shiny: boolean; readonly base: 
       id: `shiny:${index}`,
       name: `SHINY ${pokemon.base.name.toUpperCase()}`,
       icon: itemIconName('poke-ball'),
-      say: 'A shiny! It is only yours if you get home.',
+      say: "A shiny! It's only yours if you get home.",
     }));
 }
 
