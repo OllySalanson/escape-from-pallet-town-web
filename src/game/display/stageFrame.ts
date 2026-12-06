@@ -1,5 +1,7 @@
 import { reserveTopRightCorner } from './cornerReserve';
 import { feedbackTabEdge, FEEDBACK_TAB_STRIP } from './menuStage';
+import { BAR_REFRESH_MS, keyPicture } from '../ui/controlsBar';
+import { iconUrl } from '../ui/icons';
 
 /**
  * The frame round the game: what fills the window the whole-pixel stage leaves
@@ -110,6 +112,14 @@ export interface FrameLayout {
   /** SETTINGS and HELP in the frame, under FULL SCREEN, when it has them. */
   readonly controls: Readonly<Record<ControlsView, Box>> | null;
   /**
+   * Where Oak's key stands while he rings, under HELP (left of SETTINGS over
+   * the game's corner), whenever the frame holds SETTINGS and HELP: with no
+   * controls bar and no touch pad, nothing else lights when he has news
+   * (`objectives/oakRings.ts`). The place is kept whether or not he rings, so
+   * nothing moves when he does; the button is drawn only while he rings.
+   */
+  readonly oak: Box | null;
+  /**
    * Whether SETTINGS and HELP stand over the game's own top-right corner rather
    * than in the frame: a window with no margin for them (`controls`).
    */
@@ -180,8 +190,10 @@ export function frameLayout(input: FrameInput): FrameLayout {
   // - and above the FEEDBACK tab, which stands at the middle of that edge.
   let button: Box | null = null;
   let controls: FrameLayout['controls'] = null;
+  let oak: Box | null = null;
   let controlsOver = false;
-  const count = (input.fullScreenButton ? 1 : 0) + (input.controlsButtons ? 2 : 0);
+  // SETTINGS, HELP and the place Oak's key rings in.
+  const count = (input.fullScreenButton ? 1 : 0) + (input.controlsButtons ? 3 : 0);
   if (count > 0) {
     const floor = tabOnRight ? Math.floor(height / 2) - FEEDBACK_TAB_HALF : height;
     const across = Math.floor((room.right - 2 * unit) / unit);
@@ -226,6 +238,7 @@ export function frameLayout(input: FrameInput): FrameLayout {
       if (input.controlsButtons) {
         const first = input.fullScreenButton ? 1 : 0;
         controls = { settings: at(first), help: at(first + 1) };
+        oak = at(first + 2);
       }
     } else if (input.controlsButtons) {
       // A window the game fills, or all but fills - 1024x768, 1280x960,
@@ -238,13 +251,15 @@ export function frameLayout(input: FrameInput): FrameLayout {
       const px = Math.max(FRAME_BUTTON_MIN, Math.ceil(FRAME_BUTTON_MIN_CSS / unit)) * unit;
       const right = canvas.x + canvas.width - unit;
       const y = canvas.y + unit;
-      const over = (index: number): Box => ({ x: right - (2 - index) * px - (1 - index) * unit, y, width: px, height: px });
-      controls = { settings: over(0), help: over(1) };
+      // Left to right: Oak's key while he rings, SETTINGS, HELP.
+      const over = (index: number): Box => ({ x: right - (3 - index) * px - (2 - index) * unit, y, width: px, height: px });
+      oak = over(0);
+      controls = { settings: over(1), help: over(2) };
       controlsOver = true;
     }
   }
 
-  return { unit, screen, origin: { x: canvas.x, y: canvas.y }, studs, belt, button, controls, controlsOver };
+  return { unit, screen, origin: { x: canvas.x, y: canvas.y }, studs, belt, button, controls, oak, controlsOver };
 }
 
 /** How far down the game's top-right corner SETTINGS and HELP reach when they stand over it, in game pixels; zero when they do not. */
@@ -272,6 +287,14 @@ export interface StageFrameHost {
   toggleFullScreen(): void;
   /** Opens SETTINGS or HELP over the game, as the controls bar's tiles do. */
   openScreen(view: ControlsView): void;
+  /**
+   * Oak's key while it rings - shaking (`'ring'`) or lit (`'lit'`) - read off
+   * the same keys the controls bar draws; null while he has no news, or while
+   * the bar would show no keys (a fight, a menu over the game).
+   */
+  ringing?(): { readonly code: string; readonly ringing: 'ring' | 'lit' } | null;
+  /** Presses a key as the controls bar's tiles do. */
+  pressKey?(code: string): void;
 }
 
 const place = (element: HTMLElement, box: Box): void => {
@@ -282,13 +305,13 @@ const place = (element: HTMLElement, box: Box): void => {
 };
 
 /** One of the frame's buttons: never focused, since SPACE and ENTER are the game's. */
-const frameButton = (document: Document, kind: string, glyph: string, act: () => void): HTMLButtonElement => {
+const frameButton = (document: Document, kind: string, glyph: string, act: () => void, inside = `<span class="cb-glyph ${glyph}"></span>`): HTMLButtonElement => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `stage-frame-button stage-frame-${kind}`;
   button.tabIndex = -1;
   button.hidden = true;
-  button.innerHTML = `<span class="cb-glyph ${glyph}"></span>`;
+  button.innerHTML = inside;
   button.addEventListener('mousedown', (event) => event.preventDefault());
   button.addEventListener('click', act);
   return button;
@@ -297,7 +320,7 @@ const frameButton = (document: Document, kind: string, glyph: string, act: () =>
 /**
  * The frame's elements: the field behind the page (lattice, ring, studs,
  * belt; it takes no pointer), and the FULL SCREEN, SETTINGS and HELP buttons
- * over it, where the frame has them.
+ * over it, where the frame has them - and Oak's key under them while he rings.
  */
 export function installStageFrame(host: StageFrameHost): StageFrame {
   const { document } = host;
@@ -314,8 +337,13 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   const help = frameButton(document, 'help', 'cb-ask', () => host.openScreen('help'));
   help.setAttribute('aria-label', 'Help: every key');
   help.title = 'Help: every key';
+  // Oak's key, gold, with the bar's picture for it; a click answers him as O does.
+  let ringingCode = 'KeyO';
+  const oak = frameButton(document, 'oak', '', () => host.pressKey?.(ringingCode), `<img src="${iconUrl(keyPicture('OAK') ?? 'radio-mast')}" alt="" aria-hidden="true" />`);
+  oak.setAttribute('aria-label', 'O: OAK has news');
+  oak.title = 'O: OAK has news';
   document.body.prepend(field);
-  document.body.append(button, settings, help);
+  document.body.append(button, settings, help, oak);
 
   let last: FrameLayout | null = null;
   const drawButton = (): void => {
@@ -349,6 +377,27 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
     }
   };
 
+  let rang = '';
+  const drawOak = (): void => {
+    const box = last?.oak ?? null;
+    const news = box ? host.ringing?.() ?? null : null;
+    oak.hidden = news === null;
+    const now = news ? `${news.code}:${news.ringing}:${box?.x},${box?.y},${box?.width}` : '';
+    if (!box || !news || now === rang) {
+      rang = now;
+      return;
+    }
+    rang = now;
+    ringingCode = news.code;
+    place(oak, box);
+    oak.classList.toggle('is-over', last?.controlsOver === true);
+    oak.classList.toggle('is-ring-now', news.ringing === 'ring');
+    // The picture in whole pixels of its own: 16 of them, as large as the button holds with room round it.
+    oak.style.setProperty('--tp-unit', `${last?.unit ?? 1}px`);
+    oak.style.setProperty('--gu', `${Math.max(1, Math.floor((box.height - 4) / 16))}px`);
+  };
+  const timer = host.ringing ? setInterval(drawOak, BAR_REFRESH_MS) : null;
+
   return {
     draw(layout) {
       last = layout;
@@ -357,6 +406,8 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
       field.hidden = layout === null;
       drawButton();
       drawControls();
+      rang = '';
+      drawOak();
       if (!layout) {
         document.documentElement.style.removeProperty('--stage-fu');
         return;
@@ -399,6 +450,10 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
       button.remove();
       settings.remove();
       help.remove();
+      oak.remove();
+      if (timer !== null) {
+        clearInterval(timer);
+      }
     },
   };
 }

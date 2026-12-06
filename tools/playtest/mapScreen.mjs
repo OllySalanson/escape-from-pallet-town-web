@@ -4,7 +4,7 @@
 // harbour, a walk round the yard, and M there: still the raid's map, never the
 // harbour's (the captain, 26 Nov 2026).
 //
-//   node tools/playtest/mapScreen.mjs <test-mode build url> <out dir> [--before] [--port=N]
+//   node tools/playtest/mapScreen.mjs <test-mode build url> <out dir> [--before] [--port=N] [--window=1280x720]
 //
 // `--before` photographs
 // a build from before THE MAP, where M was the sound and nothing opened: the
@@ -25,7 +25,9 @@ mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
 
-const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const size = option('window')?.match(/^(\d+)x(\d+)$/);
+const window = size ? { width: Number(size[1]), height: Number(size[2]) } : PIXEL_WINDOW;
+const browser = port ? attachBrowser(Number(port), { window }) : await launchBrowser({ window });
 const failures = [];
 const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);

@@ -82,10 +82,11 @@ describe('the frame round the game', () => {
     ['2560x1440', 2560, 1440, { x: 80, y: 0, width: 2400, height: 1440 }],
   ])('stands SETTINGS and HELP under FULL SCREEN at %s, above the FEEDBACK tab', (_, viewportWidth, viewportHeight, canvas) => {
     const unit = canvas.height / 240 === 6 ? 6 : 3;
-    const { button, controls } = frameLayout(window({ viewportWidth, viewportHeight, canvas, bar: null, unit, fullScreenButton: true, controlsButtons: true }));
+    const { button, controls, oak } = frameLayout(window({ viewportWidth, viewportHeight, canvas, bar: null, unit, fullScreenButton: true, controlsButtons: true }));
     expect(button).not.toBeNull();
     expect(controls).not.toBeNull();
-    const column = [button!, controls!.settings, controls!.help];
+    // Oak's key rings under HELP: nothing else lights for him with no bar (the visual hunt, 6 Dec 2026).
+    const column = [button!, controls!.settings, controls!.help, oak!];
     for (const [index, box] of column.entries()) {
       expect(box.x).toBeGreaterThanOrEqual(canvas.x + canvas.width + RING * unit);
       expect(box.x + box.width).toBeLessThanOrEqual(viewportWidth);
@@ -97,23 +98,23 @@ describe('the frame round the game', () => {
       }
     }
     // The tab stands at the middle of the right edge, 112 pixels tall.
-    expect(controls!.help.y + controls!.help.height).toBeLessThanOrEqual(viewportHeight / 2 - 56);
+    expect(oak!.y + oak!.height).toBeLessThanOrEqual(viewportHeight / 2 - 56);
   });
 
   // At 915x412 the game stands at 1x, 400x256 in the middle of the window,
   // with 250 pixels of margin each side and no controls bar.
   it('stands the column in a 1x window, big enough to hit, from the window\'s top when the game is stood lower', () => {
     const canvas = { x: 257, y: 78, width: 400, height: 256 };
-    const { button, controls } = frameLayout(window({ viewportWidth: 915, viewportHeight: 412, canvas, bar: null, unit: 1, fullScreenButton: true, controlsButtons: true }));
+    const { button, controls, oak } = frameLayout(window({ viewportWidth: 915, viewportHeight: 412, canvas, bar: null, unit: 1, fullScreenButton: true, controlsButtons: true }));
     expect(button).not.toBeNull();
     expect(controls).not.toBeNull();
-    for (const box of [button!, controls!.settings, controls!.help]) {
+    for (const box of [button!, controls!.settings, controls!.help, oak!]) {
       expect(box.width).toBeGreaterThanOrEqual(24);
       expect(box.x).toBeGreaterThanOrEqual(canvas.x + canvas.width + RING);
       expect(box.x + box.width).toBeLessThanOrEqual(915);
     }
     expect(button!.y).toBeLessThan(canvas.y);
-    expect(controls!.help.y + controls!.help.height).toBeLessThanOrEqual(412 / 2 - 56);
+    expect(oak!.y + oak!.height).toBeLessThanOrEqual(412 / 2 - 56);
   });
 
   it('holds SETTINGS and HELP at the top where the browser has no full screen', () => {
@@ -126,8 +127,8 @@ describe('the frame round the game', () => {
   // with no margin beside it, and 180 pixels over it.
   it('stands the buttons in a row over the game\'s top-right corner where there is no margin beside it', () => {
     const canvas = { x: 0, y: 180, width: 390, height: 480 };
-    const { button, controls } = frameLayout(window({ viewportWidth: 390, viewportHeight: 844, canvas, bar: null, unit: 1, fullScreenButton: true, controlsButtons: true }));
-    const row = [button!, controls!.settings, controls!.help];
+    const { button, controls, oak } = frameLayout(window({ viewportWidth: 390, viewportHeight: 844, canvas, bar: null, unit: 1, fullScreenButton: true, controlsButtons: true }));
+    const row = [button!, controls!.settings, controls!.help, oak!];
     for (const box of row) {
       expect(box.width).toBeGreaterThanOrEqual(24);
       expect(box.x).toBeGreaterThanOrEqual(1);
@@ -135,7 +136,8 @@ describe('the frame round the game', () => {
       expect(box.y + box.height).toBe(canvas.y - RING - 1);
     }
     expect(row.map((box) => box.x)).toEqual([...row.map((box) => box.x)].sort((a, b) => a - b));
-    expect(controls!.help.x + controls!.help.width).toBe(389);
+    expect(oak!.x + oak!.width).toBe(389);
+    expect(controls!.help.x + controls!.help.width).toBe(oak!.x - 1);
     expect(controls!.settings.x + controls!.settings.width).toBe(controls!.help.x - 1);
   });
 
@@ -146,11 +148,11 @@ describe('the frame round the game', () => {
     ['1280x960', 1280, 960, { x: 0, y: 0, width: 1280, height: 960 }, 4],
     ['1216x720', 1216, 720, { x: 8, y: 0, width: 1200, height: 720 }, 3],
   ])('stands SETTINGS and HELP over the game\'s top-right corner at %s, where there is no margin', (_, viewportWidth, viewportHeight, canvas, unit) => {
-    const { button, controls, controlsOver } = frameLayout(window({ viewportWidth, viewportHeight, canvas, bar: null, unit, fullScreenButton: true, controlsButtons: true }));
+    const { button, controls, oak, controlsOver } = frameLayout(window({ viewportWidth, viewportHeight, canvas, bar: null, unit, fullScreenButton: true, controlsButtons: true }));
     expect(controlsOver).toBe(true);
     expect(button).toBeNull();
     const { settings, help } = controls!;
-    for (const box of [settings, help]) {
+    for (const box of [settings, help, oak!]) {
       expect(box.width).toBeGreaterThanOrEqual(24);
       expect(box.width % unit).toBe(0);
       expect(box.x).toBeGreaterThanOrEqual(canvas.x);
@@ -158,6 +160,8 @@ describe('the frame round the game', () => {
     }
     expect(help.x + help.width).toBe(canvas.x + canvas.width - unit);
     expect(settings.x + settings.width).toBe(help.x - unit);
+    // Oak's key, while he rings, to the left of SETTINGS, so SETTINGS and HELP never move.
+    expect(oak!.x + oak!.width).toBe(settings.x - unit);
   });
 
   it('keeps SETTINGS and HELP in the frame wherever it has a margin for them', () => {
@@ -168,6 +172,8 @@ describe('the frame round the game', () => {
   it('has no SETTINGS or HELP of its own beside the controls bar, which holds them', () => {
     const layout = frameLayout(window({}));
     expect(layout.controls).toBeNull();
+    // Nor Oak's key: the bar's own O tile rings.
+    expect(layout.oak).toBeNull();
     expect(layout.controlsOver).toBe(false);
   });
 

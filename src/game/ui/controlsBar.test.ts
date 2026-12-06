@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { letterShortcut } from '../input/touchShortcuts';
 import { ICON_FIGURE } from './monIcon';
-import { BAR_FIT_STEPS, BAR_MIN_FIT_UNIT, controlsBarMarkup, keycapOf, menuOverTheGame, keyPicture, splitRoundTeam, teamFrom, type BarTeamMember } from './controlsBar';
+import { BAR_FIT_STEPS, BAR_MIN_FIT_UNIT, controlsBarMarkup, keycapOf, menuOverTheGame, keyPicture, ringingKey, splitRoundTeam, teamFrom, type BarTeamMember } from './controlsBar';
 
 const yard = [
   letterShortcut('L', 'LOOK'),
@@ -119,6 +119,26 @@ describe('the controls bar under a full-screen menu', () => {
 
   it('leaves a fight to dim the raid keys rather than take them away', () => {
     expect(menuOverTheGame([paused(harbour), running({ dimsTouchTray: true })])).toBe(false);
+  });
+});
+
+describe('the key that rings, for the frame where no bar stands', () => {
+  const running = (extra: object = {}) => ({ sys: { isActive: () => true }, ...extra });
+  const paused = (extra: object = {}) => ({ sys: { isActive: () => false }, ...extra });
+  const raid = (ringing?: 'ring' | 'lit') => ({ touchShortcuts: () => [{ ...letterShortcut('O', 'OAK'), ...(ringing ? { ringing } : {}) }, letterShortcut('L', 'LOOK')] });
+
+  it('is Oak\'s key while he rings, shaking and then lit', () => {
+    expect(ringingKey([running(raid('ring'))])).toEqual({ code: 'KeyO', ringing: 'ring' });
+    expect(ringingKey([running(raid('lit'))])).toEqual({ code: 'KeyO', ringing: 'lit' });
+  });
+
+  it('is none while he has no news', () => {
+    expect(ringingKey([running(raid())])).toBeNull();
+  });
+
+  it('is none in a fight or under a menu, where the bar shows no keys either', () => {
+    expect(ringingKey([paused(raid('lit')), running({ dimsTouchTray: true })])).toBeNull();
+    expect(ringingKey([paused(raid('lit')), running()])).toBeNull();
   });
 });
 

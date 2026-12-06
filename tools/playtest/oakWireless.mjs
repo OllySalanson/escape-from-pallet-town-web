@@ -131,8 +131,12 @@ try {
       await wait(400);
       // Oak rings: the hunters have come out on to their patches, none of them near yet, so his key
       // beside the game is lit, and nothing else has come up.
-      const key = phone ? '.touch-pad:not([hidden]) .tp-chip[data-key="KeyO"]' : '.controls-bar .cb-tile[data-key="KeyO"]';
-      const lit = () => page.evaluate(`document.querySelector(${JSON.stringify(key)})?.classList.contains('is-ringing') === true`);
+      // With no controls bar - 1280x720, 1366x768 - his key is the frame's own, under HELP, shown only while it rings.
+      const barShown = await page.evaluate(`document.querySelector('.controls-bar')?.hidden === false`);
+      const key = phone ? '.touch-pad:not([hidden]) .tp-chip[data-key="KeyO"]' : barShown ? '.controls-bar .cb-tile[data-key="KeyO"]' : '.stage-frame-oak';
+      const lit = () => page.evaluate(barShown || phone
+        ? `document.querySelector(${JSON.stringify(key)})?.classList.contains('is-ringing') === true`
+        : `document.querySelector('.stage-frame-oak')?.hidden === false`);
       await wait(1000);
       for (let i = 0; i < 12 && !(await lit()); i += 1) await new Promise((done) => setTimeout(done, 250));
       const rings = { news: await page.evaluate(`${world}.describeForTest().raid.oakRinging`), lit: await lit(), box: await page.evaluate(`${world}.dialogBox.visible`) };
@@ -148,7 +152,13 @@ try {
       if (rings.news !== 'hunter') faults.push(`t${at}: the hunters came out and Oak has not rung about them (${rings.news})`);
       if (!rings.lit) faults.push(`t${at}: Oak rang and his key is not lit`);
       if (rings.box) faults.push(`t${at}: Oak rang and a box came up`);
-      await callOak();
+      // The frame's key is answered with a click, as a player with a mouse would.
+      if (!barShown && !phone) {
+        await page.evaluate(`document.querySelector('.stage-frame-oak').click()`);
+        await wait(300);
+      } else {
+        await callOak();
+      }
       await until(`${world}.describeForTest().wireless !== null || ${sceneIs('battle')}`, "Oak's wireless, answering the ring");
       await wait(400);
       const answered = await set();
