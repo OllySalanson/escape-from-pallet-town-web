@@ -210,12 +210,12 @@ export class PartyScene extends Phaser.Scene {
       this.movingIndex === undefined
         ? this.canReorder()
           ? index === 0
-            ? `${name} is sent out first. ENTER picks it up to move it.`
+            ? `${name} goes out first. ENTER picks it up to move it.`
             : `ENTER picks ${name} up to move it.`
-          : `${name} is the only Pokémon deployed, so it is the one sent out.`
+          : `${name} is the only one with you, so it goes out first.`
         : moving
-          ? `Put ${name} back down where it was.`
-          : `Put the Pokémon you are holding here, and ${name} where it was.`;
+          ? `Put ${name} back where it was.`
+          : `Swap ${name} with the one you're holding.`;
     const spoken = `${pokemon.name}, level ${pokemon.level}${index === 0 ? ', leads' : ''}${moving ? ', in hand' : ''}`;
     return pixelPartySlot(pokemon, {
       lead: index === 0,
@@ -273,7 +273,7 @@ export class PartyScene extends Phaser.Scene {
     if (this.movingIndex === undefined) {
       if (!this.canReorder()) {
         audioManager.play('denied');
-        this.status = 'There is nobody to swap with.';
+        this.status = "There's nobody to swap with.";
         this.render();
         return;
       }
@@ -295,7 +295,7 @@ export class PartyScene extends Phaser.Scene {
     // the list does not already show, and it is decided by a move made three
     // rows away from the row that changed.
     const leads = this.party.pokemon[0];
-    this.status = leads && leads !== led ? `${leads.name} is sent out first now.` : undefined;
+    this.status = leads && leads !== led ? `${leads.name} goes out first now.` : undefined;
     this.render([`[data-member="${index}"]`]);
   }
 
@@ -411,7 +411,7 @@ export class PartyScene extends Phaser.Scene {
     }
     audioManager.play('confirm');
     const leads = this.party.pokemon[0];
-    this.status = leads && leads !== led ? `${leads.name} is sent out first now.` : undefined;
+    this.status = leads && leads !== led ? `${leads.name} goes out first now.` : undefined;
     this.render(cursor);
   }
 

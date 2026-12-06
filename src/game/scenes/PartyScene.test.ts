@@ -86,7 +86,7 @@ describe('the order of the raid party', () => {
 
     expect(scene.markup()).not.toContain('ENTER pick up');
     expect(scene.markup()).not.toContain('Pick Pidgey up to move it');
-    expect(scene.markup()).toContain('Pidgey is the only Pokémon deployed, so it is the one sent out.');
+    expect(scene.markup()).toContain('Pidgey is the only one with you, so it goes out first.');
   });
 
   it('offers to pick a Pokemon up when there is someone to swap with', () => {
@@ -96,7 +96,7 @@ describe('the order of the raid party', () => {
     scene.render();
 
     expect(scene.menuOverlay.root.innerHTML).toContain('ENTER pick up');
-    expect(scene.menuOverlay.root.innerHTML).toContain('Pidgey is sent out first. ENTER picks it up to move it.');
+    expect(scene.menuOverlay.root.innerHTML).toContain('Pidgey goes out first. ENTER picks it up to move it.');
     expect(scene.menuOverlay.root.innerHTML).toContain('ENTER picks Pidgey up to move it.');
   });
 
