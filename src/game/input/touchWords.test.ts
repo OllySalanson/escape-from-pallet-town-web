@@ -19,7 +19,7 @@ afterEach(() => resetTouchPlay());
 describe('the game\'s words for its keys, on the touch pad', () => {
   it('names the pad\'s own buttons for SPACE, ENTER, ESC and the arrows', () => {
     expect(touchWording('[SPACE] BULBASAUR')).toBe('[OK] BULBASAUR');
-    expect(touchWording('WALK UP TO A POKÉ BALL AND PRESS [SPACE]')).toBe('WALK UP TO A POKÉ BALL AND PRESS [OK]');
+    expect(touchWording('[ARROWS] WALK UP TO A POKÉ BALL, THEN PRESS [SPACE]')).toBe('[D-PAD] WALK UP TO A POKÉ BALL, THEN PRESS [OK]');
     expect(touchWording('[ESC] SKIP')).toBe('[BACK] SKIP');
     // A letter that only shuts the list it opened is BACK, never a [CLOSE] button.
     expect(touchWording('[ARROWS] CHOOSE   [SPACE] SAY   [T] CLOSE')).toBe('[D-PAD] CHOOSE   [OK] SAY   [BACK]');
