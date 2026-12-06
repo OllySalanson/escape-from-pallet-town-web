@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 import { gatesForMap } from '../world/gates';
 import { FIRST_CONTRACT, RAID_CONTRACTS } from './contracts';
-import { contractReportLine, isStillOnBoard, missedGate, wipedContractReport } from './contractReport';
+import { contractReportLine, isStillOnBoard, missedGate, missedRideLine, wipedContractReport } from './contractReport';
 import { standingBoard, type StandingBoardProgress } from './standingBoard';
 
 const CHAIN_BANKED: StandingBoardProgress = {
@@ -82,6 +82,21 @@ describe('the way a job was lost at its very last step', () => {
     expect(missedGate(carried, { ...outcome, banked: true, granted: true })).toBe(null);
     // A job any exit banks is never lost at the gate.
     expect(missedGate(RAID_CONTRACTS.find((contract) => !contract.requiredExitLabel)!, outcome)).toBe(null);
+  });
+
+  /**
+   * The later-missions hunt, 6 Dec 2026: THE CASE carried out by the nearest
+   * ride, and the result's moment said "Nothing found this time."
+   */
+  it('says it for the moment as the ride the raid named, never as two gates', () => {
+    const carried = RAID_CONTRACTS.find((contract) => contract.requiredExitLabel)!;
+    const outcome = { banked: false, granted: false, stopsComplete: true, exitLabel: 'SOUTH GATE', progressAfter: DEFAULT_RAID_PROGRESS };
+    const line = missedRideLine({ ...carried, standingTemplate: 'dispatch' }, outcome, 'bike');
+    expect(line).toBe('Only one bike could carry the case home, so the job went unpaid.');
+    expect(line).not.toContain('SOUTH GATE');
+    expect(missedRideLine({ ...carried, standingTemplate: 'sealed' }, outcome, 'boat')).toBe('Only one boat could carry the box home, so the job went unpaid.');
+    expect(missedRideLine(carried, { ...outcome, stopsComplete: false }, 'bike')).toBe(null);
+    expect(missedRideLine(carried, { ...outcome, banked: true, granted: true }, 'bike')).toBe(null);
   });
 });
 

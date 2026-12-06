@@ -134,6 +134,17 @@ describe('the moment a raid that got out opens on', () => {
     expect(resultMoment(report({ outcome: 'WIPED' }))).toBeNull();
   });
 
+  it('leads with a job carried out by the wrong ride, whatever else came home', () => {
+    const unpaid = 'Only one bike could carry the case home, so the job went unpaid.';
+    const contract = { description: 'Find the blue case', complete: false, reward: '', missedGate: 'MOOR GATE is not GOAT TRACK', unpaid };
+    // It said "Nothing found this time." to a player who had carried the case all the way out.
+    expect(resultMoment(report({ contract }))).toMatchObject({ headline: 'HOME SAFE', line: unpaid });
+    expect(resultMoment(banked([item('potion')], { contract }))?.line).toBe(unpaid);
+    expect(resultMoment(report({ contract, ledgerFound: { pokemon: [pidgey], items: [] } }))?.line).toBe(unpaid);
+    // A job done is never said to be unpaid.
+    expect(resultMoment(report({ contract: { ...contract, complete: true } }))?.line).not.toContain('unpaid');
+  });
+
   it('says in words a haul that could not be saved, which has nothing to show going in', () => {
     const unsaved = report({ saved: false, ledger: { pokemon: [], items: [item('potion')] }, ledgerFound: { pokemon: [], items: [item('money', 5), item('potion')] } });
     expect(resultMoment(unsaved)).toMatchObject({ money: 0, stow: null, line: 'Home with ₽5 and 1 Potion.' });

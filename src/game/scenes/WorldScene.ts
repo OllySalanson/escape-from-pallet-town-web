@@ -278,6 +278,7 @@ import {
   contractCarryIn,
   contractReportLine,
   missedGate,
+  missedRideLine,
   wipedContractReport,
   contractStopMessage,
   isContractBankable,
@@ -309,7 +310,7 @@ import { RainOverlay } from '../ui/rainOverlay';
 import { hunterWarningStrength } from '../world/hunterWarning';
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
-import { rideOnMap } from '../world/exitVehicles';
+import { RIDE_NOUNS, rideOnMap } from '../world/exitVehicles';
 import { ChoicePrompt } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
@@ -13141,6 +13142,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           ? {
             contract: ((outcome) => {
               const gate = missedGate(contract, outcome);
+              const only = this.runSession?.plan?.extractionPoints.find(
+                (each) => each.mapId === this.currentMap.id && each.label === contract.requiredExitLabel,
+              );
+              const unpaid = only ? missedRideLine(contract, outcome, RIDE_NOUNS[rideOnMap(this.currentMap, only.position).vehicle]) : null;
               return {
                 description: contract.description,
                 complete: banksContract,
@@ -13148,6 +13153,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                 name: contract.name.toUpperCase(),
                 icon: jobPicture(contract).icon,
                 ...(gate === null ? {} : { missedGate: gate }),
+                ...(unpaid === null ? {} : { unpaid }),
               };
             })({
               banked: banksContract,
