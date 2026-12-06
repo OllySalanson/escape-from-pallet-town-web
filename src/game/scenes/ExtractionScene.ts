@@ -1235,7 +1235,12 @@ export class ExtractionScene extends Phaser.Scene {
       return `What you brought home is in ${things}, ready for your next raid.`;
     }
     // A Pokémon brought home is not on the next raid until it is taken along.
-    return items.length === 0 ? `What you brought home is on ${team}.` : `The things are in ${things} and the Pokémon on ${team}.`;
+    // Named, as the stage names it ("PIDGEY is waiting at base."): "The things
+    // are in YOUR THINGS and the Pokémon on YOUR TEAM." said things twice and
+    // nobody once (the first-missions hunt, 6 Dec 2026).
+    const [one] = pokemon;
+    const who = pokemon.length === 1 ? `${one.name.toUpperCase()} is` : 'your new Pokémon are';
+    return items.length === 0 ? `${who.replace(/^y/, 'Y')} on ${team}.` : `Your finds are in ${things}, and ${who} on ${team}.`;
   }
 
   private get spentSupplies(): boolean {

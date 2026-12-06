@@ -696,8 +696,10 @@ describe("the full report's last line", () => {
 
   it('says where the haul is without naming a key', () => {
     expect(note({ pokemon: [], items: [rope] })).toBe('What you brought home is in YOUR THINGS, ready for your next raid.');
-    expect(note({ pokemon: [pidgey], items: [] })).toBe('What you brought home is on YOUR TEAM.');
-    expect(note({ pokemon: [pidgey], items: [rope] })).toBe('The things are in YOUR THINGS and the Pokémon on YOUR TEAM.');
+    expect(note({ pokemon: [pidgey], items: [] })).toBe('PIDGEY is on YOUR TEAM.');
+    expect(note({ pokemon: [pidgey], items: [rope] })).toBe('Your finds are in YOUR THINGS, and PIDGEY is on YOUR TEAM.');
+    expect(note({ pokemon: [pidgey, pidgey], items: [rope] })).toBe('Your finds are in YOUR THINGS, and your new Pokémon are on YOUR TEAM.');
+    expect(note({ pokemon: [pidgey, pidgey], items: [] })).toBe('Your new Pokémon are on YOUR TEAM.');
     for (const ledger of [{ pokemon: [], items: [rope] }, { pokemon: [pidgey], items: [rope] }]) {
       expect(note(ledger)).not.toMatch(/\(|at base/);
     }
