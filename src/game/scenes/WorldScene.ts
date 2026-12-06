@@ -483,6 +483,7 @@ import {
   guardedCaptionLine,
   guardFightHint,
   guardBeatenLine,
+  turnToTheOpenedLandmark,
   hoardTaken,
   rewardThisRaid,
   guardHopLift,
@@ -8836,6 +8837,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const entity = this.currentMap.entities.find((candidate) => candidate.id === id);
     if (!entity?.pokemon || !entity.guards) {
       return;
+    }
+    const landmark = this.currentMap.pois.find((poi) => poi.id === entity.guards?.poiId);
+    const turn = landmark ? turnToTheOpenedLandmark(this.currentTile, landmark.position) : null;
+    if (turn) {
+      this.facing = turn;
+      this.player.setFrame(this.playerIdleFrame(turn));
     }
     this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId))]);
   }
