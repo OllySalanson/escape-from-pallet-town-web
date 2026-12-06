@@ -301,7 +301,7 @@ import {
 } from '../run/raidSettlement';
 import { BASE_STAGE_WIDTH } from '../display/stage';
 import { RaidHud } from '../ui/RaidHud';
-import { MapScreen, chartOfMap } from '../ui/MapScreen';
+import { MapScreen, chartOfMap, warmChart } from '../ui/MapScreen';
 import { PanelLean, type SidePanelView } from '../ui/sidePanel';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { prefersReducedMotion } from '../ui/reducedMotion';
@@ -622,6 +622,8 @@ import { topRightCornerReserved } from '../display/cornerReserve';
 const CAMERA_ZOOM = 1;
 /** Layer chunks of ground near the camera made a frame, beyond what is on screen (`streamGround`). */
 const GROUND_MADE_A_FRAME = 1;
+/** How long after the world is built THE MAP's picture of it starts being painted: past the jump in's own work. */
+const WARM_CHART_AFTER_MS = 1500;
 /** How far above a Pokemon icon's feet its spotted mark's top sits: on its head, for a party icon's height. */
 const POKEMON_MARK_ABOVE_SOLE = 36;
 /** How long the first catch's "!" holds each pixel of its bob. */
@@ -1974,6 +1976,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
     this.bindControls();
     this.configureCamera();
+    // THE MAP's picture of this place is painted in a worker once the jump in
+    // is over, so the raid's first M opens on it (`MapScreen.warmChart`).
+    const mapId = this.currentMap.id;
+    setTimeout(() => warmChart(mapId), WARM_CHART_AFTER_MS);
     this.createRunTimerHud();
     if (this.raidHud) {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroyRunTimerHud());

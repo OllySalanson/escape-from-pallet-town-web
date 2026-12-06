@@ -9,10 +9,7 @@ import {
   CLOSE_TILE_GAME_PIXELS,
   chartLight,
   fogChart,
-  foggedChart,
-  paintChart,
   placeChart,
-  tileCells,
   type ChartPicture,
   type ChartRect,
   type ChartZoom,
@@ -22,6 +19,7 @@ import type { MapLayers } from '../world/tiles';
 import type { TileSource } from '../world/tileset/catalogue';
 import type { PurseMark } from '../world/purses';
 import { chartSheetsFor } from './chartSheets';
+import { packChart, paintPacked, type PackedChart } from '../world/chartPainting';
 import { REVEAL_TOTAL_MS, revealFrame } from '../world/chartReveal';
 import { iconUrl } from './icons';
 import { CLOCK_RUNNING } from './pixelUi';
@@ -137,12 +135,46 @@ function paintedChart(subject: ChartSubject): Promise<PaintedChart> {
     return held;
   }
   const painting = chartSheetsFor(subject.sources).then((sheets) => {
-    const colour = paintChart(subject, subject.rect, tileCells(sheets));
-    return { colour, fogged: foggedChart(colour, subject.rect) };
+    const height = subject.layers.ground.tiles.length;
+    const width = subject.layers.ground.tiles.reduce((widest, row) => Math.max(widest, row.length), 0);
+    const { packed, transfer } = packChart(subject.layers, { width, height }, subject.rect, sheets);
+    return paintOffThread(packed, transfer);
   });
   painting.catch(() => painted.delete(subject.key));
   painted.set(subject.key, painting);
   return painting;
+}
+
+/**
+ * Paints a place's pictures in a worker of its own (`chartWorker.ts`), so the
+ * page goes on drawing meanwhile; where there are no workers - the tests - it
+ * paints them here.
+ */
+function paintOffThread(packed: PackedChart, transfer: ArrayBuffer[]): Promise<PaintedChart> {
+  if (typeof Worker === 'undefined') {
+    return Promise.resolve(paintPacked(packed));
+  }
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./chartWorker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = (event: MessageEvent<PaintedChart>) => {
+      worker.terminate();
+      resolve(event.data);
+    };
+    worker.onerror = (event) => {
+      worker.terminate();
+      reject(new Error(`THE MAP could not be painted: ${event.message}`));
+    };
+    worker.postMessage(packed, transfer);
+  });
+}
+
+/**
+ * Starts painting a raid map's chart as the raid begins, so the first M of the
+ * raid opens on a picture already made rather than waiting a third of a second
+ * for it. Painted once a page, as an opening would.
+ */
+export function warmChart(mapId: WorldMapId): void {
+  void paintedChart(chartOfMap(mapId)).catch(() => undefined);
 }
 
 export class MapScreen {

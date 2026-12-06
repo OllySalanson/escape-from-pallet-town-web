@@ -1,7 +1,6 @@
 import type { GridPosition } from '../movement/gridMovement';
-import type { TileLayer } from './tiles';
 import type { WorldMapDefinition } from '../worldMap';
-import { cloudAt } from '../base/arenaPit';
+import { cloudAt } from '../base/cloudNoise';
 
 /**
  * THE MAP that M opens (`ui/MapScreen.ts`), as pixels: the real map, drawn from
@@ -103,11 +102,21 @@ export function tileCells(sheets: readonly ChartSheet[]): (tile: number, flipped
 }
 
 /** The layers a chart draws, bottom first: everything a place is made of, and nothing that walks. */
-const CHART_LAYERS = ['ground', 'overlay', 'detail', 'canopy', 'brim'] as const;
+export const CHART_LAYERS = ['ground', 'overlay', 'detail', 'canopy', 'brim'] as const;
+
+/**
+ * One layer as a chart reads it, row by row: a map's own `TileLayer`, or the
+ * flat copy a worker is handed (`ui/chartWorker.ts`), whose rows are views.
+ */
+export interface ChartLayer {
+  readonly tiles: ArrayLike<ArrayLike<number> | undefined>;
+  /** Drawn left for right where true (or 1, in a flat copy). */
+  readonly flips: ArrayLike<ArrayLike<boolean | number> | undefined>;
+}
 
 /** The map in `rect`, in full colour, `CHART_CELLS` cells to the tile. */
 export function paintChart(
-  map: Pick<WorldMapDefinition, 'layers'>,
+  map: { readonly layers: Readonly<Record<(typeof CHART_LAYERS)[number], ChartLayer>> } | Pick<WorldMapDefinition, 'layers'>,
   rect: ChartRect,
   cellsOf: (tile: number, flipped: boolean) => Float32Array | null,
 ): ChartPicture {
@@ -120,7 +129,7 @@ export function paintChart(
     colour[index * 3 + 2] = NOTHING[2];
   }
   for (const name of CHART_LAYERS) {
-    const layer: TileLayer = map.layers[name];
+    const layer: ChartLayer = map.layers[name];
     for (let ty = 0; ty < rect.height; ty += 1) {
       const tiles = layer.tiles[rect.y + ty];
       const flips = layer.flips[rect.y + ty];
@@ -132,7 +141,7 @@ export function paintChart(
         if (tile === undefined || tile < 0) {
           continue;
         }
-        const cells = cellsOf(tile, flips?.[rect.x + tx] === true);
+        const cells = cellsOf(tile, Boolean(flips?.[rect.x + tx]));
         if (!cells) {
           continue;
         }
