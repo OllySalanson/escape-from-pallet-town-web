@@ -45,6 +45,20 @@ describe('YOUR THINGS sorts storage into pockets', () => {
     expect(homeUseOf(item('money'))).toBeNull();
   });
 
+  it("gives a piece of gear with U, on the POKÉMON tab, and never sends the player to a PC that opens nothing", () => {
+    // Missions first-hour playtest, 6 Dec 2026: JOY's LEFTOVERS had no button
+    // but PUT IN THE PACK, and U said MY PC and BILL'S PC.
+    expect(homeUseOf(item('leftovers'))).toBe('give');
+    expect(whereItIsUsed(item('leftovers'))).toBe('Give it to one of your Pokémon on the POKÉMON tab (P).');
+    expect(whereItIsUsed(item('leftovers'))).not.toMatch(/PC/);
+    expect(handCard(item('leftovers'), 'stash', { canPack: true })).toMatch(/data-hand="use"[^>]*><span class="things-cap">U<\/span>Give/);
+    // Opened where there is no POKÉMON tab to go to, it offers no GIVE.
+    expect(handCard(item('leftovers'), 'stash', { canPack: true, canGive: false })).not.toContain('data-hand="use"');
+    // A disc still teaches and a stone is still used.
+    expect(handCard(item('tm40-aerial-ace'), 'stash', { canPack: true })).toMatch(/U<\/span>Teach/);
+    expect(handCard(item('fire-stone'), 'stash', { canPack: true })).toMatch(/U<\/span>Use/);
+  });
+
   it('names every tab in one word, seven pockets near FireRed\'s handful', () => {
     expect(THINGS_POCKETS).toHaveLength(7);
     for (const word of Object.values(POCKET_TAB_WORDS)) expect(word).toMatch(/^[A-Z][a-z]+$/);

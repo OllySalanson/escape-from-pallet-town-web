@@ -68,8 +68,11 @@ export interface ThingsSceneData {
   readonly pausedBase: boolean;
   /** The hall's own choices, while the player is in THE RAID ARENA: the pack shown is the one on the rack. */
   readonly flow?: DeploymentFlow;
-  /** Asked as the screen closes for YOUR TEAM: P, or a click on the team. */
-  readonly openTeam?: () => void;
+  /**
+   * Asked as the screen closes for YOUR TEAM: P, or a click on the team - or U
+   * on a piece of gear, which names it, to be given on the POKÉMON tab.
+   */
+  readonly openTeam?: (give?: string) => void;
   /** Where the cursor starts: THE RAID ARENA's locker opens this screen on the locker. */
   readonly start?: 'locker';
   /** The harbour under the screen. YOUR THINGS covers it whole, so it is only told it is uncovered. */
@@ -139,7 +142,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   private startAt: ThingsSceneData['start'];
   /** What the screen is headed: THE CHEST when opened at it, YOUR THINGS on B. */
   private title = 'Your things';
-  private toTeam: (() => void) | undefined;
+  private toTeam: ((give?: string) => void) | undefined;
   private game_: RestoredGame | undefined;
   private flow: DeploymentFlow | undefined;
   private using: Using | null = null;
@@ -520,6 +523,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       locked: Boolean(piece?.classList.contains('is-locked')),
       canLock: item ? (this.flow?.secureHasRoomFor(item.id as ItemId) ?? false) : false,
       roomKept: Boolean(item && place === 'stash' && (this.flow?.secureQuantity(item.id as ItemId) ?? 0) > 0),
+      canGive: this.toTeam !== undefined,
     });
   }
 
@@ -1043,7 +1047,13 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return;
     }
     const use = homeUseOf(item);
-    if (!use) {
+    // Gear is given on the POKÉMON tab, where TO GIVE stands beside the one chosen.
+    if (use === 'give' && this.toTeam) {
+      audioManager.play('select');
+      this.goToTeam(item.id);
+      return;
+    }
+    if (!use || use === 'give') {
       audioManager.play('denied');
       this.status = `${item.displayName}: ${whereItIsUsed(item)}`;
       this.statusThing = item.id;
@@ -1300,12 +1310,12 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   }
 
   /** On to YOUR TEAM, where who goes is chosen: this screen closes and the harbour opens that one. */
-  private goToTeam(): void {
+  private goToTeam(give?: string): void {
     const toTeam = this.toTeam;
     if (!toTeam) {
       return;
     }
-    toTeam();
+    toTeam(give);
     this.close();
   }
 

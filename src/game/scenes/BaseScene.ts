@@ -9285,16 +9285,19 @@ export class BaseScene extends Phaser.Scene {
       // P on the chest's THINGS, or a click on its POKéMON tab or its team,
       // goes on to the POKéMON tab.
       if (thenTeam) {
-        this.time.delayedCall(0, () => this.openChestPokemon(chest));
+        this.time.delayedCall(0, () => this.openChestPokemon(chest, giveOnTeam));
       }
     });
     let thenTeam = false;
+    // U on a piece of gear: the POKÉMON tab opens with it in hand.
+    let giveOnTeam: string | undefined;
     const pit = Boolean(this.place.room?.pit);
     this.scene.pause();
     this.scene.launch('things', {
       pausedBase: true,
-      openTeam: () => {
+      openTeam: (give) => {
         thenTeam = true;
+        giveOnTeam = give;
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
       ...(start ? { start } : {}),
@@ -9319,7 +9322,7 @@ export class BaseScene extends Phaser.Scene {
    * harbour. B or its THINGS tab goes back to the chest's things. Opened at the
    * chest, the lid stays up while either tab is open.
    */
-  private openChestPokemon(chest: boolean): void {
+  private openChestPokemon(chest: boolean, give?: string): void {
     if (this.leaving || this.choosing) {
       return;
     }
@@ -9368,6 +9371,7 @@ export class BaseScene extends Phaser.Scene {
       },
       ...(this.kit ? { flow: this.kit.flow } : {}),
       ...(chest ? { chest } : {}),
+      ...(give ? { give } : {}),
       view: {
         covers: (gamePixels) => this.panelLean.setCover(pit ? 0 : gamePixels),
         frame: (deltaMs) => {
