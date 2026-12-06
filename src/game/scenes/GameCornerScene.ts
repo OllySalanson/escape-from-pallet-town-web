@@ -39,6 +39,7 @@ import {
 import { payLadder, wonLine, wonThings } from '../minigames/payLadder';
 import { countBelowPlate, drawResultCard, minigameTouchShortcuts, ReadyPlate, takeDown } from './minigameCards';
 import type { TouchShortcut } from '../input/touchShortcuts';
+import { JUMP_LAYERS } from './pokemonJumpLayers';
 
 export interface GameCornerSceneData {
   readonly mode: 'jump' | 'prizes';
@@ -60,6 +61,7 @@ const GROUND_INSET = 26;
  * sits behind the worn patch's front lip (playtest wave 3, finding 10).
  */
 const JUMPER_SINK = 4;
+
 
 /** The rows a back picture leaves empty under its art, which a jumper is stood down by. */
 function backPictureEmptyRows(dexId: number): number {
@@ -134,6 +136,8 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
   /** When it was asked, so the second half of a double-click on the row cannot buy it. */
   private askedAt = Number.NEGATIVE_INFINITY;
   private stage: Phaser.GameObjects.Container | undefined;
+  /** The score plate and the keys line, over the whole field (`JUMP_LAYERS.plate`). */
+  private stageOver: Phaser.GameObjects.Container | undefined;
   /** The keys line under the jump, out of sight under the result card, which names its own keys (`OutdoorGameScene.playKeys`). */
   private playKeys: Phaser.GameObjects.Container | undefined;
   private vine: Phaser.GameObjects.Graphics | undefined;
@@ -693,7 +697,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
         strokeThickness: 3,
       })
       .setOrigin(0.5, 0.5)
-      .setDepth(20);
+      .setDepth(JUMP_LAYERS.callout);
     this.callout = { text, until: this.time.now + CALLOUT_MS };
   }
 
@@ -707,7 +711,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
     this.tearDownStage();
     const { width, height } = this.scale;
     const ground = this.groundY();
-    const back = this.add.graphics().setDepth(0);
+    const back = this.add.graphics();
     // Venusaur's clearing, drawn in FireRed's colours: a sky, a wood along the
     // back of the meadow, the meadow itself with flowers in it, and the patch
     // the vine has worn bare under the jumpers' feet.
@@ -733,8 +737,8 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
     back.fillStyle(0x68b050, 1).fillEllipse(Math.round(width / 2), 60, 80, 16);
     back.fillStyle(0xb09060, 1).fillEllipse(Math.round(width / 2), ground + 2, width - 40, 18);
     back.fillStyle(0xd0b080, 1).fillEllipse(Math.round(width / 2), ground, width - 64, 10);
-    const venusaur = this.add.image(Math.round(width / 2), 6, pokemonTextureKey('front', 3)).setOrigin(0.5, 0).setDepth(1);
-    this.vine = this.add.graphics().setDepth(2);
+    const venusaur = this.add.image(Math.round(width / 2), 6, pokemonTextureKey('front', 3)).setOrigin(0.5, 0);
+    this.vine = this.add.graphics().setDepth(JUMP_LAYERS.vine);
     const jumpers = this.jump?.jumpers ?? [];
     const spacing = Math.min(80, Math.floor((width - 40) / Math.max(1, jumpers.length)));
     const left = Math.round(width / 2 - (spacing * (jumpers.length - 1)) / 2);
@@ -745,7 +749,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
       const dexId = getSpeciesById(jumper.species)?.dexId ?? 1;
       const feet = ground + backPictureEmptyRows(dexId) + JUMPER_SINK;
       this.jumperFeet.push(feet);
-      return this.add.image(left + index * spacing, feet, pokemonTextureKey('back', dexId, this.lineup()[index]?.shiny === true)).setOrigin(0.5, 1).setDepth(3);
+      return this.add.image(left + index * spacing, feet, pokemonTextureKey('back', dexId, this.lineup()[index]?.shiny === true)).setOrigin(0.5, 1).setDepth(JUMP_LAYERS.jumpers);
     });
     // The ghosts: each jumper again, faint, at the top of its jump - shown
     // while the first jump is slowed and a press now would clear the vine.
@@ -754,11 +758,11 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
         .image(sprite.x, (this.jumperFeet[index] ?? ground) + Math.round(POKEMON_JUMP_PEAK * JUMP_DRAW_SCALE), sprite.texture.key)
         .setOrigin(0.5, 1)
         .setAlpha(0)
-        .setDepth(3.2),
+        .setDepth(JUMP_LAYERS.ghosts),
     );
     // The worn patch's front half, over the jumpers' feet, so the flat cut of a
     // back picture is hidden behind the ground rather than hanging in the air.
-    const lip = this.add.graphics().setDepth(3.5);
+    const lip = this.add.graphics().setDepth(JUMP_LAYERS.lip);
     const centre = Math.round(width / 2);
     const rim = (radiusX: number, radiusY: number, y: number): Phaser.Math.Vector2[] =>
       Array.from({ length: 33 }, (_point, step) => {
@@ -768,12 +772,12 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
     lip.fillStyle(0xb09060, 1).fillPoints(rim((width - 40) / 2, 9, ground + 2), true);
     lip.fillStyle(0xd0b080, 1).fillPoints(rim((width - 64) / 2, 5, ground), true);
     this.jumperLip = lip;
-    this.vineFront = this.add.graphics().setDepth(4);
-    const panel = this.add.graphics().setDepth(10);
+    this.vineFront = this.add.graphics().setDepth(JUMP_LAYERS.vineFront);
+    const panel = this.add.graphics();
     drawPixelWindow(panel, { x: 4, y: 4, width: 84, height: 32 }, { fill: WINDOW_PAPER });
     this.scoreText = this.add
       .text(9, 6, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, lineSpacing: 0 })
-      .setDepth(11);
+      .setDepth(JUMP_LAYERS.plateWords);
     this.bigText = this.add
       .text(Math.round(width / 2), Math.round(height * 0.55), '', {
         fontFamily: GAME_FONT,
@@ -783,13 +787,16 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
         strokeThickness: 4,
       })
       .setOrigin(0.5, 0.5)
-      .setDepth(20);
+      .setDepth(JUMP_LAYERS.callout);
     const hint = addKeyedLine(this, Math.round(width / 2), height - 2, '[SPACE] jump · [ESC] stop', {
       fontFamily: GAME_FONT,
       fontSize: CHIP_FONT_SIZE,
       ...OVER_GAME_KEYS,
-    }, [0.5, 1]).container.setDepth(11);
-    this.stage = this.add.container(0, 0, [back, venusaur, panel, hint]).setDepth(0);
+    }, [0.5, 1]).container;
+    // Two containers, so each stands at its own layer: a child's depth sorts
+    // only among its container's other children.
+    this.stage = this.add.container(0, 0, [back, venusaur.setDepth(JUMP_LAYERS.venusaur)]).setDepth(JUMP_LAYERS.backdrop);
+    this.stageOver = this.add.container(0, 0, [panel, hint]).setDepth(JUMP_LAYERS.plate);
     this.playKeys = hint;
     this.drawStage();
   }
@@ -797,6 +804,8 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
   private tearDownStage(): void {
     this.stage?.destroy(true);
     this.stage = undefined;
+    this.stageOver?.destroy(true);
+    this.stageOver = undefined;
     this.playKeys = undefined;
     for (const sprite of [...this.jumperSprites, ...this.ghostSprites]) sprite.destroy();
     this.jumperSprites = [];
