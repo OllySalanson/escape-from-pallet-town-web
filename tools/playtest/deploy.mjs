@@ -177,19 +177,35 @@ export async function walkIntoBase(page, door, options = {}) {
         if (room && !goals) var goals = room.mat ? [room.mat] : room.stairs.map((stair) => stair.tile);
         const c = b.collision, H = c.length, W = c[0].length, s = b.currentTile, id = (x, y) => y * W + x;
         const at = (x, y) => goals.some((g) => g.x === x && g.y === y);
-        const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = null;
-        while (queue.length) { const [x, y] = queue.shift();
-          if (at(x, y)) { found = [x, y]; break; }
-          for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
-            if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny))) continue;
-            if (!at(nx, ny) && b.isBlocked({ x: nx, y: ny })) continue;
-            prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
-        if (!found) return { unreachable: true };
+        const search = (blocked) => {
+          const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let head = 0;
+          while (head < queue.length) { const [x, y] = queue[head++];
+            if (at(x, y)) return { found: [x, y], prev };
+            for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
+              if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny))) continue;
+              if (!at(nx, ny) && blocked({ x: nx, y: ny })) continue;
+              prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
+          return { found: null, prev };
+        };
+        const { found, prev } = search((tile) => b.isBlocked(tile));
+        if (!found) {
+          // Somebody walking can fill a street for a moment - the keeper going
+          // home along the quay beside Oak after a mission is handed over - and
+          // a player waits for them. Only a way shut with them gone is shut.
+          const walking = (tile) => b.walkers.some((walker) => walker.holds(tile)) || (b.harbourLife?.holds(tile) ?? false);
+          return search((tile) => b.isBlocked(tile) && !walking(tile)).found ? { waitForWalkers: true } : { unreachable: true };
+        }
         let cur = found, key = null;
         for (;;) { const p = prev.get(id(cur[0], cur[1])); if (!p) break; key = p[2]; cur = [p[0], p[1]]; }
         return { key }; })()`,
     );
     if (move?.unreachable) throw new Error(`nothing walks to the ${door}`);
+    if (move?.waitForWalkers) {
+      // Counted like a press that got nowhere, so a figure that never moves
+      // still ends the walk.
+      await settle(settleMs);
+      continue;
+    }
     if (move?.arrived) return;
     if (move?.key) {
       await press(move.key);

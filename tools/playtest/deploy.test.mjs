@@ -16,7 +16,7 @@ const FRAME_MS = 100;
 /** How long a doorway takes to open onto its room, in game time. */
 const ROOM_ARRIVES_MS = 300;
 
-function pausedBase({ pressesAStep = 1, linesOnArriving = 0 } = {}) {
+function pausedBase({ pressesAStep = 1, linesOnArriving = 0, walkerLeavesAtMs = null } = {}) {
   const clock = { ms: 0 };
   // Somebody talking as the player arrives, a box at a time, which only SPACE moves on.
   let linesLeft = linesOnArriving;
@@ -41,12 +41,18 @@ function pausedBase({ pressesAStep = 1, linesOnArriving = 0 } = {}) {
     doors: [{ id: 'boutique', tiles: [{ x: 2, y: 1 }] }],
     // A yard five tiles square with a wall along the top but for the door.
     collision: Array.from({ length: 5 }, (_, y) => Array.from({ length: 5 }, (_, x) => y === 0 || (y === 1 && x !== 2))),
+    // Somebody walking stood in the one tile below the door - the keeper on
+    // their way home along the quay - until they walk on.
+    walkers: walkerLeavesAtMs === null ? [] : [{ holds: (tile) => tile.x === 2 && tile.y === 2 }],
     isBlocked(tile) {
-      return this.collision[tile.y]?.[tile.x] !== false;
+      return this.collision[tile.y]?.[tile.x] !== false || this.walkers.some((walker) => walker.holds(tile));
     },
   };
   const step = () => {
     clock.ms += FRAME_MS;
+    if (walkerLeavesAtMs !== null && clock.ms >= walkerLeavesAtMs) {
+      base.walkers = [];
+    }
     if (roomAt !== null && clock.ms >= roomAt) {
       roomAt = null;
       base.leaving = false;
@@ -154,6 +160,23 @@ describe('walking into the base under a paused loop', () => {
     globalThis.window.__escapeFromPalletTownGame__ = game;
     await walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 0 });
     expect(game.scene.getScenes(true).map((s) => s.scene.key)).toEqual(['hub']);
+  });
+
+  // 6 Dec 2026: home from mission 6, Bill walked home along the quay beside
+  // Oak and for a moment the two of them filled the street, and the walk to
+  // Oak's Lab gave up at once - so `raid.mjs` said the lab was under the cloud.
+  it('waits for somebody walking who stands in the only way through', async () => {
+    const { game, page, press, until, wait } = pausedBase({ walkerLeavesAtMs: 2000 });
+    globalThis.window.__escapeFromPalletTownGame__ = game;
+    await walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 100 });
+    expect(game.scene.getScenes(true).map((s) => s.scene.key)).toEqual(['hub']);
+  });
+
+  it('still gives up on a way that stays shut', async () => {
+    const { game, page, press, until, wait } = pausedBase();
+    game.scene.getScene('base').collision[2][2] = true;
+    globalThis.window.__escapeFromPalletTownGame__ = game;
+    await expect(walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 0 })).rejects.toThrow(/nothing walks to the boutique/);
   });
 
   it('still gives up on a walk that gets nowhere', async () => {
