@@ -153,6 +153,17 @@ describe("Oak's next thing as a card", () => {
     expect(card?.where).toBe(`For ${giverInCapitals(second.errand.name)}. Oak has it at the RAID ARENA.`);
     expect(giverInCapitals('the Policeman')).toBe('the POLICEMAN');
     expect(giverInCapitals('Nurse Joy')).toBe('NURSE JOY');
+    // Oak's own favour is his, not one he holds for himself (missions first-hour playtest, 6 Dec 2026).
+    const [third] = BANK_MISSIONS.filter((rung) => rung.errand.speaker === 'prof-oak');
+    const home = BANK_MISSIONS.slice(0, BANK_MISSIONS.indexOf(third));
+    const oaks = nextStepCard(
+      raided(home.length, {
+        cloudEarned: home.length,
+        errands: home.map((rung) => ({ id: rung.errand.id, status: 'completed' as const, found: 1, lossesHeard: 0 })),
+      }),
+    );
+    expect(oaks?.mission?.number).toBe(home.length + 1);
+    expect(oaks?.where).toBe('For PROFESSOR OAK himself, at the RAID ARENA.');
     // The last one home, the jobs come back.
     expect(nextStepCard(raided(30, LADDER_DONE))?.mission).toBeUndefined();
   });

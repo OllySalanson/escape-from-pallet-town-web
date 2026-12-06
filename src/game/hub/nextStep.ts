@@ -236,7 +236,14 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   const mission = nextMission(progress);
   const title = mission && missionTitle(mission.errand);
   if (mission && title) {
-    return { heading: 'NEXT MISSION', name: title.title, where: `For ${giverInCapitals(mission.errand.name)}. Oak has it at the RAID ARENA.`, mission: title };
+    // Oak's own favour is said as his: "For PROFESSOR OAK. Oak has it at the
+    // RAID ARENA." home from mission 2 had him holding a favour for himself
+    // (missions first-hour playtest, 6 Dec 2026).
+    const where =
+      mission.errand.speaker === 'prof-oak'
+        ? `For ${giverInCapitals(mission.errand.name)} himself, at the RAID ARENA.`
+        : `For ${giverInCapitals(mission.errand.name)}. Oak has it at the RAID ARENA.`;
+    return { heading: 'NEXT MISSION', name: title.title, where, mission: title };
   }
   const banked = jobsBanked(progress);
   const [job] = buildContractBoard(progress).rows;
