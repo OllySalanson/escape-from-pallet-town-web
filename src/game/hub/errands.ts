@@ -479,7 +479,9 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'library-book',
     mapId: 'greystone-vale',
     place: 'THE HERMIT’S GLADE',
-    asks: ['The hermit borrowed a LIBRARY BOOK forty years ago!', "It's at THE HERMIT'S GLADE."],
+    // The second line of a favour says where in the keeper's own words: seven
+    // of them said "It's at THE PLACE." (6 Dec 2026).
+    asks: ['The hermit borrowed a LIBRARY BOOK forty years ago!', "He never brought it back from THE HERMIT'S GLADE."],
     thanks: ['Forty years! And not a page torn.', 'This was pressed inside. Have it!'],
     lost: ['Gone again? Forty-one years overdue, then.', "It'll still be at THE HERMIT'S GLADE."],
     reward: {
@@ -498,7 +500,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'feed-sack',
     mapId: 'greystone-vale',
     place: 'THE DROVERS’ REST',
-    asks: ["My FEED SACK fell off the drovers' cart!", "It's at THE DROVERS' REST. Heavy, mind."],
+    asks: ["My FEED SACK fell off the drovers' cart!", "Somewhere by THE DROVERS' REST. It's a heavy one!"],
     thanks: ['My feed! The little ones will eat tonight.', 'One of them dug this up. Have it!'],
     lost: ["The sack never made it? We'll make do.", "It'll still be at THE DROVERS' REST."],
     reward: {
@@ -517,7 +519,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'tackle-box',
     mapId: 'greystone-vale',
     place: 'THE ANGLERS’ STAGE',
-    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "It's at THE ANGLERS' STAGE."],
+    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "On the boards at THE ANGLERS' STAGE, last I saw."],
     thanks: ['My tackle! Every lure still in it.', 'Have my GOOD ROD. It finds the bigger bites.'],
     lost: ['My tackle box, gone again? Well, the fish will keep.', "It'll still be at THE ANGLERS' STAGE somewhere."],
     // FireRed's Good Rod comes from a fisherman too, in Fuchsia.
@@ -537,7 +539,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'watering-can',
     mapId: 'greystone-vale',
     place: 'THE KITCHEN GARDEN',
-    asks: ["My WATERING CAN's still out under all that cloud.", "It's at THE KITCHEN GARDEN."],
+    asks: ["My WATERING CAN's still out under all that cloud.", 'I left it by the beans at THE KITCHEN GARDEN.'],
     thanks: ['My can! The library beds will drink tonight.', 'Here, three SITRUS BERRIES off my own bush.'],
     lost: ['Lost my can? Never mind. The rain will do for now.', "It'll turn up at THE KITCHEN GARDEN again."],
     reward: {
@@ -575,7 +577,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'champion-belt',
     mapId: 'greystone-vale',
     place: 'THE GREY STONES',
-    asks: ['A sore loser ran off with our CHAMPION BELT!', "It's up at THE GREY STONES."],
+    asks: ['A sore loser ran off with our CHAMPION BELT!', 'He ran it all the way up to THE GREY STONES!'],
     thanks: ['The belt! Back on its hook, where it belongs.', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
     lost: ['You had the belt, and lost it? That stings.', "It'll be up at THE GREY STONES again."],
     reward: {
@@ -594,7 +596,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'coin-case',
     mapId: 'greystone-vale',
     place: 'THE HONESTY BOX',
-    asks: ['Somebody walked off with our COIN CASE!', "It's at THE HONESTY BOX."],
+    asks: ['Somebody walked off with our COIN CASE!', 'Last seen at THE HONESTY BOX, of all places!'],
     thanks: ['Our COIN CASE! Not a coin missing, either.', 'Here, a share of what was in it, for your trouble.'],
     lost: ['The case went missing again? Coins do roll away.', 'Try THE HONESTY BOX. It always ends up there.'],
     reward: {
@@ -615,7 +617,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE LOST PICNIC',
     // The little girl on the beach by day is his.
-    asks: ['My girl left her SUN HAT at the picnic, before the cloud came.', "It's at THE LOST PICNIC."],
+    asks: ['My girl left her SUN HAT at the picnic, before the cloud came.', 'She thinks it was at THE LOST PICNIC.'],
     thanks: ["Her hat! She'll be over the moon.", 'She wants you to have her PIKA CUSHION. Go on.'],
     lost: ["The hat's gone again? She'll cry, but she'll live.", 'Somebody will find it at THE LOST PICNIC.'],
     reward: {
