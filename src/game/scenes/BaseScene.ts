@@ -1203,6 +1203,13 @@ export class BaseScene extends Phaser.Scene {
   /** The step being taken is into Joy's door behind Oak, so she speaks first inside (`enterRoom`). */
   private intoJoysDoor = false;
   /**
+   * Oak has just sent the player in at THE BOLTHOLE's door he opened, and the
+   * way to THE RAID ARENA waits until they have been through a door: it came
+   * up over the house's roof as he said "In you go - it's yours!", pointing
+   * past the door he meant (missions first-hour playtest, 6 Dec 2026).
+   */
+  private sentIn = false;
+  /**
    * Oak walking the player down FOSSIL AVENUE to Joy, and her healing that
    * breathes the square's cloud away (`walkToJoy`): while it plays, the
    * player is taken, and nothing is theirs to do but read.
@@ -1664,6 +1671,7 @@ export class BaseScene extends Phaser.Scene {
     this.escort = null;
     this.toJoysDoor = null;
     this.intoJoysDoor = false;
+    this.sentIn = false;
     this.walkers = [];
     this.offTheirBeat = new Set();
     this.missionStamp = null;
@@ -4471,6 +4479,7 @@ export class BaseScene extends Phaser.Scene {
       this.oakToHisShore(oak);
     };
     if (!keeper || keeper.mission.errand.speaker !== OAK_DESIGN) {
+      this.sentIn = true;
       this.say([OAK_SENDS_YOU_IN], [oak.tile], done);
       return;
     }
@@ -4479,6 +4488,8 @@ export class BaseScene extends Phaser.Scene {
     this.say(keeper.mission.errand.asks.map((line) => saidBy('OAK', line)), [oak.tile], () =>
       this.stampTheMission(next, () => {
         const fainted = this.faintedAtBase();
+        // Sent to Joy instead, the way to the arena is no less wrong a way.
+        this.sentIn = true;
         this.say([fainted ? oakSendsYouToJoy(fainted) : OAK_SENDS_YOU_IN], [oak.tile], done);
       }),
     );
@@ -9036,7 +9047,7 @@ export class BaseScene extends Phaser.Scene {
     this.wayMarkMs += deltaMs;
     const reading = this.dialogBox.visible || this.boxQuestion !== null || this.leaving;
     // While Oak or Joy lead the player somewhere, the chevron does not point another way.
-    const led = this.escort !== null || this.toJoysDoor !== null || (this.cloud?.frozen ?? false);
+    const led = this.escort !== null || this.toJoysDoor !== null || this.sentIn || (this.cloud?.frozen ?? false);
     // Clear of every caption on show, as the raid's is (`WorldScene.settleWayMark`).
     const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []) : [];
     this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions);
