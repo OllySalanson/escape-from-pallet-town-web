@@ -5,7 +5,7 @@ import { createStartingStash, Stash } from '../stash';
 import { secureGrid } from '../objectives/contracts';
 import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
 import { secureGrowthLeft } from './secureGrowth';
-import { BASE_LOADOUT_CAPACITY, DeploymentFlow, MEDICINE_PREPACK_SHARE, BALLS_PREPACKED } from './deploymentFlow';
+import { BASE_LOADOUT_CAPACITY, DeploymentFlow, MEDICINE_PREPACK_SHARE, BALLS_PREPACKED, faintedRefusal } from './deploymentFlow';
 
 function seedFlow(): { flow: DeploymentFlow; stash: Stash } {
   const stash = createStartingStash();
@@ -384,13 +384,18 @@ describe('deployment flow', () => {
     expect(flow.notReady).toBe('Everyone you picked has fainted. Pick somebody who can fight at THE BENCH, or see Joy.');
   });
 
+  it('says a fainted Pokemon stays home, and says it of the only one too', () => {
+    expect(faintedRefusal('CHARMANDER')).toBe("CHARMANDER has fainted and can't fight. Joy can revive it.");
+    expect(faintedRefusal('CHARMANDER', true)).toBe("CHARMANDER has fainted, and it's your only Pokémon. Joy can revive it.");
+  });
+
   it('never packs a fainted Pokemon, which could only be lost, even beside one that can fight', () => {
     const { flow, stash } = seedFlow();
     const fainted = stash.listPokemon().find((stored) => stored.id === 'charmander-1')!.pokemon;
     fainted.takeDamage(fainted.maxHp);
 
     expect(flow.togglePokemon('charmander-1')).toBe(
-      `${fainted.name} has fainted and cannot fight. Joy can revive it.`,
+      `${fainted.name} has fainted and can't fight. Joy can revive it.`,
     );
     expect(flow.togglePokemon('bulbasaur-1')).toBeUndefined();
 
