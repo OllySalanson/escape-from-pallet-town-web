@@ -3805,6 +3805,7 @@ export class BattleScene extends Phaser.Scene {
       enemyHp: foe.currentHp,
       enemyMaxHp: foe.pokemon.maxHp,
       fightGoesOn: this.state.outcome === 'active',
+      ballInPack: carriedBalls(this.bag).length > 0,
     });
     if (!line) {
       return [];

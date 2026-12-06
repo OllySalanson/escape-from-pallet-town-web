@@ -122,3 +122,23 @@ export function firstCatchCaughtForMissionLines(thing: string, heal: string | nu
 
 /** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
 export const FIRST_CATCH_AGAIN_LINE = "OAK: Knocked out, it's gone. There's another PIDGEY on the square. Gentler this time!";
+
+/** Said instead when the pack has no ball left to catch the other one with. */
+export const FIRST_CATCH_NO_BALL_LINE = 'OAK: No BALLS left, so no catch this time. Follow the compass!';
+
+/**
+ * What comes after a first fight that caught nothing: the square's other
+ * Pidgey while it stands and there is a ball to throw at it, else nothing
+ * more of the catch. A ball is the whole of a catch: three thrown at a bird
+ * still at full HP missed (one in three holds there), and "Gentler this
+ * time!" sent a newcomer with an empty pack walking to a Pidgey they could
+ * only knock out again, its fight opening on "throw a BALL!" (missions
+ * first-hour playtest, 6 Dec 2026). Without one the compass goes on to the
+ * raid's own way.
+ */
+export function afterAMissedCatch(facts: { readonly anotherStands: boolean; readonly ballInPack: boolean }): 'again' | 'no-ball' | 'done' {
+  if (!facts.anotherStands) {
+    return 'done';
+  }
+  return facts.ballInPack ? 'again' : 'no-ball';
+}

@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { RUN_INSERTIONS } from '../run/runGeneration';
 import { getWorldMap } from '../worldMap';
 import { catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
-import { FIRST_CATCH_LEVEL, firstCatchCaughtLines, firstCatchFigures, FIRST_CATCH_LANDING_LINES } from './firstCatch';
+import {
+  afterAMissedCatch,
+  FIRST_CATCH_AGAIN_LINE,
+  FIRST_CATCH_LEVEL,
+  FIRST_CATCH_NO_BALL_LINE,
+  firstCatchCaughtLines,
+  firstCatchFigures,
+  FIRST_CATCH_LANDING_LINES,
+} from './firstCatch';
 import { TEACHING_ENCOUNTER } from './teachingEncounter';
 import { stepDistances } from './mapStructure';
 
@@ -54,17 +62,37 @@ describe("the first raid's catch", () => {
   });
 });
 
+describe('after a first fight that caught nothing', () => {
+  it('sends the player to the other PIDGEY only while there is a ball to throw at it', () => {
+    expect(afterAMissedCatch({ anotherStands: true, ballInPack: true })).toBe('again');
+    // All three thrown and missed: the other one could only be knocked out again.
+    expect(afterAMissedCatch({ anotherStands: true, ballInPack: false })).toBe('no-ball');
+    expect(afterAMissedCatch({ anotherStands: false, ballInPack: true })).toBe('done');
+    expect(afterAMissedCatch({ anotherStands: false, ballInPack: false })).toBe('done');
+  });
+
+  it('says so in one line that fits the box', () => {
+    expect(FIRST_CATCH_NO_BALL_LINE.length).toBeLessThanOrEqual(FIRST_CATCH_AGAIN_LINE.length);
+    expect(FIRST_CATCH_NO_BALL_LINE).toMatch(/^OAK: /);
+  });
+});
+
 describe("the catch lesson's words", () => {
   it('say how a catch is made on the way in', () => {
     expect(catchLessonOpening('Pidgey')).toEqual(['Wild PIDGEY appeared!', 'OAK: Wear it down with FIGHT, then throw a BALL!']);
   });
 
   it('say "throw a BALL now" once one blow has landed, while it is still up', () => {
-    expect(catchLessonMessage({ enemyHp: 13, enemyMaxHp: 13, fightGoesOn: true })).toBeNull();
-    expect(catchLessonMessage({ enemyHp: 9, enemyMaxHp: 13, fightGoesOn: true })).toBeNull();
+    expect(catchLessonMessage({ enemyHp: 13, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
+    expect(catchLessonMessage({ enemyHp: 9, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
     // One Scratch from full, 5 to 7 HP: 13 to 8 at the least.
-    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true })).toBe("OAK: It's weak! Throw a BALL now, before it faints!");
-    expect(catchLessonMessage({ enemyHp: 0, enemyMaxHp: 13, fightGoesOn: false })).toBeNull();
-    expect(catchLessonMessage({ enemyHp: 3, enemyMaxHp: 13, fightGoesOn: false })).toBeNull();
+    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBe("OAK: It's weak! Throw a BALL now, before it faints!");
+    expect(catchLessonMessage({ enemyHp: 0, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
+    expect(catchLessonMessage({ enemyHp: 3, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
+  });
+
+  it('never say "throw a BALL now" with no ball in the pack to throw', () => {
+    // All three thrown at a bird still at full HP, and missed: nothing to throw now.
+    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: false })).toBeNull();
   });
 });
