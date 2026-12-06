@@ -8022,7 +8022,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     const picked = this.tryCollectLootAt(targetTile);
     if (picked !== null) {
-      this.dialogBox.showMessage(picked);
+      this.dialogBox.showMessages([...picked]);
       return;
     }
     const worked = this.tryActivatePoiAt(targetTile);
@@ -8081,7 +8081,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // And takes a piece lying there on its own (`lootUnderfoot`).
       const underfoot = this.lootUnderfoot() ? this.tryCollectLootAt(this.currentTile) : null;
       if (underfoot !== null) {
-        this.dialogBox.showMessage(underfoot);
+        this.dialogBox.showMessages([...underfoot]);
         return;
       }
       this.tryFishAt(targetTile);
@@ -10619,11 +10619,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // whole by the step: what would not fit was refused in the same line as
     // what did, under whichever picture lay on top (the captain, 1 Dec 2026).
     const onAPile = this.isLootAvailable() && isPile(this.pileHere());
+    const alone = (line: string | null): readonly string[] | null => (line === null ? null : [line]);
     const pickup =
       (onAPile ? null : this.tryCollectLootAt(this.currentTile, true)) ??
-      this.tryMakeContractStopAt(this.currentTile) ??
-      this.tryReachDropInAt(this.currentTile);
-    const spoken = pickup === null ? this.tryActivatePoiAt(this.currentTile, true) : [pickup];
+      alone(this.tryMakeContractStopAt(this.currentTile)) ??
+      alone(this.tryReachDropInAt(this.currentTile));
+    const spoken = pickup ?? this.tryActivatePoiAt(this.currentTile, true);
     if (spoken !== null && spoken.length > 0) {
       if (!this.tryTrainerChallengeAt(this.currentTile, spoken)) {
         this.dialogBox.showMessages([...spoken]);
@@ -11390,7 +11391,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * the step a trainer challenges on, and then both facts have to be said in
    * one dialogue rather than one of them overwriting the other.
    */
-  private tryCollectLootAt(position: GridPosition, stepped = false): string | null {
+  private tryCollectLootAt(position: GridPosition, stepped = false): readonly string[] | null {
     // A tile can hold a piece already taken and one put down on it since, so
     // only what is still there is asked about - and every piece on it is, each
     // on its own: a pile behind one thing that would not fit stayed on the
@@ -11403,10 +11404,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         !this.collectedLootIds.has(candidate.id),
     );
     const said = pieces.flatMap((loot) => {
-      const line = this.tryCollectOnePiece(loot, stepped);
-      return line === null ? [] : [line];
+      const lines = this.tryCollectOnePiece(loot, stepped);
+      return lines === null || lines.length === 0 ? [] : [lines];
     });
-    return said.length === 0 ? null : said.join(' ');
+    // Every piece's find in one box, as ever; anything said after a find - Oak
+    // calling a ride - in boxes of its own once the finds are read.
+    return said.length === 0 ? null : [said.map(([find]) => find).join(' '), ...said.flatMap(([, ...after]) => after)];
   }
 
   /**
@@ -11427,7 +11430,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
-  private tryCollectOnePiece(loot: WorldLoot, stepped = false): string | null {
+  private tryCollectOnePiece(loot: WorldLoot, stepped = false): readonly string[] | null {
     // The room's ground is picked up by whoever the database says was first
     // (`raidRoom/roomLoot.ts`): a step onto a piece nobody holds yet is the
     // claim, and the piece is collected on the frame the answer is this
@@ -11582,7 +11585,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         if (!this.dialogBox.visible && !this.pendingHubTransition && rooms.loot.firstTry(loot.id)) {
           const said = this.collectLootHere(loot);
           if (said) {
-            this.dialogBox.showMessages([said]);
+            this.dialogBox.showMessages([...said]);
           }
         }
         continue;
@@ -11621,11 +11624,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * Collects a piece of loot into the pack and returns what to say, as
-   * `tryCollectLootAt` always has. A piece the pack refused is said once: a
+   * Collects a piece of loot into the pack and returns what to say, a box a
+   * line, as `tryCollectLootAt` always has. A piece the pack refused is said once: a
    * step onto it again (`stepped`) says nothing, and SPACE always answers.
    */
-  private collectLootHere(loot: WorldLoot | undefined, stepped = false): string | null {
+  private collectLootHere(loot: WorldLoot | undefined, stepped = false): readonly string[] | null {
     // Somebody's lost thing is never refused for room: the pack puts down what it must first.
     const roomMade = loot && this.isLootAvailable() && !this.collectedLootIds.has(loot.id) && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
     const result = tryCollectLoot(
@@ -11660,7 +11663,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // The Tarkov moment, and the whole point of a pack with squares in it:
       // the thing is still on the ground, so the choice is what comes out to
       // make room for it. It names both so the choice can be made from here.
-      return lootRefusalLine(loot!.itemId, loot!.quantity, this.bag.count(loot!.itemId));
+      return [lootRefusalLine(loot!.itemId, loot!.quantity, this.bag.count(loot!.itemId))];
     }
 
     flashScreen(this.cameras.main, 100, [250, 204, 21]);
@@ -11675,7 +11678,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // taken back, and an errand's thing is not found a second time.
     if (isDroppedPiece(loot!)) {
       const amount = findName(item.id, loot!.quantity);
-      return `You picked up ${isCurrency(item.id) ? amount : `the ${amount}`} again.${this.reseatNote()}`;
+      return [`You picked up ${isCurrency(item.id) ? amount : `the ${amount}`} again.${this.reseatNote()}`];
     }
     // What the raid went down for: the pit's beam comes down (`world/onAir.ts`).
     if (isStake(loot!) || isPrize(loot!)) {
@@ -11686,17 +11689,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // after it whichever way the raid ends.
     const errandFound = this.errandThingFound(item.id);
     if (errandFound) {
-      return `${roomMade ? `${roomMade} ` : ''}${errandFound}${this.reseatNote()}`;
+      const [find, ...after] = errandFound;
+      return [`${roomMade ? `${roomMade} ` : ''}${find}${this.reseatNote()}`, ...after];
     }
     // A secret's find is said as the clue promised it, and is only the
     // player's once it is carried home (`world/secrets.ts`).
     const secret = loot!.secret !== undefined ? secretById(loot!.secret) : undefined;
     if (secret?.rewards.some((reward) => reward.kind === 'item' && reward.itemId === item.id)) {
       this.goOnAir();
-      return `${secret.foundLine} ${foundLine(item.id, 1)} It is only yours once you carry it home.${this.reseatNote()}`;
+      return [`${secret.foundLine} ${foundLine(item.id, 1)} It is only yours once you carry it home.${this.reseatNote()}`];
     }
     // Money is found as a sum, the way these games pay it out: "You found ₽40!".
-    return `${foundLine(item.id, loot!.quantity)}${this.reseatNote()}`;
+    return [`${foundLine(item.id, loot!.quantity)}${this.reseatNote()}`];
   }
 
   /**
@@ -11925,7 +11929,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const roomMade: string[] = [];
-    let errandFound: string | null = null;
+    let errandFound: readonly string[] | null = null;
     for (const index of indices) {
       const state = this.searchStateOf(search.poi);
       const taken = takePiece(state, search.pieces, index);
@@ -11976,7 +11980,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.refreshPoiCaption(search.poi);
       }
       this.closeSearch();
-      this.interrupt([...roomMade, errandFound]);
+      this.interrupt([...roomMade, ...errandFound]);
       return;
     }
     const after = this.searchStateOf(search.poi);
@@ -12286,9 +12290,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         }
         continue;
       }
-      search.said = line?.includes(RESEAT_NOTE) ? SEARCH_RESEATED : null;
+      search.said = line?.some((said) => said.includes(RESEAT_NOTE)) ? SEARCH_RESEATED : null;
       if (worthABox && line) {
-        notes.push(line);
+        notes.push(...line);
       }
     }
     if (pileToTake(this.pilePieces(search)).length === 0) {
@@ -12562,7 +12566,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * whichever way the raid ends, and a guided mission's thing calls the ride
    * home in (`missionRideHeld`). What is said of it, or null for anything else.
    */
-  private errandThingFound(itemId: ItemId): string | null {
+  private errandThingFound(itemId: ItemId): readonly string[] | null {
     const errand = openErrandForItem(itemId, new SaveManager().load()?.raidProgress?.errands);
     if (!errand) {
       return null;
@@ -12572,7 +12576,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
-    return called ? `${found} ${called}` : `${found} Walk out with it and ${errand.name} gets it back.`;
+    // Oak's call is his own box: run on after the find, two voices shared one
+    // (missions first-hour playtest, 6 Dec 2026).
+    return called ? [found, called] : [`${found} Walk out with it and ${errand.name} gets it back.`];
   }
 
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */

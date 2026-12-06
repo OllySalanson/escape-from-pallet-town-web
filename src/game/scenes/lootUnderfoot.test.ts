@@ -41,7 +41,7 @@ function standingOnTheBag(options: { readonly faced?: 'nobody' | 'somebody'; rea
     lootForCurrentMap: () => [BAG],
     collectLootHere: (loot: WorldLoot) => {
       collected.add(loot.id);
-      return 'You found the MEDICINE BAG!';
+      return ['You found the MEDICINE BAG!'];
     },
     dialogBox: { showMessage: (line: string) => said.push(line), showMessages: (lines: string[]) => said.push(...lines) },
     tryGuardCharge: () => false,
@@ -118,8 +118,9 @@ describe('a piece the pack has no room for', () => {
       bag: { count: () => 0 },
       shakeRefusedFind: (itemId: string) => shaken.push(itemId),
     });
+    // One line a box, and a refusal is one box: its words, or null.
     const collectThis = (loot: WorldLoot, stepped: boolean): string | null =>
-      (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): string | null }).collectLootHere(loot, stepped);
+      (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): readonly string[] | null }).collectLootHere(loot, stepped)?.join(' ') ?? null;
     const collect = (stepped: boolean): string | null => collectThis(valve, stepped);
     return { collect, collectThis, shaken };
   }
@@ -178,13 +179,15 @@ describe('somebody’s lost thing, and a full pack', () => {
       packReseated: false,
       runSession: { manager: { registerFoundItem: () => undefined } },
       putDownHere: (itemId: string, quantity: number) => putDown.push({ itemId, quantity }),
-      errandThingFound: () => 'You found the MEDICINE BAG!',
+      errandThingFound: () => ['You found the MEDICINE BAG!', "OAK: Got it! The bike's coming!"],
       cameras: { main: { flash: () => undefined } },
       takeLootMarksOff: () => undefined,
     });
-    const said = (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): string | null }).collectLootHere(BAG, true);
+    const said = (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): readonly string[] | null }).collectLootHere(BAG, true);
     expect(putDown).toEqual([{ itemId: 'lamp-oil', quantity: 1 }]);
     expect(bag.count('medicine-bag')).toBe(1);
-    expect(said).toMatch(/^You put down the LAMP OIL to make room for the MEDICINE BAG\. It's on the ground here\. /);
+    expect(said?.[0]).toMatch(/^You put down the LAMP OIL to make room for the MEDICINE BAG\. It's on the ground here\. You found the MEDICINE BAG!/);
+    // Oak's call comes after, in his own box.
+    expect(said?.slice(1)).toEqual(["OAK: Got it! The bike's coming!"]);
   });
 });

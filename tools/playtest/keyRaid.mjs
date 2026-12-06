@@ -11,7 +11,7 @@
 // line is what happened; pictures are numbered in order. It checks, and exits 1
 // on any failure: Oak's word on landing names the Toll Keeper; the compass goes
 // to the hoard; the hoard's caption names the key; the MEOWTH comes at the
-// player; the key is first in the search and calls the ride; the hoard opens again
+// player; the key is first in the search, and taking it Oak calls the ride in a box after it; the hoard opens again
 // on one or two pieces of furniture; and the raid ends home with the key.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
@@ -293,15 +293,25 @@ try {
   say(`the hoard holds: ${pieces.join(', ')}`);
   check(pieces[0] === 'bolthole-key', 'the key comes to light first');
   await tap('Digit1');
+  // The find is its box, and Oak calling the ride is his own, read after it.
   let found = '';
-  for (let guard = 0; guard < 40 && !/coming/.test(found); guard += 1) {
+  for (let guard = 0; guard < 40 && !/BOLTHOLE KEY/.test(found); guard += 1) {
     await wait(100);
     found = await boxLine();
   }
   say(`taking it: ${found}`);
-  check(/You found the BOLTHOLE KEY!/.test(found) && /coming/.test(found), 'taking the key says so and calls the ride');
   await wait(800);
   await shot('the-key-found');
+  await tap('Space');
+  let called = '';
+  for (let guard = 0; guard < 40 && !/coming/.test(called); guard += 1) {
+    await wait(100);
+    called = await boxLine();
+  }
+  say(`then: ${called}`);
+  check(found === 'You found the BOLTHOLE KEY!' && /^OAK: Got it! .*coming/.test(called), 'taking the key says so, and Oak calls the ride in a box of his own');
+  await wait(800);
+  await shot('oak-calls-the-ride');
   await readOn();
   check(await world(`b.runSession.missionRideCalled === true`), 'the ride home is called');
   for (let guard = 0; guard < 40 && !(await world(`Boolean(b.search)`)); guard += 1) {

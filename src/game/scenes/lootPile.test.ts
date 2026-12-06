@@ -36,13 +36,34 @@ describe('a pile of pieces on one tile', () => {
       lootForCurrentMap: () => pile,
       collectLootHere: (loot: WorldLoot) => {
         tried.push(loot.id);
-        return loot.itemId === 'money' ? 'You picked up ₽35 again.' : `No room for ${loot.itemId}.`;
+        return [loot.itemId === 'money' ? 'You picked up ₽35 again.' : `No room for ${loot.itemId}.`];
       },
     });
 
-    const said = (scene as unknown as { tryCollectLootAt(at: { x: number; y: number }): string | null }).tryCollectLootAt(AT);
+    const said = (scene as unknown as { tryCollectLootAt(at: { x: number; y: number }): readonly string[] | null }).tryCollectLootAt(AT);
 
     expect(tried).toEqual(['dropped-valve', 'dropped-money', 'dropped-berry']);
-    expect(said).toContain('You picked up ₽35 again.');
+    expect(said).toEqual(['No room for radio-valve. You picked up ₽35 again. No room for oran-berry.']);
+  });
+
+  // Missions first-hour playtest, 6 Dec 2026: "You found the MEDICINE BAG!
+  // OAK: Got it! The bike's coming" was one box, two voices in it.
+  it("says every find in one box, and what Oak says after one in a box of his own", () => {
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      currentMap: getWorldMap('floodplain-relay'),
+      runSession: { plan: {}, manager: {} },
+      collectedLootIds: new Set<string>(),
+      isLootAvailable: () => true,
+      lootForCurrentMap: () => pile,
+      collectLootHere: (loot: WorldLoot) =>
+        loot.itemId === 'radio-valve'
+          ? ['You found the RADIO VALVE!', "OAK: Got it! The bike's coming!"]
+          : [`You found ${loot.itemId}!`],
+    });
+
+    const said = (scene as unknown as { tryCollectLootAt(at: { x: number; y: number }): readonly string[] | null }).tryCollectLootAt(AT);
+
+    expect(said).toEqual(['You found the RADIO VALVE! You found money! You found oran-berry!', "OAK: Got it! The bike's coming!"]);
   });
 });
