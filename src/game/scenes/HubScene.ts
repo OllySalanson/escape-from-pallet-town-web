@@ -2352,8 +2352,10 @@ export class HubScene extends Phaser.Scene {
     const { errand } = mission;
     const wants = `${errand.called ?? errand.name} wants ${missionTitle(errand)?.title ?? errandThing(errand)} brought home from ${errandPlace(errand)}.`;
     return mission.held
-      ? `${wants} Every ride home waits until it is in your pack.`
-      : `${wants} The compass follows it.${more ? ' SPACE for one of Oak\'s jobs, or nothing, instead.' : ''}`;
+      ? `${wants} Every ride home waits until it's in your pack.`
+      : // "The compass follows it" said the compass tags along behind the thing
+        // rather than leading you to it (the first-missions hunt, 6 Dec 2026).
+        `${wants} The compass will lead you to it.${more ? ' SPACE for one of Oak\'s jobs, or nothing, instead.' : ''}`;
   }
 
   /** The SKY row's values: now, and each darker sky that can be waited for. */

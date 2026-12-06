@@ -107,7 +107,7 @@ try {
   const words = await rowWords();
   console.log('     row:', words, '|', await rowHelp());
   check(/^FOR/i.test(words) && /OAK.S PARCEL/i.test(words), 'it reads FOR OAK’S PARCEL');
-  check(/compass follows it/i.test(await rowHelp()), 'and says the compass follows it');
+  check(/compass will lead you to it/i.test(await rowHelp()), 'and says the compass will lead you to it');
   await shot('the-mission-on-the-rim');
   const stepOn = async () => {
     await page.evaluate(`${row}.querySelector('[data-rim-step="1"]').click()`);
