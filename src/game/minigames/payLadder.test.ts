@@ -10,7 +10,21 @@ describe("a minigame's pay ladder, on its result card", () => {
     expect(ladder.rungs.map((rung) => rung.tickets)).toEqual(JUMP_TICKET_TIERS.map((tier) => tier.tickets));
     expect(ladder.rungs.map((rung) => rung.ask)).toEqual(['250', '2,500', '6,000']);
     expect(ladder.rungs.map((rung) => rung.reached)).toEqual([true, true, false]);
-    expect(ladder.berryFrom).toBe('5,000');
+    expect(ladder.berry?.ask).toBe('5,000');
+  });
+
+  it('stands the BERRY among the rungs by its score, so the row climbs left to right', () => {
+    // POKéMON JUMP's berry is between its second and third rungs; BERRY PICKING's
+    // asks its second rung's score, and stands after that ticket.
+    expect(payLadder({ kind: 'pokemon-jump' }, 0).berry).toEqual({ ask: '5,000', slot: 2 });
+    expect(payLadder({ kind: 'berry-picking' }, 0).berry).toEqual({ ask: '3,000', slot: 2 });
+    for (const kind of ['pokemon-jump', 'berry-picking'] as const) {
+      const ladder = payLadder({ kind }, 0);
+      const row = ladder.rungs.map((rung) => rung.ask);
+      row.splice(ladder.berry!.slot, 0, ladder.berry!.ask);
+      const scores = row.map((ask) => Number(ask.replace(/,/g, '')));
+      expect(scores).toEqual([...scores].sort((a, b) => a - b));
+    }
   });
 
   it('reads a time round the course as a time, lower being better, and nothing run as nothing reached', () => {

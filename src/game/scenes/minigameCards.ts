@@ -296,10 +296,13 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   const won = text(scene, centre, 0, view.won, { colour: view.good ? GOOD_INK : WINDOW_INK, wrap });
   words.push(title, headline, ...(news ? [news] : []), won);
   const rungs = view.ladder.rungs;
-  const slots = rungs.length + (view.ladder.berryFrom ? 1 : 0);
+  const berrySlot = view.ladder.berry?.slot;
+  const slots = rungs.length + (view.ladder.berry ? 1 : 0);
+  // A rung's place in the row: after the berry, one along.
+  const slotOf = (index: number): number => (berrySlot !== undefined && index >= berrySlot ? index + 1 : index);
   const slot = Math.floor(Math.min(64, wrap / Math.max(1, slots)));
   const asks = rungs.map((rung) => text(scene, 0, 0, rung.ask, { colour: rung.reached ? WINDOW_INK : QUIET_INK }));
-  const berryAsk = view.ladder.berryFrom ? text(scene, 0, 0, view.ladder.berryFrom, { colour: QUIET_INK }) : undefined;
+  const berryAsk = view.ladder.berry ? text(scene, 0, 0, view.ladder.berry.ask, { colour: QUIET_INK }) : undefined;
   const pays = rungs.map((rung) => text(scene, 0, 0, `+${rung.tickets}`, { colour: rung.reached ? WINDOW_INK : QUIET_INK }));
   const held = text(scene, centre, 0, `You hold ${view.tickets.toLocaleString('en-GB')} tickets`, { colour: QUIET_INK });
   const askHeight = asks[0]?.height ?? 12;
@@ -325,13 +328,13 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   const tickets = scene.add.graphics().setScrollFactor(0).setDepth(depth + 2);
   const rowLeft = Math.round(centre - (slots * slot) / 2);
   rungs.forEach((rung, index) => {
-    const middle = rowLeft + index * slot + Math.round(slot / 2);
+    const middle = rowLeft + slotOf(index) * slot + Math.round(slot / 2);
     asks[index]?.setPosition(middle, Math.round(y)).setDepth(depth + 2);
     drawTicket(tickets, middle - 17, Math.round(y + askHeight + 1), 34, 15, rung.reached);
     pays[index]?.setPosition(middle, Math.round(y + askHeight + 2)).setDepth(depth + 3);
   });
-  if (berryAsk) {
-    const middle = rowLeft + rungs.length * slot + Math.round(slot / 2);
+  if (berryAsk && berrySlot !== undefined) {
+    const middle = rowLeft + berrySlot * slot + Math.round(slot / 2);
     berryAsk.setPosition(middle, Math.round(y)).setDepth(depth + 2);
     const berry = scene.add
       .image(middle, Math.round(y + askHeight + 9), iconTextureKey(itemIconName('oran-berry')))
