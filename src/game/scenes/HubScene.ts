@@ -2179,7 +2179,9 @@ export class HubScene extends Phaser.Scene {
         : 'No Poké Balls at base, so you can only catch with a ball you find out there.';
     }
     if (balls && party.length > 0 && !this.flow.packHasRoomForACatch) {
-      return 'Your pack is full: leave 4 squares free for a catch.';
+      // Not "full": a pack with a square or three free has no 2x2 for a catch
+      // either, and the rim said full over 16 of 18 (the first-missions hunt, 6 Dec 2026).
+      return 'No room in your pack for a catch: a Pokémon takes 4 squares.';
     }
     return '';
   }
