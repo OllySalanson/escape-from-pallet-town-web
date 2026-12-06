@@ -9,12 +9,15 @@
 // home are open. Then the same save with OAK'S PARCEL home: Oak's Lab is awake,
 // and the row offers BROCK'S CRATE and both of the board's jobs.
 //
-//   node tools/playtest/freePlay.mjs <test-mode build url> <out-dir> [--port=N]
+//   node tools/playtest/freePlay.mjs <test-mode build url> <out-dir> [--port=N] [--phone=<device>]
+//
+// --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
 //
 // Exits 1 on any failure, with a picture of each step.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, SAVE_KEY, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -22,7 +25,10 @@ const [url = 'http://localhost:4173/?testmode=pixels', out = 'free-play-shots'] 
 mkdirSync(out, { recursive: true });
 const FRAME_MS = 1000 / 60;
 
-const browser = option('port') ? attachBrowser(Number(option('port')), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
+const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WINDOW;
+const browser = option('port') ? attachBrowser(Number(option('port')), { window: viewport }) : await launchBrowser({ window: viewport });
 const failures = [];
 const log = [];
 const check = (ok, what) => {
@@ -32,8 +38,14 @@ const check = (ok, what) => {
 };
 try {
   const page = await browser.openPage('about:blank');
+  if (phone) await emulateDevice(page, phone);
   let shotNumber = 0;
   const shot = async (name) => {
+    // A key press takes a phone out of touch play; a touch puts it back, as the phone would show it.
+    if (phone) {
+      await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+      await wait(40);
+    }
     shotNumber += 1;
     await page.screenshot(`${out}/${String(shotNumber).padStart(2, '0')}-${name}.png`);
   };
