@@ -96,6 +96,9 @@ try {
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 3, extracted: 3, wiped: 0 } };
     save.raidProgress.standingContractsBanked = 1;
+    // Past the mission ladder: while it runs the card names the next mission instead.
+    save.raidProgress.cloudEarned = 99;
+    save.raidProgress.cloudLifted = 99;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   const report = {
     outcome: 'ESCAPED',
@@ -141,6 +144,8 @@ try {
   await editSave((save) => {
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     save.raidProgress.standingContractsBanked = 0;
+    delete save.raidProgress.cloudEarned;
+    delete save.raidProgress.cloudLifted;
     save.raidProgress.errands = [{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }];
     save.raidProgress.firstWordsHeard = [...(save.raidProgress.firstWordsHeard ?? []), 'lab', 'loadout'];
     save.stash.items = { ...save.stash.items, 'medicine-bag': 1 };

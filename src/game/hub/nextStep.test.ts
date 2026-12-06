@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
+import { BANK_MISSIONS } from '../base/bankMissions';
 import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import { playerMap, registerPlayerMap, unregisterPlayerMap } from '../world/playerMaps';
@@ -15,6 +17,9 @@ const raided = (raids: number, more: Partial<RaidProgress> = {}): RaidProgress =
   raidRecord: { 'greystone-vale': { deployed: raids, extracted: raids, wiped: 0 } },
   ...more,
 });
+
+/** A save past the mission ladder: every mission home, so every bank of the portal's cloud earned. */
+const LADDER_DONE: Partial<RaidProgress> = { cloudEarned: CLOUD_BANK_COUNT };
 
 /**
  * One thing at a time, in the order a newcomer meets the game: the critic came
@@ -65,8 +70,8 @@ describe('the one next thing', () => {
       }
       return walked;
     };
-    expect(nextStepCard(walkedAll(raided(9, { standingContractsBanked: 5, defeatedBosses: [MISTY_BOSS_ID] })))).toMatchObject({ heading: 'NEXT GYM', name: 'KOGA' });
-    const all = walkedAll(raided(20, { standingContractsBanked: 9, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] }));
+    expect(nextStepCard(walkedAll(raided(9, { ...LADDER_DONE, standingContractsBanked: 5, defeatedBosses: [MISTY_BOSS_ID] })))).toMatchObject({ heading: 'NEXT GYM', name: 'KOGA' });
+    const all = walkedAll(raided(20, { ...LADDER_DONE, standingContractsBanked: 9, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] }));
     expect(nextStepCard(all)?.heading).not.toBe('NEXT GYM');
   });
 
@@ -79,7 +84,7 @@ describe('the one next thing', () => {
    * game has nothing to say." The treasure map first, then the legends.
    */
   describe('after both badges', () => {
-    const done = raided(20, { standingContractsBanked: 9, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] });
+    const done = raided(20, { ...LADDER_DONE, standingContractsBanked: 9, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] });
 
     it('names the treasure map first, stage by stage', () => {
       expect(chaseLine(done)).toContain('a bottle has washed up on THE BEACH');
@@ -138,8 +143,20 @@ describe("Oak's next thing as a card", () => {
   beforeEach(() => retireMapsForTests(RETIRED_MAPS));
   afterEach(() => retireMapsForTests([]));
 
+  it('names the next mission on the rail while the ladder runs, before any job', () => {
+    // Home with JOY'S MEDICINE BAG, the card said NEXT JOB: THE CASE and the
+    // rim opened on MISSION 2 (newcomer bug hunt, 6 Dec 2026).
+    const [first, second] = BANK_MISSIONS;
+    expect(nextStepCard(raided(1))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 1 } });
+    const card = nextStepCard(raided(1, { cloudEarned: 1, errands: [{ id: first.errand.id, status: 'completed', found: 1, lossesHeard: 0 }] }));
+    expect(card).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 2 } });
+    expect(card?.where).toBe(`For ${second.errand.name}. It waits on the rail at the RAID ARENA`);
+    // The last one home, the jobs come back.
+    expect(nextStepCard(raided(30, LADDER_DONE))?.mission).toBeUndefined();
+  });
+
   it('names the job on the rail after the first raid, and says it waits there rather than asking for a pick', () => {
-    const card = nextStepCard(raided(1));
+    const card = nextStepCard(raided(1, LADDER_DONE));
     expect(card?.heading).toBe('NEXT JOB');
     expect(card?.name).toMatch(/^[A-Z' ,.!-]+$/);
     expect(card?.where).toBe('It waits on the rail at the RAID ARENA');
@@ -147,8 +164,8 @@ describe("Oak's next thing as a card", () => {
 
   it('counts the job after a banked one, when it is a new kind', () => {
     // The suite's published map deals the second round's first job: a kind the first round did not.
-    expect(nextStepCard(raided(2))?.name).toBe('THE CASE');
-    expect(nextStepCard(raided(3, { standingContractsBanked: 1 }))).toEqual({
+    expect(nextStepCard(raided(2, LADDER_DONE))?.name).toBe('THE CASE');
+    expect(nextStepCard(raided(3, { ...LADDER_DONE, standingContractsBanked: 1 }))).toEqual({
       heading: 'YOUR SECOND JOB',
       name: 'BEHIND THE GATE',
       where: 'On the rail at the RAID ARENA',
@@ -165,8 +182,8 @@ describe("Oak's next thing as a card", () => {
     const fixture = playerMap(PUBLISHED_FIXTURE_MAP_ID)!;
     unregisterPlayerMap(PUBLISHED_FIXTURE_MAP_ID);
     try {
-      expect(nextStepCard(raided(2))?.name).toBe('THE CASE');
-      expect(nextStepCard(raided(3, { standingContractsBanked: 1 }))).toEqual({
+      expect(nextStepCard(raided(2, LADDER_DONE))?.name).toBe('THE CASE');
+      expect(nextStepCard(raided(3, { ...LADDER_DONE, standingContractsBanked: 1 }))).toEqual({
         heading: 'NEXT JOB',
         name: 'ANOTHER CASE',
         where: 'On the rail at the RAID ARENA',
@@ -179,7 +196,7 @@ describe("Oak's next thing as a card", () => {
 
 
   it('then a landing to walk to, then the next gym, as the lines do', () => {
-    const progress = raided(4, { standingContractsBanked: 2, cloudEarned: 2 });
+    const progress = raided(4, { ...LADDER_DONE, standingContractsBanked: 2 });
     expect(nextStepCard(progress)).toEqual({
       heading: 'NEW LANDING',
       name: landingToWalkTo(progress)!.label.toUpperCase(),
@@ -193,7 +210,7 @@ describe("Oak's next thing as a card", () => {
   });
 
   it('heads a treasure or a legend by its kind, once both badges are won', () => {
-    const done = raided(20, { standingContractsBanked: 9, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] });
+    const done = raided(20, { ...LADDER_DONE, standingContractsBanked: 9, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] });
     let walked = done;
     for (let landing = landingToWalkTo(walked); landing; landing = landingToWalkTo(walked)) {
       walked = { ...walked, reachedInsertions: [...(walked.reachedInsertions ?? []), landing.id] };

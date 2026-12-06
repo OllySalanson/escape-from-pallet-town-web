@@ -671,7 +671,11 @@ export class ExtractionScene extends Phaser.Scene {
   /** Oak's next thing (`hub/nextStep.ts`) as a card: what kind of thing, its name, and where. */
   private nextCardMarkup(card: NextStepCard): string {
     return `<div class="moment-next" data-next-card><span class="moment-next-head">${escapeHtml(card.heading)}</span>${
-      card.name ? `<strong class="bold-moment-next-name">${escapeHtml(card.name)}</strong>` : ''
+      card.mission
+        ? `<span class="moment-next-mission">${missionRibbonMarkup(card.mission)}</span>`
+        : card.name
+          ? `<strong class="bold-moment-next-name">${escapeHtml(card.name)}</strong>`
+          : ''
     }<span class="px-wrap moment-next-where">${escapeHtml(card.where)}</span></div>`;
   }
 

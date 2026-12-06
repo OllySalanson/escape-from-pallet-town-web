@@ -125,6 +125,9 @@ try {
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 3, extracted: 3, wiped: 0 } };
     save.raidProgress.standingContractsBanked = 1;
+    // Past the mission ladder: while it runs the card names the next mission instead.
+    save.raidProgress.cloudEarned = 99;
+    save.raidProgress.cloudLifted = 99;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   const report = {
     outcome: 'ESCAPED', eyebrow: 'Out by Mere Path', headline: 'YOU GOT OUT WITH A LITTLE.', summary: 'You brought home the case.',
