@@ -753,7 +753,9 @@ describe('two raids in a row on one WorldScene instance', () => {
 describe('a raid carried through a battle and back', () => {
   interface WorldInternals {
     currentMap: WorldMapDefinition;
-    collisionData: boolean[][];
+    collisionData: readonly (readonly boolean[])[];
+    wayFields: Map<string, readonly Int32Array[]>;
+    routeFields: Map<string, readonly Int32Array[]>;
     currentTile: { x: number; y: number };
     targetTile: { x: number; y: number } | null;
     stepProgress: number;
@@ -867,6 +869,10 @@ describe('a raid carried through a battle and back', () => {
         internals.handleRunResolutionComplete();
       }
 
+      // What the compass had searched before the fight, over the map as it was.
+      const grid = internals.collisionData;
+      const searched = new Map([...internals.wayFields, ...internals.routeFields]);
+
       // Out: the world packs the whole carriage, whatever kind of fight it is.
       const outbound = lastStart<BattleSceneData>(world, 'battle');
       expect(kind === 'wild' ? outbound.wild : outbound.trainer).toBeDefined();
@@ -914,6 +920,14 @@ describe('a raid carried through a battle and back', () => {
       expect(internals.currentTile).toEqual(grass);
       // The arrival is announced once per raid: nothing is said on the way back.
       expect(internals.dialogBox.visible).toBe(false);
+      // And the compass is not made to search the whole map again: the world
+      // rebuilt after the fight stands on the same grid, and every walk worked
+      // out over it before the fight is the one it reads now.
+      expect(internals.collisionData).toBe(grid);
+      expect(searched.size).toBeGreaterThan(0);
+      for (const [target, field] of searched) {
+        expect(internals.wayFields.get(target) ?? internals.routeFields.get(target), `the walk to ${target}`).toBe(field);
+      }
     },
   );
 });

@@ -1122,7 +1122,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private playerHeadMark!: Phaser.GameObjects.Graphics;
   private dialogBox!: DialogBox;
   private controls!: ControlKeys;
-  private collisionData!: boolean[][];
+  /**
+   * The map build's own collision, never a copy: nothing in a raid writes to
+   * it (a door opened is a new build), and every search the compass keeps is
+   * remembered against this grid, so a fight that rebuilds the world finds
+   * them still good rather than searching the whole map again.
+   */
+  private collisionData!: readonly (readonly boolean[])[];
   /**
    * The map the raid is on. Phaser makes every scene as the game boots, so a
    * map built here as a default was built for every visitor before the title:
@@ -1762,10 +1768,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wirelessTuned = false;
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
-    this.wayFields.clear();
-    this.routeFields.clear();
-    this.routeCostsFor = undefined;
-    this.wayFieldsGrid = undefined;
+    // The compass's walks (`wayFields`, `routeFields`, `routeCostsFor`) are not
+    // cleared: each is remembered against the grid it was searched over, the
+    // map build's own (`collisionData`), and a fight hands back the same build,
+    // so the world rebuilt after it reads them again rather than searching the
+    // whole map once more - 50 to 60 ms of the rebuild on a laptop (6 Dec 2026).
+    // Another map, or a door opened, is another grid, and they are let go then.
     this.packReseated = false;
     // The box itself is rebuilt at the bottom by create(), so the note that it was moved goes too.
     this.dialogRaised = false;
@@ -3228,7 +3236,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.chunkAnchor = this.add.zone(0, 0, 0, 0);
     this.mapObjects.push(this.chunkAnchor);
     this.tileAnimator = null;
-    this.collisionData = this.currentMap.collision.map((row) => [...row]);
+    this.collisionData = this.currentMap.collision;
     this.bounds = {
       width: this.currentMap.width,
       height: this.currentMap.height,

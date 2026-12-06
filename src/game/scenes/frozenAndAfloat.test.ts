@@ -534,10 +534,12 @@ describe('a boat', () => {
     // The far jetty is an island: nothing round it but the sea.
     const island = run[7];
     const shut = (tile: GridPosition) => {
-      driven.collisionData[tile.y][tile.x] = true;
+      // A new grid, as a door opened is a new build: the scene's grid is the
+      // map build's own, shared with every other raid on that map.
       const collision = driven.currentMap.collision.map((row) => [...row]);
       collision[tile.y][tile.x] = true;
       driven.currentMap = { ...driven.currentMap, collision };
+      driven.collisionData = collision;
     };
     for (const tile of [
       { x: island.x, y: island.y - 1 },
