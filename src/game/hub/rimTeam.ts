@@ -19,8 +19,9 @@ export interface RimTeamMember {
 /** How many of those staying home are named before the rest are counted. */
 const HOME_NAMED = 3;
 
-function listed(names: readonly string[]): string {
-  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+/** 'Pidgey, Rattata and Caterpie', or with `or` 'Pidgey, Rattata or Caterpie'. */
+export function listed(names: readonly string[], or: 'and' | 'or' = 'and'): string {
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${or} ${names[names.length - 1]}`;
 }
 
 function coming(member: RimTeamMember): string {

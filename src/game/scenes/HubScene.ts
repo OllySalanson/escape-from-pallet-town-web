@@ -1,6 +1,7 @@
 import { keycapMarkup } from '../ui/keycaps';
 import { honoursWorn } from '../look/gymHonours';
-import { namesSeenTwice, rimNameOf, rimTeamLine } from '../hub/rimTeam';
+import { listed, namesSeenTwice, rimNameOf, rimTeamLine } from '../hub/rimTeam';
+import { describeGroup } from '../run/extractionReport';
 import { raidConditions } from '../world/secrets';
 import { chartWhole, NO_TREASURE_HUNT } from '../treasure/treasureMap';
 import Phaser from 'phaser';
@@ -2552,13 +2553,17 @@ export class HubScene extends Phaser.Scene {
   private rimBoard(insertionId: RunInsertionId, teamOnly = false): string {
     const securedPokemon = this.flow.securedPokemon;
     const securedItems = this.flow.securedItems;
-    const stack = (item: { readonly itemId: ItemId; readonly quantity: number }): string =>
+    // A thing as a sentence says it, in the raid report's own words (`describeGroup`):
+    // "a Potion", "9 Potions" - never "Potion ×9", which read as a stock list
+    // under "At risk:" (the first-missions hunt, 6 Dec 2026).
+    const counted = (item: { readonly itemId: ItemId; readonly quantity: number }): string =>
+      describeGroup({ pokemon: [], items: [{ itemId: item.itemId, label: this.itemName(item.itemId), quantity: item.quantity }] }) ??
       `${this.itemName(item.itemId)} ${itemCountTag(item.itemId, item.quantity)}`;
     // The pack leads, because it is the biggest single thing a wipe takes and
     // the one nothing in the locker beside it can protect.
     const lost = [
-      ...(this.flow.packItemId === undefined ? [] : [`the ${this.flow.packName}`]),
-      ...this.flow.riskedItems.map(stack),
+      ...(this.flow.packItemId === undefined ? [] : [`your ${this.flow.packName}`]),
+      ...this.flow.riskedItems.map(counted),
     ];
     // Who comes and who stays home, named (`hub/rimTeam.ts`): '1 Pokémon to
     // your 1' left a new catch at home and a hurt partner unremarked.
@@ -2589,18 +2594,22 @@ export class HubScene extends Phaser.Scene {
       // A found good is never packed, so what the locker holds for it is room:
       // listed as a stack, "Torn chart (moor) x1" told an explorer they carried
       // a chart they had never found (the overnight retest, 23 Nov 2026).
-      ...securedItems.map((item) => (isFoundOnly(item.itemId) ? roomKeptFor(item, this.itemName(item.itemId)) : stack(item))),
+      ...securedItems.map((item) => (isFoundOnly(item.itemId) ? roomKeptFor(item, this.itemName(item.itemId)) : counted(item))),
     ];
     // With nobody able to go the head already says why, and a red "a wipe costs
     // you everything" over a raid that cannot start only frightened; and since
     // the partner never goes down with a wipe, "everything" was never true
     // either - it is what you take (the first-hour bug hunt, 11 Nov 2026).
+    // Said as sentences, not "Team: ... Safe: ..." labels: "can't touch ... or"
+    // needs no verb to agree with "3 Potions" or "Abra" (the first-missions hunt, 6 Dec 2026).
     const safeSentence = !this.flow.isDeployable
       ? ''
-      : ` Safe: ${kept.length === 0 ? 'nothing: a wipe costs everything you take' : kept.join(', ')}.`;
+      : kept.length === 0
+        ? ' Nothing you take is safe from a wipe.'
+        : ` A wipe can't touch ${listed(kept, 'or')}.`;
     const safeIds = new Set([...(partner === undefined ? [] : [partner.id]), ...securedPokemon.map((stored) => stored.id)]);
     const teamSentence =
-      this.flow.party.length === 0 ? 'Team: nobody yet.' : `Team: ${rimTeamLine(this.flow.party.map(member), home, fainted)}`;
+      this.flow.party.length === 0 ? "Nobody's coming yet." : rimTeamLine(this.flow.party.map(member), home, fainted);
     const team = rimTeamTile({
       members: this.flow.party.map(({ id, pokemon }) => ({
         name: pokemon.name,
@@ -2613,7 +2622,7 @@ export class HubScene extends Phaser.Scene {
       })),
       home: home.length + fainted.length,
       ...(hurt ? { hurt: 'HURT' } : {}),
-      help: `${teamSentence}${hurt ? ` Hurt: ${hurt.line}` : ''}${safeSentence}`,
+      help: `${teamSentence}${hurt ? ` ${hurt.line}` : ''}${safeSentence}`,
     });
     if (teamOnly) {
       return team;
@@ -2632,9 +2641,12 @@ export class HubScene extends Phaser.Scene {
           : { itemId: item.itemId, name: this.itemName(item.itemId), quantity: item.quantity },
       ),
       lostPokemon: this.flow.riskedPokemon.map(({ pokemon }) => ({ speciesId: pokemon.base.id, name: pokemon.name })),
-      help: `At risk: ${lost.length === 0 ? 'nothing: all of it is in the locker' : lost.join(', ')}.${
-        goneForGood.length === 0 ? '' : ` A wipe: ${goneForGood.join(', ')}: lost for good.`
-      }${safeSentence}`,
+      // One sentence for what goes and what stays, rather than two opening "A wipe".
+      help: `${
+        lost.length === 0
+          ? "Nothing you carry is at risk: it's all in the locker."
+          : `A wipe takes ${listed(lost)}${this.flow.isDeployable && kept.length > 0 ? `, but never ${listed(kept, 'or')}` : ''}.`
+      }${goneForGood.length === 0 ? '' : ` ${listed(goneForGood)} would be gone for good.`}`,
     });
     const threat = this.hunterThreatAt(insertionId, this.flow.party);
     // A raid alone meets a pack; a room shares one hunter (`WorldScene.hunterPackHere`).
