@@ -231,7 +231,7 @@ describe('the shelf', () => {
     expect(traderStockLimit(stranger, potion)).toBe(Math.floor(500 / potion.price));
     expect(checkPurchase(stranger, 'potion', 4)?.refusal).toBeUndefined();
     expect(checkPurchase(stranger, 'potion', 5)?.refusal).toBe('money-short');
-    expect(traderStockLimitReason(stranger, potion)).toMatch(/covers at/);
+    expect(traderStockLimitReason(stranger, potion)).toMatch(/^Your ₽\d+ buys \d+ at ₽\d+ each\.$/);
     // A spent ration shuts the back shelf and leaves these open.
     const spent = counter({ progress: PARTNER, rationUsed: traderStanding(PARTNER).ration });
     expect(checkPurchase(spent, 'poke-ball')?.refusal).toBeUndefined();
@@ -250,7 +250,7 @@ describe('the shelf', () => {
     expect(checkPurchase(rich, 'antidote', limit)?.refusal).toBeUndefined();
     expect(checkPurchase(rich, 'antidote', limit + 1)?.refusal).toBeDefined();
     expect(checkPurchase(rich, 'antidote', 0)).toBeUndefined();
-    expect(traderStockLimitReason(rich, antidote)).toMatch(/covers at|till you raid/);
+    expect(traderStockLimitReason(rich, antidote)).toMatch(/ buys \d+ at |till you raid/);
     expect(traderStockLimit(counter(), antidote)).toBe(0);
   });
 

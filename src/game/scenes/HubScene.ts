@@ -3184,10 +3184,12 @@ export class HubScene extends Phaser.Scene {
         ? limit === 1
           ? "That's all till you raid"
           : `Up to ${limit} till you raid`
-        : limit === 1
-          ? "That's all your money covers"
-          : `Your money covers ${limit}`;
-      const help = `Buy ${itemAmountFor(id, count)} for ${total}. ${ceiling}.`;
+        : // "Buy 1 Poké Ball for ₽90. Your money covers 7." was a till receipt
+          // talking (the first-missions hunt, 6 Dec 2026).
+          limit === 1
+          ? "It's all you can afford"
+          : `You can afford ${limit}`;
+      const help = `Buy ${count === 1 ? withArticle(name) : itemAmountFor(id, count)} for ${total}. ${ceiling}.`;
       // The card buys; how many is the < 1 > in the card on the right, a
       // control of its own that Tab crosses to.
       return `<div class="trader-slot"><button class="px-window px-card trader-card" data-buy="${id}" data-shows="${id}" data-help="${escapeAttribute(help)}"${start ? ' data-cursor-start' : ''}>${art}${label}${price}</button></div>`;
@@ -3290,7 +3292,7 @@ export class HubScene extends Phaser.Scene {
     const count = open ? clampCount(this.counterCounts.get(`buy:${item.itemId}`) ?? 1, 1, limit) : 1;
     const cost = item.price * count;
     const name = this.itemName(item.itemId);
-    const help = `Buy ${itemAmountFor(item.itemId, count)} for ${formatMoney(cost)}.`;
+    const help = `Buy ${count === 1 ? withArticle(name) : itemAmountFor(item.itemId, count)} for ${formatMoney(cost)}.`;
     // The count is a control in the card, so it carries the card's own
     // `data-shows` and the cursor moving into it keeps this card up.
     const pick = open

@@ -794,7 +794,7 @@ export function traderStockLimitReason(counter: TraderCounter, item: TraderStock
   const ration = rationLeft(counter);
   const affordable = Math.floor(moneyHeld(counter.stash) / item.price);
   return !item.rationed || affordable <= ration
-    ? `${affordable} is what your ${formatMoney(moneyHeld(counter.stash))} covers at ${formatMoney(item.price)} each.`
+    ? `Your ${formatMoney(moneyHeld(counter.stash))} buys ${affordable} at ${formatMoney(item.price)} each.`
     : `${ration} left till you raid.`;
 }
 
