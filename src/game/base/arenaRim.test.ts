@@ -4,6 +4,7 @@ import { ARENA_FENCE, ARENA_MAT, arenaCollision, cameraLean, pitFrameFor, pitPoi
 import {
   ARENA_RIM,
   fenceBeside,
+  hallMarksTheWayIn,
   isAtRim,
   landingBelow,
   rimTileOver,
@@ -105,5 +106,26 @@ describe('the rim of the pit', () => {
     // A smaller map is drawn bigger, but never bigger than the vale is across.
     expect(pitFrameFor(64, 64).scale).toBe(6);
     expect(pitFrameFor(256, 256).scale).toBe(1);
+  });
+});
+
+describe("the hall's mark on the way in looked at", () => {
+  const card = { left: 16, top: 80, right: 344, bottom: 370 };
+
+  it('is shown when nothing else names the way in', () => {
+    expect(hallMarksTheWayIn({ x: 4, y: 200 }, false, null)).toBe(true);
+  });
+
+  // 6 Dec 2026, the missions hunt: on a 360x740 phone the rim's card covered
+  // the pit, and the mark and MILL SQUARE's plate peeked out at its left edge
+  // beside the card's own MILL SQUARE.
+  it('goes under the rim card, and so does a mark that would peek out at its edge', () => {
+    expect(hallMarksTheWayIn({ x: 100, y: 200 }, false, card)).toBe(false);
+    expect(hallMarksTheWayIn({ x: 10, y: 200 }, false, card)).toBe(false);
+    expect(hallMarksTheWayIn({ x: 4, y: 40 }, false, card)).toBe(true);
+  });
+
+  it('goes while the portal is up over the hall, which marks the way in itself', () => {
+    expect(hallMarksTheWayIn({ x: 4, y: 40 }, true, null)).toBe(false);
   });
 });

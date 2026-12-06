@@ -40,7 +40,7 @@ import { knownOnChart } from '../world/chartKnown';
 import { chartSheetsFor } from '../ui/chartSheets';
 import { TWINKLE_STEP_MS, isDimmed, townLights, type TownLight } from './pitClock';
 import { FLARE_FRAMES, FLARE_HEIGHT, FLARE_WIDTH, RING_OF_FIRE_MS, flareAt } from './ringOfFire';
-import { shareTheRim, showsThroughTheHole, type RimLanding, type RimShare } from './arenaRim';
+import { hallMarksTheWayIn, shareTheRim, showsThroughTheHole, type HallRect, type RimLanding, type RimShare } from './arenaRim';
 import {
   PIT_FLOOR_SIZE,
   RING_ORIGIN,
@@ -557,6 +557,10 @@ export class ArenaView {
   private frameValue: PitFrame;
   private shareValue: RimShare;
   private aimedId: string | null = null;
+  /** The portal is up over the hall, with its own mark and name on the way in (`ArenaPortalView`). */
+  private portalMarks = false;
+  /** Where the rim's card stands over the hall, in hall pixels: it names the way in itself. */
+  private card: HallRect | null = null;
   private lastPlayer = { x: 0, y: 0 };
   /** How far over the fence the player is leaning (`leanOver`). */
   private peekDepthValue = 0;
@@ -1677,6 +1681,10 @@ export class ArenaView {
         image.setVisible(true);
       }
     }
+    // Not where the portal or the rim's card says it already (`hallMarksTheWayIn`).
+    if (aimed && !hallMarksTheWayIn(aimed, this.portalMarks, this.card)) {
+      aimed = null;
+    }
     this.look.setVisible(aimed !== null);
     if (aimed) {
       this.look.setPosition(Math.round(aimed.x), Math.round(aimed.y));
@@ -1692,6 +1700,16 @@ export class ArenaView {
       this.nameFrame.setPosition(plate.x, plate.y);
       this.nameText.setPosition(plate.x + 4, plate.y + 1);
     }
+  }
+
+  /**
+   * Whether the portal is up over the hall and marks the way in itself, and
+   * where the rim's card stands over the hall (in hall pixels): the hall marks
+   * the way in only where neither does.
+   */
+  public marksElsewhere(portal: boolean, card: HallRect | null): void {
+    this.portalMarks = portal;
+    this.card = card;
   }
 
   /** Which way in the mark is on, and what it is called, or nothing. */
