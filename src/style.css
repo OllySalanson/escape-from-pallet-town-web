@@ -6925,6 +6925,17 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui:is([data-room='tight'], [data-room='narrow'], [data-short], [data-shallow]) .prize-group.is-berries .prize-thing {
   width: calc(var(--u) * 46);
 }
+/* And where even 46 a prize is wider than the shelf - seven of them are 322,
+   and a 360x740 phone's shelf is 314 (the phone hunt, 6 Dec 2026) - the plank
+   gives a little to each rather than sending the seventh down alone, and no
+   less than a berry's picture and a pixel of plank either side of it. */
+.pixel-ui:is([data-room='tight'], [data-room='narrow'], [data-short], [data-shallow]) .prize-group.is-berries .prize-things {
+  flex-wrap: nowrap;
+}
+.pixel-ui:is([data-room='tight'], [data-room='narrow'], [data-short], [data-shallow]) .prize-group.is-berries .prize-thing {
+  flex: 0 1 auto;
+  min-width: calc(var(--u) * 36);
+}
 .pixel-ui .prize-group.is-house .prize-thing {
   --art: 16;
   width: calc(var(--u) * 26);
