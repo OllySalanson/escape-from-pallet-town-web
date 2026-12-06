@@ -66,6 +66,9 @@ const DEFAULT_INDICATOR_TEXT = '▼';
 const TOUCH_INDICATOR_TEXT = 'OK ▼';
 /** The prompt once a key that does not read on has been pressed: the key that does, named. */
 const NAMED_INDICATOR_TEXT = 'SPACE ▼';
+/** Pixels each side of a prompt's key inside its cap, and clear between the cap and its arrow. */
+const PROMPT_CAP_PAD = 2;
+const PROMPT_CAP_GAP = 2;
 /** How long that named prompt stands without blinking, so it is seen. */
 const NUDGE_STEADY_MS = 1200;
 const DEFAULT_INDICATOR_BLINK_MS = 300;
@@ -81,6 +84,20 @@ export class DialogBox extends Phaser.GameObjects.Container {
 
   private readonly textObject: Phaser.GameObjects.Text;
   private readonly indicatorObject: Phaser.GameObjects.Text;
+  /**
+   * The key a prompt names - 'SPACE ▼' - drawn as a keycap left of its arrow,
+   * as every keys line draws a key (`ui/keyedLine.ts`): typed out, SPACE was
+   * the one key a fight's box still spelled (the visual hunt, 6 Dec 2026). On
+   * the touch pad the prompt is its words as they are ('OK ▼'), as a keyed line
+   * is there.
+   */
+  private readonly capGraphics: Phaser.GameObjects.Graphics;
+  private readonly capText: Phaser.GameObjects.Text;
+  private readonly capFill: number;
+  /** Whether the prompt up now has a key drawn as a cap. */
+  private keyed = false;
+  /** What the prompt says, its key and its arrow together: 'SPACE ▼', '▼', a note. */
+  private promptSaid = '';
   private readonly backgroundGraphics: Phaser.GameObjects.Graphics;
 
   private typewriter: TypewriterQueue | null = null;
@@ -142,24 +159,34 @@ export class DialogBox extends Phaser.GameObjects.Container {
     });
 
     this.givenPrompt = options.indicatorText;
+    const indicatorStyle = {
+      fontFamily: GAME_FONT,
+      fontSize: '14px',
+      color: '#ffffff',
+      ...(options.indicatorStyle ?? {}),
+    };
     this.indicatorObject = scene.add
       .text(
         // In the padding beside the text rather than at the end of it: a last
         // row that fills the box ran into its own continue arrow.
         this.widthPx - Math.min(this.paddingHorizontalPx, 3),
         this.heightPx - this.paddingPx,
-        this.promptText,
-        {
-          fontFamily: GAME_FONT,
-          fontSize: '14px',
-          color: '#ffffff',
-          ...(options.indicatorStyle ?? {}),
-        },
+        '',
+        indicatorStyle,
       )
       .setOrigin(1, 1)
       .setVisible(false);
+    // The cap is the prompt's own colour, lettered in the box's.
+    this.capFill =
+      typeof indicatorStyle.color === 'string' ? Phaser.Display.Color.HexStringToColor(indicatorStyle.color).color : 0xffffff;
+    const boxColour = options.backgroundTexture ? 0x000000 : (options.backgroundColor ?? DEFAULT_BACKGROUND_COLOR);
+    this.capGraphics = scene.add.graphics().setVisible(false);
+    this.capText = scene.add
+      .text(0, 0, '', { ...indicatorStyle, color: `#${boxColour.toString(16).padStart(6, '0')}` })
+      .setVisible(false);
+    this.setPrompt(this.promptText);
 
-    this.add([this.backgroundGraphics, this.textObject, this.indicatorObject]);
+    this.add([this.backgroundGraphics, this.textObject, this.capGraphics, this.capText, this.indicatorObject]);
     this.setDepth(1000);
     this.setVisible(false);
     scene.add.existing(this);
@@ -194,13 +221,13 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.hasTriggeredCompletion = false;
     this.prompting = true;
     this.steadyMs = 0;
-    this.indicatorObject.setText(this.promptText);
+    this.setPrompt(this.promptText);
     this.indicatorElapsedMs = 0;
     // Render immediately so a newly entered battle never presents an empty
     // dialogue panel while it waits for the first animation frame.
     this.typewriter.update(1000 / this.charsPerSecond);
     this.textObject.setText(this.typewriter.visibleText);
-    this.indicatorObject.setVisible(false);
+    this.showPrompt(false);
 
     if (texts.length === 0) {
       this.setVisible(false);
@@ -222,7 +249,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.onLineShown = undefined;
     this.textObject.setText(text);
     this.indicatorElapsedMs = 0;
-    this.indicatorObject.setVisible(false);
+    this.showPrompt(false);
     this.setVisible(true);
   }
 
@@ -253,7 +280,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     }
 
     this.indicatorElapsedMs = 0;
-    this.indicatorObject.setVisible(!this.prompting);
+    this.showPrompt(!this.prompting);
   }
 
   public skip(): void {
@@ -264,7 +291,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.typewriter.skip();
     this.textObject.setText(this.typewriter.visibleText);
     this.indicatorElapsedMs = 0;
-    this.indicatorObject.setVisible(this.heldMs <= 0);
+    this.showPrompt(this.heldMs <= 0);
   }
 
   public advance(): boolean {
@@ -279,7 +306,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     const hasNextMessage = this.typewriter.advance();
     this.textObject.setText(this.typewriter.visibleText);
     this.indicatorElapsedMs = 0;
-    this.indicatorObject.setVisible(false);
+    this.showPrompt(false);
 
     if (hasNextMessage) {
       this.lineIndex += 1;
@@ -366,8 +393,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
     if (!this.visible || !this.prompting || this.heldMs > 0 || !this.isCurrentMessageComplete) {
       return;
     }
-    this.indicatorObject.setText(touchPlay() ? TOUCH_INDICATOR_TEXT : this.givenPrompt ?? NAMED_INDICATOR_TEXT);
-    this.indicatorObject.setVisible(true);
+    this.setPrompt(touchPlay() ? TOUCH_INDICATOR_TEXT : this.givenPrompt ?? NAMED_INDICATOR_TEXT);
+    this.showPrompt(true);
     this.indicatorElapsedMs = 0;
     this.steadyMs = NUDGE_STEADY_MS;
   }
@@ -380,7 +407,42 @@ export class DialogBox extends Phaser.GameObjects.Container {
    */
   public holdWithNote(note: string): void {
     this.prompting = false;
-    this.indicatorObject.setText(note).setVisible(true);
+    this.setPrompt(note);
+    this.showPrompt(true);
+  }
+
+  /** What the prompt says now, its key and its arrow together. */
+  public get promptWords(): string {
+    return this.promptSaid;
+  }
+
+  /** The prompt says `words`: a key before its arrow is drawn as a cap, off the touch pad. */
+  private setPrompt(words: string): void {
+    this.promptSaid = words;
+    const named = touchPlay() ? null : /^(SPACE|ENTER) ([▼▲])$/.exec(words);
+    this.keyed = named !== null;
+    this.indicatorObject.setText(named ? named[2] : words);
+    this.capGraphics.clear();
+    if (!named) {
+      this.capText.setVisible(false);
+      this.capGraphics.setVisible(false);
+      return;
+    }
+    this.capText.setText(named[1]);
+    // The cap as tall as the arrow's line, standing on its foot, a gap left of it.
+    const height = Math.ceil(this.indicatorObject.height);
+    const width = Math.ceil(this.capText.width) + PROMPT_CAP_PAD * 2;
+    const right = Math.round(this.indicatorObject.x - Math.ceil(this.indicatorObject.width) - PROMPT_CAP_GAP);
+    const top = Math.round(this.indicatorObject.y - height);
+    this.capGraphics.fillStyle(this.capFill, 1).fillRect(right - width, top, width, height);
+    this.capText.setPosition(right - width + PROMPT_CAP_PAD, top + Math.round((height - Math.ceil(this.capText.height)) / 2));
+  }
+
+  /** The prompt shown or hidden: its arrow, and its key's cap with it. */
+  private showPrompt(shown: boolean): void {
+    this.indicatorObject.setVisible(shown);
+    this.capGraphics.setVisible(shown && this.keyed);
+    this.capText.setVisible(shown && this.keyed);
   }
 
   private blinkIndicator(deltaMs: number): void {
@@ -388,17 +450,17 @@ export class DialogBox extends Phaser.GameObjects.Container {
       return;
     }
     if (this.heldMs > 0) {
-      this.indicatorObject.setVisible(false);
+      this.showPrompt(false);
       return;
     }
     if (this.steadyMs > 0) {
       this.steadyMs -= Math.max(0, deltaMs);
-      this.indicatorObject.setVisible(true);
+      this.showPrompt(true);
       return;
     }
     this.indicatorElapsedMs += Math.max(0, deltaMs);
     const blinkPhase = Math.floor(this.indicatorElapsedMs / this.indicatorBlinkMs) % 2 === 0;
-    this.indicatorObject.setVisible(blinkPhase);
+    this.showPrompt(blinkPhase);
   }
 
   private drawBackground(options: DialogBoxOptions): void {

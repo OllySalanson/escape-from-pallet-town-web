@@ -22,6 +22,11 @@ function wrap(text: string): string[] {
 
 class FakeText {
   public text = '';
+  public x = 0;
+  public y = 0;
+  public get width(): number {
+    return this.text.length * 6;
+  }
   public get height(): number {
     return wrap(this.text).length * ROW_HEIGHT + 2;
   }
@@ -35,6 +40,11 @@ class FakeText {
   public setOrigin(): this {
     return this;
   }
+  public setPosition(x: number, y: number): this {
+    this.x = x;
+    this.y = y;
+    return this;
+  }
   public setVisible(): this {
     return this;
   }
@@ -42,7 +52,9 @@ class FakeText {
 
 vi.mock('phaser', () => ({
   default: {
+    Display: { Color: { HexStringToColor: (hex: string) => ({ color: Number.parseInt(hex.replace('#', ''), 16) || 0 }) } },
     GameObjects: {
+      Graphics: class {},
       Container: class {
         public visible = true;
         public add(): this {
@@ -70,7 +82,11 @@ function sceneStandIn() {
     fillRoundedRect: vi.fn(),
     lineStyle: vi.fn(),
     strokeRoundedRect: vi.fn(),
+    fillRect: vi.fn(),
+    setVisible: vi.fn(),
   };
+  graphics.fillStyle.mockReturnValue(graphics);
+  graphics.setVisible.mockReturnValue(graphics);
   return {
     scale: { height: 240 },
     add: {
@@ -176,7 +192,8 @@ describe('DialogBox', () => {
    */
   it('names SPACE where the prompt stands when nudged by a key that does not read on, and only once the line is whole', () => {
     const { box } = baseBox();
-    const prompt = () => (box as unknown as { indicatorObject: FakeText }).indicatorObject.text;
+    const prompt = () => box.promptWords;
+    const arrow = () => (box as unknown as { indicatorObject: FakeText }).indicatorObject.text;
     box.showMessages(['RAIDER MAYA wants to fight!', 'Here she comes.']);
     box.nudge();
     expect(prompt()).toBe('▼');
@@ -184,6 +201,8 @@ describe('DialogBox', () => {
     box.skip();
     box.nudge();
     expect(prompt()).toBe('SPACE ▼');
+    // SPACE is a keycap beside the arrow, never typed out before it.
+    expect(arrow()).toBe('▼');
     // Nothing was read on (its rows are broken so it does not end on "fight!" alone).
     expect((box as unknown as { textObject: FakeText }).textObject.text).toBe('RAIDER MAYA wants\nto fight!');
   });
