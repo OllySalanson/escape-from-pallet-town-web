@@ -104,8 +104,8 @@ const WATCH = `(() => {
 
 const report = {
   outcome: 'ESCAPED', eyebrow: 'Out by Deer Gap', headline: 'YOU WALKED OUT.', summary: '', clockLabel: '2:38 used of 3:00', elapsedMs: 158000, durationMs: 180000, haulTier: 'light',
-  ledger: { pokemon: [], items: [{ itemId: 'money', label: 'Pokédollars', quantity: 10 }, { itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 }, { itemId: 'lamp-oil', label: 'Lamp oil', quantity: 1 }] },
-  ledgerFound: { pokemon: [], items: [{ itemId: 'money', label: 'Pokédollars', quantity: 10 }, { itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 }, { itemId: 'lamp-oil', label: 'Lamp oil', quantity: 1 }] },
+  ledger: { pokemon: [], items: [{ itemId: 'money', label: 'Pokédollars', quantity: 10 }, { itemId: 'mooring-rope', label: 'Mooring Rope', quantity: 1 }, { itemId: 'lamp-oil', label: 'Lamp Oil', quantity: 1 }] },
+  ledgerFound: { pokemon: [], items: [{ itemId: 'money', label: 'Pokédollars', quantity: 10 }, { itemId: 'mooring-rope', label: 'Mooring Rope', quantity: 1 }, { itemId: 'lamp-oil', label: 'Lamp Oil', quantity: 1 }] },
   ledgerPaid: { pokemon: [], items: [] }, ledgerHeading: 'Brought home', ledgerEmptyText: 'Nothing was banked.',
   secured: { pokemon: [], items: [] }, risked: { pokemon: [], items: [] }, gambleVerdict: '', securedEmptyText: '', spent: [], dropped: [], progress: [], progressSummary: null,
   gear: [], gearSummary: null, pack: null, packSummary: null, pressure: [], baseNote: null, saved: true,

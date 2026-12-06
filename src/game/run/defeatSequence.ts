@@ -315,7 +315,7 @@ function buildFigures(report: ExtractionReport): DefeatFigure[] {
   // called a spare: two tiles both reading RAID PACK, one HELD and one TAKEN,
   // read as the screen contradicting its own sentence (AI playtest, 22 Nov 2026).
   const spare = (item: ReportItem): ReportItem =>
-    lostPack.some((pack) => pack.itemId === item.itemId) ? { ...item, label: `Spare ${item.label.charAt(0).toLowerCase()}${item.label.slice(1)}` } : item;
+    lostPack.some((pack) => pack.itemId === item.itemId) ? { ...item, label: `Spare ${item.label}` } : item;
   const items: DefeatFigure[] = [
     ...[...lostPack, ...lostGear].map((item) => toItemFigure(item, 'taken')),
     ...report.ledger.items.map((item) => toItemFigure(item, 'taken')),

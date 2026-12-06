@@ -117,7 +117,7 @@ describe('the drawings', () => {
     }
   });
 
-  it('only the Hauler frame rises over the head', () => {
+  it('only the Hauler Frame rises over the head', () => {
     const tallest = (pack: PackItemId) => Math.min(...allPackPixels(pack).map(({ y }) => y));
     for (const pack of PACK_IDS.filter((id) => id !== 'hauler-frame')) {
       expect(tallest(pack)).toBeGreaterThan(9);

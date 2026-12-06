@@ -196,7 +196,7 @@ try {
   if (!((await vault()).items['brocks-crate'] > 0)) throw new Error('there is no crate in the vault to hand over');
   await intoRoom('brocks-workshop');
   await press('Space', 300);
-  expectSaid(await readOn(), "You handed over Brock's crate.", 'Brock thanks');
+  expectSaid(await readOn(), "You handed over Brock's Crate.", 'Brock thanks');
   const after = await vault();
   if (after.items['brocks-crate'] || after.items['tm39-rock-tomb'] !== 1) throw new Error(`the vault holds ${JSON.stringify(after.items)}`);
   // He goes on to the next thing he would build; nothing opens.

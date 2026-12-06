@@ -38,14 +38,14 @@ describe('a cache being searched', () => {
           place: "THE BURNERS' ROAD",
           tile: { x: 177, y: 185 },
           facing: 'up',
-          search: { title: 'CHARCOAL STACK', rows: ['[1] Lamp oil'], footer: ['No room for Lamp oil.', '[1] TAKE [SPACE] ALL', 'WALK AWAY TO LEAVE'] },
+          search: { title: 'CHARCOAL STACK', rows: ['[1] Lamp Oil'], footer: ['No room for Lamp Oil.', '[1] TAKE [SPACE] ALL', 'WALK AWAY TO LEAVE'] },
         },
       },
     };
 
     const shown = renderScreen(world, { events: [] });
 
-    expect(shown).toContain('SEARCHING CHARCOAL STACK: [1] Lamp oil | No room for Lamp oil. · [1] TAKE [SPACE] ALL · WALK AWAY TO LEAVE');
+    expect(shown).toContain('SEARCHING CHARCOAL STACK: [1] Lamp Oil | No room for Lamp Oil. · [1] TAKE [SPACE] ALL · WALK AWAY TO LEAVE');
   });
 });
 

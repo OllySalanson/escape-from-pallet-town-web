@@ -18,7 +18,7 @@ describe('the wardrobe', () => {
     const bill = billFor(missing);
     expect(bill.money).toBe(400);
     expect(bill.goods).toEqual({ 'linen-roll': 3, 'lamp-oil': 2 });
-    expect(billLine(bill)).toBe('₽400 and 3 Linen rolls and 2 Lamp oils');
+    expect(billLine(bill)).toBe('₽400 and 3 Linen Rolls and 2 Lamp Oils');
   });
 
   it('refuses a raid find, a short purse and short goods, in that order', () => {
@@ -36,7 +36,7 @@ describe('the wardrobe', () => {
     expect(priceLine(wearableById('lab-coat')!)).toBe('₽400');
     expect(priceLine(wearableById('short-crop')!)).toBe('Yours already');
     expect(priceLine(wearableById('zapdos-jacket')!)).toBe('Found on raids');
-    expect(priceLine(wearableById('brock-spikes')!)).toBe('3 Linen rolls and 2 Parts crates');
+    expect(priceLine(wearableById('brock-spikes')!)).toBe('3 Linen Rolls and 2 Parts Crates');
   });
 
   it('builds every whole look out of real pieces, each in its own slot', () => {

@@ -188,7 +188,7 @@ try {
   await walkUpTo('ss-anne-captain');
   await press('Space', 400);
   await shotOfLine('6-captain-handover');
-  expectSaid(await readOn(), "You handed over Ship's log.", 'the captain thanks');
+  expectSaid(await readOn(), "You handed over Ship's Log.", 'the captain thanks');
   const vault = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.items`);
   if (vault['ships-log'] || vault['hm01-cut'] !== 1) throw new Error(`the vault holds ${JSON.stringify(vault)}`);
   console.log('HM01 is in the vault');

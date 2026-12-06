@@ -66,7 +66,7 @@ describe("a beaten trainer's bag", () => {
   // The pit's gifts (`base/pitCoins.ts`) are not here: they are the commoner
   // furniture, handed back for coins in a row that never ends, not a prize
   // that is the one way to its thing.
-  it("never holds a thing another reward is the one way to: Brock's TM39, Oak's Hauler frame, a race's trophies", () => {
+  it("never holds a thing another reward is the one way to: Brock's TM39, Oak's Hauler Frame, a race's trophies", () => {
     const givenElsewhere = [
       'tm39-rock-tomb',
       'hauler-frame',

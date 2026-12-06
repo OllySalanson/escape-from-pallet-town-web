@@ -228,7 +228,7 @@ describe("what each of the base's doors says", () => {
     expect(doorStatusLine(workshop, baseGame({ progress: lost }))).toBe('Brock wants a word');
     const home = baseGame({ progress: lost });
     home.stash.addItem('brocks-crate', 1);
-    expect(doorStatusLine(workshop, home)).toBe("Brock's crate to hand over");
+    expect(doorStatusLine(workshop, home)).toBe("Brock's Crate to hand over");
     // Nothing asked on a map nobody can drop into yet.
     expect(doorStatusLine(workshop, baseGame())).toMatch(/built/);
   });

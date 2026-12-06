@@ -40,7 +40,7 @@ describe('the pack a raid is worn into', () => {
     expect(flow.packItemId).toBe('hauler-frame');
     expect(flow.bagGrid).toEqual(packGridFor('hauler-frame'));
     expect(flow.bagCells.total).toBe(30);
-    expect(flow.packName).toBe('Hauler frame');
+    expect(flow.packName).toBe('Hauler Frame');
   });
 
   it('falls back to the starting squares for a vault that holds no pack at all', () => {
@@ -91,7 +91,7 @@ describe('the pack a raid is worn into', () => {
 
   it('refuses a pack the vault does not hold', () => {
     const { flow } = seedFlow();
-    expect(flow.choosePack('hauler-frame')).toMatch(/no Hauler frame at base/);
+    expect(flow.choosePack('hauler-frame')).toMatch(/no Hauler Frame at base/);
     expect(flow.packItemId).toBe('raid-pack');
   });
 

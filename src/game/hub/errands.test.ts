@@ -523,8 +523,8 @@ describe('a favour that pays an HM already owned', () => {
     const bill = TRADER_BARTERS.find((barter) => barter.gives.itemId === 'hm01-cut')!;
     const reward = errandRewardFor(captain, (itemId) => itemId === 'hm01-cut');
     expect(reward.items).toEqual(bill.takes);
-    expect(reward.received).toBe('You already have HM01 Cut, so Captain Hale gave you 1 Linen roll and 1 Parts crate instead.');
-    expect(reward.summary).toBe('1 Linen roll and 1 Parts crate, as you already have HM01 Cut');
+    expect(reward.received).toBe('You already have HM01 Cut, so Captain Hale gave you 1 Linen Roll and 1 Parts Crate instead.');
+    expect(reward.summary).toBe('1 Linen Roll and 1 Parts Crate, as you already have HM01 Cut');
     // Only the HM held is swapped: another HM in the vault changes nothing here.
     expect(errandRewardFor(warden, (itemId) => itemId === 'hm01-cut')).toBe(warden.reward);
   });

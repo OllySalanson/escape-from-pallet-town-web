@@ -1817,7 +1817,7 @@ const DYED: readonly Row[] = [
 const RAID_FINDS: readonly Row[] = [
   [
     'articuno-wave',
-    'Articuno crest',
+    'Articuno Crest',
     'hair',
     'head-cooltrainer',
     'raid',
@@ -1827,7 +1827,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'zapdos-jacket',
-    'Zapdos jacket',
+    'Zapdos Jacket',
     'top',
     'top-cooltrainer',
     'raid',
@@ -1837,7 +1837,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'moltres-tee',
-    'Moltres tee',
+    'Moltres Tee',
     'top',
     'top-boy',
     'raid',
@@ -1847,7 +1847,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'mewtwo-robe',
-    'Mewtwo robe',
+    'Mewtwo Robe',
     'outfit',
     'body-channeler',
     'raid',
@@ -1857,7 +1857,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'mew-dress',
-    'Mew dress',
+    'Mew Dress',
     'outfit',
     'body-lass',
     'raid',
@@ -1867,7 +1867,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'shiny-charizard-jacket',
-    'Shiny Charizard jacket',
+    'Shiny Charizard Jacket',
     'top',
     'top-cooltrainer',
     'raid',
@@ -1877,7 +1877,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'shiny-gyarados-cap',
-    'Shiny Gyarados cap',
+    'Shiny Gyarados Cap',
     'hat',
     'head-youngster',
     'raid',
@@ -1887,7 +1887,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'shiny-pikachu-crop',
-    'Shiny Pikachu crop',
+    'Shiny Pikachu Crop',
     'hair',
     'hair-boy',
     'raid',
@@ -1897,7 +1897,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'shiny-mew-hair',
-    'Shiny Mew long hair',
+    'Shiny Mew Long Hair',
     'hair',
     'head-lass',
     'raid',
@@ -1907,7 +1907,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'shiny-onix-trousers',
-    'Shiny Onix trousers',
+    'Shiny Onix Trousers',
     'legs',
     'legs-boy',
     'raid',
@@ -1917,7 +1917,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'legend-knit-hat',
-    'Legendary knit hat',
+    'Legendary Knit Hat',
     'hat',
     'head-brendan',
     'raid',
@@ -1927,7 +1927,7 @@ const RAID_FINDS: readonly Row[] = [
   ],
   [
     'shiny-rocket-tunic',
-    'Gold Rocket tunic',
+    'Gold Rocket Tunic',
     'top',
     'top-rocket',
     'raid',

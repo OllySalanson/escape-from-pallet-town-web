@@ -166,7 +166,7 @@ try {
   await until(sceneIs('bag'), 'B to open the raid pack');
   await press('KeyF');
   await until(panelUp, 'F to open the panel over the pack');
-  check(await page.evaluate(`document.querySelector('[data-all]') && [...document.querySelectorAll('.feedback-line')].some((b) => b.textContent.includes('Raid pack'))`), 'the panel says it was opened over the raid pack');
+  check(await page.evaluate(`document.querySelector('[data-all]') && [...document.querySelectorAll('.feedback-line')].some((b) => b.textContent.includes('Raid Pack'))`), 'the panel says it was opened over the raid pack');
   await page.screenshot(join(out, '6-over-the-pack.png'));
   await press('Escape');
   await until(`!(${panelUp})`, 'Escape to close it again');

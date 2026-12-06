@@ -107,7 +107,7 @@ try {
   }
   check(words.includes('The game closed'), 'the base says the raid was abandoned');
   check(!after.raidInFlight, 'the raid is settled');
-  check((after.stash.items['raid-pack'] ?? 0) === 0, 'the Raid pack is lost');
+  check((after.stash.items['raid-pack'] ?? 0) === 0, 'the Raid Pack is lost');
   check(
     after.stash.pokemon.length === before.stash.pokemon.length,
     `the team came home (${after.stash.pokemon.map((p) => p.id).join(', ')})`,

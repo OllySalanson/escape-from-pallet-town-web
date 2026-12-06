@@ -118,7 +118,7 @@ try {
     progressSummary: null,
     gear: [],
     gearSummary: null,
-    pack: { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'kept' },
+    pack: { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'kept' },
     packSummary: null,
     pressure: [],
     baseNote: null,

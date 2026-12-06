@@ -52,7 +52,7 @@ describe('the moment a raid that got out opens on', () => {
         ledgerFound: { pokemon: [pidgey], items: [] },
         progress: [{ name: 'Charmander', dexId: 4, fromLevel: 5, toLevel: 6, experienceGained: 60, experienceToNextLevel: 40 }],
         team: [charmander],
-        pack: { itemId: 'ranger-pack', name: 'Ranger pack', squares: 24, fate: 'kept' },
+        pack: { itemId: 'ranger-pack', name: 'Ranger Pack', squares: 24, fate: 'kept' },
       }),
     );
     expect(moment?.team).toEqual([charmander]);
@@ -90,7 +90,7 @@ describe('the moment a raid that got out opens on', () => {
     const job = resultMoment(
       report({
         saved: true,
-        contract: { description: 'Three posts', complete: true, reward: '1 Linen roll' },
+        contract: { description: 'Three posts', complete: true, reward: '1 Linen Roll' },
         ledger: { pokemon: [], items: reward },
         ledgerPaid: { pokemon: [], items: reward },
       }),

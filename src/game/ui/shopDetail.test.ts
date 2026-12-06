@@ -14,11 +14,11 @@ describe('a priced row', () => {
   it('gives every part of a price its own line, and marks only what is short', () => {
     const column = shopPriceColumn([
       { ask: '2 Pokémon' },
-      { ask: '2× Parts crate', short: true },
+      { ask: '2× Parts Crate', short: true },
     ]);
 
     expect(column).toBe(
-      `<span class="px-price"><small>2 Pokémon</small><small class="cost-short">${SHORT_MARK}2× Parts crate</small></span>`,
+      `<span class="px-price"><small>2 Pokémon</small><small class="cost-short">${SHORT_MARK}2× Parts Crate</small></span>`,
     );
   });
 
@@ -29,7 +29,7 @@ describe('a priced row', () => {
    * drawn cross, and the legend names the cross rather than the colour.
    */
   it('marks a short part with a drawn cross, not by colour alone', () => {
-    const column = shopPriceColumn([{ ask: '1× Radio valve', short: true }, { ask: '1× Cable coil' }]);
+    const column = shopPriceColumn([{ ask: '1× Radio Valve', short: true }, { ask: '1× Cable Coil' }]);
     expect(column.match(/class="cost-mark"/g)).toHaveLength(1);
     expect(SHORT_MARK).toContain('aria-hidden="true"');
     expect(SHORT_MARK_LEGEND).toContain(SHORT_MARK);
@@ -41,7 +41,7 @@ describe('a priced row', () => {
       effect: 'x',
       detail: 'y',
       priceLabel: 'Price',
-      price: [pricePart('1× Radio valve', 0, 1, 'spare at base'), pricePart('1× Cable coil', 3, 1, 'spare at base')],
+      price: [pricePart('1× Radio Valve', 0, 1, 'spare at base'), pricePart('1× Cable Coil', 3, 1, 'spare at base')],
     });
     expect(detail).toContain(`<dd>${SHORT_MARK}0 spare at base</dd>`);
     expect(detail).toContain('<dd>3 spare at base</dd>');
@@ -75,7 +75,7 @@ describe('the pane under a shelf', () => {
     const detail = pane({
       price: [
         pricePart('2 Pokémon', 3, 2, 'you can release'),
-        pricePart('2× Parts crate', 1, 2, 'spare at base'),
+        pricePart('2× Parts Crate', 1, 2, 'spare at base'),
       ],
     });
 

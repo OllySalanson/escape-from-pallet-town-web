@@ -8,7 +8,7 @@ const charmeleon = { name: 'Charmeleon', level: 19, species: 'charmeleon' };
 const pidgeotto = { name: 'Pidgeotto', level: 17, species: 'pidgeotto' };
 const team: AtRisk = {
   pokemon: [pidgeotto, charmeleon],
-  pack: { name: 'Ranger pack', icon: 'ranger-pack' },
+  pack: { name: 'Ranger Pack', icon: 'ranger-pack' },
   packIsBetter: true,
   items: [item('Potion', 2), item('Super Potion', 2)],
 };
@@ -35,7 +35,7 @@ describe('the held breath', () => {
   });
 
   it('after that has nothing to show of the pack everybody is issued, or of a stack of Potions', () => {
-    const everyday: AtRisk = { pokemon: [], pack: { name: 'Raid pack', icon: 'raid-pack' }, packIsBetter: false, items: [item('Potion', 3)] };
+    const everyday: AtRisk = { pokemon: [], pack: { name: 'Raid Pack', icon: 'raid-pack' }, packIsBetter: false, items: [item('Potion', 3)] };
     expect(names(stakeThings(everyday, RAIDS_NAMED_IN_FULL))).toEqual(['RAID PACK', 'POTION ×3']);
     expect(stakeThings(everyday, RAIDS_NAMED_IN_FULL + 1)).toBeNull();
     expect(stakeThings(everyday, 200)).toBeNull();
@@ -55,7 +55,7 @@ describe('the held breath', () => {
   it("is AT RISK over a row of pictures and SAFE over another, and a new save's first jump names no pack and no partner in words", () => {
     const firstJump: AtRisk = {
       pokemon: [],
-      pack: { name: 'Raid pack', icon: 'raid-pack' },
+      pack: { name: 'Raid Pack', icon: 'raid-pack' },
       packIsBetter: false,
       items: [item('Poké Ball', 3)],
       safe: [{ name: 'CHARMANDER', picture: { pokemon: 'charmander' }, count: 1 }, item('Potion', 3)],
@@ -133,7 +133,7 @@ describe('the held breath', () => {
 
   it('stops for nothing when nothing is worth stopping for, heading and all', () => {
     expect(
-      railStamps({ pokemon: [], pack: { name: 'Raid pack', icon: 'raid-pack' }, packIsBetter: false, items: [item('Potion', 3)], safe: [item('Pidgey', 1)] }, 200),
+      railStamps({ pokemon: [], pack: { name: 'Raid Pack', icon: 'raid-pack' }, packIsBetter: false, items: [item('Potion', 3)], safe: [item('Pidgey', 1)] }, 200),
     ).toEqual([]);
   });
 
@@ -155,9 +155,9 @@ describe('the held breath', () => {
     const none: AtRisk = { pokemon: [], pack: null, packIsBetter: false, items: [] };
     const pidgey = { name: 'Pidgey', level: 3, species: 'pidgey' };
     expect(betOf(none)).toBe('nothing');
-    expect(betOf({ ...none, pack: { name: 'Raid pack', icon: 'raid-pack' }, items: [item('Potion', 3)] })).toBe('some');
+    expect(betOf({ ...none, pack: { name: 'Raid Pack', icon: 'raid-pack' }, items: [item('Potion', 3)] })).toBe('some');
     expect(betOf({ ...none, pokemon: [pidgey] })).toBe('some');
-    expect(betOf({ ...none, pack: { name: 'Ranger pack', icon: 'ranger-pack' }, packIsBetter: true })).toBe('big');
+    expect(betOf({ ...none, pack: { name: 'Ranger Pack', icon: 'ranger-pack' }, packIsBetter: true })).toBe('big');
     expect(betOf({ ...none, pokemon: [pidgey, { ...pidgey, name: 'Rattata', species: 'rattata' }] })).toBe('big');
   });
 

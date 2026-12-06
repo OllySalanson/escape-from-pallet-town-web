@@ -72,8 +72,8 @@ describe('the result screen ledger', () => {
     const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
     const report = {
       outcome: 'ESCAPED',
-      ledger: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 }] },
-      ledgerFound: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 }] },
+      ledger: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring Rope', quantity: 1 }] },
+      ledgerFound: { pokemon: [], items: [{ itemId: 'mooring-rope', label: 'Mooring Rope', quantity: 1 }] },
       ledgerPaid: { pokemon: [], items: [] },
       ledgerHeading: 'Brought home',
       ledgerEmptyText: 'Nothing.',
@@ -98,7 +98,7 @@ describe('the result screen ledger', () => {
     // A report from before a job had a name and a picture is still a sentence.
     expect(html).not.toContain('data-job-stamp');
     expect(at('Four more insertions')).toBeLessThan(at('Field experience'));
-    expect(at('Field experience')).toBeLessThan(at('Mooring rope'));
+    expect(at('Field experience')).toBeLessThan(at('Mooring Rope'));
     expect(at('Field experience')).toBeLessThan(at('Satchel'));
   });
 
@@ -106,14 +106,14 @@ describe('the result screen ledger', () => {
     const banked = jobRow({
       description: 'Find the blue case in Greystone Vale and carry it home',
       complete: true,
-      reward: '2× Radio valve, waiting at base.',
+      reward: '2× Radio Valve, waiting at base.',
       name: 'THE CASE',
       icon: 'field-kit',
     });
     expect(banked).toContain('class="px-row has-icon is-secured job-row"');
     expect(banked).toContain('field-kit.png');
     expect(banked).toContain('<strong class="px-wrap">THE CASE</strong>');
-    expect(banked).toContain('<small class="px-wrap">2× Radio valve, waiting at base.</small>');
+    expect(banked).toContain('<small class="px-wrap">2× Radio Valve, waiting at base.</small>');
     expect(banked).toContain('<span class="job-stamp" data-job-stamp>DONE</span>');
     expect(banked).not.toContain('Find the blue case');
     expect(banked).not.toContain('Job done');
@@ -597,7 +597,7 @@ describe('the result screen of a map maker try', () => {
       const report = {
         outcome,
         cause,
-        summary: '3 Potions and your Raid pack were at risk, and came home safe.',
+        summary: '3 Potions and your Raid Pack were at risk, and came home safe.',
       } as unknown as ExtractionReport;
       Object.assign(scene as object, { report });
       return (scene as unknown as { verdictSummary(): string }).verdictSummary();
@@ -692,7 +692,7 @@ describe("the full report's last line", () => {
     return (scene as unknown as { footerNote(): string }).footerNote();
   };
   const pidgey = { name: 'Pidgey', dexId: 16, level: 3, currentHp: 5, maxHp: 15 };
-  const rope = { itemId: 'mooring-rope', label: 'Mooring rope', quantity: 1 };
+  const rope = { itemId: 'mooring-rope', label: 'Mooring Rope', quantity: 1 };
 
   it('says where the haul is without naming a key', () => {
     expect(note({ pokemon: [], items: [rope] })).toBe('What you brought home is in YOUR THINGS, ready for your next raid.');
