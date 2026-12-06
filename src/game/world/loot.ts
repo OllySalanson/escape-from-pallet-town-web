@@ -1,5 +1,6 @@
 import { cellsFor, isCurrency, ITEMS, itemAmountFor, type ItemId } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
+import { withArticle } from '../ui/article';
 
 export interface WorldLoot {
   readonly id: string;
@@ -90,7 +91,7 @@ export function prizeWords(loot: Pick<WorldLoot, 'itemId' | 'quantity'>): string
 /**
  * What the chip says while the gold arrow is after the stake: the stake, and the
  * little money the arrow is leading to first when it is leading there. Said as
- * the stake alone, the arrow walked a newcomer to a pile that paid "Found ₽10!"
+ * the stake alone, the arrow walked a newcomer to a pile that paid "You found ₽10!"
  * under a chip that still read TAKE ₽75, and they could not tell whether ₽75 was
  * a total to collect or what they had picked up was the wrong thing (AI
  * playtest, 20 Nov 2026, both newcomers on their first raid).
@@ -152,6 +153,19 @@ export function findName(itemId: ItemId, quantity: number): string {
   return quantity === 1 && !isCurrency(itemId)
     ? ITEMS[itemId].displayName.toUpperCase()
     : itemAmountFor(itemId, quantity).toUpperCase();
+}
+
+/**
+ * A find as the line that hands it over says it, as FireRed's item ball does:
+ * "You found a GREAT BALL!", "You found 3 POTIONS!", "You found ₽40!". The
+ * name is the one every other line uses (`findName`) - the catalogue's "Great
+ * Ball" and "Medicine bag" were the only mixed-case names a raid said, beside
+ * a battle's POKé BALL and a mission's MEDICINE BAG - and where it lay, under a
+ * bush or in the open, is shown by the find, never said.
+ */
+export function foundLine(itemId: ItemId, quantity: number): string {
+  const name = findName(itemId, quantity);
+  return `You found ${quantity === 1 && !isCurrency(itemId) ? withArticle(name) : name}!`;
 }
 
 /**

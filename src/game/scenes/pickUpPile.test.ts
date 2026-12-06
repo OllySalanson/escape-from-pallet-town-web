@@ -83,7 +83,7 @@ function standingOnThePile(room: number, pieces: readonly WorldLoot[] = [GREAT_B
       left -= 1;
       collected.add(loot.id);
       taken.push(loot.itemId);
-      return `Found ${loot.itemId}!`;
+      return `You found ${loot.itemId}!`;
     },
     renderSearch: vi.fn(),
     interrupt: vi.fn(),

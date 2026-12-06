@@ -15,7 +15,7 @@
 // --said prints every line a battle puts up, once it has finished typing.
 //
 // --shot-dialogs (with --shot) photographs every line of dialogue a step raised
-// before the driver presses past it - a pickup's "Found ₽40!", say, which is
+// before the driver presses past it - a pickup's "You found ₽40!", say, which is
 // canvas text and so is only ever checked by eye.
 //
 // --seed pins `crypto.getRandomValues` and `Math.random` in the page, so two

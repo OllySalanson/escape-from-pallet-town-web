@@ -41,7 +41,7 @@ function standingOnTheBag(options: { readonly faced?: 'nobody' | 'somebody'; rea
     lootForCurrentMap: () => [BAG],
     collectLootHere: (loot: WorldLoot) => {
       collected.add(loot.id);
-      return 'Found Medicine bag!';
+      return 'You found the MEDICINE BAG!';
     },
     dialogBox: { showMessage: (line: string) => said.push(line), showMessages: (lines: string[]) => said.push(...lines) },
     tryGuardCharge: () => false,
@@ -78,7 +78,7 @@ describe('a piece on the tile the player stands on', () => {
     scene.tryInteract();
 
     expect(collected.has(BAG.id)).toBe(true);
-    expect(said).toEqual(['Found Medicine bag!']);
+    expect(said).toEqual(['You found the MEDICINE BAG!']);
     expect(fished).toEqual([]);
   });
 
@@ -178,7 +178,7 @@ describe('somebody’s lost thing, and a full pack', () => {
       packReseated: false,
       runSession: { manager: { registerFoundItem: () => undefined } },
       putDownHere: (itemId: string, quantity: number) => putDown.push({ itemId, quantity }),
-      errandThingFound: () => 'Found Medicine bag!',
+      errandThingFound: () => 'You found the MEDICINE BAG!',
       cameras: { main: { flash: () => undefined } },
       takeLootMarksOff: () => undefined,
     });

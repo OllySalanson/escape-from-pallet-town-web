@@ -36,13 +36,13 @@ describe('a pile of pieces on one tile', () => {
       lootForCurrentMap: () => pile,
       collectLootHere: (loot: WorldLoot) => {
         tried.push(loot.id);
-        return loot.itemId === 'money' ? 'Picked up ₽35 again.' : `No room for ${loot.itemId}.`;
+        return loot.itemId === 'money' ? 'You picked up ₽35 again.' : `No room for ${loot.itemId}.`;
       },
     });
 
     const said = (scene as unknown as { tryCollectLootAt(at: { x: number; y: number }): string | null }).tryCollectLootAt(AT);
 
     expect(tried).toEqual(['dropped-valve', 'dropped-money', 'dropped-berry']);
-    expect(said).toContain('Picked up ₽35 again.');
+    expect(said).toContain('You picked up ₽35 again.');
   });
 });
