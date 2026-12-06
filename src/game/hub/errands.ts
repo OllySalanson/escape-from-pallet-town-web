@@ -50,6 +50,14 @@ export interface ErrandReward {
   readonly pokemon?: readonly ContractPokemon[];
   /** What is said as it is handed over, in FireRed's own form: "You received ...". */
   readonly received: string;
+  /**
+   * What the giver says after it, where the thing is used somewhere the player
+   * has not been shown: Joy's LEFTOVERS were "A Pokémon holding them heals every
+   * turn" and nothing of how one comes to hold them, which is on the POKéMON tab
+   * of YOUR THINGS (missions first-hour playtest, 6 Dec 2026). In the giver's
+   * own voice, as their thanks are.
+   */
+  readonly use?: string;
   /** The reward in a few words, for the drop-in screen and the favours list. */
   readonly summary: string;
 }
@@ -72,9 +80,10 @@ export function errandRewardFor(errand: Errand, holds: (itemId: ItemId) => boole
   const items = errand.reward.items.flatMap((stack) => (owned.includes(stack) ? worth(stack.itemId) : [stack]));
   const had = owned.map(({ itemId }) => getItemById(itemId)?.displayName ?? itemId).join(' and ');
   const instead = itemAmountsFor(items);
+  // The swap is materials, which nobody holds: the thing's own use is not said.
   return {
-    ...errand.reward,
     items,
+    ...(errand.reward.pokemon ? { pokemon: errand.reward.pokemon } : {}),
     received: `You already have ${had}, so ${errand.name} gave you ${instead} instead.`,
     summary: `${instead}, as you already have ${had}`,
   };
@@ -265,6 +274,7 @@ export const ERRANDS: readonly Errand[] = [
     reward: {
       items: [{ itemId: 'leftovers', quantity: 1 }],
       received: 'You received LEFTOVERS.',
+      use: 'Give them to one of your Pokémon in YOUR THINGS (B).',
       summary: 'Leftovers, to hold',
     },
   },
@@ -943,7 +953,7 @@ export function errandLines(
     case 'ask':
       return said(errand.asks);
     case 'thanks':
-      return [`You handed over ${thingHandedOver(errand)}.`, ...said(errand.thanks), reward.received];
+      return [`You handed over ${thingHandedOver(errand)}.`, ...said(errand.thanks), reward.received, ...said(reward.use ? [reward.use] : [])];
     case 'lost':
       return said(beat.waits ? [...errand.lost.slice(0, -1), errand.lostWaits ?? LOST_THING_WAITS_LINE] : errand.lost);
   }
