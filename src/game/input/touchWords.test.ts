@@ -55,7 +55,10 @@ describe('the game\'s words for its keys, on the touch pad', () => {
   // mouse while a finger painted, and named keys a phone has none of.
   it('tells MAKE A MAP\'s maker that a finger draws, and names no keyboard key', () => {
     const note = MOUSE_NOTE.replace(/<[^>]+>/g, '');
-    expect(touchWording(note)).toBe('A finger draws: tap the map, or drag a stroke.');
+    expect(touchWording(note)).toBe('A finger draws: tap the map, or drag a stroke. Two fingers move it; pinch to zoom.');
+    expect(
+      touchWording('Drag with two fingers or the middle button, or hold Space and drag, to move the map. A pinch, or Ctrl and the wheel, zooms.'),
+    ).toBe('Drag with two fingers to move the map, and pinch to zoom.');
     expect(touchWording('Paints the ground under the pointer. Drag to paint a stroke. Key: B.')).toBe('Paints the ground under the pointer. Drag to paint a stroke.');
     expect(touchWording('Takes back the last change. Ctrl+Z.')).toBe('Takes back the last change.');
     expect(touchWording('Puts the entrance away again. Key: Esc.')).toBe('Puts the entrance away again.');
