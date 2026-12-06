@@ -30,6 +30,7 @@ import {
   errandOf,
   errandOpen,
   openErrandForItem,
+  errandKeeperSaid,
   errandPlace,
   errandQuarter,
   errandRewardFor,
@@ -591,6 +592,20 @@ describe('a favour that pays an HM already owned', () => {
         const swapped = errandRewardFor(errand, (held) => held === itemId);
         expect(swapped === errand.reward, `${errand.id}: ${itemId}`).toBe(!itemId.startsWith('hm'));
       }
+    }
+  });
+});
+
+describe('a keeper named inside somebody else\'s line', () => {
+  // The later-missions hunt, 6 Dec 2026: a mission's find said "Walk out with
+  // it and Reader Maud gets it back.", where Oak's walk says "the READER".
+  it('is in capitals, by what they are called or by their own name, and Oak is OAK', () => {
+    expect(errandKeeperSaid(getErrand('library-book')!)).toBe('the READER');
+    expect(errandKeeperSaid(getErrand('brocks-crate')!)).toBe('BROCK');
+    expect(errandKeeperSaid(getErrand('medicine-bag')!)).toBe('JOY');
+    expect(errandKeeperSaid(getErrand('oaks-parcel')!)).toBe('OAK');
+    for (const errand of ERRANDS) {
+      expect(errandKeeperSaid(errand).replace(/^the /, ''), errand.id).toBe(errandKeeperSaid(errand).replace(/^the /, '').toUpperCase());
     }
   });
 });

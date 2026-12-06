@@ -1,5 +1,5 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
-import { errandThingSaid, type Errand } from '../hub/errands';
+import { errandKeeperSaid, errandThingSaid, type Errand } from '../hub/errands';
 import { FIRST_WORDS, hasHeard, namedLines } from '../hub/firstWords';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
@@ -209,7 +209,7 @@ export const OAK_FOUND_THE_KEY = says('OAK', "The BOLTHOLE KEY! Come on - let's 
  * their name, which BROCK is known by.
  */
 export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'>): string =>
-  says('OAK', `Now - ${keeper.called ? `the ${keeper.called.toUpperCase()}` : keeper.name.toUpperCase()} wants a word. This way!`);
+  says('OAK', `Now - ${errandKeeperSaid(keeper)} wants a word. This way!`);
 
 /** Oak, to the POLICEMAN, as they get there with his key. */
 export const OAK_SHOWS_THE_KEY = says('OAK', 'OFFICER! Look what turned up.');
