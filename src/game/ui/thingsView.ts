@@ -586,7 +586,7 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
   const kept = place === 'locker' || (place === 'pack' && options.locked) ? 'Kept on a wipe · ' : '';
   const tag = home && place === 'stash' ? ' <span class="things-home-tag"><span class="things-house" aria-hidden="true"></span>Home only</span>' : '';
   return `<div class="things-hand-thing">${itemIcon(item.id, item.displayName)}<div class="things-hand-words"><span>${
-    place === 'carrying' ? '<small>Carrying</small> ' : ''
+    place === 'carrying' ? '<small class="things-carrying">Carrying</small> ' : ''
   }${escapeAttribute(item.displayName)}${tag}</span><small>${kept}${size} · ${escapeAttribute(item.description)}</small></div></div><div class="things-hand-keys">${buttons.join('')}</div>`;
 }
 

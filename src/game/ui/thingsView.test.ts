@@ -335,6 +335,8 @@ describe('the card of what the cursor is on', () => {
     expect(handCard(item('potion'), 'pack', { canPack: true, locked: true, canLock: false })).not.toContain('aria-disabled');
     expect(handCard(item('potion'), 'pack', { canPack: true })).toMatch(/BKSP<\/span>Take one out/);
     expect(handCard(item('potion'), 'carrying', { canPack: true })).toMatch(/Carrying.*ENTER<\/span>Put down/);
+    // CARRYING is marked, so the stylesheet keeps the description under it to one line (the phone hunt, 6 Dec 2026).
+    expect(handCard(item('potion'), 'carrying', { canPack: true })).toContain('<small class="things-carrying">Carrying</small>');
   });
 
   it('says what the padlock means first, on a thing the locker keeps (the cynic\'s row 18)', () => {
