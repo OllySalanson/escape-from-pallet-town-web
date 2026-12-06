@@ -119,6 +119,14 @@ interface ErrandCommon {
    * own short form is PROF. OAK.
    */
   readonly called?: string;
+  /**
+   * Whose the thing is, in a person's capitals, when it is somebody else's
+   * than the giver's: Bram asks for his girl's SUN HAT, and "BRAM's SUN HAT"
+   * on the ribbon argued with his "Her hat!" at the hand-over (the missions
+   * tester, 6 Dec 2026). She is the LITTLE GIRL on the beach; "the LITTLE
+   * GIRL's SUN HAT" left Oak's wireless no room to say how far.
+   */
+  readonly whose?: string;
   /** The thing: what lies on the map, what takes the squares, what is handed over. */
   readonly itemId: ErrandItemId;
   readonly mapId: BuiltInMapId;
@@ -598,6 +606,7 @@ export const ERRANDS: readonly Errand[] = [
     speaker: 'hiker',
     name: 'Course Keeper Bram',
     called: 'Course keeper',
+    whose: 'the GIRL',
     itemId: 'sun-hat',
     mapId: 'greystone-vale',
     place: 'THE LOST PICNIC',
@@ -704,6 +713,9 @@ export function thingHandedOver(errand: Errand): string {
  */
 export function errandThingSaid(errand: Errand, byTheGiver = false): string {
   const name = errandThing(errand);
+  if (errand.whose) {
+    return `${errand.whose}'s ${name.toUpperCase()}`;
+  }
   const owned = /^(\S+)'s (.*)$/.exec(name);
   if (byTheGiver && owned && errand.name.toLowerCase().split(/\s+/).includes(owned[1].toLowerCase())) {
     return `my ${owned[2].toUpperCase()}`;
