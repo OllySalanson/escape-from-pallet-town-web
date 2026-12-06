@@ -1122,7 +1122,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private dialogBox!: DialogBox;
   private controls!: ControlKeys;
   private collisionData!: boolean[][];
-  private currentMap: WorldMapDefinition = getWorldMap('pallet-town');
+  /**
+   * The map the raid is on. Phaser makes every scene as the game boots, so a
+   * map built here as a default was built for every visitor before the title:
+   * it is built only if it is read before a raid has said which map it is on.
+   */
+  private currentMapValue: WorldMapDefinition | undefined;
+  private get currentMap(): WorldMapDefinition {
+    return (this.currentMapValue ??= getWorldMap('pallet-town'));
+  }
+  private set currentMap(map: WorldMapDefinition) {
+    this.currentMapValue = map;
+  }
   private mapObjects: Phaser.GameObjects.GameObject[] = [];
   /** The "!" over the first raid's Pidgey to catch (`markFirstCatch`), and how long it has bobbed. */
   private firstCatchMark?: Phaser.GameObjects.Graphics;

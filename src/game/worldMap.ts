@@ -749,12 +749,11 @@ export function isBuiltInMapId(id: string): id is BuiltInMapId {
 export const WORLD_MAPS: Readonly<Record<BuiltInMapId, WorldMapDefinition>> = (() => {
   const maps = {} as Record<BuiltInMapId, WorldMapDefinition>;
   for (const id of BUILT_IN_MAP_IDS) {
-    if (!LAZY_MAPS.has(id)) {
-      maps[id] = createMap(id, MAP_CONTENT[id]);
-      continue;
-    }
-    // A vast map is built when something first asks for it, so the many
-    // modules that never touch it do not pay for it.
+    // Every map is built when something first asks for it, so the many modules
+    // that never touch it do not pay for it - nor does the boot: the five maps
+    // put away (`world/mapRoster.ts`) were built as the game's script was run,
+    // half a second before the title on a laptop, for maps no save is offered
+    // (6 Dec 2026). Built lazily is not `LAZY_MAPS`, which is about a raid's rolls.
     let built: WorldMapDefinition | undefined;
     Object.defineProperty(maps, id, {
       enumerable: true,
