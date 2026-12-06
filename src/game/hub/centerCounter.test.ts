@@ -33,7 +33,7 @@ describe('Joy at her counter', () => {
 
   it('says what the clock already lost, when a fit team has a bill', () => {
     const game = { ...baseGame(), pendingRecoveryMs: 30_000 };
-    expect(centerOffer(game).lines[1]).toBe('Your next raid runs 4:30: 0:30 went on recovery.');
+    expect(centerOffer(game).lines[1]).toBe('Your next raid runs 4:30. The healing took 0:30 off it.');
     expect(centerOffer(game).allFit).toBeUndefined();
   });
 
@@ -89,7 +89,7 @@ describe('Joy at her counter', () => {
 
     expect(offer.question).toBe(PLAIN_HEAL_QUESTION);
     expect(offer.heals).toBe(false);
-    expect(offer.lines[0]).toContain('as short as I will make it');
+    expect(offer.lines[0]).toContain("I can't make it any shorter");
     expect(offer.lines[1]).toBe('Raid first, then come and see me.');
     expect(stored.pokemon.currentHp).toBe(0);
   });
