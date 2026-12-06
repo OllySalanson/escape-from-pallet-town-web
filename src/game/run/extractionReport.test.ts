@@ -827,7 +827,7 @@ describe('extraction report after a lost raid', () => {
     // What is gone for good is the kit, and only the kit.
     expect(report.ledger.pokemon).toEqual([]);
     expect(report.ledger.items.map((item) => item.itemId)).toEqual(['poke-ball']);
-    expect(report.summary).toContain('Pidgey, ₽32 and a Medicine bag wait where you fell, for one raid.');
+    expect(report.summary).toContain("Pidgey, ₽32 and JOY's MEDICINE BAG wait where you fell, for one raid.");
     expect(report.summary).toContain('You lost 2 Poké Balls');
     expect(report.baseNote).toBe('Oak keeps a starter kit for this: a Satchel is waiting at base.');
     expect(report.pressure).toContain('MEDICINE BAG waits where you fell - get it next raid');
