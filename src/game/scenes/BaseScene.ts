@@ -2858,11 +2858,30 @@ export class BaseScene extends Phaser.Scene {
     portal.trackPit(arena.holeOnScreen());
     portal.aim(this.aimed?.id ?? null, this.aimed ? this.landingName(this.aimed) : '');
     portal.update(deltaMs);
+    arena.marksElsewhere(portal.showing, this.rimCardInTheHall());
     // Stood on the portal's edge, they are not also stood faintly at the rail under it.
     const away = portal.covers;
     this.player.setAlpha(away ? 0 : 1);
     this.partner?.setOutOfSight(away);
     this.playerHeadMark.setAlpha(away ? 0 : 1);
+  }
+
+  /** Where the rim's card stands over the hall, in hall pixels, while it is up. */
+  private rimCardInTheHall(): { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } | null {
+    if (this.arenaPanel !== 'rim' || typeof document === 'undefined') {
+      return null;
+    }
+    const card = document.querySelector('#screens .arena-panel.is-rim')?.getBoundingClientRect();
+    const canvas = this.game.canvas.getBoundingClientRect();
+    if (!card || card.height === 0 || canvas.width === 0 || canvas.height === 0) {
+      return null;
+    }
+    const sx = this.scale.width / canvas.width;
+    const sy = this.scale.height / canvas.height;
+    const camera = this.cameras.main;
+    const from = camera.getWorldPoint((card.left - canvas.left) * sx, (card.top - canvas.top) * sy);
+    const to = camera.getWorldPoint((card.right - canvas.left) * sx, (card.bottom - canvas.top) * sy);
+    return { left: from.x, top: from.y, right: to.x, bottom: to.y };
   }
 
   /** The room the card or the question leaves on the screen, for the portal. */
