@@ -1915,6 +1915,9 @@ export class BaseScene extends Phaser.Scene {
     if (this.place.room && ROOMS_ANSWERING_A_POINTER.has(this.place.room.room.id)) {
       this.listenForPointerInRoom();
     }
+    if (!this.place.room) {
+      this.listenForPointerInYard();
+    }
     this.rivalFigure = null;
     this.rivalHere = null;
     this.rivalAt = RIVAL_TILE;
@@ -5454,6 +5457,65 @@ export class BaseScene extends Phaser.Scene {
       this.input.off(Phaser.Input.Events.POINTER_DOWN, pressed);
       this.input.off(Phaser.Input.Events.POINTER_MOVE, moved);
       this.game.canvas.style.cursor = '';
+    });
+  }
+
+  /**
+   * The yard answers a tap as the hall, the keepers' rooms and the raid do: a
+   * tap on a person, a door, a sign or anything else SPACE answers walks up
+   * beside it, turns to it and does what SPACE does there (firstmate, 6 Dec
+   * 2026: "same rule everywhere" - a phone player who learned to tap in the
+   * hall tapped a keeper in the yard and nothing happened). Bare ground does
+   * nothing: the pad walks.
+   */
+  private listenForPointerInYard(): void {
+    const pressed = (pointer: Phaser.Input.Pointer): void => {
+      if (this.canTakeAPointer() && !this.seaGlass) {
+        this.pointInYard(this.tileUnder(pointer));
+      }
+    };
+    const moved = (pointer: Phaser.Input.Pointer): void => {
+      this.game.canvas.style.cursor = this.canTakeAPointer() && !this.seaGlass && this.yardAnswersAPointer(this.tileUnder(pointer)) ? 'pointer' : '';
+    };
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, pressed);
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, moved);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off(Phaser.Input.Events.POINTER_DOWN, pressed);
+      this.input.off(Phaser.Input.Events.POINTER_MOVE, moved);
+      this.game.canvas.style.cursor = '';
+    });
+  }
+
+  /** Whether SPACE, faced at this tile of the yard, would answer: the same things `tryInteract` asks after. */
+  private yardAnswersAPointer(tile: GridPosition): boolean {
+    return (
+      doorAt(tile) !== undefined ||
+      this.harbourLife?.at(tile) !== undefined ||
+      this.otherPlayerAt(tile) ||
+      sameTile(tile, DAY_CARE_KEEPER.position) ||
+      (this.shoreKeeper !== null && sameTile(tile, this.shoreKeeper.mission.shore)) ||
+      (this.beachBottle.length > 0 && sameTile(tile, BEACH_BOTTLE)) ||
+      this.garden?.at(tile) !== undefined ||
+      this.fixtures.some((standing) => sameTile(standing.at, tile)) ||
+      COURSE_GATE_FRONT.some((each) => sameTile(each, tile)) ||
+      sameTile(tile, COIN_TELESCOPE) ||
+      HARBOUR_LANDMARKS.some((each) => landmarkFaced(each, tile))
+    );
+  }
+
+  private pointInYard(clicked: GridPosition): void {
+    if (!this.yardAnswersAPointer(clicked)) {
+      return;
+    }
+    const fronts = (['up', 'down', 'left', 'right'] as const)
+      .map((direction) => nextTileFromDirection(clicked, direction))
+      .filter((tile) => !this.isBlocked(tile));
+    this.walkThen(fronts, null, () => {
+      if (Math.abs(clicked.x - this.currentTile.x) + Math.abs(clicked.y - this.currentTile.y) === 1) {
+        this.facing = facingTowards(this.currentTile, clicked);
+        this.player.setFrame(getIdleFrame(this.facing));
+        this.tryInteract();
+      }
     });
   }
 
