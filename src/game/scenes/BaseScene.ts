@@ -4282,7 +4282,8 @@ export class BaseScene extends Phaser.Scene {
    */
   private joyHasHealed(escort: Escort): void {
     const joy = escort.mission.shore;
-    this.say([joyHealed(false), ...escort.mission.errand.asks], [joy], () => {
+    const { errand } = escort.mission;
+    this.say([joyHealed(false), ...saidWhereItIs(errand.asks, errand, this.savedGame.raidProgress)], [joy], () => {
       this.shoreKeeper?.bubble.setVisible(true);
       const keeper = this.shoreKeeper;
       if (keeper) {
