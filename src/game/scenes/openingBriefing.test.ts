@@ -71,10 +71,23 @@ describe('the opening briefing', () => {
     const contract = getContract('wardens-resupply')!;
     const boxes = openingBoxes(1);
     expect(boxes[0]).toBe(contract.deploymentBriefing);
-    expect(boxes[1]).toContain('still short 1 Potion');
-    // And that the compass, which passes a drop the pack cannot fill, is not pointing at it.
-    expect(boxes[1]).toContain('the compass passes it by');
+    // Oak says what is short, and that the compass, which passes a drop the
+    // pack cannot fill, will point to it once that is found.
+    expect(boxes[1]).toBe("OAK: You're 1 Potion short, though! Find it on the way, and the compass will point to it.");
     expect(boxes).toHaveLength(2);
+  });
+
+  it('never says the compass points to a drop it passes by (free-play hunt, 6 Dec 2026)', () => {
+    const contract = {
+      ...getContract('wardens-resupply')!,
+      deploymentBriefing: 'OAK: Take 2 Potions to my box. The compass points to it.',
+      deploymentBriefingShort: 'OAK: Take 2 Potions to my box.',
+    };
+    const { shown } = openBriefing(0, 6, { contract });
+    expect(shown).toEqual([
+      ['OAK: Take 2 Potions to my box.', "OAK: You're 2 Potions short, though! Find them on the way, and the compass will point to it."],
+    ]);
+    expect(openBriefing(2, 6, { contract }).shown).toEqual([['OAK: Take 2 Potions to my box. The compass points to it.']]);
   });
 
   it('is only the briefing when the pack holds the drop', () => {

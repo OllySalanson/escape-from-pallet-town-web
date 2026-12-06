@@ -16,6 +16,7 @@ export {
   remainingMarkers,
   secureGrid,
   securePokemonLimit,
+  shortOfTheDropLine,
   type ContractMarker,
   type ContractReward,
   type ContractStack,

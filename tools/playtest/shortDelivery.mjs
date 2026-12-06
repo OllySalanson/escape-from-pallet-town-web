@@ -8,7 +8,8 @@
 //    BALL RUN first), Great Balls in the chest: the rail reads a job the chest
 //    can fill instead.
 // 2. The same save with Oak's Lab awake, the POKé BALL RUN chosen on purpose:
-//    the raid jumps, and the compass is on something other than OAK'S BOX.
+//    the raid jumps, Oak says the pack is short of the drop - never that the
+//    compass points to it - and the compass is on something other than OAK'S BOX.
 //
 //   node tools/playtest/shortDelivery.mjs <test-mode build url> <out-dir>
 //
@@ -121,7 +122,8 @@ try {
     await wait(400);
   }
   console.log('     said:', JSON.stringify(lines));
-  check(lines.some((line) => /compass passes it by/i.test(line)), 'the landing says the compass passes the drop by');
+  check(lines.some((line) => /short, though! Find them on the way, and the compass will point to it/i.test(line)), 'Oak says the pack is short, and the compass will point to the box once it is not');
+  check(!lines.some((line) => /OAK.S BOX|my box/i.test(line) && /compass points to it/i.test(line)), 'and never that the compass points to the box it passes by');
   const cue = await page.evaluate(`${world}.raidWay().cue ?? ''`);
   console.log('     compass:', cue);
   check(cue !== '' && !/OAK.S BOX/i.test(cue), 'the compass is on something other than OAK’S BOX');
