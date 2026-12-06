@@ -280,6 +280,7 @@ import {
   missedGate,
   missedRideLine,
   wipedContractReport,
+  wrongRidePrompt,
   contractStopMessage,
   isContractBankable,
   missingCarryIn,
@@ -1420,6 +1421,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * question the map has, and it owns the keyboard the same way.
    */
   private pendingGiftNickname: Pokemon | undefined;
+  /**
+   * The ride the player said NO to, with a job in hand it cannot carry
+   * (`wrongRidePrompt`): they stand on it without being asked again, until
+   * they step off. Asked again on the next step onto it.
+   */
+  private declinedRide: string | undefined;
   /** A racer's offer is being read; the question follows it (`world/races.ts`). */
   private pendingRaceAsk: RaceCourse | undefined;
   /** The result is being read and the day's purse follows it. */
@@ -1762,6 +1769,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // next raid hands the keyboard to a dead panel.
     this.trainerPrompt = undefined;
     this.pendingGiftNickname = undefined;
+    this.declinedRide = undefined;
     this.isWarping = false;
     this.targetTile = null;
     this.stepProgress = 0;
@@ -12963,6 +12971,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    *   so the caller stops rather than rolling anything else into the same tick.
    */
   private tryExtract(): boolean {
+    // A step was taken, so a NO said on the tile before it is spent.
+    this.declinedRide = undefined;
     const point = this.exitUnderPlayer();
     if (!point || !this.runSession) {
       return false;
@@ -12979,6 +12989,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return true;
     }
 
+    if (this.askBeforeWrongRide(point)) {
+      return true;
+    }
     this.extractThrough(point);
     return true;
   }
@@ -13001,7 +13014,59 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!point || !this.isExtractionOpen(point)) {
       return false;
     }
+    if (this.askBeforeWrongRide(point)) {
+      return this.trainerPrompt !== undefined;
+    }
     this.extractThrough(point);
+    return true;
+  }
+
+  /**
+   * With the case (or Oak's box) in hand, a ride that cannot carry it asks
+   * before it leaves (`wrongRidePrompt`), the cursor on NO. A NO keeps the
+   * player in the raid, standing on the ride, until they step off it.
+   *
+   * @returns Whether the question was asked, or already answered NO here.
+   */
+  private askBeforeWrongRide(point: ExtractionPoint): boolean {
+    const contract = this.runSession?.plan?.contract;
+    if (!this.runSession || !contract) {
+      return false;
+    }
+    const prompt = wrongRidePrompt(
+      contract,
+      this.runSession.manager.snapshot(),
+      point.label,
+      RIDE_NOUNS[rideOnMap(this.currentMap, point.position).vehicle],
+    );
+    if (prompt === null) {
+      return false;
+    }
+    if (this.declinedRide === point.label) {
+      return true;
+    }
+    this.player.stop();
+    this.showIdlePose();
+    this.trainerPrompt = new ChoicePrompt(this, {
+      x: Math.round((this.scale.width - DIALOG_WIDTH) / 2),
+      y: this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
+      width: DIALOG_WIDTH,
+      height: DIALOG_HEIGHT,
+      padding: 10,
+      lines: prompt.lines,
+      options: prompt.options,
+      selected: prompt.selected,
+      onChoose: (index) => {
+        this.trainerPrompt?.destroy();
+        this.trainerPrompt = undefined;
+        if (index !== 0) {
+          audioManager.play('cancel');
+          this.declinedRide = point.label;
+          return;
+        }
+        this.extractThrough(point);
+      },
+    });
     return true;
   }
 

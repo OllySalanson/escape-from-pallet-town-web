@@ -49,4 +49,4 @@ export {
   type StandingBoardProgress,
 } from './standingBoard';
 
-export { contractReportLine, isStillOnBoard, missedGate, missedRideLine, wipedContractReport, type ContractOutcome } from './contractReport';
+export { contractReportLine, isStillOnBoard, missedGate, missedRideLine, wipedContractReport, wrongRidePrompt, type ContractOutcome } from './contractReport';

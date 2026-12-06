@@ -629,6 +629,11 @@ otherwise, so nothing else checks that one can be walked to.
 such a job never banks, and the result says it went unpaid
 (`docs/screens/job-unpaid-moment/`).
 
+Left by the nearest ride with a job in hand that another ride must carry, the
+driver answers that ride's question ("This bike can't carry the case. Leave
+without it?") YES, as it left before the question was asked, and says so in
+its log.
+
 `raid.mjs --clock=night` (or `dusk`, `day`) puts the page in a time zone where it is
 eleven at night (seven in the evening, or noon) now, so the raid deploys as a night raid by the
 player's own clock (`world/nightRaids.ts`) whenever it is run - a night track

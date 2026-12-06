@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 import { gatesForMap } from '../world/gates';
 import { FIRST_CONTRACT, RAID_CONTRACTS } from './contracts';
-import { contractReportLine, isStillOnBoard, missedGate, missedRideLine, wipedContractReport } from './contractReport';
+import { contractReportLine, isStillOnBoard, missedGate, missedRideLine, wipedContractReport, wrongRidePrompt } from './contractReport';
 import { standingBoard, type StandingBoardProgress } from './standingBoard';
 
 const CHAIN_BANKED: StandingBoardProgress = {
@@ -97,6 +97,24 @@ describe('the way a job was lost at its very last step', () => {
     expect(missedRideLine({ ...carried, standingTemplate: 'sealed' }, outcome, 'boat')).toBe('Only one boat could carry the box home, so the job went unpaid.');
     expect(missedRideLine(carried, { ...outcome, stopsComplete: false }, 'bike')).toBe(null);
     expect(missedRideLine(carried, { ...outcome, banked: true, granted: true }, 'bike')).toBe(null);
+  });
+
+  /**
+   * The later-missions hunt, 6 Dec 2026: stepping onto any open ride left at
+   * once, case in hand, and the job went unpaid without a word. Firstmate's
+   * call: the wrong ride asks first, and NO keeps the player in the raid.
+   */
+  it('is asked on the wrong ride before it leaves, NO first, and only with the job in hand', () => {
+    const carried = RAID_CONTRACTS.find((contract) => contract.requiredExitLabel)!;
+    const held = { contractSteps: carried.markers.map((marker) => marker.id) };
+    const asked = wrongRidePrompt({ ...carried, standingTemplate: 'dispatch' }, held, 'SOUTH GATE', 'bike');
+    expect(asked).toEqual({ lines: ["This bike can't carry the case.", 'Leave without it?'], options: ['YES', 'NO'], selected: 1 });
+    expect(wrongRidePrompt({ ...carried, standingTemplate: 'sealed' }, held, 'SOUTH GATE', 'boat')?.lines).toEqual(["This boat can't carry the box.", 'Leave without it?']);
+    expect(wrongRidePrompt(carried, held, 'SOUTH GATE', 'bike')?.lines).toEqual(["This bike won't finish the job.", 'Leave anyway?']);
+    // The ride that carries it leaves as every ride does, and a ride with nothing in hand is just a ride.
+    expect(wrongRidePrompt(carried, held, carried.requiredExitLabel!, 'bike')).toBe(null);
+    expect(wrongRidePrompt(carried, { contractSteps: [] }, 'SOUTH GATE', 'bike')).toBe(null);
+    expect(wrongRidePrompt({ ...carried, requiredExitLabel: undefined }, held, 'SOUTH GATE', 'bike')).toBe(null);
   });
 });
 
