@@ -19,7 +19,8 @@ import type { TouchShortcut } from './touchShortcuts';
 
 /** Whole lines said better whole than word by word. */
 const LINES: Readonly<Record<string, string>> = {
-  'ARROWS CHOOSE · SPACE SELECT': 'D-PAD CHOOSES · OK SELECTS',
+  // The title's keys line (`ui/titleMenu.ts`'s TITLE_KEYS), on its dark band.
+  '[ARROWS] CHOOSE · [SPACE] SELECT': 'D-PAD CHOOSES · OK SELECTS',
   // The raid's pause plate (`world/windowPause.ts`): any touch plays on.
   'Click or press any key to play on.': 'Tap anywhere to play on.',
   // YOUR TEAM's empty chest (`ui/teamView.ts`'s EMPTY_CHEST): only a mouse is
