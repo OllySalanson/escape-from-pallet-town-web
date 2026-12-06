@@ -275,6 +275,20 @@ export function guardBeatenLine(species: FigureSpeciesId, place: string, hoardNa
   return hoardName ? `${open} The ${hoardName.replace(/^the\s+/i, '').toUpperCase()} is right there.` : open;
 }
 
+/**
+ * Which way the player turns, back from beating or catching a guard, to face
+ * the landmark it sat on: toward it when they stand beside it, or `null` when
+ * they do not, and they keep the way they were facing. The charge turned them
+ * to the guard (`guardChargeCutscene`), and the guard sits beside its landmark,
+ * so they came back facing the empty tile it left: "The BOLTHOLE KEY is right
+ * there." and OK did nothing at all, with the hoard one step to the side
+ * (missions first-hour playtest, 6 Dec 2026).
+ */
+export function turnToTheOpenedLandmark(player: GridPosition, landmark: GridPosition): Direction | null {
+  const steps = Math.abs(player.x - landmark.x) + Math.abs(player.y - landmark.y);
+  return steps === 1 ? facingToward(player, landmark) : null;
+}
+
 /** What the interact key does within a guard's reach, for the hint line: [SPACE] FIGHT GASTLY Lv 12. */
 export function guardFightHint(guard: Pick<Guard, 'species' | 'level'>): string {
   return `${spaceHint('FIGHT')} ${guardBadge(guard)}`;

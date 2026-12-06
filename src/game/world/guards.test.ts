@@ -13,6 +13,7 @@ import {
   guardHopLift,
   hoardTaken,
   rewardThisRaid,
+  turnToTheOpenedLandmark,
   GUARD_WATCH_HOP_MS,
   guardReach,
   guardReaches,
@@ -76,6 +77,20 @@ describe('a guard’s charge', () => {
     expect(guardBeatenLine('meowth', 'Meowth’s Hoard', 'the BOLTHOLE KEY')).toBe(
       'With the MEOWTH gone, MEOWTH’S HOARD is open! The BOLTHOLE KEY is right there.',
     );
+  });
+
+  // Missions first-hour playtest, 6 Dec 2026: the charge turned the player to
+  // the MEOWTH, east of them, and they came back facing the tile it had left,
+  // with MEOWTH'S HOARD one step south and OK doing nothing.
+  it('turns the player back from a guard to face the landmark beside them', () => {
+    const hoard = { x: 138, y: 170 };
+    expect(turnToTheOpenedLandmark({ x: 138, y: 169 }, hoard)).toBe('down');
+    expect(turnToTheOpenedLandmark({ x: 137, y: 170 }, hoard)).toBe('right');
+    expect(turnToTheOpenedLandmark({ x: 139, y: 170 }, hoard)).toBe('left');
+    expect(turnToTheOpenedLandmark({ x: 138, y: 171 }, hoard)).toBe('up');
+    // Not beside it - a corner, or further off - and they keep their facing.
+    expect(turnToTheOpenedLandmark({ x: 139, y: 169 }, hoard)).toBeNull();
+    expect(turnToTheOpenedLandmark({ x: 138, y: 167 }, hoard)).toBeNull();
   });
 
   it('is a beat that turns the player, lunges and lands back on its own tile, under the cap', () => {
