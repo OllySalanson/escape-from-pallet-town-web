@@ -167,7 +167,7 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
       lines: [
         ...(out.length === 0 ? ['Your Pokémon are all fit to raid.'] : outLine),
         ...(pending > 0 && !free
-          ? [`Your next raid runs ${clockAfter(pending)}: ${formatRecoveryClock(pending)} went on recovery.`]
+          ? [`Your next raid runs ${clockAfter(pending)}. The healing took ${formatRecoveryClock(pending)} off it.`]
           : []),
       ],
     };
@@ -177,7 +177,7 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
   // A debt already at the cap holds back whatever would cost clock
   // (`recovery.ts`): the next raid is as short as she will make it.
   const heldBack = free ? [] : recoveryHeldBackIds(game.stash, pending, ids, terms);
-  const capped = `Your next raid is already down to ${clockAfter(pending)}, as short as I will make it.`;
+  const capped = `Your next raid's already down to ${clockAfter(pending)}. I can't make it any shorter.`;
   if (heldBack.length === hurt.length) {
     return { question: PLAIN_HEAL_QUESTION, heals: false, lines: [...outLine, capped, 'Raid first, then come and see me.'] };
   }
@@ -199,7 +199,7 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
   return {
     question: `Shall I heal ${them}? ${price}`,
     heals: true,
-    lines: [...(heldBack.length > 0 ? [`${capped} The rest must wait for a raid.`] : []), ...outLine],
+    lines: [...(heldBack.length > 0 ? [`${capped} The rest will have to wait till you're back.`] : []), ...outLine],
     // With nobody able to raid, the only useful answer is yes: a question opening
     // on NOT NOW sent a newcomer pressing SPACE round her counter for ever. So it
     // is with the partner fainted, the one Oak walks you to her for: answered on
