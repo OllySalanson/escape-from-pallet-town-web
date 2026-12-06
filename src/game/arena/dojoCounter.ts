@@ -131,4 +131,8 @@ export function dojoTeamLine(regular: DojoRegular): string {
 
 // --- the receptionist ---------------------------------------------------------
 
-export const DOJO_RECEPTIONIST_NAME = 'RECEPTION';
+/**
+ * A person, as SHOPKEEPER and PRIZE CLERK are: RECEPTION was the desk, and Oak
+ * said "the RECEPTION wants a word" (the later-missions hunt, 6 Dec 2026).
+ */
+export const DOJO_RECEPTIONIST_NAME = 'RECEPTIONIST';
