@@ -839,6 +839,26 @@ describe('extraction report after a lost raid', () => {
     expect(unwritten.baseNote).toMatch(/^What you lost stays lost/);
   });
 
+  it('marks a Pokemon brought back from where the last raid fell as come back, not caught', () => {
+    const partner = new Pokemon(BULBASAUR, 5);
+    const returned = new Pokemon(PIDGEY, 2);
+    const caught = new Pokemon(PIDGEY, 3);
+    const manager = startedRun({ party: [partner], items: [] });
+    manager.registerReturnedPokemon(returned);
+    manager.registerCaughtPokemon(caught);
+    const report = buildExtractionReport({
+      outcome: 'ESCAPED',
+      snapshot: manager.snapshot(),
+      durationMs: RAID_DURATION_MS,
+      banked: { pokemon: [returned, caught], items: [] },
+      saved: true,
+    });
+    expect(report.ledgerFound.pokemon.map((mon) => [mon.level, mon.cameBack ?? false])).toEqual([
+      [2, true],
+      [3, false],
+    ]);
+  });
+
   it('never promises a deployable loadout when the wipe left nobody fit to raid', () => {
     const report = (fitToRaid: boolean) => {
       const partner = new Pokemon(BULBASAUR, 5);

@@ -4516,7 +4516,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         lines.push(packFullForPokemonLine(pokemon, this.bag));
         continue;
       }
-      session.manager.registerCaughtPokemon(pokemon);
+      session.manager.registerReturnedPokemon(pokemon);
       syncPackCargo(this.bag, session.manager.snapshot());
       this.packReseated = this.packReseated || room.reseated;
       if (this.party.pokemon.length < PARTY_LIMIT) {

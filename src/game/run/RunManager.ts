@@ -82,6 +82,13 @@ export interface RunSnapshot {
    * says which of them is a gift, so extraction can record it as received.
    */
   readonly giftIds: readonly string[];
+  /**
+   * The Pokemon the last raid lost that came back this raid from where it fell
+   * (`run/lostHaul.ts`). They are in `caughtPokemon` like any other, at exactly
+   * the same risk; this says which were not caught, so the result calls them
+   * home rather than caught.
+   */
+  readonly returnedPokemon: readonly Pokemon[];
   readonly foundItems: readonly ItemStack[];
   /**
    * What the player put down out of the pack this raid, for good - to make
@@ -169,6 +176,7 @@ export class RunManager {
   private secureSlotValue: SecureSlot = {};
   private caughtPokemonValue: Pokemon[] = [];
   private giftIdsValue: string[] = [];
+  private returnedPokemonValue: Pokemon[] = [];
   private foundItemsValue: ItemStack[] = [];
   private droppedItemsValue: ItemStack[] = [];
   private secureFilledForYouValue = false;
@@ -234,6 +242,7 @@ export class RunManager {
     this.secureSlotValue = copySecureSlot(secureSlot);
     this.caughtPokemonValue = [];
     this.giftIdsValue = [];
+    this.returnedPokemonValue = [];
     this.foundItemsValue = [];
     this.droppedItemsValue = [];
     this.secureFilledForYouValue = config.secureFilledForYou ?? false;
@@ -297,6 +306,18 @@ export class RunManager {
     }
     this.giftIdsValue.push(giftId);
     this.caughtPokemonValue.push(pokemon);
+    return this.snapshot();
+  }
+
+  /**
+   * A Pokemon the last raid lost, come back from where it fell
+   * (`run/lostHaul.ts`). It rides home in the pack as a catch does, and is lost
+   * with the rest on a wipe, but it was not caught this raid.
+   */
+  public registerReturnedPokemon(pokemon: Pokemon): RunSnapshot {
+    this.requirePhase('register a returned Pokemon', RunPhase.InRun);
+    this.caughtPokemonValue.push(pokemon);
+    this.returnedPokemonValue.push(pokemon);
     return this.snapshot();
   }
 
@@ -503,6 +524,7 @@ export class RunManager {
       secureSlot: copySecureSlot(this.secureSlotValue),
       caughtPokemon: [...this.caughtPokemonValue],
       giftIds: [...this.giftIdsValue],
+      returnedPokemon: [...this.returnedPokemonValue],
       foundItems: [...this.foundItemsValue],
       droppedItems: [...this.droppedItemsValue],
       ...(this.secureFilledForYouValue ? { secureFilledForYou: true } : {}),
