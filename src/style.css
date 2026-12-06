@@ -7571,7 +7571,9 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   padding: 0 calc(var(--u) * 3);
   border: calc(var(--u) * 2) solid var(--ink);
   background: var(--red);
-  color: var(--paper);
+  /* White, as a bar's words are: on the wood floor --paper is the board's
+     brown, and NEXT! read brown on red (the visual hunt, 6 Dec 2026). */
+  color: var(--bar-text);
   text-transform: uppercase;
   rotate: 8deg;
 }
