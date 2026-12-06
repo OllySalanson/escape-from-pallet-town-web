@@ -72,7 +72,7 @@ describe("a prize never blocks a trainer's reward", () => {
     // The pouch is empty and the panel gone, so it is said in a box.
     expect(raid.scene.search).toBeNull();
     expect(raid.interrupt).toHaveBeenCalledWith([
-      "You put down ₽250 to make room for the TM40 AERIAL ACE. It's on the ground here.",
+      "You put down ₽250 here to make room for the TM40 AERIAL ACE.",
     ]);
   });
 

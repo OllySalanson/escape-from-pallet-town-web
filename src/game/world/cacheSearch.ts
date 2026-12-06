@@ -257,9 +257,15 @@ export function searchMadeRoom(amount: string): string {
   return `PUT DOWN ${amount} TO MAKE ROOM`;
 }
 
-/** Said in a box when the search closed on the find money made room for, so the money underfoot is never a mystery. */
-export function madeRoomLine(amount: string, itemName: string): string {
-  return `You put down ${amount} to make room for the ${itemName}. It's on the ground here.`;
+/**
+ * Said in a box when something was put down to make room for a find, so what
+ * lies underfoot is never a mystery: `forWhat` is the find (`the TM40 AERIAL
+ * ACE`), or `it` straight after the find is said. It ended "It's on the ground
+ * here.", after naming two things, and the MEDICINE BAG was found at the end
+ * of a box about a rope (missions first-hour playtest, 6 Dec 2026).
+ */
+export function madeRoomLine(amount: string, forWhat: string): string {
+  return `You put down ${amount} here to make room for ${forWhat}.`;
 }
 
 /** What the panel says when taking a piece made the pack re-seat itself round it. */

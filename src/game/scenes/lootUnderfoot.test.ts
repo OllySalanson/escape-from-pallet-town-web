@@ -179,14 +179,19 @@ describe('somebody’s lost thing, and a full pack', () => {
       packReseated: false,
       runSession: { manager: { registerFoundItem: () => undefined } },
       putDownHere: (itemId: string, quantity: number) => putDown.push({ itemId, quantity }),
-      errandThingFound: () => ['You found the MEDICINE BAG!', "OAK: Got it! The bike's coming!"],
+      goOnAir: () => undefined,
+      missionRideHeld: () => 'medicine-bag',
+      callTheMissionRide: () => "OAK: Got it! The bike's coming!",
       cameras: { main: { flash: () => undefined } },
       takeLootMarksOff: () => undefined,
     });
     const said = (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): readonly string[] | null }).collectLootHere(BAG, true);
     expect(putDown).toEqual([{ itemId: 'lamp-oil', quantity: 1 }]);
     expect(bag.count('medicine-bag')).toBe(1);
-    expect(said?.[0]).toMatch(/^You put down the LAMP OIL to make room for the MEDICINE BAG\. It's on the ground here\. You found the MEDICINE BAG!/);
+    // The find first, then what made room for it (missions first-hour
+    // playtest, 6 Dec 2026: the MEDICINE BAG was found at the end of a box
+    // about the rope put down for it).
+    expect(said?.[0]).toBe('You found the MEDICINE BAG! You put down the LAMP OIL here to make room for it.');
     // Oak's call comes after, in his own box.
     expect(said?.slice(1)).toEqual(["OAK: Got it! The bike's coming!"]);
   });
