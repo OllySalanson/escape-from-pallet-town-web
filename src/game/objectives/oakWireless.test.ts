@@ -203,6 +203,8 @@ describe("Oak's wireless", () => {
     expect(thing(buildWireless(raid(VALE), standing({ hunter: close, mast: true })), 'hunter')).toMatchObject({ hot: true, say: 'Just north of you. RUN!' });
     const shaken = hunter({ distance: null, position: undefined, lostForMs: 7_400 });
     expect(thing(buildWireless(raid(VALE), standing({ hunter: shaken })), 'hunter').say).toBe('You got away! 8 seconds to hide. Go!');
+    const hidden = hunter({ distance: null, position: undefined, offTheScent: true });
+    expect(thing(buildWireless(raid(VALE), standing({ hunter: hidden })), 'hunter').say).toBe("You're hidden in here. Stay put!");
   });
 
   it('says to walk round the hard hunter', () => {
@@ -383,7 +385,7 @@ describe("the rare things on Oak's wireless", () => {
     session.manager.registerCaughtPokemon(new Pokemon(BULBASAUR, 3));
     session.manager.registerCaughtPokemon(shiny);
     expect(buildWireless(session, standing()).filter((each) => each.id.startsWith('shiny'))).toEqual([
-      expect.objectContaining({ name: 'SHINY BULBASAUR', say: 'A shiny! It is only yours if you get home.' }),
+      expect.objectContaining({ name: 'SHINY BULBASAUR', say: "A shiny! It's only yours if you get home." }),
     ]);
   });
 
