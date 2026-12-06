@@ -102,7 +102,9 @@ export function tradeRefusal(
   const deal = tradeDealFor(stored.pokemon.base.id, tradesMade);
   if (!deal) {
     const done = IN_GAME_TRADES.find((trade) => trade.wants === stored.pokemon.base.id);
-    return done ? `He has had his ${stored.pokemon.base.name.toUpperCase()} from you.` : `He has no trade for a ${stored.pokemon.base.name.toUpperCase()}.`;
+    // His own words, under HE SAYS: "He has no trade for a PIDGEY" was the card
+    // reporting him in the third person (the first-missions hunt, 6 Dec 2026).
+    return done ? `I've had my ${stored.pokemon.base.name.toUpperCase()} from you already!` : `I've no trade for a ${stored.pokemon.base.name.toUpperCase()}.`;
   }
   if (deal.kind === 'swap' && stash.partnerId() === pokemonId) {
     return `${stored.pokemon.name.toUpperCase()} is your partner, and stays with you.`;
