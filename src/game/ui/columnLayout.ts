@@ -154,6 +154,22 @@ export function isShallowRoom(gamePixelsHigh: number): boolean {
   return gamePixelsHigh < SHALLOW_MENU_HEIGHT;
 }
 
+/**
+ * Below this a screen is about as low as any is ever laid out
+ * (`MENU_MIN_HEIGHT`, 240, and a little over): a 320-wide phone held upright,
+ * whose menus are 254 high over the pad, and a 640x480 window. 800x600's are
+ * 290 and stay above it. There the last few pixels of a card that stacks a
+ * picture over a price are spent on the key that uses it (`data-least`): BROCK'S
+ * WORKSHOP's card gives up the words over its raid picture, and its BUILD IT
+ * stood nine pixels under the card's foot (the phone hunt, 6 Dec 2026).
+ */
+export const LEAST_MENU_HEIGHT = 270;
+
+/** Whether a screen is about as low as any is laid out (`data-least`). */
+export function isLeastRoom(gamePixelsHigh: number): boolean {
+  return gamePixelsHigh < LEAST_MENU_HEIGHT;
+}
+
 /** Whether a screen is too low for a row of cards over a band (`data-low`). */
 export function isLowRoom(gamePixelsHigh: number): boolean {
   return gamePixelsHigh < CARD_ROW_MENU_HEIGHT;
