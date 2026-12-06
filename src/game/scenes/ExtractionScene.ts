@@ -1459,12 +1459,13 @@ function closeUpTheTeam(stage: HTMLElement): void {
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */
-const MOMENT_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest'] as const;
+const MOMENT_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest', 'is-small-deed'] as const;
 
 /**
  * Draws the stage smaller a step at a time until it fits its window: an
  * 800x600 window has room for a catch and six things only with the gaps
- * closed, the cells at one icon a cell, and the card's second line gone.
+ * closed, the cells at one icon a cell, and the card's second line gone -
+ * and for a mission home over a catch only with the deed at the game pixel.
  */
 function fitMomentStage(stage: HTMLElement): void {
   closeUpTheTeam(stage);
