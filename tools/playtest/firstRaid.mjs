@@ -399,8 +399,10 @@ try {
           // A line being read (mode 'events'), whatever command labels are still drawn under it.
           await tap('Space');
         } else if (view.mode === 'main') {
-          // A newcomer throws when the fight says to, or once the foe's bar is under half.
-          const catchNow = target && !knockOut && view.foe.hp > 0 && (toldToThrow || view.foe.hp <= view.foe.maxHp / 2);
+          // A newcomer throws when the fight says to, or once the foe's bar is under half -
+          // never at a trainer's Pokémon: BLUE can catch up mid-catch at forty seconds, and the
+          // driver threw at his Eevee until the fight stood still (the first-missions hunt, 6 Dec 2026).
+          const catchNow = target && !view.trainer && !knockOut && view.foe.hp > 0 && (toldToThrow || view.foe.hp <= view.foe.maxHp / 2);
           if (catchNow) {
             await shot('ball-now');
             await choose('BALL');
