@@ -372,7 +372,7 @@ export async function openFriendRoom(page, { press, settle = sleep, settleMs = 1
   await page.waitFor(sceneIs('hub'), { what: "the friend's room" });
 }
 
-/** `--insertion=id [--offered] --beaten=bossId,.. --opened=gateId,.. --completed=contractId,.. --raids=N --hp=N --level=N --starter=name --team=species,.. --stash=itemId[:n],.. --pack=itemId[:n],.. --secure=itemId[:n],.. --errands=id,.. --hunt=pieceId,.. --heard=rumourId,..`, out of a driver's arguments. */
+/** `--insertion=id [--offered] --beaten=bossId,.. --opened=gateId,.. --completed=contractId,.. --raids=N --hp=N --level=N --starter=name --team=species,.. --stash=itemId[:n],.. --pack=itemId[:n],.. --secure=itemId[:n],.. --errands=id,.. --owned=dexId,.. --hunt=pieceId,.. --heard=rumourId,..`, out of a driver's arguments. */
 export function deployOptions(args) {
   const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
   const list = (name) => (option(name) ?? '').split(',').filter(Boolean);
@@ -392,6 +392,10 @@ export function deployOptions(args) {
     opened: list('opened'),
     stash: list('stash'),
     completed: list('completed'),
+    // --owned=dexId,.. - kinds already in the Pokédex: `--owned=16` is a save
+    // whose PIDGEY was caught on mission 1, so the raid no longer owes the
+    // first catch (`owesTheFirstCatch`).
+    owned: list('owned').map(Number),
     banked: option('banked'),
     // --raids=N - a save that has deployed N raids, so the next is raid N + 1:
     // `--raids=4` meets GIOVANNI, the hard hunter (`hardHunterForRaid`).
@@ -450,7 +454,7 @@ export async function startExplorerRun(page, { press, until }) {
  * that steps it, and so needs the `wait` that steps it (`walkIntoBase` refuses
  * a paused loop without one).
  */
-export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], hunt = [], heard = [], told = [], missions }) {
+export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], owned = [], hunt = [], heard = [], told = [], missions }) {
   // A minute, not `waitFor`'s fifteen seconds: on a machine other workers are
   // loading, the title of a freshly reloaded page takes ten to twenty seconds.
   const title = async () => { await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 }); if (paused) await page.evaluate(`${GAME}.pauseLoop()`); };
@@ -497,7 +501,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     `window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter.toLowerCase())}) === true`,
     `the picker to offer ${starter}`,
   );
-  if (insertion || missions !== undefined || beaten.length > 0 || opened.length > 0 || completed.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || hunt.length > 0 || heard.length > 0 || told.length > 0) {
+  if (insertion || missions !== undefined || beaten.length > 0 || opened.length > 0 || completed.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || owned.length > 0 || hunt.length > 0 || heard.length > 0 || told.length > 0) {
     await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the game to write its save');
     // Every other map's front door is what banking the first contract pays, and a
     // drop-in point is offered to whoever has stood on it. The tool cannot tell
@@ -510,6 +514,9 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       // on a raid deployed with nothing that could have cut it.
       p.openedGates = [...new Set([...(p.openedGates ?? []), ...${JSON.stringify(opened)}])];
       p.completedContracts = [...new Set([...p.completedContracts, ...${JSON.stringify(completed)}])];
+      // Kinds the save has caught before: a team of the partner alone with
+      // nothing else ever owned still owes the first catch, and is taught it.
+      p.pokedexOwned = [...new Set([...(p.pokedexOwned ?? []), ...${JSON.stringify(owned)}])];
       // --banked=N is a save N contracts down the standing board, which deals on that count alone.
       if (${banked !== undefined}) p.standingContractsBanked = ${Number(banked)};
       // --raids=N is a save N raids in, every one of them home (\`raidsDeployed\` counts the record).
