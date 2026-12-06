@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MENU_MIN_WIDTH } from './menuStage';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from './stage';
-import { MAX_PAD_SCALE, MIN_PAD_SCALE, PAD, computeTouchLayout, type Rect } from './touchLayout';
+import { FINGERTIP, LEAST_SIDEWAYS_PAD_SCALE, MAX_PAD_SCALE, MIN_PAD_SCALE, OK_DIAMETER_SHARE, PAD, computeTouchLayout, type Rect } from './touchLayout';
 
 /** [css width, css height, devicePixelRatio] */
 const PHONES: readonly (readonly [number, number, number])[] = [
@@ -19,6 +19,8 @@ const PHONES: readonly (readonly [number, number, number])[] = [
   // The narrowest phone held upright: an iPhone SE of 2016, or Android at its largest display size.
   [320, 568, 2],
   [640, 360, 3],
+  // The narrowest phone on its side: an iPhone SE of 2016 (the phone hunt, 6 Dec 2026).
+  [568, 320, 2],
   [820, 1180, 2],
   [1180, 820, 2],
   [1280, 800, 1],
@@ -57,8 +59,21 @@ describe('laying a touch screen out round the pad', () => {
     for (const control of [layout.dpad, layout.buttons, ...layout.trays]) {
       expect(overlaps(layout.menus, control), JSON.stringify(control)).toBe(false);
     }
-    expect(layout.padScale).toBeGreaterThanOrEqual(MIN_PAD_SCALE);
+    expect(layout.padScale).toBeGreaterThanOrEqual(layout.orientation === 'landscape' ? LEAST_SIDEWAYS_PAD_SCALE : MIN_PAD_SCALE);
     expect(layout.padScale).toBeLessThanOrEqual(MAX_PAD_SCALE);
+    // OK is always a fingertip wide.
+    expect(layout.buttons.height * OK_DIAMETER_SHARE).toBeGreaterThanOrEqual(FINGERTIP - 1e-6);
+  });
+
+  it('shrinks the pad under its floor on its side only where the columns would not otherwise fit', () => {
+    for (const [width, height, ratio] of PHONES) {
+      const layout = computeTouchLayout(width, height, ratio);
+      if (layout.padScale < MIN_PAD_SCALE) {
+        expect([width, height]).toEqual([568, 320]);
+      }
+    }
+    expect(computeTouchLayout(568, 320, 2).padScale).toBeLessThan(MIN_PAD_SCALE);
+    expect(PAD.buttonsHeight * LEAST_SIDEWAYS_PAD_SCALE * OK_DIAMETER_SHARE).toBeCloseTo(FINGERTIP, 6);
   });
 
   it.each(PHONES)('gives a menu the width every screen is laid out for, inside the window, at %ix%i', (width, height, ratio) => {
@@ -101,8 +116,9 @@ describe('laying a touch screen out round the pad', () => {
   it('keeps every control a fingertip wide: a d-pad arm and the screen\'s keys at 44px or near it', () => {
     for (const [width, height, ratio] of PHONES) {
       const layout = computeTouchLayout(width, height, ratio);
-      expect(layout.dpad.width / 3).toBeGreaterThanOrEqual(44 * MIN_PAD_SCALE);
-      expect(layout.buttons.height).toBeGreaterThanOrEqual(100);
+      // Under the floor only on a phone too narrow on its side for both columns, where OK alone is held to a fingertip.
+      expect(layout.dpad.width / 3).toBeGreaterThanOrEqual(44 * Math.min(MIN_PAD_SCALE, layout.padScale) - 0.5);
+      expect(layout.buttons.height).toBeGreaterThanOrEqual(layout.padScale < MIN_PAD_SCALE ? FINGERTIP / OK_DIAMETER_SHARE : 100);
     }
   });
 
