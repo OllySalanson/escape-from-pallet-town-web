@@ -189,7 +189,7 @@ try {
     await walkTo({ x: 30, y: 5 });
     await press('ArrowUp', 300);
     await step(2600);
-    expect(`the far wall offers a wave (${await base('b.hintShown')})`, (await base('b.hintShown')) === '[SPACE] WAVE TO THE CROWD');
+    expect(`the far wall offers a wave (${await base('b.momentLine')})`, (await base('b.momentLine')) === '[SPACE] WAVE TO THE CROWD');
     expect('nobody up before it', (await posedUp()) === 0);
     await press('Space', 800);
     await shot('crowd-wave');
@@ -394,10 +394,10 @@ try {
     await until(inHall, 'the hall again');
     await walkTo({ x: 35, y: 53 });
     await press('ArrowUp', 300);
-    expect('nothing advertises the coin to somebody just arriving at the rail', !(await base('b.hintShown')).includes('[C]'));
+    expect('nothing advertises the coin to somebody just arriving at the rail', !(await base('b.momentLine')).includes('[C]'));
     await step(10500);
     await shot('coin-hint');
-    expect(`the rail says a coin can go over (${await base('b.hintShown')})`, (await base('b.hintShown')).includes('[C] TOSS A COIN'));
+    expect(`the rail says a coin can go over (${await base('b.momentLine')})`, (await base('b.momentLine')).includes('[C] TOSS A COIN'));
     const before = await money();
     await page.tap('KeyC', 0);
     await step(300);
@@ -406,7 +406,7 @@ try {
     await page.tap('KeyC', 0);
     await step(100);
     expect('and only one can be in the air', before - (await money()) === 10);
-    expect('the hint has gone once it has been done', !(await base('b.hintShown')).includes('[C]'));
+    expect('the hint has gone once it has been done', !(await base('b.momentLine')).includes('[C]'));
     await step(3600);
     expect('something comes back', await base('Boolean(b.pitGiftImage)'));
     await shot('coin-gift-flying');
@@ -472,7 +472,7 @@ try {
     await walkTo({ x: 35, y: 7 });
     await press('ArrowUp', 400);
     await shot('bout-rival');
-    const hint = await base('b.hintShown');
+    const hint = await base('b.momentLine');
     const first = await base('b.rivalHere.name');
     expect(`the next hunter stands on the far floor (${hint})`, hint === `[SPACE] ${first}`);
     /** Speaks to the rival, says yes, and hands back once the fight is up. */

@@ -74,7 +74,7 @@ try {
   }
   const me = await base('({ ...b.currentTile })');
   await press(me.y > target.y ? 'ArrowUp' : me.x > target.x ? 'ArrowLeft' : 'ArrowRight', 400); await step(400);
-  console.log('hint:', await base('b.hintShown'));
+  console.log('hint:', await base('b.momentLine'));
   console.log('before the fight:', JSON.stringify(await figures()));
   if (pixels) await page.screenshot(`${out}/1-before.png`);
   await press('Space', 600);

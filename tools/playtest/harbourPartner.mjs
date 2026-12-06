@@ -53,7 +53,7 @@ try {
       tile: b.currentTile, moving: b.targetTile !== null, facing: b.facing, room: b.room && b.room.id,
       partner: p && { tile: p.place.tile, out: p.place.out, facing: p.place.facing, alpha: p.sprite.alpha,
         visible: p.sprite.visible, bubble: !!p.bubble, species: p.species },
-      hint: b.hintShown, line: b.dialogBox.visible ? b.dialogBox.textObject.text : null }; })()`);
+      hint: b.momentLine, line: b.dialogBox.visible ? b.dialogBox.textObject.text : null }; })()`);
   const tap = async (code) => {
     await page.keyDown(code);
     await step(1);

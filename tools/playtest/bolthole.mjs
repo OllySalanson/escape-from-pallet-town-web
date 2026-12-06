@@ -46,7 +46,7 @@ const BASE = `${GAME}.scene.getScene('base')`;
 const state = () =>
   `(() => { const b = ${BASE}; const live = b && b.sys.isActive() && b.ready && !b.leaving;
     return { live: !!live, naming: !!(live && b.namePrompt), room: live && b.room ? b.room.id : null, tile: live ? b.currentTile : null,
-      facing: live ? b.facing : null, hint: live ? b.hintShown : null,
+      facing: live ? b.facing : null, hint: live ? b.momentLine : null,
       dialog: live && b.dialogBox.visible ? b.dialogBox.textObject.text : null,
       complete: live && b.dialogBox.visible ? b.dialogBox.isCurrentMessageComplete : false }; })()`;
 

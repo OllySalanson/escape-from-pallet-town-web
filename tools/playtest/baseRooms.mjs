@@ -26,7 +26,7 @@ mkdirSync(out, { recursive: true });
 const state = () =>
   `(() => { const b = ${GAME}.scene.getScene('base'); const live = b && b.sys.isActive();
     return { base: !!live, hub: ${sceneIs('hub')}, room: live && b.room ? b.room.id : null,
-      tile: live ? b.currentTile : null, hint: live ? b.hintShown : null }; })()`;
+      tile: live ? b.currentTile : null, hint: live ? b.momentLine : null }; })()`;
 
 const browser = await launchBrowser({ window: { width, height } });
 try {

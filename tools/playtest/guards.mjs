@@ -216,7 +216,7 @@ try {
   console.log(`at ${JSON.stringify(await tile())}, ${await page.evaluate(`${WORLD}.currentMap.id`)}`);
   check(await guardStands(), 'the Gastly stands guard on the Sailors’ Rest');
   await wait(300);
-  const hint = await page.evaluate(`${WORLD}.hintShown`);
+  const hint = await page.evaluate(`${WORLD}.momentLine`);
   check(hint === 'GASTLY Lv 12 GUARDS SAILORS’ REST', `three steps off, the hint line names it and its level ("${hint}")`);
   // It hops while it watches: its icon leaves the ground within a hop cycle.
   const heights = [];
@@ -265,7 +265,7 @@ try {
   // The way round it the first critic found: back beside it, press SPACE at
   // anything. The hint line says what SPACE does there.
   await wait(300);
-  const besideHint = await page.evaluate(`${WORLD}.hintShown`);
+  const besideHint = await page.evaluate(`${WORLD}.momentLine`);
   check(besideHint === '[SPACE] FIGHT GASTLY Lv 12', `beside it, the hint line offers the fight SPACE starts ("${besideHint}")`);
   await press('Space');
   await wait(300);

@@ -57,7 +57,7 @@ try {
     }
     if (!(await page.evaluate(`${GAME}.scene.getScene('base').room?.id === ${JSON.stringify(id)}`))) {
       await page.screenshot(`${out}/${id}-not-reached.png`);
-      const where = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return JSON.stringify({ active: b.sys.isActive(), room: b.room?.id ?? null, tile: b.currentTile, hint: b.hintShown, scenes: ${GAME}.scene.getScenes(true).map((s) => s.scene.key) }); })()`);
+      const where = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return JSON.stringify({ active: b.sys.isActive(), room: b.room?.id ?? null, tile: b.currentTile, hint: b.momentLine, scenes: ${GAME}.scene.getScenes(true).map((s) => s.scene.key) }); })()`);
       throw new Error(`roomName: never got into ${id}: ${where}`);
     }
     await sleep(400);

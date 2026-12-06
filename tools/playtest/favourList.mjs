@@ -33,7 +33,7 @@ try {
   };
   const listUp = () => page.evaluate(`Boolean(document.querySelector('.favour-menu'))`);
   const listText = () => page.evaluate(`(document.querySelector('.favour-menu')?.innerText ?? '').replace(/\\s+/g, ' ').trim()`);
-  const hint = () => page.evaluate(`${base}.hintShown ?? ''`);
+  const hint = () => page.evaluate(`${base}.momentLine ?? ''`);
   const expect = (ok, what) => {
     if (!ok) throw new Error(what);
     console.log(`ok: ${what}`);

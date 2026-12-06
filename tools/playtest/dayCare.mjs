@@ -28,7 +28,7 @@ const BASE = `${GAME}.scene.getScene('base')`;
 const state = () =>
   `(() => { const b = ${BASE}; const live = b && b.sys.isActive() && b.ready && !b.leaving;
     return { live: !!live, room: live && b.room ? b.room.id : null, tile: live ? b.currentTile : null,
-      facing: live ? b.facing : null, hint: live ? b.hintShown : null,
+      facing: live ? b.facing : null, hint: live ? b.momentLine : null,
       pen: live && b.penPokemon ? { species: b.penPokemon.species, tile: b.penPokemon.tile } : null }; })()`;
 
 /** The first step of the shortest walk to any of `goals`, over the scene's own collision. */

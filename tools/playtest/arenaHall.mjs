@@ -228,7 +228,7 @@ try {
   await face('ArrowUp');
   await step(300);
   await shot('6-rim');
-  const hint = await base('b.hintShown');
+  const hint = await base('b.momentLine');
   expect(`the rim says where it is over (${hint})`, hint.startsWith('[SPACE] LOOK DOWN'));
 
   if (args.includes('--tour')) {
@@ -237,7 +237,7 @@ try {
       await walkTo(nearest);
       await step(300);
       await shot(`6-rim-${name}`);
-      console.log(`${name}: ${await base('b.hintShown')}`);
+      console.log(`${name}: ${await base('b.momentLine')}`);
     }
     await walkTo({ x: mat.x, y: 53 });
   }
