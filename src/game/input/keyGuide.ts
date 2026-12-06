@@ -82,8 +82,8 @@ export const KEY_GUIDE: readonly KeyGuideGroup[] = [
       key('TAB', 'Next part of the screen'),
       key(LIBRARY_CONTROLS.packTurn, 'Turn a thing in the pack'),
       key(LIBRARY_CONTROLS.battleBack, 'Back, in a fight'),
-      key(`${LIBRARY_CONTROLS.boxBack} ${LIBRARY_CONTROLS.boxNext}`, 'Walk a box or a list'),
-      key(LIBRARY_CONTROLS.telescopeCloser, 'Closer, on the map and the telescope'),
+      key(`${LIBRARY_CONTROLS.boxBack} ${LIBRARY_CONTROLS.boxNext}`, 'Flip through tabs and the box'),
+      key(LIBRARY_CONTROLS.telescopeCloser, 'Zoom the map or the telescope'),
     ],
   },
 ];
