@@ -16,13 +16,16 @@ const FRAME_MS = 100;
 /** How long a doorway takes to open onto its room, in game time. */
 const ROOM_ARRIVES_MS = 300;
 
-function pausedBase({ pressesAStep = 1, linesOnArriving = 0, walkerLeavesAtMs = null } = {}) {
+function pausedBase({ pressesAStep = 1, linesOnArriving = 0, walkerLeavesAtMs = null, replayEndsAtMs = 0, framesAStep = 0, from = { x: 2, y: 3 } } = {}) {
   const clock = { ms: 0 };
   // Somebody talking as the player arrives, a box at a time, which only SPACE moves on.
   let linesLeft = linesOnArriving;
   // On a loaded machine a press can take many tries to become a step: only every `pressesAStep`-th arrow is taken.
   let arrows = 0;
   let pending = null;
+  // A step that takes frames: the player stays on the tile they are leaving
+  // until it ends, and an arrow pressed on the frame it ends walks straight on.
+  let stepping = null;
   let roomAt = null;
   let hubAt = null;
   let hubActive = false;
@@ -32,7 +35,14 @@ function pausedBase({ pressesAStep = 1, linesOnArriving = 0, walkerLeavesAtMs = 
     ready: true,
     leaving: false,
     room: null,
-    currentTile: { x: 2, y: 3 },
+    currentTile: { ...from },
+    get targetTile() {
+      return stepping?.to ?? null;
+    },
+    // The pit playing the raid back, deaf to every key until it ends.
+    get homecomingHeld() {
+      return clock.ms < replayEndsAtMs;
+    },
     dialogBox: {
       get visible() {
         return linesLeft > 0;
@@ -64,7 +74,18 @@ function pausedBase({ pressesAStep = 1, linesOnArriving = 0, walkerLeavesAtMs = 
     }
     const key = pending;
     pending = null;
-    if (!key || base.leaving) {
+    if (stepping) {
+      stepping.framesLeft -= 1;
+      if (stepping.framesLeft > 0) {
+        return;
+      }
+      arrive(stepping.to);
+      stepping = null;
+      if (!key || key === 'Space' || base.leaving) {
+        return;
+      }
+    }
+    if (!key || base.leaving || base.homecomingHeld) {
       return;
     }
     if (key === 'Space' && linesLeft > 0) {
@@ -91,12 +112,19 @@ function pausedBase({ pressesAStep = 1, linesOnArriving = 0, walkerLeavesAtMs = 
     if (base.room || base.isBlocked(next)) {
       return;
     }
+    if (framesAStep > 0) {
+      stepping = { to: next, framesLeft: framesAStep };
+      return;
+    }
+    arrive(next);
+  };
+  function arrive(next) {
     base.currentTile = next;
     if (base.doors[0].tiles.some((t) => t.x === next.x && t.y === next.y)) {
       base.leaving = true;
       roomAt = clock.ms + ROOM_ARRIVES_MS;
     }
-  };
+  }
   const game = {
     loopPaused: true,
     scene: {
@@ -168,6 +196,29 @@ describe('walking into the base under a paused loop', () => {
   it('waits for somebody walking who stands in the only way through', async () => {
     const { game, page, press, until, wait } = pausedBase({ walkerLeavesAtMs: 2000 });
     globalThis.window.__escapeFromPalletTownGame__ = game;
+    await walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 100 });
+    expect(game.scene.getScenes(true).map((s) => s.scene.key)).toEqual(['hub']);
+  });
+
+  // 6 Dec 2026: the first replay home plays whole, deaf to keys, and on taps
+  // it took more presses than the walk allows, so `raid.mjs --taps` failed
+  // with "never saw the oaks-lab" after a long first raid (the phone hunt).
+  it('waits out the pit playing the raid back, however many presses it lasts', async () => {
+    const { game, page, press, until, wait } = pausedBase({ replayEndsAtMs: 60_000 });
+    globalThis.window.__escapeFromPalletTownGame__ = game;
+    await walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 0 });
+    expect(game.scene.getScenes(true).map((s) => s.scene.key)).toEqual(['hub']);
+  });
+
+  // 6 Dec 2026: a tap made mid-step is read as the step ends and walks on a
+  // second tile, so a walk planned from the tile being left went past a door
+  // mat from one side and back past it from the other, for ever (the phone hunt).
+  it('lets a step finish before it plans the next, so a tap never walks two tiles', async () => {
+    const { game, page, press, until, wait } = pausedBase({ framesAStep: 2, from: { x: 0, y: 1 } });
+    globalThis.window.__escapeFromPalletTownGame__ = game;
+    game.scene.getScene('base').collision[1] = [false, false, false, false, false];
+    game.scene.getScene('base').collision[0][2] = false;
+    game.scene.getScene('base').doors[0].tiles = [{ x: 2, y: 0 }];
     await walkIntoBase(page, 'boutique', { press, until, wait, settleMs: 100 });
     expect(game.scene.getScenes(true).map((s) => s.scene.key)).toEqual(['hub']);
   });
