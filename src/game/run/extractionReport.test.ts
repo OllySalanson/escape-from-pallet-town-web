@@ -256,7 +256,7 @@ describe('extraction report after a survived raid', () => {
       { itemId: 'poke-ball', label: 'Poké Ball', quantity: 1 },
     ]);
     expect(report.gambleVerdict).toBe(
-      'Had you gone down, you would have lost Bulbasaur and 1 Poké Ball.',
+      'Had you gone down, you would have lost Bulbasaur and a Poké Ball.',
     );
   });
 
@@ -472,13 +472,13 @@ describe('extraction report after a survived raid', () => {
 
     expect(report.haulTier).toBe('thin');
     expect(report.headline).toBe('You got out with a little.');
-    expect(report.summary).toContain('You brought home 1 Antidote');
+    expect(report.summary).toContain('You brought home an Antidote');
     // Nothing was protected, so every entry was exposed and the screen says so -
     // but the three Potions were drunk, and a wipe cannot take what is gone.
     expect(report.secured).toEqual({ pokemon: [], items: [] });
     expect(report.securedEmptyText).toBe('You protected nothing.');
     expect(report.gambleVerdict).toBe(
-      'Had you gone down, you would have lost Charmander and 1 Antidote.',
+      'Had you gone down, you would have lost Charmander and an Antidote.',
     );
     expect(report.pressure).toContain('2 escapes from the hunter, for 1:40 off the clock');
     expect(report.spent).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 3 }]);
@@ -545,7 +545,7 @@ describe('extraction report after a lost raid', () => {
     expect(report.secured.items).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 1 }]);
     expect(report.spent).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 2 }]);
     expect(report.gambleVerdict).toBe(
-      'THE LOCKER brought Pidgey and 1 Potion home. Bulbasaur and 3 Poké Balls did not make it.',
+      'THE LOCKER brought Pidgey and a Potion home. Bulbasaur and 3 Poké Balls did not make it.',
     );
     // A loss is never graded as a haul, whatever the secure slot rescued.
     expect(report.haulTier).toBe('empty');
@@ -788,9 +788,9 @@ describe('extraction report after a lost raid', () => {
       { itemId: 'satchel', quantity: 1 },
     ];
     expect(report(true, kit)).toMatch(
-      /^What you lost stays lost, but Oak keeps a starter kit for this: 3 Poké Balls and 1 Satchel are waiting at base\.$/,
+      /^What you lost stays lost, but Oak keeps a starter kit for this: 3 Poké Balls and a Satchel are waiting at base\.$/,
     );
-    expect(report(false, kit)).toBe("Oak's starter kit is at base: 3 Poké Balls and 1 Satchel. Nurse Joy must revive somebody before you can raid.");
+    expect(report(false, kit)).toBe("Oak's starter kit is at base: 3 Poké Balls and a Satchel. Nurse Joy must revive somebody before you can raid.");
     expect(report(true, [])).toBe('You still have what you need to raid again.');
   });
 
@@ -1503,7 +1503,7 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('Bulbasaur, 2 Potions and 1 Poké Ball were at risk, and came home safe.');
+    expect(report.summary).toContain('Bulbasaur, 2 Potions and a Poké Ball were at risk, and came home safe.');
   });
 
   // Break-it test, 23 Nov 2026: 'Banked Pidgey and ₽25. Pidgey, Rattata ...
@@ -1571,7 +1571,7 @@ describe('what the raid had at stake', () => {
     });
     // Seen on a Pallet Town raid: "3 Potions, 1 Raid pack and your Raid pack".
     expect(escaped.gambleVerdict).toBe(
-      'Had you gone down, you would have lost 3 Potions, 1 spare Raid pack and your Raid pack.',
+      'Had you gone down, you would have lost 3 Potions, a spare Raid pack and your Raid pack.',
     );
 
     const lost = buildExtractionReport({
