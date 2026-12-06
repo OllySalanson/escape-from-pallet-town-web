@@ -394,12 +394,20 @@ export class MapScreen {
     this.nameKeys();
   }
 
-  /** The keys line, for what the map can do as it is now. */
+  /**
+   * The keys line, for what the map can do as it is now. It carries the line
+   * it was written from (`data-keys`), as every screen's keys line does
+   * (`pixelScreen`), so the touch pad says it whole and offers its Z on the
+   * tray: without it a phone read "closer · BACK back", Z's word with no key
+   * to press and the pad's BACK said twice (the phone hunt, 6 Dec 2026).
+   */
   private nameKeys(): void {
-    const markup = keysLineMarkup(chartKeysLine(this.zoom, !this.zoomTag.hidden));
-    if (this.keys.innerHTML !== markup) {
-      this.keys.innerHTML = markup;
+    const line = chartKeysLine(this.zoom, !this.zoomTag.hidden);
+    if (this.keys.dataset.keys === line) {
+      return;
     }
+    this.keys.dataset.keys = line;
+    this.keys.innerHTML = keysLineMarkup(line);
   }
 
   /** Where a rectangle of the map is in the frame, in device pixels. */
