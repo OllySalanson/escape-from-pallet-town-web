@@ -8571,6 +8571,17 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .rim-choice.is-fixed .rim-step {
   visibility: hidden;
 }
+/* A row with one choice has nothing to step through or count, so its arrows
+   and count give their room to the value, which stands in the middle of its
+   window. Held empty for them, they cut mission 2's ribbon on a phone to
+   THE BOLTHOL... with room to spare beside it (the phone newcomer pass, 6 Dec
+   2026). Four game pixels each side keep the value off the window's edge. */
+.pixel-ui .rim-choice.is-fixed {
+  grid-template-columns: calc(var(--u) * 24) calc(var(--u) * 4) minmax(0, 1fr) 0 calc(var(--u) * 4);
+}
+:where(.pixel-ui) .rim-choice.is-fixed .rim-choice-at {
+  min-width: 0;
+}
 /* The clock the choices leave, under the rows that set it. */
 :where(.pixel-ui) .rim-clock {
   text-transform: uppercase;
