@@ -3497,14 +3497,19 @@ export class HubScene extends Phaser.Scene {
           ? `data-built="${upgrade.id}"`
           : `data-outfit="${upgrade.id}"${offer.affordable ? '' : ' aria-disabled="true"'}`;
         // One line of the help bar: what pressing this does and nothing else.
+        // In a sentence a name is a thing's name, so THE WARD's card says "the
+        // ward" there; and the question it opens is what YES spends, said as
+        // the player hears it: "you are asked once more" was the screen talking
+        // about itself (the first-missions hunt, 6 Dec 2026).
+        const called = upgrade.name.replace(/^The /, 'the ');
         const help = built
           ? canBeMoved(upgrade.id)
-            ? `Move ${upgrade.name}: pick another place for it in the yard. It costs nothing.`
+            ? `Move ${called} to another spot in the yard. It costs nothing.`
             : `${upgrade.name} already stands at base.`
           : offer.affordable
             ? canBeMoved(upgrade.id)
-              ? `Build ${upgrade.name}: you are asked once more, then pick where it stands in the yard.`
-              : `Build ${upgrade.name}: you are asked once more before anything is spent.`
+              ? `Build ${called}, then pick its spot in the yard. Nothing is spent until you say yes.`
+              : `Build ${called}. Nothing is spent until you say yes.`
             : offer.state === 'locked'
               ? `Locked: built only after ${offer.requires?.name ?? 'an earlier upgrade'}.`
               : this.shortfallLine(offer);
