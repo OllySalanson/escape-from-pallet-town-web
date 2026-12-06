@@ -1,7 +1,11 @@
 // Photographs every menu, pop-up and card the harbour opens, one per page load,
 // on a save some raids in - for the menus audit and the menu look's before and after (`docs/screens/menu-look/`).
 //
-//   node tools/playtest/menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=1280x800] [--port=CDP port] [--fit] [--veteran]
+//   node tools/playtest/menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=1280x800 | --phone=portrait|narrow|small|landscape] [--port=CDP port] [--fit] [--veteran]
+//
+// `--phone` opens every screen in a phone's shoes (`phone.mjs`): its window, its
+// pixel ratio and touch. The screens are still opened by keys, but every
+// picture is taken in touch play, the pad up and the words the pad's.
 //
 // `--fit` also asks each screen whether everything on it is inside it, for a
 // small-window pass: it names any card drawn past the foot or the side of the
@@ -24,11 +28,14 @@
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
-const [width, height] = (option('window') ?? '1280x800').split('x').map(Number);
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
+const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x800').split('x').map(Number);
 const only = option('only')?.split(',');
 // --team-of-two: the next raid's team is Squirtle and Pikachu rather than Squirtle alone.
 const TEAM_OF_TWO = args.includes('--team-of-two');
@@ -142,7 +149,8 @@ const LOOSE_KEYS = `(() => {
     const words = node.data.trim();
     if (/\\[(?:[A-Z]|ARROWS|ENTER|ESC|SPACE|TAB)\\]|\\b(?:ESC|SPACE|ENTER|ARROWS):\\s/.test(words)) loose.push(words);
   }
-  for (const line of layer.querySelectorAll('[data-keys]')) {
+  // Played by touch, a keys line is the pad's words as one line of text, never caps (\`ui/menuWords.ts\`).
+  for (const line of ${phone ? '[]' : "layer.querySelectorAll('[data-keys]')"}) {
     if (/\\b(?:ARROWS|ENTER|ESC)\\b/.test(line.dataset.keys ?? '') && !line.querySelector('.px-keycap')) loose.push('keys line with no keycap: ' + line.dataset.keys);
   }
   return loose;
@@ -223,8 +231,9 @@ const SCREENS = {
   feedback: key('KeyF'),
   // SETTINGS and HELP: the controls bar's tiles, or the frame's own buttons
   // where the bar has no room (1280x720, 1366x768; `display/stageFrame.ts`).
-  settings: async (page) => { await page.evaluate(`document.querySelector('.controls-bar:not([hidden]) .cb-settings, .stage-frame-settings:not([hidden])').click()`); },
-  help: async (page) => { await page.evaluate(`document.querySelector('.controls-bar:not([hidden]) .cb-help, .stage-frame-help:not([hidden])').click()`); },
+  // A phone has neither: its corner buttons stand above the stage, and HELP is not among them.
+  settings: async (page) => { await page.evaluate(`[...document.querySelectorAll('.controls-bar:not([hidden]) .cb-settings, .stage-frame-settings:not([hidden]), [aria-label]')].find((e) => (!e.hasAttribute('aria-label') || e.getAttribute('aria-label').toLowerCase() === 'settings') && e.getBoundingClientRect().width > 0).click()`); },
+  help: phone ? null : async (page) => { await page.evaluate(`document.querySelector('.controls-bar:not([hidden]) .cb-help, .stage-frame-help:not([hidden])').click()`); },
   'console-games': open('openGames()'),
   'dojo-counter': open('openDojoCounter()'),
   'game-corner': open("openGameCorner('jump')"),
@@ -255,6 +264,16 @@ const browser = option('port') ? attachBrowser(Number(option('port')), { window:
 let failed = 0;
 try {
   const page = await browser.openPage(`${url}?testmode=pixels`);
+  if (phone) {
+    await emulateDevice(page, phone);
+    // A key press takes a phone out of touch play; a touch before each picture puts it back.
+    const screenshot = page.screenshot.bind(page);
+    page.screenshot = async (...args) => {
+      await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+      await sleep(150);
+      return screenshot(...args);
+    };
+  }
   // An attached browser keeps the last driver's save: start from none, as a launched one does.
   await page.evaluate('localStorage.clear()');
   await page.send('Page.navigate', { url: `${url}?testmode=pixels` });
