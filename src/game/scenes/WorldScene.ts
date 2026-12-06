@@ -11630,7 +11630,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private collectLootHere(loot: WorldLoot | undefined, stepped = false): readonly string[] | null {
     // Somebody's lost thing is never refused for room: the pack puts down what it must first.
-    const roomMade = loot && this.isLootAvailable() && !this.collectedLootIds.has(loot.id) && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
+    const putDown = loot && this.isLootAvailable() && !this.collectedLootIds.has(loot.id) && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
     const result = tryCollectLoot(
       loot,
       this.isLootAvailable(),
@@ -11687,10 +11687,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Somebody at base is waiting on this one (`hub/errands.ts`). That it was
     // picked up is written now, as a beaten boss is, so the giver knows to ask
     // after it whichever way the raid ends.
-    const errandFound = this.errandThingFound(item.id);
+    const errandFound = this.errandThingFound(item.id, putDown);
     if (errandFound) {
       const [find, ...after] = errandFound;
-      return [`${roomMade ? `${roomMade} ` : ''}${find}${this.reseatNote()}`, ...after];
+      return [`${find}${this.reseatNote()}`, ...after];
     }
     // A secret's find is said as the clue promised it, and is only the
     // player's once it is carried home (`world/secrets.ts`).
@@ -11939,13 +11939,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const itemId = search.pieces[index].itemId;
       let madeRoom = this.collectRunItem(itemId, 1) ? 0 : this.makeRoomWithMoney(search.pieces[index]);
       if (madeRoom) {
-        roomMade.push(madeRoomLine(formatMoney(madeRoom), ITEMS[itemId].displayName.toUpperCase()));
+        roomMade.push(madeRoomLine(formatMoney(madeRoom), `the ${ITEMS[itemId].displayName.toUpperCase()}`));
       }
       // Somebody's lost thing is never refused for room either (`world/roomForErrand.ts`).
+      let errandRoom: string | null = null;
       if (madeRoom === null) {
         const putDown = this.makeRoomForAnErrand(itemId, 1);
         if (putDown && this.collectRunItem(itemId, 1)) {
-          roomMade.push(putDown);
+          errandRoom = putDown;
           madeRoom = 0;
         }
       }
@@ -11968,9 +11969,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // point, and a guided mission's calls the ride: it is said in the box,
       // so the search stops on it. Stood on still, the cache opens again on
       // what is left once the box is read (`openSearchUnderfoot`).
-      errandFound = this.errandThingFound(itemId);
+      errandFound = this.errandThingFound(itemId, errandRoom);
       if (errandFound) {
         break;
+      }
+      if (errandRoom) {
+        roomMade.push(madeRoomLine(errandRoom, `the ${ITEMS[itemId].displayName.toUpperCase()}`));
       }
     }
     if (errandFound) {
@@ -12021,8 +12025,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * Makes room in the pack for an errand's thing - a mission's, or a favour's
    * - that would not go in, by putting down what must go where the player
-   * stands (`world/roomForErrand.ts`), and says what went. Null when the thing
-   * is no errand's, goes in as it is, or would not go in whatever was put down.
+   * stands (`world/roomForErrand.ts`), and answers what went, named as a
+   * line says it (`the MOORING ROPE`): the find says it after itself
+   * (`errandThingFound`). Null when the thing is no errand's, goes in as it
+   * is, or would not go in whatever was put down.
    */
   private makeRoomForAnErrand(itemId: ItemId, quantity: number): string | null {
     const errands = new SaveManager().load()?.raidProgress?.errands;
@@ -12038,8 +12044,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.putDownHere(line.itemId as ItemId, line.quantity);
     }
     const names = putDown.map((line) => (line.quantity === 1 && line.itemId !== CURRENCY_ITEM_ID ? `the ${findName(line.itemId as ItemId, 1)}` : findName(line.itemId as ItemId, line.quantity)));
-    const said = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-    return madeRoomLine(said, ITEMS[itemId].displayName.toUpperCase());
+    return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   }
 
   /** Redraws a cache's caption to say how much is left in it - if it is drawn at all. */
@@ -12566,13 +12571,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * whichever way the raid ends, and a guided mission's thing calls the ride
    * home in (`missionRideHeld`). What is said of it, or null for anything else.
    */
-  private errandThingFound(itemId: ItemId): readonly string[] | null {
+  private errandThingFound(itemId: ItemId, putDown: string | null = null): readonly string[] | null {
     const errand = openErrandForItem(itemId, new SaveManager().load()?.raidProgress?.errands);
     if (!errand) {
       return null;
     }
     // Somebody's own thing: the one they lost, never "a" one.
-    const found = `You found the ${findName(itemId, 1)}!`;
+    // The find first, and then what made room for it: the MEDICINE BAG was
+    // found at the end of a box about a rope (missions first-hour playtest,
+    // 6 Dec 2026).
+    const found = `You found the ${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
