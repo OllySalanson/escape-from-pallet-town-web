@@ -103,8 +103,7 @@ const EXPECTED = {
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
     /^OAK: "Well\? Let's see it open!"$/,
-    /^OAK: "Before you go! A parcel for me never made it from Millbrook\."$/,
-    /^OAK: "It's somewhere in MILLBROOK\."$/,
+    /^OAK: "Before you go! My parcel from the Mart is lost in MILLBROOK\."$/,
     /^OAK: "In you go - it's yours!"$/,
   ],
   3: ownWay

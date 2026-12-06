@@ -212,10 +212,10 @@ export const ERRANDS: readonly Errand[] = [
     // FireRed's errand, in the vale's FireRed place for it: the village every
     // road starts from, with a Poké Mart on its forecourt.
     place: 'MILLBROOK',
-    asks: [
-      "Before you go! A parcel for me never made it from Millbrook.",
-      "It's somewhere in MILLBROOK.",
-    ],
+    // One line: "A parcel for me never made it from Millbrook." then "It's
+    // somewhere in MILLBROOK." said one place two ways in two boxes back to
+    // back (the first-missions hunt, 6 Dec 2026).
+    asks: ['Before you go! My parcel from the Mart is lost in MILLBROOK.'],
     // The first line is FireRed's own, when the parcel is delivered.
     thanks: ['Ah! It’s the custom Poké Ball! I had it on order. Thank you!', 'Now, these are for you.'],
     lost: [
