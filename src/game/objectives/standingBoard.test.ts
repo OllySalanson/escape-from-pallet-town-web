@@ -30,6 +30,7 @@ import {
   standingBoardSeed,
   JOB_WALK_ALLOWANCE,
   jobsForMap,
+  jobsTheChestCanFillFirst,
   jobsThatFitFirst,
   noJobChoice,
   standingJobWalk,
@@ -717,6 +718,30 @@ describe('how far a standing job is walked', () => {
       expect(jobsThatFitFirst(jobs, landing, progress, 0)).toEqual(jobs);
       // Turning the job down is the same choice whichever is offered first.
       expect(noJobChoice(jobsThatFitFirst(jobs, landing, progress, between))).toBe(noJobChoice(jobs));
+    }
+  });
+
+  it('offers a job the chest can fill first, and keeps the board order within each', () => {
+    // A chest of Great Balls and no Poké Balls was offered POKé BALL RUN alone
+    // at the rail, and the drop refused it (the new-player hunt, 6 Dec 2026).
+    const pairs = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((banked) => {
+      const progress = progressWith({ standingContractsBanked: banked });
+      return deployableMapIds(progress).flatMap((mapId) => {
+        const jobs = jobsForMap(mapId, progress);
+        return jobs.length === 2 && contractCarryIn(jobs[0]).length > 0 && contractCarryIn(jobs[1]).length === 0 ? [jobs] : [];
+      });
+    });
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const jobs of pairs.slice(0, 6)) {
+      const [delivery, other] = jobs;
+      const [asked] = contractCarryIn(delivery);
+      expect(jobsTheChestCanFillFirst(jobs, () => 0)).toEqual([other, delivery]);
+      // One short is still short.
+      expect(jobsTheChestCanFillFirst(jobs, (itemId) => (itemId === asked.itemId ? asked.quantity - 1 : 99))).toEqual([other, delivery]);
+      // A chest that holds them: the board's own order.
+      expect(jobsTheChestCanFillFirst(jobs, (itemId) => (itemId === asked.itemId ? asked.quantity : 0))).toEqual(jobs);
+      // Turning the job down is the same choice whichever is offered first.
+      expect(noJobChoice(jobsTheChestCanFillFirst(jobs, () => 0))).toBe(noJobChoice(jobs));
     }
   });
 

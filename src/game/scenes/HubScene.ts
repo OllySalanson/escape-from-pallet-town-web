@@ -199,7 +199,7 @@ import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
 import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
-import { JOB_WALK_ALLOWANCE, jobsThatFitFirst, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
+import { JOB_WALK_ALLOWANCE, jobsTheChestCanFillFirst, jobsThatFitFirst, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { joyRailLine } from '../hub/centerCounter';
 import { DAY_CARE_LEAST_RAID_MS, dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
@@ -695,8 +695,8 @@ export class HubScene extends Phaser.Scene {
 
   /**
    * The jobs a raid inserting here may carry (`jobsForMap`), none on a first
-   * raid, with one that fits this raid from this landing offered first
-   * (`jobsThatFitFirst`). Until Oak's Lab wakes, Oak reads one job at the
+   * raid, with one the chest can fill and that fits this raid from this
+   * landing offered first (`jobsTheChestCanFillFirst`, `jobsThatFitFirst`). Until Oak's Lab wakes, Oak reads one job at the
    * rail; his cork board is where the rest are pinned (the guided-missions
    * plan, "Free play after mission 2").
    */
@@ -706,7 +706,10 @@ export class HubScene extends Phaser.Scene {
       return [];
     }
     const landing = requireInsertion(insertionId);
-    const jobs = jobsThatFitFirst(jobsForMap(landing.mapId, this.savedGame.raidProgress), landing.position, this.savedGame.raidProgress, this.raidClockMs);
+    const jobs = jobsTheChestCanFillFirst(
+      jobsThatFitFirst(jobsForMap(landing.mapId, this.savedGame.raidProgress), landing.position, this.savedGame.raidProgress, this.raidClockMs),
+      (itemId) => this.spare(itemId),
+    );
     return this.labAwake() ? jobs : jobs.slice(0, 1);
   }
 

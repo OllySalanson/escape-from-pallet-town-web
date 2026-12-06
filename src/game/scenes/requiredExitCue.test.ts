@@ -8,6 +8,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { Bag } from '../items';
 import { getContract } from '../objectives/contracts';
 import { Pokemon, BULBASAUR } from '../pokemon';
 import { RunManager } from '../run';
@@ -17,6 +18,7 @@ import { WorldScene } from './WorldScene';
 
 /** What the objective chip reads, asked of the real scene. */
 interface Driven {
+  bag: Bag;
   contractTarget(contractSteps: readonly string[]): { readonly cue: string } | undefined;
   nearestExitCue(): { readonly label: string; readonly heading: string } | undefined;
 }
@@ -117,5 +119,39 @@ describe('the objective chip once the job is done', () => {
     expect(driven.contractTarget(survey.markers.map((marker) => marker.id))?.cue).toBe(
       `BANK VIA ${exit!.label.toUpperCase()}: ${exit!.heading}`,
     );
+  });
+});
+
+describe('the compass on a delivery the pack cannot fill', () => {
+  // With no Poké Balls on a POKé BALL RUN the compass pointed at OAK'S BOX from
+  // the landing, and once there said HERE for the rest of the raid while the
+  // box refused (the new-player hunt, 6 Dec 2026).
+  const RESUPPLY = getContract('wardens-resupply')!;
+  const [asked] = RESUPPLY.markers.flatMap((marker) => marker.carriedIn ?? []);
+
+  function carrying(count: number): Driven {
+    const manager = new RunManager();
+    manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: RESUPPLY.mapId, durationMs: 300_000 });
+    const map = getWorldMap(RESUPPLY.mapId);
+    const plan = generateRunPlan(42, undefined, 'viridian-forest', RESUPPLY);
+    const bag = new Bag(count > 0 ? { [asked.itemId]: count } : {});
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      currentMap: map,
+      currentTile: plan.insertion.position,
+      collisionData: map.collision,
+      activatedPoiIds: new Set<string>(),
+      exitCueKey: '',
+      bag,
+      runSession: { manager, exitsOpened: [], plan },
+    });
+    return scene as unknown as Driven;
+  }
+
+  it('passes the box by while the pack is short, and turns to it once it is not', () => {
+    expect(asked).toBeDefined();
+    expect(carrying(0).contractTarget([])).toBeUndefined();
+    expect(carrying(asked.quantity - 1).contractTarget([])).toBeUndefined();
+    expect(carrying(asked.quantity).contractTarget([])?.cue).toMatch(/^CACHE DROP: /);
   });
 });
