@@ -131,6 +131,8 @@ describe('errands', () => {
       expect(place, `${errand.id} lies in no district`).not.toBe('');
       expect(errand.asks.join(' '), `${errand.id} asks without naming ${place}`).toContain(place);
       expect(errand.lost.join(' '), `${errand.id} is lost without naming ${place}`).toContain(place);
+      // The page's lettering draws a curly mark as a slanted tick, beside the straight one every line uses.
+      expect(place, `${errand.id}'s place keeps the plate's curly apostrophe`).not.toContain('\u2019');
       // The captain, 1 Dec 2026, of "two squares of your pack": "It's just not very human, is it?"
       expect(errand.asks.join(' '), `${errand.id} says its size`).not.toMatch(/\bsquares?\b/i);
     }
