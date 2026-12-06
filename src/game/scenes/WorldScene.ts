@@ -500,7 +500,8 @@ import { fitToRaidOnceHome } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
 import { ERRANDS, errandForItem, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
-import { thingsToPutDown } from '../world/roomForErrand';
+import { thingsToPutDown, thingsToPutDownForPokemon } from '../world/roomForErrand';
+import { pokemonCargo } from '../pokemon/pokemonCargo';
 import {
   getVisibleLoot,
   isDroppedPiece,
@@ -4590,6 +4591,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!pokemon) {
         continue;
       }
+      // The player's own is never refused for room: the pack puts down what
+      // must go where they stand, as it does for a mission's thing
+      // (`thingsToPutDownForPokemon`), and says what.
+      const putDown = this.makeRoomForAWaitingPokemon(pokemon);
       const room = clearPackRoomForPokemon(this.bag, pokemon);
       if (!room.fits) {
         left.push(saved);
@@ -4604,7 +4609,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       } else {
         this.caughtPokemonStash.push(pokemon);
       }
-      lines.push(waitingLine(pokemon.name.toUpperCase()));
+      lines.push(`${waitingLine(pokemon.name.toUpperCase())}${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`);
     }
     session.lostHaul = { ...haul, pokemon: left };
     if (left.length < haul.pokemon.length) {
@@ -12188,7 +12193,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     if (errandFound) {
-      if (cacheEmptied(this.searchStateOf(search.poi), search.pieces)) {
+      // A bag emptied still lies there while a Pokemon of the last raid waits by it for room.
+      if (cacheEmptied(this.searchStateOf(search.poi), search.pieces) && !this.lostPokemonWaitBy(search.poi)) {
         this.removePoi(search.poi.id);
       } else {
         this.refreshPoiCaption(search.poi);
@@ -12198,7 +12204,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const after = this.searchStateOf(search.poi);
-    if (cacheEmptied(after, search.pieces)) {
+    if (cacheEmptied(after, search.pieces) && !this.lostPokemonWaitBy(search.poi)) {
       this.removePoi(search.poi.id);
       this.closeSearch();
       if (roomMade.length > 0) {
@@ -12245,7 +12251,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!openErrandForItem(itemId, errands)) {
       return null;
     }
-    const putDown = thingsToPutDown(this.bag, itemId, quantity, (id) => openErrandForItem(id, errands) !== undefined);
+    return this.putDownToMakeRoom(thingsToPutDown(this.bag, itemId, quantity, (id) => openErrandForItem(id, errands) !== undefined));
+  }
+
+  /**
+   * Makes room in the pack for a Pokemon the last raid lost, waiting by its
+   * things, by the same rule as a mission's thing: never another favour's
+   * thing. What was put down, as it is said, or null when nothing was.
+   */
+  private makeRoomForAWaitingPokemon(pokemon: Pokemon): string | null {
+    const errands = new SaveManager().load()?.raidProgress?.errands;
+    return this.putDownToMakeRoom(
+      thingsToPutDownForPokemon(this.bag, pokemonCargo('incoming', pokemon), (id) => openErrandForItem(id, errands) !== undefined),
+    );
+  }
+
+  /** Puts these down where the player stands, and names them as the box says it; null when there are none. */
+  private putDownToMakeRoom(putDown: readonly { readonly itemId: string; readonly quantity: number }[] | null): string | null {
     if (!putDown || putDown.length === 0) {
       return null;
     }
@@ -12451,13 +12473,31 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         poi.position.y === here.y &&
         this.activatedPoiIds.has(poi.id) &&
         !isLandmarkWorked(poi.id, this.completedContracts) &&
-        this.piecesLeftIn(poi) > 0,
+        (this.piecesLeftIn(poi) > 0 || this.lostPokemonWaitBy(poi)),
     );
     if (!opened) {
       return false;
     }
-    this.beginSearch(opened);
+    // The last raid's Pokemon waiting by its things come whenever the bag is
+    // opened, and stood on is opened: they came only to a player facing it
+    // from beside it, so one refused for room never came at all to a player
+    // who had walked on to the bag (missions first-hour playtest, 6 Dec 2026).
+    const welcomed = this.lostPokemonWaitBy(opened) ? this.welcomeBackLostPokemon() : [];
+    if (this.piecesLeftIn(opened) > 0) {
+      this.beginSearch(opened);
+    } else {
+      // Nothing to search: asked once, until the player steps off and back.
+      this.searchShutAt = { ...here };
+    }
+    if (welcomed.length > 0) {
+      this.dialogBox.showMessages(welcomed);
+    }
     return true;
+  }
+
+  /** Whether a Pokemon the last raid lost still waits by this bag for room (`run/lostHaul.ts`). */
+  private lostPokemonWaitBy(poi: WorldPoi): boolean {
+    return poi.id === LOST_HAUL_BAG_ID && (this.runSession?.lostHaul?.pokemon.length ?? 0) > 0;
   }
 
   /**
