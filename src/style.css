@@ -8272,6 +8272,18 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .rim-choice-value .item-icon {
   margin: calc(var(--u) * -1) 0;
 }
+/* A mission's ribbon on a row keeps its tails and trim whole, and a name
+   longer than the row has room for ends in an ellipsis inside it; the help
+   line says it in full. On one line, as the row is, JOY'S MEDICINE BAG ran on
+   over its own trim and under the right tail at 800x600 and on a phone (the
+   visual hunt, 6 Dec 2026). */
+:where(.pixel-ui) .rim-choice-value .mission-ribbon-name {
+  /* A pixel each side, given back by the margin, keeps the letters' dark edge in. */
+  margin: 0 calc(var(--u) * -1);
+  padding: 0 var(--u);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* How far along its choices a row is, so what is behind the arrows is counted. */
 :where(.pixel-ui) .rim-choice-at,
 :where(.pixel-ui) .rim-choice-value .rim-note {
