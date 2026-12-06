@@ -5,7 +5,7 @@
 // fight. `--cpu=4` slows the page's processor four times over, which is how a
 // mid-range phone is played on a laptop (Chromium's own CPU throttling).
 //
-//   node tools/playtest/frameSurvey.mjs <build url> [--cpu=4] [--seconds=5] [--profile] [--only=title,harbour,raid,fight] [--window=1200x768]
+//   node tools/playtest/frameSurvey.mjs <build url> [--cpu=4] [--seconds=5] [--profile] [--only=title,harbour,raid,fight,switches] [--window=1200x768]
 //
 // It wants a normal build at real speed, never test mode (test mode hands the
 // world 100ms frames): `npx vite build --base=/ --outDir "$SCRATCH/dist"` and
@@ -24,6 +24,7 @@ const cpu = Number(option('cpu') ?? 1);
 const seconds = Number(option('seconds') ?? 5);
 const profiling = args.includes('--profile');
 const only = option('only')?.split(',') ?? ['title', 'harbour', 'raid', 'fight'];
+const switches = only.includes('switches');
 const [width, height] = option('window')?.split('x').map(Number) ?? [PIXEL_WINDOW.width, PIXEL_WINDOW.height];
 
 const browser = await launchBrowser({ window: { width, height } });
@@ -152,8 +153,8 @@ try {
     await page.evaluate(`localStorage.clear(); localStorage.setItem('escape-from-pallet-town.player.name', 'PIP')`);
     await page.send('Page.navigate', { url });
   }
-  if (only.includes('raid') || only.includes('fight')) {
-    await deploy(page, url, { press, click, until, wait: sleep });
+  if (only.includes('raid') || only.includes('fight') || switches) {
+    await deploy(page, url, { press, click, until, wait: sleep, ...(switches ? { level: 50 } : {}) });
     await until(sceneIs('world'), 'the world');
     await sleep(3000);
     // An expression run in the raid before it is measured: a count to read, or a cause taken away to test it.
@@ -162,6 +163,29 @@ try {
     if (only.includes('raid')) {
       await measure('raid, still');
       await measure('raid, walking', walk(['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']));
+    }
+    if (switches) {
+      // Each change of screen measured from the press to a second after it,
+      // where the longest frame is the stutter a player sees.
+      const settle = (ms) => async () => sleep(ms);
+      for (const [key, name] of [['KeyB', 'bag'], ['KeyP', 'party'], ['KeyM', 'map'], ['KeyO', 'wireless']]) {
+        await measure(`open ${name}`, async () => { await press(key); await sleep(1500); });
+        await measure(`close ${name}`, async () => { await press('Escape'); await sleep(1500); });
+        await sleep(500);
+      }
+      await measure('into a fight', async () => {
+        await page.evaluate(`${GAME}.scene.getScene('world').transitionToBattle({ wild: { speciesId: 'caterpie', level: 6, shiny: false }, teachingBattle: false })`);
+        await until(sceneIs('battle'), 'the battle');
+        await sleep(2500);
+      });
+      await measure('out of a fight', async () => {
+        for (let k = 0; k < 200 && (await page.evaluate(sceneIs('battle'))); k += 1) {
+          const step = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.dialog?.visible) return 'line'; if (b.mode === 'main' && b.commandContainer?.visible && !b.isPresentingCombatEvents) { b.flee(); return 'ran'; } return 'wait'; })()`);
+          if (step === 'line') await press('Space');
+          await sleep(200);
+        }
+        await settle(1500)();
+      });
     }
     if (only.includes('fight')) {
       await page.evaluate(`${GAME}.scene.getScene('world').transitionToBattle({ wild: { speciesId: 'caterpie', level: 6, shiny: false }, teachingBattle: false })`);

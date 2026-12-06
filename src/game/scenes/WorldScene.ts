@@ -379,7 +379,8 @@ import { compassStepCosts } from '../world/compassRoute';
 import { districtAt, districtsForMap, weatherAt } from '../world/districts';
 import { stepDirection } from '../world/npcIdle';
 import { brimRuns, type MapLayers } from '../world/tiles';
-import { chunkKey, chunkTiles, occupiedChunks } from '../world/layerChunks';
+import { chunkKey, chunkTiles, occupiedChunks, LAYER_CHUNK_TILES, type LayerChunk } from '../world/layerChunks';
+import { ChunkStream, type TileRect } from '../world/chunkStream';
 import {
   INTERIOR_COVER_MS,
   interiorAt,
@@ -619,6 +620,8 @@ import { withArticle } from '../ui/article';
 import { topRightCornerReserved } from '../display/cornerReserve';
 
 const CAMERA_ZOOM = 1;
+/** Layer chunks of ground near the camera made a frame, beyond what is on screen (`streamGround`). */
+const GROUND_MADE_A_FRAME = 1;
 /** How far above a Pokemon icon's feet its spotted mark's top sits: on its head, for a party icon's height. */
 const POKEMON_MARK_ABOVE_SOLE = 36;
 /** How long the first catch's "!" holds each pixel of its bob. */
@@ -1148,6 +1151,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * copies of it. It is only ever read, so the chunks share the first one.
    */
   private sharedTilesetIndex: Phaser.Tilemaps.Tileset[] | null = null;
+  /**
+   * The map's ground layers still to be made, made as the camera comes to them
+   * (`world/chunkStream.ts`), and the mark in the display list each is made
+   * just under, so a layer made late is drawn where one made first would be.
+   */
+  private chunkStream = new ChunkStream();
+  private chunkAnchor: Phaser.GameObjects.Zone | null = null;
   private tileAnimator: TileAnimator | null = null;
   private bird: HarbourBird | null = null;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
@@ -1968,6 +1978,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout),
     );
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.clearMap());
+    const streamGround = () => this.streamGround();
+    this.events?.on?.(Phaser.Scenes.Events.PRE_RENDER, streamGround);
+    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PRE_RENDER, streamGround));
     // Every way the world is paused - the pack, the team,
     // FEEDBACK, a window gone to the back - is said to the room (`sayAway`).
     const away = () => this.sayAway(true);
@@ -3177,6 +3190,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private createMap(): void {
     this.animatedLayers = [];
     this.sharedTilesetIndex = null;
+    this.chunkStream.clear();
+    this.chunkAnchor = this.add.zone(0, 0, 0, 0);
+    this.mapObjects.push(this.chunkAnchor);
     this.tileAnimator = null;
     this.collisionData = this.currentMap.collision.map((row) => [...row]);
     this.bounds = {
@@ -3228,7 +3244,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ['canopy', layers.canopy, CANOPY_BAND],
       ['brim', layers.brim, CANOPY_BAND],
     ] as const) {
-      this.createTileLayer(map, sheets, name, layer, depth);
+      this.createTileLayer(map, sheets, name, layer, depth, { streamed: true });
     }
     this.createInteriors(map, sheets, layers);
 
@@ -3583,9 +3599,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     name: string,
     layer: TileLayer,
     depth: number,
+    { streamed = false }: { readonly streamed?: boolean } = {},
   ): Phaser.Tilemaps.TilemapLayer[] {
     const chunks = new Map<string, { readonly x: number; readonly y: number; readonly layer: Phaser.Tilemaps.TilemapLayer }>();
-    for (const chunk of occupiedChunks(layer.tiles)) {
+    const make = (chunk: LayerChunk): Phaser.Tilemaps.TilemapLayer => {
       const created = map.createBlankLayer(
         `${name}@${chunk.x},${chunk.y}`,
         sheets,
@@ -3620,15 +3637,72 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       });
       this.mapObjects.push(created);
       chunks.set(chunkKey(chunk.x, chunk.y), { x: chunk.x, y: chunk.y, layer: created });
+      return created;
+    };
+    const made: Phaser.Tilemaps.TilemapLayer[] = [];
+    for (const chunk of occupiedChunks(layer.tiles)) {
+      if (streamed && this.chunkAnchor) {
+        const anchor = this.chunkAnchor;
+        this.chunkStream.add(chunk, () => this.children.moveBelow(make(chunk), anchor));
+      } else {
+        made.push(make(chunk));
+      }
     }
     this.animatedLayers.push({
+      // A chunk not made yet is off screen, where nothing moves.
       getTileAt: (x, y) => {
         const chunk = chunks.get(chunkKey(x, y));
         return chunk ? chunk.layer.getTileAt(x - chunk.x, y - chunk.y, true) : null;
       },
       still: layer.tiles,
     });
-    return [...chunks.values()].map((chunk) => chunk.layer);
+    return made;
+  }
+
+  /**
+   * Makes the ground the camera is about to draw, before it draws it: all of
+   * what is on screen, and one more layer's chunk of what is near, a frame at a
+   * time (`world/chunkStream.ts`). Run as the scene renders rather than as it
+   * updates, because a paused world, a cutscene and a warp are drawn too.
+   */
+  private streamGround(): void {
+    if (this.chunkStream.waiting === 0) {
+      return;
+    }
+    const camera = this.cameras.main;
+    const width = camera.width / camera.zoom;
+    const height = camera.height / camera.zoom;
+    // Where the camera will be once it has followed the player this frame, as
+    // well as where it was: a warp moves the player a long way at once.
+    const focus = this.player ?? { x: this.currentTile.x * TILE_SIZE, y: this.currentTile.y * TILE_SIZE };
+    const bounds = camera.getBounds?.();
+    const clamp = (value: number, low: number, span: number) =>
+      camera.useBounds && bounds ? Math.max(low, Math.min(value, low + span)) : value;
+    const left = clamp(focus.x - width / 2, bounds?.x ?? 0, (bounds?.width ?? 0) - width);
+    const top = clamp(focus.y - height / 2, bounds?.y ?? 0, (bounds?.height ?? 0) - height);
+    const view = camera.worldView;
+    const x0 = Math.min(left, view.width > 0 ? view.x : left);
+    const y0 = Math.min(top, view.height > 0 ? view.y : top);
+    const x1 = Math.max(left + width, view.width > 0 ? view.right : left + width);
+    const y1 = Math.max(top + height, view.height > 0 ? view.bottom : top + height);
+    const pad = 2;
+    const seen: TileRect = {
+      x: Math.floor(x0 / TILE_SIZE) - pad,
+      y: Math.floor(y0 / TILE_SIZE) - pad,
+      width: Math.ceil((x1 - x0) / TILE_SIZE) + pad * 2,
+      height: Math.ceil((y1 - y0) / TILE_SIZE) + pad * 2,
+    };
+    const near: TileRect = {
+      x: seen.x - LAYER_CHUNK_TILES,
+      y: seen.y - LAYER_CHUNK_TILES,
+      width: seen.width + LAYER_CHUNK_TILES * 2,
+      height: seen.height + LAYER_CHUNK_TILES * 2,
+    };
+    if (this.chunkStream.pump(seen, near, GROUND_MADE_A_FRAME) > 0) {
+      // The scene sorted its display list before this was asked; a layer made
+      // now would otherwise be drawn out of its band for one frame.
+      this.children.depthSort();
+    }
   }
 
   /**
@@ -11239,6 +11313,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private clearMap(): void {
+    this.chunkStream.clear();
+    this.chunkAnchor = null;
     this.mapObjects.forEach((object) => object.destroy());
     this.mapObjects = [];
     this.trainerGlints.clear();

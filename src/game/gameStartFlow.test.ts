@@ -205,6 +205,7 @@ describe('game start flow', () => {
           };
         }),
         graphics: vi.fn(() => graphics),
+        zone: vi.fn(() => ({ destroy: vi.fn() })),
         sprite: vi.fn((_: number, __: number, texture: string) => {
           expect(textures).toContain(texture);
           expect(animations).toContain(getWalkAnimationKey('down'));

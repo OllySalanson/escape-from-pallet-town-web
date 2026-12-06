@@ -28,6 +28,7 @@ import { searchDurationMs, searchPieces, type CacheSearchState } from '../world/
 import { trainersOn } from '../world/mapTrainers';
 import type { WorldPoi } from '../world/pois';
 import { SpentPresses } from '../world/spentPresses';
+import { ChunkStream } from '../world/chunkStream';
 import { BAG_GLINT_LINE, bagIdFor, kitFor, travellingLightLine, type TrainerBag } from '../world/trainerBags';
 import type { RunTrainerEncounter } from '../world/trainers';
 import { interiorsForMap } from '../world/interiors';
@@ -131,6 +132,8 @@ function besideATrainer(trainer: RunTrainerEncounter, seed: number, roadside: re
     refreshRunTimerHud: vi.fn(),
     createPoi: vi.fn(),
     trainerGlints: new Map(),
+    // The ground still to be made, which the map drops with it (`world/chunkStream.ts`).
+    chunkStream: new ChunkStream(),
     worldLabels: [],
     watchedGround: [],
     figureGlints: [],
