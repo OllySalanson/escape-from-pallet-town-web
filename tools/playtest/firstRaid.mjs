@@ -127,7 +127,14 @@ try {
       if (line.slice(0, 12) !== lastLine?.slice(0, 12)) {
         boxes += 1;
         lastLine = line;
-        say(`${why} says: ${line.replaceAll('\n', ' ')}`);
+        // What is said at the rail, each box read and pictured whole once it has typed out.
+        if (why === 'The hall') {
+          for (let typing = 0; typing < 40 && (await base(`b.dialogBox?.isCurrentMessageComplete === false`)); typing += 1) {
+            await wait(50);
+          }
+          await shot('the-hall-says');
+        }
+        say(`${why} says: ${(why === 'The hall' ? await boxLine() : line).replaceAll('\n', ' ')}`);
       }
       await tap('Space');
     }
