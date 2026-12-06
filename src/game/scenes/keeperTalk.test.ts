@@ -22,7 +22,6 @@ import { boardNotices } from '../base/labBoard';
 import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
 import { ALL_SPECIES } from '../pokemon/species';
 import { Bag } from '../items';
-import { FIRST_WORDS } from '../hub/firstWords';
 import { KEEPER_GREETINGS, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
 import { SEE_THE_LIST_QUESTION, type BillGood } from '../hub/billTalk';
 import { healDayOf } from '../hub/recovery';
@@ -693,7 +692,8 @@ describe('at the rail', () => {
       stash.addPokemon(new Pokemon(PIDGEY, 3), 'pidgey-1');
     });
     const first = lookDown(manager);
-    expect(first.said).toEqual([FIRST_WORDS.benchCatch.lines]);
+    // Oak's, by name: he is the one at the rail (missions first-hour playtest, 6 Dec 2026).
+    expect(first.said).toEqual([[`OAK: "Take your new catch along too! With two, one faint won't end the raid."`]]);
     // Asked as a picture of the kit with PIDGEY along: the locker takes PIDGEY
     // and the Potions it was keeping go AT RISK, shown before the answer (the
     // menus hunt, 2 Dec 2026).

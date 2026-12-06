@@ -135,10 +135,15 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   },
   // Said at the rail, once, before a lone Pokemon goes over with a catch at
   // base (`hub/benchOffer.ts`): the reason to take it, before the question.
+  // Oak's, named, because he is the one at the rail: it was THE MARSHAL's,
+  // who is nowhere in the hall, so the box had nobody saying it, and told a
+  // player standing at base that their catch was "waiting at base" (missions
+  // first-hour playtest, 6 Dec 2026).
   benchCatch: {
-    speaker: ARENA_KEEPER_DESIGN,
-    name: ARENA_KEEPER_NAME,
-    lines: ["Your new catch is waiting at base. Take two, and one faint won't end the raid."],
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    says: 'OAK',
+    lines: ["Take your new catch along too! With two, one faint won't end the raid."],
   },
   // Said on the radio, once, the first time any raid reaches a minute left
   // (`WorldScene.warnOfEnrage`): what 0:00 does, while it is about to be true.
