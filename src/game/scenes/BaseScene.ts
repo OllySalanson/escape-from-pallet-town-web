@@ -6572,7 +6572,12 @@ export class BaseScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(CANOPY_BAND + 0.21)
       // Measured and read, never seen: the keyed line is drawn over it.
-      .setAlpha(0);
+      .setAlpha(0)
+      // Empty, so not up: `showHint('')` changes nothing it is already
+      // showing, and a text is made visible, so until the first line was drawn
+      // the touch pad read this empty text rather than the moment's line, and a
+      // phone in THE BOLTHOLE had no DECORATE (the phone hunt, 6 Dec 2026).
+      .setVisible(false);
     this.showHint('');
   }
 

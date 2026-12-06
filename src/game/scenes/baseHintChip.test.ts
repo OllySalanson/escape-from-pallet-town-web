@@ -49,3 +49,43 @@ describe('the [ESC] SKIP key while somebody talks', () => {
     expect(talking(1)).toEqual({ drawn: '', offered: '' });
   });
 });
+
+describe('the house\'s own key on the touch pad', () => {
+  // The phone hunt, 6 Dec 2026: the hint text was made visible and empty, and
+  // the pad read it rather than the moment's line until a line was drawn, so a
+  // phone stood in THE BOLTHOLE with no DECORATE on its tray.
+  it('is offered from the first moment, before any hint has been drawn', () => {
+    const anything: unknown = new Proxy(() => anything, { get: () => anything });
+    const text = {
+      visible: true,
+      text: '',
+      width: 0,
+      height: 12,
+      setOrigin: () => text,
+      setScrollFactor: () => text,
+      setDepth: () => text,
+      setAlpha: () => text,
+      setText: (said: string) => ((text.text = said), text),
+      setVisible: (on: boolean) => ((text.visible = on), text),
+      setPosition: () => text,
+    };
+    const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+    Object.assign(scene, {
+      add: { graphics: () => anything, text: () => text },
+      hintShown: '',
+      momentLine: '',
+      dialogBox: { visible: false },
+      yardKeysInUse: () => new Set(['walk', 'look', 'things', 'team']),
+    });
+    const base = scene as unknown as {
+      createHint(): void;
+      showHint(said: string, drawn?: boolean): void;
+      touchShortcuts(): readonly { readonly label: string }[];
+    };
+    base.createHint();
+    expect(text.visible).toBe(false);
+    // In the house: the line is offered on the bar and the pad, never drawn.
+    base.showHint('[H] DECORATE', false);
+    expect(base.touchShortcuts().map(({ label }) => label)).toContain('DECORATE');
+  });
+});
