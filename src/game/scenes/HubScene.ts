@@ -314,6 +314,13 @@ const RIM_SIDE_WIDTH = 228;
 const RIM_SIDE_ROOM = 0.65;
 /** The least height of window a card down the side is tall enough in. */
 const RIM_SIDE_LEAST_HEIGHT = 300;
+/**
+ * A phone held sideways stands the card down the game's right too, if it
+ * leaves the portal this many game pixels across. Along the foot, its touch
+ * rows made the card taller than the game: it hung past the game's frame top
+ * and bottom and hid the pit and its lights (the visual hunt, 6 Dec 2026).
+ */
+const RIM_SIDEWAYS_PIT_ROOM = 150;
 
 /**
  * Game pixels a card on the wall map takes beyond its picture: its window's
@@ -812,7 +819,8 @@ export class HubScene extends Phaser.Scene {
     // A window with room beside the portal for it stands the card down its right, as
     // the other panels stand, and leaves the pit seen whole on the left
     // (`base/arenaPortal.ts`); a tall or small one keeps it along its foot.
-    const side = this.view === 'rim' && wide - RIM_SIDE_WIDTH >= tall * RIM_SIDE_ROOM && tall >= RIM_SIDE_LEAST_HEIGHT;
+    const sideways = typeof document !== 'undefined' && document.body.classList.contains('touch-play') && wide > tall && wide - RIM_SIDE_WIDTH >= RIM_SIDEWAYS_PIT_ROOM;
+    const side = this.view === 'rim' && ((wide - RIM_SIDE_WIDTH >= tall * RIM_SIDE_ROOM && tall >= RIM_SIDE_LEAST_HEIGHT) || sideways);
     this.overlay.root.toggleAttribute('data-rim-side', side);
     this.overlay.root.toggleAttribute('data-rim-narrow', this.view === 'rim' && !side && wide < RIM_NARROW_WIDTH);
     if (side) {
@@ -2241,7 +2249,7 @@ export class HubScene extends Phaser.Scene {
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
-      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
+      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board px-scroll" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
       { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}`, tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;
