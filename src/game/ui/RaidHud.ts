@@ -9,6 +9,7 @@ import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type Co
 import { ICON_SIZE, iconTextureKey } from './icons';
 import { WIRELESS_PIN_SIZE, paintWirelessPin } from './oakWirelessArt';
 import { STANDS_CRIES, type StandsCry } from '../world/onAir';
+import { topRightCornerReserved } from '../display/cornerReserve';
 
 /**
  * The chips' paper and line are the menus' own (`uiPalette.ts`): they were the
@@ -221,7 +222,9 @@ export class RaidHud {
       clockAlpha,
       (width) => {
         const x = stageWidth - EDGE_MARGIN - width;
-        return { x, y: EDGE_MARGIN };
+        // Below SETTINGS and HELP where they stand over the game's corner.
+        const reserved = topRightCornerReserved();
+        return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
       },
     );
 

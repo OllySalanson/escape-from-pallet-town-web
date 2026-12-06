@@ -666,6 +666,12 @@ body {
 .stage-frame-full.is-on {
   color: #ffc823;
 }
+/* SETTINGS and HELP over the game's corner, in a window with no margin for
+   them (`frameLayout`'s `controlsOver`): above the canvas and under the menu
+   layer (`#screens`, 2), so every screen covers them. */
+.stage-frame-button.is-over {
+  z-index: 1;
+}
 .stage-frame-button .cb-glyph.cb-gear {
   /* Drawn in whole pixels of its own (`--gu`, set with the button's size), so
      the glyph is as crisp as the bar's. */

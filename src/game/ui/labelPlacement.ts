@@ -594,12 +594,15 @@ export function placeDialog(request: {
   readonly viewHeight: number;
   readonly box: { readonly x: number; readonly width: number; readonly height: number };
   readonly margin: number;
+  /** Where the box stands seated at the top, when lower than `margin`: clear of buttons over the screen's corner. */
+  readonly top?: number;
   /** Who the line is about, in screen pixels. */
   readonly about: readonly Rect[];
 }): { readonly y: number; readonly edge: 'top' | 'bottom' } {
   const { viewHeight, box, margin, about } = request;
+  const top = Math.max(margin, request.top ?? 0);
   const at = (y: number): Rect => ({ x: box.x, y, width: box.width, height: box.height });
   const covered = (y: number): number => about.filter((one) => overlap(at(y), one) > 0).length;
   const bottom = viewHeight - box.height - margin;
-  return covered(margin) < covered(bottom) ? { y: margin, edge: 'top' } : { y: bottom, edge: 'bottom' };
+  return covered(top) < covered(bottom) ? { y: top, edge: 'top' } : { y: bottom, edge: 'bottom' };
 }

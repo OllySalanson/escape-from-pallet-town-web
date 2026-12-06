@@ -1,3 +1,4 @@
+import { reserveTopRightCorner } from './cornerReserve';
 import { feedbackTabEdge, FEEDBACK_TAB_STRIP } from './menuStage';
 
 /**
@@ -108,6 +109,11 @@ export interface FrameLayout {
   readonly button: Box | null;
   /** SETTINGS and HELP in the frame, under FULL SCREEN, when it has them. */
   readonly controls: Readonly<Record<ControlsView, Box>> | null;
+  /**
+   * Whether SETTINGS and HELP stand over the game's own top-right corner rather
+   * than in the frame: a window with no margin for them (`controls`).
+   */
+  readonly controlsOver: boolean;
 }
 
 /** Lays the frame out round the game for a window. */
@@ -174,6 +180,7 @@ export function frameLayout(input: FrameInput): FrameLayout {
   // - and above the FEEDBACK tab, which stands at the middle of that edge.
   let button: Box | null = null;
   let controls: FrameLayout['controls'] = null;
+  let controlsOver = false;
   const count = (input.fullScreenButton ? 1 : 0) + (input.controlsButtons ? 2 : 0);
   if (count > 0) {
     const floor = tabOnRight ? Math.floor(height / 2) - FEEDBACK_TAB_HALF : height;
@@ -220,10 +227,33 @@ export function frameLayout(input: FrameInput): FrameLayout {
         const first = input.fullScreenButton ? 1 : 0;
         controls = { settings: at(first), help: at(first + 1) };
       }
+    } else if (input.controlsButtons) {
+      // A window the game fills, or all but fills - 1024x768, 1280x960,
+      // 1280x1024, 1600x1200 - has no margin anywhere, and nothing led to
+      // SETTINGS or HELP (the visual hunt, 6 Dec 2026). There the two stand
+      // over the game's own top-right corner, a game pixel in from the ring,
+      // as small as a target may be, and under every menu (`style.css`):
+      // the captain's choice, over a game drawn a zoom step smaller. FULL
+      // SCREEN stays ALT ENTER there.
+      const px = Math.max(FRAME_BUTTON_MIN, Math.ceil(FRAME_BUTTON_MIN_CSS / unit)) * unit;
+      const right = canvas.x + canvas.width - unit;
+      const y = canvas.y + unit;
+      const over = (index: number): Box => ({ x: right - (2 - index) * px - (1 - index) * unit, y, width: px, height: px });
+      controls = { settings: over(0), help: over(1) };
+      controlsOver = true;
     }
   }
 
-  return { unit, screen, origin: { x: canvas.x, y: canvas.y }, studs, belt, button, controls };
+  return { unit, screen, origin: { x: canvas.x, y: canvas.y }, studs, belt, button, controls, controlsOver };
+}
+
+/** How far down the game's top-right corner SETTINGS and HELP reach when they stand over it, in game pixels; zero when they do not. */
+export function cornerTaken(layout: FrameLayout | null): number {
+  if (!layout?.controlsOver || !layout.controls) {
+    return 0;
+  }
+  const { help } = layout.controls;
+  return Math.ceil((help.y + help.height - layout.origin.y) / layout.unit);
 }
 
 export interface StageFrame {
@@ -310,6 +340,7 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
     const boxes = last?.controls ?? null;
     for (const [element, view] of [[settings, 'settings'], [help, 'help']] as const) {
       element.hidden = boxes === null;
+      element.classList.toggle('is-over', last?.controlsOver === true);
       if (boxes) {
         place(element, boxes[view]);
         // A glyph seven of its own pixels tall, in whole CSS pixels, with room round it.
@@ -321,6 +352,8 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   return {
     draw(layout) {
       last = layout;
+      // The game keeps the corner under SETTINGS and HELP clear (`cornerReserve.ts`).
+      reserveTopRightCorner(cornerTaken(layout));
       field.hidden = layout === null;
       drawButton();
       drawControls();
