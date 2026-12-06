@@ -1383,7 +1383,7 @@ describe('the standing board in the lobby', () => {
       expect(choices[0]).toBe('mission');
       const markup = markupOf(hub);
       expect(markup).toMatch(/data-rim-row="job"[^]*?rim-choice-label">For<[^]*?class="mission-ribbon[^]*?OAK.{1,6}S PARCEL/);
-      expect(rimSays(markup, 'job', 'row')).toContain('The compass follows it.');
+      expect(rimSays(markup, 'job', 'row')).toContain('The compass will lead you to it.');
     });
 
     it('sends the raid out for the parcel with no job, its ride not held', () => {
@@ -1432,7 +1432,7 @@ describe('the standing board in the lobby', () => {
     hub.setView('rim');
     readyToDeploy(hub);
     expect((hub as unknown as { rimJobChoices(id: string): readonly string[] }).rimJobChoices(insertion.id)).toEqual(['mission']);
-    expect(rimSays(markupOf(hub), 'job', 'row')).toContain('Every ride home waits until it is in your pack.');
+    expect(rimSays(markupOf(hub), 'job', 'row')).toContain("Every ride home waits until it's in your pack.");
     deploy(hub, start);
     const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
     expect(plan?.contract).toBeUndefined();
