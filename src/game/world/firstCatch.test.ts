@@ -4,6 +4,7 @@ import { getWorldMap } from '../worldMap';
 import { catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
 import {
   afterAMissedCatch,
+  catchSendsTheHunter,
   FIRST_CATCH_AGAIN_LINE,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_NO_BALL_LINE,
@@ -11,6 +12,8 @@ import {
   firstCatchCaughtLines,
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
+  offersTheFirstCatch,
+  owesTheFirstCatch,
 } from './firstCatch';
 import { TEACHING_ENCOUNTER } from './teachingEncounter';
 import { stepDistances } from './mapStructure';
@@ -74,6 +77,37 @@ describe("the first raid's catch", () => {
     expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { hunterComes: true })).toEqual([
       "OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass. Quick, a hunter heard that!",
     ]);
+  });
+});
+
+// The missions first-hour playtest, 6 Dec 2026: a new save lost its first raid
+// without a catch (BLUE first, three balls missed, CHARMANDER down), and went on
+// to missions 1 and 2 with CHARMANDER alone - the square's PIDGEY never fought again.
+describe('a save that has still caught nothing', () => {
+  const charmander = { pokemon: { kindsBeen: [4] } };
+  const charmeleon = { pokemon: { kindsBeen: [4, 5] } };
+
+  it('is owed the catch while it owns its partner alone and never owned another kind', () => {
+    expect(owesTheFirstCatch([charmander], [4])).toBe(true);
+    expect(owesTheFirstCatch([charmeleon], [4, 5])).toBe(true);
+    // Owned is what the dex has registered: a fresh save may have none yet.
+    expect(owesTheFirstCatch([charmander], [])).toBe(true);
+  });
+
+  it('is not owed it once a catch is made, kept or since lost', () => {
+    expect(owesTheFirstCatch([charmander, { pokemon: { kindsBeen: [16] } }], [4, 16])).toBe(false);
+    expect(owesTheFirstCatch([charmander], [4, 16])).toBe(false);
+    expect(owesTheFirstCatch([], [])).toBe(false);
+  });
+
+  it('is taught the catch on any raid, with no staged chase and no hunter said to have heard it', () => {
+    expect(offersTheFirstCatch({ catchLesson: true })).toBe(true);
+    expect(offersTheFirstCatch({ stagedChase: true })).toBe(true);
+    expect(offersTheFirstCatch({})).toBe(false);
+    expect(offersTheFirstCatch(undefined)).toBe(false);
+    expect(catchSendsTheHunter({ catchLesson: true } as { stagedChase?: boolean }, undefined)).toBe(false);
+    expect(catchSendsTheHunter({ stagedChase: true }, undefined)).toBe(true);
+    expect(catchSendsTheHunter({ stagedChase: true }, true)).toBe(false);
   });
 });
 

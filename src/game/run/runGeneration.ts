@@ -661,6 +661,12 @@ export interface RunPlan {
    */
   readonly stagedChase?: boolean;
   /**
+   * The square's PIDGEY fights, on a raid of a save that still owes the catch
+   * (`world/firstCatch.ts` `owesTheFirstCatch`): its first raid was lost
+   * without one. The catch alone, with no chase: `offersTheFirstCatch`.
+   */
+  readonly catchLesson?: boolean;
+  /**
    * The mission this raid is out for, when it laid its thing
    * (`RunOutfitting.guidedMission`): the compass goes to it - after the first
    * catch, on a new save's first raid - until it is got. Absent on every other
@@ -759,6 +765,8 @@ export interface RunOutfitting {
   readonly raidClockMs?: number;
   /** This is the save's first raid (`hub/firstRaid.ts`): it is staged, and its stake is money. */
   readonly firstRaid?: boolean;
+  /** The save still owes the catch (`world/firstCatch.ts` `owesTheFirstCatch`): the square's PIDGEY fights. */
+  readonly catchLesson?: boolean;
   /**
    * The mission this raid is out for (`base/bankMissions.ts` `missionToFollow`),
    * by the id of its errand: the compass goes to its thing (`RunPlan.guidedMission`).
@@ -1126,6 +1134,7 @@ export function generateRunPlan(
     extractionPoints,
     ...(shortfallMs > 0 ? { clockShortfallMs: shortfallMs } : {}),
     ...(outfitting.firstRaid ? { stagedChase: true } : {}),
+    ...(outfitting.catchLesson && !outfitting.firstRaid ? { catchLesson: true } : {}),
     ...(guided ? { guidedMission: { errandId: outfitting.guidedMission!.errandId, ...guided, ...(outfitting.guidedMission!.held ? { held: true as const } : {}) } } : {}),
     ...(kept.length > 0 ? { cacheFinds } : {}),
     ...(clouded.length > 0 ? { clouded } : {}),

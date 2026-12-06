@@ -132,6 +132,17 @@ describe('what a raid on the vale is for', () => {
     expect(later.hunter.spawnDelayMs).toBeGreaterThan(FIRST_RAID_CHASE_MS);
   });
 
+  it('teaches the catch again to a save that still owes it, with no chase and no money stake', () => {
+    const again = generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { catchLesson: true });
+    const plain = generateRunPlan(5, undefined, 'greystone-vale');
+    expect(again.catchLesson).toBe(true);
+    expect(again.stagedChase).toBeUndefined();
+    expect(again.hunter).toEqual(plain.hunter);
+    expect(again.loot).toEqual(plain.loot);
+    // The first raid's own staging teaches it already.
+    expect(generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { firstRaid: true, catchLesson: true }).catchLesson).toBeUndefined();
+  });
+
   it('rues the stake on the result screen and never the money on the way to it', () => {
     const money = { id: 'greystone-vale/stake-money-1', position: { x: 1, y: 1 }, itemId: 'money', quantity: 10, chance: 1 } as const;
     const stake = { id: 'greystone-vale/stake', position: { x: 2, y: 2 }, itemId: 'money', quantity: 90, chance: 1 } as const;

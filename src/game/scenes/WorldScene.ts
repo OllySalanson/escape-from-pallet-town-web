@@ -265,6 +265,8 @@ import {
   FIRST_CATCH_CUE,
   stagedChaseDue,
   FIRST_CATCH_LANDING_LINES,
+  offersTheFirstCatch,
+  catchSendsTheHunter,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_SPECIES,
   firstCatchCaughtForMissionLines,
@@ -8617,7 +8619,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private firstCatchFigure(): WorldEntity | undefined {
     const session = this.runSession;
     const plan = session?.plan;
-    if (!session || !plan?.stagedChase || !plan.insertion || this.currentMap?.id !== plan.insertion.mapId || session.firstCatch?.caught) {
+    if (!session || !offersTheFirstCatch(plan) || !plan?.insertion || this.currentMap?.id !== plan.insertion.mapId || session.firstCatch?.caught) {
       return undefined;
     }
     const tried = session.firstCatch?.tried ?? [];
@@ -8691,7 +8693,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private heldBackForTheCatch(entity: WorldEntity): boolean {
     const session = this.runSession;
     const plan = session?.plan;
-    if (!session || !plan?.stagedChase || !plan.insertion || this.currentMap?.id !== plan.insertion.mapId) {
+    if (!session || !offersTheFirstCatch(plan) || !plan?.insertion || this.currentMap?.id !== plan.insertion.mapId) {
       return false;
     }
     if (firstCatchFigures(this.currentMap.entities, plan.insertion.position)[1]?.id !== entity.id) {
@@ -8817,9 +8819,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (settled.pidgey) {
       // Hurt from the fight, with a hunter coming: the pack's Potion is said first.
       // The hunter is said only while the catch is what sends it: met and
-      // beaten before the PIDGEY, nobody is left to come.
+      // beaten before the PIDGEY, nobody is left to come, and a raid that
+      // teaches the catch again has no staged chase to send (`RunPlan.catchLesson`).
       const guided = this.guidedMissionThing();
-      const after = { heal: this.fieldHealLine(), hunterComes: this.runSession?.stagedChaseCome !== true };
+      const after = { heal: this.fieldHealLine(), hunterComes: catchSendsTheHunter(this.runSession?.plan, this.runSession?.stagedChaseCome) };
       this.interrupt(
         guided
           ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), after)]
@@ -10331,12 +10334,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // mission 2's, that the road into THE CROSSING is open and where the MEOWTH keeps its hoard.
     // Lost with the last raid, the thing is in the bag where the player fell, and Oak says so.
     const mission = session?.plan?.guidedMission;
-    const landing =
+    // A save that lost its first raid without a catch is taught it again, and
+    // the catch is the first thing to do: its mission is named once it is made
+    // (`firstCatchCaughtForMissionLines`), as on the first raid.
+    const catchAgain = !firstRaid && session?.plan?.catchLesson === true && this.firstCatchFigure() !== undefined;
+    const missionLanding =
       firstRaid || !mission
         ? undefined
         : mission.cache === LOST_HAUL_BAG_ID
           ? [haulLandingLine(missionThingSaid(mission.itemId))]
           : ERRANDS.find((errand) => errand.id === mission.errandId)?.landing;
+    const landing = catchAgain && !contract ? FIRST_CATCH_LANDING_LINES : missionLanding;
     if (!session || (!contract && !firstRaid && !landing) || session.firstDeploymentBriefingShown) {
       return;
     }
@@ -10361,16 +10369,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // step, because arriving at the drop without them wastes the whole raid -
     // after the briefing, never instead of it, or the raid opens without saying
     // where the drop is or which key is Oak (playtest 47).
+    // The catch taught again comes first, because the compass goes to it first.
     const missing = missingCarryIn(contractCarryIn(contract), (itemId) => this.bag.count(itemId));
-    this.dialogBox.showMessages(
-      missing.length === 0
-        ? [contract.deploymentBriefing]
-        : [
-            contract.deploymentBriefing,
-            // The compass passes a drop the pack cannot fill (`contractTarget`), so the line says so after Oak's.
-            `You are still short ${itemAmountsFor(missing)} for this job's drop. Until you have them, the compass passes it by.`,
-          ],
-    );
+    this.dialogBox.showMessages([
+      ...(catchAgain ? FIRST_CATCH_LANDING_LINES : []),
+      contract.deploymentBriefing,
+      // The compass passes a drop the pack cannot fill (`contractTarget`), so the line says so after Oak's.
+      ...(missing.length === 0
+        ? []
+        : [`You are still short ${itemAmountsFor(missing)} for this job's drop. Until you have them, the compass passes it by.`]),
+    ]);
   }
 
   /**
