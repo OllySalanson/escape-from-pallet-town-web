@@ -5,6 +5,63 @@ import { CHIP_FONT_SIZE } from './screenType';
 import { iconTextureKey, itemIconName } from './icons';
 import type { SearchRow } from '../world/cacheSearch';
 import { prefersReducedMotion } from './reducedMotion';
+import { addKeyedLine, type KeyedLine } from './keyedLine';
+
+/**
+ * One line of the panel that names a key, each key a keycap as every keys
+ * line in the game is drawn: typed as "[1] REPEL" and "[1-2] TAKE [SPACE] ALL"
+ * it read as nothing else on screen did (the visual hunt, 6 Dec 2026). The
+ * panel is drawn again every frame it slides and fills, so the line is built
+ * again only when its words or ink change, and otherwise only moved.
+ */
+class KeyedSlot {
+  private said = '';
+  private ink = -1;
+  private line: KeyedLine | null = null;
+
+  private readonly scene: Phaser.Scene;
+
+  constructor(scene: Phaser.Scene) {
+    this.scene = scene;
+  }
+
+  set(said: string, ink: number): this {
+    if (said !== this.said || ink !== this.ink || !this.line) {
+      this.line?.container.destroy();
+      this.said = said;
+      this.ink = ink;
+      this.line = addKeyedLine(this.scene, 0, 0, said, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: toCssColor(ink), capFill: ink, capInk: toCssColor(WINDOW_PAPER) });
+      this.line.container.setScrollFactor(0, 0, true).setDepth(SEARCH_PANEL_DEPTH + 1).setVisible(false);
+    }
+    return this;
+  }
+
+  get width(): number {
+    return this.line?.width ?? 0;
+  }
+
+  get height(): number {
+    return this.line?.height ?? 0;
+  }
+
+  /** Its top on the screen, as a text's: `stackedFinds.mjs` taps a row there on a phone. */
+  get y(): number {
+    return this.line?.container.y ?? 0;
+  }
+
+  place(x: number, y: number): void {
+    this.line?.container.setPosition(x, y).setVisible(true);
+  }
+
+  hide(): void {
+    this.line?.container.setVisible(false);
+  }
+
+  destroy(): void {
+    this.line?.container.destroy();
+    this.line = null;
+  }
+}
 
 /**
  * The search of a cache, drawn: a window down the right of the screen with
@@ -25,6 +82,8 @@ const ICON_GAP = 3;
 const HEADER_GAP = 2;
 const FOOTER_GAP = 3;
 const MIN_WIDTH = 112;
+/** Between two lines of the footer: the text's own `lineSpacing`, as they were set as one text. */
+const FOOTER_LINE_GAP = 1;
 /** Ink for a piece already in the pack, or one not yet come to light. */
 const QUIET_INK = 0x7a7562;
 /**
@@ -66,8 +125,8 @@ export interface SearchPanelView {
 export class SearchPanel {
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly title: Phaser.GameObjects.Text;
-  private readonly footer: Phaser.GameObjects.Text;
-  private readonly rowTexts: Phaser.GameObjects.Text[] = [];
+  private readonly footer: KeyedSlot[] = [];
+  private readonly rowTexts: KeyedSlot[] = [];
   private readonly rowIcons: Phaser.GameObjects.Image[] = [];
   private shown: PixelWindowRect | null = null;
   /** When the panel last came up from hidden, on the scene's clock: its arrival runs from here. */
@@ -81,7 +140,6 @@ export class SearchPanel {
     this.scene = scene;
     this.frame = scene.add.graphics().setScrollFactor(0).setDepth(SEARCH_PANEL_DEPTH);
     this.title = this.text();
-    this.footer = this.text();
   }
 
   /**
@@ -108,35 +166,35 @@ export class SearchPanel {
     const stageWidth = this.scene.scale.width;
     const stageHeight = this.scene.scale.height;
     this.title.setText(view.title).setColor(toCssColor(WINDOW_INK_VALUE));
-    this.footer.setText([...view.footer]).setColor(toCssColor(WINDOW_INK_VALUE));
+    while (this.footer.length < view.footer.length) {
+      this.footer.push(new KeyedSlot(this.scene));
+    }
+    view.footer.forEach((line, index) => this.footer[index].set(line, WINDOW_INK_VALUE));
+    this.footer.slice(view.footer.length).forEach((slot) => slot.hide());
+    const footer = this.footer.slice(0, view.footer.length);
+    const footerHeight = footer.reduce((sum, slot) => sum + slot.height + FOOTER_LINE_GAP, 0) - (footer.length > 0 ? FOOTER_LINE_GAP : 0);
     while (this.rowTexts.length < view.rows.length) {
-      this.rowTexts.push(this.text());
+      this.rowTexts.push(new KeyedSlot(this.scene));
       this.rowIcons.push(this.scene.add.image(0, 0, iconTextureKey(itemIconName('potion'))).setOrigin(0, 0).setScrollFactor(0).setDepth(SEARCH_PANEL_DEPTH + 1));
     }
     const rowWords = view.rows.map((row) => (row.key ? `[${row.key}] ${row.text}` : row.text));
-    this.rowTexts.forEach((text, index) => {
-      const row = view.rows[index];
-      text.setVisible(row !== undefined).setText(rowWords[index] ?? '');
-      text.setColor(
-        toCssColor(
-          row && (row.status === 'taken' || row.status === 'hidden')
-            ? QUIET_INK
-            : row?.prize
-              ? PRIZE_INK[row.prize]
-              : WINDOW_INK_VALUE,
-        ),
+    view.rows.forEach((row, index) => {
+      this.rowTexts[index].set(
+        rowWords[index],
+        row.status === 'taken' || row.status === 'hidden' ? QUIET_INK : row.prize ? PRIZE_INK[row.prize] : WINDOW_INK_VALUE,
       );
     });
+    this.rowTexts.slice(view.rows.length).forEach((slot) => slot.hide());
 
-    const rowsWidth = Math.max(0, ...this.rowTexts.slice(0, view.rows.length).map((text) => Math.ceil(text.width))) + ICON_SIZE + ICON_GAP;
+    const rowsWidth = Math.max(0, ...this.rowTexts.slice(0, view.rows.length).map((slot) => slot.width)) + ICON_SIZE + ICON_GAP;
     const width = Math.max(
       MIN_WIDTH,
       Math.ceil(this.title.width),
-      Math.ceil(this.footer.width),
+      ...footer.map((slot) => slot.width),
       rowsWidth,
     ) + PADDING_X * 2;
     const height =
-      PADDING_Y * 2 + Math.ceil(this.title.height) + HEADER_GAP + view.rows.length * ROW_HEIGHT + FOOTER_GAP + Math.ceil(this.footer.height);
+      PADDING_Y * 2 + Math.ceil(this.title.height) + HEADER_GAP + view.rows.length * ROW_HEIGHT + FOOTER_GAP + footerHeight;
     const nowMs = this.scene.time.now;
     this.arrivedAtMs ??= nowMs;
     const rect = {
@@ -163,11 +221,15 @@ export class SearchPanel {
       if (row.itemId !== null) {
         icon.setTexture(iconTextureKey(itemIconName(row.itemId))).setPosition(rect.x + PADDING_X, y).setAlpha(row.status === 'taken' ? 0.4 : 1);
       }
-      this.rowTexts[index].setPosition(rect.x + PADDING_X + ICON_SIZE + ICON_GAP, y + Math.round((ROW_HEIGHT - this.rowTexts[index].height) / 2));
+      this.rowTexts[index].place(rect.x + PADDING_X + ICON_SIZE + ICON_GAP, y + Math.round((ROW_HEIGHT - this.rowTexts[index].height) / 2));
       y += ROW_HEIGHT;
     });
     this.rowIcons.slice(view.rows.length).forEach((icon) => icon.setVisible(false));
-    this.footer.setVisible(true).setPosition(rect.x + PADDING_X, y + FOOTER_GAP);
+    let footerY = y + FOOTER_GAP;
+    for (const slot of footer) {
+      slot.place(rect.x + PADDING_X, footerY);
+      footerY += slot.height + FOOTER_LINE_GAP;
+    }
   }
 
   hide(): void {
@@ -176,16 +238,16 @@ export class SearchPanel {
     this.rows = [];
     this.frame.clear().setVisible(false);
     this.title.setVisible(false);
-    this.footer.setVisible(false);
-    this.rowTexts.forEach((text) => text.setVisible(false));
+    this.footer.forEach((slot) => slot.hide());
+    this.rowTexts.forEach((slot) => slot.hide());
     this.rowIcons.forEach((icon) => icon.setVisible(false));
   }
 
   destroy(): void {
     this.frame.destroy();
     this.title.destroy();
-    this.footer.destroy();
-    this.rowTexts.forEach((text) => text.destroy());
+    this.footer.forEach((slot) => slot.destroy());
+    this.rowTexts.forEach((slot) => slot.destroy());
     this.rowIcons.forEach((icon) => icon.destroy());
   }
 
