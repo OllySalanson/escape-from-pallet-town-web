@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BULBASAUR, CHARMANDER, CHARMELEON, PIDGEY } from '../pokemon/species';
 import { Pokemon, experienceForLevel } from '../pokemon';
 import { RunManager, type ItemStack, type RunSnapshot, type SecureSlot } from './RunManager';
-import { buildExtractionReport } from './extractionReport';
+import { buildExtractionReport, ledgerCount } from './extractionReport';
 import { RAID_DURATION_MS, formatRaidClock } from './raidClock';
 import { Stash } from '../stash/Stash';
 import { anyoneFitToRaid, fitToRaidOnceHome } from '../hub/recovery';
@@ -832,11 +832,16 @@ describe('extraction report after a lost raid', () => {
     expect(report.baseNote).toBe('Oak keeps a starter kit for this: a Satchel is waiting at base.');
     expect(report.pressure).toContain('MEDICINE BAG waits where you fell - get it next raid');
     expect(report.pressure.join(' ')).not.toMatch(/went down with the pack/);
+    // The pane's lid counts what is under WHERE YOU FELL: the PIDGEY, the money
+    // and the bag, never the Poké Balls under GONE FOR GOOD beside them.
+    expect(ledgerCount(report)).toBe(3);
     // A raid whose haul was not written (another tab settled it) says it all went, as before.
     const unwritten = built(false);
     expect(unwritten.ledgerHeading).toBe('Gone for good');
     expect(unwritten.waiting).toBeUndefined();
     expect(unwritten.baseNote).toMatch(/^What you lost stays lost/);
+    // All of it GONE FOR GOOD, all of it counted: the PIDGEY and the three stacks.
+    expect(ledgerCount(unwritten)).toBe(4);
   });
 
   it('marks a Pokemon brought back from where the last raid fell as come back, not caught', () => {
