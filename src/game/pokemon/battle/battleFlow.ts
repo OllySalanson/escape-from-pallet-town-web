@@ -93,14 +93,19 @@ export const CATCH_LESSON_SHARE = 2 / 3;
  * Said once in the first raid's catch, the first turn that leaves the wild one
  * at or under `CATCH_LESSON_SHARE` of its HP and still up: the moment a ball holds, and the one rule a
  * newcomer has to know, said while it is true (the overnight critic: teach the
- * real rule, never rig the fight).
+ * real rule, never rig the fight). Never with no ball in the pack: a newcomer
+ * who threw all three at a bird still at full HP was told "Throw a BALL now"
+ * and put back on BALL, and every OK after said there were no POKé BALLS in
+ * the pack (missions first-hour playtest, 6 Dec 2026).
  */
 export function catchLessonMessage(facts: {
   readonly enemyHp: number;
   readonly enemyMaxHp: number;
   readonly fightGoesOn: boolean;
+  /** Whether the pack holds a ball to throw (`carriedBalls`). */
+  readonly ballInPack: boolean;
 }): string | null {
-  if (!facts.fightGoesOn || facts.enemyHp <= 0 || facts.enemyHp > facts.enemyMaxHp * CATCH_LESSON_SHARE) {
+  if (!facts.fightGoesOn || !facts.ballInPack || facts.enemyHp <= 0 || facts.enemyHp > facts.enemyMaxHp * CATCH_LESSON_SHARE) {
     return null;
   }
   return "OAK: It's weak! Throw a BALL now, before it faints!";

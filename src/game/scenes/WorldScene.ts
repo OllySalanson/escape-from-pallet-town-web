@@ -260,6 +260,8 @@ import { fieldHealHint } from '../world/fieldHealHint';
 import { FIRST_WORDS } from '../hub/firstWords';
 import {
   FIRST_CATCH_AGAIN_LINE,
+  FIRST_CATCH_NO_BALL_LINE,
+  afterAMissedCatch,
   FIRST_CATCH_CUE,
   stagedChaseDue,
   FIRST_CATCH_LANDING_LINES,
@@ -269,7 +271,7 @@ import {
   firstCatchCaughtLines,
   firstCatchFigures,
 } from '../world/firstCatch';
-import { usableBattleItems } from '../pokemon/battle/battleItems';
+import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
 import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, itemAmountsFor, type ItemDefinition, type ItemId } from '../items';
 import { jobPicture } from '../objectives/jobPicture';
 import {
@@ -8794,8 +8796,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       );
       return true;
     }
-    if (this.firstCatchFigure()) {
+    const another = this.firstCatchFigure();
+    const next = afterAMissedCatch({ anotherStands: another !== undefined, ballInPack: carriedBalls(this.bag).length > 0 });
+    if (next === 'again') {
       this.interrupt([FIRST_CATCH_AGAIN_LINE]);
+      return true;
+    }
+    if (next === 'no-ball' && another && this.runSession?.firstCatch) {
+      // Nothing to throw at the other one: it is passed over as tried, so the
+      // compass and the chip turn to the raid's own way.
+      this.runSession.firstCatch.tried = [...this.runSession.firstCatch.tried, another.id];
+      this.interrupt([FIRST_CATCH_NO_BALL_LINE]);
       return true;
     }
     return false;
