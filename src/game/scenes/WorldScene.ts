@@ -495,7 +495,7 @@ import {
   trainerWatchCaption,
 } from '../world/trainerEngagement';
 import { hasHunterIntel } from '../hub/workshop';
-import { anyoneFitToRaid } from '../hub/recovery';
+import { fitToRaidOnceHome } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
 import { ERRANDS, errandForItem, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
@@ -13654,7 +13654,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         bossesBeaten: this.bossesBeatenThisRaid(),
         lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
         carriedOut,
-        fitToRaid: anyoneFitToRaid(new SaveManager().load()?.stash),
+        fitToRaid: fitToRaidOnceHome(new SaveManager().load()),
         restocked,
         saved,
       }),

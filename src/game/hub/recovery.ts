@@ -1,4 +1,6 @@
+import { cloudBanksLifted, hasLifted } from '../base/harbourCloud';
 import type { Pokemon } from '../pokemon';
+import type { RaidProgress } from '../save/SaveManager';
 import { RAID_DURATION_MS } from '../run/raidClock';
 import type { Stash, StashedPokemon } from '../stash';
 import { teamConditionLine } from '../ui/condition';
@@ -213,6 +215,24 @@ export function pokemonNeedingRecovery(stash: Stash): readonly StashedPokemon[] 
  */
 export function anyoneFitToRaid(stash: Stash | undefined): boolean | undefined {
   return stash?.listPokemon().some((stored) => !stored.pokemon.isFainted);
+}
+
+/**
+ * Whether anyone will be fit to raid once the player is home, or undefined
+ * when there is no save to read: what a lost raid's result screen says of it.
+ * Anyone standing in the vault is; and while Joy's Center is under the
+ * harbour's cloud a team with nobody standing is too, for Oak brings them round
+ * at the rail for nothing (`SaveManager.reviveWhileTheCenterIsShut`). A new
+ * save's first lost raid said "Nurse Joy must revive somebody before you can
+ * raid", and then Oak handed the partner back on its feet in the hall (missions
+ * first-hour playtest, 6 Dec 2026).
+ */
+export function fitToRaidOnceHome(game: { readonly stash: Stash; readonly raidProgress: RaidProgress } | null | undefined): boolean | undefined {
+  if (!game) {
+    return undefined;
+  }
+  const oakBringsThemRound = game.stash.listPokemon().length > 0 && !hasLifted('center', cloudBanksLifted(game.raidProgress));
+  return anyoneFitToRaid(game.stash) === true || oakBringsThemRound;
 }
 
 /** What the base says of the whole team (`teamConditionLine`), or null when everyone is fit. */

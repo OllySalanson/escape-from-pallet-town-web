@@ -5,9 +5,10 @@ import { RunManager, type ItemStack, type RunSnapshot, type SecureSlot } from '.
 import { buildExtractionReport } from './extractionReport';
 import { RAID_DURATION_MS, formatRaidClock } from './raidClock';
 import { Stash } from '../stash/Stash';
-import { anyoneFitToRaid } from '../hub/recovery';
+import { anyoneFitToRaid, fitToRaidOnceHome } from '../hub/recovery';
 import type { ItemId } from '../items/items';
 import { ERRANDS } from '../hub/errands';
+import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 import { missionTitle } from '../base/bankMissions';
 import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
 
@@ -826,6 +827,24 @@ describe('extraction report after a lost raid', () => {
     stash.addPokemon(new Pokemon(PIDGEY, 3));
     expect(anyoneFitToRaid(stash)).toBe(true);
     expect(anyoneFitToRaid(undefined)).toBeUndefined();
+  });
+
+  // Missions first-hour playtest, 6 Dec 2026: a new save's first lost raid
+  // said Nurse Joy must revive somebody, and Oak brought the partner round
+  // in the hall (`SaveManager.reviveWhileTheCenterIsShut`).
+  it('counts Oak bringing the team round while Joy\'s is under the cloud, and only then', () => {
+    const stash = new Stash();
+    stash.addPokemon(new Pokemon(CHARMANDER, 5));
+    stash.listPokemon()[0].pokemon.currentHp = 0;
+    const shut = { ...DEFAULT_RAID_PROGRESS };
+    const open = { ...DEFAULT_RAID_PROGRESS, cloudEarned: 1, cloudLifted: 1 };
+
+    expect(fitToRaidOnceHome({ stash, raidProgress: shut })).toBe(true);
+    expect(fitToRaidOnceHome({ stash, raidProgress: open })).toBe(false);
+    expect(fitToRaidOnceHome({ stash: new Stash(), raidProgress: shut })).toBe(false);
+    expect(fitToRaidOnceHome(undefined)).toBeUndefined();
+    stash.addPokemon(new Pokemon(PIDGEY, 3));
+    expect(fitToRaidOnceHome({ stash, raidProgress: open })).toBe(true);
   });
 
   /**
