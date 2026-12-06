@@ -84,7 +84,7 @@ export function errandRewardFor(errand: Errand, holds: (itemId: ItemId) => boole
   return {
     items,
     ...(errand.reward.pokemon ? { pokemon: errand.reward.pokemon } : {}),
-    received: `You already have ${had}, so ${errand.name} gave you ${instead} instead.`,
+    received: `You already have ${had}, so ${errandKeeperSaid(errand)} gave you ${instead} instead.`,
     summary: `${instead}, as you already have ${had}`,
   };
 }
@@ -322,7 +322,9 @@ export const ERRANDS: readonly Errand[] = [
     // FireRed's own: Brock hands TM39 to whoever beats him.
     reward: {
       items: [{ itemId: 'tm39-rock-tomb', quantity: 1 }],
-      received: 'You received TM39 from Brock.',
+      // A giver named as the game names people (`errandKeeperSaid`): "from Brock"
+      // and "from Angler Ned" sat under BROCK: and ANGLER: (6 Dec 2026).
+      received: 'You received TM39 from BROCK.',
       summary: 'TM39 Rock Tomb',
     },
   },
@@ -383,7 +385,7 @@ export const ERRANDS: readonly Errand[] = [
     lost: ['Lost to the sea twice over? Ah, well. The sea keeps what it likes.', 'Her log is still out there, somewhere at THE WRECK.'],
     reward: {
       items: [{ itemId: 'hm01-cut', quantity: 1 }],
-      received: 'You received HM01 from Captain Hale.',
+      received: 'You received HM01 from the CAPTAIN.',
       summary: 'HM01 Cut',
     },
   },
@@ -415,7 +417,7 @@ export const ERRANDS: readonly Errand[] = [
     lostWaits: '(He points at you, then down at the vale: where you fell, then.)',
     reward: {
       items: [{ itemId: 'hm04-strength', quantity: 1 }],
-      received: 'You received HM04 from Warden Fenwick.',
+      received: 'You received HM04 from the WARDEN.',
       summary: 'HM04 Strength',
     },
   },
@@ -530,7 +532,7 @@ export const ERRANDS: readonly Errand[] = [
     // FireRed's Good Rod comes from a fisherman too, in Fuchsia.
     reward: {
       items: [{ itemId: 'good-rod', quantity: 1 }],
-      received: 'You received a GOOD ROD from Angler Ned.',
+      received: 'You received a GOOD ROD from the ANGLER.',
       summary: 'A GOOD ROD',
     },
   },

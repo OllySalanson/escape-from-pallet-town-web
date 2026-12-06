@@ -231,7 +231,7 @@ describe("a keeper's favour, asked in the room", () => {
     // His screen is open on his ladder, and the crate is still the player's.
     expect(brock.stored().stash.itemCount(BROCK.itemId)).toBe(1);
     brock.back();
-    expect(brock.said.at(-1)).toEqual(["You handed over BROCK'S CRATE.", ...BROCK.thanks, 'You received TM39 from Brock.']);
+    expect(brock.said.at(-1)).toEqual(["You handed over BROCK'S CRATE.", ...BROCK.thanks, 'You received TM39 from BROCK.']);
     // Paid before a word is read, so it is paid once however the room is left.
     const after = brock.stored();
     expect(after.stash.itemCount(BROCK.itemId)).toBe(0);
@@ -340,7 +340,7 @@ describe('a favour asked by somebody about the harbour', () => {
   it('hands the log over on the pier and pays HM01', () => {
     const pier = workshop([{ id: LOG.id, status: 'started', found: 1, lossesHeard: 0 }], { [LOG.itemId]: 1 }, {}, 'pier');
     pier.talk();
-    expect(pier.said).toEqual([["You handed over the SHIP'S LOG.", ...LOG.thanks, 'You received HM01 from Captain Hale.']]);
+    expect(pier.said).toEqual([["You handed over the SHIP'S LOG.", ...LOG.thanks, 'You received HM01 from the CAPTAIN.']]);
     expect(pier.stored().stash.itemCount('hm01-cut')).toBe(1);
     expect(pier.stored().stash.itemCount(LOG.itemId)).toBe(0);
   });
