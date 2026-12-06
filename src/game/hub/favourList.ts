@@ -192,8 +192,14 @@ function row(entry: FavourEntry, first: boolean): string {
   } data-help="">${icon}<span class="px-row-main"><span class="px-row-line">${name}${by}</span><span class="px-wrap">${rowLine(entry)}</span></span></button>`;
 }
 
-/** The screen: the favours grouped by where they stand, and the whole of the one the cursor is on. */
-export function favourListMarkup(entries: readonly FavourEntry[]): string {
+/**
+ * The screen: the favours grouped by where they stand, and the whole of the
+ * one the cursor is on. `place` is where it was opened: a room's own name over
+ * its door, or the harbour. It said THE HARBOUR over the list opened at THE
+ * RAID ARENA's rail (the first-missions hunt, 6 Dec 2026), where every other
+ * screen of a room names the room (OAK'S LAB > THE BOARD).
+ */
+export function favourListMarkup(entries: readonly FavourEntry[], place = 'The harbour'): string {
   const groups = ORDER.map((standing) => entries.filter((entry) => entry.standing === standing)).filter(
     (group) => group.length > 0,
   );
@@ -217,7 +223,7 @@ export function favourListMarkup(entries: readonly FavourEntry[]): string {
       : `<div class="px-list px-scroll" ${pixelColumns(COLUMN_MEASURES.brief)}>${rows}</div>${details}`;
   return pixelScreen({
     title: 'Favours',
-    place: 'The harbour',
+    place,
     close: { attribute: 'data-favours-close' },
     body: `<main class="px-body favour-list">${pixelWindow(pane, { heading: 'Favours', note: `${inHand} in hand · ${done} done` })}</main>`,
     hints: 'ARROWS read · ESC back',

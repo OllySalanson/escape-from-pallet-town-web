@@ -81,6 +81,14 @@ describe('the favours list', () => {
     expect(favourEntries(GYMS_BEATEN, nothing, 0, () => true).map((entry) => entry.errand.id)).toContain(captain);
   });
 
+  it('names where it was opened: the room it is opened in, else the harbour', () => {
+    const place = (markup: string) => /<span class="px-place">([^<]*)<\/span>/.exec(markup)?.[1];
+    const entries = favourEntries(GYMS_BEATEN, nothing, 0);
+    expect(place(favourListMarkup(entries))).toBe('The harbour');
+    // Opened at THE RAID ARENA's rail it said THE HARBOUR (the first-missions hunt, 6 Dec 2026).
+    expect(place(favourListMarkup(entries, 'RAID ARENA'))).toBe('RAID ARENA');
+  });
+
   it('never names a favour nobody has asked yet: the giver says what it is', () => {
     const markup = favourListMarkup(favourEntries(GYMS_BEATEN, nothing, 0));
     for (const errand of ERRANDS.filter((each) => each.mission === undefined)) {
