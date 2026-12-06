@@ -86,7 +86,7 @@ export const PROMENADE_COURSE: CourseLayout = {
     'T.gg.#...T,T,,,,F,r,T,T.gg.#.ggT,TdddWWdddT',
     'T.gg.#gggT,T,i,,F,,,T,T....#...T,TdidWWddET',
     'T..g.#...T,,ddddoddd,,Tr...#...T,,,,,WW,,ET',
-    'T........TTT,,,,F,,,TTT........TTTdddWWddET',
+    'T........TTTTTTTTTTTTTT........TTTdddWWddET',
     'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
   ],
   signs: [
