@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, layKitPlates, showsTheWayToTheArena, type KitMeasures } from './firstRaid';
+import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, firstJumpPlates, goesStraightOver, isFirstRaid, isSecondRaid, kitWords, layKitPlates, showsTheWayToTheArena, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 
@@ -12,6 +12,14 @@ describe('the way into a first raid', () => {
   it('is behind a save written before raids were counted, with a contract banked', () => {
     expect(isFirstRaid({ completedContracts: ['floodplain-kit'] })).toBe(false);
     expect(isFirstRaid({ standingContractsBanked: 2 })).toBe(false);
+  });
+
+  it('is followed by the second raid, and only that one', () => {
+    const begun = (deployed: number) => ({ raidRecord: { 'greystone-vale': { deployed } } });
+    expect(isSecondRaid(DEFAULT_RAID_PROGRESS)).toBe(false);
+    expect(isSecondRaid(begun(1))).toBe(true);
+    expect(isSecondRaid(begun(2))).toBe(false);
+    expect(isSecondRaid({ raidRecord: { 'greystone-vale': { deployed: 1 }, 'route-1': { deployed: 1 } } })).toBe(false);
   });
 
   it('skips the card only when there is nothing on it to decide', () => {
