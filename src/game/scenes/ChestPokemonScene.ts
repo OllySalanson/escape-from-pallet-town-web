@@ -268,7 +268,13 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       overlay.refocus('[data-moment-done]');
       return;
     }
-    const status = this.status;
+    // A thing in hand asks FireRed's own question, as its bag asks it, on every
+    // drawing until it is given or put back: said once, the redraw for the
+    // places that fit (`onMeasure`) wiped it, and U GIVE on JOY's LEFTOVERS
+    // opened at 800x600 on SQUIRTLE's own line with nothing to say what was in
+    // hand (the tutorial pass, 6 Dec 2026).
+    const armed = this.armed ? getItemById(this.armed) : undefined;
+    const status = this.status ?? (armed ? `${armed.displayName.toUpperCase()}: to which POKÉMON?` : undefined);
     this.status = undefined;
     const state = this.state();
     overlay.redraw(
@@ -492,8 +498,6 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     }
     this.armed = itemId;
     audioManager.play('select');
-    // FireRed's own question, as its bag asks it.
-    this.status = `${item.displayName.toUpperCase()}: to which POKÉMON?`;
     this.render([cursorOn ?? `[data-gift="${CSS.escape(itemId)}"]`]);
   }
 
