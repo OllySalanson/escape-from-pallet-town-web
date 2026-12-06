@@ -2355,6 +2355,10 @@ export class BaseScene extends Phaser.Scene {
     const talking = this.dialogBox.visible ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT } : null;
     this.placeSign?.giveWayTo(talking);
     this.hallSign?.giveWayTo(talking);
+    // And so does the quick-phrase list, which goes wide and short to keep off the player.
+    const phrases = this.phrasePicker?.rect ?? null;
+    this.placeSign?.giveWayTo(phrases);
+    this.hallSign?.giveWayTo(phrases);
 
     if (this.leaving || this.resting || this.namePrompt || this.knockScreen || this.favoursScreen || this.arenaPanel) {
       this.closePhrases();
@@ -6098,6 +6102,32 @@ export class BaseScene extends Phaser.Scene {
     this.playerHeadMark.setVisible(!covered && !this.headMarkOnAThought());
   }
 
+  /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
+  private headMarkBounds(): Phaser.Geom.Rectangle {
+    const rects = PLAYER_MARKER_HEAD_LAYERS.flatMap((layer) => layer.rects);
+    const left = Math.min(...rects.map((rect) => rect.x));
+    const top = Math.min(...rects.map((rect) => rect.y));
+    return new Phaser.Geom.Rectangle(
+      this.playerHeadMark.x + left,
+      this.playerHeadMark.y + top,
+      Math.max(...rects.map((rect) => rect.x + rect.width)) - left,
+      Math.max(...rects.map((rect) => rect.y + rect.height)) - top,
+    );
+  }
+
+  /** The player and their head mark where the screen shows them, in game pixels: what the phrase list keeps off. */
+  private playerOnScreen(): { x: number; y: number; width: number; height: number } {
+    const camera = this.cameras.main;
+    const view = camera.worldView;
+    const both = Phaser.Geom.Rectangle.Union(this.player.getBounds(), this.headMarkBounds());
+    return {
+      x: (both.x - view.x) * camera.zoom,
+      y: (both.y - view.y) * camera.zoom,
+      width: both.width * camera.zoom,
+      height: both.height * camera.zoom,
+    };
+  }
+
   /**
    * Whether the head mark would be drawn over somebody's thought bubble: the
    * bubble is what is being said, and the player standing beside it is plain
@@ -6105,16 +6135,7 @@ export class BaseScene extends Phaser.Scene {
    * medicine bag).
    */
   private headMarkOnAThought(): boolean {
-    // A Graphics has no bounds of its own: the chevron's are its painted rectangles.
-    const rects = PLAYER_MARKER_HEAD_LAYERS.flatMap((layer) => layer.rects);
-    const left = Math.min(...rects.map((rect) => rect.x));
-    const top = Math.min(...rects.map((rect) => rect.y));
-    const mark = new Phaser.Geom.Rectangle(
-      this.playerHeadMark.x + left,
-      this.playerHeadMark.y + top,
-      Math.max(...rects.map((rect) => rect.x + rect.width)) - left,
-      Math.max(...rects.map((rect) => rect.y + rect.height)) - top,
-    );
+    const mark = this.headMarkBounds();
     return [...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])].some(
       (thought) =>
         thought.visible &&
@@ -8465,6 +8486,8 @@ export class BaseScene extends Phaser.Scene {
       // stood over the player (the cynic's row 11); the controls bar and the
       // pad still take its letter keys from the hint, kept undrawn.
       PHRASE_LIST_HINT,
+      // The one about to speak stays in sight while choosing what to say.
+      this.playerOnScreen(),
     );
     this.showHint(PHRASE_LIST_HINT, false);
   }
