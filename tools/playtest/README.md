@@ -383,10 +383,12 @@ charged to the raid clock or a bite does not become the fight it promised
 (`docs/screens/fishing/`).
 
 `errands.mjs <url> <dir> [--save=path.json]` plays the base half of an errand
-(`src/game/hub/errands.ts`): a keeper asking as their building is walked into,
-asking only once, Brock taking a crate a raid banked and paying, the crate on
-his bench, Oak asking after a parcel that was lost, and the lab's board naming
-what is in hand. Its seeded save has raided once, because nobody asks a favour
+(`src/game/hub/errands.ts`): Joy thinking of her bag while her mission is in
+hand, with no "!" and nothing asked, Brock taking a crate a raid banked and
+paying as his bench closes, the crate in his room, Oak asking after a parcel
+that was lost, once, and then reminding of the mission open. Every keeper's
+errand is a mission now, given rather than asked; the favours still asked are
+the yard's, and `harbourFavours.mjs` plays those. Its seeded save has raided once, because nobody asks a favour
 of a save that never has (`errandOpen`). `raid.mjs --errands=brocks-crate
 --grab=brocks-crate --save-out=path.json` is the raid half that feeds it
 (`--errands=id,..` writes those errands into the save as asked, so the raid lays
