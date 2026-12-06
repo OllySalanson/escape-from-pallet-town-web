@@ -60,7 +60,7 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     expect(
       touchWording('Drag with two fingers or the middle button, or hold Space and drag, to move the map. A pinch, or Ctrl and the wheel, zooms.'),
     ).toBe('Drag with two fingers to move the map, and pinch to zoom.');
-    expect(touchWording('Paints the ground under the pointer. Drag to paint a stroke. Key: B.')).toBe('Paints the ground under the pointer. Drag to paint a stroke.');
+    expect(touchWording('Paints the ground under the pointer. Drag to paint a stroke. Key: B.')).toBe('Paints the ground under your finger. Drag to paint a stroke.');
     expect(touchWording('Takes back the last change. Ctrl+Z.')).toBe('Takes back the last change.');
     expect(touchWording('Puts the entrance away again. Key: Esc.')).toBe('Puts the entrance away again.');
     expect(touchWording('Draws a tile 8 pixels wide. Ctrl and the mouse wheel zoom about the pointer.')).toBe('Draws a tile 8 pixels wide.');
@@ -260,5 +260,12 @@ describe("THE HARBOUR BOUTIQUE's pager help, on the touch pad (the phone hunt, 6
     const keys = helpLineKeys('Q E shelf');
     expect(touchWording(namingTrayKeys('The shelf before. Q or Page Up does the same.', keys))).toBe('The shelf before. [< SHELF] does the same.');
     expect(touchWording(namingTrayKeys('The next shelf. E or Page Down does the same.', keys))).toBe('The next shelf. [SHELF >] does the same.');
+  });
+});
+
+describe("MAKE A MAP's tools on the touch pad (the phone hunt, 6 Dec 2026)", () => {
+  it('paint and pick up under a finger, which is what a phone has instead of a pointer', () => {
+    expect(touchWording('Paints the ground under the pointer. Drag to paint a stroke.')).toBe('Paints the ground under your finger. Drag to paint a stroke.');
+    expect(touchWording('Takes the ground under the pointer as your brush.')).toBe('Takes the ground under your finger as your brush.');
   });
 });
