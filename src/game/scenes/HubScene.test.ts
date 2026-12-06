@@ -2055,6 +2055,10 @@ describe('Brock', () => {
     expect(ladder).toMatch(/data-outfit="secure-locker-2" aria-disabled="true"/);
     expect(ladder).not.toMatch(/<button[^>]* disabled/);
     expect(ladder).toContain('data-shown-by="secure-locker-2"');
+    // What ENTER on a rung it can pay does, as the player hears it: "you are
+    // asked once more" was the screen talking about itself (the first-missions hunt, 6 Dec 2026).
+    expect(lockerOne).toMatch(/data-help="Build Locker I(, then pick its spot in the yard)?\. Nothing is spent until you say yes\."/);
+    expect(ladder).not.toContain('you are asked');
   });
 
   /**
