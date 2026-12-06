@@ -57,7 +57,7 @@ describe('the card values', () => {
   });
 
   it('draws a row as one control, its arrows dim with only one value', () => {
-    const row = rimChoiceRow({ id: 'sky', label: 'Sky', value: 'Night', choices: 1, help: 'night, by your own clock' });
+    const row = rimChoiceRow({ id: 'sky', label: 'Sky', value: 'Night', choices: 1, help: "It's night by your own clock" });
     expect(row.match(/<button/g)).toHaveLength(1);
     expect(row).toContain('is-fixed');
     expect(row).toContain('data-rim-row="sky"');

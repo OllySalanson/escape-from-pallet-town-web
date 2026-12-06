@@ -43,5 +43,6 @@ export function clockAfterWaiting(clockMs: number, waited: boolean): number {
 
 /** The rim's Sky line for a sky waited for. */
 export function waitedSkyNote(light: WindowLight): string {
-  return `${light === 'night' ? 'night' : 'dusk'}: you wait on the rim for it. It costs ${formatRecoveryClock(WAIT_FOR_DARK_MS)} of the raid clock`;
+  // A sentence, where it opened "night: you wait ..." in lower case (the first-missions hunt, 6 Dec 2026).
+  return `You'll wait on the rim for ${light === 'night' ? 'full dark' : 'dusk'}, which costs ${formatRecoveryClock(WAIT_FOR_DARK_MS)} of the raid clock`;
 }

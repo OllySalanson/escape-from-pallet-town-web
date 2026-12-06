@@ -834,7 +834,7 @@ describe('hub deployment route', () => {
         const { hub, start, rim, wait } = rimAt(12);
         wait('night');
         const html = rim();
-        expect(html).toContain('night: you wait on the rim for it. It costs 1:00 of the raid clock');
+        expect(html).toContain("You'll wait on the rim for full dark, which costs 1:00 of the raid clock.");
         expect(html).toContain('You have 4:00 for this night raid: 5:00, less 1:00 waiting on the rim.');
         // The SKY row says the wait, and the clock under it what it cost.
         expect(rimSays(html, 'sky', 'row')).toContain('SPACE to go now instead.');
@@ -855,9 +855,9 @@ describe('hub deployment route', () => {
       try {
         const { hub, start, rim, wait } = rimAt(12);
         wait('dusk');
-        expect(rim()).toContain('dusk: you wait on the rim for it.');
+        expect(rim()).toContain('wait on the rim for dusk, which costs');
         wait(undefined);
-        expect(rim()).not.toContain('you wait on the rim');
+        expect(rim()).not.toContain("You'll wait on the rim");
 
         wait('dusk');
         deploy(hub, start);
