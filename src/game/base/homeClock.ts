@@ -61,11 +61,11 @@ export function isDawn(now: Date): boolean {
 export function skyNote(now: Date): string {
   switch (windowLight(now)) {
     case 'night':
-      return 'night, by your own clock, until 5 am';
+      return "It's night by your own clock, until 5 am";
     case 'dusk':
-      return isDawn(now) ? 'dawn, by your own clock. Day comes at 7 am' : 'dusk, by your own clock. Full dark comes at 9 pm';
+      return isDawn(now) ? "It's dawn by your own clock. Day comes at 7 am" : "It's dusk by your own clock. Full dark comes at 9 pm";
     default:
-      return 'day, by your own clock. Dusk comes at 6 pm, full dark at 9 pm';
+      return "It's day by your own clock. Dusk comes at 6 pm, full dark at 9 pm";
   }
 }
 

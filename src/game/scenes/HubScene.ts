@@ -2369,7 +2369,7 @@ export class HubScene extends Phaser.Scene {
     }
     const waits = waitableSkies(now);
     return waits.length === 0
-      ? skyNote(now)
+      ? `${skyNote(now)}.`
       : `${skyNote(now)}. SPACE to wait on the rim for ${waits.map((sky) => (sky === 'night' ? 'full dark' : 'dusk')).join(' or ')}: some things in the vale only happen then, and it costs ${formatRecoveryClock(WAIT_FOR_DARK_MS)} of the raid clock.`;
   }
 
