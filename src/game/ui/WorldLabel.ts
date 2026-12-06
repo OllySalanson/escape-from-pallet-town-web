@@ -71,8 +71,16 @@ export interface WorldLabelSpec {
 }
 
 export class WorldLabel {
-  private readonly frame: Phaser.GameObjects.Graphics;
-  private readonly label: Phaser.GameObjects.Text;
+  private readonly scene: Phaser.Scene;
+  private readonly depth: number;
+  /**
+   * The drawn window and its words, made the first time the caption speaks.
+   * A raid map has some 320 captions and the world is built again after every
+   * fight; painting each one's text and uploading it as a texture there was a
+   * fifth of coming back (6 Dec 2026), and most of them say nothing until L.
+   */
+  private made: { readonly frame: Phaser.GameObjects.Graphics; readonly label: Phaser.GameObjects.Text } | null = null;
+  private text: string;
   private readonly subject: Rect;
   private readonly preferred: WorldLabelPlacement;
   private speech: CaptionSpeech;
@@ -86,32 +94,14 @@ export class WorldLabel {
 
   public constructor(scene: Phaser.Scene, spec: WorldLabelSpec) {
     const { subject, text, tone, depth, placement = 'above', speech, grouping = {} } = spec;
+    this.scene = scene;
+    this.depth = depth;
+    this.text = text;
     this.grouping = grouping;
     this.subject = subject;
     this.preferred = placement;
     this.speech = speech;
     this.tone = tone;
-    this.frame = scene.add.graphics().setDepth(depth);
-    // Drawn from the top-left rather than centred: a centred caption whose text
-    // is an odd number of pixels wide lands on a half pixel, and every glyph in
-    // it is then resampled into a grey smear at the screen's whole-number zoom.
-    this.label = scene.add
-      .text(subject.x, subject.y, text, {
-        fontFamily: GAME_FONT,
-        fontSize: CAPTION_FONT_SIZE,
-        color: tone.ink,
-        lineSpacing: 1,
-      })
-      .setOrigin(0, 0)
-      .setDepth(depth + 0.0005);
-    this.draw(
-      Math.round(subject.x + subject.width / 2 - this.windowWidth() / 2),
-      Math.round(
-        placement === 'above'
-          ? subject.y - SUBJECT_GAP - this.windowHeight()
-          : subject.y + subject.height + SUBJECT_GAP,
-      ),
-    );
   }
 
   /**
@@ -126,12 +116,16 @@ export class WorldLabel {
   public setText(text: string, tone: WorldLabelTone): void {
     // Asked every frame of a raid for every exit on the map, and Phaser paints
     // and uploads a text's whole texture on any `setColor`, changed or not.
-    if (text === this.label.text && tone === this.tone) {
+    if (text === this.caption && tone === this.tone) {
       return;
     }
-    this.label.setText(text);
+    this.text = text;
     this.tone = tone;
-    this.label.setColor(tone.ink);
+    if (!this.made) {
+      return;
+    }
+    this.made.label.setText(text);
+    this.made.label.setColor(tone.ink);
     this.draw(this.windowX, this.windowY);
   }
 
@@ -147,10 +141,12 @@ export class WorldLabel {
 
   /** What this caption asks of `placeCaptions`: what it names, its size, and whether it speaks. */
   public request(): CaptionRequest {
+    // A caption that says nothing is never seated, so its size is never asked.
+    const made = this.speaking ? this.make() : null;
     return {
       subject: this.subject,
-      width: this.windowWidth(),
-      height: this.windowHeight(),
+      width: made ? this.windowWidth(made.label) : 0,
+      height: made ? this.windowHeight(made.label) : 0,
       preferred: this.preferred,
       held: this.held,
       warns: this.speech.voice === 'warning',
@@ -167,8 +163,12 @@ export class WorldLabel {
    */
   public seat(placement: CaptionPlacement): void {
     this.held = placement.visible ? placement.candidate : undefined;
-    this.frame.setVisible(placement.visible);
-    this.label.setVisible(placement.visible);
+    if (!placement.visible && !this.made) {
+      return;
+    }
+    const { frame, label } = this.make();
+    frame.setVisible(placement.visible);
+    label.setVisible(placement.visible);
     if (placement.visible && (placement.x !== this.windowX || placement.y !== this.windowY)) {
       this.draw(placement.x, placement.y);
     }
@@ -176,7 +176,7 @@ export class WorldLabel {
 
   /** The caption's words: for test mode's `describe()`. */
   public get caption(): string {
-    return this.label.text;
+    return this.made?.label.text ?? this.text;
   }
 
   /** The tiles the caption is about, as it is judged for speaking. */
@@ -186,8 +186,9 @@ export class WorldLabel {
 
   /** Where it is drawn in the world, while it is on show: what the way mark stands clear of. */
   public shown(): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } | undefined {
-    return this.frame.visible
-      ? { left: this.windowX, top: this.windowY, width: this.windowWidth(), height: this.windowHeight() }
+    const made = this.made;
+    return made?.frame.visible
+      ? { left: this.windowX, top: this.windowY, width: this.windowWidth(made.label), height: this.windowHeight(made.label) }
       : undefined;
   }
 
@@ -197,40 +198,71 @@ export class WorldLabel {
    */
   public hide(): void {
     this.held = undefined;
-    this.frame.setVisible(false);
-    this.label.setVisible(false);
+    this.made?.frame.setVisible(false);
+    this.made?.label.setVisible(false);
   }
 
   public destroy(): void {
-    this.frame.destroy();
-    this.label.destroy();
+    this.made?.frame.destroy();
+    this.made?.label.destroy();
+    this.made = null;
+  }
+
+  /** The window and its words, made now if this is the first time they are wanted. */
+  private make(): { readonly frame: Phaser.GameObjects.Graphics; readonly label: Phaser.GameObjects.Text } {
+    if (this.made) {
+      return this.made;
+    }
+    const { subject } = this;
+    const frame = this.scene.add.graphics().setDepth(this.depth);
+    // Drawn from the top-left rather than centred: a centred caption whose text
+    // is an odd number of pixels wide lands on a half pixel, and every glyph in
+    // it is then resampled into a grey smear at the screen's whole-number zoom.
+    const label = this.scene.add
+      .text(subject.x, subject.y, this.text, {
+        fontFamily: GAME_FONT,
+        fontSize: CAPTION_FONT_SIZE,
+        color: this.tone.ink,
+        lineSpacing: 1,
+      })
+      .setOrigin(0, 0)
+      .setDepth(this.depth + 0.0005);
+    this.made = { frame, label };
+    this.draw(
+      Math.round(subject.x + subject.width / 2 - this.windowWidth(label) / 2),
+      Math.round(
+        this.preferred === 'above'
+          ? subject.y - SUBJECT_GAP - this.windowHeight(label)
+          : subject.y + subject.height + SUBJECT_GAP,
+      ),
+    );
+    return this.made;
   }
 
   private get windowX(): number {
-    return this.label.x - PADDING_X;
+    return (this.made?.label.x ?? this.subject.x) - PADDING_X;
   }
 
   private get windowY(): number {
-    return this.label.y - PADDING_Y;
+    return (this.made?.label.y ?? this.subject.y) - PADDING_Y;
   }
 
-  private windowWidth(): number {
-    return Math.ceil(this.label.width) + PADDING_X * 2;
+  private windowWidth(label: Phaser.GameObjects.Text): number {
+    return Math.ceil(label.width) + PADDING_X * 2;
   }
 
-  private windowHeight(): number {
-    return Math.ceil(this.label.height) + PADDING_Y * 2;
+  private windowHeight(label: Phaser.GameObjects.Text): number {
+    return Math.ceil(label.height) + PADDING_Y * 2;
   }
 
   private draw(x: number, y: number): void {
-    const width = this.windowWidth();
-    const height = this.windowHeight();
-    this.frame.clear();
+    const { frame, label } = this.make();
+    frame.clear();
     drawPixelWindow(
-      this.frame,
-      { x, y, width, height },
+      frame,
+      { x, y, width: this.windowWidth(label), height: this.windowHeight(label) },
       { fill: this.tone.fill, border: this.tone.border },
     );
-    this.label.setPosition(x + PADDING_X, y + PADDING_Y);
+    label.setPosition(x + PADDING_X, y + PADDING_Y);
   }
 }

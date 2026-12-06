@@ -113,9 +113,10 @@ function yardAtTheFence(saying: boolean) {
     canopyInView: () => [],
   });
   (scene.containWorldLabels as () => void).call(scene);
-  const seated = caption as unknown as { windowX: number; windowY: number; label: { visible: boolean } };
+  // Its words are painted the first time it speaks (`WorldLabel.made`).
+  const seated = caption as unknown as { windowX: number; windowY: number; made: { label: { visible: boolean } } | null };
   return {
-    shown: seated.label.visible,
+    shown: seated.made?.label.visible ?? false,
     rect: { x: seated.windowX, y: seated.windowY, ...CAPTION },
     bubble: (partner.bubbleRect as () => Rect | null).call(partner),
   };
