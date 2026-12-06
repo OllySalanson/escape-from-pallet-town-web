@@ -15,7 +15,7 @@ import { isPlaytestRun } from '../dev/playtestMode';
 import { nextStepCard, vaultOf, type NextStepCard } from '../hub/nextStep';
 import { resultMoment, type HaulStow, type ResultMoment } from '../run/resultMoment';
 import { SaveManager } from '../save/SaveManager';
-import { formatElapsedClock } from '../run/raidClock';
+import { formatElapsedClock, formatRaidClock } from '../run/raidClock';
 import {
   buildDefeatSequence,
   createBeatGate,
@@ -694,12 +694,16 @@ export class ExtractionScene extends Phaser.Scene {
     }<span class="px-wrap moment-next-where">${escapeHtml(card.where)}</span></div>`;
   }
 
-  /** What the raid's clock had left as it got out, or what it took on a playtest run. */
+  /**
+   * What the raid's clock had left as it got out, or what it took on a playtest
+   * run. Left is a countdown, read as the raid's own clock reads it: rounded
+   * down, "4:15 left" stood beside "0:44 used of 5:00" on one result screen.
+   */
   private timeLeft(): string {
     if (isPlaytestRun()) {
       return `Took ${formatElapsedClock(this.report.elapsedMs)}`;
     }
-    return `${formatElapsedClock(this.report.durationMs - this.report.elapsedMs)} left`;
+    return `${formatRaidClock(this.report.durationMs - this.report.elapsedMs)} left`;
   }
 
   /** The moment's FULL REPORT button, while the moment is on screen. */
