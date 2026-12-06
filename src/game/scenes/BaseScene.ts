@@ -240,7 +240,6 @@ import {
   ESCORT_STEP_MS,
   JOY_HOME,
   OAK_DESIGN,
-  OAK_GOES_BACK,
   OAK_SENDS_YOU_IN,
   OAK_SHOWS_THE_KEY,
   OAK_TO_THE_DOOR,
@@ -258,7 +257,7 @@ import {
   oakTakesYouOn,
   oakTakesYouToTheCenter,
   oakTourDue,
-  OAK_BACK_TO_HIS_LAB,
+  oakGoodbye,
   OAK_YOUR_OWN_WAY,
   saidBy,
   oakWalksYouToJoysDoor,
@@ -4792,8 +4791,11 @@ export class BaseScene extends Phaser.Scene {
       this.beginHarbourAwake({ from: oak.tile, then: home });
       return;
     }
-    const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
-    this.say([labAwake ? OAK_BACK_TO_HIS_LAB : OAK_GOES_BACK], [oak.tile], home);
+    const goodbye = oakGoodbye(this.savedGame.raidProgress, hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress)));
+    if (goodbye.explainsPosts) {
+      this.hearFirstWords('stakes');
+    }
+    this.say(goodbye.lines, [oak.tile], home);
   }
 
   /**

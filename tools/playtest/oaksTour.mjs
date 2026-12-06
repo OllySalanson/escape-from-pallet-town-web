@@ -128,7 +128,10 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
         /^You handed over OAK'S PARCEL\.$/,
         /^OAK: "Now - BROCK wants a word\. This way!"$/,
         /^BROCK: "My tools are in BROCK'S CRATE/,
-        /^OAK: "I'll be in my lab\. Come and see me!"$/,
+        // The first walk home with his lab awake: his signposts, and where the job is pinned.
+        /^OAK: "Oh, and my SIGNPOSTS are up all over the vale!"$/,
+        /^OAK: "Touch each one, then come home\. That's THREE POSTS!"$/,
+        /^OAK: "That job's on my board in the lab\. Come and see me!"$/,
       ],
   4: [
     /^OAK: "Splendid, BROCK'S CRATE! Come on, this way!"$/,
@@ -210,6 +213,8 @@ try {
     // The missions before this one handed over, and this one's thing home in the vault.
     const ladder = ${JSON.stringify(LADDER)};
     p.cloudEarned = ${mission}; p.cloudLifted = ${mission - 1};
+    // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
+    if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
     ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
     errand(ladder[${mission - 1}], 'started');
     save.stash.items[ladder[${mission - 1}]] = 1;

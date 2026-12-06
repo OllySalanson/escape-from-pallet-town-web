@@ -1,5 +1,6 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import type { Errand } from '../hub/errands';
+import { FIRST_WORDS, hasHeard, namedLines } from '../hub/firstWords';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
@@ -76,6 +77,37 @@ export const OAK_YOUR_OWN_WAY = says('OAK', 'Off you go, then! I know the way.')
 
 /** Oak, as he goes back to his lab from a walk round: it is out of the cloud. */
 export const OAK_BACK_TO_HIS_LAB = says('OAK', "I'll be in my lab. Come and see me!");
+
+/**
+ * What Oak says as he leaves a walk round: back to his lab once it is out of
+ * the cloud, else up to the rail. The first time he goes back to his lab with
+ * his signposts never explained, he explains them on the spot and says where
+ * the job is pinned, and the save hears it (`explainsPosts`): a player who
+ * never walked up to his cork board was never dealt THREE POSTS at all, the
+ * board holding surveys back until he has said what one is (the later-missions
+ * hunt, 6 Dec 2026; `objectives/standingBoard.ts`, `surveyStakesExplained`).
+ */
+export function oakGoodbye(
+  progress: Pick<RaidProgress, 'firstWordsHeard'>,
+  labAwake: boolean,
+): { readonly lines: readonly string[]; readonly explainsPosts: boolean } {
+  if (!labAwake) {
+    return { lines: [OAK_GOES_BACK], explainsPosts: false };
+  }
+  if (hasHeard(progress.firstWordsHeard, 'stakes')) {
+    return { lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false };
+  }
+  return {
+    // His board's own words, turned for a goodbye: "My SIGNPOSTS!" is said
+    // looking at them, and here it followed a keeper's favour out of nowhere.
+    lines: [
+      says('OAK', 'Oh, and my SIGNPOSTS are up all over the vale!'),
+      ...namedLines(FIRST_WORDS.stakes, FIRST_WORDS.stakes.lines.slice(1)),
+      says('OAK', "That job's on my board in the lab. Come and see me!"),
+    ],
+    explainsPosts: true,
+  };
+}
 
 /** Oak at the rail, as the tour sets off: to Joy the first time, to the key's owner the second. */
 export function oakAtTheRail(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>, hurt: string | undefined): string {
