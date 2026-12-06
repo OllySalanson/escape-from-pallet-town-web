@@ -209,11 +209,21 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     areas: [{ x: 65, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
   },
   {
-    // The Game Corner and its prize window, and the promenade in front of them.
+    // The Game Corner and its prize window, and the promenade in front of
+    // them down to the rail round the pier square's foot - the row the square
+    // juts out over the sand, with the pier's arch, its sign and the
+    // ice-cream cart - and the sand under the rail, so the cloud lies on the
+    // beach and laps up to the rail's foot. Stopped a row short, it cut the
+    // square through the middle and lapped up over the cart to its parasol
+    // (the later-missions hunt, 6 Dec 2026). Not THE PLEASURE PIER's first
+    // plank under the arch: the gate opens onto the cloud, its place's.
     id: 'game-corner',
     name: 'THE GAME CORNER',
     look: { x: 87, y: 32 },
-    areas: [{ x: 80, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
+    areas: [
+      { x: 80, y: CLOUD_TOP_ROW, width: 15, height: 14 },
+      { x: 81, y: 40, width: 14, height: 1 },
+    ],
   },
   {
     // The rest of the bay: the gardens, THE POINT and the course, the beach,
@@ -223,7 +233,10 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     look: { x: 106, y: 38 },
     areas: [
       { x: 95, y: CLOUD_TOP_ROW, width: 35, height: 14 },
-      { x: 61, y: 40, width: 69, height: 18 },
+      // The sand and the sea, round THE GAME CORNER's foot under its rail.
+      { x: 61, y: 40, width: 20, height: 18 },
+      { x: 81, y: 41, width: 14, height: 17 },
+      { x: 95, y: 40, width: 35, height: 18 },
     ],
   },
 ];
