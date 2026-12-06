@@ -114,13 +114,20 @@ export function typeWords(species: PokemonBase): string {
   return species.secondaryType ? `${species.primaryType} · ${species.secondaryType}` : species.primaryType;
 }
 
-/** What the preview says of a ball, under its picture: the three lines the card used to. */
-export function ballPreviewLines(species: PokemonBase): readonly string[] {
+/**
+ * What the preview says of a ball, under its picture: the three lines the card
+ * used to. The moves are one line where `fits` says it fits the card, and
+ * otherwise go under "Lv 5:" whole: wrapped where it ran out, SQUIRTLE's card
+ * broke TAIL WHIP in two, "Tail" ending one line and "Whip" alone on the next
+ * (missions first-hour playtest, 6 Dec 2026, a keen gamer at 1280x720).
+ */
+export function ballPreviewLines(species: PokemonBase, fits: (line: string) => boolean = () => true): readonly string[] {
   const moves = species.learnset
     .filter(({ level }) => level <= 5)
     .map(({ move }) => move.name)
     .join(', ');
-  return [typeWords(species), STARTER_NOTES[species.id], `Lv 5: ${moves}`];
+  const together = `Lv 5: ${moves}`;
+  return [typeWords(species), STARTER_NOTES[species.id], ...(fits(together) ? [together] : ['Lv 5:', moves])];
 }
 
 /**
