@@ -5,6 +5,7 @@ import {
   advanceCourse,
   COURSES,
   courseMovesOf,
+  courseStatusLine,
   facedObstacle,
   fastestRun,
   FIELD_MOVE_BEAT_MS,
@@ -133,5 +134,20 @@ describe('a run round the course', () => {
     expect(quick.at).toEqual(smooth.at);
     expect(quick.step?.progress).toBeCloseTo(smooth.step?.progress ?? 0, 5);
     expect(quick.elapsedMs).toBe(smooth.elapsedMs);
+  });
+});
+
+/** Newcomer bug hunt, 6 Dec 2026: the stopwatch read `SPACE: CUT` and `FINISH: E`. */
+describe("the stopwatch's second line", () => {
+  it('names the key for the thing faced as a keycap, and what is needed without it', () => {
+    const toTree = walk(startCourse(PROMENADE_COURSE, ['cut']), ['right', 'right', 'right'], 16);
+    expect(courseStatusLine(toTree)).toBe('[SPACE] CUT');
+    const without = walk(startCourse(PROMENADE_COURSE, []), ['right', 'right', 'right'], 16);
+    expect(courseStatusLine(without)).toBe('NEEDS CUT');
+  });
+
+  it('says which way the finish is in a word, never a compass letter', () => {
+    const line = courseStatusLine(startCourse(PROMENADE_COURSE, []));
+    expect(line).toMatch(/^FINISH: (NORTH|SOUTH|EAST|WEST|NORTH-EAST|NORTH-WEST|SOUTH-EAST|SOUTH-WEST)$/);
   });
 });

@@ -4,7 +4,7 @@ import type { MenuDrag } from '../ui/menuDrag';
 import { pickerDrag } from '../ui/pickerDrag';
 import { audioManager } from '../audio/AudioManager';
 import { recordAction } from '../feedback/actionLog';
-import { compassBearing } from '../world/bearing';
+import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import { CHARACTER_FEET_PIXEL_Y, getIdleFrame } from '../playerFrames';
 import { lookTexture, lookWalkKey } from '../look/lookTexture';
@@ -17,6 +17,7 @@ import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { RELEASE_ARMING_MS, RESULT_HOLD_MS } from '../ui/spatialFocus';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow, WINDOW_PAPER, WINDOW_INK } from '../ui/pixelWindow';
+import { UI } from '../ui/uiPalette';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import type { MapLayers, TileLayer } from '../world/tiles';
 import { TOWN_PIECES } from '../world/generated/townPieces';
@@ -29,8 +30,9 @@ import {
   advanceCourse,
   COURSE_TEAM_SIZE,
   courseMovesOf,
+  courseStatusLine,
+  COURSE_MOVE_WORDS,
   doerOf,
-  facedObstacle,
   fastestRun,
   PROMENADE_COURSE,
   runnerAt,
@@ -69,7 +71,7 @@ const COURSE_INTRO_MS = 2000;
 const BOULDER_FRAME = 'strength-boulder';
 
 /** A field move as the keeper says it, in the order the course meets them. */
-const MOVE_WORDS: Readonly<Record<FieldMoveId, string>> = { cut: 'CUT', 'rock-smash': 'ROCK SMASH', strength: 'STRENGTH', surf: 'SURF' };
+const MOVE_WORDS = COURSE_MOVE_WORDS;
 const MOVE_ORDER: readonly FieldMoveId[] = ['cut', 'rock-smash', 'strength', 'surf'];
 
 type Phase =
@@ -160,6 +162,10 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
   private ghost: { sprite: Phaser.GameObjects.Sprite; ring: Phaser.GameObjects.Graphics; path: GhostStep[] } | undefined;
   private boulders: Phaser.GameObjects.Image[] = [];
   private clock: Phaser.GameObjects.Text | undefined;
+  /** The stopwatch's window, sized to its two lines, and its second line with its key as a keycap. */
+  private clockPanel: Phaser.GameObjects.Graphics | undefined;
+  private clockLine: KeyedLine | undefined;
+  private clockLineText = '';
   private saying: { text: Phaser.GameObjects.Text; panel: Phaser.GameObjects.Graphics; until: number } | undefined;
   private lastBump: { key: string; at: number } | undefined;
   /** The opening look along the course, finish to runner, in ms of the scene's own frames; undefined once over. */
@@ -669,16 +675,25 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
     }
   }
 
-  /**
-   * Which way the finish is, from where the runner stands: the course is wider
-   * than the screen, so at the start the chequered line is out of sight (wave
-   * 1's playtest read 'TO THE FLAG' with the only flag in view the start's).
-   */
-  private toTheFinish(run: CourseRun): string {
-    const line = run.course.finish;
-    const middle = line[Math.floor(line.length / 2)];
-    const bearing = compassBearing(run.at, middle);
-    return bearing ? `FINISH: ${bearing}` : 'FINISH';
+  /** The stopwatch's second line, drawn again only when it changes, and the window round both lines. */
+  private drawClockLine(text: string): void {
+    if (!this.clock || !this.clockPanel || text === this.clockLineText) {
+      return;
+    }
+    this.clockLineText = text;
+    this.clockLine?.container.destroy();
+    this.clockLine = addKeyedLine(this, 9, 6 + Math.ceil(this.clock.height), text, {
+      fontFamily: GAME_FONT,
+      fontSize: CHIP_FONT_SIZE,
+      color: WINDOW_INK,
+      capFill: UI.ink.value,
+      capInk: '#ffffff',
+    });
+    this.clockLine.container.setScrollFactor(0, 0, true).setDepth(31);
+    // Wide enough for the longer of its lines: FINISH: NORTH-EAST is wider than the 92 it was.
+    const width = Math.max(92, Math.ceil(Math.max(this.clock.width, this.clockLine.width)) + 10);
+    this.clockPanel.clear();
+    drawPixelWindow(this.clockPanel, { x: 4, y: 4, width, height: 32 }, { fill: WINDOW_PAPER });
   }
 
   private say(words: string, ms = SAY_MS): void {
@@ -760,7 +775,8 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
     this.lookAlongTheCourse();
     // The stopwatch and what the team can do, pinned to the screen.
     const panel = this.add.graphics().setScrollFactor(0).setDepth(30);
-    drawPixelWindow(panel, { x: 4, y: 4, width: 92, height: 32 }, { fill: WINDOW_PAPER });
+    this.clockPanel = panel;
+    this.clockLineText = '';
     this.clock = this.add
       .text(9, 6, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, lineSpacing: 0 })
       .setScrollFactor(0)
@@ -830,6 +846,9 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
     this.runner = undefined;
     this.clock?.destroy();
     this.clock = undefined;
+    this.clockLine?.container.destroy();
+    this.clockLine = undefined;
+    this.clockPanel = undefined;
     this.saying?.text.destroy();
     this.saying?.panel.destroy();
     this.saying = undefined;
@@ -852,9 +871,9 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
     run.boulders.forEach((boulder: GridPosition, index) => {
       this.boulders[index]?.setPosition(boulder.x * TILE + TILE / 2, boulder.y * TILE + TILE / 2);
     });
-    const faced = facedObstacle(run);
     const time = run.elapsedMs === null ? 'READY' : courseTime(run.elapsedMs);
-    this.clock?.setText([`TIME ${time}`, faced ? (faced.can ? `SPACE: ${MOVE_WORDS[faced.move]}` : `NEEDS ${MOVE_WORDS[faced.move]}`) : run.finished ? 'FINISHED' : this.toTheFinish(run)]);
+    this.clock?.setText(`TIME ${time}`);
+    this.drawClockLine(courseStatusLine(run));
     if (this.saying && this.time.now > this.saying.until) {
       this.saying.text.destroy();
       this.saying.panel.destroy();
