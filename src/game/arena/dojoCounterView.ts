@@ -102,6 +102,15 @@ export function memberHelp(entry: PickerEntry, inTeam: boolean, refusal: string 
 }
 
 /**
+ * The keys line while a side is picked, for a bout or a cup. It names keys
+ * only, as every harbour game's who-plays list does: the find box at the
+ * list's head says "Find: a name" itself. A bare FIND between two keycaps read
+ * as a key with its cap missing, and "FIND a name" ran the line out of the
+ * panel at 1280x720, to "ESC b..." (the newcomer bug hunt, 6 Dec 2026).
+ */
+export const PICKING_HINTS = 'ARROWS move · ENTER bring · ESC back';
+
+/**
  * The two parts of a team list, each a place a mouse lets a row go (`ui/menuDrag.ts`):
  * dragged into YOUR SIDE a Pokémon is brought, back into IN THE CHEST it is left out.
  */

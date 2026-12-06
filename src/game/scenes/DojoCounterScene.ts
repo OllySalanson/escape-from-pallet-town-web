@@ -4,7 +4,7 @@ import { DOJO_TEAM_SIZE, dojoRefusal } from '../arena/boutRules';
 import { dojoRegularsToday } from '../arena/dojoCounter';
 import { beltFoe, dojoClass, dojoFoe, headRefusal, regularFoe, type DojoFoe } from '../arena/classes';
 import { classOf } from '../arena/dojoRecord';
-import { openingTeam, opponentsBody, teamBody } from '../arena/dojoCounterView';
+import { openingTeam, opponentsBody, PICKING_HINTS, teamBody } from '../arena/dojoCounterView';
 import { runPeriod, type DojoRun, type DojoRunMode } from '../arena/arenaRuns';
 import { CUP_RUN_BOUTS, cupFoe, cupOfTheWeek, cupRefusal, cupSideProblem, cupWeek } from '../arena/cups';
 import { liveRentalRun, nextRunScored, pairToday, rentalFoe, rentalsToday, rentalTeamProblem, startsNewRun } from '../arena/rentals';
@@ -310,7 +310,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
         aside: picking ? pixelTag(`${this.team.length} of 3`, this.team.length > 0 ? 'good' : 'risk') : undefined,
         body,
         hints: picking
-          ? 'ARROWS move · ENTER bring · FIND · ESC back'
+          ? PICKING_HINTS
           : this.mode === 'rental'
             ? 'ARROWS move · ENTER take or swap · SPACE fight · Q E ways to fight · ESC back'
             : this.mode === 'cup'
