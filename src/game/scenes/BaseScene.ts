@@ -7360,7 +7360,11 @@ export class BaseScene extends Phaser.Scene {
     const line = addKeyedLine(this, 0, 0, text, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, capFill: UI.ink.value, capInk: '#ffffff' });
     line.container.setScrollFactor(0, 0, true).setDepth(CANOPY_BAND + 0.21);
     this.hintLine = line;
-    const width = Math.max(Math.ceil(this.hintText.width), line.width) + HINT_PADDING_X * 2;
+    // As wide as the line drawn, keycaps and all. Sized by the read text too,
+    // whose keys are typed out in brackets, the plate ran half as far again
+    // past SPACE's cap as it stood before the words, on the first screen a new
+    // game shows (missions first-hour playtest, 6 Dec 2026).
+    const width = line.width + HINT_PADDING_X * 2;
     const height = Math.ceil(this.hintText.height) + HINT_PADDING_Y * 2;
     const { x, y } = this.hintPlace(width, height);
     drawPixelWindow(this.hintFrame, { x, y, width, height }, { fill: WINDOW_PAPER });
