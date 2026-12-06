@@ -3,7 +3,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { HARBOUR_CLOUD_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH, HARBOUR_FREEZE_DEPTH } from '../world/depths';
 import { scatter } from './arenaHall';
 import { CLOUD_BANKS, teasesShowing, type CloudTease } from './harbourCloud';
-import { cloudGrid, cloudShape, paintCloudBank, SEA_CLOUD_INKS, splitCloud, type CloudPicture } from './harbourCloudPaint';
+import { cloudGrid, cloudShape, paintCloudBank, SEA_CLOUD_INKS, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
 
 /**
  * THE HARBOUR's cloud on the screen (`harbourCloud.ts`, painted by
@@ -35,12 +35,18 @@ const FLASH_SPEED = 0.26;
 
 /** The textures painted for one count of banks lifted, kept across visits to the yard. */
 const ORIGINS = new Map<string, { readonly x: number; readonly y: number }>();
-/** The two layers of a bank's cloud: on its own tiles, and spilt out over open ground. */
-const LAYERS = [
-  { suffix: '', depth: HARBOUR_CLOUD_DEPTH },
-  { suffix: '-spill', depth: HARBOUR_CLOUD_SPILL_DEPTH },
-] as const;
 const textureKey = (bank: number, lifted: number, suffix: string): string => `harbour-cloud-${bank}-of-${lifted}${suffix}`;
+const TEXTURE_KEY = /^harbour-cloud-(\d+)-of-(\d+)(-spill(?:-(\w+))?)?$/;
+
+/**
+ * What stands up out of the cloud's spill on open ground (`standingArt`), and
+ * a word for that town as it is built, so a spill cut round one town is never
+ * shown over another.
+ */
+export interface StandingInTheSpill {
+  readonly key: string;
+  readonly at: (x: number, y: number) => boolean;
+}
 
 function putPicture(scene: Phaser.Scene, key: string, picture: CloudPicture): void {
   const texture = scene.textures.createCanvas(key, picture.width, picture.height);
@@ -185,16 +191,22 @@ export class HarbourCloudView {
   private wobbleMs = 0;
   private sparkle: { graphics: Phaser.GameObjects.Graphics; points: { x: number; y: number; at: number }[]; ageMs: number } | null = null;
   private callbacks: HarbourCloudCallbacks | null = null;
+  private readonly standing: StandingInTheSpill | null;
 
   public constructor(
     scene: Phaser.Scene,
     lifted: number,
-    options: { readonly wash: { readonly colour: number; readonly alpha: number } | null; readonly still: boolean },
+    options: {
+      readonly wash: { readonly colour: number; readonly alpha: number } | null;
+      readonly still: boolean;
+      readonly standing?: StandingInTheSpill | null;
+    },
   ) {
     this.scene = scene;
     this.lifted = lifted;
     this.wash = options.wash;
     this.still = options.still;
+    this.standing = options.standing ?? null;
     this.forgetOtherCounts(lifted);
     this.draw(lifted);
   }
@@ -209,11 +221,19 @@ export class HarbourCloudView {
     return this.breath !== null || this.freeze !== null;
   }
 
-  /** Textures painted for another count of banks are of a town that is gone: let them go. */
+  /** The two layers of a bank's cloud: on its own tiles, and spilt out over open ground round whatever stands in it. */
+  private layers(bank: number, lifted: number): readonly { readonly key: string; readonly depth: number }[] {
+    return [
+      { key: textureKey(bank, lifted, ''), depth: HARBOUR_CLOUD_DEPTH },
+      { key: textureKey(bank, lifted, this.standing ? `-spill-${this.standing.key}` : '-spill'), depth: HARBOUR_CLOUD_SPILL_DEPTH },
+    ];
+  }
+
+  /** Textures painted for another count of banks, or round another town's things, are of a town that is gone: let them go. */
   private forgetOtherCounts(lifted: number): void {
     for (const key of this.scene.textures.getTextureKeys()) {
-      const match = /^harbour-cloud-(\d+)-of-(\d+)(-spill)?$/.exec(key);
-      if (match && Number(match[2]) !== lifted) {
+      const match = TEXTURE_KEY.exec(key);
+      if (match && (Number(match[2]) !== lifted || (match[3] !== undefined && (match[4] ?? null) !== (this.standing?.key ?? null)))) {
         this.scene.textures.remove(key);
         ORIGINS.delete(key);
       }
@@ -223,16 +243,19 @@ export class HarbourCloudView {
   private draw(lifted: number): void {
     let grid: Int8Array | null = null;
     for (let bank = lifted; bank < CLOUD_BANKS.length; bank += 1) {
-      if (!this.scene.textures.exists(textureKey(bank, lifted, ''))) {
+      const [onItsTiles, spilt] = this.layers(bank, lifted);
+      if (!this.scene.textures.exists(onItsTiles.key) || !this.scene.textures.exists(spilt.key)) {
         grid ??= cloudGrid(lifted);
         const picture = paintCloudBank(bank, lifted, grid);
         if (!picture) continue;
         const { body, spill } = splitCloud(picture, bank);
-        putPicture(this.scene, textureKey(bank, lifted, ''), body);
-        putPicture(this.scene, textureKey(bank, lifted, '-spill'), spill);
+        for (const key of [onItsTiles.key, spilt.key]) {
+          if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+        }
+        putPicture(this.scene, onItsTiles.key, body);
+        putPicture(this.scene, spilt.key, this.standing ? spillRoundStanding(spill, this.standing.at) : spill);
       }
-      const layers = LAYERS.flatMap(({ suffix, depth }): BankLayer[] => {
-        const key = textureKey(bank, lifted, suffix);
+      const layers = [onItsTiles, spilt].flatMap(({ key, depth }): BankLayer[] => {
         const origin = ORIGINS.get(key);
         if (!origin || !this.scene.textures.exists(key)) return [];
         const image = this.scene.add.image(origin.x, origin.y, key).setOrigin(0, 0).setDepth(depth);
@@ -583,7 +606,7 @@ export class HarbourCloudView {
   private spillOverTheGrey(freeze: Freeze): void {
     for (const picture of this.pictures) {
       for (const layer of picture.layers) {
-        if (!layer.key.endsWith('-spill')) continue;
+        if (!layer.key.includes('-spill')) continue;
         const origin = ORIGINS.get(layer.key);
         if (!origin) continue;
         freeze.over.push(this.scene.add.image(origin.x, origin.y, layer.key).setOrigin(0, 0).setDepth(HARBOUR_FREEZE_DEPTH + 0.005));

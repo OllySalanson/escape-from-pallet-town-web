@@ -1,4 +1,5 @@
 import type { PaintedPicture } from '../world/minimap';
+import type { TileLayer } from '../world/tiles';
 import { dithered, scatter } from './arenaHall';
 import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, getBaseMap } from './baseMap';
 import { cloudEdgeAway, cloudEdgeField, type CloudEdgeField } from './cloudEdge';
@@ -505,6 +506,94 @@ export function splitCloudBy(
     }
   }
   return { body: { ...picture, data: body }, spill: { ...picture, data: spill } };
+}
+
+/** Where a planted thing stands, in tiles: its whole footprint. */
+export interface ThingInTown {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Whether a pixel of the town is a thing standing up on its tile: the art of a
+ * planted landmark (`MapLayers.detail`) on a tile nobody can walk onto, of a
+ * thing whose art has an outline - somewhere in its footprint the ground shows
+ * round it. A floor - a jetty, a start line, a runner - is walked on, so the
+ * cloud lies over it; and a FireRed tree's block is drawn edge to edge, its own
+ * grass and shadow and all, so cut out of the cloud it was a square of grass
+ * with ruled sides (its crown stands above the cloud's spill anyway). A bench,
+ * a barrel, a cart or a warehouse stands up out of it. `opaque` reads the
+ * sheet's own pixels: whether the art of tile `index` is drawn at `x`, `y`
+ * within it, as the sheet has it, before any flip.
+ */
+export function standingArt(
+  detail: TileLayer,
+  collision: readonly (readonly boolean[])[],
+  opaque: (index: number, x: number, y: number) => boolean,
+  things: readonly ThingInTown[],
+): (x: number, y: number) => boolean {
+  const owner = new Map<string, number>();
+  things.forEach((thing, index) => {
+    for (let ty = thing.y; ty < thing.y + thing.height; ty += 1) {
+      for (let tx = thing.x; tx < thing.x + thing.width; tx += 1) {
+        if (!owner.has(`${tx},${ty}`)) owner.set(`${tx},${ty}`, index);
+      }
+    }
+  });
+  const outlined = new Map<number, boolean>();
+  const hasOutline = (index: number): boolean => {
+    const known = outlined.get(index);
+    if (known !== undefined) return known;
+    const thing = things[index];
+    let found = false;
+    for (let ty = thing.y; ty < thing.y + thing.height && !found; ty += 1) {
+      for (let tx = thing.x; tx < thing.x + thing.width && !found; tx += 1) {
+        const art = detail.tiles[ty]?.[tx] ?? -1;
+        for (let at = 0; art >= 0 && at < TILE * TILE && !found; at += 1) {
+          found = !opaque(art, at % TILE, Math.floor(at / TILE));
+        }
+      }
+    }
+    outlined.set(index, found);
+    return found;
+  };
+  return (x, y) => {
+    const tx = Math.floor(x / TILE);
+    const ty = Math.floor(y / TILE);
+    const index = detail.tiles[ty]?.[tx] ?? -1;
+    if (index < 0 || collision[ty]?.[tx] !== true) return false;
+    const thing = owner.get(`${tx},${ty}`);
+    if (thing === undefined || !hasOutline(thing)) return false;
+    const within = x - tx * TILE;
+    return opaque(index, detail.flips[ty]?.[tx] ? TILE - 1 - within : within, y - ty * TILE);
+  };
+}
+
+/**
+ * A spill with whatever stands in it cut out of it, so a thing standing on
+ * open ground at the cloud's edge is whole, the cloud lapping round it - as a
+ * figure is ("a figure is whole or not there": `cutByCloud`). Under the
+ * spill the town is the night's and its windows are lit, so what is cut out
+ * shows as it always does. Laid over the furniture of THE GAME CORNER's own
+ * square, the spill's edge took the ends off two benches and a planter (the
+ * later-missions hunt, 6 Dec 2026).
+ */
+export function spillRoundStanding(spill: CloudPicture, standing: (x: number, y: number) => boolean): CloudPicture {
+  const data = new Uint8ClampedArray(spill.data);
+  for (let y = 0; y < spill.height; y += 1) {
+    for (let x = 0; x < spill.width; x += 1) {
+      const at = (y * spill.width + x) * 4;
+      if (data[at + 3] > 0 && standing(spill.x + x, spill.y + y)) {
+        data[at] = 0;
+        data[at + 1] = 0;
+        data[at + 2] = 0;
+        data[at + 3] = 0;
+      }
+    }
+  }
+  return { ...spill, data };
 }
 
 /**

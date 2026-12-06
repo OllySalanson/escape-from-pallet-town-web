@@ -8,7 +8,9 @@ import {
   cloudShape,
   paintCloudBank,
   railingTiles,
+  spillRoundStanding,
   splitCloud,
+  standingArt,
   type CloudPicture,
 } from './harbourCloudPaint';
 
@@ -156,6 +158,53 @@ describe('THE HARBOUR’s cloud, painted', () => {
       }
     }
     expect(covered.slice(0, 5)).toEqual([]);
+  });
+
+  // The later-missions hunt, 6 Dec 2026: the spill's edge took the ends off
+  // the benches and the planter on THE GAME CORNER's own square, and the end
+  // off a warehouse on THE COVE's quay. A figure is whole or not there; so is
+  // a thing standing at the cloud's edge.
+  it('laps round what stands in its spill, and lies over a floor', () => {
+    // Two tiles of open ground: a bench on the solid one, a floor on the other,
+    // each drawn in the tile's left half only - the bench's floor tile flipped.
+    const detail = { tiles: [[7, 9]], tints: [[-1, -1]], flips: [[false, true]] };
+    const collision = [[true, false]];
+    const things = [{ x: 0, y: 0, width: 1, height: 1 }, { x: 1, y: 0, width: 1, height: 1 }];
+    const standing = standingArt(detail, collision, (_index, x) => x < 8, things);
+    const spill: CloudPicture = { x: 0, y: 0, width: 2 * TILE, height: TILE, data: new Uint8ClampedArray(2 * TILE * TILE * 4).fill(200) };
+    const cut = spillRoundStanding(spill, standing);
+    // The bench's drawn half is cut out of the cloud, its empty half and the floor are not.
+    expect(alphaAt(cut, 3, 5)).toBe(0);
+    expect(alphaAt(cut, 12, 5)).toBe(200);
+    expect(alphaAt(cut, TILE + 3, 5)).toBe(200);
+    expect(alphaAt(cut, TILE + 12, 5)).toBe(200);
+    // And the spill it was cut from is untouched, for the next town to cut.
+    expect(alphaAt(spill, 3, 5)).toBe(200);
+  });
+
+  it('reads a flipped thing standing in it from the far side of its art', () => {
+    const detail = { tiles: [[7]], tints: [[-1]], flips: [[true]] };
+    const thing = [{ x: 0, y: 0, width: 1, height: 1 }];
+    const standing = standingArt(detail, [[true]], (_index, x) => x < 8, thing);
+    expect(standing(3, 5)).toBe(false);
+    expect(standing(12, 5)).toBe(true);
+    // Nothing planted, nothing standing.
+    expect(standingArt({ tiles: [[-1]], tints: [[-1]], flips: [[false]] }, [[true]], () => true, thing)(3, 5)).toBe(false);
+  });
+
+  // The same hunt: cut out of the cloud, a FireRed tree's block - drawn edge to
+  // edge with its own grass - was a square of grass with ruled sides.
+  it('lies over a thing drawn edge to edge with its own ground, as a tree is, and stands out one with an outline', () => {
+    const detail = { tiles: [[1, 2, 3]], tints: [[-1, -1, -1]], flips: [[false, false, false]] };
+    // A tree two tiles wide, its art filling both; a bench in the third, its top rows undrawn.
+    const things = [{ x: 0, y: 0, width: 2, height: 1 }, { x: 2, y: 0, width: 1, height: 1 }];
+    const standing = standingArt(detail, [[true, true, true]], (index, _x, y) => index !== 3 || y >= 4, things);
+    expect(standing(3, 8)).toBe(false);
+    expect(standing(TILE + 3, 8)).toBe(false);
+    expect(standing(2 * TILE + 3, 8)).toBe(true);
+    expect(standing(2 * TILE + 3, 2)).toBe(false);
+    // Art in no planted thing's footprint stands for nothing.
+    expect(standingArt(detail, [[true, true, true]], () => true, [])(3, 8)).toBe(false);
   });
 
   // The later-missions hunt, 6 Dec 2026: the edge's drift moves slowly, and
