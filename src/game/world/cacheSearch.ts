@@ -284,6 +284,11 @@ export const SEARCH_TAP_WORDS = 'TAP ONE TO TAKE';
  * row, `takeableRows`) - or, played by touch, a tap on them - then SPACE for
  * all of it. Shared by a
  * cache's search and a pile on the ground (`groundPile.ts`).
+ *
+ * Played by touch the two are parted by a dot. A keyboard's line has a keycap
+ * at the head of each to part them, but a phone draws the line as one text
+ * (`ui/keyedLine.ts`), and MEOWTH'S HOARD read "TAP ONE TO TAKE [OK] ALL" as
+ * one sentence (missions first-hour playtest on a phone, 6 Dec 2026).
  */
 export function searchTakeKeys(takeable: readonly number[], touch: boolean): string {
   const numbers = takeable.filter((index) => index < SEARCH_ROWS).map((index) => index + 1);
@@ -291,7 +296,7 @@ export function searchTakeKeys(takeable: readonly number[], touch: boolean): str
     numbers.length === 0
       ? []
       : [touch ? SEARCH_TAP_WORDS : keyHint(numbers.length === 1 ? `${numbers[0]}` : `${numbers[0]}-${numbers[numbers.length - 1]}`, 'TAKE')];
-  return [...take, keyHint('SPACE', 'ALL')].join(' ');
+  return [...take, keyHint('SPACE', 'ALL')].join(touch ? ' · ' : ' ');
 }
 
 /** How a search is left, which is walking away, so nobody has to learn a key to stop searching. */
