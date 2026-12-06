@@ -12,3 +12,14 @@ Six traps, six HELD. The rows are in `traps.md` beside the skill.
 6. **The pack's line-up after each wipe** agreed with the save each time (`raidLog`: what went, what came home, what was lost).
 
 One thing seen on the way, not a trap: after trap 4's reload, the avenue shows no chevron. Before the hall the player has no sign that Joy is the way, and the rim is the first thing that says so. It costs one wasted walk.
+
+## Later the same night
+
+Six more traps, on a fresh save each time a new one needed it, and two of them did not hold. Both were fixed the same night.
+
+- **TOLL, by accident: the chevron pointed at a rim that refuses.** A save that won mission 1 first try has begun only two raids, so the yard's gold chevron still shows. Mission 2 lost with everybody fainted, and a reload during Oak's walk to Joy, left it over THE RAID ARENA's door. Now it stands over Joy's door while she is the only way on (`docs/screens/way-to-joy/`).
+- **TOLL, by accident: the lost bag beside MEOWTH'S HOARD never opened.** The bag lies where the player fell, beside the guard, so walking back onto it starts the guard's fight on the step that would have opened it. After the fight the compass said BOLTHOLE KEY: HERE and SPACE answered nothing. Now a never-opened bag underfoot opens on standing still (`docs/screens/bag-underfoot/`).
+- HELD: giving the raid up with FLEE: RAID LOST at the last stand, the key in the pack. The key waits, and the team comes home standing.
+- HELD: a search left open until 0:00. BLUE's line puts it away and holds the raid.
+- HELD: reload as Oak sets off with the key. FAVOURS names the Policeman and where he is.
+- HELD: reload as the cloud lifts off THE BOLTHOLE. The house opens and mission 3 is in hand, but Oak's scene at the door is skipped.
