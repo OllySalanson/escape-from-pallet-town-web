@@ -67,7 +67,6 @@ import {
   declineErrand,
   errandLines,
   errandRecord,
-  errandThingSaid,
   errandToSay,
   harbourGiver,
   oakRemindsOf,
@@ -252,7 +251,6 @@ import {
   oakAtJoysDoor,
   oakAtTheRail,
   oakComeAndSee,
-  thingOakHails,
   oakSendsYouToJoy,
   oakShortTourDue,
   oakTakesYouOn,
@@ -3997,7 +3995,7 @@ export class BaseScene extends Phaser.Scene {
       to === 'center'
         ? oakTakesYouToTheCenter(partner)
         : to === 'tour' && home
-          ? oakComeAndSee(thingOakHails(errandThingSaid(home.errand)))
+          ? oakComeAndSee(home.errand)
           : oakAtTheRail(this.savedGame.raidProgress, this.hurtAtBase());
     this.say([line], [OAK_AT_THE_RAIL], () => {
       hallDoorsOpen = false;

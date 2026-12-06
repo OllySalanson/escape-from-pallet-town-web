@@ -77,7 +77,7 @@ const strip = [];
 
 /** What each tour says, in order: every one of these must be heard, in this order. */
 const OWN_WAY_ENDING = [
-  /^OAK: "Splendid, BRAM'S SUN HAT! Come on, this way!"$/,
+  /^OAK: "You've got the GIRL'S SUN HAT! Come on, this way!"$/,
   /^OAK: "Off you go, then! I know the way\."$/,
   /^You handed over the SUN HAT\.$/,
   /^Oak on the radio: that was the last of the cloud!/,
@@ -107,9 +107,9 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "In you go - it's yours!"$/,
   ],
   3: ownWay
-    ? [/^OAK: "Splendid, OAK'S PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
+    ? [/^OAK: "You've got my PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
     : [
-        /^OAK: "Splendid, OAK'S PARCEL! Come on, this way!"$/,
+        /^OAK: "You've got my PARCEL! Come on, this way!"$/,
         /^You handed over OAK'S PARCEL\.$/,
         /^OAK: "Now - BROCK wants a word\. This way!"$/,
         /^BROCK: "My tools are in BROCK'S CRATE/,
@@ -119,14 +119,14 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
         /^OAK: "That job's on my board in the lab\. Come and see me!"$/,
       ],
   4: [
-    /^OAK: "Splendid, BROCK'S CRATE! Come on, this way!"$/,
+    /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
     /^You handed over BROCK'S CRATE\.$/,
     /^OAK: "Now - the ANGLER wants a word\. This way!"$/,
     /^ANGLER: "The cloud came down/,
     /^OAK: "I'll be in my lab\. Come and see me!"$/,
   ],
 }[mission] ?? [
-  /^OAK: "Splendid, .*! Come on, this way!"$/,
+  /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
     ? [/^OAK: "Now - .* wants a word\. This way!"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
