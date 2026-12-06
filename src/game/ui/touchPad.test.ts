@@ -84,6 +84,17 @@ describe('the touch pad', () => {
     // DROP joins without moving PACK across the screen.
     expect(shareKeys([oak, look, pack, team, drop], 2)).toEqual([[oak, look], [pack, team, drop]]);
     expect(shareKeys([oak, drop, look], 1)).toEqual([[oak, look, drop]]);
+    // THE CHEST on a phone on its side: six standing keys and five of its own.
+    // All five on the right were four rows of slivers beside a left tray of
+    // three; the right takes the last of them that fit its share and the left
+    // the first, after the standing keys, which stay where they stand, so they
+    // read in order across the screen (the phone hunt, 6 Dec 2026).
+    const key = (label: string, extra = false) => ({ code: `Key${label}`, label, ...(extra ? { extra: true } : {}) });
+    const standing = ['LOOK', 'THINGS', 'TEAM', 'DEX', 'MAP', 'SAY'].map((label) => key(label));
+    const own = ['OUT', 'LOCK', '<TAB', 'TAB>', 'POKEMON'].map((label) => key(label, true));
+    const [left, right] = shareKeys([...standing, ...own], 2, 2);
+    expect(left.map(({ label }) => label)).toEqual(['LOOK', 'THINGS', 'TEAM', 'OUT', 'LOCK']);
+    expect(right.map(({ label }) => label)).toEqual(['DEX', 'MAP', 'SAY', '<TAB', 'TAB>', 'POKEMON']);
   });
 });
 

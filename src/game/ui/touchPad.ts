@@ -248,15 +248,28 @@ export function trayOrder<T>(keys: readonly T[], columns: number, rowsGiven: num
  * keys in their own places - the first half over the left thumb on a phone on
  * its side, the rest over the right - and the keys a moment or a screen adds
  * after them, never between, so a key once learned by where it is stays there.
+ * The added keys go over the right thumb as far as the rows both trays need
+ * hold them, and the first of them over the left, so neither tray is drawn
+ * deeper than it must be and they still read in order across the screen.
  */
-export function shareKeys<T extends { readonly code: string; readonly extra?: boolean }>(keys: readonly T[], trays: number): T[][] {
+export function shareKeys<T extends { readonly code: string; readonly extra?: boolean }>(keys: readonly T[], trays: number, columns = 2): T[][] {
   const standing = keys.filter((key) => !key.extra);
   const extra = keys.filter((key) => key.extra);
   if (trays <= 1) {
     return [[...standing, ...extra]];
   }
   const first = Math.ceil(standing.length / 2);
-  return [standing.slice(0, first), [...standing.slice(first), ...extra]];
+  const left = standing.slice(0, first);
+  const right = standing.slice(first);
+  // The keys a screen adds go over the right thumb while that tray has room
+  // in the rows both trays need, and the first of them over the left, so
+  // they read in their order across the screen (OUT and LOCK, then < TAB,
+  // TAB > and POKéMON): every one of them on the right drew THE CHEST's eight
+  // keys four rows deep beside a left tray of three (the phone hunt, 6 Dec 2026).
+  const across = Math.max(1, columns);
+  const rows = Math.max(Math.ceil(left.length / across), Math.ceil(right.length / across), Math.ceil(keys.length / (across * 2)));
+  const onTheLeft = extra.length - Math.max(0, Math.min(extra.length, rows * across - right.length));
+  return [[...left, ...extra.slice(0, onTheLeft)], [...right, ...extra.slice(onTheLeft)]];
 }
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -724,7 +737,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
         return;
       }
     }
-    const shared = shareKeys(list, layout.trays.length);
+    const shared = shareKeys(list, layout.trays.length, layout.trayColumns);
     const designedChip = Math.round(48 * Math.min(1, layout.padScale));
     [...trays.children].forEach((tray, index) => {
       const keys = shared[index] ?? [];
