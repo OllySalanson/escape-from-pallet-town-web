@@ -1,5 +1,5 @@
 import { cellsFor } from '../items/itemGrid';
-import { ITEMS, type ItemId } from '../items/items';
+import { formatMoney, isCurrency, ITEMS, type ItemId } from '../items/items';
 import type { WorldPoi } from './pois';
 import { keyHint } from '../input/keyBindings';
 import type { FindTier } from './trainerBags';
@@ -213,16 +213,19 @@ export function searchRows(state: CacheSearchState, pieces: readonly SearchPiece
     .slice(0, SEARCH_ROWS)
     .map((group, row): SearchRow => {
       const { itemId } = pieces[group[0]];
-      const name = ITEMS[itemId].displayName.toUpperCase();
+      // Money is a sum, as the line that hands it over says it ("You found ₽10!"):
+      // it came to light as POKÉDOLLARS x2, x3 ... x10 (the missions tester, 6 Dec 2026).
+      const counted = (count: number) =>
+        isCurrency(itemId) ? formatMoney(count) : `${ITEMS[itemId].displayName.toUpperCase()}${countWord(count)}`;
       const cameToLight = group.filter((index) => index < revealed);
       const takes = cameToLight.filter((index) => !state.taken.includes(index));
       const prize = group.map((index) => pieces[index]).find(isPrizeFind)?.find;
-      const named = (count: number) => `${name}${countWord(count)}${prize ? ` - ${PRIZE_FIND_WORD[prize]}` : ''}`;
+      const named = (count: number) => `${counted(count)}${prize ? ` - ${PRIZE_FIND_WORD[prize]}` : ''}`;
       if (takes.length > 0) {
         return { key: String(row + 1), itemId, text: named(takes.length), status: 'found', ...(prize ? { prize } : {}), takes };
       }
       if (cameToLight.length === group.length) {
-        return { key: null, itemId, text: `${name}${countWord(group.length)} - TAKEN`, status: 'taken', takes: [] };
+        return { key: null, itemId, text: `${counted(group.length)} - TAKEN`, status: 'taken', takes: [] };
       }
       if (group.includes(revealed)) {
         return { key: null, itemId: null, text: `SEARCHING${'.'.repeat(1 + searchProgress(state, pieces, revealed))}`, status: 'searching', takes: [] };
