@@ -18,10 +18,11 @@ import { CHART_PIECES, huntStage, MARLOW, NO_TREASURE_HUNT, TREASURE_GOAL, TREAS
  * shop's loyalty points, and Oak read the whole of his cork board aloud after
  * every word (problems 8 and 9, 25 Nov 2026). Nothing said which of it came
  * first. This does: one thing at a time, in the order a newcomer meets the
- * game - a job, then a second, then the wider vale and a landing to walk to,
- * then the next gym. Oak used to say it from his mat as well; he greets and
- * asks after the Pokédex now, as FireRed's Oak does (`hub/keeperGreetings.ts`),
- * and the board beside him is read off the wall.
+ * game - the next mission while the ladder runs, then a job, then a second,
+ * then the wider vale and a landing to walk to, then the next gym. Oak used
+ * to say it from his mat as well; he greets and asks after the Pokédex now, as
+ * FireRed's Oak does (`hub/keeperGreetings.ts`), and the board beside him is
+ * read off the wall.
  *
  * Read off the save, so nothing is stored; Phaser-free, so `nextStep.test.ts`
  * holds the order.
