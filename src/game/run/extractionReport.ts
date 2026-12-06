@@ -81,6 +81,8 @@ export interface FallenPokemon extends ReportPokemon {
   readonly secured: boolean;
   /** The one still standing when the party ran out, so it can be named. */
   readonly lastStand: boolean;
+  /** A catch that waits where the raid fell, one raid (`ExtractionReport.waiting`): neither held nor gone. */
+  readonly waits?: true;
 }
 
 export interface ReportGroup {
@@ -210,6 +212,12 @@ export interface ExtractionReport {
   readonly ledgerPaid: ReportGroup;
   /** The rest of `ledger`: what the raid itself brought out, or lost. */
   readonly ledgerFound: ReportGroup;
+  /**
+   * What a lost raid dropped that waits one raid where the player fell
+   * (`run/lostHaul.ts`), apart from `ledger`, which is then only what is gone
+   * for good. Absent on a survived raid and on a loss that left nothing.
+   */
+  readonly waiting?: ReportGroup;
   readonly ledgerHeading: string;
   readonly ledgerEmptyText: string;
   readonly contract?: ReportContract;
@@ -350,6 +358,15 @@ export interface ExtractionReportInput {
    */
   readonly banked?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly Stack[] };
   readonly lost?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly Stack[] };
+  /**
+   * The part of `lost` that waits one raid where the player fell
+   * (`run/lostHaul.ts`): what the raid had found, and the catches it did not
+   * secure, as the haul the caller wrote. Absent when it wrote none. The
+   * screen said all of it was GONE FOR GOOD and "What you lost stays lost",
+   * over JOY's MEDICINE BAG and a PIDGEY that were waiting by the fountain
+   * (missions first-hour playtest, 6 Dec 2026).
+   */
+  readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly Stack[] };
   readonly contract?: ReportContract;
   /**
    * The part of `banked` a contract paid. It is in the ledger because the stash
@@ -429,7 +446,18 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
   const banked = input.banked ?? { pokemon: [], items: [] };
   const lost = input.lost ?? { pokemon: [], items: [] };
   const contractPaid = input.contractPaid ?? { pokemon: [], items: [] };
-  const ledgerSource = escaped ? banked : lost;
+  // What a lost raid found waits where it fell, one raid (`run/lostHaul.ts`): it is not gone for good.
+  const waitingSource = escaped ? undefined : input.waiting;
+  const waiting: ReportGroup | undefined =
+    waitingSource && (waitingSource.pokemon.length > 0 || waitingSource.items.length > 0)
+      ? { pokemon: waitingSource.pokemon.map(toReportPokemon), items: toReportItems(waitingSource.items) }
+      : undefined;
+  const ledgerSource = escaped
+    ? banked
+    : {
+      pokemon: lost.pokemon.filter((pokemon) => !(waitingSource?.pokemon ?? []).includes(pokemon)),
+      items: subtractStacks(lost.items, waitingSource?.items ?? []),
+    };
   const ledger: ReportGroup = {
     pokemon: ledgerSource.pokemon.map(toReportPokemon),
     items: toReportItems(ledgerSource.items),
@@ -530,7 +558,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         contract?.missedGate,
         secured,
       )
-      : wipeSummary(input.cause, stakes, secured, partner),
+      : wipeSummary(input.cause, stakes, secured, partner, waiting),
     haulTier,
     // 'used': '1:32 of 5:00' was read as time left as often as time taken (AI playtest, 22 Nov 2026).
     clockLabel: `${formatElapsedClock(snapshot.elapsedMs)} used of ${formatRaidClock(input.durationMs)}`,
@@ -539,7 +567,10 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ledger,
     ledgerPaid,
     ledgerFound,
-    ledgerHeading: escaped ? 'Brought home' : 'Gone for good',
+    ...(waiting ? { waiting } : {}),
+    // Where it fell leads a loss that left things there: under GONE FOR GOOD,
+    // the things waiting by the fountain were said to be gone.
+    ledgerHeading: escaped ? 'Brought home' : waiting ? 'Where you fell' : 'Gone for good',
     ledgerEmptyText: escaped
       ? gear.some((piece) => piece.fate === 'found')
         // The pack is empty and the gear is on a Pokemon, which is exactly why
@@ -590,18 +621,19 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         escaped ? [] : secured.items,
         snapshot.foundItems.map((item) => item.itemId),
         input.favoursInHand,
+        waiting?.items ?? [],
       ),
       ...pressureLines(snapshot, escaped, input.leftBehind ?? []),
     ],
-    ...(input.cause === 'defeated' ? { fallen: fallenParty(snapshot, input.lastStand ?? 'last') } : {}),
+    ...(input.cause === 'defeated' ? { fallen: fallenParty(snapshot, input.lastStand ?? 'last', waitingSource?.pokemon ?? []) } : {}),
     // The clock takes the whole line-up at once, so nobody stands front and centre.
-    ...(input.cause === 'timer' ? { fallen: fallenParty(snapshot, null) } : {}),
+    ...(input.cause === 'timer' ? { fallen: fallenParty(snapshot, null, waitingSource?.pokemon ?? []) } : {}),
     ...(input.cause === 'defeated' && input.lostTo ? { lostTo: input.lostTo } : {}),
     ...beatenByLine(input.cause === 'defeated' ? input.beatenBy : undefined, input.cause === 'defeated' ? unusedMedicineLine(input.carriedOut, spent) : null),
     ...badgeLines(input.bossesBeaten ?? []),
     ...(honoursEarned(input.bossesBeaten ?? []).length > 0 ? { honoursWon: honoursEarned(input.bossesBeaten ?? []) } : {}),
     ...(snapshot.secureFilledForYou ? { secureFilledForYou: true } : {}),
-    baseNote: escaped ? null : wipedBaseNote(input.fitToRaid ?? true, input.restocked ?? []),
+    baseNote: escaped ? null : wipedBaseNote(input.fitToRaid ?? true, input.restocked ?? [], waiting !== undefined),
     ...(escaped ? {} : kitAtBaseOf(input.restocked ?? [])),
     ...(escaped && (input.recoveryStillOwedMs ?? 0) > 0
       ? { recoveryStillOwed: recoveryStillOwedLine(input.recoveryStillOwedMs ?? 0, DAY_CARE_LEAST_RAID_MS) }
@@ -619,7 +651,7 @@ function kitAtBaseOf(restocked: readonly Stack[]): { readonly kitAtBase?: string
 }
 
 /** True of any wipe: the restock adds only what the kit is short of, so a stocked vault is given nothing. */
-function wipedBaseNote(fitToRaid: boolean, restocked: readonly Stack[]): string {
+function wipedBaseNote(fitToRaid: boolean, restocked: readonly Stack[], somethingWaits: boolean): string {
   const kit = describeGroup({ pokemon: [], items: toReportItems(restocked) });
   // The note is the screen's two-line help bar, which clips: "...waiting at
   // base, but nobody is fit to raid: revive a Pokémon at the Pokémon Center
@@ -628,8 +660,12 @@ function wipedBaseNote(fitToRaid: boolean, restocked: readonly Stack[]): string 
   const notFit = 'Nurse Joy must revive somebody before you can raid.';
   if (kit !== null) {
     // What was lost stays lost; the kit is the last resort a wipe always leaves.
+    // Not when the raid's finds wait where it fell: they are not lost yet.
+    const waits = `${kit} ${restocked.length === 1 && restocked[0].quantity === 1 ? 'is' : 'are'} waiting at base.`;
     return fitToRaid
-      ? `What you lost stays lost, but Oak keeps a starter kit for this: ${kit} ${restocked.length === 1 && restocked[0].quantity === 1 ? 'is' : 'are'} waiting at base.`
+      ? somethingWaits
+        ? `Oak keeps a starter kit for this: ${waits}`
+        : `What you lost stays lost, but Oak keeps a starter kit for this: ${waits}`
       : `Oak's starter kit is at base: ${kit}. ${notFit}`;
   }
   return fitToRaid ? 'You still have what you need to raid again.' : `You have the supplies to raid again. ${notFit}`;
@@ -648,7 +684,7 @@ function wipedBaseNote(fitToRaid: boolean, restocked: readonly Stack[]): string 
  * cannot name it should still get a line-up with a subject. Null names nobody:
  * the clock runs out on the whole line-up at once.
  */
-function fallenParty(snapshot: RunSnapshot, lastStand: Pokemon | 'last' | null): FallenPokemon[] {
+function fallenParty(snapshot: RunSnapshot, lastStand: Pokemon | 'last' | null, waiting: readonly Pokemon[]): FallenPokemon[] {
   const deployed = snapshot.loadout?.party ?? [];
   const party = [...deployed, ...snapshot.caughtPokemon];
   const standing =
@@ -657,6 +693,7 @@ function fallenParty(snapshot: RunSnapshot, lastStand: Pokemon | 'last' | null):
     ...toReportPokemon(member),
     secured: protectedPokemon(snapshot).includes(member),
     lastStand: member === standing,
+    ...(waiting.includes(member) ? { waits: true as const } : {}),
   }));
 }
 
@@ -814,6 +851,7 @@ function wipeSummary(
   gone: string | null,
   secured: ReportGroup,
   partner: ReportPokemon | undefined,
+  waiting: ReportGroup | undefined,
 ): string {
   const opening =
     cause === 'timer'
@@ -822,11 +860,13 @@ function wipeSummary(
   // Said whichever way the rest went, because it is the one thing a FireRed
   // player fears for and the one thing no wipe can touch.
   const home = partner === undefined ? '' : ` ${partner.name}, your partner, came home with you.`;
+  const where = waitingLine(waiting);
+  const left = where === null ? '' : ` ${where}`;
   if (gone === null) {
-    return `${opening} Nothing was taken from you.${home}`;
+    return `${opening}${left}${where === null ? ' Nothing was taken from you.' : ''}${home}`;
   }
   const kept = describeGroup(secured);
-  return `${opening} You lost ${gone}.${home}${
+  return `${opening}${left} You lost ${gone}.${home}${
     kept === null ? (partner === undefined ? ' Nothing was protected.' : '') : ` THE LOCKER held ${kept}.`
   }`;
 }
@@ -928,6 +968,7 @@ function errandLines(
   secured: readonly ReportItem[],
   found: readonly string[],
   favoursInHand: readonly string[] | undefined,
+  waiting: readonly ReportItem[] = [],
 ): string[] {
   const wantedFor = (itemId: string) => {
     const errand = errandForItem(itemId);
@@ -938,7 +979,7 @@ function errandLines(
       const errand = wantedFor(item.itemId);
       return errand ? [{ errand, thing: item.label.toUpperCase() }] : [];
     });
-  const accounted = new Set([...banked, ...lost, ...secured].map((item) => item.itemId));
+  const accounted = new Set([...banked, ...lost, ...secured, ...waiting].map((item) => item.itemId));
   const leftBehind = found.flatMap((itemId) => {
     const errand = accounted.has(itemId) ? undefined : wantedFor(itemId);
     const label = ITEM_DEFINITIONS.find((item) => item.id === itemId)?.displayName;
@@ -952,6 +993,8 @@ function errandLines(
     // The giver as every line calls them: "Nurse Joy will want to hear" beside
     // JOY everywhere else (the missions tester, 6 Dec 2026).
     ...named(lost).map(({ errand, thing }) => `${thing} went down with the pack - ${giverCalled(errand)} will want to hear`),
+    // Lost with the raid, it lies where the player fell, and the next raid goes for it (`base/bankMissions.ts`).
+    ...named(waiting).map(({ thing }) => `${thing} waits where you fell - get it next raid`),
     ...leftBehind.map(({ errand, thing }) => `${thing} was left behind - ${giverCalled(errand)} will want to hear`),
   ];
 }
@@ -1324,6 +1367,18 @@ function describeStakes(
     ...(pack === null ? [] : [`your ${pack.name}`]),
   ];
   return parts.length === 0 ? null : joinList(parts);
+}
+
+/**
+ * What waits where a lost raid fell, as a sentence: "PIDGEY and JOY's MEDICINE
+ * BAG wait where you fell, for one raid." Null when nothing does.
+ */
+export function waitingLine(waiting: ReportGroup | undefined): string | null {
+  const named = waiting === undefined ? null : describeStakes(waiting, [], null);
+  if (waiting === undefined || named === null) {
+    return null;
+  }
+  return `${capitalise(named)} ${riskedAreMany(waiting, null) ? 'wait' : 'waits'} where you fell, for one raid.`;
 }
 
 /**

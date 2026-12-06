@@ -22,6 +22,8 @@ interface WipeOptions {
   readonly lastStand?: Pokemon;
   readonly lostTo?: 'wild' | 'trainer';
   readonly secureFilledForYou?: boolean;
+  /** Whether the catches wait where the raid fell, as the haul it wrote (`run/lostHaul.ts`). */
+  readonly caughtWait?: boolean;
   /** What Oak's starter kit put back at base. */
   readonly restocked?: readonly { readonly itemId: string; readonly quantity: number }[];
 }
@@ -80,6 +82,7 @@ function wipedReport(
     ...(options.lastStand === undefined ? {} : { lastStand: options.lastStand }),
     ...(options.lostTo ? { lostTo: options.lostTo } : {}),
     ...(options.restocked ? { restocked: options.restocked } : {}),
+    ...(options.caughtWait ? { waiting: { pokemon: options.caught ?? [], items: [] } } : {}),
     saved: true,
   });
 }
@@ -336,6 +339,29 @@ describe('the defeat sequence a lost raid opens on', () => {
       ['Charmander', 'held', false],
       ['Pidgey', 'taken', false],
     ]);
+  });
+
+  // Missions first-hour playtest, 6 Dec 2026: the PIDGEY the raid caught was
+  // said to be gone for good while it waited by the fountain (`run/lostHaul.ts`).
+  it('says a catch waiting where the raid fell waits there, and is not gone for good', () => {
+    const pidgey = new Pokemon(PIDGEY, 2);
+    for (const lostTo of ['wild', 'trainer'] as const) {
+      const report = wipedReport([new Pokemon(SQUIRTLE, 9)], [{ itemId: 'poke-ball', quantity: 2 }], {
+        caught: [new Pokemon(PIDGEY, 2)],
+        caughtWait: true,
+        partnerIndex: 0,
+        lostTo,
+      });
+      const taken = buildDefeatSequence(report)!.beats.find((beat) => beat.id === 'taken')!;
+      expect(taken.detail).toContain('What you found waits where you fell, for one raid.');
+      expect(taken.detail).not.toMatch(/Pidgey[^.]*gone for good/);
+      // And the line-up stamps it WAITS, never TAKEN.
+      const figures = buildDefeatSequence(report)!.figures;
+      expect(figures.find((figure) => figure.label === 'Pidgey')?.fate).toBe('waits');
+      expect(figures.find((figure) => figure.label === 'Poké Ball')?.fate).toBe('taken');
+    }
+    const clock = wipedReport([new Pokemon(SQUIRTLE, 9)], [], { caught: [pidgey], caughtWait: true, partnerIndex: 0, cause: 'timer' });
+    expect(buildDefeatSequence(clock)!.beats[1].detail).toBe('Pidgey waits where you fell, for one raid.');
   });
 
   it('is not offered for a raid that was survived', () => {

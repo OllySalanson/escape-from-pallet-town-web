@@ -1,4 +1,4 @@
-import { describeGroup, describeLoss, type ExtractionReport, type ReportItem } from './extractionReport';
+import { describeGroup, describeLoss, waitingLine, type ExtractionReport, type ReportItem } from './extractionReport';
 
 /**
  * The three beats a lost raid opens on, before the result screen's accounting:
@@ -27,7 +27,11 @@ import { describeGroup, describeLoss, type ExtractionReport, type ReportItem } f
  */
 
 /** What the raid did with a figure standing on the field when it ended. */
-export type DefeatFate = 'taken' | 'held';
+/**
+ * What became of a figure: taken for good, held by THE LOCKER or the partner's
+ * place, or waiting where the raid fell for one raid (`run/lostHaul.ts`).
+ */
+export type DefeatFate = 'taken' | 'held' | 'waits';
 
 export interface DefeatFigure {
   readonly kind: 'pokemon' | 'item';
@@ -141,6 +145,8 @@ export function buildDefeatSequence(report: ExtractionReport): DefeatSequence | 
 
   const figures = buildFigures(report);
   const takenNames = describeLoss(report);
+  // What the raid had found waits where it fell (`run/lostHaul.ts`), and is said apart from what is gone for good.
+  const waits = waitingLine(report.waiting);
   const heldNames = describeGroup(report.secured);
   const held = heldBeat(heldNames, report.partner?.name, report.secureFilledForYou === true);
   if (report.cause === 'timer') {
@@ -154,7 +160,7 @@ export function buildDefeatSequence(report: ExtractionReport): DefeatSequence | 
           detail: 'Every exit shut with you still inside.',
           prompt: ADVANCE_PROMPT,
         },
-        keptByTheRaid(takenNames, report.kitAtBase),
+        keptByTheRaid(takenNames, report.kitAtBase, waits),
         held,
       ],
       leadInMs: LEAD_IN_MS,
@@ -181,7 +187,7 @@ export function buildDefeatSequence(report: ExtractionReport): DefeatSequence | 
           : `The last of your ${fallen.length} to fall. You went down beside it.`,
       prompt: ADVANCE_PROMPT,
     },
-    report.lostTo === 'wild' ? lostToTheWild(takenNames, report.kitAtBase) : strippedByTrainer(takenNames, report.kitAtBase),
+    report.lostTo === 'wild' ? lostToTheWild(takenNames, report.kitAtBase, waits) : strippedByTrainer(takenNames, report.kitAtBase, waits),
     held,
   ];
 
@@ -189,14 +195,14 @@ export function buildDefeatSequence(report: ExtractionReport): DefeatSequence | 
 }
 
 /** The clock ran out: nobody went through the bag, the raid simply kept what was not protected. */
-function keptByTheRaid(takenNames: string | null, kitAtBase: string | undefined): DefeatBeat {
+function keptByTheRaid(takenNames: string | null, kitAtBase: string | undefined, waits: string | null = null): DefeatBeat {
   return {
     id: 'taken',
     headline: takenNames === null ? 'NOTHING WAS LOST.' : 'THE RAID KEPT THEM.',
     detail:
       takenNames === null
-        ? 'Everything you carried out was already protected.'
-        : `${capitalise(takenNames)} stayed behind, gone for good.${kitLine(kitAtBase)}`,
+        ? waits ?? 'Everything you carried out was already protected.'
+        : `${capitalise(takenNames)} stayed behind, gone for good.${waitsLine(waits)}${kitLine(kitAtBase)}`,
     prompt: ADVANCE_PROMPT,
   };
 }
@@ -241,18 +247,26 @@ function heldBeat(heldNames: string | null, partnerName: string | undefined, fil
  * back at base (`ExtractionReport.kitAtBase`), so finding a Satchel and balls
  * at home is never the game contradicting itself.
  */
+/**
+ * What waits where the raid fell, said after what is gone for good
+ * (`ExtractionReport.waiting`). The line-up stamps each one WAITS, so the
+ * caption says it in four words rather than naming them again: named, the
+ * beat ran to five lines and out of the frame on a phone held upright.
+ */
+const waitsLine = (waits: string | null): string => (waits === null ? '' : ' What you found waits where you fell, for one raid.');
+
 const kitLine = (kitAtBase: string | undefined): string =>
   kitAtBase === undefined ? '' : ` Oak's starter kit puts ${kitAtBase} back at base.`;
 
 /** A trainer won, so somebody was there to go through the bag. */
-function strippedByTrainer(takenNames: string | null, kitAtBase: string | undefined): DefeatBeat {
+function strippedByTrainer(takenNames: string | null, kitAtBase: string | undefined, waits: string | null = null): DefeatBeat {
   return {
     id: 'taken',
     headline: takenNames === null ? 'NOTHING LEFT TO TAKE.' : 'THEY STRIPPED YOU.',
     detail:
       takenNames === null
-        ? 'Everything you carried out was already protected. They went through your bag for nothing.'
-        : `${capitalise(takenNames)} lifted off you and gone for good.${kitLine(kitAtBase)}`,
+        ? waits ?? 'Everything you carried out was already protected. They went through your bag for nothing.'
+        : `${capitalise(takenNames)} lifted off you and gone for good.${waitsLine(waits)}${kitLine(kitAtBase)}`,
     prompt: ADVANCE_PROMPT,
   };
 }
@@ -261,14 +275,14 @@ function strippedByTrainer(takenNames: string | null, kitAtBase: string | undefi
  * A wild Pokemon won, and a Rattata goes through nobody's bag (playtest 43
  * B6): the pack is simply lost with the raid, so nobody is blamed for it.
  */
-function lostToTheWild(takenNames: string | null, kitAtBase: string | undefined): DefeatBeat {
+function lostToTheWild(takenNames: string | null, kitAtBase: string | undefined, waits: string | null = null): DefeatBeat {
   return {
     id: 'taken',
     headline: takenNames === null ? 'NOTHING WAS LOST.' : 'YOUR PACK IS LOST.',
     detail:
       takenNames === null
-        ? 'Everything you carried out was already protected.'
-        : `${capitalise(takenNames)} went down with you, gone for good.${kitLine(kitAtBase)}`,
+        ? waits ?? 'Everything you carried out was already protected.'
+        : `${capitalise(takenNames)} went down with you, gone for good.${waitsLine(waits)}${kitLine(kitAtBase)}`,
     prompt: ADVANCE_PROMPT,
   };
 }
@@ -287,7 +301,7 @@ function buildFigures(report: ExtractionReport): DefeatFigure[] {
     dexId: member.dexId,
     ...(member.shiny ? { shiny: true as const } : {}),
     level: member.level,
-    fate: member.secured ? 'held' : 'taken',
+    fate: member.secured ? 'held' : member.waits ? 'waits' : 'taken',
     lastStand: member.lastStand,
   }));
   // The pack and the gear a lost Pokemon was holding go down with the raid
@@ -305,6 +319,7 @@ function buildFigures(report: ExtractionReport): DefeatFigure[] {
   const items: DefeatFigure[] = [
     ...[...lostPack, ...lostGear].map((item) => toItemFigure(item, 'taken')),
     ...report.ledger.items.map((item) => toItemFigure(item, 'taken')),
+    ...(report.waiting?.items ?? []).map((item) => toItemFigure(item, 'waits')),
     ...report.secured.items.map((item) => toItemFigure(spare(item), 'held')),
   ];
   const room = Math.max(pokemon.length, MAX_FIGURES) - pokemon.length;
@@ -320,7 +335,7 @@ function buildFigures(report: ExtractionReport): DefeatFigure[] {
     kind: 'item',
     label: 'More',
     quantity: rest.length,
-    fate: rest.some((figure) => figure.fate === 'taken') ? 'taken' : 'held',
+    fate: rest.some((figure) => figure.fate === 'taken') ? 'taken' : rest.some((figure) => figure.fate === 'waits') ? 'waits' : 'held',
     lastStand: false,
   };
   return [...pokemon, ...shown, ...(room > 0 ? [more] : [])];
