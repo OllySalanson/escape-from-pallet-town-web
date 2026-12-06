@@ -12731,8 +12731,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refreshExtractionMarkers();
     const exit = this.nearestExitCue();
     const ride = exit ? rideWords(rideOnMap(this.currentMap, exit.position).vehicle).the : 'Your ride';
-    const where = exit ? ` - ${exit.label.toUpperCase()}, ${exit.heading.toLowerCase()}` : '';
-    return found ? `OAK: Got it! ${ride}'s coming${where}!` : `OAK: Leave it - get home safe! ${ride}'s coming${where}!`;
+    // Said as a sentence: "The bike's coming - WESTWARD ROAD, west!" read as a
+    // label and a heading filled into a line (the first-missions hunt, 6 Dec 2026);
+    // two sentences, as a dash before the heading wrapped to begin the box's second row.
+    const coming = exit ? `${ride}'s on its way to ${exit.label.toUpperCase()}. Head ${exit.heading.toLowerCase()}!` : `${ride}'s on its way!`;
+    return found ? `OAK: Got it! ${coming}` : `OAK: Leave it - get home safe! ${coming}`;
   }
 
   /** At a minute left without the guided mission's thing, Oak calls its ride in anyway: the raid is never lost to it. */

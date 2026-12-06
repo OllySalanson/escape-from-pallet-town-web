@@ -441,6 +441,10 @@ try {
         if (/^BLUE: "/.test(line)) {
           await lineShot('the-hunter-says');
         }
+        // Oak calling the ride in, once the mission's thing is in the pack.
+        if (/^OAK: (Got it|Leave it)/.test(line)) {
+          await lineShot('oak-calls-the-ride');
+        }
         await tap('Space');
       }
     };
