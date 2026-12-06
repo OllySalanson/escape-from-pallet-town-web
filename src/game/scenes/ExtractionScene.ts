@@ -1394,6 +1394,23 @@ function itemText(item: ReportItem): string {
 const MATE_FRAME = 64;
 const MATE_LEAST_IN_VIEW = 24;
 
+/** The gap between the pack and the chest, in game pixels, and the least it gives way to for a long team. */
+const HAUL_GAP = 40;
+const HAUL_GAP_LEAST = 8;
+
+/**
+ * The gap between the pack and the chest, in game pixels, for a team of
+ * `mates` in `room` (measured with the whole gap): the whole gap while the
+ * team fits closed up, else as much less as the team is short of room, down to
+ * `HAUL_GAP_LEAST`. A team of six on a 360-wide phone stood off both sides of
+ * the stage, closed up as far as it goes (the phone hunt, 6 Dec 2026).
+ */
+export function haulGap(room: number, mates: number): number {
+  const closest = mates <= 0 ? 0 : MATE_FRAME + (mates - 1) * MATE_LEAST_IN_VIEW;
+  const short = Math.ceil(closest - room);
+  return short > 0 ? Math.max(HAUL_GAP_LEAST, HAUL_GAP - short) : HAUL_GAP;
+}
+
 /**
  * How many game pixels each of a team after the first is pulled back over the
  * one before, so `mates` frames stand in `room` game pixels: nothing while
@@ -1417,13 +1434,21 @@ function closeUpTheTeam(stage: HTMLElement): void {
   }
   const unit = Number.parseFloat(getComputedStyle(stage).getPropertyValue('--u')) || 1;
   const gap = Number.parseFloat(getComputedStyle(scene).columnGap) || 0;
+  // Measured with the haul's whole gap, which then gives way to a team too long for the room.
+  const haul = scene.querySelector<HTMLElement>('.moment-haul');
+  haul?.style.removeProperty('--haul-gap');
   // What stands beside the line: the pack and the chest, and the player in an honour at its head.
-  const beside = [scene.querySelector<HTMLElement>('.moment-haul'), team.querySelector<HTMLElement>('.moment-picture')].reduce(
-    (sum, each) => sum + (each ? each.offsetWidth : 0),
-    0,
-  );
-  const room = (scene.clientWidth - beside - gap) / unit;
-  team.style.setProperty('--close', String(matesOverlap(room, team.querySelectorAll('.moment-mate').length)));
+  const beside = [haul, team.querySelector<HTMLElement>('.moment-picture')].reduce((sum, each) => sum + (each ? each.offsetWidth : 0), 0);
+  const mates = team.querySelectorAll('.moment-mate').length;
+  let room = (scene.clientWidth - beside - gap) / unit;
+  if (haul) {
+    const haulRoom = haulGap(room, mates);
+    if (haulRoom < HAUL_GAP) {
+      haul.style.setProperty('--haul-gap', String(haulRoom));
+      room += HAUL_GAP - haulRoom;
+    }
+  }
+  team.style.setProperty('--close', String(matesOverlap(room, mates)));
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */

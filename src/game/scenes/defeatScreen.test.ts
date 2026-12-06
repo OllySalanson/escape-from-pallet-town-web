@@ -61,7 +61,7 @@ import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
-import { ExtractionScene, matesOverlap } from './ExtractionScene';
+import { ExtractionScene, haulGap, matesOverlap } from './ExtractionScene';
 
 /**
  * Just enough DOM for the scene's own reads. The project runs its tests without
@@ -730,6 +730,18 @@ describe('the defeat sequence across raids', () => {
         if (overlap < 40) expect(64 + (mates - 1) * (64 - overlap)).toBeLessThanOrEqual(room);
       }
     }
+  });
+
+  it("gives the haul's gap up to a team too long for the room, and keeps it whole otherwise", () => {
+    // Three, and six with room for six closed up: the pack and the chest stand 40 apart.
+    expect(haulGap(236, 3)).toBe(40);
+    expect(haulGap(184, 6)).toBe(40);
+    // Six on a 360-wide phone, 10 short closed up: the gap gives the 10.
+    expect(haulGap(174, 6)).toBe(30);
+    expect(haulGap(173.5, 6)).toBe(29);
+    // Never closer than 8, however short the room.
+    expect(haulGap(100, 6)).toBe(8);
+    expect(haulGap(0, 0)).toBe(40);
   });
 
   it('draws no chest for a raid the browser could not save: nothing went into it', () => {
