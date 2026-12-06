@@ -123,12 +123,25 @@ export function itemLessonMessage(facts: {
   readonly fightGoesOn: boolean;
   /** The first medicine the ITEM list offers, or undefined with none packed. */
   readonly medicine: string | undefined;
+  /**
+   * Whether this fight's menu has HEAL (`HEAL_COMMAND`): a wild fight's has,
+   * a trainer's has only ITEM. Absent is a wild fight's.
+   */
+  readonly healOnTheMenu?: boolean;
 }): string | null {
   if (!facts.fightGoesOn || !facts.medicine || facts.currentHp <= 0 || facts.currentHp > facts.maxHp * ITEM_LESSON_SHARE) {
     return null;
   }
+  const medicine = withArticle(battleCaps(facts.medicine));
+  // A trainer's menu is FIGHT, POKéMON and ITEM (and a hunter's FLEE), with no
+  // HEAL on it: told "HEAL gives it a POTION!" in BLUE's fight on a new save's
+  // first raid, a newcomer at 4 of 19 HP looked for a button that was not
+  // there (missions first-hour playtest, 6 Dec 2026). There, ITEM is the way.
+  if (facts.healOnTheMenu === false) {
+    return `OAK: Hurt? Open ITEM and give it ${medicine}!`;
+  }
   // HEAL is the one press that does it (`HEAL_COMMAND`); the lesson once
   // pointed at ITEM, beside a HEAL button doing the same, and said nobody's
   // line about turns (the first-hour words pass, 1 Dec 2026).
-  return `OAK: Hurt? HEAL gives it ${withArticle(battleCaps(facts.medicine))}!`;
+  return `OAK: Hurt? HEAL gives it ${medicine}!`;
 }

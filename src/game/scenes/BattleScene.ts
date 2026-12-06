@@ -3663,6 +3663,7 @@ export class BattleScene extends Phaser.Scene {
       maxHp: lead.pokemon.maxHp,
       fightGoesOn: this.state.outcome === 'active',
       medicine: usableBattleItems(this.bag)[0]?.displayName,
+      healOnTheMenu: this.mainCommandLabels().includes(HEAL_COMMAND),
     });
     if (!line) {
       return [];
