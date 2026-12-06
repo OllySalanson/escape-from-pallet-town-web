@@ -370,7 +370,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
     this.game_ = bought.game;
     this.rumour = bought.rumour?.line;
     this.status = bought.pokemon
-      ? `${bought.pokemon.name.toUpperCase()} went to your boxes. Put it on the team with P.`
+      ? `${bought.pokemon.name.toUpperCase()} went to THE CHEST. Put it on the team with P.`
       : bought.rumour
         ? RUMOUR_BOUGHT_LINE
         : `${prizeName(prize)} - it is waiting at home.`;

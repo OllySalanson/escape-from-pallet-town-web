@@ -312,7 +312,7 @@ try {
       await offer(`${menu} [data-drag-source="dojo:${outsider}"]`, `${menu} [data-drop-target="side:team"] .px-subheading`, 'arena-01-carried');
       check((await state()).team.includes(outsider), `dragged into YOUR SIDE, ${outsider} is brought (${(await state()).team})`);
       await offer(`${menu} [data-drag-source="dojo:${outsider}"]`, `${menu} [data-drop-target="side:boxes"] .px-subheading`);
-      check(!(await state()).team.includes(outsider), 'dragged back into IN YOUR BOXES, it is left out');
+      check(!(await state()).team.includes(outsider), 'dragged back into IN THE CHEST, it is left out');
       await press('Escape');
       await wait(400);
       await press('Escape');

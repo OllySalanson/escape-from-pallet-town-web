@@ -115,7 +115,7 @@ describe('a trade, written', () => {
     golduck.giveHeldItem('leftovers');
     const { saves, storage, ids } = saveHolding(of('pidgey', 5), golduck, of('golduck', 31));
 
-    expect(saves.makeTrade(ids[1])?.lines).toEqual(['GOLDUCK went to the TRADER. MARC came back!', 'Hey, thanks! It went into your boxes.']);
+    expect(saves.makeTrade(ids[1])?.lines).toEqual(['GOLDUCK went to the TRADER. MARC came back!', 'Hey, thanks! It went into THE CHEST.']);
     const after = new SaveManager(storage).load()!;
     const kinds = after.stash.listPokemon().map((stored) => stored.pokemon.base.id);
     expect(kinds).toEqual(['pidgey', 'golduck', 'lickitung']);

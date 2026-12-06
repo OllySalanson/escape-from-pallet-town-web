@@ -221,7 +221,7 @@ function prizeAbout(prize: TicketPrize): string {
       }
       // Not "FireRed's own prize, at Lv 15": only ABRA's level is FireRed's,
       // and a clerk in Kanto has not heard of FireRed (the critic tour).
-      return `Lv ${prize.gives.level}, for your boxes. One a trainer.${prizeMovesNote(
+      return `Lv ${prize.gives.level}, for THE CHEST. One a trainer.${prizeMovesNote(
         prize.gives.speciesId,
         prize.gives.level,
       )}`;
