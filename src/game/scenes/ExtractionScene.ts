@@ -26,7 +26,7 @@ import {
   type DefeatFigure,
   type DefeatSequence,
 } from '../run/defeatSequence';
-import { ledgerCount } from '../run/extractionReport';
+import { describeGroup, ledgerCount } from '../run/extractionReport';
 import type {
   ExtractionReport,
   ReportContract,
@@ -35,7 +35,7 @@ import type {
   ReportItem,
   ReportPokemon,
 } from '../run/extractionReport';
-import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
+import { formatMoney, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
@@ -1166,10 +1166,10 @@ export class ExtractionScene extends Phaser.Scene {
       // is not the same claim as "nothing was spent".
       ...(spent === undefined
         ? []
-        : [spent.length ? `Used: ${spent.map(itemText).join(', ')}` : 'Nothing used']),
+        : [spent.length ? `Used: ${itemsSaid(spent)}` : 'Nothing used']),
       // Put down for room is not spent: nothing drank it (playtest 43 B6).
       ...(this.report.dropped.length > 0
-        ? [`Put down to make room: ${this.report.dropped.map(itemText).join(', ')}`]
+        ? [`Put down to make room: ${itemsSaid(this.report.dropped)}`]
         : []),
       ...this.report.pressure,
     ];
@@ -1387,10 +1387,14 @@ function itemTile(item: ReportItem, tag: RowTag, index: number): string {
   return `<div class="px-item-tile result-tile is-${tag}" role="img" aria-label="${escapeHtml(words)}" title="${escapeHtml(words)}" style="--i:${index}">${itemIcon(item.itemId, item.label)}<span class="px-item-tile-count">${escapeHtml(count)}</span></div>`;
 }
 
-function itemText(item: ReportItem): string {
-  // Money is a sum, never a count: "Put down to make room: 32× Pokédollars"
-  // (the missions tester, 6 Dec 2026).
-  return isCurrency(item.itemId) ? formatMoney(item.quantity) : `${item.quantity}× ${item.label}`;
+/**
+ * Things as the report's sentences say them (`describeGroup`): "a Poké Ball and
+ * 2 Potions", money as a sum. "Used: 1× Poké Ball" read as a stock list under
+ * THIS RAID (the first-missions hunt, 6 Dec 2026), and "32× Pokédollars" before
+ * that (the missions tester, 6 Dec 2026).
+ */
+function itemsSaid(items: readonly ReportItem[]): string {
+  return describeGroup({ pokemon: [], items }) ?? '';
 }
 
 /** A Pokémon's picture is 64 game pixels square, and one of a closed-up line is never less than this much in view. */
