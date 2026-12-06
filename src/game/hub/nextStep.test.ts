@@ -150,7 +150,9 @@ describe("Oak's next thing as a card", () => {
     expect(nextStepCard(raided(1))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 1 } });
     const card = nextStepCard(raided(1, { cloudEarned: 1, errands: [{ id: first.errand.id, status: 'completed', found: 1, lossesHeard: 0 }] }));
     expect(card).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 2 } });
-    expect(card?.where).toBe(`For ${giverInCapitals(second.errand.name)}. Oak has it at the RAID ARENA.`);
+    expect(card?.where).toBe(`For ${giverInCapitals(second.errand.name)}. Jump in at the RAID ARENA.`);
+    // Never that Oak has it: under the mission's ribbon "it" is the thing, out in the vale (the non-gamer pass, 6 Dec 2026).
+    expect(card?.where).not.toMatch(/has it/);
     expect(giverInCapitals('the Policeman')).toBe('the POLICEMAN');
     expect(giverInCapitals('Nurse Joy')).toBe('NURSE JOY');
     // Oak's own favour is his, not one he holds for himself (missions first-hour playtest, 6 Dec 2026).

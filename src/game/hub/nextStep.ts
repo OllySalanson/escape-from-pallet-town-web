@@ -238,11 +238,15 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   if (mission && title) {
     // Oak's own favour is said as his: "For PROFESSOR OAK. Oak has it at the
     // RAID ARENA." home from mission 2 had him holding a favour for himself
-    // (missions first-hour playtest, 6 Dec 2026).
+    // (missions first-hour playtest, 6 Dec 2026). And it is gone for from the
+    // pit, never held by Oak: under THE BOLTHOLE KEY, "Oak has it at the RAID
+    // ARENA" said Oak had the key, which is in a MEOWTH's hoard in the vale
+    // (the non-gamer pass, 6 Dec 2026). Jumping in is what is done there, and
+    // the rim offers it, so the line names it; on one line, as before.
     const where =
       mission.errand.speaker === 'prof-oak'
         ? `For ${giverInCapitals(mission.errand.name)} himself, at the RAID ARENA.`
-        : `For ${giverInCapitals(mission.errand.name)}. Oak has it at the RAID ARENA.`;
+        : `For ${giverInCapitals(mission.errand.name)}. Jump in at the RAID ARENA.`;
     return { heading: 'NEXT MISSION', name: title.title, where, mission: title };
   }
   const banked = jobsBanked(progress);
