@@ -441,6 +441,35 @@ describe('a panel over the hall', () => {
     expect(rows(third)).toContain('sky');
   });
 
+  // Newcomer bug hunt, 6 Dec 2026: an explorer run's card has no SKY row, and
+  // its keys line still said TAB JOB, SKY.
+  it('names on TAB only the rows the card draws', () => {
+    const tabLine = (markup: string): string => markup.slice(markup.indexOf('rim-keys'), markup.indexOf('rim-help'));
+    const rowLabels = (markup: string): string[] =>
+      [...markup.matchAll(/data-rim-row="([a-z]+)"/g)].map((match) => match[1]).filter((id) => id !== 'landing');
+    const open = () => {
+      const { hub, kit } = panelOn('rim');
+      kit.flow.togglePokemon('charmander-1');
+      hub.init({ view: 'rim', kit });
+      return (hub as unknown as { content(): string }).content();
+    };
+
+    const whole = open();
+    expect(rowLabels(whole)).toContain('sky');
+    expect(tabLine(whole)).toContain('SKY');
+
+    setActiveSaveSlot('playtest');
+    try {
+      const explorer = open();
+      expect(rowLabels(explorer)).not.toContain('sky');
+      expect(tabLine(explorer)).not.toContain('SKY');
+      // TAB is named only if there is a row below LAND to go to.
+      expect(tabLine(explorer).includes('>TAB<')).toBe(rowLabels(explorer).length > 0);
+    } finally {
+      setActiveSaveSlot('normal');
+    }
+  });
+
   it('is one small card: no list, nothing to scroll, no hidden count', () => {
     const { hub, kit } = panelOn('rim');
     kit.flow.togglePokemon('charmander-1');

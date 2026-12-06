@@ -2209,9 +2209,12 @@ export class HubScene extends Phaser.Scene {
       : `<button class="px-window px-button rim-more" data-rim-more data-help="Who comes, what a wipe takes, who hunts and what the job pays.">${this.rimDetails ? 'Hide details' : 'Details'}</button>`;
     const actions = `<div class="px-bar-actions rim-actions">${more}<button class="px-window px-button is-primary" data-start${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
     const landing = requireInsertion(chosen);
-    // TAB goes to the rows below LAND by their names: FOR, while a mission is in hand.
-    const rowNames = [this.missionAt(chosen) ? 'FOR' : 'JOB', ...(short ? ['MORE'] : ['SKY'])].join(', ');
-    const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), keyHint('TAB', rowNames)].join(' ');
+    // TAB goes to the rows below LAND by their names, as the card draws them:
+    // FOR while a mission is in hand, and no SKY on an explorer run, which has
+    // no sky row - the line said TAB JOB, SKY over a card with no SKY on it
+    // (newcomer bug hunt, 6 Dec 2026).
+    const rowNames = [...rows.slice(1).map((row) => row.label.toUpperCase()), ...(short ? ['MORE'] : [])].join(', ');
+    const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), ...(rowNames ? [keyHint('TAB', rowNames)] : [])].join(' ');
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
