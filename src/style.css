@@ -4877,14 +4877,17 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   min-width: 0;
 }
 /* The pack, a gap for a thing to cross, and the chest: both twice the world's
-   size, as a thing in hand is drawn. */
+   size, as a thing in hand is drawn. A thing flies from the pack's place to
+   the chest's middle, over the gap and half the pack and chest beside it. The
+   gap gives way to a team too long for the room (`--haul-gap`, `haulGap`): a
+   team of six on a 360-wide phone stood off both sides of the stage. */
 :where(.pixel-ui) .moment-haul {
-  --flight: calc(var(--u) * 88);
+  --flight: calc(var(--u) * (var(--haul-gap, 40) + 48));
   position: relative;
   flex: none;
   display: flex;
   align-items: flex-end;
-  gap: calc(var(--u) * 40);
+  gap: calc(var(--u) * var(--haul-gap, 40));
 }
 :where(.pixel-ui) .moment-pack,
 :where(.pixel-ui) .moment-chest,
