@@ -8488,6 +8488,17 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-detailed .rim-controls > :not(.rim-actions) {
   display: none;
 }
+/* A new save's second raid opens on a short card - LAND, FOR, TEAM and
+   JUMP IN - with MORE for the rest, in any window (`HubScene.rimView`,
+   `isSecondRaid`). Its team has the board to itself, and a small window
+   that hides the tiles still shows who comes. */
+.pixel-ui .rim-card.is-shortened .rim-more {
+  display: inline-flex;
+}
+.pixel-ui .rim-card.is-short.is-shortened:not(.is-detailed) .rim-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
 /* What stops a catch, heading the card: a red strip the card's width, its
    words white. Salmon on the card's brown under the X, it was hard to read. */
 .pixel-ui.wood-floor .px-body .rim-card .px-warning.rim-caution {

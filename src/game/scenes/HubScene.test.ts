@@ -406,6 +406,41 @@ describe('a panel over the hall', () => {
     expect(calls).toEqual([]);
   });
 
+  // Missions first-hour playtest, 6 Dec 2026: a new save's second jump
+  // opened on the whole planner - the sky, the clock, the hunters, what a
+  // wipe takes and what it pays - where its first had one button.
+  it("is short on a new save's second raid - LAND, FOR or JOB, TEAM and JUMP IN - with MORE for the rest, and whole from the third", () => {
+    const tiles = (markup: string): string[] => [...markup.matchAll(/data-rim-tile="([a-z]+)"/g)].map((match) => match[1]);
+    const rows = (markup: string): string[] => [...markup.matchAll(/data-rim-row="([a-z]+)"/g)].map((match) => match[1]);
+    const onRaid = (deployed: number) => {
+      const { hub } = createHub({ ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
+      const game = (hub as unknown as { savedGame: RestoredGame }).savedGame;
+      const kit: ArenaKit = { game, flow: flowForGame(game), close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined };
+      kit.flow.togglePokemon('charmander-1');
+      hub.init({ view: 'rim', kit });
+      return hub as unknown as { content(): string; rimDetails: boolean };
+    };
+
+    const second = onRaid(1);
+    const short = second.content();
+    expect(tiles(short)).toEqual(['team']);
+    expect(rows(short)).not.toContain('sky');
+    expect(short).toContain('is-short');
+    expect(short).toMatch(/data-rim-more[^>]*>More</);
+    expect(short).toContain('data-start');
+
+    second.rimDetails = true;
+    const opened = second.content();
+    expect(tiles(opened)).toEqual(expect.arrayContaining(['team', 'clock', 'hunters', 'risk', 'job']));
+    expect(rows(opened)).toContain('sky');
+    expect(opened).toMatch(/data-rim-more[^>]*>Less</);
+
+    const third = onRaid(2).content();
+    expect(third).not.toContain('is-shortened');
+    expect(tiles(third)).toEqual(expect.arrayContaining(['team', 'clock', 'hunters', 'risk', 'job']));
+    expect(rows(third)).toContain('sky');
+  });
+
   it('is one small card: no list, nothing to scroll, no hidden count', () => {
     const { hub, kit } = panelOn('rim');
     kit.flow.togglePokemon('charmander-1');
@@ -1108,8 +1143,12 @@ describe('the hunter a loadout draws', () => {
       raidRecord: { 'floodplain-relay': { deployed: 1, extracted: 1, wiped: 0 } },
     });
     hub.flow.togglePokemon('bulbasaur-1');
+    finalCheckOf(hub);
+    // The second raid's card is short, and who hunts is behind its MORE.
+    (hub as unknown as { rimDetails: boolean }).rimDetails = true;
+    hub.render();
 
-    expect(finalCheckOf(hub)).toContain('LORELEI where you land: ');
+    expect((hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML).toContain('LORELEI where you land: ');
   });
 });
 

@@ -23,6 +23,18 @@ export interface FirstRaidProgress {
   readonly standingContractsBanked?: number;
 }
 
+/**
+ * Whether this save is about to go on its second raid, and no further: the rim's
+ * card is short for it - LAND, FOR, TEAM and JUMP IN, the rest behind MORE - and
+ * whole from the third (`HubScene.rimView`). The first raid has no card at all,
+ * and the second's opened on the whole planner, eleven things where the first
+ * had one button (missions first-hour playtest, 6 Dec 2026). A save that has
+ * raided past this keeps the whole planner.
+ */
+export function isSecondRaid(progress: FirstRaidProgress): boolean {
+  return raidsBegun(progress) === 1;
+}
+
 /** How many raids this save has jumped into, on every map. */
 function raidsBegun(progress: FirstRaidProgress): number {
   return Object.values(progress.raidRecord ?? {}).reduce((total, record) => total + record.deployed, 0);

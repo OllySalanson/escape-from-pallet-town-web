@@ -197,7 +197,7 @@ import {
 import { pokedexOwned } from '../hub/pokedex';
 import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
-import { isFirstRaid } from '../hub/firstRaid';
+import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
 import { hasRaidStake } from '../world/raidStake';
 import { JOB_WALK_ALLOWANCE, jobsThatFitFirst, quickerLandingFor, rewardLine, standingJobWalk } from '../objectives/standingBoard';
 import { STEP_DURATION_MS } from '../movement/stepClock';
@@ -2169,7 +2169,14 @@ export class HubScene extends Phaser.Scene {
     const underWay = this.saveManager.load()?.raidInFlight;
     const elsewhere = underWay ? raidHeartbeat.liveElsewhere(underWay.id) : false;
     const warning = refusal ? undefined : this.packWarning();
-    const rows = this.rimRows(chosen);
+    // A new save's second raid opens on a short card: LAND, FOR, TEAM and JUMP
+    // IN, and MORE for the rest, which is whole from the third raid on. The
+    // first raid has no card, and the second opened on the whole planner, the
+    // sky, the clock, the hunters, what a wipe takes and what it pays, round
+    // one button (missions first-hour playtest, 6 Dec 2026).
+    const shortened = isSecondRaid(this.savedGame.raidProgress);
+    const short = shortened && !this.rimDetails;
+    const rows = this.rimRows(chosen).filter((row) => !short || row.id !== 'sky');
     // Why nobody can go heads the card, in red, where the eye starts. At the
     // foot, in the small print under the stakes, it was missed: a player home
     // from a first raid lost in seconds found JUMP IN greyed out and could not
@@ -2197,16 +2204,19 @@ export class HubScene extends Phaser.Scene {
     // one more stop round TAB: DETAILS, which SPACE or a click opens - ENTER
     // still jumps in from anywhere on the card (the cynic's row 21). The
     // button is only drawn there (`.rim-more`).
-    const more = `<button class="px-window px-button rim-more" data-rim-more data-help="Who comes, what a wipe takes, who hunts and what the job pays.">${this.rimDetails ? 'Hide details' : 'Details'}</button>`;
+    const more = shortened
+      ? `<button class="px-window px-button rim-more" data-rim-more data-help="${short ? 'The sky, the clock, who hunts, what a wipe takes and what the job pays.' : 'Back to where, what for and who comes.'}">${short ? 'More' : 'Less'}</button>`
+      : `<button class="px-window px-button rim-more" data-rim-more data-help="Who comes, what a wipe takes, who hunts and what the job pays.">${this.rimDetails ? 'Hide details' : 'Details'}</button>`;
     const actions = `<div class="px-bar-actions rim-actions">${more}<button class="px-window px-button is-primary" data-start${refusal ? ` aria-disabled="true" data-help="${escapeAttribute(refusal)}"` : ` data-help="${escapeAttribute(this.rimJumpHelp(chosen))}"`}>Jump in</button></div>`;
     const landing = requireInsertion(chosen);
     // TAB goes to the rows below LAND by their names: FOR, while a mission is in hand.
-    const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), keyHint('TAB', this.missionAt(chosen) ? 'FOR, SKY' : 'JOB, SKY')].join(' ');
+    const rowNames = [this.missionAt(chosen) ? 'FOR' : 'JOB', ...(short ? ['MORE'] : ['SKY'])].join(', ');
+    const keys = [keyHint('ARROWS', 'LAND'), keyHint('ENTER', 'JUMP IN'), keyHint('TAB', rowNames)].join(' ');
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
-      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
-      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}`, tag: 'div' },
+      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
+      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}`, tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;
   }
@@ -2488,9 +2498,10 @@ export class HubScene extends Phaser.Scene {
   /**
    * The four tiles: who comes and who is safe, what a wipe takes, who hunts,
    * and what the job pays. Each is pictures and numbers, and carries the whole
-   * sentence it stands for as its help.
+   * sentence it stands for as its help. A short card (`teamOnly`) has who
+   * comes alone.
    */
-  private rimBoard(insertionId: RunInsertionId): string {
+  private rimBoard(insertionId: RunInsertionId, teamOnly = false): string {
     const securedPokemon = this.flow.securedPokemon;
     const securedItems = this.flow.securedItems;
     const stack = (item: { readonly itemId: ItemId; readonly quantity: number }): string =>
@@ -2556,6 +2567,9 @@ export class HubScene extends Phaser.Scene {
       ...(hurt ? { hurt: 'HURT' } : {}),
       help: `${teamSentence}${hurt ? ` Hurt: ${hurt.line}` : ''}${safeSentence}`,
     });
+    if (teamOnly) {
+      return team;
+    }
     const risk = rimPackTile({
       risked: [
         ...(this.flow.packItemId === undefined ? [] : [{ itemId: this.flow.packItemId, name: this.flow.packName }]),
