@@ -213,7 +213,19 @@ function shelfGroup(key: string, words: string, inner: string): string {
 export function shelfPager(shelves: string): string {
   const keys = [...shelves.matchAll(/data-shelf-group="([a-z]+)"/g)].map((match) => match[1]);
   const names = keys.map((key, index) => `<span class="bq-pager-name" data-pager-name="${key}"${index === 0 ? '' : ' hidden'}>${SHELF_JUMPS[key]}<small> ${index + 1} of ${keys.length}</small></span>`).join('');
-  return `<div class="bq-pager"><button class="px-window px-chip bq-step" data-shelf-step="-1" aria-label="The shelf before" data-help="The shelf before. Q or Page Up does the same.">Q</button>${names}<button class="px-window px-chip bq-step" data-shelf-step="1" aria-label="The next shelf" data-help="The next shelf. E or Page Down does the same.">E</button></div>`;
+  return `<div class="bq-pager">${pagerButton(-1)}${names}${pagerButton(1)}</div>`;
+}
+
+/**
+ * One of the pager's two buttons: its key's letter for a keyboard, and an
+ * arrow while the touch pad plays, which has no Q or E - a phone read a lone Q
+ * and E either side of the shelf's name, beside the tray's own < SHELF and
+ * SHELF > (the phone hunt, 6 Dec 2026). The letter is a key the pad words
+ * away (`KEYCAPS`, `ui/menuWords.ts`), and the arrow stands in its place.
+ */
+function pagerButton(step: -1 | 1): string {
+  const [letter, arrow, name, page] = step < 0 ? ['Q', '&lt;', 'The shelf before', 'Page Up'] : ['E', '&gt;', 'The next shelf', 'Page Down'];
+  return `<button class="px-window px-chip bq-step" data-shelf-step="${step}" aria-label="${name}" data-help="${name}. ${letter} or ${page} does the same."><span class="bq-step-key">${letter}</span><span class="bq-step-arrow" aria-hidden="true">${arrow}</span></button>`;
 }
 
 function shopShelves(state: BoutiqueState): string {
