@@ -68,10 +68,14 @@ export function lostHaulOf(
  * The bag the haul lies in on its map, on the tile it is given - the one it
  * fell on, or the nearest a bag can lie on (`WorldScene.bagRestingTile`). Its
  * Pokemon are not in it: they are waiting beside it, and come back as it is
- * opened (`WorldScene.beginSearch`).
+ * opened (`WorldScene.beginSearch`). The thing the raid is out for, when it is
+ * in here, comes to light first, as a mission's thing does in a hoard: the
+ * BOLTHOLE KEY lay behind ₽10 (missions first-hour playtest, 6 Dec 2026).
  */
-export function lostHaulBag(haul: LostHaul, position: GridPosition): TrainerBag {
-  const reward: BagPiece[] = haul.items.map(({ itemId, quantity }) => ({ itemId, quantity }));
+export function lostHaulBag(haul: LostHaul, position: GridPosition, outFor?: ItemId): TrainerBag {
+  const reward: BagPiece[] = haul.items
+    .map(({ itemId, quantity }) => ({ itemId, quantity }))
+    .sort((a, b) => Number(b.itemId === outFor) - Number(a.itemId === outFor));
   return { id: LOST_HAUL_BAG_ID, mapId: haul.mapId, position: { x: position.x, y: position.y }, label: LOST_HAUL_LABEL, reward, best: 'basic' };
 }
 
@@ -82,6 +86,15 @@ export function lostHaulPoi(bag: TrainerBag): WorldPoi {
 
 /** What the rim says of the haul glowing in the pit, in capitals as every mark's line is. */
 export const LOST_HAUL_PIT_LINE = 'YOUR THINGS: THE CLOUD KEEPS THEM ONE RAID';
+
+/**
+ * Oak's word as a raid lands that is out for a mission's thing the last raid
+ * lost (`RunPlan.guidedMission.cache`): it is in the bag where the player
+ * fell, not wherever the mission first sent them.
+ */
+export function haulLandingLine(thing: string): string {
+  return `OAK: ${LOST_HAUL_LABEL} are where you fell, ${thing} and all. Follow the compass!`;
+}
 
 /** What is said as a Pokemon the last raid lost comes back. */
 export function waitingLine(name: string): string {

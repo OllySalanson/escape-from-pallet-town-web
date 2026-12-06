@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOST_HAUL_BAG_ID, LOST_HAUL_LABEL, lostHaulBag, lostHaulOf, lostHaulPoi, readLostHaul, waitingLine } from './lostHaul';
+import { haulLandingLine, LOST_HAUL_BAG_ID, LOST_HAUL_LABEL, lostHaulBag, lostHaulOf, lostHaulPoi, readLostHaul, waitingLine } from './lostHaul';
 import { isBagId } from '../world/trainerBags';
 
 const AT = { x: 102, y: 174 };
@@ -57,6 +57,12 @@ describe('a lost haul kept one raid', () => {
     expect(isBagId(bag.id)).toBe(true);
     expect(lostHaulPoi(bag).description).toMatch(/one raid/);
     expect(waitingLine('PIDGEY')).toBe('PIDGEY was waiting by your things!');
+    // The thing a mission's raid is out for comes to light first.
+    const keyHaul = { ...haul, items: [{ itemId: 'money' as const, quantity: 10 }, { itemId: 'bolthole-key' as const, quantity: 1 }] };
+    expect(lostHaulBag(keyHaul, { x: 1, y: 1 }, 'bolthole-key').reward.map((piece) => piece.itemId)).toEqual(['bolthole-key', 'money']);
+    expect(lostHaulBag(keyHaul, { x: 1, y: 1 }).reward.map((piece) => piece.itemId)).toEqual(['money', 'bolthole-key']);
+    // A mission's thing lost with the raid: Oak sends the next one to the bag, by the name it lies under.
+    expect(haulLandingLine('the BOLTHOLE KEY')).toBe('OAK: YOUR THINGS are where you fell, the BOLTHOLE KEY and all. Follow the compass!');
   });
 
   it('reads back from a save only what is one', () => {

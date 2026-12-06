@@ -725,8 +725,24 @@ export class HubScene extends Phaser.Scene {
       return undefined;
     }
     const mapId = requireInsertion(insertionId).mapId;
-    const mission = missionToFollow(this.savedGame.raidProgress, this.errandsLaidOn(mapId));
-    return mission && mission.errand.mapId === mapId ? { errandId: mission.errand.id, held: mission.held, errand: mission.errand } : undefined;
+    // A thing lost with the last raid waits in its bag where the player fell,
+    // and the mission goes on there: the rim offered THE CASE once MISSION 2's
+    // key went down with the pack, and the compass went to the job (missions
+    // first-hour playtest, 6 Dec 2026).
+    const waiting = this.errandsWaitingInTheHaul(mapId);
+    const mission = missionToFollow(this.savedGame.raidProgress, [...this.errandsLaidOn(mapId), ...waiting]);
+    if (!mission || mission.errand.mapId !== mapId) {
+      return undefined;
+    }
+    const inTheLostHaul = waiting.some((errand) => errand.id === mission.errand.id) ? { inTheLostHaul: mission.errand.itemId } : {};
+    return { errandId: mission.errand.id, held: mission.held, errand: mission.errand, ...inTheLostHaul };
+  }
+
+  /** The favours in hand whose thing lies in the last raid's lost haul on this map, and is not at base (`run/lostHaul.ts`). */
+  private errandsWaitingInTheHaul(mapId: string): readonly Errand[] {
+    return errandsInHand(this.savedGame.raidProgress).filter(
+      (errand) => this.waitingInTheHaul(errand.itemId, mapId) > 0 && this.heldOrOnTheMachine(errand.itemId) === 0,
+    );
   }
 
   /** What a raid onto this map lays of what the people at base are waiting on (`errandsToLay`), as `startRun` hands it over. */
@@ -1201,7 +1217,11 @@ export class HubScene extends Phaser.Scene {
         // the raid that carries them, and their rides wait for their things.
         ...(() => {
           const aim = this.aimAt(deployment.insertionId);
-          return aim.kind === 'mission' ? { guidedMission: { errandId: aim.mission.errandId, held: aim.mission.held } } : {};
+          if (aim.kind !== 'mission') {
+            return {};
+          }
+          const { errandId, held, inTheLostHaul } = aim.mission;
+          return { guidedMission: { errandId, held, ...(inTheLostHaul ? { inTheLostHaul } : {}) } };
         })(),
         // The portal's cloud over the vale, as far as the missions home have
         // lifted it (`world/valeCloud.ts`). The explorer's walk and a maker's try see it all.

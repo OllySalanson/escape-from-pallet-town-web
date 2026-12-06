@@ -1,3 +1,4 @@
+import type { ItemId } from '../items/items';
 import type { RaidContract } from '../objectives/contracts';
 import { jobChoice, mayTurnJobDown, noJobChoice } from '../objectives/standingBoard';
 
@@ -20,6 +21,12 @@ import { jobChoice, mayTurnJobDown, noJobChoice } from '../objectives/standingBo
 export interface AimMission {
   readonly errandId: string;
   readonly held: boolean;
+  /**
+   * Its thing, when it is not laid in its own place but waits in the bag the
+   * last raid lost, where the player fell (`run/lostHaul.ts`): the raid is out
+   * for that bag. A thing lost with the raid is still the mission.
+   */
+  readonly inTheLostHaul?: ItemId;
 }
 
 /** The choice that is the mission. */
