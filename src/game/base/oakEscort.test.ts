@@ -18,6 +18,7 @@ import {
   oakAtJoysDoor,
   oakAtTheRail,
   oakComeAndSee,
+  oakGoodbye,
   oakShortTourDue,
   oakTakesYouOn,
   oakTourDue,
@@ -253,6 +254,7 @@ describe('what is said on the way', () => {
       OAK_FOUND_THE_KEY,
       OAK_YOUR_OWN_WAY,
       OAK_BACK_TO_HIS_LAB,
+      ...oakGoodbye({}, true).lines,
       ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(errandThingSaid(errand).toUpperCase())),
       ...BANK_MISSIONS.map(({ errand }) => oakTakesYouOn(errand)),
     ]) {
@@ -275,6 +277,31 @@ describe('what is said on the way', () => {
     expect(joyHealed(true)).toBe('JOY: "We\'ve restored your POKéMON to full health."');
     // Alone with the player - or behind her own counter - Joy is the only one talking.
     expect(joyHealed(false)).toBe("We've restored your POKéMON to full health.");
+  });
+});
+
+/**
+ * The later-missions hunt, 6 Dec 2026: the board deals no THREE POSTS until
+ * Oak has said what his signposts are, and he said it only at his cork board,
+ * so a player who never walked into his lab was never dealt one.
+ */
+describe('what Oak says as he leaves a walk', () => {
+  it('goes up to the rail while his lab is still in the cloud', () => {
+    expect(oakGoodbye({}, false)).toEqual({ lines: [OAK_GOES_BACK], explainsPosts: false });
+  });
+
+  it('explains his signposts the first time he goes back to his lab, and says where the job is', () => {
+    const first = oakGoodbye({ firstWordsHeard: ['lab'] }, true);
+    expect(first.explainsPosts).toBe(true);
+    expect(first.lines).toEqual([
+      'OAK: "Oh, and my SIGNPOSTS are up all over the vale!"',
+      'OAK: "Touch each one, then come home. That\'s THREE POSTS!"',
+      'OAK: "That job\'s on my board in the lab. Come and see me!"',
+    ]);
+  });
+
+  it('only says he will be in his lab once they have been explained, wherever that was', () => {
+    expect(oakGoodbye({ firstWordsHeard: ['stakes'] }, true)).toEqual({ lines: [OAK_BACK_TO_HIS_LAB], explainsPosts: false });
   });
 });
 
