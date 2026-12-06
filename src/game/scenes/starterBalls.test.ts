@@ -17,6 +17,7 @@ vi.mock('phaser', () => ({
 import { firstMissionLine } from '../base/bankMissions';
 import {
   ballAt,
+  ballPreviewLines,
   ballsLeftFor,
   rivalStarterFor,
   rivalTakesItLine,
@@ -102,6 +103,17 @@ function room(storage: StorageLike, answers: readonly boolean[] = []) {
   };
   return { said, asked, went, started, stand, pressAt, leave, scene };
 }
+
+describe("a ball's preview card", () => {
+  it('says a starter\'s moves on one line where they fit, and under "Lv 5:" whole where they do not', () => {
+    const squirtle = getStarterSpecies('squirtle');
+    expect(ballPreviewLines(squirtle).at(-1)).toBe('Lv 5: Tackle, Tail Whip');
+    // A card one line of twenty letters wide: TAIL WHIP is never cut in two.
+    const twenty = (line: string): boolean => line.length <= 20;
+    expect(ballPreviewLines(squirtle, twenty).slice(-2)).toEqual(['Lv 5:', 'Tackle, Tail Whip']);
+    expect(ballPreviewLines(getStarterSpecies('charmander'), twenty).at(-1)).toBe('Lv 5: Scratch, Growl');
+  });
+});
 
 describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
   it('rest one to a tile along the rail at the runner’s end, and each answers for the ball on it', () => {

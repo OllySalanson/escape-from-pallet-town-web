@@ -61,7 +61,8 @@ export class StarterPreview {
     this.picture.setTexture(`pokemon-front-${species.dexId}`);
     this.name.setText(species.name.toUpperCase()).setY(PADDING + PICTURE);
     const linesTop = this.name.y + Math.ceil(this.name.height);
-    this.lines.setText(ballPreviewLines(species).join('\n')).setY(linesTop);
+    const fits = (line: string): boolean => this.lines.getWrappedText(line).length <= 1;
+    this.lines.setText(ballPreviewLines(species, fits).join('\n')).setY(linesTop);
     const height = linesTop + Math.ceil(this.lines.height) + PADDING;
     this.frame.clear();
     drawPixelWindow(this.frame, { x: 0, y: 0, width: WIDTH, height }, { fill: WINDOW_PAPER });
