@@ -377,6 +377,11 @@ try {
             await wait(1200);
             await shot('lesson');
           }
+          if (view.trainer && /warming up/.test(lastLine)) {
+            // BLUE beaten, in his own name as the rest of what he says (`trainerBeatenLine`).
+            await wait(1200);
+            await shot('the-hunter-beaten');
+          }
         } else if ((stalled += 1) > 40) {
           throw new Error(`the fight stopped moving: ${JSON.stringify(view)}`);
         }

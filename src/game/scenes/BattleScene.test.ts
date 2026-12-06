@@ -766,6 +766,16 @@ describe('escaping the hunter', () => {
     expect(read(renderedTexts).map(({ text }) => text)).toContain('  FLEE -60s OF 84s');
   });
 
+  it('says a beaten hunter\'s last word in their name, as their getaway is (the missions tester, 6 Dec 2026)', () => {
+    const { scene, dialog } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
+    const fight = scene as unknown as { state: { enemy: object }; onMessagesComplete(): void };
+    fight.state = { ...fight.state, outcome: 'victory', enemy: { ...fight.state.enemy, currentHp: 0 } } as typeof fight.state;
+
+    fight.onMessagesComplete();
+
+    expect(dialog.shownMessages[0]).toBe('BLUE: "What?! I was just warming up... Smell ya later!"');
+  });
+
   it('charges the raid clock, never rolls for it, and marks the hunter as having lost the trail', () => {
     const runSession = startedRunSession();
     const { scene, renderedTexts, dialog } = createBattleSceneHarness({
