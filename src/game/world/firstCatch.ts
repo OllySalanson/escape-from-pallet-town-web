@@ -188,6 +188,21 @@ export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCa
   return [`OAK: Caught it! Now find ${thing} - follow the compass.${hunterWords(after)}`, ...(after.heal ? [after.heal] : [])];
 }
 
+/**
+ * What Oak says at a ride held for a mission's thing (`WorldScene.missionRideHeld`)
+ * while the catch is still the next thing to do. "Not without JOY's MEDICINE
+ * BAG! The ride comes once it's in your pack" named a bag nobody had mentioned
+ * on the raid, with the compass and its chip still on the PIDGEY: a keen
+ * newcomer who walked past the catch to the way out was told two different
+ * next things, and neither said how to have the other (missions first-hour
+ * playtest, 6 Dec 2026). The catch comes first, and the compass after it.
+ */
+export function rideHeldLine(thing: string, catchFirst: boolean): string {
+  return catchFirst
+    ? `OAK: Not without ${thing}! Catch the PIDGEY first - then the compass points to it.`
+    : `OAK: Not without ${thing}! The ride comes once it's in your pack.`;
+}
+
 /** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
 export const FIRST_CATCH_AGAIN_LINE = "OAK: Knocked out, it's gone. There's another PIDGEY on the square. Gentler this time!";
 

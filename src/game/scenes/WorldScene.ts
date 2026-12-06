@@ -272,6 +272,7 @@ import {
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
   firstCatchFigures,
+  rideHeldLine,
 } from '../world/firstCatch';
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
 import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, itemAmountsFor, type ItemDefinition, type ItemId } from '../items';
@@ -13032,7 +13033,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const waits = this.missionRideHeld();
       this.dialogBox.showMessage(
         waits !== undefined
-          ? `OAK: Not without ${missionThingSaid(waits)}! The ride comes once it's in your pack.`
+          ? rideHeldLine(missionThingSaid(waits), this.firstCatchFigure() !== undefined)
           : `${point.label} is LOCKED: ${extractionRequirementText(point, this.runSession.manager.snapshot().elapsedMs)}.`,
       );
       return true;
