@@ -12199,6 +12199,21 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   /* The named tiles' columns with no tile in it too, so the rows it is
      planned for are counted the same when everybody is going. */
   grid-template-columns: repeat(auto-fill, calc(var(--u) * 58));
+  /* Out to the window's frame each side: the MORE strip is a plank of flat
+     fill, and set in by the window's padding it stopped four pixels short of
+     each side, where the window's own seam ran on two pixels below its rule. */
+  margin-inline: calc(var(--u) * -3);
+  /* The width its MORE strip is measured by, below. */
+  container-type: inline-size;
+}
+/* The MORE strip goes from edge to edge of the pane, as on every other list: a
+   generated grid item spans only the tracks, which stand centred, so it stopped
+   a part-tile short of each side, and the window's own plank seam showed there
+   two pixels below its rule (YOUR TEAM at 1280x720, the visual hunt, 6 Dec 2026). */
+:where(.pixel-ui) .team-boxes .px-mon-tiles[data-more]::after {
+  box-sizing: border-box;
+  justify-self: center;
+  width: 100cqi;
 }
 /* Everybody going: the chest's room is still there, a row of it, ruled round
    as the place one is dragged back to, and lit as any target while one is. */
