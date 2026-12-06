@@ -28,7 +28,7 @@
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
-import { DEVICES, emulateDevice } from './phone.mjs';
+import { DEVICES, centreOf, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -231,8 +231,21 @@ const SCREENS = {
   feedback: key('KeyF'),
   // SETTINGS and HELP: the controls bar's tiles, or the frame's own buttons
   // where the bar has no room (1280x720, 1366x768; `display/stageFrame.ts`).
-  // A phone has neither: its corner buttons stand above the stage, and HELP is not among them.
-  settings: async (page) => { await page.evaluate(`[...document.querySelectorAll('.controls-bar:not([hidden]) .cb-settings, .stage-frame-settings:not([hidden]), [aria-label]')].find((e) => (!e.hasAttribute('aria-label') || e.getAttribute('aria-label').toLowerCase() === 'settings') && e.getBoundingClientRect().width > 0).click()`); },
+  // A phone has neither: its corner buttons stand above the stage, and HELP is
+  // not among them. The pad's buttons answer the end of a touch, never a
+  // click, so a phone's is tapped: clicked, nothing opened, and the audit
+  // photographed the harbour as SETTINGS (the phone hunt, 6 Dec 2026). Either
+  // way the screen must be up before it is photographed.
+  settings: async (page) => {
+    if (phone) {
+      const at = await centreOf(page, '.touch-pad [data-action=settings]');
+      if (!at) throw new Error('no settings button on the touch pad');
+      await touchTap(page, at[0], at[1]);
+    } else {
+      await page.evaluate(`[...document.querySelectorAll('.controls-bar:not([hidden]) .cb-settings, .stage-frame-settings:not([hidden])')].find((e) => e.getBoundingClientRect().width > 0).click()`);
+    }
+    await page.waitFor(`document.querySelector('#screens .controls-menu') !== null`, { what: 'SETTINGS', timeoutMs: 20_000 });
+  },
   help: phone ? null : async (page) => { await page.evaluate(`document.querySelector('.controls-bar:not([hidden]) .cb-help, .stage-frame-help:not([hidden])').click()`); },
   'console-games': open('openGames()'),
   'dojo-counter': open('openDojoCounter()'),
