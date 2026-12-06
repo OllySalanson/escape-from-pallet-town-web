@@ -148,10 +148,15 @@ export function resultMoment(report: ExtractionReport): ResultMoment | null {
     };
   }
   if (caught.length > 0) {
-    const [first] = caught;
+    // One the last raid lost and this one brought back from where it fell was
+    // caught a raid ago: it comes home, and "PIDGEY CAUGHT!" over the PIDGEY a
+    // newcomer had caught before told them they had done it twice (missions
+    // first-hour playtest, 6 Dec 2026). A catch of this raid's own is still the headline.
+    const fresh = caught.filter((pokemon) => !pokemon.cameBack);
+    const [first] = fresh.length > 0 ? fresh : caught;
     return {
       ...base,
-      headline: `${namesOf(caught)} CAUGHT!`,
+      headline: fresh.length > 0 ? `${namesOf(fresh)} CAUGHT!` : `${namesOf(caught)} CAME HOME!`,
       picture: { kind: 'pokemon', dexId: first.dexId, shiny: first.shiny === true },
       line: said(alsoHome([...unshown, ...paid.pokemon.map((pokemon) => upper(pokemon.name))]), grew),
     };

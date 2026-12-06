@@ -71,6 +71,20 @@ describe('the moment a raid that got out opens on', () => {
     expect(resultMoment(report({ ledgerFound: { pokemon: [pidgey, meowth, pidgey], items: [] } }))?.headline).toBe('3 POKÉMON CAUGHT!');
   });
 
+  // Missions first-hour playtest, 6 Dec 2026: the PIDGEY a newcomer caught on
+  // a lost raid, brought back from where they fell, was headed "PIDGEY CAUGHT!".
+  it('calls one brought back from where the last raid fell home, not caught', () => {
+    const cameBack = { ...pidgey, cameBack: true as const };
+    const moment = resultMoment(report({ ledgerFound: { pokemon: [cameBack], items: [] } }));
+    expect(moment?.headline).toBe('PIDGEY CAME HOME!');
+    expect(moment?.picture).toEqual({ kind: 'pokemon', dexId: 16, shiny: false });
+    // A catch of this raid's own is still the headline, and its picture.
+    const meowth = { ...pidgey, name: 'Meowth', dexId: 52 };
+    const both = resultMoment(report({ ledgerFound: { pokemon: [cameBack, meowth], items: [] } }));
+    expect(both?.headline).toBe('MEOWTH CAUGHT!');
+    expect(both?.picture).toEqual({ kind: 'pokemon', dexId: 52, shiny: false });
+  });
+
   it('heads a banked job, its reward going into the chest with the rest', () => {
     const reward = [item('linen-roll')];
     const job = resultMoment(

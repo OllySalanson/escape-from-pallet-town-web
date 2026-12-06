@@ -34,6 +34,7 @@ function raid(haul: LostHaul, mapId = 'greystone-vale', bag = new Bag()) {
     lostHaul: haul,
     manager: {
       registerCaughtPokemon: (pokemon: Pokemon) => registered.push(pokemon),
+      registerReturnedPokemon: (pokemon: Pokemon) => registered.push(pokemon),
       snapshot: () => ({ caughtPokemon: registered }),
     },
   } as unknown as Record<string, unknown>;

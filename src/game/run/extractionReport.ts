@@ -67,6 +67,8 @@ export interface ReportPokemon {
   readonly maxHp: number;
   /** Set only for a shiny (`Pokemon.shiny`), which the screen marks and draws in its colours. */
   readonly shiny?: true;
+  /** Set only for one the last raid lost, come back from where it fell (`RunSnapshot.returnedPokemon`): carried home, not caught. */
+  readonly cameBack?: true;
 }
 
 /**
@@ -467,7 +469,9 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     : { pokemon: [], items: [] };
   const ledgerFound: ReportGroup = escaped
     ? {
-      pokemon: banked.pokemon.filter((pokemon) => !contractPaid.pokemon.includes(pokemon)).map(toReportPokemon),
+      pokemon: banked.pokemon
+        .filter((pokemon) => !contractPaid.pokemon.includes(pokemon))
+        .map((pokemon) => ((snapshot.returnedPokemon ?? []).includes(pokemon) ? { ...toReportPokemon(pokemon), cameBack: true as const } : toReportPokemon(pokemon))),
       items: toReportItems(subtractStacks(banked.items, contractPaid.items)),
     }
     : ledger;

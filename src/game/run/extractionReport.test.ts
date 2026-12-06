@@ -827,7 +827,7 @@ describe('extraction report after a lost raid', () => {
     // What is gone for good is the kit, and only the kit.
     expect(report.ledger.pokemon).toEqual([]);
     expect(report.ledger.items.map((item) => item.itemId)).toEqual(['poke-ball']);
-    expect(report.summary).toContain('Pidgey, ₽32 and a Medicine bag wait where you fell, for one raid.');
+    expect(report.summary).toContain("Pidgey, ₽32 and JOY's MEDICINE BAG wait where you fell, for one raid.");
     expect(report.summary).toContain('You lost 2 Poké Balls');
     expect(report.baseNote).toBe('Oak keeps a starter kit for this: a Satchel is waiting at base.');
     expect(report.pressure).toContain('MEDICINE BAG waits where you fell - get it next raid');
@@ -837,6 +837,26 @@ describe('extraction report after a lost raid', () => {
     expect(unwritten.ledgerHeading).toBe('Gone for good');
     expect(unwritten.waiting).toBeUndefined();
     expect(unwritten.baseNote).toMatch(/^What you lost stays lost/);
+  });
+
+  it('marks a Pokemon brought back from where the last raid fell as come back, not caught', () => {
+    const partner = new Pokemon(BULBASAUR, 5);
+    const returned = new Pokemon(PIDGEY, 2);
+    const caught = new Pokemon(PIDGEY, 3);
+    const manager = startedRun({ party: [partner], items: [] });
+    manager.registerReturnedPokemon(returned);
+    manager.registerCaughtPokemon(caught);
+    const report = buildExtractionReport({
+      outcome: 'ESCAPED',
+      snapshot: manager.snapshot(),
+      durationMs: RAID_DURATION_MS,
+      banked: { pokemon: [returned, caught], items: [] },
+      saved: true,
+    });
+    expect(report.ledgerFound.pokemon.map((mon) => [mon.level, mon.cameBack ?? false])).toEqual([
+      [2, true],
+      [3, false],
+    ]);
   });
 
   it('never promises a deployable loadout when the wipe left nobody fit to raid', () => {
