@@ -1739,8 +1739,10 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
+    // The headline says the clock ran out, and the summary under it does not say it again.
+    expect(report.headline).toBe('The clock ran out with you still inside.');
     expect(report.summary).toBe(
-      "Time ran out. You lost Bulbasaur and Bulbasaur's Leftovers. Nothing was protected.",
+      "You lost Bulbasaur and Bulbasaur's Leftovers. Nothing was protected.",
     );
   });
 });

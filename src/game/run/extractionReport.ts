@@ -862,22 +862,22 @@ function wipeSummary(
   partner: ReportPokemon | undefined,
   waiting: ReportGroup | undefined,
 ): string {
-  const opening =
-    cause === 'timer'
-      ? 'Time ran out.'
-      : 'The raid ended where you fell.';
+  // The headline already says the clock ran out ("The clock ran out with you
+  // still inside."), and "Time ran out." under it said it twice in a row (the
+  // later-missions hunt, 6 Dec 2026).
+  const opening = cause === 'timer' ? '' : 'The raid ended where you fell.';
   // Said whichever way the rest went, because it is the one thing a FireRed
   // player fears for and the one thing no wipe can touch.
   const home = partner === undefined ? '' : ` ${partner.name}, your partner, came home with you.`;
   const where = waitingLine(waiting);
   const left = where === null ? '' : ` ${where}`;
   if (gone === null) {
-    return `${opening}${left}${where === null ? ' Nothing was taken from you.' : ''}${home}`;
+    return `${opening}${left}${where === null ? ' Nothing was taken from you.' : ''}${home}`.trim();
   }
   const kept = describeGroup(secured);
   return `${opening}${left} You lost ${gone}.${home}${
     kept === null ? (partner === undefined ? ' Nothing was protected.' : '') : ` THE LOCKER held ${kept}.`
-  }`;
+  }`.trim();
 }
 
 /**
