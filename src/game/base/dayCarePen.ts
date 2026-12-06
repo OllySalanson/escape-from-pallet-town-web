@@ -70,7 +70,7 @@ export interface PenResident {
 /**
  * The Day-Care Man's own little ones, pottering in the pen from the day it
  * wakes. Mission 10 brings his FEED SACK home with "The little ones will eat
- * tonight." and "One of them dug this up. Have it!", and the pen used to wake
+ * tonight." and "One of them dug this up. It's yours!", and the pen used to wake
  * empty, his words about nobody. A DIGLETT, the one that dug up the QUICK
  * CLAW, and an ODDISH: small and common, and unlike the PIDGEY a player
  * most often leaves beside them (a SPEAROW was another brown bird, and at

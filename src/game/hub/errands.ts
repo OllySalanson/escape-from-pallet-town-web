@@ -506,7 +506,9 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE DROVERS’ REST',
     asks: ["My FEED SACK fell off the drovers' cart!", "Somewhere by THE DROVERS' REST. It's a heavy one!"],
-    thanks: ['My feed! The little ones will eat tonight.', 'One of them dug this up. Have it!'],
+    // Two keepers echoed each other's thanks: "will drink tonight" after "will eat
+    // tonight", and "Have it!" after the READER's (6 Dec 2026).
+    thanks: ['My feed! The little ones will eat tonight.', "One of them dug this up. It's yours!"],
     lost: ['No sack? The little ones can graze a day longer.', "It'll still be at THE DROVERS' REST."],
     reward: {
       items: [{ itemId: 'quick-claw', quantity: 1 }],
@@ -545,7 +547,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE KITCHEN GARDEN',
     asks: ["My WATERING CAN's still out under all that cloud.", 'I left it by the beans at THE KITCHEN GARDEN.'],
-    thanks: ['My can! The library beds will drink tonight.', 'Here, three SITRUS BERRIES off my own bush.'],
+    thanks: ['My can! The library beds have been gasping for it.', 'Here, three SITRUS BERRIES off my own bush.'],
     lost: ['Lost my can? Never mind. The rain will do for now.', "It'll turn up at THE KITCHEN GARDEN again."],
     reward: {
       items: [{ itemId: 'sitrus-berry', quantity: 3 }],
