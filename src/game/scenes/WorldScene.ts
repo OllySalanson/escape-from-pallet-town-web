@@ -963,7 +963,13 @@ const SEARCH_MARK = 0x3f8f3a;
  * turns four lines of narration into a billboard across half the map.
  */
 const DIALOG_WIDTH = BASE_STAGE_WIDTH - 16;
-const DIALOG_HEIGHT = 80;
+/**
+ * Two rows, as FireRed's box and the harbour's (`BaseScene`): at 80 the raid's
+ * box held three, so walking out of the harbour the same window grew a row
+ * taller and covered a row more of the map (the visual hunt, 6 Dec 2026). A
+ * long line takes one more press; `DialogBox` cuts it where a reader pauses.
+ */
+const DIALOG_HEIGHT = 56;
 const DIALOG_MARGIN = 8;
 
 interface ControlKeys {
