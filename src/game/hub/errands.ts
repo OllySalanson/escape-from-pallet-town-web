@@ -640,6 +640,21 @@ export function getErrand(id: string): Errand | undefined {
   return ERRANDS.find((errand) => errand.id === id);
 }
 
+/**
+ * The keeper an errand is for, named inside somebody else's line as the game
+ * names people: in capitals, by what they are called with "the" before it -
+ * the READER, the DAY-CARE MAN - or by their own name, BROCK or JOY, and Oak
+ * as OAK. Oak's walk says it so ("Now - the READER wants a word."), and the
+ * find in a raid said "Walk out with it and Reader Maud gets it back." (the
+ * later-missions hunt, 6 Dec 2026).
+ */
+export function errandKeeperSaid(keeper: Pick<Errand, 'name' | 'called'> & Partial<Pick<Errand, 'speaker'>>): string {
+  if (keeper.speaker === 'prof-oak') {
+    return 'OAK';
+  }
+  return keeper.called ? `the ${keeper.called.toUpperCase()}` : keeper.name.toUpperCase();
+}
+
 /** The errand an item belongs to, if it is somebody's. */
 export function errandForItem(itemId: string): Errand | undefined {
   return ERRANDS.find((errand) => errand.itemId === itemId);
