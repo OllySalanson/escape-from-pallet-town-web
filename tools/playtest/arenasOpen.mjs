@@ -117,7 +117,7 @@ try {
   await walkTo(page, [{ x: 78, y: 37 }], 'right');
   await page.screenshot(join(out, 'raid-6-the-battle-arena-awake.png'));
 
-  // --- The belt home: Reception takes it and pays a FOCUS BAND ---------------
+  // --- The belt home: the receptionist takes it and pays a FOCUS BAND ---------------
   await arrive(page, { cloudEarned: 6, cloudLifted: 6 }, { 'champion-belt': 1 });
   await walkTo(page, [{ x: 70, y: 34 }], 'up');
   // Held across stepped frames, as a player's press is: a tap on a paused loop is never seen.
@@ -162,7 +162,7 @@ try {
   console.log('     reception says:', JSON.stringify(thanks));
   save = await saved(page);
   const paid = { band: save.stash.items['focus-band'] ?? 0, done: (save.raidProgress.errands ?? []).some((each) => each.id === 'champion-belt' && each.status === 'completed') };
-  expectThat(paid.band >= 1 && paid.done, `Reception takes the belt and pays a FOCUS BAND (${JSON.stringify(paid)})`);
+  expectThat(paid.band >= 1 && paid.done, `the receptionist takes the belt and pays a FOCUS BAND (${JSON.stringify(paid)})`);
 
   // --- Raid seven home: THE GAME CORNER ---------------------------------------
   at = await homecoming(page, 7, 'the-game-corner');

@@ -567,7 +567,7 @@ export const ERRANDS: readonly Errand[] = [
     giver: 'battle-arena',
     speaker: 'black-belt',
     name: 'the Battle Arena',
-    called: 'Reception',
+    called: 'Receptionist',
     itemId: 'champion-belt',
     mapId: 'greystone-vale',
     place: 'THE GREY STONES',
