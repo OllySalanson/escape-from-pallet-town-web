@@ -12776,6 +12776,39 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui[data-room='tight']) .bq-slot-name {
   padding-block: 0;
 }
+/* And there a card is its piece's name and nothing else: with its HEAD, TOP
+   and BOTTOMS strips and the outfit's NONE, three pieces tried on were 222
+   pixels of cards in a mirror 94 to 134 deep at 800x600, and BOTTOMS was cut
+   through (the visual hunt, 6 Dec 2026). A new piece is the gold its strip
+   was. */
+:where(.pixel-ui[data-room='tight']) :is(.bq-slot-head, .bq-slot.is-empty) {
+  display: none;
+}
+:where(.pixel-ui[data-room='tight']) .bq-slot.is-new {
+  background: var(--gold);
+  color: var(--plate-ink);
+}
+/* A short screen's mirror is still too shallow for the names over the glass
+   and the try-on turning round under them, so the glass is the try-on: it
+   takes the row the turning figures stood in, and draws it at their size, the
+   art's own, which stands whole in it with three pieces' names above. */
+:where(.pixel-ui[data-short]) .bq-turn {
+  display: none;
+}
+.pixel-ui:is([data-short]) .bq-glass .look-figure {
+  --figure-scale: 1;
+  /* Stood on the glass's floor, its feet two units clear of the frame: the
+     blank rows over the art's head are what give way, never its feet. */
+  align-self: end;
+  margin-bottom: calc(var(--u) * 2);
+}
+/* Deep enough for the figure, with the gap over it closed up to pay for it. */
+:where(.pixel-ui[data-short]) .bq-mirror {
+  gap: var(--u);
+}
+:where(.pixel-ui[data-short]) .bq-glass {
+  min-height: calc(var(--u) * 24);
+}
 /* A shelf too low for two rows of cards draws their figures at the art's own
    size (`BoutiqueScene.fitShelf`), so two rows stand whole. */
 :where(.pixel-ui) .boutique-shelves[data-low] .boutique-card .look-figure {
