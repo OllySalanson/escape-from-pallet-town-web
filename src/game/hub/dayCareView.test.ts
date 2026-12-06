@@ -37,7 +37,7 @@ describe("THE DAY-CARE's screen", () => {
     const html = dayCareBody([row('pidgey', 6, { refusal: 'It is out on a raid.' })], { browse: '', note: '' });
     expect(html).toContain('It is out on a raid.');
     expect(html).not.toContain('data-day-care-leave="pidgey"');
-    expect(leaveHelp('ODDISH')).toBe('Leave ODDISH with him. Two raids, and it is a level up.');
+    expect(leaveHelp('ODDISH')).toBe('Leave ODDISH with him. It goes up a level every two raids.');
   });
 
   it('says a Pokémon at the top of the curve is fully grown rather than promising a level', () => {
