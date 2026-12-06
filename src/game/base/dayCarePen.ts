@@ -43,8 +43,11 @@ export const DAY_CARE_KEEPER: DayCareKeeper = {
  * ROW to THE PROMENADE, and a player walking it met the fence. It backs onto
  * the wood, a row above where it was, so KEEPERS' ROW's gravel runs straight
  * on under its fence to THE PROMENADE without stepping down a row round it.
+ * Four across: its west fence stands a tile further from THE BOLTHOLE than it
+ * did, so the garden between them keeps a tile clear of the fence posts and
+ * of the house's roof (`homeGarden.ts`'s `GARDEN`).
  */
-export const DAY_CARE_PEN = { x: 47, y: 32, width: 5, height: 3 } as const;
+export const DAY_CARE_PEN = { x: 48, y: 32, width: 4, height: 3 } as const;
 
 /** Every tile inside the fence, row by row. */
 export function penTiles(): readonly GridPosition[] {
@@ -61,7 +64,8 @@ export const PEN_HOME: GridPosition = { x: DAY_CARE_PEN.x + 2, y: DAY_CARE_PEN.y
  * Where it wanders next: one step to a neighbouring tile of the pen, chosen by
  * `roll` (0 to 1), or nowhere when the roll says it stays put. It never leaves
  * the fence, and it walks only a tile at a time, the way a figure in the yard
- * does.
+ * does. It keeps off the columns against the side fences: its figure is twice
+ * a tile wide, and stood there it was drawn over the fence posts.
  */
 export function nextPenTile(from: GridPosition, roll: number): GridPosition {
   const steps: readonly GridPosition[] = [
@@ -71,9 +75,9 @@ export function nextPenTile(from: GridPosition, roll: number): GridPosition {
     { x: from.x + 1, y: from.y },
   ].filter(
     (tile) =>
-      tile.x >= DAY_CARE_PEN.x &&
+      tile.x >= DAY_CARE_PEN.x + 1 &&
       tile.y >= DAY_CARE_PEN.y &&
-      tile.x < DAY_CARE_PEN.x + DAY_CARE_PEN.width &&
+      tile.x < DAY_CARE_PEN.x + DAY_CARE_PEN.width - 1 &&
       tile.y < DAY_CARE_PEN.y + DAY_CARE_PEN.height,
   );
   // Some of the time it stays where it is, so it potters rather than paces.

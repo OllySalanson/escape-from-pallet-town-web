@@ -93,6 +93,21 @@ describe("THE BOLTHOLE's garden", () => {
     for (const tile of kept) expect([tile, inGarden(tile)]).toEqual([tile, false]);
   });
 
+  // Newcomer bug hunt, 6 Dec 2026: a kept Pokémon's figure is twice a tile
+  // wide, and stood against THE BOLTHOLE's wall or the Day-Care's fence it was
+  // drawn over the roof or the fence posts.
+  it("keeps every tile a figure may stand on clear of the house's wall and the pen's fence at its sides", () => {
+    // Nothing built: the radio mast, once built, stands in the lawn's middle on purpose.
+    for (const built of [[]]) {
+      const map = getBaseMap(built);
+      const solidBeside = gardenTiles()
+        .filter((tile) => !map.collision[tile.y][tile.x])
+        .filter((tile) => map.collision[tile.y][tile.x - 1] || map.collision[tile.y][tile.x + 1])
+        .filter((tile) => !(tile.y === DAY_CARE_KEEPER.position.y && Math.abs(tile.x - DAY_CARE_KEEPER.position.x) === 1));
+      expect(solidBeside).toEqual([]);
+    }
+  });
+
   /**
    * The yard's own rule, asked with every tile of the garden taken at once:
    * nothing is walled off, every built thing can still be read, and no walk to
