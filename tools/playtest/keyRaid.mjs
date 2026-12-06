@@ -268,6 +268,12 @@ try {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     if (await active('battle')) {
       say(`fought: ${await fight()}`);
+      // Back from the fight, the world says what the MEOWTH has left open.
+      for (let guard = 0; guard < 30 && !(await world(`b.sys.isActive() && b.dialogBox?.visible === true`)); guard += 1) {
+        await wait(100);
+      }
+      await wait(1500);
+      await shot('the-hoard-open');
       await readOn();
       continue;
     }

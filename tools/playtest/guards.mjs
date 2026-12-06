@@ -292,7 +292,7 @@ try {
   check(!(await guardStands()), 'beaten, it is gone for the raid');
   // emberOut cleared the lines on the way back; the event log has what was said.
   const said = await page.evaluate(`JSON.stringify(${GAME}.eventLog(0))`);
-  check(said.includes('has given up SAILORS’ REST, and the WATER STONE it was sitting on!'), 'back from the win, it says what it has given up');
+  check(said.includes('With the GASTLY gone, SAILORS’ REST is open! The WATER STONE is right there.'), 'back from the win, it says what it has given up');
   await walkTo(GRAVE);
   await wait(800);
   const searching = await page.evaluate(`Boolean(${WORLD}.search)`);

@@ -423,7 +423,12 @@ try {
     };
     const readOn = async () => {
       for (let guard = 0; guard < 60 && (await inWorld(`b.sys.isActive() && b.dialogBox?.visible === true`)); guard += 1) {
-        say(`the raid says: ${String(await inWorld(`b.dialogBox?.textObject?.text ?? ''`)).replaceAll('\n', ' ')}`);
+        const line = String(await inWorld(`b.dialogBox?.textObject?.text ?? ''`)).replaceAll('\n', ' ');
+        say(`the raid says: ${line}`);
+        // The hunter's words as he catches up are pictured, whole.
+        if (/^BLUE: "/.test(line)) {
+          await lineShot('the-hunter-says');
+        }
         await tap('Space');
       }
     };

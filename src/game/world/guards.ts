@@ -264,12 +264,15 @@ export function hoardTaken(pieces: readonly { readonly itemId: string }[], taken
   return taken.some((index) => pieces[index]?.itemId === hoard);
 }
 
-/** Said on the way back from beating or catching a guard: what is open now, and the stone, if it still sat on one. */
+/**
+ * Said on the way back from beating or catching a guard: what is open now, and
+ * the stone, if it still sat on one. "The MEOWTH has given up MEOWTH'S HOARD,
+ * and THE BOLTHOLE KEY it was sitting on!" read as a report, not a moment (the
+ * first-missions hunt, 6 Dec 2026).
+ */
 export function guardBeatenLine(species: FigureSpeciesId, place: string, hoardName: string | undefined): string {
-  const name = pokemonName(species).toUpperCase();
-  return hoardName
-    ? `The ${name} has given up ${place.toUpperCase()}, and ${/^the\s/i.test(hoardName) ? '' : 'the '}${hoardName.toUpperCase()} it was sitting on!`
-    : `The ${name} has given up ${place.toUpperCase()}.`;
+  const open = `With the ${pokemonName(species).toUpperCase()} gone, ${place.toUpperCase()} is open!`;
+  return hoardName ? `${open} The ${hoardName.replace(/^the\s+/i, '').toUpperCase()} is right there.` : open;
 }
 
 /** What the interact key does within a guard's reach, for the hint line: [SPACE] FIGHT GASTLY Lv 12. */
