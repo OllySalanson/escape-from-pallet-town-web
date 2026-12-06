@@ -41,7 +41,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { GAME, MISSION_LADDER, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -52,23 +52,7 @@ const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
-/** Each mission's errand, in the ladder's order (`base/bankMissions.ts`). */
-const LADDER = [
-  'medicine-bag',
-  'bolthole-key',
-  'oaks-parcel',
-  'brocks-crate',
-  'tackle-box',
-  'old-amber',
-  'pattern-book',
-  'watering-can',
-  'library-book',
-  'feed-sack',
-  'ships-bell',
-  'champion-belt',
-  'coin-case',
-  'sun-hat',
-];
+const LADDER = MISSION_LADDER;
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
   throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait]');
 }
