@@ -566,3 +566,28 @@ describe('a thing named in a help line (playtest 50)', () => {
     expect(inSentence('Wooden sign')).toBe('wooden sign');
   });
 });
+
+// The phone hunt, 6 Dec 2026: on a phone the three columns are tabs over the
+// map; the markup always carries them and says which is open.
+describe("the map maker's tabs on a phone", () => {
+  it('names the three columns as tabs, and the checks tab says how many pass', () => {
+    const base = state(SAMPLE, false);
+    const markup = makerScreen(base);
+    const tabs = [...markup.matchAll(/data-phone-tab-pick="([a-z]+)"[^>]*>([^<]+)/g)].map((match) => [match[1], match[2]]);
+    expect(tabs).toEqual([
+      ['paint', 'Paint'],
+      ['checks', 'Does it work '],
+      ['yours', 'Your map'],
+    ]);
+    const passed = base.checks.filter((check) => check.passed).length;
+    expect(markup).toContain(`<small>${passed}/${base.checks.length}</small>`);
+    expect(markup).toContain('data-phone-tab="map"');
+  });
+
+  it('marks the open tab, and offers it as the way back to the map', () => {
+    const markup = makerScreen({ ...state(SAMPLE, false), phoneTab: 'paint' });
+    expect(markup).toContain('data-phone-tab="paint"');
+    expect(markup).toMatch(/is-selected" data-phone-tab-pick="paint" aria-pressed="true" data-help="Back to the map\."/);
+    expect(markup).toMatch(/data-phone-tab-pick="checks" aria-pressed="false"/);
+  });
+});

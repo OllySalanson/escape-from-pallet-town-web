@@ -1765,3 +1765,55 @@ describe('a double-click on a draft\'s Delete (bug hunt, 10 Nov 2026)', () => {
     expect(scene.overlay.root.innerHTML).toContain('Week Of Work deleted.');
   });
 });
+
+// The phone hunt, 6 Dec 2026 (firstmate's pick): on a phone the map fills the
+// screen and PAINT, DOES IT WORK and YOUR MAP are tabs that slide a column up
+// over it. The stylesheet shows them only on a phone; the scene keeps which.
+describe("MAKE A MAP's tabs on a phone", () => {
+  const press = (scene: MakerInternals, selector: string, data: Record<string, string>): void => {
+    page.clicked = data;
+    try {
+      scene.overlay.clicks.get(selector)!();
+    } finally {
+      page.clicked = {};
+    }
+  };
+  const open = (scene: MakerInternals): string =>
+    /data-phone-tab="([a-z]+)"/.exec(scene.overlay.root.innerHTML)?.[1] ?? '';
+
+  it('opens a tab over the map, and the same tab again puts it away', () => {
+    const { scene } = openMaker();
+    expect(open(scene)).toBe('map');
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'checks' });
+    expect(open(scene)).toBe('checks');
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'paint' });
+    expect(open(scene)).toBe('paint');
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'paint' });
+    expect(open(scene)).toBe('map');
+  });
+
+  it.each([
+    ['a brush', '[data-brush]', { brush: 'water' }],
+    ['a thing to place', '[data-place]', { place: 'pokemon' }],
+    ['a tool', '[data-tool]', { tool: 'select' }],
+  ] as const)('goes back to the map once %s is chosen from PAINT, to draw it', (_what, selector, data) => {
+    const { scene } = openMaker();
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'paint' });
+    press(scene, selector, data);
+    expect(open(scene)).toBe('map');
+  });
+
+  it('shows the drafts in the checks tab when DRAFTS is pressed under YOUR MAP', () => {
+    const { scene } = openMaker();
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'yours' });
+    press(scene, '[data-panel]', { panel: 'drafts' });
+    expect(open(scene)).toBe('checks');
+  });
+
+  it('puts the open tab away first on BACK, and the screen stays', () => {
+    const { scene } = openMaker();
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'checks' });
+    scene.handleKey(key('Escape'));
+    expect(open(scene)).toBe('map');
+  });
+});

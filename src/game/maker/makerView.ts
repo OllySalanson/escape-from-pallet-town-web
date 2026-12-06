@@ -74,6 +74,22 @@ import {
 export type MakerPanel = 'map' | 'drafts' | 'send' | 'sent' | 'review';
 
 /**
+ * On a phone the map fills the screen and the three columns are tabs along its
+ * foot, each sliding its panel up over the map and back, as a drawing app on a
+ * phone keeps its tools (firstmate's pick, the phone hunt, 6 Dec 2026): three
+ * columns in a phone's width left the map a sliver forty pixels wide. None
+ * open is the map alone. Anywhere else the tabs are never shown and the three
+ * columns stand side by side as they always have.
+ */
+export type MakerPhoneTab = 'paint' | 'checks' | 'yours';
+
+export const MAKER_PHONE_TABS: readonly { readonly tab: MakerPhoneTab; readonly label: string; readonly help: string }[] = [
+  { tab: 'paint', label: 'Paint', help: 'The brushes, places and things to put down. Choosing one goes back to the map to draw it.' },
+  { tab: 'checks', label: 'Does it work', help: 'What the map still needs, and the chosen thing on it.' },
+  { tab: 'yours', label: 'Your map', help: 'Undo, your drafts, trying it out and sending it in.' },
+];
+
+/**
  * The review list, for the owner: whether whoever is here may review, and
  * what is waiting. The database decides who is a reviewer (`maker/review.ts`).
  */
@@ -208,6 +224,8 @@ export interface MakerViewState {
   readonly draftKey: string;
   /** What the right-hand column shows under the checks. */
   readonly panel: MakerPanel;
+  /** The panel slid up over the map on a phone, if any (`MakerPhoneTab`). */
+  readonly phoneTab?: MakerPhoneTab;
   /** Where sending this map in has got to, while the send panel is open. */
   readonly sending: SendState;
   /** What became of this browser's maps, while the sent panel is open. */
@@ -1376,6 +1394,16 @@ function reviewRowSummary(map: QueuedMap): string {
   return summary ? `<small class="px-note">${escapeHtml(summaryLine(summary))}</small>` : '';
 }
 
+/** The phone's tabs along the map's foot; the stylesheet shows them only on a phone. */
+function phoneTabs(state: MakerViewState): string {
+  const passed = state.checks.filter((check) => check.passed).length;
+  return `<nav class="maker-phone-tabs">${MAKER_PHONE_TABS.map(({ tab, label, help }) => {
+    const open = state.phoneTab === tab;
+    const count = tab === 'checks' ? ` <small>${passed}/${state.checks.length}</small>` : '';
+    return `<button class="px-window px-button maker-phone-tab${open ? ' is-selected' : ''}" data-phone-tab-pick="${tab}" aria-pressed="${open}" data-help="${escapeAttribute(open ? 'Back to the map.' : help)}">${label}${count}</button>`;
+  }).join('')}</nav>`;
+}
+
 export function makerScreen(state: MakerViewState): string {
   const inside = areaById(state.file, state.area);
   const area = inside?.id;
@@ -1460,13 +1488,13 @@ export function makerScreen(state: MakerViewState): string {
     aside: `<span>${state.checks.every((check) => check.passed) ? 'READY' : works ? 'WORKS · WALK IT' : 'NOT FINISHED'}</span>`,
     hints: 'CLICK the map to paint · CTRL+Z undo · ESC cancel',
     ...(state.status ? { status: escapeHtml(state.status) } : {}),
-    body: `<main class="px-body maker-shell">${toolsPane(state, inside)}${mapPane(state, view, inside)}${side}${pixelCommitBar(
+    body: `<main class="px-body maker-shell" data-phone-tab="${state.phoneTab ?? 'map'}">${toolsPane(state, inside)}${mapPane(state, view, inside)}${side}${pixelCommitBar(
       {
         title: 'Your map',
         actions,
         lines: [`<input type="file" accept=".json,application/json" data-file-input hidden />`],
       },
-    )}</main>`,
+    )}${phoneTabs(state)}</main>`,
   });
 }
 
