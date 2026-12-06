@@ -215,6 +215,11 @@ try {
     raids: 1,
     level: 7,
     errands: ['bolthole-key'],
+    // Mission 1 as a newcomer plays it catches the square's PIDGEY. Without
+    // it the save still owes the first catch, and mission 2 lands on Oak
+    // teaching that rather than on his word about THE CROSSING
+    // (`owesTheFirstCatch`, 6 Dec 2026).
+    owned: [16],
   });
   await until(sceneIs('world'), 'the raid');
   for (let guard = 0; guard < 200 && (await world(`Boolean(b.arrival)`)); guard += 1) {
