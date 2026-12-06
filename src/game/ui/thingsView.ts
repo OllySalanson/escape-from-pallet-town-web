@@ -531,6 +531,10 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
   }
   const { width, height } = footprintOf(item.id);
   const squares = width * height;
+  // A square thing turned is the same thing: TURN on LEFTOVERS did nothing,
+  // and its button took the room JOY's gift needed to say what it does, cut
+  // to "...at the end of eve..." at 800x600 (the tutorial pass, 6 Dec 2026).
+  const turn = width === height ? [] : [keyButton('R', 'Turn', 'data-hand="turn"')];
   const homeUse = homeUseOf(item);
   const use = homeUse === 'give' && options.canGive === false ? null : homeUse;
   const home = staysHome(item.id);
@@ -538,7 +542,7 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
     place === 'carrying'
       ? [
           keyButton('ENTER', 'Put down', 'data-hand="drop"', 'is-primary'),
-          keyButton('R', 'Turn', 'data-hand="turn"'),
+          ...turn,
           keyButton('ESC', 'Put back', 'data-hand="cancel"'),
         ]
       : place === 'pack'
@@ -551,7 +555,7 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
               !options.locked && options.canLock === false,
             ),
             keyButton('BKSP', 'Take one out', 'data-hand="out"', 'is-danger'),
-            keyButton('R', 'Turn', 'data-hand="turn"'),
+            ...turn,
           ]
         : place === 'locker'
           ? [keyButton('BKSP', 'Unlock', 'data-hand="out"', 'is-danger')]
@@ -574,7 +578,7 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
                     ),
                   ]),
               ...(use ? [keyButton('U', HOME_USE_WORDS[use], 'data-hand="use"')] : []),
-              keyButton('R', 'Turn', 'data-hand="turn"'),
+              ...turn,
             ];
   const size = `${squares} ${squares === 1 ? 'square' : 'squares'}`;
   // The padlock on a thing says this, and nothing on the screen said what it
