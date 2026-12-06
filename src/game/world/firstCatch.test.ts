@@ -14,6 +14,7 @@ import {
   FIRST_CATCH_LANDING_LINES,
   offersTheFirstCatch,
   owesTheFirstCatch,
+  rideHeldLine,
 } from './firstCatch';
 import { TEACHING_ENCOUNTER } from './teachingEncounter';
 import { stepDistances } from './mapStructure';
@@ -108,6 +109,22 @@ describe('a save that has still caught nothing', () => {
     expect(catchSendsTheHunter({ catchLesson: true } as { stagedChase?: boolean }, undefined)).toBe(false);
     expect(catchSendsTheHunter({ stagedChase: true }, undefined)).toBe(true);
     expect(catchSendsTheHunter({ stagedChase: true }, true)).toBe(false);
+  });
+});
+
+// The missions first-hour playtest, 6 Dec 2026: walked past the PIDGEY to
+// WESTWARD ROAD, a newcomer was refused for a bag nobody had mentioned, with
+// the compass still on the PIDGEY.
+describe('a ride held for the mission, before the catch', () => {
+  it('says the catch comes first, and that the compass shows the thing after it', () => {
+    const line = rideHeldLine("JOY's MEDICINE BAG", true);
+    expect(line).toBe("OAK: Not without JOY's MEDICINE BAG! Catch the PIDGEY first - then the compass points to it.");
+    // One box, no longer than the line it stands in for by much.
+    expect(line.length).toBeLessThanOrEqual(100);
+  });
+
+  it('says what it always said once the catch is made or done with', () => {
+    expect(rideHeldLine("JOY's MEDICINE BAG", false)).toBe("OAK: Not without JOY's MEDICINE BAG! The ride comes once it's in your pack.");
   });
 });
 
