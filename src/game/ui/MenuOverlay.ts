@@ -810,9 +810,13 @@ export class MenuOverlay {
       // pane scrolls it clear, and the scroll asks all this again.
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && standsOnARowOf(pane, focused)) {
-        const under = focused.getBoundingClientRect().bottom - (box.bottom - cover);
-        if (under > 0.5 && pane.scrollTop + pane.clientHeight < pane.scrollHeight - 0.5) {
-          pane.scrollTop += Math.ceil(under);
+        const by = scrollClearOfStripBy(
+          focused.getBoundingClientRect(),
+          box.top + (Number.parseFloat(pane.style.scrollPaddingTop) || 0),
+          box.bottom - cover,
+        );
+        if (by > 0 && pane.scrollTop + pane.clientHeight < pane.scrollHeight - 0.5) {
+          pane.scrollTop += by;
         }
       }
       // The strip is as tall as the row it was raised to cover, which is not
@@ -936,6 +940,27 @@ export function scrollTopCoverHeight(
     return 0;
   }
   return Math.ceil(cover / unit - 0.001) * unit;
+}
+
+/**
+ * How far to scroll a pane so that the cursor's row comes out from under the
+ * MORE strip at its foot (`strip`, the strip's top edge) - but never so far
+ * that the row's own top goes up past the line rows scroll under (`line`). A
+ * row taller than the room between them stands with its top whole and its
+ * foot under the strip: scrolled all the way clear, TEACH A MOVE's first card
+ * had its name cut through by the heading at 1920x1080, a row with no top half
+ * (the visual hunt, 6 Dec 2026).
+ */
+export function scrollClearOfStripBy(
+  cursor: { readonly top: number; readonly bottom: number },
+  line: number,
+  strip: number,
+): number {
+  const under = cursor.bottom - strip;
+  if (under <= 0.5) {
+    return 0;
+  }
+  return Math.max(0, Math.min(Math.ceil(under), Math.floor(cursor.top - line)));
 }
 
 /**
