@@ -178,9 +178,9 @@ describe('the rain in a fight', () => {
     // The shade covers the field above the text box, not the box - and the
     // field runs to the edges of the widest screen (400 wide), 40 pixels past
     // the 320-wide composition each side, and to the top of the tallest (an
-    // upright phone's 480, where the fight stands on the screen's foot), 232
-    // above it.
-    expect(graphics.fillRect).toHaveBeenCalledWith(-40, -232, 400, 412);
+    // upright phone's 480, where the fight stands on the screen's foot, 56
+    // higher for its taller panel - `battleDepth`), 176 above it.
+    expect(graphics.fillRect).toHaveBeenCalledWith(-40, -176, 400, 356);
     // And not one drop falls outside it: a streak starting just above its top
     // did, in the first real-game look.
     for (let frame = 0; frame < 40; frame += 1) {
@@ -188,7 +188,7 @@ describe('the rain in a fight', () => {
       update(50);
       for (const [x, y, width, height] of graphics.fillRect.mock.calls) {
         expect(x).toBeGreaterThanOrEqual(-40);
-        expect(y).toBeGreaterThanOrEqual(-232);
+        expect(y).toBeGreaterThanOrEqual(-176);
         expect(x + width).toBeLessThanOrEqual(360);
         expect(y + height).toBeLessThanOrEqual(180);
       }
