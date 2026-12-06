@@ -1073,3 +1073,15 @@ describe("the touch pad's FULL SCREEN corner", () => {
     expect(pad).not.toMatch(/z-index/);
   });
 });
+
+describe("THE PRIZE WINDOW's held berries", () => {
+  it('stand on one plank in a small room, giving a little each rather than wrapping', () => {
+    // Seven at 46 are 322 game pixels, and a 360x740 phone's shelf is 314: the
+    // seventh stood alone on a plank of its own (the phone hunt, 6 Dec 2026).
+    const room = String.raw`\.pixel-ui:is\(\[data-room='tight'\], \[data-room='narrow'\], \[data-short\], \[data-shallow\]\) \.prize-group\.is-berries`;
+    expect(new RegExp(`${room} \\.prize-things \\{\\s*flex-wrap: nowrap;`).test(stylesheet)).toBe(true);
+    const thing = new RegExp(`${room} \\.prize-thing \\{\\s*flex: 0 1 auto;\\s*min-width: calc\\(var\\(--u\\) \\* (\\d+)\\);`).exec(stylesheet);
+    // No narrower than a berry's 32-pixel picture with a little plank either side.
+    expect(Number(thing?.[1])).toBeGreaterThan(32);
+  });
+});
