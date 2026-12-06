@@ -597,12 +597,12 @@ describe('the result screen of a map maker try', () => {
       const report = {
         outcome,
         cause,
-        summary: '3 Potions and your Raid pack: at risk, and home safe.',
+        summary: '3 Potions and your Raid pack were at risk, and came home safe.',
       } as unknown as ExtractionReport;
       Object.assign(scene as object, { report });
       return (scene as unknown as { verdictSummary(): string }).verdictSummary();
     };
-    expect(verdict('ESCAPED')).toContain('at risk, and home safe');
+    expect(verdict('ESCAPED')).toContain('were at risk, and came home safe');
 
     beginTry('draft-a', sampleLane as MapFile, 'walk');
     setActiveSaveSlot('try-it');
