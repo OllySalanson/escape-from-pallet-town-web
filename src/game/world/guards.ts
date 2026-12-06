@@ -223,8 +223,8 @@ export function guardChargeLines(guard: Pick<Guard, 'species' | 'guards'>, again
   // as FireRed names a place: 'the Hive Row' read wrong.
   const place = guard.guards.name.toUpperCase();
   return again
-    ? [`The ${name} will not let you near ${place}!`]
-    : [pokemonCry(guard.species), `The wild ${name} is guarding ${place}. It will not let you near!`];
+    ? [`The ${name} won't let you near ${place}!`]
+    : [pokemonCry(guard.species), `The wild ${name} is guarding ${place}. It won't let you near!`];
 }
 
 /** Who and how strong, as the hint line and the landmark's caption say it, in the battle plate's words: GASTLY Lv 12. */
