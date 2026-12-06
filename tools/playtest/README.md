@@ -520,7 +520,7 @@ put in the vault there and the missions before it handed over: mission 1 is
 Joy, her square waking, and Oak's walk on to the POLICEMAN with MISSION 2's
 ribbon stamped; mission 2 is the key handed to the POLICEMAN, the house waking,
 its door going up, and Oak giving MISSION 3 and going to his lab's cloud. From
-mission 3 on it is his short walk ("Come and see!"): to the keeper, the piece
+mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab; `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
 the thing still to hand over. Every line said is printed and pictured, eight

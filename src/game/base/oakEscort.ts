@@ -49,7 +49,7 @@ export function oakTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLi
  * Whether Oak's short walk is due (the guided-missions plan, section 7: "from
  * mission 3 on the walk is optional and quick"): a mission from the third on
  * come home whose piece has not been watched waking. He meets the player at
- * the rail as they come home, says "Come and see!", and they may go with him
+ * the rail as they come home, says "Come on, this way!", and they may go with him
  * to its keeper - who takes it there, and the piece wakes from where they
  * stand - and on to whoever wants the next thing, or press BACK on the way and
  * go their own way, and the piece wakes as they walk out, as it always has.
@@ -59,8 +59,13 @@ export function oakShortTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cl
   return cloudBanksEarned(progress) > lifted && lifted >= OAK_TOURS && lifted < CLOUD_BANK_COUNT;
 }
 
-/** Oak at the rail, home with a mission's thing from the third on: the short walk. */
-export const oakComeAndSee = (thing: string): string => `You found ${thing}! Come and see!`;
+/**
+ * Oak at the rail, home with a mission's thing from the third on: the short
+ * walk. Named, as every line of his at the rail is - BLUE may have just had his
+ * say there - and saying where they are off to, not "Come and see!" (the
+ * first-missions hunt, 6 Dec 2026).
+ */
+export const oakComeAndSee = (thing: string): string => says('OAK', `Splendid, ${thing}! Come on, this way!`);
 
 /** Oak, as the player goes their own way off his short walk. */
 export const OAK_YOUR_OWN_WAY = says('OAK', 'Off you go, then! I know the way.');
@@ -109,7 +114,7 @@ export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go
  * only that.
  */
 export const oakTakesYou = (hurt: string | undefined): string =>
-  hurt === undefined ? "Come and meet JOY. She's just outside - follow me!" : `Let's get ${hurt} seen to. JOY's just outside - follow me!`;
+  says('OAK', hurt === undefined ? "Come and meet JOY. She's just outside - follow me!" : `Let's get ${hurt} seen to. JOY's just outside - follow me!`);
 
 
 /** Oak, to Joy, as they get there. */
@@ -131,7 +136,7 @@ export const joyGoesHome = (withOak: boolean): string =>
  * Oak at the rail, home with the Bolthole's key: the second walk round, to the
  * POLICEMAN who asked for it, at the street's end.
  */
-export const OAK_FOUND_THE_KEY = 'You found the KEY! Come on!';
+export const OAK_FOUND_THE_KEY = says('OAK', "The BOLTHOLE KEY! Come on - let's give it back.");
 
 
 /**
@@ -157,8 +162,13 @@ export const oakSendsYouToJoy = (partner: string): string => says('OAK', `It's y
 /** A keeper's line said while Oak is there too, with their name on it, as Oak's and Joy's are. */
 export const saidBy = (name: string, line: string): string => says(name.toUpperCase(), line);
 
-/** Oak, as he goes back up the avenue: his lab is still under the cloud. */
-export const OAK_GOES_BACK = says('OAK', "I'll nap at the rail till my lab turns up!");
+/**
+ * Oak, as he goes back up the avenue after the first walk, the POLICEMAN's
+ * want just said: his lab is still under the cloud, so the rail is where he
+ * waits ("I'll nap at the rail till my lab turns up!" read as a joke nobody
+ * was in on, the first-missions hunt, 6 Dec 2026).
+ */
+export const OAK_GOES_BACK = says('OAK', "I'll be up at the rail. Mind that MEOWTH!");
 
 /** Oak, as he is drawn at the rail. */
 export const OAK_DESIGN = 'prof-oak' as const satisfies CharacterDesignId;

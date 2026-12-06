@@ -1109,7 +1109,7 @@ describe('a guard carried through a battle and back', () => {
     fight('victory');
     expect(runSession.pokemonMet).toContain(gastly.id);
     expect(internals.guardsHere().map((guard) => guard.id)).not.toContain(gastly.id);
-    const givenUp = () => said.mock.calls.flat(2).join(' ').includes('has given up SAILORS’ REST, and the WATER STONE');
+    const givenUp = () => said.mock.calls.flat(2).join(' ').includes('SAILORS’ REST is open! The WATER STONE is right there.');
     if (internals.dialogBox.visible) {
       world.update(0, 16);
       expect(givenUp()).toBe(false);

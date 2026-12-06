@@ -69,12 +69,12 @@ describe('a guard’s charge', () => {
     expect(guardedCaptionLine(GASTLY, undefined)).toBe('GUARDED BY GASTLY Lv 12');
     expect(guardFightHint(GASTLY)).toBe('[SPACE] FIGHT GASTLY Lv 12');
     expect(guardBeatenLine('gastly', 'Sailors’ Rest', 'Water Stone')).toBe(
-      'The GASTLY has given up SAILORS’ REST, and the WATER STONE it was sitting on!',
+      'With the GASTLY gone, SAILORS’ REST is open! The WATER STONE is right there.',
     );
-    expect(guardBeatenLine('gastly', 'Sailors’ Rest', undefined)).toBe('The GASTLY has given up SAILORS’ REST.');
+    expect(guardBeatenLine('gastly', 'Sailors’ Rest', undefined)).toBe('With the GASTLY gone, SAILORS’ REST is open!');
     // A thing named with its own article keeps the one it has.
     expect(guardBeatenLine('meowth', 'Meowth’s Hoard', 'the BOLTHOLE KEY')).toBe(
-      'The MEOWTH has given up MEOWTH’S HOARD, and THE BOLTHOLE KEY it was sitting on!',
+      'With the MEOWTH gone, MEOWTH’S HOARD is open! The BOLTHOLE KEY is right there.',
     );
   });
 

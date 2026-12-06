@@ -398,7 +398,7 @@ export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?:
   enraged
     ? rival.lateCaught
     : rival.id === 'blue' && rivalStarter !== undefined
-      ? [rival.caught[0], `BLUE: "You get ${rival.signature.toUpperCase()}. ${rivalStarter.toUpperCase()}'s for when time's up!"`]
+      ? [rival.caught[0], `BLUE: "${rival.signature.toUpperCase()}'s plenty for you. Stay past time, you'll meet ${rivalStarter.toUpperCase()}!"`]
       : rival.caught;
 
 /**

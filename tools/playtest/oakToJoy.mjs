@@ -227,7 +227,7 @@ try {
     await press('Space');
     const back = await nextLine('Oak going back');
     await shot('11-oak-goes-back');
-    check(back === 'OAK: "I\'ll nap at the rail till my lab turns up!"', `Oak goes back (${back})`);
+    check(back === 'OAK: "I\'ll be up at the rail. Mind that MEOWTH!"', `Oak goes back (${back})`);
     await press('Space');
     await wait(1500);
     await shot('12-their-own-again', true);

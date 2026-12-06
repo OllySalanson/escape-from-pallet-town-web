@@ -14,7 +14,7 @@
 // stamped, he sends them in, and goes to stand at his lab's cloud.
 //
 // --mission=3 and --mission=4: from the third mission on, his short walk. Home
-// with OAK'S PARCEL, Oak at the rail says "Come and see!", and out they go to
+// with OAK'S PARCEL, Oak at the rail says "Come on, this way!", and out they go to
 // his lab's cloud, where he takes it and the lab wakes; then on to BROCK, who
 // says what he wants, MISSION 4's ribbon comes down, and Oak goes home to his
 // lab. Home with BROCK'S CRATE, the same to Brock and on to the ANGLER, Oak
@@ -94,12 +94,12 @@ const EXPECTED = {
     /^You handed over the MEDICINE BAG\.$/,
     /^JOY: "My CENTER! Come and see me any time\."$/,
     /^OAK: "Now - the POLICEMAN wants a word\. This way!"$/,
-    /^POLICEMAN: "A MEOWTH ran off with the key to THE BOLTHOLE!"$/,
-    /^POLICEMAN: "It went over the river, into THE CROSSING\."$/,
-    /^OAK: "I'll nap at the rail till my lab turns up!"$/,
+    /^POLICEMAN: "A MEOWTH has been in and out of THE BOLTHOLE all week!"$/,
+    /^POLICEMAN: "It took the key to its hoard /,
+    /^OAK: "I'll be up at the rail\. Mind that MEOWTH!"$/,
   ],
   2: [
-    /^You found the KEY! Come on!$/,
+    /^OAK: "The BOLTHOLE KEY! Come on - let's give it back\."$/,
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
     /^OAK: "Well\? Let's see it open!"$/,
@@ -108,23 +108,23 @@ const EXPECTED = {
     /^OAK: "In you go - it's yours!"$/,
   ],
   3: ownWay
-    ? [/^You found OAK'S PARCEL! Come and see!$/, /^OAK: "Off you go, then! I know the way\."$/]
+    ? [/^OAK: "Splendid, OAK'S PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
     : [
-        /^You found OAK'S PARCEL! Come and see!$/,
+        /^OAK: "Splendid, OAK'S PARCEL! Come on, this way!"$/,
         /^You handed over OAK'S PARCEL\.$/,
         /^OAK: "Now - BROCK wants a word\. This way!"$/,
         /^BROCK: "My tools are in BROCK'S CRATE/,
         /^OAK: "I'll be in my lab\. Come and see me!"$/,
       ],
   4: [
-    /^You found BROCK'S CRATE! Come and see!$/,
+    /^OAK: "Splendid, BROCK'S CRATE! Come on, this way!"$/,
     /^You handed over BROCK'S CRATE\.$/,
     /^OAK: "Now - the ANGLER wants a word\. This way!"$/,
     /^ANGLER: "The cloud came down/,
     /^OAK: "I'll be in my lab\. Come and see me!"$/,
   ],
 }[mission] ?? [
-  /! Come and see!$/,
+  /^OAK: "Splendid, .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length ? [/^OAK: "Now - .* wants a word\. This way!"$/] : []),
   /^OAK: "I'll be in my lab\. Come and see me!"$/,
