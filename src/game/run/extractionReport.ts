@@ -902,8 +902,13 @@ function gambleVerdict(escaped: boolean, secured: ReportGroup, riskedDescription
       : `THE LOCKER was empty, so ${riskedDescription} went with the raid.`;
   }
   return riskedDescription === null
-    ? `THE LOCKER brought ${securedDescription} home. Nothing else was exposed.`
-    : `THE LOCKER brought ${securedDescription} home. ${capitalise(riskedDescription)} did not make it.`;
+    ? // In the words the rail and the pack say it in, SAFE and AT RISK: "did not
+      // make it" and "exposed" were nobody's words (the first-missions hunt, 6
+      // Dec 2026). What was lost is not listed again: the summary over this
+      // panel has just said it, and listed twice the verdict ran past the
+      // panel's fold on a newcomer's first loss.
+      `THE LOCKER brought ${securedDescription} home. Nothing else was at risk.`
+    : `THE LOCKER brought ${securedDescription} home. The raid kept the rest.`;
 }
 
 /**
