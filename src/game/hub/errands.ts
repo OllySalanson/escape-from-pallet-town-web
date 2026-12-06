@@ -248,7 +248,7 @@ export const ERRANDS: readonly Errand[] = [
       "It's lying out there somewhere in the village.",
     ],
     thanks: [
-      'Our medicine bag! Thank you so much - everything is still in it.',
+      'Our MEDICINE BAG! Thank you so much - everything is still in it.',
       'Take these LEFTOVERS. A Pokémon holding them heals every turn.',
     ],
     lost: [

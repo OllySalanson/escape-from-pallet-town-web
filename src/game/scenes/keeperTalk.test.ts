@@ -356,7 +356,7 @@ describe('Nurse Joy, at her counter', () => {
     joy.speak('pokemon-centre', 'stash');
     expect(joy.said[0]).toBe(KEEPER_GREETINGS.stash);
     expect(joy.said[1]).toMatch(/^You handed over /);
-    expect(joy.said).toContain('Our medicine bag! Thank you so much - everything is still in it.');
+    expect(joy.said).toContain('Our MEDICINE BAG! Thank you so much - everything is still in it.');
     expect(joy.asked).toHaveLength(1);
     expect(joy.asked[0]).toMatch(/^Shall I heal /);
     expect(manager.load()!.stash.itemCount('medicine-bag')).toBe(0);
@@ -368,7 +368,7 @@ describe('Nurse Joy, at her counter', () => {
     );
     const joy = room(manager, []);
     joy.speak('pokemon-centre', 'stash');
-    expect(joy.said).toContain('Our medicine bag! Thank you so much - everything is still in it.');
+    expect(joy.said).toContain('Our MEDICINE BAG! Thank you so much - everything is still in it.');
     expect(joy.asked).toEqual([]);
   });
 
