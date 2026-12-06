@@ -6,6 +6,7 @@ import { iconTextureKey, itemIconName } from './icons';
 import type { SearchRow } from '../world/cacheSearch';
 import { prefersReducedMotion } from './reducedMotion';
 import { addKeyedLine, type KeyedLine } from './keyedLine';
+import { overlaps, type Rect } from './labelPlacement';
 
 /**
  * One line of the panel that names a key, each key a keycap as every keys
@@ -115,6 +116,12 @@ export function searchArrivalOffset(elapsedMs: number, width: number, reducedMot
   return Math.round(((width + EDGE_MARGIN) * (ARRIVAL_STEPS - stepsDone)) / ARRIVAL_STEPS);
 }
 
+/** Whether a box drawn over the screen - one, several, or none - covers any of the panel's seat. */
+export function isUnderABox(seat: Rect, under: Rect | readonly Rect[] | null): boolean {
+  const boxes: readonly Rect[] = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
+  return boxes.some((box) => overlaps(seat, box));
+}
+
 export interface SearchPanelView {
   readonly title: string;
   readonly rows: readonly SearchRow[];
@@ -162,7 +169,13 @@ export class SearchPanel {
     return this.shown;
   }
 
-  render(view: SearchPanelView): void {
+  /**
+   * @param under What is drawn over the screen just now - the dialogue box, a
+   * trainer's question, THE MAP. A panel it would cover any of is not drawn
+   * at all until it goes, rather than drawn with an edge sticking out past
+   * it, and then it is back in its own seat without sliding in again.
+   */
+  render(view: SearchPanelView, under: Rect | readonly Rect[] | null = null): void {
     const stageWidth = this.scene.scale.width;
     const stageHeight = this.scene.scale.height;
     this.title.setText(view.title).setColor(toCssColor(WINDOW_INK_VALUE));
@@ -203,6 +216,13 @@ export class SearchPanel {
       width,
       height,
     };
+    // Judged where the panel will stand, so one still sliding in is not drawn
+    // past a box it is about to go under.
+    const seat = { ...rect, x: stageWidth - EDGE_MARGIN - width };
+    if (isUnderABox(seat, under)) {
+      this.standAside();
+      return;
+    }
     this.shown = rect;
     this.frame.clear().setVisible(true);
     drawPixelWindow(this.frame, rect, { fill: WINDOW_PAPER });
@@ -233,8 +253,13 @@ export class SearchPanel {
   }
 
   hide(): void {
-    this.shown = null;
+    this.standAside();
     this.arrivedAtMs = null;
+  }
+
+  /** Nothing drawn and nothing to tap, while keeping when it arrived: a box over it is going soon. */
+  private standAside(): void {
+    this.shown = null;
     this.rows = [];
     this.frame.clear().setVisible(false);
     this.title.setVisible(false);

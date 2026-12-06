@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEARCH_ARRIVAL_MS, searchArrivalOffset } from './SearchPanel';
+import { SEARCH_ARRIVAL_MS, isUnderABox, searchArrivalOffset } from './SearchPanel';
 
 describe('the search panel arriving', () => {
   it('slides in from off the right edge in steps, and is home once the arrival is over', () => {
@@ -11,5 +11,24 @@ describe('the search panel arriving', () => {
 
   it('does not move under reduced motion', () => {
     expect(searchArrivalOffset(0, 120, true)).toBe(0);
+  });
+});
+
+describe('the search panel under a box', () => {
+  // VILLAGE PUMP on a 390x844 iPhone, and BLUE's line said over it.
+  const seat = { x: 236, y: 384, width: 150, height: 72 };
+  const box = { x: 43, y: 372, width: 301, height: 70 };
+
+  it('stands aside for a box over any of it, rather than showing its edge past the box', () => {
+    expect(isUnderABox(seat, box)).toBe(true);
+  });
+
+  it('stands aside for a question, which is two boxes, when either is over it', () => {
+    expect(isUnderABox(seat, [{ x: 0, y: 0, width: 100, height: 40 }, box])).toBe(true);
+  });
+
+  it('stays for a box seated clear of it, and when there is none', () => {
+    expect(isUnderABox(seat, { x: 43, y: 8, width: 301, height: 70 })).toBe(false);
+    expect(isUnderABox(seat, null)).toBe(false);
   });
 });
