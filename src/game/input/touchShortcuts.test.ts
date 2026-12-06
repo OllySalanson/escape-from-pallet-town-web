@@ -46,10 +46,11 @@ describe('the screen\'s own keys on the touch pad', () => {
   });
 });
 
-describe('what SPACE does, for the controls bar', () => {
-  it('reads the moment\'s SPACE and its words, as a key only the bar offers', () => {
-    expect(spaceInHint("[SPACE] MEOWTH'S HOARD")).toEqual([{ code: 'Space', label: "MEOWTH'S HOARD", extra: true, barOnly: true }]);
-    expect(spaceInHint('[SPACE] FIGHT MEOWTH Lv 3')).toEqual([{ code: 'Space', label: 'FIGHT MEOWTH Lv 3', extra: true, barOnly: true }]);
+describe('what SPACE does, for the controls bar and the touch pad', () => {
+  it('reads the moment\'s SPACE and its words, as a key named for the thing, which the pad offers as well as the bar', () => {
+    // On a phone it is a key on the tray that presses OK: OK alone never said what it would work on (the phone hunt, 6 Dec 2026).
+    expect(spaceInHint("[SPACE] MEOWTH'S HOARD")).toEqual([{ code: 'Space', label: "MEOWTH'S HOARD", extra: true }]);
+    expect(spaceInHint('[SPACE] FIGHT MEOWTH Lv 3')).toEqual([{ code: 'Space', label: 'FIGHT MEOWTH Lv 3', extra: true }]);
   });
 
   it('is nothing where the line names no SPACE, and the pad\'s reading still leaves it out', () => {

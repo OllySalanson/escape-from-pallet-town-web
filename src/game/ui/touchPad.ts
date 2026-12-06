@@ -144,6 +144,17 @@ export function shortcutsFrom(scenes: readonly unknown[], before: readonly Touch
 }
 
 /**
+ * Every key the tray offers now: the scenes' (`shortcutsFrom`), then the
+ * letter keys a screen's keys line teaches (`helpLineKeys`). The raid's SPACE,
+ * named for what it works on - MEOWTH'S HOARD - is among them, a key that
+ * presses OK: OK alone never said what it would work on, so a phone's raid
+ * had no hint line at all (the phone hunt, 6 Dec 2026).
+ */
+export function padKeys(scenes: readonly unknown[], before: readonly TouchShortcut[], help: string): TouchShortcut[] {
+  return withMoment(shortcutsFrom(scenes, before), helpLineKeys(help));
+}
+
+/**
  * One pixel of a SOUND, SETTINGS or FEEDBACK icon in CSS pixels: the pad's own
  * pixel, but never more than a 22nd of the icon's square (`systemSize`, at most
  * 44), so its 11 pixels across and its border fill half the square as they do
@@ -764,8 +775,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     // DROP, the team's LEAD - read off its keys line, as it teaches them.
     const layer = document.querySelector('#screens');
     const help = screenUp && layer ? screenKeyLines(layer).join(' · ') : '';
-    // SPACE's own key is the bar's alone: on the pad it is OK (`barOnly`).
-    const list = withMoment(shortcutsFrom(host.scenes(), shown).filter((key) => !key.barOnly), helpLineKeys(help));
+    const list = padKeys(host.scenes(), shown, help);
     if (screenUp) {
       sawScreen = true;
     } else if (openedBy && (sawScreen || Date.now() - openedAt > 1500)) {

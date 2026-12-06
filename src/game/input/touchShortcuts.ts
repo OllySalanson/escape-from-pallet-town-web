@@ -46,12 +46,6 @@ export interface TouchShortcut {
    * Nothing comes up and nothing stops: the key is the whole of it.
    */
   readonly ringing?: 'ring' | 'lit';
-  /**
-   * A key only the controls bar offers: what SPACE does here, in a raid,
-   * whose map names no key. On the touch pad that is OK, which is always
-   * there, so the pad leaves it out (`ui/touchPad.ts`).
-   */
-  readonly barOnly?: boolean;
 }
 
 /** A scene with keys of its own for the pad. */
@@ -105,15 +99,17 @@ export function shortcutsInHint(hint: string): TouchShortcut[] {
 
 /**
  * What SPACE does, as a hint line names it - `[SPACE] MEOWTH'S HOARD`, `[SPACE]
- * FIGHT MEOWTH Lv 3` - for the controls bar alone (`barOnly`): the raid's map
- * names no key, so the bar beside it is where the moment's SPACE is offered
- * (the captain, 22 Nov 2026). `shortcutsInHint` leaves SPACE out for the pad,
- * whose OK is it, and the bar lost it with them (the missions tester, 6 Dec 2026).
+ * FIGHT MEOWTH Lv 3`: the raid's map names no key, so the bar beside it is
+ * where the moment's SPACE is offered (the captain, 22 Nov 2026), and on the
+ * touch pad a key named for the thing, which presses OK. `shortcutsInHint`
+ * leaves SPACE out, and the bar lost it with that (the missions tester, 6 Dec
+ * 2026); the pad left it to OK, which pressed it but never said what it would
+ * work on, so a phone's raid had no hint line at all (the phone hunt, 6 Dec 2026).
  */
 export function spaceInHint(hint: string): TouchShortcut[] {
   const match = /\[SPACE\]\s+([^[\n]*?)(?=\s{2,}|\s+·\s|\s*\[|\s*\n|\s*$)/.exec(hint);
   const label = match?.[1].trim();
-  return label ? [{ code: 'Space', label, extra: true, barOnly: true }] : [];
+  return label ? [{ code: 'Space', label, extra: true }] : [];
 }
 
 /**
