@@ -708,7 +708,7 @@ describe('hub deployment route', () => {
     readyToDeploy(hub);
     hub.render();
     const check = (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
-    expect(rimSays(check, 'team')).toMatch(/^Team: Charmander Lv \d+[^.]* comes\./);
+    expect(rimSays(check, 'team')).toMatch(/^Charmander Lv \d+[^.]* comes\./);
   });
 
   it('says on the final check what a delivery contract is still short of', () => {
@@ -1672,8 +1672,10 @@ describe('what the base screen leads with', () => {
     readyToDeploy(hub);
     const rim = markupOf(hub);
     // The pack and three Potions go; the Charmander filled the locker.
-    expect(rimSays(rim, 'risk')).toMatch(/^At risk: the Raid Pack, Potion/);
-    expect(rimSays(rim, 'risk')).toContain('Safe: Charmander');
+    // Said as a sentence says it, never "At risk: the Raid Pack, Potion ×3" (the first-missions hunt, 6 Dec 2026).
+    expect(rimSays(rim, 'risk')).toMatch(/^A wipe takes your Raid Pack, 3 Potions[, ]/);
+    expect(rimSays(rim, 'risk')).not.toMatch(/×|At risk:|Safe:/);
+    expect(rimSays(rim, 'risk')).toMatch(/, but never Charmander\.$/);
   });
 
   it('tells two of a kind apart by level on the Safe line, as the Team line does', () => {
@@ -1690,7 +1692,7 @@ describe('what the base screen leads with', () => {
     expect(rim).toContain('Pidgey Lv 6 comes.');
     // One of a kind keeps its bare name.
     expect(rim).toContain('Charmander and Pidgey Lv 4 stay home');
-    expect(rimSays(rim, 'team')).toContain('Safe: Pidgey Lv 6.');
+    expect(rimSays(rim, 'team')).toContain("A wipe can't touch Pidgey Lv 6.");
   });
 
   it('says at the rim who a wipe would lose for good, and never the partner, which is always safe', () => {
@@ -1698,19 +1700,19 @@ describe('what the base screen leads with', () => {
     hub.flow.togglePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(markupOf(hub)).not.toContain('lost for good');
+    expect(markupOf(hub)).not.toContain('gone for good');
     hub.flow.toggleSecurePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(rimSays(markupOf(hub), 'risk')).toContain('A wipe: Charmander: lost for good');
+    expect(rimSays(markupOf(hub), 'risk')).toContain('Charmander would be gone for good.');
     // The partner has a place of its own beside the container (11 Nov 2026,
     // option B), so marking the Charmander as the partner moves it from the
     // losses to what is safe - the hunt's "(your partner): lost for good" is gone.
     (hub as unknown as { stash: { adoptPartner(id: string): void } }).stash.adoptPartner('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(markupOf(hub)).not.toContain('lost for good');
-    expect(rimSays(markupOf(hub), 'team')).toContain('Safe: Charmander (your partner)');
+    expect(markupOf(hub)).not.toContain('gone for good');
+    expect(rimSays(markupOf(hub), 'team')).toContain("A wipe can't touch Charmander (your partner)");
   });
 
   it('says nothing in red at the rim about a wipe when nobody can go (first-hour hunt 2, finding 3)', () => {
@@ -1724,6 +1726,7 @@ describe('what the base screen leads with', () => {
     expect(rim).toContain('Joy can revive them');
     expect(rim).not.toContain('a wipe costs you everything');
     expect(rim).not.toContain('Safe:');
+    expect(rim).not.toContain("can't touch");
   });
 
   it('says at the rim, with no one safe, that a wipe costs what you take rather than everything', () => {
@@ -1732,7 +1735,7 @@ describe('what the base screen leads with', () => {
     hub.flow.toggleSecurePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(rimSays(markupOf(hub), 'team')).toContain('Safe: nothing: a wipe costs everything you take');
+    expect(rimSays(markupOf(hub), 'team')).toContain('Nothing you take is safe from a wipe.');
   });
 
   it('warns on the card of a badly hurt team, with the cursor on its first row', () => {
@@ -1744,7 +1747,7 @@ describe('what the base screen leads with', () => {
     hub.setView('rim');
     readyToDeploy(hub);
     const rim = markupOf(hub);
-    expect(rimSays(rim, 'team')).toMatch(/Hurt: .* is at 1\/\d+ and burned/);
+    expect(rimSays(rim, 'team')).toMatch(/comes\. .* is at 1\/\d+ and burned/);
     expect(rim).toMatch(/<button data-cursor-start class="rim-choice[^"]*" data-rim-row="landing"/);
     expect(rim).not.toMatch(/data-start data-cursor-start/);
   });
