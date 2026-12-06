@@ -7,6 +7,7 @@ import {
   FIRST_CATCH_AGAIN_LINE,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_NO_BALL_LINE,
+  firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
@@ -56,9 +57,23 @@ describe("the first raid's catch", () => {
     expect(lines).toEqual(['OAK: Caught it! Get PIDGEY out by WESTWARD ROAD. Quick, a hunter heard that!']);
     expect(lines.join(' ')).not.toMatch(/square/i);
     // Hurt, the Potion comes straight after: the hunter is next.
-    expect(firstCatchCaughtLines('Pidgey', 'Westward Road', 'POTION LINE')[1]).toBe('POTION LINE');
+    expect(firstCatchCaughtLines('Pidgey', 'Westward Road', { heal: 'POTION LINE', hunterComes: true })[1]).toBe('POTION LINE');
     expect(lines.join(' ')).toContain('WESTWARD ROAD');
     expect(lines.join(' ')).toContain('hunter');
+  });
+
+  // The missions first-hour playtest, 6 Dec 2026: BLUE came at forty seconds,
+  // before the PIDGEY, and was beaten; the catch then said a hunter heard it.
+  it('says no hunter heard the catch when the one hunter has already come', () => {
+    const after = { heal: 'POTION LINE', hunterComes: false };
+    expect(firstCatchCaughtLines('Pidgey', 'Westward Road', after)).toEqual(['OAK: Caught it! Get PIDGEY out by WESTWARD ROAD.', 'POTION LINE']);
+    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", after)).toEqual([
+      "OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass.",
+      'POTION LINE',
+    ]);
+    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { hunterComes: true })).toEqual([
+      "OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass. Quick, a hunter heard that!",
+    ]);
   });
 });
 
