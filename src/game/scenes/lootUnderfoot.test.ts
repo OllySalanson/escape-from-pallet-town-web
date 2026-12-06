@@ -181,7 +181,7 @@ describe('somebody’s lost thing, and a full pack', () => {
       putDownHere: (itemId: string, quantity: number) => putDown.push({ itemId, quantity }),
       goOnAir: () => undefined,
       missionRideHeld: () => 'medicine-bag',
-      callTheMissionRide: () => "OAK: Got it! The bike's coming!",
+      callTheMissionRide: () => "OAK: Got it! The bike's on its way!",
       cameras: { main: { flash: () => undefined } },
       takeLootMarksOff: () => undefined,
     });
@@ -193,6 +193,6 @@ describe('somebody’s lost thing, and a full pack', () => {
     // about the rope put down for it).
     expect(said?.[0]).toBe('You found the MEDICINE BAG! You put down the LAMP OIL here to make room for it.');
     // Oak's call comes after, in his own box.
-    expect(said?.slice(1)).toEqual(["OAK: Got it! The bike's coming!"]);
+    expect(said?.slice(1)).toEqual(["OAK: Got it! The bike's on its way!"]);
   });
 });
