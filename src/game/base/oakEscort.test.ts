@@ -293,6 +293,32 @@ describe('the short walk, from the third mission on, on the harbour as each piec
   );
 });
 
+// Missions first-hour playtest, 6 Dec 2026: before the POLICEMAN, faced from
+// his side, the line ran up the screen and SQUIRTLE stood on the player's head.
+describe('the line before a keeper never stands the partner over the player', () => {
+  const map = getBaseMapFor({ workshopUpgrades: [] });
+  const outside = doorNamed('raid-arena')!.returnTo;
+  const tall = (tile: GridPosition): boolean =>
+    (map.layers.canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (map.layers.brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+  const blockedAt = (lifted: number, ...standing: GridPosition[]) => (tile: GridPosition): boolean =>
+    (map.collision[tile.y]?.[tile.x] ?? true) || isUnderCloud(tile, lifted) || doorAt(tile) !== undefined || standing.some((at) => same(tile, at));
+  const onTheHead = (plan: { readonly front: GridPosition; readonly beside: GridPosition }): boolean =>
+    plan.beside.x === plan.front.x && Math.abs(plan.beside.y - plan.front.y) === 1;
+
+  it('from Joy on to the POLICEMAN, as mission 2 is given', () => {
+    const [joy, policeman] = BANK_MISSIONS;
+    const toJoy = planEscort(outside, { x: outside.x, y: outside.y + 1 }, joy.shore, joy.facing, blockedAt(0, joy.shore, outside), tall)!;
+    const on = planEscort(toJoy.front, toJoy.aside, policeman.shore, policeman.facing, blockedAt(1, policeman.shore, toJoy.front), tall);
+    expect(on).not.toBeNull();
+    expect(onTheHead(on!), JSON.stringify(on)).toBe(false);
+  });
+
+  it.each(BANK_MISSIONS.map((mission, index) => [mission.bank, mission, index] as const))('from THE RAID ARENA to whoever wants %s', (_bank, mission, index) => {
+    const plan = planEscort(outside, { x: outside.x, y: outside.y + 1 }, mission.shore, mission.facing, blockedAt(index, mission.shore, outside), tall);
+    expect(plan === null || !onTheHead(plan), JSON.stringify(plan)).toBe(true);
+  });
+});
+
 describe("the walk on to Joy's door, from whoever wants the next thing, with the partner home fainted", () => {
   const map = getBaseMapFor({ workshopUpgrades: [] });
   const outside = doorNamed('raid-arena')!.returnTo;

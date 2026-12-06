@@ -228,9 +228,13 @@ export function planEscort(
 ): EscortPlan | null {
   const sides = [OPPOSITE[joyFacing], ...SIDES[joyFacing]];
   // A line across her open side; else, on a path one tile wide, the partner along it and Oak near.
+  // Faced from beside her, a line across her side would run up the screen, the
+  // partner on the player's head or over their feet: there they queue out
+  // from her instead, the player first, as people wait at a counter.
   const across = (side: Direction): [GridPosition, GridPosition][] => {
     const front = plus(joy, DIRECTION_DELTAS[side]);
-    return SIDES[side].map((along) => [plus(front, DIRECTION_DELTAS[along]), plus(front, DIRECTION_DELTAS[along], 2)]);
+    const line = SIDES[side].map((along): [GridPosition, GridPosition] => [plus(front, DIRECTION_DELTAS[along]), plus(front, DIRECTION_DELTAS[along], 2)]);
+    return side === 'left' || side === 'right' ? [[plus(front, DIRECTION_DELTAS[side]), plus(front, DIRECTION_DELTAS[side], 2)], ...line] : line;
   };
   const alongThePath = (side: Direction): [GridPosition, GridPosition][] => {
     const beside = plus(joy, DIRECTION_DELTAS[side], 2);
@@ -246,10 +250,21 @@ export function planEscort(
     }
     return near;
   };
-  return standBefore(across) ?? standBefore(alongThePath);
+  // A line that covers nobody, across her side or along the path; only then one that does.
+  const line = standBefore(across);
+  if (line && over(line.beside, line.front) === 0) {
+    return line;
+  }
+  const path = standBefore(alongThePath);
+  return (path && over(path.beside, path.front) === 0 ? path : line) ?? path;
 
-  /** The shortest way to the first open side on which one of these stands, for the partner and Oak, is clear. */
+  /**
+   * The shortest way to the first open side on which one of these stands, for
+   * the partner and Oak, is clear - and on which the partner covers nobody,
+   * while any side has such a line.
+   */
   function standBefore(stands: (side: Direction) => [GridPosition, GridPosition][]): EscortPlan | null {
+    let tangled: EscortPlan | null = null;
     for (const side of sides) {
       const front = plus(joy, DIRECTION_DELTAS[side]);
       if (blocked(front) || tall(front)) {
@@ -270,14 +285,21 @@ export function planEscort(
           straightestPath(player, 'down', beside, off);
         return walk ? [{ oak, player: [...walk.slice(1), front], front, beside, aside }] : [];
       });
-      // Oak as near them as he can stand first, then the shorter walk.
-      const cost = (way: EscortPlan): number => apart(way.aside, way.beside) * 1000 + way.oak.length + way.player.length;
+      // The partner never stands over the player: on the tile above it is a
+      // hat on their head (the POLICEMAN's line, faced from the side: missions
+      // first-hour playtest, 6 Dec 2026), and below it hides their feet. Then
+      // Oak as near them as he can stand, then the shorter walk.
+      const cost = (way: EscortPlan): number =>
+        over(way.beside, way.front) * 1_000_000 + apart(way.aside, way.beside) * 1000 + way.oak.length + way.player.length;
       const shortest = ways.sort((a, b) => cost(a) - cost(b))[0];
-      if (shortest) {
+      if (shortest && over(shortest.beside, shortest.front) === 0) {
         return shortest;
       }
+      if (shortest && (!tangled || over(shortest.beside, shortest.front) < over(tangled.beside, tangled.front))) {
+        tangled = shortest;
+      }
     }
-    return null;
+    return tangled;
   }
 }
 
@@ -285,6 +307,10 @@ export function planEscort(
 const OAK_STANDS_OFF = 4;
 
 const apart = (a: GridPosition, b: GridPosition): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+/** How badly the partner at `partner` covers the player at `player`: 2 on their head, 1 over their feet, 0 clear. */
+const over = (partner: GridPosition, player: GridPosition): number =>
+  partner.x !== player.x ? 0 : partner.y === player.y - 1 ? 2 : partner.y === player.y + 1 ? 1 : 0;
 
 /**
  * The shortest walk between two tiles that goes straight on for as long as it
