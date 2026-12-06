@@ -123,6 +123,17 @@ export const PLAYTEST_RUN_DIVISOR = 3;
 export const PLAYTEST_PLACE_LABEL = 'Explorer run';
 
 /**
+ * A spending screen's place in its title bar: where it is, or in the explorer
+ * run the label that says which game this is, as every view of Bill's counter
+ * does (`HubScene`). THE HARBOUR BOUTIQUE said THE DOCKS and the PRIZE
+ * WINDOW said GAME CORNER while Bill's said EXPLORER RUN, three shops on one
+ * pretend purse (the newcomer bug hunt, 6 Dec 2026).
+ */
+export function spendingPlace(place: string): string {
+  return isPlaytestRun() ? PLAYTEST_PLACE_LABEL : place;
+}
+
+/**
  * Whether the address asks to go straight into the explorer run (`?playtest`),
  * so a playtester - or a playtest driver - is in the harbour with the kit in
  * one load rather than through the title's menu. The run it opens is the one

@@ -19,6 +19,7 @@ import {
   setActiveSaveSlot,
   setFightForShow,
   setTryItRules,
+  spendingPlace,
 } from './playtestMode';
 import { createPlaytestGame, playtestRaidProgress } from './playtestSave';
 import { SAVE_KEY } from '../save/SaveManager';
@@ -202,5 +203,16 @@ describe('the explorer run it deals', () => {
 
   it('lights every map, so the drop-in screen shows the country', () => {
     expect(Object.keys(progress.surveyed ?? {}).length).toBeGreaterThan(0);
+  });
+});
+
+// Newcomer bug hunt, 6 Dec 2026: Bill's counter said EXPLORER RUN in its title
+// bar, THE HARBOUR BOUTIQUE said THE DOCKS and the PRIZE WINDOW GAME CORNER.
+describe("a spending screen's place", () => {
+  it('is where the shop is in the real game, and the explorer run in the explorer run', () => {
+    expect(spendingPlace('The Docks')).toBe('The Docks');
+    setActiveSaveSlot('playtest');
+    expect(spendingPlace('The Docks')).toBe('Explorer run');
+    expect(spendingPlace('Game Corner')).toBe('Explorer run');
   });
 });
