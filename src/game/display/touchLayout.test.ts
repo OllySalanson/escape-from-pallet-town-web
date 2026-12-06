@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MENU_MIN_WIDTH } from './menuStage';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from './stage';
 import { MAX_PAD_SCALE, MIN_PAD_SCALE, PAD, computeTouchLayout, type Rect } from './touchLayout';
 
@@ -15,6 +16,8 @@ const PHONES: readonly (readonly [number, number, number])[] = [
   [375, 667, 2],
   [667, 375, 2],
   [360, 640, 3],
+  // The narrowest phone held upright: an iPhone SE of 2016, or Android at its largest display size.
+  [320, 568, 2],
   [640, 360, 3],
   [820, 1180, 2],
   [1180, 820, 2],
@@ -56,6 +59,12 @@ describe('laying a touch screen out round the pad', () => {
     }
     expect(layout.padScale).toBeGreaterThanOrEqual(MIN_PAD_SCALE);
     expect(layout.padScale).toBeLessThanOrEqual(MAX_PAD_SCALE);
+  });
+
+  it.each(PHONES)('gives a menu the width every screen is laid out for, inside the window, at %ix%i', (width, height, ratio) => {
+    const { menus } = computeTouchLayout(width, height, ratio);
+    expect(menus.width).toBeGreaterThanOrEqual(MENU_MIN_WIDTH);
+    expect(inside(menus, width, height), JSON.stringify(menus)).toBe(true);
   });
 
   it('places the canvas on whole device pixels', () => {
