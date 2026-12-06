@@ -4,7 +4,7 @@ import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
 import { escapeAttribute } from './pixelUi';
 import { getItemById } from '../items';
-import { CHEST_COLUMNS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, fitChestCard, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
+import { CHEST_COLUMNS, CHEST_GIVING_KEYS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, chestPokemonKeys, fitChestCard, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -164,6 +164,28 @@ describe('giving a thing to a Pokémon from THE CHEST', () => {
     expect(html).toMatch(/chest-give.*data-gift="sitrus-berry"/);
     expect(html).toMatch(/data-held="pikachu-0" data-drop="held"/);
     expect(html).toMatch(/data-key="take"[^>]*>.*Take Oran Berry/);
+  });
+
+  // The non-gamer pass, 6 Dec 2026: JOY's LEFTOVERS in hand, the screen asked
+  // "LEFTOVERS: to which POKÉMON?" while the card said ENTER NEXT RAID and the
+  // keys line ENTER team, and a tap on the card's key packed the Pokémon.
+  it('says ENTER gives the thing in hand, on the card and on the keys line', () => {
+    const stash = stashOf(['charmander', 5]);
+    const at = (state: ChestPokemonState): string => {
+      const html = chestPokemonBody(state);
+      const card = html.slice(html.indexOf('data-shown-by="charmander-0"'));
+      return card.slice(0, card.indexOf('</section>'));
+    };
+    const giving = stateOf(stash, { team: ['charmander-0'], giving: item('leftovers') });
+    expect(at(giving)).toMatch(/data-key="give"[^>]*><span class="things-cap">ENTER<\/span>Give Leftovers<\/button>/);
+    expect(at(giving)).not.toContain('data-key="team"');
+    expect(chestPokemonKeys(giving)).toBe(CHEST_GIVING_KEYS);
+    expect(CHEST_GIVING_KEYS).toContain('ENTER give it');
+    expect(CHEST_GIVING_KEYS).not.toContain('team');
+    // Nothing in hand, the card and the line are the tab's own.
+    const plain = stateOf(stash, { team: ['charmander-0'] });
+    expect(at(plain)).toMatch(/data-key="team"[^>]*>.*Next raid/);
+    expect(chestPokemonKeys(plain)).toBe(CHEST_POKEMON_KEYS);
   });
 
   // The captain, 29 Nov 2026: hovering TO GIVE did not say what the berries were for.

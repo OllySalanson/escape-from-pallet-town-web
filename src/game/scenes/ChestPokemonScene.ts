@@ -11,7 +11,7 @@ import { awayOnRaid, outOnRaidLine, PACKED_FOR_RAID_LINE } from '../run/raidInFl
 import { SaveManager, spareAtBase, type RestoredGame } from '../save/SaveManager';
 import { pickerEntries } from '../ui/boxPicker';
 import {
-  CHEST_POKEMON_KEYS,
+  chestPokemonKeys,
   chestAsk,
   chestGifts,
   chestKept,
@@ -239,6 +239,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     const partnerId = game.stash.partner()?.id;
     const items = Object.keys(game.stash.listItems()).flatMap((id) => getItemById(id) ?? []);
     const only = game.stash.canSwapStarter() ? game.stash.listPokemon()[0]?.id : undefined;
+    const giving = this.armed ? getItemById(this.armed) : undefined;
     return {
       ...(only && this.toSwap ? { swappable: only } : {}),
       gifts: chestGifts(items, (id) => spareAtBase(game, id)),
@@ -247,6 +248,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       garden: gardenPokemon(game).map((stored) => stored.id),
       away: awayOnRaid(game),
       ...(partnerId ? { partnerId } : {}),
+      ...(giving ? { giving } : {}),
     };
   }
 
@@ -278,7 +280,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
         ...(state ? { aside: chestKept(state.entries.length) } : {}),
         close: { attribute: 'data-close' },
         body: state ? chestPokemonBody(state, this.places) : '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>',
-        hints: CHEST_POKEMON_KEYS,
+        hints: chestPokemonKeys(state),
         ...(status ? { status } : {}),
       }),
     );
@@ -470,6 +472,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     else if (job === 'lead') this.lead(id);
     else if (job === 'take') this.takeBack(id);
     else if (job === 'swap') this.goToSwap(id);
+    else if (job === 'give' && this.armed) this.offer(this.armed, id);
   }
 
   /** The partner swap, on its own screen: only while this is the one Pokémon at base. */

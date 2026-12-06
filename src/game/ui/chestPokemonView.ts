@@ -66,6 +66,11 @@ export interface ChestPokemonState {
   readonly swappable?: string;
   /** What in the chest can be given to a Pokémon, and how many (`chestGifts`). */
   readonly gifts?: readonly Gift[];
+  /**
+   * A thing chosen from TO GIVE and not yet given: the next Pokémon chosen is
+   * asked about it, so ENTER on a card gives it rather than packing that one.
+   */
+  readonly giving?: ItemDefinition;
 }
 
 /**
@@ -203,6 +208,19 @@ export function fitChestCard(card: HTMLElement): void {
 /** The keys the tab answers, on its keys line. */
 export const CHEST_POKEMON_KEYS = 'ARROWS move · ENTER team · G garden · L lead · T take back · B things · ESC back';
 
+/**
+ * The keys line while a thing is in hand to give: ENTER gives it and ESC puts it
+ * back. It said ENTER team under "LEFTOVERS: to which POKÉMON?", JOY's gift
+ * with the question asked and the keys answering another (the non-gamer pass,
+ * 6 Dec 2026).
+ */
+export const CHEST_GIVING_KEYS = 'ARROWS choose · ENTER give it · ESC put it back';
+
+/** The keys line for the tab as it stands. */
+export function chestPokemonKeys(state: ChestPokemonState | undefined): string {
+  return state?.giving ? CHEST_GIVING_KEYS : CHEST_POKEMON_KEYS;
+}
+
 /** Where a Pokémon is, in a word, for its card and for a screen reader. */
 export function whereItIs(state: ChestPokemonState, id: string): string {
   if (state.away.has(id)) return 'Out on a raid';
@@ -276,9 +294,13 @@ function card(state: ChestPokemonState, entry: PickerEntry): string {
   const out = state.garden.includes(entry.id);
   const key = (attribute: string, cap: string, words: string, on: boolean): string =>
     `<button type="button" class="chest-key${on ? ' is-on' : ''}" ${attribute} data-mon-key="${escapeAttribute(entry.id)}" aria-pressed="${on}"><span class="things-cap">${cap}</span>${words}</button>`;
+  // A thing in hand to give, ENTER gives it, and the card says so in place of
+  // its own keys: NEXT RAID beside the question had a tap pack the Pokémon.
   const keys = state.away.has(entry.id)
     ? ''
-    : key('data-key="team"', 'ENTER', 'Next raid', going)
+    : state.giving
+      ? key('data-key="give"', 'ENTER', `Give ${escapeAttribute(state.giving.displayName)}`, false)
+      : key('data-key="team"', 'ENTER', 'Next raid', going)
       + key('data-key="garden"', 'G', 'Garden', out)
       + (going && state.team[0] !== entry.id ? key('data-key="lead"', 'L', 'Lead', false) : '')
       + (held ? key('data-key="take"', 'T', `Take ${escapeAttribute(held.displayName)}`, false) : '')
