@@ -71,9 +71,15 @@ export const MEDICINE_PREPACK_SHARE = 0.5;
  */
 export const BALLS_PREPACKED = 3;
 
-/** Why a fainted Pokemon stays out of the raid party: the row's help line and the refusal of a press on it. */
+/**
+ * Why a fainted Pokemon stays out of the raid party: the row's help line and
+ * the refusal of a press on it. Said, where "has fainted and cannot fight. Joy
+ * can revive your only Pokémon." read as a rule (the first-missions hunt, 6 Dec 2026).
+ */
 export const faintedRefusal = (name: string, only = false): string =>
-  `${name} has fainted and cannot fight. Joy can revive ${only ? 'your only Pokémon' : 'it'}.`;
+  only
+    ? `${name} has fainted, and it's your only Pokémon. Joy can revive it.`
+    : `${name} has fainted and can't fight. Joy can revive it.`;
 
 /**
  * What the *base* has built: the container a wipe cannot touch, and how many
