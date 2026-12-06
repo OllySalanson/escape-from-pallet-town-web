@@ -75,6 +75,8 @@ const REPORTS = {
     ...common,
     outcome: 'WIPED',
     cause: 'timer',
+    // Money put down for room is said as a sum, as THIS RAID says it (`ExtractionScene.itemText`).
+    dropped: [item('money', 'Pokédollars', 32)],
     eyebrow: 'Raid lost · Mere Path',
     headline: 'THE CLOCK RAN OUT.',
     summary: 'Everything carried unprotected is gone, and the Raid pack with it.',

@@ -454,6 +454,15 @@ describe('the result screen on what was put down', () => {
     expect(root.html).toContain('Put down to make room: 1× Parts crate');
     expect(root.html).not.toMatch(/Used:[^<]*Parts crate/);
   });
+
+  it('says money put down as a sum, never a count', () => {
+    const report: ExtractionReport = {
+      ...escapeReport(),
+      spent: [],
+      dropped: [{ itemId: 'money', label: 'Pokédollars', quantity: 32 }],
+    };
+    expect(open(report, true).root.html).toContain('Put down to make room: ₽32');
+  });
 });
 
 describe('the result screen on what a contract paid', () => {

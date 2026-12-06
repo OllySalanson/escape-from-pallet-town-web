@@ -31,7 +31,7 @@ import type {
   ReportItem,
   ReportPokemon,
 } from '../run/extractionReport';
-import { formatMoney, itemAmountFor, itemCountTag } from '../items';
+import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
@@ -1363,7 +1363,9 @@ function itemTile(item: ReportItem, tag: RowTag, index: number): string {
 }
 
 function itemText(item: ReportItem): string {
-  return `${item.quantity}× ${item.label}`;
+  // Money is a sum, never a count: "Put down to make room: 32× Pokédollars"
+  // (the missions tester, 6 Dec 2026).
+  return isCurrency(item.itemId) ? formatMoney(item.quantity) : `${item.quantity}× ${item.label}`;
 }
 
 /** A Pokémon's picture is 64 game pixels square, and one of a closed-up line is never less than this much in view. */
