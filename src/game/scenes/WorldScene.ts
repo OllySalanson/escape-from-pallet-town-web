@@ -9393,6 +9393,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         const held = this.missionRideHeld();
         return held === undefined ? {} : { rideWaitsFor: missionThingSaid(held) };
       })(),
+      ...(() => {
+        const mission = session.plan?.guidedMission;
+        const at = mission?.cache === undefined ? undefined : this.guidedMissionWhere();
+        return mission && at ? { keptThing: { itemId: mission.itemId, position: at } } : {};
+      })(),
       nextStop: (stops) => nearestByWalk(map, this.currentTile, stops),
       ...(gym && leader
         ? {

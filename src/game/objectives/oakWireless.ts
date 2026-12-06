@@ -6,7 +6,7 @@ import type { WorldMapId } from '../worldMap';
 import { missionTitle } from '../base/bankMissions';
 import { errandForItem, errandIt, errandThingSaid } from '../hub/errands';
 import { isDugExit, itemThatOpens } from '../world/extractionPoints';
-import { ITEMS } from '../items/items';
+import { ITEMS, type ItemId } from '../items/items';
 import { omenRoost } from '../world/omens';
 import { CHEST_ITEM_ID, COAST_SHUT_LINE, TREASURE_GOAL, TREASURE_SECRET_ID } from '../treasure/treasureMap';
 import { BRIEFING_ICONS, ITEM_ICONS, WORLD_ICONS, itemIconName } from '../ui/icons';
@@ -164,6 +164,13 @@ export interface WirelessContext {
   readonly nearestOpenExit?: { readonly label: string; readonly position: GridPosition };
   /** The ride standing on an exit (`world/exitVehicles.ts`). Absent is a bike. */
   readonly ride?: (exit: GridPosition) => ExitVehicle;
+  /**
+   * A guided mission's thing kept in a landmark's search on this map rather
+   * than laid on the ground (`RunPlan.guidedMission.cache`): THE BOLTHOLE KEY
+   * in MEOWTH'S HOARD. It is no piece of `RunPlan.loot`, so without this it
+   * was on no key of the set, and the compass that points to it had no picture.
+   */
+  readonly keptThing?: { readonly itemId: ItemId; readonly position: GridPosition };
   /** A guided mission's thing the rides home wait for, as Oak says it ("Joy's MEDICINE BAG"); absent once they are called. */
   readonly rideWaitsFor?: string;
   /** Which of a job's places to name next: the one the compass is after. */
@@ -630,7 +637,8 @@ function favourThings(
   context: WirelessContext,
   found: readonly { readonly itemId: string }[],
 ): WirelessThing[] {
-  return (session.plan?.loot[context.currentMapId] ?? []).flatMap((piece) => {
+  const laid = session.plan?.loot[context.currentMapId] ?? [];
+  return [...laid, ...(context.keptThing ? [context.keptThing] : [])].flatMap((piece) => {
     const errand = errandForItem(piece.itemId);
     if (!errand || (context.favoursInHand !== undefined && !context.favoursInHand.includes(errand.id))) {
       return [];

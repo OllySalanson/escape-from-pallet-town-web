@@ -249,6 +249,26 @@ describe("Oak's wireless", () => {
     expect(buildWireless(session, { ...beside, favoursInHand: [crate.id] }).map((each) => each.id)).not.toContain(`favour:${parcel.itemId}`);
   });
 
+  // Missions first-hour playtest, 6 Dec 2026: on mission 2's raid the compass
+  // pointed to the key with no picture beside it, and the set had no key for
+  // it, because a thing kept in a landmark's search is no piece of the loot.
+  it("puts a mission's thing kept in a landmark's search on the set, as the compass's picture", () => {
+    const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
+    const hoard = { x: HERE.x + 4, y: HERE.y };
+    const session = raid(VALE);
+    expect(keys(buildWireless(session, standing({ favoursInHand: [key.id] })))).not.toContain(`favour:${key.itemId}`);
+    const things = buildWireless(session, standing({ favoursInHand: [key.id], keptThing: { itemId: key.itemId, position: hoard } }));
+    expect(thing(things, `favour:${key.itemId}`)).toMatchObject({ name: 'THE BOLTHOLE KEY', tone: 'blue', at: hoard, say: expect.stringMatching(/Go and get it!$/) as string });
+    expect(compassThing(things, `favour:${key.itemId}`, undefined).thing?.id).toBe(`favour:${key.itemId}`);
+    // Taken out of the hoard, it is in the pack, and nowhere to point at.
+    session.manager.registerFoundItem(key.itemId, 1);
+    const carried = thing(buildWireless(session, standing({ favoursInHand: [key.id], carried: () => 1, keptThing: { itemId: key.itemId, position: hoard } })), `favour:${key.itemId}`);
+    expect(carried.say).toBe("You've got it! Get it home.");
+    expect(carried.at).toBeUndefined();
+    // Only while somebody is waiting on it.
+    expect(keys(buildWireless(session, standing({ favoursInHand: [], keptThing: { itemId: key.itemId, position: hoard } })))).not.toContain(`favour:${key.itemId}`);
+  });
+
   it('says how the player is doing: the clock, then the team, then the bag', () => {
     const you = (overrides: Partial<WirelessContext['you']>) => thing(buildWireless(raid(VALE), standing({ you: { ...YOU, ...overrides } })), 'you').say;
     expect(you({ enraged: true, remainingMs: 0 })).toBe('Time is up! Get home NOW!');
