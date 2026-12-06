@@ -624,6 +624,10 @@ own pixels (`docs/screens/sea-telescope/`).
 the nearest one open from the first second: it stands beside the exit until its
 caption reads `EXTRACT OPEN`, then steps on. A timed exit is never chosen
 otherwise, so nothing else checks that one can be walked to.
+`--exit=job` is the one ride the raid's job can be carried home on, its
+`requiredExitLabel` (THE CASE's bike, say): left by the nearest open exit,
+such a job never banks, and the result says it went unpaid
+(`docs/screens/job-unpaid-moment/`).
 
 `raid.mjs --clock=night` (or `dusk`, `day`) puts the page in a time zone where it is
 eleven at night (seven in the evening, or noon) now, so the raid deploys as a night raid by the
