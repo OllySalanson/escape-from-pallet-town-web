@@ -107,12 +107,18 @@ function article(name: string): string {
   return /^[aeiou]/i.test(name) ? 'an' : 'a';
 }
 
+/** "Lv" and a no-break space, so a level is never split across two lines. */
+export const LEVEL_HELD_TOGETHER = 'Lv\u00a0';
+
 function rewardWords(reward: SecretReward): string {
   switch (reward.kind) {
     case 'item':
       return `${article(getItemById(reward.itemId)?.displayName ?? reward.itemId)} {item:${reward.itemId}}`;
     case 'meet':
-      return `a wild {pokemon:${reward.speciesId}}, Lv ${reward.level}${reward.shiny ? ', shiny' : ''}`;
+      // The level held together (a no-break space): the page wraps at a word,
+      // and THE ELEVENTH STONE's ALAKAZAM read "Lv" at a line's end and "18"
+      // alone under it (the newcomer bug hunt, 6 Dec 2026).
+      return `a wild {pokemon:${reward.speciesId}}, ${LEVEL_HELD_TOGETHER}${reward.level}${reward.shiny ? ', shiny' : ''}`;
     case 'gift':
       return `a {pokemon:${reward.gift.speciesId}} to carry home`;
   }

@@ -229,3 +229,18 @@ describe('VALE SECRETS as a save has found the vale', () => {
   });
 });
 
+
+// Newcomer bug hunt, 6 Dec 2026: THE ELEVENTH STONE's page read "a wild
+// ALAKAZAM, Lv" with "18" alone on the next line.
+describe('a level on a secret page', () => {
+  it('is never split from its number, at any measure', () => {
+    for (const secret of SECRETS) {
+      const words = resolveBookText(secretPage(secret).text);
+      for (const width of [120, 160, 200, 240]) {
+        for (const line of wrapWords(words, width, 14)) {
+          expect([secret.id, /\bLv$/.test(line.trimEnd())]).toEqual([secret.id, false]);
+        }
+      }
+    }
+  });
+});
