@@ -111,7 +111,7 @@ try {
     ),
   );
   await walkTo(board, 'ArrowUp');
-  const hint = await page.evaluate(base('b.hintShown'));
+  const hint = await page.evaluate(base('b.momentLine'));
   if (hint !== '[SPACE] THE WALL MAP') {
     throw new Error(`in front of the board the hint line says '${hint}'`);
   }

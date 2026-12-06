@@ -140,7 +140,7 @@ try {
   await press('ArrowUp', 400);
   await step(600);
   await shot('00-misty-in-the-hall');
-  expect(`the hint offers practice (${await base('b.hintShown')})`, (await base('b.hintShown')) === '[SPACE] PRACTISE WITH MISTY');
+  expect(`the hint offers practice (${await base('b.momentLine')})`, (await base('b.momentLine')) === '[SPACE] PRACTISE WITH MISTY');
   const before = await raw();
   await press('Space', 700);
   await readThrough(/Try my gym team/, '01-misty-offers');

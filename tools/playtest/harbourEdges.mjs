@@ -70,12 +70,12 @@ try {
   // 2. Face the red rowing boat under the fish stall, then the open water beside it.
   await goTo({ x: 38, y: 44 });
   expectThat(await faceDown(), 'turns to face the rowing boat at (38,21)');
-  const atBoat = await page.evaluate(`${base}.hintShown`);
+  const atBoat = await page.evaluate(`${base}.momentLine`);
   expectThat(!String(atBoat).includes('FISH'), `facing the rowing boat at (38,21) offers no cast (${JSON.stringify(atBoat)})`);
   await page.screenshot(join(out, '2-facing-the-boat.png'));
   await goTo({ x: 41, y: 44 });
   expectThat(await faceDown(), 'turns to face the sea at (41,21)');
-  const atSea = await page.evaluate(`${base}.hintShown`);
+  const atSea = await page.evaluate(`${base}.momentLine`);
   expectThat(String(atSea).includes('FISH'), `facing the sea at (41,21) still does (${JSON.stringify(atSea)})`);
 
   // 3. The boutique's step: the boutique speaks there, the warehouses do not.

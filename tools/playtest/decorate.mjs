@@ -33,7 +33,7 @@ const state = () =>
   `(() => { const b = ${BASE}; const live = b && b.sys.isActive() && b.ready && !b.leaving;
     const d = live && b.decor ? b.decor : null;
     return { live: !!live, room: live && b.room ? b.room.id : null, tile: live ? b.currentTile : null,
-      facing: live ? b.facing : null, hint: live ? b.hintShown : null,
+      facing: live ? b.facing : null, hint: live ? b.momentLine : null,
       dialog: live && b.dialogBox.visible ? b.dialogBox.textObject.text : null,
       complete: live && b.dialogBox.visible ? b.dialogBox.isCurrentMessageComplete : false,
       decorating: !!d, cursor: d ? d.state.cursor : null, box: d ? d.state.boxIndex : null, held: d && d.state.held ? d.state.held : null,

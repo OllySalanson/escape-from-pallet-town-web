@@ -52,7 +52,7 @@ const base = `${GAME}.scene.getScene('base')`;
 const state = () =>
   `(() => { const b = ${base}; const live = b && b.sys.isActive() && b.ready;
     return { live, room: live && b.room ? b.room.id : null, tile: live ? b.currentTile : null,
-      facing: live ? b.facing : null, hint: live ? b.hintShown : null,
+      facing: live ? b.facing : null, hint: live ? b.momentLine : null,
       inspecting: live ? b.inspecting : null, placed: live ? (b.place.room?.cabinet?.layout.placed.length ?? 0) : 0,
       units: live ? (b.place.room?.cabinet?.layout.units ?? 0) : 0, crates: live ? (b.place.room?.cabinet?.layout.crates.length ?? 0) : 0 }; })()`;
 

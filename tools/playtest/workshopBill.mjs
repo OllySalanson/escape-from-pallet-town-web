@@ -195,7 +195,7 @@ try {
   const front = { x: crate.tiles[0].x + 2, y: crate.tiles[0].y };
   await standFacing(front, { x: front.x - 1, y: front.y });
   expect('a bay is solid: the player has not walked onto it', (await base('b.currentTile.x')) === front.x);
-  expect('the hint names it', (await base('b.hintShown')) === `[SPACE] ${crate.name}`, await base('b.hintShown'));
+  expect('the hint names it', (await base('b.momentLine')) === `[SPACE] ${crate.name}`, await base('b.momentLine'));
   await shot('03-facing-a-bay');
   await press('Space', 500);
   await inWorkshop('the screen from the bay');
@@ -215,7 +215,7 @@ try {
   await sleep(600);
   expect('out in the yard on its first place', (await placingOn()) === 0);
   expect('nothing is spent before it is put down', (await saved(`(save.stash.items['parts-crate'] ?? 0)`)) === 4);
-  expect('the hint says the keys', (await base('b.hintShown')) === '[ARROWS] PLACE   [ENTER] BUILD IT   [ESC] BACK', await base('b.hintShown'));
+  expect('the hint says the keys', (await base('b.momentLine')) === '[ARROWS] PLACE   [ENTER] BUILD IT   [ESC] BACK', await base('b.momentLine'));
   const caption = () => base(`b.inspectLabel?.label?.text ?? ''`);
   expect('the caption says what and where', /^THE STRONGROOM\nIN HARBOUR SQUARE {2}1 OF \d$/.test(await caption()), await caption());
   await shot('06-placing-its-first-place');
@@ -357,7 +357,7 @@ try {
   // press on his price used to buy it), and he can sell another at once.
   const potion = await thing(`(each) => each.good?.itemId === 'potion'`);
   await standFacing({ x: potion.tiles[0].x, y: potion.tiles[0].y + 1 }, potion.tiles[0]);
-  expect('the hint names it', (await base('b.hintShown')) === '[SPACE] POTION', await base('b.hintShown'));
+  expect('the hint names it', (await base('b.momentLine')) === '[SPACE] POTION', await base('b.momentLine'));
   const money = await saved('save.stash.items.money');
   await press('Space', 500);
   console.log(`  potion: ${await said()}`);

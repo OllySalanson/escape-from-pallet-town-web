@@ -191,7 +191,7 @@ try {
   await press('ArrowUp');
   await step(300);
   expect('a tap up to the doors only stands the player in front of them', (await doors()).open === false && JSON.stringify(await tile()) === JSON.stringify(facts.doorStep));
-  expect('the hint at the doors names the push', String(await base('b.hintShown')).includes('PUSH THE DOORS'));
+  expect('the hint at the doors names the push', String(await base('b.momentLine')).includes('PUSH THE DOORS'));
   await press('Space');
   await step(1500);
   expect('SPACE at the doors pushes them open', (await doors()).open === true);
