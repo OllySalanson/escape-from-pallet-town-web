@@ -62,7 +62,9 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     greeting: 'there you are!',
     says: 'OAK',
     lines: [
-      'On a raid, grab what you can and walk out through an exit.',
+      // "On a raid, grab what you can and walk out through an exit." read as a
+      // rulebook's line, not Oak's (the first-missions hunt, 6 Dec 2026).
+      "A raid's simple: grab what you can, then find an exit!",
       // Fainting and 0:00 are said where they are true, not here, before the
       // player has a pack, a hunter or a clock (the critic's problem 7): the
       // first catch says what a faint costs (`world/firstCatch.ts`), and the
