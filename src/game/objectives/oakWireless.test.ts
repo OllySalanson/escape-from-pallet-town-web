@@ -16,7 +16,7 @@ import { CHEST_ITEM_ID, COAST_SHUT_LINE, TREASURE_GOAL } from '../treasure/treas
 import { wirelessFits, wirelessLaidOut, wirelessStepsLabel } from '../ui/oakWirelessWords';
 import { FIRST_CONTRACT, type RaidContract } from './contracts';
 import { objectivesForContract } from './RunObjectives';
-import { buildWireless, compassThing, FACED_ID, WIRELESS_NEAR_STEPS, wirelessOpensOn, withFaced, type WirelessContext, type WirelessHunter, type WirelessThing } from './oakWireless';
+import { buildWireless, compassThing, FACED_ID, gymOutOfTheCloud, WIRELESS_NEAR_STEPS, wirelessOpensOn, withFaced, type WirelessContext, type WirelessHunter, type WirelessThing } from './oakWireless';
 
 /**
  * Oak's wireless (`oakWireless.ts`): what can be asked about on a raid, and
@@ -234,6 +234,17 @@ describe("Oak's wireless", () => {
     const session = raid(VALE, job('dispatch', { x: HERE.x, y: HERE.y + 60 }));
     expect(keys(buildWireless(session, standing({ nextGym: next })))).toEqual(['job', 'home', 'gym', 'you']);
     expect(keys(buildWireless(session, standing({ nextGym: next, gymLeads: true })))).toEqual(['job', 'gym', 'home', 'you']);
+  });
+
+  it('keeps a gym the cloud hides off the set, and only that one', () => {
+    const gym = { building: 'Cerulean Gym', inside: { x: 450, y: 87 } };
+    const nowhere = () => undefined;
+    const there = () => 120;
+    expect(gymOutOfTheCloud(gym, true, nowhere)).toBeUndefined();
+    expect(gymOutOfTheCloud(gym, true, there)).toBe(gym);
+    // With no cloud over the raid, a gym out of reach is behind a lock the raid can open.
+    expect(gymOutOfTheCloud(gym, false, nowhere)).toBe(gym);
+    expect(gymOutOfTheCloud(undefined, true, there)).toBeUndefined();
   });
 
   it("puts a favour's thing on the set while it is asked for, and says it is Oak's own when it is", () => {
