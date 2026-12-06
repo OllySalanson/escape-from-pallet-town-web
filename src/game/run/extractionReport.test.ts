@@ -795,6 +795,50 @@ describe('extraction report after a lost raid', () => {
     expect(report(true, [])).toBe('You still have what you need to raid again.');
   });
 
+  // Missions first-hour playtest, 6 Dec 2026: a first raid lost to the clock
+  // with JOY's bag and a PIDGEY said all of it was GONE FOR GOOD and "What you
+  // lost stays lost", while both waited where the player fell (`run/lostHaul.ts`).
+  it('says what waits where a lost raid fell apart from what is gone for good', () => {
+    const partner = new Pokemon(BULBASAUR, 5);
+    const pidgey = new Pokemon(PIDGEY, 2);
+    const manager = startedRun({ party: [partner], items: [{ itemId: 'poke-ball', quantity: 2 }], secure: { pokemon: [partner] } });
+    manager.registerCaughtPokemon(pidgey);
+    const result = manager.resolveWipe();
+    const lostItems = [
+      { itemId: 'poke-ball', quantity: 2 },
+      { itemId: 'money', quantity: 32 },
+      { itemId: 'medicine-bag', quantity: 1 },
+    ];
+    const built = (waits: boolean) =>
+      buildExtractionReport({
+        outcome: 'WIPED',
+        cause: 'timer',
+        snapshot: manager.snapshot(),
+        durationMs: RAID_DURATION_MS,
+        lost: { pokemon: result.lostPokemon, items: lostItems },
+        ...(waits ? { waiting: { pokemon: [pidgey], items: [{ itemId: 'money', quantity: 32 }, { itemId: 'medicine-bag', quantity: 1 }] } } : {}),
+        restocked: [{ itemId: 'satchel', quantity: 1 }],
+        saved: true,
+      });
+    const report = built(true);
+    expect(report.ledgerHeading).toBe('Where you fell');
+    expect(report.waiting?.pokemon.map((mon) => mon.name)).toEqual(['Pidgey']);
+    expect(report.waiting?.items.map((item) => item.itemId)).toEqual(['money', 'medicine-bag']);
+    // What is gone for good is the kit, and only the kit.
+    expect(report.ledger.pokemon).toEqual([]);
+    expect(report.ledger.items.map((item) => item.itemId)).toEqual(['poke-ball']);
+    expect(report.summary).toContain('Pidgey, ₽32 and a Medicine bag wait where you fell, for one raid.');
+    expect(report.summary).toContain('You lost 2 Poké Balls');
+    expect(report.baseNote).toBe('Oak keeps a starter kit for this: a Satchel is waiting at base.');
+    expect(report.pressure).toContain('MEDICINE BAG waits where you fell - get it next raid');
+    expect(report.pressure.join(' ')).not.toMatch(/went down with the pack/);
+    // A raid whose haul was not written (another tab settled it) says it all went, as before.
+    const unwritten = built(false);
+    expect(unwritten.ledgerHeading).toBe('Gone for good');
+    expect(unwritten.waiting).toBeUndefined();
+    expect(unwritten.baseNote).toMatch(/^What you lost stays lost/);
+  });
+
   it('never promises a deployable loadout when the wipe left nobody fit to raid', () => {
     const report = (fitToRaid: boolean) => {
       const partner = new Pokemon(BULBASAUR, 5);

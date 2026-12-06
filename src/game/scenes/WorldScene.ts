@@ -13728,6 +13728,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const settledElsewhere = !new SaveManager().ownsRaid(this.runSession.raidId);
     this.recordRaid('wiped');
     const session = this.runSession;
+    // Caught this raid and not secured: what was secured comes home anyway.
+    const caughtAndLost = snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon));
     // What the raid had found waits where the clock ran out on it, for the
     // next raid only (`run/lostHaul.ts`).
     const lostHaul = lostHaulOf(
@@ -13735,8 +13737,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.currentTile,
       wipe.destroyedItems,
       session.broughtItems,
-      // Caught this raid and not secured: what was secured comes home anyway.
-      snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon)).map(serializePokemon),
+      caughtAndLost.map(serializePokemon),
     );
     const settle = () =>
       new SaveManager().settleWipe(
@@ -13777,6 +13778,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         leftBehind: this.prizesLeftBehindNow(),
         bossesBeaten: this.bossesBeatenThisRaid(),
         lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
+        // What of it waits where the clock ran out, one raid: the haul this raid wrote.
+        ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items } } : {}),
         carriedOut,
         fitToRaid: fitToRaidOnceHome(new SaveManager().load()),
         restocked,

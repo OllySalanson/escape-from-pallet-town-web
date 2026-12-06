@@ -1,4 +1,5 @@
 import { keycapMarkup } from '../ui/keycaps';
+import { LOST_HAUL_KEEPS } from '../run/lostHaul';
 import { honoursWorn } from '../look/gymHonours';
 import { readLook } from '../look/look';
 import { lookTexture } from '../look/lookTexture';
@@ -20,6 +21,7 @@ import {
   createBeatGate,
   type BeatGate,
   type DefeatBeat,
+  type DefeatFate,
   type DefeatFigure,
   type DefeatSequence,
 } from '../run/defeatSequence';
@@ -986,8 +988,17 @@ export class ExtractionScene extends Phaser.Scene {
     const escaped = report.outcome === 'ESCAPED';
     // What a contract paid is tagged as its reward, never as banked: listed
     // as banked, the contract's Super Potion read as one found in the field.
-    const rows =
-      groupRows(report.ledgerFound, escaped ? 'banked' : 'lost') + groupRows(report.ledgerPaid, 'reward');
+    const found = groupRows(report.ledgerFound, escaped ? 'banked' : 'lost') + groupRows(report.ledgerPaid, 'reward');
+    // A lost raid's finds wait where it fell, one raid (`run/lostHaul.ts`), and
+    // lead the pane under its own heading, with what is gone for good after
+    // them: all of it under GONE FOR GOOD, JOY's MEDICINE BAG and the PIDGEY
+    // waiting by the fountain were said to be gone (missions first-hour
+    // playtest, 6 Dec 2026).
+    const waiting = report.waiting;
+    const goneForGood = found !== '' || report.pack?.fate === 'lost' || report.gear.some((piece) => piece.fate === 'lost');
+    const rows = waiting
+      ? `${groupRows(waiting, 'waiting')}<p class="px-wrap px-note">${escapeHtml(LOST_HAUL_KEEPS)}</p>${goneForGood ? '<h3 class="px-subheading">Gone for good</h3>' : ''}${found}`
+      : found;
     // The note counts every row under the heading that went the heading's way,
     // so a lost raid counts the pack and the gear that went down with it: they
     // are drawn GONE in this same window, and "1 ENTRY" over two GONE rows read
@@ -995,6 +1006,7 @@ export class ExtractionScene extends Phaser.Scene {
     // found and paid apart: a Great Ball found beside the contract's two is one
     // ledger entry and two rows.
     const total =
+      (waiting ? waiting.pokemon.length + waiting.items.length : 0) +
       report.ledgerFound.pokemon.length +
       report.ledgerFound.items.length +
       report.ledgerPaid.pokemon.length +
@@ -1302,6 +1314,9 @@ function defeatMarkup(sequence: DefeatSequence): string {
  * and putting the verdict on it rather than floating a stamp over the sprite
  * keeps every column the same shape however the sprite is rotated.
  */
+/** The verdict stamped under each figure in the line-up. */
+const DEFEAT_TAGS: Readonly<Record<DefeatFate, string>> = { taken: 'Taken', held: 'Held', waits: 'Waits' };
+
 function defeatFigure(figure: DefeatFigure, index: number): string {
   const classes = ['defeat-figure', figure.lastStand ? 'is-last-stand' : ''].join(' ').trim();
   const body =
@@ -1316,16 +1331,17 @@ function defeatFigure(figure: DefeatFigure, index: number): string {
     <span class="defeat-sprite">${body}</span>
     <span class="defeat-plate">
       <b>${escapeHtml(figure.label)}</b>
-      <span class="defeat-meta"><small>${meta}</small><span class="defeat-tag">${figure.fate === 'held' ? 'Held' : 'Taken'}</span></span>
+      <span class="defeat-meta"><small>${meta}</small><span class="defeat-tag">${DEFEAT_TAGS[figure.fate]}</span></span>
     </span>
   </figure>`;
 }
 
-type RowTag = 'banked' | 'lost' | 'secured' | 'partner' | 'survived' | 'reward';
+type RowTag = 'banked' | 'lost' | 'waiting' | 'secured' | 'partner' | 'survived' | 'reward';
 
 const ROW_TAGS: Record<RowTag, string> = {
   banked: pixelTag('Home', 'good', true),
   lost: pixelTag('Gone', 'risk'),
+  waiting: pixelTag('One raid', 'plain'),
   secured: pixelTag('Safe', 'secure'),
   partner: pixelTag('Safe', 'secure'),
   survived: pixelTag('Made it', 'plain', true),
@@ -1336,6 +1352,7 @@ const ROW_TAGS: Record<RowTag, string> = {
 const TILE_WORDS: Record<RowTag, string> = {
   banked: 'home',
   lost: 'gone',
+  waiting: 'waits where you fell',
   secured: 'safe',
   partner: 'safe',
   survived: 'made it',
@@ -1357,7 +1374,7 @@ function groupRows(group: ReportGroup, tag: RowTag): string {
 function pokemonRow(member: ReportPokemon, tag: RowTag): string {
   // Its icon at the head of the row in the ledger; the gamble's column is too
   // narrow for an icon beside a name, a bar and a tag, and its line broke.
-  const icon = tag === 'banked' || tag === 'lost' || tag === 'reward';
+  const icon = tag === 'banked' || tag === 'lost' || tag === 'waiting' || tag === 'reward';
   return `<div class="px-row${icon ? ' has-icon' : ''}${tag === 'lost' ? ' is-lost' : ''}">${icon ? pixelMonIconForDex(member.dexId, member.name, member.currentHp, member.maxHp) : ''}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(member.name)}</strong>${member.shiny ? pixelShinyStar() : ''}${pixelHpBar(member.currentHp, member.maxHp)}</span><small>Level ${member.level} · ${member.currentHp}/${member.maxHp}\u00a0HP</small></span>${ROW_TAGS[tag]}</div>`;
 }
 

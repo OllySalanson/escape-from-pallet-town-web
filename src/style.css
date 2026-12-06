@@ -1536,6 +1536,28 @@ button {
   animation: defeat-stamp 260ms steps(3) forwards;
   animation-delay: calc(var(--figure-index, 0) * 60ms + 120ms);
 }
+/* What waits where the raid fell (`run/lostHaul.ts`) is stamped in the same
+   beat, gold rather than red, and dims only part way: it is still to be had,
+   one raid. */
+.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='waits'] .defeat-sprite > * {
+  animation: defeat-waits 460ms ease-out forwards;
+  animation-delay: calc(var(--figure-index, 0) * 60ms);
+}
+@keyframes defeat-waits {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.7;
+  }
+}
+.defeat-figure[data-fate='waits'] .defeat-tag {
+  color: var(--gold);
+}
+.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='waits'] .defeat-tag {
+  animation: defeat-stamp 260ms steps(3) forwards;
+  animation-delay: calc(var(--figure-index, 0) * 60ms + 120ms);
+}
 /* Beat three: whatever the secure slot held stands back up in full colour. It is
    the only thing on this screen allowed to look alive. */
 .defeat-stage[data-beat~='held'] .defeat-figure[data-kind='pokemon'][data-fate='held'] .defeat-sprite {
@@ -9262,6 +9284,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 .pixel-ui .result-tile.is-lost {
   background-color: var(--risk-wash);
+}
+/* Waiting where the raid fell, one raid (`run/lostHaul.ts`): neither kept nor
+   gone, so washed gold for still to be had, and marked with neither. */
+.pixel-ui .result-tile.is-waiting {
+  background-color: var(--gold-wash);
+}
+.pixel-ui .result-tile.is-waiting::after {
+  content: none;
 }
 .pixel-ui .result-tile.is-lost > .item-icon {
   /* Dulled, never drained: the wash and the cross already say it is gone, and

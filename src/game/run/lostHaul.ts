@@ -84,6 +84,9 @@ export function lostHaulPoi(bag: TrainerBag): WorldPoi {
   return { ...bagAsPoi(bag), description: 'Your things, where you fell last raid. The cloud keeps them one raid.' };
 }
 
+/** What the result of a lost raid says under what waits where the player fell: the plan's own words. */
+export const LOST_HAUL_KEEPS = "The cloud keeps them one raid. Then they're gone.";
+
 /** What the rim says of the haul glowing in the pit, in capitals as every mark's line is. */
 export const LOST_HAUL_PIT_LINE = 'YOUR THINGS: THE CLOUD KEEPS THEM ONE RAID';
 

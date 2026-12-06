@@ -5959,6 +5959,8 @@ export class BattleScene extends Phaser.Scene {
     // happen in the overworld would be a promise kept three times in four.
     new SaveManager().recordContainerArrangements(this.bag.arrangement);
     const session = this.runSession;
+    // Caught this raid and not secured: what was secured comes home anyway.
+    const caughtAndLost = snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon));
     // What the raid had found waits where the fight was, for the next raid
     // only (`run/lostHaul.ts`).
     const lostHaul = this.returnLocation
@@ -5967,8 +5969,7 @@ export class BattleScene extends Phaser.Scene {
           this.returnLocation.position,
           wipe.destroyedItems,
           session.broughtItems,
-          // Caught this raid and not secured: what was secured comes home anyway.
-          snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon)).map(serializePokemon),
+          caughtAndLost.map(serializePokemon),
         )
       : undefined;
     const settle = () =>
@@ -6030,6 +6031,8 @@ export class BattleScene extends Phaser.Scene {
         this.collectedLootIds,
       ),
       lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
+      // What of it waits where the fight was, one raid: the haul this raid wrote.
+      ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items } } : {}),
       carriedOut,
       // A keeper beaten earlier in the raid stays beaten, and their badge won.
       bossesBeaten: bossesBeatenOnRaid(
