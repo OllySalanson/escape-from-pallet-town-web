@@ -48,6 +48,14 @@ export const withdrawLine = (name: string): string => `${name.toUpperCase()}, co
 export const trainerChallengeLine = (trainerName: string): string =>
   `${trainerName} would like to battle!`;
 
+/**
+ * What a beaten trainer says, in their name as every other line they say is
+ * (`BLUE: "Run, then!"`): said bare, BLUE's "What?! I was just warming up..."
+ * read as nobody's (the missions tester, 6 Dec 2026).
+ */
+export const trainerBeatenLine = (trainerName: string, words: string): string =>
+  `${trainerName.toUpperCase()}: "${words}"`;
+
 const listNames = (names: readonly string[]): string =>
   names.map((name) => name.toUpperCase()).join(' and ');
 

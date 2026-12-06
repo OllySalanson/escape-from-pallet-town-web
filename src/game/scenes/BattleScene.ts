@@ -58,6 +58,7 @@ import {
   teachingBattleMessages,
   catchLessonMessage,
   catchLessonOpening,
+  trainerBeatenLine,
   withdrawLine,
 } from '../pokemon/battle/battleFlow';
 import { WeatherId } from '../pokemon/battle/weather';
@@ -4892,7 +4893,9 @@ export class BattleScene extends Phaser.Scene {
         this.trainer
           ? [
               {
-                message: this.trainer.defeatText ?? `${this.trainer.name} was defeated!`,
+                message: this.trainer.defeatText
+                  ? trainerBeatenLine(this.trainer.name, this.trainer.defeatText)
+                  : `${this.trainer.name} was defeated!`,
                 sound: 'victory',
               },
               ...this.payPrizeMoney(),
