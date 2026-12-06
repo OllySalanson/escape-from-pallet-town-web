@@ -288,7 +288,8 @@ export const FIELD_BEHIND = { from: 51, to: FOE_PLATFORM.top } as const;
  * `battlePresentation.ts`): the field's bands from `FIELD_BETWEEN` drawn out
  * deeper, each band keeping its place in the order, so the foe's platform and
  * everything over it stand further back on the same field. Nothing new is
- * painted and nothing is stretched across; a band only gets more rows. A
+ * painted and nothing is stretched across; a band only gets more rows, each
+ * further copy of a row slid along itself so its noise never lines up. A
  * double battle deepens `FIELD_BEHIND` instead, so both pairs keep their
  * places and the field runs further back behind the foes.
  */
@@ -300,10 +301,32 @@ export const deepenedBackdrop = (
   const from = BACKDROP_SKY + band.from;
   const span = band.to - band.from;
   const height = widened.height + rows;
-  const data = new Uint8ClampedArray(widened.width * height * 4);
+  const width = widened.width;
+  const data = new Uint8ClampedArray(width * height * 4);
+  let copies = 0;
   for (let y = 0; y < height; y += 1) {
-    const source = y < from ? y : y < from + span + rows ? from + Math.floor(((y - from) * span) / (span + rows)) : y - rows;
-    data.set(widened.data.subarray(source * widened.width * 4, (source + 1) * widened.width * 4), y * widened.width * 4);
+    const inBand = y >= from && y < from + span + rows;
+    const source = y < from ? y : inBand ? sourceRow(y, from, span, rows) : y - rows;
+    const row = widened.data.subarray(source * width * 4, (source + 1) * width * 4);
+    copies = inBand && y > from && sourceRow(y - 1, from, span, rows) === source ? copies + 1 : 0;
+    if (copies === 0) {
+      data.set(row, y * width * 4);
+    } else {
+      // A row drawn again is the same row slid along and wrapped round: laid
+      // straight under itself, a stray pixel in it ran down the field as a
+      // tall stripe (the missions tester's phone pass, 6 Dec 2026).
+      const shift = ((copies * ROW_SLIDE + source * ROW_SLIDE_PER_ROW) % width) * 4;
+      data.set(row.subarray(shift), y * width * 4);
+      data.set(row.subarray(0, shift), y * width * 4 + (row.length - shift));
+    }
   }
-  return { width: widened.width, height, data };
+  return { width, height, data };
 };
+
+/** How far along each further copy of a row is slid, and how much more for each row of the band, so a copy never lies on the one above it. */
+const ROW_SLIDE = 53;
+const ROW_SLIDE_PER_ROW = 29;
+
+/** The art's row that row `y` of a band drawn `rows` deeper is painted from. */
+const sourceRow = (y: number, from: number, span: number, rows: number): number =>
+  from + Math.floor(((y - from) * span) / (span + rows));

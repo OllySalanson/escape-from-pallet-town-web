@@ -39,6 +39,48 @@ const pixel = (image: RgbaImage, x: number, y: number): string =>
   Array.from(image.data.slice((y * image.width + x) * 4, (y * image.width + x) * 4 + 3)).join(',');
 
 const RIM = '88,72,32';
+
+/** The colours of row `y`, one string a pixel. */
+const rowPixels = (image: RgbaImage, y: number): string[] => Array.from({ length: image.width }, (_, x) => pixel(image, x, y));
+
+/** Whether `row` is `source` slid along and wrapped round, by any amount. */
+const isSlidRound = (row: string[], source: string[]): boolean =>
+  source.some((_, shift) => row.every((colour, x) => colour === source[(x + shift) % source.length]));
+
+/**
+ * Every row of the deepened band from `from` is one of the art's rows of it,
+ * in the order they were painted and each of them used, slid along itself:
+ * nothing new is painted, and the first copy of each is the art's own.
+ */
+const expectBandDrawnFrom = (deep: RgbaImage, wide: RgbaImage, from: number, to: number, rows: number): void => {
+  let source = from;
+  expect(rowPixels(deep, from), `row ${from} is row ${from} as painted`).toEqual(rowPixels(wide, from));
+  for (let y = from + 1; y < to + rows; y += 1) {
+    const drawn = rowPixels(deep, y);
+    // The next of the art's rows begins as it was painted.
+    if (source + 1 < to && drawn.join(' ') === rowPixels(wide, source + 1).join(' ')) {
+      source += 1;
+      continue;
+    }
+    expect(isSlidRound(drawn, rowPixels(wide, source)), `row ${y} is row ${source} slid along`).toBe(true);
+  }
+  expect(source).toBe(to - 1);
+};
+
+/**
+ * No row of the band with anything in it is the row above it again, which is
+ * what drew a stray pixel as a stripe. A row of one colour is the same however
+ * it is laid, and is no stripe.
+ */
+const expectNoStripes = (deep: RgbaImage, top: number, bottom: number): void => {
+  for (let y = top + 1; y < bottom; y += 1) {
+    const drawn = rowPixels(deep, y);
+    if (new Set(drawn).size > 1) {
+      expect(drawn.join(' '), `row ${y}`).not.toBe(rowPixels(deep, y - 1).join(' '));
+    }
+  }
+};
+
 /** `scripts/cut-battle-platform.mjs`'s platform colours. */
 const PLATFORM_GRASS = new Set([
   '88,72,32', '96,208,128', '136,224,168', '72,184,104', '144,120,48',
@@ -253,14 +295,11 @@ describe('the field drawn deeper for a tall screen (the missions tester\'s phone
   });
 
   it('draws each band deeper, in the order it was painted, with nothing new', () => {
-    const bands = (image: RgbaImage, top: number, bottom: number): string[] => {
-      const order: string[] = [];
-      for (let y = top; y < bottom; y += 1) {
-        if (order[order.length - 1] !== row(image, y)) order.push(row(image, y));
-      }
-      return order;
-    };
-    expect(bands(deep, from, to + rows)).toEqual(bands(wide, from, to));
+    expectBandDrawnFrom(deep, wide, from, to, rows);
+  });
+
+  it('never lays a row straight under itself, so the field\'s noise is no stripe (the missions tester, 6 Dec 2026)', () => {
+    expectNoStripes(deep, from, to + rows);
   });
 });
 
@@ -293,13 +332,10 @@ describe('a double battle\'s field drawn deeper behind both pairs (the phone hun
   });
 
   it('draws each far band deeper, in the order it was painted, with nothing new', () => {
-    const bands = (image: RgbaImage, top: number, bottom: number): string[] => {
-      const order: string[] = [];
-      for (let y = top; y < bottom; y += 1) {
-        if (order[order.length - 1] !== row(image, y)) order.push(row(image, y));
-      }
-      return order;
-    };
-    expect(bands(deep, from, to + rows)).toEqual(bands(wide, from, to));
+    expectBandDrawnFrom(deep, wide, from, to, rows);
+  });
+
+  it('never lays a far row straight under itself', () => {
+    expectNoStripes(deep, from, to + rows);
   });
 });
