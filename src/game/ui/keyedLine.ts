@@ -42,6 +42,33 @@ const CAP_PAD = 2;
 /** Clear pixels after a cap, before the words. */
 const CAP_GAP = 2;
 
+/** The widest digit in each face and size a scene has drawn a number key in. */
+const digitWidths = new WeakMap<Phaser.Scene, Map<string, number>>();
+
+/**
+ * How wide a number key's letters stand in its cap: the widest digit's width,
+ * whichever digit it is. The face draws 1 narrower than 2 to 9, and a cap sized
+ * to its own digit stood MEOWTH'S HOARD's "1 BOLTHOLE KEY" six screen pixels
+ * left of "2 WATER CUSHION" under it (the non-gamer pass, 6 Dec 2026).
+ */
+function digitWidth(scene: Phaser.Scene, style: KeyedLineStyle): number {
+  const measured = digitWidths.get(scene) ?? new Map<string, number>();
+  digitWidths.set(scene, measured);
+  const face = `${style.fontFamily}|${style.fontSize}`;
+  const known = measured.get(face);
+  if (known !== undefined) {
+    return known;
+  }
+  let widest = 0;
+  for (const digit of '0123456789') {
+    const text = scene.add.text(0, 0, digit, { fontFamily: style.fontFamily, fontSize: style.fontSize });
+    widest = Math.max(widest, Math.ceil(text.width));
+    text.destroy();
+  }
+  measured.set(face, widest);
+  return widest;
+}
+
 export interface KeyedLine {
   readonly container: Phaser.GameObjects.Container;
   readonly width: number;
@@ -102,7 +129,7 @@ function drawKeyedLine(
     container.setSize(width, height);
     return { width, height };
   }
-  const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly at: number }[] = [];
+  const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly inner?: number; readonly at: number }[] = [];
   let across = 0;
   let height = 0;
   let trailingGap = 0;
@@ -110,9 +137,11 @@ function drawKeyedLine(
     if ('key' in piece) {
       const text = scene.add.text(0, 0, piece.key, { fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.capInk });
       const cap = scene.add.graphics();
-      parts.push({ object: text, cap, at: across });
+      // A number key's cap is one width whatever the digit, so a numbered list's words line up.
+      const inner = /^\d$/.test(piece.key) ? Math.max(Math.ceil(text.width), digitWidth(scene, style)) : Math.ceil(text.width);
+      parts.push({ object: text, cap, inner, at: across });
       // And a gap after it: the face's own space is two pixels, and the word after a cap ran into it.
-      across += Math.ceil(text.width) + CAP_PAD * 2 + CAP_GAP;
+      across += inner + CAP_PAD * 2 + CAP_GAP;
       trailingGap = CAP_GAP;
       height = Math.max(height, Math.ceil(text.height));
     } else {
@@ -138,13 +167,14 @@ function drawKeyedLine(
       const capHeight = Math.min(height, Math.ceil(part.object.height) + 2);
       const capTop = top + Math.round((height - capHeight) / 2);
       part.cap.fillStyle(style.capFill, 1);
-      part.cap.fillRect(left + part.at, capTop, Math.ceil(part.object.width) + CAP_PAD * 2, capHeight);
+      const inner = part.inner ?? Math.ceil(part.object.width);
+      part.cap.fillRect(left + part.at, capTop, inner + CAP_PAD * 2, capHeight);
       container.add(part.cap);
       // Its letters in the cap's middle: a line with no outline is no taller
       // than a cap's letters, so the cap is clamped to the line and a pixel's
       // drop stood its letters a pixel below the words beside it (the visual
       // hunt, 5 Dec 2026, on THE COIN TELESCOPE's bar).
-      part.object.setPosition(left + part.at + CAP_PAD, capTop + Math.round((capHeight - Math.ceil(part.object.height)) / 2));
+      part.object.setPosition(left + part.at + CAP_PAD + Math.floor((inner - Math.ceil(part.object.width)) / 2), capTop + Math.round((capHeight - Math.ceil(part.object.height)) / 2));
     } else {
       part.object.setPosition(left + part.at, top);
     }

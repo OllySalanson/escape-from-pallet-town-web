@@ -3,15 +3,20 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { resetTouchPlay, setTouchPlay } from '../input/touchPlay';
 import { addKeyedLine } from './keyedLine';
 
-/** A scene that measures text as one pixel a letter and eight high, and keeps what was drawn. */
-function measuringScene(): Phaser.Scene {
+/**
+ * A scene that measures text as one pixel a letter and eight high, and keeps
+ * what was drawn; given `narrow` letters, those measure one and the rest five,
+ * as the face draws 1 narrower than 2.
+ */
+function measuringScene(narrow = ''): Phaser.Scene {
   const text = (x: number, y: number, words: string) => {
     const object = {
       x,
       y,
       text: words,
-      width: words.length,
+      width: [...words].reduce((sum, letter) => sum + (narrow === '' ? 1 : narrow.includes(letter) ? 1 : 5), 0),
       height: 8,
+      destroy() {},
       setPosition(nx: number, ny: number) {
         object.x = nx;
         object.y = ny;
@@ -54,7 +59,7 @@ function measuringScene(): Phaser.Scene {
     return object;
   };
   const graphics = () => {
-    const object = { fillStyle: () => object, fillRect: () => object };
+    const object = { rects: [] as number[][], fillStyle: () => object, fillRect: (...rect: number[]) => (object.rects.push(rect), object) };
     return object;
   };
   return { add: { text, container, graphics } } as unknown as Phaser.Scene;
@@ -131,5 +136,22 @@ describe('a line naming its keys', () => {
     const words = texts.find((part) => part.text?.includes('back'));
     // Compared with ===: the words stand at -0, a cap's letters at +0, and toBe tells them apart.
     expect(key !== undefined && words !== undefined && key.y === words.y).toBe(true);
+  });
+
+  // The non-gamer pass, 6 Dec 2026: MEOWTH'S HOARD's "1 BOLTHOLE KEY" stood
+  // six screen pixels left of "2 WATER CUSHION" under it.
+  it('stands the words after any number key at one place, whichever digit it is', () => {
+    const scene = measuringScene('1');
+    const wordsAt = (line: string): number => {
+      const drawn = addKeyedLine(scene, 0, 0, line, STYLE).container as unknown as { list: { text?: string; x: number }[] };
+      return drawn.list.find((part) => part.text === ' THING')!.x;
+    };
+    expect(wordsAt('[1] THING')).toBe(wordsAt('[2] THING'));
+    expect(wordsAt('[1] THING')).toBe(wordsAt('[4] THING'));
+    // The narrow digit stands in the middle of its cap, not at its left edge.
+    const one = addKeyedLine(scene, 0, 0, '[1] THING', STYLE).container as unknown as { list: { text?: string; x: number; rects?: number[][] }[] };
+    const cap = one.list.find((part) => part.rects)!.rects![0];
+    const digit = one.list.find((part) => part.text === '1')!;
+    expect(digit.x - cap[0]).toBeGreaterThan(2);
   });
 });
