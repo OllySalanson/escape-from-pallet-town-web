@@ -300,6 +300,15 @@ describe('the card of what the cursor is on', () => {
     expect(html).not.toMatch(/In hand|Carrying/);
   });
 
+  // The tutorial pass, 6 Dec 2026: TURN on JOY's LEFTOVERS did nothing, and
+  // took the room its words needed at 800x600.
+  it('offers TURN only for a thing that is not square, wherever it is', () => {
+    for (const place of ['stash', 'pack', 'carrying'] as const) {
+      expect(handCard(item('leftovers'), place, { canPack: true }), place).not.toContain('data-hand="turn"');
+      expect(handCard(item('super-potion'), place, { canPack: true }), place).toMatch(/R<\/span>Turn/);
+    }
+  });
+
   it('greys out packing when the pack is full, and offers none for what stays at home', () => {
     expect(handCard(item('potion'), 'stash', { canPack: false })).toMatch(/data-hand="pack"[^>]*aria-disabled="true"/);
     expect(handCard(item('mooring-rope'), 'stash', { canPack: false })).not.toContain('data-hand="pack"');
