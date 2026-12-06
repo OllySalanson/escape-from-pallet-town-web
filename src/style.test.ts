@@ -1115,6 +1115,21 @@ describe('the move chooser', () => {
   });
 });
 
+describe("MAKE A MAP's tabs on a short phone", () => {
+  // At 320x568 the checks' column, opened to the drafts, cut OVERVIEW in half,
+  // and the band its scrolled pane masks out showed the map's title cut in
+  // half under it (the phone hunt, 6 Dec 2026).
+  it('stand the whole height of the map, and the map under them is not drawn', () => {
+    const sheet = stylesheet.indexOf("body.touch-play .pixel-ui[data-room='tight'][data-short] .maker-shell > :is(.maker-tools, .maker-side) {");
+    expect(sheet).toBeGreaterThan(0);
+    const body = stylesheet.slice(sheet, stylesheet.indexOf('}', sheet));
+    expect(body).toMatch(/align-self: stretch;/);
+    expect(body).toMatch(/max-height: 100%;/);
+    const hidden = /body\.touch-play \.pixel-ui\[data-room='tight'\]\[data-short\] \.maker-shell:is\(\[data-phone-tab='paint'\], \[data-phone-tab='checks'\]\) > \.maker-map \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(hidden).toMatch(/visibility: hidden;/);
+  });
+});
+
 describe('a keycap inside a button that cannot be pressed', () => {
   // Newcomer bug hunt, 6 Dec 2026: THE HARBOUR BOUTIQUE's disabled WEAR THIS
   // kept its primary button's bright white ENTER cap.
