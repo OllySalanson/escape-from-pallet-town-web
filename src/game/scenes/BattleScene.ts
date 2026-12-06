@@ -68,7 +68,7 @@ import { statusAbbreviation } from '../pokemon/battle/status';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -1554,11 +1554,12 @@ export class BattleScene extends Phaser.Scene {
   /**
    * How far up the foe's side stands on this screen (`battleDepth`), in whole
    * pixels: as far as the whole rows of field painted in under it reach, so
-   * the foe stands on its platform to the pixel. A double battle's field has
-   * no band clear of both pairs' platforms, and stays as composed.
+   * the foe stands on its platform to the pixel. A double battle's field is
+   * deepened behind both pairs (`FIELD_BEHIND`), so its foes stand where
+   * they were composed.
    */
   private get fieldRise(): number {
-    return Math.round(this.deepRows * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
+    return this.state.unitCount > 1 ? 0 : Math.round(this.deepRows * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
   }
 
   /** `depth`, read through a scene that may have been made without its fields (the tests' stand-ins). */
@@ -1566,9 +1567,9 @@ export class BattleScene extends Phaser.Scene {
     return this.depth ?? FLAT_BATTLE;
   }
 
-  /** The rows of the field's art painted in between the two platforms for `depth`. */
+  /** The rows of the field's art painted in for `depth`: between the two platforms, or behind both in a double. */
   private get deepRows(): number {
-    return this.state.unitCount > 1 ? 0 : Math.round(this.screenDepth.rise / (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
+    return Math.round(this.screenDepth.rise / (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
   }
 
   /**
@@ -1634,7 +1635,7 @@ export class BattleScene extends Phaser.Scene {
     // edges; the redraw is an art task of its own.
     const across = BATTLEFIELD_WIDTH / GRASS_BACKDROP_ART.width;
     const down = GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height;
-    // Its rows painted in between the platforms (`deepRows`) stand the art's top that much higher.
+    // The rows painted in (`deepRows`), between the platforms or behind both, stand the art's top that much higher.
     this.backdrop?.destroy();
     this.backdrop = this.add
       .image(-BACKDROP_SIDE * across, -(BACKDROP_SKY + rows) * down, key)
@@ -1712,7 +1713,7 @@ export class BattleScene extends Phaser.Scene {
     scratchContext.drawImage(source, x, y, width, height, 0, 0, width, height);
     const art = { width, height, data: scratchContext.getImageData(0, 0, width, height).data };
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
-    const wide = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows) : widenedBackdrop(field);
+    const wide = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;

@@ -15,6 +15,7 @@ import {
   widenedBackdrop,
   deepenedBackdrop,
   FIELD_BETWEEN,
+  FIELD_BEHIND,
   BACKDROP_SIDE,
   BACKDROP_SKY,
   type RgbaImage,
@@ -252,6 +253,46 @@ describe('the field drawn deeper for a tall screen (the missions tester\'s phone
   });
 
   it('draws each band deeper, in the order it was painted, with nothing new', () => {
+    const bands = (image: RgbaImage, top: number, bottom: number): string[] => {
+      const order: string[] = [];
+      for (let y = top; y < bottom; y += 1) {
+        if (order[order.length - 1] !== row(image, y)) order.push(row(image, y));
+      }
+      return order;
+    };
+    expect(bands(deep, from, to + rows)).toEqual(bands(wide, from, to));
+  });
+});
+
+describe('a double battle\'s field drawn deeper behind both pairs (the phone hunt, 6 Dec 2026)', () => {
+  const field = doubleBattleBackdrop(art());
+  const wide = widenedBackdrop(field);
+  const rows = 70;
+  const deep = deepenedBackdrop(wide, rows, FIELD_BEHIND);
+  const from = BACKDROP_SKY + FIELD_BEHIND.from;
+  const to = BACKDROP_SKY + FIELD_BEHIND.to;
+  const row = (image: RgbaImage, y: number): string => Array.from({ length: image.width }, (_, x) => pixel(image, x, y)).join(' ');
+
+  it('paints in only field: the band ends where the foe\'s platform begins, above the player\'s', () => {
+    expect(FIELD_BEHIND.to).toBeLessThanOrEqual(DOUBLE_PLAYER_PLATFORM.top);
+    for (let y = FIELD_BEHIND.from; y < FIELD_BEHIND.to; y += 1) {
+      for (let x = 0; x < field.width; x += 1) {
+        expect(pixel(field, x, y)).not.toBe(RIM);
+      }
+    }
+  });
+
+  it('leaves both platforms and everything on them where they were, and lifts only the horizon', () => {
+    expect(deep.height).toBe(wide.height + rows);
+    for (let y = 0; y < from; y += 1) {
+      expect(row(deep, y)).toBe(row(wide, y));
+    }
+    for (let y = to; y < wide.height; y += 1) {
+      expect(row(deep, y + rows)).toBe(row(wide, y));
+    }
+  });
+
+  it('draws each far band deeper, in the order it was painted, with nothing new', () => {
     const bands = (image: RgbaImage, top: number, bottom: number): string[] => {
       const order: string[] = [];
       for (let y = top; y < bottom; y += 1) {
