@@ -1330,9 +1330,13 @@ export class DeploymentFlow {
     if (this.everyoneFainted) {
       return 'Everyone you have has fainted. Joy can revive them, out of the door and across the yard.';
     }
+    // Said as the rim's Team tile says it ("pick who comes at THE BENCH"), where
+    // "Choose at least one Pokémon to take into the raid." read like a form
+    // refusing a field (the first-missions hunt, 6 Dec 2026). The rim's banner
+    // puts RIM_REFUSED_TITLE before it, so it never opens on "Nobody" again.
     return this.party.length === 0
-      ? 'Nobody is on the bench. Choose at least one Pokémon to take into the raid.'
-      : 'Everybody on the bench has fainted. Choose somebody who can fight, or see Joy.';
+      ? "You haven't picked a team. Pick who comes at THE BENCH."
+      : 'Everyone you picked has fainted. Pick somebody who can fight at THE BENCH, or see Joy.';
   }
 
   /**
