@@ -1,0 +1,1 @@
+[{"wait":6000},{"touch":".tp-ok"},{"wait":6000},{"key":"KeyZ"},{"wait":500},{"eval":"window.__escapeFromPalletTownGame__.scene.getScene('base').openGameCorner('jump')"},{"wait":3000},{"shot":"keys"},{"tap":[457,352]},{"wait":1500},{"shot":"touched"}]
