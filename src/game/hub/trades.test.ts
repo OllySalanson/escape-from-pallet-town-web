@@ -84,8 +84,8 @@ describe('the TRADER', () => {
     const { saves, ids } = saveHolding(of('abra', 9), of('pidgey', 5), of('golduck', 30), of('kadabra', 20));
     const stash = saves.load()!.stash;
     const none = new Set<string>();
-    expect(tradeRefusal(stash, ids[1], none, [])).toBe('He has no trade for a PIDGEY.');
-    expect(tradeRefusal(stash, ids[2], none, ['marc'])).toBe('He has had his GOLDUCK from you.');
+    expect(tradeRefusal(stash, ids[1], none, [])).toBe("I've no trade for a PIDGEY.");
+    expect(tradeRefusal(stash, ids[2], none, ['marc'])).toBe("I've had my GOLDUCK from you already!");
     expect(tradeRefusal(stash, ids[2], new Set([ids[2]]), [])).toContain('out on a raid');
     expect(tradeRefusal(stash, ids[0], none, [])).toBe('ABRA is your partner, and stays with you.');
     expect(tradeRefusal(stash, ids[2], none, [])).toBeUndefined();

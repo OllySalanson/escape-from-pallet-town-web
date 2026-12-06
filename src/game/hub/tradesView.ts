@@ -83,7 +83,7 @@ function tile(row: TradeRow, start: boolean): string {
   return pixelMonTile(row.pokemon, {
     classes: ['is-named', ...(row.away ? ['is-away'] : [])],
     // Dragged onto him to be asked about (`ui/menuDrag.ts`); one he has no trade for is greyed, with why.
-    attributes: `${wiring} ${dragSource('trade', row.id)} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `, ${row.refusal}`}`)}"${start ? ' data-cursor-start' : ''}`,
+    attributes: `${wiring} ${dragSource('trade', row.id)} data-shows="${escapeAttribute(row.id)}" aria-label="${escapeAttribute(`${row.pokemon.name}, level ${row.pokemon.level}${row.refusal === undefined ? '' : `. The trader says: ${row.refusal}`}`)}"${start ? ' data-cursor-start' : ''}`,
     line: `${row.partner ? ROSETTE : ''}<span class="dc-tile-name">${escapeAttribute(row.pokemon.name)}</span><span class="dc-tile-level">${levelText(row.pokemon.level)}</span>`,
   });
 }
