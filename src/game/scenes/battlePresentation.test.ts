@@ -318,6 +318,15 @@ describe('battle presentation', () => {
     expect(itemLessonMessage(hurt)!.length).toBeLessThanOrEqual(68);
   });
 
+  it("teaches ITEM in a trainer's fight, whose menu has no HEAL", () => {
+    const hurt = { currentHp: 4, maxHp: 19, fightGoesOn: true, medicine: 'Potion' };
+    expect(itemLessonMessage({ ...hurt, healOnTheMenu: true })).toBe('OAK: Hurt? HEAL gives it a POTION!');
+    const line = itemLessonMessage({ ...hurt, healOnTheMenu: false });
+    expect(line).toBe('OAK: Hurt? Open ITEM and give it a POTION!');
+    expect(line).not.toContain('HEAL');
+    expect(itemLessonMessage({ ...hurt, medicine: 'Super Potion', healOnTheMenu: false })!.length).toBeLessThanOrEqual(68);
+  });
+
   it("says only FireRed's 'used MOVE!' for a hit, leaving the HP to the bar", () => {
     expect(
       eventToMessage({

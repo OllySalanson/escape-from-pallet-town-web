@@ -1304,6 +1304,32 @@ describe('the teaching fight teaching ITEM', () => {
       expect(dialog.shownMessages.join(' ')).not.toContain('HEAL gives it');
     }
   });
+
+  // Missions first-hour playtest, 6 Dec 2026: BLUE's fight on a new save's
+  // first raid said "HEAL gives it a POTION!" over a menu of FIGHT, FLEE,
+  // POKéMON and ITEM.
+  it("names ITEM, never HEAL, in a hunter's fight, whose menu has no HEAL", () => {
+    const runSession = {
+      ...createActiveRunSession(new RunManager(), {}, {}, [], []),
+      plan: { stagedChase: true } as unknown as RunPlan,
+    };
+    const charmander = new Pokemon(CHARMANDER, 5);
+    charmander.currentHp = Math.floor(charmander.maxHp / 2) + 1;
+    const { scene, dialog } = createBattleSceneHarness({
+      hunterBattle: true,
+      runSession,
+      party: new PokemonParty([charmander]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    expect((scene as unknown as { mainCommandLabels(): readonly string[] }).mainCommandLabels()).not.toContain('HEAL');
+    playTurn(scene);
+    for (let step = 0; step < 20 && (scene as unknown as { mode: string }).mode !== 'main'; step += 1) {
+      (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
+    }
+    expect(dialog.shownMessages).toContain('OAK: Hurt? Open ITEM and give it a POTION!');
+    expect(dialog.shownMessages.join(' ')).not.toContain('HEAL gives it');
+  });
 });
 
 describe('a lost raid resolved inside a battle', () => {
