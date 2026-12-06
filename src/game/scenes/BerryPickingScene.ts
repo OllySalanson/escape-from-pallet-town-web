@@ -122,6 +122,8 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
   private pressed: Column | null = null;
   private stage: Phaser.GameObjects.Container | undefined;
   private stageOver: Phaser.GameObjects.Container | undefined;
+  /** The keys line over the picking, out of sight under the result card, which names its own keys (`OutdoorGameScene.playKeys`). */
+  private playKeys: Phaser.GameObjects.Container | undefined;
   private berries: Phaser.GameObjects.Graphics | undefined;
   /** The arrow under a column a berry can be eaten in, while the first berry is slowed. */
   private hints: Phaser.GameObjects.Graphics | undefined;
@@ -360,6 +362,7 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
     this.finishedAt = this.time.now;
     this.bigText?.setText('');
     this.hints?.clear();
+    this.playKeys?.setVisible(false);
     if (written) this.game_ = written.game;
     this.last = written ? { score, payout: written.payout, berries: written.berries } : undefined;
     const won = written ? wonThings(written.payout.tickets, written.berries) : [];
@@ -617,6 +620,7 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
     this.stage = this.add.container(0, 0, [back, panel]).setDepth(0);
     // Over the bird: drawn in the stage, a Dodrio's heads stood on the hint.
     this.stageOver = this.add.container(0, 0, [dropped, hint]).setDepth(11);
+    this.playKeys = hint;
     this.drawStage();
   }
 
@@ -625,6 +629,7 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
     this.stage = undefined;
     this.stageOver?.destroy(true);
     this.stageOver = undefined;
+    this.playKeys = undefined;
     for (const part of [this.berries, this.hints, this.bird, this.squares, this.scoreText, this.bigText]) part?.destroy();
     this.berries = undefined;
     this.hints = undefined;

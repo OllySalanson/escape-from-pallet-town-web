@@ -78,6 +78,13 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
   private endedAt = Number.NEGATIVE_INFINITY;
   protected readonly saveManager = new SaveManager();
   private stageParts: Phaser.GameObjects.GameObject[] = [];
+  /**
+   * The keys line drawn over the game while it is played (`keysLine_`), put
+   * out of sight once the result card is up: the card names its own keys, and
+   * under it "SPACE dig" still stood beside the card's "SPACE again" (the
+   * newcomer bug hunt, 6 Dec 2026, on THE DIG).
+   */
+  private playKeys: Phaser.GameObjects.Container[] = [];
   private lastHeadline: string | undefined;
   /** The list of who plays, while it is open. */
   protected overlay: MenuOverlay | undefined;
@@ -191,6 +198,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
     this.pausedBase = data.pausedBase;
     this.phase = 'ready';
     this.stageParts = [];
+    this.playKeys = [];
     this.card = [];
     this.plate = undefined;
     this.endedAt = Number.NEGATIVE_INFINITY;
@@ -530,6 +538,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
     if (won.length > 0) audioManager.play('itemObtained');
     const record = written?.payout.record ?? this.record();
     this.phase = 'result';
+    for (const line of this.playKeys) line.setVisible(false);
     // AGAIN takes nothing for a moment: SPACE casts in THE FISHING DERBY, and
     // the press still going at the buzzer started a new two-minute derby over
     // the result before it was read (the harbour critic tour, 26 Nov 2026).
@@ -560,6 +569,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
   protected tearDownStage(): void {
     for (const part of this.stageParts) part.destroy();
     this.stageParts = [];
+    this.playKeys = [];
     this.plate?.destroy();
     this.plate = undefined;
     takeDown(this.card);
@@ -585,9 +595,11 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
 
   /** A line of keys over the game, each key a keycap (`ui/keyedLine.ts`): `[SPACE] cast · [ESC] stop`. */
   protected keysLine_(x: number, y: number, line: string, origin: [number, number] = [0.5, 1]): Phaser.GameObjects.Container {
-    return this.keep(
+    const keys = this.keep(
       addKeyedLine(this, Math.round(x), Math.round(y), line, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, ...OVER_GAME_KEYS }, origin).container.setDepth(20),
     );
+    this.playKeys.push(keys);
+    return keys;
   }
 
   protected close(): void {
