@@ -416,7 +416,7 @@ export const ITEMS = {
     displayName: 'Cable Coil',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
-    description: 'Copper cable, still good. Brock wires the beacon and the bay with it.',
+    description: 'Copper cable, still good. Brock wires the beacon and Healing II with it.',
     effect: { type: 'material' },
   },
   'parts-crate': {
