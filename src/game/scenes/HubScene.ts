@@ -3494,7 +3494,9 @@ export class HubScene extends Phaser.Scene {
     // The builds' row carries no heading strip: how many are built is the
     // card's BUILT n OF 7, and a short part is the crossed grey tag itself -
     // the strip's height is what lets the room above be drawn whole.
-    return `<main class="px-body workshop-layout"><div class="workshop-top">${room}${info}</div>${pixelWindow(
+    // A build asked about once more marks the screen, so a short window's card
+    // beside the room can make room for the deeper row (style.css, `.is-arming`).
+    return `<main class="px-body workshop-layout${this.workshopArmed !== undefined ? ' is-arming' : ''}"><div class="workshop-top">${room}${info}</div>${pixelWindow(
       `<div class="workshop-skyline px-scroll">${rows}</div>`,
       { className: 'objectives-panel workshop-ladder' },
     )}</main>`;

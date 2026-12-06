@@ -11096,6 +11096,15 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui:is([data-room='tight'], [data-short]) .shop-card {
   gap: calc(var(--u) * 2);
 }
+/* A build asked about once more carries its question and both answers in its
+   card, which has no picture to give up there, so the row stands 31 units
+   deeper and the card beside the room cut BUILDS WITH in half at 800x600 (the
+   visual hunt, 6 Dec 2026). While it asks, that card keeps what the question
+   is about - what is spent - and gives up the raid's picture, seen a press ago.
+   Only a short screen: a phone's is deep enough to keep both. */
+.pixel-ui:is([data-short]) .workshop-layout.is-arming .ws-raid {
+  display: none;
+}
 /* Its picture of the raid is one line, and stood 40 pixels deep it put the
    key that builds out of the card's foot at 800x600 (menusAudit.mjs --fit). */
 .pixel-ui:is([data-room='tight'], [data-short]) .ws-picture {
