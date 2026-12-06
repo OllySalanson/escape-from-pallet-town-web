@@ -191,6 +191,25 @@ export function trayFontSize(normal: number, small: number, needs: readonly { re
   return scale >= 1 ? normal : Math.max(small, Math.floor(normal * scale));
 }
 
+/**
+ * How far a key's word, drawn on one line, must shrink to fit its key
+ * (`trayFontSize`'s `needs`): across, and down too - a phone on its side with a
+ * screen naming eight keys draws them 18px tall, and a word 19px tall had only
+ * its top half showing (THE CHEST's DEX, MAP and LOCK; the phone hunt, 6 Dec
+ * 2026).
+ */
+export function chipNeeds(chip: {
+  readonly clientWidth: number;
+  readonly scrollWidth: number;
+  readonly clientHeight: number;
+  readonly scrollHeight: number;
+}): { readonly room: number; readonly width: number }[] {
+  return [
+    { room: chip.clientWidth, width: chip.scrollWidth },
+    { room: chip.clientHeight, width: chip.scrollHeight },
+  ];
+}
+
 /** The rows `count` keys take in a tray `columns` wide: never fewer than the tray is laid out for. */
 export function rowsFor(count: number, columns: number): number {
   return Math.max(TRAY_ROWS, Math.ceil(count / Math.max(1, columns)));
@@ -782,7 +801,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
           return [];
         }
         chip.classList.remove('is-wrapped', 'is-small');
-        return [{ room: chip.clientWidth, width: chip.scrollWidth }];
+        return chipNeeds(chip);
       });
       const normal = chips[0] ? Number.parseFloat(getComputedStyle(chips[0]).fontSize) : 0;
       const small = chips[0] ? Number.parseFloat(getComputedStyle(chips[0]).getPropertyValue('--tp-text-small')) || normal / 2 : 0;

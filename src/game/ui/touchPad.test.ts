@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DPAD_DEAD_ZONE, chipFit, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom } from './touchPad';
+import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom } from './touchPad';
 
 describe('the touch pad', () => {
   it('reads a thumb on the d-pad by the axis it is further along, with a still middle', () => {
@@ -154,6 +154,15 @@ describe('a sentence of a menu\'s help on the touch pad', () => {
     // Two lines need somewhere to break: a slash is one.
     expect(chipWordParts('SHELVES/BAR')).toEqual(['SHELVES/', 'BAR']);
     expect(chipWordParts('FULL REPORT')).toEqual(['FULL REPORT']);
+  });
+
+  // The phone hunt, 6 Dec 2026: on a phone on its side THE CHEST names eight
+  // keys, a tray draws them 18px tall, and a 19px word showed its top half.
+  it('shrinks a tray\'s words to the height of its keys as well as their width', () => {
+    const short = { clientWidth: 90, scrollWidth: 40, clientHeight: 14, scrollHeight: 21 };
+    expect(trayFontSize(19.0476, 14.2857, chipNeeds(short))).toBe(14.2857);
+    // A key tall enough keeps the designed size.
+    expect(trayFontSize(19.0476, 14.2857, chipNeeds({ clientWidth: 90, scrollWidth: 40, clientHeight: 40, scrollHeight: 40 }))).toBe(19.0476);
   });
 
   it('draws the thinner words on whole device pixels, one stem under the pad\'s own', () => {
