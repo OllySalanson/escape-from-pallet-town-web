@@ -36,6 +36,8 @@ Tried:
 | The same, with no reload | HELD - BACK TO THE ARENA lands on the rim and Oak brings the partner round at once | 2 Dec 2026 |
 | Inside that trap, swap the fainted last partner (CHANGE PARTNER, `src/game/scenes/HubScene.ts:3479`) | HELD - the offer says "as hurt as it is now" and shows "Arrives as: Level 5 - 0/19 HP - fainted"; the chest keeps its supplies; Oak in the hall brings the new one round | 2 Dec 2026 |
 | Home from a wipe with the square open and only the partner | HELD - Joy: "Shall I heal Charmander? It won't cost your next raid a second." | 2 Dec 2026 |
+| First raid lost on the clock, reload on the line-up (`main` at `8759c9aba`) | HELD - CONTINUE shows the gold chevron over the Arena door; in the hall Oak brings the partner round; the rim offers mission 1 again with the Pidgey and two balls. The 2 Dec toll above is closed (`docs/screens/softlock-picker-missions/`) | 6 Dec 2026 |
+| Mission 2 lost with everybody fainted, square open, reload during Oak's walk to Joy | HELD - nothing on the avenue points anywhere, but the rim refuses with "NOBODY CAN JUMP YET: ... Joy can revive them, out of the door and across the yard", and Joy heals both for nothing. About 20 s of walking. `docs/screens/softlock-picker-missions/saves/mission-2-lost-everybody-fainted.storage.json` boots into it | 6 Dec 2026 |
 | Partner fainted, somebody else standing, Centre under cloud (a returning save) | Found by the veteran hunter of the same night, not this skill (its report is kept outside the repository): nobody is revived, because the rule asks for nobody standing; the partner stays down until the square opens. The same guard's other edge. A fix worker was briefed on it the same night | 2 Dec 2026 |
 
 Not tried yet:
@@ -58,6 +60,7 @@ Tried:
 | Let the clock reach 0:00 with the MAP open | HELD - Oak's one-minute line is raised over it; at 0:00 the raid is held while the line is up, then the last stand begins. The box still says "One minute left!" under a HUD that says ENRAGED 0:00 (`docs/screens/softlock-picker-first-night/README.md`, finding 3) | 2 Dec 2026 |
 | Stand in the pump pocket in Mill Square, (89,162) and (89,163), with the two walkers round it | HELD - they move on every two seconds or so and the partner at your heel is not a wall. The phone hunter's 40 seconds was not reproduced | 2 Dec 2026 |
 | Stand still on the landing tile for a whole raid (a save's second raid) | HELD - no hunter came in 4:35; at 0:00 LORELEI arrived six seconds into the fifteen, and the last stand's menu has FLEE: RAID LOST | 2 Dec 2026 |
+| The same on a save's *first* raid, nothing touched | HELD - Oak speaks at 0:50 and 0:37; at 0:00 BLUE walks up with 0:11 of the fifteen left, his L8 SQUIRTLE against a L5 starter, FLEE: RAID LOST on the menu | 6 Dec 2026 |
 
 Not tried yet:
 - A question left open (a trainer's CHALLENGE / BACK AWAY, the racer's) as the clock reaches 0:00.
@@ -77,6 +80,7 @@ Tried:
 | Hunter fight | FLEE -40s is on the menu; in the last stand it reads FLEE: RAID LOST | 2 Dec 2026 |
 | Lose on purpose with a status move only | Works: a new player can always "properly lose" | 2 Dec 2026 |
 | Floor the foe's Attack with GROWL until "won't go lower!", hoping it can no longer hurt | HELD - it still chips, and a critical hit ignores the drop; the fight ends | 2 Dec 2026 |
+| Mission 2's MEOWTH guard: partner GROWLs out, then the Pidgey | The Pidgey knows only TACKLE, so a team of the partner and the first catch cannot lose by status moves alone; RUN (35%) is the other way out and worked first time, the bar then saying SPACE FIGHT MEOWTH LV 3. Not a trap | 6 Dec 2026 |
 
 Not tried yet:
 - Two Pokemon that cannot hurt each other (Normal moves against a Ghost that has only Ghost moves): count the turns to Struggle and price it.
@@ -101,6 +105,7 @@ Tried (each by stopping the run and starting it again from its own storage):
 | A throw before its roll | Back in the fight, the ball spent and the Pidgey's turn taken | HELD |
 | BLUE's challenge picture, or his walk-up | Into the fight; the picture is skipped by design | HELD |
 | The pit's replay, the first homecoming | Outside the Arena; Oak's walk to Joy still starts in the hall | HELD |
+| JUMP IN pressed, stopped as soon as possible | "Back where you left off, with 5:00 on the clock." The stepped hands had already landed by the stop, so a reload in the air is still untried (6 Dec 2026) | HELD |
 | Joy's question, partner home fainted | Outside the Arena, no walk to Joy, the rim offering JUMP IN with the Pidgey alone (3 Dec 2026) | TOLL |
 | Standing still in TANGLEWOOD, nobody near | AGATHA turned from her round and walked straight to the player, caught them 12 s later; the grass hid nobody for a minute (3 Dec 2026) | TOLL; fixed - only a record a fight wrote as it ended settles a fight |
 | "Gotcha! WEEDLE was caught!" on a guard | The Weedle in the team and the same Weedle back on HIVE ROW, to be fought and caught again (3 Dec 2026) | TOLL and an exploit; fixed - the guard is marked before the catch is written |
@@ -113,7 +118,7 @@ Tried (each by stopping the run and starting it again from its own storage):
 
 **A fight's bookkeeping done only as the battle closes is lost by a reload after it wrote itself down.** A catch, a getaway and a legend's one throw write the raid as the world they hand back to before the fade, so anything `completeReturnToWorld` does after that - a guard marked met, a trainer marked beaten - is undone by a reload in between. The next places to look are any `completeReturnToWorld` step after a `writeFightOver`.
 
-Not tried yet: mid-jump; a catch's nickname box; a trainer's mark before the line; a search bar; a keeper mid-sentence at base; the moment a favour's thing is handed over; a gate opened by a boss fight, or a guard's bag, reloaded before the world comes back.
+Not tried yet: mid-jump, truly in the air (a real-speed page and a reload by hand); a catch's nickname box; a trainer's mark before the line; a search bar; a keeper mid-sentence at base; the moment a favour's thing is handed over; a gate opened by a boss fight, or a guard's bag, reloaded before the world comes back.
 
 ## 5. "A one-time scene finishes"
 
