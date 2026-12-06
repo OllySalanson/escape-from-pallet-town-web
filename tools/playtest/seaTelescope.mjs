@@ -93,7 +93,9 @@ try {
   await until(`${base}?.takeStarterForDriver?.("charmander") === true`);
   await wait(300);
   await until(baseReady, 'the harbour');
-  await page.evaluate(`void ${base}.scene.start('base', { at: { x: 120, y: 14 } })`);
+  // On the walk behind the telescope (`COIN_TELESCOPE` in `base/baseMap.ts`, at
+  // 120,39 since the harbour grew 24 rows on 30 Nov 2026).
+  await page.evaluate(`void ${base}.scene.start('base', { at: { x: 120, y: 38 } })`);
   await until(baseReady, 'the harbour at THE POINT');
   await wait(1700);
   // Face the telescope, the way a player walking up to it would.
