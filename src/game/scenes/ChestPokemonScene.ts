@@ -49,6 +49,12 @@ export interface ChestPokemonSceneData {
   readonly openThings?: () => void;
   /** Asked as the screen closes to swap the only Pokémon for another starter: C, or its card's key. */
   readonly openSwap?: () => void;
+  /**
+   * A thing to give, in hand as the screen opens: U GIVE on a piece of gear in
+   * THINGS, so the next ENTER on a Pokémon asks to give it, as ENTER on it in
+   * TO GIVE would have.
+   */
+  readonly give?: string;
 }
 
 /** Where a carried thing can be let go: a place, the grid, or TO GIVE. */
@@ -103,6 +109,8 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   private lastMonShown: string | undefined;
   /** A thing chosen to give with a click or ENTER, waiting for a Pokémon to be chosen. */
   private armed: string | null = null;
+  /** What `ChestPokemonSceneData.give` asked to have in hand once the screen is up. */
+  private giveOnOpen: string | undefined;
   /** The question on screen: give this to that Pokémon? Asked of a mouse's drag, the answer leaves the cursor where it was. */
   private asking: { readonly itemId: string; readonly pokemonId: string; readonly byMouse: boolean } | null = null;
   /**
@@ -129,6 +137,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     this.title = data.chest ? 'The chest' : 'Your things';
     this.toThings = data.openThings;
     this.toSwap = data.openSwap;
+    this.giveOnOpen = data.give;
     this.status = undefined;
     this.carried = null;
     this.shown = undefined;
@@ -179,6 +188,15 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       }
     });
     this.render();
+    const give = this.giveOnOpen;
+    this.giveOnOpen = undefined;
+    const state = this.state();
+    if (give && state?.gifts?.some((gift) => gift.item.id === give)) {
+      // In hand, it is given with ENTER on a Pokémon: the cursor starts on
+      // the one leading the next raid rather than on the thing it holds.
+      const lead = state.team[0] ?? state.entries[0]?.id;
+      this.arm(give, lead ? this.on(lead) : undefined);
+    }
   }
 
   public update(_time: number, deltaMs: number): void {
@@ -467,7 +485,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   // --- giving things to a Pokémon ---------------------------------------------
 
   /** A thing chosen with a click or ENTER: the next Pokémon chosen is asked about. */
-  private arm(itemId: string): void {
+  private arm(itemId: string, cursorOn?: string): void {
     const item = getItemById(itemId);
     if (!item) {
       return;
@@ -476,7 +494,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     audioManager.play('select');
     // FireRed's own question, as its bag asks it.
     this.status = `${item.displayName.toUpperCase()}: to which POKÉMON?`;
-    this.render([`[data-gift="${CSS.escape(itemId)}"]`]);
+    this.render([cursorOn ?? `[data-gift="${CSS.escape(itemId)}"]`]);
   }
 
   private disarm(): void {

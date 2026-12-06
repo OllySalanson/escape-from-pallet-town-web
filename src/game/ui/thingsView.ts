@@ -72,13 +72,24 @@ export function pocketOf(item: ItemDefinition): ThingsPocket {
   }
 }
 
-/** What a row's ENTER does here: read a disc, use a stone, or nothing but say where it is used. */
-export type HomeUse = 'teach' | 'evolve' | null;
+/**
+ * What U does to a thing at home: read a disc, use a stone, give a piece of
+ * gear to one of the team on the POKÉMON tab beside this one, or nothing but
+ * say where it is used. Gear had no button, and U said MY PC and BILL'S PC,
+ * which open nothing any more: a newcomer handed JOY's LEFTOVERS at the end of
+ * the first mission was told a holder heals and never where to hand them over
+ * (missions first-hour playtest, 6 Dec 2026).
+ */
+export type HomeUse = 'teach' | 'evolve' | 'give' | null;
 
 export function homeUseOf(item: ItemDefinition): HomeUse {
   if (machineForItem(item)) return 'teach';
-  return item.effect.type === 'evolution-stone' ? 'evolve' : null;
+  if (item.effect.type === 'evolution-stone') return 'evolve';
+  return item.category === ItemCategory.Held ? 'give' : null;
 }
+
+/** The word on U's button for each use. */
+const HOME_USE_WORDS: Record<Exclude<HomeUse, null>, string> = { teach: 'Teach', evolve: 'Use', give: 'Give' };
 
 /**
  * Where a hurt Pokémon is mended at base: the POKÉMON CENTER, for nothing -
@@ -130,7 +141,7 @@ export function whereItIsUsed(item: ItemDefinition): string {
       return 'Worn from YOUR WARDROBE, upstairs in THE BOLTHOLE.';
     default:
       if (item.category === ItemCategory.Held) {
-        return "Give it to a Pokémon on MY PC at home, or BILL'S PC at the Pokémon Center.";
+        return 'Give it to one of your Pokémon on the POKÉMON tab (P).';
       }
       return 'Pack it at the rack in THE RAID ARENA to use it in a raid.';
   }
@@ -504,6 +515,8 @@ export interface HandOptions {
   readonly canLock?: boolean;
   /** For a find at home: the locker already keeps room for one. */
   readonly roomKept?: boolean;
+  /** The POKÉMON tab is here to give a piece of gear on: false where the screen was opened without it. */
+  readonly canGive?: boolean;
 }
 
 /**
@@ -518,7 +531,8 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
   }
   const { width, height } = footprintOf(item.id);
   const squares = width * height;
-  const use = homeUseOf(item);
+  const homeUse = homeUseOf(item);
+  const use = homeUse === 'give' && options.canGive === false ? null : homeUse;
   const home = staysHome(item.id);
   const buttons =
     place === 'carrying'
@@ -559,7 +573,7 @@ export function handCard(item: ItemDefinition | undefined, place: HandPlace, opt
                       !options.canPack,
                     ),
                   ]),
-              ...(use ? [keyButton('U', use === 'teach' ? 'Teach' : 'Use', 'data-hand="use"')] : []),
+              ...(use ? [keyButton('U', HOME_USE_WORDS[use], 'data-hand="use"')] : []),
               keyButton('R', 'Turn', 'data-hand="turn"'),
             ];
   const size = `${squares} ${squares === 1 ? 'square' : 'squares'}`;

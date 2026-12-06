@@ -325,6 +325,31 @@ describe('from YOUR THINGS to YOUR TEAM', () => {
     expect(stop).toHaveBeenCalledTimes(1);
   });
 
+  it('U on a piece of gear opens the POKÉMON tab with it in hand', () => {
+    // Missions first-hour playtest, 6 Dec 2026: JOY's LEFTOVERS, the first
+    // mission's reward, could only be packed from here.
+    const scene = thingsHolding({ leftovers: 1 }, 10);
+    const openTeam = vi.fn();
+    const stop = vi.fn();
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      toTeam: openTeam,
+      scene: { stop, isPaused: () => false, resume: vi.fn() },
+    });
+    scene.pressThing('leftovers');
+    expect(openTeam).toHaveBeenCalledWith('leftovers');
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('U on a piece of gear says where it is given where nobody asked for YOUR TEAM', () => {
+    const scene = thingsHolding({ leftovers: 1 }, 10);
+    const stop = vi.fn();
+    // The status is the card's to say as it is drawn: held here undrawn, to be read.
+    Object.assign(scene as unknown as Record<string, unknown>, { scene: { stop, isPaused: () => false, resume: vi.fn() }, render: vi.fn() });
+    scene.pressThing('leftovers');
+    expect(stop).not.toHaveBeenCalled();
+    expect((scene as unknown as { status: string }).status).toBe('Leftovers: Give it to one of your Pokémon on the POKÉMON tab (P).');
+  });
+
   it('P does nothing where nobody asked for YOUR TEAM', () => {
     const scene = thingsHolding({ potion: 1 }, 10);
     const stop = vi.fn();
