@@ -210,7 +210,7 @@ const attachSceneStubs = (scene: WorldScene, controls: Record<string, FakeKey>):
       pause: vi.fn(),
       manager: { keys: { base: {}, extraction: {} } },
     },
-    events: { once: vi.fn(), on: vi.fn() },
+    events: { once: vi.fn(), on: vi.fn(), off: vi.fn() },
     time: { now: 0, delayedCall: vi.fn((_delayMs: number, callback: () => void) => callback()) },
     tweens: { add: vi.fn(() => chainable()), addCounter: vi.fn(() => chainable()) },
     // `exists`: the prize chip draws the find's own icon when its texture is loaded (#810).

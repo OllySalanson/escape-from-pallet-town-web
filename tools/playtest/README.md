@@ -149,6 +149,8 @@ crossed first, every line at the finish, the pack and the save's record.
 
 `frameSurvey.mjs <build url> [--cpu=4] [--seconds=5] [--profile] [--only=title,harbour,raid,fight] [--experiment=<js>]` measures how smoothly a plain build draws on the title, in the harbour standing and walking, in a raid standing and walking and in a wild fight: frames a second, the median and 95th-percentile frame, the game's own update and render time a frame (the steadier number on a loaded machine), long tasks and the heap; `--cpu=4` is a mid-range phone, `--profile` says where the time went, and `--experiment` runs an expression in the raid first, to read a count or take a cause away. It found the partner's one question a frame costing 16ms on Greystone Vale (`figureAtTile.test.ts`).
 
+`heapCycles.mjs <build url> [--rounds=10] [--cycle=fight|raid]` says whether a long session grows: the same wild fight run from, or the same raid out and home and jumped again, round after round, with the heap, the DOM's nodes and its listeners read after a forced collection each time. A line that settles is fine; one that climbs a fixed step a round is something left behind, and its `HEAP_*` switches say what. It found every menu screen ever shown kept alive by a DESTROY handler on its scene, which Phaser never destroys: 270 nodes and 30 listeners a raid, for good (`overlayKeyboard.test.ts`).
+
 `battleGap.mjs <build url> [--fights=N] [--latency=ms] [--team=..] [--wild-shiny] [--shot=file.png] [--port=N]`
 times the black between a wild encounter and the battle's first frame, from the
 encounter to `create` and to the frame after it, with the long tasks between, on

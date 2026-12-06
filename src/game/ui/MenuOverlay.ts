@@ -27,6 +27,8 @@ export class MenuOverlay {
   private readonly leaveHandler: () => void;
   private readonly pointer: PointerPreview<HTMLElement>;
   private readonly resizeHandler: () => void;
+  /** Takes this screen's own handlers off its scene's events, which outlive it. */
+  private readonly forgetScene: () => void;
   /**
    * Watches the screen's own box, which changes without the window resizing:
    * touch play hands the window's sides to the pad (`display/touchLayout.ts`)
@@ -243,8 +245,16 @@ export class MenuOverlay {
     this.root.addEventListener('focusin', this.focusHandler);
     this.root.addEventListener('mouseover', this.hoverHandler);
     this.root.addEventListener('mouseleave', this.leaveHandler);
-    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
-    scene.events.once(Phaser.Scenes.Events.DESTROY, () => this.destroy());
+    // Phaser keeps one scene for a key for the whole session, so whichever of
+    // the two never comes must be taken off again: a DESTROY handler left on the
+    // scene held every screen it had ever shown, markup and all, for good.
+    const takeDown = () => this.destroy();
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, takeDown);
+    scene.events.once(Phaser.Scenes.Events.DESTROY, takeDown);
+    this.forgetScene = () => {
+      scene.events.off(Phaser.Scenes.Events.SHUTDOWN, takeDown);
+      scene.events.off(Phaser.Scenes.Events.DESTROY, takeDown);
+    };
   }
 
   public destroy(): void {
@@ -252,6 +262,7 @@ export class MenuOverlay {
       return;
     }
     this.gone = true;
+    this.forgetScene();
     this.arrival?.disconnect();
     this.boxWatch?.disconnect();
     if (this.cursorFrame !== undefined) {

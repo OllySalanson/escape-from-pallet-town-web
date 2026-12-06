@@ -224,7 +224,7 @@ const attachSceneStubs = (scene: WorldScene, controls: Record<string, FakeKey>):
       // finished raid is handed to.
       manager: { keys: { base: {}, extraction: {} } },
     },
-    events: { once: vi.fn(), on: vi.fn() },
+    events: { once: vi.fn(), on: vi.fn(), off: vi.fn() },
     // Raid resolution waits a beat so the flash lands on the map; run it now.
     time: {
       now: 0,
