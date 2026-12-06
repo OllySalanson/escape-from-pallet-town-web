@@ -430,7 +430,7 @@ a trackpad, and the keys just pick your tool.
 <kbd>Space</kbd>) and **BACK** (<kbd>Esc</kbd>), and a row of buttons for whatever the screen in
 front of you can do - PACK, TEAM, OAK, LOOK and MAP on a raid, DECORATE in your own house. Hold it upright
 and the game sits on top; turn it on its side and the pad splits either side of it. Every menu is
-tappable too. Plug a keyboard in and the pad steps aside until you touch the screen again. Your first
+tappable too, and on a raid a tap on a person or a thing walks you up to it. Plug a keyboard in and the pad steps aside until you touch the screen again. Your first
 tap sends the browser's address bar packing and the game goes full screen; the button in the top
 corner takes you in and out after that. An iPhone has no full screen, so there that button shows you
 how to add the game to your home screen, where it opens full screen like any other game on there.
