@@ -1,6 +1,6 @@
 import type { FirstWordsId } from '../hub/firstWords';
 import { workshopMaterialKinds } from '../hub/workshop';
-import { ITEMS, type SupplyItemId } from '../items';
+import { ITEMS, type ItemId, type SupplyItemId } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { RAID_DURATION_MS } from '../run/raidClock';
@@ -39,7 +39,9 @@ import {
 } from '../worldMap';
 import {
   availableContracts,
+  contractCarryIn,
   isChainFinished,
+  missingCarryIn,
   STANDING_ID_PREFIX,
   type ContractMarker,
   type ContractPokemon,
@@ -304,6 +306,22 @@ export function jobsThatFitFirst(
     return walk === undefined || walk * STEP_DURATION_MS * JOB_WALK_ALLOWANCE <= raidMs;
   };
   return [...jobs.filter(fits), ...jobs.filter((job) => !fits(job))];
+}
+
+/**
+ * The jobs on offer with those the chest can fill first, the order kept within
+ * each: a delivery of something the player does not have is no job at all.
+ * After mission 2, with Oak's Lab still under cloud and so one job read at the
+ * rail, a chest of Great Balls and no Poké Balls was offered POKé BALL RUN and
+ * nothing else; the drop refused it, and the raid went for nothing (the
+ * new-player hunt, 6 Dec 2026).
+ */
+export function jobsTheChestCanFillFirst(
+  jobs: readonly RaidContract[],
+  atBase: (itemId: ItemId) => number,
+): readonly RaidContract[] {
+  const fills = (job: RaidContract): boolean => missingCarryIn(contractCarryIn(job), atBase).length === 0;
+  return [...jobs.filter(fills), ...jobs.filter((job) => !fills(job))];
 }
 
 /** What a player who turned the job down has chosen, for these jobs: it lapses with them. */

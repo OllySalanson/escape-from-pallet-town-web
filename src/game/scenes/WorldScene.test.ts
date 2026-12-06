@@ -85,8 +85,9 @@ describe('in-run objective HUD layout', () => {
     // And how far the radio says the hunter is is the walk there through those
     // doors, not a straight count across the grid the places are laid on.
     expect(sceneSource).toContain('stepsTowards(this.currentMap, this.currentTile, this.hunterState.position)');
-    // Which stop is nearest is asked the same way (`nearestByWalk`).
-    expect(sceneSource).toContain('nearestByWalk(this.currentMap, this.currentTile, outstanding)');
+    // Which stop is nearest is asked the same way (`nearestByWalk`), of the
+    // stops the pack can make: a drop it cannot fill is passed by.
+    expect(sceneSource).toContain('nearestByWalk(this.currentMap, this.currentTile, fillable)');
     // A raid room's phrase list names each number key in brackets (`phraseListLines`).
     expect(sceneSource).toContain('phraseListLines(ROOM_PHRASES)');
     expect(sceneSource).toContain('this.contractTarget(contractSteps)');

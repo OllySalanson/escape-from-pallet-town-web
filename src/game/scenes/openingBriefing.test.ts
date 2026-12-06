@@ -72,6 +72,8 @@ describe('the opening briefing', () => {
     const boxes = openingBoxes(1);
     expect(boxes[0]).toBe(contract.deploymentBriefing);
     expect(boxes[1]).toContain('still short 1 Potion');
+    // And that the compass, which passes a drop the pack cannot fill, is not pointing at it.
+    expect(boxes[1]).toContain('the compass passes it by');
     expect(boxes).toHaveLength(2);
   });
 

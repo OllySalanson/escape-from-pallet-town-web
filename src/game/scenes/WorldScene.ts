@@ -10143,11 +10143,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ? { cue: `BANK VIA ${exit.label.toUpperCase()}: ${exit.heading}`, tile: exit.position, out: true }
         : { cue: 'GET OUT TO BANK THE JOB', out: true };
     }
+    // A box the pack cannot fill is passed by, and a job whose every stop is
+    // one leaves the compass to the raid's other ends: with no Poké Balls on a
+    // POKé BALL RUN it pointed at OAK'S BOX from the landing, and once there
+    // said HERE for the rest of the raid while the box refused (the new-player
+    // hunt, 6 Dec 2026). A ball picked up on the way turns it back.
+    const fillable = outstanding.filter(
+      (marker) => missingCarryIn(marker.carriedIn ?? [], (itemId) => this.bag.count(itemId)).length === 0,
+    );
+    if (fillable.length === 0) {
+      return undefined;
+    }
     // The stop the player is closest to, so the compass changes as they move:
     // straight within one place, the walk through the doors from a room, cave
     // or tunnel (`areaRoutes.ts`) - counted straight along the grid, a player
     // in a room was sent to whichever stop lay nearest the column it is laid at.
-    const next = nearestByWalk(this.currentMap, this.currentTile, outstanding)!;
+    const next = nearestByWalk(this.currentMap, this.currentTile, fillable)!;
     const remaining = outstanding.length > 1 ? ` (${outstanding.length} LEFT)` : '';
     return { cue: `${next.cue}: ${this.headingTo(next.position)}${remaining}`, tile: next.position, out: false };
   }
@@ -10220,7 +10231,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ? [contract.deploymentBriefing]
         : [
             contract.deploymentBriefing,
-            `You are still short ${itemAmountsFor(missing)} for this job's drop. It will refuse you.`,
+            // The compass passes a drop the pack cannot fill (`contractTarget`), so the line says so after Oak's.
+            `You are still short ${itemAmountsFor(missing)} for this job's drop. Until you have them, the compass passes it by.`,
           ],
     );
   }
