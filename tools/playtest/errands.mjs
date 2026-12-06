@@ -1,8 +1,10 @@
-// The base half of an errand (`src/game/hub/errands.ts`), played the way a
-// player meets it: into a keeper's room, the interact key at them, and the
-// favour said in the dialogue box with YES or NOT NOW under it
-// (`BaseScene.speakToKeeper`); bring the thing home and speak to them again,
-// and they take it and pay; lose it, and they ask after it.
+// The base half of a keeper's errand (`src/game/hub/errands.ts`), played the
+// way a player meets it: into a keeper's room, where a keeper whose mission is
+// in hand thinks of their thing and asks nothing (every keeper's errand is a
+// mission now, given as its bank of cloud comes due, `base/bankMissions.ts`);
+// bring the thing home and speak to them, and they take it and pay; lose it,
+// and they ask after it. The favours still asked, with YES or NOT NOW, are the
+// yard's, and `harbourFavours.mjs` plays those.
 //
 //   node tools/playtest/errands.mjs <url> <out dir> [--save=path.json] [--window=1200x768] [--port=N]
 //
@@ -47,7 +49,7 @@ try {
   const progress = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`);
   const vault = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash`);
   const scene = () =>
-    page.evaluate(`(() => { const b = ${base}; return { hub: ${sceneIs('hub')}, box: !!b?.dialogBox?.visible, done: !!b?.dialogBox?.isCurrentMessageComplete, prompt: b?.boxQuestion ? b.boxQuestion.prompt.selected : null, mark: !!b?.keeperMark }; })()`);
+    page.evaluate(`(() => { const b = ${base}; return { hub: ${sceneIs('hub')}, box: !!b?.dialogBox?.visible, done: !!b?.dialogBox?.isCurrentMessageComplete, prompt: b?.boxQuestion ? b.boxQuestion.prompt.selected : null, mark: !!b?.keeperMark, thought: !!b?.thoughts?.has('room') }; })()`);
   /** The text in the dialogue box once it has finished typing. */
   const boxText = async () => {
     await page.waitFor(`${base}.dialogBox.isCurrentMessageComplete`, { what: 'the line to finish typing', timeoutMs: SLOW_MS });
@@ -153,6 +155,8 @@ try {
       p.errands = [{ id: 'brocks-crate', status: 'started', found: 1, lossesHeard: 0 }];
       save.stash.items['brocks-crate'] = 1;
     }
+    // Joy's bag in hand and not yet found, as the first mission is after a raid home empty-handed.
+    p.errands = [...(p.errands ?? []).filter((e) => e.id !== 'medicine-bag'), { id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }];
   }`);
 
   // The yard, with the look key held: every door says what is waiting inside.
@@ -161,46 +165,34 @@ try {
   await page.screenshot(`${out}/yard-look.png`);
   await page.keyUp('KeyL');
 
-  // Nurse Joy wears the "!", asks in the dialogue box, and a NOT NOW takes nothing.
+  // Joy's bag is the first mission: given, never asked. So she wears no "!",
+  // thinks of her bag until it is home (`BaseScene.markKeeper`), and speaking
+  // to her is her greeting and her heal, with nothing about the bag after it.
   await intoRoom('pokemon-centre');
-  if (!(await scene()).mark) throw new Error('Joy has a favour and no "!" over her');
-  await page.screenshot(`${out}/joy-mark.png`);
+  const joy = await scene();
+  if (joy.mark || !joy.thought) throw new Error(`Joy should think of her bag and wear no "!": ${JSON.stringify(joy)}`);
+  await page.screenshot(`${out}/joy-thought.png`);
   await press('Space', 300);
-  expectSaid(await readOn(), 'Could I ask a favour?', 'Joy asks');
-  const asking = await scene();
-  if (asking.prompt !== 0) throw new Error(`the question is not up with YES first: ${JSON.stringify(asking)}`);
-  await page.screenshot(`${out}/joy-question.png`);
-  await press('ArrowRight', 300);
-  await press('Space', 300);
-  expectSaid(await readOn(), 'Of course.', 'Joy hears NOT NOW');
-  if ((await progress()).errands.some((e) => e.id === 'medicine-bag')) throw new Error('NOT NOW took the favour on');
-  // Her talk ends in the room: no screen opens, and nothing more is asked.
-  if (await page.evaluate(sceneIs('hub'))) throw new Error('Joy opened a screen');
-  await press('Space', 600);
-  expectSaid(await readOn(), 'Your Pokémon are all fit to raid', 'Joy with nothing to ask');
-  await press('ArrowDown', 900);
-
-  // Bill asks, and a YES takes it on.
-  await press('ArrowDown', 900);
-  await intoRoom('bills-cottage');
-  await press('Space', 300);
-  expectSaid(await readOn(), "There's a lump of OLD AMBER", 'Bill asks');
-  await press('Space', 300);
-  expectSaid(await readOn(), 'Great!', 'Bill hears YES');
-  if ((await progress()).errands.find((e) => e.id === 'old-amber')?.status !== 'started') throw new Error('YES took nothing on');
-  // He goes on to how he reads you and his list; ESC is NOT NOW to it.
+  const joySaid = await readOn();
+  if ((await scene()).prompt === null) throw new Error(`Joy offered no heal: said ${JSON.stringify(joySaid)}`);
   await pastTheTalk();
+  if (joySaid.some((line) => /MEDICINE BAG|favour/i.test(line))) throw new Error(`Joy asked after her bag: ${JSON.stringify(joySaid)}`);
+  if (await page.evaluate(sceneIs('hub'))) throw new Error('Joy opened a screen');
+  console.log(`Joy greets and offers her heal: ${joySaid.join(' / ')}`);
   await press('ArrowDown', 900);
 
-  // Brock takes the crate home, and pays, in the same box.
+  // Brock greets and opens his bench on the next thing he would build; the
+  // crate is taken, and paid for, in the box as that screen closes back into
+  // the room (`BaseScene.oweFavour`), never in front of what the key was for.
   if (!((await vault()).items['brocks-crate'] > 0)) throw new Error('there is no crate in the vault to hand over');
   await intoRoom('brocks-workshop');
   await press('Space', 300);
-  expectSaid(await readOn(), "You handed over Brock's Crate.", 'Brock thanks');
+  await readOn();
+  await page.waitFor(sceneIs('hub'), { what: "Brock's bench to open", timeoutMs: SLOW_MS });
+  await leave();
+  expectSaid(await readOn(), "You handed over BROCK'S CRATE.", 'Brock thanks');
   const after = await vault();
   if (after.items['brocks-crate'] || after.items['tm39-rock-tomb'] !== 1) throw new Error(`the vault holds ${JSON.stringify(after.items)}`);
-  // He goes on to the next thing he would build; nothing opens.
-  if (await page.evaluate(sceneIs('hub'))) throw new Error('Brock opened a screen');
   await pastTheTalk();
   // And the crate stands on his bench: one step up off the mat to see it.
   await press('ArrowUp', 600);
@@ -210,18 +202,28 @@ try {
   await load(`(save) => { save.raidProgress.errands = [...save.raidProgress.errands.filter((e) => e.id !== 'oaks-parcel'), { id: 'oaks-parcel', status: 'started', found: 1, lossesHeard: 0 }]; }`);
   await intoRoom('oaks-lab');
   await press('Space', 300);
-  const oakSaid = await readOn();
+  // His greeting asks after the Pokédex first; the loss is heard once that is answered.
+  const greeted = await readOn();
+  if ((await scene()).prompt !== null) await press('Escape', 300);
+  const oakSaid = [...greeted, ...(await readOn())];
   expectSaid(oakSaid, 'My parcel never made it home?', 'Oak hears of the loss');
   const oak = (await progress()).errands.find((e) => e.id === 'oaks-parcel');
   if (oak.lossesHeard !== 1) throw new Error(`Oak's loss is recorded as ${JSON.stringify(oak)}`);
-  // Oak's board lists every errand in hand under his contracts, and he reads it out after the loss.
-  if (!oakSaid.some((line) => /parcel/i.test(line) && !line.startsWith('My parcel'))) throw new Error(`the board has no errands: ${JSON.stringify(oakSaid).slice(0, 300)}`);
-  await page.screenshot(`${out}/lab-board.png`);
+  await page.screenshot(`${out}/oak-loss.png`);
+  await pastTheTalk();
+  // Heard once: spoken to again, he reminds you of the mission open first, in
+  // one line (`oakRemindsOf`), and says nothing of the parcel twice.
+  await press('Space', 300);
+  const again = await readOn();
+  if ((await scene()).prompt !== null) await press('Escape', 300);
+  const reminded = [...again, ...(await readOn())];
+  if (reminded.some((line) => line.startsWith('My parcel'))) throw new Error(`Oak heard of the loss twice: ${JSON.stringify(reminded)}`);
+  if (!reminded.some((line) => /last seen/.test(line))) throw new Error(`Oak reminds of no mission: ${JSON.stringify(reminded)}`);
+  console.log(`Oak reminds: ${reminded.at(-1)}`);
+  await page.screenshot(`${out}/oak-reminds.png`);
+  await pastTheTalk();
 
-  // The rim's card no longer lists errands: it says only what a raid has at
-  // stake, and what is waiting on a map is on Oak's wall map (`HubScene.placeWorth`)
-  // and, in the raid, Oak's radio (#626). So the board above is the last beat.
-  console.log('errands: asked, turned down, taken, handed over and lost, as the keepers say them');
+  console.log('errands: thought of, handed over and lost, as the keepers say them');
 } finally {
   await page.close();
   await browser.close();
