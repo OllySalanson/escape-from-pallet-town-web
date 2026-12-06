@@ -1,3 +1,4 @@
+import { resetTouchPlay, setTouchPlay } from '../input/touchPlay';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
@@ -1808,6 +1809,23 @@ describe("MAKE A MAP's tabs on a phone", () => {
     press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'yours' });
     press(scene, '[data-panel]', { panel: 'drafts' });
     expect(open(scene)).toBe('checks');
+  });
+
+  it('brings DOES IT WORK up with a thing SELECT taps on a phone, where its panel is', () => {
+    storeDraft(withSigns());
+    const { scene } = openMaker();
+    const sign = SIGN_TILES[0];
+    choose(scene, sign.x, sign.y);
+    // Not a phone: the panel is in view beside the map, and no tab opens.
+    expect(open(scene)).toBe('map');
+    setTouchPlay(true);
+    try {
+      (scene.overlay.root as unknown as { dataset: Record<string, string> }).dataset = { room: 'tight' };
+      choose(scene, sign.x, sign.y);
+      expect(open(scene)).toBe('checks');
+    } finally {
+      resetTouchPlay();
+    }
   });
 
   it('puts the open tab away first on BACK, and the screen stays', () => {

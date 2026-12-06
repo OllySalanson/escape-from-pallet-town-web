@@ -1,3 +1,4 @@
+import { touchPlay } from '../input/touchPlay';
 import { playSheetRise } from '../ui/menuMotion';
 import { type Finger, middle, moveHeld, takeHold, type TwoFingerHold } from '../maker/twoFingers';
 import Phaser from 'phaser';
@@ -2730,6 +2731,7 @@ export class MapMakerScene extends Phaser.Scene {
     } else if (stroke.tool === 'select' && stroke.carrying) {
       if (stroke.last.x === stroke.start.x && stroke.last.y === stroke.start.y) {
         this.previewArea(undefined);
+        this.showChosenOnAPhone();
         return;
       }
       const area = this.footprint(stroke.carrying, stroke.last);
@@ -2761,8 +2763,29 @@ export class MapMakerScene extends Phaser.Scene {
         this.commit(next, undefined);
         this.doorway = doorway;
         this.render();
+      } else {
+        this.showChosenOnAPhone();
       }
     }
+  }
+
+  /**
+   * A thing tapped with SELECT and let go where it stood: on a phone its
+   * panel is in the DOES IT WORK tab, put away, so the tab comes up with it -
+   * or the tap seemed to do nothing. Anywhere else the panel is in view.
+   */
+  private showChosenOnAPhone(): void {
+    if (this.phoneLayout() && (this.selected || this.doorway) && this.phoneTab !== 'checks') {
+      // Chosen while the column was put away, it could not be scrolled to:
+      // drawn as newly chosen, the column comes up resting on its panel.
+      this.shownChosen = undefined;
+      this.showPhoneTab('checks');
+    }
+  }
+
+  /** Whether the maker is drawn as a phone's, the map filling it and the columns tabs (`style.css`). */
+  private phoneLayout(): boolean {
+    return touchPlay() && this.overlay.root.dataset.room === 'tight';
   }
 
   /**
