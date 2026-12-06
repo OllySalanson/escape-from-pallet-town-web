@@ -12939,7 +12939,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Said as a sentence: "The bike's coming - WESTWARD ROAD, west!" read as a
     // label and a heading filled into a line (the first-missions hunt, 6 Dec 2026);
     // two sentences, as a dash before the heading wrapped to begin the box's second row.
-    const coming = exit ? `${ride}'s on its way to ${exit.label.toUpperCase()}. Head ${exit.heading.toLowerCase()}!` : `${ride}'s on its way!`;
+    // Standing on the way out already, there is nowhere to head: a player
+    // who walked out with the key forgotten waited on WESTWARD ROAD for the
+    // minute and was told "Head here!" (missions first-hour playtest, 6 Dec 2026).
+    const standingOnIt = exit !== undefined && this.currentTile?.x === exit.position.x && this.currentTile.y === exit.position.y;
+    const coming = !exit
+      ? `${ride}'s on its way!`
+      : standingOnIt
+        ? `${ride}'s here at ${exit.label.toUpperCase()}!`
+        : `${ride}'s on its way to ${exit.label.toUpperCase()}. Head ${exit.heading.toLowerCase()}!`;
     return found ? `OAK: Got it! ${coming}` : `OAK: Leave it - get home safe! ${coming}`;
   }
 
