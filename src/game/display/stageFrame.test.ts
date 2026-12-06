@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BELT_BUTTON, frameLayout, RING, type FrameInput } from './stageFrame';
+import { BELT_BUTTON, cornerTaken, frameLayout, RING, type FrameInput } from './stageFrame';
 
 const window = (overrides: Partial<FrameInput>): FrameInput => ({
   viewportWidth: 1920,
@@ -139,13 +139,50 @@ describe('the frame round the game', () => {
     expect(controls!.settings.x + controls!.settings.width).toBe(controls!.help.x - 1);
   });
 
-  it('has no SETTINGS or HELP where there is no margin for them', () => {
-    const { controls } = frameLayout(window({ viewportWidth: 1216, viewportHeight: 720, canvas: { x: 8, y: 0, width: 1200, height: 720 }, bar: null, unit: 3, controlsButtons: true }));
-    expect(controls).toBeNull();
-    expect(frameLayout(window({})).controls).toBeNull();
+  // 1024x768 and 1280x960: the game fills the window, and there is no margin
+  // anywhere for SETTINGS and HELP. They stand over the game's own corner.
+  it.each([
+    ['1024x768', 1024, 768, { x: 2, y: 0, width: 1020, height: 768 }, 3],
+    ['1280x960', 1280, 960, { x: 0, y: 0, width: 1280, height: 960 }, 4],
+    ['1216x720', 1216, 720, { x: 8, y: 0, width: 1200, height: 720 }, 3],
+  ])('stands SETTINGS and HELP over the game\'s top-right corner at %s, where there is no margin', (_, viewportWidth, viewportHeight, canvas, unit) => {
+    const { button, controls, controlsOver } = frameLayout(window({ viewportWidth, viewportHeight, canvas, bar: null, unit, fullScreenButton: true, controlsButtons: true }));
+    expect(controlsOver).toBe(true);
+    expect(button).toBeNull();
+    const { settings, help } = controls!;
+    for (const box of [settings, help]) {
+      expect(box.width).toBeGreaterThanOrEqual(24);
+      expect(box.width % unit).toBe(0);
+      expect(box.x).toBeGreaterThanOrEqual(canvas.x);
+      expect(box.y).toBe(canvas.y + unit);
+    }
+    expect(help.x + help.width).toBe(canvas.x + canvas.width - unit);
+    expect(settings.x + settings.width).toBe(help.x - unit);
+  });
+
+  it('keeps SETTINGS and HELP in the frame wherever it has a margin for them', () => {
+    const { controlsOver } = frameLayout(window({ viewportWidth: 1366, viewportHeight: 768, canvas: { x: 83, y: 0, width: 1200, height: 768 }, bar: null, unit: 3, controlsButtons: true }));
+    expect(controlsOver).toBe(false);
+  });
+
+  it('has no SETTINGS or HELP of its own beside the controls bar, which holds them', () => {
+    const layout = frameLayout(window({}));
+    expect(layout.controls).toBeNull();
+    expect(layout.controlsOver).toBe(false);
   });
 
   it('has no button when not asked: the bar holds the tile', () => {
     expect(frameLayout(window({ fullScreenButton: false })).button).toBeNull();
+  });
+});
+
+describe('the corner SETTINGS and HELP take from the game', () => {
+  it('is how far down the game the buttons reach, in game pixels, and nothing without them', () => {
+    // A game pixel in from the ring, eight high (24 CSS pixels at 3x).
+    expect(cornerTaken(frameLayout(window({ viewportWidth: 1024, viewportHeight: 768, canvas: { x: 2, y: 0, width: 1020, height: 768 }, bar: null, unit: 3, controlsButtons: true })))).toBe(9);
+    // At 4x, seven of them make 28 CSS pixels.
+    expect(cornerTaken(frameLayout(window({ viewportWidth: 1280, viewportHeight: 960, canvas: { x: 0, y: 0, width: 1280, height: 960 }, bar: null, unit: 4, controlsButtons: true })))).toBe(8);
+    expect(cornerTaken(frameLayout(window({ viewportWidth: 1366, viewportHeight: 768, canvas: { x: 83, y: 0, width: 1200, height: 768 }, bar: null, unit: 3, controlsButtons: true })))).toBe(0);
+    expect(cornerTaken(null)).toBe(0);
   });
 });

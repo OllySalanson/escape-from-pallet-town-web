@@ -613,6 +613,7 @@ import {
 import { huntingGroundsOn } from '../world/mapHuntingGrounds';
 import { hunterForecastLine } from '../world/hunterForecast';
 import { withArticle } from '../ui/article';
+import { topRightCornerReserved } from '../display/cornerReserve';
 
 const CAMERA_ZOOM = 1;
 /** How far above a Pokemon icon's feet its spotted mark's top sits: on its head, for a party icon's height. */
@@ -7985,6 +7986,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       viewHeight: this.scale.height,
       box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
       margin: DIALOG_MARGIN,
+      // Clear of SETTINGS and HELP where they stand over the game's corner.
+      top: topRightCornerReserved() + 1,
       about: about.map((tile) => {
         const figure = figureRect(tile);
         return { ...figure, x: figure.x - view.left, y: figure.y - view.top };
