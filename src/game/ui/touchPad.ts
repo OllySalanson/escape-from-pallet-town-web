@@ -1,5 +1,5 @@
 import type { PhoneFullScreen } from '../display/fullScreen';
-import { TRAY_ROWS, type TouchLayout, type Rect } from '../display/touchLayout';
+import { BACK_DIAMETER_SHARE, OK_DIAMETER_SHARE, TRAY_ROWS, type TouchLayout, type Rect } from '../display/touchLayout';
 import { sendKey, type KeyTarget } from '../input/syntheticKeys';
 import { asExtra, dimsTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { helpLineKeys } from '../input/touchWords';
@@ -162,6 +162,9 @@ export function padPixel(cssTarget: number, devicePixelRatio: number): number {
   const ratio = devicePixelRatio > 0 ? devicePixelRatio : 1;
   return Math.max(1, Math.round(cssTarget * ratio)) / ratio;
 }
+
+/** The most of its disc OK's or BACK's word may span before it is drawn a stem thinner. */
+const BUTTON_WORD_SHARE = 0.85;
 
 /**
  * The pad's words in Orange Kid at a size whose stem - a twelfth and a half of
@@ -747,6 +750,11 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     button.replaceChildren(art, word);
     button.style.width = `${(size + 2) * unit}px`;
     button.style.height = `${(size + 4) * unit}px`;
+    // A disc drawn small - the pad shrunk on a 320-wide phone on its side -
+    // takes its word a stem thinner rather than wear it over its rim: BACK ran
+    // past both edges of its disc at 568x320 (the phone hunt, 6 Dec 2026).
+    // Clear of the rim: a word as wide as the disc stands on its outline.
+    word.style.fontSize = word.offsetWidth > size * unit * BUTTON_WORD_SHARE ? 'var(--tp-text-small)' : '';
   };
 
   const drawShortcuts = () => {
@@ -931,8 +939,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
         }),
       );
       drawDpad(next.dpad);
-      drawButton(ok, next.buttons.height * 0.5, 'OK');
-      drawButton(back, next.buttons.height * 0.38, 'BACK');
+      drawButton(ok, next.buttons.height * OK_DIAMETER_SHARE, 'OK');
+      drawButton(back, next.buttons.height * BACK_DIAMETER_SHARE, 'BACK');
       showSound();
       drawIcon(settings, 'settings');
       drawIcon(feedback, 'feedback');

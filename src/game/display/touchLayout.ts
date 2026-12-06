@@ -100,6 +100,21 @@ export const TRAY_ROWS = 2;
 
 /** The least the pad is shrunk to make room for the smallest game screen beside it. */
 export const MIN_PAD_SCALE = 0.75;
+/** OK's disc across, as a share of the buttons' height (`ui/touchPad.ts` draws it). */
+export const OK_DIAMETER_SHARE = 0.5;
+/** BACK's disc across, as a share of the buttons' height. */
+export const BACK_DIAMETER_SHARE = 0.38;
+/** The least a fingertip asks of a button, in CSS pixels. */
+export const FINGERTIP = 44;
+/**
+ * The least a phone on its side shrinks the pad to, below `MIN_PAD_SCALE`,
+ * where the pad's columns and the smallest game screen do not otherwise fit
+ * across it: OK is still a fingertip wide. A 320-wide phone on its side
+ * (568x320) needs 0.61, and at 0.75 its OK and BACK ran 17 pixels off the
+ * right of the glass and over the game (the phone hunt, 6 Dec 2026;
+ * firstmate's pick A).
+ */
+export const LEAST_SIDEWAYS_PAD_SCALE = FINGERTIP / (PAD.buttonsHeight * OK_DIAMETER_SHARE);
 /** The most a tall phone grows it: room under the thumbs is spent on bigger controls. */
 export const MAX_PAD_SCALE = 1.2;
 
@@ -247,7 +262,11 @@ function landscape(width: number, height: number, ratio: number, insets: SafeIns
   // slivers no word fitted (the phone hunt, 6 Dec 2026).
   const columnHeight = height - Math.max(PAD.margin * 1.5, insets.bottom + PAD.margin) - (insets.top + PAD.margin) - PAD.systemSize - PAD.chipGap - PAD.gap;
   const byHeight = (columnHeight - PAD.chipGap * (TRAY_ROWS - 1)) / (Math.max(PAD.dpad, PAD.buttonsHeight) + PAD.chipHeight * TRAY_ROWS);
-  const padScale = Math.max(MIN_PAD_SCALE, Math.min(1, roomForColumns / designedColumn, byHeight));
+  // Only the width may take it under its floor: a phone too narrow for both
+  // columns beside the game at the least pad otherwise has none.
+  const byColumns = roomForColumns / designedColumn;
+  const floor = Math.max(LEAST_SIDEWAYS_PAD_SCALE, Math.min(MIN_PAD_SCALE, byColumns));
+  const padScale = Math.max(floor, Math.min(1, byColumns, byHeight));
   const column = Math.round(designedColumn * padScale) + sideInsets;
   const game = rect(column, insets.top, width - column * 2, height - insets.top - insets.bottom);
   const placed = placeCanvas(game, ratio, 0.5, false);
