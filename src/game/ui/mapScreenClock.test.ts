@@ -11,6 +11,7 @@ vi.mock('phaser', () => ({
 
 const { chartClockMarkup, chartKeysLine } = await import('./MapScreen');
 const { CLOCK_RUNNING, CLOCK_STOPPED } = await import('./pixelUi');
+const { helpLineKeys, touchHelpLine } = await import('../input/touchWords');
 
 /**
  * The non-gamer playtest of 3 Dec 2026, finding 9: the pack said CLOCK
@@ -36,5 +37,23 @@ describe("THE MAP's keys line", () => {
     expect(chartKeysLine('close', true)).toBe('ARROWS move · Z whole · ESC back');
     expect(chartKeysLine('whole', true)).toBe('Z closer · ESC back');
     expect(chartKeysLine('whole', false)).toBe('ESC back');
+  });
+});
+
+/**
+ * The phone hunt, 6 Dec 2026: the line had no `data-keys`, so the pad reworded
+ * it a word at a time and a phone read "closer · BACK back", with no key on
+ * the tray to zoom by. Said whole, as every screen's keys line is.
+ */
+describe("THE MAP's keys line on a phone", () => {
+  it("is the tray's CLOSER and WHOLE, the D-PAD where it pans, and BACK once", () => {
+    expect(touchHelpLine(chartKeysLine('whole', true))).toBe('[CLOSER] · BACK');
+    expect(touchHelpLine(chartKeysLine('close', true))).toBe('D-PAD move · [WHOLE] · BACK');
+    expect(touchHelpLine(chartKeysLine('whole', false))).toBe('BACK');
+  });
+
+  it('puts the zoom on the tray, as the key the line names', () => {
+    expect(helpLineKeys(chartKeysLine('whole', true))).toEqual([{ code: 'KeyZ', label: 'CLOSER' }]);
+    expect(helpLineKeys(chartKeysLine('close', true))).toEqual([{ code: 'KeyZ', label: 'WHOLE' }]);
   });
 });
