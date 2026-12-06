@@ -34,6 +34,13 @@ export default defineConfig(({ command }) => ({
   // (`src/game/assets/laterScript.ts`), and the page's content safety rule
   // (`tools/contentSecurity/policy.ts`), last, so it sees the finished page.
   plugins: [assetPacks(), laterScript(), contentSecurity()],
+  resolve: {
+    // Phaser as built without Matter physics: the game uses no physics engine
+    // at all, and the full build carries Matter's 110 KB (33 KB gzipped) in
+    // the script the title waits for (6 Dec 2026). Only the bare `phaser`
+    // import is bent; a path into the package is left as it is.
+    alias: [{ find: /^phaser$/, replacement: 'phaser/dist/phaser-arcade-physics.js' }],
+  },
   define:
     command === 'build'
       ? {
