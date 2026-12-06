@@ -10,6 +10,7 @@ import type { Minimap, PaintedPicture } from '../world/minimap';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
+import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import {
   ARENA_GLINTS,
   ARENA_TORCHES,
@@ -292,8 +293,6 @@ const floorShows = new Map<string, string>();
 let crowdLayerShows: number | null = null;
 /** The most of the crowd that can be seen on their feet at once: any more than this in view just stay sat. */
 const POSED_MOST = 320;
-
-const NAME_PLATE_HEIGHT = 13;
 
 /** How often the telescopes' brass catches the light, and the little star it makes: a pixel wider a step, then gone. */
 const TELESCOPE_GLINT_EVERY_MS = 2800;
@@ -1128,7 +1127,7 @@ export class ArenaView {
     const top = y - NAME_PLATE_HEIGHT - 1;
     const plate = this.scene.add.graphics({ x: left, y: top }).setDepth(FIGURE_BAND - 0.01);
     drawPixelWindow(plate, { x: 0, y: 0, width, height: NAME_PLATE_HEIGHT }, { fill: 0x221d1e, border: 0xf0c454 });
-    text.setPosition(left + 4, top + 1);
+    text.setPosition(left + NAME_PLATE_WORDS.x, top + NAME_PLATE_WORDS.y);
   }
 
   /** Whether somebody is stood at the rail, looking: the rim says what a mark was. */
@@ -1209,7 +1208,7 @@ export class ArenaView {
     this.markText.setVisible(clear);
     if (plate && clear) {
       this.markFrame.setPosition(plate.x, plate.y);
-      this.markText.setPosition(plate.x + 4, plate.y + 1);
+      this.markText.setPosition(plate.x + NAME_PLATE_WORDS.x, plate.y + NAME_PLATE_WORDS.y);
     }
   }
 
@@ -1698,7 +1697,7 @@ export class ArenaView {
     this.nameText.setVisible(plate !== null);
     if (plate) {
       this.nameFrame.setPosition(plate.x, plate.y);
-      this.nameText.setPosition(plate.x + 4, plate.y + 1);
+      this.nameText.setPosition(plate.x + NAME_PLATE_WORDS.x, plate.y + NAME_PLATE_WORDS.y);
     }
   }
 
