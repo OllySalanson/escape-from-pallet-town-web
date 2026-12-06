@@ -3,6 +3,7 @@ import { FIELD_MOVES, type FieldMoveId } from '../world/fieldMoves';
 import { canLearnFromMachine } from '../pokemon/machines';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { nextTileFromDirection, type Direction, type GridPosition } from '../movement/gridMovement';
+import { compassBearing, compassWord } from '../world/bearing';
 
 /**
  * THE FIELD-MOVE COURSE (the harbour arenas plan, section 3.4; this game's):
@@ -489,4 +490,30 @@ export function fastestRun(
     }
   }
   return null;
+}
+
+/** Each field move as the course says it. */
+export const COURSE_MOVE_WORDS: Readonly<Record<FieldMoveId, string>> = { cut: 'CUT', 'rock-smash': 'ROCK SMASH', strength: 'STRENGTH', surf: 'SURF' };
+
+/**
+ * The second line on the course's stopwatch: the key for the thing faced, as a
+ * keycap (`ui/keyedLine.ts`), what is needed for it, FINISHED, or which way the
+ * finish is in words. It read `SPACE: CUT`, the key after a colon that every
+ * other screen had dropped for a cap, and `FINISH: E`, a compass letter that
+ * read as a key or a grade (newcomer bug hunt, 6 Dec 2026).
+ */
+export function courseStatusLine(run: CourseRun): string {
+  const faced = facedObstacle(run);
+  if (faced) {
+    return faced.can ? `[SPACE] ${COURSE_MOVE_WORDS[faced.move]}` : `NEEDS ${COURSE_MOVE_WORDS[faced.move]}`;
+  }
+  if (run.finished) {
+    return 'FINISHED';
+  }
+  // The course is wider than the screen, so at the start the chequered line is
+  // out of sight (wave 1's playtest read 'TO THE FLAG' with the only flag in
+  // view the start's).
+  const line = run.course.finish;
+  const bearing = compassBearing(run.at, line[Math.floor(line.length / 2)]);
+  return bearing ? `FINISH: ${compassWord(bearing).toUpperCase()}` : 'FINISH';
 }
