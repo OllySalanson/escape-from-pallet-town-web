@@ -79,9 +79,11 @@ describe('THE TRADER’s list', () => {
     // What comes back is shown, standing opposite: his MIMIEN, and one sent over and back, grown.
     expect(html).toContain('<p class="tr-name">MIMIEN</p>');
     expect(html).toContain('grown</p>');
-    expect(html).toContain('He has no trade for a PIDGEY.');
+    expect(html).toContain("<p class=\"tr-refused\">I've no trade for a PIDGEY.</p>");
+    // Read out on the tile, the words are said to be his.
+    expect(html).toContain('aria-label="Pidgey, level 4. The trader says: I\'ve no trade for a PIDGEY."');
     // The two he would take come before the one he would not.
-    expect(html.indexOf('data-trade=')).toBeLessThan(html.indexOf('He has no trade for a PIDGEY.'));
+    expect(html.indexOf('data-trade=')).toBeLessThan(html.indexOf("I've no trade for a PIDGEY."));
   });
 
   it('asks before a trade is made, and makes nothing until it is answered', () => {
