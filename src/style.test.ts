@@ -951,6 +951,10 @@ describe('a small window', () => {
     expect(body(`${closed} .chest-card-figures`)).toContain('display: contents;');
     expect(body(`${closed} .chest-card-side`)).toContain('order: 2;');
     expect(body(`${closed} .chest-card`)).toContain('padding-top: calc(var(--u) * 2);');
+    // NEXT LV's fraction has the card's width, or its label broke over two
+    // lines at 390x844; HOLDING fills the half beside SPEED it leaves.
+    expect(body(`${closed} .chest-card-figures > .px-stat:last-of-type`)).toContain('grid-column: 1 / -1;');
+    expect(body(`${closed} .chest-card-body`)).toContain('grid-auto-flow: row dense;');
     // And a card with still more than its window holds gives up its keys rather than standing them past its foot.
     expect(body(':where(.pixel-ui) .chest-card[data-crowded] .chest-card-foot')).toContain('display: none;');
   });
