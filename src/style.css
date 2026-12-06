@@ -2160,6 +2160,66 @@ body.touch-play .pixel-ui .rim-actions .px-button {
 body.touch-play .pixel-ui .rim-choice:focus::before {
   top: calc(50% - var(--u) * 2);
 }
+/* MAKE A MAP on a phone: the map fills the screen and its columns are tabs
+   (`MakerPhoneTab`; the reasons are with `.maker-phone-tabs` below). */
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell > * {
+  grid-column: 1;
+  grid-row: 1;
+}
+/* The open tab's column stands over the foot of the map, which still shows
+   above it, so what is chosen is chosen for the map in view. */
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell > :is(.maker-tools, .maker-side, .confirm-bar) {
+  z-index: 1;
+  align-self: end;
+  max-height: 72%;
+}
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell > .confirm-bar {
+  max-height: 100%;
+}
+/* On its side a phone's map is too short for a column over its foot: the
+   part left showing was the zoom steps alone, and PAINT had room for one
+   ground. There the open tab covers the map whole, as YOUR MAP does. */
+@media (orientation: landscape) {
+  body.touch-play .pixel-ui[data-room='tight'] .maker-shell > :is(.maker-tools, .maker-side) {
+    max-height: 100%;
+  }
+}
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell:not([data-phone-tab='paint']) > .maker-tools,
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell:not([data-phone-tab='checks']) > .maker-side,
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell:not([data-phone-tab='yours']) > .confirm-bar {
+  display: none;
+}
+body.touch-play .pixel-ui[data-room='tight'] .maker-shell > .maker-phone-tabs {
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--u) * 2);
+}
+/* A tab is a fingertip tall, as the rim's choices are: at a phone's game
+   pixel a menu button is about 14 CSS pixels, and these three are how a
+   phone gets about the maker at all. */
+body.touch-play .pixel-ui[data-room='tight'] .maker-phone-tab {
+  height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
+  min-height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 2);
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+/* The zoom steps stand in one row over the map, the overview's switch under
+   them: three rows of them took a sixth of a phone's map. */
+body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
 /* A key the touch pad has no button for, on a phone: gone, its button's words say it (`ui/menuWords.ts`). */
 [data-touch-gone] {
   display: none !important;
@@ -6495,6 +6555,17 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 }
 .pixel-ui:is([data-room='tight']) .maker-zooms > [data-overview-toggle] {
   grid-column: 1 / -1;
+}
+/* MAKE A MAP on a phone (`MakerPhoneTab`, firstmate's pick, the phone hunt,
+   6 Dec 2026): three columns in a phone's width left the map a sliver forty
+   pixels wide, so there the map fills the screen and PAINT, DOES IT WORK and
+   YOUR MAP are tabs along its foot, each sliding its column up over the map and
+   back. Everywhere else the tabs are never drawn. */
+:where(.pixel-ui) .maker-phone-tabs {
+  display: none;
+}
+.pixel-ui .px-button.maker-phone-tab.is-selected {
+  --fill: var(--safe-wash);
 }
 /* Sending in, and what became of what was sent. */
 :where(.pixel-ui) .maker-pad {

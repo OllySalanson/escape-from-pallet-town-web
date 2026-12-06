@@ -1,3 +1,4 @@
+import { resetTouchPlay, setTouchPlay } from '../input/touchPlay';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('phaser', () => ({
@@ -1763,5 +1764,74 @@ describe('a double-click on a draft\'s Delete (bug hunt, 10 Nov 2026)', () => {
     press();
     expect(storedNames()).not.toContain('Week Of Work');
     expect(scene.overlay.root.innerHTML).toContain('Week Of Work deleted.');
+  });
+});
+
+// The phone hunt, 6 Dec 2026 (firstmate's pick): on a phone the map fills the
+// screen and PAINT, DOES IT WORK and YOUR MAP are tabs that slide a column up
+// over it. The stylesheet shows them only on a phone; the scene keeps which.
+describe("MAKE A MAP's tabs on a phone", () => {
+  const press = (scene: MakerInternals, selector: string, data: Record<string, string>): void => {
+    page.clicked = data;
+    try {
+      scene.overlay.clicks.get(selector)!();
+    } finally {
+      page.clicked = {};
+    }
+  };
+  const open = (scene: MakerInternals): string =>
+    /data-phone-tab="([a-z]+)"/.exec(scene.overlay.root.innerHTML)?.[1] ?? '';
+
+  it('opens a tab over the map, and the same tab again puts it away', () => {
+    const { scene } = openMaker();
+    expect(open(scene)).toBe('map');
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'checks' });
+    expect(open(scene)).toBe('checks');
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'paint' });
+    expect(open(scene)).toBe('paint');
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'paint' });
+    expect(open(scene)).toBe('map');
+  });
+
+  it.each([
+    ['a brush', '[data-brush]', { brush: 'water' }],
+    ['a thing to place', '[data-place]', { place: 'pokemon' }],
+    ['a tool', '[data-tool]', { tool: 'select' }],
+  ] as const)('goes back to the map once %s is chosen from PAINT, to draw it', (_what, selector, data) => {
+    const { scene } = openMaker();
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'paint' });
+    press(scene, selector, data);
+    expect(open(scene)).toBe('map');
+  });
+
+  it('shows the drafts in the checks tab when DRAFTS is pressed under YOUR MAP', () => {
+    const { scene } = openMaker();
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'yours' });
+    press(scene, '[data-panel]', { panel: 'drafts' });
+    expect(open(scene)).toBe('checks');
+  });
+
+  it('brings DOES IT WORK up with a thing SELECT taps on a phone, where its panel is', () => {
+    storeDraft(withSigns());
+    const { scene } = openMaker();
+    const sign = SIGN_TILES[0];
+    choose(scene, sign.x, sign.y);
+    // Not a phone: the panel is in view beside the map, and no tab opens.
+    expect(open(scene)).toBe('map');
+    setTouchPlay(true);
+    try {
+      (scene.overlay.root as unknown as { dataset: Record<string, string> }).dataset = { room: 'tight' };
+      choose(scene, sign.x, sign.y);
+      expect(open(scene)).toBe('checks');
+    } finally {
+      resetTouchPlay();
+    }
+  });
+
+  it('puts the open tab away first on BACK, and the screen stays', () => {
+    const { scene } = openMaker();
+    press(scene, '[data-phone-tab-pick]', { phoneTabPick: 'checks' });
+    scene.handleKey(key('Escape'));
+    expect(open(scene)).toBe('map');
   });
 });

@@ -137,6 +137,22 @@ export function playArrival(root: HTMLElement, following: boolean): void {
   }
 }
 
+/**
+ * A sheet slid up over what it covers - MAKE A MAP's tabs on a phone, each a
+ * panel brought up over the map: it rises from the foot of the screen in
+ * steps, as a card does, and only when screens move at all.
+ */
+export function playSheetRise(sheet: HTMLElement): void {
+  if (typeof sheet.animate !== 'function' || !screensMove() || prefersReducedMotion()) {
+    return;
+  }
+  sheet.animate([{ transform: `translateY(${sheet.offsetHeight}px)`, offset: 0 }], {
+    duration: PART_MS,
+    easing: 'steps(3, end)',
+    fill: 'backwards',
+  });
+}
+
 /** The class of the layer a leaving screen is moved to, under the menu layer. */
 export const LEAVING_LAYER_CLASS = 'screens-leaving';
 

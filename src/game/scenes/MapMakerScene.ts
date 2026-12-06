@@ -1,3 +1,5 @@
+import { touchPlay } from '../input/touchPlay';
+import { playSheetRise } from '../ui/menuMotion';
 import { type Finger, middle, moveHeld, takeHold, type TwoFingerHold } from '../maker/twoFingers';
 import Phaser from 'phaser';
 import { countPlay } from '../analytics/playCounter';
@@ -154,6 +156,7 @@ import {
   makerScreen,
   walkedCheck,
   type MakerPanel,
+  type MakerPhoneTab,
   type ReviewState,
   type SendState,
   type SentState,
@@ -301,6 +304,13 @@ interface Ghost {
  * the scene so nothing about reaching it depends on Phaser reusing the
  * instance, and per draft so opening another draft and coming back keeps both.
  */
+/** Which column each phone tab slides up (`makerView.ts`'s `MakerPhoneTab`). */
+const PHONE_SHEETS: Readonly<Record<MakerPhoneTab, string>> = {
+  paint: '.maker-tools',
+  checks: '.maker-side',
+  yours: '.maker-shell > .confirm-bar',
+};
+
 const sessionHistories = new Map<string, EditHistory<MapFile>>();
 const sessionViews = new Map<
   string,
@@ -365,6 +375,8 @@ export class MapMakerScene extends Phaser.Scene {
   private shownLists: { readonly area: AreaId; readonly panel: MakerPanel } | undefined;
   private zoom: MakerZoom = 16;
   private panel: MakerPanel = 'map';
+  /** The panel slid up over the map on a phone (`MakerPhoneTab`); none is the map alone. */
+  private phoneTab: MakerPhoneTab | undefined;
   private sending: SendState = { step: 'checking' };
   private sent: SentState = { step: 'loading' };
   private review: ReviewState = { step: 'checking' };
@@ -944,6 +956,7 @@ export class MapMakerScene extends Phaser.Scene {
       pendingAreaRemoval: this.pendingAreaRemoval,
       draftKey: this.draftKey,
       panel: this.panel,
+      ...(this.phoneTab ? { phoneTab: this.phoneTab } : {}),
       sending: this.sending,
       sent: this.sent,
       review: this.review,
@@ -1101,8 +1114,13 @@ export class MapMakerScene extends Phaser.Scene {
         });
       });
     };
+    on('[data-phone-tab-pick]', (element) => {
+      const tab = element.dataset.phoneTabPick as MakerPhoneTab;
+      this.showPhoneTab(this.phoneTab === tab ? undefined : tab);
+    });
     on('[data-tool]', (element) => {
       this.tool = element.dataset.tool as MakerTool;
+      this.backToTheMap();
       this.render();
     });
     on('[data-brush]', (element) => {
@@ -1110,6 +1128,7 @@ export class MapMakerScene extends Phaser.Scene {
       if (!['brush', 'rect', 'fill'].includes(this.tool)) {
         this.tool = 'brush';
       }
+      this.backToTheMap();
       this.render();
     });
     on('[data-place]', (element) => {
@@ -1119,6 +1138,7 @@ export class MapMakerScene extends Phaser.Scene {
           ? { kind: 'building', building: element.dataset.building as MapFileBuildingKind }
           : { kind: kind as SpotKind | 'district' | MakerDoorKind };
       this.tool = 'place';
+      this.backToTheMap();
       this.render();
     });
     on('[data-fold]', (element) => {
@@ -2711,6 +2731,7 @@ export class MapMakerScene extends Phaser.Scene {
     } else if (stroke.tool === 'select' && stroke.carrying) {
       if (stroke.last.x === stroke.start.x && stroke.last.y === stroke.start.y) {
         this.previewArea(undefined);
+        this.showChosenOnAPhone();
         return;
       }
       const area = this.footprint(stroke.carrying, stroke.last);
@@ -2742,8 +2763,29 @@ export class MapMakerScene extends Phaser.Scene {
         this.commit(next, undefined);
         this.doorway = doorway;
         this.render();
+      } else {
+        this.showChosenOnAPhone();
       }
     }
+  }
+
+  /**
+   * A thing tapped with SELECT and let go where it stood: on a phone its
+   * panel is in the DOES IT WORK tab, put away, so the tab comes up with it -
+   * or the tap seemed to do nothing. Anywhere else the panel is in view.
+   */
+  private showChosenOnAPhone(): void {
+    if (this.phoneLayout() && (this.selected || this.doorway) && this.phoneTab !== 'checks') {
+      // Chosen while the column was put away, it could not be scrolled to:
+      // drawn as newly chosen, the column comes up resting on its panel.
+      this.shownChosen = undefined;
+      this.showPhoneTab('checks');
+    }
+  }
+
+  /** Whether the maker is drawn as a phone's, the map filling it and the columns tabs (`style.css`). */
+  private phoneLayout(): boolean {
+    return touchPlay() && this.overlay.root.dataset.room === 'tight';
   }
 
   /**
@@ -3341,10 +3383,38 @@ export class MapMakerScene extends Phaser.Scene {
     this.fitZoom(opened);
   }
 
+  /** A tab's panel slid up over the map on a phone, or put away; the screen is drawn again. */
+  private showPhoneTab(tab: MakerPhoneTab | undefined): void {
+    const before = this.phoneTab;
+    this.phoneTab = tab;
+    this.render();
+    if (tab && tab !== before) {
+      const sheet = this.overlay.root.querySelector<HTMLElement>(PHONE_SHEETS[tab]);
+      if (sheet) {
+        playSheetRise(sheet);
+      }
+    }
+  }
+
+  /**
+   * A brush, tool or thing to put down chosen from PAINT on a phone: the map
+   * comes back to draw it on, as a phone drawing app's brush picker closes.
+   */
+  private backToTheMap(): void {
+    if (this.phoneTab === 'paint') {
+      this.phoneTab = undefined;
+    }
+  }
+
   private openPanel(panel: MakerPanel): void {
     this.flushAutosave();
     this.pendingDelete = undefined;
     this.panel = panel;
+    // The drafts, sending in and the review stand in the checks' column: on a
+    // phone that is a tab, and it is opened to show them.
+    if (panel !== 'map' && this.phoneTab) {
+      this.phoneTab = 'checks';
+    }
     if (panel === 'review') {
       this.review = { step: 'checking' };
       void this.loadReview();
@@ -3698,6 +3768,9 @@ export class MapMakerScene extends Phaser.Scene {
       event.preventDefault();
       if (this.stroke) {
         this.cancelStroke();
+      } else if (this.phoneTab) {
+        // On a phone the panel over the map goes first, as a sheet does.
+        this.showPhoneTab(undefined);
       } else if (this.passage) {
         this.passage = undefined;
         this.render('The way through is put away again.');
