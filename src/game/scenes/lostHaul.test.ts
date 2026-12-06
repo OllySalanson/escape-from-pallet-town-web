@@ -159,4 +159,34 @@ describe('the last raid’s things, on the map', () => {
     expect(searched).toEqual([]);
     expect((scene.openSearchUnderfoot as (asked: boolean) => boolean).call(scene, false)).toBe(false);
   });
+
+  // The softlock-picker pass, 6 Dec 2026: walked back to the bag beside MEOWTH'S
+  // HOARD, the guard's fight took the step that would have opened it, and the
+  // player stood on it with the compass saying HERE and SPACE answering nothing.
+  it('open, never opened, under a player who stands on it, as the step would have', () => {
+    const { scene } = raid(haulWith());
+    const here = { x: 103, y: 175 };
+    const opened: { x: number; y: number }[] = [];
+    Object.assign(scene, {
+      search: null,
+      searchShutAt: null,
+      isLootAvailable: () => true,
+      pileHere: () => [],
+      poisHere: () => [{ id: LOST_HAUL_BAG_ID, position: here }],
+      activatedPoiIds: new Set<string>(),
+      completedContracts: [],
+      tryActivatePoiAt: (tile: { x: number; y: number }) => {
+        opened.push(tile);
+        return [];
+      },
+      readInput: () => ({ up: false, down: false, left: false, right: false }),
+    });
+    const underfoot = (asked: boolean) => (scene.openSearchUnderfoot as (asked: boolean) => boolean).call(scene, asked);
+    expect(underfoot(false)).toBe(true);
+    expect(opened).toEqual([here]);
+    // A landmark that is not a bag is worked by the step or faced, never by standing still.
+    Object.assign(scene, { poisHere: () => [{ id: 'sluice-wheel', position: here }] });
+    expect(underfoot(true)).toBe(false);
+    expect(opened).toHaveLength(1);
+  });
 });
