@@ -350,7 +350,7 @@ describe('deployment flow', () => {
     const { flow } = seedFlow();
 
     expect(() => flow.deploy()).toThrow(/confirmed loadout/);
-    expect(flow.advance()).toMatch(/at least one Pokémon/);
+    expect(flow.advance()).toMatch(/You haven't picked a team/);
     expect(flow.step).toBe('loadout');
 
     flow.togglePokemon('bulbasaur-1');
@@ -369,7 +369,7 @@ describe('deployment flow', () => {
     expect(flow.togglePokemon('charmander-1')).toMatch(/fainted/);
     expect(flow.party).toHaveLength(0);
     expect(flow.isDeployable).toBe(false);
-    expect(flow.advance()).toMatch(/Choose at least one/);
+    expect(flow.advance()).toMatch(/You haven't picked a team/);
     expect(flow.step).toBe('loadout');
 
     // A recovery at base is the way out, and reopens the same route.
@@ -378,6 +378,10 @@ describe('deployment flow', () => {
     expect(flow.isDeployable).toBe(true);
     expect(flow.advance()).toBeUndefined();
     expect(flow.step).toBe('confirm');
+
+    // Picked, then fainted, with somebody fit still at base: the remedy is the bench or Joy.
+    fainted.takeDamage(fainted.maxHp);
+    expect(flow.notReady).toBe('Everyone you picked has fainted. Pick somebody who can fight at THE BENCH, or see Joy.');
   });
 
   it('never packs a fainted Pokemon, which could only be lost, even beside one that can fight', () => {
@@ -920,7 +924,7 @@ describe('deployment flow', () => {
 
   it('says why nobody can go, in the words a player can act on', () => {
     const { flow } = seedFlow();
-    expect(flow.notReady).toMatch(/Nobody is on the bench/);
+    expect(flow.notReady).toMatch(/You haven't picked a team/);
     flow.togglePokemon('bulbasaur-1');
     expect(flow.notReady).toBeUndefined();
   });

@@ -354,10 +354,10 @@ describe('a panel over the hall', () => {
     const { hub, kit, calls } = panelOn('rim');
     expect(hub.flow.step).toBe('loadout');
     const markup = (hub as unknown as { content(): string }).content();
-    expect(markup).toContain('Nobody is on the bench');
+    expect(markup).toContain("You haven't picked a team");
     hub.startRun();
     expect(calls).toEqual([]);
-    expect(statusOf(hub)).toBe('Nobody is on the bench. Choose at least one Pokémon to take into the raid.');
+    expect(statusOf(hub)).toBe("You haven't picked a team. Pick who comes at THE BENCH.");
     expect(kit.flow.party).toEqual([]);
   });
 
@@ -636,7 +636,7 @@ describe('hub deployment route', () => {
 
     deploy(hub, start);
     expect(start).not.toHaveBeenCalled();
-    expect(statusOf(hub)).toBe('Nobody is on the bench. Choose at least one Pokémon to take into the raid.');
+    expect(statusOf(hub)).toBe("You haven't picked a team. Pick who comes at THE BENCH.");
 
     hub.flow.togglePokemon('charmander-1');
     deploy(hub, start);
