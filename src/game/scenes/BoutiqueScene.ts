@@ -349,7 +349,10 @@ export class BoutiqueScene extends Phaser.Scene implements ProvidesFeedbackConte
     this.game_ = result.game;
     this.trying = this.wearingNow();
     this.status = result.message;
-    this.render('[data-put-back]');
+    // Back to the card it was bought from. On the bar it stood on PUT IT BACK,
+    // which has nothing to put back once the look is yours, and the arrows
+    // seemed to do nothing (newcomer bug hunt, 6 Dec 2026).
+    this.render(this.lastCard ?? undefined);
     // The MONEY box rolls down to what the look left, as Bill's does.
     const after = this.state().held('money');
     if (after !== before) {
@@ -369,7 +372,8 @@ export class BoutiqueScene extends Phaser.Scene implements ProvidesFeedbackConte
     this.game_ = game;
     this.trying = this.wearingNow();
     this.status = this.mode === 'shop' ? 'You change in the fitting room.' : 'You change into it.';
-    this.render('[data-put-back]');
+    // Back to the card, as a purchase goes: PUT IT BACK is grey once it is on.
+    this.render(this.lastCard ?? undefined);
   }
 
   private onKey(event: KeyboardEvent): void {

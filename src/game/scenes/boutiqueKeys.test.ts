@@ -109,6 +109,19 @@ describe('the way to BUY at THE HARBOUR BOUTIQUE', () => {
     expect((scene.time as { delayedCall: ReturnType<typeof vi.fn> }).delayedCall).toHaveBeenCalledTimes(MONEY_ROLL_STEPS);
   });
 
+  it('goes back to the card a look was bought from, not to a PUT IT BACK with nothing to put back', () => {
+    const { scene } = shop();
+    const card = '[data-wear="youngster-cap"]';
+    scene.lastCard = card;
+    scene.tryOnCard(hat, card, { detail: 0 });
+    scene.triedOnAt = Number.NEGATIVE_INFINITY;
+
+    scene.buy();
+
+    const render = scene.render as ReturnType<typeof vi.fn>;
+    expect(render).toHaveBeenLastCalledWith(card);
+  });
+
   it('comes back with Up or Tab to the card it left, and Tab goes across from the shelves', () => {
     const { scene, focused } = shop();
     const card = { dataset: { wear: 'youngster-cap' }, hasAttribute: () => false };
