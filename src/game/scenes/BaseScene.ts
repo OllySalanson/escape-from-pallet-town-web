@@ -428,7 +428,7 @@ import { MapScreen, chartOfMap } from '../ui/MapScreen';
 import { homeChartMap, knownOnChart } from '../world/chartKnown';
 import { pursesOn } from '../world/purses';
 import { FIRST_WORDS, hasHeard, heldLandingNews, mapsMovedNews, namedLines, spokenLines, type FirstWordsId } from '../hub/firstWords';
-import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, showsTheWayToTheArena } from '../hub/firstRaid';
+import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kitWords, showsTheWayToTheArena, yardWayMarkDoor } from '../hub/firstRaid';
 import { benchOffer, benchOfferAnswers } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
@@ -449,7 +449,7 @@ import { oakBeforeHisBoard } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
 import { friendRoom, friendRoomsOffered } from '../raidRoom/friendRoom';
-import { abandonedRaidLines, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
+import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
 import { ABANDONED_BOUT_LINE, newBoutId, type BoutUnderWay } from '../arena/boutUnderWay';
@@ -9573,7 +9573,8 @@ export class BaseScene extends Phaser.Scene {
   /**
    * A save yet to go on a raid is shown the way to one, with no words
    * (`base/wayMark.ts`), and a newcomer home from one is shown the way back to
-   * THE RAID ARENA's door (`showsTheWayToTheArena`).
+   * THE RAID ARENA's door (`showsTheWayToTheArena`), or to Joy's while she is
+   * the only way on (`yardWayMarkDoor`).
    */
   private showTheWayToTheArena(): void {
     if (this.choosing || this.visit || !showsTheWayToTheArena(this.savedGame.raidProgress)) {
@@ -9588,7 +9589,13 @@ export class BaseScene extends Phaser.Scene {
       const rail = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x).reduce((a, b) => (a.y > b.y ? a : b));
       this.runnerWayMarks = new RunnerWayMarks(this, rail.y * TILE_SIZE + TILE_SIZE / 2, this.still);
     } else if (!room) {
-      const door = BASE_DOORS.find((each) => each.screen === 'arena')?.tiles[0];
+      // Or Joy's door, while nobody at base can fight and her Center is open (`yardWayMarkDoor`).
+      const progress = this.savedGame.raidProgress;
+      const away = awayOnRaid(this.savedGame);
+      const home = this.savedGame.stash.listPokemon().filter((stored) => !away.has(stored.id));
+      const nobodyCanFight = home.length > 0 && home.every((stored) => stored.pokemon.isFainted);
+      const goesTo = yardWayMarkDoor(nobodyCanFight, hasLifted('center', cloudBanksLifted(progress)));
+      const door = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles[0];
       if (door) {
         // Clear of every sign and board the harbour stands: pointing west along the beach it hid THE DIG's (playtest 51, finding 12).
         const signs = HARBOUR_LANDMARKS.filter((landmark) => !landmark.floats).map((landmark) => {

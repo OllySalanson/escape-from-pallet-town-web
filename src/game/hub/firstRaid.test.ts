@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, firstJumpPlates, goesStraightOver, isFirstRaid, isSecondRaid, kitWords, layKitPlates, showsTheWayToTheArena, type KitMeasures } from './firstRaid';
+import { FIRST_JUMP_ANSWERS, WAY_MARK_RAIDS, firstJumpPlates, goesStraightOver, isFirstRaid, isSecondRaid, kitWords, layKitPlates, showsTheWayToTheArena, yardWayMarkDoor, type KitMeasures } from './firstRaid';
 import { buildContractBoard } from './contractBoard';
 import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 
@@ -68,6 +68,14 @@ describe("the yard's chevron to THE RAID ARENA", () => {
     expect(showsTheWayToTheArena(raided(WAY_MARK_RAIDS))).toBe(false);
     expect(showsTheWayToTheArena(raided(12))).toBe(false);
     expect(showsTheWayToTheArena(raided(0, { completedContracts: ['some-contract'] }))).toBe(false);
+  });
+
+  it('points at Joy\u2019s door while nobody can fight and her Center is open, and at the Arena otherwise', () => {
+    expect(yardWayMarkDoor(true, true)).toBe('stash');
+    // Under the cloud Oak revives them in the hall, so the Arena is still the way.
+    expect(yardWayMarkDoor(true, false)).toBe('arena');
+    expect(yardWayMarkDoor(false, true)).toBe('arena');
+    expect(yardWayMarkDoor(false, false)).toBe('arena');
   });
 });
 

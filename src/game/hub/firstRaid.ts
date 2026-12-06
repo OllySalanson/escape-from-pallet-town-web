@@ -62,6 +62,20 @@ export function showsTheWayToTheArena(progress: FirstRaidProgress): boolean {
 }
 
 /**
+ * Which door that chevron stands over. THE RAID ARENA's, unless nobody at base
+ * can fight and Joy's Center is out of the cloud: then the rim only refuses
+ * ("NOBODY CAN JUMP YET ... Joy can revive them"), so the way on is Joy's door.
+ * Under the cloud Oak brings the team round in the hall
+ * (`SaveManager.reviveWhileTheCenterIsShut`), and the Arena is the way on
+ * after all. A newcomer who lost mission 2 with everybody fainted and closed
+ * the tab during Oak's walk to Joy was pointed up the carpet to a rim that sent
+ * them back down it (the softlock-picker pass, 6 Dec 2026).
+ */
+export function yardWayMarkDoor(nobodyCanFight: boolean, centerOpen: boolean): 'arena' | 'stash' {
+  return nobodyCanFight && centerOpen ? 'stash' : 'arena';
+}
+
+/**
  * Whether SPACE at the rail goes straight over, with no card: the first raid, with
  * one way in to choose from and nothing wrong with the raid being got ready. A
  * card that offered no choice and said nothing that could change the answer was a
