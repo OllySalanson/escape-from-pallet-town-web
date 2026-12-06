@@ -12683,6 +12683,14 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   gap: calc(var(--u) * 4);
   margin-left: auto;
 }
+/* A short screen's bar is its costs and its two buttons on one row: the
+   sentence between them is the help line's own words under the bar, and with
+   the buttons on a row of their own the shelves above kept a sliver of their
+   cards under the MORE strip at 800x600 (the visual hunt, 6 Dec 2026). Why a
+   buy cannot be made stays: that is said nowhere else. */
+.pixel-ui:is([data-short]) .bq-takes-line:not(.px-warning) {
+  display: none;
+}
 .pixel-ui .bq-key {
   display: inline-flex;
   align-items: center;
@@ -12715,6 +12723,27 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .boutique-card .boutique-costs {
   gap: calc(var(--u) * 2);
   margin-top: 0;
+}
+/* A short screen's shelf, with a look being tried on, is one row of cards
+   under the bar that says what it takes, and a card stood its figure over its
+   name over its costs: taller than the shelf, cut through its last costs by
+   the MORE strip at 800x600 (the visual hunt, 6 Dec 2026). There a card is its
+   figure beside its words, half as deep. */
+.pixel-ui:is([data-short]) .boutique-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  column-gap: calc(var(--u) * 4);
+  text-align: left;
+}
+.pixel-ui:is([data-short]) .boutique-card > .look-figure {
+  grid-row: 1 / span 2;
+}
+.pixel-ui:is([data-short]) .boutique-card > :not(.look-figure) {
+  grid-column: 2;
+}
+.pixel-ui:is([data-short]) .boutique-card .boutique-costs {
+  justify-content: start;
 }
 /* The mirror's slot cards: the part's head strip and its name, which wraps
    rather than being cut short - "THE CLASSIC LO" was a word cut off mid-word
