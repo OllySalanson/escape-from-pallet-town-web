@@ -175,6 +175,10 @@ export function touchWording(text: string): string {
     const doubled = /^(?:ed|ing)$/i.test(end) ? (word === 'CLICK' ? 'P' : 'p') : '';
     return `${tap}${doubled}${end}`;
   });
+  // A finger, not a pointer: MAKE A MAP's PAINT "paints the ground under the
+  // pointer" and its picker "takes the ground under the pointer", and a phone
+  // has no pointer (the phone hunt, 6 Dec 2026).
+  said = said.replace(/\bunder the pointer\b/g, 'under your finger');
   // A button whose name is already what it does is said once: the glass's
   // "[ESC] BACK" is "[BACK]", never "[BACK] BACK".
   said = said.replace(/\[(BACK|OK)\] \1\b/g, '[$1]');
