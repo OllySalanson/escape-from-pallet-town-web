@@ -12558,7 +12558,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         (this.piecesLeftIn(poi) > 0 || this.lostPokemonWaitBy(poi)),
     );
     if (!opened) {
-      return false;
+      return this.openBagNeverOpenedUnderfoot();
     }
     // The last raid's Pokemon waiting by its things come whenever the bag is
     // opened, and stood on is opened: they came only to a player facing it
@@ -12573,6 +12573,34 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (welcomed.length > 0) {
       this.dialogBox.showMessages(welcomed);
+    }
+    return true;
+  }
+
+  /**
+   * A bag the player stands on that was never opened. The step that lands on a
+   * bag opens it, but a fight that comes on that same step takes its turn: a
+   * guard beside the bag the last raid lost (the bag lies where the player
+   * fell, and that is beside MEOWTH'S HOARD for whoever lost to its guard)
+   * left them standing on it after the fight with the compass saying HERE and
+   * SPACE answering nothing, and a raid taken up on its tile did the same (the
+   * softlock-picker pass, 6 Dec 2026). Opened here as the step would have
+   * opened it. True when it was.
+   */
+  private openBagNeverOpenedUnderfoot(): boolean {
+    const here = this.currentTile;
+    const unopened = this.poisHere().some(
+      (poi) => poi.position.x === here.x && poi.position.y === here.y && isBagId(poi.id) && !this.activatedPoiIds.has(poi.id),
+    );
+    if (!unopened) {
+      return false;
+    }
+    const said = this.tryActivatePoiAt(here);
+    if (said === null) {
+      return false;
+    }
+    if (said.length > 0) {
+      this.dialogBox.showMessages([...said]);
     }
     return true;
   }
