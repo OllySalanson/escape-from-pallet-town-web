@@ -1,13 +1,14 @@
-// Home from the first raid, Oak takes the player to Nurse Joy, and her healing
-// is what breathes the square's cloud away (`src/game/base/oakEscort.ts`),
+// Home from the first raid, Oak takes the player to Nurse Joy, and her bag
+// brought home is what breathes the square's cloud away (`src/game/base/oakEscort.ts`),
 // played as a new player meets it: a first raid with Charmander hurt, out by
 // the first open exit and home to THE RAID ARENA, where Oak says where they
 // are going; out through the door behind him, down FOSSIL AVENUE in his
-// footsteps to Joy at the cloud's edge; Charmander shining as she heals it;
-// the cloud going up the avenue into the pit, the square grey, then waking
-// from where she stands; Joy home through her Center's door and Oak back up
-// the avenue, and the player their own again. Fails on any of it, with a
-// picture of each, and lays eight of them side by side as a strip.
+// footsteps to Joy at the cloud's edge; Joy seeing her bag; the cloud going up
+// the avenue into the pit, the square grey, then waking from where she stands;
+// in behind her through her door, the bag handed over and set down on her
+// counter, the team on her machine, the Leftovers; and out to Oak waiting at
+// her door, who walks them on. Fails on any of it, with a picture of each, and
+// lays the main ones side by side as a strip.
 //
 // With --before it plays the same raid on a build from before Oak took anybody
 // anywhere, and photographs coming home and walking out.
@@ -107,15 +108,20 @@ try {
   const out = await page.evaluate(`(() => { const w = ${WORLD}; const point = w.extractionPointsForCurrentMap().find((p) => w.isExtractionOpen(p)); if (!point) return null; w.extractThrough(point); return point.label; })()`);
   check(out !== null, `out of the raid by ${out}`);
   await until(`Boolean(document.querySelector('[data-continue]'))`, 'the result');
+  // Her MEDICINE BAG came home in the pack, which is what earns the square
+  // (`withMissionPiecesEarned`): only a mission brought home lifts cloud.
+  await page.evaluate(`(() => {
+    const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+    const p = save.raidProgress;
+    p.errands = (p.errands ?? []).filter((e) => e.id !== 'medicine-bag');
+    p.errands.push({ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 });
+    p.cloudEarned = 1;
+    delete p.cloudLifted;
+    save.stash.items['medicine-bag'] = 1;
+    localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
+  })()`);
   const home = await saved();
-  check(home.raidProgress.cloudEarned === 1 && !home.raidProgress.cloudLifted, 'a raid come home from earns the square, and nobody has watched it go yet');
-
-  // Her MEDICINE BAG came home in the pack, as it does from most first raids:
-  // she takes it at the shore, before she goes (the veteran hunt, 2 Dec 2026:
-  // she healed in the square and walked off without it).
-  if (!before) {
-    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.stash.items['medicine-bag'] = 1; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
-  }
+  check(home.raidProgress.cloudEarned === 1 && !home.raidProgress.cloudLifted, 'the bag home earns the square, and nobody has watched it go yet');
 
   // --- 2. Home: Oak at the rail says where they are going ---------------------
   // The card has to have arrived before it takes a press, as a player's would.
@@ -148,7 +154,7 @@ try {
       }
     }
     await shot('1-oak-at-the-rail', true);
-    check(/^Let's get CHARMANDER seen to\. JOY's just outside - follow me!$/.test(said), `Oak says where they are going (${said})`);
+    check(/^OAK: "Let's get CHARMANDER seen to\. JOY's just outside - follow me!"$/.test(said), `Oak says where they are going (${said})`);
 
     // --- 3. Out behind him, and down the avenue in his footsteps --------------
     await press('Space');
@@ -176,69 +182,60 @@ try {
       `in a line before her: the player, CHARMANDER at their heel, and Oak (${JSON.stringify({ oak: at.oak, partner })})`,
     );
 
-    // --- 4. Joy heals the team -----------------------------------------------
+    // --- 4. Joy sees her bag, and the cloud goes ------------------------------
     const hurt = JSON.stringify(await page.evaluate(`${BASE}.saveManager.load().stash.listPokemon().map((stored) => [stored.pokemon.currentHp, stored.pokemon.maxHp])`));
-    const oakAsks = await nextLine('Oak asking Joy');
-    await shot('4-oak-asks-joy', true);
-    check(oakAsks === 'OAK: "JOY! CHARMANDER\'s had quite a day."', `Oak asks (${oakAsks})`);
+    const sees = await nextLine('Joy seeing her bag');
+    await shot('4-joy-sees-her-bag', true);
+    check(sees === 'JOY: "Oh, thank you - my MEDICINE BAG!"', `Joy sees her bag on the road (${sees})`);
     await press('Space');
-    const joyTakes = await nextLine('Joy taking them');
-    check(joyTakes === 'JOY: "Leave CHARMANDER with me!"', `Joy takes them (${joyTakes})`);
+    await until(`${BASE}.cloud?.busy === true`, 'the breath');
+    await wait(1300);
+    await shot('5-the-breath', true);
+    await until(`${BASE}.cloud?.frozen === true`, 'the grey square');
+    await shot('6-grey');
+    await until(`${BASE}.escort?.phase === 'flash' && ${BASE}.cloud?.frozen === false`, 'the flash from Joy');
+    await wait(300);
+    await shot('7-the-flash', true);
+    check((await saved()).raidProgress.cloudLifted === 1, 'the save has watched the square go');
+
+    // --- 5. In behind her, to her counter --------------------------------------
+    const come = await nextLine('Joy taking them in');
+    check(come === 'JOY: "Come with me!"', `she takes them in (${come})`);
     await press('Space');
-    // On the second chime, while it shines.
-    await until(`(${BASE}.partner?.healMs ?? -1) >= 220`, 'the partner shining', 20);
-    await shot('5-shining', true);
+    await wait(1200);
+    await shot('8-behind-her', true);
+    await until(`${BASE}.place.room?.room?.id === 'pokemon-centre'`, 'in through her door');
+    const handed = await nextLine('the bag handed over');
+    check(handed === 'You handed over the MEDICINE BAG.', `at her counter, the bag is handed over (${handed})`);
+    check((await saved()).raidProgress.errands?.find((errand) => errand.id === 'medicine-bag')?.status === 'completed', 'and the favour is done');
+    await press('Space');
+    await wait(900);
+    await shot('9-the-bag-on-her-counter', true);
+    const takes = await nextLine('Joy taking them for her machine');
+    check(/^JOY: "Now, I'll take (CHARMANDER|your POKéMON) for a few seconds\."$/.test(takes), `she takes them for her machine (${takes})`);
+    await press('Space');
+    await wait(1200);
+    await shot('10-on-her-machine', true);
+    const done = await nextLine('Joy saying it is done');
     const healed = await page.evaluate(`${BASE}.saveManager.load().stash.listPokemon().map((stored) => [stored.pokemon.currentHp, stored.pokemon.maxHp])`);
     check(healed.every(([hp, max]) => hp === max), `the team is healed, for nothing (${JSON.stringify(healed)}, home on ${hurt})`);
-    const done = await nextLine('Joy saying it is done');
-    await shot('6-restored');
     check(done === 'JOY: "We\'ve restored your POKéMON to full health."', `as FireRed's Joy says it (${done})`);
-
-    // She takes her bag there and then.
-    const handed = [];
-    for (let i = 0; i < 8 && !(await page.evaluate(`${BASE}.cloud?.busy === true`)); i += 1) {
+    const given = [];
+    for (let i = 0; i < 4 && (await box()); i += 1) {
       await press('Space');
       await wait(2500);
       const line = await box();
-      if (line) handed.push(line);
+      if (line) given.push(line);
     }
-    await shot('6b-her-bag');
-    check(handed[0] === 'You handed over the MEDICINE BAG.', `she takes her MEDICINE BAG at the shore (${JSON.stringify(handed)})`);
-    check((await saved()).raidProgress.errands?.find((errand) => errand.id === 'medicine-bag')?.status === 'completed', 'and the favour is done');
+    await shot('11-leftovers', true);
+    check(given.includes('You received LEFTOVERS.'), `and she gives them the Leftovers (${JSON.stringify(given)})`);
 
-    // --- 5. The cloud goes, and the square wakes from her -----------------------
-    await until(`${BASE}.cloud?.busy === true`, 'the breath');
-    await wait(1300);
-    await shot('7-the-breath', true);
-    await until(`${BASE}.cloud?.frozen === true`, 'the grey square');
-    await shot('8-grey');
-    await until(`${BASE}.escort?.phase === 'flash' && ${BASE}.cloud?.frozen === false`, 'the flash from Joy');
-    await wait(300);
-    await shot('9-the-flash', true);
-    await until(`${BASE}.escort?.phase === 'awake' || ${BASE}.escort?.phase === 'farewell'`, 'the square awake');
-    at = await escort();
-    check(at.open >= 1 && !at.frozen, `the square is open and awake (${JSON.stringify(at)})`);
-    check((await saved()).raidProgress.cloudLifted === 1, 'and the save has watched it go');
-
-    // --- 6. Joy home, Oak back up the avenue ----------------------------------
-    const home1 = await nextLine('Joy going home');
-    await shot('10-joy-goes-home');
-    check(home1 === 'JOY: "My CENTER! Come and see me any time."', `Joy goes home (${home1})`);
-    await press('Space');
-    const back = await nextLine('Oak going back');
-    await shot('11-oak-goes-back');
-    check(back === 'OAK: "I\'ll be up at the rail. Mind that MEOWTH!"', `Oak goes back (${back})`);
-    await press('Space');
-    await wait(1500);
-    await shot('12-their-own-again', true);
-    at = await escort();
-    check(at.phase === null, `the player is their own again (${JSON.stringify(at)})`);
-    await until(`${BASE}.walkers.length === 0`, 'Oak gone in through the door');
-    const free = await page.evaluate(`(() => { const b = ${BASE}; const from = { ...b.currentTile }; return from; })()`);
-    await press('ArrowRight');
-    await wait(400);
-    const moved = await page.evaluate(`${BASE}.currentTile`);
-    check(moved.x !== free.x || moved.y !== free.y || (await page.evaluate(`${BASE}.facing`)) === 'right', 'and walks where they like');
+    // --- 6. Out to Oak, who walks them on ---------------------------------------
+    await until(`!${BASE}.dialogBox.visible && !${BASE}.atJoysCounter`, 'the player their own again');
+    await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+    const on = await nextLine('Oak at her door');
+    await shot('12-oak-at-her-door', true);
+    check(on === 'OAK: "Now - the POLICEMAN wants a word. This way!"', `Oak waited at her door, and walks them on (${on})`);
   }
 } finally {
   await browser.close();

@@ -631,7 +631,10 @@ Two of the four are marked *standing*: the sheet gives them four cells, one a
 facing, and no walk cycle, because the game draws them at a counter all day. The
 cut repeats each cell across that facing's idle and step columns, and gives back
 the one pixel the sheet draws a standing figure higher inside its cell, so all
-twenty-six stand on the same sole line.
+twenty-six stand on the same sole line. Nurse Joy's fourth cell is her bow, not a
+right facing, so since 2026-12-06 her right row is her left cell mirrored
+(`MIRRORED_RIGHT` in the cut script), as FireRed flips it; before that she bowed
+whenever she turned right. The bow itself is no longer shipped.
 
 ## Flagged: `tileset.png`, the sheet every map's ground is drawn from
 

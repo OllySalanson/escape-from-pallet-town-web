@@ -574,10 +574,18 @@ export const SOUND_EFFECTS = {
   },
   joyHeals: {
     channel: 'fanfare',
-    moment: "Nurse Joy heals the team at the cloud's edge, home from the first raid (`base/oakEscort.ts`)",
-    // Four soft chimes, one for each time the partner shines white, and a warm
-    // chord under the last: the Center's machine, played out of doors.
+    moment: "Nurse Joy's machine heals the team, home from the first raid with her bag (`base/joysCounter.ts`), or at the cloud's edge",
+    // Four soft chimes, one for each time the balls on her machine flash white,
+    // and a warm chord under the last.
     tones: [...run([659, 784, 988, 1319], 0.1, 0.05, 0.22, 'triangle'), tri(659, 0.3, 0.04, 0.66), tri(988, 0.3, 0.04, 0.66)],
+  },
+  machineBall: {
+    channel: 'world',
+    moment: 'Nurse Joy sets a Poké Ball down on her machine, one for each Pokémon (`base/joysCounter.ts`)',
+    // FireRed's little click as each ball goes in: one short high E and the A
+    // under it, quiet - just over a footstep - because it says itself up to
+    // six times in a row.
+    tones: [sq(1319, 0.03, 0.05), tri(880, 0.025, 0.035, 0.02)],
   },
   raceLost: {
     channel: 'world',

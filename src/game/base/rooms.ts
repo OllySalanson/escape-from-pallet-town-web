@@ -86,6 +86,7 @@ import { FOSSIL_MACHINE, fossilAwake } from '../hub/fossils';
 import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
 import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
 import { ERRANDS, errandRecord, errandThing, oakRemindsOf } from '../hub/errands';
+import { BAG_ON_THE_COUNTER, BAG_SEAT } from './joysCounter';
 import { missionOpen } from './bankMissions';
 import { TILE_SIZE } from '../worldMap';
 import {
@@ -776,7 +777,7 @@ export interface RoomIcon {
 
 /**
  * Where each errand's thing stands once it is handed over (`../hub/errands.ts`):
- * the parcel on Oak's table, Joy's bag on the Center's lounge table, Brock's
+ * the parcel on Oak's table, Joy's bag on her counter, Brock's
  * crate on his bench and Bill's amber on his desk. A favour done is a thing in
  * the room rather than a line in a list, for the reason Brock's rungs are.
  * `x`/`y` are room pixels, `tiles` the furniture its caption speaks from.
@@ -791,11 +792,12 @@ export const ERRAND_DISPLAY: Readonly<
     tiles: [{ x: 8, y: 4 }, { x: 9, y: 4 }, { x: 10, y: 4 }],
     note: 'Opened. The custom Poké Ball came in it',
   },
+  // Set down on her counter at her right hand as she takes it (`joysCounter.ts`).
   'medicine-bag': {
     room: 'pokemon-centre',
-    x: 11 * 16 + 8,
-    y: 6 * 16 + 6,
-    tiles: [{ x: 11, y: 6 }, { x: 12, y: 6 }],
+    x: BAG_ON_THE_COUNTER.x,
+    y: BAG_ON_THE_COUNTER.y,
+    tiles: [{ x: BAG_SEAT, y: 3 }],
     note: 'Back where Joy can reach it',
   },
   'brocks-crate': {
@@ -1674,17 +1676,23 @@ export const COUNTER_BALLS = COUNTER_SEATS.length * 2;
  * a Pokémon Center looks like, and it turns the Center's one number - who is
  * hurt - into a thing on the counter the player walks up to.
  */
-export function restingBalls(waiting: number): readonly RoomSprite[] {
-  const shown = Math.min(Math.max(0, waiting), COUNTER_BALLS);
+export function restingBalls(waiting: number, seats: readonly number[] = COUNTER_SEATS): readonly RoomSprite[] {
+  const shown = Math.min(Math.max(0, waiting), seats.length * 2);
   const sprites: RoomSprite[] = [];
-  for (let seat = 0; seat < COUNTER_SEATS.length && seat * 2 < shown; seat += 1) {
+  for (let seat = 0; seat < seats.length && seat * 2 < shown; seat += 1) {
     sprites.push({
       piece: shown - seat * 2 >= 2 ? 'ball.two' : 'ball.one',
-      x: COUNTER_SEATS[seat],
+      x: seats[seat],
       y: 3,
     });
   }
   return sprites;
+}
+
+/** The counter's cells a waiting ball may stand on: all of them, but the one her bag stands on once it is home. */
+export function restingSeats(game: Pick<RestoredGame, 'raidProgress'>): readonly number[] {
+  const bagHome = errandRecord(game.raidProgress.errands, 'medicine-bag')?.status === 'completed';
+  return bagHome ? COUNTER_SEATS.filter((x) => x !== BAG_SEAT) : COUNTER_SEATS;
 }
 
 function built(game: RestoredGame): readonly string[] {
@@ -1888,7 +1896,7 @@ function drawCenter(room: BaseRoom, game: RestoredGame): Drawn {
     { name: "BILL'S PC", note: 'Sent home to THE CHEST', tiles: [CENTER_PC], lines: BILLS_PC_LINES },
     ...thingsFor(displays).map(today),
   ];
-  const sprites = [...restingBalls(waiting)];
+  const sprites = [...restingBalls(waiting, restingSeats(game))];
   if (waiting > 0) {
     things.push({
       name: waiting === 1 ? 'ONE POKÉ BALL' : `${waiting} POKÉ BALLS`,

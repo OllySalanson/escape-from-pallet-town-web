@@ -19,6 +19,7 @@ import {
   propTiles,
   WALL_MAP_TILES,
   restingBalls,
+  restingSeats,
   roomNamed,
   stairArrival,
   BADGE_CASE_WALL,
@@ -28,6 +29,7 @@ import {
   type BaseRoom,
 } from './rooms';
 import type { BaseKeeper } from './doors';
+import { BAG_SEAT } from './joysCounter';
 import { BASE_PIECES } from './generated/basePieces';
 import { stepsFrom, stepsTo, servingTiles, walksToKeepers, BASE_STARTS } from './baseWalks';
 import { baseGame } from './baseGames.testkit';
@@ -304,6 +306,14 @@ describe('the Pokémon Center, which shows who is being treated', () => {
       // Never on the cell of the counter Joy is served across.
       expect(sprite.x).not.toBe(keeperOf(center).position.x);
     }
+  });
+
+  it("gives her bag's cell of the counter up to it once it is home, and the waiting balls stand round it", () => {
+    const out = baseGame({ hurt: COUNTER_BALLS });
+    const home = baseGame({ hurt: COUNTER_BALLS, progress: { errands: [{ id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 0 }] } });
+    expect(restingSeats(out)).toContain(BAG_SEAT);
+    expect(restingSeats(home)).not.toContain(BAG_SEAT);
+    expect(restingBalls(COUNTER_BALLS, restingSeats(home)).map((sprite) => sprite.x)).not.toContain(BAG_SEAT);
   });
 
   it('says how many are waiting over the counter, and says nothing when nobody is', () => {

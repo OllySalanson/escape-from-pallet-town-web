@@ -37,3 +37,22 @@ describe('somebody walked by a script, told to stop', () => {
     expect(walker.tile).toEqual({ x: 0, y: 1 });
   });
 });
+
+describe('somebody walked behind somebody else', () => {
+  it('never steps into the tile the one ahead stands on or is stepping to, and follows them in', () => {
+    const ahead = new ScriptedWalker(sprite(), 'nurse-joy', { x: 0, y: 2 }, 'down', STEP_MS * 2);
+    const behind = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    behind.followsBehind = ahead;
+    ahead.walk(down(8).slice(2));
+    behind.walk(down(7));
+    for (let frame = 0; frame < 60; frame += 1) {
+      ahead.update(STEP_MS / 4, nobody);
+      behind.update(STEP_MS / 4, nobody);
+      for (const tile of [behind.tile, behind.toward].filter((each) => each !== null)) {
+        expect(ahead.holds(tile)).toBe(false);
+      }
+    }
+    expect(ahead.tile).toEqual({ x: 0, y: 7 });
+    expect(behind.tile).toEqual({ x: 0, y: 6 });
+  });
+});

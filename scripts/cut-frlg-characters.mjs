@@ -80,6 +80,30 @@ const DESIGN_ROWS = {
 const STANDING_DESIGNS = new Set(['nurse-joy', 'brock', 'misty', 'lt-surge', 'koga', 'sabrina']);
 const STANDING_LIFT = 1;
 
+/**
+ * Designs whose fourth cell is not a right facing. The sheet's fourth cell for
+ * Nurse Joy is her bow, which FireRed plays as she hands a team back; her right
+ * is her left drawn the other way round, as the game's object-event code flips
+ * it. Cut as a facing, the bow stood in for her right, and she bowed whenever
+ * she turned that way. So her right row is her left row mirrored.
+ */
+const MIRRORED_RIGHT = new Set(['nurse-joy']);
+
+/** The right row made from the left row, each frame flipped across its own middle. */
+function mirrorLeftIntoRight(output, outputWidth) {
+  const leftRow = OUTPUT_FACING_ORDER.indexOf('left');
+  const rightRow = OUTPUT_FACING_ORDER.indexOf('right');
+  for (let column = 0; column < OUTPUT_COLUMN_SOURCES.length; column += 1) {
+    for (let y = 0; y < FRAME_HEIGHT; y += 1) {
+      for (let x = 0; x < FRAME_WIDTH; x += 1) {
+        const from = ((leftRow * FRAME_HEIGHT + y) * outputWidth + column * FRAME_WIDTH + x) * 4;
+        const to = ((rightRow * FRAME_HEIGHT + y) * outputWidth + column * FRAME_WIDTH + (FRAME_WIDTH - 1 - x)) * 4;
+        output.copy(output, to, from, from + 4);
+      }
+    }
+  }
+}
+
 // The sheet lays 16x24 cells on a 17px pitch from x=9, twelve to a design:
 // down, up, left, right, each as idle, step A, step B.
 const CELL_WIDTH = 16;
@@ -220,6 +244,7 @@ for (const [design, rowY] of Object.entries(DESIGN_ROWS)) {
       }
     });
   });
+  if (MIRRORED_RIGHT.has(design)) mirrorLeftIntoRight(output, outputWidth);
   writeFileSync(new URL(`${design}.png`, outputRoot), encodePng(outputWidth, outputHeight, output));
   console.log(`cut ${design}`);
 }

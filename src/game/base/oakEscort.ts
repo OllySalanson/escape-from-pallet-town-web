@@ -12,10 +12,14 @@ import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted } from './harbourC
  * you unlock the first bit of smoke"). Oak says so at the rail and they go
  * out together; down FOSSIL AVENUE he leads and they follow in his footsteps,
  * as FireRed walks a player behind somebody, to Joy waiting at the cloud's
- * edge. She heals the team, the square's cloud goes up the avenue into the
- * pit, and the square wakes from where she stands (`BaseScene.walkToJoy`).
- * Then he walks them on to whoever waits at the next cloud's edge, who says
- * what they want, and its ribbon is stamped on the screen (`missionStamp.ts`).
+ * edge. She sees her bag in their pack, the square's cloud goes up the avenue
+ * into the pit, and the square wakes from where she stands
+ * (`BaseScene.walkToJoy`). She leads them in through her door, Oak waiting
+ * outside it; at her counter the bag is handed over and set down beside her,
+ * the team goes on her machine for FireRed's jingle, and she gives them the
+ * Leftovers (`BaseScene.joyTakesHerBag`). Out again, Oak walks them on to
+ * whoever waits at the next cloud's edge, who says what they want, and its
+ * ribbon is stamped on the screen (`missionStamp.ts`).
  *
  * Home with the second mission's thing, THE BOLTHOLE's key, he walks them to
  * the POLICEMAN who asked for it, the house wakes as it is handed over, and
@@ -116,21 +120,34 @@ export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go
 export const oakTakesYou = (hurt: string | undefined): string =>
   says('OAK', hurt === undefined ? "Come and meet JOY. She's just outside - follow me!" : `Let's get ${hurt} seen to. JOY's just outside - follow me!`);
 
+/**
+ * Joy at the shore, as she sees the bag in the player's pack: the one line on
+ * the road (the captain, 6 Dec 2026: "she says something like 'Oh great,
+ * thanks, you're getting the medicine bag - come with me', and then you all
+ * walk together into the Pokemon Center"). Named, as every keeper's own words are.
+ */
+export const joyHasHerBag = (): string => says('JOY', 'Oh, thank you - my MEDICINE BAG!');
 
-/** Oak, to Joy, as they get there. */
-export const oakAsksJoy = (partner: string): string => says('OAK', `JOY! ${partner}'s had quite a day.`);
+/**
+ * Joy at the shore to a player whose bag was handed over long ago - a save
+ * from before the cloud came in, its town clouded again and woken in the new
+ * order (`docs/agents/harbour.md`): no bag to thank them for, only them.
+ */
+export const joyWelcomesYouBack = (): string => says('JOY', 'Oh, welcome back!');
+
+/** Joy, her square awake, as she sets off for her door: said as she goes, not before the cloud lifts. */
+export const joyComeWithMe = (): string => says('JOY', 'Come with me!');
 
 /** Joy, taking the team: in her own voice, with Oak there or not. */
 export const joySeesToIt = (partner: string, withOak: boolean): string =>
   withOak ? says('JOY', `Leave ${partner} with me!`) : `Oh! Leave ${partner} with me!`;
 
+/** Joy at her counter, the bag down, as she turns to her machine: FireRed's own words, with the partner's name. */
+export const joyTakesThemForTheMachine = (partner: string): string => says('JOY', `Now, I'll take ${partner} for a few seconds.`);
+
 /** Joy, as FireRed's says it when the jingle is done. */
 export const joyHealed = (withOak: boolean): string =>
   withOak ? says('JOY', "We've restored your POKéMON to full health.") : "We've restored your POKéMON to full health.";
-
-/** Joy, with her Center out of the cloud, as she goes home to it. */
-export const joyGoesHome = (withOak: boolean): string =>
-  withOak ? says('JOY', 'My CENTER! Come and see me any time.') : 'My CENTER! Come and see me any time.';
 
 /**
  * Oak at the rail, home with the Bolthole's key: the second walk round, to the

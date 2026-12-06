@@ -62,6 +62,7 @@ import {
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
 import {
+  ERRANDS,
   FAVOUR_ANSWERS,
   declineErrand,
   errandLines,
@@ -70,11 +71,13 @@ import {
   errandToSay,
   harbourGiver,
   oakRemindsOf,
+  thingHandedOver,
   withErrandAsked,
   type AskedErrand,
   type Errand,
   type ErrandBeat,
   type ErrandGiver,
+  type ErrandReward,
 } from '../hub/errands';
 import { lookKey, readLook } from '../look/look';
 import { lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
@@ -228,7 +231,7 @@ import {
   isUnderCloud,
 } from '../base/harbourCloud';
 import { HarbourCloudView } from '../base/harbourCloudView';
-import { firstMissionLine, keeperAtTheShore, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
+import { BANK_MISSIONS, firstMissionLine, keeperAtTheShore, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
 import { MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
@@ -240,10 +243,12 @@ import {
   OAK_SENDS_YOU_IN,
   OAK_SHOWS_THE_KEY,
   OAK_TO_THE_DOOR,
-  joyGoesHome,
+  joyComeWithMe,
+  joyHasHerBag,
   joyHealed,
   joySeesToIt,
-  oakAsksJoy,
+  joyTakesThemForTheMachine,
+  joyWelcomesYouBack,
   oakAtJoysDoor,
   oakAtTheRail,
   oakComeAndSee,
@@ -260,6 +265,20 @@ import {
   straightestPath,
 } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
+import {
+  BAG_DOWN_MS,
+  BAG_ON_THE_COUNTER,
+  BAG_TO_JOY_MS,
+  BALL_SET_DOWN_MS,
+  BEFORE_JOY,
+  MACHINE_CHIMES,
+  MACHINE_CHIME_MS,
+  MACHINE_DONE_MS,
+  MACHINE_FLASH_MS,
+  MACHINE_SLOTS,
+  ballsOnTheMachine,
+  machineBallTexture,
+} from '../base/joysCounter';
 import { REPLAY_MS } from '../world/raidMemory';
 import { facingToward } from '../world/guards';
 import { HarbourBird } from '../base/harbourBird';
@@ -567,6 +586,15 @@ let boatDueHome = false;
  * rather than arriving off the title, so it is said the first time they do.
  */
 let harbourToBeNamed = false;
+
+/**
+ * Where Oak stands outside the POKéMON CENTER while Joy sees to the player
+ * inside with her bag (`joyLeadsYouIn`): out of her door again, he is there,
+ * and walks them on to whoever wants the next thing (`oakMeetsYouAtJoysDoor`).
+ * Kept only while the page is: a reload has the next keeper waiting at their
+ * shore with a thought bubble, as anybody not walked to them finds them.
+ */
+let oakWaitsAtJoysDoor: GridPosition | null = null;
 /** How long the view looks round at the crowd on coming home, and how far towards them. */
 const CROWD_LOOK_MS = 1700;
 /** How long THE CHEST stands open before its screen comes up: long enough to see the lid go. */
@@ -737,6 +765,12 @@ export interface BaseSceneData {
   readonly escort?: true | 'center' | 'tour';
   /** Walked in through Joy's door by Oak: she speaks to the player first (`walkToJoysDoor`). */
   readonly joySeesYou?: boolean;
+  /**
+   * Led in through her door by Joy with her MEDICINE BAG, on the first
+   * mission's homecoming: at her counter it is handed over, the team healed on
+   * her machine, and the Leftovers given (`joyTakesHerBag`).
+   */
+  readonly joysBag?: boolean;
   /** What the crowd made of the raid that has just ended, handed over by the result screen. */
   readonly raidMood?: CrowdMood;
   /** How close a raid out was, when it was, said on the board in front of the crowd. */
@@ -1202,6 +1236,12 @@ export class BaseScene extends Phaser.Scene {
   private toJoysDoor: DoorEscort | null = null;
   /** The step being taken is into Joy's door behind Oak, so she speaks first inside (`enterRoom`). */
   private intoJoysDoor = false;
+  /** The step being taken is into Joy's door behind her, with her bag (`joyLeadsYouIn`). */
+  private intoJoysDoorWithHerBag = false;
+  /** The Poké Balls on Joy's counter, waiting to be treated: onto her machine they go (`joysMachine`). */
+  private counterBalls: Phaser.GameObjects.Image[] = [];
+  /** Joy at her counter with her bag: the walk up to it, then the bag, her machine and the Leftovers (`joyTakesHerBag`). */
+  private atJoysCounter: { pause: { leftMs: number; readonly then: () => void } | null; readonly trail: GridPosition[]; arrived: boolean } | null = null;
   /**
    * Oak has just sent the player in at THE BOLTHOLE's door he opened, and the
    * way to THE RAID ARENA waits until they have been through a door: it came
@@ -1672,6 +1712,9 @@ export class BaseScene extends Phaser.Scene {
     this.toJoysDoor = null;
     this.intoJoysDoor = false;
     this.sentIn = false;
+    this.intoJoysDoorWithHerBag = false;
+    this.atJoysCounter = null;
+    this.counterBalls = [];
     this.walkers = [];
     this.offTheirBeat = new Set();
     this.missionStamp = null;
@@ -2075,6 +2118,9 @@ export class BaseScene extends Phaser.Scene {
         [DOJO_RECEPTIONIST.position],
         turnsToYou,
       );
+    } else if (room && data.joysBag && room.id === JOY_HOME) {
+      // Led in by Joy with her bag: she is at her counter, and they walk up to it.
+      this.joyTakesHerBag();
     } else if (room && data.joySeesYou && room.screen) {
       // Walked to her door by Oak, the partner fainted: she speaks as they come in.
       this.speakToKeeper(room, room.screen);
@@ -2124,6 +2170,12 @@ export class BaseScene extends Phaser.Scene {
         if (data.escort === 'center') {
           this.walkToJoysDoor();
         }
+      }
+      // Out of Joy's door with the bag handed over: Oak waited there, and walks them on.
+      const oakWaits = oakWaitsAtJoysDoor;
+      oakWaitsAtJoysDoor = null;
+      if (oakWaits && data.from === JOY_HOME && !this.visit && !this.escort && !this.toJoysDoor) {
+        this.oakMeetsYouAtJoysDoor(oakWaits);
       }
     }
     // Somebody waving at this player: a hand over them, and a "hi!" to say so.
@@ -2377,6 +2429,10 @@ export class BaseScene extends Phaser.Scene {
     }
     if (this.toJoysDoor) {
       this.advanceDoorEscort(this.toJoysDoor, deltaMs);
+      return;
+    }
+    if (this.atJoysCounter) {
+      this.advanceJoysCounter(deltaMs);
       return;
     }
 
@@ -3926,9 +3982,21 @@ export class BaseScene extends Phaser.Scene {
       walk.sentIn = true;
       this.facing = 'up';
       this.player.setFrame(getIdleFrame(this.facing));
-      walk.oak.face(facingToward(walk.oak.tile, this.currentTile));
-      this.say([oakAtJoysDoor(this.partnerName() ?? 'your POKéMON')], [walk.oak.tile], () => {
-        walk.oak.face(facingToward(walk.oak.tile, walk.doorway));
+      const oak = walk.oak;
+      // Behind Joy with her bag: she has said it, and in they go after her, Oak waiting at the door.
+      if (walk.ahead) {
+        oak?.face(facingToward(oak.tile, walk.doorway));
+        oakWaitsAtJoysDoor = oak ? { ...oak.tile } : null;
+        this.intoJoysDoorWithHerBag = true;
+        walk.trail.push(walk.doorway);
+        return;
+      }
+      if (!oak) {
+        return;
+      }
+      oak.face(facingToward(oak.tile, this.currentTile));
+      this.say([oakAtJoysDoor(this.partnerName() ?? 'your POKéMON')], [oak.tile], () => {
+        oak.face(facingToward(oak.tile, walk.doorway));
         // The step up into the doorway is what takes them in (`enterRoom`).
         this.intoJoysDoor = true;
         walk.trail.push(walk.doorway);
@@ -4077,9 +4145,18 @@ export class BaseScene extends Phaser.Scene {
    * him if he is in the way. A step that ends part way through a frame begins
    * the next in it (`movement/stepClock.ts`).
    */
-  private walkWithOak(escort: { readonly oak: ScriptedWalker | null; readonly trail: GridPosition[] }, deltaMs: number, arrive: () => void): void {
+  private walkWithOak(
+    escort: { readonly oak: ScriptedWalker | null; readonly ahead?: ScriptedWalker; readonly trail: GridPosition[] },
+    deltaMs: number,
+    arrive: () => void,
+  ): void {
     const oak = escort.oak;
+    const ahead = escort.ahead;
     const mayStepInto = (tile: GridPosition): boolean => {
+      // Somebody leading them in is followed, never walked into: they hold their tile till they are gone through the door.
+      if (ahead?.holds(tile)) {
+        return false;
+      }
       if (!oak || oak.gone) {
         return true;
       }
@@ -4109,7 +4186,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     this.standStill();
-    if (escort.trail.length === 0 && (!oak || oak.gone || oak.standing)) {
+    if (escort.trail.length === 0 && (!oak || oak.gone || oak.standing) && (!ahead || ahead.gone || ahead.standing)) {
       arrive();
     }
   }
@@ -4134,18 +4211,36 @@ export class BaseScene extends Phaser.Scene {
     this.talkWithJoy(escort);
   }
 
-  /** Oak asks, Joy sees to the team, and the partner shines with each chime of her jingle. */
+  /**
+   * Joy at the shore. Home with her bag, she sees it and says so in one box,
+   * and the square wakes from where she stands; then she leads them in to her
+   * counter (`joyLeadsYouIn`). With no bag yet - a Pokémon at base fainted
+   * before any raid came home - she mends the team where she stands, and the
+   * partner shines with each chime of her jingle.
+   */
   private talkWithJoy(escort: Escort): void {
     if (escort.mission.bank !== 'center') {
       this.handOverTheThing(escort);
       return;
     }
-    const partner = (escort.mendingOnly ? this.faintedAtBase() : undefined) ?? this.partnerName() ?? 'your POKéMON';
     const joy = escort.mission.shore;
+    if (!escort.mendingOnly) {
+      // Her bag: the thought bubble it was in goes, and she lights up.
+      this.shoreKeeper?.bubble.setVisible(false);
+      const keeper = this.shoreKeeper;
+      if (keeper && !this.still) {
+        this.hopFigure(keeper.sprite);
+      }
+      audioManager.play('partnerHappy');
+      // A town clouded again over a bag handed over long ago: no bag, only them.
+      const bagHome = this.favourHere(escort.mission.errand.giver)?.kind === 'thanks';
+      this.say([bagHome ? joyHasHerBag() : joyWelcomesYouBack()], [joy], () => this.keeperWakesThePlace(escort));
+      return;
+    }
+    const partner = this.faintedAtBase() ?? this.partnerName() ?? 'your POKéMON';
     // She is thinking of the team now, not of what she lent.
     this.shoreKeeper?.bubble.setVisible(false);
-    const lines = escort.oak ? [oakAsksJoy(partner), joySeesToIt(partner, true)] : [joySeesToIt(partner, false)];
-    this.say(lines, [joy, ...(escort.oak ? [escort.oak.tile] : [])], () => {
+    this.say([joySeesToIt(partner, false)], [joy], () => {
       this.saveManager.healAtTheShore();
       this.savedGame = this.saveManager.load() ?? this.savedGame;
       audioManager.play('joyHeals');
@@ -4158,35 +4253,27 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Healed: she says so as FireRed's Joy does, and that is what the pit
-   * breathes the square's cloud in for. From here she is somebody walking: the
-   * keeper at the shore is the next bank's once the cloud is off.
+   * Mended at the shore, with no raid home yet to earn the square: she says so
+   * as FireRed's Joy does, and is the keeper at the shore again, thinking of
+   * her bag.
    */
   private joyHasHealed(escort: Escort): void {
     const joy = escort.mission.shore;
-    if (escort.mendingOnly) {
-      // Mended, and she is the keeper at the shore again, thinking of her bag.
-      this.say([joyHealed(false), ...escort.mission.errand.asks], [joy], () => {
-        this.shoreKeeper?.bubble.setVisible(true);
-        const keeper = this.shoreKeeper;
-        if (keeper) {
-          const appearance = getWorldCharacterAppearance('npc', keeper.mission.errand.speaker);
-          keeper.sprite.setFrame(worldCharacterIdleFrame(appearance, keeper.mission.facing));
-        }
-        this.escort = null;
-      });
-      return;
-    }
-    // Her bag home already: she takes it there and then, before she goes.
-    const beat = this.favourHere(escort.mission.errand.giver);
-    const handOver = (then: () => void): void => {
-      if (beat?.kind === 'thanks' && beat.errand.id === escort.mission.errand.id) {
-        this.sayFavour(beat, [joy], then, () => undefined);
-      } else {
-        then();
+    this.say([joyHealed(false), ...escort.mission.errand.asks], [joy], () => {
+      this.shoreKeeper?.bubble.setVisible(true);
+      const keeper = this.shoreKeeper;
+      if (keeper) {
+        const appearance = getWorldCharacterAppearance('npc', keeper.mission.errand.speaker);
+        keeper.sprite.setFrame(worldCharacterIdleFrame(appearance, keeper.mission.facing));
       }
-    };
-    this.say([joyHealed(escort.oak !== null)], [joy], () => handOver(() => this.keeperWakesThePlace(escort)));
+      this.escort = null;
+    });
+  }
+
+  /** Somebody standing who lights up at what they see: a little hop on the spot. */
+  private hopFigure(sprite: Phaser.GameObjects.Sprite): void {
+    const y = sprite.y;
+    this.tweens.add({ targets: sprite, y: y - 3, duration: 90, yoyo: true, ease: 'Quad.easeOut', onComplete: () => sprite.setY(y) });
   }
 
   /**
@@ -4277,20 +4364,288 @@ export class BaseScene extends Phaser.Scene {
       }
       return;
     }
-    const oakGoes = (): void => {
-      const oak = escort.oak;
-      if (!oak || oak.gone) {
-        this.escort = null;
-        return;
+    this.joyLeadsYouIn(escort);
+  }
+
+  /**
+   * Her square awake, Joy leads them in (the captain, 6 Dec 2026: "and then
+   * you all walk together into the Pokemon Center"): she sets off for her
+   * door, and a couple of her steps behind the player follows her with the
+   * partner at their heel, Oak walking with them to stand aside at the door
+   * and wait there (`oakWaitsAtJoysDoor`). Nobody walks into anybody: Oak
+   * keeps behind her, and the player steps where she has been, into her
+   * doorway once she has gone through it - and inside, she is at her counter
+   * (`joyTakesHerBag`). With no clear way, she goes home and Oak walks them
+   * on, as he did before she led anybody in.
+   */
+  private joyLeadsYouIn(escort: Escort): void {
+    const joy = escort.joy && !escort.joy.gone ? escort.joy : null;
+    const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
+    const doorway = joysDoorway();
+    const front = doorway ? { x: doorway.x, y: doorway.y + 1 } : null;
+    const partner = this.partner?.standingTile() ?? null;
+    // Her way in goes round whoever is standing about, as theirs goes after her.
+    const standing = (tile: GridPosition): boolean =>
+      this.isBlocked(tile) ||
+      sameTile(tile, this.currentTile) ||
+      (oak !== null && sameTile(tile, oak.tile)) ||
+      (partner !== null && sameTile(tile, partner));
+    const joysWay = joy && doorway ? straightestPath(joy.tile, joy.facing, doorway, standing) : null;
+    let trail: GridPosition[] | null = null;
+    let oaksWay: readonly GridPosition[] | null = null;
+    if (front && doorway) {
+      if (oak) {
+        // Before the door, met from below as every door in the harbour is: the player at its foot, the partner and Oak beside.
+        const plan = this.escortPlan(oak.tile, doorway, 'up');
+        if (plan && sameTile(plan.front, front)) {
+          trail = plan.player.slice();
+          oaksWay = plan.oak;
+        }
+      } else {
+        trail = straightestPath(this.currentTile, this.facing, front, this.escortBlocks())?.slice(1) ?? null;
       }
-      this.oakWalksYouOn(escort, oak);
-    };
-    this.say([joyGoesHome(escort.oak !== null)], [joy?.tile ?? escort.mission.shore], () => {
-      if (joy && !joy.gone) {
+    }
+    if (!joy || !joysWay || !doorway || !trail || !front || (trail.length > 0 && !sameTile(trail[trail.length - 1], front))) {
+      const oakGoes = (): void => {
+        if (!oak) {
+          this.escort = null;
+          return;
+        }
+        this.oakWalksYouOn(escort, oak);
+      };
+      if (joy) {
         this.walkThroughDoor(joy, JOY_HOME, oakGoes);
       } else {
         oakGoes();
       }
+      return;
+    }
+    this.escort = null;
+    joy.face(facingToward(joy.tile, this.currentTile));
+    this.say([joyComeWithMe()], [joy.tile], () => {
+      joy.walk(joysWay, () => joy.fadeOut());
+      if (oak) {
+        oak.followsBehind = joy;
+      }
+      this.toJoysDoor = {
+        pause: { leftMs: this.still ? 0 : JOY_LEADS_BY_MS, then: () => (oaksWay ? oak?.walk(oaksWay) : undefined) },
+        oak,
+        ahead: joy,
+        trail,
+        doorway,
+        sentIn: false,
+      };
+    });
+  }
+
+  /**
+   * Out of Joy's door with her bag handed over and the team healed: Oak is
+   * where he stood to wait, turns to them, and walks them on to whoever wants
+   * the next thing (`oakWalksYouOn`), whose ribbon is stamped.
+   */
+  private oakMeetsYouAtJoysDoor(at: GridPosition): void {
+    const mission = BANK_MISSIONS.find((each) => each.bank === 'center');
+    if (!mission || this.isBlocked(at) || sameTile(at, this.currentTile)) {
+      return;
+    }
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
+    this.walkers.push(oak);
+    this.standStill();
+    const escort: Escort = { phase: 'farewell', pause: null, oak, trail: [], arrive: () => undefined, mission, joy: null };
+    escort.pause = { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => this.oakWalksYouOn(escort, oak) };
+    this.escort = escort;
+  }
+
+  /**
+   * Led in by Joy with her bag (the captain, 6 Dec 2026: "you give the bag to
+   * her, she puts it on the table, then she heals your Squirtle for you, and
+   * then she gives you the leftovers"). She went in ahead and is at her
+   * counter as they come in; they walk up to it. With no way up to it, she is
+   * spoken to as anybody coming in speaks to her.
+   */
+  private joyTakesHerBag(): void {
+    const room = this.place.room?.room;
+    const path = straightestPath(this.currentTile, 'up', BEFORE_JOY, (tile) => this.isBlocked(tile));
+    if (!path) {
+      if (room?.screen) {
+        this.speakToKeeper(room, room.screen);
+      }
+      return;
+    }
+    this.standStill();
+    // She has seen her bag: she is not thinking of it now, she is waiting for it.
+    this.thoughts.get(ROOM_THOUGHT)?.destroy();
+    this.thoughts.delete(ROOM_THOUGHT);
+    this.atJoysCounter = { pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => undefined }, trail: path.slice(1), arrived: false };
+  }
+
+  /** A frame of the walk up to Joy's counter; what happens there is said and played out by `handJoyHerBag`. */
+  private advanceJoysCounter(deltaMs: number): void {
+    const beat = this.atJoysCounter;
+    if (!beat || beat.arrived) {
+      return;
+    }
+    const pause = beat.pause;
+    if (pause) {
+      pause.leftMs -= deltaMs;
+      if (pause.leftMs > 0) {
+        return;
+      }
+      beat.pause = null;
+      pause.then();
+      return;
+    }
+    this.walkWithOak({ oak: null, trail: beat.trail }, deltaMs, () => {
+      beat.arrived = true;
+      this.handJoyHerBag();
+    });
+  }
+
+  /** Joy behind her counter: her figure, turned to look one way. */
+  private joyTurns(facing: Direction): void {
+    const keeper = this.place.room?.room.keeper;
+    const sprite = keeper ? this.figures.get(keeper.id) : undefined;
+    if (keeper && sprite) {
+      sprite.setFrame(worldCharacterIdleFrame(getWorldCharacterAppearance('npc', keeper.design), facing));
+    }
+  }
+
+  /**
+   * At her counter: the bag goes up out of the player's hands to her, and is
+   * handed over - written down, and its Leftovers given, in one write before
+   * a word is said, as every favour is (`sayFavour`) - and she turns and sets
+   * it down on the counter at her right hand, where it stays
+   * (`ERRAND_DISPLAY`). Then her machine.
+   */
+  private handJoyHerBag(): void {
+    this.facing = 'up';
+    this.player.setFrame(getIdleFrame(this.facing));
+    const room = this.place.room?.room;
+    const joy = room?.keeper?.position;
+    const beat = this.favourHere('stash');
+    const errand = beat?.kind === 'thanks' && beat.errand.mission === 'center' ? beat.errand : null;
+    const done = errand ? this.saveManager.completeErrand(errand.id) : null;
+    if (!room || !joy || !errand || !done) {
+      this.joysMachine(null);
+      return;
+    }
+    this.savedGame = this.saveManager.load() ?? this.savedGame;
+    this.stopThinkingOf(errand);
+    this.clearKeeperMark();
+    const bag = this.add
+      .image(this.player.x, this.player.y + 2, iconTextureKey(itemIconName(errand.itemId)))
+      .setOrigin(0, 0)
+      .setDepth(atRow(FIGURE_BAND, this.currentTile.y + 1));
+    const inHerHands = { x: joy.x * TILE_SIZE, y: joy.y * TILE_SIZE + 6 };
+    const setDown = (): void => {
+      this.joyTurns('right');
+      const land = (): void => {
+        bag.setPosition(BAG_ON_THE_COUNTER.x, BAG_ON_THE_COUNTER.y).setDepth(atRow(MARKER_BAND, Math.floor(BAG_ON_THE_COUNTER.y / TILE_SIZE)));
+        audioManager.play('bagDropped');
+        this.time.delayedCall(this.still ? 0 : BAG_DOWN_MS, () => {
+          this.joyTurns('down');
+          this.joysMachine(done.reward);
+        });
+      };
+      if (this.still) {
+        land();
+        return;
+      }
+      this.tweens.add({ targets: bag, x: BAG_ON_THE_COUNTER.x, y: BAG_ON_THE_COUNTER.y, duration: BAG_DOWN_MS, ease: 'Quad.easeIn', onComplete: land });
+    };
+    const said = [`You handed over ${thingHandedOver(errand)}.`];
+    if (this.still) {
+      bag.setPosition(inHerHands.x, inHerHands.y);
+      this.say(said, [joy], setDown);
+      return;
+    }
+    audioManager.play('confirm');
+    this.tweens.add({
+      targets: bag,
+      x: inHerHands.x,
+      y: inHerHands.y,
+      duration: BAG_TO_JOY_MS,
+      ease: 'Quad.easeOut',
+      onComplete: () => this.say(said, [joy], setDown),
+    });
+  }
+
+  /**
+   * Joy's machine, as FireRed's nurse works it: she says she will take them,
+   * the partner goes back into its ball, she turns to the machine and sets a
+   * ball down on it for each of them, the jingle plays with the balls flashing
+   * white on each chime, and she takes them off and turns back - and the
+   * partner is out at the player's side again with a hop. Then the Leftovers,
+   * said as the favour's own last thanks, if the bag was handed over.
+   */
+  private joysMachine(reward: ErrandReward | null): void {
+    const room = this.place.room?.room;
+    const joy = room?.keeper?.position;
+    if (!joy) {
+      return;
+    }
+    // The one who is hurt, by name, as Oak named them at the rail - a hurt PIDGEY is not
+    // the partner (missions tester, 6 Dec 2026) - and the whole team when more than one is.
+    const partner = this.onlyOneHurt() ?? 'your POKéMON';
+    const balls = ballsOnTheMachine(this.savedGame.stash.listPokemon().length);
+    const texture = machineBallTexture(this);
+    const set: Phaser.GameObjects.Image[] = [];
+    const after = (ms: number, then: () => void): void => {
+      this.time.delayedCall(this.still ? 0 : ms, then);
+    };
+    const healed = (): void => {
+      set.forEach((ball) => ball.destroy());
+      this.joyTurns('down');
+      // Out of its ball, beside them where there is room, with a hop.
+      if (this.partner) {
+        this.partner.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true));
+        audioManager.play('partnerAppear');
+        this.partner.hop();
+      } else {
+        this.partnerOutOfItsBall('happy');
+      }
+      // Her last word of thanks is the one that gives the Leftovers; the first was said on the road.
+      const errand = ERRANDS.find((each) => each.mission === 'center');
+      // Named, as every keeper's own words are; what was received is the game's narration, as FireRed's is.
+      const lines = [joyHealed(true), ...(reward && errand ? [saidBy('JOY', errand.thanks[errand.thanks.length - 1]), reward.received] : [])];
+      this.say(
+        lines,
+        [joy],
+        () => {
+          this.atJoysCounter = null;
+          this.showMoment();
+        },
+        (index) => {
+          if (reward && index === lines.length - 1) {
+            audioManager.play('itemObtained');
+          }
+        },
+      );
+    };
+    const flash = (): void => {
+      this.saveManager.healAtTheShore();
+      this.savedGame = this.saveManager.load() ?? this.savedGame;
+      audioManager.play('joyHeals');
+      for (let chime = 0; chime < MACHINE_CHIMES; chime += 1) {
+        after(chime * MACHINE_CHIME_MS, () => set.forEach((ball) => ball.setTintFill(0xffffff)));
+        after(chime * MACHINE_CHIME_MS + MACHINE_FLASH_MS, () => set.forEach((ball) => ball.clearTint()));
+      }
+      after((MACHINE_CHIMES - 1) * MACHINE_CHIME_MS + MACHINE_DONE_MS, healed);
+    };
+    // One beat between balls, and one more after the last before the machine runs.
+    const setDown = (index: number): void => {
+      const slot = MACHINE_SLOTS[index];
+      set.push(this.add.image(slot.x, slot.y, texture).setOrigin(0, 0).setDepth(atRow(MARKER_BAND, 2)));
+      audioManager.play('machineBall');
+      after(BALL_SET_DOWN_MS, index + 1 < balls ? () => setDown(index + 1) : flash);
+    };
+    this.say([joyTakesThemForTheMachine(partner)], [joy], () => {
+      // Back into its ball, as the team is handed over; and those waiting on the counter go on the machine with it.
+      this.partner?.tuckIn();
+      this.counterBalls.forEach((ball) => ball.destroy());
+      this.counterBalls = [];
+      this.joyTurns('left');
+      after(BALL_SET_DOWN_MS, () => setDown(0));
     });
   }
 
@@ -5580,9 +5935,12 @@ export class BaseScene extends Phaser.Scene {
   private settleHeadMark(): void {
     const above = { x: this.currentTile.x, y: this.currentTile.y - 1 };
     const keeper = this.place.room ? this.place.room.room.keeper?.position : DAY_CARE_KEEPER.position;
+    // Served across a counter, the keeper stands two rows up and the mark would sit on them, over the counter between.
+    const acrossTheCounter = { x: above.x, y: above.y - 1 };
     const covered =
       this.targetTile === null &&
       ((keeper !== undefined && sameTile(keeper, above)) ||
+        (keeper !== undefined && sameTile(keeper, acrossTheCounter) && this.isBlocked(above)) ||
         this.rivalOn(above) ||
         this.leaderOn(above) !== undefined ||
         // Whoever else stands in a room: MARLOW in THE CHART ROOM, the
@@ -5733,6 +6091,9 @@ export class BaseScene extends Phaser.Scene {
         .image(sprite.x * TILE_SIZE, sprite.y * TILE_SIZE, texture.key, sprite.piece)
         .setOrigin(0, 0)
         .setDepth(atRow(MARKER_BAND, sprite.y));
+      if (sprite.piece === 'ball.one' || sprite.piece === 'ball.two') {
+        this.counterBalls.push(image);
+      }
       const ball = this.choosing ? ballAt(sprite) : null;
       if (ball) {
         this.railBalls.set(ball, image);
@@ -8978,8 +9339,13 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const joySeesYou = this.intoJoysDoor && door.id === JOY_HOME;
+    const joysBag = this.intoJoysDoorWithHerBag && door.id === JOY_HOME;
     this.intoJoysDoor = false;
-    this.goTo({ savedGame: this.savedGame, room: door.id, throughDoor: true, ...(joySeesYou ? { joySeesYou } : {}) }, 'interiorEnter');
+    this.intoJoysDoorWithHerBag = false;
+    this.goTo(
+      { savedGame: this.savedGame, room: door.id, throughDoor: true, ...(joySeesYou ? { joySeesYou } : {}), ...(joysBag ? { joysBag } : {}) },
+      'interiorEnter',
+    );
   }
 
   /**
@@ -9984,6 +10350,14 @@ export class BaseScene extends Phaser.Scene {
     const partner = this.savedGame.stash.partner();
     const found = hurt(partner) ? partner : this.savedGame.stash.listPokemon().find((stored) => hurt(stored));
     return found?.pokemon.name.toUpperCase();
+  }
+
+  /** The name of the one Pokémon at base short of its HP or with a status, when only one is: who Joy takes to her machine. */
+  private onlyOneHurt(): string | undefined {
+    const hurt = this.savedGame.stash
+      .listPokemon()
+      .filter((stored) => stored.pokemon.currentHp < stored.pokemon.maxHp || stored.pokemon.primaryStatus !== null);
+    return hurt.length === 1 ? hurt[0].pokemon.name.toUpperCase() : undefined;
   }
 
   /** The name of a Pokémon at base that has fainted, the partner first: what Joy at the shore sees to. */
@@ -11333,13 +11707,24 @@ const ESCORT_HEAL_MS = 1_300;
 const ESCORT_GREY_MS = 450;
 /** The square awake, a moment to see it before Joy goes home to it. */
 const ESCORT_AWAKE_MS = 900;
+/** Joy's lead on the way in to her Center: two of her steps before the player and Oak set off after her. */
+const JOY_LEADS_BY_MS = ESCORT_STEP_MS * 2;
+
+/** Joy's door, met from below as every door in the harbour is: its middle tile. */
+function joysDoorway(): GridPosition | undefined {
+  const door = doorNamed(JOY_HOME);
+  return door?.tiles[Math.floor(door.tiles.length / 2)];
+}
 
 /** Oak walking the player to Joy, and what follows it (`BaseScene.walkToJoy`, `base/oakEscort.ts`). */
 /** Oak walking the player to Joy's door (`BaseScene.walkToJoysDoor`). */
 interface DoorEscort {
   /** A pause running down, and what comes after it. */
   pause: { leftMs: number; readonly then: () => void } | null;
-  readonly oak: ScriptedWalker;
+  /** Oak, or null when Joy leads the player in on their own (`joyLeadsYouIn`). */
+  readonly oak: ScriptedWalker | null;
+  /** Joy, going in ahead of them with her bag: nobody steps where she is (`joyLeadsYouIn`). */
+  readonly ahead?: ScriptedWalker;
   /** The player's tiles still to step, beside Oak and then into the doorway. */
   readonly trail: GridPosition[];
   /** The door's tile the player steps up into. */
