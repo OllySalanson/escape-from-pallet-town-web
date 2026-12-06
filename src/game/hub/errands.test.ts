@@ -211,6 +211,9 @@ describe('errands', () => {
     }
     expect(errandLines({ kind: 'ask', errand: captain })).toBe(captain.asks);
     expect(errandLines({ kind: 'lost', errand: brock })).toBe(brock.lost);
+    // Where Oak has just spoken, the giver's own words are named; what went across and came back are not.
+    const named = errandLines({ kind: 'thanks', errand: brock }, brock.reward, (line) => `BROCK: "${line}"`);
+    expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from Brock.']);
   });
 
   it("names what went across as FireRed names an item, with 'the' unless it is the giver's own", () => {
