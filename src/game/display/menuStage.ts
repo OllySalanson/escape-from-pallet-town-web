@@ -356,6 +356,23 @@ export function gameCoverClip(layer: MenuRoom, game: MenuRoom, ring = 0): string
   return `inset(${top} ${right} ${bottom} ${left})`;
 }
 
+/**
+ * How far the menu layer runs past the game on each side, in CSS pixels: none
+ * where the game reaches the layer's edge or beyond. Round the touch pad the
+ * layer is taller than the game, and a screen meant to stand over the game -
+ * the Raid Arena rim's card down its side - stands in by this much, or it hung
+ * past the game's frame top and bottom on a phone held sideways (the visual
+ * hunt, 6 Dec 2026). Written as `--game-inset-top` and the rest on the layer.
+ */
+export function gameInset(layer: MenuRoom, game: MenuRoom): { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number } {
+  return {
+    top: Math.max(0, game.y - layer.y),
+    right: Math.max(0, layer.x + layer.width - (game.x + game.width)),
+    bottom: Math.max(0, layer.y + layer.height - (game.y + game.height)),
+    left: Math.max(0, game.x - layer.x),
+  };
+}
+
 /** The id of the element every DOM screen is appended to. */
 export const MENU_LAYER_ID = 'screens';
 

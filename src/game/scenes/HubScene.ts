@@ -314,6 +314,13 @@ const RIM_SIDE_WIDTH = 228;
 const RIM_SIDE_ROOM = 0.65;
 /** The least height of window a card down the side is tall enough in. */
 const RIM_SIDE_LEAST_HEIGHT = 300;
+/**
+ * A phone held sideways stands the card down the game's right too, if it
+ * leaves the portal this many game pixels across. Along the foot, its touch
+ * rows made the card taller than the game: it hung past the game's frame top
+ * and bottom and hid the pit and its lights (the visual hunt, 6 Dec 2026).
+ */
+const RIM_SIDEWAYS_PIT_ROOM = 150;
 
 /**
  * Game pixels a card on the wall map takes beyond its picture: its window's
@@ -585,6 +592,13 @@ export class HubScene extends Phaser.Scene {
       fitRoomPictures(this.overlay.root, unit);
       holdRimFoot(this.overlay.root);
       foldRimCard(this.overlay.root);
+      // The one rim card that scrolls: folded down a phone held sideways, the
+      // game's height is all it has, so DETAILS' tiles scroll in the board,
+      // with the MORE strip of any pane. Everywhere else it is one small card
+      // with nothing to scroll, so its markup names no `px-scroll`.
+      this.overlay.root
+        .querySelector('.rim-board')
+        ?.classList.toggle('px-scroll', document.body.classList.contains('touch-play') && this.overlay.root.hasAttribute('data-rim-folded'));
     };
     if (this.goOverIfThereIsNothingToRead()) {
       return;
@@ -812,7 +826,8 @@ export class HubScene extends Phaser.Scene {
     // A window with room beside the portal for it stands the card down its right, as
     // the other panels stand, and leaves the pit seen whole on the left
     // (`base/arenaPortal.ts`); a tall or small one keeps it along its foot.
-    const side = this.view === 'rim' && wide - RIM_SIDE_WIDTH >= tall * RIM_SIDE_ROOM && tall >= RIM_SIDE_LEAST_HEIGHT;
+    const sideways = typeof document !== 'undefined' && document.body.classList.contains('touch-play') && wide > tall && wide - RIM_SIDE_WIDTH >= RIM_SIDEWAYS_PIT_ROOM;
+    const side = this.view === 'rim' && ((wide - RIM_SIDE_WIDTH >= tall * RIM_SIDE_ROOM && tall >= RIM_SIDE_LEAST_HEIGHT) || sideways);
     this.overlay.root.toggleAttribute('data-rim-side', side);
     this.overlay.root.toggleAttribute('data-rim-narrow', this.view === 'rim' && !side && wide < RIM_NARROW_WIDTH);
     if (side) {

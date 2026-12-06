@@ -149,12 +149,14 @@ body {
    and the portal - the pit seen whole - has the rest (`HubScene.dockPanel`). */
 #screens .arena-panel.is-rim[data-rim-side] {
   left: auto;
-  right: 0;
   /* Under SETTINGS and HELP where they stand over the game's corner
      (`cornerReserve.ts`): the card has no title bar to cover them with, and
      at 1024x768 they stuck out over its top edge. */
-  top: calc(var(--u) * var(--corner-taken, 0));
-  bottom: 0;
+  top: max(calc(var(--u) * var(--corner-taken, 0)), var(--game-inset-top, 0px));
+  /* ...and inside the game's box round the touch pad, where the layer is taller
+     than the game (`gameInset`). */
+  right: var(--game-inset-right, 0px);
+  bottom: var(--game-inset-bottom, 0px);
   width: calc(var(--u) * var(--dock, 228));
   height: auto;
 }
@@ -480,6 +482,40 @@ body {
 /* With no help bar under it, in the smallest window the FEEDBACK tab would stand on it. */
 #screens .arena-panel.is-rim[data-room='tight'] {
   bottom: calc(var(--u) * 12);
+}
+/* ...and down the side, inside the game's box all the same. */
+#screens .arena-panel.is-rim[data-rim-side][data-room='tight'] {
+  bottom: max(calc(var(--u) * 12), var(--game-inset-bottom, 0px));
+}
+/* A phone held sideways has the game's height only, and the card down its
+   side was still taller than that with the sentence under it: folded, the
+   sentence is behind DETAILS with the tiles (the visual hunt, 6 Dec 2026). */
+body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .rim-card:not(.is-detailed) .rim-foot {
+  display: none;
+}
+/* ...and its DETAILS are the game's height too: the tiles scroll under their
+   MORE between JUMP IN and the sentence, where they ran off the card's foot. */
+body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded]:has(.rim-card.is-detailed) .px-screen,
+body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded]:has(.rim-card.is-detailed) .px-body {
+  height: 100%;
+}
+body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .rim-card.is-detailed {
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .rim-card.is-detailed .rim-grid {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .rim-card.is-detailed .rim-board {
+  grid-auto-rows: max-content;
+  align-content: start;
+}
+/* The card is the game's height here whatever its sentence says, so the foot
+   need not be held at its tallest (`holdRimFoot`, written inline): the room it
+   held empty is the tiles'. */
+body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .rim-card.is-detailed .rim-foot {
+  min-height: 0 !important;
 }
 #screens:has(> .arena-panel:only-child) {
   box-shadow: none;
