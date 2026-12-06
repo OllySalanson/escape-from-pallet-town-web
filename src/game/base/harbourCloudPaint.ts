@@ -58,6 +58,18 @@ const EDGE_WAVE = 0.3;
 export const CLOUD_SPILL_LEAST = 6;
 /** The outermost pixels of a spill, dithered away rather than cut. */
 const RIM = 6;
+/**
+ * How far past `CLOUD_SPILL_LEAST` its dithered rim wanders, and how fast,
+ * where the edge's drift has drawn the edge in to the line itself. The drift
+ * moves slowly, so it can hold a whole side of a small bank in at once - the
+ * whole east side of THE DAY-CARE's - and with the least kept as a solid
+ * three pixels the cloud ended there on a second ruled line, three pixels out
+ * from the first (the later-missions hunt, 6 Dec 2026).
+ */
+const LEAST_WANDER = 10;
+const LEAST_WAVE = 2;
+/** The pixels off its own tiles that are always whole cloud, so the line they end on is buried. */
+const LEAST_SOLID = 3;
 
 /**
  * How the edge turns (the captain, 4 Dec 2026: he likes the cloud as it is,
@@ -394,10 +406,13 @@ export function paintCloudOver(cover: CloudCover, bank: number, area: TileRect):
           const lump = (cloudThickness(x * 1.3 + 17, y * 1.3 + 41) - 0.5) / 0.2;
           const out = (Math.max(-1, Math.min(1, wave * 0.75 + lump * 0.25)) + 1) / 2;
           const reach = CLOUD_SPILL_LEAST + (spill - CORNER_ROOM - CLOUD_SPILL_LEAST) * out;
-          // Measured from the cloud with its corners rounded; and the first
-          // pixels off its own tiles are always cloud, so the line is buried
-          // even where a corner is drawn back.
-          const toGo = Math.max(reach - cover.edge(x, y), nearest < 3 ? RIM + 3 - nearest : 0);
+          // Measured from the cloud with its corners rounded; and never less
+          // than the least, so the line is buried even where a corner is drawn
+          // back or the drift draws a whole side in - out to a rim of its own
+          // that wanders and is dithered, so it is never a line of its own.
+          const leastOut = (Math.max(-1, Math.min(1, (cloudThickness(x * LEAST_WAVE + 211, y * LEAST_WAVE + 89) - 0.5) / 0.2)) + 1) / 2;
+          const least = LEAST_SOLID + RIM + LEAST_WANDER * leastOut;
+          const toGo = Math.max(reach - cover.edge(x, y), least - nearest);
           // Past its reach, nothing; at its rim, dithered away rather than cut.
           if (toGo <= 0 || (toGo < RIM && !dithered(toGo / RIM, x, y))) {
             continue;
