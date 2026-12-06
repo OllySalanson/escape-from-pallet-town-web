@@ -11917,6 +11917,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   gap: calc(var(--u) * 2);
   width: calc(var(--u) * 52);
 }
+/* With the keys put away for the touch pad (`menuWords.ts`, KEYCAPS) the
+   column is put away too: kept, it stood every name in the middle of its row,
+   past fifty pixels of nothing, on a phone (the phone hunt, 7 Dec 2026). */
+:where(.pixel-ui) .cs-settings:has(.cs-cap[data-touch-gone]) .cs-setting-keys {
+  display: none;
+}
 :where(.pixel-ui) .cs-switch {
   padding: 0 calc(var(--u) * 4);
   text-transform: uppercase;
