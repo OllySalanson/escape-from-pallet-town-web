@@ -10404,6 +10404,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   max-height: 100%;
   padding: calc(var(--u) * 1) calc(var(--u) * 3);
 }
+/* Its lit line and its dark foot run under the glass, which stands a pixel in
+   from the edge: they showed only where they crossed the side rails, a lit
+   pixel at the top of each and a dark one with a red pixel under it at the
+   foot - four notches in the casing's corners (the visual hunt, 6 Dec 2026). */
+.pixel-ui.dex-floor .px-body .px-window.dex-window {
+  --lip: transparent;
+  --foot: transparent;
+}
 :where(.pixel-ui) .dex-tiles {
   flex: 0 1 auto;
   display: grid;
