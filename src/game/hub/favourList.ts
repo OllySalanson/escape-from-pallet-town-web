@@ -165,6 +165,12 @@ function detail(entry: FavourEntry): string {
   }
 }
 
+/** Whether a favour's name already says it is its giver's: JOY'S MEDICINE BAG, for Nurse Joy. */
+function saysWhose(name: string, errand: Errand): boolean {
+  const owner = /^(\S+)'s /i.exec(name)?.[1]?.toLowerCase();
+  return owner !== undefined && errand.name.toLowerCase().split(/\s+/).includes(owner);
+}
+
 /**
  * A row says its one line, and the pane under the list the whole of it: the
  * help line under the screen says nothing more of it, where it said the row's
@@ -177,7 +183,9 @@ function row(entry: FavourEntry, first: boolean): string {
   const mission = known ? missionTitle(errand) : undefined;
   // A mission's name is on Oak's red ribbon, as it is wherever a mission appears.
   const name = mission ? missionRibbonMarkup(mission) : `<strong class="px-name">${known ? errandThing(errand) : errand.name}</strong>`;
-  const by = known ? `<small>for ${errand.name}</small>` : '';
+  // Whose it is is said once: "JOY'S MEDICINE BAG for Nurse Joy" named her
+  // twice, two ways (the first-missions hunt, 6 Dec 2026).
+  const by = known && !saysWhose(mission?.title ?? errandThing(errand), errand) ? `<small>for ${errand.name}</small>` : '';
   const icon = known ? itemIcon(errand.itemId, errandThing(errand)) : iconMarkup(WORLD_ICONS.favourAsk, 'Wants a word');
   return `<button class="px-row has-icon px-tall px-contract" data-shows="favour-${errand.id}"${
     first ? ' data-cursor-start' : ''

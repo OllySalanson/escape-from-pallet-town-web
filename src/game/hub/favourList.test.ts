@@ -145,6 +145,15 @@ describe('the favours list', () => {
     expect(rowOf(favour.id)).toContain(`<strong class="px-name">${errandThing(favour)}</strong>`);
   });
 
+  it('says whose a favour is once: JOY\'S MEDICINE BAG is not also for Nurse Joy, the BOLTHOLE KEY is for the Policeman', () => {
+    const joy = errandOf('stash')!;
+    const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
+    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandAsked(withErrandAsked(undefined, key.id), joy.id) }, nothing, 0));
+    const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
+    expect(rowOf(joy.id)).not.toContain('<small>for');
+    expect(rowOf(key.id)).toContain(`<small>for ${key.name}</small>`);
+  });
+
   it('says so when there is nothing to list', () => {
     const everyDone = ERRANDS.reduce(
       (records, errand) => withErrandCompleted(withErrandAsked(records, errand.id), errand.id),
