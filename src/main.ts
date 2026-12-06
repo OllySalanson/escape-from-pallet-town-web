@@ -17,6 +17,8 @@ import { installTouchWording, rewordTexts } from './game/input/touchWords';
 import { watchMenuWords } from './game/ui/menuWords';
 import { menuLayer } from './game/display/menuStage';
 import { installTouchPad } from './game/ui/touchPad';
+import { installSystemBack } from './game/input/systemBack';
+import { sendKey } from './game/input/syntheticKeys';
 import { installControlsBar } from './game/ui/controlsBar';
 import {
   choosePhoneFullScreen,
@@ -129,6 +131,20 @@ const touchPad = installTouchPad({
   fullScreen: () => phoneFullScreen(document, window),
   toggleFullScreen: () => void choosePhoneFullScreen(document, safeLocalStorage()),
 });
+// A phone's own Back is the pad's BACK while the game is played by touch,
+// and leaves from the title as it always did (`input/systemBack.ts`).
+const systemBack = installSystemBack(window, {
+  holds: () => touchPlay() && !game.scene.isActive('title'),
+  pressBack: () => {
+    sendKey(document, 'Escape', 'keydown');
+    requestAnimationFrame(() => sendKey(document, 'Escape', 'keyup'));
+  },
+});
+const standBackEntry = (): void => systemBack.stand();
+window.addEventListener('pointerdown', standBackEntry, { capture: true, passive: true });
+const stopStandingOnTouchPlay = onTouchPlayChange(standBackEntry);
+const settleBackEntry = (): void => systemBack.settle();
+game.events.on(Phaser.Core.Events.POST_STEP, settleBackEntry);
 // A phone's first touch puts the page full screen, the browser's bars and all
 // (`display/fullScreen.ts`). Not in test mode, whose drivers tap a phone page
 // and photograph it as it was laid out.
@@ -247,6 +263,10 @@ if (import.meta.hot) {
     stopRewording();
     menuWords.stop();
     touchPad.destroy();
+    window.removeEventListener('pointerdown', standBackEntry, { capture: true });
+    stopStandingOnTouchPlay();
+    game.events.off(Phaser.Core.Events.POST_STEP, settleBackEntry);
+    systemBack.stop();
     controlsBar.destroy();
     stageFrame.destroy();
     stopWatchingFullScreenKey();
