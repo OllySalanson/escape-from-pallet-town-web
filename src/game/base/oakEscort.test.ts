@@ -79,7 +79,7 @@ describe('when Oak takes the player to Joy', () => {
   it('is Joy at the square: the first bank of cloud is hers, and she goes home through her own door', () => {
     const [first] = BANK_MISSIONS;
     expect(first.bank).toBe('center');
-    expect(first.errand.name).toBe('Nurse Joy');
+    expect(first.errand.name).toBe('Joy');
     // The door she goes home through is the one to the room she gives from.
     expect(doorNamed(JOY_HOME)?.screen).toBe(first.errand.giver);
   });

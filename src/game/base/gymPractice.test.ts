@@ -65,8 +65,8 @@ describe('practice against a gym leader', () => {
 describe('nobody to spar with', () => {
   // The gyms playtest of 14 Nov 2026: every Pokemon fainted, the partner at the
   // player's heel, and Misty said "Nobody on your bench?".
-  it('sends a team that has all fainted to Nurse Joy, and an empty bench to choose one', () => {
-    expect(nobodyToSparLine('MISTY', true)).toBe('MISTY: "Your team\'s all fainted! See Nurse Joy, then come back."');
+  it('sends a team that has all fainted to JOY, and an empty bench to choose one', () => {
+    expect(nobodyToSparLine('MISTY', true)).toBe('MISTY: "Your team\'s all fainted! See JOY, then come back."');
     expect(nobodyToSparLine('MISTY', true)).not.toContain('bench');
     expect(nobodyToSparLine('MISTY', false)).toContain('Nobody on your bench?');
   });

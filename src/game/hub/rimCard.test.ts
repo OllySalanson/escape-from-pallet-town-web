@@ -148,7 +148,7 @@ describe("the rim card's foot (the fresh-phone fixes, 2 Dec 2026)", () => {
 describe('the JUMP IN help line', () => {
   // The longest each pressing sentence runs: a hurt team with Joy's price, two
   // Pokémon a wipe would lose, a job longer than the clock.
-  const hurt = 'Charmander is at 8/22. Nurse Joy can heal them for 1:30 of your next raid.';
+  const hurt = 'Charmander is at 8/22. Joy can heal them for 1:30 of your next raid.';
   const lost = 'A wipe loses Charmander and Bulbasaur for good.';
   const long = 'The job needs 4:30 of your 3:00.';
 

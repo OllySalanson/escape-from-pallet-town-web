@@ -152,7 +152,7 @@ describe('the team on the controls bar at base', () => {
     expect(shown.map((pokemon) => pokemon.isFainted)).toEqual([true, true, false]);
   });
 
-  it('is the same team once Nurse Joy has healed it', () => {
+  it('is the same team once Joy has healed it', () => {
     const { saves, ids } = saveWithTeam();
     const game = saves.load()!;
     const held = new Map(game.stash.listPokemon().map((stored) => [stored.pokemon, stored.id]));

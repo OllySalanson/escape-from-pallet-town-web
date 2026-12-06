@@ -48,7 +48,7 @@ export const PRACTICE_QUESTION = 'PRACTISE FOR FREE?';
  */
 export function nobodyToSparLine(speaker: string, everyoneFainted: boolean): string {
   return everyoneFainted
-    ? `${speaker}: "Your team's all fainted! See Nurse Joy, then come back."`
+    ? `${speaker}: "Your team's all fainted! See JOY, then come back."`
     : `${speaker}: "Nobody on your bench? Come back with a team."`;
 }
 

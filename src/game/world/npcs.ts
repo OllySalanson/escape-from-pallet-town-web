@@ -2201,7 +2201,7 @@ export const WORLD_ENTITIES: readonly WorldEntity[] = [
     design: 'old-woman',
     idle: { roam: [{ x: 39, y: 44 }], glances: ['down', 'up'], beatMs: 3700 },
     dialogLines: [
-      'Nurse Joy leaves a Potion in the night hatch for anyone who comes in after dark.',
+      'JOY leaves a Potion in the night hatch for anyone who comes in after dark.',
       'The hatch is in the Pokémon Center door. You only have to step up to it.',
     ],
   },

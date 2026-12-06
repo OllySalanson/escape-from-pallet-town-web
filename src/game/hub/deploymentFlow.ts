@@ -73,7 +73,7 @@ export const BALLS_PREPACKED = 3;
 
 /** Why a fainted Pokemon stays out of the raid party: the row's help line and the refusal of a press on it. */
 export const faintedRefusal = (name: string, only = false): string =>
-  `${name} has fainted and cannot fight. Nurse Joy can revive ${only ? 'your only Pokémon' : 'it'}.`;
+  `${name} has fainted and cannot fight. Joy can revive ${only ? 'your only Pokémon' : 'it'}.`;
 
 /**
  * What the *base* has built: the container a wipe cannot touch, and how many
@@ -1328,11 +1328,11 @@ export class DeploymentFlow {
       return undefined;
     }
     if (this.everyoneFainted) {
-      return 'Everyone you have has fainted. Nurse Joy can revive them, out of the door and across the yard.';
+      return 'Everyone you have has fainted. Joy can revive them, out of the door and across the yard.';
     }
     return this.party.length === 0
       ? 'Nobody is on the bench. Choose at least one Pokémon to take into the raid.'
-      : 'Everybody on the bench has fainted. Choose somebody who can fight, or see Nurse Joy.';
+      : 'Everybody on the bench has fainted. Choose somebody who can fight, or see Joy.';
   }
 
   /**

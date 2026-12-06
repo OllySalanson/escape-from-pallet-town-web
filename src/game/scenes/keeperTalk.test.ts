@@ -258,7 +258,7 @@ describe('the Pokédex: Professor Oak rewards each milestone in his lab, once', 
   });
 });
 
-describe('Nurse Joy, at her counter', () => {
+describe('Joy, at her counter', () => {
   /** Somebody hurt, on a save that has had today's free heal, unless it is to have it still. */
   const hurt = (progress: Partial<RaidProgress> = NOTHING_NEW, freeHealTaken = true): SaveManager => {
     const manager = saved(progress, (stash) => {

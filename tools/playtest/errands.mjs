@@ -163,7 +163,7 @@ try {
 
   // Nurse Joy wears the "!", asks in the dialogue box, and a NOT NOW takes nothing.
   await intoRoom('pokemon-centre');
-  if (!(await scene()).mark) throw new Error('Nurse Joy has a favour and no "!" over her');
+  if (!(await scene()).mark) throw new Error('Joy has a favour and no "!" over her');
   await page.screenshot(`${out}/joy-mark.png`);
   await press('Space', 300);
   expectSaid(await readOn(), 'Could I ask a favour?', 'Joy asks');

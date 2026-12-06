@@ -119,7 +119,7 @@ describe('the favours list', () => {
     expect(markup).toContain(`“${oak.asks[0]}” Reward: ${oak.reward.summary}.`);
     // Home: where its giver is, on the pin, and to take it to them.
     expect(markup).toContain('<span class="px-pin">POKÉMON CENTER</span>');
-    expect(markup).toContain(`Take it to Nurse Joy. Reward: ${joy.reward.summary}.`);
+    expect(markup).toContain(`Take it to Joy. Reward: ${joy.reward.summary}.`);
     // Done: what it paid.
     expect(markup).toContain(`<span class="px-wrap">${brock.reward.summary}</span>`);
     expect(markup).toContain("You brought Brock BROCK'S CRATE.");
@@ -145,7 +145,7 @@ describe('the favours list', () => {
     expect(rowOf(favour.id)).toContain(`<strong class="px-name">${errandThing(favour)}</strong>`);
   });
 
-  it('says whose a favour is once: JOY\'S MEDICINE BAG is not also for Nurse Joy, the BOLTHOLE KEY is for the Policeman', () => {
+  it('says whose a favour is once: JOY\'S MEDICINE BAG is not also for Joy, the BOLTHOLE KEY is for the Policeman', () => {
     const joy = errandOf('stash')!;
     const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
     const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandAsked(withErrandAsked(undefined, key.id), joy.id) }, nothing, 0));

@@ -240,7 +240,7 @@ export const ERRANDS: readonly Errand[] = [
     mission: 'center',
     giver: 'stash',
     speaker: 'nurse-joy',
-    name: 'Nurse Joy',
+    name: 'Joy',
     itemId: 'medicine-bag',
     mapId: 'greystone-vale',
     // The village every first raid lands in: Joy's is the square's want, the

@@ -117,7 +117,7 @@ try {
     `the groups come in order, and nobody asks while a favour is in hand: ${headings.join(', ')}`,
   );
   expect(full.includes('In MILLBROOK, Greystone Vale. 2 squares of your pack.'), 'a favour in hand says where it lies and its squares');
-  expect(full.includes('Home. Speak to Nurse Joy'), 'a thing home says who to take it to');
+  expect(full.includes('Home. Speak to Joy'), 'a thing home says who to take it to');
   await page.screenshot(`${out}/3-every-state.png`);
   // Down from the bag to the first favour in hand: the list stands in columns.
   await press('ArrowDown');

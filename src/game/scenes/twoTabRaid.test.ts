@@ -217,7 +217,7 @@ describe('a raid out in one tab, and the base open in another', () => {
     expect(home!.level).toBeGreaterThan(12);
   });
 
-  it('Nurse Joy heals only who is at base, and the heal she books is still owed after the raid ends', () => {
+  it('Joy heals only who is at base, and the heal she books is still owed after the raid ends', () => {
     const storage = new MemoryStorage();
     seedSave(storage);
     const raidId = deployFrom(storage);

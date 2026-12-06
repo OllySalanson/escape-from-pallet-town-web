@@ -146,7 +146,7 @@ try {
     await wait(300);
     const card = await page.evaluate(RIM_CARD_WORDS);
     await shot('rim-all-fainted');
-    check('the card says Joy can revive them', /Nurse Joy can revive them/.test(card), card.replace(/\n+/g, ' | '));
+    check('the card says Joy can revive them', /Joy can revive them/.test(card), card.replace(/\n+/g, ' | '));
     check('and nothing in red about a wipe costing everything', !/a wipe costs you everything/.test(card));
   }
 } catch (error) {
