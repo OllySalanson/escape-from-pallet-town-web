@@ -57,12 +57,14 @@ try {
   const chosen = async () => page.evaluate(`${hub}.contractFor(${hub}.flow.insertionId)?.name ?? ''`);
 
   // A save with these missions home and handed over, and Great Balls but no Poké Balls in the chest, at the rim.
+  // A catch is made, or the raid is taught the first catch and the compass is on its PIDGEY (`world/firstCatch.ts`).
   const seededAt = async (missions, handed) => {
     await page.evaluate(`Object.keys(localStorage).filter((key) => key.includes('raid-resume')).forEach((key) => localStorage.removeItem(key))`);
     await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress; delete save.raidInFlight;
       p.cloudEarned = ${missions}; p.cloudLifted = ${missions}; p.standingContractsBanked = 3;
       p.raidRecord = { 'greystone-vale': { deployed: ${missions + 1}, extracted: ${missions + 1}, wiped: 0 } }; p.firstContractExtracted = true;
       p.errands = ${JSON.stringify(handed)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }));
+      p.pokedexOwned = [...new Set([...(p.pokedexOwned ?? []), 16])];
       save.stash.items = { 'raid-pack': 1, 'great-ball': 3, potion: 3 };
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await page.send('Page.navigate', { url });
