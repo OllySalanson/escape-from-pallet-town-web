@@ -187,14 +187,15 @@ export const MERE_DASH: RaceCourse = {
       : ['Rematch!', "I've been practising!", 'Race you again?'],
   gossip: [
     {
-      // Pip, her little brother, on the square.
+      // Pip, her little brother, on the square, who talks as a kid does: "She
+      // has not stopped talking about it" was a notice (the first-missions hunt, 6 Dec 2026).
       at: { x: 88, y: 162 },
       says: (record) => [
         'Race you to the fountain!',
         record.perfect
-          ? 'Somebody ran the mere in 0:09.3. LINNET says it cannot be done faster. She has taken up knitting.'
+          ? "Somebody ran the mere in 0:09.3. LINNET says it can't be done faster. She's taken up knitting."
           : record.medal === 'gold'
-          ? 'Somebody beat my sister LINNET by miles. Through the WOODS. She has not stopped talking about it.'
+          ? "Somebody beat my sister LINNET by miles. Through the WOODS. She hasn't stopped talking about it."
           : 'My sister LINNET says somebody beat her to the mere. She practises every night now. It was you, wasn\u2019t it.',
       ],
     },
