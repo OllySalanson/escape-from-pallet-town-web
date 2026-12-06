@@ -183,5 +183,11 @@ export function receivedLine(playerName: string | null, species: PokemonBase): s
 export const BALL_LEFT_NOTE = "One of Oak's last Pokémon";
 export const BALL_LEFT_LINE = "That's one of PROFESSOR OAK's last Pokémon. It stays with him.";
 
-/** The foot of the screen, while there is a partner to choose. */
-export const CHOOSING_HINT = 'WALK UP TO A POKÉ BALL AND PRESS [SPACE]';
+/**
+ * The foot of the screen, while there is a partner to choose: the first line a
+ * new game shows, and the only one, so it names the walking keys as well as
+ * SPACE. It stands in for a newcomer's [ARROWS] WALK, and said only "WALK UP TO
+ * A POKÉ BALL AND PRESS [SPACE]", so nothing on the first screen said how to
+ * walk (the non-gamer pass, 6 Dec 2026).
+ */
+export const CHOOSING_HINT = '[ARROWS] WALK UP TO A POKÉ BALL, THEN PRESS [SPACE]';
