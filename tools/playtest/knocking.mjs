@@ -16,9 +16,17 @@
 // is told he has left the harbour.
 // It fails loudly - a thrown error - when any of that does not happen, and
 // photographs both screens on the way.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+
+/** Where THE BOLTHOLE's sign stands, as `src/game/base/baseMap.ts` places it. */
+function homeSign() {
+  const source = readFileSync(new URL('../../src/game/base/baseMap.ts', import.meta.url), 'utf8');
+  const found = /export const HOME_SIGN: BaseSign = \{\s*x: (\d+),\s*y: (\d+),/.exec(source);
+  if (!found) throw new Error('HOME_SIGN is not where knocking.mjs reads it, in src/game/base/baseMap.ts');
+  return { x: Number(found[1]), y: Number(found[2]) };
+}
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -105,9 +113,11 @@ try {
   };
   // Up to the garden sign, facing it, and read it: the ordinary text box asks
   // whose door, and once it is read the list of players comes up.
-  // HOME_SIGN in `src/game/base/baseMap.ts`. It is read from whichever side of
-  // it is open ground, so the walk does not care where the path runs.
-  const sign = { x: 35, y: 11 };
+  // HOME_SIGN in `src/game/base/baseMap.ts`, read from the file itself: a copy
+  // of its place went stale when the harbour grew 24 rows on 30 Nov 2026, and
+  // the driver looked for the sign in the sea. It is read from whichever side
+  // of it is open ground, so the walk does not care where the path runs.
+  const sign = homeSign();
   const readKnockSign = async (tab, shot) => {
     const side = await tab.evaluate(`(() => { const b = ${BASE}; const s = ${JSON.stringify(sign)};
       const sides = [[-1, 0, 'ArrowRight'], [1, 0, 'ArrowLeft'], [0, 1, 'ArrowUp'], [0, -1, 'ArrowDown']];
@@ -158,15 +168,16 @@ try {
   const home = await amy.evaluate(`${BASE}.doors.find((d) => d.id === 'bolthole')`);
   // K knocks no more: the step names no key for it.
   await walkTo(amy, home.returnTo);
-  const onStep = await amy.evaluate(`${BASE}.hintShown`);
+  const onStep = await amy.evaluate(`${BASE}.momentLine`);
   if (onStep.includes('KNOCK')) throw new Error(`AMY's step still says "${onStep}"`);
 
   // Knocking while OLLY is out: listed as out, and not home.
   await readKnockSign(amy, `${out}/knock-sign.png`);
   const list = await until(amy, "AMY's knock list with OLLY in it", (s) => s.rows.some((row) => row.startsWith('OLLY')));
   if (!list.rows.find((row) => row.startsWith('OLLY'))?.includes('Out')) throw new Error(`the list says ${JSON.stringify(list.rows)}`);
-  const back = await amy.evaluate(`document.querySelector('.knock-menu [data-knock-close]')?.textContent ?? ''`);
-  if (back.trim().toUpperCase() !== 'YARD') throw new Error(`opened from the sign, the way back says "${back}"`);
+  // The way out is the panel's close box, as every side panel's is since #1080.
+  const back = await amy.evaluate(`document.querySelector('.knock-menu [data-knock-close]')?.getAttribute('aria-label') ?? ''`);
+  if (back !== 'Close') throw new Error(`opened from the sign, the way out is "${back}", not the close box`);
   await amy.screenshot(`${out}/knock-list.png`);
   await press(amy, 'Enter');
   const notHome = await until(amy, 'told OLLY is not home', (s) => s.status !== null);
@@ -184,7 +195,7 @@ try {
   if (!told) throw new Error(`OLLY's door never said he was home: ${JSON.stringify(await olly.evaluate(state))}`);
   // He arrives on the mat, and the mat names the house's own key beside the
   // way out (playtest 48: it said only [DOWN] OUT).
-  const homeHint = await olly.evaluate(`(() => { const b = ${BASE}; return { hint: b.hintShown, learned: b.savedGame.raidProgress.keysLearned ?? [] }; })()`);
+  const homeHint = await olly.evaluate(`(() => { const b = ${BASE}; return { hint: b.momentLine, learned: b.savedGame.raidProgress.keysLearned ?? [] }; })()`);
   console.log(`on his mat: ${homeHint.hint}`);
   if (!homeHint.hint.includes('[H] DECORATE')) throw new Error(`OLLY's mat did not name [H] DECORATE: "${homeHint.hint}"`);
   if (homeHint.hint.includes('KNOCK')) throw new Error(`OLLY's mat still names a knock key: "${homeHint.hint}"`);
@@ -279,7 +290,7 @@ try {
   await walkTo(amy, amyGoal);
   await walkTo(olly, { x: amyGoal.x, y: amyGoal.y + 1 });
   await olly.evaluate(`(() => { const b = ${BASE}; b.facing = 'up'; b.showHint(b.hintHere()); })()`);
-  const facingHer = await olly.evaluate(`${BASE}.hintShown`);
+  const facingHer = await olly.evaluate(`${BASE}.momentLine`);
   console.log(`OLLY facing AMY: ${facingHer}`);
   if (!facingHer.includes('[SPACE] AMY')) throw new Error(`facing his visitor, OLLY's hint says "${facingHer}"`);
   await press(olly, 'Space');
