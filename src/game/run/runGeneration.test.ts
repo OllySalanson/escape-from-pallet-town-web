@@ -6,7 +6,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { isStakeTrail } from '../world/loot';
 import { stepDistances } from '../world/mapStructure';
 import { playerLinks } from '../world/sailing';
-import { districtsForMap } from '../world/districts';
+import { districtAt, districtsForMap } from '../world/districts';
 import { isPlayerMapId } from '../world/mapFile';
 import { RunManager } from './RunManager';
 import { RAID_DURATION_MS } from './raidClock';
@@ -695,5 +695,41 @@ describe("Greystone Vale's landings", () => {
     }
     expect(landingPlace(RUN_INSERTIONS['greystone-vale'])).toBe('Mill Square');
     expect(RUN_INSERTIONS['greystone-vale'].label).toBe('Greystone Vale');
+  });
+});
+
+describe('a piece that names a district', () => {
+  // The later-missions hunt, 6 Dec 2026: THE LITTLE STONES overlaps the top of
+  // THE GREY STONES, and the plate names the first listed, so a mission's
+  // CHAMPION BELT lay under THE LITTLE STONES' plate while its keeper said
+  // "It's up at THE GREY STONES."
+  it('lies under that district\'s own plate, wherever any of its ground is named for it', () => {
+    const door = frontDoorFor('greystone-vale')!;
+    const districts = districtsForMap('greystone-vale');
+    const namedAnywhere = new Set(
+      districts
+        .filter((district) =>
+          district.areas.some((area) =>
+            Array.from({ length: area.width * area.height }, (_, index) => ({ x: area.x + (index % area.width), y: area.y + Math.floor(index / area.width) })).some(
+              (tile) => districtAt('greystone-vale', tile)?.id === district.id,
+            ),
+          ),
+        )
+        .map((district) => district.id),
+    );
+    // Overlapping places are real on the vale, or this would ask nothing.
+    expect(namedAnywhere.size).toBeGreaterThan(0);
+    const faults: string[] = [];
+    let named = 0;
+    for (let seed = 0; seed < 40; seed += 1) {
+      for (const piece of generateRunPlan(seed, undefined, door.id).loot['greystone-vale'] ?? []) {
+        if (piece.district === undefined || !namedAnywhere.has(piece.district)) continue;
+        named += 1;
+        const under = districtAt('greystone-vale', piece.position)?.id;
+        if (under !== piece.district) faults.push(`seed ${seed}: ${piece.id} in ${piece.district} lies under ${under}`);
+      }
+    }
+    expect(named).toBeGreaterThan(40);
+    expect(faults.slice(0, 5)).toEqual([]);
   });
 });

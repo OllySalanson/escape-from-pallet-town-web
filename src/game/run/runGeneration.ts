@@ -1594,8 +1594,10 @@ function generateLoot(
         const areas = districtsForMap(map.id).find(
           (candidate) => candidate.id === item.district,
         )?.areas;
+        const district = item.district;
         const seat = areas
-          ? candidates.find((tile) => inAreas(tile, areas) && !taken.has(tile.key))
+          ? (candidates.find((tile) => !taken.has(tile.key) && namedFor(map.id, tile, district)) ??
+            candidates.find((tile) => inAreas(tile, areas) && !taken.has(tile.key)))
           : undefined;
         if (seat === undefined) {
           continue;
@@ -1651,10 +1653,13 @@ function layErrands(
     const areas = map
       ? districtsForMap(map.id).find((district) => district.id === errand.district)?.areas
       : undefined;
-    if (!map || !areas) {
+    const district = errand.district;
+    if (!map || !areas || district === undefined) {
       continue;
     }
-    const inPlace = validTiles(map, reservedTiles.get(map.id), isReachable).filter((tile) => inAreas(tile, areas));
+    const inAnyArea = validTiles(map, reservedTiles.get(map.id), isReachable).filter((tile) => inAreas(tile, areas));
+    const named = inAnyArea.filter((tile) => namedFor(map.id, tile, district));
+    const inPlace = named.length > 0 ? named : inAnyArea;
     const seats = seatNear && errand.id === guidedId && map.id === isReachable.mapId ? guidedSeats(map, inPlace, isReachable.steps) : inPlace;
     if (seats.length === 0) {
       continue;
@@ -1780,6 +1785,18 @@ function districtReached(mapId: WorldMapId, districtId: string, isReachable: Rea
     }
     return false;
   });
+}
+
+/**
+ * Whether the plate on this tile names this district. Districts overlap, and
+ * the first listed names the tiles they share, so a tile inside THE GREY
+ * STONES' rectangle can be under THE LITTLE STONES' plate - where a mission's
+ * CHAMPION BELT lay while its keeper said "It's up at THE GREY STONES" (the
+ * later-missions hunt, 6 Dec 2026). A piece that names a district lies on
+ * ground named for it, and anywhere in its rectangles only where none is.
+ */
+function namedFor(mapId: WorldMapId, tile: GridPosition, district: string): boolean {
+  return districtAt(mapId, tile)?.id === district;
 }
 
 /** Whether a tile falls inside any of a district's rectangles. */

@@ -85,7 +85,9 @@ describe("a file map's item spots", () => {
     // Bicycle is a prize on two maps (`world/bicycle.ts`), two more rows rolled.
     // And again: furniture for the house (`home/furniture.ts`) joined every
     // map's pool. And again: the jetty's short plank stopped being ground to
-    // stand on, one tile fewer on each map that plants one.
-    expect(shippedLootFingerprint()).toBe('a8c925a0');
+    // stand on, one tile fewer on each map that plants one. And again: a piece
+    // that names a district lies on ground under that district's own plate,
+    // never where a smaller place overlapping it names the tile (`namedFor`).
+    expect(shippedLootFingerprint()).toBe('98ea55e8');
   });
 });
