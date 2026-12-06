@@ -74,8 +74,8 @@ describe('a guard’s charge', () => {
     );
     expect(guardBeatenLine('gastly', 'Sailors’ Rest', undefined)).toBe('With the GASTLY gone, SAILORS’ REST is open!');
     // A thing named with its own article keeps the one it has.
-    expect(guardBeatenLine('meowth', 'Meowth’s Hoard', 'the BOLTHOLE KEY')).toBe(
-      'With the MEOWTH gone, MEOWTH’S HOARD is open! The BOLTHOLE KEY is right there.',
+    expect(guardBeatenLine('meowth', "Meowth's Hoard", 'the BOLTHOLE KEY')).toBe(
+      "With the MEOWTH gone, MEOWTH'S HOARD is open! The BOLTHOLE KEY is right there.",
     );
   });
 

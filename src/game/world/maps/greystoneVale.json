@@ -16192,7 +16192,7 @@
   {
    "x": 138,
    "y": 170,
-   "name": "Meowth’s Hoard",
+   "name": "Meowth's Hoard",
    "kind": "hoard"
   },
   {
@@ -19328,7 +19328,7 @@
    "y": 170,
    "species": "meowth",
    "level": 3,
-   "guards": "Meowth’s Hoard"
+   "guards": "Meowth's Hoard"
   },
   {
    "x": 184,

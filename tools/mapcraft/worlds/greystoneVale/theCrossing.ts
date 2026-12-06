@@ -311,7 +311,7 @@ export function theCrossing(): MapcraftResult {
         // The MEOWTH that has been in and out of THE BOLTHOLE all week, sat in
         // the withies on what it took: the vale's other gentle guard, which a
         // fresh starter beats nineteen times in twenty (`guardsPlaced.test.ts`).
-        { x: 11, y: 42, species: 'meowth', level: 3, guards: 'Meowth’s Hoard' },
+        { x: 11, y: 42, species: 'meowth', level: 3, guards: "Meowth's Hoard" },
         { x: 56, y: 43, species: 'weedle', level: 6, beat: { everyMs: 2100, roam: [[0, 1]] } },
         { x: 55, y: 42, species: 'beedrill', level: 12 },
         // The Wide Water.
@@ -371,7 +371,7 @@ export function theCrossing(): MapcraftResult {
         { x: 49, y: 57, name: 'Charcoal Stack', kind: 'kiln' },
         // In the withy cutter's clearing: where the MEOWTH that ran off with
         // THE BOLTHOLE's key keeps what it takes (`hub/errands.ts`, the second mission).
-        { x: 10, y: 42, name: 'Meowth’s Hoard', kind: 'hoard' },
+        { x: 10, y: 42, name: "Meowth's Hoard", kind: 'hoard' },
       ],
     },
   });

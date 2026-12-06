@@ -429,7 +429,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE CROSSING',
     keptIn: {
-      landmark: 'Meowth’s Hoard',
+      landmark: "Meowth's Hoard",
       // The small pieces from the empty house, each a square or two, so any
       // one rides home beside the key in the smallest pack.
       keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],

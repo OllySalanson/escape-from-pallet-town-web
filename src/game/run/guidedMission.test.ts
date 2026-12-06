@@ -70,7 +70,7 @@ const keyPlan = (seed: number, guided = true) =>
   );
 
 describe('the ladder’s second guided mission (the guided-missions plan, mission 2)', () => {
-  const hoard = getWorldMap('greystone-vale').pois.find((poi) => poi.label === 'MEOWTH’S HOARD')!;
+  const hoard = getWorldMap('greystone-vale').pois.find((poi) => poi.label === "MEOWTH'S HOARD")!;
 
   it('is THE BOLTHOLE KEY once Joy’s bag is home and the key is in hand', () => {
     const given = { cloudEarned: 1, errands: [{ id: key.id, status: 'started' as const, found: 0, lossesHeard: 0 }] };
@@ -78,7 +78,7 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
     expect(guidedMission({ ...given, cloudEarned: 2 })).toBeUndefined();
   });
 
-  it('keeps the key in MEOWTH’S HOARD with one of the house’s pieces, and lays it nowhere else', () => {
+  it("keeps the key in MEOWTH'S HOARD with one of the house's pieces, and lays it nowhere else", () => {
     expect(hoard).toBeDefined();
     const keepsakes = key.keptIn!.keepsakes;
     const faults: string[] = [];
