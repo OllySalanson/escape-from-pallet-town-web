@@ -20,6 +20,7 @@ import {
 } from '../pokemon';
 import { FIRST_CONTRACT_ID, RAID_CONTRACTS, standingBoard, type RaidContract } from '../objectives';
 import { activeRunManager, RunPhase } from '../run';
+import { LOST_HAUL_BAG_ID } from '../run/lostHaul';
 import { RAID_DURATION_MS } from '../run/raidClock';
 import { flowForGame, type ArenaKit } from '../base/arenaKit';
 import type { RestoredGame } from '../save/SaveManager';
@@ -1428,6 +1429,33 @@ describe('the standing board in the lobby', () => {
     const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
     expect(plan?.contract).toBeUndefined();
     expect(plan?.guidedMission).toMatchObject({ errandId: 'bolthole-key', held: true });
+  });
+
+  // Lost with the last raid, the key waits in its bag where the player fell,
+  // and the rim offered THE CASE in the mission's place (missions first-hour
+  // playtest, 6 Dec 2026). The mission goes on, out for that bag.
+  it('still offers the held mission when its thing waits in the lost haul, out for the bag', () => {
+    const progress: RaidProgress = {
+      ...chainBanked(2),
+      cloudEarned: 1,
+      cloudLifted: 1,
+      errands: [
+        { id: 'medicine-bag', status: 'completed', found: 1, lossesHeard: 1 },
+        { id: 'bolthole-key', status: 'started', found: 1, lossesHeard: 0 },
+      ],
+      lostHaul: { mapId: 'greystone-vale', position: { x: 138, y: 170 }, items: [{ itemId: 'bolthole-key', quantity: 1 }], pokemon: [] },
+    };
+    const { hub, start } = createHub(progress);
+    const insertion = frontDoorFor('greystone-vale')!;
+    hub.flow.togglePokemon('bulbasaur-1');
+    hub.flow.chooseInsertion(insertion.id);
+    hub.setView('rim');
+    readyToDeploy(hub);
+    expect((hub as unknown as { rimJobChoices(id: string): readonly string[] }).rimJobChoices(insertion.id)).toEqual(['mission']);
+    deploy(hub, start);
+    const { plan } = (start.mock.calls[0][1] as WorldSceneData).runSession;
+    expect(plan?.contract).toBeUndefined();
+    expect(plan?.guidedMission).toMatchObject({ errandId: 'bolthole-key', itemId: 'bolthole-key', cache: LOST_HAUL_BAG_ID, held: true });
   });
 
   /**

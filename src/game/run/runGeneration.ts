@@ -56,6 +56,7 @@ import {
   type SecretReward,
   type SecretsKnown,
 } from '../world/secrets';
+import { LOST_HAUL_BAG_ID } from './lostHaul';
 import { createSeededRng } from './rng';
 import { authoredTimeIn, clockShortfallMs } from './raidClock';
 
@@ -668,7 +669,11 @@ export interface RunPlan {
   readonly guidedMission?: {
     readonly errandId: string;
     readonly itemId: ItemId;
-    /** The landmark whose search holds it, when it is kept rather than laid (`Errand.keptIn`), by its id. */
+    /**
+     * The landmark whose search holds it, when it is kept rather than laid
+     * (`Errand.keptIn`), by its id - or the lost haul's bag (`LOST_HAUL_BAG_ID`),
+     * when the last raid went down with it.
+     */
     readonly cache?: string;
     /**
      * One of the ladder's first two missions: every ride home waits at anchor
@@ -758,9 +763,11 @@ export interface RunOutfitting {
    * The mission this raid is out for (`base/bankMissions.ts` `missionToFollow`),
    * by the id of its errand: the compass goes to its thing (`RunPlan.guidedMission`).
    * A held one is one of the ladder's first two: its thing is laid a short walk
-   * from the landing, and the ride home waits for it.
+   * from the landing, and the ride home waits for it. A thing `inTheLostHaul`
+   * is not laid at all: it waits in the bag the last raid lost, where the
+   * player fell (`run/lostHaul.ts`), and the mission is out for that bag.
    */
-  readonly guidedMission?: { readonly errandId: string; readonly held: boolean };
+  readonly guidedMission?: { readonly errandId: string; readonly held: boolean; readonly inTheLostHaul?: ItemId };
   /**
    * How many missions the save has brought home (`cloudEarned`), which is how
    * much of the portal's cloud has lifted off Greystone Vale (`world/valeCloud.ts`):
@@ -1073,11 +1080,15 @@ export function generateRunPlan(
     outfitting.guidedMission?.held === true,
   );
   const keptGuided = kept.find((each) => each.errand.id === guidedLoot);
+  // A thing the last raid lost is in its bag where the player fell, searched as a cache is.
+  const waitingGuided = outfitting.guidedMission?.inTheLostHaul;
   const guided = laidGuided
     ? { itemId: laidGuided.itemId }
     : keptGuided
       ? { itemId: keptGuided.errand.itemId, cache: keptGuided.poiId }
-      : undefined;
+      : waitingGuided
+        ? { itemId: waitingGuided, cache: LOST_HAUL_BAG_ID }
+        : undefined;
   const cacheFinds = Object.fromEntries(kept.map((each) => [each.poiId, each.pieces]));
 
   // One raid in three a legend's shadow crosses the sky (`world/omens.ts`):

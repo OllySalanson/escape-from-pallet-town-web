@@ -4,6 +4,7 @@ import { errandLoot, ERRANDS } from '../hub/errands';
 import { stepDistances } from '../world/mapStructure';
 import { playerLinks } from '../world/sailing';
 import { getWorldMap, isTallGrassInMap } from '../worldMap';
+import { LOST_HAUL_BAG_ID } from './lostHaul';
 import { generateRunPlan, GUIDED_SEAT_STEPS } from './runGeneration';
 
 const bag = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
@@ -112,6 +113,22 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
       expect(guided.loot).toEqual(plain.loot);
       expect(guided.trainers).toEqual(plain.trainers);
       expect(guided.hunter).toEqual(plain.hunter);
+    }
+  });
+
+  // The key went down with the pack and waits in the bag where the player
+  // fell: the next raid is still out for it, and the compass goes to that bag
+  // (missions first-hour playtest, 6 Dec 2026: the rim offered THE CASE).
+  it('goes on to the bag the last raid lost when the key went down with it, and lays the key nowhere', () => {
+    for (const seed of [3, 11]) {
+      const plan = generateRunPlan(
+        seed, undefined, 'greystone-vale', undefined, undefined, [],
+        { missionsHome: 1, guidedMission: { errandId: key.id, held: true, inTheLostHaul: key.itemId } },
+        [], [], false, [], [],
+      );
+      expect(plan.guidedMission).toEqual({ errandId: key.id, itemId: key.itemId, cache: LOST_HAUL_BAG_ID, held: true });
+      expect(Object.values(plan.loot).flat().some((piece) => piece.itemId === key.itemId)).toBe(false);
+      expect(Object.values(plan.cacheFinds ?? {}).flat().some((find) => find.itemId === key.itemId)).toBe(false);
     }
   });
 });

@@ -254,7 +254,7 @@ import {
   nextHunterProximity,
 } from '../audio/worldSounds';
 import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, serializePokemon, type RaidProgress, type RestoredGame } from '../save/SaveManager';
-import { LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
+import { haulLandingLine, LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
 import { gymOf, nextGym } from '../world/valeQuarters';
 import { fieldHealHint } from '../world/fieldHealHint';
 import { FIRST_WORDS } from '../hub/firstWords';
@@ -4468,7 +4468,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!session || !haul || haul.mapId !== this.currentMap.id || session.trainerBags?.[LOST_HAUL_BAG_ID] !== undefined) {
       return;
     }
-    (session.trainerBags ??= {})[LOST_HAUL_BAG_ID] = lostHaulBag(haul, this.bagRestingTile(haul.position) ?? haul.position);
+    const mission = session.plan?.guidedMission;
+    const outFor = mission?.cache === LOST_HAUL_BAG_ID ? mission.itemId : undefined;
+    (session.trainerBags ??= {})[LOST_HAUL_BAG_ID] = lostHaulBag(haul, this.bagRestingTile(haul.position) ?? haul.position, outFor);
   }
 
   /**
@@ -10068,8 +10070,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const firstRaid = session?.plan?.stagedChase === true;
     // A guided mission's raid lands on Oak's word about it (`Errand.landing`):
     // mission 2's, that the road into THE CROSSING is open and where the MEOWTH keeps its hoard.
+    // Lost with the last raid, the thing is in the bag where the player fell, and Oak says so.
     const mission = session?.plan?.guidedMission;
-    const landing = firstRaid || !mission ? undefined : ERRANDS.find((errand) => errand.id === mission.errandId)?.landing;
+    const landing =
+      firstRaid || !mission
+        ? undefined
+        : mission.cache === LOST_HAUL_BAG_ID
+          ? [haulLandingLine(missionThingSaid(mission.itemId))]
+          : ERRANDS.find((errand) => errand.id === mission.errandId)?.landing;
     if (!session || (!contract && !firstRaid && !landing) || session.firstDeploymentBriefingShown) {
       return;
     }
@@ -12533,8 +12541,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The thing of the mission this raid is out for, on this map, while it is
    * still to be had: lying on the ground, or still in the search of the
-   * landmark it is kept in (`RunPlan.guidedMission.cache`), at whose tile it is.
-   * A held mission's only while its ride waits: called in at the minute, the
+   * landmark it is kept in (`RunPlan.guidedMission.cache`), or the bag the last
+   * raid lost, at whose tile it is. A held mission's only while its ride waits: called in at the minute, the
    * raid is for getting home.
    */
   private guidedMissionThing(): { readonly itemId: ItemId; readonly position: GridPosition } | undefined {
@@ -12543,7 +12551,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return undefined;
     }
     if (mission.cache !== undefined) {
-      const poi = this.currentMap.pois.find((candidate) => candidate.id === mission.cache);
+      // A landmark, or the bag the last raid lost (`run/lostHaul.ts`), searched as a cache is.
+      const poi = this.poisHere().find((candidate) => candidate.id === mission.cache);
       return poi && !hoardTaken(searchPieces(this.cacheReward(poi)), this.searchStateOf(poi).taken, mission.itemId)
         ? { itemId: mission.itemId, position: poi.position }
         : undefined;
@@ -12560,7 +12569,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return undefined;
     }
     if (mission.cache !== undefined) {
-      return this.currentMap.pois.find((poi) => poi.id === mission.cache)?.position;
+      return this.poisHere().find((poi) => poi.id === mission.cache)?.position;
     }
     return Object.values(plan.loot).flat().find((piece) => piece.id === `errand-${mission.errandId}`)?.position;
   }
