@@ -592,6 +592,13 @@ export class HubScene extends Phaser.Scene {
       fitRoomPictures(this.overlay.root, unit);
       holdRimFoot(this.overlay.root);
       foldRimCard(this.overlay.root);
+      // The one rim card that scrolls: folded down a phone held sideways, the
+      // game's height is all it has, so DETAILS' tiles scroll in the board,
+      // with the MORE strip of any pane. Everywhere else it is one small card
+      // with nothing to scroll, so its markup names no `px-scroll`.
+      this.overlay.root
+        .querySelector('.rim-board')
+        ?.classList.toggle('px-scroll', document.body.classList.contains('touch-play') && this.overlay.root.hasAttribute('data-rim-folded'));
     };
     if (this.goOverIfThereIsNothingToRead()) {
       return;
@@ -2249,7 +2256,7 @@ export class HubScene extends Phaser.Scene {
     const card = pixelWindow(
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
-      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board px-scroll" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
+      `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
       { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}`, tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;
