@@ -8816,11 +8816,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (settled.pidgey) {
       // Hurt from the fight, with a hunter coming: the pack's Potion is said first.
+      // The hunter is said only while the catch is what sends it: met and
+      // beaten before the PIDGEY, nobody is left to come.
       const guided = this.guidedMissionThing();
+      const after = { heal: this.fieldHealLine(), hunterComes: this.runSession?.stagedChaseCome !== true };
       this.interrupt(
         guided
-          ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), this.fieldHealLine())]
-          : [...firstCatchCaughtLines(settled.pidgey.name, this.nearestExitCue()?.label, this.fieldHealLine())],
+          ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), after)]
+          : [...firstCatchCaughtLines(settled.pidgey.name, this.nearestExitCue()?.label, after)],
       );
       return true;
     }

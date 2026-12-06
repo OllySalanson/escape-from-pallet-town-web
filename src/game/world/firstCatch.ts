@@ -104,9 +104,27 @@ export function stagedChaseDue(now: {
  * report of a hunter rather than a word to hurry (the first-missions hunt,
  * 6 Dec 2026).
  */
-export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, heal: string | null = null): readonly string[] {
+export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, after: AfterTheCatch = HUNTER_HEARD): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  return [`OAK: Caught it! Get ${name.toUpperCase()} out by ${exit}. Quick, a hunter heard that!`, ...(heal ? [heal] : [])];
+  return [`OAK: Caught it! Get ${name.toUpperCase()} out by ${exit}.${hunterWords(after)}`, ...(after.heal ? [after.heal] : [])];
+}
+
+/**
+ * What Oak's word after the catch hangs on: the Potion line when somebody is
+ * hurt, and whether the catch is what sends the raid's one staged hunter. A
+ * player who looked round the square for forty seconds met BLUE before the
+ * PIDGEY, beat him, and was then told "Quick, a hunter heard that!" with
+ * nobody left to come (missions first-hour playtest, 6 Dec 2026).
+ */
+export interface AfterTheCatch {
+  readonly heal?: string | null;
+  readonly hunterComes: boolean;
+}
+
+const HUNTER_HEARD: AfterTheCatch = { hunterComes: true };
+
+function hunterWords(after: AfterTheCatch): string {
+  return after.hunterComes ? ' Quick, a hunter heard that!' : '';
 }
 
 /**
@@ -116,8 +134,8 @@ export function firstCatchCaughtLines(name: string, exitLabel: string | undefine
  * points to it" told the player what the compass was doing rather than to
  * follow it (the first-missions hunt, 6 Dec 2026).
  */
-export function firstCatchCaughtForMissionLines(thing: string, heal: string | null = null): readonly string[] {
-  return [`OAK: Caught it! Now find ${thing} - follow the compass. Quick, a hunter heard that!`, ...(heal ? [heal] : [])];
+export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCatch = HUNTER_HEARD): readonly string[] {
+  return [`OAK: Caught it! Now find ${thing} - follow the compass.${hunterWords(after)}`, ...(after.heal ? [after.heal] : [])];
 }
 
 /** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
