@@ -48,6 +48,8 @@ function inARaid(guided: boolean | 'followed' = true) {
     runSession,
     activatedPoiIds: new Set<string>(),
     currentMap: getWorldMap('greystone-vale'),
+    // Off the way out, unless a test stands the player on it.
+    currentTile: { x: 0, y: 0 },
     refreshExtractionMarkers: vi.fn(),
     nearestExitCue: (): { label: string; heading: string; position: GridPosition } => ({ label: 'Westward Road', heading: 'WEST', position: WESTWARD.position }),
     interrupt: (lines: readonly string[]) => said.push([...lines]),
@@ -86,6 +88,16 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.runSession.enrageWarned).toBe(true);
     raid.scene.callTheMissionRideAtTheMinute(50_000);
     expect(raid.said).toHaveLength(1);
+  });
+
+  // The missions first-hour playtest, 6 Dec 2026: waiting on WESTWARD ROAD
+  // for the minute, a newcomer was told "Head for an exit!" from on the bike.
+  it('keeps the rule of 0:00 for another raid when the ride is called in under the player', () => {
+    const raid = inARaid();
+    Object.assign(raid.scene as object, { currentTile: { ...WESTWARD.position }, extractionPointsForCurrentMap: () => [WESTWARD] });
+    raid.scene.callTheMissionRideAtTheMinute(60_000);
+    expect(raid.said).toEqual([["OAK: Leave it - get home safe! The bike's here at WESTWARD ROAD!"]]);
+    expect(raid.runSession.enrageWarned).toBe(true);
   });
 
   it('holds nothing on a raid out for a mission in free play: the compass follows it and the way home is open', () => {

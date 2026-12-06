@@ -17,13 +17,17 @@ interface Warned {
   putAwayTheMinuteWarning(remainingMs: number | undefined): void;
 }
 
-/** A raid's world, as far as Oak's minute-left word reads it. */
-function aRaid(): { scene: Warned; said: string[] } {
+/** A raid's world, as far as Oak's minute-left word reads it: standing on a ride, open or not, or off one. */
+function aRaid(ride?: { open: boolean; declined?: boolean }): { scene: Warned; said: string[] } {
   const said: string[] = [];
   const scene = Object.create(WorldScene.prototype) as WorldScene;
+  const point = { label: 'WESTWARD ROAD' };
   Object.assign(scene as object, {
     runSession: {},
     interrupt: (lines: readonly string[]) => said.push(...lines),
+    exitUnderPlayer: () => (ride ? point : undefined),
+    isExtractionOpen: () => ride?.open === true,
+    declinedRide: ride?.declined ? point.label : undefined,
   });
   return { scene: scene as unknown as Warned, said };
 }
@@ -42,6 +46,21 @@ describe("Oak's minute-left word about the enrage", () => {
     scene.warnOfEnrage(30_000);
     expect(said).toEqual([...FIRST_WORDS.enraged.lines]);
     expect(scene.runSession.enrageWarned).toBe(true);
+  });
+
+  // The missions first-hour playtest, 6 Dec 2026: on the bike the minute had
+  // just called, a newcomer read "Head for an exit!" from on top of one.
+  it('keeps the rule for another raid while the player stands on a ride that will take them', () => {
+    const onTheBike = aRaid({ open: true });
+    onTheBike.scene.warnOfEnrage(60_000);
+    expect(onTheBike.said).toEqual([]);
+    expect(onTheBike.scene.runSession.enrageWarned).toBe(true);
+    // A ride still shut, or one the player said NO to, takes nobody: the rule is said.
+    for (const ride of [{ open: false }, { open: true, declined: true }]) {
+      const { scene, said } = aRaid(ride);
+      scene.warnOfEnrage(60_000);
+      expect(said).toEqual([...FIRST_WORDS.enraged.lines]);
+    }
   });
 
   it('says nothing once the clock has run out, nor on a clock that does not say what is left', () => {

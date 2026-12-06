@@ -8720,9 +8720,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     session.enrageWarned = true;
-    if (new SaveManager().hearFirstWords('enraged')) {
+    if (!this.onARideThatTakesThem() && new SaveManager().hearFirstWords('enraged')) {
       this.interrupt([...FIRST_WORDS.enraged.lines]);
     }
+  }
+
+  /**
+   * Whether the player stands on a way out that will take them as soon as
+   * nothing is on screen to read. What 0:00 does is a rule said once a save
+   * (`FIRST_WORDS.enraged`), and there the raid ends the moment it is read, so
+   * it is kept for a raid where it is still news: a newcomer on the bike a
+   * mission's minute had just called read "Head for an exit!" from on top of
+   * one, and was never told it again (missions first-hour playtest, 6 Dec 2026).
+   * A ride said NO to takes nobody.
+   */
+  private onARideThatTakesThem(): boolean {
+    const ride = this.exitUnderPlayer();
+    return ride !== undefined && this.isExtractionOpen(ride) && this.declinedRide !== ride.label;
   }
 
   /**
@@ -12973,7 +12987,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Oak's minute warning is said with it, in one go, rather than over it.
     const minute = !session.enrageWarned && remainingMs > 0 && remainingMs <= ENRAGE_WARNING_MS;
     session.enrageWarned = session.enrageWarned || minute;
-    this.interrupt([line, ...(minute && new SaveManager().hearFirstWords('enraged') ? FIRST_WORDS.enraged.lines : [])]);
+    // Called in under the player's feet, the ride is open now (`missionRideCalled`).
+    const rule = minute && !this.onARideThatTakesThem() && new SaveManager().hearFirstWords('enraged');
+    this.interrupt([line, ...(rule ? FIRST_WORDS.enraged.lines : [])]);
   }
 
   private isExtractionOpen(point: ExtractionPoint): boolean {
