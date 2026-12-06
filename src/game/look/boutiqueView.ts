@@ -11,6 +11,7 @@
  * screen. Pure markup, so every word is tested without a browser;
  * `scenes/BoutiqueScene.ts` draws it and wires the keys.
  */
+import { spendingPlace } from '../dev/playtestMode';
 import { formatMoney } from '../items/items';
 import { itemIcon } from '../ui/icons';
 import { COLUMN_MEASURES, escapeAttribute, pixelColumns, pixelScreen, pixelWindow } from '../ui/pixelUi';
@@ -95,7 +96,7 @@ export function boutiqueMarkup(state: BoutiqueState): string {
   )}</div>${commitBar(state)}</main>`;
   return pixelScreen({
     title: shop ? BOUTIQUE_NAME : 'Your wardrobe',
-    place: shop ? 'The Docks' : 'The Bolthole',
+    place: shop ? spendingPlace('The Docks') : 'The Bolthole',
     close: { attribute: 'data-close' },
     // Money only where something is sold: the wardrobe sells nothing (the harbour re-critic).
     // FireRed's MONEY box, as Bill's counter has it (`moneyBox`).

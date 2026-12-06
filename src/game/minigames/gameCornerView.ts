@@ -12,6 +12,7 @@ import {
   pixelTag,
   pixelWindow,
 } from '../ui/pixelUi';
+import { spendingPlace } from '../dev/playtestMode';
 import { getItemById } from '../items/items';
 import { Pokemon } from '../pokemon/Pokemon';
 import { EVOLUTIONS } from '../pokemon/evolution';
@@ -389,7 +390,7 @@ export function prizeWindowMarkup(state: PrizeWindowState): string {
   const body = `<main class="px-body prize-room"><section class="px-window prize-room-window"><div class="prize-wall px-scroll"><div class="prize-shelves">${wall}</div></div><div class="prize-counter">${clerk}<div class="prize-counter-top">${cards}${rumour}</div>${meter}</div></section></main>`;
   return pixelScreen({
     title: 'PRIZE WINDOW',
-    place: 'Game Corner',
+    place: spendingPlace('Game Corner'),
     close: { attribute: 'data-close' },
     aside: pixelTag(`${number(state.record.tickets)} tickets`, 'secure'),
     body,
