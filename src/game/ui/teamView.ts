@@ -200,6 +200,17 @@ export function partnerRosette(): string {
  * how far to its next level as bars, and its moves as type chips. YOUR TEAM's
  * card and THE CHEST's both stand on it, so the two never drift.
  */
+/**
+ * Whether any of a card's five battle figures runs to three digits. Two of
+ * them a row fit a narrow card only while every number is two digits: at
+ * 375x667 a level-100 MEWTWO's ATTACK ran into its 225 (the phone hunt, 6 Dec
+ * 2026), so a card that narrow gives such a Pokémon a row a figure.
+ */
+export function pokemonFiguresRunLong(pokemon: PickerEntry['pokemon']): boolean {
+  const { stats } = pokemon;
+  return Math.max(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed) >= 100;
+}
+
 export function pokemonCardFigures(pokemon: PickerEntry['pokemon']): string {
   const { stats } = pokemon;
   const top = Math.max(STAT_BAR_TOP, stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);

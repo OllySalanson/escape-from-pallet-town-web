@@ -13032,6 +13032,17 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Two figures a row hold two digits each and no more: at 375x667 a level-100
+   MEWTWO's ATTACK ran into its 225 and SP. ATK broke over two lines (the
+   phone hunt, 6 Dec 2026). A Pokémon with a three-digit figure gets a row a
+   figure in any card too narrow for "DEFENSE 185" twice, and if that leaves
+   no room for its buttons they go (`fitChestCard`): its numbers are what the
+   card is for, and every button is a key on the keys line and the pad. */
+@container chest-card (width < 11em) {
+  .pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-body.has-long-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .pixel-ui:is([data-room='tight'], [data-short], [data-shallow]) .chest-card-side {
   order: 2;
   justify-items: start;

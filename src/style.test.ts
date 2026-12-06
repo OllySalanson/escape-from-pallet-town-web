@@ -121,6 +121,10 @@ describe('the pixel-ui stylesheet', () => {
     expect(narrow?.[2]).toMatch(/\.chest-card-body\s*\{\s*grid-template-columns: minmax\(0, 1fr\);/);
     // 375x667's card is 8em wide, where two a row fit and a row each would push its buttons off a screen that short.
     expect(Number(narrow?.[1])).toBe(8);
+    // Three digits do not fit two a row in a card that narrow: a figure a row
+    // for a Pokémon with one, below 11em (375x667's MEWTWO, the phone hunt).
+    const long = /@container chest-card \(width < (\d+)em\)\s*\{\s*[^{]*\.chest-card-body\.has-long-figures\s*\{\s*grid-template-columns: minmax\(0, 1fr\);/.exec(pixelUiRules);
+    expect(Number(long?.[1])).toBe(11);
   });
 
   it('only ever multiplies the game pixel by a whole number, except for the one type size', () => {
