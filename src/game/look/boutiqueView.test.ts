@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boutiqueMarkup, commitBar, honoursIfChosen, shelfStep, type BoutiqueState } from './boutiqueView';
 import { GYM_HONOURS } from './gymHonours';
+import { KEYCAPS } from '../ui/menuWords';
 import { STARTER_LOOK, wearing } from './look';
 import { ownedWearables } from './wardrobe';
 import { BOUTIQUE_NAME, WEARABLES } from './wearables';
@@ -118,6 +119,16 @@ describe("the shelves' pager", () => {
     expect(shelfStep(2, false, 7, -1)).toBe(2);
     expect(shelfStep(2, true, 7, -1)).toBe(1);
     expect(shelfStep(0, true, 7, -1)).toBe(0);
+  });
+
+  it("draws the pager's buttons as Q and E for a keyboard and as arrows for a thumb, which has no Q or E (the phone hunt, 6 Dec 2026)", () => {
+    const steps = [...boutiqueMarkup(state()).matchAll(/<button[^>]*data-shelf-step="(-?1)"[^>]*>(.*?)<\/button>/g)].map(([, step, inner]) => [step, inner]);
+    expect(steps).toEqual([
+      ['-1', '<span class="bq-step-key">Q</span><span class="bq-step-arrow" aria-hidden="true">&lt;</span>'],
+      ['1', '<span class="bq-step-key">E</span><span class="bq-step-arrow" aria-hidden="true">&gt;</span>'],
+    ]);
+    // The letter is a key the touch pad words away, as every keycap is, so the arrow stands in its place.
+    expect(KEYCAPS.split(',').map((each) => each.trim())).toContain('.bq-step-key');
   });
 
   it('shows every gym honour in the shop, never for sale, with whom it is won from', () => {

@@ -51,6 +51,13 @@ const LINES: Readonly<Record<string, string>> = {
  */
 const KEYBOARD_ONLY_SENTENCES: readonly RegExp[] = [/ (?:Key: [A-Za-z]+|Ctrl\+[A-Z])\.(?= |$)/g, / Ctrl and the (?:mouse )?wheel zoom(?: about the pointer)?\.(?= |$)/g];
 
+/**
+ * A key a keyboard has besides the one a sentence names, which a phone has no
+ * key for: THE HARBOUR BOUTIQUE's "Q or Page Up does the same." is, to a
+ * thumb, "[< SHELF] does the same." (the phone hunt, 6 Dec 2026).
+ */
+const KEYBOARD_ONLY_ALTERNATIVES: readonly RegExp[] = [/ or Page (?:Up|Down)\b/g];
+
 /** A help line's key chord, "CTRL+Z undo": a phone has no CTRL, and the screen's own button does it. */
 const KEY_CHORD = /^CTRL\+/i;
 
@@ -155,6 +162,9 @@ export function touchWording(text: string): string {
   }
   for (const sentence of KEYBOARD_ONLY_SENTENCES) {
     said = said.replace(sentence, '');
+  }
+  for (const alternative of KEYBOARD_ONLY_ALTERNATIVES) {
+    said = said.replace(alternative, '');
   }
   // A finger taps: "[D-PAD] or click a page to turn" in THE GREAT LIBRARY's
   // book, and the landing card's "or click one", asked a phone for a mouse

@@ -12,6 +12,7 @@ import { EMPTY_CHEST } from '../ui/teamView';
 import { MOUSE_NOTE } from '../maker/makerView';
 import { CONSOLE_GAMES } from '../console/consoleGames';
 import { nameScreenHints } from '../names/nameScreen';
+import { namingTrayKeys } from '../ui/menuWords';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
@@ -251,5 +252,13 @@ describe('a menu\'s keycaps, on the touch pad', () => {
     for (const key of ['X', 'Z', 'L', 'R', 'U', 'BKSP', 'N', 'F', 'ALT', 'TAB', 'Q']) {
       expect(touchKeycap(key)).toBeUndefined();
     }
+  });
+});
+
+describe("THE HARBOUR BOUTIQUE's pager help, on the touch pad (the phone hunt, 6 Dec 2026)", () => {
+  it('names the tray key that does the same, and no Page Up or Page Down, which a phone has none of', () => {
+    const keys = helpLineKeys('Q E shelf');
+    expect(touchWording(namingTrayKeys('The shelf before. Q or Page Up does the same.', keys))).toBe('The shelf before. [< SHELF] does the same.');
+    expect(touchWording(namingTrayKeys('The next shelf. E or Page Down does the same.', keys))).toBe('The next shelf. [SHELF >] does the same.');
   });
 });
