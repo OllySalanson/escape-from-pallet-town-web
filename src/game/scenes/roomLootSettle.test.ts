@@ -52,7 +52,7 @@ function worldWith(piece: WorldLoot) {
         return null;
       }
       collected.push(loot.id);
-      return 'You found a POTION!';
+      return ['You found a POTION!'];
     },
   });
   const settle = () => (scene as unknown as { settleRoomLoot(): void }).settleRoomLoot();
@@ -186,7 +186,7 @@ describe('a shared piece this player won while a line was up', () => {
       lootForCurrentMap: () => [PIECE],
       collectLootHere: (loot: WorldLoot) => {
         collected.push(loot.id);
-        return 'You found a POTION!';
+        return ['You found a POTION!'];
       },
     });
     const settle = () => (scene as unknown as { settleRoomLoot(): void }).settleRoomLoot();
