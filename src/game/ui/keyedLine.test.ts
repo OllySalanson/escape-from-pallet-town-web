@@ -27,9 +27,23 @@ function measuringScene(): Phaser.Scene {
       width: 0,
       height: 0,
       list: [] as unknown[],
+      gone: [] as (() => void)[],
       add(child: unknown) {
         object.list.push(child);
         return object;
+      },
+      removeAll() {
+        object.list = [];
+        return object;
+      },
+      once(event: string, run: () => void) {
+        if (event === 'destroy') {
+          object.gone.push(run);
+        }
+        return object;
+      },
+      destroy() {
+        for (const run of object.gone) run();
       },
       setSize(width: number, height: number) {
         object.width = width;
@@ -68,6 +82,31 @@ describe('a line naming its keys', () => {
     const keys = addKeyedLine(measuringScene(), 0, 0, '[SPACE] jump', STYLE, [0.5, 0]);
     expect(keys.container.width).toBe(keys.width);
     expect(keys.container.height).toBe(keys.height);
+  });
+
+  // The phone hunt, 6 Dec 2026: POKéMON JUMP was up when a touch started touch
+  // play, the pad's words were written into caps sized for the keys' words,
+  // and "BACK" ran out of a cap sized for "ESC" into "stop".
+  it('is drawn again the other way when touch play starts or stops under it', () => {
+    setTouchPlay(false);
+    const line = addKeyedLine(measuringScene(), 0, 0, '[SPACE] jump · [ESC] stop', STYLE, [0.5, 0]);
+    const parts = () => (line.container as unknown as { list: { text?: string }[] }).list.filter((part) => part.text !== undefined).map((part) => part.text);
+    expect(parts()).toEqual(['SPACE', ' jump · ', 'ESC', ' stop']);
+    const capped = line.width;
+
+    setTouchPlay(true);
+    expect(parts()).toEqual(['[SPACE] jump · [ESC] stop']);
+    expect(line.width).toBe('[SPACE] jump · [ESC] stop'.length);
+    expect(line.container.width).toBe(line.width);
+
+    setTouchPlay(false);
+    expect(parts()).toEqual(['SPACE', ' jump · ', 'ESC', ' stop']);
+    expect(line.width).toBe(capped);
+
+    // Gone from the scene, it is never drawn again.
+    (line.container as unknown as { destroy(): void }).destroy();
+    setTouchPlay(true);
+    expect(parts()).toEqual(['SPACE', ' jump · ', 'ESC', ' stop']);
   });
 
   // THE COIN TELESCOPE's bar, 5 Dec 2026: words with no outline are no taller

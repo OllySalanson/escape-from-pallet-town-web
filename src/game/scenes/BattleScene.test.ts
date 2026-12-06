@@ -309,8 +309,11 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
           // A name plate is a container that is depth-sorted against the
           // combatant sprites, so the stub has to answer `setDepth` too.
           setDepth: vi.fn(() => stub),
-          // A line of keys (`ui/keyedLine.ts`) is a container its size.
+          // A line of keys (`ui/keyedLine.ts`) is a container its size, drawn
+          // again when touch play starts or stops, until it is destroyed.
           setSize: vi.fn(() => stub),
+          removeAll: vi.fn(() => stub),
+          once: vi.fn(() => stub),
           // A plate leaves the field with the Pokemon called back, and bobs
           // with the one being asked.
           setVisible: vi.fn(() => stub),

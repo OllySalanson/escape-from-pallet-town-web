@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { touchPlay } from '../input/touchPlay';
+import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
 import { keyedPieces } from './keycaps';
 
 /**
@@ -11,6 +11,11 @@ import { keyedPieces } from './keycaps';
  * On the touch pad the line is one text, as it always was, so the pad's own
  * words for its keys (`input/touchWords.ts`, "[B] PACK" is "[PACK]") still
  * reach it: a cap there would name a key the pad has no button for.
+ *
+ * A line drawn before touch play starts, or stops, is drawn again the other
+ * way: its caps were sized for the keys' words, the pad's words were written
+ * into them, and over POKéMON JUMP "BACK" ran out of a cap sized for "ESC"
+ * and into "stop" (the phone hunt, 6 Dec 2026).
  */
 export interface KeyedLineStyle {
   readonly fontFamily: string;
@@ -53,6 +58,31 @@ export function addKeyedLine(
   origin: readonly [number, number] = [0, 0],
 ): KeyedLine {
   const container = scene.add.container(x, y);
+  let size = drawKeyedLine(scene, container, line, style, origin);
+  const stop = onTouchPlayChange(() => {
+    container.removeAll(true);
+    size = drawKeyedLine(scene, container, line, style, origin);
+  });
+  container.once('destroy', stop);
+  return {
+    container,
+    get width() {
+      return size.width;
+    },
+    get height() {
+      return size.height;
+    },
+  };
+}
+
+/** Draws the line into `container`, as touch play stands now, and sizes the container to it. */
+function drawKeyedLine(
+  scene: Phaser.Scene,
+  container: Phaser.GameObjects.Container,
+  line: string,
+  style: KeyedLineStyle,
+  origin: readonly [number, number],
+): { readonly width: number; readonly height: number } {
   const textStyle = {
     fontFamily: style.fontFamily,
     fontSize: style.fontSize,
@@ -70,7 +100,7 @@ export function addKeyedLine(
     const width = Math.ceil(text.width);
     const height = Math.ceil(text.height);
     container.setSize(width, height);
-    return { container, width, height };
+    return { width, height };
   }
   const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly at: number }[] = [];
   let across = 0;
@@ -114,5 +144,5 @@ export function addKeyedLine(
     container.add(part.object);
   }
   container.setSize(across, height);
-  return { container, width: across, height };
+  return { width: across, height };
 }
