@@ -461,8 +461,8 @@ export const ERRANDS: readonly Errand[] = [
     lost: ["The book never came home? We'll manage.", "It'll still be at THE LAST HOUSE."],
     reward: {
       items: [{ itemId: 'money', quantity: 1000 }],
-      received: 'You received 1000 Pokédollars.',
-      summary: '1000 Pokédollars',
+      received: 'You received ₽1000.',
+      summary: '₽1000',
     },
   },
   {
@@ -595,8 +595,8 @@ export const ERRANDS: readonly Errand[] = [
     lost: ['The case went missing again? Coins do roll away.', 'Try THE HONESTY BOX. It always ends up there.'],
     reward: {
       items: [{ itemId: 'money', quantity: 1500 }],
-      received: 'You received 1500 Pokédollars.',
-      summary: '1500 Pokédollars',
+      received: 'You received ₽1500.',
+      summary: '₽1500',
     },
   },
   {
