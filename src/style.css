@@ -2158,6 +2158,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-shell > :is(.maker-tools, .m
 body.touch-play .pixel-ui[data-room='tight'] .maker-shell > .confirm-bar {
   max-height: 100%;
 }
+/* On its side a phone's map is too short for a column over its foot: the
+   part left showing was the zoom steps alone, and PAINT had room for one
+   ground. There the open tab covers the map whole, as YOUR MAP does. */
+@media (orientation: landscape) {
+  body.touch-play .pixel-ui[data-room='tight'] .maker-shell > :is(.maker-tools, .maker-side) {
+    max-height: 100%;
+  }
+}
 body.touch-play .pixel-ui[data-room='tight'] .maker-shell:not([data-phone-tab='paint']) > .maker-tools,
 body.touch-play .pixel-ui[data-room='tight'] .maker-shell:not([data-phone-tab='checks']) > .maker-side,
 body.touch-play .pixel-ui[data-room='tight'] .maker-shell:not([data-phone-tab='yours']) > .confirm-bar {
