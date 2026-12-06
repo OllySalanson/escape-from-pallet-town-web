@@ -10573,7 +10573,7 @@
    "facing": "left",
    "lines": [
     "Apples in the store, hay in the barn, and Himself in a mood.",
-    "That medicine bag on the shelf belongs to some nurse down the harbour. It came up with the vet."
+    "A nurse from the harbour lost her medicine bag down in Millbrook. Lying out in the village, they say."
    ],
    "beat": {
     "everyMs": 2800,
@@ -10903,7 +10903,7 @@
    "facing": "down",
    "lines": [
     "Sit down. You look thin. Everybody who comes through here looks thin, and I blame the raids.",
-    "The Pokémon Center sent a girl for that medicine bag. We fed her. She went home in the end."
+    "The Pokémon Center sent a girl down to Millbrook for that medicine bag. We fed her. She never found it."
    ],
    "area": "orchard-the-farmhouse"
   },

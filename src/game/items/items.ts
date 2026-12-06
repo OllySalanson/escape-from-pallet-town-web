@@ -768,7 +768,7 @@ export const ITEMS = {
     displayName: 'Medicine bag',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
-    description: "The Pokémon Center's spare medicine bag, lent to the Mart in Millbrook. Nurse Joy wants it back.",
+    description: "The Pokémon Center's spare medicine bag. It went out to Millbrook and never came home. Nurse Joy wants it back.",
     effect: { type: 'errand' },
   },
   // The harbour's missions (`base/bankMissions.ts`): what the people of each
