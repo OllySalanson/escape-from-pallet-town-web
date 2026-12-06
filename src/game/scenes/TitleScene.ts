@@ -32,7 +32,6 @@ import {
   shineStrength,
   sparkleAt,
   sparklePixels,
-  TITLE_TOWN,
   townDrift,
   vignetteBands,
 } from '../ui/titleScenery';
@@ -46,7 +45,8 @@ import { createPlaytestGame, withPlaytestCurrent } from '../dev/playtestSave';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { letterGap } from '../ui/pixelText';
 import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
-import { TILE_SIZE, WORLD_MAPS, type WorldMapDefinition } from '../worldMap';
+import { TILE_SIZE } from '../worldMap';
+import { TITLE_TOWN_BAND } from '../ui/titleTown';
 import { characterDesignTextureKey, getCharacterDesign } from '../world/characterDesigns';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT } from '../playerFrames';
 import { lookTexture, lookWalkKey } from '../look/lookTexture';
@@ -426,11 +426,12 @@ export class TitleScene extends Phaser.Scene {
    * stay whole on any stage.
    */
   private drawTown(width: number, height: number): void {
-    const map: WorldMapDefinition = WORLD_MAPS[TITLE_TOWN.map];
-    const columns = map.width;
-    const rows = TITLE_TOWN.rows;
+    // Cut from the map ahead of time (`ui/titleTown.ts`): building Viridian City here was half a second of the boot.
+    const band = TITLE_TOWN_BAND;
+    const columns = band.width;
+    const rows = band.rows;
     const tilemap = this.make.tilemap({ width: columns, height: rows, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE });
-    const sheets = map.tileset.sources.map((source) => {
+    const sheets = band.sources.map((source) => {
       const sheet = tilemap.addTilesetImage(source.textureKey, source.textureKey, TILE_SIZE, TILE_SIZE, 0, 0, source.firstIndex);
       if (!sheet) {
         throw new Error(`Tileset '${source.textureKey}' failed to load.`);
@@ -444,18 +445,16 @@ export class TitleScene extends Phaser.Scene {
     this.track(backing);
 
     const originY = Math.floor((height - rows * TILE_SIZE) / 2);
-    const { ground, overlay, detail, canopy, brim } = map.layers;
-    const layers = { ground, overlay, detail, canopy, brim };
     this.townLayers = [];
     let depth = 0;
-    for (const [name, layer] of Object.entries(layers)) {
-      const created = tilemap.createBlankLayer(name, sheets, 0, originY);
+    for (const layer of band.layers) {
+      const created = tilemap.createBlankLayer(layer.name, sheets, 0, originY);
       if (!created) {
-        throw new Error(`Tilemap layer '${name}' failed to initialize.`);
+        throw new Error(`Tilemap layer '${layer.name}' failed to initialize.`);
       }
-      created.putTilesAt(layer.tiles.slice(TITLE_TOWN.top, TITLE_TOWN.top + rows), 0, 0);
+      created.putTilesAt(layer.tiles, 0, 0);
       created.forEachTile((tile) => {
-        const tint = layer.tints[TITLE_TOWN.top + tile.y]?.[tile.x] ?? -1;
+        const tint = layer.tints[tile.y]?.[tile.x] ?? -1;
         if (tint >= 0) {
           tile.tint = tint;
         }
