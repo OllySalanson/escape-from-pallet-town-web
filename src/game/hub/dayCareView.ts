@@ -50,7 +50,7 @@ export interface DayCareRow {
 
 /** The words the help bar says of a row he would take. */
 export function leaveHelp(name: string): string {
-  return `Leave ${name} with him. Two raids, and it is a level up.`;
+  return `Leave ${name} with him. It goes up a level every two raids.`;
 }
 
 /** The green rosette, as YOUR TEAM draws it. */
