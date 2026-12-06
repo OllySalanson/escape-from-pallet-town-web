@@ -504,7 +504,7 @@ export class BagScene extends Phaser.Scene {
             }),
             hints:
               this.pupilIndex === undefined
-                ? 'ARROWS move · ENTER choose who learns it · ESC back to the pack'
+                ? 'ARROWS move · ENTER choose · ESC back'
                 : 'ENTER teach · ESC choose someone else',
             status,
           }

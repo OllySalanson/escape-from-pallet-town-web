@@ -30,7 +30,7 @@ export const GAMES_MENU_HINTS = 'ARROWS move · ENTER play · N your name · ESC
  * The keys while the name box is open, where N is a letter and Escape puts the
  * box down rather than leaving for the house (`ConsoleScene.onKey`).
  */
-export const NAMING_HINTS = 'ENTER keep this name · ESC back to the games';
+export const NAMING_HINTS = 'ENTER keep this name · ESC back';
 
 export function gamesMenuMarkup(state: GamesMenuState): string {
   const rows = state.games
