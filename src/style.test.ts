@@ -1097,3 +1097,20 @@ describe("a Pokémon card's name strip", () => {
     expect(halves).toMatch(/height: calc\(var\(--u\) \* 14\);/);
   });
 });
+
+describe('the move chooser', () => {
+  it('over a fight gives the moves it knows the room, so its bar stands at the foot of a tall phone', () => {
+    // Sized to the four, the bar stood halfway down a 360x740 phone over a band
+    // of the battle (the phone hunt, 6 Dec 2026).
+    const rule = /^:where\(\.pixel-ui\) \.move-chooser \{([^}]*)\}/m.exec(stylesheet)?.[1] ?? '';
+    expect(rule).toMatch(/height: 100%;/);
+    const overAFight = /^\.pixel-ui\.move-chooser-menu:not\(\.side-panel\) \.move-chooser \{([^}]*)\}/m.exec(stylesheet)?.[1] ?? '';
+    expect(overAFight).toMatch(/grid-template-rows: auto minmax\(0, 1fr\) auto;/);
+  });
+
+  it('stays sized to the moves beside the map, so a raid still shows it below on a phone', () => {
+    // As the teaching screen does: a screen the raid opens stands at the side, with the map still there.
+    const rule = /^:where\(\.pixel-ui\) \.move-chooser \{([^}]*)\}/m.exec(stylesheet)?.[1] ?? '';
+    expect(rule).toMatch(/grid-template-rows: auto minmax\(0, auto\) auto;/);
+  });
+});
