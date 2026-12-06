@@ -105,8 +105,22 @@ describe('the pixel-ui stylesheet', () => {
     const lengths = pixelUiRules
       // ...on a screen's root and on the controls bar's, which has a pixel of its own.
       .replaceAll('--u: var(--px, 2px);', '')
+      // A container query's condition sizes nothing: it asks how wide a box
+      // is, in its own text (THE CHEST's card, 6 Dec 2026), and `var()` cannot be asked there.
+      .replace(/@container[^{]*\{/g, '')
       .match(/\b\d*\.?\d+(?:px|vw|vh|cqw|cqh|em|rem|ch)\b/g);
     expect(lengths ?? []).toEqual([]);
+  });
+
+  // The phone hunt, 6 Dec 2026: at 360x740 and 412x915 THE CHEST's card is a
+  // column under eight of its own letters wide, and two figures a row ran
+  // ATTACK into its 12 and DEFENSE into its 15. There each figure has a row.
+  it('gives THE CHEST\'s figures a row each where the card is too narrow for two', () => {
+    expect(pixelUiRules).toMatch(/\.chest-card\s*\{\s*container: chest-card \/ inline-size;/);
+    const narrow = /@container chest-card \(width < (\d+)em\)\s*\{([\s\S]*?)\}\s*\}/.exec(pixelUiRules);
+    expect(narrow?.[2]).toMatch(/\.chest-card-body\s*\{\s*grid-template-columns: minmax\(0, 1fr\);/);
+    // 375x667's card is 8em wide, where two a row fit and a row each would push its buttons off a screen that short.
+    expect(Number(narrow?.[1])).toBe(8);
   });
 
   it('only ever multiplies the game pixel by a whole number, except for the one type size', () => {
