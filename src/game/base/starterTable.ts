@@ -129,7 +129,7 @@ export function ballPreviewLines(species: PokemonBase): readonly string[] {
  * so a newcomer on a phone could not tell whose an unnamed line was (the
  * fresh-phone hunt, 2 Dec 2026, finding 20).
  */
-const oakSays = (line: string): string => `OAK: "${line}"`;
+export const oakSays = (line: string): string => `OAK: "${line}"`;
 
 /** Oak, as the player comes in. FireRed's own speech, cut to the two boxes a raid game has time for. */
 export function oakOpeningLines(playerName: string | null): readonly string[] {
@@ -150,11 +150,13 @@ export const OAK_OVER_YOU_GO = oakSays('Go on, over the rail! The vale won’t w
  */
 export const OAK_SEE_JOY = oakSays('They’re all fainted! NURSE JOY will fix them - out the door, across the yard.');
 /** Oak at the rail, bringing round a team that came home with nobody standing while Joy's is under the cloud (`SaveManager.reviveWhileTheCenterIsShut`). */
-export const OAK_BROUGHT_THEM_ROUND = 'They gave it everything! Here, let me see to them... There - right as rain.';
+// Named, as the rest of what he says at the rail is: said bare after a loss,
+// it read as nobody's (the first-missions hunt, 6 Dec 2026).
+export const OAK_BROUGHT_THEM_ROUND = oakSays('They gave it everything! Here, let me see to them... There - right as rain.');
 /** Oak at the rail once a raid has gone down, while his lab is still under the harbour's cloud (`harbourCloud.ts`). */
-export const OAK_WAITS_FOR_HIS_LAB = 'My lab’s still under the cloud! I’ll wait here till it turns up. Here’s my board:';
+export const OAK_WAITS_FOR_HIS_LAB = oakSays('My lab’s still under the cloud! I’ll wait here till it turns up. Here’s my board:');
 /** Anything else in the hall, before the one thing that matters. */
-export const OAK_THAT_CAN_WAIT = 'That can wait. Choose your partner first!';
+export const OAK_THAT_CAN_WAIT = oakSays('That can wait. Choose your partner first!');
 
 /**
  * The question, after FireRed's "BULBASAUR is your choice": it has to fit the

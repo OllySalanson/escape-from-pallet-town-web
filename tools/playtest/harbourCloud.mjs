@@ -216,7 +216,7 @@ try {
   await step(page, 40);
   at = await where(page);
   expectThat(
-    at.reading && /^JOY's MEDICINE BAG - last seen in MILLBROOK\./.test(at.line),
+    at.reading && /^OAK: "JOY's MEDICINE BAG - last seen in MILLBROOK\./.test(at.line),
     `Oak waits at the rail while his lab is under the cloud, and reminds the player of the mission in hand (${JSON.stringify(at)})`,
   );
   await page.screenshot(join(out, '13-oak-at-the-rail.png'));
