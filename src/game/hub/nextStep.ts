@@ -215,6 +215,12 @@ export function anotherOf(name: string): string {
   return /^(BEHIND|PAST|UNDER|OVER) /.test(name) ? `${name}, AGAIN` : `ANOTHER ${name}`;
 }
 
+/** A giver as a line names them: the POLICEMAN, NURSE JOY, the DAY-CARE MAN. */
+export function giverInCapitals(name: string): string {
+  const [, the = '', who] = /^(the )?(.*)$/i.exec(name) ?? [];
+  return `${the.toLowerCase()}${who.toUpperCase()}`;
+}
+
 /** The one next thing as a card, or undefined when there is nothing next to name. */
 export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = {}): NextStepCard | undefined {
   if (isFirstRaid(progress)) {
@@ -223,10 +229,14 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   // While the ladder runs the rail offers its next mission before any job
   // (`hub/raidAim.ts`), and the card said NEXT JOB: THE CASE home from every
   // one of them, the rim then opening on MISSION 2 (newcomer bug hunt, 6 Dec 2026).
+  // Who it is for in the capitals every line names a person in, beside the
+  // ribbon's: "For the Policeman. It waits on the rail at the RAID ARENA" put a
+  // sentence-case name by a capital one, and ran ARENA alone on to a line of
+  // its own (the first-missions hunt, 6 Dec 2026).
   const mission = nextMission(progress);
   const title = mission && missionTitle(mission.errand);
   if (mission && title) {
-    return { heading: 'NEXT MISSION', name: title.title, where: `For ${mission.errand.name}. It waits on the rail at the RAID ARENA`, mission: title };
+    return { heading: 'NEXT MISSION', name: title.title, where: `For ${giverInCapitals(mission.errand.name)}. Oak has it at the RAID ARENA.`, mission: title };
   }
   const banked = jobsBanked(progress);
   const [job] = buildContractBoard(progress).rows;
