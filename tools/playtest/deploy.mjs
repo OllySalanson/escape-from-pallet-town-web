@@ -137,6 +137,18 @@ export async function walkIntoBase(page, door, options = {}) {
       await settle(settleMs);
       continue;
     }
+    // Home from a raid the pit plays it back, and the first time BLUE reads it
+    // over the top it plays whole, deaf to every key (`BaseScene.advanceReplay`).
+    // It is waited out rather than counted as presses that got nowhere: on taps,
+    // a press steps the stepped loop fewer frames than a held key does, the
+    // replay took more presses than the walk allows, and `raid.mjs --taps`
+    // failed with "never saw the oaks-lab" after every long first raid home
+    // (the phone hunt, 6 Dec 2026). `presses` still ends a homecoming that never does.
+    if (await page.evaluate(`Boolean(${GAME}.scene.getScene('base')?.homecomingHeld)`)) {
+      guard = 0;
+      await settle(settleMs);
+      continue;
+    }
     // Words said on arriving are read through, as a player reads them: BLUE
     // reading the raid the pit has just played back, the first time a save
     // comes home (`BaseScene.afterTheReplay`), stood the walk under them
@@ -149,6 +161,11 @@ export async function walkIntoBase(page, door, options = {}) {
     }
     const move = await page.evaluate(
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b || !b.sys.isActive() || !b.ready || b.leaving) return { wait: true };
+        // Mid-step the player is still on the tile they are leaving, and a tap
+        // made now is read as the step ends and walks on a second tile: planned
+        // from there, the walk to the hall's door mat tapped right from one side
+        // of it and left from the other for ever (the phone hunt, 6 Dec 2026).
+        if (b.targetTile) return { wait: true };
         const room = b.room;
         if (room) {
           if (room.id !== ${JSON.stringify(door)}) {
