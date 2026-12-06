@@ -11,7 +11,9 @@
 //    shore, and spoken to, she heals the team, and that is the first breath -
 //    the river up the avenue and down into the pit, the square left grey and
 //    still, and the flash running out from her.
-// 4. Two: THE BOLTHOLE goes the same way, with no grey to wait on.
+// 4. Two: THE BOLTHOLE's cloud waits too, for its key handed to the
+//    POLICEMAN at its shore (Oak's walk after the second mission,
+//    `base/oakEscort.ts`), and goes once he is spoken to.
 // 5. Four banks lifted: THE COVE's want is given on the way in, and the ANGLER
 //    waits at its shore thinking of his tackle box, and says so.
 // 6. THE RAID ARENA's hall while his lab is under the cloud: Oak waits at the
@@ -150,12 +152,30 @@ try {
   expectThat(await base(page, `b.escort === null && b.walkers.length === 0`), 'in through its door');
 
   // --- 4. The second breath ----------------------------------------------
+  // Mission 2 home: the house's cloud waits for the POLICEMAN, as the square's
+  // waited for Joy, and goes when he is handed his key.
   await arrive(page, { cloudEarned: 2, cloudLifted: 1 });
   await step(page, 20);
-  await page.screenshot(join(out, '09-the-bolthole-goes.png'));
-  await step(page, 60);
   at = await where(page);
-  expectThat(at.open === 2 && !at.frozen && !at.busy, `THE BOLTHOLE wakes with no grey to wait on (${JSON.stringify(at)})`);
+  const policeman = await base(page, `b.shoreKeeper ? { bank: b.shoreKeeper.mission.bank, shore: b.shoreKeeper.mission.shore } : null`);
+  expectThat(at.open === 1 && !at.busy && policeman?.bank === 'bolthole', `the house's cloud waits for the POLICEMAN at its shore (${JSON.stringify({ at, policeman })})`);
+  // Beside him, on whichever side is open ground, facing him: the cloud is on his others.
+  await base(page, `(() => {
+    const s = ${JSON.stringify(policeman.shore)};
+    const side = [[-1, 0, 'right'], [0, -1, 'down'], [1, 0, 'left'], [0, 1, 'up']].find(([dx, dy]) => !b.isBlocked({ x: s.x + dx, y: s.y + dy }));
+    b.walkThen([{ x: s.x + side[0], y: s.y + side[1] }], side[2], () => undefined);
+  })()`);
+  await step(page, 120);
+  await page.screenshot(join(out, '09-the-policeman-at-the-shore.png'));
+  await talk(page);
+  for (let line = 0; line < 8 && (await where(page)).open < 2; line += 1) {
+    await step(page, 30);
+    if ((await where(page)).reading) await talk(page);
+  }
+  await page.screenshot(join(out, '10-the-bolthole-goes.png'));
+  for (let i = 0; i < 120 && ((await where(page)).busy || (await where(page)).frozen); i += 1) await step(page, 2);
+  at = await where(page);
+  expectThat(at.open === 2 && !at.frozen && !at.busy, `handed his key, THE BOLTHOLE wakes (${JSON.stringify(at)})`);
 
   // --- 5. The next bank's want ---------------------------------------------
   // Four banks lifted (the order is `CLOUD_BANKS`): THE COVE comes next, so its
@@ -170,12 +190,12 @@ try {
   );
   await base(page, `b.walkThen([{ x: 34, y: 42 }], 'right', () => undefined)`);
   await step(page, 80);
-  await page.screenshot(join(out, '10-the-angler-at-the-shore.png'));
+  await page.screenshot(join(out, '11-the-angler-at-the-shore.png'));
   await page.tap('Space');
   await step(page, 40);
   at = await where(page);
   expectThat(at.reading && /TACKLE\s+BOX/.test(at.line), `the ANGLER says what he wants and where (${JSON.stringify(at)})`);
-  await page.screenshot(join(out, '11-what-he-wants.png'));
+  await page.screenshot(join(out, '12-what-he-wants.png'));
 
   // --- 5b. Home with it -----------------------------------------------------
   // THE COVE awake and the tackle box in the vault: the ANGLER is home on the
@@ -190,7 +210,7 @@ try {
   const toward = stood.y < 46 ? 'ArrowDown' : stood.y > 46 ? 'ArrowUp' : stood.x < 55 ? 'ArrowRight' : 'ArrowLeft';
   await page.tap(toward);
   await step(page, 3);
-  await page.screenshot(join(out, '12-home-with-his-tackle.png'));
+  await page.screenshot(join(out, '13-home-with-his-tackle.png'));
   for (let line = 0; line < 6 && !/GOOD\s+ROD/.test((await where(page)).line); line += 1) {
     await page.tap('Space');
     await step(page, 30);
@@ -219,7 +239,7 @@ try {
     at.reading && /^Joy's MEDICINE BAG - last seen in MILLBROOK\./.test(at.line),
     `Oak waits at the rail while his lab is under the cloud, and reminds the player of the mission in hand (${JSON.stringify(at)})`,
   );
-  await page.screenshot(join(out, '13-oak-at-the-rail.png'));
+  await page.screenshot(join(out, '14-oak-at-the-rail.png'));
   await page.evaluate(`${GAME}.resumeLoop()`);
   await page.close();
 } finally {
