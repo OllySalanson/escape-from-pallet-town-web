@@ -180,7 +180,7 @@ describe('a run and the Black Belt', () => {
     expect(hitoshi.prizes).toEqual(['hitmonlee']);
     expect(hitoshi.record.prizes).toEqual(['hitmonlee']);
     expect(settlementLine(dojoFoe('belt:hitoshi', 'ultra-ball'), true, hitoshi)).toContain(
-      "BLACK BELT HITOSHI gives you the dojo's HITMONLEE. It went into your boxes.",
+      "BLACK BELT HITOSHI gives you the dojo's HITMONLEE. It went into THE CHEST.",
     );
     const aaron = play([['belt:aaron', true]], { ...hitoshi.record, streak: ['bot:karpking', 'bot:xkitx', 'bot:oz-hikes'] });
     expect(aaron.prizes).toEqual(['hitmonchan']);

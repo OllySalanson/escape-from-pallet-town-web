@@ -103,10 +103,10 @@ export function memberHelp(entry: PickerEntry, inTeam: boolean, refusal: string 
 
 /**
  * The two parts of a team list, each a place a mouse lets a row go (`ui/menuDrag.ts`):
- * dragged into YOUR SIDE a Pokémon is brought, back into IN YOUR BOXES it is left out.
+ * dragged into YOUR SIDE a Pokémon is brought, back into IN THE CHEST it is left out.
  */
 export function sides(yours: string, rest: string): string {
-  return `<div class="dojo-side" ${dropTarget('side', 'team')}><h3 class="px-subheading">Your side</h3>${yours}</div><div class="dojo-side" ${dropTarget('side', 'boxes')}><h3 class="px-subheading">In your boxes</h3>${rest}</div>`;
+  return `<div class="dojo-side" ${dropTarget('side', 'team')}><h3 class="px-subheading">Your side</h3>${yours}</div><div class="dojo-side" ${dropTarget('side', 'boxes')}><h3 class="px-subheading">In the chest</h3>${rest}</div>`;
 }
 
 /**

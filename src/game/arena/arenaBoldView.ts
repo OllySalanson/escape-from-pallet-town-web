@@ -93,7 +93,7 @@ export function cupPoster(state: CupPosterState): string {
   const teamHelp =
     team.length > 0
       ? `${team.map((pokemon) => `${pokemon.name}: ${moves(pokemon)}`).join('. ')}. ENTER chooses who goes.`
-      : 'ENTER chooses up to three from your boxes.';
+      : 'ENTER chooses up to three from THE CHEST.';
   const keeps = problem
     ? `<span class="bold-sticker is-ink bold-rule-check">${escapeAttribute(problem)}</span>`
     : `<span class="bold-sticker is-ink bold-rule-check has-tick">Keeps the rule</span>`;

@@ -10161,7 +10161,7 @@ export class BaseScene extends Phaser.Scene {
       audioManager.play('itemObtained');
       audioManager.play('cry', { species: woken.base.dexId });
       this.goTo(
-        { savedGame: this.saveManager.load() ?? this.savedGame, room: 'oaks-lab', at: { ...this.currentTile }, facing: this.facing, said: [...lines, `${woken.base.name.toUpperCase()} went into your boxes on BILL'S PC.`] },
+        { savedGame: this.saveManager.load() ?? this.savedGame, room: 'oaks-lab', at: { ...this.currentTile }, facing: this.facing, said: [...lines, `${woken.base.name.toUpperCase()} went home to THE CHEST.`] },
         'confirm',
       );
       return;

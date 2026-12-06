@@ -160,7 +160,7 @@ export function tradedPokemon(trade: InGameTrade, level: number): Pokemon {
 /** What is said back in the yard once a trade is made: FireRed's own lines. */
 export function tradeMadeLines(given: string, deal: TradeDeal, received: string): readonly string[] {
   if (deal.kind === 'swap') {
-    return [`${given} went to the TRADER. ${received} came back!`, 'Hey, thanks! It went into your boxes.'];
+    return [`${given} went to the TRADER. ${received} came back!`, 'Hey, thanks! It went into THE CHEST.'];
   }
   return [`${given} went over to the TRADER's game, and came straight back.`, `Congratulations! Your ${given} evolved into ${received}!`];
 }

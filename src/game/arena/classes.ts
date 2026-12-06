@@ -398,7 +398,7 @@ export function settlementLine(foe: DojoFoe | undefined, won: boolean, settled: 
   const prizes = (settled?.prizes ?? []).map((speciesId) => {
     const head = BLACK_BELTS.find((one) => one.prize === speciesId);
     const name = SPECIES_BY_ID[speciesId]?.name.toUpperCase() ?? speciesId;
-    return ` BLACK BELT ${head?.name ?? ''} gives you the dojo's ${name}. It went into your boxes.`;
+    return ` BLACK BELT ${head?.name ?? ''} gives you the dojo's ${name}. It went into THE CHEST.`;
   });
   return `${line}${prizes.join('')}`;
 }
