@@ -4,7 +4,6 @@ import { getWorldMap } from '../worldMap';
 import { catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
 import {
   afterAMissedCatch,
-  catchSendsTheHunter,
   FIRST_CATCH_AGAIN_LINE,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_NO_BALL_LINE,
@@ -58,26 +57,28 @@ describe("the first raid's catch", () => {
     const lines = firstCatchCaughtLines('Pidgey', 'Westward Road');
     // No squares: a newcomer has never opened the pack (1 Dec 2026).
     // One box, read with the clock running (the menus hunt, 2 Dec 2026).
-    expect(lines).toEqual(['OAK: Caught it! Get PIDGEY out by WESTWARD ROAD. Quick, a hunter heard that!']);
+    expect(lines).toEqual(['OAK: Caught it! Get PIDGEY out by WESTWARD ROAD.']);
     expect(lines.join(' ')).not.toMatch(/square/i);
     // Hurt, the Potion comes straight after: the hunter is next.
-    expect(firstCatchCaughtLines('Pidgey', 'Westward Road', { heal: 'POTION LINE', hunterComes: true })[1]).toBe('POTION LINE');
-    expect(lines.join(' ')).toContain('WESTWARD ROAD');
-    expect(lines.join(' ')).toContain('hunter');
+    expect(firstCatchCaughtLines('Pidgey', 'Westward Road', { heal: 'POTION LINE' })[1]).toBe('POTION LINE');
   });
 
-  // The missions first-hour playtest, 6 Dec 2026: BLUE came at forty seconds,
-  // before the PIDGEY, and was beaten; the catch then said a hunter heard it.
-  it('says no hunter heard the catch when the one hunter has already come', () => {
-    const after = { heal: 'POTION LINE', hunterComes: false };
-    expect(firstCatchCaughtLines('Pidgey', 'Westward Road', after)).toEqual(['OAK: Caught it! Get PIDGEY out by WESTWARD ROAD.', 'POTION LINE']);
-    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", after)).toEqual([
+  // The tutorial rule-keeper pass, 6 Dec 2026: after the catch, two boxes
+  // brought the way, the hunter and the Potion at once, with the clock running.
+  // The hunter comes six steps later and announces itself, so the catch says
+  // only the way, and the Potion is the one new thing after it.
+  it('says the way after the catch and leaves the hunter to announce itself', () => {
+    for (const lines of [
+      firstCatchCaughtLines('Pidgey', 'Westward Road', { heal: 'POTION LINE' }),
+      firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { heal: 'POTION LINE' }),
+    ]) {
+      expect(lines.join(' ')).not.toMatch(/hunter/i);
+    }
+    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { heal: 'POTION LINE' })).toEqual([
       "OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass.",
       'POTION LINE',
     ]);
-    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { hunterComes: true })).toEqual([
-      "OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass. Quick, a hunter heard that!",
-    ]);
+    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG")).toEqual(["OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass."]);
   });
 });
 
@@ -101,14 +102,11 @@ describe('a save that has still caught nothing', () => {
     expect(owesTheFirstCatch([], [])).toBe(false);
   });
 
-  it('is taught the catch on any raid, with no staged chase and no hunter said to have heard it', () => {
+  it('is taught the catch on any raid', () => {
     expect(offersTheFirstCatch({ catchLesson: true })).toBe(true);
     expect(offersTheFirstCatch({ stagedChase: true })).toBe(true);
     expect(offersTheFirstCatch({})).toBe(false);
     expect(offersTheFirstCatch(undefined)).toBe(false);
-    expect(catchSendsTheHunter({ catchLesson: true } as { stagedChase?: boolean }, undefined)).toBe(false);
-    expect(catchSendsTheHunter({ stagedChase: true }, undefined)).toBe(true);
-    expect(catchSendsTheHunter({ stagedChase: true }, true)).toBe(false);
   });
 });
 

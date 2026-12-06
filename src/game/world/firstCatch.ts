@@ -137,44 +137,22 @@ export function stagedChaseDue(now: {
  * the catch took (the captain's first-hour words pass, 1 Dec 2026), and then
  * three boxes - the pack, that a faint loses it, and a choice between the way
  * out and the money - read with the clock running (the menus hunt, 2 Dec
- * 2026). The way out, and that a hunter is coming, are what this moment needs:
- * the compass and THE MAP's pin show the way, the hunter shows itself, and
- * what a lost raid takes is the result screen's to show. "Got it! ... A hunter
- * heard that fight!" was the find's own "Got it!" a minute early, and a
- * report of a hunter rather than a word to hurry (the first-missions hunt,
- * 6 Dec 2026).
+ * 2026). The way out is what this moment needs: the compass and THE MAP's pin
+ * show the way, and what a lost raid takes is the result screen's to show. It
+ * said "Quick, a hunter heard that!" too, until the tutorial rule-keeper pass
+ * (6 Dec 2026) counted three new things in two boxes here - the way, the
+ * hunter and the Potion - with the clock running. The hunter comes six steps
+ * later and announces itself (the sting, the red edge, its "!", the wireless
+ * and its own line), so it is left to do that, one thing at a time.
  */
-export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, after: AfterTheCatch = HUNTER_HEARD): readonly string[] {
+export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, after: AfterTheCatch = {}): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  return [`OAK: Caught it! Get ${name.toUpperCase()} out by ${exit}.${hunterWords(after)}`, ...(after.heal ? [after.heal] : [])];
+  return [`OAK: Caught it! Get ${name.toUpperCase()} out by ${exit}.`, ...(after.heal ? [after.heal] : [])];
 }
 
-/**
- * What Oak's word after the catch hangs on: the Potion line when somebody is
- * hurt, and whether the catch is what sends the raid's one staged hunter. A
- * player who looked round the square for forty seconds met BLUE before the
- * PIDGEY, beat him, and was then told "Quick, a hunter heard that!" with
- * nobody left to come (missions first-hour playtest, 6 Dec 2026).
- */
+/** What Oak's word after the catch hangs on: the Potion line when somebody is hurt. */
 export interface AfterTheCatch {
   readonly heal?: string | null;
-  readonly hunterComes: boolean;
-}
-
-const HUNTER_HEARD: AfterTheCatch = { hunterComes: true };
-
-/**
- * Whether the catch sends a hunter, so Oak says one heard it: only on the
- * first raid's staged chase, while its hunter has not already come and been
- * met. A raid that teaches the catch again (`RunPlan.catchLesson`) has no
- * staged chase, and "a hunter heard that" would be a hunter nobody sends.
- */
-export function catchSendsTheHunter(plan: { readonly stagedChase?: boolean } | undefined, chaseCome: boolean | undefined): boolean {
-  return plan?.stagedChase === true && chaseCome !== true;
-}
-
-function hunterWords(after: AfterTheCatch): string {
-  return after.hunterComes ? ' Quick, a hunter heard that!' : '';
 }
 
 /**
@@ -184,8 +162,8 @@ function hunterWords(after: AfterTheCatch): string {
  * points to it" told the player what the compass was doing rather than to
  * follow it (the first-missions hunt, 6 Dec 2026).
  */
-export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCatch = HUNTER_HEARD): readonly string[] {
-  return [`OAK: Caught it! Now find ${thing} - follow the compass.${hunterWords(after)}`, ...(after.heal ? [after.heal] : [])];
+export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCatch = {}): readonly string[] {
+  return [`OAK: Caught it! Now find ${thing} - follow the compass.`, ...(after.heal ? [after.heal] : [])];
 }
 
 /**
