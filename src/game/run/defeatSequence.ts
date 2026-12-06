@@ -258,6 +258,18 @@ const waitsLine = (waits: string | null): string => (waits === null ? '' : ' Wha
 const kitLine = (kitAtBase: string | undefined): string =>
   kitAtBase === undefined ? '' : ` Oak's starter kit puts ${kitAtBase} back at base.`;
 
+/**
+ * The caption with every name kept on one line: the words of a capitalised
+ * name ("2 Poké Balls", "your Raid Pack", "THE LOCKER") are joined by no-break
+ * spaces, so the balanced wrap breaks between things and never inside one.
+ * "They took Pidgey, 2 Potions, 2 Poké / Balls" read as a Poké and some Balls
+ * (the first-missions hunt, 6 Dec 2026). Only what is drawn is changed: the
+ * report's words, and every line a test pins, stay plain.
+ */
+export function keepNamesWhole(line: string): string {
+  return line.replace(/(?<=(?:^|\s)[\dA-ZÀ-Þ₽][^\s,.]*) (?=[\dA-ZÀ-Þ])/gu, '\u00a0');
+}
+
 /** A trainer won, so somebody was there to go through the bag. */
 function strippedByTrainer(takenNames: string | null, kitAtBase: string | undefined, waits: string | null = null): DefeatBeat {
   return {
@@ -266,7 +278,9 @@ function strippedByTrainer(takenNames: string | null, kitAtBase: string | undefi
     detail:
       takenNames === null
         ? waits ?? 'Everything you carried out was already protected. They went through your bag for nothing.'
-        : `${capitalise(takenNames)} lifted off you and gone for good.${waitsLine(waits)}${kitLine(kitAtBase)}`,
+        // A sentence with a verb: "Charmander and 2 Potions lifted off you and
+        // gone for good" had none (the first-missions hunt, 6 Dec 2026).
+        : `They took ${takenNames} for good.${waitsLine(waits)}${kitLine(kitAtBase)}`,
     prompt: ADVANCE_PROMPT,
   };
 }
