@@ -1055,6 +1055,9 @@ describe('the last white screens on the wood floor', () => {
     expect(plates[0][1]).toContain(':root');
     // And an empty place is ruled in the floor's line, not in soft ink, which is pale on wood.
     expect(body('.pixel-ui.wood-floor .px-body .px-party-slot.is-empty')).toContain('--edge: var(--line);');
+    // The leader's is a raised plate, so lit gold is the cursor's alone: washed
+    // gold, it was the cursor's own colour (the non-gamer pass, 6 Dec 2026).
+    expect(body('.pixel-ui.wood-floor .px-body .px-party-slot.is-lead:not(:focus, .is-holding)')).toContain('--fill: var(--paper-raised);');
   });
 
   it("letters the Trader's gold heading in ink", () => {

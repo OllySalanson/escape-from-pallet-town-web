@@ -8338,6 +8338,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   --ink-soft: var(--raised-ink-soft);
   color: var(--ink);
 }
+/* The lead's card is a raised plate, and lit gold only under the cursor: gold
+   is the chosen thing, and the lead washed gold stood a second cursor beside
+   the real one - USE POTION ON, with the cursor on PIDGEY, drew CHARMANDER and
+   PIDGEY the same gold, and only the help line said which was chosen (the
+   non-gamer pass, 6 Dec 2026). */
+.pixel-ui.wood-floor .px-body .px-party-slot.is-lead:not(:focus, .is-holding) {
+  --fill: var(--paper-raised);
+}
 /* An empty place in the party is a sunk square ruled in the floor's own line:
    ruled in soft ink, which is pale here, it was the brightest thing in the panel. */
 .pixel-ui.wood-floor .px-body .px-party-slot.is-empty {
