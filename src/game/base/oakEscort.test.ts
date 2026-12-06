@@ -285,9 +285,9 @@ describe('what is said on the way', () => {
     expect(joyWelcomesYouBack()).toBe('JOY: "Oh, welcome back!"');
     expect(joyTakesThemForTheMachine('PIDGEY')).toBe('JOY: "Now, I\'ll take PIDGEY for a few seconds."');
     expect(joySeesToIt('CHARMANDER', true)).toBe('JOY: "Leave CHARMANDER with me!"');
-    expect(joyHealed(true)).toBe('JOY: "We\'ve restored your POKéMON to full health."');
+    expect(joyHealed(true)).toBe('JOY: "We\'ve restored your Pokémon to full health."');
     // Alone with the player - or behind her own counter - Joy is the only one talking.
-    expect(joyHealed(false)).toBe("We've restored your POKéMON to full health.");
+    expect(joyHealed(false)).toBe("We've restored your Pokémon to full health.");
   });
 });
 

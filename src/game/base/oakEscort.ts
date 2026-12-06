@@ -192,9 +192,13 @@ export const joySeesToIt = (partner: string, withOak: boolean): string =>
 /** Joy at her counter, the bag down, as she turns to her machine: FireRed's own words, with the partner's name. */
 export const joyTakesThemForTheMachine = (partner: string): string => says('JOY', `Now, I'll take ${partner} for a few seconds.`);
 
-/** Joy, as FireRed's says it when the jingle is done. */
+/**
+ * Joy, as FireRed's says it when the jingle is done: FireRed's words, in the
+ * house spelling. Its POKéMON stood two boxes above "A Pokémon holding them
+ * heals every turn." (the first-missions hunt, 6 Dec 2026).
+ */
 export const joyHealed = (withOak: boolean): string =>
-  withOak ? says('JOY', "We've restored your POKéMON to full health.") : "We've restored your POKéMON to full health.";
+  withOak ? says('JOY', "We've restored your Pokémon to full health.") : "We've restored your Pokémon to full health.";
 
 /**
  * Oak at the rail, home with the Bolthole's key: the second walk round, to the

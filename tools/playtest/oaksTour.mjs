@@ -89,7 +89,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^JOY: "Come with me!"$/,
     /^You handed over the MEDICINE BAG\.$/,
     /^JOY: "Now, I'll take .* for a few seconds\."$/,
-    /^JOY: "We've restored your POKéMON to full health\."$/,
+    /^JOY: "We've restored your Pokémon to full health\."$/,
     /^JOY: "Take these LEFTOVERS/,
     /^You received LEFTOVERS\.$/,
     /^JOY: "Give them to one of your Pokémon in YOUR THINGS \(B\)\."$/,

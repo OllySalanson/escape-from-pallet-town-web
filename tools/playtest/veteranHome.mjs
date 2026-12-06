@@ -108,7 +108,7 @@ try {
   await step(page, 35);
   at = await where(page);
   await page.screenshot(join(out, '03-joy-heals.png'));
-  expectThat(at.line === "We've restored your POKéMON to full health.", `and heals it (${at.line})`);
+  expectThat(at.line === "We've restored your Pokémon to full health.", `and heals it (${at.line})`);
   expectThat((await fainted(page)) === 0, 'nobody at base is fainted now');
   const where1 = await nextLine(page);
   await page.screenshot(join(out, '04-joy-asks.png'));

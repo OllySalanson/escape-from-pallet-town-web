@@ -3994,7 +3994,7 @@ export class BaseScene extends Phaser.Scene {
    */
   private oakTakesYouToJoy(to: 'shore' | 'center' | 'tour'): void {
     this.standStill();
-    const partner = this.partnerName() ?? 'your POKéMON';
+    const partner = this.partnerName() ?? 'your Pokémon';
     const home = keeperAtTheShore(this.savedGame.raidProgress);
     const line =
       to === 'center'
@@ -4071,7 +4071,7 @@ export class BaseScene extends Phaser.Scene {
         return;
       }
       oak.face(facingToward(oak.tile, this.currentTile));
-      this.say([oakAtJoysDoor(this.partnerName() ?? 'your POKéMON')], [oak.tile], () => {
+      this.say([oakAtJoysDoor(this.partnerName() ?? 'your Pokémon')], [oak.tile], () => {
         oak.face(facingToward(oak.tile, walk.doorway));
         // The step up into the doorway is what takes them in (`enterRoom`).
         this.intoJoysDoor = true;
@@ -4313,7 +4313,7 @@ export class BaseScene extends Phaser.Scene {
       this.say([bagHome ? joyHasHerBag() : joyWelcomesYouBack()], [joy], () => this.keeperWakesThePlace(escort));
       return;
     }
-    const partner = this.faintedAtBase() ?? this.partnerName() ?? 'your POKéMON';
+    const partner = this.faintedAtBase() ?? this.partnerName() ?? 'your Pokémon';
     // She is thinking of the team now, not of what she lent.
     this.shoreKeeper?.bubble.setVisible(false);
     this.say([joySeesToIt(partner, false)], [joy], () => {
@@ -4663,7 +4663,7 @@ export class BaseScene extends Phaser.Scene {
     }
     // The one who is hurt, by name, as Oak named them at the rail - a hurt PIDGEY is not
     // the partner (missions tester, 6 Dec 2026) - and the whole team when more than one is.
-    const partner = this.onlyOneHurt() ?? 'your POKéMON';
+    const partner = this.onlyOneHurt() ?? 'your Pokémon';
     const balls = ballsOnTheMachine(this.savedGame.stash.listPokemon().length);
     const texture = machineBallTexture(this);
     const set: Phaser.GameObjects.Image[] = [];
@@ -4821,7 +4821,7 @@ export class BaseScene extends Phaser.Scene {
       return false;
     }
     escort.phase = 'farewell';
-    this.say([oakTakesYouToTheCenter(this.partnerName() ?? 'your POKéMON')], [oak.tile], () => {
+    this.say([oakTakesYouToTheCenter(this.partnerName() ?? 'your Pokémon')], [oak.tile], () => {
       this.escort = null;
       this.toJoysDoor = { pause: null, oak, trail: plan.player.slice(), doorway, sentIn: false };
       oak.walk(plan.oak);
