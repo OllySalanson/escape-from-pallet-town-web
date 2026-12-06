@@ -276,7 +276,7 @@ describe("a keeper's favour waits until what they keep is done with", () => {
     const manager = fresh({ errands: [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }] });
     const { log, speak } = visit(manager, false);
     speak(roomNamed('oaks-lab')!);
-    expect(log.at(-1)).toEqual({ kind: 'box', text: "Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?" });
+    expect(log.at(-1)).toEqual({ kind: 'box', text: "JOY's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?" });
   });
 
   it('takes his parcel after the question is answered, whichever way', () => {

@@ -174,10 +174,10 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     // captain, 1 Dec 2026: "my mind wandered and I've forgotten what to do").
     const given = { ...game, raidProgress: { ...game.raidProgress, errands: withErrandAsked(undefined, 'medicine-bag') } };
     const reminded = buildRoom(hall, given, new Date(2026, 9, 31), { oakAtTheRail: true }).things.find((thing) => thing.name === 'PROF. OAK')?.lines;
-    expect(reminded).toEqual(["Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?"]);
+    expect(reminded).toEqual(["JOY's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?"]);
     given.stash.addItem('medicine-bag', 1);
     expect(buildRoom(hall, given, new Date(2026, 9, 31), { oakAtTheRail: true }).things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([
-      "Joy's MEDICINE BAG is home! Take it to Nurse Joy.",
+      "JOY's MEDICINE BAG is home! Take it to JOY.",
     ]);
     given.stash.removeItem('medicine-bag', 1);
     // Once THE QUAY is out of the cloud the rail is the rail, and the one is on his table at home.
@@ -332,7 +332,7 @@ describe('choosing, from the room', () => {
     expect(rival).toEqual(['charmander']);
     // What a raid is, then the square's want - Joy's, from the harbour's missions - then over the rail.
     expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)].map((line) => `OAK: "${line}"`));
-    expect(firstMissionLine()).toBe("Nurse Joy's MEDICINE BAG is in MILLBROOK. Bring it home for her!");
+    expect(firstMissionLine()).toBe("JOY's MEDICINE BAG is in MILLBROOK. Bring it home for her!");
     expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
   });
 });
