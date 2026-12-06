@@ -2883,7 +2883,12 @@ export class BaseScene extends Phaser.Scene {
     if (this.targetTile) {
       this.railTileRead = null;
     }
-    if (this.arenaPanel === 'rim') {
+    if (this.choosing) {
+      // A partner still on the rail: nothing can be jumped into yet, and the
+      // way in's name plate over the pit stood behind the ball's card on a
+      // phone, its last three letters peeking out (newcomer bug hunt, 6 Dec 2026).
+      this.aimed = null;
+    } else if (this.arenaPanel === 'rim') {
       this.aimed = arena.share.landings.find((landing) => landing.id === kit.flow.insertionId) ?? null;
       this.railTileRead = this.currentTile;
     } else if (this.dialogBox.visible) {
