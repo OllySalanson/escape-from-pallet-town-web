@@ -133,11 +133,13 @@ export const TAKEN_UP_ELSEWHERE = {
 
 /**
  * The result screen's row for a mission whose thing came home: the thing, its
- * name on Oak's red ribbon, who to take it to, stamped HOME in his red as a
- * banked job is stamped DONE - it is done once it is handed over, at base.
+ * name on Oak's red ribbon, stamped HOME in his red as a banked job is stamped
+ * DONE - it is done once it is handed over, at base. It once said "Take it to
+ * Nurse Joy." under the ribbon, an advice line over a walk Oak takes the
+ * player on himself, to whoever wants it (the first-missions hunt, 6 Dec 2026).
  */
 export function missionRow(mission: ReportMission, struck = false): string {
-  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}<small class="px-wrap">Take it to ${escapeHtml(mission.giver)}.</small></span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>HOME</span></div>`;
+  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>HOME</span></div>`;
 }
 
 /**

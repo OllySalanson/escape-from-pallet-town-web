@@ -1300,7 +1300,7 @@ describe('what became of an errand', () => {
   // own on Oak's red ribbon rather than a line among the raid's pressures.
   it('sends a mission that came home to the person waiting on it, as a row of its own', () => {
     const home = report('ESCAPED');
-    expect(home.missionsHome).toEqual([{ number: missionTitle({ id: 'brocks-crate' })!.number, title: "BROCK'S CRATE", itemId: 'brocks-crate', giver: 'Brock' }]);
+    expect(home.missionsHome).toEqual([{ number: missionTitle({ id: 'brocks-crate' })!.number, title: "BROCK'S CRATE", itemId: 'brocks-crate' }]);
     expect(home.pressure.some((line) => line.includes("BROCK'S CRATE"))).toBe(false);
   });
 
@@ -1327,7 +1327,7 @@ describe('what became of an errand', () => {
     };
     // In hand, it is Bill's mission come home: a row of its own, never a line.
     const wanted = amberHome(['old-amber']);
-    expect(wanted.missionsHome?.map((mission) => mission.giver)).toEqual(['Bill']);
+    expect(wanted.missionsHome?.map((mission) => mission.itemId)).toEqual(['old-amber']);
     expect(wanted.pressure.some((line) => line.includes('OLD AMBER'))).toBe(false);
     const after = amberHome([]);
     expect(after.missionsHome).toBeUndefined();

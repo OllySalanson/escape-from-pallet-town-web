@@ -126,7 +126,7 @@ const REPORTS = {
     contract: undefined,
     progress: [],
     gear: [],
-    missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag', giver: 'Nurse Joy' }],
+    missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
     ledger: group([pidgey], [item('medicine-bag', 'Medicine bag', 1)]),
     ledgerFound: group([pidgey], [item('medicine-bag', 'Medicine bag', 1)]),
     ledgerPaid: group([], []),
