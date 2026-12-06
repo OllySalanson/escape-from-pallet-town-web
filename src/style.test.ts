@@ -1130,3 +1130,15 @@ describe('a keycap inside a button that cannot be pressed', () => {
     }
   });
 });
+
+describe("the rim's card at the foot of the window", () => {
+  // On a phone the card is narrower than its screen, and the screen's line of
+  // ink round it ran across the pit as an empty ruled box.
+  it('draws no line round its screen at the foot, and keeps it down the side', () => {
+    const rule = "#screens .arena-panel.is-rim:not([data-rim-side]) .px-screen::after {";
+    const at = stylesheet.indexOf(rule);
+    expect(at).toBeGreaterThan(0);
+    expect(stylesheet.slice(at, stylesheet.indexOf('}', at))).toContain('content: none;');
+    expect(stylesheet.indexOf(':where(.pixel-ui) .px-screen::after {')).toBeGreaterThan(0);
+  });
+});
