@@ -1,4 +1,5 @@
 import { honoursEarned, type HonourId } from '../look/gymHonours';
+import { withArticle } from '../ui/article';
 import {
   CURRENCY_ITEM_ID,
   getItemById,
@@ -1308,10 +1309,16 @@ function describeStakes(
     // never "40 Scrips", which is what this line printed in a playtest.
     // A pack in the list beside the worn one was found on the raid, and named
     // plainly the two read as one thing twice: "1 Raid pack and your Raid pack".
+    // One of a thing is "a Potion", as a sentence says it: "1 Potion, ₽32, 1
+    // Medicine bag" read as a stock list (the first-missions hunt, 6 Dec 2026).
     ...group.items.map((item) =>
       pack !== null && isPackId(item.itemId)
-        ? `${item.quantity} spare ${itemNameFor(item.itemId, item.quantity)}`
-        : itemAmountFor(item.itemId, item.quantity),
+        ? item.quantity === 1
+          ? `a spare ${itemNameFor(item.itemId, 1)}`
+          : `${item.quantity} spare ${itemNameFor(item.itemId, item.quantity)}`
+        : item.quantity === 1 && item.itemId !== CURRENCY_ITEM_ID
+          ? withArticle(itemNameFor(item.itemId, 1))
+          : itemAmountFor(item.itemId, item.quantity),
     ),
     ...gear.map((piece) => `${piece.holder}'s ${piece.label}`),
     ...(pack === null ? [] : [`your ${pack.name}`]),

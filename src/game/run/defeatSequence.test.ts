@@ -158,7 +158,7 @@ describe('the defeat sequence a lost raid opens on', () => {
     expect(sequence?.beats[1].headline).toBe('THEY STRIPPED YOU.');
     expect(sequence?.beats[1].detail).toBe('Charmander and 2 Potions lifted off you and gone for good.');
     expect(sequence?.beats[2].headline).toBe('THE LOCKER HELD.');
-    expect(sequence?.beats[2].detail).toContain('Squirtle and 1 Potion came home with you.');
+    expect(sequence?.beats[2].detail).toContain('Squirtle and a Potion came home with you.');
   });
 
   /**
@@ -234,12 +234,12 @@ describe('the defeat sequence a lost raid opens on', () => {
       wipedReport(party, [{ itemId: 'poke-ball', quantity: 3 }], { lastStandIndex: 0, lostTo: 'wild', restocked: kit }),
     );
     expect(wild?.beats[1].detail).toBe(
-      "Charmander and 3 Poké Balls went down with you, gone for good. Oak's starter kit puts 3 Poké Balls and 1 Satchel back at base.",
+      "Charmander and 3 Poké Balls went down with you, gone for good. Oak's starter kit puts 3 Poké Balls and a Satchel back at base.",
     );
     const trainer = buildDefeatSequence(
       wipedReport(party, [{ itemId: 'poke-ball', quantity: 3 }], { lastStandIndex: 0, lostTo: 'trainer', restocked: kit }),
     );
-    expect(trainer?.beats[1].detail).toMatch(/gone for good\. Oak's starter kit puts 3 Poké Balls and 1 Satchel back at base\.$/);
+    expect(trainer?.beats[1].detail).toMatch(/gone for good\. Oak's starter kit puts 3 Poké Balls and a Satchel back at base\.$/);
   });
 
   it('still says a trainer took it when a trainer won', () => {
