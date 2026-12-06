@@ -143,6 +143,8 @@ crossed first, every line at the finish, the pack and the save's record.
 
 `stairs.mjs <test-mode build url> <dir>` drops the explorer run in at The Strand, walks to the foot of Gull Strand's cliff steps from each of its two tiles and presses UP until the player stands over their head (`src/game/world/stairs.test.ts` asks every flight a map file plants; `docs/screens/stairs-blocked/`).
 
+`searchUnderBox.mjs <test-mode build url> <out dir> [--device=iphone|portrait|narrow|landscape|desktop]` opens a beaten trainer's bag's search on a phone and has a line said over it, as BLUE's arrival at mission 1's VILLAGE PUMP does: it fails if any of the panel is drawn past the box while the line is up, or if it is not back in its own seat once the line is read (`docs/screens/search-under-box/`).
+
 `contentSecurity.mjs <cdp port> <build url> <dir> [phone]` plays a build served by `pagesLikeServer.mjs` from the title into the yard and the FEEDBACK panel under the page's content safety rule (`tools/contentSecurity/policy.ts`), fails on any violation, and checks the rule refuses markup with a script on it; `botCheck.mjs --port=N --phone` does the same for the map sender and the bot check against the dev server (`docs/screens/content-security/`).
 
 `stalePage.mjs <build dir> [--shot=dir] [--before]` serves a build under the Pages folder and plays a page from before a publish, whose bundles are gone: it must reload once into the current page, and a page whose files never come must reload once, stop and say so with TRY AGAIN, never loop (index.html's boot guard, `src/bootGuard.test.ts`; `docs/screens/stale-page/`).

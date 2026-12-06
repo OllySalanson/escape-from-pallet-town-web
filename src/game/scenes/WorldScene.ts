@@ -7579,11 +7579,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // THE MAP over the raid is a box over all of them, its own clock in its
     // heading: the chip's last digit stood out past the map's X (the
     // fresh-phone hunt, 2 Dec 2026, finding 18).
-    const dialogOver = this.mapScreen || this.revealScreen
-      ? { x: 0, y: 0, width: this.scale.width, height: this.scale.height }
-      : this.dialogBox.visible
-        ? { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }
-        : (this.trainerPrompt?.rects ?? null);
+    const dialogOver = this.boxesOverTheCorners();
     hud.render(
       {
         clock: this.withTryHint(
@@ -12471,6 +12467,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * What is drawn over the screen's corners just now - THE MAP or a place
+   * coming up on it, the dialogue box, a trainer's question - which the HUD's
+   * chips and the search panel stand aside for rather than peeking out from
+   * under; null while nothing is.
+   */
+  private boxesOverTheCorners(): Rect | readonly Rect[] | null {
+    if (this.mapScreen || this.revealScreen) {
+      return { x: 0, y: 0, width: this.scale.width, height: this.scale.height };
+    }
+    if (this.dialogBox.visible) {
+      return { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT };
+    }
+    return this.trainerPrompt?.rects ?? null;
+  }
+
+  /**
    * The search panel's words as the search now stands: a cache's, or a pile's.
    * Played by touch, the footer says to tap a row rather than naming its key.
    */
@@ -12506,7 +12518,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.searchPanel?.hide();
       return;
     }
-    this.searchPanel?.render(this.searchView(search));
+    // A line said while searching - BLUE coming round the corner at VILLAGE
+    // PUMP - is a box over the panel: the panel stands aside until it is read,
+    // as the clock does, where its edge stuck out past the box (the phone hunt,
+    // 6 Dec 2026).
+    this.searchPanel?.render(this.searchView(search), this.boxesOverTheCorners());
   }
 
   private restoreSavedGame(savedGame: RestoredGame | undefined): void {
