@@ -70,7 +70,9 @@ try {
   const rowHelp = async () => page.evaluate(`${row}?.dataset.help ?? ''`);
   const choices = async () => page.evaluate(`${hub}.rimJobChoices(${hub}.flow.insertionId)`);
 
-  // A save with the missions home and handed over, at the rim.
+  // A save with the missions home and handed over, and a catch made, at the rim: a
+  // save that owns its partner alone still owes the first catch, and every raid of it
+  // is taught that first, the compass on the square's PIDGEY (`world/firstCatch.ts`).
   const seededAt = async (missions, handed) => {
     // Whatever raid the last part jumped into is put away, so the page opens in the harbour.
     await page.evaluate(`Object.keys(localStorage).filter((key) => key.includes('raid-resume')).forEach((key) => localStorage.removeItem(key))`);
@@ -78,6 +80,7 @@ try {
       p.cloudEarned = ${missions}; p.cloudLifted = ${missions};
       p.raidRecord = { 'greystone-vale': { deployed: ${missions + 1}, extracted: ${missions + 1}, wiped: 0 } }; p.firstContractExtracted = true;
       p.errands = ${JSON.stringify(handed)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }));
+      p.pokedexOwned = [...new Set([...(p.pokedexOwned ?? []), 16])];
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await page.send('Page.navigate', { url });
     await title();
