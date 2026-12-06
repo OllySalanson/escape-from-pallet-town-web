@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SEARCH_ARRIVAL_MS, isUnderABox, searchArrivalOffset } from './SearchPanel';
+import { SEARCH_ARRIVAL_MS, isUnderABox, searchArrivalOffset, searchRowWords } from './SearchPanel';
+import { touchWording } from '../input/touchWords';
 
 describe('the search panel arriving', () => {
   it('slides in from off the right edge in steps, and is home once the arrival is over', () => {
@@ -30,5 +31,22 @@ describe('the search panel under a box', () => {
   it('stays for a box seated clear of it, and when there is none', () => {
     expect(isUnderABox(seat, { x: 43, y: 8, width: 301, height: 70 })).toBe(false);
     expect(isUnderABox(seat, null)).toBe(false);
+  });
+});
+
+describe('a row of the search', () => {
+  it('names its number key as a keycap on a keyboard', () => {
+    expect(searchRowWords({ key: '1', text: 'POTION x2' }, false)).toBe('[1] POTION x2');
+  });
+
+  it('is the thing alone on a phone, which a finger taps, never a button of the pad', () => {
+    const row = searchRowWords({ key: '1', text: 'POTION x2' }, true);
+    expect(row).toBe('POTION x2');
+    expect(touchWording(row)).toBe('POTION x2');
+  });
+
+  it('says a taken row the same way either way', () => {
+    expect(searchRowWords({ key: null, text: 'POTION - TAKEN' }, false)).toBe('POTION - TAKEN');
+    expect(searchRowWords({ key: null, text: 'POTION - TAKEN' }, true)).toBe('POTION - TAKEN');
   });
 });

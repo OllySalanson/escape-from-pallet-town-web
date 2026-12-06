@@ -7,6 +7,7 @@ import type { SearchRow } from '../world/cacheSearch';
 import { prefersReducedMotion } from './reducedMotion';
 import { addKeyedLine, type KeyedLine } from './keyedLine';
 import { overlaps, type Rect } from './labelPlacement';
+import { touchPlay } from '../input/touchPlay';
 
 /**
  * One line of the panel that names a key, each key a keycap as every keys
@@ -122,6 +123,17 @@ export function isUnderABox(seat: Rect, under: Rect | readonly Rect[] | null): b
   return boxes.some((box) => overlaps(seat, box));
 }
 
+/**
+ * A row's words: its number key as a keycap, then the thing - or, played by
+ * touch, the thing alone. A finger takes a row by tapping it where it is drawn
+ * (`rowAt`), and the pad's wording made "[1] POTION x2" into "[POTION x2]",
+ * which is how the pad names a button on its tray: on a phone VILLAGE PUMP's
+ * Potions read as a button that was not there (the phone hunt, 6 Dec 2026).
+ */
+export function searchRowWords(row: Pick<SearchRow, 'key' | 'text'>, touch: boolean): string {
+  return row.key && !touch ? `[${row.key}] ${row.text}` : row.text;
+}
+
 export interface SearchPanelView {
   readonly title: string;
   readonly rows: readonly SearchRow[];
@@ -190,7 +202,8 @@ export class SearchPanel {
       this.rowTexts.push(new KeyedSlot(this.scene));
       this.rowIcons.push(this.scene.add.image(0, 0, iconTextureKey(itemIconName('potion'))).setOrigin(0, 0).setScrollFactor(0).setDepth(SEARCH_PANEL_DEPTH + 1));
     }
-    const rowWords = view.rows.map((row) => (row.key ? `[${row.key}] ${row.text}` : row.text));
+    const touch = touchPlay();
+    const rowWords = view.rows.map((row) => searchRowWords(row, touch));
     view.rows.forEach((row, index) => {
       this.rowTexts[index].set(
         rowWords[index],
