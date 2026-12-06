@@ -546,7 +546,7 @@ describe('extraction report after a lost raid', () => {
     expect(report.secured.items).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 1 }]);
     expect(report.spent).toEqual([{ itemId: 'potion', label: 'Potion', quantity: 2 }]);
     expect(report.gambleVerdict).toBe(
-      'THE LOCKER brought Pidgey and a Potion home. Bulbasaur and 3 Poké Balls did not make it.',
+      'THE LOCKER brought Pidgey and a Potion home. The raid kept the rest.',
     );
     // A loss is never graded as a haul, whatever the secure slot rescued.
     expect(report.haulTier).toBe('empty');
@@ -1720,7 +1720,7 @@ describe('what the raid had at stake', () => {
     expect(report.summary).toBe('The raid ended where you fell. You lost your Raid Pack. THE LOCKER held Bulbasaur.');
     expect(report.summary).not.toContain('Nothing was taken');
     expect(report.ledgerEmptyText).not.toBe('Nothing outside THE LOCKER was at stake.');
-    expect(report.gambleVerdict).toBe('THE LOCKER brought Bulbasaur home. Your Raid Pack did not make it.');
+    expect(report.gambleVerdict).toBe('THE LOCKER brought Bulbasaur home. The raid kept the rest.');
   });
 
   it('names the gear that went down with an unprotected Pokemon in the loss', () => {
