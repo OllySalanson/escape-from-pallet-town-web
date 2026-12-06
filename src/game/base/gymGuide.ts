@@ -97,7 +97,9 @@ export function welcomeHomeLine(progress: GymGuideProgress): string {
     return "A hundred raids, champ. They'll put you on a statue.";
   }
   if (raids === 1) {
-    return raid.ending === 'out' ? 'You came back! First raid, and you came home!' : "First raid, and the vale won? Next one's yours, champ!";
+    // A pair: "You came back! First raid, and you came home!" said one thing
+    // twice (the first-missions hunt, 6 Dec 2026).
+    return raid.ending === 'out' ? "First raid, and you got out? You're a natural, champ!" : "First raid, and the vale won? Next one's yours, champ!";
   }
   switch (raid.ending) {
     case 'out':
