@@ -124,7 +124,7 @@ const REPORTS = {
     outcome: 'ESCAPED',
     eyebrow: 'Out by Westward Road',
     headline: 'YOU GOT OUT WITH A LITTLE.',
-    summary: 'You brought home a Medicine bag and a Pidgey.',
+    summary: "You brought home JOY's MEDICINE BAG and Pidgey.",
     contract: undefined,
     progress: [],
     gear: [],
@@ -136,7 +136,7 @@ const REPORTS = {
     ledgerEmptyText: 'Nothing was banked.',
     secured: group([], []),
     risked: group([], [item('potion', 'Potion', 3)]),
-    gambleVerdict: 'Had you gone down, you would have lost the Medicine bag.',
+    gambleVerdict: "Had you gone down, you would have lost JOY's MEDICINE BAG.",
   },
   // A raid another window settled while this one was away: nothing here counts, and the screen says only that.
   settled: { ...common, outcome: 'WIPED', eyebrow: 'Raid lost · Mere Path', headline: '', summary: '', baseNote: null, settledElsewhere: true, contract: undefined, progress: [], ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []), secured: group([], []), risked: group([], []), fallen: [] },
