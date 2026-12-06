@@ -532,6 +532,16 @@ try {
       (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
     await shot('the-result');
     say(`the result: ${(await resultWords()).slice(0, 400)}`);
+    // The haul stows, and then the next thing comes up on its card: pictured once it is all there.
+    for (let guard = 0; guard < 300 && (await page.evaluate(`(() => { const c = document.querySelector('[data-next-card]'); return c !== null && getComputedStyle(c).opacity !== '1'; })()`)); guard += 1) {
+      await wait(100);
+    }
+    say(`the stage: ${await page.evaluate(`document.querySelector('[data-moment-stage]')?.className ?? 'none'`)}`);
+    if (await page.evaluate(`document.querySelector('[data-next-card]') !== null`)) {
+      await wait(300);
+      await shot('the-result-settled');
+      say(`the next card: ${(await page.evaluate(`document.querySelector('[data-next-card]').innerText`)).replace(/\s+/g, ' ')}`);
+    }
     // L opens the full report: every word on it, as a newcomer reads it.
     await tap('KeyL');
     await wait(800);

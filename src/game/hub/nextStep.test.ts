@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { CHART_PIECES } from '../treasure/treasureMap';
 import { Stash } from '../stash';
 import { CHARMANDER, Pokemon } from '../pokemon';
-import { chaseLine, jobsBanked, landingToWalkTo, LEGEND_REACH_LEVELS, nextStepCard, VALE_LEGENDS, vaultOf } from './nextStep';
+import { chaseLine, giverInCapitals, jobsBanked, landingToWalkTo, LEGEND_REACH_LEVELS, nextStepCard, VALE_LEGENDS, vaultOf } from './nextStep';
 
 const raided = (raids: number, more: Partial<RaidProgress> = {}): RaidProgress => ({
   ...DEFAULT_RAID_PROGRESS,
@@ -150,7 +150,9 @@ describe("Oak's next thing as a card", () => {
     expect(nextStepCard(raided(1))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 1 } });
     const card = nextStepCard(raided(1, { cloudEarned: 1, errands: [{ id: first.errand.id, status: 'completed', found: 1, lossesHeard: 0 }] }));
     expect(card).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 2 } });
-    expect(card?.where).toBe(`For ${second.errand.name}. It waits on the rail at the RAID ARENA`);
+    expect(card?.where).toBe(`For ${giverInCapitals(second.errand.name)}. Oak has it at the RAID ARENA.`);
+    expect(giverInCapitals('the Policeman')).toBe('the POLICEMAN');
+    expect(giverInCapitals('Nurse Joy')).toBe('NURSE JOY');
     // The last one home, the jobs come back.
     expect(nextStepCard(raided(30, LADDER_DONE))?.mission).toBeUndefined();
   });

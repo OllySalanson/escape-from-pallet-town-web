@@ -5022,6 +5022,8 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 :where(.pixel-ui) .moment-next-where {
   padding: 0 calc(var(--u) * 4) calc(var(--u) * 1);
   color: var(--ink-2);
+  /* Two lines of even length, never a last word alone on the second. */
+  text-wrap: balance;
 }
 :where(.pixel-ui) .moment-actions {
   flex: none;
