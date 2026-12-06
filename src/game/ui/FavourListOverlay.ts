@@ -15,6 +15,7 @@ export function openFavourList(
   entries: readonly FavourEntry[],
   onClose: () => void,
   view?: SidePanelView,
+  place?: string,
 ): MenuOverlay {
   let closed = false;
   const close = (): void => {
@@ -43,7 +44,7 @@ export function openFavourList(
   });
   overlay.root.setAttribute('aria-label', 'Favours');
   dockSidePanel(scene, overlay, view);
-  overlay.root.innerHTML = favourListMarkup(entries);
+  overlay.root.innerHTML = favourListMarkup(entries, place);
   overlay.root.querySelector<HTMLButtonElement>('[data-favours-close]')!.onclick = close;
   overlay.refocus('[data-cursor-start]', '[data-favours-close]');
   return overlay;

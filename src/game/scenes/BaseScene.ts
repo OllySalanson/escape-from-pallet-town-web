@@ -9134,6 +9134,7 @@ export class BaseScene extends Phaser.Scene {
       },
       // This scene goes on running under it, so its own frame moves the view.
       { covers: (gamePixels) => this.panelLean.setCover(gamePixels), frame: () => undefined },
+      this.place.room?.room.name,
     );
   }
 
