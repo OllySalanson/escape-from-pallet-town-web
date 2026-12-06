@@ -10,7 +10,8 @@ import { addKeyedLine, type KeyedLine } from './keyedLine';
  * The harbour's quick-phrase list (`harbour/harbourPhrases.ts`), opened with
  * the key a raid room's phrase list is on: FireRed's start menu - a framed
  * window in the top right corner with a cursor - in two columns, so a dozen
- * phrases fit the smallest screen. The arrows walk it, SPACE or ENTER says
+ * phrases fit the smallest screen, or in three or four where two would stand
+ * on the player (`phraseLayout`). The arrows walk it, SPACE or ENTER says
  * the phrase under the cursor, and the key that opened it or ESC shuts it; a
  * pointer points and clicks. It decides nothing: `BaseScene` says the phrase.
  *
@@ -25,11 +26,63 @@ const ROW_HEIGHT = 15;
 const GUTTER = 9;
 const COLUMN_GAP = 6;
 const MARGIN = 4;
-const ROWS = 6;
+/**
+ * How many phrases a column holds, most first: six to a column is FireRed's
+ * tall start menu, and fewer make the window wider and shorter, which is what
+ * keeps it off the player's head (`phraseLayout`).
+ */
+const ROWS_TO_TRY = [6, 4, 3] as const;
 /** The keys line's room at the window's foot, under a rule. */
 const FOOT_GAP = 4;
 
 let remembered = 0;
+
+type Rect = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+
+/** What the window is laid out from, all in game pixels. */
+export interface PhraseMeasures {
+  /** How wide each phrase is drawn, in order. */
+  readonly widths: readonly number[];
+  /** The keys line along the foot, if it has one. */
+  readonly keys?: { readonly width: number; readonly height: number };
+  readonly screenWidth: number;
+  /** The player, their head mark included, where the screen shows them. */
+  readonly avoid?: Rect;
+}
+
+/**
+ * Where the window stands and how many phrases go down a column: FireRed's
+ * start menu in the top right corner, six to a column, unless that covers the
+ * player, when it takes the first shorter, wider layout that fits the screen
+ * and clears them. Six to a column was 185 pixels tall in a game 384 tall,
+ * and stood on the player's head at every desktop window, hiding the one who
+ * was about to speak (the visual hunt, 6 Dec 2026). With none that clears
+ * them, six to a column.
+ */
+export function phraseLayout(measures: PhraseMeasures): { readonly rows: number; readonly rect: Rect; readonly columns: readonly number[] } {
+  const foot = measures.keys ? FOOT_GAP + measures.keys.height : 0;
+  const count = measures.widths.length;
+  const layouts = ROWS_TO_TRY.map((rows) => {
+    // Each column as wide as its own longest phrase and its cursor's gutter,
+    // so three fit a 4:3 window's 330 pixels where three of the longest did not.
+    const columnWidths = Array.from({ length: Math.ceil(count / rows) }, (_, column) =>
+      GUTTER + Math.max(...measures.widths.slice(column * rows, (column + 1) * rows).map((width) => Math.ceil(width))),
+    );
+    const columns = columnWidths.map((_, column) => columnWidths.slice(0, column).reduce((sum, width) => sum + width + COLUMN_GAP, 0));
+    const across = columns[columns.length - 1] + columnWidths[columnWidths.length - 1];
+    // Four more on the right, so the longest phrase has the paper the cursor has on the left.
+    const width = Math.max(PAD * 2 + across + 4, PAD * 2 + (measures.keys?.width ?? 0));
+    const height = PAD * 2 + Math.min(rows, count) * ROW_HEIGHT + foot;
+    return { rows, columns, rect: { x: measures.screenWidth - width - MARGIN, y: MARGIN, width, height } };
+  });
+  const avoid = measures.avoid;
+  const clear = layouts.find(
+    ({ rect }) =>
+      rect.x >= MARGIN &&
+      (!avoid || rect.x >= avoid.x + avoid.width || rect.x + rect.width <= avoid.x || rect.y >= avoid.y + avoid.height || rect.y + rect.height <= avoid.y),
+  );
+  return clear ?? layouts[0];
+}
 
 /** The phrase window's depth: over every world band and marker, under dialogue. */
 export const PHRASE_PICKER_DEPTH = 4;
@@ -46,10 +99,13 @@ export class PhrasePicker {
   private readonly keys?: KeyedLine;
   private readonly onSay: (index: number) => void;
   private selected: number;
+  /** How many phrases go down a column (`phraseLayout`). */
+  private readonly perColumn: number;
   /** Where the list is drawn, on the screen: ground no caption may take (`BaseScene.containWorldLabels`). */
   public readonly rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
-  public constructor(scene: Phaser.Scene, phrases: readonly string[], onSay: (index: number) => void, keys?: string) {
+  /** `avoid` is the player on the screen, head mark and all, which the window keeps off if it can. */
+  public constructor(scene: Phaser.Scene, phrases: readonly string[], onSay: (index: number) => void, keys?: string, avoid?: Rect) {
     this.onSay = onSay;
     this.selected = Math.min(remembered, phrases.length - 1);
     // Over the whole world, the player's head mark and every marker included
@@ -78,19 +134,14 @@ export class PhrasePicker {
         ),
     );
     this.cursor = scene.add.graphics().setScrollFactor(0).setDepth(depth + 0.00005);
-    const columns = Math.ceil(phrases.length / ROWS);
-    const columnWidth = GUTTER + Math.max(...this.rows.map((row) => Math.ceil(row.width)));
     this.keys = keys
       ? addKeyedLine(scene, 0, 0, keys, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: UI.ink.css, capFill: UI.ink.value, capInk: '#ffffff' })
       : undefined;
     this.keys?.container.setScrollFactor(0, 0, true).setDepth(depth + 0.0001);
-    const foot = this.keys ? FOOT_GAP + this.keys.height : 0;
-    // Four more on the right, so the longest phrase has the paper the cursor has on the left.
-    const width = Math.max(PAD * 2 + columns * columnWidth + (columns - 1) * COLUMN_GAP + 4, PAD * 2 + (this.keys?.width ?? 0));
-    const height = PAD * 2 + Math.min(ROWS, phrases.length) * ROW_HEIGHT + foot;
-    const x = scene.scale.width - width - MARGIN;
-    const y = MARGIN;
-    this.rect = { x, y, width, height };
+    const layout = phraseLayout({ widths: this.rows.map((row) => row.width), keys: this.keys, screenWidth: scene.scale.width, avoid });
+    this.perColumn = layout.rows;
+    this.rect = layout.rect;
+    const { x, y, width, height } = this.rect;
     drawFramedWindow(this.frame, this.rect);
     if (this.keys) {
       const ruleY = y + height - PAD - this.keys.height - Math.ceil(FOOT_GAP / 2);
@@ -99,8 +150,8 @@ export class PhrasePicker {
     }
     this.rows.forEach((row, index) =>
       row.setPosition(
-        x + PAD + GUTTER + Math.floor(index / ROWS) * (columnWidth + COLUMN_GAP),
-        y + PAD + (index % ROWS) * ROW_HEIGHT,
+        x + PAD + GUTTER + layout.columns[Math.floor(index / this.perColumn)],
+        y + PAD + (index % this.perColumn) * ROW_HEIGHT,
       ),
     );
     this.select(this.selected);
@@ -109,15 +160,16 @@ export class PhrasePicker {
   /** Walks the cursor: up and down a column, left and right across them. Stops at the edges, as FireRed's menus do. */
   public move(direction: 'up' | 'down' | 'left' | 'right'): boolean {
     const last = this.rows.length - 1;
-    const row = this.selected % ROWS;
+    const rows = this.perColumn;
+    const row = this.selected % rows;
     const next =
       direction === 'up'
         ? row > 0 ? this.selected - 1 : this.selected
         : direction === 'down'
-          ? row < ROWS - 1 && this.selected < last ? this.selected + 1 : this.selected
+          ? row < rows - 1 && this.selected < last ? this.selected + 1 : this.selected
           : direction === 'left'
-            ? this.selected - ROWS
-            : Math.min(this.selected + ROWS, last);
+            ? this.selected - rows
+            : Math.min(this.selected + rows, last);
     if (next < 0 || next === this.selected) {
       return false;
     }
