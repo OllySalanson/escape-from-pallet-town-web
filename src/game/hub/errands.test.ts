@@ -209,8 +209,19 @@ describe('errands', () => {
     if (!captain || captain.mission !== undefined) {
       throw new Error('the captain asks his favour');
     }
-    expect(errandLines({ kind: 'ask', errand: captain })).toBe(captain.asks);
-    expect(errandLines({ kind: 'lost', errand: brock })).toBe(brock.lost);
+    expect(errandLines({ kind: 'ask', errand: captain })).toEqual(captain.asks);
+    expect(errandLines({ kind: 'lost', errand: brock })).toEqual(brock.lost);
+  });
+
+  it("puts the giver's name on their own lines while somebody else is there, and never on what is handed across", () => {
+    // Missions first-hour playtest, 6 Dec 2026: at his shore, with Oak beside
+    // them, the POLICEMAN took his key in boxes with nobody's name on them.
+    const policeman = errandOf(harbourGiver('harbour-policeman'))!;
+    const named = (line: string): string => `POLICEMAN: "${line}"`;
+    const lines = errandLines({ kind: 'thanks', errand: policeman }, policeman.reward, named);
+    expect(lines[0]).toBe('You handed over the BOLTHOLE KEY.');
+    expect(lines.slice(1, -1)).toEqual(policeman.thanks.map(named));
+    expect(lines.at(-1)).toBe(policeman.reward.received);
   });
 
   it("names what went across as FireRed names an item, with 'the' unless it is the giver's own", () => {

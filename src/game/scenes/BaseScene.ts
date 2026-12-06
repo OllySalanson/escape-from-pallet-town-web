@@ -4215,9 +4215,15 @@ export class BaseScene extends Phaser.Scene {
     const at = escort.mission.errand.speaker === OAK_DESIGN && escort.oak ? escort.oak.tile : escort.mission.shore;
     this.shoreKeeper?.bubble.setVisible(false);
     const beat = this.favourHere(escort.mission.errand.giver);
+    // Said with Oak there too, the keeper's thanks are under their name, as
+    // their want was when they gave it (`keeperGivesTheMission`): the
+    // POLICEMAN took his key in boxes with nobody's name on them, straight
+    // after Oak's named one (missions first-hour playtest, 6 Dec 2026).
+    const { errand } = escort.mission;
+    const voice = escort.oak && errand.speaker !== OAK_DESIGN ? (line: string): string => saidBy(errand.called ?? errand.name, line) : undefined;
     const handOver = (): void => {
-      if (beat?.kind === 'thanks' && beat.errand.id === escort.mission.errand.id) {
-        this.sayFavour(beat, [at], () => this.keeperWakesThePlace(escort), () => undefined);
+      if (beat?.kind === 'thanks' && beat.errand.id === errand.id) {
+        this.sayFavour(beat, [at], () => this.keeperWakesThePlace(escort), () => undefined, voice);
       } else {
         this.keeperWakesThePlace(escort);
       }
@@ -10605,6 +10611,7 @@ export class BaseScene extends Phaser.Scene {
     about: readonly GridPosition[],
     then: () => void,
     answered: () => void,
+    voice?: (line: string) => string,
   ): void {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
@@ -10612,7 +10619,7 @@ export class BaseScene extends Phaser.Scene {
     const { errand } = beat;
     if (beat.kind === 'ask') {
       const asked = beat.errand;
-      this.say(errandLines(beat), about, () => this.askFavour(asked, about, then, answered));
+      this.say(errandLines(beat, undefined, voice), about, () => this.askFavour(asked, about, then, answered));
       return;
     }
     answered();
@@ -10625,7 +10632,7 @@ export class BaseScene extends Phaser.Scene {
       this.savedGame = this.saveManager.load() ?? this.savedGame;
       this.stopThinkingOf(errand);
       // What was paid: an HM already owned comes as its worth at Bill's.
-      const lines = errandLines(beat, done.reward);
+      const lines = errandLines(beat, done.reward, voice);
       this.say(lines, about, then, (index) => {
         if (index === lines.length - 1) {
           audioManager.play('itemObtained');
@@ -10635,7 +10642,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.saveManager.hearErrandLoss(errand.id);
     this.savedGame = this.saveManager.load() ?? this.savedGame;
-    this.say(errandLines(beat), about, then);
+    this.say(errandLines(beat, undefined, voice), about, then);
   }
 
   /**

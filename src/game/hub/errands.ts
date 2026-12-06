@@ -875,15 +875,20 @@ export const FAVOUR_ANSWERS = ['YES', 'NOT NOW'] as const;
  * question follows with the answers under it), the hand-over with what came
  * back for it, or the loss.
  */
-export function errandLines(beat: ErrandBeat, reward: ErrandReward = beat.errand.reward): readonly string[] {
+export function errandLines(
+  beat: ErrandBeat,
+  reward: ErrandReward = beat.errand.reward,
+  /** How the giver's own lines are said: as they are, or under their name while somebody else is there too. */
+  voice: (line: string) => string = (line) => line,
+): readonly string[] {
   const { errand } = beat;
   switch (beat.kind) {
     case 'ask':
-      return errand.asks;
+      return errand.asks.map(voice);
     case 'thanks':
-      return [`You handed over ${thingHandedOver(errand)}.`, ...errand.thanks, reward.received];
+      return [`You handed over ${thingHandedOver(errand)}.`, ...errand.thanks.map(voice), reward.received];
     case 'lost':
-      return errand.lost;
+      return errand.lost.map(voice);
   }
 }
 
