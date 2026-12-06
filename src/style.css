@@ -2177,7 +2177,16 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-shell > .maker-phone-tabs {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(var(--u) * 2);
 }
+/* A tab is a fingertip tall, as the rim's choices are: at a phone's game
+   pixel a menu button is about 14 CSS pixels, and these three are how a
+   phone gets about the maker at all. */
 body.touch-play .pixel-ui[data-room='tight'] .maker-phone-tab {
+  height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
+  min-height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 2);
   min-width: 0;
   padding-left: 0;
   padding-right: 0;

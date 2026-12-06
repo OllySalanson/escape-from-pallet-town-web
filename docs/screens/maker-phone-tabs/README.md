@@ -27,7 +27,8 @@ The tabs open at 360x740: `after-360x740-paint.png`, `after-360x740-does-it-work
 `after-360x740-your-map.png`. On its side a tab covers the map whole, where upright it stands over
 the map's foot: at 915x360 the map left showing above a column was only its zoom steps, and PAINT
 had room for one ground. PAINT and DOES IT WORK on its side are `after-915x360-paint.png` and
-`after-915x360-does-it-work.png`.
+`after-915x360-does-it-work.png`. The tabs are a fingertip tall (40 CSS pixels or more, as the rim's
+choices are), where a menu button at a phone's game pixel is about 14.
 
 Made against a `VITE_EPTW_TEST_MODE=pixels` build on phones emulated by `tools/playtest/phone.mjs`
 (`DEVICES.narrow`, `DEVICES.landscape`), with a throwaway driver that opened the maker on a new
