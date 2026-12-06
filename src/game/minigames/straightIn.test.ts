@@ -144,3 +144,28 @@ describe('nothing stands between the press and the game', () => {
     expect(base).not.toMatch(/this\.say\([^;]*\(\) => this\.openMinigame\('field-course'\)\)/);
   });
 });
+
+// Newcomer bug hunt, 6 Dec 2026, on THE DIG: under the result card's "SPACE
+// again" the game's own line still said "SPACE dig", two jobs for one key.
+describe('the result card names the keys alone', () => {
+  const SCENES = {
+    'POKéMON JUMP': '../scenes/GameCornerScene.ts',
+    'BERRY PICKING': '../scenes/BerryPickingScene.ts',
+    'the outdoor games': '../scenes/OutdoorGameScene.ts',
+  } as const;
+
+  for (const [game, path] of Object.entries(SCENES)) {
+    it(`${game} puts the playing keys line out of sight as the result card goes up`, () => {
+      const text = source(path);
+      const ending = text.slice(text.indexOf("kind: 'result' }") >= 0 ? text.indexOf("kind: 'result' }") : text.indexOf("this.phase = 'result';"));
+      const beforeCard = ending.slice(0, ending.indexOf('drawResultCard('));
+      expect(beforeCard).toMatch(/this\.playKeys(\?\.setVisible\(false\)|\) line\.setVisible\(false\))/);
+    });
+  }
+
+  it('the outdoor games hide every keys line they draw: each goes through keysLine_', () => {
+    for (const path of ['../scenes/DigScene.ts', '../scenes/DerbyScene.ts', '../scenes/FishingDerbyScene.ts']) {
+      expect(source(path)).not.toContain('addKeyedLine(');
+    }
+  });
+});

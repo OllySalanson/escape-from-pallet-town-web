@@ -134,6 +134,8 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
   /** When it was asked, so the second half of a double-click on the row cannot buy it. */
   private askedAt = Number.NEGATIVE_INFINITY;
   private stage: Phaser.GameObjects.Container | undefined;
+  /** The keys line under the jump, out of sight under the result card, which names its own keys (`OutdoorGameScene.playKeys`). */
+  private playKeys: Phaser.GameObjects.Container | undefined;
   private vine: Phaser.GameObjects.Graphics | undefined;
   private vineFront: Phaser.GameObjects.Graphics | undefined;
   private jumperSprites: Phaser.GameObjects.Image[] = [];
@@ -531,6 +533,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
     this.phase = { kind: 'result' };
     this.finishedAt = this.time.now;
     this.bigText?.setText('');
+    this.playKeys?.setVisible(false);
     for (const ghost of this.ghostSprites) ghost.setVisible(false);
     if (written) this.game_ = written.game;
     this.last = written ? { score, payout: written.payout, berries: written.berries } : undefined;
@@ -787,12 +790,14 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
       ...OVER_GAME_KEYS,
     }, [0.5, 1]).container.setDepth(11);
     this.stage = this.add.container(0, 0, [back, venusaur, panel, hint]).setDepth(0);
+    this.playKeys = hint;
     this.drawStage();
   }
 
   private tearDownStage(): void {
     this.stage?.destroy(true);
     this.stage = undefined;
+    this.playKeys = undefined;
     for (const sprite of [...this.jumperSprites, ...this.ghostSprites]) sprite.destroy();
     this.jumperSprites = [];
     this.ghostSprites = [];
