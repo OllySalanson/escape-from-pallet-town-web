@@ -249,7 +249,7 @@ export const ERRANDS: readonly Errand[] = [
     ],
     thanks: [
       'Our medicine bag! Thank you so much - everything is still in it.',
-      'Take these Leftovers. A Pokémon holding them heals every turn.',
+      'Take these LEFTOVERS. A Pokémon holding them heals every turn.',
     ],
     lost: [
       'Oh dear. You had the bag, and it never made it back?',
@@ -259,7 +259,7 @@ export const ERRANDS: readonly Errand[] = [
     // gear that does her job: it heals, a little, every turn.
     reward: {
       items: [{ itemId: 'leftovers', quantity: 1 }],
-      received: 'You received Leftovers.',
+      received: 'You received LEFTOVERS.',
       summary: 'Leftovers, to hold',
     },
   },

@@ -37,6 +37,11 @@ export class ScriptedWalker {
   private waitedMs = 0;
   private fading: { elapsedMs: number; then: (() => void) | null } | null = null;
   private goneValue = false;
+  /**
+   * Somebody this one walks behind, and never into: Oak after Joy as she leads
+   * them in to her Center. Nobody else yields to anybody walked by a script.
+   */
+  public followsBehind: ScriptedWalker | null = null;
 
   public constructor(sprite: Phaser.GameObjects.Sprite, design: CharacterDesignId, at: GridPosition, facing: Direction, stepMs: number) {
     this.sprite = sprite;
@@ -155,10 +160,11 @@ export class ScriptedWalker {
       return;
     }
     let leftMs = deltaMs;
+    const leader = this.followsBehind;
     while (!this.standing && leftMs > 0) {
       const next = this.path[this.index + 1];
       if (this.progress === 0) {
-        if (taken(next)) {
+        if (taken(next) || (leader?.holds(next) ?? false)) {
           this.waitedMs += leftMs;
           if (this.waitedMs >= GIVE_UP_MS) {
             this.fadeOut(this.arrived ?? undefined);

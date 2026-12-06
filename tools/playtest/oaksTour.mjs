@@ -3,10 +3,13 @@
 // home: Oak at the rail, out behind him, the keeper who wanted the thing, the
 // piece of the harbour waking, and the walk on.
 //
-// --mission=1: home with Joy's MEDICINE BAG. Joy heals the team and her
-// square wakes; then Oak walks the player on to the POLICEMAN at the next
-// cloud's edge, who says what he wants, and MISSION 2's ribbon is stamped on
-// the screen; Oak goes back up the avenue.
+// --mission=1: home with Joy's MEDICINE BAG. Oak walks the player down to Joy
+// on the road; she sees her bag, her square wakes, and she leads them in
+// through her door, Oak waiting outside it. At her counter the bag is handed
+// over and set down beside her, the team goes on her machine for the jingle,
+// and she gives them the Leftovers. Out of her door, Oak walks them on to the
+// POLICEMAN at the next cloud's edge, who says what he wants, and MISSION 2's
+// ribbon is stamped on the screen; Oak goes back up the avenue.
 //
 // --mission=2: home with THE BOLTHOLE's key. Oak walks the player to the
 // POLICEMAN, who takes it, and the house wakes; then to its door, where the
@@ -87,12 +90,14 @@ const strip = [];
 /** What each tour says, in order: every one of these must be heard, in this order. */
 const EXPECTED = {
   1: [
-    /follow me!$/,
-    /^OAK: "JOY! .*'s had quite a day\."$/,
-    /^JOY: "Leave .* with me!"$/,
-    /^JOY: "We've restored your POKéMON to full health\."$/,
+    /follow me!"$/,
+    /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
+    /^JOY: "Come with me!"$/,
     /^You handed over the MEDICINE BAG\.$/,
-    /^JOY: "My CENTER! Come and see me any time\."$/,
+    /^JOY: "Now, I'll take .* for a few seconds\."$/,
+    /^JOY: "We've restored your POKéMON to full health\."$/,
+    /^JOY: "Take these LEFTOVERS/,
+    /^You received LEFTOVERS\.$/,
     /^OAK: "Now - the POLICEMAN wants a word\. This way!"$/,
     /^POLICEMAN: "A MEOWTH has been in and out of THE BOLTHOLE all week!"$/,
     /^POLICEMAN: "It took the key to its hoard /,
@@ -168,7 +173,7 @@ try {
   const state = () =>
     page.evaluate(`(() => { const b = ${BASE}; if (!b?.ready) return null; const e = b.escort; return {
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
-      phase: e?.phase ?? null, tile: b.currentTile, room: b.place.room?.room?.id ?? null,
+      phase: e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
@@ -230,6 +235,14 @@ try {
       await wait(100);
       continue;
     }
+    // In the Center with Joy's bag handed over: they walk out of her door, where Oak waits.
+    if (!before && mission === 1 && at.room === 'pokemon-centre' && !at.line && at.phase === null && quiet > 10) {
+      await shot('joy-done', true);
+      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      quiet = 0;
+      await wait(1500);
+      continue;
+    }
     if (!outside && at.room === null && at.oak) {
       outside = true;
       await shot('out-with-oak', true);
@@ -258,9 +271,17 @@ try {
       heard.push(line);
       console.log(`     said: ${line}`);
       const beat = EXPECTED.findIndex((pattern) => pattern.test(line));
-      await shot(`said-${heard.length}`, beat === 0 || beat === EXPECTED.length - 1 || /POLICEMAN|OFFICER|Well/.test(line));
+      await shot(`said-${heard.length}`, beat === 0 || beat === EXPECTED.length - 1 || /POLICEMAN|OFFICER|Well|MEDICINE BAG|LEFTOVERS\./.test(line));
       await press('Space');
       await wait(300);
+      // Joy's counter: the bag set down beside her, and her machine at work.
+      if (/^You handed over the MEDICINE BAG/.test(line)) {
+        await wait(700);
+        await shot('the-bag-on-her-counter');
+      } else if (/few seconds\.$/.test(line)) {
+        await wait(1500);
+        await shot('on-her-machine', true);
+      }
       continue;
     }
     if (outside && !at.line && at.phase === null && !at.stamp && heard.some((line) => EXPECTED[EXPECTED.length - 1].test(line))) {

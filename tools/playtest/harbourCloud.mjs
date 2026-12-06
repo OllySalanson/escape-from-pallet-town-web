@@ -6,11 +6,12 @@
 // 1. A save from before the cloud came in has earned none of it: it arrives on
 //    FOSSIL AVENUE with only the colosseum and the avenue standing out of it.
 // 2. Down the avenue and into the cloud: a bump, a "?" once, and no step taken.
-// 3. One raid come home from, and in the yard without Oak (a reload part way
-//    through his walk to Joy, `oakToJoy.mjs`): the cloud waits for Joy at the
-//    shore, and spoken to, she heals the team, and that is the first breath -
-//    the river up the avenue and down into the pit, the square left grey and
-//    still, and the flash running out from her.
+// 3. One raid come home from with her bag, and in the yard without Oak (a
+//    reload part way through his walk to Joy, `oakToJoy.mjs`): the cloud waits
+//    for Joy at the shore, and spoken to, she sees her bag, and that is the
+//    first breath - the river up the avenue and down into the pit, the square
+//    left grey and still, and the flash running out from her. Then she takes
+//    them in through her door, to her counter.
 // 4. Two: THE BOLTHOLE's cloud waits too, for its key handed to the
 //    POLICEMAN at its shore (Oak's walk after the second mission,
 //    `base/oakEscort.ts`), and goes once he is spoken to.
@@ -108,8 +109,12 @@ try {
   await page.screenshot(join(out, '03-into-the-cloud.png'));
   expectThat(bumped.tile.y === at.tile.y && bumped.tile.y === 35, `the cloud is not walked into (${JSON.stringify(bumped)})`);
 
-  // --- 3. The first breath: Joy's healing ---------------------------------
-  await arrive(page, { cloudEarned: 1 });
+  // --- 3. The first breath: Joy sees her bag ------------------------------
+  await arrive(
+    page,
+    { cloudEarned: 1, errands: [{ id: 'medicine-bag', status: 'started', found: 1, lossesHeard: 0 }] },
+    { 'medicine-bag': 1 },
+  );
   await step(page, 20);
   at = await where(page);
   const waiting = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.cloudLifted ?? 0`);
@@ -123,12 +128,7 @@ try {
   await step(page, 20);
   at = await where(page);
   await page.screenshot(join(out, '04-joy-at-the-shore.png'));
-  expectThat(/^Oh! Leave .+ with me!$/.test(at.line), `spoken to, she takes the team (${at.line})`);
-  await talk(page);
-  // Her jingle and the partner's shine first, then the line typed out.
-  await step(page, 35);
-  at = await where(page);
-  expectThat(at.line === "We've restored your POKéMON to full health.", `heals it (${at.line})`);
+  expectThat(at.line === 'JOY: "Oh, thank you - my MEDICINE BAG!"', `spoken to, she sees her bag (${at.line})`);
   await talk(page);
   const saved = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE}')).raidProgress.cloudLifted`);
   expectThat(saved === 1, `and the breath is written down before it is shown (${saved})`);
@@ -141,15 +141,19 @@ try {
   for (let i = 0; i < 20 && (await where(page)).frozen; i += 1) await step(page, 1);
   await step(page, 2);
   await page.screenshot(join(out, '07-the-flash.png'));
-  for (let i = 0; i < 80 && !(await where(page)).line.startsWith('My CENTER'); i += 1) await step(page, 1);
+  for (let i = 0; i < 80 && !(await where(page)).line.startsWith('JOY: "Come with me'); i += 1) await step(page, 1);
   await step(page, 20);
   at = await where(page);
   expectThat(!at.frozen && !at.busy, `the flash runs out from her, and the place wakes (${JSON.stringify(at)})`);
   await page.screenshot(join(out, '08-harbour-square.png'));
-  expectThat(/^My CENTER! Come and see me any time\.$/.test(at.line), `and she goes home to her Center (${at.line})`);
+  expectThat(at.line === 'JOY: "Come with me!"', `and she takes them home to her Center (${at.line})`);
   await talk(page);
-  await step(page, 40);
-  expectThat(await base(page, `b.escort === null && b.walkers.length === 0`), 'in through its door');
+  for (let i = 0; i < 200 && !(await base(page, `b.place.room?.room?.id === 'pokemon-centre'`)); i += 1) await step(page, 1);
+  expectThat(await base(page, `b.place.room?.room?.id === 'pokemon-centre'`), 'behind her, in through its door');
+  for (let i = 0; i < 80 && !(await where(page)).line.startsWith('You handed over'); i += 1) await step(page, 1);
+  await step(page, 20);
+  await page.screenshot(join(out, '08-at-her-counter.png'));
+  expectThat((await where(page)).line === 'You handed over the MEDICINE BAG.', 'and at her counter the bag is handed over');
 
   // --- 4. The second breath ----------------------------------------------
   // Mission 2 home: the house's cloud waits for the POLICEMAN, as the square's
@@ -221,7 +225,14 @@ try {
 
   // --- 6. Oak at the rail ---------------------------------------------------
   // The Arena's trailer has been seen, or it would play on the first way in after a raid.
-  await arrive(page, { cloudEarned: 1, cloudLifted: 1, arenaIntroSeen: true, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } });
+  // Her bag still out in the vale: stage 3 handed one over, so the favour is put back in hand.
+  await arrive(page, {
+    cloudEarned: 1,
+    cloudLifted: 1,
+    arenaIntroSeen: true,
+    raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } },
+    errands: [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }],
+  });
   at = await where(page);
   await walk(page, 'ArrowUp', at.tile.y - 17);
   await walk(page, 'ArrowUp', 1);

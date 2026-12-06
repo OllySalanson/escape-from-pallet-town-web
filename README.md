@@ -212,7 +212,8 @@ smoking chimney and two ship's funnels poking up through the top. Somebody waits
 bit still under cloud, thinking very hard about something they left out in the vale. Bring it home
 and the pit breathes that bit of cloud back in - it pours up the avenue like a river and down the
 hole - and the town wakes up a piece at a time: Joy's Center first (Oak marches you down the avenue
-to her, and her patching up your partner is what does it), then your own front door, then the quay
+to her, she spots her bag, and in you all go to her counter to get your partner patched up), then
+your own front door, then the quay
 where Oak and Brock live (Oak waits at the rail till then, and isn't shy about it), the docks, the
 green, the long pier, the Battle Arena, the Game Corner, and finally the whole bay. After that, Oak
 meets you at the rail with a "Come and see!" and walks you round to hand it over, and on to whoever

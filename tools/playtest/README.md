@@ -450,8 +450,9 @@ with the harbour's cloud gone so every door is there to walk to.
 cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
 `cloudEarned`/`cloudLifted` for each stage: a save from before the cloud arrives
 with every bank shut, the cloud is bumped and not walked into, the first breath
-is written down before it is shown and leaves the square grey until the first
-step on it sets the flash off, THE DOCKS wake with no grey to wait on, the next
+is written down before it is shown (Joy sees her bag at the shore, and the
+square stays grey until the flash runs out from her; then she takes the player
+in to her counter, where the bag is handed over), THE DOCKS wake with no grey to wait on, the next
 bank's want is in hand on the way in with its keeper at the shore saying what
 it is (`base/bankMissions.ts`) and taken at home for its reward, and Oak waits
 at the rail while his lab is under it - failing on any of them, with a picture of each (`docs/screens/harbour-cloud/`,
@@ -503,11 +504,12 @@ taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
 first raid with Charmander hurt, out by the first open exit and home with the
 town under cloud; Oak at the rail saying where they are going; out through the
 door with him and down the avenue a step behind, never on his tile; in a line
-before Joy - the player, CHARMANDER at their heel, Oak; Oak's words and hers,
-the team healed for nothing with CHARMANDER shining; the breath, the grey
-square and the flash running out from her; the save having watched it go; Joy
-home and Oak back up the avenue, and the player walking again - failing on any
-of it, with a picture of each and eight of them as one strip. `--before` plays
+before Joy - the player, CHARMANDER at their heel, Oak; Joy seeing her bag;
+the breath, the grey square and the flash running out from her; the save having
+watched it go; in behind her through her door; at her counter the bag handed
+over and set down, the team on her machine and healed for nothing, the
+Leftovers; and out to Oak waiting at her door, who walks them on - failing on
+any of it, with a picture of each and the main ones as one strip. `--before` plays
 the same raid on a build from before the walk and photographs coming home and
 walking out (`docs/screens/oak-to-joy/`). Build it with
 `VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
@@ -546,6 +548,17 @@ reads at the rail, then nothing, stepped round and back; the raid it jumps into
 is out for the parcel with no job and no ride held, its compass on the parcel.
 The same save with the parcel home must offer BROCK'S CRATE and both of the cork
 board's jobs (`docs/screens/guided-ladder/free-play/`).
+
+`joyHandover.mjs <test-mode build url> <dir> [--window=WxH | --phone=portrait|landscape|small] [--before]`
+films the first mission's homecoming from the raid's result, every 100ms of game
+time stepped and photographed: Oak at the rail, down the avenue to Joy on the
+road, her line, the square waking, in behind her through her door, the bag
+handed over and set down on her counter, the team on her machine, the
+Leftovers, and out to Oak, who walks on to the POLICEMAN. Each box is held a
+reader's second and a half. It writes `frames/`, `clip.webm`, `clip.gif` and
+`gaps.json`: every still span (no figure, camera, room picture or beat moving
+and no words up) after Oak names JOY, with the longest, which is what "no gaps"
+is measured by (`docs/screens/joy-road-meeting/`).
 
 `oakToJoysDoor.mjs <test-mode build url> <dir> [--port=N] [--before]` plays
 Oak walking the player to Joy's door when the partner comes home fainted from

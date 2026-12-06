@@ -8,10 +8,13 @@ import { cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import {
   JOY_HOME,
   OAK_GOES_BACK,
-  joyGoesHome,
+  joyComeWithMe,
+  joyHasHerBag,
   joyHealed,
   joySeesToIt,
-  oakAsksJoy,
+  joyTakesThemForTheMachine,
+  joyWelcomesYouBack,
+  saidBy,
   oakAtJoysDoor,
   oakAtTheRail,
   oakComeAndSee,
@@ -237,13 +240,15 @@ describe('what is said on the way', () => {
     for (const line of [
       oakTakesYou(longest),
       oakTakesYou(undefined),
-      oakAsksJoy(longest),
-      joySeesToIt(longest, true),
+      joyHasHerBag(),
+      joyComeWithMe(),
+      joyWelcomesYouBack(),
       joySeesToIt(longest, false),
-      joyHealed(true),
+      joyTakesThemForTheMachine(longest),
       joyHealed(false),
-      joyGoesHome(true),
-      joyGoesHome(false),
+      joyHealed(true),
+      // Her last word at the counter, with her name on it, before the LEFTOVERS are received.
+      ...BANK_MISSIONS.filter(({ bank }) => bank === 'center').map(({ errand }) => saidBy('JOY', errand.thanks[errand.thanks.length - 1])),
       OAK_GOES_BACK,
       OAK_FOUND_THE_KEY,
       OAK_YOUR_OWN_WAY,
@@ -262,10 +267,13 @@ describe('what is said on the way', () => {
   });
 
   it('says who is talking while two are, as BLUE is told from Oak at the rail', () => {
-    expect(oakAsksJoy('CHARMANDER')).toBe('OAK: "JOY! CHARMANDER\'s had quite a day."');
+    expect(joyHasHerBag()).toBe('JOY: "Oh, thank you - my MEDICINE BAG!"');
+    expect(joyComeWithMe()).toBe('JOY: "Come with me!"');
+    expect(joyWelcomesYouBack()).toBe('JOY: "Oh, welcome back!"');
+    expect(joyTakesThemForTheMachine('PIDGEY')).toBe('JOY: "Now, I\'ll take PIDGEY for a few seconds."');
     expect(joySeesToIt('CHARMANDER', true)).toBe('JOY: "Leave CHARMANDER with me!"');
     expect(joyHealed(true)).toBe('JOY: "We\'ve restored your POKéMON to full health."');
-    // Alone with the player, Joy is the only one talking.
+    // Alone with the player - or behind her own counter - Joy is the only one talking.
     expect(joyHealed(false)).toBe("We've restored your POKéMON to full health.");
   });
 });
