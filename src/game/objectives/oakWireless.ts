@@ -669,6 +669,22 @@ function favourThings(
   });
 }
 
+/**
+ * The next gym as the set may offer it: not while the portal's cloud keeps
+ * this raid from it (`RunPlan.clouded`) and no step reaches it. On mission 2's
+ * raid THE GYM was on the set, "Not yet!", and arrowed to and put away it sent
+ * the compass after CERULEAN GYM, which nothing could walk to (missions
+ * first-hour playtest, 6 Dec 2026). A gym walled off some other way - a shut
+ * gate - stays, as it always has: that is a lock the raid can open.
+ */
+export function gymOutOfTheCloud<Gym extends { readonly inside: GridPosition }>(
+  gym: Gym | undefined,
+  clouded: boolean,
+  stepsTo: (tile: GridPosition) => number | undefined,
+): Gym | undefined {
+  return gym && clouded && stepsTo(gym.inside) === undefined ? undefined : gym;
+}
+
 /** The next gym: how its leader's team stands against the player's. */
 function gymThing(gym: WirelessGym, context: WirelessContext): WirelessThing {
   const whose = gym.met ? gym.possessive : 'Their';

@@ -316,6 +316,7 @@ import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, wi
 import {
   buildWireless,
   compassThing,
+  gymOutOfTheCloud,
   FACED_ID,
   OAK_FACED_GUARD_REACH,
   oakFollowing,
@@ -9366,7 +9367,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const snapshot = session.manager.snapshot();
     const standing = (this.party?.pokemon ?? []).filter((pokemon) => !pokemon.isFainted);
     const yours = standing.length === 0 ? undefined : Math.max(...standing.map((pokemon) => pokemon.level));
-    const gym = this.nextGymHere();
+    const stepsTo = walkingStepsFrom(this.currentTile, this.collisionData, playerLinks(map));
+    const gym = gymOutOfTheCloud(this.nextGymHere(), (session.plan?.clouded?.length ?? 0) > 0, stepsTo);
     const leader = gym ? nextGym([...(session.plan?.defeatedBosses ?? []), ...this.bossesBeatenThisRaid()]) : undefined;
     const hard = this.hardHunterHere();
     const hardRival = hard ? hunterRival(hard.hunter.rivalId) : undefined;
@@ -9380,7 +9382,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       currentPosition: this.currentTile,
       // Headings across a door point at the door (`areaRoutes.ts`).
       towards: (target: GridPosition) => wayTowards(map, this.currentTile, target),
-      stepsTo: walkingStepsFrom(this.currentTile, this.collisionData, playerLinks(map)),
+      stepsTo,
       place: (tile: GridPosition) => {
         const place = placeAt(map.id, tile);
         return place ? { ...(named.has(place.name) ? { name: place.name } : {}), ...(place.look ? { look: place.look } : {}) } : undefined;
