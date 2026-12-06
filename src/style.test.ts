@@ -1057,3 +1057,15 @@ describe('the last white screens on the wood floor', () => {
     expect(body(':where(.pixel-ui) .tr-card > .px-heading')).toContain('color: var(--plate-ink);');
   });
 });
+
+describe("the touch pad's FULL SCREEN corner", () => {
+  const corner = /\n\.tp-corner \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+
+  it('stands over the trays, so the iPhone card it opens is never drawn under a key', () => {
+    // The corner comes before the trays in the pad (`touchPad.ts`), so at the
+    // same level they paint over it, and on its side the card is under them.
+    expect(Number(/z-index:\s*(\d+)/.exec(corner)?.[1] ?? 0)).toBeGreaterThan(0);
+    const pad = /^\.touch-pad \.tp-tray \{([^}]*)\}/m.exec(stylesheet)?.[1] ?? '';
+    expect(pad).not.toMatch(/z-index/);
+  });
+});
