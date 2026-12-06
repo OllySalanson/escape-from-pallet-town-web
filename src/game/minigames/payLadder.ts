@@ -31,10 +31,21 @@ export interface PayRung {
   readonly reached: boolean;
 }
 
+/** The BERRY a cabinet pays too: what it asks, and the place in the row it stands at. */
+export interface PayBerry {
+  readonly ask: string;
+  /**
+   * How many rungs stand before it: the row climbs left to right, so the
+   * berry stands among the rungs by its score. Put last, POKéMON JUMP's read
+   * 250, 2,500, 6,000 and then 5,000 (the newcomer hunt, 6 Dec 2026).
+   */
+  readonly slot: number;
+}
+
 export interface PayLadder {
   readonly rungs: readonly PayRung[];
-  /** The score a BERRY is won from too, for the cabinets that pay one, as the game counts it. */
-  readonly berryFrom: string | null;
+  /** The BERRY won too, for the cabinets that pay one. */
+  readonly berry: PayBerry | null;
 }
 
 /** The game a ladder is for. THE DERBY's names its level: each pays its own. */
@@ -60,22 +71,27 @@ export function payLadder(game: LadderGame, best: number | undefined): PayLadder
   const today = best ?? 0;
   const scored = (tiers: readonly { readonly score: number; readonly tickets: number }[], ask: (score: number) => string): PayRung[] =>
     tiers.map((tier) => ({ ask: ask(tier.score), tickets: tier.tickets, reached: today >= tier.score }));
+  // A rung asking the berry's own score stands before it: the ticket, then the berry too.
+  const berryAt = (tiers: readonly { readonly score: number }[], score: number): PayBerry => ({
+    ask: number(score),
+    slot: tiers.filter((tier) => tier.score <= score).length,
+  });
   switch (game.kind) {
     case 'pokemon-jump':
-      return { rungs: scored(JUMP_TICKET_TIERS, number), berryFrom: number(POKEMON_JUMP_PRIZES[0]?.score ?? 0) };
+      return { rungs: scored(JUMP_TICKET_TIERS, number), berry: berryAt(JUMP_TICKET_TIERS, POKEMON_JUMP_PRIZES[0]?.score ?? 0) };
     case 'berry-picking':
-      return { rungs: scored(BERRY_TICKET_TIERS, number), berryFrom: number(BERRY_PICKING_PRIZE_SCORE) };
+      return { rungs: scored(BERRY_TICKET_TIERS, number), berry: berryAt(BERRY_TICKET_TIERS, BERRY_PICKING_PRIZE_SCORE) };
     case 'field-course':
       return {
         rungs: COURSE_TICKET_TIERS.map((tier) => ({ ask: courseTime(tier.ms), tickets: tier.tickets, reached: today > 0 && today <= tier.ms })),
-        berryFrom: null,
+        berry: null,
       };
     case 'derby':
-      return { rungs: scored(derbyTiers(game.level), (score) => PLACE[score] ?? `${score}`), berryFrom: null };
+      return { rungs: scored(derbyTiers(game.level), (score) => PLACE[score] ?? `${score}`), berry: null };
     case 'dig':
-      return { rungs: scored(DIG_TICKET_TIERS, number), berryFrom: null };
+      return { rungs: scored(DIG_TICKET_TIERS, number), berry: null };
     case 'fishing-derby':
-      return { rungs: scored(FISHING_DERBY_TICKET_TIERS, number), berryFrom: null };
+      return { rungs: scored(FISHING_DERBY_TICKET_TIERS, number), berry: null };
   }
 }
 
