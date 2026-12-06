@@ -1,3 +1,4 @@
+import { errandForItem } from '../hub/errands';
 import { describeGroup, describeLoss, waitingLine, type ExtractionReport, type ReportItem } from './extractionReport';
 
 /**
@@ -340,11 +341,15 @@ function buildFigures(report: ExtractionReport): DefeatFigure[] {
   if (items.length <= room) {
     return [...pokemon, ...items];
   }
-  // Too many to stand in a line: what is taken stands first, and the last
-  // place says how many more there are, rather than a Lamp oil the sentence
-  // underneath names simply never standing up (AI playtest, 22 Nov 2026).
-  const shown = items.slice(0, Math.max(0, room - 1));
-  const rest = items.slice(shown.length);
+  // Too many to stand in a line: somebody's errand stands first, then what is
+  // taken, and the last place says how many more there are, rather than a Lamp
+  // oil the sentence underneath names simply never standing up (AI playtest,
+  // 22 Nov 2026). A mission's BOLTHOLE KEY, lost to the clock, was folded into
+  // MORE x2 WAITS behind five cards of Potions and Balls, the one thing the raid
+  // went down for never named on the screen (missions first-hour playtest, 6 Dec 2026).
+  const errandsFirst = [...items.filter(isErrandThing), ...items.filter((figure) => !isErrandThing(figure))];
+  const shown = errandsFirst.slice(0, Math.max(0, room - 1));
+  const rest = errandsFirst.slice(shown.length);
   const more: DefeatFigure = {
     kind: 'item',
     label: 'More',
@@ -354,6 +359,9 @@ function buildFigures(report: ExtractionReport): DefeatFigure[] {
   };
   return [...pokemon, ...shown, ...(room > 0 ? [more] : [])];
 }
+
+/** Whether a figure is the thing somebody at base sent the raid for (`hub/errands.ts`). */
+const isErrandThing = (figure: DefeatFigure): boolean => figure.itemId !== undefined && errandForItem(figure.itemId) !== undefined;
 
 function toItemFigure(item: ReportItem, fate: DefeatFate): DefeatFigure {
   return {

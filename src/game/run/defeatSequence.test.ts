@@ -24,6 +24,8 @@ interface WipeOptions {
   readonly secureFilledForYou?: boolean;
   /** Whether the catches wait where the raid fell, as the haul it wrote (`run/lostHaul.ts`). */
   readonly caughtWait?: boolean;
+  /** Things the raid found that wait where it fell, beside its catches. */
+  readonly waitingItems?: readonly ItemStack[];
   /** What Oak's starter kit put back at base. */
   readonly restocked?: readonly { readonly itemId: string; readonly quantity: number }[];
 }
@@ -82,7 +84,9 @@ function wipedReport(
     ...(options.lastStand === undefined ? {} : { lastStand: options.lastStand }),
     ...(options.lostTo ? { lostTo: options.lostTo } : {}),
     ...(options.restocked ? { restocked: options.restocked } : {}),
-    ...(options.caughtWait ? { waiting: { pokemon: options.caught ?? [], items: [] } } : {}),
+    ...(options.caughtWait || options.waitingItems
+      ? { waiting: { pokemon: options.caughtWait ? (options.caught ?? []) : [], items: options.waitingItems ?? [] } }
+      : {}),
     saved: true,
   });
 }
@@ -482,6 +486,28 @@ describe('a line-up with more than it can stand', () => {
     expect(last).toMatchObject({ kind: 'item', label: 'More', fate: 'taken' });
     const standing = figures.filter((figure) => figure.kind === 'item' && figure.label !== 'More').length;
     expect(standing + (last.quantity ?? 0)).toBe(items.length);
+  });
+
+  it("stands a mission's thing waiting where the raid fell, ahead of the supplies it lost", () => {
+    // Missions first-hour playtest, 6 Dec 2026: the clock ran out with the
+    // BOLTHOLE KEY in the pack, and the line-up stood five Potions and Balls
+    // TAKEN and the key as part of MORE x2 WAITS.
+    const party = [new Pokemon(CHARMANDER, 6), new Pokemon(PIDGEY, 5)];
+    const items: ItemStack[] = ['potion', 'poke-ball', 'antidote', 'super-potion', 'repel'].map((itemId) => ({ itemId: itemId as ItemId, quantity: 1 }));
+    const report = wipedReport(party, items, {
+      cause: 'timer',
+      partnerIndex: 0,
+      waitingItems: [
+        { itemId: 'money', quantity: 90 },
+        { itemId: 'bolthole-key', quantity: 1 },
+      ],
+    });
+    const figures = buildDefeatSequence(report)?.figures ?? [];
+    expect(figures.map((figure) => figure.label)).toContain('More');
+    const key = figures.find((figure) => figure.itemId === 'bolthole-key');
+    expect(key).toMatchObject({ fate: 'waits', quantity: 1 });
+    // Right after the party, before anything the raid took.
+    expect(figures.indexOf(key!)).toBe(party.length);
   });
 
   it('stands everything when it fits', () => {
