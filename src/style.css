@@ -12666,6 +12666,26 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .tr-who .px-mon-tiles {
   max-height: calc(var(--u) * 76);
 }
+/* The bar that sorts and finds, and the MORE strip, go from edge to edge of
+   the window: each is a row of the grid, which spans only the tile columns,
+   and they stand centred, so the bar's rule and the strip stopped a part-tile
+   short of each side, where the window's own plank seam ran on at another
+   height (the DAY-CARE and THE TRADER at 1280x720, the visual hunt, 6 Dec
+   2026). The list reaches the window's frame, both are as wide as the list,
+   and the bar's buttons still start where the first tile does. */
+:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles {
+  margin-inline: calc(var(--u) * -3);
+  container-type: inline-size;
+}
+:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles > .box-bar,
+:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles[data-more]::after {
+  box-sizing: border-box;
+  justify-self: center;
+  width: 100cqi;
+}
+:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles > .box-bar {
+  padding-inline: calc((100cqi - round(down, 100cqi, calc(var(--u) * 62))) / 2);
+}
 /* A small window (800x600, a body about 206 game pixels tall): a stage that
    kept 150 of them for itself left the list under it too little for one row of
    tiles, which stood out of their pane over the help line. There the list has
