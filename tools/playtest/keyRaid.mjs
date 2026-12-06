@@ -299,7 +299,7 @@ try {
     found = await boxLine();
   }
   say(`taking it: ${found}`);
-  check(/Found BOLTHOLE KEY!/i.test(found) && /coming/.test(found), 'taking the key says so and calls the ride');
+  check(/You found the BOLTHOLE KEY!/.test(found) && /coming/.test(found), 'taking the key says so and calls the ride');
   await wait(800);
   await shot('the-key-found');
   await readOn();

@@ -8,6 +8,7 @@ import {
   getVisibleLoot,
   isDroppedPiece,
   isPrize,
+  foundLine,
   layDroppedPiece,
   lootRefusalLine,
   prizesLeftBehind,
@@ -204,6 +205,25 @@ describe('a find the pack has no room for', () => {
     expect(lootRefusalLine('money', 300, 0)).toMatch(/^No room for \u20bd300 - it needs 2 squares\./);
     // 240 already carried is one bundle with ten to spare, so 40 more is one new square.
     expect(lootRefusalLine('money', 40, 240)).toMatch(/- it needs 1 square\./);
+  });
+});
+
+/**
+ * The first-missions hunt, 6 Dec 2026: a new save's first find said "Found
+ * Poké Ball hidden here!" and the mission's said "Found Medicine bag!", the
+ * only mixed-case names a raid said beside a battle's POKé BALL and a
+ * mission's MEDICINE BAG.
+ */
+describe('a find, as the line that hands it over says it', () => {
+  it('names one thing as every other line names it, with its article', () => {
+    expect(foundLine('great-ball', 1)).toBe('You found a GREAT BALL!');
+    expect(foundLine('oran-berry', 1)).toBe('You found an ORAN BERRY!');
+    expect(foundLine('leftovers', 1)).toBe('You found some LEFTOVERS!');
+  });
+
+  it('counts a pile and sums money, with no article', () => {
+    expect(foundLine('potion', 3)).toBe('You found 3 POTIONS!');
+    expect(foundLine('money', 40)).toBe('You found \u20bd40!');
   });
 });
 

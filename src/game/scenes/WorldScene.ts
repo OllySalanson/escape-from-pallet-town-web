@@ -507,6 +507,7 @@ import {
   isStakeTrail,
   layDroppedPiece,
   findName,
+  foundLine,
   lootRefusalLine,
   prizeWords,
   stakeWayWords,
@@ -11663,8 +11664,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Picking up what was put down is no find: nothing is recorded but the drop
     // taken back, and an errand's thing is not found a second time.
     if (isDroppedPiece(loot!)) {
-      const amount = isCurrency(item.id) ? formatMoney(loot!.quantity) : item.displayName;
-      return `Picked up ${amount} again.${this.reseatNote()}`;
+      const amount = findName(item.id, loot!.quantity);
+      return `You picked up ${isCurrency(item.id) ? amount : `the ${amount}`} again.${this.reseatNote()}`;
     }
     // What the raid went down for: the pit's beam comes down (`world/onAir.ts`).
     if (isStake(loot!) || isPrize(loot!)) {
@@ -11682,13 +11683,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const secret = loot!.secret !== undefined ? secretById(loot!.secret) : undefined;
     if (secret?.rewards.some((reward) => reward.kind === 'item' && reward.itemId === item.id)) {
       this.goOnAir();
-      return `${secret.foundLine} Found ${item.displayName}! It is only yours once you carry it home.${this.reseatNote()}`;
+      return `${secret.foundLine} ${foundLine(item.id, 1)} It is only yours once you carry it home.${this.reseatNote()}`;
     }
-    // Money is found as a sum, the way these games pay it out: "Found ₽40!".
-    const found = isCurrency(item.id)
-      ? formatMoney(loot!.quantity)
-      : `${item.displayName}${loot!.quantity > 1 ? ` x${loot!.quantity}` : ''}`;
-    return `Found ${found}${loot!.hidden ? ' hidden here' : ''}!${this.reseatNote()}`;
+    // Money is found as a sum, the way these games pay it out: "You found ₽40!".
+    return `${foundLine(item.id, loot!.quantity)}${this.reseatNote()}`;
   }
 
   /**
@@ -12559,11 +12557,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!errand) {
       return null;
     }
-    const name = ITEMS[itemId].displayName;
+    // Somebody's own thing: the one they lost, never "a" one.
+    const found = `You found the ${findName(itemId, 1)}!`;
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
-    return called ? `Found ${name}! ${called}` : `Found ${name}! Walk out with it and ${errand.name} gets it back.`;
+    return called ? `${found} ${called}` : `${found} Walk out with it and ${errand.name} gets it back.`;
   }
 
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */

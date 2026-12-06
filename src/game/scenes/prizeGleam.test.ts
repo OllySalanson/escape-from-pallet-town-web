@@ -85,7 +85,7 @@ describe('a prize picked up off the ground', () => {
     expect(gleam).toBeDefined();
     expect(tweened.has(gleam)).toBe(true);
 
-    expect(driven.collectLootHere(PRIZE)).toBe('Found Weir Key!');
+    expect(driven.collectLootHere(PRIZE)).toBe('You found a WEIR KEY!');
     expect(made.every((object) => object.destroyed)).toBe(true);
     expect(tweened.size).toBe(0);
   });
