@@ -200,7 +200,7 @@ const { isOverlayDismissKey, overlayKeyboardDepth } = await import('./overlayKey
 
 function openOverlay(): { keys: string[]; root: unknown; destroy: () => void } {
   const keys: string[] = [];
-  const scene = { events: { once: () => {} } } as never;
+  const scene = { events: { once: () => {}, off: () => {} } } as never;
   const overlay = new MenuOverlay(scene, 'test-menu', (event) => keys.push(event.key));
   return { keys, root: overlay.root, destroy: () => overlay.destroy() };
 }
@@ -211,7 +211,7 @@ describe('where a screen asks for the cursor', () => {
     let frames = 0;
     vi.stubGlobal('requestAnimationFrame', () => (frames += 1));
     vi.stubGlobal('cancelAnimationFrame', (frame: number) => cancelled.push(frame));
-    const scene = { events: { once: () => {} } } as never;
+    const scene = { events: { once: () => {}, off: () => {} } } as never;
     const overlay = new MenuOverlay(scene, 'test-menu', () => {});
     try {
       overlay.focus('[data-a]');
@@ -251,7 +251,7 @@ describe('a screen measured again when its own box changes', () => {
       }
     });
     vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name: string) => (name === '--u' ? '2' : '') }));
-    const scene = { events: { once: () => {} } } as never;
+    const scene = { events: { once: () => {}, off: () => {} } } as never;
     const overlay = new MenuOverlay(scene, 'test-menu', () => {});
     try {
       const root = overlay.root as unknown as FakeElement;
@@ -379,7 +379,7 @@ describe('an open overlay owns the keyboard', () => {
 
   it('keeps W, A, S and D letters in a text field, and the browser\'s with Ctrl', () => {
     const typed: string[] = [];
-    const scene = { events: { once: () => {} } } as never;
+    const scene = { events: { once: () => {}, off: () => {} } } as never;
     const overlay = new MenuOverlay(scene, 'test-menu', (event) => {
       typed.push(event.key);
       event.preventDefault();
@@ -409,7 +409,7 @@ describe('an open overlay owns the keyboard', () => {
 
   it('leaves Backspace a delete where it was one: in a text field, on a pack piece, and on a screen that keeps it', () => {
     const typed: string[] = [];
-    const scene = { events: { once: () => {} } } as never;
+    const scene = { events: { once: () => {}, off: () => {} } } as never;
     const overlay = new MenuOverlay(scene, 'test-menu', (event) => typed.push(event.key));
 
     fakeWindow.press({ key: 'Backspace', target: { tagName: 'INPUT' } });
@@ -475,7 +475,7 @@ describe('an open overlay owns the keyboard', () => {
   });
 
   it('leaves Space to a screen that took it, and to anything that is not a button', () => {
-    const scene = { events: { once: () => {} } } as never;
+    const scene = { events: { once: () => {}, off: () => {} } } as never;
     const overlay = new MenuOverlay(scene, 'test-menu', (event) => event.preventDefault());
     let clicks = 0;
     const button = { tagName: 'BUTTON', click: () => (clicks += 1) };
@@ -535,6 +535,24 @@ describe('an open overlay owns the keyboard', () => {
     overlay.destroy();
 
     expect(overlayKeyboardDepth()).toBe(0);
+  });
+
+  // Phaser keeps one scene for a key all session, and a scene is shut down far
+  // more often than it is destroyed: a DESTROY handler left on it kept every
+  // screen it had shown, markup and all, and a raid a round left 260 nodes.
+  it('leaves nothing of itself on the scene, which outlives it', () => {
+    const handlers = new Map<string, Set<() => void>>();
+    const events = {
+      once: (event: string, handler: () => void) => handlers.set(event, (handlers.get(event) ?? new Set()).add(handler)),
+      off: (event: string, handler: () => void) => handlers.get(event)?.delete(handler),
+    };
+    const held = () => [...handlers.values()].reduce((sum, set) => sum + set.size, 0);
+    for (let open = 0; open < 3; open += 1) {
+      const overlay = new MenuOverlay({ events } as never, 'test-menu', () => {});
+      expect(held()).toBe(2);
+      overlay.destroy();
+      expect(held()).toBe(0);
+    }
   });
 });
 

@@ -159,7 +159,7 @@ describe('a search played by touch', () => {
     Object.assign(scene as object, {
       game: { loop: { frame: 0 }, canvas: { addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener), removeEventListener: vi.fn(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 720, height: 480 }) } },
       scale: { width: 240, height: 160 },
-      events: { once: vi.fn() },
+      events: { once: vi.fn(), off: vi.fn() },
       searchPanel: { rowAt: () => row },
     });
     scene.listenForSearchDrag();

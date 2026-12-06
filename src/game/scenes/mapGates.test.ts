@@ -215,7 +215,7 @@ const attachSceneStubs = (scene: WorldScene): void => {
       pause: vi.fn(),
       manager: { keys: { base: {}, extraction: {} } },
     },
-    events: { once: vi.fn(), on: vi.fn() },
+    events: { once: vi.fn(), on: vi.fn(), off: vi.fn() },
     // A rare find pulses, so a map with one on it asks for a tween.
     tweens: { add: vi.fn(() => chainable()), addCounter: vi.fn(() => chainable()) },
     time: { now: 0, delayedCall: vi.fn() },

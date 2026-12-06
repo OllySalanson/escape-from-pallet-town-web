@@ -82,7 +82,7 @@ function consoleScene() {
   const state = { active: false, housePaused: true, resumed: 0 };
   const shutdown: (() => void)[] = [];
   Object.assign(scene as unknown as Record<string, unknown>, {
-    events: { once: (_event: string, run: () => void) => shutdown.push(run) },
+    events: { once: (_event: string, run: () => void) => shutdown.push(run), off: () => {} },
     scene: {
       isActive: () => state.active,
       isPaused: () => state.housePaused,

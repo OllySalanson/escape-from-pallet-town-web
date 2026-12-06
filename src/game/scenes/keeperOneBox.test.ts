@@ -254,7 +254,7 @@ describe("a keeper's favour waits until what they keep is done with", () => {
     let closes: (() => void) | undefined;
     delete scene.openDojoCounter;
     Object.assign(scene, {
-      events: { once: (_event: string, handler: () => void) => (closes = handler) },
+      events: { once: (_event: string, handler: () => void) => (closes = handler), off: () => {} },
       scene: { pause: () => undefined, launch: (key: string) => log.push({ kind: 'opens', what: key }) },
       input: { keyboard: { resetKeys: () => undefined } },
       showMoment: () => undefined,

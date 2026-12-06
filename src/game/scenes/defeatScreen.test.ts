@@ -237,7 +237,7 @@ function createScene(): { scene: ExtractionScene; start: ReturnType<typeof vi.fn
       },
     },
     scene: { start, manager: { keys: { base: {}, extraction: {} } } },
-    events: { once: vi.fn() },
+    events: { once: vi.fn(), off: vi.fn() },
     time: {
       get now(): number {
         return now;
