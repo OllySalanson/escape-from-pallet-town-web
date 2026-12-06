@@ -78,7 +78,7 @@ try {
     return {
       partner: p ? { stars: lit(p.glints), visible: p.sprite.visible, figure: figure(p.sprite) } : null,
       garden: (s.garden ? s.garden.figures : []).map((f) => ({ id: f.stored.id, stars: lit(f.glints), figure: figure(f.sprite) })),
-      pen: s.penPokemon ? { stars: lit(s.penPokemon.glints), figure: figure(s.penPokemon.sprite) } : null,
+      pen: ((lodger) => (lodger ? { stars: lit(lodger.glints), figure: figure(lodger.sprite) } : null))(s.penPokemon.find((p) => p.lodger)),
     }; })()`;
   /**
    * A star belongs to its own figure: its middle never outside the frame the

@@ -14,7 +14,7 @@ import { BASE_DOORS, PLACES_TO_GO } from './doors';
 import { BASE_FIXTURES, standingFixtures } from './fixtures';
 import { HARBOUR_LANDMARKS, landmarkFaced, OUTDOOR_GAME_LANDMARKS } from './landmarks';
 import { BASE_TILESET } from './baseTileset';
-import { DAY_CARE_KEEPER, PEN_HOME, nextPenTile, penTiles } from './dayCarePen';
+import { DAY_CARE_KEEPER, PEN_HOME, PEN_RESIDENTS, nextPenTile, penTiles } from './dayCarePen';
 import { stepsFrom as walkFrom, stepsTo } from './baseWalks';
 
 const EVERY_RUNG = WORKSHOP_UPGRADES.map((upgrade) => upgrade.id);
@@ -307,6 +307,24 @@ describe('the Day-Care', () => {
       expect(next.x > penTiles()[0].x && next.x < penTiles()[penTiles().length - 1].x).toBe(true);
       expect(Math.abs(next.x - at.x) + Math.abs(next.y - at.y)).toBeLessThanOrEqual(1);
       at = next;
+    }
+  });
+
+  it("keeps the Day-Care Man's own little ones in it with the one left with him, never two on a tile", () => {
+    const key = (tile: GridPosition) => `${tile.x},${tile.y}`;
+    const inside = (tile: GridPosition) => penTiles().some((pen) => key(pen) === key(tile));
+    // His lines at mission 10 are about them: one of them dug up the QUICK CLAW.
+    expect(PEN_RESIDENTS.map((resident) => resident.species)).toContain('diglett');
+    let standing = [PEN_HOME, ...PEN_RESIDENTS.map((resident) => resident.home)];
+    expect(standing.every(inside)).toBe(true);
+    expect(new Set(standing.map(key)).size).toBe(standing.length);
+    for (let step = 0; step < 600; step += 1) {
+      const mover = step % standing.length;
+      const others = standing.filter((_tile, index) => index !== mover);
+      const next = nextPenTile(standing[mover], (step * 0.618) % 1, others);
+      expect(inside(next)).toBe(true);
+      standing = standing.map((tile, index) => (index === mover ? next : tile));
+      expect(new Set(standing.map(key)).size).toBe(standing.length);
     }
   });
 });

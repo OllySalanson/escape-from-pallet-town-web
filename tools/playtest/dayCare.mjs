@@ -29,7 +29,8 @@ const state = () =>
   `(() => { const b = ${BASE}; const live = b && b.sys.isActive() && b.ready && !b.leaving;
     return { live: !!live, room: live && b.room ? b.room.id : null, tile: live ? b.currentTile : null,
       facing: live ? b.facing : null, hint: live ? b.momentLine : null,
-      pen: live && b.penPokemon ? { species: b.penPokemon.species, tile: b.penPokemon.tile } : null }; })()`;
+      pen: live ? ((lodger) => (lodger ? { species: lodger.species, tile: lodger.tile } : null))(b.penPokemon.find((p) => p.lodger)) : null,
+      residents: live ? b.penPokemon.filter((p) => !p.lodger).map((p) => p.species) : [] }; })()`;
 
 /** The first step of the shortest walk to any of `goals`, over the scene's own collision. */
 const firstStep = (goals) => `(() => { const b = ${BASE}; if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return null;
@@ -192,6 +193,8 @@ try {
     throw new Error(`he left the player on ${JSON.stringify(back.tile)} facing ${back.facing}`);
   }
   if (back.pen?.species !== 'pidgey') throw new Error(`the pen holds ${JSON.stringify(back.pen)}`);
+  // With his own little ones, who were there before it and stay (`PEN_RESIDENTS`).
+  if (back.residents.join() !== 'diglett,oddish') throw new Error(`his own little ones are ${JSON.stringify(back.residents)}`);
   await page.screenshot(`${out}/pen.png`);
   console.log(`pen: ${back.pen.species} at ${back.pen.tile.x},${back.pen.tile.y}`);
 

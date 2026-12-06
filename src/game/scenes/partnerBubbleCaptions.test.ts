@@ -108,7 +108,7 @@ function yardAtTheFence(saying: boolean) {
     // Nobody about the harbour with a favour on their mind.
     harbourMarks: new Map(),
     thoughts: new Map(),
-    penPokemon: null,
+    penPokemon: [],
     partner,
     canopyInView: () => [],
   });

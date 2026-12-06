@@ -322,7 +322,7 @@ import {
   type PartnerHost,
 } from '../base/partnerFigure';
 import { WAVE_SHOWN_MS } from '../harbour/harbourLink';
-import { DAY_CARE_KEEPER, PEN_HOME, nextPenTile } from '../base/dayCarePen';
+import { DAY_CARE_KEEPER, PEN_HOME, PEN_RESIDENTS, nextPenTile } from '../base/dayCarePen';
 import {
   checkOnLines,
   DAY_CARE_OFFER_LINES,
@@ -948,15 +948,11 @@ export class BaseScene extends Phaser.Scene {
   private readonly stepEnd = new Phaser.Math.Vector2();
   /** The partner walking at the player's heel, or null when nobody is (`base/partner.ts`). */
   private partner: PartnerFigure | null = null;
-  /** The Pokemon the Day-Care Man is raising, walking about his pen, while the player is in the yard. */
-  private penPokemon: {
-    readonly sprite: Phaser.GameObjects.Sprite;
-    readonly species: FigureSpeciesId;
-    /** Its glints, if it is shiny (`base/shinyGlint.ts`). */
-    readonly glints: ShinyGlints | null;
-    tile: GridPosition;
-    nextStepMs: number;
-  } | null = null;
+  /**
+   * The Pokemon walking about the Day-Care Man's pen while the player is in the
+   * yard: his own little ones (`PEN_RESIDENTS`), and whoever he is raising.
+   */
+  private penPokemon: PenPokemon[] = [];
   /** How long a key has been pressed against a stair of the hall's curve from standing (`roundTheStair`). */
   private pressedAtStairMs = 0;
   /** The place's tiles, kept so a room can be drawn again where it stands - a piece of furniture moved. */
@@ -1675,7 +1671,7 @@ export class BaseScene extends Phaser.Scene {
     this.inspectLabel = null;
     this.inspectMark = null;
     this.partner = null;
-    this.penPokemon = null;
+    this.penPokemon = [];
     this.pressedAtStairMs = 0;
     this.tilemap = null;
     this.furnitureImages = [];
@@ -6849,13 +6845,21 @@ export class BaseScene extends Phaser.Scene {
       .setDepth(atRow(FIGURE_BAND, keeper.position.y));
     this.figures.set(keeper.id, sprite);
 
+    // His own little ones, each starting its pottering at its own moment.
+    PEN_RESIDENTS.forEach(({ species, home }, index) => {
+      this.putInThePen(species, home, false, null, PEN_STEP_EVERY_MS + (index + 1) * (PEN_STEP_SPREAD_MS / (PEN_RESIDENTS.length + 1)));
+    });
     const stay = this.savedGame.stash.dayCare();
     const species = stay?.pokemon.base.id;
     if (!species || !isFigureSpecies(species)) {
       return;
     }
-    // FireRed's own party icon, bobbing as the party menu bobs it - the one
-    // picture of a Pokemon the game has for every species.
+    const glints = stay.pokemon.shiny ? new ShinyGlints(this, glintHeadStart(PEN_GLINT_PLACE)) : null;
+    this.putInThePen(species, PEN_HOME, true, glints, PEN_STEP_EVERY_MS);
+  }
+
+  /** A Pokemon in the pen: FireRed's own party icon, bobbing as the party menu bobs it - the one picture of a Pokemon the game has for every species. */
+  private putInThePen(species: FigureSpeciesId, home: GridPosition, lodger: boolean, glints: ShinyGlints | null, nextStepMs: number): void {
     const [first, second] = pokemonIconFrames(species);
     const key = `pokemon-icon-${species}`;
     if (!this.anims.exists(key)) {
@@ -6869,14 +6873,13 @@ export class BaseScene extends Phaser.Scene {
         repeat: -1,
       });
     }
-    const tile = { ...PEN_HOME };
+    const tile = { ...home };
     const pokemon = this.add
       .sprite(...this.penPoint(tile, species), POKEMON_ICON_TEXTURE, first)
       .setOrigin(0.5, 1)
       .setDepth(atRow(FIGURE_BAND, tile.y))
       .play(key);
-    const glints = stay.pokemon.shiny ? new ShinyGlints(this, glintHeadStart(PEN_GLINT_PLACE)) : null;
-    this.penPokemon = { sprite: pokemon, species, glints, tile, nextStepMs: PEN_STEP_EVERY_MS };
+    this.penPokemon.push({ sprite: pokemon, species, lodger, glints, tile, nextStepMs });
   }
 
   /** Where an icon stands on a tile of the pen: centred, its feet on the tile's last row. */
@@ -6890,10 +6893,15 @@ export class BaseScene extends Phaser.Scene {
    * player's clock, and it waits while a line is being read.
    */
   private wanderPen(deltaMs: number): void {
-    const pen = this.penPokemon;
-    pen?.glints?.update(deltaMs);
-    pen?.glints?.placeOverIcon(pen.sprite, pen.species);
-    if (!pen || this.dialogBox.visible) {
+    for (const pen of this.penPokemon) {
+      this.wanderInThePen(pen, deltaMs);
+    }
+  }
+
+  private wanderInThePen(pen: PenPokemon, deltaMs: number): void {
+    pen.glints?.update(deltaMs);
+    pen.glints?.placeOverIcon(pen.sprite, pen.species);
+    if (this.dialogBox.visible) {
       return;
     }
     pen.nextStepMs -= deltaMs;
@@ -6901,7 +6909,8 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     pen.nextStepMs = PEN_STEP_EVERY_MS + Math.random() * PEN_STEP_SPREAD_MS;
-    const to = nextPenTile(pen.tile, Math.random());
+    const others = this.penPokemon.filter((other) => other !== pen).map((other) => other.tile);
+    const to = nextPenTile(pen.tile, Math.random(), others);
     if (to.x === pen.tile.x && to.y === pen.tile.y) {
       return;
     }
@@ -7521,7 +7530,7 @@ export class BaseScene extends Phaser.Scene {
         keepClear: [
           ...(room?.keeper ? [figureRect(room.keeper.position)] : []),
           ...(room ? [] : [figureRect(DAY_CARE_KEEPER.position)]),
-          ...(this.penPokemon ? [figureRect(this.penPokemon.tile)] : []),
+          ...this.penPokemon.map((pen) => figureRect(pen.tile)),
           // And the garden's, as the pen's: a name seated across six of them hid the garden.
           ...(this.garden?.standing() ?? []).map((tile) => figureRect(tile)),
           // The harbour's people (`base/harbourLife.ts`), as the Day-Care man
@@ -11855,6 +11864,18 @@ const LEAP_SHAKE_MS = 260;
 const LEAP_SHAKE_PX = 3;
 
 /** How often the Pokemon in the Day-Care's pen thinks about taking a step, and how much that wanders. */
+/** A Pokemon walking about the Day-Care Man's pen. */
+interface PenPokemon {
+  readonly sprite: Phaser.GameObjects.Sprite;
+  readonly species: FigureSpeciesId;
+  /** Whether it is the player's, left with him, rather than one of his own (`PEN_RESIDENTS`). */
+  readonly lodger: boolean;
+  /** Its glints, if it is shiny (`base/shinyGlint.ts`). */
+  readonly glints: ShinyGlints | null;
+  tile: GridPosition;
+  nextStepMs: number;
+}
+
 const PEN_STEP_EVERY_MS = 1800;
 const PEN_STEP_SPREAD_MS = 2400;
 
