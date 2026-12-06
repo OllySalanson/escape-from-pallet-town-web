@@ -77,7 +77,7 @@ describe('a prize picked up off the ground', () => {
     });
     const driven = scene as unknown as {
       createLoot(): void;
-      collectLootHere(loot: WorldLoot): string | null;
+      collectLootHere(loot: WorldLoot): readonly string[] | null;
     };
 
     driven.createLoot();
@@ -85,7 +85,7 @@ describe('a prize picked up off the ground', () => {
     expect(gleam).toBeDefined();
     expect(tweened.has(gleam)).toBe(true);
 
-    expect(driven.collectLootHere(PRIZE)).toBe('You found a WEIR KEY!');
+    expect(driven.collectLootHere(PRIZE)).toEqual(['You found a WEIR KEY!']);
     expect(made.every((object) => object.destroyed)).toBe(true);
     expect(tweened.size).toBe(0);
   });

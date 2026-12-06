@@ -50,10 +50,10 @@ function sceneOn(collected: string[]) {
     lootForCurrentMap: () => [PIECE],
     collectLootHere: (loot: WorldLoot) => {
       collected.push(loot.id);
-      return 'You found a POTION!';
+      return ['You found a POTION!'];
     },
   });
-  const call = scene as unknown as { tryCollectLootAt(at: { x: number; y: number }): string | null; settleRoomLoot(): void };
+  const call = scene as unknown as { tryCollectLootAt(at: { x: number; y: number }): readonly string[] | null; settleRoomLoot(): void };
   return { step: () => call.tryCollectLootAt(PIECE.position), settle: () => call.settleRoomLoot(), dialogBox };
 }
 
@@ -77,7 +77,7 @@ describe('a shared piece stepped on', () => {
     room.asked = [];
     const collected: string[] = [];
     const { step, settle, dialogBox } = sceneOn(collected);
-    expect(step()).toBe('You found a POTION!');
+    expect(step()).toEqual(['You found a POTION!']);
     expect(collected).toEqual([PIECE.id]);
     // The next frame's settling does not pick it up, or say it, a second time.
     settle();

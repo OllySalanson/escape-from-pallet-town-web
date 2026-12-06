@@ -503,6 +503,14 @@ try {
         }
         await walk(`[${JSON.stringify(thing)}]`, `the mission's thing at ${thing.x},${thing.y}`, inWorld).catch((error) => say(String(error.message)));
         await lineShot('the-mission-said');
+        // Oak's word on the find is a box of his own, after it.
+        if (await inWorld(`b.dialogBox?.visible === true`)) {
+          say(`the raid says: ${String(await inWorld(`b.dialogBox?.textObject?.text ?? ''`)).replaceAll('\n', ' ')}`);
+          await tap('Space');
+          if (await inWorld(`b.dialogBox?.visible === true`)) {
+            await lineShot('the-mission-oak');
+          }
+        }
         await readOn();
         await shot('compass-home');
         stage('The mission');

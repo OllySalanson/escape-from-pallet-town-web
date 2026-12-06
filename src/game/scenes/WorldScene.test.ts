@@ -166,7 +166,7 @@ describe('finishing a step in a trainer watch', () => {
     // showing it, so the deed and the challenge arrive as one dialogue rather
     // than one erasing the other. A landmark is on that footing too, or a
     // watched lane could be worked for free by standing on whatever is in it.
-    expect(sceneSource).toContain('private tryCollectLootAt(position: GridPosition, stepped = false): string | null');
+    expect(sceneSource).toContain('private tryCollectLootAt(position: GridPosition, stepped = false): readonly string[] | null');
     expect(sceneSource).toContain(
       'private tryMakeContractStopAt(position: GridPosition): string | null',
     );

@@ -294,15 +294,16 @@ try {
   check(pieces[0] === 'bolthole-key', 'the key comes to light first');
   await tap('Digit1');
   let found = '';
-  for (let guard = 0; guard < 40 && !/coming/.test(found); guard += 1) {
+  for (let guard = 0; guard < 40 && !/BOLTHOLE KEY/.test(found); guard += 1) {
     await wait(100);
     found = await boxLine();
   }
-  say(`taking it: ${found}`);
-  check(/You found the BOLTHOLE KEY!/.test(found) && /coming/.test(found), 'taking the key says so and calls the ride');
   await wait(800);
   await shot('the-key-found');
-  await readOn();
+  // The find, then Oak's word on it in a box of his own.
+  const said = await readOn();
+  say(`taking it: ${said.join(' | ')}`);
+  check(/You found the BOLTHOLE KEY!$/.test(said[0] ?? '') && said.slice(1).some((line) => /^OAK: .*coming/.test(line)), 'taking the key says so, and Oak calls the ride in a box of his own');
   check(await world(`b.runSession.missionRideCalled === true`), 'the ride home is called');
   for (let guard = 0; guard < 40 && !(await world(`Boolean(b.search)`)); guard += 1) {
     await wait(100);
