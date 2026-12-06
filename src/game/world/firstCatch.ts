@@ -36,8 +36,25 @@ export const FIRST_CATCH_LEVEL = 2;
 /** How far from the landing a Pidgey may stand and still be the square's. */
 export const FIRST_CATCH_REACH = 16;
 
+/**
+ * The answers already worked out, per map build's figures and landing. The
+ * world asks once for every Pokemon it stands up (`WorldScene.wasMet`), each
+ * a walk over every figure on the map: on Greystone Vale that was 10 to 30 ms
+ * of every rebuild after a fight on a new save's first raid (6 Dec 2026).
+ */
+const knownFigures = new WeakMap<readonly WorldEntity[], Map<string, readonly WorldEntity[]>>();
+
 /** The square's Pidgey, nearest the landing first: the one to catch, then the one to try again on. */
 export function firstCatchFigures(entities: readonly WorldEntity[], landing: GridPosition): readonly WorldEntity[] {
+  const known = knownFigures.get(entities) ?? new Map<string, readonly WorldEntity[]>();
+  knownFigures.set(entities, known);
+  const key = `${landing.x},${landing.y}`;
+  const found = known.get(key) ?? findFirstCatchFigures(entities, landing);
+  known.set(key, found);
+  return found;
+}
+
+function findFirstCatchFigures(entities: readonly WorldEntity[], landing: GridPosition): readonly WorldEntity[] {
   const away = (entity: WorldEntity): number =>
     Math.abs(entity.position.x - landing.x) + Math.abs(entity.position.y - landing.y);
   return entities
