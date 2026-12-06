@@ -392,13 +392,15 @@ export const isHardHunter = (id: HunterRivalId): boolean => hunterRival(id).temp
  * is waiting: he said "CHARMANDER beats that" as he took it and then fought
  * with an Eevee, which read as a promise broken (first-hour critic, 3 Dec 2026).
  * His starter leads only his best team, past 0:00 (`createHunterTrainer`), and
- * now he says so - the threat a player stays late against.
+ * now he says so - the threat a player stays late against - in the words of
+ * the line he says when it comes ("Time's up, loser!"): "Stay past time" was
+ * nobody's English (the first-missions hunt, 6 Dec 2026).
  */
 export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?: string): readonly [string, string] =>
   enraged
     ? rival.lateCaught
     : rival.id === 'blue' && rivalStarter !== undefined
-      ? [rival.caught[0], `BLUE: "${rival.signature.toUpperCase()}'s plenty for you. Stay past time, you'll meet ${rivalStarter.toUpperCase()}!"`]
+      ? [rival.caught[0], `BLUE: "${rival.signature.toUpperCase()}'s plenty for you. Stay till time's up and you'll meet ${rivalStarter.toUpperCase()}!"`]
       : rival.caught;
 
 /**
