@@ -1206,6 +1206,7 @@ function draftContract(
       reward: draftReward(rng, ground.map, pressure, draft, progress.workshopUpgrades),
       briefing: draft.briefing,
       deploymentBriefing: draft.deploymentBriefing,
+      ...(draft.deploymentBriefingShort ? { deploymentBriefingShort: draft.deploymentBriefingShort } : {}),
     };
   }
   return undefined;
@@ -1222,6 +1223,7 @@ interface Draft {
   readonly paysIn?: SupplyItemId;
   readonly briefing: readonly string[];
   readonly deploymentBriefing: string;
+  readonly deploymentBriefingShort?: string;
 }
 
 const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Ground) => Draft | undefined>> = {
@@ -1360,6 +1362,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         'Any way home counts, once they are in the box.',
       ],
       deploymentBriefing: `OAK: Take ${asked} to my box${roomsOf(ground.map, [position])}. The compass points to it.`,
+      deploymentBriefingShort: `OAK: Take ${asked} to my box${roomsOf(ground.map, [position])}.`,
     };
   },
 

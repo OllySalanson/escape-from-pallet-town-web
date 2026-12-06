@@ -2,6 +2,7 @@ import {
   BASE_SECURE_GRID,
   growGridColumns,
   SECURE_COLUMNS_PER_UPGRADE,
+  itemAmountsFor,
   type GridSize,
   type ItemId,
   type SupplyItemId,
@@ -127,6 +128,12 @@ export interface RaidContract {
   readonly briefing: readonly string[];
   /** The one line shown on the map as the raid opens. */
   readonly deploymentBriefing: string;
+  /**
+   * That line as Oak says it when the pack is short of what the drop needs:
+   * without "The compass points to it.", because the compass passes a drop
+   * the pack cannot fill (`WorldScene.showFirstDeploymentBriefing`).
+   */
+  readonly deploymentBriefingShort?: string;
 }
 
 export const FIRST_CONTRACT_ID = 'recover-lost-field-kit';
@@ -483,6 +490,17 @@ export function missingCarryIn(
   return required
     .map(({ itemId, quantity }) => ({ itemId, quantity: quantity - held(itemId) }))
     .filter(({ quantity }) => quantity > 0);
+}
+
+/**
+ * What Oak says as a raid lands with the pack short of its drop: what is
+ * missing, and that the compass will point to the drop once it is found. Said
+ * after the job's own line (`deploymentBriefingShort`), which leaves the
+ * compass out.
+ */
+export function shortOfTheDropLine(missing: readonly ContractStack[]): string {
+  const them = missing.reduce((count, { quantity }) => count + quantity, 0) === 1 ? 'it' : 'them';
+  return `OAK: You're ${itemAmountsFor(missing)} short, though! Find ${them} on the way, and the compass will point to it.`;
 }
 
 /** The secure container before any contract or upgrade has enlarged it. */

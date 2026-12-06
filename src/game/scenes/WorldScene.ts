@@ -276,7 +276,7 @@ import {
   rideHeldLine,
 } from '../world/firstCatch';
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
-import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, itemAmountsFor, type ItemDefinition, type ItemId } from '../items';
+import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, type ItemDefinition, type ItemId } from '../items';
 import { jobPicture } from '../objectives/jobPicture';
 import {
   areContractStopsComplete,
@@ -292,6 +292,7 @@ import {
   missingCarryIn,
   remainingMarkers,
   rewardPokemon,
+  shortOfTheDropLine,
   type ContractMarker,
   type StandingBoardProgress,
 } from '../objectives';
@@ -10386,14 +10387,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // after the briefing, never instead of it, or the raid opens without saying
     // where the drop is or which key is Oak (playtest 47).
     // The catch taught again comes first, because the compass goes to it first.
+    // The compass passes a drop the pack cannot fill (`contractTarget`), so Oak
+    // says so, and never first that it points there: "The compass points to
+    // it." followed by "Until you have them, the compass passes it by." told
+    // the player two things about one compass (free-play hunt, 6 Dec 2026).
     const missing = missingCarryIn(contractCarryIn(contract), (itemId) => this.bag.count(itemId));
     this.dialogBox.showMessages([
       ...(catchAgain ? FIRST_CATCH_LANDING_LINES : []),
-      contract.deploymentBriefing,
-      // The compass passes a drop the pack cannot fill (`contractTarget`), so the line says so after Oak's.
       ...(missing.length === 0
-        ? []
-        : [`You are still short ${itemAmountsFor(missing)} for this job's drop. Until you have them, the compass passes it by.`]),
+        ? [contract.deploymentBriefing]
+        : [contract.deploymentBriefingShort ?? contract.deploymentBriefing, shortOfTheDropLine(missing)]),
     ]);
   }
 
