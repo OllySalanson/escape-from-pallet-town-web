@@ -18,6 +18,7 @@
  * the band between it and the screen's keys: a menu is free to cover the game
  * it was opened over, never the pad that works it.
  */
+import { MENU_MIN_WIDTH } from './menuStage';
 import { computeStage, onDevicePixel, type StageSize } from './stage';
 
 export interface Rect {
@@ -211,6 +212,11 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
     trayRows -= 1;
   }
   const tray = rect(left, trayBottom - trayHeight(padScale, trayRows), right - left, trayHeight(padScale, trayRows));
+  // The gutter gives way before a menu does: every screen is laid out for
+  // `MENU_MIN_WIDTH` across, and on a 320-wide phone the gutter left it 304,
+  // so every menu ran 8 pixels off the right and took its X with it (the
+  // phone hunt, 6 Dec 2026).
+  const menuGutter = Math.max(0, Math.min(PAD.margin - 8, Math.floor((width - insets.left - insets.right - MENU_MIN_WIDTH) / 2)));
   return {
     orientation: 'portrait',
     padScale,
@@ -218,7 +224,7 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
     canvas: canvas.box,
     stage: canvas.stage,
     // A menu covers the game it was opened over, on the gutter everything else stands on.
-    menus: rect(insets.left + PAD.margin - 8, roomTop, width - insets.left - insets.right - (PAD.margin - 8) * 2, tray.y - PAD.gap / 2 - roomTop),
+    menus: rect(insets.left + menuGutter, roomTop, width - insets.left - insets.right - menuGutter * 2, tray.y - PAD.gap / 2 - roomTop),
     dpad,
     buttons,
     trays: [tray],
