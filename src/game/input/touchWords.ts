@@ -27,7 +27,23 @@ const LINES: Readonly<Record<string, string>> = {
   // dragged (`ui/menuDrag.ts`), and a tap on one standing leaves it at home
   // (the phone hunt, 5 Dec 2026).
   'Everybody is going. Drag one here to leave it at home.': 'Everybody is going. Tap one to leave it at home.',
+  // MAKE A MAP's note under its tools (`maker/makerView.ts`'s MOUSE_NOTE): a
+  // finger draws on the map as a mouse does, and a phone has none of the keys
+  // (the phone hunt, 6 Dec 2026).
+  'Drawing needs a mouse or trackpad. Keys pick a tool: B R F I V X.': 'A finger draws: tap the map, or drag a stroke.',
 };
+
+/**
+ * A sentence that only names a keyboard's key for what a button beside it
+ * does - MAKE A MAP's "Key: B." after each tool, "Ctrl+Z." after UNDO, "Ctrl
+ * and the mouse wheel zoom about the pointer." after each zoom - goes: a
+ * phone has no such key, and the button is what a thumb taps (the phone hunt,
+ * 6 Dec 2026).
+ */
+const KEYBOARD_ONLY_SENTENCES: readonly RegExp[] = [/ (?:Key: [A-Za-z]+|Ctrl\+[A-Z])\.(?= |$)/g, / Ctrl and the (?:mouse )?wheel zoom(?: about the pointer)?\.(?= |$)/g];
+
+/** A help line's key chord, "CTRL+Z undo": a phone has no CTRL, and the screen's own button does it. */
+const KEY_CHORD = /^CTRL\+/i;
 
 /**
  * The letters of the keys that open a screen by name - YOUR THINGS on B, YOUR
@@ -125,6 +141,9 @@ export function touchWording(text: string): string {
   for (const aside of SCREEN_KEY_ASIDES) {
     said = said.replace(aside, '');
   }
+  for (const sentence of KEYBOARD_ONLY_SENTENCES) {
+    said = said.replace(sentence, '');
+  }
   // A finger taps: "[D-PAD] or click a page to turn" in THE GREAT LIBRARY's
   // book, and the landing card's "or click one", asked a phone for a mouse
   // (the phone hunt, 5 Dec 2026).
@@ -205,6 +224,9 @@ export function touchHelpLine(line: string): string {
   return line
     .split(' · ')
     .flatMap((part) => {
+      if (KEY_CHORD.test(part.trim())) {
+        return [];
+      }
       const found = helpKeys(part);
       if (found === 'back') {
         return [];
