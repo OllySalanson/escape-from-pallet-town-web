@@ -86,7 +86,7 @@ const seeded = (log, raids, changes = {}) => {
   return save;
 };
 const CASES = [
-  { name: 'first-raid', save: () => seeded([loggedRaid({})], 1), says: 'You came back! First raid, and you came home!' },
+  { name: 'first-raid', save: () => seeded([loggedRaid({})], 1), says: "First raid, and you got out? You're a natural, champ!" },
   { name: 'four-seconds', save: () => seeded([loggedRaid({ leftMs: 3_600 })], 4), says: 'Out with FOUR seconds on the clock?! Ice in your veins, champ!' },
   { name: 'a-catch', save: () => seeded([loggedRaid(caught('pikachu', 6))], 5), says: "Is that a PIKACHU?! Where'd you find that?" },
   { name: 'lorelei-again', save: () => seeded([loggedRaid(lostTo('LORELEI')), loggedRaid(lostTo('LORELEI'))], 7), says: 'LORELEI again?! Got your number, that one.' },

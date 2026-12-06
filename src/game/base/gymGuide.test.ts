@@ -119,7 +119,7 @@ describe("the Gym Guide's word on the raid just had", () => {
   });
 
   it('makes something of the first raid and the hundredth', () => {
-    expect(welcomeHomeLine(homeFrom([raid()], 1))).toBe('You came back! First raid, and you came home!');
+    expect(welcomeHomeLine(homeFrom([raid()], 1))).toBe("First raid, and you got out? You're a natural, champ!");
     expect(welcomeHomeLine(homeFrom([raid(lost())], 1))).toBe("First raid, and the vale won? Next one's yours, champ!");
     expect(welcomeHomeLine(homeFrom([raid({ leftMs: 4_000 })], 100))).toBe("A hundred raids, champ. They'll put you on a statue.");
   });
