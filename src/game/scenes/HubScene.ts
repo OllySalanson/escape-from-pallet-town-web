@@ -18,6 +18,7 @@ import {
   hasBeacon,
   WORKSHOP_UPGRADES,
   workshopOffers,
+  clampPendingRecoveryMs,
   raidClockAfterRecovery,
   spendableSupply,
   buildDropInBriefing,
@@ -838,7 +839,9 @@ export class HubScene extends Phaser.Scene {
   }
 
   private get pendingRecoveryMs(): number {
-    return this.savedGame.pendingRecoveryMs;
+    // Clamped as the clock clamps it (`raidClockAfterRecovery`), so what the rim
+    // says was taken off is what was.
+    return clampPendingRecoveryMs(this.savedGame.pendingRecoveryMs);
   }
 
   /**
@@ -3022,18 +3025,22 @@ export class HubScene extends Phaser.Scene {
   private clockNote(): string {
     const night = this.raidLight === 'night';
     if (isPlaytestRun()) {
-      return `${night ? 'night raid' : 'raid'} with no clock to beat: an explorer run lasts ${PLAYTEST_RAID_DURATION_MS / 3_600_000} hours`;
+      return `${night ? 'A night raid' : 'A raid'} with no clock to beat: an explorer run lasts ${PLAYTEST_RAID_DURATION_MS / 3_600_000} hours.`;
     }
-    const clock = `${night ? 'night raid clock' : 'raid clock'} ${formatRecoveryClock(this.raidClockMs)}`;
-    const waited = this.waitingForSky ? ` − ${formatRecoveryClock(WAIT_FOR_DARK_MS)} waiting` : '';
-    if (this.pendingRecoveryMs === 0) {
-      return waited ? `${clock} (${formatRecoveryClock(RAID_DURATION_MS)} base${waited})` : clock;
-    }
+    // A sentence, not a sum: "raid clock 3:30 (5:00 base − 1:30 recovery)" read
+    // as a formula on the help line (the first-missions hunt, 6 Dec 2026).
+    const have = `You have ${formatRecoveryClock(this.raidClockMs)} for this ${night ? 'night raid' : 'raid'}`;
+    const wait = this.waitingForSky ? `${formatRecoveryClock(WAIT_FOR_DARK_MS)} waiting on the rim` : '';
     // A debt a raid was too short to pay is the same healing, still owed: said
     // as plain recovery it read as Nurse Joy charging twice.
-    return this.savedGame.recoveryCarried
-      ? `${clock}: Joy's healing is still unpaid - your last raid was under ${formatRecoveryClock(DAY_CARE_LEAST_RAID_MS)}${waited ? `, and ${formatRecoveryClock(WAIT_FOR_DARK_MS)} is the wait` : ''}`
-      : `${clock} (${formatRecoveryClock(RAID_DURATION_MS)} base − ${formatRecoveryClock(this.pendingRecoveryMs)} recovery${waited})`;
+    if (this.savedGame.recoveryCarried && this.pendingRecoveryMs > 0) {
+      return `${have}${wait ? `, after ${wait}` : ''}. Joy's healing is still owed: your last raid was under ${formatRecoveryClock(DAY_CARE_LEAST_RAID_MS)}, too short to pay it.`;
+    }
+    const less = [
+      ...(this.pendingRecoveryMs > 0 ? [`${formatRecoveryClock(this.pendingRecoveryMs)} for Joy's healing`] : []),
+      ...(wait ? [wait] : []),
+    ];
+    return less.length === 0 ? `${have}.` : `${have}: ${formatRecoveryClock(RAID_DURATION_MS)}, less ${less.join(' and ')}.`;
   }
 
   /**

@@ -757,7 +757,7 @@ describe('hub deployment route', () => {
       hub.render();
       const rim = (hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML;
       // The rim names it, as the raid's clock chip will.
-      expect(rim.includes('night raid clock 5:00')).toBe(night);
+      expect(rim.includes('You have 5:00 for this night raid.')).toBe(night);
       // And Oak's wall says what is out at that hour.
       hub.setView('wallmap');
       hub.wallMapInspect = 'floodplain-relay';
@@ -767,6 +767,26 @@ describe('hub deployment route', () => {
       deploy(hub, start);
       const { runSession } = start.mock.calls[0][1] as WorldSceneData;
       expect(runSession.plan?.night).toBe(night);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says what Joy's healing takes off the clock as a sentence, never a sum (the first-missions hunt, 6 Dec 2026)", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 9, 12, 12, 0));
+    try {
+      const { hub } = createHub();
+      const internals = hub as unknown as { savedGame: { pendingRecoveryMs: number; recoveryCarried?: boolean } };
+      internals.savedGame = { ...internals.savedGame, pendingRecoveryMs: 45_000 };
+      hub.flow.togglePokemon('charmander-1');
+      hub.setView('rim');
+      readyToDeploy(hub);
+      expect(rimSays(markupOf(hub), 'clock')).toMatch(/^You have \d:\d\d for this raid: 5:00, less 0:45 for Joy's healing\.$/);
+      // Healing a raid was too short to pay is still owed, and said so rather than charged again.
+      internals.savedGame = { ...internals.savedGame, recoveryCarried: true };
+      expect(rimSays(markupOf(hub), 'clock')).toMatch(/^You have \d:\d\d for this raid\. Joy's healing is still owed: your last raid was under \d:\d\d, too short to pay it\.$/);
+      expect(markupOf(hub)).not.toMatch(/ base − |raid clock \d/);
     } finally {
       vi.useRealTimers();
     }
@@ -815,7 +835,7 @@ describe('hub deployment route', () => {
         wait('night');
         const html = rim();
         expect(html).toContain('night: you wait on the rim for it. It costs 1:00 of the raid clock');
-        expect(html).toContain('night raid clock 4:00 (5:00 base − 1:00 waiting)');
+        expect(html).toContain('You have 4:00 for this night raid: 5:00, less 1:00 waiting on the rim.');
         // The SKY row says the wait, and the clock under it what it cost.
         expect(rimSays(html, 'sky', 'row')).toContain('SPACE to go now instead.');
         expect(html).toMatch(/<strong>Dark<\/strong><small class="rim-note rim-wide">WAIT 1:00/);
@@ -856,8 +876,8 @@ describe('hub deployment route', () => {
    * `night raid clock 480:00` (the owner's playtest, 2026-10-13).
    */
   it.each([
-    { hour: 23, line: 'night raid with no clock to beat: an explorer run lasts 8 hours' },
-    { hour: 12, line: 'raid with no clock to beat: an explorer run lasts 8 hours' },
+    { hour: 23, line: 'A night raid with no clock to beat: an explorer run lasts 8 hours.' },
+    { hour: 12, line: 'A raid with no clock to beat: an explorer run lasts 8 hours.' },
   ])('says an explorer run at $hour:00 has no clock to beat rather than counting eight hours', ({ hour, line }) => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 9, 13, hour, 0));
