@@ -174,10 +174,10 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     // captain, 1 Dec 2026: "my mind wandered and I've forgotten what to do").
     const given = { ...game, raidProgress: { ...game.raidProgress, errands: withErrandAsked(undefined, 'medicine-bag') } };
     const reminded = buildRoom(hall, given, new Date(2026, 9, 31), { oakAtTheRail: true }).things.find((thing) => thing.name === 'PROF. OAK')?.lines;
-    expect(reminded).toEqual(["JOY's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?"]);
+    expect(reminded).toEqual(['OAK: "JOY\'s MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?"']);
     given.stash.addItem('medicine-bag', 1);
     expect(buildRoom(hall, given, new Date(2026, 9, 31), { oakAtTheRail: true }).things.find((thing) => thing.name === 'PROF. OAK')?.lines).toEqual([
-      "JOY's MEDICINE BAG is home! Take it to JOY.",
+      'OAK: "JOY\'s MEDICINE BAG is home! Take it to JOY."',
     ]);
     given.stash.removeItem('medicine-bag', 1);
     // Once THE QUAY is out of the cloud the rail is the rail, and the one is on his table at home.

@@ -57,6 +57,7 @@ import {
   OAK_OVER_YOU_GO,
   OAK_SEE_JOY,
   OAK_WAITS_FOR_HIS_LAB,
+  oakSays,
   typeWords,
 } from './starterTable';
 import {
@@ -2688,7 +2689,7 @@ function oakAtTheRailOf(
   const lines = allFainted
     ? [OAK_SEE_JOY]
     : open
-      ? [oakRemindsOf(open.errand, game.stash.itemCount(open.errand.itemId) > 0)]
+      ? [oakSays(oakRemindsOf(open.errand, game.stash.itemCount(open.errand.itemId) > 0))]
       : readsBoard
         ? [OAK_WAITS_FOR_HIS_LAB]
         : [OAK_OVER_YOU_GO];
