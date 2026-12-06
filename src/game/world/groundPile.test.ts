@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SEARCH_TAP_WORDS, searchTakeKeys } from './cacheSearch';
+import { touchWording } from '../input/touchWords';
 import { isPile, pileFooter, pileName, pileRows, pileToTake, piecesOnTile } from './groundPile';
 import type { WorldLoot } from './loot';
 
@@ -56,7 +57,10 @@ describe('a pile on the ground', () => {
       { loot: piece('b', 'poke-ball'), taken: false },
     ];
     expect(pileFooter(open, null, false)).toEqual(['[1-2] TAKE [SPACE] ALL', 'WALK AWAY TO LEAVE']);
-    expect(pileFooter(open, 'NO ROOM', true)).toEqual(['NO ROOM', `${SEARCH_TAP_WORDS} [SPACE] ALL`, 'WALK AWAY TO LEAVE']);
+    expect(pileFooter(open, 'NO ROOM', true)).toEqual(['NO ROOM', `${SEARCH_TAP_WORDS} · [SPACE] ALL`, 'WALK AWAY TO LEAVE']);
     expect(searchTakeKeys([], true)).toBe('[SPACE] ALL');
+    // A phone draws the line as one text, so the two are parted by a dot:
+    // "TAP ONE TO TAKE [OK] ALL" read as one sentence.
+    expect(touchWording(searchTakeKeys([0, 1], true))).toBe('TAP ONE TO TAKE · [OK] ALL');
   });
 });
