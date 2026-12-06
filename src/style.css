@@ -10819,7 +10819,11 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   display: grid;
   gap: calc(var(--u) * 2);
   justify-items: center;
-  align-content: start;
+  /* The card as tall as its row: a card whose name and parts take more lines
+     (HM06 ROCK SMASH) stood taller than the two beside it, a ragged row of
+     cards on FOR PARTS at 1280x720 (the visual hunt, 6 Dec 2026). What is on
+     a card still stands at its top. */
+  align-content: stretch;
   min-width: 0;
 }
 .pixel-ui .px-card.trader-card {
