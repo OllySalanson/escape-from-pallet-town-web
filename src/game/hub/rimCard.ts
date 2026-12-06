@@ -30,7 +30,7 @@ import { escapeAttribute, pixelFigure, pixelHpBar } from '../ui/pixelUi';
 import type { CharacterDesignId } from '../world/characterDesigns';
 
 /** What JUMP IN says on the help line when nothing about going now is pressing. */
-export const JUMP_IN_HELP = 'Down into the pit: there is no way back from here, and the raid starts.';
+export const JUMP_IN_HELP = "Jump, and the raid starts. There's no climbing back out.";
 
 /**
  * What JUMP IN says on the help line: the one thing that matters most about
@@ -41,7 +41,7 @@ export const JUMP_IN_HELP = 'Down into the pit: there is no way back from here, 
  * its last word cut off (fresh-player playtest, 2 Dec 2026).
  */
 export function jumpInHelp(pressing: readonly string[]): string {
-  return pressing.length > 0 ? `${pressing[0]} Once down, there is no way back.` : JUMP_IN_HELP;
+  return pressing.length > 0 ? `${pressing[0]} Once you're down, there's no way back.` : JUMP_IN_HELP;
 }
 
 /** A row of the card that holds a value: a click on its arrows changes it, and SPACE on JOB or SKY. */
