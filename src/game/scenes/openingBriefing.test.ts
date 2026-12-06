@@ -120,3 +120,26 @@ describe("a new save's first raid", () => {
     expect(openBriefing(0, 6, {}).shown).toEqual([]);
   });
 });
+
+// The missions first-hour playtest, 6 Dec 2026: lost without a catch, the next
+// raid landed on mission 1 in silence, the compass straight to JOY's bag.
+describe('a later raid that teaches the catch again', () => {
+  const vale = getWorldMap('greystone-vale');
+  const insertion = RUN_INSERTIONS['greystone-vale'];
+
+  it("opens on the catch, in Oak's same one box, even out for a mission", () => {
+    expect(openBriefing(0, 6, { catchLesson: true, insertion }, vale).shown).toEqual([[...FIRST_CATCH_LANDING_LINES]]);
+    const mission2 = { catchLesson: true, insertion, guidedMission: { errandId: 'bolthole-key', itemId: 'bolthole-key', cache: 'x' } };
+    expect(openBriefing(0, 6, mission2, vale).shown).toEqual([[...FIRST_CATCH_LANDING_LINES]]);
+  });
+
+  it("says the catch before a job's briefing, because the compass goes to it first", () => {
+    const contract = getContract('wardens-resupply')!;
+    const { shown } = openBriefing(2, 6, { catchLesson: true, insertion, contract }, vale);
+    expect(shown).toEqual([[...FIRST_CATCH_LANDING_LINES, contract.deploymentBriefing]]);
+  });
+
+  it('is said nothing of the catch where the landing has no PIDGEY', () => {
+    expect(openBriefing(0, 6, { catchLesson: true }).shown).toEqual([]);
+  });
+});

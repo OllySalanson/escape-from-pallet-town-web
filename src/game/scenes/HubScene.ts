@@ -195,6 +195,7 @@ import {
   type MissionErrand,
 } from '../hub/errands';
 import { pokedexOwned } from '../hub/pokedex';
+import { owesTheFirstCatch } from '../world/firstCatch';
 import { caughtLegends } from '../world/legends';
 import { awayOnRaid, createRaidInFlight, outOnRaidLine, raidHeartbeat } from '../run/raidInFlight';
 import { isFirstRaid, isSecondRaid } from '../hub/firstRaid';
@@ -1229,6 +1230,10 @@ export class HubScene extends Phaser.Scene {
         // Read before this raid is counted. The explorer's walk and a maker's try are not a first raid.
         ...(isFirstRaid(this.savedGame.raidProgress) && !isPlaytestRun() && hasRaidStake(requireInsertion(deployment.insertionId).mapId)
           ? { firstRaid: true }
+          : {}),
+        // A save that has still caught nothing is taught the catch again (`world/firstCatch.ts`).
+        ...(!isPlaytestRun() && owesTheFirstCatch(this.stash.listPokemon(), pokedexOwned(this.savedGame.raidProgress.pokedexOwned, this.stash))
+          ? { catchLesson: true }
           : {}),
         // The mission the raid is out for, unless a job or nothing was chosen at
         // the rim (`hub/raidAim.ts`): the ladder's first two are the whole of

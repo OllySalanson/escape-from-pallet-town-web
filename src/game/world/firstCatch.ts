@@ -33,6 +33,29 @@ import type { WorldEntity } from './npcs';
 export const FIRST_CATCH_SPECIES = 'pidgey';
 export const FIRST_CATCH_LEVEL = 2;
 
+/**
+ * Whether a save still owes the catch: it owns its partner and nothing else,
+ * and has never owned another kind. A new save that lost its first raid -
+ * BLUE first, three balls missed on the second PIDGEY, the partner down - went
+ * on with the partner alone, and the square's PIDGEY never fought again: the
+ * one-faint team the catch exists to end, on mission 1 and on to mission 2
+ * (missions first-hour playtest, 6 Dec 2026). So every raid offers it until a
+ * catch is made (`RunPlan.catchLesson`), and BLUE's forty-second chase stays
+ * the first raid's alone (`RunPlan.stagedChase`). A save that caught and lost
+ * its catch has made one, and is not taught again.
+ */
+export function owesTheFirstCatch(
+  team: readonly { readonly pokemon: { readonly kindsBeen: readonly number[] } }[],
+  owned: readonly number[],
+): boolean {
+  return team.length === 1 && owned.every((dexId) => team[0].pokemon.kindsBeen.includes(dexId));
+}
+
+/** Whether a raid's plan teaches the catch: the first raid always does, and so does any raid of a save that still owes it. */
+export function offersTheFirstCatch(plan: { readonly catchLesson?: boolean; readonly stagedChase?: boolean } | undefined): boolean {
+  return plan?.catchLesson === true || plan?.stagedChase === true;
+}
+
 /** How far from the landing a Pidgey may stand and still be the square's. */
 export const FIRST_CATCH_REACH = 16;
 
@@ -139,6 +162,16 @@ export interface AfterTheCatch {
 }
 
 const HUNTER_HEARD: AfterTheCatch = { hunterComes: true };
+
+/**
+ * Whether the catch sends a hunter, so Oak says one heard it: only on the
+ * first raid's staged chase, while its hunter has not already come and been
+ * met. A raid that teaches the catch again (`RunPlan.catchLesson`) has no
+ * staged chase, and "a hunter heard that" would be a hunter nobody sends.
+ */
+export function catchSendsTheHunter(plan: { readonly stagedChase?: boolean } | undefined, chaseCome: boolean | undefined): boolean {
+  return plan?.stagedChase === true && chaseCome !== true;
+}
 
 function hunterWords(after: AfterTheCatch): string {
   return after.hunterComes ? ' Quick, a hunter heard that!' : '';
