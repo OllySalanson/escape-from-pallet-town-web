@@ -1,4 +1,5 @@
-import type { RaidContract } from './contracts';
+import { isContractBankable, type RaidContract } from './contracts';
+import type { RunSnapshot } from '../run/RunManager';
 import { workLeftByContract } from '../world/workedLandmarks';
 import { boardContracts, type StandingBoardProgress } from './standingBoard';
 
@@ -61,8 +62,43 @@ export function missedRideLine(contract: RaidContract, outcome: ContractOutcome,
   if (missedGate(contract, outcome) === null) {
     return null;
   }
-  const thing = contract.standingTemplate === 'dispatch' ? 'the case' : contract.standingTemplate === 'sealed' ? 'the box' : 'the job';
-  return `Only one ${rideNoun} could carry ${thing} home, so the job went unpaid.`;
+  return `Only one ${rideNoun} could carry ${jobThing(contract)} home, so the job went unpaid.`;
+}
+
+/** What a job with one ride home has the player carry, as the raid says it when it is lifted. */
+function jobThing(contract: RaidContract): string {
+  return contract.standingTemplate === 'dispatch' ? 'the case' : contract.standingTemplate === 'sealed' ? 'the box' : 'the job';
+}
+
+/**
+ * Asked on a ride that cannot bank the job in hand, before it leaves: "This
+ * bike can't carry the case. Leave without it?", NO first, because YES cannot
+ * be taken back. Stepping onto any open ride used to leave at once, and the
+ * job went unpaid without a word until the result (the later-missions hunt, 6
+ * Dec 2026). Null when this ride banks it, or when nothing is in hand yet.
+ */
+export function wrongRidePrompt(
+  contract: RaidContract,
+  snapshot: Pick<RunSnapshot, 'contractSteps'>,
+  exitLabel: string,
+  rideNoun: string,
+): { readonly lines: readonly string[]; readonly options: readonly string[]; readonly selected: number } | null {
+  if (
+    contract.requiredExitLabel === undefined ||
+    !isContractBankable(contract, snapshot, contract.requiredExitLabel) ||
+    isContractBankable(contract, snapshot, exitLabel)
+  ) {
+    return null;
+  }
+  const thing = jobThing(contract);
+  return {
+    lines:
+      thing === 'the job'
+        ? [`This ${rideNoun} won't finish the job.`, 'Leave anyway?']
+        : [`This ${rideNoun} can't carry ${thing}.`, 'Leave without it?'],
+    options: ['YES', 'NO'],
+    selected: 1,
+  };
 }
 
 /**

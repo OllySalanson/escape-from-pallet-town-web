@@ -369,7 +369,17 @@ try {
         await press('Space');
         await wait(300);
       } else if (s.world?.prompt) {
-        note('trainer prompt: backing away');
+        // A ride that cannot carry the job in hand asks first, NO lit
+        // (`wrongRidePrompt`). The driver left by the nearest ride before the
+        // question was asked, and still does: YES, said in the log.
+        const asked = await page.evaluate(`${GAME}.scene.getScene('world').trainerPrompt?.question.join(' ') ?? ''`);
+        if (/can't carry|won't finish the job/.test(asked)) {
+          note(`wrong ride: "${asked}" - YES`);
+          await press('ArrowUp');
+          await wait(100);
+        } else {
+          note('trainer prompt: backing away');
+        }
         await press('Space');
         await wait(200);
       } else if (s.world?.dialog) {

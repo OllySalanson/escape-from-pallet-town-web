@@ -132,9 +132,10 @@ describe('finishing a step on an extraction tile', () => {
     );
 
     expect(extract).toContain('private tryExtract(): boolean {');
-    // No exit under the player; then the locked exit and the open one.
+    // No exit under the player; then the locked exit, the wrong ride asking
+    // first with a job in hand (`wrongRidePrompt`), and the open one.
     expect(extract.match(/return false;/g)).toHaveLength(1);
-    expect(extract.match(/return true;/g)).toHaveLength(2);
+    expect(extract.match(/return true;/g)).toHaveLength(3);
   });
 });
 
