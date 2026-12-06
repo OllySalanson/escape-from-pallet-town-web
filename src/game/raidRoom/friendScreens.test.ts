@@ -102,6 +102,10 @@ describe('the lab’s raid-with-a-friend screen', () => {
     const html = friendRoomView({ ...base, room: null, name: null });
     expect(html).not.toContain('data-room-map');
     expect(html).toContain('THE BOLTHOLE');
+    // Walking in never asked (the phone hunt, 6 Dec 2026): the sign outside
+    // it does (`BaseScene.readKnockSign`), and so does every raid home.
+    expect(html).toContain('Read the sign outside THE BOLTHOLE');
+    expect(html).not.toContain('Walk into THE BOLTHOLE');
   });
 
   it('shows a held room’s code and the friend’s line, with no directions slapped under them', () => {
