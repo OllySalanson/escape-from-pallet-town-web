@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Bag } from '../items/Bag';
-import { thingsToPutDown } from './roomForErrand';
+import { thingsToPutDown, thingsToPutDownForPokemon } from './roomForErrand';
+import { Pokemon } from '../pokemon';
+import { PIDGEY } from '../pokemon/species';
+import { pokemonCargo } from '../pokemon/pokemonCargo';
 
 const nothingKept = (): boolean => false;
 
@@ -51,5 +54,36 @@ describe('room for somebody’s lost thing', () => {
   it('is null when nothing it may put down would make room', () => {
     const bag = packedFull({});
     expect(thingsToPutDown(bag, 'medicine-bag', 1, () => true)).toBeNull();
+  });
+});
+
+// Missions first-hour playtest, 6 Dec 2026: a second raid's smaller pack
+// filled on the way, and the PIDGEY waiting by YOUR THINGS was refused.
+describe('room for a Pokémon waiting where the last raid fell', () => {
+  const pidgey = () => pokemonCargo('incoming', new Pokemon(PIDGEY, 2));
+
+  it('is nothing to put down when it goes in as it is', () => {
+    expect(thingsToPutDownForPokemon(new Bag(), pidgey(), nothingKept)).toEqual([]);
+  });
+
+  it('puts down the workshop’s materials first, as little as makes room, and then it goes in', () => {
+    // A cable coil is a 2x2 square, a PIDGEY's own shape.
+    const bag = packedFull({ 'cable-coil': 1, 'great-ball': 1, 'poke-ball': 2 });
+    expect(bag.fitsCargo(pidgey())).toBe(false);
+    const putDown = thingsToPutDownForPokemon(bag, pidgey(), nothingKept)!;
+    expect(putDown).toEqual([{ itemId: 'cable-coil', quantity: 1 }]);
+    for (const line of putDown) bag.remove(line.itemId, line.quantity);
+    expect(bag.fitsCargo(pidgey()) || bag.tidyWouldFitCargo(pidgey())).toBe(true);
+  });
+
+  it('puts down only as many of one thing as make room', () => {
+    const bag = packedFull({});
+    const putDown = thingsToPutDownForPokemon(bag, pidgey(), nothingKept)!;
+    expect(putDown).toEqual([{ itemId: 'potion', quantity: 4 }]);
+  });
+
+  it('never puts down a favour’s thing, and is null when nothing else would make room', () => {
+    const bag = packedFull({});
+    expect(thingsToPutDownForPokemon(bag, pidgey(), (id) => id === 'potion')).toBeNull();
   });
 });

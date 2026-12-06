@@ -35,6 +35,7 @@ function raid(haul: LostHaul, mapId = 'greystone-vale', bag = new Bag()) {
     manager: {
       registerCaughtPokemon: (pokemon: Pokemon) => registered.push(pokemon),
       registerReturnedPokemon: (pokemon: Pokemon) => registered.push(pokemon),
+      registerDroppedItem: () => undefined,
       snapshot: () => ({ caughtPokemon: registered }),
     },
   } as unknown as Record<string, unknown>;
@@ -51,6 +52,9 @@ function raid(haul: LostHaul, mapId = 'greystone-vale', bag = new Bag()) {
     standsHeard: null,
     liftedAtMs: null,
     time: { now: 1_000 },
+    currentTile: { x: 103, y: 175 },
+    // Only the layout is asked here: nothing is drawn.
+    isLootAvailable: () => false,
   });
   const call = (name: string): unknown => (scene[name] as () => unknown).call(scene);
   return { scene, session, call, registered };
@@ -93,6 +97,26 @@ describe('the last raid’s things, on the map', () => {
     expect(call('welcomeBackLostPokemon')).toEqual([]);
   });
 
+  // Missions first-hour playtest, 6 Dec 2026: the second raid's pack filled on
+  // the way, and "No room in the pack! PIDGEY needs 4 squares, and 1 is free."
+  // met the newcomer at the bag, with nothing said of what to do.
+  it('put down what must go to bring a Pokemon home, and say so', () => {
+    const pidgey = new Pokemon(PIDGEY, 4);
+    const full = new Bag();
+    while (full.add('potion', 1)) {
+      // fill it
+    }
+    const { scene, session, call, registered } = raid(haulWith([pidgey]), 'greystone-vale', full);
+    const lines = call('welcomeBackLostPokemon') as string[];
+    expect(lines).toEqual([`${waitingLine('PIDGEY')} You put down 4 POTIONS here to make room for it.`]);
+    expect(registered.map((each) => each.base.id)).toEqual(['pidgey']);
+    expect((session.lostHaul as LostHaul).pokemon).toEqual([]);
+    // They lie where the player stands, to take back if there is room later.
+    const dropped = session.droppedOnTheGround as Record<string, readonly { itemId: string; quantity: number }[]>;
+    expect(Object.values(dropped).flat()).toEqual([expect.objectContaining({ itemId: 'potion', quantity: 4 })]);
+    expect((scene.bag as Bag).toJSON().potion).toBeGreaterThan(0);
+  });
+
   it('keep a Pokemon there is no room for waiting by the bag', () => {
     const pidgey = new Pokemon(PIDGEY, 4);
     const full = new Bag({}, { width: 1, height: 1 });
@@ -103,5 +127,36 @@ describe('the last raid’s things, on the map', () => {
     expect(registered).toEqual([]);
     expect((session.lostHaul as LostHaul).pokemon).toHaveLength(1);
     expect(session.onAir).toBeUndefined();
+  });
+
+  // Missions first-hour playtest, 6 Dec 2026: refused once, the PIDGEY never
+  // came to a player who had walked on to the bag, because a bag stood on
+  // opened its search and nothing else.
+  it('bring a Pokemon home to a player standing on the bag, searched empty or not', () => {
+    const pidgey = new Pokemon(PIDGEY, 4);
+    const { scene, registered } = raid(haulWith([pidgey]));
+    const bagHere = { id: LOST_HAUL_BAG_ID, position: { x: 103, y: 175 } };
+    const shown: string[][] = [];
+    const searched: unknown[] = [];
+    Object.assign(scene, {
+      search: null,
+      searchShutAt: null,
+      isLootAvailable: () => true,
+      pileHere: () => [],
+      poisHere: () => [bagHere],
+      activatedPoiIds: new Set([LOST_HAUL_BAG_ID]),
+      completedContracts: [],
+      piecesLeftIn: () => 0,
+      beginSearch: (poi: unknown) => searched.push(poi),
+      dialogBox: { showMessages: (lines: string[]) => shown.push(lines) },
+      // Standing still, no direction held.
+      readInput: () => ({ up: false, down: false, left: false, right: false }),
+    });
+    expect((scene.openSearchUnderfoot as (asked: boolean) => boolean).call(scene, true)).toBe(true);
+    expect(shown).toEqual([[waitingLine('PIDGEY')]]);
+    expect(registered.map((each) => each.base.id)).toEqual(['pidgey']);
+    // Nothing in it to search, and nobody waiting by it now: it is not asked about again.
+    expect(searched).toEqual([]);
+    expect((scene.openSearchUnderfoot as (asked: boolean) => boolean).call(scene, false)).toBe(false);
   });
 });
