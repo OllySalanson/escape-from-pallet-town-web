@@ -42,6 +42,7 @@ import {
   withErrandLossesHeard,
   oakRemindsOf,
   thingHandedOver,
+  errandThingSaid,
   type ErrandProgress,
   TM39_NAMED_READERS,
 } from './errands';
@@ -237,6 +238,13 @@ describe('errands', () => {
       'library-book': 'the LIBRARY BOOK',
       'feed-sack': 'the FEED SACK',
     });
+  });
+
+  it("names a thing as whose it is: the giver's own, or the GIRL's for Bram's daughter's hat", () => {
+    const said = (id: string) => errandThingSaid(ERRANDS.find((errand) => errand.id === id)!);
+    expect(said('medicine-bag')).toBe("JOY's MEDICINE BAG");
+    // Bram asks for it, but it is his girl's: "Her hat!" at the hand-over.
+    expect(said('sun-hat')).toBe("the GIRL's SUN HAT");
   });
 
   it('asks again after the next raid when the favour is turned down, and only the favour', () => {
