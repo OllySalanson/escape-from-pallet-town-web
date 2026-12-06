@@ -5,6 +5,8 @@ import { BASE_TILESET } from '../base/baseTileset';
 import type { TileLayer } from '../world/tiles';
 import type { StashedPokemon } from '../stash';
 import { drawPixelWindow, WINDOW_PAPER } from '../ui/pixelWindow';
+import { GAME_FONT } from '../ui/gameFont';
+import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_FRAME_MS, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import {
@@ -64,8 +66,30 @@ const END_PAUSE_MS = 1800;
 
 /** A tile of the harbour, drawn at its own size: the race is the harbour's own art. */
 const TILE = 16;
-/** The column down the right the standings and the sprint stand in, off the track. */
+/** The column down the right the standings and the sprint stand in, off the track: at least this wide. */
 const SIDE = 88;
+/** How far a column's words stand in from its edge: four pixels of the column, the window's line, and four of paper. */
+const SIDE_WORDS_INSET = 9;
+
+/**
+ * How wide the side column is for the standings it will hold: wide enough
+ * that the longest line keeps as much paper on its right as on its left.
+ * Eighty-eight was a pixel short of "4 TESS-SWIMS", which ran into its
+ * window's edge (the phone hunt, 6 Dec 2026).
+ */
+export function derbySideWidth(widestLine: number): number {
+  return Math.max(SIDE, SIDE_WORDS_INSET * 2 + Math.ceil(widestLine));
+}
+
+/** Every line the standings could say for this field: each runner, in every place. */
+export function derbyStandingsLines(names: readonly string[]): string[] {
+  return names.flatMap((name) => names.map((_, place) => standingsLine(place, name)));
+}
+
+/** One line of the standings: the place, and who holds it. */
+function standingsLine(place: number, name: string): string {
+  return `${place + 1} ${name}`;
+}
 /** The strip along the foot the forks and the keys are said in, off the track. */
 const FOOT = 28;
 const INK = '#202030';
@@ -381,7 +405,11 @@ export class DerbyScene extends OutdoorGameScene {
     // fills, so the side column steps in by it and nothing in it goes under.
     const tab = feedbackTabOverGame(this.game.canvas, { width, height });
     const tabWidth = tab ? width - tab.x : 0;
-    const track = { width: width - SIDE - tabWidth, height: height - FOOT };
+    // The column is as wide as this field's longest line of standings needs.
+    const probe = this.add.text(0, 0, derbyStandingsLines(this.race.runners.map((runner) => this.standingsName(runner))), { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE });
+    const side = derbySideWidth(probe.width);
+    probe.destroy();
+    const track = { width: width - side - tabWidth, height: height - FOOT };
     this.trackParts = [];
     this.hudParts = [];
     this.layGround();
@@ -405,25 +433,30 @@ export class DerbyScene extends OutdoorGameScene {
     if (mine) camera.startFollow(mine, true, 0.2, 0.2);
     this.hudCamera = this.cameras.add(0, 0, width, height);
     const frame = this.onHud(this.add.graphics().setDepth(0));
-    frame.fillStyle(0x202030, 1).fillRect(track.width, 0, SIDE + tabWidth, height).fillRect(0, track.height, track.width, FOOT);
-    const side = this.onHud(this.add.graphics().setDepth(1));
+    frame.fillStyle(0x202030, 1).fillRect(track.width, 0, side + tabWidth, height).fillRect(0, track.height, track.width, FOOT);
+    const column = this.onHud(this.add.graphics().setDepth(1));
     // The words first, so the windows behind them are as tall as the lines they hold.
-    this.hud = this.onHud(this.words_(track.width + 9, 6, ['LEVEL', 'PLACE', 'SPRINT'], { colour: INK }).setStroke(INK, 0).setDepth(2));
+    this.hud = this.onHud(this.words_(track.width + SIDE_WORDS_INSET, 6, ['LEVEL', 'PLACE', 'SPRINT'], { colour: INK }).setStroke(INK, 0).setDepth(2));
     const line = Math.ceil(this.hud.height / 3);
     const hudHeight = line * 3 + 12;
     const boardTop = 4 + hudHeight + 4;
     // The standings' window is as tall as the field, and never past the foot of the track.
     const boardHeight = Math.min(track.height - boardTop - 4, 6 + this.race.runners.length * line);
-    drawPixelWindow(side, { x: track.width + 4, y: 4, width: SIDE - 8, height: hudHeight }, { fill: WINDOW_PAPER });
-    drawPixelWindow(side, { x: track.width + 4, y: boardTop, width: SIDE - 8, height: boardHeight }, { fill: WINDOW_PAPER });
+    drawPixelWindow(column, { x: track.width + 4, y: 4, width: side - 8, height: hudHeight }, { fill: WINDOW_PAPER });
+    drawPixelWindow(column, { x: track.width + 4, y: boardTop, width: side - 8, height: boardHeight }, { fill: WINDOW_PAPER });
     this.sprint = this.onHud(this.add.graphics().setDepth(2));
-    this.board = this.onHud(this.words_(track.width + 9, boardTop + 2, '', { colour: INK }).setStroke(INK, 0).setDepth(2));
+    this.board = this.onHud(this.words_(track.width + SIDE_WORDS_INSET, boardTop + 2, '', { colour: INK }).setStroke(INK, 0).setDepth(2));
     this.callout = this.onHud(this.words_(track.width / 2, Math.round(track.height * 0.32), '', { big: true, origin: [0.5, 0.5] }));
     this.fork = this.onHud(this.words_(track.width / 2, height - 15, '', { origin: [0.5, 1], colour: '#f8e070' }));
     this.onHud(this.keysLine_(track.width / 2, height - 2, '[SPACE] sprint · [ARROWS] line · [ESC] stop'));
     camera.ignore(this.hudParts);
     this.hudCamera.ignore(this.trackParts);
     this.drawRace();
+  }
+
+  /** Who a runner is on the standings: YOU, or the regular's handle. */
+  private standingsName(runner: { readonly index: number; readonly name: string }): string {
+    return runner.index === 0 ? 'YOU' : runner.name;
   }
 
   private onTrack<T extends Phaser.GameObjects.GameObject>(part: T): T {
@@ -748,7 +781,7 @@ export class DerbyScene extends OutdoorGameScene {
         sprint.fillStyle(pip < bar ? (flash ? 0xf8d040 : 0x48a058) : 0xc8c0a0, 1).fillRect(left + pip * 6, top, 5, 6);
       }
     }
-    this.board?.setText(order.map((runner, index) => `${index + 1} ${runner.index === 0 ? 'YOU' : runner.name}`));
+    this.board?.setText(order.map((runner, index) => standingsLine(index, this.standingsName(runner))));
     // The next fork ahead and every line on it the player may take, the one chosen in brackets.
     const fork = nextFork(level, { ...me, lines: { ...me.lines, ...this.choice } });
     if (fork) {
