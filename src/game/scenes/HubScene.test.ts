@@ -621,6 +621,14 @@ describe('hub deployment route', () => {
     hub.flow.adjustItem('poke-ball', -1);
     hub.stash.removeItem('poke-ball', hub.stash.itemCount('poke-ball'));
     expect(loadout()).toContain('No Poké Balls at base, so you can only catch with a ball you find out there.');
+
+    // A pack too full for a catch says what is short, not that it is full: it said
+    // "Your pack is full" over 16 squares of 18 (the first-missions hunt, 6 Dec 2026).
+    hub.stash.addItem('poke-ball', 40);
+    expect(hub.flow.setItemQuantity('poke-ball', hub.flow.packLimit('poke-ball'))).toBeUndefined();
+    expect(hub.flow.packHasRoomForACatch).toBe(false);
+    expect(loadout()).toContain('No room in your pack for a catch: a Pokémon takes 4 squares.');
+    expect(loadout()).not.toContain('pack is full');
   });
 
   it('will not enter a raid until the player confirms the plan', () => {
