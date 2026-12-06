@@ -768,9 +768,10 @@ describe('escaping the hunter', () => {
 
   it('says a beaten hunter\'s last word in their name, as their getaway is (the missions tester, 6 Dec 2026)', () => {
     const { scene, dialog } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
-    scene.state = { ...scene.state, outcome: 'victory', enemy: { ...scene.state.enemy, currentHp: 0 } };
+    const fight = scene as unknown as { state: { enemy: object }; onMessagesComplete(): void };
+    fight.state = { ...fight.state, outcome: 'victory', enemy: { ...fight.state.enemy, currentHp: 0 } } as typeof fight.state;
 
-    (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
+    fight.onMessagesComplete();
 
     expect(dialog.shownMessages[0]).toBe('BLUE: "What?! I was just warming up... Smell ya later!"');
   });
