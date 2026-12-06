@@ -53,6 +53,7 @@ import {
   type BodyBox,
 } from './seaTelescopeArt';
 import { OVERVIEW_BAR_HEIGHT, OVERVIEW_BAR_WORDS_Y } from './valeOverview';
+import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 
 /**
  * THE POINT's coin telescope, as the harbour draws it (`seaTelescope.ts` is the
@@ -182,7 +183,7 @@ export class SeaTelescopeView {
   private readonly dials: Phaser.GameObjects.Graphics;
   /** How many kinds are out on this look, sea and sky: the logbook has a well for each. */
   private readonly kindsOut: number;
-  private readonly chips: Phaser.GameObjects.Text[] = [];
+  private readonly chips: KeyedLine[] = [];
   private readonly spotted: Spotted[] = [];
   private readonly painted: string[] = [];
   private readonly bodies = new Map<string, BodyBox>();
@@ -240,9 +241,11 @@ export class SeaTelescopeView {
     this.dials = add.graphics();
     this.glassLayer.add([this.iris, this.sights, this.page, this.dials, this.bar]);
     for (const words of [keyHint('ARROWS', 'MOVE'), keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM'), keyHint('ESC', 'BACK')]) {
-      const chip = add.text(0, 0, words, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK });
+      // Each key a keycap, as every keys line in the game is drawn: typed as
+      // "[ARROWS] MOVE" it read as nothing else on screen did (the visual hunt, 5 Dec 2026).
+      const chip = addKeyedLine(this.scene, 0, 0, words, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK, capFill: 0x202030, capInk: '#f8f8f8' });
       this.chips.push(chip);
-      this.glassLayer.add(chip);
+      this.glassLayer.add(chip.container);
     }
     this.glassLayer.setVisible(false);
     this.scene.cameras.main.ignore([this.seaLayer, this.glassLayer]);
@@ -395,7 +398,7 @@ export class SeaTelescopeView {
     this.foreground.setVisible(true);
     this.addCameras();
     this.seaCamera?.setViewport(0, 0, width, height).removeBounds().setZoom(1).centerOn(this.behindAim.x, this.behindAim.y);
-    this.chips.forEach((chip) => chip.setVisible(false));
+    this.chips.forEach((chip) => chip.container.setVisible(false));
     this.bar.clear();
     this.sights.clear();
     this.iris.clear();
@@ -435,7 +438,7 @@ export class SeaTelescopeView {
       .removeBounds()
       .setZoom(this.zoomShown)
       .centerOn(this.aim.x, this.aim.y);
-    this.chips.forEach((chip) => chip.setVisible(true));
+    this.chips.forEach((chip) => chip.container.setVisible(true));
     this.drawBar();
     this.trayVisible(true);
   }
@@ -572,7 +575,7 @@ export class SeaTelescopeView {
     drawPixelWindow(this.bar.clear(), { x: 0, y: top, width, height: OVERVIEW_BAR_HEIGHT }, { fill: UI.paper.value, border: UI.frameLine.value });
     let x = 6;
     for (const chip of this.chips) {
-      chip.setPosition(x, top + OVERVIEW_BAR_WORDS_Y);
+      chip.container.setPosition(x, top + OVERVIEW_BAR_WORDS_Y);
       x += Math.ceil(chip.width) + 10;
     }
   }

@@ -69,4 +69,16 @@ describe('a line naming its keys', () => {
     expect(keys.container.width).toBe(keys.width);
     expect(keys.container.height).toBe(keys.height);
   });
+
+  // THE COIN TELESCOPE's bar, 5 Dec 2026: words with no outline are no taller
+  // than a cap's letters, and the cap's letters stood a pixel below them.
+  it('stands a cap\'s letters level with the words beside them when the words have no outline', () => {
+    setTouchPlay(false);
+    const line = addKeyedLine(measuringScene(), 0, 0, '[ESC] back', STYLE);
+    const texts = (line.container as unknown as { list: { text?: string; y: number }[] }).list.filter((part) => part.text !== undefined);
+    const key = texts.find((part) => part.text === 'ESC');
+    const words = texts.find((part) => part.text?.includes('back'));
+    // Compared with ===: the words stand at -0, a cap's letters at +0, and toBe tells them apart.
+    expect(key !== undefined && words !== undefined && key.y === words.y).toBe(true);
+  });
 });
