@@ -36,8 +36,46 @@ export const BATTLE_PANEL_FRAME = {
   x: -(MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2 - 8,
   y: BATTLE_PANEL.y,
   width: MAX_STAGE_WIDTH + 16,
-  height: BASE_STAGE_HEIGHT - BATTLE_PANEL.y + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2 + 8,
+  // And on down past a tall screen's taller panel (`battleDepth`).
+  height: BASE_STAGE_HEIGHT - BATTLE_PANEL.y + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2 + 8 + 56,
 } as const;
+
+/**
+ * How a battle spends a tall screen: a phone held upright is up to 480 tall
+ * and the battle is composed 240, and for a while all of the difference was
+ * plain sky over a field squeezed into the bottom third (the missions tester's
+ * phone pass, 6 Dec 2026: "two-thirds plain sky"). Now some of it goes to the
+ * panel (`grow`), so the move list's rows are tall enough for a thumb, and
+ * some to the field (`rise`): the foe's side - its platform, its picture and
+ * its plate - stands that much further back, with the field's own bands
+ * painted in between (`deepenedBackdrop`), so the two Pokemon have real ground
+ * between them. What is left is sky, never less than `SKY_KEPT`. A screen no
+ * taller than the tallest landscape one (`MAX_STAGE_HEIGHT`) is `FLAT_BATTLE`
+ * and drawn exactly as it always was.
+ */
+export interface BattleDepth {
+  /** How much taller than `BATTLE_PANEL` the panel stands. */
+  readonly grow: number;
+  /** How far up the foe's side stands, in a single battle. */
+  readonly rise: number;
+}
+
+export const FLAT_BATTLE: BattleDepth = { grow: 0, rise: 0 };
+/** As much as the panel grows: two rows of move buttons 40 pixels deep, a thumb's height on any phone. */
+export const PANEL_GROW_MOST = 56;
+/** As far back as the foe's side goes: past this the field reads as a road, not a ring. */
+export const FIELD_RISE_MOST = 88;
+const SKY_KEPT = 24;
+
+export function battleDepth(screen: { readonly width: number; readonly height: number }): BattleDepth {
+  if (screen.height <= MAX_STAGE_HEIGHT) {
+    return FLAT_BATTLE;
+  }
+  const sky = screen.height - BASE_STAGE_HEIGHT - (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2;
+  // In even steps, so a row's text stands on a whole pixel in the middle of it.
+  const grow = Math.min(PANEL_GROW_MOST, 2 * Math.floor(sky / 4));
+  return { grow, rise: Math.max(0, Math.min(FIELD_RISE_MOST, sky - grow - SKY_KEPT)) };
+}
 /**
  * Where the battle's 320x240 composition stands on a screen: centred across,
  * and centred down until the screen is taller than the tallest landscape one
@@ -52,7 +90,8 @@ export function battleCompositionOffset(screen: { readonly width: number; readon
 } {
   const centred = baseCompositionOffset({ ...screen, zoom: 1 });
   const onFoot = screen.height - BASE_STAGE_HEIGHT - (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2;
-  return { x: centred.x, y: Math.max(centred.y, onFoot) };
+  // A taller panel is the composition stood that much higher on the screen's foot.
+  return { x: centred.x, y: Math.max(centred.y, onFoot) - battleDepth(screen).grow };
 }
 /** Text starts this far inside the panel's left edge. */
 const PANEL_INSET_X = 10;
@@ -122,18 +161,48 @@ export const formatMoveCommand = (move: {
   readonly pp: number;
 }): string => (move.pp > 0 ? move.base.name.toUpperCase() : `${move.base.name.toUpperCase()} --`);
 
-export const moveCommandLayout = (index: number): MoveCommandLayout => {
+export const moveCommandLayout = (index: number, grow = 0): MoveCommandLayout => {
   const column = index % 2;
   const row = Math.floor(index / 2);
+  // A taller panel (`battleDepth`) gives each row half of what it grew, and
+  // stands its words inside the row's button (`panelButton`).
+  const height = 16 + grow / 2;
   return {
-    x: 18 + column * MOVE_COLUMN_WIDTH,
+    x: grow > 0 ? panelButton(index, 2, 4, height).x + BUTTON_INSET : 18 + column * MOVE_COLUMN_WIDTH,
     // Inside the panel's four-pixel frame (`drawFramedWindow`), as the
     // guidance lines under them are.
-    y: 4 + row * 16,
+    y: 4 + row * height,
     width: MOVE_COLUMN_WIDTH - 12,
-    height: 16,
+    height,
   };
 };
+
+/** How far down its row a row's 16-pixel line of text stands, so it is in the middle of a tall one. */
+export const rowTextDrop = (row: { readonly height: number }): number => Math.floor((row.height - 16) / 2);
+
+/** The gap between two buttons, and from a button to the panel's frame. */
+const BUTTON_GAP = 4;
+/** How far a button's words, cursor first, stand in from its left edge. */
+const BUTTON_INSET = 6;
+
+/**
+ * The buttons a tall screen (`battleDepth`) draws a list's rows as: an even
+ * grid of `columns` across the inside of the panel's frame, rows `height`
+ * deep from `top`, an even gap between every two and from the frame.
+ */
+export const panelButton = (index: number, columns: number, top: number, height: number): MoveCommandLayout => {
+  const inside = { x: BATTLE_PANEL.x + 4, width: BATTLE_PANEL.width - 8 };
+  const width = Math.floor((inside.width - BUTTON_GAP * (columns - 1)) / columns);
+  return {
+    x: inside.x + (index % columns) * (width + BUTTON_GAP),
+    y: top + Math.floor(index / columns) * height + BUTTON_GAP / 2,
+    width,
+    height: height - BUTTON_GAP,
+  };
+};
+
+/** The button a move, item or ball row is drawn as on a tall screen. */
+export const rowButton = (index: number, grow: number): MoveCommandLayout => panelButton(index, 2, 4, 16 + grow / 2);
 
 /**
  * The main command set is a grid with two rows, always. A wild fight has five
@@ -147,13 +216,19 @@ export const mainCommandColumns = (count: number): number => (count > 4 ? 3 : 2)
  * which has a line over its rows naming the Pokemon it is asking
  * (`whatWillLine`), and its two rows stand lower and closer to make room.
  */
-export const mainCommandLayout = (index: number, count: number, asked = false): { x: number; y: number } => {
+export const mainCommandLayout = (index: number, count: number, asked = false, grow = 0): { x: number; y: number; button?: MoveCommandLayout } => {
   const columns = mainCommandColumns(count);
   const pitch = Math.floor((BATTLE_PANEL.width - PANEL_INSET_X * 2) / columns);
-  return {
-    x: BATTLE_PANEL.x + PANEL_INSET_X + (index % columns) * pitch,
-    y: (asked ? 19 : 11) + Math.floor(index / columns) * (asked ? 22 : 25),
-  };
+  const x = BATTLE_PANEL.x + PANEL_INSET_X + (index % columns) * pitch;
+  if (grow === 0) {
+    return { x, y: (asked ? 19 : 11) + Math.floor(index / columns) * (asked ? 22 : 25) };
+  }
+  // On a tall screen each command is a button half the taller panel deep,
+  // under the line naming whose turn it is when there is one.
+  const top = asked ? 17 : 4;
+  const height = Math.floor((BATTLE_PANEL.height + grow - top - 4) / 2);
+  const button = panelButton(index, columns, top, height);
+  return { x: button.x + BUTTON_INSET, y: button.y + Math.floor((button.height - 16) / 2), button };
 };
 
 /**
@@ -486,9 +561,11 @@ export const statusPlateLayout = (
   side: 'player' | 'enemy',
   slot: number,
   unitCount: number,
+  rise = 0,
 ): PlateLayout => {
   if (unitCount < 2) {
-    return side === 'player' ? SINGLE_PLAYER_PLATE : SINGLE_ENEMY_PLATE;
+    // The foe's plate stands back with it on a tall screen (`battleDepth`).
+    return side === 'player' ? SINGLE_PLAYER_PLATE : { ...SINGLE_ENEMY_PLATE, y: SINGLE_ENEMY_PLATE.y - rise };
   }
   return {
     x: DOUBLE_PLATE_LEFT + slot * DOUBLE_PLATE_PITCH,
@@ -643,6 +720,7 @@ export const combatantSpot = (
   side: 'player' | 'enemy',
   slot: number,
   unitCount: number,
+  rise = 0,
 ): SpotLayout => {
   if (unitCount < 2) {
     // Each on its own platform: the foe's feet on its platform's back rim,
@@ -650,7 +728,8 @@ export const combatantSpot = (
     // no platform under it at all the player's picture read as a Pokemon cut
     // in half (the cynic's menu teardown, row 1); with the whole platform
     // under it, as sunk into it (the captain, 1 Dec 2026).
-    return side === 'player' ? spotOn(PLAYER_SPOT_X, PLAYER_GROUND, PLAYER_SCALE) : spotOn(245, ENEMY_GROUND, ENEMY_SCALE);
+    // On a tall screen the foe stands `rise` further back (`battleDepth`).
+    return side === 'player' ? spotOn(PLAYER_SPOT_X, PLAYER_GROUND, PLAYER_SCALE) : spotOn(245, ENEMY_GROUND - rise, ENEMY_SCALE, FIELD_TOP - rise);
   }
   // Inside the 72 pixels of field between the two plate rows. A 64-pixel sprite
   // at the single battle's 1.45 is 93 tall and two of them will not go, so both
@@ -698,14 +777,14 @@ const TRAINER_PIC_EMPTY_ROWS = 1;
  * trainers at the size it draws its Pokemon - and centred on it, its feet on
  * the platform's rim as a foe's are.
  */
-export const trainerPicSpot = (): {
+export const trainerPicSpot = (rise = 0): {
   readonly x: number;
   readonly y: number;
   readonly scale: number;
   /** Where it comes in from and goes back to: wholly off the widest screen, as a foe's entrance is. */
   readonly offX: number;
 } => {
-  const spot = combatantSpot('enemy', 0, 1);
+  const spot = combatantSpot('enemy', 0, 1, rise);
   return {
     x: spot.x,
     y: spot.ground - (PIC_SIZE / 2 - TRAINER_PIC_EMPTY_ROWS) * spot.scale,
@@ -755,11 +834,12 @@ export const moveGuidanceFor = (
 ): string => (unitCount < 2 || !chooser ? summary : `${chooser.name.toUpperCase()} · ${summary}`);
 
 /** The guidance lines sit under the two move rows, inside the same panel. */
-export const moveGuidanceLayout = (line: number): MoveCommandLayout => ({
+export const moveGuidanceLayout = (line: number, grow = 0): MoveCommandLayout => ({
   x: 18,
-  // Straight under the move rows (they end at 36), so the second line ends two
-  // pixels clear of the panel's frame rather than on it.
-  y: 36 + line * 11,
+  // Straight under the move rows (they end at 36, and lower by all the panel
+  // grew on a tall screen), so the second line ends two pixels clear of the
+  // panel's frame rather than on it.
+  y: 36 + grow + line * 11,
   width: BATTLE_SCREEN_WIDTH - 36,
   height: 11,
 });

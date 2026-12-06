@@ -80,6 +80,14 @@ import {
   statusBeforeLines,
   DOUBLE_PLAYER_GROUND,
   battleCompositionOffset,
+  whatWillLayout,
+  battleDepth,
+  FLAT_BATTLE,
+  FIELD_RISE_MOST,
+  PANEL_GROW_MOST,
+  panelButton,
+  rowButton,
+  rowTextDrop,
 } from './battlePresentation';
 
 const battleSceneSource = await readFile(new URL('./BattleScene.ts', import.meta.url), 'utf8');
@@ -1153,11 +1161,83 @@ describe('where the battle stands on a screen', () => {
     expect(battleCompositionOffset({ width: 400, height: 256 })).toEqual({ x: 40, y: 8 });
   });
 
-  it('stands on the foot of an upright screen, its text box along the bottom', () => {
+  it('stands on the foot of an upright screen, its taller text box along the bottom', () => {
     // The screen's foot is 248 down the composition, where a 256 screen's is,
-    // so the panel's window (`BATTLE_PANEL_FRAME`) still runs past it.
-    const offset = battleCompositionOffset({ width: 360, height: MAX_UPRIGHT_STAGE_HEIGHT });
-    expect(offset).toEqual({ x: 20, y: MAX_UPRIGHT_STAGE_HEIGHT - 248 });
+    // and the panel grows up from it by `battleDepth`'s grow; the panel's
+    // window (`BATTLE_PANEL_FRAME`) still runs past the foot.
+    const screen = { width: 360, height: MAX_UPRIGHT_STAGE_HEIGHT };
+    const offset = battleCompositionOffset(screen);
+    expect(offset).toEqual({ x: 20, y: MAX_UPRIGHT_STAGE_HEIGHT - 248 - battleDepth(screen).grow });
     expect(BATTLE_PANEL_FRAME.y + BATTLE_PANEL_FRAME.height).toBeGreaterThanOrEqual(MAX_UPRIGHT_STAGE_HEIGHT - offset.y);
+  });
+});
+
+describe('a battle on a tall screen (the missions tester\'s phone pass, 6 Dec 2026: "two-thirds plain sky")', () => {
+  // The battle's screens at 360x740 and 412x915 upright, and the tallest.
+  const tall = [362, 464, MAX_UPRIGHT_STAGE_HEIGHT].map((height) => ({ width: 360, height }));
+
+  it('is flat on any screen no taller than a landscape one, so nothing there moves', () => {
+    for (const height of [240, 256]) {
+      expect(battleDepth({ width: 400, height })).toEqual(FLAT_BATTLE);
+    }
+    expect(moveCommandLayout(3)).toEqual(moveCommandLayout(3, FLAT_BATTLE.grow));
+    expect(mainCommandLayout(4, 6)).toEqual({ x: mainCommandLayout(4, 6).x, y: 36 });
+    expect(combatantSpot('enemy', 0, 1)).toEqual(combatantSpot('enemy', 0, 1, 0));
+  });
+
+  it('spends a tall screen on a taller panel and a deeper field, and keeps some sky', () => {
+    for (const screen of tall) {
+      const { grow, rise } = battleDepth(screen);
+      const sky = battleCompositionOffset(screen).y;
+      expect(grow).toBe(PANEL_GROW_MOST);
+      expect(rise).toBeGreaterThanOrEqual(32);
+      expect(rise).toBeLessThanOrEqual(FIELD_RISE_MOST);
+      // The foe's plate stands back with its Pokemon and still has sky over it.
+      expect(statusPlateLayout('enemy', 0, 1, rise).y + sky).toBeGreaterThanOrEqual(24);
+      expect(combatantSpot('enemy', 0, 1, rise).ground).toBe(combatantSpot('enemy', 0, 1).ground - rise);
+      // The player's side stays on the panel.
+      expect(combatantSpot('player', 0, 1, rise)).toEqual(combatantSpot('player', 0, 1));
+      expect(statusPlateLayout('player', 0, 1, rise)).toEqual(statusPlateLayout('player', 0, 1));
+    }
+  });
+
+  it('lays the buttons on an even grid across the panel, one gap between any two and from the frame', () => {
+    for (const columns of [2, 3]) {
+      const left = panelButton(0, columns, 4, 52);
+      const right = panelButton(columns - 1, columns, 4, 52);
+      expect(left.x - (BATTLE_PANEL.x + 4)).toBe(0);
+      expect(BATTLE_PANEL.x + BATTLE_PANEL.width - 4 - (right.x + right.width)).toBeLessThanOrEqual(columns - 1);
+      expect(panelButton(1, columns, 4, 52).x - (left.x + left.width)).toBe(4);
+      expect(panelButton(columns, columns, 4, 52).y - (left.y + left.height)).toBe(4);
+    }
+  });
+
+  it('makes every move and command a button a thumb can hit, inside the taller panel', () => {
+    const grow = PANEL_GROW_MOST;
+    const inside = BATTLE_PANEL.height + grow;
+    for (let index = 0; index < 4; index += 1) {
+      const row = moveCommandLayout(index, grow);
+      const button = rowButton(index, grow);
+      // The row's words stand inside its button.
+      expect(row.x).toBeGreaterThan(button.x);
+      expect(row.x + row.width).toBeLessThanOrEqual(button.x + button.width);
+      // 40 game pixels is 40 CSS pixels at 360 wide, and more on a wider phone.
+      expect(button.height).toBeGreaterThanOrEqual(40);
+      expect(button.y + button.height).toBeLessThanOrEqual(moveGuidanceLayout(0, grow).y);
+      expect(row.y + rowTextDrop(row) + 16).toBeLessThanOrEqual(row.y + row.height);
+    }
+    expect(moveGuidanceLayout(1, grow).y + moveGuidanceLayout(1, grow).height).toBeLessThanOrEqual(inside - 2);
+    // A double battle asks under a line naming whose turn it is (`whatWillLayout`).
+    for (let index = 0; index < 6; index += 1) {
+      expect(mainCommandLayout(index, 6, true, grow).button!.y).toBeGreaterThanOrEqual(whatWillLayout.y + 13);
+    }
+    for (const count of [3, 4, 6]) {
+      for (let index = 0; index < count; index += 1) {
+        const { button } = mainCommandLayout(index, count, false, grow);
+        expect(button?.height).toBeGreaterThanOrEqual(44);
+        expect(button!.y + button!.height).toBeLessThanOrEqual(inside - 4);
+        expect(button!.x + button!.width).toBeLessThanOrEqual(BATTLE_PANEL.x + BATTLE_PANEL.width - 4);
+      }
+    }
   });
 });
