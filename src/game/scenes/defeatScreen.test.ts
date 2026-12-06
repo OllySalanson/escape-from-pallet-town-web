@@ -451,7 +451,7 @@ describe('the result screen on what was put down', () => {
     };
     const { root } = open(report, true);
 
-    expect(root.html).toContain('Put down to make room: 1× Parts Crate');
+    expect(root.html).toContain('Put down to make room: a Parts Crate');
     expect(root.html).not.toMatch(/Used:[^<]*Parts Crate/);
   });
 
