@@ -72,6 +72,17 @@ export function oakShortTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cl
  */
 export const oakComeAndSee = (thing: string): string => says('OAK', `Splendid, ${thing}! Come on, this way!`);
 
+/**
+ * A mission's thing as Oak hails it at the rail: in capitals, as the ribbon
+ * names it, but a "the" in front stays a word of the sentence - "Splendid,
+ * the COIN CASE!", as "You handed over the COIN CASE." says it. Every letter
+ * capitalised, it read "Splendid, THE COIN CASE!" (the later-missions hunt,
+ * 6 Dec 2026).
+ */
+export function thingOakHails(said: string): string {
+  return said.toUpperCase().replace(/^THE /, 'the ');
+}
+
 /** Oak, as the player goes their own way off his short walk. */
 export const OAK_YOUR_OWN_WAY = says('OAK', 'Off you go, then! I know the way.');
 

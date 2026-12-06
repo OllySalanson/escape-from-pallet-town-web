@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
-import { errandThingSaid } from '../hub/errands';
+import { errandThingSaid, getErrand } from '../hub/errands';
 import { BANK_MISSIONS } from './bankMissions';
 import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
@@ -22,6 +22,7 @@ import {
   oakShortTourDue,
   oakTakesYouOn,
   oakTourDue,
+  thingOakHails,
   OAK_BACK_TO_HIS_LAB,
   OAK_YOUR_OWN_WAY,
   OAK_FOUND_THE_KEY,
@@ -255,11 +256,17 @@ describe('what is said on the way', () => {
       OAK_YOUR_OWN_WAY,
       OAK_BACK_TO_HIS_LAB,
       ...oakGoodbye({}, true).lines,
-      ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(errandThingSaid(errand).toUpperCase())),
+      ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(thingOakHails(errandThingSaid(errand)))),
       ...BANK_MISSIONS.map(({ errand }) => oakTakesYouOn(errand)),
     ]) {
       expect(line.length, line).toBeLessThanOrEqual(72);
     }
+  });
+
+  it('hails a mission\'s thing in capitals, with any "the" before it a word of the sentence', () => {
+    expect(oakComeAndSee(thingOakHails(errandThingSaid(getErrand('coin-case')!)))).toBe('OAK: "Splendid, the COIN CASE! Come on, this way!"');
+    expect(thingOakHails(errandThingSaid(getErrand('library-book')!))).toBe("MAUD'S LIBRARY BOOK");
+    expect(thingOakHails("BROCK'S CRATE")).toBe("BROCK'S CRATE");
   });
 
   it('takes them on to a keeper by what they are called, or by their own name', () => {
