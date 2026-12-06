@@ -9,7 +9,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
-const { chartClockMarkup } = await import('./MapScreen');
+const { chartClockMarkup, chartKeysLine } = await import('./MapScreen');
 const { CLOCK_RUNNING, CLOCK_STOPPED } = await import('./pixelUi');
 
 /**
@@ -27,5 +27,14 @@ describe("THE MAP's clock over a raid", () => {
 
   it('is said the way the pack says its clock is stopped', () => {
     expect(CLOCK_RUNNING.split(' ')[0]).toBe(CLOCK_STOPPED.split(' ')[0]);
+  });
+});
+
+/** Newcomer bug hunt, 6 Dec 2026: THE MAP named only its Z, and never how to leave it. */
+describe("THE MAP's keys line", () => {
+  it('names the arrows only where they pan, Z by what it shows next, and always the way out', () => {
+    expect(chartKeysLine('close', true)).toBe('ARROWS move · Z whole · ESC back');
+    expect(chartKeysLine('whole', true)).toBe('Z closer · ESC back');
+    expect(chartKeysLine('whole', false)).toBe('ESC back');
   });
 });
