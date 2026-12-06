@@ -68,3 +68,17 @@ describe("the catch lesson's words", () => {
     expect(catchLessonMessage({ enemyHp: 3, enemyMaxHp: 13, fightGoesOn: false })).toBeNull();
   });
 });
+
+describe("the square's Pidgey, asked again", () => {
+  it('is worked out once per map and landing, and is the same answer each time', () => {
+    const map = getWorldMap('greystone-vale');
+    const landing = RUN_INSERTIONS['greystone-vale'].position;
+    const first = firstCatchFigures(map.entities, landing);
+    expect(firstCatchFigures(map.entities, landing)).toBe(first);
+    // Another landing is another question.
+    expect(firstCatchFigures(map.entities, { x: 0, y: 0 })).not.toBe(first);
+    // And other figures are another map, however alike.
+    expect(firstCatchFigures([...map.entities], landing)).toEqual(first);
+    expect(firstCatchFigures([...map.entities], landing)).not.toBe(first);
+  });
+});
