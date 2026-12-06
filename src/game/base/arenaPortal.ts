@@ -91,6 +91,33 @@ export function portalShapeFor(region: PortalRegion): PortalShape | null {
   return { width, height, rim, hole: shrunk(rim, HOLE_INSET, HOLE_DROP) };
 }
 
+/**
+ * The rim's card laid along the foot of the window rather than down its right
+ * (`HubScene.dockPanel` sets `data-rim-side` for the right): the portal has the
+ * room above it. Every other panel stands down the right.
+ */
+export const RIM_AT_FOOT = '.arena-panel.is-rim:not([data-rim-side])';
+
+/**
+ * How much of the game a panel covers, in game pixels: up from the foot for the
+ * rim's card laid along it, in from the right for every other. Which it is
+ * comes from the card (`RIM_AT_FOOT`), never from where it stands: a phone's
+ * menus sit a few pixels inside the game's edge, and the card along its foot
+ * was taken for one down the right, which left the portal ten pixels of room,
+ * so it never opened, and the hall swung the way in being chosen to the
+ * screen's edge (the newcomer hunt, 6 Dec 2026).
+ */
+export function panelCoverOf(
+  atFoot: boolean,
+  panel: { readonly left: number; readonly top: number },
+  canvas: { readonly right: number; readonly bottom: number },
+  scale: number,
+): { readonly right: number; readonly bottom: number } {
+  return atFoot
+    ? { right: 0, bottom: Math.max(0, (canvas.bottom - panel.top) / scale) }
+    : { right: Math.max(0, (canvas.right - panel.left) / scale), bottom: 0 };
+}
+
 /** Where a portal stands in a region: its picture's top-left, on whole pixels, centred with the player's room under it. */
 export function portalPlace(shape: PortalShape, region: PortalRegion): PortalPoint {
   const tall = shape.height + PORTAL_FOOT_ROOM + PORTAL_HEAD_ROOM;

@@ -397,7 +397,7 @@ import { MAX_RUN_PARTY } from '../hub/deploymentFlow';
 import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBar, type ArenaKit } from '../base/arenaKit';
 import { ArenaDiveView } from '../base/arenaDiveView';
 import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
-import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
+import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS, RIM_AT_FOOT, panelCoverOf } from '../base/arenaPortal';
 import { RunnerWayMarks, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
@@ -3023,16 +3023,15 @@ export class BaseScene extends Phaser.Scene {
     if (this.favoursScreen && this.panelLean.covering === 0) {
       return { right: 0, bottom: 0 };
     }
-    const panel = document.querySelector('#screens .arena-panel, #screens .favour-menu')?.getBoundingClientRect();
+    const element = document.querySelector('#screens .arena-panel, #screens .favour-menu');
+    const panel = element?.getBoundingClientRect();
     const canvas = this.game.canvas.getBoundingClientRect();
-    if (!panel || canvas.width === 0) {
+    if (!element || !panel || canvas.width === 0) {
       return { right: 0, bottom: 0 };
     }
     const scale = canvas.width / this.scale.width;
     // The rim's card stands down the right of a wide window, as the other panels do, and along the foot of a tall one.
-    return panel.left > canvas.left + 1
-      ? { right: Math.max(0, (canvas.right - panel.left) / scale), bottom: 0 }
-      : { right: 0, bottom: Math.max(0, (canvas.bottom - panel.top) / scale) };
+    return panelCoverOf(element.matches(RIM_AT_FOOT), panel, canvas, scale);
   }
 
   /**

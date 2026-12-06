@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { acrossOval } from './arenaHall';
 import {
+  panelCoverOf,
   AIM_HOP_MS,
   PORTAL_CLOSE_MS,
   PORTAL_FOOT_ROOM,
@@ -180,5 +181,24 @@ describe('the portal going down to a raid played back', () => {
     const early = squareBetween(whole, to, 0.1);
     const later = squareBetween(whole, to, 0.2);
     expect(whole.width - early.width).toBeLessThan(early.width - later.width);
+  });
+});
+
+describe("the portal over the rim's card at the foot of a phone", () => {
+  // The card at the foot was read off where it stood, and on a phone - whose
+  // menus sit a few pixels inside the game's edge - it was taken for one down
+  // the right: the portal had ten pixels of room and never opened.
+  it('covers from the foot for the card along it, however far inside the game the menus sit', () => {
+    // The phone of the hunt: the game 400 by 480 at one CSS pixel each, its
+    // canvas at 6,60; the menus' layer at 16, the card's top at 344.
+    const canvas = { right: 406, bottom: 540 };
+    const card = { left: 16, top: 344 };
+    expect(panelCoverOf(true, card, canvas, 1)).toEqual({ right: 0, bottom: 196 });
+    // Down the right, it covers from its left edge in.
+    expect(panelCoverOf(false, { left: 178, top: 60 }, canvas, 1)).toEqual({ right: 228, bottom: 0 });
+  });
+
+  it('has room for the portal above that card', () => {
+    expect(portalShapeFor({ left: 0, top: 0, width: 400, height: 480 - 196 })).not.toBeNull();
   });
 });
