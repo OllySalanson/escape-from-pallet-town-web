@@ -755,6 +755,10 @@ describe('the boutique on the wood floor', () => {
     expect(body(':where(.pixel-ui) .bq-step-key[data-touch-gone] + .bq-step-arrow')).toContain('display: inline;');
   });
 
+  it('keeps a carried thing\'s card to three lines, CARRYING over its name and one line of what it does', () => {
+    expect(body('.pixel-ui .things-hand-words:has(.things-carrying) > small')).toContain('-webkit-line-clamp: 1;');
+  });
+
   it("draws a key's cap and a slot's head in what no floor remaps", () => {
     // `--ink` and `--paper` are white and wood on that floor: a cap lettered in them was brown on brown.
     expect(body(':where(.pixel-ui) .px-keycap')).toMatch(/background: var\(--plate-ink\);\s*color: var\(--plate\);/);
