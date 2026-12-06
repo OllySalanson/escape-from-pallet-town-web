@@ -40,7 +40,16 @@ function captionWithPaintCount() {
     lineStyle: () => frame,
     strokeRect: () => frame,
   };
-  const scene = { add: { graphics: () => frame, text: () => label } } as unknown as Phaser.Scene;
+  const made = { texts: 0 };
+  const scene = {
+    add: {
+      graphics: () => frame,
+      text: () => {
+        made.texts += 1;
+        return label;
+      },
+    },
+  } as unknown as Phaser.Scene;
   const caption = new WorldLabel(scene, {
     subject: { x: 0, y: 0, width: 16, height: 16 },
     text: 'WESTWARD ROAD',
@@ -48,9 +57,11 @@ function captionWithPaintCount() {
     depth: 0,
     speech: { voice: 'name', tiles: [{ x: 0, y: 0 }] },
   });
+  // Painted the first time it is asked for a seat, as a caption that speaks is.
+  caption.request();
   counts.painted = 0;
   counts.framed = 0;
-  return { caption, counts };
+  return { caption, counts, made, scene };
 }
 
 describe('a caption told what it already says', () => {
@@ -72,5 +83,27 @@ describe('a caption told what it already says', () => {
     const { caption, counts } = captionWithPaintCount();
     caption.setText('WESTWARD ROAD', SHUT);
     expect(counts.painted).toBeGreaterThan(0);
+  });
+});
+
+describe('a caption that has said nothing yet', () => {
+  // A raid map has some 320 captions, the world is built again after every
+  // fight, and painting them all there was a fifth of coming back from one.
+  it('is not painted until it speaks, and is painted once when it does', () => {
+    const quiet = new WorldLabel(
+      { add: { graphics: () => ({}), text: () => ({}) } } as unknown as Phaser.Scene,
+      { subject: { x: 0, y: 0, width: 16, height: 16 }, text: 'NORTH GATE', tone: OPEN, depth: 0, speech: { voice: 'name', tiles: [{ x: 9, y: 9 }] } },
+    );
+    quiet.describe({ player: { x: 0, y: 0 }, looking: false, raidRemainingMs: 300_000, quiet: true });
+    expect(quiet.request()).toMatchObject({ speaks: false, width: 0, height: 0 });
+    quiet.seat({ visible: false } as never);
+    quiet.setText('NORTH GATE ▲', SHUT);
+    expect(quiet.caption).toBe('NORTH GATE ▲');
+    expect(quiet.shown()).toBeUndefined();
+
+    const { caption, made } = captionWithPaintCount();
+    caption.request();
+    caption.request();
+    expect(made.texts).toBe(1);
   });
 });

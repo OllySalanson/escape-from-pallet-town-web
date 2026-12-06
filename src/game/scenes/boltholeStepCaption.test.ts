@@ -132,10 +132,11 @@ function walkingOutOfTheBolthole() {
   const house = labels[BASE_DOORS.indexOf(BOLTHOLE)] as unknown as {
     windowX: number;
     windowY: number;
-    label: { visible: boolean };
+    // Its words are painted the first time it speaks (`WorldLabel.made`).
+    made: { label: { visible: boolean } } | null;
   };
   return {
-    named: house.label.visible,
+    named: house.made?.label.visible ?? false,
     caption: { x: house.windowX, y: house.windowY, width: WIDTH.bolthole, height: HEIGHT },
     figure: (partner.rect as () => Rect).call(partner),
     veiled: partner.veiled as boolean,

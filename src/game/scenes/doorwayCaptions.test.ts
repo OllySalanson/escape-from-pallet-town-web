@@ -49,7 +49,8 @@ function doorwayCaptions(): string[] {
     add: { graphics: () => chain, text } as unknown as Phaser.GameObjects.GameObjectFactory,
   });
   (scene as unknown as { createDoorwayLabels(): void }).createDoorwayLabels();
-  return written;
+  // A caption is painted the first time it speaks (`WorldLabel`), so its words are asked for here.
+  return [...written, ...(scene as unknown as { worldLabels: { caption: string }[] }).worldLabels.map((label) => label.caption)];
 }
 
 describe("a door's caption", () => {
