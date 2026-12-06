@@ -207,7 +207,7 @@ import { dayCareBody } from '../hub/dayCareView';
 import { tradesBody } from '../hub/tradesView';
 import { tradeDealFor, tradeHelp, tradeQuestion, tradeRefusal } from '../hub/trades';
 import { TRADER_POSITION } from '../base/harbourLife';
-import { skyNote, skyTurns } from '../base/homeClock';
+import { isDawn, skyNote, skyTurns } from '../base/homeClock';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
 import { friendRoomView, friendStatusLine, type RoomMapChoice } from '../hub/friendRoomView';
@@ -2271,7 +2271,7 @@ export class HubScene extends Phaser.Scene {
     const sky = this.waitingForSky ? this.waitedSky : undefined;
     const skyRow: RimChoiceRowOptions[] = isPlaytestRun()
       ? []
-      : [{ id: 'sky', label: 'Sky', value: rimSkyValue(this.raidLight, sky !== undefined, sky !== undefined ? `WAIT ${formatRecoveryClock(WAIT_FOR_DARK_MS)}` : skyTurns(new Date())), choices: skies.length, help: this.rimSkyHelp() }];
+      : [{ id: 'sky', label: 'Sky', value: rimSkyValue(this.raidLight, sky !== undefined, sky !== undefined ? `WAIT ${formatRecoveryClock(WAIT_FOR_DARK_MS)}` : skyTurns(new Date()), isDawn(new Date())), choices: skies.length, help: this.rimSkyHelp() }];
     return [where, ...jobRow, ...skyRow];
   }
 

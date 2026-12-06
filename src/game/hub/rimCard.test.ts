@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleChoice, foldRimCard, JUMP_IN_HELP, jumpInHelp, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimTabStep } from './rimCard';
+import { cycleChoice, foldRimCard, JUMP_IN_HELP, jumpInHelp, tallestFoot, rimArrowDirection, rimChoiceRow, rimHunterTile, rimLandingOrder, rimLandingToward, rimPackTile, rimSkyValue, rimTabStep } from './rimCard';
 
 const way = (id: string, x: number, y: number, mapId = 'vale') => ({ id, mapId, position: { x, y } });
 // Five lights as the vale's lie in the pit: two up top, one left, the middle, one down right.
@@ -61,6 +61,13 @@ describe('the card values', () => {
     expect(row.match(/<button/g)).toHaveLength(1);
     expect(row).toContain('is-fixed');
     expect(row).toContain('data-rim-row="sky"');
+  });
+
+  it("names the morning's twilight DAWN, as the raid's clock does, and the evening's DUSK", () => {
+    // Missions first-hour playtest, 6 Dec 2026: the rim said DUSK · DAY 7AM, and the raid jumped from it said DAWN.
+    expect(rimSkyValue('dusk', false, 'DAY 7AM', true)).toContain('<strong>Dawn</strong>');
+    expect(rimSkyValue('dusk', false, 'DARK 9PM')).toContain('<strong>Dusk</strong>');
+    expect(rimSkyValue('night', false, 'TILL 5AM', true)).toContain('<strong>Night</strong>');
   });
 });
 
