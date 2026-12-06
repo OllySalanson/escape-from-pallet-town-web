@@ -30,7 +30,12 @@ const LINES: Readonly<Record<string, string>> = {
   // MAKE A MAP's note under its tools (`maker/makerView.ts`'s MOUSE_NOTE): a
   // finger draws on the map as a mouse does, and a phone has none of the keys
   // (the phone hunt, 6 Dec 2026).
-  'Drawing needs a mouse or trackpad. Keys pick a tool: B R F I V X.': 'A finger draws: tap the map, or drag a stroke.',
+  // Two fingers move the map and a pinch zooms (`maker/twoFingers.ts`).
+  'Drawing needs a mouse or trackpad. Keys pick a tool: B R F I V X.':
+    'A finger draws: tap the map, or drag a stroke. Two fingers move it; pinch to zoom.',
+  // The map's own window: a phone has no middle button, Space or wheel.
+  'Drag with two fingers or the middle button, or hold Space and drag, to move the map. A pinch, or Ctrl and the wheel, zooms.':
+    'Drag with two fingers to move the map, and pinch to zoom.',
   // PALLET BLOCKS on THE CONSOLE (`console/consoleGames.ts`): its C is the
   // tray's HOLD while it is played (the phone hunt, 6 Dec 2026).
   'ARROWS move, UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.':

@@ -1,3 +1,4 @@
+import { type Finger, middle, moveHeld, takeHold, type TwoFingerHold } from '../maker/twoFingers';
 import Phaser from 'phaser';
 import { countPlay } from '../analytics/playCounter';
 import {
@@ -386,6 +387,12 @@ export class MapMakerScene extends Phaser.Scene {
         readonly top: number;
       }
     | undefined;
+  /** Every finger on the map, where it is now (`maker/twoFingers.ts`). */
+  private readonly fingers = new Map<number, Finger>();
+  /** Two fingers holding the map, and which two; a third is ignored. */
+  private fingerHold: (TwoFingerHold & { readonly ids: readonly [number, number] }) | undefined;
+  /** Two fingers let go of the map with one still down: it draws nothing until it lifts too. */
+  private fingersLifting = false;
   /** Space held with the pointer over the map: the next press moves the map rather than drawing. */
   private spaceHeld = false;
   private pointerOverMap = false;
@@ -1386,6 +1393,9 @@ export class MapMakerScene extends Phaser.Scene {
       stack.dataset.wired = '';
       const map = (): HTMLElement => stack.querySelector<HTMLElement>('canvas[data-map]') ?? stack;
       stack.addEventListener('pointerdown', (event) => {
+        if (this.fingerDown(event, stack)) {
+          return;
+        }
         if ((event.button === 1 || (event.button === 0 && this.spaceHeld)) && !this.stroke) {
           this.startPan(event, stack);
         } else {
@@ -1396,6 +1406,9 @@ export class MapMakerScene extends Phaser.Scene {
         }
       });
       stack.addEventListener('pointermove', (event) => {
+        if (this.fingerMoved(event)) {
+          return;
+        }
         if (this.pan) {
           this.movePan(event);
         } else {
@@ -1406,6 +1419,9 @@ export class MapMakerScene extends Phaser.Scene {
         this.overlay.root.querySelector('.maker-view-area')?.classList.remove('is-drawing');
       };
       stack.addEventListener('pointerup', (event) => {
+        if (this.fingerUp(event, stack)) {
+          return;
+        }
         if (this.pan) {
           this.endPan(event, stack);
         } else {
@@ -1414,6 +1430,9 @@ export class MapMakerScene extends Phaser.Scene {
         }
       });
       stack.addEventListener('pointercancel', (event) => {
+        if (this.fingerUp(event, stack)) {
+          return;
+        }
         if (this.pan) {
           this.endPan(event, stack);
         } else {
@@ -1621,6 +1640,116 @@ export class MapMakerScene extends Phaser.Scene {
     if (stack.hasPointerCapture(event.pointerId)) {
       stack.releasePointerCapture(event.pointerId);
     }
+  }
+
+  /**
+   * A finger put on the map (`maker/twoFingers.ts`): the first draws as the
+   * mouse does; a second drops what the first began and takes hold of the
+   * map with both. True when the press is the fingers' and not a stroke's.
+   */
+  private fingerDown(event: PointerEvent, stack: HTMLElement): boolean {
+    if (event.pointerType !== 'touch') {
+      return false;
+    }
+    this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.fingerHold || this.fingersLifting) {
+      return true;
+    }
+    if (this.fingers.size < 2) {
+      return false;
+    }
+    const viewport = this.viewport();
+    const [first, second] = [...this.fingers.keys()];
+    if (!viewport || first === undefined || second === undefined) {
+      return true;
+    }
+    if (this.stroke) {
+      // The first finger's stroke was the start of a gesture, never a mark.
+      this.cancelStroke();
+      this.overlay.root.querySelector('.maker-view-area')?.classList.remove('is-drawing');
+    }
+    event.preventDefault();
+    this.holdWithFingers(first, second, stack);
+    this.previewArea(undefined);
+    return true;
+  }
+
+  /**
+   * Both fingers held by the map's stack. Taken again after every zoom step:
+   * `render` lifts the stack out and puts it back, which lets go of a capture,
+   * and the fingers' lift was then never heard.
+   */
+  private holdWithFingers(first: number, second: number, stack: HTMLElement): void {
+    for (const id of [first, second]) {
+      try {
+        stack.setPointerCapture(id);
+      } catch {
+        // A finger the browser no longer tracks: the other still holds the map.
+      }
+    }
+    const viewport = this.viewport();
+    const a = this.fingers.get(first);
+    const b = this.fingers.get(second);
+    if (!viewport || !a || !b) {
+      return;
+    }
+    this.fingerHold = { ...takeHold(a, b, viewport.scrollLeft, viewport.scrollTop), ids: [first, second] };
+  }
+
+  private fingerMoved(event: PointerEvent): boolean {
+    if (event.pointerType !== 'touch' || !this.fingers.has(event.pointerId)) {
+      return false;
+    }
+    this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const hold = this.fingerHold;
+    if (!hold) {
+      return this.fingersLifting;
+    }
+    const a = this.fingers.get(hold.ids[0]);
+    const b = this.fingers.get(hold.ids[1]);
+    const viewport = this.viewport();
+    if (!a || !b || !viewport || !hold.ids.includes(event.pointerId)) {
+      return true;
+    }
+    const moved = moveHeld(hold, a, b);
+    viewport.scrollLeft = moved.left;
+    viewport.scrollTop = moved.top;
+    if (moved.zoom !== 0) {
+      const index = MAKER_ZOOMS.indexOf(this.zoom) + moved.zoom;
+      const zoom = MAKER_ZOOMS[Math.max(0, Math.min(MAKER_ZOOMS.length - 1, index))];
+      if (zoom !== this.zoom) {
+        const mid = middle(a, b);
+        this.setZoom(zoom, { clientX: mid.x, clientY: mid.y });
+      }
+      // A fresh hold either way, so the pinch steps again only as far again.
+      const stack = this.overlay.root.querySelector<HTMLElement>('[data-stack]');
+      if (stack) {
+        this.holdWithFingers(hold.ids[0], hold.ids[1], stack);
+      }
+    }
+    return true;
+  }
+
+  private fingerUp(event: PointerEvent, stack: HTMLElement): boolean {
+    if (event.pointerType !== 'touch' || !this.fingers.delete(event.pointerId)) {
+      return false;
+    }
+    if (stack.hasPointerCapture(event.pointerId) && (this.fingerHold || this.fingersLifting)) {
+      stack.releasePointerCapture(event.pointerId);
+    }
+    if (this.fingerHold?.ids.includes(event.pointerId)) {
+      this.fingerHold = undefined;
+      this.fingersLifting = this.fingers.size > 0;
+      return true;
+    }
+    if (this.fingerHold) {
+      return true;
+    }
+    if (this.fingersLifting) {
+      this.fingersLifting = this.fingers.size > 0;
+      return true;
+    }
+    return false;
   }
 
   /** Ctrl and the wheel: a zoom step a notch, about the tile under the pointer. */
