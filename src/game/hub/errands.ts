@@ -239,7 +239,9 @@ export const ERRANDS: readonly Errand[] = [
     // back (the first-missions hunt, 6 Dec 2026).
     asks: ['Before you go! My parcel from the Mart is lost in MILLBROOK.'],
     // The first line is FireRed's own, when the parcel is delivered.
-    thanks: ['Ah! It’s the custom Poké Ball! I had it on order. Thank you!', 'Now, these are for you.'],
+    // "Now, these are for you." came a box before his walk's "Now - BROCK wants
+    // a word.", one Now on top of another (the first-missions hunt, 6 Dec 2026).
+    thanks: ['Ah! It’s the custom Poké Ball! I had it on order. Thank you!', 'And these are for you!'],
     lost: [
       'My parcel never made it home? Well, you did, and that matters more.',
       'The Mart will send another. It will be in MILLBROOK again.',
