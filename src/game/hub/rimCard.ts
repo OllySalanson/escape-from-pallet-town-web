@@ -430,11 +430,14 @@ export function rimClock(options: { readonly clock: string; readonly off?: strin
 
 /**
  * The SKY row's value: the sky's own picture and its name, and when the sky
- * next turns, or what waiting for it costs. Dawn is the morning's dusk, drawn the same.
+ * next turns, or what waiting for it costs. Dawn is the morning's dusk, drawn
+ * the same and named as the raid's clock names it (`raidClockView`): the rim
+ * said DUSK at seven in the morning and the raid jumped from it said DAWN
+ * (missions first-hour playtest, 6 Dec 2026).
  */
-export function rimSkyValue(light: 'day' | 'dusk' | 'night', waited: boolean, note = ''): string {
-  const icon = light === 'night' ? briefingIcon('night', 'night') : light === 'dusk' ? briefingIcon('dusk', 'dusk') : briefingIcon('day', 'day');
-  const word = light === 'night' ? (waited ? 'Dark' : 'Night') : light === 'dusk' ? 'Dusk' : 'Day';
+export function rimSkyValue(light: 'day' | 'dusk' | 'night', waited: boolean, note = '', dawn = false): string {
+  const icon = light === 'night' ? briefingIcon('night', 'night') : light === 'dusk' ? briefingIcon('dusk', dawn ? 'dawn' : 'dusk') : briefingIcon('day', 'day');
+  const word = light === 'night' ? (waited ? 'Dark' : 'Night') : light === 'dusk' ? (dawn ? 'Dawn' : 'Dusk') : 'Day';
   return `${icon}<strong>${word}</strong>${note ? `<small class="rim-note rim-wide">${note}</small>` : ''}`;
 }
 
