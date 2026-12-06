@@ -230,7 +230,8 @@ import {
   hasLifted,
   isUnderCloud,
 } from '../base/harbourCloud';
-import { HarbourCloudView } from '../base/harbourCloudView';
+import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
+import { standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, firstMissionLine, keeperAtTheShore, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
 import { MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
@@ -1905,7 +1906,11 @@ export class BaseScene extends Phaser.Scene {
     this.cloud?.destroy();
     this.cloud = null;
     if (this.tilemap && !this.place.room && this.cloudOpen < CLOUD_BANK_COUNT) {
-      this.cloud = new HarbourCloudView(this, this.cloudOpen, { wash: harbourWash(new Date()), still: this.still });
+      this.cloud = new HarbourCloudView(this, this.cloudOpen, {
+        wash: harbourWash(new Date()),
+        still: this.still,
+        standing: this.standingInTheSpill(this.tilemap),
+      });
       const cloud = this.cloud;
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         cloud.destroy();
@@ -5894,6 +5899,59 @@ export class BaseScene extends Phaser.Scene {
     }
     audioManager.play('select');
     this.openHallPanel('rim');
+  }
+
+  /**
+   * What stands up out of the cloud's spill in the yard as it is built
+   * (`standingArt`): the detail layer's art on solid tiles, read off the
+   * sheets' own pixels a tile at a time, and a word for the town it is.
+   */
+  private standingInTheSpill(map: Phaser.Tilemaps.Tilemap): StandingInTheSpill {
+    const { detail } = this.place.layers;
+    const collision = this.place.collision;
+    let hash = 0x811c9dc5;
+    detail.tiles.forEach((row, ty) =>
+      row.forEach((index, tx) => {
+        if (index < 0 || collision[ty]?.[tx] !== true) return;
+        for (const part of [ty * this.place.width + tx, index, detail.flips[ty]?.[tx] ? 1 : 0]) {
+          hash = Math.imul(hash ^ part, 0x01000193) >>> 0;
+        }
+      }),
+    );
+    const masks = new Map<number, Uint8ClampedArray | null>();
+    const mask = (index: number): Uint8ClampedArray | null => {
+      if (masks.has(index)) return masks.get(index) ?? null;
+      const tileset = map.tilesets.find((each) => each.containsTileIndex(index));
+      const at = tileset?.getTileTextureCoordinates(index) as { x: number; y: number } | null | undefined;
+      const source = tileset?.image?.getSourceImage() as CanvasImageSource | undefined;
+      let pixels: Uint8ClampedArray | null = null;
+      if (at && source) {
+        const canvas = document.createElement('canvas');
+        canvas.width = TILE_SIZE;
+        canvas.height = TILE_SIZE;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        if (context) {
+          context.drawImage(source, at.x, at.y, TILE_SIZE, TILE_SIZE, 0, 0, TILE_SIZE, TILE_SIZE);
+          pixels = context.getImageData(0, 0, TILE_SIZE, TILE_SIZE).data;
+        }
+      }
+      masks.set(index, pixels);
+      return pixels;
+    };
+    return {
+      key: hash.toString(36),
+      at: standingArt(
+        detail,
+        collision,
+        (index, x, y) => (mask(index)?.[(y * TILE_SIZE + x) * 4 + 3] ?? 0) > 0,
+        getBaseMapFor(this.savedGame.raidProgress).planted.map((thing) => ({
+          x: thing.x,
+          y: thing.y,
+          width: BASE_TILESET.props[thing.name].width,
+          height: BASE_TILESET.props[thing.name].height,
+        })),
+      ),
+    };
   }
 
   /** Lays the map's tile layers, and hands back the detail layer landmarks are drawn on. */
