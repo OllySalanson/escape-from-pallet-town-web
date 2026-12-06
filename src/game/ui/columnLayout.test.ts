@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { CARD_ROW_MENU_HEIGHT, TIGHT_MENU_HEIGHT, columnTracks, isLowRoom, isShallowRoom, isShortRoom, planColumns, roomFor } from './columnLayout';
+import { MENU_MIN_HEIGHT } from '../display/menuStage';
+import { CARD_ROW_MENU_HEIGHT, TIGHT_MENU_HEIGHT, columnTracks, isLeastRoom, isLowRoom, isShallowRoom, isShortRoom, planColumns, roomFor } from './columnLayout';
 
 const GAP = 4;
 
@@ -152,6 +153,20 @@ describe('a screen too low for a row of cards', () => {
     expect(CARD_ROW_MENU_HEIGHT).toBeGreaterThan(TIGHT_MENU_HEIGHT);
     for (let high = 200; high < 600; high += 1) {
       if (isShortRoom(high)) expect(isLowRoom(high)).toBe(true);
+    }
+  });
+});
+
+describe('the least room a screen is given (the phone hunt, 6 Dec 2026)', () => {
+  it("is a 320-wide phone's 254 and the smallest screen's 240, never 800x600's 290", () => {
+    expect(isLeastRoom(MENU_MIN_HEIGHT)).toBe(true);
+    expect(isLeastRoom(254)).toBe(true);
+    expect(isLeastRoom(290)).toBe(false);
+  });
+
+  it('is always short', () => {
+    for (let high = 200; high < 600; high += 1) {
+      if (isLeastRoom(high)) expect(isShortRoom(high)).toBe(true);
     }
   });
 });
