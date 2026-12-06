@@ -253,7 +253,7 @@ export const ERRANDS: readonly Errand[] = [
     ],
     lost: [
       'Oh dear. You had the bag, and it never made it back?',
-      "As long as you are safe. It will be lying in MILLBROOK again.",
+      "As long as you're safe. It'll be lying in MILLBROOK again.",
     ],
     // Not FireRed's - no Joy there gives anything - but it is the one piece of
     // gear that does her job: it heals, a little, every turn.
