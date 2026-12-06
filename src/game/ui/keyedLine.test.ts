@@ -84,6 +84,18 @@ describe('a line naming its keys', () => {
     expect(keys.container.height).toBe(keys.height);
   });
 
+  // The missions first-hour playtest, 6 Dec 2026: the harbour's first hint,
+  // WALK UP TO A POKÉ BALL AND PRESS SPACE, stood its plate wider past SPACE's
+  // cap than before its first word, because the gap for words after a cap was
+  // counted when none came.
+  it('ends at its last cap when nothing comes after it, and keeps the gap before words that do', () => {
+    setTouchPlay(false);
+    // 'PRESS ' is six, and the cap its five letters and two pixels each side.
+    expect(addKeyedLine(measuringScene(), 0, 0, 'PRESS [SPACE]', STYLE).width).toBe(6 + 5 + 4);
+    // Words after the cap: its two clear pixels stand before them.
+    expect(addKeyedLine(measuringScene(), 0, 0, 'PRESS [SPACE] NOW', STYLE).width).toBe(6 + 5 + 4 + 2 + 4);
+  });
+
   // The phone hunt, 6 Dec 2026: POKéMON JUMP was up when a touch started touch
   // play, the pad's words were written into caps sized for the keys' words,
   // and "BACK" ran out of a cap sized for "ESC" into "stop".

@@ -105,6 +105,7 @@ function drawKeyedLine(
   const parts: { readonly object: Phaser.GameObjects.Text; readonly cap?: Phaser.GameObjects.Graphics; readonly at: number }[] = [];
   let across = 0;
   let height = 0;
+  let trailingGap = 0;
   for (const piece of keyedPieces(line)) {
     if ('key' in piece) {
       const text = scene.add.text(0, 0, piece.key, { fontFamily: style.fontFamily, fontSize: style.fontSize, color: style.capInk });
@@ -112,14 +113,20 @@ function drawKeyedLine(
       parts.push({ object: text, cap, at: across });
       // And a gap after it: the face's own space is two pixels, and the word after a cap ran into it.
       across += Math.ceil(text.width) + CAP_PAD * 2 + CAP_GAP;
+      trailingGap = CAP_GAP;
       height = Math.max(height, Math.ceil(text.height));
     } else {
       const text = scene.add.text(0, 0, piece.words, textStyle);
       parts.push({ object: text, at: across });
       across += Math.ceil(text.width);
       height = Math.max(height, Math.ceil(text.height));
+      trailingGap = 0;
     }
   }
+  // The gap is for the words after a cap: a line that ends on one ends there,
+  // or a plate sized to it stood wider past its last cap than before its first
+  // word (the harbour's PRESS SPACE, missions first-hour playtest, 6 Dec 2026).
+  across -= trailingGap;
   const left = -Math.round(origin[0] * across);
   const top = -Math.round(origin[1] * height);
   for (const part of parts) {
