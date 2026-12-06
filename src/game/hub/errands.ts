@@ -479,9 +479,9 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'library-book',
     mapId: 'greystone-vale',
     place: 'THE HERMIT’S GLADE',
-    asks: ['The hermit borrowed a LIBRARY BOOK forty years ago!', "It's at THE HERMIT’S GLADE."],
+    asks: ['The hermit borrowed a LIBRARY BOOK forty years ago!', "It's at THE HERMIT'S GLADE."],
     thanks: ['Forty years! And not a page torn.', 'This was pressed inside. Have it!'],
-    lost: ['Gone again? Forty-one years overdue, then.', "It'll still be at THE HERMIT’S GLADE."],
+    lost: ['Gone again? Forty-one years overdue, then.', "It'll still be at THE HERMIT'S GLADE."],
     reward: {
       items: [{ itemId: 'moon-stone', quantity: 1 }],
       received: 'You received a MOON STONE.',
@@ -498,9 +498,9 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'feed-sack',
     mapId: 'greystone-vale',
     place: 'THE DROVERS’ REST',
-    asks: ["My FEED SACK fell off the drovers' cart!", "It's at THE DROVERS’ REST. Heavy, mind."],
+    asks: ["My FEED SACK fell off the drovers' cart!", "It's at THE DROVERS' REST. Heavy, mind."],
     thanks: ['My feed! The little ones will eat tonight.', 'One of them dug this up. Have it!'],
-    lost: ["The sack never made it? We'll make do.", "It'll still be at THE DROVERS’ REST."],
+    lost: ["The sack never made it? We'll make do.", "It'll still be at THE DROVERS' REST."],
     reward: {
       items: [{ itemId: 'quick-claw', quantity: 1 }],
       received: 'You received a QUICK CLAW.',
@@ -517,9 +517,9 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'tackle-box',
     mapId: 'greystone-vale',
     place: 'THE ANGLERS’ STAGE',
-    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "It's at THE ANGLERS’ STAGE."],
+    asks: ['The cloud came down, and I left my TACKLE BOX behind!', "It's at THE ANGLERS' STAGE."],
     thanks: ['My tackle! Every lure still in it.', 'Have my GOOD ROD. It finds the bigger bites.'],
-    lost: ['My tackle box, gone again? Well, the fish will keep.', "It'll still be at THE ANGLERS’ STAGE somewhere."],
+    lost: ['My tackle box, gone again? Well, the fish will keep.', "It'll still be at THE ANGLERS' STAGE somewhere."],
     // FireRed's Good Rod comes from a fisherman too, in Fuchsia.
     reward: {
       items: [{ itemId: 'good-rod', quantity: 1 }],
@@ -672,9 +672,17 @@ export function errandDistrict(errand: Errand): MapDistrict | undefined {
   return districtsForMap(errand.mapId).find((district) => district.name === errand.place);
 }
 
-/** The place an errand's thing lies, as a district plate names it, or nothing if its map has no such place. */
+/**
+ * The place an errand's thing lies, as a district plate names it, or nothing
+ * if its map has no such place: with the apostrophe every line of the game is
+ * written with. The vale's plates carry the curly one (THE ANGLERS’ STAGE).
+ * The canvas draws either as one mark (`withPlainApostrophes`), but the rim's
+ * FOR row and the favours list are the page's own lettering, where it was the
+ * slanted tick beside an upright one: "NED'S TACKLE BOX brought home from THE
+ * ANGLERS’ STAGE" (docs/screens/errand-one-apostrophe/).
+ */
 export function errandPlace(errand: Errand): string {
-  return errandDistrict(errand)?.name ?? '';
+  return (errandDistrict(errand)?.name ?? '').replace(/\u2019/g, "'");
 }
 
 /** "GREYSTONE PEAKS, Greystone Vale". */
