@@ -99,20 +99,25 @@ export function stagedChaseDue(now: {
  * out and the money - read with the clock running (the menus hunt, 2 Dec
  * 2026). The way out, and that a hunter is coming, are what this moment needs:
  * the compass and THE MAP's pin show the way, the hunter shows itself, and
- * what a lost raid takes is the result screen's to show.
+ * what a lost raid takes is the result screen's to show. "Got it! ... A hunter
+ * heard that fight!" was the find's own "Got it!" a minute early, and a
+ * report of a hunter rather than a word to hurry (the first-missions hunt,
+ * 6 Dec 2026).
  */
 export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, heal: string | null = null): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  return [`OAK: Got it! Now get ${name.toUpperCase()} out by ${exit}. A hunter heard that fight!`, ...(heal ? [heal] : [])];
+  return [`OAK: Caught it! Get ${name.toUpperCase()} out by ${exit}. Quick, a hunter heard that!`, ...(heal ? [heal] : [])];
 }
 
 /**
  * Said on the way back from the catch on a raid out for a guided mission
  * (`RunPlan.guidedMission`): no ride is waiting yet, so the next thing is the
- * mission's thing, and the compass has turned to it.
+ * mission's thing, and the compass has turned to it. "Now for X - the compass
+ * points to it" told the player what the compass was doing rather than to
+ * follow it (the first-missions hunt, 6 Dec 2026).
  */
 export function firstCatchCaughtForMissionLines(thing: string, heal: string | null = null): readonly string[] {
-  return [`OAK: Got it! Now for ${thing} - the compass points to it. A hunter heard that fight!`, ...(heal ? [heal] : [])];
+  return [`OAK: Caught it! Now find ${thing} - follow the compass. Quick, a hunter heard that!`, ...(heal ? [heal] : [])];
 }
 
 /** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
