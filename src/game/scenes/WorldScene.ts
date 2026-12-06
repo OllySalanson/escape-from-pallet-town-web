@@ -598,6 +598,7 @@ import {
   isHunterContactingPlayer,
   type HunterState,
 } from '../world/hunter';
+import { planTapWalk, type TapWalk } from '../world/tapWalk';
 import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, type HunterRival } from '../world/hunters';
 import {
   HunterPack,
@@ -1478,6 +1479,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * time to start charging for it.
    */
   private wireless: OakWireless | undefined;
+  /** A walk a tap asked for, to the thing tapped (`world/tapWalk.ts`). */
+  private tappedWalk: TapWalk | null = null;
   /** O was pressed mid-step: he is called on the tile the step ends on. */
   private radioDue = false;
   /** THE MAP, while it is open over the raid: the world goes on under it (`openMap`). */
@@ -1656,6 +1659,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private resetStateFromPreviousRaid(): void {
     this.lookMs = 0;
+    this.tappedWalk = null;
     this.refusedLootIds.clear();
     // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
     this.raidCloudView = null;
@@ -1942,6 +1946,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     this.input.on?.('pointerdown', clicked);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
+    // A tap on a thing walks up to it, as THE RAID ARENA's hall does.
+    const tapped = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
+      if (over.length === 0) {
+        this.walkToTapped({ x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) });
+      }
+    };
+    this.input.on?.('pointerdown', tapped);
+    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', tapped));
     // After the dialogue box, which the partner asks whether a line is being read.
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
     this.bindControls();
@@ -2221,6 +2233,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.arrival) {
       this.advanceArrival(deltaMs);
       return;
+    }
+    if (this.tappedWalk && !this.mayTakeATap()) {
+      this.callOffTappedWalk();
     }
     this.settlePanelLean(deltaMs);
     // Before the raid's own frame, which steps and catches with the hunter the
@@ -3020,7 +3035,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
-    const input = this.readInput();
+    const input = this.followTappedWalk(this.readInput());
+    if (input === null) {
+      return;
+    }
     const decision = planNextGridStep({
       position: this.currentTile,
       facing: this.facing,
@@ -7887,9 +7905,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     for (const direction of Object.keys(keys) as Direction[]) {
       for (const key of keys[direction]) {
-        key.on('down', () => this.directionPresses.press(direction, this.currentFrame()));
+        key.on('down', () => {
+          this.directionPresses.press(direction, this.currentFrame());
+          // A key mid-step is dropped for walking, and still calls a tapped walk off.
+          this.callOffTappedWalk();
+        });
       }
     }
+    this.controls.back.on('down', () => this.callOffTappedWalk());
   }
 
   private isInteractionPressed(): boolean {
@@ -7997,6 +8020,95 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
     this.dialogBox.setY(seat.y);
     this.dialogRaised = seat.edge === 'top';
+  }
+
+  /**
+   * Whether a tap may start a walk now: the raid is the player's, with nothing
+   * on screen to read or answer and nothing about to happen to them.
+   */
+  private mayTakeATap(): boolean {
+    return (
+      !this.arrival &&
+      !this.search &&
+      this.wireless === undefined &&
+      !this.dialogBox.visible &&
+      !this.trainerPrompt &&
+      !this.cutscene &&
+      !this.fishing &&
+      !this.isWarping &&
+      !this.pendingHubTransition &&
+      this.pendingTrainerBattle === undefined &&
+      this.pendingWildBattle === undefined
+    );
+  }
+
+  /** Whether OK would answer something on this tile: a piece lying there, a landmark, a person, a trainer, a lever. */
+  private answersATap(tile: GridPosition): boolean {
+    const on = (at: GridPosition): boolean => at.x === tile.x && at.y === tile.y;
+    return (
+      this.lootForCurrentMap().some((loot) => on(loot.position) && !this.collectedLootIds.has(loot.id)) ||
+      this.poisHere().some((poi) => on(poi.position) && !isLandmarkWorked(poi.id, this.completedContracts)) ||
+      this.currentMap.entities.some((entity) => this.entityHolds(entity, tile)) ||
+      this.trainersForCurrentMap().some((trainer) => on(trainer.position)) ||
+      switchAt(this.switchesHere(), tile)?.kind === 'lever' ||
+      (this.raceHere() !== null && this.racerStandsOn(tile))
+    );
+  }
+
+  /**
+   * A tap on a thing in the raid: walk up beside it, face it and do what OK
+   * does there, as THE RAID ARENA's hall walks up to what it is tapped on - a
+   * player who learned to tap in the hall was ignored in the raid (the
+   * missions tester's phone pass, 6 Dec 2026). A tap on bare ground does
+   * nothing; the pad walks.
+   */
+  private walkToTapped(tile: GridPosition): void {
+    if (!this.mayTakeATap() || !this.answersATap(tile)) {
+      return;
+    }
+    // Mid-step, the walk is planned from where the step is going.
+    const from = this.targetTile ?? this.currentTile;
+    const walk = planTapWalk(from, tile, this.bounds, (at) => this.isBlocked(at));
+    if (!walk) {
+      audioManager.play('denied');
+      return;
+    }
+    this.tappedWalk = walk;
+  }
+
+  /** A tapped walk stops where it is: a key, a box, a fight or the hunter took the player's attention. */
+  private callOffTappedWalk(): void {
+    this.tappedWalk = null;
+  }
+
+  /**
+   * The input a tapped walk gives this frame: its next step, while no key is
+   * down - any key calls it off and is answered instead. Once there, it faces
+   * the thing and does what OK would, and the frame is spent (null).
+   */
+  private followTappedWalk(input: GridInputState): GridInputState | null {
+    const walk = this.tappedWalk;
+    if (!walk) {
+      return input;
+    }
+    if (input.up || input.down || input.left || input.right) {
+      this.callOffTappedWalk();
+      return input;
+    }
+    const step = walk.steps.shift();
+    if (step) {
+      // A step refused on the way - somebody walked into it - ends the walk where it is.
+      if (this.isBlocked(nextTileFromDirection(this.currentTile, step))) {
+        this.callOffTappedWalk();
+        return input;
+      }
+      return { up: step === 'up', down: step === 'down', left: step === 'left', right: step === 'right' };
+    }
+    this.tappedWalk = null;
+    this.facing = walk.facing;
+    this.showIdlePose();
+    this.tryInteract();
+    return null;
   }
 
   private tryInteract(): void {
@@ -13792,6 +13904,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * which froze the player at the moment they most wanted to move.
    */
   private hunterArrives(returning: boolean): void {
+    this.callOffTappedWalk();
     audioManager.play('hunterArrival');
     this.hunterArrived = { atMs: this.time.now, returning };
   }
@@ -14305,6 +14418,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // the edges say so, and nobody is named until one of them sees you.
       pack.cameOut = true;
       this.packCameOutAtMs = this.time.now;
+      this.callOffTappedWalk();
       audioManager.play('hunterArrival');
     }
     // A new save's first raid is chased, once, wherever the patrols happen to be.
@@ -14355,6 +14469,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (pack.waiting() && pack.arrive(world) && !pack.cameOut) {
       pack.cameOut = true;
       this.packCameOutAtMs = this.time.now;
+      this.callOffTappedWalk();
       audioManager.play('hunterArrival');
     }
     if (pack.lead(this.currentTile)) {
@@ -14399,6 +14514,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (event.kind !== 'noticed') {
       return;
     }
+    this.callOffTappedWalk();
     const id = event.hunter.id;
     this.packMarks.get(id)?.mark.destroy();
     const mark = this.add.graphics();
@@ -14425,6 +14541,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!sent) {
       return;
     }
+    this.callOffTappedWalk();
     this.packShouter = sent.hunter;
     this.hunterArrived = { atMs: this.time.now, returning: sent.back };
     audioManager.play('hunterArrival');
