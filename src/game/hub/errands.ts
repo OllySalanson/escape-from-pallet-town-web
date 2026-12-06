@@ -241,8 +241,11 @@ export const ERRANDS: readonly Errand[] = [
     // The first line is FireRed's own, when the parcel is delivered.
     thanks: ['Ah! It’s the custom Poké Ball! I had it on order. Thank you!', 'Now, these are for you.'],
     lost: [
-      'My parcel never made it home? Well, you did, and that matters more.',
-      'The Mart will send another. It will be in MILLBROOK again.',
+      // Each keeper takes a loss in their own way: six of them opened "My parcel
+      // never made it home?", "The key never made it home?" and the like, and
+      // three said the thing was lost but you came back (6 Dec 2026).
+      "My parcel, lost? Never mind. I'd sooner have you home than a parcel.",
+      "The Mart will send another. It'll be in MILLBROOK again.",
     ],
     // FireRed pays the parcel with the Pokédex and five Poké Balls. The
     // Pokédex is already in hand; the five are its own.
@@ -311,7 +314,7 @@ export const ERRANDS: readonly Errand[] = [
       `${TM39_NAMED_READERS.join(', ').replace(/, ([^,]*)$/, ' and $1')} can learn it. No starter can.`,
     ],
     lost: [
-      "My crate never made it home? You came back. That's what counts.",
+      "Lost it? Don't worry about the crate. You're in one piece.",
       "There's another crate of mine up in GREYSTONE PEAKS.",
     ],
     // FireRed's own: Brock hands TM39 to whoever beats him.
@@ -341,7 +344,7 @@ export const ERRANDS: readonly Errand[] = [
     ],
     lost: [
       'Gone? You had it, and it never made it back? Aw, man...',
-      'There is more amber where that came from. PINE HOLLOW still weeps.',
+      "There's more amber where that came from. PINE HOLLOW still weeps.",
     ],
     // Not FireRed's, but Bill's all the same: in HeartGold and SoulSilver he
     // hands the player an Eevee, at level 5.
@@ -375,7 +378,7 @@ export const ERRANDS: readonly Errand[] = [
       'Her log! Every voyage, in my own hand. Thank you, truly.',
       'Take this. It cut me a way through anything once. HM01 is Cut.',
     ],
-    lost: ['Lost to the sea twice over? Ah, well. You came back.', 'Her log is still out there, somewhere at THE WRECK.'],
+    lost: ['Lost to the sea twice over? Ah, well. The sea keeps what it likes.', 'Her log is still out there, somewhere at THE WRECK.'],
     reward: {
       items: [{ itemId: 'hm01-cut', quantity: 1 }],
       received: 'You received HM01 from Captain Hale.',
@@ -439,7 +442,7 @@ export const ERRANDS: readonly Errand[] = [
     thanks: ['The BOLTHOLE KEY! The house is yours now.', 'This was left on your step. Go on in!'],
     // The last line is where the key will be: said only once the bag where the
     // player fell is past (`LOST_THING_WAITS_LINE`), so the first says nothing of it.
-    lost: ['The key never made it home? Never mind - you did.', 'That MEOWTH will have it back in its hoard in THE CROSSING.'],
+    lost: ["Lost the key? Well, I've seen worse on this beat.", 'That MEOWTH will have it back in its hoard in THE CROSSING.'],
     // The house is the reward; what stood on its step comes with it.
     reward: {
       items: [{ itemId: 'ball-cushion', quantity: 1 }],
@@ -462,7 +465,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE LAST HOUSE',
     asks: ['Our PATTERN BOOK! Every look we sew is pinned in it.', 'It was left at THE LAST HOUSE.'],
     thanks: ['Our patterns! Now we can sew again.', "Take this. It's our first sale!"],
-    lost: ["The book never came home? We'll manage.", "It'll still be at THE LAST HOUSE."],
+    lost: ["Our book, lost again? Oh, we'll manage.", "It'll still be at THE LAST HOUSE."],
     reward: {
       items: [{ itemId: 'money', quantity: 1000 }],
       received: 'You received ₽1000.',
@@ -500,7 +503,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE DROVERS’ REST',
     asks: ["My FEED SACK fell off the drovers' cart!", "It's at THE DROVERS' REST. Heavy, mind."],
     thanks: ['My feed! The little ones will eat tonight.', 'One of them dug this up. Have it!'],
-    lost: ["The sack never made it? We'll make do.", "It'll still be at THE DROVERS' REST."],
+    lost: ['No sack? The little ones can graze a day longer.', "It'll still be at THE DROVERS' REST."],
     reward: {
       items: [{ itemId: 'quick-claw', quantity: 1 }],
       received: 'You received a QUICK CLAW.',

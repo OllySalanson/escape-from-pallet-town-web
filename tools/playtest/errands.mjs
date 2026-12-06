@@ -206,7 +206,7 @@ try {
   const greeted = await readOn();
   if ((await scene()).prompt !== null) await press('Escape', 300);
   const oakSaid = [...greeted, ...(await readOn())];
-  expectSaid(oakSaid, 'My parcel never made it home?', 'Oak hears of the loss');
+  expectSaid(oakSaid, 'My parcel, lost?', 'Oak hears of the loss');
   const oak = (await progress()).errands.find((e) => e.id === 'oaks-parcel');
   if (oak.lossesHeard !== 1) throw new Error(`Oak's loss is recorded as ${JSON.stringify(oak)}`);
   await page.screenshot(`${out}/oak-loss.png`);
