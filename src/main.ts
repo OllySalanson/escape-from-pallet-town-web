@@ -19,7 +19,7 @@ import { menuLayer } from './game/display/menuStage';
 import { installTouchPad } from './game/ui/touchPad';
 import { installSystemBack } from './game/input/systemBack';
 import { sendKey } from './game/input/syntheticKeys';
-import { installControlsBar } from './game/ui/controlsBar';
+import { installControlsBar, ringingKey } from './game/ui/controlsBar';
 import {
   choosePhoneFullScreen,
   fullScreenOffered,
@@ -175,6 +175,11 @@ const stageFrame = installStageFrame({
   fullScreen: () => isFullScreen(document),
   toggleFullScreen: () => void toggleFullScreen(document),
   openScreen: (view) => openControlsScreen(game, view, () => feedbackDesk.open()),
+  ringing: () => ringingKey(game.scene.getScenes(false).filter((scene) => scene.sys.isActive() || scene.sys.isPaused())),
+  pressKey: (code) => {
+    sendKey(document, code, 'keydown');
+    sendKey(document, code, 'keyup');
+  },
 });
 const stopWatchingFullScreenKey = watchFullScreenKey(window, document);
 const stopWatchingFullScreen = onFullScreenChange(document, () => {

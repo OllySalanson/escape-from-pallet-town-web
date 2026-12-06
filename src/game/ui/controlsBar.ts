@@ -87,6 +87,19 @@ export function keycapOf(code: string): string {
   return named[code] ?? code.replace(/^(Key|Digit)/, '');
 }
 
+/**
+ * The key that rings now, as the bar would draw it - none in a fight or under a
+ * menu, where the bar shows no keys - for the frame's own OAK button where no
+ * bar stands (`display/stageFrame.ts`).
+ */
+export function ringingKey(scenes: readonly unknown[]): { readonly code: string; readonly ringing: 'ring' | 'lit' } | null {
+  if (menuOverTheGame(scenes) || scenes.some((scene) => dimsTouchTray(scene))) {
+    return null;
+  }
+  const key = shortcutsFrom(scenes).find((each) => each.ringing && !each.inert);
+  return key?.ringing ? { code: key.code, ringing: key.ringing } : null;
+}
+
 /** The picture beside a key's word, where the game has one for what it does. */
 export function keyPicture(label: string): string | undefined {
   const pictures: Readonly<Record<string, string>> = {

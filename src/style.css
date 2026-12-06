@@ -703,6 +703,22 @@ body {
   mask-image: var(--px-ask);
   -webkit-mask-image: var(--px-ask);
 }
+/* Oak's key while he rings, where no controls bar or touch pad stands to light
+   (`frameLayout`'s `oak`): gold, as the bar's ringing tile is, with the bar's
+   picture for OAK in whole pixels of its own, shaking for the second it rings. */
+.stage-frame-oak,
+.stage-frame-oak:hover {
+  background: #ffc823;
+  box-shadow: inset 0 0 0 2px #221d1e;
+}
+.stage-frame-oak img {
+  width: calc(var(--gu, 1px) * 16);
+  height: calc(var(--gu, 1px) * 16);
+  image-rendering: pixelated;
+}
+.stage-frame-oak.is-ring-now {
+  animation: key-ring 0.3s steps(6, end) 4;
+}
 .stage-frame-full .cb-glyph.cb-shrink {
   mask-image: var(--px-shrink);
   -webkit-mask-image: var(--px-shrink);
@@ -2252,6 +2268,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 @media (prefers-reduced-motion: reduce) {
   .tp-chip.is-ring-now,
+  .stage-frame-oak.is-ring-now,
   .pixel-ui.controls-bar .cb-tile.is-ring-now {
     animation: none;
   }
