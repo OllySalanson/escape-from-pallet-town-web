@@ -159,6 +159,7 @@ const attachSceneStubs = (scene: WorldScene, controls: Record<string, FakeKey>):
       text: vi.fn(() => chainable()),
       container: vi.fn(() => chainable()),
       graphics: vi.fn(() => chainable()),
+      zone: vi.fn(() => chainable()),
     },
     scale: {
       width: BASE_STAGE_WIDTH,
