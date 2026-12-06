@@ -11,6 +11,7 @@ function fakeGame(options: { fails?: boolean } = {}) {
     name: 'PALLET BLOCKS',
     blurb: '',
     help: '',
+    touchKeys: [],
     mount: (element, host) => {
       if (options.fails) {
         return Promise.reject(new Error('no such module'));
