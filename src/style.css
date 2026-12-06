@@ -150,10 +150,13 @@ body {
 #screens .arena-panel.is-rim[data-rim-side] {
   left: auto;
   right: 0;
-  top: 0;
+  /* Under SETTINGS and HELP where they stand over the game's corner
+     (`cornerReserve.ts`): the card has no title bar to cover them with, and
+     at 1024x768 they stuck out over its top edge. */
+  top: calc(var(--u) * var(--corner-taken, 0));
   bottom: 0;
   width: calc(var(--u) * var(--dock, 228));
-  height: 100%;
+  height: auto;
 }
 /* They come in from the edge they stand on, a game pixel a step, rather than appearing over the hall. */
 /* The moment a disc is read (`teachMomentBody`); its rules are in the Pixel UI block. */
