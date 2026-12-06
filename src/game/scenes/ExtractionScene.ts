@@ -19,6 +19,7 @@ import { formatElapsedClock } from '../run/raidClock';
 import {
   buildDefeatSequence,
   createBeatGate,
+  keepNamesWhole,
   type BeatGate,
   type DefeatBeat,
   type DefeatFate,
@@ -338,7 +339,7 @@ export class ExtractionScene extends Phaser.Scene {
     }
     if (headline && detail) {
       headline.textContent = beat.headline;
-      detail.textContent = beat.detail;
+      detail.textContent = keepNamesWhole(beat.detail);
       // Removing and re-adding in the same frame restarts the caption animation,
       // which otherwise only ever plays for the first beat.
       const caption = headline.parentElement;

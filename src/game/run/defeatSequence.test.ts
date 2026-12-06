@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Bag, type ItemId } from '../items';
 import { BULBASAUR, CHARMANDER, PIDGEY, Pokemon, SPECIES_BY_ID, SQUIRTLE } from '../pokemon';
 import { RunManager, type ItemStack } from './RunManager';
-import { buildDefeatSequence, createBeatGate } from './defeatSequence';
+import { buildDefeatSequence, createBeatGate, keepNamesWhole } from './defeatSequence';
 import { buildExtractionReport, type ExtractionReport } from './extractionReport';
 import { buildWipeSettlement } from './raidSettlement';
 
@@ -159,7 +159,7 @@ describe('the defeat sequence a lost raid opens on', () => {
       expect.objectContaining({ kind: 'item', label: 'Potion', quantity: 2, itemId: 'potion' }),
     ]);
     expect(sequence?.beats[1].headline).toBe('THEY STRIPPED YOU.');
-    expect(sequence?.beats[1].detail).toBe('Charmander and 2 Potions lifted off you and gone for good.');
+    expect(sequence?.beats[1].detail).toBe('They took Charmander and 2 Potions for good.');
     expect(sequence?.beats[2].headline).toBe('THE LOCKER HELD.');
     expect(sequence?.beats[2].detail).toContain('Squirtle and a Potion came home with you.');
   });
@@ -242,7 +242,9 @@ describe('the defeat sequence a lost raid opens on', () => {
     const trainer = buildDefeatSequence(
       wipedReport(party, [{ itemId: 'poke-ball', quantity: 3 }], { lastStandIndex: 0, lostTo: 'trainer', restocked: kit }),
     );
-    expect(trainer?.beats[1].detail).toMatch(/gone for good\. Oak's starter kit puts 3 Poké Balls and a Satchel back at base\.$/);
+    expect(trainer?.beats[1].detail).toBe(
+      "They took Charmander and 3 Poké Balls for good. Oak's starter kit puts 3 Poké Balls and a Satchel back at base.",
+    );
   });
 
   it('still says a trainer took it when a trainer won', () => {
@@ -431,7 +433,7 @@ describe('the pack in the line-up', () => {
     );
 
     expect(sequence?.beats[1].headline).toBe('THEY STRIPPED YOU.');
-    expect(sequence?.beats[1].detail).toBe('Your Raid Pack lifted off you and gone for good.');
+    expect(sequence?.beats[1].detail).toBe('They took your Raid Pack for good.');
     expect(sequence?.figures).toContainEqual(
       expect.objectContaining({ kind: 'item', itemId: 'raid-pack', label: 'Raid Pack', fate: 'taken' }),
     );
@@ -488,5 +490,18 @@ describe('a line-up with more than it can stand', () => {
     const figures = buildDefeatSequence(wipedReport(party, items, { lastStandIndex: 0 }))?.figures ?? [];
     expect(figures.map((figure) => figure.label)).not.toContain('More');
     expect(figures.filter((figure) => figure.kind === 'item')).toHaveLength(2);
+  });
+});
+
+describe('the caption', () => {
+  it('keeps every name on one line, and breaks only between things', () => {
+    const nb = '\u00a0';
+    expect(keepNamesWhole('They took Pidgey, 2 Potions, 2 Poké Balls and your Raid Pack for good.')).toBe(
+      `They took Pidgey, 2${nb}Potions, 2${nb}Poké${nb}Balls and your Raid${nb}Pack for good.`,
+    );
+    expect(keepNamesWhole('Charmander is your partner, and a wipe never takes your partner. THE LOCKER was empty.')).toBe(
+      `Charmander is your partner, and a wipe never takes your partner. THE${nb}LOCKER was empty.`,
+    );
+    expect(keepNamesWhole('The only one you brought. You went down beside it.')).toBe('The only one you brought. You went down beside it.');
   });
 });
