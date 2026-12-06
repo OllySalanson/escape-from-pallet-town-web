@@ -239,7 +239,9 @@ try {
   await walk(await base(`({ ...b.arenaTelescopes[1].stance })`));
   await step(400);
   await shot('at-the-telescope');
-  expect('the hint names it', (await base('b.hintShown')) === '[SPACE] LOOK THROUGH THE TELESCOPE');
+  // `momentLine` is what the hint says; `hintShown` only what is drawn, which
+  // the overworld leaves empty once the key is known (it names no key on it).
+  expect('the hint names it', (await base('b.momentLine')) === '[SPACE] LOOK THROUGH THE TELESCOPE');
   await press('Space');
   await step(60);
   await shot('eye-to-the-glass');
@@ -401,7 +403,7 @@ try {
   const going = (await state()).way;
   await shot('keys-along-the-foot');
   const foot = await base(`b.telescope.describeForTest().keys.join('  ')`);
-  expect(`the foot names OK to drop and BACK to step back (${foot})`, /\[SPACE\] DROP/.test(foot) && /\[ESC\] BACK/.test(foot));
+  expect(`the foot names OK to jump in and BACK to step back (${foot})`, /\[SPACE\] JUMP HERE/.test(foot) && /\[ESC\] BACK/.test(foot));
   await press('Space');
   if (brandNew) {
     // A new game's first raid is asked in the dialogue box at the rail, not on the card.
