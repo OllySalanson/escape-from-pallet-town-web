@@ -45,6 +45,7 @@ import { forgetStatsRequest, isReviewReturn, isStatsRequest, takeSignInDestinati
 import { createPlaytestGame, withPlaytestCurrent } from '../dev/playtestSave';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { letterGap } from '../ui/pixelText';
+import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import { TILE_SIZE, WORLD_MAPS, type WorldMapDefinition } from '../worldMap';
 import { characterDesignTextureKey, getCharacterDesign } from '../world/characterDesigns';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT } from '../playerFrames';
@@ -85,6 +86,18 @@ const SHADOW_ALPHA = 0.55;
  */
 const DETAIL_LABEL_Y = 11;
 const DETAIL_LINE_Y = 23;
+/**
+ * The hint's words, on its dark band: the tagline's pale ink, and its keys pale
+ * caps lettered in the band's own dusk, as the search panel's caps stand on
+ * its dark plate.
+ */
+const PROMPT_STYLE = {
+  fontFamily: GAME_FONT,
+  fontSize: CHIP_FONT_SIZE,
+  color: TAGLINE,
+  capFill: Number.parseInt(TAGLINE.slice(1), 16),
+  capInk: `#${PLATE_INK.toString(16).padStart(6, '0')}`,
+} as const;
 /** The hint's dark band: see `TitleScene.promptPlate`. */
 const PROMPT_PLATE_ALPHA = 0.8;
 const PROMPT_PLATE_PAD_X = 4;
@@ -132,8 +145,14 @@ export class TitleScene extends Phaser.Scene {
   private keepingName = false;
   /** Which showing of the title this is: an answer for an earlier one is dropped. */
   private sitting = 0;
-  /** The key hint under the menu; it pulses until something is chosen. */
-  private prompt: Phaser.GameObjects.Text[] = [];
+  /**
+   * The key hint under the menu, its keys as keycaps; it pulses until
+   * something is chosen. Its words change (`setPrompt`), so it is drawn again
+   * from `promptText` where `promptAt` says, as one of the menu's objects.
+   */
+  private prompt: KeyedLine | null = null;
+  private promptText = '';
+  private promptAt: { readonly x: number; readonly y: number } | null = null;
   /**
    * The dark band the hint is set on. Over the drifting town its pale words
    * were lost on the pale roofs and paths, worst as the touch pad's D-PAD
@@ -218,7 +237,9 @@ export class TitleScene extends Phaser.Scene {
     this.menuBuilt = [];
     this.faceBuilt = [];
     this.covered = false;
-    this.prompt = [];
+    this.prompt = null;
+    this.promptText = '';
+    this.promptAt = null;
     // The title is the one screen both games are reached from, so it is where
     // the slot is set - every ordinary path leaves it on the ordinary save, and
     // only the playtest row moves it. That is what makes an explorer run
@@ -304,7 +325,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   public update(time: number): void {
-    if (this.prompt.length === 0) {
+    if (!this.prompt) {
       return;
     }
     const since = time - this.bornAt;
@@ -313,20 +334,30 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     const pulse = (Math.sin(time / 260) + 1) / 2;
-    for (const words of this.prompt) {
-      words.setAlpha(0.7 + pulse * 0.3);
-    }
+    this.prompt.container.setAlpha(0.7 + pulse * 0.3);
   }
 
+  /** The hint says `text`, drawn again on its band, shown or hidden as the menu is. */
   private setPrompt(text: string): void {
-    for (const words of this.prompt) {
-      words.setText(text);
+    const before = this.prompt?.container;
+    const at = this.promptAt;
+    this.promptText = text;
+    if (!at) {
+      return;
     }
+    const shown = before ? before.visible : true;
+    if (before) {
+      this.menuBuilt = this.menuBuilt.filter((object) => object !== before);
+      before.destroy();
+    }
+    this.prompt = addKeyedLine(this, at.x, at.y, text, PROMPT_STYLE, [0.5, 0]);
+    this.prompt.container.setDepth(11).setVisible(shown);
+    this.trackMenu(this.prompt.container);
     this.drawPromptPlate();
   }
 
   private rebuild(): void {
-    const label = this.hasStarted ? this.prompt[0]?.text : null;
+    const label = this.hasStarted ? this.promptText : null;
     for (const object of [...this.built, ...this.menuBuilt]) {
       object.destroy();
     }
@@ -792,8 +823,9 @@ export class TitleScene extends Phaser.Scene {
       }
     }
     this.promptPlate = keep(this.add.graphics().setDepth(11));
-    this.prompt = this.edgedWords(layout.hint.x, layout.hint.y - 6, titleHint(this.menu, this.choice), TAGLINE, CHIP_FONT_SIZE, 11, keep);
-    this.drawPromptPlate();
+    this.prompt = null;
+    this.promptAt = { x: layout.hint.x, y: layout.hint.y - 6 };
+    this.setPrompt(titleHint(this.menu, this.choice));
     this.menuShown(!this.naming);
   }
 
@@ -810,19 +842,19 @@ export class TitleScene extends Phaser.Scene {
 
   /** The hint's band, as wide as its words and a little more. */
   private drawPromptPlate(): void {
-    const words = this.prompt[this.prompt.length - 1];
-    if (!this.promptPlate || !words) {
+    const line = this.prompt;
+    if (!this.promptPlate || !line) {
       return;
     }
     // A line's measured width ends with the gap after its last letter, which
-    // left the band a few pixels wider on the right than on the left.
-    const left = Math.round(words.x - words.width / 2);
-    const inked = Math.round(words.width) - letterGap(Number.parseInt(CHIP_FONT_SIZE, 10));
-    const height = Math.ceil(words.height) + PROMPT_PLATE_PAD_Y * 2;
+    // left the band a few pixels wider on the right than on the left; a line
+    // ending on a keycap ends on the cap's own edge.
+    const left = Math.round(line.container.x) - Math.round(line.width / 2);
+    const inked = line.width - (/\]\s*$/.test(this.promptText) ? 0 : letterGap(Number.parseInt(CHIP_FONT_SIZE, 10)));
     this.promptPlate
       .clear()
       .fillStyle(PLATE_INK, PROMPT_PLATE_ALPHA)
-      .fillRect(left - PROMPT_PLATE_PAD_X, Math.round(words.y) - PROMPT_PLATE_PAD_Y, inked + PROMPT_PLATE_PAD_X * 2, height);
+      .fillRect(left - PROMPT_PLATE_PAD_X, Math.round(line.container.y) - PROMPT_PLATE_PAD_Y, inked + PROMPT_PLATE_PAD_X * 2, line.height + PROMPT_PLATE_PAD_Y * 2);
   }
 
   private pointTo(choice: TitleChoiceId): void {
@@ -1005,7 +1037,7 @@ export class TitleScene extends Phaser.Scene {
   private keepName(service: NameService, name: string, mode: 'continue' | 'new'): void {
     this.keepingName = true;
     const sitting = this.sitting;
-    const hint = this.prompt[0]?.text ?? '';
+    const hint = this.promptText;
     this.setPrompt('Asking Pallet Town...');
     service.keep(name).then(
       (claim) => {

@@ -148,25 +148,31 @@ export function needsEraseConfirmation(summary: SaveSummary): boolean {
   return summary.kind !== 'none';
 }
 
+/** The title's keys line, for choices that have nothing more to say. */
+export const TITLE_KEYS = '[ARROWS] CHOOSE · [SPACE] SELECT';
+
 /**
  * The line under the menu. It speaks for the choice the cursor is on, because
  * the one thing that has to be said about the explorer run - that it leaves the
  * ordinary game alone - is a sentence, and a sentence does not fit on a row.
+ * Its keys are bracketed, as `keyHint` writes them, so the title draws each as a
+ * keycap (`ui/keyedLine.ts`): typed out, ARROWS CHOOSE · SPACE SELECT was the one
+ * keys line in the game still spelling its keys (the visual hunt, 6 Dec 2026).
  */
 export function titleHint(menu: TitleMenu, choice: TitleChoiceId): string {
   if (choice === 'playtest') {
     return 'NO STAKES · YOUR SAVED GAME IS UNTOUCHED';
   }
   if (menu.question === SANDBOX_QUESTION) {
-    return choice === 'fresh-playtest' ? 'LV 99 TEAM · WHOLE MAP OPEN · NOTHING COUNTS' : 'ARROWS CHOOSE · SPACE SELECT';
+    return choice === 'fresh-playtest' ? 'LV 99 TEAM · WHOLE MAP OPEN · NOTHING COUNTS' : TITLE_KEYS;
   }
   if (choice === 'maker') {
     return 'DRAW YOUR OWN RAID MAP';
   }
   if (menu.question) {
-    return menu.choices[0].id === 'keep' ? 'ESC KEEPS IT' : 'ESC GOES BACK';
+    return menu.choices[0].id === 'keep' ? '[ESC] KEEPS IT' : '[ESC] GOES BACK';
   }
-  return 'ARROWS CHOOSE · SPACE SELECT';
+  return TITLE_KEYS;
 }
 
 /**

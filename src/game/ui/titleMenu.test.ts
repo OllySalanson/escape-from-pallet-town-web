@@ -117,9 +117,9 @@ describe('the title menu', () => {
 
     expect(titleHint(menu, 'playtest')).toMatch(/UNTOUCHED/);
     expect(titleHint(menu, 'maker')).toBe('DRAW YOUR OWN RAID MAP');
-    expect(titleHint(menu, 'continue')).toBe('ARROWS CHOOSE · SPACE SELECT');
-    expect(titleHint(eraseMenu(), 'keep')).toBe('ESC KEEPS IT');
-    expect(titleHint(playtestMenu(), 'resume-playtest')).toBe('ESC GOES BACK');
+    expect(titleHint(menu, 'continue')).toBe('[ARROWS] CHOOSE · [SPACE] SELECT');
+    expect(titleHint(eraseMenu(), 'keep')).toBe('[ESC] KEEPS IT');
+    expect(titleHint(playtestMenu(), 'resume-playtest')).toBe('[ESC] GOES BACK');
   });
 
   it('says what the explorer run is before a browser that has never played one starts it, starting on BACK', () => {
@@ -130,7 +130,7 @@ describe('the title menu', () => {
     expect(menu.initial).toBe('back');
     expect(menu.choices.map((choice) => choice.id)).toEqual(['fresh-playtest', 'back']);
     expect(titleHint(menu, 'fresh-playtest')).toBe('LV 99 TEAM · WHOLE MAP OPEN · NOTHING COUNTS');
-    expect(titleHint(menu, 'back')).toBe('ARROWS CHOOSE · SPACE SELECT');
+    expect(titleHint(menu, 'back')).toBe('[ARROWS] CHOOSE · [SPACE] SELECT');
   });
 
   it('asks which explorer run, starting on the one already going', () => {
