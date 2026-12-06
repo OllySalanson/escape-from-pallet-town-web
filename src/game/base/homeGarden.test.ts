@@ -13,6 +13,7 @@ import { restoreBase } from './baseGames.testkit';
 import {
   GARDEN_SIZE,
   awayFromGarden,
+  besideAny,
   gardenLines,
   gardenPokemon,
   gardenQuestion,
@@ -138,6 +139,25 @@ describe("THE BOLTHOLE's garden", () => {
       expect(to.x).not.toBe(44);
     }
     expect(nextGardenTile({ x: 41, y: 31 }, 0, () => false)).toEqual({ x: 41, y: 31 });
+  });
+
+  it('never steps next to another, so no two are drawn into each other', () => {
+    const starts = gardenStarts(GARDEN_SIZE, () => true);
+    starts.forEach((tile, index) => expect(besideAny(tile, starts.filter((_other, at) => at !== index))).toBe(false));
+    expect(besideAny({ x: 43, y: 32 }, [{ x: 43, y: 33 }])).toBe(true);
+    expect(besideAny({ x: 43, y: 32 }, [{ x: 44, y: 32 }])).toBe(true);
+    expect(besideAny({ x: 43, y: 32 }, [{ x: 44, y: 33 }])).toBe(false);
+    expect(besideAny({ x: 43, y: 32 }, [{ x: 43, y: 32 }])).toBe(false);
+    // A long afternoon of pottering, every step asked as the yard asks it.
+    const at = [...starts];
+    let seed = 7;
+    const roll = (): number => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    for (let step = 0; step < 5000; step += 1) {
+      const mover = step % at.length;
+      const others = at.filter((_tile, index) => index !== mover);
+      at[mover] = nextGardenTile(at[mover], roll(), (tile) => !others.some((other) => key(other) === key(tile)) && !besideAny(tile, others));
+      at.forEach((tile, index) => expect(besideAny(tile, at.filter((_other, other) => other !== index))).toBe(false));
+    }
   });
 
   it('says who it is, and asks in one line', () => {

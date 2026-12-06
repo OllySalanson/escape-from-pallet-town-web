@@ -13,7 +13,7 @@ import {
   type FigureSpeciesId,
 } from '../world/pokemonFigures';
 import { TILE_SIZE } from '../worldMap';
-import { gardenStarts, nextGardenTile } from './homeGarden';
+import { besideAny, gardenStarts, nextGardenTile } from './homeGarden';
 import { GARDEN_GLINT_PLACE, ShinyGlints, glintHeadStart } from './shinyGlint';
 
 /** How often one of them thinks about stepping, as the Day-Care pen's does. */
@@ -141,10 +141,11 @@ export class HomeGardenFigures {
       figure.nextStepMs -= deltaMs;
       if (figure.nextStepMs > 0) continue;
       figure.nextStepMs = STEP_EVERY_MS + Math.random() * STEP_SPREAD_MS;
+      const others = this.figures.filter((other) => other !== figure).map((other) => other.tile);
       const to = nextGardenTile(
         figure.tile,
         Math.random(),
-        (tile) => this.free(tile) && !occupied(tile) && !this.holds(tile),
+        (tile) => this.free(tile) && !occupied(tile) && !this.holds(tile) && !besideAny(tile, others),
       );
       if (to.x === figure.tile.x && to.y === figure.tile.y) continue;
       if (to.x !== figure.tile.x) {

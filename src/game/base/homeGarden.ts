@@ -153,6 +153,18 @@ export function withGarden(raidProgress: RaidProgress, garden: readonly string[]
 }
 
 /**
+ * Whether a tile is right beside one of `others` - above, below or to either
+ * side of it. A figure is a party icon twice a tile wide, so two that stand
+ * side by side or one above the other are drawn into each other: pottering
+ * about, the garden's six came together in a heap of heads and wings at its
+ * west end (newcomer bug hunt, 6 Dec 2026). They start a tile apart
+ * (`gardenStarts`), and a step never brings one next to another.
+ */
+export function besideAny(tile: GridPosition, others: readonly GridPosition[]): boolean {
+  return others.some((other) => Math.abs(other.x - tile.x) + Math.abs(other.y - tile.y) === 1);
+}
+
+/**
  * Where a garden Pokémon wanders next: one step to a neighbouring tile of the
  * garden that `free` allows, chosen by `roll` (0 to 1), or nowhere - some of
  * the time it stays, so it potters rather than paces, as the pen's does.
