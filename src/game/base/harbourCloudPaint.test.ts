@@ -138,6 +138,47 @@ describe('THE HARBOUR’s cloud, painted', () => {
     expect(upTheSteps).toBeGreaterThan(50);
   });
 
+  // The later-missions hunt, 6 Dec 2026: the edge's drift moves slowly, and
+  // where it held a whole side of a bank in, all that was left past the line
+  // was the solid rim, so the cloud ended on a second ruled line three pixels
+  // out - THE DAY-CARE's whole east side and top with nine banks lifted.
+  it('never ends a straight run of edge on a ruled line, on any bank as the next to lift', () => {
+    const rails = railingTiles();
+    const ruled: string[] = [];
+    let runs = 0;
+    CLOUD_BANKS.forEach((_, bank) => {
+      const grid = cloudGrid(bank);
+      const picture = paintCloudBank(bank, bank, grid)!;
+      const open = (tx: number, ty: number): boolean => grid[ty * BASE_MAP_WIDTH + tx] === -1 && !rails.has(ty * BASE_MAP_WIDTH + tx);
+      const shut = (tx: number, ty: number): boolean => grid[ty * BASE_MAP_WIDTH + tx] === bank;
+      for (let ty = 1; ty < grid.length / BASE_MAP_WIDTH - 3; ty += 1) {
+        for (let tx = 1; tx < BASE_MAP_WIDTH - 3; tx += 1) {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const [ax, ay] = [Math.abs(dy), Math.abs(dx)];
+            // A bank's tile in a straight run of its edge, with two tiles of open ground out from it all along.
+            if (![-1, 0, 1].every((k) => shut(tx + ax * k, ty + ay * k) && open(tx + dx + ax * k, ty + dy + ay * k) && open(tx + 2 * dx + ax * k, ty + 2 * dy + ay * k))) continue;
+            const reaches = Array.from({ length: TILE }, (_line, i) => {
+              let reach = 0;
+              for (let d = 0; d < 2 * TILE; d += 1) {
+                const x = dx > 0 ? (tx + 1) * TILE + d : dx < 0 ? tx * TILE - 1 - d : tx * TILE + i;
+                const y = dy > 0 ? (ty + 1) * TILE + d : dy < 0 ? ty * TILE - 1 - d : ty * TILE + i;
+                if (alphaAt(picture, x, y) > 0) reach = d + 1;
+              }
+              return reach;
+            });
+            runs += 1;
+            // The rim alone, the same all along. (Further out, a run the same
+            // all along is where two banks share open ground: each paints its
+            // own half, and the other's spill carries on past it.)
+            if (Math.max(...reaches) <= 8 && Math.max(...reaches) - Math.min(...reaches) <= 1) ruled.push(`${CLOUD_BANKS[bank].id} at ${tx},${ty} out ${reaches[0]}`);
+          }
+        }
+      }
+    });
+    expect(runs).toBeGreaterThan(200);
+    expect(ruled.slice(0, 5)).toEqual([]);
+  });
+
   it('wanders out over the wood in long slow waves, never along a ruled line', () => {
     const grid = cloudGrid(0);
     const line = CLOUD_TOP_ROW * TILE;
