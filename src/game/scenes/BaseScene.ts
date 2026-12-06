@@ -296,6 +296,7 @@ import {
 import {
   BUBBLE_HEIGHT,
   BUBBLE_WIDTH,
+  PARTNER_VEILED_ALPHA,
   PartnerFigure,
   drawEmoteBubble,
   type PartnerHost,
@@ -6906,7 +6907,8 @@ export class BaseScene extends Phaser.Scene {
     // hall with a panel up: the panel is saying it.
     if (this.decor || this.arenaPanel || this.telescope) {
       this.worldLabels.forEach((label) => label.hide());
-      this.partner?.setVeiled(false);
+      // Decorating, the partner is read through, as the player is.
+      this.partner?.setVeiled(this.decor !== null);
       return;
     }
     const audience = {
@@ -7810,6 +7812,20 @@ export class BaseScene extends Phaser.Scene {
     const inRoom = faced.x >= 0 && faced.y >= 0 && faced.x < this.place.width && faced.y < this.place.height;
     const layout: Placement[] = built.home.house.map(({ id, room, x, y, facing }) => ({ id, room, x, y, facing }));
     this.decor = new DecorateMode(this.decorateHost(), layout, inRoom ? faced : this.currentTile);
+    this.readThroughFigures(true);
+  }
+
+  /**
+   * Decorating, the player and their mark are read through: the cursor starts
+   * on the tile they face, which a figure standing below it covers, and a desk
+   * put down there was hidden behind their head - the box's count went down
+   * and nothing else changed (newcomer bug hunt, 6 Dec 2026).
+   */
+  private readThroughFigures(through: boolean): void {
+    const alpha = through ? PARTNER_VEILED_ALPHA : 1;
+    this.player.setAlpha(alpha);
+    this.playerHeadMark.setAlpha(alpha);
+    this.partner?.setVeiled(through);
   }
 
   private decorateHost(): DecorateHost {
@@ -7862,6 +7878,7 @@ export class BaseScene extends Phaser.Scene {
     if (!going) {
       decor.destroy();
       this.decor = null;
+      this.readThroughFigures(false);
       // A direction still held from moving the cursor is not a step.
       this.spentPresses.spendHeld(this.directionKeys());
       this.showMoment();
