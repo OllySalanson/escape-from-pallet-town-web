@@ -256,15 +256,18 @@ describe('what is said on the way', () => {
       OAK_YOUR_OWN_WAY,
       OAK_BACK_TO_HIS_LAB,
       ...oakGoodbye({}, true).lines,
-      ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(thingOakHails(errandThingSaid(errand)))),
+      ...BANK_MISSIONS.map(({ errand }) => oakComeAndSee(errand)),
       ...BANK_MISSIONS.map(({ errand }) => oakTakesYouOn(errand)),
     ]) {
       expect(line.length, line).toBeLessThanOrEqual(72);
     }
   });
 
-  it('hails a mission\'s thing in capitals, with any "the" before it a word of the sentence', () => {
-    expect(oakComeAndSee(thingOakHails(errandThingSaid(getErrand('coin-case')!)))).toBe('OAK: "Splendid, the COIN CASE! Come on, this way!"');
+  it('hails a mission\'s thing in capitals, with any "the" or "my" before it a word of the sentence', () => {
+    expect(oakComeAndSee(getErrand('coin-case')!)).toBe('OAK: "You\'ve got the COIN CASE! Come on, this way!"');
+    // His own parcel is his, not a label read off the box (6 Dec 2026).
+    expect(oakComeAndSee(getErrand('oaks-parcel')!)).toBe('OAK: "You\'ve got my PARCEL! Come on, this way!"');
+    expect(oakComeAndSee(getErrand('tackle-box')!)).toBe('OAK: "You\'ve got NED\'S TACKLE BOX! Come on, this way!"');
     expect(thingOakHails(errandThingSaid(getErrand('library-book')!))).toBe("MAUD'S LIBRARY BOOK");
     expect(thingOakHails("BROCK'S CRATE")).toBe("BROCK'S CRATE");
   });

@@ -1,5 +1,5 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
-import type { Errand } from '../hub/errands';
+import { errandThingSaid, type Errand } from '../hub/errands';
 import { FIRST_WORDS, hasHeard, namedLines } from '../hub/firstWords';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
@@ -68,19 +68,23 @@ export function oakShortTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cl
  * Oak at the rail, home with a mission's thing from the third on: the short
  * walk. Named, as every line of his at the rail is - BLUE may have just had his
  * say there - and saying where they are off to, not "Come and see!" (the
- * first-missions hunt, 6 Dec 2026).
+ * first-missions hunt, 6 Dec 2026). What the player has, said to the player:
+ * "Splendid, BRAM'S SUN HAT!" greeted the hat, and "Splendid, OAK'S PARCEL!"
+ * had Oak call his own parcel by its label (6 Dec 2026): it is "my PARCEL"
+ * now (`errandThingSaid`, by the giver).
  */
-export const oakComeAndSee = (thing: string): string => says('OAK', `Splendid, ${thing}! Come on, this way!`);
+export const oakComeAndSee = (errand: Errand): string =>
+  says('OAK', `You've got ${thingOakHails(errandThingSaid(errand, errand.speaker === OAK_DESIGN))}! Come on, this way!`);
 
 /**
  * A mission's thing as Oak hails it at the rail: in capitals, as the ribbon
- * names it, but a "the" in front stays a word of the sentence - "Splendid,
+ * names it, but a "the" in front stays a word of the sentence - "You've got
  * the COIN CASE!", as "You handed over the COIN CASE." says it. Every letter
  * capitalised, it read "Splendid, THE COIN CASE!" (the later-missions hunt,
- * 6 Dec 2026).
+ * 6 Dec 2026). His own is "my PARCEL", and the "my" stays a word too.
  */
 export function thingOakHails(said: string): string {
-  return said.toUpperCase().replace(/^THE /, 'the ');
+  return said.toUpperCase().replace(/^(THE|MY) /, (word) => word.toLowerCase());
 }
 
 /** Oak, as the player goes their own way off his short walk. */
