@@ -254,12 +254,33 @@ export interface CloudPicture extends PaintedPicture {
  * it in broken dashes through the cloud's rim (the veteran hunt of 2 Dec
  * 2026). The cloud piles up against the rail instead, and comes up through
  * the gaps where steps go down to the sand.
+ *
+ * A rail's line is one wall with whatever stands solid in line with it on
+ * the same ground: on PIER SQUARE's foot, the pier arch's posts, the
+ * ice-cream cart and the pier's sign. Holding the rails alone, the cloud
+ * lapped up between them over the cart to its parasol and over the sign's
+ * foot (the later-missions hunt, 6 Dec 2026).
  */
 let railings: ReadonlySet<number> | null = null;
 /** The rows of its tile the railing's art is drawn in (`promenadeSheet.ts`'s `railing`): its rails and posts, from the top one up to its feet. */
 const RAIL_ART = { top: 3, bottom: 14 } as const;
 export function railingTiles(): ReadonlySet<number> {
-  railings ??= new Set(getBaseMap().planted.filter((prop) => prop.name === 'railing').map((prop) => prop.y * BASE_MAP_WIDTH + prop.x));
+  if (!railings) {
+    const map = getBaseMap();
+    const line = new Set(map.planted.filter((prop) => prop.name === 'railing').map((prop) => prop.y * BASE_MAP_WIDTH + prop.x));
+    for (const tile of [...line]) {
+      const y = Math.floor(tile / BASE_MAP_WIDTH);
+      const ground = map.terrain[y][tile % BASE_MAP_WIDTH];
+      // Standing on the ground the rail stands on: not the sea or the cliff it runs along.
+      const standing = (x: number): boolean => map.collision[y]?.[x] === true && map.terrain[y][x] === ground;
+      for (const step of [-1, 1]) {
+        for (let x = (tile % BASE_MAP_WIDTH) + step; standing(x) && !line.has(y * BASE_MAP_WIDTH + x); x += step) {
+          line.add(y * BASE_MAP_WIDTH + x);
+        }
+      }
+    }
+    railings = line;
+  }
   return railings;
 }
 

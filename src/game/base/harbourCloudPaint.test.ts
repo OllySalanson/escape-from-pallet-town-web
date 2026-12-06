@@ -138,6 +138,26 @@ describe('THE HARBOUR’s cloud, painted', () => {
     expect(upTheSteps).toBeGreaterThan(50);
   });
 
+  // The later-missions hunt, 6 Dec 2026: with THE GAME CORNER woken, its bank
+  // stopped a row short of PIER SQUARE's rail, and the cloud lapped up over
+  // the ice-cream cart to its parasol, the pier arch's posts and the sign.
+  it('leaves PIER SQUARE whole to its rail once THE GAME CORNER wakes, the cart, the arch and the sign standing out of it', () => {
+    const lifted = cloudBankIndex('promenade');
+    const picture = paintCloudBank(lifted, lifted, cloudGrid(lifted))!;
+    const covered: string[] = [];
+    // The cart and its parasol, the arch's posts and its sign board, the pier's sign: down to two rows over their feet.
+    const standing = [[89, 39], [90, 39], [89, 40], [90, 40], [83, 39], [83, 40], [87, 39], [87, 40], [84, 39], [85, 39], [86, 39], [81, 39]];
+    for (const [tx, ty] of standing) {
+      expect(isUnderCloud({ x: tx, y: ty }, lifted), `${tx},${ty}`).toBe(false);
+      for (let y = ty * TILE; y < (ty + 1) * TILE - 2; y += 1) {
+        for (let x = tx * TILE; x < (tx + 1) * TILE; x += 1) {
+          if (alphaAt(picture, x, y) > 0) covered.push(`${tx},${ty} at ${x},${y}`);
+        }
+      }
+    }
+    expect(covered.slice(0, 5)).toEqual([]);
+  });
+
   // The later-missions hunt, 6 Dec 2026: the edge's drift moves slowly, and
   // where it held a whole side of a bank in, all that was left past the line
   // was the solid rim, so the cloud ended on a second ruled line three pixels
