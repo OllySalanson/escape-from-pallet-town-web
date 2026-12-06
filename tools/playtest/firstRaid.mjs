@@ -469,6 +469,10 @@ try {
       }
       if (await active('battle')) {
         await fight(true);
+        // Oak's word on the way back from the catch, before it is read through.
+        if (await inWorld(`b.dialogBox?.visible === true`)) {
+          await lineShot('oak-after-the-catch');
+        }
         await readOn();
         await shot('after-the-fight');
         say(`the chip: ${await chip()}; wild figures standing: ${JSON.stringify(await pidgeys())}`);
