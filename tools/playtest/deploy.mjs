@@ -383,6 +383,11 @@ export function deployOptions(args) {
     // contract, the chain or a map's opening offers a landing.
     offered: args.includes('--offered'),
     explorer: args.includes('--explorer'),
+    // --carry-on plays the save the browser already holds, from the title's
+    // CONTINUE, rather than starting a new one: one save raid after raid, the
+    // way a player has it (`raid.mjs --attach --stay`, which leaves each raid
+    // on its result for a driver that walks it home).
+    carryOn: args.includes('--carry-on'),
     beaten: list('beaten'),
     opened: list('opened'),
     stash: list('stash'),
@@ -445,7 +450,7 @@ export async function startExplorerRun(page, { press, until }) {
  * that steps it, and so needs the `wait` that steps it (`walkIntoBase` refuses
  * a paused loop without one).
  */
-export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], hunt = [], heard = [], told = [], missions }) {
+export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], hunt = [], heard = [], told = [], missions }) {
   // A minute, not `waitFor`'s fifteen seconds: on a machine other workers are
   // loading, the title of a freshly reloaded page takes ten to twenty seconds.
   const title = async () => { await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 }); if (paused) await page.evaluate(`${GAME}.pauseLoop()`); };
@@ -459,6 +464,26 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     // driver can carry a disc in (`--pack=hm04-strength --read=hm04-strength`
     // is Strength: a disc's id is its number and its move, `machines.ts`).
     return enterRaid(page, { press, click, until, wait, insertion, starter: 'Charizard', team: [], pack, secure: [] });
+  }
+  // A plain build asks a save with no name for one on the way in (YOUR NAME?,
+  // the names service; test mode never asks), and the harbour does not open
+  // until it is answered: LATER, which sends nothing. Pressed for again while
+  // the title is still what is up, because the question arrives after it.
+  const intoTheHarbour = async () => {
+    const later = `(() => { const b = [...document.querySelectorAll('button')].find((each) => each.innerText.trim() === 'LATER'); if (!b) return false; b.click(); return true; })()`;
+    for (let tries = 0; tries < 20 && !(await page.evaluate(sceneIs('base'))); tries += 1) {
+      if (!(await page.evaluate(later)) && (await page.evaluate(sceneIs('title')))) await press('Space');
+      await wait(1500);
+    }
+    await until(sceneIs('base'));
+  };
+  if (carryOn) {
+    if (!(await page.evaluate(`localStorage.getItem('${SAVE_KEY}') !== null`))) {
+      throw new Error('--carry-on wants a save in the browser to carry on from');
+    }
+    await intoTheHarbour();
+    console.log(`carrying on a save with: ${JSON.stringify(await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`))}`);
+    return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure });
   }
   await press('Space'); await until(sceneIs('base'));
   // Oak brings the three starters to THE RAID ARENA's rail, and which one is
@@ -554,16 +579,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await page.send('Page.navigate', { url });
     await title();
-    // A plain build asks a save with no name for one on the way in (YOUR NAME?,
-    // the names service; test mode never asks), and the harbour does not open
-    // until it is answered: LATER, which sends nothing. Pressed for again while
-    // the title is still what is up, because the question arrives after it.
-    const later = `(() => { const b = [...document.querySelectorAll('button')].find((each) => each.innerText.trim() === 'LATER'); if (!b) return false; b.click(); return true; })()`;
-    for (let tries = 0; tries < 20 && !(await page.evaluate(sceneIs('base'))); tries += 1) {
-      if (!(await page.evaluate(later)) && (await page.evaluate(sceneIs('title')))) await press('Space');
-      await wait(1500);
-    }
-    await until(sceneIs('base'));
+    await intoTheHarbour();
     console.log(`continuing from a save with: ${JSON.stringify(await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`))}`);
   }
   return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure });

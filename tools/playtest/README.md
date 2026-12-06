@@ -414,6 +414,17 @@ finds THE LONG SHADOW (`--heard=` writes rumours heard into the save) -
 `docs/screens/chart-table/`. Attached, the browser keeps its storage between
 drivers, so clear the page's `localStorage` before the raid's new game.
 
+One save through raid after raid, the way a player has it: `raid.mjs
+--attach=<port> --stay` stops on the result screen and leaves its tab there,
+printing `stayed in tab <id>`, so a driver that carries on from it
+(`reattachPage`) plays the homecoming - BACK TO THE ARENA, Oak's walk to the
+keeper, the hand-over and the next mission's ask - which a new tab, loading the
+save in the hall, never plays. The next raid is `raid.mjs --attach=<port>
+--carry-on`: the title's CONTINUE on the save the browser holds, rather than a
+new game (the first raid is `--fresh --missions=0`, so it starts with the
+cloud down). A raid left in flight is what CONTINUE goes back to, so a run that
+failed mid-raid is ended or cleared before the next.
+
 `locks.mjs <url> <dir>` meets Pallet Town's locked WEIR GATE and KILN STRONGBOX
 with nothing to open them, then with the Weir Key, a Lockpick and a Pickaxe:
 the crate picked, the ROCKFALL dug, the gate unlocked and walked out through,

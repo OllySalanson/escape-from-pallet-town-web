@@ -10,7 +10,13 @@
 //        [--hp=N] [--stash=itemId[:n],..] [--read=itemId,..] [--open=LABEL] [--arrange]
 //        [--work=LABEL] [--exit=LABEL] [--via=x:y,x:y] [--through=x:y:dir,..] [--grab=itemId,..] [--fight]
 //        [--progress=path.json] [--save-out=path.json] [--shot-dialogs] [--said] [--errands=id,..]
-//        [--hunt=pieceId,..] [--skip-contract] [--shot-battles] [--attach=PORT [--fresh]] [--lead=Name] [--rob=N [--held]]
+//        [--hunt=pieceId,..] [--skip-contract] [--shot-battles] [--attach=PORT [--fresh] [--stay]] [--lead=Name] [--rob=N [--held]]
+//
+// --stay (with --attach) stops on the result screen and leaves its tab open
+// there, printing `stayed in tab <id>`: a driver that carries on from the
+// result (`reattachPage`) - home with the thing, Oak's walk, the next raid -
+// plays one save through several raids, as a player does, where a new tab
+// would load the save in the hall and skip what a homecoming plays.
 //
 // --said prints every line a battle puts up, once it has finished typing.
 //
@@ -110,6 +116,11 @@ const windowSize = phone
 // machine's memory watchdog can see - rather than launching one of its own.
 const attach = option('attach');
 const browser = attach ? attachBrowser(Number(attach), { window: windowSize }) : await launchBrowser({ window: windowSize });
+const stay = flag('stay');
+if (stay && !attach) {
+  throw new Error('--stay leaves its tab open for another driver, so it wants --attach=PORT');
+}
+let stayedIn = null;
 
 // `--clock=night|dusk|day` puts the page in a time zone where it is eleven at
 // night, seven in the evening or noon now, so the raid deploys as a night raid or a day raid by the
@@ -1219,7 +1230,10 @@ try {
     }
     await page.screenshot(option('shot'));
   }
-  if (ended) {
+  if (ended && stay) {
+    stayedIn = page;
+    note(`stayed in tab ${page.targetId}`);
+  } else if (ended) {
     // And home, which is where a second raid starts from: a raid puts the
     // player down on the base's own quay, so `base` is the scene and Oak's Lab
     // is a walk away.
@@ -1266,5 +1280,10 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  if (stayedIn) {
+    // Its connection goes and the tab stays, on the result, for the next driver.
+    await stayedIn.disconnect();
+  } else {
+    await browser.close();
+  }
 }
