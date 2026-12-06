@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
-import { errandThingSaid } from '../hub/errands';
+import { errandThingSaid, getErrand } from '../hub/errands';
 import { BANK_MISSIONS } from './bankMissions';
 import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
@@ -265,7 +265,8 @@ describe('what is said on the way', () => {
   it('takes them on to a keeper by what they are called, or by their own name', () => {
     expect(oakTakesYouOn({ name: 'the Policeman', called: 'Policeman' })).toBe('OAK: "Now - the POLICEMAN wants a word. This way!"');
     expect(oakTakesYouOn({ name: 'Brock' })).toBe('OAK: "Now - BROCK wants a word. This way!"');
-    expect(oakTakesYouOn({ name: 'the Boutique' })).toBe('OAK: "Now - THE BOUTIQUE wants a word. This way!"');
+    // The boutique's mission is its SHOPKEEPER's, never the shop's own.
+    expect(oakTakesYouOn(getErrand('pattern-book')!)).toBe('OAK: "Now - the SHOPKEEPER wants a word. This way!"');
   });
 
   it('says who is talking while two are, as BLUE is told from Oak at the rail', () => {
