@@ -163,8 +163,6 @@ export interface ReportMission {
   readonly number: number;
   readonly title: string;
   readonly itemId: string;
-  /** Who it is for, as their first words name them. */
-  readonly giver: string;
 }
 
 export interface ReportContract {
@@ -963,7 +961,7 @@ function missionsBroughtHome(home: readonly ReportItem[], favoursInHand: readonl
   }
   const missions = [...errands.values()].flatMap((errand) => {
     const mission = missionTitle(errand);
-    return mission ? [{ ...mission, itemId: errand.itemId, giver: errand.name }] : [];
+    return mission ? [{ ...mission, itemId: errand.itemId }] : [];
   });
   return missions.length === 0 ? {} : { missionsHome: missions.sort((one, other) => one.number - other.number) };
 }
