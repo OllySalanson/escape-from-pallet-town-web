@@ -319,7 +319,10 @@ export function rimHunterTile(options: {
   const lead = options.lead
     ? leadFact(options.lead, Math.max(options.lead.theirs, options.lead.latest ?? 0) >= options.lead.yours, latest)
     : '';
-  // One face a district: who else is out, drawn rather than counted.
+  // One face a district: who else is out, drawn rather than counted - on a
+  // line of its own the tile's width, under the hunter. Beside the figure, in
+  // the words' column, four faces ran past a phone's tile and the last was
+  // cut in half (the phone newcomer pass, 6 Dec 2026).
   const others =
     options.pack && options.others && options.others.length > 0
       ? `<span class="rim-pack" role="img" aria-label="and ${options.others.map((other) => other.name).join(', ')}">+${options.others.map((other) => pixelFigure(other.design, other.name, RIM_FACE_ROWS)).join('')}</span>`
@@ -336,7 +339,7 @@ export function rimHunterTile(options: {
   return tile(
     'hunters',
     `${options.pack ? 'Hunters' : 'Hunter'}<span class="rim-pips" role="img" aria-label="danger ${options.rung} of ${options.rungs}">${pips}</span>`,
-    `<div class="rim-hunter">${pixelFigure(options.design, options.name)}<div class="rim-hunter-words"><span><strong class="px-name">${options.name}</strong> ${brings}</span><span class="rim-facts">${lead}</span>${others}${sooner}</div></div>${hard}`,
+    `<div class="rim-hunter">${pixelFigure(options.design, options.name)}<div class="rim-hunter-words"><span><strong class="px-name">${options.name}</strong> ${brings}</span><span class="rim-facts">${lead}</span>${sooner}</div></div>${others}${hard}`,
     options.help,
     options.rung > 1 || options.hard ? 'is-risk' : '',
   );

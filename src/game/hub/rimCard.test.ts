@@ -107,6 +107,9 @@ describe('the hunters tile', () => {
     expect(tile).toContain('<b class="px-level">Lv 3-6</b>');
     expect(tile).toContain('aria-label="and BLUE, BRUNO"');
     expect(tile.match(/class="px-figure"/g)).toHaveLength(3);
+    // On a line of their own under the hunter, not in the words' column beside
+    // the figure, where four faces ran past a phone's tile (6 Dec 2026).
+    expect(tile).toMatch(/<div class="rim-hunter-words">(?:(?!<\/div>).)*<\/div><\/div><span class="rim-pack"/);
     // A room's one shared hunter has no pack to draw.
     expect(rimHunterTile({ ...base, pack: false, others: [{ name: 'BLUE', design: 'blue' }] })).not.toContain('rim-pack');
   });
