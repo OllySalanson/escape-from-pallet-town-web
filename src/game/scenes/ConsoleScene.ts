@@ -59,6 +59,13 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
   private naming: { value: string } | null = null;
   /** The next draw of the name form selects the name: it was just opened. */
   private selectName = false;
+  /**
+   * The game a phone chose with no name kept: asked for a name first, and
+   * played once the name is kept or the box put down. A game asks a nameless
+   * top score to TYPE YOUR NAME at its end, and on a phone no keys reach it
+   * there, so the score went on no board (the phone hunt, 6 Dec 2026).
+   */
+  private playAfterNaming: string | undefined;
   private status: string | undefined;
   private session!: ConsoleSession;
   private leaderboards!: Leaderboards;
@@ -90,6 +97,7 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     this.playerName = loadPlayerName();
     this.naming = null;
     this.selectName = false;
+    this.playAfterNaming = undefined;
     this.status = undefined;
     const storage = deviceStorage();
     this.leaderboards = new Leaderboards(palletTownBoards, new DeviceBoard(storage), Date.now, new WaitingScores(storage));
@@ -279,12 +287,12 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     };
   }
 
-  private openNaming(): void {
+  private openNaming(status?: string): void {
     if (this.naming || this.session.playing) {
       return;
     }
     this.naming = { value: this.playerName ?? '' };
-    this.status = undefined;
+    this.status = status;
     this.selectName = true;
     this.render();
   }
@@ -293,6 +301,16 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     this.naming = null;
     this.status = undefined;
     this.render();
+    this.playWhatWasChosen();
+  }
+
+  /** The game a name was asked for on the way to, if any: played now. */
+  private playWhatWasChosen(): void {
+    const chosen = this.playAfterNaming;
+    this.playAfterNaming = undefined;
+    if (chosen) {
+      this.play(chosen, true);
+    }
   }
 
   private submitName(raw: string): void {
@@ -357,6 +375,7 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     this.render();
     // The device board marks its own rows by name, so it is read again.
     this.readBoards();
+    this.playWhatWasChosen();
   }
 
   private readBoards(): void {
@@ -382,9 +401,15 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     this.overlay?.refocus(`[data-play="${game.id}"]`);
   }
 
-  private play(id: string): void {
+  /** `nameAsked`: the name was already asked for on the way here, kept or not. */
+  private play(id: string, nameAsked = false): void {
     const game = consoleGame(id);
     if (!game || this.session.playing) {
+      return;
+    }
+    if (!nameAsked && touchPlay() && this.playerName === null && !this.naming) {
+      this.playAfterNaming = game.id;
+      this.openNaming(PHONE_NAME_FIRST);
       return;
     }
     audioManager.play('menuOpen');
@@ -405,6 +430,9 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     }
   }
 }
+
+/** Said over the name box a phone is shown on its way into a game with no name kept. */
+export const PHONE_NAME_FIRST = 'A name first, so a top score goes on the boards. Cancel plays without one.';
 
 const CONSOLE_NOTE_CLASS = 'console-note';
 
