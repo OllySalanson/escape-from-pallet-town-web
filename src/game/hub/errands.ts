@@ -153,6 +153,11 @@ interface ErrandCommon {
    * raid that walked out after dropping the thing for room.
    */
   readonly lost: readonly string[];
+  /**
+   * Said in place of the last line of `lost` while the thing waits in the bag
+   * where the player fell, by a giver whose voice `LOST_THING_WAITS_LINE` is not.
+   */
+  readonly lostWaits?: string;
   readonly reward: ErrandReward;
   /**
    * The thing goes on being laid in its place once the favour is done, while
@@ -384,6 +389,7 @@ export const ERRANDS: readonly Errand[] = [
       'Have this as a token of thanks. HM04 contains Strength.',
     ],
     lost: ['Hoh hoh! Hoo hoff hem? (You lost them?)', '(He sighs, and points to SAFARI MARSH again.)'],
+    lostWaits: '(He points at you, then down at the vale: where you fell, then.)',
     reward: {
       items: [{ itemId: 'hm04-strength', quantity: 1 }],
       received: 'You received HM04 from Warden Fenwick.',
@@ -413,7 +419,9 @@ export const ERRANDS: readonly Errand[] = [
     landing: ["OAK: I've had a word with the Toll Keeper. The road's open!", "OAK: That MEOWTH keeps a hoard over in THE CROSSING. Follow the compass!"],
     asks: ['A MEOWTH has been in and out of THE BOLTHOLE all week!', 'It took the key to its hoard over in THE CROSSING.'],
     thanks: ['The BOLTHOLE KEY! The house is yours now.', 'This was left on your step. Go on in!'],
-    lost: ['The key never made it home? That MEOWTH will have it again.', "It'll be back in its hoard in THE CROSSING."],
+    // The last line is where the key will be: said only once the bag where the
+    // player fell is past (`LOST_THING_WAITS_LINE`), so the first says nothing of it.
+    lost: ['The key never made it home? Never mind - you did.', 'That MEOWTH will have it back in its hoard in THE CROSSING.'],
     // The house is the reward; what stood on its step comes with it.
     reward: {
       items: [{ itemId: 'ball-cushion', quantity: 1 }],
@@ -757,6 +765,8 @@ export interface ErrandProgress {
   readonly defeatedBosses?: readonly string[];
   readonly openedGates?: readonly string[];
   readonly standingContractsBanked?: number;
+  /** What the last raid lost waits in its bag where the player fell, for one raid (`run/lostHaul.ts`). */
+  readonly lostHaul?: RaidProgress['lostHaul'];
 }
 
 /**
@@ -811,7 +821,12 @@ export function mayAskAFavour(progress: ErrandProgress): boolean {
 export type ErrandBeat =
   | { readonly kind: 'ask'; readonly errand: AskedErrand }
   | { readonly kind: 'thanks'; readonly errand: Errand }
-  | { readonly kind: 'lost'; readonly errand: Errand };
+  | {
+      readonly kind: 'lost';
+      readonly errand: Errand;
+      /** The thing waits in the last raid's bag where the player fell, not wherever its giver last saw it. */
+      readonly waits?: true;
+    };
 
 /**
  * The one thing a giver says when spoken to, in the order it matters: the
@@ -841,8 +856,37 @@ export function errandBeat(
   if (held(errand.itemId) > 0) {
     return { kind: 'thanks', errand };
   }
-  return record.found > record.lossesHeard ? { kind: 'lost', errand } : undefined;
+  if (record.found <= record.lossesHeard) {
+    return undefined;
+  }
+  return { kind: 'lost', errand, ...(waitsWhereYouFell(errand, progress) ? { waits: true as const } : {}) };
 }
+
+/** Whether an errand's thing went down with the last raid and waits in its bag where the player fell (`run/lostHaul.ts`). */
+export function waitsWhereYouFell(errand: Errand, progress: Pick<ErrandProgress, 'lostHaul'>): boolean {
+  const haul = progress.lostHaul;
+  return haul?.mapId === errand.mapId && haul.items.some((piece) => piece.itemId === errand.itemId);
+}
+
+/**
+ * A giver's words that end on where their thing is (their `lost`, or a
+ * mission's `asks` said again at the shore while it is in hand), with that
+ * last line saying where it really is while it waits where the player fell.
+ */
+export function saidWhereItIs(lines: readonly string[], errand: Errand, progress: Pick<ErrandProgress, 'lostHaul'>): readonly string[] {
+  return waitsWhereYouFell(errand, progress) ? [...lines.slice(0, -1), errand.lostWaits ?? LOST_THING_WAITS_LINE] : lines;
+}
+
+/**
+ * Where a giver says their thing is, when it went down with a lost raid and
+ * waits in the bag where the player fell (`run/lostHaul.ts`): said in place of
+ * the last line of their `lost`, which is where it will be once that raid is
+ * past. The POLICEMAN said "That MEOWTH will have it again." and "It'll be back
+ * in its hoard in THE CROSSING." while the next raid landed to Oak's "YOUR
+ * THINGS are where you fell, BOLTHOLE KEY and all" (missions first-hour
+ * playtest, 6 Dec 2026).
+ */
+export const LOST_THING_WAITS_LINE = "It'll be with YOUR THINGS where you fell, for one raid.";
 
 /**
  * A favour turned down is asked again after the next raid, and not before:
@@ -901,7 +945,7 @@ export function errandLines(
     case 'thanks':
       return [`You handed over ${thingHandedOver(errand)}.`, ...said(errand.thanks), reward.received];
     case 'lost':
-      return said(errand.lost);
+      return said(beat.waits ? [...errand.lost.slice(0, -1), errand.lostWaits ?? LOST_THING_WAITS_LINE] : errand.lost);
   }
 }
 

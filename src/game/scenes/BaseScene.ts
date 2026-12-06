@@ -71,6 +71,7 @@ import {
   errandToSay,
   harbourGiver,
   oakRemindsOf,
+  saidWhereItIs,
   thingHandedOver,
   withErrandAsked,
   type AskedErrand,
@@ -4326,7 +4327,8 @@ export class BaseScene extends Phaser.Scene {
    */
   private joyHasHealed(escort: Escort): void {
     const joy = escort.mission.shore;
-    this.say([joyHealed(false), ...escort.mission.errand.asks], [joy], () => {
+    const { errand } = escort.mission;
+    this.say([joyHealed(false), ...saidWhereItIs(errand.asks, errand, this.savedGame.raidProgress)], [joy], () => {
       this.shoreKeeper?.bubble.setVisible(true);
       const keeper = this.shoreKeeper;
       if (keeper) {
@@ -7991,7 +7993,9 @@ export class BaseScene extends Phaser.Scene {
       }, () => undefined);
       return;
     }
-    this.say(mission.errand.asks, [at], back);
+    // Said again while it is in hand, it ends on where the thing is - and a
+    // thing the last raid lost is where the player fell, not in the hoard.
+    this.say(saidWhereItIs(mission.errand.asks, mission.errand, this.savedGame.raidProgress), [at], back);
   }
 
   /** The harbour's people, but nobody whose beat is still under the cloud. */
