@@ -4,6 +4,7 @@ import { getIdleFrame } from '../playerFrames';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
+import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import { condensedFloor } from './arenaPit';
 import {
   AIM_HOP_MS,
@@ -66,7 +67,6 @@ const CLOSE_UP_MS = 260;
 
 /** The hall's darkest stone, which is what the hall goes down to round the portal. */
 const DIM_INK = 0x0c0a10;
-const PLATE_HEIGHT = 13;
 const PLATE_GAP = 3;
 /** How long ground glints as the cloud comes off it, how bright, and in what. */
 const GLINT_MS = 700;
@@ -310,7 +310,7 @@ export class ArenaPortalView {
       this.plateText.setText(name);
       const width = Math.ceil(this.plateText.width) + 8;
       this.plate.clear();
-      drawPixelWindow(this.plate, { x: 0, y: 0, width, height: PLATE_HEIGHT }, { fill: 0x221d1e, border: 0xf0c454 });
+      drawPixelWindow(this.plate, { x: 0, y: 0, width, height: NAME_PLATE_HEIGHT }, { fill: 0x221d1e, border: 0xf0c454 });
       this.plate.setData('width', width);
     }
   }
@@ -845,13 +845,13 @@ export class ArenaPortalView {
       const leftmost = Math.max(region.left, 0) + 1;
       const rightmost = Math.min(region.left + region.width, this.scene.scale.width) - plateWidth - 1;
       const clampX = (left: number): number => Math.max(leftmost, Math.min(rightmost, Math.round(left)));
-      const above = at.y - 8 - PLATE_GAP - PLATE_HEIGHT;
+      const above = at.y - 8 - PLATE_GAP - NAME_PLATE_HEIGHT;
       const below = at.y + 8 + PLATE_GAP;
       const covers = (left: number, top: number): boolean =>
         this.lights.some((light) => {
           if (light.id === this.aimedId) return false;
           const other = floorPoint(light.at);
-          return other.x + 3 >= left && other.x - 3 <= left + plateWidth && other.y + 3 >= top && other.y - 3 <= top + PLATE_HEIGHT;
+          return other.x + 3 >= left && other.x - 3 <= left + plateWidth && other.y + 3 >= top && other.y - 3 <= top + NAME_PLATE_HEIGHT;
         });
       // Over its light, centred, unless that is off the top or over another way
       // in's light: then under it, then slid to one side, above and then below.
@@ -860,7 +860,7 @@ export class ArenaPortalView {
       const places = lefts.flatMap((left) => tops.map((top) => ({ x: clampX(left), y: top })));
       const { x, y } = places.find((place) => !covers(place.x, place.y)) ?? places[0];
       this.plate.setPosition(x, y);
-      this.plateText.setPosition(x + 4, y + 1);
+      this.plateText.setPosition(x + NAME_PLATE_WORDS.x, y + NAME_PLATE_WORDS.y);
     }
     // The player stood on the edge, and their partner beside them; over the edge on a jump.
     const figuresShown = this.phase === 'closing' ? 0 : pose.drawn >= 0.7 ? pose.shown * Math.min(1, (pose.drawn - 0.7) / 0.3) : 0;

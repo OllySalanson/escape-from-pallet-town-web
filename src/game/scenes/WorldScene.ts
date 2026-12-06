@@ -203,6 +203,7 @@ import { RACER_GROUND, knowingLine, raceGround, racerLine } from '../world/raceL
 import { evolutionByStone } from '../pokemon/evolution';
 import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceGhost';
 import { DialogBox } from '../ui/DialogBox';
+import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import { flashScreen } from '../ui/screenFlash';
 import { WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
 import { fromMouse } from '../ui/gridArranging';
@@ -2485,8 +2486,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const left = Math.round(this.player.x + TILE_SIZE / 2 - width / 2);
     const top = Math.round(this.player.y - 16);
     const plate = this.add.graphics({ x: left, y: top }).setDepth(CANOPY_BAND + 0.19);
-    drawPixelWindow(plate, { x: 0, y: 0, width, height: 13 }, { fill: 0x221d1e, border: 0xf0c454 });
-    text.setPosition(left + 4, top + 1);
+    drawPixelWindow(plate, { x: 0, y: 0, width, height: NAME_PLATE_HEIGHT }, { fill: 0x221d1e, border: 0xf0c454 });
+    text.setPosition(left + NAME_PLATE_WORDS.x, top + NAME_PLATE_WORDS.y);
     this.time.delayedCall(LANDING_PLATE_MS, () => {
       plate.destroy();
       text.destroy();
