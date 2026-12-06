@@ -558,13 +558,14 @@ the result into THE RAID ARENA's hall and watches the pit roll the portal's clou
 back off the vale under `GREYSTONE VALE IS OPEN`, each way in lit once the cloud
 has gone off it (`docs/screens/guided-ladder/free-play/`).
 
-`freePlay.mjs <test-mode build url> <dir> [--port=N]` is free play after the
+`freePlay.mjs <test-mode build url> <dir> [--port=N] [--phone=<device>]` is free play after the
 ladder's first two missions: a save with both handed over walks to the rim, and
 the card's FOR row must be OAK'S PARCEL on Oak's red ribbon, then the one job Oak
 reads at the rail, then nothing, stepped round and back; the raid it jumps into
 is out for the parcel with no job and no ride held, its compass on the parcel.
 The same save with the parcel home must offer BROCK'S CRATE and both of the cork
-board's jobs (`docs/screens/guided-ladder/free-play/`).
+board's jobs (`docs/screens/guided-ladder/free-play/`). `--phone` plays it in
+one of `phone.mjs`'s devices, still by keys, each picture taken with the pad up.
 
 `joyHandover.mjs <test-mode build url> <dir> [--window=WxH | --phone=portrait|landscape|small] [--before]`
 films the first mission's homecoming from the raid's result, every 100ms of game
