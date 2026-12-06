@@ -4,7 +4,7 @@ import { drawFramedWindow, drawPixelWindow } from './pixelWindow';
 import { GAME_FONT } from './gameFont';
 import { DIALOG_FONT_SIZE } from './screenType';
 import { shareLine, withoutWidow } from './dialogBoxes';
-import { touchPlay } from '../input/touchPlay';
+import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
 
 export interface DialogBoxOptions {
   x?: number;
@@ -116,6 +116,9 @@ export class DialogBox extends Phaser.GameObjects.Container {
   /** What the prompt says when it is asking to go on. */
   private readonly givenPrompt: string | undefined;
 
+  /** Stops listening for touch play starting or stopping; called as the box goes. */
+  private readonly stopWatchingTouch: () => void;
+
   private get promptText(): string {
     return this.givenPrompt ?? (touchPlay() ? TOUCH_INDICATOR_TEXT : DEFAULT_INDICATOR_TEXT);
   }
@@ -185,6 +188,12 @@ export class DialogBox extends Phaser.GameObjects.Container {
       .text(0, 0, '', { ...indicatorStyle, color: `#${boxColour.toString(16).padStart(6, '0')}` })
       .setVisible(false);
     this.setPrompt(this.promptText);
+    // A prompt put up before touch play starts, or stops, is said again the
+    // other way. Its key was drawn as a cap sized for SPACE, the pad's word
+    // was written into it, and a red cap twice as wide as its OK stood under
+    // every line on a phone that had been played by keys a moment before (the
+    // phone hunt, 6 Dec 2026).
+    this.stopWatchingTouch = onTouchPlayChange(() => this.sayPromptAgain());
 
     this.add([this.backgroundGraphics, this.textObject, this.capGraphics, this.capText, this.indicatorObject]);
     this.setDepth(1000);
@@ -414,6 +423,23 @@ export class DialogBox extends Phaser.GameObjects.Container {
   /** What the prompt says now, its key and its arrow together. */
   public get promptWords(): string {
     return this.promptSaid;
+  }
+
+  public override destroy(fromScene?: boolean): void {
+    this.stopWatchingTouch();
+    super.destroy(fromScene);
+  }
+
+  /**
+   * The prompt said again as touch play now stands: the plain arrow and the
+   * pad's OK trade places, and a named key is a cap off the pad and the pad's
+   * word on it. Shown or hidden as it was.
+   */
+  private sayPromptAgain(): void {
+    const said = this.promptSaid;
+    const asTouchStood = said === DEFAULT_INDICATOR_TEXT || said === TOUCH_INDICATOR_TEXT;
+    this.setPrompt(asTouchStood && this.givenPrompt === undefined ? this.promptText : said);
+    this.showPrompt(this.indicatorObject.visible);
   }
 
   /** The prompt says `words`: a key before its arrow is drawn as a cap, off the touch pad. */

@@ -45,7 +45,9 @@ class FakeText {
     this.y = y;
     return this;
   }
-  public setVisible(): this {
+  public visible = true;
+  public setVisible(value: boolean): this {
+    this.visible = value;
     return this;
   }
 }
@@ -74,6 +76,7 @@ vi.mock('phaser', () => ({
 
 import { DialogBox } from './DialogBox';
 import { shareLine } from './dialogBoxes';
+import { resetTouchPlay, setTouchPlay } from '../input/touchPlay';
 
 function sceneStandIn() {
   const graphics = {
@@ -205,5 +208,37 @@ describe('DialogBox', () => {
     expect(arrow()).toBe('▼');
     // Nothing was read on (its rows are broken so it does not end on "fight!" alone).
     expect((box as unknown as { textObject: FakeText }).textObject.text).toBe('RAIDER MAYA wants\nto fight!');
+  });
+  /**
+   * A tablet with a keyboard docked, or a phone played by keys a moment
+   * before: the line went up with SPACE in a cap, the screen was touched, and
+   * the cap kept its SPACE width with the pad's OK written into it.
+   */
+  it('says its prompt again the other way when touch play starts or stops', () => {
+    resetTouchPlay();
+    const fight = new DialogBox(sceneStandIn() as never, { width: 232, height: 56, padding: 10, indicatorText: 'SPACE ▼' });
+    const parts = fight as unknown as { keyed: boolean; capText: FakeText; indicatorObject: FakeText };
+    fight.showMessages(['Wild PIDGEY appeared!']);
+    expect(parts.keyed).toBe(true);
+    expect(parts.capText.text).toBe('SPACE');
+
+    setTouchPlay(true);
+    // No cap on the pad: the words are one text, which the pad says as OK.
+    expect(parts.keyed).toBe(false);
+    expect(parts.capText.visible).toBe(false);
+    expect(parts.indicatorObject.text).toBe('SPACE ▼');
+
+    setTouchPlay(false);
+    expect(parts.keyed).toBe(true);
+    expect(parts.indicatorObject.text).toBe('▼');
+
+    const { box } = baseBox();
+    box.showMessages(['A line.']);
+    expect(box.promptWords).toBe('▼');
+    setTouchPlay(true);
+    expect(box.promptWords).toBe('OK ▼');
+    setTouchPlay(false);
+    expect(box.promptWords).toBe('▼');
+    resetTouchPlay();
   });
 });
