@@ -92,6 +92,6 @@ function faintedLine(fainted: readonly RimTeamMember[], twice: ReadonlySet<strin
     return '';
   }
   return fainted.length === 1
-    ? `${namedOf(fainted, twice)} has fainted and stays home: Nurse Joy can revive it.`
-    : `${namedOf(fainted, twice)} have fainted and stay home: Nurse Joy can revive them.`;
+    ? `${namedOf(fainted, twice)} has fainted and stays home: Joy can revive it.`
+    : `${namedOf(fainted, twice)} have fainted and stay home: Joy can revive them.`;
 }

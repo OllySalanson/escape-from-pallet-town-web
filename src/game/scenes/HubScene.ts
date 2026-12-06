@@ -2153,7 +2153,7 @@ export class HubScene extends Phaser.Scene {
     const nobodyStanding = this.stashPokemon.length > 0 && this.stashPokemon.every((stored) => stored.pokemon.isFainted);
     const allFainted = party.length > 0 ? !this.flow.isDeployable : nobodyStanding;
     if (allFainted) {
-      return 'Every Pokémon here has fainted. Nurse Joy can revive them, out of the door and across the yard.';
+      return 'Every Pokémon here has fainted. Joy can revive them, out of the door and across the yard.';
     }
     // The default packs medicine and never a ball, so a first raid could not
     // catch and nothing said so (playtests 7, 10, 13, 18 and 34). The pack is
@@ -3015,7 +3015,7 @@ export class HubScene extends Phaser.Scene {
     // A debt a raid was too short to pay is the same healing, still owed: said
     // as plain recovery it read as Nurse Joy charging twice.
     return this.savedGame.recoveryCarried
-      ? `${clock}: Nurse Joy's healing is still unpaid - your last raid was under ${formatRecoveryClock(DAY_CARE_LEAST_RAID_MS)}${waited ? `, and ${formatRecoveryClock(WAIT_FOR_DARK_MS)} is the wait` : ''}`
+      ? `${clock}: Joy's healing is still unpaid - your last raid was under ${formatRecoveryClock(DAY_CARE_LEAST_RAID_MS)}${waited ? `, and ${formatRecoveryClock(WAIT_FOR_DARK_MS)} is the wait` : ''}`
       : `${clock} (${formatRecoveryClock(RAID_DURATION_MS)} base − ${formatRecoveryClock(this.pendingRecoveryMs)} recovery${waited})`;
   }
 

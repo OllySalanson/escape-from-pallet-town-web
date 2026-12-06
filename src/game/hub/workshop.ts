@@ -190,7 +190,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     icon: 'super-potion',
     name: 'Healing machine I',
     effect: `Bringing a Pokémon round from a faint costs ${formatRecoveryClock(recoveryPrices(MACHINE_I_SHARE).reviveMs)} of your next raid, not ${formatRecoveryClock(RECOVERY_REVIVE_MS)}.`,
-    detail: 'Brock fits the Center with a better machine: bringing a Pokémon round from a faint - the one thing Nurse Joy charges for - costs under half the raid time.',
+    detail: 'Brock fits the Center with a better machine: bringing a Pokémon round from a faint - the one thing Joy charges for - costs under half the raid time.',
     cost: { supplies: [{ itemId: 'linen-roll', quantity: 4 }] },
     // Since HP and status were made free, a revive is all a machine can cut,
     // and a quarter off 0:35 was ten seconds a faint for four linen - a rung
@@ -221,7 +221,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     name: 'The ward',
     effect: 'Between raids, three fainted Pokémon brought round free.',
     detail:
-      'Between raids, Nurse Joy brings up to three fainted Pokémon round free of clock: a whole raid party back from a wipe, for nothing.',
+      'Between raids, Joy brings up to three fainted Pokémon round free of clock: a whole raid party back from a wipe, for nothing.',
     cost: {
       supplies: [
         { itemId: 'linen-roll', quantity: 2 },

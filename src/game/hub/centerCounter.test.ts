@@ -21,7 +21,7 @@ function hurtGame() {
  * question: two to four boxes of rules stood in front of it (the harbour
  * audit, 27 Nov 2026).
  */
-describe('Nurse Joy at her counter', () => {
+describe('Joy at her counter', () => {
   it("asks a fit team too, as FireRed's nurse does, and says so on YES", () => {
     const offer = centerOffer(baseGame());
     expect(offer.question).toBe(PLAIN_HEAL_QUESTION);
@@ -161,7 +161,7 @@ describe('Nurse Joy at her counter', () => {
   });
 });
 
-describe("the rim's word on Nurse Joy", () => {
+describe("the rim's word on Joy", () => {
   /**
    * "Nurse Joy can help" with no price was where an impatient player chose to
    * go out hurt (the overnight retest, 23 Nov 2026): the card says her price,
@@ -170,10 +170,10 @@ describe("the rim's word on Nurse Joy", () => {
   it('says her price, the free heal, or that she heals again after this raid', () => {
     const { game, stored } = hurtGame();
     const quote = quoteRecovery(game.stash, 0, [stored.id], recoveryTermsFor([], 0, game.freeHealDay));
-    expect(joyRailLine(game)).toBe(`Nurse Joy can heal them for ${formatRecoveryClock(quote)} of your next raid.`);
-    expect(joyRailLine({ ...game, freeHealDay: undefined })).toBe("Nurse Joy's first heal today is free.");
-    expect(joyRailLine({ ...game, pendingRecoveryMs: MAX_PENDING_RECOVERY_MS })).toBe('Nurse Joy heals again after this raid.');
-    expect(joyRailLine(baseGame())).toBe('Nurse Joy can help.');
+    expect(joyRailLine(game)).toBe(`Joy can heal them for ${formatRecoveryClock(quote)} of your next raid.`);
+    expect(joyRailLine({ ...game, freeHealDay: undefined })).toBe("Joy's first heal today is free.");
+    expect(joyRailLine({ ...game, pendingRecoveryMs: MAX_PENDING_RECOVERY_MS })).toBe('Joy heals again after this raid.');
+    expect(joyRailLine(baseGame())).toBe('Joy can help.');
   });
 
   it('says nothing of the free heal over a scratch, which is free any day', () => {

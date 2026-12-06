@@ -405,7 +405,7 @@ export function clampPendingRecoveryMs(value: unknown): number {
 export function recoveryStillOwedLine(pendingRecoveryMs: number, leastRaidMs?: number): string {
   const pending = clampPendingRecoveryMs(pendingRecoveryMs);
   const least = leastRaidMs === undefined ? '' : ` (a raid has to last ${formatRecoveryClock(leastRaidMs)})`;
-  return `Out too soon to pay for Nurse Joy's healing${least}: your next raid still runs ${formatRecoveryClock(
+  return `Out too soon to pay for Joy's healing${least}: your next raid still runs ${formatRecoveryClock(
     raidClockAfterRecovery(RAID_DURATION_MS, pending),
   )}.`;
 }

@@ -666,7 +666,7 @@ function wipedBaseNote(fitToRaid: boolean, restocked: readonly Stack[], somethin
   // base, but nobody is fit to raid: revive a Pokémon at the Pokémon Center
   // first." needed three, and a friend whose only Pokémon had fainted read it
   // stop at "revive a Pokémon at the" (persona playtest, 23 Nov 2026).
-  const notFit = 'Nurse Joy must revive somebody before you can raid.';
+  const notFit = 'Joy must revive somebody before you can raid.';
   if (kit !== null) {
     // What was lost stays lost; the kit is the last resort a wipe always leaves.
     // Not when the raid's finds wait where it fell: they are not lost yet.

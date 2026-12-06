@@ -386,7 +386,7 @@ describe('deployment flow', () => {
     fainted.takeDamage(fainted.maxHp);
 
     expect(flow.togglePokemon('charmander-1')).toBe(
-      `${fainted.name} has fainted and cannot fight. Nurse Joy can revive it.`,
+      `${fainted.name} has fainted and cannot fight. Joy can revive it.`,
     );
     expect(flow.togglePokemon('bulbasaur-1')).toBeUndefined();
 

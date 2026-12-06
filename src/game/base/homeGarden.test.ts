@@ -46,7 +46,7 @@ describe("THE BOLTHOLE's garden", () => {
     expect(out).not.toContain(game.stash.partnerId());
   });
 
-  it('never puts out who is going on the next raid, or waiting on Nurse Joy', () => {
+  it('never puts out who is going on the next raid, or waiting on Joy', () => {
     const game = vault([3, 9, 4, 12], { lastBench: ['kept-4'] });
     game.stash.listPokemon().find((stored) => stored.id === 'kept-2')!.pokemon.takeDamage(5);
     const out = gardenPokemon(game).map((stored) => stored.id);

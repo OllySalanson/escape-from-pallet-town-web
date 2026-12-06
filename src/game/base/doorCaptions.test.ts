@@ -42,7 +42,7 @@ const MEASURED_HEIGHT = 33;
 const MEASURED_LINE_WIDTH: Record<string, number> = {
   'Professor Oak wants a favour': 161,
   'Prof. Oak wants a favour': 135,
-  'Nurse Joy wants a favour': 138,
+  'Joy wants a favour': 138,
   // 91 pixels of words by the baked glyphs (`wirelessTextWidth` at the caption's
   // size, which gives the three above to within two), under OAK'S LAB's 123: the
   // name is the wider line, so the caption is the name's width.

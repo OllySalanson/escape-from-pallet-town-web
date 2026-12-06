@@ -63,7 +63,7 @@ function described(member: RailMember): string {
  * Absent, the card says only that she can help.
  * (`joyTurnsHurtAway`), when the card must not send the player to her.
  */
-export function railWarning(team: readonly RailMember[], medicinePacked: boolean, joy = 'Nurse Joy can help.'): RailWarning | null {
+export function railWarning(team: readonly RailMember[], medicinePacked: boolean, joy = 'Joy can help.'): RailWarning | null {
   const standing = team.filter((member) => member.currentHp > 0);
   const hurt = standing.filter(isHurt);
   if (hurt.length === 0) {

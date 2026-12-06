@@ -41,7 +41,7 @@ describe('the harbour’s missions', () => {
     });
   });
 
-  it('start with Nurse Joy’s, whose thing lies where a new save’s first raid lands', () => {
+  it('start with Joy’s, whose thing lies where a new save’s first raid lands', () => {
     const first = BANK_MISSIONS[0].errand;
     const door = frontDoorFor(first.mapId)!;
     const landing = districtsForMap(first.mapId).find((district) =>

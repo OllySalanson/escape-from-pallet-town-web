@@ -397,7 +397,7 @@ describe('a panel over the hall', () => {
     hub.init({ view: 'rim', kit });
     const markup = (hub as unknown as { content(): string }).content();
     const refusal = kit.flow.notReady ?? '';
-    expect(refusal).toContain('Nurse Joy');
+    expect(refusal).toContain('Joy');
     const head = markup.slice(0, markup.indexOf('data-rim-about'));
     expect(head).toContain(RIM_REFUSED_TITLE);
     expect(head).toContain(refusal);
@@ -1721,7 +1721,7 @@ describe('what the base screen leads with', () => {
     hub.setView('rim');
     hub.render();
     const rim = markupOf(hub);
-    expect(rim).toContain('Nurse Joy can revive them');
+    expect(rim).toContain('Joy can revive them');
     expect(rim).not.toContain('a wipe costs you everything');
     expect(rim).not.toContain('Safe:');
   });

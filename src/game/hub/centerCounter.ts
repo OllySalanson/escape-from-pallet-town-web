@@ -117,23 +117,23 @@ export function joyTurnsHurtAway(game: CounterGame, free = false, now: Date = ne
  */
 export function joyRailLine(game: CounterGame, free = false, now: Date = new Date()): string {
   if (joyTurnsHurtAway(game, free, now)) {
-    return 'Nurse Joy heals again after this raid.';
+    return 'Joy heals again after this raid.';
   }
   const away = awayOnRaid(game);
   const ids = pokemonNeedingRecovery(game.stash)
     .filter((stored) => !away.has(stored.id))
     .map((stored) => stored.id);
   if (ids.length === 0 || free) {
-    return 'Nurse Joy can help.';
+    return 'Joy can help.';
   }
   const terms = recoveryTermsFor(game.raidProgress.workshopUpgrades, game.wardTreatmentsUsed, game.freeHealDay, now);
   if (freeHealApplies(game.stash, ids, terms)) {
-    return "Nurse Joy's first heal today is free.";
+    return "Joy's first heal today is free.";
   }
   const quoteMs = quoteRecovery(game.stash, game.pendingRecoveryMs, ids, terms);
   return quoteMs === 0
-    ? 'Nurse Joy can heal them without costing your next raid a second.'
-    : `Nurse Joy can heal them for ${formatRecoveryClock(quoteMs)} of your next raid.`;
+    ? 'Joy can heal them without costing your next raid a second.'
+    : `Joy can heal them for ${formatRecoveryClock(quoteMs)} of your next raid.`;
 }
 
 /**

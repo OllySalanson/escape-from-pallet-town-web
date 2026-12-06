@@ -791,7 +791,7 @@ describe('extraction report after a lost raid', () => {
     expect(report(true, kit)).toMatch(
       /^What you lost stays lost, but Oak keeps a starter kit for this: 3 Poké Balls and a Satchel are waiting at base\.$/,
     );
-    expect(report(false, kit)).toBe("Oak's starter kit is at base: 3 Poké Balls and a Satchel. Nurse Joy must revive somebody before you can raid.");
+    expect(report(false, kit)).toBe("Oak's starter kit is at base: 3 Poké Balls and a Satchel. Joy must revive somebody before you can raid.");
     expect(report(true, [])).toBe('You still have what you need to raid again.');
   });
 
@@ -876,7 +876,7 @@ describe('extraction report after a lost raid', () => {
     };
 
     expect(report(false).baseNote).toBe(
-      'You have the supplies to raid again. Nurse Joy must revive somebody before you can raid.',
+      'You have the supplies to raid again. Joy must revive somebody before you can raid.',
     );
     expect(report(true).baseNote).toBe(
       'You still have what you need to raid again.',
@@ -955,7 +955,7 @@ describe('extraction report after a lost raid', () => {
       }).recoveryStillOwed;
     };
 
-    expect(escaped(45_000)).toBe("Out too soon to pay for Nurse Joy's healing (a raid has to last 0:55): your next raid still runs 4:15.");
+    expect(escaped(45_000)).toBe("Out too soon to pay for Joy's healing (a raid has to last 0:55): your next raid still runs 4:15.");
     expect(escaped(0)).toBeUndefined();
     expect(escaped()).toBeUndefined();
   });
