@@ -2,7 +2,7 @@
 # is a known sign of machine-written dialogue. Some characters are formal on
 # purpose; tools/vale/README.md says which.
 extends: substitution
-message: "Uncontracted: '%s' would usually be '%s' in speech."
+message: "Uncontracted: '%[2]s' would usually be '%[1]s' in speech."
 level: warning
 ignorecase: false
 swap:
