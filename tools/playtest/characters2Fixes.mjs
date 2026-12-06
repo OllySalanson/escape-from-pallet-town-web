@@ -131,7 +131,7 @@ try {
     await wait(300);
     await shot('rail-hunter-line');
     const card = await page.evaluate(RIM_CARD_WORDS);
-    check('the hunter line says what the job does', /this job: \d+s sooner/.test(card), card.replace(/\n+/g, ' | ').slice(0, 400));
+    check('the hunter line says what the job does', /This job brings them \d+s sooner/.test(card), card.replace(/\n+/g, ' | ').slice(0, 400));
 
     // Fault 4: with a job, the arrow and the chip are after the same stop.
     await jumpIn(page, { press, until, wait });
