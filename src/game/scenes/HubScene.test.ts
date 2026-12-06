@@ -1152,8 +1152,8 @@ describe('the hunter a loadout draws', () => {
 
     const finalCheck = finalCheckOf(hub);
     expect(finalCheck).toContain('data-hunter-tier="1"');
-    expect(finalCheck).toContain('BLUE where you land: ');
-    expect(finalCheck).toContain('1 Pokémon to your 1 · lead Lv 12 to your Lv 16 Charmander');
+    expect(finalCheck).toContain('BLUE the one where you land.');
+    expect(finalCheck).toContain('They bring 1 Pokémon to your 1, led by a Lv\u00a012 to your Lv\u00a016 Charmander.');
 
     deploy(hub, start);
     const { runSession } = start.mock.calls[0][1] as WorldSceneData;
@@ -1168,7 +1168,7 @@ describe('the hunter a loadout draws', () => {
     expect(hub.flow.party.map((stored) => stored.pokemon.level)).toEqual([5]);
 
     const finalCheck = finalCheckOf(hub);
-    expect(finalCheck).toContain('1 Pokémon to your 1 · lead Lv 2 to your Lv 5 Bulbasaur');
+    expect(finalCheck).toContain('They bring 1 Pokémon to your 1, led by a Lv\u00a02 to your Lv\u00a05 Bulbasaur.');
 
     deploy(hub, start);
     const { runSession } = start.mock.calls[0][1] as WorldSceneData;
@@ -1186,7 +1186,7 @@ describe('the hunter a loadout draws', () => {
     (hub as unknown as { rimDetails: boolean }).rimDetails = true;
     hub.render();
 
-    expect((hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML).toContain('LORELEI where you land: ');
+    expect((hub as unknown as { overlay: { root: { innerHTML: string } } }).overlay.root.innerHTML).toContain('LORELEI the one where you land.');
   });
 });
 
@@ -1229,7 +1229,7 @@ describe('the standing board in the lobby', () => {
 
       const finalCheck = markupOf(hub);
       expect(finalCheck).toContain(`data-hunter-tier="${tier}"`);
-      expect(finalCheck.includes('this job: ')).toBe(pressure !== undefined);
+      expect(finalCheck.includes('This job brings them ')).toBe(pressure !== undefined);
 
       deploy(hub, start);
       const { runSession } = start.mock.calls[0][1] as WorldSceneData;

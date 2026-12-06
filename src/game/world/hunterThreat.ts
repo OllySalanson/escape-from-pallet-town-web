@@ -155,25 +155,33 @@ export function hunterThreatLine(
 ): { readonly heading: string; readonly detail: string } {
   const { openingTeam, matchedTo, contractTiers } = threat;
   const lead = openingTeam[0];
+  // Sentences, with the hunter as "they": "2 Pokémon to your 2 · lead Lv 12 to
+  // your Lv 16 Abra · this job: 10s sooner, stronger" read as a form filled in
+  // (the first-missions hunt, 6 Dec 2026).
   // With nobody on the bench yet there is no count to give: the hunter fields one for each of yours.
   const count = matchedTo ? `${openingTeam.length} Pokémon to your ${openingTeam.length}` : 'one Pokémon for each of yours';
   const against = matchedTo && lead
     ? lead.level < matchedTo.level
-      ? `lead Lv ${lead.level} to your Lv ${matchedTo.level} ${matchedTo.name}`
-      : `lead Lv ${lead.level}, level with your ${matchedTo.name}`
+      ? `, led by a ${lv(lead.level)} to your ${lv(matchedTo.level)} ${matchedTo.name}`
+      : `, led by a ${lv(lead.level)}, level with your ${matchedTo.name}`
     : '';
   // What the job does to the hunter, in words a player can act on: "+1 contract,
   // 10s sooner" was read on the rail as nothing at all (the six-character playtest).
   const contract = contractTiers > 0
-    ? ` · this job: ${Math.round(threat.arrivesSoonerMs / 1_000)}s sooner, ${contractTiers > 1 ? 'much ' : ''}stronger`
+    ? ` This job brings them ${Math.round(threat.arrivesSoonerMs / 1_000)}s sooner and ${contractTiers > 1 ? 'much ' : ''}stronger.`
     : '';
   const name = hunterRival(threat.rival).name;
   // A room's one shared hunter is drawn from the five, so GIOVANNI is only ever said of a pack.
   const hard = pack && threat.hard ? hardHunterSentence(threat.hard, matchedTo) : '';
   return {
-    heading: pack ? `Hunters: one a district, ${name} where you land` : `Hunter: ${name}`,
-    detail: `${[count, against].filter(Boolean).join(' · ')}${contract}${hard}`,
+    heading: pack ? `A hunter keeps every district, ${name} the one where you land.` : `${name} is hunting this raid.`,
+    detail: `They bring ${count}${against}.${contract}${hard}`,
   };
+}
+
+/** "Lv 12" kept on one line of the rim's help, where it was split as "Lv / 12". */
+function lv(level: number): string {
+  return `Lv\u00a0${level}`;
 }
 
 /** GIOVANNI's half of the final check, after the pack's: he is near, and he does not go easy. */
@@ -182,6 +190,6 @@ function hardHunterSentence(
   matchedTo: HunterThreat['matchedTo'],
 ): string {
   const lead = hard.openingTeam[0];
-  const level = matchedTo && lead ? `, lead Lv ${lead.level} to your Lv ${matchedTo.level}` : '';
-  return `. And ${hunterRival(hard.rival).name} keeps a district beside where you land: no easy hunter${level}`;
+  const level = matchedTo && lead ? `: a ${lv(lead.level)} lead to your ${lv(matchedTo.level)}` : '';
+  return ` ${hunterRival(hard.rival).name} keeps one beside it, and is no easy hunter${level}.`;
 }

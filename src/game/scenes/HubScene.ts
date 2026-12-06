@@ -2670,7 +2670,7 @@ export class HubScene extends Phaser.Scene {
           },
         }
         : {}),
-      help: `${hunter.heading}: ${hunter.detail}`,
+      help: `${hunter.heading} ${hunter.detail}`,
     }).replace('data-rim-tile="hunters"', `data-rim-tile="hunters" data-hunter-tier="${threat.tierOffset + 1}"`);
     const job = this.rimJob(insertionId);
     const mission = this.aimAt(insertionId).kind === 'mission' ? this.missionAt(insertionId) : undefined;
