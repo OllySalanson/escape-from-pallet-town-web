@@ -32,7 +32,7 @@ import type { PickerEntry } from './boxPicker';
 import { itemIcon } from './icons';
 import { pixelMonIcon } from './monIcon';
 import { escapeAttribute, pixelHpBar, pixelPokemonName, pixelPortrait } from './pixelUi';
-import { partnerRosette, pokemonCardFigures, pokemonTypeBadges } from './teamView';
+import { partnerRosette, pokemonCardFigures, pokemonFiguresRunLong, pokemonTypeBadges } from './teamView';
 
 /** The chest's two tabs, and which the player is on. */
 export type ChestTab = 'things' | 'pokemon';
@@ -285,7 +285,7 @@ function card(state: ChestPokemonState, entry: PickerEntry): string {
       + (state.swappable === entry.id ? key('data-key="swap"', 'C', 'Change partner', false) : '');
   return `<section class="px-window team-card chest-card" data-shown-by="${escapeAttribute(entry.id)}" hidden>`
     + `<header class="px-heading"><span>${entry.id === state.partnerId ? partnerRosette() : ''}${pixelPokemonName(pokemon)}<span class="team-card-level">${levelText(pokemon.level)}</span></span><small>${pokemonTypeBadges(pokemon)}</small></header>`
-    + '<div class="chest-card-body">'
+    + `<div class="chest-card-body${pokemonFiguresRunLong(pokemon) ? ' has-long-figures' : ''}">`
     + `<div class="chest-card-side">${pixelPortrait(pokemon.base.dexId ?? 0, pokemon.name, pokemon.shiny)}<span class="chest-held"><small>Holding</small>${
       held && !state.away.has(entry.id)
         ? `<button type="button" class="chest-held-square" data-held="${escapeAttribute(entry.id)}" data-drop="held" aria-label="${escapeAttribute(`${pokemon.name} is holding ${held.displayName}`)}" data-help="${escapeAttribute(`${held.displayName}: ${held.description}`)}">${itemIcon(held.id, held.displayName)}</button>`

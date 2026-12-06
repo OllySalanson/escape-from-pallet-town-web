@@ -246,3 +246,16 @@ describe("THE CHEST's Pokémon card in a window too small for it", () => {
     expect(card.attributes.has('data-crowded')).toBe(true);
   });
 });
+
+describe("a card with three-digit figures (the phone hunt, 6 Dec 2026)", () => {
+  // At 375x667 two figures a row ran a level-100 MEWTWO's ATTACK into its 225;
+  // the stylesheet gives a body marked so a row a figure in a card that narrow.
+  const bodyOf = (html: string, id: string): string =>
+    new RegExp(`data-shown-by="${id}" hidden>[\\s\\S]*?<div class="(chest-card-body[^"]*)"`).exec(html)?.[1] ?? '';
+
+  it('marks the body of a Pokémon with a figure of 100 or more, and only that one', () => {
+    const html = chestPokemonBody(stateOf(stashOf(['mewtwo', 100], ['eevee', 5])));
+    expect(bodyOf(html, 'mewtwo-0')).toBe('chest-card-body has-long-figures');
+    expect(bodyOf(html, 'eevee-1')).toBe('chest-card-body');
+  });
+});
