@@ -218,6 +218,18 @@ describe('errands', () => {
     expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from Brock.']);
   });
 
+  // The missions first-hour playtest, 6 Dec 2026: "A Pokémon holding them heals
+  // every turn", and nothing of how one comes to hold them.
+  it("says where Joy's LEFTOVERS are given, in her own voice, once they are in hand", () => {
+    const joy = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
+    const lines = errandLines({ kind: 'thanks', errand: joy }, joy.reward, (line) => `JOY: "${line}"`);
+    expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Give them to one of your Pokémon in YOUR THINGS (B)."']);
+    // Only a thing used somewhere unshown says so.
+    for (const errand of ERRANDS.filter((each) => each.id !== 'medicine-bag')) {
+      expect(errand.reward.use, errand.id).toBeUndefined();
+    }
+  });
+
   it("names what went across as FireRed names an item, with 'the' unless it is the giver's own", () => {
     expect(Object.fromEntries(ERRANDS.map((errand) => [errand.id, thingHandedOver(errand)]))).toEqual({
       'oaks-parcel': "OAK'S PARCEL",

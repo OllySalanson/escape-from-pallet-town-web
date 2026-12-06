@@ -4684,7 +4684,13 @@ export class BaseScene extends Phaser.Scene {
       // Her last word of thanks is the one that gives the Leftovers; the first was said on the road.
       const errand = ERRANDS.find((each) => each.mission === 'center');
       // Named, as every keeper's own words are; what was received is the game's narration, as FireRed's is.
-      const lines = [joyHealed(true), ...(reward && errand ? [saidBy('JOY', errand.thanks[errand.thanks.length - 1]), reward.received] : [])];
+      const lines = [
+        joyHealed(true),
+        ...(reward && errand ? [saidBy('JOY', errand.thanks[errand.thanks.length - 1]), reward.received] : []),
+        // How they come to be held, after they are in hand (`ErrandReward.use`).
+        ...(reward?.use ? [saidBy('JOY', reward.use)] : []),
+      ];
+      const receivedAt = reward && errand ? 2 : -1;
       this.say(
         lines,
         [joy],
@@ -4693,7 +4699,7 @@ export class BaseScene extends Phaser.Scene {
           this.showMoment();
         },
         (index) => {
-          if (reward && index === lines.length - 1) {
+          if (index === receivedAt) {
             audioManager.play('itemObtained');
           }
         },
