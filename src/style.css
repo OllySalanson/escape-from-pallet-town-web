@@ -5967,14 +5967,19 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
    as cards across the width under it - each with its own sentence, so they
    are compared on the terms the new one is shown on - and the bar at the foot,
    which only asks once a move is marked. */
-/* The four take whatever room is left, so the bar stands at the foot: sized to
-   them, on a tall phone the bar stood halfway down with a band of the battle
-   under it, behind the veil, between it and the screen's own help (the phone
-   hunt, 6 Dec 2026). */
 :where(.pixel-ui) .move-chooser {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, auto) auto;
   height: 100%;
+}
+/* Over a fight the four take whatever room is left, so the bar stands at the
+   foot: sized to them, on a tall phone the bar stood halfway down with a band
+   of the battle under it, behind the veil, between it and the screen's own
+   help (the phone hunt, 6 Dec 2026). Beside the map, as a disc read in a raid
+   opens it, it stays sized to them and leaves the map showing, as the
+   teaching screen does. */
+.pixel-ui.move-chooser-menu:not(.side-panel) .move-chooser {
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 :where(.pixel-ui) .move-chooser > .px-window:not(.confirm-bar) {
   display: grid;

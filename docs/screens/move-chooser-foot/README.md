@@ -6,9 +6,12 @@ moves took only the room they needed. So on a tall phone (360x740 here) the
 bar with DO NOT LEARN stood partway down the screen, and under it was a band
 of the battle behind the veil, between the bar and the screen's own help lines.
 
-The middle row is now `minmax(0, 1fr)` (`src/style.css`, `.move-chooser`). The
-known moves' board takes the room, and the bar stands at the foot, as it
-already did on a desktop window, where the four scroll.
+Over a fight the middle row is now `minmax(0, 1fr)` (`src/style.css`,
+`.pixel-ui.move-chooser-menu:not(.side-panel) .move-chooser`). The known moves'
+board takes the room, and the bar stands at the foot, as it already did on a
+desktop window, where the four scroll. Beside the map (a disc read in a raid,
+THINGS, THE CHEST) it is unchanged and leaves the map showing below, as the
+teaching screen does.
 
 | Before, 360x740 | After, 360x740 | After, a move marked | After, 412x915 |
 | --- | --- | --- | --- |
