@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasTouchShortcuts, letterShortcut, sameShortcuts, shortcutsInHint, withMoment } from './touchShortcuts';
+import { hasTouchShortcuts, letterShortcut, sameShortcuts, shortcutsInHint, spaceInHint, withMoment } from './touchShortcuts';
 
 describe('the screen\'s own keys on the touch pad', () => {
   it('reads every letter and digit key a hint line names, with its words', () => {
@@ -43,5 +43,18 @@ describe('the screen\'s own keys on the touch pad', () => {
     expect(sameShortcuts([letterShortcut('O', 'OAK')], [{ ...letterShortcut('O', 'OAK'), ringing: 'ring' }])).toBe(false);
     expect(sameShortcuts([{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }], [{ ...letterShortcut('O', 'OAK'), ringing: 'ring' }])).toBe(false);
     expect(sameShortcuts([{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }], [{ ...letterShortcut('O', 'OAK'), ringing: 'lit' }])).toBe(true);
+  });
+});
+
+describe('what SPACE does, for the controls bar', () => {
+  it('reads the moment\'s SPACE and its words, as a key only the bar offers', () => {
+    expect(spaceInHint("[SPACE] MEOWTH'S HOARD")).toEqual([{ code: 'Space', label: "MEOWTH'S HOARD", extra: true, barOnly: true }]);
+    expect(spaceInHint('[SPACE] FIGHT MEOWTH Lv 3')).toEqual([{ code: 'Space', label: 'FIGHT MEOWTH Lv 3', extra: true, barOnly: true }]);
+  });
+
+  it('is nothing where the line names no SPACE, and the pad\'s reading still leaves it out', () => {
+    expect(spaceInHint('GASTLY Lv 12 GUARDS SAILORS\u2019 REST')).toEqual([]);
+    expect(spaceInHint('')).toEqual([]);
+    expect(shortcutsInHint("[SPACE] MEOWTH'S HOARD")).toEqual([]);
   });
 });

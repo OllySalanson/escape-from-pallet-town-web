@@ -30,7 +30,7 @@ import {
 } from '../movement/gridMovement';
 import { KeyPresses } from '../input/KeyPresses';
 import { MUTE_KEY, RAID_KEY_LETTERS, RAID_KEY_WORDS, ROOM_KEY_LETTERS, phraseListLines, roomKeyHintLine, type LearnableKeyId } from '../input/keyBindings';
-import { letterShortcut, shortcutsInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
+import { letterShortcut, shortcutsInHint, spaceInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { mapTooltipsOn } from '../settings/mapTooltips';
 import { PressLatch } from '../input/pressLatch';
 import { STEP_DURATION_MS, advanceStepClock } from '../movement/stepClock';
@@ -7320,7 +7320,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const rooms = friendRoom();
     const inRoom = Boolean(rooms?.room && rooms.room.mapId === this.currentMap?.id && this.runSession);
     // What SPACE works on here is offered beside the game, since the map names no key.
-    const moment = shortcutsInHint(this.momentLine);
+    const moment = [...shortcutsInHint(this.momentLine), ...spaceInHint(this.momentLine)];
     if (!inRoom) {
       return withMoment(standing, moment);
     }
