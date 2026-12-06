@@ -23,11 +23,15 @@
 // lab. Home with BROCK'S CRATE, the same to Brock and on to the ANGLER, Oak
 // having come back to the rail from his lab to meet them. Any mission up to
 // the fourteenth plays the same walk, read off the ladder (--mission=6 is
-// Bill's, on his one-tile quay; --mission=14 has nobody to walk on to).
+// Bill's, on his one-tile quay). --mission=14 has nobody to walk on to: it is
+// the harbour's ending, every mission's thing up over the player's head and
+// fireworks over the harbour, then Oak says it was the last of the cloud.
 //
 // --own-way, with --mission=3: ESC on the walk out. Oak lets them go and goes
 // home, and the lab wakes as they stand there, watched from where they are;
-// BROCK is at the next cloud's edge.
+// BROCK is at the next cloud's edge. With --mission=14 they then hand the
+// SUN HAT over to the COURSE KEEPER themselves, and the ending plays there,
+// Oak on the radio.
 //
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
@@ -88,7 +92,13 @@ const check = (ok, what) => {
 const strip = [];
 
 /** What each tour says, in order: every one of these must be heard, in this order. */
-const EXPECTED = {
+const OWN_WAY_ENDING = [
+  /^OAK: "Splendid, BRAM'S SUN HAT! Come on, this way!"$/,
+  /^OAK: "Off you go, then! I know the way\."$/,
+  /^You handed over the SUN HAT\.$/,
+  /^Oak on the radio: that was the last of the cloud!/,
+];
+const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   1: [
     /follow me!"$/,
     /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
@@ -130,8 +140,9 @@ const EXPECTED = {
 }[mission] ?? [
   /^OAK: "Splendid, .*! Come on, this way!"$/,
   /^You handed over /,
-  ...(mission < LADDER.length ? [/^OAK: "Now - .* wants a word\. This way!"$/] : []),
-  /^OAK: "I'll be in my lab\. Come and see me!"$/,
+  ...(mission < LADDER.length
+    ? [/^OAK: "Now - .* wants a word\. This way!"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
+    : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. I'll be in my lab!"$/]),
 ];
 
 try {
@@ -178,6 +189,7 @@ try {
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
       offBeat: [...(b.offTheirBeat ?? [])],
+      cheer: b.cheer?.describeForTest() ?? null,
     }; })()`);
 
   // --- A raid, out by any exit, and its result ---------------------------------
@@ -212,6 +224,8 @@ try {
   let last = '';
   let sawStamp = false;
   let sawDoor = false;
+  let sawCheer = null;
+  let spokeToKeeper = false;
   let outside = false;
   let quiet = 0;
   for (let i = 0; i < 2400; i += 1) {
@@ -259,6 +273,12 @@ try {
       await wait(400);
       await shot('the-ribbon-stamped', true);
     }
+    // The harbour's ending: a picture once every thing is up and the sky is full.
+    if (at.cheer && !sawCheer && at.cheer.badges === LADDER.length && at.cheer.fireworks >= 4) {
+      sawCheer = at.cheer;
+      await wait(300);
+      await shot('the-harbour-awake', true);
+    }
     if (at.door && !sawDoor) {
       sawDoor = true;
       await wait(500);
@@ -284,6 +304,13 @@ try {
       }
       continue;
     }
+    // Their own way at the last mission: the COURSE KEEPER, spoken to, takes it.
+    if (ownWay && mission === LADDER.length && outside && !spokeToKeeper && !at.line && at.phase === null && !at.cheer && quiet > 40) {
+      spokeToKeeper = true;
+      // Her bank is awake, so Bram is about the harbour on his beat rather than at a shore: spoken to there.
+      await page.evaluate(`(() => { const b = ${BASE}; b.speakForFavour({ id: 'course-keeper' }, b.currentTile); })()`);
+      continue;
+    }
     if (outside && !at.line && at.phase === null && !at.stamp && heard.some((line) => EXPECTED[EXPECTED.length - 1].test(line))) {
       break;
     }
@@ -305,6 +332,12 @@ try {
   }
   if (!ownWay && mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
   const progress = (await saved()).raidProgress;
+  if (mission === LADDER.length) {
+    check(Boolean(sawCheer), `every mission's thing rose over the player, and fireworks went up (${JSON.stringify(sawCheer)})`);
+    check((progress.firstWordsHeard ?? []).includes('harbourAwake'), 'the ending is heard, so it never plays twice');
+  } else {
+    check(!sawCheer, 'no ending: the ladder is not done');
+  }
   check(progress.cloudLifted === mission, `the save has watched the piece wake (${progress.cloudLifted})`);
   check(end?.phase === null, `the player is their own again (${JSON.stringify(end)})`);
   if (mission >= 3) {
@@ -320,7 +353,11 @@ try {
     check(after.offBeat.length === 0, 'everybody is back where they belong');
     if (ownWay) {
       check(!sawStamp, 'no ribbon was stamped: they went their own way');
-      check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'started', 'the parcel is still theirs to hand over at home');
+      if (mission === LADDER.length) {
+        check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'completed', 'they handed it over themselves');
+      } else {
+        check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'started', 'the parcel is still theirs to hand over at home');
+      }
     } else {
       check(progress.errands.find((e) => e.id === LADDER[mission - 1])?.status === 'completed', 'the thing was handed over');
     }

@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
+import type { SoundEffectName } from '../audio/soundEffects';
+import { iconTextureKey, itemIconName } from '../ui/icons';
 import { CHEER_DEPTH } from '../world/depths';
 import type { Badge } from './badgeCase';
 import {
@@ -13,45 +15,85 @@ import {
   rocketAt,
   ROCKET_MS,
   sparksAt,
+  type BadgePose,
   type Firework,
 } from './everyGymBeaten';
+import { HARBOUR_CHEER_MS, harbourAwakeThings, harbourFireworks, thingPose } from './harbourAwake';
 
 /** Where the top middle of the player's head is, in world pixels, this frame. */
 export type HeadTop = () => { readonly x: number; readonly y: number };
 
+/** What a celebration raises over the player and sends up over the yard. */
+export interface CheerShow {
+  /** Each thing that rises, as a texture and the whole scale it is drawn at. */
+  readonly pieces: readonly { readonly texture: string; readonly scale: number }[];
+  /** Where piece `index` of `count` is, `elapsedMs` in. */
+  readonly pose: (index: number, count: number, elapsedMs: number, still: boolean) => BadgePose;
+  readonly fireworks: readonly Firework[];
+  /** When Oak speaks, if no key has cut to him first. */
+  readonly speaksAfterMs: number;
+  /** The fanfare it starts on. */
+  readonly sound: SoundEffectName;
+}
+
+/** Every gym in the vale beaten (`everyGymBeaten.ts`): the badges, and a firework in each one's colours. */
+export function everyGymBeatenShow(scene: Phaser.Scene, badges: readonly Badge[]): CheerShow {
+  return {
+    pieces: badges.map((badge) => ({ texture: badgeTexture(scene, badge), scale: BADGE_SCALE })),
+    pose: badgePose,
+    fireworks: fireworks(badges),
+    speaksAfterMs: CHEER_MS,
+    sound: 'everyGymBeaten',
+  };
+}
+
+/** The last of the harbour's cloud (`harbourAwake.ts`): every mission's thing, and five fireworks. */
+export function harbourAwakeShow(): CheerShow {
+  return {
+    pieces: harbourAwakeThings().map((itemId) => ({ texture: iconTextureKey(itemIconName(itemId)), scale: 1 })),
+    pose: thingPose,
+    fireworks: harbourFireworks(),
+    speaksAfterMs: HARBOUR_CHEER_MS,
+    sound: 'everyGymBeaten',
+  };
+}
+
 /**
- * The yard's celebration for every gym beaten (`everyGymBeaten.ts` is the
- * design): the badges over the player's head and the fireworks over the yard.
- * `BaseScene` advances it a frame at a time, holding the player still, and asks
- * it whether Oak may speak; the badges stay up until `destroy`, which the
- * scene calls when his box is put away.
+ * The yard's celebration of an ending (`everyGymBeaten.ts` and
+ * `harbourAwake.ts` are the designs): the things over the player's head and
+ * the fireworks over the yard. `BaseScene` advances it a frame at a time,
+ * holding the player still, and asks it whether Oak may speak; the things
+ * stay up until `destroy`, which the scene calls when his box is put away.
  */
-export class EveryGymBeatenView {
+export class CheerView {
   private elapsedMs = 0;
   private heldMs = 0;
   private spoken = false;
-  private readonly badges: { readonly image: Phaser.GameObjects.Image; readonly glint: Phaser.GameObjects.Graphics }[];
+  private readonly badges: { readonly image: Phaser.GameObjects.Image; readonly glint: Phaser.GameObjects.Graphics; readonly scale: number }[];
   private readonly sky: Phaser.GameObjects.Graphics;
   private readonly shown: readonly Firework[];
   private readonly burst = new Set<Firework>();
   private readonly launched = new Set<Firework>();
 
   private readonly scene: Phaser.Scene;
+  private readonly show: CheerShow;
   private readonly headTop: HeadTop;
   private readonly still: boolean;
 
-  public constructor(scene: Phaser.Scene, badges: readonly Badge[], headTop: HeadTop, still: boolean) {
+  public constructor(scene: Phaser.Scene, show: CheerShow, headTop: HeadTop, still: boolean) {
     this.scene = scene;
+    this.show = show;
     this.headTop = headTop;
     this.still = still;
-    this.badges = badges.map((badge) => ({
-      image: scene.add.image(0, 0, badgeTexture(scene, badge)).setOrigin(0.5, 1).setDepth(CHEER_DEPTH).setAlpha(0),
+    this.badges = show.pieces.map((piece) => ({
+      image: scene.add.image(0, 0, piece.texture).setOrigin(0.5, 1).setDepth(CHEER_DEPTH).setAlpha(0),
       glint: scene.add.graphics().setDepth(CHEER_DEPTH + 0.001).setVisible(false),
+      scale: piece.scale,
     }));
     this.sky = scene.add.graphics().setDepth(CHEER_DEPTH);
-    // Reduced motion keeps the badges, at rest, and lets nothing go up.
-    this.shown = still ? [] : fireworks(badges);
-    audioManager.play('everyGymBeaten');
+    // Reduced motion keeps the things, at rest, and lets nothing go up.
+    this.shown = still ? [] : show.fireworks;
+    audioManager.play(show.sound);
     this.placeBadges();
   }
 
@@ -67,7 +109,7 @@ export class EveryGymBeatenView {
     if (this.spoken) {
       return false;
     }
-    const due = this.still || this.elapsedMs >= CHEER_MS || (cut && this.heldMs > CHEER_LISTENS_AFTER_MS);
+    const due = this.still || this.elapsedMs >= this.show.speaksAfterMs || (cut && this.heldMs > CHEER_LISTENS_AFTER_MS);
     if (due) {
       this.spoken = true;
     }
@@ -104,16 +146,16 @@ export class EveryGymBeatenView {
 
   private placeBadges(): void {
     const head = this.headTop();
-    this.badges.forEach(({ image, glint }, index) => {
-      const pose = badgePose(index, this.badges.length, this.elapsedMs, this.still);
+    this.badges.forEach(({ image, glint, scale }, index) => {
+      const pose = this.show.pose(index, this.badges.length, this.elapsedMs, this.still);
       const x = Math.round(head.x + pose.x);
       const y = Math.round(head.y + pose.y);
-      image.setPosition(x, y).setAlpha(pose.alpha).setScale(BADGE_SCALE * pose.scale);
+      image.setPosition(x, y).setAlpha(pose.alpha).setScale(scale * pose.scale);
       glint.setVisible(pose.glint);
       if (pose.glint) {
-        // A four-pointed twinkle on the badge's top corner, white, as a FireRed badge catches the light.
+        // A four-pointed twinkle on the thing's top corner, white, as a FireRed badge catches the light.
         const gx = x + 4;
-        const gy = y - 8 * BADGE_SCALE + 3;
+        const gy = y - image.height * scale + 3;
         glint.clear().fillStyle(0xffffff, 1).fillRect(gx - 1, gy - 3, 2, 6).fillRect(gx - 3, gy - 1, 6, 2);
       }
     });
