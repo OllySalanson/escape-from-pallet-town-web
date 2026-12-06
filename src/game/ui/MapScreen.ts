@@ -1,4 +1,4 @@
-import { keycapMarkup } from './keycaps';
+import { keycapMarkup, keysLineMarkup } from './keycaps';
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import type { GridPosition } from '../movement/gridMovement';
@@ -42,6 +42,19 @@ import { CHART_ZOOM_KEY, RAID_KEY_LETTERS, keyHint } from '../input/keyBindings'
  * under it - but the map is still the raid's, never the harbour's (the captain,
  * 26 Nov 2026: "we just want the map of the raid"; `BaseScene.openMap`).
  */
+/**
+ * THE MAP's keys line, along its foot as every screen keeps one (the navigation
+ * audit's rule 9; THE MAP named only its Z, in its bar, and never how to leave
+ * it - newcomer bug hunt, 6 Dec 2026): the arrows where they pan, Z named by
+ * what it will show next, as the bar's Z is, and ESC.
+ */
+export function chartKeysLine(zoom: ChartZoom, canZoom: boolean): string {
+  if (!canZoom) {
+    return 'ESC back';
+  }
+  return zoom === 'close' ? `ARROWS move · ${CHART_ZOOM_KEY} whole · ESC back` : `${CHART_ZOOM_KEY} closer · ESC back`;
+}
+
 /**
  * The raid clock on THE MAP's bar, saying in words that it is still running:
  * the pack and the team say CLOCK STOPPED, and the map is the screen over a
@@ -139,6 +152,7 @@ export class MapScreen {
   private readonly frame: HTMLElement;
   private readonly here: HTMLElement | null;
   private readonly zoomTag: HTMLElement;
+  private readonly keys: HTMLElement;
   private readonly clock: HTMLElement | null;
   private readonly resize: ResizeObserver | null;
   private readonly standing: GridPosition | null;
@@ -192,7 +206,8 @@ export class MapScreen {
             ? `<span class="chart-reveal-edge" data-chart-edge hidden></span><span class="chart-reveal-cheer" data-chart-cheer hidden><span class="chart-reveal-name">${view.reveal.name}</span>${'<i></i>'.repeat(8)}</span>`
             : ''
         }
-      </div>`;
+      </div>
+      <p class="chart-keys" data-chart-keys></p>`;
     const frameOf = this.overlay.root.querySelector<HTMLElement>('[data-chart-frame]')!;
     const inChart = (tile: GridPosition): boolean =>
       tile.x >= this.rect.x && tile.y >= this.rect.y && tile.x < this.rect.x + this.rect.width && tile.y < this.rect.y + this.rect.height;
@@ -225,6 +240,7 @@ export class MapScreen {
     this.here = this.overlay.root.querySelector<HTMLElement>('[data-chart-here]');
     this.zoomTag = this.overlay.root.querySelector<HTMLElement>('[data-chart-zoom]')!;
     this.zoomTag.onclick = () => this.toggleZoom();
+    this.keys = this.overlay.root.querySelector<HTMLElement>('[data-chart-keys]')!;
     this.clock = this.overlay.root.querySelector<HTMLElement>('[data-chart-clock]');
     this.edge = this.overlay.root.querySelector<HTMLElement>('[data-chart-edge]');
     this.cheer = this.overlay.root.querySelector<HTMLElement>('[data-chart-cheer]');
@@ -343,6 +359,15 @@ export class MapScreen {
   /** The zoom key, named by what it will show next, as every key the game names is. */
   private nameZoom(): void {
     this.zoomTag.innerHTML = keycapMarkup(keyHint(CHART_ZOOM_KEY, this.zoom === 'close' ? 'WHOLE' : 'CLOSER'));
+    this.nameKeys();
+  }
+
+  /** The keys line, for what the map can do as it is now. */
+  private nameKeys(): void {
+    const markup = keysLineMarkup(chartKeysLine(this.zoom, !this.zoomTag.hidden));
+    if (this.keys.innerHTML !== markup) {
+      this.keys.innerHTML = markup;
+    }
   }
 
   /** Where a rectangle of the map is in the frame, in device pixels. */
@@ -408,6 +433,7 @@ export class MapScreen {
     const whole = placeChart(this.rect, { width, height }, 'whole', this.centre, cellPixels);
     const fitsWhole = whole.tilePixels >= cellPixels * CHART_CELLS;
     this.zoomTag.hidden = Boolean(this.reveal) || fitsWhole;
+    this.nameKeys();
     const place = this.reveal
       ? placeChart(this.rect, { width, height }, 'close', revealCentre(this.reveal.rect), revealCellPixels(this.reveal.rect, height))
       : fitsWhole

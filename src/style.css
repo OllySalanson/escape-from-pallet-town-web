@@ -2256,7 +2256,7 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .menu-overlay.chart-screen {
   --u: var(--px, 2px);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   justify-items: center;
   gap: calc(var(--u) * 4);
   padding: calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 8);
@@ -2399,6 +2399,29 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   display: block;
   width: 100%;
   height: 100%;
+}
+/* The keys line along the foot (`chartKeysLine`), as every screen keeps one
+   (`.px-keys` on a pixel-ui screen, which THE MAP is not): the dark strip bled
+   to the screen's sides and foot, its keys in the strip's light caps. */
+.chart-screen .chart-keys {
+  justify-self: stretch;
+  margin: 0 calc(var(--u) * -8) calc(var(--u) * -8);
+  padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4);
+  height: calc(var(--u) * 12);
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--bar);
+  box-shadow: 0 calc(var(--u) * -1) 0 var(--line);
+  color: var(--bar-muted);
+}
+.chart-screen .chart-keys > .px-keycap {
+  display: inline-grid;
+  height: calc(var(--u) * 11);
+  padding: 0 var(--u);
+  background: var(--bar-muted);
+  color: var(--bar);
+  vertical-align: top;
 }
 /* Where the player stands: a red square that sends out a beat, so it is found
    without a word. Square and in whole game pixels, as everything drawn is. */
