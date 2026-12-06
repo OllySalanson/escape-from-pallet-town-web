@@ -756,7 +756,8 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     // DROP, the team's LEAD - read off its keys line, as it teaches them.
     const layer = document.querySelector('#screens');
     const help = screenUp && layer ? screenKeyLines(layer).join(' · ') : '';
-    const list = withMoment(shortcutsFrom(host.scenes(), shown), helpLineKeys(help));
+    // SPACE's own key is the bar's alone: on the pad it is OK (`barOnly`).
+    const list = withMoment(shortcutsFrom(host.scenes(), shown).filter((key) => !key.barOnly), helpLineKeys(help));
     if (screenUp) {
       sawScreen = true;
     } else if (openedBy && (sawScreen || Date.now() - openedAt > 1500)) {

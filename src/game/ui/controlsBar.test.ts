@@ -91,6 +91,7 @@ describe('the controls bar', () => {
     expect(keycapOf('KeyB')).toBe('B');
     expect(keycapOf('Digit1')).toBe('1');
     expect(keycapOf('Escape')).toBe('ESC');
+    expect(keycapOf('Space')).toBe('SPACE');
     expect(keycapOf('Enter')).toBe('Enter');
     expect(keycapOf('ArrowLeft')).toBe('<');
     expect(keyPicture('PACK')).toBe('raid-pack');
