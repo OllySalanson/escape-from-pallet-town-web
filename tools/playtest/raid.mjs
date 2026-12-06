@@ -8,7 +8,7 @@
 //        [--window=logic|pixel|WxH | --phone=portrait|narrow|small|landscape] [--seed=N] [--shot=path.png] [--taps] [--avoid-watch] [--dry]
 //        [--insertion=id] [--beaten=bossId,..] [--opened=gateId,..] [--completed=contractId,..]
 //        [--hp=N] [--stash=itemId[:n],..] [--read=itemId,..] [--open=LABEL] [--arrange]
-//        [--work=LABEL] [--exit=LABEL] [--via=x:y,x:y] [--through=x:y:dir,..] [--grab=itemId,..] [--fight]
+//        [--work=LABEL] [--exit=LABEL|job] [--via=x:y,x:y] [--through=x:y:dir,..] [--grab=itemId,..] [--fight]
 //        [--progress=path.json] [--save-out=path.json] [--shot-dialogs] [--said] [--errands=id,..]
 //        [--hunt=pieceId,..] [--skip-contract] [--shot-battles] [--attach=PORT [--fresh]] [--lead=Name] [--rob=N [--held]]
 //
@@ -1153,7 +1153,16 @@ try {
     // stands beside it until the game says it is open, then steps on. It is how
     // a timed exit is checked at all - the nearest-open rule never chooses one,
     // which is how the Ferry Dock stayed walled off from the front door unseen.
-    const named = option('exit');
+    // --exit=job is the one ride the raid's job can be carried home on
+    // (THE CASE's bike, the cordon ledger's WEST CULVERT): left by the nearest
+    // open exit, a job with one never banks, and the result says it went unpaid.
+    const jobRide = option('exit') === 'job'
+      ? await page.evaluate(`${GAME}.scene.getScene('world').runSession.plan?.contract?.requiredExitLabel ?? null`)
+      : undefined;
+    if (jobRide === null) {
+      throw new Error("--exit=job: this raid's job can go home by any ride");
+    }
+    const named = jobRide ?? option('exit');
     const exit = named
       ? reachable.find((e) => e.label.toLowerCase() === named.toLowerCase().replace(/[-_]/g, ' '))
       : reachable.filter((e) => e.open).sort((a, b) => a.d - b.d)[0];
