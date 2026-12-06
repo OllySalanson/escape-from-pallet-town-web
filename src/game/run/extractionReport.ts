@@ -187,6 +187,11 @@ export interface ReportContract {
    * `objectives/contractReport.ts`); the summary leads with it.
    */
   readonly missedGate?: string;
+  /**
+   * The same, as the result's opening moment says it: "Only one bike could
+   * carry the case home, so the job went unpaid." (`missedRideLine`).
+   */
+  readonly unpaid?: string;
 }
 
 export interface ExtractionReport {

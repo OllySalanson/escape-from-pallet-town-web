@@ -50,6 +50,22 @@ export function missedGate(contract: RaidContract, outcome: ContractOutcome): st
 }
 
 /**
+ * The same loss as the result's opening moment says it, in the words the raid
+ * used when the thing was lifted - "Only one bike can carry it home!" - rather
+ * than two gates' names: "Only one bike could carry the case home, so the job
+ * went unpaid." The moment said "Nothing found this time." to a player who had
+ * carried the case all the way out, and NEXT JOB: THE CASE under it with no
+ * reason (the later-missions hunt, 6 Dec 2026). Null when `missedGate` is.
+ */
+export function missedRideLine(contract: RaidContract, outcome: ContractOutcome, rideNoun: string): string | null {
+  if (missedGate(contract, outcome) === null) {
+    return null;
+  }
+  const thing = contract.standingTemplate === 'dispatch' ? 'the case' : contract.standingTemplate === 'sealed' ? 'the box' : 'the job';
+  return `Only one ${rideNoun} could carry ${thing} home, so the job went unpaid.`;
+}
+
+/**
  * The result screen's line for a contract. It promises the contract back only
  * when the board that will be dealt holds it: "stays on the board" was once said
  * of a sealed contract to a player who had just beaten its boss, and the board

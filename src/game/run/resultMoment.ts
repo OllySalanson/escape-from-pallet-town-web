@@ -128,6 +128,9 @@ export function resultMoment(report: ExtractionReport): ResultMoment | null {
   // reached it; it is said in words only on a report that names no team.
   const grew = report.team === undefined && levelled.length > 0 ? `${upper(levelled[0].name)} grew to Lv ${levelled[0].toLevel}!` : '';
   const said = (...parts: readonly string[]): string => parts.filter((part) => part !== '').join(' ');
+  // A job carried out by the wrong ride is said first: whatever else came
+  // home, it is the one thing on this raid the player needs telling.
+  const unpaid = report.contract && !report.contract.complete ? (report.contract.unpaid ?? '') : '';
   // Shown on the stage, the haul is never said again in words; it is said only
   // when the raid could not be saved, and so has nothing to show going in.
   const unshown = report.saved ? [] : amounts(money, things);
@@ -158,7 +161,7 @@ export function resultMoment(report: ExtractionReport): ResultMoment | null {
       ...base,
       headline: fresh.length > 0 ? `${namesOf(fresh)} CAUGHT!` : `${namesOf(caught)} CAME HOME!`,
       picture: { kind: 'pokemon', dexId: first.dexId, shiny: first.shiny === true },
-      line: said(alsoHome([...unshown, ...paid.pokemon.map((pokemon) => upper(pokemon.name))]), grew),
+      line: said(unpaid, alsoHome([...unshown, ...paid.pokemon.map((pokemon) => upper(pokemon.name))]), grew),
     };
   }
   if (report.contract?.complete) {
@@ -176,13 +179,13 @@ export function resultMoment(report: ExtractionReport): ResultMoment | null {
       ...base,
       headline: 'YOU GOT OUT!',
       picture: stow || banked > 0 ? null : things[0] ? { kind: 'item', itemId: things[0].itemId } : { kind: 'item', itemId: 'money' },
-      line: said(report.saved ? '' : `Home with ${listed(unshown)}.`, grew),
+      line: said(unpaid, report.saved ? '' : `Home with ${listed(unshown)}.`, grew),
     };
   }
   return {
     ...base,
     headline: 'HOME SAFE',
     picture: null,
-    line: grew || 'Nothing found this time.',
+    line: said(unpaid, grew) || 'Nothing found this time.',
   };
 }
