@@ -98,6 +98,16 @@ describe('searching a cache', () => {
     expect(taken.map((row) => [row.key, row.text, row.status, row.takes])).toEqual([['1', 'POKÉ BALL', 'found', [1]]]);
     expect(searchRows(FRESH_SEARCH, STRONGROOM).slice(1).every((row) => row.text === '???')).toBe(true);
   });
+
+  it('says money as one sum as it comes to light, as the line that hands it over does (the missions tester, 6 Dec 2026)', () => {
+    const purse = searchPieces([{ itemId: 'money', quantity: 10 }]);
+    const after = (pieces: number) => searchRows(searchOn(FRESH_SEARCH, purse, SEARCH_OPEN_MS + pieceSearchMs(purse[0]) * pieces), purse);
+    expect(after(1)[0].text).toBe('₽1');
+    expect(after(3)[0].text).toBe('₽3');
+    expect(after(10)[0].text).toBe('₽10');
+    const allTaken = purse.reduce((state, _, index) => takePiece(state, purse, index)!, searchOn(FRESH_SEARCH, purse, 10_000));
+    expect(searchRows(allTaken, purse)[0].text).toBe('₽10 - TAKEN');
+  });
 });
 
 describe('a cache opened and left', () => {
