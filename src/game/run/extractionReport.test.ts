@@ -1450,7 +1450,7 @@ describe('what the raid had at stake', () => {
       carriedOut: { 'poke-ball': 5, potion: 2 },
       saved: true,
     });
-    expect(report.summary).toMatch(/: at risk, and home safe\. 2 Potions came home in THE LOCKER\.$/);
+    expect(report.summary).toMatch(/ at risk, and came home safe\. 2 Potions came home in THE LOCKER\.$/);
   });
 
   it('names the pack beside what else rode out unprotected and came home', () => {
@@ -1476,7 +1476,7 @@ describe('what the raid had at stake', () => {
     // pack, so the headline may not count the Potions and forget the pack.
     // And it names them: "One entry" was the ledger's word, and the player
     // could see three Potions under CARRIED AT RISK beside it.
-    expect(report.summary).toContain('3 Potions and your Raid pack: at risk, and home safe.');
+    expect(report.summary).toContain('3 Potions and your Raid pack were at risk, and came home safe.');
     expect(report.summary).not.toContain('entry');
     expect(report.gambleVerdict).toBe('Had you gone down, you would have lost 3 Potions and your Raid pack.');
   });
@@ -1503,7 +1503,7 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('Bulbasaur, 2 Potions and 1 Poké Ball: at risk, and home safe.');
+    expect(report.summary).toContain('Bulbasaur, 2 Potions and 1 Poké Ball were at risk, and came home safe.');
   });
 
   // Break-it test, 23 Nov 2026: 'Banked Pidgey and ₽25. Pidgey, Rattata ...
@@ -1526,7 +1526,7 @@ describe('what the raid had at stake', () => {
     });
 
     expect(report.summary).toContain('You brought home Pidgey Lv 4.');
-    expect(report.summary).toContain('Pidgey Lv 6: at risk, and home safe.');
+    expect(report.summary).toContain('Pidgey Lv 6 was at risk, and came home safe.');
   });
 
   it('says a protected party was still a gamble on the pack', () => {

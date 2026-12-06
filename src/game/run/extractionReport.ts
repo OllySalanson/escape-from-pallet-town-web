@@ -760,6 +760,12 @@ function lockerLine(secured: ReportGroup | undefined): string {
   return held === null ? '' : ` ${capitalise(held)} came home in THE LOCKER.`;
 }
 
+/** Whether what rode out at risk is said as more than one thing: two names, or a count past one. */
+function riskedAreMany(risked: ReportGroup, pack: ReportPack | null): boolean {
+  const named = risked.pokemon.length + risked.items.length + (pack === null ? 0 : 1);
+  return named > 1 || risked.items.some((item) => item.quantity > 1 && item.itemId !== CURRENCY_ITEM_ID);
+}
+
 function escapeSummary(
   fieldHaul: ReportGroup,
   risked: ReportGroup,
@@ -784,8 +790,10 @@ function escapeSummary(
     ? pack === null
       ? 'Nothing you took in was at risk.'
       : `Only your ${pack.name} was at risk.`
-    : // "rode out unprotected" was a briefing's words (the first-hour words pass, 2 Dec 2026).
-      `${capitalise(describeStakes(risked, [], pack, twice) ?? '')}: at risk, and home safe.${lockerLine(secured)}`;
+    : // "rode out unprotected" was a briefing's words (the first-hour words pass,
+      // 2 Dec 2026), and "3 Poké Balls and your Raid pack: at risk, and home
+      // safe." a label stuck on a list (the first-missions hunt, 6 Dec 2026).
+      `${capitalise(describeStakes(risked, [], pack, twice) ?? '')} ${riskedAreMany(risked, pack) ? 'were' : 'was'} at risk, and came home safe.${lockerLine(secured)}`;
   if (haul === null) {
     // A raid that levelled a Pokemon, or walked a piece of gear out of the
     // field, is not an empty raid - and saying "no new haul" about it was the
