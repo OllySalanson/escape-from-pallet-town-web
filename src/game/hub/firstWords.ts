@@ -70,7 +70,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       // first catch says what a faint costs (`world/firstCatch.ts`), and the
       // first raid to reach 1:00 left says what 0:00 does (`FIRST_WORDS.enraged`).
       // Said at THE RAID ARENA's rail, with the pit in front of them.
-      'That’s GREYSTONE VALE down there. Over the rail with you!',
+      "That's GREYSTONE VALE down there. Over the rail with you!",
     ],
   },
   // Said in the yard, once, to somebody back from before the old maps were put

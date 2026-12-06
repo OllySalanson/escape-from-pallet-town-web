@@ -146,22 +146,22 @@ export function oakOpeningLines(playerName: string | null): readonly string[] {
 /** Oak, spoken to before anything has been chosen. */
 export const OAK_GO_ON = oakSays('Go on, choose! Walk up to a Poké Ball and press.');
 /** FireRed's own line, for anybody who heads for the door first. */
-export const OAK_DONT_GO = oakSays('Hey! Don’t go away yet! Your partner is on the rail.');
+export const OAK_DONT_GO = oakSays("Hey! Don't go away yet! Your partner is on the rail.");
 /** Oak at the rail once the partner is handed over, spoken to again. */
-export const OAK_OVER_YOU_GO = oakSays('Go on, over the rail! The vale won’t wait for you.');
+export const OAK_OVER_YOU_GO = oakSays("Go on, over the rail! The vale won't wait for you.");
 /**
  * Oak at the rail when everybody the player has is fainted and Joy's is open:
  * the one thing to do next, before any errand. After a wipe he went on about
  * the tackle box and only the rim's small print said who could help (fresh-player
  * playtest, 2 Dec 2026).
  */
-export const OAK_SEE_JOY = oakSays('They’re all fainted! NURSE JOY will fix them - out the door, across the yard.');
+export const OAK_SEE_JOY = oakSays("They're all fainted! NURSE JOY will fix them - out the door, across the yard.");
 /** Oak at the rail, bringing round a team that came home with nobody standing while Joy's is under the cloud (`SaveManager.reviveWhileTheCenterIsShut`). */
 // Named, as the rest of what he says at the rail is: said bare after a loss,
 // it read as nobody's (the first-missions hunt, 6 Dec 2026).
 export const OAK_BROUGHT_THEM_ROUND = oakSays('They gave it everything! Here, let me see to them... There - right as rain.');
 /** Oak at the rail once a raid has gone down, while his lab is still under the harbour's cloud (`harbourCloud.ts`). */
-export const OAK_WAITS_FOR_HIS_LAB = oakSays('My lab’s still under the cloud! I’ll wait here till it turns up. Here’s my board:');
+export const OAK_WAITS_FOR_HIS_LAB = oakSays("My lab's still under the cloud! I'll wait here till it turns up. Here's my board:");
 /** Anything else in the hall, before the one thing that matters. */
 export const OAK_THAT_CAN_WAIT = oakSays('That can wait. Choose your partner first!');
 
@@ -180,8 +180,8 @@ export function receivedLine(playerName: string | null, species: PokemonBase): s
 }
 
 /** What a ball still with Oak says, once a partner has been taken. */
-export const BALL_LEFT_NOTE = 'One of Oak’s last Pokémon';
-export const BALL_LEFT_LINE = 'That’s one of PROFESSOR OAK’s last Pokémon. It stays with him.';
+export const BALL_LEFT_NOTE = "One of Oak's last Pokémon";
+export const BALL_LEFT_LINE = "That's one of PROFESSOR OAK's last Pokémon. It stays with him.";
 
 /** The foot of the screen, while there is a partner to choose. */
 export const CHOOSING_HINT = 'WALK UP TO A POKÉ BALL AND PRESS [SPACE]';
