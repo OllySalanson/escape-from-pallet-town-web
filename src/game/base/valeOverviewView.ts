@@ -6,6 +6,7 @@ import { GAME_FONT } from '../ui/gameFont';
 import { keyHint, TELESCOPE_KEY_LETTERS } from '../input/keyBindings';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
+import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import type { PaintedPicture } from '../world/minimap';
 import type { RaidMark } from '../world/raidMemory';
 import type { RimLanding } from './arenaRim';
@@ -159,9 +160,17 @@ type Phase = 'to-the-glass' | 'opening' | 'open' | 'closing' | 'back-in-the-hall
 
 type ChipId = 'move' | 'closer' | 'ways' | 'go' | 'step-back';
 
+/**
+ * A key named along the foot: its words, and the line they are drawn as, each
+ * key a keycap, as every keys line in the game is drawn (typed out as
+ * "[Z] ZOOM" it read as nothing else on screen did; the visual hunt, 5 Dec 2026).
+ */
 interface Chip {
   readonly id: ChipId;
-  readonly text: Phaser.GameObjects.Text;
+  said: string;
+  colour: string;
+  visible: boolean;
+  line: KeyedLine | null;
   x: number;
   width: number;
 }
@@ -342,9 +351,7 @@ export class ValeOverviewView {
       this.bar,
     ]);
     for (const id of ['move', 'closer', 'ways', 'go', 'step-back'] as const) {
-      const chip: Chip = { id, text: text(BRIGHT_WORDS), x: 0, width: 0 };
-      this.chips.push(chip);
-      this.root.add(chip.text);
+      this.chips.push({ id, said: '', colour: BRIGHT_WORDS, visible: true, line: null, x: 0, width: 0 });
     }
     this.nameTheMap();
     this.root.setVisible(false);
@@ -461,13 +468,13 @@ export class ValeOverviewView {
       open: this.isOpen,
       wayIn: this.wayIn?.id ?? null,
       card: card ? { title: card.title.replace(/\s+/g, ' ').trim(), body: card.body.replace(/\s+/g, ' ').trim() } : null,
-      keys: this.chips.filter((chip) => chip.text.visible).map((chip) => chip.text.text.replace(/\s+/g, ' ').trim()),
+      keys: this.chips.filter((chip) => chip.visible).map((chip) => chip.said.replace(/\s+/g, ' ').trim()),
     };
   }
 
   /** Where the last of the keys along the foot ends, for a driver checking none is cut off. */
   public get barEnds(): number {
-    return Math.max(...this.chips.filter((chip) => chip.text.visible).map((chip) => chip.x + chip.width));
+    return Math.max(...this.chips.filter((chip) => chip.visible).map((chip) => chip.x + chip.width));
   }
 
   private pointOfLanding(landing: RimLanding): OverviewPoint {
@@ -644,7 +651,7 @@ export class ValeOverviewView {
     if (y < this.screen.height - OVERVIEW_BAR_HEIGHT) {
       return undefined;
     }
-    return this.chips.find((chip) => chip.text.visible && chip.id !== 'move' && x >= chip.x - 2 && x < chip.x + chip.width + 2);
+    return this.chips.find((chip) => chip.visible && chip.id !== 'move' && x >= chip.x - 2 && x < chip.x + chip.width + 2);
   }
 
   /** Which arm of the compass a point is on, if the compass is up. */
@@ -1116,17 +1123,31 @@ export class ValeOverviewView {
     const top = height - OVERVIEW_BAR_HEIGHT;
     drawPixelWindow(on, { x: 0, y: top, width, height: OVERVIEW_BAR_HEIGHT }, { fill: PLATE_FILL, border: BRASS_DARK });
     const chipOf = (id: ChipId): Chip => this.chips.find((chip) => chip.id === id)!;
-    chipOf('closer').text.setText(keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM'));
-    chipOf('step-back').text.setText(keyHint('ESC', 'BACK'));
-    const ways = chipOf('ways').text;
-    ways.setText(`${keyHint(TELESCOPE_KEY_LETTERS.wayBack, '').trim()} ${keyHint(TELESCOPE_KEY_LETTERS.wayNext, 'NEXT')}`).setVisible(manyWays);
-    chipOf('go').text.setColor(onWayIn ? BRIGHT_WORDS : DIM_WORDS);
+    chipOf('closer').said = keyHint(TELESCOPE_KEY_LETTERS.closer, 'ZOOM');
+    chipOf('step-back').said = keyHint('ESC', 'BACK');
+    const ways = chipOf('ways');
+    ways.said = `${keyHint(TELESCOPE_KEY_LETTERS.wayBack, '').trim()} ${keyHint(TELESCOPE_KEY_LETTERS.wayNext, 'NEXT')}`;
+    ways.visible = manyWays;
+    chipOf('go').colour = onWayIn ? BRIGHT_WORDS : DIM_WORDS;
+    // Each chip drawn again as its line of keycaps, measured as drawn.
+    const draw = (chip: Chip): void => {
+      chip.line?.container.destroy();
+      chip.line = null;
+      if (!chip.visible) {
+        return;
+      }
+      const capFill = Number.parseInt(chip.colour.slice(1), 16);
+      chip.line = addKeyedLine(this.scene, 0, 0, chip.said, { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: chip.colour, capFill, capInk: '#221d1e' });
+      chip.width = chip.line.width;
+      this.root.add(chip.line.container);
+    };
     // The whole row in the room there is, in the shorter words if it comes to it.
     const words = (move: string, go: string): void => {
-      chipOf('move').text.setText(keyHint(move, 'MOVE'));
-      chipOf('go').text.setText(keyHint('SPACE', go));
+      chipOf('move').said = keyHint(move, 'MOVE');
+      chipOf('go').said = keyHint('SPACE', go);
+      this.chips.forEach(draw);
     };
-    const measured = (): number => this.chips.filter((chip) => chip.text.visible).reduce((sum, chip) => sum + Math.ceil(chip.text.width) + 10, 0);
+    const measured = (): number => this.chips.filter((chip) => chip.visible).reduce((sum, chip) => sum + chip.width + 10, 0);
     words('ARROWS/WASD', 'JUMP HERE');
     if (measured() > width - 18) {
       words('ARROWS', 'JUMP HERE');
@@ -1136,13 +1157,13 @@ export class ValeOverviewView {
     }
     // The keys still work: the cursor gets to every way in without them.
     if (measured() > width - 18) {
-      ways.setVisible(false);
+      ways.visible = false;
+      draw(ways);
     }
     let x = 6;
-    for (const chip of this.chips.filter((each) => each.text.visible)) {
+    for (const chip of this.chips.filter((each) => each.visible)) {
       chip.x = x;
-      chip.width = Math.ceil(chip.text.width);
-      chip.text.setPosition(x, top + OVERVIEW_BAR_WORDS_Y);
+      chip.line?.container.setPosition(x, top + OVERVIEW_BAR_WORDS_Y);
       if (chip.id === this.litChip) {
         on.fillStyle(BRASS_DARK, 1).fillRect(x - 2, top + 1, chip.width + 4, OVERVIEW_BAR_HEIGHT - 2);
       }
