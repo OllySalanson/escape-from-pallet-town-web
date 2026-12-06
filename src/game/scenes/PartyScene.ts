@@ -136,8 +136,8 @@ export class PartyScene extends Phaser.Scene {
         this.movingIndex !== undefined
           ? 'ARROWS move · ENTER put it here · ESC put back'
           : this.canReorder()
-            ? 'ARROWS move · ENTER pick up · ESC back to the raid'
-            : 'ARROWS move · ESC back to the raid',
+            ? 'ARROWS move · ENTER pick up · ESC back'
+            : 'ARROWS move · ESC back',
       status,
     });
     const on = (selector: string, handler: (button: HTMLButtonElement) => void): void => {

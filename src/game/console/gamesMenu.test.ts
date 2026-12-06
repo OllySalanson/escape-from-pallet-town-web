@@ -57,7 +57,7 @@ describe('the GAMES menu', () => {
     expect(defaultHelp).not.toContain('N your name');
     expect(defaultHelp).not.toContain('back to the house');
     expect(defaultHelp).toContain('ENTER keep this name');
-    expect(defaultHelp).toContain('ESC back to the games');
+    expect(defaultHelp).toMatch(/ESC back$/);
     // The box answers for itself, not with the keys line again: the two said
     // the same words, one over the other (the harbour re-critic).
     expect(html).toMatch(/<input[^>]*data-help="Your scores go on the boards under this name\."/);

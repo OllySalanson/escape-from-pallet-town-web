@@ -587,7 +587,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       });
       hints =
         this.using.chosen === null
-          ? 'ARROWS move · ENTER choose who learns it · ESC back'
+          ? 'ARROWS move · ENTER choose · ESC back'
           : 'ENTER teach · ESC choose someone else';
     } else if (item && this.using?.kind === 'evolve') {
       title = 'Use a stone';
