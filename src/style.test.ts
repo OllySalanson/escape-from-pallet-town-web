@@ -1114,3 +1114,19 @@ describe('the move chooser', () => {
     expect(rule).toMatch(/grid-template-rows: auto minmax\(0, auto\) auto;/);
   });
 });
+
+describe('a keycap inside a button that cannot be pressed', () => {
+  // Newcomer bug hunt, 6 Dec 2026: THE HARBOUR BOUTIQUE's disabled WEAR THIS
+  // kept its primary button's bright white ENTER cap.
+  it('sinks with the button: hollow, in its ink, after every rule that lights a cap', () => {
+    const rule = ".pixel-ui .px-button:is(:disabled, [aria-disabled='true']) > .px-keycap {";
+    const at = stylesheet.indexOf(rule);
+    expect(at).toBeGreaterThan(0);
+    const body = stylesheet.slice(at, stylesheet.indexOf('}', at));
+    expect(body).toContain('background: transparent;');
+    expect(body).toContain('color: inherit;');
+    for (const lit of ['.pixel-ui .bq-key.is-primary .px-keycap {', '.pixel-ui .dc-leave .px-keycap {', '.pixel-ui .tr-go .px-keycap {']) {
+      expect([lit, stylesheet.indexOf(lit) < at]).toEqual([lit, true]);
+    }
+  });
+});

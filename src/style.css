@@ -12836,6 +12836,16 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
 .pixel-ui .px-button:has(> .px-keycap):focus::before {
   display: none;
 }
+/* A button that cannot be pressed sinks its keycap with it: hollow, in the
+   button's own soft ink. A primary button lights its cap white
+   (`.bq-key.is-primary`, `.dc-leave`, `.tr-go`), and THE HARBOUR
+   BOUTIQUE's WEAR THIS for the look already on said ENTER in a bright cap while
+   pressing it did nothing (the newcomer bug hunt, 6 Dec 2026). */
+.pixel-ui .px-button:is(:disabled, [aria-disabled='true']) > .px-keycap {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 var(--u) currentColor;
+}
 .pixel-ui .px-button:has(> .px-keycap):focus {
   box-shadow: 0 0 0 var(--u) var(--gold), 0 calc(var(--u) * 2) 0 calc(var(--u) * -1) var(--ink);
 }
