@@ -1309,7 +1309,7 @@ describe('what became of an errand', () => {
   });
 
   it('owns up to a thing that went down with the pack', () => {
-    expect(report('WIPED').pressure[0]).toBe("BROCK'S CRATE went down with the pack - Brock will want to hear");
+    expect(report('WIPED').pressure[0]).toBe("BROCK'S CRATE went down with the pack - BROCK will want to hear");
   });
 
   it('sends nobody an amber found once Bill has his: it is a fossil for Oak', () => {
@@ -1350,7 +1350,7 @@ describe('what became of an errand', () => {
         durationMs: RAID_DURATION_MS,
         saved: true,
       });
-      expect(dropped.pressure[0], outcome).toBe("BROCK'S CRATE was left behind - Brock will want to hear");
+      expect(dropped.pressure[0], outcome).toBe("BROCK'S CRATE was left behind - BROCK will want to hear");
     }
   });
 

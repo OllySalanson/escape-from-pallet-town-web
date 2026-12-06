@@ -21,7 +21,7 @@ import type { RunSnapshot } from './RunManager';
 import { hunterFleePenaltyMs } from './fleePenalty';
 import { survivingSecureItems } from './raidSettlement';
 import { formatElapsedClock, formatRaidClock } from './raidClock';
-import { errandForItem, type Errand } from '../hub/errands';
+import { errandForItem, giverCalled, type Errand } from '../hub/errands';
 import { missionTitle } from '../base/bankMissions';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
 import { recoveryStillOwedLine } from '../hub/recovery';
@@ -948,11 +948,11 @@ function errandLines(
     // A mission come home is a row of its own (`missionsBroughtHome`), never a line.
     ...named([...banked, ...secured])
       .filter(({ errand }) => missionTitle(errand) === undefined)
-      .map(({ errand, thing }) => `${thing} is home - take it to ${errand.name}`),
-    ...named(lost).map(
-      ({ errand, thing }) => `${thing} went down with the pack - ${errand.name} will want to hear`,
-    ),
-    ...leftBehind.map(({ errand, thing }) => `${thing} was left behind - ${errand.name} will want to hear`),
+      .map(({ errand, thing }) => `${thing} is home - take it to ${giverCalled(errand)}`),
+    // The giver as every line calls them: "Nurse Joy will want to hear" beside
+    // JOY everywhere else (the missions tester, 6 Dec 2026).
+    ...named(lost).map(({ errand, thing }) => `${thing} went down with the pack - ${giverCalled(errand)} will want to hear`),
+    ...leftBehind.map(({ errand, thing }) => `${thing} was left behind - ${giverCalled(errand)} will want to hear`),
   ];
 }
 
