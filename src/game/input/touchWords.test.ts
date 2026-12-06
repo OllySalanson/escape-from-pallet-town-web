@@ -9,6 +9,7 @@ import { fieldHealHint } from '../world/fieldHealHint';
 import { awayLine } from '../base/homeGarden';
 import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards';
 import { EMPTY_CHEST } from '../ui/teamView';
+import { MOUSE_NOTE } from '../maker/makerView';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
 
 afterEach(() => resetTouchPlay());
@@ -46,6 +47,20 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     // Only a mouse is dragged (`ui/menuDrag.ts`); a tap on one standing leaves it at home.
     expect(touchWording(EMPTY_CHEST)).toBe('Everybody is going. Tap one to leave it at home.');
     expect(touchWording(EMPTY_CHEST)).not.toMatch(/\bdrag/i);
+  });
+
+  // The phone hunt, 6 Dec 2026: MAKE A MAP on a phone said drawing needs a
+  // mouse while a finger painted, and named keys a phone has none of.
+  it('tells MAKE A MAP\'s maker that a finger draws, and names no keyboard key', () => {
+    const note = MOUSE_NOTE.replace(/<[^>]+>/g, '');
+    expect(touchWording(note)).toBe('A finger draws: tap the map, or drag a stroke.');
+    expect(touchWording('Paints the ground under the pointer. Drag to paint a stroke. Key: B.')).toBe('Paints the ground under the pointer. Drag to paint a stroke.');
+    expect(touchWording('Takes back the last change. Ctrl+Z.')).toBe('Takes back the last change.');
+    expect(touchWording('Puts the entrance away again. Key: Esc.')).toBe('Puts the entrance away again.');
+    expect(touchWording('Draws a tile 8 pixels wide. Ctrl and the mouse wheel zoom about the pointer.')).toBe('Draws a tile 8 pixels wide.');
+    expect(touchHelpLine('CLICK the map to paint · CTRL+Z undo · ESC cancel')).toBe('TAP the map to paint · BACK cancel');
+    // A key word inside a sentence is not a key named for a button.
+    expect(touchWording('The Key: it opens the gate.')).toBe('The Key: it opens the gate.');
   });
 
   it('leaves words that are not keys alone', () => {
