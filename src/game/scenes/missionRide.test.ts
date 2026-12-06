@@ -67,6 +67,15 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.scene.callTheMissionRide(true)).toBeNull();
   });
 
+  // The missions first-hour playtest, 6 Dec 2026: the key forgotten in the
+  // hoard, the player waited on WESTWARD ROAD for the minute and was told
+  // "The bike's on its way to WESTWARD ROAD. Head here!"
+  it('says the ride is here, not which way to head, to a player already standing where it comes', () => {
+    const raid = inARaid();
+    Object.assign(raid.scene as object, { currentTile: { ...WESTWARD.position } });
+    expect(raid.scene.callTheMissionRide(false)).toMatch(/^OAK: Leave it - get home safe! .*'s here at WESTWARD ROAD!$/);
+  });
+
   it('comes anyway at a minute left, said with the minute warning rather than over it', () => {
     const raid = inARaid();
     raid.scene.callTheMissionRideAtTheMinute(61_000);
