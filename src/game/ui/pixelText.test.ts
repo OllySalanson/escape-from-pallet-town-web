@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   fontSizeOf,
   greyness,
+  hardenContext,
   inkMask,
   inkPieces,
   inkThreshold,
@@ -10,9 +11,33 @@ import {
   pixelAdvance,
   snapOffset,
   stackedParts,
+  withPlainApostrophes,
 } from './pixelText';
 
 describe('pixel text', () => {
+  it('draws every apostrophe as the one straight mark, written either way', () => {
+    expect(withPlainApostrophes('The wild MEOWTH is guarding MEOWTH\u2019S HOARD. It won\'t let you near!')).toBe(
+      "The wild MEOWTH is guarding MEOWTH'S HOARD. It won't let you near!",
+    );
+    expect(withPlainApostrophes('THE SAILORS\u2019 REST')).toBe("THE SAILORS' REST");
+    expect(withPlainApostrophes('No apostrophe at all')).toBe('No apostrophe at all');
+  });
+
+  it('hands a canvas the straight mark to fill, stroke and measure, on the browser\'s own path too', () => {
+    const fill = vi.fn();
+    const stroke = vi.fn();
+    const measure = vi.fn((text: string) => ({ width: text.length }) as TextMetrics);
+    // A gradient fill is left to the browser, so the text reaches its own fillText.
+    const context = { font: "12px 'Orange Kid'", fillStyle: {}, strokeStyle: {}, fillText: fill, strokeText: stroke, measureText: measure };
+    hardenContext(context as unknown as CanvasRenderingContext2D);
+    context.fillText('THAT\u2019S IT', 0, 0);
+    context.strokeText('THAT\u2019S IT', 0, 0);
+    context.measureText('THAT\u2019S IT');
+    expect(fill).toHaveBeenCalledWith("THAT'S IT", 0, 0, undefined);
+    expect(stroke).toHaveBeenCalledWith("THAT'S IT", 0, 0, undefined);
+    expect(measure).toHaveBeenCalledWith("THAT'S IT");
+  });
+
   it('reads the size out of a canvas font shorthand', () => {
     expect(fontSizeOf("bold 16px 'Orange Kid'")).toBe(16);
     expect(fontSizeOf('10.5px monospace')).toBe(10.5);

@@ -251,6 +251,20 @@ export function isMarked(char: string): boolean {
   return /[\u0300-\u036f]/.test(char.normalize('NFD'));
 }
 
+/**
+ * Text as the game draws it: every apostrophe the one straight mark. Orange Kid
+ * draws a curly ’ as a slanted tick and a straight ' as an upright one, and the
+ * game's words use both - most dialogue the straight one, the vale's place
+ * names and many keepers the curly - so one box could hold both: "The wild
+ * MEOWTH is guarding MEOWTH’S HOARD. It won't let you near!", and Oak's hall
+ * lines changed mark from one box to the next (the first-missions hunt, 6 Dec
+ * 2026). Settled here, where every canvas `Text` is drawn and measured, rather
+ * than in a hundred and forty strings, so a line written either way draws the same.
+ */
+export function withPlainApostrophes(text: string): string {
+  return text.includes('\u2019') ? text.replaceAll('\u2019', "'") : text;
+}
+
 /** The size a canvas `font` shorthand asks for, or null when it names none in px. */
 export function fontSizeOf(font: string): number | null {
   const match = /(\d+(?:\.\d+)?)px/.exec(font);
@@ -707,7 +721,8 @@ export function hardenContext(context: CanvasRenderingContext2D): void {
     context.imageSmoothingEnabled = smoothing;
   };
 
-  context.fillText = (text: string, x: number, y: number, maxWidth?: number): void => {
+  context.fillText = (said: string, x: number, y: number, maxWidth?: number): void => {
+    const text = withPlainApostrophes(said);
     const threshold = thresholdNow();
     if (threshold === null || maxWidth !== undefined) {
       nativeFill(text, x, y, maxWidth);
@@ -716,7 +731,8 @@ export function hardenContext(context: CanvasRenderingContext2D): void {
     stamp('fill', text, x, y, threshold);
   };
 
-  context.strokeText = (text: string, x: number, y: number, maxWidth?: number): void => {
+  context.strokeText = (said: string, x: number, y: number, maxWidth?: number): void => {
+    const text = withPlainApostrophes(said);
     const threshold = thresholdNow();
     if (threshold === null || maxWidth !== undefined || typeof context.strokeStyle !== 'string') {
       nativeStroke(text, x, y, maxWidth);
@@ -725,7 +741,8 @@ export function hardenContext(context: CanvasRenderingContext2D): void {
     stamp('stroke', text, x, y, threshold);
   };
 
-  context.measureText = (text: string): TextMetrics => {
+  context.measureText = (said: string): TextMetrics => {
+    const text = withPlainApostrophes(said);
     const native = nativeMeasure(text);
     const threshold = thresholdNow();
     if (threshold === null) {
