@@ -150,7 +150,7 @@ import { GAME_FONT } from '../ui/gameFont';
 import { CAPTION_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { KeyPresses } from '../input/KeyPresses';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
-import { anyoneFitToRaid } from '../hub/recovery';
+import { fitToRaidOnceHome } from '../hub/recovery';
 import {
   BATTLE_PANEL,
   BATTLE_PANEL_FRAME,
@@ -5925,8 +5925,9 @@ export class BattleScene extends Phaser.Scene {
       // The one thing the other side did that beat you, read off this fight's own lines.
       beatenBy: this.whatBeatThePlayer() ?? undefined,
       // A wipe restocks the kit but revives nobody, so whether the lab will
-      // let this player out again is read off the stash just written.
-      fitToRaid: anyoneFitToRaid(new SaveManager().load()?.stash),
+      // let this player out again is read off the save just written - and
+      // Oak's free revive while Joy's is under the cloud (`fitToRaidOnceHome`).
+      fitToRaid: fitToRaidOnceHome(new SaveManager().load()),
       restocked,
       saved,
       ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
