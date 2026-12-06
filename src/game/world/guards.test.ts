@@ -61,9 +61,9 @@ describe('a guard’s charge', () => {
   it('says who it is and what it guards', () => {
     expect(guardChargeLines(GASTLY)).toEqual([
       'GASTLY: Gast gast!',
-      'The wild GASTLY is guarding SAILORS’ REST. It will not let you near!',
+      "The wild GASTLY is guarding SAILORS’ REST. It won't let you near!",
     ]);
-    expect(guardChargeLines(GASTLY, true)).toEqual(['The GASTLY will not let you near SAILORS’ REST!']);
+    expect(guardChargeLines(GASTLY, true)).toEqual(["The GASTLY won't let you near SAILORS’ REST!"]);
     expect(guardHint(GASTLY)).toBe('GASTLY Lv 12 GUARDS SAILORS’ REST');
     expect(guardedCaptionLine(GASTLY, 'Water Stone')).toBe('GASTLY Lv 12 HAS A WATER STONE');
     // Once this save has carried the stone home, the caption names only the guard.

@@ -279,7 +279,7 @@ try {
     }
     return null;
   })();
-  check(again === 'The GASTLY will not let you near SAILORS’ REST!', `come at again, it says only that ("${again}")`);
+  check(again === "The GASTLY won't let you near SAILORS’ REST!", `come at again, it says only that ("${again}")`);
   await intoTheFight();
   await runAway();
   check(await page.evaluate(`!${WORLD}.bag.count('water-stone')`), 'running from it twice has taken nothing from the grave');
