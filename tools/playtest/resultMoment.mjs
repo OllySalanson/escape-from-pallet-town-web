@@ -7,11 +7,16 @@
 // the place. It checks that everything on the stage is inside the window, that
 // the place was handed over, and that every find reached the chest.
 //
-//   node tools/playtest/resultMoment.mjs <test-mode build dir> <out dir> [--window=1280x800] [--clip] [--port=CDP port]
+//   node tools/playtest/resultMoment.mjs <test-mode build dir> <out dir> [--window=1280x800 | --phone=<device>] [--clip] [--port=CDP port]
 //
 // `--clip` also records the haul's stage playing in, a frame every 100ms, as
 // one animated PNG at half size, and every fourth frame as a picture of its own.
 // `--port` uses a browser already running rather than starting one.
+// `--phone` plays it in one of `phone.mjs`'s devices, touched before the raid
+// ends so the pad is up, as a phone shows it. The raid ends with the browser's
+// address bar showing, 60 pixels off the height, and it slides away once the
+// result is up, as a phone's does when the page is touched: it checks the
+// place the raid got out of still covers the whole stage after.
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -19,11 +24,14 @@ import { extname, join, normalize } from 'node:path';
 import { animatedPng, decodePng } from './apng.mjs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const [width, height] = (option('window') ?? '1280x800').split('x').map(Number);
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
+const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x800').split('x').map(Number);
 const clip = args.includes('--clip');
 if (!dist) throw new Error('resultMoment: name a test-mode build directory');
 mkdirSync(out, { recursive: true });
@@ -120,6 +128,19 @@ const STAGE = `JSON.stringify((() => {
   };
 })())`;
 
+/** How much of a phone's height its browser's address bar takes while it shows. */
+const ADDRESS_BAR = 60;
+
+/** Where the place the raid got out of is drawn, against the stage it must cover from edge to edge. */
+const PLACE_COVER = `JSON.stringify((() => {
+  const scene = ${GAME}.scene.getScene('extraction');
+  const place = scene.children.list.find((each) => each.texture?.key === 'raid-result-place');
+  if (!place) return null;
+  const b = place.getBounds();
+  const stage = { width: scene.scale.width, height: scene.scale.height };
+  return { place: [b.x, b.y, b.width, b.height].map(Math.round), stage, covers: b.x <= 0.5 && b.y <= 0.5 && b.right >= stage.width - 0.5 && b.bottom >= stage.height - 0.5 };
+})())`;
+
 const browser = option('port') ? attachBrowser(Number(option('port')), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
 let faults = 0;
 const fault = (why) => {
@@ -128,6 +149,7 @@ const fault = (why) => {
 };
 try {
   const page = await browser.openPage('about:blank');
+  if (phone) await emulateDevice(page, phone);
   const until = (expression, what = expression) => page.waitFor(expression, { what, timeoutMs: 90_000 });
   const press = async (code, holdMs = 60) => {
     await page.keyDown(code);
@@ -154,6 +176,14 @@ try {
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  // A finger on the empty bar over the stage: the pad comes up, as a phone has it.
+  if (phone) {
+    await emulateDevice(page, { ...phone, height: phone.height - ADDRESS_BAR });
+    await sleep(600);
+    const bar = await page.evaluate(`(() => { const c = ${GAME}.canvas.getBoundingClientRect(); return [innerWidth / 2, Math.max(2, c.top / 2)]; })()`);
+    await touchTap(page, bar[0], bar[1], 80);
+    await sleep(600);
+  }
   // The first report ends the raid by the world's own hand-over; the picture of
   // the place it hands over is kept for the reports after it.
   await page.evaluate(`(() => { const plugin = ${world}.scene; const start = plugin.start.bind(plugin);
@@ -172,6 +202,10 @@ try {
       await page.evaluate(`void ${GAME}.scene.getScenes(true)[0].scene.start('extraction', { report: ${JSON.stringify(report)}, place: window.__place })`);
     }
     await until(`Boolean(document.querySelector('#screens .menu-overlay [data-moment-stage]')) && document.querySelector('[data-moment-headline]')?.textContent.length > 0 && ${GAME}.scene.getScene('extraction').report.eyebrow === ${JSON.stringify(report.eyebrow)} && ${GAME}.scene.getScene('extraction').report.haulTier === ${JSON.stringify(report.haulTier)}`, `the ${name} result`);
+    if (phone && name === Object.keys(REPORTS)[0]) {
+      await sleep(800);
+      await emulateDevice(page, phone);
+    }
     if (recording) {
       const frames = [];
       const stamps = [];
@@ -204,6 +238,8 @@ try {
     const stage = JSON.parse(await page.evaluate(STAGE));
     console.log(`       ${JSON.stringify(stage)}`);
     if (!stage.inPlace) fault('the stage does not stand in the place the raid got out of');
+    const cover = JSON.parse(await page.evaluate(PLACE_COVER));
+    if (cover && !cover.covers) fault(`the place is drawn short of the stage: ${JSON.stringify(cover)}`);
     if (!stage.menuPixel) fault("the stage is not drawn in the menus' one pixel");
     if (stage.mates < report.team.length) fault(`only ${stage.mates} of the team are on the stage`);
     if (stage.filled !== stage.flights) fault(`${stage.flights} things flew and ${stage.filled} squares filled`);

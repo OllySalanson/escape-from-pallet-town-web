@@ -45,6 +45,7 @@ import type { SceneDescription } from '../dev/testDescribe';
 import { formatExperience } from '../ui/pokemonSummary';
 import { pixelCommitBar, pixelHpBar, pixelScreen, pixelShinyStar, pixelTag, pixelWindow } from '../ui/pixelUi';
 import { pixelMonIconForDex } from '../ui/monIcon';
+import { coverPicture } from '../display/coverPicture';
 
 export interface ExtractionSceneData {
   readonly report: ExtractionReport;
@@ -377,7 +378,8 @@ export class ExtractionScene extends Phaser.Scene {
   /**
    * Draws the place the raid got out of over the whole canvas, exactly where
    * the world drew it, so the result's screen dims it rather than replacing it
-   * with black. False when no picture was handed over.
+   * with black, and over the whole canvas again whenever it is resized
+   * (`coverPicture`). False when no picture was handed over.
    */
   private standInThePlace(): boolean {
     const place = this.place;
@@ -388,7 +390,16 @@ export class ExtractionScene extends Phaser.Scene {
       this.textures.remove(PLACE_TEXTURE);
     }
     this.textures.addImage(PLACE_TEXTURE, place);
-    this.add.image(0, 0, PLACE_TEXTURE).setOrigin(0, 0).setDisplaySize(this.scale.width, this.scale.height);
+    const picture = this.add.image(0, 0, PLACE_TEXTURE).setOrigin(0.5, 0.5);
+    // Laid again whenever the stage is resized - a phone's address bar sliding
+    // away, a phone turned - or it is left short of the stage it stood in.
+    const lay = (): void => {
+      const cover = coverPicture(place, { width: this.scale.width, height: this.scale.height });
+      picture.setPosition(cover.x, cover.y).setScale(cover.scale);
+    };
+    lay();
+    this.scale.on(Phaser.Scale.Events.RESIZE, lay);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, lay));
     return true;
   }
 
