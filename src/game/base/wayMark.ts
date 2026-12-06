@@ -205,6 +205,9 @@ export function runnerChevrons(elapsedMs: number, playerY: number, railY: number
   return rows;
 }
 
+/** The yard's chevron's depth: over the map and its markers, under anything that is being read. */
+export const YARD_WAY_MARK_DEPTH = FLOOR_FURNITURE_DEPTH + 3;
+
 /** The chevron in the yard: over the Arena's door, or at the screen's edge on the way there. */
 export class YardWayMark {
   private readonly scene: Phaser.Scene;
@@ -220,8 +223,7 @@ export class YardWayMark {
     this.still = still;
     this.keepOff = keepOff;
     ensureChevron(scene);
-    // Over the map and under anything that is being read.
-    this.image = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setScale(2).setDepth(FLOOR_FURNITURE_DEPTH + 3);
+    this.image = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setScale(2).setDepth(YARD_WAY_MARK_DEPTH);
   }
 
   /**

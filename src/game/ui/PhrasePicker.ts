@@ -84,8 +84,12 @@ export function phraseLayout(measures: PhraseMeasures): { readonly rows: number;
   return clear ?? layouts[0];
 }
 
-/** The phrase window's depth: over every world band and marker, under dialogue. */
-export const PHRASE_PICKER_DEPTH = 4;
+/**
+ * The phrase window's depth: over every world band and marker and the yard's
+ * chevron (`YARD_WAY_MARK_DEPTH`), under dialogue. At 4 the chevron over the
+ * RAID ARENA's door, at 4.1, stood on NICE OUTFIT! (the non-gamer pass, 6 Dec 2026).
+ */
+export const PHRASE_PICKER_DEPTH = 5;
 
 export class PhrasePicker {
   private readonly frame: Phaser.GameObjects.Graphics;
