@@ -68,7 +68,7 @@ import { statusAbbreviation } from '../pokemon/battle/status';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_SIDE, BACKDROP_SKY, doubleBattleBackdrop, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -252,6 +252,11 @@ import {
   statusTagSeat,
   statusBeforeLines,
   battleCompositionOffset,
+  battleDepth,
+  type BattleDepth,
+  FLAT_BATTLE,
+  rowTextDrop,
+  rowButton,
   type MatchupTone,
   type ShownStatus,
 } from './battlePresentation';
@@ -645,6 +650,15 @@ export class BattleScene extends Phaser.Scene {
   private sprites = new Map<string, Phaser.GameObjects.Image>();
   /** The trainer's picture while it stands on the field, challenging (`standTrainerOnField`); gone once they send out. */
   private trainerPic: Phaser.GameObjects.Image | undefined;
+  /** How this screen's height is spent (`battleDepth`): flat on any screen no taller than a landscape one. */
+  private depth: BattleDepth = FLAT_BATTLE;
+  /** The field, kept so a phone turned in a fight can draw it again deeper or flatter. */
+  private backdrop: Phaser.GameObjects.Image | undefined;
+  /** The buttons a tall screen draws its rows as (`rowButton`); empty on any other. */
+  private rowButtons: Phaser.GameObjects.Graphics | undefined;
+  private rowButtonRects: readonly { x: number; y: number; width: number; height: number }[] = [];
+  /** The rows the buttons were drawn for: any other panel since has none. */
+  private rowButtonsFor: readonly Phaser.GameObjects.Text[] = [];
   /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
   private slides = new Map<Phaser.GameObjects.Image, { readonly fromX: number; readonly toX: number; readonly startsAt: number; readonly landed: () => void }>();
   /**
@@ -1209,10 +1223,11 @@ export class BattleScene extends Phaser.Scene {
     );
     this.noteWhoFacesWhom();
     this.cameras.main.setBackgroundColor('#1c1819');
+    this.depth = battleDepth({ width: this.scale.width, height: this.scale.height });
     this.centreComposition();
     this.cameras.main.fadeIn(180, 0, 0, 0);
     this.drawBackdrop();
-    const recentre = () => this.centreComposition();
+    const recentre = () => this.fitDepthToScreen();
     this.scale.on?.(Phaser.Scale.Events.RESIZE, recentre);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.scale.off?.(Phaser.Scale.Events.RESIZE, recentre),
@@ -1536,6 +1551,60 @@ export class BattleScene extends Phaser.Scene {
    * read as a position on the battle screen, which is why nothing else here
    * knows the window size.
    */
+  /**
+   * How far up the foe's side stands on this screen (`battleDepth`), in whole
+   * pixels: as far as the whole rows of field painted in under it reach, so
+   * the foe stands on its platform to the pixel. A double battle's field has
+   * no band clear of both pairs' platforms, and stays as composed.
+   */
+  private get fieldRise(): number {
+    return Math.round(this.deepRows * (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
+  }
+
+  /** `depth`, read through a scene that may have been made without its fields (the tests' stand-ins). */
+  private get screenDepth(): BattleDepth {
+    return this.depth ?? FLAT_BATTLE;
+  }
+
+  /** The rows of the field's art painted in between the two platforms for `depth`. */
+  private get deepRows(): number {
+    return this.state.unitCount > 1 ? 0 : Math.round(this.screenDepth.rise / (GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height));
+  }
+
+  /**
+   * A phone turned in a fight: the field deepens or flattens for the new
+   * screen, and everything standing on the foe's side and the panel's rows go
+   * with it. Until then only the composition was recentred.
+   */
+  private fitDepthToScreen(): void {
+    const depth = battleDepth({ width: this.scale.width, height: this.scale.height });
+    if (depth.grow !== this.screenDepth.grow || depth.rise !== this.screenDepth.rise) {
+      const was = this.fieldRise;
+      this.depth = depth;
+      this.drawBackdrop();
+      const moved = this.fieldRise - was;
+      if (moved !== 0) {
+        for (const [key, plate] of this.plates) {
+          if (key.startsWith('enemy')) {
+            plate.container.y -= moved;
+          }
+        }
+        for (const [key, sprite] of this.sprites) {
+          if (key.startsWith('enemy')) {
+            sprite.y -= moved;
+          }
+        }
+        if (this.trainerPic) {
+          this.trainerPic.y -= moved;
+        }
+      }
+      if (this.commandContainer?.visible && (this.mode === 'main' || this.isRowListMode)) {
+        this.showCommands();
+      }
+    }
+    this.centreComposition();
+  }
+
   private centreComposition(): void {
     const offset = battleCompositionOffset({ width: this.scale.width, height: this.scale.height });
     this.cameras.main.setScroll(-offset.x, -offset.y);
@@ -1554,9 +1623,10 @@ export class BattleScene extends Phaser.Scene {
    */
   private drawBackdrop(): void {
     const double = this.state.unitCount > 1;
-    const key = double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY;
+    const rows = this.deepRows;
+    const key = `${double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY}${rows > 0 ? `-deep-${rows}` : ''}`;
     if (!this.textures.exists(key)) {
-      this.createWideBackdrop(key, double);
+      this.createWideBackdrop(key, double, rows);
     }
     // Still a fractional scale, 320 / 255 across: this art is 255 pixels wide
     // and the field is 320, so nothing short of a 320-wide redraw lands every
@@ -1564,12 +1634,15 @@ export class BattleScene extends Phaser.Scene {
     // edges; the redraw is an art task of its own.
     const across = BATTLEFIELD_WIDTH / GRASS_BACKDROP_ART.width;
     const down = GRASS_BACKDROP_DEPTH / GRASS_BACKDROP_ART.height;
-    this.add
-      .image(-BACKDROP_SIDE * across, -BACKDROP_SKY * down, key)
+    // Its rows painted in between the platforms (`deepRows`) stand the art's top that much higher.
+    this.backdrop?.destroy();
+    this.backdrop = this.add
+      .image(-BACKDROP_SIDE * across, -(BACKDROP_SKY + rows) * down, key)
       .setOrigin(0, 0)
+      .setDepth(-1)
       .setDisplaySize(
         (GRASS_BACKDROP_ART.width + BACKDROP_SIDE * 2) * across,
-        (GRASS_BACKDROP_ART.height + BACKDROP_SKY) * down,
+        (GRASS_BACKDROP_ART.height + BACKDROP_SKY + rows) * down,
       );
     this.centreComposition();
   }
@@ -1584,7 +1657,7 @@ export class BattleScene extends Phaser.Scene {
    */
   private throwBallSprite(): void {
     this.ballSprite?.destroy();
-    const spot = combatantSpot('enemy', 0, this.state.unitCount);
+    const spot = combatantSpot('enemy', 0, this.state.unitCount, this.fieldRise);
     const from = { x: 60, y: 150 };
     // At the foe's feet.
     const to = { x: spot.x, y: spot.ground - 8 };
@@ -1626,7 +1699,7 @@ export class BattleScene extends Phaser.Scene {
    * a double, the double's own field first - see `battleBackdrop.ts` for what
    * changes and why.
    */
-  private createWideBackdrop(key: string, double: boolean): void {
+  private createWideBackdrop(key: string, double: boolean, rows = 0): void {
     const { x, y, width, height } = GRASS_BACKDROP_ART;
     const source = this.textures.get('battle-background-grass').getSourceImage() as CanvasImageSource;
     const scratch = document.createElement('canvas');
@@ -1639,7 +1712,7 @@ export class BattleScene extends Phaser.Scene {
     scratchContext.drawImage(source, x, y, width, height, 0, 0, width, height);
     const art = { width, height, data: scratchContext.getImageData(0, 0, width, height).data };
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
-    const wide = widenedBackdrop(field);
+    const wide = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows) : widenedBackdrop(field);
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;
@@ -1667,7 +1740,7 @@ export class BattleScene extends Phaser.Scene {
           continue;
         }
         const sprite = this.createCombatantSprite(ref, combatant);
-        const spot = combatantSpot(side, ref.slot, this.state.unitCount);
+        const spot = combatantSpot(side, ref.slot, this.state.unitCount, this.fieldRise);
         // A shiny sparkles once it has landed, as FireRed's does once its
         // plate is up (`TryShinyAnimation`).
         this.slideOntoSpot(sprite, spot.x, delay, () => this.sparkleIfShiny(ref, combatant.pokemon));
@@ -1682,7 +1755,7 @@ export class BattleScene extends Phaser.Scene {
    * its plate are not on the field yet. `trainerMakesWay` sends them out.
    */
   private standTrainerOnField(id: TrainerFrontPicId): void {
-    const spot = trainerPicSpot();
+    const spot = trainerPicSpot(this.fieldRise);
     const pic = this.add
       .image(spot.offX, spot.y, trainerFrontPicTextureKey(id))
       .setScale(spot.scale)
@@ -1711,7 +1784,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.trainerPic = undefined;
     this.slides?.delete(pic);
-    this.slideOntoSpot(pic, trainerPicSpot().offX, 0, () => pic.destroy());
+    this.slideOntoSpot(pic, trainerPicSpot(this.fieldRise).offX, 0, () => pic.destroy());
     for (const ref of slotsOf(this.state, 'enemy')) {
       const combatant = unitAt(this.state, ref);
       this.standOnSpot(ref)?.setVisible(true);
@@ -1750,7 +1823,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** One sprite, placed off the field and masked to it, ready to slide in. */
   private createCombatantSprite(ref: SlotRef, combatant: BattleCombatant): Phaser.GameObjects.Image {
-    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount);
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
     const sprite = this.add
       .image(
         combatantEntryX(ref.side),
@@ -1789,7 +1862,7 @@ export class BattleScene extends Phaser.Scene {
    */
   private createStatusBox(ref: SlotRef, combatant: BattleCombatant): CombatantPlate {
     const showNumbers = ref.side === 'player';
-    const layout = statusPlateLayout(ref.side, ref.slot, this.state.unitCount);
+    const layout = statusPlateLayout(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
     const { x, y } = layout;
     const container = this.add.container(0, 0).setDepth(6);
     // Drawn, not stretched. `hud-box.png` is 32x32 with a one-pixel border, so
@@ -1944,7 +2017,7 @@ export class BattleScene extends Phaser.Scene {
     if (!sprite) {
       return undefined;
     }
-    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount);
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
     this.tweens.killTweensOf(sprite);
     // Optional: the scene's tests stand it up without its constructor.
     this.slides?.delete(sprite);
@@ -1957,7 +2030,7 @@ export class BattleScene extends Phaser.Scene {
    * switch, a replacement or an evolution re-seats it.
    */
   private seatedY(ref: SlotRef): number {
-    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount);
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
     const shown = this.displayed.get(plateKey(ref.side, ref.slot)) ?? unitAt(this.state, ref)?.pokemon;
     return shown ? seatedSpriteY(spot, ref.side, shown.base.dexId) : spot.y;
   }
@@ -2091,7 +2164,7 @@ export class BattleScene extends Phaser.Scene {
     this.commandContainer.add(this.createPanelFrame());
     this.moveGuidanceTexts = this.isRowListMode
       ? [0, 1].map((line) => {
-          const layout = moveGuidanceLayout(line);
+          const layout = moveGuidanceLayout(line, this.screenDepth.grow);
           // No fixed width here: guidance must never be silently truncated.
           const text = this.add.text(layout.x, COMMAND_Y + layout.y, '', {
             fontFamily: BATTLE_FONT,
@@ -2113,6 +2186,8 @@ export class BattleScene extends Phaser.Scene {
         }),
       );
     }
+    this.rowButtons = this.add.graphics();
+    this.commandContainer.add(this.rowButtons);
     // The bag is cards (the round-3 look's "bag in a fight"): each row its
     // item's picture beside its name and count, the chosen one gold.
     const bag = this.bagRowItems(start, labels.length);
@@ -2124,25 +2199,33 @@ export class BattleScene extends Phaser.Scene {
       this.commandContainer.add(this.bagCard);
       const gutter = this.cursorGutter('13px');
       this.bagCardRects = labels.map((_, index) => {
-        const layout = moveCommandLayout(index);
-        return { x: layout.x + gutter - BAG_CARD_PAD, y: COMMAND_Y + layout.y, width: layout.width - gutter + BAG_CARD_PAD, height: layout.height };
+        const layout = moveCommandLayout(index, this.screenDepth.grow);
+        // On a tall screen the card is the row's whole button (`rowButton`).
+        return this.screenDepth.grow > 0
+          ? { ...rowButton(index, this.screenDepth.grow), y: COMMAND_Y + rowButton(index, this.screenDepth.grow).y }
+          : { x: layout.x + gutter - BAG_CARD_PAD, y: COMMAND_Y + layout.y, width: layout.width - gutter + BAG_CARD_PAD, height: layout.height };
       });
       bag.forEach((itemId, index) => {
-        const card = this.bagCardRects[index];
+        const row = moveCommandLayout(index, this.screenDepth.grow);
         this.commandContainer.add(
-          // Placed by its middle: the art is 16 square, so its edges stay on whole pixels.
-          this.add.image(card.x + BAG_CARD_PAD + BAG_ICON_SIZE / 2, card.y + BAG_ICON_SIZE / 2, iconTextureKey(itemIconName(itemId))),
+          // Placed by its middle, beside its name: the art is 16 square, so its edges stay on whole pixels.
+          this.add.image(row.x + gutter + BAG_ICON_SIZE / 2, COMMAND_Y + row.y + rowTextDrop(row) + BAG_ICON_SIZE / 2, iconTextureKey(itemIconName(itemId))),
         );
       });
       this.bagCardEdge = this.add.graphics();
       this.commandContainer.add(this.bagCardEdge);
     }
+    const grow = this.screenDepth.grow;
+    const buttons: { x: number; y: number; width: number; height: number }[] = [];
     this.commandTexts = labels.map((label, index) => {
-      const layout = this.isRowListMode ? moveCommandLayout(index) : undefined;
-      const position = bag && layout ? { ...layout, x: layout.x + BAG_ICON_ROOM, width: layout.width - BAG_ICON_ROOM } : (layout ?? mainCommandLayout(index, labels.length, asking !== undefined));
+      const layout = this.isRowListMode ? moveCommandLayout(index, grow) : undefined;
+      const main = layout ? undefined : mainCommandLayout(index, labels.length, asking !== undefined, grow);
+      // Down the middle of a tall row, which is a button (`rowButton`).
+      const drop = layout ? rowTextDrop(layout) : 0;
+      const position = bag && layout ? { ...layout, x: layout.x + BAG_ICON_ROOM, width: layout.width - BAG_ICON_ROOM } : (layout ?? main ?? { x: 0, y: 0 });
       const text = this.add.text(
         position.x,
-        COMMAND_Y + position.y,
+        COMMAND_Y + position.y + drop,
         label,
         {
           fontFamily: BATTLE_FONT,
@@ -2151,19 +2234,52 @@ export class BattleScene extends Phaser.Scene {
           ...(layout
             ? {
                 fixedWidth: bag ? layout.width - BAG_ICON_ROOM : layout.width,
-                fixedHeight: layout.height,
+                fixedHeight: layout.height - drop,
                 wordWrap: { width: bag ? layout.width - BAG_ICON_ROOM : layout.width },
               }
             : {}),
         },
       );
-      text
+      const button = layout && grow > 0 ? rowButton(index, grow) : main?.button;
+      // On a tall screen the whole button takes a thumb, not only the words on it.
+      const target = button
+        ? this.add.zone(button.x, COMMAND_Y + button.y, button.width, button.height).setOrigin(0, 0)
+        : text;
+      if (button) {
+        buttons.push({ ...button, y: COMMAND_Y + button.y });
+      }
+      target
         .setInteractive({ useHandCursor: true })
         .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, start + index, pointer))
         .on('pointerout', () => this.unlightRow())
         .on('pointerdown', () => this.clickRow(start + index));
       this.commandContainer.add(text);
+      if (target !== text) {
+        this.commandContainer.add(target);
+      }
       return text;
+    });
+    this.rowButtonRects = buttons;
+    this.rowButtonsFor = this.commandTexts;
+  }
+
+  /**
+   * A tall screen's rows as buttons (`rowButton`), the one under the cursor
+   * gold as a bag card is: drawn under the rows, again whenever the cursor moves.
+   */
+  private drawRowButtons(cursor: number): void {
+    const buttons = this.rowButtons;
+    if (!buttons?.active) {
+      return;
+    }
+    buttons.clear();
+    if (this.rowButtonsFor !== this.commandTexts) {
+      return;
+    }
+    this.rowButtonRects.forEach((rect, index) => {
+      // A bag row's card is its own gold (`drawBagCard`).
+      const lit = index === cursor && this.bagCardRects.length === 0;
+      drawPixelWindow(buttons, rect, lit ? { fill: UI.paperLit.value, border: BAG_CARD_EDGE } : { fill: UI.paper.value, border: UI.inkSoft.value });
     });
   }
 
@@ -2249,7 +2365,8 @@ export class BattleScene extends Phaser.Scene {
     // is dimmed under it, across the whole screen the panel spans.
     const cover = this.add.graphics();
     cover.fillStyle(0x101418, 0.9);
-    cover.fillRect(BATTLE_PANEL_FRAME.x, -BATTLE_PANEL_FRAME.height, BATTLE_PANEL_FRAME.width, BATTLE_PANEL.y + BATTLE_PANEL_FRAME.height);
+    // Up to the top of the tallest screen, whose sky is far over the composition's top.
+    cover.fillRect(BATTLE_PANEL_FRAME.x, -MAX_UPRIGHT_STAGE_HEIGHT, BATTLE_PANEL_FRAME.width, BATTLE_PANEL.y + MAX_UPRIGHT_STAGE_HEIGHT);
     container.add(cover);
     this.bagCard = undefined;
     this.bagCardEdge = undefined;
@@ -2743,6 +2860,7 @@ export class BattleScene extends Phaser.Scene {
     });
     this.rowCursor?.setVisible(cursor >= 0 && cursor < this.commandTexts.length);
     this.drawBagCard(cursor);
+    this.drawRowButtons(cursor);
     this.drawPartySlotCard(cursor);
   }
 
@@ -4669,7 +4787,7 @@ export class BattleScene extends Phaser.Scene {
         texture.add(name, 0, frame.x, frame.y, frame.width, frame.height);
       }
     }
-    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount);
+    const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
     const key = plateKey(ref.side, ref.slot);
     const motes = new Map<string, Phaser.GameObjects.Image>();
     let sounded = false;
@@ -5129,7 +5247,7 @@ export class BattleScene extends Phaser.Scene {
     const slot = playerSlotOf(this.state, evolving.pokemon);
     if (slot) {
       const sprite = this.standOnSpot(slot);
-      const scale = combatantSpot(slot.side, slot.slot, this.state.unitCount).scale;
+      const scale = combatantSpot(slot.side, slot.slot, this.state.unitCount, this.fieldRise).scale;
       sprite?.setScale(scale);
     }
     this.mode = 'events';
@@ -5570,7 +5688,7 @@ export class BattleScene extends Phaser.Scene {
       this.ballSprite?.destroy();
       this.ballSprite = undefined;
       const enemy = slotRef('enemy', 0);
-      this.standOnSpot(enemy)?.setScale(combatantSpot('enemy', 0, this.state.unitCount).scale);
+      this.standOnSpot(enemy)?.setScale(combatantSpot('enemy', 0, this.state.unitCount, this.fieldRise).scale);
       return;
     }
 
@@ -5647,7 +5765,7 @@ export class BattleScene extends Phaser.Scene {
       if (!attacker) {
         return;
       }
-      const home = combatantSpot(attackerRef.side, attackerRef.slot, this.state.unitCount).x;
+      const home = combatantSpot(attackerRef.side, attackerRef.slot, this.state.unitCount, this.fieldRise).x;
       const direction = event.user === 'player' ? 16 : -16;
       // Out from its spot and back to it, not from wherever the sprite happens
       // to be: a lunge that began while the entrance slide or another lunge was

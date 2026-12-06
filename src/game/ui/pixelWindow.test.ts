@@ -89,7 +89,10 @@ describe('the drawn window frame', () => {
     // (#949) and the chosen slot on the party screen (#1067): each a chip
     // inside its own window, not a window of its own. The bag card's outline
     // is drawn twice, the second time over its picture (the menus hunt, 2 Dec 2026).
-    expect(battle.match(/drawPixelWindow\(/g) ?? []).toHaveLength(3);
+    // On a tall screen every row is a button inside the panel (the phone hunt,
+    // 6 Dec 2026, `docs/screens/tall-battle/`), each a chip in the same window.
+    expect(battle.match(/drawPixelWindow\(/g) ?? []).toHaveLength(4);
+    expect(battle).toContain('drawPixelWindow(buttons, rect,');
     expect(battle).toContain('drawPixelWindow(this.bagCard,');
     expect(battle).toContain('drawPixelWindow(this.bagCardEdge,');
     expect(battle).toContain('drawPixelWindow(this.partySlotCard,');

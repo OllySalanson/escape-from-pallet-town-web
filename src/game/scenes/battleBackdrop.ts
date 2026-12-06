@@ -260,3 +260,35 @@ export const widenedBackdrop = (art: RgbaImage): RgbaImage => {
   }
   return { width, height, data };
 };
+
+/**
+ * The single battle's field between the foe's platform and the player's, in
+ * the art's rows: below the foe's stamped platform (`SINGLE_FOE_PLATFORM`,
+ * whose last row is 31 under its top) and above the tips of the player's
+ * grass (`SINGLE_PLAYER_PLATFORM`). Nothing stands on these rows but the
+ * field's own bands.
+ */
+export const FIELD_BETWEEN = {
+  from: SINGLE_FOE_PLATFORM.top + (FOE_PLATFORM.bottom - FOE_PLATFORM.top) + 1,
+  to: SINGLE_PLAYER_PLATFORM.top,
+} as const;
+
+/**
+ * The widened single-battle backdrop with `rows` more rows of field between
+ * the two platforms, for a tall screen (`battleDepth` in
+ * `battlePresentation.ts`): the field's bands from `FIELD_BETWEEN` drawn out
+ * deeper, each band keeping its place in the order, so the foe's platform and
+ * everything over it stand further back on the same field. Nothing new is
+ * painted and nothing is stretched across; a band only gets more rows.
+ */
+export const deepenedBackdrop = (widened: RgbaImage, rows: number): RgbaImage => {
+  const from = BACKDROP_SKY + FIELD_BETWEEN.from;
+  const span = FIELD_BETWEEN.to - FIELD_BETWEEN.from;
+  const height = widened.height + rows;
+  const data = new Uint8ClampedArray(widened.width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    const source = y < from ? y : y < from + span + rows ? from + Math.floor(((y - from) * span) / (span + rows)) : y - rows;
+    data.set(widened.data.subarray(source * widened.width * 4, (source + 1) * widened.width * 4), y * widened.width * 4);
+  }
+  return { width: widened.width, height, data };
+};
