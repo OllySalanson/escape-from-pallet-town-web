@@ -190,8 +190,8 @@ export const OAK_FOUND_THE_KEY = says('OAK', "The BOLTHOLE KEY! Come on - let's 
 
 /**
  * Oak, as Joy goes home: the walk goes on to whoever waits at the next cloud's
- * edge, by what they are called - the POLICEMAN - or by their name, which
- * BROCK and THE BOUTIQUE are known by.
+ * edge, by what they are called - the POLICEMAN, the SHOPKEEPER - or by
+ * their name, which BROCK is known by.
  */
 export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'>): string =>
   says('OAK', `Now - ${keeper.called ? `the ${keeper.called.toUpperCase()}` : keeper.name.toUpperCase()} wants a word. This way!`);

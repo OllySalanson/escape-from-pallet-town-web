@@ -453,6 +453,10 @@ export const ERRANDS: readonly Errand[] = [
     giver: 'boutique',
     speaker: 'clerk',
     name: 'the Boutique',
+    // The SHOPKEEPER, as their own counter names them: unnamed, the shop
+    // itself spoke - THE BOUTIQUE: "Our patterns!" - and Oak said THE
+    // BOUTIQUE wanted a word (the later-missions hunt, 6 Dec 2026).
+    called: 'Shopkeeper',
     itemId: 'pattern-book',
     mapId: 'greystone-vale',
     place: 'THE LAST HOUSE',
