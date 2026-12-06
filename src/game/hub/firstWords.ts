@@ -27,7 +27,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'replay'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'replay'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -134,6 +134,15 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     // Said with the harbour still under its cloud as often as not, so it
     // claims nobody watched (the veteran hunt, 2 Dec 2026).
     lines: ['Oak on the radio: every gym in the vale, beaten! Wait till the harbour hears!'],
+  },
+  // Said on the radio, once, after the yard's fireworks for the last of the
+  // harbour's cloud (`base/harbourAwake.ts`), to a player who went their own
+  // way off Oak's last walk: with him there, he says it himself
+  // (`HARBOUR_AWAKE_LINES`).
+  harbourAwake: {
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    lines: ['Oak on the radio: that was the last of the cloud! The whole harbour is awake, and every one of them has you to thank.'],
   },
   // Said at the rail, once, before a lone Pokemon goes over with a catch at
   // base (`hub/benchOffer.ts`): the reason to take it, before the question.

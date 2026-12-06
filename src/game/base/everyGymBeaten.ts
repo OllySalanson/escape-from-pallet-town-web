@@ -26,7 +26,7 @@ import { nextGym, valeGyms } from '../world/valeQuarters';
  * heard it is not told again.
  *
  * Phaser-free, so `everyGymBeaten.test.ts` holds the timing and the picture;
- * `everyGymBeatenView.ts` draws it and `BaseScene` runs it.
+ * `cheerView.ts` draws it and `BaseScene` runs it.
  */
 
 /** Whether this save has beaten every gym in the vale and not yet been shown it. */

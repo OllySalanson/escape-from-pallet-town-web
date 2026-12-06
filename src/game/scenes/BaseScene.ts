@@ -385,7 +385,8 @@ import { SLIDE_AFTER_MS, slideRound } from '../base/arenaWalk';
 import { ValeOverviewView } from '../base/valeOverviewView';
 import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
-import { EveryGymBeatenView } from '../base/everyGymBeatenView';
+import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
+import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
 import { vaultOf } from '../hub/nextStep';
 import { seaHourAt, turnBehind } from '../base/seaTelescope';
 import { wayInCards } from '../base/wayInCard';
@@ -872,6 +873,13 @@ interface Place {
   readonly room: BuiltRoom | null;
 }
 
+/** What Oak says once an ending's fireworks are done, from where, and what happens when his box is put away. */
+interface CheerWords {
+  readonly lines: () => readonly string[];
+  readonly from: readonly GridPosition[];
+  readonly then?: () => void;
+}
+
 export class BaseScene extends Phaser.Scene {
   private readonly saveManager = new SaveManager();
   private savedGame!: RestoredGame;
@@ -1057,8 +1065,14 @@ export class BaseScene extends Phaser.Scene {
   private telescope: ValeOverviewView | null = null;
   /** Somebody's eye to THE POINT's coin telescope, out over the sea (`base/seaTelescopeView.ts`). */
   private seaGlass: SeaTelescopeView | null = null;
-  /** The yard's fireworks for every gym in the vale beaten, while they are up (`base/everyGymBeaten.ts`). */
-  private cheer: EveryGymBeatenView | null = null;
+  /**
+   * The yard's fireworks for an ending, while they are up: every gym in the
+   * vale beaten (`base/everyGymBeaten.ts`), or the last of the harbour's cloud
+   * (`base/harbourAwake.ts`).
+   */
+  private cheer: CheerView | null = null;
+  /** What Oak says once the fireworks are done, from where, and what happens when his box is put away. */
+  private cheerWords: CheerWords | null = null;
   /** The ending, put off while the camera is away watching a bank of cloud lift: it plays once the view is back. */
   private cheerAfterTheLook = false;
   /**
@@ -1695,6 +1709,7 @@ export class BaseScene extends Phaser.Scene {
     this.telescope = null;
     this.seaGlass = null;
     this.cheer = null;
+    this.cheerWords = null;
     this.cheerAfterTheLook = false;
     this.cloudLook = null;
     this.aimed = null;
@@ -2140,6 +2155,10 @@ export class BaseScene extends Phaser.Scene {
       } else {
         this.beginCheer();
       }
+    } else if (!room && !this.visit && !isPlaytestRun() && harbourAwakeDue(this.savedGame.raidProgress)) {
+      // The last of the harbour's cloud, for a player who was not out in the
+      // yard when its last thing was handed over (a reload, or a room).
+      this.beginHarbourAwake();
     } else if (!room && !this.visit && mapsMovedNews(this.savedGame.raidProgress)) {
       this.hearFirstWords('moved');
       this.say(FIRST_WORDS.moved.lines, []);
@@ -3086,10 +3105,34 @@ export class BaseScene extends Phaser.Scene {
    */
   private beginCheer(): void {
     this.hearFirstWords('gymsBeaten');
+    this.startCheer(everyGymBeatenShow(this, valeBadges()), {
+      lines: () => everyGymBeatenLines(this.savedGame.raidProgress, vaultOf(this.savedGame.stash)),
+      from: [],
+    });
+  }
+
+  /**
+   * The last of the harbour's cloud, its last thing handed over: every
+   * mission's thing rises over the player and fireworks go up over the
+   * harbour (`base/harbourAwake.ts`). Oak says it himself where his last walk
+   * ends (`from` is where he stands, `then` sends him home); anywhere else he
+   * is on the radio. Heard as it starts, as the gyms' is.
+   */
+  private beginHarbourAwake(oak?: { readonly from: GridPosition; readonly then: () => void }): void {
+    this.hearFirstWords('harbourAwake');
+    this.startCheer(harbourAwakeShow(), {
+      lines: () => (oak ? HARBOUR_AWAKE_LINES : FIRST_WORDS.harbourAwake.lines),
+      from: oak ? [oak.from] : [],
+      ...(oak ? { then: oak.then } : {}),
+    });
+  }
+
+  private startCheer(show: CheerShow, words: CheerWords): void {
     this.standStill();
-    this.cheer = new EveryGymBeatenView(
+    this.cheerWords = words;
+    this.cheer = new CheerView(
       this,
-      valeBadges(),
+      show,
       () => ({ x: this.player.x + this.player.displayWidth / 2, y: this.player.y + 3 }),
       this.still,
     );
@@ -3097,7 +3140,7 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * A frame of the celebration. Answers whether it still holds the player:
-   * until Oak speaks it does, and then his box does, with the badges kept up
+   * until Oak speaks it does, and then his box does, with the things kept up
    * over the player's head until it is put away.
    */
   private advanceCheer(deltaMs: number): boolean {
@@ -3106,8 +3149,7 @@ export class BaseScene extends Phaser.Scene {
     // after that every press is his box's.
     const cut = !cheer.hasSpoken && cheer.listening && (this.isInteractionPressed() || this.anyKeyPressed());
     if (cheer.advance(deltaMs, cut)) {
-      const lines = everyGymBeatenLines(this.savedGame.raidProgress, vaultOf(this.savedGame.stash));
-      this.say(lines, [], () => this.endCheer());
+      this.say([...(this.cheerWords?.lines() ?? [])], [...(this.cheerWords?.from ?? [])], () => this.endCheer());
       return true;
     }
     if (cheer.hasSpoken && !this.dialogBox.visible) {
@@ -3119,8 +3161,11 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private endCheer(): void {
+    const then = this.cheerWords?.then;
     this.cheer?.destroy();
     this.cheer = null;
+    this.cheerWords = null;
+    then?.();
   }
 
   /** Stands the player still, facing the way they are facing, for something that has taken over. */
@@ -4731,11 +4776,17 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     escort.phase = 'farewell';
-    const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
-    this.say([labAwake ? OAK_BACK_TO_HIS_LAB : OAK_GOES_BACK], [oak.tile], () => {
+    const home = (): void => {
       this.oakGoesHome(oak);
       this.escort = null;
-    });
+    };
+    // The last thing handed over and the last cloud gone: the harbour's ending, with him there to say it.
+    if (harbourAwakeDue(this.savedGame.raidProgress)) {
+      this.beginHarbourAwake({ from: oak.tile, then: home });
+      return;
+    }
+    const labAwake = hasLifted('lab', cloudBanksLifted(this.savedGame.raidProgress));
+    this.say([labAwake ? OAK_BACK_TO_HIS_LAB : OAK_GOES_BACK], [oak.tile], home);
   }
 
   /**
@@ -11098,7 +11149,18 @@ export class BaseScene extends Phaser.Scene {
       this.stopThinkingOf(errand);
       // What was paid: an HM already owned comes as its worth at Bill's.
       const lines = errandLines(beat, done.reward, spoken);
-      this.say(lines, about, then, (index) => {
+      // The last mission's thing handed over in the yard with Oak not walking
+      // them (gone their own way off his last walk): the harbour's ending
+      // follows the thanks, Oak on the radio. On his walk he says it himself
+      // (`oakGoesBack`); in a room it waits for the yard.
+      const ending = !this.escort && !this.place.room && harbourAwakeDue(this.savedGame.raidProgress);
+      const after = ending
+        ? (): void => {
+            then();
+            this.beginHarbourAwake();
+          }
+        : then;
+      this.say(lines, about, after, (index) => {
         if (index === lines.length - 1) {
           audioManager.play('itemObtained');
         }
