@@ -274,16 +274,31 @@ export const FIELD_BETWEEN = {
 } as const;
 
 /**
+ * The double battle's field behind both platforms, in the art's rows: from
+ * the first row of field under the horizon's hills to the tips of the foe's
+ * platform's grass. A double's two platforms overlap in the rows between
+ * them (`FOE_PLATFORM` and `DOUBLE_PLAYER_PLATFORM`), so there is no band
+ * clear of both there; behind them, nothing stands but the field's bands.
+ */
+export const FIELD_BEHIND = { from: 51, to: FOE_PLATFORM.top } as const;
+
+/**
  * The widened single-battle backdrop with `rows` more rows of field between
  * the two platforms, for a tall screen (`battleDepth` in
  * `battlePresentation.ts`): the field's bands from `FIELD_BETWEEN` drawn out
  * deeper, each band keeping its place in the order, so the foe's platform and
  * everything over it stand further back on the same field. Nothing new is
- * painted and nothing is stretched across; a band only gets more rows.
+ * painted and nothing is stretched across; a band only gets more rows. A
+ * double battle deepens `FIELD_BEHIND` instead, so both pairs keep their
+ * places and the field runs further back behind the foes.
  */
-export const deepenedBackdrop = (widened: RgbaImage, rows: number): RgbaImage => {
-  const from = BACKDROP_SKY + FIELD_BETWEEN.from;
-  const span = FIELD_BETWEEN.to - FIELD_BETWEEN.from;
+export const deepenedBackdrop = (
+  widened: RgbaImage,
+  rows: number,
+  band: { readonly from: number; readonly to: number } = FIELD_BETWEEN,
+): RgbaImage => {
+  const from = BACKDROP_SKY + band.from;
+  const span = band.to - band.from;
   const height = widened.height + rows;
   const data = new Uint8ClampedArray(widened.width * height * 4);
   for (let y = 0; y < height; y += 1) {
