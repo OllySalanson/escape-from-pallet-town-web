@@ -2649,7 +2649,10 @@ describe('HubScene - Bill', () => {
     hub.setView('trader');
     hub.render();
     // The small counter prints no ration note; the rationed card carries it.
-    expect(markupOf(hub)).toContain('Buy 1 Super Potion for ₽260. Up to 2 till you raid.');
+    expect(markupOf(hub)).toContain('Buy a Super Potion for ₽260. Up to 2 till you raid.');
+    // Off the ration, the money is the ceiling, said as a person would (the first-missions hunt, 6 Dec 2026).
+    expect(markupOf(hub)).toMatch(/Buy a Potion for ₽\d+\. (You can afford \d+|It's all you can afford)\./);
+    expect(markupOf(hub)).not.toMatch(/Buy 1 |money covers/);
     // A Potion is off that ration, so buying one leaves it as it was.
 
     // ENTER twice on the row: the first asks, the second asks again, and
@@ -2686,7 +2689,7 @@ describe('HubScene - Bill', () => {
     const after = markupOf(hub);
     expect(after).toContain('Bought one for ₽120.');
     expect(after).toContain('data-money-roll>₽880</span>');
-    expect(after).toContain('Buy 1 Super Potion for ₽260. Up to 2 till you raid.');
+    expect(after).toContain('Buy a Super Potion for ₽260. Up to 2 till you raid.');
     vi.restoreAllMocks();
   });
 
