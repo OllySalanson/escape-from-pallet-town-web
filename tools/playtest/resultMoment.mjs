@@ -1,6 +1,6 @@
 // Photographs the stage a raid that got out opens on (`ExtractionScene`'s
-// moment, `run/resultMoment.ts`) for six raids - a haul, a catch, a job done,
-// an empty one, a team of six and one the browser could not save - on a save that has been on one raid, so Oak's next job is
+// moment, `run/resultMoment.ts`) for seven raids - a haul, a catch, a job done,
+// an empty one, a team of six, a mission home over a catch and one the browser could not save - on a save that has been on one raid, so Oak's next job is
 // on its card. It deploys into the vale and ends the raid there on a report
 // made here, through the world's own hand-over, so the stage stands in the
 // place the raid got out of; the others are opened on the same picture of
@@ -90,6 +90,16 @@ const REPORTS = {
     ...common, eyebrow: 'Out by High Moor', haulTier: 'loaded', elapsedMs: 80000, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []),
     team: [...team, mate('Charmeleon', 5, 18, 17, 0, 0.5), mate('Gyarados', 130, 22, 22, 0.1, 0.6), mate('Butterfree', 12, 14, 14, 0.5, 0.9)],
   },
+  // A mission home over a catch, as a new save's first raid ends: the deed is
+  // the headline and the ribbon both, and at 800x600 the stage once stood 78
+  // pixels over its window with them (the tutorial pass, 6 Dec 2026).
+  mission: {
+    ...common, eyebrow: 'Out by Westward Road', headline: 'PIDGEY CAUGHT!', elapsedMs: 147000,
+    missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+    ledger: group([pidgey], [item('money', 'Pokédollars', 32), item('great-ball', 'Great Ball', 2), item('potion', 'Potion', 1)]),
+    ledgerFound: group([pidgey], [item('money', 'Pokédollars', 32), item('great-ball', 'Great Ball', 2), item('potion', 'Potion', 1)]),
+    ledgerPaid: group([], []),
+  },
   // A raid the browser could not save: nothing went into the chest, so none is drawn.
   unsaved: { ...common, eyebrow: 'Out by Mere Path', haulTier: 'thin', elapsedMs: 70000, saved: false, ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
 };
@@ -123,7 +133,7 @@ const STAGE = `JSON.stringify((() => {
     filled: stage.querySelectorAll('.moment-home-cell.is-in').length,
     stowed: stage.classList.contains('is-stowed'),
     chest: stage.querySelector('.moment-chest') !== null,
-    fit: [...stage.classList].filter((name) => name.startsWith('is-tight')).join(' '),
+    fit: [...stage.classList].filter((name) => name.startsWith('is-tight') || name === 'is-small-deed').join(' '),
     lidShut: Number.parseFloat(getComputedStyle(stage.querySelector('.moment-chest') ?? stage).backgroundPositionX) === 0,
   };
 })())`;

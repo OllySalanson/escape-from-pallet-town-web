@@ -5232,10 +5232,10 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   background: var(--red);
   color: var(--plate);
 }
-/* A stage too short for all of it gives way in three steps, the loot last:
+/* A stage too short for all of it gives way in four steps, the loot last:
    first it closes up and writes the next thing's name in one size of letter;
    then it draws what is in the chest at the world's own size; then it says
-   less (`fitMomentStage`). */
+   less; then it draws the deed at the game pixel (`fitMomentStage`). */
 :where(.pixel-ui) .moment-stage.is-tight,
 :where(.pixel-ui) .moment-stage.is-tight .moment-stats {
   gap: calc(var(--u) * 2);
@@ -5269,6 +5269,19 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-tightest .moment-line,
 :where(.pixel-ui) .moment-stage.is-tightest .moment-next-where {
   display: none;
+}
+/* And last, the deed comes down to the game pixel: its headline in the one
+   size of letter, and a mission's ribbon at the size it has on the rim. At
+   800x600, a mission home over a catch - PIDGEY CAUGHT! over JOY'S MEDICINE
+   BAG - stood the stage 78 pixels over its window, and the headline and the
+   ribbon's top were scrolled out of sight under its title (the tutorial pass,
+   6 Dec 2026). */
+:where(.pixel-ui) .moment-stage.is-small-deed .bold-moment-headline {
+  font-size: inherit;
+  line-height: inherit;
+}
+.pixel-ui .moment-stage.is-small-deed .moment-mission {
+  --u: var(--px);
 }
 /* Before its pictures are drawn the stage holds still, then plays in order:
    the deed; the pack, the team and the numbers; the chest and its lid; a
