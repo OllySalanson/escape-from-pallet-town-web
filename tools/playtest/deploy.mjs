@@ -12,6 +12,11 @@ import { sleep } from './browser.mjs';
 export const SAVE_KEY = 'escape-from-pallet-town.save.v1';
 export const GAME = 'window.__escapeFromPalletTownGame__';
 /**
+ * Each mission's errand, in the order the harbour's cloud lifts
+ * (`base/bankMissions.ts` `BANK_MISSIONS`; `deploy.test.mjs` keeps the two the same).
+ */
+export const MISSION_LADDER = ['medicine-bag', 'bolthole-key', 'oaks-parcel', 'brocks-crate', 'tackle-box', 'old-amber', 'pattern-book', 'watering-can', 'library-book', 'feed-sack', 'ships-bell', 'champion-belt', 'coin-case', 'sun-hat'];
+/**
  * An `openPage` `init` for a driver that plays what becomes of a raid that
  * cannot be taken up after a reload: storage refuses the raid's record
  * (`run/raidResume.ts`), so a reload mid-raid is settled as abandoned, as it
@@ -516,8 +521,14 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       if (${raids !== undefined}) { p.raidRecord = { ...(p.raidRecord ?? {}), 'greystone-vale': { deployed: ${Number(raids)}, extracted: ${Number(raids)}, wiped: 0 } }; p.firstContractExtracted = true; }
       // --missions=N is a save with N missions home, so the portal's cloud is
       // over the harbour and the vale as far as N lifts it (\`world/valeCloud.ts\`):
-      // \`--missions=0\` is a raid held to Millbrook.
-      if (${missions !== undefined}) { p.cloudEarned = ${Number(missions)}; p.cloudLifted = ${Number(missions)}; }
+      // \`--missions=0\` is a raid held to Millbrook. Each of the N was handed
+      // over: with no record the game gives every mission up to the next as in
+      // hand, and the raid lays and follows the first of them, JOY'S MEDICINE BAG.
+      if (${missions !== undefined}) {
+        p.cloudEarned = ${Number(missions)}; p.cloudLifted = ${Number(missions)};
+        const done = ${JSON.stringify(MISSION_LADDER.slice(0, Number(missions ?? 0)))};
+        p.errands = [...(p.errands ?? []).filter((e) => !done.includes(e.id)), ...done.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }))];
+      }
       // --debt=ms is a save that has healed on the next raid's clock.
       if (${debt !== undefined}) save.pendingRecoveryMs = ${Number(debt)};
       // --errands=id,.. - those errands asked (\`hub/errands.ts\`), so the raid

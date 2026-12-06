@@ -806,7 +806,8 @@ row in the loadout.
   his patch, walks at him, and fights him with the best move or takes `--flee`
   (`--seed=1` lays him at THE CROSSING; `--rim` photographs the final check
   instead; `docs/screens/hard-hunter/`).
-- `--missions=N` - a save with N missions home, so the portal's cloud lies over
+- `--missions=N` - a save with the ladder's first N missions home and handed
+  over (`MISSION_LADDER`), so the next is in hand and the portal's cloud lies over
   the harbour and Greystone Vale as far as N has not lifted it
   (`world/valeCloud.ts`): `--missions=0 --raids=1` is a raid held to Millbrook,
   `--missions=1 --raids=1` one with THE CROSSING open too. Without it a driver's

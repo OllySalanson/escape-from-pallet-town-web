@@ -12,12 +12,11 @@
 // for pictures worth judging; `tools/playtest/README.md`, "Memory").
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, PIXEL_WINDOW } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs } from './deploy.mjs';
 
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = process.argv.slice(2);
 const FRAME_MS = 1000 / 60;
-/** Each mission's errand, in the ladder's order (`base/bankMissions.ts`). */
-const LADDER = ['medicine-bag', 'bolthole-key', 'oaks-parcel', 'brocks-crate', 'tackle-box', 'old-amber', 'pattern-book', 'watering-can', 'library-book', 'feed-sack', 'ships-bell', 'champion-belt', 'coin-case', 'sun-hat'];
+const LADDER = MISSION_LADDER;
 mkdirSync(out, { recursive: true });
 const fail = (why) => {
   throw new Error(`harbourAwake: ${why}`);

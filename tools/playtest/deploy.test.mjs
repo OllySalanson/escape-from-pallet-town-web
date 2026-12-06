@@ -9,7 +9,8 @@
 // `BaseScene` (`doors`, `collision`, `room`, `leaving`, ...), and like the real
 // one it only changes when frames are stepped.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { startExplorerRun, walkIntoBase } from './deploy.mjs';
+import { BANK_MISSIONS } from '../../src/game/base/bankMissions';
+import { MISSION_LADDER, startExplorerRun, walkIntoBase } from './deploy.mjs';
 
 /** Frames are 100ms, as the drivers' own `stepFrames` hands them. */
 const FRAME_MS = 100;
@@ -332,5 +333,14 @@ describe('starting the explorer run from the title', () => {
     await startExplorerRun(page, { press, until });
     expect(game.scene.getScenes().map((s) => s.scene.key)).toEqual(['base']);
     expect(title.startedFresh).toBe(true);
+  });
+});
+
+// `--missions=N` hands over the ladder's first N (`deploy`), and `oaksTour.mjs`
+// and `harbourAwake.mjs` walk the same list: a mission added, dropped or moved
+// in the game must move here too, or a driver hands over the wrong thing.
+describe("the drivers' mission ladder", () => {
+  it("is the game's, in the order the cloud lifts", () => {
+    expect(MISSION_LADDER).toEqual(BANK_MISSIONS.map((mission) => mission.errand.id));
   });
 });
