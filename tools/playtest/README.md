@@ -548,7 +548,7 @@ only photographs (`docs/screens/guided-ladder/oaks-tour/`,
 `docs/screens/guided-ladder/short-tour/`).
 
 `keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape]` plays the ladder's second
-mission, THE BOLTHOLE KEY, from the landing: Oak's word on the Toll Keeper, the
+mission, THE BOLTHOLE KEY, from the landing: Oak's word on the TOLL KEEPER, the
 compass to MEOWTH'S HOARD in THE CROSSING, the hoard's caption naming the key,
 the MEOWTH coming at the player, the key first in the search and calling the
 ride, the hoard opening again on its one or two pieces of furniture, and the walk

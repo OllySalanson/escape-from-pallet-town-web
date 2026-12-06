@@ -416,7 +416,7 @@ export const ERRANDS: readonly Errand[] = [
       // one rides home beside the key in the smallest pack.
       keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
     },
-    landing: ["OAK: I've had a word with the Toll Keeper. The road's open!", "OAK: That MEOWTH keeps a hoard over in THE CROSSING. Follow the compass!"],
+    landing: ["OAK: The cloud's off BRIDGE ROAD. The TOLL KEEPER's waving you through!", "OAK: That MEOWTH keeps a hoard over in THE CROSSING. Follow the compass!"],
     asks: ['A MEOWTH has been in and out of THE BOLTHOLE all week!', 'It took the key to its hoard over in THE CROSSING.'],
     thanks: ['The BOLTHOLE KEY! The house is yours now.', 'This was left on your step. Go on in!'],
     // The last line is where the key will be: said only once the bag where the
