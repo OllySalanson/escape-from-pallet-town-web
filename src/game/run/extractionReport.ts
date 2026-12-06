@@ -21,7 +21,7 @@ import type { RunSnapshot } from './RunManager';
 import { hunterFleePenaltyMs } from './fleePenalty';
 import { survivingSecureItems } from './raidSettlement';
 import { formatElapsedClock, formatRaidClock } from './raidClock';
-import { errandForItem, giverCalled, type Errand } from '../hub/errands';
+import { errandForItem, errandThingSaid, giverCalled, type Errand } from '../hub/errands';
 import { missionTitle } from '../base/bankMissions';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
 import { recoveryStillOwedLine } from '../hub/recovery';
@@ -1316,9 +1316,13 @@ function describeStakes(
         ? item.quantity === 1
           ? `a spare ${itemNameFor(item.itemId, 1)}`
           : `${item.quantity} spare ${itemNameFor(item.itemId, item.quantity)}`
-        : item.quantity === 1 && item.itemId !== CURRENCY_ITEM_ID
-          ? withArticle(itemNameFor(item.itemId, 1))
-          : itemAmountFor(item.itemId, item.quantity),
+        : // A favour's thing by the name every line gives it, over the ribbon
+          // that says JOY'S MEDICINE BAG: "and a Medicine bag" (the first-missions hunt, 6 Dec 2026).
+          item.quantity === 1 && errandForItem(item.itemId) !== undefined
+          ? errandThingSaid(errandForItem(item.itemId)!)
+          : item.quantity === 1 && item.itemId !== CURRENCY_ITEM_ID
+            ? withArticle(itemNameFor(item.itemId, 1))
+            : itemAmountFor(item.itemId, item.quantity),
     ),
     ...gear.map((piece) => `${piece.holder}'s ${piece.label}`),
     ...(pack === null ? [] : [`your ${pack.name}`]),

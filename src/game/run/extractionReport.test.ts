@@ -1323,6 +1323,10 @@ describe('what became of an errand', () => {
     expect(home.pressure.some((line) => line.includes("BROCK'S CRATE"))).toBe(false);
   });
 
+  it("names the thing in the summary as its ribbon does: BROCK'S CRATE, never a Brock's crate", () => {
+    expect(report('ESCAPED').summary).toContain("You brought home BROCK'S CRATE.");
+  });
+
   it('has no mission row for a thing that went down with the pack', () => {
     expect(report('WIPED').missionsHome).toBeUndefined();
   });
