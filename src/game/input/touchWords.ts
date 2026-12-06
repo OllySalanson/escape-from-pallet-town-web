@@ -31,6 +31,10 @@ const LINES: Readonly<Record<string, string>> = {
   // finger draws on the map as a mouse does, and a phone has none of the keys
   // (the phone hunt, 6 Dec 2026).
   'Drawing needs a mouse or trackpad. Keys pick a tool: B R F I V X.': 'A finger draws: tap the map, or drag a stroke.',
+  // PALLET BLOCKS on THE CONSOLE (`console/consoleGames.ts`): its C is the
+  // tray's HOLD while it is played (the phone hunt, 6 Dec 2026).
+  'ARROWS move, UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.':
+    'D-PAD moves, UP turns, OK drops, HOLD holds. BACK on its title screen comes back to the house.',
 };
 
 /**

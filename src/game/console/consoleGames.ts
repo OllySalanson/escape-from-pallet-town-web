@@ -14,6 +14,8 @@
  * no vendored build or no board.
  */
 
+import type { TouchShortcut } from '../input/touchShortcuts';
+
 /**
  * The class of the element a console game is played in, full-window over
  * everything. The FEEDBACK key leaves a key pressed inside it alone
@@ -62,6 +64,12 @@ export interface ConsoleGame {
   readonly blurb: string;
   /** How to play, said on the help bar when the cursor is on it. */
   readonly help: string;
+  /**
+   * The game's keys that are not the touch pad's own - its d-pad is the
+   * arrows, OK is SPACE and BACK is ESC - offered on the pad's tray while it
+   * is played (`scenes/ConsoleScene.ts`), so a phone can press them.
+   */
+  readonly touchKeys: readonly TouchShortcut[];
   /** Starts it in `element`, which it fills. */
   mount(element: HTMLElement, host: ConsoleGameHost): Promise<ConsoleGameHandle>;
 }
@@ -72,6 +80,7 @@ export const CONSOLE_GAMES: readonly ConsoleGame[] = [
     name: 'PALLET BLOCKS',
     blurb: 'Falling blocks. Fill a row to clear it.',
     help: 'ARROWS move, UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.',
+    touchKeys: [{ code: 'KeyC', label: 'HOLD' }],
     async mount(element, host) {
       const { mountPalletBlocks } = await import('./vendor/pallet-blocks/pallet-blocks.js');
       return mountPalletBlocks(element, {

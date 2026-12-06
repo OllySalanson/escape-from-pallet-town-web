@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { CONSOLE_GAME_CLASS, CONSOLE_GAMES, consoleGame, type ConsoleGame } from '../console/consoleGames';
+import { seatConsoleGame } from '../console/consoleSeat';
 import { ConsoleSession } from '../console/consoleSession';
 import { boardRows, gamesMenuMarkup, scoreLine, unnamedScoreLine, waitingLine } from '../console/gamesMenu';
 import { DeviceBoard, Leaderboards, WaitingScores, type Board } from '../console/leaderboard';
@@ -18,6 +19,8 @@ import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
+import { touchPlay } from '../input/touchPlay';
+import type { TouchShortcut } from '../input/touchShortcuts';
 import { putUpPixelStatus } from '../ui/pixelUi';
 
 export interface ConsoleSceneData {
@@ -64,6 +67,19 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     super('console');
   }
 
+  /**
+   * While a game is played, the harbour's keys on the touch pad's tray step
+   * aside - under a game they open screens nobody can see - and the game's
+   * own stand there instead (`ConsoleGame.touchKeys`): PALLET BLOCKS' HOLD.
+   */
+  public get dimsTouchTray(): boolean {
+    return this.session.playing !== undefined;
+  }
+
+  public touchShortcuts(): readonly TouchShortcut[] {
+    return this.session.playing?.touchKeys ?? [];
+  }
+
   public init(data: ConsoleSceneData): void {
     // Phaser keeps one instance of a scene for every visit, and the last
     // visit's menu was destroyed with it: a menu kept from then is a menu
@@ -92,6 +108,11 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
         host.className = CONSOLE_GAME_CLASS;
         host.setAttribute('aria-label', game.name);
         document.body.append(host);
+        seatConsoleGame(host, touchPlay(), {
+          stage: () => document.querySelector('#app > canvas')?.getBoundingClientRect(),
+          addEventListener: (type, listener) => window.addEventListener(type, listener),
+          removeEventListener: (type, listener) => window.removeEventListener(type, listener),
+        });
         return host;
       },
       boardRead: (game, board) => this.showBoard(game, board),
