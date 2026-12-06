@@ -1383,6 +1383,27 @@ function describeStakes(
 }
 
 /**
+ * The count on the result's ledger pane lid: the rows under its heading that
+ * went the heading's way, the pack and the gear drawn in the same window
+ * included ("1 ENTRY" over two GONE rows read as the screen miscounting what
+ * was lost), and rows counted as drawn, found and paid apart. A loss that left
+ * things where it fell is headed WHERE YOU FELL, and counts only those: summed
+ * with everything GONE FOR GOOD under them, a raid that lost its key and ₽90
+ * by the hoard read "WHERE YOU FELL 7" over two things (missions first-hour
+ * playtest, 6 Dec 2026).
+ */
+export function ledgerCount(report: ExtractionReport): number {
+  if (report.waiting) {
+    return report.waiting.pokemon.length + report.waiting.items.length;
+  }
+  const rows =
+    report.ledgerFound.pokemon.length + report.ledgerFound.items.length + report.ledgerPaid.pokemon.length + report.ledgerPaid.items.length;
+  return report.outcome === 'ESCAPED'
+    ? rows + report.gear.filter((piece) => piece.fate === 'found').length
+    : rows + report.gear.filter((piece) => piece.fate === 'lost').length + (report.pack?.fate === 'lost' ? 1 : 0);
+}
+
+/**
  * What waits where a lost raid fell, as a sentence: "PIDGEY and JOY's MEDICINE
  * BAG wait where you fell, for one raid." Null when nothing does.
  */
