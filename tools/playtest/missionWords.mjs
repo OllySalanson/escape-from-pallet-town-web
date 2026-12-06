@@ -89,7 +89,7 @@ try {
   console.log('     Oak says:', JSON.stringify(oak));
   await page.screenshot(join(out, before ? 'before-oak-again.png' : 'after-oak-again.png'));
   if (!before) {
-    check(oak === "Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?", 'Oak, spoken to again, reminds them what and where in one line');
+    check(oak === "JOY's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?", 'Oak, spoken to again, reminds them what and where in one line');
   }
   for (let box = 0; box < 4 && (await said(page)); box += 1) {
     await page.tap('Space');

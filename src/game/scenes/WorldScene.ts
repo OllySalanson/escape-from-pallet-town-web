@@ -1063,7 +1063,7 @@ type SecretMeet = Extract<SecretReward, { kind: 'meet' }>;
 /** How much raid clock is left when Oak first warns of the enrage (`WorldScene.warnOfEnrage`). */
 const ENRAGE_WARNING_MS = 60_000;
 
-/** A guided mission's thing as Oak says it: "Joy's MEDICINE BAG". */
+/** A guided mission's thing as Oak says it: "JOY's MEDICINE BAG". */
 const missionThingSaid = (itemId: ItemId): string => {
   const errand = errandForItem(itemId);
   return errand ? errandThingSaid(errand) : ITEMS[itemId].displayName;

@@ -135,12 +135,12 @@ describe('errands', () => {
 
   it("has Oak remind a player of a mission in one line of his, whose and where, or who it goes to once it is home", () => {
     const joy = getErrand('medicine-bag')!;
-    expect(oakRemindsOf(joy, false)).toBe("Joy's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?");
-    expect(oakRemindsOf(joy, true)).toBe("Joy's MEDICINE BAG is home! Take it to Nurse Joy.");
+    expect(oakRemindsOf(joy, false)).toBe("JOY's MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?");
+    expect(oakRemindsOf(joy, true)).toBe("JOY's MEDICINE BAG is home! Take it to JOY.");
     expect(oakRemindsOf(getErrand('brocks-crate')!, false)).toBe("BROCK'S CRATE - last seen in GREYSTONE PEAKS. Bring it home, would you?");
     // A long place takes the short way of asking, so the line keeps to one box.
     expect(oakRemindsOf(getErrand('champion-belt')!, false)).toBe('The CHAMPION BELT - last seen at THE GREY STONES. Bring it home!');
-    expect(oakRemindsOf(getErrand('gold-teeth')!, true)).toBe("Fenwick's GOLD TEETH are home! Take them to Warden Fenwick.");
+    expect(oakRemindsOf(getErrand('gold-teeth')!, true)).toBe("FENWICK's GOLD TEETH are home! Take them to FENWICK.");
     for (const errand of ERRANDS) {
       for (const home of [false, true]) {
         // One dialogue box of two rows.

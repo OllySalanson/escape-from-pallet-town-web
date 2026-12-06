@@ -4,7 +4,7 @@ import { aOrAn, isPluralName, withArticle } from './article';
 describe('the article a name takes', () => {
   it('adds nothing to a name that already says whose it is', () => {
     expect(withArticle('the BOLTHOLE KEY')).toBe('the BOLTHOLE KEY');
-    expect(withArticle("Joy's MEDICINE BAG")).toBe("Joy's MEDICINE BAG");
+    expect(withArticle("JOY's MEDICINE BAG")).toBe("JOY's MEDICINE BAG");
     expect(withArticle('Thunder Stone')).toBe('a Thunder Stone');
   });
 

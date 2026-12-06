@@ -677,9 +677,12 @@ export function thingHandedOver(errand: Errand): string {
 
 /**
  * Whose the thing is, as somebody at base says it of a favour that is not
- * theirs: the giver's own name for it ("Joy's MEDICINE BAG", "Ned's TACKLE
+ * theirs: the giver's own name for it ("JOY's MEDICINE BAG", "NED's TACKLE
  * BOX"), the name it already has ("BROCK'S CRATE"), or "the" for a place's
  * ("the CHAMPION BELT"). The giver's own, said by the giver: "my PARCEL".
+ * The name is in capitals as FireRed writes a person's ("BILL's PC"): "Joy's
+ * MEDICINE BAG" in the raid and "JOY!" at home named one nurse two ways (the
+ * first-missions hunt, 6 Dec 2026).
  */
 export function errandThingSaid(errand: Errand, byTheGiver = false): string {
   const name = errandThing(errand);
@@ -690,8 +693,17 @@ export function errandThingSaid(errand: Errand, byTheGiver = false): string {
   if (owned || errand.name.startsWith('the ')) {
     return thingHandedOver(errand);
   }
-  const first = errand.name.split(/\s+/).at(-1);
-  return `${first}'s ${name.toUpperCase()}`;
+  return `${giverCalled(errand)}'s ${name.toUpperCase()}`;
+}
+
+/**
+ * The giver as somebody at base calls them, in a person's capitals: JOY,
+ * FENWICK, the POLICEMAN. "Take it to Nurse Joy." beside "JOY's MEDICINE
+ * BAG" named her two ways in one box (the first-missions hunt, 6 Dec 2026).
+ */
+export function giverCalled(errand: Errand): string {
+  const the = /^the (.*)$/i.exec(errand.name);
+  return the ? `the ${the[1].toUpperCase()}` : (errand.name.split(/\s+/).at(-1) ?? errand.name).toUpperCase();
 }
 
 /** Where the thing lies, as it is said: at a place called THE something, in anywhere else. */
@@ -722,7 +734,7 @@ export function oakRemindsOf(errand: Errand, home: boolean): string {
   if (home) {
     return errand.giver === 'lab'
       ? `${capitalFirst(thing)}! Hand ${it} over, then!`
-      : `${capitalFirst(thing)} ${it === 'them' ? 'are' : 'is'} home! Take ${it} to ${errand.name}.`;
+      : `${capitalFirst(thing)} ${it === 'them' ? 'are' : 'is'} home! Take ${it} to ${giverCalled(errand)}.`;
   }
   // One box of two rows: a long place takes the short way of asking.
   const seen = `${capitalFirst(thing)} - last seen ${errandWhereSaid(errand)}.`;

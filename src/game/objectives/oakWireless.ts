@@ -171,7 +171,7 @@ export interface WirelessContext {
    * was on no key of the set, and the compass that points to it had no picture.
    */
   readonly keptThing?: { readonly itemId: ItemId; readonly position: GridPosition };
-  /** A guided mission's thing the rides home wait for, as Oak says it ("Joy's MEDICINE BAG"); absent once they are called. */
+  /** A guided mission's thing the rides home wait for, as Oak says it ("JOY's MEDICINE BAG"); absent once they are called. */
   readonly rideWaitsFor?: string;
   /** Which of a job's places to name next: the one the compass is after. */
   readonly nextStop?: <Stop extends { readonly position: GridPosition }>(stops: readonly Stop[]) => Stop | undefined;

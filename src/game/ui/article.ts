@@ -10,7 +10,7 @@ export function aOrAn(word: string): 'a' | 'an' {
 }
 
 const COUNTED = /^(?:two|three|four|five|six|seven|eight|nine|ten)\b/i;
-/** A name that already says whose it is: "the BOLTHOLE KEY", "Joy's MEDICINE BAG". */
+/** A name that already says whose it is: "the BOLTHOLE KEY", "JOY's MEDICINE BAG". */
 const DETERMINED = /^(?:the\s|\S+'s\s)/i;
 /** Ground that is never one of: "some surf water", never "a surf water". */
 const UNCOUNTED = new Set(['water', 'grass', 'sand', 'ground']);

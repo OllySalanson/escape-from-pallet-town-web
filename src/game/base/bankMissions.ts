@@ -1,5 +1,5 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { ERRANDS, errandPlace, errandRecord, errandThing, errandThingSaid, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
+import { ERRANDS, errandPlace, errandRecord, errandThingSaid, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
 
@@ -197,7 +197,7 @@ export function missionToFollow(
  */
 export function firstMissionLine(): string {
   const { errand } = BANK_MISSIONS[0];
-  return `${errand.name}'s ${errandThing(errand).toUpperCase()} is in ${errandPlace(errand)}. Bring it home for her!`;
+  return `${errandThingSaid(errand)} is in ${errandPlace(errand)}. Bring it home for her!`;
 }
 
 /**
