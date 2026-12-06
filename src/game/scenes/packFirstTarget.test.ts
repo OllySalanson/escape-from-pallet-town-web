@@ -8,6 +8,7 @@ vi.mock('../audio/AudioManager', () => ({
 import { getItemById } from '../items';
 import { getSpeciesById, Pokemon } from '../pokemon';
 import { PrimaryStatus } from '../pokemon/battle/status';
+import { fieldHealHint } from '../world/fieldHealHint';
 import { firstTargetFor, itemWouldHelp } from './BagScene';
 
 const mon = (species: string, level: number, hp?: number): Pokemon => {
@@ -29,6 +30,16 @@ describe('who the recipient list opens on', () => {
     lead.currentHp = lead.maxHp - 4;
     const meowth = mon('meowth', 4, 3);
     expect(firstTargetFor([lead, meowth], getItemById('potion')!)).toBe(1);
+  });
+
+  // The missions first-hour playtest, 6 Dec 2026: Oak said "CHARMANDER is
+  // worn out!", the lead on 8/18, and the list opened on the PIDGEY just
+  // caught on 1/13; ENTER twice, as told, spent the Potion on the bird.
+  it('opens a Potion on the one Oak names: the first worn out, who fights next, before one more hurt behind it', () => {
+    const lead = mon('charmander', 5, 8);
+    const caught = mon('pidgey', 2, 1);
+    expect(firstTargetFor([lead, caught], getItemById('potion')!)).toBe(0);
+    expect(fieldHealHint([lead, caught], 'Potion', false)).toMatch(/^OAK: CHARMANDER is worn out!/);
   });
 
   it('passes over a fainted Pokémon, which medicine cannot reach', () => {
