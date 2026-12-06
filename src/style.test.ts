@@ -1085,3 +1085,15 @@ describe("THE PRIZE WINDOW's held berries", () => {
     expect(Number(thing?.[1])).toBeGreaterThan(32);
   });
 });
+
+describe("a Pokémon card's name strip", () => {
+  it('drops a level that does not fit whole, rather than cutting it through a digit', () => {
+    // At 360x740 a level-100 BUTTERFREE's chest card read "Lv 10" (the phone hunt, 6 Dec 2026).
+    const group = /\n:where\(\.pixel-ui\) \.team-card \.px-heading > span:first-child \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(group).toMatch(/flex-wrap: wrap;/);
+    expect(group).toMatch(/min-width: 0;/);
+    // Each half one strip line tall, so a wrapped level lands wholly under the strip's clip.
+    const halves = /\n:where\(\.pixel-ui\) \.team-card \.px-heading > span:first-child > :is\(\.px-name, \.team-card-level\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(halves).toMatch(/height: calc\(var\(--u\) \* 14\);/);
+  });
+});
