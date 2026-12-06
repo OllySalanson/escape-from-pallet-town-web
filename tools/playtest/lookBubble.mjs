@@ -121,7 +121,7 @@ try {
       // the same question.
       const seen = await page.evaluate(`(() => {
         const w = ${WORLD};
-        const captions = w.worldLabels.filter((label) => label.frame.visible).map((label) => {
+        const captions = w.worldLabels.filter((label) => label.shown()).map((label) => {
           const { width, height } = label.request();
           return { x: label.windowX, y: label.windowY, width, height, words: label.caption };
         });

@@ -67,7 +67,7 @@ try {
     throw new Error(`gave up walking to ${JSON.stringify(goals)}`);
   };
   const doorCaption = async () =>
-    (await page.evaluate(`${BASE}.worldLabels.map((label) => label.label.text)`)).find((text) => /BOLTHOLE/.test(text.split('\n')[0])) ?? null;
+    (await page.evaluate(`${BASE}.worldLabels.map((label) => label.caption)`)).find((text) => /BOLTHOLE/.test(text.split('\n')[0])) ?? null;
   const intoTheGame = async () => {
     await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
     await press('Space');

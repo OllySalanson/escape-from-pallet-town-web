@@ -189,7 +189,7 @@ try {
     await shot('10-playtest-landing');
     const base = `${GAME}.scene.getScene('base')`;
     const captions = () =>
-      evaluate(`${base}.worldLabels.filter((label) => label.visible).map((label) => label.label.text)`).catch(() => []);
+      evaluate(`${base}.worldLabels.filter((label) => label.shown()).map((label) => label.caption)`).catch(() => []);
     const plate = await evaluate(`${base}.children.list.some((child) => child.type === 'Text' && child.text === 'EXPLORER')`);
     report('no EXPLORER plate nailed over the board', !plate);
     // Stood a step below the board, facing it: its caption speaks.

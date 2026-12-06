@@ -184,7 +184,7 @@ try {
   // Stood in the arch, THE END BOOKCASE's caption is up, as playtest 51 saw it, and stays over the room.
   await shoot('10-after-caption-over-the-room');
   const label = await page.evaluate(`(() => { const b = ${base}; const v = b.cameras.main.worldView;
-    const shown = b.worldLabels.filter((l) => l.label.visible).map((l) => l.label.x - 3 + l.request().width);
+    const shown = b.worldLabels.map((l) => l.shown()).filter(Boolean).map((at) => at.left + at.width);
     return { shown: shown.length, right: Math.max(...shown), room: b.place.width * 16, view: Math.round(v.right) }; })()`);
   expect(`a caption is up, and none hangs more than a tile past the library's wall (${JSON.stringify(label)})`, label.shown > 0 && label.right <= label.room + 16 + 1);
 

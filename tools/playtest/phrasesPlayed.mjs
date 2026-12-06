@@ -131,6 +131,9 @@ try {
   await page.screenshot(`${out}/hall-click.png`);
 
   // Every doorstep through a stretch of regulars walking by: its name stays up.
+  // The names speak as the player walks up only with map tooltips on, which
+  // they are not unless turned on in SETTINGS (`settings/mapTooltips.ts`).
+  await page.evaluate(`localStorage.setItem('escape-from-pallet-town.map-tooltips', 'on')`);
   const doors = await page.evaluate(`${BASE}.doors.filter((d) => d.id !== 'bolthole').map((d) => ({ id: d.id, at: d.returnTo }))`);
   for (const door of doors) {
     await go({ at: door.at });
@@ -138,7 +141,7 @@ try {
     let hidden = 0;
     for (let look = 0; look < 300; look += 1) {
       await step(2, 100);
-      const up = await page.evaluate(`${BASE}.worldLabels.filter((l) => l.label.visible).length`);
+      const up = await page.evaluate(`${BASE}.worldLabels.filter((l) => l.shown()).length`);
       if (up === 0) hidden += 1;
     }
     console.log(`${door.id}: nothing named from its doorstep at ${hidden} of 300 looks`);

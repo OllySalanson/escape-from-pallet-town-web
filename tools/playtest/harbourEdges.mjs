@@ -22,7 +22,7 @@ const standAt = (at) => `void ${base}.scene.start('base', ${JSON.stringify(at ? 
 const here = () => `${base}.currentTile`;
 const settled = `${ready} && !${base}.targetTile && ${base}.walkPlan === null`;
 /** The captions on the screen right now, by their words. */
-const captions = `${base}.worldLabels.filter((label) => label.shown()).map((label) => label.label.text.replace(/\\n/g, ' / '))`;
+const captions = `${base}.worldLabels.filter((label) => label.shown()).map((label) => label.caption.replace(/\\n/g, ' / '))`;
 
 mkdirSync(out, { recursive: true });
 const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
