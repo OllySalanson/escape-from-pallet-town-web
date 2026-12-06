@@ -188,7 +188,7 @@ Leave it, and it's gone for good.
 Every item takes a different number of squares, so a good raid is the one where the pack runs
 out before the map does. Lay it out however you like: pick a piece up, carry it, turn it with
 <kbd>R</kbd>, put it down, and it stays where you put it, raid after raid. There are four packs,
-from a twelve-square Satchel to a thirty-square Hauler frame, and the one you're wearing is lost,
+from a twelve-square Satchel to a thirty-square Hauler Frame, and the one you're wearing is lost,
 with everything in it, if you don't make it home.
 
 And then there's the Bicycle: FireRed's own, rarer than anything else you'll find out there, and
@@ -255,7 +255,7 @@ buildings, four of them kept by people you'll recognise, and each one is a thing
   you. Everyday things cost Pokédollars, and the famous people's own looks are barter only:
   Pokédollars won't buy you Erika's bob, but a few linen rolls and some lamp oil will. And a
   dozen things aren't for sale at all: the legendary colours and the shiny ones - an Articuno
-  crest, a jet-black Shiny Charizard jacket, a Mew dress - turn up only out in Greystone Vale,
+  crest, a jet-black Shiny Charizard Jacket, a Mew Dress - turn up only out in Greystone Vale,
   each where its Pokémon would be, and only once in a long while. Carry one home and it's yours.
   Everybody else in the harbour sees what you wear. And the best two things in the shop window
   can't be had in the shop at all: beat Misty and you walk out of her gym in her Cascade

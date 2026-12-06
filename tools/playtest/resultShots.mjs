@@ -30,7 +30,7 @@ const group = (pokemon, items) => ({ pokemon, items });
 const item = (itemId, label, quantity) => ({ itemId, label, quantity });
 const bulbasaur = { name: 'Bulbasaur', dexId: 1, level: 13, currentHp: 11, maxHp: 28 };
 const pidgey = { name: 'Pidgey', dexId: 16, level: 7, currentHp: 21, maxHp: 21 };
-const found = [item('mooring-rope', 'Mooring rope', 2), item('super-potion', 'Super Potion', 2), item('radio-valve', 'Radio valve', 1), item('thunder-stone', 'Thunder Stone', 1), item('money', 'Pokédollars', 140)];
+const found = [item('mooring-rope', 'Mooring Rope', 2), item('super-potion', 'Super Potion', 2), item('radio-valve', 'Radio Valve', 1), item('thunder-stone', 'Thunder Stone', 1), item('money', 'Pokédollars', 140)];
 const common = {
   clockLabel: '4:00 used of 5:00',
   elapsedMs: 240000,
@@ -49,7 +49,7 @@ const common = {
   progressSummary: null,
   gear: [{ itemId: 'quick-claw', label: 'Quick Claw', holder: 'held by Bulbasaur', fate: 'found' }],
   gearSummary: null,
-  pack: { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'kept' },
+  pack: { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'kept' },
   packSummary: null,
   pressure: ['2 trainers beaten'],
   baseNote: null,
@@ -61,7 +61,7 @@ const REPORTS = {
     outcome: 'ESCAPED',
     eyebrow: 'Out by Mere Path',
     headline: 'YOU WALKED OUT LOADED.',
-    summary: 'You brought home 2 Mooring ropes, 2 Super Potions, a Radio valve, a Thunder Stone, ₽140 and a Pidgey. 3 Potions and your Raid pack were at risk, and came home safe.',
+    summary: 'You brought home 2 Mooring Ropes, 2 Super Potions, a Radio Valve, a Thunder Stone, ₽140 and a Pidgey. 3 Potions and your Raid Pack were at risk, and came home safe.',
     ledger: group([pidgey], found),
     ledgerFound: group([pidgey], found),
     ledgerPaid: group([], [item('great-ball', 'Great Ball', 1)]),
@@ -69,7 +69,7 @@ const REPORTS = {
     ledgerEmptyText: 'Nothing was banked.',
     secured: group([], [item('potion', 'Potion', 2)]),
     risked: group([], [item('potion', 'Potion', 3)]),
-    gambleVerdict: 'Had you gone down, you would have lost the haul and the Raid pack.',
+    gambleVerdict: 'Had you gone down, you would have lost the haul and the Raid Pack.',
   },
   lost: {
     ...common,
@@ -79,13 +79,13 @@ const REPORTS = {
     dropped: [item('money', 'Pokédollars', 32)],
     eyebrow: 'Raid lost · Mere Path',
     headline: 'THE CLOCK RAN OUT.',
-    summary: 'Everything carried unprotected is gone, and the Raid pack with it.',
+    summary: 'Everything carried unprotected is gone, and the Raid Pack with it.',
     // What a lost raid's last line is on a real one (`wipedBaseNote`): never where a haul went.
-    baseNote: 'What you lost stays lost, but Oak keeps a starter kit for this: a Raid pack, 5 Poké Balls and 3 Potions are waiting at base.',
+    baseNote: 'What you lost stays lost, but Oak keeps a starter kit for this: a Raid Pack, 5 Poké Balls and 3 Potions are waiting at base.',
     contract: undefined,
     progress: [],
     gear: [{ itemId: 'quick-claw', label: 'Quick Claw', holder: 'held by Pidgey', fate: 'lost' }],
-    pack: { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'lost' },
+    pack: { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'lost' },
     ledger: group([pidgey], found),
     ledgerFound: group([pidgey], found),
     ledgerPaid: group([], []),
@@ -104,18 +104,18 @@ const REPORTS = {
     outcome: 'ESCAPED',
     eyebrow: 'Out by Mere Path',
     headline: 'YOU GOT OUT WITH A LITTLE.',
-    summary: 'You brought home a Radio valve. 3 Potions and your Raid pack were at risk, and came home safe.',
+    summary: 'You brought home a Radio Valve. 3 Potions and your Raid Pack were at risk, and came home safe.',
     progress: [],
     gear: [],
     contract: { description: 'Find the blue case in Greystone Vale and carry it home', complete: false, reward: 'Unfinished, so it stays on the board for the next raid.' },
-    ledger: group([], [item('radio-valve', 'Radio valve', 1)]),
-    ledgerFound: group([], [item('radio-valve', 'Radio valve', 1)]),
+    ledger: group([], [item('radio-valve', 'Radio Valve', 1)]),
+    ledgerFound: group([], [item('radio-valve', 'Radio Valve', 1)]),
     ledgerPaid: group([], []),
     ledgerHeading: 'Brought home',
     ledgerEmptyText: 'Nothing was banked.',
     secured: group([], [item('potion', 'Potion', 2)]),
     risked: group([], [item('potion', 'Potion', 3)]),
-    gambleVerdict: 'Had you gone down, you would have lost the Raid pack.',
+    gambleVerdict: 'Had you gone down, you would have lost the Raid Pack.',
   },
   // A first raid home with Joy's bag: the mission is a row of its own on Oak's
   // red ribbon, stamped HOME, over what else came home (`ExtractionScene.missionRow`).
@@ -129,8 +129,8 @@ const REPORTS = {
     progress: [],
     gear: [],
     missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
-    ledger: group([pidgey], [item('medicine-bag', 'Medicine bag', 1)]),
-    ledgerFound: group([pidgey], [item('medicine-bag', 'Medicine bag', 1)]),
+    ledger: group([pidgey], [item('medicine-bag', 'Medicine Bag', 1)]),
+    ledgerFound: group([pidgey], [item('medicine-bag', 'Medicine Bag', 1)]),
     ledgerPaid: group([], []),
     ledgerHeading: 'Brought home',
     ledgerEmptyText: 'Nothing was banked.',

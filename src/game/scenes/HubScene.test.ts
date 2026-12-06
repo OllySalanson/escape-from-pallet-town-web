@@ -1672,7 +1672,7 @@ describe('what the base screen leads with', () => {
     readyToDeploy(hub);
     const rim = markupOf(hub);
     // The pack and three Potions go; the Charmander filled the locker.
-    expect(rimSays(rim, 'risk')).toMatch(/^At risk: the Raid pack, Potion/);
+    expect(rimSays(rim, 'risk')).toMatch(/^At risk: the Raid Pack, Potion/);
     expect(rimSays(rim, 'risk')).toContain('Safe: Charmander');
   });
 
@@ -2138,7 +2138,7 @@ describe('Brock', () => {
     // the answer that changes nothing and on no other row.
     expect(hub.workshopArmed).toBe('secure-locker-1');
     expect(armed).toContain('Spend the parts for good?');
-    expect(armed).toContain('data-help="Spends 4 Parts crates for good."');
+    expect(armed).toContain('data-help="Spends 4 Parts Crates for good."');
     expect(armed).toContain('data-outfit-confirm="secure-locker-1"');
     expect(armed).toMatch(/data-deal-cancel data-cursor-start[^>]*>Not now</);
     expect(armed.match(/data-cursor-start/g)).toHaveLength(1);
@@ -2215,7 +2215,7 @@ describe('Brock', () => {
     // Choosing a rung that cannot be paid for is answered, and goes nowhere.
     workshop.armUpgrade('radio-mast');
     const refused = markupOf(hub);
-    expect(refused).toContain('Radio mast still needs 3 Radio valves and 1 Mooring rope.');
+    expect(refused).toContain('Radio mast still needs 3 Radio Valves and 1 Mooring Rope.');
     expect(refused).not.toContain('data-outfit-confirm');
   });
 
@@ -2558,7 +2558,7 @@ describe('HubScene - Bill', () => {
     armed.traderArmed = 'barter-quick-claw';
     const asking = markupOf(hub);
 
-    expect(asking).toContain('Hand over 2 Parts crates and 1 Cable coil for good?');
+    expect(asking).toContain('Hand over 2 Parts Crates and 1 Cable Coil for good?');
     expect(asking).toMatch(/data-deal-cancel[^>]*data-cursor-start/);
     expect(asking).toContain('data-barter-confirm="barter-quick-claw"');
     // The armed row is no longer the one-press deal it replaced.
@@ -2876,8 +2876,8 @@ describe("the rim's Safe line", () => {
    * "Safe: ... Torn chart (moor) x1": a chart they had never found.
    */
   it('names room kept for a found good as room, not as a thing carried', () => {
-    expect(roomKeptFor({ itemId: 'torn-chart-moor', quantity: 1 }, 'Torn chart (moor)')).toBe('room for a Torn chart (moor)');
-    expect(roomKeptFor({ itemId: 'radio-valve', quantity: 2 }, 'Radio valve')).toBe('room for 2 Radio valve');
+    expect(roomKeptFor({ itemId: 'torn-chart-moor', quantity: 1 }, 'Torn Chart (Moor)')).toBe('room for a Torn Chart (Moor)');
+    expect(roomKeptFor({ itemId: 'radio-valve', quantity: 2 }, 'Radio Valve')).toBe('room for 2 Radio Valve');
     expect(roomKeptFor({ itemId: 'money', quantity: 250 }, 'Pokédollars')).toBe('room for ₽250');
   });
 });

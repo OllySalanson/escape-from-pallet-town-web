@@ -349,7 +349,7 @@ export class BagScene extends Phaser.Scene {
 
   public create(): void {
     this.menuOverlay = new MenuOverlay(this, 'bag-menu side-panel is-hugging pixel-ui wood-floor', (event) => this.handleKey(event));
-    this.menuOverlay.root.setAttribute('aria-label', 'Raid pack');
+    this.menuOverlay.root.setAttribute('aria-label', 'Raid Pack');
     dockSidePanel(this, this.menuOverlay, this.view);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.view?.covers(0));
     // Lighting the pointed-at item's squares is a class on a block, not a
@@ -479,7 +479,7 @@ export class BagScene extends Phaser.Scene {
     }
     if (this.evolving) {
       root.innerHTML = pixelScreen({
-        title: 'Raid pack',
+        title: 'Raid Pack',
         aside: CLOCK_STOPPED,
         body: evolveMomentBody(this.evolving, 'Back to the pack.'),
         hints: 'Any key · back to the pack',

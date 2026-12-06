@@ -21,7 +21,7 @@ describe('what an item takes up', () => {
     }
   });
 
-  it('makes the Bicycle the biggest thing a pack carries: a third of a Raid pack, half a Satchel', () => {
+  it('makes the Bicycle the biggest thing a pack carries: a third of a Raid Pack, half a Satchel', () => {
     expect(footprintOf('bicycle')).toEqual({ width: 3, height: 2 });
     const biggestElse = Math.max(
       ...ITEM_DEFINITIONS.filter((item) => item.id !== 'bicycle').map((item) => cellsFor(item.id, 1)),

@@ -51,14 +51,14 @@ const pidgey = { name: 'Pidgey', dexId: 16, level: 7, currentHp: 21, maxHp: 21 }
 // The team that walked out: one that grew a level, one most of the way through its own, one that earned nothing.
 const mate = (name, dexId, level, fromLevel, barFrom, barTo) => ({ name, dexId, level, currentHp: 20, maxHp: 30, fromLevel, barFrom, barTo });
 const team = [mate('Bulbasaur', 1, 13, 12, 0, 0.3), mate('Pikachu', 25, 10, 10, 0.2, 0.75), mate('Pidgey', 16, 8, 8, 0.4, 0.4)];
-const pack = { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'kept' };
+const pack = { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'kept' };
 const common = {
   outcome: 'ESCAPED', summary: '', clockLabel: '2:38 used of 3:00', elapsedMs: 158000, durationMs: 180000, haulTier: 'light',
   ledgerHeading: 'Brought home', ledgerEmptyText: 'Nothing was banked.', secured: group([], []), risked: group([], []), gambleVerdict: '',
   securedEmptyText: '', spent: [], dropped: [], progress: [], progressSummary: null, gear: [], gearSummary: null, pack,
   packSummary: null, pressure: [], baseNote: null, saved: true, headline: 'YOU WALKED OUT.', team,
 };
-const haul = [item('money', 'Pokédollars', 10), item('mooring-rope', 'Mooring rope', 1), item('lamp-oil', 'Lamp oil', 1)];
+const haul = [item('money', 'Pokédollars', 10), item('mooring-rope', 'Mooring Rope', 1), item('lamp-oil', 'Lamp Oil', 1)];
 const REPORTS = {
   // The captain's raid of 26 Nov 2026.
   haul: { ...common, eyebrow: 'Out by Deer Gap', closeCall: 'OUT WITH 0:22 LEFT', ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
@@ -72,8 +72,8 @@ const REPORTS = {
   job: {
     ...common, eyebrow: 'Out by Millbrook', elapsedMs: 121000, closeCall: 'OUT WITH A HUNTER ON YOUR TAIL',
     contract: { description: 'The case', complete: true, reward: 'A Great Ball' },
-    ledger: group([], [item('money', 'Pokédollars', 260), item('great-ball', 'Great Ball', 1), item('radio-valve', 'Radio valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen roll', 1)]),
-    ledgerFound: group([], [item('money', 'Pokédollars', 200), item('radio-valve', 'Radio valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen roll', 1)]),
+    ledger: group([], [item('money', 'Pokédollars', 260), item('great-ball', 'Great Ball', 1), item('radio-valve', 'Radio Valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable Coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen Roll', 1)]),
+    ledgerFound: group([], [item('money', 'Pokédollars', 200), item('radio-valve', 'Radio Valve', 2), item('potion', 'Potion', 3), item('cable-coil', 'Cable Coil', 1), item('thunder-stone', 'Thunder Stone', 1), item('linen-roll', 'Linen Roll', 1)]),
     ledgerPaid: group([], [item('money', 'Pokédollars', 60), item('great-ball', 'Great Ball', 1)]),
   },
   empty: { ...common, eyebrow: 'Out by Deer Gap', haulTier: 'empty', elapsedMs: 40000, ledger: group([], []), ledgerFound: group([], []), ledgerPaid: group([], []) },

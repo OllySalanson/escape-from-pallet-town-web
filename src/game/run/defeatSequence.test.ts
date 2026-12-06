@@ -431,9 +431,9 @@ describe('the pack in the line-up', () => {
     );
 
     expect(sequence?.beats[1].headline).toBe('THEY STRIPPED YOU.');
-    expect(sequence?.beats[1].detail).toBe('Your Raid pack lifted off you and gone for good.');
+    expect(sequence?.beats[1].detail).toBe('Your Raid Pack lifted off you and gone for good.');
     expect(sequence?.figures).toContainEqual(
-      expect.objectContaining({ kind: 'item', itemId: 'raid-pack', label: 'Raid pack', fate: 'taken' }),
+      expect.objectContaining({ kind: 'item', itemId: 'raid-pack', label: 'Raid Pack', fate: 'taken' }),
     );
   });
 
@@ -462,8 +462,8 @@ describe('the pack in the line-up', () => {
     });
     const figures = buildDefeatSequence(report)?.figures ?? [];
     const packs = figures.filter((figure) => figure.itemId === 'raid-pack').map(({ label, fate }) => ({ label, fate }));
-    expect(packs).toContainEqual({ label: 'Raid pack', fate: 'taken' });
-    expect(packs).toContainEqual({ label: 'Spare raid pack', fate: 'held' });
+    expect(packs).toContainEqual({ label: 'Raid Pack', fate: 'taken' });
+    expect(packs).toContainEqual({ label: 'Spare Raid Pack', fate: 'held' });
   });
 });
 

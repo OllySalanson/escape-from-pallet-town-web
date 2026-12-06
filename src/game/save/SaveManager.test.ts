@@ -2046,7 +2046,7 @@ describe('SaveManager', () => {
     expect(struck).toMatchObject({ ok: true });
     expect(struck.message).toContain('shelves');
     // Said as a sentence, not as the price column's `2× Parts crate` tag.
-    expect(struck.message).toBe('Traded 2 Parts crates and 1 Cable coil for the Quick Claw. It goes on his shelves.');
+    expect(struck.message).toBe('Traded 2 Parts Crates and 1 Cable Coil for the Quick Claw. It goes on his shelves.');
     // A refused deal writes nothing.
     expect(saves.takeTraderBarter('barter-quick-claw').ok).toBe(false);
 
@@ -3087,7 +3087,7 @@ describe('errands (hub/errands.ts)', () => {
     saves.save({ party: new PokemonParty(), mapId: 'pallet-town', position: { x: 6, y: 8 }, bag: new Bag(), stash });
     saves.askErrand('ships-log');
     const done = saves.completeErrand('ships-log');
-    expect(done?.reward.received).toBe('You already have HM01 Cut, so Captain Hale gave you 1 Linen roll and 1 Parts crate instead.');
+    expect(done?.reward.received).toBe('You already have HM01 Cut, so Captain Hale gave you 1 Linen Roll and 1 Parts Crate instead.');
     const vault = saves.load()!.stash;
     expect(vault.itemCount('hm01-cut')).toBe(1);
     expect(vault.itemCount('linen-roll')).toBe(1);

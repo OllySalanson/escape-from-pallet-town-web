@@ -156,7 +156,7 @@ describe('the Pokédex milestones', () => {
         { itemId: 'leftovers', quantity: 1 },
         { itemId: 'life-orb', quantity: 1 },
       ]),
-    ).toBe('a Hauler frame, some Leftovers and a Life Orb');
+    ).toBe('a Hauler Frame, some Leftovers and a Life Orb');
   });
 });
 
@@ -216,7 +216,7 @@ describe('the Pokédex in the save', () => {
     expect(vault.itemCount('super-potion')).toBe(5);
   });
 
-  it('pays a finished Pokédex its own reward, gear and the Hauler frame included', () => {
+  it('pays a finished Pokédex its own reward, gear and the Hauler Frame included', () => {
     const manager = new SaveManager(
       saveWith(vaultOf(151), {
         ...DEFAULT_RAID_PROGRESS,

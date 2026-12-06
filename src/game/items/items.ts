@@ -405,7 +405,7 @@ export const ITEMS = {
   },
   'radio-valve': {
     id: 'radio-valve',
-    displayName: 'Radio valve',
+    displayName: 'Radio Valve',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
     description: 'A glass valve pulled from a dead set. Brock wants it for the radio mast.',
@@ -413,7 +413,7 @@ export const ITEMS = {
   },
   'cable-coil': {
     id: 'cable-coil',
-    displayName: 'Cable coil',
+    displayName: 'Cable Coil',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
     description: 'Copper cable, still good. Brock wires the beacon and the bay with it.',
@@ -421,7 +421,7 @@ export const ITEMS = {
   },
   'parts-crate': {
     id: 'parts-crate',
-    displayName: 'Parts crate',
+    displayName: 'Parts Crate',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
     description: 'Hinges, bolts and hasps. Brock builds the secure lockers out of them.',
@@ -429,7 +429,7 @@ export const ITEMS = {
   },
   'lamp-oil': {
     id: 'lamp-oil',
-    displayName: 'Lamp oil',
+    displayName: 'Lamp Oil',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
     description: 'A sealed tin of lamp oil. Brock burns it in the beacon and the ward.',
@@ -437,7 +437,7 @@ export const ITEMS = {
   },
   'mooring-rope': {
     id: 'mooring-rope',
-    displayName: 'Mooring rope',
+    displayName: 'Mooring Rope',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
     description: 'Tarred rope off a ferry post. Brock guys the mast and lashes the second locker with it.',
@@ -445,7 +445,7 @@ export const ITEMS = {
   },
   'linen-roll': {
     id: 'linen-roll',
-    displayName: 'Linen roll',
+    displayName: 'Linen Roll',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
     description: 'Clean linen for beds and bandages. Brock fits the Pokémon Center and the ward with it.',
@@ -765,7 +765,7 @@ export const ITEMS = {
   },
   'medicine-bag': {
     id: 'medicine-bag',
-    displayName: 'Medicine bag',
+    displayName: 'Medicine Bag',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
     description: "The Pokémon Center's spare medicine bag. It went out to Millbrook and never came home. Nurse Joy wants it back.",
@@ -775,7 +775,7 @@ export const ITEMS = {
   // bank of the cloud want carried home, one thing a bank.
   'tackle-box': {
     id: 'tackle-box',
-    displayName: 'Tackle box',
+    displayName: 'Tackle Box',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
     description: "The ANGLER's tackle box, every lure in it, left at the Anglers' Stage when the cloud came down.",
@@ -783,7 +783,7 @@ export const ITEMS = {
   },
   'watering-can': {
     id: 'watering-can',
-    displayName: 'Watering can',
+    displayName: 'Watering Can',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: "The GARDENER's watering can, still out in the Kitchen Garden. The library's beds are parched without it.",
@@ -791,7 +791,7 @@ export const ITEMS = {
   },
   'ships-bell': {
     id: 'ships-bell',
-    displayName: "Ship's bell",
+    displayName: "Ship's Bell",
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
     description: "The S.S. Anne's brass bell, lost in a squall and washed up on Gull Strand. The DOCK WORKER wants her whole again.",
@@ -799,7 +799,7 @@ export const ITEMS = {
   },
   'champion-belt': {
     id: 'champion-belt',
-    displayName: 'Champion belt',
+    displayName: 'Champion Belt',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
     description: "THE BATTLE ARENA's champion belt, carried off by a sore loser to the Grey Stones.",
@@ -807,7 +807,7 @@ export const ITEMS = {
   },
   'coin-case': {
     id: 'coin-case',
-    displayName: 'Coin case',
+    displayName: 'Coin Case',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: "THE GAME CORNER's coin case, ever so full, last seen at the Honesty Box.",
@@ -815,7 +815,7 @@ export const ITEMS = {
   },
   'sun-hat': {
     id: 'sun-hat',
-    displayName: 'Sun hat',
+    displayName: 'Sun Hat',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: 'A little girl\'s straw sun hat with a red ribbon, left behind at the Lost Picnic.',
@@ -823,7 +823,7 @@ export const ITEMS = {
   },
   'bolthole-key': {
     id: 'bolthole-key',
-    displayName: 'Bolthole key',
+    displayName: 'Bolthole Key',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: "The front-door key of THE BOLTHOLE, on a red tag. A MEOWTH ran off with it over the river.",
@@ -831,7 +831,7 @@ export const ITEMS = {
   },
   'pattern-book': {
     id: 'pattern-book',
-    displayName: 'Pattern book',
+    displayName: 'Pattern Book',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
     description: "THE BOUTIQUE's book of patterns, every look it makes pinned inside. Left at the Last House.",
@@ -839,7 +839,7 @@ export const ITEMS = {
   },
   'library-book': {
     id: 'library-book',
-    displayName: 'Library book',
+    displayName: 'Library Book',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: "A book of THE GREAT LIBRARY's, forty years overdue. The hermit in Tanglewood never brought it back.",
@@ -847,7 +847,7 @@ export const ITEMS = {
   },
   'feed-sack': {
     id: 'feed-sack',
-    displayName: 'Feed sack',
+    displayName: 'Feed Sack',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
     description: "THE DAY-CARE's sack of feed, fallen off the drovers' cart at the Drovers' Rest. Heavy.",
@@ -855,7 +855,7 @@ export const ITEMS = {
   },
   'brocks-crate': {
     id: 'brocks-crate',
-    displayName: "Brock's crate",
+    displayName: "Brock's Crate",
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
     description: "Brock's own tools, in a crate stencilled PEWTER. He left it at the quarry in Greystone Peaks.",
@@ -866,7 +866,7 @@ export const ITEMS = {
   // Oak's machine wakes (`../hub/fossils.ts`).
   'chart-piece-1': {
     id: 'chart-piece-1',
-    displayName: 'Torn chart (moor)',
+    displayName: 'Torn Chart (Moor)',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: 'A corner of an old sea chart, found where the Grey Stones\' shadow ends at dusk. There are more pieces.',
@@ -874,7 +874,7 @@ export const ITEMS = {
   },
   'chart-piece-2': {
     id: 'chart-piece-2',
-    displayName: 'Torn chart (hollow)',
+    displayName: 'Torn Chart (Hollow)',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: 'A strip of an old sea chart, left by the tappers\' pot on a Sunday. Somebody meant it to be found.',
@@ -882,7 +882,7 @@ export const ITEMS = {
   },
   'chart-piece-3': {
     id: 'chart-piece-3',
-    displayName: 'Torn chart (fold)',
+    displayName: 'Torn Chart (Fold)',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: 'A piece of an old sea chart, tucked in the Lost Fold\'s wall. The bells only ring for it after dark.',
@@ -892,7 +892,7 @@ export const ITEMS = {
   // washed up on THE BEACH in a bottle, and what the whole chart leads to.
   'bottled-chart': {
     id: 'bottled-chart',
-    displayName: 'Bottled chart',
+    displayName: 'Bottled Chart',
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 1 },
     description: 'A corner of an old sea chart, rolled up in a bottle that washed up on THE BEACH. Somebody at THE GREAT LIBRARY would want to see it.',
@@ -900,7 +900,7 @@ export const ITEMS = {
   },
   'sea-chest': {
     id: 'sea-chest',
-    displayName: 'Sea chest',
+    displayName: 'Sea Chest',
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 2 },
     description: 'A smugglers\' chest, iron-bound and heavy, dug up where the chart\'s X was. Carry it to MARLOW at THE GREAT LIBRARY to open it.',
@@ -934,7 +934,7 @@ export const ITEMS = {
   // captain's, and the Safari Zone Warden's GOLD TEETH.
   'ships-log': {
     id: 'ships-log',
-    displayName: "Ship's log",
+    displayName: "Ship's Log",
     category: ItemCategory.Misc,
     footprint: { width: 1, height: 2 },
     description: "The log of the ship that is now THE WRECK, in Captain Hale's hand. He wants it home.",
@@ -1280,7 +1280,7 @@ export const ITEMS = {
   },
   'raid-pack': {
     id: 'raid-pack',
-    displayName: 'Raid pack',
+    displayName: 'Raid Pack',
     category: ItemCategory.Pack,
     footprint: { width: 2, height: 2 },
     description: 'Eighteen squares, the pack every raider learns on. Enough for the kit and a little of what you find.',
@@ -1288,7 +1288,7 @@ export const ITEMS = {
   },
   'ranger-pack': {
     id: 'ranger-pack',
-    displayName: 'Ranger pack',
+    displayName: 'Ranger Pack',
     category: ItemCategory.Pack,
     footprint: { width: 2, height: 2 },
     description: 'Twenty-four squares on a canvas frame. A whole row more than the raid pack, and a whole row more to lose.',
@@ -1296,7 +1296,7 @@ export const ITEMS = {
   },
   'hauler-frame': {
     id: 'hauler-frame',
-    displayName: 'Hauler frame',
+    displayName: 'Hauler Frame',
     category: ItemCategory.Pack,
     footprint: { width: 2, height: 2 },
     description: 'Thirty squares of steel and strap. Carries a fortune home, and is a fortune to go down with.',
@@ -1309,7 +1309,7 @@ export const ITEMS = {
      once a raid brings one home. Folded, each is one square. */
   'articuno-wave': {
     id: 'articuno-wave',
-    displayName: 'Articuno crest',
+    displayName: 'Articuno Crest',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'Ice-blue hair, like the legendary bird of Seafoam. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1317,7 +1317,7 @@ export const ITEMS = {
   },
   'zapdos-jacket': {
     id: 'zapdos-jacket',
-    displayName: 'Zapdos jacket',
+    displayName: 'Zapdos Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'A jacket gold as the legendary bird of the Power Plant. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1325,7 +1325,7 @@ export const ITEMS = {
   },
   'moltres-tee': {
     id: 'moltres-tee',
-    displayName: 'Moltres tee',
+    displayName: 'Moltres Tee',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'A flame-coloured tee, like the legendary bird of Mt. Ember. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1333,7 +1333,7 @@ export const ITEMS = {
   },
   'mewtwo-robe': {
     id: 'mewtwo-robe',
-    displayName: 'Mewtwo robe',
+    displayName: 'Mewtwo Robe',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'A robe in psychic violet, for the Pokémon made on Cinnabar. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1341,7 +1341,7 @@ export const ITEMS = {
   },
   'mew-dress': {
     id: 'mew-dress',
-    displayName: 'Mew dress',
+    displayName: 'Mew Dress',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'A dress pink as the mythical Mew. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1349,7 +1349,7 @@ export const ITEMS = {
   },
   'shiny-charizard-jacket': {
     id: 'shiny-charizard-jacket',
-    displayName: 'Shiny Charizard jacket',
+    displayName: 'Shiny Charizard Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'A jet-black jacket, like a one-in-a-thousand Charizard. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1357,7 +1357,7 @@ export const ITEMS = {
   },
   'shiny-gyarados-cap': {
     id: 'shiny-gyarados-cap',
-    displayName: 'Shiny Gyarados cap',
+    displayName: 'Shiny Gyarados Cap',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'A cap red as the Gyarados nobody believes you saw. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1365,7 +1365,7 @@ export const ITEMS = {
   },
   'shiny-pikachu-crop': {
     id: 'shiny-pikachu-crop',
-    displayName: 'Shiny Pikachu crop',
+    displayName: 'Shiny Pikachu Crop',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'Hair gold a shade deeper than any Pikachu. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1373,7 +1373,7 @@ export const ITEMS = {
   },
   'shiny-mew-hair': {
     id: 'shiny-mew-hair',
-    displayName: 'Shiny Mew long hair',
+    displayName: 'Shiny Mew Long Hair',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'Long hair in sky blue, the rarest Mew of all. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1381,7 +1381,7 @@ export const ITEMS = {
   },
   'shiny-onix-trousers': {
     id: 'shiny-onix-trousers',
-    displayName: 'Shiny Onix trousers',
+    displayName: 'Shiny Onix Trousers',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'Gold trousers, like Crystal Onix of the Sevii rumours. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1389,7 +1389,7 @@ export const ITEMS = {
   },
   'legend-knit-hat': {
     id: 'legend-knit-hat',
-    displayName: 'Legendary knit hat',
+    displayName: 'Legendary Knit Hat',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: 'An ice-blue knit hat nobody knows who knitted. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
@@ -1397,7 +1397,7 @@ export const ITEMS = {
   },
   'shiny-rocket-tunic': {
     id: 'shiny-rocket-tunic',
-    displayName: 'Gold Rocket tunic',
+    displayName: 'Gold Rocket Tunic',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
     description: "Giovanni's own, they say, gold where it should be black. Found only on a raid: bring it home and it is in YOUR WARDROBE.",

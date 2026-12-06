@@ -5457,7 +5457,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 /* The squares and the list of packs scroll together, as one pane.
 
-   They cannot be two rows that share the column: a Hauler frame's squares are
+   They cannot be two rows that share the column: a Hauler Frame's squares are
    half the height of the smallest screen on their own, so giving the list its
    own row left it nothing at all and a player on a small window could not
    change their pack. Scrolling them together keeps the squares at their full
@@ -9753,7 +9753,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 
 /* Home: its name over it, then the pocket tabs on a strip of their own, ALL
-   first, the lit one gold. Seven pockets beside the Ranger pack at 800x600 ran
+   first, the lit one gold. Seven pockets beside the Ranger Pack at 800x600 ran
    off the card's side, E and all: they go on to a second line instead. */
 :where(.pixel-ui) .things-tab-strip {
   display: flex;

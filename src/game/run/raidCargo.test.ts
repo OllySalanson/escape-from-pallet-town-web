@@ -112,7 +112,7 @@ describe('what the pack could put down to make room', () => {
       .toEqual([
         ['Potion', 1, false],
         ['Poké Ball', 1, false],
-        ['Parts crate', 4, true],
+        ['Parts Crate', 4, true],
       ]);
   });
 

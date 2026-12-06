@@ -294,7 +294,7 @@ try {
     await snap('the-chest-on-show');
     expect('the chest is open', (await hunt())?.chestOpened === true);
     expect('the chest is out of the vault', (await vault('sea-chest')) === 0);
-    expect('the Hauler frame is in the vault', (await vault('hauler-frame')) >= 1);
+    expect('the Hauler Frame is in the vault', (await vault('hauler-frame')) >= 1);
     expect(
       'the EEVEE from the old ball is in the vault',
       await page.evaluate(`JSON.stringify(JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash).includes('eevee')`),

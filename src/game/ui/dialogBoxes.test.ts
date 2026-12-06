@@ -89,7 +89,7 @@ describe('a line shared out between dialogue boxes', () => {
   });
 
   it('keeps a way out named in capitals whole on the board (the harbour critic tour)', () => {
-    const line = 'SEALED DISPATCH: Find the dispatch case in Greystone Vale and carry it out. Only CHARCOAL TRACK takes it home. The hunter is tougher. Reward: 2× Parts crate and a Lv 7 Pikachu, waiting at base.';
+    const line = 'SEALED DISPATCH: Find the dispatch case in Greystone Vale and carry it out. Only CHARCOAL TRACK takes it home. The hunter is tougher. Reward: 2× Parts Crate and a Lv 7 Pikachu, waiting at base.';
     const boxes = shareLine(line, ROWS, wrap);
     expect(boxes.join(' ')).toBe(line);
     expect(boxes.some((box) => box.endsWith('CHARCOAL'))).toBe(false);

@@ -418,7 +418,7 @@ describe('the result screen counts what it lists', () => {
   it('counts a lost pack among the entries gone for good, because it is drawn GONE under that heading', () => {
     const report: ExtractionReport = {
       ...defeatReport(),
-      pack: { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'lost' },
+      pack: { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'lost' },
     };
     // Charmander and the two Potions are the ledger; the pack is the third row
     // drawn GONE in the same window.
@@ -432,7 +432,7 @@ describe('the result screen counts what it lists', () => {
   it('does not count a pack that came home among what was banked', () => {
     const report: ExtractionReport = {
       ...escapeReport(),
-      pack: { itemId: 'raid-pack', name: 'Raid pack', squares: 18, fate: 'kept' },
+      pack: { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'kept' },
     };
     // Charmander came home: one entry, and the pack is not a second.
     expect(report.ledger.pokemon.length + report.ledger.items.length).toBe(1);
@@ -447,12 +447,12 @@ describe('the result screen on what was put down', () => {
     const report: ExtractionReport = {
       ...escapeReport(),
       spent: [],
-      dropped: [{ itemId: 'parts-crate', label: 'Parts crate', quantity: 1 }],
+      dropped: [{ itemId: 'parts-crate', label: 'Parts Crate', quantity: 1 }],
     };
     const { root } = open(report, true);
 
-    expect(root.html).toContain('Put down to make room: 1× Parts crate');
-    expect(root.html).not.toMatch(/Used:[^<]*Parts crate/);
+    expect(root.html).toContain('Put down to make room: 1× Parts Crate');
+    expect(root.html).not.toMatch(/Used:[^<]*Parts Crate/);
   });
 
   it('says money put down as a sum, never a count', () => {
@@ -496,7 +496,7 @@ describe('the result screen on what a contract paid', () => {
 
     expect(tileOf('Super Potion')).toBe('reward');
     expect(root.html).toContain('aria-label="Super Potion ×1, reward"');
-    expect(tileOf('Cable coil')).toBe('banked');
+    expect(tileOf('Cable Coil')).toBe('banked');
   });
 
   it('counts a kind found in the field and also paid by the contract as the two rows it is drawn as', () => {

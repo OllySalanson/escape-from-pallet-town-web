@@ -192,7 +192,7 @@ describe('who in the harbour knows of a missing piece', () => {
     const hunt: TreasureHunt = { ...NO_TREASURE_HUNT, roomOpen: true, pinned: ['shore'] };
     const leads = chartLeads(hunt);
     expect(marlowRoomLines('pinning', hunt, true, leads).join(' ')).toContain(`Try ${leads}.`);
-    expect(pinnedLines(CHART_PIECES[0], hunt, 'Bottled chart', 'CHARMANDER', true, leads).join(' ')).toContain(`Try ${leads}.`);
+    expect(pinnedLines(CHART_PIECES[0], hunt, 'Bottled Chart', 'CHARMANDER', true, leads).join(' ')).toContain(`Try ${leads}.`);
     expect(marlowRoomLines('pinning', hunt).join(' ')).not.toContain('right sky');
   });
 });

@@ -16,20 +16,20 @@ describe('Brock on a rung', () => {
   it('says what it does and what it takes, and names the build his screen opens on', () => {
     const quote = brockQuoteFor(vaultHolding({ 'parts-crate': 4 }), [], 'secure-locker-1');
     expect(quote.lines[0]).toBe('Locker I. Two more squares in THE LOCKER.');
-    expect(quote.lines[1]).toBe("That takes 4 Parts crates, and you've got it.");
+    expect(quote.lines[1]).toBe("That takes 4 Parts Crates, and you've got it.");
     expect(quote.upgradeId).toBe('secure-locker-1');
     expect(Object.keys(quote)).toEqual(['lines', 'upgradeId']);
   });
 
   it('says what is short', () => {
     const quote = brockQuoteFor(vaultHolding({ 'parts-crate': 1 }), [], 'secure-locker-1');
-    expect(quote.lines[1]).toBe('That takes 4 Parts crates. You are short 3 Parts crates.');
+    expect(quote.lines[1]).toBe('That takes 4 Parts Crates. You are short 3 Parts Crates.');
     expect(quote.upgradeId).toBe('secure-locker-1');
   });
 
   it('says where materials come from when none of the price is held, rather than reading the price back', () => {
     const quote = brockQuoteFor(vaultHolding({}), [], 'secure-locker-1');
-    expect(quote.lines[1]).toBe("That takes 4 Parts crates. Raids turn them up, and Oak's jobs pay in them.");
+    expect(quote.lines[1]).toBe("That takes 4 Parts Crates. Raids turn them up, and Oak's jobs pay in them.");
   });
 
   it('says which rung has to go in first', () => {

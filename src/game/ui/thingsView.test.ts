@@ -104,7 +104,7 @@ const screen = (stash: Record<string, number>, overrides: Partial<ThingsScreen> 
   pocket: ALL_POCKETS,
   team: [],
   pack: {
-    name: 'Raid pack',
+    name: 'Raid Pack',
     itemId: 'raid-pack',
     layout: packContents({ potion: 2 }, { width: 6, height: 3 }),
     used: 2,
@@ -163,7 +163,7 @@ describe('the screen', () => {
     expect(html).toContain('data-grid="locker"');
     expect(html).toMatch(/things-stash.*things-chest.*Chest<\/span><small>Safe/);
     expect(html).toMatch(/things-team.*Next raid/);
-    expect(html).toMatch(/px-tone-risk things-pack.*Raid pack.*At risk/);
+    expect(html).toMatch(/px-tone-risk things-pack.*Raid Pack.*At risk/);
     // The locker says KEPT in its heading, as the chest says SAFE, and its count alone under its squares
     // (the cynic's rows 3 and 18: KEPT ON A / WIPE under them broke, and at 3x stood its button out of the card).
     expect(html).toContain('Locker</span><small class="things-kept-note">Safe</small></header>');
@@ -216,7 +216,7 @@ describe('the screen', () => {
     const html = thingsScreen(
       screen({}, {
         pack: {
-          name: 'Raid pack',
+          name: 'Raid Pack',
           itemId: 'raid-pack',
           layout: packContents({ potion: 3 }, { width: 6, height: 3 }),
           used: 3,
@@ -245,9 +245,9 @@ describe('ROOM FOR A FIND', () => {
     const locker = { layout: packContents({}, { width: 2, height: 2 }), used: 0, total: 4 };
     const html = findRoomBody(
       [
-        { itemId: 'parts-crate', name: 'Parts crate', squares: 4, kept: 1, canKeep: false },
+        { itemId: 'parts-crate', name: 'Parts Crate', squares: 4, kept: 1, canKeep: false },
         { itemId: 'money', name: 'Pokédollars', squares: 1, kept: 0, canKeep: false },
-        { itemId: 'radio-valve', name: 'Radio valve', squares: 2, kept: 0, canKeep: true },
+        { itemId: 'radio-valve', name: 'Radio Valve', squares: 2, kept: 0, canKeep: true },
       ],
       locker,
     );

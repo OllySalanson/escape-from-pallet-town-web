@@ -158,3 +158,14 @@ describe('evolution stones', () => {
     }
   });
 });
+
+describe('item names', () => {
+  // The game's own things once read in sentence case beside FireRed's Title
+  // Case on one grid ("a Super Potion, a Cable coil and a Linen roll").
+  it('are Title Case, as FireRed names its items', () => {
+    const lowered = ITEM_DEFINITIONS
+      .map((item) => item.displayName)
+      .filter((name) => name.split(/[\s(]+/).some((word) => /^[a-z]/.test(word)));
+    expect(lowered).toEqual([]);
+  });
+});
