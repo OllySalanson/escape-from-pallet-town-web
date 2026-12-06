@@ -37,9 +37,12 @@ export const GARDEN_SIZE = 6;
  * tile something solid stands on is never stood on. It runs up to the trees
  * since the Day-Care's pen backed onto them: the row along the wood is not a
  * way to anywhere, and a lawn that is nobody's is a corner a full garden
- * would wall off.
+ * would wall off. It keeps a tile clear of the house's east wall and of the
+ * fence, with the Day-Care Man in the gap at the fence: a kept Pokémon's
+ * figure is twice a tile wide, and stood against either it was drawn over the
+ * house's roof or the fence posts (newcomer bug hunt, 6 Dec 2026).
  */
-export const GARDEN = { x: 41, y: 31, width: 5, height: 5 } as const;
+export const GARDEN = { x: 42, y: 31, width: 4, height: 5 } as const;
 
 /**
  * Where anything built is read from, in any place it may be put (`fixtures.ts`): the mast is faced from

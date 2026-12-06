@@ -166,8 +166,9 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
       { x: 43, y: CLOUD_TOP_ROW, width: 11, height: 4 },
       { x: 60, y: CLOUD_TOP_ROW, width: 5, height: 5 },
       { x: 44, y: 30, width: 10, height: 1 },
-      { x: 44, y: 31, width: 2, height: 4 },
+      { x: 44, y: 31, width: 3, height: 4 },
       { x: 44, y: 35, width: 1, height: 1 },
+      { x: 46, y: 35, width: 1, height: 1 },
       { x: 53, y: 31, width: 1, height: 1 },
       { x: 60, y: 31, width: 5, height: 1 },
       { x: 53, y: 32, width: 12, height: 4 },
@@ -187,9 +188,9 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     // THE DAY-CARE's pen on the green, and its keeper at the fence.
     id: 'day-care',
     name: 'THE DAY-CARE',
-    look: { x: 49, y: 33 },
+    look: { x: 50, y: 33 },
     areas: [
-      { x: 46, y: 31, width: 7, height: 5 },
+      { x: 47, y: 31, width: 6, height: 5 },
       { x: 45, y: 35, width: 1, height: 1 },
     ],
   },

@@ -303,6 +303,8 @@ describe('the Day-Care', () => {
     for (let step = 0; step < 400; step += 1) {
       const next = nextPenTile(at, (step * 0.618) % 1);
       expect(inside(next)).toBe(true);
+      // Off the columns against the side fences, which its figure was drawn over.
+      expect(next.x > penTiles()[0].x && next.x < penTiles()[penTiles().length - 1].x).toBe(true);
       expect(Math.abs(next.x - at.x) + Math.abs(next.y - at.y)).toBeLessThanOrEqual(1);
       at = next;
     }

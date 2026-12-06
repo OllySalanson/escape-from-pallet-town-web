@@ -346,8 +346,9 @@ describe.each([
       // The games on the front: THE BATTLE ARENA at its sport end, the arcade and its prize window at the head of PIER SQUARE.
       expect(['battle-arena', 'game-corner', 'prize-window'].map(where)).toEqual(['promenade', 'pier-square', 'pier-square']);
       expect(where('great-library')).toBe('green');
-      // Home and the Day-Care are neighbours: the pen starts within ten tiles of the house's door.
-      expect(DAY_CARE_PEN.x - door('bolthole').returnTo.x).toBeLessThanOrEqual(10);
+      // Home and the Day-Care are neighbours: the pen's fence, a tile west of
+      // the grass inside it, starts within ten tiles of the house's door.
+      expect(DAY_CARE_PEN.x - 1 - door('bolthole').returnTo.x).toBeLessThanOrEqual(10);
     });
 
     it('closes HARBOUR SQUARE on the east with the warehouses’ wall: the paving runs up to it', () => {
