@@ -1,5 +1,7 @@
+import { BANK_MISSIONS, missionTitle, type BankMission, type MissionTitle } from '../base/bankMissions';
+import { cloudBankIndex, cloudBanksEarned } from '../base/harbourCloud';
 import { buildContractBoard } from './contractBoard';
-import type { ErrandProgress } from './errands';
+import { errandRecord, type ErrandProgress } from './errands';
 import { isFirstRaid } from './firstRaid';
 import { NEAR_JOBS, type StandingBoardProgress } from '../objectives/standingBoard';
 import { availableInsertionIds, frontDoorFor, RUN_INSERTIONS, type RunInsertion } from '../run/runGeneration';
@@ -166,6 +168,20 @@ export interface NextStepCard {
   readonly name: string;
   /** Where it is, or what to do about it. */
   readonly where: string;
+  /** The mission it is, drawn on Oak's red ribbon in place of the name (`ui/missionRibbon.ts`). */
+  readonly mission?: MissionTitle;
+}
+
+/**
+ * The mission the rail will offer next: the first whose bank of cloud is not
+ * yet earned, since a mission's piece is earned the moment its thing is home
+ * (`withMissionPiecesEarned`). None once the ladder is done.
+ */
+export function nextMission(progress: NextStepProgress): BankMission | undefined {
+  const earned = cloudBanksEarned(progress);
+  return BANK_MISSIONS.find(
+    (mission) => cloudBankIndex(mission.bank) >= earned && errandRecord(progress.errands, mission.errand.id)?.status !== 'completed',
+  );
 }
 
 /**
@@ -202,6 +218,14 @@ export function anotherOf(name: string): string {
 export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = {}): NextStepCard | undefined {
   if (isFirstRaid(progress)) {
     return { heading: 'NEXT', name: 'YOUR FIRST RAID', where: 'At the RAID ARENA, up FOSSIL AVENUE' };
+  }
+  // While the ladder runs the rail offers its next mission before any job
+  // (`hub/raidAim.ts`), and the card said NEXT JOB: THE CASE home from every
+  // one of them, the rim then opening on MISSION 2 (newcomer bug hunt, 6 Dec 2026).
+  const mission = nextMission(progress);
+  const title = mission && missionTitle(mission.errand);
+  if (mission && title) {
+    return { heading: 'NEXT MISSION', name: title.title, where: `For ${mission.errand.name}. It waits on the rail at the RAID ARENA`, mission: title };
   }
   const banked = jobsBanked(progress);
   const [job] = buildContractBoard(progress).rows;

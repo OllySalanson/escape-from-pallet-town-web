@@ -4995,6 +4995,10 @@ body.touch-play .pixel-ui .rim-choice:focus::before {
   font-style: italic;
   color: var(--plate-ink);
 }
+/* The next mission's name is on Oak's ribbon, as it is everywhere a mission appears. */
+:where(.pixel-ui) .moment-next-mission {
+  padding: calc(var(--u) * 3) calc(var(--u) * 10) calc(var(--u) * 1);
+}
 :where(.pixel-ui) .moment-next-where {
   padding: 0 calc(var(--u) * 4) calc(var(--u) * 1);
   color: var(--ink-2);
