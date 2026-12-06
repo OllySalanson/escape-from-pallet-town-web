@@ -7,6 +7,9 @@ const PHONES: readonly (readonly [number, number, number])[] = [
   [412, 915, 2.625],
   [915, 412, 2.625],
   [915, 360, 2.625],
+  // A 360x740 Android on its side, with Chrome's bar and without (the phone hunt, 6 Dec 2026).
+  [740, 360, 3],
+  [740, 304, 3],
   [390, 844, 3],
   [844, 390, 3],
   [375, 667, 2],
@@ -74,6 +77,16 @@ describe('laying a touch screen out round the pad', () => {
     expect(sideways.orientation).toBe('landscape');
     expect(sideways.dpad.x + sideways.dpad.width).toBeLessThanOrEqual(sideways.canvas.x);
     expect(sideways.buttons.x).toBeGreaterThanOrEqual(sideways.canvas.x + sideways.canvas.width);
+  });
+
+  it.each(PHONES.filter(([width, height]) => width > height))('leaves each tray on its side two rows of keys as big as the pad at %ix%i', (width, height, ratio) => {
+    // At 740x330 the pad stood at full size and left its trays 66px, and
+    // THE CHEST's eight keys were slivers no word fitted (the phone hunt, 6 Dec 2026).
+    const layout = computeTouchLayout(width, height, ratio);
+    const key = Math.round(PAD.chipHeight * Math.min(1, layout.padScale));
+    for (const tray of layout.trays) {
+      expect(tray.height).toBeGreaterThanOrEqual(key * 2 + PAD.chipGap - 1);
+    }
   });
 
   it('keeps every control a fingertip wide: a d-pad arm and the screen\'s keys at 44px or near it', () => {

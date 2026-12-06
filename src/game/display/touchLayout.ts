@@ -234,7 +234,14 @@ function landscape(width: number, height: number, ratio: number, insets: SafeIns
   const sideInsets = Math.max(insets.left, insets.right);
   // The game's column must hold the smallest game screen; the pad shrinks before it does.
   const roomForColumns = (width - MIN_GAME_WIDTH) / 2 - sideInsets;
-  const padScale = Math.max(MIN_PAD_SCALE, Math.min(1, roomForColumns / designedColumn));
+  // And the columns' height must hold the d-pad (or OK and BACK), the system
+  // row over it and two rows of the screen's keys between, each key as big as
+  // the pad: on a short phone on its side the pad stood at full size and left
+  // its trays the scraps - 66px at 740x330, where THE CHEST's eight keys were
+  // slivers no word fitted (the phone hunt, 6 Dec 2026).
+  const columnHeight = height - Math.max(PAD.margin * 1.5, insets.bottom + PAD.margin) - (insets.top + PAD.margin) - PAD.systemSize - PAD.chipGap - PAD.gap;
+  const byHeight = (columnHeight - PAD.chipGap * (TRAY_ROWS - 1)) / (Math.max(PAD.dpad, PAD.buttonsHeight) + PAD.chipHeight * TRAY_ROWS);
+  const padScale = Math.max(MIN_PAD_SCALE, Math.min(1, roomForColumns / designedColumn, byHeight));
   const column = Math.round(designedColumn * padScale) + sideInsets;
   const game = rect(column, insets.top, width - column * 2, height - insets.top - insets.bottom);
   const placed = placeCanvas(game, ratio, 0.5, false);
