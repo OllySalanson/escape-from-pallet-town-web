@@ -71,6 +71,32 @@ export const REPEAT_EVERY_MS = 85;
 /** How long a tray key pressed over a screen waits for that screen to go before it gives up (`switchScreenTo`). */
 const SWITCH_WAIT_MS = 1500;
 
+/** The most BACKs a tray key sends to put a screen away: enough for the deepest screen's levels. */
+export const SWITCH_MAX_BACKS = 4;
+
+/**
+ * What a tray key pressed over a screen does next, while it waits for that
+ * screen to go: open its own screen once nothing is up, BACK again when the
+ * screen is still up but has changed since the last BACK - it went back a
+ * level rather than away - and otherwise wait, until it gives up. THE BATTLE
+ * ARENA's counter goes back from choosing who to bring to the bouts to the
+ * cups before it shuts, and THINGS sent one BACK and waited: each tap took the
+ * counter back one level and never opened the bag (the newcomer hunt, 6 Dec
+ * 2026). A screen that is not changed by BACK (a question waiting on an
+ * answer) still keeps the key from ever arriving.
+ */
+export function switchStep(state: {
+  readonly screenUp: boolean;
+  readonly changedSinceBack: boolean;
+  readonly backs: number;
+  readonly waitedMs: number;
+}): 'open' | 'back' | 'wait' | 'give-up' {
+  if (!state.screenUp) return 'open';
+  if (state.waitedMs >= SWITCH_WAIT_MS) return 'give-up';
+  if (state.changedSinceBack && state.backs < SWITCH_MAX_BACKS) return 'back';
+  return 'wait';
+}
+
 /** The middle of the d-pad that is no direction, as a share of its width. */
 export const DPAD_DEAD_ZONE = 0.14;
 
@@ -506,18 +532,37 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
   /**
    * Puts the screen up away with BACK, as a thumb would, and once it has
    * gone - and the scene under it is running again to hear a key - presses
-   * `code` to open the next. A screen that does not go on BACK (a question
-   * waiting on an answer) keeps the key from ever arriving.
+   * `code` to open the next. A screen BACK takes back a level is given BACK
+   * again until it goes (`switchStep`).
    */
   const switchScreenTo = (code: string) => {
-    sendKey(keys, 'Escape', 'keydown');
-    sendKey(keys, 'Escape', 'keyup');
+    const screen = () => document.querySelector<HTMLElement>('#screens > .menu-overlay');
+    // What the screen showed when BACK was last pressed: a level back is a change.
+    const shown = () => {
+      const up = screen();
+      return up ? { element: up, words: up.textContent ?? '' } : null;
+    };
+    let atBack = shown();
+    let backs = 0;
+    const back = () => {
+      atBack = shown();
+      backs += 1;
+      sendKey(keys, 'Escape', 'keydown');
+      sendKey(keys, 'Escape', 'keyup');
+    };
+    back();
     const asked = Date.now();
     const whenGone = () => {
-      if (document.querySelector('#screens > .menu-overlay') !== null) {
-        if (Date.now() - asked < SWITCH_WAIT_MS) {
-          requestAnimationFrame(whenGone);
-        }
+      const now = shown();
+      const step = switchStep({
+        screenUp: now !== null,
+        changedSinceBack: now !== null && (now.element !== atBack?.element || now.words !== atBack.words),
+        backs,
+        waitedMs: Date.now() - asked,
+      });
+      if (step === 'back') back();
+      if (step === 'back' || step === 'wait') requestAnimationFrame(whenGone);
+      if (step !== 'open') {
         return;
       }
       requestAnimationFrame(() =>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom } from './touchPad';
+import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS } from './touchPad';
 
 describe('the touch pad', () => {
   it('reads a thumb on the d-pad by the axis it is further along, with a still middle', () => {
@@ -44,6 +44,17 @@ describe('the touch pad', () => {
     expect(shortcutsFrom([harbour, game([])], [{ ...look, inert: true, away: true }, { ...whoPlays, extra: true }])).toEqual([
       { ...look, inert: true, away: true },
     ]);
+  });
+
+  it('puts a screen of several levels away whole when a tray key asks for another screen', () => {
+    // THE BATTLE ARENA's counter: BACK took it from who to bring to the bouts, and the bag never opened.
+    expect(switchStep({ screenUp: true, changedSinceBack: true, backs: 1, waitedMs: 30 })).toBe('back');
+    expect(switchStep({ screenUp: false, changedSinceBack: false, backs: 2, waitedMs: 60 })).toBe('open');
+    // A question BACK does not change keeps the key from arriving, as before.
+    expect(switchStep({ screenUp: true, changedSinceBack: false, backs: 1, waitedMs: 30 })).toBe('wait');
+    expect(switchStep({ screenUp: true, changedSinceBack: false, backs: 1, waitedMs: 5000 })).toBe('give-up');
+    // And it never presses BACK without end.
+    expect(switchStep({ screenUp: true, changedSinceBack: true, backs: SWITCH_MAX_BACKS, waitedMs: 30 })).toBe('wait');
   });
 
   it('draws its art on whole device pixels', () => {
