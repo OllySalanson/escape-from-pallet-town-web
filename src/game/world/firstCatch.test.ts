@@ -53,6 +53,8 @@ describe("the first raid's catch", () => {
   it('says one thing on landing, and the pack, the risk and the choice once it is caught', () => {
     expect(FIRST_CATCH_LANDING_LINES).toHaveLength(1);
     expect(FIRST_CATCH_LANDING_LINES[0]).toContain('PIDGEY');
+    // Where SPACE is pressed, not a SPACE that reads as closing the box.
+    expect(FIRST_CATCH_LANDING_LINES[0]).toMatch(/Face PIDGEY, press SPACE/);
     expect(FIRST_CATCH_LANDING_LINES[0]).not.toMatch(/ENRAGED|pack|hunter/);
     const lines = firstCatchCaughtLines('Pidgey', 'Westward Road');
     // No squares: a newcomer has never opened the pack (1 Dec 2026).
