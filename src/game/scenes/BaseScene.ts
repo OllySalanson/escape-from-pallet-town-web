@@ -351,6 +351,7 @@ import type { HubScene, HubSceneData } from './HubScene';
 import type { ArenaIntroSceneData } from './ArenaIntroScene';
 import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
+import { OPENING_MS, openingFrame, opensWithAFirstLook, type OpeningRest } from '../base/hallOpening';
 import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsTheyGo, moodOnTheRail, standsBehind, type CrowdMood } from '../base/arenaCrowd';
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
@@ -1098,6 +1099,12 @@ export class BaseScene extends Phaser.Scene {
   private leaningOver = false;
   /** Whether it had last frame: the draught out of the pit is heard as they lean out. */
   private wasLeaningOver = false;
+  /**
+   * A new game's first look at the hall, while it is coming down from over the
+   * pit to the rail (`base/hallOpening.ts`); `tapped` is a tap on the screen,
+   * which ends it as a key does.
+   */
+  private opening: { elapsedMs: number; readonly rest: OpeningRest; tapped: boolean } | null = null;
   /** A jump over the fence, while one is going on. */
   private jump: {
     elapsedMs: number;
@@ -1756,6 +1763,7 @@ export class BaseScene extends Phaser.Scene {
     this.firstJumpAsking = false;
     this.railTileRead = null;
     this.jump = null;
+    this.opening = null;
     this.fogLift = null;
     this.replay = null;
     this.redLineHeld = false;
@@ -2024,6 +2032,16 @@ export class BaseScene extends Phaser.Scene {
     this.leaningOver = false;
     this.wasLeaningOver = false;
     this.settleHallCamera(0, data.heldView === undefined);
+    // A new game's first look at the hall comes down to that view from over the pit.
+    if (opensWithAFirstLook({ choosing: this.choosing, held: data.heldView !== undefined, hasPit: this.arena !== null, still: this.still })) {
+      const camera = this.cameras.main;
+      this.opening = {
+        elapsedMs: 0,
+        rest: { view: { x: camera.scrollX + Math.floor(camera.width / 2), y: camera.scrollY + Math.floor(camera.height / 2) }, eye: this.figureMiddle() },
+        tapped: false,
+      };
+      this.showOpening(0);
+    }
     // Phaser works the camera's view out as it draws, so until the first frame
     // `worldView` is wherever the camera was before it was placed: a box said on
     // arriving (Oak's first words at the rail) was seated clear of nobody and
@@ -2037,6 +2055,9 @@ export class BaseScene extends Phaser.Scene {
     // stranded on a line. A question's answers take their own clicks.
     const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
       this.boxClicked = this.dialogBox.visible && over.length === 0;
+      if (this.opening) {
+        this.opening.tapped = true;
+      }
     };
     this.input.on('pointerdown', clicked);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -2154,7 +2175,10 @@ export class BaseScene extends Phaser.Scene {
     // whatever the screen handed back to say (`oweFavour`).
     const turnsToYou = this.favourOwedIn(room);
     if (this.choosing) {
-      this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
+      // Once the first look has come down to the rail, if there is one.
+      if (!this.opening) {
+        this.oakOpens();
+      }
     } else if (data.chose) {
       const chose = data.chose;
       this.sendOutPartner(chose, () => this.handOverPartner(chose, [OAK_AT_THE_RAIL]));
@@ -2285,6 +2309,11 @@ export class BaseScene extends Phaser.Scene {
     this.tickHeldRoom(time, deltaMs);
     if (this.jump) {
       this.advanceJump(deltaMs);
+      this.animateTiles(deltaMs);
+      return;
+    }
+    if (this.opening) {
+      this.advanceOpening(deltaMs);
       this.animateTiles(deltaMs);
       return;
     }
@@ -3690,6 +3719,43 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** Any of the keys a person would press to get on with it. */
+  /** Oak at the rail, to a new game: the first thing anybody says. */
+  private oakOpens(): void {
+    this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
+  }
+
+  /** The first look coming down, a frame on; any key or a tap and it is at the rail. */
+  private advanceOpening(deltaMs: number): void {
+    const opening = this.opening;
+    if (!opening) {
+      return;
+    }
+    opening.elapsedMs += deltaMs;
+    const cut = this.anyKeyPressed() || opening.tapped;
+    this.showOpening(cut ? OPENING_MS : opening.elapsedMs, deltaMs);
+  }
+
+  /** The first look as it stands `ms` in (`base/hallOpening.ts`), and the hall's own view, and Oak, once it is done. */
+  private showOpening(ms: number, deltaMs = 0): void {
+    const opening = this.opening;
+    const arena = this.arena;
+    if (!opening || !arena) {
+      return;
+    }
+    const frame = openingFrame(ms, opening.rest);
+    const camera = this.cameras.main;
+    camera.setScroll(frame.view.x - Math.floor(camera.width / 2), frame.view.y - Math.floor(camera.height / 2));
+    const onTheRim = isAtRim(this.currentTile);
+    arena.update(deltaMs, this.figureMiddle(), onTheRim, frame.eye);
+    this.lightTheHallStone(arena.stoneLight);
+    if (frame.done) {
+      this.opening = null;
+      this.settleHallCamera(0, true);
+      arena.update(0, this.figureMiddle(), onTheRim);
+      this.oakOpens();
+    }
+  }
+
   private anyKeyPressed(): boolean {
     return (
       this.isInteractionPressed() ||
@@ -5570,6 +5636,8 @@ export class BaseScene extends Phaser.Scene {
 
   private canTakeAPointer(): boolean {
     return (
+      // A tap on a new game's first look only brings it to the rail.
+      !this.opening &&
       !this.telescope &&
       !this.arenaPanel &&
       !this.jump &&
