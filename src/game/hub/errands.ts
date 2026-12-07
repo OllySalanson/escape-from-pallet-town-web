@@ -580,7 +580,9 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'ships-bell',
     mapId: 'greystone-vale',
     place: 'GULL STRAND',
-    asks: ["The S.S. Anne's BELL went in a squall and washed up ashore.", "It's on GULL STRAND, and heavy."],
+    // The ship as every box names her, THE S.S. ANNE, and her bell by the name
+    // it is carried home under (the AI-stank hunt, 7 Dec 2026).
+    asks: ["The S.S. ANNE lost her SHIP'S BELL in a squall. It washed ashore.", "It's on GULL STRAND, and heavy."],
     thanks: ["Her bell! Polish her up, and she'll ring again.", 'Take these GREAT BALLS. The captain had a crate going spare.'],
     lost: ['Overboard twice? That bell was never lucky.', "The tide'll have it back at GULL STRAND."],
     reward: {
