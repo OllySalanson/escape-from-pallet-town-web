@@ -365,10 +365,14 @@ export const CLOUD_TEASES: readonly CloudTease[] = [
   { bank: 'bolthole', kind: 'smoke', at: { x: 39.5, y: 31.2 } },
   // Brock at work in his shut workshop.
   { bank: 'workshop', kind: 'sparks', at: { x: 10.5, y: 32.4 } },
-  // The S.S. Anne's two funnels, out past the square.
-  { bank: 'long-pier', kind: 'roof', rect: { x: 34, y: 47, width: 3, height: 2 } },
-  { bank: 'long-pier', kind: 'smoke', at: { x: 35.3, y: 48.1 } },
-  { bank: 'long-pier', kind: 'smoke', at: { x: 36.3, y: 48.1 } },
+  // The S.S. Anne's two funnels, out past the square, smoking out of their
+  // mouths: the hole stands round them and the deck under them. A row higher it
+  // showed open sea with the mouths cut off along its rim, two dark eyes on a
+  // blue blob, and the smoke rose out of bare cloud above (the first session's
+  // look, 7 Dec 2026).
+  { bank: 'long-pier', kind: 'roof', rect: { x: 34, y: 48, width: 3, height: 2 } },
+  { bank: 'long-pier', kind: 'smoke', at: { x: 35.2, y: 48.7 } },
+  { bank: 'long-pier', kind: 'smoke', at: { x: 36.2, y: 48.7 } },
   // The Game Corner's neon, a pink glow through the cloud.
   { bank: 'game-corner', kind: 'glow', at: { x: 85.5, y: 28.6 } },
 ];
