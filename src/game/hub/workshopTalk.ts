@@ -24,7 +24,7 @@ export interface BrockQuote {
 }
 
 /** What he says with the whole ladder standing. */
-export const LADDER_BUILT_LINE = 'That is the whole base built. There is nothing left for me to chalk.';
+export const LADDER_BUILT_LINE = "That's the whole base built. There's nothing left for me to chalk.";
 
 /** His word on a rung once it is up, with the thing standing behind him. */
 export function builtLine(name: string): string {
@@ -54,7 +54,8 @@ export function brockQuote(offer: WorkshopOffer): BrockQuote {
           ? `That takes ${price}, and you have none of it to spare.`
           : itemAmountsFor(offer.suppliesShort) === price
             ? `That takes ${price}. Raids turn them up, and Oak's jobs pay in them.`
-            : `That takes ${price}. You are short ${itemAmountsFor(offer.suppliesShort)}.`,
+            : // Said as Brock says the rest (the AI-stank hunt, 7 Dec 2026).
+              `That takes ${price}. You're short ${itemAmountsFor(offer.suppliesShort)}.`,
       ],
       upgradeId: upgrade.id,
     };

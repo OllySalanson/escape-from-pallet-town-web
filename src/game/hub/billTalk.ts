@@ -121,7 +121,9 @@ function barterQuote(counter: TraderCounter, barterId: string): BillQuote {
       return { lines: [keptBack(barter.name)] };
     case 'goods-short':
       return {
-        lines: [what, `I want ${takes}. You are short ${itemAmountsFor(barterShortfall(counter.stash, barter))}.`],
+        // Said, not printed: "You are short" was a receipt's (the AI-stank
+        // hunt, 7 Dec 2026).
+        lines: [what, `I want ${takes}. You're short ${itemAmountsFor(barterShortfall(counter.stash, barter))}.`],
       };
     default:
       return {
