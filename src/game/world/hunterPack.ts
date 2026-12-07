@@ -872,9 +872,10 @@ export class HunterPack {
    * from `COME_FOR_LEAST_STEPS` off or more, out of sight, on the far side of the
    * player from `ways` (the open ways out they would run for), so the run is
    * away from it and never through it. Nothing happens if one is already after
-   * them or none is left to come. Answers what the screen should say.
+   * them or none is left to come. `headStartMs` holds it where it came out that
+   * much longer before it runs. Answers what the screen should say.
    */
-  comeFor(world: PackWorld, ways: readonly GridPosition[]): PackEvent[] {
+  comeFor(world: PackWorld, ways: readonly GridPosition[], headStartMs = 0): PackEvent[] {
     if (this.hunters.some((hunter) => isAbroad(hunter) && isAfterYou(hunter))) {
       return [];
     }
@@ -897,10 +898,12 @@ export class HunterPack {
       position: tile,
       next: null,
       stepMs: 0,
-      timerMs: HUNTER_ALERT_MS,
+      // A head start is the "!" held longer: the hunter stands where it came out until it runs.
+      timerMs: HUNTER_ALERT_MS + headStartMs,
       lastSeen: { ...world.player },
       seenAtMs: this.clockMs,
-      comingUntilMs: this.clockMs + HUNTER_COME_FOR_MS,
+      // The head start is stood, not tracked: it still knows where they are for the whole of its come.
+      comingUntilMs: this.clockMs + headStartMs + HUNTER_COME_FOR_MS,
       sees: true,
       snagged: false,
       straight: 0,

@@ -265,6 +265,8 @@ import {
   afterAMissedCatch,
   FIRST_CATCH_CUE,
   stagedChaseDue,
+  liftChaseDue,
+  LIFT_CHASE_HEAD_START_MS,
   FIRST_CATCH_LANDING_LINES,
   offersTheFirstCatch,
   FIRST_CATCH_LEVEL,
@@ -12999,6 +13001,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return null;
     }
     session.missionRideCalled = true;
+    // Lifted, it is heard: a hunter comes once the lines about it are read (`liftChaseDue`).
+    session.liftHeard = session.liftHeard === true || found;
     this.refreshExtractionMarkers();
     const exit = this.nearestExitCue();
     const ride = exit ? rideWords(rideOnMap(this.currentMap, exit.position).vehicle).the : 'Your ride';
@@ -14764,8 +14768,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const world = this.packWorld();
+    // A new save's first raid out for a mission's thing has nobody on the map
+    // until the thing is lifted (`liftChaseDue`): one thing at a time, and the
+    // first hunter met is the one the find sends.
+    const outForAHeldMission = session.plan?.guidedMission?.held === true && !isPlaytestRun();
+    const packHeldForTheLift = session.plan?.stagedChase === true && outForAHeldMission && this.missionRideHeld() !== undefined;
     if (
       pack.waiting() &&
+      !packHeldForTheLift &&
       this.isHunterEligible() &&
       hasPlayerSetOff(session.stepsTaken) &&
       elapsedMs >= (session.plan?.hunter.spawnDelayMs ?? HUNTER_SPAWN_MS) &&
@@ -14789,11 +14799,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         stepsTaken: session.stepsTaken ?? 0,
         caughtAtStep: session.firstCatch?.caughtAtStep,
         reading: this.dialogBox.visible,
+        outForAHeldMission,
       }) &&
       hasPlayerSetOff(session.stepsTaken) &&
       this.ridePlace() === 'outdoors'
     ) {
       session.stagedChaseCome = this.sendHunterForPlayer();
+    }
+    // The mission's thing lifted and its ride called: somebody heard (`liftChaseDue`).
+    if (
+      liftChaseDue({ liftHeard: session.liftHeard === true, come: session.liftChaseCome === true, reading: this.dialogBox.visible || Boolean(this.search) }) &&
+      this.ridePlace() === 'outdoors'
+    ) {
+      session.liftChaseCome = this.sendHunterForPlayer(LIFT_CHASE_HEAD_START_MS);
+      // On a new save's first raid this is its one staged chase.
+      session.stagedChaseCome = session.stagedChaseCome === true || (session.plan?.stagedChase === true && session.liftChaseCome);
     }
     if (session.manager.isEnraged && !pack.enrageAnswered) {
       this.sendHunterForEnrage(pack, world);
@@ -14818,7 +14838,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * still to come out coming with it. Answers whether that is settled: false only
    * when there is nowhere for it to come from yet, so it is asked again.
    */
-  private sendHunterForPlayer(): boolean {
+  private sendHunterForPlayer(headStartMs = 0): boolean {
     const pack = this.hunterPackHere();
     if (!pack || !this.isHunterEligible()) {
       return true;
@@ -14841,7 +14861,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       : this.extractionPointsForCurrentMap()
           .filter((point) => this.isExtractionOpen(point))
           .map((point) => point.position);
-    const events = pack.comeFor(this.packWorld(), ways);
+    const events = pack.comeFor(this.packWorld(), ways, headStartMs);
     events.forEach((event) => this.onPackEvent(event));
     return events.length > 0;
   }
