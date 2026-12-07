@@ -685,9 +685,13 @@ export class ExtractionScene extends Phaser.Scene {
     return `<div class="moment-team" data-moment-team>${honour}${all.join('')}</div>`;
   }
 
-  /** Oak's next thing (`hub/nextStep.ts`) as a card: what kind of thing, its name, and where. */
+  /**
+   * Oak's next thing (`hub/nextStep.ts`) as a slip off his cork board: pinned,
+   * or sealed in his wax when it is a mission, as the board pins it; what kind
+   * of thing, its name, and where.
+   */
   private nextCardMarkup(card: NextStepCard): string {
-    return `<div class="moment-next" data-next-card><span class="moment-next-head">${escapeHtml(card.heading)}</span>${
+    return `<div class="moment-next" data-next-card><span class="cork-pin${card.mission ? ' is-seal' : ''}" aria-hidden="true"></span><span class="moment-next-head">${escapeHtml(card.heading)}</span>${
       card.mission
         ? `<span class="moment-next-mission">${missionRibbonMarkup(card.mission)}</span>`
         : card.name
