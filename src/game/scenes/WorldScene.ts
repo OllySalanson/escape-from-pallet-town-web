@@ -8020,6 +8020,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!warp) {
       return false;
     }
+    // A hunter standing just through the door is walked into, as one standing
+    // beside the player is (`tryWalkIntoHunter`): the price is the fight, never
+    // a door that will not open. A pack hunter parked on the landing outside
+    // Ember Isle's lava tube shut the player in it for the rest of the raid
+    // (the later-missions hunt, 7 Dec 2026).
+    const pack = this.hunterPackHere();
+    if (pack) {
+      const packHunter = pack.hunterAt(warp.destination);
+      if (packHunter) {
+        this.facing = facing;
+        this.catchByPack(pack, packHunter);
+        return true;
+      }
+    }
     const hunter = this.isHunterOnCurrentMap() ? this.hunterState.position : undefined;
     if (hunter && hunter.x === warp.destination.x && hunter.y === warp.destination.y) {
       this.facing = facing;
