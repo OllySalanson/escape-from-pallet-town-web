@@ -132,6 +132,19 @@ stopped there and started again. `--phone` plays it on a phone's screen, tapped
 before each picture so the touch pad is drawn; `--dpr=1` draws the same layout at a
 seventh of the pixels, which is what a loaded machine can afford.
 
+`hallBuild.mjs <production build url> <dir> [--runs=5] [--title-ms=3000] [--profile] [--clip] [--window=WxH]`
+times NEW GAME to THE RAID ARENA on a production build (`npx vite build`, served as it
+is published), never test mode, at real speed: a fresh save in a fresh tab each run,
+`--title-ms` on the title, then Enter, timing the title gone, the hall's scene running
+and the hall built on the page's own clock. It records the screen with
+`Page.startScreencast`, which sends a frame only when something has changed, and prints
+the longest the screen stood still from the press until a second after the hall is up
+(the cloud the title passes through, `src/game/ui/cloudPass.ts`, is what keeps it
+moving). `--clip` keeps the first run's frames as PNGs named by their milliseconds from
+the press, and a `clip.webm` that holds each as long as the screen did; `--profile`
+takes a CPU profile of the hand-over, readable on a build made with `--minify false`
+(`docs/screens/hall-through-cloud/`).
+
 `race.mjs <url> [--line=road|dry|wade|cut] [--ask-from=west|east|south] [--slow=ms] [--stone=N] [--shot=dir]`
 races LINNET from Mill Square to THE LAST HOUSE (`src/game/world/races.ts`) on a save
 past its first raid: walks to her, asks, says YES, sits the countdown and runs the

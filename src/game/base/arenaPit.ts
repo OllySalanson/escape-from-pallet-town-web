@@ -19,7 +19,8 @@ export { cloudAt };
 import type { WindowLight } from './homeClock';
 import { inkAtHour } from './pitClock';
 import { cloudEdgeField } from './cloudEdge';
-import { cloudEdgeDrifted, cloudThickness, SEA_CLOUD_INKS, seaCloudInk, tornCloudInk } from './harbourCloudPaint';
+import { cloudEdgeDrifted, cloudThickness, seaCloudInk, tornCloudInk } from './harbourCloudPaint';
+import { JUMP_CLOUD_INKS, SEA_CLOUD_INKS } from './cloudSheet';
 import { PIT_GATES } from './pitLife';
 import type { PitHeld } from './pitHeldCloud';
 
@@ -240,13 +241,6 @@ const MARK_INKS: Readonly<Record<string, Rgb>> = {
   H: [200, 40, 32],
   K: [144, 216, 248],
 };
-
-/**
- * The cloud a jump goes down through, from its hollows to its tops: the
- * harbour's own inks (`SEA_CLOUD_INKS`, which run the other way), so the drop is
- * through the cloud that lay on the floor.
- */
-const CLOUD_INKS: readonly Rgb[] = [...SEA_CLOUD_INKS].reverse().map(([red, green, blue]): Rgb => [red, green, blue]);
 
 /**
  * What shows through a gap in the cloud over ground nobody has walked: only the
@@ -612,41 +606,6 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
 }
 
 /**
- * The cloud a jump goes down through, a sheet of it that repeats: the brightest
- * of what lies over the vale, with the same dark in its hollows, so going through
- * it reads as going through what was on the floor. The raid opens under this same
- * sheet (`world/raidArrival.ts`), which is what hides the join. It repeats no
- * oftener than a screen's height, so nobody sees it as a pattern.
- */
-export function cloudSheet(size = 256): PaintedPicture {
-  const data = new Uint8ClampedArray(size * size * 4);
-  const scale = size / 4;
-  const field = (x: number, y: number, each: number, seed: number): number => {
-    const cellX = Math.floor(x / each);
-    const cellY = Math.floor(y / each);
-    const u = x / each - cellX;
-    const v = y / each - cellY;
-    const ease = (t: number): number => t * t * (3 - 2 * t);
-    const wrap = size / each;
-    const at = (cx: number, cy: number): number => scatter((cx % wrap) + seed, cy % wrap);
-    const top = at(cellX, cellY) + (at(cellX + 1, cellY) - at(cellX, cellY)) * ease(u);
-    const bottom = at(cellX, cellY + 1) + (at(cellX + 1, cellY + 1) - at(cellX, cellY + 1)) * ease(u);
-    return top + (bottom - top) * ease(v);
-  };
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const lumps = field(x, y, scale, 3) * 0.5 + field(x, y, scale / 2, 19) * 0.32 + field(x, y, scale / 4, 41) * 0.18;
-      const amount = Math.min(0.999, Math.max(0, (lumps - 0.2) * 1.6));
-      const position = 2 + amount * (CLOUD_INKS.length - 3);
-      const whole = Math.floor(position);
-      const index = dithered(position - whole, x, y) ? whole + 1 : whole;
-      setPixel(data, (y * size + x) * 4, CLOUD_INKS[Math.min(CLOUD_INKS.length - 1, index)]);
-    }
-  }
-  return { width: size, height: size, data };
-}
-
-/**
  * A piece of cloud torn off, going past on the way down: a lump of the same inks
  * that thins to nothing on a dither at its edge. The same shape at any size, and
  * painted at that size, so a piece coming nearer is still a game pixel to the pixel.
@@ -669,10 +628,10 @@ export function paintCloudPiece(radius: number, seed: number): PaintedPicture {
       if (body <= 0 || !dithered(body * 4.5, x, y)) {
         continue;
       }
-      const position = 1 + Math.min(1, body * 1.7) * (CLOUD_INKS.length - 2);
+      const position = 1 + Math.min(1, body * 1.7) * (JUMP_CLOUD_INKS.length - 2);
       const whole = Math.floor(position);
       const index = dithered(position - whole, x, y) ? whole + 1 : whole;
-      setPixel(data, (y * size + x) * 4, CLOUD_INKS[Math.min(CLOUD_INKS.length - 1, index)]);
+      setPixel(data, (y * size + x) * 4, JUMP_CLOUD_INKS[Math.min(JUMP_CLOUD_INKS.length - 1, index)]);
     }
   }
   return { width: size, height: size, data };

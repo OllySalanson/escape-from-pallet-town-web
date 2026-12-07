@@ -4,7 +4,8 @@ import { HARBOUR_CLOUD_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH, HARBOUR_FREEZE_DEPTH } 
 import { scatter } from './arenaHall';
 import { PUFF_EVERY_MS, PUFF_LIFE_MS, puffAt, puffDrift, smokeTexture } from './chimneySmoke';
 import { CLOUD_BANKS, teasesShowing, type CloudTease } from './harbourCloud';
-import { cloudGrid, cloudShape, paintCloudBank, SEA_CLOUD_INKS, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
+import { cloudGrid, cloudShape, paintCloudBank, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
+import { SEA_CLOUD_INKS } from './cloudSheet';
 
 /**
  * THE HARBOUR's cloud on the screen (`harbourCloud.ts`, painted by

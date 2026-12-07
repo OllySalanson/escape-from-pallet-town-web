@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { getIdleFrame } from '../playerFrames';
-import { cloudSheet, paintCloudPiece } from './arenaPit';
+import { paintCloudPiece } from './arenaPit';
+import { cloudSheet } from './cloudSheet';
 import { PUFF_RADII, PURSUER_FROM_MS, fallFacing, fallerAt, fallerScale, pursuerAt, puffsAt, windAt, JUMP_MS, type JumpPose } from './arenaDive';
 import { getWorldCharacterAppearance, worldCharacterIdleFrame } from '../world/characterPresentation';
 import type { HunterRival } from '../world/hunters';

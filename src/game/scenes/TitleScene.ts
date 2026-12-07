@@ -53,6 +53,9 @@ import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT } from '../playerFrames'
 import { lookTexture, lookWalkKey } from '../look/lookTexture';
 import { isPartnerSpecies, partnerFrame, partnerTextureKey, PARTNER_FEET_PIXEL_Y, type PartnerSpeciesId } from '../base/partner';
 import type { SceneDescription } from '../dev/testDescribe';
+import { requestedTestMode } from '../dev/testMode';
+import { windowLight } from '../base/homeClock';
+import { passThroughCloud } from '../ui/cloudPass';
 
 /**
  * The first screen anyone sees, and the living version of the front page's
@@ -1097,7 +1100,13 @@ export class TitleScene extends Phaser.Scene {
     this.hasStarted = true;
     void this.playStartAudio();
     this.setPrompt('READY!');
-    this.cameras.main.fadeOut(180, 0, 0, 0);
+    // Into the game through the portal's cloud, which drifts on while the next
+    // scene is built (`ui/cloudPass.ts`); a stepped test game, or a page that
+    // cannot animate the cloud, fades to black.
+    const throughCloud = requestedTestMode() === 'off' && passThroughCloud(this.game, windowLight(new Date()), this.still);
+    if (!throughCloud) {
+      this.cameras.main.fadeOut(180, 0, 0, 0);
+    }
     this.time.delayedCall(180, () => {
       if (mode === 'resume-playtest' || mode === 'fresh-playtest') {
         this.startPlaytestRun(mode === 'fresh-playtest');
