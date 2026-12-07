@@ -223,6 +223,7 @@ import {
 } from '../world/fishing';
 import { HarbourNight, WASH_DEPTH } from '../base/harbourNight';
 import { BOLTHOLE_CHIMNEY, ChimneySmoke, hearthLit } from '../base/chimneySmoke';
+import { byTheWayOut, partnerBed, pathToBed, pathToHeel } from '../base/partnerBed';
 import { harbourWash, lightsAreOn } from '../base/harbourLight';
 import {
   CLOUD_BANK_COUNT,
@@ -2384,6 +2385,7 @@ export class BaseScene extends Phaser.Scene {
     this.settleOwnBubble();
     this.bird?.update(deltaMs);
     this.partnerOutOfItsBall();
+    this.sendThePartnerToBed();
     this.partner?.update(deltaMs);
     this.wanderPen(deltaMs);
     this.garden?.update(deltaMs, this.dialogBox.visible || this.boxQuestion !== null, (tile) => this.someoneElseOn(tile));
@@ -8518,6 +8520,50 @@ export class BaseScene extends Phaser.Scene {
     return cast.some((at) => Math.abs(at.x - tile.x) <= ESCORT_STAGE_REACH && Math.abs(at.y - tile.y) <= ESCORT_STAGE_REACH);
   }
 
+  /**
+   * Home, the partner's bed is its BALL CUSHION (`base/partnerBed.ts`): out in
+   * a room of the player's own house with the cushion on the floor, it trots
+   * ahead to it, turns round on it and settles, and rests there while the
+   * player moves about. The cushion moved, it goes to where it is now; put
+   * away, it is at the player's heel on their next step. On the door mat or
+   * by the stairs it gets up and trots back to their heel, and goes out with
+   * them as it does from anywhere (`tuckIn`).
+   */
+  private sendThePartnerToBed(): void {
+    const partner = this.partner;
+    const room = this.place.room;
+    if (!partner || !room) {
+      return;
+    }
+    const bed = this.visit ? null : partnerBed(room.home?.placed ?? []);
+    const current = partner.bedTile;
+    if (!bed) {
+      if (current) {
+        partner.leaveBed();
+      }
+      return;
+    }
+    if (!partner.place.out || partner.tucking || partner.appearing || partner.goingItsOwnWay || this.leaving) {
+      return;
+    }
+    const player = this.targetTile ?? this.currentTile;
+    const blocked = (tile: GridPosition): boolean => !this.partnerCanStand(tile);
+    if (byTheWayOut(player, room.room)) {
+      const path = current ? pathToHeel(partner.place.tile, blocked, player) : null;
+      if (path) {
+        partner.comeToHeel(path);
+      }
+      return;
+    }
+    if (current && sameTile(current, bed)) {
+      return;
+    }
+    const path = pathToBed(partner.place.tile, bed, blocked, player);
+    if (path) {
+      partner.goToBed(bed, path);
+    }
+  }
+
   /** Whether the partner is out and standing on `tile`. */
   private partnerAt(tile: GridPosition): boolean {
     return this.partner?.standsOn(tile) ?? false;
@@ -8693,8 +8739,11 @@ export class BaseScene extends Phaser.Scene {
     this.worldLabels.forEach((label) => label.destroy());
     this.worldLabels = [];
     this.createRoomCaptions(built);
+    // Out of anything put down where it stood - but not off its own bed, a
+    // cushion nobody else may stand on (`sendThePartnerToBed`).
     const partnerTile = this.partner?.standingTile();
-    if (this.partner && partnerTile && this.isBlocked(partnerTile)) {
+    const bed = this.visit ? null : partnerBed(built.home?.placed ?? []);
+    if (this.partner && partnerTile && this.isBlocked(partnerTile) && !(bed && sameTile(bed, partnerTile))) {
       this.partner.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, this.partner.species));
     }
   }
