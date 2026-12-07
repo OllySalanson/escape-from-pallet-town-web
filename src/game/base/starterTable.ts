@@ -143,8 +143,12 @@ export function oakOpeningLines(playerName: string | null): readonly string[] {
   return [oakSays(`There you are${playerName ? `, ${playerName}` : ''}! Pick a partner.`)];
 }
 
-/** Oak, spoken to before anything has been chosen. */
-export const OAK_GO_ON = oakSays('Go on, choose! Walk up to a Poké Ball and press.');
+/**
+ * Oak, spoken to before anything has been chosen. "Walk up to a Poké Ball and
+ * press." read out the hint line under it, and named no key to press (the
+ * AI-stank hunt, 7 Dec 2026).
+ */
+export const OAK_GO_ON = oakSays("Go on, choose one! They're in the POKé BALLS on the rail.");
 /** FireRed's own line, for anybody who heads for the door first. */
 export const OAK_DONT_GO = oakSays("Hey! Don't go away yet! Your partner is on the rail.");
 /** Oak at the rail once the partner is handed over, spoken to again. */
