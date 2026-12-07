@@ -104,7 +104,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
     /^OAK: "Well\? Let's see it open!"$/,
-    /^OAK: "Wait! My Mart parcel's lost in MILLBROOK\."$/,
+    /^OAK: "Wait! My PARCEL's lost in MILLBROOK\."$/,
     /^OAK: "In you go - it's yours!"$/,
   ],
   3: ownWay
