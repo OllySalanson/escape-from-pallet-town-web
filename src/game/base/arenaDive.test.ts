@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVAL_CLOUD_MS, ARRIVAL_FALL_FROM_MS, ARRIVAL_FALL_MS, ARRIVAL_MS, DUST_MS, SHOCK_MS, TOUCH_DOWN_MS, arrivalPose, cleanLandingLine, dustAt, isCleanLanding, landingRing, ringNamesItsKey, shockwaveAt } from '../world/raidArrival';
+import { ARRIVAL_CLOUD_MS, ARRIVAL_FALL_FROM_MS, ARRIVAL_FALL_MS, ARRIVAL_MS, DUST_MS, SHOCK_MS, TOUCH_DOWN_MS, arrivalPose, cleanLandingLine, dustAt, isCleanLanding, landingRing, ringNamesItsKey, ringOutline, ringPixels, shockwaveAt } from '../world/raidArrival';
 import {
   DIVE_MS,
   FALL_MS,
@@ -244,6 +244,37 @@ describe('sticking the landing', () => {
       const ring = landingRing(ms);
       if (ring) {
         expect(ring.ripe).toBe(isCleanLanding(ms));
+      }
+    }
+  });
+
+  it('is drawn as one unbroken line a pixel wide at every width it closes through, outlined inside and out', () => {
+    const key = ({ x, y }: { x: number; y: number }): string => `${x},${y}`;
+    for (let ms = 100; ms <= TOUCH_DOWN_MS; ms += 5) {
+      const ring = landingRing(ms);
+      if (!ring) {
+        continue;
+      }
+      const pixels = ringPixels(ring.across);
+      const on = new Set(pixels.map(key));
+      expect(on.size).toBe(pixels.length);
+      // Closed: every pixel touches two others, corner to corner at least.
+      for (const { x, y } of pixels) {
+        const touching = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => [dx, dy])).filter(([dx, dy]) => (dx !== 0 || dy !== 0) && on.has(`${x + dx},${y + dy}`));
+        expect(touching.length, `${ring.across} at ${x},${y}`).toBeGreaterThanOrEqual(2);
+        // Mirrored both ways, about the middle of the tile.
+        expect(on.has(`${-x},${y}`) && on.has(`${x},${-y}`)).toBe(true);
+      }
+      expect(Math.max(...pixels.map(({ x }) => x))).toBe(ring.across);
+      // Its outline shares no pixel with it, and walls in each of its pixels side to side and top to foot.
+      const outline = new Set(ringOutline(pixels).map(key));
+      for (const pixel of outline) {
+        expect(on.has(pixel)).toBe(false);
+      }
+      for (const { x, y } of pixels) {
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          expect(on.has(`${nx},${ny}`) || outline.has(`${nx},${ny}`)).toBe(true);
+        }
       }
     }
   });

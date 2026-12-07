@@ -57,6 +57,92 @@ export function landingRing(elapsedMs: number): LandingRing | null {
   };
 }
 
+/** How flat the ring is drawn: this game's slant, as the dust's and the shock's are. */
+const RING_SLANT = 0.45;
+
+/** A pixel of the ring, from the middle of the tile it closes on. */
+export interface RingPixel {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The ring at this width as whole pixels: one unbroken line a pixel wide, by
+ * the midpoint rule, so it reads as a ring closing in. It was a dot every few
+ * pixels, its cream lost on the cloud and on a pale square, so all that showed
+ * was the dark dots under it: an editor's selection marquee (the first
+ * session's look, 7 Dec 2026).
+ */
+export function ringPixels(across: number): readonly RingPixel[] {
+  const wide = Math.max(1, Math.round(across));
+  const high = Math.max(1, Math.round(across * RING_SLANT));
+  const seen = new Set<string>();
+  const pixels: RingPixel[] = [];
+  const plot = (x: number, y: number): void => {
+    for (const [px, py] of [[x, y], [-x, y], [x, -y], [-x, -y]] as const) {
+      const key = `${px},${py}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        pixels.push({ x: px, y: py });
+      }
+    }
+  };
+  const wide2 = wide * wide;
+  const high2 = high * high;
+  let x = 0;
+  let y = high;
+  let dx = 0;
+  let dy = 2 * wide2 * y;
+  let step = high2 - wide2 * high + wide2 / 4;
+  while (dx < dy) {
+    plot(x, y);
+    x += 1;
+    dx += 2 * high2;
+    if (step < 0) {
+      step += dx + high2;
+    } else {
+      y -= 1;
+      dy -= 2 * wide2;
+      step += dx - dy + high2;
+    }
+  }
+  step = high2 * (x + 0.5) * (x + 0.5) + wide2 * (y - 1) * (y - 1) - wide2 * high2;
+  while (y >= 0) {
+    plot(x, y);
+    y -= 1;
+    dy -= 2 * wide2;
+    if (step > 0) {
+      step += wide2 - dy;
+    } else {
+      x += 1;
+      dx += 2 * high2;
+      step += dx - dy + wide2;
+    }
+  }
+  return pixels;
+}
+
+/**
+ * The one-pixel outline round the ring, inside and out, as a FireRed sprite is
+ * outlined: drawn in the ring's shade, it holds the ring on white cloud and on
+ * dark grass alike.
+ */
+export function ringOutline(ring: readonly RingPixel[]): readonly RingPixel[] {
+  const on = new Set(ring.map(({ x, y }) => `${x},${y}`));
+  const seen = new Set<string>();
+  const outline: RingPixel[] = [];
+  for (const { x, y } of ring) {
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
+      const key = `${nx},${ny}`;
+      if (!on.has(key) && !seen.has(key)) {
+        seen.add(key);
+        outline.push({ x: nx, y: ny });
+      }
+    }
+  }
+  return outline;
+}
+
 /** How many raids the ring's key is named for, to somebody who has never stuck a landing. */
 const RING_KEY_NAMED_FOR_RAIDS = 5;
 
