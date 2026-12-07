@@ -4,7 +4,7 @@
 // moveset opens, a move marked to forget, and the line the bag says after.
 //
 //   node tools/playtest/teachShots.mjs http://localhost:5173/ <out dir>
-//        [--window=1920x950] [--disc=tm13-ice-beam] [--hover-check]
+//        [--window=1920x950] [--disc=tm13-ice-beam] [--insertion=id] [--hover-check]
 //
 // --hover-check fails the run if resting the pointer on a Pokemon moves the
 // cursor, the way the captain found it doing on 2026-09-27: pointing is a
@@ -78,7 +78,10 @@ try {
     click,
     until,
     wait,
-    insertion: 'viridian-forest',
+    // Wherever a save is offered, unless --insertion= names a landing: it named
+    // Viridian Forest, and the rim stopped offering it when the old maps were put
+    // away, so the run failed at the jump.
+    insertion: option('insertion'),
     starter: 'Charmander',
     level: '14',
     team: ['squirtle:5', 'lapras:32', 'seel:24'],
@@ -117,8 +120,12 @@ try {
   await press('ArrowRight');
   console.log(`after ArrowRight: ${await focused()}`);
 
-  // Choosing the Seel, which knows four moves, marks it and asks.
-  await page.evaluate(`document.querySelector('[data-pupil="3"]').click()`);
+  // Choosing the Seel, which knows four moves, marks it and asks. Found by its
+  // name: the cards follow the party's order, which moved, and card 3 became
+  // the Squirtle with a free slot, so no chooser opened.
+  const seel = await page.evaluate(`[...document.querySelectorAll('[data-pupil]')].find((card) => card.innerText.includes('SEEL'))?.dataset.pupil ?? null`);
+  if (seel === null) throw new Error('no SEEL card to choose');
+  await page.evaluate(`document.querySelector('[data-pupil="${seel}"]').click()`);
   // TEACH answers nothing within RELEASE_ARMING_MS (500ms) of the card being chosen.
   await wait(600);
   console.log(`after choosing: cursor on ${await focused()}, bar says: ${await page.evaluate(`document.querySelector('.teach-bar strong')?.textContent`)}`);

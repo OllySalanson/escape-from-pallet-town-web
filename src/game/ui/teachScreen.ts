@@ -189,8 +189,8 @@ function teachBar(view: TeachView): string {
   return pixelCommitBar({
     title: `Teach ${move} to ${name}?`,
     className: 'teach-bar is-armed',
-    lines: [`<p class="px-wrap">${line} ${view.machine.reusable ? 'The HM is not used up.' : 'The TM is used up.'}</p>`],
-    actions: `<button class="px-window px-button" data-teach-cancel data-help="${escapeAttribute(`Do not teach ${name}. Choose someone else, or go back to the pack.`)}">Cancel</button><button class="px-window px-button is-primary" data-teach data-help="${escapeAttribute(confirmHelp)}">${confirmLabel(view.machine, pupil)}</button>`,
+    lines: [`<p class="px-wrap">${line} ${view.machine.reusable ? "The HM isn't used up." : 'The TM is used up.'}</p>`],
+    actions: `<button class="px-window px-button" data-teach-cancel data-help="${escapeAttribute(`Don't teach ${name}. Pick someone else, or go back to the pack.`)}">Cancel</button><button class="px-window px-button is-primary" data-teach data-help="${escapeAttribute(confirmHelp)}">${confirmLabel(view.machine, pupil)}</button>`,
   });
 }
 
@@ -247,8 +247,8 @@ export function teachMomentBody(view: TeachMomentView): string {
   const name = view.pokemon.name.toUpperCase();
   const type = move.type.toLowerCase();
   const stage = `<div class="teach-moment" aria-hidden="true">${pixelPortrait(view.pokemon.base.dexId, view.pokemon.name, view.pokemon.shiny)}<span class="teach-moment-track"><span class="teach-moment-hit px-type-${type}"></span></span><span class="teach-moment-target"><span class="teach-moment-spark px-type-${type}"></span></span></div>`;
-  const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} A practice swing at the post, and it is one of its moves for good. ${
-    view.machine.reusable ? 'The HM is not used up.' : 'The TM is used up.'
+  const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} A practice swing at the post, and it's one of its moves for good. ${
+    view.machine.reusable ? "The HM isn't used up." : 'The TM is used up.'
   }</p>`;
   const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="Back to the pack.">Carry on</button></div>`;
   return `<main class="px-body teach-moment-layout">${pixelWindow(`${stage}${words}${done}`, {
