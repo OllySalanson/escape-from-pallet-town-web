@@ -183,7 +183,7 @@ try {
   const mat = await pastAFavour(/(?!)/);
   console.log(`  mat: ${mat.join(' | ')}`);
   // One box, his greeting, and then the screen (`hub/keeperGreetings.ts`).
-  expect('he greets in one box', mat.length === 1 && mat[0].startsWith("Brock's the name."), mat.join(' | '));
+  expect('he greets in one box', mat.length === 1 && mat[0].startsWith("BROCK's the name."), mat.join(' | '));
   await inWorkshop('his workshop screen');
   const named = String(await page.evaluate(`document.activeElement?.querySelector('.px-name')?.textContent ?? ''`)).replace(/\s+/g, ' ').trim();
   await shot('02-workshop-from-mat');

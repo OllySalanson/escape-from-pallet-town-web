@@ -23,8 +23,12 @@ import type { BaseScreen } from '../base/doors';
  */
 export const KEEPER_GREETINGS: Readonly<Record<BaseScreen, string>> = {
   lab: 'Ah, there you are! How is your Pokédex coming along?',
-  stash: 'Welcome to the Pokémon Center!',
-  workshop: "Brock's the name. I build things into this base, and they stay built.",
+  // Named as every place and keeper in a box is (POKéMON CENTER, BROCK): Joy's
+  // Center and Brock himself were the two in sentence case beside the GAME
+  // CORNER and "I'm BILL.", and Brock explained his trade in two clauses
+  // (the AI-stank hunt, 7 Dec 2026).
+  stash: 'Welcome to the POKéMON CENTER!',
+  workshop: "BROCK's the name. What I build in this base stays built.",
   trader: "Hiya! I'm BILL. Everything on these shelves came off my boat.",
   boutique: 'Welcome to THE HARBOUR BOUTIQUE! Have a good look round.',
   'game-corner': 'Welcome to the GAME CORNER! The cabinets in here pay out in TICKETS.',
