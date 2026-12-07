@@ -50,6 +50,7 @@ import {
 import { MACHINES } from '../pokemon/machines';
 import { fireRedCaps } from '../ui/fireRedCaps';
 import { TRADER_BARTERS } from './trader';
+import { GENERATED_SPECIES } from '../pokemon/generated/speciesCatalogue';
 
 const FRESH: ErrandProgress = DEFAULT_RAID_PROGRESS;
 /** A new save with one raid behind it. */
@@ -486,6 +487,18 @@ describe('errands', () => {
     // Each fits a box, as every other line a giver says does.
     for (const line of [LOST_THING_WAITS_LINE, warden.lostWaits!]) {
       expect(line.length, line).toBeLessThanOrEqual(68);
+    }
+  });
+
+  it('names a Pokémon in capitals, as the box after it does', () => {
+    const kinds = new RegExp(`\\b(${GENERATED_SPECIES.map((species) => species.name).join('|')})\\b`, 'gi');
+    for (const errand of ERRANDS) {
+      const answers = errand.mission === undefined ? [errand.question, errand.accepted, errand.declined] : [];
+      for (const line of [...errand.asks, ...answers, ...errand.thanks, ...errand.lost, ...(errand.landing ?? []), errand.reward.received]) {
+        for (const [name] of line.matchAll(kinds)) {
+          expect(name, `${errand.id}: ${line}`).toBe(name.toUpperCase());
+        }
+      }
     }
   });
 
