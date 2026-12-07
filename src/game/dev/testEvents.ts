@@ -17,6 +17,7 @@ export type TestEventKind =
   | 'scene'
   | 'moved'
   | 'talked'
+  | 'found'
   | 'chose'
   | 'battle-start'
   | 'battle-end'
@@ -107,6 +108,8 @@ export class EventWatcher {
   private scenes: readonly string[] = [];
   private places = new Map<string, string | null>();
   private said = new Map<string, string>();
+  /** The number of the last find each scene said in its corner (`WorldScene` `found`). */
+  private finds = new Map<string, number>();
   private choices = new Map<string, Choice>();
   private battle: SceneDescription | undefined;
   private result: string | null = null;
@@ -136,6 +139,7 @@ export class EventWatcher {
       const scene = probe.describe(key);
       this.place(key, scene);
       this.dialogue(key, scene);
+      this.found(key, scene);
       this.choice(key, scene);
     }
     for (const key of [...this.choices.keys()]) {
@@ -208,6 +212,19 @@ export class EventWatcher {
       this.log.record('talked', { scene: key, text, ...(dialogue?.speaker ? { speaker: dialogue.speaker } : {}) });
     }
     this.said.set(key, text);
+  }
+
+  /** A find said in the corner rather than a box (`world/loot.ts` `findChip`), once each. */
+  private found(key: string, scene: SceneDescription | undefined): void {
+    const found = scene?.found as { words?: string; n?: number } | null | undefined;
+    const n = found?.n ?? 0;
+    const last = this.finds.get(key);
+    // Counted from 1 again each raid, so a raid's first is always news; any
+    // other is news only to a log that saw the one before it.
+    if (n > 0 && n !== last && (last !== undefined || n === 1)) {
+      this.log.record('found', { scene: key, text: found?.words ?? '' });
+    }
+    this.finds.set(key, n);
   }
 
   private choice(key: string, scene: SceneDescription | undefined): void {

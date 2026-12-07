@@ -121,6 +121,8 @@ const CROWD_WIDTH = CROWD_SHIRTS.length * (CROWD_HEAD + CROWD_GAP) + 1;
 const CROWD_BOB_MS = 140;
 /** A cry's chip drops a pixel as it lands, and settles, so it arrives rather than appears. */
 const STANDS_LANDING_MS = 90;
+/** The gap between a find's icon and its name on the chip. */
+const FOUND_ICON_GAP = 2;
 
 export interface RaidHudState {
   readonly clock: RaidClockView;
@@ -136,6 +138,8 @@ export interface RaidHudState {
   readonly race?: readonly string[] | null;
   /** The stands' cry on the radio, while it is fresh (`world/onAir.ts` `standsChip`). */
   readonly stands?: { readonly cry: StandsCry; readonly ageMs: number } | null;
+  /** The last find walked over, while it is fresh (`world/loot.ts` `findChip`): its icon, and "+ POTION". */
+  readonly found?: { readonly words: string; readonly icon: string; readonly ageMs: number } | null;
   /**
    * Where figures, finds and landmarks stand on the screen this frame. A chip
    * over one of them is drawn see-through (`SEEN_THROUGH_ALPHA`), so a figure
@@ -167,8 +171,11 @@ export class RaidHud {
   private readonly friendText: Phaser.GameObjects.Text;
   private readonly raceText: Phaser.GameObjects.Text;
   private readonly standsText: Phaser.GameObjects.Text;
+  private readonly foundText: Phaser.GameObjects.Text;
   /** What the compass is after, beside the dial; made the first time there is one to draw. */
   private compassPicture: Phaser.GameObjects.Image | undefined;
+  /** The find's icon on its chip; made the first time there is a find to show. */
+  private foundPicture: Phaser.GameObjects.Image | undefined;
 
   private readonly scene: Phaser.Scene;
 
@@ -181,6 +188,7 @@ export class RaidHud {
     this.friendText = this.createText(CHIP_FONT_SIZE);
     this.raceText = this.createText(CHIP_FONT_SIZE);
     this.standsText = this.createText(CHIP_FONT_SIZE);
+    this.foundText = this.createText(CHIP_FONT_SIZE);
   }
 
   /** The chips' screen rectangles, for anything that has to avoid them. */
@@ -288,9 +296,16 @@ export class RaidHud {
     // The stands' cry comes and goes in two seconds, so it takes the last
     // seat: nothing that stays is ever pushed down for it.
     if (state.stands) {
-      this.placeStands(state.stands, column, timeMs);
+      column = this.placeStands(state.stands, column, timeMs);
     } else {
       this.standsText.setVisible(false);
+    }
+    // A find comes and goes as quickly, under the cry, landing as the cry does.
+    if (state.found) {
+      this.placeFound(state.found, column);
+    } else {
+      this.foundText.setVisible(false);
+      this.foundPicture?.setVisible(false);
     }
 
     // The compass stands under the clock, its right edge on the clock's: the
@@ -311,7 +326,7 @@ export class RaidHud {
     this.frames.clear();
     this.covered = [];
     this.compassPicture?.setVisible(false);
-    for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText]) {
+    for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText]) {
       text.setVisible(false);
     }
   }
@@ -324,6 +339,8 @@ export class RaidHud {
     this.friendText.destroy();
     this.raceText.destroy();
     this.standsText.destroy();
+    this.foundText.destroy();
+    this.foundPicture?.destroy();
     this.compassPicture?.destroy();
   }
 
@@ -332,7 +349,7 @@ export class RaidHud {
    * left column under everything that stays. A loud cry sets the heads
    * jumping, one after another.
    */
-  private placeStands(stands: { readonly cry: StandsCry; readonly ageMs: number }, below: PixelWindowRect, timeMs: number): void {
+  private placeStands(stands: { readonly cry: StandsCry; readonly ageMs: number }, below: PixelWindowRect, timeMs: number): PixelWindowRect {
     const cry = STANDS_CRIES[stands.cry];
     const landing = stands.ageMs < STANDS_LANDING_MS ? 1 : 0;
     const rect = this.placeChip(
@@ -344,7 +361,7 @@ export class RaidHud {
       CROWD_WIDTH,
     );
     if (!this.standsText.visible) {
-      return;
+      return rect;
     }
     const seenThrough = this.behind.some((thing) => overlaps(rect, thing));
     const alpha = seenThrough ? SEEN_THROUGH_ALPHA : 1;
@@ -360,6 +377,32 @@ export class RaidHud {
       this.frames.fillStyle(shirt, alpha);
       this.frames.fillRect(x, top + 4, CROWD_HEAD, 3);
     });
+    return rect;
+  }
+
+  /**
+   * A find walked over: the thing's own icon, and its name, under everything
+   * that stays. It drops a pixel as it lands, as the stands' cry does.
+   */
+  private placeFound(found: { readonly words: string; readonly icon: string; readonly ageMs: number }, below: PixelWindowRect): void {
+    const landing = found.ageMs < STANDS_LANDING_MS ? 1 : 0;
+    const rect = this.placeChip(
+      this.foundText,
+      [found.words],
+      { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
+      1,
+      () => ({ x: EDGE_MARGIN, y: below.y + below.height + CHIP_GAP + landing }),
+      ICON_SIZE + FOUND_ICON_GAP,
+    );
+    if (!this.foundText.visible) {
+      this.foundPicture?.setVisible(false);
+      return;
+    }
+    this.foundPicture ??= this.scene.add.image(0, 0, iconTextureKey(found.icon)).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+    this.foundPicture
+      .setTexture(iconTextureKey(found.icon))
+      .setPosition(rect.x + TEXT_PADDING_X - 1, rect.y + Math.floor((rect.height - ICON_SIZE) / 2))
+      .setVisible(true);
   }
 
   private createText(fontSize: string): Phaser.GameObjects.Text {
