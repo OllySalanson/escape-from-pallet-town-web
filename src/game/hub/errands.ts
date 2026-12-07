@@ -305,7 +305,10 @@ export const ERRANDS: readonly Errand[] = [
       'These LEFTOVERS heal a little each turn.',
     ],
     lost: [
-      'Oh dear. You had the bag, and it never made it back?',
+      // Each keeper takes a loss in their own way (Oak's note above): Joy and
+      // BILL were the two still asking "You had it, and it never made it
+      // back?" (the AI-stank hunt, 7 Dec 2026).
+      'Oh dear, my poor bag!',
       "As long as you're safe. It'll be lying in MILLBROOK again.",
     ],
     // Not FireRed's - no Joy there gives anything - but it is the one piece of
@@ -378,7 +381,7 @@ export const ERRANDS: readonly Errand[] = [
       "A deal's a deal. Look after my EEVEE!",
     ],
     lost: [
-      'Gone? You had it, and it never made it back? Aw, man...',
+      'Aw, man... lost it out there?',
       "There's more amber where that came from. PINE HOLLOW still weeps.",
     ],
     // Not FireRed's, but Bill's all the same: in HeartGold and SoulSilver he
