@@ -45,26 +45,26 @@ describe('BLUE reading the last raid', () => {
 });
 
 /**
- * Oak names the red line (the plan's 'Oak: "That gasp was him."'): the gasp
- * only when the stands gasped that raid, and "him" only for BLUE, who climbs
- * out of the pit next.
+ * Oak names the red line, and who drew it, by name: "The red's him" and "That
+ * gasp was him" left a newcomer to work out both (the first-hour tester, 7 Dec 2026).
  */
 describe('Oak naming the red line', () => {
   const chase = (by: string, gasped: boolean) => ({ marks: [], trail: through(3), chase: { points: [1, 2], times: [0], by, gasped } });
 
-  it('says the gasp was BLUE when the stands gasped', () => {
-    expect(oakSeesTheChase(chase('blue', true))).toBe('OAK: "That gasp was him: right behind you."');
+  it('points at the red trail and names BLUE, gasp or none', () => {
+    expect(oakSeesTheChase(chase('blue', true))).toBe(`OAK: "BLUE's red trail: right behind you."`);
+    expect(oakSeesTheChase(chase('blue', false))).toBe(`OAK: "BLUE's red trail: right behind you."`);
   });
 
-  it('points at the red where nobody heard a gasp, and names anybody else', () => {
-    expect(oakSeesTheChase(chase('blue', false))).toBe(`OAK: "The red's him: right behind you."`);
-    expect(oakSeesTheChase(chase('lorelei', true))).toBe('OAK: "That gasp was LORELEI: right behind you."');
+  it('names anybody else, and a hunter it cannot name as one', () => {
+    expect(oakSeesTheChase(chase('lorelei', true))).toBe(`OAK: "LORELEI's red trail: right behind you."`);
+    expect(oakSeesTheChase(chase('somebody', false))).toBe(`OAK: "A hunter's red trail: right behind you."`);
   });
 
   it('never says a hunter the player beat was behind them all the way', () => {
     // The first-hour playtest of 2 Dec 2026 beat LORELEI and was told she had been.
     const beaten = { marks: [], trail: through(3), chase: { points: [1, 2], times: [0], by: 'lorelei', gasped: true, beaten: true } };
-    expect(oakSeesTheChase(beaten)).toBe('OAK: "That gasp was LORELEI: caught up, and lost!"');
+    expect(oakSeesTheChase(beaten)).toBe(`OAK: "LORELEI's red trail: caught up, and lost!"`);
   });
 
   it('says nothing where nobody was after the player', () => {
