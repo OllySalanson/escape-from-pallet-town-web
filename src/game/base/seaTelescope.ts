@@ -488,6 +488,24 @@ export function closeEnoughAt(band: SeaBand, zoom: number): boolean {
 }
 
 /**
+ * How far up and down the middle of the glass goes, at `zoom`, with
+ * `halfHeight` panorama pixels of the view above and below it: inside the
+ * picture, except that whatever can be held at this zoom is always in reach -
+ * the sky's flyers up to the picture's top, the near ones down to its foot -
+ * though the glass then looks past the edge, as it does at either end. A tall
+ * view, a phone held either way, has so much picture above and below the
+ * middle that, kept inside, it never rose to the highest flyers nor sank to the
+ * nearest swimmers, and nothing up there could be logged (the phone hunt, 7 Dec 2026).
+ */
+export function aimRange(zoom: number, halfHeight: number): { readonly top: number; readonly bottom: number } {
+  const inside = halfHeight * 2 >= PANORAMA.height ? { top: PANORAMA.height / 2, bottom: PANORAMA.height / 2 } : { top: halfHeight, bottom: PANORAMA.height - halfHeight };
+  return {
+    top: closeEnoughAt('sky', zoom) ? 0 : inside.top,
+    bottom: closeEnoughAt('near', zoom) ? PANORAMA.height : inside.bottom,
+  };
+}
+
+/**
  * How long a sighting has been held in the glass: on while it is in the
  * middle, close enough and out of the water, and running back down twice as
  * fast while it is not, so a near miss is not lost at once.
