@@ -274,9 +274,17 @@ try {
       ? w.isBlocked({ x, y })
       : c[y][x] || w.barredExitAt({ x, y }) !== undefined;
     if (s.x === ${goal.x} && s.y === ${goal.y}) return { arrived: true };
+    // A doorway between a map's places - a cave mouth, the stair up to THE
+    // HIGH MOOR - is a step from its tile that comes out somewhere else
+    // (\`GridBounds.links\`, keyed tile * 4 + the way pressed, up down left
+    // right). Walked as a plain grid, everything past one was "cannot be
+    // walked to from here", which the board's jobs are not (the later-missions
+    // hunt, 7 Dec 2026: a case at 158,46, 315 steps through a doorway).
+    const links = w.currentMap.links;
     const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]];
     for (let head = 0; head < queue.length; head += 1) { const [x, y] = queue[head]; if (x === ${goal.x} && y === ${goal.y}) break;
-      for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
+      for (const [dx, dy, k, d] of [[0,-1,'ArrowUp',0],[0,1,'ArrowDown',1],[-1,0,'ArrowLeft',2],[1,0,'ArrowRight',3]]) { const through = links?.get(id(x, y) * 4 + d);
+        const nx = through === undefined ? x + dx : through % W, ny = through === undefined ? y + dy : Math.floor(through / W);
         if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny)) || watched.has(id(nx, ny)) || blocked(nx, ny)) continue;
         prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
     let cur = [${goal.x}, ${goal.y}], key = null; if (!prev.has(id(cur[0], cur[1]))) return { unreachable: true };

@@ -633,7 +633,10 @@ otherwise, so nothing else checks that one can be walked to.
 such a job never banks, and the result says it went unpaid
 (`docs/screens/job-unpaid-moment/`). A job any ride takes home (THREE POSTS,
 a delivery) leaves by the nearest open one, so `--carry-on --exit=job` plays
-round after round of the standing board on one save.
+round after round of the standing board on one save. Its walk goes through a
+doorway between the vale's places (`GridBounds.links`) as a player does, so a
+job past one - a case up on THE HIGH MOOR - is walked to rather than "cannot be
+walked to from here".
 
 Left by the nearest ride with a job in hand that another ride must carry, the
 driver answers that ride's question ("This bike can't carry the case. Leave
