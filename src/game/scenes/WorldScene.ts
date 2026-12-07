@@ -267,7 +267,6 @@ import {
   stagedChaseDue,
   FIRST_CATCH_LANDING_LINES,
   offersTheFirstCatch,
-  catchSendsTheHunter,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_SPECIES,
   firstCatchCaughtForMissionLines,
@@ -8834,12 +8833,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return false;
     }
     if (settled.pidgey) {
-      // Hurt from the fight, with a hunter coming: the pack's Potion is said first.
-      // The hunter is said only while the catch is what sends it: met and
-      // beaten before the PIDGEY, nobody is left to come, and a raid that
-      // teaches the catch again has no staged chase to send (`RunPlan.catchLesson`).
+      // Hurt from the fight, the pack's Potion is said straight after: the
+      // hunter the catch sends is next, and it announces itself.
       const guided = this.guidedMissionThing();
-      const after = { heal: this.fieldHealLine(), hunterComes: catchSendsTheHunter(this.runSession?.plan, this.runSession?.stagedChaseCome) };
+      const after = { heal: this.fieldHealLine() };
       this.interrupt(
         guided
           ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), after)]
