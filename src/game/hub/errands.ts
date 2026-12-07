@@ -470,7 +470,9 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE LAST HOUSE',
     asks: ['Our PATTERN BOOK! Every look we sew is pinned in it.', 'It was left at THE LAST HOUSE.'],
-    thanks: ['Our patterns! Now we can sew again.', "Take this. It's our first sale!"],
+    // It pays money: "Take this. It's our first sale!" called the shop paying
+    // you a sale (the first-missions hunt, 6 Dec 2026).
+    thanks: ['Our patterns! Now we can sew again.', "Here - the till's first takings, for you!"],
     lost: ["Our book, lost again? Oh, we'll manage.", "It'll still be at THE LAST HOUSE."],
     reward: {
       items: [{ itemId: 'money', quantity: 1000 }],
