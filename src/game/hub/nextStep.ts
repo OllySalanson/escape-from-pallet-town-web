@@ -268,12 +268,7 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
       // never offered (the non-gamer playtest, 3 Dec 2026).
       return { heading: 'NEXT JOB', name: job.name.toUpperCase(), where: 'It waits on the rail at the RAID ARENA' };
     }
-    const another = againOnTheRail(progress, job.name);
-    return {
-      heading: another ? 'NEXT JOB' : `YOUR ${(['FIRST', 'SECOND', 'THIRD', 'FOURTH'][banked] ?? 'NEXT')} JOB`,
-      name: another ? anotherOf(job.name.toUpperCase()) : job.name.toUpperCase(),
-      where: 'On the rail at the RAID ARENA',
-    };
+    return railJobCard(progress, job, `YOUR ${(['FIRST', 'SECOND', 'THIRD', 'FOURTH'][banked] ?? 'NEXT')} JOB`);
   }
   // Said as the thing to do: "you can land there next time" was read as a
   // promise by a player who never stood on it (the veteran hunt, 2 Dec 2026).
@@ -288,5 +283,22 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   // "Next, a treasure: ..." and "Next, a legend: ...": the kind is the heading.
   const chase = chaseLine(progress, vault);
   const said = chase ? /^Next, (?:an? |the )?([^:]+): (.+)$/.exec(chase) : null;
-  return said ? { heading: `NEXT ${said[1].toUpperCase()}`, name: '', where: said[2] } : undefined;
+  if (said) {
+    return { heading: `NEXT ${said[1].toUpperCase()}`, name: '', where: said[2] };
+  }
+  // Everything done, and the rail still deals the standing board's jobs: the
+  // card names the one it offers rather than nothing at all (the captain's
+  // call, 7 Dec 2026: a save with every gym, the treasure and every legend
+  // came home to a screen with no next thing on it).
+  return job ? railJobCard(progress, job, 'NEXT JOB') : undefined;
+}
+
+/** The rail's job as the card says it: ANOTHER CASE once THE CASE was the last one banked. */
+function railJobCard(progress: NextStepProgress, job: { readonly name: string }, heading: string): NextStepCard {
+  const another = againOnTheRail(progress, job.name);
+  return {
+    heading: another ? 'NEXT JOB' : heading,
+    name: another ? anotherOf(job.name.toUpperCase()) : job.name.toUpperCase(),
+    where: 'On the rail at the RAID ARENA',
+  };
 }
