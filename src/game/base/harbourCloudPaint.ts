@@ -133,21 +133,38 @@ export function cloudEdgeDrifted(
  * place shows it dim in the cloud's shade). Null where nothing is painted.
  */
 export function seaCloudInk(x: number, y: number, edge: number, shut: boolean): readonly [number, number, number, number] | null {
+  // Over a shut tile the town shows dim through a gap, and out over open
+  // ground its shade fades with the cloud, so a gap that runs across the line
+  // is one gap, not cut along it.
+  return tornCloudInk(x, y, 0.34 + (1 - edge) * 0.3, Math.round(CLOUD_GAP_ALPHA * (shut ? 1 : edge * edge)));
+}
+
+/**
+ * One pixel of the same cloud, torn wherever its lumps are thinner than `need`:
+ * the more it needs, the more and the wider its gaps. A gap is its shade,
+ * `gapAlpha` of 255 over whatever lies under it, and none at 0. Its lumps are
+ * lit as a cloud torn at `litFrom` is, so a cloud torn less is the same cloud
+ * with its hollows filled in its darkest ink, not a brighter one. The pit tears
+ * its cloud more over ground a raid can reach than over ground the portal still
+ * holds (`arenaPit.ts`).
+ */
+export function tornCloudInk(
+  x: number,
+  y: number,
+  need: number,
+  gapAlpha: number,
+  litFrom: number = need,
+): readonly [number, number, number, number] | null {
   const lumps = cloudThickness(x * 0.5, y * 0.9);
-  const need = 0.34 + (1 - edge) * 0.3;
   if (lumps < need) {
-    // A gap: over a shut tile the town shows dim through it, and out over
-    // open ground its shade fades with the cloud, so a gap that runs across
-    // the line is one gap, not cut along it.
     if (lumps > need - 0.07 && dithered(0.5, x, y)) {
       const [r, g, b] = SEA_CLOUD_INKS[4];
       return [r, g, b, 255];
     }
     const [r, g, b] = CLOUD_GAP_INK;
-    const alpha = Math.round(CLOUD_GAP_ALPHA * (shut ? 1 : edge * edge));
-    return alpha > 0 ? [r, g, b, alpha] : null;
+    return gapAlpha > 0 ? [r, g, b, gapAlpha] : null;
   }
-  const lit = (lumps - need) / 0.42;
+  const lit = Math.max(0, lumps - litFrom) / 0.42;
   const ink =
     lit > 0.75
       ? SEA_CLOUD_INKS[0]

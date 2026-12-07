@@ -678,6 +678,22 @@ export function mapPicture(
   });
 }
 
+/**
+ * A map's ground as if every tile of it had been walked, with nothing marked on
+ * it: what shows through a gap in the cloud on THE RAID ARENA's floor
+ * (`arenaPit.ts`), which is the vale's own ground glimpsed, where a picture of
+ * what has been walked shows only its mass and coastline.
+ */
+export function groundPicture(map: WorldMapDefinition): Minimap {
+  const outdoors = map.areas?.[0]?.rect;
+  const ground = outdoors ? outdoorsOnly(map, outdoors) : map;
+  const every = new Set<number>();
+  for (let index = 0; index < ground.width * ground.height; index += 1) {
+    every.add(index);
+  }
+  return buildMinimap({ map: ground, surveyed: every });
+}
+
 function outdoorsOnly(
   map: WorldMapDefinition,
   rect: { readonly width: number; readonly height: number },

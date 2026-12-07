@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { groundPicture } from '../hub/dropIn';
+import { buildMinimap, type Minimap } from '../world/minimap';
 import { fileMap } from '../world/playerMaps';
 import { CROSSING_CLOUD_KEY, VALE_CLOUD_KEY, VALE_CLOUD_MAP_ID } from '../world/valeCloud';
+import { getWorldMap } from '../worldMap';
 import { pitFrameFor } from './arenaHall';
-import { PIT_FLOOR_SIZE } from './arenaPit';
-import { heldOpened, pitHeld, underHeldCloud } from './pitHeldCloud';
+import { PIT_FLOOR_SIZE, paintPitFloor } from './arenaPit';
+import { SEA_CLOUD_INKS } from './harbourCloudPaint';
+import { heldOpened, pitHeld } from './pitHeldCloud';
+import { inkAtHour } from './pitClock';
 
 const file = fileMap(VALE_CLOUD_MAP_ID)!;
 const frame = pitFrameFor(file.file.width, file.file.height);
@@ -50,17 +55,60 @@ describe('the portal’s cloud over the vale, as the pit shows it', () => {
     expect(pitHeld('pallet-town', 0)).toBeNull();
   });
 
-  it('is painted over the floor in the heavier cloud, and leaves the open ground as it was', () => {
+  describe('painted on the floor', () => {
+    // A fresh save's vale: nothing walked, everything under cloud.
+    const map = getWorldMap(VALE_CLOUD_MAP_ID);
+    const ground = groundPicture(map);
+    const unwalked = buildMinimap({ map: { ...map, width: ground.width, height: ground.height }, surveyed: new Set() });
+    const fresh: Minimap = { ...unwalked, rows: unwalked.rows.slice(0, ground.height).map((row) => row.slice(0, ground.width)) };
     const held = pitHeld(VALE_CLOUD_MAP_ID, 0)!;
-    const data = new Uint8ClampedArray(PIT_FLOOR_SIZE * PIT_FLOOR_SIZE * 4).fill(200);
-    const floor = { width: PIT_FLOOR_SIZE, height: PIT_FLOOR_SIZE, data };
-    const painted = underHeldCloud(floor, held, [68, 80, 100]);
-    const at = (point: { readonly x: number; readonly y: number }) => (point.y * PIT_FLOOR_SIZE + point.x) * 4;
-    const mill = middleOf('MILLBROOK');
-    const crossing = middleOf('THE CROSSING');
-    expect(painted.data[at(mill)]).toBe(200);
-    expect(painted.data[at(crossing)]).toBeLessThan(100);
-    expect(underHeldCloud(floor, null, [68, 80, 100])).toBe(floor);
+    const heldFloor = paintPitFloor(fresh, 'day', { ground, held });
+    const openFloor = paintPitFloor(fresh, 'day', { ground, held: null });
+    const cloudInks = new Set(SEA_CLOUD_INKS.map((ink) => inkAtHour([ink[0], ink[1], ink[2]], 'sea', 'day').join()));
+    /** The colour of every pixel in a square of the floor round a point. */
+    const around = (floor: { readonly data: Uint8ClampedArray }, point: { readonly x: number; readonly y: number }, half = 24): string[] => {
+      const colours: string[] = [];
+      for (let y = point.y - half; y < point.y + half; y += 1) {
+        for (let x = point.x - half; x < point.x + half; x += 1) {
+          const at = (y * PIT_FLOOR_SIZE + x) * 4;
+          colours.push(`${floor.data[at]},${floor.data[at + 1]},${floor.data[at + 2]}`);
+        }
+      }
+      return colours;
+    };
+    const torn = (colours: readonly string[]): number => colours.filter((colour) => !cloudInks.has(colour)).length / colours.length;
+
+    it('is the harbour’s own cloud over what it holds, never a wash of another colour', () => {
+      // Decision A on the first session's look (7 Dec 2026): one cloud for the
+      // pit and the harbour. Where it is solid it is one of the harbour's inks.
+      const crossing = around(heldFloor, middleOf('THE CROSSING'));
+      expect(torn(crossing)).toBeLessThan(0.5);
+      const solid = crossing.filter((colour) => cloudInks.has(colour));
+      expect(solid.length).toBeGreaterThan(crossing.length / 2);
+    });
+
+    it('is torn less over what it holds than over open ground, and the gaps widen as it lifts', () => {
+      const crossing = middleOf('THE CROSSING');
+      expect(torn(around(heldFloor, crossing))).toBeLessThan(torn(around(openFloor, crossing)));
+      // MILLBROOK is open with no mission home: painted the same either way.
+      const mill = middleOf('MILLBROOK');
+      expect(around(heldFloor, mill, 6)).toEqual(around(openFloor, mill, 6));
+    });
+
+    it('shows the vale’s own ground through its gaps, not only its mass', () => {
+      const coarse = paintPitFloor(fresh, 'day', { held: null });
+      // Somewhere a gap shows a green field that the coarse dark never would.
+      const greener = (floor: { readonly data: Uint8ClampedArray }): number => {
+        let count = 0;
+        for (let at = 0; at < floor.data.length; at += 4 * 7) {
+          if (floor.data[at + 1] > floor.data[at + 2] + 8 && floor.data[at + 1] > floor.data[at] + 8) {
+            count += 1;
+          }
+        }
+        return count;
+      };
+      expect(greener(openFloor)).toBeGreaterThan(greener(coarse) + 50);
+    });
   });
 
   it('says what a homecoming opened, by the place a step names or the vale for the last', () => {

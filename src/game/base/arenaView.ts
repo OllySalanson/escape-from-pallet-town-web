@@ -30,7 +30,7 @@ import {
 } from './arenaHall';
 import { deepened } from './hallCamera';
 import { cloudBanksEarned } from './harbourCloud';
-import { heldOpened, pitHeld, underHeldCloud, type PitHeld } from './pitHeldCloud';
+import { heldOpened, pitHeld, type PitHeld } from './pitHeldCloud';
 import { isPlaytestRun } from '../dev/playtestMode';
 import { windowLight, type WindowLight } from './homeClock';
 import { addSparsePicture } from './sparsePicture';
@@ -102,7 +102,7 @@ import {
   STARE_MS,
   type ShadowPass,
 } from './pitLife';
-import { wallMapPicture } from './wallMap';
+import { wallGroundPicture, wallMapPicture } from './wallMap';
 import type { OverviewSource } from './valeOverviewView';
 import { townsOf } from './valeOverview';
 import { rumourRings } from './rumourRings';
@@ -767,7 +767,7 @@ export class ArenaView {
   }
 
   /** The floor's texture for this map, painted again only if what it shows has changed. */
-  private paintFloorFor(mapId: string, picture: Minimap): string {
+  private paintFloorFor(mapId: WorldMapId, picture: Minimap): string {
     const key = floorTexture(mapId);
     // The floor is this save's, so it is painted again whenever what it shows
     // has changed - which a trip to the bench and back has not.
@@ -777,7 +777,7 @@ export class ArenaView {
       this.scene.textures.remove(key);
     }
     floorShows.set(mapId, shows);
-    ensureTexture(this.scene, key, () => underHeldCloud(paintPitFloor(picture, this.light), held, calmCloudInk(this.light)));
+    ensureTexture(this.scene, key, () => paintPitFloor(picture, this.light, { ground: wallGroundPicture(this.game, mapId), held }));
     return key;
   }
 
@@ -1847,9 +1847,10 @@ export class ArenaView {
       return null;
     }
     const size = PIT_FLOOR_SIZE;
-    const cloudInk = calmCloudInk(this.light);
-    const old = underHeldCloud(paintPitFloor(before.picture, this.light), before.held, cloudInk);
-    const fresh = underHeldCloud(paintPitFloor(this.picture, this.light), this.held, cloudInk);
+    // What the cloud is torn onto is the same ground either side of the homecoming.
+    const ground = wallGroundPicture(this.game, this.mapIdValue);
+    const old = paintPitFloor(before.picture, this.light, { ground, held: before.held });
+    const fresh = paintPitFloor(this.picture, this.light, { ground, held: this.held });
     const differs = (at: number): boolean =>
       old.data[at] !== fresh.data[at] || old.data[at + 1] !== fresh.data[at + 1] || old.data[at + 2] !== fresh.data[at + 2];
     let left = Infinity;
