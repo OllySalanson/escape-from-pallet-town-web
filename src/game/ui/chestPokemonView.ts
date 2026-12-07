@@ -217,6 +217,13 @@ export const CHEST_POKEMON_KEYS = 'ARROWS move · ENTER team · G garden · L le
 export const CHEST_GIVING_KEYS = 'ARROWS choose · ENTER give it · ESC put it back';
 
 /**
+ * The keys line with the cursor on a thing to give: ENTER takes it in hand, to
+ * choose who it is for (`CHEST_GIVING_KEYS` then). It said ENTER team over
+ * JOY's LEFTOVERS, and on a phone OK team (the phone hunt, 7 Dec 2026).
+ */
+export const CHEST_GIFT_KEYS = 'ARROWS move · ENTER give · B things · ESC back';
+
+/**
  * The keys line for the tab as it stands, with the cursor on `under`: G, L and
  * T only where they would do something to the Pokémon under it, as its card
  * shows only the keys that do. The touch pad offers a screen's letter keys as
@@ -225,9 +232,12 @@ export const CHEST_GIVING_KEYS = 'ARROWS choose · ENTER give it · ESC put it b
  * 7 Dec 2026). Off any Pokémon - a thing to give, the tabs - none of the three
  * does anything, so none is named.
  */
-export function chestPokemonKeys(state: ChestPokemonState | undefined, under?: string): string {
+export function chestPokemonKeys(state: ChestPokemonState | undefined, under?: string, onGift = false): string {
   if (state?.giving) {
     return CHEST_GIVING_KEYS;
+  }
+  if (onGift) {
+    return CHEST_GIFT_KEYS;
   }
   const entry = under === undefined ? undefined : state?.entries.find((one) => one.id === under);
   const here = state !== undefined && entry !== undefined && !state.away.has(entry.id);

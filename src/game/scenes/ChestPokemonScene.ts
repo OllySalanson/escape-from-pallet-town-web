@@ -357,7 +357,8 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     if (!keys) {
       return;
     }
-    const line = chestPokemonKeys(this.keysState, this.underCursor());
+    const onGift = (document.activeElement as HTMLElement | null)?.closest('[data-gift]') != null;
+    const line = chestPokemonKeys(this.keysState, this.underCursor(), onGift);
     if (keys.dataset.keys === line) {
       return;
     }

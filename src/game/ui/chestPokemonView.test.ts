@@ -4,7 +4,7 @@ import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
 import { escapeAttribute } from './pixelUi';
 import { getItemById } from '../items';
-import { CHEST_COLUMNS, CHEST_GIVING_KEYS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, chestPokemonKeys, fitChestCard, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
+import { CHEST_COLUMNS, CHEST_GIFT_KEYS, CHEST_GIVING_KEYS, CHEST_POKEMON_KEYS, chestAsk, chestGifts, chestKept, chestPokemonBody, chestPokemonKeys, fitChestCard, giftAnswer, chestTabs, giftShows, whereItIs, type ChestPokemonState } from './chestPokemonView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -204,6 +204,12 @@ describe('giving a thing to a Pokémon from THE CHEST', () => {
     expect(keysOn('rattata-2')).toBe('ARROWS move · ENTER team · G garden · B things · ESC back');
     // On no Pokémon, and on one out on a raid in another window: none of the three.
     expect(keysOn(undefined)).toBe('ARROWS move · ENTER team · B things · ESC back');
+    // On a thing to give, ENTER takes it in hand to give: it said ENTER team.
+    expect(chestPokemonKeys(state, undefined, true)).toBe(CHEST_GIFT_KEYS);
+    expect(CHEST_GIFT_KEYS).toContain('ENTER give');
+    expect(CHEST_GIFT_KEYS).not.toContain('team');
+    // In hand already, the line is the giving one wherever the cursor is.
+    expect(chestPokemonKeys({ ...state, giving: getItemById('leftovers')! }, undefined, true)).toBe(CHEST_GIVING_KEYS);
     expect(chestPokemonKeys(stateOf(stash, { team: ['charmander-0'], away: new Set(['pidgey-1']) }), 'pidgey-1')).toBe('ARROWS move · ENTER team · B things · ESC back');
   });
 
