@@ -12,8 +12,12 @@ export function aOrAn(word: string): 'a' | 'an' {
 const COUNTED = /^(?:two|three|four|five|six|seven|eight|nine|ten)\b/i;
 /** A name that already says whose it is: "the BOLTHOLE KEY", "JOY's MEDICINE BAG". */
 const DETERMINED = /^(?:the\s|\S+'s\s)/i;
-/** Ground that is never one of: "some surf water", never "a surf water". */
-const UNCOUNTED = new Set(['water', 'grass', 'sand', 'ground']);
+/**
+ * What is never one of: "some surf water", never "a surf water" - and "some
+ * LAMP OIL", where a raid's first find said "You found a LAMP OIL!" (the
+ * AI-stank hunt, 7 Dec 2026).
+ */
+const UNCOUNTED = new Set(['water', 'grass', 'sand', 'ground', 'oil']);
 
 /**
  * The word a name is about: "house" in "House with flowers", "block" in

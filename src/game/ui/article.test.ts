@@ -30,6 +30,7 @@ describe('the article a name takes', () => {
     expect(withArticle('stone steps')).toBe('some stone steps');
     expect(withArticle('two crates')).toBe('two crates');
     expect(withArticle('surf water')).toBe('some surf water');
+    expect(withArticle('LAMP OIL')).toBe('some LAMP OIL');
     expect(withArticle('underground path')).toBe('an underground path');
     expect(isPluralName('Stacked crates')).toBe(true);
     expect(isPluralName('Rock with steps')).toBe(false);
