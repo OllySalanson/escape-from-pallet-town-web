@@ -16,7 +16,7 @@ import {
 } from '../treasure/treasureMap';
 import { RUMOURS } from '../world/rumours';
 import { SECRETS } from '../world/secrets';
-import { shareLine, STRAY_BOX_CHARACTERS, withoutWidow } from './dialogBoxes';
+import { keepingNamesWhole, shareLine, STRAY_BOX_CHARACTERS, withNamesWhole, withoutWidow } from './dialogBoxes';
 
 /**
  * The harbour's dialogue box, as words: two rows of about 38 characters
@@ -175,5 +175,62 @@ describe('a box never ends on a word alone', () => {
     const line = 'abcdefghijklmnopqrstuvwxyz abcdefghij end.';
     expect(wrap(line)).toEqual(['abcdefghijklmnopqrstuvwxyz abcdefghij', 'end.']);
     expect(withoutWidow(line, wrap)).toBe(line);
+  });
+});
+
+describe('a row never breaks inside a name', () => {
+  // The gardener's ask read "I left it by the beans at THE / KITCHEN GARDEN."
+  // and the reader's "back from THE / HERMIT'S GLADE." (the AI-stank hunt, 7 Dec 2026).
+  it('keeps a place and its THE on one row', () => {
+    const line = 'I left it by the beans at THE KITCHEN GARDEN.';
+    expect(wrap(line)).toEqual(['I left it by the beans at THE KITCHEN', 'GARDEN.']);
+    expect(withNamesWhole(line, wrap).split('\n')).toEqual(['I left it by the beans at', 'THE KITCHEN GARDEN.']);
+  });
+
+  it('keeps a name after a lower-case the, and its possessive', () => {
+    const line = "Bring it all the way home, back to the BATTLE ARENA's door.";
+    expect(wrap(line)[0]).toBe('Bring it all the way home, back to the');
+    expect(withNamesWhole(line, wrap).split('\n')).toEqual(['Bring it all the way home, back to', "the BATTLE ARENA's door."]);
+  });
+
+  it('runs a name on past no pause', () => {
+    // "OAK:" ends on a colon, and "SUN," on a comma: neither is joined to the word after it.
+    const line = 'Last seen by THE HONESTY BOX, OAK: GULL STRAND or MILLBROOK.';
+    const rows = keepingNamesWhole(wrap)(line).map((row) => row.trim());
+    expect(rows.join(' ')).toBe(line);
+    expect(rows.every((row) => !/THE$|HONESTY$|GULL$/.test(row))).toBe(true);
+  });
+
+  it('leaves a box alone whose names already sit whole, or that was broken by hand', () => {
+    expect(withNamesWhole("He's hiding at THE GREY STONES!", wrap)).toBe("He's hiding at THE GREY STONES!");
+    expect(withNamesWhole('Go to THE\nKITCHEN GARDEN.', wrap)).toBe('Go to THE\nKITCHEN GARDEN.');
+  });
+
+  it('breaks as it always did where keeping a name whole would not fit', () => {
+    const line = `Go to THE ${'A'.repeat(40)} now.`;
+    expect(keepingNamesWhole(wrap)(line)).toEqual(wrap(line));
+    expect(withNamesWhole(line, wrap)).toBe(line);
+  });
+
+  it('never takes a line another row', () => {
+    // Kept whole, "THE KITCHEN GARDEN" would push "today." to a third row; the plain wrap fits two.
+    const line = 'abcdefghijklmnopqrst uvwxyz at THE KITCHEN GARDEN fine today.';
+    const plain = wrap(line);
+    expect(plain).toHaveLength(2);
+    expect(keepingNamesWhole(wrap)(line).length).toBeLessThanOrEqual(plain.length);
+  });
+
+  it('shares a long line into boxes with its names whole', () => {
+    const line = 'The hermit borrowed a LIBRARY BOOK forty years ago, and never brought it back from THE HERMIT\'S GLADE at all.';
+    for (const box of shareLine(line, ROWS, keepingNamesWhole(wrap))) {
+      const rows = withNamesWhole(box, wrap).split('\n');
+      expect(rows.every((row) => !/(?:THE|LIBRARY)$/.test(row.trim())), rows.join(' | ')).toBe(true);
+    }
+  });
+
+  it('never carries the end of a name down away from the rest of it', () => {
+    const line = 'Somebody walked a long way up to THE GREY STONES it.';
+    const rows = withoutWidow(line, keepingNamesWhole(wrap)).split('\n');
+    expect(rows.some((row) => /^STONES/.test(row))).toBe(false);
   });
 });
