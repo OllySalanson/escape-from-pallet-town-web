@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Pokemon, getSpeciesById } from '../pokemon';
 import { Stash } from '../stash';
 import { pickerEntries } from './boxPicker';
-import { EMPTY_CHEST, leadLine, placeLine, swapLine, swapQuestion, TEAM_HINTS, teamBody, teamDropDeed, teamHints, teamPill, teamRowHelp, teamRows } from './teamView';
+import { EMPTY_CHEST, leadLine, NOBODY_AT_HOME, placeLine, swapLine, swapQuestion, TEAM_HINTS, teamBody, teamDropDeed, teamHints, teamPill, teamRowHelp, teamRows } from './teamView';
 
 const stashOf = (...members: readonly (readonly [string, number])[]): Stash => {
   const stash = new Stash();
@@ -121,6 +121,16 @@ describe("YOUR TEAM's chest, with everybody going (the captain, 29 Nov 2026)", (
     const one = teamBody({ entries: pickerEntries(stash), team: all.slice(0, 1) });
     expect(one).toContain('data-room-for="5"');
     expect(one).not.toContain('team-chest-room');
+  });
+
+  // The phone tester, 7 Dec 2026: a new game's one Pokémon was told "Tap one to
+  // leave it at home." beside "Squirtle is the whole team, so it always goes."
+  it('says only that nobody is at home when the one going is the whole team', () => {
+    const stash = stashOf(['squirtle', 5]);
+    const only = stash.listPokemon().map((stored) => stored.id);
+    const html = teamBody({ entries: pickerEntries(stash), team: only });
+    expect(html).toMatch(new RegExp(`<p class="team-chest-room" data-drop-target="chest:all">${NOBODY_AT_HOME}</p>`));
+    expect(html).not.toContain('leave it at home');
   });
 });
 
