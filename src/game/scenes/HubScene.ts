@@ -192,6 +192,7 @@ import {
   errandsToLay,
   errandForItem,
   errandRewardFor,
+  missionWantedLine,
   oakRemindsOf,
   type Errand,
   type MissionErrand,
@@ -2359,7 +2360,7 @@ export class HubScene extends Phaser.Scene {
   /** What the row says of the mission the raid is out for: who wants what, from where, and what follows it. */
   private rimMissionHelp(mission: { readonly errand: MissionErrand; readonly held: boolean }, more: boolean): string {
     const { errand } = mission;
-    const wants = `${errand.called ?? errand.name} wants ${missionTitle(errand)?.title ?? errandThing(errand)} brought home from ${errandPlace(errand)}.`;
+    const wants = missionWantedLine(errand, missionTitle(errand)?.title ?? errandThing(errand).toUpperCase());
     return mission.held
       ? `${wants} Every ride home waits until it's in your pack.`
       : // "The compass follows it" said the compass tags along behind the thing

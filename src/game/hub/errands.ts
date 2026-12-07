@@ -687,6 +687,22 @@ export function errandKeeperSaid(keeper: Pick<Errand, 'name' | 'called'> & Parti
   return keeper.called ? `the ${keeper.called.toUpperCase()}` : keeper.name.toUpperCase();
 }
 
+/**
+ * What the rim's FOR row says a mission wants, under its ribbon: the giver as
+ * every line names them, and the thing without its owner when it is the
+ * giver's own. "Bill wants BILL'S OLD AMBER brought home from PINE HOLLOW."
+ * said the name twice, and "Policeman wants" and "Prof. Oak wants" named
+ * givers a third way, beside "For BILL." on the card before it (the AI-stank
+ * hunt, 7 Dec 2026). `title` is the ribbon's (`missionTitle`).
+ */
+export function missionWantedLine(errand: Errand, title: string): string {
+  const giver = errandKeeperSaid(errand);
+  const owned = /^(\S+)'S (.*)$/.exec(title);
+  const giversOwn = owned !== null && errand.name.toLowerCase().split(/\s+/).includes(owned[1].toLowerCase());
+  const thing = giversOwn ? `the ${owned[2]}` : title.replace(/^THE /, 'the ');
+  return `${giver.charAt(0).toUpperCase()}${giver.slice(1)} wants ${thing} brought home from ${errandPlace(errand)}.`;
+}
+
 /** The errand an item belongs to, if it is somebody's. */
 export function errandForItem(itemId: string): Errand | undefined {
   return ERRANDS.find((errand) => errand.itemId === itemId);
