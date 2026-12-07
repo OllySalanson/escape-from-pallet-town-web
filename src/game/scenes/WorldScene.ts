@@ -12709,18 +12709,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * What is drawn over the screen's corners just now - THE MAP or a place
-   * coming up on it, the dialogue box, a trainer's question - which the HUD's
-   * chips and the search panel stand aside for rather than peeking out from
-   * under; null while nothing is.
+   * coming up on it, the dialogue box, a trainer's question, Oak's wireless -
+   * which the HUD's chips and the search panel stand aside for rather than
+   * peeking out from under; null while nothing is. The wireless was missing:
+   * O pressed with MEOWTH'S HOARD's search open drew the set over the list, and
+   * its rows and keys stuck out on both sides of it ("TAKEN", "LL", "VE";
+   * the cheat-sheet pass, 7 Dec 2026).
    */
   private boxesOverTheCorners(): Rect | readonly Rect[] | null {
     if (this.mapScreen || this.revealScreen) {
       return { x: 0, y: 0, width: this.scale.width, height: this.scale.height };
     }
+    const boxes: Rect[] = [];
     if (this.dialogBox.visible) {
-      return { x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT };
+      boxes.push({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT });
+    } else if (this.trainerPrompt) {
+      boxes.push(...this.trainerPrompt.rects);
     }
-    return this.trainerPrompt?.rects ?? null;
+    if (this.wireless) {
+      boxes.push(this.wireless.bounds());
+    }
+    return boxes.length === 0 ? null : boxes.length === 1 ? boxes[0] : boxes;
   }
 
   /**
