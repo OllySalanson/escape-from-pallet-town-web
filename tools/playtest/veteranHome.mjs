@@ -112,9 +112,9 @@ try {
   expectThat((await fainted(page)) === 0, 'nobody at base is fainted now');
   const where1 = await nextLine(page);
   await page.screenshot(join(out, '04-joy-asks.png'));
-  expectThat(/MILLBROOK/.test(where1) && !/Mart/.test(where1), `then says her bag is out in MILLBROOK, not at a Mart (${where1})`);
+  expectThat(/MEDICINE BAG/.test(where1) && !/Mart/.test(where1), `then says her bag never came home, not that it is at a Mart (${where1})`);
   const where2 = await nextLine(page);
-  expectThat(/village/.test(where2), `lying somewhere in the village (${where2})`);
+  expectThat(/somewhere in MILLBROOK/.test(where2), `lying somewhere in MILLBROOK (${where2})`);
   await talk(page);
   await step(page, 15);
   at = await where(page);

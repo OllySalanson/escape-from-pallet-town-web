@@ -291,8 +291,11 @@ export const ERRANDS: readonly Errand[] = [
     place: 'MILLBROOK',
     // Where it really is: laid on the ground somewhere in the village, not on a shelf.
     asks: [
-      'Our MEDICINE BAG went out to MILLBROOK and never came home.',
-      "It's lying out there somewhere in the village.",
+      // The place said once, in the last line - the one said again from where
+      // the player fell - never one place two ways in two boxes back to back (the
+      // AI-stank hunt, 7 Dec 2026).
+      'Our MEDICINE BAG went out on a call and never came home.',
+      "It's lying out there somewhere in MILLBROOK.",
     ],
     thanks: [
       'Our MEDICINE BAG! Thank you so much - everything is still in it.',
@@ -328,8 +331,8 @@ export const ERRANDS: readonly Errand[] = [
     asks: [
       // Named as the pack names it, and told apart from the PARTS CRATEs the
       // ground holds: a newcomer took one of those for his (AI playtest, 22 Nov 2026).
-      "My tools are in BROCK'S CRATE, stencilled PEWTER, up at the quarry.",
-      "It's up in GREYSTONE PEAKS. Heavy, mind.",
+      "My tools are in BROCK'S CRATE, stencilled PEWTER.",
+      "It's up at the quarry in GREYSTONE PEAKS. Heavy, mind.",
     ],
     // What FireRed's Brock says as he hands TM39 over, and then which kinds can
     // read it: FireRed's table, on which none of the three starters is, so
@@ -399,7 +402,7 @@ export const ERRANDS: readonly Errand[] = [
     // The wreck off the vale's coast, which a captain would have known afloat.
     place: 'THE WRECK',
     asks: [
-      'THE WRECK was my first ship. Her log went down with her.',
+      'My first ship went down, and her log with her.',
       "It's still out at THE WRECK.",
     ],
     question: 'Will you bring it home to me?',
