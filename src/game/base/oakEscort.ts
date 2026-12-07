@@ -90,8 +90,14 @@ export function thingOakHails(said: string): string {
 /** Oak, as the player goes their own way off his short walk. */
 export const OAK_YOUR_OWN_WAY = says('OAK', 'Off you go, then! I know the way.');
 
-/** Oak, as he goes back to his lab from a walk round: it is out of the cloud. */
-export const OAK_BACK_TO_HIS_LAB = says('OAK', "I'll be in my lab. Come and see me!");
+/**
+ * Oak, as he goes back to his lab from a walk round: it is out of the cloud.
+ * Said as a goodbye, never an invitation: "I'll be in my lab. Come and see
+ * me!" ended ten walks, and the lab had nothing waiting but "How is your
+ * Pokédex coming along?" (the missions-after hunt, 7 Dec 2026). The one walk
+ * that has a reason to send the player there says so (`oakGoodbye`).
+ */
+export const OAK_BACK_TO_HIS_LAB = says('OAK', 'Back to my lab, then. Well done!');
 
 /**
  * What Oak says as he leaves a walk round: back to his lab once it is out of

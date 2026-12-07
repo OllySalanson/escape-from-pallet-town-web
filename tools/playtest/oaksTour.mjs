@@ -124,13 +124,13 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^You handed over BROCK'S CRATE\.$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
     /^ANGLER: "The cloud came down/,
-    /^OAK: "I'll be in my lab\. Come and see me!"$/,
+    /^OAK: "Back to my lab, then\. Well done!"$/,
   ],
 }[mission] ?? (ownWay ? [/^OAK: "You've got .*! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/] : [
   /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
-    ? [/^OAK: "(?!I'll be in my lab)[^"]*"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
+    ? [/^OAK: "(?!Back to my lab, then)[^"]*"$/, /^OAK: "Back to my lab, then\. Well done!"$/]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. I'll be in my lab!"$/]),
 ]);
 
