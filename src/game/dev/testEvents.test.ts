@@ -59,6 +59,20 @@ describe('EventWatcher', () => {
     ]);
   });
 
+  it('writes down a find said in the corner once each, two alike as two, and a new raid counting again', () => {
+    const log = new TestEventLog();
+    const watcher = new EventWatcher(log);
+    const world = (found: { words: string; n: number } | null) => probe({ world: { map: 'greystone-vale', place: 'MILLBROOK', found } });
+    watcher.observe(world(null));
+    watcher.observe(world({ words: '+ POTION', n: 1 }));
+    watcher.observe(world({ words: '+ POTION', n: 1 }));
+    watcher.observe(world({ words: '+ POTION', n: 2 }));
+    // The next raid's scene starts again from nothing.
+    watcher.observe(world(null));
+    watcher.observe(world({ words: '+ ₽40', n: 1 }));
+    expect(log.since().filter((event) => event.kind === 'found').map((event) => event.text)).toEqual(['+ POTION', '+ POTION', '+ ₽40']);
+  });
+
   it('writes down the answer a prompt was left on when it closes, and a menu press', () => {
     const log = new TestEventLog();
     const watcher = new EventWatcher(log);

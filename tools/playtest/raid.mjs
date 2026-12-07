@@ -21,8 +21,10 @@
 // --said prints every line a battle puts up, once it has finished typing.
 //
 // --shot-dialogs (with --shot) photographs every line of dialogue a step raised
-// before the driver presses past it - a pickup's "You found ₽40!", say, which is
-// canvas text and so is only ever checked by eye.
+// before the driver presses past it - the stake's "You found the MEDICINE BAG!",
+// say, which is canvas text and so is only ever checked by eye. An ordinary
+// find raises no line (it pops over the head and names itself in the corner,
+// `world/loot.ts` `FIND_CHIP_MS`): the event log has it as a `found` event.
 //
 // --seed pins `crypto.getRandomValues` and `Math.random` in the page, so two
 // runs roll the same raid and their event logs can be compared line for line.

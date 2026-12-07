@@ -520,9 +520,12 @@ import {
   isStake,
   isStakeTrail,
   layDroppedPiece,
+  findChip,
+  findChipWords,
   findName,
   foundLine,
   lootRefusalLine,
+  type FindHeard,
   prizeWords,
   stakeWayWords,
   prizesLeftBehind,
@@ -731,6 +734,9 @@ const REFUSED_FIND_RISE_PX = 16;
 const REFUSED_FIND_SHAKE_MS = 60;
 const REFUSED_FIND_SHOWN_MS = 500;
 const REFUSED_FIND_FADE_MS = 250;
+/** A find walked over: its icon pops up off the player's head, rises and goes (`popFind`). */
+const FIND_POP_RISE_PX = 10;
+const FIND_POP_MS = 520;
 /** Long enough for the extraction flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
 /** How long the player takes to get on an exit's ride: inside the flash. */
@@ -1555,6 +1561,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private timerThreat: 'normal' | 'urgent' | 'enraged' = 'normal';
   /** The stands' last cry while the raid is on air (`world/onAir.ts`), on its chip for a moment. */
   private standsHeard: StandsCryHeard | null = null;
+  /** The last ordinary find, said in the corner rather than a box (`world/loot.ts` `findChip`). */
+  private lastFind: FindHeard | null = null;
   /** When the player last lifted what the raid went down for, on this scene's clock: the beam's moment. */
   private liftedAtMs: number | null = null;
   /**
@@ -1812,6 +1820,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.boatAwayToldAt = null;
     this.timerThreat = 'normal';
     this.standsHeard = null;
+    this.lastFind = null;
     this.liftedAtMs = null;
     // Destroyed with the scene; on air or not is the session's.
     this.onAirBeam = null;
@@ -7432,6 +7441,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // the AI playtester's screen did not show in the world, so it waited on
       // caches it never knew to take from (veteran playtest, 20 Nov 2026).
       search: this.search ? this.searchForTest(this.search) : null,
+      // The last find said in the corner rather than a box, numbered so two alike are two (`popFind`).
+      found: this.lastFind ? { words: this.lastFind.words, n: this.lastFind.n } : null,
       // A race under way or run this raid (`world/races.ts`): where the racer is
       // and what the clock says, which the chip shows a player.
       race: (() => {
@@ -7733,6 +7744,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         friend: this.friendChip(),
         race: this.raceChip(),
         stands: standsChip(this.standsHeard, this.time.now),
+        found: findChip(this.lastFind, this.time.now),
         behind: this.figuresOnScreen(),
       },
       this.time.now,
@@ -8262,7 +8274,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     const picked = this.tryCollectLootAt(targetTile);
     if (picked !== null) {
-      this.dialogBox.showMessages([...picked]);
+      if (picked.length > 0) {
+        this.dialogBox.showMessages([...picked]);
+      }
       return;
     }
     const worked = this.tryActivatePoiAt(targetTile);
@@ -8321,7 +8335,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // And takes a piece lying there on its own (`lootUnderfoot`).
       const underfoot = this.lootUnderfoot() ? this.tryCollectLootAt(this.currentTile) : null;
       if (underfoot !== null) {
-        this.dialogBox.showMessages([...underfoot]);
+        if (underfoot.length > 0) {
+          this.dialogBox.showMessages([...underfoot]);
+        }
         return;
       }
       this.tryFishAt(targetTile);
@@ -10916,8 +10932,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // what did, under whichever picture lay on top (the captain, 1 Dec 2026).
     const onAPile = this.isLootAvailable() && isPile(this.pileHere());
     const alone = (line: string | null): readonly string[] | null => (line === null ? null : [line]);
+    // A find taken with nothing to read is a step like any other: the hunter
+    // still moves on it (`popFind`).
+    const picked = onAPile ? null : this.tryCollectLootAt(this.currentTile, true);
     const pickup =
-      (onAPile ? null : this.tryCollectLootAt(this.currentTile, true)) ??
+      (picked !== null && picked.length > 0 ? picked : null) ??
       alone(this.tryMakeContractStopAt(this.currentTile)) ??
       alone(this.tryReachDropInAt(this.currentTile));
     const spoken = pickup ?? this.tryActivatePoiAt(this.currentTile, true);
@@ -11701,13 +11720,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         candidate.position.y === position.y &&
         !this.collectedLootIds.has(candidate.id),
     );
-    const said = pieces.flatMap((loot) => {
+    const answers = pieces.flatMap((loot) => {
       const lines = this.tryCollectOnePiece(loot, stepped);
-      return lines === null || lines.length === 0 ? [] : [lines];
+      return lines === null ? [] : [lines];
     });
+    const said = answers.filter((lines) => lines.length > 0);
+    // Taken with nothing to read (`popFind`): an empty answer rather than
+    // none, so a press that took it is spent on it rather than carried on to
+    // the water or the person beyond.
+    if (said.length === 0) {
+      return answers.length > 0 ? [] : null;
+    }
     // Every piece's find in one box, as ever; anything said after a find - Oak
     // calling a ride - in boxes of its own once the finds are read.
-    return said.length === 0 ? null : [said.map(([find]) => find).join(' '), ...said.flatMap(([, ...after]) => after)];
+    return [said.map(([find]) => find).join(' '), ...said.flatMap(([, ...after]) => after)];
   }
 
   /**
@@ -11882,7 +11908,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // is up is collected when the line is read rather than spent unseen.
         if (!this.dialogBox.visible && !this.pendingHubTransition && rooms.loot.firstTry(loot.id)) {
           const said = this.collectLootHere(loot);
-          if (said) {
+          if (said && said.length > 0) {
             this.dialogBox.showMessages([...said]);
           }
         }
@@ -11976,7 +12002,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // taken back, and an errand's thing is not found a second time.
     if (isDroppedPiece(loot!)) {
       const amount = findName(item.id, loot!.quantity);
-      return [`You picked up ${isCurrency(item.id) ? amount : `the ${amount}`} again.${this.reseatNote()}`];
+      const note = this.reseatNote();
+      if (!note) {
+        this.popFind(item.id, loot!.quantity);
+        return [];
+      }
+      return [`You picked up ${isCurrency(item.id) ? amount : `the ${amount}`} again.${note}`];
     }
     // What the raid went down for: the pit's beam comes down (`world/onAir.ts`).
     if (isStake(loot!) || isPrize(loot!)) {
@@ -11997,8 +12028,46 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.goOnAir();
       return [`${secret.foundLine} ${foundLine(item.id, 1)} It is only yours once you carry it home.${this.reseatNote()}`];
     }
+    // An ordinary find goes into the pack and the walk goes on (`world/loot.ts`
+    // `FIND_CHIP_MS`). What the raid went down for is still a box, and so is a
+    // hidden one and a find the pack moved things round to fit.
     // Money is found as a sum, the way these games pay it out: "You found ₽40!".
-    return [`${foundLine(item.id, loot!.quantity)}${this.reseatNote()}`];
+    // A hidden spot is a surprise nobody could see coming, and keeps its box as FireRed's does.
+    const note = this.reseatNote();
+    if (!note && !isStake(loot!) && !isPrize(loot!) && !loot!.hidden) {
+      this.popFind(item.id, loot!.quantity);
+      return [];
+    }
+    return [`${foundLine(item.id, loot!.quantity)}${note}`];
+  }
+
+  /**
+   * A find said without a box: its icon pops up off the player's head, rises
+   * and goes, and the corner names it for a moment (`findChip`), while the
+   * walk goes on. The chime and the gold flash have already played.
+   */
+  private popFind(itemId: ItemId, quantity: number): void {
+    const picture = itemIconName(itemId);
+    this.lastFind = { words: findChipWords(itemId, quantity), icon: picture, atMs: this.time.now, n: (this.lastFind?.n ?? 0) + 1 };
+    const x = Math.round(this.player.x + TILE_SIZE / 2);
+    const y = Math.round(this.player.y - REFUSED_FIND_RISE_PX);
+    const icon = this.add
+      .image(x, y, iconTextureKey(picture))
+      .setDepth(atRow(FIGURE_BAND, this.currentTile.y) + 0.001);
+    this.mapObjects.push(icon);
+    this.tweens.add({
+      targets: icon,
+      // With less motion asked for, it stands where it popped and only fades.
+      y: this.reducedMotion ? y : y - FIND_POP_RISE_PX,
+      alpha: 0,
+      duration: FIND_POP_MS,
+      ease: 'Quad.easeOut',
+      onUpdate: () => icon.setY(Math.round(icon.y)),
+      onComplete: () => {
+        this.mapObjects = this.mapObjects.filter((object) => object !== icon);
+        icon.destroy();
+      },
+    });
   }
 
   /**

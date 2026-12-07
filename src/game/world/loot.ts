@@ -170,6 +170,46 @@ export function foundLine(itemId: ItemId, quantity: number): string {
 }
 
 /**
+ * **An ordinary find never stops the walk.** Walked over, a Potion or a coil
+ * of cable goes into the pack with its chime and flash, its icon pops up over
+ * the player's head, and the corner says what it was for a moment
+ * (`findChip`); the walk goes on. Every one of them used to be a box: three
+ * in the first ten steps of a first raid, each a press before the next step,
+ * and while a hunter was coming each one was time it had (first-session
+ * critic, 7 Dec 2026). What is worth a box still gets one: the stake, a
+ * prize, somebody's lost thing, a secret, a hidden one, a pack too full to
+ * take it, and a pack that moved things round to fit it
+ * (`WorldScene.collectLootHere`).
+ */
+export const FIND_CHIP_MS = 1_800;
+
+/** The last ordinary find, for the corner (`findChip`); `n` counts finds, so two Potions in a row are two. */
+export interface FindHeard {
+  readonly words: string;
+  /** Its picture, the icon it lay on the ground as (`ui/icons.ts` `itemIconName`). */
+  readonly icon: string;
+  readonly atMs: number;
+  readonly n: number;
+}
+
+/** What the corner says of a find: "+ POTION", "+ 2 POKé BALLS", "+ ₽40". */
+export function findChipWords(itemId: ItemId, quantity: number): string {
+  return `+ ${findName(itemId, quantity)}`;
+}
+
+/** The find's chip while it is fresh, with how long it has been up; null once it has gone. */
+export function findChip(
+  found: FindHeard | null,
+  nowMs: number,
+): { readonly words: string; readonly icon: string; readonly ageMs: number } | null {
+  if (!found) {
+    return null;
+  }
+  const ageMs = nowMs - found.atMs;
+  return ageMs >= 0 && ageMs < FIND_CHIP_MS ? { words: found.words, icon: found.icon, ageMs } : null;
+}
+
+/**
  * What ground loot says when it will not go into the pack: the find, and the
  * squares it needs.
  *
