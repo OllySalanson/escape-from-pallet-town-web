@@ -137,7 +137,7 @@ try {
   await sleep(500);
   await shot('06-cork-board-read');
   const pinned = await boardSlips();
-  expect('the board is slips, each with a name', pinned.length > 0 && pinned.every((name) => /^[A-ZÉ0-9'. -]+$/.test(name)), JSON.stringify(pinned));
+  expect('the board is slips, each with a name', pinned.length > 0 && pinned.every((name) => /^[A-Zé0-9'. -]+$/.test(name)), JSON.stringify(pinned));
   expect('and nothing is read out under it', !(await base('b.dialogBox.visible')));
   await press('Escape', 400);
   expect('ESC puts the board away', (await boardSlips()) === null);

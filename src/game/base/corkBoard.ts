@@ -1,12 +1,13 @@
 import { isFirstRaid } from '../hub/firstRaid';
 import { errandDistrict, errandRewardFor, errandThing, errandsInHand, oakRemindsOf, type Errand } from '../hub/errands';
-import { getItemById, ITEMS, type ItemId } from '../items';
+import { getItemById, itemNameFor, type ItemId } from '../items';
 import { linkKey, STEP_DIRECTIONS, type GridPosition } from '../movement/gridMovement';
 import type { RaidContract } from '../objectives/contracts';
 import { jobPicture } from '../objectives/jobPicture';
 import { boardContracts } from '../objectives/standingBoard';
 import { getSpeciesById } from '../pokemon/species';
 import type { RestoredGame } from '../save/SaveManager';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import { BRIEFING_ICONS, iconMarkup, itemIcon, itemIconName } from '../ui/icons';
 import { pixelMonIcon } from '../ui/monIcon';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
@@ -140,7 +141,9 @@ function jobSay(contract: RaidContract, ride: BoardSlip['ride']): string {
       return `A blue case is lost out there.${only || ' Bring it home!'}`;
     case 'resupply':
       return carried
-        ? `${numberWord(carried.quantity)} ${(ITEMS[carried.itemId]?.displayName ?? carried.itemId).toUpperCase()}${carried.quantity === 1 ? '' : 'S'} for my box. I'll pay you back better!`
+        ? // Named as the raid names it (`fireRedCaps`): "Two POKÉ BALLS for my
+          // box." stood over the box's "NEEDS 2 POKé BALLS" (the AI-stank hunt, 7 Dec 2026).
+          `${numberWord(carried.quantity)} ${fireRedCaps(itemNameFor(carried.itemId, carried.quantity))} for my box. I'll pay you back better!`
         : `${contract.description}.`;
     default:
       // A job written by hand (the first maps' chain): its own sentence.
@@ -153,7 +156,7 @@ function jobSlip(contract: RaidContract): BoardSlip {
   return {
     id: `job-${contract.id}`,
     kind: 'job',
-    name: contract.name.toUpperCase(),
+    name: fireRedCaps(contract.name),
     ...jobPicture(contract),
     mapId: contract.mapId,
     pins: contract.markers.map((marker) => pinnedOutdoors(getWorldMap(contract.mapId), marker.position)),

@@ -14202,7 +14202,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   grid-column: 1 / -1;
   font-weight: inherit;
   text-align: center;
-  text-transform: uppercase;
+  /* No text-transform: every slip's name is written in capitals already
+     (fireRedCaps), and the browser's capitals made its é an É - POKÉ BALL RUN
+     over a line saying POKé BALLS (the AI-stank hunt, 7 Dec 2026). */
   overflow-wrap: break-word;
 }
 /* The thing itself, two or three times its size, with how many of it over its corner. */
