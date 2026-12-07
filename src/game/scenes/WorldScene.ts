@@ -10404,7 +10404,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // chase (`RunPlan.stagedChase`): it is told what a raid is instead.
     const firstRaid = session?.plan?.stagedChase === true;
     // A guided mission's raid lands on Oak's word about it (`Errand.landing`):
-    // mission 2's, that the road into THE CROSSING is open and where the MEOWTH keeps its hoard.
+    // mission 2's, that the MEOWTH has the key and the compass goes to it.
     // Lost with the last raid, the thing is in the bag where the player fell, and Oak says so.
     const mission = session?.plan?.guidedMission;
     // A save that lost its first raid without a catch is taught it again, and
