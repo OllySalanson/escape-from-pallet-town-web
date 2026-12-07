@@ -14,7 +14,20 @@ import { fallFacing } from '../base/arenaDive';
 import { cloudSheet } from '../base/arenaPit';
 import { isDawn } from '../base/homeClock';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
-import { ARRIVAL_CLOUD_MS, ARRIVAL_FALL_HEIGHT, ARRIVAL_MS, arrivalPose, cleanLandingLine, dustAt, isCleanLanding, landingRing, ringNamesItsKey, shockwaveAt } from '../world/raidArrival';
+import {
+  ARRIVAL_CLOUD_MS,
+  ARRIVAL_FALL_HEIGHT,
+  ARRIVAL_MS,
+  arrivalPose,
+  cleanLandingLine,
+  dustAt,
+  isCleanLanding,
+  landingRing,
+  ringNamesItsKey,
+  ringOutline,
+  ringPixels,
+  shockwaveAt,
+} from '../world/raidArrival';
 
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
@@ -2468,18 +2481,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!ring) {
       return;
     }
-    const ink = ring.ripe ? LANDING_RING_RIPE_INK : LANDING_RING_INK;
-    // In whole pixels, a dash at a time: flattened by the view's slant, as the dust is.
-    const steps = Math.max(16, ring.across * 2);
+    // One unbroken pixel line in its ink, outlined a pixel inside and out in
+    // its shade, flattened by the view's slant as the dust is (`ringPixels`).
+    const pixels = ringPixels(ring.across);
+    const { x, y } = arrival.ground;
     arrival.ring.fillStyle(LANDING_RING_SHADE, 1);
-    for (let step = 0; step < steps; step += 1) {
-      const angle = (step / steps) * Math.PI * 2;
-      arrival.ring.fillRect(arrival.ground.x + Math.round(Math.cos(angle) * ring.across), arrival.ground.y + 1 + Math.round(Math.sin(angle) * ring.across * 0.45), 1, 1);
+    for (const pixel of ringOutline(pixels)) {
+      arrival.ring.fillRect(x + pixel.x, y + pixel.y, 1, 1);
     }
-    arrival.ring.fillStyle(ink, 1);
-    for (let step = 0; step < steps; step += 1) {
-      const angle = (step / steps) * Math.PI * 2;
-      arrival.ring.fillRect(arrival.ground.x + Math.round(Math.cos(angle) * ring.across), arrival.ground.y + Math.round(Math.sin(angle) * ring.across * 0.45), 1, 1);
+    arrival.ring.fillStyle(ring.ripe ? LANDING_RING_RIPE_INK : LANDING_RING_INK, 1);
+    for (const pixel of pixels) {
+      arrival.ring.fillRect(x + pixel.x, y + pixel.y, 1, 1);
     }
   }
 
