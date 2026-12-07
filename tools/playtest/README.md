@@ -578,7 +578,7 @@ are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
 `docs/screens/guided-ladder/short-tour/`).
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape]` plays the ladder's second
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: the Stepping Stones the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
@@ -589,6 +589,13 @@ on any of them (`docs/screens/guided-ladder/mission-2/`). It then goes on throug
 the result into THE RAID ARENA's hall and watches the pit roll the portal's cloud
 back off the vale under `GREYSTONE VALE IS OPEN`, each way in lit once the cloud
 has gone off it (`docs/screens/guided-ladder/free-play/`).
+`--lose` goes down with the key instead, as a newcomer who never heals does: with
+it in the pack the team is put on 1 HP and stands by the hoard until the raid is
+lost. It checks that the key, and only what the raid found, waits where the player
+fell. Then, with the team seen to, the next raid: still out for the key, the compass
+to the bag where the player fell, the hoard not holding it twice, and the key taken
+back out of the bag calling the ride (`run/lostHaul.ts`). Standing out the clock,
+it is about eleven game minutes.
 
 `freePlay.mjs <test-mode build url> <dir> [--port=N] [--phone=<device>]` is free play after the
 ladder's first two missions: a save with both handed over walks to the rim, and

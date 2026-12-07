@@ -5,7 +5,7 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose]
 //
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
@@ -14,10 +14,19 @@
 // to the hoard; the hoard's caption names the key; the MEOWTH comes at the
 // player; the key is first in the search, and taking it Oak calls the ride in a box after it; the hoard opens again
 // on one or two pieces of furniture; and the raid ends home with the key.
+//
+// --lose goes down with the key instead, as a newcomer who never heals does:
+// with it in the pack the team is put on 1 HP, and the player stands by the
+// hoard until the raid is lost. It checks that the key waits where the player
+// fell, and nothing they were packed with. Then, with the team seen to, the
+// next raid: the save gives the haul up, the raid is still out for the key and
+// the compass goes to the bag where the player fell, the hoard does not hold it
+// a second time, and taking it back out of the bag calls the ride home
+// (`run/lostHaul.ts`; `guidedMission.test.ts` holds the plan to it).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
-import { GAME, deploy, sceneIs } from './deploy.mjs';
+import { GAME, SAVE_KEY, deploy, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -26,6 +35,8 @@ mkdirSync(out, { recursive: true });
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+const lose = args.includes('--lose');
+const HAUL_BAG = 'bag:lost-haul';
 const KEEPSAKES = ['BALL CUSHION', 'PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
 
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
@@ -248,6 +259,8 @@ try {
   // Oak's first word, typed out, on the square.
   await wait(1800);
   await shot('landed');
+  // What the raid went down with, so --lose can tell what it found from what it was packed with.
+  const packed = await world(`JSON.parse(JSON.stringify(b.bag))`);
   const plan = await world(`({ mission: b.runSession.plan.guidedMission, finds: b.runSession.plan.cacheFinds, clouded: b.runSession.plan.clouded })`);
   say(`the plan: ${JSON.stringify(plan)}`);
   check(plan.mission?.errandId === 'bolthole-key' && Boolean(plan.mission.cache), 'the raid is out for THE BOLTHOLE KEY, kept in a landmark');
@@ -361,74 +374,177 @@ try {
   await tap('Space');
   await wait(3000);
   await readOn();
-  const bag = await world(`b.bag.getEntries().map((e) => e.itemId + ' x' + e.quantity)`).catch(async () => world(`JSON.stringify(b.bag)`));
+  const bag = await world(`JSON.stringify(b.bag)`);
   say(`the pack: ${JSON.stringify(bag)}`);
   const cueHome = await world(`b.wayCache?.cue ?? null`);
   say(`the compass now: ${cueHome}`);
 
-  for (let attempt = 0; attempt < 10 && !(await active('extraction')); attempt += 1) {
-    if (await active('battle')) {
-      say(`a fight on the way out: ${await fight()}`);
-      await readOn();
-      continue;
+  if (lose) {
+    // --lose: the key in the pack and the team on 1 HP, the player stands by
+    // the hoard until the raid is lost - to a hunter who comes to them, or to
+    // the clock's own at 0:00. A fight can be over between one look and the next.
+    await world(`(() => { for (const pokemon of b.party.pokemon) pokemon.currentHp = 1; return true; })()`);
+    const carried = await world(`JSON.parse(JSON.stringify(b.bag))`);
+    const fellAt = await world(`({ ...b.currentTile })`);
+    const resultUp = `Boolean(document.querySelector('[data-continue]'))`;
+    for (let guard = 0; guard < 120 && !(await page.evaluate(resultUp)); guard += 1) {
+      if (await active('battle')) {
+        say(`fought, on 1 HP: ${await fight()}`);
+        continue;
+      }
+      if (await world(`b.sys.isActive() && b.dialogBox?.visible === true`)) {
+        await readOn();
+        continue;
+      }
+      await wait(5000);
     }
-    await readOn();
-    const exit = await world(`b.nearestExitCue()?.position ?? null`).catch(() => null);
-    if (!exit) {
+    // A defeat holds each of its beats for a key.
+    for (let guard = 0; guard < 40 && !(await page.evaluate(resultUp)); guard += 1) {
+      await tap('Space');
+      await wait(500);
+    }
+    await wait(1000);
+    await shot('lost-with-the-key');
+    const lostResult = (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
+    say(`the result: ${lostResult.slice(0, 300)}`);
+    check(await page.evaluate(resultUp), 'the raid is lost with the key in the pack, and the result is up');
+    const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`);
+    const haul = (await saved()).lostHaul;
+    say(`the haul: ${JSON.stringify(haul)}`);
+    check(
+      haul?.items?.some((piece) => piece.itemId === 'bolthole-key') && Math.abs(haul.position.x - fellAt.x) + Math.abs(haul.position.y - fellAt.y) <= 1,
+      'the key waits where the player fell',
+    );
+    // Found is what the pack gained on the raid: a Poké Ball out of a cache waits too, the three it was packed with do not.
+    const overFound = (haul?.items ?? []).filter((piece) => piece.quantity > (carried[piece.itemId] ?? 0) - (packed[piece.itemId] ?? 0));
+    say(`packed with: ${JSON.stringify(packed)}; went down with: ${JSON.stringify(carried)}`);
+    check(overFound.length === 0, `and nothing they were packed with (${JSON.stringify(overFound)})`);
+
+    // Home, the team seen to (by writing it down, as JOY would), and the
+    // game opened again from the title, as a player coming back has it.
+    await page.evaluate(`document.querySelector('[data-continue]').click()`);
+    await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the hall');
+    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); for (const stored of save.stash.pokemon) { stored.pokemon.currentHp = 999; stored.pokemon.primaryStatus = null; } save.raidProgress.lastBench = save.stash.pokemon.map((stored) => stored.id).slice(0, 1); localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+    await page.send('Page.reload', {});
+    await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 90_000, what: 'the title' });
+    await page.evaluate(`${GAME}.pauseLoop()`);
+    await wait(600);
+    await press('Space');
+    await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the harbour');
+    for (let guard = 0; guard < 60 && (await page.evaluate(`${GAME}.scene.getScene('base').dialogBox?.visible === true`)); guard += 1) {
+      await tap('Space');
       await wait(300);
-      continue;
     }
-    await walk([exit], `the way out at ${exit.x},${exit.y}`).catch((error) => say(String(error.message)));
-    for (let guard = 0; guard < 30 && !(await active('extraction')); guard += 1) {
+    await walkIntoBase(page, 'raid-arena', { press, until, wait });
+    await jumpIn(page, { press, until, wait });
+    await until(sceneIs('world'), 'the next raid');
+    for (let guard = 0; guard < 200 && (await world(`Boolean(b.arrival)`)); guard += 1) {
       await wait(100);
     }
-  }
-  for (let guard = 0; guard < 300 && !(await active('extraction')); guard += 1) {
-    await wait(100);
-  }
-  await wait(1500);
-  await shot('home');
-  const result = (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
-  say(`the result: ${result.slice(0, 500)}`);
-  check(/BOLTHOLE KEY/i.test(result), 'the raid ends home with the key');
-
-  // Home to THE RAID ARENA: the key home lifts the rest of the vale's cloud,
-  // and the pit rolls it back off the vale from the ground that was open
-  // (\`base/pitHeldCloud.ts\`), with each way in lighting as the cloud goes off it.
-  await page.evaluate(`document.querySelector('[data-continue]')?.click()`);
-  const hall = `${GAME}.scene.getScene('base')`;
-  await until(`${GAME}.scene.isActive('base') && ${hall}.ready`, 'the hall');
-  const lift = async () => page.evaluate(`(() => { const l = ${hall}.fogLift; return l ? { opening: l.opening, line: l.line, steps: l.steps, of: l.of, elapsed: Math.round(l.elapsedMs) } : null; })()`);
-  const dark = `(() => { const a = ${hall}.arena; return a ? a.lights.filter((light) => a.stillLiftingAt(a.floorPixelOf(light.landing.tile))).length : 0; })()`;
-  const first = await lift();
-  say(`home: ${JSON.stringify(first)}`);
-  for (let guard = 0; guard < 100 && (await lift())?.steps === 0; guard += 1) {
-    await wait(50);
-  }
-  await shot('home-to-the-pit');
-  check(first?.opening === true && /GREYSTONE VALE IS OPEN/.test(first.line), 'home, the pit rolls the cloud back off the vale: GREYSTONE VALE IS OPEN');
-  const lights = await page.evaluate(`${hall}.arena?.lights.length ?? 0`);
-  let darkest = 0;
-  const shots = [[0.1, 'the-cloud-starts-to-roll'], [0.45, 'rolling-back'], [0.8, 'nearly-off']];
-  let taken = 0;
-  for (let guard = 0; guard < 400; guard += 1) {
-    const now = await lift();
-    if (!now) break;
-    darkest = Math.max(darkest, await page.evaluate(dark));
-    if (taken < shots.length && now.steps / now.of >= shots[taken][0]) {
-      await shot(shots[taken][1]);
-      taken += 1;
+    await wait(1800);
+    await shot('back-for-the-key');
+    await readOn();
+    check((await saved()).lostHaul === undefined, 'the next raid takes the haul off the save');
+    const again = await world(`({ mission: b.runSession.plan.guidedMission, finds: b.runSession.plan.cacheFinds, landed: b.runSession.plan.insertion.id })`);
+    say(`the next raid: ${JSON.stringify(again)}`);
+    check(again.mission?.itemId === 'bolthole-key' && again.mission.cache === HAUL_BAG, 'it is still out for the key, kept in the bag where the player fell');
+    check(!Object.values(again.finds ?? {}).flat().some((find) => find.itemId === 'bolthole-key'), 'and the hoard does not hold it a second time');
+    const bagAt = await world(`(() => { const bag = b.runSession.trainerBags?.['${HAUL_BAG}']; return bag ? { x: bag.position.x, y: bag.position.y } : null; })()`);
+    say(`the bag: ${JSON.stringify(bagAt)}`);
+    check(bagAt !== null && Math.abs(bagAt.x - haul.position.x) <= 2 && Math.abs(bagAt.y - haul.position.y) <= 2, 'the bag lies where the player fell');
+    const cueAgain = await world(`b.wayCache?.cue ?? null`);
+    say(`the compass: ${cueAgain}`);
+    check(String(cueAgain).startsWith('BOLTHOLE KEY'), 'the compass goes to the key');
+    if (bagAt === null) throw new Error('no bag of the player’s own on the map');
+    for (let attempt = 0; attempt < 6 && !(await world(`Boolean(b.search)`)); attempt += 1) {
+      if (await active('battle')) {
+        say(`a fight on the way: ${await fight()}`);
+        await readOn();
+        continue;
+      }
+      // A step on to the bag opens it; stood beside it, it is faced and asked.
+      const reached = await world(`b.currentTile.x === ${bagAt.x} && b.currentTile.y === ${bagAt.y}`);
+      if (!reached) await walk([bagAt], `the bag where the player fell, at ${bagAt.x},${bagAt.y}`).catch((error) => say(String(error.message)));
+      await readOn();
+      if (!(await world(`Boolean(b.search)`))) await tap('Space');
+      await wait(600);
     }
-    await wait(50);
+    await wait(1500);
+    await shot('the-bag-opened');
+    for (let guard = 0; guard < 8 && !(await world(`b.bag.count('bolthole-key') === 1`)); guard += 1) {
+      await tap('Digit1');
+      await wait(700);
+    }
+    await readOn();
+    check(await world(`b.bag.count('bolthole-key') === 1`), 'the key is taken back out of it');
+    check(await world(`b.runSession.missionRideCalled === true`), 'which calls the ride home');
+    await shot('the-key-back');
+  } else {
+
+    for (let attempt = 0; attempt < 10 && !(await active('extraction')); attempt += 1) {
+      if (await active('battle')) {
+        say(`a fight on the way out: ${await fight()}`);
+        await readOn();
+        continue;
+      }
+      await readOn();
+      const exit = await world(`b.nearestExitCue()?.position ?? null`).catch(() => null);
+      if (!exit) {
+        await wait(300);
+        continue;
+      }
+      await walk([exit], `the way out at ${exit.x},${exit.y}`).catch((error) => say(String(error.message)));
+      for (let guard = 0; guard < 30 && !(await active('extraction')); guard += 1) {
+        await wait(100);
+      }
+    }
+    for (let guard = 0; guard < 300 && !(await active('extraction')); guard += 1) {
+      await wait(100);
+    }
+    await wait(1500);
+    await shot('home');
+    const result = (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
+    say(`the result: ${result.slice(0, 500)}`);
+    check(/BOLTHOLE KEY/i.test(result), 'the raid ends home with the key');
+
+    // Home to THE RAID ARENA: the key home lifts the rest of the vale's cloud,
+    // and the pit rolls it back off the vale from the ground that was open
+    // (\`base/pitHeldCloud.ts\`), with each way in lighting as the cloud goes off it.
+    await page.evaluate(`document.querySelector('[data-continue]')?.click()`);
+    const hall = `${GAME}.scene.getScene('base')`;
+    await until(`${GAME}.scene.isActive('base') && ${hall}.ready`, 'the hall');
+    const lift = async () => page.evaluate(`(() => { const l = ${hall}.fogLift; return l ? { opening: l.opening, line: l.line, steps: l.steps, of: l.of, elapsed: Math.round(l.elapsedMs) } : null; })()`);
+    const dark = `(() => { const a = ${hall}.arena; return a ? a.lights.filter((light) => a.stillLiftingAt(a.floorPixelOf(light.landing.tile))).length : 0; })()`;
+    const first = await lift();
+    say(`home: ${JSON.stringify(first)}`);
+    for (let guard = 0; guard < 100 && (await lift())?.steps === 0; guard += 1) {
+      await wait(50);
+    }
+    await shot('home-to-the-pit');
+    check(first?.opening === true && /GREYSTONE VALE IS OPEN/.test(first.line), 'home, the pit rolls the cloud back off the vale: GREYSTONE VALE IS OPEN');
+    const lights = await page.evaluate(`${hall}.arena?.lights.length ?? 0`);
+    let darkest = 0;
+    const shots = [[0.1, 'the-cloud-starts-to-roll'], [0.45, 'rolling-back'], [0.8, 'nearly-off']];
+    let taken = 0;
+    for (let guard = 0; guard < 400; guard += 1) {
+      const now = await lift();
+      if (!now) break;
+      darkest = Math.max(darkest, await page.evaluate(dark));
+      if (taken < shots.length && now.steps / now.of >= shots[taken][0]) {
+        await shot(shots[taken][1]);
+        taken += 1;
+      }
+      await wait(50);
+    }
+    say(`ways in: ${lights}, under the cloud at its darkest: ${darkest}`);
+    // A save two missions in is offered Millbrook's landings and the Stepping
+    // Stones it landed at, which no cloud was over by then, so there is no way
+    // in for the rolling cloud to keep dark here.
+    say(darkest > 0 ? 'a way in stayed dark under the rolling cloud until it went off it' : 'every way in offered was on open ground, so none waited for the cloud');
+    await wait(600);
+    check((await page.evaluate(dark)) === 0, 'and every way in is lit once it has');
+    await shot('the-vale-open');
   }
-  say(`ways in: ${lights}, under the cloud at its darkest: ${darkest}`);
-  // A save two missions in is offered Millbrook's landings and the Stepping
-  // Stones it landed at, which no cloud was over by then, so there is no way
-  // in for the rolling cloud to keep dark here.
-  say(darkest > 0 ? 'a way in stayed dark under the rolling cloud until it went off it' : 'every way in offered was on open ground, so none waited for the cloud');
-  await wait(600);
-  check((await page.evaluate(dark)) === 0, 'and every way in is lit once it has');
-  await shot('the-vale-open');
   writeFileSync(`${out}/key-raid.json`, JSON.stringify({ log, failures }, null, 2));
 } catch (error) {
   failures.push(String(error?.stack ?? error));
