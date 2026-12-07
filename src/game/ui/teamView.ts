@@ -156,6 +156,13 @@ export function placeLine(name: string, index: number): string {
  * strip shrank to a line of words, and it was unclear where they go back).
  */
 export const EMPTY_CHEST = 'Everybody is going. Drag one here to leave it at home.';
+/**
+ * THE CHEST's strip while the one Pokémon there is, is the whole team: it
+ * cannot be left at home, so the strip says only that nobody is. It said
+ * "Everybody is going. Tap one to leave it at home." over "Squirtle is the
+ * whole team, so it always goes." (the phone tester, 7 Dec 2026).
+ */
+export const NOBODY_AT_HOME = 'Nobody at home yet.';
 
 /** Said when ENTER would leave the team empty: nobody is ever left with no team (playtest wave 3, finding 11). */
 // Not "Take another first": said to a player whose only Pokémon it is, there
@@ -320,7 +327,7 @@ export function teamBody(state: TeamViewState): string {
   const tiles =
     boxes.length > 0
       ? boxes.map((entry, index) => boxTile(entry, size, team.length === 0 && index === 0, entry.id === state.partnerId, entry === hand)).join('')
-      : `<p class="team-chest-room" ${dropTarget('chest', 'all')}>${EMPTY_CHEST}</p>`;
+      : `<p class="team-chest-room" ${dropTarget('chest', 'all')}>${size === 1 ? NOBODY_AT_HOME : EMPTY_CHEST}</p>`;
   const cards = [
     ...team.map((entry) => teamCard(entry, true, entry.id === state.partnerId, size)),
     ...boxes.map((entry) => teamCard(entry, false, entry.id === state.partnerId, size)),
