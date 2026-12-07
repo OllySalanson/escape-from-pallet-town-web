@@ -247,10 +247,13 @@ export const ERRANDS: readonly Errand[] = [
     // somewhere in MILLBROOK." said one place two ways in two boxes back to
     // back (the first-missions hunt, 6 Dec 2026).
     asks: ["Wait! My Mart parcel's lost in MILLBROOK."],
-    // The first line is FireRed's own, when the parcel is delivered.
+    // The first line is FireRed's own, when the parcel is delivered ("Ah! This
+    // is the custom POKé BALL I ordered! Thank you!"), in eight words. It was
+    // "Ah! It’s the custom Poké Ball! I had it on order. Thank you!", its
+    // POKé BALL unlike the box after it (the later-missions hunt, 7 Dec 2026).
     // "Now, these are for you." came a box before his walk's "Now - BROCK wants
     // a word.", one Now on top of another (the first-missions hunt, 6 Dec 2026).
-    thanks: ['Ah! It’s the custom Poké Ball! I had it on order. Thank you!', 'And these are for you!'],
+    thanks: ['Ah! The custom POKé BALL I ordered! Thank you!', 'And these are for you!'],
     lost: [
       // Each keeper takes a loss in their own way: six of them opened "My parcel
       // never made it home?", "The key never made it home?" and the like, and

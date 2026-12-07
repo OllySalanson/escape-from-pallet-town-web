@@ -181,6 +181,16 @@ describe('errands', () => {
    * The box holds two rows of about 38 characters; 68 leaves room for where
    * the words happen to break.
    */
+  it('is said with the straight apostrophe every line uses, and POKé BALL as the battle says it', () => {
+    for (const errand of ERRANDS) {
+      const answers = errand.mission === undefined ? [errand.question, errand.accepted, errand.declined] : [];
+      for (const line of [...errand.asks, ...answers, ...errand.thanks, ...errand.lost, ...(errand.landing ?? []), errand.reward.received]) {
+        expect(line, errand.id).not.toContain('\u2019');
+        expect(line, errand.id).not.toMatch(/Poké Ball|POKÉ BALL/);
+      }
+    }
+  });
+
   it('is said in a few short lines and ends on a question, as a normal Pokémon chat is', () => {
     for (const errand of ERRANDS) {
       for (const lines of [errand.asks, errand.thanks, errand.lost]) {
