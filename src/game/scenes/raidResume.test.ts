@@ -38,6 +38,7 @@ vi.mock('../ui/DialogBox', () => ({
 import { Bag } from '../items';
 import { CHARMANDER, PIDGEY, Pokemon, PokemonParty, experienceForLevel } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
+import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { createBattleState } from '../pokemon/battle/battleEngine';
 import { createHunterState } from '../world/hunter';
 import { DialogBox } from '../ui/DialogBox';
@@ -639,6 +640,7 @@ interface DrivenBattle {
   onMessagesComplete(): void;
   goBack(): void;
   mode: string;
+  time: { now: number };
   state: { outcome: string; enemy: { currentHp: number } };
   party: PokemonParty;
 }
@@ -754,6 +756,8 @@ describe('an evolution a won fight set going, its page gone before it was seen t
   it('is not asked again once B stopped it, which waits for the next level as FireRed\'s does', () => {
     const storage = new MemoryStorage();
     const { battle } = evolvingWhenThePageWent(storage);
+    // B once the evolution is taking it: its first half second takes none.
+    battle.time.now += RELEASE_ARMING_MS;
     battle.goBack();
     expect(linesShown().at(-1)).toBe('Huh? CHARMANDER stopped evolving!');
 

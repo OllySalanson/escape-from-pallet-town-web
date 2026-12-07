@@ -741,6 +741,12 @@ export class BattleScene extends Phaser.Scene {
    * line on, as Space does, read by the next frame (`update`).
    */
   private lineClicked = false;
+  /**
+   * B pressed while a line was up: it reads the line on, as OK does and as
+   * FireRed's text printer does on A or B. Escape is answered on its own
+   * 'down' (`goBack`), so it is noted here and read by the next frame.
+   */
+  private lineBacked = false;
   /** The row the pointer is resting on, whose guidance is shown while it is. */
   private pointedRow: number | undefined;
   /** When the pointer came on to `pointedRow`, on the scene's clock: a row pointed at since a panel came up is aimed at. */
@@ -950,7 +956,7 @@ export class BattleScene extends Phaser.Scene {
    * sequence it is - a stopped one's timer still fires, and the count is how
    * it knows it is stale.
    */
-  private evolving: { readonly pokemon: PokemonInstance; readonly run: number } | null = null;
+  private evolving: { readonly pokemon: PokemonInstance; readonly run: number; readonly since: number } | null = null;
   private evolutionRuns = 0;
   /**
    * The party this won fight has set evolving and not yet seen through or been
@@ -1338,6 +1344,7 @@ export class BattleScene extends Phaser.Scene {
     // Nov 2026: two clicks on a battle line did nothing). The rows take their
     // own clicks.
     this.lineClicked = false;
+    this.lineBacked = false;
     this.pointedRow = undefined;
     const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void =>
       this.screenClicked(over);
@@ -1467,7 +1474,11 @@ export class BattleScene extends Phaser.Scene {
     if (this.mode === 'events' || this.mode === 'finished') {
       const clicked = this.lineClicked;
       this.lineClicked = false;
-      if (this.okPressed() || clicked) {
+      // B reads a line on as OK does: on a phone BACK did nothing under a
+      // battle line, a tap with no answer (the phone hunt, 7 Dec 2026).
+      const backed = this.keyPresses.justPressed(this.backKey) || this.lineBacked;
+      this.lineBacked = false;
+      if (this.okPressed() || clicked || backed) {
         if (lineWasTyping) {
           audioManager.play('confirm');
           this.dialog.skip();
@@ -1479,6 +1490,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.lineClicked = false;
+    this.lineBacked = false;
     const direction = this.directionPressed();
     if (this.keyPresses.justPressed(this.backKey)) {
       this.goBack();
@@ -3244,6 +3256,10 @@ export class BattleScene extends Phaser.Scene {
   private goBack(): void {
     if (this.mode === 'evolving') {
       this.stopEvolving();
+      return;
+    }
+    if (this.mode === 'events' || this.mode === 'finished') {
+      this.lineBacked = this.dialog.visible;
       return;
     }
     // B on a YES/NO box is NO, as it is in FireRed - the nickname question, the
@@ -5220,7 +5236,7 @@ export class BattleScene extends Phaser.Scene {
     audioManager.play('cry', { species: pokemon.base.dexId });
     this.dialog.showMessage(line);
     this.dialog.holdWithNote(STOP_EVOLVING_HINT);
-    this.evolving = { pokemon, run };
+    this.evolving = { pokemon, run, since: this.time.now };
     const slot = playerSlotOf(this.state, pokemon);
     const sprite = slot ? this.standOnSpot(slot) : undefined;
     if (sprite) {
@@ -5261,6 +5277,12 @@ export class BattleScene extends Phaser.Scene {
    * level (`Pokemon.levelEvolutionDue`).
    */
   private stopEvolving(): void {
+    // B reads the lines before it on, so the second half of a double press
+    // that read "grew to LV. 16!" lands here: it takes no B at first, as
+    // FireRed's scene takes none until its line is up.
+    if (this.evolving && this.time.now - this.evolving.since < RELEASE_ARMING_MS) {
+      return;
+    }
     const pokemon = this.endEvolution();
     if (!pokemon) {
       return;
