@@ -443,7 +443,9 @@ export function contractStopMessage(
   }
   const left = remainingMarkers(contract, contractSteps).length;
   const word = (count: number): string => COUNT_WORDS[count] ?? String(count);
-  const count = left === 0 ? `That's all ${word(total)}.` : `${word(left)} left.`;
+  // The last stop says where to now, as every other job's finishing line does
+  // ("Now get home!"): it stopped at "That's all three." (the AI-stank hunt, 7 Dec 2026).
+  const count = left === 0 ? `That's all ${word(total)}! Now get home!` : `${word(left)} left.`;
   return `${marker.collectedMessage} ${count.charAt(0).toUpperCase()}${count.slice(1)}`;
 }
 
