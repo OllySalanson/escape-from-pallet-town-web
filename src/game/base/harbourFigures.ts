@@ -34,7 +34,7 @@ import {
   PARTNER_SPRITE_Y_OFFSET,
   drawEmoteBubble,
 } from './partnerFigure';
-import { SpeechBubble, overlaps, type BubbleBox } from './speechBubble';
+import { SpeechBubble, offScreenSides, overlaps, type BubbleBox } from './speechBubble';
 
 /**
  * Everybody else in THE HARBOUR, drawn: one figure a player, walking where
@@ -226,10 +226,15 @@ export class HarbourFigures {
     const townspeople = standing.map(standingArt);
     const here = new Set(figures.map((figure) => figure.id));
     // The mark over this player's own head is drawn over everything, so a
-    // bubble beside it is seated clear of it.
-    const bubbles: BubbleBox[] = self
-      ? [{ x: self.x + 2, y: self.y + CHARACTER_HEAD_PIXEL_Y - HEAD_MARK_CLEARANCE, width: TILE_SIZE - 4, height: HEAD_MARK_CLEARANCE }]
-      : [];
+    // bubble beside it is seated clear of it. And the screen's sides are walls
+    // a bubble slides along inside, its tail still on its speaker: a regular at
+    // the edge of a phone's narrow screen said "EE YOU AROUND!" through it
+    // (the phone hunt, 7 Dec 2026), as a raid's townsfolk had (`WorldScene`).
+    const view = this.scene.cameras?.main?.worldView;
+    const bubbles: BubbleBox[] = [
+      ...(self ? [{ x: self.x + 2, y: self.y + CHARACTER_HEAD_PIXEL_Y - HEAD_MARK_CLEARANCE, width: TILE_SIZE - 4, height: HEAD_MARK_CLEARANCE }] : []),
+      ...(view ? offScreenSides(view) : []),
+    ];
     for (const [id, drawn] of this.drawn) {
       if (!here.has(id)) {
         takeDown(drawn);
