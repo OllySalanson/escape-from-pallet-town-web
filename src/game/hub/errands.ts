@@ -10,7 +10,8 @@ import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
 import { districtsForMap, type MapDistrict } from '../world/districts';
 import { openedDoors } from '../world/gates';
-import type { WorldLoot } from '../world/loot';
+import { findName, type WorldLoot } from '../world/loot';
+import { withArticle } from '../ui/article';
 import { quarterOfPlace, type ValeQuarter } from '../world/valeQuarters';
 import { worldMapName, type BuiltInMapId } from '../worldMap';
 
@@ -80,11 +81,19 @@ export function errandRewardFor(errand: Errand, holds: (itemId: ItemId) => boole
   const items = errand.reward.items.flatMap((stack) => (owned.includes(stack) ? worth(stack.itemId) : [stack]));
   const had = owned.map(({ itemId }) => getItemById(itemId)?.displayName ?? itemId).join(' and ');
   const instead = itemAmountsFor(items);
+  // The box names things as every box does, as its "You received HM01 from the
+  // CAPTAIN." would have: "You already have HM01 Cut, so the CAPTAIN gave you
+  // 1 Linen Roll and 1 Parts Crate instead." was the one mixed-case gift (the
+  // AI-stank hunt, 7 Dec 2026). The favours list keeps its own sentence case.
+  const hadSaid = owned.map(({ itemId }) => MACHINES[itemId]?.number ?? findName(itemId, 1)).join(' and ');
+  const insteadSaid = items
+    .map(({ itemId, quantity }) => (quantity === 1 ? withArticle(findName(itemId, 1)) : findName(itemId, quantity)))
+    .join(' and ');
   // The swap is materials, which nobody holds: the thing's own use is not said.
   return {
     items,
     ...(errand.reward.pokemon ? { pokemon: errand.reward.pokemon } : {}),
-    received: `You already have ${had}, so ${errandKeeperSaid(errand)} gave you ${instead} instead.`,
+    received: `You already have ${hadSaid}, so ${errandKeeperSaid(errand)} gave you ${insteadSaid} instead.`,
     summary: `${instead}, as you already have ${had}`,
   };
 }
