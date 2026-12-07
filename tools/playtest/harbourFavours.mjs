@@ -164,7 +164,7 @@ try {
   await walkUpTo('ss-anne-captain');
   await page.screenshot(`${out}/4-captain-mark.png`);
   await press('Space', 400);
-  expectSaid(await readOn(), 'THE WRECK was my first ship.', 'the captain asks');
+  expectSaid(await readOn(), 'My first ship went down', 'the captain asks');
   await page.screenshot(`${out}/5-captain-question.png`);
   await press('Space', 400);
   expectSaid(await readOn(), 'Thank you.', 'the captain hears YES');
