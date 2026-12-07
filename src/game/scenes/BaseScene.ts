@@ -62,10 +62,10 @@ import {
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
 import {
-  ERRANDS,
   FAVOUR_ANSWERS,
   declineErrand,
   errandLines,
+  rewardLines,
   errandRecord,
   errandToSay,
   harbourGiver,
@@ -4623,7 +4623,7 @@ export class BaseScene extends Phaser.Scene {
         audioManager.play('bagDropped');
         this.time.delayedCall(this.still ? 0 : BAG_DOWN_MS, () => {
           this.joyTurns('down');
-          this.joysMachine(done.reward);
+          this.joysMachine(done.reward, done.heldBy);
         });
       };
       if (this.still) {
@@ -4655,9 +4655,10 @@ export class BaseScene extends Phaser.Scene {
    * ball down on it for each of them, the jingle plays with the balls flashing
    * white on each chime, and she takes them off and turns back - and the
    * partner is out at the player's side again with a hop. Then the Leftovers,
-   * said as the favour's own last thanks, if the bag was handed over.
+   * if the bag was handed over: put on the partner in one box of hers
+   * (`ErrandReward.putOnThePartner`), so the next fight shows what they do.
    */
-  private joysMachine(reward: ErrandReward | null): void {
+  private joysMachine(reward: ErrandReward | null, heldBy?: string): void {
     const room = this.place.room?.room;
     const joy = room?.keeper?.position;
     if (!joy) {
@@ -4683,16 +4684,12 @@ export class BaseScene extends Phaser.Scene {
       } else {
         this.partnerOutOfItsBall('happy');
       }
-      // Her last word of thanks is the one that gives the Leftovers; the first was said on the road.
-      const errand = ERRANDS.find((each) => each.mission === 'center');
-      // Named, as every keeper's own words are; what was received is the game's narration, as FireRed's is.
-      const lines = [
-        joyHealed(true),
-        ...(reward && errand ? [saidBy('JOY', errand.thanks[errand.thanks.length - 1]), reward.received] : []),
-        // How they come to be held, after they are in hand (`ErrandReward.use`).
-        ...(reward?.use ? [saidBy('JOY', reward.use)] : []),
-      ];
-      const receivedAt = reward && errand ? 2 : -1;
+      // Her thanks was said on the road; here she heals them, then gives the
+      // Leftovers, put on the partner as she hands it back (`ErrandReward.putOnThePartner`).
+      // Named, as every keeper's own words are; anything only received is the game's narration, as FireRed's is.
+      const given = reward ? rewardLines(reward, (said) => said.map((line) => saidBy('JOY', line)), heldBy) : [];
+      const lines = [joyHealed(true), ...given];
+      const receivedAt = given.length > 0 ? 1 : -1;
       this.say(
         lines,
         [joy],
@@ -11280,7 +11277,7 @@ export class BaseScene extends Phaser.Scene {
       this.savedGame = this.saveManager.load() ?? this.savedGame;
       this.stopThinkingOf(errand);
       // What was paid: an HM already owned comes as its worth at Bill's.
-      const lines = errandLines(beat, done.reward, spoken);
+      const lines = errandLines(beat, done.reward, spoken, done.heldBy);
       // The last mission's thing handed over in the yard with Oak not walking
       // them (gone their own way off his last walk): the harbour's ending
       // follows the thanks, Oak on the radio. On his walk he says it himself
