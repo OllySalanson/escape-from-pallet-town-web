@@ -414,10 +414,13 @@ export const ERRANDS: readonly Errand[] = [
     question: 'Will you bring it home to me?',
     accepted: "Thank you. I'd know her pages anywhere.",
     declined: "Aye, no hurry. I'll ask again after your next raid.",
-    // FireRed's captain hands over HM01 once he is feeling better.
+    // FireRed's captain hands over HM01 once he is feeling better. He names
+    // the move, as the box after ("You received HM01 ...") does not, and names
+    // it first: it was a definition tacked on after his story, "... through
+    // anything once. HM01 is CUT." (the AI-stank hunt, 7 Dec 2026).
     thanks: [
       'Her log! Every voyage, in my own hand. Thank you, truly.',
-      'Take this. It cut me a way through anything once. HM01 is CUT.',
+      "Here's HM01, CUT. It cut me a way through anything, once.",
     ],
     lost: ['Lost to the sea twice over? Ah, well. The sea keeps what it likes.', 'Her log is still out there, somewhere at THE WRECK.'],
     reward: {
