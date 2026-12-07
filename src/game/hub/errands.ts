@@ -269,8 +269,12 @@ export const ERRANDS: readonly Errand[] = [
       // Each keeper takes a loss in their own way: six of them opened "My parcel
       // never made it home?", "The key never made it home?" and the like, and
       // three said the thing was lost but you came back (6 Dec 2026).
-      "My parcel, lost? Never mind. I'd sooner have you home than a parcel.",
-      "The Mart will send another. It'll be in MILLBROOK again.",
+      // His PARCEL as his ask names it, said once: it was "My parcel, lost? ...
+      // than a parcel.", then "The Mart will send another. It'll be in
+      // MILLBROOK again.", a new parcel somehow lying where the old one was
+      // (the AI-stank hunt, 7 Dec 2026).
+      "My PARCEL, lost? Never mind. I'd sooner have you home safe.",
+      "It'll turn up in MILLBROOK again, mark my words.",
     ],
     // FireRed pays the parcel with the Pokédex and five Poké Balls. The
     // Pokédex is already in hand; the five are its own.
