@@ -443,6 +443,44 @@ describe('THE HERON THAT IS NOT', () => {
     }
   });
 
+  it("leaves a call unsaid when a search panel over its speaker would lift it over the panel (the phone hunt, 7 Dec 2026: \"Baskets!\" stood on the panel's edge)", () => {
+    const { internals } = stood(0);
+    const scene = internals as unknown as Record<string, unknown> & { advanceVillageCalls(deltaMs: number): void };
+    const map = scene.currentMap as { entities: readonly WorldEntity[] };
+    const heronMan = map.entities.find((candidate) => candidate.secret === heron.id && candidate.kind === 'npc' && candidate.pokemon === undefined)!;
+    const centre = heronMan.position.x * 16 + 8;
+    const top = heronMan.position.y * 16 + 16 - 27;
+    const sprite = { x: heronMan.position.x * 16, y: top, getBounds: () => ({ centerX: centre, top }) };
+    const drawn = (): unknown => new Proxy({}, { get: (_target, key) => (key === 'width' ? 84 : key === 'height' ? 12 : () => drawn()) });
+    const call = () => {
+      Object.assign(scene, {
+        npcSprites: new Map([[heronMan.id, sprite]]),
+        add: { graphics: drawn, text: drawn },
+        targetTile: null,
+        voyaging: null,
+        isWarping: false,
+        pendingHubTransition: false,
+        trainerPrompt: undefined,
+        dialogBox: { visible: false },
+        villageBubble: null,
+        villageCall: { saying: { id: heronMan.id, words: 'Baskets! Good baskets!', leftMs: 2_000 }, untilNextMs: 0, lastId: heronMan.id },
+      });
+      scene.advanceVillageCalls(16);
+      return (scene.villageBubble as { box: { x: number; y: number; width: number; height: number } } | null)?.box ?? null;
+    };
+    const view = { left: 32, top: 16, width: 4_000, height: 4_000 };
+    Object.assign((scene.cameras as { main: object }).main, { worldView: view });
+    expect(call()).not.toBeNull();
+    // A panel over his head, wider than any slide that keeps the tail on him: there is no seeing who says it.
+    const over = { x: centre - 120 - view.left, y: top - 40 - view.top, width: 240, height: 80 };
+    Object.assign(scene, { searchPanel: { occupied: over } });
+    expect(call()).toBeNull();
+    // A panel off to one side leaves him said, his bubble slid clear of it if it must be.
+    const beside = { x: centre + 200 - view.left, y: top - 40 - view.top, width: 240, height: 80 };
+    Object.assign(scene, { searchPanel: { occupied: beside } });
+    expect(call()).not.toBeNull();
+  });
+
   it('counts standing still in raid clock, and a step or a turn starts the count again', () => {
     const scene = Object.create(WorldScene.prototype) as WorldScene;
     const stance = { currentTile: { x: 5, y: 5 }, facing: 'left', targetTile: null as GridPosition | null, stoodStillMs: 0, stoodAs: '' };
