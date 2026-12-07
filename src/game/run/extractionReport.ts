@@ -770,7 +770,10 @@ function escapeHeadline(tier: HaulTier, emptyHanded: boolean, levelled: boolean,
   if (emptyHanded && tier !== 'empty') {
     // 'Stronger' only when somebody levelled: over 'Nobody levelled.' it read
     // as the screen contradicting itself (AI playtest, 22 Nov 2026, six times).
-    return levelled ? 'You came back stronger, if empty-handed.' : 'Nothing banked, but the experience came home.';
+    // Said as every other way out is ("You got out ..."): "Nothing banked, but
+    // the experience came home." and "You came back stronger, if
+    // empty-handed." were the only two that were not (the AI-stank hunt, 7 Dec 2026).
+    return levelled ? 'You got out empty-handed, but stronger.' : 'You got out with nothing but experience.';
   }
   switch (tier) {
     case 'loaded':
