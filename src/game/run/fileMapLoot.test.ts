@@ -88,6 +88,9 @@ describe("a file map's item spots", () => {
     // stand on, one tile fewer on each map that plants one. And again: a piece
     // that names a district lies on ground under that district's own plate,
     // never where a smaller place overlapping it names the tile (`namedFor`).
-    expect(shippedLootFingerprint()).toBe('98ea55e8');
+    // And again: a piece whose own spot the raid cannot walk to is no part of
+    // the pool (`layable`), so a shut gate no longer piles the loot behind it
+    // onto the ground in front.
+    expect(shippedLootFingerprint()).toBe('d8b61f56');
   });
 });
