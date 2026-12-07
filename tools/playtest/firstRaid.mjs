@@ -148,6 +148,20 @@ try {
   };
 
   /**
+   * A ride called while out of sight is on its way until the player sees it
+   * come in (`RunSession.ridesComing`): the frame the list empties, mid-walk,
+   * it is said and pictured, so a run shows the ride arriving in view.
+   */
+  let ridesComing = 0;
+  const rideSeen = async (coming) => {
+    if (ridesComing > 0 && coming < ridesComing) {
+      say('the ride comes in, in sight');
+      await shot('the-ride-comes-in');
+    }
+    ridesComing = coming;
+  };
+
+  /**
    * A walk from where the player stands to the first of some tiles, a held key
    * to a straight run. A run that stops short - the goal is the tile a figure or
    * a thing stands on, met from beside it, or somebody walked into the way -
@@ -191,7 +205,8 @@ try {
       let last = `${from.x},${from.y}`;
       for (let guard = 0; guard < 2000; guard += 1) {
         await frames(1);
-        const at = await on(`({ ...b.currentTile, moving: Boolean(b.targetTile), gone: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible) })`);
+        const at = await on(`({ ...b.currentTile, moving: Boolean(b.targetTile), gone: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible), coming: b.runSession?.ridesComing?.length ?? 0 })`);
+        await rideSeen(at.coming);
         const walked = Math.abs(at.x - from.x) + Math.abs(at.y - from.y);
         if (at.gone || walked >= run.tiles || (walked === run.tiles - 1 && at.moving)) {
           gone = at.gone;
