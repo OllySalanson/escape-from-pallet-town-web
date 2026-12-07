@@ -492,12 +492,10 @@ try {
   await step(300);
   await press('Space');
   if (brandNew) {
-    // A new game's first raid is asked in the dialogue box, the cursor on NOT YET.
+    // A new game's first look down is the pit and one JUMP IN, which takes no OK for half a second.
     await until(`Boolean(${GAME}.scene.getScene('base').boxQuestion)`, 'the first raid asked');
     expect('the two presses at the rail never touch the telescope', !(await base('Boolean(b.telescope)')));
     await step(600);
-    await page.tap('ArrowUp', 0);
-    await step(200);
   } else {
     for (let guard = 0; guard < 8 && (await base('b.dialogBox.visible')); guard += 1) {
       await page.tap('Escape', 0);

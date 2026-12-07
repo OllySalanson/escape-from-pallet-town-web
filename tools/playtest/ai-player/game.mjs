@@ -381,6 +381,13 @@ export function createHands(page) {
       const moved = await moveCursor(index, async () => fieldOf(await look())?.choice?.selected ?? null);
       if (!moved) return { ok: false, note: `could not move the cursor to ${field.choice.options[index]}` };
       await press('Space', 3);
+      // An answer that cannot be taken back takes no OK for half a second after it
+      // opens (the first look down's JUMP IN): a press inside that is spent on nothing.
+      const same = (choice) => choice && choice.question === field.choice.question && choice.options.join('|') === field.choice.options.join('|');
+      for (let again = 0; again < 2 && same(fieldOf(await look())?.choice); again += 1) {
+        await step(6);
+        await press('Space', 3);
+      }
       const after = await readThrough();
       return { ok: true, note: `answered ${field.choice.options[index]}; ${interruption(after) ?? 'done'}`, screen: after };
     }
