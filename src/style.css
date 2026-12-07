@@ -4892,7 +4892,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   bottom: auto;
   width: calc(var(--u) * 44);
 }
+/* The deed stands in front of the scene under it, so the chest comes down from
+   behind the mission's ribbon - not across its words, as it did dropped from
+   above in front of it (the first session's look, 7 Dec 2026). */
 :where(.pixel-ui) .moment-deed {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   gap: calc(var(--u) * 3);
