@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASE_MAP_WIDTH } from './baseMap';
+import { HARBOUR_LANDMARKS } from './landmarks';
 import { CLOUD_BANKS, CLOUD_TEASES, CLOUD_TOP_ROW, cloudBankIndex, cloudBankIndexAt, isUnderCloud, onCloudIsland } from './harbourCloud';
 import {
   CLOUD_SPILL,
@@ -290,6 +291,31 @@ describe('THE HARBOUR’s cloud, painted', () => {
       const rect = tease.rect!;
       expect(alphaAt(picture, (rect.x + rect.width / 2) * TILE, (rect.y + rect.height / 2) * TILE), tease.bank).toBe(0);
     }
+  });
+
+  it('shows the S.S. Anne\'s two funnel mouths whole through her hole, smoking, and not cut off along its rim', () => {
+    const ship = HARBOUR_LANDMARKS.find((landmark) => landmark.id === 'ss-anne')!.props[0];
+    const picture = paintCloudBank(cloudBankIndex('long-pier'), 0)!;
+    // Each mouth's dark inside and its rim on the ship's own art, from the
+    // top left of the piece: nine pixels across, five down, a pixel round.
+    const mouths = [78, 94].map((left) => ({ left: ship.x * TILE + left, top: ship.y * TILE + 10, right: ship.x * TILE + left + 10, bottom: ship.y * TILE + 16 }));
+    const hidden: string[] = [];
+    for (const mouth of mouths) {
+      for (let y = mouth.top; y <= mouth.bottom; y += 1) {
+        for (let x = mouth.left; x <= mouth.right; x += 1) {
+          if (alphaAt(picture, x, y) !== 0) hidden.push(`${x},${y}`);
+        }
+      }
+    }
+    expect(hidden).toEqual([]);
+    const smoke = CLOUD_TEASES.filter((tease) => tease.bank === 'long-pier' && tease.kind === 'smoke').map((tease) => ({ x: tease.at!.x * TILE, y: tease.at!.y * TILE }));
+    expect(smoke).toHaveLength(2);
+    smoke.forEach((from, index) => {
+      expect(from.x).toBeGreaterThan(mouths[index].left);
+      expect(from.x).toBeLessThan(mouths[index].right);
+      expect(from.y).toBeGreaterThan(mouths[index].top);
+      expect(from.y).toBeLessThan(mouths[index].bottom);
+    });
   });
 
   it('leaves the grey of the first breath over the whole square, roofs and all', () => {
