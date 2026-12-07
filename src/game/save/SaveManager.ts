@@ -908,7 +908,12 @@ function withRaidEnded(
 ): RaidProgress {
   // A mission's thing carried home is a piece of the harbour's cloud for the
   // pit to drink (`base/bankMissions.ts`); a raid home without one earns none.
-  const earned = ending === 'out' ? withMissionPiecesEarned(progress, (itemId) => settled.itemCount(itemId)) : progress;
+  // Home is the vault as the ending left it, however the raid ended: a raid
+  // lost with the thing in THE LOCKER brings it home, and its result says
+  // MISSION 5 ... HOME. Asked of a ride home only, that raid earned nothing,
+  // so Oak never met the player and the piece stayed shut over a thing the
+  // game had just told them was home (the later-missions hunt, 7 Dec 2026).
+  const earned = withMissionPiecesEarned(progress, (itemId) => settled.itemCount(itemId));
   if (start === null) {
     return earned;
   }

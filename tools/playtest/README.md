@@ -858,7 +858,11 @@ row in the loadout.
   has the locker keep `n` (default one) blocks of each kind, in YOUR THINGS: L
   on a pack block, or on the kind at home for one that is *found* rather than
   packed - a material, a bundle of Pokedollars - whose block is room kept for
-  something not held yet. It is the only way the locker is checked end to end.
+  something not held yet. A find with nothing at home - a mission's thing still
+  out in the vale - is kept on the locker's ROOM FOR A FIND list instead, ENTER
+  on its row; its row is shut while the locker has no room for it, so
+  `--secure=potion:0,poke-ball:0,tackle-box` clears the supplies the locker
+  kept by itself first. It is the only way the locker is checked end to end.
   The locker keeps the team's best Pokemon by itself, and a first-stage one
   takes all four squares a save starts with, so this first lets the Pokemon go
   (L on its team tile) - which is the choice a player asking for gear makes too.
