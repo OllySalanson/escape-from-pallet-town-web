@@ -1,4 +1,5 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
+import { STEP_DURATION_MS } from '../movement/stepClock';
 import { errandKeeperSaid, errandThingSaid, type Errand } from '../hub/errands';
 import { FIRST_WORDS, hasHeard, namedLines } from '../hub/firstWords';
 import type { RaidProgress } from '../save/SaveManager';
@@ -256,8 +257,14 @@ export const OAK_DESIGN = 'prof-oak' as const satisfies CharacterDesignId;
 /** Joy's own door, which she goes home through once her Center is out of the cloud. */
 export const JOY_HOME = 'pokemon-centre';
 
-/** How long Oak and Joy take over a tile, and the player beside them: an easy walk, a little slower than the player's own. */
-export const ESCORT_STEP_MS = 210;
+/**
+ * How long Oak and Joy take over a tile, and the player beside them: the
+ * player's own pace. It was an easy walk a little slower than theirs, 210ms a
+ * tile, and the first homecoming's walks out to Joy and in to her counter ran
+ * longer than the raid before them (first-session critic, round 2, 7 Dec 2026;
+ * pace approved, every walk kept).
+ */
+export const ESCORT_STEP_MS = STEP_DURATION_MS;
 
 /**
  * The walk to Joy, as FireRed scripts one, a list of steps for each of them:
