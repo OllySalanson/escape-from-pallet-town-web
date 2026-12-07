@@ -4,6 +4,7 @@ import { RaidHud, SEEN_THROUGH_ALPHA, type RaidHudState } from './RaidHud';
 import { overlaps, type Rect } from './labelPlacement';
 import { COMPASS_SIZE } from '../world/raidCompass';
 import { iconTextureKey } from './icons';
+import { PLACE_BOARD_RULE, PLACE_BOARD_WOOD } from './placeBoard';
 
 /**
  * A scene with just enough of Phaser for the HUD: graphics that record the
@@ -105,7 +106,7 @@ function stubScene(width: number) {
 const STATE: RaidHudState = {
   clock: { label: 'RAID 4:55', tone: 'calm', pulses: false },
   compass: { mode: 'job', point: 2 },
-  place: 'THE LAMMAS',
+  place: { name: 'THE LAMMAS', drop: 1 },
   weather: 'RAIN',
 };
 
@@ -439,5 +440,44 @@ describe('RaidHud stands crowd over a figure', () => {
     expect(people.length).toBeGreaterThan(0);
     expect(new Set(people.map((pixel) => pixel.alpha))).toEqual(new Set([1]));
     expect(fills.some((fill) => fill.width > 1 && overlaps(fill, chip) && fill.alpha === SEEN_THROUGH_ALPHA)).toBe(true);
+  });
+});
+
+describe('RaidHud place board (the first session\'s look, 7 Dec 2026)', () => {
+  const found = { words: '+ POTION', icon: 'potion', ageMs: 1_000 };
+  const render = (drop: number) => {
+    const stub = stubScene(400);
+    const hud = new RaidHud(stub.scene);
+    hud.render({ ...STATE, weather: null, place: { name: 'THE LAMMAS', drop }, found }, 0);
+    // The clock is seated first; then the column: the board, and the find under it.
+    const [, board, find] = hud.occupied;
+    return { ...stub, board, find };
+  };
+
+  it('names the place on the harbour\'s map-name board: its wood, and the pale rule a pixel inside it', () => {
+    const { fills, board } = render(1);
+    expect(board.y).toBe(4);
+    const wood = fills.filter((fill) => fill.colour === PLACE_BOARD_WOOD && overlaps(fill, board));
+    const rule = fills.filter((fill) => fill.colour === PLACE_BOARD_RULE && overlaps(fill, board));
+    expect(wood).toHaveLength(4);
+    expect(rule).toEqual([
+      { x: board.x + 2, y: board.y + 2, width: board.width - 4, height: 1, alpha: 1, colour: PLACE_BOARD_RULE },
+      { x: board.x + 2, y: board.y + board.height - 3, width: board.width - 4, height: 1, alpha: 1, colour: PLACE_BOARD_RULE },
+      { x: board.x + 2, y: board.y + 3, width: 1, height: board.height - 6, alpha: 1, colour: PLACE_BOARD_RULE },
+      { x: board.x + board.width - 3, y: board.y + 3, width: 1, height: board.height - 6, alpha: 1, colour: PLACE_BOARD_RULE },
+    ]);
+  });
+
+  it('drops in from above the screen to its seat, and nothing under it moves while it does', () => {
+    const rested = render(1);
+    const dropping = render(0.5);
+    expect(dropping.board.y).toBeLessThan(rested.board.y);
+    expect(dropping.board.y + dropping.board.height).toBeGreaterThan(0);
+    expect(dropping.find).toEqual(rested.find);
+  });
+
+  it('is not drawn at all before it has begun to drop', () => {
+    const { texts } = render(0);
+    expect(texts.find((text) => text.lines[0] === 'THE LAMMAS')?.visible).toBe(false);
   });
 });
