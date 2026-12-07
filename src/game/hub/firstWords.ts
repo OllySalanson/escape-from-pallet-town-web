@@ -62,9 +62,15 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     greeting: 'there you are!',
     says: 'OAK',
     lines: [
-      // "On a raid, grab what you can and walk out through an exit." read as a
-      // rulebook's line, not Oak's (the first-missions hunt, 6 Dec 2026).
-      "Raiding? Grab what you can, get out!",
+      // The premise, in the box that says what a raid is: who the player is
+      // (one of the town's own, the one Oak sends), why the vale matters (the
+      // town is under the cloud, and what comes home wins it back, a piece a
+      // mission: `base/harbourCloud.ts`) and the grab. The next box, the first
+      // mission's "Bring ... home", is the getting out. "Raiding? Grab what you
+      // can, get out!" said what a raid was and never why (the first-session
+      // critic's item 7, 7 Dec 2026); before it, "On a raid, grab what you can
+      // and walk out through an exit." read as a rulebook's line (6 Dec 2026).
+      "Our town's under cloud. Grab it back!",
       // Fainting and 0:00 are said where they are true, not here, before the
       // player has a pack, a hunter or a clock (the critic's problem 7): the
       // first catch says what a faint costs (`world/firstCatch.ts`), and the
