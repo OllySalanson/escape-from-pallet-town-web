@@ -640,7 +640,10 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE GREY STONES',
     oakOnward: 'Trouble at the BATTLE ARENA. Come on!',
-    asks: ['A sore loser ran off with our CHAMPION BELT!', 'He ran it all the way up to THE GREY STONES!'],
+    // Run once, and the place on one row: "ran off with ..." then "He ran it
+    // all the way up to THE / GREY STONES!", the name broken over the box's
+    // two rows (the AI-stank hunt, 7 Dec 2026).
+    asks: ['A sore loser ran off with our CHAMPION BELT!', "He's hiding at THE GREY STONES!"],
     thanks: ['Back on its hook, where it belongs!', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
     lost: ['You had the belt, and lost it? That stings.', "That sore loser's back up at THE GREY STONES."],
     reward: {
