@@ -682,7 +682,10 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE LOST PICNIC',
     // The little girl on the beach by day is his.
     oakOnward: "Last one! The COURSE KEEPER's girl is upset.",
-    asks: ['My girl left her SUN HAT at the picnic, before the cloud came.', 'She thinks it was at THE LOST PICNIC.'],
+    // The picnic said once, where it is: it was "left her SUN HAT at the
+    // picnic, ..." and then "She thinks it was at THE LOST PICNIC." (the
+    // AI-stank hunt, 7 Dec 2026).
+    asks: ['My girl dropped her SUN HAT running from the cloud.', "She thinks it's still at THE LOST PICNIC."],
     thanks: ["Her hat! She'll be over the moon.", 'She wants you to have her PIKA CUSHION. Go on.'],
     lost: ["The hat's gone again? She'll cry, but she'll live.", 'Somebody will find it at THE LOST PICNIC.'],
     reward: {
