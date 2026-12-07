@@ -582,12 +582,12 @@ describe('the result screen of a map maker try', () => {
     const escaped = gamble('ESCAPED');
     expect(escaped).toContain('Your try');
     expect(escaped).toContain('The walk counts');
-    expect(escaped).toContain('your saved game was not touched');
+    expect(escaped).toContain("your saved game wasn't touched");
     expect(escaped).not.toContain('At stake');
     expect(escaped).not.toContain('Had you gone down');
 
     const lost = gamble('WIPED');
-    expect(lost).toContain('The walk does not count yet');
+    expect(lost).toContain("The walk doesn't count yet");
     expect(lost).not.toContain('At stake');
   });
 

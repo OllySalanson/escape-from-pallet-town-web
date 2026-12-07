@@ -116,7 +116,7 @@ export const SETTLED_ELSEWHERE = {
   headline: 'ANOTHER WINDOW SETTLED THIS RAID.',
   summary: 'This window was away so long that the game, opened in another, took the raid for abandoned.',
   ledger: 'Nothing this raid found or did reached BILL’S PC. Your pack was lost with what was in it, as an abandoned raid’s is.',
-  team: 'Your team went home from the other window, as it set out. What it did out here does not count.',
+  team: "Your team went home from the other window, as it set out. What it did out here doesn't count.",
   note: 'Nothing here was banked: your base is as the other window left it.',
 } as const;
 
@@ -1063,11 +1063,11 @@ export class ExtractionScene extends Phaser.Scene {
     if (currentTry()) {
       const escaped = report.outcome === 'ESCAPED';
       return pixelWindow(
-        `<div class="px-list px-scroll" data-reads><h3 class="px-subheading">${escaped ? 'The walk counts' : 'The walk does not count yet'}</h3><p class="px-empty px-wrap">${
+        `<div class="px-list px-scroll" data-reads><h3 class="px-subheading">${escaped ? 'The walk counts' : "The walk doesn't count yet"}</h3><p class="px-empty px-wrap">${
           escaped
             ? 'You left by an exit, so the map maker ticks "You walked out of it yourself" for this version of the map.'
             : 'Leave by an exit for the walk to count.'
-        }</p><p class="px-wrap gamble-verdict">Nothing was at stake: the try team plays in a save of its own, and your saved game was not touched.</p></div>`,
+        }</p><p class="px-wrap gamble-verdict">Nothing was at stake: the try team plays in a save of its own, and your saved game wasn't touched.</p></div>`,
         { className: 'extraction-gamble', heading: 'Your try' },
       );
     }
@@ -1203,8 +1203,8 @@ export class ExtractionScene extends Phaser.Scene {
     // thrown away; what it says is whether the maker's walk counted.
     if (currentTry()) {
       return this.report.outcome === 'ESCAPED'
-        ? 'A try of your map: you left by an exit, so the walk counts. Your saved game was not touched.'
-        : 'A try of your map: leave by an exit for the walk to count. Your saved game was not touched.';
+        ? "A try of your map: you left by an exit, so the walk counts. Your saved game wasn't touched."
+        : "A try of your map: leave by an exit for the walk to count. Your saved game wasn't touched.";
     }
     if (this.report.settledElsewhere) {
       return this.report.takenUpElsewhere ? TAKEN_UP_ELSEWHERE.note : SETTLED_ELSEWHERE.note;
@@ -1212,7 +1212,7 @@ export class ExtractionScene extends Phaser.Scene {
     if (!this.report.saved) {
       // Tried again as the base opens (`run/unsavedEnding.ts`); said, or a player
       // reads COULD NOT SAVE as the raid gone.
-      return 'The browser would not save this. It is tried again as you go back.';
+      return "The browser wouldn't save this. It'll try again as you go back.";
     }
     if (this.report.baseNote !== null) {
       return this.report.baseNote;
@@ -1232,7 +1232,7 @@ export class ExtractionScene extends Phaser.Scene {
     // A loadout that drank its Potions is not "back at base": the panel above
     // has just listed what it spent.
     return this.spentSupplies
-      ? 'Nothing new. What is left of what you took is back at base.'
+      ? "Nothing new. What's left of what you took is back at base."
       : 'Nothing new, and what you took is back at base for next time.';
   }
 
