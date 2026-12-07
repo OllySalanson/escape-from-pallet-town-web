@@ -32,6 +32,15 @@ const RIVER_TRAVEL_MS = 2_400;
 const RIVER_PUFFS = 110;
 /** How fast FireRed's flash runs out through the frozen square, in pixels a millisecond. */
 const FLASH_SPEED = 0.26;
+/**
+ * How much faster than every later one the first breath plays - the river, the
+ * thinning and the flash through the grey - with nothing in it cut: Joy has
+ * just thanked the player at the shore and waits on it to say "Come with me!".
+ * Played at the pace of the later ones it held that one line for about eleven
+ * seconds, and the whole first homecoming ran longer than the raid it followed
+ * (first-session critic, round 2, 7 Dec 2026; pace approved, every beat kept).
+ */
+export const FIRST_BREATH_PACE = 2.2;
 
 /** The textures painted for one count of banks lifted, kept across visits to the yard. */
 const ORIGINS = new Map<string, { readonly x: number; readonly y: number }>();
@@ -153,6 +162,8 @@ interface Breath {
   readonly paths: readonly (readonly { readonly x: number; readonly y: number }[])[];
   elapsedMs: number;
   opened: boolean;
+  /** How fast it plays: `FIRST_BREATH_PACE` for the first bank's, else 1. */
+  readonly pace: number;
 }
 
 /** One layer of the grey left behind: its shape, and the two coats laid with it. */
@@ -347,7 +358,7 @@ export class HarbourCloudView {
     if (banks.includes(0)) {
       this.freeze = this.layFreeze();
     }
-    this.breath = { banks, layers, river, paths, elapsedMs: 0, opened: false };
+    this.breath = { banks, layers, river, paths, elapsedMs: 0, opened: false, pace: banks.includes(0) ? FIRST_BREATH_PACE : 1 };
   }
 
   /** The grey of the square the first breath leaves, in the shape the cloud lay in. */
@@ -490,7 +501,7 @@ export class HarbourCloudView {
     if (!breath) {
       return;
     }
-    breath.elapsedMs += deltaMs;
+    breath.elapsedMs += deltaMs * breath.pace;
     const progress = Math.min(1, Math.max(0, (breath.elapsedMs - 400) / DISSOLVE_MS));
     for (const layer of breath.layers) {
       thin(layer, progress);
@@ -532,7 +543,8 @@ export class HarbourCloudView {
     if (!freeze || !flash) {
       return;
     }
-    flash.radiusPx += deltaMs * FLASH_SPEED;
+    // Only the first breath leaves a grey square, so its flash is always at the first breath's pace.
+    flash.radiusPx += deltaMs * FLASH_SPEED * FIRST_BREATH_PACE;
     const radius = flash.radiusPx;
     for (const layer of freeze.layers) {
       const context = layer.texture.context;
