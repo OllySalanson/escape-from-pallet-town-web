@@ -205,7 +205,7 @@ try {
     await sleep(1500);
     await shot('11-gone');
     console.log('     said:', JSON.stringify(said));
-    check(/^OAK: ".+ A step behind you, all the way\."$/.test(said[0] ?? ''), 'Oak names the red line');
+    check(/^OAK: ".+: (right behind you\.|caught up, and lost!)"$/.test(said[0] ?? ''), 'Oak names the red line');
     check(portalDown[0] === true, 'with the portal still down on the walk and the red line in it');
     check(/^BLUE: ".+\. Predictable\."$/.test(said[1] ?? ''), 'and BLUE climbs out of the pit and reads the walk like homework');
     check(!(await blueUp()), 'and goes back over the rail');

@@ -237,7 +237,7 @@ export const ERRANDS: readonly Errand[] = [
     // One line: "A parcel for me never made it from Millbrook." then "It's
     // somewhere in MILLBROOK." said one place two ways in two boxes back to
     // back (the first-missions hunt, 6 Dec 2026).
-    asks: ['Before you go! My parcel from the Mart is lost in MILLBROOK.'],
+    asks: ["Wait! My Mart parcel's lost in MILLBROOK."],
     // The first line is FireRed's own, when the parcel is delivered.
     // "Now, these are for you." came a box before his walk's "Now - BROCK wants
     // a word.", one Now on top of another (the first-missions hunt, 6 Dec 2026).
@@ -276,7 +276,7 @@ export const ERRANDS: readonly Errand[] = [
     ],
     thanks: [
       'Our MEDICINE BAG! Thank you so much - everything is still in it.',
-      'Take these LEFTOVERS. A Pokémon holding them heals every turn.',
+      'Held LEFTOVERS heal a little each turn.',
     ],
     lost: [
       'Oh dear. You had the bag, and it never made it back?',
@@ -287,7 +287,7 @@ export const ERRANDS: readonly Errand[] = [
     reward: {
       items: [{ itemId: 'leftovers', quantity: 1 }],
       received: 'You received LEFTOVERS.',
-      use: 'Give them to one of your Pokémon in YOUR THINGS (B).',
+      use: 'Give them out in YOUR THINGS (B).',
       summary: 'Leftovers, to hold',
     },
   },
@@ -441,8 +441,8 @@ export const ERRANDS: readonly Errand[] = [
       // one rides home beside the key in the smallest pack.
       keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
     },
-    landing: ["OAK: The cloud's off BRIDGE ROAD. The TOLL KEEPER's waving you through!", "OAK: That MEOWTH keeps a hoard over in THE CROSSING. Follow the compass!"],
-    asks: ['A MEOWTH has been in and out of THE BOLTHOLE all week!', 'It took the key to its hoard over in THE CROSSING.'],
+    landing: ["OAK: The cloud's off BRIDGE ROAD - go through!", "OAK: Follow the compass to MEOWTH's hoard!"],
+    asks: ["A MEOWTH's been robbing THE BOLTHOLE!", 'It took the key to THE CROSSING.'],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
     // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).
     thanks: ['Well I never - you found it!', 'And somebody left this on your step.'],
@@ -659,7 +659,7 @@ export function getErrand(id: string): Errand | undefined {
  * The keeper an errand is for, named inside somebody else's line as the game
  * names people: in capitals, by what they are called with "the" before it -
  * the READER, the DAY-CARE MAN - or by their own name, BROCK or JOY, and Oak
- * as OAK. Oak's walk says it so ("Now - the READER wants a word."), and the
+ * as OAK. Oak's walk says it so ("The READER wants a word."), and the
  * find in a raid said "Walk out with it and Reader Maud gets it back." (the
  * later-missions hunt, 6 Dec 2026).
  */

@@ -231,8 +231,8 @@ describe('the straightest walk between two tiles', () => {
 
 describe('what is said on the way', () => {
   it('names who needs JOY, and never a partner at full health', () => {
-    expect(oakTakesYou('PIDGEY')).toBe(`OAK: "Let's get PIDGEY seen to. JOY's just outside - follow me!"`);
-    expect(oakTakesYou(undefined)).toBe(`OAK: "Come and meet JOY. She's just outside - follow me!"`);
+    expect(oakTakesYou('PIDGEY')).toBe(`OAK: "Let's get PIDGEY to JOY. Follow me!"`);
+    expect(oakTakesYou(undefined)).toBe(`OAK: "Come meet JOY. Follow me!"`);
   });
 
   // FireRed's longest nickname.
@@ -273,17 +273,17 @@ describe('what is said on the way', () => {
   });
 
   it('takes them on to a keeper by what they are called, or by their own name', () => {
-    expect(oakTakesYouOn({ name: 'the Policeman', called: 'Policeman' })).toBe('OAK: "Now - the POLICEMAN wants a word. This way!"');
-    expect(oakTakesYouOn({ name: 'Brock' })).toBe('OAK: "Now - BROCK wants a word. This way!"');
+    expect(oakTakesYouOn({ name: 'the Policeman', called: 'Policeman' })).toBe('OAK: "The POLICEMAN wants a word. This way!"');
+    expect(oakTakesYouOn({ name: 'Brock' })).toBe('OAK: "BROCK wants a word. This way!"');
     // The boutique's mission is its SHOPKEEPER's, never the shop's own.
-    expect(oakTakesYouOn(getErrand('pattern-book')!)).toBe('OAK: "Now - the SHOPKEEPER wants a word. This way!"');
+    expect(oakTakesYouOn(getErrand('pattern-book')!)).toBe('OAK: "The SHOPKEEPER wants a word. This way!"');
   });
 
   it('says who is talking while two are, as BLUE is told from Oak at the rail', () => {
     expect(joyHasHerBag()).toBe('JOY: "Oh, thank you - my MEDICINE BAG!"');
     expect(joyComeWithMe()).toBe('JOY: "Come with me!"');
     expect(joyWelcomesYouBack()).toBe('JOY: "Oh, welcome back!"');
-    expect(joyTakesThemForTheMachine('PIDGEY')).toBe('JOY: "Now, I\'ll take PIDGEY for a few seconds."');
+    expect(joyTakesThemForTheMachine('PIDGEY')).toBe(`JOY: "I'll take PIDGEY for a moment."`);
     expect(joySeesToIt('CHARMANDER', true)).toBe('JOY: "Leave CHARMANDER with me!"');
     expect(joyHealed(true)).toBe('JOY: "We\'ve restored your Pokémon to full health."');
     // Alone with the player - or behind her own counter - Joy is the only one talking.

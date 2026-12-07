@@ -44,7 +44,7 @@ describe("Oak's first words", () => {
 
   it('says what a raid is at THE RAID ARENA’s rail in two boxes, and where it goes', () => {
     expect(FIRST_WORDS.lab.lines).toHaveLength(2);
-    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/exit/);
+    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/get out/);
     expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/GREYSTONE VALE/);
     expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/rail/);
   });

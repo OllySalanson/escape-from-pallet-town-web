@@ -89,22 +89,22 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
     /^JOY: "Come with me!"$/,
     /^You handed over the MEDICINE BAG\.$/,
-    /^JOY: "Now, I'll take .* for a few seconds\."$/,
+    /^JOY: "I'll take .* for a moment\."$/,
     /^JOY: "We've restored your Pokémon to full health\."$/,
-    /^JOY: "Take these LEFTOVERS/,
+    /^JOY: "Held LEFTOVERS heal a little each turn\."$/,
     /^You received LEFTOVERS\.$/,
-    /^JOY: "Give them to one of your Pokémon in YOUR THINGS \(B\)\."$/,
-    /^OAK: "Now - the POLICEMAN wants a word\. This way!"$/,
-    /^POLICEMAN: "A MEOWTH has been in and out of THE BOLTHOLE all week!"$/,
-    /^POLICEMAN: "It took the key to its hoard /,
-    /^OAK: "I'll be up at the rail\. Mind that MEOWTH!"$/,
+    /^JOY: "Give them out in YOUR THINGS \(B\)\."$/,
+    /^OAK: "The POLICEMAN wants a word\. This way!"$/,
+    /^POLICEMAN: "A MEOWTH's been robbing THE BOLTHOLE!"$/,
+    /^POLICEMAN: "It took the key to THE CROSSING\."$/,
+    /^OAK: "To the rail! And mind that MEOWTH!"$/,
   ],
   2: [
-    /^OAK: "The BOLTHOLE KEY! Come on - let's give it back\."$/,
+    /^OAK: "The BOLTHOLE KEY! Let's give it back\."$/,
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
     /^OAK: "Well\? Let's see it open!"$/,
-    /^OAK: "Before you go! My parcel from the Mart is lost in MILLBROOK\."$/,
+    /^OAK: "Wait! My Mart parcel's lost in MILLBROOK\."$/,
     /^OAK: "In you go - it's yours!"$/,
   ],
   3: ownWay
@@ -112,7 +112,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     : [
         /^OAK: "You've got my PARCEL! Come on, this way!"$/,
         /^You handed over OAK'S PARCEL\.$/,
-        /^OAK: "Now - BROCK wants a word\. This way!"$/,
+        /^OAK: "BROCK wants a word\. This way!"$/,
         /^BROCK: "My tools are in BROCK'S CRATE/,
         // The first walk home with his lab awake: his signposts, and where the job is pinned.
         /^OAK: "Oh, and my SIGNPOSTS are up all over the vale!"$/,
@@ -122,7 +122,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
     /^You handed over BROCK'S CRATE\.$/,
-    /^OAK: "Now - the ANGLER wants a word\. This way!"$/,
+    /^OAK: "The ANGLER wants a word\. This way!"$/,
     /^ANGLER: "The cloud came down/,
     /^OAK: "I'll be in my lab\. Come and see me!"$/,
   ],
@@ -130,7 +130,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
-    ? [/^OAK: "Now - .* wants a word\. This way!"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
+    ? [/^OAK: ".* wants a word\. This way!"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. I'll be in my lab!"$/]),
 ]);
 

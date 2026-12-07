@@ -12999,8 +12999,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ? `${ride}'s on its way!`
       : standingOnIt
         ? `${ride}'s here at ${exit.label.toUpperCase()}!`
-        : `${ride}'s on its way to ${exit.label.toUpperCase()}. Head ${exit.heading.toLowerCase()}!`;
-    return found ? `OAK: Got it! ${coming}` : `OAK: Leave it - get home safe! ${coming}`;
+        : `${ride}'s coming to ${exit.label.toUpperCase()}!`;
+    return found ? `OAK: ${coming}` : `OAK: Leave it - get home safe! ${coming}`;
   }
 
   /** At a minute left without the guided mission's thing, Oak calls its ride in anyway: the raid is never lost to it. */

@@ -53,18 +53,18 @@ describe('Oak naming the red line', () => {
   const chase = (by: string, gasped: boolean) => ({ marks: [], trail: through(3), chase: { points: [1, 2], times: [0], by, gasped } });
 
   it('says the gasp was BLUE when the stands gasped', () => {
-    expect(oakSeesTheChase(chase('blue', true))).toBe('OAK: "That gasp was him. A step behind you, all the way."');
+    expect(oakSeesTheChase(chase('blue', true))).toBe('OAK: "That gasp was him: right behind you."');
   });
 
   it('points at the red where nobody heard a gasp, and names anybody else', () => {
-    expect(oakSeesTheChase(chase('blue', false))).toBe('OAK: "See the red? That was him. A step behind you, all the way."');
-    expect(oakSeesTheChase(chase('lorelei', true))).toBe('OAK: "That gasp was LORELEI. A step behind you, all the way."');
+    expect(oakSeesTheChase(chase('blue', false))).toBe(`OAK: "The red's him: right behind you."`);
+    expect(oakSeesTheChase(chase('lorelei', true))).toBe('OAK: "That gasp was LORELEI: right behind you."');
   });
 
   it('never says a hunter the player beat was behind them all the way', () => {
     // The first-hour playtest of 2 Dec 2026 beat LORELEI and was told she had been.
     const beaten = { marks: [], trail: through(3), chase: { points: [1, 2], times: [0], by: 'lorelei', gasped: true, beaten: true } };
-    expect(oakSeesTheChase(beaten)).toBe('OAK: "That gasp was LORELEI. Caught you up, and lost!"');
+    expect(oakSeesTheChase(beaten)).toBe('OAK: "That gasp was LORELEI: caught up, and lost!"');
   });
 
   it('says nothing where nobody was after the player', () => {

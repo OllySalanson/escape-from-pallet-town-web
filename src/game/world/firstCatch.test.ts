@@ -143,14 +143,14 @@ describe('after a first fight that caught nothing', () => {
 
 describe("the catch lesson's words", () => {
   it('say how a catch is made on the way in', () => {
-    expect(catchLessonOpening('Pidgey')).toEqual(['Wild PIDGEY appeared!', 'OAK: Wear it down with FIGHT, then throw a BALL!']);
+    expect(catchLessonOpening('Pidgey')).toEqual(['Wild PIDGEY appeared!', 'OAK: Weaken it with FIGHT, then BALL it!']);
   });
 
   it('say "throw a BALL now" once one blow has landed, while it is still up', () => {
     expect(catchLessonMessage({ enemyHp: 13, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
     expect(catchLessonMessage({ enemyHp: 9, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
     // One Scratch from full, 5 to 7 HP: 13 to 8 at the least.
-    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBe("OAK: It's weak! Throw a BALL now, before it faints!");
+    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBe('OAK: Weak enough! BALL it before it faints!');
     expect(catchLessonMessage({ enemyHp: 0, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
     expect(catchLessonMessage({ enemyHp: 3, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
   });

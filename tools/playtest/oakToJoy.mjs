@@ -147,14 +147,14 @@ try {
     }
   } else {
     let said = '';
-    for (let i = 0; i < 40 && !said.includes('seen to'); i += 1) {
+    for (let i = 0; i < 40 && !said.includes('to JOY. Follow me!'); i += 1) {
       said = await nextLine('something said at the rail');
-      if (!said.includes('seen to')) {
+      if (!said.includes('to JOY. Follow me!')) {
         await press('Space');
       }
     }
     await shot('1-oak-at-the-rail', true);
-    check(/^OAK: "Let's get CHARMANDER seen to\. JOY's just outside - follow me!"$/.test(said), `Oak says where they are going (${said})`);
+    check(/^OAK: "Let's get CHARMANDER to JOY\. Follow me!"$/.test(said), `Oak says where they are going (${said})`);
 
     // --- 3. Out behind him, and down the avenue in his footsteps --------------
     await press('Space');
@@ -212,7 +212,7 @@ try {
     await wait(900);
     await shot('9-the-bag-on-her-counter', true);
     const takes = await nextLine('Joy taking them for her machine');
-    check(/^JOY: "Now, I'll take (CHARMANDER|your Pokémon) for a few seconds\."$/.test(takes), `she takes them for her machine (${takes})`);
+    check(/^JOY: "I'll take (CHARMANDER|your Pokémon) for a moment\."$/.test(takes), `she takes them for her machine (${takes})`);
     await press('Space');
     await wait(1200);
     await shot('10-on-her-machine', true);
@@ -235,7 +235,7 @@ try {
     await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
     const on = await nextLine('Oak at her door');
     await shot('12-oak-at-her-door', true);
-    check(on === 'OAK: "Now - the POLICEMAN wants a word. This way!"', `Oak waited at her door, and walks them on (${on})`);
+    check(on === 'OAK: "The POLICEMAN wants a word. This way!"', `Oak waited at her door, and walks them on (${on})`);
   }
 } finally {
   await browser.close();

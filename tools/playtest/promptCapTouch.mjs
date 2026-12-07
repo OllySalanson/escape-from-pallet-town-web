@@ -81,7 +81,7 @@ try {
 
   // The game is played by keys, as a docked keyboard plays it: the lines
   // were read with SPACE, and an arrow is pressed under this one.
-  await page.evaluate(`${WORLD}.dialogBox.showMessages(['OAK: Wear it down with FIGHT, then throw a BALL!'])`);
+  await page.evaluate(`${WORLD}.dialogBox.showMessages(['OAK: Weaken it with FIGHT, then BALL it!'])`);
   await sleep(2500);
   await press('ArrowLeft');
   await sleep(600);

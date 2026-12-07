@@ -21,7 +21,7 @@ describe('the catch waiting at base, offered at the rail', () => {
     expect(benchOffer(BEEN_OUT, [starter], [starter, pidgey])).toEqual({ id: 'pidgey-1', name: pidgey.pokemon.name });
     expect(benchOfferAnswers({ id: 'pidgey-1', name: 'Pidgey' })).toEqual(['TAKE PIDGEY', 'NOT NOW']);
     // The reason comes first, in the hall's own voice.
-    expect(FIRST_WORDS.benchCatch.lines[0]).toContain("one faint won't end the raid");
+    expect(FIRST_WORDS.benchCatch.lines[0]).toContain("one faint won't end it");
   });
 
   it('is not offered before the first raid, once heard, to a team, or for a fainted one', () => {

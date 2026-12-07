@@ -595,7 +595,7 @@ describe('Oak\'s Potion line on a raid taken up', () => {
     expect(said).toEqual([
       [
         raidTakenUpLine(session.manager.snapshot().remainingMs),
-        'OAK: CHARMANDER is worn out! Open your PACK (B) and give it a POTION before the next fight.',
+        "OAK: CHARMANDER's hurt! PACK (B) has a POTION.",
       ],
     ]);
     // Once a raid, as on the way back from a fight.

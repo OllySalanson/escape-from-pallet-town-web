@@ -224,7 +224,7 @@ export function guardChargeLines(guard: Pick<Guard, 'species' | 'guards'>, again
   const place = guard.guards.name.toUpperCase();
   return again
     ? [`The ${name} won't let you near ${place}!`]
-    : [pokemonCry(guard.species), `The wild ${name} is guarding ${place}. It won't let you near!`];
+    : [pokemonCry(guard.species), `The wild ${name} guards ${place}!`];
 }
 
 /** Who and how strong, as the hint line and the landmark's caption say it, in the battle plate's words: GASTLY Lv 12. */
@@ -271,8 +271,8 @@ export function hoardTaken(pieces: readonly { readonly itemId: string }[], taken
  * first-missions hunt, 6 Dec 2026).
  */
 export function guardBeatenLine(species: FigureSpeciesId, place: string, hoardName: string | undefined): string {
-  const open = `With the ${pokemonName(species).toUpperCase()} gone, ${place.toUpperCase()} is open!`;
-  return hoardName ? `${open} The ${hoardName.replace(/^the\s+/i, '').toUpperCase()} is right there.` : open;
+  const gone = `The ${pokemonName(species).toUpperCase()}'s gone!`;
+  return hoardName ? `${gone} The ${hoardName.replace(/^the\s+/i, '').toUpperCase()}'s right there.` : `${gone} ${place.toUpperCase()} is open!`;
 }
 
 /**

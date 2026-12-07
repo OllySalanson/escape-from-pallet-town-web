@@ -23,7 +23,7 @@ import type { BaseScreen } from '../base/doors';
  */
 export const KEEPER_GREETINGS: Readonly<Record<BaseScreen, string>> = {
   lab: 'Ah, there you are! How is your Pokédex coming along?',
-  stash: "Welcome to the Pokémon Center! Let's get your Pokémon fit to raid again.",
+  stash: 'Welcome to the Pokémon Center!',
   workshop: "Brock's the name. I build things into this base, and they stay built.",
   trader: "Hiya! I'm BILL. Everything on these shelves came off my boat.",
   boutique: 'Welcome to THE HARBOUR BOUTIQUE! Have a good look round.',

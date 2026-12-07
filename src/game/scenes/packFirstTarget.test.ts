@@ -39,7 +39,7 @@ describe('who the recipient list opens on', () => {
     const lead = mon('charmander', 5, 8);
     const caught = mon('pidgey', 2, 1);
     expect(firstTargetFor([lead, caught], getItemById('potion')!)).toBe(0);
-    expect(fieldHealHint([lead, caught], 'Potion', false)).toMatch(/^OAK: CHARMANDER is worn out!/);
+    expect(fieldHealHint([lead, caught], 'Potion', false)).toMatch(/^OAK: CHARMANDER's hurt!/);
   });
 
   it('passes over a fainted Pokémon, which medicine cannot reach', () => {

@@ -58,6 +58,6 @@ export function oakSeesTheChase(memory: RaidMemory | undefined): string | null {
   }
   const rival = [...HUNTER_RIVALS, GIOVANNI].find((each) => each.id === chase.by);
   const who = rival === undefined ? 'a hunter' : rival.id === 'blue' ? 'him' : rival.name;
-  const named = chase.gasped ? `That gasp was ${who}.` : `See the red? That was ${who}.`;
-  return `OAK: "${named} ${chase.beaten === true ? 'Caught you up, and lost!' : 'A step behind you, all the way.'}"`;
+  const named = chase.gasped ? `That gasp was ${who}` : `The red's ${who}`;
+  return `OAK: "${named}: ${chase.beaten === true ? 'caught up, and lost!' : 'right behind you.'}"`;
 }

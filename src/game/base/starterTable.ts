@@ -140,7 +140,7 @@ export const oakSays = (line: string): string => `OAK: "${line}"`;
 
 /** Oak, as the player comes in. FireRed's own speech, cut to the two boxes a raid game has time for. */
 export function oakOpeningLines(playerName: string | null): readonly string[] {
-  return [oakSays(`There you are${playerName ? `, ${playerName}` : ''}! Take a partner off the rail.`)];
+  return [oakSays(`There you are${playerName ? `, ${playerName}` : ''}! Pick a partner.`)];
 }
 
 /** Oak, spoken to before anything has been chosen. */

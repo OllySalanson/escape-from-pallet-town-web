@@ -177,7 +177,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     caught: ['BLUE: "Whatever you found, loser, it\'s mine!"', 'BLUE: "Hand it over, or I take it the hard way!"'],
     lateCaught: ['BLUE: "Time\'s up, loser! Now you get my best team."', 'BLUE: "Should\'ve left when you had the chance!"'],
     getaway: 'BLUE: "Run, then! I\'ll catch you before the clock does!"',
-    defeat: 'What?! I was just warming up... Smell ya later!',
+    defeat: 'What?! Just warming up... Smell ya later!',
     hall: {
       first: 'BLUE: "First raid coming up? You\'ll be seeing me, loser."',
       afterLoss: 'BLUE: "Heard you went down out there. Can\'t say I\'m surprised."',
@@ -400,7 +400,7 @@ export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?:
   enraged
     ? rival.lateCaught
     : rival.id === 'blue' && rivalStarter !== undefined
-      ? [rival.caught[0], `BLUE: "${rival.signature.toUpperCase()}'s plenty for you. Stay till time's up and you'll meet ${rivalStarter.toUpperCase()}!"`]
+      ? [rival.caught[0], `BLUE: "${rival.signature.toUpperCase()}'s plenty. ${rivalStarter.toUpperCase()} comes at time's up!"`]
       : rival.caught;
 
 /**
