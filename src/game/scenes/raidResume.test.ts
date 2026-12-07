@@ -406,7 +406,7 @@ describe('a new save\'s first catch, its page gone before the world came back fr
     const { world, said, session } = firstCatchTakenUp(true);
     world.sayOnArrival({ returnLocation: { mapId: 'greystone-vale', position: { x: 0, y: 0 }, facing: 'up' } }, []);
     expect(session.firstCatch).toMatchObject({ answered: true, caught: true });
-    expect(said[0]?.[0]).toMatch(/^OAK: Caught it! Get PIDGEY out by WESTWARD ROAD\./);
+    expect(said[0]?.[0]).toMatch(/^OAK: Got PIDGEY! Out by WESTWARD ROAD!/);
   });
 });
 
