@@ -69,8 +69,8 @@ try {
   const settle = async () => {
     for (let guard = 0; guard < 200; guard += 1) {
       if (await page.evaluate(sceneIs('battle'))) {
-        // An explorer's level-99 lead gets away from anything wild: RUN is the last command.
-        await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.mode === 'main' && b.commandTexts?.length) b.selectedCommand = b.mainCommandLabels().length - 1; })()`);
+        // An explorer's level-99 lead gets away from anything wild, by RUN (HEAL comes after it now).
+        await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.mode === 'main' && b.commandTexts?.length) b.selectedCommand = b.mainCommandLabels().findIndex((label) => /^RUN/.test(label)); })()`);
         await press('Space');
         await wait(300);
         continue;
