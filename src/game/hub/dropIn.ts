@@ -132,7 +132,9 @@ export function stillToFind(hidden: number, found: number, what: 'way out' | 'do
     return `And ${hidden} more to find.`;
   }
   const things = what === 'way out' ? (hidden === 1 ? 'way out' : 'ways out') : hidden === 1 ? 'door' : 'doors';
-  return `${hidden} ${things} to find. Each is named here once you have walked to it.`;
+  // "Each is named here once you have walked to it." said Each of one door, and
+  // read as a rulebook's line (the AI-stank hunt, 7 Dec 2026).
+  return `${hidden} ${things} to find. Walk to ${hidden === 1 ? 'it' : 'one'}, and it's named here.`;
 }
 
 /** What the drop-in screen promises about a door, open or shut. */

@@ -976,7 +976,7 @@ describe('hub deployment route', () => {
     expect(markup).not.toContain('SOUTH GATE');
     expect(markup).toMatch(/\d+ ways out to find\./);
     expect(markup).toMatch(/\d+ doors to find\./);
-    expect(markup).toContain('You have walked none of this map');
+    expect(markup).toContain("You haven't walked any of this map");
   });
 
   it("measures the place's facts as lines, so the fold never cuts one through", () => {
