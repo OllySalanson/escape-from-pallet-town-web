@@ -13803,15 +13803,28 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 2);
-  height: calc(var(--u) * 13);
+  /* A plate one line tall, and two when its words need them: in the card's
+     narrow column on a phone, OK GIVE LEFTOVERS - what JOY's last line sends a
+     new player to do - broke over two lines inside a plate one line tall, GIVE
+     standing out over its top (the phone hunt, 7 Dec 2026). */
+  min-height: calc(var(--u) * 13);
   padding: 0 calc(var(--u) * 3) 0 0;
   background: var(--paper-raised);
   box-shadow: var(--raised);
   color: var(--ink);
+  text-align: left;
   cursor: pointer;
 }
 :where(.pixel-ui) .chest-key .things-cap {
+  flex: none;
   margin: 0;
+}
+/* Its cap is its left edge, so a key whose cap touch play has taken
+   (`data-touch-gone`: G, T and C have no button on the pad) keeps the same
+   margin on that side as on its right: GARDEN, TAKE LEFTOVERS and CHANGE
+   PARTNER touched their plate's left edge on a phone. */
+:where(.pixel-ui) .chest-key:has(> .things-cap[data-touch-gone]) {
+  padding-left: calc(var(--u) * 3);
 }
 :where(.pixel-ui) .chest-key.is-on {
   background: var(--safe-wash);
