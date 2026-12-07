@@ -630,7 +630,9 @@ otherwise, so nothing else checks that one can be walked to.
 `--exit=job` is the one ride the raid's job can be carried home on, its
 `requiredExitLabel` (THE CASE's bike, say): left by the nearest open exit,
 such a job never banks, and the result says it went unpaid
-(`docs/screens/job-unpaid-moment/`).
+(`docs/screens/job-unpaid-moment/`). A job any ride takes home (THREE POSTS,
+a delivery) leaves by the nearest open one, so `--carry-on --exit=job` plays
+round after round of the standing board on one save.
 
 Left by the nearest ride with a job in hand that another ride must carry, the
 driver answers that ride's question ("This bike can't carry the case. Leave
