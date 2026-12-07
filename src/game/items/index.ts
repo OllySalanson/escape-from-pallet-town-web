@@ -64,6 +64,7 @@ export {
   formatMoney,
   itemAmountFor,
   itemAmountsFor,
+  itemAmountsSaid,
   itemCountTag,
   FOUND_ONLY_IDS,
   MACHINE_ITEM_IDS,

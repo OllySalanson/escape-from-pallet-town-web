@@ -1,4 +1,4 @@
-import { formatMoney, getItemById, itemAmountsFor } from '../items';
+import { formatMoney, getItemById, itemAmountsSaid } from '../items';
 import {
   TRADER_BERTH_PRICE,
   barterShortfall,
@@ -113,7 +113,7 @@ function barterQuote(counter: TraderCounter, barterId: string): BillQuote {
   const { barter } = offer;
   const item = getItemById(barter.gives.itemId);
   const what = `${barter.name}. ${item?.description ?? barterDetail(barter)}`;
-  const takes = itemAmountsFor(barter.takes);
+  const takes = itemAmountsSaid(barter.takes);
   switch (offer.refusal) {
     case 'already-taken':
       return { lines: [`I only had the one ${barter.name}, and you have it. That gap is yours.`] };
@@ -121,9 +121,10 @@ function barterQuote(counter: TraderCounter, barterId: string): BillQuote {
       return { lines: [keptBack(barter.name)] };
     case 'goods-short':
       return {
-        // Said, not printed: "You are short" was a receipt's (the AI-stank
-        // hunt, 7 Dec 2026).
-        lines: [what, `I want ${takes}. You're short ${itemAmountsFor(barterShortfall(counter.stash, barter))}.`],
+        // Said, not printed: "You are short 1 Linen Roll" was a receipt's,
+        // and the box broke it "1 / Linen Roll" (`itemAmountsSaid`; the
+        // AI-stank hunt, 7 Dec 2026).
+        lines: [what, `I want ${takes}. You're short ${itemAmountsSaid(barterShortfall(counter.stash, barter))}.`],
       };
     default:
       return {

@@ -1,4 +1,4 @@
-import { itemAmountsFor } from '../items';
+import { itemAmountsSaid } from '../items';
 import { workshopOffers, type WorkshopOffer, type WorkshopVault } from './workshop';
 
 /**
@@ -41,7 +41,7 @@ export function brockQuote(offer: WorkshopOffer): BrockQuote {
   if (offer.state === 'locked') {
     return { lines: [what, `It goes in after ${offer.requires?.name ?? 'the one before it'}. One thing at a time.`], upgradeId: upgrade.id };
   }
-  const price = itemAmountsFor(upgrade.cost.supplies);
+  const price = itemAmountsSaid(upgrade.cost.supplies);
   if (!offer.affordable) {
     return {
       lines: [
@@ -52,10 +52,10 @@ export function brockQuote(offer: WorkshopOffer): BrockQuote {
         // standing board pays in them (`workshopMaterialKinds`).
         offer.suppliesShort.length === 0
           ? `That takes ${price}, and you have none of it to spare.`
-          : itemAmountsFor(offer.suppliesShort) === price
+          : itemAmountsSaid(offer.suppliesShort) === price
             ? `That takes ${price}. Raids turn them up, and Oak's jobs pay in them.`
             : // Said as Brock says the rest (the AI-stank hunt, 7 Dec 2026).
-              `That takes ${price}. You're short ${itemAmountsFor(offer.suppliesShort)}.`,
+              `That takes ${price}. You're short ${itemAmountsSaid(offer.suppliesShort)}.`,
       ],
       upgradeId: upgrade.id,
     };

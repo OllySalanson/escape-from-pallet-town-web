@@ -122,14 +122,14 @@ describe('Bill on a thing on his shelves', () => {
 
   it('names a barter in goods, and it opens on NOT NOW because it cannot be taken back', () => {
     const quote = billQuote(counter({ 'lamp-oil': 2, 'parts-crate': 2, 'radio-valve': 1 }, PARTNER), fire);
-    expect(quote.lines[1]).toBe("I want 2 Lamp Oils, 2 Parts Crates and 1 Radio Valve. Money won't buy this one.");
+    expect(quote.lines[1]).toBe("I want 2 LAMP OILS, 2 PARTS CRATES and a RADIO VALVE. Money won't buy this one.");
     expect(quote.spendsForGood).toBe(true);
   });
 
   it('says what a barter is still short of', () => {
     const quote = billQuote(counter({ 'lamp-oil': 2 }, PARTNER), fire);
     expect(quote.question).toBeUndefined();
-    expect(quote.lines[1]).toContain('short 2 Parts Crates and 1 Radio Valve');
+    expect(quote.lines[1]).toContain('short 2 PARTS CRATES and a RADIO VALVE');
   });
 
   it('says a deal he only had one of is done', () => {
