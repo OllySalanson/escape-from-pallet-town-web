@@ -492,7 +492,11 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     }
     await intoTheHarbour();
     console.log(`carrying on a save with: ${JSON.stringify(await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`))}`);
-    return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure });
+    // The save's own partner, not the Bulbasaur a new game is started with:
+    // carried on from oaksTour.mjs's Charmander, the bench was asked for a
+    // Bulbasaur the save never had.
+    const partner = await page.evaluate(`${GAME}.scene.getScene('base')?.savedGame?.stash?.partner?.()?.pokemon?.name ?? null`);
+    return enterRaid(page, { press, click, until, wait, insertion, starter: partner ?? starter, lead, team, pack, secure });
   }
   await press('Space'); await until(sceneIs('base'));
   // Oak brings the three starters to THE RAID ARENA's rail, and which one is

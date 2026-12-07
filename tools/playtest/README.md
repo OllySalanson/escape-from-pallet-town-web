@@ -424,7 +424,8 @@ keeper, the hand-over and the next mission's ask - which a new tab, loading the
 save in the hall, never plays. The next raid is `raid.mjs --attach=<port>
 --carry-on`: the title's CONTINUE on the save the browser holds, rather than a
 new game (the first raid is `--fresh --missions=0`, so it starts with the
-cloud down). A raid left in flight is what CONTINUE goes back to, so a run that
+cloud down), taking the save's own partner rather than a new game's Bulbasaur,
+so it carries on from `oaksTour.mjs`'s Charmander too. A raid left in flight is what CONTINUE goes back to, so a run that
 failed mid-raid is ended or cleared before the next.
 
 `locks.mjs <url> <dir>` meets Pallet Town's locked WEIR GATE and KILN STRONGBOX
