@@ -1,4 +1,5 @@
 import { curedLine, hpRestoredLine, ItemCategory, relicKeeper, WONT_HAVE_EFFECT_LINE, useFieldItem, type Bag, type ItemDefinition } from '../../items';
+import { fireRedCaps } from '../../ui/fireRedCaps';
 import type { Pokemon } from '../Pokemon';
 import { playerSlotOf, unitAt, type BattleState, type SlotRef } from './battleEngine';
 
@@ -52,13 +53,8 @@ const withHealedUnit = (state: BattleState, ref: SlotRef, healed: Pokemon): Batt
  * battle log names Pokemon in capitals.
  */
 
-/**
- * A name in the capitals the battle screen writes in, with FireRed's one
- * exception: the accent stays small, so POKé BALL and POKéMON match everywhere
- * the screen says them (a plain `toUpperCase` made it POKÉ BALL in the ball
- * list beside POKéMON on the command grid).
- */
-export const battleCaps = (text: string): string => text.toUpperCase().replace(/É/g, 'é');
+/** A name in the capitals the battle screen writes in (`fireRedCaps`). */
+export const battleCaps = fireRedCaps;
 
 /** "a X" or "an X", for a name in battle capitals; `opening` capitalises it. */
 export const withArticle = (name: string, opening = false): string => {
