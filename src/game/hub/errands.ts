@@ -508,7 +508,11 @@ export const ERRANDS: readonly Errand[] = [
       keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
     },
     // Said at the Stepping Stones (`landsAt`), already over the bridge and in.
-    landing: ["OAK: The cloud's off THE CROSSING!", "OAK: Follow the compass to MEOWTH's hoard!"],
+    // One box, the thing and the way to it: the landing's card says THE
+    // CROSSING, and "The cloud's off THE CROSSING!" said it again before the
+    // compass did (the AI-stank hunt, 7 Dec 2026). The hoard is out of sight
+    // from the stones, so the compass is named.
+    landing: ["OAK: The key's with MEOWTH. Follow the compass!"],
     landsAt: 'greystone-vale-stepping-stones',
     asks: ["A MEOWTH's been robbing THE BOLTHOLE!", 'It took the key to THE CROSSING.'],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's

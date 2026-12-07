@@ -10,7 +10,7 @@
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
 // line is what happened; pictures are numbered in order. It checks, and exits 1
-// on any failure: the rim offers the Stepping Stones alone and the raid lands there; Oak's word on landing names THE CROSSING and the hoard; the compass goes
+// on any failure: the rim offers the Stepping Stones alone and the raid lands there; Oak's word on landing is one box naming the key, the MEOWTH and the compass; the compass goes
 // to the hoard; the hoard's caption names the key; the MEOWTH comes at the
 // player; the key is first in the search, and taking it Oak calls the ride in a box after it; the hoard opens again
 // on one or two pieces of furniture; and the raid ends home with the key.
@@ -237,7 +237,7 @@ try {
     errands: ['bolthole-key'],
     // Mission 1 as a newcomer plays it catches the square's PIDGEY. Without
     // it the save still owes the first catch, and mission 2 lands on Oak
-    // teaching that rather than on his word about THE CROSSING
+    // teaching that rather than on his word about the key
     // (`owesTheFirstCatch`, 6 Dec 2026).
     owned: [16],
   });
@@ -255,7 +255,7 @@ try {
   const landing = await readOn();
   const fell = await world(`b.runSession.plan.insertion.id`);
   check(fell === 'greystone-vale-stepping-stones', `the raid lands at the Stepping Stones, beside the hoard (${fell})`);
-  check(landing.some((line) => line.includes('THE CROSSING')) && landing.some((line) => line.includes("MEOWTH's hoard")), "Oak's word on landing names THE CROSSING and MEOWTH's hoard");
+  check(landing.length === 1 && /key/.test(landing[0]) && /MEOWTH/.test(landing[0]) && /compass/.test(landing[0]), "Oak's word on landing is one box: the key, the MEOWTH and the compass");
   await wait(300);
   await shot('oaks-word-read');
   const hoard = await world(`(() => { const poi = b.currentMap.pois.find((p) => p.id === b.runSession.plan.guidedMission.cache); return poi ? { label: poi.label, at: poi.position } : null; })()`);
