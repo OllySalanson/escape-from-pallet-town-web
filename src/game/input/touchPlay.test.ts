@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { isPhysicalKeyPress, onTouchPlayChange, padWanted, resetTouchPlay, touchPlay, watchTouchPlay } from './touchPlay';
+import {
+  browserMenuWanted,
+  isPhysicalKeyPress,
+  onTouchPlayChange,
+  padWanted,
+  resetTouchPlay,
+  touchPlay,
+  watchTouchPlay,
+  withholdBrowserMenu,
+} from './touchPlay';
 
 afterEach(() => resetTouchPlay());
 
@@ -62,5 +71,52 @@ describe('whether the game is played by touch', () => {
     expect(isPhysicalKeyPress(key({ target: { tagName: 'textarea' } }))).toBe(false);
     expect(isPhysicalKeyPress(key({ target: { isContentEditable: true } }))).toBe(false);
     expect(isPhysicalKeyPress(key({ target: { tagName: 'BUTTON' } }))).toBe(true);
+  });
+});
+
+/**
+ * A long press on a menu's picture opened Android's menu for an image
+ * (Download image, Share image) over the game: only the pad, the grids of
+ * squares and a few drag sources cancelled it (the phone hunt, 7 Dec 2026).
+ */
+describe("the browser's own menu", () => {
+  const picture = { tagName: 'IMG' };
+
+  it('never answers a long press by touch or pen, on a picture or anything else', () => {
+    expect(browserMenuWanted({ pointerType: 'touch', target: picture }, true)).toBe(false);
+    expect(browserMenuWanted({ pointerType: 'touch', target: { tagName: 'BUTTON' } }, false)).toBe(false);
+    expect(browserMenuWanted({ pointerType: 'pen', target: picture }, false)).toBe(false);
+  });
+
+  it("keeps a mouse's right-click, and the long press that pastes into a field", () => {
+    expect(browserMenuWanted({ pointerType: 'mouse', target: picture }, true)).toBe(true);
+    expect(browserMenuWanted({ pointerType: 'touch', target: { tagName: 'input' } }, true)).toBe(true);
+    expect(browserMenuWanted({ pointerType: 'touch', target: { tagName: 'TEXTAREA' } }, true)).toBe(true);
+    expect(browserMenuWanted({ pointerType: 'touch', target: { isContentEditable: true } }, true)).toBe(true);
+  });
+
+  it('reads an event that does not say what pressed it by whether the game is played by touch', () => {
+    expect(browserMenuWanted({ target: picture }, true)).toBe(false);
+    expect(browserMenuWanted({ target: picture }, false)).toBe(true);
+    expect(browserMenuWanted({ pointerType: '', target: picture }, true)).toBe(false);
+  });
+
+  it('cancels the menu for a long press on the page, before any screen hears it, and lets go when stopped', () => {
+    const listeners = new Map<string, { listener: (event: Event) => void; capture: boolean }>();
+    const host = {
+      addEventListener: (type: string, listener: (event: Event) => void, capture: boolean) => listeners.set(type, { listener, capture }),
+      removeEventListener: (type: string) => listeners.delete(type),
+    };
+    const stop = withholdBrowserMenu(host);
+    expect(listeners.get('contextmenu')?.capture).toBe(true);
+    const press = (pointerType: string) => {
+      let cancelled = false;
+      listeners.get('contextmenu')?.listener({ pointerType, target: picture, preventDefault: () => (cancelled = true) } as unknown as Event);
+      return cancelled;
+    };
+    expect(press('touch')).toBe(true);
+    expect(press('mouse')).toBe(false);
+    stop();
+    expect(listeners.has('contextmenu')).toBe(false);
   });
 });

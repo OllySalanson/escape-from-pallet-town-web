@@ -12,7 +12,7 @@ import { createSessionTape } from './game/feedback/sessionTape';
 import { loadPlayerName } from './game/console/playerName';
 import { installPixelText } from './game/ui/pixelText';
 import { installUnchangedColourSkip } from './game/ui/textColour';
-import { onTouchPlayChange, padWanted, touchPlay, watchTouchPlay } from './game/input/touchPlay';
+import { onTouchPlayChange, padWanted, touchPlay, watchTouchPlay, withholdBrowserMenu } from './game/input/touchPlay';
 import { installTouchWording, rewordTexts } from './game/input/touchWords';
 import { watchMenuWords } from './game/ui/menuWords';
 import { menuLayer } from './game/display/menuStage';
@@ -53,6 +53,8 @@ if (import.meta.env.DEV) {
 // From the first moment: a finger for a pointer starts the game on the touch
 // pad, and a key or a touch while it boots already counts (`input/touchPlay.ts`).
 const stopWatchingTouch = watchTouchPlay(window);
+// ...and a long press there is a press, never the browser's menu for what was pressed.
+const stopWithholdingMenu = withholdBrowserMenu(window);
 
 // Before the first scene exists, so no text is ever painted the soft way.
 installPixelText(Phaser.GameObjects.Text);
@@ -265,6 +267,7 @@ if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     stopWatchingViewport();
     stopWatchingTouch();
+    stopWithholdingMenu();
     stopRewording();
     menuWords.stop();
     touchPad.destroy();

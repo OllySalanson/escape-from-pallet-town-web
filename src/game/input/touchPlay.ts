@@ -66,17 +66,67 @@ export function isPhysicalKeyPress(event: Pick<KeyboardEvent, 'key' | 'isTrusted
   if (event.key === 'Unidentified' || event.key === 'Process' || event.key === 'Dead') {
     return false;
   }
-  const target = event.target as { tagName?: unknown; isContentEditable?: unknown } | null;
-  if (target && typeof target === 'object') {
-    if (target.isContentEditable === true) {
-      return false;
-    }
-    const tag = typeof target.tagName === 'string' ? target.tagName.toUpperCase() : '';
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-      return false;
-    }
+  return !isTextField(event.target);
+}
+
+/** Whether `target` is somewhere words are typed: a field, a box or editable text. */
+function isTextField(target: unknown): boolean {
+  if (!target || typeof target !== 'object') {
+    return false;
   }
-  return true;
+  const field = target as { tagName?: unknown; isContentEditable?: unknown };
+  if (field.isContentEditable === true) {
+    return true;
+  }
+  const tag = typeof field.tagName === 'string' ? field.tagName.toUpperCase() : '';
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+/**
+ * Whether the browser's own menu may answer a long press or a right-click.
+ * Played by touch, a long press on a menu's picture - the partner on YOUR
+ * TEAM, a thing in THE CHEST - is a press, as it is on the pad
+ * (`ui/touchPad.ts`), never Android's menu for an image (Download image, Share
+ * image) over the game (the phone hunt, 7 Dec 2026). A mouse's right-click
+ * keeps its menu, and a field keeps the long press that pastes into it. An
+ * event that does not say what pressed it is a finger's while touch play is on.
+ *
+ * iOS raises no event for a long press: its callout is turned off by the
+ * stylesheet, on `body.touch-play` (`-webkit-touch-callout`).
+ */
+export function browserMenuWanted(
+  event: { readonly pointerType?: string; readonly target: unknown },
+  playing = touchPlay(),
+): boolean {
+  if (isTextField(event.target) || event.pointerType === 'mouse') {
+    return true;
+  }
+  if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+    return false;
+  }
+  return !playing;
+}
+
+/** The part of `window` the long-press guard needs, so a test can supply its own. */
+export interface BrowserMenuHost {
+  addEventListener(type: 'contextmenu', listener: (event: Event) => void, capture: boolean): void;
+  removeEventListener(type: 'contextmenu', listener: (event: Event) => void, capture: boolean): void;
+}
+
+/**
+ * Keeps the browser's menu off a long press anywhere on the page
+ * (`browserMenuWanted`). Listens in the capture phase and only cancels the
+ * menu, so every screen's own answer to a right-click still runs. Returns the
+ * teardown.
+ */
+export function withholdBrowserMenu(host: BrowserMenuHost): () => void {
+  const onMenu = (event: Event) => {
+    if (!browserMenuWanted(event)) {
+      event.preventDefault();
+    }
+  };
+  host.addEventListener('contextmenu', onMenu, true);
+  return () => host.removeEventListener('contextmenu', onMenu, true);
 }
 
 /** The part of `window` this needs, so a test can supply its own. */

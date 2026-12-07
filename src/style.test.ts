@@ -1189,3 +1189,14 @@ describe("the rim's card at the foot of the window", () => {
     expect(stylesheet.indexOf(':where(.pixel-ui) .px-screen::after {')).toBeGreaterThan(0);
   });
 });
+
+describe('a long press on a phone', () => {
+  it("puts no iOS callout over the game, and leaves a field's own", () => {
+    // Android's menu is cancelled by the page (`withholdBrowserMenu`); iOS
+    // raises no event for a long press, so its callout is the stylesheet's.
+    const page = /body\.touch-play \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(page).toContain('-webkit-touch-callout: none;');
+    const fields = /body\.touch-play :is\(input, textarea, \[contenteditable\]\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(fields).toContain('-webkit-touch-callout: default;');
+  });
+});
