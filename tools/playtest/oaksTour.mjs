@@ -198,6 +198,10 @@ try {
     // The missions before this one handed over, and this one's thing home in the vault.
     const ladder = ${JSON.stringify(LADDER)};
     p.cloudEarned = ${mission}; p.cloudLifted = ${mission - 1};
+    // A raid for every mission at least, as a save that brought them home has had: the
+    // one raid the driver plays left the harbour showing a newcomer the way to the
+    // arena, its gold chevron at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
+    p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
     // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
     if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
     ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
