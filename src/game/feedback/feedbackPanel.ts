@@ -186,3 +186,18 @@ export function outcomeMarkup(outcome: FeedbackOutcome, tag: string, retrying = 
 function escapeHtml(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
+
+/**
+ * Where TAB goes from the box and from TALK beside it (`FeedbackScene.tabBesideTheBox`):
+ * TAB from the box is TALK, Shift+TAB from TALK the box, and anything else is
+ * left to the screen's own hop from window to window.
+ */
+export function feedbackTabStep(from: 'box' | 'talk' | 'elsewhere', shift: boolean): 'box' | 'talk' | null {
+  if (from === 'box' && !shift) {
+    return 'talk';
+  }
+  if (from === 'talk' && shift) {
+    return 'box';
+  }
+  return null;
+}

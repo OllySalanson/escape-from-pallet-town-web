@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allLines, commitBar, countLine, movesPhrase, outcomeMarkup, panelMarkup, voiceRow, type PanelView } from './feedbackPanel';
+import { allLines, commitBar, countLine, feedbackTabStep, movesPhrase, outcomeMarkup, panelMarkup, voiceRow, type PanelView } from './feedbackPanel';
 import { MAX_FEEDBACK_TEXT } from './feedbackNote';
 
 const view: PanelView = {
@@ -113,4 +113,19 @@ it('counts the last moves in English', () => {
   expect(movesPhrase(0)).toBe('');
   expect(movesPhrase(1)).toBe(', your last move');
   expect(movesPhrase(30)).toBe(', your last 30 moves');
+});
+
+describe('TAB beside the box', () => {
+  it('goes from the box to TALK, as the line under it says, and Shift+TAB from TALK back to the box', () => {
+    // They share a window, and TAB hops window to window: from the box it went past TALK to the picture (feedbackShots.mjs, 7 Dec 2026).
+    expect(feedbackTabStep('box', false)).toBe('talk');
+    expect(feedbackTabStep('talk', true)).toBe('box');
+  });
+
+  it('leaves every other TAB to the screen\'s hop from window to window', () => {
+    expect(feedbackTabStep('box', true)).toBeNull();
+    expect(feedbackTabStep('talk', false)).toBeNull();
+    expect(feedbackTabStep('elsewhere', false)).toBeNull();
+    expect(feedbackTabStep('elsewhere', true)).toBeNull();
+  });
 });
