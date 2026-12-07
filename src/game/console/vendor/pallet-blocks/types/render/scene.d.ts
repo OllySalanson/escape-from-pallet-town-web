@@ -63,6 +63,8 @@ export interface SceneState {
     readonly muted: boolean;
     /** Whether the game has keyboard focus. Without it, keys go to the host page. */
     readonly focused: boolean;
+    /** Played by a host's touch pad: the help bar names its buttons, and a name is spelt with the d-pad. */
+    readonly touch: boolean;
     readonly playerName: string | null;
     readonly titleItems: readonly string[];
     readonly best: number;
@@ -103,6 +105,8 @@ export declare class SceneRenderer {
     private previewPiece;
     private pauseMenu;
     private nameEntry;
+    /** A solid arrow five pixels by three, its point at (`x`, `tipY`), facing up (`-1`) or down (`1`). */
+    private spellArrow;
     private results;
     private titleScreen;
     /** Pieces drifting down behind the title, in the backdrop's own blues. */
@@ -121,6 +125,7 @@ export declare class SceneRenderer {
 /** Scores with thin separators, as the handheld games print money. */
 export declare function formatScore(score: number): string;
 export declare const FOCUS_HINT = "CLICK HERE TO PLAY";
+export declare const TOUCH_FOCUS_HINT = "TAP HERE TO PLAY";
 /** The name entry box: room for the widest name (ten Ws, 79px) and its caret, with space either side. */
 export declare const NAME_FIELD_WIDTH = 98;
 /**
@@ -130,6 +135,16 @@ export declare const NAME_FIELD_WIDTH = 98;
 export declare function nameLine(centre: number, textWidth: number): {
     textX: number;
     caretX: number;
+};
+/**
+ * Where a name being spelt with the d-pad goes, and the letter UP and DOWN
+ * turn: its last, or the place for its first when it has none. The name is
+ * centred on its own, as a name with no caret is.
+ */
+export declare function spellLine(centre: number, textWidth: number, lastLetterWidth: number): {
+    textX: number;
+    letterX: number;
+    letterWidth: number;
 };
 /** A name cut short, with a dot to say so, when it would run into its score. */
 export declare function fitName(name: string, maxWidth: number, measure: (text: string) => number): string;
@@ -171,5 +186,9 @@ export declare function tableRows(table: readonly ScoreEntry[], highlight: numbe
 export declare function bestShown(screen: Screen, best: number, score: number): number;
 /** Minutes and seconds. */
 export declare function formatTime(ms: number): string;
-/** What the help bar says. Without focus no key reaches the game, so it says how to get it back. */
-export declare function helpFor(screen: Screen, nowMs: number, focused: boolean): string;
+/**
+ * What the help bar says. Without focus no key reaches the game, so it says how
+ * to get it back. Played by touch (`touch`), it names the pad's buttons, never
+ * a key the player does not have.
+ */
+export declare function helpFor(screen: Screen, nowMs: number, focused: boolean, touch?: boolean): string;

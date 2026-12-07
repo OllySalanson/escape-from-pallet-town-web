@@ -19,7 +19,7 @@ import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
-import { touchPlay } from '../input/touchPlay';
+import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
 import type { TouchShortcut } from '../input/touchShortcuts';
 import { putUpPixelStatus } from '../ui/pixelUi';
 
@@ -127,6 +127,7 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       leave: () => this.close(),
       later: (run) => window.setTimeout(run, 0),
       record: recordAction,
+      touch: touchPlay,
       claimName: (typed) => this.claimTypedName(typed),
       scoreUnnamed: (_game, score, typed) => {
         const line = unnamedScoreLine(score, typed);
@@ -142,7 +143,10 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       },
     });
     const session = this.session;
+    // A game names the keys being used: the pad's buttons, or the keyboard's once one is picked up.
+    const stopFollowingTouch = onTouchPlayChange((on) => session.setTouch(on));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      stopFollowingTouch();
       session.takeDown();
       takeDownConsoleNote();
     });

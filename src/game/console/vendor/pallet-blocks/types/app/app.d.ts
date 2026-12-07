@@ -44,6 +44,13 @@ export interface PalletBlocksOptions {
      * For practice, races and tests; leave unset for a fresh shuffle each game.
      */
     readonly seed?: number;
+    /**
+     * Played by the host's touch pad, which presses the arrows from its d-pad,
+     * Space from OK, Esc from BACK and C from HOLD. The help bar then names those
+     * buttons, OK chooses on the GAME OVER results, and a new high score's name
+     * is spelt with the d-pad. Default false; `setTouch` changes it.
+     */
+    readonly touch?: boolean;
 }
 /**
  * The whole game, mounted into one element: a canvas, the keyboard, the loop,
@@ -78,6 +85,7 @@ export declare class PalletBlocksApp {
     private highlight;
     private reported;
     private lastName;
+    private touch;
     private callout;
     private banner;
     /** Banners waiting for the one up now to finish. */
@@ -98,6 +106,8 @@ export declare class PalletBlocksApp {
     resume(): void;
     restart(): void;
     focus(): void;
+    /** Switches between the host's touch pad and a keyboard: see `PalletBlocksOptions.touch`. */
+    setTouch(on: boolean): void;
     destroy(): void;
     private readonly tick;
     private update;

@@ -47,10 +47,18 @@ export interface ConsoleGameHost {
   readonly loadLeaderboard: () => Promise<readonly { readonly name: string; readonly score: number }[]>;
   /** The player is done: the console takes the game down and goes back to the house. */
   readonly onExit: () => void;
+  /**
+   * Played by the touch pad (`input/touchPlay.ts`): the game names the pad's
+   * buttons rather than keys a phone does not have, and takes everything it
+   * asks for from them.
+   */
+  readonly touch: boolean;
 }
 
 /** A running game, as the console holds it. */
 export interface ConsoleGameHandle {
+  /** Touch play started or stopped while the game is up (a keyboard picked up, or the screen touched). */
+  setTouch(on: boolean): void;
   /** Stops the game and leaves its element as the game found it. */
   destroy(): void;
 }
@@ -88,6 +96,7 @@ export const CONSOLE_GAMES: readonly ConsoleGame[] = [
         onGameOver: ({ score, lines, level, durationMs, name }) => host.onGameOver({ score, lines, level, durationMs, name }),
         loadLeaderboard: host.loadLeaderboard,
         onExit: host.onExit,
+        touch: host.touch,
         // Its own high-score table is kept under a key of ours: the standalone
         // game is served from the same origin (ollysalanson.github.io) and
         // would otherwise share one table with this console.
