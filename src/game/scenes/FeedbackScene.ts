@@ -8,6 +8,7 @@ import {
   allLines,
   commitBar,
   countLine,
+  feedbackTabStep,
   outcomeMarkup,
   panelMarkup,
   pictureRow,
@@ -406,9 +407,30 @@ export class FeedbackScene extends Phaser.Scene {
       this.back();
       return;
     }
+    if (event.key === 'Tab' && this.tabBesideTheBox(event)) {
+      event.preventDefault();
+      return;
+    }
     if (this.overlay.moveCursor(event.key)) {
       event.preventDefault();
     }
+  }
+
+  /**
+   * TAB from the box is TALK, as the line under it says ("TAB takes you on
+   * to TALK and the buttons"), and Shift+TAB from TALK is the box again. They
+   * share a window, and TAB hops window to window (`MenuOverlay.hopArea`), so
+   * it went from the box past TALK to the picture: TALK was only reached by
+   * arrowing back up to it (feedbackShots.mjs, 7 Dec 2026). Anywhere else
+   * TAB hops as it does on every screen.
+   */
+  private tabBesideTheBox(event: KeyboardEvent): boolean {
+    const box = this.overlay.root.querySelector<HTMLTextAreaElement>('.feedback-text');
+    const talk = this.overlay.root.querySelector<HTMLElement>('[data-talk]');
+    const step = feedbackTabStep(document.activeElement === box ? 'box' : document.activeElement === talk ? 'talk' : 'elsewhere', event.shiftKey);
+    const target = step === 'talk' ? talk : step === 'box' ? box : null;
+    target?.focus();
+    return target !== null;
   }
 
   /**
