@@ -869,7 +869,13 @@ function wipeSummary(
   const opening = cause === 'timer' ? '' : 'The raid ended where you fell.';
   // Said whichever way the rest went, because it is the one thing a FireRed
   // player fears for and the one thing no wipe can touch.
-  const home = partner === undefined ? '' : ` ${fireRedCaps(partner.name)}, your partner, came home with you.`;
+  // A fainted partner did not come home "with you": it was carried, as one come
+  // back from where it fell is (`cameBack`) - "BULBASAUR, your partner, came
+  // home with you." sat over its fainted card (the AI-stank hunt, 7 Dec 2026).
+  const home =
+    partner === undefined
+      ? ''
+      : ` ${fireRedCaps(partner.name)}, your partner, ${partner.currentHp <= 0 ? 'was carried home' : 'came home with you'}.`;
   const where = waitingLine(waiting);
   const left = where === null ? '' : ` ${where}`;
   if (gone === null) {

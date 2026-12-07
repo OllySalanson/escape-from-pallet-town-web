@@ -668,6 +668,26 @@ describe('extraction report after a lost raid', () => {
     expect(report.securedEmptyText).toBe('You put nothing in THE LOCKER.');
   });
 
+  it('says a fainted partner was carried home, never that it came home with you', () => {
+    // "BULBASAUR, your partner, came home with you." sat over its fainted card
+    // (the AI-stank hunt, 7 Dec 2026).
+    const partner = new Pokemon(CHARMANDER, 5);
+    const manager = startedRun({ party: [partner], items: [{ itemId: 'poke-ball', quantity: 2 }], secure: { partner } });
+    partner.currentHp = 0;
+    const result = manager.resolveWipe();
+
+    const report = buildExtractionReport({
+      outcome: 'WIPED',
+      cause: 'defeated',
+      snapshot: manager.snapshot(),
+      durationMs: RAID_DURATION_MS,
+      lost: { pokemon: result.lostPokemon, items: result.lostItems },
+      saved: true,
+    });
+
+    expect(report.summary).toBe('The raid ended where you fell. You lost 2 Poké Balls. CHARMANDER, your partner, was carried home.');
+  });
+
   it('never counts the partner as carried at risk on a raid that got out', () => {
     const partner = new Pokemon(CHARMELEON, 16);
     const other = new Pokemon(PIDGEY, 5);
