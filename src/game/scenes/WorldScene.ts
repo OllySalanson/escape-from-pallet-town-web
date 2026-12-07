@@ -332,7 +332,7 @@ import { RainOverlay } from '../ui/rainOverlay';
 import { hunterWarningStrength } from '../world/hunterWarning';
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
-import { RIDE_NOUNS, rideOnMap } from '../world/exitVehicles';
+import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
 import { ChoicePrompt } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
@@ -750,6 +750,18 @@ const REFUSED_FIND_FADE_MS = 250;
 /** A find walked over: its icon pops up off the player's head, rises and goes (`popFind`). */
 const FIND_POP_RISE_PX = 10;
 const FIND_POP_MS = 520;
+/**
+ * What a ride says as it comes in where the player can see it: the Bicycle's
+ * own bell, and a boat's horn off the water. A bird and a minecart come in
+ * quiet.
+ */
+const RIDE_ARRIVAL_SOUNDS: Readonly<Partial<Record<ExitVehicle, SoundEffectName>>> = {
+  bike: 'bikeBell',
+  boat: 'distantHorn',
+};
+
+/** An exit as `RunSession.ridesComing` names it: its map and its tile, which no two exits share. */
+const rideKey = (point: ExtractionPoint): string => `${point.mapId}:${point.position.x},${point.position.y}`;
 /** Long enough for the extraction flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
 /** How long the player takes to get on an exit's ride: inside the flash. */
@@ -4111,6 +4123,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const ride = new ExitVehicleSprite(this, rideOn, {
         open: isOpen,
         depth: { waiting: atRow(MARKER_BAND, row), open: atRow(CANOPY_BAND, row) },
+        coming: (this.runSession.ridesComing ?? []).includes(rideKey(point)),
       });
       const barrier = this.exitBarrier(point, isOpen);
       ride.setVisible(barrier === undefined);
@@ -14099,7 +14112,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const view = this.cameras.main.worldView;
     const margin = 3 * TILE_SIZE;
-    for (const { ride } of this.extractionMarkers) {
+    // Seen is on screen with a tile to spare, so the whole of its coming in is
+    // watched - except along the map's own edge, where the camera stops and an
+    // exit stands right against the side of the screen.
+    const mapWidth = (this.collisionData[0]?.length ?? 0) * TILE_SIZE;
+    const mapHeight = this.collisionData.length * TILE_SIZE;
+    const left = view.x <= 0 ? view.x : view.x + TILE_SIZE;
+    const top = view.y <= 0 ? view.y : view.y + TILE_SIZE;
+    const right = view.right >= mapWidth ? view.right : view.right - TILE_SIZE;
+    const bottom = view.bottom >= mapHeight ? view.bottom : view.bottom - TILE_SIZE;
+    for (const { point, ride } of this.extractionMarkers) {
       const at = ride.rect;
       if (
         !ride.leaving &&
@@ -14110,12 +14132,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ) {
         continue;
       }
-      ride.update(now);
+      const seen = at.x >= left && at.x + at.width <= right && at.y >= top && at.y + at.height <= bottom;
+      if (ride.update(now, seen)) {
+        // Called while it was out of sight, it comes in where the player is
+        // watching, and says so (`RIDE_ARRIVAL_SOUNDS`).
+        const session = this.runSession;
+        if (session?.ridesComing) {
+          const key = rideKey(point);
+          session.ridesComing = session.ridesComing.filter((each) => each !== key);
+        }
+        const sound = RIDE_ARRIVAL_SOUNDS[ride.ride.vehicle];
+        if (sound) {
+          audioManager.play(sound);
+        }
+      }
     }
   }
 
   private refreshExtractionMarkers(): void {
-    const now = this.time?.now ?? 0;
     for (const marker of this.extractionMarkers) {
       const { point, ride, label } = marker;
       const isOpen = this.isExtractionOpen(point);
@@ -14126,7 +14160,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         marker.barrier = undefined;
         ride.setVisible(true);
       }
-      ride.setOpen(isOpen, now);
+      ride.setOpen(isOpen);
+      // Called while out of sight: on its way until it is seen, across any fight in between.
+      const key = rideKey(point);
+      const coming = this.runSession?.ridesComing ?? [];
+      if (this.runSession && ride.onItsWay && !coming.includes(key)) {
+        this.runSession.ridesComing = [...coming, key];
+      }
       label.setText(
         extractionCaption(point, isOpen, this.runSession?.manager.snapshot().elapsedMs ?? 0, this.missionRideWaitsFor()),
         isOpen ? LABEL_TONES.exitOpen : LABEL_TONES.exitShut,

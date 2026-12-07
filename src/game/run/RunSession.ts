@@ -155,6 +155,15 @@ export interface ActiveRunSession {
    */
   missionRideCalled?: boolean;
   /**
+   * The exits, as `map:x,y`, whose ride was called this raid while out of
+   * sight and has not yet come in where the player could see it
+   * (`ExitVehicleSprite.update`'s `seen`). Kept here rather than on the ride,
+   * because a fight rebuilds the world and every ride with it: the bike Oak
+   * called came in unseen behind BLUE's fight, and the player ran out to one
+   * already parked.
+   */
+  ridesComing?: string[];
+  /**
    * Where the guided mission's thing was first seen in the pack, on a mission
    * followed in free play: the compass offers the way out first, with the
    * stake beside it, until the player walks towards the money
