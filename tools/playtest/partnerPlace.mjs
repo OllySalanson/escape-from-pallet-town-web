@@ -120,7 +120,7 @@ try {
   await wait(600);
   await shot('result');
   const result = await page.evaluate(`document.body.innerText.replace(/\\s+/g, ' ')`);
-  check('the result says the partner came home', /Charmeleon, your partner, came home with you/.test(result) && /PARTNER CHARMELEON/i.test(result), result.slice(0, 500));
+  check('the result says the partner came home', /CHARMELEON, your partner, came home with you/.test(result) && /PARTNER CHARMELEON/i.test(result), result.slice(0, 500));
 
   const after = await saved();
   const ids = after.stash.pokemon.map((stored) => stored.id);

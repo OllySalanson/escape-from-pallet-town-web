@@ -133,7 +133,7 @@ describe('the defeat sequence a lost raid opens on', () => {
     const sequence = buildDefeatSequence(report);
 
     // It was named among what was stripped off you...
-    expect(sequence?.beats[1].detail).toContain('Pidgey');
+    expect(sequence?.beats[1].detail).toContain('PIDGEY');
     // ...so it stands in the line-up beside the partner, taken with it.
     expect(sequence?.figures.filter((figure) => figure.kind === 'pokemon')).toEqual([
       expect.objectContaining({ label: 'Charmander', fate: 'taken', lastStand: false }),
@@ -163,9 +163,9 @@ describe('the defeat sequence a lost raid opens on', () => {
       expect.objectContaining({ kind: 'item', label: 'Potion', quantity: 2, itemId: 'potion' }),
     ]);
     expect(sequence?.beats[1].headline).toBe('THEY STRIPPED YOU.');
-    expect(sequence?.beats[1].detail).toBe('They took Charmander and 2 Potions for good.');
+    expect(sequence?.beats[1].detail).toBe('They took CHARMANDER and 2 Potions for good.');
     expect(sequence?.beats[2].headline).toBe('THE LOCKER HELD.');
-    expect(sequence?.beats[2].detail).toContain('Squirtle and a Potion came home with you.');
+    expect(sequence?.beats[2].detail).toContain('SQUIRTLE and a Potion came home with you.');
   });
 
   /**
@@ -180,9 +180,9 @@ describe('the defeat sequence a lost raid opens on', () => {
       )?.beats[2].detail;
     };
 
-    expect(held(true)).toBe('Charmander came home with you. THE LOCKER packed itself before you jumped in.');
+    expect(held(true)).toBe('CHARMANDER came home with you. THE LOCKER packed itself before you jumped in.');
     expect(held(true)).not.toContain('call you made');
-    expect(held(false)).toBe('Charmander came home with you. That was the call you made before you jumped in.');
+    expect(held(false)).toBe('CHARMANDER came home with you. That was the call you made before you jumped in.');
   });
 
   /**
@@ -194,7 +194,7 @@ describe('the defeat sequence a lost raid opens on', () => {
     const lone = [new Pokemon(SPECIES_BY_ID.charmeleon, 16), new Pokemon(PIDGEY, 4)];
     const empty = buildDefeatSequence(wipedReport(lone, [], { partnerIndex: 0, lastStandIndex: 1 }));
     expect(empty?.beats[2].headline).toBe('YOUR PARTNER CAME HOME.');
-    expect(empty?.beats[2].detail).toBe('Charmeleon is your partner, and a wipe never takes your partner. THE LOCKER was empty.');
+    expect(empty?.beats[2].detail).toBe('CHARMELEON is your partner, and a wipe never takes your partner. THE LOCKER was empty.');
     expect(empty?.figures.filter((figure) => figure.kind === 'pokemon').map(({ label, fate }) => [label, fate])).toEqual([
       ['Charmeleon', 'held'],
       ['Pidgey', 'taken'],
@@ -206,7 +206,7 @@ describe('the defeat sequence a lost raid opens on', () => {
     );
     expect(both?.beats[2].headline).toBe('THE LOCKER HELD.');
     expect(both?.beats[2].detail).toBe(
-      'Squirtle came home with you. THE LOCKER packed itself before you jumped in. Charmeleon is your partner, and a wipe never takes your partner.',
+      'SQUIRTLE came home with you. THE LOCKER packed itself before you jumped in. CHARMELEON is your partner, and a wipe never takes your partner.',
     );
   });
 
@@ -222,7 +222,7 @@ describe('the defeat sequence a lost raid opens on', () => {
 
     const taken = sequence?.beats[1];
     expect(taken?.headline).toBe('YOUR PACK IS LOST.');
-    expect(taken?.detail).toBe('Charmander and 2 Potions went down with you, gone for good.');
+    expect(taken?.detail).toBe('CHARMANDER and 2 Potions went down with you, gone for good.');
     expect(`${taken?.headline} ${taken?.detail}`).not.toMatch(/\bthey\b|stripped|lifted/i);
   });
 
@@ -241,13 +241,13 @@ describe('the defeat sequence a lost raid opens on', () => {
       wipedReport(party, [{ itemId: 'poke-ball', quantity: 3 }], { lastStandIndex: 0, lostTo: 'wild', restocked: kit }),
     );
     expect(wild?.beats[1].detail).toBe(
-      "Charmander and 3 Poké Balls went down with you, gone for good. Oak's starter kit puts 3 Poké Balls and a Satchel back at base.",
+      "CHARMANDER and 3 Poké Balls went down with you, gone for good. Oak's starter kit puts 3 Poké Balls and a Satchel back at base.",
     );
     const trainer = buildDefeatSequence(
       wipedReport(party, [{ itemId: 'poke-ball', quantity: 3 }], { lastStandIndex: 0, lostTo: 'trainer', restocked: kit }),
     );
     expect(trainer?.beats[1].detail).toBe(
-      "They took Charmander and 3 Poké Balls for good. Oak's starter kit puts 3 Poké Balls and a Satchel back at base.",
+      "They took CHARMANDER and 3 Poké Balls for good. Oak's starter kit puts 3 Poké Balls and a Satchel back at base.",
     );
   });
 
@@ -338,7 +338,7 @@ describe('the defeat sequence a lost raid opens on', () => {
     expect(sequence.beats.map((beat) => beat.id)).toEqual(['clock', 'taken', 'held']);
     expect(sequence.beats[0].headline).toBe('THE CLOCK RAN OUT.');
     expect(sequence.beats[1].headline).toBe('THE RAID KEPT THEM.');
-    expect(sequence.beats[1].detail).toContain('Pidgey');
+    expect(sequence.beats[1].detail).toContain('PIDGEY');
     // Nobody fell, so nobody stands front and centre.
     expect(sequence.figures.filter((figure) => figure.kind === 'pokemon').map(({ label, fate, lastStand }) => [label, fate, lastStand])).toEqual([
       ['Squirtle', 'held', false],
@@ -367,7 +367,7 @@ describe('the defeat sequence a lost raid opens on', () => {
       expect(figures.find((figure) => figure.label === 'Poké Ball')?.fate).toBe('taken');
     }
     const clock = wipedReport([new Pokemon(SQUIRTLE, 9)], [], { caught: [pidgey], caughtWait: true, partnerIndex: 0, cause: 'timer' });
-    expect(buildDefeatSequence(clock)!.beats[1].detail).toBe('Pidgey waits where you fell, for one raid.');
+    expect(buildDefeatSequence(clock)!.beats[1].detail).toBe('PIDGEY waits where you fell, for one raid.');
   });
 
   it('is not offered for a raid that was survived', () => {

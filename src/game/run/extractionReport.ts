@@ -26,6 +26,7 @@ import { missionTitle } from '../base/bankMissions';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
 import { recoveryStillOwedLine } from '../hub/recovery';
 import { BADGES } from '../base/badgeCase';
+import { fireRedCaps } from '../ui/fireRedCaps';
 
 /**
  * The one description of how a raid ended, shared by every way it can end.
@@ -868,7 +869,7 @@ function wipeSummary(
   const opening = cause === 'timer' ? '' : 'The raid ended where you fell.';
   // Said whichever way the rest went, because it is the one thing a FireRed
   // player fears for and the one thing no wipe can touch.
-  const home = partner === undefined ? '' : ` ${partner.name}, your partner, came home with you.`;
+  const home = partner === undefined ? '' : ` ${fireRedCaps(partner.name)}, your partner, came home with you.`;
   const where = waitingLine(waiting);
   const left = where === null ? '' : ` ${where}`;
   if (gone === null) {
@@ -1177,7 +1178,7 @@ function badgeLines(bossesBeaten: readonly string[]): { readonly badgesWon?: rea
 }
 
 function listNames(gear: readonly ReportGear[]): string {
-  const names = gear.map((piece) => `${piece.holder}'s ${piece.label}`);
+  const names = gear.map((piece) => `${fireRedCaps(piece.holder)}'s ${piece.label}`);
   return names.length === 1
     ? names[0]
     : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -1254,7 +1255,7 @@ function describeLevels(progress: readonly ReportProgress[]): string | null {
   if (levelled.length === 0) {
     return null;
   }
-  const names = levelled.map((entry) => `${entry.name} at level ${entry.toLevel}`);
+  const names = levelled.map((entry) => `${fireRedCaps(entry.name)} at level ${entry.toLevel}`);
   return `${capitalise(joinList(names))} came home.`;
 }
 
@@ -1273,7 +1274,7 @@ function progressSummary(progress: readonly ReportProgress[]): string | null {
   }
   const closest = progress.reduce((best, entry) =>
     entry.experienceToNextLevel < best.experienceToNextLevel ? entry : best);
-  return `Nobody levelled. ${closest.name} came out ${closest.experienceToNextLevel} experience short of level ${closest.toLevel + 1}.`;
+  return `Nobody levelled. ${fireRedCaps(closest.name)} came out ${closest.experienceToNextLevel} experience short of level ${closest.toLevel + 1}.`;
 }
 
 /**
@@ -1361,7 +1362,10 @@ function describeStakes(
   twice: ReadonlySet<string> = new Set(),
 ): string | null {
   const parts = [
-    ...group.pokemon.map((member) => (twice.has(member.name) ? `${member.name} Lv ${member.level}` : member.name)),
+    // A Pokémon in the capitals the battle and every box name one in: "Bulbasaur,
+    // your partner, came home with you." and "THE LOCKER held Magnemite." sat
+    // under "Knocked out by EEVEE's TACKLE" (the later-missions hunt, 7 Dec 2026).
+    ...group.pokemon.map((member) => (twice.has(member.name) ? `${fireRedCaps(member.name)} Lv ${member.level}` : fireRedCaps(member.name))),
     // The catalogue owns the plural, and money is not counted at all: "₽40",
     // never "40 Scrips", which is what this line printed in a playtest.
     // A pack in the list beside the worn one was found on the raid, and named
@@ -1381,7 +1385,7 @@ function describeStakes(
             ? withArticle(itemNameFor(item.itemId, 1))
             : itemAmountFor(item.itemId, item.quantity),
     ),
-    ...gear.map((piece) => `${piece.holder}'s ${piece.label}`),
+    ...gear.map((piece) => `${fireRedCaps(piece.holder)}'s ${piece.label}`),
     ...(pack === null ? [] : [`your ${pack.name}`]),
   ];
   return parts.length === 0 ? null : joinList(parts);
