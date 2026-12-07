@@ -316,14 +316,14 @@ export const RUN_INSERTIONS = {
     label: 'The Strand',
     mapId: 'greystone-vale',
     position: { x: 169, y: 237 },
-    description: 'The strand on Gull Strand, where the road comes down to the sea and the jetty runs out.',
+    description: 'Gull Strand, where the road comes down to the sea and the stone jetty runs out.',
   },
   'greystone-vale-farmhouse': {
     id: 'greystone-vale-farmhouse',
     label: 'Farmhouse',
     mapId: 'greystone-vale',
     position: { x: 216, y: 204 },
-    description: 'The farmyard at Orchard Terraces, between the orchards, above the terraces down to the sea.',
+    description: 'The farmyard at the top of Orchard Terraces. The pickers are up the trees next door, and the sea is at the bottom of the hill.',
   },
   'greystone-vale-the-dam': {
     id: 'greystone-vale-the-dam',
