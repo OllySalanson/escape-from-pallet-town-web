@@ -867,7 +867,8 @@ function youThing(context: WirelessContext, jobDone: boolean): WirelessThing {
               ? 'Two minutes left. Head for home!'
               : you.packEmpty
                 ? 'Your bag is empty. Go and explore!'
-                : 'Doing well! Room in your bag yet.';
+                : // A sentence, not a telegram: "Room in your bag yet." (the AI-stank hunt, 7 Dec 2026).
+                  "Doing well! There's still room in your bag.";
   return { id: 'you', name: 'YOU', figure: 'player', say };
 }
 
