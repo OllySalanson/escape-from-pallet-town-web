@@ -7,7 +7,9 @@ import { getWorldMap, isTallGrassInMap } from '../worldMap';
 import { LOST_HAUL_BAG_ID } from './lostHaul';
 import { frontDoorFor, generateRunPlan, GUIDED_SEAT_STEPS, runInsertion } from './runGeneration';
 import { extractionPointsOn } from '../world/extractionPoints';
-import { VALE_CLOUD_KEY } from '../world/valeCloud';
+import { cloudOver, VALE_CLOUD_KEY } from '../world/valeCloud';
+import { isStake, isStakeTrail } from '../world/loot';
+import { IN_SIGHT, PAST_THE_THING_STEPS } from '../world/raidStake';
 
 const bag = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
 const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
@@ -162,5 +164,65 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
       expect(Object.values(plan.loot).flat().some((piece) => piece.itemId === key.itemId)).toBe(false);
       expect(Object.values(plan.cacheFinds ?? {}).flat().some((find) => find.itemId === key.itemId)).toBe(false);
     }
+  });
+});
+
+// Under the portal's cloud a new save's first raid is MILLBROOK alone, which
+// has no seat for a stake a long walk out and far from a way out, so it laid
+// nothing worth stopping for between Joy's bag and the ride (first-session
+// critic, round 2, 7 Dec 2026). Its stake lies a few steps past the bag.
+describe('a new save’s first raid under the cloud, and the stake past Joy’s bag', () => {
+  const firstPlan = (seed: number) =>
+    generateRunPlan(
+      seed, undefined, 'greystone-vale', undefined, undefined, [],
+      { firstRaid: true, missionsHome: 0, guidedMission: { errandId: bag.id, held: true } },
+      [], [], false, [], [errandLoot(bag)],
+    );
+  const SEEDS = Array.from({ length: 40 }, (_, index) => index + 1);
+
+  it('lays ₽75 in sight of the bag, a few steps on from it, the wrong way from every open way out, on most raids', () => {
+    const faults: string[] = [];
+    let laid = 0;
+    for (const seed of SEEDS) {
+      const plan = firstPlan(seed);
+      const map = getWorldMap(plan.insertion.mapId, cloudOver(0));
+      const links = playerLinks(map);
+      const pieces = plan.loot[plan.insertion.mapId];
+      const stake = pieces.find((piece) => isStake(piece));
+      if (!stake) {
+        continue;
+      }
+      laid += 1;
+      const thing = pieces.find((piece) => piece.id === `errand-${bag.id}`)!.position;
+      // No money on the way: the stake is the one piece of its trail.
+      if (pieces.some((piece) => isStakeTrail(piece) && !isStake(piece))) faults.push(`seed ${seed}: money on the way`);
+      if (stake.itemId !== 'money' || stake.quantity !== 75) faults.push(`seed ${seed}: ${stake.quantity} ${stake.itemId}`);
+      if (Math.abs(stake.position.x - thing.x) > IN_SIGHT.across || Math.abs(stake.position.y - thing.y) > IN_SIGHT.down) {
+        faults.push(`seed ${seed}: out of sight of the bag`);
+      }
+      const fromThing = stepDistances(map.collision, thing, undefined, links);
+      const walk = fromThing[stake.position.y][stake.position.x];
+      if (walk < 1 || walk > PAST_THE_THING_STEPS.most) faults.push(`seed ${seed}: ${walk} steps from the bag`);
+      const open = plan.extractionPoints.filter(
+        (point) => point.mapId === plan.insertion.mapId && (point.requirement?.kind === 'always' || (point.requirement === undefined && point.unlockAtMs === 0)),
+      );
+      const out = (tile: { readonly x: number; readonly y: number }) => {
+        const field = stepDistances(map.collision, tile, undefined, links);
+        return Math.min(...open.map((point) => field[point.position.y][point.position.x]).filter((steps) => steps >= 0));
+      };
+      if (out(stake.position) <= out(thing)) faults.push(`seed ${seed}: no further from the way out than the bag`);
+    }
+    expect(faults).toEqual([]);
+    expect(laid, 'raids of 40 with a stake past the bag').toBeGreaterThanOrEqual(27);
+  });
+
+  it('is the first raid’s alone: a raid whose ground has a seat for a stake lays its trail as ever', () => {
+    const plan = generateRunPlan(
+      3, undefined, key.landsAt, undefined, undefined, [],
+      { missionsHome: 1, guidedMission: { errandId: key.id, held: true } },
+      [], [], false, [], [errandLoot(key)],
+    );
+    const trail = plan.loot[plan.insertion.mapId].filter((piece) => isStakeTrail(piece)).map((piece) => piece.id.split('/').pop());
+    expect(trail).toEqual(['stake-money-1', 'stake-money-2', 'stake']);
   });
 });
