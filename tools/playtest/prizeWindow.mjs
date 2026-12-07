@@ -157,6 +157,14 @@ try {
   console.log(`  vault: smoke-ball ${vault.items['smoke-ball']}, poke-flute ${vault.items['poke-flute']}, tm18 ${vault.items['tm18-rain-dance']}; dratini ${vault.pokemon.some((p) => p.pokemon.speciesId === 'dratini')}`);
   await press('Escape');
   await until(baseReady, 'the prize room');
+  // The rumour slip bought at the mill is said in the room as the shelves
+  // close (a screen hands what it has to say to the room, `BaseSceneData.said`),
+  // and P is nobody's while a box is up.
+  for (let guard = 0; guard < 12 && (await page.evaluate(`Boolean(${GAME}.scene.getScene('base').dialogBox?.visible)`)); guard += 1) {
+    console.log(`  the room says: ${await page.evaluate(`${GAME}.scene.getScene('base').dialogBox.textObject.text.replace(/\\s+/g, ' ')`)}`);
+    await press('Space');
+    await wait(400);
+  }
 
   // DRATINI on YOUR TEAM, from anywhere in the harbour.
   await press('KeyP');
