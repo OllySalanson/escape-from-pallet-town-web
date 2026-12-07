@@ -18,6 +18,7 @@ import { BaseScene } from './BaseScene';
 import { baseGame } from '../base/baseGames.testkit';
 import { OAK_AT_THE_RAIL } from '../base/starterTable';
 import { PORTAL_OPEN_MS, REPLAY_ZOOM_MS } from '../base/arenaPortal';
+import { isAtRim } from '../base/arenaRim';
 import { districtsForMap } from '../world/districts';
 import { REPLAY_MS, type RaidMemory } from '../world/raidMemory';
 import type { RestoredGame } from '../save/SaveManager';
@@ -149,5 +150,47 @@ describe('coming home to the pit playing the raid back', () => {
     home.hall.replay!.elapsedMs = -1_700;
     home.frame(16);
     expect(home.hall.replay!.elapsedMs).toBeGreaterThanOrEqual(0);
+  });
+});
+
+/**
+ * The first session's critic, round 2, item 10: on a phone, the hall's own
+ * plate for the raid's way out, OUT BY WESTWARD ROAD, stood faintly through
+ * the portal's dimming while Oak named the red line in the replay's last
+ * frame, because the hall went back to naming marks the moment the replay
+ * ended, with its last frame still held in the portal.
+ */
+describe('the hall under the portal', () => {
+  function atTheRail(portalShowing: boolean | null) {
+    const rim = Array.from({ length: 80 }, (_, y) => Array.from({ length: 80 }, (_, x) => ({ x, y })))
+      .flat()
+      .find((tile) => isAtRim(tile))!;
+    const looking: boolean[] = [];
+    const hall: Record<string, unknown> = {
+      arena: { atTheRail: (look: boolean) => looking.push(look), aimAt: () => undefined },
+      kit: { flow: {} },
+      telescope: null,
+      targetTile: null,
+      choosing: false,
+      arenaPanel: null,
+      homecomingHeld: false,
+      // Oak is saying "See the red?" over the kept frame.
+      dialogBox: { visible: true },
+      railTileRead: null,
+      aimed: null,
+      currentTile: rim,
+      portal: portalShowing === null ? null : { showing: portalShowing },
+    };
+    prototype.settleAim.call(hall as Hall);
+    return looking.at(-1);
+  }
+
+  it('names nothing in the pit while the portal is down over it, the replay\'s last frame held in it', () => {
+    expect(atTheRail(true)).toBe(false);
+  });
+
+  it('names what the rim looks down on again once the portal is gone', () => {
+    expect(atTheRail(false)).toBe(true);
+    expect(atTheRail(null)).toBe(true);
   });
 });
