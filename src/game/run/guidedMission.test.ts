@@ -5,7 +5,9 @@ import { stepDistances } from '../world/mapStructure';
 import { playerLinks } from '../world/sailing';
 import { getWorldMap, isTallGrassInMap } from '../worldMap';
 import { LOST_HAUL_BAG_ID } from './lostHaul';
-import { generateRunPlan, GUIDED_SEAT_STEPS } from './runGeneration';
+import { frontDoorFor, generateRunPlan, GUIDED_SEAT_STEPS, runInsertion } from './runGeneration';
+import { extractionPointsOn } from '../world/extractionPoints';
+import { VALE_CLOUD_KEY } from '../world/valeCloud';
 
 const bag = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
 const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
@@ -114,6 +116,36 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
       expect(guided.trainers).toEqual(plain.trainers);
       expect(guided.hunter).toEqual(plain.hunter);
     }
+  });
+
+  // The first-session critic, 7 Dec 2026: the key's raid landed at Millbrook
+  // again and its ride came to WESTWARD ROAD, back past the landing.
+  it('lands at the Stepping Stones, a short walk from the hoard, and runs on to a way out the far side of it with the rest of the vale under cloud', () => {
+    const landing = runInsertion(key.landsAt!)!;
+    expect(landing.mapId).toBe('greystone-vale');
+    const map = getWorldMap('greystone-vale', [VALE_CLOUD_KEY]);
+    const links = playerLinks(map);
+    const from = (tile: { x: number; y: number }) => stepDistances(map.collision, tile, undefined, links);
+    const walk = (steps: readonly Int32Array[], tile: { x: number; y: number }) => steps[tile.y]?.[tile.x] ?? -1;
+    const beside = (tile: { x: number; y: number }) =>
+      [{ x: 0, y: 1 }, { x: 0, y: -1 }, { x: 1, y: 0 }, { x: -1, y: 0 }].map((step) => ({ x: tile.x + step.x, y: tile.y + step.y }));
+
+    const fromLanding = from(landing.position);
+    const atTheHoard = beside(hoard.position)
+      .filter((tile) => walk(fromLanding, tile) >= 0)
+      .sort((a, b) => walk(fromLanding, a) - walk(fromLanding, b))[0];
+    expect(atTheHoard, 'the hoard can be walked to from the Stepping Stones').toBeDefined();
+    const toTheHoard = walk(fromLanding, atTheHoard);
+    const fromTheFrontDoor = walk(from(frontDoorFor('greystone-vale')!.position), atTheHoard);
+    expect(toTheHoard).toBeLessThan(fromTheFrontDoor);
+
+    const fromHoard = from(atTheHoard);
+    const out = extractionPointsOn('greystone-vale')
+      .filter((exit) => walk(fromHoard, exit.position) >= 0)
+      .sort((a, b) => walk(fromHoard, a.position) - walk(fromHoard, b.position))[0];
+    expect(out, 'a way out can be walked to from the hoard').toBeDefined();
+    // On, not back: the way out lies further from where the raid fell than the hoard does.
+    expect(walk(fromLanding, out.position)).toBeGreaterThan(toTheHoard);
   });
 
   // The key went down with the pack and waits in the bag where the player
