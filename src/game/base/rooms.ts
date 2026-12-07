@@ -1838,7 +1838,7 @@ function fossilMachineNote(game: RestoredGame): string {
   if (!fossil) {
     return 'Wakes a fossil over one raid';
   }
-  return fossilAwake(fossil, game.raidProgress, game.raidInFlight) ? 'Something is moving inside!' : 'Humming: back after a raid';
+  return fossilAwake(fossil, game.raidProgress, game.raidInFlight) ? "Something's moving inside!" : 'Humming: back after a raid';
 }
 
 function labRoom(room: BaseRoom): MapSketch<RoomPropName> {

@@ -91,18 +91,21 @@ export function fossilMachineLines(
   if (fossil) {
     const kind = FOSSIL_KINDS[fossil.itemId].toUpperCase();
     return awake
-      ? [`The machine has stopped humming. Something is moving inside it!`, `${kind} woke up!`]
+      ? [`The machine has stopped humming. Something's moving inside it!`, `${kind} woke up!`]
       : [
           'The machine hums. Something old is coming back to life inside it.',
-          'OAK: Give it a raid. It will be awake when you get home.',
+          "OAK: Give it a raid. It'll be awake when you get home.",
         ];
   }
   if (fossilsHeld.length > 0) {
-    return ['A machine for waking fossils. OAK: Put it on the plate, and it will be awake after your next raid.'];
+    // Oak's alone: the box began as narration and turned into OAK: mid-line,
+    // and the machine is said for what it is on the visit before a fossil is
+    // held (the AI-stank hunt, 7 Dec 2026).
+    return ["OAK: Put it on the plate. It'll wake while you raid."];
   }
   return [
     'A machine for waking fossils, borrowed from the lab on CINNABAR.',
     'OAK: Old shells turn up in the sand under the vale, if you know how to dig for them.',
-    ...(amberInThePines ? ['OAK: And BILL says PINE HOLLOW still weeps amber. There is something very old inside it.'] : []),
+    ...(amberInThePines ? ["OAK: And BILL says PINE HOLLOW still weeps amber. There's something very old inside it."] : []),
   ];
 }
