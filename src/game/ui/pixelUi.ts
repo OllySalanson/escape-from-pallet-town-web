@@ -170,7 +170,11 @@ export function putUpPixelStatus(root: Pick<ParentNode, 'querySelector'>, text: 
   line.className = PIXEL_STATUS_SELECTOR.slice(1);
   line.setAttribute('role', 'status');
   line.textContent = text;
-  help.append(line);
+  // Where a drawn screen has it (`pixelScreen`): over the keys line that never
+  // goes. Appended, it stood under that line, so FEEDBACK said Transmitting...
+  // below its keys while every other screen said its news above them (the
+  // phone hunt, 7 Dec 2026).
+  help.insertBefore(line, help.querySelector(':scope > .px-keys'));
   help.classList.add('has-status');
 }
 

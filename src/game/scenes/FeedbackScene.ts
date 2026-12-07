@@ -33,7 +33,7 @@ import { signInAsPlayer } from '../maker/playerSignIn';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { fitSidePanel } from '../ui/sidePanel';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
-import { PIXEL_STATUS_SELECTOR, takeDownPixelStatus } from '../ui/pixelUi';
+import { PIXEL_STATUS_SELECTOR, putUpPixelStatus, takeDownPixelStatus } from '../ui/pixelUi';
 
 export interface FeedbackSceneData {
   readonly context: FeedbackContext;
@@ -384,17 +384,7 @@ export class FeedbackScene extends Phaser.Scene {
 
   /** Puts a line over the help bar until the next one, as every other screen does. */
   private say(line: string): void {
-    const help = this.overlay.root.querySelector('.px-help');
-    if (!help) {
-      return;
-    }
-    takeDownPixelStatus(this.overlay.root);
-    const status = document.createElement('span');
-    status.className = 'px-status-line';
-    status.setAttribute('role', 'status');
-    status.textContent = line;
-    help.classList.add('has-status');
-    help.append(status);
+    putUpPixelStatus(this.overlay.root, line);
   }
 
   private onKey(event: KeyboardEvent): void {

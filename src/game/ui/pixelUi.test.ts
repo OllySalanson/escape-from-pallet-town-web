@@ -9,6 +9,7 @@ import {
   pixelScreen,
   pixelTag,
   pixelWindow,
+  putUpPixelStatus,
   rollMoneyBox,
   takeDownPixelStatus,
 } from './pixelUi';
@@ -145,6 +146,29 @@ describe('pixelScreen', () => {
     expect(shown.at(-1)).toBe('₽550');
     expect(queued).toHaveLength(MONEY_ROLL_STEPS);
     expect(shown.map((text) => Number(text.slice(1)))).toEqual([...shown.map((text) => Number(text.slice(1)))].sort((a, b) => b - a));
+  });
+});
+
+describe('a status line put up on a screen already drawn', () => {
+  it('stands over the keys line, where a drawn screen has it, and never under it (the phone hunt, 7 Dec 2026)', () => {
+    // FEEDBACK said Transmitting... under its keys while every other screen said its news over them.
+    const children: unknown[] = [];
+    const keys = { className: 'px-keys' };
+    const classes = new Set<string>();
+    const help = {
+      classList: { add: (name: string) => classes.add(name) },
+      ownerDocument: { createElement: () => ({ className: '', textContent: '', setAttribute: () => undefined }) },
+      querySelector: (selector: string) => (selector === ':scope > .px-keys' ? keys : null),
+      insertBefore: (line: unknown, before: unknown) => {
+        children.splice(before === null ? children.length : children.indexOf(before), 0, line);
+      },
+    };
+    children.push({ className: 'help-text' }, keys);
+    const root = { querySelector: (selector: string) => (selector === '.px-help' ? help : null) };
+    putUpPixelStatus(root, 'Transmitting...');
+    expect(children.map((child) => (child as { className: string }).className)).toEqual(['help-text', 'px-status-line', 'px-keys']);
+    expect((children[1] as { textContent: string }).textContent).toBe('Transmitting...');
+    expect(classes.has('has-status')).toBe(true);
   });
 });
 
