@@ -150,13 +150,20 @@ try {
   /**
    * A ride called while out of sight is on its way until the player sees it
    * come in (`RunSession.ridesComing`): the frame the list empties, mid-walk,
-   * it is said and pictured, so a run shows the ride arriving in view.
+   * it is said and pictured, and pictured again 36 frames on, once it has
+   * rolled in out of the cloud - so a run shows the ride arriving in view.
+   * Called once a walked frame, it adds no frame of its own.
    */
   let ridesComing = 0;
+  let framesSinceSeen = null;
   const rideSeen = async (coming) => {
     if (ridesComing > 0 && coming < ridesComing) {
       say('the ride comes in, in sight');
       await shot('the-ride-comes-in');
+      framesSinceSeen = 0;
+    } else if (framesSinceSeen !== null && (framesSinceSeen += 1) >= 36) {
+      await shot('the-ride-is-in');
+      framesSinceSeen = null;
     }
     ridesComing = coming;
   };
