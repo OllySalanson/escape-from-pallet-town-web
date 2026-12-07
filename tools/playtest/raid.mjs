@@ -1177,13 +1177,16 @@ try {
     // --exit=job is the one ride the raid's job can be carried home on
     // (THE CASE's bike, the cordon ledger's WEST CULVERT): left by the nearest
     // open exit, a job with one never banks, and the result says it went unpaid.
+    // A job that goes home by any ride (THREE POSTS, a delivery) leaves by the
+    // nearest open one, as a plain run does: thrown, it left the raid in flight,
+    // and the next round's CONTINUE went back into it rather than to the hall.
     const jobRide = option('exit') === 'job'
       ? await page.evaluate(`${GAME}.scene.getScene('world').runSession.plan?.contract?.requiredExitLabel ?? null`)
       : undefined;
     if (jobRide === null) {
-      throw new Error("--exit=job: this raid's job can go home by any ride");
+      note("--exit=job: this raid's job goes home by any ride, so the nearest open one");
     }
-    const named = jobRide ?? option('exit');
+    const named = jobRide === null ? undefined : (jobRide ?? option('exit'));
     const exit = named
       ? reachable.find((e) => e.label.toLowerCase() === named.toLowerCase().replace(/[-_]/g, ' '))
       : reachable.filter((e) => e.open).sort((a, b) => a.d - b.d)[0];
