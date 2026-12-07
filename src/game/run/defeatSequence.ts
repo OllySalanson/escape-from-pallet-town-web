@@ -1,5 +1,6 @@
 import { errandForItem } from '../hub/errands';
 import { describeGroup, describeLoss, waitingLine, type ExtractionReport, type ReportItem } from './extractionReport';
+import { fireRedCaps } from '../ui/fireRedCaps';
 
 /**
  * The three beats a lost raid opens on, before the result screen's accounting:
@@ -149,7 +150,8 @@ export function buildDefeatSequence(report: ExtractionReport): DefeatSequence | 
   // What the raid had found waits where it fell (`run/lostHaul.ts`), and is said apart from what is gone for good.
   const waits = waitingLine(report.waiting);
   const heldNames = describeGroup(report.secured);
-  const held = heldBeat(heldNames, report.partner?.name, report.secureFilledForYou === true);
+  // The partner in the capitals the report's own sentences name a Pokémon in (`describeGroup`).
+  const held = heldBeat(heldNames, report.partner && fireRedCaps(report.partner.name), report.secureFilledForYou === true);
   if (report.cause === 'timer') {
     return {
       cause: 'timer',
