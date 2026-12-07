@@ -94,7 +94,15 @@ async function face(direction) {
 /** Presses past whatever is being said, answering NOT NOW to any question (YES with `yes`); with a `name`, photographs every page of it. */
 async function readThrough(name, { yes = false } = {}) {
   for (let pageNo = 1; pageNo < 60; pageNo += 1) {
-    const state = await base(`({ box: b.dialogBox.visible, question: Boolean(b.boxQuestion) })`);
+    const state = await base(`({ box: b.dialogBox.visible, question: Boolean(b.boxQuestion), board: Boolean(b.favoursScreen) })`);
+    // Oak's cork board is looked at close once he has said his piece: a
+    // screen of its own (`BaseScene.lookAtTheBoard`), shut with ESC.
+    if (!state.box && !state.question && state.board) {
+      await sleep(900);
+      if (name) await snap(`${name}-close`);
+      await press('Escape', 600);
+      continue;
+    }
     if (!state.box && !state.question) return;
     if (name) {
       await sleep(2200);
