@@ -195,6 +195,8 @@ import {
   harbourBeatTiles,
   harbourLifeAt,
   wardenLines,
+  READER_ID,
+  readerLines,
   PORTER_ID,
   porterHasNews,
   porterLines,
@@ -9003,6 +9005,12 @@ export class BaseScene extends Phaser.Scene {
       this.harbourLife?.face(local.id, this.towardThePlayer(target));
       const teeth = errandRecord(this.savedGame.raidProgress.errands, 'gold-teeth')?.status === 'completed';
       this.say(wardenLines(teeth), [target]);
+      return;
+    }
+    if (local?.id === READER_ID) {
+      this.harbourLife?.face(local.id, this.towardThePlayer(target));
+      const bookBack = errandRecord(this.savedGame.raidProgress.errands, 'library-book')?.status === 'completed';
+      this.say(readerLines(bookBack), [target]);
       return;
     }
     if (local?.id === COURSE_KEEPER_ID) {

@@ -102,6 +102,20 @@ export function wardenLines(hasHisTeeth: boolean): readonly string[] {
     : ['Hoh hoh! Hee hafahi ho hee haffy!', '(Not a word of it can be made out.)'];
 }
 
+/** The READER at the foot of THE GREAT LIBRARY's step, whose book is mission 9 (`hub/errands.ts`). */
+export const READER_ID = 'library-reader';
+
+/**
+ * What the READER says when she has no favour to talk about: forty years of
+ * waiting on one book, until it is back - and then not. Handed it, she still
+ * said she was waiting on it (the later-missions hunt, 7 Dec 2026).
+ */
+export function readerLines(bookBack: boolean): readonly string[] {
+  return bookBack
+    ? ['Forty years overdue, and back on its shelf at last. I read it again last night.', 'THE GREAT LIBRARY lends to anybody. Bringing it back is another matter.']
+    : ['Forty years I have been waiting on one book.', 'THE GREAT LIBRARY lends to anybody. Bringing it back is another matter.'];
+}
+
 /** The porter on the quay, whose words a first raid's way out passes. */
 export const PORTER_ID = 'quay-porter';
 
@@ -320,17 +334,14 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
   {
     // At the foot of THE GREAT LIBRARY's step with a book under her arm: she is the
     // library's want (`bankMissions.ts`), out at every hour as a giver is.
-    id: 'library-reader',
+    id: READER_ID,
     kind: 'person',
     name: 'READER',
     design: 'old-woman',
     position: at(57, 31),
     facing: 'down',
     idle: { glances: ['right', 'down'], beatMs: 7600 },
-    lines: [
-      'Forty years I have been waiting on one book.',
-      'THE GREAT LIBRARY lends to anybody. Bringing it back is another matter.',
-    ],
+    lines: readerLines(false),
   },
   {
     id: 'harbour-policeman',

@@ -10,7 +10,7 @@ import { DAY_CARE_KEEPER, penTiles } from './dayCarePen';
 import { BASE_DOORS } from './doors';
 import { BASE_FIXTURES } from './fixtures';
 import { HARBOUR_LANDMARKS } from './landmarks';
-import { HARBOUR_LIFE, HARBOUR_PEOPLE, HARBOUR_SPECIES, PORTER_ID, harbourBeatTiles, harbourLifeAt, onLand, porterHasNews, porterLines, type HarbourFigure } from './harbourLife';
+import { HARBOUR_LIFE, HARBOUR_PEOPLE, HARBOUR_SPECIES, PORTER_ID, READER_ID, harbourBeatTiles, harbourLifeAt, onLand, porterHasNews, porterLines, readerLines, type HarbourFigure } from './harbourLife';
 
 const EVERY_RUNG = WORKSHOP_UPGRADES.map((upgrade) => upgrade.id);
 const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
@@ -148,6 +148,16 @@ describe.each(['day', 'night'] as const)('the harbour\'s people and Pokemon by %
     }
     const provenance = readFileSync(join(__dirname, '../../../public/assets/ASSET_PROVENANCE.md'), 'utf8');
     expect(provenance).toContain('harbour-pokemon/');
+  });
+});
+
+// The later-missions hunt, 7 Dec 2026: handed her book, she still said she was waiting on it.
+describe('the READER and her book', () => {
+  it('waits on her book until it is back, and says so no longer once it is', () => {
+    expect(HARBOUR_PEOPLE.find((person) => person.id === READER_ID)?.lines).toEqual(readerLines(false));
+    expect(readerLines(false).join(' ')).toMatch(/waiting on one book/);
+    expect(readerLines(true).join(' ')).not.toMatch(/waiting/);
+    expect(readerLines(true).join(' ')).toMatch(/back on its shelf/);
   });
 });
 
