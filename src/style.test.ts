@@ -750,6 +750,12 @@ describe('the boutique on the wood floor', () => {
     expect(scene).toContain("'boutique-screen pixel-ui wood-floor'");
   });
 
+  it("puts SETTINGS' keys column away with its keys on the touch pad, so each name stands by the cursor", () => {
+    // Kept, the empty column stood every name in the middle of its row on a phone (the phone hunt, 7 Dec 2026).
+    expect(body(':where(.pixel-ui) .cs-settings:has(.cs-cap[data-touch-gone]) .cs-setting-keys')).toContain('display: none;');
+    expect(body(':where(.pixel-ui) .cs-setting-keys')).toContain('width: calc(var(--u) * 52);');
+  });
+
   it("shows the pager's letters to a keyboard and its arrows to a thumb", () => {
     expect(body(':where(.pixel-ui) .bq-step-arrow')).toContain('display: none;');
     expect(body(':where(.pixel-ui) .bq-step-key[data-touch-gone] + .bq-step-arrow')).toContain('display: inline;');
