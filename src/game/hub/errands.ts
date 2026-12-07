@@ -443,7 +443,9 @@ export const ERRANDS: readonly Errand[] = [
     },
     landing: ["OAK: The cloud's off BRIDGE ROAD. The TOLL KEEPER's waving you through!", "OAK: That MEOWTH keeps a hoard over in THE CROSSING. Follow the compass!"],
     asks: ['A MEOWTH has been in and out of THE BOLTHOLE all week!', 'It took the key to its hoard over in THE CROSSING.'],
-    thanks: ['The BOLTHOLE KEY! The house is yours now.', 'This was left on your step. Go on in!'],
+    // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
+    // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).
+    thanks: ['Well I never - you found it!', 'And somebody left this on your step.'],
     // The last line is where the key will be: said only once the bag where the
     // player fell is past (`LOST_THING_WAITS_LINE`), so the first says nothing of it.
     lost: ["Lost the key? Well, I've seen worse on this beat.", 'That MEOWTH will have it back in its hoard in THE CROSSING.'],
