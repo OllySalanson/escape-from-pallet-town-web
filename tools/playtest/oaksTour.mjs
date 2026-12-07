@@ -85,15 +85,15 @@ const OWN_WAY_ENDING = [
 ];
 const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   1: [
-    /follow me!"$/,
+    /follow me!"$/i,
     /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
     /^JOY: "Come with me!"$/,
     /^You handed over the MEDICINE BAG\.$/,
     /^JOY: "I'll take .* for a moment\."$/,
     /^JOY: "We've restored your Pokémon to full health\."$/,
-    /^JOY: "Held LEFTOVERS heal a little each turn\."$/,
+    /^JOY: "These LEFTOVERS heal a little each turn\."$/,
     /^You received LEFTOVERS\.$/,
-    /^JOY: "Give them out in YOUR THINGS \(B\)\."$/,
+    /^JOY: "Pick a holder in YOUR THINGS \(B\)\."$/,
     /^OAK: "The POLICEMAN wants a word\. This way!"$/,
     /^POLICEMAN: "A MEOWTH's been robbing THE BOLTHOLE!"$/,
     /^POLICEMAN: "It took the key to THE CROSSING\."$/,

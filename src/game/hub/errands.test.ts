@@ -239,7 +239,7 @@ describe('errands', () => {
   it("says where Joy's LEFTOVERS are given, in her own voice, once they are in hand", () => {
     const joy = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
     const lines = errandLines({ kind: 'thanks', errand: joy }, joy.reward, (line) => `JOY: "${line}"`);
-    expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Give them out in YOUR THINGS (B)."']);
+    expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Pick a holder in YOUR THINGS (B)."']);
     // Only a thing used somewhere unshown says so.
     for (const errand of ERRANDS.filter((each) => each.id !== 'medicine-bag')) {
       expect(errand.reward.use, errand.id).toBeUndefined();
