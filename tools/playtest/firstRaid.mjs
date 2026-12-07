@@ -270,7 +270,14 @@ try {
   await tap('Space');
   const jumping = `Boolean(${GAME}.scene.getScene('base')?.jump)`;
   if (!(await page.evaluate(jumping))) {
+    // Shot once the portal is open: it opens over 560ms and names the way in
+    // only once it has, so taken 300ms in, every look-down this drew showed the
+    // mark on bare cloud without MILL SQUARE over it (the first-hour tester's
+    // finding, 7 Dec 2026, which play does not show).
     await wait(300);
+    for (let guard = 0; guard < 20 && (await base(`b.portal?.phase === 'opening'`)); guard += 1) {
+      await wait(100);
+    }
     await shot('looking-down');
     // Whoever speaks at the rail first - BLUE vaulting over ahead of them, then
     // Oak - says it in boxes with a beat between, so the box goes down and up
