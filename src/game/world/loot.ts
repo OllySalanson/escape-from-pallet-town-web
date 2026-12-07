@@ -1,6 +1,7 @@
 import { cellsFor, isCurrency, ITEMS, itemAmountFor, type ItemId } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { withArticle } from '../ui/article';
+import { fireRedCaps } from '../ui/fireRedCaps';
 
 export interface WorldLoot {
   readonly id: string;
@@ -151,8 +152,8 @@ export function squaresFindNeeds(itemId: ItemId, quantity: number, carried: numb
 /** A find on the ground as a line names it: MEDICINE BAG, 3 POTIONS, ₽40. */
 export function findName(itemId: ItemId, quantity: number): string {
   return quantity === 1 && !isCurrency(itemId)
-    ? ITEMS[itemId].displayName.toUpperCase()
-    : itemAmountFor(itemId, quantity).toUpperCase();
+    ? fireRedCaps(ITEMS[itemId].displayName)
+    : fireRedCaps(itemAmountFor(itemId, quantity));
 }
 
 /**

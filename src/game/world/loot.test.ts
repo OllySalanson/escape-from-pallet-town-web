@@ -219,6 +219,9 @@ describe('a find, as the line that hands it over says it', () => {
     expect(foundLine('great-ball', 1)).toBe('You found a GREAT BALL!');
     expect(foundLine('oran-berry', 1)).toBe('You found an ORAN BERRY!');
     expect(foundLine('leftovers', 1)).toBe('You found some LEFTOVERS!');
+    // FireRed's capitals keep the accent small, as the battle's "Threw a POKé BALL" does.
+    expect(foundLine('poke-ball', 2)).toBe('You found 2 POKé BALLS!');
+    expect(foundLine('poke-ball', 1)).toBe('You found a POKé BALL!');
   });
 
   it('counts a pile and sums money, with no article', () => {
