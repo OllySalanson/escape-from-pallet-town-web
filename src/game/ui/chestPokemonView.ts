@@ -216,9 +216,26 @@ export const CHEST_POKEMON_KEYS = 'ARROWS move · ENTER team · G garden · L le
  */
 export const CHEST_GIVING_KEYS = 'ARROWS choose · ENTER give it · ESC put it back';
 
-/** The keys line for the tab as it stands. */
-export function chestPokemonKeys(state: ChestPokemonState | undefined): string {
-  return state?.giving ? CHEST_GIVING_KEYS : CHEST_POKEMON_KEYS;
+/**
+ * The keys line for the tab as it stands, with the cursor on `under`: G, L and
+ * T only where they would do something to the Pokémon under it, as its card
+ * shows only the keys that do. The touch pad offers a screen's letter keys as
+ * its keys line names them, and a new game's partner, leading and holding
+ * nothing, had LEAD and TAKE BACK on the pad that did nothing (the phone hunt,
+ * 7 Dec 2026). Off any Pokémon - a thing to give, the tabs - none of the three
+ * does anything, so none is named.
+ */
+export function chestPokemonKeys(state: ChestPokemonState | undefined, under?: string): string {
+  if (state?.giving) {
+    return CHEST_GIVING_KEYS;
+  }
+  const entry = under === undefined ? undefined : state?.entries.find((one) => one.id === under);
+  const here = state !== undefined && entry !== undefined && !state.away.has(entry.id);
+  const leads = here && state.team.includes(entry.id) && state.team[0] !== entry.id;
+  const holds = here && getHeldItem(entry.pokemon.heldItemId) !== undefined;
+  return CHEST_POKEMON_KEYS.replace(' · G garden', here ? ' · G garden' : '')
+    .replace(' · L lead', leads ? ' · L lead' : '')
+    .replace(' · T take back', holds ? ' · T take back' : '');
 }
 
 /** Where a Pokémon is, in a word, for its card and for a screen reader. */
