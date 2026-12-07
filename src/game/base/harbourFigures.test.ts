@@ -269,9 +269,12 @@ describe('two names on one row', () => {
 
 describe('somebody in the harbour saying something', () => {
   const standing = (id: string, x: number) => ({ id, name: id.toUpperCase(), place: 'yard', tile: { x, y: 10 }, toward: null, progress: 0, behind: null, facing: 'down' as const });
-  const figuresIn = (): { others: HarbourFigures; shown: () => string[]; bubbles: () => { x: number; y: number; width: number; height: number }[] } => {
+  const figuresIn = (
+    view?: { left: number; top: number; width: number; height: number },
+  ): { others: HarbourFigures; shown: () => string[]; bubbles: () => { x: number; y: number; width: number; height: number }[] } => {
     const names: Drawn[] = [];
     const scene = {
+      ...(view ? { cameras: { main: { worldView: view } } } : {}),
       add: {
         sprite: () => new Drawn(),
         graphics: () => new Drawn(),
@@ -294,6 +297,34 @@ describe('somebody in the harbour saying something', () => {
     others.update([standing('amy', 10)]);
     expect(shown()).toEqual(['AMY']);
     expect(bubbles()).toHaveLength(0);
+  });
+
+  /**
+   * The phone hunt, 7 Dec 2026: a regular at the left edge of a 360-wide
+   * screen said "EE YOU AROUND!", the bubble centred on them and cut by the
+   * screen. It slides along inside, its tail still over the speaker.
+   */
+  it('keeps a bubble over somebody at the screen\'s edge on the screen, over them', () => {
+    const centre = 10 * TILE_SIZE + TILE_SIZE / 2;
+    const screen = { left: centre - 4, top: 0, width: 240, height: 160 };
+    const { others, bubbles } = figuresIn(screen);
+    others.update([{ ...standing('amy', 10), saying: 'SEE YOU AROUND!' }]);
+    const [bubble] = bubbles();
+    expect(bubble.x).toBe(screen.left);
+    expect(bubble.x).toBeLessThan(centre);
+    expect(bubble.x + bubble.width).toBeGreaterThan(centre);
+    // And at the right edge.
+    const right = { ...screen, left: centre + 4 - screen.width };
+    const other = figuresIn(right);
+    other.others.update([{ ...standing('amy', 10), saying: 'SEE YOU AROUND!' }]);
+    const [seated] = other.bubbles();
+    expect(seated.x + seated.width).toBe(right.left + right.width);
+    expect(seated.x).toBeLessThan(centre);
+    // Somebody standing in the middle of the screen keeps their bubble centred over them.
+    const middle = figuresIn({ ...screen, left: centre - 120 });
+    middle.others.update([{ ...standing('amy', 10), saying: 'SEE YOU AROUND!' }]);
+    const [centred] = middle.bubbles();
+    expect(centred.x + centred.width / 2).toBe(centre);
   });
 
   it('never has a bubble over somebody else\'s name: the name gives way, and comes back', () => {
