@@ -107,16 +107,27 @@ const RACE_STYLE: ChipStyle = { fill: 0xfbfbf4, ink: 0x101418, heavy: true };
 const STANDS_ALARM_INK = 0xb0201c;
 
 /**
- * The little crowd on the stands' chip: three heads in three shirts, as the
- * stands are painted (`base/arenaStands.ts`), drawn a pixel at a time.
+ * The little crowd on the stands' chip: three people in three shirts, drawn a
+ * pixel at a time, doing what the cry is. They were three blocks of hair, skin
+ * and shirt that only bobbed, whatever was shouted (the first session's look,
+ * 7 Dec 2026): now a mop of hair and two eyes, a mouth open on an ooh and a
+ * gasp, shut in a hush, and arms thrown up on a roar, as the stands themselves
+ * do on a cheer (`base/arenaStands.ts`, `ARMS_UP`). H hair, S skin, K eyes and
+ * mouth, C shirt; the loud ones still jump.
  */
 const CROWD_SHIRTS = [0xd84848, 0x4870d8, 0x48a858] as const;
+const CROWD_HAIRS = [0x302820, 0xc89030, 0x804828] as const;
 const CROWD_SKIN = 0xf8c8a0;
-const CROWD_HAIR = 0x302820;
-/** Each head's width and the gap after it, and the crowd's width on the chip, a pixel clear of the word. */
-const CROWD_HEAD = 5;
+const CROWD_POSES: Readonly<Record<StandsCry, readonly string[]>> = {
+  hush: ['..HHH..', '.HHHHH.', '.SKSKS.', '..SSS..', '.CCCCC.', 'CCCCCCC', 'CCCCCCC'],
+  ooh: ['..HHH..', '.HHHHH.', '.SKSKS.', '..SKS..', '.CCCCC.', 'CCCCCCC', 'CCCCCCC'],
+  gasp: ['..HHH..', '.HHHHH.', '.SKSKS.', '..SKS..', '.CCCCC.', 'CCCCCCC', 'CCCCCCC'],
+  roar: ['S.HHH.S', 'CHHHHHC', 'CSKSKSC', '.CSKSC.', '.CCCCC.', 'CCCCCCC', 'CCCCCCC'],
+};
+/** Each person's width and the gap after them, and the crowd's width on the chip, a pixel clear of the word. */
+const CROWD_PERSON = 7;
 const CROWD_GAP = 1;
-const CROWD_WIDTH = CROWD_SHIRTS.length * (CROWD_HEAD + CROWD_GAP) + 1;
+const CROWD_WIDTH = CROWD_SHIRTS.length * (CROWD_PERSON + CROWD_GAP) + 1;
 /** How often a loud crowd's heads jump, each one a beat after the last. */
 const CROWD_BOB_MS = 140;
 /** A cry's chip drops a pixel as it lands, and settles, so it arrives rather than appears. */
@@ -363,19 +374,22 @@ export class RaidHud {
     if (!this.standsText.visible) {
       return rect;
     }
-    const seenThrough = this.behind.some((thing) => overlaps(rect, thing));
-    const alpha = seenThrough ? SEEN_THROUGH_ALPHA : 1;
     const foot = rect.y + rect.height - TEXT_PADDING_Y;
+    const pose = CROWD_POSES[stands.cry];
     CROWD_SHIRTS.forEach((shirt, index) => {
       const jump = cry.loud && Math.floor(timeMs / CROWD_BOB_MS + index) % 2 === 0 ? 1 : 0;
-      const x = rect.x + TEXT_PADDING_X + index * (CROWD_HEAD + CROWD_GAP);
-      const top = foot - 7 - jump;
-      this.frames.fillStyle(CROWD_HAIR, alpha);
-      this.frames.fillRect(x + 1, top, CROWD_HEAD - 2, 1);
-      this.frames.fillStyle(CROWD_SKIN, alpha);
-      this.frames.fillRect(x + 1, top + 1, CROWD_HEAD - 2, 3);
-      this.frames.fillStyle(shirt, alpha);
-      this.frames.fillRect(x, top + 4, CROWD_HEAD, 3);
+      const left = rect.x + TEXT_PADDING_X + index * (CROWD_PERSON + CROWD_GAP);
+      const top = foot - pose.length - jump;
+      const inks: Readonly<Record<string, number>> = { H: CROWD_HAIRS[index], S: CROWD_SKIN, K: WINDOW_BORDER, C: shirt };
+      pose.forEach((row, y) =>
+        [...row].forEach((ink, x) => {
+          if (ink !== '.') {
+            // What the chip says, as its word is: solid over a figure, where only the paper fades.
+            this.frames.fillStyle(inks[ink], 1);
+            this.frames.fillRect(left + x, top + y, 1, 1);
+          }
+        }),
+      );
     });
     return rect;
   }

@@ -42,6 +42,9 @@ function stubScene(width: number) {
       get height() {
         return record.lines.length * 12;
       },
+      get visible() {
+        return record.visible;
+      },
       text: '',
       setScrollFactor: vi.fn(() => text),
       setDepth: vi.fn(() => text),
@@ -385,5 +388,56 @@ describe('RaidHud under THE MAP (the fresh-phone hunt, 2 Dec 2026, finding 18)',
     hud.standAside();
     expect(texts.filter((text) => text.visible)).toEqual([]);
     expect(hud.occupied).toEqual([]);
+  });
+});
+
+describe('RaidHud stands crowd (the first session\'s look, 7 Dec 2026)', () => {
+  const SKIN = 0xf8c8a0;
+  /** Each of the three people's pixels by row, from the top of their own head down: the loud ones jump a pixel in turn. */
+  const crowdRows = (cry: 'hush' | 'ooh' | 'gasp' | 'roar') => {
+    const { scene, fills } = stubScene(400);
+    const hud = new RaidHud(scene);
+    // No compass: the stand-in's one graphics is cleared for the compass's plate.
+    hud.render({ ...STATE, compass: null, weather: null, place: null, stands: { cry, ageMs: 1_000 } }, 0);
+    const chip = hud.occupied[1];
+    // The crowd is drawn a pixel at a time, seven wide a person with a pixel between, from the chip's padding.
+    const pixels = fills.filter((fill) => fill.width === 1 && fill.height === 1 && overlaps(fill, chip));
+    return [0, 1, 2].map((person) => {
+      const left = chip.x + 4 + person * 8;
+      const own = pixels.filter((pixel) => pixel.x >= left && pixel.x < left + 7);
+      const top = Math.min(...own.map((pixel) => pixel.y));
+      return Array.from({ length: 7 }, (_, row) => own.filter((pixel) => pixel.y === top + row).map((pixel) => pixel.colour));
+    });
+  };
+
+  it('throws its arms up on a roar, a hand either side of every head', () => {
+    for (const person of crowdRows('roar')) {
+      expect(person[0].filter((colour) => colour === SKIN)).toHaveLength(2);
+    }
+    for (const person of crowdRows('ooh')) {
+      expect(person[0].filter((colour) => colour === SKIN)).toHaveLength(0);
+    }
+  });
+
+  it('has every mouth open on an ooh and a gasp, and shut in a hush', () => {
+    const mouths = (cry: 'hush' | 'ooh' | 'gasp') => crowdRows(cry).map((person) => person[3].filter((colour) => colour !== SKIN).length);
+    expect(mouths('ooh')).toEqual([1, 1, 1]);
+    expect(mouths('gasp')).toEqual([1, 1, 1]);
+    expect(mouths('hush')).toEqual([0, 0, 0]);
+  });
+});
+
+describe('RaidHud stands crowd over a figure', () => {
+  it('stays solid, as the word does: only the paper fades', () => {
+    const { scene, fills } = stubScene(400);
+    const hud = new RaidHud(scene);
+    const state = { ...STATE, compass: null, weather: null, place: null, stands: { cry: 'ooh' as const, ageMs: 1_000 } };
+    hud.render(state, 0);
+    const chip = hud.occupied[1];
+    hud.render({ ...state, behind: [{ x: chip.x + 2, y: chip.y + 2, width: 16, height: 24 }] }, 0);
+    const people = fills.filter((fill) => fill.width === 1 && fill.height === 1 && overlaps(fill, chip));
+    expect(people.length).toBeGreaterThan(0);
+    expect(new Set(people.map((pixel) => pixel.alpha))).toEqual(new Set([1]));
+    expect(fills.some((fill) => fill.width > 1 && overlaps(fill, chip) && fill.alpha === SEEN_THROUGH_ALPHA)).toBe(true);
   });
 });
