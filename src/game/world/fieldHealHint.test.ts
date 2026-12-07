@@ -4,12 +4,12 @@ import { fieldHealHint, whoToHealFirst } from './fieldHealHint';
 describe("Oak's word after a fight that left somebody worn out", () => {
   it('names who, and where the medicine is', () => {
     expect(fieldHealHint([{ name: 'Bulbasaur', currentHp: 4, maxHp: 23 }], 'Potion', false)).toBe(
-      'OAK: BULBASAUR is worn out! Open your PACK (B) and give it a POTION before the next fight.',
+      "OAK: BULBASAUR's hurt! PACK (B) has a POTION.",
     );
   });
 
   it('speaks below half, as the rim calls a Pokémon hurt: a Squirtle on 6/22 walked into its last fight unwarned', () => {
-    expect(fieldHealHint([{ name: 'Squirtle', currentHp: 6, maxHp: 22 }], 'Potion', false)).toMatch(/^OAK: SQUIRTLE is worn out!/);
+    expect(fieldHealHint([{ name: 'Squirtle', currentHp: 6, maxHp: 22 }], 'Potion', false)).toMatch(/^OAK: SQUIRTLE's hurt!/);
   });
 
   it('says nothing at half or above, of a fainted Pokémon, with nothing to give, or once the pack is known', () => {

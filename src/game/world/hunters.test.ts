@@ -104,7 +104,7 @@ describe('the five hunters', () => {
     const blue = HUNTER_RIVALS.find((rival) => rival.id === 'blue')!;
     const [first, second] = caughtLines(blue, false, 'charmander');
     expect(first).toBe(blue.caught[0]);
-    expect(second).toBe(`BLUE: "EEVEE's plenty for you. Stay till time's up and you'll meet CHARMANDER!"`);
+    expect(second).toBe(`BLUE: "EEVEE's plenty. CHARMANDER comes at time's up!"`);
     expect(caughtLines(blue, true, 'charmander')).toBe(blue.lateCaught);
     expect(caughtLines(blue, false)).toBe(blue.caught);
     const other = HUNTER_RIVALS.find((rival) => rival.id !== 'blue')!;

@@ -64,13 +64,13 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     lines: [
       // "On a raid, grab what you can and walk out through an exit." read as a
       // rulebook's line, not Oak's (the first-missions hunt, 6 Dec 2026).
-      "A raid's simple: grab what you can, then find an exit!",
+      "Raiding? Grab what you can, get out!",
       // Fainting and 0:00 are said where they are true, not here, before the
       // player has a pack, a hunter or a clock (the critic's problem 7): the
       // first catch says what a faint costs (`world/firstCatch.ts`), and the
       // first raid to reach 1:00 left says what 0:00 does (`FIRST_WORDS.enraged`).
       // Said at THE RAID ARENA's rail, with the pit in front of them.
-      "That's GREYSTONE VALE down there. Over the rail with you!",
+      "GREYSTONE VALE's below. Over the rail!",
     ],
   },
   // Said in the yard, once, to somebody back from before the old maps were put
@@ -154,7 +154,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     says: 'OAK',
-    lines: ["Take your new catch along too! With two, one faint won't end the raid."],
+    lines: ["Bring two: one faint won't end it!"],
   },
   // Said on the radio, once, the first time any raid reaches a minute left
   // (`WorldScene.warnOfEnrage`): what 0:00 does, while it is about to be true.

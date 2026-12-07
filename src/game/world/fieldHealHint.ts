@@ -65,6 +65,6 @@ export function fieldHealHint(
   const first = whoToHealFirst(team);
   const worn = first === undefined ? undefined : team[first];
   return worn && isWornOut(worn)
-    ? `OAK: ${worn.name.toUpperCase()} is worn out! Open your PACK (B) and give it a ${medicine.toUpperCase()} before the next fight.`
+    ? `OAK: ${worn.name.toUpperCase()}'s hurt! PACK (B) has a ${medicine.toUpperCase()}.`
     : null;
 }

@@ -165,7 +165,7 @@ export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go
  * only that.
  */
 export const oakTakesYou = (hurt: string | undefined): string =>
-  says('OAK', hurt === undefined ? "Come and meet JOY. She's just outside - follow me!" : `Let's get ${hurt} seen to. JOY's just outside - follow me!`);
+  says('OAK', hurt === undefined ? 'Come meet JOY. Follow me!' : `Let's get ${hurt} to JOY. Follow me!`);
 
 /**
  * Joy at the shore, as she sees the bag in the player's pack: the one line on
@@ -190,7 +190,7 @@ export const joySeesToIt = (partner: string, withOak: boolean): string =>
   withOak ? says('JOY', `Leave ${partner} with me!`) : `Oh! Leave ${partner} with me!`;
 
 /** Joy at her counter, the bag down, as she turns to her machine: FireRed's own words, with the partner's name. */
-export const joyTakesThemForTheMachine = (partner: string): string => says('JOY', `Now, I'll take ${partner} for a few seconds.`);
+export const joyTakesThemForTheMachine = (partner: string): string => says('JOY', `I'll take ${partner} for a moment.`);
 
 /**
  * Joy, as FireRed's says it when the jingle is done: FireRed's words, in the
@@ -204,7 +204,7 @@ export const joyHealed = (withOak: boolean): string =>
  * Oak at the rail, home with the Bolthole's key: the second walk round, to the
  * POLICEMAN who asked for it, at the street's end.
  */
-export const OAK_FOUND_THE_KEY = says('OAK', "The BOLTHOLE KEY! Come on - let's give it back.");
+export const OAK_FOUND_THE_KEY = says('OAK', "The BOLTHOLE KEY! Let's give it back.");
 
 
 /**
@@ -212,8 +212,11 @@ export const OAK_FOUND_THE_KEY = says('OAK', "The BOLTHOLE KEY! Come on - let's 
  * edge, by what they are called - the POLICEMAN, the SHOPKEEPER - or by
  * their name, which BROCK is known by.
  */
-export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'>): string =>
-  says('OAK', `Now - ${errandKeeperSaid(keeper)} wants a word. This way!`);
+export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'>): string => {
+  // Said first in its sentence: "the POLICEMAN" starts it as "The POLICEMAN".
+  const who = errandKeeperSaid(keeper);
+  return says('OAK', `${who.charAt(0).toUpperCase()}${who.slice(1)} wants a word. This way!`);
+};
 
 /** Oak, to the POLICEMAN, as they get there with his key. */
 export const OAK_SHOWS_THE_KEY = says('OAK', 'OFFICER! Look what turned up.');
@@ -236,7 +239,7 @@ export const saidBy = (name: string, line: string): string => says(name.toUpperC
  * waits ("I'll nap at the rail till my lab turns up!" read as a joke nobody
  * was in on, the first-missions hunt, 6 Dec 2026).
  */
-export const OAK_GOES_BACK = says('OAK', "I'll be up at the rail. Mind that MEOWTH!");
+export const OAK_GOES_BACK = says('OAK', 'To the rail! And mind that MEOWTH!');
 
 /** Oak, as he is drawn at the rail. */
 export const OAK_DESIGN = 'prof-oak' as const satisfies CharacterDesignId;

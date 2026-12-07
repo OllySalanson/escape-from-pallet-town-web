@@ -352,7 +352,7 @@ describe('choosing, from the room', () => {
     expect(rival).toEqual(['charmander']);
     // What a raid is, then the square's want - Joy's, from the harbour's missions - then over the rail.
     expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)].map((line) => `OAK: "${line}"`));
-    expect(firstMissionLine()).toBe("JOY's MEDICINE BAG is in MILLBROOK. Bring it home for her!");
+    expect(firstMissionLine()).toBe("Bring JOY's MEDICINE BAG home from MILLBROOK!");
     expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
   });
 });

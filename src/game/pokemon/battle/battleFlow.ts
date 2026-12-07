@@ -78,7 +78,7 @@ export function teachingBattleMessages(playerName: string, enemyName: string): s
  * what a ball is for and when to throw it. Short enough for two text lines a box.
  */
 export function catchLessonOpening(enemyName: string): string[] {
-  return [`Wild ${enemyName.toUpperCase()} appeared!`, 'OAK: Wear it down with FIGHT, then throw a BALL!'];
+  return [`Wild ${enemyName.toUpperCase()} appeared!`, 'OAK: Weaken it with FIGHT, then BALL it!'];
 }
 
 /**
@@ -108,7 +108,7 @@ export function catchLessonMessage(facts: {
   if (!facts.fightGoesOn || !facts.ballInPack || facts.enemyHp <= 0 || facts.enemyHp > facts.enemyMaxHp * CATCH_LESSON_SHARE) {
     return null;
   }
-  return "OAK: It's weak! Throw a BALL now, before it faints!";
+  return 'OAK: Weak enough! BALL it before it faints!';
 }
 
 /**

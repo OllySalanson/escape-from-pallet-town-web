@@ -102,7 +102,7 @@ export const FIRST_CATCH_CUE = 'CATCH THE PIDGEY';
  * the one thing to do. The rest is said when it is true.
  */
 export const FIRST_CATCH_LANDING_LINES: readonly string[] = [
-  "OAK: You're in! The compass by the clock points to a PIDGEY. Walk up to it and press SPACE.",
+  'OAK: Follow the compass to PIDGEY. Press SPACE!',
 ];
 
 /** Steps walked after Oak's last word about the catch before the hunter who heard it comes. */

@@ -62,7 +62,7 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     const raid = inARaid();
     expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(false);
     expect(raid.scene.missionRideHeld()).toBe('medicine-bag');
-    expect(raid.scene.callTheMissionRide(true)).toMatch(/^OAK: Got it! .*'s on its way to WESTWARD ROAD\. Head west!$/);
+    expect(raid.scene.callTheMissionRide(true)).toMatch(/^OAK: .*'s coming to WESTWARD ROAD!$/);
     expect(raid.runSession.missionRideCalled).toBe(true);
     expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
     // Called once: nothing more is said for it.

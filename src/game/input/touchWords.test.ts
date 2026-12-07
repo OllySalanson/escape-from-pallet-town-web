@@ -185,7 +185,7 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
   it('tells a thumb the button to press, never a letter it has no key for', () => {
     const worn = fieldHealHint([{ name: 'Bulbasaur', currentHp: 3, maxHp: 19 }], 'Potion', false)!;
     expect(worn).toContain('PACK (B)');
-    expect(touchWording(worn)).toBe('OAK: BULBASAUR is worn out! Open your PACK and give it a POTION before the next fight.');
+    expect(touchWording(worn)).toBe("OAK: BULBASAUR's hurt! PACK has a POTION.");
     expect(touchWording(awayLine('PIDGEY', 'team'))).toBe("PIDGEY is on the next raid's team. Change it on YOUR TEAM.");
     expect(touchWording('PIDGEY will go on the next raid. See it on YOUR TEAM (P).')).toBe('PIDGEY will go on the next raid. See it on YOUR TEAM.');
     expect(touchWording('Put it out in THE BOLTHOLE: DECORATE (H) in the house.')).toBe('Put it out in THE BOLTHOLE: DECORATE in the house.');

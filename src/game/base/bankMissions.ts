@@ -197,7 +197,7 @@ export function missionToFollow(
  */
 export function firstMissionLine(): string {
   const { errand } = BANK_MISSIONS[0];
-  return `${errandThingSaid(errand)} is in ${errandPlace(errand)}. Bring it home for her!`;
+  return `Bring ${errandThingSaid(errand)} home from ${errandPlace(errand)}!`;
 }
 
 /**

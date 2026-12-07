@@ -61,7 +61,7 @@ describe('a guard’s charge', () => {
   it('says who it is and what it guards', () => {
     expect(guardChargeLines(GASTLY)).toEqual([
       'GASTLY: Gast gast!',
-      "The wild GASTLY is guarding SAILORS’ REST. It won't let you near!",
+      "The wild GASTLY guards SAILORS’ REST!",
     ]);
     expect(guardChargeLines(GASTLY, true)).toEqual(["The GASTLY won't let you near SAILORS’ REST!"]);
     expect(guardHint(GASTLY)).toBe('GASTLY Lv 12 GUARDS SAILORS’ REST');
@@ -70,12 +70,12 @@ describe('a guard’s charge', () => {
     expect(guardedCaptionLine(GASTLY, undefined)).toBe('GUARDED BY GASTLY Lv 12');
     expect(guardFightHint(GASTLY)).toBe('[SPACE] FIGHT GASTLY Lv 12');
     expect(guardBeatenLine('gastly', 'Sailors’ Rest', 'Water Stone')).toBe(
-      'With the GASTLY gone, SAILORS’ REST is open! The WATER STONE is right there.',
+      "The GASTLY's gone! The WATER STONE's right there.",
     );
-    expect(guardBeatenLine('gastly', 'Sailors’ Rest', undefined)).toBe('With the GASTLY gone, SAILORS’ REST is open!');
+    expect(guardBeatenLine('gastly', 'Sailors’ Rest', undefined)).toBe("The GASTLY's gone! SAILORS’ REST is open!");
     // A thing named with its own article keeps the one it has.
     expect(guardBeatenLine('meowth', 'Meowth’s Hoard', 'the BOLTHOLE KEY')).toBe(
-      'With the MEOWTH gone, MEOWTH’S HOARD is open! The BOLTHOLE KEY is right there.',
+      "The MEOWTH's gone! The BOLTHOLE KEY's right there.",
     );
   });
 
@@ -107,7 +107,7 @@ describe('a guard’s charge', () => {
     expect(mid.actors.get(GASTLY.id)?.lift).toBeGreaterThan(0);
     expect(mid.actors.get(GASTLY.id)?.x).toBeLessThan(10);
     const said = playing.advance(1000);
-    expect(said.speech?.lines[1]).toContain('guarding');
+    expect(said.speech?.lines[1]).toContain('guards');
     expect(said.actors.get(GASTLY.id)).toMatchObject({ x: 10, y: 10 });
     expect(said.actors.get(GASTLY.id)?.lift).toBeUndefined();
   });

@@ -693,7 +693,7 @@ describe('at the rail', () => {
     });
     const first = lookDown(manager);
     // Oak's, by name: he is the one at the rail (missions first-hour playtest, 6 Dec 2026).
-    expect(first.said).toEqual([[`OAK: "Take your new catch along too! With two, one faint won't end the raid."`]]);
+    expect(first.said).toEqual([[`OAK: "Bring two: one faint won't end it!"`]]);
     // Asked as a picture of the kit with PIDGEY along: the locker takes PIDGEY
     // and the Potions it was keeping go AT RISK, shown before the answer (the
     // menus hunt, 2 Dec 2026).
