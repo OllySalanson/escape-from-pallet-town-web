@@ -2006,6 +2006,14 @@ body.touch-play {
   /* No double-tap zoom anywhere on the page; a menu still scrolls. */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  /* A long press is a press: iOS's callout for a picture (Save to Photos,
+     Copy) is never put over the game. It is inherited, so this is the whole
+     page; Android's menu is the page's to cancel (`withholdBrowserMenu`). */
+  -webkit-touch-callout: none;
+}
+/* ...but a field keeps the long press that pastes into it. */
+body.touch-play :is(input, textarea, [contenteditable]) {
+  -webkit-touch-callout: default;
 }
 body.touch-play #app > canvas {
   touch-action: none;
