@@ -167,6 +167,7 @@ async function checkInItsOwnBox(): Promise<BotCheck> {
   const widget = document.createElement('div');
   card.append(line, widget);
   box.append(card);
+  const focus = focusKeptThroughTheCheck();
   document.body.append(box);
   const keys = keysHeldByTheCheck();
   try {
@@ -179,7 +180,37 @@ async function checkInItsOwnBox(): Promise<BotCheck> {
   } finally {
     keys.done();
     box.remove();
+    focus.done();
   }
+}
+
+/** The part of a document the check takes the focus from and gives it back to. */
+export interface FocusHolder {
+  readonly activeElement: Element | null;
+  readonly body: Element | null;
+}
+
+/**
+ * The focus, while the check asks. A tap anywhere on the dimmed card, or on
+ * Turnstile's own box, takes it from whatever had it, and the card going leaves
+ * it on nothing: a console game hears only the keys sent to it, the touch pad
+ * presses them at whatever has the focus, so after a check on a phone its
+ * OK, d-pad and HOLD went nowhere and the game said CLICK HERE TO PLAY (the
+ * phone hunt, 7 Dec 2026). When the check ends, a focus left on nothing goes
+ * back to what had it when the check began; one the player has moved on to
+ * something else stays.
+ */
+export function focusKeptThroughTheCheck(holder: FocusHolder = document): { readonly done: () => void } {
+  const had = holder.activeElement;
+  return {
+    done: () => {
+      const now = holder.activeElement;
+      if (!had || had === holder.body || !had.isConnected || (now !== null && now !== holder.body)) {
+        return;
+      }
+      (had as Element & { focus?: (options?: FocusOptions) => void }).focus?.({ preventScroll: true });
+    },
+  };
 }
 
 /**

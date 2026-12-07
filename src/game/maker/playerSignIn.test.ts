@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { keysHeldByTheCheck, signInWith, troubleOf, type SignInParts } from './playerSignIn';
+import { focusKeptThroughTheCheck, keysHeldByTheCheck, signInWith, troubleOf, type SignInParts } from './playerSignIn';
 import { BOT_CHECK_QUIET_MS, BOT_CHECK_TIMEOUT_MS, botCheckNeeded, checkWith, type TurnstileApi } from './turnstile';
 import { TURNSTILE_SITE_KEY } from './submitConfig';
 
@@ -226,5 +226,46 @@ describe('the keyboard while the bot check is asking', () => {
     expect(window.press('Enter')).toEqual({ reachesTheGame: true, defaultPrevented: false });
     // Ending twice is harmless.
     keys.done();
+  });
+
+  it('gives the focus back to the console game when the check ends, so the pad and the keys reach it again', () => {
+    const page = { activeElement: null as Element | null, body: { isConnected: true } as unknown as Element };
+    const element = (name: string, isConnected = true) => {
+      const made = { name, isConnected, focus: vi.fn(() => (page.activeElement = made as unknown as Element)) };
+      return made;
+    };
+    const game = element('game');
+    page.activeElement = game as unknown as Element;
+
+    // Asked, and a tap on the dimmed card (or Turnstile's box, gone with the card) leaves the focus on nothing.
+    let focus = focusKeptThroughTheCheck(page);
+    page.activeElement = page.body;
+    focus.done();
+    expect(game.focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(page.activeElement).toBe(game);
+
+    // An invisible pass, the focus never moved: nothing to do.
+    game.focus.mockClear();
+    focus = focusKeptThroughTheCheck(page);
+    focus.done();
+    expect(game.focus).not.toHaveBeenCalled();
+
+    // The player moved on to something else of their own: it keeps the focus.
+    const field = element('field');
+    focus = focusKeptThroughTheCheck(page);
+    page.activeElement = field as unknown as Element;
+    focus.done();
+    expect(game.focus).not.toHaveBeenCalled();
+
+    // What had it is gone from the page, or the focus was on nothing to begin with: it stays where it is.
+    const gone = element('gone', false);
+    page.activeElement = gone as unknown as Element;
+    focus = focusKeptThroughTheCheck(page);
+    page.activeElement = page.body;
+    focus.done();
+    expect(gone.focus).not.toHaveBeenCalled();
+    focus = focusKeptThroughTheCheck(page);
+    focus.done();
+    expect(page.activeElement).toBe(page.body);
   });
 });
