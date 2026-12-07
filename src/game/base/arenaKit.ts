@@ -5,6 +5,8 @@ import { EMPTY_ARRANGEMENT } from '../items';
 import { availableContracts, FIRST_CONTRACT_ID, secureGrid, securePokemonLimit } from '../objectives';
 import { FIRST_CONTRACT, availableInsertionIds, runInsertions, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
 import { activeSaveSlot, isPlaytestRun } from '../dev/playtestMode';
+import { cloudOver, cloudOverLanding } from '../world/valeCloud';
+import { guidedMission } from './bankMissions';
 import { friendRoom } from '../raidRoom/friendRoom';
 import type { Pokemon } from '../pokemon';
 import { withFaintedKept, type RaidProgress, type RestoredGame } from '../save/SaveManager';
@@ -38,13 +40,22 @@ export interface ArenaKit {
  * Every way into a raid this save may take, in authored order: the ones the
  * contracts unlocked and the ones walked to, narrowed to the active contract's
  * own area while one is running, so a first raid can never be deployed somewhere
- * its objective cannot be reached.
+ * its objective cannot be reached - and on a guided mission's map, to the way in
+ * it lands by (`Errand.landsAt`), walked to or not.
  */
 export function offeredInsertions(progress: RaidProgress): readonly RunInsertion[] {
   const available = availableInsertionIds(progress);
   const first = availableContracts(progress.completedContracts).some((contract) => contract.id === FIRST_CONTRACT_ID);
-  return runInsertions().filter(
-    (insertion) => available.includes(insertion.id) && (!first || insertion.mapId === FIRST_CONTRACT.mapId),
+  // A guided mission that lands somewhere of its own is the one way into its
+  // map while it is out (`Errand.landsAt`); every other map is as it was.
+  const landsAt = guidedMission(progress)?.landsAt;
+  const missionLanding = landsAt === undefined ? undefined : runInsertions().find((insertion) => insertion.id === landsAt);
+  const clouded = cloudOver(progress.cloudEarned ?? 0);
+  const held = missionLanding && !clouded.includes(cloudOverLanding(missionLanding.id) ?? '') ? missionLanding : undefined;
+  return runInsertions().filter((insertion) =>
+    held && insertion.mapId === held.mapId
+      ? insertion.id === held.id
+      : available.includes(insertion.id) && (!first || insertion.mapId === FIRST_CONTRACT.mapId),
   );
 }
 

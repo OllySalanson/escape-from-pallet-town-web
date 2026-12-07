@@ -1,6 +1,7 @@
 // The ladder's second mission, THE BOLTHOLE KEY, played as a newcomer plays it:
-// a save with Joy's bag home lands at Mill Square, hears Oak's word, follows the
-// compass into THE CROSSING to MEOWTH'S HOARD, fights the MEOWTH sat on it,
+// a save with Joy's bag home lands at the Stepping Stones in THE CROSSING (the
+// one way in the rim offers it, `Errand.landsAt`), hears Oak's word, follows the
+// compass to MEOWTH'S HOARD, fights the MEOWTH sat on it,
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
@@ -9,7 +10,7 @@
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
 // line is what happened; pictures are numbered in order. It checks, and exits 1
-// on any failure: Oak's word on landing names BRIDGE ROAD and the hoard; the compass goes
+// on any failure: the rim offers the Stepping Stones alone and the raid lands there; Oak's word on landing names THE CROSSING and the hoard; the compass goes
 // to the hoard; the hoard's caption names the key; the MEOWTH comes at the
 // player; the key is first in the search, and taking it Oak calls the ride in a box after it; the hoard opens again
 // on one or two pieces of furniture; and the raid ends home with the key.
@@ -210,10 +211,24 @@ try {
   };
 
   await page.send('Page.navigate', { url });
+  // At the rim, before the jump: the one way into the vale it offers, and a
+  // picture of it (`00-`, so the raid's own pictures keep their numbers).
+  const atTheRim = async (expression, what) => {
+    if (what === 'the button that jumps') {
+      const ways = await page.evaluate(
+        `${GAME}.scene.getScene('hub').offeredWays.filter(([, way]) => way.mapId === 'greystone-vale').map(([id]) => id)`,
+      );
+      say(`the rim offers: ${ways.join(', ')}`);
+      check(ways.length === 1 && ways[0] === 'greystone-vale-stepping-stones', 'the rim offers one way into the vale, the Stepping Stones');
+      await wait(800);
+      await page.screenshot(`${out}/00-the-rim.png`);
+    }
+    return until(expression, what);
+  };
   await deploy(page, url, {
     press,
     click,
-    until,
+    until: atTheRim,
     wait,
     paused: true,
     missions: 1,
@@ -238,7 +253,9 @@ try {
   check(plan.mission?.errandId === 'bolthole-key' && Boolean(plan.mission.cache), 'the raid is out for THE BOLTHOLE KEY, kept in a landmark');
   check(JSON.stringify(plan.clouded) === JSON.stringify(['cloud-the-vale']), 'THE CROSSING is open and the rest of the vale under cloud');
   const landing = await readOn();
-  check(landing.some((line) => line.includes('BRIDGE ROAD')) && landing.some((line) => line.includes("MEOWTH's hoard")), "Oak's word on landing names BRIDGE ROAD and MEOWTH's hoard");
+  const fell = await world(`b.runSession.plan.insertion.id`);
+  check(fell === 'greystone-vale-stepping-stones', `the raid lands at the Stepping Stones, beside the hoard (${fell})`);
+  check(landing.some((line) => line.includes('THE CROSSING')) && landing.some((line) => line.includes("MEOWTH's hoard")), "Oak's word on landing names THE CROSSING and MEOWTH's hoard");
   await wait(300);
   await shot('oaks-word-read');
   const hoard = await world(`(() => { const poi = b.currentMap.pois.find((p) => p.id === b.runSession.plan.guidedMission.cache); return poi ? { label: poi.label, at: poi.position } : null; })()`);
@@ -405,8 +422,9 @@ try {
     await wait(50);
   }
   say(`ways in: ${lights}, under the cloud at its darkest: ${darkest}`);
-  // A save two missions in is offered only Millbrook's landings, which no cloud
-  // was over, so there is no way in for the rolling cloud to keep dark here.
+  // A save two missions in is offered Millbrook's landings and the Stepping
+  // Stones it landed at, which no cloud was over by then, so there is no way
+  // in for the rolling cloud to keep dark here.
   say(darkest > 0 ? 'a way in stayed dark under the rolling cloud until it went off it' : 'every way in offered was on open ground, so none waited for the cloud');
   await wait(600);
   check((await page.evaluate(dark)) === 0, 'and every way in is lit once it has');

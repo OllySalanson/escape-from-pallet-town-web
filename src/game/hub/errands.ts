@@ -5,7 +5,7 @@ import { MACHINES } from '../pokemon/machines';
 import { TRADER_BARTERS } from './trader';
 import { isFirstRaid } from './firstRaid';
 import type { ContractPokemon } from '../objectives/contracts';
-import { availableInsertionIds, frontDoorFor } from '../run/runGeneration';
+import { availableInsertionIds, frontDoorFor, type RunInsertionId } from '../run/runGeneration';
 import type { RaidProgress } from '../save/SaveManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
 import { districtsForMap, type MapDistrict } from '../world/districts';
@@ -176,6 +176,18 @@ interface ErrandCommon {
    * new save's first, is told what those are instead.
    */
   readonly landing?: readonly string[];
+  /**
+   * Where a raid out for it lands while it is the raid's guided mission: the
+   * way in the mission before it uncovered, beside its thing, and the only one
+   * the rim offers on its map (`base/arenaKit.ts` `offeredInsertions`), so the
+   * whole rim is over it and the rail keeps its shape. THE BOLTHOLE KEY's raid
+   * landed at Millbrook again, on the square raid 1 had, and its ride came to
+   * WESTWARD ROAD, 86 steps back past the landing: THE CROSSING has no way out
+   * of its own (first-session critic, 7 Dec 2026). From the Stepping Stones the
+   * raid runs one way west - the hoard, BRIDGE ROAD, Millbrook - to the ride.
+   * With none, the map's ways in as ever.
+   */
+  readonly landsAt?: RunInsertionId;
   /**
    * What Oak says as he walks the player on to this keeper, the last
    * mission's piece just awake (`base/oakEscort.ts` `oakTakesYouOn`): his own
@@ -495,7 +507,9 @@ export const ERRANDS: readonly Errand[] = [
       // one rides home beside the key in the smallest pack.
       keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
     },
-    landing: ["OAK: The cloud's off BRIDGE ROAD - go through!", "OAK: Follow the compass to MEOWTH's hoard!"],
+    // Said at the Stepping Stones (`landsAt`), already over the bridge and in.
+    landing: ["OAK: The cloud's off THE CROSSING!", "OAK: Follow the compass to MEOWTH's hoard!"],
+    landsAt: 'greystone-vale-stepping-stones',
     asks: ["A MEOWTH's been robbing THE BOLTHOLE!", 'It took the key to THE CROSSING.'],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
     // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).

@@ -3,7 +3,8 @@ import { Bag } from '../items';
 import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
-import { benchToKeep, flowForGame, teamOnTheBar } from './arenaKit';
+import { FIRST_CONTRACT_ID } from '../objectives';
+import { benchToKeep, flowForGame, offeredInsertions, teamOnTheBar } from './arenaKit';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -173,5 +174,37 @@ describe('the team on the controls bar at base', () => {
       raidProgress: { ...DEFAULT_RAID_PROGRESS },
     });
     expect(teamOnTheBar(saves.load()!).map((pokemon) => pokemon.base.id)).toEqual(['charmander']);
+  });
+});
+
+// The first-session critic, 7 Dec 2026: mission 2 landed at Millbrook again, on
+// raid 1's square, and its ride came 86 steps back past the landing.
+describe('the ways in a guided mission is offered', () => {
+  // Past the first contract, which holds a save to its own map while the suite has no map retired.
+  const vale = (progress: Partial<typeof DEFAULT_RAID_PROGRESS>) =>
+    offeredInsertions({ ...DEFAULT_RAID_PROGRESS, completedContracts: [FIRST_CONTRACT_ID], ...progress })
+      .filter((insertion) => insertion.mapId === 'greystone-vale')
+      .map((insertion) => insertion.id);
+  const keyInHand = { id: 'bolthole-key', status: 'started' as const, found: 0, lossesHeard: 0 };
+
+  it('is THE BOLTHOLE KEY\'s Stepping Stones, beside the hoard, and nothing else on the vale - so the whole rim is over it', () => {
+    expect(vale({ cloudEarned: 1, errands: [keyInHand] })).toEqual(['greystone-vale-stepping-stones']);
+  });
+
+  it('is every way in as ever once the key is home', () => {
+    const home = vale({ cloudEarned: 2, errands: [{ ...keyInHand, status: 'completed' as const }] });
+    expect(home).not.toEqual(['greystone-vale-stepping-stones']);
+    // The Stepping Stones stay a way in only once they have been walked to.
+    expect(home).not.toContain('greystone-vale-stepping-stones');
+    const walked = vale({
+      cloudEarned: 2,
+      errands: [{ ...keyInHand, status: 'completed' as const }],
+      reachedInsertions: ['greystone-vale-stepping-stones'],
+    });
+    expect(walked).toContain('greystone-vale-stepping-stones');
+  });
+
+  it('is not changed by the key while THE CROSSING is still under cloud', () => {
+    expect(vale({ cloudEarned: 0, errands: [keyInHand] })).not.toContain('greystone-vale-stepping-stones');
   });
 });
