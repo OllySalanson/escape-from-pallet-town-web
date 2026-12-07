@@ -321,7 +321,7 @@ export const ERRANDS: readonly Errand[] = [
     // Brock says so rather than letting the disc be found useless in the pack
     // (`TM39_NAMED_READERS`, held to the table by the test).
     thanks: [
-      'My crate! Not a bolt missing. Take TM39: Rock Tomb hurls boulders.',
+      'My crate! Not a bolt missing. Take TM39: ROCK TOMB hurls boulders.',
       `${TM39_NAMED_READERS.join(', ').replace(/, ([^,]*)$/, ' and $1')} can learn it. No starter can.`,
     ],
     lost: [
@@ -389,7 +389,7 @@ export const ERRANDS: readonly Errand[] = [
     // FireRed's captain hands over HM01 once he is feeling better.
     thanks: [
       'Her log! Every voyage, in my own hand. Thank you, truly.',
-      'Take this. It cut me a way through anything once. HM01 is Cut.',
+      'Take this. It cut me a way through anything once. HM01 is CUT.',
     ],
     lost: ['Lost to the sea twice over? Ah, well. The sea keeps what it likes.', 'Her log is still out there, somewhere at THE WRECK.'],
     reward: {
@@ -420,7 +420,7 @@ export const ERRANDS: readonly Errand[] = [
     // FireRed's own, as he gets his teeth back and gives HM04.
     thanks: [
       'Ah, now I can talk! Thanks! No one could understand a word I said.',
-      'Have this as a token of thanks. HM04 contains Strength.',
+      'Have this as a token of thanks. HM04 contains STRENGTH.',
     ],
     lost: ['Hoh hoh! Hoo hoff hem? (You lost them?)', '(He sighs, and points to SAFARI MARSH again.)'],
     lostWaits: '(He points at you, then down at the vale: where you fell, then.)',
