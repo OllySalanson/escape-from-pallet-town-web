@@ -16,6 +16,7 @@
  *
  * Phaser-free, so the pockets and the words are tested without a browser.
  */
+import { errandForItem, giverCalled } from '../hub/errands';
 import { levelText } from '../pokemon/levelText';
 import {
   EMPTY_ARRANGEMENT,
@@ -133,8 +134,11 @@ export function whereItIsUsed(item: ItemDefinition): string {
       return 'Pack it at the rack and ride it in a raid.';
     case 'pack':
       return 'Wear it into a raid: the pack is chosen at the rack in THE RAID ARENA.';
-    case 'errand':
-      return 'Take it to whoever asked for it.';
+    case 'errand': {
+      // The giver by name, as the PACK says it in a raid (the phone tester, 7 Dec 2026).
+      const errand = errandForItem(item.id);
+      return errand ? `Take it to ${giverCalled(errand)}.` : 'Take it to whoever asked for it.';
+    }
     case 'furniture':
       return 'Put it out in THE BOLTHOLE: DECORATE (H) in the house.';
     case 'wearable':
