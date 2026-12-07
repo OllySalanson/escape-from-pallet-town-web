@@ -218,7 +218,7 @@ export const SOUND_EFFECTS = {
   },
   distantHorn: {
     channel: 'world',
-    moment: 'Now and then, out in the harbour, the S.S. Anne sounds her horn; heard in the Raid Arena, it comes up out of the pit',
+    moment: "Now and then, out in the harbour, the S.S. Anne sounds her horn; heard in the Raid Arena, it comes up out of the pit; and a raid's boat sounds it coming in to its exit where the player can see it",
     // One low blast, far off: quieter and shorter than the Seagallop's, and
     // lower, so it reads as a bigger ship further away.
     tones: [saw(82, 0.5, 0.05), saw(123, 0.5, 0.03)],
@@ -537,7 +537,7 @@ export const SOUND_EFFECTS = {
   },
   bikeBell: {
     channel: 'world',
-    moment: 'Getting on the Bicycle - its bell, as FireRed rings it',
+    moment: "Getting on the Bicycle - its bell, as FireRed rings it; and a raid's bike ringing it as it comes in to its exit where the player can see it",
     // FireRed's SE_BIKE_BELL is two bright strikes of a small bell; a bell is a
     // square with a quick fall, and the second strike a little quieter.
     tones: [sweep(sq(1568, 0.07, 0.05), 1480), sweep(sq(1568, 0.12, 0.04, 0.1), 1397)],

@@ -30,6 +30,12 @@ export class ExitVehicleSprite {
   private readonly restX: number;
   private readonly restY: number;
   private open: boolean;
+  /**
+   * Opened while nobody was looking: it waits out of sight, and comes in the
+   * first time its exit is on screen (`update`'s `seen`), so the player sees
+   * it arrive rather than finding it parked.
+   */
+  private coming = false;
   private arrivedAt: number | undefined;
   private departedAt: number | undefined;
   private readonly depths: { readonly waiting: number; readonly open: number };
@@ -41,11 +47,14 @@ export class ExitVehicleSprite {
       readonly open: boolean;
       /** Where it is drawn while it waits for its exit to open, and once it has. */
       readonly depth: { readonly waiting: number; readonly open: number };
+      /** Open, but called while out of sight and not yet come in (`RunSession.ridesComing`). */
+      readonly coming?: boolean;
     },
   ) {
     this.ride = ride;
     this.picture = ridePicture(ride);
     this.open = options.open;
+    this.coming = options.open && options.coming === true;
     this.depths = options.depth;
     this.restX = ride.at.x * TILE + this.picture.centre.x;
     this.restY = ride.at.y * TILE + this.picture.centre.y;
@@ -60,7 +69,7 @@ export class ExitVehicleSprite {
       .image(this.restX, this.restY, this.picture.texture, this.picture.frame)
       .setFlipX(this.picture.flipX);
     this.settleDepth();
-    this.pose(this.open ? rideIdle(ride.vehicle, 0) : rideLocked(ride, 0));
+    this.pose(!this.open ? rideLocked(ride, 0) : this.coming ? rideArrival(ride, 0) : rideIdle(ride.vehicle, 0));
   }
 
   /** The pixels the ride covers at rest: what its caption is seated round. */
@@ -79,15 +88,17 @@ export class ExitVehicleSprite {
   }
 
   /**
-   * Opens or shuts it. A ride whose exit has just opened comes in; one shut
-   * again (a new raid on the same scene) is simply there, not yet come.
+   * Opens or shuts it. A ride whose exit has just opened is on its way, and
+   * comes in as soon as it is seen (`update`); one shut again (a new raid on
+   * the same scene) is simply there, not yet come.
    */
-  public setOpen(open: boolean, nowMs: number): void {
+  public setOpen(open: boolean): void {
     if (open === this.open) {
       return;
     }
     this.open = open;
-    this.arrivedAt = open ? nowMs : undefined;
+    this.coming = open;
+    this.arrivedAt = undefined;
     this.settleDepth();
   }
 
@@ -103,20 +114,45 @@ export class ExitVehicleSprite {
     this.shadow?.setVisible(visible);
   }
 
-  public update(nowMs: number): void {
+  /**
+   * Poses it for this frame.
+   *
+   * @param seen Whether its exit is on screen with room round it, so that it
+   *   can come in where the player watches it do so.
+   * @returns Whether it began coming in this frame, which the scene answers
+   *   with its sound.
+   */
+  public update(nowMs: number, seen = true): boolean {
     if (this.departedAt !== undefined) {
       this.pose(rideDeparture(this.ride, nowMs - this.departedAt));
-      return;
+      return false;
     }
     if (!this.open) {
       this.pose(rideLocked(this.ride, nowMs));
-      return;
+      return false;
+    }
+    let cameIn = false;
+    if (this.coming) {
+      if (!seen) {
+        // Out where it comes in from, and out of sight with it.
+        this.pose(rideArrival(this.ride, 0));
+        return false;
+      }
+      this.coming = false;
+      this.arrivedAt = nowMs;
+      cameIn = true;
     }
     if (this.arrivedAt !== undefined && nowMs - this.arrivedAt < RIDE_ARRIVAL_MS) {
       this.pose(rideArrival(this.ride, nowMs - this.arrivedAt));
-      return;
+      return cameIn;
     }
     this.pose(rideIdle(this.ride.vehicle, nowMs));
+    return cameIn;
+  }
+
+  /** Whether it has been called and has not yet come in where it could be seen. */
+  public get onItsWay(): boolean {
+    return this.open && this.coming;
   }
 
   public destroy(): void {
