@@ -20,14 +20,16 @@ const GAME: SaveSummary = { kind: 'game', pokemon: 5, badges: 2, raids: 9 };
 const BROKEN: SaveSummary = { kind: 'unreadable' };
 
 describe('the title menu', () => {
-  it('does not offer a continue to someone who has never played', () => {
+  it('does not offer a continue to someone who has never played, not even a dim one', () => {
     const menu = titleMenu(NONE);
-    const carry = menu.choices.find((choice) => choice.id === 'continue')!;
 
-    expect(carry.enabled).toBe(false);
-    expect(carry.detail).toBe('NO SAVED GAME');
+    // FireRed's title has no CONTINUE before there is a save. A greyed-out
+    // NO SAVED GAME was the biggest thing on a newcomer's first screen.
+    expect(menu.choices.map((choice) => choice.id)).toEqual(['new', 'maker', 'playtest']);
+    expect(menu.choices.every((choice) => choice.enabled)).toBe(true);
     expect(menu.initial).toBe('new');
-    expect(menu.choices.find((choice) => choice.id === 'new')).toMatchObject({ enabled: true });
+    expect(menu.choices[0]).toMatchObject({ label: 'NEW GAME' });
+    expect(menu.choices[0].detail).toBeUndefined();
   });
 
   it('starts on continue for someone with a game, and says whose it is', () => {

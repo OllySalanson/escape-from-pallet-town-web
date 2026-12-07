@@ -3,8 +3,10 @@
 Screens at 3x (`*-3x.png`, the 400x256 stage) and on the smallest stage
 (`*-small.png`, 320x240 at 3x):
 
-- `title-fresh` - a browser with no save. CONTINUE is drawn dim and says
-  `NO SAVED GAME`; the cursor starts on NEW GAME and never lands on the dead row.
+- `title-fresh` - a browser with no save. These pictures show CONTINUE drawn
+  dim, saying `NO SAVED GAME`. Since 7 Dec 2026 there is no CONTINUE at all
+  until there is a save, as on FireRed's title, and NEW GAME is the top choice
+  (`docs/screens/title-no-dead-continue/`).
 - `title-saved` - a game in progress. CONTINUE holds the cursor and says whose
   game it is (`1 POKEMON · 0 CONTRACTS`); NEW GAME says what it costs
   (`ERASES THE SAVE`) before it is chosen.
