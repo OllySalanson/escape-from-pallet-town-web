@@ -27,9 +27,10 @@
 // the harbour's ending, every mission's thing up over the player's head and
 // fireworks over the harbour, then Oak says it was the last of the cloud.
 //
-// --own-way, with --mission=3: ESC on the walk out. Oak lets them go and goes
-// home, and the lab wakes as they stand there, watched from where they are;
-// BROCK is at the next cloud's edge. With --mission=14 they then hand the
+// --own-way, from --mission=3 on: ESC on the walk out. Oak lets them go and
+// goes home, and the piece wakes as they stand there, watched from where they
+// are, with the thing still theirs to hand over; the next keeper is at the
+// next cloud's edge (with --mission=3, the lab and BROCK). With --mission=14 they then hand the
 // SUN HAT over to the COURSE KEEPER themselves, and the ending plays there,
 // Oak on the radio.
 //
@@ -125,13 +126,13 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^ANGLER: "The cloud came down/,
     /^OAK: "I'll be in my lab\. Come and see me!"$/,
   ],
-}[mission] ?? [
+}[mission] ?? (ownWay ? [/^OAK: "You've got .*! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/] : [
   /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
     ? [/^OAK: "Now - .* wants a word\. This way!"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. I'll be in my lab!"$/]),
-];
+]);
 
 try {
   const wait = (ms, frameMs = 100) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / frameMs))}, ${frameMs})`);
