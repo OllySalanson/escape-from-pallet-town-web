@@ -23,7 +23,7 @@ describe('Brock on a rung', () => {
 
   it('says what is short', () => {
     const quote = brockQuoteFor(vaultHolding({ 'parts-crate': 1 }), [], 'secure-locker-1');
-    expect(quote.lines[1]).toBe('That takes 4 Parts Crates. You are short 3 Parts Crates.');
+    expect(quote.lines[1]).toBe("That takes 4 Parts Crates. You're short 3 Parts Crates.");
     expect(quote.upgradeId).toBe('secure-locker-1');
   });
 
