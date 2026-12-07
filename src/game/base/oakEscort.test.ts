@@ -249,8 +249,8 @@ describe('what is said on the way', () => {
       joyTakesThemForTheMachine(longest),
       joyHealed(false),
       joyHealed(true),
-      // Her last word at the counter, with her name on it, before the LEFTOVERS are received.
-      ...BANK_MISSIONS.filter(({ bank }) => bank === 'center').map(({ errand }) => saidBy('JOY', errand.thanks[errand.thanks.length - 1])),
+      // Her last word at the counter, with her name on it: the LEFTOVERS put on the partner.
+      ...BANK_MISSIONS.filter(({ bank }) => bank === 'center').map(({ errand }) => saidBy('JOY', errand.reward.putOnThePartner!(longest))),
       OAK_GOES_BACK,
       OAK_FOUND_THE_KEY,
       OAK_YOUR_OWN_WAY,

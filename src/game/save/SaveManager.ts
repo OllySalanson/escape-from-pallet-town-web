@@ -55,6 +55,7 @@ import {
   currentItemId,
   formatMoney,
   isFoundOnly,
+  isHeldItemId,
   itemAmountFor,
   BASE_SECURE_GRID,
   itemAmountsFor,
@@ -2617,7 +2618,9 @@ export class SaveManager {
    * nothing when the thing is not in the vault, the errand is not in hand, or
    * nothing could be saved.
    */
-  public completeErrand(id: string): { readonly errand: Errand; readonly reward: ErrandReward } | undefined {
+  public completeErrand(
+    id: string,
+  ): { readonly errand: Errand; readonly reward: ErrandReward; readonly heldBy?: string } | undefined {
     const errand = getErrand(id);
     const game = this.load();
     if (
@@ -2631,8 +2634,17 @@ export class SaveManager {
     // An HM the vault already holds is paid as its worth at Bill's instead (`errandRewardFor`).
     const reward = errandRewardFor(errand, (itemId) => game.stash.itemCount(itemId) > 0);
     game.stash.removeItem(errand.itemId, 1);
+    // Put on the partner by the giver, if its slot is empty (`ErrandReward.putOnThePartner`).
+    const partner = reward.putOnThePartner ? game.stash.partner()?.pokemon : undefined;
+    const only = reward.items.length === 1 && reward.items[0].quantity === 1 ? reward.items[0].itemId : undefined;
+    const putOn = partner && partner.heldItemId === null && isHeldItemId(only) ? only : undefined;
+    if (partner && putOn !== undefined) {
+      partner.giveHeldItem(putOn);
+    }
     for (const { itemId, quantity } of reward.items) {
-      game.stash.addItem(itemId, quantity);
+      if (itemId !== putOn) {
+        game.stash.addItem(itemId, quantity);
+      }
     }
     for (const pokemon of rewardPokemon({ summary: reward.summary, items: [], pokemon: reward.pokemon })) {
       game.stash.addPokemon(pokemon);
@@ -2641,7 +2653,10 @@ export class SaveManager {
       ...game.raidProgress,
       errands: withErrandCompleted(game.raidProgress.errands, id),
     };
-    return this.save({ ...game, raidProgress }) ? { errand, reward } : undefined;
+    if (!this.save({ ...game, raidProgress })) {
+      return undefined;
+    }
+    return partner && putOn !== undefined && partner.heldItemId === putOn ? { errand, reward, heldBy: partner.name.toUpperCase() } : { errand, reward };
   }
 
   /** The first contract's banking path, named for the one raid that uses it. */

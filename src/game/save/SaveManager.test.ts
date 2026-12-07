@@ -3065,6 +3065,35 @@ describe('errands (hub/errands.ts)', () => {
     expect(saves.load()!.stash.itemCount('tm39-rock-tomb')).toBe(1);
   });
 
+  // The first-session critic, 7 Dec 2026, and the pick that followed: Joy heals
+  // the team, then gives the LEFTOVERS, put on the partner rather than left as
+  // a job in YOUR THINGS.
+  it("puts Joy's LEFTOVERS on the partner when its slot is empty, and into the vault when it is not", () => {
+    const joysBag = (held: string | null): SaveManager => {
+      const saves = new SaveManager(new MemoryStorage());
+      const stash = new Stash();
+      stash.addItem('medicine-bag', 1);
+      const charmander = new Pokemon(CHARMANDER, 6);
+      charmander.giveHeldItem(held);
+      stash.adoptPartner(stash.addPokemon(charmander, 'charmander-1'));
+      saves.save({ party: new PokemonParty(), mapId: 'pallet-town', position: { x: 6, y: 8 }, bag: new Bag(), stash });
+      saves.askErrand('medicine-bag');
+      return saves;
+    };
+    const empty = joysBag(null);
+    expect(empty.completeErrand('medicine-bag')?.heldBy).toBe('CHARMANDER');
+    const game = empty.load()!;
+    expect(game.stash.partner()?.pokemon.heldItemId).toBe('leftovers');
+    expect(game.stash.itemCount('leftovers')).toBe(0);
+    expect(game.stash.itemCount('medicine-bag')).toBe(0);
+
+    const holding = joysBag('quick-claw');
+    expect(holding.completeErrand('medicine-bag')?.heldBy).toBeUndefined();
+    const vault = holding.load()!.stash;
+    expect(vault.partner()?.pokemon.heldItemId).toBe('quick-claw');
+    expect(vault.itemCount('leftovers')).toBe(1);
+  });
+
   it('pays Bill’s in a Pokémon, into the vault', () => {
     const storage = new MemoryStorage();
     const saves = new SaveManager(storage);

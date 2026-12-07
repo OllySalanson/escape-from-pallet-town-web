@@ -91,9 +91,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^You handed over the MEDICINE BAG\.$/,
     /^JOY: "I'll take .* for a moment\."$/,
     /^JOY: "We've restored your Pokémon to full health\."$/,
-    /^JOY: "These LEFTOVERS heal a little each turn\."$/,
-    /^You received LEFTOVERS\.$/,
-    /^JOY: "Pick a holder in YOUR THINGS \(B\)\."$/,
+    /^JOY: "Here - LEFTOVERS for .+ to hold!"$/,
     /^OAK: "The POLICEMAN wants a word\. This way!"$/,
     /^POLICEMAN: "A MEOWTH's been robbing THE BOLTHOLE!"$/,
     /^POLICEMAN: "It took the key to THE CROSSING\."$/,
@@ -286,7 +284,7 @@ try {
       heard.push(line);
       console.log(`     said: ${line}`);
       const beat = EXPECTED.findIndex((pattern) => pattern.test(line));
-      await shot(`said-${heard.length}`, beat === 0 || beat === EXPECTED.length - 1 || /POLICEMAN|OFFICER|Well|MEDICINE BAG|LEFTOVERS\./.test(line));
+      await shot(`said-${heard.length}`, beat === 0 || beat === EXPECTED.length - 1 || /POLICEMAN|OFFICER|Well|MEDICINE BAG|LEFTOVERS/.test(line));
       await press('Space');
       await wait(300);
       // Joy's counter: the bag set down beside her, and her machine at work.
@@ -334,6 +332,12 @@ try {
     check(!sawCheer, 'no ending: the ladder is not done');
   }
   check(progress.cloudLifted === mission, `the save has watched the piece wake (${progress.cloudLifted})`);
+  if (mission === 1) {
+    // Joy puts her LEFTOVERS on the partner, so the next fight shows what they do (`ErrandReward.putOnThePartner`).
+    const stash = (await saved()).stash;
+    const partner = (stash.pokemon ?? []).find((each) => each.id === stash.partnerId);
+    check(partner?.pokemon?.heldItemId === 'leftovers', `the partner holds JOY's LEFTOVERS (${partner?.pokemon?.heldItemId})`);
+  }
   check(end?.phase === null, `the player is their own again (${JSON.stringify(end)})`);
   if (mission >= 3) {
     const next = LADDER[mission];

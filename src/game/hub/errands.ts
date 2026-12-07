@@ -59,6 +59,18 @@ export interface ErrandReward {
    * own voice, as their thanks are.
    */
   readonly use?: string;
+  /**
+   * Put straight on the partner by the giver, when its slot is empty, rather
+   * than into the vault: one box in the giver's voice, naming who holds it, in
+   * place of `received` and `use` (`SaveManager.completeErrand` says who).
+   * Joy's LEFTOVERS ended the first homecoming's heal on three boxes and a
+   * job to do in YOUR THINGS, a second new idea on the homecoming whose one
+   * new thing is the town waking (first-session critic, 7 Dec 2026; the pick:
+   * she heals your Pokémon, then gives the LEFTOVERS, and the next fight shows
+   * them working). A partner already holding something has it in the vault,
+   * said as `received` and `use` are.
+   */
+  readonly putOnThePartner?: (holder: string) => string;
   /** The reward in a few words, for the drop-in screen and the favours list. */
   readonly summary: string;
 }
@@ -304,13 +316,7 @@ export const ERRANDS: readonly Errand[] = [
       'Our MEDICINE BAG went out on a call and never came home.',
       "It's lying out there somewhere in MILLBROOK.",
     ],
-    thanks: [
-      'Our MEDICINE BAG! Thank you so much - everything is still in it.',
-      // Said as she hands them over, in eight words with her name: "Held
-      // LEFTOVERS heal a little each turn." read as a manual's entry, and "Give
-      // them out" as handing them round (the AI-stank hunt, 7 Dec 2026).
-      'These LEFTOVERS heal a little each turn.',
-    ],
+    thanks: ['Our MEDICINE BAG! Thank you so much - everything is still in it.'],
     lost: [
       // Each keeper takes a loss in their own way (Oak's note above): Joy and
       // BILL were the two still asking "You had it, and it never made it
@@ -324,6 +330,10 @@ export const ERRANDS: readonly Errand[] = [
       items: [{ itemId: 'leftovers', quantity: 1 }],
       received: 'You received LEFTOVERS.',
       use: 'Pick a holder in YOUR THINGS (B).',
+      // On the partner as she hands them back, and the next fight shows what
+      // they do: "These LEFTOVERS heal a little each turn." and the pick of a
+      // holder were the homework it replaces (first-session critic, 7 Dec 2026).
+      putOnThePartner: (holder) => `Here - LEFTOVERS for ${holder} to hold!`,
       summary: 'Leftovers, to hold',
     },
   },
@@ -1081,6 +1091,8 @@ export function errandLines(
   reward: ErrandReward = beat.errand.reward,
   /** How the giver's own words are said: as they are in their room, or named where somebody else is talking too. */
   spoken?: (line: string) => string,
+  /** Who the reward was put on (`ErrandReward.putOnThePartner`), by name; absent when it went into the vault. */
+  heldBy?: string,
 ): readonly string[] {
   const { errand } = beat;
   const said = (lines: readonly string[]): readonly string[] => (spoken ? lines.map(spoken) : lines);
@@ -1088,10 +1100,26 @@ export function errandLines(
     case 'ask':
       return said(errand.asks);
     case 'thanks':
-      return [`You handed over ${thingHandedOver(errand)}.`, ...said(errand.thanks), reward.received, ...said(reward.use ? [reward.use] : [])];
+      return [`You handed over ${thingHandedOver(errand)}.`, ...said(errand.thanks), ...rewardLines(reward, said, heldBy)];
     case 'lost':
       return said(beat.waits ? [...errand.lost.slice(0, -1), errand.lostWaits ?? LOST_THING_WAITS_LINE] : errand.lost);
   }
+}
+
+/**
+ * What is said as a favour's reward is handed over: one box in the giver's
+ * voice when it was put on somebody (`ErrandReward.putOnThePartner`), else
+ * FireRed's "You received", and where it is used when that is somewhere unshown.
+ */
+export function rewardLines(
+  reward: ErrandReward,
+  said: (lines: readonly string[]) => readonly string[],
+  heldBy?: string,
+): readonly string[] {
+  if (heldBy !== undefined && reward.putOnThePartner) {
+    return said([reward.putOnThePartner(heldBy)]);
+  }
+  return [reward.received, ...said(reward.use ? [reward.use] : [])];
 }
 
 /** Errands asked and not yet done, in catalogue order. */

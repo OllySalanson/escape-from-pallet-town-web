@@ -236,12 +236,23 @@ describe('errands', () => {
     expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from BROCK.']);
   });
 
-  // The missions first-hour playtest, 6 Dec 2026: "A Pokémon holding them heals
-  // every turn", and nothing of how one comes to hold them.
-  it("says where Joy's LEFTOVERS are given, in her own voice, once they are in hand", () => {
+  // The first-session critic, 7 Dec 2026: the heal ended on three boxes and a
+  // job in YOUR THINGS. Put on the partner, they are one box of hers, and the
+  // next fight shows what they do.
+  it("puts Joy's LEFTOVERS on the partner in one box of hers, and says where they are given only when they went to the vault", () => {
     const joy = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
-    const lines = errandLines({ kind: 'thanks', errand: joy }, joy.reward, (line) => `JOY: "${line}"`);
+    const named = (line: string) => `JOY: "${line}"`;
+    expect(errandLines({ kind: 'thanks', errand: joy }, joy.reward, named, 'CHARMANDER')).toEqual([
+      'You handed over the MEDICINE BAG.',
+      'JOY: "Our MEDICINE BAG! Thank you so much - everything is still in it."',
+      'JOY: "Here - LEFTOVERS for CHARMANDER to hold!"',
+    ]);
+    // The partner already holding something: into the vault, and where they are given.
+    const lines = errandLines({ kind: 'thanks', errand: joy }, joy.reward, named);
     expect(lines.slice(-2)).toEqual(['You received LEFTOVERS.', 'JOY: "Pick a holder in YOUR THINGS (B)."']);
+    for (const errand of ERRANDS.filter((each) => each.id !== 'medicine-bag')) {
+      expect(errand.reward.putOnThePartner, errand.id).toBeUndefined();
+    }
     // Only a thing used somewhere unshown says so.
     for (const errand of ERRANDS.filter((each) => each.id !== 'medicine-bag')) {
       expect(errand.reward.use, errand.id).toBeUndefined();
