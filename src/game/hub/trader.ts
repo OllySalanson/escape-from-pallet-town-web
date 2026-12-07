@@ -333,7 +333,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-leftovers',
     name: 'Leftovers',
     detail:
-      'A second set of Leftovers, which is the nearest thing to a Potion a raid does not have to carry.',
+      "A second set of Leftovers, which is the nearest thing to a Potion a raid doesn't have to carry.",
     icon: 'leftovers',
     gives: { itemId: 'leftovers', quantity: 1 },
     takes: [
@@ -386,7 +386,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
       foundOnOffer(
         'Vulpix becomes Ninetales and Growlithe becomes Arcanine, on the spot and with no level asked for.',
         [{ mapId: 'route-1', text: 'Found in the charcoal burn at the bottom of Route 1, if you would rather walk.' }],
-        'None lies about anywhere you can raid: he is the only way to one.',
+        "None lies about anywhere you can raid: he's the only way to one.",
         offered,
       ),
     icon: 'fire-stone',
@@ -409,7 +409,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
         'Shellder becomes Cloyster, and a Poliwhirl or a Staryu answers it too.',
         [
           { mapId: 'pallet-town', text: 'Found out on the beacon headland at Pallet, behind the salter.' },
-          { mapId: 'greystone-vale', text: 'There is one at THE SAILORS\u2019 REST on GULL STRAND, if you would rather fight the Gastly sat on it.' },
+          { mapId: 'greystone-vale', text: "There's one at THE SAILORS\u2019 REST on GULL STRAND, if you'd rather fight the Gastly sat on it." },
         ],
         'None lies about anywhere you can raid.',
         offered,
@@ -434,7 +434,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
         'Gloom becomes Vileplume and Weepinbell becomes Victreebel - both a level past what you catch.',
         [
           { mapId: 'floodplain-relay', text: 'Found in the withy beds at the far end of the Floodplain.' },
-          { mapId: 'greystone-vale', text: 'There is one at the APPLE CART on ORCHARD TERRACES, if you would rather fight the Doduo sat on it.' },
+          { mapId: 'greystone-vale', text: "There's one at the APPLE CART on ORCHARD TERRACES, if you'd rather fight the Doduo sat on it." },
         ],
         'None lies about anywhere you can raid.',
         offered,
@@ -553,7 +553,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-lockpick',
     name: 'Lockpick',
     detail:
-      'It opens one locked crate in the field, and snaps in the lock doing it. Most locks give to one; a gate with a key of its own will not.',
+      "It opens one locked crate in the field, and snaps in the lock doing it. Most locks give to one; a gate with a key of its own won't.",
     icon: 'lockpick',
     gives: { itemId: 'lockpick', quantity: 1 },
     takes: [{ itemId: 'cable-coil', quantity: 1 }],
@@ -568,7 +568,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-repel',
     name: 'Repel',
     detail:
-      'He boils it down from lamp oil and something he will not name. Spray it in a raid and wild Pokémon weaker than your lead keep away for 100 steps. As many as you can pay for.',
+      "He boils it down from lamp oil and something he won't name. Spray it in a raid and wild Pokémon weaker than your lead keep away for 100 steps. As many as you can pay for.",
     icon: 'repel',
     gives: { itemId: 'repel', quantity: 1 },
     takes: [{ itemId: 'lamp-oil', quantity: 1 }],
@@ -645,7 +645,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-bicycle',
     name: 'Bicycle',
     detail:
-      'In Kanto a shop asks a million for one. Ride it and you go twice as fast as on foot - but it is six squares of the pack, and a wipe takes it with the rest. Lose it and he will find you another, one at a time.',
+      "In Kanto a shop asks a million for one. Ride it and you go twice as fast as on foot - but it's six squares of the pack, and a wipe takes it with the rest. Lose it and he'll find you another, one at a time.",
     icon: 'bicycle',
     gives: { itemId: 'bicycle', quantity: 1 },
     takes: [
@@ -725,7 +725,7 @@ function refuse(refusal: TraderRefusal, message: string): TraderOffer {
 }
 
 function standingRefusal(required: TraderStandingId): TraderOffer {
-  return refuse('standing-short', `He keeps that back until you are ${standingWithArticle(required)}.`);
+  return refuse('standing-short', `He keeps that back until you're ${standingWithArticle(required)}.`);
 }
 
 /** Every shelf item, in price order, judged against this counter. */
@@ -750,8 +750,8 @@ function judgePurchase(counter: TraderCounter, item: TraderStockItem, quantity =
     return refuse(
       'ration-spent',
       ration === 0
-        ? 'He is selling you nothing yet.'
-        : `He sells ${ration} ${ration === 1 ? 'thing' : 'things'} a raid, and you have had ${ration === 1 ? 'it' : 'them'}. Raid, and come back.`,
+        ? "He isn't selling you anything yet."
+        : `He sells ${ration} ${ration === 1 ? 'thing' : 'things'} a raid, and you've had ${ration === 1 ? 'it' : 'them'}. Raid, and come back.`,
     );
   }
   if (moneyHeld(counter.stash) < item.price * quantity) {

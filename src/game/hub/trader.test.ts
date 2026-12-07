@@ -341,7 +341,7 @@ describe('the barter table', () => {
       const of = (id: string): string => barterDetail(TRADER_BARTERS.find((barter) => barter.id === id)!);
       expect(of('barter-water-stone')).toContain('GULL STRAND');
       expect(of('barter-leaf-stone')).toContain('ORCHARD TERRACES');
-      expect(of('barter-fire-stone')).toContain('he is the only way to one');
+      expect(of('barter-fire-stone')).toContain("he's the only way to one");
       expect(of('barter-pickaxe')).toContain('None of the maps you can raid');
       expect(of('barter-hm03')).toContain('No crossing on any map you can raid asks for it yet');
       // What it is still worth with no crossing to open: the move itself.
