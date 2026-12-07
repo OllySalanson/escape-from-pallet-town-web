@@ -344,7 +344,7 @@ export const ERRANDS: readonly Errand[] = [
     ],
     thanks: [
       "That's it! There's something inside! It's going right on my desk.",
-      'A deal is a deal. This Eevee has been with me for years. Take it.',
+      'A deal is a deal. This EEVEE has been with me for years. Take it.',
     ],
     lost: [
       'Gone? You had it, and it never made it back? Aw, man...',
