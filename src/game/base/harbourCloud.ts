@@ -93,6 +93,8 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     look: { x: 28, y: 39 },
     areas: [
       { x: 35, y: 30, width: 9, height: 8 },
+      // The mast's lot BY THE BOLTHOLE, on the lawn the house looks out on.
+      { x: 44, y: 32, width: 1, height: 3 },
       { x: 21, y: 38, width: 15, height: 6 },
     ],
   },
@@ -104,6 +106,8 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     look: { x: 5, y: 37 },
     areas: [
       { x: 0, y: CLOUD_TOP_ROW, width: 8, height: 10 },
+      // The clearing's lot for the second healing machine's tent.
+      { x: 8, y: CLOUD_TOP_ROW, width: 1, height: 4 },
       { x: 0, y: 36, width: 10, height: 2 },
       { x: 11, y: 36, width: 3, height: 2 },
       { x: 10, y: 37, width: 1, height: 1 },
@@ -119,7 +123,8 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     name: "BROCK'S WORKSHOP",
     look: { x: 10, y: 34 },
     areas: [
-      { x: 8, y: CLOUD_TOP_ROW, width: 6, height: 10 },
+      { x: 9, y: CLOUD_TOP_ROW, width: 5, height: 10 },
+      { x: 8, y: 30, width: 1, height: 6 },
       { x: 10, y: 36, width: 1, height: 1 },
     ],
   },
@@ -146,7 +151,8 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     look: { x: 14, y: 42 },
     areas: [
       { x: 12, y: 39, width: 6, height: 4 },
-      { x: 0, y: 44, width: 21, height: 14 },
+      // Out to the long pier's quay wall, with the rowing boat moored against it.
+      { x: 0, y: 44, width: 22, height: 14 },
     ],
   },
   {
@@ -166,7 +172,10 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
       { x: 43, y: CLOUD_TOP_ROW, width: 11, height: 4 },
       { x: 60, y: CLOUD_TOP_ROW, width: 5, height: 5 },
       { x: 44, y: 30, width: 10, height: 1 },
-      { x: 44, y: 31, width: 3, height: 4 },
+      { x: 44, y: 31, width: 3, height: 1 },
+      { x: 45, y: 32, width: 2, height: 3 },
+      // The healing machine's lot BESIDE THE DAY-CARE, on the lawn below THE GREAT LIBRARY's.
+      { x: 54, y: 30, width: 3, height: 2 },
       { x: 44, y: 35, width: 1, height: 1 },
       { x: 46, y: 35, width: 1, height: 1 },
       { x: 53, y: 31, width: 1, height: 1 },
@@ -182,7 +191,10 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'library',
     name: 'THE GREAT LIBRARY',
     look: { x: 57, y: 30 },
-    areas: [{ x: 54, y: CLOUD_TOP_ROW, width: 6, height: 6 }],
+    areas: [
+      { x: 54, y: CLOUD_TOP_ROW, width: 6, height: 4 },
+      { x: 57, y: 30, width: 3, height: 2 },
+    ],
   },
   {
     // THE DAY-CARE's pen on the green, and its keeper at the fence.
@@ -199,7 +211,7 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     id: 'long-pier',
     name: 'THE LONG PIER',
     look: { x: 29, y: 49 },
-    areas: [{ x: 21, y: 44, width: 17, height: 14 }],
+    areas: [{ x: 22, y: 44, width: 16, height: 14 }],
   },
   {
     // The Battle Arena alone, with its forecourt and the promenade in front of it.

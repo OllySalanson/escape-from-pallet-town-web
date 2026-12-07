@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
+import { BASE_TILESET } from './baseTileset';
 import { BASE_DOORS, doorNamed } from './doors';
 import {
   CLOUD_BANK_COUNT,
@@ -147,6 +148,26 @@ describe('THE HARBOUR under the portal’s cloud', () => {
     for (let y = tree.y; y < tree.y + 3; y += 1) {
       for (let x = tree.x; x < tree.x + 3; x += 1) expect(cloudBankIndexAt({ x, y }), `${x},${y}`).toBe(cloudBankIndex('game-corner'));
     }
+  });
+
+  // The later-missions hunt, 6 Dec 2026: a thing standing across two pieces
+  // wakes by halves - the mast BY THE BOLTHOLE, the healing machine's canopy
+  // BESIDE THE DAY-CARE, the tent IN THE CLEARING, a rowing boat moored at the
+  // long pier, the tree behind PIER SQUARE's benches - its half still shut lost
+  // in the cloud and the rest standing out of it cut on a straight line. A
+  // thing walked over more than it stands - a jetty, with one post in six
+  // tiles - is walked out into the cloud, and may run on under it.
+  it('never stands a thing across two of its pieces, with every build in every place', () => {
+    const map = getBaseMapWithEveryPlace();
+    const across: string[] = [];
+    for (const thing of map.planted) {
+      const art = BASE_TILESET.props[thing.name];
+      const tiles = Array.from({ length: art.width * art.height }, (_, index) => ({ x: thing.x + (index % art.width), y: thing.y + Math.floor(index / art.width) }));
+      if (tiles.filter((tile) => map.collision[tile.y]?.[tile.x]).length * 2 < tiles.length) continue;
+      const banks = new Set(tiles.map((tile) => cloudBankIndexAt(tile)).filter((bank) => bank !== null));
+      if (banks.size > 1) across.push(`${thing.name} at ${thing.x},${thing.y}: ${[...banks].map((bank) => CLOUD_BANKS[bank].id).join(' and ')}`);
+    }
+    expect(across).toEqual([]);
   });
 
   it('shows each place as it wakes: the camera looks at open ground of that bank, never at another', () => {
