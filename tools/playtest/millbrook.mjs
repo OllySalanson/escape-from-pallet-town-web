@@ -77,7 +77,7 @@ try {
     console.log('     a fight:', await page.evaluate(`(() => { const b = ${BATTLE}; const e = b.state?.enemy?.pokemon; return (b.trainer?.name ?? 'wild') + ' ' + (e?.base?.name ?? '?') + ' at ' + JSON.stringify(${WORLD}.currentTile ?? null); })()`));
     for (let guard = 0; guard < 400 && (await page.evaluate(sceneIs('battle'))); guard += 1) {
       const menu = await page.evaluate(`(() => { const b = ${BATTLE}; if (b.mode !== 'main' || !b.commandTexts?.length) return null;
-        const count = b.mainCommandLabels().length; return { at: b.selectedCommand, columns: count > 4 ? 3 : 2, leave: b.trainer ? (b.hunterBattle ? 1 : 0) : count - 1 }; })()`);
+        const labels = b.mainCommandLabels(); const count = labels.length; return { at: b.selectedCommand, columns: count > 4 ? 3 : 2, leave: b.trainer ? (b.hunterBattle ? 1 : 0) : labels.findIndex((label) => /^RUN/.test(label)) }; })()`);
       if (menu && menu.at !== menu.leave) {
         const [row, column] = [Math.floor(menu.at / menu.columns), menu.at % menu.columns];
         const [toRow, toColumn] = [Math.floor(menu.leave / menu.columns), menu.leave % menu.columns];

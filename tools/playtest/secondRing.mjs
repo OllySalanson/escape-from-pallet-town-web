@@ -83,7 +83,7 @@ try {
     console.log('     a fight:', await page.evaluate(`(() => { const b = ${BATTLE}; const e = b.state?.enemy?.pokemon; return (b.trainer?.name ?? 'wild') + ' ' + (e?.base?.name ?? '?') + ' at ' + JSON.stringify(${WORLD}.currentTile ?? null); })()`));
     for (let guard = 0; guard < 400 && (await page.evaluate(sceneIs('battle'))); guard += 1) {
       const menu = await page.evaluate(`(() => { const b = ${BATTLE}; if (b.mode !== 'main' || !b.commandTexts?.length) return null;
-        const count = b.mainCommandLabels().length; return { at: b.selectedCommand, columns: count > 4 ? 3 : 2, leave: b.trainer ? (b.hunterBattle ? 1 : 0) : count - 1 }; })()`);
+        const labels = b.mainCommandLabels(); const count = labels.length; return { at: b.selectedCommand, columns: count > 4 ? 3 : 2, leave: b.trainer ? (b.hunterBattle ? 1 : 0) : labels.findIndex((label) => /^RUN/.test(label)) }; })()`);
       if (menu && menu.at !== menu.leave) {
         const [row, column] = [Math.floor(menu.at / menu.columns), menu.at % menu.columns];
         const [toRow, toColumn] = [Math.floor(menu.leave / menu.columns), menu.leave % menu.columns];
@@ -100,12 +100,18 @@ try {
     page.evaluate(`(() => { const w = ${WORLD}; const c = w.collisionData, H = c.length, W = c[0].length;
       const goal = ${JSON.stringify(target)}; const id = (x, y) => y * W + x; const s = w.currentTile;
       if (s.x === goal.x && s.y === goal.y) return null;
+      // A place on the route that is solid now - somebody stands on it, or the
+      // map was drawn again round it - is reached beside it: pushed into, it
+      // was "not reached in the time" (the later-missions hunt, 7 Dec 2026).
+      if (w.isBlocked(goal) && Math.abs(s.x - goal.x) + Math.abs(s.y - goal.y) === 1) return null;
       const first = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]];
       for (let head = 0; head < queue.length; head += 1) { const [x, y] = queue[head]; const here = first.get(id(x, y));
         for (const [dx, dy, key] of [[0, -1, 'ArrowUp'], [0, 1, 'ArrowDown'], [-1, 0, 'ArrowLeft'], [1, 0, 'ArrowRight']]) {
           const nx = x + dx, ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H || first.has(id(nx, ny))) continue;
           if (w.isBlocked({ x: nx, y: ny }) && !(nx === goal.x && ny === goal.y)) continue;
+          // Beside a solid goal is as good as on it, so the search stops on the first neighbour it finds.
+          if (w.isBlocked(goal) && !(nx === goal.x && ny === goal.y) && Math.abs(nx - goal.x) + Math.abs(ny - goal.y) === 1) return here ?? key;
           first.set(id(nx, ny), here ?? key);
           if (nx === goal.x && ny === goal.y) return here ?? key;
           queue.push([nx, ny]);
