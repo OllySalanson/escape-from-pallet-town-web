@@ -1314,7 +1314,7 @@ export const ITEMS = {
     displayName: 'Articuno Crest',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'Ice-blue hair, like the legendary bird of Seafoam. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "Ice-blue hair, like the legendary bird of Seafoam. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'zapdos-jacket': {
@@ -1322,7 +1322,7 @@ export const ITEMS = {
     displayName: 'Zapdos Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'A jacket gold as the legendary bird of the Power Plant. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "A jacket gold as the legendary bird of the Power Plant. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'moltres-tee': {
@@ -1330,7 +1330,7 @@ export const ITEMS = {
     displayName: 'Moltres Tee',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'A flame-coloured tee, like the legendary bird of Mt. Ember. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "A flame-coloured tee, like the legendary bird of Mt. Ember. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'mewtwo-robe': {
@@ -1338,7 +1338,7 @@ export const ITEMS = {
     displayName: 'Mewtwo Robe',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'A robe in psychic violet, for the Pokémon made on Cinnabar. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "A robe in psychic violet, for the Pokémon made on Cinnabar. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'mew-dress': {
@@ -1346,7 +1346,7 @@ export const ITEMS = {
     displayName: 'Mew Dress',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'A dress pink as the mythical Mew. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "A dress pink as the mythical Mew. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'shiny-charizard-jacket': {
@@ -1354,7 +1354,7 @@ export const ITEMS = {
     displayName: 'Shiny Charizard Jacket',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'A jet-black jacket, like a one-in-a-thousand Charizard. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "A jet-black jacket, like a one-in-a-thousand Charizard. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'shiny-gyarados-cap': {
@@ -1362,7 +1362,7 @@ export const ITEMS = {
     displayName: 'Shiny Gyarados Cap',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'A cap red as the Gyarados nobody believes you saw. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "A cap red as the Gyarados nobody believes you saw. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'shiny-pikachu-crop': {
@@ -1370,7 +1370,7 @@ export const ITEMS = {
     displayName: 'Shiny Pikachu Crop',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'Hair gold a shade deeper than any Pikachu. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "Hair gold a shade deeper than any Pikachu. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'shiny-mew-hair': {
@@ -1378,7 +1378,7 @@ export const ITEMS = {
     displayName: 'Shiny Mew Long Hair',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'Long hair in sky blue, the rarest Mew of all. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "Long hair in sky blue, the rarest Mew of all. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'shiny-onix-trousers': {
@@ -1386,7 +1386,7 @@ export const ITEMS = {
     displayName: 'Shiny Onix Trousers',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'Gold trousers, like Crystal Onix of the Sevii rumours. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "Gold trousers, like Crystal Onix of the Sevii rumours. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'legend-knit-hat': {
@@ -1394,7 +1394,7 @@ export const ITEMS = {
     displayName: 'Legendary Knit Hat',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: 'An ice-blue knit hat nobody knows who knitted. Found only on a raid: bring it home and it is in YOUR WARDROBE.',
+    description: "An ice-blue knit hat nobody knows who knitted. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
   'shiny-rocket-tunic': {
@@ -1402,7 +1402,7 @@ export const ITEMS = {
     displayName: 'Gold Rocket Tunic',
     category: ItemCategory.Wearable,
     footprint: { width: 1, height: 1 },
-    description: "Giovanni's own, they say, gold where it should be black. Found only on a raid: bring it home and it is in YOUR WARDROBE.",
+    description: "Giovanni's own, they say, gold where it should be black. Found only on a raid: bring it home and it's in YOUR WARDROBE.",
     effect: { type: 'wearable' },
   },
 } as const satisfies Record<string, ItemDefinition>;

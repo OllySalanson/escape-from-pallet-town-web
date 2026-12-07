@@ -138,15 +138,15 @@ const useLabel = (item: ItemDefinition): string => {
     case 'furniture':
       return 'Carry it home and put it down in THE BOLTHOLE.';
     case 'wearable':
-      return 'Carry it home and it is in YOUR WARDROBE, upstairs in THE BOLTHOLE.';
+      return "Carry it home and it's in YOUR WARDROBE, upstairs in THE BOLTHOLE.";
     case 'relic':
-      return `Carry it home to ${relicKeeper(item).toUpperCase()}. It is lost with the pack if you do not.`;
+      return `Carry it home to ${relicKeeper(item).toUpperCase()}, or it's lost with the pack.`;
     case 'held':
-      return 'Gear is given on the PARTY screen, where the Pokémon that would carry it is.';
+      return 'Give it to a Pokémon on the PARTY screen.';
     case 'machine':
       return `Read ${item.displayName} to a Pokémon. A move learned is learned for good.`;
     case 'flute':
-      return `Play the ${item.displayName}. It is never used up.`;
+      return `Play the ${item.displayName}. It's never used up.`;
     case 'repel':
       return `Spray the ${item.displayName}. One is spent.`;
     default:
@@ -707,7 +707,7 @@ export class BagScene extends Phaser.Scene {
     // behaviour there is, and it says what it will do because it throws away an
     // arrangement somebody made.
     const tidy = `<div class="px-grid-bar"><button class="px-window px-chip" data-tidy data-help="${escapeAttribute(
-      'Pack the bag again from scratch, turning pieces on their side where that is what makes the mix fit. It replaces how you have laid it out.',
+      "Pack the bag again from scratch, turning pieces on their side to make them fit. It undoes your own layout.",
     )}">Tidy</button></div>`;
     return pixelWindow(`${grid}${tidy}`, {
       className: 'pack-window',
@@ -1122,7 +1122,7 @@ export class BagScene extends Phaser.Scene {
    * the player on it or off it, as FireRed's does - or refused, and said here.
    */
   private rideOrWalk(): void {
-    const refusal = this.bike ? this.bike.toggle() : 'There is nowhere to ride it.';
+    const refusal = this.bike ? this.bike.toggle() : "There's nowhere to ride it.";
     if (refusal !== null) {
       audioManager.play('denied');
       this.status = refusal;
@@ -1135,7 +1135,7 @@ export class BagScene extends Phaser.Scene {
 
   /** The row's own press on a Repel: sprayed and spent, or refused and kept. */
   private spray(item: ItemDefinition): void {
-    const result = this.repel?.spray(item) ?? { used: false, message: 'There is nothing to keep away here.' };
+    const result = this.repel?.spray(item) ?? { used: false, message: "There's nothing to keep away here." };
     audioManager.play(result.used ? 'repelSpray' : 'denied');
     if (result.used) {
       this.spend(item);
