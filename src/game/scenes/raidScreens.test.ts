@@ -100,10 +100,15 @@ describe('the pack', () => {
     expect(await read('../ui/pixelUi.ts')).toContain("describeKey('item', placement.itemId)");
   });
 
-  it('stands the partner over its name down the side, where the place beside the squares is too narrow for both abreast', async () => {
-    // CHARMANDER ran into the card's frame at 1280x800 (the fresh-player playtest, 2 Dec 2026).
+  it('stands the partner over its name wherever the place beside the squares is too narrow for both abreast', async () => {
+    // CHARMANDER ran into the card's frame at 1280x800 (the fresh-player playtest,
+    // 2 Dec 2026), and on every phone, where the pack is a sheet (the phone hunt,
+    // 7 Dec 2026). The card's own width decides, in its own text.
     const style = await read('../../style.css');
-    expect(style).toMatch(/:where\(\.pixel-ui\[data-layout='side'\]\) \.px-row\.pack-partner \{\s*grid-template-columns: minmax\(0, 1fr\);\s*justify-items: center;/);
+    expect(style).toMatch(/\.partner-place-window \.px-list \{\s*container: pack-partner \/ inline-size;/);
+    expect(style).toMatch(/@container pack-partner \(width < 10em\) \{\s*:where\(\.pixel-ui\) \.px-row\.pack-partner \{\s*grid-template-columns: minmax\(0, 1fr\);\s*justify-items: center;/);
+    expect(style).not.toContain("[data-layout='side']) .px-row.pack-partner");
+    expect(await read('./BagScene.ts')).toContain('partner-place-window');
     expect(await read('./BagScene.ts')).toContain('pack-partner');
   });
 });

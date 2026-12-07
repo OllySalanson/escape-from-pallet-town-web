@@ -9339,14 +9339,24 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .px-row.pack-partner > .px-row-main {
   display: contents;
 }
-/* Down the side its place is the narrow half beside the squares, too narrow for
-   a ten-letter name beside the icon: CHARMANDER ran into the card's frame
-   (fresh-player playtest, 2 Dec 2026). There it stands over its name, as a
-   party slot stands it. */
-:where(.pixel-ui[data-layout='side']) .px-row.pack-partner {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  row-gap: 0;
+/* Wherever its card is the narrow half beside the squares, a ten-letter name
+   does not fit beside the icon, and it stands over its name, as a party slot
+   stands it. Down the side CHARMANDER ran into the card's frame (fresh-player
+   playtest, 2 Dec 2026), and so it did on every phone, where the pack is a
+   sheet and the card 8.3em wide (the phone hunt, 7 Dec 2026). Measured in the
+   card's own text, so it holds at every scale. Stood over its name it is
+   centred, an even margin each side: the wider left one is a button row's
+   cursor gutter, and this row has no cursor. */
+:where(.pixel-ui) .partner-place-window .px-list {
+  container: pack-partner / inline-size;
+}
+@container pack-partner (width < 10em) {
+  :where(.pixel-ui) .px-row.pack-partner {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    row-gap: 0;
+    padding-inline: calc(var(--u) * 3);
+  }
 }
 
 /* The raid PARTY's dossier, and the bench's, in a side column or a tight room
