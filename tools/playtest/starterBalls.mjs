@@ -155,11 +155,15 @@ try {
     await tap(page, 'Space');
     at = await lab(page);
     expectThat(at.asked === 'bulbasaur' && at.answer === 0 && !at.saved, `${window.name}: the question opens on YES, as FireRed's does (${JSON.stringify(at)})`);
-    // The picture stands in the top corner and the question along the foot, as
-    // FireRed's do, with the player clear of both: nothing is drawn over anything.
+    // The picture stands across the top and the question along the foot, as
+    // FireRed's do, as wide as each other and centred one over the other, with
+    // the ball asked about and the player clear of both: nothing is drawn over
+    // anything.
     for (const id of ['bulbasaur', 'charmander', 'squirtle']) {
-      const seat = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); b.askedBall = '${id}'; b.starterPreview.show(null); b.settleStarterPreview(); const card = b.starterPreview.container.getBounds(); const box = b.boxQuestion.prompt; const top = box.y; const view = b.cameras.main.worldView; const feet = b.player.y - view.top + 28; return { card: Math.ceil(card.bottom), box: top, feet: Math.round(feet), stage: b.scale.height }; })()`);
+      const seat = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); b.askedBall = '${id}'; b.starterPreview.show(null); b.settleStarterPreview(); const preview = b.starterPreview; const card = { left: preview.container.x, right: preview.container.x + preview.seat.width, bottom: preview.container.y + preview.height }; const box = b.boxQuestion.prompt; const top = box.y; const view = b.cameras.main.worldView; const feet = b.player.y - view.top + 28; const ball = [...b.railBalls].find(([starter]) => starter === '${id}')[1].getBounds(); const frame = { left: b.dialogBox.x, right: b.dialogBox.x + b.dialogBox.widthPx }; return { card: Math.ceil(card.bottom), ball: Math.floor(ball.top - view.top), box: top, feet: Math.round(feet), stage: b.scale.height, left: [Math.round(card.left), Math.round(frame.left)], right: [Math.round(card.right), Math.round(frame.right)] }; })()`);
       expectThat(seat.card + 4 <= seat.box && seat.feet <= seat.box, `${window.name}: ${id}'s picture and the player stand clear of the question (${JSON.stringify(seat)})`);
+      expectThat(seat.card + 4 <= seat.ball, `${window.name}: ${id}'s picture stands clear of its ball (${JSON.stringify(seat)})`);
+      expectThat(seat.left[0] === seat.left[1] && seat.right[0] === seat.right[1], `${window.name}: ${id}'s picture is as wide as the question and right over it (${JSON.stringify(seat)})`);
     }
     await page.evaluate(`void (${GAME}.scene.getScene('base').askedBall = 'bulbasaur')`);
     await page.screenshot(join(out, `${window.name}-04-the-question.png`));

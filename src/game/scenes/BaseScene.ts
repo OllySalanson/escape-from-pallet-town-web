@@ -2009,7 +2009,7 @@ export class BaseScene extends Phaser.Scene {
     this.createCaptions();
     this.createDialogBox();
     this.createHint();
-    this.starterPreview = this.choosing ? new StarterPreview(this) : null;
+    this.starterPreview = this.choosing ? new StarterPreview(this, { width: DIALOG_WIDTH, top: DIALOG_MARGIN }) : null;
     this.bindControls();
     // A direction still held from the step that came through the door is not
     // a step in here: it has to be let go and pressed again. That is what
@@ -7536,6 +7536,7 @@ export class BaseScene extends Phaser.Scene {
       Math.round((this.scale.width - DIALOG_WIDTH) / 2),
       this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
     );
+    this.starterPreview?.place(this.scale.width);
     const hint = this.hintShown;
     const moment = this.momentLine;
     this.hintShown = '\u0000';

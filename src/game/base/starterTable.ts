@@ -115,7 +115,7 @@ export function typeWords(species: PokemonBase): string {
 }
 
 /**
- * What the preview says of a ball, under its picture: the three lines the card
+ * What the preview says of a ball, beside its picture: the three lines the card
  * used to. The moves are one line where `fits` says it fits the card, and
  * otherwise go under "Lv 5:" whole: wrapped where it ran out, SQUIRTLE's card
  * broke TAIL WHIP in two, "Tail" ending one line and "Whip" alone on the next
