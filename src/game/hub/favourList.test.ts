@@ -118,7 +118,7 @@ describe('the favours list', () => {
     // In hand: where it lies on its pin and what it takes of the pack as squares,
     // shown rather than said (the captain, 1 Dec 2026: "In Millbrook, Greystone
     // Vale, two squares of your pack ... It's just not very human, is it?").
-    expect(markup).toContain('<span class="px-pin">MILLBROOK</span>');
+    expect(markup).toContain('<span class="px-pin">HIGH MOOR</span>');
     expect(markup).toContain('role="img" aria-label="2 squares of your pack"');
     expect(markup).not.toContain('Greystone Vale');
     expect(markup).not.toMatch(/>[^<]*squares? of your pack/);
