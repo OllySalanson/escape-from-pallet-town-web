@@ -49,6 +49,13 @@ import { GLINT_OVER, ShinyGlints } from './shinyGlint';
 /** The partner fades in over this long when it arrives, and stands still for the first part of it. */
 export const PARTNER_APPEAR_MS = 220;
 export const PARTNER_APPEAR_DELAY_MS = 90;
+/**
+ * Out of its ball rather than faded in (`partnerSendOut.ts`): it stands there
+ * white for a few frames, as FireRed's sent-out Pokémon do, then in its own
+ * colours, and says hello a beat after.
+ */
+export const OUT_OF_BALL_WHITE_MS = 100;
+export const OUT_OF_BALL_MS = 260;
 /** How faint the partner goes while a caption is seated under it, so the writing reads through it. */
 export const PARTNER_VEILED_ALPHA = 0.35;
 /** Left of the partner's frame relative to its tile: a 32-pixel frame centred on a 16-pixel tile. */
@@ -146,6 +153,8 @@ export class PartnerFigure {
   private droppingFrom = 0;
   /** Time since it began to come into view, or null once it is in view. */
   private appearMs: number | null;
+  /** How long since it came out of its ball, while it is still white or yet to say hello; null otherwise. */
+  private outOfBallMs: number | null;
   private bubble: Phaser.GameObjects.Graphics | null = null;
   private bubbleMs = 0;
   /** The bubble it greets the player with once it is in view. */
@@ -164,7 +173,7 @@ export class PartnerFigure {
     host: PartnerHost,
     who: PartnerIdentity,
     place: PartnerPlace,
-    options: { readonly greeting?: PartnerEmote | null; readonly quietGreeting?: boolean; readonly fadeIn?: boolean } = {},
+    options: { readonly greeting?: PartnerEmote | null; readonly quietGreeting?: boolean; readonly fadeIn?: boolean; readonly outOfItsBall?: boolean } = {},
   ) {
     this.scene = scene;
     this.host = host;
@@ -174,7 +183,8 @@ export class PartnerFigure {
     this.placeValue = place;
     this.greeting = options.greeting ?? null;
     this.quietGreeting = options.quietGreeting === true;
-    this.appearMs = place.out && options.fadeIn !== false ? 0 : null;
+    this.outOfBallMs = place.out && options.outOfItsBall === true ? 0 : null;
+    this.appearMs = place.out && options.fadeIn !== false && this.outOfBallMs === null ? 0 : null;
     this.nextBeatMs = nextBeatDelay();
     const shinyTexture = followerTextureKey(who.species, true);
     this.texture = who.pokemon.shiny && scene.textures.exists(shinyTexture) ? shinyTexture : followerTextureKey(who.species);
@@ -353,6 +363,22 @@ export class PartnerFigure {
    * The partner's own frame: its walk, the little things it does while the
    * player stands about, its bubble, and where it is drawn.
    */
+  /** The hello it was made with, once it is there to be seen: a hop for a happy one, and its bubble. */
+  private greet(): void {
+    if (!this.greeting) {
+      return;
+    }
+    if (this.greeting === 'heart' || this.greeting === 'happy') {
+      if (this.quietGreeting) {
+        this.hopMs = 0;
+      } else {
+        this.hop();
+      }
+    }
+    this.showBubble(this.greeting);
+    this.greeting = null;
+  }
+
   public update(deltaMs: number): void {
     const reading = this.host.reading();
     if (this.tuck) {
@@ -365,17 +391,14 @@ export class PartnerFigure {
       this.appearMs += deltaMs;
       if (this.appearMs >= PARTNER_APPEAR_MS + PARTNER_APPEAR_DELAY_MS) {
         this.appearMs = null;
-        if (this.greeting) {
-          if (this.greeting === 'heart' || this.greeting === 'happy') {
-            if (this.quietGreeting) {
-              this.hopMs = 0;
-            } else {
-              this.hop();
-            }
-          }
-          this.showBubble(this.greeting);
-          this.greeting = null;
-        }
+        this.greet();
+      }
+    }
+    if (this.outOfBallMs !== null) {
+      this.outOfBallMs += deltaMs;
+      if (this.outOfBallMs >= OUT_OF_BALL_MS) {
+        this.outOfBallMs = null;
+        this.greet();
       }
     }
     if (this.healMs !== null) {
@@ -533,7 +556,8 @@ export class PartnerFigure {
       alpha = 1 - progress;
     }
     this.sprite.setAlpha(this.outOfSight ? 0 : this.veiled ? Math.min(alpha, PARTNER_VEILED_ALPHA) : alpha);
-    const shining = this.healMs !== null && this.healMs % HEAL_CHIME_MS < HEAL_SHINE_MS;
+    const shining =
+      (this.healMs !== null && this.healMs % HEAL_CHIME_MS < HEAL_SHINE_MS) || (this.outOfBallMs !== null && this.outOfBallMs < OUT_OF_BALL_WHITE_MS);
     if (shining !== this.shining) {
       this.shining = shining;
       if (shining) {

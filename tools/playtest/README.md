@@ -466,6 +466,15 @@ is testing something else takes its partner with
 `scene.getScene('base').takeStarterForDriver(id)`, straight out into the yard,
 with the harbour's cloud gone so every door is there to walk to.
 
+`partnerSendOut.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--before]`
+films a new game's YES at the rail on stepped 60fps frames (`frames/`, every
+third frame, and `clip.gif` and `strip.png` of them) and each line Oak and BLUE
+say after it (`lines/`), failing if the frame after YES is black, the camera
+moves, the partner is not out of its ball, the first box is not along the foot,
+the pack is not put on with the first step, or the view comes back down by more
+than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
+films, for a build from before the send-out.
+
 `harbourCloud.mjs <url> <dir> [--port=N]` plays THE HARBOUR under the portal's
 cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
 `cloudEarned`/`cloudLifted` for each stage: a save from before the cloud arrives
