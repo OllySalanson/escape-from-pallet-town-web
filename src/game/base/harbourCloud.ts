@@ -358,11 +358,14 @@ export interface CloudTease {
   readonly at?: { readonly x: number; readonly y: number };
 }
 
+/** The top of THE BOLTHOLE's chimney, in tiles: its building stands at 36, 31 (`base/doors.ts`). It smokes for good once the house is out (`base/chimneySmoke.ts`). */
+export const BOLTHOLE_CHIMNEY = { x: 39.5, y: 31.2 } as const;
+
 export const CLOUD_TEASES: readonly CloudTease[] = [
   // Joy's red roof, beside the avenue's foot.
   { bank: 'center', kind: 'roof', rect: { x: 17, y: 31, width: 5, height: 2 } },
   // The Bolthole's chimney: someone has lit a fire.
-  { bank: 'bolthole', kind: 'smoke', at: { x: 39.5, y: 31.2 } },
+  { bank: 'bolthole', kind: 'smoke', at: BOLTHOLE_CHIMNEY },
   // Brock at work in his shut workshop.
   { bank: 'workshop', kind: 'sparks', at: { x: 10.5, y: 32.4 } },
   // The S.S. Anne's two funnels, out past the square, smoking out of their

@@ -222,6 +222,7 @@ import {
   type CastPlan,
 } from '../world/fishing';
 import { HarbourNight, WASH_DEPTH } from '../base/harbourNight';
+import { BOLTHOLE_CHIMNEY, ChimneySmoke, hearthLit } from '../base/chimneySmoke';
 import { harbourWash, lightsAreOn } from '../base/harbourLight';
 import {
   CLOUD_BANK_COUNT,
@@ -1045,6 +1046,8 @@ export class BaseScene extends Phaser.Scene {
    * and a rowing boat's oars are not windows.
    */
   private rowingBoats: FloatingBoats | null = null;
+  /** THE BOLTHOLE's chimney, smoking once the house is out of the cloud (`base/chimneySmoke.ts`). */
+  private hearth: ChimneySmoke | null = null;
   private arena: ArenaView | null = null;
   /** The pit seen whole, while the player looks down into it (`base/arenaPortalView.ts`). */
   private portal: ArenaPortalView | null = null;
@@ -1900,6 +1903,8 @@ export class BaseScene extends Phaser.Scene {
     }
     this.boats = null;
     this.rowingBoats = null;
+    this.hearth = null;
+    this.lightTheHearth();
     if (detail && !this.place.room) {
       this.boats = new FloatingBoats(
         this,
@@ -2364,6 +2369,7 @@ export class BaseScene extends Phaser.Scene {
     if (!this.still) {
       this.boats?.update(deltaMs);
       this.rowingBoats?.update(deltaMs);
+      this.hearth?.update(deltaMs);
       this.night?.update(deltaMs);
     }
     // The square the first breath left grey wakes at the player's first step on
@@ -8106,6 +8112,7 @@ export class BaseScene extends Phaser.Scene {
     this.cloudOpen = Math.max(this.cloudOpen, open);
     this.collision = this.place.collision.map((row) => [...row]);
     this.shutTheCloud();
+    this.lightTheHearth();
     // The next bank's want comes due as this one wakes, and its keeper is at the shore.
     this.saveManager.giveMissions();
     this.savedGame = this.saveManager.load() ?? this.savedGame;
@@ -8122,6 +8129,18 @@ export class BaseScene extends Phaser.Scene {
     this.worldLabels.forEach((label) => label.destroy());
     this.worldLabels = [];
     this.createCaptions();
+  }
+
+  /**
+   * THE BOLTHOLE's fire, which the cloud showed smoking from its chimney while
+   * the house was under it (`CLOUD_TEASES`), stays lit once the house is out:
+   * the one chimney in the harbour that smokes is the player's own.
+   */
+  private lightTheHearth(): void {
+    if (this.hearth || this.place.room || !this.tilemap || !hearthLit(this.cloudOpen)) {
+      return;
+    }
+    this.hearth = new ChimneySmoke(this, BOLTHOLE_CHIMNEY, HARBOUR_CLOUD_DEPTH + 0.003, TILE_SIZE);
   }
 
   /** The harbour's own people drawn again, as the cloud has them and nobody's script does: their marks and thoughts with them. */
