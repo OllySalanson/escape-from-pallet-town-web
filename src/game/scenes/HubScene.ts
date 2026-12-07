@@ -2990,13 +2990,13 @@ export class HubScene extends Phaser.Scene {
           .map((prize) =>
             told(
               `<span class="px-row-main"><strong>${prize.name}</strong><small class="px-wrap">${prize.place} · about one raid in ${Math.max(2, Math.round(1 / prize.chance))}</small></span>`,
-              `${prize.name}: lies in ${prize.place}, on about one raid in ${Math.max(2, Math.round(1 / prize.chance))}. You will see it from a distance, and you lose it if you don't make it out.`,
+              `${prize.name}: lies in ${prize.place}, on about one raid in ${Math.max(2, Math.round(1 / prize.chance))}. You'll spot it from a way off, and lose it if you don't make it out.`,
               ' px-tall',
             ),
           )
           .join('')}${
           foundPrizes.length === 0
-            ? '<p class="px-empty px-wrap">Rare things are found on this map, but not in any place you have walked.</p>'
+            ? "<p class=\"px-empty px-wrap\">There's rare stuff on this map, but not anywhere you've walked.</p>"
             : hiddenPrizes === 0
               ? ''
               : `<p class="px-note px-wrap">${hiddenPrizes} more, in places nobody here has walked.</p>`
@@ -3029,14 +3029,14 @@ export class HubScene extends Phaser.Scene {
               // Not "in the tall grass": a cave's floor rolls on every step, and
               // GREYSTONE CAVES has no grass at all (the harbour re-critic).
               `${places.join(', ')}: ${living}. Met there in the wild${
-                briefing.night ? ', and it is night: some of it only comes out after dark' : ''
+                briefing.night ? ". It's night, and some of it only comes out after dark" : ''
               }.`,
               ' px-tall',
             );
           })
           .join('')}${
           seen.length === 0
-            ? '<p class="px-empty px-wrap">You have walked none of this map. Whatever lives here, nobody at base can tell you.</p>'
+            ? "<p class=\"px-empty px-wrap\">You haven't walked any of this map. Nobody at base can say what lives here.</p>"
             : unseen === 0
               ? ''
               : `<p class="px-note px-wrap">${unseen} more place${unseen === 1 ? '' : 's'} on this map nobody here has walked.</p>`

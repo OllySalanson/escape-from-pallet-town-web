@@ -271,8 +271,8 @@ describe('what the drop-in screen says about a place', () => {
   it('says how many are left to find, and only that', () => {
     expect(stillToFind(0, 3, 'way out')).toBe('');
     expect(stillToFind(17, 4, 'way out')).toBe('And 17 more to find.');
-    expect(stillToFind(21, 0, 'way out')).toBe('21 ways out to find. Each is named here once you have walked to it.');
-    expect(stillToFind(1, 0, 'door')).toBe('1 door to find. Each is named here once you have walked to it.');
+    expect(stillToFind(21, 0, 'way out')).toBe("21 ways out to find. Walk to one, and it's named here.");
+    expect(stillToFind(1, 0, 'door')).toBe("1 door to find. Walk to it, and it's named here.");
   });
 
   it('names every way out and what opens it, in the map\'s own words', () => {
