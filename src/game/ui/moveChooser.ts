@@ -78,8 +78,8 @@ const sourceLine = (view: MoveChooserView): string =>
   view.source === undefined
     ? ''
     : view.spendsSource
-      ? ` ${escapeHtml(view.source)} is used up once it is learned.`
-      : ` ${escapeHtml(view.source)} is not used up.`;
+      ? ` ${escapeHtml(view.source)} is used up once it's learned.`
+      : ` ${escapeHtml(view.source)} isn't used up.`;
 
 /**
  * The whole chooser. `chosen` is the move the player has picked to forget and
@@ -93,7 +93,7 @@ export function moveChooserMarkup(view: MoveChooserView, chosen: number | null =
   const incoming = view.incoming;
   const learning = incoming.name.toUpperCase();
   const forgetting = chosen === null ? undefined : pokemon.moves[chosen];
-  const declineHelp = `Keep all four moves. ${learning} is not learned.`;
+  const declineHelp = `Keep all four moves, and skip ${learning}.`;
   const rows = pokemon.moves
     .map((move, index) => {
       const picked = index === chosen;
@@ -115,7 +115,7 @@ export function moveChooserMarkup(view: MoveChooserView, chosen: number | null =
   const later = view.canDefer
     ? `<button class="px-window px-button" data-later data-help="Ask again after your next raid. Nothing changes until you choose.">Decide later</button>`
     : '';
-  const decline = `<button class="px-window px-button${forgetting ? '' : ' is-primary'}" data-decline data-help="${escapeAttribute(declineHelp)}">Do not learn ${escapeHtml(learning)}</button>`;
+  const decline = `<button class="px-window px-button${forgetting ? '' : ' is-primary'}" data-decline data-help="${escapeAttribute(declineHelp)}">Don't learn ${escapeHtml(learning)}</button>`;
   const bar = forgetting
     ? pixelCommitBar({
         title: `Forget ${escapeHtml(forgetting.base.name.toUpperCase())} and learn ${escapeHtml(learning)}?`,
@@ -157,6 +157,6 @@ export function moveChooserMarkup(view: MoveChooserView, chosen: number | null =
       ? 'ENTER forget it · ESC pick again'
       : view.canDefer
         ? 'ARROWS move · ENTER mark it · ESC decide later'
-        : 'ARROWS move · ENTER mark it · ESC do not learn it',
+        : "ARROWS move · ENTER mark it · ESC don't learn it",
   });
 }

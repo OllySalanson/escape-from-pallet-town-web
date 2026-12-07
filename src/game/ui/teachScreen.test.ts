@@ -171,6 +171,6 @@ describe('the disc row and the moment a disc is read', () => {
     expect(body).toContain('The TM is used up.');
     expect(body).toContain('data-moment-done');
     const hm = teachMomentBody({ item: ROCK_SMASH, machine: machineOf(ROCK_SMASH), pokemon });
-    expect(hm).toContain('The HM is not used up.');
+    expect(hm).toContain("The HM isn't used up.");
   });
 });

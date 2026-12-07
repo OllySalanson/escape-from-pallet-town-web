@@ -25,7 +25,7 @@ describe('the move chooser', () => {
   it('always offers a way to keep all four, and says what it does', () => {
     const markup = moveChooserMarkup({ pokemon: crowded(), incoming: WATER_GUN, canDefer: false });
     expect(markup).toContain('data-decline');
-    expect(markup).toContain('Do not learn WATER GUN');
+    expect(markup).toContain("Don't learn WATER GUN");
     expect(markup).not.toContain('data-later');
   });
 
@@ -59,12 +59,12 @@ describe('the move chooser', () => {
     );
     expect(tm).toContain('pokemon/front/4.png');
     expect(tm).toContain('from TM03 Water Gun');
-    expect(tm).toContain('TM03 Water Gun is used up once it is learned.');
+    expect(tm).toContain("TM03 Water Gun is used up once it's learned.");
     const hm = moveChooserMarkup(
       { pokemon, incoming: WATER_GUN, canDefer: false, source: 'HM03 Surf', spendsSource: false },
       0,
     );
-    expect(hm).toContain('HM03 Surf is not used up.');
+    expect(hm).toContain("HM03 Surf isn't used up.");
   });
 
   it('describes every move it offers to forget, on the card and on the help bar', () => {
