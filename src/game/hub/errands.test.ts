@@ -209,7 +209,7 @@ describe('errands', () => {
     expect(errandLines({ kind: 'thanks', errand: brock })).toEqual([
       "You handed over BROCK'S CRATE.",
       ...brock.thanks,
-      'You received TM39 from Brock.',
+      'You received TM39 from BROCK.',
     ]);
     const captain = errandOf(harbourGiver('ss-anne-captain'));
     if (!captain || captain.mission !== undefined) {
@@ -219,7 +219,7 @@ describe('errands', () => {
     expect(errandLines({ kind: 'lost', errand: brock })).toBe(brock.lost);
     // Where Oak has just spoken, the giver's own words are named; what went across and came back are not.
     const named = errandLines({ kind: 'thanks', errand: brock }, brock.reward, (line) => `BROCK: "${line}"`);
-    expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from Brock.']);
+    expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from BROCK.']);
   });
 
   // The missions first-hour playtest, 6 Dec 2026: "A Pokémon holding them heals
@@ -580,7 +580,7 @@ describe('a favour that pays an HM already owned', () => {
     const bill = TRADER_BARTERS.find((barter) => barter.gives.itemId === 'hm01-cut')!;
     const reward = errandRewardFor(captain, (itemId) => itemId === 'hm01-cut');
     expect(reward.items).toEqual(bill.takes);
-    expect(reward.received).toBe('You already have HM01 Cut, so Captain Hale gave you 1 Linen Roll and 1 Parts Crate instead.');
+    expect(reward.received).toBe('You already have HM01 Cut, so the CAPTAIN gave you 1 Linen Roll and 1 Parts Crate instead.');
     expect(reward.summary).toBe('1 Linen Roll and 1 Parts Crate, as you already have HM01 Cut');
     // Only the HM held is swapped: another HM in the vault changes nothing here.
     expect(errandRewardFor(warden, (itemId) => itemId === 'hm01-cut')).toBe(warden.reward);

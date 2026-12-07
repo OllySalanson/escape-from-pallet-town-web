@@ -3087,7 +3087,7 @@ describe('errands (hub/errands.ts)', () => {
     saves.save({ party: new PokemonParty(), mapId: 'pallet-town', position: { x: 6, y: 8 }, bag: new Bag(), stash });
     saves.askErrand('ships-log');
     const done = saves.completeErrand('ships-log');
-    expect(done?.reward.received).toBe('You already have HM01 Cut, so Captain Hale gave you 1 Linen Roll and 1 Parts Crate instead.');
+    expect(done?.reward.received).toBe('You already have HM01 Cut, so the CAPTAIN gave you 1 Linen Roll and 1 Parts Crate instead.');
     const vault = saves.load()!.stash;
     expect(vault.itemCount('hm01-cut')).toBe(1);
     expect(vault.itemCount('linen-roll')).toBe(1);
