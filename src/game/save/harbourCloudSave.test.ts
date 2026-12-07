@@ -98,6 +98,15 @@ describe('THE HARBOUR’s cloud in a save', () => {
     expect(cloudBanksEarned(saves.load()!.raidProgress)).toBe(1);
   });
 
+  it.each(['fainted', 'clock'] as const)('earns the piece for a raid lost (%s) with its mission’s thing in THE LOCKER, which brought it home', (ending) => {
+    const saves = loaded(newcomer);
+    saves.recordDeployment('greystone-vale');
+    expect(saves.settleWipe([], [], { items: [{ itemId: 'medicine-bag', quantity: 1 }] }, [], undefined, undefined, ending).saved).toBe(true);
+    const after = saves.load()!;
+    expect(after.stash.itemCount('medicine-bag')).toBe(1);
+    expect(cloudBanksEarned(after.raidProgress)).toBe(1);
+  });
+
   it('writes a breath down as it starts, and never more than was earned', () => {
     const saves = loaded({ ...newcomer, raidProgress: { ...newcomer.raidProgress, cloudEarned: 2 } });
     expect(saves.recordCloudLifted(5)).toBe(true);

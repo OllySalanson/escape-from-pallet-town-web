@@ -669,6 +669,20 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
         }
       }
     }
+    // A find not at home yet - a mission's thing still out in the vale, say -
+    // has its room kept on the locker's ROOM FOR A FIND list (`hub/findRoom.ts`),
+    // opened from the locker card's button and kept by ENTER on its row.
+    const keepRoomForAFind = async (itemId) => {
+      const opened = await page.evaluate(`(() => { const b = document.querySelector('${things} [data-find-open]'); if (!b) return false; b.click(); return true; })()`);
+      if (!opened) {
+        return false;
+      }
+      await sleep(150);
+      const kept = await focusAndPress(`[data-find="${itemId}"]:not([aria-disabled])`, 'Enter');
+      await page.evaluate(`document.querySelector('[data-find-close]')?.click()`);
+      await sleep(150);
+      return kept;
+    };
     if (secure.length > 0) {
       // The locker keeps the team's best Pokémon by itself, and a first-stage
       // one is all four squares a save starts with - so a driver asking for
@@ -684,7 +698,8 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
       }
       for (let i = 0; i < Number(count); i += 1) {
         const kept = (await focusAndPress(`[data-grid="pack"] [data-grid-piece$=":${itemId}"]:not(.is-locked)`, 'KeyL')) ||
-          (await focusAndPress(`[data-grid-piece="cargo:${itemId}"]`, 'KeyL'));
+          (await focusAndPress(`[data-grid-piece="cargo:${itemId}"]`, 'KeyL')) ||
+          (await keepRoomForAFind(itemId));
         if (!kept) {
           throw new Error(`deploy: nothing of ${itemId} for the locker to keep`);
         }
