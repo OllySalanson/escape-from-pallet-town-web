@@ -454,6 +454,6 @@ describe('drop-in wording', () => {
   it('tells the player the landing is theirs even if this raid is lost', () => {
     const line = dropInReachedLine('Overlook Landing');
     expect(line).toContain('OVERLOOK LANDING');
-    expect(line).toContain('whether or not this one gets home');
+    expect(line).toContain('even if this raid goes wrong');
   });
 });

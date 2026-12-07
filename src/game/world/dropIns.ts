@@ -15,7 +15,11 @@ export function dropInCaption(reached: boolean): string {
   return reached ? 'DROP-IN READY' : 'DROP-IN POINT';
 }
 
-/** Said once, on the step that reaches a new drop-in point. */
+/**
+ * Said once, on the step that reaches a new drop-in point. "...it is yours
+ * whether or not this one gets home." read as a contract's small print (the
+ * AI-stank hunt, 7 Dec 2026).
+ */
 export function dropInReachedLine(label: string): string {
-  return `${label.toUpperCase()} reached. You can start a raid from here - it is yours whether or not this one gets home.`;
+  return `${label.toUpperCase()} reached! You can land here from now on, even if this raid goes wrong.`;
 }
