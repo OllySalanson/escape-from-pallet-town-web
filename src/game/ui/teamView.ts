@@ -74,19 +74,19 @@ function seatInChest(boxes: readonly PickerEntry[], seats: ReadonlyMap<string, n
   return list;
 }
 
-/** The keys the panel answers, on its hint bar: L is the lead (`TeamScene.lead`). */
+/** The keys the panel answers, on its keys line: L is the lead (`TeamScene.lead`). */
 export const TEAM_HINTS = 'ARROWS move · ENTER take or leave · L lead · FIND a name · ESC back';
-/**
- * The same line where L would do nothing - the cursor on the lead already, or
- * on no Pokémon - so it is not taught there: the touch pad offers a screen's
- * letter keys as its help line names them, and LEAD stood on the pad doing
- * nothing (the mobile lane, 25 Nov 2026).
- */
-export const TEAM_HINTS_NO_LEAD = 'ARROWS move · ENTER take or leave · FIND a name · P close';
 
-/** The hint line, with L only where it leads and FIND only where the chest has somebody to find. */
+/**
+ * The keys line, with L only where it leads and FIND only where the chest has
+ * somebody to find. Where L would do nothing - the cursor on the lead already,
+ * or on no Pokémon - it is not taught: the touch pad offers a screen's letter
+ * keys as its keys line names them, and LEAD stood on the pad doing nothing
+ * (the mobile lane, 25 Nov 2026, and again on the phone hunt, 7 Dec 2026, once
+ * the line without it had gone to the help line instead of the keys line).
+ */
 export function teamHints(lead: boolean, canFind: boolean): string {
-  const line = lead ? TEAM_HINTS : TEAM_HINTS_NO_LEAD;
+  const line = lead ? TEAM_HINTS : TEAM_HINTS.replace(' · L lead', '');
   return canFind ? line : line.replace(' · FIND a name', '');
 }
 

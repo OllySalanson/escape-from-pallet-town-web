@@ -103,6 +103,12 @@ describe("YOUR TEAM's lead", () => {
     expect(TEAM_HINTS).toContain('L lead');
     expect(leadLine('IVYSAUR')).toBe('IVYSAUR leads now: out first in every fight.');
   });
+
+  it('is named on the keys line only where L would put somebody in front, which ends as every keys line does', () => {
+    expect(teamHints(true, true)).toBe(TEAM_HINTS);
+    expect(teamHints(false, true)).toBe('ARROWS move · ENTER take or leave · FIND a name · ESC back');
+    expect(teamHints(false, false)).toBe('ARROWS move · ENTER take or leave · ESC back');
+  });
 });
 
 describe("YOUR TEAM's chest, with everybody going (the captain, 29 Nov 2026)", () => {

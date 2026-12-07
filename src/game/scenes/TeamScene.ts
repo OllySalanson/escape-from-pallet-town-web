@@ -9,6 +9,7 @@ import { MenuOverlay } from '../ui/MenuOverlay';
 import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { faintedRefusal, MAX_RUN_PARTY } from '../hub/deploymentFlow';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
+import { keysLineMarkup } from '../ui/keycaps';
 import { pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
 import { pickerEntries, wirePickerFind } from '../ui/boxPicker';
@@ -127,15 +128,27 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     this.render();
   }
 
-  /** The hint line with L, or without it on the lead already and off any Pokémon (`teamHints`). */
+  /**
+   * The keys line with L, or without it on the lead already and off any
+   * Pokémon (`teamHints`), rewritten in place as THE MAP's is (`nameKeys`):
+   * the touch pad reads its tray keys off it. Written to the help line
+   * instead, the line it was meant for named L on every Pokémon, and a new
+   * game's one Pokémon had a LEAD key on the pad that did nothing (the phone
+   * hunt, 7 Dec 2026).
+   */
   private teachLeadWhereItWorks(): void {
-    const line = this.overlay?.root.querySelector<HTMLElement>('[data-help-default]');
-    if (!line) {
+    const keys = this.overlay?.root.querySelector<HTMLElement>('[data-keys]');
+    if (!keys) {
       return;
     }
     const under = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-member]')?.dataset.member;
     const leads = under !== undefined && this.flow?.party[0]?.id !== under;
-    line.dataset.helpDefault = teamHints(leads, this.overlay?.root.querySelector('[data-picker-find]') != null);
+    const line = teamHints(leads, this.overlay?.root.querySelector('[data-picker-find]') != null);
+    if (keys.dataset.keys === line) {
+      return;
+    }
+    keys.dataset.keys = line;
+    keys.innerHTML = keysLineMarkup(line);
   }
 
   public update(_time: number, deltaMs: number): void {
@@ -198,6 +211,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     apply(this.find);
     overlay.refocus(...prefer, '[data-cursor-start]:not([hidden])', '[data-member]:not([hidden])', '[data-close]');
     this.drag?.refresh();
+    this.teachLeadWhereItWorks();
   }
 
   /** What the stage, a place on it or the chest says to one dragged over: lit, or greyed with why (`teamDropDeed` is what it would do). */
