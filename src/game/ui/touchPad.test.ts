@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, rowsFor, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS } from './touchPad';
+import { letterShortcut, spaceInHint, withMoment } from '../input/touchShortcuts';
+import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, padKeys, rowsFor, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS } from './touchPad';
 
 describe('the touch pad', () => {
   it('reads a thumb on the d-pad by the axis it is further along, with a still middle', () => {
@@ -83,6 +84,17 @@ describe('the touch pad', () => {
       expect(size).toBeGreaterThanOrEqual(16);
       expect(size).toBeLessThanOrEqual(26);
     }
+  });
+
+  it('offers what SPACE works on in a raid as a key named for it, which presses OK (the phone hunt, 6 Dec 2026)', () => {
+    // OK alone never said what it would work on: the bar named MEOWTH'S HOARD and the tray did not.
+    const standing = ['OAK', 'LOOK', 'PACK', 'TEAM', 'MAP'].map((label) => letterShortcut(label[0], label));
+    const raid = { touchShortcuts: () => withMoment(standing, spaceInHint("[SPACE] MEOWTH'S HOARD")) };
+    const keys = padKeys([raid], [], '');
+    expect(keys.map(({ label }) => label)).toEqual(['OAK', 'LOOK', 'PACK', 'TEAM', 'MAP', "MEOWTH'S HOARD"]);
+    expect(keys.at(-1)).toMatchObject({ code: 'Space', extra: true });
+    // Facing nothing, there is no such key.
+    expect(padKeys([{ touchShortcuts: () => withMoment(standing, spaceInHint('')) }], [], '').map(({ label }) => label)).toEqual(['OAK', 'LOOK', 'PACK', 'TEAM', 'MAP']);
   });
 
   it('keeps every standing key in its place, with the keys a moment adds after them', () => {
