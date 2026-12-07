@@ -141,6 +141,13 @@ export interface ActiveRunSession {
   /** A new save's first chase has come (`RunPlan.stagedChase`), so a fight does not bring it twice. */
   stagedChaseCome?: boolean;
   /**
+   * The guided mission's thing was picked up and its ride called, which is
+   * heard (`world/firstCatch.ts`'s `liftChaseDue`): a hunter comes for the
+   * player once the lines about it are read, and `liftChaseCome` says it has.
+   */
+  liftHeard?: boolean;
+  liftChaseCome?: boolean;
+  /**
    * The ride home has been called on a guided mission's raid (`RunPlan.guidedMission`):
    * its thing was picked up, or the clock came down to a minute. Until then
    * every ride waits at anchor. Kept once called, so a thing put down for room

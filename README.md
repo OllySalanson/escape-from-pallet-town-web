@@ -78,7 +78,7 @@ is one round portal, you on its edge and your choice of landing marked in it; fl
 what you've got at stake, and go over the edge: down past the steps, through the cloud, and out of the sky
 into the raid. (You land on your feet. Walk out alive and you'll come back to that same spot on the rim,
 and watch the cloud lift, glinting, off everywhere you've just been.) Your very first raid opens on Mill Square with a Pidgey pecking about the
-cobbles and Oak in your ear. Catch it, and you've got something to lose - and somebody has heard you do it.
+cobbles and Oak in your ear. Catch it, go and find what you jumped down for, and pick it up - and somebody has heard you do it.
 
 Nothing on the screen tells you what to do. There's the clock, and under it a little compass: gold, it
 points at the job (or, with no job on, whatever's worth having); green, it points the way out. When it

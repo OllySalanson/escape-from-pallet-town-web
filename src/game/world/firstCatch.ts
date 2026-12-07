@@ -115,6 +115,11 @@ export const FIRST_CATCH_HUNTER_STEPS = 6;
  * clock runs while those words are read, and a slow reader had BLUE walk up
  * and start the fight in the middle of them (the fresh-phone hunt, 2 Dec
  * 2026, finding 2). Never while a line is being read at all.
+ *
+ * A first raid out for a held mission (`RunPlan.guidedMission.held`, which a
+ * new save's first raid is) is never chased by this: lifting the mission's
+ * thing is what sends its hunter (`liftChaseDue`), so the fright is the run to
+ * the ride with the thing in hand, not a fight half way to it.
  */
 export function stagedChaseDue(now: {
   readonly elapsedMs: number;
@@ -122,14 +127,48 @@ export function stagedChaseDue(now: {
   readonly stepsTaken: number;
   readonly caughtAtStep: number | undefined;
   readonly reading: boolean;
+  readonly outForAHeldMission?: boolean;
 }): boolean {
-  if (now.reading) {
+  if (now.reading || now.outForAHeldMission) {
     return false;
   }
   return now.caughtAtStep !== undefined
     ? now.stepsTaken >= now.caughtAtStep + FIRST_CATCH_HUNTER_STEPS
     : now.elapsedMs >= now.spawnDelayMs;
 }
+
+/**
+ * **Lifting what the raid went down for is heard.** On a raid out for one of
+ * the ladder's first two missions the ride home waits at anchor for the
+ * mission's thing (`WorldScene.missionRideHeld`), and picking it up calls the
+ * ride; it sends a hunter for the player too, out of sight on the far side
+ * from the ways out (`HunterPack.comeFor`), as taking a raid's stake does
+ * (`raidStake.ts`). Both of the first raids were a calm walk out with the
+ * thing in hand, 1:07 and 1:14 of a five-minute clock, and a newcomer left
+ * having never felt the clock or the chase the title promises (first-session
+ * critic, round 1, 7 Dec 2026): now the find is the turn of the raid, and the
+ * last minute of it is getting the thing to the ride.
+ *
+ * Due once the lines about the find are read (the find and Oak's call of the
+ * ride) and any search it was taken from is shut, never under them: a hunter
+ * at the player's own pace who walked while they read would be on them before
+ * they had moved.
+ */
+export function liftChaseDue(now: { readonly liftHeard: boolean; readonly come: boolean; readonly reading: boolean }): boolean {
+  return now.liftHeard && !now.come && !now.reading;
+}
+
+/**
+ * How long the hunter the lift sends stands where it came out before it runs
+ * (`HunterPack.comeFor`'s head start), on top of its "!": about thirteen of the
+ * player's steps. Sent from fourteen to twenty-two steps off at the player's own
+ * pace, with only the "!" a hunter was on a player who took two seconds to find
+ * the compass after the boxes closed, three steps from the find (first-session
+ * critic, the lift's first play, 7 Dec 2026). With it, going straight for the
+ * ride gets away with the hunter out of sight behind, and stopping for things on
+ * the way is what lets it catch up: greed, not reaction time, is what is paid.
+ */
+export const LIFT_CHASE_HEAD_START_MS = 2_000;
 
 /**
  * Said on the way back from the fight that caught it: one box, and the Potion
