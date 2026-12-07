@@ -99,10 +99,13 @@ export const FIRST_CATCH_CUE = 'CATCH THE PIDGEY';
  * What Oak says as the first raid lands, in place of the two dense boxes it
  * opened with ("Faint, or run out of time, and the pack is lost. And keep
  * moving: a hunter is coming." - words before meanings, problem 7). One box:
- * the one thing to do. The rest is said when it is true.
+ * the one thing to do. The rest is said when it is true. Where SPACE is
+ * pressed is said, eight words a box or not: "Follow the compass to PIDGEY.
+ * Press SPACE!" ended a box on SPACE, which closes it, and lost the "walk up
+ * to it" of the line it was cut from (the AI-stank hunt, 7 Dec 2026).
  */
 export const FIRST_CATCH_LANDING_LINES: readonly string[] = [
-  'OAK: Follow the compass to PIDGEY. Press SPACE!',
+  'OAK: Follow the compass. Face PIDGEY, press SPACE!',
 ];
 
 /** Steps walked after Oak's last word about the catch before the hunter who heard it comes. */
