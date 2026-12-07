@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { getSpeciesById } from '../pokemon/species';
 import { DEEP_WATER_SLOTS, FISHING_WATER_SLOTS } from '../world/generated/fishingWaters';
+import { BASE_STAGE_HEIGHT, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
+import { OVERVIEW_BAR_HEIGHT } from './valeOverview';
 import {
   BAND_ZOOM,
   FAR_SHOWS_FROM_ZOOM,
@@ -17,6 +19,7 @@ import {
   SKY_PASSES,
   SKY_ROUND_MS,
   ZOOM_STEPS,
+  aimRange,
   closeEnoughAt,
   companyAt,
   crossingMs,
@@ -268,6 +271,35 @@ describe("THE POINT's coin telescope: how each kind is seen", () => {
   it('puts the far band by the horizon and the near band below it', () => {
     expect(waterlineOf('far', 1)).toBeLessThan(waterlineOf('near', 0));
     expect(waterlineOf('near', 0)).toBeLessThan(waterlineOf('near', 1));
+  });
+
+  it('brings the middle of the glass to anything it can hold, in a view of any height', () => {
+    // Every height the stage can be, a wide window's to a phone held upright, less the keys along the foot.
+    const views = [...Array(MAX_UPRIGHT_STAGE_HEIGHT - BASE_STAGE_HEIGHT + 1).keys()].map((index) => BASE_STAGE_HEIGHT + index - OVERVIEW_BAR_HEIGHT);
+    const lives = SEA_HOURS.flatMap((hour) => [1, 2, 3].flatMap((seed) => {
+      const sea = rollSea(hour, seeded(seed));
+      return [...sea, ...rollSky(hour, sea.length, seeded(seed))];
+    }));
+    const missed: string[] = [];
+    for (const zoom of ZOOM_STEPS) {
+      // The highest and lowest foot of a body held at this zoom, where the glass's middle holds it whatever its size.
+      const feet = lives
+        .filter((each) => closeEnoughAt(each.band, zoom))
+        .flatMap((life) => [...Array(SKY_ROUND_MS / 250).keys()].map((step) => poseAt(life, step * 250)).filter((pose) => pose.shown > 0).map((pose) => pose.waterline - pose.lift));
+      if (feet.length === 0) continue;
+      const [highest, lowest] = [Math.min(...feet), Math.max(...feet)];
+      for (const view of views) {
+        const { top, bottom } = aimRange(zoom, view / 2 / zoom);
+        if (highest < top || lowest > bottom) missed.push(`zoom ${zoom}, ${view} tall: the glass's middle reaches ${top} to ${bottom}, the life held at it ${highest} to ${lowest}`);
+      }
+    }
+    expect(missed.slice(0, 5)).toEqual([]);
+    // With nothing to hold, the glass stays on the picture; and it never leaves it further than it must.
+    for (const view of views) {
+      const half = view / 2;
+      expect(aimRange(1, half)).toEqual(half * 2 >= PANORAMA.height ? { top: PANORAMA.height / 2, bottom: PANORAMA.height / 2 } : { top: half, bottom: PANORAMA.height - half });
+      expect(aimRange(2, half / 2).top).toBe(Math.min(half / 2, PANORAMA.height / 2));
+    }
   });
 
   it('shows the far band only zoomed in, and counts each band only close enough', () => {

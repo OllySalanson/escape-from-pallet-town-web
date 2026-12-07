@@ -24,6 +24,7 @@ import {
   SWOOP_BACK_MS,
   SWOOP_MS,
   ZOOM_STEPS,
+  aimRange,
   closeEnoughAt,
   heldFor,
   lensFor,
@@ -622,14 +623,15 @@ export class SeaTelescopeView {
   private aimBy(dx: number, dy: number): void {
     const camera = this.seaCamera;
     if (!camera) return;
-    const halfHeight = camera.height / 2 / this.zoomShown;
-    const clamp = (value: number, low: number, high: number): number => (low > high ? (low + high) / 2 : Math.max(low, Math.min(high, value)));
-    // Across, as far as the middle of the glass reaches either end of the sea, so
-    // nothing out there is ever at a place the glass cannot be held on; the sea is
-    // painted wherever it looks (`paintSeaView`). Up and down, the sky and the sea.
+    const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
+    // Across, as far as the middle of the glass reaches either end of the sea, and
+    // up and down as far as anything held at this zoom, so nothing out there is
+    // ever at a place the glass cannot be held on; the sea and sky are painted
+    // wherever it looks (`paintSeaView`).
+    const { top, bottom } = aimRange(this.zoom, camera.height / 2 / this.zoomShown);
     this.aim = {
       x: clamp(this.aim.x + dx, 0, PANORAMA.width),
-      y: clamp(this.aim.y + dy, halfHeight, PANORAMA.height - halfHeight),
+      y: clamp(this.aim.y + dy, top, bottom),
     };
     camera.centerOn(this.aim.x, this.aim.y);
   }

@@ -161,8 +161,9 @@ export interface SeaView {
 /** The wave caps' rows: every so many rows of the panorama, closer together out by the horizon. */
 export function isWaveRow(y: number): boolean {
   const { height, horizon } = PANORAMA;
-  if (y <= horizon || y >= height) return false;
-  const near = (y - horizon) / (height - horizon);
+  if (y <= horizon) return false;
+  // Past the picture's foot, where a tall glass is brought to look (`aimRange`), the swell goes on as it is at the foot.
+  const near = Math.min(1, (y - horizon) / (height - horizon));
   return (y - horizon) % Math.max(2, Math.round(3 + near * 9)) === 0;
 }
 
