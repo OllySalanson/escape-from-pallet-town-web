@@ -23,6 +23,7 @@ import { publicAssetUrl } from '../publicAssetUrl';
 import { iconMarkup } from '../ui/icons';
 import { dragSource, dropTarget } from '../ui/menuDrag';
 import { pixelMonTile } from '../ui/monIcon';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import { escapeAttribute, pixelFigure, pixelPortrait } from '../ui/pixelUi';
 
 /** How many raids make the level the card promises. */
@@ -48,9 +49,9 @@ export interface DayCareRow {
   readonly partner: boolean;
 }
 
-/** The words the help bar says of a row he would take. */
+/** The words the help bar says of a row he would take, its name as the button under the pen says it. */
 export function leaveHelp(name: string): string {
-  return `Leave ${name} with him. It goes up a level every two raids.`;
+  return `Leave ${fireRedCaps(name)} with him. It goes up a level every two raids.`;
 }
 
 /** The green rosette, as YOUR TEAM draws it. */

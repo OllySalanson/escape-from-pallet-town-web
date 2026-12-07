@@ -164,7 +164,7 @@ describe('a raid out in one tab, and the base open in another', () => {
     // Tab B opens after the deploy, so its copy of the save is current.
     const tabB = openBase(storage);
     tabB.leaveAtDayCare('pidgey-1');
-    expect(tabB.status).toBe('Your Pidgey is out on a raid in your other window. Bring it to me once it’s home.');
+    expect(tabB.status).toBe('Your PIDGEY is out on a raid in your other window. Bring it to me once it’s home.');
     expect(stashOf(storage).dayCare()).toBeNull();
 
     // Nor can any screen get round him: the save itself refuses the write.

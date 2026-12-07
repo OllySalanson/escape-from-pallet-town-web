@@ -88,7 +88,7 @@ describe('the Day-Care screen', () => {
     // He says so in the yard, back where the player spoke to him.
     expect(hub.scene.start).toHaveBeenCalledWith(
       'base',
-      expect.objectContaining({ at: { x: 33, y: 11 }, said: expect.arrayContaining(['Fine, I’ll look after your Charmander for a while.']) as unknown }),
+      expect.objectContaining({ at: { x: 33, y: 11 }, said: expect.arrayContaining(['Fine, I’ll look after your CHARMANDER for a while.']) as unknown }),
     );
     const saved = new SaveManager(storage).load()!;
     expect(saved.stash.dayCare()?.id).toBe(ids.charmander);
@@ -111,8 +111,8 @@ describe('the Day-Care screen', () => {
     expect(saved.stash.dayCare()?.pokemon.level).toBe(18);
 
     const taken = new SaveManager(storage).takeBackFromDayCare()!;
-    expect(takenBackReport(taken)).toContain('Charmander is Lv 19 now.');
-    expect(takenBackReport(taken)).toContain('It wants to learn Smokescreen, but it has no room.');
+    expect(takenBackReport(taken)).toContain('CHARMANDER is Lv 19 now.');
+    expect(takenBackReport(taken)).toContain('It wants to learn SMOKESCREEN, but it has no room.');
 
     const back = new SaveManager(storage)
       .load()!

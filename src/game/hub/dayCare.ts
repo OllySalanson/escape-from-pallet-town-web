@@ -2,6 +2,7 @@ import { experienceForLevel, type ExperienceResult, type Pokemon } from '../poke
 import type { RaidInFlight } from '../run/raidInFlight';
 import { raidsDeployed, type RaidProgress } from '../save/SaveManager';
 import type { DayCareStay, Stash } from '../stash/Stash';
+import { fireRedCaps } from '../ui/fireRedCaps';
 
 /**
  * THE DAY-CARE: leave one Pokémon with the Day-Care Man and it grows while you
@@ -143,8 +144,11 @@ export function dayCareReport(stay: DayCareStay, raidsNow: number): DayCareRepor
  * levels and learning moves it could not have fought for, and come home still
  * needing her. He sends it to her first instead.
  */
+// Every name he says is in the capitals the box names it in elsewhere (`fireRedCaps`):
+// "Your Pidgey has grown a lot." and "Your Rattata has fainted!" were the
+// last of the harbour's boxes in sentence case (the AI-stank hunt, 7 Dec 2026).
 function fainted(name: string): string {
-  return `Your ${name} has fainted! I can raise it, but I can’t revive it. Take it to the Pokémon Center first.`;
+  return `Your ${fireRedCaps(name)} has fainted! I can raise it, but I can’t revive it. Take it to the Pokémon Center first.`;
 }
 
 /**
@@ -161,13 +165,13 @@ export function dayCareRefusal(
 ): string | undefined {
   const stored = stash.listPokemon();
   if (stash.dayCare() !== null) {
-    return `I’m already raising your ${stash.dayCare()!.pokemon.name}.`;
+    return `I’m already raising your ${fireRedCaps(stash.dayCare()!.pokemon.name)}.`;
   }
   if (!stored.some((entry) => entry.id === pokemonId)) {
     return 'That Pokémon isn’t at base.';
   }
   if (away.has(pokemonId)) {
-    return `Your ${stored.find((entry) => entry.id === pokemonId)!.pokemon.name} is out on a raid in your other window. Bring it to me once it’s home.`;
+    return `Your ${fireRedCaps(stored.find((entry) => entry.id === pokemonId)!.pokemon.name)} is out on a raid in your other window. Bring it to me once it’s home.`;
   }
   if (stored.length === 1) {
     return ONLY_ONE_LINE;
@@ -184,12 +188,12 @@ export function dayCareRefusal(
 
 /** FireRed's lines for leaving one. */
 export function leftLines(name: string): readonly string[] {
-  return [`Fine, I’ll look after your ${name} for a while.`, 'Come see me in a while.'];
+  return [`Fine, I’ll look after your ${fireRedCaps(name)} for a while.`, 'Come see me in a while.'];
 }
 
 /** What he says of a stay when the player comes to see him, before it is taken back. */
 export function checkOnLines(report: DayCareReport): readonly string[] {
-  const name = report.stay.pokemon.name;
+  const name = fireRedCaps(report.stay.pokemon.name);
   const grown = report.levelNow - report.levelLeft;
   // Said, not left to be worked out: 'needs some more time' after two short
   // raids gave a planner no way to check the half-a-level promise (AI
@@ -239,7 +243,7 @@ export function dayCareTurnedAway(stash: Stash): readonly string[] | undefined {
 
 /** What he asks once he has said how it has grown. */
 export function takeBackQuestion(name: string): string {
-  return `Do you want ${name} back?`;
+  return `Do you want ${fireRedCaps(name)} back?`;
 }
 
 /** What he says to NOT NOW. */
@@ -247,7 +251,7 @@ export const NOT_TAKEN_BACK_LINE = 'Right you are. It’ll be here when you want
 
 /** FireRed's lines for taking one back. */
 export function takenBackLines(name: string): readonly string[] {
-  return ['Thank you! Here’s your Pokémon.', `You got ${name} back from the DAY-CARE MAN.`];
+  return ['Thank you! Here’s your Pokémon.', `You got ${fireRedCaps(name)} back from the DAY-CARE MAN.`];
 }
 
 /** Names in a sentence: `Tackle`, `Tackle and Growl`, `Tackle, Growl and Ember`. */
@@ -272,16 +276,16 @@ export interface TakenBackFromDayCare {
  * this one had not caught up with: nothing failed, so he does not say it did.
  */
 export function takenElsewhereLine(name: string): string {
-  return `Your ${name}? You already took it back, in your other window.`;
+  return `Your ${fireRedCaps(name)}? You already took it back, in your other window.`;
 }
 
 /** All he says as he hands one back: FireRed's lines, then what it came back as. */
 export function takenBackReport(taken: TakenBackFromDayCare): readonly string[] {
   return [
     ...takenBackLines(taken.name),
-    ...(taken.level > taken.levelBefore ? [`${taken.name} is Lv ${taken.level} now.`] : []),
-    ...(taken.learned.length ? [`It learned ${formatNames(taken.learned)}.`] : []),
-    ...(taken.noRoomFor.length ? [`It wants to learn ${formatNames(taken.noRoomFor)}, but it has no room.`] : []),
+    ...(taken.level > taken.levelBefore ? [`${fireRedCaps(taken.name)} is Lv ${taken.level} now.`] : []),
+    ...(taken.learned.length ? [`It learned ${formatNames(taken.learned.map(fireRedCaps))}.`] : []),
+    ...(taken.noRoomFor.length ? [`It wants to learn ${formatNames(taken.noRoomFor.map(fireRedCaps))}, but it has no room.`] : []),
   ];
 }
 
