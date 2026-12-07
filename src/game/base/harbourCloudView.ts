@@ -3,7 +3,8 @@ import type { GridPosition } from '../movement/gridMovement';
 import { HARBOUR_CLOUD_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH, HARBOUR_FREEZE_DEPTH } from '../world/depths';
 import { scatter } from './arenaHall';
 import { CLOUD_BANKS, teasesShowing, type CloudTease } from './harbourCloud';
-import { cloudGrid, cloudShape, paintCloudBank, SEA_CLOUD_INKS, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
+import { cloudGrid, cloudShape, paintCloudBank, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
+import { SEA_CLOUD_INKS } from './cloudSheet';
 
 /**
  * THE HARBOUR's cloud on the screen (`harbourCloud.ts`, painted by

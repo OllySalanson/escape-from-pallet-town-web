@@ -11,7 +11,7 @@ import { bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/loo
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../maker/tryIt';
 import { fallFacing } from '../base/arenaDive';
-import { cloudSheet } from '../base/arenaPit';
+import { cloudSheet } from '../base/cloudSheet';
 import { isDawn } from '../base/homeClock';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
 import {

@@ -37,8 +37,9 @@ function removePreviousGameDom(): void {
   }
   // The canvas lives in `#app` and the DOM screens in the menu layer beside it,
   // so a remount has two places to sweep rather than one. The first mount also
-  // takes away index.html's "loading" line, which only stood in for the canvas.
+  // takes away index.html's "loading" line, which only stood in for the canvas,
+  // and a cloud the title was passing through (`ui/cloudPass.ts` `CLOUD_PASS_CLASS`).
   document
-    .querySelectorAll('#app > canvas, #app > .boot-wait, .menu-overlay')
+    .querySelectorAll('#app > canvas, #app > .boot-wait, #app > .cloud-pass, .menu-overlay')
     .forEach((element) => element.remove());
 }

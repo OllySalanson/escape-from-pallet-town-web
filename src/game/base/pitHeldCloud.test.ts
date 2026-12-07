@@ -6,7 +6,7 @@ import { CROSSING_CLOUD_KEY, VALE_CLOUD_KEY, VALE_CLOUD_MAP_ID } from '../world/
 import { getWorldMap } from '../worldMap';
 import { pitFrameFor } from './arenaHall';
 import { PIT_FLOOR_SIZE, paintPitFloor } from './arenaPit';
-import { SEA_CLOUD_INKS } from './harbourCloudPaint';
+import { SEA_CLOUD_INKS } from './cloudSheet';
 import { heldOpened, pitHeld } from './pitHeldCloud';
 import { inkAtHour } from './pitClock';
 

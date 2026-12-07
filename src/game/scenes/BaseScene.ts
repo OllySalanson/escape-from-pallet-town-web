@@ -352,6 +352,7 @@ import type { ArenaIntroSceneData } from './ArenaIntroScene';
 import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
 import { OPENING_MS, openingFrame, opensWithAFirstLook, type OpeningRest } from '../base/hallOpening';
+import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsTheyGo, moodOnTheRail, standsBehind, type CrowdMood } from '../base/arenaCrowd';
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
 import { doorsBar, doorsWelcome } from '../base/arenaDoors';
@@ -2115,11 +2116,14 @@ export class BaseScene extends Phaser.Scene {
         this.game.canvas.style.cursor = '';
       }
     });
-    // Built again under the view it was left under, it is the same picture: nothing to fade.
-    if (!data.heldView) {
+    // Built again under the view it was left under, it is the same picture: nothing to
+    // fade. Come in through the title's cloud, the cloud clearing is its fade.
+    if (!data.heldView && !cloudPassUp()) {
       this.cameras.main.fadeIn(160, 0, 0, 0);
     }
     this.ready = true;
+    // Come in from the title through the cloud, it clears once this has drawn.
+    cloudPassLanded();
     // Home from a raid, the boat says so.
     if (boatHome) {
       audioManager.play('shipHorn');
@@ -3730,7 +3734,10 @@ export class BaseScene extends Phaser.Scene {
     if (!opening) {
       return;
     }
-    opening.elapsedMs += deltaMs;
+    // Held looking down the pit until the cloud the title came in through has cleared off it.
+    if (!cloudPassUp()) {
+      opening.elapsedMs += deltaMs;
+    }
     const cut = this.anyKeyPressed() || opening.tapped;
     this.showOpening(cut ? OPENING_MS : opening.elapsedMs, deltaMs);
   }

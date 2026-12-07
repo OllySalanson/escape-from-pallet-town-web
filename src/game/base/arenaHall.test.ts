@@ -57,7 +57,7 @@ import { BASE_ROOMS, buildRoom, roomNamed } from './rooms';
 import { isAtRim } from './arenaRim';
 import { peekLean, peekWay } from './hallCamera';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
-import { SEA_CLOUD_INKS } from './harbourCloudPaint';
+import { SEA_CLOUD_INKS } from './cloudSheet';
 import { OAK_AT_THE_RAIL } from './starterTable';
 
 const solid = arenaCollision();

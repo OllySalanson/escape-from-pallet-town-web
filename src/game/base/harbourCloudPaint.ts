@@ -3,6 +3,7 @@ import type { TileLayer } from '../world/tiles';
 import { dithered, scatter } from './arenaHall';
 import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, getBaseMap } from './baseMap';
 import { cloudEdgeAway, cloudEdgeField, type CloudEdgeField } from './cloudEdge';
+import { SEA_CLOUD_INKS } from './cloudSheet';
 import { CLOUD_BANKS, CLOUD_TEASES, CLOUD_TOP_ROW, cloudBankIndexAt, onCloudIsland, type TileRect } from './harbourCloud';
 
 /**
@@ -15,15 +16,6 @@ import { CLOUD_BANKS, CLOUD_TEASES, CLOUD_TOP_ROW, cloudBankIndexAt, onCloudIsla
  */
 
 const TILE = 16;
-
-/** The cloud's inks, from the tops in the sun to the hollows: the films' own. */
-export const SEA_CLOUD_INKS: readonly (readonly [number, number, number])[] = [
-  [248, 248, 248],
-  [224, 232, 248],
-  [192, 208, 240],
-  [152, 176, 224],
-  [112, 136, 192],
-];
 
 /** A gap in the cloud: the town under it, deep in the cloud's blue shade. */
 export const CLOUD_GAP_INK: readonly [number, number, number] = [40, 56, 104];
