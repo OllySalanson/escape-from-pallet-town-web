@@ -923,13 +923,18 @@ function beatenByLine(fact: string | undefined, unused: string | null): { readon
 }
 
 /**
- * The medicine a lost raid was still carrying, when it drank none: "3 POTIONS
- * never used." Every wipe of the first-hour critic's evening (3 Dec 2026,
+ * The medicine a lost raid was still carrying, when it drank none: "You never
+ * used your 3 Potions." Every wipe of the first-hour critic's evening (3 Dec 2026,
  * finding 3) fell with Potions in the pack, and the report said "Nothing used"
  * in one place and "YOUR PACK IS LOST: 3 Potions" in another without ever
  * putting the two together. Only medicine that heals HP is named - a Potion is
  * the answer to being knocked out, an Antidote is not - and nothing is said
  * once any medicine was drunk, because that raid was already healing.
+ *
+ * Said as an answer, because "What beat you?" stands in front of it, and in
+ * the report's own sentence case for things: "What beat you? 2 POTIONS never
+ * used." answered nothing, a line under "You lost PIDGEY and 2 Potions." (the
+ * AI-stank hunt, 7 Dec 2026).
  */
 export function unusedMedicineLine(carriedOut: BagContents | undefined, spent: readonly ReportItem[] | undefined): string | null {
   if (carriedOut === undefined || spent === undefined) {
@@ -945,12 +950,9 @@ export function unusedMedicineLine(carriedOut: BagContents | undefined, spent: r
   if (heals.length === 0) {
     return null;
   }
-  const named = heals.map(([itemId, quantity]) => {
-    const name = itemNameFor(itemId, quantity).toUpperCase();
-    return quantity === 1 ? `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name}` : `${quantity} ${name}`;
-  });
-  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`;
-  return `${list[0].toUpperCase()}${list.slice(1)} never used.`;
+  const named = heals.map(([itemId, quantity]) => `your ${quantity === 1 ? '' : `${quantity} `}${itemNameFor(itemId, quantity)}`);
+  const list = named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} or ${named[named.length - 1]}`;
+  return `You never used ${list}.`;
 }
 
 function suppliesSpent(snapshot: RunSnapshot, carriedOut: BagContents): ReportItem[] {

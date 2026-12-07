@@ -748,12 +748,12 @@ describe('extraction report after a lost raid', () => {
       });
     };
     expect(report({ potion: 3, antidote: 1 }, "Knocked out by PIDGEY's TACKLE.").beatenBy).toBe(
-      "Knocked out by PIDGEY's TACKLE. 3 POTIONS never used.",
+      "Knocked out by PIDGEY's TACKLE. You never used your 3 Potions.",
     );
     // Said on its own when nothing in the fight stood out.
-    expect(report({ potion: 3, antidote: 1 }).beatenBy).toBe('3 POTIONS never used.');
+    expect(report({ potion: 3, antidote: 1 }).beatenBy).toBe('You never used your 3 Potions.');
     // One found in the raid is counted with the rest.
-    expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).beatenBy).toBe('3 POTIONS and a SUPER POTION never used.');
+    expect(report({ potion: 3, antidote: 1, 'super-potion': 1 }).beatenBy).toBe('You never used your 3 Potions or your Super Potion.');
     // A raid that drank a Potion was healing; an Antidote is no answer to a knockout.
     expect(report({ potion: 2, antidote: 1 }).beatenBy).toBeUndefined();
     expect(report({ antidote: 1 }).beatenBy).toBeUndefined();
