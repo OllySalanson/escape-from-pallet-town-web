@@ -7949,6 +7949,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.controls.objectives,
       this.controls.map,
       this.controls.back,
+      // The pad's LOOK is a tap, down and up inside one frame when a frame is
+      // slow, and the glance it buys was lost with it.
+      this.controls.look,
       this.controls.talk,
       this.controls.ping,
       ...this.controls.phrases,

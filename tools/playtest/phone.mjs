@@ -26,6 +26,8 @@ export const DEVICES = {
   small: { width: 375, height: 667, deviceScaleFactor: 2, mobile: true, touch: true },
   // A narrow Android (Galaxy S8 / S9 class, 360 wide), the narrowest the game must hold.
   narrow: { width: 360, height: 740, deviceScaleFactor: 3, mobile: true, touch: true },
+  // The narrow Android on its side, with the browser's bars taken off the height: the smallest sideways window.
+  'narrow-landscape': { width: 740, height: 308, deviceScaleFactor: 3, mobile: true, touch: true },
   // A tall narrow Android (Galaxy S20 / A51 class): as narrow, and the taller one.
   tall: { width: 360, height: 800, deviceScaleFactor: 3, mobile: true, touch: true },
   tablet: { width: 820, height: 1180, deviceScaleFactor: 2, mobile: true, touch: true },
