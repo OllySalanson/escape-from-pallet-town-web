@@ -185,7 +185,26 @@ describe('giving a thing to a Pokémon from THE CHEST', () => {
     // Nothing in hand, the card and the line are the tab's own.
     const plain = stateOf(stash, { team: ['charmander-0'] });
     expect(at(plain)).toMatch(/data-key="team"[^>]*>.*Next raid/);
-    expect(chestPokemonKeys(plain)).toBe(CHEST_POKEMON_KEYS);
+    expect(chestPokemonKeys(plain, 'charmander-0')).toBe('ARROWS move · ENTER team · G garden · B things · ESC back');
+  });
+
+  // The phone hunt, 7 Dec 2026: a new game's partner, leading and holding
+  // nothing, had LEAD and TAKE BACK on the touch pad's tray that did nothing,
+  // because the pad offers the letter keys the keys line names.
+  it('names G, L and T on the keys line only where they would do something to the Pokémon under the cursor, as its card does', () => {
+    const stash = stashOf(['charmander', 5], ['pidgey', 4], ['rattata', 3]);
+    stash.listPokemon().find((stored) => stored.id === 'pidgey-1')!.pokemon.heldItemId = 'oran-berry';
+    const state = stateOf(stash, { team: ['charmander-0', 'pidgey-1'] });
+    const keysOn = (id?: string) => chestPokemonKeys(state, id);
+    // The lead, holding nothing: G alone.
+    expect(keysOn('charmander-0')).toBe('ARROWS move · ENTER team · G garden · B things · ESC back');
+    // Going but not in front, and holding a berry: L and T as well.
+    expect(keysOn('pidgey-1')).toBe(CHEST_POKEMON_KEYS);
+    // In the chest: no L, for its card has no LEAD.
+    expect(keysOn('rattata-2')).toBe('ARROWS move · ENTER team · G garden · B things · ESC back');
+    // On no Pokémon, and on one out on a raid in another window: none of the three.
+    expect(keysOn(undefined)).toBe('ARROWS move · ENTER team · B things · ESC back');
+    expect(chestPokemonKeys(stateOf(stash, { team: ['charmander-0'], away: new Set(['pidgey-1']) }), 'pidgey-1')).toBe('ARROWS move · ENTER team · B things · ESC back');
   });
 
   // The captain, 29 Nov 2026: hovering TO GIVE did not say what the berries were for.

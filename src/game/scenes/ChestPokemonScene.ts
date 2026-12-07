@@ -32,6 +32,7 @@ import { fromMouse } from '../ui/gridArranging';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { MENU_DRAGGING } from '../ui/menuDrag';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
+import { keysLineMarkup } from '../ui/keycaps';
 import { pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
 import { LAST_ONE_STAYS, leadLine, teamRowHelp } from '../ui/teamView';
@@ -98,6 +99,8 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   private view: SidePanelView | undefined;
   private game_: RestoredGame | undefined;
   private flow: DeploymentFlow | undefined;
+  /** The tab as it was last drawn, which its keys line is named from as the cursor moves. */
+  private keysState: ChestPokemonState | undefined;
   private status: string | undefined;
   private title = 'Your things';
   private toThings: (() => void) | undefined;
@@ -186,6 +189,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       if (shows) {
         this.shown = shows;
       }
+      this.nameKeys();
     });
     this.render();
     const give = this.giveOnOpen;
@@ -279,6 +283,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     const status = this.status ?? (armed ? `${armed.displayName.toUpperCase()}: to which POKÉMON?` : undefined);
     this.status = undefined;
     const state = this.state();
+    this.keysState = state;
     overlay.redraw(
       pixelScreen({
         title: this.title,
@@ -323,6 +328,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
       overlay.focus('[data-ask-yes]');
       this.shown = asking.pokemonId;
       this.showCard(asking.pokemonId);
+      this.nameKeys();
       return;
     }
     this.asking = null;
@@ -335,8 +341,28 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     } else {
       overlay.refocus('.chest-mons [data-cursor-start]', '[data-close]');
     }
+    this.nameKeys();
     // After the cursor is placed, which is the next frame.
     requestAnimationFrame(() => requestAnimationFrame(() => this.keepACardShown()));
+  }
+
+  /**
+   * The keys line for the Pokémon under the cursor (`chestPokemonKeys`),
+   * rewritten in place as the cursor moves, as THE MAP's is (`nameKeys`): the
+   * touch pad reads its tray keys off it, and a redraw for a cursor move would
+   * eat a click (never redraw a screen from a focus event).
+   */
+  private nameKeys(): void {
+    const keys = this.overlay?.root.querySelector<HTMLElement>('[data-keys]');
+    if (!keys) {
+      return;
+    }
+    const line = chestPokemonKeys(this.keysState, this.underCursor());
+    if (keys.dataset.keys === line) {
+      return;
+    }
+    keys.dataset.keys = line;
+    keys.innerHTML = keysLineMarkup(line);
   }
 
   /**
