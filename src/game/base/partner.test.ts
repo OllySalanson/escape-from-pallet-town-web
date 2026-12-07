@@ -46,6 +46,7 @@ import {
   partnerAssetPath,
   partnerFrame,
   partnerOf,
+  standsTall,
   partnerPose,
   STANDING_POSE,
   partnerReaction,
@@ -261,6 +262,23 @@ describe('where the partner arrives', () => {
       x: 5,
       y: 6,
     });
+  });
+
+  it('comes to the side of a player facing up when it is small, where a row above it is a hat on their head', () => {
+    // The later-missions hunt, 7 Dec 2026: CONTINUE out by THE RAID ARENA, and
+    // a Bulbasaur on the player's head.
+    for (const small of ['bulbasaur', 'charmander', 'squirtle', 'ivysaur', 'charmeleon', 'wartortle'] as const) {
+      expect(standsTall(small), small).toBe(false);
+      expect(arrivalPlace({ x: 5, y: 5 }, 'up', open([]), false, small), small).toEqual({ tile: { x: 4, y: 5 }, facing: 'up', out: true });
+      expect(arrivalPlace({ x: 5, y: 5 }, 'up', open([{ x: 4, y: 5 }]), false, small).tile, small).toEqual({ x: 6, y: 5 });
+      // Walled in at both sides, a row above is still better than over them.
+      expect(arrivalPlace({ x: 5, y: 5 }, 'up', open([{ x: 4, y: 5 }, { x: 6, y: 5 }]), false, small).tile, small).toEqual({ x: 5, y: 4 });
+    }
+    // A big one still comes round in front, where it is drawn behind them whole.
+    for (const big of ['venusaur', 'charizard', 'blastoise'] as const) {
+      expect(standsTall(big), big).toBe(true);
+      expect(arrivalPlace({ x: 5, y: 5 }, 'up', open([]), false, big), big).toEqual({ tile: { x: 5, y: 4 }, facing: 'down', out: true });
+    }
   });
 
   it('is tucked away on the player’s own tile when there is nowhere at all to stand', () => {

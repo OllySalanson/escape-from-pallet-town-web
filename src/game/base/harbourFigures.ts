@@ -503,7 +503,7 @@ export class HarbourFigures {
       heel.restFor = figure.tile;
     } else if (!heel.restFor || !sameTile(heel.restFor, figure.tile)) {
       // Just come into view, or put somewhere new: it arrives beside them.
-      const arrived = this.canStand ? arrivalPlace(figure.tile, figure.facing, this.canStand) : null;
+      const arrived = this.canStand ? arrivalPlace(figure.tile, figure.facing, this.canStand, false, heel.species) : null;
       heel.rest = arrived?.out ? arrived.tile : null;
       heel.restFor = figure.tile;
     }
