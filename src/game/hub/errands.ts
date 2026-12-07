@@ -241,7 +241,7 @@ export const ERRANDS: readonly Errand[] = [
     // The first line is FireRed's own, when the parcel is delivered.
     // "Now, these are for you." came a box before his walk's "Now - BROCK wants
     // a word.", one Now on top of another (the first-missions hunt, 6 Dec 2026).
-    thanks: ['Ah! It’s the custom Poké Ball! I had it on order. Thank you!', 'And these are for you!'],
+    thanks: ['Ah! It’s the custom POKé BALL! I had it on order. Thank you!', 'And these are for you!'],
     lost: [
       // Each keeper takes a loss in their own way: six of them opened "My parcel
       // never made it home?", "The key never made it home?" and the like, and
