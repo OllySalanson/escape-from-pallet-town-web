@@ -1,19 +1,18 @@
 import { fileMap } from '../world/playerMaps';
-import type { PaintedPicture } from '../world/minimap';
 import { raidCloud } from '../world/raidCloud';
 import { cloudOver, VALE_CLOUD_MAP_ID, VALE_CLOUD_STEPS } from '../world/valeCloud';
 import { worldMapName, type WorldMapId } from '../worldMap';
 import { dithered, pitFrameFor } from './arenaHall';
-import { PIT_FLOOR_SIZE, type Rgb } from './arenaPit';
+import { PIT_FLOOR_SIZE } from './arenaPit';
 import { cloudEdgeAway, cloudEdgeField } from './cloudEdge';
-import { heavyCloud } from './sealedQuarters';
 
 /**
  * The portal's cloud over Greystone Vale (`world/valeCloud.ts`), as THE RAID
  * ARENA's pit shows it: everything a raid is still held out of lies under the
- * heavier cloud a sealed quarter lies under on the telescope
- * (`sealedQuarters.ts` `heavyCloud`), so a newcomer looking down sees one
- * village in a sea of it. A mission home lifts a step, and coming home the
+ * same cloud as the rest, the harbour's own, in its own shadow and torn in only
+ * a few gaps onto the vale's ground (`arenaPit.ts` `paintPitFloor`), so a
+ * newcomer looking down sees one sunlit village in a sea of it and the world
+ * under it glimpsed. A mission home lifts a step, and coming home the
  * pit rolls that step's cloud back off the vale from the open ground outward
  * (`ArenaView.liftFogFromLastRaid`): the guided-missions plan's "plateau
  * moment", the whole first ring opening at once after mission 2.
@@ -102,11 +101,6 @@ export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null
       return into >= EDGE_BAND || (into > -EDGE_BAND && dithered((into + EDGE_BAND) / (2 * EDGE_BAND), x, y));
     },
   };
-}
-
-/** The pit's floor with the portal's cloud laid over what it holds, in the sealed quarters' heavier cloud. */
-export function underHeldCloud(floor: PaintedPicture, held: PitHeld | null, ink: Rgb): PaintedPicture {
-  return held ? heavyCloud(floor, held.at, ink) : floor;
 }
 
 /**

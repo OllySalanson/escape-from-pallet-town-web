@@ -6,7 +6,8 @@
  *   npx vite-node tools/base/renderArena.mts -- out.png --at=35,73 --view=400x256 --scale=2 --survey=all
  *   npx vite-node tools/base/renderArena.mts -- out.png --whole --scale=1 --survey=none
  *
- * `--light=day|dusk|night`: the hour. `--survey=none|all|some`: what this save has walked. `--whole` is the hall
+ * `--light=day|dusk|night`: the hour. `--survey=none|all|some`: what this save has walked. `--missions=N`: how
+ * many missions are home, which is how much of the portal's cloud still lies over the vale (default 2, none). `--whole` is the hall
  * from above, which no player ever sees. Flames and mist are the scene's and
  * are not drawn here; the photographs under `docs/screens/arena-hall/` are.
  */
@@ -29,6 +30,8 @@ import {
 import { PIT_FLOOR_SIZE, RING_ORIGIN, paintPitFloor, paintPodium, paintTier } from '../../src/game/base/arenaPit';
 import type { WindowLight } from '../../src/game/base/homeClock';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH, paintBanners, paintCrowdLayer, paintStands } from '../../src/game/base/arenaStands';
+import { pitHeld } from '../../src/game/base/pitHeldCloud';
+import { groundPicture } from '../../src/game/hub/dropIn';
 import { buildMinimap, type Minimap } from '../../src/game/world/minimap';
 import { getWorldMap } from '../../src/game/worldMap';
 
@@ -78,7 +81,10 @@ if (survey !== 'none') {
 }
 const full = buildMinimap({ map, surveyed: tiles });
 const picture: Minimap = { ...full, width: 384, height: 384, rows: full.rows.slice(0, 384).map((row) => row.slice(0, 384)) };
-const floor = paintPitFloor(picture, (option('light') ?? 'day') as WindowLight);
+const floor = paintPitFloor(picture, (option('light') ?? 'day') as WindowLight, {
+  ground: groundPicture(map),
+  held: pitHeld('greystone-vale', Number(option('missions') ?? 2)),
+});
 const shiftBy = (amount: number): { x: number; y: number } => parallaxShift(amount, player);
 const floorShift = shiftBy(FLOOR_PARALLAX);
 blit(

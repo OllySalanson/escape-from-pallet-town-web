@@ -1,5 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
-import { largestMapSize, mapPicture, mapPictureSize, pictureSize, type MapPictureContext } from '../hub/dropIn';
+import { groundPicture, largestMapSize, mapPicture, mapPictureSize, pictureSize, type MapPictureContext } from '../hub/dropIn';
 import { isChainFinished, MAPS_OPENED_BY_THE_FINISHED_CHAIN } from '../objectives/contracts';
 import { availableInsertionIds } from '../run/runGeneration';
 import type { RestoredGame } from '../save/SaveManager';
@@ -115,6 +115,15 @@ export function wallMapContext(game: RestoredGame, mapId: WorldMapId): MapPictur
     surveyed: progress.surveyed,
     insertionIds: availableInsertionIds(progress),
   };
+}
+
+/**
+ * One map's own ground, every tile of it, in this save's gate state: what the
+ * pit's cloud is torn onto (`arenaPit.ts`), where the wall's picture shows only
+ * what has been walked.
+ */
+export function wallGroundPicture(game: RestoredGame, mapId: WorldMapId): Minimap {
+  return groundPicture(wallMapContext(game, mapId).map);
 }
 
 /** The picture of one map as it hangs on the wall, at a step the caller has fitted. */

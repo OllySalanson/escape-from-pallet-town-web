@@ -19,8 +19,9 @@ export { cloudAt };
 import type { WindowLight } from './homeClock';
 import { inkAtHour } from './pitClock';
 import { cloudEdgeField } from './cloudEdge';
-import { cloudEdgeDrifted, cloudThickness, SEA_CLOUD_INKS, seaCloudInk } from './harbourCloudPaint';
+import { cloudEdgeDrifted, cloudThickness, SEA_CLOUD_INKS, seaCloudInk, tornCloudInk } from './harbourCloudPaint';
 import { PIT_GATES } from './pitLife';
+import type { PitHeld } from './pitHeldCloud';
 
 /**
  * What is painted into THE RAID ARENA's pit when the player walks in, a game
@@ -264,16 +265,49 @@ const UNDER_CLOUD: Readonly<Record<string, Rgb>> = {
 const PAST_THE_MAP: Rgb = [20, 28, 48];
 
 /**
- * The cloud over one pixel of what is not known, and what shows through its
- * gaps: the harbour's own cloud (`seaCloudInk`), so the cloud is one thing
- * wherever it lies - what is not yours yet. Through a gap, the country under
- * it dim in the cloud's shade, thinning to nothing towards the map's edge.
+ * How torn the cloud is (`tornCloudInk`'s `need`) and how deep the shade in its
+ * gaps (of 255): over ground a raid can reach, wide gaps lightly shaded, so the
+ * vale is glimpsed through it; over ground the portal still holds, a few narrow
+ * ones in deep shade. One cloud either way, the harbour's own, so the pit and
+ * the harbour show the portal's cloud as one thing (decision A on the first
+ * session's look, 7 Dec 2026): it was a grey wash over the held vale and the
+ * harbour's lavender over the rest, and lifting it rolled one back to the other.
  */
-function unknownInk(x: number, y: number, char: string | undefined, fromEdge: number): { readonly ink: Rgb; readonly cloud: boolean } {
-  const under = UNDER_CLOUD[char ?? ''];
+const OPEN_TEAR = 0.45;
+const HELD_TEAR = 0.35;
+/** How lit the held cloud's lumps are, as a cloud torn this much is: in its own shadow, the same inks a step or two down. */
+const HELD_LIT_FROM = 0.5;
+const OPEN_GAP_SHADE = 88;
+const HELD_GAP_SHADE = 100;
+/** How far outside the held cloud's edge its gaps start to close, and over how far in they have closed, in floor pixels. */
+const HELD_TEAR_OUTSIDE = 4;
+const HELD_TEAR_RAMP = 14;
+
+/**
+ * The cloud over one pixel of what is not known, and what shows through its
+ * gaps: the harbour's own cloud (`tornCloudInk`), so the cloud is one thing
+ * wherever it lies - what is not yours yet - torn less the deeper it lies over
+ * what the portal holds (`closed`, from 0 to 1). Through a gap, the vale's own
+ * ground in the cloud's shade (`ground`, the map's own character for this
+ * pixel) or, with no picture of it, only its mass and coastline; thinning to
+ * nothing towards the map's edge.
+ */
+function unknownInk(
+  x: number,
+  y: number,
+  char: string | undefined,
+  ground: { readonly char: string | undefined; readonly variant: number },
+  fromEdge: number,
+  closed: number,
+): { readonly ink: Rgb; readonly cloud: boolean } {
   const inside = Math.max(0, fromEdge);
+  const inks = ground.char === undefined ? undefined : AIR_INKS[ground.char];
+  const under = inks ? hazed(inks[Math.floor(ground.variant * inks.length)], x, y) : UNDER_CLOUD[char ?? ''];
   const below = under && dithered(inside / EDGE_CLOUD_BANK, x, y) ? under : PAST_THE_MAP;
-  return overGround(seaCloudInk(x, y, 1, true), below);
+  const need = OPEN_TEAR + (HELD_TEAR - OPEN_TEAR) * closed;
+  const shade = Math.round(OPEN_GAP_SHADE + (HELD_GAP_SHADE - OPEN_GAP_SHADE) * closed);
+  const litFrom = OPEN_TEAR + (HELD_LIT_FROM - OPEN_TEAR) * closed;
+  return overGround(tornCloudInk(x, y, need, shade, litFrom), below);
 }
 
 /** A pixel of the harbour's cloud over the floor: its ink where it is solid, the ground in its shade through a gap. */
@@ -330,13 +364,6 @@ export const isGroundKnown = (char: string | undefined): boolean =>
   char !== undefined && (AIR_INKS[char] !== undefined || MARK_INKS[char] !== undefined);
 const isKnown = isGroundKnown;
 
-/**
- * The floor of the pit: the map, centred, with cloud over everything that is not
- * known, in and past the map, so nothing shows where the map's own square stops.
- * Known ground goes into cloud on a dithered edge rather than a line, and a mass
- * that stands up - a wood, a crag, a wall - throws a pixel of shadow to the
- * south-east, which is what makes it ground seen from above rather than a chart.
- */
 /**
  * The map's square of the floor, drawn smaller: what a telescope shows when the
  * whole of it has to fit on the screen (`valeOverview.ts`). Every pixel is the
@@ -469,8 +496,32 @@ export function steppedCloud(
   return { width, height, data };
 }
 
-export function paintPitFloor(picture: Minimap, light: WindowLight = 'day'): PaintedPicture {
+/** What lies under and over the floor's cloud, past what the picture says has been walked. */
+export interface PitFloorCloud {
+  /**
+   * The map's own ground, every tile of it (`dropIn.ts` `groundPicture`), at
+   * the picture's size: what a gap in the cloud shows. Without it a gap shows
+   * only the picture's mass and coastline.
+   */
+  readonly ground?: Minimap;
+  /** The portal's cloud over what a raid is still held out of (`pitHeldCloud.ts`): the same cloud, torn less, over walked ground or not. */
+  readonly held?: PitHeld | null;
+}
+
+/**
+ * The floor of the pit: the map, centred, with cloud over everything that is not
+ * known, in and past the map, so nothing shows where the map's own square stops,
+ * and over everything the portal still holds. Known ground goes into cloud on a
+ * dithered edge rather than a line, and a mass that stands up - a wood, a crag,
+ * a wall - throws a pixel of shadow to the south-east, which is what makes it
+ * ground seen from above rather than a chart.
+ */
+export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', cloud: PitFloorCloud = {}): PaintedPicture {
   const size = PIT_FLOOR_SIZE;
+  const held = cloud.held ?? null;
+  const groundMap = cloud.ground && cloud.ground.width === picture.width && cloud.ground.height === picture.height ? cloud.ground : null;
+  const closedAt = (x: number, y: number): number =>
+    held ? Math.max(0, Math.min(1, (held.depth(x, y) + HELD_TEAR_OUTSIDE) / HELD_TEAR_RAMP)) : 0;
   const data = new Uint8ClampedArray(size * size * 4);
   // Marks stay as they are: a way in is a light at any hour.
   const putCloud = (at: number, { ink, cloud }: { readonly ink: Rgb; readonly cloud: boolean }): void =>
@@ -508,10 +559,12 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day'): Pai
         offsetX + frame.width * frame.scale - 1 - x,
         offsetY + frame.height * frame.scale - 1 - y,
       );
-      if (!isKnown(char)) {
+      const closed = closedAt(x, y);
+      if (!isKnown(char) || (closed > 0 && held !== null && held.at(x, y))) {
         // What shows through thins to nothing towards the map's edge, or the
         // cloud would draw the map's own square.
-        putCloud(at, unknownInk(x, y, char, fromEdge));
+        const under = { char: inside ? groundMap?.rows[mapY]?.[mapX] : undefined, variant: scatter(mapX, mapY) };
+        putCloud(at, unknownInk(x, y, char, under, fromEdge, closed));
         continue;
       }
       const mark = MARK_INKS[char as string];
