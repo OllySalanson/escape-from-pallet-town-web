@@ -62,6 +62,12 @@ export interface Cup {
   readonly keeps?: (move: MoveBase) => boolean;
   /** What is wrong with a whole side, or null: asked before FIGHT. */
   readonly sideProblem?: (side: readonly PokemonBase[]) => string | null;
+  /**
+   * Who may not join the side already chosen, by kind: the reason, or null.
+   * A rule about the whole side is refused at the row, as the cup's other rules
+   * are, never only by a FIGHT that will not go.
+   */
+  readonly refusesBeside?: (species: PokemonBase, side: readonly PokemonBase[]) => string | null;
   /** The seven teams the regulars bring, first stages, in the order they are met. */
   readonly teams: readonly (readonly [string, string, string])[];
   /** Whether the regulars' teams stay first stages for every bout (LITTLE). */
@@ -70,6 +76,10 @@ export interface Cup {
 
 const typesOf = (species: PokemonBase): readonly string[] =>
   species.secondaryType ? [species.primaryType, species.secondaryType] : [species.primaryType];
+
+/** The types every one of a side has. */
+const sharedTypes = (side: readonly PokemonBase[]): readonly string[] =>
+  side.length === 0 ? [] : typesOf(side[0]).filter((type) => side.every((one) => typesOf(one).includes(type)));
 
 /** Whether a kind is the first of its line: nothing evolves into it. */
 export function isFirstStage(id: string): boolean {
@@ -190,13 +200,13 @@ export const CUPS: readonly Cup[] = [
     rule: 'All of a side share one type.',
     teaches: 'Building a team inside one type.',
     level: DOJO_LEVEL,
-    sideProblem: (side) => {
-      if (side.length < 2) {
-        return null;
-      }
-      const shared = typesOf(side[0]).filter((type) => side.every((one) => typesOf(one).includes(type)));
-      return shared.length > 0 ? null : 'Your side must share one type this week.';
-    },
+    sideProblem: (side) => (side.length < 2 || sharedTypes(side).length > 0 ? null : 'Your side must share one type this week.'),
+    // A CHARIZARD could be brought onto a DUGTRIO's side, and the counter only
+    // said so as a FIGHT that would not go (the later-missions hunt, 7 Dec 2026).
+    refusesBeside: (species, side) =>
+      side.length === 0 || sharedTypes([...side, species]).length > 0
+        ? null
+        : `One type a side this week: ${species.name.toUpperCase()} shares none with your side.`,
     teams: [
       ['bulbasaur', 'oddish', 'bellsprout'],
       ['charmander', 'vulpix', 'growlithe'],
@@ -239,7 +249,7 @@ export function cupCopy(pokemon: Pokemon, cup: Cup): Pokemon {
 
 /** Why a Pokémon may not join a side under this cup, or null: the cup's rule, then the dojo's clauses. */
 export function cupRefusal(pokemon: Pokemon, side: readonly Pokemon[], cup: Cup): string | null {
-  const own = cup.refuses?.(pokemon.base);
+  const own = cup.refuses?.(pokemon.base) ?? cup.refusesBeside?.(pokemon.base, side.map((one) => one.base));
   if (own) {
     return own;
   }
