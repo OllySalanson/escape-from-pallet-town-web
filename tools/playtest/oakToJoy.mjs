@@ -212,14 +212,14 @@ try {
     await wait(900);
     await shot('9-the-bag-on-her-counter', true);
     const takes = await nextLine('Joy taking them for her machine');
-    check(/^JOY: "Now, I'll take (CHARMANDER|your POKéMON) for a few seconds\."$/.test(takes), `she takes them for her machine (${takes})`);
+    check(/^JOY: "Now, I'll take (CHARMANDER|your Pokémon) for a few seconds\."$/.test(takes), `she takes them for her machine (${takes})`);
     await press('Space');
     await wait(1200);
     await shot('10-on-her-machine', true);
     const done = await nextLine('Joy saying it is done');
     const healed = await page.evaluate(`${BASE}.saveManager.load().stash.listPokemon().map((stored) => [stored.pokemon.currentHp, stored.pokemon.maxHp])`);
     check(healed.every(([hp, max]) => hp === max), `the team is healed, for nothing (${JSON.stringify(healed)}, home on ${hurt})`);
-    check(done === 'JOY: "We\'ve restored your POKéMON to full health."', `as FireRed's Joy says it (${done})`);
+    check(done === 'JOY: "We\'ve restored your Pokémon to full health."', `as FireRed's Joy says it (${done})`);
     const given = [];
     for (let i = 0; i < 4 && (await box()); i += 1) {
       await press('Space');
