@@ -4,7 +4,12 @@
 // radio with the next thing to chase - and, after a reload, the same yard with
 // none of it, because it is shown once.
 //
-//   node tools/playtest/everyGymBeaten.mjs <test-mode build url> <out dir>
+//   node tools/playtest/everyGymBeaten.mjs <test-mode build url> <out dir> [--clouded]
+//
+// --clouded beats the gyms on a save that has lifted none of the harbour's
+// cloud (a driver's game starts with it gone, `BaseScene.takeStarterForDriver`),
+// and asks that Oak points at nothing still under it: THE BEACH, and its
+// bottle, is the last bank to lift.
 //
 // It steps a paused loop, so it wants a test-mode build (`?testmode=pixels`
 // for pictures worth judging; `tools/playtest/README.md`, "Memory").
@@ -12,7 +17,8 @@ import { mkdirSync } from 'node:fs';
 import { launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
 
-const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = process.argv.slice(2);
+const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
+const CLOUDED = process.argv.includes('--clouded');
 const FRAME_MS = 1000 / 60;
 mkdirSync(out, { recursive: true });
 const fail = (why) => {
@@ -70,6 +76,10 @@ try {
     const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.defeatedBosses = [...(save.raidProgress.defeatedBosses ?? []), 'vale-gym-misty', 'vale-gym-koga'];
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 9, extracted: 8 } };
+    if (${CLOUDED}) {
+      delete save.raidProgress.cloudEarned;
+      delete save.raidProgress.cloudLifted;
+    }
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
   })()`);
   const intoTheYard = async () => {
@@ -121,6 +131,7 @@ try {
     await wait(400);
   }
   console.log('Oak said:', JSON.stringify(lines));
+  if (CLOUDED && lines.some((line) => /THE BEACH/.test(line))) fail('Oak sent the player to THE BEACH, still under the cloud');
   if ((await cheer()) !== null) fail(`the badges are still up after his box: ${JSON.stringify(await cheer())} box ${JSON.stringify(await box())}`);
   await press('ArrowRight');
   await wait(400);

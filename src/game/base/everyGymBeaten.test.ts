@@ -54,6 +54,9 @@ describe('the vale gyms beaten', () => {
     const chase = chaseLine(progress(everyGym));
     expect(chase).toBeDefined();
     expect(lines).toEqual([...FIRST_WORDS.gymsBeaten.lines, chase]);
+    // This save has lifted none of the harbour's cloud, so the beach and its
+    // bottle are still under it: Oak names a legend out in the vale instead.
+    expect(chase).toMatch(/^Next, a legend: /);
     // Short words: one box each.
     expect(FIRST_WORDS.gymsBeaten.lines).toHaveLength(1);
     expect(FIRST_WORDS.gymsBeaten.lines[0].length).toBeLessThanOrEqual(80);
