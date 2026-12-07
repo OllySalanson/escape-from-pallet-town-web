@@ -3,7 +3,7 @@ import { isExtractionAvailable, type ExtractionPoint } from '../world/extraction
 import { gateBossIds, gateKeys, gatesForMap, NIGHT_KEY, WORLD_GATES, type BossGate } from '../world/gates';
 import { BUILT_IN_MAP_IDS, getWorldMap, WORLD_MAP_NAMES, WORLD_MAPS, type BuiltInMapId, type WorldMapId } from '../worldMap';
 import type { GridPosition } from '../movement/gridMovement';
-import { isStakeTrail } from '../world/loot';
+import { isStakeTrail, type WorldLoot } from '../world/loot';
 import { stepDistances } from '../world/mapStructure';
 import { playerLinks } from '../world/sailing';
 import { districtAt, districtsForMap } from '../world/districts';
@@ -210,12 +210,15 @@ describe('run generation', () => {
             (_, cell) => (walk[area.y + Math.floor(cell / area.width)]?.[area.x + (cell % area.width)] ?? -1) >= 0,
           ),
         );
+      // Nor is a piece whose own spot is out of reach: a piece is laid at the
+      // density its map was drawn with, never piled onto what is open.
+      const layable = (item: WorldLoot): boolean =>
+        !isPlayerMapId(mapId) && item.district !== undefined
+          ? reached(item.district)
+          : (walk[item.position.y]?.[item.position.x] ?? -1) >= 0;
       // A secret's nook is laid by its secret, never from the pool (`world/secrets.ts`).
       const pool = shut.loot.filter(
-        (item) =>
-          item.secret === undefined &&
-          item.chance === undefined &&
-          (isPlayerMapId(mapId) || item.district === undefined || reached(item.district)),
+        (item) => item.secret === undefined && item.chance === undefined && layable(item),
       );
       const rare = getWorldMap(mapId).loot.filter((item) => item.chance !== undefined);
       const rareSeen = new Map<string, number>();
@@ -265,17 +268,23 @@ describe('run generation', () => {
       // not belong. See `WorldLoot.district`.
       for (const item of rare) {
         const share = (rareSeen.get(item.id) ?? 0) / SAMPLED_RUNS;
-        const verdict =
-          share === 0 && item.district !== undefined
-            ? 'out of reach from here'
-            : share > 0 && share < item.chance! * 2
-              ? 'within twice its rate'
-              : share;
+        const unseenFairly = share === 0 && (item.district !== undefined || !layable(item));
+        const verdict = unseenFairly
+          ? 'out of reach from here'
+          : share > 0 && share < item.chance! * 2
+            ? 'within twice its rate'
+            : share;
         expect(`${item.id}: ${verdict}`).toBe(
-          `${item.id}: ${share === 0 && item.district !== undefined ? 'out of reach from here' : 'within twice its rate'}`,
+          `${item.id}: ${unseenFairly ? 'out of reach from here' : 'within twice its rate'}`,
         );
       }
-      // ...and no one layout is what a player can expect to find twice.
+      // ...and no one layout is what a player can expect to find twice - where
+      // there is a pool to lay out. A landing in a pocket behind a shut gate
+      // (The Far Bank, The Ridge) is drawn with one spot or none, and lays that
+      // and no more: it once had the whole map's pool piled onto it instead.
+      if (pool.length < 2) {
+        return;
+      }
       const commonest = Math.max(...layouts.values());
       expect(`${insertionId}: commonest layout in ${commonest} of ${SAMPLED_RUNS} raids`).toBe(
         `${insertionId}: commonest layout in ${Math.min(commonest, SAMPLED_RUNS / 50)} of ${SAMPLED_RUNS} raids`,

@@ -1550,15 +1550,32 @@ function generateLoot(
     // inside the Coast Misty holds - cannot be laid, so it is no part of the
     // floor below either, or half the pool would quietly be less than half.
     // A secret's nook is no part of the pool: it is laid by `layOpenSecrets`.
+    // Nor is a piece whose own spot this raid cannot walk to. The pool is drawn
+    // at the density the map was drawn with, and re-seating every piece on the
+    // ground that is open would pile the whole map's loot onto whatever is: a
+    // new save's raid under the portal's cloud (`world/valeCloud.ts`) laid all
+    // of Greystone Vale's 173 pieces on Millbrook alone, eighty-odd within a
+    // few screens of the landing, where its own ground was drawn with seven.
+    // A district is asked about once a raid, however many pieces name it: a
+    // district out of reach is scanned to its last tile.
+    const districtOpen = new Map<string, boolean>();
+    const layable = (item: WorldLoot): boolean => {
+      if (isPlayerMapId(map.id) || item.district === undefined) {
+        return isReachable.reaches(map.id, item.position);
+      }
+      if (!districtOpen.has(item.district)) {
+        districtOpen.set(item.district, districtReached(map.id, item.district, isReachable));
+      }
+      return districtOpen.get(item.district)!;
+    };
     const pool = map.loot.filter(
-      (item) =>
-        item.secret === undefined &&
-        item.chance === undefined &&
-        (isPlayerMapId(map.id) || item.district === undefined || districtReached(map.id, item.district, isReachable)),
+      (item) => item.secret === undefined && item.chance === undefined && layable(item),
     );
-    const rare = map.loot.filter(
-      (item) => item.secret === undefined && item.chance !== undefined && rng.int(1, 1_000) <= Math.round(item.chance * 1_000),
-    );
+    const rare = map.loot
+      .filter(
+        (item) => item.secret === undefined && item.chance !== undefined && rng.int(1, 1_000) <= Math.round(item.chance * 1_000),
+      )
+      .filter(layable);
     // At least half a map's loot is present, so exploring is reliably worth the risk.
     const count = rng.int(Math.ceil(pool.length / 2), pool.length);
     if (isPlayerMapId(map.id)) {
