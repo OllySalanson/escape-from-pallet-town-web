@@ -198,6 +198,14 @@ export class OakWireless extends Phaser.GameObjects.Container {
     return true;
   }
 
+  /**
+   * Where the set stands once it is up, strap and aerial included: what a
+   * panel in the same corner stands aside for (`WorldScene.boxesOverTheCorners`).
+   */
+  public bounds(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+    return { x: this.x, y: this.seatY, width: WIRELESS_WIDTH, height: WIRELESS_HEIGHT };
+  }
+
   /** Whether a point on the screen is on the set, strap and aerial included. */
   public covers(x: number, y: number): boolean {
     return x >= this.x && x < this.x + WIRELESS_WIDTH && y >= this.y && y < this.y + WIRELESS_HEIGHT;
