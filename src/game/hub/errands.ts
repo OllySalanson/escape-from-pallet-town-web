@@ -375,7 +375,7 @@ export const ERRANDS: readonly Errand[] = [
       "It's still out at THE WRECK.",
     ],
     question: 'Will you bring it home to me?',
-    accepted: 'Thank you. I would know her pages anywhere.',
+    accepted: "Thank you. I'd know her pages anywhere.",
     declined: "Aye, no hurry. I'll ask again after your next raid.",
     // FireRed's captain hands over HM01 once he is feeling better.
     thanks: [
