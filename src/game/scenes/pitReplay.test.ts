@@ -113,7 +113,7 @@ describe('coming home to the pit playing the raid back', () => {
       home.frame(100);
     }
     expect(home.hall.replay).toBeNull();
-    expect(home.said.map(({ lines }) => lines)).toEqual([['OAK: "That gasp was him: right behind you."']]);
+    expect(home.said.map(({ lines }) => lines)).toEqual([[`OAK: "BLUE's red trail: right behind you."`]]);
     expect(home.read).toEqual([]);
     // The red line he names is still in the pit while he says it (the fresh-player
     // hunt, 2 Dec 2026: cleared first, "See the red?" was said of an empty floor).
