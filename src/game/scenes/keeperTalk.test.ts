@@ -27,6 +27,7 @@ import { SEE_THE_LIST_QUESTION, type BillGood } from '../hub/billTalk';
 import { healDayOf } from '../hub/recovery';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type StorageLike } from '../save/SaveManager';
 import { createStartingStash, type Stash } from '../stash';
+import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -532,10 +533,10 @@ describe('the Day-Care Man, at his fence', () => {
 });
 
 describe('at the rail', () => {
-  const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = [], firstJumpDeclined = false) => {
+  const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = []) => {
     const learned: string[] = [];
     const said: (readonly string[])[] = [];
-    const asked: { question: string; options?: readonly string[]; says?: string; startsOn?: string }[] = [];
+    const asked: { question: string; options?: readonly string[]; says?: string; startsOn?: string; keysArmingMs?: number }[] = [];
     const opened: unknown[][] = [];
     const toggled: string[] = [];
     const left = [...answers];
@@ -545,7 +546,6 @@ describe('at the rail', () => {
     const stand = {
       saveManager: manager,
       savedGame: game,
-      firstJumpDeclined,
       currentTile: { x: 40, y: 40 },
       facing: 'up',
       player: { stop: () => undefined, setFrame: () => undefined },
@@ -593,78 +593,62 @@ describe('at the rail', () => {
       askInBox: (
         question: string,
         answer: (yes: boolean) => void,
-        options?: { options?: readonly string[]; picture?: { says: string }; startOnNotNow?: boolean },
+        options?: { options?: readonly string[]; picture?: { says: string }; startOnNotNow?: boolean; keysArmingMs?: number },
       ) => {
         asked.push({
           question,
           options: options?.options,
           ...(options?.picture ? { says: options.picture.says } : {}),
           ...(options?.startOnNotNow ? { startsOn: options.options?.[1] } : {}),
+          ...(options?.keysArmingMs ? { keysArmingMs: options.keysArmingMs } : {}),
         });
         answer(left.shift() ?? true);
       },
       sayFirstWords: scene.sayFirstWords,
       hearFirstWords: scene.hearFirstWords,
-      firstJumpPicture: scene.firstJumpPicture,
+      kitPicture: scene.kitPicture,
       openHallPanel: (...panel: unknown[]) => opened.push(panel),
       // Looking down is learning SPACE at the rail (`railKeyHint.test.ts`).
       learnKey: (key: string) => learned.push(key),
     };
     (scene.lookDown as (this: typeof stand) => void).call(stand);
-    return { said, asked, opened, toggled, party, learned, declined: stand.firstJumpDeclined };
+    return { said, asked, opened, toggled, party, learned };
   };
 
   /**
-   * The critic's problem 5: the first jump was one SPACE, with nothing said of
-   * what was packed. It is asked as a picture with no words in it (the captain,
-   * 1 Dec 2026, of the BENCH, RACK and LOCKER it used to name: "I have no idea
-   * what any of that means").
+   * The first look down is the pit and one JUMP IN. It asked over a picture of
+   * what was SAFE, AT RISK and AT HOME with the cursor on NOT YET, and a
+   * newcomer who pressed the SPACE just taught was bounced back to the hall
+   * from a sum about losing things they did not own yet (first-session
+   * critic, round 1, 7 Dec 2026). The critic's problem 5 still holds: one
+   * SPACE at the rail is never the jump, the look is.
    */
-  it('asks before the first jump with a picture of what was packed and what stays home, and goes straight over on JUMP IN', () => {
-    const { said, asked, opened, party } = lookDown(saved(NOTHING_NEW));
+  it('looks down at the first jump with one JUMP IN and nothing to read, and goes straight over on it', () => {
+    const { said, asked, opened } = lookDown(saved(NOTHING_NEW));
     expect(said).toEqual([]);
-    const partner = party[0].pokemon.name.toUpperCase();
-    expect(asked).toEqual([
-      {
-        question: '',
-        options: ['JUMP IN', 'NOT YET'],
-        says: `SAFE: ${partner}, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: POKÉ BALL ×2`,
-        startsOn: 'NOT YET',
-      },
-    ]);
+    expect(asked).toEqual([{ question: '', options: ['JUMP IN'], keysArmingMs: RELEASE_ARMING_MS }]);
     expect(opened).toEqual([['rim', true]]);
   });
 
   /**
-   * The first-hour playtest of 3 Dec 2026: OK tapped on through Oak's three
-   * lines at the rail landed on this question with JUMP IN under the cursor,
-   * and the next tap was the jump. The cursor opens on NOT YET, so JUMP IN is
-   * always a deliberate move and a press, as on the rim's card.
+   * The first-hour playtest of 3 Dec 2026: OK tapped on through Oak's lines
+   * at the rail was the jump. JUMP IN takes no OK for `RELEASE_ARMING_MS`, so
+   * a tap meant for the last line is spent on nothing.
    */
-  it('opens the first jump on NOT YET, so OK tapped on through Oak never jumps', () => {
+  it('takes no OK on the first JUMP IN for a moment, so OK tapped on through Oak never jumps', () => {
     const { asked } = lookDown(saved(NOTHING_NEW), undefined, [false]);
-    expect(asked.map(({ startsOn }) => startsOn)).toEqual(['NOT YET']);
+    expect(asked.map(({ keysArmingMs }) => keysArmingMs)).toEqual([RELEASE_ARMING_MS]);
   });
 
-  it('stays at the rail on NOT YET', () => {
-    const { opened } = lookDown(saved(NOTHING_NEW), undefined, [false]);
-    expect(opened).toEqual([]);
-  });
-
-  /**
-   * The non-gamer playtest of 5 Dec 2026, on a phone: pressing only OK, the
-   * first jump was answered NOT YET, and every OK after opened it on NOT YET
-   * again, with nothing on screen saying what else to press.
-   */
-  it('opens on JUMP IN once NOT YET has been said, and remembers it was', () => {
+  it('steps away from the rail on BACK, and asks the same next time', () => {
     const first = lookDown(saved(NOTHING_NEW), undefined, [false]);
-    expect(first.declined).toBe(true);
-    const again = lookDown(saved(NOTHING_NEW), undefined, [true], true);
-    expect(again.asked.map(({ startsOn }) => startsOn)).toEqual([undefined]);
+    expect(first.opened).toEqual([]);
+    const again = lookDown(saved(NOTHING_NEW), undefined, [true]);
+    expect(again.asked).toEqual(first.asked);
     expect(again.opened).toEqual([['rim', true]]);
   });
 
-  it('learns SPACE at the rail by going over, never by NOT YET, so its hint stays on screen', () => {
+  it('learns SPACE at the rail by going over, never by BACK, so its hint stays on screen', () => {
     expect(lookDown(saved(NOTHING_NEW), undefined, [false]).learned).toEqual([]);
     expect(lookDown(saved(NOTHING_NEW), undefined, [true]).learned).toEqual(['rail']);
   });

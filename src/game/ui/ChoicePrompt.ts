@@ -17,6 +17,11 @@ import { FRAME_DEPTH, UI } from './uiPalette';
  * Nothing here decides anything: the caller passes the lines, the options and
  * what to do with the answer, so the wording stays in a pure module beside the
  * rule it explains.
+ *
+ * Asked with no lines and no picture, there is nothing for the box's paper to
+ * hold, so none is drawn: the answer window stands alone at the box's right
+ * end, as the one thing on the screen to press (the first look down into THE
+ * RAID ARENA's pit, `BaseScene.lookDown`, where the pit itself is what is shown).
  */
 
 export interface ChoicePromptOptions {
@@ -73,7 +78,8 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   private readonly rows: { x: number; y: number; width: number }[];
   private selectedIndex: number;
   private readonly answerBounds: { x: number; y: number; width: number; height: number };
-  private readonly boxBounds: { width: number; height: number };
+  /** The question's paper, or null when nothing is asked on it and the answers stand alone. */
+  private readonly boxBounds: { width: number; height: number } | null;
 
   public constructor(scene: Phaser.Scene, options: ChoicePromptOptions) {
     super(scene, options.x, options.y);
@@ -81,25 +87,28 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     this.onChoose = options.onChoose;
     this.questionLines = options.picture && options.lines.length === 0 ? [options.picture.says] : options.lines;
     this.selectedIndex = options.selected ?? 0;
-    this.boxBounds = { width: options.width, height: options.height };
+    const paper = options.lines.length > 0 || options.picture !== undefined;
+    this.boxBounds = paper ? { width: options.width, height: options.height } : null;
     const clicksFrom = options.clickArmingMs ? scene.time.now + options.clickArmingMs : 0;
     const armed = (): boolean => clicksFrom === 0 || scene.time.now >= clicksFrom;
 
-    const frame = scene.add.graphics();
-    drawFramedWindow(frame, { x: 0, y: 0, width: options.width, height: options.height });
-    this.add(frame);
+    if (paper) {
+      const frame = scene.add.graphics();
+      drawFramedWindow(frame, { x: 0, y: 0, width: options.width, height: options.height });
+      this.add(frame);
 
-    // One text, its lines broken where they were written and wrapped by the
-    // box: drawn a line apiece at a pitch of their own, a question of two lines
-    // stood further apart than the dialogue box's two rows did.
-    this.add(
-      scene.add.text(padding, padding, options.lines.join('\n'), {
-        fontFamily: GAME_FONT,
-        fontSize: DIALOG_FONT_SIZE,
-        color: UI.ink.css,
-        wordWrap: { width: options.width - padding * 2 },
-      }),
-    );
+      // One text, its lines broken where they were written and wrapped by the
+      // box: drawn a line apiece at a pitch of their own, a question of two lines
+      // stood further apart than the dialogue box's two rows did.
+      this.add(
+        scene.add.text(padding, padding, options.lines.join('\n'), {
+          fontFamily: GAME_FONT,
+          fontSize: DIALOG_FONT_SIZE,
+          color: UI.ink.css,
+          wordWrap: { width: options.width - padding * 2 },
+        }),
+      );
+    }
 
     if (options.picture) {
       const top = options.lines.length === 0 ? FRAME_DEPTH : padding + options.lines.length * LINE_HEIGHT;
@@ -124,7 +133,8 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     // no room above it, so its answers hang under it instead, sharing the line
     // the same way, rather than off the top of the screen.
     const above = 1 - windowHeight;
-    const windowY = options.y + above < 0 ? options.height - 1 : above;
+    // With no paper the answers stand in the box's own corner, where its right end was.
+    const windowY = !paper ? options.height - windowHeight : options.y + above < 0 ? options.height - 1 : above;
     this.answerBounds = { x: windowX, y: windowY, width: windowWidth, height: windowHeight };
     const answerFrame = scene.add.graphics();
     drawFramedWindow(answerFrame, { x: windowX, y: windowY, width: windowWidth, height: windowHeight });
@@ -212,17 +222,19 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
    * window on top of it - for whatever must keep clear of it (a caption).
    */
   public get bounds(): { x: number; y: number; width: number; height: number } {
+    const box = this.boxBounds;
+    if (!box) {
+      return { x: this.x + this.answerBounds.x, y: this.y + this.answerBounds.y, width: this.answerBounds.width, height: this.answerBounds.height };
+    }
     const top = this.y + Math.min(0, this.answerBounds.y);
-    const bottom = this.y + Math.max(this.boxBounds.height, this.answerBounds.y + this.answerBounds.height);
-    return { x: this.x, y: top, width: this.boxBounds.width, height: bottom - top };
+    const bottom = this.y + Math.max(box.height, this.answerBounds.y + this.answerBounds.height);
+    return { x: this.x, y: top, width: box.width, height: bottom - top };
   }
 
   /** The question's box and its answers' window, apart: what the raid's chips stand aside for. */
   public get rects(): readonly { x: number; y: number; width: number; height: number }[] {
-    return [
-      { x: this.x, y: this.y, width: this.boxBounds.width, height: this.boxBounds.height },
-      { x: this.x + this.answerBounds.x, y: this.y + this.answerBounds.y, width: this.answerBounds.width, height: this.answerBounds.height },
-    ];
+    const answers = { x: this.x + this.answerBounds.x, y: this.y + this.answerBounds.y, width: this.answerBounds.width, height: this.answerBounds.height };
+    return this.boxBounds ? [{ x: this.x, y: this.y, width: this.boxBounds.width, height: this.boxBounds.height }, answers] : [answers];
   }
 
   /** The answer the cursor is on, as it reads. */

@@ -289,10 +289,10 @@ try {
       }
     }
     if (await base(`Boolean(b.boxQuestion)`)) {
-      // A first raid asks once in the box, with the cursor on NOT YET, and goes
-      // straight over with no card on JUMP IN (`hub/firstRaid.ts`): up, then SPACE.
+      // A first raid looks down into the pit with one JUMP IN, which takes no
+      // OK for half a second, and goes straight over with no card (`hub/firstRaid.ts`).
       say(`asked: ${await questionLine()}`);
-      await tap('ArrowUp');
+      await wait(600);
       await tap('Space');
     } else {
       for (let guard = 0; guard < 60 && !(await active('hub')); guard += 1) {

@@ -89,7 +89,7 @@ class FakeText {
 
 const anything = (): unknown => new Proxy(() => anything(), { get: () => anything });
 
-function ask(options: readonly string[], selected: number, y = 200) {
+function ask(options: readonly string[], selected: number, y = 200, lines: readonly string[] = ['A question?']) {
   const texts: FakeText[] = [];
   const scene = {
     add: {
@@ -108,7 +108,7 @@ function ask(options: readonly string[], selected: number, y = 200) {
     y,
     width: 300,
     height: 60,
-    lines: ['A question?'],
+    lines,
     options,
     selected,
     onChoose: (index) => chosen.push(index),
@@ -216,6 +216,21 @@ describe('the answer window', () => {
     const bounds = prompt.bounds;
     expect(bounds.y).toBe(4);
     expect(bounds.y + bounds.height).toBeGreaterThan(4 + 60);
+  });
+
+  /**
+   * The first look down into THE RAID ARENA's pit: the pit is the picture, and
+   * JUMP IN is the one thing to press (`BaseScene.lookDown`). With nothing
+   * asked there is no paper, and nothing but the answers stands on the screen.
+   */
+  it('stands alone in the box\'s right-hand corner when nothing is asked', () => {
+    const { prompt, texts } = ask(['JUMP IN'], 0, 200, []);
+    expect(texts.map(({ text }) => text)).toEqual(['JUMP IN']);
+    const [answers, ...more] = prompt.rects;
+    expect(more).toEqual([]);
+    expect(answers.y + answers.height).toBe(260);
+    expect(answers.x + answers.width).toBe(300);
+    expect(prompt.bounds).toEqual(answers);
   });
 
   it('says where its box and its answers are apart, so a chip beside the answers is not stood aside for nothing', () => {

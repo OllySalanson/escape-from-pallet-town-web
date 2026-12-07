@@ -1042,13 +1042,8 @@ export class BaseScene extends Phaser.Scene {
   private portal: ArenaPortalView | null = null;
   /** Where the hall's camera stood as a jump began, less however far the portal had moved by then. */
   private jumpScroll: { readonly x: number; readonly y: number } | null = null;
-  /** The first jump's question is being asked at the rail, over the portal. */
+  /** The first look down into the pit: the portal, and one JUMP IN. */
   private firstJumpAsking = false;
-  /**
-   * The first jump has been answered NOT YET since the player came into the
-   * hall, so the next look down is a deliberate press and opens on JUMP IN.
-   */
-  private firstJumpDeclined = false;
   /** What the player is getting ready with in THE RAID ARENA's hall (`base/arenaKit.ts`). */
   private kit: ArenaKit | null = null;
   /** Who is on the bench and what is on the rack, where they can be seen. */
@@ -1208,7 +1203,7 @@ export class BaseScene extends Phaser.Scene {
   /** Somebody knocking at this player's own door, being asked about. */
   private knockPrompt: { readonly prompt: ChoicePrompt; readonly knock: KnockAtTheDoor } | null = null;
   /** A question asked YES or NOT NOW at the foot of what somebody said (`askInBox`): a favour, or a heal. */
-  private boxQuestion: { readonly prompt: ChoicePrompt; readonly answer: (yes: boolean) => void } | null = null;
+  private boxQuestion: { readonly prompt: ChoicePrompt; readonly answer: (yes: boolean) => void; readonly keysFrom?: number } | null = null;
   /** Whether the box up is somebody speaking to the player, seated clear of them both: the hall's view holds still under it. */
   private talkingWithSomebody = false;
   /** The pointer came down while a box was up: read as the key that moves it on. */
@@ -1714,7 +1709,6 @@ export class BaseScene extends Phaser.Scene {
     this.portal = null;
     this.jumpScroll = null;
     this.firstJumpAsking = false;
-    this.firstJumpDeclined = false;
     this.railTileRead = null;
     this.jump = null;
     this.fogLift = null;
@@ -2415,9 +2409,9 @@ export class BaseScene extends Phaser.Scene {
     }
 
     if (this.boxQuestion) {
-      const { prompt, answer } = this.boxQuestion;
+      const { prompt, answer, keysFrom = 0 } = this.boxQuestion;
       // ESC is NOT NOW, as B is NO on FireRed's YES/NO box.
-      this.steerPrompt(prompt, () => answer(false));
+      this.steerPrompt(prompt, () => answer(false), this.time.now >= keysFrom);
       return;
     }
 
@@ -2972,6 +2966,11 @@ export class BaseScene extends Phaser.Scene {
   private portalRegion(): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } {
     const { width, height } = this.scale;
     if (this.firstJumpAsking) {
+      // The first look down asks nothing but JUMP IN, whose window stands in the
+      // corner of the pit's own dark: the portal has the whole screen.
+      if (this.boxQuestion?.prompt.rects.length === 1) {
+        return { left: 0, top: 0, width, height };
+      }
       // What the question leaves: above it, or below it when it is seated at
       // the top of the screen, clear of the player stood low on it. Measured off
       // the box above alone, a question at the top left the portal no room at all.
@@ -3561,11 +3560,12 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The first jump's question as a picture (`hub/firstRaid.ts`): who and what
-   * goes over safe, what a lost raid would take, and what stays at home. The
-   * catch offered at the rail is asked with it too (`hub/benchOffer.ts`).
+   * The kit as a picture (`hub/firstRaid.ts`): who and what goes over safe,
+   * what a lost raid would take, and what stays at home. Asked with the catch
+   * offered at the rail (`hub/benchOffer.ts`), the first time anything the
+   * player chose is at risk.
    */
-  private firstJumpPicture(kit: ArenaKit): NonNullable<ChoicePromptOptions['picture']> {
+  private kitPicture(kit: ArenaKit): NonNullable<ChoicePromptOptions['picture']> {
     const flow = kit.flow;
     const stash = kit.game.stash;
     const packId = flow.packItemId;
@@ -5849,18 +5849,19 @@ export class BaseScene extends Phaser.Scene {
         heldRoomMapId() !== null,
       )
     ) {
-      // The first jump asks, once, with a picture of what is going over and
-      // what stays home (`firstJumpPlates`): no card, but never one press into
-      // the vale - and the cursor opens on NOT YET, so OK tapped on through
-      // Oak's lines answers it with a stay rather than a jump (first-hour
-      // playtest, 3 Dec 2026: a phone tapped straight into the first raid), as
-      // the rim's card opens on LAND for every raid after. Once answered NOT
-      // YET it opens on JUMP IN, and SPACE at the rail is learned only by
-      // going over: a player who pressed only OK said NOT YET, and the card
-      // came back on NOT YET with every press, while nothing on screen said
-      // what else to do (non-gamer playtest, 5 Dec 2026).
+      // The first look down is the pit and one JUMP IN (`FIRST_JUMP_ANSWERS`),
+      // and BACK steps away: the look is the confirm, so one press never
+      // throws a newcomer into the vale, and the second is the jump. It used
+      // to ask over a picture of what was SAFE, AT RISK and AT HOME, its
+      // cursor on NOT YET, and a newcomer who pressed the SPACE just taught
+      // was bounced back to the hall from a sum about losing things before
+      // they owned any (first-session critic, round 1, 7 Dec 2026). That
+      // picture is first asked at the second jump, over a catch the player
+      // chose to bring (`hub/benchOffer.ts`). JUMP IN takes no press for
+      // `RELEASE_ARMING_MS`, so OK tapped on through Oak's lines at the rail
+      // still never jumps (first-hour playtest, 3 Dec 2026). SPACE at the
+      // rail is learned only by going over, so its hint stays until then.
       this.firstJumpAsking = true;
-      const kitPicture = this.firstJumpPicture(kit);
       this.askInBox(
         '',
         (yes) => {
@@ -5868,11 +5869,9 @@ export class BaseScene extends Phaser.Scene {
           if (yes) {
             this.learnKey('rail');
             this.openHallPanel('rim', true);
-          } else {
-            this.firstJumpDeclined = true;
           }
         },
-        { options: FIRST_JUMP_ANSWERS, picture: kitPicture, startOnNotNow: !this.firstJumpDeclined },
+        { options: FIRST_JUMP_ANSWERS, keysArmingMs: RELEASE_ARMING_MS },
       );
       return;
     }
@@ -5884,7 +5883,7 @@ export class BaseScene extends Phaser.Scene {
         // Asked as the kit would go over with the catch along: the locker fills
         // itself with Pokemon first, so its medicine may move to AT RISK, and
         // that is shown before YES rather than found on the wipe.
-        const along = kit.flow.withPokemonToggled(offer.id, () => this.firstJumpPicture(kit));
+        const along = kit.flow.withPokemonToggled(offer.id, () => this.kitPicture(kit));
         this.askInBox(
           '',
           (yes) => {
@@ -9906,7 +9905,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** One frame of a question in the dialogue box: the cursor moves, the key answers, ESC says no. */
-  private steerPrompt(prompt: ChoicePrompt, no: () => void): void {
+  private steerPrompt(prompt: ChoicePrompt, no: () => void, okArmed = true): void {
     const pressed = (keys: readonly Phaser.Input.Keyboard.Key[]): boolean =>
       keys.some((key) => this.keyPresses.justPressed(key));
     if (pressed([this.controls.left, this.controls.up, this.controls.a, this.controls.w])) {
@@ -9918,7 +9917,10 @@ export class BaseScene extends Phaser.Scene {
         audioManager.play('select');
       }
     } else if (pressed(this.controls.interact)) {
-      prompt.confirm();
+      // A press before the answers are armed is spent on nothing: the tap that closed the last line.
+      if (okArmed) {
+        prompt.confirm();
+      }
     } else if (pressed([this.controls.back])) {
       no();
     }
@@ -11306,7 +11308,9 @@ export class BaseScene extends Phaser.Scene {
    * A question in the dialogue box's own frame, with YES first as FireRed's box
    * is; ESC is NOT NOW. One whose YES cannot be taken back opens on NOT NOW and
    * ignores clicks for a moment, because the key or the click that finished the
-   * last line is still in the player's hand (`HubScene.armedDeal`'s rule).
+   * last line is still in the player's hand (`HubScene.armedDeal`'s rule);
+   * `keysArmingMs` ignores OK from the keys and the pad for as long. One
+   * answer alone is a go-ahead, and ESC is the only no.
    */
   private askInBox(
     question: string,
@@ -11316,7 +11320,14 @@ export class BaseScene extends Phaser.Scene {
       startOnNotNow = false,
       options = FAVOUR_ANSWERS,
       picture,
-    }: { spendsForGood?: boolean; startOnNotNow?: boolean; options?: readonly [string, string]; picture?: ChoicePromptOptions['picture'] } = {},
+      keysArmingMs = 0,
+    }: {
+      spendsForGood?: boolean;
+      startOnNotNow?: boolean;
+      options?: readonly [string, string] | readonly [string];
+      picture?: ChoicePromptOptions['picture'];
+      keysArmingMs?: number;
+    } = {},
   ): void {
     audioManager.play('menuOpen');
     this.showHint('');
@@ -11329,9 +11340,12 @@ export class BaseScene extends Phaser.Scene {
     };
     this.boxQuestion = {
       answer: answered,
+      ...(keysArmingMs > 0 ? { keysFrom: this.time.now + keysArmingMs } : {}),
       prompt: new ChoicePrompt(this, {
         x: this.dialogBox.x,
-        y: this.dialogBox.y,
+        // With nothing asked the answers stand alone (`ChoicePrompt`): in the
+        // foot of the screen's corner, wherever the last line was seated.
+        y: question || picture ? this.dialogBox.y : this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
         width: DIALOG_WIDTH,
         height: DIALOG_HEIGHT,
         padding: 10,

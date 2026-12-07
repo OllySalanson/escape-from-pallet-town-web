@@ -99,11 +99,18 @@ export const FIRST_RAID_BRIEFING: readonly string[] = [
 ];
 
 /**
- * Asked at the rail before a new save's first jump, which goes straight over
- * with no card (`goesStraightOver`). The overnight critic was thrown into the
- * valley by one SPACE with, as far as he knew, nothing packed (problem 5, 25 Nov
- * 2026), so the first jump asks, once. It asked in words - "CHARMANDER off the
- * BENCH, 3 POKÉ BALLS off the RACK, 3 POTIONS safe in the LOCKER" - and the
+ * What is going over the rail and what stays home, as a picture: asked at the
+ * second jump, over the catch the player chose to bring along
+ * (`hub/benchOffer.ts`). It was asked at the first, which goes straight over
+ * with no card (`goesStraightOver`), from when the overnight critic was thrown
+ * into the valley by one SPACE with, as far as he knew, nothing packed (problem
+ * 5, 25 Nov 2026), until the first-session critic's round 1 (7 Dec 2026): a
+ * newcomer who owned nothing yet was asked about losing it, and the cursor on
+ * NOT YET bounced the SPACE they had just been taught back to the hall. The
+ * first look down is the pit and one JUMP IN now (`FIRST_JUMP_ANSWERS`).
+ *
+ * It first asked in words - "CHARMANDER off the BENCH, 3 POKÉ BALLS off the
+ * RACK, 3 POTIONS safe in the LOCKER" - and the
  * captain, playing new (1 Dec 2026): "I have no idea what any of that means. How
  * can I make a decision off of something that I don't know what it means?" A
  * newcomer at the rail has never seen the bench, the rack or the locker, which
@@ -265,5 +272,8 @@ export function layKitPlates(plates: readonly KitPlate[], room: number, measures
   });
 }
 
-/** The two answers at the rail, JUMP IN first. */
-export const FIRST_JUMP_ANSWERS = ['JUMP IN', 'NOT YET'] as const;
+/**
+ * The first look down's one answer: the pit is the picture, and BACK steps
+ * away from the rail, so there is no NOT YET for a pressed SPACE to land on.
+ */
+export const FIRST_JUMP_ANSWERS = ['JUMP IN'] as const;

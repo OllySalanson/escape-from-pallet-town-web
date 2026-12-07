@@ -112,7 +112,10 @@ describe('the picture at the rail before the first jump', () => {
       [[{ icon: 'poke-ball' }, 3]],
       [[{ icon: 'poke-ball' }, 2]],
     ]);
-    expect(FIRST_JUMP_ANSWERS).toEqual(['JUMP IN', 'NOT YET']);
+  });
+
+  it('offers one answer at the first look down, and no NOT YET for a pressed SPACE to land on', () => {
+    expect(FIRST_JUMP_ANSWERS).toEqual(['JUMP IN']);
   });
 
   it('says the picture in words for whatever reads rather than looks, and never names a station', () => {

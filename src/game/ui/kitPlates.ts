@@ -8,7 +8,8 @@ import { CHIP_FONT_SIZE } from './screenType';
 import { UI } from './uiPalette';
 
 /**
- * The first jump's question as a picture (`hub/firstRaid.ts`): a row of plates
+ * The kit asked about at the rail, as a picture (`hub/firstRaid.ts`, asked
+ * with the catch offered at the second jump, `hub/benchOffer.ts`): a row of plates
  * in the question box's paper, each led by what holds it - the padlock, the
  * pack, the house - and carrying its things as icons with their counts. The
  * plates are YOUR THINGS' own colours, so the screen that later says the same
