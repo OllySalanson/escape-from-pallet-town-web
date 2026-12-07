@@ -296,6 +296,25 @@ describe('errands', () => {
     }
   });
 
+  it('names the move on a gift disc in the capitals the battle says it in', () => {
+    // FireRed's own "HM04 contains STRENGTH.", beside a battle's "learned
+    // ROCK TOMB!": "Rock Tomb hurls boulders" and "HM01 is Cut." were the
+    // only moves a box named in sentence case (the AI-stank hunt, 7 Dec 2026).
+    let named = 0;
+    for (const errand of ERRANDS) {
+      for (const { itemId } of errand.reward.items) {
+        const move = MACHINES[itemId]?.move.name;
+        for (const line of move ? errand.thanks : []) {
+          if (line.toLowerCase().includes(move.toLowerCase())) {
+            named += 1;
+            expect(line, errand.id).toContain(move.toUpperCase());
+          }
+        }
+      }
+    }
+    expect(named).toBeGreaterThan(0);
+  });
+
   it('is only asked once its map can be dropped into', () => {
     for (const errand of ERRANDS) {
       expect(errandOpen(errand, FRESH)).toBe(false);
