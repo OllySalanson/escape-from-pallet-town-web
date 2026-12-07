@@ -138,6 +138,17 @@ describe('THE HARBOUR under the portal’s cloud', () => {
     }
   });
 
+  // The later-missions hunt, 6 Dec 2026: THE GAME CORNER stopped a column
+  // short of its square's east edge, and with it woken the cloud cut the tree
+  // behind the benches down the middle.
+  it('wakes the tree behind PIER SQUARE\'s benches whole with THE GAME CORNER', () => {
+    const tree = getBaseMap().planted.find((thing) => thing.name === 'tree' && thing.x === 93 && thing.y === 28)!;
+    expect(tree).toBeDefined();
+    for (let y = tree.y; y < tree.y + 3; y += 1) {
+      for (let x = tree.x; x < tree.x + 3; x += 1) expect(cloudBankIndexAt({ x, y }), `${x},${y}`).toBe(cloudBankIndex('game-corner'));
+    }
+  });
+
   it('shows each place as it wakes: the camera looks at open ground of that bank, never at another', () => {
     const map = getBaseMapWithEveryPlace();
     CLOUD_BANKS.forEach((bank, index) => {
