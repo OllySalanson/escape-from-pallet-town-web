@@ -99,6 +99,20 @@ describe('searching a cache', () => {
     expect(searchRows(FRESH_SEARCH, STRONGROOM).slice(1).every((row) => row.text === '???')).toBe(true);
   });
 
+  it('gives every row room for each way it will read, so the panel never jumps as a thing is taken', () => {
+    const states = [FRESH_SEARCH, searchOn(FRESH_SEARCH, HIDE, SEARCH_OPEN_MS + pieceSearchMs(HIDE[0])), searchOn(FRESH_SEARCH, HIDE, 10_000)];
+    const allTaken = takePiece(takePiece(searchOn(FRESH_SEARCH, HIDE, 10_000), HIDE, 0)!, HIDE, 1)!;
+    const said = [...states, allTaken].map((state) => searchRows(state, HIDE)[0]);
+    expect(said.map((row) => row.text)).toEqual(['SEARCHING.', 'POKÉ BALL', 'POKÉ BALL x2', 'POKÉ BALL x2 - TAKEN']);
+    // Each row it was, keys and all, is no longer than one of the words it made room for from the start.
+    const room = said[0].room.map((words) => (words.key ? `[${words.key}] ${words.text}` : words.text));
+    for (const row of said) {
+      const words = row.key ? `[${row.key}] ${row.text}` : row.text;
+      expect(Math.max(...room.map((each) => each.length))).toBeGreaterThanOrEqual(words.length);
+    }
+    expect(room).toContain('POKÉ BALL x2 - TAKEN');
+  });
+
   it('says money as one sum as it comes to light, as the line that hands it over does (the missions tester, 6 Dec 2026)', () => {
     const purse = searchPieces([{ itemId: 'money', quantity: 10 }]);
     const after = (pieces: number) => searchRows(searchOn(FRESH_SEARCH, purse, SEARCH_OPEN_MS + pieceSearchMs(purse[0]) * pieces), purse);

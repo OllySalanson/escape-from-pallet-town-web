@@ -154,7 +154,18 @@ export interface SearchRow {
    * taken.
    */
   readonly takes: readonly number[];
+  /**
+   * Every way this row will read before the panel goes - its thing found
+   * whole, taken, still being searched - which the panel is made wide enough
+   * for from the moment it opens. Sized only to the words of the moment, it
+   * jumped about 35 pixels wider as a row was struck through as TAKEN (the
+   * cheat-sheet pass on MEOWTH'S HOARD, 7 Dec 2026).
+   */
+  readonly room: readonly SearchRowWords[];
 }
+
+/** A row's words before the panel draws them: its key, if it has one, and its thing. */
+export type SearchRowWords = Pick<SearchRow, 'key' | 'text'>;
 
 /**
  * Whether a piece is a find worth announcing: a rare or a treasure out of a
@@ -221,16 +232,19 @@ export function searchRows(state: CacheSearchState, pieces: readonly SearchPiece
       const takes = cameToLight.filter((index) => !state.taken.includes(index));
       const prize = group.map((index) => pieces[index]).find(isPrizeFind)?.find;
       const named = (count: number) => `${counted(count)}${prize ? ` - ${PRIZE_FIND_WORD[prize]}` : ''}`;
+      const taken = `${counted(group.length)} - TAKEN`;
+      // All of it found, struck through, and the longest SEARCHING: fewer of it reads no wider.
+      const room = [{ key: String(row + 1), text: named(group.length) }, { key: null, text: taken }, { key: null, text: 'SEARCHING...' }];
       if (takes.length > 0) {
-        return { key: String(row + 1), itemId, text: named(takes.length), status: 'found', ...(prize ? { prize } : {}), takes };
+        return { key: String(row + 1), itemId, text: named(takes.length), status: 'found', ...(prize ? { prize } : {}), takes, room };
       }
       if (cameToLight.length === group.length) {
-        return { key: null, itemId, text: `${counted(group.length)} - TAKEN`, status: 'taken', takes: [] };
+        return { key: null, itemId, text: taken, status: 'taken', takes: [], room };
       }
       if (group.includes(revealed)) {
-        return { key: null, itemId: null, text: `SEARCHING${'.'.repeat(1 + searchProgress(state, pieces, revealed))}`, status: 'searching', takes: [] };
+        return { key: null, itemId: null, text: `SEARCHING${'.'.repeat(1 + searchProgress(state, pieces, revealed))}`, status: 'searching', takes: [], room };
       }
-      return { key: null, itemId: null, text: '???', status: 'hidden', takes: [] };
+      return { key: null, itemId: null, text: '???', status: 'hidden', takes: [], room };
     });
 }
 
