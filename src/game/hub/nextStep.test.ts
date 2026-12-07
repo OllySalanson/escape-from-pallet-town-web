@@ -97,6 +97,13 @@ describe('the one next thing', () => {
       expect(chaseLine({ ...done, treasureHunt: whole }, { held: (itemId) => (itemId === 'sea-chest' ? 1 : 0) })).toContain('carry the SEA CHEST');
     });
 
+    it('keeps the treasure until its beach is out from under the cloud, and names a legend meanwhile', () => {
+      // Both gyms beaten on a save whose missions are not all home.
+      const clouded = { ...done, cloudEarned: CLOUD_BANK_COUNT - 1 };
+      expect(chaseLine(clouded)).toMatch(/^Next, a legend: /);
+      expect(chaseLine({ ...clouded, cloudEarned: 0 })).toMatch(/^Next, a legend: /);
+    });
+
     it('then the legends not yet caught, a different one each raid, and nothing once every one is caught', () => {
       const chest = { ...done, treasureHunt: { roomOpen: true, pinned: CHART_PIECES.map((piece) => piece.id), chestOpened: true } };
       expect(chaseLine(chest)).toBe('Next, a legend: ZAPDOS sleeps in the TURBINE HALL under the POWER STATION, at Lv 50. Beat it, and you get one throw.');

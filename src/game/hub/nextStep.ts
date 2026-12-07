@@ -1,5 +1,5 @@
 import { BANK_MISSIONS, missionTitle, type BankMission, type MissionTitle } from '../base/bankMissions';
-import { cloudBankIndex, cloudBanksEarned } from '../base/harbourCloud';
+import { cloudBankIndex, cloudBanksEarned, isUnderCloud } from '../base/harbourCloud';
 import { buildContractBoard } from './contractBoard';
 import { errandRecord, type ErrandProgress } from './errands';
 import { isFirstRaid } from './firstRaid';
@@ -8,7 +8,7 @@ import { availableInsertionIds, frontDoorFor, RUN_INSERTIONS, type RunInsertion 
 import { isMapOffered } from '../world/mapRoster';
 import { isLandingOpen, nextGym } from '../world/valeQuarters';
 import { cloudOver, cloudOverLanding } from '../world/valeCloud';
-import { CHART_PIECES, huntStage, MARLOW, NO_TREASURE_HUNT, TREASURE_GOAL, TREASURE_PLACE, type TreasureHunt } from '../treasure/treasureMap';
+import { BEACH_BOTTLE, CHART_PIECES, huntStage, MARLOW, NO_TREASURE_HUNT, TREASURE_GOAL, TREASURE_PLACE, type TreasureHunt } from '../treasure/treasureMap';
 
 /**
  * The one next thing, as the screen a raid that got out opens on names it.
@@ -99,7 +99,14 @@ export function chaseLine(progress: NextStepProgress, vault: NextStepVault = {})
   const hunt = progress.treasureHunt ?? NO_TREASURE_HUNT;
   switch (huntStage(hunt, vault.held ?? (() => 0))) {
     case 'no-chart':
-      return 'Next, a treasure: a bottle has washed up on THE BEACH past the pier, with a chart in it. Nobody has looked.';
+      // The beach is the last bank of the harbour's cloud to lift, and both
+      // gyms can be beaten long before: Oak's cheer sent a player to a bottle
+      // that was not on the sand yet, under cloud nobody can walk into (the
+      // later-missions hunt, 7 Dec 2026). The legends are out in the vale.
+      if (!isUnderCloud(BEACH_BOTTLE, cloudBanksEarned(progress))) {
+        return 'Next, a treasure: a bottle has washed up on THE BEACH past the pier, with a chart in it. Nobody has looked.';
+      }
+      break;
     case 'first-chart':
       return `Next, a treasure: take that bottled chart to ${MARLOW.name} at THE GREAT LIBRARY.`;
     case 'pinning': {
