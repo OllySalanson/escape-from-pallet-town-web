@@ -3,6 +3,7 @@ import { baseGame } from '../base/baseGames.testkit';
 import { PIDGEY, Pokemon } from '../pokemon';
 import { centerOffer, healedLine, joyRailLine, joyTurnsHurtAway, nobodyCanRaid, PLAIN_HEAL_QUESTION, recoveryTermsFor } from './centerCounter';
 import { formatRecoveryClock, healDayOf, MAX_PENDING_RECOVERY_MS, quoteRecovery } from './recovery';
+import { fireRedCaps } from '../ui/fireRedCaps';
 
 /**
  * A save that has had today's free heal, and whose PIDGEY came home fainted:
@@ -52,7 +53,7 @@ describe('Joy at her counter', () => {
     const offer = centerOffer(game);
     const quote = quoteRecovery(game.stash, 0, [stored.id], recoveryTermsFor([], 0));
 
-    expect(offer.question).toBe(`Shall I heal ${stored.pokemon.name}? It takes ${formatRecoveryClock(quote)} off your next raid.`);
+    expect(offer.question).toBe(`Shall I heal ${fireRedCaps(stored.pokemon.name)}? It takes ${formatRecoveryClock(quote)} off your next raid.`);
     expect(offer.heals).toBe(true);
     expect(offer.spendsForGood).toBe(true);
     expect(offer.lines).toEqual([]);
@@ -131,7 +132,7 @@ describe('Joy at her counter', () => {
     stored.pokemon.takeDamage(stored.pokemon.currentHp);
     const today = new Date(2026, 10, 22, 18);
     const offer = centerOffer({ ...game, freeHealDay: undefined }, false, today);
-    expect(offer.question).toBe(`Shall I heal ${stored.pokemon.name}? It's on the house!`);
+    expect(offer.question).toBe(`Shall I heal ${fireRedCaps(stored.pokemon.name)}? It's on the house!`);
     // A free heal opens on YES, as FireRed's does.
     expect(offer.spendsForGood).toBe(false);
     // Taken today, she charges; tomorrow it is free again.
