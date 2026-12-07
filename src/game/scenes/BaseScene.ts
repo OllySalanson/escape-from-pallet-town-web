@@ -3104,7 +3104,11 @@ export class BaseScene extends Phaser.Scene {
       this.aimed = null;
     }
     arena.aimAt(this.aimed, this.aimed ? this.landingName(this.aimed) : '');
-    arena.atTheRail(!this.arenaPanel && !this.homecomingHeld && isAtRim(this.currentTile));
+    // Never while the portal is down over the hall: it names what is in it, and
+    // the hall's own plate stood faintly through its dimming on a phone, OUT BY
+    // and all, while Oak named the red line in the replay's last frame (the first
+    // session's critic, round 2, item 10; the look, 7 Dec 2026).
+    arena.atTheRail(!this.arenaPanel && !this.homecomingHeld && !this.portal?.showing && isAtRim(this.currentTile));
   }
 
   /** How much of the canvas a panel over the hall covers, in game pixels from the right and from the foot. */
