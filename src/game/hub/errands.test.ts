@@ -31,6 +31,7 @@ import {
   errandOpen,
   openErrandForItem,
   errandKeeperSaid,
+  missionWantedLine,
   errandPlace,
   errandQuarter,
   errandRewardFor,
@@ -49,6 +50,7 @@ import {
 } from './errands';
 import { MACHINES } from '../pokemon/machines';
 import { fireRedCaps } from '../ui/fireRedCaps';
+import { BANK_MISSIONS, missionTitle } from '../base/bankMissions';
 import { TRADER_BARTERS } from './trader';
 import { GENERATED_SPECIES } from '../pokemon/generated/speciesCatalogue';
 
@@ -331,6 +333,18 @@ describe('errands', () => {
       }
     }
     expect(named).toBeGreaterThan(0);
+  });
+
+  it("says on the rim who wants what, naming each giver as the lines do and never twice", () => {
+    const lines = BANK_MISSIONS.map(({ errand }) => missionWantedLine(errand, missionTitle(errand)!.title));
+    expect(lines).toContain('BILL wants the OLD AMBER brought home from PINE HOLLOW.');
+    expect(lines).toContain('The POLICEMAN wants the BOLTHOLE KEY brought home from THE CROSSING.');
+    expect(lines).toContain('OAK wants the PARCEL brought home from MILLBROOK.');
+    for (const [index, line] of lines.entries()) {
+      const giver = errandKeeperSaid(BANK_MISSIONS[index].errand).replace(/^the /, '');
+      // Counted before the place, which may share a word with them: THE ANGLERS' STAGE.
+      expect(line.split(' brought home from ')[0].split(giver).length - 1, line).toBe(1);
+    }
   });
 
   it('is only asked once its map can be dropped into', () => {
