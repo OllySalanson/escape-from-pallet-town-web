@@ -296,7 +296,10 @@ export const ERRANDS: readonly Errand[] = [
     ],
     thanks: [
       'Our MEDICINE BAG! Thank you so much - everything is still in it.',
-      'Held LEFTOVERS heal a little each turn.',
+      // Said as she hands them over, in eight words with her name: "Held
+      // LEFTOVERS heal a little each turn." read as a manual's entry, and "Give
+      // them out" as handing them round (the AI-stank hunt, 7 Dec 2026).
+      'These LEFTOVERS heal a little each turn.',
     ],
     lost: [
       'Oh dear. You had the bag, and it never made it back?',
@@ -307,7 +310,7 @@ export const ERRANDS: readonly Errand[] = [
     reward: {
       items: [{ itemId: 'leftovers', quantity: 1 }],
       received: 'You received LEFTOVERS.',
-      use: 'Give them out in YOUR THINGS (B).',
+      use: 'Pick a holder in YOUR THINGS (B).',
       summary: 'Leftovers, to hold',
     },
   },
