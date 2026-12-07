@@ -165,6 +165,14 @@ interface ErrandCommon {
    */
   readonly landing?: readonly string[];
   /**
+   * What Oak says as he walks the player on to this keeper, the last
+   * mission's piece just awake (`base/oakEscort.ts` `oakTakesYouOn`): his own
+   * word for each of them. Every walk from the third said "X wants a word.
+   * This way!", eleven times over, a few steps after "Come on, this way!" at
+   * the rail (the later-missions hunt, 7 Dec 2026). Without one, he says that.
+   */
+  readonly oakOnward?: string;
+  /**
    * Said in the dialogue box when the giver is spoken to and the errand can be
    * done: the scene, then what to fetch, where and how big it is - a box each,
    * which is all a favour gets before it is answered (`errandLines`). A
@@ -313,6 +321,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     // The pass climbs past quarry benches to the caves: Brock's kind of rock.
     place: 'GREYSTONE PEAKS',
+    oakOnward: "BROCK asking for help? That's a first!",
     asks: [
       // Named as the pack names it, and told apart from the PARTS CRATEs the
       // ground holds: a newcomer took one of those for his (AI playtest, 22 Nov 2026).
@@ -350,6 +359,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     // Amber is old tree resin, and this is the vale's pine wood.
     place: 'PINE HOLLOW',
+    oakOnward: "BILL's after something very old. Follow me!",
     asks: [
       "There's a lump of OLD AMBER under the pines in PINE HOLLOW.",
       "It'd make my cabinet, man!",
@@ -484,6 +494,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'pattern-book',
     mapId: 'greystone-vale',
     place: 'THE LAST HOUSE',
+    oakOnward: "The SHOPKEEPER can't sew a stitch. Come on!",
     asks: ['Our PATTERN BOOK! Every look we sew is pinned in it.', 'It was left at THE LAST HOUSE.'],
     // It pays money: "Take this. It's our first sale!" called the shop paying
     // you a sale (the first-missions hunt, 6 Dec 2026).
@@ -507,6 +518,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE HERMIT’S GLADE',
     // The second line of a favour says where in the keeper's own words: seven
     // of them said "It's at THE PLACE." (6 Dec 2026).
+    oakOnward: 'The READER wants a word. Quietly, now!',
     asks: ['The hermit borrowed a LIBRARY BOOK forty years ago!', "He never brought it back from THE HERMIT'S GLADE."],
     thanks: ['Forty years! And not a page torn.', 'This was pressed inside. Have it!'],
     lost: ['Gone again? Forty-one years overdue, then.', "THE HERMIT'S GLADE kept it forty years. It can wait."],
@@ -526,6 +538,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'feed-sack',
     mapId: 'greystone-vale',
     place: 'THE DROVERS’ REST',
+    oakOnward: "The DAY-CARE MAN's little ones are hungry!",
     asks: ["My FEED SACK fell off the drovers' cart!", "Somewhere by THE DROVERS' REST. It's a heavy one!"],
     // Two keepers echoed each other's thanks: "will drink tonight" after "will eat
     // tonight", and "Have it!" after the READER's (6 Dec 2026).
@@ -547,6 +560,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'tackle-box',
     mapId: 'greystone-vale',
     place: 'THE ANGLERS’ STAGE',
+    oakOnward: "Down to the cove! The ANGLER's waiting.",
     asks: ['The cloud came down, and I left my TACKLE BOX behind!', "On the boards at THE ANGLERS' STAGE, last I saw."],
     thanks: ['My tackle! Every lure still in it.', 'Have my GOOD ROD. It finds the bigger bites.'],
     lost: ['My tackle box, gone again? Well, the fish will keep.', "Back to THE ANGLERS' STAGE, then. Mind the loose boards!"],
@@ -567,6 +581,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'watering-can',
     mapId: 'greystone-vale',
     place: 'THE KITCHEN GARDEN',
+    oakOnward: "The GARDENER's beds are parched. Over here!",
     asks: ["My WATERING CAN's still out under all that cloud.", 'I left it by the beans at THE KITCHEN GARDEN.'],
     thanks: ['My can! The library beds have been gasping for it.', 'Here, three SITRUS BERRIES off my own bush.'],
     lost: ['Lost my can? Never mind. The rain will do for now.', 'Look by the beans at THE KITCHEN GARDEN.'],
@@ -586,6 +601,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'ships-bell',
     mapId: 'greystone-vale',
     place: 'GULL STRAND',
+    oakOnward: 'The DOCK WORKER has a heavy job going!',
     // The ship as every box names her, THE S.S. ANNE, and her bell by the name
     // it is carried home under (the AI-stank hunt, 7 Dec 2026).
     asks: ["The S.S. ANNE lost her SHIP'S BELL in a squall. It washed ashore.", "It's on GULL STRAND, and heavy."],
@@ -607,6 +623,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'champion-belt',
     mapId: 'greystone-vale',
     place: 'THE GREY STONES',
+    oakOnward: 'Trouble at the BATTLE ARENA. Come on!',
     asks: ['A sore loser ran off with our CHAMPION BELT!', 'He ran it all the way up to THE GREY STONES!'],
     thanks: ['The belt! Back on its hook, where it belongs.', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
     lost: ['You had the belt, and lost it? That stings.', "That sore loser's back up at THE GREY STONES."],
@@ -626,6 +643,7 @@ export const ERRANDS: readonly Errand[] = [
     itemId: 'coin-case',
     mapId: 'greystone-vale',
     place: 'THE HONESTY BOX',
+    oakOnward: "The GAME CORNER's ATTENDANT needs us. Hurry!",
     asks: ['Somebody walked off with our COIN CASE!', 'Last seen at THE HONESTY BOX, of all places!'],
     thanks: ['Our COIN CASE! Not a coin missing, either.', 'Here, a share of what was in it, for your trouble.'],
     lost: ['The case went missing again? Coins do roll away.', 'Try THE HONESTY BOX. It always ends up there.'],
@@ -647,6 +665,7 @@ export const ERRANDS: readonly Errand[] = [
     mapId: 'greystone-vale',
     place: 'THE LOST PICNIC',
     // The little girl on the beach by day is his.
+    oakOnward: "Last one! The COURSE KEEPER's girl is upset.",
     asks: ['My girl left her SUN HAT at the picnic, before the cloud came.', 'She thinks it was at THE LOST PICNIC.'],
     thanks: ["Her hat! She'll be over the moon.", 'She wants you to have her PIKA CUSHION. Go on.'],
     lost: ["The hat's gone again? She'll cry, but she'll live.", 'Somebody will find it at THE LOST PICNIC.'],

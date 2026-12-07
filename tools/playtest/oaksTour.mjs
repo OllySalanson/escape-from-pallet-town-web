@@ -112,7 +112,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     : [
         /^OAK: "You've got my PARCEL! Come on, this way!"$/,
         /^You handed over OAK'S PARCEL\.$/,
-        /^OAK: "BROCK wants a word\. This way!"$/,
+        /^OAK: "BROCK asking for help\? That's a first!"$/,
         /^BROCK: "My tools are in BROCK'S CRATE/,
         // The first walk home with his lab awake: his signposts, and where the job is pinned.
         /^OAK: "Oh, and my SIGNPOSTS are up all over the vale!"$/,
@@ -122,7 +122,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
     /^You handed over BROCK'S CRATE\.$/,
-    /^OAK: "The ANGLER wants a word\. This way!"$/,
+    /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
     /^ANGLER: "The cloud came down/,
     /^OAK: "I'll be in my lab\. Come and see me!"$/,
   ],
@@ -130,7 +130,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
-    ? [/^OAK: ".* wants a word\. This way!"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
+    ? [/^OAK: "(?!I'll be in my lab)[^"]*"$/, /^OAK: "I'll be in my lab\. Come and see me!"$/]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. I'll be in my lab!"$/]),
 ]);
 
