@@ -1,8 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { letterShortcut, spaceInHint, withMoment } from '../input/touchShortcuts';
-import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, padKeys, rowsFor, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS } from './touchPad';
+import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, padKeys, rowsFor, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS, typedLineForm } from './touchPad';
 
 describe('the touch pad', () => {
+  /**
+   * The phone hunt, 7 Dec 2026: a first catch's nickname typed, and the pad's
+   * OK did nothing. The line owns its keys, and the Space OK sends types
+   * nothing and presses nothing there.
+   */
+  it("gives a typed line's words with OK, as ENTER does, and leaves a box of lines its ENTER", () => {
+    const form = { requestSubmit: () => undefined };
+    expect(typedLineForm({ tagName: 'INPUT', type: 'text', form })).toBe(form);
+    expect(typedLineForm({ tagName: 'input', type: 'search', form })).toBe(form);
+    // A line in no form has nothing to give its words to, and OK stays a key.
+    expect(typedLineForm({ tagName: 'INPUT', type: 'text', form: null })).toBeNull();
+    // FEEDBACK's box of lines keeps ENTER for a new line.
+    expect(typedLineForm({ tagName: 'TEXTAREA', form })).toBeNull();
+    // A button, or a box to tick, is OK's to press as ever.
+    expect(typedLineForm({ tagName: 'BUTTON', type: 'submit', form })).toBeNull();
+    expect(typedLineForm({ tagName: 'INPUT', type: 'checkbox', form })).toBeNull();
+    expect(typedLineForm(null)).toBeNull();
+  });
+
   it('reads a thumb on the d-pad by the axis it is further along, with a still middle', () => {
     expect(dpadDirection(50, 5, 100)).toBe('ArrowUp');
     expect(dpadDirection(50, 95, 100)).toBe('ArrowDown');

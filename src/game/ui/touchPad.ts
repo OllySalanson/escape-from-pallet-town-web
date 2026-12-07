@@ -74,6 +74,29 @@ const SWITCH_WAIT_MS = 1500;
 /** The most BACKs a tray key sends to put a screen away: enough for the deepest screen's levels. */
 export const SWITCH_MAX_BACKS = 4;
 
+/** What `typedLineForm` reads of the element that has the focus. */
+export interface FocusedField {
+  readonly tagName?: string;
+  readonly type?: string;
+  readonly form?: { requestSubmit(): void } | null;
+}
+
+/** The kinds of one-line field whose words ENTER gives. */
+const ONE_LINE_FIELDS: ReadonlySet<string> = new Set(['text', 'search']);
+
+/**
+ * The form a line being typed in hands its words to on ENTER, or null: a
+ * one-line field in a form - a nickname, the player's name, a room's code, a
+ * high-score name. A box of several lines (FEEDBACK's) keeps ENTER for a new
+ * line, so nothing is given from it.
+ */
+export function typedLineForm(focused: FocusedField | null): { requestSubmit(): void } | null {
+  if (focused?.tagName?.toUpperCase() !== 'INPUT' || !focused.form) {
+    return null;
+  }
+  return ONE_LINE_FIELDS.has((focused.type ?? 'text').toLowerCase()) ? focused.form : null;
+}
+
 /**
  * What a tray key pressed over a screen does next, while it waits for that
  * screen to go: open its own screen once nothing is up, BACK again when the
@@ -612,6 +635,17 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     }
     if (action === 'feedback' || action === 'settings' || action === 'full-screen') {
       pressed.set(event.pointerId, { code: '', element });
+      return;
+    }
+    // OK on a line being typed in is the keyboard's ENTER: it gives what was
+    // typed. The line owns its keys (`overlayKeyboard.ts`), and the Space OK
+    // sends typed nothing and pressed nothing there, so a first catch's
+    // nickname could be given only by the screen's own small OK or the phone
+    // keyboard's (the phone hunt, 7 Dec 2026).
+    const line = element.classList.contains('tp-ok') ? typedLineForm(document.activeElement) : null;
+    if (line) {
+      pressed.set(event.pointerId, { code: '', element });
+      line.requestSubmit();
       return;
     }
     const code = element.dataset.key ?? '';
