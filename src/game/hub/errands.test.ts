@@ -504,6 +504,13 @@ describe('errands', () => {
     }
   });
 
+  it("thanks in the keeper's own words, never mostly the thing's name said back", () => {
+    // Eleven of the fourteen thank-yous opened "My can!", "Our patterns!", a box
+    // after "You handed over the WATERING CAN." (the AI-stank hunt, 7 Dec 2026).
+    const echoes = ERRANDS.filter((errand) => /^(?:My|Our|Her|His|The)(?: [\w']+){1,3}!/.test(errand.thanks[0]));
+    expect(echoes.length, echoes.map((errand) => errand.thanks[0]).join('\n')).toBeLessThanOrEqual(Math.floor(ERRANDS.length / 3));
+  });
+
   it('names a Pokémon in capitals, as the box after it does', () => {
     const kinds = new RegExp(`\\b(${GENERATED_SPECIES.map((species) => species.name).join('|')})\\b`, 'gi');
     for (const errand of ERRANDS) {
