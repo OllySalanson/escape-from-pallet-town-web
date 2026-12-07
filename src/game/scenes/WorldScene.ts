@@ -2999,7 +2999,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.dialogBox.visible) {
-      this.handleDialogInput();
+      if (!this.openPastTheBox()) {
+        this.handleDialogInput();
+      }
       return;
     }
 
@@ -7358,9 +7360,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   public touchShortcuts(): readonly TouchShortcut[] {
-    // While a box waits to be read, the pack and the party are not opened
-    // (`updateRaid` returns before it reads them); OAK and LOOK still answer.
-    const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing);
+    // A box that is only words is taken down by PACK, TEAM and MAP, which then
+    // open (`openPastTheBox`); under one something waits on, and under a beat
+    // or a cast, they are dead. OAK and LOOK answer under anything.
+    const held = Boolean(this.dialogBox?.visible || this.cutscene || this.fishing) && !this.boxIsOnlyWords();
     // Oak's key is lit while a ring of his is unanswered, and shakes for the second it rings.
     const sinceRang = this.runSession?.oak?.ringing === undefined ? undefined : this.time.now - this.oakRangAtMs;
     const ringing = sinceRang === undefined ? undefined : sinceRang >= 0 && sinceRang < OAK_RING_SHAKE_MS ? ('ring' as const) : ('lit' as const);
@@ -8155,6 +8158,64 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     this.dialogBox.skip();
+  }
+
+  /**
+   * Whether the box up is words and nothing more: no beat, cast, question or
+   * warp waits on it, and closing it starts nothing (`handleRunResolutionComplete`
+   * starts each thing this names). Only under such a box do PACK, TEAM and MAP
+   * answer (`openPastTheBox`).
+   */
+  private boxIsOnlyWords(): boolean {
+    return (
+      this.dialogBox?.visible === true &&
+      !this.cutscene &&
+      !this.fishing &&
+      !this.trainerPrompt &&
+      !this.wireless &&
+      !this.mapScreen &&
+      !this.isWarping &&
+      !this.pendingResultScreen &&
+      !this.pendingHubTransition &&
+      this.pendingTrainerBattle === undefined &&
+      this.pendingWildBattle === undefined &&
+      this.pendingGiftNickname === undefined &&
+      this.pendingRaceAsk === undefined &&
+      !this.pendingRacePurse
+    );
+  }
+
+  /**
+   * PACK, TEAM or MAP pressed under a box that is only words takes the box
+   * down, as BACK does, and opens what it names. Oak's "CHARMANDER's hurt! PACK
+   * has a POTION." greyed out the very PACK it named, so a newcomer's first tap
+   * on it did nothing until OK had closed the box (the first-hour tester, 7 Dec
+   * 2026). Under a box something waits on, the press would start the fight or
+   * the walk home rather than open anything, so there the keys stay dead.
+   */
+  private openPastTheBox(): boolean {
+    if (!this.boxIsOnlyWords()) {
+      return false;
+    }
+    const pressed = (['bag', 'party', 'map'] as const).find((key) => this.keyPresses.justPressed(this.controls[key]));
+    if (pressed === undefined) {
+      return false;
+    }
+    this.spentPresses.spendHeld(this.directionKeys);
+    this.dialogBox.dismiss();
+    this.seatDialog([]);
+    this.learnKey(pressed);
+    if (pressed === 'bag') {
+      this.openBag();
+    } else if (pressed === 'party') {
+      this.openParty();
+    } else if (this.targetTile) {
+      // Opened at the end of the step, as M pressed mid-step is.
+      this.mapDue = true;
+    } else {
+      this.openMap();
+    }
+    return true;
   }
 
   /**
