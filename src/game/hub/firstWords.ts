@@ -69,8 +69,11 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       // player has a pack, a hunter or a clock (the critic's problem 7): the
       // first catch says what a faint costs (`world/firstCatch.ts`), and the
       // first raid to reach 1:00 left says what 0:00 does (`FIRST_WORDS.enraged`).
-      // Said at THE RAID ARENA's rail, with the pit in front of them.
-      "GREYSTONE VALE's below. Over the rail!",
+      // And no third box: "GREYSTONE VALE's below. Over the rail!" was said
+      // with the player already at the rail, facing the pit, where the keys
+      // chip says SPACE LOOK DOWN, the look down asks only JUMP IN and the
+      // landing's card names MILLBROOK, the place Oak's mission line names
+      // (the AI-stank hunt's box cut, 7 Dec 2026).
     ],
   },
   // Said in the yard, once, to somebody back from before the old maps were put

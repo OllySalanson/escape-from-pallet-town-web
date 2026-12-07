@@ -42,11 +42,10 @@ describe("Oak's first words", () => {
     }
   });
 
-  it('says what a raid is at THE RAID ARENA’s rail in two boxes, and where it goes', () => {
-    expect(FIRST_WORDS.lab.lines).toHaveLength(2);
-    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/get out/);
-    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/GREYSTONE VALE/);
-    expect(FIRST_WORDS.lab.lines.join(' ')).toMatch(/rail/);
+  // The keys chip says SPACE LOOK DOWN at the rail, and the mission line that
+  // follows names MILLBROOK, so Oak's own words are only what a raid is.
+  it('says what a raid is at THE RAID ARENA’s rail in one box', () => {
+    expect(FIRST_WORDS.lab.lines).toEqual(['Raiding? Grab what you can, get out!']);
   });
 });
 
