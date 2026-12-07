@@ -153,7 +153,7 @@ try {
   await intoRoom('pokemon-centre');
   await shot('10-center-room');
   await press('Space', 700);
-  expect('Joy greets in the room', (await said()).includes('Welcome to the Pokémon Center'), await said());
+  expect('Joy greets in the room', (await said()).includes('Welcome to the POKéMON CENTER'), await said());
   await shot('11-joy-greets');
   expect('no screen opened', !(await page.evaluate(sceneIs('hub'))));
   await press('Space', 500);
