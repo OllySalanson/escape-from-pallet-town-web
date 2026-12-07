@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { MUTE_KEY } from '../input/keyBindings';
+import { aimedThere } from '../input/pointerAim';
 import { audioManager } from '../audio/AudioManager';
 import { SaveManager, type SaveSummary } from '../save/SaveManager';
 import { getStarterSpecies } from '../stash';
@@ -813,7 +814,14 @@ export class TitleScene extends Phaser.Scene {
           .setOrigin(0, 0)
           .setDepth(12)
           .setInteractive({ useHandCursor: true });
-        hit.on(Phaser.Input.Events.POINTER_OVER, () => this.pointTo(row.id));
+        // A finger's press comes before its over (`aimedThere`): a press that
+        // asked a second question must not be followed by an over that points
+        // back at the row that asked it, under a question that has no such row.
+        hit.on(Phaser.Input.Events.POINTER_OVER, (pointer: Phaser.Input.Pointer) => {
+          if (aimedThere(pointer)) {
+            this.pointTo(row.id);
+          }
+        });
         hit.on(Phaser.Input.Events.POINTER_DOWN, () => {
           this.choice = row.id;
           this.chooseSelected();

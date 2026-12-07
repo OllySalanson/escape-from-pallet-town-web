@@ -7,6 +7,7 @@ import { fellLine } from '../world/raidMemory';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import Phaser from 'phaser';
 import { MUTE_KEY } from '../input/keyBindings';
+import { aimedThere } from '../input/pointerAim';
 import { setFightForShow } from '../dev/playtestMode';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
@@ -2806,11 +2807,9 @@ export class BattleScene extends Phaser.Scene {
    */
   private lightRow(text: Phaser.GameObjects.Text, index: number, pointer?: Phaser.Input.Pointer): void {
     this.pointedRow = index;
-    // Phaser also finds a pointer over a row on a press and on its release, if
-    // the row came up under it: only a pointer moved there was aimed, or the
-    // second click of a double click on BALL would throw from the list that
-    // the first one opened under it.
-    const moved = pointer === undefined || /move$/.test(pointer.event?.type ?? '');
+    // Only a pointer moved there was aimed (`aimedThere`): the second click of
+    // a double click on BALL would throw from the list the first one opened.
+    const moved = aimedThere(pointer);
     this.pointedAt = moved ? this.time.now : Number.NEGATIVE_INFINITY;
     this.refreshMoveGuidance();
     if (text.text.includes('FNT') || this.refusedRows?.has(text) === true || this.refusesLabel(text.text)) {
