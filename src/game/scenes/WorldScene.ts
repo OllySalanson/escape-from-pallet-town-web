@@ -507,7 +507,7 @@ import {
 import { hasHunterIntel } from '../hub/workshop';
 import { fitToRaidOnceHome } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
-import { ERRANDS, errandForItem, errandKeeperSaid, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
+import { ERRANDS, errandForItem, errandIt, errandKeeperSaid, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
 import { thingsToPutDown, thingsToPutDownForPokemon } from '../world/roomForErrand';
 import { pokemonCargo } from '../pokemon/pokemonCargo';
@@ -12975,7 +12975,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
     // Oak's call is his own box: run on after the find, two voices shared one
     // (missions first-hour playtest, 6 Dec 2026).
-    return called ? [found, called] : [`${found} Walk out with it and ${errandKeeperSaid(errand)} gets it back.`];
+    // Said as Oak's wireless says it ("Get it home."): "Walk out with it and
+    // the CAPTAIN gets it back." explained the raid rather than said it (the
+    // AI-stank hunt, 7 Dec 2026).
+    return called ? [found, called] : [`${found} Get ${errandIt(errand)} home to ${errandKeeperSaid(errand)}!`];
   }
 
   /** What a held ride's caption says it waits for: the guided mission's thing, by its name. */
