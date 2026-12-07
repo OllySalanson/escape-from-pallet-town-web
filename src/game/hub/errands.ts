@@ -353,7 +353,10 @@ export const ERRANDS: readonly Errand[] = [
     ],
     thanks: [
       "That's it! There's something inside! It's going right on my desk.",
-      'A deal is a deal. This Eevee has been with me for years. Take it.',
+      // Its name in capitals, as the box after it says it: "This Eevee has
+      // been with me for years." came a box before "You received an EEVEE."
+      // (the later-missions hunt, 7 Dec 2026).
+      "A deal's a deal. Look after my EEVEE!",
     ],
     lost: [
       'Gone? You had it, and it never made it back? Aw, man...',
