@@ -96,7 +96,7 @@ describe('an ordinary find walked over', () => {
 
   it('is still a box when it lay hidden, a surprise nobody could see coming', () => {
     const { driven, popped } = raid();
-    expect(driven.collectLootHere({ ...piece('f', 'potion'), hidden: true } as WorldLoot, true)).toEqual(['You found a POTION!']);
+    expect(driven.collectLootHere({ ...piece('f', 'potion'), hidden: true }, true)).toEqual(['You found a POTION!']);
     expect(popped).toHaveLength(0);
   });
 
