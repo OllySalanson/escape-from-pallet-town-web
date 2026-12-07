@@ -1,6 +1,8 @@
 import { evolutionByStone, type Pokemon } from '../pokemon';
 import { PokemonType } from '../pokemon/PokemonType';
 import { PrimaryStatus } from '../pokemon/battle/status';
+import { withArticle } from '../ui/article';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import { POKEDOLLAR_SIGN } from '../ui/gameFont';
 
 export { POKEDOLLAR_SIGN };
@@ -1643,10 +1645,32 @@ export function itemAmountFor(itemId: string, quantity: number): string {
  * it stands beside other figures; in a sentence it read as a stock list.
  */
 export function itemAmountsFor(stacks: readonly { readonly itemId: string; readonly quantity: number }[]): string {
-  const amounts = stacks.map(({ itemId, quantity }) => itemAmountFor(itemId, quantity));
-  return amounts.length <= 1
-    ? amounts.join('')
-    : `${amounts.slice(0, -1).join(', ')} and ${amounts[amounts.length - 1]}`;
+  return listed(stacks.map(({ itemId, quantity }) => itemAmountFor(itemId, quantity)));
+}
+
+/**
+ * Several quantities as somebody says them in a dialogue box: in the game's
+ * capitals, and one of a thing with its article - "a LINEN ROLL and a PARTS
+ * CRATE", "3 PARTS CRATES". Bill's "I want 1 Linen Roll and 1 Parts Crate."
+ * was the one mixed-case list a keeper said, and the box broke it "1 / Linen
+ * Roll" across its rows, where a name in capitals is kept whole (the AI-stank
+ * hunt, 7 Dec 2026). A screen's sentences keep `itemAmountsFor`.
+ */
+export function itemAmountsSaid(stacks: readonly { readonly itemId: string; readonly quantity: number }[]): string {
+  return listed(
+    stacks.map(({ itemId, quantity }) =>
+      isCurrency(itemId)
+        ? formatMoney(quantity)
+        : quantity === 1
+          ? withArticle(fireRedCaps(itemNameFor(itemId, 1)))
+          : fireRedCaps(itemAmountFor(itemId, quantity)),
+    ),
+  );
+}
+
+/** "a, b and c". */
+function listed(amounts: readonly string[]): string {
+  return amounts.length <= 1 ? amounts.join('') : `${amounts.slice(0, -1).join(', ')} and ${amounts[amounts.length - 1]}`;
 }
 
 /**

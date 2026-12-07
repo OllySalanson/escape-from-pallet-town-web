@@ -18,6 +18,7 @@ import {
   hpRestoredLine,
   isMaterial,
   useFieldItem,
+  itemAmountsSaid,
 } from './items';
 
 describe('medicine in the field', () => {
@@ -167,5 +168,17 @@ describe('item names', () => {
       .map((item) => item.displayName)
       .filter((name) => name.split(/[\s(]+/).some((word) => /^[a-z]/.test(word)));
     expect(lowered).toEqual([]);
+  });
+});
+
+describe('items said in a dialogue box', () => {
+  // The AI-stank hunt, 7 Dec 2026: Bill said "I want 1 Linen Roll and 1 Parts
+  // Crate.", and the box broke it "1 / Linen Roll" across its rows.
+  it('are in capitals, with an article for one of a thing', () => {
+    expect(itemAmountsSaid([{ itemId: 'linen-roll', quantity: 1 }, { itemId: 'parts-crate', quantity: 1 }])).toBe('a LINEN ROLL and a PARTS CRATE');
+    expect(itemAmountsSaid([{ itemId: 'parts-crate', quantity: 3 }])).toBe('3 PARTS CRATES');
+    expect(itemAmountsSaid([{ itemId: 'poke-ball', quantity: 2 }, { itemId: 'leftovers', quantity: 1 }, { itemId: 'money', quantity: 40 }])).toBe(
+      '2 POKé BALLS, some LEFTOVERS and ₽40',
+    );
   });
 });
