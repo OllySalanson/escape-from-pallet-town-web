@@ -96,6 +96,7 @@ function packBeside(mode: PackHunter['mode']) {
       isBlocked(tile: GridPosition): boolean;
       tryStartHunterBattle(): boolean;
       tryWalkIntoHunter(facing: string): boolean;
+      tryPushThrough(facing: string): boolean;
       settlePackAfterFight(fromBattle: boolean): void;
       onPackEvent(event: { kind: string; hunter: PackHunter }): void;
       sendHunterForPlayer(): boolean;
@@ -268,6 +269,19 @@ describe('the pack in the scene', () => {
       expect(scene.pendingTrainerBattle?.isHunter).toBe(true);
       expect(pack.engagedId).toBe(hunter.id);
     }
+  });
+
+  it('takes whoever pushes through a door into one of its hunters standing just the other side', () => {
+    // A pack hunter parked on the landing outside Ember Isle's lava tube shut
+    // the player in the tube: the door refused, and nothing else led out (the
+    // later-missions hunt, 7 Dec 2026).
+    const { scene, pack, hunter } = packBeside('patrol');
+    const door = getWorldMap('floodplain-relay').warps.find((warp) => warp.activation === 'push')!;
+    scene.currentTile = door.source;
+    hunter.position = door.destination;
+    expect(scene.tryPushThrough(door.toward!)).toBe(true);
+    expect(scene.pendingTrainerBattle?.isHunter).toBe(true);
+    expect(pack.engagedId).toBe(hunter.id);
   });
 
   it('knows which hunter lost you when one gives up, for a moment, while no other is after you', () => {
