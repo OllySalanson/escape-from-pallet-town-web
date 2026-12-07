@@ -83,7 +83,7 @@ try {
   const before = await fainted(page);
   const joy = await base(page, `b.shoreKeeper ? { bank: b.shoreKeeper.mission.bank, shore: b.shoreKeeper.mission.shore } : null`);
   expectThat(before > 0 && at.open === 0, `home under cloud with a Pokémon fainted (${before} fainted, ${at.open} banks open)`);
-  expectThat(joy?.bank === 'square', `and Joy waits at the square's shore (${JSON.stringify(joy)})`);
+  expectThat(joy?.bank === 'center', `and Joy waits at her centre's shore (${JSON.stringify(joy)})`);
   await page.screenshot(join(out, '01-home-under-cloud.png'));
   // The head mark gives way to a thought bubble it would sit on: it sat on the
   // corner of Joy's medicine bag (the hunt's 004). Her bubble is put over the
@@ -132,7 +132,8 @@ try {
   // --- 2. FAVOURS: nobody under the cloud ----------------------------------
   await press(page, 'o', 'KeyO', 79);
   await step(page, 6);
-  const rows = await page.evaluate(`[...document.querySelectorAll('.favour-list .px-row .px-name')].map((n) => n.innerText.trim())`);
+  // A favour's name is on its ribbon (`ui/missionRibbon.ts`), so a row is read whole.
+  const rows = await page.evaluate(`[...document.querySelectorAll('.favour-list .px-row')].map((n) => n.innerText.trim().replace(/\\s+/g, ' ')).filter(Boolean)`);
   await page.screenshot(join(out, '06-favours.png'));
   expectThat(rows.length > 0 && !rows.some((row) => /OAK|BILL/i.test(row)), `FAVOURS sends nobody into the cloud (${JSON.stringify(rows)})`);
   // Nothing of the screen hangs under its own panel.
@@ -163,10 +164,15 @@ try {
   expectThat(Array.isArray(strayInRoom) && strayInRoom.length === 0, `nothing hangs under it in a room either (${JSON.stringify(strayInRoom)})`);
   await press(page, 'Escape', 'Escape', 27);
 
-  // --- 4. A veteran with both gyms beaten, home with THE DOCKS earned -------
+  // --- 4. A veteran with both gyms beaten, home with OAK'S LAB earned ------
   // The bank lifted out of sight and the ending played on top of it: the
-  // camera goes to the docks, comes back, and only then do the badges rise.
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); const p = save.raidProgress; p.cloudEarned = 2; p.cloudLifted = 1; p.defeatedBosses = ['vale-gym-misty', 'vale-gym-koga']; p.firstWordsHeard = (p.firstWordsHeard ?? []).filter((id) => id !== 'gymsBeaten'); localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
+  // camera goes to the bank, comes back, and only then do the badges rise.
+  // The third bank, OAK'S LAB's, is watched from its `look` (`base/harbourCloud.ts`;
+  // THE DOCKS at 48,41 was the harbour before 30 Nov). Its PARCEL is handed
+  // over, so nobody waits at the shore for it and it lifts as they come out:
+  // a bank whose mission 1 or 2 keeper still waits lifts at the hand-over
+  // instead (`BaseScene.tourKeeperWaits`), and the badges rise after that.
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE}')); const p = save.raidProgress; p.cloudEarned = 3; p.cloudLifted = 2; p.errands = ['medicine-bag', 'bolthole-key', 'oaks-parcel'].map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 0 })); p.defeatedBosses = ['vale-gym-misty', 'vale-gym-koga']; p.firstWordsHeard = (p.firstWordsHeard ?? []).filter((id) => id !== 'gymsBeaten'); localStorage.setItem('${SAVE}', JSON.stringify(save)); })()`);
   await page.send('Page.reload', {});
   await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 60_000, what: 'the title' });
   await sleep(600);
@@ -174,7 +180,7 @@ try {
   await page.waitFor(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, { timeoutMs: 60_000, what: 'the harbour' });
   await page.evaluate(`${GAME}.pauseLoop()`);
   const look = () => base(page, `({ mid: { x: Math.round(b.cameras.main.midPoint.x / 16), y: Math.round(b.cameras.main.midPoint.y / 16) }, away: Boolean(b.cloudLook), cheer: Boolean(b.cheer), open: b.cloudOpen, tile: b.currentTile })`);
-  const docks = { x: 48, y: 41 };
+  const docks = { x: 5, y: 37 };
   let sawDocks = false;
   let cheerWhileAway = false;
   let shots = 0;
@@ -182,9 +188,12 @@ try {
     await step(page, 1);
     const now = await look();
     if (now.away && now.cheer) cheerWhileAway = true;
-    if (Math.abs(now.mid.x - docks.x) <= 2 && Math.abs(now.mid.y - docks.y) <= 2) {
+    // Near the map's edge the camera stops short of the look, against its bounds:
+    // away, and nearer the bank than the player, is the camera gone to it.
+    const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    if (now.away && far(now.mid, docks) < far(now.mid, now.tile)) {
       sawDocks = true;
-      if (shots < 2 && (i % 12 === 0 || now.open === 2)) {
+      if (shots < 2 && (i % 12 === 0 || now.open === 3)) {
         shots += 1;
         await page.screenshot(join(out, `08-the-docks-wake-${shots}.png`));
       }
@@ -193,7 +202,7 @@ try {
   }
   const back = await look();
   await page.screenshot(join(out, '09-back-to-the-player.png'));
-  expectThat(sawDocks, 'the camera goes to THE DOCKS as their cloud lifts');
+  expectThat(sawDocks, `the camera goes to OAK'S LAB as its cloud lifts (${JSON.stringify(docks)})`);
   expectThat(!back.away && Math.abs(back.mid.x - back.tile.x) <= 2 && Math.abs(back.mid.y - back.tile.y) <= 3, `and comes back to the player (${JSON.stringify(back)})`);
   expectThat(!cheerWhileAway, 'the ending never plays while the camera is away');
   for (let i = 0; i < 20 && !(await look()).cheer; i += 1) await step(page, 1);
