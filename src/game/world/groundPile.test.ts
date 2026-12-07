@@ -48,6 +48,8 @@ describe('a pile on the ground', () => {
     ]);
     const oneLeft = pile.map((each) => (each.loot.id === 'a' ? { ...each, taken: true } : each));
     expect(pileRows(oneLeft)[0]).toMatchObject({ key: '1', text: 'REPEL', takes: [2] });
+    // Room for the whole of it struck through, from the first frame: the panel does not jump when it is.
+    expect(pileRows(pile)[0].room.map((words) => words.text)).toEqual(['REPEL x2', 'REPEL x2 - TAKEN']);
     expect(pileFooter(pile, null, false)[0]).toBe('[1-3] TAKE [SPACE] ALL');
   });
 

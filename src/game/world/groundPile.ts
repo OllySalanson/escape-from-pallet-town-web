@@ -75,9 +75,12 @@ export function pileRows(pieces: readonly PilePiece[]): SearchRow[] {
     const takes = group.filter((index) => !pieces[index].taken);
     const quantity = (takes.length > 0 ? takes : group).reduce((sum, index) => sum + pieces[index].loot.quantity, 0);
     const name = pileName({ itemId, quantity });
+    // As a cache's row (`SearchRow.room`): all of it there, and struck through.
+    const whole = pileName({ itemId, quantity: group.reduce((sum, index) => sum + pieces[index].loot.quantity, 0) });
+    const room = [{ key: String(row + 1), text: whole }, { key: null, text: `${whole} - TAKEN` }];
     return takes.length > 0
-      ? { key: String(row + 1), itemId, text: name, status: 'found', takes }
-      : { key: null, itemId, text: `${name} - TAKEN`, status: 'taken', takes: [] };
+      ? { key: String(row + 1), itemId, text: name, status: 'found', takes, room }
+      : { key: null, itemId, text: `${name} - TAKEN`, status: 'taken', takes: [], room };
   });
 }
 

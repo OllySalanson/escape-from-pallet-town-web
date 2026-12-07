@@ -148,6 +148,8 @@ export class SearchPanel {
   private readonly rowTexts: KeyedSlot[] = [];
   private readonly rowIcons: Phaser.GameObjects.Image[] = [];
   private shown: PixelWindowRect | null = null;
+  /** How wide each row's words are drawn, by the words: `SearchRow.room` is measured once a wording. */
+  private readonly measured = new Map<string, number>();
   /** When the panel last came up from hidden, on the scene's clock: its arrival runs from here. */
   private arrivedAtMs: number | null = null;
   private readonly reducedMotion = prefersReducedMotion();
@@ -212,7 +214,9 @@ export class SearchPanel {
     });
     this.rowTexts.slice(view.rows.length).forEach((slot) => slot.hide());
 
-    const rowsWidth = Math.max(0, ...this.rowTexts.slice(0, view.rows.length).map((slot) => slot.width)) + ICON_SIZE + ICON_GAP;
+    // As wide as any row will read before the panel goes, not only as it reads now (`SearchRow.room`).
+    const roomWidths = view.rows.flatMap((row) => row.room.map((words) => this.measure(searchRowWords(words, touch))));
+    const rowsWidth = Math.max(0, ...this.rowTexts.slice(0, view.rows.length).map((slot) => slot.width), ...roomWidths) + ICON_SIZE + ICON_GAP;
     const width = Math.max(
       MIN_WIDTH,
       Math.ceil(this.title.width),
@@ -263,6 +267,18 @@ export class SearchPanel {
       slot.place(rect.x + PADDING_X, footerY);
       footerY += slot.height + FOOTER_LINE_GAP;
     }
+  }
+
+  /** How wide a row's words are drawn, keycaps and all; measured once a wording. */
+  private measure(words: string): number {
+    let width = this.measured.get(words);
+    if (width === undefined) {
+      const slot = new KeyedSlot(this.scene).set(words, WINDOW_INK_VALUE);
+      width = slot.width;
+      slot.destroy();
+      this.measured.set(words, width);
+    }
+    return width;
   }
 
   hide(): void {
