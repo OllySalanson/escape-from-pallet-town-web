@@ -293,7 +293,7 @@ describe('Joy, at her counter', () => {
       joy.speak('pokemon-centre', 'stash');
       expect(joy.said[0], `visit ${visit}`).toBe(KEEPER_GREETINGS.stash);
       expect(joy.asked).toHaveLength(1);
-      expect(joy.asked[0]).toMatch(/^Shall I heal Charmander\? It takes \d:\d\d off your next raid\.$/);
+      expect(joy.asked[0]).toMatch(/^Shall I heal CHARMANDER\? It takes \d:\d\d off your next raid\.$/);
       expect(joy.said).toEqual([KEEPER_GREETINGS.stash, 'Of course. I’ll be right here.']);
       expect(joy.opened).toEqual([]);
     }
@@ -329,7 +329,7 @@ describe('Joy, at her counter', () => {
     const manager = fainted(false);
     const joy = room(manager, [true]);
     joy.speak('pokemon-centre', 'stash');
-    expect(joy.asked[0]).toBe("Shall I heal Charmander? It's on the house!");
+    expect(joy.asked[0]).toBe("Shall I heal CHARMANDER? It's on the house!");
     expect([...joy.said, ...(joy.went[0].said ?? [])].join(' ')).not.toMatch(/free|Only a faint/);
     const after = manager.load()!;
     expect(after.pendingRecoveryMs).toBe(0);

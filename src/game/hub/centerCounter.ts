@@ -11,6 +11,7 @@ import {
   recoveryHeldBackIds,
   type RecoveryTerms,
 } from './recovery';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import { recoveryPriceShare, wardTreatmentsPerRaid } from './workshop';
 
 /**
@@ -151,7 +152,10 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
   const away = awayOnRaid(game);
   const everyoneHurt = pokemonNeedingRecovery(game.stash);
   const hurt = everyoneHurt.filter((stored) => !away.has(stored.id));
-  const out = everyoneHurt.filter((stored) => away.has(stored.id)).map((stored) => stored.pokemon.name);
+  // Names in the capitals the box after Oak's "Let's get CHARMANDER to JOY."
+  // says them in: "Shall I heal Charmander?" was the one box at base that
+  // named a Pokémon in sentence case (the AI-stank hunt, 7 Dec 2026).
+  const out = everyoneHurt.filter((stored) => away.has(stored.id)).map((stored) => fireRedCaps(stored.pokemon.name));
   // Out on a raid in another window, a Pokemon is that raid's: its ending
   // writes its own condition back, so a heal here would be undone or doubled.
   const outLine =
@@ -185,7 +189,7 @@ export function centerOffer(game: CounterGame, free = false, now: Date = new Dat
   const treated = hurt.filter((stored) => !heldBack.includes(stored.id));
   const them =
     treated.length === 1
-      ? treated[0].pokemon.name
+      ? fireRedCaps(treated[0].pokemon.name)
       : treated.length === hurt.length
         ? treated.length === 2 ? 'both of them' : `all ${treated.length} of them`
         : `${treated.length} of them`;
