@@ -166,7 +166,8 @@ try {
         await tap('Space');
         return true;
       }
-      await tap(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'][guard % 4]);
+      // A snake visits every command of the three-by-two menu with HEAL.
+      await tap(['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowUp'][guard % 6]);
     }
     throw new Error(`the cursor never reached ${prefix}`);
   };

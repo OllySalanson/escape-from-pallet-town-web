@@ -354,8 +354,10 @@ try {
           await tap('Space');
           return true;
         }
-        // Round FireRed's two-by-two commands: right, down, left, up visits every one.
-        await tap(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'][guard % 4]);
+        // A snake through the commands: right, right, down, left, left, up
+        // visits every one of a two-by-two and of the three-by-two with HEAL,
+        // where right, down, left, up only went round the four under BALL.
+        await tap(['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowUp'][guard % 6]);
       }
       throw new Error(`the cursor never reached ${prefix}`);
     };
