@@ -47,6 +47,8 @@ const tryTheRide = args.includes('--try-the-ride');
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
+/** Frames stood on one tile with no step under way before a held run is taken to have stopped short. */
+const STALL_FRAMES = 20;
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 
 const browser = option('port') ? attachBrowser(Number(option('port')), { window }) : await launchBrowser({ window });
@@ -141,8 +143,15 @@ try {
     return boxes;
   };
 
-  /** A walk from where the player stands to the first of some tiles, a held key to a straight run. */
-  const walk = async (goalsExpression, what, on = base) => {
+  /**
+   * A walk from where the player stands to the first of some tiles, a held key
+   * to a straight run. A run that stops short - the goal is the tile a figure or
+   * a thing stands on, met from beside it, or somebody walked into the way -
+   * ends once the player has stood on one tile for `STALL_FRAMES` with no step
+   * under way, and the walk is planned again from there. Held to the end of a
+   * 2000-frame guard instead, every catch cost about 33 seconds of nothing.
+   */
+  const walk = async (goalsExpression, what, on = base, replans = 2) => {
     const route = await on(`(() => { const goals = ${goalsExpression};
       const c = b.collision ?? b.collisionData, H = c.length, W = c[0].length, s = b.currentTile, id = (x, y) => y * W + x;
       const at = (x, y) => goals.some((g) => g.x === x && g.y === y);
@@ -172,17 +181,39 @@ try {
       presses += 1;
       const from = await on(`({ ...b.currentTile })`);
       await page.keyDown(KEY[run.direction]);
+      let stalled = false;
+      let gone = false;
+      let still = 0;
+      let last = `${from.x},${from.y}`;
       for (let guard = 0; guard < 2000; guard += 1) {
         await frames(1);
         const at = await on(`({ ...b.currentTile, moving: Boolean(b.targetTile), gone: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible) })`);
         const walked = Math.abs(at.x - from.x) + Math.abs(at.y - from.y);
         if (at.gone || walked >= run.tiles || (walked === run.tiles - 1 && at.moving)) {
+          gone = at.gone;
+          break;
+        }
+        const here = `${at.x},${at.y}`;
+        still = here === last && !at.moving ? still + 1 : 0;
+        last = here;
+        if (still >= STALL_FRAMES) {
+          stalled = true;
           break;
         }
       }
       await page.keyUp(KEY[run.direction]);
       for (let guard = 0; guard < 40 && (await on(`Boolean(b.targetTile) && b.sys.isActive()`)); guard += 1) {
         await frames(1);
+      }
+      if (gone) {
+        return;
+      }
+      if (stalled) {
+        const arrived = await on(`(() => { const goals = ${goalsExpression}; return goals.some((g) => g.x === b.currentTile.x && g.y === b.currentTile.y); })()`);
+        if (!arrived && replans > 0) {
+          await walk(goalsExpression, what, on, replans - 1);
+        }
+        return;
       }
     }
   };
