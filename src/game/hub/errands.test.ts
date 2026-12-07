@@ -48,6 +48,7 @@ import {
   TM39_NAMED_READERS,
 } from './errands';
 import { MACHINES } from '../pokemon/machines';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import { TRADER_BARTERS } from './trader';
 
 const FRESH: ErrandProgress = DEFAULT_RAID_PROGRESS;
@@ -293,6 +294,12 @@ describe('errands', () => {
         expect(getSpeciesById(speciesId), speciesId).toBeDefined();
       }
       expect(errand.reward.received).toMatch(/^You received /);
+      // What is received is named in the capitals every box names a thing in, as
+      // FireRed's own line does: "You received five Poké Balls." and "an Eevee"
+      // stood beside "five GREAT BALLS" and "a MOON STONE" (the AI-stank hunt,
+      // 7 Dec 2026). Only the counting word stays small.
+      const thing = errand.reward.received.replace(/^You received (an? |one |two |three |four |five )?/, '').replace(/ from .*|\.$/g, '');
+      expect(thing, errand.id).toBe(fireRedCaps(thing));
     }
   });
 
