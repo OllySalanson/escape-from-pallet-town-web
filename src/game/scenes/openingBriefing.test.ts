@@ -73,7 +73,7 @@ describe('the opening briefing', () => {
     expect(boxes[0]).toBe(contract.deploymentBriefing);
     // Oak says what is short, and that the compass, which passes a drop the
     // pack cannot fill, will point to it once that is found.
-    expect(boxes[1]).toBe("OAK: You're 1 Potion short, though! Find it on the way, and the compass will point to it.");
+    expect(boxes[1]).toBe("OAK: You're 1 POTION short, though! Find it on the way, and the compass will point to it.");
     expect(boxes).toHaveLength(2);
   });
 
@@ -85,7 +85,7 @@ describe('the opening briefing', () => {
     };
     const { shown } = openBriefing(0, 6, { contract });
     expect(shown).toEqual([
-      ['OAK: Take 2 Potions to my box.', "OAK: You're 2 Potions short, though! Find them on the way, and the compass will point to it."],
+      ['OAK: Take 2 Potions to my box.', "OAK: You're 2 POTIONS short, though! Find them on the way, and the compass will point to it."],
     ]);
     expect(openBriefing(2, 6, { contract }).shown).toEqual([['OAK: Take 2 Potions to my box. The compass points to it.']]);
   });

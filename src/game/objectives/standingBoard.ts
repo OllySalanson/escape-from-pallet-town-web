@@ -1,6 +1,7 @@
 import type { FirstWordsId } from '../hub/firstWords';
 import { workshopMaterialKinds } from '../hub/workshop';
-import { ITEMS, type ItemId, type SupplyItemId } from '../items';
+import { ITEMS, itemNameFor, type ItemId, type SupplyItemId } from '../items';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import type { GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { RAID_DURATION_MS } from '../run/raidClock';
@@ -1336,7 +1337,13 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
     }
     const delivery = rng.pick(DELIVERIES);
     const item = ITEMS[delivery.asks.itemId].displayName;
-    const asked = `${delivery.asks.quantity} ${item}s`;
+    const asked = `${delivery.asks.quantity} ${itemNameFor(delivery.asks.itemId, delivery.asks.quantity)}`;
+    // Said in the raid as the raid names things: "2 Poké Balls left in the
+    // box." came a step after "You found 2 POKé BALLS!", and its caption
+    // shouted "NEEDS 2 POKÉ BALLS" with the accent no other box writes (the
+    // AI-stank hunt, 7 Dec 2026). The board's description stays in the
+    // sentence case its screens name things in.
+    const said = fireRedCaps(asked);
     const where = mapPhrase(ground.map.id);
     return {
       template: 'resupply',
@@ -1348,12 +1355,12 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
       markers: [
         {
           position,
-          label: `OAK'S BOX${roomLine(ground.map, position)}\nNEEDS ${asked.toUpperCase()}`,
+          label: `OAK'S BOX${roomLine(ground.map, position)}\nNEEDS ${said}`,
           cue: "OAK'S BOX",
           icon: 'supply-cache',
           carriedIn: [delivery.asks],
-          collectedMessage: `${asked} left in the box. Now get home!`,
-          shortMessage: `The box is empty. It needs ${asked} out of your own pack.`,
+          collectedMessage: `${said} left in the box. Now get home!`,
+          shortMessage: `The box is empty. It needs ${said} out of your own pack.`,
         },
       ],
       briefing: [
@@ -1361,8 +1368,8 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
         `The box is in ${regions(ground.map, [position])} - and whatever you spend getting there, you cannot spend those.`,
         'Any way home counts, once they are in the box.',
       ],
-      deploymentBriefing: `OAK: Take ${asked} to my box${roomsOf(ground.map, [position])}. The compass points to it.`,
-      deploymentBriefingShort: `OAK: Take ${asked} to my box${roomsOf(ground.map, [position])}.`,
+      deploymentBriefing: `OAK: Take ${said} to my box${roomsOf(ground.map, [position])}. The compass points to it.`,
+      deploymentBriefingShort: `OAK: Take ${said} to my box${roomsOf(ground.map, [position])}.`,
     };
   },
 

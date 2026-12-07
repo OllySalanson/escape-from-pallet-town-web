@@ -13,6 +13,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import type { RunSnapshot } from '../run/RunManager';
 import type { WorldMapId } from '../worldMap';
 import { isMapRetired } from '../world/mapRoster';
+import { fireRedCaps } from '../ui/fireRedCaps';
 
 /**
  * The raid contracts, and everything that makes one different from a waypoint.
@@ -500,7 +501,8 @@ export function missingCarryIn(
  */
 export function shortOfTheDropLine(missing: readonly ContractStack[]): string {
   const them = missing.reduce((count, { quantity }) => count + quantity, 0) === 1 ? 'it' : 'them';
-  return `OAK: You're ${itemAmountsFor(missing)} short, though! Find ${them} on the way, and the compass will point to it.`;
+  // Named as the raid names things (`fireRedCaps`), as the job's own line before it is.
+  return `OAK: You're ${fireRedCaps(itemAmountsFor(missing))} short, though! Find ${them} on the way, and the compass will point to it.`;
 }
 
 /** The secure container before any contract or upgrade has enlarged it. */
