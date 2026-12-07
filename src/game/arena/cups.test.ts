@@ -57,6 +57,19 @@ describe('each rule is enforced', () => {
     expect(cupSideProblem([of('bulbasaur'), of('charmander')], cup('mono'))).toMatch(/one type/);
   });
 
+  it('MONO refuses at the row whoever shares no type with the side already chosen', () => {
+    // The later-missions hunt, 7 Dec 2026: CHARIZARD and BLASTOISE went in
+    // beside a DUGTRIO, and only a FIGHT that would not go said anything.
+    expect(cupRefusal(of('charizard'), [], cup('mono'))).toBeNull();
+    expect(cupRefusal(of('charizard'), [of('dugtrio')], cup('mono'))).toBe('One type a side this week: CHARIZARD shares none with your side.');
+    expect(cupRefusal(of('sandshrew'), [of('dugtrio')], cup('mono'))).toBeNull();
+    // Shared by the whole side, not by the lead alone: beside BULBASAUR and
+    // EKANS only Poison is shared, so PARAS's Grass is not enough.
+    expect(cupRefusal(of('paras'), [of('bulbasaur')], cup('mono'))).toBeNull();
+    expect(cupRefusal(of('oddish'), [of('bulbasaur'), of('ekans')], cup('mono'))).toBeNull();
+    expect(cupRefusal(of('paras'), [of('bulbasaur'), of('ekans')], cup('mono'))).toMatch(/PARAS shares none/);
+  });
+
   it('LITTLE fights at Lv 15 and RAIN and SUN under their weather', () => {
     expect(cupCopy(of('rattata', 40), cup('little')).level).toBe(15);
     expect(cup('rain').weather).toBe('rain');
