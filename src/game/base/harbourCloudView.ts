@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { GridPosition } from '../movement/gridMovement';
 import { HARBOUR_CLOUD_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH, HARBOUR_FREEZE_DEPTH } from '../world/depths';
 import { scatter } from './arenaHall';
+import { PUFF_EVERY_MS, PUFF_LIFE_MS, puffAt, puffDrift, smokeTexture } from './chimneySmoke';
 import { CLOUD_BANKS, teasesShowing, type CloudTease } from './harbourCloud';
 import { cloudGrid, cloudShape, paintCloudBank, SEA_CLOUD_INKS, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
 
@@ -65,30 +66,6 @@ function putPicture(scene: Phaser.Scene, key: string, picture: CloudPicture): vo
   texture.context.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
   texture.refresh();
   ORIGINS.set(key, { x: picture.x, y: picture.y });
-}
-
-/** A little round wisp of smoke, grey on its rim. */
-function smokeTexture(scene: Phaser.Scene): string {
-  const key = 'harbour-cloud-smoke';
-  if (scene.textures.exists(key)) {
-    return key;
-  }
-  const texture = scene.textures.createCanvas(key, 6, 6);
-  if (!texture) {
-    return key;
-  }
-  const image = texture.context.createImageData(6, 6);
-  for (let y = 0; y < 6; y += 1) {
-    for (let x = 0; x < 6; x += 1) {
-      const away = Math.hypot(x + 0.5 - 3, y + 0.5 - 3) / 3;
-      if (away >= 1) continue;
-      const ink = away > 0.7 ? [160, 168, 184] : [216, 220, 232];
-      image.data.set([ink[0], ink[1], ink[2], 255], (y * 6 + x) * 4);
-    }
-  }
-  texture.context.putImageData(image, 0, 0);
-  texture.refresh();
-  return key;
 }
 
 /** A soft round glow, stepped in whole-pixel rings, for a light seen through cloud. */
@@ -450,13 +427,13 @@ export class HarbourCloudView {
       shown.untilNextMs -= deltaMs;
       if (shown.untilNextMs <= 0) {
         if (shown.tease.kind === 'smoke') {
-          shown.untilNextMs = 700;
+          shown.untilNextMs = PUFF_EVERY_MS;
           shown.wisps.push({
             image: this.scene.add.image(at.x * TILE, at.y * TILE, smokeTexture(this.scene)).setDepth(HARBOUR_CLOUD_DEPTH + 0.003),
             from: { x: at.x * TILE, y: at.y * TILE },
             ageMs: 0,
-            lifeMs: 2_600,
-            drift: 4 + scatter(Math.round(this.scene.time.now), 3) * 6,
+            lifeMs: PUFF_LIFE_MS,
+            drift: puffDrift(this.scene.time.now),
           });
         } else {
           shown.untilNextMs = 1_300;
@@ -469,13 +446,10 @@ export class HarbourCloudView {
           wisp.image.destroy();
           return false;
         }
-        const k = wisp.ageMs / wisp.lifeMs;
         if (shown.tease.kind === 'smoke') {
-          // Up, leaning off with the wind, and gone.
-          wisp.image
-            .setPosition(Math.round(wisp.from.x + wisp.drift * k * k * 3), Math.round(wisp.from.y - k * 26))
-            .setScale(k < 0.5 ? 1 : 1 + (k - 0.5))
-            .setAlpha(k > 0.7 ? (1 - k) / 0.3 : 1);
+          // Up, leaning off with the wind, and gone, as every chimney's puff does (`chimneySmoke.ts`).
+          const at = puffAt(wisp.from, wisp.ageMs, wisp.drift);
+          wisp.image.setPosition(at.x, at.y).setScale(at.scale).setAlpha(at.alpha);
         }
         return true;
       });
