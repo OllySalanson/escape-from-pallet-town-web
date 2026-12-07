@@ -212,7 +212,10 @@ export const OAK_FOUND_THE_KEY = says('OAK', "The BOLTHOLE KEY! Let's give it ba
  * edge, by what they are called - the POLICEMAN, the SHOPKEEPER - or by
  * their name, which BROCK is known by.
  */
-export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'>): string => {
+export const oakTakesYouOn = (keeper: Pick<Errand, 'name' | 'called'> & Partial<Pick<Errand, 'oakOnward'>>): string => {
+  if (keeper.oakOnward !== undefined) {
+    return says('OAK', keeper.oakOnward);
+  }
   // Said first in its sentence: "the POLICEMAN" starts it as "The POLICEMAN".
   const who = errandKeeperSaid(keeper);
   return says('OAK', `${who.charAt(0).toUpperCase()}${who.slice(1)} wants a word. This way!`);

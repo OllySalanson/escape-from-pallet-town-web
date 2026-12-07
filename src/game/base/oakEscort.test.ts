@@ -276,7 +276,26 @@ describe('what is said on the way', () => {
     expect(oakTakesYouOn({ name: 'the Policeman', called: 'Policeman' })).toBe('OAK: "The POLICEMAN wants a word. This way!"');
     expect(oakTakesYouOn({ name: 'Brock' })).toBe('OAK: "BROCK wants a word. This way!"');
     // The boutique's mission is its SHOPKEEPER's, never the shop's own.
-    expect(oakTakesYouOn(getErrand('pattern-book')!)).toBe('OAK: "The SHOPKEEPER wants a word. This way!"');
+    expect(oakTakesYouOn({ name: 'the Boutique', called: 'Shopkeeper' })).toBe('OAK: "The SHOPKEEPER wants a word. This way!"');
+  });
+
+  /**
+   * Every walk from the third said "X wants a word. This way!", eleven times
+   * over, a few steps after "Come on, this way!" at the rail (the
+   * later-missions hunt, 7 Dec 2026): from there on Oak has his own word for
+   * each keeper, in a short box, and none of them is the rail's again.
+   */
+  it('has his own word for each keeper a short walk takes them on to', () => {
+    const onward = BANK_MISSIONS.slice(OAK_TOURS + 1).map(({ errand }) => oakTakesYouOn(errand));
+    expect(onward.length).toBeGreaterThan(0);
+    expect(new Set(onward).size).toBe(onward.length);
+    for (const line of onward) {
+      expect(line, line).not.toMatch(/This way!"$/);
+      expect(line.replace(/^OAK: /, '').split(/\s+/).length, line).toBeLessThanOrEqual(8);
+    }
+    expect(oakTakesYouOn(getErrand('brocks-crate')!)).toBe('OAK: "BROCK asking for help? That\'s a first!"');
+    // The POLICEMAN, after JOY's walk, is the first-hour's, as it was.
+    expect(oakTakesYouOn(BANK_MISSIONS[1].errand)).toBe('OAK: "The POLICEMAN wants a word. This way!"');
   });
 
   it('says who is talking while two are, as BLUE is told from Oak at the rail', () => {
