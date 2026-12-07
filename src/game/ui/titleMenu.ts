@@ -3,14 +3,20 @@ import type { SaveSummary } from '../save/SaveManager';
 /**
  * What the title screen offers, as data.
  *
- * The tutorial's `MainMenuController` is Continue and New Game, with Continue
- * greyed out when there is nothing to continue. This game has one save and no
- * slots (see `docs/screens/title-menu/README.md` for why), so the two choices
- * are exactly those, and the rule that matters lives here rather than in the
- * scene: **a save is never erased by one keypress.** New Game over a save takes
+ * The tutorial's `MainMenuController` is Continue and New Game. This game has
+ * one save and no slots (see `docs/screens/title-menu/README.md` for why), so
+ * the two choices are exactly those, and the rule that matters lives here
+ * rather than in the scene: **a save is never erased by one keypress.** New Game over a save takes
  * a second question whose cursor starts on keeping it, as the trainer prompt's
  * starts on BACK AWAY - the title is where the key that woke the game up is
  * still held.
+ *
+ * A browser that has never saved is offered no CONTINUE at all, as FireRed's
+ * title offers none before there is a save: it was the tutorial's greyed-out
+ * row, the biggest thing on a newcomer's first screen, saying NO SAVED GAME
+ * over the choice they came for (the first-session look, 7 Dec 2026). A save
+ * the loader cannot read keeps its dim row, because SAVE UNREADABLE is news
+ * about the player's own game.
  *
  * Under the two of them sit the two things the game has that are about maps
  * rather than about a save, side by side on one row: MAKE A MAP, which opens
@@ -64,10 +70,7 @@ const plural = (count: number, one: string, many: string): string => `${count} $
  * menu the title leads to spells it in capitals, not FireRed's "POKéMON",
  * which only the battle commands keep (playtest 47).
  */
-export function saveDetail(summary: SaveSummary): string {
-  if (summary.kind === 'none') {
-    return 'NO SAVED GAME';
-  }
+export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>): string {
   if (summary.kind === 'unreadable') {
     return 'SAVE UNREADABLE';
   }
@@ -79,7 +82,7 @@ export function titleMenu(summary: SaveSummary): TitleMenu {
   return {
     initial: canContinue ? 'continue' : 'new',
     choices: [
-      { id: 'continue', label: 'CONTINUE', detail: saveDetail(summary), enabled: canContinue },
+      ...(summary.kind === 'none' ? [] : [{ id: 'continue', label: 'CONTINUE', detail: saveDetail(summary), enabled: canContinue } as const]),
       {
         id: 'new',
         label: 'NEW GAME',
