@@ -153,9 +153,81 @@ export function withoutWidow(box: string, wrap: (text: string) => readonly strin
     return box;
   }
   const carried = above.pop();
+  // Never the end of a name carried away from the rest of it ("THE GREY / STONES it.").
+  if (carried === undefined || inOneName(above[above.length - 1], carried)) {
+    return box;
+  }
   const pair = `${carried} ${last}`;
   if (wrap(pair).length !== 1) {
     return box;
   }
   return [...rows.slice(0, -2), above.join(' '), pair].join('\n');
+}
+
+/**
+ * The space inside a name, which a row is never broken at. It is only ever
+ * handed to the wrap, to keep a name's words on one row; what is drawn has a
+ * plain space there.
+ */
+const NAME_SPACE = ' ';
+/** A word that ends on a pause: a name never runs on past one. */
+const PAUSED = /[.!?…,;:-]["'’”)]*$/;
+/**
+ * A word in the capitals a name is written in: THE, KITCHEN, POKéMON, HM01,
+ * BROCK'S or JOY's, an opening quote or bracket before it and a closing mark
+ * after it allowed.
+ */
+const IN_CAPITALS = /^["'‘“(]*\p{Lu}[\p{Lu}\p{N}é'’&.-]*(?:['’]s)?["'’”)!?.,;:]*$/u;
+
+/** Whether a row may not be broken between these two words: inside a name in capitals, or between a name and the THE before it. */
+function inOneName(word: string, next: string): boolean {
+  if (PAUSED.test(word) || !IN_CAPITALS.test(next)) {
+    return false;
+  }
+  return word === 'the' || IN_CAPITALS.test(word);
+}
+
+/**
+ * A wrap that keeps a name's words on one row: the gardener's "I left it by
+ * the beans at THE / KITCHEN GARDEN." and the reader's "back from THE /
+ * HERMIT'S GLADE." broke a place in two (the AI-stank hunt, 7 Dec 2026).
+ * Where keeping a name whole would take the line another row, or a row it
+ * makes would not fit as drawn, the wrap breaks it as it always did.
+ */
+export function keepingNamesWhole(wrap: (text: string) => readonly string[]): (text: string) => readonly string[] {
+  return (text) => {
+    const plain = wrap(text);
+    const glued = text
+      .split('\n')
+      .map((line) => {
+        const words = line.split(' ');
+        return words.map((word, index) => (index === 0 ? word : `${inOneName(words[index - 1], word) ? NAME_SPACE : ' '}${word}`)).join('');
+      })
+      .join('\n');
+    if (glued === text) {
+      return plain;
+    }
+    const kept = wrap(glued).map((row) => row.split(NAME_SPACE).join(' '));
+    const fits = kept.length <= plain.length && kept.every((row) => wrap(row.trim()).length <= 1);
+    return fits ? kept : plain;
+  };
+}
+
+/**
+ * A box written out row by row where keeping its names whole moved a break,
+ * so the box draws the rows it was measured in. Left as it is when it already
+ * has its own breaks, or when the names already sit whole.
+ */
+export function withNamesWhole(box: string, wrap: (text: string) => readonly string[]): string {
+  if (box.includes('\n')) {
+    return box;
+  }
+  const rows = (wrapped: readonly string[]): string =>
+    wrapped
+      .map((row) => row.trim())
+      .filter((row) => row.length > 0)
+      .join('\n');
+  const plain = rows(wrap(box));
+  const kept = rows(keepingNamesWhole(wrap)(box));
+  return kept === plain ? box : kept;
 }
