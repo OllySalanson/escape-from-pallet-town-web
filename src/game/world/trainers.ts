@@ -1398,7 +1398,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     'rocket-grunt',
     ['Hey! That cargo is spoken for!'],
     [gymPokemon('zubat', 14, ['Supersonic', 'Leech Life', 'Bite']), gymPokemon('krabby', 14, ['Vise Grip', 'Bubble', 'Leer'])],
-    'Fine! Take a crate! They are all full of sand anyway!',
+    "Fine! Take a crate! They're all full of sand anyway!",
   ),
   // The carter with the cart nobody saw: an Ekans that bites, and a Goldeen that swims first in the rain.
   quarterTrainer(
@@ -1407,7 +1407,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     { x: 120, y: 299 },
     'up',
     'rocket-grunt-woman',
-    ['You never saw this cart. You never saw me. You are about to not see my Pokémon!'],
+    ["You never saw this cart. You never saw me. You're about to not see my Pokémon!"],
     [gymPokemon('ekans', 14, ['Leer', 'Poison Sting', 'Bite']), gymPokemon('goldeen', 14, ['Horn Attack', 'Supersonic', 'Peck'])],
     'Right. You saw all of it. Now forget all of it.',
   ),
@@ -1418,9 +1418,9 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     { x: 102, y: 298 },
     'left',
     'rocker',
-    ['That light on the headland? That is to help the ships. Help them onto the rocks!'],
+    ["That light on the headland? That's to help the ships. Help them onto the rocks!"],
     [gymPokemon('voltorb', 14, ['Spark', 'Screech', 'Tackle']), gymPokemon('staryu', 14, ['Swift', 'Rapid Spin', 'Harden'])],
-    'You saw through the light. Most ships do not.',
+    "You saw through the light. Most ships don't.",
   ),
 
   // -- Cerulean Gym, Gull Strand: Misty holds THE COAST --------------------------------
@@ -1596,7 +1596,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     facing: 'left',
     fixedPosition: true,
     design: 'rocker',
-    introLines: ['Now you see me, now you are poisoned! Koga taught me that one.'],
+    introLines: ["Now you see me, now you're poisoned! Koga taught me that one."],
     trainer: {
       ...createTrainer(
         'vale-gym-koga-nate',
@@ -1619,7 +1619,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     facing: 'right',
     fixedPosition: true,
     design: 'black-belt',
-    introLines: ['Hit what you cannot see! And mind the bang when it comes.'],
+    introLines: ["Hit what you can't see! And mind the bang when it comes."],
     trainer: {
       ...createTrainer(
         'vale-gym-koga-phil',
@@ -1628,7 +1628,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
           gymPokemon('grimer', 17, ['Minimize', 'Sludge', 'Pound']),
           gymPokemon('koffing', 17, ['Self-Destruct', 'Smog', 'Tackle']),
         ],
-        'Boom, and still you stand. Something that cannot be touched would serve you well in here.',
+        "Boom, and still you stand. Something that can't be touched would serve you well in here.",
         2,
       ),
       ai: 'gym',
@@ -1678,6 +1678,6 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     'worker-woman',
     ['A lantern? On a cliff? I have no idea what you mean. Give me that.'],
     [gymPokemon('koffing', 18, ['Smokescreen', 'Smog', 'Tackle']), gymPokemon('tentacool', 18, ['Poison Sting', 'Acid', 'Supersonic'])],
-    'Keep the lantern. There is always another cliff.',
+    "Keep the lantern. There's always another cliff.",
   ),
 ];
