@@ -149,39 +149,53 @@ try {
     return { x: Math.round((a.floor.x + p.x - cam.worldView.x) * cam.zoom * k), y: Math.round((a.floor.y + p.y - cam.worldView.y) * cam.zoom * k), shown: a.haulGlow.visible }; })()`);
   console.log('     the sparkle on the picture:', JSON.stringify(glowAt));
   await shot('2-the-pit');
-  // Through the hall's telescope the whole vale is in view, the sparkle with it.
-  const stance = await page.evaluate(`(() => { const t = ${GAME}.scene.getScene('base').arenaTelescopes?.[1]; return t ? { ...t.stance } : null; })()`);
-  if (stance) {
-    for (let guard = 0; guard < 80; guard += 1) {
-      const move = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.ready || b.targetTile) return { wait: true };
-        if (b.dialogBox.visible) return { key: 'Space' };
-        const goal = ${JSON.stringify(stance)}; const s = b.currentTile; if (s.x === goal.x && s.y === goal.y) return { there: true };
-        const key = (x, y) => x + ',' + y; const prev = new Map([[key(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = false;
-        while (queue.length) { const [x, y] = queue.shift(); if (x === goal.x && y === goal.y) { found = true; break; }
-          for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
-            if (prev.has(key(nx, ny)) || b.isBlocked({ x: nx, y: ny })) continue; prev.set(key(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
-        if (!found) return { unreachable: true };
-        let cur = [goal.x, goal.y], first = null; for (;;) { const p = prev.get(key(cur[0], cur[1])); if (!p) break; first = p[2]; cur = [p[0], p[1]]; }
-        return { key: first }; })()`);
-      if (move?.there || move?.unreachable) break;
-      if (move?.key) await press(move.key);
-      await wait(250);
-    }
-    await press('Space');
-    await until(`${GAME}.scene.getScene('base').telescope?.isOpen === true`, 'the glass');
-    await wait(1500);
-    const inGlass = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const r = b.telescope.rules.mapRect(); const mark = b.arena.haulMark?.(); const map = b.arena.frameValue;
-      const k = b.game.canvas.getBoundingClientRect().width / b.scale.width; if (!mark || !map) return null;
-      return { x: Math.round((r.left + ((mark.x + 0.5) / map.width) * (r.right - r.left)) * k), y: Math.round((r.top + ((mark.y + 0.5) / map.height) * (r.bottom - r.top)) * k) }; })()`);
-    console.log('     the sparkle through the glass:', JSON.stringify(inGlass));
-    await shot('2b-through-the-telescope');
-    await press('Escape');
-    await wait(800);
-  }
   // The partner came home fainted: seen to by Joy, as a player would, which a
   // driver does by writing it down (the loader holds HP to the most it can be).
   // And put back on the bench, which a raid lost leaves empty.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); for (const stored of save.stash.pokemon) { stored.pokemon.currentHp = 999; stored.pokemon.primaryStatus = null; } save.raidProgress.lastBench = save.stash.pokemon.map((stored) => stored.id).slice(0, 1); localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+
+  // Through the hall's telescope the whole vale is in view, the sparkle with it.
+  // Looked through on the way to the next raid: home from this one, the pit
+  // plays it back and Oak walks the fainted partner out to Joy (`BaseScene.walkToJoy`),
+  // so the hall is left before anything in it can be walked to.
+  const throughTheTelescope = async () => {
+    const stance = await page.evaluate(`(() => { const t = ${GAME}.scene.getScene('base').arenaTelescopes?.[1]; return t ? { ...t.stance } : null; })()`);
+    if (stance) {
+      for (let guard = 0; guard < 80; guard += 1) {
+        // A press meant for a box can land on the bench or the rack after it: out of their screens first, as openHallPanel does.
+        if ((await page.evaluate(sceneIs('team'))) || (await page.evaluate(sceneIs('things'))) || (await page.evaluate(sceneIs('hub')))) {
+          await press('Escape');
+          await wait(300);
+          continue;
+        }
+        const move = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); if (!b.ready || b.targetTile) return { wait: true };
+          if (b.dialogBox.visible) return { key: 'Space' };
+          const goal = ${JSON.stringify(stance)}; const s = b.currentTile; if (s.x === goal.x && s.y === goal.y) return { there: true };
+          const key = (x, y) => x + ',' + y; const prev = new Map([[key(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = false;
+          while (queue.length) { const [x, y] = queue.shift(); if (x === goal.x && y === goal.y) { found = true; break; }
+            for (const [dx, dy, k] of [[0,-1,'ArrowUp'],[0,1,'ArrowDown'],[-1,0,'ArrowLeft'],[1,0,'ArrowRight']]) { const nx = x + dx, ny = y + dy;
+              // The stance itself may read as blocked - the partner stands on it - and is walked to all the same, as arenaTelescope.mjs does.
+              if (prev.has(key(nx, ny)) || (!(nx === goal.x && ny === goal.y) && b.isBlocked({ x: nx, y: ny }))) continue; prev.set(key(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
+          if (!found) return { unreachable: true };
+          let cur = [goal.x, goal.y], first = null; for (;;) { const p = prev.get(key(cur[0], cur[1])); if (!p) break; first = p[2]; cur = [p[0], p[1]]; }
+          return { key: first }; })()`);
+        if (move?.unreachable) throw new Error(`nothing walks to the telescope at ${JSON.stringify(stance)}`);
+        if (move?.there) break;
+        if (move?.key) await press(move.key);
+        await wait(250);
+      }
+      await press('Space');
+      await until(`${GAME}.scene.getScene('base').telescope?.isOpen === true`, 'the glass');
+      await wait(1500);
+      const inGlass = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const r = b.telescope.rules.mapRect(); const mark = b.arena.haulMark?.(); const map = b.arena.frameValue;
+        const k = b.game.canvas.getBoundingClientRect().width / b.scale.width; if (!mark || !map) return null;
+        return { x: Math.round((r.left + ((mark.x + 0.5) / map.width) * (r.right - r.left)) * k), y: Math.round((r.top + ((mark.y + 0.5) / map.height) * (r.bottom - r.top)) * k) }; })()`);
+      console.log('     the sparkle through the glass:', JSON.stringify(inGlass));
+      await shot('2b-through-the-telescope');
+      await press('Escape');
+      await wait(800);
+    }
+  };
 
   // --- 3. The next raid: the bag where they fell ---------------------------
   // Read from the save again, as a player coming back to the game has it: the
@@ -195,6 +209,7 @@ try {
   await readThrough();
   try {
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
+    await throughTheTelescope();
     await jumpIn(page, { press, until, wait });
   } catch (error) {
     await shot('3-the-jump-refused');
