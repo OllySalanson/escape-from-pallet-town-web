@@ -253,7 +253,7 @@ export const ERRANDS: readonly Errand[] = [
     // Pokédex is already in hand; the five are its own.
     reward: {
       items: [{ itemId: 'poke-ball', quantity: 5 }],
-      received: 'You received five Poké Balls.',
+      received: 'You received five POKé BALLS.',
       summary: 'Five Poké Balls',
     },
   },
@@ -355,7 +355,7 @@ export const ERRANDS: readonly Errand[] = [
     reward: {
       items: [],
       pokemon: [{ speciesId: 'eevee', level: 5 }],
-      received: 'You received an Eevee.',
+      received: 'You received an EEVEE.',
       summary: 'An Eevee',
     },
     afterwards: { whileUnowned: 'aerodactyl' },
