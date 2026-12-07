@@ -510,13 +510,13 @@ describe('the Day-Care Man, at his fence', () => {
     const man = room(manager, [true]);
     man.dayCare();
 
-    expect(man.asked[0]).toBe('Do you want Pidgey back?');
+    expect(man.asked[0]).toBe('Do you want PIDGEY back?');
     expect(man.said[0]).toContain('has grown a lot');
     const after = manager.load()!;
     expect(after.stash.dayCare()).toBeNull();
     const pidgey = after.stash.listPokemon().find((stored) => stored.id === 'pidgey-1');
     expect(pidgey?.pokemon.level).toBe(6);
-    expect(man.went[0].said?.join(' ')).toContain('Pidgey is Lv 6 now.');
+    expect(man.went[0].said?.join(' ')).toContain('PIDGEY is Lv 6 now.');
   });
 
   it('keeps it on NOT NOW', () => {

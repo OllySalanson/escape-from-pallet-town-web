@@ -183,7 +183,7 @@ try {
   await page.waitFor(sceneIs('base'));
   await page.waitFor(`${state()}.live && ${BASE}.dialogBox.visible`, { what: 'his answer, back in the yard' });
   const left = await boxText();
-  if (!left.startsWith('Fine, I’ll look after your Pidgey')) throw new Error(`he says ${JSON.stringify(left)}`);
+  if (!left.startsWith('Fine, I’ll look after your PIDGEY')) throw new Error(`he says ${JSON.stringify(left)}`);
   await page.screenshot(`${out}/left.png`);
   console.log(`left: ${left}`);
   await press('Escape');

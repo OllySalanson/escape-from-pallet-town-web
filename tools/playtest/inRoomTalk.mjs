@@ -217,7 +217,7 @@ try {
   await until(sceneIs('base'), 'the yard again');
   await until(`${GAME}.scene.getScene('base').ready && ${GAME}.scene.getScene('base').dialogBox.visible`, 'his answer');
   await sleep(700);
-  expect('he answers in the yard', (await said()).includes('look after your Pidgey'), await said());
+  expect('he answers in the yard', (await said()).includes('look after your PIDGEY'), await said());
   await shot('22-day-care-left');
   await press('Escape', 500);
   await press('Space', 700);

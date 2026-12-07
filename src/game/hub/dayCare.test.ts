@@ -124,7 +124,7 @@ describe('leaving a Pokémon with him', () => {
     const { stash, partner, pidgey, rattata } = vault();
     expect(dayCareRefusal(stash, pidgey)).toBeUndefined();
     stash.leaveAtDayCare(pidgey, 0);
-    expect(dayCareRefusal(stash, rattata)).toBe('I’m already raising your Pidgey.');
+    expect(dayCareRefusal(stash, rattata)).toBe('I’m already raising your PIDGEY.');
     expect(stash.leaveAtDayCare(rattata, 0)).toBe(false);
 
     const one = createStartingStash(BULBASAUR);
@@ -148,7 +148,7 @@ describe('leaving a Pokémon with him', () => {
     const fainted = stash.listPokemon().find((stored) => stored.id === pidgey)!.pokemon;
     fainted.takeDamage(fainted.maxHp);
     expect(dayCareRefusal(stash, pidgey)).toBe(
-      'Your Pidgey has fainted! I can raise it, but I can’t revive it. Take it to the Pokémon Center first.',
+      'Your PIDGEY has fainted! I can raise it, but I can’t revive it. Take it to the Pokémon Center first.',
     );
 
     // Once Nurse Joy has it on its feet he takes it, as hurt as it is.
@@ -217,7 +217,7 @@ describe('taking it back', () => {
     expect(checkOnLines(dayCareReport(stash.dayCare()!, 4))[0]).toMatch(/^You’re back already\?/);
     // What counts, and how far it has come, are said (AI playtest, 22 Nov 2026).
     expect(checkOnLines(dayCareReport(stash.dayCare()!, 4))[1]).toBe(`Only a raid of ${DAY_CARE_LEAST_RAID_MS / 1000} seconds or more counts.`);
-    expect(checkOnLines(dayCareReport(stash.dayCare()!, 5))).toEqual(['Your Charmander’s coming along: half a level a raid, and it’s had one.']);
+    expect(checkOnLines(dayCareReport(stash.dayCare()!, 5))).toEqual(['Your CHARMANDER’s coming along: half a level a raid, and it’s had one.']);
     expect(dayCareStatusLine(stash, 6)).toBe('Raising Charmander · Lv 7');
 
     const taken = takeBack(stash, 6)!;
