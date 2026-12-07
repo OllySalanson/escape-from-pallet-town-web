@@ -166,7 +166,10 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   enraged: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
-    lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED, and you've ${ENRAGE_GRACE_MS / 1000} seconds to get out. Head for an exit!`],
+    // One page: "..., and you've 15 seconds to get out. Head for an exit!" ran
+    // to a second page with no speaker on it, and said "get out" twice (the
+    // AI-stank hunt, 7 Dec 2026).
+    lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED - ${ENRAGE_GRACE_MS / 1000} seconds to get out!`],
   },
   // Said by Oak as his board is walked up to, the first time it would pin up
   // a survey job (`base/labBoard.ts`, `oakExplainsStakes`), and the job is on
