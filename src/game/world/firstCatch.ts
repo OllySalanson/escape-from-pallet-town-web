@@ -147,7 +147,7 @@ export function stagedChaseDue(now: {
  */
 export function firstCatchCaughtLines(name: string, exitLabel: string | undefined, after: AfterTheCatch = {}): readonly string[] {
   const exit = exitLabel ? exitLabel.toUpperCase() : 'the nearest exit';
-  return [`OAK: Caught it! Get ${name.toUpperCase()} out by ${exit}.`, ...(after.heal ? [after.heal] : [])];
+  return [`OAK: Got ${name.toUpperCase()}! Out by ${exit}!`, ...(after.heal ? [after.heal] : [])];
 }
 
 /** What Oak's word after the catch hangs on: the Potion line when somebody is hurt. */
@@ -160,10 +160,12 @@ export interface AfterTheCatch {
  * (`RunPlan.guidedMission`): no ride is waiting yet, so the next thing is the
  * mission's thing, and the compass has turned to it. "Now for X - the compass
  * points to it" told the player what the compass was doing rather than to
- * follow it (the first-missions hunt, 6 Dec 2026).
+ * follow it (the first-missions hunt, 6 Dec 2026). Eight words a box
+ * (`firstCatch.test.ts`), so the compass, taught at the landing, is left to
+ * point rather than be named again.
  */
 export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCatch = {}): readonly string[] {
-  return [`OAK: Caught it! Now find ${thing} - follow the compass.`, ...(after.heal ? [after.heal] : [])];
+  return [`OAK: Caught it! Now find ${thing}!`, ...(after.heal ? [after.heal] : [])];
 }
 
 /**
@@ -173,19 +175,21 @@ export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCa
  * on the raid, with the compass and its chip still on the PIDGEY: a keen
  * newcomer who walked past the catch to the way out was told two different
  * next things, and neither said how to have the other (missions first-hour
- * playtest, 6 Dec 2026). The catch comes first, and the compass after it.
+ * playtest, 6 Dec 2026). The catch comes first, and the compass after it:
+ * one thing at a time, so the PIDGEY alone is named before the catch, and the
+ * thing alone after it.
  */
 export function rideHeldLine(thing: string, catchFirst: boolean): string {
   return catchFirst
-    ? `OAK: Not without ${thing}! Catch the PIDGEY first - then the compass points to it.`
-    : `OAK: Not without ${thing}! The ride comes once it's in your pack.`;
+    ? 'OAK: Not yet! Catch the PIDGEY first!'
+    : `OAK: No ride without ${thing}!`;
 }
 
 /** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
-export const FIRST_CATCH_AGAIN_LINE = "OAK: Knocked out, it's gone. There's another PIDGEY on the square. Gentler this time!";
+export const FIRST_CATCH_AGAIN_LINE = "OAK: It fainted! Another PIDGEY's close - go gently!";
 
 /** Said instead when the pack has no ball left to catch the other one with. */
-export const FIRST_CATCH_NO_BALL_LINE = 'OAK: No BALLS left, so no catch this time. Follow the compass!';
+export const FIRST_CATCH_NO_BALL_LINE = 'OAK: Out of BALLS! Just follow the compass.';
 
 /**
  * What comes after a first fight that caught nothing: the square's other

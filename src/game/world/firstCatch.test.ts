@@ -57,7 +57,7 @@ describe("the first raid's catch", () => {
     const lines = firstCatchCaughtLines('Pidgey', 'Westward Road');
     // No squares: a newcomer has never opened the pack (1 Dec 2026).
     // One box, read with the clock running (the menus hunt, 2 Dec 2026).
-    expect(lines).toEqual(['OAK: Caught it! Get PIDGEY out by WESTWARD ROAD.']);
+    expect(lines).toEqual(['OAK: Got PIDGEY! Out by WESTWARD ROAD!']);
     expect(lines.join(' ')).not.toMatch(/square/i);
     // Hurt, the Potion comes straight after: the hunter is next.
     expect(firstCatchCaughtLines('Pidgey', 'Westward Road', { heal: 'POTION LINE' })[1]).toBe('POTION LINE');
@@ -75,10 +75,10 @@ describe("the first raid's catch", () => {
       expect(lines.join(' ')).not.toMatch(/hunter/i);
     }
     expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG", { heal: 'POTION LINE' })).toEqual([
-      "OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass.",
+      "OAK: Caught it! Now find JOY's MEDICINE BAG!",
       'POTION LINE',
     ]);
-    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG")).toEqual(["OAK: Caught it! Now find JOY's MEDICINE BAG - follow the compass."]);
+    expect(firstCatchCaughtForMissionLines("JOY's MEDICINE BAG")).toEqual(["OAK: Caught it! Now find JOY's MEDICINE BAG!"]);
   });
 });
 
@@ -116,13 +116,32 @@ describe('a save that has still caught nothing', () => {
 describe('a ride held for the mission, before the catch', () => {
   it('says the catch comes first, and that the compass shows the thing after it', () => {
     const line = rideHeldLine("JOY's MEDICINE BAG", true);
-    expect(line).toBe("OAK: Not without JOY's MEDICINE BAG! Catch the PIDGEY first - then the compass points to it.");
-    // One box, no longer than the line it stands in for by much.
-    expect(line.length).toBeLessThanOrEqual(100);
+    expect(line).toBe('OAK: Not yet! Catch the PIDGEY first!');
   });
 
   it('says what it always said once the catch is made or done with', () => {
-    expect(rideHeldLine("JOY's MEDICINE BAG", false)).toBe("OAK: Not without JOY's MEDICINE BAG! The ride comes once it's in your pack.");
+    expect(rideHeldLine("JOY's MEDICINE BAG", false)).toBe("OAK: No ride without JOY's MEDICINE BAG!");
+  });
+});
+
+/** A word is what a reader reads: a dash standing alone is not one, and the speaker's name is. */
+const wordsIn = (box: string): number => box.split(/\s+/).filter((word) => /[A-Za-z0-9]/.test(word)).length;
+
+// George Fan's eight words on the screen at once (GDC 2012), held to the
+// catch's boxes off the straight path too: a missed catch, no ball left, a
+// ride held, and the catch itself (the tutorial rule-keeper pass, 6 Dec 2026).
+describe('the catch, eight words a box', () => {
+  it.each([
+    ...firstCatchCaughtLines('Pidgey', 'Westward Road'),
+    ...firstCatchCaughtLines('Pidgey', undefined),
+    ...firstCatchCaughtForMissionLines("JOY's MEDICINE BAG"),
+    ...firstCatchCaughtForMissionLines('the BOLTHOLE KEY'),
+    rideHeldLine("JOY's MEDICINE BAG", true),
+    rideHeldLine("JOY's MEDICINE BAG", false),
+    FIRST_CATCH_AGAIN_LINE,
+    FIRST_CATCH_NO_BALL_LINE,
+  ])('%s', (box) => {
+    expect(wordsIn(box)).toBeLessThanOrEqual(8);
   });
 });
 
