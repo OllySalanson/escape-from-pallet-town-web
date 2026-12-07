@@ -341,8 +341,12 @@ try {
   } else {
     await newGame();
 
-    // 1. THE BEACH: the bottle at the tide line, past the pleasure pier.
-    await walkTo([{ x: 108, y: 19 }], 'beside the bottle');
+    // 1. THE BEACH: the bottle at the tide line, past the pleasure pier,
+    // stood beside on its west (`BEACH_BOTTLE` in `treasure/treasureMap.ts`;
+    // a literal 108,19 here was the harbour before it moved 24 rows down).
+    const bottle = await base('b.beachBottle.length > 0 ? { x: Math.round(b.beachBottle[0].x / 16), y: Math.round((b.beachBottle[0].y - 2) / 16) } : null');
+    if (!bottle) throw new Error('no bottle lies on THE BEACH');
+    await walkTo([{ x: bottle.x - 1, y: bottle.y }], 'beside the bottle');
     await face('right');
     await sleep(2600);
     await snap('bottle-on-the-beach');
