@@ -149,8 +149,11 @@ export class GridArranging {
   private grabX = 0;
   private grabY = 0;
   private pressedAt: { readonly x: number; readonly y: number } | undefined;
-  /** The square the press landed on, so a drag takes the piece that was under it. */
-  private pressedCell: { readonly x: number; readonly y: number } | undefined;
+  /**
+   * The square the press landed on, and its container, so a drag takes the
+   * piece that was under it - even when its first move is already over another.
+   */
+  private pressedCell: { readonly grid: HTMLElement; readonly x: number; readonly y: number } | undefined;
   private dragging = false;
   /** Set when a drag put a piece down, so the click that follows is not a second deed. */
   private swallowClick = false;
@@ -162,6 +165,8 @@ export class GridArranging {
   private readonly wiredRoots = new WeakSet<object>();
   /** Screens whose wheel has been wired, so a re-render wires none twice. */
   private readonly wheelRoots = new WeakSet<object>();
+  /** The containers this has wired, the only ones a pointer can carry a piece over. */
+  private readonly wiredGrids = new WeakSet<object>();
 
   public constructor(host: GridArrangingHost) {
     this.host = host;
@@ -222,8 +227,9 @@ export class GridArranging {
       root.addEventListener('pointerup', (event) => this.onReleasedElsewhere(event as PointerEvent));
     }
     root.querySelectorAll<HTMLElement>('[data-grid]').forEach((grid) => {
+      this.wiredGrids.add(grid);
       grid.addEventListener('pointerdown', (event) => this.onPointerDown(grid, event));
-      grid.addEventListener('pointermove', (event) => this.onPointerMove(grid, event));
+      grid.addEventListener('pointermove', (event) => this.onPointerMove(this.gridUnder(event) ?? grid, event));
       grid.addEventListener('pointerup', () => this.onPointerUp());
       grid.addEventListener('click', (event) => this.onClick(grid, event));
       grid.addEventListener('contextmenu', (event) => this.onContextMenu(grid, event));
@@ -371,7 +377,22 @@ export class GridArranging {
     }
     // The take waits for the pointer to move: a press that does not is a click,
     // and a click is the keyboard's gesture too, so both go through `onClick`.
-    this.pressedCell = cell;
+    this.pressedCell = { grid, x: cell.x, y: cell.y };
+  }
+
+  /**
+   * The container a pointer is over, which for a finger is not the one its
+   * moves are sent to: the browser holds a touch to the square it pressed
+   * (implicit pointer capture), so every move of a drag from the chest to the
+   * pack came to the chest, read there as its edge square, and the pack never
+   * lit nor took the thing (the phone hunt, 7 Dec 2026). A mouse is held by
+   * nothing, so for it this is the container the move came to anyway.
+   */
+  private gridUnder(event: PointerEvent): HTMLElement | undefined {
+    const over = (event.target as Node | null)?.ownerDocument
+      ?.elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-grid]');
+    return over && this.wiredGrids.has(over) ? over : undefined;
   }
 
   private onPointerMove(grid: HTMLElement, event: PointerEvent): void {
@@ -384,8 +405,9 @@ export class GridArranging {
         return;
       }
       this.dragging = true;
-      if (!this.heldPiece && this.pressedCell) {
-        this.take(grid, this.pressedCell.x, this.pressedCell.y, grid);
+      const pressed = this.pressedCell;
+      if (!this.heldPiece && pressed) {
+        this.take(pressed.grid, pressed.x, pressed.y, pressed.grid);
       }
     }
     const held = this.heldPiece;

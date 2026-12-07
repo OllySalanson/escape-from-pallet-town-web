@@ -227,3 +227,103 @@ describe('a container a mouse only drags', () => {
     expect(arranging.held).toBeDefined();
   });
 });
+
+/**
+ * A finger is held by the square it pressed (the browser's implicit pointer
+ * capture for touch), so every move of its drag comes to the container it
+ * started in, wherever it is. A drag from the chest to the pack on a phone came
+ * to the chest all the way, and the thing was put down at the chest's edge
+ * (the phone hunt, 7 Dec 2026). Driven as the browser drives it: the events
+ * come to the chest, and the page says what is under the finger.
+ */
+describe('a finger carried from one container to another', () => {
+  const SQUARE = 10;
+  type Listener = (event: object) => void;
+  const container = (name: string, left: number) => {
+    const on = new Map<string, Listener[]>();
+    const squares = Array.from({ length: 16 }, (_square, index) => ({
+      getBoundingClientRect: () => ({ left: left + (index % 4) * SQUARE, top: Math.floor(index / 4) * SQUARE, width: SQUARE, height: SQUARE }),
+    }));
+    return {
+      dataset: { grid: name, gridCols: '4', gridRows: '4' },
+      addEventListener: (type: string, listener: Listener) => on.set(type, [...(on.get(type) ?? []), listener]),
+      fire: (type: string, event: object) => (on.get(type) ?? []).forEach((listener) => listener(event)),
+      querySelectorAll: () => squares,
+      querySelector: () => null,
+      classList: { add: () => undefined, remove: () => undefined, contains: () => false },
+    };
+  };
+
+  it('lets go over the pack into the pack, though every move came to the chest', () => {
+    const stash = container('stash', 0);
+    const pack = container('pack', 100);
+    const packing = packContents({}, { width: 4, height: 4 }, [{ cargoId: 'a', name: 'A', width: 1, height: 1 }], EMPTY_ARRANGEMENT);
+    const moved: unknown[] = [];
+    const arranging = new GridArranging({
+      packing: (name) => (name === 'stash' ? packing : packContents({}, { width: 4, height: 4 }, [], EMPTY_ARRANGEMENT)),
+      commit: () => undefined,
+      redraw: () => undefined,
+      say: () => undefined,
+      sound: () => undefined,
+      transfer: (from, to, ref, x, y) => moved.push({ from, to, ref, x, y }) > 0,
+      mouseDragOnly: true,
+    });
+    arranging.attach({ addEventListener: () => undefined, querySelectorAll: () => [stash, pack] } as unknown as ParentNode);
+    const finger = (clientX: number, clientY: number) => ({
+      button: 0,
+      pointerType: 'touch',
+      clientX,
+      clientY,
+      detail: 1,
+      target: {
+        closest: () => ({ focus: () => undefined, dataset: {} }),
+        ownerDocument: { elementFromPoint: (x: number) => ({ closest: () => (x >= 100 ? pack : x < 40 ? stash : null) }) },
+      },
+      preventDefault: () => undefined,
+    });
+    const a = packing.cargo.find((piece) => piece.cargoId === 'a')!;
+    stash.fire('pointerdown', finger(a.x * SQUARE + 5, a.y * SQUARE + 5));
+    // The first move past the slop is already over the pack: the piece taken is still the chest's.
+    stash.fire('pointermove', finger(125, 15));
+    stash.fire('pointermove', finger(135, 25));
+    stash.fire('pointerup', finger(135, 25));
+    expect(moved).toEqual([{ from: 'stash', to: 'pack', ref: { kind: 'cargo', cargoId: 'a' }, x: 3, y: 2 }]);
+    expect(arranging.held).toBeUndefined();
+  });
+
+  it('still moves a piece about the container it started in', () => {
+    const stash = container('stash', 0);
+    const pack = container('pack', 100);
+    let packing = packContents({}, { width: 4, height: 4 }, [{ cargoId: 'a', name: 'A', width: 1, height: 1 }], EMPTY_ARRANGEMENT);
+    const moved: unknown[] = [];
+    const arranging = new GridArranging({
+      packing: (name) => (name === 'stash' ? packing : null),
+      commit: (_name, arrangement) => {
+        packing = packContents({}, packing.size, [{ cargoId: 'a', name: 'A', width: 1, height: 1 }], arrangement);
+      },
+      redraw: () => undefined,
+      say: () => undefined,
+      sound: () => undefined,
+      transfer: (from, to) => moved.push({ from, to }) > 0,
+      mouseDragOnly: true,
+    });
+    arranging.attach({ addEventListener: () => undefined, querySelectorAll: () => [stash, pack] } as unknown as ParentNode);
+    const finger = (clientX: number, clientY: number) => ({
+      button: 0,
+      pointerType: 'touch',
+      clientX,
+      clientY,
+      detail: 1,
+      target: {
+        closest: () => ({ focus: () => undefined, dataset: {} }),
+        ownerDocument: { elementFromPoint: (x: number) => ({ closest: () => (x < 40 ? stash : null) }) },
+      },
+      preventDefault: () => undefined,
+    });
+    stash.fire('pointerdown', finger(5, 5));
+    stash.fire('pointermove', finger(25, 25));
+    stash.fire('pointerup', finger(25, 25));
+    expect(moved).toEqual([]);
+    expect(packing.cargo.find((piece) => piece.cargoId === 'a')).toMatchObject({ x: 2, y: 2 });
+  });
+});
