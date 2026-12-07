@@ -178,14 +178,18 @@ export const HARBOUR_PEOPLE: readonly HarbourPerson[] = [
   {
     // FireRed's in-game trades and a trade and back (`hub/trades.ts`): spoken
     // to, he says what he is after and opens his list. On the lawn between
-    // BROCK'S WORKSHOP and his stock against the Pokémon Center's wall.
+    // BROCK'S WORKSHOP and his stock against the Pokémon Center's wall, and he
+    // steps up beside his crates rather than across into the workshop's lane:
+    // with that step under the workshop's cloud he was not out at all until
+    // BROCK's piece woke, three missions after his stock stood clear with Joy's
+    // (the later-missions hunt, 7 Dec 2026).
     id: TRADER_ID,
     kind: 'person',
     name: TRADER_NAME,
     design: 'poke-maniac',
     position: TRADER_POSITION,
     facing: 'down',
-    idle: { roam: [at(13, 33)], glances: ['left', 'down'], beatMs: 5900 },
+    idle: { roam: [at(14, 32)], glances: ['left', 'down'], beatMs: 5900 },
     lines: traderLines([]),
   },
   {
