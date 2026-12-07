@@ -5175,42 +5175,53 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   width: 100%;
   min-width: 0;
 }
-/* The next thing, as a card: a plate of paper, a gold strip that says what
-   kind, then its name. */
+/* The next thing is a slip off Oak's cork board (`.cork-slip`): his paper,
+   pinned in red, or sealed in his wax when it is a mission, with what kind of
+   thing it is, its name and where. The board is where the player will find it
+   next, so it is the same slip. It was a white card with a gold strip and a
+   gold shadow, a web page's look and nothing else on the stage's (the first
+   session's look, 7 Dec 2026). The paper is `::before`, under the pin's head,
+   as the board's is. */
 :where(.pixel-ui) .moment-next {
+  position: relative;
+  isolation: isolate;
   flex: 0 1 auto;
   display: grid;
-  justify-items: start;
+  justify-items: center;
   min-width: 0;
   max-width: calc(var(--u) * 220);
-  border: var(--u) solid var(--plate-ink);
-  background: var(--plate);
-  color: var(--plate-ink);
-  text-align: left;
-  box-shadow: calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--gold);
+  padding: calc(var(--u) * 7) calc(var(--u) * 6) calc(var(--u) * 2);
+  color: var(--cork-line);
+  text-align: center;
   opacity: 0;
 }
+:where(.pixel-ui) .moment-next::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * 4) 0 0;
+  z-index: -1;
+  background: var(--cork-paper);
+  box-shadow:
+    0 0 0 var(--u) var(--cork-line),
+    var(--u) calc(var(--u) * 3) 0 rgb(46 32 22 / 35%);
+}
 :where(.pixel-ui) .moment-next-head {
-  justify-self: stretch;
-  padding: 0 calc(var(--u) * 4);
-  background: var(--gold);
-  color: var(--plate-ink);
+  color: var(--cork-soft);
   text-transform: uppercase;
 }
 :where(.pixel-ui) .bold-moment-next-name {
-  padding: calc(var(--u) * 2) calc(var(--u) * 4) 0;
+  padding: 0 calc(var(--u) * 2);
   font-size: calc(var(--u) * 25);
   line-height: calc(var(--u) * 24);
-  font-style: italic;
-  color: var(--plate-ink);
+  color: var(--cork-line);
 }
 /* The next mission's name is on Oak's ribbon, as it is everywhere a mission appears. */
 :where(.pixel-ui) .moment-next-mission {
-  padding: calc(var(--u) * 3) calc(var(--u) * 10) calc(var(--u) * 1);
+  padding: calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 1);
 }
 :where(.pixel-ui) .moment-next-where {
-  padding: 0 calc(var(--u) * 4) calc(var(--u) * 1);
-  color: var(--ink-2);
+  padding: 0 calc(var(--u) * 2);
+  color: var(--cork-line);
   /* Two lines of even length, never a last word alone on the second. */
   text-wrap: balance;
 }
@@ -5250,10 +5261,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   padding: var(--u);
 }
 :where(.pixel-ui) .moment-stage.is-tight .bold-moment-next-name {
-  padding-top: 0;
   font-size: inherit;
   line-height: inherit;
-  font-style: normal;
 }
 :where(.pixel-ui) .moment-stage.is-tighter .moment-home {
   --cell: calc(var(--u) * 20);
@@ -13990,13 +13999,17 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    of the screen; a slip's pictures are a size bigger wherever the screen has
    the room (`--cork-thing`, and `--cork-map-w` by `--cork-map-h`, which the
    overlay reads to fit each little map). */
-.pixel-ui .cork-board {
+/* The board's paints, and the result stage's next-thing card's, which is one
+   of its slips (`.moment-next`). */
+.pixel-ui :is(.cork-board, .moment-next) {
   --cork-line: #2e2016;
   --cork-frame: #a86f3a;
   --cork: #b98a54;
   --cork-paper: #f4eed2;
   --cork-favour: #d6e4ec;
   --cork-soft: #7a6248;
+}
+.pixel-ui .cork-board {
   --cork-thing: 48;
   --cork-map-w: 72;
   --cork-map-h: 56;
