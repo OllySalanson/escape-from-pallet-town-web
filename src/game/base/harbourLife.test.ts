@@ -9,6 +9,7 @@ import { stepsFrom, stepsTo } from './baseWalks';
 import { DAY_CARE_KEEPER, penTiles } from './dayCarePen';
 import { BASE_DOORS } from './doors';
 import { BASE_FIXTURES } from './fixtures';
+import { CLOUD_BANKS, cloudBankIndexAt } from './harbourCloud';
 import { HARBOUR_LANDMARKS } from './landmarks';
 import { HARBOUR_LIFE, HARBOUR_PEOPLE, HARBOUR_SPECIES, PORTER_ID, READER_ID, harbourBeatTiles, harbourLifeAt, onLand, porterHasNews, porterLines, readerLines, type HarbourFigure } from './harbourLife';
 
@@ -63,6 +64,17 @@ describe.each(['day', 'night'] as const)('the harbour\'s people and Pokemon by %
         }
       }
     }
+  });
+
+  // The later-missions hunt, 7 Dec 2026: nobody is out while any of their beat
+  // is under the cloud, so THE TRADER, one step of whose beat was BROCK'S
+  // WORKSHOP's, stayed away three missions after his stock woke with Joy's.
+  it('each walk a beat inside one piece of the cloud, and so come out with it', () => {
+    const across = HARBOUR_LIFE.flatMap((figure) => {
+      const pieces = new Set(harbourBeatTiles(figure).map((tile) => cloudBankIndexAt(tile)));
+      return pieces.size > 1 ? [`${figure.id}: ${[...pieces].map((piece) => (piece === null ? 'open' : CLOUD_BANKS[piece].id)).join(' and ')}`] : [];
+    });
+    expect(across).toEqual([]);
   });
 
   it('walk a beat, never jump one, and never share a tile with each other', () => {
