@@ -10,7 +10,8 @@ import { readFileSync } from 'node:fs';
 import { CHART_PIECES } from '../treasure/treasureMap';
 import { Stash } from '../stash';
 import { CHARMANDER, Pokemon } from '../pokemon';
-import { chaseLine, giverInCapitals, jobsBanked, landingToWalkTo, LEGEND_REACH_LEVELS, nextStepCard, VALE_LEGENDS, vaultOf } from './nextStep';
+import { anotherOf, chaseLine, giverInCapitals, jobsBanked, landingToWalkTo, LEGEND_REACH_LEVELS, nextStepCard, VALE_LEGENDS, vaultOf } from './nextStep';
+import { buildContractBoard } from './contractBoard';
 
 const raided = (raids: number, more: Partial<RaidProgress> = {}): RaidProgress => ({
   ...DEFAULT_RAID_PROGRESS,
@@ -104,6 +105,22 @@ describe('the one next thing', () => {
       // The next raid, the next one in turn.
       expect(chaseLine({ ...chest, raidRecord: { 'greystone-vale': { deployed: 21, extracted: 21, wiped: 0 } } })).toContain('ARTICUNO');
       expect(chaseLine({ ...chest, pokedexOwned: VALE_LEGENDS.map((legend) => legend.dexId) })).toBeUndefined();
+    });
+
+    it('and once everything is done, the job the rail deals, never nothing', () => {
+      let everything: RaidProgress = {
+        ...done,
+        treasureHunt: { roomOpen: true, pinned: CHART_PIECES.map((piece) => piece.id), chestOpened: true },
+        pokedexOwned: VALE_LEGENDS.map((legend) => legend.dexId),
+      };
+      for (let landing = landingToWalkTo(everything); landing; landing = landingToWalkTo(everything)) {
+        everything = { ...everything, reachedInsertions: [...everything.reachedInsertions, landing.id] };
+      }
+      const [job] = buildContractBoard(everything).rows;
+      expect(job).toBeDefined();
+      const card = nextStepCard(everything);
+      expect(card).toMatchObject({ heading: 'NEXT JOB', where: 'On the rail at the RAID ARENA' });
+      expect([job.name.toUpperCase(), anotherOf(job.name.toUpperCase())]).toContain(card?.name);
     });
 
     it('names only legends the vale really holds, at the level it holds them', () => {

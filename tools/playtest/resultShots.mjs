@@ -12,10 +12,14 @@
 // A raid that got out opens on its stage (`resultMoment.mjs` photographs that),
 // so its account is opened from there with L, as a player opens it.
 //
-//   node tools/playtest/resultShots.mjs <test-mode build url> <dir> [--window=WxH] [--before] [--port=CDP port]
-import { mkdirSync } from 'node:fs';
+//   node tools/playtest/resultShots.mjs <test-mode build url> <dir> [--window=WxH] [--before] [--port=CDP port] [--save=save.json] [--only=escaped]
+//
+// The stage's next-thing card is read off the stored save (`hub/nextStep.ts`),
+// so --save=save.json stores that save first, to see the card a save that far
+// on is shown; --only names the reports to open, comma-separated.
+import { mkdirSync, readFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, sceneIs } from './deploy.mjs';
+import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [base = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -171,7 +175,11 @@ const browser = option('port') ? attachBrowser(Number(option('port')), { window:
 try {
   const page = await browser.openPage(url.href);
   await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
-  for (const [name, report] of Object.entries(REPORTS)) {
+  if (option('save')) {
+    await page.evaluate(`localStorage.setItem(${JSON.stringify(SAVE_KEY)}, ${JSON.stringify(readFileSync(option('save'), 'utf8'))})`);
+  }
+  const only = option('only')?.split(',');
+  for (const [name, report] of Object.entries(REPORTS).filter(([name]) => !only || only.includes(name))) {
     // The screen before is marked, so the wait below is for this report's own and never the last one's still up.
     await page.evaluate(`document.querySelector('#screens .menu-overlay')?.setAttribute('data-stale', ''), void ${GAME}.scene.getScenes(true)[0].scene.start('extraction', { report: ${JSON.stringify(report)} })`);
     await page.waitFor(`Boolean(document.querySelector('#screens .menu-overlay:not([data-stale]) [data-continue]')) && ${GAME}.scene.getScene('extraction').report.outcome === ${JSON.stringify(report.outcome)} && Boolean(${GAME}.scene.getScene('extraction').report.settledElsewhere) === ${Boolean(report.settledElsewhere)}`, { what: `the ${name} result`, timeoutMs: 60000 });
