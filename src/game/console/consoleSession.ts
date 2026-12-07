@@ -19,6 +19,8 @@ export interface ConsoleSessionHooks {
   readonly later: (run: () => void) => void;
   /** A line for the feedback log. */
   readonly record?: (line: string) => void;
+  /** Whether the game is played by touch now (`input/touchPlay.ts`). */
+  readonly touch: () => boolean;
   /** Where a finished game's score went, so the player can be told if it did not reach Pallet Town. */
   readonly scoreWent?: (game: ConsoleGame, score: number, posted: Posted) => void;
   /**
@@ -100,6 +102,7 @@ export class ConsoleSession {
         // After the game's own key handler has finished with the key that
         // asked to leave, never in the middle of it.
         onExit: () => this.hooks.later(() => this.leave()),
+        touch: this.hooks.touch(),
       });
       if (this.current === sitting) {
         sitting.handle = handle;
@@ -114,6 +117,11 @@ export class ConsoleSession {
       this.takeDown();
       this.hooks.showMenu(`${game.name} would not start. Try again in a moment.`);
     }
+  }
+
+  /** Touch play started or stopped: the game being played, if one is, follows it. */
+  public setTouch(on: boolean): void {
+    this.current?.handle?.setTouch(on);
   }
 
   /** Back to the house, with any game taken down first. */

@@ -23,6 +23,8 @@ export interface PalletBlocksHandle {
     restart(): void;
     /** Gives the game keyboard focus. */
     focus(): void;
+    /** Says whether the host's touch pad is what is playing, as the `touch` option does at mount. */
+    setTouch(on: boolean): void;
     /** Stops the game, silences it, and removes everything it added to the element. */
     destroy(): void;
 }

@@ -859,23 +859,23 @@ function De(e, t, n, r) {
 }
 //#endregion
 //#region src/render/pixelFont.ts
-var Oe = "Pallet Blocks Orange Kid", _ = 12.5, ke = 6, Ae = 32, v = 22, y = 4, je = [
+var Oe = "Pallet Blocks Orange Kid", ke = 12.5, Ae = 6, je = 32, _ = 22, v = 4, Me = [
 	0,
 	.25,
 	.5,
 	.75
-], b = null;
-function Me() {
-	return b ??= (async () => {
+], y = null;
+function Ne() {
+	return y ??= (async () => {
 		try {
 			let e = new FontFace(Oe, `url(${Se})`);
 			return document.fonts.add(e), await e.load(), !0;
 		} catch {
 			return !1;
 		}
-	})(), b;
+	})(), y;
 }
-var Ne = class {
+var Pe = class {
 	capHeight;
 	lineHeight;
 	glyphs = /* @__PURE__ */ new Map();
@@ -883,7 +883,7 @@ var Ne = class {
 	scratch;
 	constructor() {
 		let e = document.createElement("canvas");
-		e.width = 44, e.height = Ae, this.scratch = e.getContext("2d", { willReadFrequently: !0 });
+		e.width = 44, e.height = je, this.scratch = e.getContext("2d", { willReadFrequently: !0 });
 		let t = this.glyph("H");
 		this.capHeight = t.height || 8, this.lineHeight = this.capHeight + 4;
 	}
@@ -894,8 +894,8 @@ var Ne = class {
 	}
 	draw(e, t, n, r, i) {
 		let a = i.scale ?? 1, o = this.measure(t, a), s = i.align ?? "left", c = Math.floor(s === "center" ? n - o / 2 : s === "right" ? n - o : n), l = Math.floor(r), u = (n, r, i) => this.stamp(e, t, c + n, l + r, i, a);
-		if (i.depth) for (let e = 1; e <= i.depth.px; e += 1) for (let [t, n] of x) u(t * a, (n + e) * a, i.depth.color);
-		if (i.outline) for (let [e, t] of x) u(e * a, t * a, i.outline);
+		if (i.depth) for (let e = 1; e <= i.depth.px; e += 1) for (let [t, n] of b) u(t * a, (n + e) * a, i.depth.color);
+		if (i.outline) for (let [e, t] of b) u(e * a, t * a, i.outline);
 		i.shadow && u(a, a, i.shadow), u(0, 0, i.color);
 	}
 	stamp(e, t, n, r, i, a) {
@@ -931,23 +931,23 @@ var Ne = class {
 			width: 0,
 			height: 0,
 			top: 0,
-			advance: y
+			advance: v
 		};
 		let t = this.scratch, { width: n, height: r } = t.canvas;
-		t.font = `${_}px "${Oe}", monospace`, t.textBaseline = "alphabetic", t.fillStyle = "#000";
+		t.font = `${ke}px "${Oe}", monospace`, t.textBaseline = "alphabetic", t.fillStyle = "#000";
 		let i = null, a = Infinity;
-		for (let o of je) {
-			t.clearRect(0, 0, n, r), t.fillText(e, ke + o, v);
+		for (let o of Me) {
+			t.clearRect(0, 0, n, r), t.fillText(e, Ae + o, _);
 			let s = t.getImageData(0, 0, n, r).data, c = Ee(s);
 			c < a && (a = c, i = s);
 		}
-		let { mask: o, box: s } = De(i, n, r, we(_));
+		let { mask: o, box: s } = De(i, n, r, we(ke));
 		if (!s) return {
 			mask: /* @__PURE__ */ new Uint8Array(),
 			width: 0,
 			height: 0,
 			top: 0,
-			advance: y
+			advance: v
 		};
 		let c = s.right - s.left + 1, l = s.bottom - s.top + 1, u = new Uint8Array(c * l);
 		for (let e = 0; e < l; e += 1) for (let t = 0; t < c; t += 1) u[e * c + t] = o[(s.top + e) * n + s.left + t];
@@ -955,11 +955,11 @@ var Ne = class {
 			mask: u,
 			width: c,
 			height: l,
-			top: s.top - v,
+			top: s.top - _,
 			advance: c + 1
 		};
 	}
-}, x = [
+}, b = [
 	[-1, -1],
 	[0, -1],
 	[1, -1],
@@ -968,45 +968,45 @@ var Ne = class {
 	[-1, 1],
 	[0, 1],
 	[1, 1]
-], S = [
+], x = [
 	"RESUME",
 	"RESTART",
 	"QUIT"
-], C = ["PLAY AGAIN", "TITLE"];
-function Pe(e) {
+], S = ["PLAY AGAIN", "TITLE"];
+function Fe(e) {
 	return {
 		kind: "paused",
 		cursor: 0,
 		readyElapsedMs: e.kind === "ready" ? e.elapsedMs : null
 	};
 }
-function Fe(e) {
+function Ie(e) {
 	return {
 		kind: "ready",
 		elapsedMs: e.readyElapsedMs ?? 0
 	};
 }
-function Ie(e, t, n) {
+function Le(e, t, n) {
 	return t.kind === "paused" ? e : e + n;
 }
-function w(e, t, n) {
+function C(e, t, n) {
 	return ((e + t) % n + n) % n;
 }
-function Le(e, t) {
+function Re(e, t) {
 	return Math.min(15, Math.max(1, e + t));
 }
-function Re(e, t) {
+function ze(e, t) {
 	let n = t === null || t.trim() === "" ? NaN : Number(t);
-	return Le(Math.floor(e ?? (Number.isFinite(n) ? n : 1)), 0);
+	return Re(Math.floor(e ?? (Number.isFinite(n) ? n : 1)), 0);
 }
 //#endregion
 //#region src/render/palette.ts
-var T = "#202020", E = "#5d5c47", D = "#171717", ze = "#ebeac5", O = "#f8f7dd", Be = "#d3d2a9", Ve = "#183c52", He = "#1c455e", Ue = "#0b1220", We = "#ebeac5", Ge = "#9cafc7", k = "#f0c454", Ke = "#f2e5ab", A = "#b0201c", qe = "rgba(11, 18, 32, 0.55)", Je = "#05080f", j = "#0b1220", Ye = "#152238", Xe = [
+var w = "#202020", T = "#5d5c47", E = "#171717", Be = "#ebeac5", D = "#f8f7dd", Ve = "#d3d2a9", He = "#183c52", Ue = "#1c455e", We = "#0b1220", Ge = "#ebeac5", Ke = "#9cafc7", O = "#f0c454", qe = "#f2e5ab", k = "#b0201c", Je = "rgba(11, 18, 32, 0.55)", Ye = "#05080f", A = "#0b1220", Xe = "#152238", Ze = [
 	"#fffbe6",
 	"#ffe58a",
 	"#ffd04a",
 	"#f4a933"
-], Ze = "#2c5aa0", Qe = "#1c3768", M = {
+], Qe = "#2c5aa0", $e = "#1c3768", j = {
 	I: {
 		light: "#b4f0a0",
 		base: "#5cc062",
@@ -1047,72 +1047,72 @@ var T = "#202020", E = "#5d5c47", D = "#171717", ze = "#ebeac5", O = "#f8f7dd", 
 		base: "#8c8a80",
 		dark: "#4e4c46"
 	}
-}, N = 8, P = 16, F = {
+}, M = 8, N = 16, P = {
 	x: 85,
 	y: 21,
 	width: 86,
 	height: 166
-}, I = F.x + 3, $e = F.y + 3, L = 10 * N, et = 20 * N, tt = 19;
+}, F = P.x + 3, et = P.y + 3, I = 10 * M, tt = 20 * M, nt = 19;
+function L(e) {
+	return e >= nt ? (e - 20) * M : null;
+}
+function rt(e) {
+	return e.kind === "results" ? 20 : nt;
+}
 function R(e) {
-	return e >= tt ? (e - 20) * N : null;
-}
-function nt(e) {
-	return e.kind === "results" ? 20 : tt;
-}
-function z(e) {
 	return e.kind !== "paused";
 }
-var B = 74, V = 5, rt = 177, H = {
-	x: V,
+var z = 74, B = 5, it = 177, V = {
+	x: B,
 	y: 21,
-	width: B,
+	width: z,
 	height: 42
-}, it = {
-	x: V,
-	y: 67,
-	width: B,
-	height: 58
 }, at = {
-	x: V,
-	y: 129,
-	width: B,
+	x: B,
+	y: 67,
+	width: z,
 	height: 58
-}, U = {
-	x: rt,
+}, ot = {
+	x: B,
+	y: 129,
+	width: z,
+	height: 58
+}, H = {
+	x: it,
 	y: 21,
-	width: B,
+	width: z,
 	height: 124
-}, W = {
-	x: rt,
+}, U = {
+	x: it,
 	y: 149,
-	width: B,
+	width: z,
 	height: 38
-}, ot = 240, st = 21, ct = 90, lt = 140, ut = 70, dt = 40, ft = [
+}, st = 240, ct = 21, lt = 90, ut = 140, dt = 70, ft = 40, pt = [
 	-2,
 	2,
 	-1,
 	1
-], G = [
+], W = [
 	0,
 	.15,
 	.3,
 	.45
 ];
-function pt(e) {
-	let t = Math.floor(Math.min(Math.max(e, 0), 1) * G.length);
-	return G[Math.min(t, G.length - 1)];
-}
 function mt(e) {
-	return e < 0 ? 0 : ft[Math.floor(e / dt)] ?? 0;
+	let t = Math.floor(Math.min(Math.max(e, 0), 1) * W.length);
+	return W[Math.min(t, W.length - 1)];
 }
-var K = {
-	color: Xe,
-	outline: Ze,
+function ht(e) {
+	return e < 0 ? 0 : pt[Math.floor(e / ft)] ?? 0;
+}
+var G = {
+	color: Ze,
+	outline: Qe,
 	depth: {
-		color: Qe,
+		color: $e,
 		px: 1
 	}
-}, ht = class {
+}, gt = class {
 	ctx;
 	font;
 	constructor(e, t) {
@@ -1120,116 +1120,116 @@ var K = {
 	}
 	draw(e) {
 		let t = this.ctx;
-		t.imageSmoothingEnabled = !1, this.backdrop(), e.screen.kind === "title" ? this.titleScreen(e) : (this.playfield(e), e.screen.kind === "paused" ? this.pauseMenu(e.screen.cursor) : e.screen.kind === "nameEntry" ? this.nameEntry(e, e.screen.name) : e.screen.kind === "results" && this.results(e, e.screen.cursor)), this.titleBar(e), this.helpBar(jt(e.screen, e.nowMs, e.focused));
+		t.imageSmoothingEnabled = !1, this.backdrop(), e.screen.kind === "title" ? this.titleScreen(e) : (this.playfield(e), e.screen.kind === "paused" ? this.pauseMenu(e.screen.cursor) : e.screen.kind === "nameEntry" ? this.nameEntry(e, e.screen.name) : e.screen.kind === "results" && this.results(e, e.screen.cursor)), this.titleBar(e), this.helpBar(It(e.screen, e.nowMs, e.focused, e.touch));
 	}
 	backdrop() {
 		let e = this.ctx;
-		e.fillStyle = Ve, e.fillRect(0, 0, 256, 208), e.fillStyle = He;
+		e.fillStyle = He, e.fillRect(0, 0, 256, 208), e.fillStyle = Ue;
 		for (let t = 2; t < 208; t += 4) e.fillRect(0, t, 256, 2);
 	}
 	titleBar(e) {
 		let t = this.ctx;
-		t.fillStyle = Ue, t.fillRect(0, 0, 256, P), t.fillStyle = D, t.fillRect(0, P, 256, 1);
-		let n = Math.floor((P - this.font.capHeight) / 2);
-		this.text("PALLET BLOCKS", 6, n, { color: k });
+		t.fillStyle = We, t.fillRect(0, 0, 256, N), t.fillStyle = E, t.fillRect(0, N, 256, 1);
+		let n = Math.floor((N - this.font.capHeight) / 2);
+		this.text("PALLET BLOCKS", 6, n, { color: O });
 		let r = [e.playerName, e.muted ? "SOUND OFF" : null].filter(Boolean).join("  ");
 		r && this.text(r, 250, n, {
-			color: Ge,
+			color: Ke,
 			align: "right"
 		});
 	}
 	helpBar(e) {
 		let t = this.ctx;
-		t.fillStyle = D, t.fillRect(0, 191, 256, 1), t.fillStyle = Ue, t.fillRect(0, 192, 256, P), this.text(e, 128, 192 + Math.floor((P - this.font.capHeight) / 2), {
-			color: We,
+		t.fillStyle = E, t.fillRect(0, 191, 256, 1), t.fillStyle = We, t.fillRect(0, 192, 256, N), this.text(e, 128, 192 + Math.floor((N - this.font.capHeight) / 2), {
+			color: Ge,
 			align: "center"
 		});
 	}
 	playfield(e) {
 		let t = e.game;
 		if (!t) return;
-		this.window(H), this.heading("HOLD", H);
-		let n = z(e.screen);
+		this.window(V), this.heading("HOLD", V);
+		let n = R(e.screen);
 		if (t.held && n) {
-			let n = e.holdRefusedAtMs === null ? 0 : mt(e.effectsMs - e.holdRefusedAtMs);
-			this.previewPiece(t.held, H.x + n, H.y + 18, H.width, 18, !t.canHold);
+			let n = e.holdRefusedAtMs === null ? 0 : ht(e.effectsMs - e.holdRefusedAtMs);
+			this.previewPiece(t.held, V.x + n, V.y + 18, V.width, 18, !t.canHold);
 		}
-		this.stats(t, e), this.callout(e, t), this.window(U), this.heading("NEXT", U), n && t.preview.forEach((e, t) => {
-			this.previewPiece(e, U.x, U.y + 18 + t * 21, U.width, 18, !1);
-		}), this.window(W), this.heading(e.tableTitle === "LEADERBOARD" ? "TOP SCORE" : "BEST", W), this.text(q(kt(e.screen, e.best, t.score)), W.x + W.width - 6, W.y + 21, {
-			color: T,
+		this.stats(t, e), this.callout(e, t), this.window(H), this.heading("NEXT", H), n && t.preview.forEach((e, t) => {
+			this.previewPiece(e, H.x, H.y + 18 + t * 21, H.width, 18, !1);
+		}), this.window(U), this.heading(e.tableTitle === "LEADERBOARD" ? "TOP SCORE" : "BEST", U), this.text(K(Pt(e.screen, e.best, t.score)), U.x + U.width - 6, U.y + 21, {
+			color: w,
 			align: "right"
 		}), this.well(e, t);
 	}
 	stats(e, t) {
-		let n = it;
+		let n = at;
 		this.window(n);
 		let r = n.x + 6, i = n.x + n.width - 6;
-		this.heading("SCORE", n), this.text(q(e.score), i, n.y + 18, {
-			color: T,
+		this.heading("SCORE", n), this.text(K(e.score), i, n.y + 18, {
+			color: w,
 			align: "right"
 		}), this.divider(n, n.y + 31);
 		let a = t.banner?.kind === "level" ? t.banner : null, o = a ? t.effectsMs - a.atMs : Infinity, s = !!a && o < a.durationMs && Math.floor(o / 150) % 2 == 0;
-		s && (this.ctx.fillStyle = Ke, this.ctx.fillRect(n.x + 3, n.y + 33, n.width - 6, 12)), this.text("LEVEL", r, n.y + 35, { color: s ? A : E }), this.text(String(e.level), i, n.y + 35, {
-			color: s ? A : T,
+		s && (this.ctx.fillStyle = qe, this.ctx.fillRect(n.x + 3, n.y + 33, n.width - 6, 12)), this.text("LEVEL", r, n.y + 35, { color: s ? k : T }), this.text(String(e.level), i, n.y + 35, {
+			color: s ? k : w,
 			align: "right"
-		}), this.text("LINES", r, n.y + 46, { color: E });
+		}), this.text("LINES", r, n.y + 46, { color: T });
 		let c = `/${fe(e.lines)}`;
 		this.text(c, i, n.y + 46, {
-			color: E,
+			color: T,
 			align: "right"
 		}), this.text(String(e.lines), i - this.font.measure(c) - 1, n.y + 46, {
-			color: T,
+			color: w,
 			align: "right"
 		});
 	}
 	callout(e, t) {
-		let n = at, r = e.callout;
+		let n = ot, r = e.callout;
 		if (!r || e.effectsMs - r.atMs > 1800) {
-			this.window(n), this.heading("TIME", n), this.text(At(t.elapsedMs), n.x + n.width - 6, n.y + 18, {
-				color: T,
+			this.window(n), this.heading("TIME", n), this.text(Ft(t.elapsedMs), n.x + n.width - 6, n.y + 18, {
+				color: w,
 				align: "right"
-			}), this.divider(n, n.y + 31), this.text("PIECES", n.x + 6, n.y + 35, { color: E }), this.text(String(t.piecesPlaced), n.x + n.width - 6, n.y + 35, {
-				color: T,
+			}), this.divider(n, n.y + 31), this.text("PIECES", n.x + 6, n.y + 35, { color: T }), this.text(String(t.piecesPlaced), n.x + n.width - 6, n.y + 35, {
+				color: w,
 				align: "right"
 			});
 			return;
 		}
-		if (this.window(n, O), gt(e.effectsMs - r.atMs)) return;
+		if (this.window(n, D), _t(e.effectsMs - r.atMs)) return;
 		let i = n.x + n.width / 2, a = n.y + 44, o = r.lines.slice(0, 4), s = this.font.capHeight + 2, c = n.y + 1 + Math.floor((a - n.y - 1 - (o.length * s - 2)) / 2);
 		o.forEach((e, t) => {
 			this.text(e, i, c + t * s, {
-				color: t === 0 ? A : T,
+				color: t === 0 ? k : w,
 				align: "center"
 			});
-		}), r.points > 0 && (this.divider(n, a), this.text(`+${q(r.points)}`, i, a + 3, {
-			color: T,
+		}), r.points > 0 && (this.divider(n, a), this.text(`+${K(r.points)}`, i, a + 3, {
+			color: w,
 			align: "center"
 		}));
 	}
 	well(e, t) {
-		let n = this.ctx, r = e.screen, i = e.trail && e.effectsMs - e.trail.atMs < ut ? 1 : 0;
+		let n = this.ctx, r = e.screen, i = e.trail && e.effectsMs - e.trail.atMs < dt ? 1 : 0;
 		this.window({
-			...F,
-			y: F.y + i
+			...P,
+			y: P.y + i
 		});
-		let a = $e + i;
-		if (n.fillStyle = j, n.fillRect(I, a, L, et), !z(r)) return;
-		n.fillStyle = Ye;
-		for (let e = 1; e < 10; e += 1) for (let t = 1; t < 20; t += 1) n.fillRect(I + e * N - 1, a + t * N - 1, 2, 2);
+		let a = et + i;
+		if (n.fillStyle = A, n.fillRect(F, a, I, tt), !R(r)) return;
+		n.fillStyle = Xe;
+		for (let e = 1; e < 10; e += 1) for (let t = 1; t < 20; t += 1) n.fillRect(F + e * M - 1, a + t * M - 1, 2, 2);
 		let o = this.curtainRows(r), s = t.phase === "clearing" ? new Set(t.clearingRows) : null, c = s ? 1 - Math.max(0, t.clearTimerMs) / Math.max(1, t.clearDelayMs) : 0;
-		for (let n = nt(r); n < 40; n += 1) {
+		for (let n = rt(r); n < 40; n += 1) {
 			let r = 40 - n <= o;
 			for (let i = 0; i < 10; i += 1) {
 				let o = t.board.get(i, n);
 				if (!o) continue;
-				let l = I + i * N, u = a + R(n);
+				let l = F + i * M, u = a + L(n);
 				if (s?.has(n)) {
 					this.clearingCell(l, u, i, c, e.nowMs);
 					continue;
 				}
-				let d = e.flash && e.effectsMs - e.flash.atMs < ct && e.flash.cells.some(([e, t]) => e === i && t === n);
-				this.block(l, u, M[r ? "G" : o], d ? "flash" : "normal");
+				let d = e.flash && e.effectsMs - e.flash.atMs < lt && e.flash.cells.some(([e, t]) => e === i && t === n);
+				this.block(l, u, j[r ? "G" : o], d ? "flash" : "normal");
 			}
 		}
 		this.dropTrail(e, a);
@@ -1240,44 +1240,44 @@ var K = {
 				...l,
 				y: e
 			})) {
-				let e = R(n);
-				e !== null && this.ghost(I + t * N, a + e, M[l.kind]);
+				let e = L(n);
+				e !== null && this.ghost(F + t * M, a + e, j[l.kind]);
 			}
-			let r = pt(t.lockProgress);
+			let r = mt(t.lockProgress);
 			for (let [e, t] of g(l)) {
-				let i = R(t);
-				i !== null && (this.block(I + e * N, a + i, M[l.kind], "normal"), r > 0 && (n.fillStyle = j, n.globalAlpha = r, n.fillRect(I + e * N, a + i, N, N), n.globalAlpha = 1));
+				let i = L(t);
+				i !== null && (this.block(F + e * M, a + i, j[l.kind], "normal"), r > 0 && (n.fillStyle = A, n.globalAlpha = r, n.fillRect(F + e * M, a + i, M, M), n.globalAlpha = 1));
 			}
 		}
 		if (u && e.banner && this.banner(e.banner, e.effectsMs, a), r.kind === "ready") {
 			let e = r.elapsedMs < 700 ? "READY" : "GO!";
-			r.elapsedMs < 1200 && this.text(e, I + L / 2, a + 56, {
-				...K,
+			r.elapsedMs < 1200 && this.text(e, F + I / 2, a + 56, {
+				...G,
 				align: "center",
 				scale: 2
 			});
 		}
-		r.kind === "toppingOut" && r.elapsedMs > 800 && (this.text("GAME", I + L / 2, a + 52, {
-			...K,
+		r.kind === "toppingOut" && r.elapsedMs > 800 && (this.text("GAME", F + I / 2, a + 52, {
+			...G,
 			align: "center",
 			scale: 2
-		}), this.text("OVER", I + L / 2, a + 76, {
-			...K,
+		}), this.text("OVER", F + I / 2, a + 76, {
+			...G,
 			align: "center",
 			scale: 2
 		}));
 	}
 	banner(e, t, n) {
 		let r = t - e.atMs;
-		if (r >= e.durationMs || gt(r)) return;
-		let i = this.font, a = I + L / 2, o = i.capHeight, s = (e) => i.measure(e, 2) + 4 <= L - 2 ? 2 : 1, c = [];
+		if (r >= e.durationMs || _t(r)) return;
+		let i = this.font, a = F + I / 2, o = i.capHeight, s = (e) => i.measure(e, 2) + 4 <= I - 2 ? 2 : 1, c = [];
 		for (let t of e.headers) c.push({
 			text: t,
 			height: o,
 			big: !1,
 			style: {
-				color: k,
-				outline: D
+				color: O,
+				outline: E
 			}
 		});
 		for (let t of e.lines) {
@@ -1287,7 +1287,7 @@ var K = {
 				height: e * o,
 				big: !0,
 				style: {
-					...K,
+					...G,
 					scale: e
 				}
 			});
@@ -1297,11 +1297,11 @@ var K = {
 			height: o,
 			big: !1,
 			style: {
-				color: O,
-				outline: D
+				color: D,
+				outline: E
 			}
 		});
-		let l = (e) => c[e].big && c[e + 1]?.big ? 8 : 5, u = c.reduce((e, t, n) => e + t.height + (n < c.length - 1 ? l(n) : 0), 0), d = Math.max(0, 4 - Math.floor(r / 40)), f = n + Math.round(et * .42 - u / 2) + d;
+		let l = (e) => c[e].big && c[e + 1]?.big ? 8 : 5, u = c.reduce((e, t, n) => e + t.height + (n < c.length - 1 ? l(n) : 0), 0), d = Math.max(0, 4 - Math.floor(r / 40)), f = n + Math.round(tt * .42 - u / 2) + d;
 		c.forEach((e, t) => {
 			this.text(e.text, a, f, {
 				...e.style,
@@ -1310,83 +1310,100 @@ var K = {
 		});
 	}
 	curtainRows(e) {
-		return e.kind === "toppingOut" ? Math.min(st, Math.floor(e.elapsedMs / 40)) : e.kind === "nameEntry" || e.kind === "results" ? st : 0;
+		return e.kind === "toppingOut" ? Math.min(ct, Math.floor(e.elapsedMs / 40)) : e.kind === "nameEntry" || e.kind === "results" ? ct : 0;
 	}
 	clearingCell(e, t, n, r, i) {
 		if (Math.abs(n + .5 - 5) < r * 6) return;
 		let a = this.ctx;
-		a.fillStyle = Math.floor(i / 50) % 2 == 0 ? O : ze, a.fillRect(e, t, N, N);
+		a.fillStyle = Math.floor(i / 50) % 2 == 0 ? D : Be, a.fillRect(e, t, M, M);
 	}
 	dropTrail(e, t) {
 		let n = e.trail;
 		if (!n) return;
 		let r = e.effectsMs - n.atMs;
-		if (r >= lt) return;
-		let i = this.ctx, a = M[n.kind], o = r / lt;
+		if (r >= ut) return;
+		let i = this.ctx, a = j[n.kind], o = r / ut;
 		for (let e of n.columns) {
 			let n = e.fromY + (e.toY - e.fromY) * o, r = Math.max(n, 20) - 20, s = e.toY - 20;
 			if (s <= r) continue;
-			let c = t + Math.round(r * N), l = t + s * N;
-			i.fillStyle = a.dark, i.fillRect(I + e.x * N + 2, c, 4, l - c), i.fillStyle = a.base, i.fillRect(I + e.x * N + 3, c, 2, l - c);
+			let c = t + Math.round(r * M), l = t + s * M;
+			i.fillStyle = a.dark, i.fillRect(F + e.x * M + 2, c, 4, l - c), i.fillStyle = a.base, i.fillRect(F + e.x * M + 3, c, 2, l - c);
 		}
 	}
 	block(e, t, n, r) {
 		let i = this.ctx;
 		if (r === "flash") {
-			i.fillStyle = O, i.fillRect(e, t, N, N);
+			i.fillStyle = D, i.fillRect(e, t, M, M);
 			return;
 		}
-		let a = r === "dim" ? M.G : n;
-		i.fillStyle = a.base, i.fillRect(e, t, N, N), i.fillStyle = a.light, i.fillRect(e, t, 7, 1), i.fillRect(e, t + 1, 1, 6), i.fillStyle = a.dark, i.fillRect(e, t + N - 1, N, 1), i.fillRect(e + N - 1, t, 1, 7), i.fillStyle = O, i.fillRect(e + 1, t + 1, 2, 1), i.fillRect(e + 1, t + 2, 1, 1);
+		let a = r === "dim" ? j.G : n;
+		i.fillStyle = a.base, i.fillRect(e, t, M, M), i.fillStyle = a.light, i.fillRect(e, t, 7, 1), i.fillRect(e, t + 1, 1, 6), i.fillStyle = a.dark, i.fillRect(e, t + M - 1, M, 1), i.fillRect(e + M - 1, t, 1, 7), i.fillStyle = D, i.fillRect(e + 1, t + 1, 2, 1), i.fillRect(e + 1, t + 2, 1, 1);
 	}
 	ghost(e, t, n) {
 		let r = this.ctx;
-		r.fillStyle = n.dark, r.fillRect(e + 1, t + 1, 6, 6), r.fillStyle = n.base, r.fillRect(e, t, N, 1), r.fillRect(e, t + N - 1, N, 1), r.fillRect(e, t + 1, 1, 6), r.fillRect(e + N - 1, t + 1, 1, 6), r.fillStyle = j, r.fillRect(e + 2, t + 2, 4, 4);
+		r.fillStyle = n.dark, r.fillRect(e + 1, t + 1, 6, 6), r.fillStyle = n.base, r.fillRect(e, t, M, 1), r.fillRect(e, t + M - 1, M, 1), r.fillRect(e, t + 1, 1, 6), r.fillRect(e + M - 1, t + 1, 1, 6), r.fillStyle = A, r.fillRect(e + 2, t + 2, 4, 4);
 	}
 	previewPiece(e, t, n, r, i, a) {
-		let o = u(e, 0), s = o.map(([e]) => e), c = o.map(([, e]) => e), l = Math.min(...s), d = Math.min(...c), f = (Math.max(...s) - l + 1) * N, ee = (Math.max(...c) - d + 1) * N, p = t + Math.floor((r - f) / 2), m = n + Math.floor((i - ee) / 2);
-		for (let [t, n] of o) this.block(p + (t - l) * N, m + (n - d) * N, M[e], a ? "dim" : "normal");
+		let o = u(e, 0), s = o.map(([e]) => e), c = o.map(([, e]) => e), l = Math.min(...s), d = Math.min(...c), f = (Math.max(...s) - l + 1) * M, ee = (Math.max(...c) - d + 1) * M, p = t + Math.floor((r - f) / 2), m = n + Math.floor((i - ee) / 2);
+		for (let [t, n] of o) this.block(p + (t - l) * M, m + (n - d) * M, j[e], a ? "dim" : "normal");
 	}
 	pauseMenu(e) {
 		let t = {
-			x: I + 6,
+			x: F + 6,
 			y: 70,
-			width: L - 12,
+			width: I - 12,
 			height: 62
 		};
 		this.window(t), this.text("PAUSED", t.x + t.width / 2, t.y + 6, {
-			color: A,
+			color: k,
 			align: "center"
-		}), this.divider(t, t.y + 19), this.menu(S, e, t.x + 12, t.y + 24, 12);
+		}), this.divider(t, t.y + 19), this.menu(x, e, t.x + 12, t.y + 24, 12);
 	}
 	nameEntry(e, t) {
-		let n = {
+		let n = e.touch, r = {
 			x: 40,
-			y: 54,
+			y: n ? 53 : 54,
 			width: 176,
-			height: 84
+			height: n ? 86 : 84
 		};
-		this.shade(), this.window(n);
-		let r = n.x + n.width / 2;
-		this.text("NEW HIGH SCORE!", r, n.y + 7, {
-			color: A,
+		this.shade(), this.window(r);
+		let i = r.x + r.width / 2;
+		this.text("NEW HIGH SCORE!", i, r.y + 7, {
+			color: k,
 			align: "center"
-		}), this.text(q(e.game?.score ?? 0), r, n.y + 21, {
+		}), this.text(K(e.game?.score ?? 0), i, r.y + 21, {
+			color: w,
+			align: "center"
+		}), this.divider(r, r.y + 35), this.text("ENTER YOUR NAME", i, r.y + 40, {
 			color: T,
 			align: "center"
-		}), this.divider(n, n.y + 35), this.text("ENTER YOUR NAME", r, n.y + 40, {
-			color: E,
-			align: "center"
 		});
-		let i = {
-			x: r - 49,
-			y: n.y + 54,
+		let a = {
+			x: i - 49,
+			y: r.y + (n ? 57 : 54),
 			width: 98,
 			height: 18
 		};
-		this.window(i, O);
-		let { textX: a, caretX: o } = St(r, this.font.measure(t));
-		this.text(t, a, i.y + 5, { color: T }), Math.floor(e.nowMs / 400) % 2 == 0 && (this.ctx.fillStyle = T, this.ctx.fillRect(o, i.y + 4, 1, this.font.capHeight + 1));
+		this.window(a, D);
+		let o = Math.floor(e.nowMs / 400) % 2 == 0;
+		if (n) {
+			let { textX: e, letterX: n, letterWidth: r } = Dt(i, this.font.measure(t), this.font.measure(t.slice(-1)));
+			if (this.text(t, e, a.y + 5, { color: w }), o) {
+				let e = n + Math.floor(r / 2);
+				this.spellArrow(e, a.y - 6, -1), this.spellArrow(e, a.y + a.height + 6, 1);
+			}
+			return;
+		}
+		let { textX: s, caretX: c } = Tt(i, this.font.measure(t));
+		this.text(t, s, a.y + 5, { color: w }), o && (this.ctx.fillStyle = w, this.ctx.fillRect(c, a.y + 4, 1, this.font.capHeight + 1));
+	}
+	spellArrow(e, t, n) {
+		let r = this.ctx;
+		r.fillStyle = w, [
+			1,
+			3,
+			5
+		].forEach((i, a) => r.fillRect(e - (i - 1) / 2, t - n * a, i, 1));
 	}
 	results(e, t) {
 		let n = e.game, r = {
@@ -1398,55 +1415,55 @@ var K = {
 		this.shade(), this.window(r);
 		let i = r.x + r.width / 2;
 		this.text("GAME OVER", i, r.y + 6, {
-			...K,
+			...G,
 			align: "center",
 			scale: 2
 		});
 		let a = r.x + 10, o = r.x + r.width - 10;
 		n && [
-			["SCORE", q(n.score)],
+			["SCORE", K(n.score)],
 			["LEVEL", String(n.level)],
 			["LINES", String(n.lines)]
 		].forEach(([e, t], n) => {
 			let i = r.x + Math.round(r.width * (2 * n + 1) / 6);
 			this.text(e, i, r.y + 29, {
-				color: E,
+				color: T,
 				align: "center"
 			}), this.text(t, i, r.y + 40, {
-				color: T,
+				color: w,
 				align: "center"
 			});
 		}), this.divider(r, r.y + 54), this.text(e.tableTitle, i, r.y + 59, {
-			color: A,
+			color: k,
 			align: "center"
 		});
-		let s = Ot(e.table, e.highlight, 6);
+		let s = Nt(e.table, e.highlight, 6);
 		s.length === 0 && this.text("NO SCORES YET", i, r.y + 86, {
-			color: E,
+			color: T,
 			align: "center"
 		}), s.forEach(({ entry: t, rank: n, mine: i }, s) => {
 			let c = r.y + 73 + s * 11;
-			i && (this.ctx.fillStyle = Math.floor(e.nowMs / 300) % 2 == 0 ? k : Be, this.ctx.fillRect(r.x + 4, c - 2, r.width - 8, 11)), this.text(`${n}`, a + 8, c, {
-				color: E,
-				align: "right"
-			}), this.text(t.name, a + 16, c, { color: T }), this.text(q(t.score), o, c, {
+			i && (this.ctx.fillStyle = Math.floor(e.nowMs / 300) % 2 == 0 ? O : Ve, this.ctx.fillRect(r.x + 4, c - 2, r.width - 8, 11)), this.text(`${n}`, a + 8, c, {
 				color: T,
+				align: "right"
+			}), this.text(t.name, a + 16, c, { color: w }), this.text(K(t.score), o, c, {
+				color: w,
 				align: "right"
 			});
 		}), this.divider(r, r.y + r.height - 21);
 		let c = r.y + r.height - 15;
-		C.forEach((e, n) => {
+		S.forEach((e, n) => {
 			let i = n === 0 ? r.x + 24 : r.x + r.width - 70;
-			this.text(e, i, c, { color: T }), n === t && this.cursor(i - 7, c + 1);
+			this.text(e, i, c, { color: w }), n === t && this.cursor(i - 7, c + 1);
 		});
 	}
 	titleScreen(e) {
 		this.fallingDecor(e.nowMs), this.text("PALLET", 128, 26, {
-			...K,
+			...G,
 			align: "center",
 			scale: 3
 		}), this.text("BLOCKS", 128, 56, {
-			...K,
+			...G,
 			align: "center",
 			scale: 3
 		});
@@ -1464,17 +1481,17 @@ var K = {
 		this.window(r);
 		let i = e.screen.kind === "title" ? e.screen.cursor : 0;
 		this.menu(e.titleItems, i, r.x + 12, r.y + 8, 13), this.window(t), this.heading(e.tableTitle, t);
-		let a = Ot(e.table, -1, 6);
+		let a = Nt(e.table, -1, 6);
 		a.length === 0 && this.text("NO SCORES YET", t.x + t.width / 2, t.y + 40, {
-			color: E,
+			color: T,
 			align: "center"
 		}), a.forEach(({ entry: e, rank: n }, r) => {
-			let i = t.y + 19 + r * 12, a = q(e.score), o = Dt(t, this.font.measure(a));
+			let i = t.y + 19 + r * 12, a = K(e.score), o = Mt(t, this.font.measure(a));
 			this.text(`${n}`, o.rankRight, i, {
-				color: E,
-				align: "right"
-			}), this.text(Ct(e.name, o.nameWidth, (e) => this.font.measure(e)), o.nameX, i, { color: T }), this.text(a, o.scoreRight, i, {
 				color: T,
+				align: "right"
+			}), this.text(Ot(e.name, o.nameWidth, (e) => this.font.measure(e)), o.nameX, i, { color: w }), this.text(a, o.scoreRight, i, {
+				color: w,
 				align: "right"
 			});
 		});
@@ -1492,19 +1509,19 @@ var K = {
 		].forEach((t, n) => {
 			let r = 4 + n * 37 % 224, i = .012 + n % 3 * .004, a = Math.floor((e * i + n * 61) % 256 - 32), o = n % 4;
 			for (let [e, n] of u(t, o)) {
-				let t = r + e * N, i = a + n * N;
-				this.ctx.fillStyle = Qe, this.ctx.fillRect(t, i, N, N), this.ctx.fillStyle = Ve, this.ctx.fillRect(t + 1, i + 1, 6, 6);
+				let t = r + e * M, i = a + n * M;
+				this.ctx.fillStyle = $e, this.ctx.fillRect(t, i, M, M), this.ctx.fillStyle = He, this.ctx.fillRect(t + 1, i + 1, 6, 6);
 			}
 		});
 	}
 	menu(e, t, n, r, i) {
 		e.forEach((e, a) => {
-			this.text(e, n, r + a * i, { color: T }), a === t && this.cursor(n - 7, r + a * i + 1);
+			this.text(e, n, r + a * i, { color: w }), a === t && this.cursor(n - 7, r + a * i + 1);
 		});
 	}
 	cursor(e, t) {
 		let n = this.ctx;
-		n.fillStyle = T, [
+		n.fillStyle = w, [
 			1,
 			2,
 			3,
@@ -1512,15 +1529,15 @@ var K = {
 			1
 		].forEach((r, i) => n.fillRect(e, t + i, r, 1));
 	}
-	window(e, t = ze) {
+	window(e, t = Be) {
 		let n = this.ctx, { x: r, y: i, width: a, height: o } = e;
-		n.fillStyle = qe, n.fillRect(r + 2, i + o, a - 2, 2), n.fillRect(r + a, i + 2, 2, o - 2), n.fillStyle = t, n.fillRect(r + 1, i + 1, a - 2, o - 2), n.fillStyle = D, n.fillRect(r + 1, i, a - 2, 1), n.fillRect(r + 1, i + o - 1, a - 2, 1), n.fillRect(r, i + 1, 1, o - 2), n.fillRect(r + a - 1, i + 1, 1, o - 2);
+		n.fillStyle = Je, n.fillRect(r + 2, i + o, a - 2, 2), n.fillRect(r + a, i + 2, 2, o - 2), n.fillStyle = t, n.fillRect(r + 1, i + 1, a - 2, o - 2), n.fillStyle = E, n.fillRect(r + 1, i, a - 2, 1), n.fillRect(r + 1, i + o - 1, a - 2, 1), n.fillRect(r, i + 1, 1, o - 2), n.fillRect(r + a - 1, i + 1, 1, o - 2);
 	}
 	heading(e, t) {
-		this.text(e, t.x + 6, t.y + 5, { color: A });
+		this.text(e, t.x + 6, t.y + 5, { color: k });
 	}
 	divider(e, t) {
-		this.ctx.fillStyle = Be, this.ctx.fillRect(e.x + 4, t, e.width - 8, 1);
+		this.ctx.fillStyle = Ve, this.ctx.fillRect(e.x + 4, t, e.width - 8, 1);
 	}
 	shade() {
 		this.ctx.fillStyle = "rgba(11, 18, 32, 0.6)", this.ctx.fillRect(0, 17, 256, 174);
@@ -1529,26 +1546,47 @@ var K = {
 		this.font.draw(this.ctx, e, t, n, r);
 	}
 };
-function gt(e) {
-	return e < ot && Math.floor(e / 60) % 2 == 1;
+function _t(e) {
+	return e < st && Math.floor(e / 60) % 2 == 1;
 }
-function q(e) {
+function K(e) {
 	return Math.floor(e).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
-var _t = [
+var vt = [
 	"ENTER SELECT   ARROWS CHOOSE   M SOUND",
 	"LEFT RIGHT MOVE   DOWN SOFT DROP",
 	"Z X UP TURN   SPACE HARD DROP",
 	"C SHIFT HOLD   P ESC PAUSE"
-], vt = 2600, yt = "CLICK HERE TO PLAY", bt = 4, xt = 2;
-function St(e, t) {
-	let n = t > 0 ? xt : 0, r = Math.floor(e - (t + n + 1) / 2);
+], yt = [
+	"OK SELECT   D-PAD CHOOSE",
+	"LEFT RIGHT MOVE   DOWN SOFT DROP",
+	"UP TURN   OK HARD DROP   BACK PAUSE"
+], bt = 2600, xt = "CLICK HERE TO PLAY", St = "TAP HERE TO PLAY", Ct = 4, wt = 2;
+function Tt(e, t) {
+	let n = t > 0 ? wt : 0, r = Math.floor(e - (t + n + 1) / 2);
 	return {
 		textX: r,
 		caretX: r + t + n
 	};
 }
-function Ct(e, t, n) {
+var Et = 5;
+function Dt(e, t, n) {
+	if (t === 0) {
+		let t = Math.floor(e - Et / 2);
+		return {
+			textX: t,
+			letterX: t,
+			letterWidth: Et
+		};
+	}
+	let r = Math.floor(e - t / 2);
+	return {
+		textX: r,
+		letterX: r + t - n,
+		letterWidth: n
+	};
+}
+function Ot(e, t, n) {
 	if (n(e) <= t) return e;
 	for (let r = e.length - 1; r > 0; --r) {
 		let i = `${e.slice(0, r).trimEnd()}.`;
@@ -1556,17 +1594,17 @@ function Ct(e, t, n) {
 	}
 	return "";
 }
-var wt = 10, Tt = 5, Et = 6;
-function Dt(e, t) {
-	let n = e.x + wt, r = n + Tt, i = e.x + e.width - Et;
+var kt = 10, At = 5, jt = 6;
+function Mt(e, t) {
+	let n = e.x + kt, r = n + At, i = e.x + e.width - jt;
 	return {
 		rankRight: n,
 		nameX: r,
-		nameWidth: i - t - bt - r,
+		nameWidth: i - t - Ct - r,
 		scoreRight: i
 	};
 }
-function Ot(e, t, n) {
+function Nt(e, t, n) {
 	let r = e.slice(0, n).map((e, n) => ({
 		entry: e,
 		rank: n + 1,
@@ -1578,65 +1616,68 @@ function Ot(e, t, n) {
 		mine: !0
 	}), r;
 }
-function kt(e, t, n) {
+function Pt(e, t, n) {
 	return e.kind === "results" ? t : Math.max(t, n);
 }
-function At(e) {
+function Ft(e) {
 	let t = Math.floor(e / 1e3);
 	return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
 }
-function jt(e, t, n) {
-	if (!n) return yt;
+function It(e, t, n, r = !1) {
+	if (!n) return r ? St : xt;
 	switch (e.kind) {
-		case "title": return _t[Math.floor(t / vt) % _t.length];
+		case "title": {
+			let e = r ? yt : vt;
+			return e[Math.floor(t / bt) % e.length];
+		}
 		case "ready":
-		case "playing": return "Z X TURN  C HOLD  SPACE DROP  P PAUSE";
-		case "paused": return "ENTER SELECT   ESC RESUME";
+		case "playing": return r ? "UP TURN   OK DROP   BACK PAUSE" : "Z X TURN  C HOLD  SPACE DROP  P PAUSE";
+		case "paused": return r ? "OK SELECT   BACK RESUME" : "ENTER SELECT   ESC RESUME";
 		case "toppingOut": return "";
-		case "nameEntry": return "TYPE YOUR NAME   ENTER SAVE   ESC SKIP";
-		case "results": return "ARROWS CHOOSE   ENTER SELECT   ESC TITLE";
+		case "nameEntry": return r ? "D-PAD SPELL   OK SAVE   BACK SKIP" : "TYPE YOUR NAME   ENTER SAVE   ESC SKIP";
+		case "results": return r ? "D-PAD CHOOSE   OK SELECT   BACK TITLE" : "ARROWS CHOOSE   ENTER SELECT   ESC TITLE";
 	}
 }
 //#endregion
 //#region src/app/callouts.ts
-var Mt = [
+var Lt = [
 	"",
 	"SINGLE",
 	"DOUBLE",
 	"TRIPLE",
 	"QUAD"
 ];
-function Nt(e) {
+function Rt(e) {
 	let t = [];
-	return e.spin !== "none" && t.push(e.spin === "mini" ? "T-SPIN MINI" : "T-SPIN"), e.lines > 0 && t.push(Mt[Math.min(e.lines, 4)]), e.perfectClear && t.push("PERFECT", "CLEAR"), e.backToBack && t.push(`B2B x${ue}`), e.combo > 0 && t.push(`COMBO x${e.combo}`), t.slice(0, 4);
+	return e.spin !== "none" && t.push(e.spin === "mini" ? "T-SPIN MINI" : "T-SPIN"), e.lines > 0 && t.push(Lt[Math.min(e.lines, 4)]), e.perfectClear && t.push("PERFECT", "CLEAR"), e.backToBack && t.push(`B2B x${ue}`), e.combo > 0 && t.push(`COMBO x${e.combo}`), t.slice(0, 4);
 }
-var Pt = 1100, Ft = 1500;
-function It(e) {
+var zt = 1100, Bt = 1500;
+function Vt(e) {
 	let t = e.backToBack ? ["BACK-TO-BACK"] : [], n;
 	if (e.perfectClear) t.push("PERFECT"), n = ["CLEAR!"];
-	else if (e.spin === "full" && e.lines > 0) n = ["T-SPIN", Mt[Math.min(e.lines, 3)]];
+	else if (e.spin === "full" && e.lines > 0) n = ["T-SPIN", Lt[Math.min(e.lines, 3)]];
 	else if (e.lines >= 4) n = ["QUAD!"];
 	else return null;
 	return {
 		kind: "clear",
 		headers: t,
 		lines: n,
-		footer: `+${q(e.points)}`,
-		durationMs: Pt
+		footer: `+${K(e.points)}`,
+		durationMs: zt
 	};
 }
-function Lt(e) {
+function Ht(e) {
 	return {
 		kind: "level",
 		headers: ["LEVEL UP!"],
 		lines: [`LV ${e}`],
 		footer: null,
-		durationMs: Ft
+		durationMs: Bt
 	};
 }
 //#endregion
 //#region src/app/borrow.ts
-function Rt(e, t) {
+function Ut(e, t) {
 	let n = e.getAttribute("class") !== null, r = e.classList.contains(t.className), i = Object.keys(t.attributes).map((t) => ({
 		name: t,
 		value: e.getAttribute(t)
@@ -1654,47 +1695,47 @@ function Rt(e, t) {
 		for (let { name: t, value: n, priority: r } of a) n === "" ? e.style.removeProperty(t) : e.style.setProperty(t, n, r);
 	};
 }
-var zt = 1e3 / 60;
-function Bt(e, t) {
+var Wt = 1e3 / 60;
+function Gt(e, t) {
 	return e === null ? 0 : Math.min(250, Math.max(0, t - e));
 }
-function Vt(e, t) {
+function Kt(e, t) {
 	let n = t;
 	for (; n > 0 && !e.isOver;) {
-		let t = Math.min(n, zt);
+		let t = Math.min(n, Wt);
 		e.update(t), n -= t;
 	}
 }
-var Ht = "pallet-blocks:high-scores:v1";
-function J(e) {
+var qt = "pallet-blocks:high-scores:v1";
+function q(e) {
 	return [...e].sort((e, t) => t.score - e.score);
 }
-function Ut(e, t, n = 10) {
-	return t <= 0 ? !1 : e.length < n || t > J(e)[n - 1].score;
+function Jt(e, t, n = 10) {
+	return t <= 0 ? !1 : e.length < n || t > q(e)[n - 1].score;
 }
-function Wt(e, t, n = 10) {
-	if (!Ut(e, t.score, n)) return {
-		table: J(e).slice(0, n),
+function Yt(e, t, n = 10) {
+	if (!Jt(e, t.score, n)) return {
+		table: q(e).slice(0, n),
 		rank: -1
 	};
-	let r = J(e), i = r.findIndex((e) => t.score > e.score);
+	let r = q(e), i = r.findIndex((e) => t.score > e.score);
 	return i < 0 && (i = r.length), r.splice(i, 0, t), {
 		table: r.slice(0, n),
 		rank: i
 	};
 }
-function Y(e, t = "PLAYER") {
+function J(e, t = "PLAYER") {
 	return e.toUpperCase().replace(/[^A-Z0-9 .!?'-]/g, "").replace(/\s+/g, " ").trim().slice(0, 10).trim() || t;
 }
-function Gt(e) {
+function Xt(e) {
 	return e.length === 1 && /^[A-Za-z0-9 .!?'-]$/.test(e);
 }
-function Kt(e) {
+function Zt(e) {
 	if (!e) return [];
 	try {
 		let t = JSON.parse(e);
-		return Array.isArray(t) ? J(t.filter((e) => typeof e == "object" && !!e && typeof e.name == "string" && typeof e.score == "number" && Number.isFinite(e.score)).map((e) => ({
-			name: Y(e.name),
+		return Array.isArray(t) ? q(t.filter((e) => typeof e == "object" && !!e && typeof e.name == "string" && typeof e.score == "number" && Number.isFinite(e.score)).map((e) => ({
+			name: J(e.name),
 			score: Math.max(0, Math.floor(e.score)),
 			lines: typeof e.lines == "number" ? e.lines : void 0,
 			level: typeof e.level == "number" ? e.level : void 0
@@ -1703,14 +1744,14 @@ function Kt(e) {
 		return [];
 	}
 }
-var qt = class {
+var Qt = class {
 	key;
-	constructor(e = Ht) {
+	constructor(e = qt) {
 		this.key = e;
 	}
 	load() {
 		try {
-			return Kt(window.localStorage.getItem(this.key));
+			return Zt(window.localStorage.getItem(this.key));
 		} catch {
 			return [];
 		}
@@ -1720,7 +1761,21 @@ var qt = class {
 			window.localStorage.setItem(this.key, JSON.stringify(e));
 		} catch {}
 	}
-}, Jt = {
+}, Y = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.!?'-";
+function $t(e, t) {
+	if (t === "left") return e.slice(0, -1);
+	if (t === "right") return e.length < 10 ? `${e}A` : e;
+	let n = t === "up" ? 1 : -1, r = Y.indexOf(e.slice(-1));
+	if (e.length === 0 || r < 0) {
+		let t = Y[n > 0 ? 0 : 40];
+		return e.length === 0 ? t : `${e.slice(0, -1)}${t}`;
+	}
+	let i = (r + n + 41) % 41;
+	return `${e.slice(0, -1)}${Y[i]}`;
+}
+//#endregion
+//#region src/app/keys.ts
+var en = {
 	ArrowLeft: "left",
 	ArrowRight: "right",
 	ArrowDown: "softDrop",
@@ -1735,9 +1790,9 @@ var qt = class {
 	ShiftRight: "hold"
 };
 function X(e) {
-	return Jt[e] ?? null;
+	return en[e] ?? null;
 }
-var Yt = {
+var tn = {
 	ArrowUp: "up",
 	ArrowDown: "down",
 	ArrowLeft: "left",
@@ -1751,25 +1806,25 @@ var Yt = {
 	Backspace: "back"
 };
 function Z(e) {
-	return Yt[e] ?? null;
+	return tn[e] ?? null;
 }
-function Xt(e) {
-	let t = Z(e);
-	return (t === "confirm" || t === "back") && X(e) ? null : t;
+function nn(e, t = !1) {
+	let n = Z(e);
+	return (n === "confirm" || n === "back") && X(e) && !(t && e === "Space") ? null : n;
 }
-var Zt = (e) => e === "Escape" || e === "KeyP", Qt = (e) => e === "KeyM";
-function $t(e, t) {
+var rn = (e) => e === "Escape" || e === "KeyP", an = (e) => e === "KeyM";
+function on(e, t) {
 	return e.metaKey || e.altKey ? !0 : !e.ctrlKey || e.code.startsWith("Control") ? !1 : !(t && X(e.code) !== null);
 }
-var en = /* @__PURE__ */ new Set([
+var sn = /* @__PURE__ */ new Set([
 	"left",
 	"right",
 	"softDrop"
-]), tn = class {
+]), cn = class {
 	down = /* @__PURE__ */ new Map();
 	press(e) {
 		let t = X(e);
-		t && en.has(t) && (this.down.delete(e), this.down.set(e, t));
+		t && sn.has(t) && (this.down.delete(e), this.down.set(e, t));
 	}
 	release(e) {
 		this.down.delete(e);
@@ -1780,7 +1835,7 @@ var en = /* @__PURE__ */ new Set([
 	actions() {
 		return [...new Set(this.down.values())];
 	}
-}, nn = class {
+}, ln = class {
 	down = /* @__PURE__ */ new Set();
 	press(e, t) {
 		t || this.down.add(e);
@@ -1797,13 +1852,13 @@ var en = /* @__PURE__ */ new Set([
 };
 //#endregion
 //#region src/app/scale.ts
-function rn(e, t, n, r) {
+function un(e, t, n, r) {
 	let i = Math.min(e / n, t / r);
 	return !Number.isFinite(i) || i <= 0 ? 1 : i >= 1 ? Math.floor(i) : i;
 }
 //#endregion
 //#region src/app/app.ts
-var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-blocks:last-name", cn = 45, ln = 700, un = .32, dn = class {
+var dn = "pallet-blocks:muted", fn = "pallet-blocks:start-level", pn = "pallet-blocks:last-name", mn = 45, hn = 700, gn = .32, _n = class {
 	root;
 	options;
 	display;
@@ -1832,6 +1887,7 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 	highlight = -1;
 	reported = !1;
 	lastName = "";
+	touch;
 	callout = null;
 	banner = null;
 	bannerQueue = [];
@@ -1840,10 +1896,10 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 	holdRefusedAtMs = null;
 	pendingDropDistance = null;
 	lastSoftDropSound = -Infinity;
-	held = new tn();
-	fresh = new nn();
+	held = new cn();
+	fresh = new ln();
 	constructor(e, t = {}) {
-		this.root = e, this.options = t, this.startLevel = Re(t.startLevel, Q(on)), this.sfx = new r(t.muted ?? fn(an)), this.localScores = new qt(t.storageKey ?? "pallet-blocks:high-scores:v1"), this.table = this.localScores.load(), this.lastName = Q(sn) ?? "", this.giveBack = Rt(e, {
+		this.root = e, this.options = t, this.startLevel = ze(t.startLevel, Q(fn)), this.sfx = new r(t.muted ?? vn(dn)), this.localScores = new Qt(t.storageKey ?? "pallet-blocks:high-scores:v1"), this.table = this.localScores.load(), this.lastName = Q(pn) ?? "", this.touch = t.touch ?? !1, this.giveBack = Ut(e, {
 			className: "pallet-blocks",
 			attributes: {
 				tabindex: "0",
@@ -1857,13 +1913,13 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 				"overflow-x": "hidden",
 				"overflow-y": "hidden",
 				"outline-style": "none",
-				"background-color": Je,
+				"background-color": Ye,
 				"background-image": "none",
 				"user-select": "none",
 				"touch-action": "none"
 			}
-		}), this.display = document.createElement("canvas"), this.display.style.display = "block", this.display.style.imageRendering = "pixelated", this.displayCtx = this.display.getContext("2d", { alpha: !1 }), e.appendChild(this.display), this.buffer = document.createElement("canvas"), this.buffer.width = 256, this.buffer.height = 208, this.bufferCtx = this.buffer.getContext("2d"), e.addEventListener("keydown", this.onKeyDown), e.addEventListener("keyup", this.onKeyUp), e.addEventListener("pointerdown", this.onPointerDown), e.addEventListener("focusout", this.onFocusOut), document.addEventListener("visibilitychange", this.onVisibilityChange), this.resizeObserver = typeof ResizeObserver > "u" ? null : new ResizeObserver(() => this.resize()), this.resizeObserver?.observe(e), window.addEventListener("resize", this.onWindowResize), this.resize(), (t.autoFocus ?? !0) && e.focus({ preventScroll: !0 }), this.refreshLeaderboard(), Me().then(() => {
-			this.destroyed || (this.renderer = new ht(this.bufferCtx, new Ne()), this.frame = requestAnimationFrame(this.tick));
+		}), this.display = document.createElement("canvas"), this.display.style.display = "block", this.display.style.imageRendering = "pixelated", this.displayCtx = this.display.getContext("2d", { alpha: !1 }), e.appendChild(this.display), this.buffer = document.createElement("canvas"), this.buffer.width = 256, this.buffer.height = 208, this.bufferCtx = this.buffer.getContext("2d"), e.addEventListener("keydown", this.onKeyDown), e.addEventListener("keyup", this.onKeyUp), e.addEventListener("pointerdown", this.onPointerDown), e.addEventListener("focusout", this.onFocusOut), document.addEventListener("visibilitychange", this.onVisibilityChange), this.resizeObserver = typeof ResizeObserver > "u" ? null : new ResizeObserver(() => this.resize()), this.resizeObserver?.observe(e), window.addEventListener("resize", this.onWindowResize), this.resize(), (t.autoFocus ?? !0) && e.focus({ preventScroll: !0 }), this.refreshLeaderboard(), Ne().then(() => {
+			this.destroyed || (this.renderer = new gt(this.bufferCtx, new Pe()), this.frame = requestAnimationFrame(this.tick));
 		});
 	}
 	get screen() {
@@ -1873,7 +1929,7 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 		e.kind !== this.current.kind && this.fresh.clear(), this.current = e;
 	}
 	pause() {
-		this.isLive() && (this.game?.releaseAll(), this.screen = Pe(this.screen), this.sfx.play("pause"));
+		this.isLive() && (this.game?.releaseAll(), this.screen = Fe(this.screen), this.sfx.play("pause"));
 	}
 	resume() {
 		this.screen.kind === "paused" && (this.toPlaying(this.screen), this.sfx.play("pause"));
@@ -1884,13 +1940,16 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 	focus() {
 		this.root.focus({ preventScroll: !0 });
 	}
+	setTouch(e) {
+		this.touch = e;
+	}
 	destroy() {
 		this.destroyed = !0, cancelAnimationFrame(this.frame), this.root.removeEventListener("keydown", this.onKeyDown), this.root.removeEventListener("keyup", this.onKeyUp), this.root.removeEventListener("pointerdown", this.onPointerDown), this.root.removeEventListener("focusout", this.onFocusOut), document.removeEventListener("visibilitychange", this.onVisibilityChange), window.removeEventListener("resize", this.onWindowResize), this.resizeObserver?.disconnect(), this.sfx.close(), this.display.remove(), this.giveBack();
 	}
 	tick = (e) => {
 		if (this.destroyed) return;
-		let t = Bt(this.lastFrame, e);
-		this.lastFrame = e, this.nowMs += t, this.effectsMs = Ie(this.effectsMs, this.screen, t), this.update(t), this.render(), this.frame = requestAnimationFrame(this.tick);
+		let t = Gt(this.lastFrame, e);
+		this.lastFrame = e, this.nowMs += t, this.effectsMs = Le(this.effectsMs, this.screen, t), this.update(t), this.render(), this.frame = requestAnimationFrame(this.tick);
 	};
 	update(e) {
 		this.isLive() && this.updateBanner();
@@ -1912,7 +1971,7 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 	}
 	stepGame(e) {
 		let t = this.game;
-		t && (Vt(t, e), this.handleEvents(t.drainEvents()));
+		t && (Kt(t, e), this.handleEvents(t.drainEvents()));
 	}
 	render() {
 		let e = this.renderer;
@@ -1924,7 +1983,8 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 			effectsMs: this.effectsMs,
 			muted: this.sfx.muted,
 			focused: this.root.contains(document.activeElement),
-			playerName: this.options.playerName ? Y(this.options.playerName) : null,
+			touch: this.touch,
+			playerName: this.options.playerName ? J(this.options.playerName) : null,
 			titleItems: this.titleItems().map((e) => this.titleLabel(e)),
 			best: this.table[0]?.score ?? 0,
 			table: this.table,
@@ -1955,7 +2015,7 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 				this.holdRefusedAtMs = this.effectsMs, this.sfx.play("holdRefused");
 				break;
 			case "softDrop":
-				this.nowMs - this.lastSoftDropSound > cn && (this.sfx.play("softDrop"), this.lastSoftDropSound = this.nowMs);
+				this.nowMs - this.lastSoftDropSound > mn && (this.sfx.play("softDrop"), this.lastSoftDropSound = this.nowMs);
 				break;
 			case "hardDrop":
 				this.pendingDropDistance = n.distance, this.sfx.play("hardDrop");
@@ -1971,10 +2031,10 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 				elapsedMs: 0
 			}, this.sfx.play("gameOver");
 		}
-		t && this.showBanner(Lt(t));
+		t && this.showBanner(Ht(t));
 	}
 	showBanner(e) {
-		this.banner ? this.bannerQueue.push(e) : this.raiseBanner(e, un);
+		this.banner ? this.bannerQueue.push(e) : this.raiseBanner(e, gn);
 	}
 	updateBanner() {
 		let e = this.banner;
@@ -2010,13 +2070,13 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 		}
 		let n = e.perfectClear ? "allClear" : e.lines > 0 ? `clear${Math.min(e.lines, 4)}` : t === null ? "lock" : null;
 		n && this.sfx.play(n), e.spin !== "none" && e.lines > 0 && this.sfx.play("spin");
-		let r = Nt(e);
+		let r = Rt(e);
 		r.length > 0 && (this.callout = {
 			lines: r,
 			points: e.points,
 			atMs: this.effectsMs
 		});
-		let i = It(e);
+		let i = Vt(e);
 		i && this.showBanner(i);
 	}
 	startGame() {
@@ -2032,18 +2092,18 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 	finishGame() {
 		let e = this.game;
 		if (!e) return;
-		let t = this.options.playerName ? Y(this.options.playerName) : null;
-		!t && Ut(this.localScores.load(), e.score) ? (this.screen = {
+		let t = this.options.playerName ? J(this.options.playerName) : null;
+		!t && Jt(this.localScores.load(), e.score) ? (this.screen = {
 			kind: "nameEntry",
 			name: this.lastName
-		}, this.inputGuardUntil = this.nowMs + ln) : this.record(t);
+		}, this.inputGuardUntil = this.nowMs + hn) : this.record(t);
 	}
 	record(e) {
 		let t = this.game;
 		if (!t) return;
 		let n = -1;
 		if (e) {
-			let r = Wt(this.localScores.load(), {
+			let r = Yt(this.localScores.load(), {
 				name: e,
 				score: t.score,
 				lines: t.lines,
@@ -2051,7 +2111,7 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 			});
 			n = r.rank, n >= 0 && this.localScores.save(r.table);
 		}
-		this.leaderboard || (this.table = this.localScores.load(), this.highlight = n), this.screen.kind !== "nameEntry" && (this.inputGuardUntil = this.nowMs + ln), this.screen = {
+		this.leaderboard || (this.table = this.localScores.load(), this.highlight = n), this.screen.kind !== "nameEntry" && (this.inputGuardUntil = this.nowMs + hn), this.screen = {
 			kind: "results",
 			cursor: 0,
 			rank: n
@@ -2079,11 +2139,11 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 		if (t) try {
 			let n = await t();
 			if (this.destroyed) return;
-			if (this.leaderboard = J(n.filter((e) => typeof e?.name == "string" && Number.isFinite(e?.score)).map((e) => ({
-				name: Y(e.name),
+			if (this.leaderboard = q(n.filter((e) => typeof e?.name == "string" && Number.isFinite(e?.score)).map((e) => ({
+				name: J(e.name),
 				score: Math.floor(e.score)
 			}))), this.table = this.leaderboard, e && this.screen.kind === "results") {
-				let t = e.name ? Y(e.name) : null;
+				let t = e.name ? J(e.name) : null;
 				this.highlight = this.table.findIndex((n) => n.score === e.score && n.name === t);
 			}
 		} catch (e) {
@@ -2097,7 +2157,7 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 		}, this.game = null, this.leaderboard || (this.table = this.localScores.load()), this.refreshLeaderboard();
 	}
 	toPlaying(e) {
-		this.screen = Fe(e), this.acceptsGameInput() && this.pressHeld();
+		this.screen = Ie(e), this.acceptsGameInput() && this.pressHeld();
 	}
 	pressHeld() {
 		for (let e of this.held.actions()) this.game?.press(e);
@@ -2132,11 +2192,11 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 		let n = this.titleItems(), r = n[t];
 		if (e === "up" || e === "down") this.screen = {
 			kind: "title",
-			cursor: w(t, e === "up" ? -1 : 1, n.length)
+			cursor: C(t, e === "up" ? -1 : 1, n.length)
 		}, this.sfx.play("menuMove");
 		else if (e === "left" || e === "right") {
 			if (r === "level") {
-				let t = Le(this.startLevel, e === "left" ? -1 : 1);
+				let t = Re(this.startLevel, e === "left" ? -1 : 1);
 				t !== this.startLevel && (this.setStartLevel(t), this.sfx.play("menuMove"));
 			} else r === "sound" && this.toggleMute();
 		} else e === "confirm" ? r === "play" ? (this.sfx.play("menuSelect"), this.startGame()) : r === "level" ? (this.setStartLevel(this.startLevel >= 15 ? 1 : this.startLevel + 1), this.sfx.play("menuMove")) : r === "sound" ? this.toggleMute() : this.options.onExit?.() : e === "back" && this.options.onExit?.();
@@ -2145,10 +2205,10 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 		let n = t.cursor;
 		if (e === "up" || e === "down") this.screen = {
 			...t,
-			cursor: w(n, e === "up" ? -1 : 1, S.length)
+			cursor: C(n, e === "up" ? -1 : 1, x.length)
 		}, this.sfx.play("menuMove");
 		else if (e === "confirm") {
-			let e = S[n];
+			let e = x[n];
 			this.sfx.play("menuSelect"), e === "RESUME" ? this.toPlaying(t) : e === "RESTART" ? this.startGame() : this.toTitle();
 		} else e === "back" && this.resume();
 	}
@@ -2157,40 +2217,46 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 			let r = e === "left" || e === "up" ? -1 : 1;
 			this.screen = {
 				kind: "results",
-				cursor: w(t, r, C.length),
+				cursor: C(t, r, S.length),
 				rank: n
 			}, this.sfx.play("menuMove");
-		} else e === "confirm" ? (this.sfx.play("menuSelect"), C[t] === "PLAY AGAIN" ? this.startGame() : this.toTitle()) : e === "back" && this.toTitle();
+		} else e === "confirm" ? (this.sfx.play("menuSelect"), S[t] === "PLAY AGAIN" ? this.startGame() : this.toTitle()) : e === "back" && this.toTitle();
 	}
 	nameKey(e, t) {
-		if (e.key === "Enter") {
-			let e = Y(t);
-			return this.lastName = e, $(sn, e), this.sfx.play("menuSelect"), this.record(e), !0;
+		if (e.key === "Enter" || this.touch && e.code === "Space") {
+			let e = J(t);
+			return this.lastName = e, $(pn, e), this.sfx.play("menuSelect"), this.record(e), !0;
 		}
-		return e.key === "Escape" ? (this.record(null), !0) : e.key === "Backspace" ? (this.screen = {
+		if (e.key === "Escape") return this.record(null), !0;
+		if (e.key === "Backspace") return this.screen = {
 			kind: "nameEntry",
 			name: t.slice(0, -1)
-		}, this.sfx.play("type"), !0) : Gt(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey ? (t.length < 10 && (e.key !== " " || t.length !== 0) && (this.screen = {
+		}, this.sfx.play("type"), !0;
+		let n = this.touch ? Z(e.code) : null;
+		return n === "up" || n === "down" || n === "left" || n === "right" ? (this.screen = {
+			kind: "nameEntry",
+			name: $t(t, n)
+		}, this.sfx.play("type"), !0) : Xt(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey ? (t.length < 10 && (e.key !== " " || t.length !== 0) && (this.screen = {
 			kind: "nameEntry",
 			name: t + e.key.toUpperCase()
 		}, this.sfx.play("type")), !0) : !1;
 	}
 	setStartLevel(e) {
-		this.startLevel = e, $(on, String(e));
+		this.startLevel = e, $(fn, String(e));
 	}
 	toggleMute() {
-		this.sfx.muted = !this.sfx.muted, $(an, this.sfx.muted ? "1" : "0"), this.sfx.play("menuSelect");
+		this.sfx.muted = !this.sfx.muted, $(dn, this.sfx.muted ? "1" : "0"), this.sfx.play("menuSelect");
 	}
 	onKeyDown = (e) => {
-		e.stopPropagation(), !$t(e, this.isLive()) && (this.sfx.unlock(), this.held.press(e.code), this.fresh.press(e.code, e.repeat), this.handleKeyDown(e) && e.preventDefault());
+		e.stopPropagation(), !on(e, this.isLive()) && (this.sfx.unlock(), this.held.press(e.code), this.fresh.press(e.code, e.repeat), this.handleKeyDown(e) && e.preventDefault());
 	};
 	handleKeyDown(e) {
 		let t = this.screen, n = e.code;
 		if (this.nowMs < this.inputGuardUntil) return X(n) !== null || Z(n) !== null;
 		if (t.kind === "nameEntry") return !this.fresh.counts(n, e.repeat) || this.nameKey(e, t.name);
-		if (Qt(n)) return e.repeat || this.toggleMute(), !0;
+		if (an(n)) return e.repeat || this.toggleMute(), !0;
 		if (this.isLive()) {
-			if (Zt(n)) return e.repeat || this.pause(), !0;
+			if (rn(n)) return e.repeat || this.pause(), !0;
 			let t = X(n);
 			return t ? (!e.repeat && this.acceptsGameInput() ? (this.game?.press(t), this.handleEvents(this.game?.drainEvents() ?? [])) : e.repeat || this.game?.pressLater(t), !0) : !1;
 		}
@@ -2205,7 +2271,7 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 				this.pausedKey(r, t);
 				break;
 			case "results": {
-				let e = Xt(n);
+				let e = nn(n, this.touch);
 				e && this.resultsKey(e, t.cursor, t.rank);
 				break;
 			}
@@ -2228,11 +2294,11 @@ var an = "pallet-blocks:muted", on = "pallet-blocks:start-level", sn = "pallet-b
 	};
 	onWindowResize = () => this.resize();
 	resize() {
-		let e = window.devicePixelRatio || 1, t = this.root.clientWidth, n = this.root.clientHeight, r = rn(t * e, n > 0 ? n * e : Infinity, 256, 208), i = Math.round(256 * r), a = Math.round(208 * r);
+		let e = window.devicePixelRatio || 1, t = this.root.clientWidth, n = this.root.clientHeight, r = un(t * e, n > 0 ? n * e : Infinity, 256, 208), i = Math.round(256 * r), a = Math.round(208 * r);
 		(this.display.width !== i || this.display.height !== a) && (this.display.width = i, this.display.height = a), this.display.style.width = `${i / e}px`, this.display.style.height = `${a / e}px`, this.render();
 	}
 };
-function fn(e) {
+function vn(e) {
 	return Q(e) === "1";
 }
 function Q(e) {
@@ -2249,19 +2315,20 @@ function $(e, t) {
 }
 //#endregion
 //#region src/embed.ts
-function pn(e, t = {}) {
-	let n = new dn(e, t);
+function yn(e, t = {}) {
+	let n = new _n(e, t);
 	return {
 		pause: () => n.pause(),
 		resume: () => n.resume(),
 		restart: () => n.restart(),
 		focus: () => n.focus(),
+		setTouch: (e) => n.setTouch(e),
 		destroy: () => n.destroy()
 	};
 }
-var mn = {
+var bn = {
 	width: 256,
 	height: 208
 };
 //#endregion
-export { mn as PALLET_BLOCKS_SIZE, pn as mountPalletBlocks };
+export { bn as PALLET_BLOCKS_SIZE, yn as mountPalletBlocks };
