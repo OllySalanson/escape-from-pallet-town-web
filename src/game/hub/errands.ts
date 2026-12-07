@@ -254,7 +254,10 @@ export const ERRANDS: readonly Errand[] = [
     // One line: "A parcel for me never made it from Millbrook." then "It's
     // somewhere in MILLBROOK." said one place two ways in two boxes back to
     // back (the first-missions hunt, 6 Dec 2026).
-    asks: ["Wait! My Mart parcel's lost in MILLBROOK."],
+    // His thing as the giver names their own ("my PARCEL", `errandThingSaid`):
+    // "My Mart parcel's" named a shop in neither case the game writes one in,
+    // beside the ribbon's OAK'S PARCEL (the AI-stank hunt, 7 Dec 2026).
+    asks: ["Wait! My PARCEL's lost in MILLBROOK."],
     // The first line is FireRed's own, when the parcel is delivered ("Ah! This
     // is the custom POKé BALL I ordered! Thank you!"), in eight words. It was
     // "Ah! It’s the custom Poké Ball! I had it on order. Thank you!", its
