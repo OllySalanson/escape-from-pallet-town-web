@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { GAME_FONT } from '../ui/gameFont';
 import type { Rect } from '../ui/labelPlacement';
-import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
+import { PLACE_BOARD_PADDING, PLACE_BOARD_SLIDE_MS, boardDrop, drawPlaceBoard } from '../ui/placeBoard';
+import { WINDOW_INK } from '../ui/pixelWindow';
 import { DIALOG_FONT_SIZE } from '../ui/screenType';
 import { CANOPY_BAND } from '../world/depths';
 import { overlaps } from './speechBubble';
@@ -10,33 +11,25 @@ import { overlaps } from './speechBubble';
  * FireRed's map-name sign: walk into a town and its name drops in at the top
  * of the screen on a little board, sits there long enough to read, and goes
  * back up. The harbour says each of its parts this way (`harbourPlaces.ts`),
- * and the harbour itself as a player arrives in it.
+ * and the harbour itself as a player arrives in it. The board is
+ * `ui/placeBoard.ts`, which a raid names its districts on too.
  *
  * Its timing is a pure function of how long it has been up (`signDrop`), so
  * the rule is tested without Phaser; the class only draws what that says.
  */
 
 /** How long the board takes to drop in, and to go back up. */
-export const SIGN_SLIDE_MS = 220;
+export const SIGN_SLIDE_MS = PLACE_BOARD_SLIDE_MS;
 /** How long it rests where it can be read. */
 export const SIGN_HOLD_MS = 2_400;
 const SIGN_MARGIN = 4;
-const SIGN_PADDING_X = 10;
-const SIGN_PADDING_Y = 4;
-/** The board's wood, round a cream face: FireRed's sign is a framed plank, not a window. */
-const SIGN_WOOD = 0x6b4423;
-const SIGN_RULE = 0xc9b78a;
 
 /**
  * How far down the board has come, from 0 (out of sight above the screen) to
  * 1 (resting), `ms` after it was put up; null once it has gone back up.
  */
 export function signDrop(ms: number): number | null {
-  if (ms < 0) return 0;
-  if (ms < SIGN_SLIDE_MS) return ms / SIGN_SLIDE_MS;
-  if (ms < SIGN_SLIDE_MS + SIGN_HOLD_MS) return 1;
-  const leaving = ms - SIGN_SLIDE_MS - SIGN_HOLD_MS;
-  return leaving < SIGN_SLIDE_MS ? 1 - leaving / SIGN_SLIDE_MS : null;
+  return boardDrop(ms, SIGN_HOLD_MS);
 }
 
 /**
@@ -108,15 +101,12 @@ export class PlaceNameSign {
       this.text.setVisible(false);
       return;
     }
-    const width = Math.ceil(this.text.width) + SIGN_PADDING_X * 2;
-    const height = Math.ceil(this.text.height) + SIGN_PADDING_Y * 2;
+    const width = Math.ceil(this.text.width) + PLACE_BOARD_PADDING.x * 2;
+    const height = Math.ceil(this.text.height) + PLACE_BOARD_PADDING.y * 2;
     const x = SIGN_MARGIN;
     const y = Math.round(SIGN_MARGIN - (height + SIGN_MARGIN) * (1 - drop));
-    drawPixelWindow(this.frame, { x, y, width, height }, { fill: WINDOW_PAPER, border: SIGN_WOOD });
-    // The plank's inner rule, a pixel in from the wood all round.
-    this.frame.lineStyle(1, SIGN_RULE, 1);
-    this.frame.strokeRect(x + 2.5, y + 2.5, width - 5, height - 5);
-    this.text.setPosition(x + SIGN_PADDING_X, y + SIGN_PADDING_Y).setVisible(true);
+    drawPlaceBoard(this.frame, { x, y, width, height });
+    this.text.setPosition(x + PLACE_BOARD_PADDING.x, y + PLACE_BOARD_PADDING.y).setVisible(true);
     this.shown = { x, y, width, height };
   }
 }

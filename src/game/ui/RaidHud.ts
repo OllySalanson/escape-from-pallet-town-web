@@ -1,10 +1,11 @@
 import type Phaser from 'phaser';
 import { WINDOW_INK_VALUE, drawPixelWindow, toCssColor, type PixelWindowRect } from './pixelWindow';
 import { GAME_FONT } from './gameFont';
-import { CHIP_FONT_SIZE, CLOCK_FONT_SIZE } from './screenType';
+import { CHIP_FONT_SIZE, CLOCK_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType';
 import { overlaps, type Rect } from './labelPlacement';
 import { UI } from './uiPalette';
-import type { RaidClockTone, RaidClockView } from '../scenes/raidHud';
+import { PLACE_BOARD_PADDING, drawPlaceBoard } from './placeBoard';
+import type { PlacePlate, RaidClockTone, RaidClockView } from '../scenes/raidHud';
 import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
 import { ICON_SIZE, iconTextureKey } from './icons';
 import { WIRELESS_PIN_SIZE, paintWirelessPin } from './oakWirelessArt';
@@ -139,8 +140,8 @@ export interface RaidHudState {
   readonly clock: RaidClockView;
   /** Which way the raid is going, under the clock; null when there is nowhere to point. */
   readonly compass: CompassView | null;
-  /** The district just walked into, while that is news; null otherwise. */
-  readonly place: string | null;
+  /** The district just walked into, while that is news (`placePlate`); null otherwise. */
+  readonly place: PlacePlate | null;
   /** The weather of the district being stood in, for as long as it is true. */
   readonly weather: string | null;
   /** Everybody else in a raid room, while one is held (`friendChipLines`). */
@@ -168,6 +169,11 @@ export const SEEN_THROUGH_ALPHA = 0.5;
 export class RaidHud {
   private readonly frames: Phaser.GameObjects.Graphics;
   /**
+   * The place's board, under the chips: it drops in from above the screen,
+   * so it comes down from behind anything that stays above it in the column.
+   */
+  private readonly boardFrame: Phaser.GameObjects.Graphics;
+  /**
    * What the chips are currently covering, in screen space. Map captions are
    * kept out of it: a caption slid under the raid clock is not a caption.
    */
@@ -193,8 +199,9 @@ export class RaidHud {
   public constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.frames = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
+    this.boardFrame = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH - 0.5);
     this.clockText = this.createText(CLOCK_FONT_SIZE);
-    this.placeText = this.createText(CHIP_FONT_SIZE);
+    this.placeText = this.createText(DIALOG_FONT_SIZE).setDepth(HUD_DEPTH - 0.4);
     this.weatherText = this.createText(CHIP_FONT_SIZE);
     this.friendText = this.createText(CHIP_FONT_SIZE);
     this.raceText = this.createText(CHIP_FONT_SIZE);
@@ -220,6 +227,7 @@ export class RaidHud {
   public render(state: RaidHudState, timeMs: number, under: Rect | readonly Rect[] | null = null, covered = 0): void {
     const stageWidth = this.scene.scale.width - covered;
     this.frames.clear();
+    this.boardFrame.clear();
     this.covered = [];
     // A question is two boxes - its own and its answers' - and a chip is only
     // under it where it is under one of them.
@@ -248,8 +256,7 @@ export class RaidHud {
     );
 
     // The left column is where the raid says where you are: the weather at
-    // the top, and the
-    // arrival plate under the weather. The weather is the one of the two that
+    // the top, and the place's board under the weather. The weather is the one of the two that
     // stays, so it takes the fixed seat - a plate that pushed it down and let
     // it jump back up three seconds later would be movement in the corner of
     // the eye for no news at all.
@@ -294,13 +301,7 @@ export class RaidHud {
       this.friendText.setVisible(false);
     }
     if (state.place) {
-      column = this.placeChip(
-        this.placeText,
-        [state.place],
-        { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
-        1,
-        () => ({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP }),
-      );
+      column = this.placeBoard(state.place, column);
     } else {
       this.placeText.setVisible(false);
     }
@@ -335,6 +336,7 @@ export class RaidHud {
    */
   public standAside(): void {
     this.frames.clear();
+    this.boardFrame.clear();
     this.covered = [];
     this.compassPicture?.setVisible(false);
     for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText]) {
@@ -344,6 +346,7 @@ export class RaidHud {
 
   public destroy(): void {
     this.frames.destroy();
+    this.boardFrame.destroy();
     this.clockText.destroy();
     this.placeText.destroy();
     this.weatherText.destroy();
@@ -353,6 +356,31 @@ export class RaidHud {
     this.foundText.destroy();
     this.foundPicture?.destroy();
     this.compassPicture?.destroy();
+  }
+
+  /**
+   * The district just walked into, on the map-name board THE HARBOUR names its
+   * parts on (`ui/placeBoard.ts`), in the dialogue's size of letter: a cream
+   * chip here and a wood board there was one game naming its places two ways
+   * (the first session's look, 7 Dec 2026). It drops in from above the screen
+   * to its seat in the column, rests, and goes back up, and the seat is kept
+   * while it moves, so nothing under it moves either.
+   */
+  private placeBoard(plate: PlacePlate, above: PixelWindowRect): PixelWindowRect {
+    const text = this.placeText.setVisible(true).setText([plate.name]);
+    const width = Math.ceil(text.width) + PLACE_BOARD_PADDING.x * 2;
+    const height = Math.ceil(text.height) + PLACE_BOARD_PADDING.y * 2;
+    const seat = { x: EDGE_MARGIN, y: above.y + above.height + CHIP_GAP, width, height };
+    const rect = { ...seat, y: Math.round(seat.y - (seat.y + height) * (1 - plate.drop)) };
+    if (rect.y + height <= 0 || this.under.some((box) => overlaps(rect, box))) {
+      text.setVisible(false);
+      return seat;
+    }
+    this.covered.push(rect);
+    // The plank and its wood fade over a figure, as a chip's paper does; the name does not.
+    drawPlaceBoard(this.boardFrame, rect, this.behind.some((thing) => overlaps(rect, thing)) ? SEEN_THROUGH_ALPHA : 1);
+    text.setPosition(rect.x + PLACE_BOARD_PADDING.x, rect.y + PLACE_BOARD_PADDING.y);
+    return seat;
   }
 
   /**

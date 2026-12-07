@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import {
   PLACE_PLATE_MS,
-  placePlateLine,
+  placePlate,
   raidClockView,
   weatherChipLine,
 } from './raidHud';
 import { WeatherId } from '../pokemon/battle/weather';
+import { PLACE_BOARD_SLIDE_MS } from '../ui/placeBoard';
 
 describe('the arrival plate', () => {
   it('names a place while arriving in it is news, and then gets out of the way', () => {
-    expect(placePlateLine('OLD TOWN', PLACE_PLATE_MS)).toBe('OLD TOWN');
-    expect(placePlateLine('OLD TOWN', 1)).toBe('OLD TOWN');
-    expect(placePlateLine('OLD TOWN', 0)).toBeNull();
+    expect(placePlate('OLD TOWN', PLACE_PLATE_MS)?.name).toBe('OLD TOWN');
+    expect(placePlate('OLD TOWN', PLACE_PLATE_MS / 2)?.name).toBe('OLD TOWN');
+    expect(placePlate('OLD TOWN', 0)).toBeNull();
+  });
+
+  it('drops in on the harbour\'s map-name board, rests, and goes back up before its time is out', () => {
+    // The same board, moving the same way, as THE HARBOUR names its parts on (`ui/placeBoard.ts`).
+    expect(placePlate('OLD TOWN', PLACE_PLATE_MS)?.drop).toBe(0);
+    expect(placePlate('OLD TOWN', PLACE_PLATE_MS - PLACE_BOARD_SLIDE_MS / 2)?.drop).toBeCloseTo(0.5);
+    expect(placePlate('OLD TOWN', PLACE_PLATE_MS / 2)?.drop).toBe(1);
+    expect(placePlate('OLD TOWN', PLACE_BOARD_SLIDE_MS / 2)?.drop).toBeCloseTo(0.5);
+    expect(placePlate('OLD TOWN', 1)?.drop).toBeLessThan(0.01);
   });
 
   it('says nothing on a map that names no districts', () => {
-    expect(placePlateLine(null, PLACE_PLATE_MS)).toBeNull();
+    expect(placePlate(null, PLACE_PLATE_MS)).toBeNull();
   });
 
   it('is up long enough to read and short enough not to be furniture', () => {

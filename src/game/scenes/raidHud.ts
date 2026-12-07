@@ -5,6 +5,7 @@ import { weatherLabel, type WeatherId } from '../pokemon/battle/weather';
 import type { GridPosition } from '../movement/gridMovement';
 import { placedAreaAt, type PlacedArea } from '../world/mapAreas';
 import type { RoomStanding } from '../raidRoom/friendRoom';
+import { PLACE_BOARD_SLIDE_MS, boardDrop } from '../ui/placeBoard';
 
 /**
  * What the in-raid overlays say, as data.
@@ -100,12 +101,25 @@ export function raidClockAlertTier(remainingMs: number): 'normal' | 'urgent' {
  */
 export const PLACE_PLATE_MS = 3_500;
 
+/** The arrival plate as it stands this frame: its name, and how far its board has dropped in. */
+export interface PlacePlate {
+  readonly name: string;
+  /** From 0, out of sight above the screen, to 1, resting where it is read (`ui/placeBoard.ts`). */
+  readonly drop: number;
+}
+
 /**
  * The arrival plate: the name of the district just walked into, while it is
- * news. Null once it has been read, and on a map that names no districts.
+ * news, on the map-name board the harbour names its parts on - dropping in,
+ * resting, and going back up within `PLACE_PLATE_MS`. Null once it has been
+ * read, and on a map that names no districts.
  */
-export function placePlateLine(name: string | null, remainingMs: number): string | null {
-  return name !== null && remainingMs > 0 ? name : null;
+export function placePlate(name: string | null, remainingMs: number): PlacePlate | null {
+  if (name === null || remainingMs <= 0) {
+    return null;
+  }
+  const drop = boardDrop(PLACE_PLATE_MS - remainingMs, PLACE_PLATE_MS - PLACE_BOARD_SLIDE_MS * 2);
+  return drop === null ? null : { name, drop };
 }
 
 /**

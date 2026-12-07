@@ -437,7 +437,7 @@ import {
   PLACE_PLATE_MS,
   HUNTER_SHOUT_MS,
   HUNTER_ALERT_DISTANCE,
-  placePlateLine,
+  placePlate,
   weatherChipLine,
   friendChipLines,
   friendChipPing,
@@ -7760,7 +7760,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ),
         // Which way the raid is going, with no words, under the clock.
         compass: this.raidCompassView(),
-        place: placePlateLine(this.placeName, this.placePlateMs),
+        place: placePlate(this.placeName, this.placePlateMs),
         // Read off the tile rather than remembered with the district name: the
         // chip and the fight that is about to start have to be reading the same
         // thing, and `transitionToBattle` reads the tile too. Said while the
