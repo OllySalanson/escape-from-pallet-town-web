@@ -200,6 +200,11 @@ try {
   say('the title');
   await tap('Space');
   await settleInto('base', 'the rail');
+  // A new game's first look comes down from over the pit to the rail (`base/hallOpening.ts`):
+  // watched, as a newcomer watches it, rather than pressed through.
+  for (let guard = 0; guard < 30 && (await base(`b.opening !== null`)); guard += 1) {
+    await wait(100);
+  }
   await wait(600);
   stage('Title to the rail');
   await shot('rail');

@@ -1265,13 +1265,24 @@ export class ArenaView {
   }
 
   /** A frame of the hall, for somebody standing at `player` (their figure's middle, in hall pixels). */
-  public update(deltaMs: number, player: { readonly x: number; readonly y: number }, onTheRim = false): void {
-    this.lastPlayer = player;
-    this.slide(player);
+  /**
+   * @param eye Where the pit is seen from, if not from the player: a new game's
+   * first look comes down to them from over the pit's middle (`hallOpening.ts`).
+   * The rings, the floor and what is marked on it are slid for it; the glow, the
+   * sounds and the crowd go on answering the player.
+   */
+  public update(
+    deltaMs: number,
+    player: { readonly x: number; readonly y: number },
+    onTheRim = false,
+    eye: { readonly x: number; readonly y: number } = player,
+  ): void {
+    this.lastPlayer = eye;
+    this.slide(eye);
     this.glow.update(deltaMs, player, this.hushed || this.crowd.busy);
     this.wake(this.glow.glow);
-    this.placeTheLights(deltaMs, player);
-    this.nameTheMark(player);
+    this.placeTheLights(deltaMs, eye);
+    this.nameTheMark(eye);
     this.flyCoins(deltaMs);
     this.newestMark.setVisible(this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 3);
     // A beat behind the cross's, so the one shows through the other's blink.
