@@ -444,6 +444,10 @@ describe('errands', () => {
     for (const errand of ERRANDS) {
       expect(errand.lost.length, errand.id).toBeGreaterThanOrEqual(2);
     }
+    // Each keeper says where in their own words: six of them once said
+    // "It'll still be at THE PLACE." with only the place changed (7 Dec 2026).
+    const shapes = ERRANDS.flatMap((errand) => errand.lost.map((line) => line.replace(errandPlace(errand), 'THE PLACE')));
+    expect(new Set(shapes).size, shapes.join('\n')).toBe(shapes.length);
     // The SAFARI WARDEN has lost his teeth, and says it his own way.
     const warden = ERRANDS.find((errand) => errand.lostWaits !== undefined)!;
     expect(errandLines({ kind: 'lost', errand: warden, waits: true }).at(-1)).toBe(warden.lostWaits);

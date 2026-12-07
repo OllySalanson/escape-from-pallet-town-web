@@ -473,7 +473,7 @@ export const ERRANDS: readonly Errand[] = [
     // It pays money: "Take this. It's our first sale!" called the shop paying
     // you a sale (the first-missions hunt, 6 Dec 2026).
     thanks: ['Our patterns! Now we can sew again.', "Here - the till's first takings, for you!"],
-    lost: ["Our book, lost again? Oh, we'll manage.", "It'll still be at THE LAST HOUSE."],
+    lost: ["Our book, lost again? Oh, we'll manage.", 'Look again at THE LAST HOUSE, would you?'],
     reward: {
       items: [{ itemId: 'money', quantity: 1000 }],
       received: 'You received ₽1000.',
@@ -494,7 +494,7 @@ export const ERRANDS: readonly Errand[] = [
     // of them said "It's at THE PLACE." (6 Dec 2026).
     asks: ['The hermit borrowed a LIBRARY BOOK forty years ago!', "He never brought it back from THE HERMIT'S GLADE."],
     thanks: ['Forty years! And not a page torn.', 'This was pressed inside. Have it!'],
-    lost: ['Gone again? Forty-one years overdue, then.', "It'll still be at THE HERMIT'S GLADE."],
+    lost: ['Gone again? Forty-one years overdue, then.', "THE HERMIT'S GLADE kept it forty years. It can wait."],
     reward: {
       items: [{ itemId: 'moon-stone', quantity: 1 }],
       received: 'You received a MOON STONE.',
@@ -515,7 +515,7 @@ export const ERRANDS: readonly Errand[] = [
     // Two keepers echoed each other's thanks: "will drink tonight" after "will eat
     // tonight", and "Have it!" after the READER's (6 Dec 2026).
     thanks: ['My feed! The little ones will eat tonight.', "One of them dug this up. It's yours!"],
-    lost: ['No sack? The little ones can graze a day longer.', "It'll still be at THE DROVERS' REST."],
+    lost: ['No sack? The little ones can graze a day longer.', "Too heavy to wander off. Try THE DROVERS' REST."],
     reward: {
       items: [{ itemId: 'quick-claw', quantity: 1 }],
       received: 'You received a QUICK CLAW.',
@@ -534,7 +534,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE ANGLERS’ STAGE',
     asks: ['The cloud came down, and I left my TACKLE BOX behind!', "On the boards at THE ANGLERS' STAGE, last I saw."],
     thanks: ['My tackle! Every lure still in it.', 'Have my GOOD ROD. It finds the bigger bites.'],
-    lost: ['My tackle box, gone again? Well, the fish will keep.', "It'll still be at THE ANGLERS' STAGE somewhere."],
+    lost: ['My tackle box, gone again? Well, the fish will keep.', "Back to THE ANGLERS' STAGE, then. Mind the loose boards!"],
     // FireRed's Good Rod comes from a fisherman too, in Fuchsia.
     reward: {
       items: [{ itemId: 'good-rod', quantity: 1 }],
@@ -554,7 +554,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE KITCHEN GARDEN',
     asks: ["My WATERING CAN's still out under all that cloud.", 'I left it by the beans at THE KITCHEN GARDEN.'],
     thanks: ['My can! The library beds have been gasping for it.', 'Here, three SITRUS BERRIES off my own bush.'],
-    lost: ['Lost my can? Never mind. The rain will do for now.', "It'll turn up at THE KITCHEN GARDEN again."],
+    lost: ['Lost my can? Never mind. The rain will do for now.', 'Look by the beans at THE KITCHEN GARDEN.'],
     reward: {
       items: [{ itemId: 'sitrus-berry', quantity: 3 }],
       received: 'You received three SITRUS BERRIES.',
@@ -592,7 +592,7 @@ export const ERRANDS: readonly Errand[] = [
     place: 'THE GREY STONES',
     asks: ['A sore loser ran off with our CHAMPION BELT!', 'He ran it all the way up to THE GREY STONES!'],
     thanks: ['The belt! Back on its hook, where it belongs.', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
-    lost: ['You had the belt, and lost it? That stings.', "It'll be up at THE GREY STONES again."],
+    lost: ['You had the belt, and lost it? That stings.', "That sore loser's back up at THE GREY STONES."],
     reward: {
       items: [{ itemId: 'focus-band', quantity: 1 }],
       received: 'You received a FOCUS BAND.',
