@@ -179,6 +179,19 @@ export function followStep(
 }
 
 /**
+ * How far above its feet a following Pokémon's picture may reach and still be
+ * small: a tile and a quarter. The starters (14 to 16 pixels) and their first
+ * evolutions (17 to 20) are within it; the last (23) are not, and are the ones
+ * whose pictures, 26 to 28 pixels wide, reach across a player beside them.
+ */
+const SMALL_PICTURE_REACH = 20;
+
+/** Whether a following Pokémon's picture reaches well over a tile above its feet (`FOLLOWER_ART`): a VENUSAUR does, a BULBASAUR does not. */
+export function standsTall(species: FollowerSpeciesId): boolean {
+  return PARTNER_FEET_PIXEL_Y - FOLLOWER_ART[species].topPixelY > SMALL_PICTURE_REACH;
+}
+
+/**
  * Where the partner stands when the player arrives somewhere: behind them if
  * there is ground there, else at their side, else in front of them, else
  * nowhere - tucked away until they take a step.
@@ -194,6 +207,12 @@ export function followStep(
  * on their own row, a big partner's picture reaches across half of them (the
  * wave 2 playtest, on THE GAME CORNER's and THE BATTLE ARENA's mats), while
  * above them it is drawn behind them whole.
+ *
+ * Only a big partner is: a small one a row above is half hidden behind the
+ * player's head, and its top half, turned to face them, reads as a hat (the
+ * later-missions hunt, 7 Dec 2026: a Bulbasaur on the head of every player who
+ * pressed CONTINUE and came out facing THE RAID ARENA). It comes to their side,
+ * where it is no wider than a tile and crowds nobody (`standsTall`).
  *
  * `canStand` is the scene's word on the ground, on who is standing there and on
  * whether a figure there can be seen, so a partner never arrives in a wall, on
@@ -214,6 +233,8 @@ export function arrivalPlace(
    * 2026, on Millbrook's square).
    */
   besideFirst = false,
+  /** Who is arriving: a partner that does not stand tall goes to the side of a player facing up. Unnamed, it is taken for a big one. */
+  species?: FollowerSpeciesId,
 ): PartnerPlace {
   const sides: Record<Direction, readonly Direction[]> = {
     up: ['left', 'right'],
@@ -222,14 +243,17 @@ export function arrivalPlace(
     right: ['up', 'down'],
   };
   // Walked in facing up - onto a room's mat, the hall's or the yard's - behind
-  // is below, so the partner comes round in front instead: a big partner beside
-  // the player crowds half of them (its picture is two tiles wide), while one a
-  // row above is drawn behind them whole. Turned to face them, it is the first
-  // thing walked into, which is a swap.
+  // is below, so a big partner comes round in front instead: beside the player
+  // it crowds half of them (its picture is two tiles wide), while a row above
+  // it is drawn behind them whole. Turned to face them, it is the first thing
+  // walked into, which is a swap. A small one goes to their side, as a row
+  // above it is a hat on their head.
   const order: readonly Direction[] = besideFirst
     ? [...sides[facing], OPPOSITE[facing], facing]
     : facing === 'up'
-      ? ['up', ...sides.up, 'down']
+      ? species === undefined || standsTall(species)
+        ? ['up', ...sides.up, 'down']
+        : [...sides.up, 'up', 'down']
       : [OPPOSITE[facing], ...sides[facing], facing];
   // The tile below, last of all: the one place a partner is drawn over the player.
   const inOrder = [...order.filter((from) => from !== 'down'), 'down' as const];

@@ -2067,7 +2067,7 @@ export class BaseScene extends Phaser.Scene {
     const arrived = this.partner as PartnerFigure | null;
     const arrivedOn = arrived?.standingTile();
     if (arrived && arrivedOn && this.isBlocked(arrivedOn)) {
-      arrived.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile)));
+      arrived.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, arrived.species));
     }
     this.hangTheBanner();
     if (data.bout) {
@@ -8244,7 +8244,7 @@ export class BaseScene extends Phaser.Scene {
     }
     const place = data.throughDoor
       ? throughTheDoorPlace(this.currentTile, this.facing)
-      : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile));
+      : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, partner.species);
     const fromARaid = data.arrival === 'raid';
     const greeting: PartnerEmote | null =
       fromARaid || data.chose || (data.from === undefined && data.room === undefined && data.at === undefined)
@@ -8537,7 +8537,7 @@ export class BaseScene extends Phaser.Scene {
     this.createRoomCaptions(built);
     const partnerTile = this.partner?.standingTile();
     if (this.partner && partnerTile && this.isBlocked(partnerTile)) {
-      this.partner.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile)));
+      this.partner.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, this.partner.species));
     }
   }
 

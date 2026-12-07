@@ -6948,7 +6948,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Through a door or off a warp: the follower stands beside the player on the far side. */
   private standPartnerBesidePlayer(): void {
-    this.partner?.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile)));
+    if (this.partner) {
+      this.partner.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, this.partner.species));
+    }
   }
 
   /** The stars of the standing Pokemon about to be met shiny, a frame on (`standsShiny`). */
@@ -6985,7 +6987,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           who,
           place?.out
             ? place
-            : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), this.arrivedFromBattle),
+            : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), this.arrivedFromBattle, who.species),
         )
         : null;
     }
