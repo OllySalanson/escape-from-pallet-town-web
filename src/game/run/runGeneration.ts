@@ -27,7 +27,7 @@ import { extractionPointsOn, type ExtractionPoint } from '../world/extractionPoi
 import { withWorkedExitsOpen } from '../world/workedLandmarks';
 import { isLandingOpen } from '../world/valeQuarters';
 import { isStakeTrail, type WorldLoot } from '../world/loot';
-import { hasRaidStake, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
+import { hasRaidStake, layStakePastTheThing, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
@@ -984,20 +984,16 @@ export function generateRunPlan(
   );
   // What this raid is for (`world/raidStake.ts`). The ground it thins moves no
   // roll: the same pieces are laid, on the same stream, somewhere else.
+  const openExits = extractionPoints
+    .filter(
+      (point) =>
+        point.mapId === insertion.mapId &&
+        (point.requirement?.kind === 'always' || (point.requirement === undefined && point.unlockAtMs === 0)),
+    )
+    .map((point) => point.position);
+  const watches = trainers.filter((trainer) => trainer.mapId === insertion.mapId);
   const stakes = hasRaidStake(insertion.mapId)
-    ? stakeGround(
-        insertionMap,
-        insertion.position,
-        extractionPoints
-          .filter(
-            (point) =>
-              point.mapId === insertion.mapId &&
-              (point.requirement?.kind === 'always' || (point.requirement === undefined && point.unlockAtMs === 0)),
-          )
-          .map((point) => point.position),
-        trainers.filter((trainer) => trainer.mapId === insertion.mapId),
-        standingGround(insertionMap),
-      )
+    ? stakeGround(insertionMap, insertion.position, openExits, watches, standingGround(insertionMap))
     : undefined;
   const loot = generateLoot(content.maps, reservedTiles, rng, isReachable, stakes && { mapId: insertion.mapId, ground: stakes });
   if (stakes) {
@@ -1087,6 +1083,25 @@ export function generateRunPlan(
     // Only a held mission's thing is seated near: one followed in free play lies anywhere in its place, as any favour's does.
     outfitting.guidedMission?.held === true,
   );
+  // A held mission's raid on ground with no seat for a stake - a new save's
+  // first, MILLBROOK alone under the cloud - lays it a few steps past the
+  // thing instead, the way its hunter will come (`layStakePastTheThing`).
+  if (!stakes && hasRaidStake(insertion.mapId) && outfitting.guidedMission?.held === true && laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided)) {
+    const pastTheThing = layStakePastTheThing(
+      insertionMap,
+      insertion.position,
+      laidGuided.position,
+      openExits,
+      watches,
+      standingGround(insertionMap),
+      reservedTiles.get(insertion.mapId) ?? new Set<string>(),
+      createSeededRng((seed ^ STAKE_STREAM) >>> 0),
+      outfitting.firstRaid === true,
+    );
+    if (pastTheThing) {
+      loot[insertion.mapId] = [...(loot[insertion.mapId] ?? []), pastTheThing];
+    }
+  }
   const keptGuided = kept.find((each) => each.errand.id === guidedLoot);
   // A thing the last raid lost is in its bag where the player fell, searched as a cache is.
   const waitingGuided = outfitting.guidedMission?.inTheLostHaul;

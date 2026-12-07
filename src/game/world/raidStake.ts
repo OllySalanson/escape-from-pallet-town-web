@@ -1,7 +1,7 @@
 import { MATERIAL_IDS, type ItemId } from '../items';
 import { STEP_DIRECTIONS, linkKey, nextTileFromDirection, type Direction, type GridLinks, type GridPosition } from '../movement/gridMovement';
 import type { SeededRng } from '../run/rng';
-import type { WorldMapDefinition, WorldMapId } from '../worldMap';
+import { isTallGrassInMap, type WorldMapDefinition, type WorldMapId } from '../worldMap';
 import type { WorldLoot } from './loot';
 import { guardedTiles } from './guards';
 import { stepCostAt, stepDistances, type StepCosts } from './mapStructure';
@@ -107,24 +107,7 @@ export function stakeGround(
   if (remembered !== undefined) {
     return remembered ?? undefined;
   }
-  const blocked = new Set<string>();
-  for (const entity of map.entities) {
-    blocked.add(`${entity.position.x},${entity.position.y}`);
-    for (const tile of entity.idle?.roam ?? []) {
-      blocked.add(`${tile.x},${tile.y}`);
-    }
-  }
-  const isWall = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] !== false;
-  // A guard's reach is a fight on the ground as surely as a watch is (`guards.ts`).
-  for (const tile of guardedTiles(map.entities, isWall)) {
-    blocked.add(`${tile.x},${tile.y}`);
-  }
-  for (const watch of watches) {
-    blocked.add(`${watch.position.x},${watch.position.y}`);
-    for (const tile of trainerSightTiles(watch, isWall)) {
-      blocked.add(`${tile.x},${tile.y}`);
-    }
-  }
+  const blocked = figuresAndWatches(map, watches);
   // Twice over: with every figure and watch a wall, which is the walk that is sure,
   // and on the ground alone, which is the shortest a player who pays a toll can make it.
   const steps = stepDistances(map.collision, landing, blocked);
@@ -181,6 +164,104 @@ export function stakeGround(
   const ground = seats.length > 0 ? { walkOut, seats, steps, standing: standingMask } : undefined;
   known.set(key, ground ?? null);
   return ground;
+}
+
+/**
+ * Every tile a figure stands or roams on, a guard reaches or a trainer
+ * watches: a wall to a walk that must be sure of no fight on the way.
+ */
+function figuresAndWatches(map: WorldMapDefinition, watches: readonly TrainerWatch[]): Set<string> {
+  const blocked = new Set<string>();
+  for (const entity of map.entities) {
+    blocked.add(`${entity.position.x},${entity.position.y}`);
+    for (const tile of entity.idle?.roam ?? []) {
+      blocked.add(`${tile.x},${tile.y}`);
+    }
+  }
+  const isWall = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] !== false;
+  // A guard's reach is a fight on the ground as surely as a watch is (`guards.ts`).
+  for (const tile of guardedTiles(map.entities, isWall)) {
+    blocked.add(`${tile.x},${tile.y}`);
+  }
+  for (const watch of watches) {
+    blocked.add(`${watch.position.x},${watch.position.y}`);
+    for (const tile of trainerSightTiles(watch, isWall)) {
+      blocked.add(`${tile.x},${tile.y}`);
+    }
+  }
+  return blocked;
+}
+
+/** How far past a held mission's thing its stake lies, in steps: in sight of it, a second or so on. */
+export const PAST_THE_THING_STEPS = { least: 5, most: 10 } as const;
+/** How much further from the nearest way out than the thing the stake lies, at least: it is the wrong way. */
+export const PAST_THE_THING_FURTHER_OUT = 4;
+
+/**
+ * The stake of a raid out for a held mission on ground with no seat for one
+ * (`stakeGround`). A new save's first raid is that raid: under the portal's
+ * cloud the vale is MILLBROOK alone, which has nowhere `STAKE_LEAST_WALK` out
+ * and `STAKE_LEAST_WALK_OUT` from a way out, so it laid nothing at all - not
+ * the stake, not the money on the way - and the raid was the catch, Joy's
+ * bag and the ride, with nothing worth stopping for between the find and the
+ * ride. Lifting the thing is heard, and the hunter that comes has a head start
+ * on the far side of the player from the ways out (`liftChaseDue`,
+ * `HunterPack.comeFor`), which lets straight for the ride get away and lets
+ * stopping be caught: there was nothing to stop for (first-session critic,
+ * round 2, 7 Dec 2026: "no greed in a greed game").
+ *
+ * So the stake lies a few steps past the thing, in sight of it, further from
+ * every way out than the thing is and further from the landing - beyond it,
+ * the way the hunter will come. The thing lifted, the compass swings to the
+ * ride, and just the other way the stake glints: one more, or the ride? On
+ * the stake's own stream, so nothing else in a seed moves; undefined where no
+ * tile fits.
+ */
+export function layStakePastTheThing(
+  map: WorldMapDefinition,
+  landing: GridPosition,
+  thing: GridPosition,
+  openExits: readonly TileLike[],
+  watches: readonly TrainerWatch[],
+  standing: readonly (TileLike & { readonly index: number })[],
+  reserved: Set<string>,
+  rng: SeededRng,
+  firstRaid: boolean,
+): WorldLoot | undefined {
+  const contents = stakeContents(rng, firstRaid);
+  const blocked = figuresAndWatches(map, watches);
+  const fromLanding = stepDistances(map.collision, landing, blocked);
+  const fromThing = stepDistances(map.collision, thing, blocked);
+  const outs = openExits.map((exit) => stepDistances(map.collision, exit, blocked));
+  const walkOut = (tile: GridPosition): number => {
+    const walks = outs.map((field) => field[tile.y]?.[tile.x] ?? -1).filter((walk) => walk >= 0);
+    return walks.length > 0 ? Math.min(...walks) : -1;
+  };
+  const thingOut = walkOut(thing);
+  const thingWalk = fromLanding[thing.y]?.[thing.x] ?? -1;
+  if (thingOut < 0 || thingWalk < 0) {
+    return undefined;
+  }
+  const seats = standing.filter((tile) => {
+    const walk = fromThing[tile.y]?.[tile.x] ?? -1;
+    return (
+      walk >= PAST_THE_THING_STEPS.least &&
+      walk <= PAST_THE_THING_STEPS.most &&
+      Math.abs(tile.x - thing.x) <= IN_SIGHT.across &&
+      Math.abs(tile.y - thing.y) <= IN_SIGHT.down &&
+      (fromLanding[tile.y]?.[tile.x] ?? -1) > thingWalk &&
+      walkOut(tile) >= thingOut + PAST_THE_THING_FURTHER_OUT &&
+      !blocked.has(`${tile.x},${tile.y}`) &&
+      !reserved.has(`${tile.x},${tile.y}`) &&
+      !isTallGrassInMap(map, tile)
+    );
+  });
+  if (seats.length === 0) {
+    return undefined;
+  }
+  const { x, y } = seats[rng.int(0, seats.length - 1)];
+  reserved.add(`${x},${y}`);
+  return { id: `${map.id}/stake`, position: { x, y }, itemId: contents.itemId, quantity: contents.quantity, chance: 1 };
 }
 
 /** What this raid's stake holds. */

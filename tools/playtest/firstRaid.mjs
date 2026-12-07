@@ -2,7 +2,7 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--home] [--full-pack]]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home] [--full-pack]]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --home goes
@@ -13,7 +13,10 @@
 // walks up to the Pidgey Oak names, fights it under half HP and throws a ball (or,
 // with --ko, knocks it out and goes to the second), then fetches Joy's MEDICINE BAG
 // the compass turns to (the ride home waits for it), then walks out by the nearest
-// exit, running from anything else wild, to the result card.
+// exit, running from anything else wild, to the result card. With --greedy it
+// goes for the raid's stake once the bag is in the pack and the ride called -
+// the one a new save's first raid lays a few steps past the bag - and says
+// whether a hunter is after it by the time it has the money.
 //
 // It presses real keys into the real scene on stepped 60fps frames, so the seconds
 // it reports are game seconds, with a quarter of a second of a person's reaction
@@ -44,6 +47,7 @@ const playCatch = args.includes('--catch');
 const knockOut = args.includes('--ko');
 // Walks to the ride first, while it waits for the mission's thing, and steps on it.
 const tryTheRide = args.includes('--try-the-ride');
+const greedy = args.includes('--greedy');
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
@@ -351,6 +355,8 @@ try {
   await wait(300);
   await shot('the-raid-is-yours');
   stage('The raid opens');
+  // What this raid laid to be greedy for: a run --greedy is not dealt one can be stopped here and started again.
+  say(`the stake: ${await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('world'); const at = (b.runSession?.plan?.loot[b.currentMap.id] ?? []).find((piece) => piece.id === b.currentMap.id + '/stake'); return at ? at.quantity + ' ' + at.itemId + ' at ' + at.position.x + ',' + at.position.y : 'none'; })()`)}`);
   if (playCatch) {
     const inWorld = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('world'); return ${expression}; })()`);
     const fightView = () => page.evaluate(`${GAME}.scene.getScene('battle').describeForTest()`);
@@ -504,6 +510,7 @@ try {
       }
     }
     let triedTheRide = false;
+    let grabbed = false;
     stage('The catch');
     await shot('after-the-catch');
     // A walk is cut short by whatever the raid says on the way - a find, a pack too full - so it is tried again.
@@ -548,6 +555,23 @@ try {
         await shot('compass-home');
         stage('The mission');
         await shot('the-mission-found');
+        continue;
+      }
+      // --greedy: the stake, once the thing is in the pack and its ride called.
+      const stake =
+        greedy && !grabbed
+          ? await inWorld(`(() => { if (!b.runSession.missionRideCalled) return null; const at = (b.runSession.plan.loot[b.currentMap.id] ?? []).find((piece) => piece.id === b.currentMap.id + '/stake'); return at && !b.collectedLootIds.has(at.id) ? at.position : null; })()`).catch(() => null)
+          : null;
+      if (stake) {
+        await shot('the-stake-glints');
+        say(`goes for the stake at ${stake.x},${stake.y}: ${JSON.stringify(await inWorld(`({ from: { ...b.currentTile }, hunted: b.hunterPackHere()?.lead(b.currentTile) !== undefined })`))}`);
+        await walk(`[${JSON.stringify(stake)}]`, `the stake at ${stake.x},${stake.y}`, inWorld).catch((error) => say(String(error.message)));
+        if (await inWorld(`b.collectedLootIds.has(b.currentMap.id + '/stake')`)) {
+          grabbed = true;
+          say(`took the stake; a hunter after the player: ${await inWorld(`(() => { const h = b.hunterPackHere()?.lead(b.currentTile); return h ? h.position.x + ',' + h.position.y + ' ' + h.mode : 'none'; })()`)}`);
+          await lineShot('the-stake-taken');
+        }
+        await readOn();
         continue;
       }
       const exit = await inWorld(`b.nearestExitCue()?.position ?? null`).catch(() => null);
