@@ -2665,6 +2665,30 @@ describe("the battle's keys and mouse", () => {
     battle.update(0, 16);
     expect(dialog.advance.mock.calls.length).toBe(advanced + 1);
   });
+
+  it('reads a line on with B, Backspace or Escape, as FireRed reads one on with A or B', () => {
+    // On a phone BACK did nothing under a battle line: a tap with no answer
+    // (the phone hunt, 7 Dec 2026).
+    const { battle, dialog, renderedTexts, press } = onTheMenu();
+    command(renderedTexts, 'BALL ×').handlers.pointerdown();
+    command(renderedTexts, 'POKé BALL ×').handlers.pointerdown();
+    expect(battle.mode).toBe('events');
+    Object.assign(dialog, { visible: true });
+    dialog.isCurrentMessageComplete = true;
+    const advanced = dialog.advance.mock.calls.length;
+
+    press('backKey');
+    expect(dialog.advance.mock.calls.length).toBe(advanced + 1);
+
+    // Escape is answered on its own 'down', and read by the next frame.
+    (battle as unknown as { goBack(): void }).goBack();
+    expect(dialog.advance.mock.calls.length).toBe(advanced + 1);
+    battle.update(0, 16);
+    expect(dialog.advance.mock.calls.length).toBe(advanced + 2);
+    // Once: the next frame reads nothing more on.
+    battle.update(0, 16);
+    expect(dialog.advance.mock.calls.length).toBe(advanced + 2);
+  });
 });
 
 /**
@@ -3803,6 +3827,8 @@ describe('an evolution B can stop, as FireRed lets you', () => {
     const { driven, renderedTexts, dialog, charmander, evolutionTimers } = evolvingBattle();
     driven.onMessagesComplete();
     scratch(renderedTexts);
+    const clock = driven.time as unknown as { now: number };
+    clock.now = 1000;
     readUntil(driven, dialog, 'evolving');
 
     expect(charmander.level).toBe(16);
@@ -3813,6 +3839,12 @@ describe('an evolution B can stop, as FireRed lets you', () => {
     // Nothing but B moves it on: a press of the key that reads lines is ignored.
     driven.confirm();
     expect(driven.mode).toBe('evolving');
+    // B reads lines on too, so the second half of a double press that read the
+    // level up on is not taken as stopping it: it takes no B at first.
+    clock.now = 1000 + RELEASE_ARMING_MS - 1;
+    driven.goBack();
+    expect(driven.mode).toBe('evolving');
+    clock.now += 1;
 
     driven.goBack();
 
