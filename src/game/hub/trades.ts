@@ -127,7 +127,10 @@ export function traderLines(tradesMade: readonly string[]): readonly string[] {
           `I'm looking for the POKéMON ${name(first.wants)}! Wanna trade one for my ${name(first.gives)}?`,
           ...(open.length > 1 ? [`I'm after ${open.length - 1} more besides. My list says what for.`] : []),
         ]
-      : ['I have made every trade I came here to make. Thanks, you are a pal!']),
+      : // Said as he says the rest ("I'm looking for", "I'm after"): "I have
+        // made every trade I came here to make. Thanks, you are a pal!" was the
+        // one line of his left uncontracted (the AI-stank hunt, 7 Dec 2026).
+        ["That's every trade I came here for. Thanks, you're a pal!"]),
     'And a KADABRA, MACHOKE, GRAVELER or HAUNTER traded to my game and back evolves on the way.',
   ];
 }
