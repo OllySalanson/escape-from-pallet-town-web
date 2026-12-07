@@ -874,6 +874,16 @@ describe('a small window', () => {
     expect(body(`${small} .workshop-skyline .workshop-stage`)).toContain('display: none;');
   });
 
+  it("never makes a build's card narrower than its words, nor breaks a count across lines (the phone hunt, 6 Dec 2026)", () => {
+    // Shared out evenly, HEALING II stood over its card's edge at 360x740, and "0 of 4" read "0 of" over a lone "4".
+    expect(body(`${small} .workshop-skyline`)).toContain('grid-auto-columns: minmax(min-content, 1fr);');
+    // Every window's rule for the row, the last of them being what stands.
+    const everyWindow = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors.trim() === ':where(.pixel-ui) .workshop-skyline');
+    expect(everyWindow.at(-1)?.[2]).toContain('grid-auto-columns: minmax(min-content, 1fr);');
+    expect(everyWindow.map(([, , rule]) => rule).join('')).not.toContain('minmax(0, 1fr)');
+    expect(body(':where(.pixel-ui) .workshop-cost small')).toContain('white-space: nowrap;');
+  });
+
   it("gives the chest its eight squares across: the locker stands beside the team, over the pack", () => {
     // The chest does not scroll sideways, so what was past its third square could not be seen at all.
     // A wider window takes the same arrangement wherever its chest would be cut (1920x1080: `chestIsSqueezed`).

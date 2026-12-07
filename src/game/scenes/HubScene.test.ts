@@ -2075,7 +2075,8 @@ describe('Brock', () => {
     const lockerTwo = ladder.slice(ladder.indexOf('data-outfit="secure-locker-2"'));
     const lockerTwoCard = lockerTwo.slice(0, lockerTwo.indexOf('</button>'));
     expect(lockerTwoCard).toContain('aria-label="After Locker I"');
-    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Locker I<\/span>/);
+    // LOCKER I is kept whole, so a narrow card breaks before it rather than leaving its I on a line alone (the phone hunt, 6 Dec 2026).
+    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Locker\u00a0I<\/span>/);
     // Short is said in words as well as red, never colour alone (playtest 40
     // #4), so the row needs no legend strip over it.
     expect(ladder).not.toContain('Red is not yet spare');

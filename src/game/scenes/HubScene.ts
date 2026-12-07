@@ -296,6 +296,15 @@ const BUILD_STARS_MS = 900;
 export function cardName(name: string): string {
   return name.replace(/^Healing machine/, 'Healing').replace(/^The ward$/, 'Ward');
 }
+/**
+ * A build's name with its numeral held to the word before it, so a card too
+ * narrow for the whole name breaks before LOCKER rather than leaving its I on
+ * a line alone: NEEDS LOCKER over a lone I on a 360x740 phone (the phone
+ * hunt, 6 Dec 2026).
+ */
+export function cardNameKept(name: string): string {
+  return cardName(name).replace(/ ([IVX]+)$/, '\u00a0$1');
+}
 const PANEL_MIN_WIDTH = 320;
 const PANEL_SHARE = 0.56;
 /** The rim card's heading while nobody can go: what the card is saying, before where it would have gone. */
@@ -3555,7 +3564,7 @@ export class HubScene extends Phaser.Scene {
           offer.state === 'locked'
             ? // The padlock and NEEDS the build it waits for: "[lock] LOCKER I"
               // alone on LOCKER II's card did not say so (the cynic's row 22).
-              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}Needs ${cardName(offer.requires?.name ?? 'an earlier one')}</span>`
+              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}Needs ${cardNameKept(offer.requires?.name ?? 'an earlier one')}</span>`
             : parts
                 .map((part) => {
                   const count = /^(\d+)×/.exec(part.ask)?.[1];
@@ -3568,7 +3577,7 @@ export class HubScene extends Phaser.Scene {
                 })
                 .join('');
         const state = built ? 'is-built' : offer.affordable ? 'is-ready' : offer.state === 'locked' ? 'is-locked' : 'is-short';
-        return `<button class="px-window px-card workshop-card ${state}" ${wiring}${start ? ' data-cursor-start' : ''} data-shows="${upgrade.id}" data-help="${escapeAttribute(help)}"><span class="workshop-stage">${picture}</span><strong class="px-name">${cardName(upgrade.name).replace(/ ([IVX]+)$/, ' $1')}</strong><small class="px-wrap workshop-effect">${upgrade.effect}</small><span class="workshop-costs">${cost}</span>${tag}</button>`;
+        return `<button class="px-window px-card workshop-card ${state}" ${wiring}${start ? ' data-cursor-start' : ''} data-shows="${upgrade.id}" data-help="${escapeAttribute(help)}"><span class="workshop-stage">${picture}</span><strong class="px-name">${cardNameKept(upgrade.name)}</strong><small class="px-wrap workshop-effect">${upgrade.effect}</small><span class="workshop-costs">${cost}</span>${tag}</button>`;
       })
       .join('');
     const shown = (this.workshopArmed !== undefined ? ladder.find((offer) => offer.upgrade.id === this.workshopArmed) : undefined) ?? first ?? ladder[0];
