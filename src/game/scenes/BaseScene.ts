@@ -61,6 +61,7 @@ import {
   starterQuestion,
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
+import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
 import {
   ERRANDS,
   FAVOUR_ANSWERS,
@@ -312,6 +313,7 @@ import {
   partnerOf,
   partnerReaction,
   type PartnerEmote,
+  type PartnerPlace,
   type PartnerSpeciesId,
 } from '../base/partner';
 import {
@@ -816,6 +818,11 @@ export interface BaseSceneData {
   readonly choosing?: boolean;
   /** The ball just taken off that rail, so Oak hands it over and says what a raid is. */
   readonly chose?: StarterSpeciesId;
+  /**
+   * The hall's camera as it stood at YES, so the hall built again with the
+   * partner in it comes back under the very same view (`partnerSendOut.ts`).
+   */
+  readonly heldView?: HallView;
 }
 
 interface BaseControls {
@@ -1239,6 +1246,38 @@ export class BaseScene extends Phaser.Scene {
    * While he is, nothing is the player's to do.
    */
   private rivalAtTheRail: { readonly sprite: Phaser.GameObjects.Sprite; readonly ball: Phaser.GameObjects.Image | null } | null = null;
+  /** BLUE's ball, left on the rail from the moment the partner is chosen until he walks up for it. */
+  private rivalBall: Phaser.GameObjects.Image | null = null;
+  /**
+   * The partner coming out of its ball at the rail (`base/partnerSendOut.ts`):
+   * the ball in flight, the burst it opens in, and what the partner will be
+   * once it is out. Nothing is the player's to do while it plays.
+   */
+  private sendOut: {
+    elapsedMs: number;
+    /** The ball's top-left on the rail, lifted as it was looked at, and on the tile the partner will stand on. */
+    readonly from: Point;
+    readonly to: Point;
+    /** Over everybody while it is in the air; among them once it is down on the floor. */
+    readonly airDepth: number;
+    readonly floorDepth: number;
+    readonly ball: Phaser.GameObjects.Image;
+    readonly burst: Phaser.GameObjects.Graphics;
+    readonly place: PartnerPlace;
+    readonly greeting: PartnerEmote | null;
+    readonly then: () => void;
+  } | null = null;
+  /**
+   * From YES until the player's first step: the hall's view stays lifted for
+   * the box along the foot, as it was while choosing, so the box Oak hands the
+   * partner over in comes up where the question was rather than over the
+   * stands; and the player is drawn as they chose, the pack going on their back
+   * with the turn of that first step rather than popping on as the hall is built
+   * again (`beginStep`).
+   */
+  private handingOver = false;
+  /** Where the partner just chosen will stand once it is out of its ball, and what it says as it comes out. */
+  private partnerInBall: { readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
   /**
    * Oak is to take the player to Joy (`base/oakEscort.ts`): home from the first
    * raid, to her at the shore; home with the partner fainted, to her Center's door.
@@ -1434,7 +1473,9 @@ export class BaseScene extends Phaser.Scene {
         ? 'leaving'
         : this.jump
           ? 'jumping'
-          : this.seaGlass && !this.seaGlass.looking
+          : this.sendOut
+            ? 'sending-out'
+            : this.seaGlass && !this.seaGlass.looking
             ? 'telescope'
             : this.walkPlan
             ? 'walking-on-its-own'
@@ -1693,6 +1734,10 @@ export class BaseScene extends Phaser.Scene {
     this.keeperMark = null;
     // Destroyed with the scene that drew him.
     this.rivalAtTheRail = null;
+    this.rivalBall = null;
+    this.sendOut = null;
+    this.handingOver = false;
+    this.partnerInBall = null;
     this.harbourMarks = new Map();
     this.thoughts = new Map();
     this.afterSaid = null;
@@ -1946,6 +1991,7 @@ export class BaseScene extends Phaser.Scene {
     this.pitGiftImage = null;
     this.pitGiftFlight = null;
     this.createFigures();
+    this.handingOver = data.chose !== undefined;
     this.createPlayer();
     // Somebody else's partner arrives where this player's own could, and never on top of it.
     this.harbourFigures = new HarbourFigures(
@@ -1976,12 +2022,14 @@ export class BaseScene extends Phaser.Scene {
     // stops the key that walked in off the mat walking straight back out.
     this.spentPresses.spendHeld(this.directionKeys());
     this.configureCamera();
-    this.hallView = hallViewAt({ x: 0, y: 0 });
+    // Built again at YES with the partner in it, the hall comes back under the
+    // view it was left under, lifted for the box along the foot as it was.
+    this.hallView = data.heldView ?? hallViewAt({ x: 0, y: 0 });
     this.peekPressMs = 0;
     this.peeking = false;
     this.leaningOver = false;
     this.wasLeaningOver = false;
-    this.settleHallCamera(0, true);
+    this.settleHallCamera(0, data.heldView === undefined);
     // Phaser works the camera's view out as it draws, so until the first frame
     // `worldView` is wherever the camera was before it was placed: a box said on
     // arriving (Oak's first words at the rail) was seated clear of nobody and
@@ -2052,7 +2100,10 @@ export class BaseScene extends Phaser.Scene {
         this.game.canvas.style.cursor = '';
       }
     });
-    this.cameras.main.fadeIn(160, 0, 0, 0);
+    // Built again under the view it was left under, it is the same picture: nothing to fade.
+    if (!data.heldView) {
+      this.cameras.main.fadeIn(160, 0, 0, 0);
+    }
     this.ready = true;
     // Home from a raid, the boat says so.
     if (boatHome) {
@@ -2111,7 +2162,8 @@ export class BaseScene extends Phaser.Scene {
     if (this.choosing) {
       this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
     } else if (data.chose) {
-      this.handOverPartner(data.chose, [OAK_AT_THE_RAIL]);
+      const chose = data.chose;
+      this.sendOutPartner(chose, () => this.handOverPartner(chose, [OAK_AT_THE_RAIL]));
     } else if (revived) {
       this.say([OAK_BROUGHT_THEM_ROUND], [OAK_AT_THE_RAIL]);
     } else if (abandoned) {
@@ -2380,6 +2432,13 @@ export class BaseScene extends Phaser.Scene {
 
     if (this.cheer && this.advanceCheer(deltaMs)) {
       this.closePhrases();
+      return;
+    }
+
+    // The partner coming out of its ball at the rail: the player watches.
+    if (this.sendOut) {
+      this.closePhrases();
+      this.advanceSendOut(deltaMs);
       return;
     }
 
@@ -3078,7 +3137,9 @@ export class BaseScene extends Phaser.Scene {
     // along the foot as FireRed's do, with the ball's picture in the top corner:
     // lifted by half the box's band, the player stands clear of it by the lean's
     // own limit, so the box is never sent up over the picture to keep off them.
-    const band = this.choosing ? DIALOG_HEIGHT + DIALOG_MARGIN * 2 : 0;
+    // And from YES until the first step, so the box the partner is handed over
+    // in comes up where the question was rather than over the stands.
+    const band = this.choosing || this.handingOver ? DIALOG_HEIGHT + DIALOG_MARGIN * 2 : 0;
     const seen = { width: this.scale.width - cover.right, height: this.scale.height - cover.bottom };
     // A window too small for the portal beside its card (a phone) still looks round to the way in under the card.
     const wayIn = this.arenaPanel === 'rim' && this.aimed && !this.portal?.open ? this.arena.pointOfLanding(this.aimed) : null;
@@ -8171,6 +8232,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private beginStep(targetTile: GridPosition): void {
+    if (this.handingOver) {
+      this.handingOver = false;
+      this.dressPlayer();
+    }
     this.targetTile = targetTile;
     this.stepProgress = 0;
     this.stepDurationMs =
@@ -8254,6 +8319,11 @@ export class BaseScene extends Phaser.Scene {
             ? 'heart'
             : 'happy'
         : null;
+    // Just chosen at the rail, it is in the ball Oak handed over, and comes out of it (`sendOutPartner`).
+    if (data.chose && data.heldView) {
+      this.partnerInBall = { place, greeting };
+      return;
+    }
     // Home from a raid the house has the floor, and the chirp would talk over it.
     this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, quietGreeting: fromARaid });
   }
@@ -8265,7 +8335,7 @@ export class BaseScene extends Phaser.Scene {
    * while no partner is out, so no way of healing it can forget to.
    */
   private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
-    if (this.partner || this.leaving || this.jump) {
+    if (this.partner || this.leaving || this.jump || this.sendOut || this.partnerInBall) {
       return;
     }
     const partner = partnerOf(this.savedGame.stash);
@@ -10117,7 +10187,7 @@ export class BaseScene extends Phaser.Scene {
     this.goTo({ savedGame: this.savedGame, from: room.id, throughDoor: true }, 'interiorLeave');
   }
 
-  private goTo(data: BaseSceneData, sound: 'interiorEnter' | 'interiorLeave' | 'heal' | 'confirm'): void {
+  private goTo(data: BaseSceneData, sound: 'interiorEnter' | 'interiorLeave' | 'heal' | 'confirm', fade = true): void {
     if (this.leaving) {
       return;
     }
@@ -10126,6 +10196,10 @@ export class BaseScene extends Phaser.Scene {
     this.showHint('');
     this.partner?.tuckIn();
     audioManager.play(sound);
+    if (!fade) {
+      this.scene.start('base', data);
+      return;
+    }
     this.cameras.main.fadeOut(120, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
       this.scene.start('base', data),
@@ -10337,7 +10411,94 @@ export class BaseScene extends Phaser.Scene {
     }
     countPlay({ kind: 'starter', detail: starter });
     harbourToBeNamed = true;
-    this.goTo({ savedGame, room: CHOOSING_ROOM, at: { ...this.currentTile }, facing: this.facing, chose: starter }, 'confirm');
+    // No fade: the hall is built again with the partner in it under the very view
+    // it was chosen under, and the ball is tossed down out of it (`partnerSendOut.ts`).
+    this.goTo(
+      { savedGame, room: CHOOSING_ROOM, at: { ...this.currentTile }, facing: this.facing, chose: starter, heldView: this.hallView },
+      'confirm',
+      false,
+    );
+  }
+
+  /**
+   * YES at the rail: the ball that was looked at is tossed down to the player's
+   * heel and opens with the partner in it (`base/partnerSendOut.ts`), then
+   * `then`. BLUE's ball stays on the rail for him meanwhile, so nothing on it
+   * comes and goes. A partner with nowhere to stand is simply out.
+   */
+  private sendOutPartner(starter: StarterSpeciesId, then: () => void): void {
+    const due = this.partnerInBall;
+    this.partnerInBall = null;
+    const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
+    if (!texture.has('ball.one')) {
+      const piece = BASE_PIECES['ball.one'];
+      texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
+    }
+    const rival = ballTile(rivalStarterFor(starter));
+    this.rivalBall = this.add.image(rival.x * TILE_SIZE, rival.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, rival.y));
+    const partner = partnerOf(this.savedGame.stash);
+    if (!due || !partner) {
+      then();
+      return;
+    }
+    if (!due.place.out) {
+      this.partner = new PartnerFigure(this, this.partnerHost(), partner, due.place, { greeting: due.greeting });
+      then();
+      return;
+    }
+    const at = ballTile(starter);
+    const lands = due.place.tile;
+    // Drawn from its middle, so a quarter turn keeps it on the pixel grid.
+    const ball = this.add.image(0, 0, texture.key, 'ball.one').setOrigin(0.5, 0.5);
+    this.sendOut = {
+      elapsedMs: 0,
+      from: { x: at.x * TILE_SIZE, y: at.y * TILE_SIZE - RAIL_BALL_LIFT },
+      to: { x: lands.x * TILE_SIZE, y: lands.y * TILE_SIZE },
+      airDepth: atRow(FIGURE_BAND, Math.max(at.y, lands.y) + 1.5),
+      floorDepth: atRow(FIGURE_BAND, lands.y + 0.5),
+      ball,
+      burst: this.add.graphics().setDepth(atRow(FIGURE_BAND, lands.y + 1.5)),
+      place: due.place,
+      greeting: due.greeting,
+      then,
+    };
+    this.advanceSendOut(0);
+  }
+
+  /** The ball's flight and the sparks it opens in, a frame at a time on the scene's clock. */
+  private advanceSendOut(deltaMs: number): void {
+    const out = this.sendOut;
+    if (!out) {
+      return;
+    }
+    const wasOpen = out.elapsedMs >= SEND_OUT_OPEN_MS;
+    out.elapsedMs += deltaMs;
+    const pose = sendOutPose(out.elapsedMs, out.from, out.to);
+    if (pose.ball) {
+      out.ball
+        .setPosition(pose.ball.x + TILE_SIZE / 2, pose.ball.y + TILE_SIZE / 2)
+        .setAngle(pose.ball.quarterTurns * 90)
+        .setDepth(pose.ball.y > out.to.y - SEND_OUT_ON_THE_FLOOR ? out.floorDepth : out.airDepth);
+    }
+    out.ball.setVisible(pose.ball !== null);
+    out.burst.clear();
+    for (const spark of pose.sparks) {
+      out.burst.fillStyle(spark.light ? SEND_OUT_FLASH_INK : SEND_OUT_SPARK_INK, 1);
+      out.burst.fillRect(pose.middle.x + spark.x - Math.floor(spark.size / 2), pose.middle.y + spark.y - Math.floor(spark.size / 2), spark.size, spark.size);
+    }
+    if (pose.opened && !wasOpen) {
+      audioManager.play('sendOut');
+      const partner = partnerOf(this.savedGame.stash);
+      if (partner && !this.partner) {
+        this.partner = new PartnerFigure(this, this.partnerHost(), partner, out.place, { greeting: out.greeting, outOfItsBall: true });
+      }
+    }
+    if (pose.done) {
+      out.ball.destroy();
+      out.burst.destroy();
+      this.sendOut = null;
+      out.then();
+    }
   }
 
   /**
@@ -10374,6 +10535,8 @@ export class BaseScene extends Phaser.Scene {
     const stand = { x: at.x, y: at.y + 1 };
     const path = this.rivalWalkTo(stand);
     if (!path) {
+      this.rivalBall?.destroy();
+      this.rivalBall = null;
       then();
       return;
     }
@@ -10382,7 +10545,8 @@ export class BaseScene extends Phaser.Scene {
       const piece = BASE_PIECES['ball.one'];
       texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
     }
-    const ball = this.add.image(at.x * TILE_SIZE, at.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, at.y));
+    const ball = this.rivalBall ?? this.add.image(at.x * TILE_SIZE, at.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, at.y));
+    this.rivalBall = null;
     const appearance = getWorldCharacterAppearance('npc', 'blue');
     const [from] = path;
     const sprite = this.add
@@ -11611,11 +11775,12 @@ export class BaseScene extends Phaser.Scene {
   /**
    * The pack on the player's back about the base: the one the rack has out while
    * they are in the hall, and otherwise the one it would open on, which is the
-   * best the vault holds. Nothing until a game has begun, and nothing if the
+   * best the vault holds. Nothing until a game has begun and the player has
+   * stepped off the rail with their partner (`handingOver`), and nothing if the
    * vault holds no pack at all.
    */
   private wornPack(): PackItemId | null {
-    if (this.choosing) {
+    if (this.choosing || this.handingOver) {
       return null;
     }
     return (this.kit ? this.kit.flow.packItemId : bestPackIn(this.savedGame.stash.listItems())) ?? null;
@@ -11901,6 +12066,11 @@ export const RAIL_HINT = '[SPACE] LOOK DOWN';
 
 /** How far a ball on the rail rises off its ledge while it is looked at, in pixels: clear of the marker over the head of whoever faces it from below. */
 export const RAIL_BALL_LIFT = 10;
+/** How near the floor, in pixels, the partner's ball tossed from the rail is down among the figures. */
+const SEND_OUT_ON_THE_FLOOR = 6;
+/** The sparks a partner's ball opens in at the rail: white, and every other one pale gold. */
+const SEND_OUT_FLASH_INK = 0xf8f8f8;
+const SEND_OUT_SPARK_INK = 0xf8e070;
 
 /**
  * The name the player gave, for this sitting. It is kept on the device
