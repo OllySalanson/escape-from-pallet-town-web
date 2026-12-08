@@ -330,6 +330,7 @@ import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { RainOverlay } from '../ui/rainOverlay';
 import { hunterWarningStrength } from '../world/hunterWarning';
+import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, wipeRing, wipeSquare, type BattleWipe } from '../world/battleWipe';
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
@@ -1098,6 +1099,8 @@ const LANDING_RING_SHADE = 0x101018;
 /** How long the board says a clean landing is one, while the raid gets going. */
 const LANDING_PLATE_MS = 1500;
 const ARRIVAL_CLOUD_DEPTH = 100000;
+/** The wipe into a fight goes over everything the raid draws, the cloud of a landing included. */
+const BATTLE_WIPE_DEPTH = ARRIVAL_CLOUD_DEPTH + 10;
 const DUST_LIGHT_INK = 0xb8a880;
 /** The ground taking the landing: how long it shakes, how hard, and how many dashes make the ring. */
 const LANDING_SHAKE_MS = 170;
@@ -1288,6 +1291,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Every `JustDown` this scene would ask goes through here - see `KeyPresses`. */
   private readonly keyPresses = new KeyPresses(() => this.currentFrame());
   private isWarping = false;
+  /**
+   * The world going to pieces into a fight (`world/battleWipe.ts`): which way
+   * it goes, from which tile, how far in, and what it is drawn on. Undefined
+   * outside the hand-over.
+   */
+  private battleWipe:
+    | { readonly wipe: BattleWipe; readonly from: GridPosition; elapsedMs: number; readonly graphics: Phaser.GameObjects.Graphics }
+    | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
   private raidWrittenAt = Number.NEGATIVE_INFINITY;
   /** Whether that write was taken: a driver reads it, as nothing on screen says. */
@@ -1745,6 +1756,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private resetStateFromPreviousRaid(): void {
     this.lookMs = 0;
+    // Its graphics went with the scene that started the fight.
+    this.battleWipe = undefined;
     this.tappedWalk = null;
     this.refusedLootIds.clear();
     // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
@@ -2327,6 +2340,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   public update(_time: number, deltaMs: number): void {
+    this.drawBattleWipe(deltaMs);
     if (this.arrival) {
       this.advanceArrival(deltaMs);
       return;
@@ -11457,10 +11471,62 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     writeRaidResume(new SaveManager(), 'battle', data);
     this.isWarping = true;
     this.player.stop();
-    this.cameras.main.fadeOut(180, 0, 0, 0);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start('battle', data);
-    });
+    const fight = () => this.scene.start('battle', data);
+    // A player who asks for less motion is spared the flashes and the rings.
+    if (prefersReducedMotion()) {
+      this.cameras.main.fadeOut(180, 0, 0, 0);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, fight);
+      return;
+    }
+    this.battleWipe = {
+      wipe: battleWipeFor(encounter),
+      from: { ...this.currentTile },
+      elapsedMs: 0,
+      graphics: this.add.graphics().setScrollFactor(0).setDepth(BATTLE_WIPE_DEPTH),
+    };
+    // On the scene's own clock, as the wipe is drawn: a stepped loop and a slow
+    // frame both see it end on the frame it is black.
+    this.time.delayedCall(BATTLE_WIPE_MS, fight);
+  }
+
+  /**
+   * Draws the wipe this far in (`world/battleWipe.ts`): a black square on each
+   * map tile on screen, as big as its ring's turn has made it, and the flash
+   * over all of it. The squares sit on the map's own grid, so the world goes
+   * to pieces along the lines it is built on.
+   */
+  private drawBattleWipe(deltaMs: number): void {
+    const wiping = this.battleWipe;
+    if (!wiping) {
+      return;
+    }
+    wiping.elapsedMs += deltaMs;
+    const { width, height } = this.scale;
+    const camera = this.cameras.main;
+    const left = Math.round(camera.scrollX);
+    const top = Math.round(camera.scrollY);
+    const view = {
+      left: Math.floor(left / TILE_SIZE),
+      top: Math.floor(top / TILE_SIZE),
+      right: Math.floor((left + width - 1) / TILE_SIZE),
+      bottom: Math.floor((top + height - 1) / TILE_SIZE),
+    };
+    const farthest = wipeFarthest(wiping.from, view);
+    const graphics = wiping.graphics.clear().fillStyle(WIPE_INK, 1);
+    for (let y = view.top; y <= view.bottom; y += 1) {
+      for (let x = view.left; x <= view.right; x += 1) {
+        const ring = wipeRing(wiping.wipe, x - wiping.from.x, y - wiping.from.y, farthest);
+        const side = wipeSquare(wiping.elapsedMs, ring, farthest, TILE_SIZE);
+        if (side > 0) {
+          const inset = (TILE_SIZE - side) / 2;
+          graphics.fillRect(x * TILE_SIZE - left + inset, y * TILE_SIZE - top + inset, side, side);
+        }
+      }
+    }
+    const flash = wipeFlashAlpha(wiping.elapsedMs);
+    if (flash > 0) {
+      graphics.fillStyle(wiping.wipe.flashInk, flash).fillRect(0, 0, width, height);
+    }
   }
 
   /**
@@ -13647,9 +13713,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // stop the clock.
     this.openingBriefingOpen = this.openingBriefingOpen && this.dialogBox.visible;
     const cutsceneRunning = this.cutscene !== undefined && !this.cutscene.waitingForPlayer;
+    // The wipe into a fight is the fight's first beat too (`world/battleWipe.ts`), so it is free.
     const clockMs =
       this.pendingTrainerBattle ||
       this.pendingWildBattle ||
+      this.battleWipe !== undefined ||
       this.openingBriefingOpen ||
       this.wireless !== undefined ||
       cutsceneRunning ||

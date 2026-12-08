@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { HUNTER_GLOW_BAND_ALPHAS, HUNTER_GLOW_BAND_PX } from '../world/hunterWarning';
+import { HUNTER_GLOW_BAND_ALPHAS, HUNTER_GLOW_BAND_PX, HUNTER_GLOW_INK } from '../world/hunterWarning';
 
 /**
  * The red rim round the screen that says the hunter is on the player's tail
@@ -8,7 +8,6 @@ import { HUNTER_GLOW_BAND_ALPHAS, HUNTER_GLOW_BAND_PX } from '../world/hunterWar
  * map and anything a search puts on it.
  */
 export const HUNTER_GLOW_DEPTH = 99;
-const GLOW_COLOUR = 0xd01c1c;
 
 export class HunterEdgeGlow {
   private readonly graphics: Phaser.GameObjects.Graphics;
@@ -39,7 +38,7 @@ export class HunterEdgeGlow {
       if (innerWidth <= band * 2 || innerHeight <= band * 2) {
         return;
       }
-      this.graphics.fillStyle(GLOW_COLOUR, alpha * stepped);
+      this.graphics.fillStyle(HUNTER_GLOW_INK, alpha * stepped);
       // Top and bottom run the band's full width; the sides fill between them,
       // so no corner pixel is painted twice and darker than its neighbours.
       this.graphics.fillRect(inset, inset, innerWidth, band);

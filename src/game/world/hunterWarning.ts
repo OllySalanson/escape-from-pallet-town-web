@@ -85,6 +85,9 @@ export function hunterWarningStrength(input: HunterWarningInput): number {
   return Math.max(arrival, heartbeat);
 }
 
+/** The hunter's red: its glow round the screen, and the flashes of the fight it starts (`battleWipe.ts`). */
+export const HUNTER_GLOW_INK = 0xd01c1c;
+
 /**
  * The glow's bands from the screen's edge inwards: each `HUNTER_GLOW_BAND_PX`
  * game pixels wide and fading, so the edge reads as a soft red rim in whole
