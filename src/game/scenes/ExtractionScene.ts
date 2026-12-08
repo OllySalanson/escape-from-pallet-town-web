@@ -15,6 +15,7 @@ import { isPlaytestRun } from '../dev/playtestMode';
 import { nextStepCard, vaultOf, whereSentences, type NextStepCard } from '../hub/nextStep';
 import { resultMoment, type HaulStow, type ResultMoment } from '../run/resultMoment';
 import { SaveManager } from '../save/SaveManager';
+import { levelText } from '../pokemon/levelText';
 import { formatElapsedClock, formatRaidClock } from '../run/raidClock';
 import {
   buildDefeatSequence,
@@ -1171,9 +1172,9 @@ export class ExtractionScene extends Phaser.Scene {
         const levelled = entry.toLevel > entry.fromLevel;
         return `<div class="px-row has-icon${levelled ? ' is-selected' : ''}">${pixelMonIconForDex(entry.dexId, entry.name)}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(entry.name)}</strong>${entry.shiny ? pixelShinyStar() : ''}</span><small>${
           levelled
-            ? `Level ${entry.fromLevel} to ${entry.toLevel}`
-            : `Level ${entry.toLevel} · ${shortOfNextLevel(entry)}`
-        }</small></span>${levelled ? pixelTag(`Level ${entry.toLevel}`, 'good', true) : pixelTag(`+${entry.experienceGained} xp`)}</div>`;
+            ? `${levelText(entry.fromLevel)} to ${levelText(entry.toLevel)}`
+            : `${levelText(entry.toLevel)} · ${shortOfNextLevel(entry)}`
+        }</small></span>${levelled ? pixelTag(levelText(entry.toLevel), 'good', true) : pixelTag(`+${entry.experienceGained} XP`)}</div>`;
       })
       .join('');
     return `<h3 class="px-subheading">Field experience</h3>${rows}`;
@@ -1398,7 +1399,7 @@ function pokemonRow(member: ReportPokemon, tag: RowTag): string {
   // Its icon at the head of the row in the ledger; the gamble's column is too
   // narrow for an icon beside a name, a bar and a tag, and its line broke.
   const icon = tag === 'banked' || tag === 'lost' || tag === 'waiting' || tag === 'reward';
-  return `<div class="px-row${icon ? ' has-icon' : ''}${tag === 'lost' ? ' is-lost' : ''}">${icon ? pixelMonIconForDex(member.dexId, member.name, member.currentHp, member.maxHp) : ''}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(member.name)}</strong>${member.shiny ? pixelShinyStar() : ''}${pixelHpBar(member.currentHp, member.maxHp)}</span><small>Level ${member.level} · ${member.currentHp}/${member.maxHp}\u00a0HP</small></span>${ROW_TAGS[tag]}</div>`;
+  return `<div class="px-row${icon ? ' has-icon' : ''}${tag === 'lost' ? ' is-lost' : ''}">${icon ? pixelMonIconForDex(member.dexId, member.name, member.currentHp, member.maxHp) : ''}<span class="px-row-main"><span class="px-row-line"><strong class="px-name">${escapeHtml(member.name)}</strong>${member.shiny ? pixelShinyStar() : ''}${pixelHpBar(member.currentHp, member.maxHp)}</span><small>${levelText(member.level)} · ${member.currentHp}/${member.maxHp}\u00a0HP</small></span>${ROW_TAGS[tag]}</div>`;
 }
 
 function itemTile(item: ReportItem, tag: RowTag, index: number): string {
