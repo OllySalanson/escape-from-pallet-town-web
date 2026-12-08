@@ -2,7 +2,7 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home] [--full-pack]]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --home goes
@@ -20,7 +20,10 @@
 //
 // It presses real keys into the real scene on stepped 60fps frames, so the seconds
 // it reports are game seconds, with a quarter of a second of a person's reaction
-// charged before each press. Every line is what happened: the time, the presses so
+// charged before each press. --live plays the same walk at real speed on a plain
+// build (`npx vite build`, no test mode), nothing paused or stepped: the game runs
+// on its own clock while the driver reads it and presses, so its seconds are the
+// wall clock's, roughly - the one real-speed pass, for how it plays on the glass. Every line is what happened: the time, the presses so
 // far, and what changed on the screen. At the end it prints the barriers in order and
 // the totals, and writes them to `<out>/first-raid.json`. Run it on a test-mode build
 // (`tools/playtest/README.md`). Exit code 1 is a raid never reached.
@@ -48,6 +51,7 @@ const knockOut = args.includes('--ko');
 // Walks to the ride first, while it waits for the mission's thing, and steps on it.
 const tryTheRide = args.includes('--try-the-ride');
 const greedy = args.includes('--greedy');
+const live = args.includes('--live');
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
@@ -67,7 +71,9 @@ try {
   await page.evaluate(`localStorage.clear()`);
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'), { what: 'the title', timeoutMs: 120000 });
-  await page.evaluate(`${GAME}.pauseLoop()`);
+  if (!live) {
+    await page.evaluate(`${GAME}.pauseLoop()`);
+  }
 
   let clockMs = 0;
   let presses = 0;
@@ -77,7 +83,7 @@ try {
   const stages = [];
   const frames = async (count) => {
     clockMs += count * FRAME_MS;
-    await page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`);
+    await (live ? new Promise((done) => setTimeout(done, count * FRAME_MS)) : page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`));
   };
   const wait = (ms) => frames(Math.max(1, Math.round(ms / FRAME_MS)));
   const stamp = () => `${(clockMs / 1000).toFixed(1).padStart(6)}s ${String(presses).padStart(3)} presses`;
