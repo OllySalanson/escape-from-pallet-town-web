@@ -983,11 +983,15 @@ export class ExtractionScene extends Phaser.Scene {
    * maker try walked with WALK IT - the raid clock is eight hours so the map can
    * be looked at, and "0:07 of 480:00" printed that stand-in as though it were a
    * limit somebody had raced; what is worth saying there is how long it took.
+   * Otherwise it is the clock as the raid read it, counting down, as the stage's
+   * chip says it: "RAID CLOCK 0:34 USED OF 5:00" over the full report was a
+   * meter reading, and the same clock said a second way a press after "4:26
+   * LEFT" (the AI-stank hunt, 8 Dec 2026).
    */
   private clockAside(): string {
     return isPlaytestRun()
       ? `Time taken ${formatElapsedClock(this.report.elapsedMs)}`
-      : `Raid clock ${this.report.clockLabel}`;
+      : `Raid clock ${this.timeLeft()}`;
   }
 
   /**
