@@ -566,7 +566,8 @@ describe('BattleScene command presentation', () => {
     );
     // Charmander's Scratch is highlighted, so the panel describes that move.
     expect(summaryLine.text).toBe('NORMAL · POWER 40 · PP 35/35');
-    expect(matchupLine.text).toBe('vs BULBASAUR: NORMAL DAMAGE');
+    // SCRATCH on BULBASAUR is neither, and FireRed's fight says nothing of that.
+    expect(matchupLine.text).toBe('');
 
     (scene as unknown as { goBack(): void }).goBack();
 
