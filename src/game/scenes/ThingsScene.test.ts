@@ -109,7 +109,7 @@ describe('a stone used at home', () => {
     expect(scene.overlay.root.innerHTML).toContain('data-evolve-moment');
   });
 
-  it('ends on a key once it has been seen, and says what happened on the list', () => {
+  it('ends on a key once it has been seen, and the list says nothing more', () => {
     const scene = thingsWithAStone();
     scene.using = { kind: 'evolve', itemId: 'thunder-stone' };
     scene.useStoneOn(0);
@@ -119,9 +119,12 @@ describe('a stone used at home', () => {
 
     const list = scene.overlay.root.innerHTML;
     expect(list).not.toContain('data-evolve-moment');
-    // Said on the card under the stash, in the thing's description's place: the
-    // strip under the screen is its keys line alone (the cynic's row 18).
-    expect((scene as unknown as { handSaid?: string }).handSaid).toBe('Congratulations! Your Pikachu evolved into Raichu!');
+    // The moment was the saying. Said again on the card, in the description's
+    // place under the cursor, it stood under the next thing in the chest once
+    // the stone was used up (the AI-stank hunt, 8 Dec 2026). The strip under the
+    // screen is its keys line alone (the cynic's row 18).
+    expect((scene as unknown as { handSaid?: string }).handSaid).toBeUndefined();
+    expect(list).not.toContain('evolved into');
     expect(list).toContain('class="px-help has-keys is-keys-only"');
   });
 });
