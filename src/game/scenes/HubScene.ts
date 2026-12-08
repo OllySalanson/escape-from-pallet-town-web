@@ -2313,7 +2313,10 @@ export class HubScene extends Phaser.Scene {
       choices: landings.length,
       at: landings.findIndex((way) => way.id === insertionId) + 1,
       // A landing on another map says whose map it is (`worldMapMaker`), as the button that went there did.
-      help: `${landing.description}${landings.length > 1 ? ' The arrows go between the lights on the map, or click one.' : ''}${
+      // The place, and nothing of the keys: "The arrows go between the lights on
+      // the map, or click one." sat straight under the keys line's ARROWS LAND,
+      // and a click on a light still chooses it (the AI-stank hunt, 8 Dec 2026).
+      help: `${landing.description}${
         new Set(landings.map((way) => way.mapId)).size > 1
           ? ` On ${worldMapName(landing.mapId)}${worldMapMaker(landing.mapId) ? `, a map by ${worldMapMaker(landing.mapId)}` : ''}.`
           : ''

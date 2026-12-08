@@ -226,7 +226,7 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
 
   it('taps where a mouse would click', () => {
     expect(touchWording('[ARROWS] or click a page to turn')).toBe('[D-PAD] or tap a page to turn');
-    expect(touchWording('The arrows go between the lights on the map, or click one.')).toBe('The arrows go between the lights on the map, or tap one.');
+    expect(touchWording('The path comes up in a hut outside: go OUTSIDE and click one.')).toBe('The path comes up in a hut outside: go OUTSIDE and tap one.');
     expect(touchWording('Click it. CLICK HERE. Clicked twice, clicking on.')).toBe('Tap it. TAP HERE. Tapped twice, tapping on.');
     expect(touchWording('A clicker of clicks')).toBe('A clicker of taps');
   });

@@ -167,8 +167,8 @@ export function touchWording(text: string): string {
     said = said.replace(alternative, '');
   }
   // A finger taps: "[D-PAD] or click a page to turn" in THE GREAT LIBRARY's
-  // book, and the landing card's "or click one", asked a phone for a mouse
-  // (the phone hunt, 5 Dec 2026).
+  // book, and the landing card's "or click one" (since cut), asked a phone for
+  // a mouse (the phone hunt, 5 Dec 2026).
   said = said.replace(/\b(click|Click|CLICK)(s|ed|ing|S|ED|ING)?\b/g, (_match, word: string, ending: string | undefined) => {
     const end = ending ?? '';
     const tap = word === 'CLICK' ? 'TAP' : word === 'Click' ? 'Tap' : 'tap';
