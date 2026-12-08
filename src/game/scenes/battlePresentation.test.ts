@@ -259,7 +259,7 @@ describe('battle presentation', () => {
     expect(guidance.tone).toBe('bad');
   });
 
-  it('reports a neutral matchup rather than staying silent about it', () => {
+  it('says nothing of a hit that is neither super nor not very effective, as FireRed says nothing of it', () => {
     const guidance = describeMoveGuidance(
       { base: TACKLE, pp: 18 },
       {
@@ -269,8 +269,10 @@ describe('battle presentation', () => {
     );
 
     expect(guidance.summary).toBe('NORMAL · POWER 35 · PP 18/35');
-    expect(guidance.matchup).toBe('vs PIDGEY: NORMAL DAMAGE');
+    // "vs PIDGEY: NORMAL DAMAGE" under a NORMAL move read as its type twice.
+    expect(guidance.matchup).toBe('');
     expect(guidance.tone).toBe('neutral');
+    expect(guidance.effectiveness).toBe(1);
   });
 
   it("says nothing of what a status move does in the fight, as FireRed's fight does not", () => {
@@ -922,8 +924,8 @@ describe('a status move caption', () => {
       'Restores 20 HP.',
     ]);
     expect(captionBySentence('')).toEqual(['']);
-    expect(captionBySentence('vs PIDGEY: NORMAL DAMAGE')).toEqual([
-      'vs PIDGEY: NORMAL DAMAGE',
+    expect(captionBySentence('vs PIDGEY: SUPER EFFECTIVE')).toEqual([
+      'vs PIDGEY: SUPER EFFECTIVE',
     ]);
   });
 });

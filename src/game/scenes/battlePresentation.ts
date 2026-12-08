@@ -860,6 +860,11 @@ export interface MoveGuidance {
   readonly effectiveness: number;
 }
 
+/**
+ * How a hit lands, in words. NORMAL DAMAGE is test mode's word for a hit that
+ * is neither (`BattleScene.describeForTest`, which the AI playtester ranks moves
+ * by); the move panel never shows it, because FireRed has no words for it.
+ */
 export const effectivenessLabel = (multiplier: number): string => {
   if (multiplier === 0) {
     return 'NO EFFECT';
@@ -925,8 +930,13 @@ export const describeMoveGuidance = (
   const effectiveness = getTypeEffectiveness(move.base.type, defender.types);
   return {
     summary: `${move.base.type.toUpperCase()} · POWER ${move.base.power} · ${pp}`,
-    // The words alone: FireRed says "super effective", never "x2".
-    matchup: `vs ${defender.name.toUpperCase()}: ${effectivenessLabel(effectiveness)}`,
+    // The words alone: FireRed says "super effective", never "x2". And a hit
+    // that is neither says nothing, as FireRed's fight says nothing of it: "vs
+    // PIDGEY: NORMAL DAMAGE" under "NORMAL · POWER 40" was words of our own, and
+    // read as the move's type said twice, on the first fight of every new game
+    // (the AI-stank hunt, 8 Dec 2026). Said only when it is news, the line is
+    // read when it speaks.
+    matchup: effectiveness === 1 ? '' : `vs ${defender.name.toUpperCase()}: ${effectivenessLabel(effectiveness)}`,
     tone: matchupTone(effectiveness),
     effectiveness,
     ...refused,
