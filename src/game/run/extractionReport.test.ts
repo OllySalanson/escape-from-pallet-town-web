@@ -248,7 +248,8 @@ describe('extraction report after a survived raid', () => {
       saved: true,
     });
 
-    expect(report.ledgerEmptyText).toBe('Nothing new. What the raid used up is counted below.');
+    // What was used up is the THIS RAID row's to say, not this line's.
+    expect(report.ledgerEmptyText).toBe('Nothing new.');
     expect(report.secured.items).toEqual([]);
     expect(report.securedEmptyText).toBe('Everything you protected was used up in the field.');
     expect(report.risked.items).toEqual([{ itemId: 'poke-ball', label: 'Poké Ball', quantity: 1 }]);
@@ -502,7 +503,7 @@ describe('extraction report after a survived raid', () => {
     expect(report.haulTier).toBe('empty');
     expect(report.headline).toBe('You got out clean, and empty.');
     expect(report.ledger).toEqual({ pokemon: [], items: [] });
-    expect(report.ledgerEmptyText).toContain('exactly what you took in');
+    expect(report.ledgerEmptyText).toBe('Nothing new.');
     expect(report.spent).toEqual([]);
   });
 });
@@ -1107,7 +1108,7 @@ describe('what the party earned', () => {
 
     expect(report.progress).toEqual([]);
     expect(report.progressSummary).toBeNull();
-    expect(report.ledgerEmptyText).toBe('Nothing new. You leave with exactly what you took in.');
+    expect(report.ledgerEmptyText).toBe('Nothing new.');
   });
 
   it('never reports a level on a Pokemon the same screen says is gone for good', () => {
@@ -1744,7 +1745,7 @@ describe('what the raid had at stake', () => {
 
     expect(report.summary).toBe('The raid ended where you fell. You lost your Raid Pack. THE LOCKER held BULBASAUR.');
     expect(report.summary).not.toContain('Nothing was taken');
-    expect(report.ledgerEmptyText).not.toBe('Nothing outside THE LOCKER was at stake.');
+    expect(report.ledgerEmptyText).toBe('Only your Raid Pack went down outside THE LOCKER.');
     expect(report.gambleVerdict).toBe('THE LOCKER brought BULBASAUR home. The raid kept the rest.');
   });
 
