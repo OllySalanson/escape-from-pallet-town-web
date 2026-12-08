@@ -241,6 +241,16 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
   // sentence-case name by a capital one, and ran ARENA alone on to a line of
   // its own (the first-missions hunt, 6 Dec 2026).
   const mission = nextMission(progress);
+  // A mission nobody has given yet is not named: home with a mission's thing,
+  // the next one is given on Oak's walk after this screen, its keeper saying
+  // it and its ribbon stamped down (`base/missionStamp.ts`). The card said
+  // "NEXT MISSION: THE BOLTHOLE KEY. For the POLICEMAN. Jump in at the RAID
+  // ARENA." over JOY'S MEDICINE BAG HOME - his line and his ribbon given away
+  // before he was met, and a jump Oak then led the player away from
+  // (missions first-hour playtest, 8 Dec 2026). The walk is the next thing.
+  if (mission && errandRecord(progress.errands, mission.errand.id)?.status !== 'started') {
+    return undefined;
+  }
   const title = mission && missionTitle(mission.errand);
   if (mission && title) {
     // Oak's own favour is said as his: "For PROFESSOR OAK. Oak has it at the
