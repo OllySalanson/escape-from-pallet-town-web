@@ -1174,7 +1174,7 @@ export class ExtractionScene extends Phaser.Scene {
           levelled
             ? `${levelText(entry.fromLevel)} to ${levelText(entry.toLevel)}`
             : `${levelText(entry.toLevel)} · ${shortOfNextLevel(entry)}`
-        }</small></span>${levelled ? pixelTag(levelText(entry.toLevel), 'good', true) : pixelTag(`+${entry.experienceGained} XP`)}</div>`;
+        }</small></span>${levelled ? pixelTag(`<span class="px-level">${levelText(entry.toLevel)}</span>`, 'good', true) : pixelTag(`+${entry.experienceGained} XP`)}</div>`;
       })
       .join('');
     return `<h3 class="px-subheading">Field experience</h3>${rows}`;
