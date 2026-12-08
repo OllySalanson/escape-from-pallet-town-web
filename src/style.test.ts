@@ -1068,6 +1068,16 @@ describe('the last white screens on the wood floor', () => {
     expect(body('.pixel-ui.wood-floor .px-body .rim-card .rim-choice .px-warning')).toContain('color: var(--red);');
   });
 
+  it("sets a mission's ribbon into the rim card's row, its trim on the row's edge and its tails inside", () => {
+    // The row is 18u; the ribbon's body 14u, with 2u of trim round it. With 2u
+    // of room each side the trim stands on the row's own top and bottom lines,
+    // and the tails are as tall as the body, not hung 5u down out of the row.
+    expect(body('.pixel-ui .rim-choice')).toContain('height: calc(var(--u) * 18);');
+    expect(body('.pixel-ui .mission-ribbon-body')).toContain('line-height: calc(var(--u) * 12);');
+    expect(body('.pixel-ui .rim-choice-value .mission-ribbon')).toContain('margin: calc(var(--u) * 2) 0;');
+    expect(body('.pixel-ui .rim-choice-value .mission-ribbon-tail')).toContain('top: 0;');
+  });
+
   it('makes the move chooser on it wherever it opens, beside a raid or over the chest', async () => {
     const chooser = await readFile(new URL('./game/ui/MoveChooserOverlay.ts', import.meta.url), 'utf8');
     expect(chooser).toContain("`move-chooser-menu${view.beside ? ' side-panel' : ''} pixel-ui wood-floor`");
