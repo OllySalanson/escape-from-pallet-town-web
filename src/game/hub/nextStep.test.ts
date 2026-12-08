@@ -37,8 +37,9 @@ describe('the one next thing', () => {
   it('says the same after a raid that banked nothing, never that a new job is up', () => {
     // The gyms playtest of 26 Nov 2026 heard "Next, a new LINE SURVEY is on
     // the rail." after raids that banked no job at all.
-    const once = nextStepCard(raided(2, { standingContractsBanked: 1 }));
-    const later = nextStepCard(raided(5, { standingContractsBanked: 1 }));
+    const once = nextStepCard(raided(2, { ...LADDER_DONE, standingContractsBanked: 1 }));
+    const later = nextStepCard(raided(5, { ...LADDER_DONE, standingContractsBanked: 1 }));
+    expect(later?.heading).toBeDefined();
     expect(later).toEqual(once);
     expect(later?.heading).not.toMatch(/\bNEW\b/);
   });
@@ -171,8 +172,11 @@ describe("Oak's next thing as a card", () => {
     // Home with JOY'S MEDICINE BAG, the card said NEXT JOB: THE CASE and the
     // rim opened on MISSION 2 (newcomer bug hunt, 6 Dec 2026).
     const [first, second] = BANK_MISSIONS;
-    expect(nextStepCard(raided(1))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 1 } });
-    const card = nextStepCard(raided(1, { cloudEarned: 1, errands: [{ id: first.errand.id, status: 'completed', found: 1, lossesHeard: 0 }] }));
+    const given = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0 });
+    expect(nextStepCard(raided(1, { errands: [given(first.errand.id)] }))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 1 } });
+    const card = nextStepCard(
+      raided(1, { cloudEarned: 1, errands: [{ id: first.errand.id, status: 'completed', found: 1, lossesHeard: 0 }, given(second.errand.id)] }),
+    );
     expect(card).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 2 } });
     expect(card?.where).toBe(`For ${giverInCapitals(second.errand.name)}. Jump in at the RAID ARENA.`);
     // Never that Oak has it: under the mission's ribbon "it" is the thing, out in the vale (the non-gamer pass, 6 Dec 2026).
@@ -185,13 +189,28 @@ describe("Oak's next thing as a card", () => {
     const oaks = nextStepCard(
       raided(home.length, {
         cloudEarned: home.length,
-        errands: home.map((rung) => ({ id: rung.errand.id, status: 'completed' as const, found: 1, lossesHeard: 0 })),
+        errands: [...home.map((rung) => ({ id: rung.errand.id, status: 'completed' as const, found: 1, lossesHeard: 0 })), given(third.errand.id)],
       }),
     );
     expect(oaks?.mission?.number).toBe(home.length + 1);
     expect(oaks?.where).toBe('For PROFESSOR OAK himself, at the RAID ARENA.');
     // The last one home, the jobs come back.
     expect(nextStepCard(raided(30, LADDER_DONE))?.mission).toBeUndefined();
+  });
+
+  it("names no mission before its keeper has given it: home with JOY's bag, the POLICEMAN's is his to say", () => {
+    // The result card said NEXT MISSION: THE BOLTHOLE KEY, For the POLICEMAN.
+    // Jump in at the RAID ARENA. over JOY'S MEDICINE BAG HOME, and then Oak
+    // walked the player away from the rail to Joy and on to him, who said it
+    // again under its ribbon (missions first-hour playtest, 8 Dec 2026).
+    const [first, second] = BANK_MISSIONS;
+    const homeWithTheBag = raided(1, { cloudEarned: 1, cloudLifted: 0, errands: [{ id: first.errand.id, status: 'started', found: 1, lossesHeard: 0 }] });
+    expect(nextStepCard(homeWithTheBag)).toBeUndefined();
+    // Not the board's job either, which is what the card said before the ladder had a card (#1282).
+    expect(nextStepCard({ ...homeWithTheBag, standingContractsBanked: 0 })?.heading).not.toBe('NEXT JOB');
+    // Once he has said it, a raid home without the key is told it again.
+    const given = { ...homeWithTheBag, cloudLifted: 1, errands: [{ id: first.errand.id, status: 'completed' as const, found: 1, lossesHeard: 0 }, { id: second.errand.id, status: 'started' as const, found: 0, lossesHeard: 0 }] };
+    expect(nextStepCard(raided(2, given))).toMatchObject({ heading: 'NEXT MISSION', mission: { number: 2 } });
   });
 
   it('names the job on the rail after the first raid, and says it waits there rather than asking for a pick', () => {
