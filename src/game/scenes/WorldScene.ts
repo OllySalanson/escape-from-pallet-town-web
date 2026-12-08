@@ -3868,8 +3868,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // read: "Daylight robbery." stood over the M of MILLBROOK CENTER (the
     // cynic's menu teardown, 28 Nov 2026, row 6). A bubble slid aside is still
     // the speaker's; one lifted over a name to clear it hangs off nobody, so
-    // that line goes unsaid and the next caller has their turn.
-    const free = bubbleSeat(bounds.centerX, tip, this.villageBubble.width, this.villageBubble.height, null, clearOf);
+    // that line goes unsaid and the next caller has their turn. So does one
+    // lifted over what is pinned on the screen: a search panel over the
+    // speaker had "Baskets! Good baskets!" stood on its top edge, its tail on
+    // the panel and its speaker under it (the phone hunt, 7 Dec 2026, MEOWTH'S
+    // HOARD sideways). Only the player and the signs lift a bubble and leave
+    // it its speaker's.
+    const own = [...this.captionPlayer(), ...this.signRects(), ...(view ? offScreenSides(view) : [])];
+    const free = bubbleSeat(bounds.centerX, tip, this.villageBubble.width, this.villageBubble.height, null, own);
     // A bubble that would not fit on the screen beside its speaker - one at the
     // very edge, or lifted off its top - is a line half said: it goes unsaid.
     const offScreen = view !== undefined && !wholeOnScreen(placed, view);
