@@ -14,7 +14,8 @@
 //
 // The rule it holds the card to (`hub/rimCard.ts`): the arrows move between
 // the drop-ins by where their lights lie and never the highlight, Tab moves the
-// highlight and never the landing, and Enter jumps in.
+// highlight and never the landing, and Enter jumps in - from off JUMP IN, a
+// first Enter puts the highlight on it and the second goes.
 import { clippedWords } from './clippedWords.mjs';
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
@@ -139,7 +140,17 @@ try {
     if (await board()) throw new Error('SPACE on HIDE DETAILS did not put the four tiles away');
     console.log('DETAILS: TAB reaches it, SPACE shows the tiles and puts them away');
   }
-  // Enter jumps in, from wherever the highlight is.
+  // Enter jumps in from wherever the highlight is, but never from where it
+  // stood before (`HubScene.rimEnter`): off JUMP IN, a first Enter puts the
+  // highlight on it and spends nothing, and the next one goes.
+  const onJump = `document.activeElement?.hasAttribute('data-start') === true`;
+  if (!(await page.evaluate(onJump))) {
+    await press('Enter');
+    if (!(await page.evaluate(`${onJump} && Boolean(document.querySelector('.arena-panel.is-rim'))`))) {
+      throw new Error('a first Enter off JUMP IN did something other than put the highlight on it');
+    }
+    console.log('Enter off JUMP IN: the highlight went to it and the card stayed');
+  }
   await press('Enter');
   await until(`${sceneIs('world')} || !document.querySelector('.arena-panel.is-rim')`, 'Enter to jump in');
   console.log('Enter jumped in');
