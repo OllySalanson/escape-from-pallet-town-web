@@ -181,6 +181,21 @@ export interface NextStepCard {
 }
 
 /**
+ * A card's where-line as its sentences, each to be kept whole on a line of
+ * its own where it fits. Evened out over two lines on a phone, the slip read
+ * "For the POLICEMAN. Jump / in at the RAID ARENA.", a sentence broken across
+ * the full stop's line (the first session's look, 8 Dec 2026); a line breaks
+ * between its sentences first. A sentence is cut after its stop, so "Lv 50."
+ * or "Beat it, and you get one throw." each stays one.
+ */
+export function whereSentences(where: string): string[] {
+  return where
+    .split(/(?<=[.!?])\s+(?=[A-Z])/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => sentence.length > 0);
+}
+
+/**
  * The mission the rail will offer next: the first whose bank of cloud is not
  * yet earned, since a mission's piece is earned the moment its thing is home
  * (`withMissionPiecesEarned`). None once the ladder is done.
