@@ -1926,16 +1926,17 @@ button {
     transform: none;
   }
 }
-/* A banked job's DONE stamp (`.job-stamp.is-struck`): down from over the row,
-   a pixel too far, and back - three frames. */
+/* A stamp struck (`.job-stamp.is-struck`), as Oak's stamp comes down when he
+   gives a mission (`base/missionStamp.ts`): held up at twice its size, then
+   down, a pixel too far, and back - three frames, each a whole size. */
 @keyframes job-stamp {
   0% {
-    transform: translate(calc(var(--u) * -2), calc(var(--u) * -5));
+    transform: scale(2);
   }
-  40% {
-    transform: translate(0, calc(var(--u) * 1));
+  50% {
+    transform: translateY(var(--u));
   }
-  70% {
+  75% {
     transform: none;
   }
 }
@@ -14430,21 +14431,37 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   align-items: center;
 }
 .pixel-ui .job-stamp {
+  position: relative;
   flex: none;
   align-self: center;
-  margin-left: calc(var(--u) * 3);
-  padding: 0 calc(var(--u) * 3);
-  background: #f4eed2;
-  color: #c0281c;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) #c0281c;
-  line-height: calc(var(--u) * 16);
-  text-transform: uppercase;
+  margin: calc(var(--u) * -4) 0 calc(var(--u) * -4) calc(var(--u) * 3);
+  line-height: 0;
   visibility: hidden;
+}
+/* The stamp itself (`ui/inkStamp.ts`): the slip, the shadow under it, and
+   the ink on it, full and thin - a game pixel of it to every `--u`, so it is
+   only ever scaled by whole pixels. */
+.pixel-ui .ink-stamp-art {
+  display: block;
+  width: calc(var(--u) * var(--stamp-w));
+  height: calc(var(--u) * var(--stamp-h));
+}
+.pixel-ui .ink-stamp-shadow {
+  fill: rgba(20, 8, 6, 0.45);
+}
+.pixel-ui .ink-stamp-paper {
+  fill: #f4eed2;
+}
+.pixel-ui .ink-stamp-ink {
+  fill: #c0281c;
+}
+.pixel-ui .ink-stamp-thin {
+  fill: #dc7a66;
 }
 .pixel-ui .job-stamp.is-struck {
   visibility: visible;
   /* The frames are `@keyframes job-stamp`, with the other keyframes above this block. */
-  animation: job-stamp 0.2s steps(1) 1;
+  animation: job-stamp 0.24s steps(1) 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .job-stamp.is-struck {
@@ -14568,13 +14585,10 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .moment-mission .mission-ribbon {
   margin: var(--u) 0 calc(var(--u) * 5);
 }
+/* In the ribbon's row, laid over its right tail and the plaque's edge, so the
+   two are centred together and the stamp never runs off a narrow stage. */
 .pixel-ui .moment-mission-stamp {
-  position: absolute;
-  left: calc(100% - var(--u) * 7);
-  top: calc(var(--u) * 13);
+  align-self: flex-start;
   z-index: 2;
-  margin: 0;
-  padding: 0 calc(var(--u) * 2);
-  box-shadow: inset 0 0 0 var(--u) #c0281c;
-  line-height: calc(var(--u) * 12);
+  margin: calc(var(--u) * 11) 0 0 calc(var(--u) * -12);
 }

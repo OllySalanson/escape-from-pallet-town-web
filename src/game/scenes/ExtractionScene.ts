@@ -41,6 +41,7 @@ import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
 import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
+import { inkStampMarkup } from '../ui/inkStamp';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { whenPicturesDrawn } from '../ui/menuPictures';
 import type { SceneDescription } from '../dev/testDescribe';
@@ -144,7 +145,7 @@ export const TAKEN_UP_ELSEWHERE = {
  * player on himself, to whoever wants it (the first-missions hunt, 6 Dec 2026).
  */
 export function missionRow(mission: ReportMission, struck = false): string {
-  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>HOME</span></div>`;
+  return `<div class="px-row has-icon is-secured job-row mission-row">${itemIcon(mission.itemId, '')}<span class="px-row-main">${missionRibbonMarkup(mission)}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-mission-stamp>${inkStampMarkup('HOME')}</span></div>`;
 }
 
 /**
@@ -162,7 +163,7 @@ export function missionRow(mission: ReportMission, struck = false): string {
 export function jobRow(contract: ReportContract, struck = false): string {
   const reward = `<small class="px-wrap">${escapeHtml(contract.reward)}</small>`;
   if (contract.complete && contract.name && contract.icon) {
-    return `<div class="px-row has-icon is-secured job-row">${iconMarkup(contract.icon, '')}<span class="px-row-main"><strong class="px-wrap">${escapeHtml(contract.name)}</strong>${reward}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-job-stamp>DONE</span></div>`;
+    return `<div class="px-row has-icon is-secured job-row">${iconMarkup(contract.icon, '')}<span class="px-row-main"><strong class="px-wrap">${escapeHtml(contract.name)}</strong>${reward}</span><span class="job-stamp${struck ? ' is-struck' : ''}" data-job-stamp>${inkStampMarkup('DONE')}</span></div>`;
   }
   return `<div class="px-row has-icon${contract.complete ? ' is-secured' : ''}">${objectiveIcon('Contract')}<span class="px-row-main"><strong class="px-wrap">Job ${contract.complete ? 'done' : 'unpaid'}: ${escapeHtml(contract.description)}</strong>${reward}</span></div>`;
 }
@@ -807,7 +808,7 @@ export class ExtractionScene extends Phaser.Scene {
    * screen answers, as a banked job's DONE does.
    */
   private momentMissionMarkup(mission: ReportMission): string {
-    return `<span class="moment-mission">${missionRibbonMarkup(mission, 'full')}<span class="job-stamp moment-mission-stamp${this.locked ? '' : ' is-struck'}" data-mission-stamp>HOME</span></span>`;
+    return `<span class="moment-mission">${missionRibbonMarkup(mission, 'full')}<span class="job-stamp moment-mission-stamp${this.locked ? '' : ' is-struck'}" data-mission-stamp>${inkStampMarkup('HOME')}</span></span>`;
   }
 
   /**

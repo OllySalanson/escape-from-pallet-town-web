@@ -30,6 +30,7 @@ import {
   scrollTopCoverHeight,
   settledScrollTop, standsOnARowOf } from '../ui/MenuOverlay';
 import { pokemonDossier } from '../ui/pokemonDossier';
+import { inkStampMarkup } from '../ui/inkStamp';
 import { KOGA_BOSS_ID } from '../world/valeQuarters';
 import { ExtractionScene, jobRow } from './ExtractionScene';
 
@@ -114,12 +115,14 @@ describe('the result screen ledger', () => {
     expect(banked).toContain('field-kit.png');
     expect(banked).toContain('<strong class="px-wrap">THE CASE</strong>');
     expect(banked).toContain('<small class="px-wrap">2× Radio Valve, waiting at base.</small>');
-    expect(banked).toContain('<span class="job-stamp" data-job-stamp>DONE</span>');
+    // A rubber stamp's impression (`ui/inkStamp.ts`), with the word itself for anyone reading rather than looking.
+    expect(banked).toContain(`<span class="job-stamp" data-job-stamp>${inkStampMarkup('DONE')}</span>`);
+    expect(inkStampMarkup('DONE')).toContain('<span class="visually-hidden">DONE</span>');
     expect(banked).not.toContain('Find the blue case');
     expect(banked).not.toContain('Job done');
     // Drawn once the screen has answered, the stamp is already down.
     expect(jobRow({ description: '', complete: true, reward: '', name: 'THE CASE', icon: 'field-kit' }, true)).toContain(
-      '<span class="job-stamp is-struck" data-job-stamp>DONE</span>',
+      `<span class="job-stamp is-struck" data-job-stamp>${inkStampMarkup('DONE')}</span>`,
     );
 
     // Unpaid, it is still said which job and why: that is news, and nothing is stamped.
