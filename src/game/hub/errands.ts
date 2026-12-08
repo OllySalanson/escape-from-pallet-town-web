@@ -272,16 +272,23 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Prof. Oak',
     itemId: 'oaks-parcel',
     mapId: 'greystone-vale',
-    // FireRed's errand, in the vale's FireRed place for it: the village every
-    // road starts from, with a Poké Mart on its forecourt.
-    place: 'MILLBROOK',
+    // FireRed's errand, where FireRed sends the player for it: the next place
+    // up the road out of the first town. The parcel lay in MILLBROOK (#391),
+    // which made the first raid after the vale opens - the plan's "the whole
+    // map just opened" - a walk of a median 28 steps (as few as 1) from Mill
+    // Square on raid 1's own ground, home by raid 1's own ride. On the moor it
+    // is the climb out of the village by the drove road's ledges, past the
+    // drovers' fold, with kinds raids 1 and 2 never met in the grass, a median
+    // 65 steps, and on to the MOOR GATE, a ride home neither of them took, the
+    // nearest on 386 raids in 400 (first-session critic, 7 Dec 2026).
+    place: 'HIGH MOOR',
     // One line: "A parcel for me never made it from Millbrook." then "It's
     // somewhere in MILLBROOK." said one place two ways in two boxes back to
     // back (the first-missions hunt, 6 Dec 2026).
     // His thing as the giver names their own ("my PARCEL", `errandThingSaid`):
     // "My Mart parcel's" named a shop in neither case the game writes one in,
     // beside the ribbon's OAK'S PARCEL (the AI-stank hunt, 7 Dec 2026).
-    asks: ["Wait! My PARCEL's lost in MILLBROOK."],
+    asks: ["Wait! My PARCEL's lost on HIGH MOOR."],
     // The first line is FireRed's own, when the parcel is delivered ("Ah! This
     // is the custom POKé BALL I ordered! Thank you!"), in eight words. It was
     // "Ah! It’s the custom Poké Ball! I had it on order. Thank you!", its
@@ -298,7 +305,7 @@ export const ERRANDS: readonly Errand[] = [
       // MILLBROOK again.", a new parcel somehow lying where the old one was
       // (the AI-stank hunt, 7 Dec 2026).
       "My PARCEL, lost? Never mind. I'd sooner have you home safe.",
-      "It'll turn up in MILLBROOK again, mark my words.",
+      "It'll turn up on HIGH MOOR again, mark my words.",
     ],
     // FireRed pays the parcel with the Pokédex and five Poké Balls. The
     // Pokédex is already in hand; the five are its own.

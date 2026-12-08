@@ -350,7 +350,7 @@ describe('errands', () => {
     const lines = BANK_MISSIONS.map(({ errand }) => missionWantedLine(errand, missionTitle(errand)!.title));
     expect(lines).toContain('BILL wants the OLD AMBER brought home from PINE HOLLOW.');
     expect(lines).toContain('The POLICEMAN wants the BOLTHOLE KEY brought home from THE CROSSING.');
-    expect(lines).toContain('OAK wants the PARCEL brought home from MILLBROOK.');
+    expect(lines).toContain('OAK wants the PARCEL brought home from HIGH MOOR.');
     for (const [index, line] of lines.entries()) {
       const giver = errandKeeperSaid(BANK_MISSIONS[index].errand).replace(/^the /, '');
       // Counted before the place, which may share a word with them: THE ANGLERS' STAGE.

@@ -762,7 +762,7 @@ export const ITEMS = {
     displayName: "Oak's Parcel",
     category: ItemCategory.Misc,
     footprint: { width: 2, height: 1 },
-    description: "A parcel for Professor Oak, from Millbrook's Poké Mart. He has been waiting on it.",
+    description: "A parcel for Professor Oak, lost off the drove road on High Moor. He has been waiting on it.",
     effect: { type: 'errand' },
   },
   'medicine-bag': {
