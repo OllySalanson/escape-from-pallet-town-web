@@ -37,7 +37,7 @@
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait [--dpr=1]] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -55,13 +55,14 @@ const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
 const LADDER = MISSION_LADDER;
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait]');
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
-const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+// --dpr=1 draws the same CSS layout at a seventh of the pixels, for a loaded machine.
+const phone = option('phone') && DEVICES[option('phone')] ? { ...DEVICES[option('phone')], ...(option('dpr') ? { deviceScaleFactor: Number(option('dpr')) } : {}) } : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
 const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WINDOW;
 const browser = port ? attachBrowser(Number(port), { window: viewport }) : await launchBrowser({ window: viewport });
