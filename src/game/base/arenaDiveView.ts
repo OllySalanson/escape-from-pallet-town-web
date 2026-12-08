@@ -8,7 +8,7 @@ import type { HunterRival } from '../world/hunters';
 import { ensureTexture } from './arenaView';
 import { partnerFrame } from './partner';
 import { FIRE_LETTERING, SAFE_LETTERING, stampedPictures, stampedWord, type StampedPicture } from '../ui/stampedLettering';
-import { fitStakeThings, railStampRoom, type RailStamp, type StakeThing } from './heldBreath';
+import { fitStakeThings, railStampRoom, stampHoleRoom, stampsTopInHole, type RailStamp, type StakeThing, type StampHole } from './heldBreath';
 import { iconTextureKey } from '../ui/icons';
 import { POKEMON_ICON_TEXTURE, isFigureSpecies, pokemonIconFrames } from '../world/pokemonFigures';
 import type { Rect } from '../ui/labelPlacement';
@@ -84,6 +84,10 @@ export class ArenaDiveView {
   private pursuer: { readonly rival: HunterRival; image: Phaser.GameObjects.Image | null } | null = null;
   /** What is going over the fence with them, for as long as they are on the rail. */
   private stakes: Phaser.GameObjects.Image[] = [];
+  /** Where across the screen the stamp's lines are centred: the hole's middle, or the screen's. */
+  private stakesMiddle = 0;
+  /** Where each of the stamp's lines stands, down the screen, once the portal is at rest. */
+  private stakesTops: number[] = [];
 
   public constructor(scene: Phaser.Scene, playerTexture: string) {
     this.scene = scene;
@@ -152,12 +156,12 @@ export class ArenaDiveView {
    * at their own size if twice it would reach down to the player. Hands back
    * how many lines that came to, which is what goes up a line at a time.
    */
-  public stakesAre(given: readonly RailStamp[], feedbackTab: Rect | null = null): number {
+  public stakesAre(given: readonly RailStamp[], feedbackTab: Rect | null = null, hole: StampHole | null = null): number {
     const { width, height } = this.scene.scale;
     const lettering = (kind: RailStamp['kind']) => ({ fontSize: STAKE_FONT, depthPx: 3, ...(kind === 'safe' ? SAFE_LETTERING : FIRE_LETTERING) });
     const lowest = Math.floor(height * STAKE_REACH);
-    const room = railStampRoom(width, feedbackTab, lowest);
-    const stampAll = (scale: number) =>
+    const screenRoom = railStampRoom(width, feedbackTab, lowest);
+    const stampAll = (scale: number, room: number) =>
       given.map((stamp, index) => {
         const key = `arena-stake-${index}`;
         if (stamp.things === undefined) {
@@ -168,16 +172,31 @@ export class ArenaDiveView {
         const { shown, more } = fitStakeThings(stamp.things, (each, left) => row(each, left).width <= room);
         return row(shown, more);
       });
-    const reach = (sizes: readonly { readonly height: number }[]) => STAKE_TOP + sizes.reduce((total, size) => total + size.height + STAKE_GAP, 0);
-    let sizes = stampAll(2);
-    if (reach(sizes) > lowest) {
-      sizes = stampAll(1);
-    }
-    let top = STAKE_TOP;
-    this.stakes = sizes.map((size, index) => {
+    // Over the pit: inside the portal's hole, as big as it holds them, and only
+    // from the top of the screen down when the hole will not hold them at all.
+    const placed = ((): { readonly sizes: readonly { readonly width: number; readonly height: number }[]; readonly top: number; readonly middle: number } => {
+      if (hole) {
+        const room = Math.min(screenRoom, stampHoleRoom(hole));
+        for (const scale of [2, 1]) {
+          const sizes = stampAll(scale, room);
+          const top = stampsTopInHole(sizes, STAKE_GAP, hole);
+          if (top !== null) {
+            return { sizes, top, middle: hole.x };
+          }
+        }
+      }
+      const reach = (sizes: readonly { readonly height: number }[]) => STAKE_TOP + sizes.reduce((total, size) => total + size.height + STAKE_GAP, 0);
+      const twice = stampAll(2, screenRoom);
+      return { sizes: reach(twice) > lowest ? stampAll(1, screenRoom) : twice, top: STAKE_TOP, middle: width / 2 };
+    })();
+    let top = placed.top;
+    this.stakesMiddle = placed.middle;
+    this.stakesTops = [];
+    this.stakes = placed.sizes.map((size, index) => {
+      this.stakesTops.push(top);
       const image = this.keep(
         this.scene.add
-          .image(Math.floor((width - size.width) / 2), top, `arena-stake-${index}`)
+          .image(Math.floor(placed.middle - size.width / 2), top, `arena-stake-${index}`)
           .setOrigin(0, 0)
           .setDepth(STAKE_DEPTH)
           .setVisible(false),
@@ -188,15 +207,20 @@ export class ArenaDiveView {
     return given.length;
   }
 
-  /** So many of the words are up. The newest lands from twice its size, a whole step at a time. */
-  public stakesUp(count: number, newestMs: number): void {
+  /**
+   * So many of the words are up. The newest lands from twice its size, a whole
+   * step at a time. `stillToGo` is how far the portal has yet to come to where
+   * the stamp was laid out for it (`ArenaPortalView.stillToGo`): with a card up
+   * it is still coming to the middle as the first words land, and they ride on
+   * it rather than standing off its hole.
+   */
+  public stakesUp(count: number, newestMs: number, stillToGo: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): void {
     this.stakes.forEach((image, index) => {
       const pops = index === count - 1 && newestMs < STAKE_POP_MS;
-      const homeX = Math.floor((this.scene.scale.width - image.width) / 2);
       image
         .setVisible(index < count)
         .setScale(pops ? 2 : 1)
-        .setX(pops ? Math.floor((this.scene.scale.width - image.width * 2) / 2) : homeX);
+        .setPosition(Math.floor(this.stakesMiddle + stillToGo.x - (image.width * (pops ? 2 : 1)) / 2), (this.stakesTops[index] ?? 0) + stillToGo.y);
     });
   }
 
