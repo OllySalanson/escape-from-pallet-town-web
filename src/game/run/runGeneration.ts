@@ -1083,10 +1083,14 @@ export function generateRunPlan(
     // Only a held mission's thing is seated near: one followed in free play lies anywhere in its place, as any favour's does.
     outfitting.guidedMission?.held === true,
   );
-  // A held mission's raid on ground with no seat for a stake - a new save's
-  // first, MILLBROOK alone under the cloud - lays it a few steps past the
-  // thing instead, the way its hunter will come (`layStakePastTheThing`).
-  if (!stakes && hasRaidStake(insertion.mapId) && outfitting.guidedMission?.held === true && laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided)) {
+  // A held mission's raid whose ground laid no stake - a new save's first,
+  // MILLBROOK alone under the cloud, which has no seat for one or whose few
+  // seats the raid's other pieces took - lays it a few steps past the thing
+  // instead, the way its hunter will come (`layStakePastTheThing`). Asked of
+  // the stake laid rather than of the ground, because a ground whose seats
+  // were all taken laid nothing, and passed this by as if it had.
+  const stakeLaid = (loot[insertion.mapId] ?? []).some((piece) => piece.id === `${insertion.mapId}/stake`);
+  if (!stakeLaid && hasRaidStake(insertion.mapId) && outfitting.guidedMission?.held === true && laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided)) {
     const pastTheThing = layStakePastTheThing(
       insertionMap,
       insertion.position,

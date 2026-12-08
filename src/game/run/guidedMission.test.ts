@@ -9,7 +9,7 @@ import { frontDoorFor, generateRunPlan, GUIDED_SEAT_STEPS, runInsertion } from '
 import { extractionPointsOn } from '../world/extractionPoints';
 import { cloudOver, VALE_CLOUD_KEY } from '../world/valeCloud';
 import { isStake, isStakeTrail } from '../world/loot';
-import { IN_SIGHT, PAST_THE_THING_STEPS } from '../world/raidStake';
+import { IN_SIGHT, PAST_THE_THING_STEPS, PAST_THE_THING_WIDER_STEPS } from '../world/raidStake';
 
 const bag = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
 const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
@@ -180,40 +180,66 @@ describe('a new save’s first raid under the cloud, and the stake past Joy’s 
     );
   const SEEDS = Array.from({ length: 40 }, (_, index) => index + 1);
 
-  it('lays ₽75 in sight of the bag, a few steps on from it, the wrong way from every open way out, on most raids', () => {
+  /** The bag and the stake of one first raid, and the walk out from a tile on the bare ground. */
+  const firstStake = (seed: number) => {
+    const plan = firstPlan(seed);
+    const map = getWorldMap(plan.insertion.mapId, cloudOver(0));
+    const links = playerLinks(map);
+    const pieces = plan.loot[plan.insertion.mapId];
+    const thing = pieces.find((piece) => piece.id === `errand-${bag.id}`)!.position;
+    const open = plan.extractionPoints.filter(
+      (point) => point.mapId === plan.insertion.mapId && (point.requirement?.kind === 'always' || (point.requirement === undefined && point.unlockAtMs === 0)),
+    );
+    const out = (tile: { readonly x: number; readonly y: number }) => {
+      const field = stepDistances(map.collision, tile, undefined, links);
+      return Math.min(...open.map((point) => field[point.position.y][point.position.x]).filter((steps) => steps >= 0));
+    };
+    return { pieces, thing, stake: pieces.find((piece) => isStake(piece)), walk: stepDistances(map.collision, thing, undefined, links), out };
+  };
+
+  it('lays ₽75 on every raid, in sight of the bag, a few steps on from it, the wrong way from every open way out', () => {
     const faults: string[] = [];
-    let laid = 0;
     for (const seed of SEEDS) {
-      const plan = firstPlan(seed);
-      const map = getWorldMap(plan.insertion.mapId, cloudOver(0));
-      const links = playerLinks(map);
-      const pieces = plan.loot[plan.insertion.mapId];
-      const stake = pieces.find((piece) => isStake(piece));
+      const { pieces, thing, stake, walk, out } = firstStake(seed);
       if (!stake) {
+        faults.push(`seed ${seed}: no stake`);
         continue;
       }
-      laid += 1;
-      const thing = pieces.find((piece) => piece.id === `errand-${bag.id}`)!.position;
       // No money on the way: the stake is the one piece of its trail.
       if (pieces.some((piece) => isStakeTrail(piece) && !isStake(piece))) faults.push(`seed ${seed}: money on the way`);
       if (stake.itemId !== 'money' || stake.quantity !== 75) faults.push(`seed ${seed}: ${stake.quantity} ${stake.itemId}`);
       if (Math.abs(stake.position.x - thing.x) > IN_SIGHT.across || Math.abs(stake.position.y - thing.y) > IN_SIGHT.down) {
         faults.push(`seed ${seed}: out of sight of the bag`);
       }
-      const fromThing = stepDistances(map.collision, thing, undefined, links);
-      const walk = fromThing[stake.position.y][stake.position.x];
-      if (walk < 1 || walk > PAST_THE_THING_STEPS.most) faults.push(`seed ${seed}: ${walk} steps from the bag`);
-      const open = plan.extractionPoints.filter(
-        (point) => point.mapId === plan.insertion.mapId && (point.requirement?.kind === 'always' || (point.requirement === undefined && point.unlockAtMs === 0)),
-      );
-      const out = (tile: { readonly x: number; readonly y: number }) => {
-        const field = stepDistances(map.collision, tile, undefined, links);
-        return Math.min(...open.map((point) => field[point.position.y][point.position.x]).filter((steps) => steps >= 0));
-      };
+      const steps = walk[stake.position.y][stake.position.x];
+      if (steps < 1 || steps > PAST_THE_THING_STEPS.most) faults.push(`seed ${seed}: ${steps} steps from the bag`);
       if (out(stake.position) <= out(thing)) faults.push(`seed ${seed}: no further from the way out than the bag`);
     }
     expect(faults).toEqual([]);
-    expect(laid, 'raids of 40 with a stake past the bag').toBeGreaterThanOrEqual(27);
+  });
+
+  // Fresh saves whose first raid laid no stake before every first raid laid
+  // one (the first-hour tester, 7 Dec 2026: 9 in 40): nothing in sight of the
+  // bag lies the wrong way, the ground's few seats were taken, the bag lies
+  // where a townsperson strolls, or strollers either side of it shut it in.
+  const HARD_SEEDS = [2140813768, 465361024, 613287549, 1761778540, 3162959683, 2027808452, 417100055];
+
+  it('lays it even where nothing in sight is the wrong way or who walks past shuts the bag in', () => {
+    const faults: string[] = [];
+    for (const seed of HARD_SEEDS) {
+      const { thing, stake, walk } = firstStake(seed);
+      if (!stake) {
+        faults.push(`seed ${seed}: no stake`);
+        continue;
+      }
+      if (stake.itemId !== 'money' || stake.quantity !== 75) faults.push(`seed ${seed}: ${stake.quantity} ${stake.itemId}`);
+      if (Math.abs(stake.position.x - thing.x) > IN_SIGHT.across || Math.abs(stake.position.y - thing.y) > IN_SIGHT.down) {
+        faults.push(`seed ${seed}: out of sight of the bag`);
+      }
+      const steps = walk[stake.position.y][stake.position.x];
+      if (steps < 1 || steps > PAST_THE_THING_WIDER_STEPS.most) faults.push(`seed ${seed}: ${steps} steps from the bag`);
+    }
+    expect(faults).toEqual([]);
   });
 
   it('is the first raid’s alone: a raid whose ground has a seat for a stake lays its trail as ever', () => {
