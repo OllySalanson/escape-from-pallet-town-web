@@ -12,7 +12,7 @@ import { countPlay, raidEnding } from '../analytics/playCounter';
 import { friendRoom } from '../raidRoom/friendRoom';
 import { audioManager } from '../audio/AudioManager';
 import { isPlaytestRun } from '../dev/playtestMode';
-import { nextStepCard, vaultOf, type NextStepCard } from '../hub/nextStep';
+import { nextStepCard, vaultOf, whereSentences, type NextStepCard } from '../hub/nextStep';
 import { resultMoment, type HaulStow, type ResultMoment } from '../run/resultMoment';
 import { SaveManager } from '../save/SaveManager';
 import { formatElapsedClock, formatRaidClock } from '../run/raidClock';
@@ -698,7 +698,9 @@ export class ExtractionScene extends Phaser.Scene {
         : card.name
           ? `<strong class="bold-moment-next-name">${escapeHtml(card.name)}</strong>`
           : ''
-    }<span class="px-wrap moment-next-where">${escapeHtml(card.where)}</span></div>`;
+    }<span class="px-wrap moment-next-where">${whereSentences(card.where)
+      .map((sentence) => `<span class="moment-next-sentence">${escapeHtml(sentence)}</span>`)
+      .join(' ')}</span></div>`;
   }
 
   /**

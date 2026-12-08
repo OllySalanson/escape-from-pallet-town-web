@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { CHART_PIECES } from '../treasure/treasureMap';
 import { Stash } from '../stash';
 import { CHARMANDER, Pokemon } from '../pokemon';
-import { anotherOf, chaseLine, giverInCapitals, jobsBanked, landingToWalkTo, LEGEND_REACH_LEVELS, nextStepCard, VALE_LEGENDS, vaultOf } from './nextStep';
+import { anotherOf, chaseLine, giverInCapitals, jobsBanked, landingToWalkTo, LEGEND_REACH_LEVELS, nextStepCard, VALE_LEGENDS, vaultOf, whereSentences } from './nextStep';
 import { buildContractBoard } from './contractBoard';
 
 const raided = (raids: number, more: Partial<RaidProgress> = {}): RaidProgress => ({
@@ -276,5 +276,21 @@ describe("Oak's next thing as a card", () => {
     const card = nextStepCard(walked);
     expect(card?.heading).toBe('NEXT TREASURE');
     expect(card?.where).toMatch(/^a bottle has washed up/);
+  });
+});
+
+describe("the card's where-line, a sentence at a time", () => {
+  it('cuts a line after each sentence, so a slip breaks between them before it breaks one', () => {
+    expect(whereSentences('For the POLICEMAN. Jump in at the RAID ARENA.')).toEqual(['For the POLICEMAN.', 'Jump in at the RAID ARENA.']);
+    expect(whereSentences('For PROFESSOR OAK himself, at the RAID ARENA.')).toEqual(['For PROFESSOR OAK himself, at the RAID ARENA.']);
+    expect(whereSentences('At the RAID ARENA, up FOSSIL AVENUE')).toEqual(['At the RAID ARENA, up FOSSIL AVENUE']);
+  });
+
+  it("keeps a legend's level with its sentence, and every word of the line", () => {
+    const legend = VALE_LEGENDS[0];
+    const line = `${legend.name} ${legend.where}, at Lv ${legend.level}. Your best is Lv 30. Grow into it - it isn't going anywhere.`;
+    const sentences = whereSentences(line);
+    expect(sentences).toEqual([`${legend.name} ${legend.where}, at Lv ${legend.level}.`, 'Your best is Lv 30.', "Grow into it - it isn't going anywhere."]);
+    expect(sentences.join(' ')).toBe(line);
   });
 });

@@ -1068,6 +1068,13 @@ describe('the last white screens on the wood floor', () => {
     expect(body('.pixel-ui.wood-floor .px-body .rim-card .rim-choice .px-warning')).toContain('color: var(--red);');
   });
 
+  it("breaks the result slip's line between its sentences before it breaks one", () => {
+    const sentence = body(':where(.pixel-ui) .moment-next-sentence');
+    expect(sentence).toContain('display: inline-block;');
+    expect(sentence).toContain('max-width: 100%;');
+    expect(sentence).toContain('text-wrap: balance;');
+  });
+
   it("sets a mission's ribbon into the rim card's row, its trim on the row's edge and its tails inside", () => {
     // The row is 18u; the ribbon's body 14u, with 2u of trim round it. With 2u
     // of room each side the trim stands on the row's own top and bottom lines,
