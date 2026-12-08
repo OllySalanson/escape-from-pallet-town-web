@@ -16,18 +16,18 @@ const pokemon = (over: Partial<Parameters<typeof conditionLine>[0]> = {}) => ({
 
 describe('the condition line a Pokemon carries', () => {
   it('states level and HP, and stays silent when there is nothing wrong', () => {
-    expect(conditionLine(pokemon())).toBe('Level 5 · 16/16\u00a0HP');
+    expect(conditionLine(pokemon())).toBe('Lv 5 · 16/16\u00a0HP');
   });
 
   it('names a status, because a raid no longer washes one off', () => {
     expect(conditionLine(pokemon({ currentHp: 9, primaryStatus: 'poison' }))).toBe(
-      'Level 5 · 9/16\u00a0HP · poison',
+      'Lv 5 · 9/16\u00a0HP · poison',
     );
   });
 
   it('leads with a faint, which the Pokemon Center - not a medicine - answers', () => {
     expect(conditionLine(pokemon({ currentHp: 0, isFainted: true, primaryStatus: 'burn' }))).toBe(
-      'Level 5 · 0/16\u00a0HP · fainted · burn',
+      'Lv 5 · 0/16\u00a0HP · fainted · burn',
     );
   });
 
@@ -46,7 +46,7 @@ describe('the condition line a Pokemon carries', () => {
   it('drops only the level where the level is already printed', () => {
     expect(healthLine(pokemon({ currentHp: 9, primaryStatus: 'poison' }))).toBe('9/16\u00a0HP · poison');
     expect(conditionLine(pokemon({ currentHp: 9, primaryStatus: 'poison' }))).toBe(
-      `Level 5 · ${healthLine(pokemon({ currentHp: 9, primaryStatus: 'poison' }))}`,
+      `Lv 5 · ${healthLine(pokemon({ currentHp: 9, primaryStatus: 'poison' }))}`,
     );
   });
 

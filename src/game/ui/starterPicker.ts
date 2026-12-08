@@ -1,4 +1,3 @@
-import type { PokemonBase } from '../pokemon';
 import { STARTER_SPECIES, type StarterSpeciesId } from '../stash';
 import { pixelPortrait, pixelTypeBadge } from './pixelUi';
 
@@ -53,13 +52,4 @@ export function starterCards(
     const help = starterCardHelp(species.id, selectedId, options);
     return `<button class="px-window px-card starter-card${selected ? ' is-selected' : ''}" data-starter="${species.id}" data-help="${help}" aria-pressed="${selected}"><span class="starter-number">No. ${String(species.dexId).padStart(3, '0')}${held ? ' · yours' : ''}</span>${pixelPortrait(species.dexId, species.name)}<strong class="px-name">${species.name}</strong><span>${pixelTypeBadge(species.primaryType)}${species.secondaryType ? pixelTypeBadge(species.secondaryType) : ''}</span><small class="px-wrap">${STARTER_NOTES[species.id]}</small></button>`;
   }).join('');
-}
-
-/** Describes exactly what a fresh copy of a starter arrives with. */
-export function starterLoadoutSummary(species: PokemonBase): string {
-  const moves = species.learnset
-    .filter(({ level }) => level <= 5)
-    .map(({ move }) => move.name)
-    .join(', ');
-  return `Level 5 · ${moves}`;
 }

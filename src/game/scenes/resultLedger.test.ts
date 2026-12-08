@@ -62,7 +62,9 @@ describe('the result screen ledger', () => {
 
     const html = (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
 
-    expect(html).toContain('Level 5 to 6');
+    // A level is Lv 6 wherever it stands, the capitals tag included (`levelText`, `.px-level`).
+    expect(html).toContain('Lv 5 to Lv 6');
+    expect(html).toContain('<span class="px-level">Lv 6</span>');
     expect(html.indexOf('Field experience')).toBeLessThan(html.indexOf('Job unpaid'));
     // News, not a warning: the page's red on the wood could hardly be read (the veteran hunt, 2 Dec 2026).
     expect(html).toContain('<small class="px-wrap">It stays on the board.</small>');
@@ -231,8 +233,8 @@ describe('the result screen ledger', () => {
 
     const html = (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
 
-    expect(html).toContain('Level 5 · 1 XP to Lv 6');
-    expect(html).toContain('Level 60 · 12,345 XP to Lv 61');
+    expect(html).toContain('Lv 5 · 1 XP to Lv 6');
+    expect(html).toContain('Lv 60 · 12,345 XP to Lv 61');
     expect(html).not.toContain('to go');
   });
 

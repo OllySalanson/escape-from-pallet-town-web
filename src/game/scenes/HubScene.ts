@@ -155,6 +155,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { conditionLine } from '../ui/condition';
+import { levelText } from '../pokemon/levelText';
 import { drawFixtureScaled, fixtureArt, fixtureDivisor } from '../ui/fixturePicture';
 import { canBeMoved } from '../base/fixtures';
 import { drawRoomPicture, fitRoomPictures, roomPictureMark, roomPictureMarkup, watchRoomPictures } from '../ui/roomPicture';
@@ -3679,7 +3680,7 @@ export class HubScene extends Phaser.Scene {
     const spare = this.sparePartner;
     if (!spare) return '<main class="px-body"><p class="px-window px-empty">You have more than one Pokémon, so there is nothing to swap.</p></main>';
     const chosen = getStarterSpecies(this.reselectStarterId);
-    const held = `${spare.pokemon.name} (Level ${spare.pokemon.level})`;
+    const held = `${spare.pokemon.name} (${levelText(spare.pokemon.level)})`;
     return `<main class="px-body starter-shell reselect-shell"><p class="starter-brief">Swap ${held} for another starter, just as hurt? ${spare.pokemon.name} goes for good.</p><div class="starter-grid" ${pixelColumns(100, { maximum: 3, widest: 132 })}>${starterCards(this.reselectStarterId, { heldSpeciesId: spare.pokemon.base.id, selectHelp: 'Swap to this starter.' })}</div><div data-swap-footer>${this.swapFooter(spare, chosen)}</div></main>`;
   }
 
@@ -3700,7 +3701,7 @@ export class HubScene extends Phaser.Scene {
     }
     return pixelCommitBar({
       className: 'is-arming',
-      title: `Release ${spare.pokemon.name} (Level ${spare.pokemon.level})?`,
+      title: `Release ${spare.pokemon.name} (${levelText(spare.pokemon.level)})?`,
       lines: [`<span class="px-wrap px-warning" data-swap-condition>This cannot be undone. It is gone for good. ${chosen.name} arrives as ${conditionLine(starterInConditionOf(spare.pokemon, chosen))}.</span>`],
       // Keep stands last, in the seat the swap button had, so the second click
       // of a double-click lands on the answer that changes nothing.
