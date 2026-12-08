@@ -45,6 +45,15 @@ describe('YOUR THINGS sorts storage into pockets', () => {
     expect(homeUseOf(item('money'))).toBeNull();
   });
 
+  // The phone tester, 7 Dec 2026: "Take it to whoever asked for it." under a
+  // description that names JOY. Every mission's thing names its giver.
+  it('says whose a mission thing is by name, for every thing an errand asks for', () => {
+    expect(whereItIsUsed(item('medicine-bag'))).toBe('Take it to JOY.');
+    for (const definition of Object.values(ITEMS).filter((each) => each.effect.type === 'errand')) {
+      expect(whereItIsUsed(definition), definition.id).not.toMatch(/whoever/);
+    }
+  });
+
   it("gives a piece of gear with U, on the POKÉMON tab, and never sends the player to a PC that opens nothing", () => {
     // Missions first-hour playtest, 6 Dec 2026: JOY's LEFTOVERS had no button
     // but PUT IN THE PACK, and U said MY PC and BILL'S PC.

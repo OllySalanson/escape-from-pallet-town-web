@@ -1,4 +1,5 @@
 import { keycapMarkup } from '../ui/keycaps';
+import { errandForItem, giverCalled } from '../hub/errands';
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import {
@@ -133,8 +134,13 @@ const useLabel = (item: ItemDefinition): string => {
       return 'Face a locked crate and press the interact key to pick it.';
     case 'key':
       return 'Face its own locked gate and press the interact key.';
-    case 'errand':
-      return 'Carry it home to whoever asked for it.';
+    case 'errand': {
+      // The giver, named as the game names them (JOY, the POLICEMAN): "whoever
+      // asked for it" sat under a description that names JOY (the phone tester,
+      // 7 Dec 2026). A thing no errand asks for has nobody to name.
+      const errand = errandForItem(item.id);
+      return errand ? `Carry it home to ${giverCalled(errand)}.` : 'Carry it home to whoever asked for it.';
+    }
     case 'furniture':
       return 'Carry it home and put it down in THE BOLTHOLE.';
     case 'wearable':
