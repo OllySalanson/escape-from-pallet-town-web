@@ -163,16 +163,24 @@ function teachBar(view: TeachView): string {
   const pupil = view.chosen === null ? undefined : view.party[view.chosen];
   const able = view.party.filter((pokemon) => canChoosePupil(pupilVerdict(view.machine, pokemon))).length;
   if (!pupil) {
-    const line =
-      able === 0
-        ? view.home
-          ? `None of your Pokémon can learn ${move}. The disc stays in storage.`
-          : `Nobody in the party can learn ${move}. The disc stays in the pack.`
-        : `${able} of ${view.party.length} can learn it. Choose one above - nothing is used up until you press TEACH.`;
+    // FireRed's own question as a disc is booted up, which choosing a card
+    // fills in. "Who should learn AERIAL ACE?" over "1 of 2 can learn it.
+    // Choose one above - nothing is used up until you press TEACH." asked the
+    // cards' own WHO LEARNS AERIAL ACE? again, counted their 1 OF 2 CAN again,
+    // and said the help line's "Nothing happens until you press TEACH" before
+    // it did (the AI-stank hunt, 8 Dec 2026). Only nobody able to is news.
+    const nobody =
+      able > 0
+        ? []
+        : [
+            `<p class="px-wrap">${
+              view.home ? `None of your Pokémon can learn ${move}. The disc stays in storage.` : `Nobody in the party can learn ${move}. The disc stays in the pack.`
+            }</p>`,
+          ];
     return pixelCommitBar({
-      title: `Who should learn ${move}?`,
+      title: `Teach ${move} to a Pokémon?`,
       className: 'teach-bar',
-      lines: [`<p class="px-wrap">${line}</p>`],
+      lines: nobody,
       // The way back is the title bar's own PACK and ESC; a second one here
       // would put two buttons beside a question only a card can answer.
       actions: `<button class="px-window px-button is-primary" data-teach aria-disabled="true" data-help="Choose a Pokémon above first.">Teach ${move}</button>`,
