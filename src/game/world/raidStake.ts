@@ -194,8 +194,71 @@ function figuresAndWatches(map: WorldMapDefinition, watches: readonly TrainerWat
 
 /** How far past a held mission's thing its stake lies, in steps: in sight of it, a second or so on. */
 export const PAST_THE_THING_STEPS = { least: 5, most: 10 } as const;
+/** How far it may lie where nothing that far fits: still in sight, a step or two nearer or further. */
+export const PAST_THE_THING_WIDER_STEPS = { least: 3, most: 14 } as const;
 /** How much further from the nearest way out than the thing the stake lies, at least: it is the wrong way. */
 export const PAST_THE_THING_FURTHER_OUT = 4;
+/** Where nothing in sight lies the wrong way, how many steps picking it up adds to the walk home, at least. */
+export const PAST_THE_THING_DETOUR = 4;
+
+/** A tile the stake past the thing might lie on, measured. `-1` is a walk nothing makes. */
+interface PastTheThingSeat {
+  /** Steps from the thing. */
+  readonly walk: number;
+  /** Steps from it to the nearest open way out. */
+  readonly out: number;
+  /** Steps from the landing. */
+  readonly fromLanding: number;
+}
+
+/** The thing the stake lies past, measured the same way. */
+interface PastTheThing {
+  readonly out: number;
+  readonly fromLanding: number;
+}
+
+const near = (seat: PastTheThingSeat): boolean => seat.walk >= PAST_THE_THING_STEPS.least && seat.walk <= PAST_THE_THING_STEPS.most;
+const wider = (seat: PastTheThingSeat): boolean =>
+  seat.walk >= PAST_THE_THING_WIDER_STEPS.least && seat.walk <= PAST_THE_THING_WIDER_STEPS.most;
+const theWrongWay = (seat: PastTheThingSeat, thing: PastTheThing, by: number): boolean =>
+  thing.out >= 0 && seat.out >= thing.out + by;
+
+/**
+ * Where the stake past the thing may lie, best first. Each try asks a little
+ * less than the one before, and the first that has a tile is the one used, so
+ * the stake is always laid where the thing is: the tester's three newcomers of
+ * 7 Dec 2026 all met it, but the first try alone found no tile on 9 fresh
+ * saves in 40, and a third of first raids never showed the moment. Over 400
+ * fresh saves the first try seats 306, the wrong way from every way out seats
+ * 390, and the last 10 lie as far off the way home as anything in sight of
+ * the thing does (`mostOffTheWay`).
+ */
+const PAST_THE_THING_TRIES: readonly ((seat: PastTheThingSeat, thing: PastTheThing) => boolean)[] = [
+  // A few steps on, further from the landing too, and well the wrong way from every way out.
+  (seat, thing) => near(seat) && seat.fromLanding > thing.fromLanding && theWrongWay(seat, thing, PAST_THE_THING_FURTHER_OUT),
+  // Well the wrong way, whichever side of the thing the landing lies.
+  (seat, thing) => near(seat) && theWrongWay(seat, thing, PAST_THE_THING_FURTHER_OUT),
+  // The wrong way at all.
+  (seat, thing) => near(seat) && theWrongWay(seat, thing, 1),
+  // A step or two nearer or further, the wrong way.
+  (seat, thing) => wider(seat) && theWrongWay(seat, thing, 1),
+  // Nowhere in sight is the wrong way: off the way home, so picking it up costs steps.
+  (seat, thing) => wider(seat) && offTheWay(seat, thing) >= PAST_THE_THING_DETOUR,
+];
+
+/** How many steps going by a seat adds to the walk from the thing to the nearest way out; 0 where either walk is unknown. */
+const offTheWay = (seat: PastTheThingSeat, thing: PastTheThing): number =>
+  thing.out >= 0 && seat.out >= 0 ? seat.walk + seat.out - thing.out : 0;
+
+/**
+ * Where no try has a tile - the thing in a pocket that opens only towards the
+ * way out - the seats in sight of it as far off the way home as any is, so
+ * the stake is still a step aside rather than lying on the walk out.
+ */
+function mostOffTheWay<T extends { readonly seat: PastTheThingSeat }>(seats: readonly T[], thing: PastTheThing): readonly T[] {
+  const most = Math.max(...seats.map(({ seat }) => offTheWay(seat, thing)));
+  return seats.filter(({ seat }) => offTheWay(seat, thing) === most);
+}
 
 /**
  * The stake of a raid out for a held mission on ground with no seat for one
@@ -213,9 +276,10 @@ export const PAST_THE_THING_FURTHER_OUT = 4;
  * So the stake lies a few steps past the thing, in sight of it, further from
  * every way out than the thing is and further from the landing - beyond it,
  * the way the hunter will come. The thing lifted, the compass swings to the
- * ride, and just the other way the stake glints: one more, or the ride? On
- * the stake's own stream, so nothing else in a seed moves; undefined where no
- * tile fits.
+ * ride, and just the other way the stake glints: one more, or the ride? Where
+ * no tile is all of that it asks a little less (`PAST_THE_THING_TRIES`), so
+ * it is laid on every such raid. On the stake's own stream, so nothing else in
+ * a seed moves; undefined only where nothing in sight of the thing can hold it.
  */
 export function layStakePastTheThing(
   map: WorldMapDefinition,
@@ -230,38 +294,67 @@ export function layStakePastTheThing(
 ): WorldLoot | undefined {
   const contents = stakeContents(rng, firstRaid);
   const blocked = figuresAndWatches(map, watches);
-  const fromLanding = stepDistances(map.collision, landing, blocked);
-  const fromThing = stepDistances(map.collision, thing, blocked);
-  const outs = openExits.map((exit) => stepDistances(map.collision, exit, blocked));
-  const walkOut = (tile: GridPosition): number => {
-    const walks = outs.map((field) => field[tile.y]?.[tile.x] ?? -1).filter((walk) => walk >= 0);
-    return walks.length > 0 ? Math.min(...walks) : -1;
-  };
-  const thingOut = walkOut(thing);
-  const thingWalk = fromLanding[thing.y]?.[thing.x] ?? -1;
-  if (thingOut < 0 || thingWalk < 0) {
-    return undefined;
-  }
-  const seats = standing.filter((tile) => {
-    const walk = fromThing[tile.y]?.[tile.x] ?? -1;
-    return (
-      walk >= PAST_THE_THING_STEPS.least &&
-      walk <= PAST_THE_THING_STEPS.most &&
-      Math.abs(tile.x - thing.x) <= IN_SIGHT.across &&
-      Math.abs(tile.y - thing.y) <= IN_SIGHT.down &&
-      (fromLanding[tile.y]?.[tile.x] ?? -1) > thingWalk &&
-      walkOut(tile) >= thingOut + PAST_THE_THING_FURTHER_OUT &&
-      !blocked.has(`${tile.x},${tile.y}`) &&
-      !reserved.has(`${tile.x},${tile.y}`) &&
-      !isTallGrassInMap(map, tile)
-    );
-  });
-  if (seats.length === 0) {
+  // The thing's own tile is stood on to lift it, whoever walks or looks across
+  // it: walled, a walk from it went nowhere, and on one fresh save in forty the
+  // bag lay where a townsperson strolls, and nothing was laid past it.
+  blocked.delete(`${thing.x},${thing.y}`);
+  // Measured first with every figure and watch a wall, the walk that is sure of
+  // no fight; where those walls shut the thing in - a townsperson's stroll
+  // either side of it in a lane - on the ground alone, as the player will find
+  // it once they have moved. Never seated on a figure's tile or in a watch.
+  const seats = [blocked, new Set<string>()]
+    .map((walls) => pastTheThingSeats(map, landing, thing, openExits, walls, standing, (tile) => blocked.has(tile) || reserved.has(tile)))
+    .find((tried) => tried !== undefined);
+  if (!seats) {
     return undefined;
   }
   const { x, y } = seats[rng.int(0, seats.length - 1)];
   reserved.add(`${x},${y}`);
   return { id: `${map.id}/stake`, position: { x, y }, itemId: contents.itemId, quantity: contents.quantity, chance: 1 };
+}
+
+/**
+ * The tiles of the first of `PAST_THE_THING_TRIES` that has any, or else the
+ * most out of the way (`mostOffTheWay`), measured on walks that treat `walls`
+ * as walls: in sight of the thing, reached from it, where a stake stands
+ * (`standing`), out of the tall grass and not `taken`. Undefined where nothing
+ * in sight of the thing has a tile.
+ */
+function pastTheThingSeats(
+  map: WorldMapDefinition,
+  landing: GridPosition,
+  thing: GridPosition,
+  openExits: readonly TileLike[],
+  walls: ReadonlySet<string>,
+  standing: readonly TileLike[],
+  taken: (tile: string) => boolean,
+): readonly GridPosition[] | undefined {
+  const fromLanding = stepDistances(map.collision, landing, walls);
+  const fromThing = stepDistances(map.collision, thing, walls);
+  const outs = openExits.map((exit) => stepDistances(map.collision, exit, walls));
+  const walkOut = (tile: GridPosition): number => {
+    const walks = outs.map((field) => field[tile.y]?.[tile.x] ?? -1).filter((walk) => walk >= 0);
+    return walks.length > 0 ? Math.min(...walks) : -1;
+  };
+  const measured: PastTheThing = { out: walkOut(thing), fromLanding: fromLanding[thing.y]?.[thing.x] ?? -1 };
+  const inSight = standing.flatMap((tile) => {
+    const walk = fromThing[tile.y]?.[tile.x] ?? -1;
+    if (
+      walk < 1 ||
+      Math.abs(tile.x - thing.x) > IN_SIGHT.across ||
+      Math.abs(tile.y - thing.y) > IN_SIGHT.down ||
+      taken(`${tile.x},${tile.y}`) ||
+      isTallGrassInMap(map, tile)
+    ) {
+      return [];
+    }
+    return [{ tile: { x: tile.x, y: tile.y }, seat: { walk, out: walkOut(tile), fromLanding: fromLanding[tile.y]?.[tile.x] ?? -1 } }];
+  });
+  const lastResort = inSight.filter(({ seat }) => wider(seat));
+  const fitting =
+    PAST_THE_THING_TRIES.map((fits) => inSight.filter(({ seat }) => fits(seat, measured))).find((tried) => tried.length > 0) ??
+    (lastResort.length > 0 ? mostOffTheWay(lastResort, measured) : undefined);
+  return fitting?.map(({ tile }) => tile);
 }
 
 /** What this raid's stake holds. */
