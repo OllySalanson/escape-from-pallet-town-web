@@ -238,7 +238,7 @@ try {
     elapsedMs: 190000,
     durationMs: 300000,
     haulTier: 'light',
-    securedEmptyText: 'Nothing was in the secure slot.',
+    securedEmptyText: 'You put nothing in THE LOCKER.',
     spent: [],
     dropped: [],
     progress: [],

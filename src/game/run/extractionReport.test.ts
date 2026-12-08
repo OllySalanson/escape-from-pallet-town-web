@@ -322,9 +322,10 @@ describe('extraction report after a survived raid', () => {
     });
 
     expect(report.contract).toMatchObject({ complete: false });
-    // Said first, at the top: the contract's own row is the last thing in its
-    // pane and was under the fold (break-it test, 23 Nov 2026).
-    expect(report.summary.startsWith('Job unpaid: SOUTH GATE is not WEST CULVERT. You brought home ')).toBe(true);
+    // Said at the top, and alone: the contract's own row is the last thing in its
+    // pane and was under the fold (break-it test, 23 Nov 2026), and nothing else
+    // the plate used to say is missing from the panes under it (8 Dec 2026).
+    expect(report.summary).toBe('Job unpaid: SOUTH GATE is not WEST CULVERT.');
     // The haul is graded on what was actually banked, so an unpaid contract
     // cannot flatter the headline.
     expect(report.summary.startsWith('Job done')).toBe(false);
@@ -372,11 +373,15 @@ describe('extraction report after a survived raid', () => {
     // The ledger still lists what the stash received, contract pay included.
     expect(withHaul.ledger.items.map(({ itemId }) => itemId)).toEqual(['cable-coil', 'great-ball']);
     expect(withHaul.ledger.pokemon).toHaveLength(2);
-    expect(withHaul.summary).toMatch(/^Job done, and you brought home PIDGEY and 2 Cable Coils\. /);
+    // ...and tags what was found apart from what the job paid, HOME and REWARD.
+    expect(withHaul.ledgerFound.items.map(({ itemId }) => itemId)).toEqual(['cable-coil']);
+    expect(withHaul.ledgerPaid.items.map(({ itemId }) => itemId)).toEqual(['great-ball']);
+    // A job done is its row's DONE stamp, never a sentence over it.
+    expect(withHaul.summary).toBe('');
 
     const contractOnly = reportFor(false);
-    expect(contractOnly.summary).toMatch(/^Job done\. /);
-    expect(contractOnly.summary).not.toContain('Great Ball');
+    expect(contractOnly.ledgerFound.items).toEqual([]);
+    expect(contractOnly.summary).toBe('');
   });
 
   it('grades a pile of money as one find, not as forty', () => {
@@ -473,7 +478,8 @@ describe('extraction report after a survived raid', () => {
 
     expect(report.haulTier).toBe('thin');
     expect(report.headline).toBe('You got out with a little.');
-    expect(report.summary).toContain('You brought home an Antidote');
+    // The Antidote is its row under BROUGHT HOME, not a sentence over it.
+    expect(report.summary).toBe('');
     // Nothing was protected, so every entry was exposed and the screen says so -
     // but the three Potions were drunk, and a wipe cannot take what is gone.
     expect(report.secured).toEqual({ pokemon: [], items: [] });
@@ -1050,8 +1056,8 @@ describe('what the party earned', () => {
     expect(report.haulTier).not.toBe('empty');
     // ...and nothing was banked, so it is not "with the goods" either (veteran playtest, 20 Nov 2026).
     expect(report.headline).toBe('You got out empty-handed, but stronger.');
-    expect(report.summary).toContain('BULBASAUR at level 7 came home.');
-    // Said once, at the top of the screen: the panel below lists the rows.
+    // Said once, by the Field experience rows: the plate over them is silent.
+    expect(report.summary).toBe('');
   });
 
   it('marks a shiny on its experience row as the party row marks it', () => {
@@ -1087,7 +1093,7 @@ describe('what the party earned', () => {
       `Nobody levelled. BULBASAUR came out ${experienceForLevel(6, STARTER_CURVE) - starter.experience} experience short of level 6.`,
     );
     expect(report.haulTier).toBe('thin');
-    expect(report.summary).toContain('experience short of level 6.');
+    expect(report.summary).toBe('');
     // Not 'stronger' over 'Nobody levelled.' (AI playtest, 22 Nov 2026).
     expect(report.headline).toBe('You got out with nothing but experience.');
   });
@@ -1412,8 +1418,8 @@ describe('what became of an errand', () => {
     expect(home.pressure.some((line) => line.includes("BROCK'S CRATE"))).toBe(false);
   });
 
-  it("names the thing in the summary as its ribbon does: BROCK'S CRATE, never a Brock's Crate", () => {
-    expect(report('ESCAPED').summary).toContain("You brought home BROCK'S CRATE.");
+  it('says a mission that came home on its ribbon row alone, and nowhere over it', () => {
+    expect(report('ESCAPED').summary).toBe('');
   });
 
   it('has no mission row for a thing that went down with the pack', () => {
@@ -1540,9 +1546,10 @@ describe('what the raid had at stake', () => {
     );
   });
 
-  it('says, after what rode out at risk, what came home in THE LOCKER', () => {
-    // "5 Poké Balls and your Raid pack rode out unprotected and came home" read
-    // as the Potions in the locker being lost (the overnight retest, 23 Nov 2026).
+  it('leaves what rode out at risk and what THE LOCKER held to their own panes', () => {
+    // The plate over them read both out: "5 Poké Balls and your Raid Pack were
+    // at risk, and came home safe. 2 Potions came home in THE LOCKER." beside
+    // AT RISK and THE LOCKER showing each with a picture (8 Dec 2026).
     const starter = new Pokemon(BULBASAUR, 5);
     const manager = startedRun({
       party: [starter],
@@ -1562,10 +1569,12 @@ describe('what the raid had at stake', () => {
       carriedOut: { 'poke-ball': 5, potion: 2 },
       saved: true,
     });
-    expect(report.summary).toMatch(/ at risk, and came home safe\. 2 Potions came home in THE LOCKER\.$/);
+    expect(report.risked.items).toEqual([expect.objectContaining({ itemId: 'poke-ball', quantity: 5 })]);
+    expect(report.secured.items).toEqual([expect.objectContaining({ itemId: 'potion', quantity: 2 })]);
+    expect(report.summary).toBe('');
   });
 
-  it('names the pack beside what else rode out unprotected and came home', () => {
+  it('names the pack beside what else rode out unprotected, in what going down would have cost', () => {
     const starter = new Pokemon(BULBASAUR, 5);
     const manager = startedRun({
       party: [starter],
@@ -1584,12 +1593,8 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    // The gamble already says a wipe would have cost the Potions *and* the
-    // pack, so the headline may not count the Potions and forget the pack.
-    // And it names them: "One entry" was the ledger's word, and the player
+    // Named, never counted: "One entry" was the ledger's word, and the player
     // could see three Potions under CARRIED AT RISK beside it.
-    expect(report.summary).toContain('3 Potions and your Raid Pack were at risk, and came home safe.');
-    expect(report.summary).not.toContain('entry');
     expect(report.gambleVerdict).toBe('Had you gone down, you would have lost 3 Potions and your Raid Pack.');
   });
 
@@ -1615,11 +1620,12 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('BULBASAUR, 2 Potions and a Poké Ball were at risk, and came home safe.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost BULBASAUR, 2 Potions and a Poké Ball.');
   });
 
   // Break-it test, 23 Nov 2026: 'Banked Pidgey and ₽25. Pidgey, Rattata ...
-  // rode out unprotected' - a catch of a kind already in the team.
+  // rode out unprotected' - a catch of a kind already in the team. That line
+  // is gone (8 Dec 2026); the pane's "PIDGEY and PIDGEY" was the same fault.
   it('tells a catch apart by level from one of its kind that rode out with it', () => {
     const starter = new Pokemon(CHARMANDER, 5);
     const pidgey = new Pokemon(PIDGEY, 6);
@@ -1637,8 +1643,7 @@ describe('what the raid had at stake', () => {
       saved: true,
     });
 
-    expect(report.summary).toContain('You brought home PIDGEY Lv 4.');
-    expect(report.summary).toContain('PIDGEY Lv 6 was at risk, and came home safe.');
+    expect(report.gambleVerdict).toBe('Had you gone down, you would have lost PIDGEY Lv 6 and PIDGEY Lv 4.');
   });
 
   it('says a protected party was still a gamble on the pack', () => {

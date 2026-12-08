@@ -558,16 +558,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         ))
       : wipeHeadline(input.cause, secured, partner),
     summary: escaped
-      ? escapeSummary(
-        ledgerFound,
-        risked,
-        contractBanked,
-        progress,
-        gear,
-        pack,
-        contract?.missedGate,
-        secured,
-      )
+      ? escapeSummary(contract?.missedGate)
       : wipeSummary(input.cause, stakes, secured, partner, waiting),
     haulTier,
     // 'used': '1:32 of 5:00' was read as time left as often as time taken (AI playtest, 22 Nov 2026).
@@ -797,66 +788,25 @@ function wipeHeadline(cause: WipeCause | undefined, secured: ReportGroup, partne
   return isEmptyGroup(secured) && partner === undefined ? 'You went down with everything on you.' : 'You went down.';
 }
 
-/** `fieldHaul` is the ledger less whatever the contract paid. */
-/**
- * What came home in THE LOCKER, said after what rode out at risk: said only
- * lower on the screen, "5 Poké Balls and your Raid pack rode out unprotected
- * and came home" read as the Potions in the locker being lost (the overnight
- * retest's tidy packer, 23 Nov 2026).
- */
-function lockerLine(secured: ReportGroup | undefined): string {
-  const held = secured === undefined ? null : describeGroup(secured);
-  return held === null ? '' : ` ${capitalise(held)} came home in THE LOCKER.`;
-}
-
 /** Whether what rode out at risk is said as more than one thing: two names, or a count past one. */
 function riskedAreMany(risked: ReportGroup, pack: ReportPack | null): boolean {
   const named = risked.pokemon.length + risked.items.length + (pack === null ? 0 : 1);
   return named > 1 || risked.items.some((item) => item.quantity > 1 && item.itemId !== CURRENCY_ITEM_ID);
 }
 
-function escapeSummary(
-  fieldHaul: ReportGroup,
-  risked: ReportGroup,
-  contractComplete: boolean,
-  progress: readonly ReportProgress[],
-  gear: readonly ReportGear[],
-  pack: ReportPack | null,
-  missedGate?: string,
-  secured?: ReportGroup,
-): string {
-  const lost = missedGate === undefined ? null : `Job unpaid: ${missedGate}.`;
-  // A catch of a kind already in the team: "Banked Pidgey. Pidgey, Rattata
-  // ... rode out" named two Pokémon one way (break-it test, 23 Nov 2026).
-  const twice = namesSeenTwice([...fieldHaul.pokemon, ...risked.pokemon]);
-  const haul = describeStakes(fieldHaul, [], null, twice);
-  const carried = gear.filter((piece) => piece.fate === 'found');
-  // The pack is never protected, so a raid that wore one never took nothing in
-  // exposed. What did ride out is named, never counted: "One entry" was ledger
-  // talk, and read beside CARRIED AT RISK - Potion x3 - it was not even the
-  // count the player could see.
-  const riskLine = isEmptyGroup(risked)
-    ? pack === null
-      ? 'Nothing you took in was at risk.'
-      : `Only your ${pack.name} was at risk.`
-    : // "rode out unprotected" was a briefing's words (the first-hour words pass,
-      // 2 Dec 2026), and "3 Poké Balls and your Raid pack: at risk, and home
-      // safe." a label stuck on a list (the first-missions hunt, 6 Dec 2026).
-      `${capitalise(describeStakes(risked, [], pack, twice) ?? '')} ${riskedAreMany(risked, pack) ? 'were' : 'was'} at risk, and came home safe.${lockerLine(secured)}`;
-  if (haul === null) {
-    // A raid that levelled a Pokemon, or walked a piece of gear out of the
-    // field, is not an empty raid - and saying "no new haul" about it was the
-    // screen's own contradiction.
-    const earned =
-      carried.length > 0
-        ? `${listNames(carried)} came out of the field with you.`
-        : progressSummary(progress);
-    const opening = contractComplete ? 'Job done.' : earned === null ? 'Nothing new.' : null;
-    return [lost, opening, earned, riskLine].filter((part) => part !== null).join(' ');
-  }
-  return [lost, `${contractComplete ? 'Job done, and you brought home ' : 'You brought home '}${haul}. ${riskLine}`]
-    .filter((part) => part !== null)
-    .join(' ');
+/**
+ * The sentence under an escape's headline, which says only what no pane under
+ * it does: a job unpaid, and which job. It used to read the panes out first -
+ * "You brought home PIDGEY, JOY's MEDICINE BAG and ₽32. 2 Poké Balls and your
+ * Raid Pack were at risk, and came home safe. 3 Potions came home in THE
+ * LOCKER." over BROUGHT HOME, AT RISK and THE LOCKER showing each of those with
+ * a picture and a tick (the AI-stank hunt, 8 Dec 2026). The pack's own sentence
+ * went the same way on 2 Dec, because its row says CAME HOME
+ * (`docs/screens/result-report-newcomer/`); a job done is its row's DONE stamp,
+ * gear walked out is its row, and a level is the Field experience rows.
+ */
+function escapeSummary(missedGate: string | undefined): string {
+  return missedGate === undefined ? '' : `Job unpaid: ${missedGate}.`;
 }
 
 function wipeSummary(
@@ -1348,6 +1298,10 @@ function gradeHaul(
  * Exported so the defeat sequence names a loss in the same words the report
  * beneath it uses; two phrasings of one loss is how they drift apart.
  */
+export function describeGroup(group: ReportGroup): string | null {
+  return describeStakes(group, [], null);
+}
+
 /** Names more than one of `members` answers to, which a sentence must then tell apart by level. */
 function namesSeenTwice(members: readonly { readonly name: string }[]): ReadonlySet<string> {
   const seen = new Set<string>();
@@ -1358,20 +1312,19 @@ function namesSeenTwice(members: readonly { readonly name: string }[]): Readonly
   return twice;
 }
 
-export function describeGroup(group: ReportGroup): string | null {
-  return describeStakes(group, [], null);
-}
-
 /**
  * "Bulbasaur, Bulbasaur's Leftovers and your Raid pack": a group, the gear
  * riding on Pokemon and the pack, in the one sentence - or null for nothing.
+ * Two of a kind are told apart by level: "Had you gone down, you would have
+ * lost PIDGEY and PIDGEY" after catching one beside the one in the team
+ * (break-it test, 23 Nov 2026, said of the line over it until 8 Dec 2026).
  */
 function describeStakes(
   group: ReportGroup,
   gear: readonly ReportGear[],
   pack: ReportPack | null,
-  twice: ReadonlySet<string> = new Set(),
 ): string | null {
+  const twice = namesSeenTwice(group.pokemon);
   const parts = [
     // A Pokémon in the capitals the battle and every box name one in: "Bulbasaur,
     // your partner, came home with you." and "THE LOCKER held Magnemite." sat
