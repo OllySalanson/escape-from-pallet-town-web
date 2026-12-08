@@ -20,6 +20,7 @@ import {
   IDLE_BEAT_SPREAD_MS,
   LOOK_AT_PLAYER_AFTER_MS,
   PARTNER_FEET_PIXEL_Y,
+  directionBetween,
   facingTowards,
   followStep,
   hopLift,
@@ -32,6 +33,7 @@ import {
   type PartnerPlace,
   type FollowerSpeciesId,
 } from './partner';
+import { TROT_STEP_MS, cushionLift, settleFacing } from './partnerBed';
 import { GLINT_OVER, ShinyGlints } from './shinyGlint';
 
 /**
@@ -139,6 +141,25 @@ export class PartnerFigure {
   private step: { readonly from: GridPosition; readonly to: GridPosition } | null = null;
   /** Going after the player into their own tile - through a door, over a ledge, out of somebody's way. */
   private tuck: { readonly from: Point; readonly to: GridPosition; elapsedMs: number } | null = null;
+  /** Its bed in the house, while it has one there: it rests on it rather than following (`partnerBed.ts`). */
+  private bed: GridPosition | null = null;
+  /** The cushion that is its bed, which it stands up on (`cushionLift`) - kept while it gets up and goes, so it steps down off it. */
+  private cushion: GridPosition | null = null;
+  /**
+   * Trotting by itself, a tile at a time on its own clock - to its bed, or back
+   * to the player's heel: the tiles to go and the one being crossed, and
+   * whether it turns round and settles at the end of them.
+   */
+  private trot: {
+    readonly path: readonly GridPosition[];
+    readonly settles: boolean;
+    index: number;
+    from: GridPosition;
+    elapsedMs: number;
+    started: boolean;
+  } | null = null;
+  /** Turning round on its bed before it settles, and how long it has been at it. */
+  private settleMs: number | null = null;
   private walkPose: 0 | 1 = 0;
   /** How long the player has been standing still. */
   private stillMs = 0;
@@ -216,9 +237,9 @@ export class PartnerFigure {
     return this.tuck !== null;
   }
 
-  /** The player has begun a step: the partner takes its own, onto the tile they are leaving. */
+  /** The player has begun a step: the partner takes its own, onto the tile they are leaving - unless it is home on its bed, or trotting by itself. */
   public follow(from: GridPosition, to: GridPosition): void {
-    if (this.tuck) {
+    if (this.tuck || this.bed || this.trot) {
       return;
     }
     const { move, place } = followStep(this.placeValue, from, to);
@@ -243,6 +264,45 @@ export class PartnerFigure {
     this.step = null;
   }
 
+  /** Its bed in the house, once it has one: where it is resting, or trotting to. */
+  public get bedTile(): GridPosition | null {
+    return this.bed;
+  }
+
+  /** Whether it is trotting by itself or turning round on its bed, rather than at rest or at the player's heel. */
+  public get goingItsOwnWay(): boolean {
+    return this.trot !== null || this.settleMs !== null;
+  }
+
+  /**
+   * Home: it trots ahead to its bed along `path` (every tile it steps onto,
+   * the bed last), turns round on it and settles with its happy bubble, and
+   * rests there until the player leaves (`partnerBed.ts`). Already on it, it
+   * only stays.
+   */
+  public goToBed(bed: GridPosition, path: readonly GridPosition[]): void {
+    this.bed = { ...bed };
+    this.cushion = { ...bed };
+    this.glanceMs = 0;
+    this.settleMs = null;
+    this.trotAlong(path, true);
+  }
+
+  /** Up off its bed at the way out, and back to the player's heel along `path`, to go out with them. */
+  public comeToHeel(path: readonly GridPosition[]): void {
+    this.bed = null;
+    this.settleMs = null;
+    this.trotAlong(path, false);
+  }
+
+  /** Its bed is gone from the room: it stays where it is, and is at the player's heel on their next step. */
+  public leaveBed(): void {
+    this.bed = null;
+    this.cushion = null;
+    this.trot = null;
+    this.settleMs = null;
+  }
+
   /**
    * After the player into the tile they are standing on, fading as it goes,
    * and tucked away there once it arrives - to come out again onto the first
@@ -250,12 +310,17 @@ export class PartnerFigure {
    * go this way.
    */
   public tuckIn(): void {
+    // From wherever it is drawn, the middle of a trot included, and down off
+    // its cushion as it goes.
+    const from = this.position();
+    const cushion = this.cushion;
+    this.leaveBed();
+    this.cushion = cushion;
     const player = this.host.playerTile();
     if (!this.placeValue.out || this.tuck || sameTile(this.placeValue.tile, player)) {
       this.hideAt(player);
       return;
     }
-    const from = this.position();
     const facing = facingTowards(this.placeValue.tile, player) ?? this.placeValue.facing;
     this.step = null;
     this.appearMs = null;
@@ -293,6 +358,7 @@ export class PartnerFigure {
    * door, say - with no walk between. Coming out from nowhere, it fades in.
    */
   public standAt(place: PartnerPlace): void {
+    this.leaveBed();
     this.step = null;
     this.tuck = null;
     this.hopMs = null;
@@ -381,6 +447,7 @@ export class PartnerFigure {
 
   public update(deltaMs: number): void {
     const reading = this.host.reading();
+    this.goOnToBed(deltaMs);
     if (this.tuck) {
       this.tuck.elapsedMs += deltaMs;
       if (this.tuck.elapsedMs >= STEP_DURATION_MS) {
@@ -421,7 +488,7 @@ export class PartnerFigure {
         this.dropBubble();
       }
     }
-    const standing = this.step === null && this.tuck === null && this.host.standingAbout();
+    const standing = this.step === null && this.tuck === null && !this.goingItsOwnWay && this.host.standingAbout();
     if (standing && this.placeValue.out) {
       this.standAbout(deltaMs, reading);
     }
@@ -458,6 +525,9 @@ export class PartnerFigure {
   }
 
   private hideAt(tile: GridPosition): void {
+    this.cushion = null;
+    this.trot = null;
+    this.settleMs = null;
     this.tuck = null;
     this.step = null;
     this.appearMs = null;
@@ -510,10 +580,81 @@ export class PartnerFigure {
     }
   }
 
+  /**
+   * Off by itself along `path`: from the tile it is standing on, or stepping
+   * onto at the player's heel - the trot waits for that step to land rather
+   * than jump from the middle of it.
+   */
+  private trotAlong(path: readonly GridPosition[], settles: boolean): void {
+    this.trot = path.length === 0 ? null : { path, settles, index: 0, from: { ...this.placeValue.tile }, elapsedMs: 0, started: false };
+  }
+
+  /** The tile its trot is crossing onto: its place is that tile from the step's first frame, as a following step's is. */
+  private startTrotStep(): void {
+    const trot = this.trot;
+    if (!trot) {
+      return;
+    }
+    const to = trot.path[trot.index];
+    this.placeValue = { ...this.placeValue, tile: { ...to }, facing: directionBetween(trot.from, to) ?? this.placeValue.facing };
+    this.walkPose = this.walkPose === 0 ? 1 : 0;
+  }
+
+  /** A tile of the trot at a time, and once on the bed, round once and settled. */
+  private goOnToBed(deltaMs: number): void {
+    if (this.trot && !this.trot.started) {
+      if (this.step !== null && this.host.playerStepping()) {
+        return;
+      }
+      this.step = null;
+      this.trot.started = true;
+      this.startTrotStep();
+    }
+    if (this.trot) {
+      this.trot.elapsedMs += deltaMs;
+      while (this.trot && this.trot.elapsedMs >= TROT_STEP_MS) {
+        this.trot.elapsedMs -= TROT_STEP_MS;
+        this.trot.from = this.trot.path[this.trot.index];
+        this.trot.index += 1;
+        if (this.trot.index >= this.trot.path.length) {
+          const settles = this.trot.settles;
+          this.trot = null;
+          if (settles) {
+            this.settleMs = 0;
+          } else {
+            // At heel, and well down off its cushion.
+            this.cushion = null;
+            this.lookAtPlayer();
+          }
+        } else {
+          this.startTrotStep();
+        }
+      }
+      return;
+    }
+    if (this.settleMs === null) {
+      return;
+    }
+    this.settleMs += deltaMs;
+    const facing = settleFacing(this.settleMs);
+    if (facing) {
+      this.placeValue = { ...this.placeValue, facing };
+      return;
+    }
+    this.settleMs = null;
+    this.stillMs = 0;
+    this.nextBeatMs = nextBeatDelay();
+    this.hop();
+    this.showBubble('happy');
+  }
+
   /** Where the partner is, in tiles, which mid-step is part of the way between two. */
   private position(): Point {
     if (this.tuck) {
       return between(this.tuck.from, this.tuck.to, Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS));
+    }
+    if (this.trot?.started) {
+      return between(this.trot.from, this.trot.path[this.trot.index], Math.min(1, this.trot.elapsedMs / TROT_STEP_MS));
     }
     if (this.step && this.host.playerStepping()) {
       return between(this.step.from, this.step.to, this.host.stepProgress());
@@ -523,10 +664,15 @@ export class PartnerFigure {
 
   private draw(): void {
     const at = this.position();
-    const moving = this.tuck !== null || (this.step !== null && this.host.playerStepping());
-    const progress = this.tuck ? Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS) : this.host.stepProgress();
+    const trotting = this.trot?.started === true;
+    const moving = this.tuck !== null || trotting || (this.step !== null && this.host.playerStepping());
+    const progress = this.tuck
+      ? Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS)
+      : this.trot && trotting
+        ? Math.min(1, this.trot.elapsedMs / TROT_STEP_MS)
+        : this.host.stepProgress();
     const pose = partnerPose({ moving, progress, walkPose: this.walkPose });
-    const lift = this.hopMs === null ? 0 : hopLift(this.hopMs);
+    const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion);
     const x = at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET;
     const y = at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - lift - this.droppingFrom;
     const player = this.host.player;
