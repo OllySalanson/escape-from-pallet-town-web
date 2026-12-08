@@ -30,6 +30,7 @@ import {
   type PortalShape,
 } from './arenaPortal';
 import { partnerFrame } from './partner';
+import type { StampHole } from './heldBreath';
 
 /**
  * THE RAID ARENA's portal on the screen (`arenaPortal.ts` is what it is). It stands
@@ -337,6 +338,24 @@ export class ArenaPortalView {
     this.hop = hop;
     this.partnerHop = partnerHop;
     this.frame();
+  }
+
+  /**
+   * Where the hole the floor shows through stands on the screen once the
+   * portal is where it is going, at its own size: what is stamped over the pit
+   * on the rail stands inside it (`stampsTopInHole`).
+   */
+  public holeAtRest(): StampHole | null {
+    if (!this.shape) {
+      return null;
+    }
+    const { hole } = this.shape;
+    return { x: this.placeGoal.x + hole.x, y: this.placeGoal.y + hole.y, rx: hole.rx, ry: hole.ry };
+  }
+
+  /** How far it has still to go to where it is going, in whole pixels: nothing once it is at rest. */
+  public get stillToGo(): PortalPoint {
+    return { x: this.place.x - this.placeGoal.x, y: this.place.y - this.placeGoal.y };
   }
 
   /** How far it has moved since it came up: a jump moves it to the middle, and the hall goes with it. */

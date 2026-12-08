@@ -3653,7 +3653,7 @@ export class BaseScene extends Phaser.Scene {
     const risk = this.stakesGoingOver();
     const words = risk ? railStamps(risk, new SaveManager().load()?.raidProgress.benchRaids ?? 1) : [];
     this.jump.bet = risk ? betOf(risk) : 'nothing';
-    const lines = this.jump.dive?.stakesAre(words, feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize)) ?? words.length;
+    const lines = this.jump.dive?.stakesAre(words, feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize), portal?.holeAtRest() ?? null) ?? words.length;
     if (lines > 0) {
       this.jump.breath = { elapsedMs: 0, ms: breathMs(lines), words: lines, cut: false };
       arena.holdBreath(true);
@@ -3794,7 +3794,7 @@ export class BaseScene extends Phaser.Scene {
     }
     breath.elapsedMs += deltaMs;
     const up = wordsUpAt(breath.elapsedMs, breath.words);
-    jump.dive?.stakesUp(up.count, up.newestMs);
+    jump.dive?.stakesUp(up.count, up.newestMs, this.portal?.stillToGo);
     const pressed = this.anyKeyPressed();
     if (breath.cut || breath.elapsedMs >= breath.ms || (pressed && breath.elapsedMs > BREATH_LISTENS_AFTER_MS)) {
       jump.breath = null;

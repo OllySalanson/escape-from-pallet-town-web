@@ -1,5 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { BREATH_LISTENS_AFTER_MS, MOST_LINES, RAIDS_NAMED_IN_FULL, RAIL_STAMP_EDGE, betOf, breathMs, fitStakeThings, railStampRoom, railStamps, stakeThings, stakeWords, wordsUpAt, type AtRisk, type StakeThing } from './heldBreath';
+import {
+  BREATH_LISTENS_AFTER_MS,
+  MOST_LINES,
+  RAIDS_NAMED_IN_FULL,
+  RAIL_STAMP_EDGE,
+  STAMP_HOLE_MARGIN,
+  STAMP_HOLE_REACH,
+  betOf,
+  breathMs,
+  fitStakeThings,
+  railStampRoom,
+  railStamps,
+  stakeThings,
+  stakeWords,
+  stampHoleRoom,
+  stampsTopInHole,
+  wordsUpAt,
+  type AtRisk,
+  type StakeThing,
+  type StampHole,
+} from './heldBreath';
+import { portalPlace, portalShapeFor } from './arenaPortal';
 import { tabOverGame } from '../feedback/feedbackTabCover';
 import { BASE_STAGE_WIDTH, computeStage } from '../display/stage';
 
@@ -128,6 +149,66 @@ describe('the held breath', () => {
       expect(railStampRoom(BASE_STAGE_WIDTH, { x: 300, y: 200, width: 20, height: 14 }, stampsBottom)).toBe(
         BASE_STAGE_WIDTH - RAIL_STAMP_EDGE * 2,
       );
+    });
+  });
+
+  describe("where the stamp stands: over the pit, inside the portal's hole", () => {
+    type Line = { readonly width: number; readonly height: number };
+    // Each corner of each line, pushed out by the margin across, is inside the round of the hole.
+    const standsInside = (lines: readonly Line[], gap: number, hole: StampHole, top: number): boolean => {
+      let lineTop = top;
+      return lines.every((line) => {
+        const corners = [lineTop, lineTop + line.height].flatMap((y) => [hole.x - line.width / 2 - STAMP_HOLE_MARGIN, hole.x + line.width / 2 + STAMP_HOLE_MARGIN].map((x) => ({ x, y })));
+        lineTop += line.height + gap;
+        return corners.every(({ x, y }) => ((x - hole.x) / hole.rx) ** 2 + ((y - hole.y) / hole.ry) ** 2 <= 1);
+      });
+    };
+    // AT RISK, a row of pictures, SAFE, and another row: the first raid's stamp.
+    const firstRaid: readonly Line[] = [
+      { width: 70, height: 17 },
+      { width: 96, height: 36 },
+      { width: 50, height: 17 },
+      { width: 118, height: 36 },
+    ];
+    const hole: StampHole = { x: 240, y: 170, rx: 140, ry: 116 };
+
+    it('stands every line inside the hole, clear of the steps, as high as that allows', () => {
+      const top = stampsTopInHole(firstRaid, 1, hole);
+      expect(top).not.toBeNull();
+      expect(standsInside(firstRaid, 1, hole, top!)).toBe(true);
+      // A pixel higher and a corner is over the steps.
+      expect(standsInside(firstRaid, 1, hole, top! - 1)).toBe(false);
+    });
+
+    it('reaches no lower than half-way from the middle of the hole to its foot, where the player stands', () => {
+      const top = stampsTopInHole(firstRaid, 1, hole)!;
+      const tall = firstRaid.reduce((sum, line) => sum + line.height + 1, -1);
+      expect(top + tall).toBeLessThanOrEqual(hole.y + hole.ry * STAMP_HOLE_REACH);
+      // Too many lines for the hole above that, and it says so, for the stamp to be drawn smaller.
+      expect(stampsTopInHole([...firstRaid, ...firstRaid], 1, hole)).toBeNull();
+    });
+
+    it('is not for a line wider than the hole holds, nor for nothing', () => {
+      expect(stampsTopInHole([{ width: stampHoleRoom(hole) + 1, height: 17 }], 1, hole)).toBeNull();
+      expect(stampsTopInHole([{ width: stampHoleRoom(hole) / 2, height: 17 }], 1, hole)).not.toBeNull();
+      expect(stampsTopInHole([], 1, hole)).toBeNull();
+    });
+
+    it("holds the first raid's stamp at least at its own size in every portal a screen draws, from the smallest to the biggest", () => {
+      // The smallest stage, the widest, a phone's room over its pad, and the tallest.
+      for (const [width, height] of [
+        [BASE_STAGE_WIDTH, 240],
+        [400, 256],
+        [320, 290],
+        [400, 480],
+      ]) {
+        const region = { left: 0, top: 0, width, height };
+        const shape = portalShapeFor(region)!;
+        const place = portalPlace(shape, region);
+        const onScreen = { x: place.x + shape.hole.x, y: place.y + shape.hole.y, rx: shape.hole.rx, ry: shape.hole.ry };
+        const atOwnSize = firstRaid.map((line, index) => (index % 2 === 1 ? { width: line.width / 2, height: line.height / 2 } : line));
+        expect(stampsTopInHole(atOwnSize, 1, onScreen), `${width}x${height}`).not.toBeNull();
+      }
     });
   });
 

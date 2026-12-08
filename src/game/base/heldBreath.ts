@@ -176,6 +176,61 @@ export function railStampRoom(
   return width - edge * 2;
 }
 
+/** The portal's hole on the screen, in game pixels: the round of cloud and vale the stamp stands over. */
+export interface StampHole {
+  readonly x: number;
+  readonly y: number;
+  readonly rx: number;
+  readonly ry: number;
+}
+
+/** How far every line of the stamp keeps inside the portal's hole, clear of the steps round it, in game pixels. */
+export const STAMP_HOLE_MARGIN = 4;
+/** How far below the hole's middle the stamp may reach, as a share of the way to its foot, where the player stands. */
+export const STAMP_HOLE_REACH = 0.5;
+
+/** How wide a row of the stamp may be to stand in the hole at all: across its middle, clear of the steps each side. */
+export function stampHoleRoom(hole: StampHole): number {
+  return Math.floor((hole.rx - STAMP_HOLE_MARGIN) * 2);
+}
+
+/**
+ * Where the stamp's first line goes so that every line stands over the pit,
+ * inside the portal's hole and clear of the steps round it by
+ * `STAMP_HOLE_MARGIN`, each line centred on the hole: as high as that allows,
+ * and reaching no lower than `STAMP_HOLE_REACH` of the way from the hole's
+ * middle to its foot, where the player stands. Stamped from the top of the
+ * screen instead, on a phone it ran across the portal's rim: SAFE on the
+ * steps and the partner's picture over them, the round of the hole cutting
+ * through the pictures (the first session's look, 8 Dec 2026). Null when the
+ * lines will not stand in the hole however they are placed.
+ */
+export function stampsTopInHole(lines: readonly { readonly width: number; readonly height: number }[], gap: number, hole: StampHole): number | null {
+  if (lines.length === 0) {
+    return null;
+  }
+  const halfAcross = (y: number): number => {
+    const down = (y - hole.y) / hole.ry;
+    return Math.abs(down) >= 1 ? 0 : hole.rx * Math.sqrt(1 - down * down);
+  };
+  const tall = lines.reduce((sum, line) => sum + line.height, 0) + gap * (lines.length - 1);
+  const lowest = Math.floor(hole.y + hole.ry * STAMP_HOLE_REACH);
+  for (let top = Math.ceil(hole.y - hole.ry + STAMP_HOLE_MARGIN); top + tall <= lowest; top += 1) {
+    let lineTop = top;
+    const inside = lines.every((line) => {
+      // A line is a box, and the hole is round: it is inside if its four corners are.
+      const half = line.width / 2 + STAMP_HOLE_MARGIN;
+      const fits = half <= halfAcross(lineTop) && half <= halfAcross(lineTop + line.height);
+      lineTop += line.height + gap;
+      return fits;
+    });
+    if (inside) {
+      return top;
+    }
+  }
+  return null;
+}
+
 /** How big a bet the house reckons this is. */
 export type RailBet = 'nothing' | 'some' | 'big';
 
