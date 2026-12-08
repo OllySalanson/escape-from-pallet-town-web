@@ -667,7 +667,7 @@ describe('the result screen of a map maker try', () => {
       Object.assign(scene as object, { report });
       return (scene as unknown as { clockAside(): string }).clockAside();
     };
-    expect(aside()).toBe('Raid clock 0:07 used of 480:00');
+    expect(aside()).toBe('Raid clock 479:53 left');
 
     beginTry('draft-a', sampleLane as MapFile, 'walk');
     setTryItRules(true);
@@ -676,16 +676,18 @@ describe('the result screen of a map maker try', () => {
 
     // RAID IT plays under the game's own clock, so it still reads as one.
     setTryItRules(false);
-    expect(aside()).toBe('Raid clock 0:07 used of 480:00');
+    expect(aside()).toBe('Raid clock 479:53 left');
   });
 
-  it("says the time left as the raid's clock does, so it and the time used add up to the raid", () => {
+  it("says the time left as the raid's clock does, on the stage and in the full report's corner alike", () => {
     // The first-missions hunt (6 Dec 2026): "4:15 left" on the stage beside
-    // "0:44 used of 5:00" in the full report.
+    // "0:44 used of 5:00" in the full report. Then the AI-stank hunt (8 Dec
+    // 2026): one clock said two ways a press apart, the second a meter reading.
     const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
     const report = { clockLabel: '0:44 used of 5:00', elapsedMs: 44_600, durationMs: 300_000 } as unknown as ExtractionReport;
     Object.assign(scene as object, { report });
     expect((scene as unknown as { timeLeft(): string }).timeLeft()).toBe('4:16 left');
+    expect((scene as unknown as { clockAside(): string }).clockAside()).toBe('Raid clock 4:16 left');
   });
 
   it('still lays out the gamble on a raid of the game', () => {
