@@ -103,6 +103,48 @@ describe('the result screen ledger', () => {
     expect(at('Field experience')).toBeLessThan(at('Satchel'));
   });
 
+  /**
+   * Home with mission 1's bag and a PIDGEY, the pane drew JOY's MEDICINE BAG
+   * twice - its ribbon row, then a ×1 tile under it - and with no heading
+   * after MISSION, the PIDGEY and the money read as part of the mission (the
+   * AI-stank hunt, 8 Dec 2026).
+   */
+  it("draws a mission's thing once, on its ribbon, and heads what else came home FOUND", () => {
+    const pane = (found: readonly object[], pokemon: readonly object[]) => {
+      const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
+      const items = [{ itemId: 'medicine-bag', label: 'Medicine Bag', quantity: 1 }, ...found];
+      const report = {
+        outcome: 'ESCAPED',
+        ledger: { pokemon, items },
+        ledgerFound: { pokemon, items },
+        ledgerPaid: { pokemon: [], items: [] },
+        ledgerHeading: 'Brought home',
+        ledgerEmptyText: 'Nothing new.',
+        missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+        progress: [],
+        gear: [],
+        gearSummary: null,
+        pack: null,
+        packSummary: null,
+      } as unknown as ExtractionReport;
+      Object.assign(scene as object, { report, locked: false });
+      return (scene as unknown as { ledgerPanel(): string }).ledgerPanel();
+    };
+
+    const withFinds = pane([{ itemId: 'money', label: 'Money', quantity: 32 }], [{ name: 'Pidgey', level: 2, currentHp: 7, maxHp: 13, dexId: 16 }]);
+    expect(withFinds.match(/data-mission-stamp/g)).toHaveLength(1);
+    expect(withFinds).not.toMatch(/result-tile[^>]*aria-label="Medicine Bag/);
+    expect(withFinds).toMatch(/result-tile[^>]*aria-label="Money/);
+    expect(withFinds.indexOf('Mission')).toBeLessThan(withFinds.indexOf('>Found<'));
+    expect(withFinds.indexOf('>Found<')).toBeLessThan(withFinds.toUpperCase().indexOf('PIDGEY'));
+
+    // Only the mission's thing home: its row is the news, and nothing says "Nothing new" under it.
+    const alone = pane([], []);
+    expect(alone).not.toContain('>Found<');
+    expect(alone).not.toContain('Nothing new.');
+    expect(alone).not.toContain('result-tile');
+  });
+
   it('shows a job banked as the board pinned it up, stamped DONE, and never as a sentence', () => {
     const banked = jobRow({
       description: 'Find the blue case in Greystone Vale and carry it home',

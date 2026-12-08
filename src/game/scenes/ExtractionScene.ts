@@ -1010,7 +1010,12 @@ export class ExtractionScene extends Phaser.Scene {
     const escaped = report.outcome === 'ESCAPED';
     // What a contract paid is tagged as its reward, never as banked: listed
     // as banked, the contract's Super Potion read as one found in the field.
-    const found = groupRows(report.ledgerFound, escaped ? 'banked' : 'lost') + groupRows(report.ledgerPaid, 'reward');
+    // A mission's thing is its ribbon row, with its own picture there: among the
+    // finds as well, JOY's MEDICINE BAG was a ×1 tile under its own ribbon (the
+    // AI-stank hunt, 8 Dec 2026).
+    const missionThings = new Set((report.missionsHome ?? []).map((mission) => mission.itemId));
+    const finds = { ...report.ledgerFound, items: report.ledgerFound.items.filter((item) => !missionThings.has(item.itemId)) };
+    const found = groupRows(finds, escaped ? 'banked' : 'lost') + groupRows(report.ledgerPaid, 'reward');
     // A lost raid's finds wait where it fell, one raid (`run/lostHaul.ts`), and
     // lead the pane under its own heading, with what is gone for good after
     // them: all of it under GONE FOR GOOD, JOY's MEDICINE BAG and the PIDGEY
@@ -1042,7 +1047,13 @@ export class ExtractionScene extends Phaser.Scene {
         ? // Under the job and the experience, what came home: the pane's own
           // heading is BROUGHT HOME already, and said again here it was twice in one pane.
           `<div class="px-list px-scroll" data-reads>${mission}${contract}${this.progressRows()}${rows ? `<h3 class="px-subheading">Found</h3>${rows}` : ''}${this.packRow()}${this.gearRows()}</div>`
-        : `<div class="px-list px-scroll" data-reads>${mission}${rows || `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`}${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
+        : // The finds under a mission's ribbon have a heading of their own, or the
+          // PIDGEY caught on the way read as part of MISSION; with only the
+          // mission's thing home, its row is the pane's news, and "Nothing new"
+          // under it would be wrong.
+          `<div class="px-list px-scroll" data-reads>${mission}${
+            rows ? `${mission ? '<h3 class="px-subheading">Found</h3>' : ''}${rows}` : mission ? '' : `<p class="px-empty">${escapeHtml(report.ledgerEmptyText)}</p>`
+          }${this.packRow()}${this.gearRows()}${this.progressRows()}${contract}</div>`,
       {
         className: 'extraction-ledger',
         heading: escapeHtml(report.ledgerHeading),
