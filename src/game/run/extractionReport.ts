@@ -572,20 +572,20 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     // Where it fell leads a loss that left things there: under GONE FOR GOOD,
     // the things waiting by the fountain were said to be gone.
     ledgerHeading: escaped ? 'Brought home' : waiting ? 'Where you fell' : 'Gone for good',
+    // What is true of the pane, and no more: each line went on to point at the
+    // rows under it ("What your party earned is below.", "What the raid used
+    // up is counted below.", "Only your Raid Pack, below, went down"), the
+    // screen read aloud to the player looking at it (the AI-stank hunt, 8 Dec
+    // 2026). The rows say what they are.
     ledgerEmptyText: escaped
-      ? gear.some((piece) => piece.fate === 'found')
-        // The pack is empty and the gear is on a Pokemon, which is exactly why
-        // gear has its own rows: "nothing new" is not true of a raid that walked
-        // a piece of gear out of the field.
-        ? 'Nothing new in the pack. What came out on your party is below.'
-        : progress.length > 0
-        ? 'Nothing new in the pack. What your party earned is below.'
-        // "Exactly what you took in" is only true of a raid that drank nothing.
-        : (spent ?? []).length > 0
-          ? 'Nothing new. What the raid used up is counted below.'
-          : 'Nothing new. You leave with exactly what you took in.'
+      ? gear.some((piece) => piece.fate === 'found') || progress.length > 0
+        // The pack is empty and the gear is on a Pokemon, or the party levelled,
+        // which is exactly why those have their own rows: "nothing new" is not
+        // true of a raid that walked a piece of gear out of the field.
+        ? 'Nothing new in the pack.'
+        : 'Nothing new.'
       : lostPack !== null
-        ? `Only your ${lostPack.name}, below, went down outside THE LOCKER.`
+        ? `Only your ${lostPack.name} went down outside THE LOCKER.`
         : 'Nothing outside THE LOCKER was at stake.',
     ...(contract ? { contract } : {}),
     ...(partner === undefined ? {} : { partner }),
