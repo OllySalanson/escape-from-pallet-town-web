@@ -130,11 +130,11 @@ try {
     save.raidProgress.cloudLifted = 99;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   const report = {
-    outcome: 'ESCAPED', eyebrow: 'Out by Mere Path', headline: 'YOU GOT OUT WITH A LITTLE.', summary: 'You brought home the case.',
+    outcome: 'ESCAPED', eyebrow: 'Out by Mere Path', headline: 'YOU GOT OUT WITH A LITTLE.', summary: '',
     clockLabel: '3:10 used of 5:00', elapsedMs: 190000, durationMs: 300000, haulTier: 'light',
     contract: { description: 'Find the blue case in Greystone Vale and carry it home', complete: true, reward: '₽300' },
     partner: { name: 'Charmander', dexId: 4, level: 6, currentHp: 18, maxHp: 22 },
-    securedEmptyText: 'Nothing was in the secure slot.', spent: [], dropped: [], progress: [], progressSummary: null, gear: [], gearSummary: null,
+    securedEmptyText: 'You put nothing in THE LOCKER.', spent: [], dropped: [], progress: [], progressSummary: null, gear: [], gearSummary: null,
     pack: { itemId: 'raid-pack', name: 'Raid Pack', squares: 18, fate: 'kept' }, packSummary: null, pressure: [], baseNote: null, saved: true,
     ledger: { pokemon: [], items: [] }, ledgerFound: { pokemon: [], items: [] }, ledgerPaid: { pokemon: [], items: [] },
     ledgerHeading: 'Brought home', ledgerEmptyText: 'Nothing was banked.', secured: { pokemon: [], items: [] }, risked: { pokemon: [], items: [] }, gambleVerdict: '',

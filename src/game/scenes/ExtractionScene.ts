@@ -928,6 +928,8 @@ export class ExtractionScene extends Phaser.Scene {
     if (moment) {
       return this.momentMarkup(moment);
     }
+    // Under the headline only what no pane below says; often nothing (`escapeSummary`).
+    const summary = this.verdictSummary();
     return pixelScreen({
       place: escapeHtml(report.eyebrow),
       title: '',
@@ -937,7 +939,7 @@ export class ExtractionScene extends Phaser.Scene {
       helpDefault: escapeHtml(this.footerNote()),
       hints: this.resultKeys(false),
       body: `<main class="px-body extraction-layout ${escaped ? 'extraction-won' : 'extraction-lost'}">${pixelWindow(
-        `<strong class="px-name">${escapeHtml(report.headline)}</strong>${report.closeCall ? `<strong class="px-name">${escapeHtml(report.closeCall)}</strong>` : ''}${(report.badgesWon ?? []).map((line) => `<strong class="px-name px-wrap" data-badge-won>${escapeHtml(line)}</strong>`).join('')}<span class="px-wrap">${escapeHtml(this.verdictSummary())}</span>${report.beatenBy ? `<span class="px-wrap what-beat-you">What beat you? ${escapeHtml(report.beatenBy)}</span>` : ''}`,
+        `<strong class="px-name">${escapeHtml(report.headline)}</strong>${report.closeCall ? `<strong class="px-name">${escapeHtml(report.closeCall)}</strong>` : ''}${(report.badgesWon ?? []).map((line) => `<strong class="px-name px-wrap" data-badge-won>${escapeHtml(line)}</strong>`).join('')}${summary ? `<span class="px-wrap">${escapeHtml(summary)}</span>` : ''}${report.beatenBy ? `<span class="px-wrap what-beat-you">What beat you? ${escapeHtml(report.beatenBy)}</span>` : ''}`,
         // What happened is a sentence, so it is on a plate of paper (`px-plate`), as every sentence on the wood floor is.
         { className: `extraction-verdict px-plate ${escaped ? 'px-tone-primary' : 'px-tone-risk'}`, tag: 'div' },
       )}${this.ledgerPanel()}${this.gamblePanel()}${pixelCommitBar({
@@ -1156,8 +1158,8 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * What the party earned, when it earned anything: one row per Pokemon, under
-   * the ledger it belongs beside. The sentence that names what the party earned
-   * is the verdict at the top of the screen, so it is not repeated here.
+   * the ledger it belongs beside. These rows are the one place it is said: the
+   * plate at the top read them out as a sentence until 8 Dec 2026 (`escapeSummary`).
    */
   private progressRows(): string {
     const { progress } = this.report;
