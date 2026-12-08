@@ -108,11 +108,21 @@ function room(storage: StorageLike, answers: readonly boolean[] = []) {
 describe("a ball's preview card", () => {
   it('says a starter\'s moves on one line where they fit, and under "Lv 5:" whole where they do not', () => {
     const squirtle = getStarterSpecies('squirtle');
-    expect(ballPreviewLines(squirtle).at(-1)).toBe('Lv 5: Tackle, Tail Whip');
+    expect(ballPreviewLines(squirtle).at(-1)).toBe('Lv 5: TACKLE, TAIL WHIP');
     // A card one line of twenty letters wide: TAIL WHIP is never cut in two.
     const twenty = (line: string): boolean => line.length <= 20;
-    expect(ballPreviewLines(squirtle, twenty).slice(-2)).toEqual(['Lv 5:', 'Tackle, Tail Whip']);
-    expect(ballPreviewLines(getStarterSpecies('charmander'), twenty).at(-1)).toBe('Lv 5: Scratch, Growl');
+    expect(ballPreviewLines(squirtle, twenty).slice(-2)).toEqual(['Lv 5:', 'TACKLE, TAIL WHIP']);
+    expect(ballPreviewLines(getStarterSpecies('charmander'), twenty).at(-1)).toBe('Lv 5: SCRATCH, GROWL');
+  });
+
+  /**
+   * The card said "Fire" and "Scratch, Growl" a screen before the battle's
+   * "CHARMANDER used SCRATCH!": a type and a move are in FireRed's capitals
+   * everywhere the canvas names them (the AI-stank hunt, 8 Dec 2026).
+   */
+  it('names the type and the moves in the capitals the battle names them in', () => {
+    expect(ballPreviewLines(getStarterSpecies('charmander')).slice(0, 1)).toEqual(['FIRE']);
+    expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[0]).toBe('GRASS · POISON');
   });
 });
 

@@ -1,6 +1,7 @@
 import type { GridPosition } from '../movement/gridMovement';
 import type { PokemonBase } from '../pokemon';
 import { STARTER_SPECIES, getStarterSpecies, type StarterSpeciesId } from '../stash';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import { STARTER_NOTES } from '../ui/starterPicker';
 
 /**
@@ -109,9 +110,13 @@ export function ballsLeftFor(partner: StarterSpeciesId | null): readonly Starter
   return STARTER_SPECIES.map(({ id }) => id).filter((id) => partner === null || (id !== partner && id !== rivalStarterFor(partner)));
 }
 
-/** A species' types as a caption says them. */
+/**
+ * A species' types as a caption says them, in FireRed's capitals as the battle
+ * says them: "Fire" over "Lv 5: Scratch, Growl" on the starter's card sat a
+ * screen before "CHARMANDER used SCRATCH!" (the AI-stank hunt, 8 Dec 2026).
+ */
 export function typeWords(species: PokemonBase): string {
-  return species.secondaryType ? `${species.primaryType} · ${species.secondaryType}` : species.primaryType;
+  return fireRedCaps(species.secondaryType ? `${species.primaryType} · ${species.secondaryType}` : species.primaryType);
 }
 
 /**
@@ -124,7 +129,7 @@ export function typeWords(species: PokemonBase): string {
 export function ballPreviewLines(species: PokemonBase, fits: (line: string) => boolean = () => true): readonly string[] {
   const moves = species.learnset
     .filter(({ level }) => level <= 5)
-    .map(({ move }) => move.name)
+    .map(({ move }) => fireRedCaps(move.name))
     .join(', ');
   const together = `Lv 5: ${moves}`;
   return [typeWords(species), STARTER_NOTES[species.id], ...(fits(together) ? [together] : ['Lv 5:', moves])];
