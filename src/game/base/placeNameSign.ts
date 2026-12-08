@@ -5,6 +5,7 @@ import { PLACE_BOARD_PADDING, PLACE_BOARD_SLIDE_MS, boardDrop, drawPlaceBoard } 
 import { WINDOW_INK } from '../ui/pixelWindow';
 import { DIALOG_FONT_SIZE } from '../ui/screenType';
 import { CANOPY_BAND } from '../world/depths';
+import type { Oval } from './arenaHall';
 import { overlaps } from './speechBubble';
 
 /**
@@ -44,14 +45,53 @@ export function boardGivesWay(board: Rect | null, box: Rect | null): boolean {
   return board !== null && box !== null && overlaps(board, box);
 }
 
+/**
+ * Where the board rests on a screen with a ring on it - the Raid Arena's
+ * portal, coming home - in its top-left corner as FireRed's does, unless the
+ * ring takes that corner: then it hangs on the ring's top, its middle on the
+ * kerb's, as a nameplate hangs on a frame. Coming home on a wide window, the
+ * portal fills the screen's height and the corner board lay across its ring
+ * off to one side (GREYSTONE VALE IS OPEN over the brass from MITTENS's left
+ * to past its top, the first session's look, 8 Dec 2026), and no corner of
+ * that screen has room for a board.
+ */
+export function signSeat(board: { readonly width: number; readonly height: number }, ring: Oval | null, kerb: number): { readonly x: number; readonly y: number } {
+  const corner = { x: SIGN_MARGIN, y: SIGN_MARGIN };
+  if (!ring || !crossesOval({ ...corner, ...board }, ring)) {
+    return corner;
+  }
+  const top = ring.y - ring.ry;
+  return {
+    x: Math.round(ring.x - board.width / 2),
+    y: Math.max(SIGN_MARGIN, Math.round(top + kerb / 2 - board.height / 2)),
+  };
+}
+
+/** Whether any of a rectangle lies inside an oval: the rectangle's nearest point to its middle, measured in the oval's own proportions. */
+function crossesOval(rect: Rect, oval: Oval): boolean {
+  const nearestX = Math.max(rect.x, Math.min(oval.x, rect.x + rect.width));
+  const nearestY = Math.max(rect.y, Math.min(oval.y, rect.y + rect.height));
+  return ((nearestX - oval.x) / oval.rx) ** 2 + ((nearestY - oval.y) / oval.ry) ** 2 < 1;
+}
+
 export class PlaceNameSign {
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.Text;
   private upMs: number | null = null;
   private shown: Rect | null = null;
+  private readonly ring: () => { readonly oval: Oval; readonly kerb: number } | null;
 
-  /** `depth` puts it over something drawn over the world: the portal in THE RAID ARENA, say. */
-  public constructor(scene: Phaser.Scene, depth: number = CANOPY_BAND + 0.3) {
+  /**
+   * `depth` puts it over something drawn over the world: the portal in THE
+   * RAID ARENA, say. `ring` is the ring on the screen it must not lie across
+   * (`signSeat`), asked as it is drawn, with the kerb's width.
+   */
+  public constructor(
+    scene: Phaser.Scene,
+    depth: number = CANOPY_BAND + 0.3,
+    ring: () => { readonly oval: Oval; readonly kerb: number } | null = () => null,
+  ) {
+    this.ring = ring;
     this.frame = scene.add.graphics().setScrollFactor(0).setDepth(depth);
     this.text = scene.add
       .text(0, 0, '', { fontFamily: GAME_FONT, fontSize: DIALOG_FONT_SIZE, color: WINDOW_INK })
@@ -103,8 +143,10 @@ export class PlaceNameSign {
     }
     const width = Math.ceil(this.text.width) + PLACE_BOARD_PADDING.x * 2;
     const height = Math.ceil(this.text.height) + PLACE_BOARD_PADDING.y * 2;
-    const x = SIGN_MARGIN;
-    const y = Math.round(SIGN_MARGIN - (height + SIGN_MARGIN) * (1 - drop));
+    const ring = this.ring();
+    const seat = signSeat({ width, height }, ring?.oval ?? null, ring?.kerb ?? 0);
+    const x = seat.x;
+    const y = Math.round(seat.y - (height + seat.y) * (1 - drop));
     drawPlaceBoard(this.frame, { x, y, width, height });
     this.text.setPosition(x + PLACE_BOARD_PADDING.x, y + PLACE_BOARD_PADDING.y).setVisible(true);
     this.shown = { x, y, width, height };

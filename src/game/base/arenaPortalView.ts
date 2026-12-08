@@ -22,6 +22,7 @@ import {
   portalPointOfFloor,
   portalShapeFor,
   portalStance,
+  PORTAL_KERB,
   REPLAY_ZOOM_MS,
   replaySquare,
   squareBetween,
@@ -31,6 +32,7 @@ import {
 } from './arenaPortal';
 import { partnerFrame } from './partner';
 import type { StampHole } from './heldBreath';
+import type { Oval } from './arenaHall';
 
 /**
  * THE RAID ARENA's portal on the screen (`arenaPortal.ts` is what it is). It stands
@@ -351,6 +353,15 @@ export class ArenaPortalView {
     }
     const { hole } = this.shape;
     return { x: this.placeGoal.x + hole.x, y: this.placeGoal.y + hole.y, rx: hole.rx, ry: hole.ry };
+  }
+
+  /** The outside of its kerb on the screen, where it is now, while it is up: what a board must not lie across (`signSeat`). */
+  public rimOnScreen(): { readonly oval: Oval; readonly kerb: number } | null {
+    if (!this.shape || this.phase === 'shut') {
+      return null;
+    }
+    const { rim } = this.shape;
+    return { oval: { x: this.place.x + rim.x, y: this.place.y + rim.y, rx: rim.rx, ry: rim.ry }, kerb: PORTAL_KERB };
   }
 
   /** How far it has still to go to where it is going, in whole pixels: nothing once it is at rest. */
