@@ -2163,7 +2163,7 @@ export class BaseScene extends Phaser.Scene {
       this.nameDue = nameService() !== null && !isPlaytestRun() && houseName() === null && raidsDeployed(this.savedGame.raidProgress) >= 1;
       this.crowdHeardFrom(data.raidMood);
       if (data.closeCall) {
-        this.hallSign ??= new PlaceNameSign(this);
+        this.hallSign ??= new PlaceNameSign(this, undefined, () => this.portal?.rimOnScreen() ?? null);
         this.hallSign.show(data.closeCall);
       }
       this.beginFogLift();
@@ -3896,7 +3896,7 @@ export class BaseScene extends Phaser.Scene {
       this.arena?.endFog();
       return;
     }
-    const sign = new PlaceNameSign(this, PORTAL_SIGN_DEPTH);
+    const sign = new PlaceNameSign(this, PORTAL_SIGN_DEPTH, () => this.portal?.rimOnScreen() ?? null);
     this.standStill();
     const opening = lifted.opened !== null;
     const of = opening ? VALE_OPEN_STEPS : FOG_LIFT_STEPS;
