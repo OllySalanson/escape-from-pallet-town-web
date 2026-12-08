@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getCharacterDesign } from './characterDesigns';
 import {
   caughtLines,
+  EVERY_HUNTER,
   FIRST_HUNTER_RIVAL,
   GIOVANNI,
   HARD_HUNTER_FROM_RAID,
@@ -72,9 +73,33 @@ describe('the five hunters', () => {
    * the pack - in each rival's own voice, never one sentence five times.
    */
   it('gloats about your loot as they catch you', () => {
-    for (const rival of HUNTER_RIVALS) {
-      expect(rival.caught[0]).toMatch(/found|pack|loot|gathered/i);
-      expect(rival.caught[0]).toMatch(/mine|take/i);
+    for (const rival of EVERY_HUNTER) {
+      expect(rival.caught[0]).toMatch(/found|pack|loot|hoard/i);
+    }
+  });
+
+  /**
+   * Until 8 Dec 2026 every one of them said BLUE's sentence again with the
+   * words moved round - "Whatever you found out here is mine now", "That
+   * loot you found? It's mine now!", "What you found belongs to a dragon
+   * tamer now" - so a newcomer heard one line in six mouths. No two words
+   * running in one hunter's first line run in another's.
+   */
+  it('says it in a sentence of their own, sharing no two words running with another hunter', () => {
+    const pairsIn = (line: string): Set<string> => {
+      const words = line
+        .slice(line.indexOf('"'))
+        .toLowerCase()
+        .split(/[^a-z']+/)
+        .filter((word) => word !== '');
+      return new Set(words.slice(1).map((word, index) => `${words[index]} ${word}`));
+    };
+    const seen = new Map<string, string>();
+    for (const rival of EVERY_HUNTER) {
+      for (const pair of pairsIn(rival.caught[0])) {
+        expect(seen.get(pair), `"${pair}" in ${rival.name}'s and ${seen.get(pair)}'s`).toBeUndefined();
+        seen.set(pair, rival.name);
+      }
     }
   });
 
@@ -179,8 +204,7 @@ describe('GIOVANNI, the one hard hunter', () => {
   it('speaks as the others do: two caught lines about the loot, and late ones about the clock', () => {
     const quoted = (line: string) => expect(line.startsWith(`${GIOVANNI.name}: "`), line).toBe(true);
     [...GIOVANNI.caught, ...GIOVANNI.lateCaught, GIOVANNI.getaway].forEach(quoted);
-    expect(GIOVANNI.caught[0]).toMatch(/found|pack|loot|gathered/i);
-    expect(GIOVANNI.caught[0]).toMatch(/mine|take/i);
+    expect(GIOVANNI.caught[0]).toMatch(/found|pack|loot|hoard/i);
     expect(GIOVANNI.lateCaught.join(' ')).toMatch(/time|clock|too long/i);
     expect(caughtLines(GIOVANNI, true)).toBe(GIOVANNI.lateCaught);
   });
