@@ -10312,7 +10312,11 @@ export class BaseScene extends Phaser.Scene {
     // stood on the R of [ESC] YOUR OWN WAY.
     const plate = this.hintPlate && this.hintText.visible ? [this.onTheWorld(this.hintPlate)] : [];
     const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []).concat(plate) : [];
-    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions);
+    // The keeper waiting at the cloud's edge, head to feet: over the spot at
+    // their feet it stood on their face (`chevronTowards`).
+    const keeper = this.shoreKeeper?.sprite.visible ? this.shoreKeeper.sprite : null;
+    const figures = keeper ? [{ left: keeper.x, top: keeper.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT }] : [];
+    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, figures);
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
