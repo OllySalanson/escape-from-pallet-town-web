@@ -1,6 +1,7 @@
 import { levelText } from '../pokemon/levelText';
 import { addKeyedLine } from '../ui/keyedLine';
 import type { Direction, GridPosition } from '../movement/gridMovement';
+import type { HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import type { HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
@@ -70,7 +71,7 @@ import { statusAbbreviation } from '../pokemon/battle/status';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -424,6 +425,13 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
    */
   weather?: WeatherId | null;
   /**
+   * The wash over the place the fight started in - the dusk's or the night's,
+   * as the world drew it there (`world/raidNight.ts`) - which the backdrop is
+   * drawn under (`washedBackdrop`). Read off the world as the weather is, and
+   * absent by day, in a room and in any fight for sport.
+   */
+  wash?: HarbourWash | null;
+  /**
    * This fight is being taken up after the page it was in went
    * (`run/raidResume.ts`): the other side as the last resolved turn left it,
    * in the order the fight holds it.
@@ -432,7 +440,7 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
 }
 
 /** The fight itself, as a payload names it: what a taken-up fight is started from again. */
-type FightPayload = Pick<BattleSceneData, 'wild' | 'trainer' | 'teachingBattle' | 'hunterBattle' | 'weather'>;
+type FightPayload = Pick<BattleSceneData, 'wild' | 'trainer' | 'teachingBattle' | 'hunterBattle' | 'weather' | 'wash'>;
 
 /** What a resolved turn left a Pokemon on the other side with, off the field if it is there. */
 function foeStateOf(pokemon: Pokemon, onField: BattleCombatant | undefined): FoeState {
@@ -1205,6 +1213,7 @@ export class BattleScene extends Phaser.Scene {
       ...(data.teachingBattle ? { teachingBattle: true } : {}),
       ...(data.hunterBattle ? { hunterBattle: true } : {}),
       weather: data.weather ?? null,
+      ...(data.wash ? { wash: data.wash } : {}),
     };
     this.foesFought = data.trainer ? [...data.trainer.party] : [wildPokemon];
     // A fight in a wet place is in the rain from its first frame; the last
@@ -1645,9 +1654,12 @@ export class BattleScene extends Phaser.Scene {
   private drawBackdrop(): void {
     const double = this.state.unitCount > 1;
     const rows = this.deepRows;
-    const key = `${double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY}${rows > 0 ? `-deep-${rows}` : ''}`;
+    // After dark the field is the dark the fight started in (`washedBackdrop`): one picture a wash, kept like the rest.
+    const wash = this.fight.wash ?? null;
+    const washed = wash ? `-wash-${wash.colour.toString(16)}-${wash.alpha}` : '';
+    const key = `${double ? WIDE_DOUBLE_BACKDROP_KEY : WIDE_BACKDROP_KEY}${rows > 0 ? `-deep-${rows}` : ''}${washed}`;
     if (!this.textures.exists(key)) {
-      this.createWideBackdrop(key, double, rows);
+      this.createWideBackdrop(key, double, rows, wash);
     }
     // Still a fractional scale, 320 / 255 across: this art is 255 pixels wide
     // and the field is 320, so nothing short of a 320-wide redraw lands every
@@ -1720,7 +1732,7 @@ export class BattleScene extends Phaser.Scene {
    * a double, the double's own field first - see `battleBackdrop.ts` for what
    * changes and why.
    */
-  private createWideBackdrop(key: string, double: boolean, rows = 0): void {
+  private createWideBackdrop(key: string, double: boolean, rows = 0, wash: HarbourWash | null = null): void {
     const { x, y, width, height } = GRASS_BACKDROP_ART;
     const source = this.textures.get('battle-background-grass').getSourceImage() as CanvasImageSource;
     const scratch = document.createElement('canvas');
@@ -1733,7 +1745,8 @@ export class BattleScene extends Phaser.Scene {
     scratchContext.drawImage(source, x, y, width, height, 0, 0, width, height);
     const art = { width, height, data: scratchContext.getImageData(0, 0, width, height).data };
     const field = double ? doubleBattleBackdrop(art) : singleBattleBackdrop(art);
-    const wide = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
+    const widened = rows > 0 ? deepenedBackdrop(widenedBackdrop(field), rows, double ? FIELD_BEHIND : FIELD_BETWEEN) : widenedBackdrop(field);
+    const wide = wash ? washedBackdrop(widened, wash) : widened;
     const canvas = this.textures.createCanvas(key, wide.width, wide.height);
     if (!canvas) {
       return;

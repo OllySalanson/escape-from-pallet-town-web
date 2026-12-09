@@ -108,6 +108,11 @@ export class RaidNightView {
    * Under a lid it stays: a cave's mouth shows the night round it, and lifted
    * there the outdoors on the screen would turn to day.
    */
+  /** Whether the wash is over the map now: out of doors, or under a lid. */
+  public get washing(): boolean {
+    return this.wash.visible;
+  }
+
   public setOutdoors(outdoors: boolean): void {
     if (this.wash.visible !== outdoors) {
       this.wash.setVisible(outdoors);

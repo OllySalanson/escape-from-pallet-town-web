@@ -2127,7 +2127,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const wild = { ...queued, shiny: queued.shiny ?? rollShiny(this.runSession.shinyRng) };
     this.pendingWildBattle = wild;
-    const fight: BattleSceneData = { ...this.raidCarriage(), wild, teachingBattle: false, weather: this.currentWeather() };
+    const fight: BattleSceneData = { ...this.raidCarriage(), wild, teachingBattle: false, weather: this.currentWeather(), wash: this.fightWash() };
     writeRaidResume(new SaveManager(), 'battle', fight);
   }
 
@@ -3546,6 +3546,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private nightWash(): HarbourWash | null {
     return this.runSession ? washFor(raidLight(this.runSession.plan)) : null;
+  }
+
+  /**
+   * The wash a fight starting here is drawn under (`BattleSceneData.wash`):
+   * the night's where the world is wearing it, none in a room laid beside the
+   * map, where the night is outside (`RaidNightView.setOutdoors`).
+   */
+  private fightWash(): HarbourWash | null {
+    return this.raidNight?.washing ? this.nightWash() : null;
   }
 
   /**
@@ -11524,6 +11533,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ? { wild: { ...encounter.wild, shiny: encounter.wild.shiny ?? rollShiny(this.runSession?.shinyRng) } }
         : {}),
       weather: this.currentWeather(),
+      // And in the dark of the place it started in, as the world was drawing it.
+      wash: this.fightWash(),
     };
     // The fight's first line can be a cry - a wild Pokemon appearing - so the
     // cast's cries are fetched now, while the screen fades, rather than by the

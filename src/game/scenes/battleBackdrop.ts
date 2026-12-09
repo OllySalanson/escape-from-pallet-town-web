@@ -350,3 +350,23 @@ const ROW_SLIDE_PER_ROW = 29;
 /** The art's row that row `y` of a band drawn `rows` deeper is painted from. */
 const sourceRow = (y: number, from: number, span: number, rows: number): number =>
   from + Math.floor(((y - from) * span) / (span + rows));
+
+/**
+ * The backdrop under the wash of the place the fight started in: the dusk's or
+ * the night's, as the world laid it over the vale (`world/raidNight.ts`), so a
+ * fight after dark is fought in the dark it started in rather than at noon
+ * (the first session's look, 9 Dec 2026: High Moor at night, then Jigglypuff
+ * under a bright midday sky). The same colour at the same strength, mixed in
+ * as the world's wash is blended over its art; the Pokémon are drawn over the
+ * backdrop and never washed, as figures stand clear in the vale at night.
+ */
+export const washedBackdrop = (art: RgbaImage, wash: { readonly colour: number; readonly alpha: number }): RgbaImage => {
+  const ink = [(wash.colour >> 16) & 0xff, (wash.colour >> 8) & 0xff, wash.colour & 0xff];
+  const data = new Uint8ClampedArray(art.data);
+  for (let i = 0; i < data.length; i += 4) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      data[i + channel] = Math.round(data[i + channel] * (1 - wash.alpha) + ink[channel] * wash.alpha);
+    }
+  }
+  return { width: art.width, height: art.height, data };
+};
