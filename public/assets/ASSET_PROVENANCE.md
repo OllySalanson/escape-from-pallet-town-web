@@ -156,15 +156,18 @@ the typeface every battle line, HUD banner and field-guide heading is set in
   the old build's was 4. No attribution is required; the credit above is
   voluntary.
 
-### `battle/pokedollar.ttf` - the one glyph Orange Kid lacks
+### `battle/orange-kid-signs.ttf` - the three glyphs Orange Kid lacks
 
-Orange Kid has no Pokedollar sign (U+20BD), so this is a one-glyph TrueType face
-drawn here by `scripts/draw-pokedollar-glyph.mjs` and joined to the Orange Kid
-family for that character alone by `unicode-range` in `src/style.css`. The
-glyph is Orange Kid's own P, cell for cell on its grid, with the stem moved in a
-cell and two bars through it, and the vertical metrics are copied from Orange
-Kid's tables; the file is written by hand in the script, so it is byte-stable and
-has no other source. **Licence: CC0 1.0**, as the face it is drawn after is, and
+Orange Kid has no Pokedollar sign (U+20BD) and no female or male sign (U+2640,
+U+2642, in NIDORAN♀ and NIDORAN♂), so this is a three-glyph TrueType face drawn
+here by `scripts/draw-orange-kid-signs.mjs` and joined to the Orange Kid family
+for those characters alone by `unicode-range` in `src/style.css`. The Pokedollar
+is Orange Kid's own P, cell for cell on its grid, with the stem moved in a cell
+and two bars through it; the female and male signs are its O's ring on the same
+grid, with a cross under it and an arrow out of it. The vertical metrics are
+copied from Orange Kid's tables; the file is written by hand in the script, so
+it is byte-stable and has no other source. It was `battle/pokedollar.ttf`, the
+Pokedollar alone, until 9 Dec 2026. **Licence: CC0 1.0**, as the face it is drawn after is, and
 its name table says so.
 
 ### `src/game/ui/generated/orangeKidGlyphs.json` - the two faces above, cut to pixels
