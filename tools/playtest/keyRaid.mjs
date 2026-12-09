@@ -5,7 +5,7 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose] [--live]
 //
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
@@ -36,6 +36,11 @@ const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const lose = args.includes('--lose');
+// --live plays the same raid at real speed on a plain build (`npx vite build`,
+// no test mode): nothing paused or stepped, as firstRaid.mjs --live does, so
+// its seconds are the wall clock's, roughly. A plain build is the live project;
+// the save it seeds has no name, so it only watches the harbour.
+const live = args.includes('--live');
 const HAUL_BAG = 'bag:lost-haul';
 const KEEPSAKES = ['PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
 
@@ -57,7 +62,7 @@ try {
   const log = [];
   const frames = async (count) => {
     clockMs += count * FRAME_MS;
-    await page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`);
+    await (live ? new Promise((done) => setTimeout(done, count * FRAME_MS)) : page.evaluate(`${GAME}.stepFrames(${count}, ${FRAME_MS})`));
   };
   const wait = (ms) => frames(Math.max(1, Math.round(ms / FRAME_MS)));
   const say = (what) => {
@@ -241,7 +246,7 @@ try {
     click,
     until: atTheRim,
     wait,
-    paused: true,
+    paused: !live,
     missions: 1,
     raids: 1,
     level: 7,
@@ -340,21 +345,31 @@ try {
   check(pieces[0] === 'bolthole-key', 'the key comes to light first');
   await tap('Digit1');
   // The find is its box, and Oak calling the ride is his own, read after it.
-  // Read once the line has typed out: read as it typed, it was "You found the BOLTHOLE KEY", short of its "!".
-  const typedOut = () => world(`b.dialogBox?.isCurrentMessageComplete === true`);
+  // Read once the line has typed out: read as it typed, it was "You found the
+  // BOLTHOLE KEY", short of its "!". The words and whether they are all there
+  // are read in one go: asked one after the other, at real speed (--live) the
+  // line finished between the two, and the short words were kept as whole.
+  const typedLine = async () => {
+    const at = await world(`({ text: b.dialogBox?.visible ? (b.dialogBox.textObject?.text ?? '') : '', whole: b.dialogBox?.isCurrentMessageComplete === true })`);
+    return { text: String(at.text).replace(/\s+/g, ' ').trim(), whole: at.whole };
+  };
   let found = '';
-  for (let guard = 0; guard < 40 && !(/BOLTHOLE KEY/.test(found) && (await typedOut())); guard += 1) {
+  for (let guard = 0; guard < 40; guard += 1) {
     await wait(100);
-    found = await boxLine();
+    const line = await typedLine();
+    found = line.text;
+    if (/BOLTHOLE KEY/.test(found) && line.whole) break;
   }
   say(`taking it: ${found}`);
   await wait(800);
   await shot('the-key-found');
   await tap('Space');
   let called = '';
-  for (let guard = 0; guard < 40 && !(/on its way/.test(called) && (await typedOut())); guard += 1) {
+  for (let guard = 0; guard < 40; guard += 1) {
     await wait(100);
-    called = await boxLine();
+    const line = await typedLine();
+    called = line.text;
+    if (/^OAK: /.test(called) && line.whole) break;
   }
   say(`then: ${called}`);
   check(found === 'You found the BOLTHOLE KEY!' && /^OAK: The [a-z]+'s coming to [A-Z' ]+!$/.test(called), 'taking the key says so, and Oak calls the ride in a box of his own');
@@ -427,7 +442,7 @@ try {
     await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); for (const stored of save.stash.pokemon) { stored.pokemon.currentHp = 999; stored.pokemon.primaryStatus = null; } save.raidProgress.lastBench = save.stash.pokemon.map((stored) => stored.id).slice(0, 1); localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await page.send('Page.reload', {});
     await page.waitFor(`${GAME}?.scene.isActive('title')`, { timeoutMs: 90_000, what: 'the title' });
-    await page.evaluate(`${GAME}.pauseLoop()`);
+    if (!live) await page.evaluate(`${GAME}.pauseLoop()`);
     await wait(600);
     await press('Space');
     await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the harbour');
