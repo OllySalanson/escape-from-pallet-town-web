@@ -194,7 +194,9 @@ describe('the defeat sequence a lost raid opens on', () => {
     const lone = [new Pokemon(SPECIES_BY_ID.charmeleon, 16), new Pokemon(PIDGEY, 4)];
     const empty = buildDefeatSequence(wipedReport(lone, [], { partnerIndex: 0, lastStandIndex: 1 }));
     expect(empty?.beats[2].headline).toBe('YOUR PARTNER CAME HOME.');
-    expect(empty?.beats[2].detail).toBe('CHARMELEON is your partner, and a wipe never takes your partner. THE LOCKER was empty.');
+    // Said as what happened, never as the rule, under a headline that has
+    // already said it (the first-missions hunt, 9 Dec 2026).
+    expect(empty?.beats[2].detail).toBe('THE LOCKER was empty.');
     expect(empty?.figures.filter((figure) => figure.kind === 'pokemon').map(({ label, fate }) => [label, fate])).toEqual([
       ['Charmeleon', 'held'],
       ['Pidgey', 'taken'],
@@ -205,8 +207,9 @@ describe('the defeat sequence a lost raid opens on', () => {
       wipedReport(party, [], { partnerIndex: 0, secureIndex: 1, lastStandIndex: 1, secureFilledForYou: true }),
     );
     expect(both?.beats[2].headline).toBe('THE LOCKER HELD.');
+    expect(both?.beats.map((beat) => beat.detail).join(' ')).not.toMatch(/never takes|your partner/);
     expect(both?.beats[2].detail).toBe(
-      'SQUIRTLE came home with you. THE LOCKER packed itself before you jumped in. CHARMELEON is your partner, and a wipe never takes your partner.',
+      'SQUIRTLE came home with you. THE LOCKER packed itself before you jumped in. CHARMELEON came home too.',
     );
   });
 
