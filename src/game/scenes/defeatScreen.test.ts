@@ -713,6 +713,35 @@ describe('the defeat sequence across raids', () => {
     expect(full.html).toContain('class="px-window extraction-verdict px-plate px-tone-primary"');
   });
 
+  it('carries one that fainted on the way home grey, as YOUR TEAM draws it, and stands the rest as they are', () => {
+    // The second session's look, 9 Dec 2026: CHARMANDER fainted in mission 4's
+    // last fight and stood on the stage in full colour while Oak said it needed JOY.
+    const fainted = new Pokemon(CHARMANDER, 12);
+    const standing = new Pokemon(BULBASAUR, 10);
+    const manager = new RunManager();
+    manager.startRun({ party: [fainted, standing], items: [], packItemId: 'raid-pack' }, { mapId: 'floodplain-relay', durationMs: DURATION_MS });
+    fainted.currentHp = 0;
+    const result = manager.resolveEscape();
+    const report = buildExtractionReport({
+      outcome: 'ESCAPED',
+      snapshot: manager.snapshot(),
+      durationMs: DURATION_MS,
+      banked: { pokemon: result.bankedPokemon, items: result.bankedItems },
+      saved: true,
+    });
+    const { html } = open(report).root;
+
+    expect(html).toMatch(/class="moment-mate is-fainted" style="--at: 0; [^"]*" role="img" aria-label="Charmander, level 12, fainted"/);
+    expect(html).toMatch(/class="moment-mate" style="--at: 1; [^"]*" role="img" aria-label="Bulbasaur, level 10"/);
+    // Grey and faded, by the same two properties as a fainted one in YOUR TEAM.
+    const css = readFileSync('src/style.css', 'utf8');
+    const rule = (selector: string) => css.slice(css.indexOf(selector)).split('}')[0];
+    for (const declaration of ['filter: grayscale(1);', 'opacity: 0.6;']) {
+      expect(rule(':where(.pixel-ui) .moment-mate.is-fainted img {')).toContain(declaration);
+      expect(rule(':where(.pixel-ui) .team-stand.is-fainted .px-portrait img {')).toContain(declaration);
+    }
+  });
+
   it('closes a long team up by whole game pixels, and never stands one wholly behind another', () => {
     // Three stand side by side in the room a 1280x800 window has beside the pack and the chest.
     expect(matesOverlap(236, 3)).toBe(0);

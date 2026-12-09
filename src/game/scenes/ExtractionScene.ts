@@ -689,13 +689,17 @@ export class ExtractionScene extends Phaser.Scene {
    * fight: each with the bar of what it earned filling under it, and its new
    * level over it when it grew. A Pokémon caught this raid comes on last,
    * marked new; a gym honour just won is the player themselves, turning round
-   * in it at the head of the line.
+   * in it at the head of the line. One that fainted on the way is carried home
+   * grey, as YOUR TEAM and the party draw a fainted Pokémon: it stood there in
+   * full colour, LV 6! over it, while Oak said it needed JOY (the second
+   * session's look, 9 Dec 2026).
    */
   private teamMarkup(moment: ResultMoment): string {
     const mates = moment.team.map((mate, index) => {
       const grew = mate.level > mate.fromLevel;
-      const said = `${mate.name}, level ${mate.level}${grew ? `, up from ${mate.fromLevel}` : ''}`;
-      return `<span class="moment-mate${grew ? ' is-grown' : ''}" style="--at: ${index}; ${seatOf(mate.dexId)}" role="img" aria-label="${escapeHtml(said)}"><img src="${publicAssetUrl(
+      const fainted = mate.currentHp <= 0;
+      const said = `${mate.name}, level ${mate.level}${grew ? `, up from ${mate.fromLevel}` : ''}${fainted ? ', fainted' : ''}`;
+      return `<span class="moment-mate${grew ? ' is-grown' : ''}${fainted ? ' is-fainted' : ''}" style="--at: ${index}; ${seatOf(mate.dexId)}" role="img" aria-label="${escapeHtml(said)}"><img src="${publicAssetUrl(
         pokemonSpritePath('front', mate.dexId, mate.shiny === true),
       )}" alt="" />${grew ? `<span class="moment-grew">Lv ${mate.level}!</span>` : ''}<span class="moment-xp"><i style="--from: ${percent(mate.barFrom)}; --to: ${percent(mate.barTo)}"></i></span></span>`;
     });
