@@ -359,7 +359,7 @@ import {
 import { placeAt } from '../world/placeLooks';
 import { PRESS_ARROWS } from '../ui/pressArrows';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
-import { placeCaptions, placeDialog, seatedOver, type CaptionPlacement, type Rect } from '../ui/labelPlacement';
+import { placeCaptions, placeDialog, rectsMeet, seatedOver, type CaptionPlacement, type Rect } from '../ui/labelPlacement';
 import { PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
@@ -11701,7 +11701,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       {
         bounds,
         furniture,
-        keepClear: this.captionKeepClear(),
+        keepClear: this.captionKeepClear(bounds),
         canopy: [...this.canopyInView(bounds), ...this.lidsInView()],
         player: this.captionPlayer(),
         follower: this.partner?.shown ? [this.partner.rect()] : [],
@@ -11800,27 +11800,39 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * across the hunter standing beside it (playtest 45). The player walks too,
    * and is `captionPlayer()`'s business rather than this list's, because a
    * caption gives the player room only while it has somewhere else to sit.
+   *
+   * Only what touches `ground`, the ground captions are seated on: a seat is
+   * never off it (`placeCaptions`), and this is asked every frame of a map
+   * with a thousand figures on it.
    */
-  private captionKeepClear(): Rect[] {
-    const signs = this.signRects();
-    const crates = [...this.lootSprites.values()].map((crate) => ({
-      x: crate.x - TILE_SIZE / 2,
-      y: crate.y - TILE_SIZE / 2,
-      width: TILE_SIZE,
-      height: TILE_SIZE,
-    }));
-    const standing = [...this.npcSprites.entries()]
-      .filter(([, sprite]) => sprite.visible)
-      .map(([id, sprite]) => {
-        // A Pokemon's icon hangs from its feet at the middle of its tile
-        // (`createPokemonFigure`), not from a person's top-left corner: read as
-        // a person's, its ground sat half a tile right and a tile low, and the
-        // cache caption beside a guard was seated over the guard.
-        const sole = this.pokemonSoles?.get(id);
-        return sole === undefined
+  private captionKeepClear(ground: Rect): Rect[] {
+    const near = (rect: Rect): boolean => rectsMeet(rect, ground);
+    const signs = this.signRects().filter(near);
+    const crates: Rect[] = [];
+    for (const crate of this.lootSprites.values()) {
+      const rect = { x: crate.x - TILE_SIZE / 2, y: crate.y - TILE_SIZE / 2, width: TILE_SIZE, height: TILE_SIZE };
+      if (near(rect)) {
+        crates.push(rect);
+      }
+    }
+    const standing: Rect[] = [];
+    for (const [id, sprite] of this.npcSprites) {
+      if (!sprite.visible) {
+        continue;
+      }
+      // A Pokemon's icon hangs from its feet at the middle of its tile
+      // (`createPokemonFigure`), not from a person's top-left corner: read as
+      // a person's, its ground sat half a tile right and a tile low, and the
+      // cache caption beside a guard was seated over the guard.
+      const sole = this.pokemonSoles?.get(id);
+      const rect =
+        sole === undefined
           ? { x: sprite.x, y: sprite.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT }
           : { x: sprite.x - TILE_SIZE / 2, y: sprite.y - sole - TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE };
-      });
+      if (near(rect)) {
+        standing.push(rect);
+      }
+    }
     // A door, a staircase or a mat is the thing its caption names, and writing
     // seated over it hides it.
     const doorways = this.currentMap.warps.flatMap((warp) =>
@@ -11844,7 +11856,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         width: sprite.width,
         height: sprite.height,
       }));
-    return [...signs, ...crates, ...standing, ...this.watchedGround, ...doorways, ...boats];
+    return [...signs, ...crates, ...standing, ...this.watchedGround.filter(near), ...doorways.filter(near), ...boats.filter(near)];
   }
 
   /**

@@ -8,6 +8,7 @@ import {
   explainSeats,
   placeCaptions,
   placeDialog,
+  rectsMeet,
   resolveGroups,
   seatingOrder,
   type CaptionRequest,
@@ -804,5 +805,71 @@ describe('captions in a room', () => {
     expect(seat.x + 150).toBeLessThanOrEqual(240 + ROOM_OVERHANG);
     // A room wider than the view keeps the view.
     expect(captionBoundsOverRoom(view, 2000)).toEqual({ x: -16, y: -20, width: 336, height: 256 });
+  });
+});
+
+describe('what a seat is asked about', () => {
+  /** The same rolls every run: a seating that changed would be a different seating, not a flaky one. */
+  const rolls = (seed: number) => {
+    let state = seed;
+    return (below: number): number => {
+      state = (state * 1103515245 + 12345) % 2147483648;
+      return state % below;
+    };
+  };
+  /** A scene of captions round a view that has moved over the map, with things kept clear of in and about it. */
+  const scene = (seed: number) => {
+    const roll = rolls(seed);
+    const bounds: Rect = { x: roll(400), y: roll(300), width: 320, height: 240 };
+    const near = (): Rect => tile(bounds.x - 48 + roll(bounds.width + 96), bounds.y - 48 + roll(bounds.height + 96));
+    const requests = Array.from({ length: 1 + roll(10) }, () =>
+      request({ subject: near(), width: 30 + roll(90), height: 14, preferred: roll(2) === 0 ? 'above' : 'below', warns: roll(5) === 0 }),
+    );
+    const surroundings = around({
+      bounds,
+      furniture: [{ ...CLOCK, x: bounds.x + CLOCK.x, y: bounds.y + CLOCK.y }],
+      keepClear: Array.from({ length: roll(30) }, near),
+      canopy: Array.from({ length: roll(4) }, near),
+      player: [near()],
+    });
+    // Wholly off the view, and hard against it on every side, where a seat
+    // beside a subject at the edge hangs over.
+    const off: Rect[] = Array.from({ length: 40 }, () => {
+      const along = roll(4);
+      const x = along === 0 ? bounds.x - TILE - roll(40) : along === 1 ? bounds.x + bounds.width + roll(40) : bounds.x - 40 + roll(bounds.width + 80);
+      const y = along === 2 ? bounds.y - TILE - roll(40) : along === 3 ? bounds.y + bounds.height + roll(40) : bounds.y - 40 + roll(bounds.height + 80);
+      return tile(x, y);
+    }).filter((rect) => rect.x + rect.width <= bounds.x || rect.x >= bounds.x + bounds.width || rect.y + rect.height <= bounds.y || rect.y >= bounds.y + bounds.height);
+    return { requests, surroundings, off };
+  };
+
+  it('seats a caption only wholly inside the view, short of its edge, and over nothing it is kept clear of', () => {
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const { requests, surroundings } = scene(seed);
+      const view = surroundings.bounds;
+      placeCaptions(requests, surroundings).forEach((placement, index) => {
+        if (!placement.visible) {
+          return;
+        }
+        const seat = { x: placement.x, y: placement.y, width: requests[index].width, height: requests[index].height };
+        expect(surroundings.keepClear.filter((rect) => rectsMeet(rect, seat))).toEqual([]);
+        expect(placement.x).toBeGreaterThanOrEqual(view.x + VIEW_INSET);
+        expect(placement.y).toBeGreaterThanOrEqual(view.y + VIEW_INSET);
+        expect(placement.x + requests[index].width).toBeLessThanOrEqual(view.x + view.width - VIEW_INSET);
+        expect(placement.y + requests[index].height).toBeLessThanOrEqual(view.y + view.height - VIEW_INSET);
+      });
+    }
+  });
+
+  it('seats every caption the same whatever is kept clear of wholly off the view', () => {
+    let seated = 0;
+    for (let seed = 1; seed <= 300; seed += 1) {
+      const { requests, surroundings, off } = scene(seed);
+      expect(off.length).toBeGreaterThan(10);
+      const placements = placeCaptions(requests, surroundings);
+      seated += placements.filter((placement) => placement.visible).length;
+      expect(placeCaptions(requests, { ...surroundings, keepClear: [...surroundings.keepClear, ...off] })).toEqual(placements);
+    }
+    expect(seated).toBeGreaterThan(300);
   });
 });

@@ -179,6 +179,9 @@ const overlap = (a: Rect, b: Rect): number => {
   return width > 0 && height > 0 ? width * height : 0;
 };
 
+/** Whether two rectangles share any ground: what a caption seated on one could be over in the other. */
+export const rectsMeet = (a: Rect, b: Rect): boolean => overlap(a, b) > 0;
+
 /**
  * Whether any caption that was given a seat is drawn over `figure`: the
  * question the follower is asked after every seating, because a caption that
@@ -261,6 +264,33 @@ interface Candidate {
  * end of the subject, and every one is pulled inside the view along its own
  * axis - so a caption near an edge slides along its row rather than leaving it.
  */
+/** A caption's seat pulled inside the view along one axis, or the view's middle on an axis it does not fit. */
+function sliders(request: CaptionRequest, bounds: Rect): { readonly slideX: (x: number) => number; readonly slideY: (y: number) => number } {
+  const { width, height } = request;
+  const minimumX = bounds.x + VIEW_INSET;
+  const maximumX = bounds.x + bounds.width - VIEW_INSET - width;
+  const minimumY = bounds.y + VIEW_INSET;
+  const maximumY = bounds.y + bounds.height - VIEW_INSET - height;
+  const middleX = Math.round(bounds.x + (bounds.width - width) / 2);
+  const middleY = Math.round(bounds.y + (bounds.height - height) / 2);
+  return {
+    slideX: (x) => clamp(Math.round(x), minimumX, maximumX, middleX),
+    slideY: (y) => clamp(Math.round(y), minimumY, maximumY, middleY),
+  };
+}
+
+/** The three seats in a row over or under the subject: centred, then slid to either end of it. */
+function rowSeats(request: CaptionRequest, bounds: Rect, seat: CaptionSide): Candidate[] {
+  const { subject, width, height } = request;
+  const { slideX } = sliders(request, bounds);
+  const y = seat === 'above' ? subject.y - SUBJECT_GAP - height : subject.y + subject.height + SUBJECT_GAP;
+  return [subject.x + subject.width / 2 - width / 2, subject.x, subject.x + subject.width - width].map((x) => ({
+    x: slideX(x),
+    y: Math.round(y),
+    seat,
+  }));
+}
+
 function candidatesFor(
   request: CaptionRequest,
   bounds: Rect,
@@ -268,24 +298,14 @@ function candidatesFor(
   canopy: readonly Rect[] = [],
 ): Candidate[] {
   const { subject, width, height, preferred } = request;
-  const minimumX = bounds.x + VIEW_INSET;
-  const maximumX = bounds.x + bounds.width - VIEW_INSET - width;
-  const minimumY = bounds.y + VIEW_INSET;
-  const maximumY = bounds.y + bounds.height - VIEW_INSET - height;
-  const middleX = Math.round(bounds.x + (bounds.width - width) / 2);
-  const middleY = Math.round(bounds.y + (bounds.height - height) / 2);
-  const slideX = (x: number): number => clamp(Math.round(x), minimumX, maximumX, middleX);
-  const slideY = (y: number): number => clamp(Math.round(y), minimumY, maximumY, middleY);
+  const { slideX, slideY } = sliders(request, bounds);
 
   const centredX = subject.x + subject.width / 2 - width / 2;
   const centredY = subject.y + subject.height / 2 - height / 2;
   const columns = [centredX, subject.x, subject.x + subject.width - width];
   const rows = [centredY, subject.y, subject.y + subject.height - height];
 
-  const row = (seat: CaptionSide): Candidate[] => {
-    const y = seat === 'above' ? subject.y - SUBJECT_GAP - height : subject.y + subject.height + SUBJECT_GAP;
-    return columns.map((x) => ({ x: slideX(x), y: Math.round(y), seat }));
-  };
+  const row = (seat: CaptionSide): Candidate[] => rowSeats(request, bounds, seat);
   const column = (seat: 'left' | 'right'): Candidate[] => {
     const x = seat === 'left' ? subject.x - SUBJECT_GAP - width : subject.x + subject.width + SUBJECT_GAP;
     return rows.map((y) => ({ x: Math.round(x), y: slideY(y), seat }));
@@ -487,15 +507,27 @@ export function placeCaptions(
   const everySubject = requests.map((request) => request.subject);
   const warningSubjects = requests.filter((request) => request.warns === true).map((request) => request.subject);
   const speaking = resolveGroups(requests, surroundings.bounds);
+  // A seat is clear only wholly inside the view (`intrusion`), so nothing
+  // wholly off it can be under one, and is not asked about: a raid on
+  // Greystone Vale keeps its captions clear of 1,345 things and names 312,
+  // and asking each seat about every one of them was most of the captions'
+  // cost in every raid frame (the phone hunt, 9 Dec 2026).
+  const onView = (rect: Rect): boolean => rectsMeet(rect, surroundings.bounds);
+  const keepClear = surroundings.keepClear.filter(onView);
   const around: CaptionSurroundings = {
     ...surroundings,
-    keepClear: [...surroundings.keepClear, ...everySubject],
+    keepClear: [...keepClear, ...everySubject.filter(onView)],
   };
   const seated: Rect[] = [];
   const placements: CaptionPlacement[] = [];
   const silent: CaptionPlacement = { x: 0, y: 0, seat: 'above', candidate: 0, visible: false };
 
   const place = (request: CaptionRequest, held: number | undefined): CaptionPlacement => {
+    // Off the screen or hidden, a caption has its first seat and no more: its
+    // others are only ever asked about to seat it.
+    if (!isOnScreen(request.subject, surroundings.bounds) || isCovered(request.subject, surroundings.furniture)) {
+      return { ...rowSeats(request, surroundings.bounds, request.preferred)[0], candidate: 0, visible: false };
+    }
     const candidates = candidatesFor(request, surroundings.bounds, surroundings.player, surroundings.canopy);
     const rectOf = (candidate: Candidate): Rect => ({
       x: candidate.x,
@@ -508,10 +540,6 @@ export function placeCaptions(
       candidate: index,
       visible: false,
     });
-
-    if (!isOnScreen(request.subject, surroundings.bounds) || isCovered(request.subject, surroundings.furniture)) {
-      return hidden(0);
-    }
 
     // Three times at most, and the third time only for a warning: clear of
     // everything, then of everything but the follower, then of everything but
@@ -544,7 +572,7 @@ export function placeCaptions(
         ? overPlayer
         : seatClearOf({
             ...surroundings,
-            keepClear: [...surroundings.keepClear, ...warningSubjects],
+            keepClear: [...keepClear, ...warningSubjects.filter(onView)],
             follower: [],
             player: [],
           });
