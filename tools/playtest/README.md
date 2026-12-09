@@ -115,12 +115,16 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
-`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy]] [--home] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape [--dpr=1]] [--live]`
+`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy]] [--home [--again]] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape [--dpr=1]] [--live]`
 plays a brand new save from the title until the first raid is the player's, as
 somebody who does not read, and prints every barrier in order with its presses and
 seconds. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
 and `--home` on again through the pit's replay and Oak's walk round the harbour,
-until the player is their own again. `--full-pack` fills the pack with Potions
+out of Joy's Center by its mat and on to the POLICEMAN, until the player is their
+own again. `--again` goes on to the second raid as the same newcomer: back through
+the Raid Arena's door, up to the fence, SPACE on whatever asks and ENTER on the rim
+card, as its keys line says, until the second raid is the player's - the one run
+from the title to the second jump. `--full-pack` fills the pack with Potions
 before the walk to the mission's thing, to meet it the way a newcomer who took
 everything does (`docs/screens/room-for-the-errand/`). `--greedy` goes for the raid's
 stake once the bag is in the pack and the ride called - a new save's first raid lays

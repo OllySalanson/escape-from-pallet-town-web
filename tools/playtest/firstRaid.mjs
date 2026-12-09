@@ -2,12 +2,17 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home] [--full-pack]] [--live]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home [--again]] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --home goes
 // on from the result into the harbour: Oak's tour after the first mission, every
-// line read and pictured, until the player is their own again.
+// line read and pictured - out of Joy's Center by its mat once she is done, as a
+// player walks out, and on with Oak to the POLICEMAN - until the player is their
+// own again. --again goes on from there to the second raid: back through the
+// Raid Arena's door, up the runner to the fence, SPACE on whatever asks and the
+// key the rim card's keys line names, every box and screen read and pictured,
+// until the second raid is the player's.
 //
 // With --catch it plays on through the first raid as a newcomer follows the chip:
 // walks up to the Pidgey Oak names, fights it under half HP and throws a ball (or,
@@ -52,6 +57,8 @@ const knockOut = args.includes('--ko');
 const tryTheRide = args.includes('--try-the-ride');
 const greedy = args.includes('--greedy');
 const live = args.includes('--live');
+// After --home, on again as the same newcomer to the second raid's landing.
+const again = args.includes('--again');
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
@@ -139,14 +146,15 @@ try {
       if (line.slice(0, 12) !== lastLine?.slice(0, 12)) {
         boxes += 1;
         lastLine = line;
-        // What is said at the rail, each box read and pictured whole once it has typed out.
-        if (why === 'The hall') {
+        // What is said in the hall and at the rail, each box read and pictured whole once it has typed out.
+        const read = why === 'The hall' || why === 'The rail';
+        if (read) {
           for (let typing = 0; typing < 40 && (await base(`b.dialogBox?.isCurrentMessageComplete === false`)); typing += 1) {
             await wait(50);
           }
-          await shot('the-hall-says');
+          await shot(why === 'The hall' ? 'the-hall-says' : 'the-rail-says');
         }
-        say(`${why} says: ${(why === 'The hall' ? await boxLine() : line).replaceAll('\n', ' ')}`);
+        say(`${why} says: ${(read ? await boxLine() : line).replaceAll('\n', ' ')}`);
       }
       await tap('Space');
     }
@@ -652,6 +660,10 @@ try {
       throw new Error('the raid never ended');
     }
     stage('Out');
+    // The raid's rides are behind it: the harbour has none on their way, and
+    // its nothing is no ride coming into sight.
+    ridesComing = 0;
+    framesSinceSeen = null;
     const resultWords = async () =>
       (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
     await shot('the-result');
@@ -717,6 +729,23 @@ try {
           quiet = 0;
           continue;
         }
+        // Joy has seen to them and nobody is speaking: out of her door as a
+        // player goes, down to her mat and through it, to Oak waiting outside.
+        // Ended here instead, every run stopped at her counter and never played
+        // his walk on to the next mission's keeper.
+        if (at.room === 'pokemon-centre' && !at.line && !at.escort && !at.walk && !at.question && quiet > 10) {
+          await shot('home-joy-done');
+          say('walks out of Joy\'s Center, down to her mat');
+          await wait(REACTION_MS);
+          presses += 1;
+          await page.keyDown('ArrowDown');
+          for (let guard = 0; guard < 200 && (await base(`b.place.room?.room?.id ?? null`)) === 'pokemon-centre'; guard += 1) {
+            await frames(3);
+          }
+          await page.keyUp('ArrowDown');
+          quiet = 0;
+          continue;
+        }
         // Each beat of the walk home, on the game clock: the escort's phase, the walk in to Joy, the room.
         const beat = `${at.escort ?? '-'} / ${at.walk ?? '-'} / ${at.room ?? 'outside'}`;
         if (beat !== lastBeat) {
@@ -749,6 +778,72 @@ try {
       stage('Oak\'s tour');
       await wait(1000);
       await shot('home-their-own-again');
+      if (again) {
+        // The second raid, as the same newcomer: back through the Arena's door
+        // Oak left them at, up the runner to the fence, SPACE on whatever asks,
+        // every box and every new screen read and pictured, and over.
+        await walk(`b.doors.find((door) => door.id === 'raid-arena').tiles`, 'the Raid Arena\'s door');
+        for (let guard = 0; guard < 40 && !(await base(`b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'raid-arena'`)); guard += 1) {
+          if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.room && !b.targetTile`)) {
+            await tap('ArrowUp');
+          }
+          await wait(300);
+        }
+        await wait(600);
+        stage('Back to the Arena');
+        await shot('again-the-hall');
+        await mash('The hall');
+        await walk(`b.arenaRim.filter((tile) => tile.x === b.currentTile.x)`, 'the fence, straight ahead');
+        await wait(200);
+        stage('Up to the rail again');
+        await shot('again-at-the-rail');
+        await tap('Space');
+        let lastScreen = '';
+        let onTheCard = 0;
+        for (let guard = 0; guard < 120 && !(await active('world')) && !(await page.evaluate(jumping)); guard += 1) {
+          await wait(400);
+          if (await active('hub')) {
+            const screen = (await page.evaluate(`document.querySelector('#screens .pixel-ui')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
+            if (screen !== lastScreen) {
+              lastScreen = screen;
+              await shot('again-the-screen');
+              say(`the screen: ${screen.slice(0, 400)}`);
+            }
+            // The key its keys line names for going on: the rim card's is ENTER (SPACE on it is a bump, `HubScene.rimKey`).
+            const go = /\bENTER JUMP IN\b/.test(screen) ? 'Enter' : 'Space';
+            if (go === 'Enter') onTheCard += 1;
+            await tap(go);
+            if (go === 'Enter') say(`presses ENTER, as the card's keys line says (${onTheCard} on the card)`);
+          } else if (await boxUp()) {
+            await mash('The rail');
+          } else if (await base(`Boolean(b.boxQuestion)`)) {
+            await wait(600);
+            await shot('again-asked');
+            say(`asked: ${await questionLine()}`);
+            await tap('Space');
+          } else if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.portal`)) {
+            await tap('Space');
+          }
+        }
+        stage('The second look down');
+        for (let guard = 0; guard < 900 && !(await active('world')); guard += 1) {
+          await wait(50);
+        }
+        for (let guard = 0; guard < 300 && (await page.evaluate(`Boolean(${GAME}.scene.getScene('world')?.arrival)`)); guard += 1) {
+          await wait(50);
+        }
+        stage('The second jump');
+        await shot('again-landed');
+        for (let guard = 0; guard < 60 && (await page.evaluate(`${GAME}.scene.getScene('world').dialogBox?.visible === true`)); guard += 1) {
+          await wait(1200);
+          say(`the second raid says: ${String(await page.evaluate(`${GAME}.scene.getScene('world').dialogBox?.textObject?.text ?? ''`)).replaceAll('\n', ' ')}`);
+          await shot('again-said');
+          await tap('Space');
+        }
+        await wait(300);
+        await shot('again-the-raid-is-yours');
+        stage('The second raid opens');
+      }
     }
   }
   const total = { seconds: Number((clockMs / 1000).toFixed(1)), presses };
