@@ -880,6 +880,13 @@ describe('the shops and HELP on the wood floor', () => {
     expect(body('.pixel-ui .trader-goods > .trader-table')).toContain('align-self: stretch;');
   });
 
+  // The padlock on a card that waits for another build hung at the card's left
+  // edge, a gap away from NEEDS / LOCKER I centred in the rest of the card (the
+  // first session's look, 9 Dec 2026).
+  it("stands a locked build's padlock beside its words, which are as wide as their widest line", () => {
+    expect(body('.pixel-ui .workshop-card .workshop-after-words')).toContain('width: min-content;');
+  });
+
   it('HELP and SETTINGS are both on it, and a switch that is on is lettered in white', async () => {
     // SETTINGS was left on paper at first; drawn in the world's pixel, its one sheet was 16% of the screen.
     const scene = await readFile(new URL('./game/scenes/ControlsScene.ts', import.meta.url), 'utf8');

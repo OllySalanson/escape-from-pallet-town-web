@@ -11881,6 +11881,13 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   white-space: normal;
   text-align: center;
 }
+/* ...and its words are as wide as their widest line, so the padlock stands
+   beside them: broken over two lines, the words' box kept the card's whole
+   width and centred them in it, and the padlock hung at the card's left edge
+   a gap away from NEEDS (the first session's look, 9 Dec 2026). */
+.pixel-ui .workshop-card .workshop-after-words {
+  width: min-content;
+}
 :where(.pixel-ui) .trader-cards {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 64), 1fr));
 }
