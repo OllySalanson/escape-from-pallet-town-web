@@ -43,10 +43,17 @@
 // the stand-in only. It must come once the hall has finished with the player,
 // BLUE's reading of the replay too, with Oak's first line straight after it.
 //
+// --live plays the same homecoming at real speed on a plain build (`npx vite
+// build`, no test mode), nothing paused or stepped, as firstRaid.mjs --live
+// does. A plain build is the live project and asks a nameless save its name,
+// so the name checks are made as under --names, and the screen is only ever
+// put off with LATER: --name is refused, because a name given there stands the
+// driven player in everybody's harbour.
+//
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--phone=portrait [--dpr=1]] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -64,15 +71,17 @@ const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
 // --name=ASH answers the name screen with a name rather than LATER (the local stand-in's, never sent anywhere).
 const typedName = option('name');
-const names = args.includes('--names') || typedName !== undefined;
+const live = args.includes('--live');
+if (live && typedName !== undefined) throw new Error('--name is never given on the live project (--live): it would stand the driven player in everybody\'s harbour');
+const names = args.includes('--names') || typedName !== undefined || live;
 const LADDER = MISSION_LADDER;
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--phone=portrait [--dpr=1]]');
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
-url.searchParams.set('testmode', 'pixels');
-if (names) url.searchParams.set('harbour', 'local');
+if (!live) url.searchParams.set('testmode', 'pixels');
+if (names && !live) url.searchParams.set('harbour', 'local');
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
 // --dpr=1 draws the same CSS layout at a seventh of the pixels, for a loaded machine.
 const phone = option('phone') && DEVICES[option('phone')] ? { ...DEVICES[option('phone')], ...(option('dpr') ? { deviceScaleFactor: Number(option('dpr')) } : {}) } : undefined;
@@ -148,7 +157,10 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
 ]);
 
 try {
-  const wait = (ms, frameMs = 100) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / frameMs))}, ${frameMs})`);
+  const wait = (ms, frameMs = 100) =>
+    live
+      ? new Promise((done) => setTimeout(done, Math.max(1, Math.ceil(ms / frameMs)) * frameMs))
+      : page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / frameMs))}, ${frameMs})`);
   const until = async (expression, what = expression, frameMs = 100) => {
     for (let i = 0; i < 600; i += 1) {
       if (await page.evaluate(expression)) return;
@@ -199,7 +211,7 @@ try {
   await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
   await page.evaluate('localStorage.clear()');
   await page.send('Page.reload', {});
-  await deploy(page, url.toString(), { press, click, until, wait, paused: true, starter: 'Charmander', hp: 7 });
+  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, starter: 'Charmander', hp: 7 });
   await until(sceneIs('world'), 'the raid');
   await wait(1500);
   await page.evaluate(`(() => { const w = ${WORLD}; const points = w.extractionPointsForCurrentMap(); w.extractThrough(points.find((p) => w.isExtractionOpen(p)) ?? points[0]); })()`);

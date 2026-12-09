@@ -578,7 +578,7 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1]]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1]]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
 put in the vault there and the missions before it handed over: mission 1 is
 Joy, her square waking, and Oak's walk on to the POLICEMAN with MISSION 2's
@@ -597,8 +597,12 @@ it is pictured, answered LATER (or with `--name=ASH`, kept on the stand-in only)
 and must come once the hall has finished, BLUE's reading of the replay included,
 with Oak's first line straight after it. Out of Joy's Center and THE BOLTHOLE
 the player walks out by keys, as a player does, never lifted out of the room.
+`--live` plays the same homecoming at real speed on a plain build, as
+`firstRaid.mjs --live` does: the live project's names service asks, so the name
+is checked as under `--names` and only ever put off with LATER, and `--name` is
+refused there.
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose]` plays the ladder's second
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose] [--live]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: the Stepping Stones the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
@@ -608,7 +612,9 @@ home. Every line said is printed, each step is pictured in order, and it fails
 on any of them (`docs/screens/guided-ladder/mission-2/`). It then goes on through
 the result into THE RAID ARENA's hall and watches the pit roll the portal's cloud
 back off the vale under `GREYSTONE VALE IS OPEN`, each way in lit once the cloud
-has gone off it (`docs/screens/guided-ladder/free-play/`).
+has gone off it (`docs/screens/guided-ladder/free-play/`). `--live` plays the
+same raid at real speed on a plain build, as `firstRaid.mjs --live` does; the save
+it seeds has no name, so on the live project it only watches the harbour.
 `--lose` goes down with the key instead, as a newcomer who never heals does: with
 it in the pack the team is put on 1 HP and stands by the hoard until the raid is
 lost. It checks that the key, and only what the raid found, waits where the player
