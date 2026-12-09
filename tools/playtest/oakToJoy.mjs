@@ -19,6 +19,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { followTheWay } from './followTheWay.mjs';
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
@@ -204,7 +205,14 @@ try {
     await press('Space');
     await wait(1200);
     await shot('8-behind-her', true);
+    // After her on their own feet, where the chevron points: her door, then the tile before her counter.
+    const inBase = (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`);
+    check(await inBase(`b.followingJoyIn !== null && b.yardWayMark !== null && !b.toJoysDoor`), 'they follow her on their own feet, the chevron over her door');
+    await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
     await until(`${BASE}.place.room?.room?.id === 'pokemon-centre'`, 'in through her door');
+    await until(`${BASE}.ready && ${BASE}.joysBagWaits === true`, 'her counter shown');
+    check(await inBase(`b.yardWayMark !== null && !b.atJoysCounter`), 'inside, they walk up to her counter themselves, shown it by the chevron');
+    await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
     const handed = await nextLine('the bag handed over');
     check(handed === 'You handed over the MEDICINE BAG.', `at her counter, the bag is handed over (${handed})`);
     check((await saved()).raidProgress.errands?.find((errand) => errand.id === 'medicine-bag')?.status === 'completed', 'and the favour is done');

@@ -405,7 +405,7 @@ import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBa
 import { ArenaDiveView } from '../base/arenaDiveView';
 import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
 import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
-import { RunnerWayMarks, YardWayMark } from '../base/wayMark';
+import { RunnerWayMarks, type ScreenRect, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
@@ -598,7 +598,7 @@ let harbourToBeNamed = false;
 
 /**
  * Where Oak stands outside the POKéMON CENTER while Joy sees to the player
- * inside with her bag (`joyLeadsYouIn`): out of her door again, he is there,
+ * inside with her bag (`joyLeadsYouIn`, set as they go in): out of her door again, he is there,
  * and walks them on to whoever wants the next thing (`oakMeetsYouAtJoysDoor`).
  * Kept only while the page is: a reload has the next keeper waiting at their
  * shore with a thought bubble, as anybody not walked to them finds them.
@@ -1306,12 +1306,19 @@ export class BaseScene extends Phaser.Scene {
   private toJoysDoor: DoorEscort | null = null;
   /** The step being taken is into Joy's door behind Oak, so she speaks first inside (`enterRoom`). */
   private intoJoysDoor = false;
-  /** The step being taken is into Joy's door behind her, with her bag (`joyLeadsYouIn`). */
-  private intoJoysDoorWithHerBag = false;
+  /**
+   * Joy has said "Come with me!" and gone in ahead with her bag, and the
+   * player follows her on their own feet, the yard's chevron over her door
+   * (`joyLeadsYouIn`). Where Oak stands to wait for them, once they are in
+   * (`oakWaitsAtJoysDoor`).
+   */
+  private followingJoyIn: { readonly oakWaits: GridPosition | null } | null = null;
+  /** In through her door after her with her bag: her counter is walked up to, and she takes it there (`joyTakesHerBag`). */
+  private joysBagWaits = false;
   /** The Poké Balls on Joy's counter, waiting to be treated: onto her machine they go (`joysMachine`). */
   private counterBalls: Phaser.GameObjects.Image[] = [];
-  /** Joy at her counter with her bag: the walk up to it, then the bag, her machine and the Leftovers (`joyTakesHerBag`). */
-  private atJoysCounter: { pause: { leftMs: number; readonly then: () => void } | null; readonly trail: GridPosition[]; arrived: boolean } | null = null;
+  /** Joy taking her bag at her counter: it set down, her machine and the Leftovers, and nobody walks off mid-beat (`handJoyHerBag`). */
+  private atJoysCounter = false;
   /**
    * Oak has just sent the player in at THE BOLTHOLE's door he opened, and the
    * way to THE RAID ARENA waits until they have been through a door: it came
@@ -1804,8 +1811,9 @@ export class BaseScene extends Phaser.Scene {
     this.intoJoysDoor = false;
     this.sentIn = false;
     this.oakAtTheHouseDoor = null;
-    this.intoJoysDoorWithHerBag = false;
-    this.atJoysCounter = null;
+    this.followingJoyIn = null;
+    this.joysBagWaits = false;
+    this.atJoysCounter = false;
     this.counterBalls = [];
     this.walkers = [];
     this.offTheirBeat = new Set();
@@ -2305,7 +2313,8 @@ export class BaseScene extends Phaser.Scene {
       // Out of Joy's door with the bag handed over: Oak waited there, and walks them on.
       const oakWaits = oakWaitsAtJoysDoor;
       oakWaitsAtJoysDoor = null;
-      if (oakWaits && data.from === JOY_HOME && !this.visit && !this.escort && !this.toJoysDoor) {
+      // Out of it with her bag still in hand, walked out before she took it, he has gone: she takes it when spoken to.
+      if (oakWaits && data.from === JOY_HOME && !this.visit && !this.escort && !this.toJoysDoor && this.favourHere('stash')?.kind !== 'thanks') {
         this.oakMeetsYouAtJoysDoor(oakWaits);
       }
       // Back in the yard, out of THE BOLTHOLE or from a screen: Oak waited by its door with his own want.
@@ -2587,7 +2596,6 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (this.atJoysCounter) {
-      this.advanceJoysCounter(deltaMs);
       return;
     }
 
@@ -4278,14 +4286,6 @@ export class BaseScene extends Phaser.Scene {
       this.facing = 'up';
       this.player.setFrame(getIdleFrame(this.facing));
       const oak = walk.oak;
-      // Behind Joy with her bag: she has said it, and in they go after her, Oak waiting at the door.
-      if (walk.ahead) {
-        oak?.face(facingToward(oak.tile, walk.doorway));
-        oakWaitsAtJoysDoor = oak ? { ...oak.tile } : null;
-        this.intoJoysDoorWithHerBag = true;
-        walk.trail.push(walk.doorway);
-        return;
-      }
       if (!oak) {
         return;
       }
@@ -4438,17 +4438,12 @@ export class BaseScene extends Phaser.Scene {
    * the next in it (`movement/stepClock.ts`).
    */
   private walkWithOak(
-    escort: { readonly oak: ScriptedWalker | null; readonly ahead?: ScriptedWalker; readonly trail: GridPosition[] },
+    escort: { readonly oak: ScriptedWalker | null; readonly trail: GridPosition[] },
     deltaMs: number,
     arrive: () => void,
   ): void {
     const oak = escort.oak;
-    const ahead = escort.ahead;
     const mayStepInto = (tile: GridPosition): boolean => {
-      // Somebody leading them in is followed, never walked into: they hold their tile till they are gone through the door.
-      if (ahead?.holds(tile)) {
-        return false;
-      }
       if (!oak || oak.gone) {
         return true;
       }
@@ -4478,7 +4473,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
     this.standStill();
-    if (escort.trail.length === 0 && (!oak || oak.gone || oak.standing) && (!ahead || ahead.gone || ahead.standing)) {
+    if (escort.trail.length === 0 && (!oak || oak.gone || oak.standing)) {
       arrive();
     }
   }
@@ -4663,13 +4658,14 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Her square awake, Joy leads them in (the captain, 6 Dec 2026: "and then
    * you all walk together into the Pokemon Center"): she sets off for her
-   * door, and a couple of her steps behind the player follows her with the
-   * partner at their heel, Oak walking with them to stand aside at the door
-   * and wait there (`oakWaitsAtJoysDoor`). Nobody walks into anybody: Oak
-   * keeps behind her, and the player steps where she has been, into her
-   * doorway once she has gone through it - and inside, she is at her counter
-   * (`joyTakesHerBag`). With no clear way, she goes home and Oak walks them
-   * on, as he did before she led anybody in.
+   * door, Oak walks behind her to stand aside at it and wait there
+   * (`oakWaitsAtJoysDoor`), and the player follows on their own feet, the
+   * yard's chevron over her door. Walked in a step behind her, the first
+   * homecoming outlasted the raid before it, two judges in a row naming it
+   * where they would have closed the tab (the first-session critic's rounds 4
+   * and 5, 9 Dec 2026; firstmate's call: pace only, every line kept). Inside,
+   * she is at her counter (`joyTakesHerBag`). With no clear way, she goes home
+   * and Oak walks them on, as he did before she led anybody in.
    */
   private joyLeadsYouIn(escort: Escort): void {
     const joy = escort.joy && !escort.joy.gone ? escort.joy : null;
@@ -4717,17 +4713,12 @@ export class BaseScene extends Phaser.Scene {
     joy.face(facingToward(joy.tile, this.currentTile));
     this.say([joyComeWithMe()], [joy.tile], () => {
       joy.walk(joysWay, () => joy.fadeOut());
-      if (oak) {
+      if (oak && oaksWay) {
         oak.followsBehind = joy;
+        oak.walk(oaksWay, () => oak.face(facingToward(oak.tile, doorway)));
       }
-      this.toJoysDoor = {
-        pause: { leftMs: this.still ? 0 : JOY_LEADS_BY_MS, then: () => (oaksWay ? oak?.walk(oaksWay) : undefined) },
-        oak,
-        ahead: joy,
-        trail,
-        doorway,
-        sentIn: false,
-      };
+      this.followingJoyIn = { oakWaits: oak ? { ...(oaksWay?.[oaksWay.length - 1] ?? oak.tile) } : null };
+      this.showTheWayTo(doorway);
     });
   }
 
@@ -4750,48 +4741,37 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Led in by Joy with her bag (the captain, 6 Dec 2026: "you give the bag to
-   * her, she puts it on the table, then she heals your Squirtle for you, and
-   * then she gives you the leftovers"). She went in ahead and is at her
-   * counter as they come in; they walk up to it. With no way up to it, she is
-   * spoken to as anybody coming in speaks to her.
+   * Followed in by the player with her bag (the captain, 6 Dec 2026: "you give
+   * the bag to her, she puts it on the table, then she heals your Squirtle for
+   * you, and then she gives you the leftovers"). She went in ahead and is at
+   * her counter as they come in, and they walk up to it themselves, the
+   * chevron over the tile before her: stepping onto it, or speaking to her
+   * from anywhere in the room, hands it over (`joyTakesItHere`). With no way
+   * up to it, she is spoken to as anybody coming in speaks to her.
    */
   private joyTakesHerBag(): void {
     const room = this.place.room?.room;
-    const path = straightestPath(this.currentTile, 'up', BEFORE_JOY, (tile) => this.isBlocked(tile));
-    if (!path) {
+    if (!straightestPath(this.currentTile, 'up', BEFORE_JOY, (tile) => this.isBlocked(tile))) {
       if (room?.screen) {
         this.speakToKeeper(room, room.screen);
       }
       return;
     }
-    this.standStill();
     // She has seen her bag: she is not thinking of it now, she is waiting for it.
     this.thoughts.get(ROOM_THOUGHT)?.destroy();
     this.thoughts.delete(ROOM_THOUGHT);
-    this.atJoysCounter = { pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => undefined }, trail: path.slice(1), arrived: false };
+    this.joysBagWaits = true;
+    this.showTheWayTo(BEFORE_JOY);
   }
 
-  /** A frame of the walk up to Joy's counter; what happens there is said and played out by `handJoyHerBag`. */
-  private advanceJoysCounter(deltaMs: number): void {
-    const beat = this.atJoysCounter;
-    if (!beat || beat.arrived) {
-      return;
-    }
-    const pause = beat.pause;
-    if (pause) {
-      pause.leftMs -= deltaMs;
-      if (pause.leftMs > 0) {
-        return;
-      }
-      beat.pause = null;
-      pause.then();
-      return;
-    }
-    this.walkWithOak({ oak: null, trail: beat.trail }, deltaMs, () => {
-      beat.arrived = true;
-      this.handJoyHerBag();
-    });
+  /** Up to Joy's counter with her bag, or speaking to her with it: what happens there is said and played out by `handJoyHerBag`. */
+  private joyTakesItHere(): void {
+    this.joysBagWaits = false;
+    this.yardWayMark?.destroy();
+    this.yardWayMark = null;
+    this.standStill();
+    this.atJoysCounter = true;
+    this.handJoyHerBag();
   }
 
   /** Joy behind her counter: her figure, turned to look one way. */
@@ -4908,7 +4888,7 @@ export class BaseScene extends Phaser.Scene {
         lines,
         [joy],
         () => {
-          this.atJoysCounter = null;
+          this.atJoysCounter = false;
           this.showMoment();
           this.showTheWayOutToOak();
         },
@@ -8516,6 +8496,10 @@ export class BaseScene extends Phaser.Scene {
     this.partner?.arrived();
     const room = this.place.room?.room;
     if (room) {
+      if (this.joysBagWaits && sameTile(this.currentTile, BEFORE_JOY)) {
+        this.joyTakesItHere();
+        return;
+      }
       const stair = stairAt(room, this.currentTile);
       if (stair) {
         this.climb(room, stair.to);
@@ -9969,9 +9953,13 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const joySeesYou = this.intoJoysDoor && door.id === JOY_HOME;
-    const joysBag = this.intoJoysDoorWithHerBag && door.id === JOY_HOME;
+    const following = door.id === JOY_HOME ? this.followingJoyIn : null;
+    const joysBag = following !== null;
+    if (following) {
+      oakWaitsAtJoysDoor = following.oakWaits;
+    }
     this.intoJoysDoor = false;
-    this.intoJoysDoorWithHerBag = false;
+    this.followingJoyIn = null;
     this.goTo(
       { savedGame: this.savedGame, room: door.id, throughDoor: true, ...(joySeesYou ? { joySeesYou } : {}), ...(joysBag ? { joysBag } : {}) },
       'interiorEnter',
@@ -10053,14 +10041,19 @@ export class BaseScene extends Phaser.Scene {
       const goesTo = yardWayMarkDoor(nobodyCanFight, hasLifted('center', cloudBanksLifted(progress)));
       const door = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles[0];
       if (door) {
-        // Clear of every sign and board the harbour stands: pointing west along the beach it hid THE DIG's (playtest 51, finding 12).
-        const signs = HARBOUR_LANDMARKS.filter((landmark) => !landmark.floats).map((landmark) => {
-          const rect = propsRect(landmark.props);
-          return { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
-        });
-        this.yardWayMark = new YardWayMark(this, { x: door.x * TILE_SIZE + TILE_SIZE / 2, y: door.y * TILE_SIZE }, this.still, signs);
+        this.yardWayMark = new YardWayMark(this, { x: door.x * TILE_SIZE + TILE_SIZE / 2, y: door.y * TILE_SIZE }, this.still, harbourSigns());
       }
     }
+  }
+
+  /**
+   * The chevron over one tile, in place of wherever it pointed: Joy's door as
+   * she leads the player in, and the tile before her counter once they are in
+   * (`joyLeadsYouIn`, `joyTakesHerBag`).
+   */
+  private showTheWayTo(tile: GridPosition): void {
+    this.yardWayMark?.destroy();
+    this.yardWayMark = new YardWayMark(this, { x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE }, this.still, this.place.room ? [] : harbourSigns());
   }
 
   private tendTheWayMarks(deltaMs: number): void {
@@ -10617,6 +10610,11 @@ export class BaseScene extends Phaser.Scene {
         greet(() => this.oakAsksAfterThePokedex(about));
         return;
       case 'stash':
+        // Followed in with her bag: she takes it, wherever in the room she is spoken to from.
+        if (this.joysBagWaits) {
+          this.joyTakesItHere();
+          return;
+        }
         greet(() => this.joyOffers(about));
         return;
       case 'workshop':
@@ -12509,8 +12507,14 @@ const ESCORT_HEAL_MS = 1_300;
 const ESCORT_GREY_MS = 450;
 /** The square awake, a moment to see it before Joy goes home to it. */
 const ESCORT_AWAKE_MS = 900;
-/** Joy's lead on the way in to her Center: two of her steps before the player and Oak set off after her. */
-const JOY_LEADS_BY_MS = ESCORT_STEP_MS * 2;
+
+/** Every sign and board the harbour stands, which the yard's chevron stands clear of: pointing west along the beach it hid THE DIG's (playtest 51, finding 12). */
+function harbourSigns(): ScreenRect[] {
+  return HARBOUR_LANDMARKS.filter((landmark) => !landmark.floats).map((landmark) => {
+    const rect = propsRect(landmark.props);
+    return { left: rect.x, top: rect.y, width: rect.width, height: rect.height };
+  });
+}
 
 /** Joy's door, met from below as every door in the harbour is: its middle tile. */
 function joysDoorway(): GridPosition | undefined {
@@ -12523,10 +12527,8 @@ function joysDoorway(): GridPosition | undefined {
 interface DoorEscort {
   /** A pause running down, and what comes after it. */
   pause: { leftMs: number; readonly then: () => void } | null;
-  /** Oak, or null when Joy leads the player in on their own (`joyLeadsYouIn`). */
+  /** Oak, beside them. */
   readonly oak: ScriptedWalker | null;
-  /** Joy, going in ahead of them with her bag: nobody steps where she is (`joyLeadsYouIn`). */
-  readonly ahead?: ScriptedWalker;
   /** The player's tiles still to step, beside Oak and then into the doorway. */
   readonly trail: GridPosition[];
   /** The door's tile the player steps up into. */

@@ -35,6 +35,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
+import { WAY_TILE, followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -729,7 +730,7 @@ try {
       let heard = false;
       // The pit plays the raid back first, with nothing said: quiet counts only once the tour has begun.
       for (let guard = 0; guard < 3000 && !(quiet >= 80 && (heard || outside)); guard += 1) {
-        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), naming: Boolean(b.namePrompt), walk: b.toJoysDoor ? 'to the door' : b.atJoysCounter ? 'to the counter' : null } : null`).catch(() => null);
+        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), naming: Boolean(b.namePrompt), walk: b.toJoysDoor ? 'to the door' : b.followingJoyIn ? 'after Joy' : b.joysBagWaits ? 'up to her counter' : b.atJoysCounter ? 'at her counter' : null, way: ${WAY_TILE} } : null`).catch(() => null);
         if (!at) {
           await wait(100);
           continue;
@@ -773,6 +774,23 @@ try {
         if (beat !== lastBeat) {
           lastBeat = beat;
           say(`home beat: ${beat}`);
+        }
+        // Joy has said "Come with me!" and gone in ahead, or is at her counter
+        // for her bag: after her on the player's own feet, where the chevron
+        // points (`followTheWay.mjs`), as nobody walks them there any more.
+        if ((at.walk === 'after Joy' || at.walk === 'up to her counter') && !at.line && !at.question) {
+          const after = at.walk === 'after Joy';
+          // A few frames on, as a player looks up from the box (on the frame it
+          // closed the chevron had not been put over her door yet), or once the
+          // room has faded in.
+          await frames(after ? 6 : 24);
+          await shot(after ? 'home-after-joy' : 'home-up-to-her-counter');
+          say(`${after ? 'follows Joy in' : "walks up to Joy's counter"}, the chevron ${at.way ? `over (${at.way.x},${at.way.y})` : 'not up'}`);
+          const { ended, keys } = await followTheWay(page, { base, advance: () => frames(1), react: () => wait(REACTION_MS) });
+          presses += keys;
+          say(`... ${ended}, ${keys} key${keys === 1 ? '' : 's'}`);
+          quiet = 0;
+          continue;
         }
         quiet = at.line || at.escort || at.stamp ? 0 : quiet + 1;
         if (!outside && at.room === null) {

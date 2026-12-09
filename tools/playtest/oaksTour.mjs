@@ -59,6 +59,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, MISSION_LADDER, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -198,7 +199,7 @@ try {
   const state = () =>
     page.evaluate(`(() => { const b = ${BASE}; if (!b?.ready) return null; const e = b.escort; return {
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
-      phase: e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
+      phase: e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.followingJoyIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
@@ -296,6 +297,12 @@ try {
           : `(() => { const field = document.querySelector('[data-name-field]'); if (field && field.value !== ${JSON.stringify(typedName)}) { field.value = ${JSON.stringify(typedName)}; field.dispatchEvent(new Event('input')); } document.querySelector('[data-name-ok]')?.click(); })()`,
       );
       await wait(300);
+      continue;
+    }
+    // After Joy on their own feet, where the chevron points: her door, then the tile before her counter (`followTheWay.mjs`).
+    if (!before && (at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {
+      await followTheWay(page, { base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`), advance: () => wait(50, 50) });
+      quiet = 0;
       continue;
     }
     // In the Center with Joy's bag handed over: they walk out of her door, where Oak waits - by keys, as a player does.
