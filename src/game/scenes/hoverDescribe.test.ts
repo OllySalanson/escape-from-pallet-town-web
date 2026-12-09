@@ -81,6 +81,27 @@ function bagMarkup(over: { readonly using?: string } = {}): string {
 }
 
 describe('pointing at something in the raid pack', () => {
+  it("names a thing's kind beside it only when the kind says something", () => {
+    // OTHER named nothing beside a TM, and gear said GEAR as a label and again
+    // as a tag (the AI-stank hunt, 8 Dec 2026).
+    const bag = new Bag();
+    bag.add('potion', 1);
+    bag.add('tm40-aerial-ace', 1);
+    bag.add('quick-claw', 1);
+    const markup = render(Object.create(BagScene.prototype) as object, {
+      bag,
+      party: new PokemonParty([new Pokemon(CHARMANDER, 7)]),
+      onItemUsed: vi.fn(),
+    });
+    const head = (itemId: string): string =>
+      markup.match(new RegExp(`data-shown-by="${itemId}"[^>]*><span class="px-row-line">(.*?)</span>`))?.[1] ?? '';
+    expect(head('potion')).toContain('<small class="px-label">Medicine</small>');
+    expect(head('tm40-aerial-ace')).toContain('TM40 Aerial Ace');
+    expect(head('tm40-aerial-ace')).not.toContain('px-label');
+    expect(markup).not.toContain('>Other<');
+    expect(head('quick-claw').match(/Gear/g)).toHaveLength(1);
+  });
+
   it('heads a pack of one kind as one kind, not "1 kinds"', () => {
     const bag = new Bag();
     bag.add('potion', 3);

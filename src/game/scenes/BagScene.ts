@@ -161,18 +161,14 @@ const useLabel = (item: ItemDefinition): string => {
 };
 
 /**
- * The short word beside a row's name, when a row has one to carry. Beside the
- * name rather than in a column of its own: a row with an icon has three
- * columns, and a fourth cell wrapped the count onto a line of its own.
+ * The kind of thing beside its name in the pane, when the kind says something.
+ * OTHER, the catch-all, named nothing beside a TM, a stone or a coil of cable,
+ * and gear said GEAR twice, as this label and as a tag after it (the AI-stank
+ * hunt, 8 Dec 2026).
  */
-const pocketTag = (item: ItemDefinition): string =>
-  item.category === ItemCategory.Held ? pixelTag('Gear', 'plain') : '';
+const kindLabel = (item: ItemDefinition): string =>
+  item.category === ItemCategory.Misc ? '' : `<small class="px-label">${ITEM_CATEGORY_LABELS[item.category]}</small>`;
 
-/**
- * What the keys do, said while the cursor is on a block. It is the help bar's
- * line rather than a strip of instructions under the grid, because the pack
- * stands in a column beside the pockets and a sentence there wraps.
- */
 /**
  * How long the moment after a disc is read ignores keys: the ENTER that read
  * it is still coming up, and the moment must be seen before it can be skipped.
@@ -661,8 +657,8 @@ export class BagScene extends Phaser.Scene {
       : `${carried} carried · ${freed} each`;
     const machine = machineForItem(item);
     const learners = machine ? learnersLine(machine, this.party.pokemon) : undefined;
-    const tag = item.effect.type === 'bike' && this.bike?.riding ? pixelTag('Riding', 'plain') : pocketTag(item);
-    return `<div class="px-detail pack-detail" data-shown-by="${item.id}"${first ? '' : ' hidden'}><span class="px-row-line"><strong class="px-name">${item.displayName}</strong><small class="px-label">${ITEM_CATEGORY_LABELS[item.category]}</small>${tag}</span><span class="px-wrap">${item.description}</span>${learners ? `<small class="px-wrap">${learners}</small>` : ''}<div class="care-options"><small class="px-label">${holding}</small>${drop}</div></div>`;
+    const tag = item.effect.type === 'bike' && this.bike?.riding ? pixelTag('Riding', 'plain') : '';
+    return `<div class="px-detail pack-detail" data-shown-by="${item.id}"${first ? '' : ' hidden'}><span class="px-row-line"><strong class="px-name">${item.displayName}</strong>${kindLabel(item)}${tag}</span><span class="px-wrap">${item.description}</span>${learners ? `<small class="px-wrap">${learners}</small>` : ''}<div class="care-options"><small class="px-label">${holding}</small>${drop}</div></div>`;
   }
 
   /**
