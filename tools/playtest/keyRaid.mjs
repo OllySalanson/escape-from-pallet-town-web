@@ -345,21 +345,31 @@ try {
   check(pieces[0] === 'bolthole-key', 'the key comes to light first');
   await tap('Digit1');
   // The find is its box, and Oak calling the ride is his own, read after it.
-  // Read once the line has typed out: read as it typed, it was "You found the BOLTHOLE KEY", short of its "!".
-  const typedOut = () => world(`b.dialogBox?.isCurrentMessageComplete === true`);
+  // Read once the line has typed out: read as it typed, it was "You found the
+  // BOLTHOLE KEY", short of its "!". The words and whether they are all there
+  // are read in one go: asked one after the other, at real speed (--live) the
+  // line finished between the two, and the short words were kept as whole.
+  const typedLine = async () => {
+    const at = await world(`({ text: b.dialogBox?.visible ? (b.dialogBox.textObject?.text ?? '') : '', whole: b.dialogBox?.isCurrentMessageComplete === true })`);
+    return { text: String(at.text).replace(/\s+/g, ' ').trim(), whole: at.whole };
+  };
   let found = '';
-  for (let guard = 0; guard < 40 && !(/BOLTHOLE KEY/.test(found) && (await typedOut())); guard += 1) {
+  for (let guard = 0; guard < 40; guard += 1) {
     await wait(100);
-    found = await boxLine();
+    const line = await typedLine();
+    found = line.text;
+    if (/BOLTHOLE KEY/.test(found) && line.whole) break;
   }
   say(`taking it: ${found}`);
   await wait(800);
   await shot('the-key-found');
   await tap('Space');
   let called = '';
-  for (let guard = 0; guard < 40 && !(/on its way/.test(called) && (await typedOut())); guard += 1) {
+  for (let guard = 0; guard < 40; guard += 1) {
     await wait(100);
-    called = await boxLine();
+    const line = await typedLine();
+    called = line.text;
+    if (/^OAK: /.test(called) && line.whole) break;
   }
   say(`then: ${called}`);
   check(found === 'You found the BOLTHOLE KEY!' && /^OAK: The [a-z]+'s coming to [A-Z' ]+!$/.test(called), 'taking the key says so, and Oak calls the ride in a box of his own');
