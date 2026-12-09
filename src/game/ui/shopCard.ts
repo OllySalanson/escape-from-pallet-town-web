@@ -1,5 +1,4 @@
 import { escapeAttribute } from './pixelUi';
-import { SHORT_MARK } from './shopDetail';
 
 /**
  * The card on the right of Bill's Cottage and Brock's Workshop, in the round-3
@@ -47,10 +46,18 @@ export function shopCardPane(options: ShopCardOptions): string {
   return `<div class="px-detail shop-card" data-shown-by="${escapeAttribute(options.id)}"${options.shown ? '' : ' hidden'}>${head}${top}${line}${options.parts ?? ''}${blocked}${go}${options.foot ?? ''}</div>`;
 }
 
-/** One part a deal or a build takes: its picture and how many, green when there is enough, grey and crossed when not. */
+/**
+ * One part a deal or a build takes: its picture and how many, green when there
+ * is enough, and when there is not a red chip of what is spare against what it
+ * takes - "0 of 3" - as a card on Brock's shelf says it. A drawn cross before
+ * the icon and "×3" after it read as a multiply twice (the cynic's row 22),
+ * and the card on the right went on saying it that way under the cards that
+ * had stopped (the first session's look, 9 Dec 2026). The words say short
+ * without the red, so no shape is needed beside them.
+ */
 export function partTag(icon: string, quantity: number, held: number): string {
   const short = held < quantity;
-  return `<span class="part-tag${short ? ' is-short' : ''}">${short ? SHORT_MARK : ''}${icon}<small>×${quantity}</small></span>`;
+  return `<span class="part-tag${short ? ' is-short' : ''}">${icon}<small>${short ? `${Math.max(0, held)} of ${quantity}` : `×${quantity}`}</small></span>`;
 }
 
 /**
