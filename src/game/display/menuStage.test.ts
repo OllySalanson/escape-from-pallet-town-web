@@ -311,9 +311,18 @@ describe('a whole screen covers the game and not the frame round it', () => {
 
   it('is what the stylesheet clips a whole screen\'s cover with', () => {
     const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
-    const rule = /#screens:has\(> \.menu-overlay\.pixel-ui:not\(\[data-layout='side'\]\):not\(\.arena-panel\)\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    const rule = /#screens:has\(> \.menu-overlay:not\(\[data-layout='side'\]\):not\(\.arena-panel\)\) \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
     expect(rule).toContain('200vmax');
     expect(rule).toContain('clip-path: var(--game-cover, none);');
+  });
+
+  it('is had by every whole screen, THE MAP too, and not only a pixel-ui one', () => {
+    // THE MAP (`ui/MapScreen.ts`) and a lost raid's line-up are not pixel-ui
+    // screens: asked for one, a phone on its side showed the harbour in a
+    // sliver either side of THE MAP (the phone hunt, 9 Dec 2026).
+    const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    const covers = [...stylesheet.matchAll(/#screens:has\(([^{]*)\) \{[^}]*200vmax[^}]*\}/g)].map((match) => match[1]);
+    expect(covers).toEqual(["> .menu-overlay:not([data-layout='side']):not(.arena-panel)"]);
   });
 });
 
