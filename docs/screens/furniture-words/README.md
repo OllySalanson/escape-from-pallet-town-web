@@ -8,4 +8,4 @@ Now a description is the piece and nothing else - "A red cushion with a flame on
 |---|---|
 | ![](before.png) | ![](after.png) |
 
-Both are a raid deployed, a FIRE CUSHION put in its pack as a find is (`Bag.takeFind`), the pack opened and its cursor moved onto the cushion, with the loop paused and stepped throughout, on `VITE_EPTW_TEST_MODE=pixels` builds of main (before) and of this change (after), at 1200x768.
+Both are a raid deployed, Oak's landing line pressed through (a player's B waits for the box), a FIRE CUSHION put in its pack as a find is (`Bag.takeFind`), the pack opened and its cursor moved onto the cushion, with the loop paused and stepped throughout, on `VITE_EPTW_TEST_MODE=pixels` builds of main before and after #1670, at 1200x768.
