@@ -4488,7 +4488,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .secure-layout > .px-window,
 :where(.pixel-ui) .raid-bag-layout > .px-window,
 :where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window {
+:where(.pixel-ui) .raid-party-layout > .px-window,
+:where(.pixel-ui) .favour-list > .px-window {
   display: grid;
   /* Named, or the implicit column is as wide as the longest unbroken line. */
   grid-template-columns: minmax(0, 1fr);
@@ -4503,7 +4504,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    read as belonging to nothing - and the final check drew an empty pink field
    eight hundred pixels tall over the words "nothing extra is at risk".
    It is a maximum as well as a hug: a window with more in it than the screen
-   holds still stops at the screen and scrolls inside its own frame. */
+   holds still stops at the screen and scrolls inside its own frame. FAVOURS'
+   notebook is one such window: drawn as a block it never stopped, so once a
+   save had done more favours than its window held the list ran on past the
+   frame and under the help line, marked as fitting and so never scrolled - on
+   a 360x740 phone seven of fourteen could not be read at all (the phone hunt,
+   9 Dec 2026; `docs/screens/favours-scroll/`). */
 :where(.pixel-ui) .objectives-panel,
 :where(.pixel-ui) .kit-layout > .px-window,
 :where(.pixel-ui) .kit-layout > .loadout-side > .px-window,
@@ -4513,7 +4519,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .secure-layout > .px-window,
 :where(.pixel-ui) .raid-bag-layout > .px-window,
 :where(.pixel-ui) .raid-bag-side > .px-window,
-:where(.pixel-ui) .raid-party-layout > .px-window {
+:where(.pixel-ui) .raid-party-layout > .px-window,
+:where(.pixel-ui) .favour-list > .px-window {
   align-self: start;
   max-height: 100%;
 }
@@ -4521,7 +4528,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui .loadout-layout > .px-window:has(.px-detail),
 .pixel-ui .daycare-layout > .px-window:has(.px-detail),
 .pixel-ui .raid-bag-layout > .px-window:has(.px-detail),
-.pixel-ui .raid-party-layout > .px-window:has(.px-detail) {
+.pixel-ui .raid-party-layout > .px-window:has(.px-detail),
+.pixel-ui .favour-list > .px-window:has(.px-detail) {
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 /* A Pokemon's dossier is the one pane under a list that has more to say than
