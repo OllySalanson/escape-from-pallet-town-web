@@ -151,10 +151,40 @@ export interface RimChoiceRowOptions {
 }
 
 /**
+ * Half a fingertip, in CSS pixels: a target a finger is sure of is 44 across
+ * (WCAG's AAA size, Apple's), so a tap meant for a mark lands within 22 of it.
+ */
+export const FINGERTIP_HALF_PX = 22;
+
+/**
+ * Whether a press on a value row steps it back rather than on. A pointer steps
+ * back on the left arrow itself, and anywhere else on the row steps on. A
+ * finger is wider than that arrow, three pixels across on a phone: a tap meant
+ * for it landed on the row's name or on the value beside it and stepped on, so
+ * going back from the second job to the first went on to the third, and only
+ * round the whole list came back (the phone hunt, 9 Dec 2026). A tap from a
+ * finger steps back anywhere left of a fingertip's reach past the arrow. A key
+ * has no place on the row, and is never a finger.
+ */
+export function rimPressStepsBack(
+  press: { readonly x: number; readonly onBackArrow: boolean; readonly finger: boolean },
+  backArrow: { readonly left: number; readonly right: number } | null,
+): boolean {
+  if (press.onBackArrow) {
+    return true;
+  }
+  if (!press.finger || !backArrow) {
+    return false;
+  }
+  return press.x <= (backArrow.left + backArrow.right) / 2 + FINGERTIP_HALF_PX;
+}
+
+/**
  * A row that holds a value, as `LAND < MILL SQUARE >`: one control, so the
  * highlight lands on the row. Its arrows are parts of it a pointer or a
  * finger can press - the left one back, the right one on - and a press on the
- * value goes on, as SPACE does on JOB and SKY.
+ * value goes on, as SPACE does on JOB and SKY. A finger's left arrow is a
+ * fingertip wide (`rimPressStepsBack`).
  */
 export function rimChoiceRow(options: RimChoiceRowOptions): string {
   const one = options.choices <= 1;

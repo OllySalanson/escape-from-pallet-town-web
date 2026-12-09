@@ -115,6 +115,7 @@ import {
   rimTabStep,
   rimLandingOrder,
   rimPackTile,
+  rimPressStepsBack,
   rimSkyValue,
   rimTeamTile,
   type RimChoiceRowOptions,
@@ -216,6 +217,7 @@ import { isDawn, skyNote, skyTurns } from '../base/homeClock';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
 import { friendRoomView, friendStatusLine, type RoomMapChoice } from '../hub/friendRoomView';
+import { touchPlay } from '../input/touchPlay';
 import { keyHint } from '../input/keyBindings';
 import { withArticle } from '../ui/article';
 
@@ -1672,7 +1674,15 @@ export class HubScene extends Phaser.Scene {
         audioManager.play('bump');
         return;
       }
-      const back = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-rim-step]')?.dataset.rimStep === '-1';
+      // A tap is a finger's while the pad is up; a key's click has no count, and no place on the row.
+      const back = rimPressStepsBack(
+        {
+          x: event.clientX,
+          onBackArrow: (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-rim-step]')?.dataset.rimStep === '-1',
+          finger: touchPlay() && event.detail > 0,
+        },
+        button.querySelector<HTMLElement>('[data-rim-step="-1"]')?.getBoundingClientRect() ?? null,
+      );
       if (button.classList.contains('is-fixed')) {
         audioManager.play('bump');
         return;
