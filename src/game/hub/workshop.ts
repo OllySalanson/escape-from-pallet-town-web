@@ -59,6 +59,13 @@ export interface WorkshopCost {
 
 export interface WorkshopUpgrade {
   readonly id: string;
+  /**
+   * Its name, in a screen's sentences as an item's is - "Radio Mast still
+   * needs 3 Radio Valves" - and in capitals in Brock's box and on the room's
+   * captions, as an item is said there (`workshopTalk.ts`, `rooms.ts`). It was
+   * "Radio mast" in the same line as "Radio Valves", and in Brock's box beside
+   * "3 RADIO VALVES" (the first session's look, 9 Dec 2026).
+   */
   readonly name: string;
   /**
    * What it does, in the one short line the ladder has room for. It is the
@@ -121,7 +128,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   {
     id: 'radio-mast',
     icon: 'radio-mast',
-    name: 'Radio mast',
+    name: 'Radio Mast',
     effect: 'Oak’s wireless shows the hunter’s team, and how strong it is.',
     detail:
       'On Oak’s wireless (O) a hunter’s Pokémon are dark shapes. With the mast they are seen in colour, and Oak says how their best level stands against yours. Information only: the hunter is not slowed.',
@@ -188,7 +195,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     // every existing save, which is a worse price than a stale word.
     id: 'recovery-bay-1',
     icon: 'super-potion',
-    name: 'Healing machine I',
+    name: 'Healing Machine I',
     effect: `Bringing a Pokémon round from a faint costs ${formatRecoveryClock(recoveryPrices(MACHINE_I_SHARE).reviveMs)} of your next raid, not ${formatRecoveryClock(RECOVERY_REVIVE_MS)}.`,
     detail: 'Brock fits the Center with a better machine: bringing a Pokémon round from a faint - the one thing Joy charges for - costs under half the raid time.',
     cost: { supplies: [{ itemId: 'linen-roll', quantity: 4 }] },
@@ -200,7 +207,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   {
     id: 'recovery-bay-2',
     icon: 'super-potion',
-    name: 'Healing machine II',
+    name: 'Healing Machine II',
     effect: `Bringing a Pokémon round from a faint costs ${formatRecoveryClock(recoveryPrices(MACHINE_II_SHARE).reviveMs)} of your next raid.`,
     detail: 'A second machine beside the first: bringing a Pokémon round from a faint takes five seconds of the next raid, the least any treatment costs. Only the ward is quicker.',
     requires: 'recovery-bay-1',
@@ -218,7 +225,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     id: 'quarantine-ward',
     icon: 'antidote',
     // "Quarantine" was left over from when it cured status, which is free now.
-    name: 'The ward',
+    name: 'The Ward',
     effect: 'Between raids, three fainted Pokémon brought round free.',
     detail:
       'Between raids, Joy brings up to three fainted Pokémon round free of clock: a whole raid party back from a wipe, for nothing.',
@@ -229,7 +236,7 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
       ],
     },
     // Three beds: a raid party back from a wipe. One bed saved a single 0:35
-    // and, once Healing machine II made a revive 0:05, five seconds a raid for
+    // and, once Healing Machine II made a revive 0:05, five seconds a raid for
     // four materials - a rung with no job (the fresh critic, 25 Nov 2026). Its
     // job now is the lost raid: the cheap early rung that makes coming back
     // from one cost no clock, which the machines only shorten.

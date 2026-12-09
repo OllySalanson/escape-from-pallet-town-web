@@ -298,7 +298,7 @@ const BUILD_STARS_MS = 900;
  * the right and the help bar say it in full.
  */
 export function cardName(name: string): string {
-  return name.replace(/^Healing machine/, 'Healing').replace(/^The ward$/, 'Ward');
+  return name.replace(/^Healing Machine/, 'Healing').replace(/^The Ward$/, 'Ward');
 }
 /**
  * A build's name with its numeral held to the word before it, so a card too
@@ -3552,7 +3552,7 @@ export class HubScene extends Phaser.Scene {
           : `data-outfit="${upgrade.id}"${offer.affordable ? '' : ' aria-disabled="true"'}`;
         // One line of the help bar: what pressing this does and nothing else.
         // In a sentence a name is a thing's name, so THE WARD's card says "the
-        // ward" there; and the question it opens is what YES spends, said as
+        // Ward" there, as "Build the Ward"; and the question it opens is what YES spends, said as
         // the player hears it: "you are asked once more" was the screen talking
         // about itself (the first-missions hunt, 6 Dec 2026).
         const called = upgrade.name.replace(/^The /, 'the ');

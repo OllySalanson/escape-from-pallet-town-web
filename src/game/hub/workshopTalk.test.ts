@@ -47,7 +47,7 @@ describe('Brock from the mat', () => {
   it('with nothing payable, says what the next open rung wants', () => {
     const quote = brockFromTheMat(vaultHolding({}), []);
     expect(quote.upgradeId).toBe('radio-mast');
-    expect(quote.lines[0]).toContain('Radio mast');
+    expect(quote.lines[0]).toContain('RADIO MAST');
   });
 
   it('has nothing to quote with the whole ladder standing', () => {
