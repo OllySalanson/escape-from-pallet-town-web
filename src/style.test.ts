@@ -1425,3 +1425,20 @@ describe("a narrow column's Pokémon rows", () => {
     }
   });
 });
+
+describe("a raid result's row of plates", () => {
+  // The first session's look, 9 Dec 2026: the clock's plate stood 12 pixels
+  // shorter than the money's beside it, on every result.
+  it('stands every plate as tall as the money, its figures and its rim', () => {
+    const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    const units = (selector: string, property: string): number => {
+      const body = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`).exec(plain)?.[1] ?? '';
+      return Number(new RegExp(`(?:^|[\\s;])${property}:\\s*calc\\(var\\(--u\\) \\* (\\d+)\\);`).exec(body)?.[1]);
+    };
+    const figures = units(':where(.pixel-ui) .bold-moment-money', 'line-height');
+    expect(figures).toBeGreaterThan(0);
+    // The rim is one unit, top and bottom.
+    expect(plain).toMatch(/:where\(\.pixel-ui\) \.moment-stat \{[^}]*border: var\(--u\) solid/);
+    expect(units(':where(.pixel-ui) .moment-stat', 'min-height')).toBe(figures + 2);
+  });
+});
