@@ -714,13 +714,21 @@ const PLATE_ABOVE = 26;
 const PLATE_BELOW = 10;
 /** Kept clear at the screen's right edge, where the page's FEEDBACK tab stands over the canvas. */
 const PLATE_RIGHT_CLEAR = 14;
+/**
+ * Kept clear at the screen's left and top edges, as the place's own sign
+ * stands in from its corner (`placeNameSign.ts`): slid flush to the left edge,
+ * the last raid's OUT BY plate on a phone had its border on the screen's own
+ * edge and read as cut (the first session's look, 9 Dec 2026).
+ */
+const PLATE_EDGE_CLEAR = 4;
 
 /**
  * Where a way in's name plate sits for a view of the hall, or null if it would
  * not be whole. A plate is about a mark, so with the mark off the screen there
  * is nothing to name; with the mark on it, the plate slides along to stay on it
- * rather than be cut by the screen's edge. It is drawn under the hall's floor,
- * so it must also stand wholly over the pit or the stone would cut it instead.
+ * rather than be cut by the screen's edge, and stands a little in from it. It
+ * is drawn under the hall's floor, so it must also stand wholly over the pit or
+ * the stone would cut it instead.
  */
 export function namePlatePlace(
   mark: { readonly x: number; readonly y: number },
@@ -732,11 +740,13 @@ export function namePlatePlace(
   if (mark.x < view.x || mark.x >= right || mark.y < view.y || mark.y >= bottom) {
     return null;
   }
-  const x = Math.min(right - plate.width, Math.max(view.x, Math.round(mark.x - plate.width / 2)));
+  const left = view.x + PLATE_EDGE_CLEAR;
+  const top = view.y + PLATE_EDGE_CLEAR;
+  const x = Math.min(right - plate.width, Math.max(left, Math.round(mark.x - plate.width / 2)));
   const above = Math.round(mark.y) - PLATE_ABOVE;
-  const y = above >= view.y ? above : Math.round(mark.y) + PLATE_BELOW;
+  const y = above >= top ? above : Math.round(mark.y) + PLATE_BELOW;
   const fits =
-    x >= view.x &&
+    x >= left &&
     y + plate.height <= bottom &&
     [
       [x, y],
