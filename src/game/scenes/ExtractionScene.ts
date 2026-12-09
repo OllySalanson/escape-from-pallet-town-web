@@ -1493,12 +1493,15 @@ function closeUpTheTeam(stage: HTMLElement): void {
  * What the defeat's stage gives up when its line-up and caption do not fit, in
  * order (`.defeat-stage.is-snug` in `style.css`): the room round them, then
  * columns as narrow as their names, five a row, then its plates' height, then
- * half its pictures' height.
+ * the room over them (a raid lost to the clock stands its clock beside the
+ * line-up), then half its pictures' height, then the caption's frame round its
+ * words.
  * On a phone held upright nine figures stood three to a row, taller than the
  * stage, and the first row's pictures were cut off above it and PRESS OK
- * below it (the phone hunt, 9 Dec 2026).
+ * below it (the phone hunt, 9 Dec 2026); on one held sideways they stood in
+ * one row wider than the stage, cut off at both ends.
  */
-export const DEFEAT_FIT_STEPS = ['is-snug', 'is-five', 'is-low', 'is-small'] as const;
+export const DEFEAT_FIT_STEPS = ['is-snug', 'is-five', 'is-low', 'is-aside', 'is-small', 'is-trim'] as const;
 
 /**
  * Takes the defeat's stage a step at a time until its line-up and caption fit
@@ -1507,9 +1510,13 @@ export const DEFEAT_FIT_STEPS = ['is-snug', 'is-five', 'is-low', 'is-small'] as 
  * the first step the caption keeps room for the tallest of its own beats'
  * words rather than for the longest any caption could be
  * (`--defeat-caption-need`), so the line-up still never moves between beats.
+ * That room is measured again at every step, because the steps give the
+ * caption more width and a closer frame, and so fewer lines.
  */
 export function fitDefeatStage(stage: HTMLElement, beats: readonly DefeatBeat[]): void {
-  stage.style.setProperty('--defeat-caption-need', `${tallestCaption(stage, beats)}px`);
+  const keepCaptionRoom = (): void => {
+    stage.style.setProperty('--defeat-caption-need', `${tallestCaption(stage, beats)}px`);
+  };
   const fits = (): boolean => {
     const box = stage.getBoundingClientRect();
     const style = getComputedStyle(stage);
@@ -1524,11 +1531,13 @@ export function fitDefeatStage(stage: HTMLElement, beats: readonly DefeatBeat[])
   };
   stage.classList.remove(...DEFEAT_FIT_STEPS);
   for (const step of DEFEAT_FIT_STEPS) {
+    keepCaptionRoom();
     if (fits()) {
       return;
     }
     stage.classList.add(step);
   }
+  keepCaptionRoom();
 }
 
 /** How tall the caption stands with each beat's words in it, at the most: written in and put back before anything is drawn. */

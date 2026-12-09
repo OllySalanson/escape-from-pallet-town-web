@@ -1127,7 +1127,7 @@ button {
   align-content: safe center;
   justify-items: center;
   gap: clamp(12px, 3vh, 28px);
-  padding: clamp(14px, 3vw, 30px);
+  padding: clamp(14px, 3cqw, 30px);
   background:
     repeating-linear-gradient(0deg, rgb(0 0 0 / 22%) 0 2px, transparent 2px 4px),
     radial-gradient(ellipse at 50% 62%, #3d1a17 0%, #1b1520 52%, #080609 100%);
@@ -1245,7 +1245,7 @@ button {
   justify-content: center;
   width: 100%;
   max-width: 100%;
-  padding: 0 clamp(4px, 1.5vw, 16px);
+  padding: 0 clamp(4px, 1.5cqw, 16px);
 }
 .defeat-field::before {
   content: '';
@@ -1270,11 +1270,11 @@ button {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(4px, 1.4vw, 16px);
+  gap: clamp(4px, 1.4cqw, 16px);
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  padding-inline: clamp(8px, 2.5vw, 40px);
+  padding-inline: clamp(8px, 2.5cqw, 40px);
 }
 /* Columns of a set width: the plates below stay side by side however long a
    species name is, which is what stopped "CHARMANDER" from running under its
@@ -1286,12 +1286,12 @@ button {
   grid-template-rows: minmax(0, 1fr) var(--defeat-band);
   justify-items: center;
   flex: 0 1 auto;
-  width: clamp(72px, 10.5vw, 116px);
+  width: clamp(72px, 10.5cqw, 116px);
   min-width: 0;
   margin: 0;
 }
 .defeat-figure.is-last-stand {
-  width: clamp(96px, 14vw, 152px);
+  width: clamp(96px, 14cqw, 152px);
 }
 /* A crowded line-up (you, six Pokemon and the supplies) gives the room
    between columns and the last stand's extra width to the plates, so a
@@ -1300,14 +1300,14 @@ button {
    first: its crate is small and its name, two words, breaks at the space -
    down to the width its count and verdict need on one line. */
 .defeat-cast:has(> .defeat-figure:nth-child(7)) {
-  gap: clamp(2px, 0.5vw, 8px);
+  gap: clamp(2px, 0.5cqw, 8px);
 }
 .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
   flex-shrink: 6;
   min-width: 54px;
 }
 .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
-  width: clamp(72px, 10.5vw, 116px);
+  width: clamp(72px, 10.5cqw, 116px);
 }
 .defeat-sprite {
   display: grid;
@@ -1455,7 +1455,7 @@ button {
    POKÉDOLLARS broke as POKÉDOLL / ARS (the fresh-phone hunt, 2 Dec 2026,
    finding 7). There it stands in rows, each column at its own width on a
    strip of the ground of its own, and a name breaks only between words. */
-@media (width <= 600px) {
+@container (width <= 600px) {
   .defeat-cast,
   .defeat-cast:has(> .defeat-figure:nth-child(7)) {
     flex-wrap: wrap;
@@ -1554,13 +1554,30 @@ button {
 .defeat-stage.is-low .defeat-cast {
   row-gap: 4px;
 }
+/* A raid lost to the clock stands its clock beside the line-up rather than
+   over it, with the caption across them both: on a phone on its side the
+   clock above took the room the caption's last lines needed, and THE LOCKER
+   HELD. lost its words and PRESS OK under the stage's edge. */
+.defeat-stage[data-cause='timer'].is-aside {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.defeat-stage[data-cause='timer'].is-aside .defeat-clock {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+.defeat-stage[data-cause='timer'].is-aside .defeat-field {
+  grid-area: 1 / 2;
+}
+.defeat-stage[data-cause='timer'].is-aside .defeat-caption-room {
+  grid-area: 2 / 1 / 3 / 3;
+}
 /* Last, what still stands three rows deep - a team of six with long names -
    draws its pictures at half their height. The columns and the pictures are
    the narrow layout's, so only there do these two steps change anything. */
 .defeat-stage.is-small {
   --defeat-picture: 32px;
 }
-@media (width <= 600px) {
+@container (width <= 600px) {
   .defeat-stage.is-small .defeat-item-glyph {
     width: 24px;
     border-width: 2px;
@@ -1570,6 +1587,23 @@ button {
     width: 16px;
     height: 16px;
   }
+}
+/* And on a phone on its side, 308 high, the caption's frame closes round its
+   words: THEY STRIPPED YOU. runs three lines there, and its foot went under
+   the stage's edge. */
+.defeat-stage.is-trim {
+  padding-block: 4px;
+}
+.defeat-stage.is-trim .defeat-caption {
+  gap: 2px;
+  padding: 7px 10px;
+  outline-offset: -9px;
+}
+.defeat-stage.is-trim .defeat-detail {
+  line-height: 1.1;
+}
+.defeat-stage.is-trim .defeat-advance {
+  margin-top: 3px;
 }
 /* Beat one: the line-up goes down. Stepped easing keeps the motion reading as
    sprite animation rather than as a CSS transition, and each kind falls the way
@@ -1741,8 +1775,8 @@ button {
   align-content: start;
   width: 100%;
   min-height: calc(
-    2 * clamp(9px, 1.8vw, 15px) + 8px + 0.95 * clamp(24px, 4.2vw, 40px) + 8px + 3.6 * clamp(14px, 1.9vw, 20px) + 7px +
-      1.3 * clamp(15px, 2.1vw, 22px)
+    2 * clamp(9px, 1.8cqw, 15px) + 8px + 0.95 * clamp(24px, 4.2cqw, 40px) + 8px + 3.6 * clamp(14px, 1.9cqw, 20px) + 7px +
+      1.3 * clamp(15px, 2.1cqw, 22px)
   );
 }
 .defeat-caption {
@@ -1752,7 +1786,7 @@ button {
   gap: 4px;
   justify-items: center;
   width: min(100%, 700px);
-  padding: clamp(9px, 1.8vw, 15px) clamp(12px, 2.4vw, 22px);
+  padding: clamp(9px, 1.8cqw, 15px) clamp(12px, 2.4cqw, 22px);
   border: 4px solid #a8564a;
   outline: 3px solid #2a1013;
   outline-offset: -10px;
@@ -1789,7 +1823,7 @@ button {
 .defeat-headline {
   margin: 0;
   color: #ffd9d1;
-  font-size: clamp(24px, 4.2vw, 40px);
+  font-size: clamp(24px, 4.2cqw, 40px);
   line-height: 0.95;
   text-transform: uppercase;
 }
@@ -1797,7 +1831,7 @@ button {
   margin: 0;
   max-width: 54ch;
   color: #e6cfc7;
-  font-size: clamp(14px, 1.9vw, 20px);
+  font-size: clamp(14px, 1.9cqw, 20px);
   line-height: 1.2;
   /* Two lines carrying one sentence, so they are balanced rather than left with
      a one-word orphan under a full line. */
@@ -1810,7 +1844,7 @@ button {
 .defeat-advance {
   margin: 7px 0 0;
   color: #ffe8b0;
-  font-size: clamp(15px, 2.1vw, 22px);
+  font-size: clamp(15px, 2.1cqw, 22px);
   letter-spacing: 0.08em;
   text-shadow: 0 3px 0 #1a0a0c;
 }
