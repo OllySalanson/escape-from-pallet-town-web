@@ -139,7 +139,12 @@ seventh of the pixels, which is what a loaded machine can afford.
 `vite preview`) at real speed, nothing paused or stepped, so its seconds are roughly
 the wall clock's: the one real-speed pass of the first hour. A plain build has a
 names service, so the first raid home asks YOUR NAME?, which test mode never does;
-`--home` pictures it and answers LATER, which sends nothing.
+`--home` pictures it and answers LATER, which sends nothing. A plain build is the
+live project, wherever it is served (`harbourMode` is `live` for any production
+build): its harbour channel and names service are the ones players use. A nameless
+save only watches the harbour, sending no place and no steps (`HarbourLink.join`),
+so nobody sees the run; never give it a name, which would stand the driven player
+in everybody's harbour and claim the name for good.
 
 `hallBuild.mjs <production build url> <dir> [--runs=5] [--title-ms=3000] [--profile] [--clip] [--window=WxH]`
 times NEW GAME to THE RAID ARENA on a production build (`npx vite build`, served as it
