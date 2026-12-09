@@ -8941,6 +8941,20 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-detailed .rim-controls > :not(.rim-actions) {
   display: none;
 }
+/* And so does a narrow one along the foot, a phone held upright among them.
+   Beside the four tiles its rows had 150 pixels, and FOR's ribbon read BROC...
+   with DETAILS open, whole a press before (the first session's look, 9 Dec
+   2026). Over the tiles, the rows each button's help line says it leaves
+   behind give way: DETAILS shows the tiles alone, and the second raid's MORE
+   the sky, the clock and the tiles - LESS goes back to where and what for.
+   The tiles have the card's width, and the ribbon is whole whenever shown. */
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed:not(.is-shortened) .rim-controls > :not(.rim-actions),
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed.is-shortened .rim-controls > :is([data-rim-row='landing'], [data-rim-row='job']) {
+  display: none;
+}
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed .rim-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
 /* A new save's second raid opens on a short card - LAND, FOR, TEAM and
    JUMP IN - with MORE for the rest, in any window (`HubScene.rimView`,
    `isSecondRaid`). Its team has the board to itself, and a small window

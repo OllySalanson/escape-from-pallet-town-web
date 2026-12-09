@@ -1327,3 +1327,29 @@ describe("the defeat's stage on a window too short for its line-up", () => {
     expect(stylesheet).toMatch(/@container \(width <= 600px\) \{\s*\.defeat-cast,/);
   });
 });
+
+describe("the rim card's DETAILS in a narrow window", () => {
+  // The first session's look, 9 Dec 2026: on a phone held upright (and at
+  // 800x600) DETAILS laid the four tiles beside the rows, which kept 150
+  // pixels, and FOR's ribbon read BROC... - whole a press before. Over the
+  // tiles, the rows each button's help line says it leaves behind give way.
+  const bodyOf = (selector: string): string =>
+    [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(/,(?![^()]*\))/).some((one) => one.trim() === selector))
+      .map(([, , rule]) => rule)
+      .join(';');
+  const narrow = ".pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card.is-detailed";
+
+  it('shows the tiles alone under DETAILS, the card wide, and the second raid\'s MORE keeps its sky and clock', () => {
+    expect(bodyOf(`${narrow}:not(.is-shortened) .rim-controls > :not(.rim-actions)`)).toContain('display: none;');
+    expect(bodyOf(`${narrow}.is-shortened .rim-controls > :is([data-rim-row='landing'], [data-rim-row='job'])`)).toContain('display: none;');
+    expect(bodyOf(`${narrow} .rim-grid`)).toContain('grid-template-columns: minmax(0, 1fr);');
+  });
+
+  it('names rows the card still draws, so the rule cannot quietly stop matching', () => {
+    const card = gameSources.find((source) => source.includes('class="rim-controls"')) ?? '';
+    expect(card).toContain("id: 'landing'");
+    expect(card).toContain("id: 'job'");
+    expect(gameSources.some((source) => source.includes('data-rim-row="${options.id}"'))).toBe(true);
+  });
+});
