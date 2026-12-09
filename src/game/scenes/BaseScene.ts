@@ -4242,6 +4242,10 @@ export class BaseScene extends Phaser.Scene {
     }
     const oak = ScriptedWalker.standing(this, OAK_DESIGN, oakFrom, this.facing, ESCORT_STEP_MS);
     this.walkers.push(oak);
+    // Home with the partner fainted while his parcel is the mission in hand,
+    // he stood at his lab's cloud with it in his thoughts as well as walking
+    // them to Joy (the first session's look, 9 Dec 2026: two PROF. OAKs).
+    this.oakLeavesHisShore();
     this.standStill();
     this.toJoysDoor = {
       pause: { leftMs: this.still ? 0 : ESCORT_SET_OFF_MS, then: () => oak.walk(plan.oak) },
@@ -4311,10 +4315,7 @@ export class BaseScene extends Phaser.Scene {
     this.walkers.push(oak);
     this.standStill();
     // His own want, the parcel: there is one of him, and he is the one walking.
-    if (keeper.mission.errand.speaker === OAK_DESIGN) {
-      keeper.sprite.setVisible(false);
-      keeper.bubble.setVisible(false);
-    }
+    this.oakLeavesHisShore();
     const escort: Escort = {
       short,
       phase: 'walking',
@@ -8337,9 +8338,25 @@ export class BaseScene extends Phaser.Scene {
     this.shoreKeeper = { mission, sprite, bubble };
     // Oak, while he is walking the player round: there is one of him, and he
     // is beside them until he goes to stand there (`oakToHisShore`).
-    if (errand.speaker === OAK_DESIGN && ((this.escort?.oak && !this.escort.oak.gone) || this.oakAtTheHouseDoor || oakWaitsAtTheHouseDoor)) {
+    if (
+      errand.speaker === OAK_DESIGN &&
+      ((this.escort?.oak && !this.escort.oak.gone) || (this.toJoysDoor?.oak && !this.toJoysDoor.oak.gone) || this.oakAtTheHouseDoor || oakWaitsAtTheHouseDoor)
+    ) {
       sprite.setVisible(false);
       bubble.setVisible(false);
+    }
+  }
+
+  /**
+   * There is one of him: Oak waiting at his lab's cloud with his own want is
+   * not drawn there while he is beside the player, walking them somewhere.
+   * Nothing for any other keeper.
+   */
+  private oakLeavesHisShore(): void {
+    const keeper = this.shoreKeeper;
+    if (keeper?.mission.errand.speaker === OAK_DESIGN) {
+      keeper.sprite.setVisible(false);
+      keeper.bubble.setVisible(false);
     }
   }
 
