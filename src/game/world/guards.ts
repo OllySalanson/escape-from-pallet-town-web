@@ -133,6 +133,50 @@ export function guardedTiles(
     .flatMap((guard) => [guard.position, ...guardReach(guard.position, isBlocked)]);
 }
 
+/** How many steps from where the player fell a lost raid's bag may be laid, at most. */
+export const UNGUARDED_REST_STEPS = 6;
+
+/**
+ * Where something the player left may be laid near `from`: the nearest tile by
+ * walking that `mayRest` allows and none of `guarded` is, or undefined if there
+ * is none within `UNGUARDED_REST_STEPS`. A lost raid's things lie where the
+ * player fell (`run/lostHaul.ts`), and a player who fell to a guard fell
+ * beside it: laid there, the bag's way in was the guard that beat them, which
+ * charged again, at the same level, as the compass walked them up to it - the
+ * mid-game look, 9 Dec 2026, the DODUO at THE APPLE CART beating a one-Pokemon
+ * team a second time. Walked, not as the crow flies, so it never comes to rest
+ * behind a wall from where they fell.
+ */
+export function unguardedRestNear(
+  from: GridPosition,
+  guarded: readonly GridPosition[],
+  mayRest: (tile: GridPosition) => boolean,
+  isBlocked: (tile: GridPosition) => boolean,
+): GridPosition | undefined {
+  const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+  const held = new Set(guarded.map(key));
+  const seen = new Set([key(from)]);
+  let ring: GridPosition[] = [from];
+  for (let steps = 0; steps <= UNGUARDED_REST_STEPS && ring.length > 0; steps += 1) {
+    const rest = ring.find((tile) => !held.has(key(tile)) && mayRest(tile));
+    if (rest) {
+      return rest;
+    }
+    const next: GridPosition[] = [];
+    for (const tile of ring) {
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) {
+        const step = { x: tile.x + dx, y: tile.y + dy };
+        if (!seen.has(key(step)) && !isBlocked(step)) {
+          seen.add(key(step));
+          next.push(step);
+        }
+      }
+    }
+    ring = next;
+  }
+  return undefined;
+}
+
 /**
  * Whether a guard is watching the player on `tile`: within `GUARD_WATCH_RANGE`
  * walked steps of a tile it reaches. Walked, not as the crow flies, so a guard

@@ -14,9 +14,11 @@ import {
   hoardTaken,
   rewardThisRaid,
   turnToTheOpenedLandmark,
+  unguardedRestNear,
   GUARD_WATCH_HOP_MS,
   guardReach,
   guardReaches,
+  guardedTiles,
   watchingGuard,
   type Guard,
 } from './guards';
@@ -54,6 +56,43 @@ describe('a guard’s reach', () => {
     const wall = (tile: GridPosition) => tile.y === 12 && tile.x > -20 && tile.x < 40;
     expect(watchingGuard([GASTLY], { x: 10, y: 13 }, open)?.id).toBe(GASTLY.id);
     expect(watchingGuard([GASTLY], { x: 10, y: 13 }, wall)).toBeUndefined();
+  });
+});
+
+describe('what a player lost beside a guard', () => {
+  const anywhere = () => true;
+  const guarded = guardedTiles([GASTLY], open);
+
+  it('lies where they fell when no guard holds the ground', () => {
+    expect(unguardedRestNear({ x: 3, y: 3 }, guarded, anywhere, open)).toEqual({ x: 3, y: 3 });
+  });
+
+  it('is laid out of the reach of the guard they fell to, on their own side of it (the mid-game look, 9 Dec 2026)', () => {
+    // They fell on the tile left of it, where its charge caught them.
+    const rest = unguardedRestNear({ x: 9, y: 10 }, guarded, anywhere, open);
+    expect(rest).toEqual({ x: 8, y: 10 });
+    expect(guarded).not.toContainEqual(rest);
+    // From a corner of its square, the tile beyond the corner.
+    expect(unguardedRestNear({ x: 11, y: 11 }, guarded, anywhere, open)).toEqual({ x: 12, y: 11 });
+  });
+
+  it('is never laid behind a wall from where they fell, nor where nothing may lie', () => {
+    // A wall left of the square: the way out is round it, never through it.
+    const wall = (tile: GridPosition) => tile.x === 8 && tile.y >= 8 && tile.y <= 12;
+    const rest = unguardedRestNear({ x: 9, y: 10 }, guarded, anywhere, wall);
+    expect(rest).toBeDefined();
+    expect(rest!.x).toBeGreaterThan(8);
+    expect(guarded).not.toContainEqual(rest);
+    // The tile left of the square holds an exit: the next nearest instead.
+    const notTheExit = (tile: GridPosition) => !(tile.x === 8 && tile.y === 10);
+    const beside = unguardedRestNear({ x: 9, y: 10 }, guarded, notTheExit, open);
+    expect(beside).not.toEqual({ x: 8, y: 10 });
+    expect(guarded).not.toContainEqual(beside);
+  });
+
+  it('is nowhere when every way out of the reach is shut', () => {
+    const boxed = (tile: GridPosition) => Math.abs(tile.x - 10) === 2 || Math.abs(tile.y - 10) === 2 || (tile.x === 10 && tile.y === 10);
+    expect(unguardedRestNear({ x: 9, y: 10 }, guarded, anywhere, boxed)).toBeUndefined();
   });
 });
 
