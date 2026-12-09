@@ -1801,6 +1801,24 @@ describe('what the base screen leads with', () => {
     expect(rim).not.toMatch(/data-start data-cursor-start/);
   });
 
+  // The first session's look, 9 Dec 2026: a second session opened with
+  // CHARMANDER at 6/18, and a card that keeps its tiles behind DETAILS kept the
+  // team's there too - the landing was the first place HP showed. A hurt
+  // team's card is marked, and `style.css` keeps its team tile out.
+  it("marks a hurt team's card so its team tile stays out where the tiles wait behind DETAILS", () => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    expect(markupOf(hub)).not.toContain('is-hurt');
+    const { pokemon } = hub.flow.party[0];
+    pokemon.takeDamage(pokemon.currentHp - Math.floor(pokemon.maxHp / 3));
+    const rim = markupOf(hub);
+    expect(rim).toMatch(/class="[^"]*rim-card[^"]*is-hurt/);
+    expect(rim).toMatch(/data-rim-tile="team"[\s\S]*?HURT/);
+    expect(rimSays(rim, 'team')).toMatch(/is at \d+\/\d+/);
+  });
+
 
   /**
    * Presses `key` on the rim with the highlight on `on` - JUMP IN (`start`) or

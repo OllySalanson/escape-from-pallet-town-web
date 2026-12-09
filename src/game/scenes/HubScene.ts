@@ -2246,6 +2246,11 @@ export class HubScene extends Phaser.Scene {
     // one button (missions first-hour playtest, 6 Dec 2026).
     const shortened = isSecondRaid(this.savedGame.raidProgress);
     const short = shortened && !this.rimDetails;
+    // A hurt team is shown on any card, as the second raid's team is: a card
+    // that keeps its tiles behind DETAILS keeps the team's out, with its HP
+    // bars and HURT. A second session opened with CHARMANDER at 6/18 and the
+    // landing was the first place HP showed (the first session's look, 9 Dec 2026).
+    const hurt = this.railHurt() !== null;
     const rows = this.rimRows(chosen).filter((row) => !short || row.id !== 'sky');
     // Why nobody can go heads the card, in red, where the eye starts. At the
     // foot, in the small print under the stakes, it was missed: a player home
@@ -2289,7 +2294,7 @@ export class HubScene extends Phaser.Scene {
       // The card has no title bar, so its X stands in its own top corner, on
       // the line with whatever heads the card.
       `<div class="rim-top"><div class="rim-top-lines">${head.join('')}</div><button class="px-close rim-close" data-close aria-label="Close"></button></div><div class="rim-grid"><div class="rim-controls">${rows.map((row, index) => (index === 0 ? rimChoiceRow(row).replace('<button ', '<button data-cursor-start ') : rimChoiceRow(row))).join('')}${short ? '' : this.rimClockView()}${actions}</div><div class="rim-board" data-rim-about>${this.rimBoard(chosen, short)}</div></div><p class="rim-foot"><small class="rim-keys">${keycapMarkup(keys)}</small><span class="rim-help" data-help-text data-help-default="${escapeAttribute(landing.description)}">${landing.description}</span></p>`,
-      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}`, tag: 'div' },
+      { className: `confirm-bar rim-card${this.rimDetails ? ' is-detailed' : ''}${shortened ? ' is-shortened' : ''}${short ? ' is-short' : ''}${hurt ? ' is-hurt' : ''}`, tag: 'div' },
     );
     return `<main class="px-body rim-layout">${card}</main>`;
   }

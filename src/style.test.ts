@@ -1385,6 +1385,17 @@ describe("the rim card's DETAILS in a narrow window", () => {
     expect(bodyOf(`${narrow} .rim-grid`)).toContain('grid-template-columns: minmax(0, 1fr);');
   });
 
+  it("keeps a hurt team's tile out, alone, on a card whose tiles wait behind DETAILS", () => {
+    // The first session's look, 9 Dec 2026: CHARMANDER at 6/18, and the landing the first place HP showed.
+    for (const card of [
+      ".pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card.is-hurt:not(.is-detailed)",
+      ".pixel-ui:is([data-rim-side][data-rim-folded]) .rim-card.is-hurt:not(.is-detailed)",
+    ]) {
+      expect(bodyOf(`${card} .rim-board`)).toContain('display: grid;');
+      expect(bodyOf(`${card} .rim-board > :not([data-rim-tile='team'])`)).toContain('display: none;');
+    }
+  });
+
   it("has the window's width folded too, as it has with DETAILS open", () => {
     // Held to 190 pixels, half a 390 phone, FOR's ribbon read BILL'S OLD AM...
     const folded = ".pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card:not(.is-detailed)";

@@ -1,7 +1,7 @@
 // Photographs every menu, pop-up and card the harbour opens, one per page load,
 // on a save some raids in - for the menus audit and the menu look's before and after (`docs/screens/menu-look/`).
 //
-//   node tools/playtest/menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=1280x800 | --phone=portrait|narrow|small|landscape] [--port=CDP port] [--fit] [--veteran]
+//   node tools/playtest/menusAudit.mjs <test-mode build url> <out dir> [--only=name,..] [--window=1280x800 | --phone=portrait|narrow|small|landscape] [--port=CDP port] [--fit] [--veteran] [--hurt]
 //
 // `--phone` opens every screen in a phone's shoes (`phone.mjs`): its window, its
 // pixel ratio and touch. The screens are still opened by keys, but every
@@ -41,6 +41,9 @@ const only = option('only')?.split(',');
 const TEAM_OF_TWO = args.includes('--team-of-two');
 // --veteran: a save six raids in, so GIOVANNI hunts beside the rival and the rim's card has both to say.
 const VETERAN = args.includes('--veteran');
+// --hurt: the team's lead at 9 HP, about a third of a level-8 Squirtle's, below the half the rim calls hurt
+// (`hub/railWarning.ts`): how a second session can open (the first session's look, 9 Dec 2026).
+const HURT = args.includes('--hurt');
 // --with=spearow:9,abra:12: more Pokémon in the first box (the trader wants some kinds and not others).
 const WITH = (option('with') ?? '').split(',').filter(Boolean).map((entry) => entry.split(':'));
 mkdirSync(out, { recursive: true });
@@ -307,6 +310,7 @@ try {
     for (const [speciesId, level] of ${JSON.stringify(WITH)}) { const id = 'audit-' + speciesId; save.stash.pokemon.push({ id, pokemon: { speciesId, level: Number(level), currentHp: 9999, xp: 0, moves: [], pendingMoves: [], primaryStatus: null, heldItemId: null } }); if (Array.isArray(save.stash.boxes) && save.stash.boxes[0]) save.stash.boxes[0].pokemonIds.push(id); }
     if (${VETERAN}) p.raidRecord = { 'greystone-vale': { deployed: 6, extracted: 4, wiped: 2 } };
     if (${TEAM_OF_TWO}) p.lastBench = [save.stash.pokemon[0].id, 'audit-pikachu'];
+    if (${HURT}) save.stash.pokemon[0].pokemon.currentHp = 9;
     Object.assign(save.stash.items, { 'poke-ball': 6, 'great-ball': 2, potion: 5, leftovers: 1, satchel: 1, 'radio-valve': 3, 'mooring-rope': 2, money: 640 });
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   for (const [name, opener] of Object.entries(SCREENS)) {
