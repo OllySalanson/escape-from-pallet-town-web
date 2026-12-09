@@ -1,4 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+
+const refused = vi.hoisted(() => [] as unknown[]);
+vi.mock('./menuMotion', () => ({ playRefusal: (element: unknown) => refused.push(element) }));
+
 import { EMPTY_ARRANGEMENT, packContents } from '../items';
 import { arrangeIntentFor, GridArranging } from './gridArranging';
 
@@ -91,7 +95,6 @@ describe('a container a mouse only drags', () => {
         ], arrangement);
       },
       redraw: () => undefined,
-      say: () => undefined,
       sound: () => undefined,
       remove: () => true,
       mouseDragOnly: true,
@@ -177,7 +180,6 @@ describe('a container a mouse only drags', () => {
       packing: () => null,
       commit: () => undefined,
       redraw: () => undefined,
-      say: () => undefined,
       sound: () => undefined,
       remove: () => (removed += 1) > 0,
       mouseDragOnly: true,
@@ -193,7 +195,6 @@ describe('a container a mouse only drags', () => {
       packing: () => null,
       commit: () => undefined,
       redraw: () => undefined,
-      say: () => undefined,
       sound: () => undefined,
       mouseDragOnly: true,
     });
@@ -263,7 +264,6 @@ describe('a finger carried from one container to another', () => {
       packing: (name) => (name === 'stash' ? packing : packContents({}, { width: 4, height: 4 }, [], EMPTY_ARRANGEMENT)),
       commit: () => undefined,
       redraw: () => undefined,
-      say: () => undefined,
       sound: () => undefined,
       transfer: (from, to, ref, x, y) => moved.push({ from, to, ref, x, y }) > 0,
       mouseDragOnly: true,
@@ -302,7 +302,6 @@ describe('a finger carried from one container to another', () => {
         packing = packContents({}, packing.size, [{ cargoId: 'a', name: 'A', width: 1, height: 1 }], arrangement);
       },
       redraw: () => undefined,
-      say: () => undefined,
       sound: () => undefined,
       transfer: (from, to) => moved.push({ from, to }) > 0,
       mouseDragOnly: true,
@@ -332,7 +331,8 @@ describe('a finger carried from one container to another', () => {
  * R on a piece the cursor rests on. A piece as wide as it is tall is the same
  * either way round, and was told "No room to turn it there. Pick it up and
  * move it first." - words about a problem it did not have (the phone hunt,
- * 9 Dec 2026, once the raid pack's TURN was on the pad).
+ * 9 Dec 2026, once the raid pack's TURN was on the pad). It shakes where it
+ * stands, as a refusal does, and says nothing.
  */
 describe('R on a piece the cursor is on', () => {
   class StandIn {
@@ -353,7 +353,7 @@ describe('R on a piece the cursor is on', () => {
         { cargoId: 'square', name: 'S', width: 1, height: 1 },
       ];
       let packing = packContents({}, { width: 4, height: 4 }, pieces, EMPTY_ARRANGEMENT);
-      const said: string[] = [];
+      refused.length = 0;
       const sounds: string[] = [];
       const arranging = new GridArranging({
         packing: () => packing,
@@ -361,14 +361,14 @@ describe('R on a piece the cursor is on', () => {
           packing = packContents({}, packing.size, pieces, arrangement);
         },
         redraw: () => undefined,
-        say: (message) => said.push(message),
         sound: (kind) => sounds.push(kind),
       });
       const on = (cargoId: string) => new StandIn({ gridPiece: `cargo:${cargoId}`, gridOwner: 'pack' }) as unknown as Element;
 
-      expect(arranging.handleKey(press('r'), on('square'))).toBe(true);
+      const square = on('square');
+      expect(arranging.handleKey(press('r'), square)).toBe(true);
       expect(sounds).toEqual(['refused']);
-      expect(said).toEqual([]);
+      expect(refused).toEqual([square]);
 
       const long = packing.cargo.find((piece) => piece.cargoId === 'long')!;
       expect([long.width, long.height]).toEqual([1, 2]);
@@ -376,9 +376,60 @@ describe('R on a piece the cursor is on', () => {
       const turned = packing.cargo.find((piece) => piece.cargoId === 'long')!;
       expect([turned.width, turned.height]).toEqual([2, 1]);
       expect(sounds).toEqual(['refused', 'place']);
-      expect(said).toEqual([]);
+      expect(refused).toHaveLength(1);
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+/**
+ * A piece put down where something already stands stays in hand, its red
+ * ghost shaken where it is, with the denied sound: two lines of words were
+ * written for this and for a turn with no room, and a redraw straight after
+ * wiped each before it was drawn (the phone hunt, 9 Dec 2026).
+ */
+describe('a piece put down where it will not go', () => {
+  it('shakes the ghost, keeps the piece in hand and draws nothing again', () => {
+    refused.length = 0;
+    const pieces = [
+      { cargoId: 'a', name: 'A', width: 1, height: 1 },
+      { cargoId: 'b', name: 'B', width: 1, height: 1 },
+    ];
+    const packing = packContents({}, { width: 4, height: 4 }, pieces, EMPTY_ARRANGEMENT);
+    const ghost = { style: {}, classList: { toggle: () => undefined } };
+    const grid = {
+      dataset: { grid: 'pack', gridCols: '4', gridRows: '4' },
+      addEventListener: () => undefined,
+      querySelectorAll: () => [],
+      querySelector: (selector: string) => (selector.includes('px-grid-ghost') ? ghost : null),
+    };
+    const sounds: string[] = [];
+    let redraws = 0;
+    let commits = 0;
+    const arranging = new GridArranging({
+      packing: () => packing,
+      commit: () => (commits += 1),
+      redraw: () => (redraws += 1),
+      sound: (kind) => sounds.push(kind),
+    });
+    arranging.attach({ addEventListener: () => undefined, querySelectorAll: () => [grid] } as unknown as ParentNode);
+    const a = packing.cargo.find((piece) => piece.cargoId === 'a')!;
+    const b = packing.cargo.find((piece) => piece.cargoId === 'b')!;
+    // Picked up by the cursor's ENTER, carried onto B by the arrows.
+    const click = { detail: 0, target: { closest: () => ({ dataset: { gridPiece: 'cargo:a' } }) } };
+    (arranging as unknown as { onClick(grid: unknown, event: unknown): void }).onClick(grid, click);
+    expect(arranging.held).toMatchObject({ x: a.x, y: a.y });
+    arranging.handleKey(press(b.x > a.x ? 'ArrowRight' : 'ArrowDown'), null);
+    expect(arranging.held).toMatchObject({ x: b.x, y: b.y });
+    redraws = 0;
+
+    arranging.handleKey(press('Enter'), null);
+
+    expect(arranging.held).toMatchObject({ x: b.x, y: b.y });
+    expect(sounds.at(-1)).toBe('refused');
+    expect(refused).toEqual([ghost]);
+    expect(redraws).toBe(0);
+    expect(commits).toBe(0);
   });
 });

@@ -318,10 +318,6 @@ export class BagScene extends Phaser.Scene {
         this.render();
       },
       redraw: () => this.render(),
-      say: (message) => {
-        this.status = message;
-        this.render();
-      },
       sound: (kind) =>
         audioManager.play(kind === 'refused' ? 'denied' : kind === 'take' ? 'menuOpen' : 'select'),
       // THE CHEST's mouse rule (the captain, 28 Nov 2026): hover to look, drag to move.
