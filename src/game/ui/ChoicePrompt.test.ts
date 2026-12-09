@@ -70,6 +70,25 @@ class FakeText {
     this.text = text;
     return this;
   }
+  /** The width a question's text wraps at (its style's `wordWrap`), seven pixels a letter, as Phaser wraps: at spaces only. */
+  public wrapWidth = Number.POSITIVE_INFINITY;
+  public getWrappedText(text = this.text): string[] {
+    return text.split('\n').flatMap((line) => {
+      const rows: string[] = [];
+      let row = '';
+      for (const word of line.split(' ')) {
+        const next = row ? `${row} ${word}` : word;
+        if (row && next.length * 7 > this.wrapWidth) {
+          rows.push(row);
+          row = word;
+        } else {
+          row = next;
+        }
+      }
+      rows.push(row);
+      return rows;
+    });
+  }
   public setColor(color: string): this {
     this.color = color;
     return this;
@@ -92,13 +111,14 @@ class FakeText {
 
 const anything = (): unknown => new Proxy(() => anything(), { get: () => anything });
 
-function ask(options: readonly string[], selected: number, y = 200, lines: readonly string[] = ['A question?']) {
+function ask(options: readonly string[], selected: number, y = 200, lines: readonly string[] = ['A question?'], width = 300) {
   const texts: FakeText[] = [];
   const scene = {
     add: {
       graphics: anything,
-      text: (x: number, y: number, label: string) => {
+      text: (x: number, y: number, label: string, style?: { wordWrap?: { width: number } }) => {
         const text = new FakeText(label, x, y);
+        text.wrapWidth = style?.wordWrap?.width ?? Number.POSITIVE_INFINITY;
         texts.push(text);
         return text;
       },
@@ -109,7 +129,7 @@ function ask(options: readonly string[], selected: number, y = 200, lines: reado
   const prompt = new ChoicePrompt(scene as never, {
     x: 0,
     y,
-    width: 300,
+    width,
     height: 60,
     lines,
     options,
@@ -161,6 +181,28 @@ describe('a choice in the world', () => {
     expect(prompt.selected).toBe(3);
     for (let press = 0; press < 6; press += 1) prompt.moveSelection(-1);
     expect(prompt.selected).toBe(0);
+  });
+});
+
+describe('the question over the answers', () => {
+  // The first session's look, 9 Dec 2026: Joy's question at 1280x720 read
+  // "Shall I heal CHARMANDER? It takes 0:35 off your next / raid.", its last
+  // word alone under a full row, where the dialogue box keeps it company.
+  const joy = 'Shall I heal CHARMANDER? It takes 0:35 off your next raid.';
+
+  it('never ends on a word alone: the word before it is carried down to keep it company', () => {
+    // 380 pixels to wrap in at seven a letter: "... off your next" fills the row, "raid." would stand alone.
+    const { texts } = ask(['YES', 'NOT NOW'], 0, 200, [joy], 400);
+    expect(texts[0].getWrappedText(joy).at(-1)).toBe('raid.');
+    expect(texts[0].text).toBe('Shall I heal CHARMANDER? It takes 0:35 off your\nnext raid.');
+  });
+
+  it('is left as it is when it ends on more than a word', () => {
+    // 350 to wrap in: "next raid." goes down together.
+    const { texts } = ask(['YES', 'NOT NOW'], 0, 200, [joy], 370);
+    expect(texts[0].getWrappedText(joy).at(-1)).toBe('next raid.');
+    expect(texts[0].text).toBe(joy);
+    expect(ask(['YES', 'NO'], 0).texts[0].text).toBe('A question?');
   });
 });
 
