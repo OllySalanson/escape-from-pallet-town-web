@@ -3579,7 +3579,7 @@ export class HubScene extends Phaser.Scene {
           offer.state === 'locked'
             ? // The padlock and NEEDS the build it waits for: "[lock] LOCKER I"
               // alone on LOCKER II's card did not say so (the cynic's row 22).
-              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}Needs ${cardNameKept(offer.requires?.name ?? 'an earlier one')}</span>`
+              `<span class="workshop-after" aria-label="${escapeAttribute(`After ${offer.requires?.name ?? 'an earlier one'}`)}">${iconMarkup('padlock', 'Locked')}<span class="workshop-after-words">Needs ${cardNameKept(offer.requires?.name ?? 'an earlier one')}</span></span>`
             : parts
                 .map((part) => {
                   const count = /^(\d+)×/.exec(part.ask)?.[1];

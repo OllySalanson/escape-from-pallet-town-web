@@ -2098,6 +2098,10 @@ describe('Brock', () => {
     expect(lockerTwoCard).toContain('aria-label="After Locker I"');
     // LOCKER I is kept whole, so a narrow card breaks before it rather than leaving its I on a line alone (the phone hunt, 6 Dec 2026).
     expect(lockerTwoCard).toMatch(/padlock\.png[^]*?Needs Locker\u00a0I<\/span>/);
+    // Its words are a box of their own, so the padlock stands beside them
+    // rather than at the card's edge when they take two lines (the first
+    // session's look, 9 Dec 2026).
+    expect(lockerTwoCard).toMatch(/padlock\.png[^]*?<span class="workshop-after-words">Needs Locker\u00a0I<\/span><\/span>/);
     // Short is said in words as well as red, never colour alone (playtest 40
     // #4), so the row needs no legend strip over it.
     expect(ladder).not.toContain('Red is not yet spare');
