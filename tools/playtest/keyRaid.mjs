@@ -13,7 +13,9 @@
 // on any failure: the rim offers the Stepping Stones alone and the raid lands there; Oak's word on landing is one box naming the key, the MEOWTH and the compass; the compass goes
 // to the hoard; the hoard's caption names the key; the MEOWTH comes at the
 // player; the key is first in the search, and taking it Oak calls the ride in a box after it; the hoard opens again
-// on one or two pieces of furniture; and the raid ends home with the key.
+// on one or two pieces of furniture; a hunter comes after the key on the way
+// out, pictured and measured after each straight run (`the-way-out`); and the
+// raid ends home with the key.
 //
 // --lose goes down with the key instead, as a newcomer who never heals does:
 // with it in the pack the team is put on 1 HP, and the player stands by the
@@ -166,6 +168,16 @@ try {
       for (let guard = 0; guard < 40 && (await world(`Boolean(b.targetTile) && b.sys.isActive()`)); guard += 1) {
         await frames(1);
       }
+      if (what.startsWith('the way out') && !stopped && (await active('world'))) {
+        const chase = await world(`(() => { const p = b.hunterPackHere?.(); const t = b.currentTile; const h = p?.lead(t);
+          return h ? { who: h.rivalId, mode: h.mode, gap: Math.abs(h.position.x - t.x) + Math.abs(h.position.y - t.y) } : { who: null }; })()`).catch(() => null);
+        say(`on the way out: ${JSON.stringify(chase)}`);
+        if (chase?.who) {
+          chasedBy = chase.who;
+          closest = Math.min(closest, chase.gap);
+        }
+        await shot('the-way-out');
+      }
       if (stopped) {
         return false;
       }
@@ -190,6 +202,9 @@ try {
   };
   let meowthFought = false;
   let heals = 0;
+  // Who came after the key on the way out, and how close they got, read after each straight run.
+  let chasedBy = null;
+  let closest = Infinity;
   /** A fight to its end: the MEOWTH is fought; anything else is run from. */
   const fight = async () => {
     let lastLine = '';
@@ -529,6 +544,12 @@ try {
     await shot('home');
     const result = (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
     say(`the result: ${result.slice(0, 500)}`);
+    // Taking the key sends a hunter, from out of sight once the hoard is shut
+    // (`liftChaseDue`): LORELEI stood on the next tile as it shut, and the
+    // mission ended in a fight on the spot (round 3, 8 Dec 2026, #1697).
+    if (!lose) {
+      check(chasedBy !== null, `a hunter comes after the key on the way out${chasedBy ? `: ${chasedBy.toUpperCase()}, ${closest} tiles at the closest` : ''}`);
+    }
     // Home is THE BOLTHOLE KEY HOME on the card. A lost raid's card names the
     // key too - BOLTHOLE KEY ×1 WAITS - and passed for home, then the run
     // timed out waiting for a hall the defeat never opens (phone tester, 9 Dec 2026).
