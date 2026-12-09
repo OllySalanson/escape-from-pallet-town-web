@@ -9938,10 +9938,22 @@ export class BaseScene extends Phaser.Scene {
    * Home from a raid, somebody now knows what the stands are for: the name a new
    * game was not stopped for is asked here, once the hall has finished with
    * them (`hub/firstRaid.ts`). LATER is an answer for this raid only, and the
-   * next one home asks again, until there is a name.
+   * next one home asks again, until there is a name. The hall has finished only
+   * once BLUE has read the replay and gone back over the fence: his climb out
+   * and his look down at the pit say nothing, and in that quiet YOUR NAME? came
+   * up over him, so "MILLBROOK. Predictable." answered the name screen (the
+   * first-hour real-speed pass, 9 Dec 2026).
    */
   private askTheNameOnceHome(): void {
-    if (!this.nameDue || this.homecomingHeld || this.crowdLookMs > 0 || this.dialogBox.visible || this.namePrompt || this.arenaPanel) {
+    if (
+      !this.nameDue ||
+      this.homecomingHeld ||
+      this.crowdLookMs > 0 ||
+      this.dialogBox.visible ||
+      this.rivalAtTheRail ||
+      this.namePrompt ||
+      this.arenaPanel
+    ) {
       return;
     }
     this.nameDue = false;
