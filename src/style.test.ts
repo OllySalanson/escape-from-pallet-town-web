@@ -1353,3 +1353,22 @@ describe("the rim card's DETAILS in a narrow window", () => {
     expect(gameSources.some((source) => source.includes('data-rim-row="${options.id}"'))).toBe(true);
   });
 });
+
+describe("FAVOURS' notebook", () => {
+  // The phone hunt of 9 Dec 2026: a block window never stopped its list, so a
+  // save with more favours done than the window held ran them on past its frame
+  // and under the help line, unscrollable - seven of fourteen unread on a phone.
+  const rulesFor = (selector: string): string =>
+    [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(',').some((one) => one.trim() === selector))
+      .map(([, , body]) => body)
+      .join('');
+
+  it('stops at the screen and scrolls its list inside its own frame, its detail pane under the list', () => {
+    const window = rulesFor(':where(.pixel-ui) .favour-list > .px-window');
+    expect(window).toMatch(/display:\s*grid;/);
+    expect(window).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\);/);
+    expect(window).toMatch(/max-height:\s*100%;/);
+    expect(rulesFor('.pixel-ui .favour-list > .px-window:has(.px-detail)')).toMatch(/grid-template-rows:\s*auto minmax\(0, 1fr\) auto;/);
+  });
+});
