@@ -1166,6 +1166,20 @@ describe("THE PRIZE WINDOW's held berries", () => {
     // No narrower than a berry's 32-pixel picture with a little plank either side.
     expect(Number(thing?.[1])).toBeGreaterThan(32);
   });
+
+  it('are as narrow as the things for raids and the rumour mill, so those two share a plank on a phone', () => {
+    // At 54 a prize the two groups were 328 game pixels with the gap between
+    // them, and a 360x740 phone's shelf 322: the rumour mill went down a line,
+    // and the Pokémon shelf went under the MORE strip whole, an empty band of
+    // wall over 20 MORE (the first session's look, 9 Dec 2026).
+    const room = String.raw`\.pixel-ui:is\(\[data-room='tight'\], \[data-room='narrow'\], \[data-short\], \[data-shallow\]\)`;
+    const narrow = new RegExp(`${room} \\.prize-group:is\\(\\.is-berries, \\.is-raids, \\.is-rumours\\) \\.prize-thing \\{\\s*width: calc\\(var\\(--u\\) \\* (\\d+)\\);`).exec(stylesheet);
+    const width = Number(narrow?.[1]);
+    const gap = Number(/\n\.pixel-ui \.prize-shelf \{[^}]*gap: calc\(var\(--u\) \* \d+\) calc\(var\(--u\) \* (\d+)\);/.exec(stylesheet)?.[1]);
+    // Four things for raids, the rumour mill's plate (102 wide at 360x740), and the gap.
+    expect(width * 4 + gap + 102).toBeLessThanOrEqual(322);
+    expect(width).toBeGreaterThan(32);
+  });
 });
 
 describe("a Pokémon card's name strip", () => {

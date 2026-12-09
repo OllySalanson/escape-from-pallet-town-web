@@ -7357,8 +7357,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* A small, narrow or shallow window's shelf holds the seven held berries on
    one plank: at 54 a prize, the seventh stood alone on a plank of its own
    (800x600 and 1920x1080; the cynic's row 27; and 1024x768, a narrow screen,
-   the visual hunt, 6 Dec 2026). */
-.pixel-ui:is([data-room='tight'], [data-room='narrow'], [data-short], [data-shallow]) .prize-group.is-berries .prize-thing {
+   the visual hunt, 6 Dec 2026). The things for raids and the rumour mill's
+   are as narrow, so the two groups share their plank: at 54 they were six
+   pixels too wide for a 360x740 phone's, the rumour mill went down a line
+   of its own, and the Pokémon shelf under it went under the MORE strip whole,
+   an empty band of wall over 20 MORE (the first session's look, 9 Dec 2026). */
+.pixel-ui:is([data-room='tight'], [data-room='narrow'], [data-short], [data-shallow]) .prize-group:is(.is-berries, .is-raids, .is-rumours) .prize-thing {
   width: calc(var(--u) * 46);
 }
 /* And where even 46 a prize is wider than the shelf - seven of them are 322,
