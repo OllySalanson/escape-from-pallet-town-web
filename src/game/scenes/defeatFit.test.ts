@@ -35,10 +35,13 @@ class Text {
   }
 }
 
-function stageOf(fieldHeight: (steps: ReadonlySet<string>) => number, captionHeight: (headline: string) => number) {
+function stageOf(
+  fieldHeight: (steps: ReadonlySet<string>) => number,
+  captionHeight: (headline: string, steps: ReadonlySet<string>) => number,
+) {
   const steps = new Set<string>();
   const properties = new Map<string, string>();
-  const caption = { getBoundingClientRect: (): { height: number } => ({ height: captionHeight(headline.textContent) }) };
+  const caption = { getBoundingClientRect: (): { height: number } => ({ height: captionHeight(headline.textContent, steps) }) };
   const headline: Text = new Text(caption);
   const detail = new Text();
   const prompt = new Text();
@@ -125,10 +128,28 @@ describe("the defeat's stage on a window too short for its line-up", () => {
     expect([...steps]).toEqual([]);
   });
 
+  it("measures the caption's room again at every step, since a step can give its words fewer lines", () => {
+    // A phone on its side: two rows at the least they take, and a caption that
+    // fits only once its frame closes round its words.
+    const { stage, steps, properties } = stageOf(
+      (on) => (on.has('is-small') ? 150 : 300),
+      (headline, on) => captionOf(headline) - (on.has('is-trim') ? 12 : 0),
+    );
+    STAGE.bottom = 298;
+    try {
+      fitDefeatStage(stage, beats);
+    } finally {
+      STAGE.bottom = 374;
+    }
+    expect([...steps]).toEqual([...DEFEAT_FIT_STEPS]);
+    expect(properties.get('--defeat-caption-need')).toBe('116px');
+  });
+
   it('has a rule in the stylesheet for every step it takes', () => {
     const stylesheet = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
     for (const step of DEFEAT_FIT_STEPS) {
-      expect(stylesheet).toContain(`.defeat-stage.${step} {`);
+      // Bare, or for one kind of loss: the clock stands aside only where there is one.
+      expect(stylesheet).toMatch(new RegExp(`\\.defeat-stage(\\[data-cause='\\w+'\\])?\\.${step} \\{`));
     }
   });
 

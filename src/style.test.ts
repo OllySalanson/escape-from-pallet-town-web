@@ -523,7 +523,7 @@ describe('the defeat line-up', () => {
     const crowded = '.defeat-cast:has(> .defeat-figure:nth-child(7))';
     const roomyGap = declared(rule('.defeat-cast'), 'gap') ?? '';
     const crowdedGap = declared(rule(crowded), 'gap') ?? '';
-    const middle = (value: string) => Number(/,\s*([\d.]+)vw/.exec(value)?.[1]);
+    const middle = (value: string) => Number(/,\s*([\d.]+)cqw/.exec(value)?.[1]);
     expect(middle(crowdedGap)).toBeLessThan(middle(roomyGap));
     expect(declared(rule(`${crowded} .defeat-figure.is-last-stand`), 'width')).toBe(
       declared(rule('.defeat-figure'), 'width'),
@@ -1266,5 +1266,30 @@ describe("the defeat's stage on a window too short for its line-up", () => {
     const narrowColumns = /\.defeat-figure,\s*\.defeat-figure\.is-last-stand,[^{]*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
     expect(narrowColumns).toContain('width: var(--defeat-column, 76px);');
     expect(narrowColumns).toContain('min-width: var(--defeat-column-least, 0px);');
+  });
+
+  it('stands the clock of a raid lost to the clock beside the line-up, and only that kind of loss', () => {
+    // A phone on its side, 308 high: the clock above the line-up took the
+    // room the caption's last lines needed, and THE LOCKER HELD. lost its
+    // words and PRESS OK under the stage's edge.
+    const timer = ".defeat-stage[data-cause='timer'].is-aside";
+    expect(bodyOf(timer)).toContain('grid-template-columns: auto minmax(0, 1fr);');
+    expect(bodyOf(`${timer} .defeat-clock`)).toContain('grid-area: 1 / 1;');
+    expect(bodyOf(`${timer} .defeat-field`)).toContain('grid-area: 1 / 2;');
+    expect(bodyOf(`${timer} .defeat-caption-room`)).toContain('grid-area: 2 / 1 / 3 / 3;');
+    expect(bodyOf('.defeat-stage.is-aside')).toBe('');
+  });
+
+  it("is sized by the box the screens are drawn in, never by the window's width", () => {
+    // A phone on its side is a window 740 wide round a stage 384 wide: asked
+    // the window, the line-up stood in one row wider than the stage, cut off
+    // at both ends, under a caption sized for twice its width.
+    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].filter(([, selectors]) =>
+      selectors.includes('.defeat-'),
+    );
+    expect(rules.length).toBeGreaterThan(20);
+    expect(rules.filter(([, , body]) => /\dvw\b/.test(body)).map(([, selectors]) => selectors.trim())).toEqual([]);
+    expect(stylesheet).not.toMatch(/@media \(width <= 600px\) \{\s*\.defeat-/);
+    expect(stylesheet).toMatch(/@container \(width <= 600px\) \{\s*\.defeat-cast,/);
   });
 });
