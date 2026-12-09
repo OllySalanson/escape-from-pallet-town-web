@@ -100,6 +100,27 @@ describe('an ordinary find walked over', () => {
     expect(popped).toHaveLength(0);
   });
 
+  // The first-session critic, round 3, 9 Dec 2026: walking straight for the
+  // ride with a hunter behind, raid 1 stopped at "You found a TM28 DIG!" and
+  // mission 2 at "You found ₽30!", and each was caught while it was read.
+  it('is a chip, never a box, when a hunter is after the player, prize or hidden', () => {
+    const { driven, popped } = raid();
+    Object.assign(driven as object, { goOnAir: vi.fn(), hunterPackHere: () => ({ lead: () => ({ id: 'hunter' }) }) });
+    const prize = { ...piece('g', 'money', 30), chance: 0.25 } as WorldLoot;
+    expect(driven.collectLootHere(prize, true)).toEqual([]);
+    expect(driven.lastFind?.words).toBe('+ ₽30');
+    expect(driven.collectLootHere({ ...piece('h', 'potion'), hidden: true }, true)).toEqual([]);
+    expect(popped).toHaveLength(2);
+  });
+
+  it('is still a box when the pack moved things round to fit it, hunted or not', () => {
+    const { driven, popped } = raid();
+    Object.assign(driven as object, { hunterPackHere: () => ({ lead: () => ({ id: 'hunter' }) }) });
+    driven.packReseated = true;
+    expect(driven.collectLootHere(piece('i', 'potion'), true)?.[0]).toMatch(/^You found a POTION! /);
+    expect(popped).toHaveLength(0);
+  });
+
   it('spends a press that took it, so the same press does not go on to the water or the person beyond', () => {
     const { driven } = raid();
     const potion = piece('g', 'potion');
