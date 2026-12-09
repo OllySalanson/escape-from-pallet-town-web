@@ -234,11 +234,14 @@ function heldBeat(heldNames: string | null, partnerName: string | undefined, fil
   // The container filled itself and was never opened, so it was not the
   // player's call (playtest 43 B6); say what decided it instead, by the
   // name the hall gives it: 'the container' meant nothing to a newcomer (AI
-  // playtest, 22 Nov 2026).
+  // playtest, 22 Nov 2026). Said as who chose: "THE LOCKER packed itself
+  // before you jumped in." told a newcomer of a locker packing at a moment
+  // they never saw, and never said it was a choice they could have made (the
+  // first-missions hunt, 9 Dec 2026).
   const call = filledForYou
-    ? 'THE LOCKER packed itself before you jumped in.'
+    ? 'THE LOCKER chose what to keep.'
     : 'That was the call you made before you jumped in.';
-  // The partner last, apart from what THE LOCKER packed: it has a place of its own.
+  // The partner last, apart from what THE LOCKER kept: it has a place of its own.
   return {
     id: 'held',
     headline: 'THE LOCKER HELD.',

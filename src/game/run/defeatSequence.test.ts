@@ -180,7 +180,7 @@ describe('the defeat sequence a lost raid opens on', () => {
       )?.beats[2].detail;
     };
 
-    expect(held(true)).toBe('CHARMANDER came home with you. THE LOCKER packed itself before you jumped in.');
+    expect(held(true)).toBe('CHARMANDER came home with you. THE LOCKER chose what to keep.');
     expect(held(true)).not.toContain('call you made');
     expect(held(false)).toBe('CHARMANDER came home with you. That was the call you made before you jumped in.');
   });
@@ -209,7 +209,7 @@ describe('the defeat sequence a lost raid opens on', () => {
     expect(both?.beats[2].headline).toBe('THE LOCKER HELD.');
     expect(both?.beats.map((beat) => beat.detail).join(' ')).not.toMatch(/never takes|your partner/);
     expect(both?.beats[2].detail).toBe(
-      'SQUIRTLE came home with you. THE LOCKER packed itself before you jumped in. CHARMELEON came home too.',
+      'SQUIRTLE came home with you. THE LOCKER chose what to keep. CHARMELEON came home too.',
     );
   });
 
