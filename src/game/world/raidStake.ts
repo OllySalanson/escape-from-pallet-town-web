@@ -229,9 +229,9 @@ const theWrongWay = (seat: PastTheThingSeat, thing: PastTheThing, by: number): b
  * the stake is always laid where the thing is: the tester's three newcomers of
  * 7 Dec 2026 all met it, but the first try alone found no tile on 9 fresh
  * saves in 40, and a third of first raids never showed the moment. Over 400
- * fresh saves the first try seats 306, the wrong way from every way out seats
- * 390, and the last 10 lie as far off the way home as anything in sight of
- * the thing does (`mostOffTheWay`).
+ * fresh saves, with every seat on the way in left out (`onTheWayIn`), the
+ * first try seats 318, the wrong way from every way out seats 388, and the
+ * last 12 lie off the way home; none is left to `mostOffTheWay`.
  */
 const PAST_THE_THING_TRIES: readonly ((seat: PastTheThingSeat, thing: PastTheThing) => boolean)[] = [
   // A few steps on, further from the landing too, and well the wrong way from every way out.
@@ -280,10 +280,21 @@ function mostOffTheWay<T extends { readonly seat: PastTheThingSeat }>(seats: rea
  * no tile is all of that it asks a little less (`PAST_THE_THING_TRIES`), so
  * it is laid on every such raid. On the stake's own stream, so nothing else in
  * a seed moves; undefined only where nothing in sight of the thing can hold it.
+ *
+ * Past is past the way the player comes, and the player does not always come
+ * from the landing: a raid that teaches the catch sends them to the square's
+ * PIDGEY first (`comingFrom`, `firstCatchFigures`), and then on to the thing.
+ * Measured from the landing alone, one first raid in twenty laid the ₽75 on
+ * the road from the PIDGEY to Joy's bag, and it was picked up on the way, with
+ * nothing chosen (the first-hour real-speed pass, 9 Dec 2026). So no seat
+ * that adds fewer than `PAST_THE_THING_DETOUR` steps to a walk in to the thing
+ * - from the landing or from where the player is sent first - is taken while
+ * any other is in sight (`onTheWayIn`).
  */
 export function layStakePastTheThing(
   map: WorldMapDefinition,
   landing: GridPosition,
+  comingFrom: readonly GridPosition[],
   thing: GridPosition,
   openExits: readonly TileLike[],
   watches: readonly TrainerWatch[],
@@ -303,7 +314,7 @@ export function layStakePastTheThing(
   // either side of it in a lane - on the ground alone, as the player will find
   // it once they have moved. Never seated on a figure's tile or in a watch.
   const seats = [blocked, new Set<string>()]
-    .map((walls) => pastTheThingSeats(map, landing, thing, openExits, walls, standing, (tile) => blocked.has(tile) || reserved.has(tile)))
+    .map((walls) => pastTheThingSeats(map, landing, comingFrom, thing, openExits, walls, standing, (tile) => blocked.has(tile) || reserved.has(tile)))
     .find((tried) => tried !== undefined);
   if (!seats) {
     return undefined;
@@ -323,6 +334,7 @@ export function layStakePastTheThing(
 function pastTheThingSeats(
   map: WorldMapDefinition,
   landing: GridPosition,
+  comingFrom: readonly GridPosition[],
   thing: GridPosition,
   openExits: readonly TileLike[],
   walls: ReadonlySet<string>,
@@ -331,6 +343,7 @@ function pastTheThingSeats(
 ): readonly GridPosition[] | undefined {
   const fromLanding = stepDistances(map.collision, landing, walls);
   const fromThing = stepDistances(map.collision, thing, walls);
+  const onTheWayIn = wayIn(map, [landing, ...comingFrom], thing);
   const outs = openExits.map((exit) => stepDistances(map.collision, exit, walls));
   const walkOut = (tile: GridPosition): number => {
     const walks = outs.map((field) => field[tile.y]?.[tile.x] ?? -1).filter((walk) => walk >= 0);
@@ -350,11 +363,41 @@ function pastTheThingSeats(
     }
     return [{ tile: { x: tile.x, y: tile.y }, seat: { walk, out: walkOut(tile), fromLanding: fromLanding[tile.y]?.[tile.x] ?? -1 } }];
   });
-  const lastResort = inSight.filter(({ seat }) => wider(seat));
+  // A seat on the way in is never past the thing; only where nothing else is in sight is one used at all.
+  const aside = inSight.filter(({ tile }) => !onTheWayIn(tile));
+  const seats = aside.length > 0 ? aside : inSight;
+  const lastResort = seats.filter(({ seat }) => wider(seat));
   const fitting =
-    PAST_THE_THING_TRIES.map((fits) => inSight.filter(({ seat }) => fits(seat, measured))).find((tried) => tried.length > 0) ??
+    PAST_THE_THING_TRIES.map((fits) => seats.filter(({ seat }) => fits(seat, measured))).find((tried) => tried.length > 0) ??
     (lastResort.length > 0 ? mostOffTheWay(lastResort, measured) : undefined);
   return fitting?.map(({ tile }) => tile);
+}
+
+/**
+ * Whether a tile is on the way in to the thing: going by it adds fewer than
+ * `PAST_THE_THING_DETOUR` steps to the walk from any of `from` to the thing.
+ * Walked on the ground alone, as a player walks it: a townsperson strolling
+ * across the road steps aside rather than moving the road, and measured with
+ * them as walls, a stake two steps off the PIDGEY's road to the bag passed
+ * for one out of the way.
+ */
+function wayIn(map: WorldMapDefinition, from: readonly GridPosition[], thing: GridPosition): (tile: GridPosition) => boolean {
+  const fromThing = stepDistances(map.collision, thing);
+  const walks = from.flatMap((start) => {
+    const field = stepDistances(map.collision, start);
+    const toThing = field[thing.y]?.[thing.x] ?? -1;
+    return toThing >= 0 ? [{ field, toThing }] : [];
+  });
+  return (tile) => {
+    const back = fromThing[tile.y]?.[tile.x] ?? -1;
+    return (
+      back >= 0 &&
+      walks.some(({ field, toThing }) => {
+        const there = field[tile.y]?.[tile.x] ?? -1;
+        return there >= 0 && there + back - toThing < PAST_THE_THING_DETOUR;
+      })
+    );
+  };
 }
 
 /** What this raid's stake holds. */

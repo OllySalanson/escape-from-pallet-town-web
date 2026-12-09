@@ -28,6 +28,7 @@ import { withWorkedExitsOpen } from '../world/workedLandmarks';
 import { isLandingOpen } from '../world/valeQuarters';
 import { isStakeTrail, type WorldLoot } from '../world/loot';
 import { hasRaidStake, layStakePastTheThing, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
+import { firstCatchFigures } from '../world/firstCatch';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
@@ -1091,9 +1092,13 @@ export function generateRunPlan(
   // were all taken laid nothing, and passed this by as if it had.
   const stakeLaid = (loot[insertion.mapId] ?? []).some((piece) => piece.id === `${insertion.mapId}/stake`);
   if (!stakeLaid && hasRaidStake(insertion.mapId) && outfitting.guidedMission?.held === true && laidGuided && (loot[insertion.mapId] ?? []).includes(laidGuided)) {
+    // A raid that teaches the catch sends the player to the square's PIDGEY
+    // first, and from there to the thing: past it is past that walk too.
+    const teachesTheCatch = outfitting.firstRaid === true || outfitting.catchLesson === true;
     const pastTheThing = layStakePastTheThing(
       insertionMap,
       insertion.position,
+      teachesTheCatch ? firstCatchFigures(insertionMap.entities, insertion.position).map((figure) => figure.position) : [],
       laidGuided.position,
       openExits,
       watches,

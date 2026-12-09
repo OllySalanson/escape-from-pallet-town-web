@@ -9,7 +9,8 @@ import { frontDoorFor, generateRunPlan, GUIDED_SEAT_STEPS, runInsertion } from '
 import { extractionPointsOn } from '../world/extractionPoints';
 import { cloudOver, VALE_CLOUD_KEY } from '../world/valeCloud';
 import { isStake, isStakeTrail } from '../world/loot';
-import { IN_SIGHT, PAST_THE_THING_STEPS, PAST_THE_THING_WIDER_STEPS } from '../world/raidStake';
+import { IN_SIGHT, PAST_THE_THING_DETOUR, PAST_THE_THING_STEPS, PAST_THE_THING_WIDER_STEPS } from '../world/raidStake';
+import { firstCatchFigures } from '../world/firstCatch';
 
 const bag = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
 const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
@@ -194,8 +195,21 @@ describe('a new save’s first raid under the cloud, and the stake past Joy’s 
       const field = stepDistances(map.collision, tile, undefined, links);
       return Math.min(...open.map((point) => field[point.position.y][point.position.x]).filter((steps) => steps >= 0));
     };
-    return { pieces, thing, stake: pieces.find((piece) => isStake(piece)), walk: stepDistances(map.collision, thing, undefined, links), out };
+    // Going by a tile on the way from `from` to the bag: how many steps it adds.
+    const detour = (from: { readonly x: number; readonly y: number }, tile: { readonly x: number; readonly y: number }) => {
+      const field = stepDistances(map.collision, from, undefined, links);
+      const back = stepDistances(map.collision, thing, undefined, links);
+      return field[tile.y][tile.x] + back[tile.y][tile.x] - field[thing.y][thing.x];
+    };
+    // Where the player walks to the bag from: the landing, and the square's PIDGEY the raid sends them to first.
+    const comingFrom = [plan.insertion.position, ...firstCatchFigures(map.entities, plan.insertion.position).map((figure) => figure.position)];
+    return { pieces, thing, stake: pieces.find((piece) => isStake(piece)), walk: stepDistances(map.collision, thing, undefined, links), out, detour, comingFrom };
   };
+
+  // Where the way out is the way the player came in, every seat a few steps on
+  // from the bag lies on the walk in, and the stake is a few more steps off to
+  // the side (`onTheWayIn`).
+  const FURTHER_ASIDE = [36];
 
   it('lays ₽75 on every raid, in sight of the bag, a few steps on from it, the wrong way from every open way out', () => {
     const faults: string[] = [];
@@ -212,8 +226,29 @@ describe('a new save’s first raid under the cloud, and the stake past Joy’s 
         faults.push(`seed ${seed}: out of sight of the bag`);
       }
       const steps = walk[stake.position.y][stake.position.x];
-      if (steps < 1 || steps > PAST_THE_THING_STEPS.most) faults.push(`seed ${seed}: ${steps} steps from the bag`);
+      const most = FURTHER_ASIDE.includes(seed) ? PAST_THE_THING_WIDER_STEPS.most : PAST_THE_THING_STEPS.most;
+      if (steps < 1 || steps > most) faults.push(`seed ${seed}: ${steps} steps from the bag`);
       if (out(stake.position) <= out(thing)) faults.push(`seed ${seed}: no further from the way out than the bag`);
+    }
+    expect(faults).toEqual([]);
+  });
+
+  // Measured from the landing alone, the stake lay on the road from the PIDGEY
+  // to the bag on one first raid in twenty, and a newcomer walking to the bag
+  // picked the ₽75 up on the way, with nothing chosen (the first-hour real-speed
+  // pass, 9 Dec 2026: "You found ₽75!" a step before "You found the MEDICINE BAG!").
+  it('lies off every walk in to the bag - from the landing, and from the PIDGEY the raid sends them to first', () => {
+    const faults: string[] = [];
+    for (const seed of [...SEEDS, ...HARD_SEEDS]) {
+      const { stake, detour, comingFrom } = firstStake(seed);
+      if (!stake) {
+        continue;
+      }
+      expect(comingFrom.length).toBeGreaterThan(1);
+      for (const from of comingFrom) {
+        const steps = detour(from, stake.position);
+        if (steps < PAST_THE_THING_DETOUR) faults.push(`seed ${seed}: ${steps} steps aside on the way in from ${from.x},${from.y}`);
+      }
     }
     expect(faults).toEqual([]);
   });
