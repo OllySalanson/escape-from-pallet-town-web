@@ -6424,6 +6424,12 @@ export class BaseScene extends Phaser.Scene {
         (this.place.room?.people ?? []).some((person) => sameTile(person.tile, above)) ||
         (this.garden?.holds(above) ?? false) ||
         this.partnerAt(above) ||
+        // Whoever waits at a cloud's edge, and whoever a beat walks - Oak,
+        // Joy with her bag, the POLICEMAN - stood still: Oak's tour stops the
+        // player under the keeper, and the mark sat on BROCK's face all through
+        // him asking for his crate (the first session's look, 9 Dec 2026).
+        (this.shoreKeeper !== null && this.shoreKeeper.sprite.visible && sameTile(this.shoreKeeper.mission.shore, above)) ||
+        this.walkers.some((walker) => !walker.gone && walker.toward === null && sameTile(walker.tile, above)) ||
         // A picture on the wall the player is reading - the dojo's class board,
         // the Game Corner's HIGH SCORES - wore the mark over its writing (playtest wave 3).
         (this.place.room?.posters ?? []).some(
