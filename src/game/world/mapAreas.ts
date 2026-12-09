@@ -805,11 +805,80 @@ export function placedAreaAt(
   areas: readonly PlacedArea[],
   tile: GridPosition,
 ): PlacedArea | undefined {
-  return areas.find(
-    ({ rect }) =>
-      tile.x >= rect.x &&
-      tile.y >= rect.y &&
-      tile.x < rect.x + rect.width &&
-      tile.y < rect.y + rect.height,
-  );
+  const grid = placeGridOf(areas);
+  if (grid === null) {
+    return areas.find(
+      ({ rect }) =>
+        tile.x >= rect.x &&
+        tile.y >= rect.y &&
+        tile.x < rect.x + rect.width &&
+        tile.y < rect.y + rect.height,
+    );
+  }
+  // Every rect is whole tiles, so a tile is in one exactly when the whole tile it is on is.
+  const x = Math.floor(tile.x) - grid.left;
+  const y = Math.floor(tile.y) - grid.top;
+  if (!(x >= 0 && y >= 0 && x < grid.width && y < grid.height)) {
+    return undefined;
+  }
+  const index = grid.cells[y * grid.width + x];
+  return index === 0 ? undefined : areas[index - 1];
+}
+
+/**
+ * Which of a list of places each tile is in, as the place's index plus one: a
+ * whole map's survey asks about every tile of it, and a search of the vale's
+ * seventy-five places for each of its 210,000 tiles was a large part of the
+ * standing board's first deal on a phone (the phone hunt, 9 Dec 2026). Made
+ * for a list once it is long enough for a search to cost more than the grid,
+ * and only where every rect is whole tiles; the first place listed wins a tile,
+ * as `find` does.
+ */
+interface PlaceGrid {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly cells: Int16Array;
+}
+
+const PLACE_GRID_FROM = 8;
+const placeGrids = new WeakMap<readonly PlacedArea[], PlaceGrid | null>();
+
+function placeGridOf(areas: readonly PlacedArea[]): PlaceGrid | null {
+  if (areas.length < PLACE_GRID_FROM) {
+    return null;
+  }
+  const known = placeGrids.get(areas);
+  if (known !== undefined) {
+    return known;
+  }
+  const whole = areas.every(({ rect }) => [rect.x, rect.y, rect.width, rect.height].every(Number.isSafeInteger));
+  const grid = whole && areas.length < 32767 ? placeGridFor(areas) : null;
+  placeGrids.set(areas, grid);
+  return grid;
+}
+
+function placeGridFor(areas: readonly PlacedArea[]): PlaceGrid | null {
+  const shown = areas.filter(({ rect }) => rect.width > 0 && rect.height > 0);
+  if (shown.length === 0) {
+    return { left: 0, top: 0, width: 0, height: 0, cells: new Int16Array(0) };
+  }
+  const left = Math.min(...shown.map(({ rect }) => rect.x));
+  const top = Math.min(...shown.map(({ rect }) => rect.y));
+  const width = Math.max(...shown.map(({ rect }) => rect.x + rect.width)) - left;
+  const height = Math.max(...shown.map(({ rect }) => rect.y + rect.height)) - top;
+  // A grid much bigger than the places in it is one that would cost more than it saves.
+  if (width * height > 4 * 1024 * 1024) {
+    return null;
+  }
+  const cells = new Int16Array(width * height);
+  // Last listed first, so an earlier place laid over a later one wins its tiles.
+  for (let index = areas.length - 1; index >= 0; index -= 1) {
+    const { rect } = areas[index];
+    for (let y = Math.max(rect.y, top); y < rect.y + rect.height; y += 1) {
+      cells.fill(index + 1, (y - top) * width + (rect.x - left), (y - top) * width + (rect.x - left) + Math.max(0, rect.width));
+    }
+  }
+  return { left, top, width, height, cells };
 }

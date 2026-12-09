@@ -674,7 +674,7 @@ function measureGround(
         (candidate) => candidate.bossId === bossId && !isGateOpen(candidate, opened),
       );
       const boss = trainers.find((trainer) => trainer.bossId === bossId);
-      const tiles = allTiles(map).filter((tile) => newlyWalkable(tile) && free(tile));
+      const tiles = tilesWhere(map, (tile) => newlyWalkable(tile) && free(tile));
       return gate && boss && tiles.length > 0
         ? [
             {
@@ -689,12 +689,18 @@ function measureGround(
         : [];
     });
 
-  const open = allTiles(map).filter((tile) => reached(steps, tile) && free(tile));
+  const open = tilesWhere(map, (tile) => reached(steps, tile) && free(tile));
+  // A loop rather than every open tile spread into one call: Safari takes no
+  // more than 65,536 arguments, and the vale has 37,313 walkable tiles and grows.
+  let longestWalk = 0;
+  for (const tile of open) {
+    longestWalk = Math.max(longestWalk, steps[tile.y][tile.x]);
+  }
   return {
     map,
     landing: { label: frontDoor.label, position: frontDoor.position },
     steps,
-    longestWalk: Math.max(0, ...open.map((tile) => steps[tile.y][tile.x])),
+    longestWalk,
     open,
     exits: mapExits.filter((exit) => reached(steps, exit.position)),
     districts,
@@ -1723,11 +1729,23 @@ function insidePlace(map: WorldMapDefinition, tile: GridPosition): string | unde
   return place && place.id !== undefined ? place.name : undefined;
 }
 
-function allTiles(map: WorldMapDefinition): GridPosition[] {
-  return Array.from({ length: map.width * map.height }, (_, index) => ({
-    x: index % map.width,
-    y: Math.floor(index / map.width),
-  }));
+/**
+ * The tiles of a map that `keep` holds, in reading order. Only those are made:
+ * the vale is 210,000 tiles, and a list of all of them, made again for every
+ * keeper whose district the board measures and thrown away by a filter, was a
+ * large part of a save's first deal on a phone (the phone hunt, 9 Dec 2026).
+ */
+function tilesWhere(map: WorldMapDefinition, keep: (tile: GridPosition) => boolean): GridPosition[] {
+  const tiles: GridPosition[] = [];
+  for (let y = 0; y < map.height; y += 1) {
+    for (let x = 0; x < map.width; x += 1) {
+      const tile = { x, y };
+      if (keep(tile)) {
+        tiles.push(tile);
+      }
+    }
+  }
+  return tiles;
 }
 
 function tileKey(tile: GridPosition): string {

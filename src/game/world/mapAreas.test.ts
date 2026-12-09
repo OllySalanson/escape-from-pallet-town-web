@@ -5,7 +5,10 @@ import { getWorldMap, getWarpAt } from '../worldMap';
 import { districtAt } from './districts';
 import { gateKey } from './gates';
 import { collisionBlocker, findHunterPursuitPath, findHunterSpawnTile } from './hunter';
-import { composeMapFile, doorwayOf } from './mapAreas';
+import { composeMapFile, doorwayOf, placedAreaAt } from './mapAreas';
+import type { PlacedArea } from './areaLayout';
+import type { GridPosition } from '../movement/gridMovement';
+import { createSeededRng } from '../run/rng';
 import { doorwayTowards, keptRouteFields, nearestByWalk, ROUTE_FIELDS_KEPT, stepsTowards, wayTowards } from './areaRoutes';
 import { HUNTER_ALERT_DISTANCE } from '../scenes/raidHud';
 import {
@@ -617,5 +620,60 @@ describe("a doorway's tile to stand on", () => {
     const doorway = doorwayTowards(vale, { x: 412, y: 264 }, { x: 422, y: 227 });
     expect(doorway).toMatchObject({ stand: { x: 410, y: 265 }, into: { x: 410, y: 264 } });
     expect(wayTowards(vale, { x: 412, y: 264 }, { x: 422, y: 227 })).toEqual({ x: 410, y: 264 });
+  });
+});
+
+/**
+ * `placedAreaAt` answers from a grid of the places once a list is long enough
+ * (the vale's seventy-five), because a whole map's survey asks it of every
+ * tile. It must answer exactly as the search it replaced: the first place
+ * listed that holds the tile, places laid over each other and off the origin,
+ * rects of no size, and a tile between whole tiles, off every place or not a
+ * number at all.
+ */
+describe('which place a tile is in', () => {
+  const searched = (areas: readonly PlacedArea[], tile: GridPosition): PlacedArea | undefined =>
+    areas.find(
+      ({ rect }) => tile.x >= rect.x && tile.y >= rect.y && tile.x < rect.x + rect.width && tile.y < rect.y + rect.height,
+    );
+
+  it.each([3, 8, 40])('is what a search of %i places finds, tile for tile', (count) => {
+    const rng = createSeededRng(count * 7919);
+    for (let list = 0; list < 20; list += 1) {
+      const areas: PlacedArea[] = Array.from({ length: count }, (_place, index) => ({
+        id: index === 0 ? undefined : `place-${index}`,
+        name: `PLACE ${index}`,
+        kind: index === 0 ? 'outdoors' : 'inside',
+        rect: { x: rng.int(-6, 30), y: rng.int(-6, 30), width: rng.int(-1, 14), height: rng.int(-1, 14) },
+      }));
+      const wrong: string[] = [];
+      for (let y = -9; y < 46; y += 1) {
+        for (let x = -9; x < 46; x += 1) {
+          for (const tile of [{ x, y }, { x: x + 0.5, y: y + 0.75 }]) {
+            if (placedAreaAt(areas, tile) !== searched(areas, tile)) {
+              wrong.push(`${tile.x},${tile.y}`);
+            }
+          }
+        }
+      }
+      for (const tile of [{ x: Number.NaN, y: 3 }, { x: Infinity, y: 3 }, { x: 3, y: -Infinity }]) {
+        if (placedAreaAt(areas, tile) !== searched(areas, tile)) {
+          wrong.push(`${tile.x},${tile.y}`);
+        }
+      }
+      expect(wrong.slice(0, 5)).toEqual([]);
+    }
+  });
+
+  it('answers as the search does for places not on whole tiles', () => {
+    const areas: PlacedArea[] = Array.from({ length: 10 }, (_place, index) => ({
+      id: `place-${index}`,
+      name: `PLACE ${index}`,
+      kind: 'inside',
+      rect: { x: index * 2.5, y: 0.5, width: 3, height: 2.25 },
+    }));
+    for (const tile of [{ x: 2.6, y: 0.6 }, { x: 5, y: 2.7 }, { x: 0.4, y: 1 }, { x: 24, y: 2 }]) {
+      expect(placedAreaAt(areas, tile)).toBe(searched(areas, tile));
+    }
   });
 });
