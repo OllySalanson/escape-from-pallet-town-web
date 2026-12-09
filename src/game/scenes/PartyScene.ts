@@ -264,11 +264,9 @@ export class PartyScene extends Phaser.Scene {
           )}">Give ${item.displayName} ×${this.bag.count(item.id)}</button>`,
       )
       .join('');
-    return `${take}${give}${
-      take || give
-        ? ''
-        : '<span class="px-note">Nothing held, and no gear in the pack.</span>'
-    }`;
+    // Only what the pane above has not said: "Holding nothing" is over it already
+    // (`memberDossier`), and it said so twice (the AI-stank hunt, 9 Dec 2026).
+    return `${take}${give}${take || give ? '' : '<span class="px-note">No gear in the pack.</span>'}`;
   }
 
   /** Picks a member up, or puts the one being held into this slot. */
