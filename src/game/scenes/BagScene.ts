@@ -450,9 +450,16 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     // X puts one of the thing under the cursor down, as the row says: it lies
-    // on the tile the player is standing on for the rest of the raid.
+    // on the tile the player is standing on for the rest of the raid. Never
+    // while a piece is in the player's hand - the pad still offers DROP, so it
+    // answers rather than being a dead key, as R does on what does not turn.
     if (!this.usingItemId && !event.repeat && event.key.toLowerCase() === 'x') {
-      const itemId = this.cursorItem();
+      if (this.arranging.held) {
+        event.preventDefault();
+        audioManager.play('denied');
+        return;
+      }
+      const itemId = this.shownItem();
       if (itemId) {
         event.preventDefault();
         this.dropByKey(itemId);
@@ -716,6 +723,7 @@ export class BagScene extends Phaser.Scene {
     const grid = pixelGrid(this.bag.layout(), (itemId) => itemIcon(itemId), {
       label: 'The raid pack',
       arrange: { name: 'pack', ghost: this.arranging.ghostFor('pack'), help: arrangeHelp },
+      blockShowsDetail: true,
     });
     // TIDY is the automatic pack made into a deed rather than the only
     // behaviour there is, and it says what it will do because it throws away an
@@ -786,6 +794,17 @@ export class BagScene extends Phaser.Scene {
     return active instanceof HTMLElement && this.menuOverlay?.root.contains(active)
       ? active.closest<HTMLElement>('[data-item]')?.dataset.item
       : undefined;
+  }
+
+  /**
+   * The item the card is answering for: the row the cursor is on, or the piece
+   * of it in the squares (`blockShowsDetail`), whose card offers DROP ONE (X)
+   * too - a key that did nothing there.
+   */
+  private shownItem(): string | undefined {
+    const active = document.activeElement;
+    const piece = active instanceof HTMLElement && this.menuOverlay?.root.contains(active) ? active.closest<HTMLElement>('[data-grid-piece][data-shows]') : null;
+    return this.cursorItem() ?? piece?.dataset.shows;
   }
 
   /**
