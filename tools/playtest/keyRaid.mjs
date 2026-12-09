@@ -231,11 +231,22 @@ try {
         // Worn down to a third, a POTION, as Oak taught on the first raid: HEAL is one press.
         // Never healing, the run lost to LORELEI on the way out about one time in two (phone tester, 9 Dec 2026).
         // --lose means to lose, on 1 HP, and never heals.
-        const hurt = !lose && view.yours && view.yours.hp * 3 <= view.yours.maxHp && heals < 3 && (view.commands ?? []).some((command) => command.startsWith('HEAL'));
+        const hurt = !lose && view.yours && view.yours.hp * 3 <= view.yours.maxHp && heals < 3 && (view.commands ?? []).some((command) => /^(HEAL|ITEM)/.test(command));
         if (hurt) {
           heals += 1;
           say(`heals ${view.yours.name} at ${view.yours.hp}/${view.yours.maxHp} HP`);
-          await choose('HEAL');
+          // A trainer's fight - a hunter's - has no HEAL: ITEM, then the POTION,
+          // on the one fighting, where its list opens (`BattleScene.selectItem`).
+          // Asked for HEAL alone, the driver never healed in LORELEI's fight and lost it.
+          if (!(await choose('HEAL')) && (await choose('ITEM'))) {
+            await wait(300);
+            if (await choose('POTION')) {
+              await wait(300);
+              await tap('Space');
+            } else {
+              await tap('Escape');
+            }
+          }
         } else if (meowth || view.trainer) await choose('FIGHT');
         else if (!(await choose('RUN'))) await choose('FIGHT');
       } else if (view.mode === 'moves') {
