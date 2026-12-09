@@ -1,3 +1,4 @@
+import { DRAWN_ARROWS, drawnArrow } from './drawnArrows';
 import { GAME_FONT } from './gameFont';
 import BAKED from './generated/orangeKidGlyphs.json';
 
@@ -121,6 +122,16 @@ export function fromRecord(record: BakedRecord): BakedGlyph {
   return { width, height, left, top, inkLeft, advance, dx, dy, mask: decodeMask(bits, width * height) };
 }
 
+/** An arrow drawn to fit the file's capital H at this size, or undefined. */
+function drawnFor(file: BakedFile, size: number, char: string, pass: BakedPass, lineWidth: number): BakedGlyph | undefined {
+  const capital = file.glyphs[bakedKey(size, 'fill', 0)]?.H;
+  if (!DRAWN_ARROWS.includes(char) || !capital) {
+    return undefined;
+  }
+  const [width, height, , top, , advance] = capital;
+  return drawnArrow(char, { capHeight: height, capTop: top, gap: advance - width }, pass, lineWidth);
+}
+
 /** The shipped file. Typed by hand: inferred from the JSON, its type is every glyph in it. */
 const SHIPPED = BAKED as unknown as BakedFile;
 
@@ -129,6 +140,8 @@ const decoded = new Map<string, BakedGlyph | null>();
 /**
  * The shipped glyph for this canvas `font`, character, pass and outline width,
  * or undefined where the file has none and the glyph must be cut at run time.
+ * The four arrows are never in the file, because no face of ours draws them,
+ * and are drawn to the size's own capital H instead (`drawnArrows.ts`).
  */
 export function bakedGlyph(
   font: string,
@@ -146,7 +159,7 @@ export function bakedGlyph(
     return decoded.get(key) ?? undefined;
   }
   const record = file.glyphs[bakedKey(size, pass, lineWidth)]?.[char];
-  const glyph = record ? fromRecord(record) : null;
+  const glyph = record ? fromRecord(record) : (drawnFor(file, size, char, pass, lineWidth) ?? null);
   if (file === SHIPPED) {
     decoded.set(key, glyph);
   }
