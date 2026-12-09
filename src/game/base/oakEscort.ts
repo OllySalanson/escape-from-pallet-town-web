@@ -234,7 +234,7 @@ export const OAK_SHOWS_THE_KEY = says('OAK', 'OFFICER! Look what turned up.');
 /** Oak, as the Bolthole wakes: the last few steps are to its door. */
 export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see it open!");
 
-/** Oak at the Bolthole's door, once the key has turned and his own want is said: in they go. */
+/** Oak at the Bolthole's door, once the key has turned: in they go, and his own want waits for them to come out. */
 export const OAK_SENDS_YOU_IN = says('OAK', "In you go - it's yours!");
 
 /** Oak at the Bolthole's door, home with the partner fainted: in, and then to Joy. */

@@ -13,8 +13,9 @@
 //
 // --mission=2: home with THE BOLTHOLE's key. Oak walks the player to the
 // POLICEMAN, who takes it, and the house wakes; then to its door, where the
-// key turns and the door goes up; Oak gives MISSION 3 himself, its ribbon is
-// stamped, he sends them in, and goes to stand at his lab's cloud.
+// key turns and the door goes up, and Oak sends them in. In they go, and out
+// again: Oak waited by the door, gives MISSION 3 himself, its ribbon is
+// stamped, and he goes to stand at his lab's cloud.
 //
 // --mission=3 and --mission=4: from the third mission on, his short walk. Home
 // with OAK'S PARCEL, Oak at the rail says "Come on, this way!", and out they go to
@@ -103,8 +104,9 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
     /^OAK: "Well\? Let's see it open!"$/,
-    /^OAK: "Wait! My PARCEL's lost on HIGH MOOR\."$/,
     /^OAK: "In you go - it's yours!"$/,
+    // Said as they come back out of the house to him, not before they go in.
+    /^OAK: "Wait! My PARCEL's lost on HIGH MOOR\."$/,
   ],
   3: ownWay
     ? [/^OAK: "You've got my PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
@@ -174,7 +176,7 @@ try {
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
       phase: e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
-      stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor),
+      stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
@@ -221,6 +223,8 @@ try {
   let sawCheer = null;
   let spokeToKeeper = false;
   let outside = false;
+  let wentIn = false;
+  let cameOut = false;
   let quiet = 0;
   for (let i = 0; i < 2400; i += 1) {
     const at = await state();
@@ -249,6 +253,19 @@ try {
       await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
       quiet = 0;
       await wait(1500);
+      continue;
+    }
+    // Sent in at THE BOLTHOLE's door, Oak waiting beside it: in they go, look round, and out again.
+    if (!before && mission === 2 && !wentIn && at.room === null && at.oakWaits && !at.line && at.phase === null) {
+      wentIn = true;
+      await press('ArrowUp');
+      await until(`${BASE}.ready && ${BASE}.place.room?.room?.id === 'bolthole'`, 'inside THE BOLTHOLE');
+      await wait(2500);
+      await shot('in-the-house', true);
+      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      await until(`${BASE}.ready && !${BASE}.place.room`, 'back out in the yard');
+      cameOut = true;
+      quiet = 0;
       continue;
     }
     if (!outside && at.room === null && at.oak) {
@@ -372,6 +389,10 @@ try {
     check(end?.keeper?.id === 'bolthole-key' && end.keeper.shown, `the POLICEMAN waits at the next cloud's edge (${JSON.stringify(end?.keeper)})`);
   } else {
     check(sawDoor, 'the door went up');
+    check(wentIn && cameOut, 'they went into THE BOLTHOLE and came back out to Oak');
+    const sentIn = heard.findIndex((line) => /In you go/.test(line));
+    const parcel = heard.findIndex((line) => /PARCEL's lost/.test(line));
+    check(sentIn >= 0 && parcel > sentIn, 'the parcel is said after the house, not in its reveal');
     check(progress.errands.find((e) => e.id === 'bolthole-key')?.status === 'completed', 'the key was handed over');
     check(progress.errands.find((e) => e.id === 'oaks-parcel')?.status === 'started', "Oak's parcel is the mission in hand");
     await until(`${BASE}.walkers.length === 0`, 'Oak and the POLICEMAN where they belong');
