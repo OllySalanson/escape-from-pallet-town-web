@@ -149,10 +149,11 @@ body {
    and the portal - the pit seen whole - has the rest (`HubScene.dockPanel`). */
 #screens .arena-panel.is-rim[data-rim-side] {
   left: auto;
-  /* Under SETTINGS and HELP where they stand over the game's corner
-     (`cornerReserve.ts`): the card has no title bar to cover them with, and
-     at 1024x768 they stuck out over its top edge. */
-  top: max(calc(var(--u) * var(--corner-taken, 0)), var(--game-inset-top, 0px));
+  /* Under SETTINGS and HELP where they stand over the game's corner, a game
+     pixel clear (`cornerInsetTop`, in the layer's own CSS pixels): the card
+     has no title bar to cover them with, and at 1024x768 they stuck out over
+     its top edge. */
+  top: max(var(--corner-inset-top, 0px), var(--game-inset-top, 0px));
   /* ...and inside the game's box round the touch pad, where the layer is taller
      than the game (`gameInset`). */
   right: var(--game-inset-right, 0px);

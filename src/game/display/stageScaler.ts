@@ -1,4 +1,5 @@
 import { BAR_COLUMN_WIDTH, BAR_HEIGHT, BAR_MARGIN, barColumnLeft, controlsBarPlacement, type BarPlacement } from './controlsBarLayout';
+import { cornerInsetTop, topRightCornerReserved } from './cornerReserve';
 import { applyMenuStage, gameCoverClip, gameInset, menuLayer, placeCanvas } from './menuStage';
 import { type StageSize } from './stage';
 import { RING } from './stageFrame';
@@ -182,6 +183,12 @@ export function watchViewport(game: ScalableGame, touch?: TouchFit, parentId = '
         touch: layout !== null,
         unit: stage.zoom,
       });
+    }
+    if (canvas) {
+      // Under SETTINGS and HELP where the frame just stood them over the game's corner (`cornerInsetTop`).
+      const layer = menuLayer();
+      const top = cornerInsetTop(topRightCornerReserved(), canvas.y, stage.zoom, layer.getBoundingClientRect().top);
+      layer.style.setProperty('--corner-inset-top', `${top}px`);
     }
   };
   update();

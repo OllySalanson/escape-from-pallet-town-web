@@ -1205,6 +1205,18 @@ describe("the rim's card at the foot of the window", () => {
     expect(stylesheet.slice(at, stylesheet.indexOf('}', at))).toContain('content: none;');
     expect(stylesheet.indexOf(':where(.pixel-ui) .px-screen::after {')).toBeGreaterThan(0);
   });
+
+  // Down the side it stands under SETTINGS and HELP by the layer's own CSS
+  // pixels (`cornerInsetTop`): counted in the menus' pixel, which at 1200x768
+  // is 2 to the game's 3, its top line ran through both buttons.
+  it('stands down the side under the corner buttons by a length, never by the menus\' pixel', () => {
+    const rule = '#screens .arena-panel.is-rim[data-rim-side] {';
+    const at = stylesheet.indexOf(rule);
+    expect(at).toBeGreaterThan(0);
+    const body = stylesheet.slice(at, stylesheet.indexOf('}', at));
+    expect(body).toContain('top: max(var(--corner-inset-top, 0px), var(--game-inset-top, 0px));');
+    expect(stylesheet).not.toContain('--corner-taken');
+  });
 });
 
 describe('a long press on a phone', () => {
