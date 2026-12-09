@@ -90,6 +90,32 @@ describe('the way shown to a first raid', () => {
     }
   });
 
+  it('stands on a spot beside a keeper, never a tile below it nor on their thought (the mid-game look, 9 Dec 2026)', () => {
+    // The READER on THE GREEN, facing her cloud with the fountain on the tile
+    // below her, is spoken to from the tile on her right: the spot's top-left
+    // at 304,320, her figure head to feet on her own tile, the next column to
+    // the left and the same row, and the LIBRARY BOOK she is thinking of over
+    // her head, as `BaseScene` hands them over.
+    const spot = { x: 312, y: 320 };
+    const reader = { left: 288, top: 314, width: 16, height: 23 };
+    const thought = { left: 291, top: 289, width: 20, height: 25 };
+    const player = { x: 312, y: 400 };
+    const covers = (at: { readonly x: number; readonly y: number }, rect: typeof reader) =>
+      at.x + VIEW.left + 11 > rect.left && at.x + VIEW.left - 11 < rect.left + rect.width && at.y + VIEW.top + 8 > rect.top && at.y + VIEW.top - 8 < rect.top + rect.height;
+    // Over the spot as over a door, it stood on her thought.
+    expect(covers(chevronTowards(spot, VIEW, player, 0), thought)).toBe(true);
+    for (let ms = 0; ms < 2000; ms += 23) {
+      const at = chevronTowards(spot, VIEW, player, ms, [], [reader, thought]);
+      expect(covers(at, thought), `${ms}ms: at ${at.y + VIEW.top}`).toBe(false);
+      // On the spot itself, over it and pointing down: a tile below it, it
+      // stood on the player waiting there, and they waited on.
+      expect(at.angle).toBe(180);
+      expect(at.x + VIEW.left).toBe(spot.x);
+      expect(at.y + VIEW.top).toBeGreaterThanOrEqual(spot.y);
+      expect(at.y + VIEW.top).toBeLessThanOrEqual(spot.y + 16);
+    }
+  });
+
   it('is always whole pixels and on the screen', () => {
     for (let ms = 0; ms < 2000; ms += 37) {
       const at = chevronTowards({ x: 0, y: 9000 }, VIEW, { x: 300, y: 320 }, ms);

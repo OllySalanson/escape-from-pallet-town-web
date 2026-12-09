@@ -10312,10 +10312,15 @@ export class BaseScene extends Phaser.Scene {
     // stood on the R of [ESC] YOUR OWN WAY.
     const plate = this.hintPlate && this.hintText.visible ? [this.onTheWorld(this.hintPlate)] : [];
     const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []).concat(plate) : [];
-    // The keeper waiting at the cloud's edge, head to feet: over the spot at
-    // their feet it stood on their face (`chevronTowards`).
+    // The keeper waiting at the cloud's edge, head to feet, and the thing they
+    // are thinking of over their head: over the spot at their feet it stood on
+    // their face, and over the spot beside them on their thought (`chevronTowards`).
     const keeper = this.shoreKeeper?.sprite.visible ? this.shoreKeeper.sprite : null;
-    const figures = keeper ? [{ left: keeper.x, top: keeper.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT }] : [];
+    const thought = this.shoreKeeper?.bubble.visible ? this.shoreKeeper.bubble : null;
+    const figures = [
+      ...(keeper ? [{ left: keeper.x, top: keeper.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT }] : []),
+      ...(thought ? [{ left: thought.x, top: thought.y, width: THOUGHT_WIDTH, height: THOUGHT_HEIGHT }] : []),
+    ];
     this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, figures);
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
