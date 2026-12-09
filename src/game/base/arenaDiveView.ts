@@ -5,7 +5,7 @@ import { cloudSheet } from './cloudSheet';
 import { PUFF_RADII, PURSUER_FROM_MS, fallFacing, fallerAt, fallerScale, pursuerAt, puffsAt, windAt, JUMP_MS, type JumpPose } from './arenaDive';
 import { getWorldCharacterAppearance, worldCharacterIdleFrame } from '../world/characterPresentation';
 import type { HunterRival } from '../world/hunters';
-import { ensureTexture } from './arenaView';
+import { ensureTexture } from '../ui/paintedTexture';
 import { partnerFrame } from './partner';
 import { FIRE_LETTERING, SAFE_LETTERING, stampedPictures, stampedWord, type StampedPicture } from '../ui/stampedLettering';
 import { fitStakeThings, railStampRoom, stampHoleRoom, stampsTopInHole, type RailStamp, type StakeThing, type StampHole } from './heldBreath';

@@ -218,6 +218,8 @@ import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceG
 import { DialogBox } from '../ui/DialogBox';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import { flashScreen } from '../ui/screenFlash';
+import { ensureTexture } from '../ui/paintedTexture';
+import { ledgeMark, watchTileMark, WATCH_FILL_ALPHA, WATCH_TINT, type GroundMark } from '../world/groundMarks';
 import { WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
 import { fromMouse } from '../ui/gridArranging';
 import { DRAG_SLOP_PX } from '../ui/menuDrag';
@@ -966,35 +968,6 @@ const LABEL_TONES: Readonly<
 /** The landing pad drawn on a drop-in point, as filled pixel rects. */
 const DROP_IN_TINT = 0x5eead4;
 
-/**
- * The chevrons painted on a ledge's brow, in the ledge caption's own stone.
- *
- * A caption cannot be relied on to teach this one: a name speaks only once the
- * player has walked up to the thing, which on a brow is the tile they are
- * standing on, and in a wood there is often no sky for it to sit in. Map art
- * has neither problem - the drop-in point's landing pad is the same answer to
- * the same question - and a mark on the ground is what a player reads as
- * "something happens here" without being told.
- */
-const LEDGE_MARK_TINT = 0xd6e4f0;
-const LEDGE_MARK_SHADE = 0x1c2733;
-
-/** How the ground a trainer is watching is shaded. */
-const WATCH_TINT = 0xf87171;
-const WATCH_FILL_ALPHA = 0.16;
-const WATCH_EDGE_ALPHA = 0.42;
-/**
- * A pale red over a sand road is a change of hue with almost no change of
- * light, so for red-green and colour-blind players the watch was not there at
- * all (playtest 40, finding 1). The shading therefore also carries a shape:
- * diagonal hatching and a border in dark ink, which read in any vision. The
- * hatch runs across tile joins (it is laid on map pixels, not per tile), so a
- * watched lane is one striped strip.
- */
-const WATCH_INK = 0x171717;
-const WATCH_HATCH_ALPHA = 0.34;
-const WATCH_INK_EDGE_ALPHA = 0.6;
-const WATCH_HATCH_SPACING = 6;
 /**
  * When a beaten trainer's watch is lifted the shading is not just removed: it
  * lets go tile by tile from the trainer's end, so the player sees the route open
@@ -4116,51 +4089,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * and you are fought - so they are drawn the same.
    */
   private paintWatchShading(watched: readonly GridPosition[]): void {
-    // Outlined as one strip rather than as a row of boxes: the edge is only
-    // drawn where the watch stops, so three watched tiles read as one lane the
-    // trainer is looking down.
+    // Each tile a picture painted once and shared by every tile that looks the
+    // same (`world/groundMarks.ts`): drawn as a Graphics a pixel at a time, the
+    // vale's lanes were 21,000 rects drawn again every frame.
     const inWatch = new Set(watched.map((tile) => `${tile.x},${tile.y}`));
-    const shading = this.add.graphics().setDepth(WATCH_SHADING_DEPTH);
     for (const tile of watched) {
-      const x = tile.x * TILE_SIZE;
-      const y = tile.y * TILE_SIZE;
-      shading.fillStyle(WATCH_TINT, WATCH_FILL_ALPHA);
-      shading.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-      shading.fillStyle(WATCH_INK, WATCH_HATCH_ALPHA);
-      for (let row = 0; row < TILE_SIZE; row += 1) {
-        // One ink pixel a row, stepping along the diagonal from map pixel 0, so
-        // neighbouring tiles continue each other's stripes.
-        const first = (WATCH_HATCH_SPACING - ((x + y + row) % WATCH_HATCH_SPACING)) % WATCH_HATCH_SPACING;
-        for (let column = first; column < TILE_SIZE; column += WATCH_HATCH_SPACING) {
-          shading.fillRect(x + column, y + row, 1, 1);
-        }
-      }
-      const edges: Array<readonly [number, number, number, number]> = [];
-      if (!inWatch.has(`${tile.x},${tile.y - 1}`)) {
-        edges.push([x, y, TILE_SIZE, 1]);
-      }
-      if (!inWatch.has(`${tile.x},${tile.y + 1}`)) {
-        edges.push([x, y + TILE_SIZE - 1, TILE_SIZE, 1]);
-      }
-      if (!inWatch.has(`${tile.x - 1},${tile.y}`)) {
-        edges.push([x, y, 1, TILE_SIZE]);
-      }
-      if (!inWatch.has(`${tile.x + 1},${tile.y}`)) {
-        edges.push([x + TILE_SIZE - 1, y, 1, TILE_SIZE]);
-      }
-      // The red edge over a dark one: the colour still says "red", and the ink
-      // under it is what says "edge" to anyone who cannot see red.
-      for (const [inkStyle, alpha] of [
-        [WATCH_INK, WATCH_INK_EDGE_ALPHA],
-        [WATCH_TINT, WATCH_EDGE_ALPHA],
-      ] as const) {
-        shading.fillStyle(inkStyle, alpha);
-        for (const [ex, ey, width, height] of edges) {
-          shading.fillRect(ex, ey, width, height);
-        }
-      }
+      this.layGroundMark(watchTileMark(tile, inWatch), tile, WATCH_SHADING_DEPTH);
     }
-    this.mapObjects.push(shading);
+  }
+
+  /** A mark painted on the ground, one tile of it, as its own picture. */
+  private layGroundMark(mark: GroundMark, tile: GridPosition, depth: number): void {
+    ensureTexture(this, mark.key, mark.paint);
+    this.mapObjects.push(this.add.image(tile.x * TILE_SIZE, tile.y * TILE_SIZE, mark.key).setOrigin(0, 0).setDepth(depth));
   }
 
   /** A guard's reach, shaded as a trainer's watch is, while it stands. */
@@ -5164,40 +5105,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
-  /**
-   * Two chevrons on the brow, pointing the way the drop goes.
-   *
-   * Painted a pixel at a time, as the player's own marker and the drop-in pad
-   * are, so it stays as crisp as the art it lies on. The dark row under each
-   * one is what keeps it readable on grass, which is the only ground a brow has
-   * been drawn on so far.
-   */
+  /** Two chevrons on the brow, pointing the way the drop goes (`world/groundMarks.ts`). */
   private paintLedgeMark(tile: GridPosition, drop: Direction): void {
-    const mark = this.add.graphics().setDepth(atRow(MARKER_BAND, tile.y));
-    const originX = tile.x * TILE_SIZE;
-    const originY = tile.y * TILE_SIZE;
-    // Tile-local pixels of a shallow V pointing down, drawn twice; every other
-    // direction is the same V turned.
-    const turn = (x: number, y: number): [number, number] =>
-      drop === 'down'
-        ? [x, y]
-        : drop === 'up'
-          ? [x, TILE_SIZE - 1 - y]
-          : drop === 'right'
-            ? [y, x]
-            : [TILE_SIZE - 1 - y, x];
-    for (const shade of [true, false]) {
-      mark.fillStyle(shade ? LEDGE_MARK_SHADE : LEDGE_MARK_TINT, shade ? 0.5 : 1);
-      for (const top of [6, 10]) {
-        for (let step = 0; step < 4; step += 1) {
-          for (const x of [4 + step, 11 - step]) {
-            const [px, py] = turn(x, top + step + (shade ? 1 : 0));
-            mark.fillRect(originX + px, originY + py, 1, 1);
-          }
-        }
-      }
-    }
-    this.mapObjects.push(mark);
+    this.layGroundMark(ledgeMark(drop), tile, atRow(MARKER_BAND, tile.y));
   }
 
   /** Every raid boundary names where it leads, so no route has to be guessed. */

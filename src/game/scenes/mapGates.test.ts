@@ -73,6 +73,9 @@ const holds: { line: string; ms: number }[] = [];
 /** Every sound effect played, in order, with the line up at the time. */
 const played: { name: string; line: string | undefined }[] = [];
 
+// The marks a raid paints on the ground are pictures painted once (`world/groundMarks.ts`), and a stand-in scene has no textures to keep them in.
+vi.mock('../ui/paintedTexture', () => ({ ensureTexture: vi.fn() }));
+
 vi.mock('../ui/DialogBox', () => ({
   DialogBox: class {
     public visible = false;

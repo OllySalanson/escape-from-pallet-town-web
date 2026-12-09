@@ -10,6 +10,7 @@ import type { Minimap, PaintedPicture } from '../world/minimap';
 import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
+import { ensureTexture } from '../ui/paintedTexture';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import {
   ARENA_GLINTS,
@@ -337,17 +338,6 @@ const LIGHT_BEAT_MS = 520;
  * and nowhere else: a game reloaded in between simply shows the ground as it is.
  */
 let lastSeenBelow: { readonly mapId: string; readonly picture: Minimap; readonly held: PitHeld | null } | null = null;
-
-/** A picture in a texture of its own, kept for the next visit: the steps never change. */
-export function ensureTexture(scene: Phaser.Scene, key: string, paint: () => PaintedPicture): void {
-  if (scene.textures.exists(key)) {
-    return;
-  }
-  const picture = paint();
-  const texture = scene.textures.createCanvas(key, picture.width, picture.height);
-  texture?.context.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0);
-  texture?.refresh();
-}
 
 /** A round glow of one colour, its strength stepped in dithered rings, for adding over stone. */
 function paintGlow(radius: number, ink: readonly [number, number, number]): PaintedPicture {
