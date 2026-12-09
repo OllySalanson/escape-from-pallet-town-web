@@ -2167,7 +2167,7 @@ describe('Brock', () => {
     expect(paneOf('secure-locker-2')).not.toContain('Build it');
   });
 
-  it('shows what a build still needs as grey tags, and offers no key to build it', () => {
+  it('shows what a build still needs as red chips of what is spare, and offers no key to build it', () => {
     const { hub } = createWorkshopHub();
 
     hub.setView('workshop');
@@ -2175,9 +2175,11 @@ describe('Brock', () => {
     const from = markup.slice(markup.indexOf('shop-card" data-shown-by="beacon"'));
     const pane = from.slice(0, from.indexOf('shop-card" data-shown-by=', 1));
 
-    // No lamp oil and no cable at all: both crossed and grey, and the head says SHORT.
-    expect(pane).toMatch(/<span class="part-tag is-short"><span class="cost-mark" aria-hidden="true"><\/span><span class="item-icon"><img src="[^"]*lamp-oil\.png"[^]*?<small>×4<\/small>/);
-    expect(pane).toMatch(/<span class="part-tag is-short">[^]*?cable-coil\.png[^]*?<small>×3<\/small>/);
+    // No lamp oil and no cable at all: both "0 of" chips, as the card under it
+    // says them, and the head says SHORT.
+    expect(pane).toMatch(/<span class="part-tag is-short"><span class="item-icon"><img src="[^"]*lamp-oil\.png"[^]*?<small>0 of 4<\/small>/);
+    expect(pane).toMatch(/<span class="part-tag is-short">[^]*?cable-coil\.png[^]*?<small>0 of 3<\/small>/);
+    expect(pane).not.toContain('cost-mark');
     expect(pane).toContain('<span>Short</span>');
     expect(pane).not.toContain('All here');
     expect(pane).not.toContain('Build it');
