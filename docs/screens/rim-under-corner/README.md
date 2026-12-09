@@ -9,6 +9,10 @@ docked down the right with no title bar, though, and the two buttons stuck out
 Now the card starts under them (`--corner-taken`, set by `cornerReserve.ts`).
 Where the buttons have a margin of their own (1280x720), nothing moves.
 
+Since 9 Dec 2026 the card stands under them by `--corner-inset-top`, in the
+menu layer's own CSS pixels: counted in the menus' pixel, which is not the
+game's, its top line ran through both buttons again (`docs/screens/rim-corner-clear/`).
+
 - `before-1024x768.png`, `after-1024x768.png`: the corner.
 - `after-1024x768-whole.png`: the whole screen.
 
