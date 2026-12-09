@@ -8949,6 +8949,13 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed) .rim-grid {
   grid-template-columns: minmax(0, 1fr);
 }
+/* In a narrow window - a phone held upright - the pit stands over the card,
+   not beside it, so the card has the window's width folded as it has with
+   DETAILS open. Held to 190 pixels, half a 390 phone, FOR's ribbon read
+   BILL'S OLD AM... (the first session's look, 9 Dec 2026). */
+.pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card:not(.is-detailed) {
+  width: auto;
+}
 /* A card down the side that cannot stand there whole folds the same way
    (`foldRimCard`): the tiles behind DETAILS, and DETAILS shows them where
    LAND, JOB, SKY and the clock were, so it is whole either way. */
