@@ -383,7 +383,6 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         return true;
       },
       transfer: (from, to, ref, x, y, rotated) => this.transfer(from, to, ref, x, y, rotated),
-      say: (message) => this.say(message),
       sound: (kind) => audioManager.play(kind === 'refused' ? 'denied' : kind === 'take' ? 'menuOpen' : 'haulDrop'),
       mouseDragOnly: true,
     });
@@ -723,11 +722,6 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     } else if (key[deed]) {
       this.onKey(new KeyboardEvent('keydown', { key: key[deed] }));
     }
-  }
-
-  private say(message: string): void {
-    this.status = message;
-    this.render();
   }
 
   /** The pack as it stands now, written as the rack writes it. */

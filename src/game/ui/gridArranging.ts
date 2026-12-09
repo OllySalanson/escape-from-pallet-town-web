@@ -1,4 +1,5 @@
 import { PACK_TURN_KEY } from '../input/keyBindings';
+import { playRefusal } from './menuMotion';
 import {
   canSeat,
   parsePieceRef,
@@ -103,8 +104,6 @@ export interface GridArrangingHost {
   commit(name: string, arrangement: GridArrangement): void;
   /** Draw the container again with nothing changed: the ghost has moved. */
   redraw(): void;
-  /** Say something on the screen's own status line. */
-  say(message: string): void;
   /** A sound for a deed that landed, and one for a deed that did not. */
   sound(name: 'take' | 'place' | 'refused'): void;
   /**
@@ -168,6 +167,8 @@ export class GridArranging {
   private readonly wheelRoots = new WeakSet<object>();
   /** The containers this has wired, the only ones a pointer can carry a piece over. */
   private readonly wiredGrids = new WeakSet<object>();
+  /** Each container as last drawn, by name: where a refused piece's ghost is shaken. */
+  private readonly gridsByName = new Map<string, HTMLElement>();
 
   public constructor(host: GridArrangingHost) {
     this.host = host;
@@ -229,6 +230,7 @@ export class GridArranging {
     }
     root.querySelectorAll<HTMLElement>('[data-grid]').forEach((grid) => {
       this.wiredGrids.add(grid);
+      this.gridsByName.set(gridName(grid), grid);
       grid.addEventListener('pointerdown', (event) => this.onPointerDown(grid, event));
       grid.addEventListener('pointermove', (event) => this.onPointerMove(this.gridUnder(event) ?? grid, event));
       grid.addEventListener('pointerup', () => this.onPointerUp());
@@ -304,18 +306,18 @@ export class GridArranging {
     if (!packing) {
       return false;
     }
-    // A piece as wide as it is tall is the same either way round: nothing to
-    // say, and never "no room", which it was told.
+    // A piece as wide as it is tall is the same either way round: it shakes
+    // where it stands, as any refusal does, and is never told "no room".
     const placement = placementOf(packing, ref);
     if (placement && !canRotate(placement)) {
       this.host.sound('refused');
+      playRefusal(button);
       return true;
     }
     const turned = turnPiece(packing, ref);
     if (!turned) {
       this.host.sound('refused');
-      this.host.say('No room to turn it there. Pick it up and move it first.');
-      this.host.redraw();
+      playRefusal(button);
       return true;
     }
     this.host.sound('place');
@@ -667,9 +669,9 @@ export class GridArranging {
     }
     const arrangement = seatPiece(packing, held.ref, held.x, held.y, held.rotated);
     if (!arrangement) {
+      // The ghost is already red where it stands: it shakes, and stays in hand.
       this.host.sound('refused');
-      this.host.say('Nothing else will fit there - something is already standing on it.');
-      this.host.redraw();
+      playRefusal(this.gridsByName.get(held.owner)?.querySelector<HTMLElement>('.px-grid-ghost, .raid-grid-ghost'));
       return;
     }
     const was = placementOf(packing, held.ref);
