@@ -48,7 +48,7 @@ import {
   isGroundKnown,
   paintMist,
   calmCloudInk,
-  paintPitFloor,
+  paintedPitFloor,
   paintPodium,
   paintTier,
 } from './arenaPit';
@@ -781,7 +781,7 @@ export class ArenaView {
       this.scene.textures.remove(key);
     }
     floorShows.set(mapId, shows);
-    ensureTexture(this.scene, key, () => paintPitFloor(picture, this.light, { ground: wallGroundPicture(this.game, mapId), held }));
+    ensureTexture(this.scene, key, () => paintedPitFloor(picture, this.light, { ground: wallGroundPicture(this.game, mapId), held }));
     return key;
   }
 
@@ -1897,8 +1897,8 @@ export class ArenaView {
     const size = PIT_FLOOR_SIZE;
     // What the cloud is torn onto is the same ground either side of the homecoming.
     const ground = wallGroundPicture(this.game, this.mapIdValue);
-    const old = paintPitFloor(before.picture, this.light, { ground, held: before.held });
-    const fresh = paintPitFloor(this.picture, this.light, { ground, held: this.held });
+    const old = paintedPitFloor(before.picture, this.light, { ground, held: before.held });
+    const fresh = paintedPitFloor(this.picture, this.light, { ground, held: this.held });
     const differs = (at: number): boolean =>
       old.data[at] !== fresh.data[at] || old.data[at + 1] !== fresh.data[at + 1] || old.data[at + 2] !== fresh.data[at + 2];
     let left = Infinity;

@@ -606,6 +606,62 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
 }
 
 /**
+ * Everything the pit's floor is painted from, as one string: the same string,
+ * the same floor. The held cloud is known by its key, which names the steps
+ * still over the vale, the one map that has one.
+ */
+export function pitFloorKey(picture: Minimap, light: WindowLight = 'day', cloud: PitFloorCloud = {}): string {
+  return [
+    light,
+    cloud.held ? `held ${cloud.held.key}` : 'open',
+    `${picture.width}x${picture.height}`,
+    picture.rows.join('\n'),
+    cloud.ground ? `${cloud.ground.width}x${cloud.ground.height}\n${cloud.ground.rows.join('\n')}` : 'no ground',
+  ].join('|');
+}
+
+/** How many painted floors are kept: a homecoming asks again for the one before the jump and the one it has just painted. */
+export const FLOORS_KEPT = 2;
+
+/**
+ * A keeper of the last few paints asked for, by key: `paint` runs only for a
+ * key that is not one of them, and the oldest asked for goes to make room.
+ */
+export function keptPaints<T>(kept: number): (key: string, paint: () => T) => T {
+  const paints: { readonly key: string; readonly painted: T }[] = [];
+  return (key, paint) => {
+    const at = paints.findIndex((each) => each.key === key);
+    if (at >= 0) {
+      const [again] = paints.splice(at, 1);
+      paints.push(again);
+      return again.painted;
+    }
+    const painted = paint();
+    paints.push({ key, painted });
+    if (paints.length > kept) {
+      paints.shift();
+    }
+    return painted;
+  };
+}
+
+const keptFloors = keptPaints<PaintedPicture>(FLOORS_KEPT);
+
+/**
+ * The pit's floor as `paintPitFloor` paints it, painted again only when it is
+ * not one of the last two asked for. Coming home asks for a floor three times -
+ * the hall's own, then the floor as it stood at the jump and the floor now, for
+ * the fog to lift between them - and each is a million pixels: on a phone at a
+ * quarter of a laptop's speed the three held the raid's result screen for eight
+ * seconds after OK (the phone hunt, 9 Dec 2026). A floor painted from the same
+ * picture, light, ground and held cloud (`pitFloorKey`) is the same floor, so
+ * it is painted once. The floor handed back is shared: read it, never write to it.
+ */
+export function paintedPitFloor(picture: Minimap, light: WindowLight = 'day', cloud: PitFloorCloud = {}): PaintedPicture {
+  return keptFloors(pitFloorKey(picture, light, cloud), () => paintPitFloor(picture, light, cloud));
+}
+
+/**
  * A piece of cloud torn off, going past on the way down: a lump of the same inks
  * that thins to nothing on a dither at its edge. The same shape at any size, and
  * painted at that size, so a piece coming nearer is still a game pixel to the pixel.
