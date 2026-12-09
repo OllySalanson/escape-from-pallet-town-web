@@ -740,6 +740,9 @@ try {
         // his walk on to the next mission's keeper.
         if (at.room === 'pokemon-centre' && !at.line && !at.escort && !at.walk && !at.question && quiet > 10) {
           await shot('home-joy-done');
+          // With Oak waiting outside, the yard's chevron stands over her mat (`BaseScene.showTheWayOutToOak`).
+          const wayOut = await base(`b.yardWayMark?.image?.visible === true`).catch(() => false);
+          say(`Joy is done; the way out ${wayOut ? 'is shown over her mat' : 'is not shown'}`);
           say('walks out of Joy\'s Center, down to her mat');
           await wait(REACTION_MS);
           presses += 1;
