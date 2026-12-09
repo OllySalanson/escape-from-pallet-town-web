@@ -53,6 +53,11 @@ const LEAST_DRAWN = 0.1;
 // --- The pieces ----------------------------------------------------------
 
 const aerodactyl = monument(142, 1, { seed: 7, plinthPx: 32, sign: 'amber', plinthTiles: 5 });
+// The east AERODACTYL's plinth is carved bare: KABUTOPS stands in front of it
+// a row higher than OMASTAR does on the west, and its crest covered all of the
+// amber but its top two pixels, a spark of orange on the tip of the crest (the
+// first session's look, 9 Dec 2026). The west one's amber is in plain view.
+const aerodactylBehindKabutops = monument(142, 1, { seed: 7, plinthPx: 32, plinthTiles: 5 });
 const omastar = monument(139, 1, { seed: 3, plinthPx: 28, sign: 'helix', plinthTiles: 5 });
 const kabutops = monument(141, 1, { seed: 5, plinthPx: 28, sign: 'dome', plinthTiles: 4 });
 
@@ -68,7 +73,7 @@ const kabutops = monument(141, 1, { seed: 5, plinthPx: 28, sign: 'dome', plinthT
 const ARENA_AT = { x: 2, y: 0 };
 const STATUES = [
   { picture: flipped(aerodactyl), x: 0, y: 9 },
-  { picture: aerodactyl, x: 18, y: 9 },
+  { picture: aerodactylBehindKabutops, x: 18, y: 9 },
   { picture: kabutops, x: 17, y: 17 },
   { picture: flipped(omastar), x: 3, y: 18 },
 ];
