@@ -34,7 +34,9 @@ import { cloudBanksEarned } from './harbourCloud';
 import { heldOpened, pitHeld, type PitHeld } from './pitHeldCloud';
 import { isPlaytestRun } from '../dev/playtestMode';
 import { windowLight, type WindowLight } from './homeClock';
-import { addSparsePicture } from './sparsePicture';
+import { SPARSE_CELL, addSparsePicture } from './sparsePicture';
+import { ARENA_PODIUM_TEXTURE, ARENA_STANDS_TEXTURE, arenaTierTexture, cellsFromMask } from './arenaStillArt';
+import { ARENA_STILL_CELLS } from './generated/arenaStillCells';
 import type { LiftedStep, PortalSource } from './arenaPortalView';
 import { closeZooms, type PortalRegion } from './arenaPortal';
 import { CHART_CELLS, chartLight, fogChart, foggedChart, paintChart, tileCells, type ChartSheet } from '../world/chart';
@@ -169,7 +171,6 @@ const floorTexture = (mapId: string): string => `arena-pit-floor-${mapId}`;
 const LIGHT_TEXTURE = 'arena-landing-light';
 const haloTexture = (light: WindowLight): string => `arena-landing-halo-${light}`;
 const LIFTING_TEXTURE = 'arena-lifting-cloud';
-const PODIUM_TEXTURE = 'arena-podium';
 const MIST_TEXTURE = 'arena-mist';
 const FLAME_TEXTURE = 'arena-flame';
 const HALO_TEXTURE = 'arena-halo';
@@ -177,14 +178,12 @@ const POOL_TEXTURE = 'arena-pool';
 const FLARE_TEXTURE = 'arena-flare';
 const BLAZE_TEXTURE = 'arena-blaze';
 const LOOK_TEXTURE = 'arena-look';
-const STANDS_TEXTURE = 'arena-stands';
 const CROWD_TEXTURE = 'arena-crowd-person';
 const CROWD_LAYER_TEXTURE = 'arena-crowd-layer';
 const POSED_TEXTURE = 'arena-crowd-posed';
 const BANNERS_TEXTURE = 'arena-banners';
 const SHADOW_TEXTURE = 'arena-pit-shadow';
 const EYES_TEXTURE = 'arena-pit-eyes';
-const tierTexture = (tier: number): string => `arena-tier-${tier}`;
 
 const FLAME_WIDTH = 11;
 const FLAME_HEIGHT = 15;
@@ -643,15 +642,19 @@ export class ArenaView {
     this.haulGlow = scene.add.graphics().setDepth(MEMORY_DEPTH + 0.0002);
     this.drawMemory();
 
-    ensureTexture(scene, PODIUM_TEXTURE, paintPodium);
-    this.podium = addSparsePicture(scene, PODIUM_TEXTURE, 0, 0, PODIUM_DEPTH);
+    // The podium, the rings and the stands are the boot's pictures (`arenaStillArt.ts`),
+    // painted here only where a scene has not loaded them.
+    const inkOf = (texture: string): readonly GridPosition[] => cellsFromMask(ARENA_STILL_CELLS[texture], SPARSE_CELL);
+    ensureTexture(scene, ARENA_PODIUM_TEXTURE, paintPodium);
+    this.podium = addSparsePicture(scene, ARENA_PODIUM_TEXTURE, 0, 0, PODIUM_DEPTH, inkOf(ARENA_PODIUM_TEXTURE));
     for (let tier = 0; tier < PIT_TIERS; tier += 1) {
-      ensureTexture(scene, tierTexture(tier), () => paintTier(tier));
-      this.tiers.push(addSparsePicture(scene, tierTexture(tier), 0, 0, tierDepth(tier)));
+      const texture = arenaTierTexture(tier);
+      ensureTexture(scene, texture, () => paintTier(tier));
+      this.tiers.push(addSparsePicture(scene, texture, 0, 0, tierDepth(tier), inkOf(texture)));
     }
 
-    ensureTexture(scene, STANDS_TEXTURE, paintStands);
-    addSparsePicture(scene, STANDS_TEXTURE, STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_DEPTH);
+    ensureTexture(scene, ARENA_STANDS_TEXTURE, paintStands);
+    addSparsePicture(scene, ARENA_STANDS_TEXTURE, STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_DEPTH, inkOf(ARENA_STANDS_TEXTURE));
     this.house = crowdShare(game.raidProgress.raidRecord);
     if (crowdLayerShows !== this.house && scene.textures.exists(CROWD_LAYER_TEXTURE)) {
       scene.textures.remove(CROWD_LAYER_TEXTURE);
