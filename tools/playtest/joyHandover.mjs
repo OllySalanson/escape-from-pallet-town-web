@@ -1,4 +1,4 @@
-// The first mission's homecoming as a film: Oak at the rail, down the avenue to
+// The first mission's homecoming as a film: Oak's line at THE RAID ARENA's door, down the avenue to
 // Joy on the road, her line, her square waking, the walk in through her door,
 // the bag handed over and set down on her counter, the team on her machine,
 // the Leftovers, and out to Oak, who walks on to the POLICEMAN
@@ -186,7 +186,7 @@ if (run) gaps.push({ ...run, ms: run.frames * FRAME_MS });
 // A blank frame: one with almost nothing in it (the fade through a door at its darkest).
 const blank = log.filter((entry) => !entry.ready).length;
 const longest = gaps.reduce((most, gap) => Math.max(most, gap.ms), 0);
-// The scene is from Oak's word about JOY at the rail - before it, the pit plays the raid back - to the end, where the player stands free.
+// The scene is from Oak's word about JOY at THE RAID ARENA's door - before it, the pit plays the raid back - to the end, where the player stands free.
 const start = log.find((entry) => /JOY/.test(entry.line))?.ms ?? 0;
 const inScene = gaps.filter((gap) => gap.from >= start && gap.from + gap.ms < log[log.length - 1].ms - 1000);
 const summary = {

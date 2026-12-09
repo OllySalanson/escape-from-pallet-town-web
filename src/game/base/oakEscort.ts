@@ -11,22 +11,25 @@ import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted } from './harbourC
  * healing their partner is what breathes the first cloud away (the captain,
  * 1 Dec 2026, home from his first raid as a new player: "I thought Oak was
  * going to take me to Nurse Joy to get my Charmander healed, and that's how
- * you unlock the first bit of smoke"). Oak says so at the rail and they go
- * out together; down FOSSIL AVENUE he leads and they follow in his footsteps,
- * as FireRed walks a player behind somebody, to Joy waiting at the cloud's
- * edge. She sees her bag in their pack, the square's cloud goes up the avenue
+ * you unlock the first bit of smoke"). Out at THE RAID ARENA's door he says
+ * so, and the yard is theirs: Joy waits at the cloud's edge under its
+ * chevron, and they walk down FOSSIL AVENUE to her on their own feet, Oak
+ * coming along to stand with them there - led by him, every stop in turn read
+ * as being walked round town (homecoming-hub, 9 Dec 2026). She sees her bag
+ * in their pack, the square's cloud goes up the avenue
  * into the pit, and the square wakes from where she stands
  * (`BaseScene.walkToJoy`). She leads them in through her door, Oak waiting
  * outside it; at her counter the bag is handed over and set down beside her,
  * the team goes on her machine for FireRed's jingle, and she gives them the
- * Leftovers (`BaseScene.joyTakesHerBag`). Out again, Oak walks them on to
- * whoever waits at the next cloud's edge, who says what they want, and its
- * ribbon is stamped on the screen (`missionStamp.ts`).
+ * Leftovers (`BaseScene.joyTakesHerBag`). Out again, Oak says who wants a
+ * word, and they walk on with him to whoever waits at the next cloud's edge,
+ * who says what they want, and its ribbon is stamped on the screen
+ * (`missionStamp.ts`).
  *
- * Home with the second mission's thing, THE BOLTHOLE's key, he walks them to
- * the POLICEMAN who asked for it, the house wakes as it is handed over, and
- * he takes them to its door: the key turns and it opens. There he gives the
- * third mission himself, and goes to stand at his own lab's cloud.
+ * Home with the second mission's thing, THE BOLTHOLE's key, the POLICEMAN who
+ * asked for it waits under the chevron, the house wakes as it is handed over,
+ * and they walk on with Oak to its door: the key turns and it opens. There he
+ * gives the third mission himself, and goes to stand at his own lab's cloud.
  */
 /** Two people talking at the shore, as BLUE and Oak are told apart at the rail. */
 const says = (name: string, line: string): string => `${name}: "${line}"`;
@@ -131,7 +134,7 @@ export function oakGoodbye(
   };
 }
 
-/** Oak at the rail, as the tour sets off: to Joy the first time, to the key's owner the second. */
+/** Oak's one line home, out at THE RAID ARENA's door, as the tour sets off: to Joy the first time, to the key's owner the second. */
 export function oakAtTheRail(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>, hurt: string | undefined): string {
   return cloudBanksLifted(progress) === 0 ? oakTakesYou(hurt) : OAK_FOUND_THE_KEY;
 }
@@ -164,15 +167,18 @@ export const oakTakesYouToTheCenter = (partner: string): string => says('OAK', `
 export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go. JOY will see to ${partner}!`);
 
 /**
- * Oak at the rail, as he sets off with them: the only one talking in the hall.
+ * Oak out at THE RAID ARENA's door, home from the first raid: his one line,
+ * and then the yard is the player's, Joy waiting under its chevron
+ * (`BaseScene.walkToJoy`). "Follow me!" went with his leading them there
+ * (homecoming-hub, 9 Dec 2026: he comes along, and the player goes first).
  * `hurt` is the one who needs Joy, the partner first (`BaseScene.hurtAtBase`):
  * after raid 1 he said "Let's get BULBASAUR seen to" over a Bulbasaur at 19/19
  * when only the Pidgey was hurt (first-hour critic, 3 Dec 2026). With nobody
- * hurt he still takes them, because Joy is who lifts the first cloud, and says
+ * hurt he still sends them, because Joy is who lifts the first cloud, and says
  * only that.
  */
 export const oakTakesYou = (hurt: string | undefined): string =>
-  says('OAK', hurt === undefined ? 'Come meet JOY. Follow me!' : `Let's get ${hurt} to JOY. Follow me!`);
+  says('OAK', hurt === undefined ? 'Come meet JOY!' : `Let's get ${hurt} to JOY!`);
 
 /**
  * Joy at the shore, as she sees the bag in the player's pack: the one line on
