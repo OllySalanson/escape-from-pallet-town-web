@@ -5790,7 +5790,11 @@ export class BaseScene extends Phaser.Scene {
     const listening = lift.heldMs > FOG_LISTENS_AFTER_MS;
     const cut = !listening ? null : this.isInteractionPressed() ? 'interact' : this.anyKeyPressed() ? 'other' : null;
     if (lift.elapsedMs >= lift.ms || cut) {
-      this.arena?.endFog();
+      // Cut short, the rest of the cloud goes at once, off the portal's floor as well as the pit's.
+      const rest = this.arena?.liftTheRest() ?? null;
+      if (rest) {
+        this.portal?.refreshFloor(false, rest);
+      }
       lift.sign.destroy();
       this.fogLift = null;
       this.crowdLookMs = 0;

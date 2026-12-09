@@ -59,6 +59,7 @@ function floorCanvas(): { readonly width: number; readonly height: number; getCo
 
 interface Lifting {
   thinTheFog(steps: number): LiftedStep | null;
+  liftTheRest(): LiftedStep | null;
   liftingPatch(): { readonly pixels: ImageData; readonly left: number; readonly top: number } | null;
 }
 
@@ -144,4 +145,19 @@ describe('the portal while the cloud lifts off the floor under it', () => {
       expect(read.shown[0]).not.toEqual(read.shown.at(-1));
     },
   );
+
+  it('shows the floor with no cloud on it once a lift cut short takes the rest at once', () => {
+    const canvas = floorCanvas();
+    const arena = arenaLifting();
+    const relaid = portalOver(canvas, arena);
+    const read = portalOver(canvas, arena);
+    for (let step = 0; step < 5; step += 1) {
+      relaid.refreshFloor(false, arena.thinTheFog(12));
+    }
+    relaid.refreshFloor(false, arena.liftTheRest());
+    expect(arena.liftingPatch()).toBeNull();
+    expect(arena.liftTheRest()).toBeNull();
+    read.refreshFloor(false, null);
+    expect(relaid.shown.at(-1)).toEqual(read.shown.at(-1));
+  });
 });

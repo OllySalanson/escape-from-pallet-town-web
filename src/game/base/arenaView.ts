@@ -1999,6 +1999,16 @@ export class ArenaView {
     return lifted;
   }
 
+  /**
+   * Takes whatever is left of the old cloud at once, for a lift cut short, and
+   * hands back what it took as `thinTheFog`'s last step does, for the portal's
+   * floor to lose it too. Null if no cloud was lifting.
+   */
+  public liftTheRest(): LiftedStep | null {
+    // The next step, taken as the last.
+    return this.lifting ? this.thinTheFog(this.lifting.step + 1) : null;
+  }
+
   /** Done with the old cloud: the floor is the floor. */
   public endFog(): void {
     if (!this.lifting) {
