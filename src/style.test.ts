@@ -1068,6 +1068,14 @@ describe('the last white screens on the wood floor', () => {
     expect(body('.pixel-ui.wood-floor .px-body .rim-card .rim-choice .px-warning')).toContain('color: var(--red);');
   });
 
+  it("gives the rim card's buttons their row evenly, and no share to DETAILS where it is not drawn (the first session's look, 9 Dec 2026)", () => {
+    // Two fixed columns stood a lone JUMP IN in the left one, a hole beside it.
+    const actions = body(':where(.pixel-ui) .rim-actions');
+    expect(actions).toContain('grid-auto-flow: column;');
+    expect(actions).toContain('grid-auto-columns: minmax(0, 1fr);');
+    expect(actions).not.toContain('grid-template-columns');
+  });
+
   it("breaks the result slip's line between its sentences before it breaks one", () => {
     const sentence = body(':where(.pixel-ui) .moment-next-sentence');
     expect(sentence).toContain('display: inline-block;');
