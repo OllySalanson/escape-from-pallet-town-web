@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildMinimap, type Minimap } from '../world/minimap';
 import type { Material } from '../world/tileset/materials';
-import { FLOORS_KEPT, keptPaints, paintPitFloor, paintedPitFloor, pitFloorKey } from './arenaPit';
+import { FLOORS_KEPT, condensedFloor, keptPaints, paintPitFloor, paintedPitFloor, pitFloorKey, recondenseFloor } from './arenaPit';
 import type { PitHeld } from './pitHeldCloud';
 
 /** A small map, all open grass, walked within `walked` of its top-left. */
@@ -76,3 +76,49 @@ describe("the pit's floor, painted once for what it shows (the phone hunt, 9 Dec
     expect(paintedPitFloor(picture(10), 'day')).toBe(floor);
   });
 });
+
+describe('a step of cloud lifting, condensed again where it lifted (recondenseFloor)', () => {
+  /** A seeded floor of noise, so every pixel of a condensed picture is a different mean. */
+  function noiseFloor(width: number, height: number, seed: number): { data: Uint8ClampedArray; width: number } {
+    let state = seed;
+    const next = (): number => {
+      state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return state % 256;
+    };
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let at = 0; at < data.length; at += 1) {
+      data[at] = at % 4 === 3 ? 255 : next();
+    }
+    return { data, width };
+  }
+
+  // Whole and part squares, spans above and below a pixel and not whole, as the portal's zoom and its many hole sizes give.
+  const cases = [
+    { square: { left: 0, top: 0, width: 96, height: 96 }, size: { width: 41, height: 29 } },
+    { square: { left: 7.25, top: 3.5, width: 61.5, height: 70.75 }, size: { width: 37, height: 53 } },
+    { square: { left: 10, top: 12, width: 20, height: 18 }, size: { width: 47, height: 31 } },
+    { square: { left: 0, top: 0, width: 96, height: 96 }, size: { width: 96, height: 96 } },
+  ];
+
+  it.each(cases)('draws what condensing the whole floor again draws, through $square.width x $square.height at $size.width x $size.height', ({ square, size }) => {
+    const floor = noiseFloor(96, 96, 7);
+    const picture = condensedFloor(floor, square, size);
+    const lifted = noiseFloor(96, 96, 11);
+    // A few steps, each clearing scattered pixels and a solid run, as the dithered roll does.
+    for (let step = 0; step < 4; step += 1) {
+      const changed: number[] = [];
+      for (let at = step; at < 96 * 96; at += 37 + step * 13) {
+        changed.push(at);
+      }
+      for (let at = 96 * (20 + step * 9) + 5; at < 96 * (20 + step * 9) + 60; at += 1) {
+        changed.push(at);
+      }
+      for (const at of changed) {
+        floor.data.set(lifted.data.subarray(at * 4, at * 4 + 3), at * 4);
+      }
+      recondenseFloor(floor, square, picture, changed);
+      expect(picture.data).toEqual(condensedFloor(floor, square, size).data);
+    }
+  });
+});
+

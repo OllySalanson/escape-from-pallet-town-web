@@ -35,7 +35,7 @@ import { heldOpened, pitHeld, type PitHeld } from './pitHeldCloud';
 import { isPlaytestRun } from '../dev/playtestMode';
 import { windowLight, type WindowLight } from './homeClock';
 import { addSparsePicture } from './sparsePicture';
-import type { PortalSource } from './arenaPortalView';
+import type { LiftedStep, PortalSource } from './arenaPortalView';
 import { closeZooms, type PortalRegion } from './arenaPortal';
 import { CHART_CELLS, chartLight, fogChart, foggedChart, paintChart, tileCells, type ChartSheet } from '../world/chart';
 import { knownOnChart } from '../world/chartKnown';
@@ -1969,25 +1969,34 @@ export class ArenaView {
    * Takes the next step of the old cloud away: each pixel goes at its own
    * share of the way through (`goneAt`), on an ordered dither where the cloud
    * thins as a whole, and from the open ground outward where it rolls back.
+   * Hands back the pixels it took, null if there was no step left to take.
    */
-  public thinTheFog(steps: number): void {
+  public thinTheFog(steps: number): LiftedStep | null {
     const lifting = this.lifting;
     if (!lifting || lifting.step >= steps) {
-      return;
+      return null;
     }
     lifting.step += 1;
     const { pixels, goneAt } = lifting;
     const through = lifting.step / steps;
+    // The last step takes whatever is left, as the cloud being done with is the floor showing whole.
+    const last = lifting.step >= steps;
+    const cleared: number[] = [];
     for (let at = 0; at < goneAt.length; at += 1) {
-      if (pixels.data[at * 4 + 3] !== 0 && goneAt[at] < through) {
+      if (pixels.data[at * 4 + 3] !== 0 && (last || goneAt[at] < through)) {
         pixels.data[at * 4 + 3] = 0;
+        cleared.push(at);
       }
     }
-    lifting.texture.context.putImageData(pixels, 0, 0);
-    lifting.texture.refresh();
-    if (lifting.step >= steps) {
+    const lifted = { left: lifting.left, top: lifting.top, width: pixels.width, cleared: Uint32Array.from(cleared) };
+    if (last) {
       this.endFog();
+    } else {
+      lifting.texture.context.putImageData(pixels, 0, 0);
+      lifting.texture.refresh();
     }
+    // What the step took away, for the portal to lay on the floor it has already read (`ArenaPortalView.refreshFloor`).
+    return lifted;
   }
 
   /** Done with the old cloud: the floor is the floor. */

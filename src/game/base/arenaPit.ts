@@ -370,40 +370,90 @@ export function condensedFloor(
   square: { readonly left: number; readonly top: number; readonly width: number; readonly height: number },
   size: { readonly width: number; readonly height: number },
 ): PaintedPicture {
-  const data = new Uint8ClampedArray(size.width * size.height * 4);
-  const spanX = square.width / size.width;
-  const spanY = square.height / size.height;
-  const snap = (value: number): number => Math.min(248, Math.round(value / 8) * 8);
+  const picture = { width: size.width, height: size.height, data: new Uint8ClampedArray(size.width * size.height * 4) };
   for (let y = 0; y < size.height; y += 1) {
-    const fromY = square.top + y * spanY;
-    const toY = fromY + spanY;
     for (let x = 0; x < size.width; x += 1) {
-      const fromX = square.left + x * spanX;
-      const toX = fromX + spanX;
-      let red = 0;
-      let green = 0;
-      let blue = 0;
-      let weight = 0;
-      for (let row = Math.floor(fromY); row < Math.ceil(toY); row += 1) {
-        const tall = Math.min(toY, row + 1) - Math.max(fromY, row);
-        for (let column = Math.floor(fromX); column < Math.ceil(toX); column += 1) {
-          const share = tall * (Math.min(toX, column + 1) - Math.max(fromX, column));
-          const at = (row * floor.width + column) * 4;
-          red += floor.data[at] * share;
-          green += floor.data[at + 1] * share;
-          blue += floor.data[at + 2] * share;
-          weight += share;
-        }
-      }
-      const to = (y * size.width + x) * 4;
-      data[to] = snap(red / weight);
-      data[to + 1] = snap(green / weight);
-      data[to + 2] = snap(blue / weight);
-      data[to + 3] = 255;
+      condensePixel(floor, square, picture, x, y);
     }
   }
-  return { width: size.width, height: size.height, data };
+  return picture;
 }
+
+/**
+ * Condenses again the pixels of `picture` (`condensedFloor` of the same floor
+ * square) that are drawn from any of the floor's `changed` pixels, given by
+ * index (`y * floor.width + x`), once those have changed. Every other pixel is
+ * the mean of floor pixels that did not change, so the picture is the one
+ * `condensedFloor` would draw of the floor as it is now.
+ */
+export function recondenseFloor(
+  floor: { readonly data: Uint8ClampedArray; readonly width: number },
+  square: { readonly left: number; readonly top: number; readonly width: number; readonly height: number },
+  picture: PaintedPicture,
+  changed: Iterable<number>,
+): void {
+  const spanX = square.width / picture.width;
+  const spanY = square.height / picture.height;
+  const touched = new Uint8Array(picture.width * picture.height);
+  for (const at of changed) {
+    const column = at % floor.width;
+    const row = Math.floor(at / floor.width);
+    // Every pixel whose span of the floor reaches this one, and one more each way for the rounding at a span's edge.
+    const fromX = Math.max(0, Math.floor((column - square.left) / spanX) - 1);
+    const toX = Math.min(picture.width - 1, Math.ceil((column + 1 - square.left) / spanX));
+    const fromY = Math.max(0, Math.floor((row - square.top) / spanY) - 1);
+    const toY = Math.min(picture.height - 1, Math.ceil((row + 1 - square.top) / spanY));
+    for (let y = fromY; y <= toY; y += 1) {
+      for (let x = fromX; x <= toX; x += 1) {
+        touched[y * picture.width + x] = 1;
+      }
+    }
+  }
+  for (let at = 0; at < touched.length; at += 1) {
+    if (touched[at] === 1) {
+      condensePixel(floor, square, picture, at % picture.width, Math.floor(at / picture.width));
+    }
+  }
+}
+
+/** One pixel of a condensed floor: the mean of the floor pixels it covers, snapped to the 15-bit steps (`condensedFloor`). */
+function condensePixel(
+  floor: { readonly data: Uint8ClampedArray; readonly width: number },
+  square: { readonly left: number; readonly top: number; readonly width: number; readonly height: number },
+  picture: PaintedPicture,
+  x: number,
+  y: number,
+): void {
+  const spanX = square.width / picture.width;
+  const spanY = square.height / picture.height;
+  const fromY = square.top + y * spanY;
+  const toY = fromY + spanY;
+  const fromX = square.left + x * spanX;
+  const toX = fromX + spanX;
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let weight = 0;
+  for (let row = Math.floor(fromY); row < Math.ceil(toY); row += 1) {
+    const tall = Math.min(toY, row + 1) - Math.max(fromY, row);
+    for (let column = Math.floor(fromX); column < Math.ceil(toX); column += 1) {
+      const share = tall * (Math.min(toX, column + 1) - Math.max(fromX, column));
+      const at = (row * floor.width + column) * 4;
+      red += floor.data[at] * share;
+      green += floor.data[at + 1] * share;
+      blue += floor.data[at + 2] * share;
+      weight += share;
+    }
+  }
+  const to = (y * picture.width + x) * 4;
+  picture.data[to] = snapToStep(red / weight);
+  picture.data[to + 1] = snapToStep(green / weight);
+  picture.data[to + 2] = snapToStep(blue / weight);
+  picture.data[to + 3] = 255;
+}
+
+/** A mean snapped back to the 15-bit steps this hardware draws in. */
+const snapToStep = (value: number): number => Math.min(248, Math.round(value / 8) * 8);
 
 /** The grey-blue everything under the cloud is drawn towards through a telescope, at an hour. */
 export function calmCloudInk(light: WindowLight): Rgb {

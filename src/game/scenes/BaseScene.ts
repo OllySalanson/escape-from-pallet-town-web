@@ -5776,9 +5776,9 @@ export class BaseScene extends Phaser.Scene {
     const due = Math.min(lift.of, Math.max(0, Math.floor((lift.elapsedMs - FOG_APPROACH_MS) / lift.stepMs)));
     while (lift.steps < due) {
       lift.steps += 1;
-      this.arena?.thinTheFog(lift.of);
+      const lifted = this.arena?.thinTheFog(lift.of) ?? null;
       // The vale's cloud rolls back with no glint: the lighter vale coming out from under it is the show.
-      this.portal?.refreshFloor(!lift.opening);
+      this.portal?.refreshFloor(!lift.opening, lifted);
       // Off the last of it, the vale rings and the house is on its feet.
       if (lift.opening && lift.steps === lift.of) {
         audioManager.play('cloudFlash');
