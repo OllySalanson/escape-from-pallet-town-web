@@ -5265,12 +5265,15 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   gap: calc(var(--u) * 6);
   opacity: 0;
 }
-/* A number is on a plate of the lighter wood, in its dark ink. */
+/* A number is on a plate of the lighter wood, in its dark ink. Every plate in
+   the row is as tall as the money's, whose gold figures stand 24 units tall
+   inside its rim: at 20, the clock stood 12 pixels shorter than the money
+   beside it, on every result (the first session's look, 9 Dec 2026). */
 :where(.pixel-ui) .moment-stat {
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 3);
-  min-height: calc(var(--u) * 20);
+  min-height: calc(var(--u) * 26);
   padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 3);
   border: var(--u) solid var(--line);
   background: var(--paper-raised);
