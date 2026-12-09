@@ -13,7 +13,7 @@ import { Bag } from '../items';
 import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
 import { HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
-import { HUNTER_ALERT_MS, HUNTER_COME_FOR_MS, HunterPack, createHunterPack, isTouching, type PackHunter } from '../world/hunterPack';
+import { HUNTER_ALERT_MS, HUNTER_COME_FOR_MS, HUNTER_IN_SIGHT_SET_OFF_MS, HunterPack, createHunterPack, isTouching, type PackHunter } from '../world/hunterPack';
 import { LIFT_CHASE_HEAD_START_MS } from '../world/firstCatch';
 import { hunterRival } from '../world/hunters';
 import type { GridPosition } from '../movement/gridMovement';
@@ -176,9 +176,12 @@ describe('a mission\'s thing lifted', () => {
       exitsOpened: [],
       refreshExtractionMarkers: vi.fn(),
       nearestExitCue: () => ({ label: 'Westward Road', heading: 'WEST', position: { x: 2, y: 9 } }),
+      // A screen fifteen tiles by ten round the landing, as 1280x720 shows the raid.
+      cameras: { main: { worldView: SCREEN, fadeIn: vi.fn(), fadeOut: vi.fn() } },
     });
     return raid;
   };
+  const SCREEN = { left: 6 * 16, top: 4 * 16, right: 21 * 16, bottom: 14 * 16 };
 
   it('keeps a new save\'s first raid empty of hunters until the thing is lifted, catch or no catch', () => {
     const { scene, hunter, pack } = ready(true);
@@ -198,13 +201,37 @@ describe('a mission\'s thing lifted', () => {
     dialogBox.visible = false;
     scene.advanceHunterPack(0, 90_100);
     expect(hunter.mode).toBe('alerted');
-    expect(Math.hypot(hunter.position.x - THE_LANDING.x, hunter.position.y - THE_LANDING.y)).toBeGreaterThanOrEqual(12);
-    // It stands its "!" and a head start before it runs, so going straight for the ride gets away.
+    // On the screen, a tile in from its edges and below the clock's row (round 4
+    // of the first-session critic; which side of the player is `comeFor`'s own test).
+    expect(hunter.position.x).toBeGreaterThan(SCREEN.left / 16);
+    expect(hunter.position.x).toBeLessThan(SCREEN.right / 16 - 1);
+    expect(hunter.position.y).toBeGreaterThan(SCREEN.top / 16 + 1);
+    expect(hunter.position.y).toBeLessThan(SCREEN.bottom / 16 - 1);
+    // Its "!" is held till the player's first step, the head start at most, so going straight for the ride gets away.
+    expect(hunter.holdsTillYouMove).toBe(true);
     expect(hunter.timerMs).toBe(HUNTER_ALERT_MS + LIFT_CHASE_HEAD_START_MS);
     // The head start is stood, not taken off how long it knows where they are.
     expect(hunter.comingUntilMs! - (pack as unknown as { clockMs: number }).clockMs).toBe(LIFT_CHASE_HEAD_START_MS + HUNTER_COME_FOR_MS);
     expect(scene.runSession.liftChaseCome).toBe(true);
     expect(scene.runSession.stagedChaseCome).toBe(true);
+  });
+
+  it('holds the lift\'s hunter where it came on to the screen until the player sets off', () => {
+    const { scene, hunter } = ready(false);
+    scene.callTheMissionRide(true);
+    scene.advanceHunterPack(0, 20_000);
+    const cameTo = { ...hunter.position };
+    scene.advanceHunterPack(2_000, 22_000);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.position).toEqual(cameTo);
+    Object.assign(scene as object, { targetTile: { x: THE_LANDING.x - 1, y: THE_LANDING.y } });
+    scene.advanceHunterPack(16, 22_016);
+    // They see it start: a moment on its "!" after their first step, then the run.
+    expect(hunter.holdsTillYouMove).toBe(false);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.position).toEqual(cameTo);
+    scene.advanceHunterPack(HUNTER_IN_SIGHT_SET_OFF_MS, 22_016 + HUNTER_IN_SIGHT_SET_OFF_MS);
+    expect(hunter.mode).toBe('chase');
   });
 
   it('waits while the search the thing was taken from is still open', () => {

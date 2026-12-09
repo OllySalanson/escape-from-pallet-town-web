@@ -117,6 +117,25 @@ export const HUNTER_COME_FOR_MS = 18_000;
 const COME_FOR_LEAST_STEPS = 14;
 const COME_FOR_MOST_STEPS = 22;
 /**
+ * How far off, in your steps, a hunter comes from when it comes for you in
+ * sight (`comeFor`'s `sight`): far enough that the run is a run, near enough
+ * to be on the screen.
+ */
+const COME_IN_SIGHT_LEAST_STEPS = 4;
+const COME_IN_SIGHT_MOST_STEPS = 10;
+/**
+ * How long a hunter come in sight still stands on its "!" once the player has
+ * set off: they see it shout, and see it start. Swept from every place either
+ * guided mission lays its thing, 31 walks to the ride: running at their first
+ * step it was two to three tiles behind a player who kept walking, and caught
+ * fourteen of the 31 who took a quarter of a second at each corner and 26 who
+ * looked about for one second on the way. A second and a half after it, nobody
+ * who keeps walking is caught - corners, hesitation and all - three of 31 who
+ * stop a second are, and 27 who stop for two and a half (round 4 of the
+ * first-session critic, 9 Dec 2026).
+ */
+export const HUNTER_IN_SIGHT_SET_OFF_MS = 1_500;
+/**
  * How long the enrage's hunter takes to reach a player who stands still. The
  * same whatever the player was doing: the critic stood six tiles from an open
  * gate through the whole enrage and nothing came, and the next raid walked
@@ -216,6 +235,16 @@ export interface PackHunter {
   enraged: boolean;
   /** The pack's clock until which it knows where you are, having come for you (`comeFor`). */
   comingUntilMs?: number;
+  /** Come for you in sight: its "!" is held until your first step, and `HUNTER_IN_SIGHT_SET_OFF_MS` on, then it runs (`comeFor`'s `sight`). */
+  holdsTillYouMove?: boolean;
+}
+
+/** The tiles wholly on the player's screen, edges included: where a hunter that comes in sight may stand. */
+export interface PackSight {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
 }
 
 export type PackEvent =
@@ -874,8 +903,20 @@ export class HunterPack {
    * away from it and never through it. Nothing happens if one is already after
    * them or none is left to come. `headStartMs` holds it where it came out that
    * much longer before it runs. Answers what the screen should say.
+   *
+   * With `sight`, the tiles on the player's screen, it comes in sight instead,
+   * from `COME_IN_SIGHT_LEAST_STEPS` to `COME_IN_SIGHT_MOST_STEPS` off on that
+   * same far side, where it can see them, and holds its "!" until their first
+   * step and `HUNTER_IN_SIGHT_SET_OFF_MS` on (or until `headStartMs` runs out)
+   * before it runs at their pace: the lift's chase. Out of sight, a hunter after
+   * the key was never once on screen on either guided raid's walk to the ride,
+   * and only the replay at home said it had been there (round 4 of the
+   * first-session critic, 9 Dec 2026). Held till the first step, the gap is the
+   * same for a quick player and a slow one, so a walk to the ride keeps it
+   * behind, and every stop on the way is what lets it close. Out of sight as
+   * before where no tile on screen will do.
    */
-  comeFor(world: PackWorld, ways: readonly GridPosition[], headStartMs = 0): PackEvent[] {
+  comeFor(world: PackWorld, ways: readonly GridPosition[], headStartMs = 0, sight?: PackSight): PackEvent[] {
     if (this.hunters.some((hunter) => isAbroad(hunter) && isAfterYou(hunter))) {
       return [];
     }
@@ -889,7 +930,8 @@ export class HunterPack {
     if (!hunter) {
       return [];
     }
-    const tile = this.comingFrom(world, ways);
+    const inSight = sight ? this.comingInSight(world, ways, sight) : null;
+    const tile = inSight ?? this.comingFrom(world, ways);
     if (!tile) {
       return [];
     }
@@ -911,8 +953,63 @@ export class HunterPack {
       gap: null,
       path: [],
       facing: directionTowards(tile, world.player, hunter.facing),
+      holdsTillYouMove: inSight !== null,
     });
     return [{ kind: 'noticed', hunter }];
+  }
+
+  /**
+   * The tile it comes from in sight: on the player's screen, in their place,
+   * with a clear line to them so it is seen, and of those the one with the
+   * longest walk to the nearest way out, as `comingFrom` chooses, then the
+   * furthest off. Null where no tile on screen will do.
+   */
+  private comingInSight(world: PackWorld, ways: readonly GridPosition[], sight: PackSight): GridPosition | null {
+    const out = ways.length > 0 ? this.walksToNearest(world, ways) : null;
+    const start = world.player.y * world.width + world.player.x;
+    const seen = new Set<number>([start]);
+    let frontier = [start];
+    let found: GridPosition | null = null;
+    let foundFar = Number.NEGATIVE_INFINITY;
+    let foundOff = Number.NEGATIVE_INFINITY;
+    for (let steps = 1; steps <= COME_IN_SIGHT_MOST_STEPS && frontier.length > 0; steps += 1) {
+      const next: number[] = [];
+      for (const index of frontier) {
+        const x = index % world.width;
+        const y = (index / world.width) | 0;
+        for (const { x: dx, y: dy } of Object.values(DIRECTION_DELTAS)) {
+          const tile = { x: x + dx, y: y + dy };
+          if (tile.x < 0 || tile.y < 0 || tile.x >= world.width || tile.y >= world.height) {
+            continue;
+          }
+          const neighbour = tile.y * world.width + tile.x;
+          if (seen.has(neighbour) || world.blocked(neighbour) || this.hunterAt(tile) || !world.samePlace(world.player, tile)) {
+            continue;
+          }
+          seen.add(neighbour);
+          next.push(neighbour);
+          if (
+            steps < COME_IN_SIGHT_LEAST_STEPS ||
+            tile.x < sight.left ||
+            tile.x > sight.right ||
+            tile.y < sight.top ||
+            tile.y > sight.bottom ||
+            !clearLine(tile, world.player, world)
+          ) {
+            continue;
+          }
+          const far = out ? (out[neighbour] < 0 ? Number.MAX_SAFE_INTEGER : out[neighbour]) : steps;
+          const off = Math.hypot(tile.x - world.player.x, tile.y - world.player.y);
+          if (far > foundFar || (far === foundFar && off > foundOff)) {
+            found = tile;
+            foundFar = far;
+            foundOff = off;
+          }
+        }
+      }
+      frontier = next;
+    }
+    return found;
   }
 
   /**
@@ -1136,6 +1233,13 @@ export class HunterPack {
         }
       }
       this.look(hunter, world, events);
+      // Come in sight of a player standing still: the "!" waits for their first step, a moment on, and then it runs.
+      if (hunter.holdsTillYouMove && (hunter.mode !== 'alerted' || world.playerMoving)) {
+        hunter.holdsTillYouMove = false;
+        if (hunter.mode === 'alerted') {
+          hunter.timerMs = Math.min(hunter.timerMs, HUNTER_IN_SIGHT_SET_OFF_MS);
+        }
+      }
       if (hunter.timerMs > 0) {
         const spent = Math.min(budget, hunter.timerMs);
         hunter.timerMs -= spent;

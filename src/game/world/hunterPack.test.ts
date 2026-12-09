@@ -7,6 +7,7 @@ import { districtsForMap } from './districts';
 import { extractionPointsOn } from './extractionPoints';
 import {
   HUNTER_ALERT_MS,
+  HUNTER_IN_SIGHT_SET_OFF_MS,
   HUNTER_ARRIVAL_CLEARANCE,
   HUNTER_CHASE_STEP_MS,
   HUNTER_COME_FOR_MS,
@@ -617,6 +618,89 @@ describe('a hunter that comes for you', () => {
     const seenAt = hunter.lastSeen;
     pack.advance(worldOf(open, { x: 31, y: 20 }, { playerHidden: true }), HUNTER_ALERT_MS / 2);
     expect(hunter.lastSeen).toEqual(seenAt);
+  });
+});
+
+/**
+ * The lift's chase comes in sight (the first-session critic's round 4, 9 Dec
+ * 2026): sent from out of sight, the hunter after the key was never once on
+ * screen on either guided raid's walk to the ride, twenty and more steps behind
+ * a quick player, and only the replay at home said it had been there.
+ */
+describe('a hunter that comes for you in sight', () => {
+  // A road west to the way out, with the screen fifteen tiles across round the player.
+  const road = grid(Array.from({ length: 9 }, (_row, y) => (y === 0 || y === 8 ? '#'.repeat(70) : `.${'.'.repeat(68)}#`)));
+  const roadGround = groundOf({ x: 0, y: 0, width: 70, height: 9 }, { x: 66, y: 4 });
+  const player = { x: 30, y: 4 };
+  const way = { x: 0, y: 4 };
+  const sight = { left: 23, top: 1, right: 37, bottom: 7 };
+  const west = line(4, 30, 0);
+
+  it('stands on the screen, on the far side of you from the way out, where it can see you', () => {
+    const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
+    expect(pack.comeFor(worldOf(road, player), [way], 3_000, sight).map((event) => event.kind)).toEqual(['noticed']);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.holdsTillYouMove).toBe(true);
+    expect(hunter.position.x).toBeGreaterThan(player.x + 3);
+    expect(hunter.position.x).toBeLessThanOrEqual(sight.right);
+    expect(hunter.position.y).toBeGreaterThanOrEqual(sight.top);
+    expect(hunter.position.y).toBeLessThanOrEqual(sight.bottom);
+  });
+
+  it('holds its "!" while you stand, and runs a moment after your first step', () => {
+    const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
+    pack.comeFor(worldOf(road, player), [way], 3_000, sight);
+    const cameFrom = { ...hunter.position };
+    pack.advance(worldOf(road, player), 2_500);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.position).toEqual(cameFrom);
+    // Set off: they see it start, not stand on the "!" forever, nor be on them at once.
+    pack.advance(worldOf(road, player, { heading: { x: 29, y: 4 }, playerMoving: true }), 16);
+    expect(hunter.holdsTillYouMove).toBe(false);
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.timerMs).toBeLessThanOrEqual(HUNTER_IN_SIGHT_SET_OFF_MS);
+    pack.advance(worldOf(road, { x: 29, y: 4 }), HUNTER_IN_SIGHT_SET_OFF_MS);
+    expect(hunter.mode).toBe('chase');
+  });
+
+  it('never holds longer than its head start, set off late or not', () => {
+    const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
+    pack.comeFor(worldOf(road, player), [way], 1_000, sight);
+    pack.advance(worldOf(road, player), HUNTER_ALERT_MS + 900);
+    pack.advance(worldOf(road, player, { heading: { x: 29, y: 4 }, playerMoving: true }), 16);
+    expect(hunter.timerMs).toBeLessThanOrEqual(100);
+  });
+
+  it('runs anyway once the head start is out, on a player who never sets off', () => {
+    const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
+    pack.comeFor(worldOf(road, player), [way], 1_000, sight);
+    pack.advance(worldOf(road, player), HUNTER_ALERT_MS + 1_000 + 16);
+    expect(hunter.mode).toBe('chase');
+  });
+
+  it('is got away from by a walk straight to the way out, whenever it starts, and catches a stop on the way', () => {
+    for (const stopMs of [0, 400, 2_500]) {
+      const { pack } = hunterIn(roadGround, { mode: 'patrol' });
+      pack.comeFor(worldOf(road, player), [way], 3_000, sight);
+      expect(play(road, pack, west, { stopMs }).caught, `setting off after ${stopMs} ms`).toBe(false);
+    }
+    const halfway = () => {
+      const { pack } = hunterIn(roadGround, { mode: 'patrol' });
+      pack.comeFor(worldOf(road, player), [way], 3_000, sight);
+      expect(play(road, pack, line(4, 30, 15)).caught).toBe(false);
+      return pack;
+    };
+    // A look about half way along costs ground, and a real stop is caught.
+    expect(play(road, halfway(), line(4, 15, 0), { stopMs: 1_000 }).caught).toBe(false);
+    expect(play(road, halfway(), line(4, 15, 0), { stopMs: 3_000 }).caught).toBe(true);
+  });
+
+  it('comes from out of sight, as before, where no tile on screen will do', () => {
+    const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
+    pack.comeFor(worldOf(road, player), [way], 3_000, { left: 29, top: 3, right: 31, bottom: 5 });
+    expect(hunter.mode).toBe('alerted');
+    expect(hunter.holdsTillYouMove).toBe(false);
+    expect(Math.hypot(hunter.position.x - player.x, hunter.position.y - player.y)).toBeGreaterThanOrEqual(HUNTER_ARRIVAL_CLEARANCE);
   });
 });
 
