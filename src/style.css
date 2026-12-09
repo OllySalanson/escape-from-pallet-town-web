@@ -1121,7 +1121,10 @@ button {
   /* One column the stage's own width: an `auto` column grows to the widest
      child, which let a long line-up widen the stage it was drawn on. */
   grid-template-columns: minmax(0, 1fr);
-  align-content: center;
+  /* Centred only while it fits: a line-up still too tall for the stage once
+     it has given up all it can (`fitDefeatStage`) loses its foot, never the
+     line-up's head. */
+  align-content: safe center;
   justify-items: center;
   gap: clamp(12px, 3vh, 28px);
   padding: clamp(14px, 3vw, 30px);
@@ -1466,11 +1469,13 @@ button {
   .defeat-figure.is-last-stand,
   .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
     flex: none;
-    width: 76px;
+    width: var(--defeat-column, 76px);
+    min-width: var(--defeat-column-least, 0px);
   }
   .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
     flex: none;
-    width: 76px;
+    width: var(--defeat-column, 76px);
+    min-width: var(--defeat-column-least, 0px);
   }
   .defeat-figure::before {
     content: '';
@@ -1500,8 +1505,8 @@ button {
   .defeat-sprite,
   .defeat-figure.is-last-stand .defeat-sprite,
   .defeat-figure.is-trainer .defeat-sprite {
-    --defeat-tall: 64px;
-    height: 64px;
+    --defeat-tall: var(--defeat-picture, 64px);
+    height: var(--defeat-tall);
   }
   .defeat-figure.is-last-stand .defeat-sprite,
   .defeat-figure.is-trainer .defeat-sprite {
@@ -1510,6 +1515,60 @@ button {
   .defeat-plate {
     overflow-wrap: normal;
     word-break: keep-all;
+  }
+}
+/* A stage too short for its line-up and caption gives them room a step at a
+   time, as `fitDefeatStage` (ExtractionScene.ts) measures, and stops at the
+   first that fits. On a phone held upright nine figures stood three to a row
+   and were taller than the stage: the first row's pictures were cut off above
+   it and the caption's PRESS OK below (the phone hunt, 9 Dec 2026). First the
+   room round them goes, and the caption keeps only the room its own beats'
+   words take (`--defeat-caption-need`), not the most any caption could. */
+.defeat-stage.is-snug {
+  padding: 8px 4px;
+  gap: 8px;
+}
+.defeat-stage.is-snug .defeat-caption-room {
+  min-height: var(--defeat-caption-need, 0px);
+}
+.defeat-stage.is-snug .defeat-field {
+  padding: 0;
+}
+.defeat-stage.is-snug .defeat-cast {
+  padding-inline: 0;
+  gap: 8px 4px;
+}
+/* Then five columns a row where the narrow stage stood three, each as narrow
+   as five allow and never narrower than its own name: CHARMANDER and
+   POKÉDOLLARS are 62 pixels of letters, and a plate cut under them printed
+   them over the next one. */
+.defeat-stage.is-five {
+  --defeat-column: clamp(56px, calc((100% - 16px) / 5), 76px);
+  --defeat-column-least: min-content;
+}
+/* Then the plates at the least height a short window gives them, and the
+   rows closer. */
+.defeat-stage.is-low {
+  --defeat-band: 42px;
+}
+.defeat-stage.is-low .defeat-cast {
+  row-gap: 4px;
+}
+/* Last, what still stands three rows deep - a team of six with long names -
+   draws its pictures at half their height. The columns and the pictures are
+   the narrow layout's, so only there do these two steps change anything. */
+.defeat-stage.is-small {
+  --defeat-picture: 32px;
+}
+@media (width <= 600px) {
+  .defeat-stage.is-small .defeat-item-glyph {
+    width: 24px;
+    border-width: 2px;
+    box-shadow: none;
+  }
+  .defeat-stage.is-small .defeat-item-glyph img {
+    width: 16px;
+    height: 16px;
   }
 }
 /* Beat one: the line-up goes down. Stepped easing keeps the motion reading as

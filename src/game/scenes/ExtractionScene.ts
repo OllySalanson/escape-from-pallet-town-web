@@ -280,6 +280,12 @@ export class ExtractionScene extends Phaser.Scene {
       return;
     }
     this.defeatStage = stage;
+    // Fitted to its window as it is laid out, before it is first drawn - an
+    // observer answers once as it starts watching a stage on screen - and
+    // again whenever the window changes, a phone turned or its bar sliding.
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => fitDefeatStage(stage, sequence.beats)).observe(stage);
+    }
     // A click anywhere on the stage advances, so the prompt is a signpost for
     // the behaviour rather than the only target for it.
     this.beatGate = createBeatGate(sequence.holdMs);
@@ -1481,6 +1487,69 @@ function closeUpTheTeam(stage: HTMLElement): void {
     }
   }
   team.style.setProperty('--close', String(matesOverlap(room, mates)));
+}
+
+/**
+ * What the defeat's stage gives up when its line-up and caption do not fit, in
+ * order (`.defeat-stage.is-snug` in `style.css`): the room round them, then
+ * columns as narrow as their names, five a row, then its plates' height, then
+ * half its pictures' height.
+ * On a phone held upright nine figures stood three to a row, taller than the
+ * stage, and the first row's pictures were cut off above it and PRESS OK
+ * below it (the phone hunt, 9 Dec 2026).
+ */
+export const DEFEAT_FIT_STEPS = ['is-snug', 'is-five', 'is-low', 'is-small'] as const;
+
+/**
+ * Takes the defeat's stage a step at a time until its line-up and caption fit
+ * inside its padding, measured as `fitMomentStage` measures: by its parts, and
+ * only those that stand in its flow - the flash is laid over all of it. From
+ * the first step the caption keeps room for the tallest of its own beats'
+ * words rather than for the longest any caption could be
+ * (`--defeat-caption-need`), so the line-up still never moves between beats.
+ */
+export function fitDefeatStage(stage: HTMLElement, beats: readonly DefeatBeat[]): void {
+  stage.style.setProperty('--defeat-caption-need', `${tallestCaption(stage, beats)}px`);
+  const fits = (): boolean => {
+    const box = stage.getBoundingClientRect();
+    const style = getComputedStyle(stage);
+    const top = box.top + (Number.parseFloat(style.paddingTop) || 0);
+    const bottom = box.bottom - (Number.parseFloat(style.paddingBottom) || 0);
+    return [...stage.children]
+      .filter((part) => getComputedStyle(part).position !== 'absolute')
+      .every((part) => {
+        const at = part.getBoundingClientRect();
+        return at.top >= top - 0.5 && at.bottom <= bottom + 0.5;
+      });
+  };
+  stage.classList.remove(...DEFEAT_FIT_STEPS);
+  for (const step of DEFEAT_FIT_STEPS) {
+    if (fits()) {
+      return;
+    }
+    stage.classList.add(step);
+  }
+}
+
+/** How tall the caption stands with each beat's words in it, at the most: written in and put back before anything is drawn. */
+function tallestCaption(stage: HTMLElement, beats: readonly DefeatBeat[]): number {
+  const headline = stage.querySelector<HTMLElement>('[data-defeat-headline]');
+  const detail = stage.querySelector<HTMLElement>('[data-defeat-detail]');
+  const prompt = stage.querySelector<HTMLElement>('[data-defeat-prompt]');
+  const caption = headline?.parentElement;
+  if (!headline || !detail || !prompt || !caption) {
+    return 0;
+  }
+  const was = [headline.textContent, detail.textContent, prompt.textContent];
+  let tallest = 0;
+  for (const beat of beats) {
+    headline.textContent = beat.headline;
+    detail.textContent = keepNamesWhole(beat.detail);
+    prompt.textContent = beat.prompt;
+    tallest = Math.max(tallest, caption.getBoundingClientRect().height);
+  }
+  [headline.textContent, detail.textContent, prompt.textContent] = was;
+  return Math.ceil(tallest);
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */
