@@ -230,6 +230,12 @@ export class HarbourCloudView {
   }
 
   private draw(lifted: number): void {
+    this.paintBanks(lifted);
+    this.showTeases(lifted);
+  }
+
+  /** A picture of each bank from `lifted` on, painted for that many banks gone. */
+  private paintBanks(lifted: number): void {
     let grid: Int8Array | null = null;
     for (let bank = lifted; bank < CLOUD_BANKS.length; bank += 1) {
       const [onItsTiles, spilt] = this.layers(bank, lifted);
@@ -261,7 +267,6 @@ export class HarbourCloudView {
       });
       this.pictures.push({ bank, layers });
     }
-    this.showTeases(lifted);
   }
 
   private showTeases(lifted: number): void {
@@ -331,12 +336,48 @@ export class HarbourCloudView {
       return [pour, AVENUE_FOOT, AVENUE_HEAD, PIT_MOUTH].map((point) => ({ x: point.x * TILE, y: point.y * TILE }));
     });
     const river = this.still ? null : this.scene.add.graphics().setDepth(HARBOUR_CLOUD_DEPTH + 0.01);
+    const stillShut = Math.max(...banks) + 1;
+    this.openTheSeams(stillShut);
     // The first breath leaves its square grey: laid under the cloud now, so it
-    // is there as the cloud goes off it.
+    // is there as the cloud goes off it, with the edges of the banks still shut
+    // spilt over it.
     if (banks.includes(0)) {
       this.freeze = this.layFreeze();
+      if (this.freeze) {
+        this.spillOverTheGrey(this.freeze, stillShut);
+      }
     }
     this.breath = { banks, layers, river, paths, elapsedMs: 0, opened: false, pace: banks.includes(0) ? FIRST_BREATH_PACE : 1 };
+  }
+
+  /**
+   * The banks still shut were painted against the cloud of the banks going,
+   * where the edge between them is a ruled seam nobody sees. As those thinned,
+   * the seam stood out as a square block of cloud, and only as the breath
+   * ended did it billow (the first session's look, 9 Dec 2026, the lab's bank
+   * going off the square under BROCK's quay). So they are painted again for
+   * `lifted` banks gone as the breath starts, under the thinning, and what
+   * the thinning uncovers is their own billowing edge.
+   */
+  private openTheSeams(lifted: number): void {
+    const stillShut = this.pictures.filter((picture) => picture.bank >= lifted);
+    for (const picture of stillShut) {
+      picture.layers.forEach((layer) => {
+        layer.image.destroy();
+        layer.wash?.destroy();
+      });
+    }
+    if (this.wobbling && stillShut.includes(this.wobbling)) {
+      this.wobbling = null;
+      this.wobbleMs = 0;
+    }
+    this.pictures = this.pictures.filter((picture) => picture.bank < lifted);
+    // The banks going are drawn over what is painted under them.
+    for (const layer of this.pictures.flatMap((picture) => picture.layers)) {
+      layer.image.setDepth(layer.image.depth + 0.002);
+      layer.wash?.setDepth(layer.wash.depth + 0.002);
+    }
+    this.paintBanks(lifted);
   }
 
   /** The grey of the square the first breath leaves, in the shape the cloud lay in. */
@@ -498,15 +539,13 @@ export class HarbourCloudView {
       );
       this.pictures = [];
       this.breath = null;
-      // The banks still shut were painted against cloud where these were: paint
-      // them again against open ground, so their edges billow out over it.
+      // The banks still shut were painted against open ground as it began
+      // (`openTheSeams`): these are the same pictures, laid at their own depth.
       const lifted = Math.max(...breath.banks) + 1;
       this.lifted = lifted;
       this.forgetOtherCounts(lifted);
       this.draw(lifted);
-      if (this.freeze) {
-        this.spillOverTheGrey(this.freeze);
-      } else {
+      if (!this.freeze) {
         this.wake(breath.banks);
       }
     }
@@ -590,8 +629,8 @@ export class HarbourCloudView {
    * square's ruled edge by the grey above them they read as walls, and anybody
    * standing in their fringe is in the cloud, not in colour.
    */
-  private spillOverTheGrey(freeze: Freeze): void {
-    for (const picture of this.pictures) {
+  private spillOverTheGrey(freeze: Freeze, stillShut: number): void {
+    for (const picture of this.pictures.filter((each) => each.bank >= stillShut)) {
       for (const layer of picture.layers) {
         if (!layer.key.includes('-spill')) continue;
         const origin = ORIGINS.get(layer.key);
