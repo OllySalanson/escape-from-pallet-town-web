@@ -143,3 +143,39 @@ describe('a Pokemon Tower floor', () => {
     expect(failing(made.file)).toEqual([]);
   });
 });
+
+/**
+ * Walking out of a house names the outdoors again, so a file with places gets
+ * a district for its outdoors - unless the maker's own districts name every
+ * tile of outdoor ground there is, when it would be a place with no ground.
+ * Asked of a district laid over the rest a tile at a time.
+ */
+describe('the outdoors of a map with places', () => {
+  const outdoors = (districts: MapFile['districts']): boolean =>
+    buildPlayerMap({ ...TOWER, districts }).districts.some((district) => district.id.endsWith('/outdoors'));
+  const named = { name: 'The Field', wildlife: 'meadow' } as const;
+
+  it('is a district of its own while any of its open ground has no name', () => {
+    expect(outdoors([])).toBe(true);
+    // All but the one walkable column on the east.
+    expect(outdoors([{ ...named, x: 0, y: 0, width: W - 3, height: H }])).toBe(true);
+    // All but the gap's last row.
+    expect(outdoors([{ ...named, x: 0, y: 0, width: W, height: H - 1 }])).toBe(true);
+  });
+
+  it('is no district once the maker has named every tile of it, in as many pieces as they like', () => {
+    expect(outdoors([{ ...named, x: 0, y: 0, width: W, height: H }])).toBe(false);
+    expect(
+      outdoors([
+        { ...named, x: 0, y: 0, width: W - 3, height: H },
+        { ...named, x: W - 3, y: 0, width: 3, height: H },
+      ]),
+    ).toBe(false);
+    // Only open ground needs a name: the wood round the edge can be left out.
+    expect(outdoors([{ ...named, x: 2, y: 2, width: W - 4, height: H - 2 }])).toBe(false);
+  });
+
+  it('is still a district when the only names given are a place indoors', () => {
+    expect(outdoors([{ ...named, area: 'crypt', x: 0, y: 0, width: W, height: H }])).toBe(true);
+  });
+});
