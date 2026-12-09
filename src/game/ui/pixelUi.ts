@@ -1,5 +1,5 @@
 import { keysLineMarkup } from './keycaps';
-import { formatMoney, itemRefAt, pieceRefKey, type GridCargoPlacement, type GridPacking } from '../items';
+import { canRotate, formatMoney, itemRefAt, pieceRefKey, type GridCargoPlacement, type GridPacking } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
@@ -485,8 +485,11 @@ export interface PixelGridArranging {
   /** Names this container to the controller, and to the markup that finds it. */
   readonly name: string;
   readonly ghost?: PixelGridGhost;
-  /** What the help bar says while the cursor is on a block. */
-  readonly help?: string;
+  /**
+   * What the help bar says while the cursor is on a block, by whether that
+   * block turns: R said over a Potion's one square turned nothing.
+   */
+  readonly help?: (turns: boolean) => string;
 }
 
 /**
@@ -538,12 +541,13 @@ export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string
     extra = '',
   ): string => {
     const seat = `grid-column:${placement.x + 1}/span ${placement.width};grid-row:${placement.y + 1}/span ${placement.height}`;
+    const help = arranging?.help?.(canRotate(placement));
     const carried = held?.key === key ? ' is-carried' : '';
     const says = ` data-describes="${escapeAttribute(describes)}"`;
     if (!arranging) {
       return `<span class="${className}${carried}"${says} style="${seat}"${extra}>${body}</span>`;
     }
-    return `<button type="button" class="${className}${carried}"${says} style="${seat}" data-grid-piece="${escapeAttribute(key)}" data-grid-owner="${escapeAttribute(arranging.name)}"${extra}${arranging.help ? ` data-help="${escapeAttribute(arranging.help)}"` : ''}>${body}</button>`;
+    return `<button type="button" class="${className}${carried}"${says} style="${seat}" data-grid-piece="${escapeAttribute(key)}" data-grid-owner="${escapeAttribute(arranging.name)}"${extra}${help ? ` data-help="${escapeAttribute(help)}"` : ''}>${body}</button>`;
   };
   const blocks = packing.placements
     .map((placement, index) => {

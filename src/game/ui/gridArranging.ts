@@ -5,6 +5,7 @@ import {
   pieceAt,
   pieceRefKey,
   placementOf,
+  canRotate,
   seatPiece,
   shapeOf,
   turnPiece,
@@ -302,6 +303,13 @@ export class GridArranging {
     const packing = this.host.packing(owner);
     if (!packing) {
       return false;
+    }
+    // A piece as wide as it is tall is the same either way round: nothing to
+    // say, and never "no room", which it was told.
+    const placement = placementOf(packing, ref);
+    if (placement && !canRotate(placement)) {
+      this.host.sound('refused');
+      return true;
     }
     const turned = turnPiece(packing, ref);
     if (!turned) {

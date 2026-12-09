@@ -3,8 +3,11 @@ import { errandForItem, giverCalled } from '../hub/errands';
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import {
+  canRotate,
   footprintOf,
   gridCells,
+  itemRefAt,
+  pieceRefKey,
   isCurrency,
   itemAmountFor,
   itemCountTag,
@@ -47,6 +50,7 @@ import {
 } from '../ui/teachScreen';
 import { EVOLVE_MOMENT_ARMING_MS, evolveMomentBody, type EvolveMomentView } from '../ui/evolveMoment';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
+import { PACK_TURN_KEY } from '../input/keyBindings';
 import {
   CLOCK_STOPPED,
   escapeAttribute,
@@ -179,8 +183,8 @@ const pocketTag = (item: ItemDefinition): string =>
  */
 const MOMENT_ARMING_MS = Math.min(RELEASE_ARMING_MS, 300);
 
-const ARRANGE_HELP =
-  'ENTER picks this up and puts it down · arrows carry it · R turns it · ESC puts it back.';
+const arrangeHelp = (turns: boolean): string =>
+  `ENTER picks this up and puts it down · arrows carry it${turns ? ` · ${PACK_TURN_KEY} turns it` : ''} · ESC puts it back.`;
 
 /**
  * The Bicycle, as the world it is ridden in sees it: whether the player is on
@@ -425,9 +429,18 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     // A piece in the player's hand owns the arrow keys, R, ENTER and ESC: ESC
-    // puts it back where it came from rather than shutting the bag on it.
-    if (this.arranging.handleKey(event, document.activeElement)) {
+    // puts it back where it came from rather than shutting the bag on it. R
+    // with the cursor on a CARRIED tile turns that thing in the pack.
+    const turning = isTurnKey(event) && !this.usingItemId;
+    if (this.arranging.handleKey(event, turning ? this.pieceToTurn(document.activeElement) : document.activeElement)) {
       event.preventDefault();
+      return;
+    }
+    // The keys line offers R while something in the pack turns, so R on what
+    // does not turn answers too, rather than being a dead key on the pad.
+    if (turning && this.packTurns) {
+      event.preventDefault();
+      audioManager.play('denied');
       return;
     }
     // B is what opened this, so B is what the player will press to leave it.
@@ -520,9 +533,12 @@ export class BagScene extends Phaser.Scene {
             close: { attribute: 'data-close' },
             aside: CLOCK_STOPPED,
             body: using ? this.recipientBody(using) : this.pocketBody(),
+            // R turn while something in the pack turns, so the touch pad has a
+            // TURN for it: on a phone the help's "R turns it" named a key
+            // nothing on the glass pressed (the phone hunt, 9 Dec 2026).
             hints: using
               ? 'ARROWS move · ENTER give it · ESC back'
-              : 'ARROWS move · ENTER use · X drop · ESC back',
+              : `ARROWS move · ENTER use · X drop${this.packTurns ? ` · ${PACK_TURN_KEY} turn` : ''} · ESC back`,
             status,
           },
     );
@@ -707,7 +723,7 @@ export class BagScene extends Phaser.Scene {
   private packWindow(): string {
     const grid = pixelGrid(this.bag.layout(), (itemId) => itemIcon(itemId), {
       label: 'The raid pack',
-      arrange: { name: 'pack', ghost: this.arranging.ghostFor('pack'), help: ARRANGE_HELP },
+      arrange: { name: 'pack', ghost: this.arranging.ghostFor('pack'), help: arrangeHelp },
     });
     // TIDY is the automatic pack made into a deed rather than the only
     // behaviour there is, and it says what it will do because it throws away an
@@ -1223,6 +1239,36 @@ export class BagScene extends Phaser.Scene {
     const footprint = footprintOf(itemId);
     return footprint.width * footprint.height;
   }
+
+  /** Whether anything in the pack is longer one way than the other, and so turns. */
+  private get packTurns(): boolean {
+    const layout = this.bag.layout();
+    return layout.placements.some(canRotate) || layout.cargo.some(canRotate);
+  }
+
+  /**
+   * The piece R turns: the one the cursor is on in the pack, or, with the
+   * cursor on a CARRIED tile, the first of that thing's own pieces that turns.
+   */
+  private pieceToTurn(focused: Element | null): Element | null {
+    const tile = focused instanceof HTMLElement && !focused.closest('[data-grid]') ? focused.closest<HTMLElement>('[data-item]') : null;
+    const itemId = tile?.dataset.item;
+    if (!itemId) {
+      return focused;
+    }
+    const layout = this.bag.layout();
+    const index = layout.placements.findIndex((placement) => placement.itemId === itemId && canRotate(placement));
+    if (index < 0) {
+      return focused;
+    }
+    const key = pieceRefKey(itemRefAt(layout, index)).replace(/["\\]/g, '\\$&');
+    return this.menuOverlay?.root.querySelector(`[data-grid="pack"] [data-grid-piece="${key}"]`) ?? focused;
+  }
+}
+
+/** R, the key that turns a piece in the pack, with no modifier (`arrangeIntentFor`). */
+function isTurnKey(event: KeyboardEvent): boolean {
+  return !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === PACK_TURN_KEY.toLowerCase();
 }
 
 /**

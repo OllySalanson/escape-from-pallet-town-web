@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { EMPTY_ARRANGEMENT, packContents } from '../items';
 import { arrangeIntentFor, GridArranging } from './gridArranging';
 
@@ -325,5 +325,60 @@ describe('a finger carried from one container to another', () => {
     stash.fire('pointerup', finger(25, 25));
     expect(moved).toEqual([]);
     expect(packing.cargo.find((piece) => piece.cargoId === 'a')).toMatchObject({ x: 2, y: 2 });
+  });
+});
+
+/**
+ * R on a piece the cursor rests on. A piece as wide as it is tall is the same
+ * either way round, and was told "No room to turn it there. Pick it up and
+ * move it first." - words about a problem it did not have (the phone hunt,
+ * 9 Dec 2026, once the raid pack's TURN was on the pad).
+ */
+describe('R on a piece the cursor is on', () => {
+  class StandIn {
+    public readonly dataset: Record<string, string>;
+    public constructor(dataset: Record<string, string>) {
+      this.dataset = dataset;
+    }
+    public closest(): StandIn {
+      return this;
+    }
+  }
+
+  it('turns one that is longer one way, and only refuses one as wide as it is tall', () => {
+    vi.stubGlobal('HTMLElement', StandIn);
+    try {
+      const pieces = [
+        { cargoId: 'long', name: 'L', width: 1, height: 2 },
+        { cargoId: 'square', name: 'S', width: 1, height: 1 },
+      ];
+      let packing = packContents({}, { width: 4, height: 4 }, pieces, EMPTY_ARRANGEMENT);
+      const said: string[] = [];
+      const sounds: string[] = [];
+      const arranging = new GridArranging({
+        packing: () => packing,
+        commit: (_name, arrangement) => {
+          packing = packContents({}, packing.size, pieces, arrangement);
+        },
+        redraw: () => undefined,
+        say: (message) => said.push(message),
+        sound: (kind) => sounds.push(kind),
+      });
+      const on = (cargoId: string) => new StandIn({ gridPiece: `cargo:${cargoId}`, gridOwner: 'pack' }) as unknown as Element;
+
+      expect(arranging.handleKey(press('r'), on('square'))).toBe(true);
+      expect(sounds).toEqual(['refused']);
+      expect(said).toEqual([]);
+
+      const long = packing.cargo.find((piece) => piece.cargoId === 'long')!;
+      expect([long.width, long.height]).toEqual([1, 2]);
+      expect(arranging.handleKey(press('r'), on('long'))).toBe(true);
+      const turned = packing.cargo.find((piece) => piece.cargoId === 'long')!;
+      expect([turned.width, turned.height]).toEqual([2, 1]);
+      expect(sounds).toEqual(['refused', 'place']);
+      expect(said).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
