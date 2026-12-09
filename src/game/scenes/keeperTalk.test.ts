@@ -19,7 +19,7 @@ import { raidHeartbeat } from '../run/raidInFlight';
 import { roomNamed } from '../base/rooms';
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import { boardNotices } from '../base/labBoard';
-import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
+import { CHARMANDER, PIDGEY, Pokemon, PokemonParty, SPECIES_BY_ID } from '../pokemon';
 import { ALL_SPECIES } from '../pokemon/species';
 import { Bag } from '../items';
 import { KEEPER_GREETINGS, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
@@ -533,7 +533,7 @@ describe('the Day-Care Man, at his fence', () => {
 });
 
 describe('at the rail', () => {
-  const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = []) => {
+  const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = [], partySize = 1) => {
     const learned: string[] = [];
     const said: (readonly string[])[] = [];
     const asked: { question: string; options?: readonly string[]; says?: string; startsOn?: string; keysArmingMs?: number }[] = [];
@@ -542,7 +542,7 @@ describe('at the rail', () => {
     const left = [...answers];
     const scene = BaseScene.prototype as unknown as Record<string, unknown>;
     const game = manager.load()!;
-    const party = game.stash.listPokemon().slice(0, 1);
+    const party = game.stash.listPokemon().slice(0, partySize);
     const stand = {
       saveManager: manager,
       savedGame: game,
@@ -606,6 +606,7 @@ describe('at the rail', () => {
       },
       sayFirstWords: scene.sayFirstWords,
       hearFirstWords: scene.hearFirstWords,
+      noteBenchAsked: scene.noteBenchAsked,
       kitPicture: scene.kitPicture,
       openHallPanel: (...panel: unknown[]) => opened.push(panel),
       // Looking down is learning SPACE at the rail (`railKeyHint.test.ts`).
@@ -688,6 +689,30 @@ describe('at the rail', () => {
     const again = lookDown(manager);
     expect(again.said).toEqual([]);
     expect(again.asked).toEqual([]);
+  });
+
+  /**
+   * Bill's EEVEE, mission 6's reward, waited in THE CHEST through every raid
+   * after: the one question had gone on PIDGEY before mission 5 (the mid-game
+   * look, 9 Dec 2026). Each Pokemon received is asked about once.
+   */
+  it('offers a Pokemon received later beside a team of two, once, with no word from Oak', () => {
+    const progress = { firstWordsHeard: ['lab', 'benchCatch'], raidRecord: { 'greystone-vale': { deployed: 5, extracted: 5, wiped: 0 } } };
+    const manager = saved(progress, (stash) => {
+      stash.addPokemon(new Pokemon(PIDGEY, 6), 'pidgey-1');
+      stash.addPokemon(new Pokemon(SPECIES_BY_ID.eevee, 5), 'eevee-1');
+    });
+    const game = manager.load()!;
+    manager.save({ ...game, raidProgress: { ...game.raidProgress, benchKnown: game.stash.listPokemon().slice(0, 2).map(({ id }) => id) } });
+
+    const first = lookDown(manager, undefined, [false], 2);
+    expect(first.said).toEqual([]);
+    expect(first.asked.map(({ options }) => options)).toEqual([['TAKE EEVEE', 'NOT NOW']]);
+    expect(first.toggled).toEqual([]);
+    expect(first.opened).toEqual([['rim']]);
+
+    // NOT NOW is an answer: it is not asked again.
+    expect(lookDown(manager, undefined, [], 2).asked).toEqual([]);
   });
 });
 
