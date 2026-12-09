@@ -823,4 +823,28 @@ describe('the stage a raid that got out opens on, standing in the place', () => 
     const core = /--band: rgb\(18 16 17 \/ (\d+)%\);/.exec(band);
     expect(Number(core?.[1])).toBeGreaterThan(Number(stage?.[1]));
   });
+
+  it('keeps the band two units clear of the line over it and the row under it, at either gap the stage keeps (the first session\'s look, 9 Dec 2026)', () => {
+    const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    const units = (pattern: RegExp): number => Number(pattern.exec(css)?.[1] ?? Number.NaN);
+    const band = /\.moment-stage\.is-in-place \.moment-scene::before \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    const over = Number(/top: calc\(var\(--u\) \* -(\d+)\);/.exec(band)?.[1]);
+    const under = Number(/bottom: calc\(var\(--u\) \* -(\d+)\);/.exec(band)?.[1]);
+    const gaps = {
+      wide: units(/:where\(\.pixel-ui\) \.moment-stage \{[^}]*?gap: calc\(var\(--u\) \* (\d+)\);/),
+      tight: units(/\.moment-stage\.is-tight,\s*:where\(\.pixel-ui\) \.moment-stage\.is-tight \.moment-stats \{\s*gap: calc\(var\(--u\) \* (\d+)\);/),
+    };
+    const scene = {
+      wide: units(/\.moment-stage\.is-in-place \.moment-scene \{[^}]*?margin-top: calc\(var\(--u\) \* (\d+)\);/),
+      tight: units(/\.moment-stage\.is-in-place\.is-tight \.moment-scene \{\s*margin-top: calc\(var\(--u\) \* (\d+)\);/),
+    };
+    const stats = {
+      wide: units(/\.moment-stage\.is-in-place \.moment-stats \{\s*margin-top: calc\(var\(--u\) \* (\d+)\);/),
+      tight: units(/\.moment-stage\.is-in-place\.is-tight \.moment-stats \{\s*margin-top: calc\(var\(--u\) \* (\d+)\);/),
+    };
+    for (const fit of ['wide', 'tight'] as const) {
+      expect(gaps[fit] + scene[fit] - over, `over the band, ${fit}`).toBe(2);
+      expect(gaps[fit] + stats[fit] - under, `under the band, ${fit}`).toBe(2);
+    }
+  });
 });
