@@ -476,6 +476,16 @@ describe('RaidHud place board (the first session\'s look, 7 Dec 2026)', () => {
     expect(dropping.find).toEqual(rested.find);
   });
 
+  it('stays solid over a figure, as the harbour\'s board does, where the clock beside it fades', () => {
+    const stub = stubScene(400);
+    const hud = new RaidHud(stub.scene);
+    hud.render({ ...STATE, weather: null, place: { name: 'THE WEST BANK', drop: 1 }, found }, 0);
+    const [clock, board] = hud.occupied;
+    hud.render({ ...STATE, weather: null, place: { name: 'THE WEST BANK', drop: 1 }, found, behind: [{ ...board }, { ...clock }] }, 0);
+    expect(new Set(stub.fills.filter((fill) => overlaps(fill, board)).map((fill) => fill.alpha))).toEqual(new Set([1]));
+    expect(stub.fills.some((fill) => overlaps(fill, clock) && fill.alpha === SEEN_THROUGH_ALPHA)).toBe(true);
+  });
+
   it('is not drawn at all before it has begun to drop', () => {
     const { texts } = render(0);
     expect(texts.find((text) => text.lines[0] === 'THE LAMMAS')?.visible).toBe(false);
