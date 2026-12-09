@@ -1406,3 +1406,22 @@ describe("FAVOURS' notebook", () => {
     expect(rulesFor('.pixel-ui .favour-list > .px-window:has(.px-detail)')).toMatch(/grid-template-rows:\s*auto minmax\(0, 1fr\) auto;/);
   });
 });
+
+describe("a narrow column's Pokémon rows", () => {
+  // A bar beside a short name and under a long one made rows of two shapes:
+  // RAID LOST's AT STAKE stood CHARMANDER's bar under its name and EEVEE's
+  // beside it (the first session's look, 9 Dec 2026). The health is in figures
+  // on the line below, so the bar is left out where the column is narrow.
+  it("leave the health bar out in THE LOCKER's list and a raid result's AT STAKE", () => {
+    const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
+    const hidden = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /(?:^|[\s;])display:\s*none;/.test(body))
+      .map(([, selector]) => selector.trim());
+    for (const column of ['.secure-group', '.extraction-gamble']) {
+      expect(
+        hidden.some((selector) => selector.includes(column) && selector.endsWith('.px-row-line > .px-hp')),
+        column,
+      ).toBe(true);
+    }
+  });
+});

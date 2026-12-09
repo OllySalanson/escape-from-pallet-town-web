@@ -4811,8 +4811,10 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 /* The locker's list is about squares and its column is narrow: a bar beside a
    short name and under a long one made rows of two heights, and the health is
-   on the line below in figures anyway. */
-:where(.pixel-ui) .secure-group .px-row-line > .px-hp {
+   on the line below in figures anyway. So is a raid result's AT STAKE, about
+   what was kept: RAID LOST stood CHARMANDER's bar under its name and EEVEE's
+   beside it, two rows two shapes (the first session's look, 9 Dec 2026). */
+:where(.pixel-ui) :is(.secure-group, .extraction-gamble) .px-row-line > .px-hp {
   display: none;
 }
 
