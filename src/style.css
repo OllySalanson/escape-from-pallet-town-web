@@ -1944,6 +1944,15 @@ button {
     box-shadow: none;
   }
 }
+/* The same window with the game at 2x, over a fight: half way down the right edge
+   the tab stood on the corner of the player's HP plate, so in a fight it hangs a
+   game pixel under SETTINGS and HELP, which stand over the game's corner here,
+   over the sky above the foe (`markFightOnScreen` in feedback/feedbackTabCover.ts). */
+@media (min-width: 640px) and (max-width: 671px) and (min-height: 480px) and (max-height: 511px) {
+  body.fight-on-screen .feedback-tab {
+    top: 28px;
+  }
+}
 /* A window the size of the smallest screen at 1x: any tab of the usual size stands
    on something (the rack's DONE, the rim card's last line, a battle plate), so here it
    is one line of the face in the very corner, and the F key is there as ever. */

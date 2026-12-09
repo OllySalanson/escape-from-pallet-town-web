@@ -64,3 +64,29 @@ export function feedbackTabOverGame(
   }
   return tabOverGame(tab.getBoundingClientRect(), canvas.getBoundingClientRect(), game);
 }
+
+/**
+ * The page's mark while a fight is on screen (`body.fight-on-screen` in
+ * `style.css`). In a window that leaves the tab no room of its own - 640x480,
+ * the game at 2x - the tab stands half way down the game's right edge, and over
+ * a fight that is the corner of the player's HP plate: CHARMANDER's frame ran
+ * under it from the plate's top down to its HP bar (the first-missions hunt,
+ * 9 Dec 2026). While a fight is up there, it hangs from SETTINGS and HELP
+ * instead, over the sky above the foe.
+ */
+export const FIGHT_ON_SCREEN = 'fight-on-screen';
+
+interface MarkedPage {
+  readonly body: { readonly classList: { add(name: string): void; remove(name: string): void } };
+}
+
+/** Marks the page for a fight that has just started; the call it hands back takes the mark away. */
+export function markFightOnScreen(
+  page: MarkedPage | undefined = typeof document === 'undefined' ? undefined : document,
+): () => void {
+  if (!page) {
+    return () => undefined;
+  }
+  page.body.classList.add(FIGHT_ON_SCREEN);
+  return () => page.body.classList.remove(FIGHT_ON_SCREEN);
+}
