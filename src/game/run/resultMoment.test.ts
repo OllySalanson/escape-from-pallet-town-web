@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ExtractionReport } from './extractionReport';
-import { resultMoment, STOW_SHOWN } from './resultMoment';
+import { LEFT_SHOWN, resultMoment, STOW_SHOWN } from './resultMoment';
 
 const EMPTY = { pokemon: [], items: [] };
 const report = (more: Partial<ExtractionReport>): ExtractionReport =>
@@ -40,6 +40,7 @@ describe('the moment a raid that got out opens on', () => {
       stow: null,
       team: [],
       packItemId: 'raid-pack',
+      left: [],
     });
   });
 
@@ -110,6 +111,7 @@ describe('the moment a raid that got out opens on', () => {
       stow: { things: [item('mooring-rope'), item('lamp-oil')], more: 0 },
       team: [],
       packItemId: 'raid-pack',
+      left: [],
     });
     expect(resultMoment(banked([item('money', 110)]))).toMatchObject({ headline: 'YOU GOT OUT!', money: 110, stow: null, picture: null });
   });
@@ -168,6 +170,31 @@ describe('the moment a raid that got out opens on', () => {
     it('shows nothing going in when nothing did, or when the raid could not be saved', () => {
       expect(resultMoment(banked([]))?.stow).toBeNull();
       expect(resultMoment(report({ saved: false, ledger: { pokemon: [], items: [item('potion')] } }))?.stow).toBeNull();
+    });
+  });
+
+  /**
+   * The first-session critic's round 5, 9 Dec 2026: the first raid's ₽75 past
+   * JOY's bag was named only in the full report's last line, which a newcomer
+   * never opened. The stage shows it as an empty cell beside what came home.
+   */
+  describe('what the raid walked out past', () => {
+    const left = (label: string, itemId = 'money', quantity = 75) => ({ itemId, label, quantity });
+
+    it('stands each prize left on the ground beside the haul, whatever the deed', () => {
+      expect(resultMoment(banked([item('potion')], { leftBehind: [left('₽75')] }))?.left).toEqual([left('₽75')]);
+      const caught = report({ saved: true, ledger: { pokemon: [pidgey], items: [] }, ledgerFound: { pokemon: [pidgey], items: [] }, leftBehind: [left('₽75')] });
+      expect(resultMoment(caught)).toMatchObject({ headline: 'PIDGEY CAUGHT!', left: [left('₽75')] });
+      expect(resultMoment(banked([], { leftBehind: [left('Fire Stone', 'fire-stone', 1)] }))).toMatchObject({ headline: 'HOME SAFE', left: [left('Fire Stone', 'fire-stone', 1)] });
+    });
+
+    it(`shows at most ${LEFT_SHOWN}, so the row still fits the narrowest window`, () => {
+      const many = [left('₽75'), left('Fire Stone', 'fire-stone', 1), left('Moon Stone', 'moon-stone', 1)];
+      expect(resultMoment(banked([], { leftBehind: many }))?.left).toEqual(many.slice(0, LEFT_SHOWN));
+    });
+
+    it('shows nothing where nothing was walked past, which is most raids', () => {
+      expect(resultMoment(banked([item('potion')]))?.left).toEqual([]);
     });
   });
 });

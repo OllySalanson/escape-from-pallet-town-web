@@ -245,14 +245,26 @@ export function prizesLeftBehind(
   lootByMap: Readonly<Record<string, readonly WorldLoot[]>>,
   seenPrizeIds: ReadonlySet<string>,
   collectedLootIds: ReadonlySet<string>,
-): readonly string[] {
+): readonly PrizeLeftBehind[] {
   return Object.values(lootByMap)
     .flat()
     .filter(
       (loot) =>
         isPrize(loot) && !isStakeMoney(loot) && seenPrizeIds.has(loot.id) && !collectedLootIds.has(loot.id),
     )
-    .map(prizeWords);
+    .map((loot) => ({ itemId: loot.itemId, quantity: loot.quantity, label: prizeWords(loot) }));
+}
+
+/**
+ * A prize the raid saw and left on the ground: the thing itself, which the
+ * result card draws as an empty cell beside what came home, and what the map
+ * called it, which the full report names (`run/extractionReport.ts`).
+ */
+export interface PrizeLeftBehind {
+  readonly itemId: ItemId;
+  readonly quantity: number;
+  /** In the map's own words (`prizeWords`). */
+  readonly label: string;
 }
 
 /**

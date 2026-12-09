@@ -287,6 +287,14 @@ export interface ExtractionReport {
    */
   readonly missionsHome?: readonly ReportMission[];
   /**
+   * The rare finds a raid that got out saw and walked out past, each once: the
+   * result card draws them as empty cells beside what came home
+   * (`resultMoment`), so a first raid's ₽75 past JOY's bag is seen to have
+   * been there for the taking. Absent when there were none, and on a raid
+   * that was lost, whose sequence is about what it cost.
+   */
+  readonly leftBehind?: readonly ReportItem[];
+  /**
    * The party as the raid was lost, in deployment order: as it went down in a
    * battle, or as it stood when the clock ran out. Present only on a lost raid.
    */
@@ -407,13 +415,14 @@ export interface ExtractionReportInput {
   /** What beat you in the fight the raid was lost in, if one thing stands out (`whatBeatYou`). */
   readonly beatenBy?: string;
   /**
-   * Rare finds this raid saw and left on the ground, by display name.
+   * Rare finds this raid saw and left on the ground, each labelled in the
+   * map's own words.
    *
    * It is passed in rather than derived because only the world knows what was
    * ever in view (`world/loot.ts`, `prizesLeftBehind`), and a report that
    * guessed at it from the plan would name things the player never met.
    */
-  readonly leftBehind?: readonly string[];
+  readonly leftBehind?: readonly ReportItem[];
   /**
    * Whether anyone at base can fight once a lost raid's losses are applied,
    * read off the stash the caller just wrote. Absent is taken as yes, which is
@@ -451,6 +460,8 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
   const { snapshot, outcome } = input;
   const escaped = outcome === 'ESCAPED';
   const pack = raidPack(snapshot, escaped);
+  // Each prize walked past once, however many of it were in view of the same clearing.
+  const left = (input.leftBehind ?? []).filter((prize, index, all) => all.findIndex((other) => other.label === prize.label) === index);
   const banked = input.banked ?? { pokemon: [], items: [] };
   const lost = input.lost ?? { pokemon: [], items: [] };
   const contractPaid = input.contractPaid ?? { pokemon: [], items: [] };
@@ -615,6 +626,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     pack,
     packSummary: packSummary(pack),
     ...missionsBroughtHome(escaped ? ledger.items : secured.items, input.favoursInHand),
+    ...(escaped && left.length > 0 ? { leftBehind: left } : {}),
     pressure: [
       ...errandLines(
         escaped ? ledger.items : [],
@@ -624,7 +636,7 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
         input.favoursInHand,
         waiting?.items ?? [],
       ),
-      ...pressureLines(snapshot, escaped, input.leftBehind ?? []),
+      ...pressureLines(snapshot, escaped, left),
     ],
     ...(input.cause === 'defeated' ? { fallen: fallenParty(snapshot, input.lastStand ?? 'last', waitingSource?.pokemon ?? []) } : {}),
     // The clock takes the whole line-up at once, so nobody stands front and centre.
@@ -997,14 +1009,14 @@ function missionsBroughtHome(home: readonly ReportItem[], favoursInHand: readonl
 function pressureLines(
   snapshot: RunSnapshot,
   escaped: boolean,
-  leftBehind: readonly string[],
+  leftBehind: readonly ReportItem[],
 ): string[] {
   const lines: string[] = [];
   // First, because it is the only line here that is about the next raid rather
   // than about this one. A raid is for something, and this is the screen saying
   // what it was for and that you did not get it.
   if (leftBehind.length > 0) {
-    const named = [...new Set(leftBehind)].map((name) => name.toUpperCase());
+    const named = leftBehind.map((prize) => prize.label.toUpperCase());
     // It said "- you walked out past it", which got 'it' and 'them' wrong of a
     // prize of two (persona playtest, 23 Nov 2026) and told the player off.
     lines.push(`Left behind: ${named.join(', ')}`);

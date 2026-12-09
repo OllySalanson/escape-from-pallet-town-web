@@ -96,6 +96,8 @@ const REPORTS = {
   mission: {
     ...common, eyebrow: 'Out by Westward Road', headline: 'PIDGEY CAUGHT!', elapsedMs: 147000,
     missionsHome: [{ number: 1, title: "JOY'S MEDICINE BAG", itemId: 'medicine-bag' }],
+    // What the first raid most often walks out past: the stake's ₽75, and sometimes a disc on the way.
+    leftBehind: [item('tm28-dig', 'TM28 DIG', 1), item('money', '₽75', 75)],
     ledger: group([pidgey], [item('money', 'Pokédollars', 32), item('great-ball', 'Great Ball', 2), item('potion', 'Potion', 1)]),
     ledgerFound: group([pidgey], [item('money', 'Pokédollars', 32), item('great-ball', 'Great Ball', 2), item('potion', 'Potion', 1)]),
     ledgerPaid: group([], []),
@@ -115,9 +117,17 @@ const ESCAPED = `(() => {
   const box = stage.getBoundingClientRect();
   const style = getComputedStyle(stage);
   const top = box.top + parseFloat(style.paddingTop), bottom = box.bottom - parseFloat(style.paddingBottom);
-  return [...stage.querySelectorAll('.moment-deed, .moment-haul, .moment-mate, .moment-mate img, .moment-stats, .moment-home, .moment-next, .moment-actions')]
+  return [...stage.querySelectorAll('.moment-deed, .moment-haul, .moment-mate, .moment-mate img, .moment-stats, .moment-home, .moment-left, .moment-next, .moment-actions')]
     .filter((node) => { const r = node.getBoundingClientRect(); return r.top < top - 0.5 || r.bottom > bottom + 0.5 || r.left < box.left - 0.5 || r.right > box.right + 0.5; })
     .map((node) => node.className);
+})()`;
+
+/** Any two things in the row under the line-up - the money, HOME, what was walked past, the clock - drawn over each other. */
+const CROWDED = `(() => {
+  const row = [...document.querySelectorAll('[data-moment-stage] .moment-stats > *')];
+  const rects = row.map((node) => node.getBoundingClientRect());
+  const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  return row.flatMap((node, i) => row.slice(i + 1).filter((_, j) => over(rects[i], rects[i + j + 1])).map((other) => node.className + ' over ' + other.className));
 })()`;
 
 /** What the stage shows once it has played: where it stands, who is on it and what reached the chest. */
@@ -131,6 +141,7 @@ const STAGE = `JSON.stringify((() => {
     mates: stage.querySelectorAll('.moment-mate').length,
     flights: stage.querySelectorAll('[data-stow-thing]').length,
     filled: stage.querySelectorAll('.moment-home-cell.is-in').length,
+    left: stage.querySelectorAll('.moment-left-cell').length,
     stowed: stage.classList.contains('is-stowed'),
     chest: stage.querySelector('.moment-chest') !== null,
     fit: [...stage.classList].filter((name) => name.startsWith('is-tight') || name === 'is-small-deed').join(' '),
@@ -239,12 +250,17 @@ try {
     }
     // Played out: the chest is shut, and the bars and the card that follow it have had their second.
     await until(`document.querySelector('[data-moment-stage]').classList.contains('is-stowed')`, `the ${name} stage played out`);
-    await sleep(1300);
+    // And while the last of it comes in: what was walked past, stamped down
+    // from half as big again, stood over HOME and the clock as it shrank.
+    await sleep(300);
+    for (const each of JSON.parse(await page.evaluate(`JSON.stringify(${CROWDED})`))) fault(`drawn over each other as it comes in: ${each}`);
+    await sleep(1000);
     await page.screenshot(`${out}/${name}-${width}x${height}.png`);
     const escaped = JSON.parse(await page.evaluate(`JSON.stringify(${ESCAPED})`));
     const words = await page.evaluate(`document.querySelector('[data-moment-stage]')?.innerText.replace(/\\s+/g, ' ').trim()`);
     console.log(`${name.padEnd(6)} ${words}`);
     for (const each of escaped) fault(`drawn off the stage: ${each}`);
+    for (const each of JSON.parse(await page.evaluate(`JSON.stringify(${CROWDED})`))) fault(`drawn over each other: ${each}`);
     const stage = JSON.parse(await page.evaluate(STAGE));
     console.log(`       ${JSON.stringify(stage)}`);
     if (!stage.inPlace) fault('the stage does not stand in the place the raid got out of');
@@ -253,6 +269,7 @@ try {
     if (!stage.menuPixel) fault("the stage is not drawn in the menus' one pixel");
     if (stage.mates < report.team.length) fault(`only ${stage.mates} of the team are on the stage`);
     if (stage.filled !== stage.flights) fault(`${stage.flights} things flew and ${stage.filled} squares filled`);
+    if (stage.left !== Math.min(2, report.leftBehind?.length ?? 0)) fault(`${report.leftBehind?.length ?? 0} things were walked past and ${stage.left} are shown`);
     if (!stage.stowed || !stage.lidShut) fault('the chest was left open');
     if (stage.chest !== report.saved) fault(report.saved ? 'no chest is drawn' : 'a chest is drawn for a raid that was not saved');
     console.log(`       fitted: ${stage.fit || 'at full size'}`);

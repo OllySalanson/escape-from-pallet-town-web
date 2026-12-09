@@ -142,7 +142,7 @@ describe('what a raid left on the ground', () => {
   };
 
   it('is only what was seen, and only what was not picked up', () => {
-    expect(prizesLeftBehind(laid, new Set(['stone', 'pack']), new Set(['pack']))).toEqual(['Fire Stone']);
+    expect(prizesLeftBehind(laid, new Set(['stone', 'pack']), new Set(['pack']))).toEqual([{ itemId: 'fire-stone', quantity: 1, label: 'Fire Stone' }]);
   });
 
   it('never names an ordinary supply, however much of it was walked past', () => {
