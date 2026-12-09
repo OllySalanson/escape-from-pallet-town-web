@@ -196,17 +196,27 @@ try {
    * 2000-frame guard instead, every catch cost about 33 seconds of nothing.
    */
   const walk = async (goalsExpression, what, on = base, replans = 2) => {
+    // The shortest walk with straight runs in it, as a person walks: steps to the
+    // nearest goal from every tile, then down them the way already faced first.
+    // A plain breadth-first route turned on nearly every other tile across open
+    // ground, and stood the reaction at each corner - a walk no player makes,
+    // and one the lift's hunter caught (round 4 of the first-session critic).
     const route = await on(`(() => { const goals = ${goalsExpression};
       const c = b.collision ?? b.collisionData, H = c.length, W = c[0].length, s = b.currentTile, id = (x, y) => y * W + x;
-      const at = (x, y) => goals.some((g) => g.x === x && g.y === y);
-      const prev = new Map([[id(s.x, s.y), null]]); const queue = [[s.x, s.y]]; let found = null;
-      while (queue.length) { const [x, y] = queue.shift(); if (at(x, y)) { found = [x, y]; break; }
-        for (const [dx, dy, k] of (Math.abs(goals[0].x - s.x) > Math.abs(goals[0].y - s.y) ? [[-1,0,'left'],[1,0,'right'],[0,-1,'up'],[0,1,'down']] : [[0,-1,'up'],[0,1,'down'],[-1,0,'left'],[1,0,'right']])) { const nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H || prev.has(id(nx, ny))) continue;
-          if (!at(nx, ny) && b.isBlocked({ x: nx, y: ny })) continue;
-          prev.set(id(nx, ny), [x, y, k]); queue.push([nx, ny]); } }
-      if (!found) return null; const steps = []; let cur = found;
-      for (;;) { const p = prev.get(id(cur[0], cur[1])); if (!p) break; steps.unshift(p[2]); cur = [p[0], p[1]]; }
+      const dist = new Map(); const queue = [];
+      for (const g of goals) { if (!dist.has(id(g.x, g.y))) { dist.set(id(g.x, g.y), 0); queue.push([g.x, g.y]); } }
+      for (let head = 0; head < queue.length && !dist.has(id(s.x, s.y)); head += 1) { const [x, y] = queue[head];
+        for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || dist.has(id(nx, ny))) continue;
+          if (!(nx === s.x && ny === s.y) && b.isBlocked({ x: nx, y: ny })) continue;
+          dist.set(id(nx, ny), dist.get(id(x, y)) + 1); queue.push([nx, ny]); } }
+      if (!dist.has(id(s.x, s.y))) return null;
+      const ways = Math.abs(goals[0].x - s.x) > Math.abs(goals[0].y - s.y) ? [[-1,0,'left'],[1,0,'right'],[0,-1,'up'],[0,1,'down']] : [[0,-1,'up'],[0,1,'down'],[-1,0,'left'],[1,0,'right']];
+      const steps = []; let x = s.x, y = s.y;
+      while (dist.get(id(x, y)) > 0) { const here = dist.get(id(x, y));
+        const faced = ways.find((way) => way[2] === steps.at(-1));
+        const [dx, dy, k] = [...(faced ? [faced] : []), ...ways].find(([wx, wy]) => dist.get(id(x + wx, y + wy)) === here - 1);
+        steps.push(k); x += dx; y += dy; }
       return steps; })()`);
     if (!route) {
       throw new Error(`nothing walks to ${what}`);
@@ -652,7 +662,11 @@ try {
         continue;
       }
       await walk(`[${JSON.stringify(exit)}]`, `the way out at ${exit.x},${exit.y}`, inWorld).catch((error) => say(String(error.message)));
-      for (let guard = 0; guard < 30 && !(await active('extraction')); guard += 1) {
+      // Got there, the raid is ending; stopped short by somebody in the way, the
+      // walk goes on at once, as a person's would - stood three seconds waiting
+      // for an ending that was not coming, BLUE caught the player in the plaza.
+      const there = await inWorld(`b.currentTile.x === ${exit.x} && b.currentTile.y === ${exit.y}`).catch(() => true);
+      for (let guard = 0; there && guard < 30 && !(await active('extraction')); guard += 1) {
         await wait(100);
       }
     }

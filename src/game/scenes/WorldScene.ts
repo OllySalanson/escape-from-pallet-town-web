@@ -646,6 +646,7 @@ import {
   rivalsForGrounds,
   type PackEvent,
   type PackHunter,
+  type PackSight,
   type PackWorld,
 } from '../world/hunterPack';
 import { huntingGroundsOn } from '../world/mapHuntingGrounds';
@@ -12229,9 +12230,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // shakes no over the head and the walk goes on. Walking out full, a
       // newcomer was stopped by five boxes in a row, one for each Potion, rope
       // and roll on the way (newcomer playtest, 5 Dec 2026). A rare find or the
-      // stake is a choice worth the box every time.
+      // stake is a choice worth the box every time - but with a hunter after the
+      // player only the stake is, as with a find that fits (`isHunted`): the
+      // lift's hunter on screen behind them caught a newcomer stood reading "No
+      // room for CABLE COIL" on the road to the ride, and the key was lost with
+      // the fight (the first-session critic's round 4, 9 Dec 2026).
       const session = this.runSession;
-      if (stepped && session?.fullPackSaid && !isPrize(loot!) && !isStake(loot!)) {
+      if (stepped && !isStake(loot!) && (this.isHunted() || (session?.fullPackSaid && !isPrize(loot!)))) {
         this.shakeRefusedFind(loot!.itemId);
         return null;
       }
@@ -15205,7 +15210,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }) &&
       this.ridePlace() === 'outdoors'
     ) {
-      session.liftChaseCome = this.sendHunterForPlayer(LIFT_CHASE_HEAD_START_MS);
+      session.liftChaseCome = this.sendHunterForPlayer(LIFT_CHASE_HEAD_START_MS, true);
       // On a new save's first raid this is its one staged chase.
       session.stagedChaseCome = session.stagedChaseCome === true || (session.plan?.stagedChase === true && session.liftChaseCome);
     }
@@ -15229,10 +15234,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * A hunter comes for the player now (`HunterPack.comeFor`), whoever else is
-   * still to come out coming with it. Answers whether that is settled: false only
-   * when there is nowhere for it to come from yet, so it is asked again.
+   * still to come out coming with it; `inSight` brings it on to the screen, its
+   * "!" held until the player's first step (the lift's chase). Answers whether
+   * that is settled: false only when there is nowhere for it to come from yet,
+   * so it is asked again.
    */
-  private sendHunterForPlayer(headStartMs = 0): boolean {
+  private sendHunterForPlayer(headStartMs = 0, inSight = false): boolean {
     const pack = this.hunterPackHere();
     if (!pack || !this.isHunterEligible()) {
       return true;
@@ -15255,9 +15262,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       : this.extractionPointsForCurrentMap()
           .filter((point) => this.isExtractionOpen(point))
           .map((point) => point.position);
-    const events = pack.comeFor(this.packWorld(), ways, headStartMs);
+    const events = pack.comeFor(this.packWorld(), ways, headStartMs, inSight ? this.packSight() : undefined);
     events.forEach((event) => this.onPackEvent(event));
     return events.length > 0;
+  }
+
+  /**
+   * The tiles a hunter may come in sight on: wholly on the screen, a tile in
+   * from every edge so the figure is never cut by one, and below the top row
+   * the clock and the compass stand over.
+   */
+  private packSight(): PackSight {
+    const view = this.cameras.main.worldView;
+    return {
+      left: Math.ceil(view.left / TILE_SIZE) + 1,
+      top: Math.ceil(view.top / TILE_SIZE) + 2,
+      right: Math.floor(view.right / TILE_SIZE) - 2,
+      bottom: Math.floor(view.bottom / TILE_SIZE) - 2,
+    };
   }
 
   /**

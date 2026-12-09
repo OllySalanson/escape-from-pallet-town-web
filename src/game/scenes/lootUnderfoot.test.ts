@@ -117,12 +117,13 @@ describe('a piece the pack has no room for', () => {
       collectRunItem: () => false,
       bag: { count: () => 0 },
       shakeRefusedFind: (itemId: string) => shaken.push(itemId),
+      isHunted: () => false,
     });
     // One line a box, and a refusal is one box: its words, or null.
     const collectThis = (loot: WorldLoot, stepped: boolean): string | null =>
       (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): readonly string[] | null }).collectLootHere(loot, stepped)?.join(' ') ?? null;
     const collect = (stepped: boolean): string | null => collectThis(valve, stepped);
-    return { collect, collectThis, shaken };
+    return { collect, collectThis, shaken, scene };
   }
 
   it('stops the walk with a box once a raid; the next piece walked onto shakes no over the head instead', () => {
@@ -142,6 +143,22 @@ describe('a piece the pack has no room for', () => {
     collect(true);
     expect(collectThis(stone, true)).toMatch(/^No room for FIRE STONE/);
     expect(shaken).toEqual([]);
+  });
+
+  it('shakes no over the head with a hunter after the player, even the raid\'s first and a rare find, and SPACE still answers', () => {
+    // The first-session critic's round 4, 9 Dec 2026: the lift's hunter on
+    // screen behind a newcomer caught them reading "No room for CABLE COIL".
+    const { collect, collectThis, shaken, scene } = aFullPack();
+    Object.assign(scene as object, { isHunted: () => true });
+    const stone = { id: 'loot-stone', itemId: 'fire-stone', quantity: 1, position: AT, chance: 0.1 } as WorldLoot;
+    expect(collect(true)).toBeNull();
+    expect(collectThis(stone, true)).toBeNull();
+    expect(shaken).toEqual(['radio-valve', 'fire-stone']);
+    // Got away, the pack's one box of the raid is still to be said; SPACE answers as ever.
+    Object.assign(scene as object, { isHunted: () => false });
+    const rope = { id: 'loot-rope', itemId: 'mooring-rope', quantity: 1, position: AT } as WorldLoot;
+    expect(collectThis(rope, true)).toMatch(/^No room for MOORING ROPE/);
+    expect(collect(false)).toMatch(/^No room for RADIO VALVE/);
   });
 
   it('says so the first time it is walked onto, and not again on the way past', () => {

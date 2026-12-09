@@ -162,16 +162,20 @@ export function liftChaseDue(now: { readonly liftHeard: boolean; readonly come: 
 }
 
 /**
- * How long the hunter the lift sends stands where it came out before it runs
- * (`HunterPack.comeFor`'s head start), on top of its "!": about thirteen of the
- * player's steps. Sent from fourteen to twenty-two steps off at the player's own
- * pace, with only the "!" a hunter was on a player who took two seconds to find
- * the compass after the boxes closed, three steps from the find (first-session
- * critic, the lift's first play, 7 Dec 2026). With it, going straight for the
- * ride gets away with the hunter out of sight behind, and stopping for things on
- * the way is what lets it catch up: greed, not reaction time, is what is paid.
+ * The longest the hunter the lift sends holds its "!" on a player who has not
+ * set off (`HunterPack.comeFor`'s head start): it comes on to the screen, four
+ * to ten steps off on the far side from the ride, and runs at the player's own
+ * pace a moment after their first step (`HUNTER_IN_SIGHT_SET_OFF_MS`), or after this. Sent with only the "!" a hunter was
+ * on a player who took two seconds to find the compass after the boxes closed,
+ * three steps from the find (first-session critic, the lift's first play, 7 Dec
+ * 2026). Then it was sent out of sight with a fixed two seconds, and a quick
+ * player left it twenty to thirty steps behind, never once on screen on either
+ * guided raid's walk out (round 4, 9 Dec 2026). Held till the first step, the
+ * gap is the same whoever is quick: a walk straight to the ride keeps it behind,
+ * and stopping for things on the way is what lets it catch up - greed, not
+ * reaction time, is what is paid.
  */
-export const LIFT_CHASE_HEAD_START_MS = 2_000;
+export const LIFT_CHASE_HEAD_START_MS = 3_000;
 
 /**
  * Said on the way back from the fight that caught it: one box, and the Potion
