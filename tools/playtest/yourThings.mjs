@@ -6,7 +6,8 @@
 //     and B closes it onto the harbour again;
 //   - ENTER on a thing packs it, and on one that does nothing in a raid says
 //     where it is used;
-//   - TM40 is read to the partner at home (U on it), and the disc is gone from storage;
+//   - TM40 is read to the partner at home (U on it), on the raid pack's moment of
+//     the move tried at a post, and the disc is gone from storage;
 //   - U then a quick ENTER on a Thunder Stone open the list of who it is for and
 //     evolve nobody; then it is used on the Pikachu, which evolves on a moment
 //     of its own that a key ends, and is a Raichu at home;
@@ -206,12 +207,24 @@ try {
   await wait(400);
   await click('[data-teach]');
   await wait(300);
+  // The reading is a moment of its own, the raid pack's (`teachMomentBody`).
+  const said = await page.evaluate(`document.querySelector('#screens .teach-moment-words')?.textContent ?? ''`);
+  if (!/learned AERIAL ACE/i.test(said)) fail(`the reading was not shown as a moment: "${said}"`);
   await shoot('04-taught');
   const taught = await saved();
   const charmander = taught.stash.pokemon.find((entry) => entry.pokemon.speciesId === 'charmander');
   const moves = JSON.stringify(charmander);
   if (!/Aerial Ace/i.test(moves)) fail('TM40 was not learned');
   if ((taught.stash.items['tm40-aerial-ace'] ?? 0) !== 0) fail('TM40 is still in storage');
+  // Any key ends it, and the moment was the saying: "CHARMANDER learned AERIAL
+  // ACE!" once stood on the card under the GREAT BALL, with the TM used up (the
+  // AI-stank hunt, 9 Dec 2026).
+  await press('Enter');
+  await until(`!document.querySelector('#screens .teach-moment-words') && ${thingsUp}`, 'the list again after the reading');
+  const afterReading = await page.evaluate(`document.querySelector('#screens .things-menu [data-hand-card] .px-status-line')?.textContent ?? ''`);
+  if (afterReading) fail(`the card says "${afterReading}" after the reading`);
+  console.log('after the reading the card says nothing more');
+  await shoot('04b-back-on-the-list');
 
   // A stone used at home. Two quick ENTERs on its row open the list of who it
   // is for and evolve nobody: the second is the double-tap's, and it lands on

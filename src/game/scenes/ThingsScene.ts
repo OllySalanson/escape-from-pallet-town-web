@@ -37,7 +37,18 @@ import { fromMouse, GridArranging } from '../ui/gridArranging';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { takeDownPixelStatus, pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
-import { canChoosePupil, pupilOutcome, pupilVerdict, teachBody } from '../ui/teachScreen';
+import {
+  canChoosePupil,
+  pupilOutcome,
+  pupilVerdict,
+  teachBody,
+  TEACH_MOMENT_ARMING_MS,
+  TEACH_MOMENT_HIT_MS,
+  TEACH_MOMENT_MS,
+  teachMomentBody,
+  teachMomentHitSound,
+  type TeachMomentView,
+} from '../ui/teachScreen';
 import { EVOLVE_MOMENT_ARMING_MS, evolveMomentBody, type EvolveMomentView } from '../ui/evolveMoment';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import {
@@ -169,11 +180,20 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   private handSaid: string | undefined;
   /**
    * The moment a stone has just evolved one of the player's Pokémon
-   * (`evolveMomentBody`), held until it has been seen and a key ends it. It is
-   * the whole saying: the list it returns to says nothing more, as FireRed's
-   * bag says nothing after its evolution scene.
+   * (`evolveMomentBody`), held until it has been seen and a key ends it, or a
+   * disc has just been read to one (`teachMomentBody`), the raid pack's own,
+   * which ends itself after `TEACH_MOMENT_MS`. Either is the whole saying: the
+   * list it returns to says nothing more, as FireRed's bag says nothing after
+   * its evolution scene.
    */
-  private moment: (EvolveMomentView & { readonly itemId: string; readonly openedAt: number }) | undefined;
+  private moment:
+    | ((
+        | (EvolveMomentView & { readonly kind: 'evolve' })
+        | (TeachMomentView & { readonly kind: 'teach' })
+      ) & { readonly itemId: string; readonly openedAt: number })
+    | undefined;
+  /** The teach moment's hit sound and its end, stopped if a key ends it first. */
+  private momentTimers: Phaser.Time.TimerEvent[] = [];
   /**
    * When the question that spends something for good last appeared: the list
    * of who a stone is for, or TEACH once a pupil is chosen. Each is drawn with
@@ -200,6 +220,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.status = undefined;
     this.handSaid = undefined;
     this.moment = undefined;
+    this.momentTimers = [];
     this.pocket = ALL_POCKETS;
     this.arrangingValue = undefined;
     this.askedAt = Number.NEGATIVE_INFINITY;
@@ -552,8 +573,11 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     }
     if (this.moment) {
       overlay.root.innerHTML = pixelScreen({
-        title: this.title,
-        body: evolveMomentBody(this.moment, 'Back to your things.'),
+        title: this.moment.kind === 'teach' ? 'Teach a move' : this.title,
+        body:
+          this.moment.kind === 'teach'
+            ? teachMomentBody(this.moment, 'Back to your things.')
+            : evolveMomentBody(this.moment, 'Back to your things.'),
         hints: 'Any key · back to your things',
       });
       overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', () => this.endMoment());
@@ -946,12 +970,13 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   }
 
   private onKey(event: KeyboardEvent): void {
-    // Any key ends the evolution moment once it has been seen - but not the
-    // ENTER that used the stone, still held or repeating, nor the one pressed
-    // straight after it, or the moment would never be seen at all.
+    // Any key ends a moment once it has been seen - but not the ENTER that
+    // used the stone or read the disc, still held or repeating, nor the one
+    // pressed straight after it, or the moment would never be seen at all.
     if (this.moment) {
       event.preventDefault();
-      if (!event.repeat && this.time.now - this.moment.openedAt >= EVOLVE_MOMENT_ARMING_MS) {
+      const arming = this.moment.kind === 'teach' ? TEACH_MOMENT_ARMING_MS : EVOLVE_MOMENT_ARMING_MS;
+      if (!event.repeat && this.time.now - this.moment.openedAt >= arming) {
         this.endMoment();
       }
       return;
@@ -1129,7 +1154,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         message = outcome.kind === 'choose' ? '' : outcome.message;
         return { changed: outcome.kind === 'learned', spent: outcome.kind === 'learned' && outcome.machineIsSpent };
       });
-      this.settle(item, written !== undefined, message || `${pupil.pokemon.name.toUpperCase()} could not learn it.`);
+      this.settle(item, pupil.pokemon, written !== undefined, message || `${pupil.pokemon.name.toUpperCase()} could not learn it.`);
       return;
     }
     const move = machine.move;
@@ -1145,7 +1170,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       },
       (choice) => {
         if (choice.kind !== 'forget') {
-          this.settle(item, false, moveChoiceMessage(pupil.pokemon.name, move, null));
+          this.settle(item, pupil.pokemon, false, moveChoiceMessage(pupil.pokemon.name, move, null));
           return;
         }
         let forgotten: MoveBase | null = null;
@@ -1157,7 +1182,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
           forgotten = stored.resolvePendingMove(outcome.move, choice.index)?.forgotten ?? null;
           return { changed: forgotten !== null, spent: forgotten !== null && !machine.reusable };
         });
-        this.settle(item, written !== undefined, moveChoiceMessage(pupil.pokemon.name, move, written ? forgotten : null));
+        this.settle(item, pupil.pokemon, written !== undefined, moveChoiceMessage(pupil.pokemon.name, move, written ? forgotten : null));
       },
     );
   }
@@ -1208,6 +1233,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.using = null;
     if (before && after && species !== undefined) {
       this.moment = {
+        kind: 'evolve',
         fromDexId: before.dexId,
         fromName: before.name,
         toDexId: species,
@@ -1217,6 +1243,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         itemId: item.id,
         openedAt: this.time.now,
       };
+      // An evolution waits for a key, with nothing timed to stop.
+      this.momentTimers = [];
       this.render();
       return;
     }
@@ -1241,18 +1269,37 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (!moment) {
       return;
     }
+    this.momentTimers.forEach((timer) => timer.remove(false));
+    this.momentTimers = [];
     this.moment = undefined;
     this.status = undefined;
     this.render([stashPieceSelector(moment.itemId)]);
   }
 
-  private settle(item: ItemDefinition, learned: boolean, message: string): void {
+  /**
+   * The end of a reading at home. A move learned plays the raid pack's teach
+   * moment, and the list after it says nothing: said on the card, "PIKACHU
+   * learned IRON TAIL!" stood under the next thing in the chest once the TM was
+   * used up (the AI-stank hunt, 9 Dec 2026). Nothing learned is said on the
+   * disc's own card, which is still there.
+   */
+  private settle(item: ItemDefinition, pupil: Pokemon, learned: boolean, message: string): void {
     audioManager.play(learned ? 'heal' : 'denied');
     if (learned) {
       recordAction(`Read ${item.displayName} at home`);
     }
     this.reload();
     this.using = null;
+    const machine = machineForItem(item);
+    if (learned && machine) {
+      this.moment = { kind: 'teach', item, machine, pokemon: pupil, itemId: item.id, openedAt: this.time.now };
+      this.momentTimers = [
+        this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(machine))),
+        this.time.delayedCall(TEACH_MOMENT_MS, () => this.endMoment()),
+      ];
+      this.render();
+      return;
+    }
     this.status = message;
     this.render([stashPieceSelector(item.id)]);
   }

@@ -27,6 +27,7 @@ import type { Pokemon } from '../pokemon';
 import { conditionLine } from './condition';
 import { itemIcon } from './icons';
 import { moveFacts } from './moveChooser';
+import { RELEASE_ARMING_MS } from './spatialFocus';
 import {
   COLUMN_MEASURES,
   escapeAttribute,
@@ -235,8 +236,20 @@ export function learnersLine(machine: MachineDefinition, pokemon: readonly Pokem
  */
 export const TEACH_MOMENT_MS = 2000;
 
+/**
+ * How long the moment ignores keys: the ENTER that read the disc is still
+ * coming up, and the moment must be seen before it can be skipped.
+ */
+export const TEACH_MOMENT_ARMING_MS = Math.min(RELEASE_ARMING_MS, 300);
+
 /** When, inside the moment, the practice hit lands - for its sound. */
 export const TEACH_MOMENT_HIT_MS = 900;
+
+/** What the move sounds like striking the post, at `TEACH_MOMENT_HIT_MS`: as it sounds in a fight. */
+export const teachMomentHitSound = (machine: MachineDefinition): 'statusMove' | 'hitSpecial' | 'hitPhysical' => {
+  const category = machine.move.category.toLowerCase();
+  return category === 'status' ? 'statusMove' : category === 'special' ? 'hitSpecial' : 'hitPhysical';
+};
 
 export interface TeachMomentView {
   readonly item: ItemDefinition;
@@ -250,7 +263,7 @@ export interface TeachMomentView {
  * `TEACH_MOMENT_MS` and any key or click cuts it short, so it costs nobody a
  * press; under reduced motion it is the same picture standing still.
  */
-export function teachMomentBody(view: TeachMomentView): string {
+export function teachMomentBody(view: TeachMomentView, back = 'Back to the pack.'): string {
   const move = view.machine.move;
   const name = view.pokemon.name.toUpperCase();
   const type = move.type.toLowerCase();
@@ -262,7 +275,7 @@ export function teachMomentBody(view: TeachMomentView): string {
   const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} ${
     view.machine.reusable ? "The HM isn't used up." : 'The TM is used up.'
   }</p>`;
-  const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="Back to the pack.">Carry on</button></div>`;
+  const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="${escapeAttribute(back)}">Carry on</button></div>`;
   return `<main class="px-body teach-moment-layout">${pixelWindow(`${stage}${words}${done}`, {
     className: 'teach-moment-window px-tone-primary',
     heading: `${view.machine.number} read`,
