@@ -35,10 +35,18 @@
 // SUN HAT over to the COURSE KEEPER themselves, and the ending plays there,
 // Oak on the radio.
 //
+// --names plays it over the local harbour stand-in (`?harbour=local`), which
+// gives test mode a names service, as a plain build has: a save with no name is
+// asked YOUR NAME? each time a raid comes home (`BaseScene.askTheNameOnceHome`).
+// The name screen is pictured, put among the lines where it came, and put off
+// with LATER, which sends nothing; --name=ASH gives it a name instead, kept on
+// the stand-in only. It must come once the hall has finished with the player,
+// BLUE's reading of the replay too, with Oak's first line straight after it.
+//
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait [--dpr=1]] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--phone=portrait [--dpr=1]] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -54,13 +62,17 @@ const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
+// --name=ASH answers the name screen with a name rather than LATER (the local stand-in's, never sent anywhere).
+const typedName = option('name');
+const names = args.includes('--names') || typedName !== undefined;
 const LADDER = MISSION_LADDER;
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait [--dpr=1]]');
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
 url.searchParams.set('testmode', 'pixels');
+if (names) url.searchParams.set('harbour', 'local');
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
 // --dpr=1 draws the same CSS layout at a seventh of the pixels, for a loaded machine.
 const phone = option('phone') && DEVICES[option('phone')] ? { ...DEVICES[option('phone')], ...(option('dpr') ? { deviceScaleFactor: Number(option('dpr')) } : {}) } : undefined;
@@ -176,7 +188,7 @@ try {
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
       phase: e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
-      stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor),
+      stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
@@ -217,6 +229,7 @@ try {
 
   // --- The tour: read every line, and picture each beat ------------------------
   const heard = [];
+  const NAME_ASKED = 'YOUR NAME?';
   let last = '';
   let sawStamp = false;
   let sawDoor = false;
@@ -226,6 +239,15 @@ try {
   let wentIn = false;
   let cameOut = false;
   let quiet = 0;
+  // Out of a room as a player goes: down to its mat and through it, by keys -
+  // never lifted out, which would step past whatever walking out sets off.
+  const walkOut = async (room) => {
+    await page.keyDown('ArrowDown');
+    for (let step = 0; step < 120 && (await state())?.room === room; step += 1) {
+      await wait(50, 50);
+    }
+    await page.keyUp('ArrowDown');
+  };
   for (let i = 0; i < 2400; i += 1) {
     const at = await state();
     quiet = at?.line || at?.phase ? 0 : quiet + 1;
@@ -247,10 +269,27 @@ try {
       await wait(100);
       continue;
     }
-    // In the Center with Joy's bag handed over: they walk out of her door, where Oak waits.
+    // YOUR NAME?, pictured once and put among the lines where it came; LATER
+    // takes no press for its first moment on the page's own clock, so it is
+    // pressed until the screen has gone.
+    if (at.naming) {
+      if (heard.at(-1) !== NAME_ASKED) {
+        heard.push(NAME_ASKED);
+        console.log(`     asked: ${NAME_ASKED}`);
+        await shot('your-name', true);
+      }
+      await page.evaluate(
+        typedName === undefined
+          ? `document.querySelector('[data-name-away]')?.click()`
+          : `(() => { const field = document.querySelector('[data-name-field]'); if (field && field.value !== ${JSON.stringify(typedName)}) { field.value = ${JSON.stringify(typedName)}; field.dispatchEvent(new Event('input')); } document.querySelector('[data-name-ok]')?.click(); })()`,
+      );
+      await wait(300);
+      continue;
+    }
+    // In the Center with Joy's bag handed over: they walk out of her door, where Oak waits - by keys, as a player does.
     if (!before && mission === 1 && at.room === 'pokemon-centre' && !at.line && at.phase === null && quiet > 10) {
       await shot('joy-done', true);
-      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      await walkOut('pokemon-centre');
       quiet = 0;
       await wait(1500);
       continue;
@@ -262,7 +301,7 @@ try {
       await until(`${BASE}.ready && ${BASE}.place.room?.room?.id === 'bolthole'`, 'inside THE BOLTHOLE');
       await wait(2500);
       await shot('in-the-house', true);
-      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      await walkOut('bolthole');
       await until(`${BASE}.ready && !${BASE}.place.room`, 'back out in the yard');
       cameOut = true;
       quiet = 0;
@@ -346,6 +385,13 @@ try {
     const found = heard.findIndex((line, index) => index >= from && pattern.test(line));
     check(found >= 0, `heard ${pattern}`);
     if (found >= 0) from = found + 1;
+  }
+  if (names) {
+    const asked = heard.indexOf(NAME_ASKED);
+    check(heard.filter((line) => line === NAME_ASKED).length === 1, 'YOUR NAME? was asked once');
+    // The hall has finished with them first - BLUE's reading of the replay too -
+    // and Oak leads off straight after: nothing is said between the two.
+    check(asked >= 0 && EXPECTED[0].test(heard[asked + 1] ?? ''), `YOUR NAME? came once the hall had finished, and the tour straight after it (${JSON.stringify(heard.slice(Math.max(0, asked - 1), asked + 2))})`);
   }
   if (!ownWay && mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
   const progress = (await saved()).raidProgress;
