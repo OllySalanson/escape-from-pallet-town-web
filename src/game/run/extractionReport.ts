@@ -841,7 +841,7 @@ function wipeSummary(
     partner === undefined
       ? ''
       : ` ${fireRedCaps(partner.name)}, your partner, ${partner.currentHp <= 0 ? 'was carried home' : 'came home with you'}.`;
-  const where = waitingLine(waiting);
+  const where = waitingLine(waiting, opening !== '');
   const left = where === null ? '' : ` ${where}`;
   if (gone === null) {
     return `${opening}${left}${where === null ? ' Nothing was taken from you.' : ''}${home}`.trim();
@@ -1390,14 +1390,17 @@ export function ledgerCount(report: ExtractionReport): number {
 
 /**
  * What waits where a lost raid fell, as a sentence: "PIDGEY and JOY's MEDICINE
- * BAG wait where you fell, for one raid." Null when nothing does.
+ * BAG wait where you fell, for one raid." Null when nothing does. Straight
+ * after "The raid ended where you fell." it waits `there`: "IVY's WATERING CAN
+ * waits where you fell" said the place twice in two sentences (the first
+ * session's look, 9 Dec 2026).
  */
-export function waitingLine(waiting: ReportGroup | undefined): string | null {
+export function waitingLine(waiting: ReportGroup | undefined, there = false): string | null {
   const named = waiting === undefined ? null : describeStakes(waiting, [], null);
   if (waiting === undefined || named === null) {
     return null;
   }
-  return `${capitalise(named)} ${riskedAreMany(waiting, null) ? 'wait' : 'waits'} where you fell, for one raid.`;
+  return `${capitalise(named)} ${riskedAreMany(waiting, null) ? 'wait' : 'waits'} ${there ? 'there' : 'where you fell,'} for one raid.`;
 }
 
 /**

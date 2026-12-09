@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BULBASAUR, CHARMANDER, CHARMELEON, PIDGEY } from '../pokemon/species';
 import { Pokemon, experienceForLevel } from '../pokemon';
 import { RunManager, type ItemStack, type RunSnapshot, type SecureSlot } from './RunManager';
-import { buildExtractionReport, ledgerCount } from './extractionReport';
+import { buildExtractionReport, ledgerCount, type WipeCause } from './extractionReport';
 import { RAID_DURATION_MS, formatRaidClock } from './raidClock';
 import { Stash } from '../stash/Stash';
 import { anyoneFitToRaid, fitToRaidOnceHome } from '../hub/recovery';
@@ -836,10 +836,10 @@ describe('extraction report after a lost raid', () => {
       { itemId: 'money', quantity: 32 },
       { itemId: 'medicine-bag', quantity: 1 },
     ];
-    const built = (waits: boolean) =>
+    const built = (waits: boolean, cause: WipeCause = 'timer') =>
       buildExtractionReport({
         outcome: 'WIPED',
-        cause: 'timer',
+        cause,
         snapshot: manager.snapshot(),
         durationMs: RAID_DURATION_MS,
         lost: { pokemon: result.lostPokemon, items: lostItems },
@@ -855,6 +855,12 @@ describe('extraction report after a lost raid', () => {
     expect(report.ledger.pokemon).toEqual([]);
     expect(report.ledger.items.map((item) => item.itemId)).toEqual(['poke-ball']);
     expect(report.summary).toContain("PIDGEY, ₽32 and JOY's MEDICINE BAG wait where you fell, for one raid.");
+    // Gone down rather than out of time, the summary opens "The raid ended
+    // where you fell." and does not say the place again (the first session's
+    // look, 9 Dec 2026: "IVY's WATERING CAN waits where you fell").
+    const fell = built(true, 'defeated').summary;
+    expect(fell).toContain("The raid ended where you fell. PIDGEY, ₽32 and JOY's MEDICINE BAG wait there for one raid.");
+    expect(fell.match(/where you fell/g)).toHaveLength(1);
     expect(report.summary).toContain('You lost 2 Poké Balls');
     expect(report.baseNote).toBe('Oak keeps a starter kit for this: a Satchel is waiting at base.');
     expect(report.pressure).toContain('MEDICINE BAG waits where you fell - get it next raid');
