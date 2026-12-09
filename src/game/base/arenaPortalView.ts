@@ -6,6 +6,7 @@ import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
 import { condensedFloor } from './arenaPit';
+import { layMist } from './portalMist';
 import {
   AIM_HOP_MS,
   PORTAL_CLOSE_MS,
@@ -152,6 +153,8 @@ export class ArenaPortalView {
   private floorCanvas: Phaser.Textures.CanvasTexture | null = null;
   private floorBase: ImageData | null = null;
   private mistPixels: ImageData | null = null;
+  /** The floor as last drawn, mist and glints on it: kept to draw the next into. */
+  private drawn: ImageData | null = null;
   private mistMs = 0;
   private mistStep = 0;
   /** Pixels of the floor where cloud has just lifted, and how much longer each glints. */
@@ -722,27 +725,14 @@ export class ArenaPortalView {
       return;
     }
     const mist = this.mistPixels;
-    const out = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height);
+    // One picture drawn into for as long as the floor is this size: the canvas copies it.
+    if (this.drawn?.width !== base.width || this.drawn.height !== base.height) {
+      this.drawn = new ImageData(base.width, base.height);
+    }
+    const out = this.drawn;
+    out.data.set(base.data);
     if (mist && this.source) {
-      const [r, g, b] = this.source.mistInk;
-      const shiftX = this.mistStep;
-      const shiftY = Math.floor(this.mistStep / 3);
-      for (let y = 0; y < base.height; y += 1) {
-        const mistY = (((y + shiftY) % mist.height) + mist.height) % mist.height;
-        for (let x = 0; x < base.width; x += 1) {
-          const at = (y * base.width + x) * 4;
-          if (out.data[at + 3] === 0) {
-            continue;
-          }
-          const mistAt = (mistY * mist.width + ((((x + shiftX) % mist.width) + mist.width) % mist.width)) * 4;
-          if (mist.data[mistAt + 3] === 0) {
-            continue;
-          }
-          out.data[at] += (r - out.data[at]) * MIST_SHARE;
-          out.data[at + 1] += (g - out.data[at + 1]) * MIST_SHARE;
-          out.data[at + 2] += (b - out.data[at + 2]) * MIST_SHARE;
-        }
-      }
+      layMist(out, mist, this.source.mistInk, this.mistStep, MIST_SHARE);
     }
     for (const [at, leftMs] of this.glints) {
       const share = (leftMs / GLINT_MS) * GLINT_SHARE;
