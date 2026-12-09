@@ -163,6 +163,7 @@ describe('a mission\'s thing lifted', () => {
     stagedChase,
     hunter: { spawnDelayMs: 40_000 },
     insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } },
+    loot: {},
     guidedMission: { errandId: 'medicine-bag', itemId: 'medicine-bag', held: true },
   });
   const ready = (stagedChase: boolean) => {
@@ -214,6 +215,49 @@ describe('a mission\'s thing lifted', () => {
     expect(hunter.mode).toBe('waiting');
     Object.assign(scene as object, { search: null });
     scene.advanceHunterPack(0, 20_100);
+    expect(hunter.mode).toBe('alerted');
+  });
+
+  // The first-session critic, round 3, 9 Dec 2026: MEOWTH'S HOARD shut for
+  // the key's box and Oak's, and opened again on its furniture once they were
+  // read. LORELEI was sent in the frame between, stood her "!" and head start
+  // out while a cushion was chosen, and was a tile off as the hoard shut.
+  it('waits while the search the thing came out of is about to open again on what is left, and goes as it is shut', () => {
+    const { scene, hunter } = ready(false);
+    const hoard = { id: 'greystone-vale/hoard', position: { ...THE_LANDING } };
+    Object.assign(scene as object, {
+      search: null,
+      searchShutAt: null,
+      isLootAvailable: () => true,
+      pileHere: () => [],
+      poisHere: () => [hoard],
+      activatedPoiIds: new Set([hoard.id]),
+      piecesLeftIn: () => 2,
+    });
+    scene.callTheMissionRide(true);
+    scene.advanceHunterPack(0, 20_000);
+    expect(hunter.mode).toBe('waiting');
+    // Shut by a step away, or by taking the last of it, and the hunter is sent.
+    (scene as unknown as { searchShutAt: GridPosition }).searchShutAt = { ...THE_LANDING };
+    scene.advanceHunterPack(0, 20_100);
+    expect(hunter.mode).toBe('alerted');
+  });
+
+  it('goes once the search under the player has nothing left to open on', () => {
+    const { scene, hunter } = ready(false);
+    const hoard = { id: 'greystone-vale/hoard', position: { ...THE_LANDING } };
+    Object.assign(scene as object, {
+      search: null,
+      searchShutAt: null,
+      isLootAvailable: () => true,
+      pileHere: () => [],
+      poisHere: () => [hoard],
+      activatedPoiIds: new Set([hoard.id]),
+      piecesLeftIn: () => 0,
+      lostPokemonWaitBy: () => false,
+    });
+    scene.callTheMissionRide(true);
+    scene.advanceHunterPack(0, 20_000);
     expect(hunter.mode).toBe('alerted');
   });
 
