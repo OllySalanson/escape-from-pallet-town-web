@@ -101,6 +101,19 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
     expect(faults).toEqual([]);
   });
 
+  // The first-session critic, round 3, 9 Dec 2026: the hoard rolled a BALL
+  // CUSHION, and the POLICEMAN gave the player another off the step.
+  it('never holds the piece the POLICEMAN gives for the key, nor anything else the errand pays', () => {
+    const paid = new Set<string>(key.reward.items.map((item) => item.itemId));
+    expect(paid.size).toBeGreaterThan(0);
+    expect(key.keptIn!.keepsakes.filter((piece) => paid.has(piece))).toEqual([]);
+    const held = new Set<string>();
+    for (let seed = 1; seed <= 200; seed += 1) {
+      for (const find of keyPlan(seed).cacheFinds?.[hoard.id] ?? []) held.add(find.itemId);
+    }
+    expect([...held].filter((piece) => paid.has(piece))).toEqual([]);
+  });
+
   it('holds a second piece about one raid in two, and the same one every time for the same raid', () => {
     const seeds = Array.from({ length: 200 }, (_, index) => index + 1);
     const seconds = seeds.filter((seed) => (keyPlan(seed).cacheFinds?.[hoard.id]?.length ?? 0) === 3).length;

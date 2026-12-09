@@ -37,7 +37,7 @@ const REACTION_MS = 250;
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const lose = args.includes('--lose');
 const HAUL_BAG = 'bag:lost-haul';
-const KEEPSAKES = ['BALL CUSHION', 'PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
+const KEEPSAKES = ['PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
 
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
