@@ -70,13 +70,13 @@ describe('a tool in the raid pack', () => {
     expect(row).not.toContain('on a Pokémon');
   });
 
-  it('says gear is given on the PARTY screen, in its help as when it is pressed', () => {
+  it('says gear is given on YOUR TEAM, the screen P opens, in its help as when it is pressed', () => {
     const scene = packHolding('leftovers') as PackHarness & { itemRow(item: unknown): string };
-    expect(scene.itemRow(getItemById('leftovers'))).toContain('PARTY screen');
+    expect(scene.itemRow(getItemById('leftovers'))).toContain('on YOUR TEAM');
     expect(scene.itemRow(getItemById('leftovers'))).not.toContain('Use Leftovers on a Pokémon');
     scene.pressItem('leftovers');
     expect(scene.usingItemId).toBeUndefined();
-    expect(scene.status).toContain('PARTY screen');
+    expect(scene.status).toContain('on YOUR TEAM');
   });
 
   it('still opens the list of Pokemon for a Potion', () => {

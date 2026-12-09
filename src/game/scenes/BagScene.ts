@@ -152,7 +152,7 @@ const useLabel = (item: ItemDefinition): string => {
     case 'relic':
       return `Carry it home to ${relicKeeper(item).toUpperCase()}, or it's lost with the pack.`;
     case 'held':
-      return 'Give it to a Pokémon on the PARTY screen.';
+      return 'Give it to a Pokémon on YOUR TEAM.';
     case 'machine':
       return `Read ${item.displayName} to a Pokémon. A move learned is learned for good.`;
     case 'flute':
