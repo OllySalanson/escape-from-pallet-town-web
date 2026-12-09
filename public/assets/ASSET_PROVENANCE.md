@@ -951,8 +951,23 @@ accepted knowingly.
   at a time, in FireRed's 15-bit colours and its conventions (one shading ramp,
   ordered dither, hard outlines, light from the top left). Nothing is taken from
   any other source; FireRed has no round room to cut one from.
-- **Licence.** This project's own work. What is in the pit (the steps, the cloud,
-  the vale from the air) and the flames are painted at run time and are no file.
+- **Licence.** This project's own work. The cloud and the vale from the air in
+  the pit, and the flames, are painted at run time and are no file; the pit's
+  steps and the stands are the next entry.
+
+### `arena-stands.png`, `arena-podium.png`, `arena-tier-0.png` to `arena-tier-3.png` - THE RAID ARENA's still pictures
+
+- **What they are.** The stands round THE RAID ARENA's hall (seats, arcade and
+  roof, with nobody in them), and the pit's podium and four rings of steps, each
+  a picture the size of what it covers, transparent round it.
+- **Who made them.** Painted for this game by `paintStands`
+  (`src/game/base/arenaStands.ts`), `paintPodium` and `paintTier`
+  (`src/game/base/arenaPit.ts`), a pixel at a time in the hall's own stone, and
+  written to these files by `scripts/draw-arena-still.mts`, so the hall loads
+  them rather than painting them as the player walks in. Nothing is taken from
+  any other source. `src/game/base/arenaStillArt.test.ts` holds each file to its
+  painter byte for byte.
+- **Licence.** This project's own work.
 
 ### `oak-wireless.png` - Professor Oak's wireless, the set a raid calls him on
 
