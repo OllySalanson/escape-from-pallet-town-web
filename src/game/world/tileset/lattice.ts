@@ -99,6 +99,11 @@ export function woodGlades(isTree: TreeAt, width: number, height: number): Reado
   const glades = new Set<string>();
   const cellsWide = Math.floor(width / 2);
   const cellsHigh = Math.floor(height / 2);
+  // The same glades by cell number, for asking round every cell of the wood.
+  // A glade is always closed in, so never on the edge or off it.
+  const gladeCells = new Uint8Array(cellsWide * cellsHigh);
+  const isGlade = (c: number, r: number): boolean =>
+    c >= 0 && r >= 0 && c < cellsWide && r < cellsHigh && gladeCells[r * cellsWide + c] === 1;
   const closedIn = (c: number, r: number, depth: number): boolean => {
     if (c < depth || r < depth || c + depth >= cellsWide || r + depth >= cellsHigh) {
       return false;
@@ -120,7 +125,7 @@ export function woodGlades(isTree: TreeAt, width: number, height: number): Reado
           let apart = true;
           for (let dr = -1; dr <= 1; dr += 1) {
             for (let dc = -1; dc <= 1; dc += 1) {
-              if (glades.has(`${c + dc},${r + dr}`)) apart = false;
+              if (isGlade(c + dc, r + dr)) apart = false;
             }
           }
           if (apart) block.push([c, r]);
@@ -133,6 +138,7 @@ export function woodGlades(isTree: TreeAt, width: number, height: number): Reado
       if (candidates.length > 0) {
         const [c, r] = candidates[mix(bc, br) % candidates.length];
         glades.add(`${c},${r}`);
+        gladeCells[r * cellsWide + c] = 1;
       }
     }
   }

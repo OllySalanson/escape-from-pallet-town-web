@@ -225,7 +225,22 @@ export function buildMapLayers(
           width,
           height,
         );
-  const inGlade = (x: number, y: number): boolean => glades.has(`${Math.floor(x / 2)},${Math.floor(y / 2)}`);
+  // The glades as a grid of the lattice's cells, because a wood asks for
+  // nearly every tile of it several times over, and a text key made and hashed
+  // for each was more than half a second of the vale on a phone at a quarter
+  // of a laptop's speed (the phone hunt, 9 Dec 2026).
+  const latticeColumns = Math.floor(width / 2);
+  const latticeRows = Math.floor(height / 2);
+  const gladeCells = new Uint8Array(latticeColumns * latticeRows);
+  for (const cell of glades) {
+    const [c, r] = cell.split(',').map(Number);
+    gladeCells[r * latticeColumns + c] = 1;
+  }
+  const inGlade = (x: number, y: number): boolean => {
+    const c = Math.floor(x / 2);
+    const r = Math.floor(y / 2);
+    return c >= 0 && r >= 0 && c < latticeColumns && r < latticeRows && gladeCells[r * latticeColumns + c] === 1;
+  };
   const isWood = (x: number, y: number): boolean => isStanding(x, y) && !inGlade(x, y);
 
   // A range of rock is a heap of whole mounds, worked out once for the map.
