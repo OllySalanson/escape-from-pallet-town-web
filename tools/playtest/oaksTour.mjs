@@ -50,14 +50,20 @@
 // put off with LATER: --name is refused, because a name given there stands the
 // driven player in everybody's harbour.
 //
+// --tab=<id> (with --port) plays the tour in a tab another driver left in the
+// hall with the mission's thing home, rather than on a raid of its own:
+// keyRaid.mjs --carry-on --stay prints its tab, so the second homecoming is
+// seen with the save the first two raids made, team and all, rather than a
+// written one with a team of one.
+//
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1]] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
+import { attachBrowser, launchBrowser, PIXEL_WINDOW, reattachPage } from './browser.mjs';
 import { GAME, MISSION_LADDER, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
 import { followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
@@ -66,6 +72,8 @@ const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const port = option('port');
+const tab = option('tab');
+if (tab && !port) throw new Error('--tab carries on in a tab of the browser on --port, so it wants --port=N');
 const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
@@ -91,7 +99,7 @@ const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WI
 const browser = port ? attachBrowser(Number(port), { window: viewport }) : await launchBrowser({ window: viewport });
 const WORLD = `${GAME}.scene.getScene('world')`;
 const BASE = `${GAME}.scene.getScene('base')`;
-const page = await browser.openPage('about:blank');
+const page = tab ? await reattachPage(Number(port), tab, { window: viewport }) : await browser.openPage('about:blank');
 if (phone) await emulateDevice(page, phone);
 const failures = [];
 const check = (ok, what) => {
@@ -208,36 +216,41 @@ try {
     }; })()`);
 
   // --- A raid, out by any exit, and its result ---------------------------------
-  await page.send('Page.navigate', { url: url.toString() });
-  await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
-  await page.evaluate('localStorage.clear()');
-  await page.send('Page.reload', {});
-  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, starter: 'Charmander', hp: 7 });
-  await until(sceneIs('world'), 'the raid');
-  await wait(1500);
-  await page.evaluate(`(() => { const w = ${WORLD}; const points = w.extractionPointsForCurrentMap(); w.extractThrough(points.find((p) => w.isExtractionOpen(p)) ?? points[0]); })()`);
-  await until(`Boolean(document.querySelector('[data-continue]'))`, 'the result');
-  // The mission's thing came home in the pack, and the harbour stands as it did when it went.
-  await page.evaluate(`(() => {
-    const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
-    const p = save.raidProgress;
-    const errand = (id, status) => { p.errands = (p.errands ?? []).filter((e) => e.id !== id); p.errands.push({ id, status, found: 1, lossesHeard: 0 }); };
-    // The missions before this one handed over, and this one's thing home in the vault.
-    const ladder = ${JSON.stringify(LADDER)};
-    p.cloudEarned = ${mission}; p.cloudLifted = ${mission - 1};
-    // A raid for every mission at least, as a save that brought them home has had: the
-    // one raid the driver plays left the harbour showing a newcomer the way to the
-    // arena, its gold chevron at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
-    p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
-    // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
-    if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
-    ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
-    errand(ladder[${mission - 1}], 'started');
-    save.stash.items[ladder[${mission - 1}]] = 1;
-    localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
-  })()`);
-  await wait(2000);
-  await press('Enter');
+  if (tab) {
+    // The tab another driver left in the hall, the mission's thing home.
+    console.log(`carrying on in tab ${tab} with: ${JSON.stringify(await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`))}`);
+  } else {
+    await page.send('Page.navigate', { url: url.toString() });
+    await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+    await page.evaluate('localStorage.clear()');
+    await page.send('Page.reload', {});
+    await deploy(page, url.toString(), { press, click, until, wait, paused: !live, starter: 'Charmander', hp: 7 });
+    await until(sceneIs('world'), 'the raid');
+    await wait(1500);
+    await page.evaluate(`(() => { const w = ${WORLD}; const points = w.extractionPointsForCurrentMap(); w.extractThrough(points.find((p) => w.isExtractionOpen(p)) ?? points[0]); })()`);
+    await until(`Boolean(document.querySelector('[data-continue]'))`, 'the result');
+    // The mission's thing came home in the pack, and the harbour stands as it did when it went.
+    await page.evaluate(`(() => {
+      const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+      const p = save.raidProgress;
+      const errand = (id, status) => { p.errands = (p.errands ?? []).filter((e) => e.id !== id); p.errands.push({ id, status, found: 1, lossesHeard: 0 }); };
+      // The missions before this one handed over, and this one's thing home in the vault.
+      const ladder = ${JSON.stringify(LADDER)};
+      p.cloudEarned = ${mission}; p.cloudLifted = ${mission - 1};
+      // A raid for every mission at least, as a save that brought them home has had: the
+      // one raid the driver plays left the harbour showing a newcomer the way to the
+      // arena, its gold chevron at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
+      p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
+      // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
+      if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
+      ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
+      errand(ladder[${mission - 1}], 'started');
+      save.stash.items[ladder[${mission - 1}]] = 1;
+      localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
+    })()`);
+    await wait(2000);
+    await press('Enter');
+  }
   await until(`${GAME}.scene.isActive('base') && ${BASE}.ready`, 'the hall');
 
   // --- The tour: read every line, and picture each beat ------------------------
@@ -469,6 +482,8 @@ try {
 } catch (error) {
   if (!error.before) throw error;
 } finally {
+  // A tab carried on in is left where the tour ended; its connection goes.
+  if (tab) await page.close();
   await browser.close();
 }
 if (strip.length > 0) {

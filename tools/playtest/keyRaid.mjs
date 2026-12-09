@@ -5,12 +5,17 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose] [--live] [--carry-on]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N [--stay]] [--phone=portrait|narrow|small|landscape] [--lose] [--live] [--carry-on]
 //
 // --carry-on plays mission 2 on the save already in the browser - mission 1 as
 // `firstRaid.mjs --catch --home` left it, in the same browser (`--port=N` on both)
 // and on the same origin - rather than on one it writes, so the level, team, pack
 // and the raid BLUE reads at home are the ones a newcomer arrives with.
+//
+// --stay (with --port) leaves its tab in the hall once the key is home and the
+// pit has rolled the cloud back, printing `stayed in tab <id>`, so
+// `oaksTour.mjs --mission=2 --port=N --tab=<id>` plays the second homecoming on
+// the same page, as a player goes on from it.
 //
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
@@ -49,6 +54,10 @@ const lose = args.includes('--lose');
 // the save it seeds has no name, so it only watches the harbour.
 const live = args.includes('--live');
 const carryOn = args.includes('--carry-on');
+const stay = args.includes('--stay');
+if (stay && !option('port')) {
+  throw new Error('--stay leaves its tab open for another driver, so it wants --port=N');
+}
 const HAUL_BAG = 'bag:lost-haul';
 const KEEPSAKES = ['PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
 
@@ -58,6 +67,7 @@ if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}
 const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WINDOW;
 const browser = option('port') ? attachBrowser(Number(option('port')), { window: viewport }) : await launchBrowser({ window: viewport });
 const failures = [];
+let stayedIn = null;
 const check = (ok, what) => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`);
   if (!ok) failures.push(what);
@@ -621,6 +631,12 @@ try {
       await wait(600);
       check((await page.evaluate(dark)) === 0, 'and every way in is lit once it has');
       await shot('the-vale-open');
+      // In the hall with the key home, where Oak's tour starts: the tab stays
+      // there for oaksTour.mjs --tab, which a new tab loading the save never plays.
+      if (stay) {
+        stayedIn = page;
+        console.log(`stayed in tab ${page.targetId}`);
+      }
     }
   }
   writeFileSync(`${out}/key-raid.json`, JSON.stringify({ log, failures }, null, 2));
@@ -628,7 +644,12 @@ try {
   failures.push(String(error?.stack ?? error));
   console.error(error);
 } finally {
-  await browser.close();
+  if (stayedIn) {
+    // Its connection goes and the tab stays, in the hall, for the next driver.
+    await stayedIn.disconnect();
+  } else {
+    await browser.close();
+  }
 }
 console.log(failures.length === 0 ? '\nEvery check passed.' : `\n${failures.length} failed.`);
 process.exit(failures.length === 0 ? 0 : 1);
