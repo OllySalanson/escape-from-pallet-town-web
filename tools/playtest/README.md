@@ -115,7 +115,7 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
-`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy]] [--home] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape [--dpr=1]]`
+`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy]] [--home] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape [--dpr=1]] [--live]`
 plays a brand new save from the title until the first raid is the player's, as
 somebody who does not read, and prints every barrier in order with its presses and
 seconds. `--catch` plays the first mission on - the Pidgey, the thing, the way out -
@@ -131,6 +131,11 @@ on every run, so a run that is not dealt one - about one first raid in five - ca
 stopped there and started again. `--phone` plays it on a phone's screen, tapped
 before each picture so the touch pad is drawn; `--dpr=1` draws the same layout at a
 seventh of the pixels, which is what a loaded machine can afford.
+`--live` plays the same walk on a plain build (`npx vite build --base=/`, served by
+`vite preview`) at real speed, nothing paused or stepped, so its seconds are roughly
+the wall clock's: the one real-speed pass of the first hour. A plain build has a
+names service, so the first raid home asks YOUR NAME?, which test mode never does;
+`--home` pictures it and answers LATER, which sends nothing.
 
 `hallBuild.mjs <production build url> <dir> [--runs=5] [--title-ms=3000] [--profile] [--clip] [--window=WxH]`
 times NEW GAME to THE RAID ARENA on a production build (`npx vite build`, served as it
