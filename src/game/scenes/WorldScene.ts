@@ -217,6 +217,7 @@ import { evolutionByStone } from '../pokemon/evolution';
 import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceGhost';
 import { DialogBox } from '../ui/DialogBox';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
+import { drawOnlyWhatCouldShow } from '../display/viewCulling';
 import { flashScreen } from '../ui/screenFlash';
 import { ensureTexture } from '../ui/paintedTexture';
 import { ledgeMark, watchTileMark, WATCH_FILL_ALPHA, WATCH_TINT, type GroundMark } from '../world/groundMarks';
@@ -7988,6 +7989,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.cameras.main.setZoom(CAMERA_ZOOM);
     this.cameras.main.setRoundPixels(true);
     this.cameras.main.startFollow(this.player, true);
+    // The whole map's figures and marks are on the scene's list; the camera
+    // draws the ones it could show (`display/viewCulling.ts`).
+    drawOnlyWhatCouldShow(this.cameras);
   }
 
   /**
