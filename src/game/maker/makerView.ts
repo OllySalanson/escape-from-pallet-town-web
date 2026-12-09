@@ -748,7 +748,7 @@ function selectedPane(
         ['', 'What the game decides'],
         ['key', 'The Card Key, one raid in five'],
       ];
-      body = `${choose('hidden', 'Lies', spot.hidden ? 'hidden' : '', shows, 'Whether the find is drawn on the ground or hidden in the tile, as FireRed hides one. Up and Down choose.')}${choose('holds', 'Holds', spot.key ? 'key' : '', holds, 'What lies there: what the game decides, or the Card Key that opens locked exits. Up and Down choose.')}<p class="px-note px-wrap">${
+      body = `${choose('hidden', 'Lies', spot.hidden ? 'hidden' : '', shows, 'Whether the find is drawn on the ground or hidden in the tile, as FireRed hides one, with only a glint now and then. Up and Down choose.')}${choose('holds', 'Holds', spot.key ? 'key' : '', holds, 'What lies there: what the game decides, or the Card Key that opens locked exits. Up and Down choose.')}<p class="px-note px-wrap">${
         spot.key
           ? 'The Card Key, which opens every exit locked to it, lies here one raid in five.'
           : "Something to find. The game decides what, from what the game's own maps hold."
