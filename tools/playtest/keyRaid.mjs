@@ -189,6 +189,7 @@ try {
     throw new Error(`the cursor never reached ${prefix}`);
   };
   let meowthFought = false;
+  let heals = 0;
   /** A fight to its end: the MEOWTH is fought; anything else is run from. */
   const fight = async () => {
     let lastLine = '';
@@ -212,7 +213,15 @@ try {
         await tap('Space');
       } else if (!(view.commands?.length > 0) || !['main', 'moves'].includes(view.mode)) await tap('Space');
       else if (view.mode === 'main') {
-        if (meowth || view.trainer) await choose('FIGHT');
+        // Worn down to a third, a POTION, as Oak taught on the first raid: HEAL is one press.
+        // Never healing, the run lost to LORELEI on the way out about one time in two (phone tester, 9 Dec 2026).
+        // --lose means to lose, on 1 HP, and never heals.
+        const hurt = !lose && view.yours && view.yours.hp * 3 <= view.yours.maxHp && heals < 3 && (view.commands ?? []).some((command) => command.startsWith('HEAL'));
+        if (hurt) {
+          heals += 1;
+          say(`heals ${view.yours.name} at ${view.yours.hp}/${view.yours.maxHp} HP`);
+          await choose('HEAL');
+        } else if (meowth || view.trainer) await choose('FIGHT');
         else if (!(await choose('RUN'))) await choose('FIGHT');
       } else if (view.mode === 'moves') {
         const move = view.moves.find((each) => each.power > 0 && each.pp > 0) ?? view.moves[0];
@@ -520,45 +529,53 @@ try {
     await shot('home');
     const result = (await page.evaluate(`document.querySelector('[aria-label="Raid result"]')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
     say(`the result: ${result.slice(0, 500)}`);
-    check(/BOLTHOLE KEY/i.test(result), 'the raid ends home with the key');
-
-    // Home to THE RAID ARENA: the key home lifts the rest of the vale's cloud,
-    // and the pit rolls it back off the vale from the ground that was open
-    // (\`base/pitHeldCloud.ts\`), with each way in lighting as the cloud goes off it.
-    await page.evaluate(`document.querySelector('[data-continue]')?.click()`);
-    const hall = `${GAME}.scene.getScene('base')`;
-    await until(`${GAME}.scene.isActive('base') && ${hall}.ready`, 'the hall');
-    const lift = async () => page.evaluate(`(() => { const l = ${hall}.fogLift; return l ? { opening: l.opening, line: l.line, steps: l.steps, of: l.of, elapsed: Math.round(l.elapsedMs) } : null; })()`);
-    const dark = `(() => { const a = ${hall}.arena; return a ? a.lights.filter((light) => a.stillLiftingAt(a.floorPixelOf(light.landing.tile))).length : 0; })()`;
-    const first = await lift();
-    say(`home: ${JSON.stringify(first)}`);
-    for (let guard = 0; guard < 100 && (await lift())?.steps === 0; guard += 1) {
-      await wait(50);
-    }
-    await shot('home-to-the-pit');
-    check(first?.opening === true && /GREYSTONE VALE IS OPEN/.test(first.line), 'home, the pit rolls the cloud back off the vale: GREYSTONE VALE IS OPEN');
-    const lights = await page.evaluate(`${hall}.arena?.lights.length ?? 0`);
-    let darkest = 0;
-    const shots = [[0.1, 'the-cloud-starts-to-roll'], [0.45, 'rolling-back'], [0.8, 'nearly-off']];
-    let taken = 0;
-    for (let guard = 0; guard < 400; guard += 1) {
-      const now = await lift();
-      if (!now) break;
-      darkest = Math.max(darkest, await page.evaluate(dark));
-      if (taken < shots.length && now.steps / now.of >= shots[taken][0]) {
-        await shot(shots[taken][1]);
-        taken += 1;
+    // Home is THE BOLTHOLE KEY HOME on the card. A lost raid's card names the
+    // key too - BOLTHOLE KEY ×1 WAITS - and passed for home, then the run
+    // timed out waiting for a hall the defeat never opens (phone tester, 9 Dec 2026).
+    const lostIt = /WAITS/i.test(result);
+    const home = /BOLTHOLE KEY HOME/i.test(result) && !lostIt;
+    check(home, `the raid ends home with the key${home ? '' : lostIt ? ': it was lost on the way out, and the key waits where the player fell' : ': the card says no key came home'}`);
+    if (!home) {
+      say('the raid was not brought home, so the hall is not asked after');
+    } else {
+      // Home to THE RAID ARENA: the key home lifts the rest of the vale's cloud,
+      // and the pit rolls it back off the vale from the ground that was open
+      // (\`base/pitHeldCloud.ts\`), with each way in lighting as the cloud goes off it.
+      await page.evaluate(`document.querySelector('[data-continue]')?.click()`);
+      const hall = `${GAME}.scene.getScene('base')`;
+      await until(`${GAME}.scene.isActive('base') && ${hall}.ready`, 'the hall');
+      const lift = async () => page.evaluate(`(() => { const l = ${hall}.fogLift; return l ? { opening: l.opening, line: l.line, steps: l.steps, of: l.of, elapsed: Math.round(l.elapsedMs) } : null; })()`);
+      const dark = `(() => { const a = ${hall}.arena; return a ? a.lights.filter((light) => a.stillLiftingAt(a.floorPixelOf(light.landing.tile))).length : 0; })()`;
+      const first = await lift();
+      say(`home: ${JSON.stringify(first)}`);
+      for (let guard = 0; guard < 100 && (await lift())?.steps === 0; guard += 1) {
+        await wait(50);
       }
-      await wait(50);
+      await shot('home-to-the-pit');
+      check(first?.opening === true && /GREYSTONE VALE IS OPEN/.test(first.line), 'home, the pit rolls the cloud back off the vale: GREYSTONE VALE IS OPEN');
+      const lights = await page.evaluate(`${hall}.arena?.lights.length ?? 0`);
+      let darkest = 0;
+      const shots = [[0.1, 'the-cloud-starts-to-roll'], [0.45, 'rolling-back'], [0.8, 'nearly-off']];
+      let taken = 0;
+      for (let guard = 0; guard < 400; guard += 1) {
+        const now = await lift();
+        if (!now) break;
+        darkest = Math.max(darkest, await page.evaluate(dark));
+        if (taken < shots.length && now.steps / now.of >= shots[taken][0]) {
+          await shot(shots[taken][1]);
+          taken += 1;
+        }
+        await wait(50);
+      }
+      say(`ways in: ${lights}, under the cloud at its darkest: ${darkest}`);
+      // A save two missions in is offered Millbrook's landings and the Stepping
+      // Stones it landed at, which no cloud was over by then, so there is no way
+      // in for the rolling cloud to keep dark here.
+      say(darkest > 0 ? 'a way in stayed dark under the rolling cloud until it went off it' : 'every way in offered was on open ground, so none waited for the cloud');
+      await wait(600);
+      check((await page.evaluate(dark)) === 0, 'and every way in is lit once it has');
+      await shot('the-vale-open');
     }
-    say(`ways in: ${lights}, under the cloud at its darkest: ${darkest}`);
-    // A save two missions in is offered Millbrook's landings and the Stepping
-    // Stones it landed at, which no cloud was over by then, so there is no way
-    // in for the rolling cloud to keep dark here.
-    say(darkest > 0 ? 'a way in stayed dark under the rolling cloud until it went off it' : 'every way in offered was on open ground, so none waited for the cloud');
-    await wait(600);
-    check((await page.evaluate(dark)) === 0, 'and every way in is lit once it has');
-    await shot('the-vale-open');
   }
   writeFileSync(`${out}/key-raid.json`, JSON.stringify({ log, failures }, null, 2));
 } catch (error) {
