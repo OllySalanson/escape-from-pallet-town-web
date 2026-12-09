@@ -42,7 +42,8 @@ vi.mock('phaser', () => ({
 }));
 
 import { trainerChallengePrompt } from '../world/trainerEngagement';
-import { ChoicePrompt, lastPromptAnswer } from './ChoicePrompt';
+import { setTouchPlay } from '../input/touchPlay';
+import { ChoicePrompt, TOUCH_ANSWER_ROW, lastPromptAnswer } from './ChoicePrompt';
 
 /** A text that keeps what it says, which is all the prompt draws its cursor with. */
 class FakeText {
@@ -204,6 +205,25 @@ describe('the answer window', () => {
     const longest = texts[texts.length - 1];
     expect(longest.x + longest.width).toBeLessThanOrEqual(300);
     expect(longest.x).toBeGreaterThan(150);
+  });
+
+  it('stands each answer a fingertip tall while the pad is up, and FireRed\'s 16 otherwise (the phone hunt, 9 Dec 2026)', () => {
+    const rows = () => {
+      const { texts } = ask(['YES', 'NOT NOW'], 0);
+      const [yes, notNow] = texts.slice(-2);
+      return { pitch: notNow.y - yes.y, hit: yes.hitArea!.height };
+    };
+    expect(rows()).toEqual({ pitch: 16, hit: 16 });
+    setTouchPlay(true);
+    try {
+      // On a phone a game pixel is a CSS pixel: 16 touching rows answered the other way a few pixels off.
+      expect(rows()).toEqual({ pitch: TOUCH_ANSWER_ROW, hit: TOUCH_ANSWER_ROW });
+      const { texts } = ask(['YES', 'NOT NOW'], 0);
+      // Still on top of the question box, one under another.
+      expect(texts.slice(-2).every((text) => text.y < 0)).toBe(true);
+    } finally {
+      setTouchPlay(false);
+    }
   });
 
   it('answers a press anywhere on the row, not only on the letters', () => {
