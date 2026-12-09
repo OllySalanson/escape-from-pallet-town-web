@@ -218,6 +218,31 @@ describe('a container a mouse only drags', () => {
     expect(arranging.held).toBeDefined();
   });
 
+  it('puts a piece in hand down on the square a finger taps, not back where it was picked up', () => {
+    // The phone hunt, 9 Dec 2026: a finger has no hover to bring the ghost
+    // under it, so the second tap put the MEDICINE BAG back where it stood.
+    const { arranging, grid, at, placed, commits } = setUp('touch');
+    const tap = (x: number, y: number) => ['pointerdown', 'pointerup', 'click'].forEach((type) => grid.fire(type, at(x, y)));
+    const a = placed('a')!;
+    tap(a.x, a.y);
+    expect(arranging.held).toBeDefined();
+    tap(3, 3);
+    expect(arranging.held).toBeUndefined();
+    expect(placed('a')).toMatchObject({ x: 3, y: 3 });
+    expect(commits).toHaveLength(1);
+  });
+
+  it('keeps a piece in hand, over the square tapped, where something already stands', () => {
+    const { arranging, grid, at, placed } = setUp('touch');
+    const tap = (x: number, y: number) => ['pointerdown', 'pointerup', 'click'].forEach((type) => grid.fire(type, at(x, y)));
+    const a = placed('a')!;
+    const b = placed('b')!;
+    tap(a.x, a.y);
+    tap(b.x, b.y);
+    expect(arranging.held).toMatchObject({ x: b.x, y: b.y });
+    expect(placed('a')).toMatchObject({ x: a.x, y: a.y });
+  });
+
   it('keeps a touch tap as it was: the tap picks the thing up and moves the cursor to it', () => {
     const { arranging, grid, at, focused } = setUp('touch');
     grid.fire('pointerdown', at(0, 0));
