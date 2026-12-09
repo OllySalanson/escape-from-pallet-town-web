@@ -18,7 +18,7 @@ import { cloudAt, cloudField } from './cloudNoise';
 export { cloudAt };
 import type { WindowLight } from './homeClock';
 import { inkAtHour } from './pitClock';
-import { cloudEdgeField } from './cloudEdge';
+import { cloudEdgeField, type CloudEdgeField } from './cloudEdge';
 import { cloudEdgeDrifted, cloudThickness, seaCloudInk, tornCloudInk } from './harbourCloudPaint';
 import { JUMP_CLOUD_INKS, SEA_CLOUD_INKS } from './cloudSheet';
 import { PIT_GATES } from './pitLife';
@@ -332,8 +332,8 @@ function overGround(cloud: readonly [number, number, number, number] | null, gro
  * goes, and thins to wisps and a dither, so a walked lane is a soft path
  * through the cloud rather than a staircase of tiles.
  */
-const PIT_EDGE_SOFTNESS = 2.5;
-const PIT_EDGE_DRIFT = 1;
+export const PIT_EDGE_SOFTNESS = 2.5;
+export const PIT_EDGE_DRIFT = 1;
 const PIT_SPILL_LEAST = 0.5;
 const PIT_SPILL = 2;
 
@@ -553,6 +553,63 @@ export interface PitFloorCloud {
 }
 
 /**
+ * How far round the known ground the pit floor's edge field is made, in floor
+ * pixels: past the edge's drift (`PIT_EDGE_DRIFT`, read at most two and a half
+ * pixels to a side) and the reach of its three blurs of `PIT_EDGE_SOFTNESS`
+ * (two pixels each), with room to spare.
+ */
+const KNOWN_EDGE_MARGIN = 16;
+
+/**
+ * The cloud's edge field (`cloudEdge.ts`) over the floor's known ground and
+ * `KNOWN_EDGE_MARGIN` round it, cut to the floor: the field is read only on
+ * known ground, and there it is the field made over the whole floor - the
+ * distance to the cloud is never further than the cloud just past the known
+ * ground, and no blur reaches in from the margin's edge. Made over the whole
+ * million pixels of the floor, it cost a phone at a quarter of a laptop's speed
+ * a second at NEW GAME, where almost none is known (the phone hunt, 9 Dec 2026).
+ * Null with nothing known, when it is never read.
+ */
+export function knownEdgeField(
+  picture: Minimap,
+  size: number,
+  offsetX: number,
+  offsetY: number,
+  scale: number,
+): { readonly field: CloudEdgeField; readonly origin: { readonly x: number; readonly y: number } } | null {
+  let fromX = Infinity;
+  let fromY = Infinity;
+  let toX = -Infinity;
+  let toY = -Infinity;
+  picture.rows.forEach((row, mapY) => {
+    for (let mapX = 0; mapX < row.length; mapX += 1) {
+      if (isKnown(row[mapX])) {
+        fromX = Math.min(fromX, mapX);
+        toX = Math.max(toX, mapX);
+        fromY = Math.min(fromY, mapY);
+        toY = Math.max(toY, mapY);
+      }
+    }
+  });
+  if (fromX === Infinity) {
+    return null;
+  }
+  const left = Math.max(0, Math.floor(offsetX + fromX * scale) - KNOWN_EDGE_MARGIN);
+  const top = Math.max(0, Math.floor(offsetY + fromY * scale) - KNOWN_EDGE_MARGIN);
+  const right = Math.min(size, Math.ceil(offsetX + (toX + 1) * scale) + KNOWN_EDGE_MARGIN);
+  const bottom = Math.min(size, Math.ceil(offsetY + (toY + 1) * scale) + KNOWN_EDGE_MARGIN);
+  const rows = picture.rows;
+  const field = cloudEdgeField(
+    right - left,
+    bottom - top,
+    1,
+    (x, y) => !isKnown(rows[Math.floor((y + top - offsetY) / scale)]?.[Math.floor((x + left - offsetX) / scale)]),
+    PIT_EDGE_SOFTNESS,
+  );
+  return { field, origin: { x: left, y: top } };
+}
+
+/**
  * The floor of the pit: the map, centred, with cloud over everything that is not
  * known, in and past the map, so nothing shows where the map's own square stops,
  * and over everything the portal still holds. Known ground goes into cloud on a
@@ -577,13 +634,7 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
   const rows = picture.rows;
   const charAt = (mapX: number, mapY: number): string | undefined => rows[mapY]?.[mapX];
   // Where the cloud lies, with its corners rounded: everything not known, in the map and past it.
-  const edge = cloudEdgeField(
-    size,
-    size,
-    1,
-    (x, y) => !isKnown(charAt(Math.floor((x - offsetX) / frame.scale), Math.floor((y - offsetY) / frame.scale))),
-    PIT_EDGE_SOFTNESS,
-  );
+  const edge = knownEdgeField(picture, size, offsetX, offsetY, frame.scale);
   for (let y = 0; y < size; y += 1) {
     const mapY = Math.floor((y - offsetY) / frame.scale);
     for (let x = 0; x < size; x += 1) {
@@ -639,7 +690,8 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
       // The cloud's edge, spilt out over walked ground and thinning as it goes.
       const wave = (cloudThickness(x * 0.3 + 101, y * 0.3 + 57) - 0.5) / 0.2;
       const reach = PIT_SPILL_LEAST + (PIT_SPILL - PIT_SPILL_LEAST) * ((Math.max(-1, Math.min(1, wave)) + 1) / 2);
-      const toGo = reach - cloudEdgeDrifted(edge, x, y, PIT_EDGE_DRIFT);
+      // Known ground always has its field: it is made round all of it.
+      const toGo = reach - cloudEdgeDrifted(edge!.field, x, y, PIT_EDGE_DRIFT, edge!.origin);
       if (toGo > 0 && (toGo >= 1 || dithered(toGo, x, y))) {
         const spilt = overGround(seaCloudInk(x, y, Math.min(1, toGo / reach), false), ground);
         if (spilt.cloud) {

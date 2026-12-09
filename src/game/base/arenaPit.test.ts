@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { buildMinimap, type Minimap } from '../world/minimap';
 import type { Material } from '../world/tileset/materials';
-import { FLOORS_KEPT, condensedFloor, keptPaints, paintPitFloor, paintedPitFloor, pitFloorKey, recondenseFloor } from './arenaPit';
+import {
+  FLOORS_KEPT,
+  PIT_EDGE_DRIFT,
+  PIT_EDGE_SOFTNESS,
+  PIT_FLOOR_SIZE,
+  condensedFloor,
+  isGroundKnown,
+  keptPaints,
+  knownEdgeField,
+  paintPitFloor,
+  paintedPitFloor,
+  pitFloorKey,
+  recondenseFloor,
+} from './arenaPit';
+import { pitFrameFor } from './arenaHall';
+import { cloudEdgeField } from './cloudEdge';
+import { cloudEdgeDrifted } from './harbourCloudPaint';
 import type { PitHeld } from './pitHeldCloud';
 
 /** A small map, all open grass, walked within `walked` of its top-left. */
@@ -119,6 +135,66 @@ describe('a step of cloud lifting, condensed again where it lifted (recondenseFl
       recondenseFloor(floor, square, picture, changed);
       expect(picture.data).toEqual(condensedFloor(floor, square, size).data);
     }
+  });
+});
+
+describe("the pit floor's cloud edge, made only round the known ground (the phone hunt, 9 Dec 2026)", () => {
+  /** A picture `width` by `height` whose known tiles are those `known` says, the rest unwalked. */
+  function walked(width: number, height: number, known: (x: number, y: number) => string | null): Minimap {
+    const rows = Array.from({ length: height }, (_row, y) =>
+      Array.from({ length: width }, (_column, x) => known(x, y) ?? ' ').join(''),
+    );
+    return { width, height, rows } as unknown as Minimap;
+  }
+
+  /** Seeded lumps of walked ground, roads and marks, as a save that has raided a while draws. */
+  function lumps(seed: number): (x: number, y: number) => string | null {
+    const hash = (x: number, y: number): number => {
+      const value = Math.sin(x * 12.9898 + y * 78.233 + seed * 37.719) * 43_758.5453;
+      return value - Math.floor(value);
+    };
+    return (x, y) => {
+      const blob = Math.sin(x / 5 + seed) + Math.cos(y / 4 - seed) > 1.1;
+      if (!blob) return null;
+      const roll = hash(x, y);
+      return roll < 0.02 ? 'X' : roll < 0.3 ? 'T' : roll < 0.5 ? ',' : 'g';
+    };
+  }
+
+  const pictures: readonly (readonly [string, Minimap])[] = [
+    ['a new save: one patch of a square walked', walked(96, 80, (x, y) => (x >= 40 && x < 46 && y >= 30 && y < 35 ? 'g' : null))],
+    ['one tile', walked(96, 80, (x, y) => (x === 7 && y === 70 ? '.' : null))],
+    ['lumps all over, an odd width so the map sits half a pixel in', walked(97, 61, lumps(3))],
+    ['lumps on a small map drawn large', walked(23, 31, lumps(8))],
+    ['all of it walked, out to every edge', walked(48, 48, (x, y) => ((x + y) % 7 === 0 ? 'T' : 'g'))],
+  ];
+
+  it.each(pictures)('reads on every known pixel what the field over the whole floor reads: %s', (_name, picture) => {
+    const size = PIT_FLOOR_SIZE;
+    const frame = pitFrameFor(picture.width, picture.height);
+    const offsetX = (size - frame.width * frame.scale) / 2;
+    const offsetY = (size - frame.height * frame.scale) / 2;
+    const known = (x: number, y: number): boolean =>
+      isGroundKnown(picture.rows[Math.floor((y - offsetY) / frame.scale)]?.[Math.floor((x - offsetX) / frame.scale)]);
+    const whole = cloudEdgeField(size, size, 1, (x, y) => !known(x, y), PIT_EDGE_SOFTNESS);
+    const round = knownEdgeField(picture, size, offsetX, offsetY, frame.scale)!;
+    expect(round.field.columns * round.field.rows).toBeLessThan(whole.columns * whole.rows);
+    let read = 0;
+    let differ = 0;
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        // Every pixel the painter reads the field on (known by its own corner, as it asks), and every pixel known by its middle.
+        if (!known(x, y) && !known(x + 0.5, y + 0.5)) continue;
+        read += 1;
+        if (cloudEdgeDrifted(round.field, x, y, PIT_EDGE_DRIFT, round.origin) !== cloudEdgeDrifted(whole, x, y, PIT_EDGE_DRIFT)) differ += 1;
+      }
+    }
+    expect(read).toBeGreaterThan(0);
+    expect(differ).toBe(0);
+  });
+
+  it('is not made at all with nothing known, where it is never read', () => {
+    expect(knownEdgeField(walked(40, 40, () => null), PIT_FLOOR_SIZE, 320, 320, 9)).toBeNull();
   });
 });
 
