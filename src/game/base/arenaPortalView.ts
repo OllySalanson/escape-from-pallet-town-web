@@ -5,7 +5,8 @@ import { GAME_FONT } from '../ui/gameFont';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { drawPixelWindow } from '../ui/pixelWindow';
 import { NAME_PLATE_HEIGHT, NAME_PLATE_WORDS } from '../ui/namePlate';
-import { condensedFloor } from './arenaPit';
+import { condensedFloor, recondenseFloor } from './arenaPit';
+import type { PaintedPicture } from '../world/minimap';
 import { layMist } from './portalMist';
 import {
   AIM_HOP_MS,
@@ -84,6 +85,18 @@ const MIST_SHARE = 0.38;
 const LIGHT_BEAT_MS = 360;
 /** How near a click must be to a light to choose it, in screen pixels. */
 const LIGHT_REACH = 10;
+
+/**
+ * The pixels one step of the lifting cloud took away (`ArenaView.thinTheFog`),
+ * as indices into its patch, which lies at `left`, `top` on the floor and is
+ * `width` pixels across: the floor under them is what shows there now.
+ */
+export interface LiftedStep {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly cleared: Uint32Array;
+}
 
 export interface PortalSource {
   /** The pit's floor picture, the map in the middle of it under its cloud. */
@@ -177,6 +190,14 @@ export class ArenaPortalView {
   private zoom: { readonly from: PortalRegion; readonly to: PortalRegion; ms: number } | null = null;
   /** The floor picture as last read, with any cloud lifting off it laid on (`readFloor`). */
   private floorRead: ImageData | null = null;
+  /**
+   * While cloud is lifting off it, the floor as read before the cloud was laid
+   * on, and the canvas it was read from: where a step takes cloud away, this is
+   * what shows (`relaidFloor`).
+   */
+  private floorUnder: { readonly canvas: HTMLCanvasElement; readonly data: Uint8ClampedArray } | null = null;
+  /** The floor read, condensed to the hole before it was cut, and the square it was condensed through. */
+  private condensedWhole: { readonly picture: PaintedPicture; readonly square: PortalRegion } | null = null;
   /** The floor drawn down through the square it is showing, before any close view comes up over it. */
   private condensedBase: ImageData | null = null;
   /** The place itself close, coming up over the floor once the portal is down to a raid (`PortalSource.closeUp`). */
@@ -661,7 +682,50 @@ export class ArenaPortalView {
   /** The floor as last read, drawn down into the hole through the square it is showing. */
   private condense(shape: PortalShape): ImageData {
     const holeSize = { width: Math.round(shape.hole.rx * 2), height: Math.round(shape.hole.ry * 2) };
-    const cut = cutPortalFloor(condensedFloor(this.floorRead!, this.square!, holeSize), shape);
+    const whole = condensedFloor(this.floorRead!, this.square!, holeSize);
+    this.condensedWhole = { picture: whole, square: this.square! };
+    const cut = cutPortalFloor(whole, shape);
+    this.condensedBase = new ImageData(cut.data, cut.width, cut.height);
+    return this.condensedBase;
+  }
+
+  /**
+   * A step of lifting cloud laid on the floor as last read: only the pixels it
+   * took away are read again, from the floor under the cloud, and only the
+   * hole's pixels drawn from them are condensed again (`recondenseFloor`). It
+   * is the picture reading and condensing the whole floor draws, which cost a
+   * phone at a quarter of a laptop's speed 80 to 150 ms a step, a step every
+   * few frames for as long as the cloud rolls back (the phone hunt, 9 Dec
+   * 2026). Null when the floor or the square it is seen through has changed
+   * since, and the whole floor must be read.
+   */
+  private relaidFloor(source: PortalSource, lifted: LiftedStep, shape: PortalShape): ImageData | null {
+    const read = this.floorRead;
+    const under = this.floorUnder;
+    const whole = this.condensedWhole;
+    const canvas = this.scene.textures.get(source.floorTexture).getSourceImage();
+    if (
+      !read ||
+      !under ||
+      !whole ||
+      under.canvas !== canvas ||
+      whole.square !== this.square ||
+      whole.picture.width !== Math.round(shape.hole.rx * 2) ||
+      whole.picture.height !== Math.round(shape.hole.ry * 2)
+    ) {
+      return null;
+    }
+    const changed = new Uint32Array(lifted.cleared.length);
+    lifted.cleared.forEach((at, index) => {
+      const floorAt = (lifted.top + Math.floor(at / lifted.width)) * read.width + lifted.left + (at % lifted.width);
+      const to = floorAt * 4;
+      read.data[to] = under.data[to];
+      read.data[to + 1] = under.data[to + 1];
+      read.data[to + 2] = under.data[to + 2];
+      changed[index] = floorAt;
+    });
+    recondenseFloor(read, whole.square, whole.picture, changed);
+    const cut = cutPortalFloor(whole.picture, shape);
     this.condensedBase = new ImageData(cut.data, cut.width, cut.height);
     return this.condensedBase;
   }
@@ -671,6 +735,7 @@ export class ArenaPortalView {
     const floorPicture = this.scene.textures.get(source.floorTexture).getSourceImage() as HTMLCanvasElement;
     const floorPixels = floorPicture.getContext('2d')!.getImageData(0, 0, floorPicture.width, floorPicture.height);
     const patch = source.lifting();
+    this.floorUnder = patch ? { canvas: floorPicture, data: floorPixels.data.slice() } : null;
     if (patch) {
       const { pixels, left, top } = patch;
       for (let y = 0; y < pixels.height; y += 1) {
@@ -700,12 +765,12 @@ export class ArenaPortalView {
    * near the rim it crosses much of the portal in a few steps, and every pixel
    * of that glinting at once washed the pit in cream.
    */
-  public refreshFloor(glint = true): void {
+  public refreshFloor(glint = true, lifted: LiftedStep | null = null): void {
     if (!this.source || !this.shape || !this.floorCanvas) {
       return;
     }
     const was = this.floorBase;
-    const now = this.condensedFloor(this.source, this.shape);
+    const now = (lifted && this.relaidFloor(this.source, lifted, this.shape)) ?? this.condensedFloor(this.source, this.shape);
     if (was && was.data.length === now.data.length) {
       for (let at = 0; at < now.data.length; at += 4) {
         if (glint && now.data[at + 3] !== 0 && (now.data[at] !== was.data[at] || now.data[at + 1] !== was.data[at + 1] || now.data[at + 2] !== was.data[at + 2])) {
