@@ -1617,6 +1617,27 @@ describe('what the base screen leads with', () => {
     expect(armed).toContain('Lv 5 · 1/18\u00a0HP');
   });
 
+  it('says what goes once, in the question the swap asks', () => {
+    // The first-missions hunt (9 Dec 2026): the brief asked "just as hurt?"
+    // over a partner at full HP, SWAP's help said "You will be asked once more
+    // before anything is released.", and the question said "This cannot be
+    // undone. It is gone for good." under a brief that had said "goes for good".
+    const { hub } = createSpentHub();
+    const swapping = hub as unknown as { reselectStarterId: string; swapArmed: boolean };
+    hub.setView('reselect');
+    swapping.reselectStarterId = 'charmander';
+
+    const choosing = markupOf(hub);
+    expect(choosing).toContain('<p class="starter-brief">Swap Squirtle (Lv 5) for another starter?</p>');
+    expect(choosing).toContain('data-swap-arm data-help="Swap Squirtle for Charmander. Nothing changes until you say yes."');
+    expect(choosing).not.toMatch(/just as hurt|asked once more|for good/);
+
+    swapping.swapArmed = true;
+    const armed = markupOf(hub);
+    expect(armed).toContain('Squirtle won\'t come back. Charmander arrives as Lv 5 · 1/18\u00a0HP.');
+    expect(armed).not.toMatch(/cannot be undone|gone for good|goes for good/);
+  });
+
   it('cannot be released by double-clicking SWAP FOR X', () => {
     // Playtest 30 4.7: the second click of a double-click landed on the armed
     // question's RELEASE button, drawn where SWAP had been.
