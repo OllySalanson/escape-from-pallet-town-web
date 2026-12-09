@@ -3,6 +3,7 @@ import { LARGE_CURSOR_HEIGHT, LARGE_CURSOR_WIDTH, drawFramedWindow, drawPopupCur
 import { GAME_FONT } from './gameFont';
 import { DIALOG_FONT_SIZE } from './screenType';
 import { FRAME_DEPTH, UI } from './uiPalette';
+import { touchPlay } from '../input/touchPlay';
 
 /**
  * A decision the player has to take before something irreversible happens.
@@ -61,8 +62,16 @@ export interface ChoicePromptOptions {
 
 const DEFAULT_PADDING = 10;
 const LINE_HEIGHT = 20;
-/** One answer's row: tall enough to be a finger's target at the zoom a phone gets. */
+/** One answer's row, as FireRed spaces its YES/NO. */
 const ANSWER_ROW = 16;
+/**
+ * One answer's row while the pad is up: a fingertip tall. At FireRed's 16 the
+ * rows were 16 CSS pixels on a phone, touching, and a tap answers at once, so
+ * a finger a few pixels off its aim answered the other way - Joy's YES that
+ * takes a minute off the next raid, a trainer's challenge that starts a fight
+ * (the phone hunt, 9 Dec 2026). The box and its words stay FireRed's.
+ */
+export const TOUCH_ANSWER_ROW = 24;
 /** Paper either side of the answers, inside the frame. */
 const ANSWER_INSET = 4;
 /** The cursor's column, left of the words: the cursor, its shadow and two pixels of paper. */
@@ -104,11 +113,15 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   private readonly answerBounds: { x: number; y: number; width: number; height: number };
   /** The question's paper, or null when nothing is asked on it and the answers stand alone. */
   private readonly boxBounds: { width: number; height: number } | null;
+  /** How tall each answer's row is: FireRed's, or a fingertip while the pad is up. */
+  private readonly answerRow: number;
 
   public constructor(scene: Phaser.Scene, options: ChoicePromptOptions) {
     super(scene, options.x, options.y);
     this.askedIn = scene;
     const padding = options.padding ?? DEFAULT_PADDING;
+    const answerRow = touchPlay() ? TOUCH_ANSWER_ROW : ANSWER_ROW;
+    this.answerRow = answerRow;
     this.onChoose = options.onChoose;
     this.questionLines = options.picture && options.lines.length === 0 ? [options.picture.says] : options.lines;
     this.selectedIndex = options.selected ?? 0;
@@ -150,7 +163,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const columnWidth = CURSOR_COLUMN + Math.max(0, ...this.optionTexts.map((text) => Math.ceil(text.width ?? 0))) + 2;
     const innerWidth = columns * columnWidth + (columns - 1) * ANSWER_COLUMN_GAP;
     const windowWidth = Math.min(options.width, innerWidth + (FRAME_DEPTH + ANSWER_INSET) * 2);
-    const windowHeight = answerRows * ANSWER_ROW + (FRAME_DEPTH + ANSWER_INSET / 2) * 2;
+    const windowHeight = answerRows * answerRow + (FRAME_DEPTH + ANSWER_INSET / 2) * 2;
     const windowX = options.width - windowWidth;
     // One pixel down, so the two windows share one frame line rather than
     // stacking two lines and two rims between their papers. A question seated at
@@ -172,17 +185,17 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const rowWidth = columns === 1 ? windowWidth - (FRAME_DEPTH + ANSWER_INSET / 2) * 2 : columnWidth + ANSWER_INSET;
     this.rows = this.optionTexts.map((_, index) => ({
       x: left + (index % columns) * (columnWidth + ANSWER_COLUMN_GAP),
-      y: top + Math.floor(index / columns) * ANSWER_ROW,
+      y: top + Math.floor(index / columns) * answerRow,
       width: rowWidth,
     }));
     this.optionTexts.forEach((text, index) => {
       const row = this.rows[index];
-      text.setPosition(row.x + ANSWER_INSET / 2 + CURSOR_COLUMN, row.y + Math.floor((ANSWER_ROW - LINE_HEIGHT) / 2) + 2);
+      text.setPosition(row.x + ANSWER_INSET / 2 + CURSOR_COLUMN, row.y + Math.floor((answerRow - LINE_HEIGHT) / 2) + 2);
       // The whole row answers a press, not just the letters: a finger is wider
       // than a word. On the answer itself, because a pointer is tested against
       // an object's own scroll factor, and an answer left at the default was only
       // where it is drawn on a screen whose camera had not scrolled.
-      const hit = new Phaser.Geom.Rectangle(row.x - text.x, row.y - text.y, row.width, ANSWER_ROW);
+      const hit = new Phaser.Geom.Rectangle(row.x - text.x, row.y - text.y, row.width, answerRow);
       text
         .setScrollFactor(0)
         .setInteractive({ hitArea: hit, hitAreaCallback: (area: Phaser.Geom.Rectangle, x: number, y: number) => Phaser.Geom.Rectangle.Contains(area, x, y), useHandCursor: true })
@@ -283,7 +296,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     this.marks.clear();
     const row = this.rows[this.selectedIndex];
     if (row) {
-      drawPopupCursor(this.marks, row.x + ANSWER_INSET / 2, row.y + Math.floor((ANSWER_ROW - LARGE_CURSOR_HEIGHT) / 2) + 1);
+      drawPopupCursor(this.marks, row.x + ANSWER_INSET / 2, row.y + Math.floor((this.answerRow - LARGE_CURSOR_HEIGHT) / 2) + 1);
     }
   }
 }
