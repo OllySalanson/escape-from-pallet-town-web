@@ -1,6 +1,7 @@
 // Photographs the stage a raid that got out opens on (`ExtractionScene`'s
-// moment, `run/resultMoment.ts`) for seven raids - a haul, a catch, a job done,
-// an empty one, a team of six, a mission home over a catch and one the browser could not save - on a save that has been on one raid, so Oak's next job is
+// moment, `run/resultMoment.ts`) for eight raids - a haul, a catch, a job done,
+// an empty one, a team of six, a mission home over a catch, a mission home with
+// the partner carried out fainted and one the browser could not save - on a save that has been on one raid, so Oak's next job is
 // on its card. It deploys into the vale and ends the raid there on a report
 // made here, through the world's own hand-over, so the stage stands in the
 // place the raid got out of; the others are opened on the same picture of
@@ -100,6 +101,17 @@ const REPORTS = {
     leftBehind: [item('tm28-dig', 'TM28 DIG', 1), item('money', '₽75', 75)],
     ledger: group([pidgey], [item('money', 'Pokédollars', 32), item('great-ball', 'Great Ball', 2), item('potion', 'Potion', 1)]),
     ledgerFound: group([pidgey], [item('money', 'Pokédollars', 32), item('great-ball', 'Great Ball', 2), item('potion', 'Potion', 1)]),
+    ledgerPaid: group([], []),
+  },
+  // A mission home with the partner carried out fainted, as mission 4 came home
+  // on the second session's look (9 Dec 2026): grown a level on the way, and
+  // grey on the stage, as YOUR TEAM draws a fainted one.
+  fainted: {
+    ...common, eyebrow: 'Out by Goat Track', headline: 'YOU GOT OUT!', elapsedMs: 109000,
+    missionsHome: [{ number: 4, title: "BROCK'S CRATE", itemId: 'brocks-crate' }],
+    team: [{ ...mate('Charmander', 4, 6, 5, 0, 0.1), currentHp: 0 }, mate('Pidgey', 16, 2, 2, 0.3, 0.6)],
+    ledger: group([], [item('brocks-crate', "Brock's Crate", 1)]),
+    ledgerFound: group([], [item('brocks-crate', "Brock's Crate", 1)]),
     ledgerPaid: group([], []),
   },
   // A raid the browser could not save: nothing went into the chest, so none is drawn.
