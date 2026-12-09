@@ -130,6 +130,50 @@ describe('a stone used at home', () => {
 });
 
 /**
+ * The AI-stank hunt, 9 Dec 2026: a TM read at home said "PIKACHU learned IRON
+ * TAIL!" on the card under the cursor, and with the TM used up, the card was
+ * the next thing in the chest - a Great Ball. The raid pack plays the moment of
+ * the move tried at a post; at home that moment is the saying, as a stone's is.
+ */
+describe('a disc read at home', () => {
+  it('plays the teach moment, and the list after it says nothing more', () => {
+    const scene = thingsHolding({ 'tm23-iron-tail': 1, 'great-ball': 2 }, 5);
+    const timers: { remove: ReturnType<typeof vi.fn> }[] = [];
+    scene.time.delayedCall = vi.fn(() => {
+      const timer = { remove: vi.fn() };
+      timers.push(timer);
+      return timer;
+    });
+    scene.time.now = 1_000;
+    scene.pressThing('tm23-iron-tail');
+    scene.time.now = 1_600;
+    scene.choosePupil(0);
+    scene.time.now = 2_200;
+    scene.teach();
+
+    const moment = scene.overlay.root.innerHTML;
+    expect(moment).toContain('teach-moment-words');
+    expect(moment).toContain('PIKACHU learned IRON TAIL!');
+    expect(moment).toContain('data-help="Back to your things."');
+    expect(timers).toHaveLength(2);
+
+    // The ENTER that read the disc, still coming up, does not skip it.
+    scene.time.now = 2_300;
+    scene.onKey(key('Enter'));
+    expect(scene.overlay.root.innerHTML).toContain('teach-moment-words');
+
+    scene.time.now = 3_000;
+    scene.onKey(key('Enter'));
+    const list = scene.overlay.root.innerHTML;
+    expect(list).not.toContain('teach-moment-words');
+    expect(list).not.toContain('learned IRON TAIL');
+    expect((scene as unknown as { handSaid?: string }).handSaid).toBeUndefined();
+    // Ended by a key, its own end and its sound are called off.
+    for (const timer of timers) expect(timer.remove).toHaveBeenCalled();
+  });
+});
+
+/**
  * The playtest of PRs 490-508 (11 Nov 2026): two quick ENTERs on THUNDER STONE
  * turned Eevee into Jolteon. The first opened USE THUNDER STONE ON with the
  * cursor on the first able Pokémon, and the second - the same double-tap -

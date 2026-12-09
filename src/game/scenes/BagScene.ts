@@ -43,7 +43,9 @@ import {
   pupilOutcome,
   pupilVerdict,
   teachBody,
+  TEACH_MOMENT_ARMING_MS,
   teachMomentBody,
+  teachMomentHitSound,
   TEACH_MOMENT_HIT_MS,
   TEACH_MOMENT_MS,
   type TeachMomentView,
@@ -172,12 +174,6 @@ const useLabel = (item: ItemDefinition): string => {
  */
 const kindLabel = (item: ItemDefinition): string =>
   item.category === ItemCategory.Misc ? '' : `<small class="px-label">${ITEM_CATEGORY_LABELS[item.category]}</small>`;
-
-/**
- * How long the moment after a disc is read ignores keys: the ENTER that read
- * it is still coming up, and the moment must be seen before it can be skipped.
- */
-const MOMENT_ARMING_MS = Math.min(RELEASE_ARMING_MS, 300);
 
 const arrangeHelp = (turns: boolean): string =>
   `ENTER picks this up and puts it down · arrows carry it${turns ? ` · ${PACK_TURN_KEY} turns it` : ''} · ESC puts it back.`;
@@ -408,7 +404,7 @@ export class BagScene extends Phaser.Scene {
     // it, still held or repeating, or the moment would never be seen.
     if (this.moment) {
       event.preventDefault();
-      if (!event.repeat && this.time.now - this.moment.openedAt >= MOMENT_ARMING_MS) {
+      if (!event.repeat && this.time.now - this.moment.openedAt >= TEACH_MOMENT_ARMING_MS) {
         this.endMoment();
       }
       return;
@@ -1127,11 +1123,8 @@ export class BagScene extends Phaser.Scene {
    */
   private startMoment(view: TeachMomentView, said: string): void {
     this.moment = { ...view, said, openedAt: this.time.now };
-    const category = view.machine.move.category.toLowerCase();
     this.momentTimers = [
-      this.time.delayedCall(TEACH_MOMENT_HIT_MS, () =>
-        audioManager.play(category === 'status' ? 'statusMove' : category === 'special' ? 'hitSpecial' : 'hitPhysical'),
-      ),
+      this.time.delayedCall(TEACH_MOMENT_HIT_MS, () => audioManager.play(teachMomentHitSound(view.machine))),
       this.time.delayedCall(TEACH_MOMENT_MS, () => this.endMoment()),
     ];
     this.render();
