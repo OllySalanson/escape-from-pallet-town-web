@@ -11341,8 +11341,11 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   flex-wrap: wrap;
   justify-content: center;
 }
-:where(.pixel-ui) .part-tag small,
 :where(.pixel-ui) .workshop-cost small {
+  white-space: nowrap;
+}
+/* So is a part's "0 of 3" in the card on the right. */
+:where(.pixel-ui) .part-tag small {
   white-space: nowrap;
 }
 /* A part the base is short of: a red chip of what it has against what it
