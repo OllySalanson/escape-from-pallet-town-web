@@ -2264,7 +2264,7 @@ describe('Brock', () => {
     hub.armUpgrade('radio-mast');
     hub.buildUpgrade('radio-mast');
 
-    expect(statusOf(hub)).toBe('Radio mast built.');
+    expect(statusOf(hub)).toBe('Radio Mast built.');
     expect(hub.stash.listPokemon().map(({ id }) => id)).toEqual(['charmander-1']);
   });
 
@@ -2278,7 +2278,7 @@ describe('Brock', () => {
     // Choosing a rung that cannot be paid for is answered, and goes nowhere.
     workshop.armUpgrade('radio-mast');
     const refused = markupOf(hub);
-    expect(refused).toContain('Radio mast still needs 3 Radio Valves and 1 Mooring Rope.');
+    expect(refused).toContain('Radio Mast still needs 3 Radio Valves and 1 Mooring Rope.');
     expect(refused).not.toContain('data-outfit-confirm');
   });
 
