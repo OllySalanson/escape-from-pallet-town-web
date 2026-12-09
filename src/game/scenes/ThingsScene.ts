@@ -169,8 +169,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   private handSaid: string | undefined;
   /**
    * The moment a stone has just evolved one of the player's Pokémon
-   * (`evolveMomentBody`), held until it has been seen and a key ends it. What
-   * the screen says afterwards is its `said`.
+   * (`evolveMomentBody`), held until it has been seen and a key ends it. It is
+   * the whole saying: the list it returns to says nothing more, as FireRed's
+   * bag says nothing after its evolution scene.
    */
   private moment: (EvolveMomentView & { readonly itemId: string; readonly openedAt: number }) | undefined;
   /**
@@ -1234,14 +1235,20 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     return this.time.now - this.askedAt < RELEASE_ARMING_MS;
   }
 
-  /** Back to the list from the evolution moment, with its line said there. */
+  /**
+   * Back to the list from the evolution moment, saying nothing: the moment
+   * said it. Said again on the card, in the description's place under the
+   * cursor, "Congratulations! Your Pikachu evolved into Raichu!" stood under
+   * GREAT BALL and its icon, because the stone it was about was used up (the
+   * AI-stank hunt, 8 Dec 2026).
+   */
   private endMoment(): void {
     const moment = this.moment;
     if (!moment) {
       return;
     }
     this.moment = undefined;
-    this.status = moment.said;
+    this.status = undefined;
     this.render([stashPieceSelector(moment.itemId)]);
   }
 

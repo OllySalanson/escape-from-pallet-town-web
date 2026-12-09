@@ -246,10 +246,13 @@ try {
   await wait(1200);
   await press('Enter');
   await until(`!document.querySelector('#screens [data-evolve-moment]') && ${thingsUp}`, 'the list again after the evolution');
+  // The moment was the saying: the card answers for the thing under the cursor
+  // and says nothing of the evolution, which once stood under the GREAT BALL
+  // after the stone was used up (the AI-stank hunt, 8 Dec 2026).
   const after = await page.evaluate(`document.querySelector('#screens .things-menu [data-hand-card] .px-status-line')?.textContent ?? ''`);
-  if (!/Raichu/.test(after)) fail(`the card says "${after}" after the evolution`);
-  console.log(`after the evolution the card says "${after}"`);
-  await shoot('06b-said-on-the-card');
+  if (after) fail(`the card says "${after}" after the evolution`);
+  console.log('after the evolution the card says nothing more');
+  await shoot('06b-back-on-the-list');
   await closeThings('the yard');
 
   // Every room.
