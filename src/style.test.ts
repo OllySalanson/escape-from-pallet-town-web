@@ -1229,3 +1229,23 @@ describe('a long press on a phone', () => {
     expect(fields).toContain('-webkit-touch-callout: default;');
   });
 });
+
+describe('the cursor on a piece of a container the player arranges', () => {
+  // The phone hunt of 9 Dec 2026: the ring and the arrow were THE CHEST's
+  // alone, and the raid pack's pieces are lit plates already, so the d-pad
+  // walked a cursor nobody could see across the raid pack's squares.
+  const bodyOf = (selector: string): string | undefined =>
+    [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, selectors]) => selectors.trim() === selector)?.[2];
+
+  it('is drawn in every arranged container, the raid pack too, as a red edge and the red arrow', () => {
+    const ring = bodyOf('.pixel-ui .px-grid.is-arranging button.px-grid-block:focus');
+    expect(ring).toMatch(/box-shadow:\s*inset 0 0 0 var\(--u\) var\(--red\);/);
+    const arrow = bodyOf('.pixel-ui .px-grid.is-arranging button.px-grid-block:focus:not(.is-carried)::after');
+    expect(arrow).toContain("content: '';");
+    expect(arrow).toContain('background: var(--red);');
+  });
+
+  it('leaves THE CHEST its gold ring on its raised plates', () => {
+    expect(bodyOf('.pixel-ui.things-menu .px-grid button.px-grid-block:focus')).toMatch(/box-shadow:\s*inset 0 0 0 calc\(var\(--u\) \* 2\) var\(--gold\);/);
+  });
+});
