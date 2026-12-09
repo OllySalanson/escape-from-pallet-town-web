@@ -9,6 +9,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { audioManager } from '../audio/AudioManager';
 import { Bag } from '../items';
 import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
 import { BagScene } from './BagScene';
@@ -203,5 +204,80 @@ describe('turning a thing in the raid pack', () => {
     const html = packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML;
     expect(pieceHelp(html, 'item:0:medicine-bag')).toBe('ENTER picks this up and puts it down · arrows carry it · R turns it · ESC puts it back.');
     expect(pieceHelp(html, 'item:0:potion')).toBe('ENTER picks this up and puts it down · arrows carry it · ESC puts it back.');
+  });
+});
+
+/**
+ * The card under the raid pack's list answers for the thing the cursor is on,
+ * and a piece in the squares is a thing too: with the MEDICINE BAG in hand
+ * the card stayed on the Potion first in the list, and its DROP ONE (X) was a
+ * dead key there (the phone hunt, 9 Dec 2026).
+ */
+describe("the raid pack's card for a piece in the squares", () => {
+  class StandIn {
+    public readonly dataset: Record<string, string>;
+    public constructor(dataset: Record<string, string>) {
+      this.dataset = dataset;
+    }
+    public closest(selector: string): StandIn | null {
+      return selector === '[data-grid-piece][data-shows]' ? this : null;
+    }
+  }
+
+  function packOf(bag: Bag, held = false): BagInternals & { render(): void; onItemDropped: ReturnType<typeof vi.fn> } {
+    const scene = Object.create(BagScene.prototype) as BagInternals & { render(): void; onItemDropped: ReturnType<typeof vi.fn> };
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      bag,
+      party: new PokemonParty([new Pokemon(getSpeciesById('squirtle')!, 5)]),
+      onItemUsed: vi.fn(),
+      onItemDropped: vi.fn(),
+      time: { now: 0, delayedCall: vi.fn() },
+      arrangingValue: { held: held ? { owner: 'pack' } : undefined, handleKey: () => false, ghostFor: () => undefined, attach: () => undefined },
+      menuOverlay: {
+        root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined, contains: () => true },
+        refocus: vi.fn(),
+        focus: vi.fn(),
+        moveCursor: () => false,
+      },
+    });
+    scene.render();
+    return scene;
+  }
+  const pressX = (scene: BagInternals, on: StandIn) => {
+    vi.stubGlobal('HTMLElement', StandIn);
+    vi.stubGlobal('document', { activeElement: on });
+    try {
+      scene.handleKey({ key: 'x', repeat: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault: vi.fn() });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.stubGlobal('requestAnimationFrame', () => 0);
+    }
+  };
+
+  it('is the card of the kind a piece is, which the cursor on it shows', () => {
+    const html = packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML;
+    expect(/data-grid-piece="item:0:medicine-bag"[^>]*data-shows="medicine-bag"/.test(html)).toBe(true);
+    expect(/data-grid-piece="item:0:potion"[^>]*data-shows="potion"/.test(html)).toBe(true);
+    expect(html).toContain('data-shown-by="medicine-bag"');
+  });
+
+  it('drops one of the piece the cursor is on with X, as its card says', () => {
+    const bag = new Bag({ potion: 2, 'medicine-bag': 1 });
+    const scene = packOf(bag);
+    pressX(scene, new StandIn({ gridPiece: 'item:0:potion', shows: 'potion' }));
+    expect(bag.count('potion')).toBe(1);
+    expect(scene.onItemDropped).toHaveBeenCalledWith('potion', 1);
+  });
+
+  it('drops nothing while a piece is in the hand, and says so', () => {
+    const played = vi.spyOn(audioManager, 'play').mockImplementation(() => false);
+    const bag = new Bag({ potion: 2, 'medicine-bag': 1 });
+    const scene = packOf(bag, true);
+    pressX(scene, new StandIn({ gridPiece: 'item:0:medicine-bag', shows: 'medicine-bag' }));
+    expect(bag.count('medicine-bag')).toBe(1);
+    expect(bag.count('potion')).toBe(2);
+    expect(scene.onItemDropped).not.toHaveBeenCalled();
+    expect(played).toHaveBeenCalledWith('denied');
+    played.mockRestore();
   });
 });

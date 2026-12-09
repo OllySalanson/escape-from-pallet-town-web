@@ -468,6 +468,13 @@ export interface PixelGridOptions {
   readonly cargoClass?: (placement: GridCargoPlacement) => string;
   /** Extra classes for an item block, by its place in the packing: YOUR THINGS lines the ones the locker keeps. */
   readonly blockClass?: (placement: GridPacking['placements'][number], index: number) => string;
+  /**
+   * Each item block owns its kind's detail pane (`data-shows`, `MenuOverlay`),
+   * so the cursor on a piece in the squares shows what that piece is: the raid
+   * pack's card, which stayed on the first thing in the list - a Potion - with
+   * the MEDICINE BAG in hand (the phone hunt, 9 Dec 2026).
+   */
+  readonly blockShowsDetail?: boolean;
 }
 
 /** What the screen is carrying over this container, if anything. */
@@ -560,6 +567,7 @@ export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string
         describeKey('item', placement.itemId),
         placement,
         `${icon(placement.itemId)}${count}`,
+        options.blockShowsDetail ? ` data-shows="${escapeAttribute(placement.itemId)}"` : '',
       );
     })
     .join('');
