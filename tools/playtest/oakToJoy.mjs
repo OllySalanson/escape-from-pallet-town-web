@@ -1,13 +1,16 @@
 // Home from the first raid, Oak takes the player to Nurse Joy, and her bag
 // brought home is what breathes the square's cloud away (`src/game/base/oakEscort.ts`),
 // played as a new player meets it: a first raid with Charmander hurt, out by
-// the first open exit and home to THE RAID ARENA, where Oak says where they
-// are going; out through the door behind him, down FOSSIL AVENUE beside him
-// on their own feet, the chevron over the tile before Joy at the cloud's edge; Joy seeing her bag; the cloud going up
+// the first open exit and home to THE RAID ARENA; out at its door, Oak's one
+// line - where they are going - and the yard theirs: Joy waiting under the
+// chevron at the cloud's edge, down FOSSIL AVENUE to her on their own feet,
+// Oak coming along and never ahead of them; Joy seeing her bag; the cloud going up
 // the avenue into the pit, the square grey, then waking from where she stands;
 // in behind her through her door, the bag handed over and set down on her
-// counter, the team on her machine, the Leftovers; and out to Oak waiting at
-// her door, who walks them on. Fails on any of it, with a picture of each, and
+// counter, the team on her machine, the Leftovers; out to Oak waiting at her
+// door, who says who wants a word; and back into her Center on the way, a door
+// open as any is, and out to Oak waiting by the POLICEMAN under the chevron.
+// Fails on any of it, with a picture of each, and
 // lays the main ones side by side as a strip.
 //
 // With --before it plays the same raid on a build from before Oak took anybody
@@ -124,7 +127,7 @@ try {
   const home = await saved();
   check(home.raidProgress.cloudEarned === 1 && !home.raidProgress.cloudLifted, 'the bag home earns the square, and nobody has watched it go yet');
 
-  // --- 2. Home: Oak at the rail says where they are going ---------------------
+  // --- 2. Home: the hall says its piece, and out at the door Oak says his one line ---
   // The card has to have arrived before it takes a press, as a player's would.
   await wait(2000);
   await press('Enter');
@@ -147,25 +150,25 @@ try {
       await shot(name);
     }
   } else {
+    const inBase = (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`);
     let said = '';
-    for (let i = 0; i < 40 && !said.includes('to JOY. Follow me!'); i += 1) {
-      said = await nextLine('something said at the rail');
-      if (!said.includes('to JOY. Follow me!')) {
+    for (let i = 0; i < 40 && !said.includes('to JOY!'); i += 1) {
+      said = await nextLine('something said home');
+      if (!said.includes('to JOY!')) {
         await press('Space');
       }
     }
-    await shot('1-oak-at-the-rail', true);
-    check(/^OAK: "Let's get CHARMANDER to JOY\. Follow me!"$/.test(said), `Oak says where they are going (${said})`);
+    await shot('1-oak-at-the-door', true);
+    check(/^OAK: "Let's get CHARMANDER to JOY!"$/.test(said), `Oak says where they are going (${said})`);
+    check(await inBase(`!b.place.room && b.escort?.oak != null`), 'he says it out at THE RAID ARENA\'s door, beside them, not at the rail');
 
-    // --- 3. Out behind him, and down the avenue beside him on their own feet --
+    // --- 3. The yard theirs: Joy under the chevron, and Oak coming along -------
     await press('Space');
-    await until(`${GAME}.scene.isActive('base') && ${BASE}.ready && !${BASE}.place.room && ${BASE}.escort !== null`, 'out with Oak');
+    await until(`${BASE}.walkingWithOak() !== null`, 'the yard theirs', 50);
     let at = await escort();
     check(at.oak !== null && at.open === 0, `out in the yard with Oak, the square still under cloud (${JSON.stringify(at)})`);
-    await shot('2-out-with-oak', true);
-    // He sets off, and the chevron stands over the tile before her: nobody walks them there.
-    const inBase = (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`);
-    await until(`${BASE}.walkingWithOak() !== null`, 'Oak setting off', 50);
+    check(await inBase(`!b.watchingABeat`), 'the yard is theirs: its lists live, nobody walking them');
+    await shot('2-out-the-door', true);
     const way = await inBase(WAY_TILE);
     check(way?.x === 26 && way?.y === 34, `they walk to Joy themselves, the chevron over the tile before her (${JSON.stringify(way)})`);
     const trail = [];
@@ -185,7 +188,24 @@ try {
       },
     });
     check(walked.ended !== 'stuck', `down the avenue on their own keys (${walked.ended}, ${walked.keys} keys)`);
+    if (walked.ended === 'stuck') {
+      // What holds the way, term by term of the scene's own isBlocked, so a stuck walk says why.
+      const why = await inBase(`(() => { const t = ${WAY_TILE}, e = b.escort; return {
+        at: b.currentTile, facing: b.facing, stepping: b.targetTile, goal: t, spot: e?.spot ?? null, reached: e?.reached ?? null, from: e?.from ?? null,
+        theirs: b.walkingWithOak() !== null, collision: b.collision[t.y]?.[t.x] ?? null, blocked: b.isBlocked(t),
+        walkers: b.walkers.filter((w) => w.holds(t)).map((w) => ({ tile: w.tile, toward: w.toward, gone: w.gone })),
+        life: b.harbourLife?.holds(t) ?? null, keeper: b.shoreKeeper?.mission.shore ?? null,
+        oak: e?.oak ? { tile: e.oak.tile, toward: e.oak.toward, standing: e.oak.standing, held: e.oak.held } : null,
+        partner: b.partner ? { tile: b.partner.standingTile?.() ?? null, out: b.partner.place?.out ?? null } : null,
+        cloud: b.underCloud?.(t) ?? null,
+      }; })()`);
+      console.log(`     stuck: ${JSON.stringify(why)}`);
+    }
     check(trail.every(({ player, oak }) => !oak || player.x !== oak.x || player.y !== oak.y), 'the player never stands where Oak is');
+    // Down the avenue, nearer Joy than he is on every step: he comes along, and never leads.
+    const toJoy = (tile) => Math.abs(tile.x - 26) + Math.abs(tile.y - 34);
+    const led = trail.filter(({ player, oak }) => oak && toJoy(oak) < toJoy(player) - 1);
+    check(led.length === 0, `Oak never a step ahead of them on the way (${led.length} of ${trail.length} steps: ${JSON.stringify(led.slice(0, 3))})`);
     await until(`${BASE}.escort?.phase !== 'walking'`, 'Oak beside them before her', 50);
     at = await escort();
     check(at.phase === 'talking' && at.tile.x === 26 && at.tile.y === 34 && at.facing === 'down', `at Joy, before her (${JSON.stringify(at)})`);
@@ -219,7 +239,8 @@ try {
     await shot('8-behind-her', true);
     // After her on their own feet, where the chevron points: her door, then the tile before her counter.
     check(await inBase(`b.followingJoyIn !== null && b.yardWayMark !== null && !b.toJoysDoor`), 'they follow her on their own feet, the chevron over her door');
-    await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
+    const inAfterHer = await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
+    check(inAfterHer.ended !== 'stuck', `in after her on their own keys (${inAfterHer.ended}, ${inAfterHer.keys} keys)`);
     await until(`${BASE}.place.room?.room?.id === 'pokemon-centre'`, 'in through her door');
     await until(`${BASE}.ready && ${BASE}.joysBagWaits === true`, 'her counter shown');
     check(await inBase(`b.yardWayMark !== null && !b.atJoysCounter`), 'inside, they walk up to her counter themselves, shown it by the chevron');
@@ -247,7 +268,10 @@ try {
       if (line) given.push(line);
     }
     await shot('11-leftovers', true);
-    check(given.includes('You received LEFTOVERS.'), `and she gives them the Leftovers (${JSON.stringify(given)})`);
+    // Put on the partner as she hands them back (`ErrandReward.putOnThePartner`), else into the vault.
+    const onThePartner = given.some((line) => /^JOY: "Here - LEFTOVERS for .+ to hold!"$/.test(line));
+    const held = await page.evaluate(`${BASE}.saveManager.load().stash.listPokemon().some((stored) => stored.pokemon.heldItemId === 'leftovers')`);
+    check((onThePartner && held) || given.includes('You received LEFTOVERS.'), `and she gives them the Leftovers (${JSON.stringify(given)}${onThePartner ? `, held: ${held}` : ''})`);
 
     // --- 6. Out to Oak, who walks them on ---------------------------------------
     await until(`!${BASE}.dialogBox.visible && !${BASE}.atJoysCounter`, 'the player their own again');
@@ -255,6 +279,33 @@ try {
     const on = await nextLine('Oak at her door');
     await shot('12-oak-at-her-door', true);
     check(on === 'OAK: "The POLICEMAN wants a word. This way!"', `Oak waited at her door, and walks them on (${on})`);
+
+    // --- 7. The yard theirs on the way: back into her Center, and out to Oak waiting by the POLICEMAN ---
+    await press('Space');
+    await until(`${BASE}.walkingWithOak() !== null`, 'the walk on theirs', 50);
+    // Her door is behind them: up into it, as a player who forgot something goes back.
+    await page.keyDown('ArrowUp');
+    for (let i = 0; i < 60 && (await page.evaluate(`${BASE}.place?.room?.room?.id ?? null`)) !== 'pokemon-centre'; i += 1) {
+      await wait(100);
+    }
+    await page.keyUp('ArrowUp');
+    check((await page.evaluate(`${BASE}.place?.room?.room?.id ?? null`)) === 'pokemon-centre', 'a door opens on the way: back into her Center');
+    await until(`${BASE}.ready && ${BASE}.place.room`, 'in her Center again');
+    await wait(600);
+    await shot('13-back-in-her-center');
+    await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+    await until(`${BASE}.ready && !${BASE}.place.room && ${BASE}.walkingWithOak() !== null`, 'out again, the walk on still theirs', 50);
+    const back = await inBase(`({ oak: b.escort?.oak ? { tile: b.escort.oak.tile, standing: b.escort.oak.standing } : null, spot: b.escort?.spot ?? null, way: ${WAY_TILE} })`);
+    const near = back.oak && back.spot ? Math.abs(back.oak.tile.x - back.spot.x) + Math.abs(back.oak.tile.y - back.spot.y) : -1;
+    check(
+      back.oak?.standing === true && near >= 1 && near <= 3 && back.way?.x === back.spot?.x && back.way?.y === back.spot?.y,
+      `out again, Oak is waiting in his place by the POLICEMAN and the chevron is over theirs (${JSON.stringify(back)})`,
+    );
+    await wait(600);
+    await shot('14-oak-waits-by-the-policeman', true);
+    await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
+    const asks = await nextLine('the POLICEMAN');
+    check(/^POLICEMAN: /.test(asks), `and there, the POLICEMAN says what he wants (${asks})`);
   }
 } finally {
   await browser.close();

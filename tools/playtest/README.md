@@ -515,7 +515,10 @@ films, for a build from before the send-out.
 held keys a straight run at a time: since nobody walks them in after JOY's "Come
 with me!", every driver of the first homecoming (`firstRaid.mjs --home`,
 `oakToJoy.mjs`, `joyHandover.mjs`, `harbourCloud.mjs`, `oaksTour.mjs`) follows
-it to her door and up to her counter, as a player does.
+it to her door and up to her counter, as a player does. Each run's key goes down
+while the last step of the run before is still under way, so a run is counted
+from where that step lands; and while nobody can get through (Joy and Oak on the
+only way to her door) it waits where it stands and looks again.
 
 `harbourCloud.mjs <url> <dir> [--port=N]` plays THE HARBOUR under the portal's
 cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
@@ -573,8 +576,9 @@ the pictures for a build from before the fixes, where the claims fail
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
 first raid with Charmander hurt, out by the first open exit and home with the
-town under cloud; Oak at the rail saying where they are going; out through the
-door with him and down the avenue a step behind, never on his tile; in a line
+town under cloud; out at THE RAID ARENA's door, Oak's one line - where they
+are going - and the yard theirs, Joy under the chevron; down the avenue on
+their own keys, never on Oak's tile and never with him a step ahead; in a line
 before Joy - the player, CHARMANDER at their heel, Oak; Joy seeing her bag;
 the breath, the grey square and the flash running out from her; the save having
 watched it go; after her through her door and up to her counter on their own
@@ -648,8 +652,8 @@ one of `phone.mjs`'s devices, still by keys, each picture taken with the pad up.
 
 `joyHandover.mjs <test-mode build url> <dir> [--window=WxH | --phone=portrait|landscape|small] [--before]`
 films the first mission's homecoming from the raid's result, every 100ms of game
-time stepped and photographed: Oak at the rail, down the avenue to Joy on the
-road, her line, the square waking, after her through her door on the player's
+time stepped and photographed: Oak's line at THE RAID ARENA's door, down the
+avenue to Joy on the road, her line, the square waking, after her through her door on the player's
 own feet, the bag
 handed over and set down on her counter, the team on her machine, the
 Leftovers, and out to Oak, who walks on to the POLICEMAN. Each box is held a

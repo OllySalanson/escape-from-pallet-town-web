@@ -14,18 +14,19 @@
 // `ended` is 'there' on the chevron's tile, 'through' once a door or a beat
 // took the player, or 'stuck'; `keys` is how many keys went down.
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** A run is given up on once the player has stood this many frames with no step under way. */
 const STALL_FRAMES = 20;
 
 /** The chevron's tile, or null with none up: what a player looking at the screen walks to. */
 export const WAY_TILE = `(() => { const m = b.yardWayMark; return m ? { x: Math.floor(m.target.x / 16), y: Math.floor(m.target.y / 16) } : null; })()`;
 
-export async function followTheWay(page, { base, advance, react = async () => {}, replans = 3, keys = 0 }) {
+export async function followTheWay(page, { base, advance, react = async () => {}, replans = 3, keys = 0, waits = 20 }) {
   const goal = await base(WAY_TILE);
   if (!goal) {
     return { ended: 'stuck', keys };
   }
-  const where = () => base(`({ x: b.currentTile.x, y: b.currentTile.y, room: b.place.room?.room?.id ?? null, moving: Boolean(b.targetTile), busy: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible) || Boolean(b.atJoysCounter) })`);
+  const where = () => base(`({ x: b.currentTile.x, y: b.currentTile.y, room: b.place.room?.room?.id ?? null, moving: Boolean(b.targetTile), to: b.targetTile ? { x: b.targetTile.x, y: b.targetTile.y } : null, busy: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible) || Boolean(b.atJoysCounter) })`);
   const start = await where();
   // Steps to the goal from every tile, then down them the way already faced
   // first, so the walk is straight runs, as a person walks it.
@@ -46,7 +47,15 @@ export async function followTheWay(page, { base, advance, react = async () => {}
       steps.push(k); x += dx; y += dy; }
     return steps; })()`);
   if (!route) {
-    return { ended: 'stuck', keys };
+    // No way through yet - Joy still walking the only way to her door, Oak to
+    // his place - so wait a person's moment where they stand and look again.
+    if (waits <= 0) {
+      return { ended: 'stuck', keys };
+    }
+    for (let frame = 0; frame < 10; frame += 1) {
+      await advance();
+    }
+    return followTheWay(page, { base, advance, react, replans, keys, waits: waits - 1 });
   }
   const runs = [];
   for (const step of route) {
@@ -59,7 +68,14 @@ export async function followTheWay(page, { base, advance, react = async () => {}
   for (const run of runs) {
     await react();
     keys += 1;
-    const from = await where();
+    // A run's key goes down while the last step of the run before is still
+    // under way, as a person rounds a corner, so it is counted from where that
+    // step lands and only along its own way: counted from where the player
+    // stood, the step landing was one of this run's, and a run of two to the
+    // tile before Joy stopped a tile short (the first-session critic, 9 Dec 2026).
+    const at0 = await where();
+    const from = at0.to ?? at0;
+    const [dx, dy] = STEP[run.direction];
     await page.keyDown(KEY[run.direction]);
     let still = 0;
     let last = `${from.x},${from.y}`;
@@ -71,8 +87,11 @@ export async function followTheWay(page, { base, advance, react = async () => {}
         ended = 'through';
         break;
       }
-      const walked = Math.abs(at.x - from.x) + Math.abs(at.y - from.y);
-      if (walked >= run.tiles || (walked === run.tiles - 1 && at.moving)) {
+      // Along this run's way from where it began: the tile stood on, and the one
+      // a step under way lands on. The key comes up once the run's last step is
+      // under way, so the player stops on its tile.
+      const along = (tile) => (tile.x - from.x) * dx + (tile.y - from.y) * dy;
+      if (along(at) >= run.tiles || (at.to && along(at.to) >= run.tiles)) {
         break;
       }
       const here = `${at.x},${at.y}`;
@@ -89,7 +108,7 @@ export async function followTheWay(page, { base, advance, react = async () => {}
     }
     if (ended === 'stalled') {
       // Somebody walked into the way - Joy going in ahead, Oak to his place: planned again from here.
-      return replans > 0 ? followTheWay(page, { base, advance, react, replans: replans - 1, keys }) : { ended: 'stuck', keys };
+      return replans > 0 ? followTheWay(page, { base, advance, react, replans: replans - 1, keys, waits }) : { ended: 'stuck', keys };
     }
   }
   for (let guard = 0; guard < 40; guard += 1) {

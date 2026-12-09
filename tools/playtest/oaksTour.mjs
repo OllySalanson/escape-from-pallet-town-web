@@ -1,18 +1,19 @@
 // Oak's tour after each of the first two missions (`src/game/base/oakEscort.ts`),
 // played from the result screen of a raid that brought the mission's thing
-// home: Oak at the rail, out behind him, the keeper who wanted the thing, the
+// home: out at THE RAID ARENA's door, Oak's one line and the yard the
+// player's, the keeper who wanted the thing waiting under the chevron, the
 // piece of the harbour waking, and the walk on.
 //
-// --mission=1: home with Joy's MEDICINE BAG. Oak walks the player down to Joy
-// on the road; she sees her bag, her square wakes, and she leads them in
+// --mission=1: home with Joy's MEDICINE BAG. The player walks down to Joy on
+// the road, Oak coming along; she sees her bag, her square wakes, and she leads them in
 // through her door, Oak waiting outside it. At her counter the bag is handed
 // over and set down beside her, the team goes on her machine for the jingle,
-// and she gives them the Leftovers. Out of her door, Oak walks them on to the
-// POLICEMAN at the next cloud's edge, who says what he wants, and MISSION 2's
-// ribbon is stamped on the screen; Oak goes back up the avenue.
+// and she gives them the Leftovers. Out of her door, Oak says who wants a word,
+// and they walk on to the POLICEMAN at the next cloud's edge, who says what he
+// wants, and MISSION 2's ribbon is stamped on the screen; Oak goes back up the avenue.
 //
-// --mission=2: home with THE BOLTHOLE's key. Oak walks the player to the
-// POLICEMAN, who takes it, and the house wakes; then to its door, where the
+// --mission=2: home with THE BOLTHOLE's key. The player walks to the POLICEMAN
+// with Oak, who takes it, and the house wakes; then to its door, where the
 // key turns and the door goes up, and Oak sends them in. In they go, and out
 // again: Oak waited by the door, gives MISSION 3 himself, its ribbon is
 // stamped, and he goes to stand at his lab's cloud.
@@ -117,7 +118,8 @@ const OWN_WAY_ENDING = [
 ];
 const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   1: [
-    /follow me!"$/i,
+    // Said out at THE RAID ARENA's door: he no longer leads, so no "Follow me!".
+    /^OAK: "(Let's get .+ to|Come meet) JOY!"$/,
     /^JOY: "Oh, thank you - my MEDICINE BAG!"$/,
     /^JOY: "Come with me!"$/,
     /^You handed over the MEDICINE BAG\.$/,
