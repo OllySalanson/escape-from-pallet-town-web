@@ -253,6 +253,12 @@ try {
     if (!outside && at.room === null && at.oak) {
       outside = true;
       await shot('out-with-oak', true);
+      // On a phone the pad offers nothing a walk ignores: every frame of it ends
+      // before the harbour reads its lists, so THINGS lit under it was a dead key.
+      if (phone && !before) {
+        const tray = await page.evaluate(`[...document.querySelectorAll('.tp-chip:not(.is-spare)')].map((c) => (c.classList.contains('is-inert') ? \`(\${c.textContent})\` : c.textContent))`);
+        check(tray.length > 0 && tray.every((label) => label === 'LOOK' || label.startsWith('(')), `the pad offers only LOOK while Oak walks the player (${tray.join(', ')})`);
+      }
       if (ownWay) {
         await wait(1200);
         await shot('your-own-way-named', true);
