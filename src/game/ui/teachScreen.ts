@@ -255,7 +255,11 @@ export function teachMomentBody(view: TeachMomentView): string {
   const name = view.pokemon.name.toUpperCase();
   const type = move.type.toLowerCase();
   const stage = `<div class="teach-moment" aria-hidden="true">${pixelPortrait(view.pokemon.base.dexId, view.pokemon.name, view.pokemon.shiny)}<span class="teach-moment-track"><span class="teach-moment-hit px-type-${type}"></span></span><span class="teach-moment-target"><span class="teach-moment-spark px-type-${type}"></span></span></div>`;
-  const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} A practice swing at the post, and it's one of its moves for good. ${
+  // FireRed's line and what became of the disc, and no more: the swing at the
+  // post is the picture over it, so the words never said so again, and "it's
+  // one of its moves for good" said nothing a learned move needs saying (the
+  // AI-stank hunt, 9 Dec 2026).
+  const words = `<p class="px-wrap teach-moment-words"><strong class="px-name">${name} learned ${move.name.toUpperCase()}!</strong> ${pixelTypeBadge(move.type)} ${
     view.machine.reusable ? "The HM isn't used up." : 'The TM is used up.'
   }</p>`;
   const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="Back to the pack.">Carry on</button></div>`;
