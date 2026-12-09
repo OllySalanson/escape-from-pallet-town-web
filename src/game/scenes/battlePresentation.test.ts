@@ -50,7 +50,8 @@ import {
   foeWordFor,
   formatMoveCommand,
   BATTLE_PANEL,
-  BATTLE_PANEL_FRAME,
+  PANEL_EDGE,
+  battlePanelFrame,
   partySlotHealth,
   partySlotLayout,
   partyStatusBadge,
@@ -385,7 +386,7 @@ describe('battle presentation', () => {
     expect(battleSceneSource).not.toContain('0x93c5fd');
     expect(battleSceneSource).not.toContain('text.setBackgroundColor');
     expect(battleSceneSource).toContain(
-      'drawFramedWindow(frame, BATTLE_PANEL_FRAME);',
+      'drawFramedWindow(frame, this.panelFrame);',
     );
     expect(battleSceneSource).toContain('...BATTLE_PANEL,');
     expect(battleSceneSource).toContain('.setInteractive({ useHandCursor: true })');
@@ -1059,14 +1060,36 @@ describe('where a Pokemon stands on the field', () => {
     expect(plate.y + plate.height).toBeLessThanOrEqual(BATTLE_PANEL.y);
   });
 
-  it('draws the panel across the whole of the widest and tallest screen, as FireRed spans its own', () => {
-    const margin = (MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2;
-    expect(BATTLE_PANEL_FRAME.y).toBe(BATTLE_PANEL.y);
-    expect(BATTLE_PANEL_FRAME.x).toBeLessThan(-margin);
-    expect(BATTLE_PANEL_FRAME.x + BATTLE_PANEL_FRAME.width).toBeGreaterThan(BASE_STAGE_WIDTH + margin);
-    expect(BATTLE_PANEL_FRAME.y + BATTLE_PANEL_FRAME.height).toBeGreaterThan(
-      BASE_STAGE_HEIGHT + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2,
-    );
+  it("stands the panel's frame a few pixels in from every edge of every screen, round all of the panel's words", () => {
+    // Drawn past every screen's edges, only its top line ever showed: a flat
+    // white slab with no frame (the first session's look, 9 Dec 2026).
+    expect(PANEL_EDGE).toBeGreaterThan(1);
+    const screens = [
+      { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT },
+      { width: MAX_STAGE_WIDTH, height: BASE_STAGE_HEIGHT },
+      { width: MAX_STAGE_WIDTH, height: MAX_STAGE_HEIGHT },
+      { width: 360, height: 362 },
+      { width: 360, height: MAX_UPRIGHT_STAGE_HEIGHT },
+    ];
+    for (const screen of screens) {
+      const offset = battleCompositionOffset(screen);
+      const frame = battlePanelFrame(screen);
+      const left = frame.x + offset.x;
+      const top = frame.y + offset.y;
+      expect([screen, left, screen.width - left - frame.width, screen.height - top - frame.height]).toEqual([
+        screen,
+        PANEL_EDGE,
+        PANEL_EDGE,
+        PANEL_EDGE,
+      ]);
+      expect(frame.y).toBe(BATTLE_PANEL.y);
+      // Every word in the panel stands inside the frame's line.
+      const grow = battleDepth(screen).grow;
+      const lowest = moveGuidanceLayout(1, grow);
+      expect(frame.x).toBeLessThan(BATTLE_PANEL.x);
+      expect(frame.x + frame.width).toBeGreaterThan(BATTLE_PANEL.x + BATTLE_PANEL.width);
+      expect(BATTLE_PANEL.y + lowest.y + lowest.height).toBeLessThan(frame.y + frame.height - 1);
+    }
   });
 
   it('stands every foe’s feet on one line, and lifts a floating one off it', () => {
@@ -1166,11 +1189,12 @@ describe('where the battle stands on a screen', () => {
   it('stands on the foot of an upright screen, its taller text box along the bottom', () => {
     // The screen's foot is 248 down the composition, where a 256 screen's is,
     // and the panel grows up from it by `battleDepth`'s grow; the panel's
-    // window (`BATTLE_PANEL_FRAME`) still runs past the foot.
+    // window (`battlePanelFrame`) stands a few pixels above the foot.
     const screen = { width: 360, height: MAX_UPRIGHT_STAGE_HEIGHT };
     const offset = battleCompositionOffset(screen);
+    const frame = battlePanelFrame(screen);
     expect(offset).toEqual({ x: 20, y: MAX_UPRIGHT_STAGE_HEIGHT - 248 - battleDepth(screen).grow });
-    expect(BATTLE_PANEL_FRAME.y + BATTLE_PANEL_FRAME.height).toBeGreaterThanOrEqual(MAX_UPRIGHT_STAGE_HEIGHT - offset.y);
+    expect(frame.y + frame.height).toBe(MAX_UPRIGHT_STAGE_HEIGHT - offset.y - PANEL_EDGE);
   });
 });
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodePng } from '../testing/pngPixels';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
-import { battleCompositionOffset } from './battlePresentation';
+import { PANEL_GROW_MOST, battleCompositionOffset, battleDepth, battlePanelFrame } from './battlePresentation';
 import {
   DOUBLE_PLAYER_PLATFORM,
   FOE_PLATFORM,
@@ -16,6 +16,7 @@ import {
   deepenedBackdrop,
   FIELD_BETWEEN,
   FIELD_BEHIND,
+  BACKDROP_FOOT,
   BACKDROP_SIDE,
   BACKDROP_SKY,
   type RgbaImage,
@@ -211,6 +212,13 @@ describe('the backdrop carried to the edges of the screen (the box in a box, 25 
     expect((BACKDROP_SKY * 180) / source.height).toBeGreaterThanOrEqual((MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2);
     // An upright phone stands the battle on its foot, so all its extra height is sky.
     expect((BACKDROP_SKY * 180) / source.height).toBeGreaterThanOrEqual(battleCompositionOffset({ width: MAX_STAGE_WIDTH, height: MAX_UPRIGHT_STAGE_HEIGHT }).y);
+    // And on under the panel to the foot of the tallest, whose panel is grown most.
+    const tallest = { width: MAX_STAGE_WIDTH, height: MAX_UPRIGHT_STAGE_HEIGHT };
+    expect(battleDepth(tallest).grow).toBe(PANEL_GROW_MOST);
+    expect(180 + (BACKDROP_FOOT * 180) / source.height).toBeGreaterThanOrEqual(tallest.height - battleCompositionOffset(tallest).y);
+    // What shows round the panel's frame is this field, not the dark under it.
+    const frame = battlePanelFrame(tallest);
+    expect(frame.y + frame.height).toBeLessThan(180 + (BACKDROP_FOOT * 180) / source.height);
   });
 
   for (const [name, art] of [
@@ -233,6 +241,18 @@ describe('the backdrop carried to the edges of the screen (the box in a box, 25 
         for (let y = 0; y < BACKDROP_SKY; y += 1) {
           for (let x = 0; x < wide.width; x += 1) {
             expect(pixel(wide, x, y)).toBe(blue);
+          }
+        }
+      });
+
+      it('puts one green under the art, the bottom row\'s at its right edge, so the field runs on round the panel', () => {
+        // The first session's look, 9 Dec 2026: the panel's frame stands a few
+        // pixels in from the screen's edges, and round it was the dark under the art.
+        const green = pixel(art, art.width - 1, art.height - 1);
+        expect(wide.height).toBe(BACKDROP_SKY + art.height + BACKDROP_FOOT);
+        for (let y = BACKDROP_SKY + art.height; y < wide.height; y += 1) {
+          for (let x = 0; x < wide.width; x += 1) {
+            expect(pixel(wide, x, y)).toBe(green);
           }
         }
       });

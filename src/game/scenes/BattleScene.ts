@@ -69,7 +69,7 @@ import { statusAbbreviation } from '../pokemon/battle/status';
 import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
-import { BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
+import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, widenedBackdrop } from './battleBackdrop';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
@@ -144,7 +144,7 @@ import {
 } from '../pokemon/battle/battleItems';
 import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMoney';
 import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
-import { BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
+import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
 import { WINDOW_INK, drawFramedWindow, drawPixelWindow } from '../ui/pixelWindow';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import { UI } from '../ui/uiPalette';
@@ -155,7 +155,7 @@ import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { fitToRaidOnceHome } from '../hub/recovery';
 import {
   BATTLE_PANEL,
-  BATTLE_PANEL_FRAME,
+  battlePanelFrame,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
   levelLabel,
@@ -661,6 +661,8 @@ export class BattleScene extends Phaser.Scene {
   /** The rows the buttons were drawn for: any other panel since has none. */
   private rowButtonsFor: readonly Phaser.GameObjects.Text[] = [];
   /** Entrances still sliding in to their spots, on the scene's own clock (`slideOntoSpot`). */
+  /** The panel's frames up now, each state's own (`createPanelFrame`), to draw again when the screen changes. */
+  private panelFrames?: Set<Phaser.GameObjects.Graphics>;
   private slides = new Map<Phaser.GameObjects.Image, { readonly fromX: number; readonly toX: number; readonly startsAt: number; readonly landed: () => void }>();
   /**
    * The moves chosen so far this turn, one per slot. A double battle asks each
@@ -1241,6 +1243,7 @@ export class BattleScene extends Phaser.Scene {
     );
     this.plates.clear();
     this.platesUnderParty = [];
+    this.panelFrames = new Set();
     this.sprites.clear();
     this.slides?.clear();
     this.displayed.clear();
@@ -1285,7 +1288,7 @@ export class BattleScene extends Phaser.Scene {
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
       ...BATTLE_PANEL,
-      frame: { ...BATTLE_PANEL_FRAME, x: BATTLE_PANEL_FRAME.x - BATTLE_PANEL.x, y: 0 },
+      frame: this.dialogFrame(),
       padding: 12,
       charsPerSecond: 55,
       indicatorText: 'SPACE ▼',
@@ -1617,6 +1620,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.centreComposition();
+    this.redrawPanelFrames();
   }
 
   private centreComposition(): void {
@@ -1656,7 +1660,7 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(-1)
       .setDisplaySize(
         (GRASS_BACKDROP_ART.width + BACKDROP_SIDE * 2) * across,
-        (GRASS_BACKDROP_ART.height + BACKDROP_SKY + rows) * down,
+        (GRASS_BACKDROP_ART.height + BACKDROP_SKY + BACKDROP_FOOT + rows) * down,
       );
     this.centreComposition();
   }
@@ -2317,11 +2321,40 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  /** The frame every state of the bottom panel is drawn in: the dialogue's own. */
+  /** The frame every state of the bottom panel is drawn in: the dialogue's own, a few pixels in from this screen's edges. */
   private createPanelFrame(): Phaser.GameObjects.Graphics {
     const frame = this.add.graphics();
-    drawFramedWindow(frame, BATTLE_PANEL_FRAME);
+    drawFramedWindow(frame, this.panelFrame);
+    // Drawn again if a phone turns while it is up (`fitDepthToScreen`).
+    const frames = (this.panelFrames ??= new Set());
+    frames.add(frame);
+    frame.once?.('destroy', () => frames.delete(frame));
     return frame;
+  }
+
+  /** The screen the battle is on, read through a scene made without one (the tests' stand-ins). */
+  private get screenSize(): { readonly width: number; readonly height: number } {
+    return { width: this.scale?.width ?? BASE_STAGE_WIDTH, height: this.scale?.height ?? BASE_STAGE_HEIGHT };
+  }
+
+  /** The panel's window on this screen (`battlePanelFrame`). */
+  private get panelFrame(): ReturnType<typeof battlePanelFrame> {
+    return battlePanelFrame(this.screenSize);
+  }
+
+  /** The panel's window as the dialogue box draws it, from the box's own corner at `BATTLE_PANEL`. */
+  private dialogFrame(): ReturnType<typeof battlePanelFrame> {
+    const frame = this.panelFrame;
+    return { ...frame, x: frame.x - BATTLE_PANEL.x, y: frame.y - BATTLE_PANEL.y };
+  }
+
+  /** Every panel frame up and the dialogue's, drawn again for the screen as it is now. */
+  private redrawPanelFrames(): void {
+    for (const frame of this.panelFrames ?? []) {
+      frame.clear();
+      drawFramedWindow(frame, this.panelFrame);
+    }
+    this.dialog?.setFrame(this.dialogFrame());
   }
 
   /** Takes the plates down under the party screen, which stands in their place. */
@@ -2351,6 +2384,14 @@ export class BattleScene extends Phaser.Scene {
   private createPartyBox(): Phaser.GameObjects.Container {
     this.coverPlatesForParty();
     const container = this.add.container(0, 0);
+    // The party screen over the field, as FireRed's (`partySlotLayout`): a
+    // slot a Pokémon, with its icon, level, bar, health and status. The field
+    // is dimmed under it, over the whole of the tallest and widest screen and
+    // the field round the panel too, with the panel standing on it.
+    const cover = this.add.graphics();
+    cover.fillStyle(0x101418, 0.9);
+    cover.fillRect(-MAX_STAGE_WIDTH, -MAX_UPRIGHT_STAGE_HEIGHT, MAX_STAGE_WIDTH * 3, MAX_UPRIGHT_STAGE_HEIGHT * 2);
+    container.add(cover);
     container.add(this.createPanelFrame());
     // Its key as a keycap, as every screen names one (`ui/keyedLine.ts`).
     container.add(
@@ -2374,14 +2415,6 @@ export class BattleScene extends Phaser.Scene {
         },
       ).container,
     );
-    // The party screen over the field, as FireRed's (`partySlotLayout`): a
-    // slot a Pokémon, with its icon, level, bar, health and status. The field
-    // is dimmed under it, across the whole screen the panel spans.
-    const cover = this.add.graphics();
-    cover.fillStyle(0x101418, 0.9);
-    // Up to the top of the tallest screen, whose sky is far over the composition's top.
-    cover.fillRect(BATTLE_PANEL_FRAME.x, -MAX_UPRIGHT_STAGE_HEIGHT, BATTLE_PANEL_FRAME.width, BATTLE_PANEL.y + MAX_UPRIGHT_STAGE_HEIGHT);
-    container.add(cover);
     this.bagCard = undefined;
     this.bagCardEdge = undefined;
     this.bagCardRects = [];

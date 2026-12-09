@@ -99,6 +99,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
   /** What the prompt says, its key and its arrow together: 'SPACE ▼', '▼', a note. */
   private promptSaid = '';
   private readonly backgroundGraphics: Phaser.GameObjects.Graphics;
+  /** What the box's window is drawn from, for `setFrame` to draw it again. */
+  private backgroundOptions: DialogBoxOptions;
 
   private typewriter: TypewriterQueue | null = null;
   private onLineShown: ((index: number) => void) | undefined;
@@ -142,6 +144,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.onComplete = options.onComplete;
 
     this.backgroundGraphics = scene.add.graphics();
+    this.backgroundOptions = options;
     this.drawBackground(options);
     if (options.backgroundTexture) {
       this.add(
@@ -493,6 +496,17 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.indicatorElapsedMs += Math.max(0, deltaMs);
     const blinkPhase = Math.floor(this.indicatorElapsedMs / this.indicatorBlinkMs) % 2 === 0;
     this.showPrompt(blinkPhase);
+  }
+
+  /**
+   * Draws the box's window at `frame` from now on, from the box's own corner:
+   * the battle's panel stands a few pixels in from its screen's edges, and a
+   * phone turned mid-fight is a new screen.
+   */
+  public setFrame(frame: NonNullable<DialogBoxOptions['frame']>): this {
+    this.backgroundOptions = { ...this.backgroundOptions, frame };
+    this.drawBackground(this.backgroundOptions);
+    return this;
   }
 
   private drawBackground(options: DialogBoxOptions): void {

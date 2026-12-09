@@ -23,22 +23,35 @@ export const MOVE_COLUMN_WIDTH = 148;
  * enough to cover the player's own HP plate while they chose who to heal.
  */
 export const BATTLE_PANEL = { x: 8, y: 174, width: 304, height: 64 } as const;
+/** How far in from each edge of the screen the panel's frame stands. */
+export const PANEL_EDGE = 4;
+
 /**
- * The window the panel is drawn in: the screen's whole width and down to its
- * foot, on the widest and tallest screen the battle is drawn on, as FireRed's
- * text box spans its screen. Drawn at `BATTLE_PANEL` itself it was a white
- * slab narrower than the screen, with the field's black foot showing either
- * side and under it (the cynic's menu teardown, 28 Nov 2026, row 1). Only its
- * top edge is ever on a screen; everything in it is still laid out on
- * `BATTLE_PANEL`.
+ * The window the panel is drawn in on this screen: the dialogue's own frame on
+ * all four sides, `PANEL_EDGE` in from the screen's edges and its foot, its top
+ * where the panel's is, and the field running on to the edges above and round
+ * it (`BACKDROP_FOOT`), as the overworld's box sits on its map. Twice it was
+ * not: drawn at `BATTLE_PANEL` it was a white slab narrower than the screen,
+ * with the field's black foot either side and under it (the cynic's menu
+ * teardown, 28 Nov 2026, row 1); then drawn past every screen's edges so that
+ * only its top line ever showed, a flat white slab with no frame (the first
+ * session's look, 9 Dec 2026). Everything in it is still laid out on
+ * `BATTLE_PANEL`, whose words it holds on every screen.
  */
-export const BATTLE_PANEL_FRAME = {
-  x: -(MAX_STAGE_WIDTH - BASE_STAGE_WIDTH) / 2 - 8,
-  y: BATTLE_PANEL.y,
-  width: MAX_STAGE_WIDTH + 16,
-  // And on down past a tall screen's taller panel (`battleDepth`).
-  height: BASE_STAGE_HEIGHT - BATTLE_PANEL.y + (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2 + 8 + 56,
-} as const;
+export function battlePanelFrame(screen: { readonly width: number; readonly height: number }): {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+} {
+  const offset = battleCompositionOffset(screen);
+  return {
+    x: PANEL_EDGE - offset.x,
+    y: BATTLE_PANEL.y,
+    width: screen.width - PANEL_EDGE * 2,
+    height: screen.height - offset.y - PANEL_EDGE - BATTLE_PANEL.y,
+  };
+}
 
 /**
  * How a battle spends a tall screen: a phone held upright is up to 480 tall
