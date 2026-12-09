@@ -90,6 +90,26 @@ describe('the way shown to a first raid', () => {
     }
   });
 
+  it('stays over a spot beside a keeper, never a tile below it (the mid-game look, 9 Dec 2026)', () => {
+    // The READER on THE GREEN, facing her cloud with the fountain on the tile
+    // below her, is spoken to from the tile on her right: the spot's top-left
+    // at 304,320, and her figure head to feet on her own tile, the next column
+    // to the left and the same row, as `BaseScene` hands it over.
+    const spot = { x: 312, y: 320 };
+    const reader = { left: 288, top: 314, width: 16, height: 23 };
+    const player = { x: 312, y: 400 };
+    for (let ms = 0; ms < 2000; ms += 23) {
+      const at = chevronTowards(spot, VIEW, player, ms, [], [reader]);
+      // Over the spot, as over a door: on the tile below it, it stood on the
+      // player waiting there and pointed at the wrong tile.
+      expect(at.angle).toBe(180);
+      expect(at.x + VIEW.left).toBe(spot.x);
+      expect(at.y + VIEW.top + 8, `${ms}ms: at ${at.y + VIEW.top}`).toBeLessThanOrEqual(spot.y);
+      // And clear of her head beside it.
+      expect(at.y + VIEW.top + 8, `${ms}ms: at ${at.y + VIEW.top}`).toBeLessThanOrEqual(reader.top);
+    }
+  });
+
   it('is always whole pixels and on the screen', () => {
     for (let ms = 0; ms < 2000; ms += 37) {
       const at = chevronTowards({ x: 0, y: 9000 }, VIEW, { x: 300, y: 320 }, ms);

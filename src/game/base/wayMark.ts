@@ -83,7 +83,11 @@ const isOnScreen = (target: { readonly x: number; readonly y: number }, view: Sc
  * it, it stood on their face - BROCK's, at the workshop's cloud with the player
  * to stand at his feet, all the way along Oak's walk to him (the second
  * session's look, 9 Dec 2026) - so there it stands on the spot itself, the
- * whole of its bob under their feet.
+ * whole of its bob under their feet. Behind is the spot's own column: the
+ * READER on THE GREEN is spoken to from the tile beside her, the fountain
+ * filling the one below, and the edge of the chevron over that tile touched the
+ * edge of her figure, so it was put down a tile below the spot, on the player
+ * waiting there, and the player waited on (the mid-game look, 9 Dec 2026).
  */
 export function chevronTowards(
   target: { readonly x: number; readonly y: number },
@@ -104,7 +108,7 @@ export function chevronTowards(
     // Asked of the whole of its bob, from where it rests, as at the edge.
     const reach = CHEVRON_HALF.short + BOB_PX;
     const behind = people.filter(
-      (rect) => x + CHEVRON_HALF.long > rect.left && x - CHEVRON_HALF.long < rect.left + rect.width && over + reach > rect.top && over - reach < rect.top + rect.height,
+      (rect) => x >= rect.left && x < rect.left + rect.width && over + reach > rect.top && over - reach < rect.top + rect.height,
     );
     const rest =
       behind.length === 0 ? over : Math.max(Math.round(target.y - view.top), ...behind.map((rect) => Math.ceil(rect.top + rect.height))) + reach;
