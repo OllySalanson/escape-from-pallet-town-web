@@ -4721,14 +4721,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const mission = session.plan?.guidedMission;
     const outFor = mission?.cache === LOST_HAUL_BAG_ID ? mission.itemId : undefined;
+    const fell = this.bagRestingTile(haul.position) ?? haul.position;
+    const guarded = guardedTiles(this.guardsHere(), (tile) => this.guardGroundBlocked(tile));
     const here = this.currentTile;
-    const unguarded = unguardedRestNear(
-      haul.position,
-      guardedTiles(this.guardsHere(), (tile) => this.guardGroundBlocked(tile)),
-      (tile) => this.boulderMayRest(tile) && !(tile.x === here.x && tile.y === here.y),
-      (tile) => this.isBlocked(tile),
-    );
-    (session.trainerBags ??= {})[LOST_HAUL_BAG_ID] = lostHaulBag(haul, unguarded ?? this.bagRestingTile(haul.position) ?? haul.position, outFor);
+    const resting = guarded.some((tile) => tile.x === fell.x && tile.y === fell.y)
+      ? (unguardedRestNear(
+          haul.position,
+          guarded,
+          (tile) => this.boulderMayRest(tile) && !(tile.x === here.x && tile.y === here.y),
+          (tile) => this.isBlocked(tile),
+        ) ?? fell)
+      : fell;
+    (session.trainerBags ??= {})[LOST_HAUL_BAG_ID] = lostHaulBag(haul, resting, outFor);
   }
 
   /**
