@@ -69,6 +69,28 @@ const ANSWER_INSET = 4;
 const CURSOR_COLUMN = LARGE_CURSOR_WIDTH + 3;
 const ANSWER_COLUMN_GAP = 8;
 
+/**
+ * The last answer a prompt in a scene was given, numbered from 1 across the
+ * page's life, for test mode's `describe()` (`dev/testEvents.ts`).
+ */
+export interface PromptAnswer {
+  readonly n: number;
+  readonly label: string;
+  readonly options: readonly string[];
+}
+
+const answers = new WeakMap<Phaser.Scene, PromptAnswer>();
+
+/**
+ * What a scene's last question was answered with, as it was confirmed. The log
+ * read the answer off the cursor it last saw instead, and a tap moves the
+ * cursor and confirms in one frame: a tap on NOT NOW was written down as YES,
+ * where the cursor had stood the frame before (the phone hunt, 9 Dec 2026).
+ */
+export function lastPromptAnswer(scene: Phaser.Scene): PromptAnswer | null {
+  return answers.get(scene) ?? null;
+}
+
 export class ChoicePrompt extends Phaser.GameObjects.Container {
   private readonly optionTexts: Phaser.GameObjects.Text[];
   private readonly onChoose: (index: number) => void;
@@ -77,12 +99,15 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   /** Each answer's row in the container's space, so the lit row and the cursor are drawn where it is. */
   private readonly rows: { x: number; y: number; width: number }[];
   private selectedIndex: number;
+  /** The scene asking, whose last answer this is (`lastPromptAnswer`). */
+  private readonly askedIn: Phaser.Scene;
   private readonly answerBounds: { x: number; y: number; width: number; height: number };
   /** The question's paper, or null when nothing is asked on it and the answers stand alone. */
   private readonly boxBounds: { width: number; height: number } | null;
 
   public constructor(scene: Phaser.Scene, options: ChoicePromptOptions) {
     super(scene, options.x, options.y);
+    this.askedIn = scene;
     const padding = options.padding ?? DEFAULT_PADDING;
     this.onChoose = options.onChoose;
     this.questionLines = options.picture && options.lines.length === 0 ? [options.picture.says] : options.lines;
@@ -200,6 +225,8 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   }
 
   public confirm(): void {
+    const options = this.optionLabels;
+    answers.set(this.askedIn, { n: (answers.get(this.askedIn)?.n ?? 0) + 1, label: options[this.selectedIndex] ?? '', options });
     this.onChoose(this.selectedIndex);
   }
 

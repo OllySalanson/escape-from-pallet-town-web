@@ -87,7 +87,10 @@ In either test mode `window.__escapeFromPalletTownGame__` gains:
 - `eventLog(since)` - what happened since event number `since`: moved, talked,
   chose, battle start and end, extracted, wiped, milestone and page errors,
   written by a watcher on every frame (`dev/testEvents.ts`), so a line said and
-  dismissed inside one `stepFrames` call is still there.
+  dismissed inside one `stepFrames` call is still there. A question's `chose`
+  is the answer it was confirmed with (`ChoicePrompt`'s `lastPromptAnswer`),
+  never the cursor last seen, which a tap skips past; one closed with nothing
+  confirmed, as BACK closes it, is `chose` with no label and `unanswered`.
 - `pressMenu(label)` - presses the topmost DOM menu's control with that label.
 
 `ai-player/` is an AI playtester built on these: one short command per action
