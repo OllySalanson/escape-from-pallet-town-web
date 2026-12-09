@@ -36,7 +36,7 @@ import type {
   ReportItem,
   ReportPokemon,
 } from '../run/extractionReport';
-import { formatMoney, itemAmountFor, itemCountTag } from '../items';
+import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
@@ -665,6 +665,26 @@ export class ExtractionScene extends Phaser.Scene {
   }
 
   /**
+   * What the raid saw and walked out past (`ResultMoment.left`): an empty cell
+   * each beside what came home, its picture grey and its amount on its corner,
+   * coming in once the haul is in. Its ₽75 past JOY's bag was named only in
+   * the full report's last line, which a newcomer never opened, so nothing
+   * they saw said there had been anything worth stopping for (the first-session
+   * critic's round 5, 9 Dec 2026). No word here says so; the report names it.
+   */
+  private leftMarkup(left: readonly ReportItem[]): string {
+    if (left.length === 0) {
+      return '';
+    }
+    const cells = left.map((prize) => {
+      const count = isCurrency(prize.itemId) ? formatMoney(prize.quantity) : prize.quantity > 1 ? itemCountTag(prize.itemId, prize.quantity) : '';
+      return `<span class="moment-left-cell"><img src="${iconUrl(itemIconName(prize.itemId))}" alt="" />${count ? `<span class="moment-left-count">${escapeHtml(count)}</span>` : ''}</span>`;
+    });
+    const said = `Left behind: ${left.map((prize) => prize.label).join(', ')}`;
+    return `<div class="moment-left" role="img" aria-label="${escapeHtml(said)}" data-left-behind>${cells.join('')}</div>`;
+  }
+
+  /**
    * The team that walked out, standing on the stage as big as it stands in a
    * fight: each with the bar of what it earned filling under it, and its new
    * level over it when it grew. A Pokémon caught this raid comes on last,
@@ -803,7 +823,7 @@ export class ExtractionScene extends Phaser.Scene {
         moment.headline,
       )}</strong>${sticker}${moment.mission ? this.momentMissionMarkup(moment.mission) : ''}${moment.line ? `<span class="px-wrap moment-line">${escapeHtml(moment.line)}</span>` : ''}</div><div class="moment-scene">${this.haulMarkup(moment)}${this.teamMarkup(moment)}</div><div class="moment-stats">${money}${
         moment.stow ? this.trayMarkup(moment.stow) : ''
-      }${clock}</div><div class="moment-way">${card ? this.nextCardMarkup(card) : ''}<div class="moment-actions">${
+      }${this.leftMarkup(moment.left)}${clock}</div><div class="moment-way">${card ? this.nextCardMarkup(card) : ''}<div class="moment-actions">${
         footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''
       }<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup('Full report [L]')}</button><button class="px-window px-button is-primary" data-continue>${
         currentTry() ? 'Back to the map maker' : 'Back to the Arena'

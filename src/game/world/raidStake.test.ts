@@ -148,7 +148,7 @@ describe('what a raid on the vale is for', () => {
     const stake = { id: 'greystone-vale/stake', position: { x: 2, y: 2 }, itemId: 'money', quantity: 90, chance: 1 } as const;
     expect(isStakeMoney(money)).toBe(true);
     expect(prizeWords(stake)).toBe('₽90');
-    expect(prizesLeftBehind({ [MAP_ID]: [money, stake] }, new Set([money.id, stake.id]), new Set())).toEqual(['₽90']);
+    expect(prizesLeftBehind({ [MAP_ID]: [money, stake] }, new Set([money.id, stake.id]), new Set())).toEqual([{ itemId: 'money', quantity: 90, label: '₽90' }]);
   });
 
   it('names the money the arrow is leading to on the way to the stake, and the stake alone once it is not', () => {

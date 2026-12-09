@@ -5339,6 +5339,39 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   line-height: calc(var(--u) * 10);
   opacity: 0;
 }
+/* What the raid saw and walked out past: a cell each as HOME's are, but
+   empty - no sunk square, the picture grey and faint, its amount on its
+   corner - there for the taking, and not taken. Hidden until the haul is in. */
+:where(.pixel-ui) .moment-left {
+  --cell: calc(var(--u) * 34);
+  display: flex;
+  gap: var(--u);
+  padding: calc(var(--u) * 2);
+  border: var(--u) solid var(--line);
+  opacity: 0;
+}
+:where(.pixel-ui) .moment-left-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+}
+:where(.pixel-ui) .moment-left-cell img {
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  image-rendering: pixelated;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+:where(.pixel-ui) .moment-left-count {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 calc(var(--u) * 1);
+  color: var(--paper-lit);
+  line-height: calc(var(--u) * 10);
+}
 /* Oak's next thing and the way on, on one line: the card to the left, the
    buttons to the right. */
 :where(.pixel-ui) .moment-way {
@@ -5440,17 +5473,17 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-tight .moment-deed {
   gap: var(--u);
 }
-:where(.pixel-ui) .moment-stage.is-tight .moment-home {
+:where(.pixel-ui) .moment-stage.is-tight :is(.moment-home, .moment-left) {
   padding: var(--u);
 }
 :where(.pixel-ui) .moment-stage.is-tight .bold-moment-next-name {
   font-size: inherit;
   line-height: inherit;
 }
-:where(.pixel-ui) .moment-stage.is-tighter .moment-home {
+:where(.pixel-ui) .moment-stage.is-tighter :is(.moment-home, .moment-left) {
   --cell: calc(var(--u) * 20);
 }
-:where(.pixel-ui) .moment-stage.is-tighter .moment-home-thing img {
+:where(.pixel-ui) .moment-stage.is-tighter :is(.moment-home-thing, .moment-left-cell) img {
   width: calc(var(--u) * 16);
   height: calc(var(--u) * 16);
 }
@@ -5536,9 +5569,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-next {
   animation: moment-rise 0.25s steps(5, end) 0.4s both;
 }
+/* It rises into its own place, as the row did: stamped down from half as big
+   again, it stood over HOME and the clock beside it while it shrank. */
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-left {
+  animation: moment-rise 0.2s steps(4, end) 0.2s both;
+}
 /* Reduced motion: all of it already there, as it ends, and nothing plays
    (`is-still` alone: every move above hangs off `is-playing`). */
-:where(.pixel-ui) .moment-stage.is-still :is(.moment-deed, .moment-pack, .moment-chest, .moment-mate, .moment-grew, .moment-stats, .moment-home-thing, .moment-home-count, .moment-next) {
+:where(.pixel-ui) .moment-stage.is-still :is(.moment-deed, .moment-pack, .moment-chest, .moment-mate, .moment-grew, .moment-stats, .moment-home-thing, .moment-home-count, .moment-next, .moment-left) {
   animation: none;
   opacity: 1;
 }

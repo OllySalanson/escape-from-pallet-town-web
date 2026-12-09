@@ -1347,6 +1347,8 @@ describe('what the result screen says about the pack', () => {
  * after it is too late, about the thing the raid was for.
  */
 describe('what the raid left on the ground', () => {
+  // A prize walked past, in the map's own words (`prizesLeftBehind`): money as a sum, anything else as a Fire Stone.
+  const prize = (label: string) => ({ itemId: label.startsWith('₽') ? 'money' : 'fire-stone', quantity: label.startsWith('₽') ? Number(label.slice(1)) : 1, label });
   const raid = (leftBehind: readonly string[], outcome: 'ESCAPED' | 'WIPED' = 'ESCAPED') => {
     const manager = startedRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] });
     const snapshot = outcome === 'ESCAPED' ? manager.resolveEscape() : manager.resolveWipe();
@@ -1355,7 +1357,7 @@ describe('what the raid left on the ground', () => {
       ...(outcome === 'WIPED' ? { cause: 'timer' as const } : {}),
       snapshot: manager.snapshot(),
       durationMs: RAID_DURATION_MS,
-      leftBehind,
+      leftBehind: leftBehind.map(prize),
       saved: true,
       ...(outcome === 'ESCAPED' ? { banked: { pokemon: [], items: snapshot.bankedItems } } : {}),
     });
@@ -1393,6 +1395,19 @@ describe('what the raid left on the ground', () => {
 
   it('says nothing at all on the raids that saw nothing, which is most of them', () => {
     expect(raid([]).pressure.some((line) => line.startsWith('Left behind'))).toBe(false);
+    expect(raid([]).leftBehind).toBeUndefined();
+  });
+
+  // The first-session critic's round 5, 9 Dec 2026: the first raid's ₽75 past
+  // JOY's bag was named only in the full report's last line, which a
+  // newcomer never opened, so nothing on the screen they did see said there
+  // had been anything worth stopping for.
+  it('hands a raid that got out the things it walked past, each once, for the result card to show', () => {
+    expect(raid(['₽75', 'Fire Stone', 'Fire Stone']).leftBehind).toEqual([prize('₽75'), prize('Fire Stone')]);
+  });
+
+  it('hands a lost raid none: its sequence is about what it cost', () => {
+    expect(raid(['₽75'], 'WIPED').leftBehind).toBeUndefined();
   });
 });
 

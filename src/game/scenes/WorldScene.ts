@@ -548,6 +548,7 @@ import {
   prizeWords,
   stakeWayWords,
   prizesLeftBehind,
+  type PrizeLeftBehind,
   tryCollectLoot,
   type WorldLoot,
 } from '../world/loot';
@@ -4681,7 +4682,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * screen. Every map the raid could have walked, because a prize is left
    * behind on the map it was seen on, not on the one the exit is.
    */
-  private prizesLeftBehindNow(): readonly string[] {
+  private prizesLeftBehindNow(): readonly PrizeLeftBehind[] {
     const plan = this.runSession?.plan;
     return prizesLeftBehind(
       plan?.loot ?? { [this.currentMap.id]: this.currentMap.loot },
