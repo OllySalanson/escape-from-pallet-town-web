@@ -4,6 +4,7 @@ import { GAME_FONT } from './gameFont';
 import { DIALOG_FONT_SIZE } from './screenType';
 import { FRAME_DEPTH, UI } from './uiPalette';
 import { touchPlay } from '../input/touchPlay';
+import { keepingNamesWhole, withNamesWhole, withoutWidow } from './dialogBoxes';
 
 /**
  * A decision the player has to take before something irreversible happens.
@@ -138,14 +139,20 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
       // One text, its lines broken where they were written and wrapped by the
       // box: drawn a line apiece at a pitch of their own, a question of two lines
       // stood further apart than the dialogue box's two rows did.
-      this.add(
-        scene.add.text(padding, padding, options.lines.join('\n'), {
-          fontFamily: GAME_FONT,
-          fontSize: DIALOG_FONT_SIZE,
-          color: UI.ink.css,
-          wordWrap: { width: options.width - padding * 2 },
-        }),
-      );
+      const question = scene.add.text(padding, padding, '', {
+        fontFamily: GAME_FONT,
+        fontSize: DIALOG_FONT_SIZE,
+        color: UI.ink.css,
+        wordWrap: { width: options.width - padding * 2 },
+      });
+      // Each line set as the dialogue box sets its own (`dialogBoxes.ts`): never
+      // ending on a word alone, and never broken inside a name. Joy's "Shall I
+      // heal CHARMANDER? It takes 0:35 off your next / raid." left its last word
+      // under a full row (the first session's look, 9 Dec 2026).
+      const wrap = (words: string): readonly string[] => question.getWrappedText(words);
+      const kept = keepingNamesWhole(wrap);
+      question.setText(options.lines.map((line) => withNamesWhole(withoutWidow(line, kept), wrap)).join('\n'));
+      this.add(question);
     }
 
     if (options.picture) {
