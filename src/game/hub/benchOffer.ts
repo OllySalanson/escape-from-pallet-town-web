@@ -1,6 +1,7 @@
 import type { StashedPokemon } from '../stash';
 import { hasHeard } from './firstWords';
 import { isFirstRaid } from './firstRaid';
+import { MAX_RUN_PARTY } from './deploymentFlow';
 
 /**
  * A catch carried home waits at base, off the BENCH, and nothing said so. The
@@ -14,6 +15,15 @@ import { isFirstRaid } from './firstRaid';
  *
  * Asked at the rail rather than in the tunnel after raid one, because the
  * decision belongs to the next jump. Phaser-free; `BaseScene.lookDown` asks it.
+ *
+ * And asked of every Pokemon received, not only the first catch: Bill's EEVEE,
+ * mission 6's reward, waited in THE CHEST through every raid after it, because
+ * the one question had been spent on PIDGEY before mission 5 and nothing at the
+ * rim named EEVEE (the mid-game look, 9 Dec 2026). So the rail asks once for
+ * each fit Pokemon at base that has never raided and never been asked about
+ * (`RaidProgress.benchKnown`), the strongest first, while the team has room.
+ * A save from before that list asks as it always did: the one catch beside a
+ * lone Pokemon, once.
  */
 export interface BenchOffer {
   readonly id: string;
@@ -23,6 +33,7 @@ export interface BenchOffer {
 export function benchOffer(
   progress: {
     readonly firstWordsHeard?: readonly string[];
+    readonly benchKnown?: readonly string[];
     readonly raidRecord?: Readonly<Record<string, { readonly deployed: number }>>;
     readonly completedContracts?: readonly string[];
     readonly standingContractsBanked?: number;
@@ -30,12 +41,17 @@ export function benchOffer(
   party: readonly StashedPokemon[],
   atBase: readonly StashedPokemon[],
 ): BenchOffer | undefined {
-  if (isFirstRaid(progress) || hasHeard(progress.firstWordsHeard, 'benchCatch') || party.length !== 1) {
+  if (isFirstRaid(progress) || party.length >= MAX_RUN_PARTY) {
     return undefined;
   }
+  const known = progress.benchKnown;
+  if (known === undefined && (hasHeard(progress.firstWordsHeard, 'benchCatch') || party.length !== 1)) {
+    return undefined;
+  }
+  const asked = new Set(known ?? []);
   const benched = new Set(party.map(({ id }) => id));
   const waiting = atBase
-    .filter(({ id, pokemon }) => !benched.has(id) && !pokemon.isFainted)
+    .filter(({ id, pokemon }) => !benched.has(id) && !asked.has(id) && !pokemon.isFainted)
     .sort((one, other) => other.pokemon.level - one.pokemon.level)[0];
   return waiting ? { id: waiting.id, name: waiting.pokemon.name } : undefined;
 }

@@ -6367,10 +6367,11 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.learnKey('rail');
-    // A catch at base and one on the bench: asked once (`hub/benchOffer.ts`).
+    // A Pokemon at base that has never raided, while the team has room: asked
+    // once each (`hub/benchOffer.ts`).
     const offer = kit && benchOffer(this.savedGame.raidProgress, kit.flow.party, kit.game.stash.listPokemon());
     if (kit && offer) {
-      this.sayFirstWords('benchCatch', [], () => {
+      const ask = (): void => {
         // Asked as the kit would go over with the catch along: the locker fills
         // itself with Pokemon first, so its medicine may move to AT RISK, and
         // that is shown before YES rather than found on the wipe.
@@ -6378,6 +6379,7 @@ export class BaseScene extends Phaser.Scene {
         this.askInBox(
           '',
           (yes) => {
+            this.noteBenchAsked(offer.id);
             if (yes) {
               kit.flow.togglePokemon(offer.id);
             }
@@ -6386,7 +6388,13 @@ export class BaseScene extends Phaser.Scene {
           },
           { options: benchOfferAnswers(offer), picture: along },
         );
-      });
+      };
+      // Oak's reason is for a lone Pokemon, said once; to a team it is only the question.
+      if (kit.flow.party.length === 1) {
+        this.sayFirstWords('benchCatch', [], ask);
+      } else {
+        ask();
+      }
       return;
     }
     audioManager.play('select');
@@ -12585,6 +12593,17 @@ export class BaseScene extends Phaser.Scene {
 
   /** The keeper's screen, which is what the room is the way to. */
   /** Writes down that these first words have been said, in storage and in this scene's copy of the game. */
+  /** Writes down that the rail has asked about a Pokemon, in storage and in this scene's copy (`hub/benchOffer.ts`). */
+  private noteBenchAsked(pokemonId: string): void {
+    this.saveManager.noteBenchAsked(pokemonId);
+    const { raidProgress } = this.savedGame;
+    const known = raidProgress.benchKnown ?? this.savedGame.stash.listPokemon().map(({ id }) => id);
+    this.savedGame = {
+      ...this.savedGame,
+      raidProgress: { ...raidProgress, benchKnown: known.includes(pokemonId) ? known : [...known, pokemonId] },
+    };
+  }
+
   private hearFirstWords(id: FirstWordsId): void {
     this.saveManager.hearFirstWords(id);
     const { raidProgress } = this.savedGame;

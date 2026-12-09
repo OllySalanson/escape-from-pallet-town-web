@@ -577,6 +577,15 @@ export interface RaidProgress {
    */
   readonly lastBench?: readonly string[];
   /**
+   * Every Pokemon, by stash id, the rail has asked about or seen go down on a
+   * raid (`hub/benchOffer.ts`): one received that is not here is asked about
+   * once, at the rail, while the team has room. Absent on every save written
+   * before it, which reads as every Pokemon it holds known - a chest of old
+   * catches is never asked about one raid at a time - and is written so, with
+   * the stash as it stands, the first time either writes it.
+   */
+  readonly benchKnown?: readonly string[];
+  /**
    * What was in the pack, by kind and count, when it was last laid out at the
    * ARMOURY RACK or taken down, so the next loadout packs it again
    * (`DeploymentFlow`). The rack packed only its default every time, and a
@@ -3000,7 +3009,20 @@ export class SaveManager {
     const before = new Set(game.raidProgress.lastBench ?? []);
     const sameTeam = before.size === team.length && team.every((id) => before.has(id));
     const benchRaids = sameTeam ? (game.raidProgress.benchRaids ?? 0) + 1 : 1;
-    return this.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: team, benchRaids } });
+    const benchKnown = benchKnownWith(game, pokemonIds);
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, lastBench: team, benchRaids, benchKnown } });
+  }
+
+  /**
+   * Writes down that the rail has asked about `pokemonId` (`hub/benchOffer.ts`),
+   * whatever the answer, so it is asked once.
+   */
+  public noteBenchAsked(pokemonId: string): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, benchKnown: benchKnownWith(game, [pokemonId]) } });
   }
 
   /**
@@ -3454,6 +3476,16 @@ export function raidsDeployed(progress: RaidProgress): number {
   return Object.values(progress.raidRecord ?? {}).reduce((total, record) => total + record.deployed, 0);
 }
 
+/**
+ * The rail's known Pokemon with `pokemonIds` added (`RaidProgress.benchKnown`).
+ * A save from before it knew every Pokemon it held, so the first write starts
+ * from the stash as it stands.
+ */
+function benchKnownWith(game: RestoredGame, pokemonIds: readonly string[]): readonly string[] {
+  const known = game.raidProgress.benchKnown ?? game.stash.listPokemon().map(({ id }) => id);
+  return uniqueStrings([...known, ...pokemonIds]);
+}
+
 /** A team as chosen, with every fainted member of the team before it kept in their place. */
 export function withFaintedKept(before: readonly string[], chosen: readonly string[], stash: Stash): string[] {
   const team = [...chosen];
@@ -3878,6 +3910,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     // the default is exactly what such a player wants: lead with the Pokemon.
     securePreference: readSecurePreference(value.securePreference),
     ...(value.lastBench === undefined ? {} : { lastBench: uniqueStrings(value.lastBench) }),
+    ...(value.benchKnown === undefined ? {} : { benchKnown: uniqueStrings(value.benchKnown) }),
     ...(value.lastPack === undefined ? {} : { lastPack: bagContents(value.lastPack) }),
     ...(value.packLeftOut === undefined ? {} : { packLeftOut: uniqueStrings(value.packLeftOut).map(currentItemId) }),
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
