@@ -1301,17 +1301,33 @@ button {
    between columns and the last stand's extra width to the plates, so a
    ten-letter name like CHARMANDER stays whole on a 900-pixel window rather
    than breaking as CHARMANDE / R (playtest 42). A supply's column gives way
-   first: its crate is small and its name, two words, breaks at the space -
-   down to the width its count and verdict need on one line. */
+   first: its crate is small and its name, two words, breaks at the space. */
 .defeat-cast:has(> .defeat-figure:nth-child(7)) {
   gap: clamp(2px, 0.5cqw, 8px);
 }
 .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
   flex-shrink: 6;
-  min-width: 54px;
 }
 .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
   width: clamp(72px, 10.5cqw, 116px);
+}
+/* But never past its own name: POKÉDOLLARS is 62 pixels of one word, and at
+   800x600 a supply's column gave way to 59 and printed it POKÉDOLLAR / S. In a
+   full line-up a name breaks only between words, and a column gives way no
+   further than the longest of them - and a supply's no further than its count
+   and verdict on one line. The narrow stage stands in rows and has its own. */
+@container (width > 600px) {
+  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure,
+  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
+    min-width: min-content;
+  }
+  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-plate {
+    overflow-wrap: normal;
+    word-break: keep-all;
+  }
+  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] .defeat-meta {
+    flex-wrap: nowrap;
+  }
 }
 .defeat-sprite {
   display: grid;
