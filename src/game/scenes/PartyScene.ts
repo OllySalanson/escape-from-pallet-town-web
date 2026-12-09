@@ -126,7 +126,10 @@ export class PartyScene extends Phaser.Scene {
     const status = this.status;
     this.status = undefined;
     root.innerHTML = pixelScreen({
-      title: 'Party',
+      // YOUR TEAM, as the P key that opens it says TEAM and the harbour's own
+      // P screen is YOUR TEAM: titled PARTY, the raid's was the one screen that
+      // called the team something else (the AI-stank hunt, 9 Dec 2026).
+      title: 'Your team',
       close: { attribute: 'data-close' },
       aside: CLOCK_STOPPED,
       body: this.body(),
