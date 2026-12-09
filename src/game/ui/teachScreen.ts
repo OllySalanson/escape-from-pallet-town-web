@@ -276,9 +276,11 @@ export function teachMomentBody(view: TeachMomentView, back = 'Back to the pack.
     view.machine.reusable ? "The HM isn't used up." : 'The TM is used up.'
   }</p>`;
   const done = `<div class="px-grid-bar"><button class="px-window px-chip" data-moment-done data-help="${escapeAttribute(back)}">Carry on</button></div>`;
+  // No note beside the heading: "ANY KEY SKIPS" said again what the keys line
+  // under the screen and the CARRY ON button already say (the AI-stank hunt,
+  // 8 Dec 2026).
   return `<main class="px-body teach-moment-layout">${pixelWindow(`${stage}${words}${done}`, {
     className: 'teach-moment-window px-tone-primary',
     heading: `${view.machine.number} read`,
-    note: 'Any key skips',
   })}</main>`;
 }
