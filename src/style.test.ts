@@ -530,9 +530,24 @@ describe('the defeat line-up', () => {
     );
     const supply = rule(`${crowded} .defeat-figure[data-kind='item']`);
     expect(Number(declared(supply, 'flex-shrink'))).toBeGreaterThan(1);
-    // ...but never so far that its count breaks from its number.
-    expect(declared(supply, 'min-width')).toMatch(/^\d+px$/);
     expect(declared(rule('.defeat-meta'), 'white-space')).toBe('nowrap');
+  });
+
+  it("gives way no further than a name in a full line-up, so POKÉDOLLARS stays whole at 800x600", () => {
+    // Measured in the browser: at 800x600 a supply's column gave way to 59
+    // pixels and printed POKÉDOLLARS - 62 pixels of one word - as POKÉDOLLAR / S.
+    // On a stage wider than the narrow rows, a full line-up's columns stop at
+    // their longest word, which only breaks between words, and a supply's at
+    // its count and verdict on one line.
+    const wide = /@container \(width > 600px\) \{([\s\S]*?)\n\}/.exec(stylesheet.replace(/\/\*[\s\S]*?\*\//g, ''))?.[1] ?? '';
+    const within = (selector: string): string =>
+      [...wide.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, selectors]) => selectors.split(',').some((one) => one.trim() === selector))?.[2] ?? '';
+    const crowded = '.defeat-cast:has(> .defeat-figure:nth-child(7))';
+    expect(within(`${crowded} .defeat-figure`)).toContain('min-width: min-content;');
+    expect(within(`${crowded} .defeat-figure[data-kind='item']`)).toContain('min-width: min-content;');
+    expect(within(`${crowded} .defeat-plate`)).toContain('overflow-wrap: normal;');
+    expect(within(`${crowded} .defeat-plate`)).toContain('word-break: keep-all;');
+    expect(within(`${crowded} .defeat-figure[data-kind='item'] .defeat-meta`)).toContain('flex-wrap: nowrap;');
   });
 });
 
