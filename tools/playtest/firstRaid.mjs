@@ -59,6 +59,8 @@ const greedy = args.includes('--greedy');
 const live = args.includes('--live');
 // After --home, on again as the same newcomer to the second raid's landing.
 const again = args.includes('--again');
+// --seed=7 deals the first raid that seed (the hub draws it with `crypto.getRandomValues`), to play one raid before and after a change.
+const seed = option('seed');
 const address = url;
 const FRAME_MS = 1000 / 60;
 const REACTION_MS = 250;
@@ -78,6 +80,9 @@ try {
   await page.evaluate(`localStorage.clear()`);
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'), { what: 'the title', timeoutMs: 120000 });
+  if (seed !== undefined) {
+    await page.evaluate(`(() => { const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (into) => { if (into instanceof Uint32Array && into.length === 1) { into[0] = ${Number(seed)} >>> 0; return into; } return real(into); }; })()`);
+  }
   if (!live) {
     await page.evaluate(`${GAME}.pauseLoop()`);
   }

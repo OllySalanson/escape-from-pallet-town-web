@@ -130,9 +130,9 @@ everything does (`docs/screens/room-for-the-errand/`). `--greedy` goes for the r
 stake once the bag is in the pack and the ride called - a new save's first raid lays
 it a few steps past the bag, the wrong way from the ride (`layStakePastTheThing`) -
 and says whether a hunter is after the player when the money is taken
-(`docs/screens/greed-past-the-bag/`). The raid's stake is named as the raid opens
-on every run, so a run that is not dealt one - about one first raid in five - can be
-stopped there and started again. `--phone` plays it on a phone's screen, tapped
+(`docs/screens/greed-past-the-bag/`). `--seed=7` deals the first raid that seed,
+to play one raid before and after a change (`docs/screens/stake-off-the-way-in/`).
+The raid's stake, which every first raid lays, is named as the raid opens. `--phone` plays it on a phone's screen, tapped
 before each picture so the touch pad is drawn; `--dpr=1` draws the same layout at a
 seventh of the pixels, which is what a loaded machine can afford.
 `--live` plays the same walk on a plain build (`npx vite build --base=/`, served by
