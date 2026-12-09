@@ -560,6 +560,8 @@ export class ArenaView {
   private stakeUp = false;
   /** The portal is up over the hall, with its own mark and name on the way in (`ArenaPortalView`). */
   private portalMarks = false;
+  /** The portal stands over the rail, the hall dimmed under it (`coveredByThePortal`). */
+  private underPortal = false;
   /** Where the rim's card stands over the hall, in hall pixels: it names the way in itself. */
   private card: HallRect | null = null;
   private lastPlayer = { x: 0, y: 0 };
@@ -1286,9 +1288,9 @@ export class ArenaView {
     this.placeTheLights(deltaMs, eye);
     this.nameTheMark(eye);
     this.flyCoins(deltaMs);
-    this.newestMark.setVisible(this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 3);
+    this.newestMark.setVisible(!this.underPortal && (this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 3));
     // A beat behind the cross's, so the one shows through the other's blink.
-    this.haulGlow.setVisible(this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 1);
+    this.haulGlow.setVisible(!this.underPortal && (this.still || Math.floor(this.lightMs / LIGHT_BEAT_MS) % 4 !== 1));
     if (this.still) {
       this.moveTheCrowd(deltaMs);
       return;
@@ -1677,7 +1679,7 @@ export class ArenaView {
       const point = pitPointOf(landing.tile, player, this.frameValue);
       image.setPosition(Math.round(point.x), Math.round(point.y));
       // A way in under cloud still rolling back off the vale comes on as it goes.
-      if (this.stillLiftingAt(this.floorPixelOf(landing.tile))) {
+      if (this.underPortal || this.stillLiftingAt(this.floorPixelOf(landing.tile))) {
         image.setVisible(false);
         around.setVisible(false);
         continue;
@@ -1724,6 +1726,28 @@ export class ArenaView {
   public marksElsewhere(portal: boolean, card: HallRect | null): void {
     this.portalMarks = portal;
     this.card = card;
+  }
+
+  /**
+   * Whether the portal stands over the rail, the hall dimmed to almost nothing
+   * under it. The portal draws the pit's marks itself, so the hall's own go
+   * while it does, as the player at the rail does: they are the brightest
+   * things in the hall, and stood through the dimming as a second trail, flag
+   * and light on the dark stands off the portal's side (the first session's
+   * look, 9 Dec 2026, on a phone home from THE BOLTHOLE KEY).
+   */
+  public coveredByThePortal(covered: boolean): void {
+    this.underPortal = covered;
+    for (const layer of [this.memoryLayer, this.townLightLayer, this.newestMark, this.haulGlow]) {
+      layer.setVisible(!covered);
+    }
+    if (covered) {
+      this.look.setVisible(false);
+      for (const { image, halo } of this.lights) {
+        image.setVisible(false);
+        halo.setVisible(false);
+      }
+    }
   }
 
   /**

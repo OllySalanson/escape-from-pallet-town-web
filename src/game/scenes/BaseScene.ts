@@ -3068,8 +3068,10 @@ export class BaseScene extends Phaser.Scene {
     portal.aim(this.aimed?.id ?? null, this.aimed ? this.landingName(this.aimed) : '');
     portal.update(deltaMs);
     arena.marksElsewhere(portal.showing, this.rimCardInTheHall());
-    // Stood on the portal's edge, they are not also stood faintly at the rail under it.
+    // Stood on the portal's edge, they are not also stood faintly at the rail under it,
+    // and nor is anything the pit marks, which the portal marks itself.
     const away = portal.covers;
+    arena.coveredByThePortal(away);
     this.player.setAlpha(away ? 0 : 1);
     this.partner?.setOutOfSight(away);
     this.playerHeadMark.setAlpha(away ? 0 : 1);
