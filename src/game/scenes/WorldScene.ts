@@ -519,6 +519,8 @@ import {
   hoardTaken,
   rewardThisRaid,
   guardHopLift,
+  guardedTiles,
+  unguardedRestNear,
   watchingGuard,
   type Guard,
 } from '../world/guards';
@@ -4708,7 +4710,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * What the last raid lost lies where the player fell, in a bag of their own
    * things (`run/lostHaul.ts`): laid the first time this raid's world is built
    * on its map, and kept with the trainers' bags from then, so a fight never
-   * moves it.
+   * moves it. Never in a guard's reach: fallen to one, the nearest step out of
+   * it (`unguardedRestNear`).
    */
   private layLostHaul(): void {
     const session = this.runSession;
@@ -4718,7 +4721,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const mission = session.plan?.guidedMission;
     const outFor = mission?.cache === LOST_HAUL_BAG_ID ? mission.itemId : undefined;
-    (session.trainerBags ??= {})[LOST_HAUL_BAG_ID] = lostHaulBag(haul, this.bagRestingTile(haul.position) ?? haul.position, outFor);
+    const here = this.currentTile;
+    const unguarded = unguardedRestNear(
+      haul.position,
+      guardedTiles(this.guardsHere(), (tile) => this.guardGroundBlocked(tile)),
+      (tile) => this.boulderMayRest(tile) && !(tile.x === here.x && tile.y === here.y),
+      (tile) => this.isBlocked(tile),
+    );
+    (session.trainerBags ??= {})[LOST_HAUL_BAG_ID] = lostHaulBag(haul, unguarded ?? this.bagRestingTile(haul.position) ?? haul.position, outFor);
   }
 
   /**
