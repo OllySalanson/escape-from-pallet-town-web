@@ -511,8 +511,12 @@ export const ERRANDS: readonly Errand[] = [
     keptIn: {
       landmark: 'Meowth’s Hoard',
       // The small pieces from the empty house, each a square or two, so any
-      // one rides home beside the key in the smallest pack.
-      keepsakes: ['ball-cushion', 'pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
+      // one rides home beside the key in the smallest pack. Never the BALL
+      // CUSHION: that is the POLICEMAN's, off the step (`reward`), and the
+      // partner's bed. Rolled here too, a raid home with it held two of them,
+      // and the house's one reward came out of the hoard first (first-session
+      // critic, round 3, 9 Dec 2026).
+      keepsakes: ['pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
     },
     // Said at the Stepping Stones (`landsAt`), already over the bridge and in.
     // One box, the thing and the way to it: the landing's card says THE
