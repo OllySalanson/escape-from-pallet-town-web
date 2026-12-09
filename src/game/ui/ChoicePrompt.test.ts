@@ -42,7 +42,7 @@ vi.mock('phaser', () => ({
 }));
 
 import { trainerChallengePrompt } from '../world/trainerEngagement';
-import { ChoicePrompt } from './ChoicePrompt';
+import { ChoicePrompt, lastPromptAnswer } from './ChoicePrompt';
 
 /** A text that keeps what it says, which is all the prompt draws its cursor with. */
 class FakeText {
@@ -82,7 +82,9 @@ class FakeText {
     this.hitArea = config.hitArea;
     return this;
   }
-  public on(): this {
+  public readonly handlers = new Map<string, () => void>();
+  public on(event: string, handler: () => void): this {
+    this.handlers.set(event, handler);
     return this;
   }
 }
@@ -117,6 +119,7 @@ function ask(options: readonly string[], selected: number, y = 200, lines: reado
     texts,
     prompt,
     chosen,
+    scene: scene as never,
     highlighted: () => [prompt.highlighted],
   };
 }
@@ -157,6 +160,24 @@ describe('a choice in the world', () => {
     expect(prompt.selected).toBe(3);
     for (let press = 0; press < 6; press += 1) prompt.moveSelection(-1);
     expect(prompt.selected).toBe(0);
+  });
+});
+
+describe('the answer it was given (the phone hunt, 9 Dec 2026)', () => {
+  it('is the one a tap confirmed, though the cursor stood on another the frame before', () => {
+    const { texts, scene, chosen } = ask(['YES', 'NOT NOW'], 0);
+    expect(lastPromptAnswer(scene)).toBeNull();
+    // A tap on NOT NOW moves the cursor and confirms in the one press.
+    texts[texts.length - 1].handlers.get('pointerdown')!();
+    expect(chosen).toEqual([1]);
+    expect(lastPromptAnswer(scene)).toEqual({ n: 1, label: 'NOT NOW', options: ['YES', 'NOT NOW'] });
+  });
+
+  it('counts each answer in the scene, so the same answer twice is two answers', () => {
+    const { prompt, scene } = ask(['YES', 'NO'], 1);
+    prompt.confirm();
+    prompt.confirm();
+    expect(lastPromptAnswer(scene)).toMatchObject({ n: 2, label: 'NO' });
   });
 });
 

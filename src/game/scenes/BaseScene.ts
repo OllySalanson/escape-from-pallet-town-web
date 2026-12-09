@@ -491,7 +491,7 @@ import {
 } from '../home/knocking';
 import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
-import { ChoicePrompt, type ChoicePromptOptions } from '../ui/ChoicePrompt';
+import { ChoicePrompt, lastPromptAnswer, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
@@ -1528,6 +1528,8 @@ export class BaseScene extends Phaser.Scene {
           }
         : null,
       choice: question ? { question: question.question.join(' '), options: question.optionLabels, selected: question.selected } : null,
+      // The answer the last question was confirmed with, numbered (`lastPromptAnswer`).
+      answered: lastPromptAnswer(this),
       // What the keys do here, drawn or not: the harbour draws it only for a newcomer (`showMoment`).
       hint: this.momentLine ? this.momentLine.replace(/\s+/g, ' ').trim() : null,
       hintDrawn: this.hintText?.visible === true,

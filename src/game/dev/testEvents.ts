@@ -92,6 +92,13 @@ interface Choice {
   readonly selected?: number;
 }
 
+/** A scene's last confirmed answer (`ui/ChoicePrompt.ts` `lastPromptAnswer`). */
+interface Answer {
+  readonly n?: number;
+  readonly label?: string;
+  readonly options?: readonly string[];
+}
+
 const placeOf = (key: string, scene: SceneDescription | undefined): string | null => {
   if (!scene) {
     return null;
@@ -111,6 +118,8 @@ export class EventWatcher {
   /** The number of the last find each scene said in its corner (`WorldScene` `found`). */
   private finds = new Map<string, number>();
   private choices = new Map<string, Choice>();
+  /** The number of the last answer each scene was confirmed with; kept while a scene is stopped, as the count is. */
+  private answers = new Map<string, number>();
   private battle: SceneDescription | undefined;
   private result: string | null = null;
   private milestones: ReadonlySet<string> | null = null;
@@ -227,12 +236,24 @@ export class EventWatcher {
     this.finds.set(key, n);
   }
 
+  /**
+   * A question asked, and what it was answered with: the answer the prompt was
+   * confirmed with, never the cursor last seen on it, because a tap moves the
+   * cursor and confirms in one frame (`lastPromptAnswer`). A question that
+   * goes with no answer confirmed - BACK, or the scene taking it away - was
+   * answered with nothing, and says so.
+   */
   private choice(key: string, scene: SceneDescription | undefined): void {
     const choice = scene?.choice as Choice | null | undefined;
     const last = this.choices.get(key);
-    if (!choice?.options && last?.options) {
-      const label = last.options[last.selected ?? 0];
-      this.log.record('chose', { scene: key, label: label ?? null, options: last.options, by: 'prompt' });
+    const answer = scene?.answered as Answer | null | undefined;
+    const n = answer?.n ?? 0;
+    const answered = n > (this.answers.get(key) ?? 0);
+    this.answers.set(key, Math.max(n, this.answers.get(key) ?? 0));
+    if (answered) {
+      this.log.record('chose', { scene: key, label: answer?.label ?? null, options: answer?.options ?? last?.options ?? [], by: 'prompt' });
+    } else if (!choice?.options && last?.options) {
+      this.log.record('chose', { scene: key, label: null, options: last.options, by: 'prompt', unanswered: true });
     }
     if (choice?.options && !last?.options) {
       this.log.record('talked', { scene: key, text: choice.question ?? '', asks: choice.options });

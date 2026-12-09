@@ -334,7 +334,7 @@ import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, 
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
-import { ChoicePrompt } from '../ui/ChoicePrompt';
+import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
 import {
@@ -7555,6 +7555,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       choice: this.trainerPrompt
         ? { question: this.trainerPrompt.question.join(' '), options: this.trainerPrompt.optionLabels, selected: this.trainerPrompt.selected }
         : null,
+      // The answer the last question was confirmed with, numbered (`lastPromptAnswer`).
+      answered: lastPromptAnswer(this),
       // A cache being searched: its panel is canvas text over the map, which
       // the AI playtester's screen did not show in the world, so it waited on
       // caches it never knew to take from (veteran playtest, 20 Nov 2026).
