@@ -12771,6 +12771,41 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * (the captain, 1 Dec 2026). `asked` is SPACE: it opens one walked away
    * from by a step that was refused, too. True when a search was opened.
    */
+  /** A cache this raid has opened, under the player, with something still in it or a Pokemon of the last raid waiting by it. */
+  private cacheOpenedUnderfoot(): WorldPoi | undefined {
+    const here = this.currentTile;
+    return this.poisHere().find(
+      (poi) =>
+        poi.position.x === here.x &&
+        poi.position.y === here.y &&
+        this.activatedPoiIds.has(poi.id) &&
+        !isLandmarkWorked(poi.id, this.completedContracts) &&
+        (this.piecesLeftIn(poi) > 0 || this.lostPokemonWaitBy(poi)),
+    );
+  }
+
+  /**
+   * Whether the search under a player standing still is about to open again
+   * (`openSearchUnderfoot`): shut for a box said over it - a mission's find and
+   * Oak's call of the ride - and opening on what is left once the box is read.
+   * Between the box and the search is a frame with neither on screen, and the
+   * lift's hunter was sent in it: MEOWTH'S HOARD opened again on its furniture,
+   * the player chose a cushion, and LORELEI's "!" and head start ran out while
+   * they did, so she stood a tile off as the hoard shut and the run for the
+   * ride was a fight on the spot (first-session critic, round 3, 9 Dec 2026).
+   */
+  private searchReopensUnderfoot(): boolean {
+    if (this.search || !this.isLootAvailable()) {
+      return false;
+    }
+    const here = this.currentTile;
+    if (this.searchShutAt && this.searchShutAt.x === here.x && this.searchShutAt.y === here.y) {
+      return false;
+    }
+    const pieces = this.cacheOpenedUnderfoot();
+    return isPile(this.pileHere()) || (pieces !== undefined && this.piecesLeftIn(pieces) > 0);
+  }
+
   private openSearchUnderfoot(asked = false): boolean {
     if (this.search || !this.isLootAvailable()) {
       return false;
@@ -12794,14 +12829,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.renderSearch();
       return true;
     }
-    const opened = this.poisHere().find(
-      (poi) =>
-        poi.position.x === here.x &&
-        poi.position.y === here.y &&
-        this.activatedPoiIds.has(poi.id) &&
-        !isLandmarkWorked(poi.id, this.completedContracts) &&
-        (this.piecesLeftIn(poi) > 0 || this.lostPokemonWaitBy(poi)),
-    );
+    const opened = this.cacheOpenedUnderfoot();
     if (!opened) {
       return this.openBagNeverOpenedUnderfoot();
     }
@@ -15080,8 +15108,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       session.stagedChaseCome = this.sendHunterForPlayer();
     }
     // The mission's thing lifted and its ride called: somebody heard (`liftChaseDue`).
+    // What is on screen is asked only between the lift and the chase, so the
+    // search underfoot is not looked for on every frame of every raid.
+    const liftHeard = session.liftHeard === true;
+    const liftChaseCome = session.liftChaseCome === true;
     if (
-      liftChaseDue({ liftHeard: session.liftHeard === true, come: session.liftChaseCome === true, reading: this.dialogBox.visible || Boolean(this.search) }) &&
+      liftChaseDue({
+        liftHeard,
+        come: liftChaseCome,
+        reading: liftHeard && !liftChaseCome && (this.dialogBox.visible || Boolean(this.search) || this.searchReopensUnderfoot()),
+      }) &&
       this.ridePlace() === 'outdoors'
     ) {
       session.liftChaseCome = this.sendHunterForPlayer(LIFT_CHASE_HEAD_START_MS);
