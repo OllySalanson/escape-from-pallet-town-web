@@ -698,9 +698,23 @@ try {
       let heard = false;
       // The pit plays the raid back first, with nothing said: quiet counts only once the tour has begun.
       for (let guard = 0; guard < 3000 && !(quiet >= 80 && (heard || outside)); guard += 1) {
-        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), walk: b.toJoysDoor ? 'to the door' : b.atJoysCounter ? 'to the counter' : null } : null`).catch(() => null);
+        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), naming: Boolean(b.namePrompt), walk: b.toJoysDoor ? 'to the door' : b.atJoysCounter ? 'to the counter' : null } : null`).catch(() => null);
         if (!at) {
           await wait(100);
+          continue;
+        }
+        // A plain build asks a nameless save's name once its first raid is home
+        // (`BaseScene.askTheNameOnceHome`; test mode has nobody to ask): read and
+        // pictured, and put off with LATER, which sends nothing.
+        if (at.naming) {
+          await wait(800);
+          await shot('home-your-name');
+          say(`home asks: ${(await page.evaluate(`(() => { const screen = document.querySelector('.naming-screen'); return (screen?.closest('.pixel-ui') ?? screen)?.innerText ?? ''; })()`)).replace(/\s+/g, ' ').trim()}`);
+          await wait(REACTION_MS);
+          presses += 1;
+          await page.evaluate(`document.querySelector('[data-name-away]')?.click()`);
+          await wait(400);
+          quiet = 0;
           continue;
         }
         // Each beat of the walk home, on the game clock: the escort's phase, the walk in to Joy, the room.
