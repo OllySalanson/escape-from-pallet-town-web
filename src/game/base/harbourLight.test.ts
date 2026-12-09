@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BEAM_ARC, BEAM_SWEEP_MS, beamAngle, harbourWash, lightsAreOn } from './harbourLight';
-import { findPortholes, findWindows } from './litWindows';
+import { BEAM_ARC, BEAM_SWEEP_MS, beamAngle, harbourWash, lightsAreOn, lightsAreOnFor, washFor } from './harbourLight';
+import { findPortholes, findWindows, windowPanes } from './litWindows';
 
 const at = (hour: number): Date => new Date(2026, 9, 25, hour, 30);
 
@@ -20,6 +20,15 @@ describe('the harbour by the clock', () => {
     expect(lightsAreOn(at(19))).toBe(true);
     expect(lightsAreOn(at(2))).toBe(true);
     expect(harbourWash(at(6))).toEqual(dusk);
+  });
+
+  it('is the same wash and the same lights for a light named as for an hour, so a raid at night is the harbour at night', () => {
+    expect(washFor('day')).toBeNull();
+    expect(washFor('dusk')).toEqual(harbourWash(at(19)));
+    expect(washFor('night')).toEqual(harbourWash(at(23)));
+    expect(lightsAreOnFor('day')).toBe(false);
+    expect(lightsAreOnFor('dusk')).toBe(true);
+    expect(lightsAreOnFor('night')).toBe(true);
   });
 
   it('swings the harbour light across the bay and back, never past its arc', () => {
@@ -67,6 +76,56 @@ describe('which windows light', () => {
       { x: 5, y: 30, w: 4, h: 4, rgb: GLASS },
     ]);
     expect(findWindows(pixels, 80, 40)).toEqual([]);
+  });
+
+  it('reads a row of panes too narrow to be windows as one window of several, and lights only its panes', () => {
+    // FireRed's three-pane window, on the terraced houses and THE BOUTIQUE:
+    // panes four pixels wide, a white bar two wide between each.
+    const pixels = picture(40, 30, WALL, [
+      { x: 5, y: 5, w: 16, h: 7, rgb: [240, 240, 248] },
+      { x: 5, y: 5, w: 4, h: 7, rgb: GLASS },
+      { x: 11, y: 5, w: 4, h: 7, rgb: GLASS },
+      { x: 17, y: 5, w: 4, h: 7, rgb: GLASS },
+    ]);
+    const [window, ...others] = findWindows(pixels, 40, 30);
+    expect(others).toEqual([]);
+    expect(window).toMatchObject({ x: 5, y: 5, width: 16, height: 7 });
+    // The bars stay dark when it lights.
+    expect(windowPanes(window)).toEqual([
+      { x: 5, y: 5, width: 4, height: 7 },
+      { x: 11, y: 5, width: 4, height: 7 },
+      { x: 17, y: 5, width: 4, height: 7 },
+    ]);
+  });
+
+  it('keeps a pair of glass doors two, and a row of blue flowers dark', () => {
+    const doors = picture(40, 30, WALL, [
+      { x: 5, y: 5, w: 6, h: 12, rgb: GLASS },
+      { x: 13, y: 5, w: 6, h: 12, rgb: GLASS },
+    ]);
+    expect(findWindows(doors, 40, 30)).toEqual([
+      { x: 5, y: 5, width: 6, height: 12 },
+      { x: 13, y: 5, width: 6, height: 12 },
+    ]);
+    const flowers = picture(40, 30, WALL, [
+      { x: 5, y: 5, w: 4, h: 4, rgb: GLASS },
+      { x: 11, y: 5, w: 4, h: 4, rgb: GLASS },
+      { x: 17, y: 5, w: 4, h: 4, rgb: GLASS },
+    ]);
+    expect(findWindows(flowers, 40, 30)).toEqual([]);
+  });
+
+  it('never lets a door and the step under it take in a window they are not near', () => {
+    // The terraced house: its door's glass touches a pale step, and the box
+    // round the two reaches the first pane of its window, which neither does.
+    const pixels = picture(64, 64, WALL, [
+      { x: 18, y: 50, w: 13, h: 7, rgb: GLASS },
+      { x: 32, y: 58, w: 5, h: 3, rgb: GLASS },
+      { x: 36, y: 47, w: 4, h: 7, rgb: GLASS },
+      { x: 42, y: 47, w: 4, h: 7, rgb: GLASS },
+      { x: 48, y: 47, w: 4, h: 7, rgb: GLASS },
+    ]);
+    expect(findWindows(pixels, 64, 64)).toMatchObject([{ x: 36, y: 47, width: 16, height: 7 }]);
   });
 
   it('finds a ship\'s portholes along its hull, and not the line round its edge', () => {

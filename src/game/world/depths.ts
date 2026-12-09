@@ -33,6 +33,29 @@ export const MARKER_BAND = 1.6;
 /** Captions. Over the art they explain, under every figure on the map. */
 export const CAPTION_BAND = 1.8;
 
+/**
+ * A raid's night (`world/raidNight.ts`): the harbour's wash for the hour the
+ * raid was deployed at, over the ground, the buildings and everything else
+ * drawn in the map's own tiles, and under everything the raid says - a
+ * trainer's watched lane, its marks, its captions and its figures. Lower than
+ * the harbour lays its wash, under its captions, because a mark is
+ * `MARKER_BAND` plus its row (`atRow`) and the vale is hundreds of rows tall:
+ * laid where the harbour's is, the finds in its north were washed and those
+ * south of its 150th row stood bright. A warning stays a warning in the dark,
+ * as a name stays a name.
+ */
+export const RAID_NIGHT_DEPTH = WATCH_SHADING_DEPTH - 0.02;
+
+/** The windows a raid's night lights from dusk, over its wash and under every mark. */
+export const RAID_NIGHT_LIGHTS_DEPTH = RAID_NIGHT_DEPTH + 0.01;
+
+/**
+ * How far over its own art something drawn above the night's wash - a crown,
+ * a brim, a lid, the cloud - takes the same wash again, as a copy of itself
+ * filled with the wash's colour (`HarbourNight.washBrims`).
+ */
+export const NIGHT_WASH_OVER = 0.001;
+
 /** Figures: the player, townsfolk, trainers, the hunter. */
 export const FIGURE_BAND = 2;
 

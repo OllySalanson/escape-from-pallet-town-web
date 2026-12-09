@@ -48,11 +48,11 @@ export function raidClockView(
   isEnraged: boolean,
   enrageGraceRemainingMs: number,
   playtest = false,
-  // A night raid (`world/nightRaids.ts`) says so on the clock and nowhere
-  // else: the world is drawn at one brightness, and the one word is the whole
-  // of the marker, on the chip a player already reads every few seconds. A
-  // dusk raid says so too, because secrets wait for one (`world/secrets.ts`)
-  // and nothing else in the raid confirms it is one (playtest 51, finding 11).
+  // A night raid (`world/nightRaids.ts`) says so on the clock, the chip a
+  // player already reads every few seconds, and the vale wears the night
+  // round it (`world/raidNight.ts`). A dusk raid says so too, because secrets
+  // wait for one (`world/secrets.ts`), and its warm wash is lighter than the
+  // night's (playtest 51, finding 11).
   light: WindowLight = 'day',
   /** The twilight is the morning's (`isDawn`): the chip says DAWN, not DUSK. */
   dawn = false,
