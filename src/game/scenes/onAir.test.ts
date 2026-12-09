@@ -15,6 +15,8 @@ vi.mock('../audio/AudioManager', () => ({
 
 import { WorldScene } from './WorldScene';
 import type { ActiveRunSession } from '../run/RunSession';
+import { Bag } from '../items/Bag';
+import type { WorldLoot } from '../world/loot';
 import { STANDS_CRY_MS, standsChip } from '../world/onAir';
 
 /** The raid's scene with nothing but a clock and a session: the stands are all that is asked of it. */
@@ -72,5 +74,51 @@ describe('a raid on air', () => {
     call('standsCry', 'hush');
     expect(chip()?.cry).toBe('hush');
     expect(played).toEqual(['standsGasp', 'crowdRoar']);
+  });
+});
+
+/**
+ * What the raid went down for is what puts it on air: the stake, a prize, a
+ * thing somebody at home is waiting on. The first session's look, 9 Dec 2026:
+ * the stake trail's first coin, ₽10 laid in sight of the landing, put every
+ * raid on air seven steps in, long before IVY'S WATERING CAN.
+ */
+describe('what puts a raid on air', () => {
+  const AT = { x: 100, y: 160 };
+
+  /** Picks the piece up as a step onto it does, and says whether the beam came down. */
+  function pickUp(piece: WorldLoot): boolean {
+    let lifted = false;
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      collectedLootIds: new Set<string>(),
+      refusedLootIds: new Set<string>(),
+      isLootAvailable: () => true,
+      bag: new Bag(),
+      packReseated: false,
+      runSession: { manager: { registerFoundItem: () => undefined } },
+      putDownHere: () => undefined,
+      goOnAir: () => {
+        lifted = true;
+      },
+      sendHunterForPlayer: () => undefined,
+      popFind: () => undefined,
+      missionRideHeld: () => null,
+      cameras: { main: { flash: () => undefined } },
+      takeLootMarksOff: () => undefined,
+    });
+    (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): unknown }).collectLootHere(piece, true);
+    return lifted;
+  }
+
+  it('stays off air for the money on the way to a stake, which keeps its light and chip as a prize', () => {
+    for (const id of ['stake-money-1', 'stake-money-2']) {
+      expect(pickUp({ id: `greystone-vale/${id}`, itemId: 'money', quantity: 10, position: AT, chance: 1 }), id).toBe(false);
+    }
+  });
+
+  it('goes on air for the stake itself, and for a prize on the ground', () => {
+    expect(pickUp({ id: 'greystone-vale/stake', itemId: 'money', quantity: 200, position: AT, chance: 1 })).toBe(true);
+    expect(pickUp({ id: 'greystone-vale/loot-7', itemId: 'moon-stone', quantity: 1, position: AT, chance: 0.1 })).toBe(true);
   });
 });

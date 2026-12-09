@@ -537,6 +537,7 @@ import {
   isDroppedPiece,
   isPrize,
   isStake,
+  isStakeMoney,
   isStakeTrail,
   layDroppedPiece,
   findChip,
@@ -12283,7 +12284,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return [`You picked up ${isCurrency(item.id) ? amount : `the ${amount}`} again.${note}`];
     }
     // What the raid went down for: the pit's beam comes down (`world/onAir.ts`).
-    if (isStake(loot!) || isPrize(loot!)) {
+    // The money on the way to a stake keeps its light and its chip, but nobody
+    // is watching yet: its first coin is laid in sight of the landing, and it
+    // put every raid on air seven steps in, long before IVY'S WATERING CAN
+    // (the first session's look, 9 Dec 2026; decision 6, "Before the lift,
+    // nobody is watching").
+    if (isStake(loot!) || (isPrize(loot!) && !isStakeMoney(loot!))) {
       this.goOnAir();
     }
     // Somebody at base is waiting on this one (`hub/errands.ts`). That it was
