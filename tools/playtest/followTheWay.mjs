@@ -1,8 +1,10 @@
 // Walks the harbour's player to where its chevron points, by held arrow keys,
-// a straight run at a time, as a person follows it: Joy's door once she has
-// said "Come with me!" and gone in ahead, and the tile before her counter once
-// they are in (`BaseScene.showTheWayTo`). Nobody walks them there any more,
-// so every driver that plays the first homecoming follows the chevron itself.
+// a straight run at a time, as a person follows it: the keeper or the door Oak
+// is walking them to beside him (`BaseScene.walkingWithOak`), Joy's door once
+// she has said "Come with me!" and gone in ahead, and the tile before her
+// counter once they are in (`BaseScene.showTheWayTo`). Nobody walks them
+// anywhere any more, so every driver that plays a homecoming follows the
+// chevron itself.
 //
 //   const { ended, keys } = await followTheWay(page, { base, advance, react })
 //

@@ -2,8 +2,8 @@
 // brought home is what breathes the square's cloud away (`src/game/base/oakEscort.ts`),
 // played as a new player meets it: a first raid with Charmander hurt, out by
 // the first open exit and home to THE RAID ARENA, where Oak says where they
-// are going; out through the door behind him, down FOSSIL AVENUE in his
-// footsteps to Joy at the cloud's edge; Joy seeing her bag; the cloud going up
+// are going; out through the door behind him, down FOSSIL AVENUE beside him
+// on their own feet, the chevron over the tile before Joy at the cloud's edge; Joy seeing her bag; the cloud going up
 // the avenue into the pit, the square grey, then waking from where she stands;
 // in behind her through her door, the bag handed over and set down on her
 // counter, the team on her machine, the Leftovers; and out to Oak waiting at
@@ -19,7 +19,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
-import { followTheWay } from './followTheWay.mjs';
+import { WAY_TILE, followTheWay } from './followTheWay.mjs';
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
@@ -157,24 +157,36 @@ try {
     await shot('1-oak-at-the-rail', true);
     check(/^OAK: "Let's get CHARMANDER to JOY\. Follow me!"$/.test(said), `Oak says where they are going (${said})`);
 
-    // --- 3. Out behind him, and down the avenue in his footsteps --------------
+    // --- 3. Out behind him, and down the avenue beside him on their own feet --
     await press('Space');
     await until(`${GAME}.scene.isActive('base') && ${BASE}.ready && !${BASE}.place.room && ${BASE}.escort !== null`, 'out with Oak');
     let at = await escort();
     check(at.oak !== null && at.open === 0, `out in the yard with Oak, the square still under cloud (${JSON.stringify(at)})`);
     await shot('2-out-with-oak', true);
+    // He sets off, and the chevron stands over the tile before her: nobody walks them there.
+    const inBase = (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`);
+    await until(`${BASE}.walkingWithOak() !== null`, 'Oak setting off', 50);
+    const way = await inBase(WAY_TILE);
+    check(way?.x === 26 && way?.y === 34, `they walk to Joy themselves, the chevron over the tile before her (${JSON.stringify(way)})`);
     const trail = [];
+    let steps = 0;
     let shots = 0;
-    for (let i = 0; i < 120 && (await escort()).phase === 'walking'; i += 1) {
-      await wait(100, 100);
-      at = await escort();
-      trail.push({ player: at.tile, oak: at.oak?.tile });
-      if (i === 18 || i === 34) {
-        shots += 1;
-        await shot(`3-down-the-avenue-${shots}`, shots === 1);
-      }
-    }
+    const walked = await followTheWay(page, {
+      base: inBase,
+      advance: async () => {
+        await wait(50, 50);
+        at = await escort();
+        trail.push({ player: at.tile, oak: at.oak?.tile });
+        steps += 1;
+        if (steps === 14 || steps === 30) {
+          shots += 1;
+          await shot(`3-down-the-avenue-${shots}`, shots === 1);
+        }
+      },
+    });
+    check(walked.ended !== 'stuck', `down the avenue on their own keys (${walked.ended}, ${walked.keys} keys)`);
     check(trail.every(({ player, oak }) => !oak || player.x !== oak.x || player.y !== oak.y), 'the player never stands where Oak is');
+    await until(`${BASE}.escort?.phase !== 'walking'`, 'Oak beside them before her', 50);
     at = await escort();
     check(at.phase === 'talking' && at.tile.x === 26 && at.tile.y === 34 && at.facing === 'down', `at Joy, before her (${JSON.stringify(at)})`);
     const partner = await page.evaluate(`${BASE}.partner?.place.tile ?? null`);
@@ -206,7 +218,6 @@ try {
     await wait(1200);
     await shot('8-behind-her', true);
     // After her on their own feet, where the chevron points: her door, then the tile before her counter.
-    const inBase = (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`);
     check(await inBase(`b.followingJoyIn !== null && b.yardWayMark !== null && !b.toJoysDoor`), 'they follow her on their own feet, the chevron over her door');
     await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
     await until(`${BASE}.place.room?.room?.id === 'pokemon-centre'`, 'in through her door');

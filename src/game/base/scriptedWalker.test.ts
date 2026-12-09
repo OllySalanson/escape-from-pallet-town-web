@@ -56,3 +56,34 @@ describe('somebody walked behind somebody else', () => {
     expect(behind.tile).toEqual({ x: 0, y: 6 });
   });
 });
+
+describe('somebody walked by a script, stood in the way of', () => {
+  const inTheWay = (tile: { x: number; y: number }): boolean => tile.x === 0 && tile.y === 2;
+
+  it('gives up and goes after a while', () => {
+    const walker = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    walker.walk(down(6));
+    walker.update(STEP_MS, inTheWay);
+    walker.update(3_000, inTheWay);
+    walker.update(1_000, inTheWay);
+    expect(walker.gone).toBe(true);
+  });
+
+  it('waits for as long as it takes when patient, held where it stands, and walks on once the way is clear', () => {
+    // Oak beside a player who walks themselves, and may stand in his way as long as they like.
+    const walker = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    walker.patient = true;
+    walker.walk(down(6));
+    walker.update(STEP_MS, inTheWay);
+    expect(walker.held).toBe(false);
+    walker.update(3_000, inTheWay);
+    walker.update(10_000, inTheWay);
+    expect(walker.gone).toBe(false);
+    expect(walker.held).toBe(true);
+    expect(walker.tile).toEqual({ x: 0, y: 1 });
+    walker.update(STEP_MS * 4, nobody);
+    expect(walker.held).toBe(false);
+    expect(walker.standing).toBe(true);
+    expect(walker.tile).toEqual({ x: 0, y: 5 });
+  });
+});
