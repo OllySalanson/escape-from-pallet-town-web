@@ -56,6 +56,7 @@ import type { SceneDescription } from '../dev/testDescribe';
 import { requestedTestMode } from '../dev/testMode';
 import { windowLight } from '../base/homeClock';
 import { passThroughCloud } from '../ui/cloudPass';
+import { forgetPrebuiltExcept, whenPrebuiltSettle } from '../world/prebuiltCompositions';
 
 /**
  * The first screen anyone sees, and the living version of the front page's
@@ -1109,20 +1110,30 @@ export class TitleScene extends Phaser.Scene {
     if (!throughCloud) {
       this.cameras.main.fadeOut(180, 0, 0, 0);
     }
+    if (mode === 'new') {
+      // A new game opens no doors, so a grid of the vale for the save's is no use to it.
+      forgetPrebuiltExcept((opened) => opened.length === 0);
+    }
     this.time.delayedCall(180, () => {
       if (mode === 'resume-playtest' || mode === 'fresh-playtest') {
         this.startPlaytestRun(mode === 'fresh-playtest');
         return;
       }
-      if (mode === 'new') {
-        // Only reached once the erase question has been answered, or when there
-        // was nothing to erase.
-        this.saveManager.clear();
-        this.scene.start('starter');
-        return;
-      }
-      const savedGame = this.loadOrCreateGame();
-      this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame } : undefined);
+      // Greystone Vale is being composed off the page while the title is up
+      // (`world/prebuiltCompositions.ts`): the game starts once it is here,
+      // the cloud drifting on meanwhile, rather than composing it again on a
+      // page that cannot draw until it has. At once when nothing is coming.
+      whenPrebuiltSettle(() => {
+        if (mode === 'new') {
+          // Only reached once the erase question has been answered, or when there
+          // was nothing to erase.
+          this.saveManager.clear();
+          this.scene.start('starter');
+          return;
+        }
+        const savedGame = this.loadOrCreateGame();
+        this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame } : undefined);
+      });
     });
   }
 

@@ -40,6 +40,7 @@ import {
   type InsidePropName,
 } from './tileset/insideTileset';
 import { PLAYER_MAP_TILESET } from './tileset/playerMapTileset';
+import { takePrebuiltComposition } from './prebuiltCompositions';
 import { MATERIAL_CHARS, type Material } from './tileset/materials';
 
 export { layOutAreas, type PlacedArea } from './areaLayout';
@@ -438,7 +439,7 @@ function laysLandmarksOnly(door: MapGate): boolean {
 }
 
 /** Every value each layer holds on one tile. */
-interface TileUnder {
+export interface TileUnder {
   readonly x: number;
   readonly y: number;
   readonly drawn: Readonly<Record<(typeof LAYER_NAMES)[number], readonly [tile: number, tint: number, flip: boolean]>>;
@@ -505,6 +506,39 @@ interface LastComposed {
 const lastComposed = new WeakMap<MapFile, LastComposed>();
 
 /**
+ * A grid composed elsewhere - by `valeWorker.ts`, while the title is up - and
+ * what lies under each door that only lays landmarks: everything of a
+ * `LastComposed` that is costly to make. Its tileset and its doors are the
+ * page's own (`seeded`, `composedTileset`), so nothing in a map built on it
+ * is a copy of what every other build of that map shares.
+ */
+export interface CompositionSeed {
+  readonly composed: Omit<ComposedMap, 'tileset'>;
+  readonly under: readonly TileUnder[];
+}
+
+/** The file composed for `opened` as `composeMapFile` composes it from nothing, to be handed over. */
+export function compositionSeed(file: MapFile, opened: readonly string[], mapId: WorldMapId): CompositionSeed {
+  const { composed, under } = composedWhole(file, opened, mapId, true);
+  // Everything but the tileset, which is the page's own; in the same order of keys.
+  const plain = Object.fromEntries(Object.entries(composed).filter(([key]) => key !== 'tileset')) as Omit<ComposedMap, 'tileset'>;
+  return { composed: plain, under };
+}
+
+/**
+ * Whether a grid composed for one set of doors serves another: every door
+ * either only lays landmarks, which are laid again over the grid, or stands
+ * the same in both.
+ */
+export function composesAlike(file: MapFile, mapId: WorldMapId, one: readonly string[], other: readonly string[]): boolean {
+  return layDoorsOver(fileDoorGates(file, mapId), one, other);
+}
+
+function layDoorsOver(doors: readonly MapGate[], composedWith: readonly string[], opened: readonly string[]): boolean {
+  return doors.every((door) => laysLandmarksOnly(door) || isGateOpen(door, composedWith) === isGateOpen(door, opened));
+}
+
+/**
  * The file as the one grid it is played on, with the doors named in `opened`
  * open (`gateKey`) and every other Cut tree and Surf water shut. Assumes
  * `readMapFile` accepted it: an end in an area the file does not have is a bug
@@ -526,12 +560,10 @@ export function composeMapFile(
   // The map's id, when it is not a player's `player-` one: its doors' gate ids carry it.
   mapId?: WorldMapId,
 ): ComposedMap {
-  const last = lastComposed.get(file);
-  if (
-    last !== undefined &&
-    last.mapId === mapId &&
-    last.doors.every((door) => laysLandmarksOnly(door) || isGateOpen(door, last.opened) === isGateOpen(door, opened))
-  ) {
+  const own = lastComposed.get(file);
+  const last =
+    own !== undefined && own.mapId === mapId && layDoorsOver(own.doors, own.opened, opened) ? own : seeded(file, opened, mapId);
+  if (last !== undefined) {
     const composed = doorsLaidAgain(last, opened);
     lastComposed.set(file, { ...last, opened, composed });
     return composed;
@@ -539,6 +571,40 @@ export function composeMapFile(
   const whole = composedWhole(file, opened, mapId, true);
   lastComposed.set(file, whole);
   return whole.composed;
+}
+
+/**
+ * A grid this file was composed into before the page asked (`prebuiltCompositions.ts`),
+ * with this page's own doors and tileset, if one serves these doors.
+ */
+function seeded(file: MapFile, opened: readonly string[], mapId: WorldMapId | undefined): LastComposed | undefined {
+  if (mapId === undefined) {
+    return undefined;
+  }
+  // Its doors are read only if there is a grid to ask them of.
+  let doors: readonly MapGate[] | undefined;
+  const doorsOf = (): readonly MapGate[] => (doors ??= fileDoorGates(file, mapId));
+  const taken = takePrebuiltComposition(mapId, (composedWith) => layDoorsOver(doorsOf(), composedWith, opened));
+  return taken && {
+    mapId,
+    doors: doorsOf(),
+    opened: taken.opened,
+    composed: { ...taken.seed.composed, tileset: composedTileset(file) },
+    under: taken.seed.under,
+  };
+}
+
+/**
+ * The tileset a file's grid is drawn from, joined as `composeOutdoorsAndAreas`
+ * joins it - the outdoors' sheets and each place's - out of the page's own
+ * catalogues.
+ */
+function composedTileset(file: MapFile): TilesetCatalogue {
+  const areas = file.areas ?? [];
+  const links = (file.links ?? []).filter((link) => !isSailing(link));
+  return areas.length === 0 && links.length === 0
+    ? PLAYER_MAP_TILESET
+    : joinedTileset([PLAYER_MAP_TILESET, ...areas.map(areaTileset)]);
 }
 
 /**
