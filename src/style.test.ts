@@ -1253,6 +1253,17 @@ describe('a long press on a phone', () => {
   });
 });
 
+describe('SETTINGS on a phone', () => {
+  it('stands each setting a fingertip tall, with the cursor level with its words (the phone hunt, 9 Dec 2026)', () => {
+    // They were 14 CSS pixels on a 360-wide phone: a third of a thumb.
+    const row = /body\.touch-play \.pixel-ui \.cs-setting \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    // A row and the pixel under it are whole planks of the window, 16 game pixels each.
+    expect(row).toContain('min-height: calc(round(up, 40px + var(--u), var(--u) * 16) - var(--u));');
+    const cursor = /body\.touch-play \.pixel-ui \.cs-setting:focus::before \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(cursor).toContain('top: calc(50% - var(--u) * 2);');
+  });
+});
+
 describe('the cursor on a piece of a container the player arranges', () => {
   // The phone hunt of 9 Dec 2026: the ring and the arrow were THE CHEST's
   // alone, and the raid pack's pieces are lit plates already, so the d-pad

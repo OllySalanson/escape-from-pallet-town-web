@@ -2354,6 +2354,19 @@ body.touch-play .pixel-ui .rim-actions .px-button {
 body.touch-play .pixel-ui .rim-choice:focus::before {
   top: calc(50% - var(--u) * 2);
 }
+/* SETTINGS by finger: each setting a fingertip tall, as the rim's rows are. At
+   a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
+   one on another with the screen's room for three times the list left empty
+   below them (the phone hunt, 9 Dec 2026). The rows stand on the window's
+   planks, 16 game pixels apiece, so a row and the pixel between rows step a
+   whole number of planks: at 40 pixels the seams crossed every row at a
+   different height. */
+body.touch-play .pixel-ui .cs-setting {
+  min-height: calc(round(up, 40px + var(--u), var(--u) * 16) - var(--u));
+}
+body.touch-play .pixel-ui .cs-setting:focus::before {
+  top: calc(50% - var(--u) * 2);
+}
 /* MAKE A MAP on a phone: the map fills the screen and its columns are tabs
    (`MakerPhoneTab`; the reasons are with `.maker-phone-tabs` below). */
 body.touch-play .pixel-ui[data-room='tight'] .maker-shell {
