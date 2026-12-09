@@ -377,8 +377,12 @@ export class RaidHud {
       return seat;
     }
     this.covered.push(rect);
-    // The plank and its wood fade over a figure, as a chip's paper does; the name does not.
-    drawPlaceBoard(this.boardFrame, rect, this.behind.some((thing) => overlaps(rect, thing)) ? SEEN_THROUGH_ALPHA : 1);
+    // Solid over a figure, as FireRed's popup is and the harbour's board is: it
+    // is up three and a half seconds, and a plank faded to half let the person
+    // and the flowers under it show through its name - THE WEST BANK over an
+    // old woman's hat read as a glitch, not a sign (the first session's look,
+    // 9 Dec 2026). A chip that stays, the clock, still fades over one.
+    drawPlaceBoard(this.boardFrame, rect);
     text.setPosition(rect.x + PLACE_BOARD_PADDING.x, rect.y + PLACE_BOARD_PADDING.y);
     return seat;
   }
