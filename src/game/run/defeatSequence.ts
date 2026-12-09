@@ -214,11 +214,12 @@ function keptByTheRaid(takenNames: string | null, kitAtBase: string | undefined,
  * What came home anyway: the secure slot, and the partner beside it. The
  * partner has a place of its own that no wipe can touch, so it is said whether
  * or not the container held anything - an empty container never means the
- * partner was lost.
+ * partner was lost. It is said as what happened, never as the rule: "CHARMANDER
+ * is your partner, and a wipe never takes your partner." read the rule out
+ * under a headline that had already said YOUR PARTNER CAME HOME, partner twice
+ * in a sentence (the first-missions hunt, 9 Dec 2026).
  */
 function heldBeat(heldNames: string | null, partnerName: string | undefined, filledForYou: boolean): DefeatBeat {
-  const partnerLine =
-    partnerName === undefined ? '' : `${partnerName} is your partner, and a wipe never takes your partner.`;
   if (heldNames === null) {
     return {
       id: 'held',
@@ -226,7 +227,7 @@ function heldBeat(heldNames: string | null, partnerName: string | undefined, fil
       detail:
         partnerName === undefined
           ? 'You jumped in with nothing in THE LOCKER, so nothing came back with you.'
-          : `${partnerLine} THE LOCKER was empty.`,
+          : 'THE LOCKER was empty.',
       prompt: FINAL_PROMPT,
     };
   }
@@ -237,10 +238,11 @@ function heldBeat(heldNames: string | null, partnerName: string | undefined, fil
   const call = filledForYou
     ? 'THE LOCKER packed itself before you jumped in.'
     : 'That was the call you made before you jumped in.';
+  // The partner last, apart from what THE LOCKER packed: it has a place of its own.
   return {
     id: 'held',
     headline: 'THE LOCKER HELD.',
-    detail: `${capitalise(heldNames)} came home with you. ${call}${partnerLine === '' ? '' : ` ${partnerLine}`}`,
+    detail: `${capitalise(heldNames)} came home with you. ${call}${partnerName === undefined ? '' : ` ${partnerName} came home too.`}`,
     prompt: FINAL_PROMPT,
   };
 }
