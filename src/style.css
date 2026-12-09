@@ -5224,6 +5224,11 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: 100%;
   background: #4a86c8;
 }
+/* Carried home fainted: grey, as YOUR TEAM draws one (`.team-stand.is-fainted`). */
+:where(.pixel-ui) .moment-mate.is-fainted img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
 :where(.pixel-ui) .moment-mate.is-new::after {
   content: '';
   height: calc(var(--u) * 4);
