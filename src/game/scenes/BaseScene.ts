@@ -3817,6 +3817,12 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
+  /** Whether the hall's and the portal's mark round the way in steps back for the jump's stake card. */
+  private markStepsBack(up: boolean): void {
+    this.portal?.stakeShown(up);
+    this.arena?.stakeShown(up);
+  }
+
   /** On the rail: the words go up, and the hop waits until they are read or a key says to get on with it. */
   private holdTheBreath(jump: NonNullable<BaseScene['jump']>, deltaMs: number): void {
     const breath = jump.breath;
@@ -3826,10 +3832,13 @@ export class BaseScene extends Phaser.Scene {
     breath.elapsedMs += deltaMs;
     const up = wordsUpAt(breath.elapsedMs, breath.words);
     jump.dive?.stakesUp(up.count, up.newestMs, this.portal?.stillToGo);
+    // The mark round the way in steps back while the card is up, and comes back with it gone.
+    this.markStepsBack(up.count > 0);
     const pressed = this.anyKeyPressed();
     if (breath.cut || breath.elapsedMs >= breath.ms || (pressed && breath.elapsedMs > BREATH_LISTENS_AFTER_MS)) {
       jump.breath = null;
       jump.dive?.stakesGone();
+      this.markStepsBack(false);
       this.arena?.holdBreath(false);
       this.spentPresses.spendHeld(this.directionKeys());
     }

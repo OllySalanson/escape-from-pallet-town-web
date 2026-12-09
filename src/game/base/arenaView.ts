@@ -556,6 +556,8 @@ export class ArenaView {
   private frameValue: PitFrame;
   private shareValue: RimShare;
   private aimedId: string | null = null;
+  /** Whether the jump's stake card is up over the hole (`stakeShown`). */
+  private stakeUp = false;
   /** The portal is up over the hall, with its own mark and name on the way in (`ArenaPortalView`). */
   private portalMarks = false;
   /** Where the rim's card stands over the hall, in hall pixels: it names the way in itself. */
@@ -1686,13 +1688,15 @@ export class ArenaView {
       }
       if (landing.id === this.aimedId) {
         aimed = showsThroughTheHole(landing.tile, player, this.frameValue, this.podiumAmount()) ? point : null;
-        image.setVisible(!beat);
+        // Its light is the mark's middle, and steps back with it for the stake card.
+        image.setVisible(!beat && !this.stakeUp);
       } else {
         image.setVisible(true);
       }
     }
-    // Not where the portal or the rim's card says it already (`hallMarksTheWayIn`).
-    if (aimed && !hallMarksTheWayIn(aimed, this.portalMarks, this.card)) {
+    // Not where the portal or the rim's card says it already (`hallMarksTheWayIn`),
+    // nor in among the jump's stake card (`stakeShown`).
+    if (aimed && (this.stakeUp || !hallMarksTheWayIn(aimed, this.portalMarks, this.card))) {
       aimed = null;
     }
     this.look.setVisible(aimed !== null);
@@ -1720,6 +1724,15 @@ export class ArenaView {
   public marksElsewhere(portal: boolean, card: HallRect | null): void {
     this.portalMarks = portal;
     this.card = card;
+  }
+
+  /**
+   * The jump's AT RISK and SAFE stand over the hole for a breath, and the mark
+   * round the way in steps back while they do, as the portal's does
+   * (`ArenaPortalView.stakeShown`).
+   */
+  public stakeShown(up: boolean): void {
+    this.stakeUp = up;
   }
 
   /** Which way in the mark is on, and what it is called, or nothing. */

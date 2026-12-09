@@ -187,6 +187,8 @@ export class ArenaPortalView {
   private phaseMs = 0;
   private lightMs = 0;
   private aimedId: string | null = null;
+  /** Whether the jump's stake card is up over the hole (`stakeShown`). */
+  private stakeUp = false;
   private aimFrom: PortalPoint | null = null;
   private aimMs = AIM_HOP_MS;
   private sizeKey = '';
@@ -790,6 +792,18 @@ export class ArenaPortalView {
 
   // --- each frame ---------------------------------------------------------------
 
+  /**
+   * The jump's AT RISK and SAFE stand over the hole for a breath
+   * (`heldBreath.ts`), and the mark round the way in steps back while they do:
+   * left among them it stood beside SAFE and read as SAFE's own picture (the
+   * first session's look, 9 Dec 2026), and its light, the mark's middle, as a
+   * dot before the word. The way in is chosen by then, and both come back as
+   * the card goes.
+   */
+  public stakeShown(up: boolean): void {
+    this.stakeUp = up;
+  }
+
   /** Where the look mark is on the portal's picture: on the way in chosen, or on its way there. */
   private lookAt(): PortalPoint | null {
     const aimed = this.lights.find((light) => light.id === this.aimedId);
@@ -849,11 +863,17 @@ export class ArenaPortalView {
       light.image
         .setPosition(at.x, at.y)
         .setAlpha(pose.shown)
-        .setVisible(!diving && inHole(light.at) && this.source?.covered?.(light.floorPixel) !== true);
+        .setVisible(
+          !diving &&
+            inHole(light.at) &&
+            this.source?.covered?.(light.floorPixel) !== true &&
+            // The chosen one's light is the mark's middle, and steps back with it.
+            !(this.stakeUp && light.id === this.aimedId),
+        );
     }
     this.drawReplay(floorPoint, shape, pose.shown, diving);
     const look = this.lookAt();
-    const lookOn = look && !diving && this.look && inHole(look);
+    const lookOn = look && !diving && this.look && inHole(look) && !this.stakeUp;
     if (this.look) {
       this.look.setVisible(Boolean(lookOn)).setAlpha(pose.shown);
       if (look) {
