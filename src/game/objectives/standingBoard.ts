@@ -19,6 +19,7 @@ import {
   gatesForMap,
   isGateOpen,
   openedDoors,
+  wallsWithKeeperBeaten,
   type MapGate,
 } from '../world/gates';
 import { HUNTER_TIERS } from '../world/hunter';
@@ -663,7 +664,10 @@ function measureGround(
   const districts = gateBossIds(gates)
     .filter((bossId) => !defeatedBosses.includes(bossId) && canBeChallengedToday(bossId))
     .flatMap((bossId): SealedDistrict[] => {
-      const sealedOff = walkedEmptyHanded(getWorldMap(mapId, [...opened, bossId]));
+      // The ground's own walls with this keeper's doors open, never the map
+      // built again: the same walls (`wallsWithKeeperBeaten`), and the build
+      // cost a phone seconds and the build of the vale everybody else was using.
+      const sealedOff = walkedEmptyHanded({ ...map, collision: wallsWithKeeperBeaten(map.collision, gates, bossId) });
       const beyond = stepDistances(sealedOff.collision, frontDoor.position, undefined, sealedOff.links);
       const newlyWalkable = (tile: GridPosition): boolean => reached(beyond, tile) && !reached(steps, tile);
       const gate = gates.find(

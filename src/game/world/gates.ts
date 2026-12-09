@@ -687,6 +687,38 @@ export function applyGates(
 }
 
 /**
+ * A built map's walls as they stand once this keeper is beaten, read off the
+ * walls already built rather than building the map again.
+ *
+ * A keeper's win changes what is solid on their own gate tiles and nowhere
+ * else, and every gate tile is ground once open (`gates.test.ts` holds every
+ * door on the game's maps to both, and a map file's keeper door is sandbags on
+ * its own ground, so the same by construction). So the map built with the
+ * keeper beaten is this one with those tiles walkable. Building Greystone Vale
+ * again to ask cost the standing board two and a half seconds a keeper on a
+ * phone at a quarter of a laptop's speed, and threw away the build of the
+ * vale everything else was using (the phone hunt, 9 Dec 2026).
+ */
+export function wallsWithKeeperBeaten(
+  collision: readonly (readonly boolean[])[],
+  gates: readonly MapGate[],
+  bossId: string,
+): boolean[][] {
+  const walls = collision.map((row) => [...row]);
+  for (const gate of gates) {
+    if (gate.bossId !== bossId) {
+      continue;
+    }
+    for (const tile of gate.tiles) {
+      if (walls[tile.y]?.[tile.x] !== undefined) {
+        walls[tile.y][tile.x] = false;
+      }
+    }
+  }
+  return walls;
+}
+
+/**
  * Which of a map's gates are open, as one string. Two sets of opened doors that
  * leave the same gates open are the same map, so this - and not the key list -
  * is what a built map is remembered under.
