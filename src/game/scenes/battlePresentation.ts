@@ -130,13 +130,20 @@ export const rowListPage = (
 };
 
 /**
- * Said under a row list that runs to more than one page, on the guidance line
- * the list leaves free, so a pack's sixth medicine is known to be there.
+ * A list's page mark when it runs to more than one page: '1/2 ▼' while there is
+ * more below, '2/2 ▲' on the last page. The battle's lists all say it this way.
  */
-export const rowListPageNote = (page: number, count: number): string => {
-  const pages = Math.ceil(count / ROW_LIST_PAGE);
-  return pages > 1 ? `Page ${page + 1} of ${pages} - more with Up and Down.` : '';
-};
+const pageMark = (page: number, pages: number): string =>
+  pages > 1 ? `${page + 1}/${pages} ${page + 1 < pages ? '▼' : '▲'}` : '';
+
+/**
+ * Said under a row list that runs to more than one page, on the guidance line
+ * the list leaves free, so a pack's sixth medicine is known to be there. It is
+ * the page mark the make-room list has (`makeRoomPageNote`), not "Page 1 of 2 -
+ * more with Up and Down.", which told the player which keys to press (the
+ * AI-stank hunt, 9 Dec 2026).
+ */
+export const rowListPageNote = (page: number, count: number): string => pageMark(page, Math.ceil(count / ROW_LIST_PAGE));
 
 export interface MoveCommandLayout {
   readonly x: number;
@@ -1065,10 +1072,7 @@ export const makeRoomRowLayout = partyRowLayout;
  * dropped an Antidote before the four-square RAID PACK on the next page was
  * ever seen (AI playtest, 22 Nov 2026). Empty for a pack that fits.
  */
-export const makeRoomPageNote = (page: number, rows: number): string => {
-  const pages = Math.ceil(rows / MAKE_ROOM_PAGE);
-  return pages > 1 ? `${page + 1}/${pages} ${page + 1 < pages ? '▼' : '▲'}` : '';
-};
+export const makeRoomPageNote = (page: number, rows: number): string => pageMark(page, Math.ceil(rows / MAKE_ROOM_PAGE));
 
 /**
  * The row that changes nothing, spelled out rather than left to Escape.

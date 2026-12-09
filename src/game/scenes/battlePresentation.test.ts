@@ -37,6 +37,8 @@ import {
   statusTagSeat,
   MAKE_ROOM_PAGE,
   makeRoomPageNote,
+  ROW_LIST_PAGE,
+  rowListPageNote,
   MOVE_COMMAND_HEIGHT,
   formatPackRoomRow,
   packRoomRowForm,
@@ -1138,6 +1140,15 @@ describe('the make-room list run to more than one page', () => {
     expect(makeRoomPageNote(0, MAKE_ROOM_PAGE)).toBe('');
     expect(makeRoomPageNote(0, MAKE_ROOM_PAGE + 1)).toBe('1/2 ▼');
     expect(makeRoomPageNote(1, MAKE_ROOM_PAGE + 1)).toBe('2/2 ▲');
+  });
+});
+
+describe('a battle row list run to more than one page', () => {
+  it('marks its page as the make-room list does, with no keys to press in it', () => {
+    expect(rowListPageNote(0, ROW_LIST_PAGE)).toBe('');
+    expect(rowListPageNote(0, ROW_LIST_PAGE + 1)).toBe('1/2 ▼');
+    expect(rowListPageNote(1, ROW_LIST_PAGE + 1)).toBe('2/2 ▲');
+    expect(rowListPageNote(1, ROW_LIST_PAGE * 2 + 1)).toBe('2/3 ▼');
   });
 });
 

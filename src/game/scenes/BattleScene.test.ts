@@ -1129,7 +1129,7 @@ describe('using an item in a battle', () => {
       '  ANTIDOTE ×1',
       '  ORAN BERRY ×1',
     ]);
-    expect(renderedTexts.slice(beforeList).some(({ text }) => text.startsWith('Page 1 of 2'))).toBe(true);
+    expect(renderedTexts.slice(beforeList).some(({ text }) => text === '1/2 ▼')).toBe(true);
     // Each row is a card with its item's picture beside the name (the round-3 look's bag in a fight).
     const pictures = (scene as unknown as { add: { image: { mock: { calls: unknown[][] } } } }).add.image.mock.calls.map((call) => call[2]);
     for (const id of ['potion', 'super-potion', 'antidote', 'oran-berry']) {
@@ -1141,7 +1141,7 @@ describe('using an item in a battle', () => {
     battle.moveSelection('down');
 
     expect(rowsFrom(beforePage)).toEqual(['▶ PECHA BERRY ×1', '  CHERI BERRY ×1']);
-    expect(renderedTexts.slice(beforePage).some(({ text }) => text.startsWith('Page 2 of 2'))).toBe(true);
+    expect(renderedTexts.slice(beforePage).some(({ text }) => text === '2/2 ▲')).toBe(true);
 
     // The rows on the second page are the list's own fifth and sixth: the
     // pointer on CHERI BERRY chooses Cheri Berry, not the second row of page one.
