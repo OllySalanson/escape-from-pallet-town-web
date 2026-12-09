@@ -5,7 +5,12 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose] [--live]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose] [--live] [--carry-on]
+//
+// --carry-on plays mission 2 on the save already in the browser - mission 1 as
+// `firstRaid.mjs --catch --home` left it, in the same browser (`--port=N` on both)
+// and on the same origin - rather than on one it writes, so the level, team, pack
+// and the raid BLUE reads at home are the ones a newcomer arrives with.
 //
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
@@ -43,6 +48,7 @@ const lose = args.includes('--lose');
 // its seconds are the wall clock's, roughly. A plain build is the live project;
 // the save it seeds has no name, so it only watches the harbour.
 const live = args.includes('--live');
+const carryOn = args.includes('--carry-on');
 const HAUL_BAG = 'bag:lost-haul';
 const KEEPSAKES = ['PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PLANT', 'PRETTY FLOWERS'];
 
@@ -282,15 +288,23 @@ try {
     until: atTheRim,
     wait,
     paused: !live,
-    missions: 1,
-    raids: 1,
-    level: 7,
-    errands: ['bolthole-key'],
-    // Mission 1 as a newcomer plays it catches the square's PIDGEY. Without
-    // it the save still owes the first catch, and mission 2 lands on Oak
-    // teaching that rather than on his word about the key
-    // (`owesTheFirstCatch`, 6 Dec 2026).
-    owned: [16],
+    // --carry-on plays on from the save already in this browser, as the player
+    // left it after mission 1: no save is written for it. A written one has a
+    // team of one, never the PIDGEY mission 1 caught, and a fresh-eyes judge
+    // took that for the game (the first-session critic's rounds 4 and 5).
+    ...(carryOn
+      ? { carryOn: true }
+      : {
+          missions: 1,
+          raids: 1,
+          level: 7,
+          errands: ['bolthole-key'],
+          // Mission 1 as a newcomer plays it catches the square's PIDGEY. Without
+          // it the save still owes the first catch, and mission 2 lands on Oak
+          // teaching that rather than on his word about the key
+          // (`owesTheFirstCatch`, 6 Dec 2026).
+          owned: [16],
+        }),
   });
   await until(sceneIs('world'), 'the raid');
   for (let guard = 0; guard < 200 && (await world(`Boolean(b.arrival)`)); guard += 1) {
