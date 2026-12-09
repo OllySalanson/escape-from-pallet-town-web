@@ -6,7 +6,7 @@
 // gear, so it is drawn to read as none of them at a glance: a pair of notes
 // rather than a tin, a crate or a coil. What is printed on the face is the
 // Pokedollar sign - a P with two bars - because that is what the money is.
-// The same sign is the glyph `scripts/draw-pokedollar-glyph.mjs` adds to the
+// The same sign is the glyph `scripts/draw-orange-kid-signs.mjs` adds to the
 // game's font, drawn here in the icon's own pixels.
 //
 // 16x16 RGBA, one shared outline (#241f2e) and a shade/base/light triple per

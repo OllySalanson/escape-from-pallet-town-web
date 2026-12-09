@@ -42,8 +42,8 @@ try {
     // Any page of the dev server's origin will do; this one is plain text and loads no game.
     const page = await browser.openPage(`${url}src/game/ui/screenType.ts`);
     file = await page.evaluate(`(async () => {
-      // The faces as style.css declares them: Orange Kid, and the Pokedollar sign joined to it.
-      for (const [source, range] of [['/assets/battle/orange-kid.woff2', undefined], ['/assets/battle/pokedollar.ttf', 'U+20BD']]) {
+      // The faces as style.css declares them: Orange Kid, and the signs it lacks joined to it.
+      for (const [source, range] of [['/assets/battle/orange-kid.woff2', undefined], ['/assets/battle/orange-kid-signs.ttf', 'U+20BD, U+2640, U+2642']]) {
         const face = new FontFace('Orange Kid', 'url(' + source + ')', range ? { unicodeRange: range } : {});
         document.fonts.add(await face.load());
       }
