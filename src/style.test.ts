@@ -1249,3 +1249,22 @@ describe('the cursor on a piece of a container the player arranges', () => {
     expect(bodyOf('.pixel-ui.things-menu .px-grid button.px-grid-block:focus')).toMatch(/box-shadow:\s*inset 0 0 0 calc\(var\(--u\) \* 2\) var\(--gold\);/);
   });
 });
+
+describe("the defeat's stage on a window too short for its line-up", () => {
+  // The phone hunt of 9 Dec 2026: nine figures stood three to a row on a phone
+  // held upright, and lost the first row's pictures above the stage and the
+  // caption's PRESS OK below it. `fitDefeatStage` takes these steps in order.
+  const bodyOf = (selector: string): string =>
+    [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)].find(([, selectors]) => selectors.trim() === selector)?.[2] ?? '';
+
+  it('is centred only while it fits, so what cannot fit loses its foot and never the head of the line-up', () => {
+    expect(bodyOf('.defeat-stage')).toContain('align-content: safe center;');
+  });
+
+  it('stands five a row on a narrow stage once asked, each column no narrower than its own name', () => {
+    expect(bodyOf('.defeat-stage.is-five')).toContain('--defeat-column-least: min-content;');
+    const narrowColumns = /\.defeat-figure,\s*\.defeat-figure\.is-last-stand,[^{]*\{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
+    expect(narrowColumns).toContain('width: var(--defeat-column, 76px);');
+    expect(narrowColumns).toContain('min-width: var(--defeat-column-least, 0px);');
+  });
+});
