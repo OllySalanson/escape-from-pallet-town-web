@@ -15,6 +15,7 @@ export {
 export {
   arrangementOf,
   blocksFor,
+  canRotate,
   cargoCells,
   cellsFor,
   EMPTY_ARRANGEMENT,

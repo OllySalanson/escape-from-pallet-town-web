@@ -165,3 +165,43 @@ describe('a Repel sprayed from the raid pack', () => {
     expect(scene.menuOverlay.root.innerHTML).toContain('But the effects of a Repel lingered from earlier.');
   });
 });
+
+/**
+ * The phone hunt, 9 Dec 2026: the raid pack's help said "R turns it" on every
+ * square, and a phone has no R - its pad offers a screen's letter keys off the
+ * keys line, which named none. JOY's MEDICINE BAG (1x2) could be turned only
+ * by TIDY, which throws the player's own layout away.
+ */
+describe('turning a thing in the raid pack', () => {
+  function packOf(bag: Bag): BagInternals & { render(): void } {
+    const scene = Object.create(BagScene.prototype) as BagInternals & { render(): void };
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      bag,
+      party: new PokemonParty([new Pokemon(getSpeciesById('squirtle')!, 5)]),
+      onItemUsed: vi.fn(),
+      time: { now: 0, delayedCall: vi.fn() },
+      menuOverlay: {
+        root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined },
+        refocus: vi.fn(),
+        focus: vi.fn(),
+      },
+    });
+    scene.render();
+    return scene;
+  }
+  const keysLine = (html: string) => /data-keys="([^"]*)"/.exec(html)?.[1];
+  const pieceHelp = (html: string, piece: string) => new RegExp(`data-grid-piece="${piece}"[^>]*data-help="([^"]*)"`).exec(html)?.[1];
+
+  it('offers R on the keys line, and so TURN on the pad, only while something in the pack turns', () => {
+    expect(keysLine(packOf(new Bag({ potion: 2 })).menuOverlay.root.innerHTML)).toBe('ARROWS move · ENTER use · X drop · ESC back');
+    expect(keysLine(packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML)).toBe(
+      'ARROWS move · ENTER use · X drop · R turn · ESC back',
+    );
+  });
+
+  it('says R turns it on a piece that turns, and not on a square', () => {
+    const html = packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML;
+    expect(pieceHelp(html, 'item:0:medicine-bag')).toBe('ENTER picks this up and puts it down · arrows carry it · R turns it · ESC puts it back.');
+    expect(pieceHelp(html, 'item:0:potion')).toBe('ENTER picks this up and puts it down · arrows carry it · ESC puts it back.');
+  });
+});
