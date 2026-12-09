@@ -71,8 +71,9 @@ try {
       ready: true,
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
       busy: Boolean(b.escort || b.toJoysDoor || b.atJoysCounter || b.escortDue || b.missionStamp || b.leaving || b.walkers.length),
-      // Joy has said "Come with me!" and gone in ahead, or is at her counter for her bag: the player follows on their own feet.
-      follow: Boolean(b.followingJoyIn || b.joysBagWaits),
+      // Oak has set off for Joy or the next keeper, Joy has said "Come with me!" and gone in
+      // ahead, or is at her counter for her bag: the player walks there on their own feet.
+      follow: Boolean(b.walkingWithOak?.() || b.followingJoyIn || b.joysBagWaits),
       room: b.place.room?.room?.id ?? null,
       // Where everybody in the scene is, and where the camera looks: a frame that moves none of it, with no words up, is a gap.
       motion: [b.player.x, b.player.y, b.partner?.sprite?.x, b.partner?.sprite?.y, b.partner?.sprite?.visible,
@@ -123,7 +124,7 @@ try {
   };
   for (let i = 0; i < 1500; i += 1) {
     const at = await film();
-    // After Joy on their own feet, where the chevron points, a frame filmed at every step of the game (`followTheWay.mjs`).
+    // Beside Oak or after Joy on their own feet, where the chevron points, a frame filmed at every step of the game (`followTheWay.mjs`).
     if (at.follow && !at.line) {
       await followTheWay(page, {
         base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`),

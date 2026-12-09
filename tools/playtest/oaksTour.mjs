@@ -207,7 +207,7 @@ try {
   const state = () =>
     page.evaluate(`(() => { const b = ${BASE}; if (!b?.ready) return null; const e = b.escort; return {
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
-      phase: e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.followingJoyIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
+      phase: b.walkingWithOak?.() ? 'with-oak' : e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.followingJoyIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
@@ -312,8 +312,10 @@ try {
       await wait(300);
       continue;
     }
-    // After Joy on their own feet, where the chevron points: her door, then the tile before her counter (`followTheWay.mjs`).
-    if (!before && (at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {
+    // Beside Oak, or after Joy, on their own feet where the chevron points:
+    // the keeper he is walking to, her door, the tile before her counter,
+    // THE BOLTHOLE's door (`followTheWay.mjs`).
+    if (!before && (at.phase === 'with-oak' || at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {
       await followTheWay(page, { base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`), advance: () => wait(50, 50) });
       quiet = 0;
       continue;

@@ -42,6 +42,12 @@ export class ScriptedWalker {
    * them in to her Center. Nobody else yields to anybody walked by a script.
    */
   public followsBehind: ScriptedWalker | null = null;
+  /**
+   * Waits for as long as it takes rather than giving up and going: Oak beside
+   * a player who walks themselves, and may stand in his way as long as they
+   * like. Stopped by somebody else for good, he is `held` instead.
+   */
+  public patient = false;
 
   public constructor(sprite: Phaser.GameObjects.Sprite, design: CharacterDesignId, at: GridPosition, facing: Direction, stepMs: number) {
     this.sprite = sprite;
@@ -83,6 +89,11 @@ export class ScriptedWalker {
   /** Whether it has walked all the way, and stands. */
   public get standing(): boolean {
     return this.index >= this.path.length - 1;
+  }
+
+  /** Whether it has waited as long as anybody gives up after, and still has a way to go: a `patient` walker stands there. */
+  public get held(): boolean {
+    return !this.standing && this.progress === 0 && this.waitedMs >= GIVE_UP_MS;
   }
 
   /** Whether it has gone through its door, or been taken away. */
@@ -166,7 +177,7 @@ export class ScriptedWalker {
       if (this.progress === 0) {
         if (taken(next) || (leader?.holds(next) ?? false)) {
           this.waitedMs += leftMs;
-          if (this.waitedMs >= GIVE_UP_MS) {
+          if (this.waitedMs >= GIVE_UP_MS && !this.patient) {
             this.fadeOut(this.arrived ?? undefined);
             this.arrived = null;
           }
