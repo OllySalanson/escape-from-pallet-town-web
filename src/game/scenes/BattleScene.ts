@@ -10,6 +10,7 @@ import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
 import { setFightForShow } from '../dev/playtestMode';
 import { recordAction } from '../feedback/actionLog';
+import { markFightOnScreen } from '../feedback/feedbackTabCover';
 import type { FeedbackDetail } from '../feedback/feedbackContext';
 import type { SceneDescription } from '../dev/testDescribe';
 import { homeAfterRaid } from '../maker/tryIt';
@@ -1241,6 +1242,8 @@ export class BattleScene extends Phaser.Scene {
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.scale.off?.(Phaser.Scale.Events.RESIZE, recentre),
     );
+    // The FEEDBACK tab keeps off the player's HP plate (`feedbackTabCover.ts`).
+    this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, markFightOnScreen());
     this.plates.clear();
     this.platesUnderParty = [];
     this.panelFrames = new Set();
