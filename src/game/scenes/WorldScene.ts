@@ -1115,6 +1115,9 @@ const MISSION_RIDE_CALLED_MS = 60_000;
 /** What `pokemonMet` records for a secret met on a line, which has no figure of its own. */
 const secretMetKey = (id: string): string => `secret:${id}`;
 
+/** A tile as one number, for the scene's indexes of what stands where: no map is 65,536 tiles wide. */
+const placeKey = (tile: GridPosition): number => tile.y * 65_536 + tile.x;
+
 export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private bounds: GridBounds = { width: 0, height: 0 };
   /** The dark round the place the player is in, on a map made of several (`frameArea`). */
@@ -1181,7 +1184,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * searched the four hundred that keep a beat, and the partner's one question
    * a frame - is my tile blocked? - cost 16ms, half of every raid frame.
    */
-  private idleFigureIndex?: { of: readonly IdleFigure[]; byId: Map<string, IdleFigure> };
+  private idleFigureIndex?: {
+    of: readonly IdleFigure[];
+    byId: Map<string, IdleFigure>;
+    /** The ids of the figures holding each tile (`idleHeldTiles`), by `placeKey`. */
+    byTile: Map<number, string[]>;
+  };
+  /**
+   * The map's entities by where they could stand, for the list they were made
+   * from (`entitiesHolding`). Asked of every entity instead, each beat of a
+   * townsperson's - is the tile I would step onto free? - searched the
+   * thousand on Greystone Vale, about twenty times a frame: over 1 ms of every
+   * raid frame on a phone at a quarter of a laptop's speed (the phone hunt,
+   * 9 Dec 2026).
+   */
+  private entityPlaces?: {
+    of: readonly WorldEntity[];
+    /** Each entity by the tile it was put on, by `placeKey`. */
+    at: Map<number, WorldEntity[]>;
+    /** Boulders, which are wherever they have been pushed (`boulderAt`). */
+    boulders: WorldEntity[];
+    byId: Map<string, WorldEntity[]>;
+    /** Where each entity is in the map's own list, so an answer keeps that order. */
+    order: Map<WorldEntity, number>;
+  };
   /** Which figures are a Pokemon's icon, and how far under its tile its feet are drawn. */
   private readonly pokemonSoles = new Map<string, number>();
   /** `guardsHere`, kept until the map or the Pokemon met this raid change. */
@@ -6048,13 +6074,72 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return could && this.entityHeldTiles(entity).some(on);
   }
 
+  /**
+   * The entities holding a tile now, in the map's own order. The answer is
+   * `entityHolds` asked of every entity on the map, asked instead of only the
+   * few that could be there: those put on the tile, the boulders, and the
+   * townsfolk whose beat has them on it now.
+   */
+  private entitiesHolding(tile: GridPosition): WorldEntity[] {
+    const places = this.entityPlacesNow();
+    const key = placeKey(tile);
+    const holding: WorldEntity[] = [];
+    const ask = (entity: WorldEntity): void => {
+      if (!holding.includes(entity) && this.entityHolds(entity, tile)) {
+        holding.push(entity);
+      }
+    };
+    places.at.get(key)?.forEach(ask);
+    places.boulders.forEach(ask);
+    this.idleFigureIndexNow().byTile.get(key)?.forEach((id) => places.byId.get(id)?.forEach(ask));
+    return holding.length > 1 ? holding.sort((a, b) => places.order.get(a)! - places.order.get(b)!) : holding;
+  }
+
+  private entityPlacesNow(): NonNullable<WorldScene['entityPlaces']> {
+    const entities = this.currentMap.entities;
+    const kept = this.entityPlaces;
+    if (kept && kept.of === entities) {
+      return kept;
+    }
+    const places: NonNullable<WorldScene['entityPlaces']> = { of: entities, at: new Map(), boulders: [], byId: new Map(), order: new Map() };
+    entities.forEach((entity, index) => {
+      const key = placeKey(entity.position);
+      places.at.set(key, [...(places.at.get(key) ?? []), entity]);
+      places.byId.set(entity.id, [...(places.byId.get(entity.id) ?? []), entity]);
+      places.order.set(entity, index);
+      if (entity.boulder) {
+        places.boulders.push(entity);
+      }
+    });
+    this.entityPlaces = places;
+    return places;
+  }
+
   /** The townsperson keeping a beat under this id, if one is. */
   private idleFigureOf(id: string): IdleFigure | undefined {
-    let index = this.idleFigureIndex;
-    if (index?.of !== this.idleFigures) {
-      index = this.idleFigureIndex = { of: this.idleFigures, byId: new Map(this.idleFigures.map((figure) => [figure.id, figure])) };
+    return this.idleFigureIndexNow().byId.get(id);
+  }
+
+  private idleFigureIndexNow(): NonNullable<WorldScene['idleFigureIndex']> {
+    const kept = this.idleFigureIndex;
+    if (kept && kept.of === this.idleFigures) {
+      return kept;
     }
-    return index.byId.get(id);
+    const index: NonNullable<WorldScene['idleFigureIndex']> = { of: this.idleFigures, byId: new Map(), byTile: new Map() };
+    for (const figure of this.idleFigures) {
+      index.byId.set(figure.id, figure);
+      for (const tile of idleHeldTiles(figure)) {
+        const key = placeKey(tile);
+        const here = index.byTile.get(key);
+        if (here) {
+          here.push(figure.id);
+        } else {
+          index.byTile.set(key, [figure.id]);
+        }
+      }
+    }
+    this.idleFigureIndex = index;
+    return index;
   }
 
   /** Every tile a figure stands on now: none once it is out of the way, two mid-step. */
@@ -6129,7 +6214,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.firstCatchMarkMs = 0;
     }
     this.firstCatchMarkMs += deltaMs;
-    const at = idleFrames(this.idleFigures).find((frame) => frame.id === held.id) ?? held.position;
+    const figure = this.idleFigureOf(held.id);
+    const at = figure ? idleFrames([figure])[0] : held.position;
     // Up a pixel and down again, slowly: a mark that is waiting, not a fright.
     const bob = Math.floor(this.firstCatchMarkMs / FIRST_CATCH_MARK_BOB_MS) % 2;
     this.placeSpottedMark(this.firstCatchMark, at.x, at.y, FIRST_CATCH_MARK_SETTLED_MS, this.pokemonSoles.get(held.id));
@@ -6190,11 +6276,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     // One stride frame rather than an animation: a shift of a single tile is
     // one pace, and a looping cycle on it reads as somebody jogging on the spot.
-    sprite.setFrame(
-      options.striding
-        ? getWalkFrames(facing, appearance.sheetColumns)[0]
-        : worldCharacterIdleFrame(appearance, facing),
-    );
+    const frame = options.striding
+      ? getWalkFrames(facing, appearance.sheetColumns)[0]
+      : worldCharacterIdleFrame(appearance, facing);
+    // Set only when it is another: setting a frame sizes the sprite again, and
+    // this runs for every townsperson on the map every frame. A sheet's frames
+    // are named by number, which Phaser's types call a string; a stand-in
+    // scene's sprite has no frame, and is always set.
+    if (Number(sprite.frame?.name) !== frame) {
+      sprite.setFrame(frame);
+    }
   }
 
   /**
@@ -7158,7 +7249,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (poi && this.isLootAvailable() && (!this.activatedPoiIds.has(poi.id) || this.piecesLeftIn(poi) > 0)) {
       return spaceHint(poi.label);
     }
-    const door = this.currentMap.entities.find((entity) => entity.barrier && this.entityHolds(entity, faced));
+    const door = this.entitiesHolding(faced).find((entity) => entity.barrier);
     const lock = door?.barrier
       ? this.switchesHere().find((candidate) => candidate.kind === 'key' && candidate.opens === door.barrier!.id)
       : undefined;
@@ -7168,7 +7259,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const underfoot = this.lootUnderfoot();
     if (
       underfoot &&
-      !this.currentMap.entities.some((entity) => this.entityHolds(entity, faced)) &&
+      this.entitiesHolding(faced).length === 0 &&
       !this.trainersForCurrentMap().some((trainer) => trainer.position.x === faced.x && trainer.position.y === faced.y)
     ) {
       return spaceHint(findName(underfoot.itemId, underfoot.quantity));
@@ -8309,7 +8400,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return (
       this.lootForCurrentMap().some((loot) => on(loot.position) && !this.collectedLootIds.has(loot.id)) ||
       this.poisHere().some((poi) => on(poi.position) && !isLandmarkWorked(poi.id, this.completedContracts)) ||
-      this.currentMap.entities.some((entity) => this.entityHolds(entity, tile)) ||
+      this.entitiesHolding(tile).length > 0 ||
       this.trainersForCurrentMap().some((trainer) => on(trainer.position)) ||
       switchAt(this.switchesHere(), tile)?.kind === 'lever' ||
       (this.raceHere() !== null && this.racerStandsOn(tile))
@@ -10881,7 +10972,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return (
       this.collisionData[tile.y][tile.x] ||
       this.barredExitAt(tile) !== undefined ||
-      this.currentMap.entities.some((entity) => this.entityHolds(entity, tile)) ||
+      this.entitiesHolding(tile).length > 0 ||
       this.trainersForCurrentMap().some(
         (trainer) => trainer.position.x === tile.x && trainer.position.y === tile.y,
       ) ||

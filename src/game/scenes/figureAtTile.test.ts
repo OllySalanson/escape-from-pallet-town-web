@@ -11,6 +11,7 @@ vi.mock('phaser', () => ({
 import type { GridPosition } from '../movement/gridMovement';
 import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
+import type { WorldEntity } from '../world/npcs';
 import { createIdleFigures, type IdleFigure } from '../world/npcIdle';
 import { WorldScene } from './WorldScene';
 
@@ -19,6 +20,8 @@ interface Driven {
   idleFigures: IdleFigure[];
   isBlocked(tile: GridPosition): boolean;
   wasMet(entity: unknown): boolean;
+  entityHolds(entity: WorldEntity, tile: GridPosition): boolean;
+  entitiesHolding(tile: GridPosition): WorldEntity[];
 }
 
 /**
@@ -44,7 +47,7 @@ function standingOnTheVale() {
     trainerEncounters: [],
     defeatedTrainerIds: new Set<string>(),
     activatedPoiIds: new Set<string>(),
-    runSession: { manager: { phase: RunPhase.InRun, isEnraged: false, snapshot: () => ({ elapsedMs: 60_000 }) }, plan: {} },
+    runSession: { manager: { phase: RunPhase.InRun, isEnraged: false, snapshot: () => ({ elapsedMs: 60_000 }) }, plan: { secrets: [] } },
   });
   return { scene: scene as unknown as Driven, map };
 }
@@ -81,5 +84,41 @@ describe('whether a figure stands on a tile', () => {
     scene.idleFigures = scene.idleFigures.map((figure) => (figure.id === walker.id ? { ...walker, position: to, walk: null } : figure));
     expect(scene.isBlocked(to)).toBe(true);
     expect(scene.isBlocked(from)).toBe(map.collision[from.y][from.x]);
+  });
+
+  it('answers every tile as asking every figure on the map would, in the map\'s own order', () => {
+    const { scene, map } = standingOnTheVale();
+    const empty = (tile: GridPosition) =>
+      !map.collision[tile.y]?.[tile.x] && !map.entities.some((entity) => entity.position.x === tile.x && entity.position.y === tile.y);
+    // Every third townsperson mid-step onto a free tile beside them, so they
+    // hold two tiles and neither is the one they were put on.
+    scene.idleFigures = scene.idleFigures.map((figure, index) => {
+      const to = [
+        { x: figure.position.x + 1, y: figure.position.y },
+        { x: figure.position.x, y: figure.position.y + 1 },
+      ].find(empty);
+      if (index % 3 !== 0 || !to) {
+        return figure;
+      }
+      const from = { x: figure.position.x - (to.x - figure.position.x), y: figure.position.y - (to.y - figure.position.y) };
+      return { ...figure, position: to, walk: { from: empty(from) ? from : figure.position, elapsedMs: 100 } };
+    });
+    // Every tile anything was put on or stands on, and the tiles beside each.
+    const tiles = new Map<string, GridPosition>();
+    const around = (tile: GridPosition) => {
+      for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const near = { x: tile.x + dx, y: tile.y + dy };
+        if (near.x >= 0 && near.y >= 0 && near.x < map.width && near.y < map.height) tiles.set(`${near.x},${near.y}`, near);
+      }
+    };
+    map.entities.forEach((entity) => around(entity.position));
+    scene.idleFigures.forEach((figure) => [figure.position, ...(figure.walk ? [figure.walk.from] : [])].forEach(around));
+    expect(tiles.size).toBeGreaterThan(1000);
+
+    const differ = [...tiles.values()].filter((tile) => {
+      const everyOne = map.entities.filter((entity) => scene.entityHolds(entity, tile)).map((entity) => entity.id);
+      return scene.entitiesHolding(tile).map((entity) => entity.id).join() !== everyOne.join();
+    });
+    expect(differ).toEqual([]);
   });
 });

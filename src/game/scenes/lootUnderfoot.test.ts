@@ -35,6 +35,7 @@ function standingOnTheBag(options: { readonly faced?: 'nobody' | 'somebody'; rea
   Object.assign(scene as object, {
     currentMap: { id: 'greystone-vale', warps: [], entities: options.faced === 'somebody' ? [somebody] : [], gates: [] },
     currentTile: AT,
+    idleFigures: [],
     facing: 'up',
     collectedLootIds: collected,
     isLootAvailable: () => true,
