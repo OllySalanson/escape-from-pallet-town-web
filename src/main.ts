@@ -37,6 +37,7 @@ import { pausesForWindow, watchWindowFocus } from './game/world/windowPause';
 import { keepSavesSafe } from './game/save/keepSavesSafe';
 import { resetBetaSaves } from './game/save/betaReset';
 import { SaveManager } from './game/save/SaveManager';
+import { startPrebuilding } from './game/world/prebuiltCompositions';
 import { guardLeavingDuringRaid } from './game/run/leaveGuard';
 import { boutHeartbeat, raidHeartbeat } from './game/run/raidInFlight';
 
@@ -89,6 +90,13 @@ if (testMode === 'off') {
   resetBetaSaves(safeLocalStorage());
   void keepSavesSafe(navigator.storage, new SaveManager().describe().kind !== 'none');
 }
+// Greystone Vale composed in a worker while the title is up, for a new game's
+// doors and the save's, so NEW GAME and CONTINUE do not compose it on the page
+// (`world/prebuiltCompositions.ts`). After the reset, because it reads the save.
+startPrebuilding(
+  new SaveManager().stamp(),
+  () => new Worker(new URL('./game/world/valeWorker.ts', import.meta.url), { type: 'module' }),
+);
 const game = mountGame(() => {
   const created = new Phaser.Game(createGameConfig(developmentScenes, testMode));
   // The handle a driver already reaches for gains `pauseLoop`, `stepFrames` and
