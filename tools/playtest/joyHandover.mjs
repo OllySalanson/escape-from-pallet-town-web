@@ -17,6 +17,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -70,6 +71,8 @@ try {
       ready: true,
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
       busy: Boolean(b.escort || b.toJoysDoor || b.atJoysCounter || b.escortDue || b.missionStamp || b.leaving || b.walkers.length),
+      // Joy has said "Come with me!" and gone in ahead, or is at her counter for her bag: the player follows on their own feet.
+      follow: Boolean(b.followingJoyIn || b.joysBagWaits),
       room: b.place.room?.room?.id ?? null,
       // Where everybody in the scene is, and where the camera looks: a frame that moves none of it, with no words up, is a gap.
       motion: [b.player.x, b.player.y, b.partner?.sprite?.x, b.partner?.sprite?.y, b.partner?.sprite?.visible,
@@ -110,12 +113,27 @@ try {
   let lastLine = '';
   let outOfTheCenter = false;
   let doneFor = 0;
-  for (let i = 0; i < 1500; i += 1) {
+  const film = async () => {
     const at = await state();
     const path = join(frames, `${String(index).padStart(4, '0')}.png`);
     await page.screenshot(path);
     log.push({ frame: index, ms: index * FRAME_MS, line: at.line ?? '', room: at.room ?? null, busy: at.busy ?? false, ready: at.ready, motion: at.motion ?? '' });
     index += 1;
+    return at;
+  };
+  for (let i = 0; i < 1500; i += 1) {
+    const at = await film();
+    // After Joy on their own feet, where the chevron points, a frame filmed at every step of the game (`followTheWay.mjs`).
+    if (at.follow && !at.line) {
+      await followTheWay(page, {
+        base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`),
+        advance: async () => {
+          await page.evaluate(`${GAME}.stepFrames(1, ${FRAME_MS})`);
+          await film();
+        },
+      });
+      continue;
+    }
     if (at.line) {
       if (at.line !== lastLine) {
         lastLine = at.line;

@@ -26,6 +26,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
+import { followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const [url, out] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
@@ -148,8 +149,13 @@ try {
   await page.screenshot(join(out, '08-harbour-square.png'));
   expectThat(at.line === 'JOY: "Come with me!"', `and she takes them home to her Center (${at.line})`);
   await talk(page);
+  // After her on their own feet, where the chevron points: her door, then the tile before her counter.
+  const follow = () => followTheWay(page, { base: (expression) => base(page, expression), advance: () => step(page, 1) });
+  await follow();
   for (let i = 0; i < 200 && !(await base(page, `b.place.room?.room?.id === 'pokemon-centre'`)); i += 1) await step(page, 1);
   expectThat(await base(page, `b.place.room?.room?.id === 'pokemon-centre'`), 'behind her, in through its door');
+  for (let i = 0; i < 40 && !(await base(page, `b.ready && b.joysBagWaits === true`)); i += 1) await step(page, 1);
+  await follow();
   for (let i = 0; i < 80 && !(await where(page)).line.startsWith('You handed over'); i += 1) await step(page, 1);
   await step(page, 20);
   await page.screenshot(join(out, '08-at-her-counter.png'));

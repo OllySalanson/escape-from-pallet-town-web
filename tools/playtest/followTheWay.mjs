@@ -1,0 +1,104 @@
+// Walks the harbour's player to where its chevron points, by held arrow keys,
+// a straight run at a time, as a person follows it: Joy's door once she has
+// said "Come with me!" and gone in ahead, and the tile before her counter once
+// they are in (`BaseScene.showTheWayTo`). Nobody walks them there any more,
+// so every driver that plays the first homecoming follows the chevron itself.
+//
+//   const { ended, keys } = await followTheWay(page, { base, advance, react })
+//
+// `base(expression)` evaluates with `b` the base scene; `advance()` moves the
+// game on a frame or so (a stepped driver's `stepFrames`, a live one's short
+// wait); `react()`, if given, is a person's moment before each key goes down.
+// `ended` is 'there' on the chevron's tile, 'through' once a door or a beat
+// took the player, or 'stuck'; `keys` is how many keys went down.
+const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+/** A run is given up on once the player has stood this many frames with no step under way. */
+const STALL_FRAMES = 20;
+
+/** The chevron's tile, or null with none up: what a player looking at the screen walks to. */
+export const WAY_TILE = `(() => { const m = b.yardWayMark; return m ? { x: Math.floor(m.target.x / 16), y: Math.floor(m.target.y / 16) } : null; })()`;
+
+export async function followTheWay(page, { base, advance, react = async () => {}, replans = 3, keys = 0 }) {
+  const goal = await base(WAY_TILE);
+  if (!goal) {
+    return { ended: 'stuck', keys };
+  }
+  const where = () => base(`({ x: b.currentTile.x, y: b.currentTile.y, room: b.place.room?.room?.id ?? null, moving: Boolean(b.targetTile), busy: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible) || Boolean(b.atJoysCounter) })`);
+  const start = await where();
+  // Steps to the goal from every tile, then down them the way already faced
+  // first, so the walk is straight runs, as a person walks it.
+  const route = await base(`(() => { const g = ${JSON.stringify(goal)};
+    const c = b.collisionData ?? b.collision, H = c.length, W = c[0].length, s = b.currentTile, id = (x, y) => y * W + x;
+    const dist = new Map([[id(g.x, g.y), 0]]); const queue = [[g.x, g.y]];
+    for (let head = 0; head < queue.length && !dist.has(id(s.x, s.y)); head += 1) { const [x, y] = queue[head];
+      for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || dist.has(id(nx, ny))) continue;
+        if (!(nx === s.x && ny === s.y) && b.isBlocked({ x: nx, y: ny })) continue;
+        dist.set(id(nx, ny), dist.get(id(x, y)) + 1); queue.push([nx, ny]); } }
+    if (!dist.has(id(s.x, s.y))) return null;
+    const ways = [[0,-1,'up'],[0,1,'down'],[-1,0,'left'],[1,0,'right']];
+    const steps = []; let x = s.x, y = s.y;
+    while (dist.get(id(x, y)) > 0) { const here = dist.get(id(x, y));
+      const faced = ways.find((way) => way[2] === steps.at(-1));
+      const [dx, dy, k] = [...(faced ? [faced] : []), ...ways].find(([wx, wy]) => dist.get(id(x + wx, y + wy)) === here - 1);
+      steps.push(k); x += dx; y += dy; }
+    return steps; })()`);
+  if (!route) {
+    return { ended: 'stuck', keys };
+  }
+  const runs = [];
+  for (const step of route) {
+    if (runs.at(-1)?.direction === step) {
+      runs.at(-1).tiles += 1;
+    } else {
+      runs.push({ direction: step, tiles: 1 });
+    }
+  }
+  for (const run of runs) {
+    await react();
+    keys += 1;
+    const from = await where();
+    await page.keyDown(KEY[run.direction]);
+    let still = 0;
+    let last = `${from.x},${from.y}`;
+    let ended = null;
+    for (let guard = 0; guard < 600; guard += 1) {
+      await advance();
+      const at = await where();
+      if (at.room !== start.room || at.busy) {
+        ended = 'through';
+        break;
+      }
+      const walked = Math.abs(at.x - from.x) + Math.abs(at.y - from.y);
+      if (walked >= run.tiles || (walked === run.tiles - 1 && at.moving)) {
+        break;
+      }
+      const here = `${at.x},${at.y}`;
+      still = here === last && !at.moving ? still + 1 : 0;
+      last = here;
+      if (still >= STALL_FRAMES) {
+        ended = 'stalled';
+        break;
+      }
+    }
+    await page.keyUp(KEY[run.direction]);
+    if (ended === 'through') {
+      return { ended, keys };
+    }
+    if (ended === 'stalled') {
+      // Somebody walked into the way - Joy going in ahead, Oak to his place: planned again from here.
+      return replans > 0 ? followTheWay(page, { base, advance, react, replans: replans - 1, keys }) : { ended: 'stuck', keys };
+    }
+  }
+  for (let guard = 0; guard < 40; guard += 1) {
+    const at = await where();
+    if (at.room !== start.room || at.busy) {
+      return { ended: 'through', keys };
+    }
+    if (!at.moving) {
+      return { ended: at.x === goal.x && at.y === goal.y ? 'there' : 'stuck', keys };
+    }
+    await advance();
+  }
+  return { ended: 'stuck', keys };
+}

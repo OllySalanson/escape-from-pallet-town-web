@@ -511,13 +511,19 @@ the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
 
+`followTheWay.mjs` walks the harbour's player to where its chevron points, by
+held keys a straight run at a time: since nobody walks them in after JOY's "Come
+with me!", every driver of the first homecoming (`firstRaid.mjs --home`,
+`oakToJoy.mjs`, `joyHandover.mjs`, `harbourCloud.mjs`, `oaksTour.mjs`) follows
+it to her door and up to her counter, as a player does.
+
 `harbourCloud.mjs <url> <dir> [--port=N]` plays THE HARBOUR under the portal's
 cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
 `cloudEarned`/`cloudLifted` for each stage: a save from before the cloud arrives
 with every bank shut, the cloud is bumped and not walked into, the first breath
 is written down before it is shown (Joy sees her bag at the shore, and the
-square stays grey until the flash runs out from her; then she takes the player
-in to her counter, where the bag is handed over), THE DOCKS wake with no grey to wait on, the next
+square stays grey until the flash runs out from her; then she goes in ahead and
+the player follows her to her counter by the chevron, where the bag is handed over), THE DOCKS wake with no grey to wait on, the next
 bank's want is in hand on the way in with its keeper at the shore saying what
 it is (`base/bankMissions.ts`) and taken at home for its reward, and Oak waits
 at the rail while his lab is under it - failing on any of them, with a picture of each (`docs/screens/harbour-cloud/`,
@@ -571,7 +577,8 @@ town under cloud; Oak at the rail saying where they are going; out through the
 door with him and down the avenue a step behind, never on his tile; in a line
 before Joy - the player, CHARMANDER at their heel, Oak; Joy seeing her bag;
 the breath, the grey square and the flash running out from her; the save having
-watched it go; in behind her through her door; at her counter the bag handed
+watched it go; after her through her door and up to her counter on their own
+feet, shown each by the chevron; at her counter the bag handed
 over and set down, the team on her machine and healed for nothing, the
 Leftovers; and out to Oak waiting at her door, who walks them on - failing on
 any of it, with a picture of each and the main ones as one strip. `--before` plays
@@ -638,7 +645,8 @@ one of `phone.mjs`'s devices, still by keys, each picture taken with the pad up.
 `joyHandover.mjs <test-mode build url> <dir> [--window=WxH | --phone=portrait|landscape|small] [--before]`
 films the first mission's homecoming from the raid's result, every 100ms of game
 time stepped and photographed: Oak at the rail, down the avenue to Joy on the
-road, her line, the square waking, in behind her through her door, the bag
+road, her line, the square waking, after her through her door on the player's
+own feet, the bag
 handed over and set down on her counter, the team on her machine, the
 Leftovers, and out to Oak, who walks on to the POLICEMAN. Each box is held a
 reader's second and a half. It writes `frames/`, `clip.webm`, `clip.gif` and
