@@ -4845,6 +4845,16 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-in-place.is-tight .moment-scene {
   margin-top: calc(var(--u) * 10);
 }
+/* And the row under it stands as clear of the band's foot, which reaches
+   eight units under the line-up: at the stage's gap of six, the money, what
+   is in the chest and the clock stood on the band's edge, the chest's board
+   flush with it (the first session's look, 9 Dec 2026). */
+:where(.pixel-ui) .moment-stage.is-in-place .moment-stats {
+  margin-top: calc(var(--u) * 4);
+}
+:where(.pixel-ui) .moment-stage.is-in-place.is-tight .moment-stats {
+  margin-top: calc(var(--u) * 8);
+}
 :where(.pixel-ui) .moment-stage.is-in-place .moment-scene::before {
   --band: rgb(18 16 17 / 72%);
   --band-edge: rgb(18 16 17 / 36%);
