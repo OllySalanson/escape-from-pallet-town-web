@@ -168,8 +168,18 @@ export function findName(itemId: ItemId, quantity: number): string {
  * bush or in the open, is shown by the find, never said.
  */
 export function foundLine(itemId: ItemId, quantity: number): string {
+  return `You found ${findSaid(itemId, quantity)}!`;
+}
+
+/**
+ * A find as a sentence says it: "a SUPER POTION", "3 POTIONS", "₽40". The
+ * refusal says it as the find does - "No room for SUPER POTION" read as a
+ * line with a word missing, straight after "You found a SUPER POTION!" (the
+ * first session's look, 9 Dec 2026).
+ */
+function findSaid(itemId: ItemId, quantity: number): string {
   const name = findName(itemId, quantity);
-  return `You found ${quantity === 1 && !isCurrency(itemId) ? withArticle(name) : name}!`;
+  return quantity === 1 && !isCurrency(itemId) ? withArticle(name) : name;
 }
 
 /**
@@ -224,8 +234,7 @@ export function findChip(
  */
 export function lootRefusalLine(itemId: ItemId, quantity: number, carried: number): string {
   const squares = squaresFindNeeds(itemId, quantity, carried);
-  const name = findName(itemId, quantity);
-  return `No room for ${name} - it needs ${squares} ${squares === 1 ? 'square' : 'squares'}. Make room in your PACK, then take it.`;
+  return `No room for ${findSaid(itemId, quantity)} - it needs ${squares} ${squares === 1 ? 'square' : 'squares'}. Make room in your PACK, then take it.`;
 }
 
 /**

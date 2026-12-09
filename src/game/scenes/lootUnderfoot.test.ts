@@ -132,17 +132,17 @@ describe('a piece the pack has no room for', () => {
     // one for each Potion, rope and roll on the way to the ride.
     const { collect, collectThis, shaken } = aFullPack();
     const rope = { id: 'loot-rope', itemId: 'mooring-rope', quantity: 1, position: AT } as WorldLoot;
-    expect(collect(true)).toMatch(/^No room for RADIO VALVE/);
+    expect(collect(true)).toMatch(/^No room for a RADIO VALVE/);
     expect(collectThis(rope, true)).toBeNull();
     expect(shaken).toEqual(['mooring-rope']);
-    expect(collectThis(rope, false)).toMatch(/^No room for MOORING ROPE/);
+    expect(collectThis(rope, false)).toMatch(/^No room for a MOORING ROPE/);
   });
 
   it('still stops the walk for a rare find', () => {
     const { collect, collectThis, shaken } = aFullPack();
     const stone = { id: 'loot-stone', itemId: 'fire-stone', quantity: 1, position: AT, chance: 0.1 } as WorldLoot;
     collect(true);
-    expect(collectThis(stone, true)).toMatch(/^No room for FIRE STONE/);
+    expect(collectThis(stone, true)).toMatch(/^No room for a FIRE STONE/);
     expect(shaken).toEqual([]);
   });
 
@@ -158,23 +158,23 @@ describe('a piece the pack has no room for', () => {
     // Got away, the pack's one box of the raid is still to be said; SPACE answers as ever.
     Object.assign(scene as object, { isHunted: () => false });
     const rope = { id: 'loot-rope', itemId: 'mooring-rope', quantity: 1, position: AT } as WorldLoot;
-    expect(collectThis(rope, true)).toMatch(/^No room for MOORING ROPE/);
-    expect(collect(false)).toMatch(/^No room for RADIO VALVE/);
+    expect(collectThis(rope, true)).toMatch(/^No room for a MOORING ROPE/);
+    expect(collect(false)).toMatch(/^No room for a RADIO VALVE/);
   });
 
   it('says so the first time it is walked onto, and not again on the way past', () => {
     // First-hour playtest, 5 Dec 2026: walking home full, a newcomer was
     // stopped by a box on every piece they crossed, one RADIO VALVE twice.
     const { collect } = aFullPack();
-    expect(collect(true)).toMatch(/^No room for RADIO VALVE/);
+    expect(collect(true)).toMatch(/^No room for a RADIO VALVE/);
     expect(collect(true)).toBeNull();
   });
 
   it('still answers SPACE, every time', () => {
     const { collect } = aFullPack();
     expect(collect(true)).not.toBeNull();
-    expect(collect(false)).toMatch(/^No room for RADIO VALVE/);
-    expect(collect(false)).toMatch(/^No room for RADIO VALVE/);
+    expect(collect(false)).toMatch(/^No room for a RADIO VALVE/);
+    expect(collect(false)).toMatch(/^No room for a RADIO VALVE/);
   });
 });
 

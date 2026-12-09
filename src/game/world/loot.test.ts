@@ -196,8 +196,16 @@ describe('a find the pack has no room for', () => {
       'No room for 3 POTIONS - it needs 3 squares. Make room in your PACK, then take it.',
     );
     expect(lootRefusalLine('potion', 1, 2)).toBe(
-      'No room for POTION - it needs 1 square. Make room in your PACK, then take it.',
+      'No room for a POTION - it needs 1 square. Make room in your PACK, then take it.',
     );
+  });
+
+  // "No room for SUPER POTION" read as a word missing, straight after "You
+  // found a SUPER POTION!" (the first session's look, 9 Dec 2026).
+  it('names one find as the find line does', () => {
+    expect(foundLine('super-potion', 1)).toBe('You found a SUPER POTION!');
+    expect(lootRefusalLine('super-potion', 1, 0)).toMatch(/^No room for a SUPER POTION - /);
+    expect(lootRefusalLine('oran-berry', 1, 0)).toMatch(/^No room for an ORAN BERRY - /);
   });
 
   it('prices money in bundles, against the bundle already carried', () => {
