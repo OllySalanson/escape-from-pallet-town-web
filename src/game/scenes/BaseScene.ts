@@ -4905,6 +4905,7 @@ export class BaseScene extends Phaser.Scene {
         () => {
           this.atJoysCounter = null;
           this.showMoment();
+          this.showTheWayOutToOak();
         },
         (index) => {
           if (index === receivedAt) {
@@ -9981,6 +9982,21 @@ export class BaseScene extends Phaser.Scene {
       { savedGame: this.savedGame, room: to, stairsFrom: room.id, throughDoor: true, ...(this.visit ? { visit: this.visit } : {}) },
       'interiorEnter',
     );
+  }
+
+  /**
+   * Healed at Joy's counter with Oak waiting outside to walk them on, the way
+   * out is shown, with no words: the yard's chevron, over the Center's mat.
+   * Joy's last line gave the LEFTOVERS and the room went quiet, with Oak out
+   * of sight on the step and nothing in it saying there was anywhere to be
+   * (the real-speed first-hour tester, 9 Dec 2026). It goes with the room.
+   */
+  private showTheWayOutToOak(): void {
+    const mat = this.place.room?.room.mat;
+    if (!mat || oakWaitsAtJoysDoor === null || this.yardWayMark) {
+      return;
+    }
+    this.yardWayMark = new YardWayMark(this, { x: mat.x * TILE_SIZE + TILE_SIZE / 2, y: mat.y * TILE_SIZE }, this.still);
   }
 
   /**
