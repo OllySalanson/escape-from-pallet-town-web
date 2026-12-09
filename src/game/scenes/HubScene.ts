@@ -3681,7 +3681,7 @@ export class HubScene extends Phaser.Scene {
     if (!spare) return '<main class="px-body"><p class="px-window px-empty">You have more than one Pokémon, so there is nothing to swap.</p></main>';
     const chosen = getStarterSpecies(this.reselectStarterId);
     const held = `${spare.pokemon.name} (${levelText(spare.pokemon.level)})`;
-    return `<main class="px-body starter-shell reselect-shell"><p class="starter-brief">Swap ${held} for another starter, just as hurt? ${spare.pokemon.name} goes for good.</p><div class="starter-grid" ${pixelColumns(100, { maximum: 3, widest: 132 })}>${starterCards(this.reselectStarterId, { heldSpeciesId: spare.pokemon.base.id, selectHelp: 'Swap to this starter.' })}</div><div data-swap-footer>${this.swapFooter(spare, chosen)}</div></main>`;
+    return `<main class="px-body starter-shell reselect-shell"><p class="starter-brief">Swap ${held} for another starter?</p><div class="starter-grid" ${pixelColumns(100, { maximum: 3, widest: 132 })}>${starterCards(this.reselectStarterId, { heldSpeciesId: spare.pokemon.base.id, selectHelp: 'Swap to this starter.' })}</div><div data-swap-footer>${this.swapFooter(spare, chosen)}</div></main>`;
   }
 
   private swapFooter(spare: StashedPokemon, chosen: PokemonBase): string {
@@ -3692,17 +3692,24 @@ export class HubScene extends Phaser.Scene {
         actions: `<button class="px-window px-button is-primary" disabled>Swap for ${chosen.name}</button>`,
       });
     }
+    // The screen says the swap once, where it is decided: the brief asks, the
+    // bar under the cards shows what arrives (hurt or not, which is why the
+    // brief no longer said "just as hurt" over a partner at full HP), SWAP's
+    // help says what pressing it does rather than that the screen asks again,
+    // and only the question it opens says what goes - once, as a trade of
+    // his asks it, not "This cannot be undone. It is gone for good." (the
+    // first-missions hunt, 9 Dec 2026).
     if (!this.swapArmed) {
       return pixelCommitBar({
         title: chosen.name,
         lines: [`<span class="px-wrap" data-swap-condition>Arrives as: ${this.swapArrival(spare, chosen)}</span>`],
-        actions: `<button class="px-window px-button is-primary" data-swap-arm data-help="You will be asked once more before anything is released.">Swap for ${chosen.name}</button>`,
+        actions: `<button class="px-window px-button is-primary" data-swap-arm data-help="${escapeAttribute(`Swap ${spare.pokemon.name} for ${chosen.name}. Nothing changes until you say yes.`)}">Swap for ${chosen.name}</button>`,
       });
     }
     return pixelCommitBar({
       className: 'is-arming',
       title: `Release ${spare.pokemon.name} (${levelText(spare.pokemon.level)})?`,
-      lines: [`<span class="px-wrap px-warning" data-swap-condition>This cannot be undone. It is gone for good. ${chosen.name} arrives as ${conditionLine(starterInConditionOf(spare.pokemon, chosen))}.</span>`],
+      lines: [`<span class="px-wrap px-warning" data-swap-condition>${spare.pokemon.name} won't come back. ${chosen.name} arrives as ${conditionLine(starterInConditionOf(spare.pokemon, chosen))}.</span>`],
       // Keep stands last, in the seat the swap button had, so the second click
       // of a double-click lands on the answer that changes nothing.
       actions: `<button class="px-window px-button is-danger" data-swap-confirm data-help="Releases ${escapeAttribute(spare.pokemon.name)} for good.">Release and take ${chosen.name}</button><button class="px-window px-button" data-swap-cancel data-cursor-start data-help="Nothing changes.">Keep ${spare.pokemon.name}</button>`,
