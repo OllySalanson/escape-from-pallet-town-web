@@ -876,7 +876,7 @@ describe('the shops and HELP on the wood floor', () => {
   // money stood two cards tall over a black void the rest of its column (the
   // first session's look, 9 Dec 2026).
   it("stands Bill's shelf for money the whole height of its column when it is the only shelf", () => {
-    expect(body('.pixel-ui .trader-goods > .trader-shelf:only-child')).toContain('grid-row: 1 / -1;');
+    expect(body('.pixel-ui .trader-goods > .trader-shelf:only-child')).toMatch(/grid-row: 1 \/ -1;\s*align-self: stretch;/);
     expect(body('.pixel-ui .trader-goods > .trader-table')).toContain('align-self: stretch;');
   });
 

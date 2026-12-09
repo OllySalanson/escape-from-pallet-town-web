@@ -11192,6 +11192,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    session's look, 9 Dec 2026). */
 .pixel-ui .trader-goods > .trader-shelf:only-child {
   grid-row: 1 / -1;
+  align-self: stretch;
 }
 :where(.pixel-ui) .trader-side {
   grid-template-rows: auto minmax(0, 1fr);
