@@ -10001,7 +10001,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.runSession || this.runSession.manager.phase !== RunPhase.InRun) {
       return NO_WAY;
     }
-    const hunted = this.hunterPackHere()?.lead(this.currentTile) !== undefined;
+    const hunted = this.isHunted();
     // At 0:00 the hunters are ENRAGED and there are 15 seconds to get out: no
     // job, stake or gym can be finished in that, and the arrow then kept pointing at
     // them - from one step beside WESTWARD ROAD it said STAKE 1: E, away from
@@ -12138,6 +12138,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * line, as `tryCollectLootAt` always has. A piece the pack refused is said once: a
    * step onto it again (`stepped`) says nothing, and SPACE always answers.
    */
+  /** Whether a hunter of the pack is after the player: its "!", its run, the enrage. */
+  private isHunted(): boolean {
+    return this.hunterPackHere()?.lead(this.currentTile) !== undefined;
+  }
+
   private collectLootHere(loot: WorldLoot | undefined, stepped = false): readonly string[] | null {
     // Somebody's lost thing is never refused for room: the pack puts down what it must first.
     const putDown = loot && this.isLootAvailable() && !this.collectedLootIds.has(loot.id) && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
@@ -12219,8 +12224,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // hidden one and a find the pack moved things round to fit.
     // Money is found as a sum, the way these games pay it out: "You found ₽40!".
     // A hidden spot keeps its box, as FireRed's does: nothing but a glint now and then said it was there.
+    // But with a hunter after the player, a prize or a hidden find walked over
+    // goes in as any other does: its box was a stop they never chose on the
+    // shortest way to the ride, and the hunter had it. Both of round 3's raids
+    // were caught that way, raid 1 at "You found a TM28 DIG!" and mission 2
+    // at "You found ₽30!" eleven steps from the bike, each walking straight
+    // for the ride (first-session critic, round 3, 9 Dec 2026).
     const note = this.reseatNote();
-    if (!note && !isStake(loot!) && !isPrize(loot!) && !loot!.hidden) {
+    if (!note && !isStake(loot!) && ((!isPrize(loot!) && !loot!.hidden) || this.isHunted())) {
       this.popFind(item.id, loot!.quantity);
       return [];
     }
