@@ -81,8 +81,8 @@ describe('the first two missions, eight words a box', () => {
     OAK_SHOWS_THE_KEY,
     ...key.thanks.map((line) => said('POLICEMAN', line)),
     OAK_TO_THE_DOOR,
-    said('OAK', getErrand('oaks-parcel')!.asks[0]),
     OAK_SENDS_YOU_IN,
+    said('OAK', getErrand('oaks-parcel')!.asks[0]),
   ];
 
   it.each(boxes)('%s', (box) => {

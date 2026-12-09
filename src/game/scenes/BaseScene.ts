@@ -604,6 +604,18 @@ let harbourToBeNamed = false;
  * shore with a thought bubble, as anybody not walked to them finds them.
  */
 let oakWaitsAtJoysDoor: GridPosition | null = null;
+/**
+ * Where Oak stands beside THE BOLTHOLE's door once he has sent the player in
+ * (`oakGivesHisOwn`), his own want - the parcel - still to say. The house is
+ * the opening's payoff and is had whole; the next raid is said as they come
+ * back out to him, or walk off the doorstep, where the way to THE RAID ARENA
+ * starts (`oakCallsYouBack`). Said between the key turning and "In you go",
+ * the parcel was lost in the house's reveal, and the room a newcomer walked
+ * into next said nothing of what came after it (the first-session critic,
+ * round 3, 9 Dec 2026). Kept only while the page is: a reload has him at his
+ * lab's cloud with his thought bubble, as anybody not walked to is found.
+ */
+let oakWaitsAtTheHouseDoor: GridPosition | null = null;
 /** How long the view looks round at the crowd on coming home, and how far towards them. */
 const CROWD_LOOK_MS = 1700;
 /** How long THE CHEST stands open before its screen comes up: long enough to see the lid go. */
@@ -1308,6 +1320,12 @@ export class BaseScene extends Phaser.Scene {
    */
   private sentIn = false;
   /**
+   * Oak beside THE BOLTHOLE's door with his own want still to say
+   * (`oakWaitsAtTheHouseDoor`), and the doorstep he sent the player in from:
+   * off it, or spoken to, he says it (`oakCallsYouBack`).
+   */
+  private oakAtTheHouseDoor: { readonly oak: ScriptedWalker; readonly mission: BankMission; readonly doorstep: GridPosition } | null = null;
+  /**
    * Oak walking the player down FOSSIL AVENUE to Joy, and her healing that
    * breathes the square's cloud away (`walkToJoy`): while it plays, the
    * player is taken, and nothing is theirs to do but read.
@@ -1777,6 +1795,7 @@ export class BaseScene extends Phaser.Scene {
     this.toJoysDoor = null;
     this.intoJoysDoor = false;
     this.sentIn = false;
+    this.oakAtTheHouseDoor = null;
     this.intoJoysDoorWithHerBag = false;
     this.atJoysCounter = null;
     this.counterBalls = [];
@@ -2281,6 +2300,12 @@ export class BaseScene extends Phaser.Scene {
       if (oakWaits && data.from === JOY_HOME && !this.visit && !this.escort && !this.toJoysDoor) {
         this.oakMeetsYouAtJoysDoor(oakWaits);
       }
+      // Back in the yard, out of THE BOLTHOLE or from a screen: Oak waited by its door with his own want.
+      const oakAtTheDoor = oakWaitsAtTheHouseDoor;
+      oakWaitsAtTheHouseDoor = null;
+      if (oakAtTheDoor && !this.visit && !this.escort && !this.toJoysDoor) {
+        this.oakMeetsYouAtTheHouseDoor(oakAtTheDoor);
+      }
     }
     // Somebody waving at this player: a hand over them, and a "hi!" to say so.
     harbour()?.link.whenWavedAt(() => audioManager.play('harbourWave'));
@@ -2594,7 +2619,7 @@ export class BaseScene extends Phaser.Scene {
       // reason: begun on the following frame, a held walk judders once a tile.
       // A door the step went through owns the frame, and so would anything
       // else the guards above answer first.
-      if (this.targetTile || this.stepCarryMs === null || this.leaving || this.dialogBox.visible) {
+      if (this.targetTile || this.stepCarryMs === null || this.leaving || this.dialogBox.visible || this.escort) {
         return;
       }
       carriedMs = this.stepCarryMs;
@@ -5063,9 +5088,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The house is theirs, and Oak's own want is next: he turns to them and says
-   * it, its ribbon comes down, he sends them in, and he goes to stand at his
-   * lab's cloud, where he is the keeper at the shore from then on.
+   * The house is theirs, and they are sent in: "In you go - it's yours!". His
+   * own want, the parcel, waits beside the door for them to come back out
+   * (`oakWaitsAtTheHouseDoor`); with nothing of his to say, he goes to stand
+   * at his lab's cloud now.
    */
   private oakGivesHisOwn(escort: Escort, oak: ScriptedWalker): void {
     escort.phase = 'talking';
@@ -5080,14 +5106,73 @@ export class BaseScene extends Phaser.Scene {
       this.say([OAK_SENDS_YOU_IN], [oak.tile], done);
       return;
     }
-    const next: Escort = { ...escort, mission: keeper.mission };
-    this.escort = next;
-    this.say(keeper.mission.errand.asks.map((line) => saidBy('OAK', line)), [oak.tile], () =>
-      this.stampTheMission(next, () => {
-        const fainted = this.faintedAtBase();
-        // Sent to Joy instead, the way to the arena is no less wrong a way.
-        this.sentIn = true;
-        this.say([fainted ? oakSendsYouToJoy(fainted) : OAK_SENDS_YOU_IN], [oak.tile], done);
+    // His own want waits until the house has been had: in they go first, and
+    // he says it as they come back out to him (`oakWaitsAtTheHouseDoor`).
+    const fainted = this.faintedAtBase();
+    // Sent to Joy instead, the way to the arena is no less wrong a way.
+    this.sentIn = true;
+    this.say([fainted ? oakSendsYouToJoy(fainted) : OAK_SENDS_YOU_IN], [oak.tile], () => {
+      this.escort = null;
+      this.oakAtTheHouseDoor = { oak, mission: keeper.mission, doorstep: { ...this.currentTile } };
+      oakWaitsAtTheHouseDoor = { ...oak.tile };
+    });
+  }
+
+  /**
+   * Back in the yard with Oak's own want still to say (`oakWaitsAtTheHouseDoor`):
+   * he is where he stood by THE BOLTHOLE's door, turned to them, and after a
+   * breath he calls them back (`oakCallsYouBack`). Nothing, if his want is no
+   * longer the one waiting, or his tile is taken.
+   */
+  private oakMeetsYouAtTheHouseDoor(at: GridPosition): void {
+    const mission = keeperAtTheShore(this.savedGame.raidProgress);
+    if (!mission || mission.errand.speaker !== OAK_DESIGN || this.isBlocked(at) || sameTile(at, this.currentTile)) {
+      // Whoever waits at the shore is drawn there after all.
+      this.placeShoreKeeper();
+      return;
+    }
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
+    this.walkers.push(oak);
+    // There is one of him: the one at his lab's cloud is not there yet.
+    this.shoreKeeper?.sprite.setVisible(false);
+    this.shoreKeeper?.bubble.setVisible(false);
+    this.standStill();
+    this.oakAtTheHouseDoor = { oak, mission, doorstep: { ...this.currentTile } };
+    const escort: Escort = { phase: 'farewell', pause: null, oak, trail: [], arrive: () => undefined, mission, joy: null };
+    escort.pause = {
+      leftMs: this.still ? 0 : ESCORT_SET_OFF_MS,
+      then: () => {
+        this.escort = null;
+        this.oakCallsYouBack();
+      },
+    };
+    this.escort = escort;
+  }
+
+  /**
+   * Oak's own want, said at last (`oakWaitsAtTheHouseDoor`): out of the house,
+   * off its doorstep or spoken to, he calls after them - "Wait!" - and its
+   * ribbon comes down; the way to THE RAID ARENA is the way now, and he goes
+   * to stand at his lab's cloud, the keeper at the shore from then on.
+   */
+  private oakCallsYouBack(): void {
+    const waiting = this.oakAtTheHouseDoor;
+    this.oakAtTheHouseDoor = null;
+    oakWaitsAtTheHouseDoor = null;
+    if (!waiting || waiting.oak.gone) {
+      return;
+    }
+    const { oak, mission } = waiting;
+    this.walkPlan = null;
+    this.standStill();
+    oak.face(facingToward(oak.tile, this.currentTile));
+    const escort: Escort = { phase: 'talking', pause: null, oak, trail: [], arrive: () => undefined, mission, joy: null };
+    this.escort = escort;
+    this.say(mission.errand.asks.map((line) => saidBy('OAK', line)), [oak.tile], () =>
+      this.stampTheMission(escort, () => {
+        this.sentIn = false;
+        this.escort = null;
+        this.oakToHisShore(oak);
       }),
     );
   }
@@ -8211,7 +8296,7 @@ export class BaseScene extends Phaser.Scene {
     this.shoreKeeper = { mission, sprite, bubble };
     // Oak, while he is walking the player round: there is one of him, and he
     // is beside them until he goes to stand there (`oakToHisShore`).
-    if (errand.speaker === OAK_DESIGN && this.escort?.oak && !this.escort.oak.gone) {
+    if (errand.speaker === OAK_DESIGN && ((this.escort?.oak && !this.escort.oak.gone) || this.oakAtTheHouseDoor || oakWaitsAtTheHouseDoor)) {
       sprite.setVisible(false);
       bubble.setVisible(false);
     }
@@ -8374,6 +8459,11 @@ export class BaseScene extends Phaser.Scene {
     const door = doorAt(this.currentTile);
     if (door) {
       this.enterRoom(door);
+      return;
+    }
+    // Off THE BOLTHOLE's doorstep without going in, Oak's own want still to say: "Wait!"
+    if (this.oakAtTheHouseDoor && !sameTile(this.currentTile, this.oakAtTheHouseDoor.doorstep)) {
+      this.oakCallsYouBack();
       return;
     }
     this.pickUpBottle(this.currentTile);
@@ -8965,6 +9055,11 @@ export class BaseScene extends Phaser.Scene {
     // partner, and threw (found by tools/playtest/prizeWindow.mjs).
     if (this.partnerAt(target) && !(room && this.keeperFromMat(room))) {
       this.talkToPartner();
+      return;
+    }
+    // Oak by THE BOLTHOLE's door, his own want still to say: spoken to, he says it.
+    if (this.oakAtTheHouseDoor && sameTile(target, this.oakAtTheHouseDoor.oak.tile)) {
+      this.oakCallsYouBack();
       return;
     }
     if (room && this.choosing) {
