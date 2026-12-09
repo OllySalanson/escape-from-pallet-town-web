@@ -154,7 +154,10 @@ const useLabel = (item: ItemDefinition): string => {
     case 'held':
       return 'Give it to a Pokémon on YOUR TEAM.';
     case 'machine':
-      return `Read ${item.displayName} to a Pokémon. A move learned is learned for good.`;
+      // Whether the disc is spent, as the flute and the repel say theirs: "A
+      // move learned is learned for good." told nobody anything they had asked
+      // (the AI-stank hunt, 9 Dec 2026).
+      return `Read ${item.displayName} to a Pokémon. ${machineForItem(item)?.reusable ? "It's never used up." : "It's used up once it's learned."}`;
     case 'flute':
       return `Play the ${item.displayName}. It's never used up.`;
     case 'repel':
