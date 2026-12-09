@@ -202,12 +202,23 @@ export const BACKDROP_SIDE = 40;
 export const BACKDROP_SKY = 192;
 
 /**
+ * How many rows of field are carried on under the art, which ends at 180 down
+ * the battle screen: the panel's frame stands a few pixels in from the
+ * screen's edges and foot (`battlePanelFrame`), and what shows round it is the
+ * field. The foot of the tallest screen is 304 down (248, and the panel grown
+ * by `PANEL_GROW_MOST`), which is 99 of the art's rows; a few more so no
+ * screen ever sees where it stops.
+ */
+export const BACKDROP_FOOT = 104;
+
+/**
  * The backdrop carried on to the edges of the screen, so a battle fills the
  * screen it is on rather than standing in a box inside it (the mobile lane's
  * "box in a box", 25 Nov 2026).
  *
  * The field is horizontal bands, so each row is carried on as its own edge
- * colour, the sky above is the top row's blue, and nothing new is drawn. Two
+ * colour, the sky above is the top row's blue, the ground below the bottom
+ * row's green (`BACKDROP_FOOT`), and nothing new is drawn. Two
  * things touch an edge and are not bands. The foe's platform reaches the
  * right edge with its rim on a few rows, and carried on as it is that rim
  * would be a brown line to the edge of the screen: a rim pixel on an edge is
@@ -221,7 +232,7 @@ export const BACKDROP_SKY = 192;
  */
 export const widenedBackdrop = (art: RgbaImage): RgbaImage => {
   const width = art.width + BACKDROP_SIDE * 2;
-  const height = art.height + BACKDROP_SKY;
+  const height = art.height + BACKDROP_SKY + BACKDROP_FOOT;
   const data = new Uint8ClampedArray(width * height * 4);
   const fieldEdge = (x: number, y: number): number => {
     for (let distance = 0; distance < art.height; distance += 1) {
@@ -241,6 +252,15 @@ export const widenedBackdrop = (art: RgbaImage): RgbaImage => {
       // colour in it runs across.
       for (let x = 0; x < width; x += 1) {
         copyPixel(art, art.width - 1, 0, data, x, y, width);
+      }
+      continue;
+    }
+    if (y >= BACKDROP_SKY + art.height) {
+      // The ground under the art is one green, the bottom row's at its right
+      // edge, as the sky over it is the top row's: carried down column by
+      // column, the player's platform would run on round the panel as stripes.
+      for (let x = 0; x < width; x += 1) {
+        copyPixel(art, art.width - 1, fieldEdge(art.width - 1, art.height - 1), data, x, y, width);
       }
       continue;
     }
