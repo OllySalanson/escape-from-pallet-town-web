@@ -212,4 +212,31 @@ describe('somebody’s lost thing, and a full pack', () => {
     // Oak's call comes after, in his own box.
     expect(said?.slice(1)).toEqual(["OAK: Got it! The bike's on its way!"]);
   });
+
+  // The first session's look, 9 Dec 2026: "You found the BROCK'S CRATE!" and
+  // "You found the OAK'S PARCEL!" - a name that says whose it is takes no
+  // "the", as the hand-over already said it; a ship's thing keeps it.
+  it.each([
+    ['brocks-crate', "You found BROCK'S CRATE! Get it home to BROCK!"],
+    ['oaks-parcel', "You found OAK'S PARCEL! Get it home to OAK!"],
+    ['ships-bell', "You found the SHIP'S BELL! Get it home to the DOCK WORKER!"],
+  ])('says %s is found as its giver says it', (itemId, line) => {
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      collectedLootIds: new Set<string>(),
+      refusedLootIds: new Set<string>(),
+      isLootAvailable: () => true,
+      bag: new Bag(),
+      packReseated: false,
+      runSession: { manager: { registerFoundItem: () => undefined } },
+      putDownHere: () => undefined,
+      goOnAir: () => undefined,
+      missionRideHeld: () => null,
+      cameras: { main: { flash: () => undefined } },
+      takeLootMarksOff: () => undefined,
+    });
+    const piece = { id: `errand-${itemId}`, itemId, quantity: 1, position: AT } as WorldLoot;
+    const said = (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): readonly string[] | null }).collectLootHere(piece, true);
+    expect(said).toEqual([line]);
+  });
 });

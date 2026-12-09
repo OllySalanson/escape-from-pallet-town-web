@@ -528,7 +528,7 @@ import {
 import { hasHunterIntel } from '../hub/workshop';
 import { fitToRaidOnceHome } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
-import { ERRANDS, errandForItem, errandIt, errandKeeperSaid, errandThingSaid, favoursInHand, openErrandForItem } from '../hub/errands';
+import { ERRANDS, errandForItem, errandIt, errandKeeperSaid, errandThingSaid, favoursInHand, isTheGiversOwn, openErrandForItem } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
 import { thingsToPutDown, thingsToPutDownForPokemon } from '../world/roomForErrand';
 import { pokemonCargo } from '../pokemon/pokemonCargo';
@@ -13342,11 +13342,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!errand) {
       return null;
     }
-    // Somebody's own thing: the one they lost, never "a" one.
+    // Somebody's own thing: the one they lost, never "a" one - and no "the"
+    // at all when its name says it is the giver's, as the hand-over says it:
+    // "You found BROCK'S CRATE!" (the first session's look, 9 Dec 2026).
     // The find first, and then what made room for it: the MEDICINE BAG was
     // found at the end of a box about a rope (missions first-hour playtest,
     // 6 Dec 2026).
-    const found = `You found the ${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
+    const found = `You found ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;

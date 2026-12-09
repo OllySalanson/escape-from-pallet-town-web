@@ -862,10 +862,18 @@ export function errandThing(errand: Errand): string {
  * label stuck to the line, beside "our CHAMPION BELT" in the giver's own.
  */
 export function thingHandedOver(errand: Errand): string {
-  const name = errandThing(errand);
-  const owner = /^(\S+)'s /.exec(name)?.[1]?.toLowerCase();
-  const giversOwn = owner !== undefined && errand.name.toLowerCase().split(/\s+/).includes(owner);
-  return `${giversOwn ? '' : 'the '}${name.toUpperCase()}`;
+  return `${isTheGiversOwn(errand) ? '' : 'the '}${errandThing(errand).toUpperCase()}`;
+}
+
+/**
+ * Whether the thing's name already says whose it is, and it is the giver's:
+ * BROCK'S CRATE, to Brock. Such a name takes no "the" in any line - "You found
+ * the BROCK'S CRATE!" read as a mistake (the first session's look, 9 Dec
+ * 2026) - while the SHIP'S BELL, a dock worker's errand, keeps it.
+ */
+export function isTheGiversOwn(errand: Errand): boolean {
+  const owner = /^(\S+)'s /.exec(errandThing(errand))?.[1]?.toLowerCase();
+  return owner !== undefined && errand.name.toLowerCase().split(/\s+/).includes(owner);
 }
 
 /**

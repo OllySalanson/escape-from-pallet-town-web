@@ -401,6 +401,16 @@ describe('a row of wrapped copy', () => {
       .join(';');
     expect(body).toMatch(/align-self:\s*start;/);
   });
+
+  // RAID LOST at 1280x720 ran its sentences on to "Potions." alone under a
+  // full line (the first session's look, 9 Dec 2026).
+  it("evens out a raid result's sentences over their lines", () => {
+    const body = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(',').some((one) => one.trim() === ':where(.pixel-ui) .extraction-verdict > .px-wrap'))
+      .map(([, , rule]) => rule)
+      .join(';');
+    expect(body).toMatch(/text-wrap:\s*balance;/);
+  });
 });
 
 describe('the defeat line-up', () => {

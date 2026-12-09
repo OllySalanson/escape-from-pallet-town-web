@@ -4934,6 +4934,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .extraction-verdict {
   display: grid;
 }
+/* Its sentences are evened out over their lines, never run on to a scrap of
+   one: at 1280x720 RAID LOST's ended on "Potions." alone under a full line
+   (the first session's look, 9 Dec 2026). */
+:where(.pixel-ui) .extraction-verdict > .px-wrap {
+  text-wrap: balance;
+}
 /* The moment a raid that got out opens on (`run/resultMoment.ts`) is a scene,
    not a card: the place the raid got out of is still there behind it, gone dim
    (`ExtractionScene.standInThePlace`), and on it stand the team that walked
