@@ -69,7 +69,10 @@ export function settingsBody(state: SettingsState): string {
       'Map tooltips',
       state.mapTooltips ? 'ON' : 'OFF',
       state.mapTooltips,
-      state.mapTooltips ? 'Names over the places as you walk up. L shows them whenever.' : 'Names only while L is held.',
+      // LOOK by its name, its letter in the aside a phone drops (`touchWords`):
+      // "while L is held" asked a thumb for a key the pad has none of, and
+      // its tray's LOOK is what holds (the phone hunt, 9 Dec 2026).
+      state.mapTooltips ? 'Names over the places as you walk up. LOOK (L) shows them whenever.' : 'Names only while LOOK (L) is held.',
     ),
     state.fullScreenOffered
       ? row('data-full-screen', FULL_SCREEN_KEYS, 'Full screen', state.fullScreen ? 'ON' : 'OFF', state.fullScreen, state.fullScreen ? 'Back to the window.' : 'Fill the whole screen.')
