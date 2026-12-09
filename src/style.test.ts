@@ -1370,6 +1370,16 @@ describe("the rim card's DETAILS in a narrow window", () => {
     expect(bodyOf(`${narrow} .rim-grid`)).toContain('grid-template-columns: minmax(0, 1fr);');
   });
 
+  it("has the window's width folded too, as it has with DETAILS open", () => {
+    // Held to 190 pixels, half a 390 phone, FOR's ribbon read BILL'S OLD AM...
+    const folded = ".pixel-ui:is([data-room='tight'][data-rim-narrow]) .rim-card:not(.is-detailed)";
+    expect(bodyOf(folded)).toContain('width: auto;');
+    // It overrides the small window's 190 by coming after it at the same weight.
+    const held = ".pixel-ui:is([data-room='tight']):not([data-rim-side]) .rim-card:not(.is-detailed)";
+    expect(bodyOf(held)).toContain('width: calc(var(--u) * 190);');
+    expect(pixelUiRules.indexOf(`${folded} {`)).toBeGreaterThan(pixelUiRules.indexOf(`${held} {`));
+  });
+
   it('names rows the card still draws, so the rule cannot quietly stop matching', () => {
     const card = gameSources.find((source) => source.includes('class="rim-controls"')) ?? '';
     expect(card).toContain("id: 'landing'");
