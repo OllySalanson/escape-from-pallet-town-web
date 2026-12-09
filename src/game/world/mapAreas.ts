@@ -8,7 +8,7 @@ import type { Rect } from './interiors';
 import { layOutAreas, type PlacedArea } from './areaLayout';
 import type { WorldMapId } from '../worldMap';
 import { liftsOf, type MapLift } from './lifts';
-import { applyGates } from './gates';
+import { applyGates, isGateOpen, type MapGate } from './gates';
 import { sailingOf, type MapSailing } from './sailing';
 import {
   buildingDoorAt,
@@ -23,8 +23,8 @@ import {
   type MapFileLink,
   type MapFileLinkEnd,
 } from './mapFile';
-import { MapSketch } from './mapGrid';
-import { buildMapLayers, type MapLayers, type TileLayer } from './tiles';
+import { MapSketch, type PlantedProp } from './mapGrid';
+import { buildMapLayers, landmarksStandOn, landmarkTiles, layLandmarks, type MapLayers, type TileLayer } from './tiles';
 import type { TileSource, TilesetCatalogue } from './tileset/catalogue';
 import {
   caveWays,
@@ -412,10 +412,102 @@ function joinedTileset(catalogues: readonly TilesetCatalogue[]): TilesetCatalogu
 }
 
 /**
+ * A door that only lays landmarks - a keeper's sandbags, the portal's, a Cut
+ * tree - on ground it leaves as it is, and ground that is no wood: open or
+ * shut, the map under it is the same map, and the landmarks are laid over it
+ * last, as `buildMapLayers` lays every landmark. Under a landmark the wood is
+ * drawn as cleared, which is part of the ground, so a door on wood is not one.
+ */
+function laysLandmarksOnly(door: MapGate): boolean {
+  return (
+    door.closed.material === door.open.material &&
+    PLAYER_MAP_TILESET.materials[door.open.material]?.lattice === undefined &&
+    [door.closed, door.open].every((state) => landmarksStandOn(state.props ?? [], PLAYER_MAP_TILESET, door.tiles))
+  );
+}
+
+/** Every value each layer holds on one tile. */
+interface TileUnder {
+  readonly x: number;
+  readonly y: number;
+  readonly drawn: Readonly<Record<(typeof LAYER_NAMES)[number], readonly [tile: number, tint: number, flip: boolean]>>;
+  readonly brimDepth: number;
+  readonly collision: boolean;
+  readonly tallGrass: boolean;
+  readonly crowned: boolean;
+}
+
+function tileUnder(layers: MapLayers, { x, y }: GridPosition): TileUnder {
+  const drawn = Object.fromEntries(
+    LAYER_NAMES.map((name) => [name, [layers[name].tiles[y][x], layers[name].tints[y][x], layers[name].flips[y][x]] as const]),
+  ) as TileUnder['drawn'];
+  return {
+    x,
+    y,
+    drawn,
+    brimDepth: layers.brimDepth[y][x],
+    collision: layers.collision[y][x],
+    tallGrass: layers.tallGrass[y][x],
+    crowned: layers.crowned[y][x],
+  };
+}
+
+function putBack(layers: MapLayers, under: TileUnder): void {
+  const { x, y } = under;
+  for (const name of LAYER_NAMES) {
+    [layers[name].tiles[y][x], layers[name].tints[y][x], layers[name].flips[y][x]] = under.drawn[name];
+  }
+  layers.brimDepth[y][x] = under.brimDepth;
+  layers.collision[y][x] = under.collision;
+  layers.tallGrass[y][x] = under.tallGrass;
+  layers.crowned[y][x] = under.crowned;
+}
+
+/** Layers whose rows in `rows` are copies, and every other row the same row as before. */
+function rowsCopied(layers: MapLayers, rows: ReadonlySet<number>): MapLayers {
+  const copy = <T>(grid: T[][]): T[][] => grid.map((row, y) => (rows.has(y) ? [...row] : row));
+  const layer = (from: TileLayer): TileLayer => ({ tiles: copy(from.tiles), tints: copy(from.tints), flips: copy(from.flips) });
+  return {
+    ...layers,
+    ...Object.fromEntries(LAYER_NAMES.map((name) => [name, layer(layers[name])])),
+    brimDepth: copy(layers.brimDepth),
+    collision: copy(layers.collision),
+    tallGrass: copy(layers.tallGrass),
+    crowned: copy(layers.crowned),
+  };
+}
+
+/** The last grid a file was composed into, and what its doors that only lay landmarks stand over. */
+interface LastComposed {
+  readonly mapId: WorldMapId | undefined;
+  readonly doors: readonly MapGate[];
+  readonly opened: readonly string[];
+  readonly composed: ComposedMap;
+  /** Every tile a door that only lays landmarks may write to, as it was before any was laid. */
+  readonly under: readonly TileUnder[];
+}
+
+/**
+ * Each file's last grid, and only the last: a lazy map keeps one build
+ * (`getWorldMap`), and this is that build's grid, not a second copy of it.
+ */
+const lastComposed = new WeakMap<MapFile, LastComposed>();
+
+/**
  * The file as the one grid it is played on, with the doors named in `opened`
  * open (`gateKey`) and every other Cut tree and Surf water shut. Assumes
  * `readMapFile` accepted it: an end in an area the file does not have is a bug
  * in the caller.
+ *
+ * Where the last grid this file was composed into differs from the one asked
+ * for only by doors that lay landmarks (`laysLandmarksOnly`), it is that grid
+ * with those doors laid again: what was under them put back, and each door's
+ * landmarks for this state laid over. A grid composed whole took Greystone
+ * Vale three and a half seconds on a phone at a quarter of a laptop's speed,
+ * and the hall, the board and the raid each ask for it with different doors -
+ * the raid's with the portal's sandbags across every place still under the
+ * cloud (the phone hunt, 9 Dec 2026). Rows no door writes to are the last
+ * grid's own: a built map is never written to after it is built.
  */
 export function composeMapFile(
   file: MapFile,
@@ -423,11 +515,86 @@ export function composeMapFile(
   // The map's id, when it is not a player's `player-` one: its doors' gate ids carry it.
   mapId?: WorldMapId,
 ): ComposedMap {
+  const last = lastComposed.get(file);
+  if (
+    last !== undefined &&
+    last.mapId === mapId &&
+    last.doors.every((door) => laysLandmarksOnly(door) || isGateOpen(door, last.opened) === isGateOpen(door, opened))
+  ) {
+    const composed = doorsLaidAgain(last, opened);
+    lastComposed.set(file, { ...last, opened, composed });
+    return composed;
+  }
+  const whole = composedWhole(file, opened, mapId, true);
+  lastComposed.set(file, whole);
+  return whole.composed;
+}
+
+/**
+ * The file composed whole, every door drawn into its sketch before the
+ * layers are built: what `composeMapFile` is held to (`composedDoors.test.ts`).
+ */
+export function composeMapFileWhole(file: MapFile, opened: readonly string[] = [], mapId?: WorldMapId): ComposedMap {
+  return composedWhole(file, opened, mapId, false).composed;
+}
+
+/**
+ * Composed from nothing. With `landmarksLast`, the doors that only lay
+ * landmarks are left out of the sketch and laid over its layers once they are
+ * built, which is the same picture, with what is under each kept for the next.
+ */
+function composedWhole(file: MapFile, opened: readonly string[], mapId: WorldMapId | undefined, landmarksLast: boolean): LastComposed {
   // A field-move door stands outdoors, which is laid out at the origin, so its
   // tiles are the grid's own.
   const doors = mapId === undefined ? fileDoorGates(file) : fileDoorGates(file, mapId);
-  const outdoors = applyGates(sketchMapFile(file), doors, opened);
+  const landmarkDoors = landmarksLast ? doors.filter(laysLandmarksOnly) : [];
+  const outdoors = applyGates(
+    sketchMapFile(file),
+    doors.filter((door) => !landmarkDoors.includes(door)),
+    opened,
+  );
+  // Their ground, which is the same open or shut, and their landmarks laid over the layers below.
+  for (const door of landmarkDoors) {
+    for (const tile of door.tiles) {
+      outdoors.raw(tile.x, tile.y, MATERIAL_CHARS[door.open.material]);
+    }
+  }
   const outdoorLayers = buildMapLayers(outdoors, PLAYER_MAP_TILESET);
+  const under = landmarkDoors
+    .flatMap((door) => [door.open, door.closed].flatMap((state) => landmarkTiles(state.props ?? [], PLAYER_MAP_TILESET)))
+    .map((tile) => tileUnder(outdoorLayers, tile));
+  layLandmarks(landmarksFor(landmarkDoors, opened), PLAYER_MAP_TILESET, outdoorLayers);
+  return { mapId, doors, opened, composed: composeOutdoorsAndAreas(file, outdoors, outdoorLayers), under };
+}
+
+/** Each door's landmarks as it stands for these opened doors, in the order the doors are listed. */
+function landmarksFor(doors: readonly MapGate[], opened: readonly string[]): PlantedProp[] {
+  return doors.flatMap((door) => (isGateOpen(door, opened) ? door.open : door.closed).props ?? []);
+}
+
+/**
+ * The last grid with its landmark doors laid again for `opened`: everything
+ * under them put back, then each door's landmarks laid, then every doorway
+ * made solid again, as composing makes it after the layers are laid.
+ */
+function doorsLaidAgain(last: LastComposed, opened: readonly string[]): ComposedMap {
+  const landmarkDoors = last.doors.filter(laysLandmarksOnly);
+  const layers = rowsCopied(last.composed.layers, new Set(last.under.map((tile) => tile.y)));
+  for (const tile of last.under) {
+    putBack(layers, tile);
+  }
+  layLandmarks(landmarksFor(landmarkDoors, opened), PLAYER_MAP_TILESET, layers);
+  const touched = new Set(last.under.map((tile) => `${tile.x},${tile.y}`));
+  for (const { doorway } of last.composed.doorways) {
+    if (touched.has(`${doorway.x},${doorway.y}`)) {
+      layers.collision[doorway.y][doorway.x] = true;
+    }
+  }
+  return { ...last.composed, layers };
+}
+
+/** The outdoors drawn and its layers, and the file's areas beside it, as one grid. */
+function composeOutdoorsAndAreas(file: MapFile, outdoors: MapSketch<string>, outdoorLayers: MapLayers): ComposedMap {
   const areas = file.areas ?? [];
   // A boat is a link that is sailed rather than gone through: it is laid out
   // as nothing on the grid and handed over beside it, outdoors being the origin.

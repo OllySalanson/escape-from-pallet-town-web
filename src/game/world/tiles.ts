@@ -8,7 +8,8 @@ import {
 } from './tileset/catalogue';
 import { gladeTile, latticeTile, latticeTip, woodGlades } from './tileset/lattice';
 import { MATERIALS, type Material } from './tileset/materials';
-import type { MapSketch } from './mapGrid';
+import type { MapSketch, PlantedProp } from './mapGrid';
+import type { GridPosition } from '../movement/gridMovement';
 import type { Rect } from './interiors';
 
 /**
@@ -325,8 +326,9 @@ export function buildMapLayers(
 
   drawTips(catalogue, surface, canopy, isWood, inGlade);
   applyShoreline(sketch, catalogue, surface, ground);
-  plantProps(sketch, catalogue, detail, canopy, collision, tallGrass, crowned);
-  drawBrims(sketch, catalogue, brim, brimDepth);
+  const landmarks = sketch.props();
+  plantProps(landmarks, catalogue, detail, canopy, collision, tallGrass, crowned);
+  drawBrims(landmarks, catalogue, brim, brimDepth);
   paintRoofs(catalogue, roofs, roofGround, roof);
 
   return {
@@ -774,7 +776,7 @@ function standingFootprints(
 }
 
 function plantProps(
-  sketch: MapSketch,
+  props: readonly PlantedProp[],
   catalogue: TilesetCatalogue,
   detail: TileLayer,
   canopy: TileLayer,
@@ -782,7 +784,7 @@ function plantProps(
   tallGrass: boolean[][],
   crowned: boolean[][],
 ): void {
-  for (const planted of sketch.props()) {
+  for (const planted of props) {
     const prop = catalogue.props[planted.name];
     if (!prop) {
       throw new Error(`no prop named '${planted.name}' in this tileset`);
@@ -831,12 +833,12 @@ function plantProps(
  * to be drawn over, and the edge of the map is the edge of the picture.
  */
 function drawBrims(
-  sketch: MapSketch,
+  props: readonly PlantedProp[],
   catalogue: TilesetCatalogue,
   brim: TileLayer,
   brimDepth: number[][],
 ): void {
-  for (const planted of sketch.props()) {
+  for (const planted of props) {
     const art = catalogue.props[planted.name]?.brim;
     const y = planted.y - 1;
     if (!art || y < 0) {
@@ -851,6 +853,63 @@ function drawBrims(
       brimDepth[y][x] = art.depth;
     });
   }
+}
+
+/**
+ * Lays landmarks over layers already built, as `buildMapLayers` lays every
+ * landmark: last, over whatever the ground drew. Only for landmarks that stand
+ * on no wood, because under a landmark's footprint the wood is drawn as
+ * cleared (`standingFootprints`), which is part of the ground.
+ */
+export function layLandmarks(props: readonly PlantedProp[], catalogue: TilesetCatalogue, layers: MapLayers): void {
+  plantProps(props, catalogue, layers.detail, layers.canopy, layers.collision, layers.tallGrass, layers.crowned);
+  drawBrims(props, catalogue, layers.brim, layers.brimDepth);
+}
+
+/** Every tile laying these landmarks writes to (`layLandmarks`): each drawn cell, and the row its brim is drawn over. */
+export function landmarkTiles(props: readonly PlantedProp[], catalogue: TilesetCatalogue): readonly GridPosition[] {
+  const tiles: GridPosition[] = [];
+  for (const planted of props) {
+    const prop = catalogue.props[planted.name];
+    if (!prop) {
+      continue;
+    }
+    prop.cells.forEach((cell, index) => {
+      if (cell.tile !== NONE) {
+        tiles.push({ x: planted.x + (index % prop.width), y: planted.y + Math.floor(index / prop.width) });
+      }
+    });
+    prop.brim?.tiles.forEach((tile, column) => {
+      if (tile !== NONE) {
+        tiles.push({ x: planted.x + column, y: planted.y - 1 });
+      }
+    });
+  }
+  return tiles;
+}
+
+/**
+ * Whether every landmark stands only on these tiles: each drawn cell of it
+ * that is not canopy, the cells a footprint is made of (`standingFootprints`).
+ */
+export function landmarksStandOn(
+  props: readonly PlantedProp[],
+  catalogue: TilesetCatalogue,
+  tiles: readonly GridPosition[],
+): boolean {
+  const own = new Set(tiles.map((tile) => `${tile.x},${tile.y}`));
+  return props.every((planted) => {
+    const prop = catalogue.props[planted.name];
+    return (
+      prop !== undefined &&
+      prop.cells.every(
+        (cell, index) =>
+          cell.tile === NONE ||
+          cell.canopy === true ||
+          own.has(`${planted.x + (index % prop.width)},${planted.y + Math.floor(index / prop.width)}`),
+      )
+    );
+  });
 }
 
 /**
