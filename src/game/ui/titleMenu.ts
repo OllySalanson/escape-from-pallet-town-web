@@ -239,9 +239,14 @@ export interface TitleMenuLayout {
 }
 
 export const TITLE_ROW_WIDTH = 200;
-/** A row with a detail line is taller than one without. */
+/**
+ * A row with a detail line is taller than one without, by the detail and a
+ * clear row over its tallest letter: the accent of POKéMON's E stood on the
+ * row under CONTINUE's foot and read as a comma before it (the phone hunt,
+ * 9 Dec 2026).
+ */
 export const TITLE_ROW_HEIGHT = 22;
-export const TITLE_ROW_HEIGHT_WITH_DETAIL = 34;
+export const TITLE_ROW_HEIGHT_WITH_DETAIL = 35;
 const ROW_GAP = 5;
 /** Between two choices that share a row. */
 const PAIR_GAP = 6;
