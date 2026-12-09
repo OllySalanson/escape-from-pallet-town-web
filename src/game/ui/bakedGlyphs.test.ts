@@ -160,6 +160,29 @@ describe('the shipped lettering', () => {
     }
   });
 
+  it('draws the diagonals of M, W, m and w whole at every size a box, chip or caption is set at', () => {
+    // At 12px the cut broke them: the M of HOME and + LAMP OIL lost its V to a
+    // stray pixel and a hook, W and w grew a bar across one leg, m read rn, and
+    // the double quote was a blob (the first session's look, 9 Dec 2026).
+    const mirrored = (each: BakedGlyph): boolean =>
+      Array.from({ length: each.height }, (_, y) => y).every((y) =>
+        Array.from({ length: each.width }, (_, x) => x).every((x) => ink(each, x, y) === ink(each, each.width - 1 - x, y)),
+      );
+    for (const size of [12, 13, 14]) {
+      for (const char of 'MWw') {
+        expect([size, char, mirrored(glyph(size, char))]).toEqual([size, char, true]);
+      }
+      // An m's three stems stand evenly apart.
+      const m = glyph(size, 'm');
+      const foot = m.height - 1;
+      const stems = Array.from({ length: m.width }, (_, x) => x).filter((x) => ink(m, x, foot));
+      expect([size, stems.length, stems[1] - stems[0]]).toEqual([size, 3, stems[2] - stems[1]]);
+      // A double quote is two marks, never one.
+      const quote = glyph(size, '"');
+      expect([size, ink(quote, Math.floor(quote.width / 2), 0)]).toEqual([size, false]);
+    }
+  });
+
   it('never draws a 6 as a 0, an S as a 5, or a G as a 6', () => {
     const same = (one: BakedGlyph, other: BakedGlyph): boolean =>
       one.width === other.width && one.height === other.height && one.mask.every((bit, at) => bit === other.mask[at]);
