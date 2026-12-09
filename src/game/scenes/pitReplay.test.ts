@@ -65,6 +65,7 @@ function homeFromARaid(options: { pressed?: 'interact' | 'other'; lifting?: bool
       mapId: 'greystone-vale',
       endFog: () => undefined,
       thinTheFog: () => undefined,
+      liftTheRest: () => null,
       playReplay: (ms: number | null) => played.push(ms),
     },
     portal: null,
