@@ -569,7 +569,7 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--port=N] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1]]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1]]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
 put in the vault there and the missions before it handed over: mission 1 is
 Joy, her square waking, and Oak's walk on to the POLICEMAN with MISSION 2's
@@ -581,7 +581,13 @@ lab; `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
 the thing still to hand over. Every line said is printed and pictured, eight
 are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
-`docs/screens/guided-ladder/short-tour/`).
+`docs/screens/guided-ladder/short-tour/`). `--names` plays it over the local
+harbour stand-in (`?harbour=local`), which gives test mode the names service a
+plain build has, so the nameless save is asked YOUR NAME? as the raid comes home:
+it is pictured, answered LATER (or with `--name=ASH`, kept on the stand-in only),
+and must come once the hall has finished, BLUE's reading of the replay included,
+with Oak's first line straight after it. Out of Joy's Center and THE BOLTHOLE
+the player walks out by keys, as a player does, never lifted out of the room.
 
 `keyRaid.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait|narrow|small|landscape] [--lose]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: the Stepping Stones the one way into

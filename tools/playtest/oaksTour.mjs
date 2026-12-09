@@ -39,13 +39,14 @@
 // gives test mode a names service, as a plain build has: a save with no name is
 // asked YOUR NAME? each time a raid comes home (`BaseScene.askTheNameOnceHome`).
 // The name screen is pictured, put among the lines where it came, and put off
-// with LATER, which sends nothing; it must come once the hall has finished
-// with them, BLUE's reading of the replay too, and Oak lead off straight after.
+// with LATER, which sends nothing; --name=ASH gives it a name instead, kept on
+// the stand-in only. It must come once the hall has finished with the player,
+// BLUE's reading of the replay too, with Oak's first line straight after it.
 //
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names] [--port=N] [--phone=portrait [--dpr=1]] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--phone=portrait [--dpr=1]] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -61,10 +62,12 @@ const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
-const names = args.includes('--names');
+// --name=ASH answers the name screen with a name rather than LATER (the local stand-in's, never sent anywhere).
+const typedName = option('name');
+const names = args.includes('--names') || typedName !== undefined;
 const LADDER = MISSION_LADDER;
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--port=N] [--phone=portrait [--dpr=1]]');
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
@@ -236,6 +239,15 @@ try {
   let wentIn = false;
   let cameOut = false;
   let quiet = 0;
+  // Out of a room as a player goes: down to its mat and through it, by keys -
+  // never lifted out, which would step past whatever walking out sets off.
+  const walkOut = async (room) => {
+    await page.keyDown('ArrowDown');
+    for (let step = 0; step < 120 && (await state())?.room === room; step += 1) {
+      await wait(50, 50);
+    }
+    await page.keyUp('ArrowDown');
+  };
   for (let i = 0; i < 2400; i += 1) {
     const at = await state();
     quiet = at?.line || at?.phase ? 0 : quiet + 1;
@@ -266,14 +278,18 @@ try {
         console.log(`     asked: ${NAME_ASKED}`);
         await shot('your-name', true);
       }
-      await page.evaluate(`document.querySelector('[data-name-away]')?.click()`);
+      await page.evaluate(
+        typedName === undefined
+          ? `document.querySelector('[data-name-away]')?.click()`
+          : `(() => { const field = document.querySelector('[data-name-field]'); if (field && field.value !== ${JSON.stringify(typedName)}) { field.value = ${JSON.stringify(typedName)}; field.dispatchEvent(new Event('input')); } document.querySelector('[data-name-ok]')?.click(); })()`,
+      );
       await wait(300);
       continue;
     }
-    // In the Center with Joy's bag handed over: they walk out of her door, where Oak waits.
+    // In the Center with Joy's bag handed over: they walk out of her door, where Oak waits - by keys, as a player does.
     if (!before && mission === 1 && at.room === 'pokemon-centre' && !at.line && at.phase === null && quiet > 10) {
       await shot('joy-done', true);
-      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      await walkOut('pokemon-centre');
       quiet = 0;
       await wait(1500);
       continue;
@@ -285,7 +301,7 @@ try {
       await until(`${BASE}.ready && ${BASE}.place.room?.room?.id === 'bolthole'`, 'inside THE BOLTHOLE');
       await wait(2500);
       await shot('in-the-house', true);
-      await page.evaluate(`(() => { const b = ${BASE}; b.leaveRoom(b.place.room.room); })()`);
+      await walkOut('bolthole');
       await until(`${BASE}.ready && !${BASE}.place.room`, 'back out in the yard');
       cameOut = true;
       quiet = 0;
