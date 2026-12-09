@@ -551,11 +551,15 @@ describe('the pit', () => {
     const view = { x: 300 + shift, y: 300, width: 400, height: 256 };
     // In the middle of the view, over its mark.
     expect(namePlatePlace({ x: 500 + shift, y: 420 }, plate, view)).toEqual({ x: 455 + shift, y: 394 });
-    // At either edge it slides along rather than being cut.
-    expect(namePlatePlace({ x: 305 + shift, y: 420 }, plate, view)?.x).toBe(300 + shift);
+    // At either edge it slides along rather than being cut, and stands four in
+    // from the left edge as the place's sign does, its border never on the
+    // screen's own (the first session's look, 9 Dec 2026).
+    expect(namePlatePlace({ x: 305 + shift, y: 420 }, plate, view)?.x).toBe(304 + shift);
     expect(namePlatePlace({ x: 684 + shift, y: 420 }, plate, view)?.x).toBe(596 + shift);
-    // Under the top of the screen it goes below its mark.
+    // Under the top of the screen it goes below its mark, and does so while it would stand nearer the top than four.
     expect(namePlatePlace({ x: 500 + shift, y: 310 }, plate, view)?.y).toBe(320);
+    expect(namePlatePlace({ x: 500 + shift, y: 329 }, plate, view)?.y).toBe(339);
+    expect(namePlatePlace({ x: 500 + shift, y: 330 }, plate, view)?.y).toBe(304);
     // A mark off the screen has nothing to be named, the walk round the rim's case.
     expect(namePlatePlace({ x: 280 + shift, y: 420 }, plate, view)).toBeNull();
     expect(namePlatePlace({ x: 696 + shift, y: 420 }, plate, view)).toBeNull();
