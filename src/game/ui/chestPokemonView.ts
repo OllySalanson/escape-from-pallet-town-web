@@ -224,15 +224,28 @@ export const CHEST_GIVING_KEYS = 'ARROWS choose · ENTER give it · ESC put it b
 export const CHEST_GIFT_KEYS = 'ARROWS move · ENTER give · B things · ESC back';
 
 /**
+ * The keys line while "GIVE THE QUICK CLAW TO PIDGEY?" is asked (`chestAsk`):
+ * the ask's own keys, ENTER the lit answer. It said the page's under it - OK
+ * team, THINGS - with nothing behind the question answering them (the phone
+ * hunt, 9 Dec 2026). On the pad Y and N are YES and NO on the tray, a
+ * fingertip tall, beside the ask's own buttons.
+ */
+export const CHEST_ASK_KEYS = 'ARROWS choose · ENTER answer · Y yes · N no';
+
+/**
  * The keys line for the tab as it stands, with the cursor on `under`: G, L and
  * T only where they would do something to the Pokémon under it, as its card
  * shows only the keys that do. The touch pad offers a screen's letter keys as
  * its keys line names them, and a new game's partner, leading and holding
  * nothing, had LEAD and TAKE BACK on the pad that did nothing (the phone hunt,
  * 7 Dec 2026). Off any Pokémon - a thing to give, the tabs - none of the three
- * does anything, so none is named.
+ * does anything, so none is named. While a question is `asking`, the keys are
+ * the question's (`CHEST_ASK_KEYS`), whatever is under it.
  */
-export function chestPokemonKeys(state: ChestPokemonState | undefined, under?: string, onGift = false): string {
+export function chestPokemonKeys(state: ChestPokemonState | undefined, under?: string, onGift = false, asking = false): string {
+  if (asking) {
+    return CHEST_ASK_KEYS;
+  }
   if (state?.giving) {
     return CHEST_GIVING_KEYS;
   }
