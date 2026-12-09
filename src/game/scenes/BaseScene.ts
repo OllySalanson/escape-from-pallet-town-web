@@ -1438,9 +1438,15 @@ export class BaseScene extends Phaser.Scene {
     // opened (`updateWalking` returns before it reads them): the pad showed
     // them lit and a finger pressed them for nothing. They stay in their
     // places, dimmed, as the raid's do. LOOK is read before all of that and
-    // still answers.
+    // still answers. So is a beat the player is taken through (`watchingABeat`).
     const held = Boolean(
-      this.dialogBox?.visible || this.boxQuestion || this.knockPrompt || this.fishing || this.inspecting?.by === 'keys' || this.homecomingHeld,
+      this.dialogBox?.visible ||
+        this.boxQuestion ||
+        this.knockPrompt ||
+        this.fishing ||
+        this.inspecting?.by === 'keys' ||
+        this.homecomingHeld ||
+        this.watchingABeat,
     );
     const inUse = this.yardKeysInUse();
     const standing = YARD_KEY_WORDS.filter(([id]) => id !== 'walk' && inUse.has(id)).map(([id, key, word]) => ({
@@ -3937,6 +3943,29 @@ export class BaseScene extends Phaser.Scene {
   /** Whether coming home still holds the view: the cloud lifting, or the raid being played back. */
   private get homecomingHeld(): boolean {
     return Boolean(this.fogLift ?? this.replay);
+  }
+
+  /**
+   * Whether the player is being taken through a beat they only watch: Oak's
+   * walk and Joy's, BLUE at the rail, the partner out of its ball, the camera
+   * away at a part of the harbour waking, the harbour's last cheer, a door or
+   * the bed going dark. Every frame of one ends before the yard's lists are
+   * read (`updateWalking`), so THINGS, TEAM and the rest stood lit on the pad
+   * all through Oak's walks and a finger on them opened nothing (the phone
+   * hunt, 8 Dec 2026).
+   */
+  private get watchingABeat(): boolean {
+    return Boolean(
+      this.escort ||
+        this.toJoysDoor ||
+        this.atJoysCounter ||
+        this.rivalAtTheRail ||
+        this.sendOut ||
+        this.cloudLook ||
+        this.cheer ||
+        this.leaving ||
+        this.resting,
+    );
   }
 
   /**

@@ -142,6 +142,31 @@ describe("THE RAID ARENA's telescope keys", () => {
     expect(keys({ dialogBox: { visible: false }, fishing: {} })).toEqual(dimmed);
   });
 
+  it('dims the yard\'s lists while the player is taken through a beat, and leaves LOOK live', () => {
+    // The phone hunt, 8 Dec 2026: all through Oak's walk to the POLICEMAN,
+    // THINGS stood lit on the pad and a finger on it opened nothing, because
+    // every frame of the walk ends before the yard's lists are read.
+    const keys = (beat: Record<string, unknown>) =>
+      (BaseScene.prototype as unknown as { touchShortcuts(this: unknown): readonly { label: string; inert?: boolean }[] }).touchShortcuts
+        .call(
+          Object.assign(Object.create(BaseScene.prototype) as object, {
+            hintText: null,
+            momentLine: '',
+            dialogBox: { visible: false },
+            yardKeysInUse: () => new Set(YARD_KEY_WORDS.map(([id]) => id)),
+            ...beat,
+          }),
+        )
+        .map(({ label, inert }) => (inert ? `(${label})` : label));
+    expect(keys({})).toEqual(['LOOK', 'FAVOURS', 'THINGS', 'TEAM', 'DEX', 'MAP', 'SAY']);
+    const dimmed = ['LOOK', '(FAVOURS)', '(THINGS)', '(TEAM)', '(DEX)', '(MAP)', '(SAY)'];
+    for (const beat of ['escort', 'toJoysDoor', 'atJoysCounter', 'rivalAtTheRail', 'sendOut', 'cloudLook', 'cheer']) {
+      expect(keys({ [beat]: {} }), beat).toEqual(dimmed);
+    }
+    expect(keys({ leaving: true }), 'leaving').toEqual(dimmed);
+    expect(keys({ resting: true }), 'resting').toEqual(dimmed);
+  });
+
   it('offers a list only once it has something in it', () => {
     // The first-hour playtest of 2 Dec 2026: FAVOURS, DEX, MAP and SAY stood on the bar at minute one with nothing behind them.
     const labels = (inUse: readonly string[]) =>
