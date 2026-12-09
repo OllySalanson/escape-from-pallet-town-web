@@ -382,20 +382,31 @@ function paste(
   sketch: MapSketch<string>,
   at: Rect,
 ): void {
-  for (let y = 0; y < at.height; y += 1) {
-    for (let x = 0; x < at.width; x += 1) {
-      const tx = at.x + x;
-      const ty = at.y + y;
-      for (const name of LAYER_NAMES) {
-        into[name].tiles[ty][tx] = from[name].tiles[y][x];
-        into[name].tints[ty][tx] = from[name].tints[y][x];
-        into[name].flips[ty][tx] = from[name].flips[y][x];
+  // A grid at a time and a row at a time, each row looked up once: tile by
+  // tile, looking every grid's row up again for each, was the biggest part of
+  // composing the vale on a phone (the phone hunt, 9 Dec 2026).
+  const grids: [unknown[][], readonly unknown[][]][] = [
+    ...LAYER_NAMES.flatMap((name) =>
+      (['tiles', 'tints', 'flips'] as const).map((part): [unknown[][], readonly unknown[][]] => [into[name][part], from[name][part]]),
+    ),
+    [into.brimDepth, from.brimDepth],
+    [into.collision, from.collision],
+    [into.tallGrass, from.tallGrass],
+    [into.crowned, from.crowned],
+  ];
+  for (const [to, source] of grids) {
+    for (let y = 0; y < at.height; y += 1) {
+      const toRow = to[at.y + y];
+      const sourceRow = source[y];
+      for (let x = 0; x < at.width; x += 1) {
+        toRow[at.x + x] = sourceRow[x];
       }
-      into.brimDepth[ty][tx] = from.brimDepth[y][x];
-      into.collision[ty][tx] = from.collision[y][x];
-      into.tallGrass[ty][tx] = from.tallGrass[y][x];
-      into.crowned[ty][tx] = from.crowned[y][x];
-      terrain[ty][tx] = sketch.surfaceAt(x, y);
+    }
+  }
+  for (let y = 0; y < at.height; y += 1) {
+    const row = terrain[at.y + y];
+    for (let x = 0; x < at.width; x += 1) {
+      row[at.x + x] = sketch.surfaceAt(x, y);
     }
   }
 }
