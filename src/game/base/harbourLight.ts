@@ -1,4 +1,4 @@
-import { windowLight } from './homeClock';
+import { windowLight, type WindowLight } from './homeClock';
 
 /**
  * The harbour by the player's own clock. THE BOLTHOLE's window already goes
@@ -15,7 +15,15 @@ export interface HarbourWash {
 
 /** The wash for this hour: warm at dusk, deep blue at night, none by day. */
 export function harbourWash(now: Date): HarbourWash | null {
-  switch (windowLight(now)) {
+  return washFor(windowLight(now));
+}
+
+/**
+ * The wash for a light: the harbour's own, and a raid's for the hour it was
+ * deployed at (`world/raidNight.ts`), so the vale at night is the harbour's night.
+ */
+export function washFor(light: WindowLight): HarbourWash | null {
+  switch (light) {
     case 'day':
       return null;
     case 'dusk':
@@ -28,7 +36,12 @@ export function harbourWash(now: Date): HarbourWash | null {
 
 /** Whether the windows, the ships and the harbour light are lit: from dusk until morning. */
 export function lightsAreOn(now: Date): boolean {
-  return windowLight(now) !== 'day';
+  return lightsAreOnFor(windowLight(now));
+}
+
+/** Whether the windows are lit in this light: from dusk until morning, in the harbour and on a raid. */
+export function lightsAreOnFor(light: WindowLight): boolean {
+  return light !== 'day';
 }
 
 /** How long the harbour light takes to swing across the bay and back. */

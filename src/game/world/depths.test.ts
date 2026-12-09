@@ -8,8 +8,14 @@ import {
   HARBOUR_CLOUD_DEPTH,
   HARBOUR_CLOUD_SPILL_DEPTH,
   HARBOUR_FREEZE_DEPTH,
+  INTERIOR_DIM_DEPTH,
   MARKER_BAND,
+  NIGHT_WASH_OVER,
   ON_AIR_BEAM_DEPTH,
+  RAID_CLOUD_DEPTH,
+  RAID_CLOUD_SPILL_DEPTH,
+  RAID_NIGHT_DEPTH,
+  RAID_NIGHT_LIGHTS_DEPTH,
   RAIN_DEPTH,
   ROOF_BAND,
   TERRAIN_DEPTH,
@@ -65,6 +71,24 @@ describe('what is drawn over what on the overworld', () => {
     // The edge spilt over open ground: over the night's wash, under every caption and figure.
     expect(WASH_DEPTH).toBeLessThan(HARBOUR_CLOUD_SPILL_DEPTH);
     expect(HARBOUR_CLOUD_SPILL_DEPTH).toBeLessThan(CAPTION_BAND);
+  });
+
+  it('lays a raid’s night over the map’s own art and under everything the raid says', () => {
+    // Over the ground, its overlay and its detail, where the buildings are drawn.
+    expect(atRow(TERRAIN_DEPTH, 2)).toBeLessThan(RAID_NIGHT_DEPTH);
+    expect(RAID_NIGHT_DEPTH).toBeLessThan(RAID_NIGHT_LIGHTS_DEPTH);
+    // Under a trainer's watched lane and a room's dim, and every mark from the
+    // vale's first row down: a mark is its band plus its row, so a wash laid
+    // where the harbour's is washed the finds of the vale's north alone.
+    expect(RAID_NIGHT_LIGHTS_DEPTH).toBeLessThan(WATCH_SHADING_DEPTH);
+    expect(RAID_NIGHT_LIGHTS_DEPTH).toBeLessThan(INTERIOR_DIM_DEPTH);
+    expect(RAID_NIGHT_LIGHTS_DEPTH).toBeLessThan(atRow(MARKER_BAND, 0));
+    // What stands over it takes it again as a copy a hair over its own art,
+    // and that copy stays under whatever is next above: a crown under a lid,
+    // a lid under the cloud, the cloud's edge under every caption.
+    expect(CANOPY_BAND + NIGHT_WASH_OVER).toBeLessThan(ROOF_BAND);
+    expect(ROOF_BAND + 0.01 + NIGHT_WASH_OVER).toBeLessThan(RAID_CLOUD_DEPTH);
+    expect(RAID_CLOUD_SPILL_DEPTH + NIGHT_WASH_OVER).toBeLessThan(CAPTION_BAND);
   });
 
   it('stands the beam on a player on air in front of everything behind them, under the rain and their own chevron', () => {

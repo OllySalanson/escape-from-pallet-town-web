@@ -375,6 +375,7 @@ import {
   MARKER_BAND,
   CANOPY_BAND,
   ROOF_BAND,
+  NIGHT_WASH_OVER,
   INTERIOR_DIM_DEPTH,
   TERRAIN_DEPTH,
   WATCH_SHADING_DEPTH,
@@ -482,6 +483,9 @@ import {
 import { raidCloud } from '../world/raidCloud';
 import { fileMap } from '../world/playerMaps';
 import { RaidCloudView } from '../world/raidCloudView';
+import { litBuildings } from '../world/raidNight';
+import { RaidNightView } from '../world/raidNightView';
+import { lightsAreOnFor, washFor, type HarbourWash } from '../base/harbourLight';
 import {
   fieldMoveLines,
   strengthUsedLine,
@@ -1144,6 +1148,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Dropping into the raid out of the cloud, while that is going on (`world/raidArrival.ts`). */
   /** The portal's cloud over what of the vale this raid is held from (`world/raidCloud.ts`). */
   private raidCloudView: RaidCloudView | null = null;
+  /** The raid's night, at dusk or after dark (`world/raidNight.ts`): made with the map, gone with it. */
+  private raidNight: RaidNightView | null = null;
   private arrival: {
     elapsedMs: number;
     readonly cloud: Phaser.GameObjects.TileSprite;
@@ -1765,6 +1771,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refusedLootIds.clear();
     // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
     this.raidCloudView = null;
+    this.raidNight = null;
     // Closed, not forgotten: a screen left up would hold the keyboard over whatever came next.
     this.mapScreen?.close();
     this.mapScreen = null;
@@ -2963,6 +2970,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.animateGroundInView(deltaMs);
     this.updateBird(deltaMs);
     this.updateRain(deltaMs);
+    this.raidNight?.setOutdoors((this.currentArea()?.kind ?? 'outdoors') === 'outdoors');
     this.updateOmen(deltaMs);
     this.advanceVillageCalls(deltaMs);
     this.listenToTheWater(deltaMs);
@@ -3349,7 +3357,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     ] as const) {
       this.createTileLayer(map, sheets, name, layer, depth, { streamed: true });
     }
+    // After dark the crowns over the figures take the night's wash through
+    // their own art, as the harbour's brims do: the wash under the marks never
+    // reaches them. No crown and brim share a tile, so nothing is washed twice.
+    const wash = this.nightWash();
+    if (wash) {
+      this.createTileLayer(map, sheets, 'canopy-night', layers.canopy, CANOPY_BAND + NIGHT_WASH_OVER, { streamed: true, wash });
+      this.createTileLayer(map, sheets, 'brim-night', layers.brim, CANOPY_BAND + NIGHT_WASH_OVER, { streamed: true, wash });
+    }
     this.createInteriors(map, sheets, layers);
+    this.createNight(sheets, wash);
 
     this.createExtractionPoints();
     this.createBoats();
@@ -3521,6 +3538,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * is not, which is the whole of the dark here. It is never a lock: a cave you
    * needed an item to walk through would be the corridor this game refuses.
    */
+  /**
+   * The night's wash for this raid, by the hour it was deployed at - the hour
+   * its clock chip says (`raidLight`) - or null by day and on a world seen
+   * with no raid.
+   */
+  private nightWash(): HarbourWash | null {
+    return this.runSession ? washFor(raidLight(this.runSession.plan)) : null;
+  }
+
+  /**
+   * A raid at dusk or after dark wears THE HARBOUR's night (`world/raidNight.ts`):
+   * its wash over the map's own art and under everything the raid says, and
+   * the windows of the buildings lit over it. Made with the map, so a world rebuilt after a fight
+   * or a door is night again at once.
+   */
+  private createNight(sheets: readonly Phaser.Tilemaps.Tileset[], wash: HarbourWash | null): void {
+    this.raidNight = null;
+    if (!wash) {
+      return;
+    }
+    const file = fileMap(this.currentMap.id);
+    // A file's outdoor buildings stand in its outdoors, wherever that lies in the grid.
+    const outdoors = this.currentMap.areas?.find((area) => area.id === undefined)?.rect ?? { x: 0, y: 0 };
+    this.raidNight = new RaidNightView(this, {
+      wash,
+      lightsOn: lightsAreOnFor(raidLight(this.runSession?.plan)),
+      buildings: file ? litBuildings(file.file.buildings, outdoors) : [],
+      detail: this.currentMap.layers.detail,
+      sheets,
+    });
+    this.mapObjects.push(...this.raidNight.objects);
+    this.raidNight.setOutdoors((this.currentArea()?.kind ?? 'outdoors') === 'outdoors');
+  }
+
   private createInteriors(
     map: Phaser.Tilemaps.Tilemap,
     sheets: Phaser.Tilemaps.Tileset[],
@@ -3537,9 +3588,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Two layers for the whole map's lids - the hillside and what stands on it
     // - keyed per interior: a map with two caves on it lifts the pair for
     // whichever one the player is in, and two caves are never entered at once.
+    // After dark each layer of the lid takes the night's wash a hair over its
+    // own art, so a pixel of hillside under what stands on it is washed once.
+    const wash = this.nightWash();
     const lid = [
       ...this.createTileLayer(map, sheets, 'roofGround', layers.roofGround, ROOF_BAND),
+      ...(wash ? this.createTileLayer(map, sheets, 'roofGround-night', layers.roofGround, ROOF_BAND + NIGHT_WASH_OVER, { wash }) : []),
       ...this.createTileLayer(map, sheets, 'roof', layers.roof, ROOF_BAND + 0.01),
+      ...(wash ? this.createTileLayer(map, sheets, 'roof-night', layers.roof, ROOF_BAND + 0.01 + NIGHT_WASH_OVER, { wash }) : []),
     ];
     for (const interior of this.currentMap.interiors) {
       this.roofLayers.set(interior.id, lid);
@@ -3702,7 +3758,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     name: string,
     layer: TileLayer,
     depth: number,
-    { streamed = false }: { readonly streamed?: boolean } = {},
+    { streamed = false, wash = null }: { readonly streamed?: boolean; readonly wash?: HarbourWash | null } = {},
   ): Phaser.Tilemaps.TilemapLayer[] {
     const chunks = new Map<string, { readonly x: number; readonly y: number; readonly layer: Phaser.Tilemaps.TilemapLayer }>();
     const make = (chunk: LayerChunk): Phaser.Tilemaps.TilemapLayer => {
@@ -3731,7 +3787,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         const x = chunk.x + tile.x;
         const y = chunk.y + tile.y;
         const tint = layer.tints[y]?.[x] ?? -1;
-        if (tint >= 0) {
+        if (wash) {
+          // A copy of the art filled with the night's colour, at the wash's
+          // strength on the tile itself: the layer's own alpha is a lid's to
+          // lift (`applyInteriorCover`).
+          tile.tint = wash.colour;
+          tile.tintFill = true;
+          tile.alpha = wash.alpha;
+        } else if (tint >= 0) {
           tile.tint = tint;
         }
         if (layer.flips[y]?.[x]) {
@@ -4192,7 +4255,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       collision[ty]?.[tx] === true || (layers.canopy.tiles[ty]?.[tx] ?? -1) >= 0 || (layers.brim.tiles[ty]?.[tx] ?? -1) >= 0;
     const cloud = file ? raidCloud({ width: file.file.width, height: file.file.height }, file.districts, clouded, tall) : null;
     if (cloud) {
-      this.raidCloudView = new RaidCloudView(this, cloud, clouded.join('+'), this.currentTile);
+      this.raidCloudView = new RaidCloudView(this, cloud, clouded.join('+'), this.currentTile, this.nightWash());
     }
   }
 
