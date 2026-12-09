@@ -500,14 +500,26 @@ export class GridArranging {
       return;
     }
     const name = gridName(grid);
-    if (this.heldPiece) {
-      if (this.heldPiece.owner !== name) {
+    const held = this.heldPiece;
+    if (held) {
+      if (held.owner !== name) {
         // Click, carry, click on the other container: the same move as a drag.
         const cell = cellAt(grid, event.clientX, event.clientY);
         if (cell) {
           this.transferTo(grid, cell.x, cell.y);
         }
         return;
+      }
+      // A tap says where: a finger has no hover to have brought the ghost under
+      // it first, so a tap on another square put the piece down where it had
+      // been picked up (the phone hunt, 9 Dec 2026). The square of the piece it
+      // was held by lands on the square tapped, as a drag's does. ENTER's click
+      // (`detail` 0) puts it down where the arrows carried it.
+      const cell = event.detail === 0 ? null : cellAt(grid, event.clientX, event.clientY);
+      const packing = cell ? this.host.packing(name) : null;
+      const shape = packing ? shapeOf(packing, held.ref, held.rotated) : null;
+      if (cell && shape) {
+        this.hoverTo(grid, cell.x - Math.min(this.grabX, shape.width - 1), cell.y - Math.min(this.grabY, shape.height - 1));
       }
       this.putDown();
       return;
