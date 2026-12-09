@@ -129,6 +129,15 @@ export interface MapSketchOptions<PropName extends string = string> {
 type Point = readonly [number, number];
 
 /**
+ * A tile in the stamp bookkeeping: `y * width + x` on the map, and its
+ * coordinates as text off it, where a number could stand for a tile on it.
+ * Every tile written was a text key once, and building one and hashing it on
+ * every write was most of the time a vast map took to sketch (the phone hunt,
+ * 9 Dec 2026).
+ */
+type TileKey = number | string;
+
+/**
  * A map under construction. Terrain, content and props are kept apart so a
  * landmark never erases the ground it stands on, and so an authored grid can be
  * compared against the approved design character for character.
@@ -141,19 +150,19 @@ export class MapSketch<PropName extends string = string> {
   private readonly content: (ContentChar | null)[][];
   private readonly planted: PlantedProp<PropName>[] = [];
   private readonly stamps: Readonly<Record<string, PropStamp<PropName>>>;
-  /** Stamped landmarks by the tile their letter was drawn on. */
-  private readonly stamped = new Map<string, PlantedProp<PropName>>();
+  /** Stamped landmarks by the tile their letter was drawn on (`keyOf`). */
+  private readonly stamped = new Map<TileKey, PlantedProp<PropName>>();
   /** For each tile a stamped landmark blocks, the letters of the landmarks that do. */
-  private readonly blockedBy = new Map<string, Set<string>>();
+  private readonly blockedBy = new Map<TileKey, Set<TileKey>>();
   /**
    * And the same the other way about: the tiles each letter claims. Without it
    * forgetting one landmark means walking every claim on the map, which is a
    * whole-map scan per tile written - three seconds of a 128x128 sketch, and
    * three seconds is a raid starting with a stutter rather than a map.
    */
-  private readonly claims = new Map<string, string[]>();
+  private readonly claims = new Map<TileKey, TileKey[]>();
   /** What each stamped letter's tile reverts to if its landmark is cut away. */
-  private readonly bareUnder = new Map<string, TerrainChar>();
+  private readonly bareUnder = new Map<TileKey, TerrainChar>();
 
   public constructor(options: MapSketchOptions<PropName>) {
     this.width = options.width;
@@ -206,24 +215,41 @@ export class MapSketch<PropName extends string = string> {
       // outlive it, and the next landmark stamped on the same tile is taken
       // away by ground cut beside a tree that is no longer there - a ledge
       // drawn over a lattice trunk lost its west end that way.
-      this.forgetStamp(`${x},${y}`);
+      const tile = this.keyOf(x, y);
+      this.forgetStamp(tile);
       // And so does ground cut to be walked under any tile it blocks.
       if (!isSolidTerrain(char)) {
-        for (const letter of this.blockedBy.get(`${x},${y}`) ?? []) {
+        for (const letter of this.blockedBy.get(tile) ?? []) {
           const bare = this.bareUnder.get(letter);
           if (this.stamped.delete(letter) && bare !== undefined) {
-            const [lx, ly] = letter.split(',').map(Number);
+            const [lx, ly] = this.tileOf(letter);
             this.terrain[ly][lx] = bare;
           }
         }
-        this.blockedBy.delete(`${x},${y}`);
+        this.blockedBy.delete(tile);
       }
     }
     return this;
   }
 
+  /** A tile's key in the stamp bookkeeping: see `TileKey`. */
+  private keyOf(x: number, y: number): TileKey {
+    return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < this.width && y < this.height
+      ? y * this.width + x
+      : `${x},${y}`;
+  }
+
+  /** The tile a key stands for. */
+  private tileOf(key: TileKey): Point {
+    if (typeof key === 'number') {
+      return [key % this.width, Math.floor(key / this.width)];
+    }
+    const [x, y] = key.split(',').map(Number);
+    return [x, y];
+  }
+
   /** Takes a stamped landmark off the map, and its claims on the tiles round it with it. */
-  private forgetStamp(letter: string): void {
+  private forgetStamp(letter: TileKey): void {
     this.stamped.delete(letter);
     this.bareUnder.delete(letter);
     for (const tile of this.claims.get(letter) ?? []) {
@@ -278,19 +304,19 @@ export class MapSketch<PropName extends string = string> {
           const x = x0 + column;
           const y = y0 + rowIndex;
           this.raw(x, y, stamp.ground);
-          this.stamped.set(`${x},${y}`, {
+          const letter = this.keyOf(x, y);
+          this.stamped.set(letter, {
             name: stamp.prop,
             x: x - stamp.anchor[0],
             y: y - stamp.anchor[1],
           });
           if (stamp.bare !== undefined) {
-            this.bareUnder.set(`${x},${y}`, stamp.bare);
+            this.bareUnder.set(letter, stamp.bare);
           }
-          const letter = `${x},${y}`;
-          const claimed: string[] = [];
+          const claimed: TileKey[] = [];
           for (const [dx, dy] of stamp.blocks ?? []) {
-            const tile = `${x + dx},${y + dy}`;
-            const letters = this.blockedBy.get(tile) ?? new Set<string>();
+            const tile = this.keyOf(x + dx, y + dy);
+            const letters = this.blockedBy.get(tile) ?? new Set<TileKey>();
             letters.add(letter);
             this.blockedBy.set(tile, letters);
             claimed.push(tile);

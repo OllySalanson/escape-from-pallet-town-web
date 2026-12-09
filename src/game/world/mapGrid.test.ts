@@ -141,6 +141,31 @@ describe('stamping landmarks into a drawing', () => {
       const map = woods().draw(4, 0, ['W', 'W', 'W', 'W', 'W']);
       expect(map.props()).toHaveLength(1);
     });
+
+    /**
+     * The sketch keeps its stamps by a tile's number on the map, `y * width + x`,
+     * which is fast to ask on every tile written. Off the map that number is a
+     * tile on it - one off the west edge is the last of the row above - so a
+     * tile off the map is kept by its coordinates instead, and nothing drawn on
+     * the map can be taken for it.
+     */
+    it('takes nothing drawn on the map for a tile off it', () => {
+      const map = new MapSketch<'tree'>({
+        width: 7,
+        height: 5,
+        fill: 'T',
+        stamps: { t: { prop: 'tree', anchor: [0, 0], ground: '.', blocks: [[-1, 0]] } },
+      }).draw(0, 2, ['t']);
+      // A tree whose letter lies off the map, in the column west of it.
+      map.draw(-1, 4, ['t']);
+      expect(map.props()).toHaveLength(2);
+      // (6, 1) and (6, 3) would be the numbers of (-1, 2) and (-1, 4).
+      map.draw(6, 1, [',', ',', ',']);
+      expect(map.props()).toEqual([
+        { name: 'tree', x: 0, y: 2 },
+        { name: 'tree', x: -1, y: 4 },
+      ]);
+    });
   });
 
   it('keeps landmarks planted by coordinate, which nothing drawn can remove', () => {

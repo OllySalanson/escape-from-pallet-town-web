@@ -47,7 +47,7 @@ import type { WorldLoot } from './loot';
 import { MapSketch, type PropStamp } from './mapGrid';
 import { PLAYER_MAP_TILESET, type PlayerMapPropName } from './tileset/playerMapTileset';
 import { TOWN_PIECES, type TownPieceName } from './generated/townPieces';
-import { MATERIAL_CHARS, MATERIALS, type Material } from './tileset/materials';
+import { MATERIAL_CHARS, MATERIALS, materialForChar, type Material } from './tileset/materials';
 import type { PropDefinition, TilesetCatalogue } from './tileset/catalogue';
 import {
   CAVE_STYLES,
@@ -3230,10 +3230,10 @@ function materialOf(letter: string | undefined): Material | undefined {
   if (letter === undefined) {
     return undefined;
   }
-  const ground = MAP_FILE_STAMPS[letter]?.ground ?? letter;
-  return (Object.keys(MATERIAL_CHARS) as Material[]).find(
-    (material) => MATERIAL_CHARS[material] === ground,
-  );
+  // Each material has a letter of its own, so this is the one material whose
+  // letter it is. It is asked of every tile of a file: a search of the list
+  // made new each time was a fifth of a second of the vale on a phone.
+  return materialForChar(MAP_FILE_STAMPS[letter]?.ground ?? letter);
 }
 
 /**
@@ -3408,21 +3408,25 @@ function namedWhole(file: MapFile, placed: PlacedArea): boolean {
 }
 
 function hasUnnamedOutdoorGround(file: MapFile): boolean {
-  const outdoorDistricts = (file.districts ?? []).filter((district) => district.area === undefined);
-  return file.ground.some((row, y) =>
-    [...row].some((letter, x) => {
+  // Where the outdoor districts are, laid out once rather than each asked of
+  // every tile: the vale's are eighty-odd, and its tiles 147,456.
+  const rows = file.ground.map((row) => [...row]);
+  const named = rows.map((letters) => new Uint8Array(letters.length));
+  for (const district of file.districts ?? []) {
+    if (district.area !== undefined) {
+      continue;
+    }
+    // A whole tile is in from the first whole number at or past its edge.
+    const left = Math.max(0, Math.ceil(district.x));
+    const right = Math.ceil(district.x + district.width);
+    for (let y = Math.max(0, Math.ceil(district.y)); y < Math.min(named.length, Math.ceil(district.y + district.height)); y += 1) {
+      named[y].fill(1, left, Math.max(left, Math.min(named[y].length, right)));
+    }
+  }
+  return rows.some((letters, y) =>
+    letters.some((letter, x) => {
       const material = materialOf(letter);
-      return (
-        material !== undefined &&
-        !MATERIALS[material].solid &&
-        !outdoorDistricts.some(
-          (district) =>
-            x >= district.x &&
-            x < district.x + district.width &&
-            y >= district.y &&
-            y < district.y + district.height,
-        )
-      );
+      return material !== undefined && !MATERIALS[material].solid && named[y][x] === 0;
     }),
   );
 }
