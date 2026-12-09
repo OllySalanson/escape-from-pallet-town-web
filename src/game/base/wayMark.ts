@@ -77,6 +77,13 @@ const isOnScreen = (target: { readonly x: number; readonly y: number }, view: Sc
  * Where the chevron stands on the screen for a target in the world, and which way
  * it points: over the target while that is on the screen, else at the screen's edge
  * pointing at it. Whole pixels, because anything else is a blurred one.
+ *
+ * `figures` are people standing still, from the top of their heads to their
+ * feet: it never stands on one. Over a spot with somebody stood right behind
+ * it, it stood on their face - BROCK's, at the workshop's cloud with the player
+ * to stand at his feet, all the way along Oak's walk to him (the second
+ * session's look, 9 Dec 2026) - so there it stands on the spot itself, the
+ * whole of its bob under their feet.
  */
 export function chevronTowards(
   target: { readonly x: number; readonly y: number },
@@ -84,14 +91,24 @@ export function chevronTowards(
   player: { readonly x: number; readonly y: number },
   elapsedMs: number,
   keepOff: readonly ScreenRect[] = [],
+  figures: readonly ScreenRect[] = [],
 ): { readonly x: number; readonly y: number; readonly angle: number } {
   const bob = Math.round(Math.sin(elapsedMs / BOB_MS) * BOB_PX);
+  const onScreen = (rect: ScreenRect): ScreenRect => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top });
   // What it must not stand over, on the screen: a sign it hid was a sign nobody read (playtest 51, finding 12).
-  const signs = keepOff.map((rect) => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top }));
+  const signs = keepOff.map(onScreen);
+  const people = figures.map(onScreen);
   if (isOnScreen(target, view)) {
     const x = Math.round(target.x - view.left);
-    const y = Math.round(target.y - view.top - OVER_THE_DOOR + bob);
-    return { x, y: riseClear(x, y, signs), angle: 180 };
+    const over = Math.round(target.y - view.top - OVER_THE_DOOR);
+    // Asked of the whole of its bob, from where it rests, as at the edge.
+    const reach = CHEVRON_HALF.short + BOB_PX;
+    const behind = people.filter(
+      (rect) => x + CHEVRON_HALF.long > rect.left && x - CHEVRON_HALF.long < rect.left + rect.width && over + reach > rect.top && over - reach < rect.top + rect.height,
+    );
+    const rest =
+      behind.length === 0 ? over : Math.max(Math.round(target.y - view.top), ...behind.map((rect) => Math.ceil(rect.top + rect.height))) + reach;
+    return { x, y: riseClear(x, rest + bob, [...signs, ...people]), angle: 180 };
   }
   const dx = target.x - player.x;
   const dy = target.y - player.y;
@@ -230,13 +247,15 @@ export class YardWayMark {
    * `captions` are the ones on show, in the world's pixels: it stands on none
    * of them, as the raid's does not. At the screen's edge it stood on the
    * first letter of whichever place's caption was seated there, and THE
-   * WAREHOUSES read HE WAREHOUSES.
+   * WAREHOUSES read HE WAREHOUSES. `figures`, the people it never stands on
+   * (`chevronTowards`), are in the world's pixels too.
    */
   public frame(
     elapsedMs: number,
     player: { readonly x: number; readonly y: number },
     hidden: boolean,
     captions: readonly ScreenRect[] = [],
+    figures: readonly ScreenRect[] = [],
   ): void {
     const view = this.scene.cameras.main.worldView;
     const at = chevronTowards(
@@ -245,6 +264,7 @@ export class YardWayMark {
       player,
       this.still ? 0 : elapsedMs,
       captions.length > 0 ? [...this.keepOff, ...captions] : this.keepOff,
+      figures,
     );
     this.image.setVisible(!hidden).setPosition(at.x, at.y).setAngle(at.angle);
   }

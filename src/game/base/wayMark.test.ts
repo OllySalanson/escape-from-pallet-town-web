@@ -64,6 +64,32 @@ describe('the way shown to a first raid', () => {
     expect(across.size).toBeGreaterThan(1);
   });
 
+  it("stands on the spot at a keeper's feet, never on the keeper's face (the second session's look, 9 Dec 2026)", () => {
+    // BROCK at the workshop's cloud, facing it, and the tile at his feet where
+    // the player is to stand: the spot's top-left at 288,320, and BROCK's
+    // figure head to feet on the tile above, as `BaseScene` hands it over.
+    const spot = { x: 296, y: 320 };
+    const brock = { left: 288, top: 298, width: 16, height: 23 };
+    const player = { x: 296, y: 400 };
+    const covers = (at: { readonly x: number; readonly y: number }, rect: typeof brock) =>
+      at.x + VIEW.left + 11 > rect.left && at.x + VIEW.left - 11 < rect.left + rect.width && at.y + VIEW.top + 8 > rect.top && at.y + VIEW.top - 8 < rect.top + rect.height;
+    // Over the spot as over a door, it stood on his face.
+    expect(covers(chevronTowards(spot, VIEW, player, 0), brock)).toBe(true);
+    for (let ms = 0; ms < 2000; ms += 23) {
+      const at = chevronTowards(spot, VIEW, player, ms, [], [brock]);
+      expect(covers(at, brock), `${ms}ms: at ${at.y + VIEW.top}`).toBe(false);
+      // On the spot itself, over it and pointing down.
+      expect(at.angle).toBe(180);
+      expect(at.x + VIEW.left).toBe(spot.x);
+      expect(at.y + VIEW.top).toBeGreaterThanOrEqual(spot.y);
+      expect(at.y + VIEW.top).toBeLessThanOrEqual(spot.y + 16);
+    }
+    // Somebody beside the spot, not behind it, moves nothing.
+    for (let ms = 0; ms < 2000; ms += 23) {
+      expect(chevronTowards(spot, VIEW, player, ms, [], [{ ...brock, left: 256 }])).toEqual(chevronTowards(spot, VIEW, player, ms));
+    }
+  });
+
   it('is always whole pixels and on the screen', () => {
     for (let ms = 0; ms < 2000; ms += 37) {
       const at = chevronTowards({ x: 0, y: 9000 }, VIEW, { x: 300, y: 320 }, ms);
