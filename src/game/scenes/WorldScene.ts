@@ -362,6 +362,7 @@ import { PARTNER_FRAME, arrivalPlace } from '../base/partner';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { PartnerFigure, type PartnerHost } from '../base/partnerFigure';
 import { ShinyGlints, glintHeadStart } from '../base/shinyGlint';
+import { HiddenGlints } from '../world/hiddenGlint';
 import { raidFollower, sameFollower, shinyFollowerSheets, type RaidFollower } from '../world/raidFollower';
 import { advanceLookMs, isLooking } from '../ui/captionReveal';
 import { GAME_FONT } from '../ui/gameFont';
@@ -1668,6 +1669,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private hunterStillMs = 0;
   /** The stars of every standing Pokemon about to be met shiny, with the figure they are round (`standsShiny`). */
   private figureGlints: { readonly glints: ShinyGlints; readonly sprite: Phaser.GameObjects.Sprite; readonly species: FigureSpeciesId }[] = [];
+  /** The glints of this map's hidden finds, made as the first is laid (`world/hiddenGlint.ts`). */
+  private hiddenGlints: HiddenGlints | null = null;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
   private stoodAs = '';
@@ -2362,6 +2365,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.updatePartner(deltaMs);
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
+    this.hiddenGlints?.update(deltaMs);
     this.tendTrainerGlints();
     this.tendGuards(deltaMs);
     this.sayGuardBeaten();
@@ -4384,18 +4388,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.isLootAvailable(),
       this.collectedLootIds,
     )) {
-      // A hidden spot is drawn as nothing at all, as FireRed hides an item in
-      // a tile: it is found by walking onto it, and only then said. The one
-      // exception is the treasure map's: the whole chart put an X on this
-      // tile, so the sand has it too.
+      const x = loot.position.x * TILE_SIZE + TILE_SIZE / 2;
+      const y = loot.position.y * TILE_SIZE + TILE_SIZE / 2;
+      // A hidden spot is drawn as nothing but a glint now and then, as FireRed
+      // hides an item in a tile: it is found by walking onto it, and only then
+      // said. A secret's nook does not glint, as its clue is how it is found;
+      // and the treasure map's is the one drawn, because the whole chart put
+      // an X on this tile, so the sand has it too.
       if (loot.hidden) {
         if (loot.secret === TREASURE_SECRET_ID && loot.itemId === CHEST_ITEM_ID) {
           this.createTreasureCross(loot);
+        } else if (loot.secret === undefined && !this.reducedMotion) {
+          (this.hiddenGlints ??= new HiddenGlints(this)).add(loot.id, loot.position, x, y, atRow(MARKER_BAND, loot.position.y));
         }
         continue;
       }
-      const x = loot.position.x * TILE_SIZE + TILE_SIZE / 2;
-      const y = loot.position.y * TILE_SIZE + TILE_SIZE / 2;
       const marker = this.add
         .image(x, y, iconTextureKey(itemIconName(loot.itemId)))
         .setDepth(atRow(MARKER_BAND, loot.position.y));
@@ -11619,6 +11626,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.watchedGround = [];
     this.figureGlints.forEach(({ glints }) => glints.destroy());
     this.figureGlints = [];
+    this.hiddenGlints?.destroy();
+    this.hiddenGlints = null;
     this.npcSprites.clear();
     this.npcAppearances.clear();
     this.idleFigures = [];
@@ -12104,13 +12113,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * A piece's icon, and a prize's gleam and caption. The gleam pulses on a
-   * tween of its own, so it is stopped as well as destroyed: left behind, it
-   * shone over an empty tile until the next fight rebuilt the map.
+   * A piece's icon or a hidden one's glint, and a prize's gleam and caption.
+   * The gleam pulses on a tween of its own, so it is stopped as well as
+   * destroyed: left behind, it shone over an empty tile until the next fight
+   * rebuilt the map.
    */
   private takeLootMarksOff(lootId: string): void {
     this.lootSprites.get(lootId)?.destroy();
     this.lootSprites.delete(lootId);
+    this.hiddenGlints?.remove(lootId);
     const gleam = this.prizeGleams.get(lootId);
     if (gleam) {
       this.tweens.killTweensOf(gleam);
@@ -12207,7 +12218,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // `FIND_CHIP_MS`). What the raid went down for is still a box, and so is a
     // hidden one and a find the pack moved things round to fit.
     // Money is found as a sum, the way these games pay it out: "You found ₽40!".
-    // A hidden spot is a surprise nobody could see coming, and keeps its box as FireRed's does.
+    // A hidden spot keeps its box, as FireRed's does: nothing but a glint now and then said it was there.
     const note = this.reseatNote();
     if (!note && !isStake(loot!) && !isPrize(loot!) && !loot!.hidden) {
       this.popFind(item.id, loot!.quantity);

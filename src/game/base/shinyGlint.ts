@@ -162,7 +162,7 @@ export class ShinyGlints {
       const glint = this.drawn[index] ?? (this.drawn[index] = { graphics: this.scene.add.graphics(), frame: null });
       if (glint.frame !== mote.frame) {
         glint.frame = mote.frame;
-        paintGlint(glint.graphics, mote.frame);
+        paintPixelArt(glint.graphics, GLINT_ART[mote.frame], GLINT_INKS);
       }
       glint.graphics
         .setPosition(Math.round(x + mote.dx), Math.round(y + mote.dy))
@@ -201,15 +201,22 @@ export class ShinyGlints {
   }
 }
 
-/** One picture of a glint, its middle pixel on the graphics' own origin. */
-function paintGlint(graphics: Phaser.GameObjects.Graphics, frame: GlintFrame): void {
-  const rows: readonly string[] = GLINT_ART[frame];
+/**
+ * One square, odd picture of a glint, a pixel at a time in `inks` (`.` is
+ * nothing), its middle pixel on the graphics' own origin. A hidden find's
+ * glint is painted with it too (`world/hiddenGlint.ts`).
+ */
+export function paintPixelArt(
+  graphics: Phaser.GameObjects.Graphics,
+  rows: readonly string[],
+  inks: Readonly<Record<string, number>>,
+): void {
   const half = (rows.length - 1) / 2;
   graphics.clear();
   rows.forEach((row, y) =>
     [...row].forEach((ink, x) => {
       if (ink !== '.') {
-        graphics.fillStyle(GLINT_INKS[ink], 1).fillRect(x - half, y - half, 1, 1);
+        graphics.fillStyle(inks[ink], 1).fillRect(x - half, y - half, 1, 1);
       }
     }),
   );

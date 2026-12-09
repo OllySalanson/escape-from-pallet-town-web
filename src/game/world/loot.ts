@@ -9,8 +9,11 @@ export interface WorldLoot {
   readonly itemId: ItemId;
   readonly quantity: number;
   /**
-   * Lying where nobody can see it: drawn as nothing until it is stepped on, as
-   * FireRed hides an item in a tile. Only a map maker hides one.
+   * Lying where nobody can see it: drawn as nothing but a glint now and then
+   * (`world/hiddenGlint.ts`) until it is stepped on, as FireRed hides an item
+   * in a tile. Greystone Vale hides nearly half of its item spots (`hidden` on
+   * a district program's `itemSpots`), and a player's map hides one where its
+   * maker said so. A secret's nook lies hidden too, and does not glint.
    */
   readonly hidden?: boolean;
   /**
