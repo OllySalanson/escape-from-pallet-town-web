@@ -42,6 +42,9 @@ describe("the wireless window's words", () => {
     const beside = 'Somebody is hunting you. Far off, north-west.';
     expect(wirelessFits(beside)).toBe(true);
     expect(wirelessSays([long, beside], true)).toBe(beside);
+    // And a hunter a short walk off, the longest way it is said.
+    const close = 'Somebody is hunting you. Close by, north-west.';
+    expect(wirelessSays([long, close], true)).toBe(close);
   });
 
   it('breaks two rows between sentences, the evenest way, and never leaves a word alone', () => {

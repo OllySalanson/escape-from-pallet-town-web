@@ -277,7 +277,7 @@ compass is then after that thing (`describe().raid.way.thing` and `.asked`), gre
 to a way home, with its picture beside the dial, still after it once the set is
 looked at again and put away untouched, and back on the raid's own errand once the
 set is left on YOU; on a new save's first raid it fails a compass that left
-the catch. With `--hunter=N` it brings the hunters out and checks that Oak rings
+the catch. With `--hunter=N` it brings the hunters out, the nearest after the player N steps' walk off, and checks that Oak rings
 (`objectives/oakRings.ts`): his key beside the game - the bar's on a desktop, the
 tray's on a phone - is lit, no box came up, it has stopped shaking and is still lit
 two seconds on, O opens the set on the hunter, and the light then goes.
