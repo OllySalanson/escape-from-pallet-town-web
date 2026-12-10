@@ -265,6 +265,12 @@ try {
         steps.push(k); x += dx; y += dy; }
       return steps; })()`);
     if (!route) {
+      // The world is let move on before the walk is given up, so a caller that plans
+      // again finds it changed. A hunter caught the player in a pocket with one way
+      // out, stood in it, and his line was still to come: planned again at once,
+      // forty walks went by in no game time at all, the line never came up to be
+      // read, and the raid "never ended" (1366x768 at 125%, 10 Dec 2026).
+      await wait(300);
       throw new Error(`nothing walks to ${what}`);
     }
     const runs = [];
