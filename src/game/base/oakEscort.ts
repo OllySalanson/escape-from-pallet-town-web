@@ -243,6 +243,18 @@ export const OAK_TO_THE_DOOR = says('OAK', "Well? Let's see it open!");
 /** Oak at the Bolthole's door, once the key has turned: in they go, and his own want waits for them to come out. */
 export const OAK_SENDS_YOU_IN = says('OAK', "In you go - it's yours!");
 
+/**
+ * Oak, out of THE BOLTHOLE with the house had: the harbour is theirs now, and
+ * the two ways on from here (the captain's homecoming, 10 Dec 2026: "Oak says,
+ * You're now free to explore ... it should also be clear that you can just
+ * free play and raid if you want to, or do missions to unlock more of the
+ * harbour"). One box, said while the camera looks along the cloud to his lab
+ * and its edge stirs (`BaseScene.oakCallsYouBack`): the cloud is what the
+ * missions open, shown rather than explained. The words are the captain's to
+ * set; these are his, cut to a box.
+ */
+export const OAK_FREE_TO_EXPLORE = says('OAK', "You're free to explore now! Raid as you like, or do missions to open up more of the harbour.");
+
 /** Oak at the Bolthole's door, home with the partner fainted: in, and then to Joy. */
 export const oakSendsYouToJoy = (partner: string): string => says('OAK', `It's yours! Now get ${partner} to JOY.`);
 
@@ -564,6 +576,61 @@ export function oakStandsAside(
   const best = waits[0];
   return best ? { wait: best.wait, oak: best.oak, stepIn: best.stepIn } : null;
 }
+
+/**
+ * Oak's way when he leads the player to the spot (the captain's homecoming, 10
+ * Dec 2026: "Oak should lead you to the policeman", a step ahead of them as
+ * firstmate picked). Beside them he cannot get ahead at their own pace, so he
+ * steps out in front while they stand, as he says where they are off to: onto
+ * the walk they will take to the spot (`straightestPath` from where they
+ * stand, the way they face), round them and never through where they stand or
+ * further along it, to its second tile (`toTheFront`). Then on along it ahead
+ * of them, and off it to where he is to stand (`to`: his place in the line, or
+ * where he waits off their way) from the tile of it nearest there, as late as
+ * there is one, never onto the spot or the tile they step into it from, nor
+ * onto the walk after the tile he leaves it at (`on`). Null where their walk
+ * is too short to lead along, or there is no way in front of them or off it:
+ * then he goes straight to `to`.
+ */
+export function leadWay(
+  player: GridPosition,
+  facing: Direction,
+  front: GridPosition,
+  oakFrom: GridPosition,
+  to: GridPosition,
+  blocked: (tile: GridPosition) => boolean,
+  inTheWay: (tile: GridPosition) => boolean = () => false,
+): { readonly toTheFront: readonly GridPosition[]; readonly on: readonly GridPosition[] } | null {
+  const walk = straightestPath(player, facing, front, blocked);
+  if (!walk || walk.length < LEAD_FROM) {
+    return null;
+  }
+  const onTheWalk = (tile: GridPosition, from: number): boolean => walk.slice(from).some((step) => same(step, tile));
+  const join = same(oakFrom, walk[1])
+    ? [walk[1]]
+    : straightestPath(oakFrom, 'down', walk[1], (tile) => blocked(tile) || inTheWay(tile) || same(tile, player) || onTheWalk(tile, 2));
+  if (!join) {
+    return null;
+  }
+  const leaves = walk
+    .map((tile, index) => ({ tile, index }))
+    .slice(2, walk.length - 2)
+    .sort((a, b) => apart(a.tile, to) - apart(b.tile, to) || b.index - a.index);
+  for (const { tile, index } of leaves) {
+    const off = same(tile, to) ? [to] : straightestPath(tile, 'down', to, (each) => blocked(each) || inTheWay(each) || onTheWalk(each, index + 1));
+    if (off) {
+      return { toTheFront: [...join, walk[2]], on: [...walk.slice(2, index + 1), ...off.slice(1)] };
+    }
+  }
+  return null;
+}
+
+/**
+ * The fewest tiles a walk to the spot is led along, where they stand and the
+ * spot among them (`leadWay`): two in front of them, one to walk ahead of
+ * them on, and the two they walk into the spot along.
+ */
+const LEAD_FROM = 5;
 
 /** How far off the partner Oak may stand, in steps, where the ground before a keeper is a path one tile wide. */
 const OAK_STANDS_OFF = 4;

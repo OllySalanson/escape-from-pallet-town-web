@@ -522,7 +522,9 @@ with me!", every driver of the first homecoming (`firstRaid.mjs --home`,
 it to her doorstep and a step in, and up to her counter, as a player does. Each run's key goes down
 while the last step of the run before is still under way, so a run is counted
 from where that step lands; and while nobody can get through (Joy and Oak on the
-only way to her door) it waits where it stands and looks again.
+only way to her door) it waits where it stands and looks again. Handed a `goal`
+it walks there instead, as a player walks up to a keeper with no arrow on them
+(`BESIDE_THE_KEEPER` is the free tile beside the keeper at the shore).
 
 `harbourCloud.mjs <url> <dir> [--port=N]` plays THE HARBOUR under the portal's
 cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
@@ -604,8 +606,12 @@ put in the vault there and the missions before it handed over (or, with
 three legs - `firstRaid.mjs --catch --home`, mission 2 and its homecoming - are
 one save and one page): mission 1 is
 Joy, her square waking, and Oak's walk on to the POLICEMAN with MISSION 2's
-ribbon stamped; mission 2 is the key handed to the POLICEMAN, the house waking,
-its door going up, and Oak giving MISSION 3 and going to his lab's cloud. From
+ribbon stamped, then back with him to THE RAID ARENA's door and up the runner
+behind him to his place at the rail, with Oak a step ahead of the player on
+every walk (`oak-a-step-ahead` pictures it once); mission 2 is the key handed to the POLICEMAN,
+the house waking, its door going up, in and out, Oak saying the harbour is theirs
+as the camera looks along the cloud to his lab, and walked up to at his lab's
+cloud, his parcel said and MISSION 3's ribbon stamped. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab; `--own-way` presses ESC on the walk out and checks the piece wakes anyway,

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { describe, expect, it } from 'vitest';
-import { ScriptedWalker } from './scriptedWalker';
+import { LEAD_REACH, ScriptedWalker } from './scriptedWalker';
 
 /** A sprite that only remembers where it was put. */
 function sprite(): Phaser.GameObjects.Sprite {
@@ -85,5 +85,91 @@ describe('somebody walked by a script, stood in the way of', () => {
     expect(walker.held).toBe(false);
     expect(walker.standing).toBe(true);
     expect(walker.tile).toEqual({ x: 0, y: 5 });
+  });
+});
+
+/**
+ * Oak leading the player to a keeper, or up the hall to the rail: the captain's
+ * homecoming, 10 Dec 2026 ("Oak should lead you to the policeman"), a step
+ * ahead of them as firstmate picked.
+ */
+describe('somebody walked a step ahead of somebody they lead', () => {
+  const apart = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+  it('goes on ahead no further than LEAD_REACH from them, and waits there for as long as they stand, without giving up', () => {
+    const walker = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    const player = { x: 1, y: 0 };
+    walker.leads = () => ({ them: player, to: { x: 1, y: 7 } });
+    let arrived = false;
+    walker.walk(down(8), () => {
+      arrived = true;
+    });
+    walker.update(STEP_MS * 10, nobody);
+    walker.update(60_000, nobody);
+    expect(walker.tile).toEqual({ x: 0, y: 1 });
+    expect(apart(walker.tile, player)).toBeLessThanOrEqual(LEAD_REACH);
+    expect(walker.held).toBe(false);
+    expect(walker.gone).toBe(false);
+    expect(arrived).toBe(false);
+  });
+
+  it('takes its next step as they take theirs, never further ahead than LEAD_REACH, and gets there', () => {
+    const walker = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    // They walk down beside its way, a step at a time, at its pace.
+    const player = { x: 1, y: 0 };
+    walker.leads = () => ({ them: player, to: { x: 1, y: 7 } });
+    let arrived = false;
+    walker.walk(down(8), () => {
+      arrived = true;
+    });
+    for (let frame = 0; frame < 80 && !arrived; frame += 1) {
+      if (frame % 4 === 0 && player.y < 7) {
+        player.y += 1;
+      }
+      walker.update(STEP_MS / 4, nobody);
+      for (const tile of [walker.tile, walker.toward].filter((each) => each !== null)) {
+        expect(apart(tile, player)).toBeLessThanOrEqual(LEAD_REACH);
+      }
+    }
+    expect(arrived).toBe(true);
+    expect(walker.tile).toEqual({ x: 0, y: 7 });
+  });
+
+  it('with nobody to lead any more, walks on as anybody does', () => {
+    const walker = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    let leading = true;
+    walker.leads = () => (leading ? { them: { x: 1, y: 0 }, to: { x: 1, y: 7 } } : null);
+    walker.walk(down(8));
+    walker.update(STEP_MS * 10, nobody);
+    expect(walker.tile).toEqual({ x: 0, y: 1 });
+    leading = false;
+    walker.update(STEP_MS * 10, nobody);
+    expect(walker.tile).toEqual({ x: 0, y: 7 });
+  });
+
+  it('never waits for somebody further on than it, gone their own way: it walks on', () => {
+    const walker = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    // Down another way to the place it leads them to, and a tile from it.
+    walker.leads = () => ({ them: { x: 1, y: 7 }, to: { x: 0, y: 7 } });
+    walker.walk(down(8));
+    walker.update(STEP_MS * 10, nobody);
+    expect(walker.tile).toEqual({ x: 0, y: 7 });
+  });
+
+  it('stood on the way it has still to walk, they went round it: it goes the way it is handed instead, once, and leads no more', () => {
+    const walker = new ScriptedWalker(sprite(), 'prof-oak', { x: 0, y: 0 }, 'down', STEP_MS);
+    const player = { x: 0, y: 5 };
+    walker.leads = () => ({ them: player, to: { x: 0, y: 7 } });
+    let instead = 0;
+    walker.overtaken = () => {
+      instead += 1;
+      walker.walk([walker.tile, { x: 1, y: walker.tile.y }]);
+    };
+    walker.walk(down(8));
+    walker.update(STEP_MS * 10, (tile) => tile.x === player.x && tile.y === player.y);
+    expect(instead).toBe(1);
+    expect(walker.leads).toBeNull();
+    expect(walker.tile).toEqual({ x: 1, y: 0 });
+    expect(walker.standing).toBe(true);
   });
 });

@@ -10,12 +10,15 @@ import { TILE_SIZE } from '../worldMap';
 import { partnerFrame } from './partner';
 import {
   CUSHION_LIFT,
+  JUMP_ON_MS,
+  JUMP_ON_PIXELS,
   PARTNER_BED_ID,
   SETTLE_MS,
   SETTLE_TURNS,
   TROT_STEP_MS,
   byTheWayOut,
   cushionLift,
+  jumpOnLift,
   partnerBed,
   pathToBed,
   pathToHeel,
@@ -203,6 +206,8 @@ describe('the partner going to its bed', () => {
   }
 
   const drawnAt = (sprite: Drawn): number => (sprite.x - PARTNER_SPRITE_X_OFFSET) / TILE_SIZE;
+  /** How long it takes to be up on its bed: a trot step a tile, and the jump onto it. */
+  const ON_THE_BED = TROT_STEP_MS * (PATH.length - 1) + JUMP_ON_MS;
 
   it('trots ahead to it a tile at a time, walking, and is on it once every tile is crossed', () => {
     const { partner, sprite } = home();
@@ -212,17 +217,35 @@ describe('the partner going to its bed', () => {
     expect(sprite.frame.name).toBe(partnerFrame('left', 1));
     partner.update((TROT_STEP_MS * 3) / 4);
     const beside = sprite.y;
-    partner.update(TROT_STEP_MS * 2);
+    partner.update(TROT_STEP_MS + JUMP_ON_MS);
     expect(partner.place.tile).toEqual(BED);
     expect(drawnAt(sprite)).toBe(BED.x);
     // Up on the cushion, its rim showing under its feet.
     expect(beside - sprite.y).toBe(CUSHION_LIFT);
   });
 
+  it('jumps up onto it: the last step is twice a trot step, up in an arc higher than a hop, and lands on the cushion', () => {
+    // The captain's homecoming, 10 Dec 2026: "your Pokemon can jump on its little bed".
+    const { partner, sprite } = home();
+    partner.goToBed(BED, PATH);
+    partner.update(TROT_STEP_MS * (PATH.length - 1));
+    const before = sprite.y;
+    partner.update(JUMP_ON_MS / 2);
+    expect(drawnAt(sprite)).toBeCloseTo((PATH[PATH.length - 2].x + BED.x) / 2);
+    // Halfway up the jump it is higher than the cushion alone lifts it by more than a hop's top.
+    expect(before - sprite.y).toBeGreaterThan(JUMP_ON_PIXELS);
+    partner.update(JUMP_ON_MS / 2);
+    expect(drawnAt(sprite)).toBe(BED.x);
+    expect(before - sprite.y).toBe(CUSHION_LIFT);
+    expect(jumpOnLift(0)).toBe(0);
+    expect(jumpOnLift(0.5)).toBe(JUMP_ON_PIXELS);
+    expect(jumpOnLift(1)).toBe(0);
+  });
+
   it('turns round on it, then settles with its happy bubble and a hop, facing out into the room', () => {
     const { partner, sprite, bubbles } = home();
     partner.goToBed(BED, PATH);
-    partner.update(TROT_STEP_MS * PATH.length + 1);
+    partner.update(ON_THE_BED + 1);
     const seen: number[] = [];
     for (let ms = 20; ms < SETTLE_MS; ms += 20) {
       partner.update(20);
@@ -239,7 +262,7 @@ describe('the partner going to its bed', () => {
   it('rests on it while the player walks about, and goes with them when they leave', () => {
     const { partner } = home();
     partner.goToBed(BED, PATH);
-    partner.update(TROT_STEP_MS * PATH.length + SETTLE_MS + 40);
+    partner.update(ON_THE_BED + SETTLE_MS + 40);
     partner.follow(PLAYER, { x: 8, y: 7 });
     partner.arrived();
     expect(partner.place.tile).toEqual(BED);
@@ -252,7 +275,7 @@ describe('the partner going to its bed', () => {
   it('gets up at the way out and trots back to the player\'s heel, and follows them from there', () => {
     const { partner } = home();
     partner.goToBed(BED, PATH);
-    partner.update(TROT_STEP_MS * PATH.length + SETTLE_MS + 40);
+    partner.update(ON_THE_BED + SETTLE_MS + 40);
     partner.comeToHeel([{ x: 5, y: 6 }, { x: 6, y: 6 }, { x: 6, y: 7 }]);
     expect(partner.bedTile).toBeNull();
     partner.update(TROT_STEP_MS * 3);
@@ -277,7 +300,7 @@ describe('the partner going to its bed', () => {
   it('put away, its bed is gone, and it is at the player\'s heel on their next step', () => {
     const { partner } = home();
     partner.goToBed(BED, PATH);
-    partner.update(TROT_STEP_MS * PATH.length + SETTLE_MS + 40);
+    partner.update(ON_THE_BED + SETTLE_MS + 40);
     partner.leaveBed();
     partner.follow(PLAYER, { x: 8, y: 7 });
     expect(partner.place.tile).toEqual(PLAYER);

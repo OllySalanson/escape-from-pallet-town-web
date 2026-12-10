@@ -16,7 +16,8 @@ vi.mock('phaser', () => ({
 
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { HOUSE_DOOR_ID, doorNamed } from '../base/doors';
-import { OAK_SENDS_YOU_IN, saidBy } from '../base/oakEscort';
+import { CLOUD_BANKS } from '../base/harbourCloud';
+import { OAK_FREE_TO_EXPLORE, OAK_SENDS_YOU_IN } from '../base/oakEscort';
 import type { GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
@@ -77,6 +78,7 @@ function atTheBoltholeDoor() {
       then();
     },
     oakToHisShore: () => events.push("Oak to his lab's cloud"),
+    lookAtTheCloud: () => false,
   });
   return { scene: scene as unknown as Driven, said, stamped, events, oak };
 }
@@ -105,19 +107,48 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     expect(scene.oakAtTheHouseDoor).not.toBeNull();
   });
 
-  it('walked off the doorstep, he calls them back with the parcel, stamps its ribbon and goes to his lab', () => {
+  it('walked off the doorstep, he says the harbour is theirs and goes to his lab with the parcel - no "Wait!", no ribbon here', () => {
     const { scene, said, stamped, events, oak } = atTheBoltholeDoor();
     scene.oakGivesHisOwn({ phase: 'show' }, oak);
 
     scene.targetTile = { x: doorstep.x - 1, y: doorstep.y };
     scene.advanceStep(1000);
 
-    expect(said).toEqual([OAK_SENDS_YOU_IN, ...parcel.errand.asks.map((line) => saidBy('OAK', line))]);
-    expect(said[1]).toMatch(/^OAK: "Wait!/);
-    expect(stamped).toEqual(['oaks-parcel']);
+    // The captain's homecoming, 10 Dec 2026: free to explore, and the parcel
+    // waits as a mission at his lab's cloud rather than on the doorstep.
+    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_FREE_TO_EXPLORE]);
+    expect(stamped).toEqual([]);
     expect(events).toEqual(["Oak to his lab's cloud"]);
     expect(scene.oakAtTheHouseDoor).toBeNull();
     // The way to THE RAID ARENA comes up: the next raid is the way now.
     expect(scene.sentIn).toBe(false);
+  });
+
+  it('as he says it the camera looks along the cloud to his lab, its edge stirs, and he sets off once it is back', () => {
+    const { scene, said, events, oak } = atTheBoltholeDoor();
+    const looks: string[] = [];
+    let bumpedAt: GridPosition | null = null;
+    Object.assign(scene as object, {
+      still: false,
+      lookAtTheCloud: (bank: number, withOak: boolean) => {
+        looks.push(`look ${bank} ${withOak}`);
+        return true;
+      },
+      time: { delayedCall: (_ms: number, then: () => void) => then() },
+      cloud: { bumped: (tile: GridPosition) => (bumpedAt = tile) },
+      lookBackFromTheCloud: (then: () => void) => {
+        looks.push('back');
+        then();
+      },
+    });
+    scene.oakGivesHisOwn({ phase: 'show' }, oak);
+    scene.targetTile = { x: doorstep.x - 1, y: doorstep.y };
+    scene.advanceStep(1000);
+
+    expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_FREE_TO_EXPLORE]);
+    const lab = CLOUD_BANKS.findIndex((bank) => bank.id === 'lab');
+    expect(looks).toEqual([`look ${lab} true`, 'back']);
+    expect(bumpedAt).toEqual(CLOUD_BANKS[lab].look);
+    expect(events).toEqual(["Oak to his lab's cloud"]);
   });
 });

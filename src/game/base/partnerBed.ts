@@ -22,6 +22,21 @@ export const PARTNER_BED_ID = 'ball-cushion';
 /** How long the partner takes over each tile of its trot home: a little quicker than the player's walk. */
 export const TROT_STEP_MS = 120;
 
+/**
+ * The last step of its trot, up onto the cushion, is a jump (the captain's
+ * homecoming, 10 Dec 2026: "your Pokemon can jump on its little bed"): twice
+ * as long as a trot step, up in an arc as it goes.
+ */
+export const JUMP_ON_MS = TROT_STEP_MS * 2;
+
+/** How high the jump onto the cushion goes at its top, in pixels: twice a hop's. */
+export const JUMP_ON_PIXELS = 6;
+
+/** How far up the jump onto the cushion is, `progress` (0 to 1) through it, in whole pixels. */
+export function jumpOnLift(progress: number): number {
+  return Math.round(JUMP_ON_PIXELS * Math.sin(Math.PI * Math.min(1, Math.max(0, progress))));
+}
+
 /** Once round on the cushion, a facing at a time, ending looking out into the room. */
 export const SETTLE_TURNS: readonly Direction[] = ['left', 'up', 'right', 'down'];
 

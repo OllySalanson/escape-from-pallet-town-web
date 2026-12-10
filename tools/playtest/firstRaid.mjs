@@ -12,9 +12,10 @@
 // that moment is said (PAD: ...), counted, and made as a key, so the run goes on. --home goes
 // on from the result into the harbour: Oak's tour after the first mission, every
 // line read and pictured - out of Joy's Center by its mat once she is done, as a
-// player walks out, and on with Oak to the POLICEMAN - until the player is their
-// own again. --again goes on from there to the second raid: back through the
-// Raid Arena's door, up the runner to the fence, SPACE on whatever asks and the
+// player walks out, on with Oak to the POLICEMAN, and back with him to the
+// Raid Arena and in - until the player is their own again. --again goes on
+// from there to the second raid: up the runner to the fence (through the
+// Arena's door first, on a build that leaves them outside), SPACE on whatever asks and the
 // key the rim card's keys line names, every box and screen read and pictured,
 // until the second raid is the player's.
 //
@@ -881,10 +882,14 @@ try {
       await wait(1000);
       await shot('home-their-own-again');
       if (again) {
-        // The second raid, as the same newcomer: back through the Arena's door
-        // Oak left them at, up the runner to the fence, SPACE on whatever asks,
-        // every box and every new screen read and pictured, and over.
-        await walk(`b.doors.find((door) => door.id === 'raid-arena').tiles`, 'the Raid Arena\'s door');
+        // The second raid, as the same newcomer: back in the Arena - Oak walks
+        // them there from the POLICEMAN ("To the rail!", the captain's
+        // homecoming, 10 Dec 2026), else through its door on their own - up the
+        // runner to the fence, SPACE on whatever asks, every box and every new
+        // screen read and pictured, and over.
+        if (!(await base(`b.room?.id === 'raid-arena'`))) {
+          await walk(`b.doors.find((door) => door.id === 'raid-arena').tiles`, 'the Raid Arena\'s door');
+        }
         for (let guard = 0; guard < 40 && !(await base(`b.sys.isActive() && b.ready && !b.leaving && b.room?.id === 'raid-arena'`)); guard += 1) {
           if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.room && !b.targetTile`)) {
             await tap('ArrowUp');

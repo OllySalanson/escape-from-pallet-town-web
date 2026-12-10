@@ -16,6 +16,12 @@ const GIVE_UP_MS = 2_500;
 const FADE_MS = 250;
 
 /**
+ * How far ahead of whoever they lead somebody walks, in steps: a step ahead of
+ * them, and two while that step is being taken (`ScriptedWalker.leads`).
+ */
+export const LEAD_REACH = 2;
+
+/**
  * Somebody walked along a path by a script, as FireRed's `applymovement` walks
  * a person: a tile at a time, a stride on each foot in turn, timed by the
  * frames it is handed, so a slow frame loses nothing and a step that ends part
@@ -48,6 +54,24 @@ export class ScriptedWalker {
    * like. Stopped by somebody else for good, he is `held` instead.
    */
   public patient = false;
+  /**
+   * Somebody this one walks a step ahead of - where they stand or are stepping
+   * to, and where they are going - or null with nobody: Oak leading the player
+   * to a keeper or the rail (firstmate's pick, 10 Dec 2026). While they are
+   * further from where they are going than its next step is, it takes that
+   * step only if it leaves it within `LEAD_REACH` steps of them, and waits for
+   * them otherwise, for as long as it takes. Level with them or behind, it
+   * walks on: a player who goes their own way is never waited for there.
+   */
+  public leads: (() => { readonly them: GridPosition; readonly to: GridPosition } | null) | null = null;
+  /**
+   * What it does instead, once, if whoever it leads stands on the way it has
+   * still to walk: they went round it and on ahead, and it would wait behind
+   * them for good (the first-session critic's tenth round, 10 Dec 2026: the
+   * player got ahead of Oak up the hall and stood at the rail, on his way to
+   * his place, and he stood on the runner behind them).
+   */
+  public overtaken: (() => void) | null = null;
 
   public constructor(sprite: Phaser.GameObjects.Sprite, design: CharacterDesignId, at: GridPosition, facing: Direction, stepMs: number) {
     this.sprite = sprite;
@@ -175,6 +199,19 @@ export class ScriptedWalker {
     while (!this.standing && leftMs > 0) {
       const next = this.path[this.index + 1];
       if (this.progress === 0) {
+        const led = this.leads?.() ?? null;
+        const apart = (a: GridPosition, b: GridPosition): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+        const ahead = this.path.slice(this.index + 1);
+        if (led && this.overtaken && ahead.some((tile) => apart(tile, led.them) === 0)) {
+          const instead = this.overtaken;
+          this.overtaken = null;
+          this.leads = null;
+          instead();
+          continue;
+        }
+        if (led && apart(next, led.them) > LEAD_REACH && apart(led.them, led.to) > apart(next, led.to)) {
+          break;
+        }
         if (taken(next) || (leader?.holds(next) ?? false)) {
           this.waitedMs += leftMs;
           if (this.waitedMs >= GIVE_UP_MS && !this.patient) {

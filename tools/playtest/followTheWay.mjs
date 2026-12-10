@@ -17,7 +17,12 @@
 // how many times a run was stopped short by somebody in the way and planned
 // again, and `stopped({ at, direction })`, if given, is called each time, with
 // the player standing where they were stopped - Oak in their lane on the way
-// in (the missions 8-14 phone run, 10 Dec 2026).
+// in (the missions 8-14 phone run, 10 Dec 2026). `goal` ({ x, y, face }), if
+// given, is walked to in place of the arrow's tile: a keeper with no arrow on
+// them, walked up to as a person would.
+//
+//   const spot = await base(BESIDE_THE_KEEPER)
+//   await followTheWay(page, { base, advance, goal: spot })
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** A run is given up on once the player has stood this many frames with no step under way. */
@@ -26,28 +31,42 @@ const STALL_FRAMES = 20;
 /** The floor arrow's tile and the way it points, or null with none up: what a player looking at the screen walks to. */
 export const WAY_TILE = `(() => { const m = b.yardWayMark; return m ? { x: m.spot.x, y: m.spot.y, face: m.face } : null; })()`;
 
-export async function followTheWay(page, { base, advance, react = async () => {}, stopped = async () => {}, replans = 3, keys = 0, waits = 20, stalls = 0 }) {
-  const goal = await base(WAY_TILE);
+/**
+ * The first free tile beside the keeper at the shore, and the way to face them
+ * from it, or null with nobody there: where a player walks up to speak to them.
+ */
+export const BESIDE_THE_KEEPER = `(() => { const k = b.shoreKeeper; if (!k) return null; const s = k.mission.shore;
+  for (const [dx, dy, face] of [[0, 1, 'up'], [-1, 0, 'right'], [1, 0, 'left'], [0, -1, 'down']]) {
+    const at = { x: s.x + dx, y: s.y + dy }; if (!b.isBlocked(at)) return { ...at, face }; }
+  return null; })()`;
+
+export async function followTheWay(page, { base, advance, react = async () => {}, stopped = async () => {}, replans = 3, keys = 0, waits = 20, stalls = 0, goal: to = null }) {
+  const goal = to ?? (await base(WAY_TILE));
   if (!goal) {
     return { ended: 'stuck', keys, stalls };
   }
   const where = () => base(`({ x: b.currentTile.x, y: b.currentTile.y, room: b.place.room?.room?.id ?? null, moving: Boolean(b.targetTile), to: b.targetTile ? { x: b.targetTile.x, y: b.targetTile.y } : null, busy: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible) || Boolean(b.atJoysCounter) })`);
   const start = await where();
   // Steps to the goal from every tile, then down them the way already faced
-  // first, so the walk is straight runs, as a person walks it.
+  // first, so the walk is straight runs, as a person walks it. Whoever is
+  // leading them (Oak, a step ahead: `ScriptedWalker.leads`) is walked after,
+  // as a person follows somebody showing them the way, rather than round: he
+  // moves on as they come.
   const route = await base(`(() => { const g = ${JSON.stringify(goal)};
     const c = b.collisionData ?? b.collision, H = c.length, W = c[0].length, s = b.currentTile, id = (x, y) => y * W + x;
+    const leader = (b.walkers ?? []).find((w) => w.leads && !w.gone) ?? null;
+    const solid = (t) => b.isBlocked(t) && !(leader && leader.holds(t));
     const dist = new Map([[id(g.x, g.y), 0]]); const queue = [[g.x, g.y]];
     for (let head = 0; head < queue.length && !dist.has(id(s.x, s.y)); head += 1) { const [x, y] = queue[head];
       for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = x + dx, ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= W || ny >= H || dist.has(id(nx, ny))) continue;
-        if (!(nx === s.x && ny === s.y) && b.isBlocked({ x: nx, y: ny })) continue;
+        if (!(nx === s.x && ny === s.y) && solid({ x: nx, y: ny })) continue;
         dist.set(id(nx, ny), dist.get(id(x, y)) + 1); queue.push([nx, ny]); } }
     if (!dist.has(id(s.x, s.y))) return null;
     const ways = [[0,-1,'up'],[0,1,'down'],[-1,0,'left'],[1,0,'right']];
     const steps = []; let x = s.x, y = s.y;
     while (dist.get(id(x, y)) > 0) { const here = dist.get(id(x, y));
-      const faced = ways.find((way) => way[2] === steps.at(-1));
+      const faced = ways.find((way) => way[2] === (steps.at(-1) ?? b.facing));
       const [dx, dy, k] = [...(faced ? [faced] : []), ...ways].find(([wx, wy]) => dist.get(id(x + wx, y + wy)) === here - 1);
       steps.push(k); x += dx; y += dy; }
     return steps; })()`);
@@ -60,7 +79,7 @@ export async function followTheWay(page, { base, advance, react = async () => {}
     for (let frame = 0; frame < 10; frame += 1) {
       await advance();
     }
-    return followTheWay(page, { base, advance, react, stopped, replans, keys, waits: waits - 1, stalls });
+    return followTheWay(page, { base, advance, react, stopped, replans, keys, waits: waits - 1, stalls, goal: to });
   }
   const runs = [];
   for (const step of route) {
@@ -114,7 +133,7 @@ export async function followTheWay(page, { base, advance, react = async () => {}
     if (ended === 'stalled') {
       // Somebody walked into the way - Joy going in ahead, Oak to his place: planned again from here.
       await stopped({ at: await where(), direction: run.direction });
-      return replans > 0 ? followTheWay(page, { base, advance, react, stopped, replans: replans - 1, keys, waits, stalls: stalls + 1 }) : { ended: 'stuck', keys, stalls: stalls + 1 };
+      return replans > 0 ? followTheWay(page, { base, advance, react, stopped, replans: replans - 1, keys, waits, stalls: stalls + 1, goal: to }) : { ended: 'stuck', keys, stalls: stalls + 1 };
     }
   }
   for (let guard = 0; guard < 40; guard += 1) {
