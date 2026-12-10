@@ -245,7 +245,7 @@ import { paintFloat } from '../world/fishingFloat';
 import { rollShiny, shinyTexturesFor } from '../pokemon/shiny';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import { rollShimmerShiny } from '../world/shimmer';
-import { litFromAlpha, twinkleReach, twinkleRects } from '../world/twinkle';
+import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world/twinkle';
 import { OMEN_SHADOW_SCALE, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
@@ -858,10 +858,10 @@ interface JobWay {
   readonly out: boolean;
 }
 
-/** A prize's light at a reach: gold bars two pixels wide and a heart four across. */
+/** A prize's light at a reach: gold bars two pixels wide and a heart four across at full. */
 function drawPrizeGleam(gleam: Phaser.GameObjects.Graphics, reach: number): void {
   gleam.fillStyle(PRIZE_GLEAM_COLOUR, 1);
-  for (const rect of twinkleRects(reach, 2, 4)) {
+  for (const rect of twinkleRects(reach, 2, twinkleHeart(4, PRIZE_GLEAM_REACH, reach))) {
     gleam.fillRect(rect.x, rect.y, rect.width, rect.height);
   }
 }
@@ -869,9 +869,9 @@ function drawPrizeGleam(gleam: Phaser.GameObjects.Graphics, reach: number): void
 /** A glint over the shimmering grass at a reach: a dark rim a pixel round white bars, and a pale gold heart. */
 function drawShimmerGlint(glint: Phaser.GameObjects.Graphics, reach: number): void {
   for (const [colour, rects] of [
-    [SHIMMER_RIM_COLOUR, twinkleRects(reach + 1, 4, 6)],
+    [SHIMMER_RIM_COLOUR, twinkleRects(reach + 1, 4, twinkleHeart(6, SHIMMER_GLINT_REACH, reach))],
     [SHIMMER_COLOUR, twinkleRects(reach, 2, 0).slice(0, 2)],
-    [SHIMMER_CORE_COLOUR, twinkleRects(0, 0, 4).slice(2)],
+    [SHIMMER_CORE_COLOUR, twinkleRects(0, 0, twinkleHeart(4, SHIMMER_GLINT_REACH, reach)).slice(2)],
   ] as const) {
     glint.fillStyle(colour, 1);
     for (const rect of rects) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { litFromAlpha, twinkleReach, twinkleRects } from './twinkle';
+import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from './twinkle';
 
 describe('a twinkle pulses in whole pixels', () => {
   it('reaches a whole number of pixels at every brightness, full when lit and least when dim', () => {
@@ -30,6 +30,17 @@ describe('a twinkle pulses in whole pixels', () => {
       expect(upright).toEqual({ x: -1, y: -reach, width: 2, height: reach * 2 });
       expect(across).toEqual({ x: -reach, y: -1, width: reach * 2, height: 2 });
       expect(heart).toEqual({ x: -2, y: -2, width: 4, height: 4 });
+    }
+  });
+
+  it('draws its heart in with its arms, an even width and never under two, so a dim twinkle is a small star and not a blob', () => {
+    expect([8, 7, 6, 5].map((reach) => twinkleHeart(4, 8, reach))).toEqual([4, 4, 4, 2]);
+    expect([6, 5, 4].map((reach) => twinkleHeart(4, 6, reach))).toEqual([4, 4, 2]);
+    expect([6, 5, 4].map((reach) => twinkleHeart(6, 6, reach))).toEqual([6, 6, 4]);
+    for (let reach = 1; reach <= 8; reach += 1) {
+      const heart = twinkleHeart(4, 8, reach);
+      expect(heart % 2).toBe(0);
+      expect(heart).toBeGreaterThanOrEqual(2);
     }
   });
 });

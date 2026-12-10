@@ -8,8 +8,8 @@
  * any pixel the world is drawn in, so the light over a prize shimmered in
  * half-pixels beside a coin drawn in whole ones (the mid-game look, 10 Dec
  * 2026, `docs/screens/whole-pixel-twinkle/`). Now the light fades as it did and
- * the arms shorten with it a whole pixel at a time, the bars keeping their
- * width, as a sprite's frames would.
+ * the arms shorten with it a whole pixel at a time, the heart in step, the
+ * bars keeping their width, as a sprite's frames would.
  *
  * Phaser-free: the scene draws the rectangles this hands it.
  */
@@ -28,6 +28,16 @@ export interface TwinkleRect {
 export function twinkleReach(full: number, least: number, lit: number): number {
   const clamped = Math.min(1, Math.max(0, Number.isFinite(lit) ? lit : 1));
   return Math.round(least + (full - least) * clamped);
+}
+
+/**
+ * How wide a twinkle's heart is at a reach: as wide as it is at full in step
+ * with the arms, an even number of pixels so it stays centred, and never under
+ * two. A heart kept whole while the arms drew in made the dim twinkle a blob
+ * rather than a small star.
+ */
+export function twinkleHeart(heartAtFull: number, full: number, reach: number): number {
+  return Math.max(2, 2 * Math.round((heartAtFull / 2) * (reach / full)));
 }
 
 /** How lit a twinkle is, 0 to 1, read off its alpha between its dimmest and full. */
