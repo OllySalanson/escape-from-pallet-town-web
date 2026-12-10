@@ -8,7 +8,8 @@ import { CANOPY_BAND } from '../world/depths';
  * A quick phrase over whoever said it (`harbour/harbourPhrases.ts`): the name
  * plate's own cream window and type, with the emote bubble's tail pointing
  * down at the speaker, drawn with the emotes over every figure and crown so
- * nobody walking past hides what was said.
+ * nobody walking past hides what was said. Its words are the screen's size
+ * wherever the world is drawn larger (`harbourZoom.ts`), as a caption's are.
  */
 
 /** Pixels of cream either side of the words, inside the frame - the name plate's. */
@@ -40,7 +41,9 @@ const TAIL_INSET = 2;
  * centred, slid along to stay over the place, and clear of whatever is seated
  * already. Sideways first, as far as keeps the tail on the window and so on
  * the speaker, because a bubble lifted off its speaker's head is a bubble over
- * somebody else's; lifted only when there is no room either side.
+ * somebody else's; lifted only when there is no room either side. `unit` is
+ * one of the bubble's own pixels in the world's: a half while the world is
+ * drawn twice over and the bubble is not.
  */
 export function bubbleSeat(
   centreX: number,
@@ -49,14 +52,15 @@ export function bubbleSeat(
   height: number,
   placeWidth: number | null,
   seated: readonly BubbleBox[],
+  unit = 1,
 ): { readonly x: number; readonly tipY: number } {
   const within = (x: number): number =>
     placeWidth !== null && width <= placeWidth ? Math.min(Math.max(x, 0), placeWidth - width) : x;
   const centred = within(Math.round(centreX - width / 2));
-  const fullHeight = height + SPEECH_TAIL;
+  const fullHeight = height + SPEECH_TAIL * unit;
   let tip = tipY;
   for (let lifts = 0; lifts <= seated.length; lifts += 1) {
-    const y = Math.round(tip - SPEECH_TAIL - height + 1);
+    const y = bubbleTop(tip, height, unit);
     const clearAt = (x: number): boolean => !seated.some((other) => overlaps({ x, y, width, height: fullHeight }, other));
     if (clearAt(centred)) {
       return { x: centred, tipY: tip };
@@ -65,7 +69,7 @@ export function bubbleSeat(
     const sideways = seated
       .filter((other) => overlaps({ x: centred, y, width, height: fullHeight }, other))
       .flatMap((other) => [within(other.x - width), within(other.x + other.width)])
-      .filter((x) => tail - x >= TAIL_INSET && tail - x <= width - 1 - TAIL_INSET && clearAt(x))
+      .filter((x) => tail - x >= TAIL_INSET * unit && tail - x <= width - unit - TAIL_INSET * unit && clearAt(x))
       .sort((a, b) => Math.abs(a - centred) - Math.abs(b - centred) || a - b);
     if (sideways.length > 0) {
       return { x: sideways[0], tipY: tip };
@@ -73,6 +77,11 @@ export function bubbleSeat(
     tip = Math.min(...seated.filter((other) => overlaps({ x: centred, y, width, height: fullHeight }, other)).map((other) => other.y - 1));
   }
   return { x: centred, tipY: tip };
+}
+
+/** Where a window `height` tall goes so its tail's last pixel is on `tipY`. */
+function bubbleTop(tipY: number, height: number, unit: number): number {
+  return Math.round(tipY - height - (SPEECH_TAIL - 1) * unit);
 }
 
 /** The screen, in world pixels: what a bubble over the world must stand inside. */
@@ -104,24 +113,40 @@ export function wholeOnScreen(box: BubbleBox, view: ScreenView): boolean {
 }
 
 export class SpeechBubble {
+  private readonly scene: Phaser.Scene;
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly text: Phaser.GameObjects.Text;
   private words = '';
   private placed: BubbleBox | null = null;
 
   public constructor(scene: Phaser.Scene) {
+    this.scene = scene;
     this.frame = scene.add.graphics().setDepth(SPEECH_DEPTH);
     this.text = scene.add
       .text(0, 0, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK })
       .setDepth(SPEECH_DEPTH + 0.0001);
   }
 
-  /** The window's size with these words in it, tail left out. */
+  /** One of the bubble's own pixels, in the world's: a half while the world is drawn twice over. */
+  private get unit(): number {
+    return 1 / (this.scene.cameras?.main?.zoom ?? 1);
+  }
+
+  /** The window's size with these words in it, tail left out, in the world's pixels. */
   public get width(): number {
-    return Math.ceil(this.text.width) + PAD_X * 2;
+    return this.ownWidth * this.unit;
   }
 
   public get height(): number {
+    return this.ownHeight * this.unit;
+  }
+
+  /** The window's size in its own pixels, which are the screen's. */
+  private get ownWidth(): number {
+    return Math.ceil(this.text.width) + PAD_X * 2;
+  }
+
+  private get ownHeight(): number {
     return Math.ceil(this.text.height) + 1;
   }
 
@@ -142,20 +167,21 @@ export class SpeechBubble {
    * staying over the speaker. Returns the window, tail and all.
    */
   public place(centreX: number, tipY: number, placeWidth: number | null, seated: readonly BubbleBox[] = []): BubbleBox {
+    const unit = this.unit;
     const width = this.width;
     const height = this.height;
-    const seat = bubbleSeat(centreX, tipY, width, height, placeWidth, seated);
+    const seat = bubbleSeat(centreX, tipY, width, height, placeWidth, seated, unit);
     const x = seat.x;
-    const y = Math.round(seat.tipY - SPEECH_TAIL - height + 1);
-    this.frame.setPosition(x, y);
-    this.text.setPosition(x + PAD_X, y);
+    const y = bubbleTop(seat.tipY, height, unit);
+    this.frame.setPosition(x, y).setScale(unit);
+    this.text.setPosition(x + PAD_X * unit, y).setScale(unit);
     // The tail is drawn where the speaker is, wherever the window was slid to.
-    const tail = Math.round(centreX) - x;
+    const tail = Math.round((Math.round(centreX) - x) / unit);
     if (tail !== this.tailFrom) {
       this.tailFrom = tail;
       this.redraw(tail);
     }
-    this.placed = { x, y, width, height: height + SPEECH_TAIL };
+    this.placed = { x, y, width, height: height + SPEECH_TAIL * unit };
     return this.placed;
   }
 
@@ -174,8 +200,8 @@ export class SpeechBubble {
   private tailFrom = Number.NaN;
 
   private redraw(tail = this.tailAt): void {
-    const width = this.width;
-    const height = this.height;
+    const width = this.ownWidth;
+    const height = this.ownHeight;
     this.tailAt = Math.min(Math.max(tail, TAIL_INSET), width - 1 - TAIL_INSET);
     const t = this.tailAt;
     const box = (colour: number, x: number, y: number, w: number, h: number): void => {
