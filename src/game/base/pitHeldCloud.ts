@@ -1,10 +1,11 @@
 import { fileMap } from '../world/playerMaps';
+import { takePrebuiltPitHeld } from '../world/prebuiltCompositions';
 import { raidCloud } from '../world/raidCloud';
 import { cloudOver, VALE_CLOUD_MAP_ID, VALE_CLOUD_STEPS } from '../world/valeCloud';
 import { worldMapName, type WorldMapId } from '../worldMap';
 import { dithered, pitFrameFor } from './arenaHall';
 import { PIT_FLOOR_SIZE } from './arenaPit';
-import { cloudEdgeAway, cloudEdgeField } from './cloudEdge';
+import { cloudEdgeAway, cloudEdgeField, type CloudEdgeField } from './cloudEdge';
 
 /**
  * The portal's cloud over Greystone Vale (`world/valeCloud.ts`), as THE RAID
@@ -46,11 +47,35 @@ const EDGE_BAND = 1.5;
 const EDGE_CELL = 2;
 
 /**
+ * The portal's cloud over the floor as plain numbers, which a worker can make
+ * and hand over (`world/prebuiltCompositions.ts`): `heldFrom` reads it.
+ */
+export interface PitHeldField {
+  /** `PitHeld.key`. */
+  readonly key: string;
+  /** How far each cell of the floor lies from the cloud's edge. */
+  readonly field: CloudEdgeField;
+  /** `PitHeld.deepest`. */
+  readonly deepest: number;
+}
+
+/**
  * The portal's cloud over this map with this many missions home, as the pit's
  * floor shows it, or null where none lies: on any map but the vale, and once
  * every step has lifted.
  */
 export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null {
+  const made = pitHeldField(mapId, missionsHome);
+  return made && heldFrom(made);
+}
+
+/**
+ * The cloud `pitHeld` reads, as numbers: made here, or taken when the worker
+ * made the same cloud while the title was up - its field over the whole floor
+ * was a quarter of a second of a phone's NEW GAME at a quarter of a laptop's
+ * speed.
+ */
+export function pitHeldField(mapId: WorldMapId, missionsHome: number): PitHeldField | null {
   if (mapId !== VALE_CLOUD_MAP_ID) {
     return null;
   }
@@ -59,6 +84,11 @@ export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null
   const cloud = file ? raidCloud({ width: file.file.width, height: file.file.height }, file.districts, clouded) : null;
   if (!file || !cloud) {
     return null;
+  }
+  const key = clouded.join('+');
+  const madeAhead = takePrebuiltPitHeld(key);
+  if (madeAhead !== undefined) {
+    return madeAhead;
   }
   const { width, height } = file.file;
   const frame = pitFrameFor(width, height);
@@ -85,15 +115,26 @@ export function pitHeld(mapId: WorldMapId, missionsHome: number): PitHeld | null
     },
     EDGE_SOFTNESS,
   );
-  const depth = (x: number, y: number): number => -cloudEdgeAway(field, x + 0.5, y + 0.5);
+  const depth = depthIn(field);
   let deepest = 1;
   for (let y = Math.ceil(offsetY); y < offsetY + height * frame.scale; y += EDGE_CELL) {
     for (let x = Math.ceil(offsetX); x < offsetX + width * frame.scale; x += EDGE_CELL) {
       deepest = Math.max(deepest, depth(x, y));
     }
   }
+  return { key, field, deepest };
+}
+
+/** How far into the cloud a pixel of the floor lies, read off its field. */
+function depthIn(field: CloudEdgeField): (x: number, y: number) => number {
+  return (x, y) => -cloudEdgeAway(field, x + 0.5, y + 0.5);
+}
+
+/** The cloud as the pit asks it, from its numbers. */
+export function heldFrom({ key, field, deepest }: PitHeldField): PitHeld {
+  const depth = depthIn(field);
   return {
-    key: clouded.join('+'),
+    key,
     depth,
     deepest,
     at: (x, y) => {

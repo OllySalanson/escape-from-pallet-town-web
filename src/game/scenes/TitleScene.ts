@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
 import { audioManager } from '../audio/AudioManager';
-import { SaveManager, type SaveSummary } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, type SaveSummary } from '../save/SaveManager';
 import { getStarterSpecies } from '../stash';
 import { GAME_FONT } from '../ui/gameFont';
 import { letteringMask, stampMask, tintedMask } from '../ui/stampedLettering';
@@ -56,7 +56,7 @@ import type { SceneDescription } from '../dev/testDescribe';
 import { requestedTestMode } from '../dev/testMode';
 import { windowLight } from '../base/homeClock';
 import { passThroughCloud } from '../ui/cloudPass';
-import { forgetPrebuiltExcept, prebuildStandingBoard, whenPrebuiltSettle } from '../world/prebuiltCompositions';
+import { forgetPrebuiltExcept, prebuildPitFloor, prebuildStandingBoard, whenPrebuiltSettle } from '../world/prebuiltCompositions';
 
 /**
  * The first screen anyone sees, and the living version of the front page's
@@ -273,8 +273,10 @@ export class TitleScene extends Phaser.Scene {
     // Asked once per visit, not per frame: the summary reads the whole save.
     this.summary = this.saveManager.describe();
     this.playtestSummary = this.playtestSaveManager.describe();
-    // The worker composing the vale deals this save's board next, for CONTINUE.
+    // The worker composing the vale deals this save's board next, for CONTINUE;
+    // or, with no save to continue, paints the pit's floor a new game opens on.
     prebuildStandingBoard(this.summary.kind === 'game' ? this.summary.board : undefined);
+    prebuildPitFloor(this.summary.kind === 'game' ? undefined : { light: windowLight(new Date()), progress: DEFAULT_RAID_PROGRESS });
     // `?playtest` goes straight into the explorer run, resumed if there is one
     // (`dev/playtestMode.ts`), once: the address forgets it on the way in.
     if (isPlaytestRequest()) {
@@ -1122,10 +1124,10 @@ export class TitleScene extends Phaser.Scene {
         return;
       }
       // Greystone Vale is being composed off the page while the title is up,
-      // and the save's board dealt (`world/prebuiltCompositions.ts`): the game
-      // starts once what it needs is here, the cloud drifting on meanwhile,
-      // rather than doing it again on a page that cannot draw until it has.
-      // At once when nothing is coming.
+      // and the save's board dealt or a new game's pit floor painted
+      // (`world/prebuiltCompositions.ts`): the game starts once what it needs
+      // is here, the cloud drifting on meanwhile, rather than doing it again
+      // on a page that cannot draw until it has. At once when nothing is coming.
       whenPrebuiltSettle(() => {
         if (mode === 'new') {
           // Only reached once the erase question has been answered, or when there
@@ -1136,7 +1138,7 @@ export class TitleScene extends Phaser.Scene {
         }
         const savedGame = this.loadOrCreateGame();
         this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame } : undefined);
-      }, mode === 'continue');
+      }, mode === 'continue' ? 'board' : 'floor');
     });
   }
 

@@ -16,6 +16,7 @@ import {
   type PictureSize,
 } from '../world/minimap';
 import { surveyedTiles } from '../world/survey';
+import { takePrebuiltGround } from '../world/prebuiltCompositions';
 import { nextGym } from '../world/valeQuarters';
 import { bossEncounters, createRunTrainerEncounters } from '../world/trainers';
 import { getWorldMap, isMapOffered, type WorldMapDefinition, type WorldMapId, worldMapName } from '../worldMap';
@@ -104,8 +105,8 @@ export interface WallMapEntry {
   readonly nextGym?: { readonly leader: string; readonly building: string; readonly standsIn: string };
 }
 
-/** What a picture of one map is drawn from, for this save. */
-export function wallMapContext(game: RestoredGame, mapId: WorldMapId): MapPictureContext {
+/** What a picture of one map is drawn from, for this save: its progress, which is all a worker painting a new game's pit floor is handed. */
+export function wallMapContext(game: Pick<RestoredGame, 'raidProgress'>, mapId: WorldMapId): MapPictureContext {
   const progress = game.raidProgress;
   return {
     map: getWorldMap(mapId, openedDoors(progress)),
@@ -120,14 +121,21 @@ export function wallMapContext(game: RestoredGame, mapId: WorldMapId): MapPictur
 /**
  * One map's own ground, every tile of it, in this save's gate state: what the
  * pit's cloud is torn onto (`arenaPit.ts`), where the wall's picture shows only
- * what has been walked.
+ * what has been walked. A new game's was made in the worker while the title
+ * was up (`world/prebuiltCompositions.ts`), and is taken when it is this one.
  */
-export function wallGroundPicture(game: RestoredGame, mapId: WorldMapId): Minimap {
-  return groundPicture(wallMapContext(game, mapId).map);
+export function wallGroundPicture(game: Pick<RestoredGame, 'raidProgress'>, mapId: WorldMapId): Minimap {
+  const opened = openedDoors(game.raidProgress);
+  return takePrebuiltGround(groundKey(mapId, opened)) ?? groundPicture(getWorldMap(mapId, opened));
+}
+
+/** Which ground a map's is in a gate state, as one string: the same string, the same ground. */
+export function groundKey(mapId: WorldMapId, opened: readonly string[]): string {
+  return `${mapId}|${opened.join(',')}`;
 }
 
 /** The picture of one map as it hangs on the wall, at a step the caller has fitted. */
-export function wallMapPicture(game: RestoredGame, mapId: WorldMapId, step = 1): Minimap {
+export function wallMapPicture(game: Pick<RestoredGame, 'raidProgress'>, mapId: WorldMapId, step = 1): Minimap {
   return mapPicture(mapId, wallMapContext(game, mapId), { step });
 }
 

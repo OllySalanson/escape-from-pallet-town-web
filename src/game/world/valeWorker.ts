@@ -1,10 +1,15 @@
 /// <reference lib="webworker" />
+import { paintPitFloor, pitFloorKey } from '../base/arenaPit';
+import { cloudBanksEarned } from '../base/harbourCloud';
+import { heldFrom, pitHeldField } from '../base/pitHeldCloud';
+import { groundKey, wallGroundPicture, wallMapPicture } from '../base/wallMap';
 import { dealtStandingBoard } from '../objectives/standingBoard';
 import type { WorldMapId } from '../worldMap';
 import { packComposition, transferredBuffers } from './composedTransfer';
+import { openedDoors } from './gates';
 import { compositionSeedKept, composesAlike } from './mapAreas';
 import { builtInFileMap } from './playerMaps';
-import type { DealtBoard, PrebuildAnswer, PrebuildRequest } from './prebuiltCompositions';
+import { PREBUILT_MAP_ID, type DealtBoard, type NewGameFloor, type PaintedFloor, type PrebuildAnswer, type PrebuildRequest } from './prebuiltCompositions';
 
 /**
  * Composes a shipped map off the page (`prebuiltCompositions.ts`): for each
@@ -17,6 +22,13 @@ import type { DealtBoard, PrebuildAnswer, PrebuildRequest } from './prebuiltComp
  * Asked next for a save's standing board, it deals it as the page would, on
  * the grid it kept (`dealtStandingBoard`), and answers null where there is no
  * board or it could not deal one - the page then deals its own.
+ *
+ * Asked instead for a new game's pit floor, it paints it as the hall would
+ * (`ArenaView.paintFloorFor`): the vale's picture and ground for the progress
+ * a new game starts on, the portal's cloud over it, and the floor painted
+ * from them, each handed over under the key the page asks for it by, the
+ * floor's pixels and the cloud's field given rather than copied. Null where
+ * it could not paint one, and the hall paints its own.
  */
 self.onmessage = (event: MessageEvent<PrebuildRequest>) => {
   const scope = self as unknown as DedicatedWorkerGlobalScope;
@@ -24,6 +36,11 @@ self.onmessage = (event: MessageEvent<PrebuildRequest>) => {
   const request = event.data;
   if ('board' in request) {
     answer({ board: dealt(request.board) });
+    return;
+  }
+  if ('floor' in request) {
+    const floor = painted(request.floor);
+    answer({ floor }, floor === null ? [] : [floor.floor.data.buffer, ...(floor.held ? [floor.held.field.away.buffer] : [])]);
     return;
   }
   const { mapId, openedLists } = request;
@@ -41,6 +58,27 @@ self.onmessage = (event: MessageEvent<PrebuildRequest>) => {
   }
   answer({ composed: true });
 };
+
+function painted(ask: NewGameFloor): PaintedFloor | null {
+  try {
+    const { light, progress } = ask;
+    const mapId = PREBUILT_MAP_ID as WorldMapId;
+    const game = { raidProgress: progress };
+    const picture = wallMapPicture(game, mapId);
+    const ground = wallGroundPicture(game, mapId);
+    const held = pitHeldField(mapId, cloudBanksEarned(progress));
+    const cloud = { ground, held: held && heldFrom(held) };
+    return {
+      key: pitFloorKey(picture, light, cloud),
+      floor: paintPitFloor(picture, light, cloud),
+      held,
+      groundKey: groundKey(mapId, openedDoors(progress)),
+      ground,
+    };
+  } catch {
+    return null;
+  }
+}
 
 function dealt(progress: Parameters<typeof dealtStandingBoard>[0]): DealtBoard | null {
   try {
