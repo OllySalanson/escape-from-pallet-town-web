@@ -168,6 +168,28 @@ export function wayMarkAt(
 }
 
 /**
+ * `wayMarkAt` with the world drawn `zoom` times over, as a room is on a phone
+ * held upright (`roomZoom.ts`): worked out in the screen's pixels, which the
+ * edge arrow is drawn in, so it stands at the screen's own edge and beside the
+ * player where they are drawn. Everything is given in the world's pixels, and
+ * a floor answer comes back in them.
+ */
+export function wayMarkAtZoom(
+  zoom: number,
+  spot: { readonly x: number; readonly y: number },
+  face: Direction,
+  view: ScreenRect,
+  player: { readonly x: number; readonly y: number },
+  elapsedMs: number,
+  keepOff: readonly ScreenRect[] = [],
+  still = false,
+): WayMarkPlace {
+  const scaled = (rect: ScreenRect): ScreenRect => ({ left: rect.left * zoom, top: rect.top * zoom, width: rect.width * zoom, height: rect.height * zoom });
+  const at = wayMarkAt({ x: spot.x * zoom, y: spot.y * zoom }, face, scaled(view), { x: player.x * zoom, y: player.y * zoom }, elapsedMs, keepOff.map(scaled), still);
+  return at.on === 'floor' ? { ...at, x: Math.round(spot.x), y: Math.round(spot.y) } : at;
+}
+
+/**
  * Where along the screen's edge the arrow stands clear of every sign: where
  * it would be, or slid along the edge to the nearer side of whatever it would
  * cover, as long as that is still on the screen. `along` is the coordinate it
@@ -279,8 +301,10 @@ export class YardWayMark {
    * there, and THE WAREHOUSES read HE WAREHOUSES.
    */
   public frame(elapsedMs: number, player: { readonly x: number; readonly y: number }, hidden: boolean, captions: readonly ScreenRect[] = []): void {
-    const view = this.scene.cameras.main.worldView;
-    const at = wayMarkAt(
+    const camera = this.scene.cameras.main;
+    const view = camera.worldView;
+    const at = wayMarkAtZoom(
+      camera.zoom,
       this.middle,
       this.face,
       { left: view.left, top: view.top, width: view.width, height: view.height },

@@ -46,7 +46,7 @@ function hall(view = { left: 0, top: 0 }) {
     rivalHere: null,
     rivalAt: { x: 30, y: 6 },
     scale: { width: 320, height: 240 },
-    cameras: { main: { worldView: view, width: 320, height: 240, setScroll, getBounds: () => ({ bottom: 2000 }) } },
+    cameras: { main: { worldView: view, zoom: 1, width: 320, height: 240, setScroll, getBounds: () => ({ bottom: 2000 }) } },
   });
   (scene as unknown as Record<string, unknown>).panelCover = () => ({ right: 0, bottom: 0 });
   return { scene: scene as unknown as Hall & { dialogBox: { visible: boolean } }, setScroll, setY };

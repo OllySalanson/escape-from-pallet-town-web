@@ -312,7 +312,7 @@ describe("Oak's walks home on the player's own feet", () => {
       player: { x: 0, y: 0 },
       hintPlate: plate,
       hintText: { visible: true },
-      cameras: { main: { worldView: { left: 1000, top: 500 } } },
+      cameras: { main: { worldView: { left: 1000, top: 500 }, zoom: 1 } },
     });
     scene.escort = { phase: 'walking', pause: null, oak: oakWalking(), spot, arrive: () => undefined, mission: policeman, from: { x: 0, y: 0 } };
 

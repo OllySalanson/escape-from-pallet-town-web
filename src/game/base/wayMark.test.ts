@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runnerArrows, wayMarkAt } from './wayMark';
+import { runnerArrows, wayMarkAt, wayMarkAtZoom } from './wayMark';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
@@ -56,6 +56,18 @@ describe('the way shown in the harbour', () => {
     expect(east.x).toBeGreaterThan(VIEW.width - 40);
     expect(wayMarkAt({ x: 300, y: 0 }, 'down', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', angle: 0 });
     expect(wayMarkAt({ x: 300, y: 9000 }, 'down', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', angle: 180 });
+  });
+
+  it("stands at the screen's own edge, beside the player where they are drawn, in a room drawn twice over", () => {
+    // A view of 200 by 128 of the world's pixels fills a screen of 400 by 256.
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    const east = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0);
+    expect(east).toMatchObject({ on: 'edge', angle: 90, y: 120 });
+    expect(east.x).toBeGreaterThan(400 - 40);
+    // On the floor, it is in the world's pixels, as it always was.
+    expect(wayMarkAtZoom(2, { x: 200, y: 260 }, 'up', half, { x: 150, y: 260 }, 0)).toMatchObject({ on: 'floor', x: 200, y: 260 });
+    // And once over, what it always said.
+    expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toEqual(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0));
   });
 
   it('slides along the edge off a sign it would stand over, and stays put with none there (playtest 51, finding 12)', () => {

@@ -510,6 +510,7 @@ import type { ThingsSceneData } from './ThingsScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
+import { roomZoom, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../base/roomZoom';
 import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
 import { HarbourFigures } from '../base/harbourFigures';
@@ -950,6 +951,14 @@ export class BaseScene extends Phaser.Scene {
   /** When this visit's room was drawn: drawn again, it is drawn as of then (`redrawRoom`). */
   private roomBuiltAt = new Date();
   private worldLabels: WorldLabel[] = [];
+  /**
+   * The screen's own camera, while a room is drawn twice over on a phone held
+   * upright (`base/roomZoom.ts`): it draws, at the screen's size, everything
+   * fixed to the screen - the dialogue box, the hint, the place's board - which
+   * the main camera would draw twice over with the room. Null otherwise, and
+   * every camera of the scene is made afresh when it starts.
+   */
+  private screenCamera: Phaser.Cameras.Scene2D.Camera | null = null;
   private fixtures: readonly BaseFixture[] = [];
   private currentTile: GridPosition = BASE_SPAWN;
   private targetTile: GridPosition | null = null;
@@ -1758,6 +1767,7 @@ export class BaseScene extends Phaser.Scene {
     this.momentLine = '';
     this.figures.clear();
     this.worldLabels = [];
+    this.screenCamera = null;
     this.inspecting = null;
     this.placing = null;
     this.placingGhost = null;
@@ -2108,6 +2118,9 @@ export class BaseScene extends Phaser.Scene {
     // centres a small room in it, so a resized window re-does both.
     const relayout = (): void => this.layoutForStage();
     this.scale.on(Phaser.Scale.Events.RESIZE, relayout);
+    // A room drawn twice over sends each thing to the camera that draws it (`routeToCameras`), every frame.
+    const route = (): void => this.routeToCameras();
+    this.events.on(Phaser.Scenes.Events.PRE_RENDER, route);
     // A click moves a box on as the key does, so nobody who got here is ever
     // stranded on a line. A question's answers take their own clicks.
     const clicked = (_pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
@@ -2120,6 +2133,7 @@ export class BaseScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off('pointerdown', clicked);
       this.scale.off(Phaser.Scale.Events.RESIZE, relayout);
+      this.events.off(Phaser.Scenes.Events.PRE_RENDER, route);
       // Decorating listens on the canvas itself, which outlives the scene.
       this.decor?.release();
       this.decor = null;
@@ -6107,7 +6121,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private tileUnder(pointer: Phaser.Input.Pointer): GridPosition {
-    return { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) };
+    // Through the camera that draws the world: a pointer's own world point is
+    // whichever camera Phaser asked last, and a room drawn twice over has two.
+    const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    return { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) };
   }
 
   /** Whether a click on this tile would do anything but walk. */
@@ -7970,7 +7987,9 @@ export class BaseScene extends Phaser.Scene {
   private hintPlace(width: number, height: number): { readonly x: number; readonly y: number } {
     const foot = this.scale.height - height - HINT_MARGIN;
     const centred = Math.round((this.scale.width - width) / 2);
-    const under = (this.currentTile.y + 1) * TILE_SIZE - this.cameras.main.scrollY > foot;
+    // The player's tile where it is drawn on the screen, which in a room drawn twice over is twice the size.
+    const standing = this.worldOnScreen({ x: this.currentTile.x * TILE_SIZE, y: this.currentTile.y * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
+    const under = standing.y + standing.height > foot;
     if (!under) {
       return { x: centred, y: foot };
     }
@@ -7978,8 +7997,8 @@ export class BaseScene extends Phaser.Scene {
     // the top of the room, the Battle Arena's class board under it (playtest 50).
     // The side away from the partner first, so it stands clear of both of them.
     const partner = this.partner?.standingTile();
-    const left = this.currentTile.x * TILE_SIZE - this.cameras.main.scrollX;
-    const right = left + TILE_SIZE;
+    const left = standing.x;
+    const right = left + standing.width;
     const westOf = { x: left - HINT_MARGIN - width, y: foot };
     const eastOf = { x: right + HINT_MARGIN, y: foot };
     const sides = partner && partner.x < this.currentTile.x ? [eastOf, westOf] : [westOf, eastOf];
@@ -8015,8 +8034,11 @@ export class BaseScene extends Phaser.Scene {
     const camera = this.cameras.main;
     const width = this.place.width * TILE_SIZE;
     const height = this.place.height * TILE_SIZE;
-    const viewWidth = this.scale.width / CAMERA_ZOOM;
-    const viewHeight = this.scale.height / CAMERA_ZOOM;
+    // A room on a phone held upright is drawn twice over (`base/roomZoom.ts`):
+    // one that still fits stands in the middle as before, a bigger one follows.
+    const zoom = CAMERA_ZOOM * roomZoom(this.scale, { room: this.place.room !== null, hall: this.place.room?.pit === true });
+    const viewWidth = this.scale.width / zoom;
+    const viewHeight = this.scale.height / zoom;
     const left = width < viewWidth ? Math.floor((width - viewWidth) / 2) : 0;
     const top = height < viewHeight ? Math.floor((height - viewHeight) / 2) : 0;
     camera.setBackgroundColor(0x000000);
@@ -8028,14 +8050,66 @@ export class BaseScene extends Phaser.Scene {
       camera.setBounds(left, top, Math.max(width, viewWidth), Math.max(height + below, viewHeight));
     }
     this.panelLean.boundsWereSet();
-    camera.setZoom(CAMERA_ZOOM);
+    camera.setZoom(zoom);
     camera.setRoundPixels(true);
+    this.fitScreenCamera(zoom);
     // The hall's camera is placed by hand, a whole pixel from a whole pixel
     // (`settleHallCamera`), because it leans as well as follows.
     if (!this.place.room?.pit) {
       camera.startFollow(this.player, true);
       camera.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y);
     }
+  }
+
+  /**
+   * The screen's own camera, made while the world is drawn more than once over
+   * and taken away when it is not (a phone turned on its side in a room), with
+   * everything the main camera was told to leave to it given back.
+   */
+  private fitScreenCamera(zoom: number): void {
+    if (zoom > 1) {
+      this.screenCamera ??= this.cameras.add(0, 0, this.scale.width, this.scale.height, false, 'screen').setRoundPixels(true);
+      this.screenCamera.setSize(this.scale.width, this.scale.height);
+      this.routeToCameras();
+      return;
+    }
+    const screen = this.screenCamera;
+    if (!screen) {
+      return;
+    }
+    const main = this.cameras.main.id;
+    for (const object of this.children.list) {
+      object.cameraFilter &= ~main;
+    }
+    this.cameras.remove(screen);
+    this.screenCamera = null;
+  }
+
+  /**
+   * Before every frame is drawn, while there is a screen camera: what is fixed
+   * to the screen (a scroll factor of nought, as the dialogue box, the hint and
+   * the place's board are) is drawn by it at the screen's size, and everything
+   * else by the main camera with the room. A door's fade is the main camera's,
+   * and the screen's things go with it, as they did when one camera drew both.
+   * A camera is also the only one that answers a press on what it draws
+   * (Phaser asks `willRender`), so a tap on YES is the screen's.
+   */
+  private routeToCameras(): void {
+    const screen = this.screenCamera;
+    if (!screen) {
+      return;
+    }
+    const main = this.cameras.main;
+    for (const object of this.children.list) {
+      // Anything without a scroll factor of its own scrolls with the world.
+      const scrolls = object as Partial<Phaser.GameObjects.Components.ScrollFactor>;
+      const fixed = scrolls.scrollFactorX === 0 && scrolls.scrollFactorY === 0;
+      object.cameraFilter = fixed ? (object.cameraFilter | main.id) & ~screen.id : (object.cameraFilter | screen.id) & ~main.id;
+    }
+    // How dark the main camera's fade is: Phaser's own sum, which its types keep private.
+    const fade = main.fadeEffect;
+    const dark = fade.isRunning ? (fade.direction ? fade.progress : 1 - fade.progress) : fade.isComplete && fade.direction ? 1 : 0;
+    screen.setAlpha(1 - dark);
   }
 
   private containWorldLabels(): void {
@@ -8082,25 +8156,24 @@ export class BaseScene extends Phaser.Scene {
         // (`WorldScene`), which the base had not been told: a caption came out
         // half under the box whenever anything here was spoken to.
         furniture: [
-          ...(this.hintShown ? [this.hintRect(view)] : []),
-          ...this.placeSignIn(view),
-          ...this.feedbackTabIn(view),
+          // Each drawn on the screen, so each is the world under it (`screenOnWorld`).
+          ...(this.hintShown ? [this.hintRect()] : []),
+          ...this.placeSignIn(),
+          ...this.feedbackTabIn(),
           // The quick-phrase list (T), drawn over the corner: THE RAID ARENA's
           // door caption came out under it, cut at "Every raid starts her"
           // (persona playtest, 23 Nov 2026).
-          ...(this.phrasePicker ? [{ ...this.phrasePicker.rect, x: this.phrasePicker.rect.x + view.left, y: this.phrasePicker.rect.y + view.top }] : []),
+          ...(this.phrasePicker ? [this.screenOnWorld(this.phrasePicker.rect)] : []),
           // The favours' side panel, so a caption is never half under it.
           ...(this.panelLean.covering > 0
-            ? [{ x: view.right - this.panelLean.covering, y: view.top, width: this.panelLean.covering, height: view.height }]
+            ? [this.screenOnWorld({ x: this.scale.width - this.panelLean.covering, y: 0, width: this.panelLean.covering, height: this.scale.height })]
             : []),
-          ...(this.dialogBox.visible
-            ? [{ x: this.dialogBox.x + view.left, y: this.dialogBox.y + view.top, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }]
-            : []),
+          ...(this.dialogBox.visible ? [this.screenOnWorld({ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT })] : []),
           // And so is a question asked in its frame - a favour's YES or NOT
           // NOW, or a knock at the door - which is up while the box is down.
           ...[this.boxQuestion?.prompt, this.knockPrompt?.prompt]
             .filter((prompt): prompt is ChoicePrompt => prompt !== undefined)
-            .map(({ bounds }) => ({ ...bounds, x: bounds.x + view.left, y: bounds.y + view.top })),
+            .map(({ bounds }) => this.screenOnWorld(bounds)),
         ],
         keepClear: [
           ...(room?.keeper ? [figureRect(room.keeper.position)] : []),
@@ -8183,27 +8256,37 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** The place-name board while it is up, in world space: ground no caption may take. */
-  private placeSignIn(view: Phaser.Geom.Rectangle): Rect[] {
+  private placeSignIn(): Rect[] {
     const sign = this.placeSign?.rect();
-    return sign ? [{ ...sign, x: sign.x + view.left, y: sign.y + view.top }] : [];
+    return sign ? [this.screenOnWorld(sign)] : [];
   }
 
   /** The FEEDBACK tab where it stands over the yard, in world space (`feedbackTabCover.ts`). */
-  private feedbackTabIn(view: Phaser.Geom.Rectangle): Rect[] {
+  private feedbackTabIn(): Rect[] {
     const tab = feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize);
-    return tab ? [{ ...tab, x: tab.x + view.left, y: tab.y + view.top }] : [];
+    return tab ? [this.screenOnWorld(tab)] : [];
   }
 
-  private hintRect(view: Phaser.Geom.Rectangle): Rect {
+  private hintRect(): Rect {
     const height = Math.ceil(this.hintText.height) + HINT_PADDING_Y * 2;
     const width = Math.ceil(this.hintText.width) + HINT_PADDING_X * 2;
     const at = this.hintPlace(width, height);
-    return {
-      x: view.left,
-      y: view.top + at.y,
-      width: view.width,
-      height: height + HINT_MARGIN,
-    };
+    return this.screenOnWorld({ x: 0, y: at.y, width: this.scale.width, height: height + HINT_MARGIN });
+  }
+
+  /**
+   * A rect drawn on the screen, in the world's pixels under it: the same place,
+   * a second camera's way, while a room is drawn twice over (`base/roomZoom.ts`).
+   */
+  private screenOnWorld(rect: ZoomRect): ZoomRect {
+    const camera = this.cameras.main;
+    return screenRectOnWorld(rect, camera.worldView, camera.zoom);
+  }
+
+  /** A rect of the world, where it is drawn on the screen. */
+  private worldOnScreen(rect: ZoomRect): ZoomRect {
+    const camera = this.cameras.main;
+    return worldRectOnScreen(rect, camera.worldView, camera.zoom);
   }
 
   /** Every crown in view, as one rectangle a row, and the tops of them: writing may not sit under one. */
@@ -9790,17 +9873,13 @@ export class BaseScene extends Phaser.Scene {
   ): void {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
-    const view = this.cameras.main.worldView;
     const seat = placeDialog({
       viewHeight: this.scale.height,
       box: { x: this.dialogBox.x, width: DIALOG_WIDTH, height: DIALOG_HEIGHT },
       margin: DIALOG_MARGIN,
       // The player is always one of the two in a conversation: the box keeps
-      // clear of them as well as of whoever it is about.
-      about: [...about, this.currentTile].map((tile) => {
-        const figure = figureRect(tile);
-        return { ...figure, x: figure.x - view.left, y: figure.y - view.top };
-      }),
+      // clear of them as well as of whoever it is about, where each is drawn.
+      about: [...about, this.currentTile].map((tile) => this.worldOnScreen(figureRect(tile))),
     });
     this.dialogBox.setY(seat.y);
     this.dialogBox.showMessages([...lines], onLineShown);
@@ -10330,8 +10409,8 @@ export class BaseScene extends Phaser.Scene {
 
   /** A rect on the screen, in the world's pixels under it. */
   private onTheWorld(rect: ScreenRect): ScreenRect {
-    const view = this.cameras.main.worldView;
-    return { ...rect, left: view.left + rect.left, top: view.top + rect.top };
+    const world = this.screenOnWorld({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+    return { left: world.x, top: world.y, width: world.width, height: world.height };
   }
 
   private tendTheWayMarks(deltaMs: number): void {
