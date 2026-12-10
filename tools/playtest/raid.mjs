@@ -8,7 +8,7 @@
 //        [--window=logic|pixel|WxH | --phone=portrait|narrow|small|landscape] [--seed=N] [--shot=path.png] [--taps] [--avoid-watch] [--dry]
 //        [--insertion=id] [--beaten=bossId,..] [--opened=gateId,..] [--completed=contractId,..]
 //        [--hp=N] [--stash=itemId[:n],..] [--read=itemId,..] [--open=LABEL] [--arrange]
-//        [--work=LABEL] [--exit=LABEL|job] [--via=x:y,x:y] [--through=x:y:dir,..] [--grab=itemId,..] [--fight]
+//        [--work=LABEL] [--exit=LABEL|job] [--via=x:y,x:y] [--through=x:y:dir,..] [--grab=itemId,.. [--carry-to=x:y]] [--fight]
 //        [--progress=path.json] [--save-out=path.json] [--shot-dialogs] [--said] [--errands=id,..]
 //        [--hunt=pieceId,..] [--skip-contract] [--shot-battles] [--attach=PORT [--fresh] [--stay]] [--lead=Name] [--rob=N [--held]]
 //
@@ -954,6 +954,16 @@ try {
     await page.screenshot(option('shot').replace(/\.png$/, '-bag.png'));
     await press('Escape');
     await wait(300);
+    // And the map with it in hand: the compass has turned to the way out, so
+    // this is the road home as the needle says it - from where it was picked
+    // up, or from --carry-to=x:y, a tile walked to first, such as the fork
+    // where two roads home part.
+    const carryTo = (option('carry-to') ?? '').split(':').map(Number);
+    if (carryTo.length === 2 && carryTo.every(Number.isFinite)) {
+      await walkTo({ x: carryTo[0], y: carryTo[1] }, `${carryTo.join(',')} with it in hand`);
+    }
+    await wait(400);
+    await page.screenshot(option('shot').replace(/\.png$/, '-carried.png'));
   }
   if (grab.length > 0) {
     note(`seats the pack is still holding: ${ended ? 'n/a' : await page.evaluate(`${GAME}.scene.getScene('world').bag.arrangement.items.length`)}`);

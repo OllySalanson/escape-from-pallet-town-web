@@ -984,7 +984,11 @@ searched (`-searched.png`); `--work=heron-hide` on Greystone Vale is a two-piece
 to anything - the way along a reveal, which an exit once stood in.
 `--grab=itemId,..` walks to every piece of that item **this** raid laid, read off
 the run plan: a map's authored loot position is only a fallback, so nothing else
-can send a driver to a thing on the ground.
+can send a driver to a thing on the ground. With `--shot` it photographs the thing
+still on the ground (`-<itemId>-ground.png`), the pack once it is in
+(`-bag.png`) and the map with it in hand (`-carried.png`), the compass turned to
+the road home; `--carry-to=x:y` walks there first, to the fork where two roads
+home part, say (`docs/screens/mission-walk-guards/`).
 `--fight` stays in every fight instead of running from the wild ones.
 
 `raid.mjs --arrange` lays the pack out by hand in the middle of the raid - the
