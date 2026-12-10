@@ -124,7 +124,7 @@ try {
   };
   for (let i = 0; i < 1500; i += 1) {
     const at = await film();
-    // Beside Oak or after Joy on their own feet, where the chevron points, a frame filmed at every step of the game (`followTheWay.mjs`).
+    // Beside Oak or after Joy on their own feet, where the floor arrow points, a frame filmed at every step of the game (`followTheWay.mjs`).
     if (at.follow && !at.line) {
       await followTheWay(page, {
         base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`),

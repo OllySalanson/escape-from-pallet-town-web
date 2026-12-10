@@ -63,16 +63,16 @@ function aScene(fields: Record<string, unknown>) {
  * as where they would close the tab. Between Joy's "Come with me!" and her
  * bag on the counter the player was walked, six seconds watching their own
  * figure move. Firstmate's call: pace only, every line kept, and the player
- * walks themselves in, shown the way by the chevron.
+ * walks themselves in, shown the way by the floor arrow.
  */
 describe('Joy followed in on the player\'s own feet', () => {
-  it('"Come with me!" sets Joy and Oak off and hands the player their feet, the chevron over her door', () => {
+  it('"Come with me!" sets Joy and Oak off and hands the player their feet, the floor arrow on her doorstep', () => {
     const door = doorway();
     const joy = aWalker({ x: door.x - 3, y: door.y + 3 });
     const oak = aWalker({ x: door.x - 2, y: door.y + 4 });
     const oaksWay = [oak.tile, { x: door.x - 1, y: door.y + 4 }, { x: door.x - 1, y: door.y + 1 }];
     const said: string[] = [];
-    const shown: GridPosition[] = [];
+    const shown: (GridPosition & { readonly face: string })[] = [];
     const scene = aScene({
       partner: null,
       currentTile: { x: door.x - 3, y: door.y + 5 },
@@ -82,7 +82,7 @@ describe('Joy followed in on the player\'s own feet', () => {
         said.push(...lines);
         then();
       },
-      showTheWayTo: (tile: GridPosition) => shown.push(tile),
+      showTheWayTo: (tile: GridPosition, face: string) => shown.push({ ...tile, face }),
     });
     scene.escort = { joy, oak };
 
@@ -99,7 +99,8 @@ describe('Joy followed in on the player\'s own feet', () => {
     expect(oak.followsBehind).toBe(joy);
     // He waits where his walk ends, for whenever they go in.
     expect(scene.followingJoyIn).toEqual({ oakWaits: oaksWay.at(-1) });
-    expect(shown).toEqual([door]);
+    // The floor arrow on her doorstep, pointing in.
+    expect(shown).toEqual([{ x: door.x, y: door.y + 1, face: 'up' }]);
   });
 
   it('through her door after her, the room is told her bag has come; through any other, it is not', () => {

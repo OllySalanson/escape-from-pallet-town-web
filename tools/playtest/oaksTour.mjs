@@ -1,7 +1,7 @@
 // Oak's tour after each of the first two missions (`src/game/base/oakEscort.ts`),
 // played from the result screen of a raid that brought the mission's thing
 // home: out at THE RAID ARENA's door, Oak's one line and the yard the
-// player's, the keeper who wanted the thing waiting under the chevron, the
+// player's, the keeper who wanted the thing waiting by the floor arrow, the
 // piece of the harbour waking, and the walk on.
 //
 // --mission=1: home with Joy's MEDICINE BAG. The player walks down to Joy on
@@ -253,7 +253,7 @@ try {
       p.cloudEarned = ${mission}; p.cloudLifted = ${mission - 1};
       // A raid for every mission at least, as a save that brought them home has had: the
       // one raid the driver plays left the harbour showing a newcomer the way to the
-      // arena, its gold chevron at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
+      // arena, its red arrow at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
       p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
       // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
       if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
@@ -327,7 +327,7 @@ try {
       await wait(300);
       continue;
     }
-    // Beside Oak, or after Joy, on their own feet where the chevron points:
+    // Beside Oak, or after Joy, on their own feet where the floor arrow points:
     // the keeper he is walking to, her door, the tile before her counter,
     // THE BOLTHOLE's door (`followTheWay.mjs`).
     if (!before && (at.phase === 'with-oak' || at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {

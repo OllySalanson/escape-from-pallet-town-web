@@ -1,25 +1,26 @@
-// Walks the harbour's player to where its chevron points, by held arrow keys,
-// a straight run at a time, as a person follows it: the keeper or the door Oak
-// is walking them to beside him (`BaseScene.walkingWithOak`), Joy's door once
-// she has said "Come with me!" and gone in ahead, and the tile before her
-// counter once they are in (`BaseScene.showTheWayTo`). Nobody walks them
-// anywhere any more, so every driver that plays a homecoming follows the
-// chevron itself.
+// Walks the harbour's player to the tile its floor arrow is on, by held arrow
+// keys, a straight run at a time, and then a step the way the arrow points, as
+// a person follows it: the keeper or the door Oak is walking them to beside him
+// (`BaseScene.walkingWithOak`), Joy's door once she has said "Come with me!"
+// and gone in ahead - the arrow on its doorstep, pointing in - and the tile
+// before her counter once they are in (`BaseScene.showTheWayTo`). Nobody walks
+// them anywhere any more, so every driver that plays a homecoming follows the
+// arrow itself.
 //
 //   const { ended, keys } = await followTheWay(page, { base, advance, react })
 //
 // `base(expression)` evaluates with `b` the base scene; `advance()` moves the
 // game on a frame or so (a stepped driver's `stepFrames`, a live one's short
 // wait); `react()`, if given, is a person's moment before each key goes down.
-// `ended` is 'there' on the chevron's tile, 'through' once a door or a beat
+// `ended` is 'there' on the arrow's tile, 'through' once a door or a beat
 // took the player, or 'stuck'; `keys` is how many keys went down.
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** A run is given up on once the player has stood this many frames with no step under way. */
 const STALL_FRAMES = 20;
 
-/** The chevron's tile, or null with none up: what a player looking at the screen walks to. */
-export const WAY_TILE = `(() => { const m = b.yardWayMark; return m ? { x: Math.floor(m.target.x / 16), y: Math.floor(m.target.y / 16) } : null; })()`;
+/** The floor arrow's tile and the way it points, or null with none up: what a player looking at the screen walks to. */
+export const WAY_TILE = `(() => { const m = b.yardWayMark; return m ? { x: m.spot.x, y: m.spot.y, face: m.face } : null; })()`;
 
 export async function followTheWay(page, { base, advance, react = async () => {}, replans = 3, keys = 0, waits = 20 }) {
   const goal = await base(WAY_TILE);
@@ -117,9 +118,35 @@ export async function followTheWay(page, { base, advance, react = async () => {}
       return { ended: 'through', keys };
     }
     if (!at.moving) {
-      return { ended: at.x === goal.x && at.y === goal.y ? 'there' : 'stuck', keys };
+      if (at.x !== goal.x || at.y !== goal.y) {
+        return { ended: 'stuck', keys };
+      }
+      return { ended: await stepTheWayItPoints(page, { base, advance, react, where, start, face: goal.face }), keys: keys + 1 };
     }
     await advance();
   }
   return { ended: 'stuck', keys };
+}
+
+/**
+ * On the arrow's tile with nothing begun, a person goes the way it points: on
+ * a doorstep that is the step in; before a keeper or a counter it only turns
+ * them to it. 'through' if that took them somewhere, else 'there'.
+ */
+async function stepTheWayItPoints(page, { base, advance, react, where, start, face }) {
+  await react();
+  await page.keyDown(KEY[face]);
+  await advance();
+  await page.keyUp(KEY[face]);
+  for (let guard = 0; guard < 40; guard += 1) {
+    await advance();
+    const at = await where();
+    if (at.room !== start.room || at.busy) {
+      return 'through';
+    }
+    if (!at.moving && guard > 4) {
+      return 'there';
+    }
+  }
+  return (await base('b.place.room?.room?.id ?? null')) !== start.room ? 'through' : 'there';
 }

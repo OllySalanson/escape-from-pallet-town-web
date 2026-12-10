@@ -2,14 +2,14 @@
 // brought home is what breathes the square's cloud away (`src/game/base/oakEscort.ts`),
 // played as a new player meets it: a first raid with Charmander hurt, out by
 // the first open exit and home to THE RAID ARENA; out at its door, Oak's one
-// line - where they are going - and the yard theirs: Joy waiting under the
-// chevron at the cloud's edge, down FOSSIL AVENUE to her on their own feet,
+// line - where they are going - and the yard theirs: Joy waiting by the
+// floor arrow at the cloud's edge, down FOSSIL AVENUE to her on their own feet,
 // Oak coming along and never ahead of them; Joy seeing her bag; the cloud going up
 // the avenue into the pit, the square grey, then waking from where she stands;
 // in behind her through her door, the bag handed over and set down on her
 // counter, the team on her machine, the Leftovers; out to Oak waiting at her
 // door, who says who wants a word; and back into her Center on the way, a door
-// open as any is, and out to Oak waiting by the POLICEMAN under the chevron.
+// open as any is, and out to Oak waiting by the POLICEMAN by the floor arrow.
 // Fails on any of it, with a picture of each, and
 // lays the main ones side by side as a strip.
 //
@@ -162,7 +162,7 @@ try {
     check(/^OAK: "Let's get CHARMANDER to JOY!"$/.test(said), `Oak says where they are going (${said})`);
     check(await inBase(`!b.place.room && b.escort?.oak != null`), 'he says it out at THE RAID ARENA\'s door, beside them, not at the rail');
 
-    // --- 3. The yard theirs: Joy under the chevron, and Oak coming along -------
+    // --- 3. The yard theirs: Joy by the floor arrow, and Oak coming along ----
     await press('Space');
     await until(`${BASE}.walkingWithOak() !== null`, 'the yard theirs', 50);
     let at = await escort();
@@ -170,7 +170,7 @@ try {
     check(await inBase(`!b.watchingABeat`), 'the yard is theirs: its lists live, nobody walking them');
     await shot('2-out-the-door', true);
     const way = await inBase(WAY_TILE);
-    check(way?.x === 26 && way?.y === 34, `they walk to Joy themselves, the chevron over the tile before her (${JSON.stringify(way)})`);
+    check(way?.x === 26 && way?.y === 34, `they walk to Joy themselves, the floor arrow on the tile before her (${JSON.stringify(way)})`);
     const trail = [];
     let steps = 0;
     let shots = 0;
@@ -237,13 +237,13 @@ try {
     await press('Space');
     await wait(1200);
     await shot('8-behind-her', true);
-    // After her on their own feet, where the chevron points: her door, then the tile before her counter.
-    check(await inBase(`b.followingJoyIn !== null && b.yardWayMark !== null && !b.toJoysDoor`), 'they follow her on their own feet, the chevron over her door');
+    // After her on their own feet, where the floor arrow points: her doorstep and in, then the tile before her counter.
+    check(await inBase(`b.followingJoyIn !== null && b.yardWayMark !== null && !b.toJoysDoor`), 'they follow her on their own feet, the floor arrow on her doorstep');
     const inAfterHer = await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
     check(inAfterHer.ended !== 'stuck', `in after her on their own keys (${inAfterHer.ended}, ${inAfterHer.keys} keys)`);
     await until(`${BASE}.place.room?.room?.id === 'pokemon-centre'`, 'in through her door');
     await until(`${BASE}.ready && ${BASE}.joysBagWaits === true`, 'her counter shown');
-    check(await inBase(`b.yardWayMark !== null && !b.atJoysCounter`), 'inside, they walk up to her counter themselves, shown it by the chevron');
+    check(await inBase(`b.yardWayMark !== null && !b.atJoysCounter`), 'inside, they walk up to her counter themselves, shown it by the floor arrow');
     await followTheWay(page, { base: inBase, advance: () => wait(50, 50) });
     const handed = await nextLine('the bag handed over');
     check(handed === 'You handed over the MEDICINE BAG.', `at her counter, the bag is handed over (${handed})`);
@@ -299,7 +299,7 @@ try {
     const near = back.oak && back.spot ? Math.abs(back.oak.tile.x - back.spot.x) + Math.abs(back.oak.tile.y - back.spot.y) : -1;
     check(
       back.oak?.standing === true && near >= 1 && near <= 3 && back.way?.x === back.spot?.x && back.way?.y === back.spot?.y,
-      `out again, Oak is waiting in his place by the POLICEMAN and the chevron is over theirs (${JSON.stringify(back)})`,
+      `out again, Oak is waiting in his place by the POLICEMAN and the floor arrow is on theirs (${JSON.stringify(back)})`,
     );
     await wait(600);
     await shot('14-oak-waits-by-the-policeman', true);

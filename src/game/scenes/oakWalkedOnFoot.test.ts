@@ -83,11 +83,11 @@ function aScene(fields: Record<string, unknown>) {
  * tab - a minute of it after a minute of raid, Oak's two walks (to JOY, and on
  * to the POLICEMAN) some 33 seconds of watching the player's own figure walked
  * along beside him. Firstmate's call: both walks on the player's own feet, the
- * yard's chevron over where they are going, Oak walking alongside, every line
+ * floor arrow on where they are going, Oak walking alongside, every line
  * kept, as JOY's walk-in already is.
  */
 describe("Oak's walks home on the player's own feet", () => {
-  it('after his line, the chevron stands over where the player is to stand, and Oak comes along once they step off', () => {
+  it('after his line, the floor arrow is on where the player is to stand, and Oak comes along once they step off', () => {
     const oak = oakWalking();
     const plan = { oak: [oak.tile, { x: spot.x + 2, y: spot.y }], player: [{ x: spot.x + 1, y: spot.y }, spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: { x: spot.x + 2, y: spot.y } };
     const said: string[] = [];
@@ -183,7 +183,7 @@ describe("Oak's walks home on the player's own feet", () => {
     expect(out.watchingABeat).toBe(false);
   });
 
-  it("back in the yard from a room gone into on the way, Oak is waiting in his place and the chevron is over theirs", () => {
+  it("back in the yard from a room gone into on the way, Oak is waiting in his place and the floor arrow is on theirs", () => {
     const plan = { oak: [{ x: 1, y: 1 }], player: [spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: { x: spot.x + 2, y: spot.y } };
     const oak = { ...oakWalking(), tile: plan.aside, standing: true };
     const standing = vi.spyOn(ScriptedWalker, 'standing').mockReturnValueOnce(oak as unknown as ScriptedWalker);
@@ -242,7 +242,7 @@ describe("Oak's walks home on the player's own feet", () => {
     expect(scene.advanceEscort(16)).toBe(false);
     expect(arrive).toHaveBeenCalledOnce();
     expect(destroy).toHaveBeenCalledOnce();
-    // The yard's own chevron, wherever it pointed before he came for them, is put back.
+    // The yard's own way mark, wherever it pointed before he came for them, is put back.
     expect(showTheWayToTheArena).toHaveBeenCalledOnce();
     expect(oak.patient).toBe(false);
   });
