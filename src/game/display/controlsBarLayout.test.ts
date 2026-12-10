@@ -49,4 +49,19 @@ describe('where the controls bar stands', () => {
     expect(barUnit(3)).toBe(2);
     expect(barUnit(5)).toBe(4);
   });
+
+  it('counts that step in whole device pixels on a screen whose ratio is not whole', () => {
+    // At 125% the game takes three of the screen's pixels and the bar two, not 2.5 (the laptop look, 10 Dec 2026).
+    expect(barUnit(2.4, 1.25)).toBeCloseTo(1.6, 9);
+    expect(controlsBarPlacement(1536, 730, 1.25)).toEqual({ side: 'below', unit: 1.6, gameViewportHeight: 730 - BAR_HEIGHT * 1.6 - 8 });
+    for (const [width, height] of [[1366, 643], [1536, 730], [1536, 864], [1280, 720], [1707, 850], [2048, 1010]]) {
+      for (const ratio of [1.25, 1.5, 1.75]) {
+        const placement = controlsBarPlacement(width, height, ratio);
+        if (placement) {
+          expect(Number.isInteger(Math.round(placement.unit * ratio * 1e9) / 1e9), `${width}x${height}@${ratio}`).toBe(true);
+          expect(computeStage(width, placement.gameViewportHeight, ratio).zoom).toBe(computeStage(width, height, ratio).zoom);
+        }
+      }
+    }
+  });
 });

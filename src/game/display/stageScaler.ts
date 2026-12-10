@@ -66,6 +66,28 @@ export function applyStage(
   return stage;
 }
 
+/**
+ * Calls `onChange` whenever the screen's pixel ratio changes - a window dragged
+ * to a monitor of another scaling - which fires no resize of its own, and which
+ * the stage is fitted in whole device pixels of wherever the ratio is not whole
+ * (`fractionalRatioZoom` in stage.ts). Returns its teardown.
+ */
+export function watchPixelRatio(onChange: () => void, view: Pick<Window, 'devicePixelRatio' | 'matchMedia'> = window): () => void {
+  let query: MediaQueryList | null = null;
+  const listen = (): void => {
+    query = typeof view.matchMedia === 'function' ? view.matchMedia(`(resolution: ${view.devicePixelRatio || 1}dppx)`) : null;
+    query?.addEventListener('change', changed);
+  };
+  // A query names one ratio, so each change asks again at the new one.
+  const changed = (): void => {
+    query?.removeEventListener('change', changed);
+    listen();
+    onChange();
+  };
+  listen();
+  return () => query?.removeEventListener('change', changed);
+}
+
 /** What the viewport watcher needs to stand the controls bar beside the game (`ui/controlsBar.ts`). */
 export interface BarFit {
   place(placement: BarPlacement | null, canvas: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null): void;
@@ -193,9 +215,11 @@ export function watchViewport(game: ScalableGame, touch?: TouchFit, parentId = '
   };
   update();
   window.addEventListener('resize', update);
+  const stopRatio = watchPixelRatio(update);
   const stopTouch = touch?.onChange(update);
   return () => {
     window.removeEventListener('resize', update);
+    stopRatio();
     stopTouch?.();
   };
 }

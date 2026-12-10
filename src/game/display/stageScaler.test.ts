@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { applyStage } from './stageScaler';
+import { applyStage, watchPixelRatio } from './stageScaler';
 
 function fakeParent(): { style: Record<string, string> & { setProperty(name: string, value: string): void } } {
   const style = {
@@ -82,5 +82,37 @@ describe('applyStage', () => {
       expect(stage.width, `${width}x${height}`).toBeLessThanOrEqual(width);
       expect(stage.height, `${width}x${height}`).toBeLessThanOrEqual(height);
     }
+  });
+});
+
+describe('watchPixelRatio', () => {
+  // A window dragged to a monitor of another scaling fires no resize, and the
+  // stage is fitted in whole device pixels where the ratio is not whole (the
+  // laptop look, 10 Dec 2026).
+  it('re-fits the stage when the ratio changes, and asks again at the new one', () => {
+    const listeners = new Map<string, Set<() => void>>();
+    const asked: string[] = [];
+    const view = {
+      devicePixelRatio: 1,
+      matchMedia: (query: string) => {
+        asked.push(query);
+        const set = listeners.get(query) ?? new Set<() => void>();
+        listeners.set(query, set);
+        return {
+          addEventListener: (_type: string, listener: () => void) => set.add(listener),
+          removeEventListener: (_type: string, listener: () => void) => set.delete(listener),
+        } as unknown as MediaQueryList;
+      },
+    };
+    const onChange = vi.fn();
+    const stop = watchPixelRatio(onChange, view);
+    expect(asked).toEqual(['(resolution: 1dppx)']);
+    view.devicePixelRatio = 1.25;
+    for (const listener of [...(listeners.get('(resolution: 1dppx)') ?? [])]) listener();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(asked).toEqual(['(resolution: 1dppx)', '(resolution: 1.25dppx)']);
+    expect(listeners.get('(resolution: 1dppx)')?.size).toBe(0);
+    stop();
+    expect(listeners.get('(resolution: 1.25dppx)')?.size).toBe(0);
   });
 });

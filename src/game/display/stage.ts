@@ -69,7 +69,8 @@ const toEven = (value: number): number => Math.floor(value / 2) * 2;
  * A window that can only hold 1x - a phone - is zoomed in the screen's own
  * pixels instead (`phonePixelZoom`), because there one CSS pixel is 2.625 or 3
  * of them: 1x drew every game pixel two device pixels wide and the next three,
- * and smaller than the screen could have held it.
+ * and smaller than the screen could have held it. So is any window on a screen
+ * whose ratio is not whole (`fractionalRatioZoom`).
  */
 export function computeStage(
   viewportWidth: number,
@@ -94,11 +95,15 @@ export function computeStage(
     BASE_STAGE_HEIGHT,
     2,
   );
-  if (devicePixels !== undefined) {
+  // A screen whose ratio is not whole - a laptop at Windows' 125% - is zoomed
+  // in its own pixels too, whatever it holds (`fractionalRatioZoom`).
+  const wholeDevice =
+    devicePixels ?? fractionalRatioZoom(viewportWidth, viewportHeight, devicePixelRatio, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT, MAX_STAGE_ZOOM);
+  if (wholeDevice !== undefined) {
     return {
-      width: clamp(toEven(devicePixels.deviceWidth / devicePixels.devicePerPixel), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
-      height: clamp(toEven(devicePixels.deviceHeight / devicePixels.devicePerPixel), BASE_STAGE_HEIGHT, maxHeight),
-      zoom: devicePixels.zoom,
+      width: clamp(toEven(wholeDevice.deviceWidth / wholeDevice.devicePerPixel), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
+      height: clamp(toEven(wholeDevice.deviceHeight / wholeDevice.devicePerPixel), BASE_STAGE_HEIGHT, maxHeight),
+      zoom: wholeDevice.zoom,
     };
   }
   const zoom = clamp(
@@ -156,10 +161,56 @@ export function phonePixelZoom(
   minHeight: number,
   cssZoomFloor: number,
 ): DevicePixelZoom | undefined {
-  const ratio = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+  const ratio = pixelRatio(devicePixelRatio);
   if (ratio <= 1 || (viewportWidth >= minWidth * cssZoomFloor && viewportHeight >= minHeight * cssZoomFloor)) {
     return undefined;
   }
+  return wholeDevicePixels(viewportWidth, viewportHeight, ratio, minWidth, minHeight);
+}
+
+/**
+ * The zoom for a screen whose pixel ratio is not a whole number - a laptop at
+ * Windows' 125% or 150%, or a page the browser is zoomed in or out on - in a
+ * window of any size: the most whole device pixels a game pixel can take while
+ * `minWidth` x `minHeight` still fits, held to `maxCssZoom` CSS pixels.
+ * Undefined at a whole ratio, where every whole CSS zoom is whole device pixels
+ * too. Counted in CSS pixels, 3x at 125% was 3.75 of the screen's own: every
+ * fourth column of the art a pixel narrower than the rest, shimmering as the
+ * camera scrolled, and the menus' 2x was 2.5 (the laptop look, 10 Dec 2026).
+ */
+export function fractionalRatioZoom(
+  viewportWidth: number,
+  viewportHeight: number,
+  devicePixelRatio: number,
+  minWidth: number,
+  minHeight: number,
+  maxCssZoom: number,
+): DevicePixelZoom | undefined {
+  const ratio = pixelRatio(devicePixelRatio);
+  if (Number.isInteger(ratio)) {
+    return undefined;
+  }
+  const whole = wholeDevicePixels(viewportWidth, viewportHeight, ratio, minWidth, minHeight);
+  if (whole === undefined) {
+    return undefined;
+  }
+  const devicePerPixel = Math.min(whole.devicePerPixel, Math.max(1, Math.floor(maxCssZoom * ratio + 1e-9)));
+  return { ...whole, devicePerPixel, zoom: devicePerPixel / ratio };
+}
+
+/** A pixel ratio the browser reported, or 1 where it reported none worth the name. */
+export function pixelRatio(devicePixelRatio: number): number {
+  return Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
+}
+
+/** The most whole device pixels a game pixel can take while `minWidth` x `minHeight` fits; undefined under one CSS pixel. */
+function wholeDevicePixels(
+  viewportWidth: number,
+  viewportHeight: number,
+  ratio: number,
+  minWidth: number,
+  minHeight: number,
+): DevicePixelZoom | undefined {
   const deviceWidth = Math.floor(viewportWidth * ratio);
   const deviceHeight = Math.floor(viewportHeight * ratio);
   const devicePerPixel = Math.min(Math.floor(deviceWidth / minWidth), Math.floor(deviceHeight / minHeight));
