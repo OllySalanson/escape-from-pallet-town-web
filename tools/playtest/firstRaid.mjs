@@ -2,10 +2,14 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home [--again]] [--full-pack]] [--live]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home [--again]] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
-// taken in touch play, as the phone shows it, with the touch pad up. --home goes
+// taken in touch play, as the phone shows it, with the touch pad up. --touch, with
+// --phone, plays it by thumb instead: every press is a real touch (CDP's touch
+// events) on the pad's own button for it - the d-pad's arm, OK, BACK, a letter's
+// chip - held as long as the key would be. A press the pad has no button for at
+// that moment is said (PAD: ...), counted, and made as a key, so the run goes on. --home goes
 // on from the result into the harbour: Oak's tour after the first mission, every
 // line read and pictured - out of Joy's Center by its mat once she is done, as a
 // player walks out, and on with Oak to the POLICEMAN - until the player is their
@@ -58,6 +62,10 @@ const knockOut = args.includes('--ko');
 const tryTheRide = args.includes('--try-the-ride');
 const greedy = args.includes('--greedy');
 const live = args.includes('--live');
+const touch = args.includes('--touch');
+if (touch && !phone) {
+  throw new Error('--touch plays by thumb on a phone: give --phone too');
+}
 // After --home, on again as the same newcomer to the second raid's landing.
 const again = args.includes('--again');
 // --seed=7 deals the first raid that seed (the hub draws it with `crypto.getRandomValues`), to play one raid before and after a change.
@@ -115,6 +123,40 @@ try {
       await page.screenshot(`${out}/${String(shotNumber).padStart(2, '0')}-${name}.png`);
     }
   };
+  // The pad's button for a key, where a thumb would press it: an arm of the d-pad a
+  // third of its width out from the middle, or the middle of OK, BACK or a chip.
+  const padPoint = (code) =>
+    page.evaluate(`((code) => {
+      const shown = (node) => { if (!node) return null; const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+      if (code.startsWith('Arrow')) {
+        const r = shown(document.querySelector('.touch-pad .tp-dpad'));
+        if (!r) return null;
+        const [dx, dy] = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[code];
+        return { x: r.left + r.width / 2 + (dx * r.width) / 3, y: r.top + r.height / 2 + (dy * r.height) / 3 };
+      }
+      const r = [...document.querySelectorAll('.touch-pad [data-key="' + code + '"]')].map(shown).find(Boolean);
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+    })(${JSON.stringify(code)})`);
+  const padMissing = [];
+  let touching = null;
+  const keyDown = async (code) => {
+    if (!touch) return page.keyDown(code);
+    const at = await padPoint(code);
+    if (!at) {
+      padMissing.push(code);
+      say(`PAD: no button for ${code} here - pressed as a key`);
+      touching = { key: code };
+      return page.keyDown(code);
+    }
+    touching = { at };
+    return page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  };
+  const keyUp = async (code) => {
+    const was = touching;
+    touching = null;
+    if (!touch || was?.key) return page.keyUp(code);
+    return page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   /** A named stretch of the way in, with what it cost. */
   const stage = (name) => {
     stages.push({
@@ -128,9 +170,9 @@ try {
   const tap = async (code) => {
     await wait(REACTION_MS);
     presses += 1;
-    await page.keyDown(code);
+    await keyDown(code);
     await frames(2);
-    await page.keyUp(code);
+    await keyUp(code);
     await frames(2);
   };
   const base = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return ${expression}; })()`);
@@ -235,7 +277,7 @@ try {
       await wait(REACTION_MS);
       presses += 1;
       const from = await on(`({ ...b.currentTile })`);
-      await page.keyDown(KEY[run.direction]);
+      await keyDown(KEY[run.direction]);
       let stalled = false;
       let gone = false;
       let still = 0;
@@ -257,7 +299,7 @@ try {
           break;
         }
       }
-      await page.keyUp(KEY[run.direction]);
+      await keyUp(KEY[run.direction]);
       for (let guard = 0; guard < 40 && (await on(`Boolean(b.targetTile) && b.sys.isActive()`)); guard += 1) {
         await frames(1);
       }
@@ -697,7 +739,11 @@ try {
       (await page.evaluate(`(() => {
         const stage = document.querySelector('[data-moment-stage]');
         const card = document.querySelector('[data-next-card]');
-        return (stage !== null && !stage.classList.contains('is-stowed')) || (card !== null && getComputedStyle(card).opacity !== '1');
+        // What was walked past rises in last, after the chest shuts: a picture
+        // taken before it has risen is a stage with nothing left behind on it.
+        const left = document.querySelector('[data-left-behind]');
+        const shown = (node) => node === null || getComputedStyle(node).opacity === '1';
+        return (stage !== null && !stage.classList.contains('is-stowed')) || !shown(card) || !shown(left);
       })()`));
       guard += 1
     ) {
@@ -715,11 +761,17 @@ try {
     if (goHome) {
       // Home: the result is left as a newcomer leaves it, and whatever the harbour says is read and pictured.
       await tap('Space');
+      // Pressed again only if the result is still up and not already on its way
+      // out - a second press while it fades lands on whatever comes next - and,
+      // on a phone, with OK, the pad's one way to say yes.
       for (let guard = 0; guard < 120 && !(await active('base')); guard += 1) {
-        if (await page.evaluate(`Boolean(document.querySelector('[data-continue]'))`)) {
-          await tap('Enter');
-        }
         await wait(300);
+        const stillUp = await page.evaluate(
+          `(() => { const x = ${GAME}.scene.getScene('extraction'); return Boolean(x?.sys.isActive() && !x.leaving && document.querySelector('[data-continue]:not([disabled])')); })()`,
+        );
+        if (stillUp && !(await active('base'))) {
+          await tap(touch ? 'Space' : 'Enter');
+        }
       }
       stageStart = { clockMs, presses };
       let lastLine = '';
@@ -761,11 +813,11 @@ try {
           say('walks out of Joy\'s Center, down to her mat');
           await wait(REACTION_MS);
           presses += 1;
-          await page.keyDown('ArrowDown');
+          await keyDown('ArrowDown');
           for (let guard = 0; guard < 200 && (await base(`b.place.room?.room?.id ?? null`)) === 'pokemon-centre'; guard += 1) {
             await frames(3);
           }
-          await page.keyUp('ArrowDown');
+          await keyUp('ArrowDown');
           quiet = 0;
           continue;
         }
@@ -895,7 +947,10 @@ try {
   console.log(`  ${'Title to walking in the raid'.padEnd(38)} ${String(total.seconds).padStart(6)}s  ${String(total.presses).padStart(3)} presses`);
   const fromTheChoice = stages.filter((each) => !['Title to the rail', 'Choosing a partner', 'Oak after the choice'].includes(each.name));
   console.log(`  ${'The partner to walking in the raid'.padEnd(38)} ${fromTheChoice.reduce((sum, each) => sum + each.seconds, 0).toFixed(1).padStart(6)}s  ${String(fromTheChoice.reduce((sum, each) => sum + each.presses, 0)).padStart(3)} presses`);
-  writeFileSync(`${out}/first-raid.json`, JSON.stringify({ total, stages, log }, null, 2));
+  if (touch) {
+    console.log(padMissing.length === 0 ? '  Every press was a touch on the pad.' : `  The pad had no button for ${padMissing.length} press${padMissing.length === 1 ? '' : 'es'}: ${[...new Set(padMissing)].join(', ')}`);
+  }
+  writeFileSync(`${out}/first-raid.json`, JSON.stringify({ total, stages, log, ...(touch ? { padMissing } : {}) }, null, 2));
 } catch (error) {
   failed = true;
   console.error(error);
