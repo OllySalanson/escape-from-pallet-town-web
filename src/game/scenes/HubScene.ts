@@ -1666,12 +1666,12 @@ export class HubScene extends Phaser.Scene {
     on('[data-close]', () => this.leaveToBase());
     // A value row on the rim's card: its left arrow goes back, anywhere else on it goes on.
     on('[data-rim-row]', (button, event) => {
-      // A key on the LAND row is a bump: the arrows move the landing, and SPACE
-      // mashed through the result screen must never move it. SPACE on JOB or
+      // A key on the LAND row is a bump that winks JUMP IN: the arrows move the
+      // landing, and SPACE mashed through the result screen must never move it. SPACE on JOB or
       // SKY, reached by Tab, steps it on. A click (a pointer's click has a
       // count; a key's has none) steps any row.
       if (event.detail === 0 && button.dataset.rimRow === 'landing') {
-        audioManager.play('bump');
+        this.pointAtJumpIn();
         return;
       }
       // A tap is a finger's while the pad is up; a key's click has no count, and no place on the row.
@@ -2456,7 +2456,40 @@ export class HubScene extends Phaser.Scene {
       audioManager.play('select');
       return true;
     }
+    if (event.key === ' ' && this.spaceCannotJumpIn()) {
+      this.pointAtJumpIn();
+      return true;
+    }
     return false;
+  }
+
+  /**
+   * Whether SPACE - the pad's OK - is on nothing of the card's that takes it:
+   * the LAND row, which never moves for a key mashed through the screen before,
+   * or nothing at all. On JOB or SKY it steps the row, and on a button presses it.
+   */
+  private spaceCannotJumpIn(): boolean {
+    const on = document.activeElement as HTMLElement | null | undefined;
+    return typeof on?.tagName !== 'string' || on.tagName.toUpperCase() !== 'BUTTON' || on.dataset?.rimRow === 'landing';
+  }
+
+  /**
+   * A press that cannot jump in bumps, and JUMP IN winks its gold ring twice
+   * (`.is-pointed`), so it shows where the way in is without a word. On an iPad
+   * the pad's big OK only bumped here from the second raid on, its arrows move
+   * the landing, and nothing on the pad reached JUMP IN (firstmate, 10 Dec 2026).
+   * It never jumps: OK is the key mashed through Oak's words at the rail.
+   */
+  private pointAtJumpIn(): void {
+    audioManager.play('bump');
+    const jump = this.overlay.root.querySelector<HTMLElement>('.rim-actions [data-start]');
+    if (!jump) {
+      return;
+    }
+    // Taken off and read before it goes back on, so a press during the wink starts it again.
+    jump.classList.remove('is-pointed');
+    jump.getBoundingClientRect();
+    jump.classList.add('is-pointed');
   }
 
   /**
