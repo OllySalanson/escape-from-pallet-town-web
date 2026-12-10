@@ -1,4 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RAID_CONTRACTS } from '../objectives/contracts';
+import {
+  dealtStandingBoard,
+  forgetStandingBoards,
+  standingBoard,
+  standingBoardProgressOf,
+  type StandingBoardProgress,
+} from '../objectives/standingBoard';
 import { CompositionUnpacker, packComposition, transferredBuffers, type PackedComposition } from './composedTransfer';
 import { gateKey, gatesForMap, NIGHT_KEY } from './gates';
 import { composeMapFile, composesAlike, compositionSeed, type ComposedMap, type CompositionSeed } from './mapAreas';
@@ -6,9 +14,12 @@ import { builtInFileMap } from './playerMaps';
 import {
   forgetPrebuiltCompositions,
   isPrebuildPending,
+  offerPrebuiltBoard,
   offerPrebuiltComposition,
+  prebuildStandingBoard,
   savedOpenedDoors,
   startPrebuilding,
+  takePrebuiltBoard,
   takePrebuiltComposition,
   whenPrebuiltSettle,
   type PrebuildAnswer,
@@ -22,6 +33,33 @@ import {
  */
 
 const VALE = 'greystone-vale';
+
+/** A save whose authored chain is finished, so the harbour deals it a standing board. */
+const boardProgress = (overrides: Partial<StandingBoardProgress> = {}): StandingBoardProgress => ({
+  completedContracts: RAID_CONTRACTS.map((contract) => contract.id),
+  standingContractsBanked: 0,
+  defeatedBosses: [],
+  workshopUpgrades: [],
+  unlockedInsertions: [],
+  reachedInsertions: [],
+  firstWordsHeard: ['stakes'],
+  ...overrides,
+});
+
+/** A worker that answers nothing by itself: a test answers for it through `onmessage`. */
+function heldWorker() {
+  const worker = {
+    onmessage: null as ((event: { data: PrebuildAnswer }) => void) | null,
+    onerror: null,
+    onmessageerror: null,
+    postMessage: vi.fn(),
+    terminate: vi.fn(),
+  };
+  vi.stubGlobal('Worker', class {});
+  startPrebuilding(null, () => worker as unknown as Worker);
+  const answer = (data: PrebuildAnswer): void => worker.onmessage!({ data });
+  return { worker, answer };
+}
 
 /** The vale's file, as an object no grid has been composed for yet. */
 function valeFile() {
@@ -239,6 +277,97 @@ describe('waiting for the worker', () => {
       vi.useRealTimers();
     }
   });
+
+  it("holds CONTINUE for the save's board, and never NEW GAME", () => {
+    const { worker, answer } = heldWorker();
+    const progress = boardProgress();
+    prebuildStandingBoard(progress);
+    expect(worker.postMessage).toHaveBeenLastCalledWith({ board: progress });
+    const newGame = vi.fn();
+    const carryOn = vi.fn();
+    whenPrebuiltSettle(newGame);
+    whenPrebuiltSettle(carryOn, true);
+    answer({ composed: true });
+    expect(newGame).toHaveBeenCalledTimes(1);
+    expect(carryOn).not.toHaveBeenCalled();
+    expect(worker.terminate).not.toHaveBeenCalled();
+    answer({ board: { key: 'the save', offers: [] } });
+    expect(carryOn).toHaveBeenCalledTimes(1);
+    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it('lets the worker go once its grids are sent, when the title wants no board', () => {
+    const { worker, answer } = heldWorker();
+    answer({ composed: true });
+    // The title has not read the save yet: the worker stays for the board.
+    expect(worker.terminate).not.toHaveBeenCalled();
+    prebuildStandingBoard(undefined);
+    expect(worker.terminate).toHaveBeenCalled();
+    expect(worker.postMessage).toHaveBeenCalledTimes(1);
+    const carryOn = vi.fn();
+    whenPrebuiltSettle(carryOn, true);
+    expect(carryOn).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts CONTINUE when the worker fails mid-deal, and deals nothing it did not send', () => {
+    const { worker, answer } = heldWorker();
+    prebuildStandingBoard(boardProgress());
+    answer({ composed: true });
+    const carryOn = vi.fn();
+    whenPrebuiltSettle(carryOn, true);
+    (worker.onerror as unknown as () => void)();
+    expect(carryOn).toHaveBeenCalledTimes(1);
+    expect(takePrebuiltBoard(dealtStandingBoard(boardProgress())!.key)).toBeUndefined();
+  });
+});
+
+describe('a board dealt in the worker', () => {
+  afterEach(() => forgetStandingBoards());
+
+  it.each([
+    ['a first board', boardProgress()],
+    ['a board some rounds on, with keepers beaten and the workshop built', boardProgress({
+      standingContractsBanked: 7,
+      defeatedBosses: ['vale-gym-misty'],
+      workshopUpgrades: ['workshop-1'],
+      raidRecord: { [VALE]: { deployed: 9 } },
+    })],
+    ['a board before Oak has said what a survey stake is', boardProgress({ standingContractsBanked: 2, firstWordsHeard: [] })],
+  ])('is the board the page deals, taken when its key is the page\'s: %s', (_, progress) => {
+    // Dealt from the fields the title hands over, and copied as a message is.
+    const dealt = structuredClone(dealtStandingBoard(standingBoardProgressOf(progress))!);
+    forgetStandingBoards();
+    const dealtHere = standingBoard(progress);
+    expect(dealtHere.length).toBeGreaterThan(0);
+    forgetStandingBoards();
+    offerPrebuiltBoard(dealt);
+    const taken = standingBoard(progress);
+    expect(taken).toBe(dealt.offers);
+    expect(taken).toEqual(dealtHere);
+    expect(JSON.stringify(taken)).toBe(JSON.stringify(dealtHere));
+    // Taken once: the page remembers it from there.
+    expect(takePrebuiltBoard(dealt.key)).toBeUndefined();
+  }, 120_000);
+
+  it('is never taken for another save', () => {
+    const dealt = structuredClone(dealtStandingBoard(boardProgress({ standingContractsBanked: 3 }))!);
+    forgetStandingBoards();
+    offerPrebuiltBoard(dealt);
+    const other = standingBoard(boardProgress({ standingContractsBanked: 4 }));
+    expect(other).not.toBe(dealt.offers);
+    expect(takePrebuiltBoard(dealt.key)).toBe(dealt.offers);
+  }, 120_000);
+
+  it('carries every field the board reads, and nothing else of the save', () => {
+    const progress = { ...boardProgress({ openedGates: ['cut-1'] }), raidLog: [{ long: 'history' }], look: { hat: 'cap' } };
+    expect(Object.keys(standingBoardProgressOf(progress)).sort()).toEqual(
+      ['completedContracts', 'defeatedBosses', 'firstWordsHeard', 'openedGates', 'reachedInsertions', 'standingContractsBanked', 'unlockedInsertions', 'workshopUpgrades'],
+    );
+  });
+
+  it('is none for a save whose chain is unfinished', () => {
+    expect(dealtStandingBoard(boardProgress({ completedContracts: [] }))).toBeUndefined();
+  });
 });
 
 describe("the save's doors, read before the save code has come", () => {
@@ -255,24 +384,49 @@ describe("the save's doors, read before the save code has come", () => {
 });
 
 describe('the worker', () => {
-  async function ask(mapId: string, openedLists: string[][]): Promise<PrebuildAnswer[]> {
+  /** A worker of its own, with modules of its own, as a real one has: each message's answers, copied as they would be. */
+  async function startWorker() {
     const answers: PrebuildAnswer[] = [];
     const scope: { onmessage?: (event: { data: unknown }) => void; postMessage: (message: PrebuildAnswer) => void } = {
-      postMessage: (message) => answers.push(message),
+      postMessage: (message) => answers.push(structuredClone(message)),
     };
     vi.stubGlobal('self', scope);
     vi.resetModules();
     await import('./valeWorker');
-    scope.onmessage!({ data: { mapId, openedLists } });
-    return answers;
+    return (data: unknown): PrebuildAnswer[] => {
+      answers.length = 0;
+      scope.onmessage!({ data });
+      return [...answers];
+    };
   }
 
-  it('composes doors that compose alike once, then says it has finished', async () => {
-    const answers = await ask(VALE, [[], ['vale-gym-misty']]);
-    expect(answers.map((answer) => ('packed' in answer ? answer.packed.opened : 'done'))).toEqual([[], 'done']);
+  it('composes doors that compose alike once, then says every grid is sent', async () => {
+    const ask = await startWorker();
+    const answers = ask({ mapId: VALE, openedLists: [[], ['vale-gym-misty']] });
+    expect(answers.map((answer) => ('packed' in answer ? answer.packed.opened : answer))).toEqual([[], { composed: true }]);
   }, 120_000);
 
-  it('only says it has finished for a map that is not a shipped file', async () => {
-    expect(await ask('pallet-town', [[]])).toEqual([{ done: true }]);
+  it('only says every grid is sent for a map that is not a shipped file', async () => {
+    const ask = await startWorker();
+    expect(ask({ mapId: 'pallet-town', openedLists: [[]] })).toEqual([{ composed: true }]);
+  });
+
+  it("deals the save's board, as its own modules deal it, once its grids are sent", async () => {
+    const ask = await startWorker();
+    ask({ mapId: VALE, openedLists: [[]] });
+    const progress = boardProgress({ standingContractsBanked: 1 });
+    const [answer] = ask({ board: progress });
+    // Dealt again from nothing by the same modules the worker has.
+    const board = await import('../objectives/standingBoard');
+    board.forgetStandingBoards();
+    expect(answer).toEqual({ board: board.dealtStandingBoard(progress) });
+    expect('board' in answer && answer.board?.offers.length).toBeGreaterThan(0);
+  }, 120_000);
+
+  it('answers no board when it cannot deal one, so the page deals its own', async () => {
+    // With the shipped roster every save's chain is finished, so it is a deal
+    // that fails that answers none.
+    const ask = await startWorker();
+    expect(ask({ board: null })).toEqual([{ board: null }]);
   });
 });

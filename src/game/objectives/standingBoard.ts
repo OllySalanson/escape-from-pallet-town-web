@@ -53,6 +53,7 @@ import {
 } from './contracts';
 import { formatStacks } from './RunObjectives';
 import { guardedTiles } from '../world/guards';
+import { takePrebuiltBoard } from '../world/prebuiltCompositions';
 
 /**
  * The standing board: what the contract board offers once the authored chain is
@@ -111,6 +112,38 @@ export interface StandingBoardProgress {
    * (`surveyStakesExplained`). Optional with none heard, as the save field is.
    */
   readonly firstWordsHeard?: readonly string[];
+}
+
+/**
+ * Every field of `StandingBoardProgress`, so a field added to it and not here
+ * is named by the compiler: these are what is handed to the worker that deals
+ * the board off the page (`standingBoardProgressOf`).
+ */
+const STANDING_BOARD_FIELDS: Readonly<Record<keyof StandingBoardProgress, true>> = {
+  completedContracts: true,
+  standingContractsBanked: true,
+  defeatedBosses: true,
+  openedGates: true,
+  workshopUpgrades: true,
+  unlockedInsertions: true,
+  reachedInsertions: true,
+  raidRecord: true,
+  firstWordsHeard: true,
+};
+
+/**
+ * Only the part of a save's progress the board is derived from: a few short
+ * lists, where the whole of `raidProgress` holds the raid log and every walk
+ * remembered. What the title hands the worker (`world/prebuiltCompositions.ts`).
+ */
+export function standingBoardProgressOf(progress: StandingBoardProgress): StandingBoardProgress {
+  const picked: Partial<Record<keyof StandingBoardProgress, unknown>> = {};
+  for (const field of Object.keys(STANDING_BOARD_FIELDS) as (keyof StandingBoardProgress)[]) {
+    if (progress[field] !== undefined) {
+      picked[field] = progress[field];
+    }
+  }
+  return picked as StandingBoardProgress;
 }
 
 /** The first words that say what a survey stake is: Oak's, as his board is read (`base/labBoard.ts`). */
@@ -195,16 +228,11 @@ export function standingOffers(seed: number, progress: StandingBoardProgress): r
   }
   const round = Math.max(0, Math.floor(progress.standingContractsBanked));
   const mapIds = deployableMapIds(progress);
-  const key = JSON.stringify([
-    seed >>> 0,
-    round,
-    mapIds,
-    [...openedDoors(progress)].sort(),
-    workshopMaterialKinds(progress.workshopUpgrades),
-    surveyStakesExplained(progress),
-  ]);
-  const remembered = boards.get(key);
+  const key = boardKey(seed, round, mapIds, progress);
+  // Dealt already, on this page or in the worker while the title was up.
+  const remembered = boards.get(key) ?? takePrebuiltBoard(key);
   if (remembered) {
+    boards.set(key, remembered);
     return remembered;
   }
 
@@ -231,9 +259,41 @@ export function standingOffers(seed: number, progress: StandingBoardProgress): r
   return offers;
 }
 
+/**
+ * What a dealt board is remembered under: everything the deal reads, so two
+ * progresses with one key are dealt the same board.
+ */
+function boardKey(seed: number, round: number, mapIds: readonly WorldMapId[], progress: StandingBoardProgress): string {
+  return JSON.stringify([
+    seed >>> 0,
+    round,
+    mapIds,
+    [...openedDoors(progress)].sort(),
+    workshopMaterialKinds(progress.workshopUpgrades),
+    surveyStakesExplained(progress),
+  ]);
+}
+
 /** The board as the game sees it for this save. */
 export function standingBoard(progress: StandingBoardProgress): readonly RaidContract[] {
   return standingOffers(standingBoardSeed(progress), progress);
+}
+
+/**
+ * The board for this save with the key it is remembered under, dealt as the
+ * page deals it: the worker deals it while the title is up
+ * (`world/valeWorker.ts`), and the page takes it when its own key is the same.
+ * Undefined while the authored chain is unfinished, when there is no board.
+ */
+export function dealtStandingBoard(
+  progress: StandingBoardProgress,
+): { readonly key: string; readonly offers: readonly RaidContract[] } | undefined {
+  if (!isStandingBoardOpen(progress.completedContracts)) {
+    return undefined;
+  }
+  const seed = standingBoardSeed(progress);
+  const round = Math.max(0, Math.floor(progress.standingContractsBanked));
+  return { key: boardKey(seed, round, deployableMapIds(progress), progress), offers: standingOffers(seed, progress) };
 }
 
 /** What a second job's id ends with, after the board's own: `standing-3-greystone-vale-other`. */
