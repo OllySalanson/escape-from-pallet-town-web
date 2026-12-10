@@ -2,7 +2,7 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home [--again]] [--full-pack]] [--live]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home [--again]] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --touch, with
@@ -83,6 +83,9 @@ try {
   const page = await browser.openPage('about:blank');
   if (phone) {
     await emulateDevice(page, phone);
+  } else if (option('dpr')) {
+    // A laptop's window on a screen of that ratio - 1.25 is Windows' 125% - held for the whole run, as a real screen's is.
+    await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: Number(option('dpr')), mobile: false });
   }
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'), { what: 'the title', timeoutMs: 120000 });
@@ -262,6 +265,12 @@ try {
         steps.push(k); x += dx; y += dy; }
       return steps; })()`);
     if (!route) {
+      // The world is let move on before the walk is given up, so a caller that plans
+      // again finds it changed. A hunter caught the player in a pocket with one way
+      // out, stood in it, and his line was still to come: planned again at once,
+      // forty walks went by in no game time at all, the line never came up to be
+      // read, and the raid "never ended" (1366x768 at 125%, 10 Dec 2026).
+      await wait(300);
       throw new Error(`nothing walks to ${what}`);
     }
     const runs = [];

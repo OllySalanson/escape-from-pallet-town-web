@@ -340,7 +340,20 @@ async function act(runId) {
     // A window of the caller's own is held on every action: an override lives
     // only as long as the connection that set it.
     if (DEVICE) await emulateDevice(page, DEVICE);
-    else if (WINDOW !== LOGIC_WINDOW) await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: RATIO, mobile: false });
+    else if (WINDOW !== LOGIC_WINDOW) {
+      await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: RATIO, mobile: false });
+      // Between actions the page is back at the screen's own ratio, so a ratio of
+      // its own changes again here, and the stage re-fits on that change
+      // (`watchPixelRatio`), which comes with the page's next rendering, not with
+      // the override. It is let land before the beat's frames are stepped, or
+      // they drew the game at the old size and every picture was the canvas the
+      // re-fit had just cleared, black and off its frame (1366x768 at 125%,
+      // 10 Dec 2026). A live game draws it again a frame later; a paused one
+      // only when stepped.
+      if (RATIO !== 1) {
+        await page.evaluate(`new Promise((done) => { const at = () => done(window.devicePixelRatio); requestAnimationFrame(() => requestAnimationFrame(at)); setTimeout(at, 500); })`);
+      }
+    }
   } catch (error) {
     fail(`the game tab is gone (${error.message}). Start the run again with: act.mjs start --resume=${runId}`);
   }
