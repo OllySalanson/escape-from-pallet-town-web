@@ -2,6 +2,7 @@ import { cellsFor, isCurrency, ITEMS, itemAmountFor, type ItemId } from '../item
 import type { GridPosition } from '../movement/gridMovement';
 import { withArticle } from '../ui/article';
 import { fireRedCaps } from '../ui/fireRedCaps';
+import type { LootHolder } from './heldThings';
 
 export interface WorldLoot {
   readonly id: string;
@@ -42,6 +43,12 @@ export interface WorldLoot {
    * it, and it lies nowhere else (`RunPlan.cacheFinds`).
    */
   readonly keptIn?: { readonly landmark: string; readonly keepsakes: readonly ItemId[] };
+  /**
+   * Held by somebody rather than lying loose (`Errand.heldBy`): a trainer
+   * stands on its tile with it and hands it over when beaten
+   * (`world/heldThings.ts`). Laid where none could stand, it lies loose.
+   */
+  readonly heldBy?: LootHolder;
   /**
    * The district (`./districts`) this piece is seated in, by id.
    *

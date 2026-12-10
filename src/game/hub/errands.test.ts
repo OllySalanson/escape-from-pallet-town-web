@@ -9,6 +9,7 @@ import { CONTRACT_REWARD_INSERTIONS, DEFAULT_RAID_PROGRESS } from '../save/SaveM
 import { retireMapsForTests, RETIRED_MAPS } from '../world/mapRoster';
 import { HARBOUR_PEOPLE, harbourLifeAt } from '../base/harbourLife';
 import { stepDistances } from '../world/mapStructure';
+import { heldTrainerId } from '../world/heldThings';
 import { getWorldMap } from '../worldMap';
 import { gymsBefore, KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
 import {
@@ -603,13 +604,17 @@ describe('errands', () => {
         const others = withIt.loot['greystone-vale'].filter((piece) => piece.itemId !== errand.itemId);
         if (JSON.stringify(others) !== JSON.stringify(without.loot['greystone-vale'])) moved.push(`${errand.id} seed ${seed}: loot`);
         if (JSON.stringify(withIt.shimmer) !== JSON.stringify(without.shimmer)) moved.push(`${errand.id} seed ${seed}: shimmer`);
-        if (JSON.stringify(withIt.trainers) !== JSON.stringify(without.trainers)) moved.push(`${errand.id} seed ${seed}: trainers`);
+        // Whoever holds it (`world/heldThings.ts`) is the one trainer more.
+        const holder = heldTrainerId(`errand-${errand.id}`);
+        const otherTrainers = withIt.trainers.filter((trainer) => trainer.trainer.id !== holder);
+        if (JSON.stringify(otherTrainers) !== JSON.stringify(without.trainers)) moved.push(`${errand.id} seed ${seed}: trainers`);
         // And it shares a tile with nothing.
         const laid = withIt.loot['greystone-vale'].find((piece) => piece.itemId === errand.itemId);
         if (laid) {
           const at = `${laid.position.x},${laid.position.y}`;
           if (others.some((piece) => `${piece.position.x},${piece.position.y}` === at)) moved.push(`${errand.id} seed ${seed}: shares ${at}`);
           if (withIt.shimmer && `${withIt.shimmer.position.x},${withIt.shimmer.position.y}` === at) moved.push(`${errand.id} seed ${seed}: on the shimmer`);
+          if (otherTrainers.some((trainer) => `${trainer.position.x},${trainer.position.y}` === at)) moved.push(`${errand.id} seed ${seed}: under a trainer`);
         }
       }
     }

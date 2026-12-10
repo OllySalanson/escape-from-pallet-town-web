@@ -29,6 +29,7 @@ import { isLandingOpen } from '../world/valeQuarters';
 import { isStakeTrail, type WorldLoot } from '../world/loot';
 import { hasRaidStake, layStakePastTheThing, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
 import { firstCatchFigures } from '../world/firstCatch';
+import { holderEncounter, holderFacing } from '../world/heldThings';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
@@ -1111,6 +1112,17 @@ export function generateRunPlan(
       loot[insertion.mapId] = [...(loot[insertion.mapId] ?? []), pastTheThing];
     }
   }
+  // Whoever holds a thing laid this raid stands on it (`world/heldThings.ts`),
+  // looking the way a raid out for it comes. Nothing is rolled for him, so he
+  // moves no other roll, and he stands in no other trainer's lists: the stake
+  // and the walk straight out were laid before he was.
+  const holders = (Object.entries(loot) as [WorldMapId, readonly WorldLoot[]][]).flatMap(([mapId, pieces]) =>
+    pieces.flatMap((piece) =>
+      piece.heldBy
+        ? [holderEncounter(piece.id, piece.heldBy, mapId, piece.position, holderFacing(piece.position, mapId === isReachable.mapId ? isReachable.steps : undefined))]
+        : [],
+    ),
+  );
   const keptGuided = kept.find((each) => each.errand.id === guidedLoot);
   // A thing the last raid lost is in its bag where the player fell, searched as a cache is.
   const waitingGuided = outfitting.guidedMission?.inTheLostHaul;
@@ -1147,7 +1159,7 @@ export function generateRunPlan(
     districtEncounters,
     night,
     loot,
-    trainers,
+    trainers: holders.length > 0 ? [...trainers, ...holders] : trainers,
     ...(stakes
       ? {
           roadsideTrainers: trainers
@@ -1701,13 +1713,24 @@ function layErrands(
     const inAnyArea = validTiles(map, reservedTiles.get(map.id), isReachable).filter((tile) => inAreas(tile, areas));
     const named = inAnyArea.filter((tile) => namedFor(map.id, tile, district));
     const inPlace = named.length > 0 ? named : inAnyArea;
-    const seats = seatNear && errand.id === guidedId && map.id === isReachable.mapId ? guidedSeats(map, inPlace, isReachable.steps) : inPlace;
+    // Somebody holds it (`world/heldThings.ts`): he stands only where every
+    // tile round him is open ground, and out of the tall grass where his place
+    // has ground like that - stood in it, RUFUS was half a figure, his legs
+    // under the grass (the missions phone test, 10 Dec 2026). With nowhere
+    // open in its place this raid, it lies loose, as it always did.
+    const open = errand.heldBy ? inPlace.filter((tile) => openAllRound(map, tile)) : [];
+    const clear = open.filter((tile) => !isTallGrassInMap(map, tile));
+    const standing = clear.length > 0 ? clear : open;
+    const held = standing.length > 0;
+    const ground = held ? standing : inPlace;
+    const seats = seatNear && errand.id === guidedId && map.id === isReachable.mapId ? guidedSeats(map, ground, isReachable.steps) : ground;
     if (seats.length === 0) {
       continue;
     }
     const position = seatOn(seats[rng.int(0, seats.length - 1)]);
     reserve(reservedTiles, map.id, position);
-    const laid = { ...errand, position };
+    const { heldBy, ...loose } = errand;
+    const laid = heldBy && held ? { ...errand, position } : { ...loose, position };
     loot[map.id] = [...(loot[map.id] ?? []), laid];
     if (errand.id === guidedId) {
       guided = laid;
@@ -1910,6 +1933,41 @@ interface StandingTile {
   readonly key: string;
   /** `y * width + x`. */
   readonly index: number;
+}
+
+/** `standingGround` as a mask, one byte a tile, for asking about a tile's neighbours. */
+const standingMaskByMap = new WeakMap<WorldMapDefinition, Uint8Array>();
+
+function standingMask(map: WorldMapDefinition): Uint8Array {
+  const known = standingMaskByMap.get(map);
+  if (known) {
+    return known;
+  }
+  const mask = new Uint8Array(map.width * map.height);
+  for (const tile of standingGround(map)) {
+    mask[tile.index] = 1;
+  }
+  standingMaskByMap.set(map, mask);
+  return mask;
+}
+
+/**
+ * Whether all eight tiles round this one are standing ground, so a figure
+ * stood on it walls nothing off - its four sides join round its corners - and
+ * can be come at, and spoken to, from any side (`world/heldThings.ts`).
+ */
+function openAllRound(map: WorldMapDefinition, tile: GridPosition): boolean {
+  const standing = standingMask(map);
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const x = tile.x + dx;
+      const y = tile.y + dy;
+      if ((dx !== 0 || dy !== 0) && (x < 0 || y < 0 || x >= map.width || y >= map.height || standing[y * map.width + x] !== 1)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function standingGround(map: WorldMapDefinition): readonly StandingTile[] {
