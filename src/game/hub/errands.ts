@@ -11,6 +11,7 @@ import type { CharacterDesignId } from '../world/characterDesigns';
 import { districtsForMap, type MapDistrict } from '../world/districts';
 import { openedDoors } from '../world/gates';
 import { findName, type WorldLoot } from '../world/loot';
+import type { LootHolder } from '../world/heldThings';
 import { withArticle } from '../ui/article';
 import { quarterOfPlace, type ValeQuarter } from '../world/valeQuarters';
 import { worldMapName, type BuiltInMapId } from '../worldMap';
@@ -170,6 +171,15 @@ interface ErrandCommon {
    * guided-missions plan, mission 2: "one or two things depending on luck").
    */
   readonly keptIn?: { readonly landmark: string; readonly keepsakes: readonly ItemId[] };
+  /**
+   * Somebody has hold of it: the giver said who, and there he is, standing on
+   * it in its place, and it is had from him by beating him
+   * (`world/heldThings.ts`). THE BATTLE ARENA's RECEPTIONIST said a sore loser
+   * was hiding at THE GREY STONES with the CHAMPION BELT, and the belt lay
+   * there on the ground with nobody near it (the missions phone test, 10 Dec
+   * 2026).
+   */
+  readonly heldBy?: LootHolder;
   /**
    * Oak's word as the raid out for it lands, while it is the raid's guided
    * mission (`base/bankMissions.ts` `guidedMission`). A raid with a job, or a
@@ -694,6 +704,20 @@ export const ERRANDS: readonly Errand[] = [
     // all the way up to THE / GREY STONES!", the name broken over the box's
     // two rows (the AI-stank hunt, 7 Dec 2026).
     asks: ['A sore loser ran off with our CHAMPION BELT!', "He's hiding at THE GREY STONES!"],
+    // And he is: a spoilt boy who lost the final, with the one MANKEY that
+    // lost it for him. Measured against the team a ladder player took to
+    // this, the twelfth mission (BULBASAUR 6, PIDGEY 3, EEVEE 6, the missions
+    // phone test's save): at 8 it wins 99 fights in 100 for about two
+    // Potions; at 9 it lost one in eight with BULBASAUR hurt going in. Each
+    // starter alone at the toll band's 8 wins 96-98% (`heldThings.test.ts`).
+    heldBy: {
+      name: 'SORE LOSER RUFUS',
+      look: 'rich-boy',
+      party: [['mankey', 8]],
+      says: "This belt's MINE! The ref blinked, so that final doesn't count!",
+      beaten: "That one doesn't count either!",
+      handsOver: 'Fine! Take the dumb belt. It pinches anyway.',
+    },
     thanks: ['Back on its hook, where it belongs!', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
     lost: ['You had the belt, and lost it? That stings.', "That sore loser's back up at THE GREY STONES."],
     reward: {
@@ -1208,6 +1232,7 @@ export function errandLoot(errand: Errand): WorldLoot {
     chance: 1,
     district: errandDistrict(errand)?.id ?? errand.place,
     ...(errand.keptIn ? { keptIn: errand.keptIn } : {}),
+    ...(errand.heldBy ? { heldBy: errand.heldBy } : {}),
   };
 }
 

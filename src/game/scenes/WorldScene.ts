@@ -525,6 +525,7 @@ import {
   watchingGuard,
   type Guard,
 } from '../world/guards';
+import { handOverLine, heldTrainerId } from '../world/heldThings';
 import { findWatchingTrainer, trainerSightTiles } from '../world/trainerSight';
 import {
   spokenLineIndex,
@@ -2410,6 +2411,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendTrainerGlints();
     this.tendGuards(deltaMs);
     this.sayGuardBeaten();
+    this.handOverHeldThing();
     this.updateFriend(deltaMs);
     this.refreshHint();
     if (Date.now() - this.raidWrittenAt >= RAID_RESUME_EVERY_MS) {
@@ -4479,6 +4481,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.isLootAvailable(),
       this.collectedLootIds,
     )) {
+      // In somebody's hands, not on the ground: he is what is seen (`world/heldThings.ts`).
+      if (this.isStillHeld(loot)) {
+        continue;
+      }
       const x = loot.position.x * TILE_SIZE + TILE_SIZE / 2;
       const y = loot.position.y * TILE_SIZE + TILE_SIZE / 2;
       // A hidden spot is drawn as nothing but a glint now and then, as FireRed
@@ -9207,6 +9213,42 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId))]);
   }
 
+  /**
+   * Whether a piece is in somebody's hands this raid: its holder stands on it,
+   * unbeaten (`world/heldThings.ts`). A raid without him - one generated before
+   * he was - finds it on the ground, as ever.
+   */
+  private isStillHeld(loot: WorldLoot): boolean {
+    if (!loot.heldBy) {
+      return false;
+    }
+    const id = heldTrainerId(loot.id);
+    return !this.defeatedTrainerIds.has(id) && this.trainerEncounters.some((encounter) => encounter.trainer.id === id);
+  }
+
+  /**
+   * Back from beating whoever held a thing on this map: he hands it over, in
+   * his own words, and it goes into the pack as if found - the pack making
+   * room for it as for any errand's thing. Asked every frame until the box is
+   * free (`update`), as a guard's line is; taken once, it is never asked again,
+   * so a reload after the fight hands it over then.
+   */
+  private handOverHeldThing(): void {
+    if (this.dialogBox?.visible || this.cutscene || this.isWarping || !this.isLootAvailable()) {
+      return;
+    }
+    const loot = this.lootForCurrentMap().find(
+      (piece) => piece.heldBy !== undefined && !this.collectedLootIds.has(piece.id) && this.defeatedTrainerIds.has(heldTrainerId(piece.id)),
+    );
+    if (!loot?.heldBy) {
+      return;
+    }
+    const lines = this.collectLootHere(loot, false, true);
+    if (lines !== null) {
+      this.dialogBox.showMessages([handOverLine(loot.heldBy), ...lines]);
+    }
+  }
+
   /** The player stands within a guard's reach: it comes at them. */
   private tryGuardCharge(): boolean {
     const guard = chargingGuard(this.guardsHere(), this.currentTile, (tile: GridPosition) => this.guardGroundBlocked(tile));
@@ -12044,11 +12086,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // on its own: a pile behind one thing that would not fit stayed on the
     // ground however often it was stepped on, and the P35 under a Radio valve
     // could only be had back by dropping more (AI playtest, 22 Nov 2026).
+    // A thing in somebody's hands is had by beating him, never lifted off
+    // him: OK at the one holding it is him spoken to (`world/heldThings.ts`).
     const pieces = this.lootForCurrentMap().filter(
       (candidate) =>
         candidate.position.x === position.x &&
         candidate.position.y === position.y &&
-        !this.collectedLootIds.has(candidate.id),
+        !this.collectedLootIds.has(candidate.id) &&
+        !this.isStillHeld(candidate),
     );
     const answers = pieces.flatMap((loot) => {
       const lines = this.tryCollectOnePiece(loot, stepped);
@@ -12289,7 +12334,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return this.hunterPackHere()?.lead(this.currentTile) !== undefined;
   }
 
-  private collectLootHere(loot: WorldLoot | undefined, stepped = false): readonly string[] | null {
+  private collectLootHere(loot: WorldLoot | undefined, stepped = false, handedOver = false): readonly string[] | null {
     // Somebody's lost thing is never refused for room: the pack puts down what it must first.
     const putDown = loot && this.isLootAvailable() && !this.collectedLootIds.has(loot.id) && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
     const result = tryCollectLoot(
@@ -12362,7 +12407,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Somebody at base is waiting on this one (`hub/errands.ts`). That it was
     // picked up is written now, as a beaten boss is, so the giver knows to ask
     // after it whichever way the raid ends.
-    const errandFound = this.errandThingFound(item.id, putDown);
+    const errandFound = this.errandThingFound(item.id, putDown, handedOver);
     if (errandFound) {
       const [find, ...after] = errandFound;
       return [`${find}${this.reseatNote()}`, ...after];
@@ -13429,9 +13474,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * Somebody at base is waiting on this (`hub/errands.ts`): that it was found
    * is written now, as a beaten boss is, so the giver knows to ask after it
    * whichever way the raid ends, and a guided mission's thing calls the ride
-   * home in (`missionRideHeld`). What is said of it, or null for anything else.
+   * home in (`missionRideHeld`). What is said of it, or null for anything else:
+   * found, or got from whoever held it (`handedOver`, `world/heldThings.ts`).
    */
-  private errandThingFound(itemId: ItemId, putDown: string | null = null): readonly string[] | null {
+  private errandThingFound(itemId: ItemId, putDown: string | null = null, handedOver = false): readonly string[] | null {
     const errand = openErrandForItem(itemId, new SaveManager().load()?.raidProgress?.errands);
     if (!errand) {
       return null;
@@ -13442,7 +13488,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The find first, and then what made room for it: the MEDICINE BAG was
     // found at the end of a box about a rope (missions first-hour playtest,
     // 6 Dec 2026).
-    const found = `You found ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
+    const found = `You ${handedOver ? 'got' : 'found'} ${isTheGiversOwn(errand) ? '' : 'the '}${findName(itemId, 1)}!${putDown ? ` ${madeRoomLine(putDown, 'it')}` : ''}`;
     new SaveManager().recordErrandFound(itemId);
     this.goOnAir();
     const called = this.missionRideHeld() === itemId ? this.callTheMissionRide(true) : null;
