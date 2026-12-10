@@ -1,4 +1,5 @@
 import { BANK_MISSIONS, GUIDED_MISSIONS } from '../base/bankMissions';
+import { outlevelsAFreshTeam } from '../objectives/standingBoard';
 import type { WildEncounterTable } from '../pokemon/encounters';
 import { errandLoot, type Errand } from '../hub/errands';
 import { linkKey, type GridPosition } from '../movement/gridMovement';
@@ -29,8 +30,9 @@ import { cloudOver, VALE_CLOUD_MAP_ID } from './valeCloud';
  * walked from the landing to the thing and on to the nearest way out that is
  * open by then, both legs as the compass leads (`compassRoute.ts`: the
  * cheapest walk, a step into tall grass dearer and onto the shimmering patch
- * or a guard's ground dearest, as `WorldScene.routeCosts` prices it) and round
- * anybody standing in the way, as a player steps round them.
+ * or the ground of a guard above a fresh team's level dearest, as
+ * `WorldScene.routeCosts` prices it) and round anybody standing in the way, as
+ * a player steps round them.
  *
  * What comes at the player on that walk is what a friend who fights rather
  * than runs has to beat with the team they have there: every guard whose reach
@@ -88,11 +90,15 @@ export function straightLandings(number: number): readonly RunInsertionId[] {
 /**
  * What each tile of `map` costs the compass's walk as a raid starts, as
  * `WorldScene.routeCosts` prices it: tall grass dearer, and the shimmering
- * patch and every guard's tile and reach never worth it while there is
- * another way.
+ * patch and the tile and reach of every guard above a fresh team's level
+ * (`outlevelsAFreshTeam`) never worth it while there is another way. A gentle
+ * guard is left on the road.
  */
 export function compassCosts(map: WorldMapDefinition, shimmer?: GridPosition): StepCosts {
-  const guarded = guardedTiles(map.entities, (tile) => map.collision[tile.y]?.[tile.x] !== false);
+  const guarded = guardedTiles(
+    map.entities.filter((entity) => outlevelsAFreshTeam(entity.wildLevel)),
+    (tile) => map.collision[tile.y]?.[tile.x] !== false,
+  );
   return compassStepCosts(map.tallGrass, map.width, [...(shimmer ? [shimmer] : []), ...guarded]);
 }
 

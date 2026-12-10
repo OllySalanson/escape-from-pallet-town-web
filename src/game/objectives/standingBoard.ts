@@ -867,9 +867,22 @@ function nearRoads(map: WorldMapDefinition): NearRoads {
 export function nearJobGuardReaches(map: Pick<WorldMapDefinition, 'entities' | 'collision'>): GridPosition[] {
   const isBlocked = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] ?? true;
   return guardedTiles(
-    map.entities.filter((entity) => (entity.wildLevel ?? Infinity) > NEAR_JOB_TOP_WILD_LEVEL),
+    map.entities.filter((entity) => outlevelsAFreshTeam(entity.wildLevel)),
     isBlocked,
   ).filter((tile) => !isBlocked(tile));
+}
+
+/**
+ * Whether a guard at `level` is one a fresh team cannot be walked into: above
+ * `NEAR_JOB_TOP_WILD_LEVEL`, or of no level said. A near job's road keeps out
+ * of its reach (`nearJobGuardReaches`) and the compass's walk is priced round
+ * it (`WorldScene.routeCosts`, `world/missionWalk.ts`). A gentle guard at or
+ * below it - HIVE ROW's WEEDLE Lv 4, MEOWTH'S HOARD's MEOWTH Lv 3 - is left on
+ * the road: it is there to teach the rule before a stone is at stake
+ * (`guardsPlaced.test.ts`), and every starter's team beats it.
+ */
+export function outlevelsAFreshTeam(level: number | undefined): boolean {
+  return (level ?? Infinity) > NEAR_JOB_TOP_WILD_LEVEL;
 }
 
 /**

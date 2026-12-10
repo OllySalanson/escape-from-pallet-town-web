@@ -28,8 +28,13 @@ mission 3 that is the STEPPING STONES mission 2 landed them at).
 | 8, IVY'S WATERING CAN, THE KITCHEN GARDEN | the DODUO Lv 9 at THE APPLE CART on every raid, won 33-60% | 28/68, 27/67 → 0/40, 0/40 | 83/123, 79/119 → 0/40, 0/40 | 31/71, 32/72 → 0/40, 0/40 |
 | 9 and 10, READER MAUD's book and the Day-Care Man's feed | from the STEPPING STONES the WEEDLE Lv 4, won 100% | 0/40 throughout | the same | the same |
 
-On the branch no walk meets a guard at all. Mission 5's and 6's losses are tall
-grass, a roll either way. The compass walk never meets mission 6's VENONAT, so
+On the branch no walk meets a guard above Lv 6. Missions 6, 9 and 10 from the
+STEPPING STONES pass the WEEDLE Lv 4 at HIVE ROW again, as on `main` (on 7, 10
+and 60 of 60 raids laid): a gentle guard is left on the road to teach the rule,
+and each starter's team beats it 99.5-100% of the time (`trainerWinRate`, 200
+fights, as the sweep in `missionWalkGuards.test.ts` asks it). The branch cells
+of those three rows were measured while the compass walked round every guard,
+the WEEDLE too. Mission 5's and 6's losses are tall grass, a roll either way. The compass walk never meets mission 6's VENONAT, so
 its column does not count it; a friend who speaks to it, as the mid-game look
 did, now wins (below).
 
@@ -41,9 +46,9 @@ What decided each loss:
   `main` that took the lane under the DODUO on every raid; the needle's own
   tie-break, chosen afresh from each tile, happened to point up the other. At
   Lv 9 a friend's team won against the DODUO only 33-60% of the time. Two changes: the
-  compass now leads round a guard wherever there is a way round
-  (`WorldScene.routeCosts` prices a standing guard's tile and reach as it
-  already priced the shimmering patch), so neither the needle nor the walk
+  compass now leads round a guard above Lv 6 wherever there is a way round
+  (`WorldScene.routeCosts` prices the tile and reach of a standing guard above
+  Lv 6 as it already priced the shimmering patch), so neither the needle nor the walk
   ahead can be sent under it by a tie; and the DODUO is Lv 7, which the same
   team beats 91-100% of the time, for a friend who takes its lane anyway
   (`tools/mapcraft/worlds/greystoneVale/orchardTerraces.ts`).
