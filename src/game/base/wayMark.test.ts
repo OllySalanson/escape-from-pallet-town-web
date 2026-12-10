@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RUNNER_DIM, runnerArrows, wayMarkAt } from './wayMark';
+import { runnerArrows, wayMarkAt } from './wayMark';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
@@ -117,7 +117,7 @@ describe('the way up the runner to the rail', () => {
     expect(runnerArrows(500, 936, 840).map(({ y }) => y)).toEqual([840, 872, 904]);
   });
 
-  it('has a light running up it to the rail, the rest dimmer but never gone', () => {
+  it('has a light running up it to the rail, the rest unlit but never gone', () => {
     const litAt = [0, 160, 320, 480].map((ms) =>
       runnerArrows(ms, 1000, 840)
         .filter(({ lit }) => lit)
@@ -125,7 +125,8 @@ describe('the way up the runner to the rail', () => {
     );
     // Each beat the light is on the arrow a step nearer the rail than the last.
     expect(litAt).toEqual([[840, 968], [936], [904], [872]]);
-    expect(RUNNER_DIM).toBeGreaterThan(0);
+    // Every arrow is there whether or not the light is on it.
+    expect(runnerArrows(160, 1000, 840)).toHaveLength(5);
   });
 
   it('holds still for anybody who asked for less movement', () => {

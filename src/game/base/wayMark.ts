@@ -35,6 +35,9 @@ const FLOOR_ARROW: readonly string[] = [
 ];
 const FLOOR_INKS: Inks = { W: [248, 248, 248], S: [192, 200, 216], D: [56, 64, 88] };
 const FLOOR_TEXTURE = 'way-mark-floor-arrow';
+/** The same arrow unlit, on the runner while the light is on another: its own darker inks, never a see-through white that turned pink on the red carpet. */
+const FLOOR_UNLIT_INKS: Inks = { W: [144, 152, 176], S: [112, 120, 144], D: [56, 64, 88] };
+const FLOOR_UNLIT_TEXTURE = 'way-mark-floor-arrow-unlit';
 
 /** The dialogue box's arrow, red, pointing up: the one at the screen's edge. */
 const EDGE_ARROW: readonly string[] = [
@@ -196,15 +199,13 @@ function slideClear(
 const RUNNER_EVERY_TILES = 2;
 const RUNNER_STEP_MS = 160;
 const RUNNER_WAVE = 4;
-/** An arrow on the runner the light is not on is dimmer, never gone: the floor says the way all the time. */
-export const RUNNER_DIM = 0.5;
 
 /**
  * The arrows on the hall's runner: one on every other tile from the rail down
  * to the tile ahead of the player, rows of the hall in pixels, painted on the
  * floor where they lie and pointing up; and a light running up them to the
- * rail, one arrow in `RUNNER_WAVE` lit at a time, so the floor itself says
- * which way to go. For anybody who asked for less movement every one is lit
+ * rail, one arrow in `RUNNER_WAVE` lit at a time and the rest unlit, never
+ * gone, so the floor itself says which way to go. For anybody who asked for less movement every one is lit
  * and nothing runs.
  */
 export function runnerArrows(elapsedMs: number, playerY: number, railY: number, still = false): readonly { readonly y: number; readonly lit: boolean }[] {
@@ -301,6 +302,7 @@ export class RunnerWayMarks {
     this.railY = railY;
     this.still = still;
     ensureArt(scene, FLOOR_TEXTURE, FLOOR_ARROW, FLOOR_INKS);
+    ensureArt(scene, FLOOR_UNLIT_TEXTURE, FLOOR_ARROW, FLOOR_UNLIT_INKS);
   }
 
   public frame(elapsedMs: number, playerY: number, hidden: boolean): void {
@@ -312,7 +314,7 @@ export class RunnerWayMarks {
       const arrow = arrows[index];
       image.setVisible(arrow !== undefined);
       if (arrow !== undefined) {
-        image.setY(arrow.y).setAlpha(arrow.lit ? 1 : RUNNER_DIM);
+        image.setY(arrow.y).setTexture(arrow.lit ? FLOOR_TEXTURE : FLOOR_UNLIT_TEXTURE);
       }
     });
   }
