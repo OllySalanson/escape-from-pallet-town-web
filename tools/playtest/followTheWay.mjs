@@ -13,7 +13,11 @@
 // game on a frame or so (a stepped driver's `stepFrames`, a live one's short
 // wait); `react()`, if given, is a person's moment before each key goes down.
 // `ended` is 'there' on the arrow's tile, 'through' once a door or a beat
-// took the player, or 'stuck'; `keys` is how many keys went down.
+// took the player, or 'stuck'; `keys` is how many keys went down; `stalls` is
+// how many times a run was stopped short by somebody in the way and planned
+// again, and `stopped({ at, direction })`, if given, is called each time, with
+// the player standing where they were stopped - Oak in their lane on the way
+// in (the missions 8-14 phone run, 10 Dec 2026).
 const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** A run is given up on once the player has stood this many frames with no step under way. */
@@ -22,10 +26,10 @@ const STALL_FRAMES = 20;
 /** The floor arrow's tile and the way it points, or null with none up: what a player looking at the screen walks to. */
 export const WAY_TILE = `(() => { const m = b.yardWayMark; return m ? { x: m.spot.x, y: m.spot.y, face: m.face } : null; })()`;
 
-export async function followTheWay(page, { base, advance, react = async () => {}, replans = 3, keys = 0, waits = 20 }) {
+export async function followTheWay(page, { base, advance, react = async () => {}, stopped = async () => {}, replans = 3, keys = 0, waits = 20, stalls = 0 }) {
   const goal = await base(WAY_TILE);
   if (!goal) {
-    return { ended: 'stuck', keys };
+    return { ended: 'stuck', keys, stalls };
   }
   const where = () => base(`({ x: b.currentTile.x, y: b.currentTile.y, room: b.place.room?.room?.id ?? null, moving: Boolean(b.targetTile), to: b.targetTile ? { x: b.targetTile.x, y: b.targetTile.y } : null, busy: !b.sys.isActive() || b.leaving === true || Boolean(b.dialogBox?.visible) || Boolean(b.atJoysCounter) })`);
   const start = await where();
@@ -51,12 +55,12 @@ export async function followTheWay(page, { base, advance, react = async () => {}
     // No way through yet - Joy still walking the only way to her door, Oak to
     // his place - so wait a person's moment where they stand and look again.
     if (waits <= 0) {
-      return { ended: 'stuck', keys };
+      return { ended: 'stuck', keys, stalls };
     }
     for (let frame = 0; frame < 10; frame += 1) {
       await advance();
     }
-    return followTheWay(page, { base, advance, react, replans, keys, waits: waits - 1 });
+    return followTheWay(page, { base, advance, react, stopped, replans, keys, waits: waits - 1, stalls });
   }
   const runs = [];
   for (const step of route) {
@@ -105,27 +109,28 @@ export async function followTheWay(page, { base, advance, react = async () => {}
     }
     await page.keyUp(KEY[run.direction]);
     if (ended === 'through') {
-      return { ended, keys };
+      return { ended, keys, stalls };
     }
     if (ended === 'stalled') {
       // Somebody walked into the way - Joy going in ahead, Oak to his place: planned again from here.
-      return replans > 0 ? followTheWay(page, { base, advance, react, replans: replans - 1, keys, waits }) : { ended: 'stuck', keys };
+      await stopped({ at: await where(), direction: run.direction });
+      return replans > 0 ? followTheWay(page, { base, advance, react, stopped, replans: replans - 1, keys, waits, stalls: stalls + 1 }) : { ended: 'stuck', keys, stalls: stalls + 1 };
     }
   }
   for (let guard = 0; guard < 40; guard += 1) {
     const at = await where();
     if (at.room !== start.room || at.busy) {
-      return { ended: 'through', keys };
+      return { ended: 'through', keys, stalls };
     }
     if (!at.moving) {
       if (at.x !== goal.x || at.y !== goal.y) {
-        return { ended: 'stuck', keys };
+        return { ended: 'stuck', keys, stalls };
       }
-      return { ended: await stepTheWayItPoints(page, { base, advance, react, where, start, face: goal.face }), keys: keys + 1 };
+      return { ended: await stepTheWayItPoints(page, { base, advance, react, where, start, face: goal.face }), keys: keys + 1, stalls };
     }
     await advance();
   }
-  return { ended: 'stuck', keys };
+  return { ended: 'stuck', keys, stalls };
 }
 
 /**
