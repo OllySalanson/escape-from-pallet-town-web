@@ -296,6 +296,7 @@ import {
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
 import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, type ItemDefinition, type ItemId } from '../items';
 import { jobPicture } from '../objectives/jobPicture';
+import { outlevelsAFreshTeam } from '../objectives/standingBoard';
 import {
   areContractStopsComplete,
   completedObjectiveRewards,
@@ -1443,7 +1444,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private readonly wayFields = new Map<string, readonly Int32Array[]>();
   /** The cheapest walks the compass points along (`routeField`), grown over `routeCosts`. */
   private readonly routeFields = new Map<string, readonly Int32Array[]>();
-  /** What each tile costs the compass's walk (`world/compassRoute.ts`), for the grid, the patch and the guards standing it was priced on. */
+  /** What each tile costs the compass's walk (`world/compassRoute.ts`), for the grid it was priced on and the patch and guards it was priced round. */
   private routeCostsFor: { readonly grid: readonly (readonly boolean[])[]; readonly avoid: string; readonly costs: StepCosts } | undefined;
   /** The collision the cue was walked over: a door opened mid-raid rebuilds it. */
   private exitCueGrid: readonly (readonly boolean[])[] | undefined;
@@ -10460,18 +10461,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * What each tile costs the compass's walk on this map now: grass dearer, and
    * dearest the shimmering patch and the ground every guard still standing
-   * holds, its own tile and its reach (`guardedTiles`). Priced only by grass,
-   * the needle led mission 4's team from the front door into THE POWDER
-   * STORE's level 11 ONIX, a certain loss for the team a friend has there, and
-   * the walk ahead it reports (`next`, which the playtester walks) took mission
-   * 8's WATERING CAN out under THE APPLE CART's DODUO with a lane as short a
-   * row north (the mid-game look, 10 Dec 2026; `world/missionWalk.ts`). So it
-   * leads round a guard wherever there is a way round, and through only where
-   * there is none; a guard met is gone, and the walk is priced again without it.
+   * above a fresh team's level holds (`outlevelsAFreshTeam`), its own tile and
+   * its reach (`guardedTiles`). Priced only by grass, the needle led mission
+   * 4's team from the front door into THE POWDER STORE's level 11 ONIX, a
+   * certain loss for the team a friend has there, and the walk ahead it reports
+   * (`next`, which the playtester walks) took mission 8's WATERING CAN out
+   * under THE APPLE CART's DODUO with a lane as short a row north (the mid-game
+   * look, 10 Dec 2026; `world/missionWalk.ts`). So it leads round such a guard
+   * wherever there is a way round, and through only where there is none; a
+   * guard met is gone, and the walk is priced again without it. A gentle guard
+   * stays on the road, to teach the rule with a fight every starter wins.
    */
   private routeCosts(): StepCosts {
     const shimmer = this.shimmerHere();
-    const guards = this.guardsHere();
+    const guards = this.guardsHere().filter((guard) => outlevelsAFreshTeam(guard.level));
     // The patch and the guards still standing, by name: the world rebuilt after
     // a fight lists the same guards afresh, and the compass must not search the
     // whole map again for that (`consecutiveRaids.test.ts`), only once somebody

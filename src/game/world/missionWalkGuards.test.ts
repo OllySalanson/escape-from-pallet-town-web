@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BANK_MISSIONS } from '../base/bankMissions';
+import { outlevelsAFreshTeam } from '../objectives/standingBoard';
 import { Pokemon } from '../pokemon';
 import type { TrainerBattle } from '../pokemon/battle/battleEngine';
 import { getSpeciesById } from '../pokemon/species';
@@ -22,8 +23,9 @@ import { partyOf, trainerWinRate } from './trainerMeasure';
  * (`missionWalk.ts`). The mid-game look of 10 Dec 2026 lost the pack on
  * mission 8 to THE APPLE CART's level 9 DODUO, over one of two equally short
  * lanes from THE KITCHEN GARDEN to PICKERS' PATH, the WATERING CAN's way out;
- * the compass now leads round a guard wherever there is a way round
- * (`WorldScene.routeCosts`).
+ * the compass now leads round a guard above a fresh team's level wherever
+ * there is a way round (`WorldScene.routeCosts`), and a gentle one it passes
+ * is a fight the team wins.
  *
  * The team is the one a straight friend arrives with at its weakest: the
  * compass keeps to the road, so the first missions pay little experience and
@@ -179,12 +181,15 @@ describe('a mission’s thing', () => {
   // open: one mission 4 raid in twenty to forty had a fresh team fight the
   // ONIX, and lose (the mid-game look, 10 Dec 2026). Everybody standing about
   // is a wall to the first question, as they are to a player, who steps round
-  // them; the second is the compass's own walk there and out.
+  // them; the second is the compass's own walk there and out, which leaves a
+  // gentle guard on the road (HIVE ROW's WEEDLE Lv 4, there to teach the rule),
+  // so a fight with one is held to the bar every fight on a walk is.
   it.each(Array.from({ length: MISSIONS }, (_, index) => index + 1).filter((number) => ladderErrand(number).keptIn === undefined))(
-    'mission %i is laid where its landing walks to it, and the compass walks it out, without passing a guard',
+    'mission %i is laid where its landing walks to it past no guard, and the compass walks it there and out past none above a fresh team’s level',
     (number) => {
       const errand = ladderErrand(number);
       const behind: string[] = [];
+      const gentleWins = new Map<string, number>();
       let laid = 0;
       for (const landing of straightLandings(number)) {
         for (let index = 1; index <= LAID; index += 1) {
@@ -210,7 +215,25 @@ describe('a mission’s thing', () => {
             behind.push(`${errand.id} from ${landing}: laid at ${thing.x},${thing.y}, past a guard`);
           }
           for (const fight of fightsOnWalk(walk).filter((each) => each.guard?.guards !== undefined)) {
-            behind.push(`${errand.id} from ${landing}: laid at ${thing.x},${thing.y}, the compass walks into ${fight.guard!.pokemon!.toUpperCase()}'s reach at ${fight.at.x},${fight.at.y}`);
+            const guard = fight.guard!;
+            if (outlevelsAFreshTeam(guard.wildLevel)) {
+              behind.push(`${errand.id} from ${landing}: laid at ${thing.x},${thing.y}, the compass walks into ${guard.pokemon!.toUpperCase()}'s reach at ${fight.at.x},${fight.at.y}`);
+              continue;
+            }
+            const weather = weatherAt(map.id, fight.at);
+            for (const starter of STARTERS) {
+              const asked = `${guard.id} ${weather} ${starter}`;
+              if (gentleWins.has(asked)) {
+                continue;
+              }
+              const team = teamFor(number, starter);
+              const { name, battle } = opponent(fight);
+              const won = trainerWinRate(partyOf(starter, ...team), battle, 200, 0x51ede, weather);
+              gentleWins.set(asked, won);
+              if (won < WINS) {
+                behind.push(`${errand.id} from ${landing}: ${name} at ${fight.at.x},${fight.at.y} beats ${said(team)} ${Math.round((1 - won) * 100)}% of the time`);
+              }
+            }
           }
         }
       }
