@@ -511,11 +511,11 @@ the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
 
-`followTheWay.mjs` walks the harbour's player to where its chevron points, by
+`followTheWay.mjs` walks the harbour's player to where its floor arrow points, by
 held keys a straight run at a time: since nobody walks them in after JOY's "Come
 with me!", every driver of the first homecoming (`firstRaid.mjs --home`,
 `oakToJoy.mjs`, `joyHandover.mjs`, `harbourCloud.mjs`, `oaksTour.mjs`) follows
-it to her door and up to her counter, as a player does. Each run's key goes down
+it to her doorstep and a step in, and up to her counter, as a player does. Each run's key goes down
 while the last step of the run before is still under way, so a run is counted
 from where that step lands; and while nobody can get through (Joy and Oak on the
 only way to her door) it waits where it stands and looks again.
@@ -526,7 +526,7 @@ cloud (`base/harbourCloud.ts`) on stepped frames, seeding the save's
 with every bank shut, the cloud is bumped and not walked into, the first breath
 is written down before it is shown (Joy sees her bag at the shore, and the
 square stays grey until the flash runs out from her; then she goes in ahead and
-the player follows her to her counter by the chevron, where the bag is handed over), THE DOCKS wake with no grey to wait on, the next
+the player follows her to her counter by the floor arrow, where the bag is handed over), THE DOCKS wake with no grey to wait on, the next
 bank's want is in hand on the way in with its keeper at the shore saying what
 it is (`base/bankMissions.ts`) and taken at home for its reward, and Oak waits
 at the rail while his lab is under it - failing on any of them, with a picture of each (`docs/screens/harbour-cloud/`,
@@ -577,12 +577,12 @@ the pictures for a build from before the fixes, where the claims fail
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
 first raid with Charmander hurt, out by the first open exit and home with the
 town under cloud; out at THE RAID ARENA's door, Oak's one line - where they
-are going - and the yard theirs, Joy under the chevron; down the avenue on
+are going - and the yard theirs, Joy by the floor arrow; down the avenue on
 their own keys, never on Oak's tile and never with him a step ahead; in a line
 before Joy - the player, CHARMANDER at their heel, Oak; Joy seeing her bag;
 the breath, the grey square and the flash running out from her; the save having
 watched it go; after her through her door and up to her counter on their own
-feet, shown each by the chevron; at her counter the bag handed
+feet, shown each by the floor arrow; at her counter the bag handed
 over and set down, the team on her machine and healed for nothing, the
 Leftovers; and out to Oak waiting at her door, who walks them on - failing on
 any of it, with a picture of each and the main ones as one strip. `--before` plays
@@ -607,7 +607,7 @@ waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab; `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
 the thing still to hand over, and `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
-chevron over their spot and the cloud still owed
+floor arrow on their spot and the cloud still owed
 (`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
 are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
