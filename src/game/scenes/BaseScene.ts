@@ -232,9 +232,10 @@ import {
   cloudBankIndexAt,
   cloudBanksEarned,
   cloudBanksLifted,
-  cutByCloud,
+  figuresOverTheCloud,
   hasLifted,
   isUnderCloud,
+  type FigureAtTheCloud,
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
@@ -12642,8 +12643,9 @@ export class BaseScene extends Phaser.Scene {
    * place, so a picture reaching over a shut bank - a Pokémon wider than its
    * tile, a head over the row behind - lost a slice to it (`cutByCloud`). Such a
    * figure is drawn over the cloud for the frame, whole, in its row's order; the
-   * row is the one its depth was given (`atRow`). Put back first, so a figure
-   * its owner did not move this frame is asked again where it stands.
+   * row is the one its depth was given (`atRow`), and whoever stands in front of
+   * it and over its picture goes with it (`figuresOverTheCloud`). Put back first,
+   * so a figure its owner did not move this frame is asked again where it stands.
    */
   private keepFiguresWholeAtTheCloud(): void {
     for (const [figure, depths] of this.wholeAtTheCloud) {
@@ -12653,17 +12655,23 @@ export class BaseScene extends Phaser.Scene {
     if (this.place.room || this.cloudOpen >= CLOUD_BANK_COUNT || this.cloud?.busy) {
       return;
     }
+    const figures: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] = [];
+    const pictures: FigureAtTheCloud[] = [];
     for (const object of this.children.list) {
       if (!(object instanceof Phaser.GameObjects.Sprite || object instanceof Phaser.GameObjects.Image)) continue;
       if (!object.visible || object.alpha === 0 || !(object.depth >= FIGURE_BAND && object.depth < CANOPY_BAND)) continue;
-      const picture = {
+      figures.push(object);
+      pictures.push({
         left: object.x - object.displayOriginX * Math.abs(object.scaleX),
         top: object.y - object.displayOriginY * Math.abs(object.scaleY),
         width: object.displayWidth,
         height: object.displayHeight,
         row: Math.round((object.depth - FIGURE_BAND) * 1000),
-      };
-      if (!cutByCloud(picture, this.cloudOpen, TILE_SIZE)) continue;
+        depth: object.depth,
+      });
+    }
+    for (const index of figuresOverTheCloud(pictures, this.cloudOpen, TILE_SIZE)) {
+      const object = figures[index];
       const lifted = HARBOUR_CLOUD_DEPTH + FIGURES_OVER_THE_CLOUD + (object.depth - FIGURE_BAND) / 100;
       this.wholeAtTheCloud.set(object, { was: object.depth, lifted });
       object.setDepth(lifted);
