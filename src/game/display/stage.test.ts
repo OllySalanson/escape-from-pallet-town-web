@@ -9,6 +9,7 @@ import {
   MIN_STAGE_ZOOM,
   baseCompositionOffset,
   computeStage,
+  fractionalRatioZoom,
   onDevicePixel,
   phonePixelZoom,
 } from './stage';
@@ -112,13 +113,38 @@ describe('fitting the game screen to a window', () => {
     }
   });
 
-  it('leaves every window that holds 2x, and every screen of ratio 1, exactly as it was', () => {
+  it('leaves every window at a whole ratio, and every screen of ratio 1, exactly as it was', () => {
     for (const [width, height] of VIEWPORTS) {
       expect(computeStage(width, height, 2)).toEqual(computeStage(width, height));
-      expect(computeStage(width, height, 1.5)).toEqual(computeStage(width, height));
+      expect(computeStage(width, height, 3)).toEqual(computeStage(width, height));
     }
     expect(computeStage(390, 844, 1)).toEqual(computeStage(390, 844));
+    expect(computeStage(1366, 643, 1)).toEqual({ width: 400, height: 256, zoom: 2 });
     expect(phonePixelZoom(400, 300, 1, 320, 240, 2)).toBeUndefined();
+    expect(fractionalRatioZoom(1536, 730, 2, BASE_STAGE_WIDTH, BASE_STAGE_HEIGHT, MAX_STAGE_ZOOM)).toBeUndefined();
+  });
+
+  it('draws a window on a screen whose ratio is not whole in whole device pixels, as large as it fits', () => {
+    // The laptop look, 10 Dec 2026: a 1920x1080 laptop at Windows' 125% leaves
+    // a page of about 1536x730, where 3x in CSS pixels was 3.75 of the screen's
+    // own - every fourth column of the art a pixel narrower - and is now 3.
+    expect(computeStage(1536, 730, 1.25)).toEqual({ width: 400, height: 256, zoom: 2.4 });
+    for (const [width, height] of VIEWPORTS) {
+      for (const ratio of [1.25, 1.5, 1.75, 1.1, 0.9, 2.25]) {
+        const label = `${width}x${height}@${ratio}`;
+        const stage = computeStage(width, height, ratio);
+        const devicePerPixel = stage.zoom * ratio;
+        expect(devicePerPixel, label).toBeCloseTo(Math.round(devicePerPixel), 9);
+        expect(stage.width * stage.zoom, label).toBeLessThanOrEqual(width + 1e-9);
+        expect(stage.height * stage.zoom, label).toBeLessThanOrEqual(height + 1e-9);
+        expect(stage.width, label).toBeGreaterThanOrEqual(BASE_STAGE_WIDTH);
+        expect(stage.height, label).toBeGreaterThanOrEqual(BASE_STAGE_HEIGHT);
+        // Never smaller than the CSS zoom it replaces, rounded down to whole device pixels.
+        const css = computeStage(width, height);
+        expect(Math.round(devicePerPixel), label).toBeGreaterThanOrEqual(Math.floor(css.zoom * ratio + 1e-9));
+        expect(stage.zoom, label).toBeLessThanOrEqual(MAX_STAGE_ZOOM);
+      }
+    }
   });
 
   it('never draws a phone smaller than 1x to keep whole device pixels', () => {

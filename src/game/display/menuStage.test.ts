@@ -158,6 +158,31 @@ describe('the menu screens are laid out against the window', () => {
     expect(computeMenuStage(390, 844, 1)).toEqual(computeMenuStage(390, 844));
   });
 
+  it('draws a laptop at 125% in whole device pixels, never under 2x, inside the window', () => {
+    // The laptop look, 10 Dec 2026: 2x in CSS pixels was 2.5 of the screen's own
+    // there. The menus take the world's own three, in an 800x600 window's room.
+    expect(computeMenuStage(1536, 730, 1.25)).toEqual({ width: 400, height: 256, scale: 2.4 });
+    expect(menuScaleFor(3, 1200, 768, 1)).toBe(2);
+    expect(menuScaleFor(2.4, 960, 614.4, 1.25)).toBeCloseTo(2.4, 9);
+    for (const [width, height] of WINDOWS) {
+      for (const ratio of [1.25, 1.5, 1.75]) {
+        const label = `${width}x${height}@${ratio}`;
+        const stage = computeMenuStage(width, height, ratio);
+        const layer = fakeLayer();
+        applyMenuStage(layer as unknown as HTMLElement, width, height, ratio);
+        expect(Number.isInteger(Math.round(stage.scale * ratio * 1e9) / 1e9), label).toBe(true);
+        expect(stage.width, label).toBeGreaterThanOrEqual(MENU_MIN_WIDTH);
+        expect(stage.height, label).toBeGreaterThanOrEqual(MENU_MIN_HEIGHT);
+        const left = Number.parseFloat(layer.style.left);
+        const top = Number.parseFloat(layer.style.top);
+        expect(Number.isInteger(Math.round(left * ratio * 1e6) / 1e6), `${label} left`).toBe(true);
+        expect(Number.isInteger(Math.round(top * ratio * 1e6) / 1e6), `${label} top`).toBe(true);
+        expect(left + stage.width * stage.scale, `${label} across`).toBeLessThanOrEqual(width + 1e-9);
+        expect(top + stage.height * stage.scale, `${label} down`).toBeLessThanOrEqual(height + 1e-9);
+      }
+    }
+  });
+
   it('survives a resize by being a pure function of the window', () => {
     const first = computeMenuStage(1920, 950);
     const resized = computeMenuStage(2560, 1330);
