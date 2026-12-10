@@ -245,6 +245,7 @@ import { paintFloat } from '../world/fishingFloat';
 import { rollShiny, shinyTexturesFor } from '../pokemon/shiny';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import { rollShimmerShiny } from '../world/shimmer';
+import { litFromAlpha, twinkleReach, twinkleRects } from '../world/twinkle';
 import { OMEN_SHADOW_SCALE, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
@@ -857,6 +858,28 @@ interface JobWay {
   readonly out: boolean;
 }
 
+/** A prize's light at a reach: gold bars two pixels wide and a heart four across. */
+function drawPrizeGleam(gleam: Phaser.GameObjects.Graphics, reach: number): void {
+  gleam.fillStyle(PRIZE_GLEAM_COLOUR, 1);
+  for (const rect of twinkleRects(reach, 2, 4)) {
+    gleam.fillRect(rect.x, rect.y, rect.width, rect.height);
+  }
+}
+
+/** A glint over the shimmering grass at a reach: a dark rim a pixel round white bars, and a pale gold heart. */
+function drawShimmerGlint(glint: Phaser.GameObjects.Graphics, reach: number): void {
+  for (const [colour, rects] of [
+    [SHIMMER_RIM_COLOUR, twinkleRects(reach + 1, 4, 6)],
+    [SHIMMER_COLOUR, twinkleRects(reach, 2, 0).slice(0, 2)],
+    [SHIMMER_CORE_COLOUR, twinkleRects(0, 0, 4).slice(2)],
+  ] as const) {
+    glint.fillStyle(colour, 1);
+    for (const rect of rects) {
+      glint.fillRect(rect.x, rect.y, rect.width, rect.height);
+    }
+  }
+}
+
 const prizeRect = (tile: GridPosition): Rect => {
   const rect = tileRect(tile);
   return { ...rect, y: rect.y - PRIZE_GLEAM_REACH, height: rect.height + PRIZE_GLEAM_REACH };
@@ -876,6 +899,9 @@ const landingRect = (tile: GridPosition): Rect => {
  */
 const PRIZE_GLEAM_COLOUR = 0xfacc15;
 const PRIZE_GLEAM_REACH = 8;
+/** How far its arms reach at its dimmest, as its light fades: six tenths of full, to a whole pixel (`world/twinkle.ts`). */
+const PRIZE_GLEAM_LEAST = 5;
+const PRIZE_GLEAM_DIM = 0.35;
 const PRIZE_GLEAM_PULSE_MS = 900;
 
 /**
@@ -892,6 +918,8 @@ const SHIMMER_CORE_COLOUR = 0xfff3b0;
 const SHIMMER_RIM_COLOUR = 0x1e3a5f;
 /** Half the length of a glint's bars: under a prize's eight, so the two are told apart at a glance. */
 const SHIMMER_GLINT_REACH = 6;
+/** How far a glint's arms reach at its dimmest: six tenths of full, to a whole pixel (`world/twinkle.ts`). */
+const SHIMMER_GLINT_LEAST = 4;
 const SHIMMER_GLINT_MS = 480;
 const SHIMMER_REST_MS = 160;
 /**
@@ -4503,23 +4531,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // The rim is what reads from across a screen: five-pixel crosses in pale
       // yellow, and then white ones, could not be found on the vale's grass in
       // a picture by somebody who knew where to look.
-      const twinkle = this.add
-        .graphics()
-        .setDepth(atRow(CANOPY_BAND, tile.y))
-        .fillStyle(SHIMMER_RIM_COLOUR, 1);
-      twinkle.fillRect(-2, -SHIMMER_GLINT_REACH - 1, 4, SHIMMER_GLINT_REACH * 2 + 2);
-      twinkle.fillRect(-SHIMMER_GLINT_REACH - 1, -2, SHIMMER_GLINT_REACH * 2 + 2, 4);
-      twinkle.fillRect(-3, -3, 6, 6);
-      twinkle.fillStyle(SHIMMER_COLOUR, 1);
-      twinkle.fillRect(-1, -SHIMMER_GLINT_REACH, 2, SHIMMER_GLINT_REACH * 2);
-      twinkle.fillRect(-SHIMMER_GLINT_REACH, -1, SHIMMER_GLINT_REACH * 2, 2);
-      twinkle.fillStyle(SHIMMER_CORE_COLOUR, 1);
-      twinkle.fillRect(-2, -2, 4, 4);
+      const twinkle = this.add.graphics().setDepth(atRow(CANOPY_BAND, tile.y));
+      drawShimmerGlint(twinkle, SHIMMER_GLINT_LEAST);
       twinkle.setPosition(x + glint.dx, y + glint.dy).setAlpha(SHIMMER_GLINT_DIM);
+      // It grows as it lights, a whole pixel at a time: scaled, its bars were
+      // drawn in fractions of a pixel (`world/twinkle.ts`).
+      let reach = SHIMMER_GLINT_LEAST;
       this.tweens.add({
         targets: twinkle,
         alpha: { from: SHIMMER_GLINT_DIM, to: 1 },
-        scale: { from: 0.6, to: 1 },
+        onUpdate: () => {
+          const now = twinkleReach(SHIMMER_GLINT_REACH, SHIMMER_GLINT_LEAST, litFromAlpha(twinkle.alpha, SHIMMER_GLINT_DIM));
+          if (now !== reach) {
+            reach = now;
+            drawShimmerGlint(twinkle.clear(), reach);
+          }
+        },
         duration: SHIMMER_GLINT_MS,
         delay: glint.delayMs,
         yoyo: true,
@@ -4596,21 +4623,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * the map it does not wait to be walked up to (`ui/captionReveal.ts`).
    */
   private createPrizeGleam(loot: WorldLoot, x: number, y: number): void {
-    const gleam = this.add
-      .graphics()
-      .setDepth(atRow(CANOPY_BAND, loot.position.y))
-      .fillStyle(PRIZE_GLEAM_COLOUR, 1);
     // A four-pointed star: two crossed bars and a bright centre, drawn rather
     // than loaded, because it is four rectangles and an asset for it would be
     // an asset to keep in provenance for no gain.
-    gleam.fillRect(-1, -PRIZE_GLEAM_REACH, 2, PRIZE_GLEAM_REACH * 2);
-    gleam.fillRect(-PRIZE_GLEAM_REACH, -1, PRIZE_GLEAM_REACH * 2, 2);
-    gleam.fillRect(-2, -2, 4, 4);
+    const gleam = this.add.graphics().setDepth(atRow(CANOPY_BAND, loot.position.y));
+    drawPrizeGleam(gleam, PRIZE_GLEAM_REACH);
     gleam.setPosition(x, y - TILE_SIZE / 2 - 2);
+    // It draws in as its light fades, a whole pixel at a time: scaled, its
+    // two-pixel bars were drawn 1.2 pixels wide (`world/twinkle.ts`).
+    let reach = PRIZE_GLEAM_REACH;
     this.tweens.add({
       targets: gleam,
-      alpha: { from: 1, to: 0.35 },
-      scale: { from: 1, to: 0.6 },
+      alpha: { from: 1, to: PRIZE_GLEAM_DIM },
+      onUpdate: () => {
+        const now = twinkleReach(PRIZE_GLEAM_REACH, PRIZE_GLEAM_LEAST, litFromAlpha(gleam.alpha, PRIZE_GLEAM_DIM));
+        if (now !== reach) {
+          reach = now;
+          drawPrizeGleam(gleam.clear(), reach);
+        }
+      },
       duration: PRIZE_GLEAM_PULSE_MS,
       yoyo: true,
       repeat: -1,
