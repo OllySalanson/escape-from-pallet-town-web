@@ -2960,9 +2960,14 @@ export class BaseScene extends Phaser.Scene {
     return view;
   }
 
-  /** The ways in on a map this save can take, as the rim knows them: those out of doors. */
+  /**
+   * The ways in on a map this save can take, as the rim knows them: those out
+   * of doors, inside the size its picture will be - asked without drawing it,
+   * because drawing the vale's was a sixth of a second of a phone's NEW GAME
+   * at a quarter of a laptop's speed, a frame before the hall drew it again.
+   */
   private landingsOn(mapId: WorldMapId, game: RestoredGame = this.savedGame): readonly RimLanding[] {
-    const { width, height } = wallMapPicture(game, mapId);
+    const { width, height } = mapPictureSize(mapId);
     return offeredInsertions(game.raidProgress)
       .filter(
         (insertion) =>
