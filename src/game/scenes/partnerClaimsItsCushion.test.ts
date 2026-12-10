@@ -67,7 +67,12 @@ function house(options: { game: RestoredGame; room?: typeof DOWNSTAIRS; player: 
   });
   (scene.sendThePartnerToBed as () => void).call(scene);
   const blocked = (at: GridPosition) => (scene.isBlocked as (at: GridPosition) => boolean).call(scene, at);
-  return { told, blocked };
+  /** The player stands on `at` now, and the scene's rule is asked again, as it is every frame. */
+  const playerTo = (at: GridPosition): void => {
+    scene.currentTile = at;
+    (scene.sendThePartnerToBed as () => void).call(scene);
+  };
+  return { told, blocked, playerTo };
 }
 
 describe('the partner and its cushion at home', () => {
@@ -88,8 +93,13 @@ describe('the partner and its cushion at home', () => {
   });
 
   it('rests on it while the player walks about the room', () => {
-    const { told } = house({ game: cushionAt(CUSHION), player: { x: 10, y: 4 }, partner: CUSHION, bed: CUSHION });
+    // The captain's pick, 7 Dec 2026, kept for his homecoming by firstmate's on 10 Dec: on its bed until the door.
+    const { told, playerTo } = house({ game: cushionAt(CUSHION), player: { x: 10, y: 4 }, partner: CUSHION, bed: CUSHION });
     expect(told).toEqual({});
+    for (const player of [{ x: 9, y: 4 }, { x: 9, y: 6 }, { x: 6, y: 6 }]) {
+      playerTo(player);
+      expect(told).toEqual({});
+    }
   });
 
   it('gets up and comes to heel when the player is on the door mat, and by the stairs', () => {

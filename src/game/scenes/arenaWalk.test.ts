@@ -41,6 +41,7 @@ const scene = (arena: unknown) =>
     place: { room: { room: { keeper: { position: ARENA_KEEPER_TILE } } } },
     rivalHere: null,
     leadersHere: [],
+    walkers: [],
     leaderOn: (BaseScene.prototype as unknown as { leaderOn: unknown }).leaderOn,
     rivalOn: (BaseScene.prototype as unknown as { rivalOn: unknown }).rivalOn,
     isBlocked: (tile: GridPosition) => SOLID[tile.y]?.[tile.x] ?? true,
@@ -79,6 +80,18 @@ describe("a key held against a stair of THE RAID ARENA's curve", () => {
 
   it('is only ever the hall: no other room goes round anything', () => {
     expect(round(scene(null), held, true, 1000)).toEqual({ side: null, waiting: false });
+  });
+
+  // Held behind Oak while he waited at the great doors, a player slid round him
+  // and went up the hall beside him rather than behind him (the first-session
+  // critic's tenth round, 10 Dec 2026).
+  it('never goes round somebody walking there: the player stops behind them', () => {
+    const ahead = { x: AT_THE_STAIR.x + 1, y: AT_THE_STAIR.y };
+    const self = Object.assign(scene({}), {
+      walkers: [{ holds: (tile: GridPosition) => tile.x === ahead.x && tile.y === ahead.y }],
+      isBlocked: (tile: GridPosition) => (tile.x === ahead.x && tile.y === ahead.y) || (SOLID[tile.y]?.[tile.x] ?? true),
+    });
+    expect(round(self, held, true, 1000)).toEqual({ side: null, waiting: false });
   });
 });
 

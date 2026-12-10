@@ -298,7 +298,10 @@ export const ERRANDS: readonly Errand[] = [
     // His thing as the giver names their own ("my PARCEL", `errandThingSaid`):
     // "My Mart parcel's" named a shop in neither case the game writes one in,
     // beside the ribbon's OAK'S PARCEL (the AI-stank hunt, 7 Dec 2026).
-    asks: ["Wait! My PARCEL's lost on HIGH MOOR."],
+    // Said as the player walks up to him at his lab's cloud, not called after
+    // them off THE BOLTHOLE's doorstep: its "Wait!" went with the calling (the
+    // captain's homecoming, 10 Dec 2026).
+    asks: ["My PARCEL's lost on HIGH MOOR."],
     // The first line is FireRed's own, when the parcel is delivered ("Ah! This
     // is the custom POKé BALL I ordered! Thank you!"), in eight words. It was
     // "Ah! It’s the custom Poké Ball! I had it on order. Thank you!", its

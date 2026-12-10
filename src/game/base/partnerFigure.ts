@@ -33,7 +33,7 @@ import {
   type PartnerPlace,
   type FollowerSpeciesId,
 } from './partner';
-import { TROT_STEP_MS, cushionLift, settleFacing } from './partnerBed';
+import { JUMP_ON_MS, TROT_STEP_MS, cushionLift, jumpOnLift, settleFacing } from './partnerBed';
 import { GLINT_OVER, ShinyGlints } from './shinyGlint';
 
 /**
@@ -600,6 +600,16 @@ export class PartnerFigure {
     this.walkPose = this.walkPose === 0 ? 1 : 0;
   }
 
+  /** Whether the step of its trot it is on is the jump up onto its bed: the last step of a trot that settles there. */
+  private jumpingOn(): boolean {
+    return this.trot !== null && this.trot.settles && this.trot.index === this.trot.path.length - 1;
+  }
+
+  /** How long the step of its trot it is on takes: a trot step, or the jump up onto its bed (`JUMP_ON_MS`). */
+  private trotStepMs(): number {
+    return this.jumpingOn() ? JUMP_ON_MS : TROT_STEP_MS;
+  }
+
   /** A tile of the trot at a time, and once on the bed, round once and settled. */
   private goOnToBed(deltaMs: number): void {
     if (this.trot && !this.trot.started) {
@@ -612,8 +622,8 @@ export class PartnerFigure {
     }
     if (this.trot) {
       this.trot.elapsedMs += deltaMs;
-      while (this.trot && this.trot.elapsedMs >= TROT_STEP_MS) {
-        this.trot.elapsedMs -= TROT_STEP_MS;
+      while (this.trot && this.trot.elapsedMs >= this.trotStepMs()) {
+        this.trot.elapsedMs -= this.trotStepMs();
         this.trot.from = this.trot.path[this.trot.index];
         this.trot.index += 1;
         if (this.trot.index >= this.trot.path.length) {
@@ -654,7 +664,7 @@ export class PartnerFigure {
       return between(this.tuck.from, this.tuck.to, Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS));
     }
     if (this.trot?.started) {
-      return between(this.trot.from, this.trot.path[this.trot.index], Math.min(1, this.trot.elapsedMs / TROT_STEP_MS));
+      return between(this.trot.from, this.trot.path[this.trot.index], Math.min(1, this.trot.elapsedMs / this.trotStepMs()));
     }
     if (this.step && this.host.playerStepping()) {
       return between(this.step.from, this.step.to, this.host.stepProgress());
@@ -669,10 +679,11 @@ export class PartnerFigure {
     const progress = this.tuck
       ? Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS)
       : this.trot && trotting
-        ? Math.min(1, this.trot.elapsedMs / TROT_STEP_MS)
+        ? Math.min(1, this.trot.elapsedMs / this.trotStepMs())
         : this.host.stepProgress();
     const pose = partnerPose({ moving, progress, walkPose: this.walkPose });
-    const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion);
+    const jumping = trotting && this.jumpingOn();
+    const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion) + (jumping ? jumpOnLift(progress) : 0);
     const x = at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET;
     const y = at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - lift - this.droppingFrom;
     const player = this.host.player;

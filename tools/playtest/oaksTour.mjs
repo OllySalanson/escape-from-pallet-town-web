@@ -5,18 +5,24 @@
 // piece of the harbour waking, and the walk on.
 //
 // --mission=1: home with Joy's MEDICINE BAG. The player walks down to Joy on
-// the road, Oak coming along; she sees her bag, her square wakes, and she leads them in
+// the road, Oak leading a step ahead; she sees her bag, her square wakes, and she leads them in
 // through her door, Oak waiting outside it. At her counter the bag is handed
 // over and set down beside her, the team goes on her machine for the jingle,
 // and she gives them the Leftovers. Out of her door, Oak says who wants a word,
 // and they walk on to the POLICEMAN at the next cloud's edge, who says what he
-// wants, and MISSION 2's ribbon is stamped on the screen; Oak goes back up the avenue.
+// wants, and MISSION 2's ribbon is stamped on the screen. "To the rail!": they
+// walk back to THE RAID ARENA's door with Oak, the floor arrow on its doorstep,
+// in together, and up the runner behind him to his place at the rail, where
+// the jump is theirs (the captain's homecoming, 10 Dec 2026). Oak is checked
+// leading all the way: never more than two steps ahead of them while he walks.
 //
 // --mission=2: home with THE BOLTHOLE's key. The player walks to the POLICEMAN
 // with Oak, who takes it, and the house wakes; then to its door, where the
-// key turns and the door goes up, and Oak sends them in. In they go, and out
-// again: Oak waited by the door, gives MISSION 3 himself, its ribbon is
-// stamped, and he goes to stand at his lab's cloud.
+// key turns and the door goes up, and Oak sends them in. In they go - the
+// partner jumps up onto its cushion and rests there - and out again: Oak waited by the door,
+// says the harbour is theirs as the camera looks along the cloud to his lab,
+// and goes to stand at his lab's cloud. Walked up to there, he says his
+// parcel, and MISSION 3's ribbon is stamped.
 //
 // --mission=3 and --mission=4: from the third mission on, his short walk. Home
 // with OAK'S PARCEL, Oak at the rail says "Come on, this way!", and out they go to
@@ -73,7 +79,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, reattachPage } from './browser.mjs';
 import { GAME, MISSION_LADDER, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
-import { followTheWay } from './followTheWay.mjs';
+import { BESIDE_THE_KEEPER, followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -121,6 +127,34 @@ const strip = [];
 /** Every time the player was stopped short on the way to the floor arrow, and every arrow shown under a thought bubble. */
 const stops = [];
 const arrowsHidden = [];
+/**
+ * Oak leading them, a frame at a time (the captain's homecoming, 10 Dec 2026:
+ * "Oak should lead you", a step ahead): how far he is from where they stand or
+ * are stepping to while he walks, and whether he is nearer where they are going
+ * than they are - their spot, which his lead is measured against
+ * (`ScriptedWalker.leads`). Null when nobody is being led.
+ */
+const LEAD_REACH = 2;
+const led = [];
+const LEADING = `(() => { const b = ${BASE}; const e = b.escort;
+  const walking = e && e.phase === 'walking' && !e.reached && e.spot && e.oak && !e.oak.gone ? e : null;
+  const oak = walking ? walking.oak : b.hallWalk && !b.hallWalk.oak.gone ? b.hallWalk.oak : null;
+  if (!oak || !oak.leads?.()) return null;
+  const me = b.targetTile ?? b.currentTile; const him = oak.toward ?? oak.tile; const goal = oak.leads().to;
+  const apart = (a, c) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y);
+  return { walking: !oak.standing, apart: apart(him, me), ahead: apart(him, goal) < apart(me, goal), him, me, goal, hall: !walking }; })()`;
+let leadPictured = false;
+/** Takes the lead's picture: set once the tour can take pictures. */
+let pictureTheLead = async () => {};
+const sampleLead = async () => {
+  const seen = await page.evaluate(LEADING);
+  if (seen) led.push(seen);
+  // Once a tour, mid-walk with Oak a step ahead of them: the lead, pictured.
+  if (seen && !seen.hall && seen.walking && seen.ahead && seen.apart === LEAD_REACH && !leadPictured) {
+    leadPictured = true;
+    await pictureTheLead();
+  }
+};
 /** The floor arrow's tile, if a visible thought bubble covers any of it: what covers it and where. */
 const ARROW_UNDER_A_BUBBLE = `const m = b.yardWayMark; if (!m) return null; const s = { x: m.spot.x * 16, y: m.spot.y * 16 };
   const bubbles = [...b.thoughts.values(), ...(b.shoreKeeper ? [b.shoreKeeper.bubble] : [])].filter((t) => t.visible && t.alpha > 0);
@@ -155,8 +189,9 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^You handed over the BOLTHOLE KEY\.$/,
     /^OAK: "Well\? Let's see it open!"$/,
     /^OAK: "In you go - it's yours!"$/,
-    // Said as they come back out of the house to him, not before they go in.
-    /^OAK: "Wait! My PARCEL's lost on HIGH MOOR\."$/,
+    // Said as they come back out of the house to him, not before they go in;
+    // his parcel waits for them at his lab's cloud.
+    /^OAK: "You're free to explore now! .+"$/,
   ],
   3: ownWay
     ? [/^OAK: "You've got my PARCEL! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/]
@@ -211,6 +246,7 @@ try {
     await wait(350);
   };
   let shots = 0;
+  pictureTheLead = () => shot('oak-a-step-ahead', true);
   const shot = async (name, inStrip = false) => {
     // A key press takes a phone out of touch play; a touch puts it back, as the phone would show it.
     if (phone) {
@@ -235,6 +271,8 @@ try {
       spot: e?.spot ?? null, short: e?.short ?? null,
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
+      hallWalk: b.hallWalk ? { leg: b.hallWalk.leg, oak: b.hallWalk.oak.tile } : null,
+      oakAtTheRail: Boolean(b.figures?.get('prof-oak')?.visible), runner: Boolean(b.runnerWayMarks), looking: Boolean(b.cloudLook),
     }; })()`);
 
   // --- A raid, out by any exit, and its result ---------------------------------
@@ -287,6 +325,11 @@ try {
   let reloaded = null;
   let wentIn = false;
   let cameOut = false;
+  let bedJump = false;
+  let bedThen = null;
+  let inTheHall = null;
+  let upTheHall = null;
+  let sawLook = false;
   let quiet = 0;
   // Out of a room as a player goes: down to its mat and through it, by keys -
   // never lifted out, which would step past whatever walking out sets off.
@@ -350,6 +393,7 @@ try {
         base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`),
         advance: async () => {
           await wait(50, 50);
+          if (!before) await sampleLead();
           if (sawTheArrow && nearIt) {
             return;
           }
@@ -395,13 +439,61 @@ try {
       wentIn = true;
       await press('ArrowUp');
       await until(`${BASE}.ready && ${BASE}.place.room?.room?.id === 'bolthole'`, 'inside THE BOLTHOLE');
+      // A step in off the mat, and the partner to its cushion: the last step of
+      // its trot, onto it, halfway (a jump, on a build with one), then settled on it.
+      await wait(600);
+      await press('ArrowUp');
+      const lastStep = `(() => { const t = ${BASE}.partner?.trot; return Boolean(t?.started && t.settles && t.index === t.path.length - 1 && t.elapsedMs >= 50); })()`;
+      for (let frame = 0; frame < 150 && !(await page.evaluate(lastStep)); frame += 1) {
+        await wait(20, 20);
+      }
+      bedJump = await page.evaluate(lastStep);
+      if (bedJump) await shot('onto-its-bed', true);
       await wait(2500);
       await shot('in-the-house', true);
+      // A walk about the room, two steps up from the mat: the partner rests on
+      // its bed until they go (the captain's pick, 7 Dec 2026, kept by firstmate's on 10 Dec).
+      const from = await page.evaluate(`({ ...${BASE}.currentTile })`);
+      await page.keyDown('ArrowUp');
+      for (let step = 0; step < 80 && (await page.evaluate(`${BASE}.currentTile.y`)) > from.y - 2; step += 1) {
+        await wait(50, 50);
+      }
+      await page.keyUp('ArrowUp');
+      await wait(1500);
+      bedThen = await page.evaluate(`(() => { const b = ${BASE}; const p = b.partner?.place.tile; const t = b.currentTile; return { partner: p ? { ...p } : null, player: { ...t }, atHeel: Boolean(p && Math.abs(p.x - t.x) + Math.abs(p.y - t.y) === 1), onItsBed: Boolean(p && b.partner?.bedTile && p.x === b.partner.bedTile.x && p.y === b.partner.bedTile.y) }; })()`);
+      console.log(`     walked about the house: ${JSON.stringify(bedThen)}`);
+      await shot('about-the-house', true);
       await walkOut('bolthole');
       await until(`${BASE}.ready && !${BASE}.place.room`, 'back out in the yard');
       cameOut = true;
       quiet = 0;
       continue;
+    }
+    // "To the rail!", walked: in the hall with Oak, up the runner behind him as a
+    // player goes, by keys, until he is in his place at the rail.
+    if (!before && mission === 1 && outside && at.room === 'raid-arena' && !at.line && !inTheHall) {
+      inTheHall = { ...at };
+      await shot('into-the-hall-with-oak', true);
+      await wait(600);
+      await page.keyDown('ArrowUp');
+      let still = 0;
+      let lastTile = '';
+      // Stood behind him while he waits at the great doors as they swing, a person keeps the key down.
+      for (let step = 0; step < 600 && still < 100; step += 1) {
+        await wait(50, 50);
+        await sampleLead();
+        const now = await state();
+        const here = `${now?.tile.x},${now?.tile.y}`;
+        still = here === lastTile ? still + 1 : 0;
+        lastTile = here;
+        if (step === 30) await shot('up-the-runner-with-oak', true);
+      }
+      await page.keyUp('ArrowUp');
+      await until(`!${BASE}.hallWalk`, 'Oak in his place at the rail');
+      upTheHall = await state();
+      await wait(800);
+      await shot('oak-at-the-rail', true);
+      break;
     }
     if (!outside && at.room === null && at.oak) {
       outside = true;
@@ -452,6 +544,11 @@ try {
       await wait(300);
       await shot('the-harbour-awake', true);
     }
+    if (at.looking && !sawLook && mission === 2 && cameOut) {
+      sawLook = true;
+      await wait(1300);
+      await shot('free-to-explore-the-cloud-stirs', true);
+    }
     if (at.door && !sawDoor) {
       sawDoor = true;
       await wait(500);
@@ -484,7 +581,11 @@ try {
       await page.evaluate(`(() => { const b = ${BASE}; b.speakForFavour({ id: 'course-keeper' }, b.currentTile); })()`);
       continue;
     }
-    if (outside && !at.line && at.phase === null && !at.stamp && heard.some((line) => EXPECTED[EXPECTED.length - 1].test(line))) {
+    // Home from the first raid, "To the rail!" goes on into the hall: the tour
+    // ends there, or with nothing more happening a few seconds after it (a
+    // build where Oak goes back alone).
+    const hallDue = mission === 1 && !before && at.room !== 'raid-arena' && quiet < 30;
+    if (outside && !at.line && at.phase === null && !at.stamp && !hallDue && !at.looking && heard.some((line) => EXPECTED[EXPECTED.length - 1].test(line))) {
       break;
     }
     // Back from the reload with nobody to walk on with: nothing more will happen.
@@ -492,6 +593,40 @@ try {
       break;
     }
     await wait(100);
+  }
+  // Home with the key, the parcel is not called after them any more: Oak is at
+  // his lab's cloud with it in his bubble, and walked up to, he says it and its
+  // ribbon comes down.
+  const atTheLab = [];
+  if (!before && mission === 2) {
+    await until(`${BASE}.walkers.length === 0 && !${BASE}.escort && !${BASE}.cloudLook`, "Oak at his lab's cloud");
+    await wait(600);
+    await shot('oak-at-his-lab-with-the-parcel', true);
+    const spot = await page.evaluate(`(() => { const b = ${BASE}; return ${BESIDE_THE_KEEPER}; })()`);
+    const walked = await followTheWay(page, { base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`), advance: () => wait(50, 50), goal: spot });
+    check(walked.ended === 'there', `walked up to Oak at his lab's cloud (${walked.ended}, ${JSON.stringify(spot)})`);
+    await press('Space');
+    for (let i = 0; i < 400; i += 1) {
+      const at = await state();
+      if (at?.stamp && !sawStamp) {
+        sawStamp = true;
+        await wait(400);
+        await shot('the-parcel-ribbon-stamped', true);
+      }
+      if (at?.line && at.line !== last) {
+        await wait(1200);
+        last = (await state())?.line ?? at.line;
+        heard.push(last);
+        atTheLab.push(last);
+        console.log(`     said at his lab: ${last}`);
+        await shot(`said-at-the-lab-${atTheLab.length}`);
+        await press('Space');
+        await wait(300);
+        continue;
+      }
+      if (atTheLab.length > 0 && !at?.line && !at?.stamp && at?.phase === null) break;
+      await wait(100);
+    }
   }
   await wait(4000);
   await shot('their-own-again', true);
@@ -518,6 +653,19 @@ try {
   if (!before) {
     check(stops.filter((stop) => stop.oak).length === 0, `walked straight to the floor arrow, never stopped short against Oak (${JSON.stringify(stops)})`);
     check(arrowsHidden.length === 0, `the floor arrow was never under a thought bubble (${JSON.stringify(arrowsHidden)})`);
+    // Oak leads, a step ahead: ahead of them most of the way, and never more
+    // than LEAD_REACH from them while he walks ahead. Level with them or behind -
+    // gone round, or stepping off their walk to his place - he is not waited on.
+    const walkingFrames = led.filter((frame) => frame.walking && frame.ahead);
+    const furthest = Math.max(0, ...walkingFrames.map((frame) => frame.apart));
+    const ahead = led.filter((frame) => frame.ahead).length;
+    console.log(`     Oak leading: ${led.length} frames, ahead of them on ${ahead}, at most ${furthest} steps from them while he walked ahead`);
+    const far = walkingFrames.filter((frame) => frame.apart > LEAD_REACH);
+    if (far.length > 0) console.log(`     further than ${LEAD_REACH}: ${JSON.stringify(far.slice(0, 6))}`);
+    if (led.length > 0) {
+      check(furthest <= LEAD_REACH, `Oak walked no further than ${LEAD_REACH} steps ahead of them (at most ${furthest})`);
+      check(ahead >= led.length / 2, `Oak was ahead of them most of the way, leading (${ahead} of ${led.length} frames)`);
+    }
   }
   if (reloadMidWalk) {
     check(reloaded?.liftedAfter === reloaded?.liftedBefore, `the reload lifted no cloud: the walk is still owed (${reloaded?.liftedBefore} then ${reloaded?.liftedAfter})`);
@@ -562,20 +710,30 @@ try {
     }
     await shot('the-next-keeper');
   } else if (mission === 1) {
-    check(end?.keeper?.id === 'bolthole-key' && end.keeper.shown, `the POLICEMAN waits at the next cloud's edge (${JSON.stringify(end?.keeper)})`);
+    // "To the rail!" is a walk with him: in the hall together, and he in his place at the rail.
+    check(inTheHall?.room === 'raid-arena', `Oak walked them back into THE RAID ARENA (${JSON.stringify(inTheHall)})`);
+    check(Boolean(inTheHall?.hallWalk), `in the hall Oak led them up it (${JSON.stringify(inTheHall?.hallWalk)})`);
+    check(upTheHall?.oakAtTheRail === true && upTheHall.hallWalk === null, `Oak stands in his place at the rail (${JSON.stringify(upTheHall)})`);
+    check(upTheHall?.runner === true, "the runner's arrows light the way to the rail");
+    check(end?.room === 'raid-arena' && end.phase === null, `the jump is theirs: in the hall, nothing under way (${JSON.stringify(end)})`);
   } else {
     check(sawDoor, 'the door went up');
     check(wentIn && cameOut, 'they went into THE BOLTHOLE and came back out to Oak');
+    check(bedJump, 'the partner went up onto its cushion');
+    check(bedThen?.onItsBed === true && !bedThen.atHeel, `walked about the house, the partner rests on its bed (${JSON.stringify(bedThen)})`);
     const sentIn = heard.findIndex((line) => /In you go/.test(line));
+    const free = heard.findIndex((line) => /free to explore/.test(line));
     const parcel = heard.findIndex((line) => /PARCEL's lost/.test(line));
-    check(sentIn >= 0 && parcel > sentIn, 'the parcel is said after the house, not in its reveal');
+    check(sentIn >= 0 && free > sentIn, 'the harbour is said to be theirs after the house, not in its reveal');
+    check(sawLook, 'as he says it the camera looks along the cloud to his lab');
+    check(!heard.some((line) => /Wait!/.test(line)), 'nobody calls "Wait!" after them off the doorstep');
+    check(parcel > free && atTheLab.some((line) => /PARCEL's lost on HIGH MOOR/.test(line)), `the parcel is said when they walk up to him at his lab (${JSON.stringify(atTheLab)})`);
     check(progress.errands.find((e) => e.id === 'bolthole-key')?.status === 'completed', 'the key was handed over');
     check(progress.errands.find((e) => e.id === 'oaks-parcel')?.status === 'started', "Oak's parcel is the mission in hand");
     await until(`${BASE}.walkers.length === 0`, 'Oak and the POLICEMAN where they belong');
     const after = await state();
     check(after.keeper?.id === 'oaks-parcel' && after.keeper.shown && after.keeper.at.x === 14, `Oak stands at his lab's cloud (${JSON.stringify(after.keeper)})`);
     check(after.offBeat.length === 0, 'the POLICEMAN is back on his beat');
-    await shot('oak-at-his-lab');
   }
 } catch (error) {
   if (!error.before) throw error;
