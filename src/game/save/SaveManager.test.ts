@@ -2689,6 +2689,33 @@ describe('SaveManager', () => {
     });
   });
 
+  describe('whom the rail knows (`hub/benchOffer.ts`)', () => {
+    it('starts from every Pokemon a save from before it holds, and adds each team as it goes down and each one asked about', () => {
+      const storage = new MemoryStorage();
+      const saves = freshSave(storage);
+      const game = saves.load()!;
+      game.stash.addPokemon(new Pokemon(CHARMANDER, 5), 'charmander-1');
+      game.stash.addPokemon(new Pokemon(PIDGEY, 5), 'pidgey-2');
+      saves.save(game);
+      const known = () => new SaveManager(storage).load()?.raidProgress.benchKnown;
+      expect(known()).toBeUndefined();
+
+      saves.recordBench(['charmander-1']);
+      // The PIDGEY was in the chest before the rail kept a list: known, never asked about.
+      expect(known()).toEqual(['charmander-1', 'pidgey-2']);
+
+      // Bill's EEVEE comes home after, and is asked about at the rail once.
+      const later = saves.load()!;
+      later.stash.addPokemon(new Pokemon(SPECIES_BY_ID.eevee, 5), 'eevee-1');
+      saves.save(later);
+      expect(known()).not.toContain('eevee-1');
+      expect(saves.noteBenchAsked('eevee-1')).toBe(true);
+      expect(known()).toEqual(['charmander-1', 'pidgey-2', 'eevee-1']);
+      saves.recordBench(['charmander-1', 'eevee-1']);
+      expect(known()).toEqual(['charmander-1', 'pidgey-2', 'eevee-1']);
+    });
+  });
+
   describe('what the pack held as it was left', () => {
     it('is remembered, and a save that never laid one out has none', () => {
       const storage = new MemoryStorage();
