@@ -756,8 +756,8 @@ try {
         if (at.room === 'pokemon-centre' && !at.line && !at.escort && !at.walk && !at.question && quiet > 10) {
           await shot('home-joy-done');
           // With Oak waiting outside, the floor arrow lies on her mat, pointing out (`BaseScene.showTheWayOutToOak`).
-          const wayOut = await base(`b.yardWayMark?.image?.visible === true`).catch(() => false);
-          say(`Joy is done; the way out ${wayOut ? 'is shown over her mat' : 'is not shown'}`);
+          const wayOut = await base(`b.yardWayMark ? { ...b.yardWayMark.spot, face: b.yardWayMark.face } : null`).catch(() => null);
+          say(`Joy is done; the way out ${wayOut ? `is shown on her mat (${wayOut.x},${wayOut.y}, pointing ${wayOut.face})` : 'is not shown'}`);
           say('walks out of Joy\'s Center, down to her mat');
           await wait(REACTION_MS);
           presses += 1;
