@@ -12,9 +12,9 @@ import { KeyPresses } from '../input/KeyPresses';
 import { Bag } from '../items';
 import { RunPhase } from '../run/RunManager';
 import { getWorldMap } from '../worldMap';
-import { HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
+import { DEFAULT_HUNTER_TUNING, HUNTER_SEARCH_MS, beginHunterDisengage, type HunterState } from '../world/hunter';
 import { HUNTER_ALERT_MS, HUNTER_COME_FOR_MS, HUNTER_IN_SIGHT_SET_OFF_MS, HunterPack, createHunterPack, isTouching, type PackHunter } from '../world/hunterPack';
-import { LIFT_CHASE_HEAD_START_MS } from '../world/firstCatch';
+import { FIRST_RAID_CHASE_MS, LIFT_CHASE_HEAD_START_MS } from '../world/firstCatch';
 import { hunterRival } from '../world/hunters';
 import type { GridPosition } from '../movement/gridMovement';
 import { Pokemon, PokemonParty } from '../pokemon';
@@ -103,14 +103,15 @@ function packBeside(mode: PackHunter['mode']) {
       advanceHunterPack(clockMs: number, elapsedMs: number): void;
       packShouter: PackHunter | null;
       currentTile: GridPosition;
-      runSession: { plan: unknown; stagedChaseCome?: boolean; stepsTaken?: number; liftHeard?: boolean; liftChaseCome?: boolean; missionRideCalled?: boolean };
+      runSession: { manager: { isEnraged: boolean }; plan: unknown; stagedChaseCome?: boolean; stepsTaken?: number; liftHeard?: boolean; liftChaseCome?: boolean; missionRideCalled?: boolean; firstCatch?: unknown };
+      party: PokemonParty;
       callTheMissionRide(found: boolean): string | null;
       huntersOnTheMap(): GridPosition[];
       hunterRival(): { name: string };
       time: { now: number };
       hunterState: HunterState;
       cutscene: unknown;
-      pendingTrainerBattle: { trainer: { name: string }; isHunter: boolean; introLines: readonly string[] } | undefined;
+      pendingTrainerBattle: { trainer: { name: string; party: readonly Pokemon[] }; isHunter: boolean; introLines: readonly string[] } | undefined;
     },
     pack,
     hunter: hunters[0],
@@ -183,11 +184,29 @@ describe('a mission\'s thing lifted', () => {
   };
   const SCREEN = { left: 6 * 16, top: 4 * 16, right: 21 * 16, bottom: 14 * 16 };
 
-  it('keeps a new save\'s first raid empty of hunters until the thing is lifted, catch or no catch', () => {
+  it('keeps a new save\'s first raid empty of hunters while the player gets on with it', () => {
     const { scene, hunter, pack } = ready(true);
-    scene.advanceHunterPack(0, 90_000);
+    scene.advanceHunterPack(0, FIRST_RAID_CHASE_MS - 1);
+    expect(hunter.mode).toBe('waiting');
+    // The Pidgey's fight over at 30 seconds: forty more from there.
+    scene.runSession.firstCatch = { tried: [], caughtBefore: 0, answered: true, caught: true, caughtAtStep: 30, settledAtMs: 30_000 };
+    scene.advanceHunterPack(0, 69_000);
     expect(hunter.mode).toBe('waiting');
     expect(pack.cameOut).toBe(false);
+  });
+
+  it('chases a player who never gets to the lift anyway, set off or not, and once (the distracted player, 10 Dec 2026)', () => {
+    const { scene, hunter, pack } = ready(true);
+    scene.runSession.stepsTaken = 0;
+    const dialogBox = (scene as unknown as { dialogBox: { visible: boolean } }).dialogBox;
+    dialogBox.visible = true;
+    scene.advanceHunterPack(0, FIRST_RAID_CHASE_MS);
+    expect(hunter.mode).toBe('waiting');
+    dialogBox.visible = false;
+    scene.advanceHunterPack(0, FIRST_RAID_CHASE_MS + 100);
+    expect(pack.cameOut).toBe(true);
+    expect(hunter.mode).toBe('alerted');
+    expect(scene.runSession.stagedChaseCome).toBe(true);
   });
 
   it('sends a hunter for the player once the find and the ride\'s call are read, and counts it the first raid\'s one chase', () => {
@@ -326,6 +345,25 @@ describe('the pack in the scene', () => {
     expect(scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').caught);
     expect(scene.cutscene).toBeDefined();
     expect(pack.engagedId).toBe(hunter.id);
+  });
+
+  it('brings its best team and its late lines past 0:00, but never on a new save\'s first raid (the distracted player, 10 Dec 2026)', () => {
+    const late = packBeside('chase');
+    late.scene.runSession.manager.isEnraged = true;
+    late.scene.party = new PokemonParty([new Pokemon(CHARMANDER, 5), new Pokemon(CHARMANDER, 4)]);
+    expect(late.scene.tryStartHunterBattle()).toBe(true);
+    expect(late.scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').lateCaught);
+    expect(late.scene.pendingTrainerBattle?.trainer.party).toHaveLength(2);
+
+    const first = packBeside('chase');
+    first.scene.runSession.manager.isEnraged = true;
+    first.scene.runSession.plan = { stagedChase: true, hunter: { ...DEFAULT_HUNTER_TUNING, spawnDelayMs: 40_000 }, insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } } };
+    first.scene.party = new PokemonParty([new Pokemon(CHARMANDER, 5), new Pokemon(CHARMANDER, 4)]);
+    expect(first.scene.tryStartHunterBattle()).toBe(true);
+    expect(first.scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').caught);
+    // One Pokemon, at the level the chase brings before 0:00, against the strongest.
+    expect(first.scene.pendingTrainerBattle?.trainer.party).toHaveLength(1);
+    expect(first.scene.pendingTrainerBattle?.trainer.party[0].level).toBeLessThan(late.scene.pendingTrainerBattle!.trainer.party[0].level);
   });
 
   it('lets a hunter that has not seen the player stand beside them, until it does', () => {
