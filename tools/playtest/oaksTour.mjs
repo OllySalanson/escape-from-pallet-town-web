@@ -118,6 +118,14 @@ const check = (ok, what) => {
   if (!ok) failures.push(what);
 };
 const strip = [];
+/** Every time the player was stopped short on the way to the floor arrow, and every arrow shown under a thought bubble. */
+const stops = [];
+const arrowsHidden = [];
+/** The floor arrow's tile, if a visible thought bubble covers any of it: what covers it and where. */
+const ARROW_UNDER_A_BUBBLE = `const m = b.yardWayMark; if (!m) return null; const s = { x: m.spot.x * 16, y: m.spot.y * 16 };
+  const bubbles = [...b.thoughts.values(), ...(b.shoreKeeper ? [b.shoreKeeper.bubble] : [])].filter((t) => t.visible && t.alpha > 0);
+  const over = bubbles.find((t) => { const r = t.getBounds(); return r.x < s.x + 16 && r.x + r.width > s.x && r.y < s.y + 16 && r.y + r.height > s.y; });
+  return over ? { spot: m.spot, bubble: { x: over.x, y: over.y } } : null;`;
 
 /** What each tour says, in order: every one of these must be heard, in this order. */
 const OWN_WAY_ENDING = [
@@ -331,7 +339,46 @@ try {
     // the keeper he is walking to, her door, the tile before her counter,
     // THE BOLTHOLE's door (`followTheWay.mjs`).
     if (!before && (at.phase === 'with-oak' || at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {
-      await followTheWay(page, { base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`), advance: () => wait(50, 50) });
+      // The floor arrow, from the frame it is on the screen: under nobody's
+      // thought bubble, so it can be seen (the missions 8-14 phone run: under the
+      // DOCK WORKER's and the ATTENDANT's, faced from the tile above them, it was
+      // wholly hidden). Two steps short of the spot, the walk is pictured once:
+      // the arrow, the keeper and where Oak is.
+      let sawTheArrow = false;
+      let nearIt = false;
+      const walked = await followTheWay(page, {
+        base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`),
+        advance: async () => {
+          await wait(50, 50);
+          if (sawTheArrow && nearIt) {
+            return;
+          }
+          const seen = await page.evaluate(`(() => { const b = ${BASE}; const m = b.yardWayMark; if (!m) return null; const v = b.cameras.main.worldView;
+            const steps = Math.abs(m.spot.x - b.currentTile.x) + Math.abs(m.spot.y - b.currentTile.y);
+            const onScreen = v.contains(m.spot.x * 16 + 8, m.spot.y * 16 + 8);
+            return { steps, onScreen, under: onScreen ? (() => { ${ARROW_UNDER_A_BUBBLE} })() : null }; })()`);
+          if (seen?.onScreen && !sawTheArrow) {
+            sawTheArrow = true;
+            if (seen.under) {
+              arrowsHidden.push(seen.under);
+              console.log(`     the floor arrow is under a thought bubble: ${JSON.stringify(seen.under)}`);
+              await shot('arrow-under-a-bubble', true);
+            }
+          }
+          if (seen?.steps === 2 && !nearIt) {
+            nearIt = true;
+            await shot('two-steps-short', true);
+          }
+        },
+        // Stopped short on the way to the arrow: who by, pictured.
+        stopped: async ({ at: where, direction }) => {
+          const by = await page.evaluate(`(() => { const b = ${BASE}; const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[${JSON.stringify(direction)}]; const ahead = { x: ${where.x} + d[0], y: ${where.y} + d[1] }; const oak = b.escort?.oak; return { ahead, oak: oak && !oak.gone && oak.tile.x === ahead.x && oak.tile.y === ahead.y, spot: b.escort?.spot ?? null }; })()`);
+          stops.push({ at: { x: where.x, y: where.y }, direction, ...by });
+          console.log(`     stopped short on the way to the arrow: ${JSON.stringify(stops.at(-1))}`);
+          await shot(by.oak ? 'oak-in-the-lane' : 'stopped-short', true);
+        },
+      });
+      console.log(`     walked to the arrow: ${walked.ended}, ${walked.keys} keys, stopped ${walked.stalls} times`);
       quiet = 0;
       continue;
     }
@@ -468,6 +515,10 @@ try {
     check(asked >= 0 && EXPECTED[0].test(heard[asked + 1] ?? ''), `YOUR NAME? came once the hall had finished, and the tour straight after it (${JSON.stringify(heard.slice(Math.max(0, asked - 1), asked + 2))})`);
   }
   if (!ownWay && mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
+  if (!before) {
+    check(stops.filter((stop) => stop.oak).length === 0, `walked straight to the floor arrow, never stopped short against Oak (${JSON.stringify(stops)})`);
+    check(arrowsHidden.length === 0, `the floor arrow was never under a thought bubble (${JSON.stringify(arrowsHidden)})`);
+  }
   if (reloadMidWalk) {
     check(reloaded?.liftedAfter === reloaded?.liftedBefore, `the reload lifted no cloud: the walk is still owed (${reloaded?.liftedBefore} then ${reloaded?.liftedAfter})`);
     check(reloaded?.phase === 'with-oak' && reloaded.short === true, `back from the reload, Oak is waiting to walk on, and ESC still lets them go (${JSON.stringify(reloaded)})`);

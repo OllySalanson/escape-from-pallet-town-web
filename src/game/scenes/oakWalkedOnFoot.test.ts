@@ -29,6 +29,7 @@ interface Escorting {
   reached?: boolean;
   from?: GridPosition;
   oakWay?: readonly GridPosition[] | null;
+  stepIn?: readonly GridPosition[] | null;
   arrive: () => void;
   mission: unknown;
 }
@@ -72,6 +73,8 @@ function aScene(fields: Record<string, unknown>) {
     isBlocked: () => false,
     standStill: () => undefined,
     showTheWayToTheArena: () => undefined,
+    // His place off their way in, unless a test says otherwise (`oakStandsAside`).
+    oakStandsAsideFor: () => null,
     ...fields,
   });
   return scene as unknown as Driven;
@@ -245,6 +248,73 @@ describe("Oak's walks home on the player's own feet", () => {
     // The yard's own way mark, wherever it pointed before he came for them, is put back.
     expect(showTheWayToTheArena).toHaveBeenCalledOnce();
     expect(oak.patient).toBe(false);
+  });
+
+  // The missions 8-14 phone run, 10 Dec 2026: on five of the last six hand-overs
+  // Oak got to his place in the line first and stood in the player's lane, 1 to
+  // 3 tiles short of the arrow.
+  describe('with his place on their way in', () => {
+    const aside = { x: spot.x + 2, y: spot.y };
+    const wait = { x: spot.x + 2, y: spot.y + 1 };
+    const plan = { oak: [{ x: spot.x + 6, y: spot.y - 4 }, aside], player: [{ x: spot.x + 1, y: spot.y }, spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside };
+    const standsAside = { wait, oak: [{ x: spot.x + 6, y: spot.y - 4 }, wait], stepIn: [wait, aside] };
+
+    it('Oak walks to wait a step off it, not to his place', () => {
+      const oak = oakWalking();
+      const scene = aScene({
+        currentTile: { x: spot.x + 5, y: spot.y - 4 },
+        shoreKeeper: { mission: policeman },
+        escortPlan: () => plan,
+        oakStandsAsideFor: () => standsAside,
+        say: (_lines: readonly string[], _about: unknown, then: () => void) => then(),
+        showTheWayTo: () => undefined,
+      });
+      scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
+      (scene as unknown as { targetTile: GridPosition }).targetTile = { x: spot.x + 5, y: spot.y - 3 };
+      scene.advanceEscort(16);
+      expect(oak.walk).toHaveBeenCalledWith(standsAside.oak);
+      expect(oak.walk).not.toHaveBeenCalledWith(plan.oak);
+    });
+
+    it('once they are on the spot he steps into his place, and the walk is over when he stands in it', () => {
+      const oak = oakWalking();
+      oak.standing = true;
+      oak.walk.mockImplementation(() => {
+        oak.standing = false;
+      });
+      const arrive = vi.fn();
+      const scene = aScene({ currentTile: { ...spot }, yardWayMark: { destroy: vi.fn() } });
+      scene.escort = { phase: 'walking', pause: null, oak, spot, arrive, mission: policeman, from: { x: 0, y: 0 }, oakWay: null, stepIn: standsAside.stepIn };
+
+      expect(scene.advanceEscort(16)).toBe(false);
+      expect(oak.walk).toHaveBeenCalledWith(standsAside.stepIn);
+      expect(arrive).not.toHaveBeenCalled();
+      // Stepping in: they stand, and wait for him.
+      expect(scene.advanceEscort(16)).toBe(false);
+      expect(oak.walk).toHaveBeenCalledOnce();
+      expect(arrive).not.toHaveBeenCalled();
+      oak.standing = true;
+      expect(scene.advanceEscort(16)).toBe(false);
+      expect(arrive).toHaveBeenCalledOnce();
+      expect(oak.walk).toHaveBeenCalledOnce();
+    });
+
+    it('back in the yard from a room, he is waiting off it, and steps in once they are on the spot', () => {
+      const oak = { ...oakWalking(), tile: wait, standing: true };
+      const standing = vi.spyOn(ScriptedWalker, 'standing').mockReturnValueOnce(oak as unknown as ScriptedWalker);
+      const scene = aScene({
+        currentTile: { x: spot.x + 9, y: spot.y - 9 },
+        shoreKeeper: { mission: policeman },
+        escortPlan: () => plan,
+        oakStandsAsideFor: () => standsAside,
+        walkers: [],
+        oakLeavesHisShore: () => undefined,
+        showTheWayTo: () => undefined,
+      });
+      scene.oakWaitsThere('on');
+      expect(standing).toHaveBeenCalledWith(scene, 'prof-oak', wait, expect.any(String), expect.any(Number));
+      expect(scene.escort).toMatchObject({ oakWay: null, stepIn: standsAside.stepIn });
+    });
   });
 
   it('goes on without Oak where somebody else stands in his way for good: he says his lines from where he is', () => {
