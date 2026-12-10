@@ -1,7 +1,7 @@
 // Oak's tour after each of the first two missions (`src/game/base/oakEscort.ts`),
 // played from the result screen of a raid that brought the mission's thing
 // home: out at THE RAID ARENA's door, Oak's one line and the yard the
-// player's, the keeper who wanted the thing waiting under the chevron, the
+// player's, the keeper who wanted the thing waiting by the floor arrow, the
 // piece of the harbour waking, and the walk on.
 //
 // --mission=1: home with Joy's MEDICINE BAG. The player walks down to Joy on
@@ -38,7 +38,7 @@
 //
 // --reload, from --mission=3 on: out in the yard with Oak on the short walk,
 // the page is reloaded and CONTINUE pressed, as a save taken mid-walk is come
-// back to. Oak is waiting beside the keeper's spot with the yard's chevron over
+// back to. Oak is waiting beside the keeper's spot with the floor arrow on
 // it, and the walk goes on from there (the first session's look, 10 Dec 2026:
 // after mission 9 the READER stood at the cloud's edge with no mark, and Oak's
 // walk was gone).
@@ -223,7 +223,7 @@ try {
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
-      way: b.yardWayMark ? { x: Math.floor(b.yardWayMark.target.x / 16), y: Math.floor(b.yardWayMark.target.y / 16) } : null,
+      way: b.yardWayMark ? { x: b.yardWayMark.spot.x, y: b.yardWayMark.spot.y } : null,
       spot: e?.spot ?? null, short: e?.short ?? null,
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
@@ -253,7 +253,7 @@ try {
       p.cloudEarned = ${mission}; p.cloudLifted = ${mission - 1};
       // A raid for every mission at least, as a save that brought them home has had: the
       // one raid the driver plays left the harbour showing a newcomer the way to the
-      // arena, its gold chevron at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
+      // arena, its red arrow at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
       p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
       // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
       if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
@@ -327,7 +327,7 @@ try {
       await wait(300);
       continue;
     }
-    // Beside Oak, or after Joy, on their own feet where the chevron points:
+    // Beside Oak, or after Joy, on their own feet where the floor arrow points:
     // the keeper he is walking to, her door, the tile before her counter,
     // THE BOLTHOLE's door (`followTheWay.mjs`).
     if (!before && (at.phase === 'with-oak' || at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {
@@ -471,7 +471,7 @@ try {
   if (reloadMidWalk) {
     check(reloaded?.liftedAfter === reloaded?.liftedBefore, `the reload lifted no cloud: the walk is still owed (${reloaded?.liftedBefore} then ${reloaded?.liftedAfter})`);
     check(reloaded?.phase === 'with-oak' && reloaded.short === true, `back from the reload, Oak is waiting to walk on, and ESC still lets them go (${JSON.stringify(reloaded)})`);
-    check(Boolean(reloaded?.way && reloaded.spot && reloaded.way.x === reloaded.spot.x && reloaded.way.y === reloaded.spot.y), `the yard's chevron is over the keeper's spot (${JSON.stringify(reloaded?.way)} at ${JSON.stringify(reloaded?.spot)})`);
+    check(Boolean(reloaded?.way && reloaded.spot && reloaded.way.x === reloaded.spot.x && reloaded.way.y === reloaded.spot.y), `the floor arrow is on the keeper's spot (${JSON.stringify(reloaded?.way)} at ${JSON.stringify(reloaded?.spot)})`);
   }
   const progress = (await saved()).raidProgress;
   if (mission === LADDER.length) {

@@ -108,6 +108,9 @@ export interface BaseDoor {
  */
 export const BATTLE_ARENA_LOT = { x: 67, y: 29, width: 6, height: 5, door: { x: 70, y: 33 } } as const;
 
+/** The tile before a door, where a player stands to walk in: every door in the harbour is met from below. */
+export const doorstep = (door: GridPosition): GridPosition => ({ x: door.x, y: door.y + 1 });
+
 export const BASE_DOORS: readonly BaseDoor[] = [
   {
     // The way into every raid: THE RAID ARENA, a colosseum round the pit at

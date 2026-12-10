@@ -149,7 +149,7 @@ try {
   await page.screenshot(join(out, '08-harbour-square.png'));
   expectThat(at.line === 'JOY: "Come with me!"', `and she takes them home to her Center (${at.line})`);
   await talk(page);
-  // After her on their own feet, where the chevron points: her door, then the tile before her counter.
+  // After her on their own feet, where the floor arrow points: her doorstep and in, then the tile before her counter.
   const follow = () => followTheWay(page, { base: (expression) => base(page, expression), advance: () => step(page, 1) });
   await follow();
   for (let i = 0; i < 200 && !(await base(page, `b.place.room?.room?.id === 'pokemon-centre'`)); i += 1) await step(page, 1);

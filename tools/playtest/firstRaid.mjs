@@ -755,9 +755,9 @@ try {
         // his walk on to the next mission's keeper.
         if (at.room === 'pokemon-centre' && !at.line && !at.escort && !at.walk && !at.question && quiet > 10) {
           await shot('home-joy-done');
-          // With Oak waiting outside, the yard's chevron stands over her mat (`BaseScene.showTheWayOutToOak`).
-          const wayOut = await base(`b.yardWayMark?.image?.visible === true`).catch(() => false);
-          say(`Joy is done; the way out ${wayOut ? 'is shown over her mat' : 'is not shown'}`);
+          // With Oak waiting outside, the floor arrow lies on her mat, pointing out (`BaseScene.showTheWayOutToOak`).
+          const wayOut = await base(`b.yardWayMark ? { ...b.yardWayMark.spot, face: b.yardWayMark.face } : null`).catch(() => null);
+          say(`Joy is done; the way out ${wayOut ? `is shown on her mat (${wayOut.x},${wayOut.y}, pointing ${wayOut.face})` : 'is not shown'}`);
           say('walks out of Joy\'s Center, down to her mat');
           await wait(REACTION_MS);
           presses += 1;
@@ -777,16 +777,16 @@ try {
         }
         // Oak has set off for a keeper or THE BOLTHOLE's door, Joy has said
         // "Come with me!" and gone in ahead, or is at her counter for her bag:
-        // there on the player's own feet, where the chevron points
+        // there on the player's own feet, where the floor arrow points
         // (`followTheWay.mjs`), as nobody walks them anywhere any more.
         if ((at.walk === 'with Oak' || at.walk === 'after Joy' || at.walk === 'up to her counter') && !at.line && !at.question) {
           const inside = at.walk === 'up to her counter';
           // A few frames on, as a player looks up from the box (on the frame it
-          // closed the chevron had not been put over her door yet), or once the
+          // closed the arrow had not been put on her doorstep yet), or once the
           // room has faded in.
           await frames(inside ? 24 : 6);
           await shot(at.walk === 'with Oak' ? 'home-with-oak' : at.walk === 'after Joy' ? 'home-after-joy' : 'home-up-to-her-counter');
-          say(`${at.walk === 'with Oak' ? 'walks with Oak' : at.walk === 'after Joy' ? 'follows Joy in' : "walks up to Joy's counter"}, the chevron ${at.way ? `over (${at.way.x},${at.way.y})` : 'not up'}`);
+          say(`${at.walk === 'with Oak' ? 'walks with Oak' : at.walk === 'after Joy' ? 'follows Joy in' : "walks up to Joy's counter"}, the floor arrow ${at.way ? `on (${at.way.x},${at.way.y})` : 'not down'}`);
           const { ended, keys } = await followTheWay(page, { base, advance: () => frames(1), react: () => wait(REACTION_MS) });
           presses += keys;
           say(`... ${ended}, ${keys} key${keys === 1 ? '' : 's'}`);

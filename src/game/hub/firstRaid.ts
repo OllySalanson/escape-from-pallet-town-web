@@ -41,7 +41,7 @@ function raidsBegun(progress: FirstRaidProgress): number {
 }
 
 /**
- * The yard's gold chevron to THE RAID ARENA's door (`base/wayMark.ts`) stands
+ * The yard's way mark to THE RAID ARENA's door (`base/wayMark.ts`) stands
  * until this many raids have begun. Before the first it is the way to the first
  * raid; after it, a newcomer home from a raid - healed by Joy at the shore,
  * with Oak gone back up the avenue - stood in the harbour with nothing saying
@@ -62,7 +62,7 @@ export function showsTheWayToTheArena(progress: FirstRaidProgress): boolean {
 }
 
 /**
- * Which door that chevron stands over. THE RAID ARENA's, unless nobody at base
+ * Which door that way mark stands before. THE RAID ARENA's, unless nobody at base
  * can fight and Joy's Center is out of the cloud: then the rim only refuses
  * ("NOBODY CAN JUMP YET ... Joy can revive them"), so the way on is Joy's door.
  * Under the cloud Oak brings the team round in the hall

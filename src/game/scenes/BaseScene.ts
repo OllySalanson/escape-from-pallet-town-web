@@ -157,7 +157,7 @@ import {
 } from '../treasure/treasureMap';
 import { chartLeads } from '../treasure/chartTable';
 import { BASE_TILESET, type BasePropName } from '../base/baseTileset';
-import { BASE_DOORS, HOUSE_DOOR_ID, doorAt, doorFace, doorNamed, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
+import { BASE_DOORS, HOUSE_DOOR_ID, doorAt, doorFace, doorNamed, doorstep, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
 import type { SceneDescription } from '../dev/testDescribe';
 import { describeBag, describeTeam, inView, tileOf, viewTiles } from '../dev/describeParts';
 import { doorStatusLine } from '../base/doorStatus';
@@ -932,7 +932,7 @@ export class BaseScene extends Phaser.Scene {
   /** The hint as it is drawn: its keys as keycaps (`ui/keyedLine.ts`), over `hintText`, which is what is measured and read. */
   private hintLine?: KeyedLine;
   private hintShown = '';
-  /** Where the hint's plate stands on the screen while one is drawn: the yard's chevron keeps off it (`tendTheWayMarks`). */
+  /** Where the hint's plate stands on the screen while one is drawn: the way mark's edge arrow keeps off it (`tendTheWayMarks`). */
   private hintPlate: ScreenRect | null = null;
   /**
    * What the keys do here and now (`hintHere`), whether or not it is drawn. The
@@ -1321,7 +1321,7 @@ export class BaseScene extends Phaser.Scene {
   private intoJoysDoor = false;
   /**
    * Joy has said "Come with me!" and gone in ahead with her bag, and the
-   * player follows her on their own feet, the yard's chevron over her door
+   * player follows her on their own feet, the floor arrow on her doorstep
    * (`joyLeadsYouIn`). Where Oak stands to wait for them, once they are in
    * (`oakWaitsAtJoysDoor`).
    */
@@ -2310,7 +2310,7 @@ export class BaseScene extends Phaser.Scene {
     if (!room) {
       // The square's cloud waits for Joy's healing while she is the one to see,
       // and the house's for its key handed to the POLICEMAN (`base/oakEscort.ts`):
-      // with Oak, out of the hall, the keeper waits under the chevron now, and
+      // with Oak, out of the hall, the keeper waits by the floor arrow now, and
       // back in the yard any other way, Oak is waiting there with them.
       this.walkOnInTheYard(data);
       // Out of Joy's door with the bag handed over: Oak waited there, and walks them on.
@@ -2471,7 +2471,7 @@ export class BaseScene extends Phaser.Scene {
     // frame, a bubble it had just put up was a frame late into the seating and
     // a caption was drawn across it for that frame.
     this.containWorldLabels();
-    // And the chevron after them, against this frame's captions: placed
+    // And the way mark after them, against this frame's captions: placed
     // before, it stood on a caption for the frame that caption arrived.
     this.tendTheWayMarks(deltaMs);
     // Last of all, against where every figure stands this frame.
@@ -4333,13 +4333,13 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Out of THE RAID ARENA with Oak: at its door he says his one line, where
    * they are off to, and the yard is the player's - the keeper whose thing
-   * came home waits at the cloud's edge under the yard's chevron, and Oak
+   * came home waits at the cloud's edge by the yard's floor arrow, and Oak
    * comes over to stand with them there rather than taking them
    * (`walkingWithOak`, `oakComesAlong`, `planEscort`). Led down the avenue,
    * on the player's own feet or not, every stop in turn read as being walked
    * round town (the first-session critic's round 7, 9 Dec 2026; firstmate's
    * call, homecoming-hub B: the captain's 6 Dec beats and order kept, the
-   * chevron leading in that order). His short walk from the third mission
+   * way mark leading in that order). His short walk from the third mission
    * on said its line at the rail. With no clear way to her - somebody
    * standing round her - the cloud lifts as it did before anybody took them.
    */
@@ -4375,7 +4375,7 @@ export class BaseScene extends Phaser.Scene {
    * for Joy's healing while she is the one to see, the house's for its key
    * handed to the POLICEMAN, and from the third mission on each piece's for its
    * thing handed to its keeper (`base/oakEscort.ts`). Out of the hall with Oak,
-   * the keeper waits under the chevron now; back in the yard any other way - a
+   * the keeper waits by the floor arrow now; back in the yard any other way - a
    * room gone into on the way, or CONTINUE on a save taken mid-walk - Oak is
    * waiting there with them, and on his short walk BACK still lets them go
    * their own way. Come back to after mission 9, the READER stood at her
@@ -4412,7 +4412,7 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Oak waiting in the yard where a walk of his was going, come back to from a
    * room gone into on the way, or a reload: he stands in his place beside the
-   * spot, turned to whoever it is for, and the yard's chevron is over the spot
+   * spot, turned to whoever it is for, and the floor arrow is on the spot
    * - the keeper whose thing came home (`tourKeeperWaits`, or on his `short`
    * walk `shortTourKeeperWaits`, BACK still theirs), whoever wants the next
    * thing, or THE BOLTHOLE's door (`oakWaitsFor`). Nothing, and his walk
@@ -4447,7 +4447,7 @@ export class BaseScene extends Phaser.Scene {
       joy: null,
     };
     this.escort = escort;
-    this.showTheWayTo(plan.front);
+    this.showTheWayTo(plan.front, plan.face);
   }
 
   /**
@@ -4557,15 +4557,15 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Oak's walk round with the player, while the yard is theirs: the yard's
-   * chevron over where they are to stand, every key of the yard - its doors
+   * Oak's walk round with the player, while the yard is theirs: the floor
+   * arrow on where they are to stand, every key of the yard - its doors
    * and its lists - theirs as they go, and Oak coming over to stand with them
    * there (`oakComesAlong`). Walked along a step at a time beside him, the
    * first homecoming was a minute watched after the minute of the raid before
    * it (the first-session critic's rounds 4 to 6, 9 Dec 2026), and led by him
    * on their own feet, still a walk round town (round 7; firstmate's calls:
    * his walks on the player's own feet, then the yard theirs with the keeper
-   * waiting under the chevron, every line kept).
+   * waiting by the way mark, every line kept).
    */
   private walkingWithOak(): Escort | null {
     const escort = this.escort;
@@ -4575,7 +4575,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The walk is the player's: the chevron over where they are to stand, and
+   * The walk is the player's: the floor arrow on where they are to stand, and
    * Oak, as patient as they need him to be, waiting to come along
    * (`oakComesAlong`). A walk that is not the keeper whose thing came home's
    * is remembered past a room (`oakWaitsFor`).
@@ -4588,7 +4588,7 @@ export class BaseScene extends Phaser.Scene {
     if (leg) {
       oakWaitsFor = { leg, bank: escort.mission.bank };
     }
-    this.showTheWayTo(plan.front);
+    this.showTheWayTo(plan.front, plan.face);
   }
 
   /**
@@ -4615,7 +4615,7 @@ export class BaseScene extends Phaser.Scene {
    * On the spot, or speaking to whoever they were walking to: they stand, and
    * once Oak is beside them too - or can get no nearer for somebody in his
    * way - the walk is over and the beat it was for goes on (`escort.arrive`).
-   * The chevron goes back to whatever it showed in the yard before.
+   * The way mark goes back to whatever it showed in the yard before.
    */
   private thereWithOak(escort: Escort): void {
     escort.reached = true;
@@ -4888,7 +4888,7 @@ export class BaseScene extends Phaser.Scene {
    * you all walk together into the Pokemon Center"): she sets off for her
    * door, Oak walks behind her to stand aside at it and wait there
    * (`oakWaitsAtJoysDoor`), and the player follows on their own feet, the
-   * yard's chevron over her door. Walked in a step behind her, the first
+   * floor arrow on her doorstep. Walked in a step behind her, the first
    * homecoming outlasted the raid before it, two judges in a row naming it
    * where they would have closed the tab (the first-session critic's rounds 4
    * and 5, 9 Dec 2026; firstmate's call: pace only, every line kept). Inside,
@@ -4946,7 +4946,7 @@ export class BaseScene extends Phaser.Scene {
         oak.walk(oaksWay, () => oak.face(facingToward(oak.tile, doorway)));
       }
       this.followingJoyIn = { oakWaits: oak ? { ...(oaksWay?.[oaksWay.length - 1] ?? oak.tile) } : null };
-      this.showTheWayTo(doorway);
+      this.showTheWayTo(doorstep(doorway), 'up');
     });
   }
 
@@ -4973,7 +4973,7 @@ export class BaseScene extends Phaser.Scene {
    * the bag to her, she puts it on the table, then she heals your Squirtle for
    * you, and then she gives you the leftovers"). She went in ahead and is at
    * her counter as they come in, and they walk up to it themselves, the
-   * chevron over the tile before her: stepping onto it, or speaking to her
+   * floor arrow on the tile before her: stepping onto it, or speaking to her
    * from anywhere in the room, hands it over (`joyTakesItHere`). With no way
    * up to it, she is spoken to as anybody coming in speaks to her.
    */
@@ -4989,7 +4989,7 @@ export class BaseScene extends Phaser.Scene {
     this.thoughts.get(ROOM_THOUGHT)?.destroy();
     this.thoughts.delete(ROOM_THOUGHT);
     this.joysBagWaits = true;
-    this.showTheWayTo(BEFORE_JOY);
+    this.showTheWayTo(BEFORE_JOY, 'up');
   }
 
   /** Up to Joy's counter with her bag, or speaking to her with it: what happens there is said and played out by `handJoyHerBag`. */
@@ -5156,7 +5156,7 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The tour's last beat (the guided-missions plan, section 7): Oak says who
-   * wants a word, the yard's chevron goes over whoever waits at the next
+   * wants a word, the floor arrow goes before whoever waits at the next
    * cloud's edge, and the player walks there on their own feet with Oak coming
    * along (`walkingWithOak`); they say what they want, its ribbon is stamped
    * on the screen, and Oak goes back to the rail. With nobody there, or no
@@ -5290,7 +5290,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The house awake: the yard's chevron goes over its door, and the player
+   * The house awake: the floor arrow goes on its doorstep, and the player
    * walks the last few steps to it on their own feet with Oak coming along
    * (`walkingWithOak`), to stand before it with the key. With no clear way, he
    * gives his own want where he stands.
@@ -10271,7 +10271,7 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Healed at Joy's counter with Oak waiting outside to walk them on, the way
-   * out is shown, with no words: the yard's chevron, over the Center's mat.
+   * out is shown, with no words: the floor arrow on the Center's mat, pointing out.
    * Joy's last line gave the LEFTOVERS and the room went quiet, with Oak out
    * of sight on the step and nothing in it saying there was anywhere to be
    * (the real-speed first-hour tester, 9 Dec 2026). It goes with the room.
@@ -10281,7 +10281,7 @@ export class BaseScene extends Phaser.Scene {
     if (!mat || oakWaitsAtJoysDoor === null || this.yardWayMark) {
       return;
     }
-    this.yardWayMark = new YardWayMark(this, { x: mat.x * TILE_SIZE + TILE_SIZE / 2, y: mat.y * TILE_SIZE }, this.still);
+    this.yardWayMark = new YardWayMark(this, mat, 'down', TILE_SIZE, this.still);
   }
 
   /**
@@ -10309,21 +10309,23 @@ export class BaseScene extends Phaser.Scene {
       const home = this.savedGame.stash.listPokemon().filter((stored) => !away.has(stored.id));
       const nobodyCanFight = home.length > 0 && home.every((stored) => stored.pokemon.isFainted);
       const goesTo = yardWayMarkDoor(nobodyCanFight, hasLifted('center', cloudBanksLifted(progress)));
-      const door = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles[0];
+      const tiles = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles ?? [];
+      const door = tiles[Math.floor((tiles.length - 1) / 2)];
       if (door) {
-        this.yardWayMark = new YardWayMark(this, { x: door.x * TILE_SIZE + TILE_SIZE / 2, y: door.y * TILE_SIZE }, this.still, harbourSigns());
+        this.yardWayMark = new YardWayMark(this, doorstep(door), 'up', TILE_SIZE, this.still, harbourSigns());
       }
     }
   }
 
   /**
-   * The chevron over one tile, in place of wherever it pointed: Joy's door as
-   * she leads the player in, and the tile before her counter once they are in
+   * The floor arrow on one tile, pointing the way to face there, in place of
+   * wherever it pointed: before the keeper Oak walks the player to, before
+   * Joy's door as she leads them in and before her counter once they are in
    * (`joyLeadsYouIn`, `joyTakesHerBag`).
    */
-  private showTheWayTo(tile: GridPosition): void {
+  private showTheWayTo(tile: GridPosition, face: Direction): void {
     this.yardWayMark?.destroy();
-    this.yardWayMark = new YardWayMark(this, { x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE }, this.still, this.place.room ? [] : harbourSigns());
+    this.yardWayMark = new YardWayMark(this, tile, face, TILE_SIZE, this.still, this.place.room ? [] : harbourSigns());
   }
 
   /** A rect on the screen, in the world's pixels under it. */
@@ -10338,24 +10340,15 @@ export class BaseScene extends Phaser.Scene {
     }
     this.wayMarkMs += deltaMs;
     const reading = this.dialogBox.visible || this.boxQuestion !== null || this.leaving;
-    // While Oak or Joy lead the player somewhere, the chevron does not point
+    // While Oak or Joy lead the player somewhere, the way mark does not point
     // another way - and walking there with Oak, it points where they are going.
     const led = (this.escort !== null && !this.walkingWithOak()) || this.toJoysDoor !== null || this.sentIn || (this.cloud?.frozen ?? false);
-    // Clear of every caption on show, as the raid's is (`WorldScene.settleWayMark`),
-    // and of the hint's plate: at the foot of the screen on Oak's short walk it
-    // stood on the R of [ESC] YOUR OWN WAY.
+    // The edge arrow clear of every caption on show, as the raid's is
+    // (`WorldScene.settleWayMark`), and of the hint's plate: at the foot of the
+    // screen on Oak's short walk the chevron stood on the R of [ESC] YOUR OWN WAY.
     const plate = this.hintPlate && this.hintText.visible ? [this.onTheWorld(this.hintPlate)] : [];
     const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []).concat(plate) : [];
-    // The keeper waiting at the cloud's edge, head to feet, and the thing they
-    // are thinking of over their head: over the spot at their feet it stood on
-    // their face, and over the spot beside them on their thought (`chevronTowards`).
-    const keeper = this.shoreKeeper?.sprite.visible ? this.shoreKeeper.sprite : null;
-    const thought = this.shoreKeeper?.bubble.visible ? this.shoreKeeper.bubble : null;
-    const figures = [
-      ...(keeper ? [{ left: keeper.x, top: keeper.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT }] : []),
-      ...(thought ? [{ left: thought.x, top: thought.y, width: THOUGHT_WIDTH, height: THOUGHT_HEIGHT }] : []),
-    ];
-    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, figures);
+    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions);
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
@@ -12815,7 +12808,7 @@ const ESCORT_GREY_MS = 450;
 /** The square awake, a moment to see it before Joy goes home to it. */
 const ESCORT_AWAKE_MS = 900;
 
-/** Every sign and board the harbour stands, which the yard's chevron stands clear of: pointing west along the beach it hid THE DIG's (playtest 51, finding 12). */
+/** Every sign and board the harbour stands, which the way mark's edge arrow stands clear of: pointing west along the beach it hid THE DIG's (playtest 51, finding 12). */
 function harbourSigns(): ScreenRect[] {
   return HARBOUR_LANDMARKS.filter((landmark) => !landmark.floats).map((landmark) => {
     const rect = propsRect(landmark.props);
@@ -12853,8 +12846,8 @@ interface Escort {
   /** Oak, or null when the player found Joy on their own. */
   readonly oak: ScriptedWalker | null;
   /**
-   * Where the player is to stand, walked to on their own feet with the yard's
-   * chevron over it while Oak walks beside them (`walkingWithOak`); null on a
+   * Where the player is to stand, walked to on their own feet with the floor
+   * arrow on it while Oak walks beside them (`walkingWithOak`); null on a
    * beat that is no walk.
    */
   readonly spot: GridPosition | null;
