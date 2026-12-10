@@ -34,9 +34,9 @@ and 60 of 60 raids laid): a gentle guard is left on the road to teach the rule,
 and each starter's team beats it 99.5-100% of the time (`trainerWinRate`, 200
 fights, as the sweep in `missionWalkGuards.test.ts` asks it). The branch cells
 of those three rows were measured while the compass walked round every guard,
-the WEEDLE too. Mission 5's and 6's losses are tall grass, a roll either way. The compass walk never meets mission 6's VENONAT, so
-its column does not count it; a friend who speaks to it, as the mid-game look
-did, now wins (below).
+the WEEDLE too. Mission 5's and 6's losses are tall grass, a roll either way.
+The compass walk never meets mission 6's VENONAT, so its column does not count
+it; a friend who speaks to it, as the mid-game look did, now wins (below).
 
 What decided each loss:
 
@@ -45,13 +45,13 @@ What decided each loss:
   reports ahead (`next`, which the playtester walks) keeps straight on, and on
   `main` that took the lane under the DODUO on every raid; the needle's own
   tie-break, chosen afresh from each tile, happened to point up the other. At
-  Lv 9 a friend's team won against the DODUO only 33-60% of the time. Two changes: the
-  compass now leads round a guard above Lv 6 wherever there is a way round
-  (`WorldScene.routeCosts` prices the tile and reach of a standing guard above
-  Lv 6 as it already priced the shimmering patch), so neither the needle nor the walk
-  ahead can be sent under it by a tie; and the DODUO is Lv 7, which the same
-  team beats 91-100% of the time, for a friend who takes its lane anyway
-  (`tools/mapcraft/worlds/greystoneVale/orchardTerraces.ts`).
+  Lv 9 a friend's team won against the DODUO only 33-60% of the time. Two
+  changes: the compass now leads round a guard above Lv 6 wherever there is a
+  way round (`WorldScene.routeCosts` prices the tile and reach of a standing
+  guard above Lv 6 as it already priced the shimmering patch), so neither the
+  needle nor the walk ahead can be sent under it by a tie; and the DODUO is
+  Lv 7, which the same team beats 91-100% of the time, for a friend who takes
+  its lane anyway (`tools/mapcraft/worlds/greystoneVale/orchardTerraces.ts`).
 - **Mission 4, the ONIX at THE POWDER STORE.** BROCK'S CRATE could be laid at
   185,80, in a pocket shut by a trainer standing in its mouth and the ONIX Lv
   11's reach; and laid in the open north of the store, the needle itself led
