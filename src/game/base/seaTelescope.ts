@@ -528,16 +528,19 @@ export function nextZoom(zoom: TelescopeZoom, by: 1 | -1, wrapRound: boolean): T
  * way (0 the harbour as it is, 1 at the player's back): it comes in close as
  * it turns, the turn finishing a little after the zoom so it reads as coming
  * down and then round. `turn` is how far round behind them is, in radians.
+ * `from` is the harbour's own zoom, which it starts from: 2 on a phone held
+ * upright (`harbourZoom.ts`). It ends as close in wherever it started, so the
+ * shot behind the player is the same shot on every screen.
  */
 export const SWOOP_MS = 1100;
 export const SWOOP_ZOOM = 4;
 
-export function swoopAt(share: number, turn: number): { readonly zoom: number; readonly rotation: number } {
+export function swoopAt(share: number, turn: number, from = 1): { readonly zoom: number; readonly rotation: number } {
   const t = clamp01(share);
   const down = 1 - (1 - clamp01(t / 0.75)) ** 3;
   const round = clamp01((t - 0.15) / 0.85);
   const easedRound = round * round * (3 - 2 * round);
-  return { zoom: 1 + (SWOOP_ZOOM - 1) * down, rotation: turn * easedRound };
+  return { zoom: from + (Math.max(SWOOP_ZOOM, from) - from) * down, rotation: turn * easedRound };
 }
 
 /** How far round the camera comes to stand behind somebody facing `facing`, so where they face is up the screen. */

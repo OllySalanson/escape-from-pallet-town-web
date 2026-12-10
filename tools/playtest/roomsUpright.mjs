@@ -1,13 +1,15 @@
-// The harbour's rooms as a phone held upright sees them, drawn twice over, and
+// The harbour's rooms and yard as a phone held upright sees them, drawn twice over, and
 // as any other window sees them, drawn as they always were
-// (`src/game/base/roomZoom.ts`). Each room is photographed on its mat, then
+// (`src/game/base/harbourZoom.ts`). Each room is photographed on its mat, then
 // again after the player has walked three tiles up it, so a room bigger than
 // the screen is seen following them, and once its keeper has been tapped and is
 // talking, so the dialogue box is seen at its size. Map tooltips are on, so
-// the captions of what stands near are up and their size can be judged.
+// the captions of what stands near are up and their size can be judged. With
+// `yard` the harbour out of doors is photographed where CONTINUE stands the
+// player, and the way mark is logged: on the floor, or the arrow at the edge.
 //
 //   node tools/playtest/roomsUpright.mjs <url> <out dir> --save=file.json [--device=iphone|desktop|iphone-landscape|...]
-//        [--rooms=pokemon-centre,oaks-lab,bolthole]
+//        [--rooms=yard,yard@23:36,pokemon-centre,oaks-lab,bolthole]
 //
 // <url> is a test-mode build (`?testmode=pixels` is added). On a phone nothing
 // here sends a key: a key would take it out of touch play and hide its pad. The room
@@ -69,15 +71,25 @@ try {
   const shoot = async (name) => {
     const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
     writeScreenshot(join(out, `${name}.png`), data);
-    const camera = await page.evaluate(`(() => { const c = ${base}.cameras.main; return { zoom: c.zoom, view: [c.worldView.x, c.worldView.y, c.worldView.width, c.worldView.height].map(Math.round), cameras: ${base}.cameras.cameras.length }; })()`);
+    // And where the way mark stands, if one is out: on the floor, or the arrow at the screen's edge.
+    const camera = await page.evaluate(`(() => { const b = ${base}; const c = b.cameras.main; const mark = b.yardWayMark;
+      const way = mark ? { to: mark.spot, edge: mark.edge.visible, floor: mark.floor.visible, at: mark.edge.visible ? [Math.round(mark.edge.x), Math.round(mark.edge.y), Math.round(mark.edge.angle)] : null } : null;
+      const captions = b.worldLabels.map((label) => [label.caption.split('\\n')[0], label.shown() ? 'shown' : label.speaking ? 'speaking, not seated' : 'silent', label.subject]);
+      return { zoom: c.zoom, view: [c.worldView.x, c.worldView.y, c.worldView.width, c.worldView.height].map(Math.round), cameras: b.cameras.cameras.length, player: b.currentTile, way, captions }; })()`);
     console.log(`${name}: ${join(out, `${name}.png`)}  ${JSON.stringify(camera)}`);
   };
 
   for (const id of rooms) {
-    await page.evaluate(`void ${base}.scene.restart({ room: ${JSON.stringify(id)} })`);
-    await page.waitFor(`${sceneIs('base')} && ${base}.ready && ${base}.room?.id === ${JSON.stringify(id)}`, { timeoutMs: 30_000, what: `the ${id}` });
+    // `yard` is the harbour out of doors, where CONTINUE stood the player, and
+    // `yard@x:y` stands them on that tile, as a door out of a room does.
+    const yard = id === 'yard' || id.startsWith('yard@');
+    const at = id.startsWith('yard@') ? id.slice(5).split(':').map(Number) : null;
+    const start = at ? `{ at: { x: ${at[0]}, y: ${at[1]} } }` : yard ? '{}' : `{ room: ${JSON.stringify(id)} }`;
+    await page.evaluate(`void ${base}.scene.restart(${start})`);
+    await page.waitFor(`${sceneIs('base')} && ${base}.ready && ${yard ? `!${base}.room` : `${base}.room?.id === ${JSON.stringify(id)}`}`, { timeoutMs: 30_000, what: `the ${id}` });
     await sleep(1500);
-    await shoot(`${id}-${deviceName}`);
+    await shoot(`${id.replace(/[@:]/g, '-')}-${deviceName}`);
+    if (at) continue;
     // Three tiles up the room, by the pad's up arrow on a phone and the key at a desk.
     if (device.touch) {
       const pad = await page.evaluate(`(() => { const r = document.querySelector('.tp-dpad')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height * 0.15] : null; })()`);
@@ -88,7 +100,7 @@ try {
     }
     await page.waitFor(`!${base}.targetTile`, { timeoutMs: 20_000, what: `the walk up the ${id} ending` });
     await sleep(900);
-    await shoot(`${id}-${deviceName}-walked`);
+    await shoot(`${id.replace(/[@:]/g, '-')}-${deviceName}-walked`);
     // The keeper, tapped: walked up to across the counter, and talking. A tap's
     // tile is read through the camera that draws the room, at its zoom.
     const keeper = await page.evaluate(`(() => {

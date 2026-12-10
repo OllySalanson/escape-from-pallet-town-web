@@ -133,7 +133,7 @@ export interface LeaningCamera {
   getBounds(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   setBounds(x: number, y: number, width: number, height: number): unknown;
   setFollowOffset(x: number, y: number): unknown;
-  /** How many screen pixels a world pixel is drawn: 2 in a room on a phone held upright (`base/roomZoom.ts`). */
+  /** How many screen pixels a world pixel is drawn: 2 in the harbour on a phone held upright (`base/harbourZoom.ts`). */
   readonly zoom?: number;
 }
 

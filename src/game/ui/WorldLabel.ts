@@ -241,7 +241,7 @@ export class WorldLabel {
 
   /**
    * How many screen pixels the camera draws a world pixel as: 2 in a room on a
-   * phone held upright (`base/roomZoom.ts`). A caption is the screen's writing,
+   * phone held upright (`base/harbourZoom.ts`). A caption is the screen's writing,
    * not the room's, so it is drawn that much smaller in the world and comes out
    * its own size on the glass, every pixel of it a whole one.
    */

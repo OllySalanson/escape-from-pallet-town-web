@@ -342,6 +342,18 @@ describe("THE POINT's coin telescope: the camera's way down", () => {
     expect(end.rotation).toBeCloseTo(Math.PI);
   });
 
+  it('starts from the harbour drawn twice over on a phone held upright, and ends as close in as anywhere', () => {
+    const turn = turnBehind('down');
+    expect(swoopAt(0, turn, 2)).toEqual({ zoom: 2, rotation: 0 });
+    expect(swoopAt(1, turn, 2).zoom).toBe(swoopAt(1, turn).zoom);
+    let last = swoopAt(0, turn, 2);
+    for (let step = 1; step <= 100; step += 1) {
+      const now = swoopAt(step / 100, turn, 2);
+      expect(now.zoom).toBeGreaterThanOrEqual(last.zoom);
+      last = now;
+    }
+  });
+
   it('only ever comes in and round, never back', () => {
     let last = swoopAt(0, Math.PI);
     for (let step = 1; step <= 100; step += 1) {
