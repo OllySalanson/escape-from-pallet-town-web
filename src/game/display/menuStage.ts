@@ -87,6 +87,15 @@ export const MAX_MENU_SCALE = 4;
 export const FEEDBACK_TAB_STRIP = 32;
 
 /**
+ * The FEEDBACK tab's length along its edge, in CSS pixels: its words,
+ * "feedback plz", are 102 pixels of Orange Kid at 25px, and this keeps seven
+ * at each end inside its border (it was 112 for FEEDBACK's 86). `style.css`
+ * sizes it, centred on its edge; the tests that ask what it stands over draw it
+ * from here.
+ */
+export const FEEDBACK_TAB_LENGTH = 120;
+
+/**
  * The narrowest window the tab's strip fits beside the narrowest menu screen
  * in (`MENU_MIN_WIDTH` at `MIN_MENU_SCALE`, 640 CSS pixels): any narrower and a
  * menu runs under a tab on the right, and the tab sat over a list's counts and

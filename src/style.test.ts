@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { FEEDBACK_TAB_LENGTH } from './game/display/menuStage';
 
 const stylesheet = await readFile(new URL('./style.css', import.meta.url), 'utf8');
 
@@ -1160,17 +1161,37 @@ describe('the last white screens on the wood floor', () => {
 });
 
 describe('the FEEDBACK tab', () => {
-  // The captain, 10 Dec 2026: "Can we change the feedbackLabel to feedback
-  // plz" - the tab reads its word as written, Feedback, in every window.
-  it('shows its word as it is written, in every window, and never in capitals', () => {
-    // Innermost rules only, so one inside an @media is read by its own selector, not the query's.
-    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([, selectors]) =>
-      selectors.includes('.feedback-tab'),
-    );
+  // The captain, 10 Dec 2026: "instead of the label saying feedback, it should
+  // say \"feedback plz\"" - the tab reads his words as written, in every window.
+  // Innermost rules only, so one inside an @media is read by its own selector, not the query's.
+  const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([, selectors]) =>
+    selectors.includes('.feedback-tab'),
+  );
+  const ruleFor = (selector: string) => rules.find(([, selectors]) => selectors.trim() === selector)?.[2] ?? '';
+
+  it('shows its words as they are written, in every window, and never in capitals', () => {
     expect(rules.length).toBeGreaterThan(6);
-    const [, , base] = rules.find(([, selectors]) => selectors.trim() === '.feedback-tab') ?? [];
-    expect(base).toContain('text-transform: none;');
+    expect(ruleFor('.feedback-tab')).toContain('text-transform: none;');
     expect(rules.filter(([, , body]) => /text-transform:\s*uppercase/.test(body)).map(([, selectors]) => selectors.trim())).toEqual([]);
+  });
+
+  it('is as long as the tests that ask what it stands over draw it, centred on whichever edge it stands', () => {
+    // On the right, standing up; under a menu with no room beside it, lying down.
+    const [onTheRight, underneath] = rules.filter(([, selectors]) => selectors.trim() === '.feedback-tab').map(([, , body]) => body);
+    expect(onTheRight).toContain(`height: ${FEEDBACK_TAB_LENGTH}px;`);
+    expect(onTheRight).toContain(`top: calc(50% - ${FEEDBACK_TAB_LENGTH / 2}px);`);
+    expect(underneath).toContain(`width: ${FEEDBACK_TAB_LENGTH}px;`);
+    expect(underneath).toContain(`right: calc(50% - ${FEEDBACK_TAB_LENGTH / 2}px);`);
+  });
+
+  it("keeps a screen's keys line short of the tab in the corner of a window with room on no edge", () => {
+    // 640x480: YOUR THINGS' keys ran on under the tab, "P Pokemon" cut in half there.
+    const noRoom = /@media \(max-width: 671px\) and \(max-height: 511px\) and \(orientation: landscape\) \{([\s\S]*?)\n\}/.exec(
+      stylesheet.replace(/\/\*[\s\S]*?\*\//g, ''),
+    )?.[1];
+    expect(noRoom).toMatch(/--feedback-corner-tab: \d+px;/);
+    expect(noRoom).toMatch(/\.feedback-tab \{[^}]*width: var\(--feedback-corner-tab\);/);
+    expect(noRoom).toMatch(/#screens > \.pixel-ui \.px-keys \{\s*margin-right: calc\(var\(--feedback-corner-tab\) \+ 4px - var\(--u\) \* 6\);/);
   });
 });
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH } from '../display/stage';
 import { frameLayout } from '../display/stageFrame';
-import { FEEDBACK_BOTTOM_MIN_HEIGHT, FEEDBACK_RIGHT_MIN_WIDTH, FEEDBACK_TAB_STRIP } from '../display/menuStage';
+import { FEEDBACK_BOTTOM_MIN_HEIGHT, FEEDBACK_RIGHT_MIN_WIDTH, FEEDBACK_TAB_LENGTH, FEEDBACK_TAB_STRIP } from '../display/menuStage';
 import { statusPlateLayout } from '../scenes/battlePresentation';
 import { FIGHT_ON_SCREEN, markFightOnScreen, tabOverGame } from './feedbackTabCover';
 
@@ -48,14 +48,14 @@ describe('the FEEDBACK tab over a fight', () => {
   );
   const canvas = { left: 0, top: 0, width, height };
   const game = { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT };
-  const tabAt = (top: number) => tabOverGame({ left: width - FEEDBACK_TAB_STRIP, top, width: FEEDBACK_TAB_STRIP, height: 112 }, canvas, game)!;
+  const tabAt = (top: number) => tabOverGame({ left: width - FEEDBACK_TAB_STRIP, top, width: FEEDBACK_TAB_STRIP, height: FEEDBACK_TAB_LENGTH }, canvas, game)!;
   const meets = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
     a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
   const plate = statusPlateLayout('player', 0, 1);
 
   it('stood on the player\'s HP plate half way down the edge', () => {
-    expect(css).toMatch(/\.feedback-tab \{[^}]*top: calc\(50% - 56px\);[^}]*height: 112px;/);
-    expect(meets(tabAt(height / 2 - 56), plate)).toBe(true);
+    expect(css).toMatch(new RegExp(`\\.feedback-tab \\{[^}]*top: calc\\(50% - ${FEEDBACK_TAB_LENGTH / 2}px\\);[^}]*height: ${FEEDBACK_TAB_LENGTH}px;`));
+    expect(meets(tabAt(height / 2 - FEEDBACK_TAB_LENGTH / 2), plate)).toBe(true);
   });
 
   it('hangs a game pixel under SETTINGS and HELP in a fight, clear of the plate', () => {

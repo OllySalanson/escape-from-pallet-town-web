@@ -1902,9 +1902,11 @@ button {
 .feedback-tab {
   position: fixed;
   right: 0;
-  top: calc(50% - 56px);
+  top: calc(50% - 60px);
   z-index: 3;
-  height: 112px;
+  /* "feedback plz" is 102 pixels at 25px: seven at each end inside the border
+     (`FEEDBACK_TAB_LENGTH` in display/menuStage.ts). */
+  height: 120px;
   width: 30px;
   padding: 0;
   writing-mode: vertical-rl;
@@ -1918,9 +1920,8 @@ button {
   font-size: 25px;
   line-height: 26px;
   letter-spacing: 0;
-  /* Its word as it is written, Feedback (the captain, 10 Dec 2026: "Can we
-     change the feedbackLabel to feedback plz"); the panel's title keeps the
-     title bar's capitals. */
+  /* Its words as the captain wrote them, feedback plz, lower case (10 Dec 2026);
+     the panel's title keeps the title bar's capitals. */
   text-transform: none;
   cursor: pointer;
   box-shadow: 2px 0 0 #e3350d;
@@ -1938,8 +1939,8 @@ button {
   .feedback-tab {
     top: auto;
     bottom: 0;
-    right: calc(50% - 56px);
-    width: 112px;
+    right: calc(50% - 60px);
+    width: 120px;
     height: 30px;
     writing-mode: horizontal-tb;
     transform: none;
@@ -1948,13 +1949,19 @@ button {
   }
 }
 /* A window with no room on any edge (640x480): over a menu the tab stands in the
-   corner of the help bar, the one place on a menu screen with no words in it
-   (a right-hand strip here covered Squirtle's note and the name screen's lead). */
+   corner of the help bar (a right-hand strip here covered Squirtle's note and the
+   name screen's lead), and a screen's keys line stops short of it: YOUR THINGS'
+   ran on under the tab, its "P Pokemon" cut in half there. The line ends in its
+   ellipsis before the tab instead. */
 @media (max-width: 671px) and (max-height: 511px) and (orientation: landscape) {
+  :root {
+    /* Its words and four pixels at each end, as FEEDBACK had here at 96. */
+    --feedback-corner-tab: 112px;
+  }
   body:has(#screens > .pixel-ui) .feedback-tab {
     top: auto;
     bottom: 0;
-    width: 96px;
+    width: var(--feedback-corner-tab);
     height: 24px;
     line-height: 20px;
     writing-mode: horizontal-tb;
@@ -1963,6 +1970,10 @@ button {
     border-right: 0;
     border-bottom: 0;
     box-shadow: none;
+  }
+  /* Four pixels clear of the tab, inside the help bar's own padding. */
+  #screens > .pixel-ui .px-keys {
+    margin-right: calc(var(--feedback-corner-tab) + 4px - var(--u) * 6);
   }
 }
 /* The same window with the game at 2x, over a fight: half way down the right edge
@@ -1983,7 +1994,8 @@ button {
     top: auto;
     right: 0;
     bottom: 0;
-    width: 50px;
+    /* feedback plz is 51 pixels at 12.5px: three at each end, as FEEDBACK had at 50. */
+    width: 58px;
     height: 14px;
     font-size: 12.5px;
     line-height: 12px;

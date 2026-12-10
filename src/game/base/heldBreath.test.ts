@@ -22,6 +22,7 @@ import {
 } from './heldBreath';
 import { portalPlace, portalShapeFor } from './arenaPortal';
 import { tabOverGame } from '../feedback/feedbackTabCover';
+import { FEEDBACK_TAB_LENGTH } from '../display/menuStage';
 import { BASE_STAGE_WIDTH, computeStage } from '../display/stage';
 
 const item = (name: string, count: number): StakeThing => ({ name: name.toUpperCase(), picture: { icon: name.toLowerCase().replaceAll(' ', '-') }, count });
@@ -110,8 +111,8 @@ describe('the held breath', () => {
 
   describe('the room a line has, beside the FEEDBACK tab', () => {
     // A window, the canvas `computeStage` fits into it, centred, and the tab as
-    // `style.css` sizes it on a game screen (no pixel-ui menu up): 30x112 CSS
-    // pixels half way down the right edge, and 50x14 in the corner at 480x360.
+    // `style.css` sizes it on a game screen (no pixel-ui menu up): 30 CSS pixels
+    // by `FEEDBACK_TAB_LENGTH` half way down the right edge, and 58x14 in the corner at 480x360.
     const onWindow = (width: number, height: number) => {
       const stage = computeStage(width, height);
       const canvas = {
@@ -122,8 +123,8 @@ describe('the held breath', () => {
       };
       const tab =
         width <= 480 && height <= 360
-          ? { left: width - 50, top: height - 14, width: 50, height: 14 }
-          : { left: width - 30, top: height / 2 - 56, width: 30, height: 112 };
+          ? { left: width - 58, top: height - 14, width: 58, height: 14 }
+          : { left: width - 30, top: height / 2 - FEEDBACK_TAB_LENGTH / 2, width: 30, height: FEEDBACK_TAB_LENGTH };
       return { stage, tab: tabOverGame(tab, canvas, stage) };
     };
     // The lowest the stamp can reach: two headings and two rows of pictures, from the top.
