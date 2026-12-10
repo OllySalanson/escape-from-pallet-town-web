@@ -24,3 +24,9 @@ Lengths of same-coloured runs along three rows of the game, in the screen's own 
 ## How they were made
 
 Test-mode pixels builds (`VITE_EPTW_TEST_MODE=pixels`) of `main` and of this branch, each played by the AI player from a save home from mission 5, with `EPTW_WINDOW=1536x730 EPTW_DPR=1.25` (the ratio held from the page's load, as a real screen's is) and `EPTW_WINDOW=1366x643` at ratio 1. Shots were taken at the screen's own resolution with CDP `Page.captureScreenshot` while the ratio was held, after stepping the paused loop a few frames. YOUR THINGS was opened with B.
+
+## The first session on a 1366x768 laptop at 125%
+
+`firstRaid.mjs <url> <dir> --window=1093x490 --dpr=1.25 --shots --catch --home --again` plays a new game to the second jump on the page such a laptop's browser leaves, the ratio held for the whole run. Its card before the second jump, with the keys line that says ENTER JUMP IN (#1805):
+
+![](first-session-1366x768-at-125.png)
