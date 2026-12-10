@@ -30,7 +30,8 @@ describe("the feedback panel's words", () => {
   });
 
   it('keeps the tab one plain word, so nobody has to guess what it is', () => {
-    expect(words.FEEDBACK_TAB_LABEL.toUpperCase()).toBe('FEEDBACK');
+    // Shown as it is written, Feedback (the captain, 10 Dec 2026; `.feedback-tab` in style.css).
+    expect(words.FEEDBACK_TAB_LABEL).toBe('Feedback');
   });
 
   it('never names the tools behind the game, and never types an em dash', () => {

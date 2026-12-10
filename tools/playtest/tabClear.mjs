@@ -7,8 +7,10 @@
 // For each window it takes a new game into the harbour, measures the canvas
 // and the FEEDBACK tab, opens YOUR TEAM (P) and FAVOURS (O, a side panel) and
 // measures each screen's box, and photographs both. It fails where the tab
-// overlaps the canvas, or where a screen's left or right edge is not the
-// canvas's. `--before` reports instead of failing.
+// overlaps the canvas, where its word runs past either end of the tab, or where
+// a screen's left or right edge is not the canvas's. It photographs the
+// harbour with the tab too (`<window>-harbour.png`). `--before` reports
+// instead of failing.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
@@ -27,8 +29,15 @@ mkdirSync(out, { recursive: true });
 const MEASURE = `(() => {
   const box = (node) => { if (!node) return null; const r = node.getBoundingClientRect(); return { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) }; };
   const screen = [...document.querySelectorAll('#screens > *')].find((node) => node.getBoundingClientRect().width > 0);
-  return { canvas: box(${GAME}.canvas), tab: box(document.querySelector('.feedback-tab')), screen: box(screen) };
+  const tab = document.querySelector('.feedback-tab');
+  const range = document.createRange();
+  if (tab) range.selectNodeContents(tab);
+  return { canvas: box(${GAME}.canvas), tab: box(tab), word: tab ? box(range) : null, text: tab?.innerText ?? null, screen: box(screen) };
 })()`;
+// Along the tab's length only: across it the word's box is the line's, a pixel or
+// two past the tab's border in every window on main too, and says nothing of the ink.
+const inside = (inner, outer) =>
+  inner && outer && (outer.bottom - outer.top > outer.right - outer.left ? inner.top >= outer.top && inner.bottom <= outer.bottom : inner.left >= outer.left && inner.right <= outer.right);
 const overlaps = (a, b) => a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 const port = option('port');
@@ -64,8 +73,10 @@ try {
     await sleep(800);
     await press('Escape');
     const game = JSON.parse(JSON.stringify(await page.evaluate(MEASURE)));
-    const report = { window: name, canvas: game.canvas, tab: game.tab };
+    const report = { window: name, canvas: game.canvas, tab: game.tab, word: game.word, text: game.text };
+    writeFileSync(`${out}/${name}-harbour.png`, Buffer.from((await page.send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     if (overlaps(game.canvas, game.tab)) faults.push(`${name}: the FEEDBACK tab stands over the game (${JSON.stringify(game.tab)} on ${JSON.stringify(game.canvas)})`);
+    if (game.tab && !inside(game.word, game.tab)) faults.push(`${name}: the tab's word ${JSON.stringify(game.word)} runs past the tab ${JSON.stringify(game.tab)}`);
     for (const [key, screen] of [['KeyP', 'team'], ['KeyO', 'favours']]) {
       await press(key);
       await until(`(() => { const n = [...document.querySelectorAll('#screens > *')].find((node) => node.getBoundingClientRect().width > 0); return Boolean(n); })()`, `the ${screen} screen`);
@@ -88,5 +99,5 @@ if (faults.length > 0) {
   console.log(faults.join('\n'));
   if (!before) process.exitCode = 1;
 } else {
-  console.log('tabClear: the tab is clear of the game and every screen stands in the game\'s box');
+  console.log('tabClear: the tab is clear of the game, its word inside it, and every screen stands in the game\'s box');
 }
