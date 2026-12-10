@@ -490,6 +490,16 @@ body {
 #screens .arena-panel.is-rim[data-rim-side][data-room='tight'] {
   bottom: max(calc(var(--u) * 12), var(--game-inset-bottom, 0px));
 }
+/* A narrow card's keys go only under the pad, which has buttons of its own for
+   them. Played by keyboard they stay, at the right of the help line's first line
+   as on a wide card: a laptop whose browser leaves it under 720 pixels of height
+   draws the game at 2x, where the card is always narrow. Without them the card
+   never said ENTER JUMP IN: its arrows choose a landing and SPACE on a row is a
+   bump, so a newcomer pressing SPACE 120 times at 1366x643 never jumped in (the
+   laptop look, 10 Dec 2026). */
+body.touch-play #screens .arena-panel.is-rim[data-rim-narrow] .rim-keys {
+  display: none;
+}
 /* A phone held sideways has the game's height only, and the card down its
    side was still taller than that with the sentence under it: folded, the
    sentence is behind DETAILS with the tiles (the visual hunt, 6 Dec 2026). */
@@ -9083,9 +9093,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui[data-rim-narrow]) .rim-tile .rim-walk {
   grid-template-columns: minmax(0, 1fr) auto;
-}
-:where(.pixel-ui[data-rim-narrow]) .rim-keys {
-  display: none;
 }
 :where(.pixel-ui[data-rim-narrow]) .rim-tile {
   padding-left: calc(var(--u) * 3);

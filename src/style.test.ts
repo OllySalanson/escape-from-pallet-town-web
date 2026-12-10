@@ -1442,6 +1442,20 @@ describe("the rim card's DETAILS in a narrow window", () => {
     expect(pixelUiRules.indexOf(`${folded} {`)).toBeGreaterThan(pixelUiRules.indexOf(`${held} {`));
   });
 
+  it('keeps its keys line in keyboard play, and gives it up only under the touch pad', () => {
+    // The laptop look, 10 Dec 2026: at 1366x643 the game is drawn at 2x, where the
+    // card is always narrow, and on a card that never said ENTER JUMP IN a
+    // newcomer pressed SPACE 120 times and never jumped in.
+    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
+    const hiding = rules.filter(([, selectors, body]) => selectors.includes('[data-rim-narrow]') && selectors.includes('.rim-keys') && body.includes('display: none'));
+    expect(hiding.length).toBeGreaterThan(0);
+    for (const [, selectors] of hiding) {
+      for (const selector of selectors.split(/,(?![^()]*\))/)) {
+        expect(selector.trim().startsWith('body.touch-play ')).toBe(true);
+      }
+    }
+  });
+
   it('names rows the card still draws, so the rule cannot quietly stop matching', () => {
     const card = gameSources.find((source) => source.includes('class="rim-controls"')) ?? '';
     expect(card).toContain("id: 'landing'");
