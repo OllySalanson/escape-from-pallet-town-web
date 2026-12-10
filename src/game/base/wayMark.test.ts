@@ -5,6 +5,8 @@ const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
 const HALF = { long: 5, short: 3 };
 const EDGE_CLEAR = 16;
+/** The ground it keeps between itself and whatever it slid off. */
+const GAP = 4;
 
 describe('the way shown in the harbour', () => {
   it("lies on the spot's own tile while that is on the screen, pointing the way to face there", () => {
@@ -64,7 +66,7 @@ describe('the way shown in the harbour', () => {
     expect(clear.angle).toBe(plain.angle);
     expect(clear.x).toBe(plain.x);
     const top = clear.y + VIEW.top;
-    expect(top + HALF.long <= sign.top || top - HALF.long >= sign.top + sign.height).toBe(true);
+    expect(top + HALF.long + GAP <= sign.top || top - HALF.long - GAP >= sign.top + sign.height).toBe(true);
     expect(clear.y).toBeGreaterThanOrEqual(0);
     expect(clear.y).toBeLessThanOrEqual(VIEW.height);
     // A sign somewhere else on the screen moves nothing.
@@ -79,15 +81,15 @@ describe('the way shown in the harbour', () => {
       const at = wayMarkAt({ x: 0, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, ms, [caption]);
       const top = at.y + VIEW.top;
       expect(at.angle).toBe(270);
-      expect(top + HALF.long <= caption.top || top - HALF.long >= caption.top + caption.height, `${ms}ms: at ${top}`).toBe(true);
+      expect(top + HALF.long + GAP <= caption.top || top - HALF.long - GAP >= caption.top + caption.height, `${ms}ms: at ${top}`).toBe(true);
       // Still beside the player's row: a caption's height away, not across the screen.
-      expect(Math.abs(top - 320)).toBeLessThanOrEqual(caption.height + HALF.long + 1);
+      expect(Math.abs(top - 320)).toBeLessThanOrEqual(caption.height + HALF.long + GAP);
     }
   });
 
   it('does not slide along the edge and back with its hop, beside a caption it only just reaches', () => {
     // Where its edge reaches at the top of its hop and not at the bottom.
-    const caption = { left: VIEW.left + EDGE_CLEAR + HALF.short, top: 306, width: 176, height: 33 };
+    const caption = { left: VIEW.left + EDGE_CLEAR + HALF.short + GAP, top: 306, width: 176, height: 33 };
     const heights = new Set<number>();
     const across = new Set<number>();
     for (let ms = 0; ms < 2000; ms += 17) {
@@ -98,6 +100,16 @@ describe('the way shown in the harbour', () => {
     expect(heights.size).toBe(1);
     // And it still hops.
     expect(across.size).toBeGreaterThan(1);
+  });
+
+  it('keeps a few pixels of ground between itself and a plate it slid off, never touching its outline', () => {
+    // The keys line, as it stands at the foot of the screen under the player's column.
+    const plate = { left: VIEW.left + 150, top: VIEW.top + VIEW.height - 24, width: 120, height: 18 };
+    for (let ms = 0; ms < 2000; ms += 37) {
+      const at = wayMarkAt({ x: 300, y: 9000 }, 'down', VIEW, { x: 300, y: 320 }, ms, [plate]);
+      const left = at.x + VIEW.left;
+      expect(left + HALF.long + GAP <= plate.left || left - HALF.long - GAP >= plate.left + plate.width, `${ms}ms: at ${left}`).toBe(true);
+    }
   });
 
   it('is always whole pixels and on the screen', () => {

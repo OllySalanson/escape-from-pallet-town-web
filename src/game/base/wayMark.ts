@@ -86,6 +86,13 @@ export interface ScreenRect {
 const EDGE_CLEAR = 16;
 const HOP_PX = 1;
 const HOP_MS = 260;
+/**
+ * How much ground the edge arrow keeps between itself and a sign, caption or
+ * plate it slides off. Slid to a pixel off the keys line's outline, it read as
+ * the plate's own arrow rather than the way to go
+ * (`docs/screens/edge-arrow-gap/`).
+ */
+const KEEP_OFF_GAP = 4;
 /** The floor arrow's blink, as an exit mat's: shown for most of each beat and gone for the rest. */
 const BLINK_MS = 700;
 const BLINK_SHOWN_MS = 480;
@@ -182,12 +189,17 @@ function slideClear(
   const covers = (at: number) =>
     signs.some((rect) => {
       const sign = span(rect);
-      return at + halfAlong > sign.from && at - halfAlong < sign.to && out + halfOut > sign.outFrom && out - halfOut < sign.outTo;
+      return (
+        at + halfAlong + KEEP_OFF_GAP > sign.from &&
+        at - halfAlong - KEEP_OFF_GAP < sign.to &&
+        out + halfOut + KEEP_OFF_GAP > sign.outFrom &&
+        out - halfOut - KEEP_OFF_GAP < sign.outTo
+      );
     });
   if (!covers(along)) return along;
   const candidates = signs.flatMap((rect) => {
     const sign = span(rect);
-    return [Math.floor(sign.from - halfAlong - 1), Math.ceil(sign.to + halfAlong + 1)];
+    return [Math.floor(sign.from - halfAlong - KEEP_OFF_GAP), Math.ceil(sign.to + halfAlong + KEEP_OFF_GAP)];
   });
   const fits = candidates
     .filter((at) => at >= EDGE_CLEAR && at <= room - EDGE_CLEAR && !covers(at))
