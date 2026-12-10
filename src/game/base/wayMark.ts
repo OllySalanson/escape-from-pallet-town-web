@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { ARENA_MAT, ARENA_TILE } from './arenaHall';
 import type { PaintedPicture } from '../world/minimap';
 import { FLOOR_FURNITURE_DEPTH } from '../world/depths';
+import { requestedTestMode } from '../dev/testMode';
 
 /**
  * The one thing a new save is shown to do next, with no words: a gold chevron over
@@ -29,6 +30,104 @@ const GOLD: Readonly<Record<string, readonly [number, number, number]>> = {
 };
 
 const TEXTURE = 'way-mark-chevron';
+
+/*
+ * PROTOTYPE (the captain, 9 Dec 2026: the gold arrow "looks really silly").
+ * Four other ways to say "stand here", each at the world's own pixel size -
+ * the chevron is drawn at twice it - cycled in test mode with 0, so each can
+ * be shot at the same moment of the same walk. Not for merging as it stands.
+ */
+export const WAY_MARK_DESIGNS = ['chevron', 'prompt', 'floor-arrow', 'sparkle', 'glow'] as const;
+export type WayMarkDesign = (typeof WAY_MARK_DESIGNS)[number];
+let design: WayMarkDesign = 'chevron';
+let cycling = false;
+export function wayMarkDesign(): WayMarkDesign {
+  return design;
+}
+function cycleDesignsOnZero(): void {
+  if (cycling || typeof window === 'undefined' || requestedTestMode() === 'off') {
+    return;
+  }
+  cycling = true;
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'Digit0') {
+      design = WAY_MARK_DESIGNS[(WAY_MARK_DESIGNS.indexOf(design) + 1) % WAY_MARK_DESIGNS.length];
+    }
+  });
+}
+
+type Inks = Readonly<Record<string, readonly [number, number, number]>>;
+
+/** FireRed's text box arrow, red, standing over the tile: drawn pointing up, as the chevron is. */
+const PROMPT: readonly string[] = [
+  '....D....',
+  '...DLD...',
+  '..DLRRD..',
+  '.DLRRRRD.',
+  'DLRRRRRRD',
+  'DDDDDDDDD',
+];
+const PROMPT_INKS: Inks = { R: [232, 64, 48], L: [248, 152, 128], D: [112, 24, 16] };
+
+/** FireRed's exit arrow, white, on the tile to stand on, pointing the way to face: drawn pointing up. */
+const FLOOR_ARROW: readonly string[] = [
+  '....D....',
+  '...DWD...',
+  '..DWWSD..',
+  '.DWWWWSD.',
+  'DDDWWSDDD',
+  '..DWWSD..',
+  '..DWWSD..',
+  '..DDDDD..',
+];
+const FLOOR_INKS: Inks = { W: [248, 248, 248], S: [192, 200, 216], D: [56, 64, 88] };
+
+/** A twinkle on the tile: a dot, a cross, a star, unoutlined. */
+const SPARKLES: readonly (readonly string[])[] = [
+  ['.Y.', 'YWY', '.Y.'],
+  ['..W..', '..Y..', 'WYWYW', '..Y..', '..W..'],
+  ['....W....', '....Y....', '...YWY...', '..YWWWY..', 'WYWWWWWYW', '..YWWWY..', '...YWY...', '....Y....', '....W....'],
+];
+const SPARKLE_INKS: Inks = { W: [248, 248, 248], Y: [248, 224, 112] };
+
+/** A pool of light on the tile, dithered as FireRed lights a floor: a small and a large breath. */
+function glowRows(width: number, height: number): string[] {
+  const rows: string[] = [];
+  for (let y = 0; y < height; y += 1) {
+    let row = '';
+    for (let x = 0; x < width; x += 1) {
+      const dx = (x + 0.5 - width / 2) / (width / 2);
+      const dy = (y + 0.5 - height / 2) / (height / 2);
+      const d = dx * dx + dy * dy;
+      const lit = d < 0.3 ? true : d < 0.65 ? (x + y) % 2 === 0 : d < 1 ? x % 2 === 0 && y % 2 === 0 : false;
+      row += lit ? (d < 0.3 ? 'W' : 'Y') : '.';
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+const GLOWS = [glowRows(12, 6), glowRows(16, 8)];
+const GLOW_INKS: Inks = { W: [255, 244, 200], Y: [248, 216, 120] };
+
+function ensureArt(scene: Phaser.Scene, key: string, rows: readonly string[], inks: Inks): string {
+  if (!scene.textures.exists(key)) {
+    const width = rows[0].length;
+    const height = rows.length;
+    const data = new Uint8ClampedArray(width * height * 4);
+    rows.forEach((row, y) =>
+      [...row].forEach((cell, x) => {
+        const ink = inks[cell];
+        if (ink) {
+          data.set([...ink, 255], (y * width + x) * 4);
+        }
+      }),
+    );
+    const texture = scene.textures.createCanvas(key, width, height);
+    texture?.context.putImageData(new ImageData(data, width, height), 0, 0);
+    texture?.refresh();
+  }
+  return key;
+}
 
 /** The chevron's picture, once a game. Canvas, so no art file stands behind so small a thing. */
 function ensureChevron(scene: Phaser.Scene, key = TEXTURE, inks = GOLD): void {
@@ -98,8 +197,12 @@ export function chevronTowards(
   elapsedMs: number,
   keepOff: readonly ScreenRect[] = [],
   figures: readonly ScreenRect[] = [],
+  shape: MarkShape = CHEVRON_SHAPE,
 ): { readonly x: number; readonly y: number; readonly angle: number } {
-  const bob = Math.round(Math.sin(elapsedMs / BOB_MS) * BOB_PX);
+  const CHEVRON_HALF = shape;
+  const BOB_PX = shape.bobPx;
+  const OVER_THE_DOOR = shape.over;
+  const bob = shape.bob(elapsedMs);
   const onScreen = (rect: ScreenRect): ScreenRect => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top });
   // What it must not stand over, on the screen: a sign it hid was a sign nobody read (playtest 51, finding 12).
   const signs = keepOff.map(onScreen);
@@ -117,7 +220,7 @@ export function chevronTowards(
     const behind = people.filter((rect) => x >= rect.left && x < rect.left + rect.width);
     const rest =
       near.length === 0 ? over : Math.max(Math.round(target.y - view.top), ...behind.filter((rect) => near.includes(rect)).map((rect) => Math.ceil(rect.top + rect.height))) + reach;
-    return { x, y: riseClear(x, rest + bob, [...signs, ...behind]), angle: 180 };
+    return { x, y: riseClear(x, rest + bob, [...signs, ...behind], shape), angle: 180 };
   }
   const dx = target.x - player.x;
   const dy = target.y - player.y;
@@ -147,6 +250,22 @@ export function chevronTowards(
 
 /** Half the chevron's size as it stands, drawn at twice its pixels: along the edge it runs, and out from it. */
 const CHEVRON_HALF = { long: CHEVRON[0].length, short: CHEVRON.length } as const;
+
+interface MarkShape {
+  readonly long: number;
+  readonly short: number;
+  readonly over: number;
+  readonly bobPx: number;
+  readonly bob: (elapsedMs: number) => number;
+}
+const CHEVRON_SHAPE: MarkShape = {
+  ...CHEVRON_HALF,
+  over: OVER_THE_DOOR,
+  bobPx: BOB_PX,
+  bob: (elapsedMs) => Math.round(Math.sin(elapsedMs / BOB_MS) * BOB_PX),
+};
+/** The text box's arrow: half its size, just over the tile, and its one-pixel hop, as the box's own. */
+const PROMPT_SHAPE: MarkShape = { long: 5, short: 3, over: 6, bobPx: 1, bob: (elapsedMs) => Math.floor(elapsedMs / 260) % 2 };
 
 /**
  * Where along the screen's edge the chevron stands clear of every sign: where
@@ -190,8 +309,8 @@ function slideClear(
  * as that is still on the screen (the north bug hunt of 11 Nov 2026 saw it sat
  * on THE WEEPING PINE's caption, which is seated round the very thing it marks).
  */
-function riseClear(x: number, y: number, captions: readonly ScreenRect[]): number {
-  const { long: halfAcross, short: halfUp } = CHEVRON_HALF;
+function riseClear(x: number, y: number, captions: readonly ScreenRect[], shape: MarkShape = CHEVRON_SHAPE): number {
+  const { long: halfAcross, short: halfUp } = shape;
   let at = y;
   // Each caption risen over can put it on the one above, so rise until clear.
   for (let step = 0; step <= captions.length; step += 1) {
@@ -250,6 +369,72 @@ export class YardWayMark {
     this.keepOff = keepOff;
     ensureChevron(scene);
     this.image = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setScale(2).setDepth(YARD_WAY_MARK_DEPTH);
+    this.second = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setVisible(false).setDepth(FLOOR_FURNITURE_DEPTH + 0.03);
+    cycleDesignsOnZero();
+  }
+
+  private readonly second: Phaser.GameObjects.Image;
+
+  /** PROTOTYPE: the four other looks, on the same tile at the same moment (`WAY_MARK_DESIGNS`). */
+  private frameDesign(
+    elapsedMs: number,
+    player: { readonly x: number; readonly y: number },
+    hidden: boolean,
+    keepOff: readonly ScreenRect[],
+    figures: readonly ScreenRect[],
+  ): void {
+    const scene = this.scene;
+    const view = scene.cameras.main.worldView;
+    const rect = { left: view.left, top: view.top, width: view.width, height: view.height };
+    const ms = this.still ? 0 : elapsedMs;
+    this.second.setVisible(false);
+    if (design === 'prompt' || !isOnScreen(this.target, rect)) {
+      const at = chevronTowards(this.target, rect, player, ms, keepOff, figures, PROMPT_SHAPE);
+      this.image
+        .setTexture(ensureArt(scene, 'way-mark-prompt', PROMPT, PROMPT_INKS))
+        .setScale(1)
+        .setDepth(YARD_WAY_MARK_DEPTH)
+        .setVisible(!hidden)
+        .setPosition(at.x, at.y)
+        .setAngle(at.angle);
+      return;
+    }
+    // On the tile itself, under anybody standing on it.
+    const x = Math.round(this.target.x - view.left);
+    const y = Math.round(this.target.y - view.top + 8);
+    this.image.setScale(1).setDepth(FLOOR_FURNITURE_DEPTH + 0.03).setAngle(0).setPosition(x, y);
+    if (design === 'floor-arrow') {
+      // Pointing the way to face: at whoever waits beside the tile, else up, as at a door or Joy's counter.
+      const keeper = figures.find((figure) => Math.abs(figure.left + figure.width / 2 - this.target.x) <= 24 && Math.abs(figure.top + figure.height - (this.target.y + 16)) <= 24);
+      const dx = keeper ? keeper.left + keeper.width / 2 - this.target.x : 0;
+      const dy = keeper ? keeper.top + keeper.height - (this.target.y + 16) : -1;
+      const angle = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 90 : 270) : dy > 0 ? 180 : 0;
+      this.image
+        .setTexture(ensureArt(scene, 'way-mark-floor-arrow', FLOOR_ARROW, FLOOR_INKS))
+        .setAngle(angle)
+        .setVisible(!hidden && ms % 700 < 480);
+      return;
+    }
+    if (design === 'sparkle') {
+      const twinkle = (phase: number): number | null => {
+        const t = (ms + phase) % 1100;
+        return t < 150 ? 0 : t < 300 ? 1 : t < 550 ? 2 : t < 700 ? 1 : t < 850 ? 0 : null;
+      };
+      const big = twinkle(0);
+      const small = twinkle(550);
+      this.image.setVisible(!hidden && big !== null);
+      if (big !== null) {
+        this.image.setTexture(ensureArt(scene, `way-mark-sparkle-${big}`, SPARKLES[big], SPARKLE_INKS));
+      }
+      this.second.setVisible(!hidden && small !== null).setPosition(x + 5, y - 4);
+      if (small !== null) {
+        const frame = Math.min(1, small);
+        this.second.setTexture(ensureArt(scene, `way-mark-sparkle-${frame}`, SPARKLES[frame], SPARKLE_INKS));
+      }
+      return;
+    }
+    const breath = Math.floor(ms / 520) % 2;
+    this.image.setTexture(ensureArt(scene, `way-mark-glow-${breath}`, GLOWS[breath], GLOW_INKS)).setVisible(!hidden).setPosition(x, y + 2);
   }
 
   /**
@@ -266,6 +451,12 @@ export class YardWayMark {
     captions: readonly ScreenRect[] = [],
     figures: readonly ScreenRect[] = [],
   ): void {
+    if (design !== 'chevron') {
+      this.frameDesign(elapsedMs, player, hidden, captions.length > 0 ? [...this.keepOff, ...captions] : this.keepOff, figures);
+      return;
+    }
+    this.second.setVisible(false);
+    this.image.setTexture(TEXTURE).setScale(2).setDepth(YARD_WAY_MARK_DEPTH);
     const view = this.scene.cameras.main.worldView;
     const at = chevronTowards(
       this.target,
@@ -280,6 +471,7 @@ export class YardWayMark {
 
   public destroy(): void {
     this.image.destroy();
+    this.second.destroy();
   }
 }
 

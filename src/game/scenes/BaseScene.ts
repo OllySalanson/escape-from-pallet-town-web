@@ -406,7 +406,7 @@ import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBa
 import { ArenaDiveView } from '../base/arenaDiveView';
 import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
 import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
-import { RunnerWayMarks, type ScreenRect, YardWayMark } from '../base/wayMark';
+import { RunnerWayMarks, type ScreenRect, wayMarkDesign, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
@@ -10322,6 +10322,12 @@ export class BaseScene extends Phaser.Scene {
       ...(thought ? [{ left: thought.x, top: thought.y, width: THOUGHT_WIDTH, height: THOUGHT_HEIGHT }] : []),
     ];
     this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, figures);
+    // PROTOTYPE: with the glow, the keeper's own bubble hops as an emote does.
+    if (thought) {
+      const rest = (thought.getData('restY') as number | undefined) ?? thought.y;
+      thought.setData('restY', rest);
+      thought.setY(rest - (wayMarkDesign() === 'glow' && this.yardWayMark && Math.floor(this.wayMarkMs / 260) % 4 === 1 ? 2 : 0));
+    }
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
