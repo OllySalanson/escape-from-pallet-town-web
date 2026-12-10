@@ -4,7 +4,7 @@ On a phone held upright the stage is about 390 game pixels wide and 460 tall,
 and a room is about 240 by 144. Drawn at the stage's own scale, the POKéMON
 CENTER was a strip across the middle of the phone with four fifths of the
 screen black round it. Now a room on a stage taller than wide
-is drawn at a whole 2x (`src/game/base/roomZoom.ts`):
+is drawn at a whole 2x (`src/game/base/harbourZoom.ts`):
 
 - **It stays crisp.** Every room pixel is two screen pixels.
 - **The camera follows the player** in a room wider or taller than the screen,
@@ -15,6 +15,10 @@ is drawn at a whole 2x (`src/game/base/roomZoom.ts`):
 
 A desktop window, a phone on its side, the yard and THE RAID ARENA's hall are
 drawn as before.
+
+The yard followed (`docs/screens/yard-upright-2x/`). The rule now asks the
+window rather than the stage, so an SE held upright, whose stage over its pad
+is wider than tall, gets 2x as well.
 
 | | Before | After |
 |---|---|---|

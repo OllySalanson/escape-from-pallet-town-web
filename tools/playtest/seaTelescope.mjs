@@ -1,7 +1,7 @@
 // Plays THE POINT's coin telescope (`src/game/base/seaTelescope.ts`) the way a
 // player does, and photographs it:
 //
-//   node tools/playtest/seaTelescope.mjs <test-mode build url> <out dir> [--port=N] [--clock=morning|day|evening|night] [--clip]
+//   node tools/playtest/seaTelescope.mjs <test-mode build url> <out dir> [--port=N] [--clock=morning|day|evening|night] [--clip] [--window=WxH]
 //
 // A new game is started, the harbour restarted standing on the walk behind
 // the telescope, and SPACE pressed at it. The swoop down behind the player is
@@ -26,7 +26,10 @@ const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.fil
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const clip = args.includes('--clip');
 const FRAME_MS = 1000 / 60;
-const WINDOW = PIXEL_WINDOW;
+// `--window=390x844` plays it upright, where the harbour is drawn twice over (`harbourZoom.ts`).
+const WINDOW = option('window')
+  ? (([width, height]) => ({ width, height }))(option('window').split('x').map(Number))
+  : PIXEL_WINDOW;
 const clock = option('clock');
 const CLOCK_HOUR = { morning: 8, day: 13, evening: 19, dusk: 19, night: 23 };
 const zoneFor = (hour) => {
@@ -104,7 +107,8 @@ try {
   const hint = await page.evaluate(`${base}.describeForTest().hint`);
   if (!/TELESCOPE/.test(hint ?? '')) fail(`the hint at the telescope says ${JSON.stringify(hint)}`);
   await page.screenshot(`${out}/1-at-the-telescope.png`);
-  const before = await page.evaluate(`(() => { const c = ${base}.cameras.main; return { zoom: c.zoom, rotation: c.rotation, x: c.scrollX, y: c.scrollY }; })()`);
+  // Two cameras where the harbour is drawn twice over (the screen's own, `BaseScene.screenCamera`), else one.
+  const before = await page.evaluate(`(() => { const c = ${base}.cameras.main; return { zoom: c.zoom, rotation: c.rotation, x: c.scrollX, y: c.scrollY, cameras: ${base}.cameras.cameras.length }; })()`);
 
   recording = true;
   await tap('Space');
@@ -216,7 +220,7 @@ try {
   await until(`${glass} === null`, 'the glass put down');
   await step(10);
   const after = await page.evaluate(`(() => { const c = ${base}.cameras.main; return { zoom: c.zoom, rotation: c.rotation, x: c.scrollX, y: c.scrollY, visible: c.visible, cameras: ${base}.cameras.cameras.length }; })()`);
-  if (after.zoom !== before.zoom || after.rotation !== before.rotation || !after.visible || after.cameras !== 1) {
+  if (after.zoom !== before.zoom || after.rotation !== before.rotation || !after.visible || after.cameras !== before.cameras) {
     fail(`the harbour's camera came back ${JSON.stringify(after)}, not ${JSON.stringify(before)}`);
   }
   recording = false;

@@ -169,7 +169,7 @@ export function wayMarkAt(
 
 /**
  * `wayMarkAt` with the world drawn `zoom` times over, as a room is on a phone
- * held upright (`roomZoom.ts`): worked out in the screen's pixels, which the
+ * held upright (`harbourZoom.ts`): worked out in the screen's pixels, which the
  * edge arrow is drawn in, so it stands at the screen's own edge and beside the
  * player where they are drawn. Everything is given in the world's pixels, and
  * a floor answer comes back in them.
