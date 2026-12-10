@@ -1829,16 +1829,25 @@ describe('what the base screen leads with', () => {
     return pressOnTheRimFully(hub, on, key, shiftKey).at;
   }
 
-  function pressOnTheRimFully(hub: HubInternals, on: string, key: string, shiftKey = false): { at: string; jumped: boolean } {
+  function pressOnTheRimFully(hub: HubInternals, on: string, key: string, shiftKey = false): { at: string; jumped: boolean; winked: boolean } {
     const document = { activeElement: null as unknown };
     let jumped = false;
+    let winked = false;
     const make = (name: string) => {
       const control = {
         name,
+        tagName: 'BUTTON',
         dataset: name === 'start' ? {} : { rimRow: name },
         hasAttribute: () => false,
         matches: () => false,
         closest: () => null,
+        getBoundingClientRect: () => ({}),
+        classList: {
+          add: (token: string) => {
+            winked ||= name === 'start' && token === 'is-pointed';
+          },
+          remove: () => undefined,
+        },
         focus: () => {
           document.activeElement = control;
         },
@@ -1865,7 +1874,7 @@ describe('what the base screen leads with', () => {
       root.querySelectorAll = saved.all;
       root.querySelector = saved.one;
     }
-    return { at: (document.activeElement as { name: string } | undefined)?.name ?? 'nothing', jumped };
+    return { at: (document.activeElement as { name: string } | undefined)?.name ?? 'nothing', jumped, winked };
   }
 
   // The second characters hunt of 11 Nov 2026, finding 1: a hurt team's card
@@ -1899,9 +1908,35 @@ describe('what the base screen leads with', () => {
     pokemon.takeDamage(pokemon.currentHp - 1);
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(pressOnTheRimFully(hub, 'landing', 'Enter')).toEqual({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'nothing', 'Enter')).toEqual({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toEqual({ at: 'start', jumped: true });
+    expect(pressOnTheRimFully(hub, 'landing', 'Enter')).toMatchObject({ at: 'start', jumped: false });
+    expect(pressOnTheRimFully(hub, 'nothing', 'Enter')).toMatchObject({ at: 'start', jumped: false });
+    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toMatchObject({ at: 'start', jumped: true });
+  });
+
+  // The iPad by touch, 10 Dec 2026: the pad's OK is SPACE, and from the second
+  // raid on it only bumped on the card - the arrows move the landing and
+  // nothing on the pad reached JUMP IN. Where SPACE cannot jump in it winks
+  // JUMP IN's gold ring, and it never jumps: it is the key mashed through Oak.
+  it('winks JUMP IN at SPACE on the LAND row or on nothing, and never jumps for it', () => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    const landing = hub.flow.insertionId;
+    expect(pressOnTheRimFully(hub, 'landing', ' ')).toEqual({ at: 'landing', jumped: false, winked: true });
+    expect(pressOnTheRimFully(hub, 'nothing', ' ')).toEqual({ at: 'nothing', jumped: false, winked: true });
+    expect(hub.flow.insertionId).toBe(landing);
+    // On JOB, SKY or a button the card leaves SPACE alone, and the button under
+    // the highlight is pressed by it as before (`overlayKeyboard.pressFocusedButton`).
+    const rimKey = (hub as unknown as { rimKey(event: KeyboardEvent): boolean }).rimKey.bind(hub);
+    for (const activeElement of [{ tagName: 'BUTTON', dataset: { rimRow: 'job' } }, { tagName: 'BUTTON', dataset: {} }]) {
+      vi.stubGlobal('document', { activeElement });
+      try {
+        expect(rimKey({ key: ' ', shiftKey: false } as KeyboardEvent)).toBe(false);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }
   });
 
   it('takes two Enters to jump with a fit team too, from anywhere on the card', () => {
@@ -1909,8 +1944,8 @@ describe('what the base screen leads with', () => {
     hub.flow.togglePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
-    expect(pressOnTheRimFully(hub, 'job', 'Enter')).toEqual({ at: 'start', jumped: false });
-    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toEqual({ at: 'start', jumped: true });
+    expect(pressOnTheRimFully(hub, 'job', 'Enter')).toMatchObject({ at: 'start', jumped: false });
+    expect(pressOnTheRimFully(hub, 'start', 'Enter')).toMatchObject({ at: 'start', jumped: true });
   });
 
   it('has nothing beside JUMP IN for the highlight to reach: the way back is the X', () => {
