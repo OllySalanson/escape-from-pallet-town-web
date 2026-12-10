@@ -789,6 +789,7 @@ first. `baseRooms.mjs <url> <dir> [--built=all|none|id,..] [--hurt=N]` walks
 into all four rooms, photographs each, and fails if the mat's key does not open
 the keeper's screen, backing out does not land in the room, or down off the mat
 does not leave it - `docs/screens/base-rooms/` is what it photographs.
+`roomsUpright.mjs <test-mode build url> <dir> --save=<save.json> [--device=iphone|desktop|...] [--rooms=a,b]` photographs rooms as a `phone.mjs` device sees them, by finger and with no key: on the mat, three tiles up by the pad's arrow, and with the keeper tapped and talking. It logs the camera's zoom and view, so a phone held upright shows each room drawn twice over and any other window the room as it always was (`docs/screens/rooms-upright-2x/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
 `firstHour2Fixes.mjs <url> <dir> [--only=marshal,noballs,fainted]` plays the second first-hour hunt's fixes - the marshal with no balls and Bill a stranger, the rim with no balls at base, the rim with everyone fainted - `docs/screens/first-hour-2-fixes/`.
 

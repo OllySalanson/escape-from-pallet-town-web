@@ -44,6 +44,15 @@ describe('the camera moving over for a side panel', () => {
     expect(view.offsetX).toBe(-78);
   });
 
+  it('leans in the world\'s pixels, half as many in a room drawn twice over', () => {
+    const view = { ...camera(), zoom: 2 };
+    const lean = new PanelLean(() => view);
+    lean.setCover(156);
+    lean.settle(16, true);
+    expect(view.offsetX).toBe(-39);
+    expect(view.bounds.width).toBe(1000 + 78);
+  });
+
   it('grows the bounds by the panel, so the east edge of a map comes to rest beside it rather than under it', () => {
     const view = camera();
     const lean = new PanelLean(() => view);

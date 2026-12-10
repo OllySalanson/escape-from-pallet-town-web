@@ -239,30 +239,45 @@ export class WorldLabel {
     return this.made;
   }
 
+  /**
+   * How many screen pixels the camera draws a world pixel as: 2 in a room on a
+   * phone held upright (`base/roomZoom.ts`). A caption is the screen's writing,
+   * not the room's, so it is drawn that much smaller in the world and comes out
+   * its own size on the glass, every pixel of it a whole one.
+   */
+  private get zoom(): number {
+    return this.scene.cameras?.main?.zoom ?? 1;
+  }
+
   private get windowX(): number {
-    return (this.made?.label.x ?? this.subject.x) - PADDING_X;
+    return (this.made?.label.x ?? this.subject.x) - PADDING_X / this.zoom;
   }
 
   private get windowY(): number {
-    return (this.made?.label.y ?? this.subject.y) - PADDING_Y;
+    return (this.made?.label.y ?? this.subject.y) - PADDING_Y / this.zoom;
   }
 
+  /** The window's size in the world's pixels. */
   private windowWidth(label: Phaser.GameObjects.Text): number {
-    return Math.ceil(label.width) + PADDING_X * 2;
+    return (Math.ceil(label.width) + PADDING_X * 2) / this.zoom;
   }
 
   private windowHeight(label: Phaser.GameObjects.Text): number {
-    return Math.ceil(label.height) + PADDING_Y * 2;
+    return (Math.ceil(label.height) + PADDING_Y * 2) / this.zoom;
   }
 
   private draw(x: number, y: number): void {
     const { frame, label } = this.make();
+    const zoom = this.zoom;
     frame.clear();
+    // Drawn in the screen's pixels and scaled down to the world's, about the world's corner.
+    frame.setScale(1 / zoom);
     drawPixelWindow(
       frame,
-      { x, y, width: this.windowWidth(label), height: this.windowHeight(label) },
+      { x: x * zoom, y: y * zoom, width: this.windowWidth(label) * zoom, height: this.windowHeight(label) * zoom },
       { fill: this.tone.fill, border: this.tone.border },
     );
-    label.setPosition(x + PADDING_X, y + PADDING_Y);
+    label.setScale(1 / zoom);
+    label.setPosition(x + PADDING_X / zoom, y + PADDING_Y / zoom);
   }
 }

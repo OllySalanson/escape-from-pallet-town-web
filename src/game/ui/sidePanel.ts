@@ -133,6 +133,8 @@ export interface LeaningCamera {
   getBounds(): { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   setBounds(x: number, y: number, width: number, height: number): unknown;
   setFollowOffset(x: number, y: number): unknown;
+  /** How many screen pixels a world pixel is drawn: 2 in a room on a phone held upright (`base/roomZoom.ts`). */
+  readonly zoom?: number;
 }
 
 /**
@@ -174,7 +176,9 @@ export class PanelLean {
 
   /** A frame. Answers true on the one where the view has come to rest. */
   public settle(deltaMs: number, still?: boolean): boolean {
-    const target = Math.floor(this.cover / 2);
+    // Half the cover, in the world's pixels: half as many where it is drawn twice over.
+    // No panel asks nothing of the camera: a scene with none is never asked for one.
+    const target = this.cover === 0 ? 0 : Math.floor(this.cover / 2 / (this.camera().zoom ?? 1));
     if (this.lean === target && this.widened === target * 2) {
       return false;
     }
