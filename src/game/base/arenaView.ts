@@ -34,7 +34,7 @@ import { cloudBanksEarned } from './harbourCloud';
 import { heldOpened, pitHeld, type PitHeld } from './pitHeldCloud';
 import { isPlaytestRun } from '../dev/playtestMode';
 import { windowLight, type WindowLight } from './homeClock';
-import { SPARSE_CELL, addSparsePicture } from './sparsePicture';
+import { SPARSE_CELL, addPaintedSparsePicture, addSparsePicture } from './sparsePicture';
 import { ARENA_PODIUM_TEXTURE, ARENA_STANDS_TEXTURE, arenaTierTexture, cellsFromMask } from './arenaStillArt';
 import { ARENA_STILL_CELLS } from './generated/arenaStillCells';
 import type { LiftedStep, PortalSource } from './arenaPortalView';
@@ -660,10 +660,8 @@ export class ArenaView {
       scene.textures.remove(CROWD_LAYER_TEXTURE);
     }
     crowdLayerShows = this.house;
-    ensureTexture(scene, CROWD_LAYER_TEXTURE, () => paintCrowdLayer(this.house));
-    addSparsePicture(scene, CROWD_LAYER_TEXTURE, STANDS_ORIGIN.x, STANDS_ORIGIN.y, CROWD_LAYER_DEPTH);
-    ensureTexture(scene, BANNERS_TEXTURE, paintBanners);
-    addSparsePicture(scene, BANNERS_TEXTURE, STANDS_ORIGIN.x, STANDS_ORIGIN.y, BANNERS_DEPTH);
+    addPaintedSparsePicture(scene, CROWD_LAYER_TEXTURE, () => paintCrowdLayer(this.house), STANDS_ORIGIN.x, STANDS_ORIGIN.y, CROWD_LAYER_DEPTH);
+    addPaintedSparsePicture(scene, BANNERS_TEXTURE, paintBanners, STANDS_ORIGIN.x, STANDS_ORIGIN.y, BANNERS_DEPTH);
     if (!still) {
       ensureTexture(scene, CROWD_TEXTURE, paintCrowdPerson);
       const people = scene.textures.get(CROWD_TEXTURE);

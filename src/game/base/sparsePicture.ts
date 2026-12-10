@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import type { GridPosition } from '../movement/gridMovement';
+import { ensureTexture } from '../ui/paintedTexture';
+import type { PaintedPicture } from '../world/minimap';
 
 /**
  * The hall's rings and stands are pictures the size of the hall that are mostly
@@ -66,7 +68,8 @@ const frameName = (cell: GridPosition): string => `sparse:${cell.x},${cell.y}`;
 /**
  * A picture, drawn at its top-left corner as only the squares of it that hold
  * anything: read off a painted canvas, or handed in as `inked` for a picture
- * loaded from a file (`arenaStillArt.ts`).
+ * loaded from a file (`arenaStillArt.ts`) or painted here
+ * (`addPaintedSparsePicture`).
  */
 export function addSparsePicture(
   scene: Phaser.Scene,
@@ -81,4 +84,30 @@ export function addSparsePicture(
     blitter.create(cell.x, cell.y, frameName(cell));
   }
   return blitter;
+}
+
+/**
+ * A picture painted here, in a texture of its own (`ensureTexture`), drawn as
+ * only the squares of it that hold anything - found in the pixels it was
+ * painted as, before they go on the canvas. Read back off the canvas they were
+ * the hall's crowd and banners, a twentieth of a second of a phone's NEW GAME
+ * at a quarter of a laptop's speed, and on a phone whose canvas lives on its
+ * graphics card a read back is a wait for the card. Painted once, its squares
+ * are known for as long as its texture is.
+ */
+export function addPaintedSparsePicture(
+  scene: Phaser.Scene,
+  texture: string,
+  paint: () => PaintedPicture,
+  x: number,
+  y: number,
+  depth: number,
+): Phaser.GameObjects.Blitter {
+  let inked: readonly GridPosition[] | undefined;
+  ensureTexture(scene, texture, () => {
+    const picture = paint();
+    inked = inkedCells(picture.data, picture.width, picture.height);
+    return picture;
+  });
+  return addSparsePicture(scene, texture, x, y, depth, inked);
 }
