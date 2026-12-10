@@ -14,7 +14,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { BANK_MISSIONS } from '../base/bankMissions';
+import { BANK_MISSIONS, missionOfBank } from '../base/bankMissions';
 import { oakTakesYou, oakTakesYouOn } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { GridPosition } from '../movement/gridMovement';
@@ -36,7 +36,8 @@ interface Escorting {
 interface Driven {
   oakWalksYouOn(escort: unknown, oak: unknown): void;
   walkToJoy(short?: boolean): void;
-  oakWaitsThere(leg: 'tour' | 'on' | 'door'): void;
+  oakWaitsThere(leg: 'tour' | 'on' | 'door', short?: boolean): void;
+  walkOnInTheYard(data: { escort?: true | 'center' | 'tour' }): void;
   oakTakesYouTo(data: { arrival?: string }): string | null;
   oakTakesYouToJoy(to: string): void;
   advanceEscort(deltaMs: number): boolean;
@@ -322,5 +323,70 @@ describe("Oak's walks home on the player's own feet", () => {
     // Shown while they walk with him, and kept off the plate where it stands over the world.
     expect(hidden).toBe(false);
     expect(keepOff).toContainEqual({ left: 1200, top: 840, width: 170, height: 24 });
+  });
+
+  // The first session's look, 10 Dec 2026: CONTINUE on a save taken while Oak
+  // was walking them to the READER after mission 9 woke her piece round her
+  // where they stood - no Oak, no chevron, and MAUD'S LIBRARY BOOK never
+  // handed over (`oaksTour.mjs --mission=9 --reload`).
+  describe('his short walk, come back to in the yard any other way than out of the hall with him', () => {
+    const reader = missionOfBank(8)!;
+    /** Home from mission 9, the READER's piece not yet woken. */
+    const homeFromMission9 = (fields: Record<string, unknown>) => {
+      const calls = { walkToJoy: vi.fn(), oakWaitsThere: vi.fn(), breatheTheCloudIn: vi.fn() };
+      const scene = aScene({
+        visit: null,
+        savedGame: { raidProgress: { cloudEarned: 9, cloudLifted: 8 } },
+        shoreKeeper: { mission: reader },
+        walkToJoysDoor: vi.fn(),
+        ...calls,
+        ...fields,
+      });
+      return { scene, ...calls };
+    };
+
+    it('has Oak waiting by the keeper whose thing came home, not her piece woken round her', () => {
+      expect(reader.errand.id).toBe('library-book');
+      const { scene, oakWaitsThere, breatheTheCloudIn, walkToJoy } = homeFromMission9({});
+
+      scene.walkOnInTheYard({});
+
+      expect(oakWaitsThere).toHaveBeenCalledWith('tour', true);
+      expect(breatheTheCloudIn).not.toHaveBeenCalled();
+      expect(walkToJoy).not.toHaveBeenCalled();
+    });
+
+    it('still walks them from the hall as ever, and with nothing owed the piece wakes as they walk out', () => {
+      const fromTheHall = homeFromMission9({});
+      fromTheHall.scene.walkOnInTheYard({ escort: 'tour' });
+      expect(fromTheHall.walkToJoy).toHaveBeenCalledWith(true);
+      expect(fromTheHall.oakWaitsThere).not.toHaveBeenCalled();
+
+      // Their own way taken: the piece woke, and nobody waits for them.
+      const ownWay = homeFromMission9({ savedGame: { raidProgress: { cloudEarned: 9, cloudLifted: 9 } }, shoreKeeper: { mission: missionOfBank(9) } });
+      ownWay.scene.walkOnInTheYard({});
+      expect(ownWay.oakWaitsThere).not.toHaveBeenCalled();
+      expect(ownWay.breatheTheCloudIn).toHaveBeenCalled();
+    });
+
+    it('waits with the chevron over their spot, and BACK still lets them go their own way', () => {
+      const plan = { oak: [{ x: 1, y: 1 }], player: [spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: { x: spot.x + 2, y: spot.y } };
+      const oak = { ...oakWalking(), tile: plan.aside, standing: true };
+      vi.spyOn(ScriptedWalker, 'standing').mockReturnValueOnce(oak as unknown as ScriptedWalker);
+      const shown: GridPosition[] = [];
+      const scene = aScene({
+        currentTile: { x: spot.x + 9, y: spot.y - 9 },
+        shoreKeeper: { mission: reader },
+        escortPlan: () => plan,
+        walkers: [],
+        oakLeavesHisShore: () => undefined,
+        showTheWayTo: (tile: GridPosition) => shown.push(tile),
+      });
+
+      scene.oakWaitsThere('tour', true);
+
+      expect(shown).toEqual([spot]);
+      expect(scene.escort).toMatchObject({ short: true, phase: 'walking', spot, mission: reader });
+    });
   });
 });
