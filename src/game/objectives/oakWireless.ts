@@ -599,6 +599,10 @@ function hunterThing(hunter: WirelessHunter, context: WirelessContext): Wireless
   const way = at ? wayWord(context, at) : null;
   const besideTeam = hunter.team !== undefined;
   const levels = context.mast && hunter.team ? levelsSay(whose, hunter.team.level, hunter.yours, ['A fair fight!', 'Careful!', 'Keep away!'], true) : undefined;
+  // A short walk off, short of running, is close by: "10 steps away" over
+  // "Far off, south-east." had the set contradict itself with the hunter on
+  // the screen above it (the phone hunt, 10 Dec 2026).
+  const off = at && isNear(context, at) ? 'Close by' : 'Far off';
   const say =
     hunter.lostForMs !== undefined
       ? `You got away! ${Math.max(1, Math.ceil(hunter.lostForMs / 1_000))} seconds to hide. Go!`
@@ -612,7 +616,7 @@ function hunterThing(hunter: WirelessHunter, context: WirelessContext): Wireless
               (at && way
                 ? hunter.prowling
                   ? whereSay(context, at, "Hasn't seen you yet.", besideTeam)
-                  : wirelessSays([...(hunter.met ? [] : [`Somebody is hunting you. Far off, ${way}.`]), `Hunting you. Far off, ${way}.`], besideTeam)
+                  : wirelessSays([...(hunter.met ? [] : [`Somebody is hunting you. ${off}, ${way}.`]), `Hunting you. ${off}, ${way}.`], besideTeam)
                 : 'Nobody is after you. Yet!'));
   return {
     id: 'hunter',

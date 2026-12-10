@@ -175,6 +175,18 @@ describe("Oak's wireless", () => {
     expect(met.unmet).toBeUndefined();
   });
 
+  it('never calls a hunter far off who is a short walk away, short of running', () => {
+    // Ten steps off is on the screen: "10 steps away" over "Far off" was the set contradicting itself.
+    const near = (steps: number, met = false) =>
+      thing(buildWireless(raid(VALE), standing({ hunter: hunter({ met, distance: steps, position: { x: HERE.x, y: HERE.y - steps } }) })), 'hunter');
+    expect(near(10)).toMatchObject({ steps: 10, say: 'Somebody is hunting you. Close by, north.' });
+    expect(near(10, true).say).toBe('Hunting you. Close by, north.');
+    expect(near(12).say).toBe('Somebody is hunting you. Close by, north.');
+    expect(near(13).say).toBe('Somebody is hunting you. Far off, north.');
+    expect(near(9).hot).toBeUndefined();
+    expect(near(8)).toMatchObject({ hot: true, say: 'Just north of you. RUN!' });
+  });
+
   it('says of a hunter who is about and has not seen the player only where they are', () => {
     const about = hunter({ distance: null, prowling: true, team: { species: ['shellder'], level: 9 }, yours: 5 });
     const plain = thing(buildWireless(raid(VALE), standing({ hunter: about })), 'hunter');
