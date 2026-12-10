@@ -560,7 +560,7 @@ describe('a drop-in point in a live raid', () => {
     expect(internalsOf(scene).tryReachDropInAt(overlook.position)).toBeNull();
   });
 
-  it('says nothing about the insertion the raid started on, or about ordinary ground', () => {
+  it('says nothing about the insertion the raid started on, or about ordinary ground, and keeps the one it landed by', () => {
     const scene = new WorldScene();
     attachSceneStubs(scene);
     scene.create(deploy('route-1-overlook', [GATE.bossId]).data);
@@ -570,6 +570,16 @@ describe('a drop-in point in a live raid', () => {
       .toBeNull();
     // The front door was already offered by the lobby, so walking over it is not news.
     expect(internalsOf(scene).tryReachDropInAt(RUN_INSERTIONS['route-1'].position)).toBeNull();
+    // Landed by, it is the player's from then on, as one walked to is: mission 2's
+    // STEPPING STONES were offered for its raid alone and gone from the pit after.
+    expect(new SaveManager(storage).load()!.raidProgress.reachedInsertions).toEqual([overlook.id]);
+  });
+
+  it('keeps nothing for a raid landed by its front door, which the pit already offers', () => {
+    const scene = new WorldScene();
+    attachSceneStubs(scene);
+    scene.create(deploy('route-1', [GATE.bossId]).data);
+
     expect(new SaveManager(storage).load()!.raidProgress.reachedInsertions).toEqual([]);
   });
 });
