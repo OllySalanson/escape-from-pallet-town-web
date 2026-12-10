@@ -12,30 +12,40 @@
  * same worker to deal the save's standing board (`prebuildStandingBoard`),
  * which the harbour deals as it opens - 1.5 s more of that frame on such a
  * phone - and the board takes it when its key is the page's
- * (`takePrebuiltBoard`). The title waits for what its choice needs before it
- * starts the game (`whenPrebuiltSettle`), while the portal's cloud drifts on.
+ * (`takePrebuiltBoard`). With no save to continue, it asks the worker instead
+ * to paint the pit's floor as a new game first sees it (`prebuildPitFloor`):
+ * the hall paints it as it opens, with the portal's cloud over it and the
+ * vale's ground under it - a second more of NEW GAME's frame on such a phone -
+ * and each is taken when its key is the page's (`takePrebuiltPitFloor`,
+ * `takePrebuiltPitHeld`, `takePrebuiltGround`). The title waits for what its
+ * choice needs before it starts the game (`whenPrebuiltSettle`), while the
+ * portal's cloud drifts on.
  *
  * Nothing here is needed for the game to work: where there are no workers -
  * the tests - or the worker fails, or the doors asked for are not the ones
  * it composed, the page composes the map as it always has; and a board dealt
- * for another key is never taken, so the page deals its own.
+ * or a floor painted for another key is never taken, so the page makes its own.
  *
  * This module is in the game's first script part, so it imports nothing that
  * composes a map.
  */
+import type { WindowLight } from '../base/homeClock';
+import type { PitHeldField } from '../base/pitHeldCloud';
 import type { RaidContract } from '../objectives/contracts';
 import type { StandingBoardProgress } from '../objectives/standingBoard';
+import type { RaidProgress } from '../save/SaveManager';
 import { CompositionUnpacker, type PackedComposition } from './composedTransfer';
 import type { CompositionSeed } from './mapAreas';
+import type { Minimap, PaintedPicture } from './minimap';
 
 /** The map composed ahead: the one map a save is offered (`mapRoster.ts`). */
 export const PREBUILT_MAP_ID = 'greystone-vale';
 
 /**
  * How long the page waits for the worker at most. A phone at a quarter of a
- * laptop's speed composes the vale and deals a board in about seven seconds; a
- * worker that has not answered in this long is not going to, and the page
- * composes and deals.
+ * laptop's speed composes the vale and deals a board, or paints a floor, in
+ * about seven seconds; a worker that has not answered in this long is not
+ * going to, and the page composes and deals.
  */
 const MOST_WAIT_MS = 30_000;
 
@@ -49,14 +59,43 @@ const MOST_TITLE_WAIT_MS = 15_000;
 /** How long one slice of unpacking may run before the page draws again. */
 const SLICE_MS = 6;
 
-/** What the worker is asked: to compose a map's grids, as the page boots, then to deal a save's board, once the title has read it. */
+/**
+ * What the worker is asked: to compose a map's grids, as the page boots, then
+ * to deal a save's board or paint a new game's pit floor, once the title has
+ * read the save.
+ */
 export type PrebuildRequest =
   | {
       readonly mapId: string;
       /** Each set of doors to compose for, in the order they are wanted; the worker composes once for sets that compose alike. */
       readonly openedLists: readonly (readonly string[])[];
     }
-  | { readonly board: StandingBoardProgress };
+  | { readonly board: StandingBoardProgress }
+  | { readonly floor: NewGameFloor };
+
+/** What a new game's pit floor is painted from that the worker cannot know: the hour's light, and the progress a new game starts on. */
+export interface NewGameFloor {
+  readonly light: WindowLight;
+  readonly progress: RaidProgress;
+}
+
+/**
+ * A new game's pit floor painted in the worker, with what the hall makes on
+ * the way to painting it: each under the key the page asks for it by.
+ */
+export interface PaintedFloor {
+  /** What it was painted from, as `arenaPit.ts` `pitFloorKey` says it. */
+  readonly key: string;
+  readonly floor: PaintedPicture;
+  /** The portal's cloud over it (`pitHeldCloud.ts`), under its own key; null where none lies. */
+  readonly held: PitHeldField | null;
+  /** The vale's ground under it, every tile (`wallMap.ts` `wallGroundPicture`), under `groundKey`. */
+  readonly groundKey: string;
+  readonly ground: Minimap;
+}
+
+/** What the title waits for before it starts the game: the grids, and the board for CONTINUE or the floor for NEW GAME. */
+export type PrebuildNeed = 'grids' | 'board' | 'floor';
 
 /** A standing board dealt in the worker, under the key the page remembers a board by (`standingBoard.ts`). */
 export interface DealtBoard {
@@ -64,18 +103,28 @@ export interface DealtBoard {
   readonly offers: readonly RaidContract[];
 }
 
-/** What the worker answers: each grid, that every grid is sent, and the board when asked - null when there is none to deal. */
+/**
+ * What the worker answers: each grid, that every grid is sent, the board when
+ * asked - null when there is none to deal - and the floor when asked, null
+ * when it could not paint one.
+ */
 export type PrebuildAnswer =
   | { readonly packed: PackedComposition }
   | { readonly composed: true }
-  | { readonly board: DealtBoard | null };
+  | { readonly board: DealtBoard | null }
+  | { readonly floor: PaintedFloor | null };
 
 const arriving: CompositionUnpacker[] = [];
-const waiting: { readonly forBoard: boolean; readonly then: () => void }[] = [];
+const waiting: { readonly need: PrebuildNeed; readonly then: () => void }[] = [];
 let gridsComing = false;
 /** Undefined until the title has said whether it wants a board dealt; then whether one is still coming. */
 let boardComing: boolean | undefined;
 let dealtBoard: DealtBoard | undefined;
+/** Undefined until the title has said whether it wants a floor painted; then whether one is still coming. */
+let floorComing: boolean | undefined;
+let paintedFloor: { readonly key: string; readonly floor: PaintedPicture } | undefined;
+let heldMade: PitHeldField | undefined;
+let groundMade: { readonly key: string; readonly ground: Minimap } | undefined;
 let slicing = false;
 let worker: Worker | null = null;
 let giveUp: ReturnType<typeof setTimeout> | undefined;
@@ -101,6 +150,7 @@ export function startPrebuilding(savedText: string | null, makeWorker: () => Wor
   }
   gridsComing = true;
   boardComing = undefined;
+  floorComing = undefined;
   giveUp = setTimeout(() => settleWorker(), MOST_WAIT_MS);
   worker.onmessage = (event: MessageEvent<PrebuildAnswer>) => {
     const answer = event.data;
@@ -110,9 +160,14 @@ export function startPrebuilding(savedText: string | null, makeWorker: () => Wor
     }
     if ('composed' in answer) {
       gridsComing = false;
-    } else {
+    } else if ('board' in answer) {
       boardComing = false;
       dealtBoard = answer.board ?? undefined;
+    } else {
+      floorComing = false;
+      if (answer.floor !== null) {
+        offerPrebuiltFloor(answer.floor);
+      }
     }
     settleWorkerIfDone();
   };
@@ -138,6 +193,61 @@ export function prebuildStandingBoard(progress: StandingBoardProgress | undefine
     worker.postMessage(request);
   }
   settleWorkerIfDone();
+}
+
+/**
+ * Asks the worker to paint the pit's floor as a new game first sees it, after
+ * its grids: the title asks once it has read the save and found none to
+ * continue, and says none is wanted - there is a save - with undefined. Only
+ * the first ask counts, and only while the worker is there.
+ */
+export function prebuildPitFloor(ask: NewGameFloor | undefined): void {
+  if (worker === null || floorComing !== undefined) {
+    return;
+  }
+  floorComing = ask !== undefined;
+  if (ask !== undefined) {
+    const request: PrebuildRequest = { floor: ask };
+    worker.postMessage(request);
+  }
+  settleWorkerIfDone();
+}
+
+/** A floor handed over to be taken, with its cloud and ground: the worker's answer, or a test's. */
+export function offerPrebuiltFloor(painted: PaintedFloor): void {
+  paintedFloor = { key: painted.key, floor: painted.floor };
+  heldMade = painted.held ?? undefined;
+  groundMade = { key: painted.groundKey, ground: painted.ground };
+}
+
+/** The pit's floor painted ahead, if it was painted from what `key` names, and never handed out twice. */
+export function takePrebuiltPitFloor(key: string): PaintedPicture | undefined {
+  if (paintedFloor?.key !== key) {
+    return undefined;
+  }
+  const { floor } = paintedFloor;
+  paintedFloor = undefined;
+  return floor;
+}
+
+/** The portal's cloud over the floor made ahead, if it is the cloud `key` names (`PitHeld.key`), and never handed out twice. */
+export function takePrebuiltPitHeld(key: string): PitHeldField | undefined {
+  if (heldMade?.key !== key) {
+    return undefined;
+  }
+  const held = heldMade;
+  heldMade = undefined;
+  return held;
+}
+
+/** The vale's ground made ahead, if it is the ground `key` names (`wallMap.ts` `groundKey`), and never handed out twice. */
+export function takePrebuiltGround(key: string): Minimap | undefined {
+  if (groundMade?.key !== key) {
+    return undefined;
+  }
+  const { ground } = groundMade;
+  groundMade = undefined;
+  return ground;
 }
 
 /** A board handed over to be taken: the worker's answer, or a test's. */
@@ -203,14 +313,14 @@ export function takePrebuiltComposition(
 
 /**
  * Runs `then` once every grid the worker is composing has arrived and been
- * unpacked - and, `forBoard`, the board it was asked to deal has come - or the
- * worker has failed or given up, and at most `MOST_TITLE_WAIT_MS` after it
- * asked: at once if nothing is still coming. A grid that is here and unpacked
- * but not yet taken is not still coming - it is what the title was waiting
- * for. NEW GAME has no use for the save's board and does not wait for it.
+ * unpacked - and the board it was asked to deal, for CONTINUE, or the floor it
+ * was asked to paint, for NEW GAME, has come - or the worker has failed or
+ * given up, and at most `MOST_TITLE_WAIT_MS` after it asked: at once if
+ * nothing is still coming. A grid that is here and unpacked but not yet taken
+ * is not still coming - it is what the title was waiting for.
  */
-export function whenPrebuiltSettle(then: () => void, forBoard = false): void {
-  if (!isPrebuildPending(forBoard)) {
+export function whenPrebuiltSettle(then: () => void, need: PrebuildNeed = 'grids'): void {
+  if (!isPrebuildPending(need)) {
     then();
     return;
   }
@@ -222,7 +332,7 @@ export function whenPrebuiltSettle(then: () => void, forBoard = false): void {
       then();
     }
   };
-  const entry = { forBoard, then: once };
+  const entry = { need, then: once };
   const cap = setTimeout(() => {
     const index = waiting.indexOf(entry);
     if (index >= 0) {
@@ -247,23 +357,32 @@ export function forgetPrebuiltExcept(keep: (opened: readonly string[]) => boolea
   settleIfDone();
 }
 
-/** Whether a grid is still coming or still being unpacked, or, `forBoard`, the board asked for is still being dealt. */
-export function isPrebuildPending(forBoard = false): boolean {
-  return gridsComing || arriving.some((unpacker) => !unpacker.unpacked) || (forBoard && boardComing === true);
+/** Whether a grid is still coming or still being unpacked, or what `need` names besides is still being made. */
+export function isPrebuildPending(need: PrebuildNeed = 'grids'): boolean {
+  return (
+    gridsComing ||
+    arriving.some((unpacker) => !unpacker.unpacked) ||
+    (need === 'board' && boardComing === true) ||
+    (need === 'floor' && floorComing === true)
+  );
 }
 
-/** Every grid and board made ahead put away, and the worker with it: for tests. */
+/** Every grid, board and floor made ahead put away, and the worker with it: for tests. */
 export function forgetPrebuiltCompositions(): void {
   settleWorker();
   arriving.length = 0;
   dealtBoard = undefined;
   boardComing = undefined;
+  paintedFloor = undefined;
+  heldMade = undefined;
+  groundMade = undefined;
+  floorComing = undefined;
   settleIfDone();
 }
 
-/** Lets the worker go once its grids are sent and the title has had its board, or said it wants none. */
+/** Lets the worker go once its grids are sent and the title has had its board and its floor, or said it wants none. */
 function settleWorkerIfDone(): void {
-  if (!gridsComing && boardComing === false) {
+  if (!gridsComing && boardComing === false && floorComing === false) {
     settleWorker();
   }
   settleIfDone();
@@ -277,12 +396,15 @@ function settleWorker(): void {
   if (boardComing === true) {
     boardComing = false;
   }
+  if (floorComing === true) {
+    floorComing = false;
+  }
   settleIfDone();
 }
 
 function settleIfDone(): void {
   for (const entry of [...waiting]) {
-    if (!isPrebuildPending(entry.forBoard)) {
+    if (!isPrebuildPending(entry.need)) {
       waiting.splice(waiting.indexOf(entry), 1);
       entry.then();
     }

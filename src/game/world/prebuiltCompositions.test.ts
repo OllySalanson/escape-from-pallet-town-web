@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pitHeld } from '../base/pitHeldCloud';
 import { RAID_CONTRACTS } from '../objectives/contracts';
 import {
   dealtStandingBoard,
@@ -7,6 +8,7 @@ import {
   standingBoardProgressOf,
   type StandingBoardProgress,
 } from '../objectives/standingBoard';
+import { DEFAULT_RAID_PROGRESS } from '../save/SaveManager';
 import { CompositionUnpacker, packComposition, transferredBuffers, type PackedComposition } from './composedTransfer';
 import { gateKey, gatesForMap, NIGHT_KEY } from './gates';
 import { composeMapFile, composesAlike, compositionSeed, type ComposedMap, type CompositionSeed } from './mapAreas';
@@ -16,12 +18,15 @@ import {
   isPrebuildPending,
   offerPrebuiltBoard,
   offerPrebuiltComposition,
+  prebuildPitFloor,
   prebuildStandingBoard,
   savedOpenedDoors,
   startPrebuilding,
   takePrebuiltBoard,
   takePrebuiltComposition,
+  takePrebuiltPitHeld,
   whenPrebuiltSettle,
+  type NewGameFloor,
   type PrebuildAnswer,
 } from './prebuiltCompositions';
 
@@ -282,11 +287,12 @@ describe('waiting for the worker', () => {
     const { worker, answer } = heldWorker();
     const progress = boardProgress();
     prebuildStandingBoard(progress);
+    prebuildPitFloor(undefined);
     expect(worker.postMessage).toHaveBeenLastCalledWith({ board: progress });
     const newGame = vi.fn();
     const carryOn = vi.fn();
-    whenPrebuiltSettle(newGame);
-    whenPrebuiltSettle(carryOn, true);
+    whenPrebuiltSettle(newGame, 'floor');
+    whenPrebuiltSettle(carryOn, 'board');
     answer({ composed: true });
     expect(newGame).toHaveBeenCalledTimes(1);
     expect(carryOn).not.toHaveBeenCalled();
@@ -296,17 +302,50 @@ describe('waiting for the worker', () => {
     expect(worker.terminate).toHaveBeenCalled();
   });
 
-  it('lets the worker go once its grids are sent, when the title wants no board', () => {
+  it('lets the worker go once its grids are sent, when the title wants no board and no floor', () => {
     const { worker, answer } = heldWorker();
     answer({ composed: true });
-    // The title has not read the save yet: the worker stays for the board.
+    // The title has not read the save yet: the worker stays for the board and the floor.
     expect(worker.terminate).not.toHaveBeenCalled();
     prebuildStandingBoard(undefined);
+    expect(worker.terminate).not.toHaveBeenCalled();
+    prebuildPitFloor(undefined);
     expect(worker.terminate).toHaveBeenCalled();
     expect(worker.postMessage).toHaveBeenCalledTimes(1);
     const carryOn = vi.fn();
-    whenPrebuiltSettle(carryOn, true);
+    whenPrebuiltSettle(carryOn, 'board');
     expect(carryOn).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds NEW GAME for a new game's floor, and never CONTINUE", () => {
+    const { worker, answer } = heldWorker();
+    prebuildStandingBoard(undefined);
+    const ask: NewGameFloor = { light: 'dusk', progress: DEFAULT_RAID_PROGRESS };
+    prebuildPitFloor(ask);
+    expect(worker.postMessage).toHaveBeenLastCalledWith({ floor: ask });
+    const newGame = vi.fn();
+    const carryOn = vi.fn();
+    whenPrebuiltSettle(newGame, 'floor');
+    whenPrebuiltSettle(carryOn, 'board');
+    answer({ composed: true });
+    expect(carryOn).toHaveBeenCalledTimes(1);
+    expect(newGame).not.toHaveBeenCalled();
+    expect(worker.terminate).not.toHaveBeenCalled();
+    answer({ floor: null });
+    expect(newGame).toHaveBeenCalledTimes(1);
+    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it('starts NEW GAME when the worker fails mid-paint, and takes nothing it did not send', () => {
+    const { worker, answer } = heldWorker();
+    prebuildStandingBoard(undefined);
+    prebuildPitFloor({ light: 'day', progress: DEFAULT_RAID_PROGRESS });
+    answer({ composed: true });
+    const newGame = vi.fn();
+    whenPrebuiltSettle(newGame, 'floor');
+    (worker.onerror as unknown as () => void)();
+    expect(newGame).toHaveBeenCalledTimes(1);
+    expect(takePrebuiltPitHeld(pitHeld(VALE, 0)!.key)).toBeUndefined();
   });
 
   it('starts CONTINUE when the worker fails mid-deal, and deals nothing it did not send', () => {
@@ -314,7 +353,7 @@ describe('waiting for the worker', () => {
     prebuildStandingBoard(boardProgress());
     answer({ composed: true });
     const carryOn = vi.fn();
-    whenPrebuiltSettle(carryOn, true);
+    whenPrebuiltSettle(carryOn, 'board');
     (worker.onerror as unknown as () => void)();
     expect(carryOn).toHaveBeenCalledTimes(1);
     expect(takePrebuiltBoard(dealtStandingBoard(boardProgress())!.key)).toBeUndefined();
@@ -428,5 +467,10 @@ describe('the worker', () => {
     // that fails that answers none.
     const ask = await startWorker();
     expect(ask({ board: null })).toEqual([{ board: null }]);
+  });
+
+  it('answers no floor when it cannot paint one, so the hall paints its own', async () => {
+    const ask = await startWorker();
+    expect(ask({ floor: null })).toEqual([{ floor: null }]);
   });
 });

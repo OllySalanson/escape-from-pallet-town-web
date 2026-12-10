@@ -1,4 +1,5 @@
 import type { Minimap, PaintedPicture } from '../world/minimap';
+import { takePrebuiltPitFloor } from '../world/prebuiltCompositions';
 import {
   PIT_RIM,
   PIT_TREAD,
@@ -760,7 +761,10 @@ const keptFloors = keptPaints<PaintedPicture>(FLOORS_KEPT);
  * it is painted once. The floor handed back is shared: read it, never write to it.
  */
 export function paintedPitFloor(picture: Minimap, light: WindowLight = 'day', cloud: PitFloorCloud = {}): PaintedPicture {
-  return keptFloors(pitFloorKey(picture, light, cloud), () => paintPitFloor(picture, light, cloud));
+  const key = pitFloorKey(picture, light, cloud);
+  // A new game's floor was painted in the worker while the title was up
+  // (`world/prebuiltCompositions.ts`), and is taken when it is this one.
+  return keptFloors(key, () => takePrebuiltPitFloor(key) ?? paintPitFloor(picture, light, cloud));
 }
 
 /**
