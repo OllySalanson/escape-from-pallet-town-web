@@ -1159,6 +1159,21 @@ describe('the last white screens on the wood floor', () => {
   });
 });
 
+describe('the FEEDBACK tab', () => {
+  // The captain, 10 Dec 2026: "Can we change the feedbackLabel to feedback
+  // plz" - the tab reads its word as written, Feedback, in every window.
+  it('shows its word as it is written, in every window, and never in capitals', () => {
+    // Innermost rules only, so one inside an @media is read by its own selector, not the query's.
+    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([, selectors]) =>
+      selectors.includes('.feedback-tab'),
+    );
+    expect(rules.length).toBeGreaterThan(6);
+    const [, , base] = rules.find(([, selectors]) => selectors.trim() === '.feedback-tab') ?? [];
+    expect(base).toContain('text-transform: none;');
+    expect(rules.filter(([, , body]) => /text-transform:\s*uppercase/.test(body)).map(([, selectors]) => selectors.trim())).toEqual([]);
+  });
+});
+
 describe("the touch pad's FULL SCREEN corner", () => {
   const corner = /\n\.tp-corner \{([^}]*)\}/.exec(stylesheet)?.[1] ?? '';
 

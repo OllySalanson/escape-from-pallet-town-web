@@ -1918,7 +1918,10 @@ button {
   font-size: 25px;
   line-height: 26px;
   letter-spacing: 0;
-  text-transform: uppercase;
+  /* Its word as it is written, Feedback (the captain, 10 Dec 2026: "Can we
+     change the feedbackLabel to feedback plz"); the panel's title keeps the
+     title bar's capitals. */
+  text-transform: none;
   cursor: pointer;
   box-shadow: 2px 0 0 #e3350d;
 }
