@@ -5,7 +5,7 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N [--stay]] [--phone=portrait|narrow|small|landscape] [--lose] [--live] [--carry-on]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N [--stay]] [--phone=portrait|narrow|small|landscape | --window=WxH] [--lose] [--live] [--carry-on]
 //
 // --carry-on plays mission 2 on the save already in the browser - mission 1 as
 // `firstRaid.mjs --catch --home` left it, in the same browser (`--port=N` on both)
@@ -64,7 +64,9 @@ const KEEPSAKES = ['PIKA CUSHION', 'FIRE CUSHION', 'WATER CUSHION', 'TROPICAL PL
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys, each picture taken in touch play with the pad up.
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
-const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WINDOW;
+// --window=1280x720 plays it in a window of that size rather than the drivers' usual one.
+const windowSize = option('window')?.split('x').map(Number);
+const viewport = phone ? { width: phone.width, height: phone.height } : windowSize ? { width: windowSize[0], height: windowSize[1] } : PIXEL_WINDOW;
 const browser = option('port') ? attachBrowser(Number(option('port')), { window: viewport }) : await launchBrowser({ window: viewport });
 const failures = [];
 let stayedIn = null;

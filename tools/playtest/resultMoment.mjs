@@ -154,6 +154,20 @@ const STAGE = `JSON.stringify((() => {
     flights: stage.querySelectorAll('[data-stow-thing]').length,
     filled: stage.querySelectorAll('.moment-home-cell.is-in').length,
     left: stage.querySelectorAll('.moment-left-cell').length,
+    // Each of those where an eye would find it: a box of its own, inside the
+    // stage, at full opacity and on top at its middle - a count of cells said
+    // nothing about a row a phone's stage had pushed out of sight.
+    leftSeen: [...stage.querySelectorAll('.moment-left-cell')].map((cell) => {
+      const r = cell.getBoundingClientRect(), s = stage.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return {
+        box: [r.left, r.top, r.width, r.height].map(Math.round),
+        inStage: r.width > 0 && r.height > 0 && r.left >= s.left - 0.5 && r.right <= s.right + 0.5 && r.top >= s.top - 0.5 && r.bottom <= s.bottom + 0.5,
+        opacity: Number(getComputedStyle(cell.closest('.moment-left')).opacity),
+        onTop: Boolean(top && cell.contains(top)) || top === cell,
+        by: top && !cell.contains(top) ? String(top.className) : null,
+      };
+    }),
     stowed: stage.classList.contains('is-stowed'),
     chest: stage.querySelector('.moment-chest') !== null,
     fit: [...stage.classList].filter((name) => name.startsWith('is-tight') || name === 'is-small-deed').join(' '),
@@ -282,6 +296,9 @@ try {
     if (stage.mates < report.team.length) fault(`only ${stage.mates} of the team are on the stage`);
     if (stage.filled !== stage.flights) fault(`${stage.flights} things flew and ${stage.filled} squares filled`);
     if (stage.left !== Math.min(2, report.leftBehind?.length ?? 0)) fault(`${report.leftBehind?.length ?? 0} things were walked past and ${stage.left} are shown`);
+    for (const cell of stage.leftSeen) {
+      if (!cell.inStage || cell.opacity < 0.99 || !cell.onTop) fault(`a cell for what was walked past cannot be seen: ${JSON.stringify(cell)}`);
+    }
     if (!stage.stowed || !stage.lidShut) fault('the chest was left open');
     if (stage.chest !== report.saved) fault(report.saved ? 'no chest is drawn' : 'a chest is drawn for a raid that was not saved');
     console.log(`       fitted: ${stage.fit || 'at full size'}`);
