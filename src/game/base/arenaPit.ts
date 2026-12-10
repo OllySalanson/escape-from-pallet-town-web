@@ -283,26 +283,33 @@ const HELD_TEAR_RAMP = 14;
  * gaps: the harbour's own cloud (`tornCloudInk`), so the cloud is one thing
  * wherever it lies - what is not yours yet - torn less the deeper it lies over
  * what the portal holds (`closed`, from 0 to 1). Through a gap, the vale's own
- * ground in the cloud's shade (`ground`, the map's own character for this
- * pixel) or, with no picture of it, only its mass and coastline; thinning to
- * nothing towards the map's edge.
+ * ground in the cloud's shade (`groundChar`, the map's own character for this pixel,
+ * its ink picked by `variant`) or, with no picture of it, only its mass and
+ * coastline; thinning to nothing towards the map's edge.
  */
 function unknownInk(
   x: number,
   y: number,
   char: string | undefined,
-  ground: { readonly char: string | undefined; readonly variant: number },
+  groundChar: string | undefined,
+  variant: number,
   fromEdge: number,
   closed: number,
 ): { readonly ink: Rgb; readonly cloud: boolean } {
-  const inside = Math.max(0, fromEdge);
-  const inks = ground.char === undefined ? undefined : AIR_INKS[ground.char];
-  const under = inks ? hazed(inks[Math.floor(ground.variant * inks.length)], x, y) : UNDER_CLOUD[char ?? ''];
-  const below = under && dithered(inside / EDGE_CLOUD_BANK, x, y) ? under : PAST_THE_MAP;
   const need = OPEN_TEAR + (HELD_TEAR - OPEN_TEAR) * closed;
   const shade = Math.round(OPEN_GAP_SHADE + (HELD_GAP_SHADE - OPEN_GAP_SHADE) * closed);
   const litFrom = OPEN_TEAR + (HELD_LIT_FROM - OPEN_TEAR) * closed;
-  return overGround(tornCloudInk(x, y, need, shade, litFrom), below);
+  const torn = tornCloudInk(x, y, need, shade, litFrom);
+  if (torn !== null && torn[3] === 255) {
+    // Solid cloud, and nothing of what lies under it shows: most of a new
+    // save's floor, which is left unworked out.
+    return { ink: [torn[0], torn[1], torn[2]], cloud: true };
+  }
+  const inside = Math.max(0, fromEdge);
+  const inks = groundChar === undefined ? undefined : AIR_INKS[groundChar];
+  const under = inks ? hazed(inks[Math.floor(variant * inks.length)], x, y) : UNDER_CLOUD[char ?? ''];
+  const below = under && dithered(inside / EDGE_CLOUD_BANK, x, y) ? under : PAST_THE_MAP;
+  return overGround(torn, below);
 }
 
 /** A pixel of the harbour's cloud over the floor: its ink where it is solid, the ground in its shade through a gap. */
@@ -636,12 +643,17 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
   const charAt = (mapX: number, mapY: number): string | undefined => rows[mapY]?.[mapX];
   // Where the cloud lies, with its corners rounded: everything not known, in the map and past it.
   const edge = knownEdgeField(picture, size, offsetX, offsetY, frame.scale);
+  // The floor is round, as far as the hole can ever slide to show: past that
+  // the corners of a square picture would stand outside the hall. Measured in
+  // squares, which are exact in whole pixels (a square root a pixel was a
+  // tenth of the paint).
+  const radius = size / 2;
   for (let y = 0; y < size; y += 1) {
     const mapY = Math.floor((y - offsetY) / frame.scale);
+    const down = y - radius;
     for (let x = 0; x < size; x += 1) {
-      // Round, as far as the hole can ever slide to show: past that the corners
-      // of a square picture would stand outside the hall.
-      if (Math.hypot(x - size / 2, y - size / 2) > size / 2) {
+      const across = x - radius;
+      if (across * across + down * down > radius * radius) {
         continue;
       }
       const mapX = Math.floor((x - offsetX) / frame.scale);
@@ -659,8 +671,8 @@ export function paintPitFloor(picture: Minimap, light: WindowLight = 'day', clou
       if (!isKnown(char) || (closed > 0 && held !== null && held.at(x, y))) {
         // What shows through thins to nothing towards the map's edge, or the
         // cloud would draw the map's own square.
-        const under = { char: inside ? groundMap?.rows[mapY]?.[mapX] : undefined, variant: scatter(mapX, mapY) };
-        putCloud(at, unknownInk(x, y, char, under, fromEdge, closed));
+        const groundChar = inside ? groundMap?.rows[mapY]?.[mapX] : undefined;
+        putCloud(at, unknownInk(x, y, char, groundChar, scatter(mapX, mapY), fromEdge, closed));
         continue;
       }
       const mark = MARK_INKS[char as string];
