@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { ARENA_MAT, ARENA_TILE } from './arenaHall';
 import type { PaintedPicture } from '../world/minimap';
-import { FLOOR_FURNITURE_DEPTH } from '../world/depths';
+import { FLOOR_FURNITURE_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH } from '../world/depths';
 import { requestedTestMode } from '../dev/testMode';
 
 /**
@@ -58,6 +58,9 @@ function cycleDesignsOnZero(): void {
 
 type Inks = Readonly<Record<string, readonly [number, number, number]>>;
 
+/** A look on the tile: over the cloud's edge lapping round feet (the READER stands at it), under every caption and figure. */
+const ON_THE_FLOOR = HARBOUR_CLOUD_SPILL_DEPTH + 0.01;
+
 /** FireRed's text box arrow, red, standing over the tile: drawn pointing up, as the chevron is. */
 const PROMPT: readonly string[] = [
   '....D....',
@@ -84,13 +87,25 @@ const FLOOR_INKS: Inks = { W: [248, 248, 248], S: [192, 200, 216], D: [56, 64, 8
 
 /** A twinkle on the tile: a dot, a cross, a star, unoutlined. */
 const SPARKLES: readonly (readonly string[])[] = [
-  ['.Y.', 'YWY', '.Y.'],
-  ['..W..', '..Y..', 'WYWYW', '..Y..', '..W..'],
-  ['....W....', '....Y....', '...YWY...', '..YWWWY..', 'WYWWWWWYW', '..YWWWY..', '...YWY...', '....Y....', '....W....'],
+  ['..O..', '.OWO.', 'OWYWO', '.OWO.', '..O..'],
+  ['...O...', '..OWO..', '.OYWYO.', 'OWWWWWO', '.OYWYO.', '..OWO..', '...O...'],
+  [
+    '.....O.....',
+    '....OWO....',
+    '....OYO....',
+    '...OYWYO...',
+    '..OYWWWYO..',
+    'OWYWWWWWYWO',
+    '..OYWWWYO..',
+    '...OYWYO...',
+    '....OYO....',
+    '....OWO....',
+    '.....O.....',
+  ],
 ];
-const SPARKLE_INKS: Inks = { W: [248, 248, 248], Y: [248, 224, 112] };
+const SPARKLE_INKS: Inks = { W: [255, 255, 255], Y: [248, 208, 72], O: [152, 96, 24] };
 
-/** A pool of light on the tile, dithered as FireRed lights a floor: a small and a large breath. */
+/** A ring of light round the tile's middle, amber with a pale inside edge, dithered at its ends: a small and a large breath. */
 function glowRows(width: number, height: number): string[] {
   const rows: string[] = [];
   for (let y = 0; y < height; y += 1) {
@@ -98,16 +113,15 @@ function glowRows(width: number, height: number): string[] {
     for (let x = 0; x < width; x += 1) {
       const dx = (x + 0.5 - width / 2) / (width / 2);
       const dy = (y + 0.5 - height / 2) / (height / 2);
-      const d = dx * dx + dy * dy;
-      const lit = d < 0.3 ? true : d < 0.65 ? (x + y) % 2 === 0 : d < 1 ? x % 2 === 0 && y % 2 === 0 : false;
-      row += lit ? (d < 0.3 ? 'W' : 'Y') : '.';
+      const d = Math.sqrt(dx * dx + dy * dy);
+      row += d > 1 ? '.' : d > 0.78 ? 'A' : d > 0.6 ? 'W' : d > 0.45 && (x + y) % 2 === 0 ? 'Y' : '.';
     }
     rows.push(row);
   }
   return rows;
 }
-const GLOWS = [glowRows(12, 6), glowRows(16, 8)];
-const GLOW_INKS: Inks = { W: [255, 244, 200], Y: [248, 216, 120] };
+const GLOWS = [glowRows(12, 7), glowRows(16, 9)];
+const GLOW_INKS: Inks = { A: [216, 136, 32], W: [255, 248, 208], Y: [248, 208, 96] };
 
 function ensureArt(scene: Phaser.Scene, key: string, rows: readonly string[], inks: Inks): string {
   if (!scene.textures.exists(key)) {
@@ -369,7 +383,7 @@ export class YardWayMark {
     this.keepOff = keepOff;
     ensureChevron(scene);
     this.image = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setScale(2).setDepth(YARD_WAY_MARK_DEPTH);
-    this.second = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setVisible(false).setDepth(FLOOR_FURNITURE_DEPTH + 0.03);
+    this.second = scene.add.image(0, 0, TEXTURE).setScrollFactor(0).setVisible(false).setDepth(ON_THE_FLOOR);
     cycleDesignsOnZero();
   }
 
@@ -402,7 +416,7 @@ export class YardWayMark {
     // On the tile itself, under anybody standing on it.
     const x = Math.round(this.target.x - view.left);
     const y = Math.round(this.target.y - view.top + 8);
-    this.image.setScale(1).setDepth(FLOOR_FURNITURE_DEPTH + 0.03).setAngle(0).setPosition(x, y);
+    this.image.setScale(1).setDepth(ON_THE_FLOOR).setAngle(0).setPosition(x, y);
     if (design === 'floor-arrow') {
       // Pointing the way to face: at whoever waits beside the tile, else up, as at a door or Joy's counter.
       const keeper = figures.find((figure) => Math.abs(figure.left + figure.width / 2 - this.target.x) <= 24 && Math.abs(figure.top + figure.height - (this.target.y + 16)) <= 24);
