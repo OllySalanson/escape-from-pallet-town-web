@@ -78,8 +78,8 @@ export const BALLS_PREPACKED = 3;
  */
 export const faintedRefusal = (name: string, only = false): string =>
   only
-    ? `${name} has fainted, and it's your only Pokémon. Joy can revive it.`
-    : `${name} has fainted and can't fight. Joy can revive it.`;
+    ? `${name.toUpperCase()} has fainted, and it's your only Pokémon. Joy can revive it.`
+    : `${name.toUpperCase()} has fainted and can't fight. Joy can revive it.`;
 
 /**
  * What the *base* has built: the container a wipe cannot touch, and how many

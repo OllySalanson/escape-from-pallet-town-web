@@ -582,7 +582,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   private giveToHold(item: ItemDefinition, id: string): void {
     const name = this.nameOf(id);
     if (!this.saveManager.giveHeldAtHome(id, item.id)) {
-      this.refuse(this.heldByRaid(item.id, id) ?? `${name} could not be given the ${item.displayName}.`, id);
+      this.refuse(this.heldByRaid(item.id, id) ?? `${name.toUpperCase()} could not be given the ${item.displayName.toUpperCase()}.`, id);
       return;
     }
     this.reload();
@@ -820,7 +820,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     audioManager.play(answer.out ? 'select' : 'cancel');
     const name = this.nameOf(id);
     recordAction(answer.out ? `Put ${name} out in the garden` : `Brought ${name} in`);
-    this.status = answer.out ? `${name} is out in the garden.` : `${name} is back in the chest.`;
+    this.status = answer.out ? `${name.toUpperCase()} is out in the garden.` : `${name.toUpperCase()} is back in the chest.`;
     this.render([this.on(id)]);
   }
 

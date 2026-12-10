@@ -73,7 +73,7 @@ describe("a sentence naming the screen's keys, on the touch pad (the phone hunt,
     expect(said).toContain('L puts it in front.');
     for (const where of ['[data-help-text]', '.px-status-line']) {
       expect(touchWording(namingTrayKeys(said, sentenceTrayKeys(line([where]))))).toBe(
-        `${pidgey.pokemon.name} is going. OK leaves it at home, [LEAD] puts it in front.`,
+        `${pidgey.pokemon.name.toUpperCase()} is going. OK leaves it at home, [LEAD] puts it in front.`,
       );
     }
   });
