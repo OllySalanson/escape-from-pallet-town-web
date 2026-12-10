@@ -120,6 +120,27 @@ export function rimGlowFrame(index: number, level: number): { readonly x: number
 }
 
 /**
+ * How far from a square's middle the band's edge may be, in pixels of how far
+ * out from the rim, and still have a pixel of the square inside the band: the
+ * distance from the middle to a corner, and a pixel more. Out from the rim
+ * changes by no more than the distance moved and a hair (the rim is near a
+ * circle: 312 by 304), and `pitGlow.test.ts` asks every pixel round the rim.
+ */
+const BAND_REACH = (RIM_GLOW_CELL * Math.SQRT2) / 2 + 1;
+
+/**
+ * Whether the square at this corner can have any light in it, from how far
+ * out from the rim its middle is. Most squares round the rim are the hole or
+ * the hall's floor, nowhere near the band, and asking each of their pixels
+ * was most of the sheet's paint: a quarter of a second of a phone's NEW GAME
+ * at a quarter of a laptop's speed.
+ */
+function nearTheBand(x: number, y: number): boolean {
+  const out = outsideOval(PIT_RIM, { x: x + RIM_GLOW_CELL / 2, y: y + RIM_GLOW_CELL / 2 });
+  return out >= -GLOW_IN - BAND_REACH && out < GLOW_OUT + BAND_REACH;
+}
+
+/**
  * Paints the light over the kerb, the whole way round, at each strength: an
  * ordered dither laid in the hall's own pixels, so neighbouring squares at
  * different strengths meet as one pattern, more of it lit, rather than as
@@ -136,6 +157,9 @@ export function paintRimGlow(light: WindowLight = 'day'): RimGlowSheet {
   const shares: Float32Array[] = [];
   for (let y = top; y < bottom; y += RIM_GLOW_CELL) {
     for (let x = left; x < right; x += RIM_GLOW_CELL) {
+      if (!nearTheBand(x, y)) {
+        continue;
+      }
       const share = new Float32Array(RIM_GLOW_CELL * RIM_GLOW_CELL);
       let any = false;
       for (let dy = 0; dy < RIM_GLOW_CELL; dy += 1) {
