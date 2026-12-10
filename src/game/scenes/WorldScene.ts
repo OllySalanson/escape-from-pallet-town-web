@@ -2010,6 +2010,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     } else if (this.runSession.plan) {
       this.currentMap = this.mapFor(this.runSession.plan.insertion.mapId);
       this.currentTile = { ...this.runSession.plan.insertion.position };
+      this.keepTheWayInLandedBy();
     }
     // Dropping in, the raid opens under the cloud the jump came down through: a
     // fade from black here would be a seam in the middle of it.
@@ -3502,6 +3503,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.worldLabels.push(label);
       this.dropInLabels.set(insertion.id, label);
     }
+  }
+
+  /**
+   * A drop-in point landed by is stood on as surely as one walked to, so it is
+   * the player's from then on, quietly: the pit chose it, so there is no news to
+   * say. Mission 2 lands at the STEPPING STONES (`Errand.landsAt`), and kept only
+   * for that raid its light was gone from the pit after it, so every raid from
+   * mission 3 on landed at MILL SQUARE (the mid-game look, 10 Dec 2026,
+   * `docs/screens/landed-by/`).
+   */
+  private keepTheWayInLandedBy(): void {
+    const insertion = this.runSession?.plan?.insertion;
+    if (!insertion || !isDropInPoint(insertion) || this.knownInsertionIds.has(insertion.id)) {
+      return;
+    }
+    this.knownInsertionIds.add(insertion.id);
+    new SaveManager().recordReachedInsertion(insertion.id);
   }
 
   /**
