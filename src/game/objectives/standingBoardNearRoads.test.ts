@@ -143,7 +143,7 @@ function hotTileOnWalk(
 beforeEach(() => forgetStandingBoards());
 
 describe("a save's first jobs walk only grass a fresh team can", () => {
-  it("counts the Apple Cart's level 9 Doduo, whose reach every new save's second job walked into", () => {
+  it("counts the Apple Cart's Doduo, above a fresh team's level, whose reach every new save's second job walked into", () => {
     const { map, hot } = walked('greystone-vale');
     const width = map.collision[0]?.length ?? 0;
     const doduo = map.entities.find((entity) => entity.guards?.name === 'Apple Cart');

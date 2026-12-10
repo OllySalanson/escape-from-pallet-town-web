@@ -23,13 +23,15 @@ mission 3 that is the STEPPING STONES mission 2 landed them at).
 | --- | --- | --- | --- | --- |
 | 4, BROCK'S CRATE, GREYSTONE PEAKS | the ONIX Lv 11 at THE POWDER STORE on 1-2 raids in 40, won 0%; grass Lv 2-5 | 1/41, 1/41 → 0/40, 0/40 | 3/43, 3/43 → 0/40, 0/40 | 1/41, 1/41 → 0/40, 0/40 |
 | 5, ANGLER NED's tackle, THE ANGLERS' STAGE | grass Lv 4-5 | 0/40, 0/40 → 0/40, 0/40 | 0/40, 0/40 → 1/41, 0/40 | 0/40, 0/40 → 1/41, 0/40 |
-| 6, BILL'S OLD AMBER, PINE HOLLOW | woodland grass Lv 6-9; from the STEPPING STONES the WEEDLE Lv 4 at HIVE ROW, won 100% | 2/42, 2/42 → 1/41, 1/41 | 3/43, 3/43 → 2/42, 2/42 | 4/44, 5/45 → 2/42, 2/42 |
+| 6, BILL'S OLD AMBER, PINE HOLLOW | woodland grass Lv 6-9; from the STEPPING STONES the WEEDLE Lv 4 at HIVE ROW, won 100%; beside the walk, the VENONAT Lv 9 (now Lv 4) for a friend who speaks to it | 2/42, 2/42 → 1/41, 1/41 | 3/43, 3/43 → 2/42, 2/42 | 4/44, 5/45 → 2/42, 2/42 |
 | 7, the Boutique's pattern book, THE LAST HOUSE | nothing that took a pack | 0/40, 0/40 → 0/40, 0/40 | the same | the same |
 | 8, IVY'S WATERING CAN, THE KITCHEN GARDEN | the DODUO Lv 9 at THE APPLE CART on every raid, won 33-60% | 28/68, 27/67 → 0/40, 0/40 | 83/123, 79/119 → 0/40, 0/40 | 31/71, 32/72 → 0/40, 0/40 |
 | 9 and 10, READER MAUD's book and the Day-Care Man's feed | from the STEPPING STONES the WEEDLE Lv 4, won 100% | 0/40 throughout | the same | the same |
 
 On the branch no walk meets a guard at all. Mission 5's and 6's losses are tall
-grass, a roll either way.
+grass, a roll either way. The compass walk never meets mission 6's VENONAT, so
+its column does not count it; a friend who speaks to it, as the mid-game look
+did, now wins (below).
 
 What decided each loss:
 
@@ -56,11 +58,20 @@ What decided each loss:
   longer. The test lays it 60 times from each landing and walks the compass
   there and out: no guard is met. The ONIX stays Lv 11: it guards THE POWDER
   STORE, which no mission needs.
-- **Mission 6, the woods' tall grass.** The VENONAT Lv 9 is never on the walk:
-  it waits to be spoken to, 27 rows north of where the amber lies, and fights
-  nobody who walks past. What costs the pack is PINE HOLLOW's and TANGLEWOOD's
-  grass (CATERPIE, WEEDLE and PIDGEY Lv 6-9), on 1-5 raids in 40. Unchanged
-  here: it is the woods' wild levels, which is wider balance (follow-ups below).
+- **Mission 6, PINE HOLLOW's VENONAT, Lv 9 → Lv 4.** It is never on the
+  compass's walk: it waits to be spoken to and fights nobody who walks past.
+  But it stands in PINE HOLLOW, where the OLD AMBER lies anywhere, and the
+  mid-game look spoke to it and lost the pack, so it is held to the level the
+  team a friend arrives with beats, as THE APPLE CART's DODUO is. That team at
+  its weakest, a starter at 5 and PIDGEY at 2, won 2-8% of the time at Lv 9 and
+  still only 2-24% at Lv 7; at Lv 5 a BULBASAUR's won 60%. At Lv 4 BULBASAUR's
+  wins 99.5%, CHARMANDER's and SQUIRTLE's 100%
+  (`tools/mapcraft/worlds/greystoneVale/pineHollow.ts`; `missionWalkGuards.test.ts`
+  asks it of each starter).
+- **Mission 6, the woods' tall grass.** What costs the pack on the walk itself
+  is PINE HOLLOW's and TANGLEWOOD's grass (CATERPIE, WEEDLE and PIDGEY Lv 6-9),
+  on 1-5 raids in 40. Unchanged here: it is the woods' wild levels, which is
+  wider balance (follow-ups below).
 
 The team a friend has on arrival, from the same ladders (CHARMANDER's; the
 other starters are the same within a level):
@@ -108,6 +119,6 @@ the branch.
 - The needle and the walk ahead it reports break ties differently
   (`raidCompass.aheadAlongWalk` against `raidStake.aheadOnWalk`), so the
   playtester can walk a lane the needle does not point down.
-- Optional fights stay as they are: a Pokémon that waits to be spoken to beside
-  the walk, and every guard off it.
+- Optional fights stay as they are, PINE HOLLOW's VENONAT apart: the other
+  Pokémon that wait to be spoken to beside a walk, and every guard off it.
 - Level curves after mission 10.

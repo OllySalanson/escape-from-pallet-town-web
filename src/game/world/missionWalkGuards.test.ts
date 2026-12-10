@@ -6,7 +6,7 @@ import { getSpeciesById } from '../pokemon/species';
 import { frontDoorFor } from '../run/runGeneration';
 import { getWorldMap } from '../worldMap';
 import { compassStepCosts } from './compassRoute';
-import { weatherAt } from './districts';
+import { districtAt, weatherAt } from './districts';
 import { FIRST_CATCH_LEVEL } from './firstCatch';
 import { guardedTiles } from './guards';
 import { stepDistances } from './mapStructure';
@@ -153,6 +153,19 @@ describe('the ladder’s own walks', () => {
     const team = teamFor(8, starter);
     const battle = { id: doduo!.id, name: 'doduo', party: [new Pokemon(getSpeciesById('doduo')!, doduo!.wildLevel!)] };
     expect(trainerWinRate(partyOf(starter, ...team), battle, 200, 0x51ede, weatherAt(vale.id, doduo!.position))).toBeGreaterThanOrEqual(WINS);
+  });
+
+  // The VENONAT waits to be spoken to, so the compass never walks into it, but
+  // it stands in PINE HOLLOW, where mission 6's OLD AMBER lies anywhere: the
+  // mid-game look met it there and lost the pack to it at Lv 9.
+  it.each(STARTERS)('PINE HOLLOW’s VENONAT, where mission 6’s thing lies, is beaten by a %s’s team', (starter) => {
+    const errand = ladderErrand(6);
+    const vale = getWorldMap(errand.mapId);
+    const venonat = vale.entities.filter((entity) => entity.pokemon === 'venonat' && districtAt(vale.id, entity.position)?.name === errand.place);
+    expect(venonat).toHaveLength(1);
+    const team = teamFor(6, starter);
+    const battle = { id: venonat[0].id, name: 'venonat', party: [new Pokemon(getSpeciesById('venonat')!, venonat[0].wildLevel!)] };
+    expect(trainerWinRate(partyOf(starter, ...team), battle, 200, 0x51ede, weatherAt(vale.id, venonat[0].position))).toBeGreaterThanOrEqual(WINS);
   });
 });
 
