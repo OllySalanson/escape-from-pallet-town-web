@@ -100,7 +100,9 @@ import {
   isStandingBoardOpen,
   isStandingContractId,
   rewardPokemon,
+  standingBoardProgressOf,
   standingRoundOf,
+  type StandingBoardProgress,
 } from '../objectives/standingBoard';
 import {
   Move,
@@ -1097,6 +1099,13 @@ export type SaveSummary =
       readonly look?: DressedLook;
       /** The gym honours they wear with it (`../look/gymHonours`). */
       readonly honours?: readonly HonourId[];
+      /**
+       * What the standing board is dealt from, when CONTINUE opens onto a
+       * harbour with one: no raid in flight, and the authored chain finished.
+       * The title hands it to the worker that deals the board while it is up
+       * (`world/prebuiltCompositions.ts`).
+       */
+      readonly board?: StandingBoardProgress;
     };
 
 /** What a prize bought at THE GAME CORNER came to: the game after it, and what it said or gave. */
@@ -1169,6 +1178,9 @@ export class SaveManager {
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),
+      ...(!game.raidInFlight && isStandingBoardOpen(progress.completedContracts)
+        ? { board: standingBoardProgressOf(progress) }
+        : {}),
     };
   }
 

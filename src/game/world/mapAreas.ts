@@ -519,7 +519,21 @@ export interface CompositionSeed {
 
 /** The file composed for `opened` as `composeMapFile` composes it from nothing, to be handed over. */
 export function compositionSeed(file: MapFile, opened: readonly string[], mapId: WorldMapId): CompositionSeed {
-  const { composed, under } = composedWhole(file, opened, mapId, true);
+  return seedOf(composedWhole(file, opened, mapId, true));
+}
+
+/**
+ * `compositionSeed`, with the grid also kept as the file's last, as
+ * `composeMapFile` keeps one: the worker deals the board on it next, and
+ * composing the vale again for that was a second second of its time.
+ */
+export function compositionSeedKept(file: MapFile, opened: readonly string[], mapId: WorldMapId): CompositionSeed {
+  const whole = composedWhole(file, opened, mapId, true);
+  lastComposed.set(file, whole);
+  return seedOf(whole);
+}
+
+function seedOf({ composed, under }: LastComposed): CompositionSeed {
   // Everything but the tileset, which is the page's own; in the same order of keys.
   const plain = Object.fromEntries(Object.entries(composed).filter(([key]) => key !== 'tileset')) as Omit<ComposedMap, 'tileset'>;
   return { composed: plain, under };
