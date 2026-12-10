@@ -40,7 +40,7 @@ What decided each loss:
   reports ahead (`next`, which the playtester walks) keeps straight on, and on
   `main` that took the lane under the DODUO on every raid; the needle's own
   tie-break, chosen afresh from each tile, happened to point up the other. At
-  Lv 9 the DODUO beat a friend's team 33-60% of the time. Two changes: the
+  Lv 9 a friend's team won against the DODUO only 33-60% of the time. Two changes: the
   compass now leads round a guard wherever there is a way round
   (`WorldScene.routeCosts` prices a standing guard's tile and reach as it
   already priced the shimmering patch), so neither the needle nor the walk
