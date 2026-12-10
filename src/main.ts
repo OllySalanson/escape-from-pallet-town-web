@@ -86,7 +86,9 @@ function safeLocalStorage(): Storage | undefined {
 if (testMode === 'off') {
   // Once, before anything reads the save: the beta's games start again from
   // the very beginning (`save/betaReset.ts`). Never in test mode, whose drivers
-  // clear storage and seed a save before the page that reads it opens.
+  // clear storage and seed a save before the page that reads it opens. A game
+  // it takes leaves a note, and the title says the game started over until
+  // there is a new one (`owesResetNotice`).
   resetBetaSaves(safeLocalStorage());
   void keepSavesSafe(navigator.storage, new SaveManager().describe().kind !== 'none');
 }

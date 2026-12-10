@@ -58,6 +58,11 @@ export interface TitleChoice {
 export interface TitleMenu {
   /** Said above the choices when the menu is asking rather than offering. */
   readonly question?: string;
+  /**
+   * Said above the choices, where a question would be, when the menu is
+   * offering but there is news first: only `RESTART_NOTICE`, so far.
+   */
+  readonly notice?: string;
   readonly choices: readonly TitleChoice[];
   /** Where the cursor starts. */
   readonly initial: TitleChoiceId;
@@ -77,9 +82,20 @@ export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>): str
   return `${summary.pokemon} POKÉMON · ${plural(summary.badges, 'BADGE', 'BADGES')}`;
 }
 
-export function titleMenu(summary: SaveSummary): TitleMenu {
+/**
+ * Oak's word to a friend whose beta game the one-time reset took
+ * (`save/betaReset.ts`), set over NEW GAME while there is no game again. One
+ * line, as short as a 320-wide title can seat: without it the title opened on
+ * NEW GAME alone, their team gone and nothing saying why (playtest,
+ * 10 Dec 2026).
+ */
+export const RESTART_NOTICE = 'OAK: WELCOME BACK! THE GAME HAS STARTED OVER.';
+
+/** The title's menu; `restarted` when the reset took this device's game and it has none yet. */
+export function titleMenu(summary: SaveSummary, restarted = false): TitleMenu {
   const canContinue = summary.kind === 'game';
   return {
+    ...(restarted && summary.kind === 'none' ? { notice: RESTART_NOTICE } : {}),
     initial: canContinue ? 'continue' : 'new',
     choices: [
       ...(summary.kind === 'none' ? [] : [{ id: 'continue', label: 'CONTINUE', detail: saveDetail(summary), enabled: canContinue } as const]),
@@ -233,6 +249,7 @@ export interface TitleRow {
 }
 
 export interface TitleMenuLayout {
+  /** Where the question, or the notice standing in its place, is centred. */
   readonly question?: { readonly x: number; readonly y: number };
   readonly rows: readonly TitleRow[];
   readonly hint: { readonly x: number; readonly y: number };
@@ -279,7 +296,8 @@ export function layoutTitleMenu(
     Math.max(...line.map((index) => (menu.choices[index].detail ? TITLE_ROW_HEIGHT_WITH_DETAIL : TITLE_ROW_HEIGHT))),
   );
   const rowsHeight = heights.reduce((total, value) => total + value, 0) + ROW_GAP * (heights.length - 1);
-  const questionHeight = menu.question ? QUESTION_HEIGHT : 0;
+  const heading = menu.question ?? menu.notice;
+  const questionHeight = heading ? QUESTION_HEIGHT : 0;
   const stack = questionHeight + rowsHeight + 8 + HINT_HEIGHT;
   const top = Math.max(titleBottom + 8, Math.min(height - 10 - stack, titleBottom + Math.round((height - titleBottom - stack) / 2)));
   const rowWidth = Math.min(width - 32, TITLE_ROW_WIDTH);
@@ -298,7 +316,7 @@ export function layoutTitleMenu(
     y += heights[lineIndex] + ROW_GAP;
   });
   return {
-    ...(menu.question ? { question: { x: Math.floor(width / 2), y: top + Math.round(QUESTION_HEIGHT / 2) } } : {}),
+    ...(heading ? { question: { x: Math.floor(width / 2), y: top + Math.round(QUESTION_HEIGHT / 2) } } : {}),
     rows,
     hint: { x: Math.floor(width / 2), y: y - ROW_GAP + 8 + Math.round(HINT_HEIGHT / 2) },
   };

@@ -3,6 +3,7 @@ import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
 import { audioManager } from '../audio/AudioManager';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type SaveSummary } from '../save/SaveManager';
+import { owesResetNotice } from '../save/betaReset';
 import { getStarterSpecies } from '../stash';
 import { GAME_FONT } from '../ui/gameFont';
 import { letteringMask, stampMask, tintedMask } from '../ui/stampedLettering';
@@ -190,6 +191,8 @@ export class TitleScene extends Phaser.Scene {
    */
   private readonly playtestSaveManager = new SaveManager(undefined, 'playtest');
   private playtestSummary: SaveSummary = { kind: 'none' };
+  /** Whether the beta's reset took this device's game and the title still owes word of it (`save/betaReset.ts`). */
+  private restarted = false;
   private menu: TitleMenu = titleMenu({ kind: 'none' });
   private choice: TitleChoiceId = 'new';
   private redrawPending = false;
@@ -219,6 +222,7 @@ export class TitleScene extends Phaser.Scene {
   public describeForTest(): SceneDescription {
     return {
       question: this.menu.question ?? null,
+      ...(this.menu.notice ? { notice: this.menu.notice } : {}),
       choices: this.menu.choices.map((choice) => ({
         label: choice.label,
         ...(choice.detail ? { detail: choice.detail } : {}),
@@ -285,7 +289,8 @@ export class TitleScene extends Phaser.Scene {
       this.startPlaytestRun(this.playtestSummary.kind !== 'game');
       return;
     }
-    this.menu = titleMenu(this.summary);
+    this.restarted = owesResetNotice(this.summary.kind !== 'none');
+    this.menu = titleMenu(this.summary, this.restarted);
     this.choice = this.menu.initial;
     this.bornAt = this.time.now;
     this.still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -765,10 +770,11 @@ export class TitleScene extends Phaser.Scene {
     const layout = layoutTitleMenu(this.menu, width, height - CHASE_LANE, titleBottom);
     const keep = <T extends Phaser.GameObjects.GameObject>(object: T): T => this.trackMenu(object);
     this.cursor = null;
-    if (this.menu.question && layout.question) {
+    const heading = this.menu.question ?? this.menu.notice;
+    if (heading && layout.question) {
       // Set high in its band, so its edge stands three pixels clear of the
       // first choice's plate rather than one (visual hunt, 5 Dec 2026).
-      this.edgedWords(layout.question.x, layout.question.y - 9, this.menu.question, TITLE_MAIN, DIALOG_FONT_SIZE, 11, keep);
+      this.edgedWords(layout.question.x, layout.question.y - 9, heading, TITLE_MAIN, DIALOG_FONT_SIZE, 11, keep);
     }
     for (const row of layout.rows) {
       const choice = this.menu.choices.find((candidate) => candidate.id === row.id)!;
@@ -931,7 +937,7 @@ export class TitleScene extends Phaser.Scene {
     }
     const asking = this.menu.choices[0]?.id;
     // Each question backs out to the row that asked it.
-    this.showMenu(titleMenu(this.summary), asking === 'keep' ? 'new' : 'playtest');
+    this.showMenu(titleMenu(this.summary, this.restarted), asking === 'keep' ? 'new' : 'playtest');
   }
 
   private showMenu(menu: TitleMenu, choice: TitleChoiceId): void {
@@ -992,7 +998,7 @@ export class TitleScene extends Phaser.Scene {
     this.summary = summary;
     this.playtestSummary = playtestSummary;
     if (stale) {
-      const menu = titleMenu(summary);
+      const menu = titleMenu(summary, this.restarted);
       this.showMenu(menu, menu.initial);
     }
     return stale;

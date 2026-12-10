@@ -19,6 +19,16 @@
 /** Written once the reset has run on this device. A new one would be a new key. */
 export const BETA_RESET_MARK = 'escape-from-pallet-town.reset.guided-missions';
 
+/**
+ * Written beside the mark when the reset took a game, and taken away once the
+ * device has a game again: while it stands, the title says the game started
+ * over (`owesResetNotice`). A friend who played the beta otherwise opened the
+ * game on NEW GAME alone, their team gone and nothing saying why (playtest,
+ * 10 Dec 2026). Kept in storage rather than handed to the title, so a player
+ * who closes the tab before reading it is told next time.
+ */
+export const BETA_RESET_NOTICE = 'escape-from-pallet-town.reset.guided-missions.notice';
+
 /** The game, and every key that starts with it: the raid's resume record and its plan. */
 export const BETA_SAVE_PREFIX = 'escape-from-pallet-town.save.v1';
 
@@ -67,8 +77,42 @@ export function resetBetaSaves(storage: ResetStorage | undefined): boolean {
       storage.removeItem(key);
     }
     storage.setItem(BETA_RESET_MARK, new Date().toISOString());
+    if (hadGame) {
+      storage.setItem(BETA_RESET_NOTICE, '1');
+    }
     return hadGame;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Whether the title still owes this device word that its game was taken. Paid
+ * once there is a game again: asked with one, it forgets the note for good.
+ */
+export function owesResetNotice(hasGame: boolean, storage: ResetStorage | undefined = pageStorage()): boolean {
+  if (!storage) {
+    return false;
+  }
+  try {
+    if (storage.getItem(BETA_RESET_NOTICE) === null) {
+      return false;
+    }
+    if (hasGame) {
+      storage.removeItem(BETA_RESET_NOTICE);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The page's `localStorage`, or nothing where reading it throws. */
+function pageStorage(): ResetStorage | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : window.localStorage;
+  } catch {
+    return undefined;
   }
 }

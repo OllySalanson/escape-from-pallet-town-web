@@ -7,6 +7,7 @@ import {
   moveTitleChoiceAcross,
   needsEraseConfirmation,
   playtestMenu,
+  RESTART_NOTICE,
   sandboxMenu,
   SANDBOX_QUESTION,
   saveDetail,
@@ -55,6 +56,20 @@ describe('the title menu', () => {
     expect(menu.choices[0]).toMatchObject({ enabled: false, detail: 'SAVE UNREADABLE' });
     expect(menu.choices[1].detail).toBe('REPLACES THE SAVE');
     expect(needsEraseConfirmation(BROKEN)).toBe(true);
+  });
+
+  it('has Oak say over NEW GAME that the game started over, while the reset owes the player word of it', () => {
+    const menu = titleMenu(NONE, true);
+
+    expect(menu.notice).toBe(RESTART_NOTICE);
+    expect(menu.notice).toMatch(/^OAK: /);
+    // News, not a question: the keys line and the choices are a first visit's.
+    expect(menu.question).toBeUndefined();
+    expect(menu.choices).toEqual(titleMenu(NONE).choices);
+    expect(titleHint(menu, menu.initial)).toBe(titleHint(titleMenu(NONE), 'new'));
+    // Nothing to say once there is a game again, nor to a device never reset.
+    expect(titleMenu(GAME, true).notice).toBeUndefined();
+    expect(titleMenu(NONE).notice).toBeUndefined();
   });
 
   it('asks before erasing, and only when there is something to erase', () => {
@@ -161,7 +176,7 @@ describe('the title menu layout', () => {
     const height = stageHeight - CHASE_LANE;
     const menus = [
       titleMenu(NONE),
-      titleMenu(GAME),
+      titleMenu(NONE, true),
       titleMenu(GAME),
       titleMenu(BROKEN),
       eraseMenu(),
