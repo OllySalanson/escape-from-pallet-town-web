@@ -132,13 +132,23 @@ export function seaCloudInk(x: number, y: number, edge: number, shut: boolean): 
 }
 
 /**
+ * Each of the cloud's inks as a solid pixel, made once: the pit's floor asks
+ * `tornCloudInk` for most of a million pixels, and a pixel made afresh for each
+ * one was a tenth of its paint in sweeping up after them.
+ */
+const SOLID_CLOUD: readonly (readonly [number, number, number, number])[] = SEA_CLOUD_INKS.map(
+  ([red, green, blue]) => [red, green, blue, 255] as const,
+);
+
+/**
  * One pixel of the same cloud, torn wherever its lumps are thinner than `need`:
  * the more it needs, the more and the wider its gaps. A gap is its shade,
  * `gapAlpha` of 255 over whatever lies under it, and none at 0. Its lumps are
  * lit as a cloud torn at `litFrom` is, so a cloud torn less is the same cloud
  * with its hollows filled in its darkest ink, not a brighter one. The pit tears
  * its cloud more over ground a raid can reach than over ground the portal still
- * holds (`arenaPit.ts`).
+ * holds (`arenaPit.ts`). A pixel of solid cloud is one of `SOLID_CLOUD`,
+ * shared by every call: read it, never write to it.
  */
 export function tornCloudInk(
   x: number,
@@ -150,28 +160,21 @@ export function tornCloudInk(
   const lumps = cloudThickness(x * 0.5, y * 0.9);
   if (lumps < need) {
     if (lumps > need - 0.07 && dithered(0.5, x, y)) {
-      const [r, g, b] = SEA_CLOUD_INKS[4];
-      return [r, g, b, 255];
+      return SOLID_CLOUD[4];
     }
-    const [r, g, b] = CLOUD_GAP_INK;
-    return gapAlpha > 0 ? [r, g, b, gapAlpha] : null;
+    return gapAlpha > 0 ? [CLOUD_GAP_INK[0], CLOUD_GAP_INK[1], CLOUD_GAP_INK[2], gapAlpha] : null;
   }
   const lit = Math.max(0, lumps - litFrom) / 0.42;
-  const ink =
-    lit > 0.75
-      ? SEA_CLOUD_INKS[0]
-      : lit > 0.5
-        ? SEA_CLOUD_INKS[dithered((lit - 0.5) * 4, x, y) ? 0 : 1]
-        : lit > 0.28
-          ? SEA_CLOUD_INKS[2]
-          : SEA_CLOUD_INKS[dithered(lit * 3.5, x, y) ? 2 : 3];
-  return [ink[0], ink[1], ink[2], 255];
+  return SOLID_CLOUD[
+    lit > 0.75 ? 0 : lit > 0.5 ? (dithered((lit - 0.5) * 4, x, y) ? 0 : 1) : lit > 0.28 ? 2 : dithered(lit * 3.5, x, y) ? 2 : 3
+  ];
 }
 
 /** How far past a bank's own tiles its picture reaches, in tiles: as far as its widest spill. */
 const EDGE_SEARCH = Math.ceil(CLOUD_SPILL_OVER_WOOD / TILE);
 
 const FIELD_SIZE = 256;
+const FIELD_WRAP = FIELD_SIZE - 1;
 let field: Float32Array | null = null;
 
 /**
@@ -215,12 +218,14 @@ function cloudField(): Float32Array {
   return made;
 }
 
-/** The field at a point, repeating. */
+/**
+ * The field at a point, repeating. The field's side is a power of two, so the
+ * point wraps by its low bits, which is the remainder both ways of nought for
+ * any pixel a picture has: the pit's floor asks this twice a pixel.
+ */
 export function cloudThickness(u: number, v: number): number {
   const made = cloudField();
-  const x = ((Math.floor(u) % FIELD_SIZE) + FIELD_SIZE) % FIELD_SIZE;
-  const y = ((Math.floor(v) % FIELD_SIZE) + FIELD_SIZE) % FIELD_SIZE;
-  return made[y * FIELD_SIZE + x];
+  return made[(Math.floor(v) & FIELD_WRAP) * FIELD_SIZE + (Math.floor(u) & FIELD_WRAP)];
 }
 
 /**
