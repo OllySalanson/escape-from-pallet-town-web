@@ -53,6 +53,11 @@ class Drawn {
   public setOrigin(): this {
     return this;
   }
+  public scale = 1;
+  public setScale(scale: number): this {
+    this.scale = scale;
+    return this;
+  }
   public padding: readonly number[] = [0, 0, 0, 0];
   public setPadding(left: number, top: number, right: number, bottom: number): this {
     this.padding = [left, top, right, bottom];
@@ -288,6 +293,41 @@ describe('somebody in the harbour saying something', () => {
     const others = new HarbourFigures(scene);
     return { others, shown: () => names.filter((name) => name.visible && !name.gone).map((name) => name.text), bubbles: () => others.bubbleRects() };
   };
+
+  /**
+   * The harbour on a phone held upright is drawn twice over (`harbourZoom.ts`),
+   * and a name plate and a phrase are writing, the size a caption is: drawn at
+   * half the world's scale, so their own pixels are the screen's, and seated by
+   * half as many of the world's pixels.
+   */
+  it('keeps a name and a phrase the screen\'s size while the harbour is drawn twice over', () => {
+    const at = (zoom: number) => {
+      const words: Drawn[] = [];
+      const scene = {
+        cameras: { main: { zoom, worldView: { left: 0, top: 0, width: 4000, height: 4000 } } },
+        add: {
+          sprite: () => new Drawn(),
+          graphics: () => new Drawn(),
+          text: (_x: number, _y: number, text: string) => {
+            const name = new Drawn().setText(text);
+            words.push(name);
+            return name;
+          },
+        },
+      } as unknown as Phaser.Scene;
+      const others = new HarbourFigures(scene);
+      others.update([standing('amy', 10), { ...standing('bo', 40), saying: 'HELLO!' }]);
+      return { plate: others.plateRects()[0], bubble: others.bubbleRects()[0], words };
+    };
+    const once = at(1);
+    const twice = at(2);
+    expect(once.words.every((word) => word.scale === 1)).toBe(true);
+    expect(twice.words.every((word) => word.scale === 0.5)).toBe(true);
+    expect(twice.plate.width).toBe(once.plate.width / 2);
+    expect(twice.plate.height).toBe(once.plate.height / 2);
+    expect(twice.bubble.width).toBe(once.bubble.width / 2);
+    expect(twice.bubble.height).toBe(once.bubble.height / 2);
+  });
 
   it('has a bubble in place of their name, and the name back when it is said', () => {
     const { others, shown, bubbles } = figuresIn();
