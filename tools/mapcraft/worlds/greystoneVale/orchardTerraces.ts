@@ -283,8 +283,14 @@ export function orchardTerraces(): MapcraftResult {
         // Apple Cart by the store, so the cart's spare parts and the Leaf Stone it
         // scratched up under the old tree are had past it. Quick
         // and pecking, it is a Bulbasaur's hard fight; Fire and Water see it
-        // off (`guardsPlaced.test.ts`).
-        { x: 32, y: 13, species: 'doduo', level: 9, guards: 'Apple Cart', sitsOn: 'leaf-stone' },
+        // off (`guardsPlaced.test.ts`). Its reach covers one of the two equally
+        // short lanes from THE KITCHEN GARDEN to PICKERS' PATH, mission 8's way
+        // out with the WATERING CAN: the compass leads round it, but a friend
+        // who takes this lane meets it, so it stands at the level that
+        // mission's team beats. At 9 it beat a fighting friend's team 40-67% of
+        // the time (the mid-game look, 10 Dec 2026; `tools/missions/walks.mts`,
+        // `docs/screens/mission-walk-guards/`).
+        { x: 32, y: 13, species: 'doduo', level: 7, guards: 'Apple Cart', sitsOn: 'leaf-stone' },
         { x: 20, y: 16, species: 'doduo', beat: { everyMs: 1300, glances: ['right', 'up'] } },
         { x: 16, y: 7, species: 'meowth', beat: { everyMs: 2000, roam: [[0, 1]] } },
         { x: 10, y: 9, species: 'caterpie' },

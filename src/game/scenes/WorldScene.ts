@@ -1443,7 +1443,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private readonly wayFields = new Map<string, readonly Int32Array[]>();
   /** The cheapest walks the compass points along (`routeField`), grown over `routeCosts`. */
   private readonly routeFields = new Map<string, readonly Int32Array[]>();
-  /** What each tile costs the compass's walk (`world/compassRoute.ts`), for the grid and the patch it was priced on. */
+  /** What each tile costs the compass's walk (`world/compassRoute.ts`), for the grid, the patch and the guards standing it was priced on. */
   private routeCostsFor: { readonly grid: readonly (readonly boolean[])[]; readonly avoid: string; readonly costs: StepCosts } | undefined;
   /** The collision the cue was walked over: a door opened mid-raid rebuilds it. */
   private exitCueGrid: readonly (readonly boolean[])[] | undefined;
@@ -10458,15 +10458,32 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return here > 0 && there >= 0 && there < here;
   }
 
-  /** What each tile costs the compass's walk on this map now: grass dearer, the shimmering patch dearest. */
+  /**
+   * What each tile costs the compass's walk on this map now: grass dearer, and
+   * dearest the shimmering patch and the ground every guard still standing
+   * holds, its own tile and its reach (`guardedTiles`). Priced only by grass,
+   * the needle led mission 4's team from the front door into THE POWDER
+   * STORE's level 11 ONIX, a certain loss for the team a friend has there, and
+   * the walk ahead it reports (`next`, which the playtester walks) took mission
+   * 8's WATERING CAN out under THE APPLE CART's DODUO with a lane as short a
+   * row north (the mid-game look, 10 Dec 2026; `world/missionWalk.ts`). So it
+   * leads round a guard wherever there is a way round, and through only where
+   * there is none; a guard met is gone, and the walk is priced again without it.
+   */
   private routeCosts(): StepCosts {
     const shimmer = this.shimmerHere();
-    const avoid = shimmer ? `${shimmer.x},${shimmer.y}` : '';
+    const guards = this.guardsHere();
+    // The patch and the guards still standing, by name: the world rebuilt after
+    // a fight lists the same guards afresh, and the compass must not search the
+    // whole map again for that (`consecutiveRaids.test.ts`), only once somebody
+    // has been met.
+    const avoid = `${shimmer ? `${shimmer.x},${shimmer.y}` : ''}|${guards.map((guard) => guard.id).join(',')}`;
     const known = this.routeCostsFor;
     if (known && known.grid === this.collisionData && known.avoid === avoid) {
       return known.costs;
     }
-    const costs = compassStepCosts(this.currentMap.tallGrass, this.collisionData[0]?.length ?? 0, shimmer ? [shimmer] : []);
+    const guarded = guardedTiles(guards, (tile) => this.guardGroundBlocked(tile));
+    const costs = compassStepCosts(this.currentMap.tallGrass, this.collisionData[0]?.length ?? 0, [...(shimmer ? [shimmer] : []), ...guarded]);
     this.routeCostsFor = { grid: this.collisionData, avoid, costs };
     this.routeFields.clear();
     return costs;
