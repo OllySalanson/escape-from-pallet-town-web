@@ -118,7 +118,7 @@ way a player does rather than calling `.click()`: `keyDescription` gives Enter a
 
 `billShopClip.mjs <cdp port> <test-mode build url> <save.json> <out dir>` records a visit to Bill's cottage the same way - the room from the mat, a word with Bill, YES to his list and the cursor walked along it - as `frames/*.png` and `visit.json` (the boxes, the question, every card's words and how many carry a padlock); `encodeClip.mjs <out> <visit dir>...` lays such visits end to end as one looping `<out>.webm` and a poster (`docs/screens/bill-small-counter/`). `shopMoneyBuy.mjs <cdp port> <test-mode build url> <save.json> <out dir> [--shop=bill|boutique] [--window=800x600]` makes one buy at Bill's counter or THE HARBOUR BOUTIQUE and photographs the MONEY box rolling down a few frames at a time, logging its words and width at each (`docs/screens/bill-money-box/`).
 
-`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy]] [--home [--again]] [--full-pack] [--window=WxH | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape [--dpr=1] [--touch]] [--live]`
+`firstRaid.mjs <test-mode build url> <dir> [--shots] [--catch [--greedy]] [--home [--again]] [--full-pack] [--window=WxH [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape|narrow-landscape [--dpr=1] [--touch]] [--live]`
 plays a brand new save from the title until the first raid is the player's, as
 somebody who does not read, and prints every barrier in order with its presses and
 seconds. `--touch` on a phone makes every press a real touch on the pad's own button
@@ -138,7 +138,10 @@ and says whether a hunter is after the player when the money is taken
 to play one raid before and after a change (`docs/screens/stake-off-the-way-in/`).
 The raid's stake, which every first raid lays, is named as the raid opens. `--phone` plays it on a phone's screen, tapped
 before each picture so the touch pad is drawn; `--dpr=1` draws the same layout at a
-seventh of the pixels, which is what a loaded machine can afford.
+seventh of the pixels, which is what a loaded machine can afford. With `--window`,
+`--dpr` is the screen's pixel ratio held for the whole run: `--window=1536x730 --dpr=1.25`
+is a 1920x1080 laptop at Windows' 125%, and `--window=1093x490 --dpr=1.25` a 1366x768 one
+(`docs/screens/laptop-125/`).
 `--live` plays the same walk on a plain build (`npx vite build --base=/`, served by
 `vite preview`) at real speed, nothing paused or stepped, so its seconds are roughly
 the wall clock's: the one real-speed pass of the first hour. A plain build has a
@@ -794,6 +797,7 @@ the keeper's screen, backing out does not land in the room, or down off the mat
 does not leave it - `docs/screens/base-rooms/` is what it photographs.
 `roomsUpright.mjs <test-mode build url> <dir> --save=<save.json> [--device=iphone|desktop|...] [--rooms=a,b]` photographs rooms as a `phone.mjs` device sees them, by finger and with no key: on the mat, three tiles up by the pad's arrow, and with the keeper tapped and talking. It logs the camera's zoom and view, so a phone held upright shows each room drawn twice over and any other window the room as it always was (`docs/screens/rooms-upright-2x/`).
 `platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
+`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
 `firstHour2Fixes.mjs <url> <dir> [--only=marshal,noballs,fainted]` plays the second first-hour hunt's fixes - the marshal with no balls and Bill a stranger, the rim with no balls at base, the rim with everyone fainted - `docs/screens/first-hour-2-fixes/`.
 

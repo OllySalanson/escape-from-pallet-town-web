@@ -408,6 +408,163 @@ export function planEscort(
   }
 }
 
+/** Steps from `start` to every open tile, out to `limit`. */
+function stepsFrom(start: GridPosition, open: (tile: GridPosition) => boolean, limit: number): Map<string, number> {
+  const distance = new Map<string, number>([[`${start.x},${start.y}`, 0]]);
+  const queue: GridPosition[] = [start];
+  for (let head = 0; head < queue.length; head += 1) {
+    const at = queue[head];
+    const steps = distance.get(`${at.x},${at.y}`)!;
+    if (steps >= limit) {
+      break;
+    }
+    for (const delta of Object.values(DIRECTION_DELTAS)) {
+      const next = plus(at, delta);
+      const key = `${next.x},${next.y}`;
+      if (!distance.has(key) && open(next)) {
+        distance.set(key, steps + 1);
+        queue.push(next);
+      }
+    }
+  }
+  return distance;
+}
+
+/**
+ * Every tile on some shortest walk from `from` to `to` - or, `straight`, on
+ * some shortest walk in as few straight runs as there are: the ways a person
+ * walks to the floor arrow, a key held and then another. Empty when there is
+ * no way. `from` and `to` are never counted blocked.
+ */
+export function waysIn(
+  from: GridPosition,
+  to: GridPosition,
+  blocked: (tile: GridPosition) => boolean,
+  { straight = false, limit = 200 }: { readonly straight?: boolean; readonly limit?: number } = {},
+): Set<string> {
+  const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+  const open = (tile: GridPosition): boolean => same(tile, from) || same(tile, to) || !blocked(tile);
+  const fromStart = stepsFrom(from, open, limit);
+  const toEnd = stepsFrom(to, open, limit);
+  const length = fromStart.get(key(to));
+  if (length === undefined) {
+    return new Set();
+  }
+  const shortest = [...fromStart].filter(([tile, steps]) => steps + (toEnd.get(tile) ?? Infinity) === length);
+  if (!straight) {
+    return new Set(shortest.map(([tile]) => tile));
+  }
+  // Along the shortest ways only, in step order: the fewest turns to each tile
+  // moving each way, and from it on to the end.
+  const tiles = shortest.map(([tile, steps]) => {
+    const [x, y] = tile.split(',').map(Number);
+    return { tile, at: { x, y }, steps };
+  });
+  const onAWay = new Set(tiles.map(({ tile }) => tile));
+  const ways = Object.entries(DIRECTION_DELTAS) as [Direction, GridPosition][];
+  const turnsIn = new Map<string, number>();
+  const turnsOn = new Map<string, number>();
+  const state = (tile: string, way: Direction): string => `${tile}:${way}`;
+  const byStep = [...tiles].sort((a, b) => a.steps - b.steps);
+  for (const [way] of ways) {
+    turnsIn.set(state(key(from), way), 0);
+    turnsOn.set(state(key(to), way), 0);
+  }
+  for (const { tile, at, steps } of byStep) {
+    for (const [way, delta] of ways) {
+      const next = key(plus(at, delta));
+      if (!onAWay.has(next) || fromStart.get(next) !== steps + 1) {
+        continue;
+      }
+      for (const [came] of ways) {
+        const here = turnsIn.get(state(tile, came));
+        if (here === undefined) {
+          continue;
+        }
+        const turns = here + (came === way || tile === key(from) ? 0 : 1);
+        if (turns < (turnsIn.get(state(next, way)) ?? Infinity)) {
+          turnsIn.set(state(next, way), turns);
+        }
+      }
+    }
+  }
+  for (const { tile, at, steps } of [...byStep].reverse()) {
+    for (const [came] of ways) {
+      for (const [way, delta] of ways) {
+        const next = key(plus(at, delta));
+        const after = turnsOn.get(state(next, way));
+        if (!onAWay.has(next) || fromStart.get(next) !== steps + 1 || after === undefined) {
+          continue;
+        }
+        const turns = after + (came === way || tile === key(from) ? 0 : 1);
+        if (turns < (turnsOn.get(state(tile, came)) ?? Infinity)) {
+          turnsOn.set(state(tile, came), turns);
+        }
+      }
+    }
+  }
+  const through = (tile: string): number =>
+    Math.min(...ways.map(([way]) => (turnsIn.get(state(tile, way)) ?? Infinity) + (turnsOn.get(state(tile, way)) ?? Infinity)));
+  const fewest = through(key(to));
+  return new Set(tiles.filter(({ tile }) => through(tile) === fewest).map(({ tile }) => tile));
+}
+
+/** How far from his place in the line Oak may wait while the player walks in, in steps (`oakStandsAside`). */
+export const OAK_WAITS_OFF = 3;
+
+/**
+ * Where Oak waits while the player walks in to the spot, when his own place in
+ * the line lies on their way there (the missions 8-14 phone run, 10 Dec 2026:
+ * faced from the side, or with the row beside walled, the line ran out along
+ * the row the player walked in on, and Oak, nearer, got to his place first and
+ * stood in their lane, 1 to 3 tiles short of the arrow, on five of the last
+ * six hand-overs). He waits off every straight way in (`waysIn`) - off every
+ * way in at all, where he can - as near his place as there is such a tile, no
+ * more than `OAK_WAITS_OFF` steps from it, and steps into it once they are on
+ * the spot. Where every tile near is on some straight way, as between two rows
+ * that both run to the spot, he waits off the straightest walk from where they
+ * stand, the way they face (`straightestPath`). Null when his place is off
+ * their way, or there is nowhere near to wait: then he goes straight to it.
+ */
+export function oakStandsAside(
+  plan: EscortPlan,
+  player: GridPosition,
+  blocked: (tile: GridPosition) => boolean,
+  tall: (tile: GridPosition) => boolean = () => false,
+  facing: Direction = 'down',
+): { readonly wait: GridPosition; readonly oak: readonly GridPosition[]; readonly stepIn: readonly GridPosition[] } | null {
+  const key = (tile: GridPosition): string => `${tile.x},${tile.y}`;
+  const straight = waysIn(player, plan.front, blocked, { straight: true });
+  if (!straight.has(key(plan.aside))) {
+    return null;
+  }
+  const every = waysIn(player, plan.front, blocked);
+  const walk = new Set((straightestPath(player, facing, plan.front, blocked) ?? []).map(key));
+  // Nobody steps into the spot or the partner's place, waiting or stepping in.
+  const inTheLine = (tile: GridPosition): boolean => same(tile, plan.front) || same(tile, plan.beside) || same(tile, player);
+  const near = stepsFrom(plan.aside, (tile) => !blocked(tile) && !inTheLine(tile), OAK_WAITS_OFF);
+  const from = plan.oak[0];
+  const waits = [...near]
+    .map(([tile, steps]) => {
+      const [x, y] = tile.split(',').map(Number);
+      return { wait: { x, y }, steps, tile };
+    })
+    .filter(({ wait, tile }) => !tall(wait) && !walk.has(tile))
+    .flatMap(({ wait, steps, tile }) => {
+      const oak = same(from, wait) ? [wait] : straightestPath(from, 'down', wait, (each) => blocked(each) || inTheLine(each));
+      const stepIn = straightestPath(wait, 'down', plan.aside, (each) => blocked(each) || inTheLine(each));
+      if (!oak || !stepIn) {
+        return [];
+      }
+      // Off every straight way first, then off every way at all, then nearest his place, then his shortest walk there.
+      const cost = (straight.has(tile) ? 100_000 : 0) + (every.has(tile) ? 10_000 : 0) + steps * 100 + oak.length;
+      return [{ wait, oak, stepIn, cost }];
+    })
+    .sort((a, b) => a.cost - b.cost);
+  const best = waits[0];
+  return best ? { wait: best.wait, oak: best.oak, stepIn: best.stepIn } : null;
+}
+
 /** How far off the partner Oak may stand, in steps, where the ground before a keeper is a path one tile wide. */
 const OAK_STANDS_OFF = 4;
 

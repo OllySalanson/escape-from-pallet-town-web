@@ -10185,6 +10185,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.runSession.firstCatch?.caught === true,
       // The guided mission's ride called in, which turns the compass from its thing to the way home.
       this.runSession.missionRideCalled === true,
+      // Hunted, whether the thing is still nearer than the hunter: a hunter walks while the player stands.
+      hunted ? this.guidedThingWhileHunted(true) !== undefined : '',
       // What the player sent the compass after; a hunter walks while the player stands, so that is asked four times a second.
       follows ?? '',
       follows === 'hunter' || follows === 'hard-hunter' ? Math.floor(this.time.now / 250) : '',
@@ -10216,11 +10218,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const gymDoor = hunted || leaving || this.carryingTheMissionThing() ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
     const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.firstCatchFigure();
-    // The mission's thing the raid is out for: a held one's hunted or not,
-    // since no way out is open to run for until it is got, and one followed
-    // in free play's unless a hunter is after the player.
-    const guided =
-      leaving || catchFigure || (hunted && this.missionRideHeld() === undefined) ? undefined : this.guidedMissionThing();
+    // The mission's thing the raid is out for (`guidedThingWhileHunted`).
+    const guided = leaving || catchFigure ? undefined : this.guidedThingWhileHunted(hunted);
     if (leaving) {
       cue = exit ? `OUT NOW VIA ${exit.label.toUpperCase()}: ${exit.heading}` : undefined;
       tile = exit?.position;
@@ -13408,6 +13407,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const id = `errand-${mission.errandId}`;
     return this.lootForCurrentMap().find((loot) => loot.id === id && !this.collectedLootIds.has(loot.id));
+  }
+
+  /**
+   * The guided mission's thing as the compass's way, with a hunter after the
+   * player or not. A held mission's is the way whoever is after them, since no
+   * way out is open to run for until it is got. One followed in free play is
+   * the way while nobody is after them, and while somebody is only for as long
+   * as it is nearer than the hunter is: grab it, and the compass is on the way
+   * out. Turned for home the moment a hunter began after them, it sent a
+   * newcomer out from four steps short of BILL's OLD AMBER with the hunter 69
+   * steps off, home with nothing (the missions phone test, 10 Dec 2026).
+   */
+  private guidedThingWhileHunted(hunted: boolean): { readonly itemId: ItemId; readonly position: GridPosition } | undefined {
+    const thing = this.guidedMissionThing();
+    if (!thing || !hunted || this.missionRideHeld() !== undefined) {
+      return thing;
+    }
+    const hunter = this.hunterStepsAway();
+    const steps = this.wayField(thing.position)[this.currentTile.y]?.[this.currentTile.x] ?? -1;
+    return hunter !== null && steps >= 0 && steps < hunter ? thing : undefined;
   }
 
   /** Where the guided mission's thing was put this raid, taken or not: for the test handle. */

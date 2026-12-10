@@ -268,6 +268,7 @@ import {
   OAK_YOUR_OWN_WAY,
   saidBy,
   oakWalksYouToJoysDoor,
+  oakStandsAside,
   planEscort,
   type EscortPlan,
   straightestPath,
@@ -4452,7 +4453,10 @@ export class BaseScene extends Phaser.Scene {
       oakWaitsFor = null;
       return;
     }
-    const oak = ScriptedWalker.standing(this, OAK_DESIGN, plan.aside, facingToward(plan.aside, target), ESCORT_STEP_MS);
+    // His place on their way in to the spot, he waits a step off it until they are on it (`oakStandsAside`).
+    const aside = this.oakStandsAsideFor(plan);
+    const standing = aside?.wait ?? plan.aside;
+    const oak = ScriptedWalker.standing(this, OAK_DESIGN, standing, facingToward(standing, target), ESCORT_STEP_MS);
     this.walkers.push(oak);
     this.oakLeavesHisShore();
     const escort: Escort = {
@@ -4464,6 +4468,7 @@ export class BaseScene extends Phaser.Scene {
       heel: plan.beside,
       from: { ...this.currentTile },
       oakWay: null,
+      stepIn: aside?.stepIn ?? null,
       arrive: () =>
         leg === 'tour' ? this.arriveAtJoy(escort) : leg === 'on' ? this.keeperGivesTheMission(escort, oak) : this.theKeyTurns(escort, oak, doorway!),
       mission,
@@ -4606,7 +4611,9 @@ export class BaseScene extends Phaser.Scene {
   private setOffWithOak(escort: Escort, oak: ScriptedWalker, plan: EscortPlan, leg?: 'on' | 'door'): void {
     oak.patient = true;
     escort.from = { ...this.currentTile };
-    escort.oakWay = plan.oak;
+    const aside = this.oakStandsAsideFor(plan, oak);
+    escort.oakWay = aside?.oak ?? plan.oak;
+    escort.stepIn = aside?.stepIn ?? null;
     escort.theirsMs = 0;
     if (leg) {
       oakWaitsFor = { leg, bank: escort.mission.bank };
@@ -4648,9 +4655,15 @@ export class BaseScene extends Phaser.Scene {
       oak.walk(escort.oakWay);
       escort.oakWay = null;
     }
-    if (oak && !oak.standing && !oak.held) {
+    // Waiting a step off their way in, he steps into his place now they are on the spot.
+    if (oak && escort.stepIn && oak.standing) {
+      oak.walk(escort.stepIn);
+      escort.stepIn = null;
+    }
+    if (oak && (!oak.standing || escort.stepIn) && !oak.held) {
       return;
     }
+    escort.stepIn = null;
     oakWaitsFor = null;
     if (oak) {
       oak.halt();
@@ -5524,6 +5537,19 @@ export class BaseScene extends Phaser.Scene {
   private escortBlocks(): (tile: GridPosition) => boolean {
     const here = { ...this.currentTile };
     return (tile) => this.isBlocked(tile) || sameTile(tile, here) || doorAt(tile) !== undefined;
+  }
+
+  /**
+   * Where Oak waits off the player's way in to the spot, when his place in the
+   * line is on it (`oakStandsAside`): their way worked out as if he were not
+   * there, since he is the one who moves.
+   */
+  private oakStandsAsideFor(plan: EscortPlan, oak?: ScriptedWalker): ReturnType<typeof oakStandsAside> {
+    const { canopy, brimDepth } = this.place.layers;
+    const tall = (tile: GridPosition): boolean =>
+      (canopy.tiles[tile.y]?.[tile.x] ?? -1) >= 0 || (brimDepth[tile.y]?.[tile.x] ?? 0) > 0;
+    const blocked = (tile: GridPosition): boolean => (this.isBlocked(tile) && !(oak?.holds(tile) ?? false)) || doorAt(tile) !== undefined;
+    return oakStandsAside(plan, this.currentTile, blocked, tall, this.facing);
   }
 
   /**
@@ -12623,7 +12649,10 @@ export class BaseScene extends Phaser.Scene {
    * A thought bubble stands over its thinker's head, which is where the player
    * stands to talk to somebody facing up: there it went over the player's own
    * head and their marker (the veteran hunt, 2 Dec 2026). It fades while the
-   * player is under it, every frame, as the player walks up to it.
+   * player is under it, every frame, as the player walks up to it - and while
+   * the floor arrow is, so the spot to stand on shows: before the DOCK WORKER
+   * and the ATTENDANT, faced from the tile above them, the arrow was wholly
+   * under their bubble (the missions 8-14 phone run, 10 Dec 2026).
    */
   private clearThoughtsOffThePlayer(): void {
     const player = this.player as Phaser.GameObjects.Sprite | undefined;
@@ -12631,8 +12660,11 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const body = player.getBounds();
+    const spot = this.yardWayMark?.spot;
+    const arrow = spot ? new Phaser.Geom.Rectangle(spot.x * TILE_SIZE, spot.y * TILE_SIZE, TILE_SIZE, TILE_SIZE) : null;
     for (const thought of [...this.thoughts.values(), ...(this.shoreKeeper ? [this.shoreKeeper.bubble] : [])]) {
-      const over = Phaser.Geom.Intersects.RectangleToRectangle(new Phaser.Geom.Rectangle(thought.x, thought.y, THOUGHT_WIDTH, THOUGHT_HEIGHT), body);
+      const bubble = new Phaser.Geom.Rectangle(thought.x, thought.y, THOUGHT_WIDTH, THOUGHT_HEIGHT);
+      const over = Phaser.Geom.Intersects.RectangleToRectangle(bubble, body) || (arrow !== null && Phaser.Geom.Intersects.RectangleToRectangle(bubble, arrow));
       thought.setAlpha(over ? 0 : 1);
     }
   }
@@ -12981,6 +13013,12 @@ interface Escort {
    * theirs (`oakComesAlong`). He comes along; he does not lead.
    */
   oakWay?: readonly GridPosition[] | null;
+  /**
+   * With his place on the player's way in to the spot, Oak's way waits a step
+   * off it (`oakStandsAside`): this is his step into his place, taken once they
+   * are on the spot (`thereWithOak`).
+   */
+  stepIn?: readonly GridPosition[] | null;
   /** How long the walk has been the player's, for `OAK_COMES_ALONG_MS`. */
   theirsMs?: number;
   /** What happens when the walk is over: Joy, the POLICEMAN, the next keeper, or THE BOLTHOLE's door. */
