@@ -4,6 +4,7 @@ import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames'
 import { TILE_SIZE } from '../worldMap';
 import { placeCaptions, type Rect } from '../ui/labelPlacement';
 import { tabOverGame } from '../feedback/feedbackTabCover';
+import { FEEDBACK_TAB_LENGTH } from '../display/menuStage';
 import { WorldLabel } from '../ui/WorldLabel';
 import { BASE_DOORS, doorFace, type BaseDoor } from './doors';
 import { BASE_MAP_HEIGHT, BASE_MAP_WIDTH, BASE_SPAWN } from './baseMap';
@@ -215,10 +216,14 @@ describe('the harbour door captions', () => {
 
   it('writes no door name under the FEEDBACK tab, from the spawn, any doorstep or the way east', () => {
     // The yard at 1200x768, drawn three to the pixel: the tab stands half way
-    // down the window's right edge, 30 by 112 (`style.css`), over the map. THE
+    // down the window's right edge, 30 by `FEEDBACK_TAB_LENGTH` (`style.css`), over the map. THE
     // BOLTHOLE's name was seated against the screen's edge and read THE BOLTHOL.
-    const tab = tabOverGame({ left: 1170, top: 328, width: 30, height: 112 }, { left: 0, top: 0, width: 1200, height: 768 }, VIEW);
-    expect(tab).toEqual({ x: 390, y: 109, width: 10, height: 38 });
+    const tab = tabOverGame(
+      { left: 1170, top: 768 / 2 - FEEDBACK_TAB_LENGTH / 2, width: 30, height: FEEDBACK_TAB_LENGTH },
+      { left: 0, top: 0, width: 1200, height: 768 },
+      VIEW,
+    );
+    expect(tab).toEqual({ x: 390, y: 108, width: 10, height: 40 });
     const onScreen = (tile: GridPosition) => {
       const view = viewOn(tile);
       return { ...tab!, x: tab!.x + view.x, y: tab!.y + view.y };
