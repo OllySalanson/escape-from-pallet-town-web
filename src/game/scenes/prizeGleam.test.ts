@@ -24,9 +24,20 @@ import { WorldScene } from './WorldScene';
 /** A drawn thing on the map: the scene's `add` calls chain, and it can be destroyed. */
 function drawn(kind: string) {
   const object: Record<string, unknown> = { kind, destroyed: false };
-  for (const method of ['setDepth', 'fillStyle', 'fillRect', 'setPosition']) {
+  const rects: number[][] = [];
+  object.rects = rects;
+  object.alpha = 1;
+  for (const method of ['setDepth', 'fillStyle', 'setPosition']) {
     object[method] = () => object;
   }
+  object.fillRect = (...rect: number[]) => {
+    rects.push(rect);
+    return object;
+  };
+  object.clear = () => {
+    rects.length = 0;
+    return object;
+  };
   object.destroy = () => {
     object.destroyed = true;
   };
@@ -88,5 +99,44 @@ describe('a prize picked up off the ground', () => {
     expect(driven.collectLootHere(PRIZE)).toEqual(['You found a WEIR KEY!']);
     expect(made.every((object) => object.destroyed)).toBe(true);
     expect(tweened.size).toBe(0);
+  });
+
+  it('pulses its light in whole pixels, its arms drawing in a pixel at a time and never scaled', () => {
+    const made: Record<string, unknown>[] = [];
+    const tweens: Record<string, unknown>[] = [];
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, {
+      add: {
+        image: () => drawn('image'),
+        graphics: () => {
+          const graphics = drawn('graphics');
+          made.push(graphics);
+          return graphics;
+        },
+      },
+      tweens: { add: (config: Record<string, unknown>) => tweens.push(config) },
+      lootForCurrentMap: () => [PRIZE],
+      isLootAvailable: () => true,
+      collectedLootIds: new Set<string>(),
+      lootSprites: new Map(),
+      prizeLabels: new Map(),
+      prizeGleams: new Map(),
+      mapObjects: [],
+      worldLabels: [],
+      packReseated: false,
+    });
+    (scene as unknown as { createLoot(): void }).createLoot();
+    const gleam = made.find((object) => object.kind === 'graphics') as { alpha: number; rects: number[][] };
+    const pulse = tweens.find((tween) => tween.targets === gleam) as { scale?: unknown; onUpdate: () => void };
+    expect(pulse.scale).toBeUndefined();
+
+    const reaches = new Set<number>();
+    for (let alpha = 1; alpha >= 0.35; alpha -= 0.01) {
+      gleam.alpha = alpha;
+      pulse.onUpdate();
+      expect(gleam.rects.flat().every(Number.isInteger)).toBe(true);
+      reaches.add(Math.max(...gleam.rects.map(([, , width, height]) => Math.max(width, height))) / 2);
+    }
+    expect([...reaches].sort()).toEqual([5, 6, 7, 8]);
   });
 });
