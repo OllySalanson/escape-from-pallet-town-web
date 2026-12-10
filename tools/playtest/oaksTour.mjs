@@ -36,6 +36,13 @@
 // SUN HAT over to the COURSE KEEPER themselves, and the ending plays there,
 // Oak on the radio.
 //
+// --reload, from --mission=3 on: out in the yard with Oak on the short walk,
+// the page is reloaded and CONTINUE pressed, as a save taken mid-walk is come
+// back to. Oak is waiting beside the keeper's spot with the yard's chevron over
+// it, and the walk goes on from there (the first session's look, 10 Dec 2026:
+// after mission 9 the READER stood at the cloud's edge with no mark, and Oak's
+// walk was gone).
+//
 // --names plays it over the local harbour stand-in (`?harbour=local`), which
 // gives test mode a names service, as a plain build has: a save with no name is
 // asked YOUR NAME? each time a raid comes home (`BaseScene.askTheNameOnceHome`).
@@ -60,7 +67,7 @@
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1]] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1] | --window=WxH] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -79,14 +86,15 @@ const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
 const ownWay = args.includes('--own-way');
+const reloadMidWalk = args.includes('--reload');
 // --name=ASH answers the name screen with a name rather than LATER (the local stand-in's, never sent anywhere).
 const typedName = option('name');
 const live = args.includes('--live');
 if (live && typedName !== undefined) throw new Error('--name is never given on the live project (--live): it would stand the driven player in everybody\'s harbour');
 const names = args.includes('--names') || typedName !== undefined || live;
 const LADDER = MISSION_LADDER;
-if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (ownWay && mission < 3)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
+if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || ((ownWay || reloadMidWalk) && mission < 3) || (ownWay && reloadMidWalk)) {
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
@@ -96,7 +104,9 @@ if (names && !live) url.searchParams.set('harbour', 'local');
 // --dpr=1 draws the same CSS layout at a seventh of the pixels, for a loaded machine.
 const phone = option('phone') && DEVICES[option('phone')] ? { ...DEVICES[option('phone')], ...(option('dpr') ? { deviceScaleFactor: Number(option('dpr')) } : {}) } : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
-const viewport = phone ? { width: phone.width, height: phone.height } : PIXEL_WINDOW;
+// --window=1280x720 plays it in a window of that size rather than the drivers' usual one.
+const windowSize = option('window')?.split('x').map(Number);
+const viewport = phone ? { width: phone.width, height: phone.height } : windowSize ? { width: windowSize[0], height: windowSize[1] } : PIXEL_WINDOW;
 const browser = port ? attachBrowser(Number(port), { window: viewport }) : await launchBrowser({ window: viewport });
 const WORLD = `${GAME}.scene.getScene('world')`;
 const BASE = `${GAME}.scene.getScene('base')`;
@@ -213,6 +223,8 @@ try {
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
+      way: b.yardWayMark ? { x: Math.floor(b.yardWayMark.target.x / 16), y: Math.floor(b.yardWayMark.target.y / 16) } : null,
+      spot: e?.spot ?? null, short: e?.short ?? null,
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
     }; })()`);
@@ -264,6 +276,7 @@ try {
   let sawCheer = null;
   let spokeToKeeper = false;
   let outside = false;
+  let reloaded = null;
   let wentIn = false;
   let cameOut = false;
   let quiet = 0;
@@ -359,6 +372,27 @@ try {
         await wait(200);
         continue;
       }
+      // A save come back to mid-walk: reloaded, and CONTINUE on the title.
+      if (reloadMidWalk && !reloaded) {
+        await wait(1200);
+        await shot('before-the-reload', true);
+        const lifted = (await saved()).raidProgress.cloudLifted;
+        await page.send('Page.reload', {});
+        await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 });
+        if (!live) await page.evaluate(`${GAME}.pauseLoop()`);
+        for (let guard = 0; guard < 60 && !(await page.evaluate(`${GAME}.scene.isActive('base') && ${BASE}.ready`)); guard += 1) {
+          const title = await page.evaluate(`(() => { const t = ${GAME}.scene.getScene('title'); document.querySelector('[data-name-away]')?.click(); return Boolean(t?.sys.isActive() && !t.naming && !t.hasStarted); })()`);
+          if (title) await press('Space');
+          await wait(500);
+        }
+        await until(`${GAME}.scene.isActive('base') && ${BASE}.ready`, 'CONTINUE, into the harbour');
+        await wait(2500);
+        reloaded = { ...(await state()), liftedBefore: lifted, liftedAfter: (await saved()).raidProgress.cloudLifted };
+        console.log(`     after the reload: ${JSON.stringify(reloaded)}`);
+        await shot('after-the-reload', true);
+        quiet = 0;
+        continue;
+      }
     }
     if (at.stamp && !sawStamp) {
       sawStamp = true;
@@ -406,6 +440,10 @@ try {
     if (outside && !at.line && at.phase === null && !at.stamp && heard.some((line) => EXPECTED[EXPECTED.length - 1].test(line))) {
       break;
     }
+    // Back from the reload with nobody to walk on with: nothing more will happen.
+    if (reloaded && !at.line && at.phase === null && !at.stamp && quiet > 150) {
+      break;
+    }
     await wait(100);
   }
   await wait(4000);
@@ -430,6 +468,11 @@ try {
     check(asked >= 0 && EXPECTED[0].test(heard[asked + 1] ?? ''), `YOUR NAME? came once the hall had finished, and the tour straight after it (${JSON.stringify(heard.slice(Math.max(0, asked - 1), asked + 2))})`);
   }
   if (!ownWay && mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
+  if (reloadMidWalk) {
+    check(reloaded?.liftedAfter === reloaded?.liftedBefore, `the reload lifted no cloud: the walk is still owed (${reloaded?.liftedBefore} then ${reloaded?.liftedAfter})`);
+    check(reloaded?.phase === 'with-oak' && reloaded.short === true, `back from the reload, Oak is waiting to walk on, and ESC still lets them go (${JSON.stringify(reloaded)})`);
+    check(Boolean(reloaded?.way && reloaded.spot && reloaded.way.x === reloaded.spot.x && reloaded.way.y === reloaded.spot.y), `the yard's chevron is over the keeper's spot (${JSON.stringify(reloaded?.way)} at ${JSON.stringify(reloaded?.spot)})`);
+  }
   const progress = (await saved()).raidProgress;
   if (mission === LADDER.length) {
     check(Boolean(sawCheer), `every mission's thing rose over the player, and fireworks went up (${JSON.stringify(sawCheer)})`);

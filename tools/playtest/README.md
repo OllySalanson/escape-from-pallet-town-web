@@ -592,7 +592,7 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1]]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
 put in the vault there and the missions before it handed over (or, with
 `--tab`, in a tab another driver left in the hall with the thing home:
@@ -605,7 +605,10 @@ its door going up, and Oak giving MISSION 3 and going to his lab's cloud. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab; `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
-the thing still to hand over. Every line said is printed and pictured, eight
+the thing still to hand over, and `--reload` reloads the page out in the yard
+with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
+chevron over their spot and the cloud still owed
+(`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
 are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
 `docs/screens/guided-ladder/short-tour/`). `--names` plays it over the local
