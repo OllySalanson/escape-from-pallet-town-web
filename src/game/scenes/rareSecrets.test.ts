@@ -402,6 +402,50 @@ describe('THE HERON THAT IS NOT', () => {
     expect(bubble.x + bubble.width).toBeGreaterThan(heronMan.position.x * 16 + 8);
   });
 
+  it("never seats a call's bubble over somebody else standing about (the 10 Dec playtest: \"Pip! Wait for me!\" over a townsperson)", () => {
+    const { internals } = stood(0);
+    const scene = internals as unknown as Record<string, unknown> & { advanceVillageCalls(deltaMs: number): void };
+    const map = scene.currentMap as { entities: readonly WorldEntity[] };
+    const heronMan = map.entities.find((candidate) => candidate.secret === heron.id && candidate.kind === 'npc' && candidate.pokemon === undefined)!;
+    const top = heronMan.position.y * 16 + 16 - 27;
+    const sprite = { x: heronMan.position.x * 16, y: top, visible: true, getBounds: () => ({ centerX: heronMan.position.x * 16 + 8, top }) };
+    const drawn = (): unknown => new Proxy({}, { get: (_target, key) => (key === 'width' ? 84 : key === 'height' ? 12 : () => drawn()) });
+    const call = (others: ReadonlyMap<string, { x: number; y: number; visible: boolean }>) => {
+      Object.assign(scene, {
+        npcSprites: new Map<string, unknown>([[heronMan.id, sprite], ...others]),
+        npcAppearances: new Map<string, unknown>([[heronMan.id, {}], ...[...others.keys()].map((id) => [id, {}] as const)]),
+        add: { graphics: drawn, text: drawn },
+        targetTile: null,
+        voyaging: null,
+        isWarping: false,
+        pendingHubTransition: false,
+        trainerPrompt: undefined,
+        dialogBox: { visible: false },
+        villageBubble: null,
+        villageCall: { saying: { id: heronMan.id, words: 'Hush. There it goes.', leftMs: 2_000 }, untilNextMs: 0, lastId: heronMan.id },
+      });
+      scene.advanceVillageCalls(16);
+      return (scene.villageBubble as { box: { x: number; y: number; width: number; height: number } } | null)?.box ?? null;
+    };
+    const view = { left: 32, top: 16, width: 4_000, height: 4_000 };
+    Object.assign((scene.cameras as { main: object }).main, { worldView: view });
+    const free = call(new Map())!;
+    // A townsperson standing with their head where that bubble was seated: their drawn part,
+    // hair (five pixels down the sheet) to soles, as `createFigure` stands a sprite.
+    const neighbour = { x: free.x, y: free.y - 5, visible: true };
+    const seated = call(new Map([['neighbour', neighbour]]));
+    const body = { x: neighbour.x, y: neighbour.y + 5, width: 16, height: 23 };
+    // Slid clear of them over the Heron Man, or not said at all: never over them.
+    if (seated) {
+      const over = seated.x < body.x + body.width && body.x < seated.x + seated.width && seated.y < body.y + body.height && body.y < seated.y + seated.height;
+      expect(over).toBe(false);
+      expect(seated.x).toBeLessThan(heronMan.position.x * 16 + 8);
+      expect(seated.x + seated.width).toBeGreaterThan(heronMan.position.x * 16 + 8);
+    }
+    // One hidden away is nobody in the way.
+    expect(call(new Map([['neighbour', { ...neighbour, visible: false }]]))).toEqual(free);
+  });
+
   it("never seats a call's bubble under an open search panel (the fresh-player playtest, 2 Dec 2026: \"Not fai\")", () => {
     const { internals } = stood(0);
     const scene = internals as unknown as Record<string, unknown> & { advanceVillageCalls(deltaMs: number): void };

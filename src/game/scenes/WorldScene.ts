@@ -4013,7 +4013,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // over them and cut by it, "Wait for me!" with no left side (visual hunt,
     // 5 Dec 2026). The screen's sides are walls it slides along clear of.
     const view = this.cameras?.main?.worldView;
-    const clearOf = [...this.callKeepsClear(), ...(view ? offScreenSides(view) : [])];
+    // And clear of everybody else standing about: "Pip! Wait for me!" was
+    // seated over the townsperson up and to the left of its speaker, at night
+    // in the square (the 10 Dec playtest, fault 8). Slid along, it clears them
+    // and stays over its speaker; lifted over them, it hangs off nobody, and
+    // goes unsaid as one lifted over a name does.
+    const clearOf = [...this.callKeepsClear(), ...this.othersAbout(saying.id), ...(view ? offScreenSides(view) : [])];
     // A world handed in without its constructor (a test's) has no captions seated.
     const placed = this.villageBubble.place(bounds.centerX, tip, null, [...clearOf, ...(this.seatedCaptions ?? [])]);
     // And clear of the names on the screen, which are what LOOK is held to
@@ -4063,6 +4068,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const view = this.cameras.main.worldView;
     const pinned = this.screenFurniture().map((chip) => ({ ...chip, x: chip.x + view.left, y: chip.y + view.top }));
     return [...this.captionPlayer(), ...this.signRects(), ...pinned];
+  }
+
+  /** Every figure in sight but the one speaking - the townsfolk, the trainers and the partner - as each is drawn. */
+  private othersAbout(speakerId: string): Rect[] {
+    const figures: Rect[] = [];
+    for (const id of this.npcAppearances.keys()) {
+      const sprite = id === speakerId ? undefined : this.npcSprites.get(id);
+      if (sprite?.visible) {
+        // Its drawn part, hair to soles, as `figureRect` measures the player:
+        // the frame's clear pixels over a head are room a bubble may use.
+        figures.push({ x: sprite.x, y: sprite.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT });
+      }
+    }
+    const partner = this.partner?.standingTile();
+    return partner ? [...figures, figureRect(partner)] : figures;
   }
 
   /** Every sign standing on this map, a tile each. */
