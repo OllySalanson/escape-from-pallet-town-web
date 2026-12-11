@@ -3877,6 +3877,19 @@ export class BattleScene extends Phaser.Scene {
     if (this.runSession) {
       this.runSession.itemLessonSaid = true;
     }
+    // The menu comes back on the command the line names - HEAL in a wild
+    // fight, ITEM in a hunter's - as the catch's comes back on BALL. On FIGHT,
+    // a newcomer pressing only OK never drank a Potion: Oak said "Hurt? HEAL
+    // gives it a POTION!" at 3 of 18 HP, the next OK scratched, and BLUE's
+    // EEVEE ended the first raid 28 seconds in with three Potions unopened
+    // (the launch rounds, 11 Dec 2026). Drunk, the cursor is back on FIGHT
+    // (`useItem`), so the same player attacks again.
+    const actions = this.mainActions();
+    const heal = actions.findIndex((action) => action.type === 'quick-heal');
+    const named = heal >= 0 ? heal : actions.findIndex((action) => action.type === 'choose-item');
+    if (named >= 0) {
+      this.lastMainCommand = named;
+    }
     return [line];
   }
 

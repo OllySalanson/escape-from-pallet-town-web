@@ -1343,6 +1343,48 @@ describe('the teaching fight teaching ITEM', () => {
     }
     expect(dialog.shownMessages).toContain('OAK: Hurt? Open ITEM and give it a POTION!');
     expect(dialog.shownMessages.join(' ')).not.toContain('HEAL gives it');
+    // And the menu is back on ITEM, the command the line names.
+    const battle = scene as unknown as { selectedCommand: number; mainActions(): readonly { readonly type: string }[] };
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-item');
+  });
+
+  // The launch rounds, 11 Dec 2026: a newcomer pressing only OK heard "Hurt?
+  // HEAL gives it a POTION!" at 3 of 18 HP with the cursor on FIGHT, scratched
+  // on, and lost the first raid with three Potions unopened.
+  it('brings the menu back on HEAL, the command the line names, and on FIGHT once it is drunk', () => {
+    const charmander = new Pokemon(CHARMANDER, 5);
+    charmander.currentHp = Math.floor(charmander.maxHp / 2) + 1;
+    const { scene, dialog } = createBattleSceneHarness({
+      teachingBattle: true,
+      party: new PokemonParty([charmander]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      confirm(): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+      state: { player: { currentHp: number } };
+    };
+    const readOn = (): void => {
+      dialog.isCurrentMessageComplete = true;
+      for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+        battle.onMessagesComplete();
+      }
+    };
+    playTurn(scene);
+    readOn();
+    expect(dialog.shownMessages).toContain(ITEM_LESSON);
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('quick-heal');
+
+    // One OK drinks the Potion, and the next menu is on FIGHT again.
+    const hurt = battle.state.player.currentHp;
+    battle.confirm();
+    readOn();
+    expect(battle.state.player.currentHp).toBeGreaterThan(hurt);
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-fight');
   });
 });
 
