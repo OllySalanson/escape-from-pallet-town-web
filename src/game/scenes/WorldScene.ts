@@ -662,7 +662,8 @@ import {
   isHunterContactingPlayer,
   type HunterState,
 } from '../world/hunter';
-import { planTapWalk, type TapWalk } from '../world/tapWalk';
+import { planGroundWalk, planTapWalk, type TapWalk } from '../world/tapWalk';
+import { WalkMarker } from '../world/walkMarker';
 import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, type HunterRival } from '../world/hunters';
 import {
   HunterPack,
@@ -1667,8 +1668,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private callerPlate: CallerPlate | null = null;
   /** A mission given out here, its ribbon stamped on the screen (`base/missionStamp.ts`). */
   private missionStamp: MissionStamp | null = null;
-  /** A walk a tap asked for, to the thing tapped (`world/tapWalk.ts`). */
-  private tappedWalk: TapWalk | null = null;
+  /**
+   * A walk a tap asked for (`world/tapWalk.ts`): to the thing tapped, which it
+   * answers once there, or onto the ground tapped. `at` is the tile its next
+   * step starts from, so a walk the ground moved on - ice, a roll - is planned
+   * again from where the player is; `replannedFrom` is where it last was, so a
+   * step that never happens is given up on rather than asked for forever.
+   */
+  private tappedWalk: (TapWalk & { readonly answers: boolean; at: GridPosition; replannedFrom: GridPosition | null }) | null = null;
+  /** The ring on the ground where a tapped walk is going (`world/walkMarker.ts`); made on the first tap. */
+  private walkMarker: WalkMarker | null = null;
   /** O was pressed mid-step: he is called on the tile the step ends on. */
   private radioDue = false;
   /** THE MAP, while it is open over the raid: the world goes on under it (`openMap`). */
@@ -1854,6 +1863,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Its graphics went with the scene that started the fight.
     this.battleWipe = undefined;
     this.tappedWalk = null;
+    // Its picture went with the last raid's scene.
+    this.walkMarker = null;
     this.refusedLootIds.clear();
     // Its pictures went with the last raid's scene; its textures stay, for the next raid under the same cloud.
     this.raidCloudView = null;
@@ -2155,10 +2166,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     this.input.on?.('pointerdown', clicked);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.input.off?.('pointerdown', clicked));
-    // A tap on a thing walks up to it, as THE RAID ARENA's hall does.
+    // A tap on a thing walks up to it, as THE RAID ARENA's hall does; a finger on the ground walks there.
     const tapped = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
       if (over.length === 0) {
-        this.walkToTapped({ x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) });
+        this.walkToTapped(
+          { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) },
+          pointer.wasTouch === true || touchPlay(),
+        );
       }
     };
     this.input.on?.('pointerdown', tapped);
@@ -2454,6 +2468,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.tappedWalk && !this.mayTakeATap()) {
       this.callOffTappedWalk();
     }
+    this.walkMarker?.update(deltaMs);
     this.settlePanelLean(deltaMs);
     // Before the raid's own frame, which steps and catches with the hunter the
     // room shares (`raidRoom/groupHunter.ts`).
@@ -8626,38 +8641,58 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * A tap on a thing in the raid: walk up beside it, face it and do what OK
+   * A tap in the raid. On a thing: walk up beside it, face it and do what OK
    * does there, as THE RAID ARENA's hall walks up to what it is tapped on - a
    * player who learned to tap in the hall was ignored in the raid (the
-   * missions tester's phone pass, 6 Dec 2026). A tap on bare ground does
-   * nothing; the pad walks.
+   * missions tester's phone pass, 6 Dec 2026). On the ground, by a finger:
+   * walk there the shortest way round, or up to it if it is solid - tapping
+   * where to go was a phone player's very first move, and it did nothing (the
+   * launch morning, 11 Dec 2026). A ring lands where the walk is going; a spot
+   * nobody can get to gets a red cross and the refusal, and nobody moves. A
+   * mouse on the ground does nothing: the keys walk, and a click into the
+   * window must not set anybody off.
    */
-  private walkToTapped(tile: GridPosition): void {
-    if (!this.mayTakeATap() || !this.answersATap(tile)) {
+  private walkToTapped(tile: GridPosition, byTouch: boolean): void {
+    if (!this.mayTakeATap()) {
+      return;
+    }
+    const answers = this.answersATap(tile);
+    if (!answers && !byTouch) {
       return;
     }
     // Mid-step, the walk is planned from where the step is going.
     const from = this.targetTile ?? this.currentTile;
-    const walk = planTapWalk(from, tile, this.bounds, (at) => this.isBlocked(at));
+    const walk = this.planTappedWalk(from, tile, answers);
+    this.walkMarker ??= new WalkMarker(this, this.reducedMotion);
     if (!walk) {
+      this.tappedWalk = null;
       audioManager.play('denied');
+      this.walkMarker.refuse(tile);
       return;
     }
-    this.tappedWalk = walk;
+    this.tappedWalk = { ...walk, answers, at: from, replannedFrom: null };
+    this.walkMarker.headFor(tile);
+  }
+
+  private planTappedWalk(from: GridPosition, tile: GridPosition, answers: boolean): TapWalk | null {
+    const blocked = (at: GridPosition): boolean => this.isBlocked(at);
+    return answers ? planTapWalk(from, tile, this.bounds, blocked) : planGroundWalk(from, tile, this.bounds, blocked);
   }
 
   /** A tapped walk stops where it is: a key, a box, a fight or the hunter took the player's attention. */
   private callOffTappedWalk(): void {
     this.tappedWalk = null;
+    this.walkMarker?.clear();
   }
 
   /**
    * The input a tapped walk gives this frame: its next step, while no key is
    * down - any key calls it off and is answered instead. Once there, it faces
-   * the thing and does what OK would, and the frame is spent (null).
+   * the thing and does what OK would, or stands on the ground tapped - or, at a
+   * door it was tapped on, goes through it - and the frame is spent (null).
    */
   private followTappedWalk(input: GridInputState): GridInputState | null {
-    const walk = this.tappedWalk;
+    let walk = this.tappedWalk;
     if (!walk) {
       return input;
     }
@@ -8665,19 +8700,44 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.callOffTappedWalk();
       return input;
     }
-    const step = walk.steps.shift();
-    if (step) {
-      // A step refused on the way - somebody walked into it - ends the walk where it is.
-      if (this.isBlocked(nextTileFromDirection(this.currentTile, step))) {
+    if (walk.at.x !== this.currentTile.x || walk.at.y !== this.currentTile.y) {
+      // The ground carried the player on - ice, a roll - or a step was turned
+      // aside: the rest is planned again from here, once a tile.
+      const stuck = walk.replannedFrom?.x === this.currentTile.x && walk.replannedFrom?.y === this.currentTile.y;
+      const again = stuck ? null : this.planTappedWalk(this.currentTile, walk.target, walk.answers);
+      if (!again) {
         this.callOffTappedWalk();
         return input;
       }
+      walk = { ...again, answers: walk.answers, at: { ...this.currentTile }, replannedFrom: { ...this.currentTile } };
+      this.tappedWalk = walk;
+    }
+    const step = walk.steps.shift();
+    if (step) {
+      const next = nextTileFromDirection(this.currentTile, step);
+      // A step refused on the way - somebody walked into it - ends the walk where it is.
+      if (this.isBlocked(next)) {
+        this.callOffTappedWalk();
+        return input;
+      }
+      walk.at = next;
       return { up: step === 'up', down: step === 'down', left: step === 'left', right: step === 'right' };
     }
     this.tappedWalk = null;
-    this.facing = walk.facing;
-    this.showIdlePose();
-    this.tryInteract();
+    if (walk.facing) {
+      this.facing = walk.facing;
+      this.showIdlePose();
+    }
+    if (walk.answers) {
+      this.walkMarker?.clear();
+      this.tryInteract();
+      return null;
+    }
+    this.walkMarker?.arrive();
+    // A door tapped on is gone through, as the key into it would.
+    if (walk.facing && getWarpAt(this.currentMap, this.currentTile, 'push', walk.facing)) {
+      this.tryPushThrough(walk.facing);
+    }
     return null;
   }
 
