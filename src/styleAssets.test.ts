@@ -27,8 +27,11 @@ function fileUrls(css: string): string[] {
 }
 
 describe("the stylesheet's files", () => {
-  it('asks for the game font and the figure sheet at all', async () => {
-    // Without this the other two pass on a stylesheet that names nothing.
+  it('asks for the game font and a picture at all', async () => {
+    // Without this the other two pass on a stylesheet that names nothing. It
+    // asks for a picture of any name rather than one sheet: #1832 took the
+    // defeat line-up's figures, the last rule that drew `character.png`, and
+    // this test went red on every run while CI's slow shard looked like a flake.
     const server = await createServer({
       root: ROOT,
       logLevel: 'silent',
@@ -38,7 +41,7 @@ describe("the stylesheet's files", () => {
       const css = (await server.transformRequest('/src/style.css?direct'))?.code ?? '';
       const urls = fileUrls(css);
       expect(urls.some((url) => url.endsWith('orange-kid.woff2'))).toBe(true);
-      expect(urls.some((url) => url.endsWith('character.png'))).toBe(true);
+      expect(urls.some((url) => url.endsWith('.png'))).toBe(true);
     } finally {
       await server.close();
     }
