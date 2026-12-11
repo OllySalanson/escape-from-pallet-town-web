@@ -278,7 +278,7 @@ import { gymOf, nextGym } from '../world/valeQuarters';
 import { fieldHealHint } from '../world/fieldHealHint';
 import { FIRST_WORDS } from '../hub/firstWords';
 import {
-  FIRST_CATCH_AGAIN_LINE,
+  firstCatchAgainLine,
   FIRST_CATCH_NO_BALL_LINE,
   afterAMissedCatch,
   FIRST_CATCH_CUE,
@@ -9180,7 +9180,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const another = this.firstCatchFigure();
     const next = afterAMissedCatch({ anotherStands: another !== undefined, ballInPack: carriedBalls(this.bag).length > 0 });
     if (next === 'again') {
-      this.interrupt([FIRST_CATCH_AGAIN_LINE]);
+      // A raid written down before the fight's ending was kept says what it always did.
+      this.interrupt([firstCatchAgainLine(this.runSession?.firstCatch?.knockedOut !== false)]);
       return true;
     }
     if (next === 'no-ball' && another && this.runSession?.firstCatch) {

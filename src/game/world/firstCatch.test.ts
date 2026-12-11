@@ -5,6 +5,8 @@ import { catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battle
 import {
   afterAMissedCatch,
   FIRST_CATCH_AGAIN_LINE,
+  FIRST_CATCH_STILL_OWED_LINE,
+  firstCatchAgainLine,
   FIRST_CATCH_LEVEL,
   FIRST_CATCH_NO_BALL_LINE,
   firstCatchCaughtForMissionLines,
@@ -154,6 +156,14 @@ describe('after a first fight that caught nothing', () => {
     expect(afterAMissedCatch({ anotherStands: true, ballInPack: false })).toBe('no-ball');
     expect(afterAMissedCatch({ anotherStands: false, ballInPack: true })).toBe('done');
     expect(afterAMissedCatch({ anotherStands: false, ballInPack: false })).toBe('done');
+  });
+
+  it('says the first one fainted only when it did', () => {
+    expect(firstCatchAgainLine(true)).toBe(FIRST_CATCH_AGAIN_LINE);
+    // Run from, the bird is still at full HP: the catch is still owed, in the words a held ride says it in.
+    expect(firstCatchAgainLine(false)).toBe(rideHeldLine("JOY's MEDICINE BAG", true));
+    expect(firstCatchAgainLine(false)).toBe(FIRST_CATCH_STILL_OWED_LINE);
+    expect(firstCatchAgainLine(false)).not.toMatch(/faint/i);
   });
 
   it('says so in one line that fits the box', () => {

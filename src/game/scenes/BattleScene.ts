@@ -4187,6 +4187,19 @@ export class BattleScene extends Phaser.Scene {
     session.guardBeaten = guard;
   }
 
+  /**
+   * How the first raid's catch fight ended, for Oak on the way back
+   * (`WorldScene.sayFirstCatchOutcome`): knocked out, or left standing by a
+   * player who ran. A fight run from ends as it stood, so only a win is the
+   * Pidgey fainting.
+   */
+  private noteFirstCatchFight(): void {
+    const first = this.runSession?.firstCatch;
+    if (this.catchLesson !== null && first && !first.answered) {
+      first.knockedOut = this.state.outcome === 'victory';
+    }
+  }
+
   private storeCaughtPokemon(): void {
     const caughtPokemon = this.state.enemy.pokemon;
     // A Pokemon in a ball is never one that fainted. Only a beaten legend's one
@@ -6011,6 +6024,7 @@ export class BattleScene extends Phaser.Scene {
         this.runSession?.manager.registerTrainerDefeat();
       }
       this.settleGuard();
+      this.noteFirstCatchFight();
       this.persistActivePokemonHp();
       // Typed as the whole carriage, so a field the world packed and this
       // scene forgot to hand back is a compile error rather than a raid that

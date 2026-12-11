@@ -8,9 +8,11 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { Bag } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { BULBASAUR, Pokemon } from '../pokemon';
 import { RunManager } from '../run';
+import { FIRST_CATCH_AGAIN_LINE, FIRST_CATCH_STILL_OWED_LINE } from '../world/firstCatch';
 import { WorldScene } from './WorldScene';
 
 interface Choosing {
@@ -200,5 +202,49 @@ describe("a gym's door, with a mission's thing in the pack", () => {
     const { compass, carry } = outForAMission(true, true);
     carry();
     expect(compass.raidWay().cue).not.toBe('CERULEAN GYM: NORTH');
+  });
+});
+
+interface BackFromTheFight {
+  sayFirstCatchOutcome(): boolean;
+}
+
+/** Back in the square from the first PIDGEY's fight with nothing caught, the other one still standing and a ball to throw. */
+function backWithNoCatch(knockedOut: boolean | undefined): { readonly scene: BackFromTheFight; readonly said: string[][] } {
+  const said: string[][] = [];
+  const bag = new Bag();
+  bag.add('poke-ball', 3);
+  const scene = Object.create(WorldScene.prototype) as WorldScene;
+  Object.assign(scene as object, {
+    currentTile: { x: 12, y: 0 },
+    bag,
+    runSession: {
+      manager: { snapshot: () => ({ elapsedMs: 4000, caughtPokemon: [] }) },
+      firstCatch: { tried: ['pidgey-a'], caughtBefore: 0, answered: false, caught: false, ...(knockedOut === undefined ? {} : { knockedOut }) },
+    },
+    firstCatchFigure: () => ({ id: 'pidgey-b' }),
+    interrupt: (lines: string[]) => said.push(lines),
+  });
+  return { scene: scene as unknown as BackFromTheFight, said };
+}
+
+describe('Oak, after a first fight that caught nothing', () => {
+  it('says the PIDGEY fainted when it was knocked out', () => {
+    const { scene, said } = backWithNoCatch(true);
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([[FIRST_CATCH_AGAIN_LINE]]);
+  });
+
+  it('never says it fainted of one the player ran from', () => {
+    // The launch rounds, 11 Dec 2026: RUN, "Got away safely!", and then "It fainted!".
+    const { scene, said } = backWithNoCatch(false);
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([[FIRST_CATCH_STILL_OWED_LINE]]);
+  });
+
+  it('says what it always did on a raid written down before the ending was kept', () => {
+    const { scene, said } = backWithNoCatch(undefined);
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([[FIRST_CATCH_AGAIN_LINE]]);
   });
 });
