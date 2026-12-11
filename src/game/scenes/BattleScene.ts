@@ -3854,7 +3854,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * The ITEM lesson, once, on the first turn that hurt: in the teaching fight,
+   * The ITEM lesson, once, on the first turn that hurt - a turn of moves, or
+   * one spent on a ball that broke open (`throwBall`): in the teaching fight,
    * and in any fight of a first-contract raid that has not yet heard it
    * (`owesItemLesson`), because the teaching fight can be left unhurt.
    */
@@ -4088,7 +4089,14 @@ export class BattleScene extends Phaser.Scene {
     this.prepareForcedReplacement();
     this.mode = 'events';
     this.commandContainer.setVisible(false);
-    this.showCombatEvents(events);
+    // A ball that broke open is a turn that hurt as any other, so Oak's HEAL
+    // is owed after it too (`itemLesson` says nothing of a catch or a faint).
+    // Said only after a turn of moves, a newcomer who threw before fighting
+    // took the first PIDGEY's TACKLE three throws running - 18, 11, 8, 5 - with
+    // nothing said, attacked, and heard it at 2 of 18, one critical hit from
+    // losing the first raid in its catch lesson with three Potions unopened
+    // (the launch rounds, 11 Dec 2026).
+    this.showCombatEvents(events, [], this.itemLesson());
   }
 
   /**
