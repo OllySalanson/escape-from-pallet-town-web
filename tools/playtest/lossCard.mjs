@@ -1,0 +1,176 @@
+// A lost raid's result, played as a new player meets it: a brand new save's
+// first raid, JOY's MEDICINE BAG picked up and the team on 1 HP, the raid lost
+// to whatever finds it first, and every screen from the last battle line to
+// the harbour photographed and counted - how many presses it took to get
+// back, and how many words each screen put in front of the player. Fails if
+// the result never comes up, or the way back never leads to the harbour.
+//
+//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live]
+//
+// It steps the game's own loop (`stepFrames`) unless --live, which leaves the
+// game on its own clock and the driver pressing as a person would, a quarter
+// of a second after each thing it sees: the real-speed pass.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
+import { GAME, deploy, sceneIs } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
+
+const args = process.argv.slice(2);
+const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
+if (!base || !outDir) {
+  throw new Error('usage: lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait] [--window=WxH] [--live]');
+}
+const live = args.includes('--live');
+const phone = option('phone') ? DEVICES[option('phone')] : undefined;
+if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
+const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? `${PIXEL_WINDOW.width}x${PIXEL_WINDOW.height}`).split('x').map(Number);
+const window = { width, height };
+mkdirSync(outDir, { recursive: true });
+const url = new URL(base);
+url.searchParams.set('testmode', 'pixels');
+const port = option('port');
+const browser = port ? attachBrowser(Number(port), { window }) : await launchBrowser({ window });
+const WORLD = `${GAME}.scene.getScene('world')`;
+const DESCRIBE = `${GAME}.describe()`;
+const page = await browser.openPage('about:blank');
+const failures = [];
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) failures.push(what);
+};
+const screens = [];
+try {
+  if (phone) await emulateDevice(page, phone);
+  const wait = live ? (ms) => sleep(ms) : (ms) => page.evaluate(`${GAME}.stepFrames(${Math.max(1, Math.ceil(ms / 100))})`);
+  const until = async (expression, what = expression) => {
+    for (let i = 0; i < 600; i += 1) {
+      if (await page.evaluate(expression)) return;
+      await wait(100);
+    }
+    throw new Error(`never saw ${what}`);
+  };
+  const press = async (code) => {
+    await page.keyDown(code);
+    await wait(60);
+    await page.keyUp(code);
+  };
+  const click = async (text) => {
+    await until(
+      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
+      `button "${text}"`,
+    );
+  };
+  const shot = async (name) => {
+    await page.screenshot(`${outDir}/${name}.png`);
+    console.log(`     ${outDir}/${name}.png`);
+  };
+  /**
+   * The words the result's screen puts in front of the player, and what it is:
+   * the card, or - on a build from before it (main before 11 Dec 2026, the
+   * before pictures) - the beat of the old line-up (`[data-defeat]`).
+   */
+  const readScreen = () =>
+    page.evaluate(`(() => {
+      const root = document.querySelector('#screens .extraction-menu') ?? document.querySelector('.extraction-menu');
+      if (!root) return null;
+      const text = root.innerText.replace(/\\s+/g, ' ').trim();
+      return { words: text ? text.split(' ').length : 0, text, beat: root.querySelector('[data-defeat]')?.dataset.beat ?? null, card: Boolean(root.querySelector('[data-moment-stage], [data-loss-stage]')) };
+    })()`);
+  const readThrough = async () => {
+    for (let i = 0; i < 60; i += 1) {
+      const busy = await page.evaluate(`(() => { const w = ${DESCRIBE}.scene.world; return Boolean(w && (w.dialogue || w.choice || w.busy)); })()`);
+      if (!busy) return;
+      await press('Space');
+      await wait(300);
+    }
+  };
+  const stepTo = async (target) => {
+    const plan = await page.evaluate(`(() => {
+      const w = ${WORLD}; const from = w.currentTile; const t = ${JSON.stringify(target)};
+      const key = (p) => p.x + ',' + p.y; const ways = [['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0]];
+      const seen = new Map([[key(from), null]]); const queue = [from];
+      while (queue.length) { const at = queue.shift();
+        if (at.x === t.x && at.y === t.y) { const path = []; let k = key(at); while (seen.get(k)) { const [c, p] = seen.get(k); path.unshift(c); k = p; } return path; }
+        for (const [code, dx, dy] of ways) { const n = { x: at.x + dx, y: at.y + dy }; if (seen.has(key(n)) || (w.isBlocked(n) && !(n.x === t.x && n.y === t.y))) continue; seen.set(key(n), [code, key(at)]); queue.push(n); } }
+      return null; })()`);
+    if (!plan) throw new Error(`no way to ${JSON.stringify(target)}`);
+    for (const code of plan) {
+      if (await page.evaluate(`${GAME}.scene.isActive('battle') || !${GAME}.scene.isActive('world')`)) return;
+      await press(code);
+      await wait(260);
+      if (await page.evaluate(`Boolean(${DESCRIBE}.scene.world?.dialogue)`)) await readThrough();
+    }
+  };
+
+  // --- A new save's first raid, the bag in hand on 1 HP -----------------------
+  await page.send('Page.navigate', { url: url.toString() });
+  // A new player: whatever an earlier run left in this origin is cleared, and
+  // the page loaded again on nothing.
+  await page.waitFor(sceneIs('title'), { timeoutMs: 60000 });
+  await page.evaluate('localStorage.clear()');
+  await page.send('Page.navigate', { url: url.toString() });
+  await deploy(page, url.toString(), { press, click, until, wait, paused: !live, errands: ['medicine-bag'], hp: 1 });
+  await until(sceneIs('world'), 'the raid');
+  await wait(1500);
+  await readThrough();
+  const thing = await page.evaluate(`(() => { const l = ${WORLD}.lootForCurrentMap().find((each) => each.itemId === 'medicine-bag'); return l ? { x: l.position.x, y: l.position.y } : null; })()`);
+  if (thing) await stepTo(thing);
+  await wait(300);
+  await readThrough();
+
+  // --- Lost: whatever finds the team first, or the clock ----------------------
+  const resultUp = `Boolean(document.querySelector('.extraction-menu'))`;
+  for (let i = 0; i < 400 && !(await page.evaluate(resultUp)); i += 1) {
+    if (await page.evaluate(`${GAME}.scene.isActive('battle')`)) {
+      await press('Space');
+      await wait(live ? 600 : 400);
+      continue;
+    }
+    if (await page.evaluate(`Boolean(${DESCRIBE}.scene.world?.dialogue)`)) await press('Space');
+    await wait(live ? 1000 : 2000);
+  }
+  check(await page.evaluate(resultUp), 'the raid is lost, and its result comes up');
+  // The report the screen was handed, so the card can be opened again on it without a raid (`--report` in cardFrames.mjs).
+  writeFileSync(`${outDir}/report.json`, JSON.stringify(await page.evaluate(`${GAME}.scene.getScene('extraction').report`), null, 2));
+
+  // --- Every screen from there to the harbour ---------------------------------
+  // A person reads what is in front of them, then presses: a second and a half
+  // for each screen, as long again once it has settled.
+  let presses = 0;
+  let last = '';
+  for (let i = 0; i < 12; i += 1) {
+    await wait(live ? 2500 : 2500);
+    if (!live) await sleep(2500);
+    const seen = await readScreen();
+    if (!seen) break;
+    if (seen.text !== last) {
+      screens.push({ press: presses, words: seen.words, beat: seen.beat, card: seen.card, text: seen.text });
+      console.log(`     screen ${screens.length} after ${presses} presses: ${seen.words} words${seen.beat ? ` (beat ${seen.beat})` : ''}`);
+      await shot(`${String(screens.length).padStart(2, '0')}-screen`);
+      last = seen.text;
+    }
+    if (await page.evaluate(`Boolean(document.querySelector('[data-continue]')) && !document.querySelector('[data-continue]').disabled`)) {
+      break;
+    }
+    await press('Space');
+    presses += 1;
+  }
+  const words = screens.reduce((sum, screen) => sum + screen.words, 0);
+  console.log(`     ${screens.length} screens, ${presses} presses to the way back, ${words} words in all`);
+  check(await page.evaluate(`Boolean(document.querySelector('[data-continue]'))`), 'the way back is on screen');
+  await press('Enter');
+  await until(`${GAME}.scene.isActive('base')`, 'the harbour');
+  check(true, 'ENTER goes back to the harbour');
+  writeFileSync(`${outDir}/loss-card.json`, JSON.stringify({ window, live, presses, screens }, null, 2));
+} catch (error) {
+  failures.push(String(error?.message ?? error));
+  console.log(`FAIL ${error?.stack ?? error}`);
+  await page.screenshot(`${outDir}/failure.png`).catch(() => {});
+} finally {
+  await browser.close();
+}
+if (failures.length > 0) {
+  console.log(`${failures.length} failed`);
+  process.exit(1);
+}

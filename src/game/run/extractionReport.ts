@@ -49,8 +49,6 @@ export type ExtractionOutcome = 'ESCAPED' | 'WIPED';
 /** Why a lost raid ended, which changes the headline but not the accounting. */
 export type WipeCause = 'defeated' | 'timer';
 
-export type LostTo = 'wild' | 'trainer';
-
 /** How much a successful raid was actually worth, used to grade the headline. */
 export type HaulTier = 'empty' | 'thin' | 'solid' | 'loaded';
 
@@ -70,22 +68,6 @@ export interface ReportPokemon {
   readonly shiny?: true;
   /** Set only for one the last raid lost, come back from where it fell (`RunSnapshot.returnedPokemon`): carried home, not caught. */
   readonly cameBack?: true;
-}
-
-/**
- * One member of the party that was on the field when the raid was lost.
- *
- * The result screen's defeat sequence is built from this rather than from the
- * ledger, because the ledger only lists what was deleted: the secured member
- * came home and would be missing from the line-up that actually went down.
- */
-export interface FallenPokemon extends ReportPokemon {
-  /** True when the secure slot is why this one came home rather than dying. */
-  readonly secured: boolean;
-  /** The one still standing when the party ran out, so it can be named. */
-  readonly lastStand: boolean;
-  /** A catch that waits where the raid fell, one raid (`ExtractionReport.waiting`): neither held nor gone. */
-  readonly waits?: true;
 }
 
 export interface ReportGroup {
@@ -291,21 +273,20 @@ export interface ExtractionReport {
    * result card draws them as empty cells beside what came home
    * (`resultMoment`), so a first raid's ₽75 past JOY's bag is seen to have
    * been there for the taking. Absent when there were none, and on a raid
-   * that was lost, whose sequence is about what it cost.
+   * that was lost, whose card is about what it cost (`lossMoment.ts`).
    */
   readonly leftBehind?: readonly ReportItem[];
-  /**
-   * The party as the raid was lost, in deployment order: as it went down in a
-   * battle, or as it stood when the clock ran out. Present only on a lost raid.
-   */
-  readonly fallen?: readonly FallenPokemon[];
-  /** What won the fight the raid was lost in, when it was lost in one. */
-  readonly lostTo?: LostTo;
   /**
    * What beat you in that fight, when one thing stands out: a fact and a count
    * read off the fight's own lines (`pokemon/battle/whatBeatYou.ts`).
    */
   readonly beatenBy?: string;
+  /**
+   * The Pokémon of the other side's that was out as the last of the team
+   * fell: the lost raid's card stands it over what beat them (`lossMoment.ts`).
+   * Absent for a raid lost to the clock.
+   */
+  readonly foe?: ReportPokemon;
   /**
    * A line for every keeper's badge the raid won, in the badge case's order:
    * the badge, and what its keeper no longer holds. Beating one is the biggest
@@ -331,15 +312,6 @@ export interface ExtractionReport {
    * over a team that cannot deploy sent the player to a lab that refused them.
    */
   readonly baseNote: string | null;
-  /**
-   * What Oak's starter kit put back at base after a lost raid, in words ("a
-   * Satchel and 3 Poké Balls"), or absent when the vault needed nothing. The
-   * wipe's own line about the pack says it too (`defeatSequence.ts`): said
-   * only in `baseNote`, under the ledger, five of the overnight retest's
-   * players (23 Nov 2026) read "gone for good" and then found the same Satchel
-   * and balls at base, and took the loss for a lie.
-   */
-  readonly kitAtBase?: string;
   /**
    * A raid home too soon to pay for the healing it owed (`DAY_CARE_LEAST_RAID_MS`)
    * says so, and what the next raid's clock still is. Absent when nothing is owed.
@@ -399,21 +371,10 @@ export interface ExtractionReportInput {
    * every errand's thing is reported as wanted.
    */
   readonly favoursInHand?: readonly string[];
-  /**
-   * The Pokemon that was out when the party ran out of Pokemon. Naming the one
-   * that actually fell last is the whole point of the defeat sequence, and it
-   * cannot be recovered from the party afterwards: by then they are all at 0 HP.
-   */
-  readonly lastStand?: Pokemon;
-  /**
-   * What won the fight a raid was lost in: a wild Pokemon, or a trainer (the
-   * hunter is one). A wild Pokemon takes nothing off anybody, so the defeat
-   * sequence only says somebody stripped you when somebody was there. Absent
-   * reads as a trainer.
-   */
-  readonly lostTo?: LostTo;
   /** What beat you in the fight the raid was lost in, if one thing stands out (`whatBeatYou`). */
   readonly beatenBy?: string;
+  /** The other side's Pokémon out as the raid was lost in a fight (`ExtractionReport.foe`). */
+  readonly foe?: Pokemon;
   /**
    * Rare finds this raid saw and left on the ground, each labelled in the
    * map's own words.
@@ -638,16 +599,12 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
       ),
       ...pressureLines(snapshot, escaped, left),
     ],
-    ...(input.cause === 'defeated' ? { fallen: fallenParty(snapshot, input.lastStand ?? 'last', waitingSource?.pokemon ?? []) } : {}),
-    // The clock takes the whole line-up at once, so nobody stands front and centre.
-    ...(input.cause === 'timer' ? { fallen: fallenParty(snapshot, null, waitingSource?.pokemon ?? []) } : {}),
-    ...(input.cause === 'defeated' && input.lostTo ? { lostTo: input.lostTo } : {}),
     ...beatenByLine(input.cause === 'defeated' ? input.beatenBy : undefined, input.cause === 'defeated' ? unusedMedicineLine(input.carriedOut, spent) : null),
+    ...(input.cause === 'defeated' && input.foe ? { foe: toReportPokemon(input.foe) } : {}),
     ...badgeLines(input.bossesBeaten ?? []),
     ...(honoursEarned(input.bossesBeaten ?? []).length > 0 ? { honoursWon: honoursEarned(input.bossesBeaten ?? []) } : {}),
     ...(snapshot.secureFilledForYou ? { secureFilledForYou: true } : {}),
     baseNote: escaped ? null : wipedBaseNote(input.fitToRaid ?? true, input.restocked ?? [], waiting !== undefined),
-    ...(escaped ? {} : kitAtBaseOf(input.restocked ?? [])),
     ...(escaped && (input.recoveryStillOwedMs ?? 0) > 0
       ? { recoveryStillOwed: recoveryStillOwedLine(input.recoveryStillOwedMs ?? 0, DAY_CARE_LEAST_RAID_MS) }
       : {}),
@@ -655,12 +612,6 @@ export function buildExtractionReport(input: ExtractionReportInput): ExtractionR
     ...(input.settledElsewhere ? { settledElsewhere: true } : {}),
     ...(input.settledElsewhere && input.takenUpElsewhere ? { takenUpElsewhere: true } : {}),
   };
-}
-
-/** `ExtractionReport.kitAtBase`, when the restock put anything back. */
-function kitAtBaseOf(restocked: readonly Stack[]): { readonly kitAtBase?: string } {
-  const kit = describeGroup({ pokemon: [], items: toReportItems(restocked) });
-  return kit === null ? {} : { kitAtBase: kit };
 }
 
 /** True of any wipe: the restock adds only what the kit is short of, so a stocked vault is given nothing. */
@@ -684,31 +635,6 @@ function wipedBaseNote(fitToRaid: boolean, restocked: readonly Stack[], somethin
   return fitToRaid ? 'You still have what you need to raid again.' : `You have the supplies to raid again. ${notFit}`;
 }
 
-
-/**
- * The deployed party in the order it was deployed, then every Pokemon the raid
- * caught or was given, flagged with what the secure slot did for each member.
- * A catch goes down with the raid like the rest of them - it was named among
- * what "they stripped" off you and stood in no column of its own (playtest 47)
- * - and is often the one still standing, sent in once the party had fallen.
- *
- * The last-stand flag falls back to the final member rather than going missing:
- * a losing battle always has one Pokemon out when it ends, and a caller that
- * cannot name it should still get a line-up with a subject. Null names nobody:
- * the clock runs out on the whole line-up at once.
- */
-function fallenParty(snapshot: RunSnapshot, lastStand: Pokemon | 'last' | null, waiting: readonly Pokemon[]): FallenPokemon[] {
-  const deployed = snapshot.loadout?.party ?? [];
-  const party = [...deployed, ...snapshot.caughtPokemon];
-  const standing =
-    lastStand === null ? null : party.includes(lastStand as Pokemon) ? lastStand : deployed[deployed.length - 1];
-  return party.map((member) => ({
-    ...toReportPokemon(member),
-    secured: protectedPokemon(snapshot).includes(member),
-    lastStand: member === standing,
-    ...(waiting.includes(member) ? { waits: true as const } : {}),
-  }));
-}
 
 /** Every Pokemon the raid's secure container protected. The partner is not one: it has its own place. */
 function securedPokemon(snapshot: RunSnapshot): readonly Pokemon[] {
@@ -1307,8 +1233,8 @@ function gradeHaul(
 /**
  * "Bulbasaur and 3 Potions", or null when the group holds nothing.
  *
- * Exported so the defeat sequence names a loss in the same words the report
- * beneath it uses; two phrasings of one loss is how they drift apart.
+ * Exported so every screen that names a stack (the result card's words, the
+ * harbour's) says it in the report's own words; two phrasings drift apart.
  */
 export function describeGroup(group: ReportGroup): string | null {
   return describeStakes(group, [], null);
@@ -1401,19 +1327,6 @@ export function waitingLine(waiting: ReportGroup | undefined, there = false): st
     return null;
   }
   return `${capitalise(named)} ${riskedAreMany(waiting, null) ? 'wait' : 'waits'} ${there ? 'there' : 'where you fell,'} for one raid.`;
-}
-
-/**
- * What a lost raid took, in the words the report beneath the defeat sequence
- * uses: the ledger, the gear that went down with its holder, and the pack.
- * Exported so the line-up and the report cannot name one loss two ways.
- */
-export function describeLoss(report: ExtractionReport): string | null {
-  return describeStakes(
-    report.ledger,
-    report.gear.filter((piece) => piece.fate === 'lost'),
-    report.pack?.fate === 'lost' ? report.pack : null,
-  );
 }
 
 /**

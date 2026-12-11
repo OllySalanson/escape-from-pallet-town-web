@@ -402,6 +402,75 @@ body {
     transform: scale(1.3);
   }
 }
+/* The loss card's flights (`.loss-flight`): over to THE CHEST on the left,
+   over to the bag where they fell on the right with a bounce as it lands, or
+   down out of the pack, losing its colour as it goes. */
+@keyframes loss-home {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--flight) * -1));
+  }
+}
+@keyframes loss-waits {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+    transform: translateX(var(--flight));
+  }
+  90% {
+    opacity: 1;
+    transform: translate(var(--flight), calc(var(--u) * -4));
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(var(--flight));
+  }
+}
+@keyframes loss-gone {
+  0% {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  40% {
+    opacity: 1;
+    filter: grayscale(1);
+    transform: translateY(calc(var(--u) * -6));
+  }
+  100% {
+    opacity: 0;
+    filter: grayscale(1);
+    transform: translateY(calc(var(--u) * 30));
+  }
+}
+@keyframes loss-pack-greys {
+  to {
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+}
+/* The bag where they fell catches the light now and then, as a find in the raid does. */
+@keyframes loss-glint {
+  0% {
+    filter: none;
+  }
+  80% {
+    filter: brightness(1.6);
+  }
+  90% {
+    filter: none;
+  }
+}
 /* A thing arriving in its square as it lands in the chest. */
 @keyframes moment-in {
   0% {
@@ -1115,793 +1184,6 @@ button {
   }
   .menu-shell {
     padding: 18px;
-  }
-}
-
-/* The defeat sequence that opens a lost raid, in front of the result screen's
-   own accounting.
-
-   Built from the game's own pixels: the party's front sprites, the character
-   sheet's idle frame for the trainer, the battle font, and the losing screen's
-   warm ramp. Chunky frames, hard shadows, no radii, no modern chrome.
-
-   The composition is one line-up standing on a band of ground, each figure over
-   a plate carrying its name, its level and what the raid did with it. Every beat
-   is an additive state on `[data-beat]`, so a figure animates from one beat to
-   the next rather than being redrawn, and each state holds once it lands. */
-.defeat-stage {
-  --defeat-band: clamp(42px, 7vh, 56px);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  /* One column the stage's own width: an `auto` column grows to the widest
-     child, which let a long line-up widen the stage it was drawn on. */
-  grid-template-columns: minmax(0, 1fr);
-  /* Centred only while it fits: a line-up still too tall for the stage once
-     it has given up all it can (`fitDefeatStage`) loses its foot, never the
-     line-up's head. */
-  align-content: safe center;
-  justify-items: center;
-  gap: clamp(12px, 3vh, 28px);
-  padding: clamp(14px, 3cqw, 30px);
-  background:
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 22%) 0 2px, transparent 2px 4px),
-    radial-gradient(ellipse at 50% 62%, #3d1a17 0%, #1b1520 52%, #080609 100%);
-  font-family: 'Orange Kid', monospace;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  user-select: none;
-}
-.defeat-flash {
-  position: absolute;
-  inset: 0;
-  background: #fff6ea;
-  opacity: 0;
-  pointer-events: none;
-}
-.defeat-stage[data-beat~='fall'] .defeat-flash {
-  animation: defeat-flash 300ms steps(3) forwards;
-}
-@keyframes defeat-flash {
-  0% {
-    opacity: 0.9;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-/* Out of time: the raid's own clock rings out over a line-up still standing,
-   and the line-up is what it costs. Nobody falls - the clock is nobody's fight
-   - so what the raid keeps fades out where it stood, and what was protected
-   hops up in full colour. */
-.defeat-stage[data-beat~='clock'] .defeat-flash {
-  background: #ff6b5a;
-  animation: defeat-flash 300ms steps(3) forwards;
-}
-.defeat-clock {
-  display: grid;
-  place-items: center;
-  width: 80px;
-  height: 80px;
-  border: 4px solid #a8564a;
-  background: #2a1013;
-  box-shadow:
-    0 0 0 4px #080609,
-    6px 6px 0 rgb(0 0 0 / 50%);
-  opacity: 0;
-}
-.defeat-clock img {
-  width: 64px;
-  height: 64px;
-  image-rendering: pixelated;
-}
-.defeat-stage[data-beat~='clock'] .defeat-clock {
-  animation: defeat-clock-ring 900ms steps(9) forwards;
-}
-@keyframes defeat-clock-ring {
-  0% {
-    opacity: 1;
-    transform: scale(1.5) rotate(0);
-  }
-  15% {
-    transform: scale(1.2) rotate(-14deg);
-  }
-  30% {
-    transform: scale(1.1) rotate(14deg);
-  }
-  45% {
-    transform: scale(1) rotate(-10deg);
-  }
-  60% {
-    transform: rotate(10deg);
-  }
-  75% {
-    transform: rotate(-4deg);
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(0);
-    filter: grayscale(0.6) brightness(0.8);
-  }
-}
-.defeat-stage[data-cause='timer'][data-beat~='taken'] .defeat-figure[data-fate='taken']:not(.is-trainer) .defeat-sprite {
-  animation: defeat-left-behind 640ms steps(6) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 90ms);
-}
-@keyframes defeat-left-behind {
-  0% {
-    transform: translateY(0) scale(1);
-    filter: none;
-  }
-  100% {
-    /* Dimmed as well by the taken beat's own fade, on the picture inside. */
-    transform: translateY(10px) scale(0.78);
-    filter: grayscale(1) brightness(0.6);
-  }
-}
-.defeat-stage[data-cause='timer'][data-beat~='held'] .defeat-figure[data-kind][data-fate='held'] .defeat-sprite {
-  animation: defeat-hop 420ms steps(4) forwards;
-}
-@keyframes defeat-hop {
-  0% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-18px);
-  }
-  100% {
-    transform: translateY(-8px);
-  }
-}
-/* The field is only ever a band of ground under the line-up: the overworld's
-   grass is 16px art built for a top-down camera and reads as wallpaper here. */
-.defeat-field {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  max-width: 100%;
-  padding: 0 clamp(4px, 1.5cqw, 16px);
-}
-.defeat-field::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--defeat-band);
-  background:
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 26%) 0 4px, transparent 4px 8px),
-    linear-gradient(#1e2f1e, #0d1710);
-  border-top: 3px solid #3a5233;
-  box-shadow: 0 5px 0 rgb(0 0 0 / 45%);
-}
-/* The cast is the window's width and no wider: nine figures (you, six Pokemon,
-   two kinds of ball) at their roomy widths are wider than a 1280 window, and a
-   line-up that scrolled sideways cut you off at the left edge (playtest 42).
-   The margin either side keeps the end figures off the window's edge once the
-   columns fill it. */
-.defeat-cast {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: clamp(4px, 1.4cqw, 16px);
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  padding-inline: clamp(8px, 2.5cqw, 40px);
-}
-/* Columns of a set width: the plates below stay side by side however long a
-   species name is, which is what stopped "CHARMANDER" from running under its
-   neighbour. A full line-up shares out the room it has instead, every column
-   giving way alike, and a plate wraps a long name onto a second line. */
-.defeat-figure {
-  position: relative;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) var(--defeat-band);
-  justify-items: center;
-  flex: 0 1 auto;
-  width: clamp(72px, 10.5cqw, 116px);
-  min-width: 0;
-  margin: 0;
-}
-.defeat-figure.is-last-stand {
-  width: clamp(96px, 14cqw, 152px);
-}
-/* A crowded line-up (you, six Pokemon and the supplies) gives the room
-   between columns and the last stand's extra width to the plates, so a
-   ten-letter name like CHARMANDER stays whole on a 900-pixel window rather
-   than breaking as CHARMANDE / R (playtest 42). A supply's column gives way
-   first: its crate is small and its name, two words, breaks at the space. */
-.defeat-cast:has(> .defeat-figure:nth-child(7)) {
-  gap: clamp(2px, 0.5cqw, 8px);
-}
-.defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
-  flex-shrink: 6;
-}
-.defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
-  width: clamp(72px, 10.5cqw, 116px);
-}
-/* But never past its own name: POKÉDOLLARS is 62 pixels of one word, and at
-   800x600 a supply's column gave way to 59 and printed it POKÉDOLLAR / S. In a
-   full line-up a name breaks only between words, and a column gives way no
-   further than the longest of them - and a supply's no further than its count
-   and verdict on one line. The narrow stage stands in rows and has its own. */
-@container (width > 600px) {
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure,
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
-    min-width: min-content;
-  }
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-plate {
-    overflow-wrap: normal;
-    word-break: keep-all;
-  }
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] .defeat-meta {
-    flex-wrap: nowrap;
-  }
-}
-.defeat-sprite {
-  display: grid;
-  place-items: end center;
-  align-self: end;
-  width: 100%;
-  height: clamp(94px, 17vh, 132px);
-  transform-origin: 50% 100%;
-}
-.defeat-figure.is-last-stand .defeat-sprite,
-.defeat-figure.is-trainer .defeat-sprite {
-  --defeat-tall: clamp(126px, 23vh, 182px);
-  height: var(--defeat-tall);
-}
-/* Species sprites ship at 36x44 to 64x64. They are scaled to fill the column
-   rather than left at their intrinsic size, because a line-up drawn at native
-   resolution on a 720px stage is too small to recognise anyone in. */
-.defeat-sprite img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: bottom center;
-  image-rendering: pixelated;
-}
-.defeat-trainer {
-  /* As tall as the column, unless the column is too narrow for that: a figure
-     wider than its column ran under its neighbour's. */
-  width: min(100%, calc(var(--defeat-tall) * 16 / 22));
-  height: auto;
-  /* Frame 0 of the character sheet - the player standing, facing the camera -
-     cropped to the drawn figure rather than to its frame. The frame is 16x32 but
-     the figure only occupies rows 5 to 27 (see CHARACTER_HEAD_PIXEL_Y and
-     CHARACTER_FEET_PIXEL_Y), so framing the whole 16x32 cell drew the player at
-     two thirds the height of the Pokemon standing beside them.
-
-     1163.6% is 256/22, which scales the sheet so 22 of its pixels fill the box.
-     A percentage background-position is not an offset - it aligns that point of
-     the image with that point of the box - so shifting up by 5 of those 22 pixels
-     is 5/22 divided by (1163.6% - 100%), which is 2.137%, not 22.727%. */
-  aspect-ratio: 16 / 22;
-  background: url('/assets/character.png') 0 2.137% / 1700% 1163.6% no-repeat;
-  image-rendering: pixelated;
-  transform-origin: 50% 100%;
-}
-/* Supplies stand in a crate rather than on their own feet. The icon inside is
-   16x16 art drawn at a whole multiple of itself, as `.item-icon` does, so every
-   source pixel lands on a whole block of screen pixels. */
-.defeat-item-glyph {
-  display: grid;
-  place-items: center;
-  width: min(80px, 100%);
-  aspect-ratio: 1;
-  border: 3px solid #a8564a;
-  background: #2c1a1b;
-  box-shadow: inset 0 0 0 2px #14090b;
-}
-.defeat-item-glyph img {
-  width: 48px;
-  height: 48px;
-  display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-@media (width <= 720px), (height <= 560px) {
-  .defeat-item-glyph {
-    width: min(56px, 100%);
-  }
-  .defeat-item-glyph img {
-    width: 32px;
-    height: 32px;
-  }
-}
-/* The plate lies on the ground under its figure, HUD-box style. */
-.defeat-plate {
-  /* Always over the bodies. A figure lying at an angle reaches across the top of
-     its own plate, and the plate is the information the player came for. */
-  position: relative;
-  z-index: 2;
-  align-self: end;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 1px;
-  width: 100%;
-  height: var(--defeat-band);
-  padding: 2px 1px;
-  border: 2px solid #593330;
-  background: rgb(10 7 10 / 82%);
-  color: #f4ece2;
-  /* One size for the whole plate, and the face's own: at 12.5 pixels a stem of
-     Orange Kid is one pixel. The level, the count and the verdict used to be
-     drawn smaller than the name, at nine pixels on a laptop, where the face no
-     longer holds its letters (playtest 6). */
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.05;
-  text-align: center;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-.defeat-figure.is-last-stand .defeat-plate {
-  border-color: #a8564a;
-}
-.defeat-figure.is-last-stand .defeat-plate b {
-  color: #ffd9d1;
-}
-/* A name is a `<b>`, and Orange Kid has no bold cut: the browser would smear
-   every letter a pixel sideways to fake one. */
-.defeat-plate b {
-  font-weight: 400;
-}
-.defeat-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0 5px;
-  /* "x12" and "Lv 12" are one reading each: never a count on one line and its
-     number on the next. */
-  white-space: nowrap;
-  color: #a78a86;
-}
-/* The level and the count are a `<small>`, which is a size down by default. The
-   plate breaks anywhere, which let a flex row squeeze both of these under their
-   own width and print LV 5 over HELD on a narrow column: each keeps its width
-   and the verdict takes the next line. */
-.defeat-meta small,
-.defeat-tag {
-  flex: none;
-  overflow-wrap: normal;
-}
-.defeat-meta small {
-  font-size: inherit;
-}
-.defeat-tag {
-  opacity: 0;
-  color: var(--menu-danger);
-}
-.defeat-figure.is-trainer .defeat-meta {
-  color: #d8a79c;
-}
-/* A phone held upright has room for four or five columns, not nine: the
-   line-up squeezed every column under its own picture until YOU, SQUIRTLE and
-   PIDGEY stood in one place, their names printed through each other, and
-   POKÉDOLLARS broke as POKÉDOLL / ARS (the fresh-phone hunt, 2 Dec 2026,
-   finding 7). There it stands in rows, each column at its own width on a
-   strip of the ground of its own, and a name breaks only between words. */
-@container (width <= 600px) {
-  .defeat-cast,
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) {
-    flex-wrap: wrap;
-    align-content: flex-end;
-    gap: 10px 6px;
-  }
-  .defeat-field::before {
-    display: none;
-  }
-  .defeat-figure,
-  .defeat-figure.is-last-stand,
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure.is-last-stand {
-    flex: none;
-    width: var(--defeat-column, 76px);
-    min-width: var(--defeat-column-least, 0px);
-  }
-  .defeat-cast:has(> .defeat-figure:nth-child(7)) .defeat-figure[data-kind='item'] {
-    flex: none;
-    width: var(--defeat-column, 76px);
-    min-width: var(--defeat-column-least, 0px);
-  }
-  .defeat-figure::before {
-    content: '';
-    position: absolute;
-    left: -3px;
-    right: -3px;
-    bottom: 0;
-    height: var(--defeat-band);
-    background:
-      repeating-linear-gradient(90deg, rgb(0 0 0 / 26%) 0 4px, transparent 4px 8px),
-      linear-gradient(#1e2f1e, #0d1710);
-    border-top: 3px solid #3a5233;
-  }
-  /* Two rows on a screen a third the height of a desktop's: everything a
-     size down, so the stage holds without a scroll bar. */
-  .defeat-stage {
-    gap: 10px;
-  }
-  .defeat-clock {
-    width: 56px;
-    height: 56px;
-  }
-  .defeat-clock img {
-    width: 48px;
-    height: 48px;
-  }
-  .defeat-sprite,
-  .defeat-figure.is-last-stand .defeat-sprite,
-  .defeat-figure.is-trainer .defeat-sprite {
-    --defeat-tall: var(--defeat-picture, 64px);
-    height: var(--defeat-tall);
-  }
-  .defeat-figure.is-last-stand .defeat-sprite,
-  .defeat-figure.is-trainer .defeat-sprite {
-    height: var(--defeat-tall);
-  }
-  .defeat-plate {
-    overflow-wrap: normal;
-    word-break: keep-all;
-  }
-}
-/* A stage too short for its line-up and caption gives them room a step at a
-   time, as `fitDefeatStage` (ExtractionScene.ts) measures, and stops at the
-   first that fits. On a phone held upright nine figures stood three to a row
-   and were taller than the stage: the first row's pictures were cut off above
-   it and the caption's PRESS OK below (the phone hunt, 9 Dec 2026). First the
-   room round them goes, and the caption keeps only the room its own beats'
-   words take (`--defeat-caption-need`), not the most any caption could. */
-.defeat-stage.is-snug {
-  padding: 8px 4px;
-  gap: 8px;
-}
-.defeat-stage.is-snug .defeat-caption-room {
-  min-height: var(--defeat-caption-need, 0px);
-}
-.defeat-stage.is-snug .defeat-field {
-  padding: 0;
-}
-.defeat-stage.is-snug .defeat-cast {
-  padding-inline: 0;
-  gap: 8px 4px;
-}
-/* Then five columns a row where the narrow stage stood three, each as narrow
-   as five allow and never narrower than its own name: CHARMANDER and
-   POKÉDOLLARS are 62 pixels of letters, and a plate cut under them printed
-   them over the next one. */
-.defeat-stage.is-five {
-  --defeat-column: clamp(56px, calc((100% - 16px) / 5), 76px);
-  --defeat-column-least: min-content;
-}
-/* Then the plates at the least height a short window gives them, and the
-   rows closer. */
-.defeat-stage.is-low {
-  --defeat-band: 42px;
-}
-.defeat-stage.is-low .defeat-cast {
-  row-gap: 4px;
-}
-/* A raid lost to the clock stands its clock beside the line-up rather than
-   over it, with the caption across them both: on a phone on its side the
-   clock above took the room the caption's last lines needed, and THE LOCKER
-   HELD. lost its words and PRESS OK under the stage's edge. */
-.defeat-stage[data-cause='timer'].is-aside {
-  grid-template-columns: auto minmax(0, 1fr);
-}
-.defeat-stage[data-cause='timer'].is-aside .defeat-clock {
-  grid-area: 1 / 1;
-  align-self: center;
-}
-.defeat-stage[data-cause='timer'].is-aside .defeat-field {
-  grid-area: 1 / 2;
-}
-.defeat-stage[data-cause='timer'].is-aside .defeat-caption-room {
-  grid-area: 2 / 1 / 3 / 3;
-}
-/* Last, what still stands three rows deep - a team of six with long names -
-   draws its pictures at half their height. The columns and the pictures are
-   the narrow layout's, so only there do these two steps change anything. */
-.defeat-stage.is-small {
-  --defeat-picture: 32px;
-}
-@container (width <= 600px) {
-  .defeat-stage.is-small .defeat-item-glyph {
-    width: 24px;
-    border-width: 2px;
-    box-shadow: none;
-  }
-  .defeat-stage.is-small .defeat-item-glyph img {
-    width: 16px;
-    height: 16px;
-  }
-}
-/* And on a phone on its side, 308 high, the caption's frame closes round its
-   words: THEY STRIPPED YOU. runs three lines there, and its foot went under
-   the stage's edge. */
-.defeat-stage.is-trim {
-  padding-block: 4px;
-}
-.defeat-stage.is-trim .defeat-caption {
-  gap: 2px;
-  padding: 7px 10px;
-  outline-offset: -9px;
-}
-.defeat-stage.is-trim .defeat-detail {
-  line-height: 1.1;
-}
-.defeat-stage.is-trim .defeat-advance {
-  margin-top: 3px;
-}
-/* Beat one: the line-up goes down. Stepped easing keeps the motion reading as
-   sprite animation rather than as a CSS transition, and each kind falls the way
-   its kind would: a Pokemon tips over, a bag of supplies just drops. */
-.defeat-stage[data-beat~='fall'] .defeat-figure[data-kind='pokemon'] .defeat-sprite {
-  animation: defeat-drop 420ms steps(4) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 70ms);
-}
-@keyframes defeat-drop {
-  0% {
-    transform: rotate(0) scale(1);
-    filter: none;
-  }
-  40% {
-    transform: translateX(6%) rotate(-16deg) scale(1.02);
-  }
-  100% {
-    /* Scaled down and pushed back over its own column as it turns: a body as
-       tall as its column is wider than the column once it is on its side, and
-       pivoting at the feet swings it across its neighbour's name plate. */
-    transform: translateX(26%) rotate(-56deg) scale(0.72);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-}
-.defeat-stage[data-beat~='fall'] .defeat-figure[data-kind='item'] .defeat-sprite {
-  animation: defeat-spill 420ms steps(4) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 70ms);
-}
-@keyframes defeat-spill {
-  0% {
-    transform: translateY(0) scale(1);
-    filter: none;
-  }
-  100% {
-    transform: translateY(9px) scale(0.86);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-}
-/* The trainer slumps rather than falling flat: an extraction raid takes you
-   down and takes your gear, it does not kill you. */
-.defeat-stage[data-beat~='fall'] .defeat-figure.is-trainer .defeat-sprite {
-  animation: defeat-slump 520ms steps(5) forwards;
-}
-@keyframes defeat-slump {
-  0% {
-    transform: translate(0, 0) rotate(0deg) scale(1);
-    filter: none;
-  }
-  55% {
-    transform: translate(calc(var(--defeat-tall) * 0.17), 0) rotate(-18deg) scale(0.66);
-  }
-  100% {
-    /* Down like the rest of them, but never greyed: this is the player, not an
-       asset the raid took. */
-    /* Laid across its own column, which is the first of the line-up: tipped
-       about its feet and pushed back over the column as it goes, and shrunk to
-       the size the fallen Pokemon beside it are. Slumped at full size it lay
-       half out of the column and, with a full line-up, half off the screen
-       (playtest 47). Turned about the middle of its feet, the downhill foot
-       swings below the ground line, so it is lifted by that dip: the drawn
-       figure is 12 of its frame's 16 pixels wide with rounded soles, so the dip
-       is measured rather than derived - 19px on a 182px figure at 0.82, which
-       is 0.07 of the figure at 0.55. `style.test.ts` lays the body out at real
-       window sizes and holds it inside its column. */
-    transform: translate(calc(var(--defeat-tall) * 0.25), calc(var(--defeat-tall) * -0.07)) rotate(-54deg) scale(0.55);
-    filter: brightness(0.72) saturate(0.7);
-  }
-}
-/* Beat two: what was lifted off you is stamped and dulled, and stays visible.
-   Dragging it off screen would have made the comparison the beat exists for
-   impossible to read, and the name plate is never dimmed with the body - the
-   plate is the information the player came for. */
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='taken'] .defeat-sprite > * {
-  animation: defeat-taken 460ms ease-out forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms);
-}
-@keyframes defeat-taken {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.34;
-  }
-}
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='taken'] .defeat-tag {
-  animation: defeat-stamp 260ms steps(3) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms + 120ms);
-}
-/* What waits where the raid fell (`run/lostHaul.ts`) is stamped in the same
-   beat, gold rather than red, and dims only part way: it is still to be had,
-   one raid. */
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='waits'] .defeat-sprite > * {
-  animation: defeat-waits 460ms ease-out forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms);
-}
-@keyframes defeat-waits {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.7;
-  }
-}
-.defeat-figure[data-fate='waits'] .defeat-tag {
-  color: var(--gold);
-}
-.defeat-stage[data-beat~='taken'] .defeat-figure[data-fate='waits'] .defeat-tag {
-  animation: defeat-stamp 260ms steps(3) forwards;
-  animation-delay: calc(var(--figure-index, 0) * 60ms + 120ms);
-}
-/* Beat three: whatever the secure slot held stands back up in full colour. It is
-   the only thing on this screen allowed to look alive. */
-.defeat-stage[data-beat~='held'] .defeat-figure[data-kind='pokemon'][data-fate='held'] .defeat-sprite {
-  animation: defeat-recover 520ms steps(5) forwards;
-}
-@keyframes defeat-recover {
-  0% {
-    transform: translateX(26%) rotate(-56deg) scale(0.72);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-  100% {
-    transform: translateX(0) rotate(0) translateY(-8px) scale(1);
-    filter: none;
-  }
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-kind='item'][data-fate='held'] .defeat-sprite {
-  animation: defeat-reclaim 520ms steps(5) forwards;
-}
-@keyframes defeat-reclaim {
-  0% {
-    transform: translateY(9px) scale(0.86);
-    filter: grayscale(0.85) brightness(0.5);
-  }
-  100% {
-    transform: translateY(-8px) scale(1);
-    filter: none;
-  }
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-fate='held'] .defeat-plate {
-  border-color: var(--menu-accent);
-  background: #0b2420;
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-fate='held'] .defeat-plate b {
-  color: #d8fff4;
-}
-.defeat-stage[data-beat~='held'] .defeat-figure[data-fate='held'] .defeat-tag {
-  color: var(--menu-accent);
-  animation: defeat-stamp 260ms steps(3) forwards;
-  animation-delay: 200ms;
-}
-@keyframes defeat-stamp {
-  0% {
-    opacity: 0;
-    transform: translateY(-6px) scale(1.6);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-/* The caption's room is kept for its longest beat - a headline, three lines
-   and the prompt - and the caption hangs from the top of it, so a beat whose
-   words run a line longer than the last never lifts the line-up above it: the
-   stage is centred, and a growing caption moved every figure up the screen
-   at each beat. */
-.defeat-caption-room {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  width: 100%;
-  min-height: calc(
-    2 * clamp(9px, 1.8cqw, 15px) + 8px + 0.95 * clamp(24px, 4.2cqw, 40px) + 8px + 3.6 * clamp(14px, 1.9cqw, 20px) + 7px +
-      1.3 * clamp(15px, 2.1cqw, 22px)
-  );
-}
-.defeat-caption {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: 4px;
-  justify-items: center;
-  width: min(100%, 700px);
-  padding: clamp(9px, 1.8cqw, 15px) clamp(12px, 2.4cqw, 22px);
-  border: 4px solid #a8564a;
-  outline: 3px solid #2a1013;
-  outline-offset: -10px;
-  background: linear-gradient(#2a1013, #140a10);
-  box-shadow:
-    0 0 0 5px #080609,
-    10px 10px 0 rgb(0 0 0 / 50%);
-  text-align: center;
-}
-.defeat-stage:not([data-beat~='fall']):not([data-beat~='clock']) .defeat-caption {
-  opacity: 0;
-}
-/* Only the words animate in. Fading the whole panel made its heavy frame blink
-   out of existence for a fifth of a second at every beat change, which reads as
-   a glitch rather than as a beat landing. */
-.defeat-caption.is-entering .defeat-headline,
-.defeat-caption.is-entering .defeat-detail {
-  animation: defeat-caption-in 200ms steps(3);
-}
-.defeat-caption.is-entering .defeat-detail {
-  animation-delay: 60ms;
-  animation-fill-mode: backwards;
-}
-@keyframes defeat-caption-in {
-  0% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.defeat-headline {
-  margin: 0;
-  color: #ffd9d1;
-  font-size: clamp(24px, 4.2cqw, 40px);
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-.defeat-detail {
-  margin: 0;
-  max-width: 54ch;
-  color: #e6cfc7;
-  font-size: clamp(14px, 1.9cqw, 20px);
-  line-height: 1.2;
-  /* Two lines carrying one sentence, so they are balanced rather than left with
-     a one-word orphan under a full line. */
-  text-wrap: balance;
-}
-/* The continue prompt: the only way any beat moves on, so it is never subtle.
-   The words hold and only the glyph blinks, on the same 300ms phase as the
-   battle dialogue's own SPACE indicator - it is that indicator said out loud,
-   and a prompt that blinked out with it would be unreadable half the time. */
-.defeat-advance {
-  margin: 7px 0 0;
-  color: #ffe8b0;
-  font-size: clamp(15px, 2.1cqw, 22px);
-  letter-spacing: 0.08em;
-  text-shadow: 0 3px 0 #1a0a0c;
-}
-.defeat-advance-cursor {
-  display: inline-block;
-  animation: defeat-advance-blink 600ms steps(1, end) infinite;
-}
-@keyframes defeat-advance-blink {
-  0%,
-  50% {
-    opacity: 1;
-  }
-  51%,
-  100% {
-    opacity: 0;
-  }
-}
-/* Motion is the whole point of this screen, so it is not removed for a player
-   who asked for less of it - it is made instant, and the words still land. */
-@media (prefers-reduced-motion: reduce) {
-  .defeat-stage *,
-  .defeat-stage *::before,
-  .defeat-stage *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
   }
 }
 
@@ -5540,7 +4822,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   right: calc(var(--u) * -2);
   bottom: calc(var(--u) * -2);
 }
-:where(.pixel-ui) .moment-stage.is-tightest .moment-line,
+:where(.pixel-ui) .moment-stage.is-tightest:not(.is-loss) .moment-line,
 :where(.pixel-ui) .moment-stage.is-tightest .moment-next-where {
   display: none;
 }
@@ -5640,6 +4922,248 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   :where(.pixel-ui) .moment-picture.is-honour {
     animation: none;
   }
+}
+
+/* The card a lost raid opens on (`run/lossMoment.ts`): the win's stage turned
+   over. The deed is cold - the paper's white with the red shadow, never gold -
+   and beside the thing that beat them, the foe turned to the team or the
+   clock at nought, the one line that says how. Under it the team that came
+   home stands beside THE CHEST, carried home fainted, and the raid's pack
+   spills three ways: into the chest (home, green as a haul banked), onto the
+   bag lying where they fell (gold, still to be had, one raid), and down out of
+   the pack (gone, the red cross). Where a thing lands is what became of it,
+   and the row under each place is what went there. The launch morning's
+   MISSING 2 (11 Dec 2026): four screens and fourteen sentences before. */
+:where(.pixel-ui) .moment-stage.is-loss .bold-moment-headline {
+  color: var(--plate);
+}
+:where(.pixel-ui) .loss-beaten {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 4);
+  max-width: calc(var(--u) * 360);
+}
+:where(.pixel-ui) .loss-beaten .moment-line {
+  text-align: left;
+  text-wrap: balance;
+}
+/* The foe stands as it stood in the fight, as big as the team: its feet on
+   the line its picture's own empty rows put them on (`frontPicSeat`). */
+:where(.pixel-ui) .loss-foe {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  overflow: hidden;
+}
+:where(.pixel-ui) .loss-foe img {
+  width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  max-width: none;
+  image-rendering: pixelated;
+}
+:where(.pixel-ui) .loss-clock {
+  flex: none;
+}
+/* The places: THE CHEST, the pack and the bag where they fell, each its
+   picture over the row of what went there. They stand on one line from their
+   heads, so a row of three under the chest never lifts the pack beside it. */
+/* Whatever still cannot fit loses its foot, never the deed at its head. */
+:where(.pixel-ui) .moment-stage.is-loss {
+  align-content: safe center;
+}
+:where(.pixel-ui) .moment-stage.is-loss .moment-scene {
+  align-items: flex-start;
+}
+/* What beat them is the one line a loss says, so no step of the fit takes it
+   away (`fitMomentStage`): the win's second line goes, never this. On a narrow
+   stage the team stands on a row of its own over the places. */
+:where(.pixel-ui) .moment-stage.is-loss.is-stacked .moment-scene {
+  flex-wrap: wrap;
+  row-gap: calc(var(--u) * 6);
+}
+:where(.pixel-ui) .moment-stage.is-loss.is-stacked .moment-team {
+  flex-basis: 100%;
+}
+:where(.pixel-ui) .loss-spill {
+  --place-u: 112;
+  --flight: calc(var(--u) * (var(--haul-gap, 40) + var(--place-u)));
+  align-items: flex-start;
+}
+/* A place is as wide as a row of three of the chest's cells, so the rows of
+   three places never meet; and its picture as tall as one of the team, so
+   everyone and everything stands on one line. */
+:where(.pixel-ui) .loss-place {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: calc(var(--u) * 6);
+  width: calc(var(--u) * var(--place-u));
+}
+:where(.pixel-ui) .loss-picture {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: calc(var(--u) * 64);
+}
+:where(.pixel-ui) .loss-place .moment-ring {
+  right: auto;
+  left: calc(50% - var(--u) * 36);
+}
+/* The bag they will find lying where they fell, drawn as the raid draws it
+   (`WORLD_ICONS.trainerBag`), at twice the world's size as the pack is. */
+:where(.pixel-ui) .loss-fell {
+  position: relative;
+  opacity: 0;
+}
+:where(.pixel-ui) .loss-fell img {
+  display: block;
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  image-rendering: pixelated;
+}
+:where(.pixel-ui) .loss-fell::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: calc(var(--u) * -2);
+  width: calc(var(--u) * 36);
+  height: calc(var(--u) * 6);
+  translate: -50% 0;
+  background: rgb(0 0 0 / 45%);
+}
+/* Each pile's row, under its place: no wider than three cells, so three places
+   stand side by side; the cells as YOUR THINGS draws them. */
+:where(.pixel-ui) .loss-pile {
+  justify-content: center;
+  width: max-content;
+  opacity: 0;
+}
+/* Under the bag, where it lies: the one place on the card that needs its name. */
+:where(.pixel-ui) .loss-where {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+}
+/* Closed up, a place is as wide as three of the smaller cells. */
+:where(.pixel-ui) .moment-stage.is-tighter .loss-spill {
+  --place-u: 72;
+}
+:where(.pixel-ui) .moment-stage.is-tighter .loss-cell .px-mon-icon {
+  --icon-u: calc(var(--u) / 2);
+}
+:where(.pixel-ui) .loss-cell.is-in::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--u) * -2);
+  right: calc(var(--u) * -2);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 5);
+  background: var(--safe-ink);
+  mask: var(--px-tick) center / 100% 100% no-repeat;
+  -webkit-mask: var(--px-tick) center / 100% 100% no-repeat;
+}
+:where(.pixel-ui) .loss-pile.is-home .loss-cell {
+  background: var(--safe-wash);
+}
+:where(.pixel-ui) .loss-pile.is-waits .loss-cell {
+  background: var(--gold-wash);
+}
+:where(.pixel-ui) .loss-pile.is-waits .loss-cell.is-in::after {
+  content: none;
+}
+:where(.pixel-ui) .loss-pile.is-gone .loss-cell {
+  background: var(--risk-wash);
+}
+/* Dulled, never drained, as a lost tile in the report: a Potion and an
+   Antidote are still two things. */
+:where(.pixel-ui) .loss-pile.is-gone .moment-home-thing > * {
+  filter: saturate(0.45);
+}
+:where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after {
+  width: calc(var(--u) * 5);
+  background: var(--red);
+  mask-image: var(--px-cross);
+  -webkit-mask-image: var(--px-cross);
+}
+:where(.pixel-ui) .loss-pile .is-more {
+  font-style: normal;
+}
+/* The pack the raid went down in: grey, and crossed out, once all of it is out. */
+:where(.pixel-ui) .moment-pack.is-lost::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--u) * -2);
+  right: calc(var(--u) * -6);
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  background: var(--red);
+  mask: var(--px-cross) center / 100% 100% no-repeat;
+  -webkit-mask: var(--px-cross) center / 100% 100% no-repeat;
+  opacity: 0;
+}
+/* A thing on its way: from the middle of the pack, over to the chest's middle
+   or the bag's, or down out of it. */
+:where(.pixel-ui) .loss-flight {
+  left: calc(50% - var(--u) * 16);
+  display: grid;
+  place-items: center;
+}
+:where(.pixel-ui) .loss-flight .px-mon-icon {
+  --icon-u: var(--u);
+}
+/* A loss can have three places' worth to throw out of the pack, so it throws
+   them closer together than the win's: a full party's nine took four seconds. */
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight {
+  animation-delay: calc(0.9s + var(--at) * 0.22s);
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight i {
+  animation-delay: calc(0.9s + var(--at) * 0.22s);
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-home {
+  animation-name: loss-home;
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-waits {
+  animation-name: loss-waits;
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-gone {
+  animation-name: loss-gone;
+}
+:where(.pixel-ui) .moment-stage.is-playing .loss-flight.is-gone i {
+  animation: none;
+}
+:where(.pixel-ui) .moment-stage.is-playing :is(.loss-fell, .loss-pile, .loss-where) {
+  animation: moment-rise 0.2s steps(4, end) 0.3s both;
+}
+:where(.pixel-ui) .moment-stage.is-loss .moment-mate {
+  animation-delay: calc(0.3s + var(--at) * 0.08s);
+}
+/* All of it out: the lid shuts on what came home, the pack greys and is
+   crossed out, and the bag where they fell glints, gold, for the one raid. */
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-pack.is-lost img {
+  animation: loss-pack-greys 0.3s steps(3, end) forwards;
+}
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-pack.is-lost::after {
+  animation: moment-in 0.15s steps(3, end) 0.3s forwards;
+}
+:where(.pixel-ui) .moment-stage.is-playing.is-stowed .loss-fell img {
+  animation: loss-glint 1.6s steps(1, end) 0.2s infinite;
+}
+:where(.pixel-ui) .moment-stage.is-still :is(.loss-fell, .loss-pile, .loss-where) {
+  animation: none;
+  opacity: 1;
+}
+:where(.pixel-ui) .moment-stage.is-still .moment-pack.is-lost img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+:where(.pixel-ui) .moment-stage.is-still .moment-pack.is-lost::after {
+  opacity: 1;
 }
 
 /* A lost stack is drained of colour, so the ledger reads at a glance. */

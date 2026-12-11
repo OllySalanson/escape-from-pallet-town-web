@@ -1,0 +1,89 @@
+// Lost raids as the game's own reports, for `lossFrames.mjs` to open the loss
+// card on without playing a raid: a new save's first raid lost to an EEVEE
+// with JOY's MEDICINE BAG in the pack (as `lossCard.mjs` plays it), the same
+// shape as Olly's raid lost to the clock of 25 Nov 2026, and a full party
+// lost with a full pack, the most the card has to stand.
+//
+//   npx vite-node tools/playtest/lossReports.ts <out dir>
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { Bag } from '../../src/game/items';
+import { BULBASAUR, CHARMANDER, PIKACHU, Pokemon, SPECIES_BY_ID, SQUIRTLE } from '../../src/game/pokemon';
+import { RunManager, type ItemStack } from '../../src/game/run/RunManager';
+import { buildExtractionReport } from '../../src/game/run/extractionReport';
+import { buildWipeSettlement } from '../../src/game/run/raidSettlement';
+
+const out = process.argv[2] ?? 'loss-reports';
+mkdirSync(out, { recursive: true });
+
+interface Loss {
+  readonly party: readonly Pokemon[];
+  readonly items: readonly ItemStack[];
+  readonly secure?: { readonly pokemon?: readonly Pokemon[]; readonly items?: readonly ItemStack[]; readonly partner?: Pokemon };
+  readonly cause: 'defeated' | 'timer';
+  readonly waiting?: { readonly pokemon: readonly Pokemon[]; readonly items: readonly ItemStack[] };
+  readonly foe?: Pokemon;
+  readonly beatenBy?: string;
+}
+
+function lost({ party, items, secure = {}, cause, waiting, foe, beatenBy }: Loss) {
+  const manager = new RunManager();
+  manager.startRun({ party: [...party], items: [...items], packItemId: 'raid-pack' }, { mapId: 'greystone-vale', durationMs: 300_000, secureGrid: { width: 6, height: 3 } }, secure);
+  manager.tick(cause === 'timer' ? 300_000 : 43_000);
+  if (cause === 'defeated') for (const member of party) member.takeDamage(member.maxHp);
+  const result = manager.resolveWipe(secure);
+  const carriedOut = new Bag(Object.fromEntries(items.map(({ itemId, quantity }) => [itemId, quantity]))).toJSON();
+  const wipe = buildWipeSettlement(secure.items ?? [], carriedOut);
+  return buildExtractionReport({
+    outcome: 'WIPED',
+    cause,
+    snapshot: manager.snapshot(),
+    durationMs: 300_000,
+    lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
+    carriedOut,
+    ...(waiting ? { waiting } : {}),
+    ...(foe ? { foe, lostTo: 'trainer' as const } : {}),
+    ...(beatenBy ? { beatenBy } : {}),
+    restocked: [{ itemId: 'satchel', quantity: 1 }],
+    fitToRaid: false,
+    saved: true,
+  });
+}
+
+const bulbasaur = new Pokemon(BULBASAUR, 5);
+const reports = {
+  first: lost({
+    party: [bulbasaur],
+    items: [{ itemId: 'potion', quantity: 2 }, { itemId: 'poke-ball', quantity: 3 }],
+    secure: { partner: bulbasaur, items: [{ itemId: 'potion', quantity: 2 }] },
+    cause: 'defeated',
+    waiting: { pokemon: [], items: [{ itemId: 'medicine-bag', quantity: 1 }, { itemId: 'money', quantity: 32 }] },
+    foe: new Pokemon(SPECIES_BY_ID.eevee, 6),
+    beatenBy: "Knocked out by EEVEE's TACKLE.",
+  }),
+  clock: (() => {
+    const squirtle = new Pokemon(SQUIRTLE, 9);
+    const pikachu = new Pokemon(PIKACHU, 9);
+    return lost({
+      party: [squirtle, pikachu, new Pokemon(SPECIES_BY_ID.pidgey, 6), new Pokemon(SPECIES_BY_ID.magikarp, 5)],
+      items: [{ itemId: 'potion', quantity: 2 }],
+      secure: { pokemon: [pikachu], partner: squirtle },
+      cause: 'timer',
+    });
+  })(),
+  full: (() => {
+    const party = [new Pokemon(SPECIES_BY_ID.charmeleon, 18), new Pokemon(PIKACHU, 14), new Pokemon(SPECIES_BY_ID.pidgeotto, 17), new Pokemon(SQUIRTLE, 12), new Pokemon(CHARMANDER, 11), new Pokemon(SPECIES_BY_ID.geodude, 12)];
+    return lost({
+      party,
+      items: ['potion', 'poke-ball', 'antidote', 'super-potion', 'great-ball', 'repel'].map((itemId) => ({ itemId, quantity: 2 })),
+      secure: { partner: party[0], pokemon: [party[1]], items: [{ itemId: 'super-potion', quantity: 2 }, { itemId: 'potion', quantity: 2 }, { itemId: 'great-ball', quantity: 1 }, { itemId: 'antidote', quantity: 1 }] },
+      cause: 'defeated',
+      waiting: { pokemon: [new Pokemon(SPECIES_BY_ID.rattata, 6)], items: [{ itemId: 'bolthole-key', quantity: 1 }, { itemId: 'money', quantity: 140 }, { itemId: 'radio-valve', quantity: 1 }] },
+      foe: new Pokemon(SPECIES_BY_ID.onix, 16),
+      beatenBy: 'ROCK TOMB hit for double 3 times.',
+    });
+  })(),
+};
+for (const [name, report] of Object.entries(reports)) {
+  writeFileSync(`${out}/${name}.json`, JSON.stringify(report, null, 2));
+  console.log(name, report.headline);
+}

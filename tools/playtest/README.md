@@ -552,6 +552,20 @@ with the bag of the player's own where they fell, the medicine bag not laid
 twice, and taken back out of it on air - failing on any of it, with a picture of
 each (`docs/screens/lost-haul/`).
 
+`lossCard.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait] [--window=WxH] [--live]`
+plays a lost raid as a new player meets it (`run/lossMoment.ts`): a new save's
+first raid with Joy's medicine bag picked up and the team on 1 HP, lost to
+whatever finds it first, then every screen from the last battle line to the
+harbour photographed, with the presses it took to get back and the words each
+screen put in front of the player (`loss-card.json`), failing if the result
+never comes or ENTER does not lead home. It clears the origin's save first;
+`--live` leaves the game on its own clock, the real-speed pass. `lossFrames.mjs
+<url> <report.json> <dir> [--phone=…] [--every=ms] [--for=ms]` opens the card
+straight from the title on a report and photographs it as it plays, printing
+whether it is playing, landed and fitted at each frame; `npx vite-node
+tools/playtest/lossReports.ts <dir>` writes three to open it on - a first raid,
+the clock, and a full party lost with a full pack (`docs/screens/loss-card/`).
+
 `arenasOpen.mjs <test-mode build url> <dir> [--port=N]` plays raids six, seven
 and eight opening THE HARBOUR's arenas (`base/harbourCloud.ts`,
 `base/bankMissions.ts`): five banks open and THE BATTLE ARENA's keeper at her

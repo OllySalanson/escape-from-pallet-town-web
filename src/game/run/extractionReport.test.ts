@@ -583,7 +583,6 @@ describe('extraction report after a lost raid', () => {
       snapshot: manager.snapshot(),
       durationMs: RAID_DURATION_MS,
       lost: { pokemon: result.lostPokemon, items: result.lostItems },
-      lastStand: exposed,
       saved: true,
     });
 
@@ -596,12 +595,6 @@ describe('extraction report after a lost raid', () => {
     );
     // The gear on the partner came home on it, so it is no loss.
     expect(report.gear.find((piece) => piece.holder === 'Charmeleon')?.fate).toBe('kept');
-    // And the line-up stands the partner back up with the container's own.
-    expect(report.fallen?.map(({ name, level, secured }) => [name, level, secured])).toEqual([
-      ['Charmeleon', 16, true],
-      ['Pidgey', 6, true],
-      ['Pidgey', 4, false],
-    ]);
   });
 
   /**
@@ -1720,7 +1713,6 @@ describe('what the raid had at stake', () => {
       durationMs: RAID_DURATION_MS,
       lost: { pokemon: [], items: [{ itemId: 'raid-pack', quantity: 2 }] },
       carriedOut: { 'raid-pack': 2 },
-      lastStand: starter,
       saved: true,
     });
     expect(lost.summary).toContain('You lost 2 spare Raid Packs and your Raid Pack.');
@@ -1765,7 +1757,6 @@ describe('what the raid had at stake', () => {
       durationMs: RAID_DURATION_MS,
       lost: { pokemon: [], items: [] },
       carriedOut: {},
-      lastStand: starter,
       saved: true,
     });
 

@@ -242,13 +242,9 @@ const play = async () => {
   await tabA.evaluate(`${GAME}.scene.getScene('world').resolveExpiredRun()`);
   await tabA.waitFor(sceneIs('extraction'), { what: 'the result screen' });
   await sleep(2500);
-  // The accounting, under its BACK TO THE ARENA button; a key is pressed only
-  // while a defeat line-up is playing, because one too many on the accounting
-  // is BACK TO THE ARENA and the next raid.
+  // The lost raid's card, under its BACK TO THE ARENA button. No key: one on
+  // the card is BACK TO THE ARENA and the next raid.
   for (let guard = 0; guard < 120 && !(await tabA.evaluate(`Boolean(document.querySelector('[data-continue]'))`)); guard += 1) {
-    if (await tabA.evaluate(`${GAME}.scene.getScene('extraction').sequencePlaying === true`)) {
-      await tabA.tap('Space');
-    }
     await sleep(700);
   }
   await sleep(1000);

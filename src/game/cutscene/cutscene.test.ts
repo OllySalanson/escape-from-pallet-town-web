@@ -115,7 +115,7 @@ describe('playing a cutscene', () => {
 describe('what an authored cutscene may not do', () => {
   it('may not leave a beat waiting without a prompt', () => {
     // A `say` that does not wait would walk out from under its own box, which
-    // is the dead end the defeat sequence's rule exists to forbid.
+    // is a dead end: a beat waiting with nothing on screen to say so.
     expect(
       checkCutscene(scene([{ kind: 'say', lines: ['...'], waitForCompletion: false }])),
     ).toEqual(['test: action 0 (say) would walk out from under its own dialogue box']);
