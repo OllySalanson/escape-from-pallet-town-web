@@ -225,7 +225,13 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.arrangingValue = undefined;
     this.askedAt = Number.NEGATIVE_INFINITY;
     this.reload();
+    const covered = (): void => this.onCovered();
+    const uncovered = (): void => this.onUncovered();
+    this.events.on(Phaser.Scenes.Events.PAUSE, covered);
+    this.events.on(Phaser.Scenes.Events.RESUME, uncovered);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.PAUSE, covered);
+      this.events.off(Phaser.Scenes.Events.RESUME, uncovered);
       this.overlay?.destroy();
       this.overlay = undefined;
       this.view?.covers(0);
@@ -466,6 +472,32 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     }
     const piece = control?.closest('[data-hand-card]') ? null : (control?.closest<HTMLElement>(HAND_PIECES) ?? null);
     if (piece) {
+      this.showHand(piece);
+    }
+  }
+
+  /**
+   * A screen opened over this one - FEEDBACK, on F - pauses it and stands down
+   * its right, over the team, the pack and the locker. The cursor stays where
+   * it was, under the panel, and the card went on answering for it: an empty
+   * chest beside FEEDBACK said POKé BALL, 1 square, for a Poké Ball nobody
+   * could see (the 10 Dec playtest, fault 5). The card answers only for a
+   * thing the player can see, so while the screen is covered it says nothing
+   * of one outside the chest, and it answers again once it is uncovered.
+   */
+  private onCovered(): void {
+    const focused = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null);
+    const piece = focused?.closest<HTMLElement>(HAND_PIECES) ?? null;
+    const card = this.overlay?.root.querySelector<HTMLElement>('[data-hand-card]');
+    if (card && !piece?.closest('.things-stash')) {
+      card.innerHTML = '';
+    }
+  }
+
+  private onUncovered(): void {
+    const focused = typeof document === 'undefined' ? null : (document.activeElement as HTMLElement | null);
+    const piece = focused?.closest<HTMLElement>(HAND_PIECES) ?? null;
+    if (piece && this.overlay?.root.contains(piece)) {
       this.showHand(piece);
     }
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('requestAnimationFrame', () => 0);
 // onKey asks what the focus is on; with no page, it is on nothing.
@@ -413,5 +413,60 @@ describe('a thing let go at the edge of a grid', () => {
     expect(withinGrid({ width: 6, height: 3 }, 'old-rod', { x: 5, y: 2, rotated: false })).toEqual({ x: 5, y: 1 });
     expect(withinGrid({ width: 6, height: 3 }, 'old-rod', { x: 5, y: 2, rotated: true })).toEqual({ x: 4, y: 2 });
     expect(withinGrid({ width: 6, height: 3 }, 'poke-ball', { x: 2, y: 1, rotated: false })).toEqual({ x: 2, y: 1 });
+  });
+});
+
+/**
+ * FEEDBACK, on F, pauses YOUR THINGS and stands down its right, over the team,
+ * the pack and the locker. An empty chest beside it went on saying POKé BALL,
+ * 1 square, for the pack's Poké Ball under the cursor that nobody could see
+ * (the 10 Dec playtest, fault 5).
+ */
+describe('YOUR THINGS with a screen opened over it', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, 'document');
+  });
+  interface Covering {
+    onCovered(): void;
+    onUncovered(): void;
+    showHand(piece: unknown): void;
+  }
+  const piece = (inChest: boolean) => {
+    const self: { closest(selector: string): unknown } = {
+      closest: (selector) => (selector === '.things-stash' ? (inChest ? {} : null) : self),
+    };
+    return self;
+  };
+  const covered = (focused: unknown) => {
+    const scene = thingsHolding({ 'poke-ball': 3 }, 10);
+    const card = { innerHTML: '<b>POKÉ BALL</b>' };
+    Object.assign(scene.overlay.root, {
+      querySelector: (selector: string) => (selector === '[data-hand-card]' ? card : null),
+      contains: () => true,
+    });
+    Object.defineProperty(globalThis, 'document', { value: { activeElement: focused }, configurable: true, writable: true });
+    return { scene: scene as unknown as Covering, card };
+  };
+
+  it('says nothing of a thing in the pack, which the screen over it hides', () => {
+    const { scene, card } = covered(piece(false));
+    scene.onCovered();
+    expect(card.innerHTML).toBe('');
+  });
+
+  it('goes on answering for a thing in the chest, which can still be seen', () => {
+    const { scene, card } = covered(piece(true));
+    scene.onCovered();
+    expect(card.innerHTML).toBe('<b>POKÉ BALL</b>');
+  });
+
+  it('answers for the thing under the cursor again once it is uncovered', () => {
+    const focused = piece(false);
+    const { scene } = covered(focused);
+    const shown = vi.fn();
+    scene.showHand = shown;
+    scene.onCovered();
+    scene.onUncovered();
+    expect(shown).toHaveBeenCalledWith(focused);
   });
 });
