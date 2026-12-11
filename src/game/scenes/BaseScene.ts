@@ -1292,6 +1292,8 @@ export class BaseScene extends Phaser.Scene {
   private railBalls = new Map<StarterSpeciesId, Phaser.GameObjects.Image>();
   /** Until the first raid has begun, what shows the way to it: over the Arena's door, and up the hall's runner. */
   private yardWayMark: YardWayMark | null = null;
+  /** The walk to the way mark's spot last searched for, and the ground and tiles it was searched on (`theWalkToTheWayMark`). */
+  private wayMarkWalk: { readonly ground: boolean[][]; readonly from: GridPosition; readonly to: GridPosition; readonly walk: readonly GridPosition[] | null } | null = null;
   /** Whether a push into an arch stood on goes through it: not until the key that came through is let go. */
   private archReady = false;
   private runnerWayMarks: RunnerWayMarks | null = null;
@@ -10790,12 +10792,41 @@ export class BaseScene extends Phaser.Scene {
     // screen on Oak's short walk the chevron stood on the R of [ESC] YOUR OWN WAY.
     const plate = this.hintPlate && this.hintText.visible ? [this.onTheWorld(this.hintPlate)] : [];
     const captions = this.yardWayMark ? [...this.worldLabels, ...(this.inspectLabel ? [this.inspectLabel] : [])].flatMap((label) => label.shown() ?? []).concat(plate) : [];
-    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions);
+    this.yardWayMark?.frame(this.wayMarkMs, { x: this.player.x + TILE_SIZE / 2, y: this.player.y }, reading || led, captions, () => this.theWalkToTheWayMark());
     this.runnerWayMarks?.frame(
       this.wayMarkMs,
       this.player.y - PLAYER_SPRITE_Y_OFFSET + TILE_SIZE / 2,
       reading || this.arenaPanel !== null || this.telescope !== null || this.currentTile.x !== ARENA_MAT.x,
     );
+  }
+
+  /**
+   * The walk from where the player stands to the way mark's spot, over the
+   * ground as it is now and through no door: where it leaves the screen is
+   * where the edge arrow stands (`whereTheWalkLeaves`). Searched once a tile,
+   * and again when the ground is rebuilt - a bank of cloud lifting opens a
+   * way. Null with no way, and the arrow points at the spot as it did.
+   */
+  private theWalkToTheWayMark(): readonly GridPosition[] | null {
+    const mark = this.yardWayMark;
+    if (!mark) {
+      return null;
+    }
+    const from = this.currentTile;
+    const kept = this.wayMarkWalk;
+    if (kept && kept.ground === this.collision && sameTile(kept.from, from) && sameTile(kept.to, mark.spot)) {
+      return kept.walk;
+    }
+    const inTheYard = !this.place.room;
+    const walk = straightestPath(
+      from,
+      this.facing,
+      mark.spot,
+      (tile) => (this.collision[tile.y]?.[tile.x] ?? true) || (inTheYard && doorAt(tile) !== undefined),
+      WAY_MARK_WALK_LIMIT,
+    );
+    this.wayMarkWalk = { ground: this.collision, from: { ...from }, to: { ...mark.spot }, walk };
+    return walk;
   }
 
   /** The name screen kept every key to itself, so a key this scene saw go down before it opened never came back up here. */
@@ -13154,6 +13185,9 @@ function insideThePit(x: number, y: number): boolean {
 const TALK_SKIP_HINT = '[ESC] SKIP';
 /** On Oak's short walk, from the third mission on (`goYourOwnWay`). */
 const OWN_WAY_HINT = '[ESC] YOUR OWN WAY';
+
+/** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
+const WAY_MARK_WALK_LIMIT = 400;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
 
