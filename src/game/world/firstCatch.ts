@@ -1,4 +1,5 @@
 import type { GridPosition } from '../movement/gridMovement';
+import type { CharacterDesignId } from './characterDesigns';
 import type { WorldEntity } from './npcs';
 
 /**
@@ -250,6 +251,52 @@ export interface AfterTheCatch {
 export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCatch = {}): readonly string[] {
   return [`OAK: Caught it! Now find ${thing}!`, ...(after.heal ? [after.heal] : [])];
 }
+
+/** A line of a call over Oak's wireless, and whose face is on it while it is read (`ui/callerPlate.ts`). */
+export interface CallLine {
+  readonly text: string;
+  readonly caller: CharacterDesignId;
+  /** The line that gives the mission: its ribbon is stamped as it goes up. */
+  readonly gives?: true;
+}
+
+/** Who rings in after the first catch, and what she wants: the ladder's first mission's keeper. */
+export interface FirstMissionKeeper {
+  /** As the box names her: JOY. */
+  readonly name: string;
+  readonly design: CharacterDesignId;
+  /** Her thing in her own mouth, without "my": MEDICINE BAG. */
+  readonly thing: string;
+  /** Where it lies: MILLBROOK. */
+  readonly place: string;
+}
+
+/**
+ * Said on the way back from the first catch on a raid out for the ladder's
+ * first mission, in place of "Caught it! Now find JOY's MEDICINE BAG!": Oak,
+ * as he says it at home, takes the catch to JOY, and she comes on the line
+ * herself, says why she cannot heal it, and gives the bag as her mission
+ * (its ribbon is stamped on her last word, `WorldScene.sayFirstCatchOutcome`).
+ * The captain, 8 Dec 2026: "After the first catch, the guide pops up
+ * congratulating you and takes you to the healer to get it healed. The healer
+ * says she needs her medicine bag and sets that mission, so the bag mission
+ * has context." Until then the bag was named by Oak at the rail, by a nurse
+ * nobody had met, for a reason nobody was given. Eight words a box, as every
+ * box of the catch is (`firstCatch.test.ts`).
+ */
+export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper, after: AfterTheCatch = {}): readonly CallLine[] {
+  const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
+  const her = (text: string): CallLine => ({ text: `${keeper.name}: ${text}`, caller: keeper.design });
+  return [
+    oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`),
+    her(`I can't heal without my ${keeper.thing}!`),
+    { ...her(`It's lost in ${keeper.place} - please find it!`), gives: true },
+    ...(after.heal ? [oak(after.heal)] : []),
+  ];
+}
+
+/** Oak, as his face is on a call. */
+const OAK_CALLER = 'prof-oak' satisfies CharacterDesignId;
 
 /**
  * What Oak says at a ride held for a mission's thing (`WorldScene.missionRideHeld`)

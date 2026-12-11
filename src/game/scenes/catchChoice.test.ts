@@ -11,6 +11,7 @@ vi.mock('phaser', () => ({
 import { Bag } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { BULBASAUR, Pokemon } from '../pokemon';
+import { PIDGEY } from '../pokemon/species';
 import { RunManager } from '../run';
 import { FIRST_CATCH_AGAIN_LINE, FIRST_CATCH_STILL_OWED_LINE } from '../world/firstCatch';
 import { WorldScene } from './WorldScene';
@@ -246,5 +247,57 @@ describe('Oak, after a first fight that caught nothing', () => {
     const { scene, said } = backWithNoCatch(undefined);
     expect(scene.sayFirstCatchOutcome()).toBe(true);
     expect(said).toEqual([[FIRST_CATCH_AGAIN_LINE]]);
+  });
+});
+
+/** Back in the square from the first PIDGEY's fight with it caught, on a raid out for `itemId`'s mission. */
+function backWithTheCatch(itemId: 'medicine-bag' | 'bolthole-key', heal: string | null = null) {
+  const said: unknown[][] = [];
+  const pidgey = new Pokemon(PIDGEY, 2);
+  const scene = Object.create(WorldScene.prototype) as WorldScene;
+  Object.assign(scene as object, {
+    currentTile: { x: 12, y: 0 },
+    runSession: {
+      stepsTaken: 9,
+      manager: { snapshot: () => ({ elapsedMs: 4000, caughtPokemon: [pidgey] }) },
+      firstCatch: { tried: [], caughtBefore: 0, answered: false, caught: false },
+    },
+    guidedMissionThing: () => ({ itemId, position: { x: 30, y: 4 } }),
+    fieldHealLine: () => heal,
+    interrupt: (lines: unknown[]) => said.push(lines),
+  });
+  return { scene: scene as unknown as BackFromTheFight, said };
+}
+
+// The captain, 8 Dec 2026: "After the first catch, the guide pops up
+// congratulating you and takes you to the healer to get it healed. The healer
+// says she needs her medicine bag and sets that mission."
+describe('Oak, after the first catch on a raid out for JOY’s bag', () => {
+  it('takes the catch to JOY, and she rings in, says why she wants her bag and gives it as MISSION 1', () => {
+    const { scene, said } = backWithTheCatch('medicine-bag');
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([
+      [
+        { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
+        { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+        {
+          text: "JOY: It's lost in MILLBROOK - please find it!",
+          caller: 'nurse-joy',
+          gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' },
+        },
+      ],
+    ]);
+  });
+
+  it("keeps Oak's word about the Potion, in his voice, after hers", () => {
+    const { scene, said } = backWithTheCatch('medicine-bag', 'OAK: Hurt? A POTION from your PACK!');
+    scene.sayFirstCatchOutcome();
+    expect(said[0].at(-1)).toEqual({ text: 'OAK: Hurt? A POTION from your PACK!', caller: 'prof-oak' });
+  });
+
+  it('leaves any other mission to Oak, as it always was: the BOLTHOLE KEY is the POLICEMAN’s, given at home', () => {
+    const { scene, said } = backWithTheCatch('bolthole-key');
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([['OAK: Caught it! Now find the BOLTHOLE KEY!']]);
   });
 });

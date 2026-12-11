@@ -29,6 +29,9 @@ export const STAMP_WIND_UP_MS = 120;
 export const STAMP_HOLD_MS = 2_300;
 /** Going back up off the top of the screen. */
 export const STAMP_LEAVE_MS = 240;
+/** The screen giving under it as it lands: how long, and how far. */
+export const MISSION_STAMP_SHAKE_MS = 140;
+export const MISSION_STAMP_SHAKE_PX = 2;
 /**
  * How far down the screen the ribbon's middle rests: above the people it is
  * given among, who stand in the middle, and below the place sign.

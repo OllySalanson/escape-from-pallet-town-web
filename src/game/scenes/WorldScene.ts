@@ -292,9 +292,14 @@ import {
   FIRST_CATCH_SPECIES,
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
+  firstCatchCallsTheKeeperLines,
   firstCatchFigures,
   rideHeldLine,
+  type FirstMissionKeeper,
 } from '../world/firstCatch';
+import { CallerPlate } from '../ui/callerPlate';
+import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
+import { missionTitle, type MissionTitle } from '../base/bankMissions';
 import { carriedBalls, usableBattleItems } from '../pokemon/battle/battleItems';
 import { Bag, CURRENCY_ITEM_ID, ITEMS, formatMoney, getItemById, isCurrency, type ItemDefinition, type ItemId } from '../items';
 import { jobPicture } from '../objectives/jobPicture';
@@ -538,7 +543,19 @@ import {
 import { hasHunterIntel } from '../hub/workshop';
 import { fitToRaidOnceHome } from '../hub/recovery';
 import { DAY_CARE_LEAST_RAID_MS } from '../hub/dayCare';
-import { ERRANDS, errandForItem, errandIt, errandKeeperSaid, errandThingSaid, favoursInHand, isTheGiversOwn, openErrandForItem } from '../hub/errands';
+import {
+  ERRANDS,
+  errandForItem,
+  errandIt,
+  errandKeeperSaid,
+  errandPlace,
+  errandThing,
+  errandThingSaid,
+  favoursInHand,
+  giverCalled,
+  isTheGiversOwn,
+  openErrandForItem,
+} from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
 import { thingsToPutDown, thingsToPutDownForPokemon } from '../world/roomForErrand';
 import { pokemonCargo } from '../pokemon/pokemonCargo';
@@ -731,12 +748,22 @@ type HuntRole = 'solo' | 'keeper' | 'follower';
 const HUNTER_RESAY_MS = 3_000;
 
 /**
- * A line the world says unasked, and whether it is FireRed's obtained-an-item
- * beat: put up to its jingle (`itemObtained`), with the prompt held back until
- * the jingle has played, as FireRed's text waits out its fanfare - so a key
- * pressed through the lines before it is not also pressed past it.
+ * A line the world says unasked, and what goes with it: whether it is
+ * FireRed's obtained-an-item beat - put up to its jingle (`itemObtained`), with
+ * the prompt held back until the jingle has played, as FireRed's text waits
+ * out its fanfare, so a key pressed through the lines before it is not also
+ * pressed past it - the face of whoever is on a call over Oak's wireless
+ * (`ui/callerPlate.ts`), and a mission given, its ribbon stamped as the line
+ * goes up (`base/missionStamp.ts`).
  */
-type WorldLine = string | { readonly text: string; readonly obtained: true };
+type WorldLine =
+  | string
+  | {
+      readonly text: string;
+      readonly obtained?: true;
+      readonly caller?: CharacterDesignId;
+      readonly gives?: MissionTitle & { readonly icon: string };
+    };
 
 /** How long an obtained line is held before a key moves it on: its jingle, and never under a second. */
 const OBTAINED_HOLD_MS = Math.max(1_000, Math.ceil(soundEffectLength(SOUND_EFFECTS.itemObtained) * 1000));
@@ -1136,6 +1163,24 @@ type SecretMeet = Extract<SecretReward, { kind: 'meet' }>;
 
 /** How much raid clock is left when Oak first warns of the enrage (`WorldScene.warnOfEnrage`). */
 const ENRAGE_WARNING_MS = 60_000;
+
+/**
+ * The ladder's first mission's keeper, by its thing, as she rings in after the
+ * first catch (`firstCatchCallsTheKeeperLines`): JOY, her MEDICINE BAG and
+ * MILLBROOK, and the ribbon her word stamps. Undefined for any other mission's
+ * thing, which Oak names himself.
+ */
+function firstMissionKeeper(itemId: ItemId): { readonly words: FirstMissionKeeper; readonly mission: MissionTitle & { readonly icon: string } } | undefined {
+  const errand = errandForItem(itemId);
+  const title = errand ? missionTitle(errand) : undefined;
+  if (!errand || title?.number !== 1) {
+    return undefined;
+  }
+  return {
+    words: { name: giverCalled(errand), design: errand.speaker, thing: errandThing(errand).toUpperCase(), place: errandPlace(errand) },
+    mission: { ...title, icon: itemIconName(errand.itemId) },
+  };
+}
 
 /** A guided mission's thing as Oak says it: "JOY's MEDICINE BAG". */
 const missionThingSaid = (itemId: ItemId): string => {
@@ -1618,6 +1663,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * time to start charging for it.
    */
   private wireless: OakWireless | undefined;
+  /** Whose face is on a call over the wireless while its lines are read (`ui/callerPlate.ts`); made when first wanted. */
+  private callerPlate: CallerPlate | null = null;
+  /** A mission given out here, its ribbon stamped on the screen (`base/missionStamp.ts`). */
+  private missionStamp: MissionStamp | null = null;
   /** A walk a tap asked for, to the thing tapped (`world/tapWalk.ts`). */
   private tappedWalk: TapWalk | null = null;
   /** O was pressed mid-step: he is called on the tile the step ends on. */
@@ -1880,6 +1929,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.dialogRaised = false;
     this.openingBriefingOpen = false;
     this.wireless = undefined;
+    // Both went with the last scene's pictures; made again when next wanted.
+    this.callerPlate = null;
+    this.missionStamp = null;
     this.radioDue = false;
     // Destroyed with the scene.
     this.boxClicked = false;
@@ -2423,6 +2475,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.handOverHeldThing();
     this.updateFriend(deltaMs);
     this.refreshHint();
+    this.tendCall(deltaMs);
     if (Date.now() - this.raidWrittenAt >= RAID_RESUME_EVERY_MS) {
       this.writeRaid();
     }
@@ -8441,12 +8494,79 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       lines.map((line) => (typeof line === 'string' ? line : line.text)),
       (index) => {
         const line = lines[index];
-        if (typeof line !== 'string' && line?.obtained) {
+        const said = typeof line === 'string' ? undefined : line;
+        this.putOnTheCall(said?.caller);
+        if (said?.obtained) {
           audioManager.play('itemObtained');
           this.dialogBox.hold(OBTAINED_HOLD_MS);
         }
+        if (said?.gives) {
+          this.stampTheMission(said.gives);
+        }
       },
     );
+  }
+
+  /**
+   * Puts whoever says this line on the caller's plate over the box, or takes
+   * the plate down for a line that is nobody's call. Put through to somebody
+   * new, the plate rings with Oak's own ring (`objectives/oakRings.ts`).
+   */
+  private putOnTheCall(caller: CharacterDesignId | undefined): void {
+    if (caller === undefined) {
+      this.callerPlate?.hide();
+      return;
+    }
+    // Just under the box, so it stands up out of it and never covers a word.
+    this.callerPlate ??= new CallerPlate(this, this.dialogBox.depth - 1, this.reducedMotion);
+    if (this.callerPlate.show(caller, this.callerSeat())) {
+      audioManager.play('oakRings');
+    }
+  }
+
+  /** The box the caller's plate stands on, as it is seated now. */
+  private callerSeat(): { readonly x: number; readonly y: number; readonly height: number; readonly raised: boolean } {
+    return { x: this.dialogBox.x, y: this.dialogBox.y, height: DIALOG_HEIGHT, raised: this.dialogRaised };
+  }
+
+  /**
+   * A mission given out here: its ribbon comes down on the screen with a thump
+   * as the line that gives it goes up, as the harbour stamps one a keeper
+   * gives there (`BaseScene.stampTheMission`), and goes on its own. The raid
+   * is not held for it: the player reads on, or walks, under it.
+   */
+  private stampTheMission(mission: MissionTitle & { readonly icon: string }): void {
+    this.missionStamp?.destroy();
+    this.missionStamp = new MissionStamp(
+      this,
+      mission,
+      () => {
+        audioManager.play('missionGiven');
+        if (!this.reducedMotion) {
+          this.cameras.main.shake(MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX / this.scale.height);
+        }
+      },
+      () => {
+        this.missionStamp = null;
+      },
+      this.reducedMotion,
+    );
+  }
+
+  /** A frame of the call's plate, which goes with the box it stands on, and of a mission's stamp. */
+  private tendCall(deltaMs: number): void {
+    this.missionStamp?.update(deltaMs);
+    const plate = this.callerPlate;
+    const caller = plate?.current();
+    if (!plate || caller === undefined) {
+      return;
+    }
+    if (!this.dialogBox?.visible) {
+      plate.hide();
+      return;
+    }
+    plate.show(caller, this.callerSeat());
+    plate.update(deltaMs);
   }
 
   private seatDialog(
@@ -9170,6 +9290,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // hunter the catch sends is next, and it announces itself.
       const guided = this.guidedMissionThing();
       const after = { heal: this.fieldHealLine() };
+      const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
+      if (keeper) {
+        // Out for the ladder's first mission, its keeper rings in and gives it.
+        this.interrupt(
+          firstCatchCallsTheKeeperLines(settled.pidgey.name, keeper.words, after).map((line) => ({
+            text: line.text,
+            caller: line.caller,
+            ...(line.gives ? { gives: keeper.mission } : {}),
+          })),
+        );
+        return true;
+      }
       this.interrupt(
         guided
           ? [...firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId), after)]
@@ -10260,6 +10392,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.runSession.firstCatch?.caught === true,
       // The guided mission's ride called in, which turns the compass from its thing to the way home.
       this.runSession.missionRideCalled === true,
+      // And the minute it is called at, which turns it from a catch still owed (`rideCalledForHome`).
+      this.rideCalledForHome(),
       // Hunted, whether the thing is still nearer than the hunter: a hunter walks while the player stands.
       hunted ? this.guidedThingWhileHunted(true) !== undefined : '',
       // What the player sent the compass after; a hunter walks while the player stands, so that is asked four times a second.
@@ -10292,7 +10426,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // 5 Dec 2026). Walked in anyway, the leader is still pointed to inside.
     const gymDoor = hunted || leaving || this.carryingTheMissionThing() ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
-    const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.firstCatchFigure();
+    const catchFigure = hunted || leaving || gymDoor || leader || this.rideCalledForHome() ? undefined : this.firstCatchFigure();
     // The mission's thing the raid is out for (`guidedThingWhileHunted`).
     const guided = leaving || catchFigure ? undefined : this.guidedThingWhileHunted(hunted);
     if (leaving) {
@@ -13587,7 +13721,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       : standingOnIt
         ? `${ride}'s here at ${exit.label.toUpperCase()}!`
         : `${ride}'s coming to ${exit.label.toUpperCase()}!`;
-    return found ? `OAK: ${coming}` : `OAK: Leave it - get home safe! ${coming}`;
+    // At the minute without it, the compass has just turned from the thing to
+    // the ride, green, with a spin and a flash: on the way, Oak says to follow
+    // it (the captain, 8 Dec 2026: the message "telling you where to get out
+    // should also remind you to follow the compass"). Stood on the ride there
+    // is nothing to follow.
+    const follow = !exit || standingOnIt ? '' : ' Follow the compass!';
+    return found ? `OAK: ${coming}` : `OAK: Leave it - get home safe! ${coming}${follow}`;
+  }
+
+  /**
+   * Whether the guided mission's ride has come in for the last minute: Oak has
+   * said leave it and follow the compass home, so the compass is on the ride -
+   * not on the square's PIDGEY, which a save still owing the catch would
+   * otherwise have it point back to while he said it.
+   */
+  private rideCalledForHome(): boolean {
+    const session = this.runSession;
+    return session?.missionRideCalled === true && session.manager.remainingMs() <= MISSION_RIDE_CALLED_MS;
   }
 
   /** At a minute left without the guided mission's thing, Oak calls its ride in anyway: the raid is never lost to it. */

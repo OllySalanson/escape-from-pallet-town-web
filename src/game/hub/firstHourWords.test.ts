@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { firstMissionLine } from '../base/bankMissions';
 import {
   joyComeWithMe,
   joyHasHerBag,
@@ -17,7 +16,7 @@ import { oakSeesTheChase } from '../base/replayReading';
 import { oakOpeningLines } from '../base/starterTable';
 import { catchLessonMessage, catchLessonOpening, trainerBeatenLine } from '../pokemon/battle/battleFlow';
 import { fieldHealHint } from '../world/fieldHealHint';
-import { FIRST_CATCH_LANDING_LINES } from '../world/firstCatch';
+import { FIRST_CATCH_LANDING_LINES, firstCatchCallsTheKeeperLines } from '../world/firstCatch';
 import { guardBeatenLine, guardChargeLines } from '../world/guards';
 import { caughtLines, HUNTER_RIVALS } from '../world/hunters';
 import { getErrand } from './errands';
@@ -48,11 +47,12 @@ describe('the first two missions, eight words a box', () => {
     // Mission 1: the rail.
     ...oakOpeningLines('ABCDEFGHIJ'),
     ...FIRST_WORDS.lab.lines.map((line) => said('OAK', line)),
-    said('OAK', firstMissionLine()),
     // The first raid.
     ...FIRST_CATCH_LANDING_LINES,
     ...catchLessonOpening('Pidgey'),
     catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })!,
+    // The catch made, JOY rings in and gives her bag.
+    ...firstCatchCallsTheKeeperLines('Pidgey', { name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' }).map((line) => line.text),
     fieldHealHint([{ name: 'Charmander', currentHp: 3, maxHp: 18 }], 'Potion', false)!,
     ...caughtLines(blue, false, 'squirtle'),
     trainerBeatenLine('BLUE', blue.defeat),

@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { firstMissionLine } from '../base/bankMissions';
 import { FIRST_WORDS, mapsMovedNews, spokenLines } from './firstWords';
 import { retireMapsForTests } from '../world/mapRoster';
 import { ENRAGE_GRACE_MS } from '../run/RunManager';
@@ -43,12 +42,11 @@ describe("Oak's first words", () => {
     }
   });
 
-  // The keys chip says SPACE LOOK DOWN at the rail, and the mission line that
-  // follows names MILLBROOK, so Oak's own words are only what a raid is.
-  // The premise and the grab; the mission line after it says bring it home.
+  // The keys chip says SPACE LOOK DOWN at the rail, so Oak's own words are
+  // only what a raid is: the premise and the grab. The first mission is JOY's
+  // to give, after the first catch (`world/firstCatch.ts`).
   it('says why there are raids, and what one is, at THE RAID ARENA’s rail in one box', () => {
     expect(FIRST_WORDS.lab.lines).toEqual(["Our town's under cloud. Grab it back!"]);
-    expect(firstMissionLine()).toMatch(/^Bring .* home from /);
   });
 });
 

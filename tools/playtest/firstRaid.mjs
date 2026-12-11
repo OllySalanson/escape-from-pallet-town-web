@@ -2,7 +2,7 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--home [--again]] [--full-pack]] [--live]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--late] [--home [--again]] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --touch, with
@@ -26,7 +26,11 @@
 // exit, running from anything else wild, to the result card. With --greedy it
 // goes for the raid's stake once the bag is in the pack and the ride called -
 // the one a new save's first raid lays a few steps past the bag - and says
-// whether a hunter is after it by the time it has the money.
+// whether a hunter is after it by the time it has the money. With --late it never
+// gets to the bag: once the catch is read through it runs the raid's clock on to
+// a minute left and stands there, so Oak calls the ride in without the thing and
+// says to follow the compass, and it is pictured with the compass turned to the
+// ride; then it walks out by that ride, the bag left lying.
 //
 // It presses real keys into the real scene on stepped 60fps frames, so the seconds
 // it reports are game seconds, with a quarter of a second of a person's reaction
@@ -62,6 +66,7 @@ const knockOut = args.includes('--ko');
 // Walks to the ride first, while it waits for the mission's thing, and steps on it.
 const tryTheRide = args.includes('--try-the-ride');
 const greedy = args.includes('--greedy');
+const late = args.includes('--late');
 const live = args.includes('--live');
 const touch = args.includes('--touch');
 if (touch && !phone) {
@@ -602,6 +607,13 @@ try {
         if (/^OAK: (Got it|Leave it)/.test(line)) {
           await lineShot('oak-calls-the-ride');
         }
+        // Oak taking the catch to JOY, and JOY ringing in to give her bag, each on the caller's plate.
+        if (/^OAK: Caught it! Let's get/.test(line)) {
+          await lineShot('oak-takes-it-to-joy');
+        }
+        if (/^JOY: /.test(line)) {
+          await lineShot('joy-on-the-line');
+        }
         await tap('Space');
       }
     };
@@ -648,6 +660,24 @@ try {
     let grabbed = false;
     stage('The catch');
     await shot('after-the-catch');
+    // --late: the clock run on to a minute and a second left with the bag still lying out there.
+    if (late) {
+      await readOn();
+      // Joy's ribbon gone first: a minute of walking about would have seen it off.
+      for (let guard = 0; guard < 60 && (await inWorld(`b.missionStamp != null`)); guard += 1) {
+        await wait(100);
+      }
+      const left = await inWorld(`b.runSession.manager.remainingMs()`);
+      await inWorld(`(b.runSession.manager.tick(${Math.max(0, left - 61_000)}), true)`);
+      say(`ran the clock on to ${Math.round((await inWorld(`b.runSession.manager.remainingMs()`)) / 1000)}s left`);
+      for (let guard = 0; guard < 60 && !(await inWorld(`b.dialogBox?.visible === true`)); guard += 1) {
+        await wait(100);
+      }
+      await readOn();
+      say(`the chip at the minute: ${await chip()}`);
+      await wait(600);
+      await shot('compass-at-the-minute');
+    }
     // A walk is cut short by whatever the raid says on the way - a find, a pack too full - so it is tried again.
     for (let attempt = 0; attempt < 40 && !(await active('extraction')); attempt += 1) {
       if (await active('battle')) {
