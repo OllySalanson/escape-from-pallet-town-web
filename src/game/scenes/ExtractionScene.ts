@@ -1134,9 +1134,15 @@ export class ExtractionScene extends Phaser.Scene {
       report.outcome === 'ESCAPED'
         ? `<h3 class="px-subheading">At risk</h3>${riskedRows || '<p class="px-empty">Nothing was at risk.</p>'}`
         : '';
+    // The verdict's names are kept whole on a line (`keepNamesWhole`): the pane
+    // is short and folds at MORE, and a line that broke inside a name stood over
+    // the fold as "you would have lost 3 Potions, 4 Poké" (the 10 Dec playtest,
+    // fault 6). A raid lost has had its stake taken, so the pane is what was
+    // KEPT SAFE - the partner and THE LOCKER - beside GONE FOR GOOD, never AT
+    // STAKE over a stake already lost.
     return pixelWindow(
-      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">The locker</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}${risked}<p class="px-wrap gamble-verdict">${escapeHtml(report.gambleVerdict)}</p></div>`,
-      { className: 'extraction-gamble', heading: 'At stake' },
+      `<div class="px-list px-scroll" data-reads>${partnerRows}<h3 class="px-subheading">The locker</h3>${securedRows || `<p class="px-empty">${escapeHtml(report.securedEmptyText)}</p>`}${risked}<p class="px-wrap gamble-verdict">${escapeHtml(keepNamesWhole(report.gambleVerdict))}</p></div>`,
+      { className: 'extraction-gamble', heading: report.outcome === 'ESCAPED' ? 'At stake' : 'Kept safe' },
     );
   }
 
