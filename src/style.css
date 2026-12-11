@@ -11211,6 +11211,21 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
      between them was a see-through strip with the title's buttons in it. */
   row-gap: 0;
 }
+/* Over the title, on CONTINUE: the strip across the top cut the top off the
+   title's ESCAPE FROM, and the pop-up, centred, stood over GRAB THE LOOT. BEAT
+   THE CLOCK. LEGIT. (the 10 Dec playtest, fault 8). The strip only said where
+   the screen is, and the pop-up's own heading says YOUR NAME?, so there it is
+   left off - its room kept, so nothing else moves - and the pop-up stands at
+   the foot of the screen, over the keys line, with the title whole above it. */
+.pixel-ui.player-name-menu[data-over-title] > .px-screen > .px-title {
+  visibility: hidden;
+}
+.pixel-ui.player-name-menu[data-over-title] .naming-screen {
+  align-content: end;
+  /* Stood off the keys line as a question in the yard stands off the map's foot,
+     not with its shadow on the line's edge. */
+  padding-bottom: calc(var(--u) * 8);
+}
 
 /* A boutique card's price as the things themselves (`priceChips` in
    `look/boutiqueView.ts`): the money, then each material's icon and count,

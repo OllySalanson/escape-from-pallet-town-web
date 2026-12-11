@@ -128,6 +128,11 @@ export function openNameScreen(
     }
   });
   overlay.root.setAttribute('aria-label', 'Your name');
+  // Over the title, the screen's strip across the top cut the top off ESCAPE
+  // FROM and the pop-up stood over the tagline (the 10 Dec playtest, fault 8):
+  // there the strip is left off - the pop-up's own heading says YOUR NAME? -
+  // and the pop-up stands low, under the title whole (`style.css`).
+  overlay.root.toggleAttribute('data-over-title', where === 'continue');
   // A NEW GAME asks everybody, and somebody with a name already keeps it with one press.
   // One given up because somebody else has it is where a new one starts from.
   const known = loadPlayerName() ?? takenName ?? '';
