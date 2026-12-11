@@ -111,7 +111,7 @@ const isOnScreen = (spot: { readonly x: number; readonly y: number }, view: Scre
 /** Where the way mark is this frame: on the spot's floor, in the world's pixels, or at the screen's edge, in the screen's. */
 export type WayMarkPlace =
   | { readonly on: 'floor'; readonly x: number; readonly y: number; readonly angle: number; readonly shown: boolean }
-  | { readonly on: 'edge'; readonly x: number; readonly y: number; readonly angle: number };
+  | { readonly on: 'edge'; readonly x: number; readonly y: number; readonly angle: number; readonly scale: number };
 
 /**
  * The way mark for a spot in the world - the middle of its tile - and the way
@@ -134,11 +134,14 @@ export function wayMarkAt(
   elapsedMs: number,
   keepOff: readonly ScreenRect[] = [],
   still = false,
+  edgeScale = 1,
 ): WayMarkPlace {
   if (isOnScreen(spot, view)) {
     return { on: 'floor', x: Math.round(spot.x), y: Math.round(spot.y), angle: ANGLE[face], shown: still || elapsedMs % BLINK_MS < BLINK_SHOWN_MS };
   }
-  const hop = still ? 0 : Math.floor(elapsedMs / HOP_MS) % 2 === 0 ? 0 : HOP_PX;
+  // The edge arrow drawn `edgeScale` times over takes that much more room, and hops that much further.
+  const hopPx = HOP_PX * edgeScale;
+  const hop = still ? 0 : Math.floor(elapsedMs / HOP_MS) % 2 === 0 ? 0 : hopPx;
   const signs = keepOff.map((rect): ScreenRect => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top }));
   const dx = spot.x - player.x;
   const dy = spot.y - player.y;
@@ -146,24 +149,27 @@ export function wayMarkAt(
   // Whether it is clear is asked of the whole of its hop, from where it rests:
   // asked of where it is this frame, a caption a pixel off it was covered on
   // the way in and clear on the way out, and it hopped along the edge and back.
-  const reach = EDGE_HALF.short + HOP_PX;
+  const reach = EDGE_HALF.short * edgeScale + hopPx;
+  const long = EDGE_HALF.long * edgeScale;
   if (across) {
     const rest = dx < 0 ? EDGE_CLEAR : view.width - EDGE_CLEAR;
     const y = Math.round(Math.max(EDGE_CLEAR, Math.min(view.height - EDGE_CLEAR, player.y - view.top)));
     return {
       on: 'edge',
       x: dx < 0 ? rest + hop : rest - hop,
-      y: slideClear(y, rest, EDGE_HALF.long, reach, signs, 'top', view.height),
+      y: slideClear(y, rest, long, reach, signs, 'top', view.height),
       angle: dx < 0 ? ANGLE.left : ANGLE.right,
+      scale: edgeScale,
     };
   }
   const rest = dy < 0 ? EDGE_CLEAR : view.height - EDGE_CLEAR;
   const x = Math.round(Math.max(EDGE_CLEAR, Math.min(view.width - EDGE_CLEAR, player.x - view.left)));
   return {
     on: 'edge',
-    x: slideClear(x, rest, EDGE_HALF.long, reach, signs, 'left', view.width),
+    x: slideClear(x, rest, long, reach, signs, 'left', view.width),
     y: dy < 0 ? rest + hop : rest - hop,
     angle: dy < 0 ? ANGLE.up : ANGLE.down,
+    scale: edgeScale,
   };
 }
 
@@ -173,6 +179,14 @@ export function wayMarkAt(
  * edge arrow is drawn in, so it stands at the screen's own edge and beside the
  * player where they are drawn. Everything is given in the world's pixels, and
  * a floor answer comes back in them.
+ *
+ * And the edge arrow is drawn `zoom` times over too (`edgeArrowScale`), as the
+ * floor arrow and everybody it points past are. At its own nine pixels on a
+ * phone's 390, it was a quarter of the player's size and a millimetre and a
+ * half across: home on CONTINUE with Oak's walk owed, it was the one thing on
+ * the screen saying where to go, and it was missed twice in still pictures by
+ * somebody looking for it (the launch rounds, 11 Dec 2026;
+ * `docs/screens/edge-arrow-phone/`).
  */
 export function wayMarkAtZoom(
   zoom: number,
@@ -185,9 +199,21 @@ export function wayMarkAtZoom(
   still = false,
 ): WayMarkPlace {
   const scaled = (rect: ScreenRect): ScreenRect => ({ left: rect.left * zoom, top: rect.top * zoom, width: rect.width * zoom, height: rect.height * zoom });
-  const at = wayMarkAt({ x: spot.x * zoom, y: spot.y * zoom }, face, scaled(view), { x: player.x * zoom, y: player.y * zoom }, elapsedMs, keepOff.map(scaled), still);
+  const at = wayMarkAt(
+    { x: spot.x * zoom, y: spot.y * zoom },
+    face,
+    scaled(view),
+    { x: player.x * zoom, y: player.y * zoom },
+    elapsedMs,
+    keepOff.map(scaled),
+    still,
+    edgeArrowScale(zoom),
+  );
   return at.on === 'floor' ? { ...at, x: Math.round(spot.x), y: Math.round(spot.y) } : at;
 }
+
+/** How many times over the edge arrow is drawn: the world's whole zoom, and never under once. */
+export const edgeArrowScale = (zoom: number): number => Math.max(1, Math.round(zoom));
 
 /**
  * Where along the screen's edge the arrow stands clear of every sign: where
@@ -316,7 +342,7 @@ export class YardWayMark {
     this.floor.setVisible(!hidden && at.on === 'floor' && at.shown);
     this.edge.setVisible(!hidden && at.on === 'edge');
     if (at.on === 'edge') {
-      this.edge.setPosition(at.x, at.y).setAngle(at.angle);
+      this.edge.setPosition(at.x, at.y).setAngle(at.angle).setScale(at.scale);
     }
   }
 
