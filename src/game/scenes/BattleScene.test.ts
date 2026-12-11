@@ -2137,6 +2137,72 @@ describe('the battle menu remembers where the cursor was left, as FireRed does',
   });
 });
 
+describe('a remembered command whose stack is spent', () => {
+  // The launch rounds, 11 Dec 2026: the third ball broke open on the first
+  // raid's Pidgey, the menu came back on BALL x0, and a newcomer pressing only
+  // OK was told there were no POKé BALLS in the pack for as long as they pressed.
+  it('comes back on FIGHT after the last ball is thrown, never on BALL x0', () => {
+    const { scene, dialog } = createBattleSceneHarness({
+      bag: new Bag({ 'poke-ball': 1 }),
+      party: new PokemonParty([new Pokemon(CHARMANDER, 5)]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    // A roll no shake check clears: the ball breaks open.
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      bag: Bag;
+      confirm(): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+      mainCommandLabels(): readonly string[];
+    };
+    const readOn = (): void => {
+      dialog.isCurrentMessageComplete = true;
+      for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+        battle.onMessagesComplete();
+      }
+    };
+    battle.onMessagesComplete();
+    expect(battle.mode).toBe('main');
+    battle.selectedCommand = battle.mainActions().findIndex((action) => action.type === 'choose-ball');
+    battle.confirm();
+    expect(battle.mode).toBe('balls');
+    battle.confirm();
+    readOn();
+
+    expect(battle.bag.count('poke-ball')).toBe(0);
+    expect(battle.mainCommandLabels()).toContain('BALL ×0');
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-fight');
+  });
+
+  it('still comes back on BALL while a ball is left, so the next throw is one press', () => {
+    const { scene, dialog } = createBattleSceneHarness({
+      bag: new Bag({ 'poke-ball': 2 }),
+      party: new PokemonParty([new Pokemon(CHARMANDER, 5)]),
+      wild: new Pokemon(PIDGEY, 5),
+    });
+    vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    const battle = scene as unknown as {
+      mode: string;
+      selectedCommand: number;
+      confirm(): void;
+      onMessagesComplete(): void;
+      mainActions(): readonly { readonly type: string }[];
+    };
+    battle.onMessagesComplete();
+    battle.selectedCommand = battle.mainActions().findIndex((action) => action.type === 'choose-ball');
+    battle.confirm();
+    battle.confirm();
+    dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 40 && battle.mode !== 'main'; step += 1) {
+      battle.onMessagesComplete();
+    }
+    expect(battle.mainActions()[battle.selectedCommand]?.type).toBe('choose-ball');
+  });
+});
+
 describe("HEAL, the wild fight's sixth command", () => {
   // The captain, 25 Nov 2026: keep the 3x2 grid so catching stays one press,
   // and fill the empty cell with something useful not already one press away.
