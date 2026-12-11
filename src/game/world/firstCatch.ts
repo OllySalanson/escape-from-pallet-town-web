@@ -264,12 +264,28 @@ export function firstCatchCaughtForMissionLines(thing: string, after: AfterTheCa
  */
 export function rideHeldLine(thing: string, catchFirst: boolean): string {
   return catchFirst
-    ? 'OAK: Not yet! Catch the PIDGEY first!'
+    ? FIRST_CATCH_STILL_OWED_LINE
     : `OAK: No ride without ${thing}!`;
 }
 
-/** Said when the first Pidgey was knocked out or left, and the square's other one is still there. */
+/** Said while the catch is still the next thing to do: at a ride held for it, and after a first fight the player ran from. */
+export const FIRST_CATCH_STILL_OWED_LINE = 'OAK: Not yet! Catch the PIDGEY first!';
+
+/** Said when the first Pidgey was knocked out, and the square's other one is still there. */
 export const FIRST_CATCH_AGAIN_LINE = "OAK: It fainted! Another PIDGEY's close - go gently!";
+
+/**
+ * What Oak says after a first fight that caught nothing, while the square's
+ * other Pidgey stands and there is a ball for it: that the first one fainted
+ * only when it did. A FireRed player's first move was RUN, the fight said
+ * "Got away safely!", and Oak said "It fainted!" of a bird left at full HP
+ * (the launch rounds, 11 Dec 2026; `docs/screens/ran-from-pidgey/`). Run
+ * from, it is the line the held ride says, and the compass turns to the
+ * other one as it did.
+ */
+export function firstCatchAgainLine(knockedOut: boolean): string {
+  return knockedOut ? FIRST_CATCH_AGAIN_LINE : FIRST_CATCH_STILL_OWED_LINE;
+}
 
 /** Said instead when the pack has no ball left to catch the other one with. */
 export const FIRST_CATCH_NO_BALL_LINE = 'OAK: Out of BALLS! Just follow the compass.';
