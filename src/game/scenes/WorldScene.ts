@@ -2175,6 +2175,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.walkToTapped(
           { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) },
           pointer.wasTouch === true || touchPlay(),
+          { x: pointer.x, y: pointer.y },
         );
       }
     };
@@ -8655,7 +8656,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * mouse on the ground does nothing: the keys walk, and a click into the
    * window must not set anybody off.
    */
-  private walkToTapped(tile: GridPosition, byTouch: boolean): void {
+  private walkToTapped(tile: GridPosition, byTouch: boolean, screen: { readonly x: number; readonly y: number }): void {
+    // An open search says WALK AWAY TO LEAVE, and the pad's arrow does: so
+    // does a finger anywhere but on the panel, whose rows are its own to answer.
+    if (this.search && byTouch && this.searchAnswersPointer() && !this.onSearchPanel(screen)) {
+      this.closeSearch();
+      // Walked away from: not opened again under a player whose step is refused.
+      this.searchShutAt = { ...this.currentTile };
+    }
     if (!this.mayTakeATap()) {
       return;
     }
@@ -8675,6 +8683,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.tappedWalk = { ...walk, answers, at: from, replannedFrom: null };
     this.walkMarker.headFor(tile);
+  }
+
+  /** Whether a point on the screen is on the search panel while it is up. */
+  private onSearchPanel(screen: { readonly x: number; readonly y: number }): boolean {
+    const panel = this.searchPanel?.occupied;
+    return (
+      panel !== null &&
+      panel !== undefined &&
+      screen.x >= panel.x &&
+      screen.x < panel.x + panel.width &&
+      screen.y >= panel.y &&
+      screen.y < panel.y + panel.height
+    );
   }
 
   private planTappedWalk(from: GridPosition, tile: GridPosition, answers: boolean): TapWalk | null {

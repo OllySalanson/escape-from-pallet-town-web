@@ -3,7 +3,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { ensureTexture } from '../ui/paintedTexture';
 import type { PaintedPicture } from './minimap';
 import { TILE_SIZE } from '../worldMap';
-import { atRow, FIGURE_BAND } from './depths';
+import { atRow, FIGURE_BAND, TAP_REFUSED_DEPTH } from './depths';
 
 /**
  * Where a tapped walk is going, shown with no words: a small white ring that
@@ -234,8 +234,9 @@ export class WalkMarker {
     this.image
       .setTexture(frame.art)
       .setPosition(left, top)
-      // Under anybody standing on that row and in front of the ground, a crown and the night's wash.
-      .setDepth(atRow(FIGURE_BAND, this.tile.y) - 0.0005)
+      // The ring under anybody standing on that row and over the ground and the
+      // night's wash; the cross over whatever solid thing was tapped.
+      .setDepth(frame.art === 'walk-marker-cross' ? TAP_REFUSED_DEPTH : atRow(FIGURE_BAND, this.tile.y) - 0.0005)
       .setVisible(true);
   }
 }

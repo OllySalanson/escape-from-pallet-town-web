@@ -107,6 +107,14 @@ export const ON_AIR_BEAM_DEPTH = 2.63;
 export const RAIN_DEPTH = 2.7;
 
 /**
+ * The red cross a tap on a spot nobody can get to is answered with
+ * (`world/walkMarker.ts`): over the canopy, the lids, a statue and the cloud,
+ * because those are where taps are refused and it is up for half a second;
+ * under the rain and anybody's name plate.
+ */
+export const TAP_REFUSED_DEPTH = 2.66;
+
+/**
  * The veil that makes an interior dim. Over the ground and under every figure,
  * so the floor is dark and whoever is standing on it is not.
  */
