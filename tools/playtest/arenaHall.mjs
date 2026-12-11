@@ -258,10 +258,13 @@ try {
   await until(sceneIs('hub'), 'the rim again');
   await step(500);
 
-  // Over the fence: the first Enter puts the highlight on JUMP IN, the next goes.
+  // Over the fence: the first Enter puts the highlight on JUMP IN, the next goes
+  // - after a beat, as a press too soon after is a mash and only winks the ring
+  // (`RIM_MASH_MS`, measured on the wall clock).
   await press('Enter');
   await step(200);
   expect('a first Enter only puts the highlight on JUMP IN', (await page.evaluate(`document.activeElement?.hasAttribute('data-start') === true`)) && (await page.evaluate(sceneIs('hub'))));
+  await new Promise((resolve) => setTimeout(resolve, 400));
   await press('Enter');
   if (still) {
     await until(sceneIs('world'), 'the raid');

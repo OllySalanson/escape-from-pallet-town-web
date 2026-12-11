@@ -106,6 +106,7 @@ import {
   foldRimCard,
   holdRimFoot,
   jumpInHelp,
+  RIM_MASH_MS,
   rimChoiceRow,
   rimClock,
   rimHunterTile,
@@ -445,6 +446,18 @@ export class HubScene extends Phaser.Scene {
    */
   private releaseArmedAt = Number.NEGATIVE_INFINITY;
   /**
+   * When ENTER or SPACE last pressed on the rim's card without jumping
+   * (`rimEnter`): JUMP IN takes neither until they have rested `RIM_MASH_MS`,
+   * so a mash stops on its ring.
+   */
+  private rimCommitAt = Number.NEGATIVE_INFINITY;
+  /**
+   * Whether Tab has moved the rim card's highlight since it opened. Until it
+   * has, SPACE on the button the card opened on (MORE or DETAILS, in a small
+   * window) is ENTER rather than a press of that button (`spaceIsEnter`).
+   */
+  private rimTabbed = false;
+  /**
    * Set once a raid has been committed to. The screen stays up and keeps its
    * cursor on `Enter the raid` for the length of the fade, so a second press of
    * the key that started the raid used to start it again and throw.
@@ -522,6 +535,8 @@ export class HubScene extends Phaser.Scene {
     this.workshopStartsOn = data.build;
     this.waitedSky = undefined;
     this.jobPick = undefined;
+    this.rimCommitAt = Number.NEGATIVE_INFINITY;
+    this.rimTabbed = false;
     // Looking down from the rim is looking the plan over, as far as it can be.
     if (this.view === 'rim') {
       this.pointAtHeldRoom();
@@ -1666,12 +1681,12 @@ export class HubScene extends Phaser.Scene {
     on('[data-close]', () => this.leaveToBase());
     // A value row on the rim's card: its left arrow goes back, anywhere else on it goes on.
     on('[data-rim-row]', (button, event) => {
-      // A key on the LAND row is a bump that winks JUMP IN: the arrows move the
-      // landing, and SPACE mashed through the result screen must never move it. SPACE on JOB or
-      // SKY, reached by Tab, steps it on. A click (a pointer's click has a
-      // count; a key's has none) steps any row.
+      // A key on the LAND row is ENTER's, never a step: the arrows move the
+      // landing, and SPACE mashed through Oak's words must never move it. SPACE
+      // on JOB or SKY, reached by Tab, steps it on. A click (a pointer's click
+      // has a count; a key's has none) steps any row.
       if (event.detail === 0 && button.dataset.rimRow === 'landing') {
-        this.pointAtJumpIn();
+        this.rimEnter();
         return;
       }
       // A tap is a finger's while the pad is up; a key's click has no count, and no place on the row.
@@ -2441,7 +2456,10 @@ export class HubScene extends Phaser.Scene {
       }
       return true;
     }
-    if (event.key === 'Enter') {
+    // SPACE is ENTER on the card, save on JOB or SKY, which it steps, and on
+    // a button other than JUMP IN, which it presses (Sam and Tilly, the launch
+    // playtest of 11 Dec 2026: SPACE, SPACE, SPACE never went).
+    if (event.key === 'Enter' || (event.key === ' ' && this.spaceIsEnter())) {
       this.rimEnter();
       return true;
     }
@@ -2453,39 +2471,40 @@ export class HubScene extends Phaser.Scene {
       );
       const at = stops.indexOf(document.activeElement as HTMLElement);
       stops[rimTabStep(stops.length, at, event.shiftKey)]?.focus();
+      this.rimTabbed = true;
       audioManager.play('select');
-      return true;
-    }
-    if (event.key === ' ' && this.spaceCannotJumpIn()) {
-      this.pointAtJumpIn();
       return true;
     }
     return false;
   }
 
   /**
-   * Whether SPACE - the pad's OK - is on nothing of the card's that takes it:
-   * the LAND row, which never moves for a key mashed through the screen before,
-   * or nothing at all. On JOB or SKY it steps the row, and on a button presses it.
+   * Whether SPACE - the pad's OK - is ENTER where the highlight is: on the LAND
+   * row, which never moves for a key mashed through the screen before, on
+   * nothing at all, on JUMP IN itself, so that its press waits as ENTER's does,
+   * and on whatever button the card opened on until Tab has moved the
+   * highlight. A phone held upright opens the card on MORE, and SPACE there
+   * turned it to LESS and back for as long as it was pressed (the launch-day
+   * fix's own phone run, 11 Dec 2026). On JOB or SKY it steps the row, and on
+   * a button Tab went to presses it.
    */
-  private spaceCannotJumpIn(): boolean {
+  private spaceIsEnter(): boolean {
     const on = document.activeElement as HTMLElement | null | undefined;
-    return typeof on?.tagName !== 'string' || on.tagName.toUpperCase() !== 'BUTTON' || on.dataset?.rimRow === 'landing';
+    if (typeof on?.tagName !== 'string' || on.tagName.toUpperCase() !== 'BUTTON') {
+      return true;
+    }
+    const row = on.dataset?.rimRow;
+    if (row !== undefined) {
+      return row === 'landing';
+    }
+    return on === this.overlay.root.querySelector('.rim-actions [data-start]') || !this.rimTabbed;
   }
 
   /**
-   * A press that cannot jump in bumps, and JUMP IN winks its gold ring twice
-   * (`.is-pointed`), so it shows where the way in is without a word. On an iPad
-   * the pad's big OK only bumped here from the second raid on, its arrows move
-   * the landing, and nothing on the pad reached JUMP IN (firstmate, 10 Dec 2026).
-   * It never jumps: OK is the key mashed through Oak's words at the rail.
+   * JUMP IN winks its gold ring twice (`.is-pointed`) and keeps it, so the eye
+   * goes to where the way in is without a word.
    */
-  private pointAtJumpIn(): void {
-    audioManager.play('bump');
-    const jump = this.overlay.root.querySelector<HTMLElement>('.rim-actions [data-start]');
-    if (!jump) {
-      return;
-    }
+  private winkJumpIn(jump: HTMLElement): void {
     // Taken off and read before it goes back on, so a press during the wink starts it again.
     jump.classList.remove('is-pointed');
     jump.getBoundingClientRect();
@@ -2493,18 +2512,26 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * Enter jumps in from anywhere on the card, but never from where it opened:
-   * the card opens off JUMP IN, a first Enter puts the highlight on it, and
-   * the next one goes. A press meant for the screen before never spends the raid.
+   * ENTER, or SPACE (`spaceIsEnter`), jumps in from anywhere on the card, but
+   * never from where it opened: the card opens off JUMP IN, a first press puts
+   * the gold ring on it with a wink, and the next one goes. And not while the
+   * key is being mashed: a press within `RIM_MASH_MS` of the last winks
+   * the ring again, bumps and waits, so SPACE mashed through Oak's words at
+   * the rail stops on JUMP IN and never spends the raid. A rest, then one
+   * press, goes.
    */
   private rimEnter(): void {
     const jump = this.overlay.root.querySelector<HTMLElement>('.rim-actions [data-start]');
     if (!jump) {
       return;
     }
-    if (document.activeElement !== jump) {
+    const now = performance.now();
+    const mashed = now - this.rimCommitAt < RIM_MASH_MS;
+    if (document.activeElement !== jump || mashed) {
+      audioManager.play(document.activeElement !== jump ? 'select' : 'bump');
+      this.rimCommitAt = now;
       jump.focus();
-      audioManager.play('select');
+      this.winkJumpIn(jump);
       return;
     }
     jump.focus();

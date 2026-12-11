@@ -434,7 +434,17 @@ try {
     // speaking, until the question, the card or the jump.
     const settled = async () =>
       (await page.evaluate(jumping)) || (await active('hub')) || (await base(`Boolean(b.boxQuestion)`));
-    for (let guard = 0; guard < 40 && !(await settled()); guard += 1) {
+    // The jump's own question has no words, only JUMP IN. Any other - the
+    // partner's "Is BULBASAUR your choice?", which on a slow phone can come
+    // after the driver is already at the fence - is answered and pressed on from.
+    const otherQuestion = () => base(`Boolean(b.boxQuestion) && (b.boxQuestion.prompt.questionLines ?? []).join('').trim() !== ''`);
+    for (let guard = 0; guard < 40 && (!(await settled()) || (await otherQuestion())); guard += 1) {
+      if (await otherQuestion()) {
+        say(`asked first: ${await questionLine()}`);
+        await wait(600);
+        await tap('Space');
+        continue;
+      }
       if (await boxUp()) {
         await mash('The rail');
         continue;
@@ -946,11 +956,19 @@ try {
               await shot('again-the-screen');
               say(`the screen: ${screen.slice(0, 400)}`);
             }
-            // The key its keys line names for going on: the rim card's is ENTER (SPACE on it is a bump, `HubScene.rimKey`).
-            const go = /\bENTER JUMP IN\b/.test(screen) ? 'Enter' : 'Space';
-            if (go === 'Enter') onTheCard += 1;
-            await tap(go);
-            if (go === 'Enter') say(`presses ENTER, as the card's keys line says (${onTheCard} on the card)`);
+            // SPACE, as everywhere: on the rim card it is ENTER, the first press
+            // putting the ring on JUMP IN and the next going (`HubScene.rimEnter`;
+            // Sam and Tilly, the launch playtest of 11 Dec 2026, pressed SPACE
+            // three times there and it only winked).
+            const card = /\bJUMP IN\b/.test(screen) && (await page.evaluate(`Boolean(document.querySelector('.arena-panel.is-rim'))`));
+            if (card) onTheCard += 1;
+            await tap('Space');
+            if (card) say(`presses SPACE on the card (${onTheCard} there)`);
+            if (card && onTheCard <= 3) {
+              // Past the ring's wink (0.48s), so the picture is where it rests.
+              await wait(600);
+              await shot(`again-card-space-${onTheCard}`);
+            }
           } else if (await boxUp()) {
             await mash('The rail');
           } else if (await base(`Boolean(b.boxQuestion)`)) {
