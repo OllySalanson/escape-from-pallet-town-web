@@ -146,6 +146,67 @@ export function compassNeedlePoint(point: number, sinceSwitchMs: number | null, 
   return (point + 1 + turned) % COMPASS_POINTS;
 }
 
+/** How long the needle rests on each point it swings through when the way it points moves. */
+export const NEEDLE_SWING_MS = 45;
+
+/**
+ * The point the needle is drawn at `sinceMs` after where it points moved from
+ * `from` to `to`. It swings there the short way round, a point every
+ * `NEEDLE_SWING_MS`, and on a swing of more than one point it runs one past and
+ * comes back, as a real needle does. Jumping straight across the dial, a turn
+ * at a corner was a needle that was suddenly somewhere else, read only by
+ * somebody who happened to be looking; swung, the eye is drawn to it and sees
+ * which way it went. With reduced motion it is simply where it points.
+ */
+export function needleSwing(from: number, to: number, sinceMs: number, still = false): number {
+  const turn = ((((to - from) % COMPASS_POINTS) + COMPASS_POINTS * 1.5) % COMPASS_POINTS) - COMPASS_POINTS / 2;
+  if (still || turn === 0 || sinceMs < 0) {
+    return to;
+  }
+  const way = Math.sign(turn);
+  const points = Math.abs(turn);
+  // Every point on the way, then a moment past it for a swing of two or more.
+  const stops = [...Array.from({ length: points }, (_, index) => from + way * (index + 1)), ...(points > 1 ? [to + way, to + way] : [])];
+  const at = Math.floor(sinceMs / NEEDLE_SWING_MS);
+  const point = at < stops.length ? stops[at] : to;
+  return ((point % COMPASS_POINTS) + COMPASS_POINTS) % COMPASS_POINTS;
+}
+
+/**
+ * The needle as it swings: told where to point each frame, it says which point
+ * to draw (`needleSwing`), starting each new swing from wherever it is drawn
+ * now, so a second turn half-way through the first carries on from the middle
+ * rather than going back to begin again.
+ */
+export class CompassNeedle {
+  private from: number | null = null;
+  private to: number | null = null;
+  private movedAtMs = 0;
+  private shown: number | null = null;
+
+  /** The point to draw at `nowMs`, pointing at `point`; null with no needle. */
+  public aim(point: number | null, nowMs: number, still = false): number | null {
+    if (point === null || this.to === null || this.shown === null) {
+      this.hold(point);
+      return point;
+    }
+    if (point !== this.to) {
+      this.from = this.shown;
+      this.to = point;
+      this.movedAtMs = nowMs;
+    }
+    this.shown = needleSwing(this.from ?? point, point, nowMs - this.movedAtMs, still);
+    return this.shown;
+  }
+
+  /** Stands the needle at `point` with no swing: drawn by the switch's spin, or with nothing to point at. */
+  public hold(point: number | null): void {
+    this.from = point;
+    this.to = point;
+    this.shown = point;
+  }
+}
+
 /** What the compass shows this frame (`ui/RaidHud.ts` draws it). */
 export interface CompassView {
   readonly mode: CompassMode;

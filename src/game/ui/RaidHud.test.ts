@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type Phaser from 'phaser';
-import { RaidHud, SEEN_THROUGH_ALPHA, type RaidHudState } from './RaidHud';
+import { RaidHud, SEEN_THROUGH_ALPHA, instrumentScale, type RaidHudState } from './RaidHud';
 import { overlaps, type Rect } from './labelPlacement';
 import { COMPASS_SIZE } from '../world/raidCompass';
 import { iconTextureKey } from './icons';
@@ -8,33 +8,44 @@ import { PLACE_BOARD_RULE, PLACE_BOARD_WOOD } from './placeBoard';
 
 /**
  * A scene with just enough of Phaser for the HUD: graphics that record the
- * windows they are asked to fill, and text that reports a size for its lines.
+ * windows they are asked to fill, where they land on the screen at the scale
+ * each is drawn at, and text that reports a size for its lines. `zoom` is the
+ * stage's, in CSS pixels a game pixel: a phone's is 1.
  */
-function stubScene(width: number) {
+function stubScene(width: number, zoom?: number) {
   const fills: (Rect & { alpha: number; colour: number })[] = [];
-  let fillAlpha = 1;
-  let fillColour = 0;
-  const texts: { visible: boolean; lines: string[]; alpha: number }[] = [];
-  const graphics = {
-    setScrollFactor: vi.fn(() => graphics),
-    setDepth: vi.fn(() => graphics),
-    clear: vi.fn(() => {
-      fills.length = 0;
-      return graphics;
-    }),
-    fillStyle: vi.fn((colour: number, alpha: number = 1) => {
-      fillAlpha = alpha;
-      fillColour = colour;
-      return graphics;
-    }),
-    fillRect: vi.fn((x: number, y: number, w: number, h: number) => {
-      fills.push({ x, y, width: w, height: h, alpha: fillAlpha, colour: fillColour });
-      return graphics;
-    }),
-    destroy: vi.fn(),
+  const texts: { visible: boolean; lines: string[]; alpha: number; x: number; y: number; scale: number }[] = [];
+  const makeGraphics = () => {
+    let fillAlpha = 1;
+    let fillColour = 0;
+    let scale = 1;
+    const graphics = {
+      setScrollFactor: vi.fn(() => graphics),
+      setDepth: vi.fn(() => graphics),
+      setScale: vi.fn((value: number) => {
+        scale = value;
+        return graphics;
+      }),
+      // Every graphics is cleared at the top of a render, before any is drawn.
+      clear: vi.fn(() => {
+        fills.length = 0;
+        return graphics;
+      }),
+      fillStyle: vi.fn((colour: number, alpha: number = 1) => {
+        fillAlpha = alpha;
+        fillColour = colour;
+        return graphics;
+      }),
+      fillRect: vi.fn((x: number, y: number, w: number, h: number) => {
+        fills.push({ x: x * scale, y: y * scale, width: w * scale, height: h * scale, alpha: fillAlpha, colour: fillColour });
+        return graphics;
+      }),
+      destroy: vi.fn(),
+    };
+    return graphics;
   };
   const makeText = () => {
-    const record = { visible: true, lines: [] as string[], alpha: 1 };
+    const record = { visible: true, lines: [] as string[], alpha: 1, x: 0, y: 0, scale: 1 };
     texts.push(record);
     const text = {
       get width() {
@@ -58,7 +69,15 @@ function stubScene(width: number) {
         record.lines = lines;
         return text;
       }),
-      setPosition: vi.fn(() => text),
+      setPosition: vi.fn((x: number, y: number) => {
+        record.x = x;
+        record.y = y;
+        return text;
+      }),
+      setScale: vi.fn((scale: number) => {
+        record.scale = scale;
+        return text;
+      }),
       setAlpha: vi.fn((alpha: number) => {
         record.alpha = alpha;
         return text;
@@ -68,15 +87,19 @@ function stubScene(width: number) {
     };
     return text;
   };
-  const images: { visible: boolean; texture: string; x: number; y: number }[] = [];
+  const images: { visible: boolean; texture: string; x: number; y: number; scale: number }[] = [];
   const makeImage = () => {
-    const record = { visible: true, texture: '', x: 0, y: 0 };
+    const record = { visible: true, texture: '', x: 0, y: 0, scale: 1 };
     images.push(record);
     const image = {
       setOrigin: vi.fn(() => image),
       setScrollFactor: vi.fn(() => image),
       setDepth: vi.fn(() => image),
       setDisplaySize: vi.fn(() => image),
+      setScale: vi.fn((scale: number) => {
+        record.scale = scale;
+        return image;
+      }),
       setCrop: vi.fn(() => image),
       setPosition: vi.fn((x: number, y: number) => {
         record.x = x;
@@ -96,8 +119,8 @@ function stubScene(width: number) {
     return image;
   };
   const scene = {
-    scale: { width },
-    add: { graphics: () => graphics, text: makeText, image: makeImage },
+    scale: { width, zoom },
+    add: { graphics: makeGraphics, text: makeText, image: makeImage },
     textures: { exists: () => true },
   };
   return { scene: scene as unknown as Phaser.Scene, fills, texts, images };
@@ -109,6 +132,11 @@ const STATE: RaidHudState = {
   place: { name: 'THE LAMMAS', drop: 1 },
   weather: 'RAIN',
 };
+
+/** The dial among what the HUD covers: the one square the compass's size across. */
+const dialIn = (hud: RaidHud, unit = 1) => hud.occupied.find((rect) => rect.width === COMPASS_SIZE * unit && rect.height === COMPASS_SIZE * unit)!;
+/** The plate of what the compass is after: the square twenty pixels across. */
+const plateIn = (hud: RaidHud, unit = 1) => hud.occupied.find((rect) => rect.width === 20 * unit && rect.height === 20 * unit)!;
 
 describe('RaidHud under a raised dialogue box', () => {
   // The world's box at the top of a 400-wide screen: 304 wide, centred, 8 down.
@@ -250,7 +278,7 @@ describe('RaidHud clock in the last minute', () => {
 
 describe('RaidHud compass', () => {
   const clockOf = (hud: RaidHud) => hud.occupied[0];
-  const compassOf = (hud: RaidHud) => hud.occupied[hud.occupied.length - 1];
+  const compassOf = (hud: RaidHud) => dialIn(hud);
 
   it('stands under the clock, its right edge on the clock\'s, clear of it', () => {
     const { scene } = stubScene(320);
@@ -301,8 +329,8 @@ describe('RaidHud compass', () => {
 });
 
 describe("what the compass is after, beside the dial", () => {
-  const dialOf = (hud: RaidHud) => hud.occupied[hud.occupied.length - 1];
-  const pictureOf = (hud: RaidHud) => hud.occupied[hud.occupied.length - 2];
+  const dialOf = (hud: RaidHud) => dialIn(hud);
+  const pictureOf = (hud: RaidHud) => plateIn(hud);
 
   it('draws the thing on the left of the dial, under the clock, and keeps captions out from under it', () => {
     const { scene, fills, images } = stubScene(320);
@@ -312,7 +340,7 @@ describe("what the compass is after, beside the dial", () => {
     const picture = pictureOf(hud);
 
     // On a plate of its own, as the clock stands on one: a pixel of line and a pixel of paper round the picture.
-    expect(images).toEqual([expect.objectContaining({ visible: true, texture: iconTextureKey('contract-recover'), x: picture.x + 2, y: picture.y + 2 })]);
+    expect(images).toEqual([expect.objectContaining({ visible: true, texture: iconTextureKey('contract-recover'), x: picture.x + 2, y: picture.y + 2, scale: 1 })]);
     expect(picture.width).toBe(20);
     expect(fills.some((fill) => fill.x === picture.x + 1 && fill.y === picture.y + 1 && fill.width === picture.width - 2 && fill.height === picture.height - 2)).toBe(true);
     expect(picture.x + picture.width).toBeLessThan(dial.x);
@@ -449,8 +477,8 @@ describe('RaidHud place board (the first session\'s look, 7 Dec 2026)', () => {
     const stub = stubScene(400);
     const hud = new RaidHud(stub.scene);
     hud.render({ ...STATE, weather: null, place: { name: 'THE LAMMAS', drop }, found }, 0);
-    // The clock is seated first; then the column: the board, and the find under it.
-    const [, board, find] = hud.occupied;
+    // The clock is seated first, and the compass under it; then the column: the board, and the find under it.
+    const [, board, find] = hud.occupied.filter((rect) => rect !== dialIn(hud));
     return { ...stub, board, find };
   };
 
@@ -480,7 +508,7 @@ describe('RaidHud place board (the first session\'s look, 7 Dec 2026)', () => {
     const stub = stubScene(400);
     const hud = new RaidHud(stub.scene);
     hud.render({ ...STATE, weather: null, place: { name: 'THE WEST BANK', drop: 1 }, found }, 0);
-    const [clock, board] = hud.occupied;
+    const [clock, board] = hud.occupied.filter((rect) => rect !== dialIn(hud));
     hud.render({ ...STATE, weather: null, place: { name: 'THE WEST BANK', drop: 1 }, found, behind: [{ ...board }, { ...clock }] }, 0);
     expect(new Set(stub.fills.filter((fill) => overlaps(fill, board)).map((fill) => fill.alpha))).toEqual(new Set([1]));
     expect(stub.fills.some((fill) => overlaps(fill, clock) && fill.alpha === SEEN_THROUGH_ALPHA)).toBe(true);
@@ -489,5 +517,78 @@ describe('RaidHud place board (the first session\'s look, 7 Dec 2026)', () => {
   it('is not drawn at all before it has begun to drop', () => {
     const { texts } = render(0);
     expect(texts.find((text) => text.lines[0] === 'THE LAMMAS')?.visible).toBe(false);
+  });
+});
+
+describe('the clock and the compass on a phone (the launch morning, 11 Dec 2026: under 3 mm on an upright phone)', () => {
+  it('are drawn twice over wherever a game pixel is under two CSS pixels, and once where it is not', () => {
+    // An upright phone's stage is one CSS pixel a game pixel, one on its side a third more.
+    expect(instrumentScale(1)).toBe(2);
+    expect(instrumentScale(4 / 3)).toBe(2);
+    expect(instrumentScale(0.8)).toBe(2);
+    // A desktop's is two or more.
+    expect(instrumentScale(2)).toBe(1);
+    expect(instrumentScale(3)).toBe(1);
+    expect(instrumentScale(undefined)).toBe(1);
+  });
+
+  it('draws the dial twice the size on an upright phone, every pixel of it a whole two by two, its right edge still on the clock\'s', () => {
+    const { scene, fills, texts } = stubScene(390, 1);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const clock = hud.occupied[0];
+    const dial = dialIn(hud, 2);
+
+    expect(dial).toBeDefined();
+    expect(dial.x + dial.width).toBe(clock.x + clock.width);
+    expect(dial.y).toBeGreaterThan(clock.y + clock.height);
+    // The corner's margin doubles with it, so the instrument stands as far in, by its own measure, as on a desktop.
+    expect(clock.x + clock.width).toBe(390 - 8);
+    const inDial = fills.filter((fill) => overlaps(fill, dial));
+    expect(inDial.length).toBeGreaterThan(0);
+    expect(inDial.every((fill) => fill.width === 2 && fill.height === 2 && fill.x % 2 === 0 && fill.y % 2 === 0)).toBe(true);
+    // The time is set twice over, on whole pixels, and the left column's words are not.
+    const clockText = texts.find((text) => text.lines[0] === STATE.clock.label)!;
+    expect(clockText.scale).toBe(2);
+    expect(clockText.x % 2).toBe(0);
+    expect(texts.find((text) => text.lines[0] === 'RAIN')!.scale).toBe(1);
+  });
+
+  it('draws the plate of what it is after twice over too, the picture on it scaled with it', () => {
+    const { scene, images } = stubScene(390, 1);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, compass: { mode: 'job', point: 2, picture: { icon: 'contract-recover' } } }, 0);
+    const plate = plateIn(hud, 2);
+    expect(plate).toBeDefined();
+    expect(images).toEqual([expect.objectContaining({ visible: true, x: plate.x + 4, y: plate.y + 4, scale: 2 })]);
+    expect(overlaps(plate, dialIn(hud, 2))).toBe(false);
+  });
+
+  it('is the size it always was on a desktop', () => {
+    const { scene } = stubScene(400, 3);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    expect(dialIn(hud)).toBeDefined();
+    expect(hud.occupied[0].x + hud.occupied[0].width).toBe(400 - 4);
+  });
+
+  it('keeps every chip of the left column clear of it: one that would reach across steps down past it', () => {
+    const { scene } = stubScene(320, 1);
+    const hud = new RaidHud(scene);
+    // Four friends' names, the widest of them most of the way across the smallest stage.
+    const friend = ['WITH ' + 'A'.repeat(50), 'B', 'C', 'D'];
+    hud.render({ ...STATE, compass: { mode: 'job', point: 2, picture: { icon: 'contract-recover' } }, friend }, 0);
+    const corner = [hud.occupied[0], dialIn(hud, 2), plateIn(hud, 2)];
+    const column = hud.occupied.filter((rect) => !corner.includes(rect));
+    expect(column.length).toBeGreaterThanOrEqual(3);
+    for (const chip of column) {
+      for (const taken of corner) {
+        expect(overlaps(chip, taken)).toBe(false);
+      }
+    }
+    // And they still read down in order, none over another.
+    for (let index = 1; index < column.length; index += 1) {
+      expect(overlaps(column[index], column[index - 1])).toBe(false);
+    }
   });
 });
