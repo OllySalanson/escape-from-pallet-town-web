@@ -32,7 +32,7 @@ import { isWearableId } from '../look/wearables';
 import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
-import { withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
+import { missionTitle, withMissionPiecesEarned, withMissionsGiven } from '../base/bankMissions';
 import { readLostHaul, type LostHaul } from '../run/lostHaul';
 import {
   applyRecovery,
@@ -43,6 +43,7 @@ import {
   type RecoveryOutcome,
 } from '../hub/recovery';
 import { recoveryTermsFor } from '../hub/centerCounter';
+import { nextMission } from '../hub/nextStep';
 import { DAY_CARE_LEAST_RAID_MS, raidsCompleted, takeBack, type TakenBackFromDayCare } from '../hub/dayCare';
 import {
   DEFAULT_SECURE_PREFERENCE,
@@ -1102,6 +1103,11 @@ export type SaveSummary =
       /** Gym badges won, as the badge case counts them (`wonBadges`). */
       readonly badges: number;
       readonly raids: number;
+      /**
+       * The number of the mission in hand, while Oak's ladder has one left
+       * (`nextMission`): what CONTINUE goes back to, said under it.
+       */
+      readonly mission?: number;
       /** The partner's species, for the title screen to run beside the trainer. */
       readonly partner?: string;
       /** What the player wears, for the title screen's trainer; absent is the classic look. */
@@ -1179,11 +1185,14 @@ export class SaveManager {
     }
     const progress = game.raidProgress;
     const partner = game.stash.partner();
+    const inHand = nextMission(progress);
+    const mission = inHand && missionTitle(inHand.errand)?.number;
     return {
       kind: 'game',
       pokemon: game.stash.listPokemon().length,
       badges: wonBadges(game).length,
       raids: raidsDeployed(progress),
+      ...(mission ? { mission } : {}),
       ...(partner ? { partner: partner.pokemon.base.id } : {}),
       ...(progress.look ? { look: progress.look } : {}),
       ...(honoursWorn(progress).length > 0 ? { honours: honoursWorn(progress) } : {}),

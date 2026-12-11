@@ -50,6 +50,12 @@ describe('the title menu', () => {
     expect(saveDetail({ kind: 'game', pokemon: 1, badges: 0, raids: 0 })).toBe('1 POKÉMON · 0 BADGES');
   });
 
+  it('names the mission in hand in place of the badges, while there is one', () => {
+    expect(saveDetail({ kind: 'game', pokemon: 2, badges: 0, raids: 4, mission: 3 })).toBe('2 POKÉMON · MISSION 3');
+    expect(saveDetail({ kind: 'game', pokemon: 6, badges: 1, raids: 30, mission: 14 })).toBe('6 POKÉMON · MISSION 14');
+    expect(saveDetail({ kind: 'game', pokemon: 6, badges: 1, raids: 40 })).toBe('6 POKÉMON · 1 BADGE');
+  });
+
   it('names a save it cannot read rather than calling it empty', () => {
     const menu = titleMenu(BROKEN);
 
