@@ -74,12 +74,19 @@ const plural = (count: number, one: string, many: string): string => `${count} $
  * "5 POKÉMON · 2 BADGES": enough to know a save is yours. Spelt as every
  * menu the title leads to spells it in capitals, not FireRed's "POKéMON",
  * which only the battle commands keep (playtest 47).
+ *
+ * While Oak's ladder has a mission left the line names it instead - "2 POKÉMON
+ * · MISSION 3", the number on Oak's red ribbon at the rail - because through
+ * all fourteen of them it said "0 BADGES", a nought for the whole of a first
+ * week, and told somebody back after days away nothing of what they had been
+ * doing (the launch look, 11 Dec 2026).
  */
 export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>): string {
   if (summary.kind === 'unreadable') {
     return 'SAVE UNREADABLE';
   }
-  return `${summary.pokemon} POKÉMON · ${plural(summary.badges, 'BADGE', 'BADGES')}`;
+  const doing = summary.mission ? `MISSION ${summary.mission}` : plural(summary.badges, 'BADGE', 'BADGES');
+  return `${summary.pokemon} POKÉMON · ${doing}`;
 }
 
 /**

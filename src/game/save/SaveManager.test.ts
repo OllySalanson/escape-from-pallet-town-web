@@ -1,4 +1,5 @@
 import { caseBadges } from '../base/badgeCase';
+import { BANK_MISSIONS } from '../base/bankMissions';
 import { MISTY_BOSS_ID } from '../world/valeQuarters';
 import { afterBout } from '../base/boutLadder';
 import { DERBY_LEVELS } from '../minigames/derby';
@@ -219,7 +220,28 @@ describe('SaveManager', () => {
       });
 
       // Contracts banked are not badges: a save with no keeper beaten has none.
-      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3 });
+      expect(saves.describe()).toEqual({ kind: 'game', pokemon: 2, badges: 0, raids: 3, mission: 1 });
+    });
+
+    it("names the mission in hand, and none once Oak's ladder is done", () => {
+      const saves = new SaveManager(new MemoryStorage());
+      const save = (cloudEarned: number) =>
+        saves.save({
+          party: new PokemonParty(),
+          mapId: 'pallet-town',
+          position: { x: 6, y: 8 },
+          bag: new Bag(),
+          stash: createStartingStash(CHARMANDER),
+          starterSpeciesId: 'charmander',
+          raidProgress: { ...DEFAULT_RAID_PROGRESS, cloudEarned },
+        });
+
+      save(0);
+      expect(saves.describe()).toMatchObject({ mission: 1 });
+      save(2);
+      expect(saves.describe()).toMatchObject({ mission: 3 });
+      save(BANK_MISSIONS.length);
+      expect(saves.describe()).not.toHaveProperty('mission');
     });
 
     it('counts the badges won, as the badge case does', () => {
