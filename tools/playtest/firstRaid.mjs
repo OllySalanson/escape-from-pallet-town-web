@@ -434,7 +434,17 @@ try {
     // speaking, until the question, the card or the jump.
     const settled = async () =>
       (await page.evaluate(jumping)) || (await active('hub')) || (await base(`Boolean(b.boxQuestion)`));
-    for (let guard = 0; guard < 40 && !(await settled()); guard += 1) {
+    // The jump's own question has no words, only JUMP IN. Any other - the
+    // partner's "Is BULBASAUR your choice?", which on a slow phone can come
+    // after the driver is already at the fence - is answered and pressed on from.
+    const otherQuestion = () => base(`Boolean(b.boxQuestion) && (b.boxQuestion.prompt.questionLines ?? []).join('').trim() !== ''`);
+    for (let guard = 0; guard < 40 && (!(await settled()) || (await otherQuestion())); guard += 1) {
+      if (await otherQuestion()) {
+        say(`asked first: ${await questionLine()}`);
+        await wait(600);
+        await tap('Space');
+        continue;
+      }
       if (await boxUp()) {
         await mash('The rail');
         continue;
@@ -954,6 +964,11 @@ try {
             if (card) onTheCard += 1;
             await tap('Space');
             if (card) say(`presses SPACE on the card (${onTheCard} there)`);
+            if (card && onTheCard <= 3) {
+              // Past the ring's wink (0.48s), so the picture is where it rests.
+              await wait(600);
+              await shot(`again-card-space-${onTheCard}`);
+            }
           } else if (await boxUp()) {
             await mash('The rail');
           } else if (await base(`Boolean(b.boxQuestion)`)) {

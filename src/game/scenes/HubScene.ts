@@ -452,6 +452,12 @@ export class HubScene extends Phaser.Scene {
    */
   private rimCommitAt = Number.NEGATIVE_INFINITY;
   /**
+   * Whether Tab has moved the rim card's highlight since it opened. Until it
+   * has, SPACE on the button the card opened on (MORE or DETAILS, in a small
+   * window) is ENTER rather than a press of that button (`spaceIsEnter`).
+   */
+  private rimTabbed = false;
+  /**
    * Set once a raid has been committed to. The screen stays up and keeps its
    * cursor on `Enter the raid` for the length of the fade, so a second press of
    * the key that started the raid used to start it again and throw.
@@ -530,6 +536,7 @@ export class HubScene extends Phaser.Scene {
     this.waitedSky = undefined;
     this.jobPick = undefined;
     this.rimCommitAt = Number.NEGATIVE_INFINITY;
+    this.rimTabbed = false;
     // Looking down from the rim is looking the plan over, as far as it can be.
     if (this.view === 'rim') {
       this.pointAtHeldRoom();
@@ -2464,6 +2471,7 @@ export class HubScene extends Phaser.Scene {
       );
       const at = stops.indexOf(document.activeElement as HTMLElement);
       stops[rimTabStep(stops.length, at, event.shiftKey)]?.focus();
+      this.rimTabbed = true;
       audioManager.play('select');
       return true;
     }
@@ -2473,15 +2481,23 @@ export class HubScene extends Phaser.Scene {
   /**
    * Whether SPACE - the pad's OK - is ENTER where the highlight is: on the LAND
    * row, which never moves for a key mashed through the screen before, on
-   * nothing at all, or on JUMP IN itself, so that its press waits as ENTER's
-   * does. On JOB or SKY it steps the row, and on any other button presses it.
+   * nothing at all, on JUMP IN itself, so that its press waits as ENTER's does,
+   * and on whatever button the card opened on until Tab has moved the
+   * highlight. A phone held upright opens the card on MORE, and SPACE there
+   * turned it to LESS and back for as long as it was pressed (the launch-day
+   * fix's own phone run, 11 Dec 2026). On JOB or SKY it steps the row, and on
+   * a button Tab went to presses it.
    */
   private spaceIsEnter(): boolean {
     const on = document.activeElement as HTMLElement | null | undefined;
     if (typeof on?.tagName !== 'string' || on.tagName.toUpperCase() !== 'BUTTON') {
       return true;
     }
-    return on.dataset?.rimRow === 'landing' || on === this.overlay.root.querySelector('.rim-actions [data-start]');
+    const row = on.dataset?.rimRow;
+    if (row !== undefined) {
+      return row === 'landing';
+    }
+    return on === this.overlay.root.querySelector('.rim-actions [data-start]') || !this.rimTabbed;
   }
 
   /**

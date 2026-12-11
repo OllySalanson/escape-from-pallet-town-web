@@ -18,9 +18,10 @@
  * nearest light to the right - and Enter jumps in (the captain, 26 Nov 2026:
  * "you need to be able to navigate around the drop-ins with the arrow keys and
  * enter the raid with Enter"). Tab takes the highlight down the card's rows to
- * JUMP IN, and SPACE changes the JOB or SKY it is on; anywhere else SPACE - the
- * pad's OK - is Enter: a first press puts the gold ring on JUMP IN, the next
- * jumps, and a mash stops on the ring (`HubScene.rimEnter`). A click on a light
+ * JUMP IN, and SPACE changes the JOB or SKY it is on, or presses a button Tab
+ * went to; anywhere else SPACE - the pad's OK - is Enter: a first press puts
+ * the gold ring on JUMP IN, the next jumps, and a mash stops on the ring
+ * (`HubScene.rimEnter`). A click on a light
  * in the pit, or on a row's arrows, still does what it did.
  *
  * Phaser-free and a pure string, so the card's rules are tested without a browser.

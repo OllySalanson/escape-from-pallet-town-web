@@ -1940,17 +1940,44 @@ describe('what the base screen leads with', () => {
     expect(pressOnTheRimFully(hub, 'nothing', ' ')).toEqual({ at: 'start', jumped: false, winked: true });
     expect(pressOnTheRimFully(hub, 'start', ' ')).toEqual({ at: 'start', jumped: true, winked: false });
     expect(hub.flow.insertionId).toBe(landing);
-    // On JOB, SKY or another button the card leaves SPACE alone, and the button
-    // under the highlight is pressed by it as before (`overlayKeyboard.pressFocusedButton`).
+    // On JOB or SKY the card leaves SPACE alone, and the row is stepped by it as
+    // before (`overlayKeyboard.pressFocusedButton`).
     const rimKey = (hub as unknown as { rimKey(event: KeyboardEvent): boolean }).rimKey.bind(hub);
-    for (const activeElement of [{ tagName: 'BUTTON', dataset: { rimRow: 'job' } }, { tagName: 'BUTTON', dataset: {} }]) {
+    const spaceTaken = (activeElement: unknown): boolean => {
       vi.stubGlobal('document', { activeElement });
       try {
-        expect(rimKey({ key: ' ', shiftKey: false } as KeyboardEvent)).toBe(false);
+        return rimKey({ key: ' ', shiftKey: false } as KeyboardEvent);
       } finally {
         vi.unstubAllGlobals();
       }
-    }
+    };
+    expect(spaceTaken({ tagName: 'BUTTON', dataset: { rimRow: 'job' } })).toBe(false);
+  });
+
+  // The fix's own phone run, 11 Dec 2026: a phone held upright opens the card
+  // on MORE, and SPACE there turned it to LESS and back, 115 times, and never
+  // jumped. SPACE is ENTER on whatever the card opened on; once Tab has taken
+  // the highlight to a button, SPACE presses that button.
+  it('takes SPACE as ENTER on the button the card opened on, and presses one Tab went to', () => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    const internals = hub as unknown as { rimKey(event: KeyboardEvent): boolean; rimTabbed: boolean };
+    const more = { tagName: 'BUTTON', dataset: {} };
+    const spaceTaken = (): boolean => {
+      vi.stubGlobal('document', { activeElement: more });
+      try {
+        return internals.rimKey({ key: ' ', shiftKey: false } as KeyboardEvent);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    expect(internals.rimTabbed).toBe(false);
+    expect(spaceTaken()).toBe(true);
+    pressOnTheRim(hub, 'landing', 'Tab');
+    expect(internals.rimTabbed).toBe(true);
+    expect(spaceTaken()).toBe(false);
   });
 
   // SPACE is the key mashed through Oak's words at the rail, so a mash stops on

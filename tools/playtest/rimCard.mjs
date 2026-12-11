@@ -6,7 +6,7 @@
 // between the drop-ins, or Enter or SPACE does not jump in (the captain, 26 Nov
 // 2026; Sam and Tilly, 11 Dec 2026).
 //
-//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N] [--home=N] [--before] [--enter]
+//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N] [--home=N] [--before] [--enter] [--thumb]
 //
 // `--home=N` leaves N more Pokémon at base. The card fails if any of its words
 // is cut off mid-word (`clippedWords.mjs`); `--before` only reports it.
@@ -18,7 +18,8 @@
 // highlight and never the landing, and Enter jumps in - from off JUMP IN, a
 // first Enter puts the highlight on it and the second goes. SPACE is Enter
 // there, and six SPACEs mashed from LAND stop on JUMP IN; one more after a rest
-// jumps (`--enter` makes that last press an Enter).
+// jumps (`--enter` makes that last press an Enter; `--thumb`, with a --device,
+// makes every SPACE there a finger on the touch pad's OK).
 import { clippedWords } from './clippedWords.mjs';
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
@@ -32,6 +33,7 @@ const device = option('device') ? DEVICES[option('device')] : undefined;
 const [width, height] = (option('window') ?? '1280x800').split('x').map(Number);
 const prefix = option('name') ?? (device ? option('device') : `${width}x${height}`);
 const keysOnly = args.includes('--keys');
+const thumb = args.includes('--thumb');
 mkdirSync(out, { recursive: true });
 
 const LANDINGS = [
@@ -156,19 +158,35 @@ try {
     }
     console.log('Enter off JUMP IN: the highlight went to it and the card stayed');
   }
+  // SPACE, or with --thumb a finger on the touch pad's OK, which is SPACE.
+  const ok = async () => {
+    if (!thumb) return page.tap('Space');
+    const at = await page.evaluate(`(() => { const r = document.querySelector('.touch-pad [data-key="Space"]')?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; })()`);
+    if (!at) throw new Error('no OK on the touch pad');
+    await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+    await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
   // Back off JUMP IN, then SPACE as a thumb mashes it, a press every 120ms.
   for (let tab = 0; tab < 8 && (await page.evaluate(`${onJump} || document.activeElement?.dataset.rimRow !== 'landing'`)); tab += 1) await press('Tab');
   if (await page.evaluate(onJump)) throw new Error('TAB never left JUMP IN for LAND');
+  if (thumb) {
+    // A key press takes the page out of touch play; a touch puts the pad back.
+    await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+    await sleep(400);
+  }
+  if (!keysOnly) await page.screenshot(`${out}/${prefix}-on-land.png`);
   for (let mash = 0; mash < 6; mash += 1) {
-    await page.tap('Space');
+    await ok();
     await sleep(120);
   }
   if (!(await page.evaluate(`${onJump} && ${cardUp}`))) {
     throw new Error('SPACE mashed off JUMP IN did something other than put the highlight on it and stop');
   }
-  console.log('SPACE mashed six times from LAND: the highlight went to JUMP IN and the card stayed');
+  console.log(`${thumb ? 'OK tapped' : 'SPACE mashed'} six times from LAND: the highlight went to JUMP IN and the card stayed`);
   await sleep(600);
-  await page.tap(args.includes('--enter') ? 'Enter' : 'Space');
+  if (!keysOnly) await page.screenshot(`${out}/${prefix}-ring-on-jump.png`);
+  if (args.includes('--enter')) await page.tap('Enter');
+  else await ok();
   await until(`${sceneIs('world')} || !(${cardUp})`, 'a press after a rest to jump in');
   console.log(`${args.includes('--enter') ? 'Enter' : 'SPACE'} after a rest jumped in`);
 } finally {
