@@ -395,3 +395,14 @@ describe('how far the menu layer runs past the game', () => {
     expect(gameInset(box, box)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
   });
 });
+
+describe('the game in a window too small for it at 1x (the 10 Dec playtest, fault 7)', () => {
+  it('is placed whole inside a 300x700 window', () => {
+    const { stage, left, top } = placeCanvas(300, 700);
+    expect(stage.zoom).toBeLessThan(1);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(left + stage.width * stage.zoom).toBeLessThanOrEqual(300);
+    expect(top + stage.height * stage.zoom).toBeLessThanOrEqual(700);
+  });
+});

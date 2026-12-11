@@ -42,7 +42,8 @@ export const MAX_UPRIGHT_STAGE_HEIGHT = 480;
 /**
  * A window that cannot hold the screen at 2x - in practice a phone, whose pixels
  * are small - gets 1x and the whole of the game. Handed 2x, the canvas was
- * squeezed to the window one axis at a time, which drew every figure thin.
+ * squeezed to the window one axis at a time, which drew every figure thin. Only
+ * a window too small for 1x goes under it (`underOnePixel`).
  */
 export const MIN_STAGE_ZOOM = 1;
 export const MAX_STAGE_ZOOM = 6;
@@ -83,6 +84,14 @@ export function computeStage(
    * is a little wider than tall and would otherwise be held to 256.
    */
   upright = viewportHeight > viewportWidth,
+  /**
+   * Whether a window too small for the base screen at 1x has the game drawn
+   * under 1x to fit it (`underOnePixel`). The desk's window does: there is
+   * nothing else to give. The touch layout does not: it lays its own room out
+   * round the pad, shrinking the pad for the game, and a room a pixel short of
+   * 320 there (667x375 on its side) is better at 1x than resampled.
+   */
+  fitUnderOnePixel = false,
 ): StageSize {
   const usableWidth = Math.max(1, Math.floor(viewportWidth));
   const usableHeight = Math.max(1, Math.floor(viewportHeight));
@@ -106,6 +115,9 @@ export function computeStage(
       zoom: wholeDevice.zoom,
     };
   }
+  if (fitUnderOnePixel && (usableWidth < BASE_STAGE_WIDTH || usableHeight < BASE_STAGE_HEIGHT)) {
+    return underOnePixel(usableWidth, usableHeight, maxHeight);
+  }
   const zoom = clamp(
     Math.min(
       Math.floor(usableWidth / BASE_STAGE_WIDTH),
@@ -115,6 +127,26 @@ export function computeStage(
     MAX_STAGE_ZOOM,
   );
 
+  return {
+    width: clamp(toEven(usableWidth / zoom), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
+    height: clamp(toEven(usableHeight / zoom), BASE_STAGE_HEIGHT, maxHeight),
+    zoom,
+  };
+}
+
+/**
+ * A window that cannot hold even the base screen at 1x - under 320 CSS pixels
+ * across or 240 down - draws a game pixel smaller than a CSS pixel, the same
+ * amount both ways, and as big as the window holds. Held to 1x, the canvas was
+ * 320 wide in a 300-pixel window: its box ran 20 pixels off the side, and the
+ * stylesheet's `max-width` squeezed the picture into the window across but not
+ * down, so every figure was drawn thin (the 10 Dec playtest, fault 7). Nothing
+ * whole is left under 1x worth the name - whole device pixels on a screen of
+ * ratio 2 would draw it at half the window - so the art is resampled here,
+ * and only here: soft but whole beats cut off or stretched.
+ */
+function underOnePixel(usableWidth: number, usableHeight: number, maxHeight: number): StageSize {
+  const zoom = Math.min(usableWidth / BASE_STAGE_WIDTH, usableHeight / BASE_STAGE_HEIGHT);
   return {
     width: clamp(toEven(usableWidth / zoom), BASE_STAGE_WIDTH, MAX_STAGE_WIDTH),
     height: clamp(toEven(usableHeight / zoom), BASE_STAGE_HEIGHT, maxHeight),

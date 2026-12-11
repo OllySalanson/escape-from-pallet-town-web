@@ -202,7 +202,8 @@ export function placeCanvas(
   viewportHeight: number,
   devicePixelRatio = 1,
 ): { readonly stage: StageSize; readonly left: number; readonly top: number } {
-  const centred = computeStage(viewportWidth, viewportHeight, devicePixelRatio);
+  // A window too small for the game at 1x has it drawn smaller (`underOnePixel` in stage.ts).
+  const centred = computeStage(viewportWidth, viewportHeight, devicePixelRatio, viewportHeight > viewportWidth, true);
   const at = (stage: StageSize, width: number, height: number) => ({
     stage,
     left: Math.max(0, onDevicePixel((width - stage.width * stage.zoom) / 2, devicePixelRatio)),
@@ -219,7 +220,7 @@ export function placeCanvas(
   if (!underTab || (!Number.isInteger(centred.zoom) && phone)) {
     return placed;
   }
-  const clear = computeStage(room.width, room.height, devicePixelRatio);
+  const clear = computeStage(room.width, room.height, devicePixelRatio, room.height > room.width, true);
   return clear.zoom === centred.zoom ? at(clear, room.width, room.height) : placed;
 }
 
