@@ -35,6 +35,43 @@ const WINDOW_BORDER = UI.frameLine.value;
  */
 
 const EDGE_MARGIN = 4;
+
+/**
+ * The fewest CSS pixels one of the clock's or the compass's own pixels is
+ * drawn across. On a phone the game's pixel is one CSS pixel (held upright) or
+ * a little more (on its side), so the compass was seventeen of them - under
+ * three millimetres, smaller than a grain of rice - and the clock's figures not
+ * much taller (the launch morning's call, 11 Dec 2026). A desktop's is two or
+ * more, where both always read.
+ */
+export const INSTRUMENT_MIN_CSS_PIXEL = 2;
+
+/**
+ * How many times over the clock and the compass are drawn - the corner's
+ * instrument - on a stage drawn `stageZoom` CSS pixels a game pixel: twice
+ * wherever a game pixel is smaller than `INSTRUMENT_MIN_CSS_PIXEL`, else once.
+ * Only the instrument: the map is drawn as it always was, so a hunter is seen
+ * coming from as far off as before, and the left column's chips keep the size
+ * the harbour's own board and lines have on the same phone.
+ */
+export function instrumentScale(stageZoom: number | undefined): number {
+  return stageZoom !== undefined && stageZoom > 0 && stageZoom < INSTRUMENT_MIN_CSS_PIXEL ? 2 : 1;
+}
+
+/**
+ * Where a chip is drawn: a graphics and how many screen pixels each of its own
+ * is. A chip is laid out in its own pixels and drawn at `unit` times, so a
+ * doubled clock is the same picture with every pixel whole.
+ */
+interface Layer {
+  readonly graphics: Phaser.GameObjects.Graphics;
+  readonly unit: number;
+}
+
+/** A rectangle in a layer's own pixels, on the screen. */
+function onScreen(rect: Rect, unit: number): Rect {
+  return { x: rect.x * unit, y: rect.y * unit, width: rect.width * unit, height: rect.height * unit };
+}
 const CHIP_GAP = 3;
 const TEXT_PADDING_X = 4;
 const TEXT_PADDING_Y = 3;
@@ -169,6 +206,17 @@ export const SEEN_THROUGH_ALPHA = 0.5;
 export class RaidHud {
   private readonly frames: Phaser.GameObjects.Graphics;
   /**
+   * The clock and the compass, drawn `instrumentScale` times over: a graphics
+   * of their own, because the left column's chips are drawn once.
+   */
+  private readonly instrument: Phaser.GameObjects.Graphics;
+  /**
+   * Where the clock, the compass and its plate stand on the screen this render,
+   * drawn or withheld: a chip in the left column that would run into them
+   * steps down past them rather than under them.
+   */
+  private corner: Rect[] = [];
+  /**
    * The place's board, under the chips: it drops in from above the screen,
    * so it comes down from behind anything that stays above it in the column.
    */
@@ -199,6 +247,7 @@ export class RaidHud {
   public constructor(scene: Phaser.Scene) {
     this.scene = scene;
     this.frames = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
+    this.instrument = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH);
     this.boardFrame = scene.add.graphics().setScrollFactor(0).setDepth(HUD_DEPTH - 0.5);
     this.clockText = this.createText(CLOCK_FONT_SIZE);
     this.placeText = this.createText(DIALOG_FONT_SIZE).setDepth(HUD_DEPTH - 0.4);
@@ -226,9 +275,14 @@ export class RaidHud {
    */
   public render(state: RaidHudState, timeMs: number, under: Rect | readonly Rect[] | null = null, covered = 0): void {
     const stageWidth = this.scene.scale.width - covered;
+    const unit = instrumentScale(this.scene.scale.zoom);
+    const instrument: Layer = { graphics: this.instrument, unit };
+    const chips: Layer = { graphics: this.frames, unit: 1 };
     this.frames.clear();
+    this.instrument.clear().setScale(unit);
     this.boardFrame.clear();
     this.covered = [];
+    this.corner = [];
     // A question is two boxes - its own and its answers' - and a chip is only
     // under it where it is under one of them.
     this.under = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
@@ -242,18 +296,29 @@ export class RaidHud {
     const clockAlpha = state.clock.pulses
       ? 0.72 + (Math.sin(timeMs / 130) + 1) * 0.14
       : 1;
+    // The clock and the compass are laid out in the instrument's own pixels.
     const clock = this.placeChip(
+      instrument,
       this.clockText,
       [state.clock.label],
       clockStyle,
       clockAlpha,
       (width) => {
-        const x = stageWidth - EDGE_MARGIN - width;
+        const x = Math.floor(stageWidth / unit) - EDGE_MARGIN - width;
         // Below SETTINGS and HELP where they stand over the game's corner.
-        const reserved = topRightCornerReserved();
+        const reserved = Math.ceil(topRightCornerReserved() / unit);
         return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
       },
     );
+    this.corner.push(onScreen(clock, unit));
+
+    // The compass stands under the clock, its right edge on the clock's: the
+    // corner is the time and the way, read together. It is seated before the
+    // left column, so a chip there knows to step past it.
+    this.compassPicture?.setVisible(false);
+    if (state.compass) {
+      this.placeCompass(instrument, state.compass, clock);
+    }
 
     // The left column is where the raid says where you are: the weather at
     // the top, and the place's board under the weather. The weather is the one of the two that
@@ -265,22 +330,24 @@ export class RaidHud {
     // the top seat, ahead of everything that merely stays.
     if (state.race) {
       column = this.placeChip(
+        chips,
         this.raceText,
         state.race,
         RACE_STYLE,
         1,
-        () => ({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP }),
+        (width, height) => this.clearOfTheCorner({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP, width, height }),
       );
     } else {
       this.raceText.setVisible(false);
     }
     if (state.weather) {
       column = this.placeChip(
+        chips,
         this.weatherText,
         [state.weather],
         { fill: WEATHER_STYLE.fill, ink: WEATHER_STYLE.ink },
         1,
-        () => ({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP }),
+        (width, height) => this.clearOfTheCorner({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP, width, height }),
       );
     } else {
       this.weatherText.setVisible(false);
@@ -291,11 +358,12 @@ export class RaidHud {
     // furniture's cream, as the plate is.
     if (state.friend) {
       column = this.placeChip(
+        chips,
         this.friendText,
         state.friend,
         { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
         1,
-        () => ({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP }),
+        (width, height) => this.clearOfTheCorner({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP, width, height }),
       );
     } else {
       this.friendText.setVisible(false);
@@ -308,24 +376,32 @@ export class RaidHud {
     // The stands' cry comes and goes in two seconds, so it takes the last
     // seat: nothing that stays is ever pushed down for it.
     if (state.stands) {
-      column = this.placeStands(state.stands, column, timeMs);
+      column = this.placeStands(chips, state.stands, column, timeMs);
     } else {
       this.standsText.setVisible(false);
     }
     // A find comes and goes as quickly, under the cry, landing as the cry does.
     if (state.found) {
-      this.placeFound(state.found, column);
+      this.placeFound(chips, state.found, column);
     } else {
       this.foundText.setVisible(false);
       this.foundPicture?.setVisible(false);
     }
+  }
 
-    // The compass stands under the clock, its right edge on the clock's: the
-    // corner is the time and the way, read together.
-    this.compassPicture?.setVisible(false);
-    if (state.compass) {
-      this.placeCompass(state.compass, clock);
+  /**
+   * A left-column seat moved down past the clock and the compass where it would
+   * run into them: on a narrow screen, with the instrument drawn twice over, a
+   * long race or a friend's names could reach across to the corner.
+   */
+  private clearOfTheCorner(seat: Rect): { readonly x: number; readonly y: number } {
+    let y = seat.y;
+    for (const taken of [...this.corner].sort((a, b) => a.y - b.y)) {
+      if (overlaps({ ...seat, y }, taken)) {
+        y = taken.y + taken.height + CHIP_GAP;
+      }
     }
+    return { x: seat.x, y };
   }
 
   /**
@@ -336,6 +412,7 @@ export class RaidHud {
    */
   public standAside(): void {
     this.frames.clear();
+    this.instrument.clear();
     this.boardFrame.clear();
     this.covered = [];
     this.compassPicture?.setVisible(false);
@@ -346,6 +423,7 @@ export class RaidHud {
 
   public destroy(): void {
     this.frames.destroy();
+    this.instrument.destroy();
     this.boardFrame.destroy();
     this.clockText.destroy();
     this.placeText.destroy();
@@ -370,7 +448,7 @@ export class RaidHud {
     const text = this.placeText.setVisible(true).setText([plate.name]);
     const width = Math.ceil(text.width) + PLACE_BOARD_PADDING.x * 2;
     const height = Math.ceil(text.height) + PLACE_BOARD_PADDING.y * 2;
-    const seat = { x: EDGE_MARGIN, y: above.y + above.height + CHIP_GAP, width, height };
+    const seat = { ...this.clearOfTheCorner({ x: EDGE_MARGIN, y: above.y + above.height + CHIP_GAP, width, height }), width, height };
     const rect = { ...seat, y: Math.round(seat.y - (seat.y + height) * (1 - plate.drop)) };
     if (rect.y + height <= 0 || this.under.some((box) => overlaps(rect, box))) {
       text.setVisible(false);
@@ -392,15 +470,16 @@ export class RaidHud {
    * left column under everything that stays. A loud cry sets the heads
    * jumping, one after another.
    */
-  private placeStands(stands: { readonly cry: StandsCry; readonly ageMs: number }, below: PixelWindowRect, timeMs: number): PixelWindowRect {
+  private placeStands(layer: Layer, stands: { readonly cry: StandsCry; readonly ageMs: number }, below: PixelWindowRect, timeMs: number): PixelWindowRect {
     const cry = STANDS_CRIES[stands.cry];
     const landing = stands.ageMs < STANDS_LANDING_MS ? 1 : 0;
     const rect = this.placeChip(
+      layer,
       this.standsText,
       [cry.words],
       { fill: WINDOW_PAPER, ink: cry.alarm ? STANDS_ALARM_INK : WINDOW_INK_VALUE },
       1,
-      () => ({ x: EDGE_MARGIN, y: below.y + below.height + CHIP_GAP + landing }),
+      (width, height) => this.clearOfTheCorner({ x: EDGE_MARGIN, y: below.y + below.height + CHIP_GAP + landing, width, height }),
       CROWD_WIDTH,
     );
     if (!this.standsText.visible) {
@@ -430,14 +509,15 @@ export class RaidHud {
    * A find walked over: the thing's own icon, and its name, under everything
    * that stays. It drops a pixel as it lands, as the stands' cry does.
    */
-  private placeFound(found: { readonly words: string; readonly icon: string; readonly ageMs: number }, below: PixelWindowRect): void {
+  private placeFound(layer: Layer, found: { readonly words: string; readonly icon: string; readonly ageMs: number }, below: PixelWindowRect): void {
     const landing = found.ageMs < STANDS_LANDING_MS ? 1 : 0;
     const rect = this.placeChip(
+      layer,
       this.foundText,
       [found.words],
       { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
       1,
-      () => ({ x: EDGE_MARGIN, y: below.y + below.height + CHIP_GAP + landing }),
+      (width, height) => this.clearOfTheCorner({ x: EDGE_MARGIN, y: below.y + below.height + CHIP_GAP + landing, width, height }),
       ICON_SIZE + FOUND_ICON_GAP,
     );
     if (!this.foundText.visible) {
@@ -469,6 +549,7 @@ export class RaidHud {
    * covering map for a string it is not showing.
    */
   private placeChip(
+    layer: Layer,
     text: Phaser.GameObjects.Text,
     lines: readonly string[],
     style: ChipStyle,
@@ -482,26 +563,29 @@ export class RaidHud {
     const height = Math.ceil(text.height) + TEXT_PADDING_Y * 2;
     const { x, y } = anchor(width, height);
     const rect = { x: Math.round(x), y: Math.round(y), width, height };
+    const { graphics, unit } = layer;
+    const seen = onScreen(rect, unit);
     // Still measured and seated, so the chip under it in the column keeps its
     // place; only the drawing is withheld.
-    if (this.under.some((box) => overlaps(rect, box))) {
+    if (this.under.some((box) => overlaps(seen, box))) {
       text.setVisible(false);
       return rect;
     }
-    this.covered.push(rect);
+    this.covered.push(seen);
     // The paper and its line fade, so what stands behind reads whole; the words do not.
-    const seenThrough = this.behind.some((thing) => overlaps(rect, thing));
+    const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? chipAlpha * SEEN_THROUGH_ALPHA : chipAlpha;
-    drawPixelWindow(this.frames, rect, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    drawPixelWindow(graphics, rect, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
     if (style.heavy) {
-      this.frames.fillStyle(WINDOW_BORDER, alpha);
-      this.frames.fillRect(rect.x + 2, rect.y + 1, rect.width - 4, 1);
-      this.frames.fillRect(rect.x + 2, rect.y + rect.height - 2, rect.width - 4, 1);
-      this.frames.fillRect(rect.x + 1, rect.y + 2, 1, rect.height - 4);
-      this.frames.fillRect(rect.x + rect.width - 2, rect.y + 2, 1, rect.height - 4);
+      graphics.fillStyle(WINDOW_BORDER, alpha);
+      graphics.fillRect(rect.x + 2, rect.y + 1, rect.width - 4, 1);
+      graphics.fillRect(rect.x + 2, rect.y + rect.height - 2, rect.width - 4, 1);
+      graphics.fillRect(rect.x + 1, rect.y + 2, 1, rect.height - 4);
+      graphics.fillRect(rect.x + rect.width - 2, rect.y + 2, 1, rect.height - 4);
     }
     text
-      .setPosition(rect.x + TEXT_PADDING_X + picture, rect.y + TEXT_PADDING_Y)
+      .setScale(unit)
+      .setPosition((rect.x + TEXT_PADDING_X + picture) * unit, (rect.y + TEXT_PADDING_Y) * unit)
       .setAlpha(chipAlpha);
     return rect;
   }
@@ -512,28 +596,41 @@ export class RaidHud {
    * under a box drawn over the HUD, and seen through over a figure, as every
    * chip is.
    */
-  private placeCompass(compass: CompassView, clock: PixelWindowRect): void {
+  private placeCompass(layer: Layer, compass: CompassView, clock: PixelWindowRect): void {
+    const { graphics, unit } = layer;
     const rect = {
       x: clock.x + clock.width - COMPASS_SIZE,
       y: clock.y + clock.height + CHIP_GAP,
       width: COMPASS_SIZE,
       height: COMPASS_SIZE,
     };
-    if (this.under.some((box) => overlaps(rect, box))) {
+    const seen = onScreen(rect, unit);
+    this.corner.push(seen);
+    if (compass.picture) {
+      this.corner.push(onScreen(this.compassPlate(rect), unit));
+    }
+    if (this.under.some((box) => overlaps(seen, box))) {
       return;
     }
     if (compass.picture) {
-      this.placeCompassPicture(compass.picture, rect);
+      this.placeCompassPicture(layer, compass.picture, rect);
     }
-    this.covered.push(rect);
-    const alpha = this.behind.some((thing) => overlaps(rect, thing)) ? SEEN_THROUGH_ALPHA : 1;
+    this.covered.push(seen);
+    const alpha = this.behind.some((thing) => overlaps(seen, thing)) ? SEEN_THROUGH_ALPHA : 1;
     const inks = COMPASS_INKS[compass.mode];
     for (const pixel of compassPixels(compass.point)) {
       const ink = pixel.ink === 'rim' && compass.flash ? COMPASS_FLASH_RIM : inks[pixel.ink];
       // The needle is what is read, so it stays solid, as a chip's words do.
-      this.frames.fillStyle(ink, pixel.ink === 'head' || pixel.ink === 'pin' ? 1 : alpha);
-      this.frames.fillRect(rect.x + pixel.x, rect.y + pixel.y, 1, 1);
+      graphics.fillStyle(ink, pixel.ink === 'head' || pixel.ink === 'pin' ? 1 : alpha);
+      graphics.fillRect(rect.x + pixel.x, rect.y + pixel.y, 1, 1);
     }
+  }
+
+  /** The plate of what the compass is after, on the dial's left, in the instrument's own pixels. */
+  private compassPlate(dial: Rect): Rect {
+    const side = ICON_SIZE + COMPASS_PLATE_INSET * 2;
+    // Its middle on the dial's, to the nearest whole pixel: a square beside a circle is read by its middle.
+    return { x: dial.x - COMPASS_PICTURE_GAP - side, y: dial.y - Math.floor((side - dial.height) / 2), width: side, height: side };
   }
 
   /**
@@ -544,21 +641,21 @@ export class RaidHud {
    * plate is seen through over a figure, and the picture stays solid, as the
    * needle does.
    */
-  private placeCompassPicture(picture: CompassPicture, dial: Rect): void {
-    const side = ICON_SIZE + COMPASS_PLATE_INSET * 2;
-    // Its middle on the dial's, to the nearest whole pixel: a square beside a circle is read by its middle.
-    const plate = { x: dial.x - COMPASS_PICTURE_GAP - side, y: dial.y - Math.floor((side - dial.height) / 2), width: side, height: side };
-    this.covered.push(plate);
-    const seenThrough = this.behind.some((thing) => overlaps(plate, thing));
+  private placeCompassPicture(layer: Layer, picture: CompassPicture, dial: Rect): void {
+    const { graphics, unit } = layer;
+    const plate = this.compassPlate(dial);
+    const seen = onScreen(plate, unit);
+    this.covered.push(seen);
+    const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
     const alpha = seenThrough ? SEEN_THROUGH_ALPHA : 1;
-    drawPixelWindow(this.frames, plate, { fill: WINDOW_PAPER, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: alpha });
+    drawPixelWindow(graphics, plate, { fill: WINDOW_PAPER, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: alpha });
     const rect = { x: plate.x + COMPASS_PLATE_INSET, y: plate.y + COMPASS_PLATE_INSET, width: ICON_SIZE, height: ICON_SIZE };
     if ('pin' in picture) {
       const inset = Math.floor((ICON_SIZE - WIRELESS_PIN_SIZE) / 2);
       paintWirelessPin(
         (x, y, colour, width = 1, height = 1) => {
-          this.frames.fillStyle(colour, 1);
-          this.frames.fillRect(x, y, width, height);
+          graphics.fillStyle(colour, 1);
+          graphics.fillRect(x, y, width, height);
         },
         picture.pin,
         rect.x + inset,
@@ -570,10 +667,10 @@ export class RaidHud {
     if ('face' in picture) {
       // The sixteen rows of a figure that are its face, as the wireless cuts them.
       const top = Math.max(0, Math.min(16, picture.face.headY - 1));
-      this.compassPicture.setTexture(picture.face.key, picture.face.frame).setCrop(0, top, ICON_SIZE, ICON_SIZE).setPosition(rect.x, rect.y - top);
+      this.compassPicture.setTexture(picture.face.key, picture.face.frame).setCrop(0, top, ICON_SIZE, ICON_SIZE).setPosition(rect.x * unit, (rect.y - top) * unit);
     } else {
-      this.compassPicture.setTexture(iconTextureKey(picture.icon)).setCrop().setPosition(rect.x, rect.y);
+      this.compassPicture.setTexture(iconTextureKey(picture.icon)).setCrop().setPosition(rect.x * unit, rect.y * unit);
     }
-    this.compassPicture.setVisible(true);
+    this.compassPicture.setScale(unit).setVisible(true);
   }
 }

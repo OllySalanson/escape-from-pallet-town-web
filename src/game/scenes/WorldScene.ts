@@ -227,7 +227,7 @@ import { fromMouse } from '../ui/gridArranging';
 import { DRAG_SLOP_PX } from '../ui/menuDrag';
 import { rollEncounter, type WildEncounter } from '../world/wildEncounters';
 import { tableForStep } from '../world/arrowRoutes';
-import { aheadAlongWalk, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
+import { aheadAlongWalk, CompassNeedle, compassLeaving, compassNeedlePoint, compassPoint, COMPASS_FLASH_MS, COMPASS_SWITCH_MS, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
 import { caughtLegends, legendCaught } from '../world/legends';
 import {
   NOT_EVEN_A_NIBBLE,
@@ -1473,6 +1473,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private compassMode: CompassMode | undefined;
   private compassSwitchedAtMs: number | null = null;
+  /** The needle as it swings from one point to the next (`CompassNeedle`). */
+  private readonly compassNeedle = new CompassNeedle();
   /** The thing the compass was last after, by its key on Oak's wireless: the needle spins when it changes. */
   private compassThingId: string | undefined;
   /** The raid's own errand as a thing of the set, and what it was worked out for (`compassThingFor`). */
@@ -1918,6 +1920,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wirelessTuned = false;
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
+    this.compassNeedle.hold(null);
     // The compass's walks (`wayFields`, `routeFields`, `routeCostsFor`) are not
     // cleared: each is remembered against the grid it was searched over, the
     // map build's own (`collisionData`), and a fight hands back the same build,
@@ -10291,9 +10294,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.compassThingId = thing?.id;
     const point = compassPoint(this.currentTile, { x: Math.floor(mark.lead.x / TILE_SIZE), y: Math.floor(mark.lead.y / TILE_SIZE) });
     const since = this.compassSwitchedAtMs === null ? null : this.time.now - this.compassSwitchedAtMs;
+    const still = prefersReducedMotion();
+    // The switch's spin draws the needle itself; any other turn is a swing.
+    const spinning = point !== null && !still && since !== null && since < COMPASS_SWITCH_MS;
+    if (spinning) {
+      this.compassNeedle.hold(point);
+    }
     return {
       mode,
-      point: point === null ? null : compassNeedlePoint(point, since, prefersReducedMotion()),
+      point: point === null ? null : spinning ? compassNeedlePoint(point, since, still) : this.compassNeedle.aim(point, this.time.now, still),
       ...(since !== null && since < COMPASS_FLASH_MS ? { flash: true } : {}),
       ...(thing ? { picture: this.compassPicture(thing) } : {}),
     };

@@ -245,6 +245,8 @@ down to thirty seconds turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
 
+`needleSwing.mjs <test-mode build url> <out dir> [--port=N] [--phone=iphone] [--route=D2,R4,D1]` walks a new save's first raid leg by leg (a heading and a count of tiles) and photographs every frame of the compass's needle swinging when the way turns by two points or more (`needleSwing` in `world/raidCompass.ts`): it fails a needle that jumps rather than passing the points between (`docs/screens/raid-instrument/`).
+
 `jobNames.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--before] [--live] [deploy options]`
 lands a raid with a job and reads every place the job is named: Oak's words as
 the raid lands, the caption and picture of its first place (L held), and his
