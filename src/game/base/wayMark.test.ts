@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { edgeArrowScale, runnerArrows, wayMarkAt, wayMarkAtZoom } from './wayMark';
+import { edgeArrowScale, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
@@ -95,6 +95,55 @@ describe('the way shown in the harbour', () => {
       // Six pixels out from where it stands, and its hop, and still on the screen.
       expect(at.x + 6).toBeLessThanOrEqual(400);
     }
+  });
+
+  describe('with the walk to the spot known', () => {
+    // FOSSIL AVENUE, the launch rounds, 11 Dec 2026: the spot is a long way
+    // east and a little south, and the only way to it is down the carpet first.
+    const player = { x: 300, y: 320 };
+    const spot = { x: 900, y: 420 };
+    const down = Array.from({ length: 12 }, (_, step) => ({ x: 18, y: 20 + step }));
+    const walk = [...down, ...Array.from({ length: 38 }, (_, step) => ({ x: 19 + step, y: 31 }))];
+
+    it('finds where the walk leaves the screen: the middle of its first tile off it', () => {
+      // The view's foot is at 456: row 28's middle is on it, and row 29's at 472 is off.
+      expect(whereTheWalkLeaves(walk, VIEW, 16)).toEqual({ x: 18 * 16 + 8, y: 29 * 16 + 8 });
+      // A walk that never leaves it has nowhere to stand the arrow.
+      expect(whereTheWalkLeaves(down.slice(0, 5), VIEW, 16)).toBeNull();
+      expect(whereTheWalkLeaves([], VIEW, 16)).toBeNull();
+    });
+
+    it('stands where the walk leaves the screen and points out of it, not at the spot through a wall', () => {
+      // As the crow flies the spot is east, at the player's height.
+      expect(wayMarkAt(spot, 'up', VIEW, player, 0)).toMatchObject({ on: 'edge', angle: 90, y: player.y - VIEW.top });
+      // The walk goes off the foot of the screen, in the carpet's column.
+      const leaves = whereTheWalkLeaves(walk, VIEW, 16);
+      const at = wayMarkAt(spot, 'up', VIEW, player, 0, [], false, 1, leaves);
+      expect(at).toMatchObject({ on: 'edge', angle: 180, x: 18 * 16 + 8 - VIEW.left });
+      expect(at.y).toBeGreaterThan(VIEW.height - 40);
+    });
+
+    it('moves to the side the walk turns out of, at the height it leaves by', () => {
+      // Further down the carpet the walk's first tile off the screen is east, on the street's row.
+      const lower = { ...VIEW, top: VIEW.top + 176 };
+      const leaves = whereTheWalkLeaves(walk.slice(11), lower, 16);
+      // The view's right edge is at 500: column 31's middle, at 504, is the first past it.
+      expect(leaves).toEqual({ x: 31 * 16 + 8, y: 31 * 16 + 8 });
+      const at = wayMarkAt(spot, 'up', lower, { x: 296, y: 496 }, 0, [], false, 1, leaves);
+      expect(at).toMatchObject({ on: 'edge', angle: 90, y: 31 * 16 + 8 - lower.top });
+      expect(at.x).toBeGreaterThan(VIEW.width - 40);
+    });
+
+    it('is the floor arrow once the spot is on the screen, whatever the walk', () => {
+      expect(wayMarkAt({ x: 312, y: 328 }, 'left', VIEW, player, 0, [], false, 1, { x: 9000, y: 9000 })).toMatchObject({ on: 'floor', x: 312, y: 328 });
+    });
+
+    it('stands at the same place on a screen drawn twice over', () => {
+      const half = { left: 100, top: 200, width: 200, height: 128 };
+      // Off the foot of the half-sized view, at x 150 of the world: 100 across a screen of 400.
+      const at = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0, [], false, { x: 150, y: 340 });
+      expect(at).toMatchObject({ on: 'edge', angle: 180, x: 100, scale: 2 });
+    });
   });
 
   it('slides along the edge off a sign it would stand over, and stays put with none there (playtest 51, finding 12)', () => {

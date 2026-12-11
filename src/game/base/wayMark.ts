@@ -135,6 +135,7 @@ export function wayMarkAt(
   keepOff: readonly ScreenRect[] = [],
   still = false,
   edgeScale = 1,
+  leaves: { readonly x: number; readonly y: number } | null = null,
 ): WayMarkPlace {
   if (isOnScreen(spot, view)) {
     return { on: 'floor', x: Math.round(spot.x), y: Math.round(spot.y), angle: ANGLE[face], shown: still || elapsedMs % BLINK_MS < BLINK_SHOWN_MS };
@@ -143,34 +144,75 @@ export function wayMarkAt(
   const hopPx = HOP_PX * edgeScale;
   const hop = still ? 0 : Math.floor(elapsedMs / HOP_MS) % 2 === 0 ? 0 : hopPx;
   const signs = keepOff.map((rect): ScreenRect => ({ ...rect, left: rect.left - view.left, top: rect.top - view.top }));
-  const dx = spot.x - player.x;
-  const dy = spot.y - player.y;
-  const across = Math.abs(dx) / Math.max(1, view.width) >= Math.abs(dy) / Math.max(1, view.height);
+  // Where the walk to the spot leaves the screen, the arrow stands there and
+  // points out of it (`whereTheWalkLeaves`); with no walk known, at the
+  // player's own height or column, pointing at the spot as the crow flies.
+  const aim = leaves ?? spot;
+  const beside = leaves ?? player;
+  const dx = aim.x - player.x;
+  const dy = aim.y - player.y;
+  const offX = !leaves ? 0 : leaves.x < view.left ? -1 : leaves.x > view.left + view.width ? 1 : 0;
+  const offY = !leaves ? 0 : leaves.y < view.top ? -1 : leaves.y > view.top + view.height ? 1 : 0;
+  const across =
+    offX !== 0 && offY === 0
+      ? true
+      : offY !== 0 && offX === 0
+        ? false
+        : Math.abs(dx) / Math.max(1, view.width) >= Math.abs(dy) / Math.max(1, view.height);
+  const west = offX !== 0 ? offX < 0 : dx < 0;
+  const north = offY !== 0 ? offY < 0 : dy < 0;
   // Whether it is clear is asked of the whole of its hop, from where it rests:
   // asked of where it is this frame, a caption a pixel off it was covered on
   // the way in and clear on the way out, and it hopped along the edge and back.
   const reach = EDGE_HALF.short * edgeScale + hopPx;
   const long = EDGE_HALF.long * edgeScale;
   if (across) {
-    const rest = dx < 0 ? EDGE_CLEAR : view.width - EDGE_CLEAR;
-    const y = Math.round(Math.max(EDGE_CLEAR, Math.min(view.height - EDGE_CLEAR, player.y - view.top)));
+    const rest = west ? EDGE_CLEAR : view.width - EDGE_CLEAR;
+    const y = Math.round(Math.max(EDGE_CLEAR, Math.min(view.height - EDGE_CLEAR, beside.y - view.top)));
     return {
       on: 'edge',
-      x: dx < 0 ? rest + hop : rest - hop,
+      x: west ? rest + hop : rest - hop,
       y: slideClear(y, rest, long, reach, signs, 'top', view.height),
-      angle: dx < 0 ? ANGLE.left : ANGLE.right,
+      angle: west ? ANGLE.left : ANGLE.right,
       scale: edgeScale,
     };
   }
-  const rest = dy < 0 ? EDGE_CLEAR : view.height - EDGE_CLEAR;
-  const x = Math.round(Math.max(EDGE_CLEAR, Math.min(view.width - EDGE_CLEAR, player.x - view.left)));
+  const rest = north ? EDGE_CLEAR : view.height - EDGE_CLEAR;
+  const x = Math.round(Math.max(EDGE_CLEAR, Math.min(view.width - EDGE_CLEAR, beside.x - view.left)));
   return {
     on: 'edge',
     x: slideClear(x, rest, long, reach, signs, 'left', view.width),
-    y: dy < 0 ? rest + hop : rest - hop,
-    angle: dy < 0 ? ANGLE.up : ANGLE.down,
+    y: north ? rest + hop : rest - hop,
+    angle: north ? ANGLE.up : ANGLE.down,
     scale: edgeScale,
   };
+}
+
+/**
+ * Where a walk leaves the screen: the middle of the first tile of it that is
+ * off the screen, in the world's pixels, or null for a walk that never leaves
+ * it. `walk` is tiles, from where the player stands to the spot.
+ *
+ * The edge arrow pointed at the spot as the crow flies, and on FOSSIL AVENUE
+ * the crow flies through a fire bowl and a statue's plinth: a player back on
+ * CONTINUE with a walk of Oak's owed followed it two steps east into the bowl,
+ * with the way round a dozen tiles down the carpet (the launch rounds, 11 Dec
+ * 2026; `docs/screens/edge-arrow-walk/`). Standing where the walk goes off
+ * the screen, it is followed by walking at it.
+ */
+export function whereTheWalkLeaves(
+  walk: readonly { readonly x: number; readonly y: number }[],
+  view: ScreenRect,
+  tileSize: number,
+): { readonly x: number; readonly y: number } | null {
+  for (const tile of walk) {
+    const x = tile.x * tileSize + tileSize / 2;
+    const y = tile.y * tileSize + tileSize / 2;
+    if (x < view.left || x > view.left + view.width || y < view.top || y > view.top + view.height) {
+      return { x, y };
+    }
+  }
+  return null;
 }
 
 /**
@@ -197,6 +239,7 @@ export function wayMarkAtZoom(
   elapsedMs: number,
   keepOff: readonly ScreenRect[] = [],
   still = false,
+  leaves: { readonly x: number; readonly y: number } | null = null,
 ): WayMarkPlace {
   const scaled = (rect: ScreenRect): ScreenRect => ({ left: rect.left * zoom, top: rect.top * zoom, width: rect.width * zoom, height: rect.height * zoom });
   const at = wayMarkAt(
@@ -208,6 +251,7 @@ export function wayMarkAtZoom(
     keepOff.map(scaled),
     still,
     edgeArrowScale(zoom),
+    leaves && { x: leaves.x * zoom, y: leaves.y * zoom },
   );
   return at.on === 'floor' ? { ...at, x: Math.round(spot.x), y: Math.round(spot.y) } : at;
 }
@@ -299,6 +343,7 @@ export class YardWayMark {
   private readonly scene: Phaser.Scene;
   /** The middle of the spot's tile, in the world's pixels. */
   private readonly middle: { readonly x: number; readonly y: number };
+  private readonly tileSize: number;
   private readonly still: boolean;
   /** The signs the edge arrow never stands over, in the world's pixels. */
   private readonly keepOff: readonly ScreenRect[];
@@ -310,6 +355,7 @@ export class YardWayMark {
     this.spot = { x: spot.x, y: spot.y };
     this.face = face;
     this.middle = { x: spot.x * tileSize + tileSize / 2, y: spot.y * tileSize + tileSize / 2 };
+    this.tileSize = tileSize;
     this.still = still;
     this.keepOff = keepOff;
     this.floor = scene.add
@@ -324,20 +370,30 @@ export class YardWayMark {
    * `captions` are the ones on show, in the world's pixels: the edge arrow
    * stands on none of them, as the raid's does not. At the screen's edge the
    * chevron stood on the first letter of whichever place's caption was seated
-   * there, and THE WAREHOUSES read HE WAREHOUSES.
+   * there, and THE WAREHOUSES read HE WAREHOUSES. `walk`, asked only while
+   * the edge arrow is the one to show, is the tiles walked to the spot from
+   * where the player stands: the arrow stands where they leave the screen.
    */
-  public frame(elapsedMs: number, player: { readonly x: number; readonly y: number }, hidden: boolean, captions: readonly ScreenRect[] = []): void {
+  public frame(
+    elapsedMs: number,
+    player: { readonly x: number; readonly y: number },
+    hidden: boolean,
+    captions: readonly ScreenRect[] = [],
+    walk: () => readonly GridPosition[] | null = () => null,
+  ): void {
     const camera = this.scene.cameras.main;
-    const view = camera.worldView;
+    const view = { left: camera.worldView.left, top: camera.worldView.top, width: camera.worldView.width, height: camera.worldView.height };
+    const way = hidden || isOnScreen(this.middle, view) ? null : walk();
     const at = wayMarkAtZoom(
       camera.zoom,
       this.middle,
       this.face,
-      { left: view.left, top: view.top, width: view.width, height: view.height },
+      view,
       player,
       this.still ? 0 : elapsedMs,
       captions.length > 0 ? [...this.keepOff, ...captions] : this.keepOff,
       this.still,
+      way && whereTheWalkLeaves(way, view, this.tileSize),
     );
     this.floor.setVisible(!hidden && at.on === 'floor' && at.shown);
     this.edge.setVisible(!hidden && at.on === 'edge');
