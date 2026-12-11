@@ -101,6 +101,7 @@ import { BULBASAUR, CHARMANDER, PIDGEY, Pokemon, PokemonParty, experienceForLeve
 import { SaveManager, type StorageLike } from '../save/SaveManager';
 import { Stash } from '../stash';
 import type { ExtractionReport } from '../run/extractionReport';
+import { lossMoment } from '../run/lossMoment';
 
 class MemoryStorage implements StorageLike {
   private readonly values = new Map<string, string>();
@@ -592,8 +593,9 @@ describe('two raids in a row on one WorldScene instance', () => {
       const report = payload!.report;
       expect(report.partner?.name).toBe('Charmeleon');
       expect(report.ledger.pokemon.map(({ name }) => name)).toEqual(['Pidgey']);
-      // The result opens on the line-up, the Pidgey the clock took among it.
-      expect(report.fallen?.map(({ name, secured }) => [name, secured])).toEqual([['Charmeleon', true], ['Pidgey', false]]);
+      // The result's card stands the partner home and the Pidgey the clock took gone (`lossMoment.ts`).
+      expect(lossMoment(report)?.team.map(({ name }) => name)).toEqual(['Charmeleon']);
+      expect(lossMoment(report)?.gone?.things.map(({ kind, label }) => [kind, label])).toEqual([['pokemon', 'Pidgey']]);
       // And the save says so, for anyone who looks later (`run/raidLog.ts`).
       const logged = after.raidProgress.raidLog?.at(-1);
       expect(logged?.ending).toBe('clock');

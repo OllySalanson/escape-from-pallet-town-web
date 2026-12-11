@@ -17,16 +17,8 @@ import { resultMoment, type HaulStow, type ResultMoment } from '../run/resultMom
 import { SaveManager } from '../save/SaveManager';
 import { levelText } from '../pokemon/levelText';
 import { formatElapsedClock, formatRaidClock } from '../run/raidClock';
-import {
-  buildDefeatSequence,
-  createBeatGate,
-  keepNamesWhole,
-  type BeatGate,
-  type DefeatBeat,
-  type DefeatFate,
-  type DefeatFigure,
-  type DefeatSequence,
-} from '../run/defeatSequence';
+import { keepNamesWhole } from '../ui/keepNamesWhole';
+import { LOSS_WHERE, lossMoment, type LossMoment, type LossPile, type LossThing } from '../run/lossMoment';
 import { describeGroup, ledgerCount } from '../run/extractionReport';
 import type {
   ExtractionReport,
@@ -40,7 +32,7 @@ import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
 import { frontPicSeat } from './battlePresentation';
-import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon } from '../ui/icons';
+import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveIcon, WORLD_ICONS } from '../ui/icons';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { inkStampMarkup } from '../ui/inkStamp';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -85,16 +77,6 @@ const PLACE_TEXTURE = 'raid-result-place';
  */
 const INPUT_LOCK_MS = 900;
 
-/**
- * The shorter hold used on the way out of the defeat sequence.
- *
- * The full lock exists to absorb the tap that closed the last battle line. That
- * tap is spent on the sequence's own first beat now, and every beat after it is
- * a press the player made deliberately, so the report only has to survive the
- * last of those presses being held down a moment too long.
- */
-const SETTLED_LOCK_MS = 350;
-
 /** The longest the stage waits for its pictures before it plays anyway. */
 const MOMENT_PICTURE_WAIT_MS = 500;
 /** The money starts counting as the headline lands, and counts in this many steps, this far apart. */
@@ -103,9 +85,6 @@ const MONEY_COUNT_STEPS = 16;
 const MONEY_COUNT_STEP_MS = 40;
 /** With nothing to fly into the chest, how long after the stage starts its team's bars fill. */
 const NOTHING_TO_STOW_MS = 900;
-
-/** Keys that are only ever half of a keypress, so they never advance a beat. */
-const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab']);
 
 /**
  * What the result screen says for a raid another window settled while this one
@@ -174,20 +153,9 @@ export class ExtractionScene extends Phaser.Scene {
   private report!: ExtractionReport;
   private leaving = false;
   private locked = true;
-  /** A raid that got out opens on its moment (`run/resultMoment.ts`); this is whether the full report has been asked for. */
+  /** A raid opens on its moment (`run/resultMoment.ts`, `run/lossMoment.ts`); this is whether the full report has been asked for. */
   private fullReport = false;
-  /** Set while the defeat sequence is on screen, which is when a key advances. */
-  private sequencePlaying = false;
-  private sequenceBeats: readonly DefeatBeat[] = [];
-  /** The beat on screen, or -1 during the lead-in before the first one lands. */
-  private beatIndex = -1;
-  private leadInTimer: Phaser.Time.TimerEvent | null = null;
-  /** Swallows presses carried in from the battle; see `DefeatSequence.holdMs`. */
-  private beatGate: BeatGate = createBeatGate(0);
-  private promptTimer: Phaser.Time.TimerEvent | null = null;
-  private sequenceHoldMs = 0;
-  private defeatStage: HTMLElement | null = null;
-  /** The chest's chime is owed once the screen answers, because nothing flew to sound it (`hookMoment`). */
+  /** The haul's chime waits for the screen to answer: set when reduced motion draws it already stowed. */
   private chimeAtLock = false;
   /** The place the raid got out of, when the world handed its last frame over. */
   private place: HTMLImageElement | null = null;
@@ -198,7 +166,7 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * Phaser reuses one instance per scene key, so every field describing the last
-   * result outlives it. Everything the sequence sets is cleared here.
+   * result outlives it. Everything a result sets is cleared in `init`.
    */
   /** How the raid ended, for test mode's `describe()` and its event log (`dev/testDescribe.ts`). */
   public describeForTest(): SceneDescription {
@@ -221,13 +189,6 @@ export class ExtractionScene extends Phaser.Scene {
     this.leaving = false;
     this.locked = true;
     this.fullReport = false;
-    this.sequencePlaying = false;
-    this.sequenceBeats = [];
-    this.beatIndex = -1;
-    this.leadInTimer = null;
-    this.promptTimer?.remove(false);
-    this.promptTimer = null;
-    this.defeatStage = null;
     this.chimeAtLock = false;
   }
 
@@ -253,136 +214,7 @@ export class ExtractionScene extends Phaser.Scene {
     }
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
-    const sequence = buildDefeatSequence(this.report);
-    if (sequence) {
-      this.playDefeatSequence(sequence);
-      return;
-    }
     this.showReport(INPUT_LOCK_MS);
-  }
-
-  /**
-   * Opens the defeat beats over the result screen and then waits for the player.
-   *
-   * The only timer here is the lead-in, which is the tableau standing before it
-   * falls rather than a beat being read out; everything after it moves because
-   * the player moved it. Nothing can strand them: a key or a click always
-   * advances, and the beat after the last one is the report.
-   */
-  private playDefeatSequence(sequence: DefeatSequence): void {
-    this.sequencePlaying = true;
-    this.sequenceBeats = sequence.beats;
-    this.beatIndex = -1;
-    this.overlay.root.innerHTML = defeatMarkup(sequence);
-    const stage = this.overlay.root.querySelector<HTMLElement>('[data-defeat]');
-    if (!stage) {
-      this.finishDefeatSequence();
-      return;
-    }
-    this.defeatStage = stage;
-    // Fitted to its window as it is laid out, before it is first drawn - an
-    // observer answers once as it starts watching a stage on screen - and
-    // again whenever the window changes, a phone turned or its bar sliding.
-    if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => fitDefeatStage(stage, sequence.beats)).observe(stage);
-    }
-    // A click anywhere on the stage advances, so the prompt is a signpost for
-    // the behaviour rather than the only target for it.
-    this.beatGate = createBeatGate(sequence.holdMs);
-    this.sequenceHoldMs = sequence.holdMs;
-    stage.onpointerdown = () => this.pressDefeatSequence(false);
-    this.leadInTimer = this.time.delayedCall(sequence.leadInMs, () =>
-      this.advanceDefeatSequence(),
-    );
-  }
-
-  /**
-   * A key or a click, as opposed to the lead-in running out. It moves the
-   * sequence only once the beat on screen is listening, so nothing the player
-   * was already pressing when they got here costs them a beat they never saw.
-   */
-  private pressDefeatSequence(repeat: boolean): void {
-    if (this.beatGate.accepts({ nowMs: this.time.now, repeat })) {
-      this.advanceDefeatSequence();
-    }
-  }
-
-  /** The one way the sequence ever moves: on to the next beat, or off the screen. */
-  private advanceDefeatSequence(): void {
-    if (!this.sequencePlaying) {
-      return;
-    }
-    this.leadInTimer?.remove(false);
-    this.leadInTimer = null;
-    const next = this.sequenceBeats[this.beatIndex + 1];
-    if (!next || !this.defeatStage) {
-      this.finishDefeatSequence();
-      return;
-    }
-    this.beatIndex += 1;
-    this.enterDefeatBeat(this.defeatStage, next);
-  }
-
-  /**
-   * Adds the beat to the stage rather than replacing the last one.
-   *
-   * The states are cumulative - the party stays down while their gear is taken,
-   * and stays down while the secure slot is counted - so the stage carries every
-   * beat it has reached and the CSS reads them with `~=`.
-   */
-  private enterDefeatBeat(stage: HTMLElement, beat: DefeatBeat): void {
-    stage.dataset.beat = `${stage.dataset.beat ?? ''} ${beat.id}`.trim();
-    const headline = stage.querySelector<HTMLElement>('[data-defeat-headline]');
-    const detail = stage.querySelector<HTMLElement>('[data-defeat-detail]');
-    const prompt = stage.querySelector<HTMLElement>('[data-defeat-prompt]');
-    this.beatGate.beatEntered(this.time.now);
-    // The prompt is the beat saying it is listening, so it arrives with that.
-    const promptLine = prompt?.parentElement;
-    if (prompt && promptLine) {
-      prompt.textContent = beat.prompt;
-      promptLine.style.visibility = 'hidden';
-      this.promptTimer?.remove(false);
-      this.promptTimer = this.time.delayedCall(this.sequenceHoldMs, () => {
-        promptLine.style.visibility = '';
-      });
-    }
-    if (headline && detail) {
-      headline.textContent = beat.headline;
-      detail.textContent = keepNamesWhole(beat.detail);
-      // Removing and re-adding in the same frame restarts the caption animation,
-      // which otherwise only ever plays for the first beat.
-      const caption = headline.parentElement;
-      caption?.classList.remove('is-entering');
-      void caption?.offsetWidth;
-      caption?.classList.add('is-entering');
-    }
-    // The fall itself is silent. It used to repeat the faint jingle, but this
-    // screen is only ever reached from the battle that has just played that
-    // jingle for the last Pokemon and the wipe sting after it: a third falling
-    // phrase in three seconds for the one loss.
-    if (beat.id === 'taken') {
-      audioManager.play('lossTaken');
-    }
-    if (
-      beat.id === 'held' &&
-      (this.report.partner !== undefined || this.report.secured.pokemon.length + this.report.secured.items.length > 0)
-    ) {
-      audioManager.play('secureHeld');
-    }
-  }
-
-  /** The single way out of the sequence, whichever beat the player left from. */
-  private finishDefeatSequence(): void {
-    if (!this.sequencePlaying) {
-      return;
-    }
-    this.sequencePlaying = false;
-    this.leadInTimer?.remove(false);
-    this.leadInTimer = null;
-    this.promptTimer?.remove(false);
-    this.promptTimer = null;
-    this.defeatStage = null;
-    this.showReport(SETTLED_LOCK_MS);
   }
 
   /**
@@ -421,7 +253,7 @@ export class ExtractionScene extends Phaser.Scene {
    * keeps a short help strip of its own (`is-moment`).
    */
   private dressForWhatIsShown(): void {
-    this.overlay.root.classList.toggle('is-moment', this.momentToShow() !== null);
+    this.overlay.root.classList.toggle('is-moment', this.momentToShow() !== null || this.lossToShow() !== null);
     this.overlay.root.classList.add('wood-floor');
   }
 
@@ -430,9 +262,12 @@ export class ExtractionScene extends Phaser.Scene {
     return this.fullReport || currentTry() || this.report.settledElsewhere ? null : resultMoment(this.report);
   }
 
+  /** The card a lost raid opens on (`run/lossMoment.ts`), or null while the screen shows an account, as `momentToShow`. */
+  private lossToShow(): LossMoment | null {
+    return this.fullReport || currentTry() || this.report.settledElsewhere ? null : lossMoment(this.report);
+  }
+
   private showReport(lockMs: number): void {
-    // Only the report is a pixel-ui screen. The defeat sequence in front of it
-    // is its own full-bleed tableau with its own type scale.
     this.overlay.root.classList.add('pixel-ui');
     this.overlay.root.innerHTML = this.markup();
     this.dressForWhatIsShown();
@@ -480,18 +315,6 @@ export class ExtractionScene extends Phaser.Scene {
    * mouse-only. See `overlayKeyboard.ts`.
    */
   private handleKey(event: KeyboardEvent): void {
-    // While the defeat plays, every key moves it on. SPACE is the one the screen
-    // advertises, because it is the key the battle dialogue advertises, but a
-    // player on their tenth defeat must never have to find the right one - and a
-    // bare modifier is not a keypress a player meant as one.
-    if (this.sequencePlaying) {
-      if (MODIFIER_KEYS.has(event.key)) {
-        return;
-      }
-      event.preventDefault();
-      this.pressDefeatSequence(event.repeat);
-      return;
-    }
     if (this.locked) {
       return;
     }
@@ -548,6 +371,10 @@ export class ExtractionScene extends Phaser.Scene {
     if (!stage) {
       return;
     }
+    if (stage.hasAttribute('data-loss-stage')) {
+      this.hookLoss(stage);
+      return;
+    }
     fitMomentStage(stage);
     if (typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(() => fitMomentStage(stage)).observe(stage);
@@ -594,6 +421,63 @@ export class ExtractionScene extends Phaser.Scene {
       }
       if (counter && money > 0) {
         this.time.delayedCall(MONEY_COUNT_DELAY_MS, () => this.countMoney(counter, money));
+      }
+    });
+  }
+
+  /**
+   * The loss card comes to life as the win's stage does, once its pictures are
+   * drawn: the deed, then the team and the places, then each thing out of the
+   * pack in turn - into THE CHEST, onto the bag where they fell, or down and
+   * gone - each landing in the row under its place as it gets there, with a
+   * thud for what is kept and one fall for what is lost. As the last lands the
+   * lid shuts, the pack greys and the next thing comes in. Reduced motion draws
+   * it as it ends.
+   */
+  private hookLoss(stage: HTMLElement): void {
+    fitMomentStage(stage);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => fitMomentStage(stage)).observe(stage);
+    }
+    const things = [...stage.querySelectorAll<HTMLElement>('[data-stow-thing]')];
+    const cells = new Map([...stage.querySelectorAll<HTMLElement>('[data-land]')].map((cell) => [cell.dataset.land, cell]));
+    const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+    if (still) {
+      stage.classList.add('is-still');
+      cells.forEach((cell) => cell.classList.add('is-in'));
+      return;
+    }
+    let landed = 0;
+    let fell = false;
+    for (const thing of things) {
+      thing.addEventListener('animationend', (event) => {
+        // Its own move, not the arc its picture rides inside it.
+        if (event.target !== thing || !stage.isConnected) {
+          return;
+        }
+        landed += 1;
+        cells.get(thing.dataset.lands)?.classList.add('is-in');
+        if (!thing.classList.contains('is-gone')) {
+          audioManager.play('haulDrop');
+        } else if (!fell) {
+          fell = true;
+          audioManager.play('lossTaken');
+        }
+        if (landed === things.length) {
+          stage.classList.add('is-stowed');
+          if (stage.querySelector('.moment-chest, .moment-mate')) {
+            audioManager.play('secureHeld');
+          }
+        }
+      });
+    }
+    void whenPicturesDrawn(stage, MOMENT_PICTURE_WAIT_MS).then(() => {
+      if (!stage.isConnected) {
+        return;
+      }
+      stage.classList.add('is-playing');
+      if (things.length === 0) {
+        this.time.delayedCall(NOTHING_TO_STOW_MS, () => stage.classList.add('is-stowed'));
       }
     });
   }
@@ -882,6 +766,114 @@ export class ExtractionScene extends Phaser.Scene {
   }
 
   /**
+   * What a lost raid opens on (`run/lossMoment.ts`): built as the win's stage
+   * is, on the same floor with the same buttons, and never a page of words.
+   * The deed says it was lost, and beside the thing that beat them - the foe
+   * that was out as the last fell, or the clock run out - the one line that
+   * says how. Under it the team that came home stands beside THE CHEST,
+   * carried as the fight left them, and the raid's pack spills three ways:
+   * what THE LOCKER held flies into the chest, what the raid found drops by
+   * the bag they will find lying where they fell, and the rest falls out of
+   * the pack grey, gone. Each place keeps a row of what went there, under it,
+   * so where a thing stands is what became of it. The launch morning's
+   * MISSING 2 (11 Dec 2026): four screens and fourteen sentences, for a loss
+   * a friend closes the tab on.
+   */
+  private lossMarkup(loss: LossMoment): string {
+    const report = this.report;
+    // The thing that beat them stands beside the line that says how: the foe
+    // turned to face the team, as it stood in the fight, or the raid's clock at nought.
+    const culprit = loss.timer
+      ? `<span class="moment-stat is-clock is-close loss-clock"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /><span>${escapeHtml(formatRaidClock(0))}</span></span>`
+      : loss.foe
+        ? `<span class="loss-foe" style="${seatOf(loss.foe.dexId)}" role="img" aria-label="${escapeHtml(`${loss.foe.name}, which beat you`)}"><img src="${publicAssetUrl(
+            pokemonSpritePath('front', loss.foe.dexId, loss.foe.shiny === true),
+          )}" alt="" /></span>`
+        : '';
+    const line = loss.line ? `<span class="px-wrap moment-line">${escapeHtml(keepNamesWhole(loss.line))}</span>` : '';
+    const beaten = culprit || line ? `<span class="loss-beaten">${culprit}${line}</span>` : '';
+    const team = loss.team.map((mate, index) => {
+      const fainted = mate.currentHp <= 0;
+      return `<span class="moment-mate${fainted ? ' is-fainted' : ''}" style="--at: ${index}; ${seatOf(mate.dexId)}" role="img" aria-label="${escapeHtml(
+        `${mate.name}, home${fainted ? ', fainted' : ''}`,
+      )}"><img src="${publicAssetUrl(pokemonSpritePath('front', mate.dexId, mate.shiny === true))}" alt="" /></span>`;
+    });
+    const drops = [loss.home, loss.waits, loss.gone].reduce((sum, pile) => sum + (pile ? pile.things.length + (pile.more > 0 ? 1 : 0) : 0), 0);
+    const card = this.nextCard();
+    const footer = this.momentFooterTitle();
+    return pixelScreen({
+      place: escapeHtml(report.eyebrow),
+      title: '',
+      helpDefault: escapeHtml(this.lossNote()),
+      hints: this.resultKeys(true),
+      body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
+        loss.headline,
+      )}</strong>${beaten}</div><div class="moment-scene">${team.length > 0 ? `<div class="moment-team" data-moment-team>${team.join('')}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
+        card ? this.nextCardMarkup(card) : ''
+      }<div class="moment-actions">${footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''}<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup(
+        'Full report [L]',
+      )}</button><button class="px-window px-button is-primary" data-continue>Back to the Arena</button></div></div></div></section></main>`,
+    });
+  }
+
+  /**
+   * The pack, and the places what was in it went: THE CHEST to its left for
+   * what THE LOCKER held, the bag lying where they fell to its right for what
+   * waits a raid, and the pack's own foot for what is gone. Each thing flies
+   * there from the pack in turn - home, then where they fell, then gone - and
+   * lands in the row under its place. A place nothing went to is not drawn.
+   */
+  private spillMarkup(loss: LossMoment): string {
+    const order: readonly ['home' | 'waits' | 'gone', LossPile | null][] = [
+      ['home', loss.home],
+      ['waits', loss.waits],
+      ['gone', loss.gone],
+    ];
+    let at = 0;
+    const flights: string[] = [];
+    const rows = new Map<string, string>();
+    for (const [where, pile] of order) {
+      if (!pile) continue;
+      const cells = [...pile.things.map((thing) => ({ thing, more: 0 })), ...(pile.more > 0 ? [{ thing: null, more: pile.more }] : [])].map(({ thing, more }) => {
+        const index = at;
+        at += 1;
+        const picture = thing ? lossThingPicture(thing) : `<i>+${more}</i>`;
+        flights.push(`<span class="moment-flight loss-flight is-${where}" aria-hidden="true" data-stow-thing data-lands="${index}" style="--at: ${index}">${thing ? `<i>${picture}</i>` : picture}</span>`);
+        return `<span class="moment-home-cell loss-cell" data-land="${index}"><span class="moment-home-thing${thing ? '' : ' is-more'}">${picture}</span>${thing ? lossThingCount(thing) : ''}</span>`;
+      });
+      rows.set(where, `<span class="moment-home loss-pile is-${where}" aria-hidden="true">${cells.join('')}</span>`);
+    }
+    const said = [
+      loss.home ? `Home in THE CHEST: ${pileSaid(loss.home)}` : '',
+      loss.waits ? `Waiting where you fell, one raid: ${pileSaid(loss.waits)}` : '',
+      loss.gone ? `Gone for good: ${pileSaid(loss.gone)}` : '',
+      loss.packLost ? 'Your pack went down with the raid' : '',
+    ].filter((part) => part !== '');
+    const place = (where: string, picture: string, caption = ''): string =>
+      `<span class="loss-place is-${where}"><span class="loss-picture">${picture}</span>${rows.get(where) ?? ''}${caption}</span>`;
+    const chest = loss.home ? place('home', '<span class="moment-chest"></span><span class="moment-ring"></span>') : '';
+    const fell = loss.waits
+      ? place('waits', `<span class="loss-fell"><img src="${iconUrl(WORLD_ICONS.trainerBag)}" alt="" /></span>`, `<span class="loss-where">${escapeHtml(LOSS_WHERE)}</span>`)
+      : '';
+    const pack = place(
+      'gone',
+      `<span class="moment-pack${loss.packLost ? ' is-lost' : ''}"><img src="${iconUrl(itemIconName(loss.packItemId))}" alt="" /></span>${flights.join('')}`,
+    );
+    return `<div class="moment-haul loss-spill" data-haul-stow role="img" aria-label="${escapeHtml(said.join('. ') || 'Nothing was in your pack')}">${chest}${pack}${fell}</div>`;
+  }
+
+  /**
+   * The loss card's note, only when there is something the stage cannot show:
+   * a raid the browser would not save, or what is at base to come home to.
+   */
+  private lossNote(): string {
+    if (!this.report.saved) {
+      return this.footerNote();
+    }
+    return this.report.baseNote ?? this.report.recoveryStillOwed ?? '';
+  }
+
+  /**
    * The player turning round in the gym honour just won, with every other one
    * they wear (`look/gymHonours.ts`): the four standing frames of their own
    * figure as a strip the card steps through, lingering on the back, where a
@@ -958,6 +950,10 @@ export class ExtractionScene extends Phaser.Scene {
     const moment = this.momentToShow();
     if (moment) {
       return this.momentMarkup(moment);
+    }
+    const loss = this.lossToShow();
+    if (loss) {
+      return this.lossMarkup(loss);
     }
     // Under the headline only what no pane below says; often nothing (`escapeSummary`).
     const summary = this.verdictSummary();
@@ -1324,82 +1320,6 @@ export class ExtractionScene extends Phaser.Scene {
   }
 }
 
-/**
- * The defeat tableau: the trainer and the party, drawn from the sprites the game
- * already ships and laid out as one line-up standing on the field.
- *
- * The markup is written once and never re-rendered. Every beat is a state on the
- * stage element, so the figures animate from one beat to the next instead of
- * snapping between three separate pictures, and the stage answers a key or a
- * click at the first frame exactly as it does at the last.
- *
- * The continue prompt sits inside the caption panel, under the words it is
- * waiting on, which is where the battle dialogue's own `SPACE \u25bc` indicator
- * sits relative to its text, and only its glyph blinks. It is written as text
- * rather than as a button because the whole stage is already the target: a
- * button inside a stage that takes pointerdown would advance the sequence twice
- * on one click.
- */
-function defeatMarkup(sequence: DefeatSequence): string {
-  const cast = sequence.figures.map((figure, index) => defeatFigure(figure, index)).join('');
-  const timer = sequence.cause === 'timer';
-  // Out of time, the raid's own clock rings out over a line-up still standing.
-  const clock = timer
-    ? `<div class="defeat-clock" aria-hidden="true"><img src="${iconUrl(BRIEFING_ICONS.raidClock)}" alt="" /></div>`
-    : '';
-  return `<div class="defeat-stage" data-defeat data-beat="" data-cause="${sequence.cause}" role="group" aria-label="Raid lost">
-    <div class="defeat-flash" aria-hidden="true"></div>
-    ${clock}
-    <div class="defeat-field">
-      <div class="defeat-cast">
-        <figure class="defeat-figure is-trainer">
-          <span class="defeat-sprite"><span class="defeat-trainer" aria-label="${timer ? 'You, out of time' : 'You, face down in the grass'}"></span></span>
-          <span class="defeat-plate"><b>You</b><span class="defeat-meta"><small>${timer ? 'Out of time' : 'Down'}</small></span></span>
-        </figure>
-        ${cast}
-      </div>
-    </div>
-    <div class="defeat-caption-room">
-      <div class="defeat-caption is-entering" aria-live="polite">
-        <p class="defeat-headline" data-defeat-headline></p>
-        <p class="defeat-detail" data-defeat-detail></p>
-        <p class="defeat-advance"><span data-defeat-prompt></span> <span class="defeat-advance-cursor" aria-hidden="true">${escapeHtml(sequence.promptIndicator)}</span></p>
-      </div>
-    </div>
-  </div>`;
-}
-
-/**
- * One column of the line-up: the sprite standing on the ground, and a plate laid
- * on the ground beneath it carrying the name, the level and the verdict.
- *
- * The plate is what makes the moment personal and legible at once - the level is
- * the difference between "a Charmander" and the one carried through six raids -
- * and putting the verdict on it rather than floating a stamp over the sprite
- * keeps every column the same shape however the sprite is rotated.
- */
-/** The verdict stamped under each figure in the line-up. */
-const DEFEAT_TAGS: Readonly<Record<DefeatFate, string>> = { taken: 'Taken', held: 'Held', waits: 'Waits' };
-
-function defeatFigure(figure: DefeatFigure, index: number): string {
-  const classes = ['defeat-figure', figure.lastStand ? 'is-last-stand' : ''].join(' ').trim();
-  const body =
-    figure.kind === 'pokemon'
-      ? `<img src="${publicAssetUrl(pokemonSpritePath('front', figure.dexId ?? 0, figure.shiny === true))}" alt="" />`
-      : `<span class="defeat-item-glyph"><img src="${iconUrl(itemIconName(figure.itemId ?? ''))}" alt="" aria-hidden="true" /></span>`;
-  const meta =
-    figure.kind === 'pokemon'
-      ? `Lv ${figure.level ?? '?'}`
-      : itemCountTag(figure.itemId ?? '', figure.quantity ?? 1);
-  return `<figure class="${classes}" data-kind="${figure.kind}" data-fate="${figure.fate}" style="--figure-index:${index}">
-    <span class="defeat-sprite">${body}</span>
-    <span class="defeat-plate">
-      <b>${escapeHtml(figure.label)}</b>
-      <span class="defeat-meta"><small>${meta}</small><span class="defeat-tag">${DEFEAT_TAGS[figure.fate]}</span></span>
-    </span>
-  </figure>`;
-}
-
 type RowTag = 'banked' | 'lost' | 'waiting' | 'secured' | 'partner' | 'survived' | 'reward';
 
 const ROW_TAGS: Record<RowTag, string> = {
@@ -1505,6 +1425,18 @@ function closeUpTheTeam(stage: HTMLElement): void {
   // Measured with the haul's whole gap, which then gives way to a team too long for the room.
   const haul = scene.querySelector<HTMLElement>('.moment-haul');
   haul?.style.removeProperty('--haul-gap');
+  // Stacked, the team has its row to itself, and the places theirs: each
+  // closes up only as far as its own row asks.
+  if (stage.classList.contains(LOSS_STACKED)) {
+    if (haul) {
+      const short = Math.ceil((haul.offsetWidth - scene.clientWidth) / unit / 2);
+      if (short > 0) {
+        haul.style.setProperty('--haul-gap', String(Math.max(HAUL_GAP_LEAST, HAUL_GAP - short)));
+      }
+    }
+    team.style.setProperty('--close', String(matesOverlap(scene.clientWidth / unit, team.querySelectorAll('.moment-mate').length)));
+    return;
+  }
   // What stands beside the line: the pack and the chest, and the player in an honour at its head.
   const beside = [haul, team.querySelector<HTMLElement>('.moment-picture')].reduce((sum, each) => sum + (each ? each.offsetWidth : 0), 0);
   const mates = team.querySelectorAll('.moment-mate').length;
@@ -1517,78 +1449,6 @@ function closeUpTheTeam(stage: HTMLElement): void {
     }
   }
   team.style.setProperty('--close', String(matesOverlap(room, mates)));
-}
-
-/**
- * What the defeat's stage gives up when its line-up and caption do not fit, in
- * order (`.defeat-stage.is-snug` in `style.css`): the room round them, then
- * columns as narrow as their names, five a row, then its plates' height, then
- * the room over them (a raid lost to the clock stands its clock beside the
- * line-up), then half its pictures' height, then the caption's frame round its
- * words.
- * On a phone held upright nine figures stood three to a row, taller than the
- * stage, and the first row's pictures were cut off above it and PRESS OK
- * below it (the phone hunt, 9 Dec 2026); on one held sideways they stood in
- * one row wider than the stage, cut off at both ends.
- */
-export const DEFEAT_FIT_STEPS = ['is-snug', 'is-five', 'is-low', 'is-aside', 'is-small', 'is-trim'] as const;
-
-/**
- * Takes the defeat's stage a step at a time until its line-up and caption fit
- * inside its padding, measured as `fitMomentStage` measures: by its parts, and
- * only those that stand in its flow - the flash is laid over all of it. From
- * the first step the caption keeps room for the tallest of its own beats'
- * words rather than for the longest any caption could be
- * (`--defeat-caption-need`), so the line-up still never moves between beats.
- * That room is measured again at every step, because the steps give the
- * caption more width and a closer frame, and so fewer lines.
- */
-export function fitDefeatStage(stage: HTMLElement, beats: readonly DefeatBeat[]): void {
-  const keepCaptionRoom = (): void => {
-    stage.style.setProperty('--defeat-caption-need', `${tallestCaption(stage, beats)}px`);
-  };
-  const fits = (): boolean => {
-    const box = stage.getBoundingClientRect();
-    const style = getComputedStyle(stage);
-    const top = box.top + (Number.parseFloat(style.paddingTop) || 0);
-    const bottom = box.bottom - (Number.parseFloat(style.paddingBottom) || 0);
-    return [...stage.children]
-      .filter((part) => getComputedStyle(part).position !== 'absolute')
-      .every((part) => {
-        const at = part.getBoundingClientRect();
-        return at.top >= top - 0.5 && at.bottom <= bottom + 0.5;
-      });
-  };
-  stage.classList.remove(...DEFEAT_FIT_STEPS);
-  for (const step of DEFEAT_FIT_STEPS) {
-    keepCaptionRoom();
-    if (fits()) {
-      return;
-    }
-    stage.classList.add(step);
-  }
-  keepCaptionRoom();
-}
-
-/** How tall the caption stands with each beat's words in it, at the most: written in and put back before anything is drawn. */
-function tallestCaption(stage: HTMLElement, beats: readonly DefeatBeat[]): number {
-  const headline = stage.querySelector<HTMLElement>('[data-defeat-headline]');
-  const detail = stage.querySelector<HTMLElement>('[data-defeat-detail]');
-  const prompt = stage.querySelector<HTMLElement>('[data-defeat-prompt]');
-  const caption = headline?.parentElement;
-  if (!headline || !detail || !prompt || !caption) {
-    return 0;
-  }
-  const was = [headline.textContent, detail.textContent, prompt.textContent];
-  let tallest = 0;
-  for (const beat of beats) {
-    headline.textContent = beat.headline;
-    detail.textContent = keepNamesWhole(beat.detail);
-    prompt.textContent = beat.prompt;
-    tallest = Math.max(tallest, caption.getBoundingClientRect().height);
-  }
-  [headline.textContent, detail.textContent, prompt.textContent] = was;
-  return Math.ceil(tallest);
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */
@@ -1608,7 +1468,7 @@ function fitMomentStage(stage: HTMLElement): void {
   // over it, and then the last one stands flush on the stage's foot with its
   // border and shadow cut off - a raid that found nothing, on a real raid at
   // 1280x800 (27 Nov 2026), where every row was "inside" the stage.
-  const fits = (): boolean => {
+  const tallEnough = (): boolean => {
     const box = stage.getBoundingClientRect();
     const style = getComputedStyle(stage);
     const top = box.top + (Number.parseFloat(style.paddingTop) || 0);
@@ -1618,14 +1478,47 @@ function fitMomentStage(stage: HTMLElement): void {
       return at.top >= top - 0.5 && at.bottom <= bottom + 0.5;
     });
   };
-  stage.classList.remove(...MOMENT_FIT_STEPS);
-  for (const step of MOMENT_FIT_STEPS) {
-    if (fits()) {
+  const fits = (): boolean => tallEnough() && wideEnough();
+  // A lost raid's scene is three places and the team beside them, and on a
+  // phone held upright a big loss stood off both sides of the stage, its team
+  // and the bag where it fell cut in half: it gives way for width as well, and
+  // the team closes up again on the room each step leaves it.
+  const loss = stage.hasAttribute('data-loss-stage');
+  const wideEnough = (): boolean => {
+    const scene = stage.querySelector<HTMLElement>('.moment-scene');
+    return !loss || !scene || scene.scrollWidth <= scene.clientWidth + 1;
+  };
+  stage.classList.remove(...MOMENT_FIT_STEPS, LOSS_STACKED);
+  const steps: string[] = [...MOMENT_FIT_STEPS];
+  let stackTriedAt = -1;
+  while (!fits()) {
+    // Tall enough and too wide - a phone held upright - the team stands on a
+    // row of its own over the three places, which costs height such a stage
+    // has plenty of. Tried once a step, and taken back if it costs more height
+    // than there is: at 800x600 it pushed the deed off the top of the stage.
+    if (loss && !stage.classList.contains(LOSS_STACKED) && stackTriedAt !== steps.length && tallEnough() && !wideEnough()) {
+      stackTriedAt = steps.length;
+      stage.classList.add(LOSS_STACKED);
+      closeUpTheTeam(stage);
+      if (tallEnough()) {
+        continue;
+      }
+      stage.classList.remove(LOSS_STACKED);
+      closeUpTheTeam(stage);
+    }
+    const step = steps.shift();
+    if (!step) {
       return;
     }
     stage.classList.add(step);
+    if (loss) {
+      closeUpTheTeam(stage);
+    }
   }
 }
+
+/** A lost raid's scene with the team on a row of its own over the places (`.moment-stage.is-stacked`). */
+const LOSS_STACKED = 'is-stacked';
 
 /**
  * Where a Pokémon's picture stands on the stage, as FireRed stands it in a
@@ -1640,6 +1533,24 @@ function seatOf(dexId: number): string {
 /** A share of a bar, 0 to 1, as the whole percentage its fill is drawn at. */
 function percent(share: number): string {
   return `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`;
+}
+
+/** A thing on the loss card: an item's icon, or a Pokémon's own little party picture (`monIcon.ts`). */
+function lossThingPicture(thing: LossThing): string {
+  return thing.kind === 'item' ? `<img src="${iconUrl(itemIconName(thing.itemId))}" alt="" />` : pixelMonIconForDex(thing.dexId, thing.label);
+}
+
+/** How many of it, on its cell's corner as YOUR THINGS writes it; nothing for one, or for a Pokémon. */
+function lossThingCount(thing: LossThing): string {
+  if (thing.kind !== 'item') return '';
+  const count = isCurrency(thing.itemId) ? formatMoney(thing.quantity) : thing.quantity > 1 ? itemCountTag(thing.itemId, thing.quantity) : '';
+  return count ? `<span class="moment-home-count">${escapeHtml(count)}</span>` : '';
+}
+
+/** A pile in words, for a reader that cannot see its pictures. */
+function pileSaid(pile: LossPile): string {
+  const named = pile.things.map((thing) => (thing.kind === 'item' ? itemAmountFor(thing.itemId, thing.quantity) : thing.label));
+  return [...named, ...(pile.more > 0 ? [`${pile.more} more`] : [])].join(', ');
 }
 
 function escapeHtml(value: string): string {

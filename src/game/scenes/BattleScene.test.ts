@@ -68,7 +68,6 @@ import { RunManager } from '../run/RunManager';
 import { createActiveRunSession } from '../run/RunSession';
 import type { RunPlan } from '../run/runGeneration';
 import { FIRST_CONTRACT } from '../objectives/contracts';
-import { buildDefeatSequence } from '../run/defeatSequence';
 import type { ExtractionReport } from '../run/extractionReport';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
@@ -1516,12 +1515,13 @@ describe('a lost raid resolved inside a battle', () => {
     expect(report.spent.map(({ itemId, quantity }) => [itemId, quantity])).toEqual([['potion', 1]]);
   });
 
-  /** Playtest 43 B6: a wild Pokemon won, and the screen said "THEY STRIPPED YOU." */
-  it.each([
-    [{}, 'YOUR PACK IS LOST.'],
-    [{ authoredTrainer: true }, 'THEY STRIPPED YOU.'],
-    [{ hunterBattle: true }, 'THEY STRIPPED YOU.'],
-  ] as const)('only blames somebody for the pack when somebody won (%o)', (fight, headline) => {
+  /**
+   * The loss card stands the Pokémon that was out on the other side over what
+   * beat the player (`run/lossMoment.ts`), in a wild fight, a trainer's and a
+   * hunter's alike.
+   */
+  it.each([[{}], [{ authoredTrainer: true }], [{ hunterBattle: true }]] as const)(
+    'names which of theirs was out when the raid is lost in a fight (%o)', (fight) => {
     const manager = new RunManager();
     const deployed = new Pokemon(CHARMANDER, 5);
     manager.startRun(
@@ -1540,8 +1540,10 @@ describe('a lost raid resolved inside a battle', () => {
     (scene as unknown as { resolveRunWipe(): void }).resolveRunWipe();
 
     const { report } = start.mock.calls[0][1] as { report: ExtractionReport };
-    expect(buildDefeatSequence(report)?.beats[1].headline).toBe(headline);
-  });
+    const out = (scene as unknown as { state: { enemy: { pokemon: Pokemon } } }).state.enemy.pokemon;
+    expect(report.foe).toMatchObject({ name: out.name, dexId: out.base.dexId, level: out.level });
+  },
+  );
 
   it('never claims supplies were spent by a raid that did not open the pack', () => {
     const manager = new RunManager();

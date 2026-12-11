@@ -18,8 +18,8 @@ import type { ExtractionReport, ReportItem, ReportMission, ReportPokemon, Report
  * still there behind it, gone dim; the team that walked out stands on it, each
  * one's bar filling with what it earned; the finds fly out of the raid pack
  * into the chest at home one by one, the money counts up, and the next job
- * comes in as a card (`ExtractionScene`). The full report is one key away. A lost raid keeps its own sequence
- * (`defeatSequence.ts`), which is already a moment.
+ * comes in as a card (`ExtractionScene`). The full report is one key away. A lost raid opens on a card of its
+ * own built the same way (`lossMoment.ts`).
  *
  * Pure, like `extractionReport.ts`, so the words are held by tests.
  */

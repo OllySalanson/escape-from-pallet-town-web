@@ -381,11 +381,10 @@ describe('raid resolution hand-off', () => {
     // activates, which also covers the mouse.
     expect(extractionSceneSource).toContain('const INPUT_LOCK_MS = 900;');
     expect(extractionSceneSource).toContain('control.disabled = true;');
-    // A defeat spends that tap on the first beat of its own sequence instead,
-    // and every beat after it is a deliberate press, so the report only has to
-    // survive the last of those presses being held a moment too long.
+    // A lost raid's card is the first thing up too (`run/lossMoment.ts`), so
+    // every ending holds its way out for the same moment.
     expect(extractionSceneSource).toContain('this.showReport(INPUT_LOCK_MS);');
-    expect(extractionSceneSource).toContain('this.showReport(SETTLED_LOCK_MS);');
+    expect(extractionSceneSource).not.toContain('SETTLED_LOCK_MS');
     expect(extractionSceneSource).toContain('this.time.delayedCall(lockMs, () => {');
     expect(extractionSceneSource).toContain('if (this.leaving || this.locked) {');
     // Focus is only handed to the button once it can act on the keypress.
