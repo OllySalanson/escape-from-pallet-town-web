@@ -2814,7 +2814,7 @@ export class BattleScene extends Phaser.Scene {
     // menu is. On FIGHT, one SPACE more than the panel needed used the first
     // move on the Pokémon the player was trying to catch: a Pikachu on 4 HP
     // fainted to EMBER (scenario loop, 23 Nov 2026).
-    this.selectedCommand = this.lastMainCommand;
+    this.selectedCommand = this.restingMainCommand();
     this.showCommands();
     audioManager.play('cancel');
   }
@@ -3409,7 +3409,7 @@ export class BattleScene extends Phaser.Scene {
     const returningToItems = this.mode === 'party' && this.pendingItem !== undefined;
     this.pendingItem = undefined;
     this.mode = returningToItems ? 'items' : 'main';
-    this.selectedCommand = returningToItems ? 0 : this.lastMainCommand;
+    this.selectedCommand = returningToItems ? 0 : this.restingMainCommand();
     this.showCommands();
     audioManager.play('cancel');
   }
@@ -3654,7 +3654,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.choosingSlot = next.slot;
     this.mode = 'main';
-    this.selectedCommand = this.lastMainCommand;
+    this.selectedCommand = this.restingMainCommand();
     this.showCommands();
   }
 
@@ -3668,7 +3668,7 @@ export class BattleScene extends Phaser.Scene {
     const answered = this.answeredSlots();
     this.choosingSlot = this.choosingSlots().find((ref) => !answered.has(ref.slot))?.slot ?? 0;
     this.mode = 'main';
-    this.selectedCommand = this.lastMainCommand;
+    this.selectedCommand = this.restingMainCommand();
     this.commandsBackAt = this.time.now;
     this.showCommands();
   }
@@ -4484,6 +4484,23 @@ export class BattleScene extends Phaser.Scene {
    * turn to spend here, because the Pokemon the swap is being made against has
    * not been sent out yet.
    */
+  /**
+   * The command the menu comes back on: the one last chosen, as FireRed's
+   * does - unless its stack is spent, and then FIGHT. A newcomer's third ball
+   * broke open on the first raid's Pidgey, the menu came back on BALL x0, and
+   * every OK after it said there were no POKé BALLS in the pack and came back
+   * to BALL x0 again: a player pressing only OK was in a loop with no way out
+   * of it but the arrow keys nobody had told them of (the launch rounds,
+   * 11 Dec 2026).
+   */
+  private restingMainCommand(): number {
+    const label = this.mainCommandLabels()[this.lastMainCommand];
+    if (label === undefined || !isEmptyStackLabel(label)) {
+      return this.lastMainCommand;
+    }
+    return Math.max(0, this.mainActions().findIndex((action) => action.type === 'choose-fight'));
+  }
+
   /** The next time the command menu opens, it opens on FIGHT. */
   private rememberFight(): void {
     const fight = this.mainActions().findIndex((action) => action.type === 'choose-fight');
