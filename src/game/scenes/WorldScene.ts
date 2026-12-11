@@ -282,6 +282,7 @@ import {
   afterAMissedCatch,
   FIRST_CATCH_CUE,
   stagedChaseDue,
+  firstRaidBackstopDue,
   liftChaseDue,
   LIFT_CHASE_HEAD_START_MS,
   FIRST_CATCH_LANDING_LINES,
@@ -9112,6 +9113,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return undefined;
     }
     state.answered = true;
+    // On the raid clock, for the backstop chase (`firstRaidBackstopDue`): the
+    // Pidgey met, caught or not, is the player getting on with the raid.
+    state.settledAtMs = session.manager.snapshot().elapsedMs;
     const caught = session.manager.snapshot().caughtPokemon.slice(state.caughtBefore);
     const pidgey = caught.find((pokemon) => pokemon.base.id === FIRST_CATCH_SPECIES);
     if (pidgey) {
@@ -10079,7 +10083,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const team = session.plan?.hunter
       ? createHunterTrainer(
           session.manager.snapshot().elapsedMs,
-          session.manager.isEnraged,
+          this.bestTeamOut(),
           { ...session.plan.hunter, rivalId: rival.id },
           this.hunterFaces(),
         ).party
@@ -15372,6 +15376,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     ) {
       session.stagedChaseCome = this.sendHunterForPlayer();
     }
+    // Out for a held mission, a player who never gets on with it - stood
+    // still, walked off from the keys, or wandering - is chased anyway
+    // (`firstRaidBackstopDue`), set off or not, rather than left to meet the
+    // enrage at 0:00.
+    if (
+      session.plan?.stagedChase &&
+      outForAHeldMission &&
+      firstRaidBackstopDue({
+        elapsedMs,
+        settledAtMs: session.firstCatch?.settledAtMs,
+        lifted: session.liftHeard === true,
+        come: session.stagedChaseCome === true,
+        reading: this.dialogBox.visible,
+      }) &&
+      this.ridePlace() === 'outdoors'
+    ) {
+      session.stagedChaseCome = this.sendHunterForPlayer();
+    }
     // The mission's thing lifted and its ride called: somebody heard (`liftChaseDue`).
     // What is on screen is asked only between the lift and the chase, so the
     // search underfoot is not looked for on every frame of every raid.
@@ -15598,16 +15620,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pendingTrainerBattle = {
       trainer: createHunterTrainer(
         session.manager.snapshot().elapsedMs,
-        session.manager.isEnraged,
+        this.bestTeamOut(),
         { ...(session.plan?.hunter ?? DEFAULT_HUNTER_TUNING), rivalId: rival.id },
         this.hunterFaces(),
       ),
-      introLines: caughtLines(rival, session.manager.isEnraged, session.plan?.hunter?.rivalStarter),
+      introLines: caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
     this.drawHunterPack();
     this.playCutscene(
-      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, session.manager.isEnraged, session.plan?.hunter?.rivalStarter)),
+      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter)),
     );
   }
 
@@ -15725,15 +15747,28 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * Whether a hunter met now brings their best team and their late lines: once
+   * the clock has run out, but never on a new save's first raid
+   * (`RunPlan.stagedChase`). There the enrage still sends the hunter, with the
+   * one easy Pokemon the staged chase brings: left alone at 0:00, a newcomer's
+   * very first raid was lost to BLUE's best team, a Lv 8 Squirtle against a Lv 5
+   * Charmander (the distracted player, 10 Dec 2026 playtest).
+   */
+  private bestTeamOut(): boolean {
+    const session = this.runSession;
+    return session?.manager.isEnraged === true && session.plan?.stagedChase !== true;
+  }
+
+  /**
    * Who the hunter's team is matched against: the party - one of theirs for
-   * each of yours still standing - except on a new save's first raid before
-   * the clock runs out, where it brings one, against the strongest. Two on the
+   * each of yours still standing - except on a new save's first raid, at
+   * 0:00 too (`bestTeamOut`), where it brings one, against the strongest. Two on the
    * first raid meant a tutorial that could take the bird it had just taught
    * the player to catch (the critic's second pass, 25 Nov 2026).
    */
   private hunterFaces(): readonly Pokemon[] {
     const party = this.party.pokemon;
-    if (this.runSession?.plan?.stagedChase !== true || this.runSession.manager.isEnraged) {
+    if (this.runSession?.plan?.stagedChase !== true) {
       return party;
     }
     const strongest = party.filter((pokemon) => pokemon.currentHp > 0).sort((one, other) => other.level - one.level)[0];
@@ -15751,11 +15786,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // theirs still standing, so a raid that lost two on the way meets one.
       trainer: createHunterTrainer(
         this.runSession!.manager.snapshot().elapsedMs,
-        this.runSession!.manager.isEnraged,
+        this.bestTeamOut(),
         this.runSession!.plan?.hunter && { ...this.runSession!.plan.hunter, rivalId: this.hunterRival().id },
         this.hunterFaces(),
       ),
-      introLines: caughtLines(this.hunterRival(), this.runSession!.manager.isEnraged, this.runSession!.plan?.hunter?.rivalStarter),
+      introLines: caughtLines(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
     this.playCutscene(

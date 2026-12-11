@@ -141,6 +141,43 @@ export function stagedChaseDue(now: {
 }
 
 /**
+ * When a new save's first raid is chased (the staged chase, `HunterPack.comeFor`):
+ * forty seconds in, because the first five minutes of the game should hold a
+ * fright and a YOU GOT OUT, and left to the patrols most first raids held
+ * neither. Out for a held mission, the lift sends the chase instead, and this
+ * is how long the raid waits on a player who never gets to it - from the
+ * landing, or from the Pidgey's fight once it is over (`firstRaidBackstopDue`).
+ */
+export const FIRST_RAID_CHASE_MS = 40_000;
+
+/**
+ * Whether a new save's first raid, out for a held mission, is chased now
+ * although its thing has not been lifted. The lift is what sends the chase
+ * (`liftChaseDue`), so a player who never got on with the raid - stood still,
+ * walked away from a window left in front, wandered off - met nobody for five
+ * minutes and then, at 0:00, BLUE's best team: a Lv 8 Squirtle against a Lv 5
+ * Charmander, and the very first raid lost (the distracted player of the
+ * 10 Dec 2026 playtest). Now the one chase comes forty seconds of raid clock
+ * after the landing, or after the Pidgey's fight if the player had that, and
+ * the lift has not come first - whether or not they have taken a step,
+ * because one who has not is the one it is for. A fight stops the raid clock,
+ * so a player away from the keys comes back to a fair fight with one easy
+ * hunter. Never while a line is read, and never twice.
+ */
+export function firstRaidBackstopDue(now: {
+  readonly elapsedMs: number;
+  readonly settledAtMs: number | undefined;
+  readonly lifted: boolean;
+  readonly come: boolean;
+  readonly reading: boolean;
+}): boolean {
+  if (now.come || now.lifted || now.reading) {
+    return false;
+  }
+  return now.elapsedMs >= (now.settledAtMs ?? 0) + FIRST_RAID_CHASE_MS;
+}
+
+/**
  * **Lifting what the raid went down for is heard.** On a raid out for one of
  * the ladder's first two missions the ride home waits at anchor for the
  * mission's thing (`WorldScene.missionRideHeld`), and picking it up calls the

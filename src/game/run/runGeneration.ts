@@ -28,7 +28,7 @@ import { withWorkedExitsOpen } from '../world/workedLandmarks';
 import { isLandingOpen } from '../world/valeQuarters';
 import { isStakeTrail, type WorldLoot } from '../world/loot';
 import { hasRaidStake, layStakePastTheThing, layStakeTrail, stakeGround, stakeRoute, type StakeGround } from '../world/raidStake';
-import { firstCatchFigures } from '../world/firstCatch';
+import { FIRST_RAID_CHASE_MS, firstCatchFigures } from '../world/firstCatch';
 import { holderEncounter, holderFacing } from '../world/heldThings';
 import { hasShimmer, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer } from '../world/shimmer';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
@@ -560,12 +560,8 @@ export const RUN_GENERATION_BOUNDS = {
   hunterTeamTierMaximum: 0,
 } as const;
 
-/**
- * When a new save's first raid is chased (the staged chase, `HunterPack.comeFor`):
- * forty seconds in, because the first five minutes of the game should hold a
- * fright and a YOU GOT OUT, and left to the patrols most first raids held neither.
- */
-export const FIRST_RAID_CHASE_MS = 40_000;
+/** When a new save's first raid is chased (`world/firstCatch.ts`). */
+export { FIRST_RAID_CHASE_MS };
 
 export interface HunterTuning {
   readonly spawnDelayMs: number;
