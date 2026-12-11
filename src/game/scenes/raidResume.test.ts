@@ -51,7 +51,7 @@ import type { DeploymentFlow } from '../hub';
 import { RAID_RESUME_SUFFIX, SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
 import { HubScene } from './HubScene';
 import { arrivalSettlesAFight, raidTakenUpLine, WorldScene } from './WorldScene';
-import { BattleScene } from './BattleScene';
+import { BattleScene, FIGHT_TAKEN_UP_LINE } from './BattleScene';
 import type { ActiveRunSession, RaidLocation } from '../run/RunSession';
 import type { WorldEntity } from '../world/npcs';
 import { FIRST_CATCH_SPECIES } from '../world/firstCatch';
@@ -751,6 +751,27 @@ describe('an evolution a won fight set going, its page gone before it was seen t
     const again = takeUpRaid(new SaveManager(storage), nobodyElse)!;
     expect(again.fight?.evolving).toBeUndefined();
     expect(again.data.party?.pokemon[0].base.id).toBe('charmeleon');
+  });
+
+  it('takes a fight up straight at the choice it stood at, without its opening said again (the veteran, 10 Dec 2026)', () => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    seedSave(storage, 15);
+    const raid = deploy(storage);
+    startBattle({ ...raid, wild: { speciesId: 'pidgey', level: 3, shiny: false }, teachingBattle: false, weather: null });
+    expect(linesShown()).toContain('Wild PIDGEY appeared!');
+
+    const start = takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!);
+    expect(start.key).toBe('battle');
+    linesShown().length = 0;
+    const { battle } = startBattle(start.data);
+    expect(linesShown()).toEqual([FIGHT_TAKEN_UP_LINE]);
+    // Read on, it is the turn's own choice - FIGHT, BAG, BALL, RUN - and nothing more is said.
+    const commands = vi.fn();
+    Object.assign(battle as object, { openTurnCommands: commands });
+    battle.onMessagesComplete();
+    expect(commands).toHaveBeenCalledOnce();
+    expect(linesShown()).toEqual([FIGHT_TAKEN_UP_LINE]);
   });
 
   it('is not asked again once B stopped it, which waits for the next level as FireRed\'s does', () => {
