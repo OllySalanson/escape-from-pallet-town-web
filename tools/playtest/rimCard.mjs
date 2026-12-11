@@ -3,9 +3,10 @@
 // photographs the card and then plays its keys, and fails when a key does two
 // different jobs - which the arrows did until 25 Nov 2026 (the map's pointer
 // one press, the buttons the next) - or when the arrows do anything but move
-// between the drop-ins, or Enter does not jump in (the captain, 26 Nov 2026).
+// between the drop-ins, or Enter or SPACE does not jump in (the captain, 26 Nov
+// 2026; Sam and Tilly, 11 Dec 2026).
 //
-//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N] [--home=N] [--before]
+//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N] [--home=N] [--before] [--enter]
 //
 // `--home=N` leaves N more Pokémon at base. The card fails if any of its words
 // is cut off mid-word (`clippedWords.mjs`); `--before` only reports it.
@@ -15,7 +16,9 @@
 // The rule it holds the card to (`hub/rimCard.ts`): the arrows move between
 // the drop-ins by where their lights lie and never the highlight, Tab moves the
 // highlight and never the landing, and Enter jumps in - from off JUMP IN, a
-// first Enter puts the highlight on it and the second goes.
+// first Enter puts the highlight on it and the second goes. SPACE is Enter
+// there, and six SPACEs mashed from LAND stop on JUMP IN; one more after a rest
+// jumps (`--enter` makes that last press an Enter).
 import { clippedWords } from './clippedWords.mjs';
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
@@ -142,18 +145,32 @@ try {
   }
   // Enter jumps in from wherever the highlight is, but never from where it
   // stood before (`HubScene.rimEnter`): off JUMP IN, a first Enter puts the
-  // highlight on it and spends nothing, and the next one goes.
+  // highlight on it and spends nothing, and the next one goes. SPACE - the
+  // pad's OK - is Enter there, and a mash of either stops on JUMP IN's ring.
   const onJump = `document.activeElement?.hasAttribute('data-start') === true`;
+  const cardUp = `Boolean(document.querySelector('.arena-panel.is-rim'))`;
   if (!(await page.evaluate(onJump))) {
     await press('Enter');
-    if (!(await page.evaluate(`${onJump} && Boolean(document.querySelector('.arena-panel.is-rim'))`))) {
+    if (!(await page.evaluate(`${onJump} && ${cardUp}`))) {
       throw new Error('a first Enter off JUMP IN did something other than put the highlight on it');
     }
     console.log('Enter off JUMP IN: the highlight went to it and the card stayed');
   }
-  await press('Enter');
-  await until(`${sceneIs('world')} || !document.querySelector('.arena-panel.is-rim')`, 'Enter to jump in');
-  console.log('Enter jumped in');
+  // Back off JUMP IN, then SPACE as a thumb mashes it, a press every 120ms.
+  for (let tab = 0; tab < 8 && (await page.evaluate(`${onJump} || document.activeElement?.dataset.rimRow !== 'landing'`)); tab += 1) await press('Tab');
+  if (await page.evaluate(onJump)) throw new Error('TAB never left JUMP IN for LAND');
+  for (let mash = 0; mash < 6; mash += 1) {
+    await page.tap('Space');
+    await sleep(120);
+  }
+  if (!(await page.evaluate(`${onJump} && ${cardUp}`))) {
+    throw new Error('SPACE mashed off JUMP IN did something other than put the highlight on it and stop');
+  }
+  console.log('SPACE mashed six times from LAND: the highlight went to JUMP IN and the card stayed');
+  await sleep(600);
+  await page.tap(args.includes('--enter') ? 'Enter' : 'Space');
+  await until(`${sceneIs('world')} || !(${cardUp})`, 'a press after a rest to jump in');
+  console.log(`${args.includes('--enter') ? 'Enter' : 'SPACE'} after a rest jumped in`);
 } finally {
   await browser.close();
 }

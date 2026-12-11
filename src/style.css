@@ -2090,7 +2090,7 @@ button {
     transform: none;
   }
 }
-/* The rim card's JUMP IN, winked at by a press that cannot jump in (`.rim-actions [data-start].is-pointed`). */
+/* The rim card's JUMP IN, winked at as the ring lands on it (`.rim-actions [data-start].is-pointed`). */
 @keyframes rim-jump-wink {
   0%,
   50% {
@@ -8961,11 +8961,11 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   outline: calc(var(--u) * 2) solid var(--gold);
   outline-offset: calc(var(--u) * -1);
 }
-/* SPACE or the pad's OK where it cannot jump in - on the LAND row, or on
-   nothing - bumps, and JUMP IN winks that gold ring twice, so the press shows
-   where the way in is (`HubScene.pointAtJumpIn`). Not held after: a focused
-   JUMP IN keeps its own ring. Under reduced motion the ring stands still. The
-   frames are `@keyframes rim-jump-wink`, with the other keyframes above. */
+/* ENTER, SPACE or the pad's OK puts that gold ring on JUMP IN with two winks,
+   and a press too soon after (a mash) winks it again, so the eye goes to where
+   the way in is (`HubScene.rimEnter`). Not held after: a focused JUMP IN keeps
+   its own ring. Under reduced motion the ring stands still. The frames are
+   `@keyframes rim-jump-wink`, with the other keyframes above. */
 .pixel-ui .rim-actions [data-start].is-pointed {
   animation: rim-jump-wink 0.48s steps(1) 1;
 }

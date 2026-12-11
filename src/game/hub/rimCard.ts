@@ -19,8 +19,9 @@
  * "you need to be able to navigate around the drop-ins with the arrow keys and
  * enter the raid with Enter"). Tab takes the highlight down the card's rows to
  * JUMP IN, and SPACE changes the JOB or SKY it is on; anywhere else SPACE - the
- * pad's OK - winks JUMP IN and never jumps (`HubScene.pointAtJumpIn`). A click
- * on a light in the pit, or on a row's arrows, still does what it did.
+ * pad's OK - is Enter: a first press puts the gold ring on JUMP IN, the next
+ * jumps, and a mash stops on the ring (`HubScene.rimEnter`). A click on a light
+ * in the pit, or on a row's arrows, still does what it did.
  *
  * Phaser-free and a pure string, so the card's rules are tested without a browser.
  */
@@ -29,6 +30,14 @@ import { BRIEFING_ICONS, iconMarkup, itemIcon } from '../ui/icons';
 import { pixelMonIcon } from '../ui/monIcon';
 import { escapeAttribute, pixelFigure, pixelHpBar } from '../ui/pixelUi';
 import type { CharacterDesignId } from '../world/characterDesigns';
+
+/**
+ * How soon after the last ENTER or SPACE on the card a press on JUMP IN is a
+ * mash rather than a choice, and only winks its ring again. A thumb mashing
+ * through Oak's words at the rail presses every 100 to 200ms; a player who saw
+ * the ring land and means to go takes longer than this to press again.
+ */
+export const RIM_MASH_MS = 300;
 
 /** What JUMP IN says on the help line when nothing about going now is pressing. */
 export const JUMP_IN_HELP = "Jump, and the raid starts. Once you're down, there's no way back.";

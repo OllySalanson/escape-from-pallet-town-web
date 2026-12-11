@@ -55,6 +55,7 @@ import { encodeSurvey } from '../world/survey';
 import { getWorldMap, type WorldMapId } from '../worldMap';
 import { PUBLISHED_FIXTURE_MAP_ID } from '../world/publishedMapFixture.testkit';
 import { setActiveSaveSlot } from '../dev/playtestMode';
+import { RIM_MASH_MS } from '../hub/rimCard';
 import { HubScene, RELEASE_ARMING_MS, RIM_REFUSED_TITLE, roomKeptFor, STALE_SAVE_REFUSAL, type HubSceneData, wildlifeKinds } from './HubScene';
 
 describe('the lobby as a screen of the game', () => {
@@ -1823,13 +1824,24 @@ describe('what the base screen leads with', () => {
   /**
    * Presses `key` on the rim with the highlight on `on` - JUMP IN (`start`) or
    * one of the card's rows - and answers where the highlight is afterwards,
-   * and whether JUMP IN was pressed (`HubScene.rimKey`).
+   * and whether JUMP IN was pressed (`HubScene.rimKey`). The press comes
+   * `restMs` after the one before, by default long enough not to be a mash.
    */
   function pressOnTheRim(hub: HubInternals, on: string, key: string, shiftKey = false): string {
     return pressOnTheRimFully(hub, on, key, shiftKey).at;
   }
 
-  function pressOnTheRimFully(hub: HubInternals, on: string, key: string, shiftKey = false): { at: string; jumped: boolean; winked: boolean } {
+  let rimClock = 0;
+
+  function pressOnTheRimFully(
+    hub: HubInternals,
+    on: string,
+    key: string,
+    shiftKey = false,
+    restMs = RIM_MASH_MS,
+  ): { at: string; jumped: boolean; winked: boolean } {
+    rimClock += restMs;
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(rimClock);
     const document = { activeElement: null as unknown };
     let jumped = false;
     let winked = false;
@@ -1871,6 +1883,7 @@ describe('what the base screen leads with', () => {
       (hub as unknown as { handleKey(event: KeyboardEvent): void }).handleKey({ key, shiftKey, preventDefault: () => undefined } as KeyboardEvent);
     } finally {
       vi.unstubAllGlobals();
+      clock.mockRestore();
       root.querySelectorAll = saved.all;
       root.querySelector = saved.one;
     }
@@ -1913,21 +1926,22 @@ describe('what the base screen leads with', () => {
     expect(pressOnTheRimFully(hub, 'start', 'Enter')).toMatchObject({ at: 'start', jumped: true });
   });
 
-  // The iPad by touch, 10 Dec 2026: the pad's OK is SPACE, and from the second
-  // raid on it only bumped on the card - the arrows move the landing and
-  // nothing on the pad reached JUMP IN. Where SPACE cannot jump in it winks
-  // JUMP IN's gold ring, and it never jumps: it is the key mashed through Oak.
-  it('winks JUMP IN at SPACE on the LAND row or on nothing, and never jumps for it', () => {
+  // The launch playtest, 11 Dec 2026: from the second raid on, SPACE only
+  // winked JUMP IN and let go of it, so SPACE, SPACE, SPACE never went (Sam,
+  // and Tilly on her retry). SPACE is ENTER on the card: the first press puts
+  // the gold ring on JUMP IN with a wink, the next one jumps.
+  it('takes SPACE as ENTER: the first puts the ring on JUMP IN, the next jumps', () => {
     const { hub } = createHub();
     hub.flow.togglePokemon('charmander-1');
     hub.setView('rim');
     readyToDeploy(hub);
     const landing = hub.flow.insertionId;
-    expect(pressOnTheRimFully(hub, 'landing', ' ')).toEqual({ at: 'landing', jumped: false, winked: true });
-    expect(pressOnTheRimFully(hub, 'nothing', ' ')).toEqual({ at: 'nothing', jumped: false, winked: true });
+    expect(pressOnTheRimFully(hub, 'landing', ' ')).toEqual({ at: 'start', jumped: false, winked: true });
+    expect(pressOnTheRimFully(hub, 'nothing', ' ')).toEqual({ at: 'start', jumped: false, winked: true });
+    expect(pressOnTheRimFully(hub, 'start', ' ')).toEqual({ at: 'start', jumped: true, winked: false });
     expect(hub.flow.insertionId).toBe(landing);
-    // On JOB, SKY or a button the card leaves SPACE alone, and the button under
-    // the highlight is pressed by it as before (`overlayKeyboard.pressFocusedButton`).
+    // On JOB, SKY or another button the card leaves SPACE alone, and the button
+    // under the highlight is pressed by it as before (`overlayKeyboard.pressFocusedButton`).
     const rimKey = (hub as unknown as { rimKey(event: KeyboardEvent): boolean }).rimKey.bind(hub);
     for (const activeElement of [{ tagName: 'BUTTON', dataset: { rimRow: 'job' } }, { tagName: 'BUTTON', dataset: {} }]) {
       vi.stubGlobal('document', { activeElement });
@@ -1937,6 +1951,22 @@ describe('what the base screen leads with', () => {
         vi.unstubAllGlobals();
       }
     }
+  });
+
+  // SPACE is the key mashed through Oak's words at the rail, so a mash stops on
+  // the ring: a press too soon after the last winks it again and waits, and only
+  // a press after a rest jumps. ENTER is held to the same.
+  it.each([' ', 'Enter'])('stops a mash of %j on JUMP IN, and jumps on the press after a rest', (key) => {
+    const { hub } = createHub();
+    hub.flow.togglePokemon('charmander-1');
+    hub.setView('rim');
+    readyToDeploy(hub);
+    const mash = RIM_MASH_MS / 2;
+    expect(pressOnTheRimFully(hub, 'landing', key, false, mash)).toEqual({ at: 'start', jumped: false, winked: true });
+    for (let press = 0; press < 8; press += 1) {
+      expect(pressOnTheRimFully(hub, 'start', key, false, mash)).toEqual({ at: 'start', jumped: false, winked: true });
+    }
+    expect(pressOnTheRimFully(hub, 'start', key)).toEqual({ at: 'start', jumped: true, winked: false });
   });
 
   it('takes two Enters to jump with a fit team too, from anywhere on the card', () => {

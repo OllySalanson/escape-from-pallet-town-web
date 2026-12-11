@@ -946,11 +946,14 @@ try {
               await shot('again-the-screen');
               say(`the screen: ${screen.slice(0, 400)}`);
             }
-            // The key its keys line names for going on: the rim card's is ENTER (SPACE on it is a bump, `HubScene.rimKey`).
-            const go = /\bENTER JUMP IN\b/.test(screen) ? 'Enter' : 'Space';
-            if (go === 'Enter') onTheCard += 1;
-            await tap(go);
-            if (go === 'Enter') say(`presses ENTER, as the card's keys line says (${onTheCard} on the card)`);
+            // SPACE, as everywhere: on the rim card it is ENTER, the first press
+            // putting the ring on JUMP IN and the next going (`HubScene.rimEnter`;
+            // Sam and Tilly, the launch playtest of 11 Dec 2026, pressed SPACE
+            // three times there and it only winked).
+            const card = /\bJUMP IN\b/.test(screen) && (await page.evaluate(`Boolean(document.querySelector('.arena-panel.is-rim'))`));
+            if (card) onTheCard += 1;
+            await tap('Space');
+            if (card) say(`presses SPACE on the card (${onTheCard} there)`);
           } else if (await boxUp()) {
             await mash('The rail');
           } else if (await base(`Boolean(b.boxQuestion)`)) {
