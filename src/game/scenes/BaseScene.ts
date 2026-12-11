@@ -525,6 +525,8 @@ import { HARBOUR_PHRASES, type HarbourPhraseId } from '../harbour/harbourPhrases
 import { asExtra, letterShortcut, shortcutsInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { sourceText } from '../input/touchWords';
 import { touchPlay } from '../input/touchPlay';
+import { planGroundWalk } from '../world/tapWalk';
+import { WalkMarker } from '../world/walkMarker';
 import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
 import { requestedTestMode } from '../dev/testMode';
@@ -1234,8 +1236,15 @@ export class BaseScene extends Phaser.Scene {
   /** What has come back, on its way or lying by the runner. */
   private pitGiftImage: Phaser.GameObjects.Image | null = null;
   private pitGiftFlight: { ms: number } | null = null;
-  /** Walking somewhere the pointer asked for: the steps left, and what to do on getting there. */
-  private walkPlan: { readonly steps: Direction[]; readonly then: () => void } | null = null;
+  /**
+   * Walking somewhere the pointer asked for: the steps left, and what to do on
+   * getting there. `ground` marks a walk a finger asked for onto open ground,
+   * which stops where it is if somebody steps into its way.
+   */
+  private walkPlan: { readonly steps: Direction[]; readonly then: () => void; readonly ground?: true } | null = null;
+  /** The ring on the ground where a tapped walk is going (`world/walkMarker.ts`), and the walk it marks. */
+  private walkMarker: WalkMarker | null = null;
+  private markedPlan: BaseScene['walkPlan'] = null;
   private roomTickMs = 0;
   /** The hall's furniture and its caption, to say again when a panel closes. */
   private readonly stationLabels = new Map<RoomThing, WorldLabel>();
@@ -1886,6 +1895,9 @@ export class BaseScene extends Phaser.Scene {
     this.missionStamp = null;
     this.boltholeDoor = null;
     this.walkPlan = null;
+    // Its picture went with the scene before.
+    this.walkMarker = null;
+    this.markedPlan = null;
     this.roomTickMs = 0;
     this.pointedBall = null;
     this.railBalls = new Map();
@@ -2085,7 +2097,8 @@ export class BaseScene extends Phaser.Scene {
     this.hallStoneLit = 16;
     this.hallStoneTiles = null;
     this.arena = this.place.room?.pit ? this.openTheHall(loaded) : null;
-    if (this.place.room && ROOMS_ANSWERING_A_POINTER.has(this.place.room.room.id)) {
+    // Every room is walked by a finger; the keepers' rooms answer a pointer on what is in them too.
+    if (this.place.room && !this.place.room.pit) {
       this.listenForPointerInRoom();
     }
     if (!this.place.room) {
@@ -2421,6 +2434,11 @@ export class BaseScene extends Phaser.Scene {
     if (!this.ready) {
       return;
     }
+    // A walk dropped for any reason - a key, a door, a box - takes its ring with it.
+    if (this.walkMarker?.heading && this.walkPlan !== this.markedPlan) {
+      this.walkMarker.clear();
+    }
+    this.walkMarker?.update(deltaMs);
     this.frameTime = time;
     const shared = harbour();
     shared?.tick(time, deltaMs);
@@ -2998,7 +3016,7 @@ export class BaseScene extends Phaser.Scene {
       if (this.telescope) {
         this.telescope.pointerDown(pointer.x, pointer.y);
       } else {
-        this.pointAtHall(pointer);
+        this.pointAtHall(pointer, pointer.wasTouch === true || touchPlay());
       }
     };
     const moved = (pointer: Phaser.Input.Pointer): void => {
@@ -6371,7 +6389,7 @@ export class BaseScene extends Phaser.Scene {
   private listenForPointerInRoom(): void {
     const pressed = (pointer: Phaser.Input.Pointer): void => {
       if (this.canTakeAPointer()) {
-        this.pointInRoom(this.tileUnder(pointer));
+        this.pointInRoom(this.tileUnder(pointer), pointer.wasTouch === true || touchPlay());
       }
     };
     const moved = (pointer: Phaser.Input.Pointer): void => {
@@ -6394,13 +6412,14 @@ export class BaseScene extends Phaser.Scene {
    * tap on a person, a door, a sign or anything else SPACE answers walks up
    * beside it, turns to it and does what SPACE does there (firstmate, 6 Dec
    * 2026: "same rule everywhere" - a phone player who learned to tap in the
-   * hall tapped a keeper in the yard and nothing happened). Bare ground does
-   * nothing: the pad walks.
+   * hall tapped a keeper in the yard and nothing happened). Bare ground,
+   * tapped by a finger, is walked to (`walkToGround`); a mouse on it does
+   * nothing, as the keys walk.
    */
   private listenForPointerInYard(): void {
     const pressed = (pointer: Phaser.Input.Pointer): void => {
       if (this.canTakeAPointer() && !this.seaGlass) {
-        this.pointInYard(this.tileUnder(pointer));
+        this.pointInYard(this.tileUnder(pointer), pointer.wasTouch === true || touchPlay());
       }
     };
     const moved = (pointer: Phaser.Input.Pointer): void => {
@@ -6432,8 +6451,11 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
-  private pointInYard(clicked: GridPosition): void {
+  private pointInYard(clicked: GridPosition, byTouch = false): void {
     if (!this.yardAnswersAPointer(clicked)) {
+      if (byTouch) {
+        this.walkToGround(clicked);
+      }
       return;
     }
     const fronts = (['up', 'down', 'left', 'right'] as const)
@@ -6460,6 +6482,7 @@ export class BaseScene extends Phaser.Scene {
     const room = this.place.room?.room;
     return (
       room !== undefined &&
+      ROOMS_ANSWERING_A_POINTER.has(room.id) &&
       (this.thingFaced(tile) !== undefined ||
         servesFrom(room, tile) ||
         (room.mat !== null && Math.abs(tile.x - room.mat.x) <= 1 && tile.y === room.mat.y))
@@ -6467,9 +6490,15 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** Walks up to what was clicked and asks it, by the same key press a player would make. */
-  private pointInRoom(clicked: GridPosition): void {
+  private pointInRoom(clicked: GridPosition, byTouch = false): void {
     const room = this.place.room?.room;
-    if (!room || !this.answersAPointer(clicked)) {
+    if (!room) {
+      return;
+    }
+    if (!this.answersAPointer(clicked)) {
+      if (byTouch && !this.choosing) {
+        this.walkToGround(clicked);
+      }
       return;
     }
     const { mat } = room;
@@ -6519,7 +6548,7 @@ export class BaseScene extends Phaser.Scene {
    * they get there: a station from its front, the pit from the nearest stretch of
    * rim over the way in nearest the click.
    */
-  private pointAtHall(pointer: Phaser.Input.Pointer): void {
+  private pointAtHall(pointer: Phaser.Input.Pointer, byTouch = false): void {
     if (this.jump?.breath) {
       this.jump.breath.cut = true;
       return;
@@ -6566,7 +6595,79 @@ export class BaseScene extends Phaser.Scene {
           this.lookDown();
         });
       }
+      return;
     }
+    if (!over && byTouch) {
+      this.walkToGround(this.tileUnder(pointer));
+    }
+  }
+
+  /**
+   * Whether a finger on the ground may set the player walking: the pointer's
+   * own rule, and nothing else on screen or under way that the walk would
+   * walk out of - a build being placed, the house being decorated, a walk
+   * Oak or Joy is leading, a line, a fish on.
+   */
+  private mayWalkOnATap(): boolean {
+    return (
+      this.canTakeAPointer() &&
+      !this.choosing &&
+      !this.decor &&
+      !this.placing &&
+      !this.seaGlass &&
+      !this.sendOut &&
+      !this.cheer &&
+      !this.resting &&
+      !this.namePrompt &&
+      !this.knockPrompt &&
+      !this.knockScreen &&
+      !this.favoursScreen &&
+      !this.fishing &&
+      !this.rivalAtTheRail &&
+      !this.cloudLook &&
+      !this.escort &&
+      !this.escortDue &&
+      !this.toJoysDoor &&
+      !this.atJoysCounter &&
+      !this.inspecting
+    );
+  }
+
+  /**
+   * A finger on open ground in the harbour, a room or the hall: walk there the
+   * shortest way round, or up beside it and facing it if it is solid, as the
+   * raid does (`WorldScene.walkToTapped`). A ring lands where the walk is
+   * going; a spot nobody can get to gets a red cross and the refusal.
+   */
+  private walkToGround(tile: GridPosition): void {
+    if (!this.mayWalkOnATap()) {
+      return;
+    }
+    // Mid-step, the walk is planned from where the step is going.
+    const from = this.targetTile ?? this.currentTile;
+    const walk = planGroundWalk(from, tile, this.bounds, (at) => this.isBlocked(at));
+    this.walkMarker ??= new WalkMarker(this, this.still);
+    if (!walk) {
+      this.walkPlan = null;
+      audioManager.play('denied');
+      this.walkMarker.refuse(tile);
+      return;
+    }
+    const marker = this.walkMarker;
+    const plan = {
+      steps: [...walk.steps],
+      ground: true as const,
+      then: () => {
+        if (walk.facing) {
+          this.facing = walk.facing;
+          this.player.setFrame(getIdleFrame(walk.facing));
+        }
+        marker.arrive();
+      },
+    };
+    this.walkPlan = plan;
+    this.markedPlan = plan;
+    marker.headFor(tile);
   }
 
   /** With the rim's panel up the pit is still there above it, and a click on a light in it chooses that way in. */
@@ -6647,6 +6748,11 @@ export class BaseScene extends Phaser.Scene {
       this.walkPlan = null;
       plan.then();
       return null;
+    }
+    // Somebody stepped into a finger's walk: it stops where it is.
+    if (plan.ground && this.isBlocked(nextTileFromDirection(this.currentTile, step))) {
+      this.walkPlan = null;
+      return input;
     }
     return { up: step === 'up', down: step === 'down', left: step === 'left', right: step === 'right' };
   }
