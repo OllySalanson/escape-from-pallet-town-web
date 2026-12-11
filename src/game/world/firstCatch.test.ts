@@ -11,6 +11,7 @@ import {
   FIRST_CATCH_NO_BALL_LINE,
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
+  firstCatchCallsTheKeeperLines,
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
   offersTheFirstCatch,
@@ -19,6 +20,8 @@ import {
 } from './firstCatch';
 import { TEACHING_ENCOUNTER } from './teachingEncounter';
 import { stepDistances } from './mapStructure';
+
+const JOY = { name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' } as const;
 
 /** A new save's first raid begins with a catch: the overnight critic's problems 4 and 6. */
 describe("the first raid's catch", () => {
@@ -140,6 +143,7 @@ describe('the catch, eight words a box', () => {
     ...firstCatchCaughtLines('Pidgey', undefined),
     ...firstCatchCaughtForMissionLines("JOY's MEDICINE BAG"),
     ...firstCatchCaughtForMissionLines('the BOLTHOLE KEY'),
+    ...firstCatchCallsTheKeeperLines('Pidgey', JOY).map((line) => line.text),
     rideHeldLine("JOY's MEDICINE BAG", true),
     rideHeldLine("JOY's MEDICINE BAG", false),
     FIRST_CATCH_AGAIN_LINE,
@@ -203,5 +207,32 @@ describe("the square's Pidgey, asked again", () => {
     // And other figures are another map, however alike.
     expect(firstCatchFigures([...map.entities], landing)).toEqual(first);
     expect(firstCatchFigures([...map.entities], landing)).not.toBe(first);
+  });
+});
+
+// The captain, 8 Dec 2026: "After the first catch, the guide pops up
+// congratulating you and takes you to the healer to get it healed. The healer
+// says she needs her medicine bag and sets that mission, so the bag mission
+// has context."
+describe('JOY ringing in after the first catch', () => {
+  it('is Oak taking the catch to her, then her want and why, each in its own voice', () => {
+    expect(firstCatchCallsTheKeeperLines('Pidgey', JOY)).toEqual([
+      { text: "OAK: Caught it! Let's get PIDGEY to JOY!", caller: 'prof-oak' },
+      { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+      { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: true },
+    ]);
+  });
+
+  it('gives the mission on her last word, and only there', () => {
+    const lines = firstCatchCallsTheKeeperLines('Pidgey', JOY, { heal: 'OAK: POTION LINE' });
+    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: It's lost in MILLBROOK - please find it!"]);
+  });
+
+  it("keeps Oak's Potion line, in his voice, after hers", () => {
+    expect(firstCatchCallsTheKeeperLines('Pidgey', JOY, { heal: 'OAK: POTION LINE' }).at(-1)).toEqual({ text: 'OAK: POTION LINE', caller: 'prof-oak' });
+  });
+
+  it('names a nicknamed catch by its name, in capitals', () => {
+    expect(firstCatchCallsTheKeeperLines('Biscuit', JOY)[0].text).toBe("OAK: Caught it! Let's get BISCUIT to JOY!");
   });
 });

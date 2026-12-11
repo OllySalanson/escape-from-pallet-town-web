@@ -1,5 +1,5 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { ERRANDS, errandPlace, errandRecord, errandThingSaid, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
+import { ERRANDS, errandRecord, errandThingSaid, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
 
@@ -189,15 +189,6 @@ export function missionToFollow(
   }
   const mission = BANK_MISSIONS.find(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'started' && isLaid(errand));
   return mission ? { errand: mission.errand, held: false } : undefined;
-}
-
-/**
- * What Oak says of the square's want as he hands a new game its partner at the
- * rail: it jumps before it ever walks out to Joy's, so it is told here.
- */
-export function firstMissionLine(): string {
-  const { errand } = BANK_MISSIONS[0];
-  return `Bring ${errandThingSaid(errand)} home from ${errandPlace(errand)}!`;
 }
 
 /**

@@ -14,7 +14,6 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { firstMissionLine } from '../base/bankMissions';
 import {
   ballAt,
   ballPreviewLines,
@@ -360,9 +359,10 @@ describe('choosing, from the room', () => {
     expect(said[0]).toContain('BULBASAUR');
     // BLUE takes the one that beats it between the fanfare and Oak's words.
     expect(rival).toEqual(['charmander']);
-    // What a raid is, then the square's want - Joy's, from the harbour's missions - then over the rail.
-    expect(said.slice(1)).toEqual([FIRST_WORDS.lab.lines[0], firstMissionLine(), ...FIRST_WORDS.lab.lines.slice(1)].map((line) => `OAK: "${line}"`));
-    expect(firstMissionLine()).toBe("Bring JOY's MEDICINE BAG home from MILLBROOK!");
+    // What a raid is, and over the rail: the square's want is JOY's to give,
+    // ringing in after the first catch (the captain, 8 Dec 2026), not Oak's here.
+    expect(said.slice(1)).toEqual(FIRST_WORDS.lab.lines.map((line) => `OAK: "${line}"`));
+    expect(said.join(' ')).not.toMatch(/MEDICINE BAG/);
     expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
   });
 });

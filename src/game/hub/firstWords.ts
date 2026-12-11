@@ -65,8 +65,11 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       // The premise, in the box that says what a raid is: who the player is
       // (one of the town's own, the one Oak sends), why the vale matters (the
       // town is under the cloud, and what comes home wins it back, a piece a
-      // mission: `base/harbourCloud.ts`) and the grab. The next box, the first
-      // mission's "Bring ... home", is the getting out. "Raiding? Grab what you
+      // mission: `base/harbourCloud.ts`) and the grab. The first mission is
+      // not said here: JOY gives it herself, ringing in after the first catch
+      // with why she wants her bag (the captain, 8 Dec 2026;
+      // `world/firstCatch.ts`), where Oak's "Bring JOY's MEDICINE BAG home
+      // from MILLBROOK!" was a nurse nobody had met. "Raiding? Grab what you
       // can, get out!" said what a raid was and never why (the first-session
       // critic's item 7, 7 Dec 2026); before it, "On a raid, grab what you can
       // and walk out through an exit." read as a rulebook's line (6 Dec 2026).
@@ -78,8 +81,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       // And no third box: "GREYSTONE VALE's below. Over the rail!" was said
       // with the player already at the rail, facing the pit, where the keys
       // chip says SPACE LOOK DOWN, the look down asks only JUMP IN and the
-      // landing's card names MILLBROOK, the place Oak's mission line names
-      // (the AI-stank hunt's box cut, 7 Dec 2026).
+      // landing's card names MILLBROOK (the AI-stank hunt's box cut, 7 Dec 2026).
     ],
   },
   // Said in the yard, once, to somebody back from before the old maps were put

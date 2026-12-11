@@ -239,8 +239,8 @@ import {
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
-import { BANK_MISSIONS, firstMissionLine, keeperAtTheShore, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
-import { MissionStamp } from '../base/missionStamp';
+import { BANK_MISSIONS, keeperAtTheShore, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
+import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
 import {
@@ -11602,12 +11602,14 @@ export class BaseScene extends Phaser.Scene {
     this.hearFirstWords('lab');
     // At the rail already, with the pit in front of them: Oak's words, and
     // over they go - after BLUE, who takes the starter that beats it and goes
-    // first (the first-hour plan's NEW GAME).
-    // And the square's want, Joy's, in hand from here (`base/bankMissions.ts`):
-    // a new game goes over the rail before it ever walks out to her.
-    const [raid, ...over] = FIRST_WORDS.lab.lines;
+    // first (the first-hour plan's NEW GAME). The square's want, Joy's, is in
+    // hand from here (`base/bankMissions.ts`) but not said: she gives it
+    // herself, ringing in on Oak's wireless after the first catch, with why
+    // she wants it (`world/firstCatch.ts`, `firstCatchCallsTheKeeperLines`).
+    // Said here, it was a nurse nobody had met wanting a bag for no reason
+    // (the captain, 8 Dec 2026).
     this.say([receivedLine(houseName(), species)], about, () =>
-      this.rivalTakesHisBall(rivalStarterFor(starter), () => this.say(namedLines(FIRST_WORDS.lab, [raid, firstMissionLine(), ...over]), about)),
+      this.rivalTakesHisBall(rivalStarterFor(starter), () => this.say(namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines), about)),
     );
   }
 
@@ -13273,9 +13275,6 @@ const RIVAL_READS_MS = 700;
 const ESCORT_SET_OFF_MS = 450;
 /** The key turning in THE BOLTHOLE's door and the door going up, before Oak speaks. */
 const KEY_TURN_MS = 900;
-/** The screen giving under a mission's ribbon as it lands: short, and two pixels. */
-const MISSION_STAMP_SHAKE_MS = 140;
-const MISSION_STAMP_SHAKE_PX = 2;
 
 /** One of the harbour's own people, by the giver an errand names (`harbourGiver`). */
 function harbourPersonOf(giver: ErrandGiver): HarbourFigure | undefined {
