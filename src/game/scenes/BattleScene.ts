@@ -1407,9 +1407,15 @@ export class BattleScene extends Phaser.Scene {
       this.dialog.showMessages([lostAlready ? FIGHT_ALREADY_LOST_LINE : FIGHT_ALREADY_WON_LINE]);
       return;
     }
-    const takenUp = data.resumed !== undefined ? [FIGHT_TAKEN_UP_LINE] : [];
-    this.dialog.showMessages([
-      ...takenUp,
+    // Taken up after a reload, the fight goes straight back to the choice it
+    // stood at: "The fight picks up where it left off." and nothing of its
+    // opening - no "would like to battle!", no send-outs, no lesson, no weather
+    // said again - because all of that was said before the page went (the
+    // veteran of the 10 Dec 2026 playtest heard LORELEI challenge them twice).
+    // What a send-out's ability did is still said, because the field taken up
+    // is a fresh one and it has done it again.
+    const takenUp = data.resumed !== undefined;
+    const opening = takenUp ? [] : [
       ...(this.catchLesson !== null
         ? catchLessonOpening(this.state.enemy.pokemon.name)
         : this.teachingBattle
@@ -1433,13 +1439,19 @@ export class BattleScene extends Phaser.Scene {
       // same words a move that brought it on would use. Nothing else announces
       // it: after this it speaks only when it takes HP off somebody.
       ...(this.state.weather ? [weatherSetMessage(this.state.weather.id, false)] : []),
+    ];
+    this.dialog.showMessages([
+      ...(takenUp ? [FIGHT_TAKEN_UP_LINE] : opening),
       ...this.noteOpening(openingAbilityEvents(this.state)).map((event) => eventToMessage(event, this.foeWord())),
     ], (index) => {
+      if (takenUp) {
+        return;
+      }
       // The line after the challenge is the send-out: the trainer makes way.
-      if (index - takenUp.length === 1) {
+      if (index === 1) {
         this.trainerMakesWay();
       }
-      const line = openingSounds[index - takenUp.length];
+      const line = openingSounds[index];
       if (line?.sound) {
         audioManager.play(line.sound);
       }
