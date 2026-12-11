@@ -2169,8 +2169,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A tap on a thing walks up to it, as THE RAID ARENA's hall does; a finger on the ground walks there.
     const tapped = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
       if (over.length === 0) {
+        // Through the camera that draws the world: a pointer's own world point
+        // is only brought up to date where something interactive was hit-tested.
+        const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         this.walkToTapped(
-          { x: Math.floor(pointer.worldX / TILE_SIZE), y: Math.floor(pointer.worldY / TILE_SIZE) },
+          { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) },
           pointer.wasTouch === true || touchPlay(),
         );
       }
