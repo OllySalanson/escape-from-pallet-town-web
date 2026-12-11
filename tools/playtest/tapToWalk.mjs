@@ -78,9 +78,18 @@ try {
    * because a screenshot on a loaded machine can land a second after it was
    * asked for, by when the camera has followed the walk off the fingertip.
    */
-  const frozenShot = async (name) => {
+  const frozenShot = async (name, pin = null) => {
     await page.evaluate(`${GAME}.loop.sleep()`);
     try {
+      // The fingertip goes on the tile it tapped, as the camera draws that tile in this frame.
+      if (pin) {
+        await page.evaluate(`(() => { const s = ${GAME}.scene.getScene(${JSON.stringify(pin.key)}); const cam = s.cameras.main;
+          const at = (x, y) => { const p = cam.getWorldPoint(x, y); return { x: p.x, y: p.y }; };
+          const o = at(0, 0), ux = at(1, 0).x - o.x, vy = at(0, 1).y - o.y; const rect = s.game.canvas.getBoundingClientRect();
+          const gx = (${pin.tile.x} * 16 + 8 - o.x) / ux, gy = (${pin.tile.y} * 16 + 8 - o.y) / vy;
+          const dot = document.getElementById('tap-to-walk-finger'); if (!dot) return;
+          dot.style.left = (rect.left + gx * rect.width / s.scale.width - 17) + 'px'; dot.style.top = (rect.top + gy * rect.height / s.scale.height - 17) + 'px'; })()`);
+      }
       await shot(name);
     } finally {
       await page.evaluate(`${GAME}.loop.wake()`);
@@ -120,9 +129,16 @@ try {
       const blocked = (x, y) => x < 0 || y < 0 || x >= w || y >= h || s.isBlocked({ x, y });
       const answers = (x, y) => (s.answersATap?.({ x, y }) ?? false) || (s.yardAnswersAPointer?.({ x, y }) ?? false) || (s.answersAPointer?.({ x, y }) ?? false) || (s.arena ? s.hallThingAt?.({ worldX: x * T + 8, worldY: y * T + 8 }) ?? null : null) !== null;
       const x0 = Math.ceil(view.x / T), y0 = Math.ceil(view.y / T), x1 = Math.floor((view.x + view.width) / T) - 1, y1 = Math.floor((view.y + view.height) / T) - 1;
+      // Loot on the way would be picked up, and its box calls the walk off, as the game means it to: the walk is planned round it.
+      const loot = new Set((s.lootForCurrentMap?.() ?? []).filter((l) => !s.collectedLootIds?.has(l.id)).map((l) => l.position.y * w + l.position.x));
       const dist = new Map([[from.y * w + from.x, 0]]); const queue = [from];
       for (let i = 0; i < queue.length; i += 1) { const a = queue[i]; for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const x = a.x + dx, y = a.y + dy;
-        if (x < x0 - 6 || x > x1 + 6 || y < y0 - 6 || y > y1 + 6 || blocked(x, y) || dist.has(y * w + x)) continue; dist.set(y * w + x, dist.get(a.y * w + a.x) + 1); queue.push({ x, y }); } }
+        if (x < x0 - 6 || x > x1 + 6 || y < y0 - 6 || y > y1 + 6 || blocked(x, y) || dist.has(y * w + x) || loot.has(y * w + x)) continue; dist.set(y * w + x, dist.get(a.y * w + a.x) + 1); queue.push({ x, y }); } }
+      // ...and only a spot whose shortest way, as the game finds it, crosses none.
+      const clearWay = (x, y) => { const full = new Map([[from.y * w + from.x, 0]]); const q = [from];
+        for (let i = 0; i < q.length; i += 1) { const a = q[i]; for (const [dx, dy] of [[0,-1],[0,1],[-1,0],[1,0]]) { const nx = a.x + dx, ny = a.y + dy;
+          if (nx < x0 - 6 || nx > x1 + 6 || ny < y0 - 6 || ny > y1 + 6 || blocked(nx, ny) || full.has(ny * w + nx)) continue; full.set(ny * w + nx, full.get(a.y * w + a.x) + 1); q.push({ x: nx, y: ny }); } }
+        return full.get(y * w + x) === dist.get(y * w + x); };
       const rect = s.game.canvas.getBoundingClientRect();
       // The inverse of the game's own reading of a tap - the main camera's getWorldPoint - which is affine.
       const at = (x, y) => { const p = cam.getWorldPoint(x, y); return { x: p.x, y: p.y }; };
@@ -141,7 +157,7 @@ try {
           if (!best || score < best.score) best = { x, y, score };
           continue;
         }
-        const d = dist.get(y * w + x); if (d === undefined || blocked(x, y)) continue;
+        const d = dist.get(y * w + x); if (d === undefined || blocked(x, y) || (loot.size > 0 && !clearWay(x, y))) continue;
         const straight = Math.abs(x - from.x) + Math.abs(y - from.y);
         if (d < 4 || d > 14) continue;
         const score = (d - straight) * 10 + d;
@@ -225,7 +241,7 @@ try {
     if (process.env.TAP_DEBUG) console.log(JSON.stringify(await page.evaluate(`(() => { const s = ${GAME}.scene.getScene(${JSON.stringify(key)}); const p = s.input.activePointer; const c = s.cameras.main; const w = c.getWorldPoint(p.x, p.y); return { px: p.x, py: p.y, down: [p.downX, p.downY], world: [w.x, w.y], scroll: [c.scrollX, c.scrollY], css: ${JSON.stringify(target.css)} }; })()`)));
     await sleep(120);
     const landed = await state(key);
-    await frozenShot(`${place}-ring-lands`);
+    await frozenShot(`${place}-ring-lands`, { key, tile: target.tile });
     // The camera follows the walk from here, so a fingertip fixed to the glass would drift off the ring.
     await lift();
     await sleep(Math.min(900, target.steps * 120));
@@ -241,10 +257,19 @@ try {
     const nowhere = await pickTile(key, true);
     if (nowhere?.tile) {
       const before = await state(key);
+      // The cross shows for half a second of game time, and a loaded machine can
+      // take longer than that to answer a read, so every frame is watched for it.
+      await page.evaluate(`(() => { window.__tapRefused = null; const until = performance.now() + 5000;
+        const watch = () => { const s = ${GAME}.scene.getScene(${JSON.stringify(key)}); const seen = s.walkMarker?.describe?.();
+          if (seen?.state === 'refused') { window.__tapRefused = seen; return; } if (performance.now() < until) requestAnimationFrame(watch); };
+        requestAnimationFrame(watch); })()`);
       await fingerTap(nowhere.css);
-      await sleep(90);
-      const refused = await state(key);
-      await frozenShot(`${place}-refused`);
+      let refused = { marker: null };
+      for (let waited = 0; waited < 3000 && !refused.marker; waited += 90) {
+        await sleep(90);
+        refused = { marker: await page.evaluate('window.__tapRefused') };
+      }
+      await frozenShot(`${place}-refused`, { key, tile: nowhere.tile });
       await lift();
       await sleep(900);
       const after = await state(key);
