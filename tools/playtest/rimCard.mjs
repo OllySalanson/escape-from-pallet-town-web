@@ -188,7 +188,7 @@ try {
   if (args.includes('--enter')) await page.tap('Enter');
   else await ok();
   await until(`${sceneIs('world')} || !(${cardUp})`, 'a press after a rest to jump in');
-  console.log(`${args.includes('--enter') ? 'Enter' : 'SPACE'} after a rest jumped in`);
+  console.log(`${args.includes('--enter') ? 'Enter' : thumb ? 'OK tapped' : 'SPACE'} after a rest jumped in`);
 } finally {
   await browser.close();
 }
