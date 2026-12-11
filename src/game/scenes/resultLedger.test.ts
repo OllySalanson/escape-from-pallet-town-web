@@ -695,6 +695,30 @@ describe('the result screen of a map maker try', () => {
     expect(html).toContain('At stake');
     expect(html).toContain('Had you gone down, you would have lost Charizard');
   });
+
+  // The 10 Dec playtest, fault 6: RAID LOST headed its partner and THE LOCKER
+  // AT STAKE beside GONE FOR GOOD, a stake already lost.
+  it('heads what a lost raid kept KEPT SAFE, never AT STAKE', () => {
+    const html = gamble('WIPED');
+    expect(html).toContain('Kept safe');
+    expect(html).not.toContain('At stake');
+  });
+
+  // The same playtest: the pane folds at MORE, and "you would have lost 3
+  // Potions, 4 Poké / Balls" stood over the fold as "4 Poké".
+  it('keeps each thing the verdict names whole on a line', () => {
+    const scene = Object.create(ExtractionScene.prototype) as ExtractionScene;
+    const report = {
+      outcome: 'ESCAPED',
+      secured: { pokemon: [], items: [] },
+      risked: { pokemon: [], items: [] },
+      securedEmptyText: 'You protected nothing.',
+      gambleVerdict: 'Had you gone down, you would have lost 3 Potions, 4 Poké Balls and your Raid Pack.',
+    } as unknown as ExtractionReport;
+    Object.assign(scene as object, { report });
+    const html = (scene as unknown as { gamblePanel(): string }).gamblePanel();
+    expect(html).toContain('lost 3\u00a0Potions, 4\u00a0Poké\u00a0Balls and your Raid\u00a0Pack.');
+  });
 });
 
 /**

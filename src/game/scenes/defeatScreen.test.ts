@@ -401,7 +401,9 @@ describe('the result screen on a defeat', () => {
     press(' ');
     expect(root.html).toContain('extraction-lost');
     expect(root.html).toContain('data-continue');
-    expect(root.html).toContain('THE LOCKER brought BULBASAUR home.');
+    // The verdict keeps a name whole on a line: THE LOCKER, with no-break spaces.
+    expect(root.html).toContain('THE\u00a0LOCKER brought BULBASAUR home.');
+    expect(root.html).toContain('<h2>Kept safe</h2>');
     // A raid ends on the harbour's quay, beside Bill, not inside Oak's Lab, so
     // the one way out says where it puts the player down.
     expect(root.html).toContain('data-continue>Back to the Arena</button>');
