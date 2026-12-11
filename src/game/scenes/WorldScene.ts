@@ -5,6 +5,7 @@ import { rewardKey, secretById, secretOpenAt, type SecretReward } from '../world
 import { CHEST_ITEM_ID, TREASURE_SECRET_ID } from '../treasure/treasureMap';
 import type { OpenSecret } from '../run/runGeneration';
 import Phaser from 'phaser';
+import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { isPackId } from '../items/packs';
 import { lookKey, readLook } from '../look/look';
 import { bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/lookTexture';
@@ -2044,10 +2045,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.keepTheWayInLandedBy();
     }
     // Dropping in, the raid opens under the cloud the jump came down through: a
-    // fade from black here would be a seam in the middle of it.
-    if (data.droppedIn !== true) {
+    // fade from black here would be a seam in the middle of it. Come in from
+    // the title through its cloud - a raid taken up on CONTINUE - the cloud
+    // clearing is the fade.
+    if (data.droppedIn !== true && !cloudPassUp()) {
       this.cameras.main.fadeIn?.(180, 0, 0, 0);
     }
+    // A raid taken up from the title opens here rather than in the harbour, so
+    // this is where the title's cloud is told it has landed (`ui/cloudPass.ts`):
+    // told nothing, it stood over the raid for its whole thirty seconds.
+    cloudPassLanded();
     void audioManager.startTheme('overworld');
     if (data.party) {
       this.party = data.party;

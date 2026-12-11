@@ -7,6 +7,7 @@ import type { HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import Phaser from 'phaser';
+import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
 import { setFightForShow } from '../dev/playtestMode';
@@ -1244,7 +1245,15 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#1c1819');
     this.depth = battleDepth({ width: this.scale.width, height: this.scale.height });
     this.centreComposition();
-    this.cameras.main.fadeIn(180, 0, 0, 0);
+    // A fight taken up from the title on CONTINUE (`run/raidResume.ts`) opens
+    // here straight from the harbour, under the title's cloud: the cloud is
+    // told it has landed, and its clearing is the fade. Told nothing, it stood
+    // over the fight - a plain blue screen - for its whole thirty seconds, while
+    // the fight waited on a line nobody could see (playtest, 10 Dec 2026).
+    if (!cloudPassUp()) {
+      this.cameras.main.fadeIn(180, 0, 0, 0);
+    }
+    cloudPassLanded();
     this.drawBackdrop();
     const recentre = () => this.fitDepthToScreen();
     this.scale.on?.(Phaser.Scale.Events.RESIZE, recentre);
