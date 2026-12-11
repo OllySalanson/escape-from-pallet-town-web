@@ -171,3 +171,39 @@ describe('fitting the game screen to a window', () => {
     expect(onDevicePixel(7.5, 1)).toBe(7);
   });
 });
+
+/**
+ * The 10 Dec playtest, fault 7: a window 300 wide held a canvas 320 wide, its
+ * box 20 pixels off the side and the picture squeezed across but not down.
+ */
+describe('a window too small for the game at 1x', () => {
+  it.each([
+    [300, 700, 1],
+    [300, 700, 2],
+    [240, 200, 1],
+    [400, 200, 1],
+    [319, 239, 1],
+  ])('draws the whole game inside a %ix%i window at ratio %i, the same size both ways', (width, height, ratio) => {
+    const stage = computeStage(width, height, ratio, height > width, true);
+    expect(stage.zoom).toBeLessThan(1);
+    expect(stage.width).toBeGreaterThanOrEqual(BASE_STAGE_WIDTH);
+    expect(stage.height).toBeGreaterThanOrEqual(BASE_STAGE_HEIGHT);
+    expect(stage.width * stage.zoom).toBeLessThanOrEqual(width);
+    expect(stage.height * stage.zoom).toBeLessThanOrEqual(height);
+  });
+
+  it('fills the window it can, rather than shrinking further than it has to', () => {
+    // 300 wide: a game pixel is 300/320 of a CSS pixel, and the upright room below grows the screen down.
+    expect(computeStage(300, 700, 1, true, true)).toEqual({ width: 320, height: 480, zoom: 300 / 320 });
+  });
+
+  it('leaves every window that holds 1x as it was', () => {
+    for (const [width, height] of [[320, 240], [400, 256], [640, 480], [1280, 800]] as const) {
+      expect(computeStage(width, height, 1, height > width, true)).toEqual(computeStage(width, height, 1));
+    }
+  });
+
+  it('is asked for only by the desk: a room round the touch pad a pixel short stays at 1x', () => {
+    expect(computeStage(319, 256, 2, false).zoom).toBe(1);
+  });
+});
