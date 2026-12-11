@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runnerArrows, wayMarkAt, wayMarkAtZoom } from './wayMark';
+import { edgeArrowScale, runnerArrows, wayMarkAt, wayMarkAtZoom } from './wayMark';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
 /** The edge arrow's half, along the edge and out from it, and how far in from the edge it stands. */
@@ -68,6 +68,33 @@ describe('the way shown in the harbour', () => {
     expect(wayMarkAtZoom(2, { x: 200, y: 260 }, 'up', half, { x: 150, y: 260 }, 0)).toMatchObject({ on: 'floor', x: 200, y: 260 });
     // And once over, what it always said.
     expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toEqual(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0));
+  });
+
+  it('is drawn twice over at the edge of a room drawn twice over, and once over anywhere else', () => {
+    // The launch rounds, 11 Dec 2026: nine pixels wide on a phone's 390, the
+    // one thing saying where to go was a quarter of the player's size.
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    expect(wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0)).toMatchObject({ on: 'edge', scale: 2 });
+    expect(wayMarkAtZoom(1, { x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 1 });
+    expect(wayMarkAt({ x: 900, y: 320 }, 'up', VIEW, { x: 300, y: 320 }, 0)).toMatchObject({ on: 'edge', scale: 1 });
+    expect(edgeArrowScale(0.5)).toBe(1);
+    expect(edgeArrowScale(2)).toBe(2);
+  });
+
+  it('keeps the bigger arrow as clear of a caption as the small one, and whole on the screen', () => {
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    // A caption at the right edge of the screen at the player's height, in the world's pixels.
+    const caption = { left: 280, top: 254, width: 20, height: 12 };
+    for (const ms of [0, 260]) {
+      const at = wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, ms, [caption]);
+      expect(at.on).toBe('edge');
+      // The caption on the screen: 108 to 132 down it. Twice over, the arrow is 10 either way along the edge.
+      const clearAbove = at.y + 10 <= (caption.top - half.top) * 2;
+      const clearBelow = at.y - 10 >= (caption.top + caption.height - half.top) * 2;
+      expect(clearAbove || clearBelow).toBe(true);
+      // Six pixels out from where it stands, and its hop, and still on the screen.
+      expect(at.x + 6).toBeLessThanOrEqual(400);
+    }
   });
 
   it('slides along the edge off a sign it would stand over, and stays put with none there (playtest 51, finding 12)', () => {
