@@ -8,9 +8,9 @@
 //        [--loot [--second]] [--gift]
 //
 // --second goes on from the first refused piece to the next nearest one, which
-// a raid that has said the pack is full refuses without a box: its icon shakes
-// no over the player's head (`WorldScene.shakeRefusedFind`), photographed as it
-// pops, mid-shake and fading.
+// the pack refuses without a box: its icon shakes no over the player's head
+// (`WorldScene.shakeRefusedFind`) and the corner says NO ROOM FOR it with the
+// PACK's key, photographed as it pops, mid-shake and fading.
 //
 // Nothing else can reach these: the pack is only full when the *loadout* filled
 // it, which needs a vault with the supplies to fill it from (deploy.mjs's
@@ -206,13 +206,13 @@ try {
           await press('Space');
           await wait(300);
         }
-        const said = await page.evaluate(`Boolean(${GAME}.scene.getScene('world').runSession.fullPackSaid)`);
+        const said = await page.evaluate(`${GAME}.scene.getScene('world').refusedLootIds.size > 0`);
         const next = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world');
             const here = (w.runSession.plan.loot[w.currentMap.id] ?? []).filter((l) => !w.collectedLootIds.has(l.id) && !w.refusedLootIds.has(l.id) && !l.hidden && l.chance === undefined && !l.id.endsWith('/stake') && !${JSON.stringify(skipped)}.includes(l.position.x + ',' + l.position.y)); const s = w.currentTile;
             const near = [...here].sort((a, b) => (Math.abs(a.position.x - s.x) + Math.abs(a.position.y - s.y)) - (Math.abs(b.position.x - s.x) + Math.abs(b.position.y - s.y)))[0];
             return near ? near.position : null; })()`);
         if (!next) throw new Error('no next piece to walk to');
-        console.log('full pack said:', said, 'walking to', JSON.stringify(next));
+        console.log('a piece refused already:', said, 'walking to', JSON.stringify(next));
         if (!(await walkTo(next, 240))) {
           skipped.push(`${next.x},${next.y}`);
           continue;

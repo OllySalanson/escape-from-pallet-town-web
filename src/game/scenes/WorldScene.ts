@@ -12610,8 +12610,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * Collects a piece of loot into the pack and returns what to say, a box a
-   * line, as `tryCollectLootAt` always has. A piece the pack refused is said once: a
-   * step onto it again (`stepped`) says nothing, and SPACE always answers.
+   * line, as `tryCollectLootAt` always has. A piece the pack refused when walked
+   * onto (`stepped`) says so in the corner and the walk goes on; SPACE always
+   * answers in a box.
    */
   /** Whether a hunter of the pack is after the player: its "!", its run, the enrage. */
   private isHunted(): boolean {
@@ -12632,27 +12633,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return null;
     }
     if (result === 'bag-full') {
-      if (stepped && this.refusedLootIds.has(loot!.id)) {
-        return null;
-      }
+      const firstRefusal = !this.refusedLootIds.has(loot!.id);
       this.refusedLootIds.add(loot!.id);
       audioManager.play('denied');
-      // A full pack is said in a box once a raid; after that a piece walked onto
-      // shakes no over the head and the walk goes on. Walking out full, a
-      // newcomer was stopped by five boxes in a row, one for each Potion, rope
-      // and roll on the way (newcomer playtest, 5 Dec 2026). A rare find or the
-      // stake is a choice worth the box every time - but with a hunter after the
-      // player only the stake is, as with a find that fits (`isHunted`): the
-      // lift's hunter on screen behind them caught a newcomer stood reading "No
-      // room for CABLE COIL" on the road to the ride, and the key was lost with
-      // the fight (the first-session critic's round 4, 9 Dec 2026).
-      const session = this.runSession;
-      if (stepped && !isStake(loot!) && (this.isHunted() || (session?.fullPackSaid && !isPrize(loot!)))) {
+      // A piece walked onto that will not go in never stops the walk: its icon
+      // shakes no over the head and the corner says what the search panel
+      // says, naming the key that opens the pack (`searchRefusal`). It was a
+      // box of eighteen words that named no key and came back word for word:
+      // four of five fresh players stalled on it, one left a SUPER POTION
+      // behind with the clock running, and one tried I and Tab before B
+      // (usability test, 12 Dec 2026). The stake is the one exception the
+      // first time it is walked onto - what the raid went down for is a choice
+      // worth the box - and SPACE on any piece still answers in full.
+      if (stepped && !(isStake(loot!) && firstRefusal)) {
+        this.lastFind = { words: searchRefusal(loot!.itemId), icon: itemIconName(loot!.itemId), atMs: this.time.now, n: (this.lastFind?.n ?? 0) + 1 };
         this.shakeRefusedFind(loot!.itemId);
         return null;
-      }
-      if (session) {
-        session.fullPackSaid = true;
       }
       // The Tarkov moment, and the whole point of a pack with squares in it:
       // the thing is still on the ground, so the choice is what comes out to
@@ -12753,8 +12749,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * A find the full pack would not take, said without a box: its icon pops up
-   * over the player's head, shakes no and fades, and the walk goes on. SPACE
-   * on it still says what it needs (`lootUnderfoot`).
+   * over the player's head, shakes no and fades, while the corner names the
+   * key that opens the pack, and the walk goes on. SPACE on it still says what
+   * it needs (`lootUnderfoot`).
    */
   private shakeRefusedFind(itemId: ItemId): void {
     const x = Math.round(this.player.x + TILE_SIZE / 2);

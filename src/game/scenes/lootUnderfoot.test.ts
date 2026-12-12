@@ -114,6 +114,8 @@ describe('a piece the pack has no room for', () => {
       collectedLootIds: new Set<string>(),
       refusedLootIds: new Set<string>(),
       runSession: {},
+      lastFind: null,
+      time: { now: 1_000 },
       isLootAvailable: () => true,
       collectRunItem: () => false,
       bag: { count: () => 0 },
@@ -124,57 +126,50 @@ describe('a piece the pack has no room for', () => {
     const collectThis = (loot: WorldLoot, stepped: boolean): string | null =>
       (scene as unknown as { collectLootHere(loot: WorldLoot, stepped: boolean): readonly string[] | null }).collectLootHere(loot, stepped)?.join(' ') ?? null;
     const collect = (stepped: boolean): string | null => collectThis(valve, stepped);
-    return { collect, collectThis, shaken, scene };
+    /** What the corner says, the find chip's words. */
+    const corner = (): string | undefined => (scene as unknown as { lastFind: { words: string } | null }).lastFind?.words;
+    return { collect, collectThis, shaken, corner };
   }
 
-  it('stops the walk with a box once a raid; the next piece walked onto shakes no over the head instead', () => {
-    // Newcomer playtest, 5 Dec 2026: walking out full, five boxes in a row,
-    // one for each Potion, rope and roll on the way to the ride.
-    const { collect, collectThis, shaken } = aFullPack();
+  it('never stops the walk: the icon shakes no and the corner names the PACK key', () => {
+    // Usability test, 12 Dec 2026: "No room for some LAMP OIL - it needs 2
+    // squares. Make room in your PACK, then take it." stopped the walk, named
+    // no key and came back word for word; one player tried I and Tab before B.
+    const { collect, collectThis, shaken, corner } = aFullPack();
+    expect(collect(true)).toBeNull();
+    expect(shaken).toEqual(['radio-valve']);
+    expect(corner()).toBe('NO ROOM FOR RADIO VALVE: [B] PACK');
     const rope = { id: 'loot-rope', itemId: 'mooring-rope', quantity: 1, position: AT } as WorldLoot;
-    expect(collect(true)).toMatch(/^No room for a RADIO VALVE/);
     expect(collectThis(rope, true)).toBeNull();
-    expect(shaken).toEqual(['mooring-rope']);
-    expect(collectThis(rope, false)).toMatch(/^No room for a MOORING ROPE/);
-  });
-
-  it('still stops the walk for a rare find', () => {
-    const { collect, collectThis, shaken } = aFullPack();
-    const stone = { id: 'loot-stone', itemId: 'fire-stone', quantity: 1, position: AT, chance: 0.1 } as WorldLoot;
-    collect(true);
-    expect(collectThis(stone, true)).toMatch(/^No room for a FIRE STONE/);
-    expect(shaken).toEqual([]);
-  });
-
-  it('shakes no over the head with a hunter after the player, even the raid\'s first and a rare find, and SPACE still answers', () => {
-    // The first-session critic's round 4, 9 Dec 2026: the lift's hunter on
-    // screen behind a newcomer caught them reading "No room for CABLE COIL".
-    const { collect, collectThis, shaken, scene } = aFullPack();
-    Object.assign(scene as object, { isHunted: () => true });
-    const stone = { id: 'loot-stone', itemId: 'fire-stone', quantity: 1, position: AT, chance: 0.1 } as WorldLoot;
+    expect(corner()).toBe('NO ROOM FOR MOORING ROPE: [B] PACK');
+    // Walked back over, it says so again, still without a box.
     expect(collect(true)).toBeNull();
+    expect(shaken).toEqual(['radio-valve', 'mooring-rope', 'radio-valve']);
+  });
+
+  it('never stops the walk for a rare find either', () => {
+    const { collectThis, shaken, corner } = aFullPack();
+    const stone = { id: 'loot-stone', itemId: 'fire-stone', quantity: 1, position: AT, chance: 0.1 } as WorldLoot;
     expect(collectThis(stone, true)).toBeNull();
-    expect(shaken).toEqual(['radio-valve', 'fire-stone']);
-    // Got away, the pack's one box of the raid is still to be said; SPACE answers as ever.
-    Object.assign(scene as object, { isHunted: () => false });
-    const rope = { id: 'loot-rope', itemId: 'mooring-rope', quantity: 1, position: AT } as WorldLoot;
-    expect(collectThis(rope, true)).toMatch(/^No room for a MOORING ROPE/);
-    expect(collect(false)).toMatch(/^No room for a RADIO VALVE/);
+    expect(shaken).toEqual(['fire-stone']);
+    expect(corner()).toBe('NO ROOM FOR FIRE STONE: [B] PACK');
   });
 
-  it('says so the first time it is walked onto, and not again on the way past', () => {
-    // First-hour playtest, 5 Dec 2026: walking home full, a newcomer was
-    // stopped by a box on every piece they crossed, one RADIO VALVE twice.
-    const { collect } = aFullPack();
-    expect(collect(true)).toMatch(/^No room for a RADIO VALVE/);
+  it('keeps a box for the stake the first time it is walked onto, and only then', () => {
+    const { collectThis, shaken } = aFullPack();
+    const stake = { id: 'vale/stake', itemId: 'fire-stone', quantity: 1, position: AT } as WorldLoot;
+    expect(collectThis(stake, true)).toMatch(/^No room for a FIRE STONE/);
+    expect(shaken).toEqual([]);
+    expect(collectThis(stake, true)).toBeNull();
+    expect(shaken).toEqual(['fire-stone']);
+  });
+
+  it('still answers SPACE in full, every time', () => {
+    const { collect, shaken } = aFullPack();
     expect(collect(true)).toBeNull();
-  });
-
-  it('still answers SPACE, every time', () => {
-    const { collect } = aFullPack();
-    expect(collect(true)).not.toBeNull();
     expect(collect(false)).toMatch(/^No room for a RADIO VALVE/);
     expect(collect(false)).toMatch(/^No room for a RADIO VALVE/);
+    expect(shaken).toEqual(['radio-valve']);
   });
 });
 
