@@ -477,7 +477,12 @@ describe('a piece carried over another container', () => {
   const made: Stand[] = [];
   const doc = {
     createElement: () => {
-      const element: Stand & { setAttribute(): void; remove(): void; isConnected: boolean; classList: { add(): void; remove(): void } } = {
+      const element: Stand & {
+        setAttribute(): void;
+        remove(): void;
+        isConnected: boolean;
+        classList: { add(): void; remove(): void; toggle(name: string, on: boolean): void };
+      } = {
         className: '',
         style: {},
         innerHTML: '',
@@ -488,7 +493,14 @@ describe('a piece carried over another container', () => {
           element.removed = true;
           element.isConnected = false;
         },
-        classList: { add: () => undefined, remove: () => undefined },
+        classList: {
+          add: () => undefined,
+          remove: () => undefined,
+          toggle: (name: string, on: boolean) => {
+            const names = element.className.split(' ').filter((each) => each && each !== name);
+            element.className = (on ? [...names, name] : names).join(' ');
+          },
+        },
       };
       made.push(element);
       return element;
@@ -500,15 +512,23 @@ describe('a piece carried over another container', () => {
     const squares = Array.from({ length: 16 }, (_square, index) => ({
       getBoundingClientRect: () => ({ left: left + (index % 4) * SQUARE, top: Math.floor(index / 4) * SQUARE, width: SQUARE, height: SQUARE }),
     }));
-    const layer = { append: () => undefined };
+    // What is drawn into the container's blocks: its own ghost, once a drag takes the piece.
+    const drawn: Stand[] = [];
+    const layer = { append: (element: Stand) => drawn.push(element) };
     return {
       lit,
+      isConnected: true,
       ownerDocument: doc,
       dataset: { grid: name, gridCols: '4', gridRows: '4' },
       addEventListener: (type: string, listener: Listener) => on.set(type, [...(on.get(type) ?? []), listener]),
       fire: (type: string, event: object) => (on.get(type) ?? []).forEach((listener) => listener(event)),
       querySelectorAll: () => squares,
-      querySelector: (selector: string) => (selector.includes('blocks') ? layer : null),
+      querySelector: (selector: string) =>
+        selector.includes('blocks')
+          ? layer
+          : selector.includes('ghost')
+            ? (drawn.find((element) => !element.removed && !element.className.includes('is-foreign')) ?? null)
+            : null,
       classList: { add: (c: string) => lit.add(c), remove: (c: string) => lit.delete(c), contains: (c: string) => c === 'px-grid' },
     };
   };
@@ -538,7 +558,15 @@ describe('a piece carried over another container', () => {
       redraw: () => redraws.push(1),
       sound: (kind) => sounds.push(kind),
       transfer: (from, to, ref, x, y) => moved.push({ from, to, ref, x, y }) > 0,
-      dropAt: (_from, _to, _ref, x, y) => ({ x, y, width: 1, height: 1, valid: valid(x, y), body: '<i>a</i>' }),
+      dropAt: (_from, _to, _ref, x, y, rotated) => ({
+        x,
+        y,
+        width: 1,
+        height: 1,
+        valid: valid(x, y),
+        body: '<i>a</i>',
+        ...(rotated ? { className: 'is-turned' } : {}),
+      }),
       mouseDragOnly: true,
     });
     arranging.attach({ addEventListener: () => undefined, querySelectorAll: () => [stash, pack] } as unknown as ParentNode);
@@ -572,6 +600,29 @@ describe('a piece carried over another container', () => {
     pack.fire('pointermove', mouse(135, 35));
     expect(first.removed).toBe(true);
     expect(made.at(-1)!.style.gridColumn).toBe('4/span 1');
+  });
+
+  it('turns the piece where it is held over the other container: its ghost there lies down, and nothing is drawn again', () => {
+    const { stash, pack, redraws, arranging, mouse } = setUp(() => true);
+    stash.fire('pointerdown', mouse(5, 5));
+    pack.fire('pointermove', mouse(125, 15));
+    const upright = made.at(-1)!;
+    expect(upright.className).not.toContain('is-turned');
+    arranging.handleKey(press('r'), null);
+    expect(arranging.held?.rotated).toBe(true);
+    // Rebuilt, the screen took the ghost over the pack down and stood the piece back over the chest.
+    expect(redraws).toEqual([]);
+    expect(upright.removed).toBe(true);
+    const turned = made.at(-1)!;
+    expect(turned.className).toContain('is-foreign');
+    expect(turned.className).toContain('is-turned');
+    expect(turned.removed).toBe(false);
+    // Still on the square under the pointer.
+    expect(turned.style.gridColumn).toBe('3/span 1');
+    expect(turned.style.gridRow).toBe('2/span 1');
+    expect(made.filter((element) => element.className.includes('is-foreign') && !element.removed)).toHaveLength(1);
+    // The ghost at home, hidden while it is away, is turned with it for when it comes back.
+    expect(made[0].className).toContain('is-turned');
   });
 
   it('refuses a square that will not take it: red, the denied sound, nothing moved, and back where it was', () => {

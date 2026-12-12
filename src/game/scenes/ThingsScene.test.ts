@@ -63,11 +63,16 @@ function thingsOver(items: Record<string, number>, level: number, partner: boole
   const saveManager = new SaveManager(new MemoryStorage());
   saveManager.save({ party: new PokemonParty([]), mapId: 'pallet-town', position: { x: 1, y: 1 }, items: [], bag: new Bag({}), stash });
   const scene = Object.create(ThingsScene.prototype) as ThingsInternals;
+  const root = { innerHTML: '', dataset: {}, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined };
   Object.assign(scene as unknown as Record<string, unknown>, {
     saveManager,
     time: { now: 0, delayedCall: vi.fn() },
     overlay: {
-      root: { innerHTML: '', dataset: {}, querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined },
+      root,
+      // The same screen drawn again keeps its panes' scroll (`MenuOverlay.redraw`); here there is none to keep.
+      redraw: (markup: string) => {
+        root.innerHTML = markup;
+      },
       refocus: vi.fn(),
       moveCursor: () => false,
       remeasure: vi.fn(),

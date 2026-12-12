@@ -1033,6 +1033,15 @@ and again once let go, and failing a ghost that is not on the square, a second g
 a wrong count or colour, or a thing that lands anywhere else. `--live` plays a plain
 build at real speed and gives the save no name (`docs/screens/pack-chest-drag/`).
 
+`turnAndBottomRow.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--raid] [--strip]`
+is the captain's two faults of 12 Dec 2026, played: the Pickaxe carried over the
+raid pack and turned there (on a phone tapped up and turned with TURN), the Old
+Rod turned in the chest, a thing let go on the chest's last row and the chest
+scrolled down and back with every square checked drawn by `elementFromPoint`, and
+a Poké Ball held at the chest's foot until the drag scrolls it, step by step off
+the animation frame. `--raid` turns the Pickaxe in the raid's own pack instead,
+`--strip` keeps frames of the scroll (`docs/screens/turn-and-bottom-row/`).
+
 `packFull.mjs <url> <out dir>` is the pack filled to its last square and walked
 into each refusal that fullness causes: the catch a fight has to make room for
 (`--drop`, the default, or `--keep`), the ground loot that will not go in

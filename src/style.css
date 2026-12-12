@@ -5168,8 +5168,9 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   place-items: center;
   background: var(--paper-lit);
 }
-/* The count a stack carries, tucked into the block's own corner. */
-:where(.pixel-ui) .px-grid-block > b {
+/* The count a stack carries, tucked into the block's own corner - and the
+   ghost's, which carries the same thing. */
+:where(.pixel-ui) :is(.px-grid-block, .px-grid-ghost) > b {
   position: absolute;
   right: var(--u);
   bottom: 0;
@@ -5237,7 +5238,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 /* Nothing inside a block is the drag's target, and nothing in it is draggable
    by the browser: pressing on the icon used to start Chromium's own image drag,
    which swallows every mouse event until it ends. */
-:where(.pixel-ui) .px-grid.is-arranging .px-grid-block * {
+:where(.pixel-ui) .px-grid.is-arranging :is(.px-grid-block, .px-grid-ghost) * {
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -5270,8 +5271,11 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 /* A piece lying down, drawn lying down. The art is a 16-pixel square turned a
    quarter about its own centre, which lands on whole pixels at every zoom, so
-   nothing is resampled and the shape on the grid and the thing in it agree. */
-:where(.pixel-ui) .px-grid-block.is-turned > .item-icon {
+   nothing is resampled and the shape on the grid and the thing in it agree.
+   The ghost is the piece in hand, so it lies down with it: a Pickaxe turned in
+   hand to two squares side by side was drawn upright where it was picked up
+   (the captain, 12 Dec 2026). */
+:where(.pixel-ui) :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
   transform: rotate(90deg);
 }
 /* The block that is in the player's hand: still drawn where it came from, so
@@ -5290,6 +5294,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .px-grid-ghost {
   position: relative;
   z-index: 1;
+  display: grid;
+  place-items: center;
   pointer-events: none;
   box-shadow: inset 0 0 0 var(--u) var(--ink);
   background: var(--safe-wash);
@@ -5297,6 +5303,12 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .px-grid-ghost.is-bad {
   background: var(--risk-wash);
   box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--red);
+}
+/* Over a square that will not take it, the thing in the ghost stands back, so
+   red is not said by the outline alone. */
+:where(.pixel-ui) .px-grid-ghost.is-bad > .item-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
 }
 /* The strip under a container: the way back to an automatic pack. It is a chip
    on its own because the pack's column is a third of the stage wide - what the
@@ -9806,6 +9818,36 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 .pixel-ui .things-stash-scroll > .px-grid {
   justify-self: center;
+}
+/* A pane of squares says it has more below on a strip under it rather than
+   over its last row, and its top edge hides nothing: a thing let go on THE
+   CHEST's bottom row grew it a row, the MORE strip was raised over the row it
+   had just landed on, and scrolling up and down hid and showed it again (the
+   captain, 12 Dec 2026; `markSquaresPane` in MenuOverlay.ts). Its room is
+   always kept, blank while nothing is below, so the pane is one height however
+   much the squares hold and wherever they are scrolled to. */
+:where(.pixel-ui) .px-scroll[data-squares] {
+  scroll-padding-bottom: 0;
+}
+:where(.pixel-ui) [data-squares-more]::after {
+  content: attr(data-squares-more);
+  height: calc(var(--u) * 13);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 calc(var(--u) * 10) 0 calc(var(--u) * 3);
+  line-height: calc(var(--u) * 12);
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+:where(.pixel-ui) [data-squares-more]:not([data-squares-more=''])::after {
+  background:
+    var(--px-more) right calc(var(--u) * 3) bottom calc(var(--u) * 5) / calc(var(--u) * 5) calc(var(--u) * 3)
+      no-repeat,
+    linear-gradient(rgb(23 23 23 / 25%), rgb(23 23 23 / 25%)) 0 0 / 100% var(--u) no-repeat,
+    linear-gradient(var(--fill, var(--paper)), var(--fill, var(--paper)));
 }
 :where(.pixel-ui) .things-empty {
   margin-top: calc(var(--u) * 4);
