@@ -428,7 +428,7 @@ function stashCard(view: ThingsScreen): string {
     )
     .join('');
   const empty = Object.keys(view.stash).length === 0 ? '<p class="px-empty things-empty">The chest is empty.</p>' : '';
-  return `<section class="px-window px-tone-secure things-stash"><header class="px-heading"><span class="things-side-name"><span class="things-chest" aria-hidden="true"></span>Chest</span><small>Safe</small></header><nav class="things-tab-strip"><span class="things-cap" aria-hidden="true">Q</span>${strip}<span class="things-cap" aria-hidden="true">E</span></nav><div class="px-scroll things-stash-scroll">${grid}${empty}</div></section>`;
+  return `<section class="px-window px-tone-secure things-stash" data-squares-more=""><header class="px-heading"><span class="things-side-name"><span class="things-chest" aria-hidden="true"></span>Chest</span><small>Safe</small></header><nav class="things-tab-strip"><span class="things-cap" aria-hidden="true">Q</span>${strip}<span class="things-cap" aria-hidden="true">E</span></nav><div class="px-scroll things-stash-scroll" data-squares>${grid}${empty}</div></section>`;
 }
 
 /** How many go on a raid at most: the strip always shows this many places. */

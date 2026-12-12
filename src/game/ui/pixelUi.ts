@@ -486,6 +486,12 @@ export interface PixelGridGhost {
   readonly height: number;
   /** False when the square under it would not take it: the red outline. */
   readonly valid: boolean;
+  /**
+   * Whether it is carried lying the other way from how it stands: the thing
+   * drawn in the ghost turns with its squares (the captain, 12 Dec 2026: the
+   * Pickaxe turned to two squares side by side "but the image stays upright").
+   */
+  readonly rotated?: boolean;
 }
 
 export interface PixelGridArranging {
@@ -527,6 +533,22 @@ function cargoStandIn(cell: { readonly column: number; readonly row: number }): 
   return `<span class="px-mon-icon is-still px-cargo-stand-in" aria-hidden="true" style="--icon-col:${cell.column};--icon-row:${cell.row}"></span>`;
 }
 
+/** Whether a space-separated class list names a class. */
+function hasClass(classes: string, name: string): boolean {
+  return classes.split(/\s+/).includes(name);
+}
+
+/**
+ * The classes of a piece's ghost in its own container: red where it would not
+ * go, and drawn as its block draws its thing - big at two squares each way,
+ * lying down when turned (`.px-grid-ghost.is-turned > .item-icon`).
+ */
+export function ghostClass(ghost: { readonly valid: boolean; readonly rotated: boolean; readonly big: boolean }): string {
+  return ['px-grid-ghost', ghost.valid ? '' : 'is-bad', ghost.big ? 'is-big' : '', ghost.rotated ? 'is-turned' : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
 export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string, options: PixelGridOptions = {}): string {
   const { width, height } = packing.size;
   const arranging = options.arrange;
@@ -556,48 +578,69 @@ export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string
     }
     return `<button type="button" class="${className}${carried}"${says} style="${seat}" data-grid-piece="${escapeAttribute(key)}" data-grid-owner="${escapeAttribute(arranging.name)}"${extra}${help ? ` data-help="${escapeAttribute(help)}"` : ''}>${body}</button>`;
   };
+  // What the piece in hand is drawn as, read off its own block: the ghost
+  // draws the same thing, so what is carried is seen where it is going.
+  let carried: { readonly body: string; readonly big: boolean } | undefined;
   const blocks = packing.placements
     .map((placement, index) => {
       const marked = options.highlight === placement.itemId ? ' is-marked' : '';
       const count = placement.quantity > 1 ? `<b>${placement.quantity}</b>` : '';
       const extra = options.blockClass?.(placement, index) ?? '';
+      const key = pieceRefKey(itemRefAt(packing, index));
+      const body = `${icon(placement.itemId)}${count}`;
+      if (held?.key === key) {
+        carried = { body, big: hasClass(extra, 'is-big') };
+      }
       return block(
-        pieceRefKey(itemRefAt(packing, index)),
+        key,
         `px-grid-block${marked}${placement.rotated ? ' is-turned' : ''}${extra ? ` ${extra}` : ''}`,
         describeKey('item', placement.itemId),
         placement,
-        `${icon(placement.itemId)}${count}`,
+        body,
         options.blockShowsDetail ? ` data-shows="${escapeAttribute(placement.itemId)}"` : '',
       );
     })
     .join('');
   const cargo = packing.cargo
-    .map((placement) =>
-      block(
-        pieceRefKey({ kind: 'cargo', cargoId: placement.cargoId }),
-        `px-grid-block is-cargo${options.highlight === placement.cargoId ? ' is-marked' : ''}${options.cargoClass ? ` ${options.cargoClass(placement)}` : ''}`.trimEnd(),
+    .map((placement) => {
+      const key = pieceRefKey({ kind: 'cargo', cargoId: placement.cargoId });
+      const extra = options.cargoClass?.(placement) ?? '';
+      // The sprite and nothing else: a species name is eight to ten letters
+      // and the block is two squares wide, so writing it in there spilled
+      // over the frame and over the art. The name is the row the cursor is
+      // on, and the screen reader gets it from the label.
+      const body = options.cargoBody
+        ? options.cargoBody(placement)
+        : placement.art
+          ? `${placement.iconCell ? cargoStandIn(placement.iconCell) : ''}<img src="${placement.art}" alt=""${placement.iconCell ? ` ${STAND_IN_ATTRIBUTE}` : ''} />`
+          : `<em>${escapeAttribute(placement.name.slice(0, 1))}</em>`;
+      if (held?.key === key) {
+        carried = { body, big: hasClass(extra, 'is-big') };
+      }
+      // A thing lying on its side is drawn lying down, as an item block is:
+      // THE CHEST's Pickaxe turned stood upright across its two squares. Only
+      // an item's icon turns (`.is-turned > .item-icon`); a Pokémon carried
+      // home is never drawn on its side.
+      return block(
+        key,
+        `px-grid-block is-cargo${options.highlight === placement.cargoId ? ' is-marked' : ''}${placement.rotated ? ' is-turned' : ''}${extra ? ` ${extra}` : ''}`.trimEnd(),
         describeKey('cargo', placement.cargoId),
         placement,
-        // The sprite and nothing else: a species name is eight to ten letters
-        // and the block is two squares wide, so writing it in there spilled
-        // over the frame and over the art. The name is the row the cursor is
-        // on, and the screen reader gets it from the label.
-        options.cargoBody
-          ? options.cargoBody(placement)
-          : placement.art
-            ? `${placement.iconCell ? cargoStandIn(placement.iconCell) : ''}<img src="${placement.art}" alt=""${placement.iconCell ? ` ${STAND_IN_ATTRIBUTE}` : ''} />`
-            : `<em>${escapeAttribute(placement.name.slice(0, 1))}</em>`,
+        body,
         // A picture of a Pokemon is a picture; the same block on a container
         // the player arranges is a button, and a button is not an image.
         ` aria-label="${escapeAttribute(placement.name)}"${arranging ? '' : ' role="img"'}`,
-      ),
-    )
+      );
+    })
     .join('');
-  // The ghost is what the player is carrying, drawn where it would land. It is
-  // the whole of the "will this go here" answer, which is why it is a shape on
-  // the grid and not a line of text under it.
+  // The ghost is what the player is carrying, drawn where it would land, with
+  // the thing in it - turned when it is carried turned. It is the whole of the
+  // "will this go here" answer, which is why it is a shape on the grid and not
+  // a line of text under it; and the picture is in it because a ghost that
+  // turned while the thing stayed upright where it was picked up read as the
+  // squares turning and the thing not (the captain, 12 Dec 2026).
   const ghost = held
-    ? `<span class="px-grid-ghost${held.valid ? '' : ' is-bad'}" aria-hidden="true" style="grid-column:${held.x + 1}/span ${held.width};grid-row:${held.y + 1}/span ${held.height}"></span>`
+    ? `<span class="${ghostClass({ valid: held.valid, rotated: held.rotated === true, big: carried?.big === true })}" aria-hidden="true" style="grid-column:${held.x + 1}/span ${held.width};grid-row:${held.y + 1}/span ${held.height}">${carried?.body ?? ''}</span>`
     : '';
   const label = options.label ? ` aria-label="${escapeAttribute(options.label)}" role="img"` : '';
   const grid = arranging ? ` data-grid="${escapeAttribute(arranging.name)}" data-grid-cols="${width}" data-grid-rows="${height}"` : '';

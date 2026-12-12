@@ -264,6 +264,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     // The chest shows the rows its pane holds, known once it is measured: a
     // change redraws it once, and the redraw measures the same.
     this.stashRows = STASH_MIN_ROWS;
+    this.drawnScreen = undefined;
     const root = this.overlay.root;
     this.overlay.onMeasure = () => {
       root.toggleAttribute('data-chest-squeezed', chestIsSqueezed(root));
@@ -363,6 +364,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
 
   /** The rows the chest's pane holds, once measured (`stashRowsThatFit`). */
   private stashRows = STASH_MIN_ROWS;
+  /** Which of its screens was drawn last, so drawing the same one again keeps its panes' scroll. */
+  private drawnScreen: string | undefined;
 
   private get stashArrangement(): GridArrangement {
     return this.game_?.raidProgress.stashArrangement ?? { items: [], cargo: [] };
@@ -604,6 +607,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return;
     }
     if (this.moment) {
+      this.drawnScreen = 'moment';
       overlay.root.innerHTML = pixelScreen({
         title: this.moment.kind === 'teach' ? 'Teach a move' : this.title,
         body:
@@ -671,7 +675,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       inHand = view !== undefined;
     }
     this.handSaid = inHand ? status : undefined;
-    overlay.root.innerHTML = pixelScreen({
+    const markup = pixelScreen({
       title,
       back,
       close: { attribute: 'data-close' },
@@ -681,6 +685,18 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       hints,
       ...(inHand ? { keysOnly: true } : { status }),
     });
+    // The same screen drawn again keeps THE CHEST scrolled where it was: drawn
+    // afresh, a thing let go on a row below the chest's fold - carried there
+    // by the drag scrolling it - came back with the chest at its top and the
+    // thing gone under the fold again (the captain, 12 Dec 2026). Another
+    // screen - a disc's pupils, the locker's finds - starts at its own top.
+    const screen = this.using ? `using:${this.using.kind}` : this.keepingRoom ? 'finds' : 'things';
+    if (screen === this.drawnScreen) {
+      overlay.redraw(markup);
+    } else {
+      overlay.root.innerHTML = markup;
+    }
+    this.drawnScreen = screen;
     const on = (selector: string, act: (button: HTMLButtonElement) => void): void => {
       overlay.root.querySelectorAll<HTMLButtonElement>(selector).forEach((button) => {
         button.onclick = () => act(button);

@@ -806,6 +806,10 @@ export class MenuOverlay {
       if (unit > 0 && settledScrollTop(pane, unit) !== pane.scrollTop) {
         pane.scrollTop = settledScrollTop(pane, unit);
       }
+      if (pane.hasAttribute('data-squares')) {
+        markSquaresPane(pane, unit);
+        return;
+      }
       const scrolled = unit > 0 && pane.scrollTop > 0.5;
       const more = unit > 0 && hasMoreBelow(pane, unit);
       if (pane.hasAttribute('data-reads')) {
@@ -926,6 +930,39 @@ export class MenuOverlay {
     // the stylesheet leaves the bar's own width drawn.
     pane.style.setProperty('--above-bar', `${Math.max(0, pane.offsetWidth - pane.clientWidth)}px`);
   }
+}
+
+/**
+ * A pane of squares - THE CHEST's - says it has more below on a strip under
+ * it, never on one over it. A list's strip is raised to cover a row it would
+ * cut, and its top edge hides a row it cuts; over squares that hid a whole row
+ * of the very squares a thing is put down on, and scrolled it back again: a
+ * thing let go on the chest's bottom row grew it a row, the strip went up over
+ * that row, and scrolling down one brought it back and scrolling up took it
+ * away (the captain, 12 Dec 2026). So every square of the pane is drawn
+ * whatever it is scrolled to, cut by the pane's edge as a square in a box is,
+ * and the strip is drawn by the pane's own window (`[data-squares-more]`),
+ * which keeps its room under the pane whether or not there is more below - a
+ * strip that came only once the chest outgrew its pane shrank the pane as a
+ * thing landed on its last row, and cut that very thing in half on a phone.
+ */
+export function markSquaresPane(pane: HTMLElement, unit: number): void {
+  pane.removeAttribute('data-above');
+  pane.removeAttribute('data-more');
+  pane.style.removeProperty('--more-cover');
+  const window = pane.parentElement;
+  if (!window) {
+    return;
+  }
+  if (unit <= 0 || pane.hasAttribute('data-flush') || !hasMoreBelow(pane, unit)) {
+    window.setAttribute('data-squares-more', '');
+    return;
+  }
+  const fold = pane.getBoundingClientRect().bottom;
+  const entries = [...pane.querySelectorAll<HTMLElement>(SCROLL_ENTRIES)].map((entry) => ({
+    bottom: entry.getBoundingClientRect().bottom,
+  }));
+  window.setAttribute('data-squares-more', moreLabel(entries, fold));
 }
 
 /**
