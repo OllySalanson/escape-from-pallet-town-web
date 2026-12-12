@@ -360,6 +360,7 @@ import type { ArenaIntroSceneData } from './ArenaIntroScene';
 import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
 import { OPENING_MS, openingFrame, opensWithAFirstLook, type OpeningRest } from '../base/hallOpening';
+import { cloudGlanceFrame, glancesAtTheCloud, type GlanceRest } from '../base/cloudGlance';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsTheyGo, moodOnTheRail, standsBehind, type CrowdMood } from '../base/arenaCrowd';
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
@@ -1173,6 +1174,11 @@ export class BaseScene extends Phaser.Scene {
    * which ends it as a key does.
    */
   private opening: { elapsedMs: number; readonly rest: OpeningRest; tapped: boolean } | null = null;
+  /**
+   * The view gone out over the pit's cloud and back while Oak says the town is
+   * under it (`base/cloudGlance.ts`); his box waits until it is back.
+   */
+  private cloudGlance: { elapsedMs: number; readonly rest: GlanceRest } | null = null;
   /** A jump over the fence, while one is going on. */
   private jump: {
     elapsedMs: number;
@@ -1893,6 +1899,7 @@ export class BaseScene extends Phaser.Scene {
     this.railTileRead = null;
     this.jump = null;
     this.opening = null;
+    this.cloudGlance = null;
     this.fogLift = null;
     this.replay = null;
     this.redLineHeld = false;
@@ -2625,6 +2632,15 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
+    // The view out over the pit's cloud as Oak names it: his box is read, and
+    // moved on only once the view is back (a press or a tap meanwhile is dropped).
+    if (this.cloudGlance) {
+      this.closePhrases();
+      this.boxClicked = false;
+      this.cloudGlance.elapsedMs += deltaMs;
+      return;
+    }
+
     // The partner coming out of its ball at the rail: the player watches.
     if (this.sendOut) {
       this.closePhrases();
@@ -3118,7 +3134,11 @@ export class BaseScene extends Phaser.Scene {
     };
     this.arena.hush(Boolean(this.arenaPanel) || Boolean(this.telescope) || this.dialogBox.visible || Boolean(this.jump));
     this.arena.leanOver(peekDepth(this.hallView));
-    this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile));
+    const glance = this.cloudGlance ? cloudGlanceFrame(this.cloudGlance.elapsedMs, this.cloudGlance.rest) : null;
+    if (glance?.done) {
+      this.cloudGlance = null;
+    }
+    this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile), glance && !glance.done ? glance.eye : middle);
     this.lightTheHallStone(this.arena.stoneLight);
     this.hallDoors?.update(deltaMs);
     this.tellTheLap(middle);
@@ -3128,7 +3148,14 @@ export class BaseScene extends Phaser.Scene {
     this.crowdLookMs = this.targetTile || this.peeking || this.arenaPanel || this.dialogBox.visible ? 0 : Math.max(0, this.crowdLookMs - deltaMs);
     this.railStandMs = this.targetTile || this.arenaPanel || this.dialogBox.visible || !isAtRim(this.currentTile) ? 0 : this.railStandMs + deltaMs;
     this.settleAim();
-    this.settleHallCamera(deltaMs, false);
+    // Its last frame is the view it left from, set here: a box being read holds
+    // the hall's camera where it is, which would leave it a frame short of home.
+    if (glance) {
+      const camera = this.cameras.main;
+      camera.setScroll(glance.view.x - Math.floor(camera.width / 2), glance.view.y - Math.floor(camera.height / 2));
+    } else {
+      this.settleHallCamera(deltaMs, false);
+    }
     this.leanTheFigure();
     this.keepThePortal(deltaMs);
   }
@@ -3911,6 +3938,22 @@ export class BaseScene extends Phaser.Scene {
   /** Oak at the rail, to a new game: the first thing anybody says. */
   private oakOpens(): void {
     this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
+  }
+
+  /**
+   * Oak's "Our town's under cloud" shown as it is said: the view out over the
+   * pit's cloud and back (`base/cloudGlance.ts`), from wherever the camera
+   * stands as his box goes up, so it comes back to exactly there.
+   */
+  private glanceAtTheCloud(): void {
+    if (!glancesAtTheCloud({ hasPit: this.arena !== null, still: this.still })) {
+      return;
+    }
+    const camera = this.cameras.main;
+    this.cloudGlance = {
+      elapsedMs: 0,
+      rest: { view: { x: camera.scrollX + Math.floor(camera.width / 2), y: camera.scrollY + Math.floor(camera.height / 2) }, eye: this.figureMiddle() },
+    };
   }
 
   /** The first look coming down, a frame on; any key or a tap and it is at the rail. */
@@ -11973,7 +12016,10 @@ export class BaseScene extends Phaser.Scene {
     // Said here, it was a nurse nobody had met wanting a bag for no reason
     // (the captain, 8 Dec 2026).
     this.say([receivedLine(houseName(), species)], about, () =>
-      this.rivalTakesHisBall(rivalStarterFor(starter), () => this.say(namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines), about)),
+      this.rivalTakesHisBall(rivalStarterFor(starter), () => {
+        this.say(namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines), about);
+        this.glanceAtTheCloud();
+      }),
     );
   }
 
