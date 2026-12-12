@@ -246,7 +246,18 @@ import { paintFloat } from '../world/fishingFloat';
 import { rollShiny, shinyTexturesFor } from '../pokemon/shiny';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import { rollShimmerShiny } from '../world/shimmer';
-import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world/twinkle';
+import {
+  litFromAlpha,
+  PRIZE_GLEAM_COLOUR,
+  PRIZE_GLEAM_DIM,
+  PRIZE_GLEAM_LEAST,
+  PRIZE_GLEAM_PULSE_MS,
+  PRIZE_GLEAM_REACH,
+  prizeGleamRects,
+  twinkleHeart,
+  twinkleReach,
+  twinkleRects,
+} from '../world/twinkle';
 import { OMEN_SHADOW_SCALE, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
@@ -890,10 +901,10 @@ interface JobWay {
   readonly out: boolean;
 }
 
-/** A prize's light at a reach: gold bars two pixels wide and a heart four across at full. */
+/** A prize's light at a reach (`prizeGleamRects`). */
 function drawPrizeGleam(gleam: Phaser.GameObjects.Graphics, reach: number): void {
   gleam.fillStyle(PRIZE_GLEAM_COLOUR, 1);
-  for (const rect of twinkleRects(reach, 2, twinkleHeart(4, PRIZE_GLEAM_REACH, reach))) {
+  for (const rect of prizeGleamRects(reach)) {
     gleam.fillRect(rect.x, rect.y, rect.width, rect.height);
   }
 }
@@ -922,19 +933,6 @@ const landingRect = (tile: GridPosition): Rect => {
   const figure = figureRect(tile);
   return { ...figure, y: figure.y - CHEVRON_HEIGHT, height: figure.height + CHEVRON_HEIGHT };
 };
-
-/**
- * The light a rare find is drawn under: gold, the same gold as its caption and
- * its HUD chip, so the three read as one thing. The reach is two tiles across
- * and the pulse is slow enough to be noticed from the edge of the screen
- * without being the thing the eye is stuck on.
- */
-const PRIZE_GLEAM_COLOUR = 0xfacc15;
-const PRIZE_GLEAM_REACH = 8;
-/** How far its arms reach at its dimmest, as its light fades: six tenths of full, to a whole pixel (`world/twinkle.ts`). */
-const PRIZE_GLEAM_LEAST = 5;
-const PRIZE_GLEAM_DIM = 0.35;
-const PRIZE_GLEAM_PULSE_MS = 900;
 
 /**
  * The shimmering grass (`world/shimmer.ts`): three glints over one tile of

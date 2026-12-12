@@ -8,7 +8,7 @@
 // the place. It checks that everything on the stage is inside the window, that
 // the place was handed over, and that every find reached the chest.
 //
-//   node tools/playtest/resultMoment.mjs <test-mode build dir> <out dir> [--window=1280x800 | --phone=<device>] [--clip] [--port=CDP port]
+//   node tools/playtest/resultMoment.mjs <test-mode build dir> <out dir> [--window=1280x800 | --phone=<device>] [--clip | --clip=<name>] [--port=CDP port]
 //
 // `--clip` also records the haul's stage playing in, a frame every 100ms, as
 // one animated PNG at half size, and every fourth frame as a picture of its own.
@@ -33,7 +33,8 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x800').split('x').map(Number);
-const clip = args.includes('--clip');
+// `--clip` records the haul; `--clip=<name>` records another of `REPORTS` (`mission` walks past what it left behind).
+const clip = args.includes('--clip') ? 'haul' : option('clip');
 if (!dist) throw new Error('resultMoment: name a test-mode build directory');
 mkdirSync(out, { recursive: true });
 
@@ -236,7 +237,7 @@ try {
   await page.evaluate(`(() => { const plugin = ${world}.scene; const start = plugin.start.bind(plugin);
     plugin.start = (key, data) => { window.__place = data?.place; return start(key, data); }; })()`);
   for (const [name, report] of Object.entries(REPORTS)) {
-    const recording = clip && name === 'haul';
+    const recording = clip === name;
     if (recording) {
       // Slowed for the camera, the stylesheet's moves and the scene's own clock alike, never the game.
       await page.send('Animation.enable');
@@ -258,8 +259,10 @@ try {
       const stamps = [];
       const started = Date.now();
       let stowedAt = null;
-      // Until the chest is shut and the bars and the card have had their second.
-      while (frames.length < 60 && (stowedAt === null || Date.now() - stowedAt < 1100 / RECORD_RATE)) {
+      // Until the chest is shut and the bars and the card have had their second,
+      // or, when something was walked past, until the player has walked past it.
+      const settle = (await page.evaluate(`document.querySelector('[data-left-walker]') !== null`)) ? 2600 : 1100;
+      while (frames.length < 90 && (stowedAt === null || Date.now() - stowedAt < settle / RECORD_RATE)) {
         const { data } = await page.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 0.5 } });
         frames.push(decodePng(Buffer.from(data, 'base64')));
         stamps.push(Date.now() - started);

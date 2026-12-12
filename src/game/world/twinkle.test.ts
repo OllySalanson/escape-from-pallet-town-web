@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from './twinkle';
+import { litFromAlpha, PRIZE_GLEAM_LEAST, PRIZE_GLEAM_REACH, prizeGleamRects, twinkleHeart, twinkleReach, twinkleRects } from './twinkle';
 
 describe('a twinkle pulses in whole pixels', () => {
   it('reaches a whole number of pixels at every brightness, full when lit and least when dim', () => {
@@ -41,6 +41,19 @@ describe('a twinkle pulses in whole pixels', () => {
       const heart = twinkleHeart(4, 8, reach);
       expect(heart % 2).toBe(0);
       expect(heart).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("draws a prize's light as one gold star at every reach it pulses through, the same for the raid and the win card", () => {
+    expect(prizeGleamRects(PRIZE_GLEAM_REACH)).toEqual(twinkleRects(8, 2, 4));
+    expect(prizeGleamRects(PRIZE_GLEAM_LEAST)).toEqual(twinkleRects(5, 2, 2));
+    for (let reach = PRIZE_GLEAM_LEAST; reach <= PRIZE_GLEAM_REACH; reach += 1) {
+      for (const rect of prizeGleamRects(reach)) {
+        // Inside the square the card cuts each reach into, on whole pixels.
+        expect(rect.x).toBeGreaterThanOrEqual(-PRIZE_GLEAM_REACH);
+        expect(rect.x + rect.width).toBeLessThanOrEqual(PRIZE_GLEAM_REACH);
+        expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);
+      }
     }
   });
 });

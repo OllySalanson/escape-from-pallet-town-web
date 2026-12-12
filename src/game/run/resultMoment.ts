@@ -54,9 +54,9 @@ export interface ResultMoment {
   readonly mission?: ReportMission;
   /**
    * What the raid saw and walked out past (`ExtractionReport.leftBehind`), at
-   * most `LEFT_SHOWN`: each an empty cell beside what came home, so the ₽75
-   * past JOY's bag is seen to have been there for the taking. Empty when
-   * there was nothing.
+   * most `LEFT_SHOWN`: each lying on the grass beside what came home while
+   * the player walks past it, so the ₽75 past JOY's bag is seen to have been
+   * there for the taking. Empty when there was nothing.
    */
   readonly left: readonly ReportItem[];
 }
