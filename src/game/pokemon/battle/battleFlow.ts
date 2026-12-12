@@ -103,7 +103,7 @@ export const CATCH_LESSON_LINE = 'OAK: BALL it now! It may break free.';
  *
  * It promises nothing the dice do not give. It said "Weak enough! BALL it
  * before it faints!", and at two thirds of its HP a Poke Ball holds a Lv 2
- * Pidgey a little over half the time (`getCatchChance`, FireRed's own odds):
+ * Pidgey three times in five (`getCatchChance`, FireRed's own odds):
  * a newcomer heard a promise, threw two that broke free and felt misled (the
  * usability test, 12 Dec 2026). So it says the ball can fail, in the words
  * FireRed's own line answers a failed throw with ("broke free!"), and the
