@@ -789,11 +789,8 @@ try {
       (await page.evaluate(`(() => {
         const stage = document.querySelector('[data-moment-stage]');
         const card = document.querySelector('[data-next-card]');
-        // What was walked past rises in last, after the chest shuts: a picture
-        // taken before it has risen is a stage with nothing left behind on it.
-        const left = document.querySelector('[data-left-behind]');
         const shown = (node) => node === null || getComputedStyle(node).opacity === '1';
-        return (stage !== null && !stage.classList.contains('is-stowed')) || !shown(card) || !shown(left);
+        return (stage !== null && !stage.classList.contains('is-stowed')) || !shown(card);
       })()`));
       guard += 1
     ) {

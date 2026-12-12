@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIRST_RAID_CHASE_MS, generateRunPlan, insertionsOn, type RunInsertionId } from '../run/runGeneration';
 import { hunterThreatFor } from './hunterThreat';
 import { getWorldMap } from '../worldMap';
-import { isStake, isStakeMoney, isStakeTrail, prizesLeftBehind, prizeWords, stakeWayWords } from './loot';
+import { isStake, isStakeMoney, isStakeTrail, prizeWords, stakeWayWords } from './loot';
 import { stepDistances } from './mapStructure';
 import { playerLinks } from './sailing';
 import { linkKey } from '../movement/gridMovement';
@@ -143,12 +143,12 @@ describe('what a raid on the vale is for', () => {
     expect(generateRunPlan(5, undefined, 'greystone-vale', undefined, undefined, [], { firstRaid: true, catchLesson: true }).catchLesson).toBeUndefined();
   });
 
-  it('rues the stake on the result screen and never the money on the way to it', () => {
+  it('tells the money on the way to the stake from the stake, and names the stake in its own words', () => {
     const money = { id: 'greystone-vale/stake-money-1', position: { x: 1, y: 1 }, itemId: 'money', quantity: 10, chance: 1 } as const;
     const stake = { id: 'greystone-vale/stake', position: { x: 2, y: 2 }, itemId: 'money', quantity: 90, chance: 1 } as const;
     expect(isStakeMoney(money)).toBe(true);
+    expect(isStakeMoney(stake)).toBe(false);
     expect(prizeWords(stake)).toBe('₽90');
-    expect(prizesLeftBehind({ [MAP_ID]: [money, stake] }, new Set([money.id, stake.id]), new Set())).toEqual([{ itemId: 'money', quantity: 90, label: '₽90' }]);
   });
 
   it('names the money the arrow is leading to on the way to the stake, and the stake alone once it is not', () => {

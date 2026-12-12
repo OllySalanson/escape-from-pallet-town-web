@@ -245,45 +245,6 @@ export function lootRefusalLine(itemId: ItemId, quantity: number, carried: numbe
 }
 
 /**
- * The rare things this raid laid eyes on and walked out without.
- *
- * The raid HUD asks about a prize for as long as it is on the map; this is the
- * question asked once more, on the result screen, after it is too late. That is
- * the other half of greed and the cheaper half: "you walked past a FIRE STONE"
- * is what makes the next raid have a destination, and it costs the player
- * nothing but the knowledge.
- *
- * Only what was *seen* - a prize the raid never came near was never a decision,
- * and naming it would be the screen telling the player what was on a map they
- * did not walk.
- */
-export function prizesLeftBehind(
-  lootByMap: Readonly<Record<string, readonly WorldLoot[]>>,
-  seenPrizeIds: ReadonlySet<string>,
-  collectedLootIds: ReadonlySet<string>,
-): readonly PrizeLeftBehind[] {
-  return Object.values(lootByMap)
-    .flat()
-    .filter(
-      (loot) =>
-        isPrize(loot) && !isStakeMoney(loot) && seenPrizeIds.has(loot.id) && !collectedLootIds.has(loot.id),
-    )
-    .map((loot) => ({ itemId: loot.itemId, quantity: loot.quantity, label: prizeWords(loot) }));
-}
-
-/**
- * A prize the raid saw and left on the ground: the thing itself, which the
- * result card draws as an empty cell beside what came home, and what the map
- * called it, which the full report names (`run/extractionReport.ts`).
- */
-export interface PrizeLeftBehind {
-  readonly itemId: ItemId;
-  readonly quantity: number;
-  /** In the map's own words (`prizeWords`). */
-  readonly label: string;
-}
-
-/**
  * Something the player put down out of the pack, lying on the tile they were
  * standing on for the rest of this raid.
  *

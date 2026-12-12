@@ -78,7 +78,7 @@ import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { moveChoiceMessage } from '../ui/moveChooser';
 import { MoveCategory, MoveTarget, type MoveBase } from '../pokemon/MoveBase';
-import { layDroppedPiece, prizesLeftBehind } from '../world/loot';
+import { layDroppedPiece } from '../world/loot';
 import type { WildEncounter } from '../world/wildEncounters';
 import { legendFledLine, legendOneThrowLine, legendTooStrongLine, legendWear, legendWornLine } from '../world/legends';
 import { owesItemLesson } from '../world/teachingEncounter';
@@ -6152,14 +6152,6 @@ export class BattleScene extends Phaser.Scene {
       durationMs: snapshot.durationMs,
       // A thing found for a favour that is done is nobody's errand (`favoursInHand`).
       favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
-      // The world hands its seen-prize list through the carriage like every
-      // other per-raid fact, so a raid lost in a fight says the same thing a
-      // raid lost to the clock does.
-      leftBehind: prizesLeftBehind(
-        this.runSession?.plan?.loot ?? {},
-        this.seenPrizeIds,
-        this.collectedLootIds,
-      ),
       lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
       // What of it waits where the fight was, one raid: the haul this raid wrote.
       ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items } } : {}),

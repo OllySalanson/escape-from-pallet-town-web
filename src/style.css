@@ -248,36 +248,6 @@ body {
   40% { background-position: 66.667% 0; }
   80% { background-position: 100% 0; }
 }
-/* What a raid walked out past (`.moment-left`): its gold light pulsing through
-   its four reaches, and the player walking by in front of it, a whole pixel at
-   a time - `--walked` is an integer, so it steps rather than slides. */
-@property --walked {
-  syntax: '<integer>';
-  inherits: false;
-  initial-value: -16;
-}
-@keyframes moment-left-gleam {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: calc(var(--u) * -48);
-  }
-}
-@keyframes moment-walk-by {
-  from {
-    --walked: -16;
-  }
-  25%,
-  to {
-    --walked: calc(var(--across) * 16);
-  }
-}
-@keyframes moment-walk-steps {
-  to {
-    background-position-x: calc(var(--u) * -64);
-  }
-}
 /* The stage a raid that got out opens on (`.moment-stage`): the headline
    lands, the pack and the team come on, the chest drops and its lid opens,
    each thing flies from the pack into it, and as the last is in the lid shuts,
@@ -4700,80 +4670,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   line-height: calc(var(--u) * 10);
   opacity: 0;
 }
-/* What the raid saw and walked out past, as it was seen: a patch of the
-   world's grass at the world's own size (one unit a pixel), the prize lying on
-   its back row under the raid's gold light, and the player walking along the
-   front row past it and off. The light stands over the frame, as it stood over
-   the tile above the prize in the raid. Hidden until the haul is in. */
-:where(.pixel-ui) .moment-left {
-  position: relative;
-  flex: none;
-  border: var(--u) solid var(--line);
-  opacity: 0;
-}
-:where(.pixel-ui) .moment-left-ground {
-  position: relative;
-  display: block;
-  width: calc(var(--u) * 16 * var(--across));
-  height: calc(var(--u) * 32);
-  overflow: hidden;
-  background-color: #70c050;
-  background-size: 100% 100%;
-  image-rendering: pixelated;
-}
-:where(.pixel-ui) .moment-left-cell {
-  position: absolute;
-  top: 0;
-  left: calc(var(--u) * 16 * (var(--at) + 1));
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 16);
-}
-:where(.pixel-ui) .moment-left-cell img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-/* How much, on a tag on the row in front of it, as the chest's are. */
-:where(.pixel-ui) .moment-left-count {
-  position: absolute;
-  top: calc(var(--u) * 18);
-  left: 50%;
-  translate: -50% 0;
-  padding: 0 var(--u);
-  background: var(--bar);
-  color: var(--bar-text);
-  line-height: calc(var(--u) * 10);
-  white-space: nowrap;
-}
-/* The player, in their four steps: in front of the prize and its tag, a whole
-   pixel at a time (`--walked`, an integer), a tile every 280ms - FireRed's walk
-   rather than the raid's run - and then off out of the frame for three times
-   as long before walking by again. */
-:where(.pixel-ui) .moment-left-walker {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 32);
-  background-size: calc(var(--u) * 64) 100%;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  translate: calc(var(--u) * var(--walked)) 0;
-  pointer-events: none;
-}
-:where(.pixel-ui) .moment-left-gleam {
-  position: absolute;
-  top: calc(var(--u) * -10);
-  left: calc(var(--u) * 16 * (var(--at) + 1));
-  width: calc(var(--u) * 16);
-  height: calc(var(--u) * 16);
-  background-size: calc(var(--u) * 64) 100%;
-  background-repeat: no-repeat;
-  background-position-x: calc(var(--u) * -48);
-  image-rendering: pixelated;
-  pointer-events: none;
-}
 /* Oak's next thing and the way on, on one line: the card to the left, the
    buttons to the right. */
 :where(.pixel-ui) .moment-way {
@@ -4971,33 +4867,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-next {
   animation: moment-rise 0.25s steps(5, end) 0.4s both;
 }
-/* It rises into its own place, as the row did: stamped down from half as big
-   again, it stood over HOME and the clock beside it while it shrank. */
-:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-left {
-  animation: moment-rise 0.2s steps(4, end) 0.2s both;
-}
-/* Its light pulses from the moment it rises, and the player walks by once it
-   is in: a tile is 280ms, and the walk is a quarter of each turn. */
-:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-left-gleam {
-  animation: moment-left-gleam 0.9s steps(4, jump-none) infinite alternate;
-}
-:where(.pixel-ui) .moment-stage.is-playing.is-stowed .moment-left-walker {
-  animation:
-    moment-walk-by calc((var(--across) + 1) * 1120ms) linear 0.6s infinite,
-    moment-walk-steps 0.56s steps(4, end) 0.6s infinite;
-}
 /* Reduced motion: all of it already there, as it ends, and nothing plays
    (`is-still` alone: every move above hangs off `is-playing`). */
-:where(.pixel-ui) .moment-stage.is-still :is(.moment-deed, .moment-pack, .moment-chest, .moment-mate, .moment-grew, .moment-stats, .moment-home-thing, .moment-home-count, .moment-next, .moment-left) {
+:where(.pixel-ui) .moment-stage.is-still :is(.moment-deed, .moment-pack, .moment-chest, .moment-mate, .moment-grew, .moment-stats, .moment-home-thing, .moment-home-count, .moment-next) {
   animation: none;
   opacity: 1;
 }
 :where(.pixel-ui) .moment-stage.is-still :is(.moment-flight, .moment-flight i, .moment-plus, .moment-ring) {
   animation: none;
-}
-/* Held still, the prize lies under its light at full and nobody walks by. */
-:where(.pixel-ui) .moment-stage.is-still .moment-left-walker {
-  display: none;
 }
 :where(.pixel-ui) .moment-stage.is-still .moment-xp i {
   animation: none;

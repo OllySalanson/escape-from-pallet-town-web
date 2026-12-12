@@ -3,7 +3,7 @@
 **The fault.** Under the line-up on a raid that got out, one row holds, left to right:
 - the money, on a plate;
 - what went into the chest, in its cell;
-- what was left behind;
+- what was left behind (taken off the card on 12 Dec 2026, `docs/screens/no-left-behind/`);
 - the clock, on a plate.
 
 The money's plate is as tall as its gold figures: 24 units of line and a one-unit rim, 26 units. The clock's plate was held to its floor of 20 units, so it stood 12 pixels shorter than the money beside it, on every result.
