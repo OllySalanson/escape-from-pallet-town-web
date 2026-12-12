@@ -212,12 +212,6 @@ export interface ActiveRunSession {
    */
   shimmerMet?: boolean;
   /**
-   * Whether this raid has said in a box that the pack is full. After that, a
-   * different piece walked onto is refused without stopping the walk
-   * (`WorldScene.shakeRefusedFind`); kept here because a fight rebuilds the world.
-   */
-  fullPackSaid?: boolean;
-  /**
    * Whether this raid has lifted what it went down for - its stake, a prize,
    * or a thing somebody at home is waiting on - and so is on air: the pit's
    * beam stays on the player and the stands are heard on the radio
