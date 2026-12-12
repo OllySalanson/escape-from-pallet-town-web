@@ -7,7 +7,7 @@
 //
 // Serves the build under its Pages path, starts a new game, empties the chest
 // down to one Poke Ball and one Potion, opens THE RAID ARENA's rack (YOUR
-// THINGS) and puts it away untouched, which writes the pack to the save. Then
+// THINGS) and jumps in with it untouched, which writes the pack to the save. Then
 // the chest is given six of each, as Oak's parcel does, and the rack is opened
 // again (`refilled.png`): it must pack the default again - three Poke Balls
 // and the medicine share - not one and one. `--before` reports what a build
@@ -17,7 +17,7 @@ import { mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { launchBrowser, sleep } from './browser.mjs';
-import { SAVE_KEY, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
+import { SAVE_KEY, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out] = args.filter((arg) => !arg.startsWith('--'));
@@ -91,18 +91,22 @@ try {
     delete save.raidProgress.lastPack; delete save.raidProgress.packLeftOut;
     save.raidProgress.firstWordsHeard = ['lab', 'loadout', 'check', 'center']`);
 
-  // The lean raid's rack, put away untouched.
+  // The lean raid: the rack untouched, and over the rim, which is where the
+  // pack is written as the player left it (`HubScene`'s deploy).
   await intoTheRack();
   const lean = await page.evaluate(PACKED);
   await page.screenshot(`${out}/lean.png`);
-  await press('Escape');
-  await until(`!${sceneIs('things')}`, 'the rack put away');
-  await sleep(400);
+  await jumpIn(page, { press, until });
   const saved = await page.evaluate(LAST_PACK);
   console.log(`lean chest packed ${JSON.stringify(lean)}; the save keeps ${saved}`);
 
-  // Oak's parcel: six of each in the chest now.
-  await editSave(`save.stash.items['poke-ball'] = 6; save.stash.items.potion = 6`);
+  // Home, and Oak's parcel: six of each in the chest now. The raid is simply
+  // forgotten rather than played - only the save's pack is in question.
+  await page.send('Page.navigate', { url: 'about:blank' });
+  await page.send('Page.navigate', { url });
+  await until(sceneIs('title'), 'the title screen');
+  await page.evaluate(`(() => { for (const key of Object.keys(localStorage)) if (key !== '${SAVE_KEY}') localStorage.removeItem(key); })()`);
+  await editSave(`delete save.raidInFlight; delete save.raidProgress.raidInFlight; save.stash.items['poke-ball'] = 6; save.stash.items.potion = 6`);
   await intoTheRack();
   const refilled = await page.evaluate(PACKED);
   await page.screenshot(`${out}/refilled.png`);
