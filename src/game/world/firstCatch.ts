@@ -285,18 +285,35 @@ export interface FirstMissionKeeper {
  * box of the catch is (`firstCatch.test.ts`).
  */
 export function firstCatchCallsTheKeeperLines(caught: string, keeper: FirstMissionKeeper, after: AfterTheCatch = {}): readonly CallLine[] {
-  const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
+  return [oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+}
+
+/**
+ * Said after a first fight that caught nothing, on a raid out for the ladder's
+ * first mission, when there is no more catching to do: every ball thrown and
+ * missed (`outOfBalls`), or no other PIDGEY left standing. JOY rings in and
+ * gives her bag all the same, with her reason, as she does after a catch. One
+ * ball-first newcomer in three missed all three at full HP and heard only "Out
+ * of BALLS! Just follow the compass.", with the compass turned to a MEDICINE
+ * BAG nobody had asked for, and the win card naming a mission for a nurse they
+ * had never met (the whole-jobs bug hunt, 12 Dec 2026, F2).
+ */
+export function missedCatchCallsTheKeeperLines(keeper: FirstMissionKeeper, outOfBalls: boolean, after: AfterTheCatch = {}): readonly CallLine[] {
+  const opener = outOfBalls ? `OAK: Out of BALLS - but ${keeper.name} needs help!` : `OAK: No catch - but ${keeper.name} needs help!`;
+  return [oak(opener), ...keeperGivesHerThing(keeper), ...(after.heal ? [oak(after.heal)] : [])];
+}
+
+/** The first mission's keeper on the line: why she wants her thing, and where it lies, her last word giving it. */
+function keeperGivesHerThing(keeper: FirstMissionKeeper): readonly CallLine[] {
   const her = (text: string): CallLine => ({ text: `${keeper.name}: ${text}`, caller: keeper.design });
-  return [
-    oak(`OAK: Caught it! Let's get ${caught.toUpperCase()} to ${keeper.name}!`),
-    her(`I can't heal without my ${keeper.thing}!`),
-    { ...her(`It's lost in ${keeper.place} - please find it!`), gives: true },
-    ...(after.heal ? [oak(after.heal)] : []),
-  ];
+  return [her(`I can't heal without my ${keeper.thing}!`), { ...her(`It's lost in ${keeper.place} - please find it!`), gives: true }];
 }
 
 /** Oak, as his face is on a call. */
 const OAK_CALLER = 'prof-oak' satisfies CharacterDesignId;
+
+/** A line of Oak's on a call. */
+const oak = (text: string): CallLine => ({ text, caller: OAK_CALLER });
 
 /**
  * What Oak says at a ride held for a mission's thing (`WorldScene.missionRideHeld`)

@@ -16,7 +16,7 @@ import { oakSeesTheChase } from '../base/replayReading';
 import { oakOpeningLines } from '../base/starterTable';
 import { catchLessonMessage, catchLessonOpening, trainerBeatenLine } from '../pokemon/battle/battleFlow';
 import { fieldHealHint } from '../world/fieldHealHint';
-import { FIRST_CATCH_LANDING_LINES, firstCatchCallsTheKeeperLines } from '../world/firstCatch';
+import { FIRST_CATCH_LANDING_LINES, firstCatchCallsTheKeeperLines, missedCatchCallsTheKeeperLines } from '../world/firstCatch';
 import { guardBeatenLine, guardChargeLines } from '../world/guards';
 import { caughtLines, HUNTER_RIVALS } from '../world/hunters';
 import { getErrand } from './errands';
@@ -53,6 +53,9 @@ describe('the first two missions, eight words a box', () => {
     catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })!,
     // The catch made, JOY rings in and gives her bag.
     ...firstCatchCallsTheKeeperLines('Pidgey', { name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' }).map((line) => line.text),
+    // Or every ball missed, and JOY rings in all the same.
+    ...missedCatchCallsTheKeeperLines({ name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' }, true).map((line) => line.text),
+    ...missedCatchCallsTheKeeperLines({ name: 'JOY', design: 'nurse-joy', thing: 'MEDICINE BAG', place: 'MILLBROOK' }, false).map((line) => line.text),
     fieldHealHint([{ name: 'Charmander', currentHp: 3, maxHp: 18 }], 'Potion', false)!,
     ...caughtLines(blue, false, 'squirtle'),
     trainerBeatenLine('BLUE', blue.defeat),

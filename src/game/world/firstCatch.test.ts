@@ -14,6 +14,7 @@ import {
   firstCatchCallsTheKeeperLines,
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
+  missedCatchCallsTheKeeperLines,
   offersTheFirstCatch,
   owesTheFirstCatch,
   rideHeldLine,
@@ -148,6 +149,8 @@ describe('the catch, eight words a box', () => {
     rideHeldLine("JOY's MEDICINE BAG", false),
     FIRST_CATCH_AGAIN_LINE,
     FIRST_CATCH_NO_BALL_LINE,
+    ...missedCatchCallsTheKeeperLines(JOY, true).map((line) => line.text),
+    ...missedCatchCallsTheKeeperLines(JOY, false).map((line) => line.text),
   ])('%s', (box) => {
     expect(wordsIn(box)).toBeLessThanOrEqual(8);
   });
@@ -234,5 +237,34 @@ describe('JOY ringing in after the first catch', () => {
 
   it('names a nicknamed catch by its name, in capitals', () => {
     expect(firstCatchCallsTheKeeperLines('Biscuit', JOY)[0].text).toBe("OAK: Caught it! Let's get BISCUIT to JOY!");
+  });
+});
+
+// The whole-jobs bug hunt, 12 Dec 2026 (F2): a ten-year-old threw all three
+// balls at the PIDGEY at full HP and missed, heard "Out of BALLS! Just follow
+// the compass.", and was sent for a MEDICINE BAG nobody had asked for.
+describe('JOY ringing in after a first fight that caught nothing', () => {
+  it('gives her bag, with her reason, when every ball is thrown and missed', () => {
+    const lines = missedCatchCallsTheKeeperLines(JOY, true);
+    expect(lines).toEqual([
+      { text: 'OAK: Out of BALLS - but JOY needs help!', caller: 'prof-oak' },
+      { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+      { text: "JOY: It's lost in MILLBROOK - please find it!", caller: 'nurse-joy', gives: true },
+    ]);
+  });
+
+  it('gives it as well when no other PIDGEY is left to try', () => {
+    const lines = missedCatchCallsTheKeeperLines(JOY, false);
+    expect(lines[0]).toEqual({ text: 'OAK: No catch - but JOY needs help!', caller: 'prof-oak' });
+    expect(lines.filter((line) => line.gives).map((line) => line.text)).toEqual(["JOY: It's lost in MILLBROOK - please find it!"]);
+  });
+
+  it("says JOY's words exactly as she says them after a catch", () => {
+    const hers = (lines: readonly { readonly caller: string; readonly text: string }[]) => lines.filter((line) => line.caller === 'nurse-joy');
+    expect(hers(missedCatchCallsTheKeeperLines(JOY, true))).toEqual(hers(firstCatchCallsTheKeeperLines('Pidgey', JOY)));
+  });
+
+  it("keeps Oak's Potion line, in his voice, after hers", () => {
+    expect(missedCatchCallsTheKeeperLines(JOY, true, { heal: 'OAK: POTION LINE' }).at(-1)).toEqual({ text: 'OAK: POTION LINE', caller: 'prof-oak' });
   });
 });
