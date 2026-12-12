@@ -885,6 +885,8 @@ export class BattleScene extends Phaser.Scene {
   private readonly collectedLootIds = new Set<string>();
   /** Carried through untouched: a fight neither finds nor forgets a prize. */
   private readonly seenPrizeIds = new Set<string>();
+  /** Carried for the world (`RaidCarriage.rivalAceShown`). */
+  private rivalAceShown = false;
   /** The kinds this fight has already told the Pokédex it met (`registerFoesSeen`). */
   private readonly metThisFight = new Set<number>();
   private readonly activatedPoiIds = new Set<string>();
@@ -1110,6 +1112,7 @@ export class BattleScene extends Phaser.Scene {
     this.catchLesson = data.wild?.lesson === 'catch' ? 'owed' : null;
     this.itemLessonGiven = false;
     this.hunterState = data.hunterState;
+    this.rivalAceShown = data.rivalAceShown === true;
     this.returnLocation = data.returnLocation;
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
@@ -4677,6 +4680,7 @@ export class BattleScene extends Phaser.Scene {
       activatedPoiIds: [...this.activatedPoiIds],
       returnLocation: this.returnLocation,
       hunterState: this.hunterState,
+      rivalAceShown: this.rivalAceShown,
     };
   }
 
@@ -6040,6 +6044,7 @@ export class BattleScene extends Phaser.Scene {
           this.trainer && this.state.outcome === 'victory' && this.hunterBattle && this.hunterState
             ? { ...this.hunterState, defeated: true }
             : this.hunterState,
+        rivalAceShown: this.rivalAceShown,
       };
       this.scene.start('world', carriage);
     }

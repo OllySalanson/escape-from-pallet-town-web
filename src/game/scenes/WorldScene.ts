@@ -461,8 +461,11 @@ import {
   placeApart,
   raidClockAlertTier,
   raidClockView,
+  rivalAceView,
   raidLight,
+  type RaidClockTone,
   type RaidClockView,
+  type RivalAceView,
 } from './raidHud';
 import { createBattleReturnLocation, type ActiveRunSession, type RaidLocation } from '../run/RunSession';
 import type { RaidCarriage } from '../run/raidCarriage';
@@ -664,7 +667,7 @@ import {
 } from '../world/hunter';
 import { planGroundWalk, planTapWalk, type TapWalk } from '../world/tapWalk';
 import { WalkMarker } from '../world/walkMarker';
-import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, type HunterRival } from '../world/hunters';
+import { caughtLines, FIRST_HUNTER_RIVAL, hunterRival, isHardHunter, warnsOfAce, type HunterRival } from '../world/hunters';
 import {
   HunterPack,
   createHunterPack,
@@ -1549,6 +1552,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private barredExits: { readonly mapId: string; readonly points: readonly ExtractionPoint[] } | undefined;
   /** Rare finds this raid has laid eyes on, by loot id, so each chimes once as it comes into view (`notePrizesInView`). */
   private readonly seenPrizeIds = new Set<string>();
+  /** Whether BLUE has said his starter comes at time's up this raid (`RaidCarriage.rivalAceShown`). */
+  private rivalAceShown = false;
   private readonly lootSprites = new Map<string, Phaser.GameObjects.Image>();
   /** A rare find's caption, so picking it up takes the writing with it. */
   private readonly prizeLabels = new Map<string, WorldLabel>();
@@ -2155,6 +2160,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.activatedPoiIds.clear();
     data.activatedPoiIds?.forEach((id) => this.activatedPoiIds.add(id));
     this.hunterState = data.hunterState ?? createHunterState();
+    this.rivalAceShown = data.rivalAceShown === true;
     this.resumeThreatsAlreadyAnnounced();
     this.createMap();
     this.ensureHunterPack();
@@ -8022,20 +8028,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // heading: the chip's last digit stood out past the map's X (the
     // fresh-phone hunt, 2 Dec 2026, finding 18).
     const dialogOver = this.boxesOverTheCorners();
+    const clockView = this.withTryHint(
+      raidClockView(
+        snapshot.remainingMs,
+        manager.isEnraged,
+        snapshot.enrageGraceRemainingMs,
+        isPlaytestRun(),
+        raidLight(this.runSession?.plan),
+        isDawn(new Date()),
+      ),
+    );
     hud.render(
       {
-        clock: this.withTryHint(
-          raidClockView(
-            snapshot.remainingMs,
-            manager.isEnraged,
-            snapshot.enrageGraceRemainingMs,
-            isPlaytestRun(),
-            raidLight(this.runSession?.plan),
-            isDawn(new Date()),
-          ),
-        ),
+        clock: clockView,
         // Which way the raid is going, with no words, under the clock.
         compass: this.raidCompassView(),
+        // What BLUE said comes at time's up, with no words, beside the clock -
+        // once he has said it, and while the cutscene that says it is still
+        // talking it waits for his line to end.
+        ace: this.cutscene && this.pendingTrainerBattle?.isHunter ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
         place: placePlate(this.placeName, this.placePlateMs),
         // Read off the tile rather than remembered with the district name: the
         // chip and the fight that is about to start have to be reading the same
@@ -11228,6 +11239,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /** In a try, the clock chip also says how to leave it for the map maker. */
+  /** BLUE's starter by the clock, if he has said it comes (`rivalAceView`). */
+  private rivalAceNow(tone: RaidClockTone, enraged: boolean): RivalAceView | null {
+    return rivalAceView({
+      starter: this.runSession?.plan?.hunter?.rivalStarter,
+      shown: this.rivalAceShown,
+      tone,
+      cameAndWent: enraged && this.hunterState.defeated && this.hunterState.enrageAnswered === true,
+    });
+  }
+
   private withTryHint(view: RaidClockView): RaidClockView {
     const attempt = currentTry();
     return attempt ? { ...view, label: tryClockLabel(view.label, attempt.rules) } : view;
@@ -12064,6 +12085,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       seenPrizeIds: [...this.seenPrizeIds],
       activatedPoiIds: [...this.activatedPoiIds],
       hunterState: this.hunterState,
+      rivalAceShown: this.rivalAceShown,
       returnLocation: this.returnLocation(),
     };
   }
@@ -15902,6 +15924,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       introLines: caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
+    this.rivalAceShown ||= warnsOfAce(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter);
     this.drawHunterPack();
     this.playCutscene(
       hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter)),
@@ -16068,6 +16091,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       introLines: caughtLines(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
+    this.rivalAceShown ||= warnsOfAce(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter);
     this.playCutscene(
       hunterCatchCutscene(
         HUNTER_FIGURE_ID,

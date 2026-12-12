@@ -149,6 +149,7 @@ function deploy(storage: MemoryStorage): RaidCarriage {
     seenPrizeIds: [],
     activatedPoiIds: [],
     hunterState: { spawned: false, defeated: false },
+    rivalAceShown: false,
     returnLocation: { mapId: 'floodplain-relay', position: { x: 4, y: 5 }, facing: 'up' },
   };
 }

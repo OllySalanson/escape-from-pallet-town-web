@@ -34,7 +34,7 @@ function stub() {
  * on the real Floodplain: a hunter of the pack standing beside the player in
  * open ground.
  */
-function packBeside(mode: PackHunter['mode']) {
+function packBeside(mode: PackHunter['mode'], rival: Parameters<typeof createHunterPack>[1][number] = 'lorelei') {
   const map = getWorldMap('floodplain-relay');
   const walkable = (tile: GridPosition): boolean => map.collision[tile.y]?.[tile.x] === false;
   const open = (tile: GridPosition): boolean =>
@@ -48,7 +48,7 @@ function packBeside(mode: PackHunter['mode']) {
     post: beside,
     route: [beside],
   };
-  const hunters = createHunterPack([ground], ['lorelei']);
+  const hunters = createHunterPack([ground], [rival]);
   Object.assign(hunters[0], { mode, position: beside, lastSeen: player, facing: 'left' });
   const pack = new HunterPack(hunters);
   const dialogBox = { visible: false, showMessages: vi.fn(), showMessage: vi.fn(), setY: vi.fn() };
@@ -112,6 +112,7 @@ function packBeside(mode: PackHunter['mode']) {
       hunterState: HunterState;
       cutscene: unknown;
       pendingTrainerBattle: { trainer: { name: string; party: readonly Pokemon[] }; isHunter: boolean; introLines: readonly string[] } | undefined;
+      rivalAceShown: boolean;
     },
     pack,
     hunter: hunters[0],
@@ -345,6 +346,26 @@ describe('the pack in the scene', () => {
     expect(scene.pendingTrainerBattle?.introLines).toEqual(hunterRival('lorelei').caught);
     expect(scene.cutscene).toBeDefined();
     expect(pack.engagedId).toBe(hunter.id);
+  });
+
+  /**
+   * BLUE's "CHARMANDER comes at time's up!" was misread by all five players of
+   * the first-hour usability test (12 Dec 2026): the catch that says it puts
+   * the starter's face by the clock for the rest of the raid, and no other does.
+   */
+  it('puts BLUE\'s starter by the clock on the catch that names it, and no other hunter\'s', () => {
+    const plan = { hunter: { ...DEFAULT_HUNTER_TUNING, rivalStarter: 'charmander' }, insertion: { mapId: 'floodplain-relay', position: { x: 1, y: 1 } } };
+    const blue = packBeside('chase', 'blue');
+    blue.scene.runSession.plan = plan;
+    expect(blue.scene.rivalAceShown).toBeFalsy();
+    expect(blue.scene.tryStartHunterBattle()).toBe(true);
+    expect(blue.scene.pendingTrainerBattle?.introLines[1]).toContain('CHARMANDER');
+    expect(blue.scene.rivalAceShown).toBe(true);
+
+    const lorelei = packBeside('chase');
+    lorelei.scene.runSession.plan = plan;
+    expect(lorelei.scene.tryStartHunterBattle()).toBe(true);
+    expect(lorelei.scene.rivalAceShown).toBeFalsy();
   });
 
   it('brings its best team and its late lines past 0:00, but never on a new save\'s first raid (the distracted player, 10 Dec 2026)', () => {

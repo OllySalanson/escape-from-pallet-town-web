@@ -5,7 +5,8 @@ import { CHIP_FONT_SIZE, CLOCK_FONT_SIZE, DIALOG_FONT_SIZE } from './screenType'
 import { overlaps, type Rect } from './labelPlacement';
 import { UI } from './uiPalette';
 import { PLACE_BOARD_PADDING, drawPlaceBoard } from './placeBoard';
-import type { PlacePlate, RaidClockTone, RaidClockView } from '../scenes/raidHud';
+import type { PlacePlate, RaidClockTone, RaidClockView, RivalAceView } from '../scenes/raidHud';
+import { POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE, pokemonIconFrames } from '../world/pokemonFigures';
 import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
 import { ICON_SIZE, iconTextureKey } from './icons';
 import { WIRELESS_PIN_SIZE, paintWirelessPin } from './oakWirelessArt';
@@ -130,6 +131,20 @@ const COMPASS_PLATE_INSET = 2;
 const COMPASS_FLASH_RIM = 0xfff6c8;
 
 /**
+ * BLUE's starter by the clock (`scenes/raidHud.ts` `rivalAceView`): a plate on
+ * the clock's left, as tall as the clock, showing the party icon's figure. All
+ * three starters stand in the same box of their 32-pixel icon - columns 6 to
+ * 26, rows 11 to 28, both frames, measured on the sheet - so the plate shows
+ * that box with a pixel of paper either side, a row of paper under its feet.
+ */
+const ACE_GAP = 2;
+const ACE_WIDTH = 25;
+/** The icon's row the plate's bottom pixel shows: the row under the starters' feet. */
+const ACE_FOOT_ROW = 29;
+/** How far it hops on its second frame once it has come: a pixel, as a chosen party icon bobs. */
+const ACE_HOP = 1;
+
+/**
  * A race (`world/races.ts`): chalk white under a heavy frame, the starter's
  * flag rather than the furniture's cream - for the twenty seconds it is up it
  * is the thing on the screen, and it is told from every other chip by shape
@@ -177,6 +192,8 @@ export interface RaidHudState {
   readonly clock: RaidClockView;
   /** Which way the raid is going, under the clock; null when there is nowhere to point. */
   readonly compass: CompassView | null;
+  /** BLUE's starter by the clock, once he has said it comes at time's up; null otherwise. */
+  readonly ace?: RivalAceView | null;
   /** The district just walked into, while that is news (`placePlate`); null otherwise. */
   readonly place: PlacePlate | null;
   /** The weather of the district being stood in, for as long as it is true. */
@@ -239,6 +256,8 @@ export class RaidHud {
   private readonly foundText: Phaser.GameObjects.Text;
   /** What the compass is after, beside the dial; made the first time there is one to draw. */
   private compassPicture: Phaser.GameObjects.Image | undefined;
+  /** BLUE's starter by the clock; made the first time there is one to show. */
+  private acePicture: Phaser.GameObjects.Image | undefined;
   /** The find's icon on its chip; made the first time there is a find to show. */
   private foundPicture: Phaser.GameObjects.Image | undefined;
 
@@ -324,6 +343,12 @@ export class RaidHud {
       },
     );
     this.corner.push(onScreen(clock, unit));
+
+    if (state.ace) {
+      this.placeAce(instrument, state.ace, clock, timeMs, clockAlpha);
+    } else {
+      this.acePicture?.setVisible(false);
+    }
 
     // The compass stands under the clock, its right edge on the clock's: the
     // corner is the time and the way, read together. It is seated before the
@@ -429,6 +454,7 @@ export class RaidHud {
     this.boardFrame.clear();
     this.covered = [];
     this.compassPicture?.setVisible(false);
+    this.acePicture?.setVisible(false);
     for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText]) {
       text.setVisible(false);
     }
@@ -447,6 +473,42 @@ export class RaidHud {
     this.foundText.destroy();
     this.foundPicture?.destroy();
     this.compassPicture?.destroy();
+    this.acePicture?.destroy();
+  }
+
+  /**
+   * BLUE's starter on the clock's left (`RivalAceView`): its two frames in
+   * turn at the clock's pace, on the clock's own plate colour, so it reads as
+   * part of the clock rather than a second thing in the corner.
+   */
+  private placeAce(layer: Layer, ace: RivalAceView, clock: PixelWindowRect, timeMs: number, clockAlpha: number): void {
+    const { graphics, unit } = layer;
+    const plate = { x: clock.x - ACE_GAP - ACE_WIDTH, y: clock.y, width: ACE_WIDTH, height: clock.height };
+    const seen = onScreen(plate, unit);
+    this.corner.push(seen);
+    if (this.under.some((box) => overlaps(seen, box))) {
+      this.acePicture?.setVisible(false);
+      return;
+    }
+    this.covered.push(seen);
+    const style = CLOCK_STYLES[ace.tone];
+    // Its plate breathes with the clock's; the figure stays solid, as the clock's words do.
+    const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
+    const alpha = seenThrough ? clockAlpha * SEEN_THROUGH_ALPHA : clockAlpha;
+    drawPixelWindow(graphics, plate, { fill: style.fill, fillAlpha: alpha, border: WINDOW_BORDER, borderAlpha: seenThrough ? alpha : 1 });
+    const second = Math.floor(timeMs / ace.frameMs) % 2 === 1;
+    const hop = ace.hops && second ? ACE_HOP : 0;
+    const inner = { x: plate.x + 1, y: plate.y + 1, width: plate.width - 2, height: plate.height - 2 };
+    const cropX = Math.floor((POKEMON_ICON_SIZE - inner.width + 1) / 2);
+    const cropY = ACE_FOOT_ROW - inner.height + 1;
+    this.acePicture ??= this.scene.add.image(0, 0, POKEMON_ICON_TEXTURE, 0).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+    const frames = pokemonIconFrames(ace.species);
+    this.acePicture
+      .setTexture(POKEMON_ICON_TEXTURE, frames[second ? 1 : 0])
+      .setCrop(cropX, cropY + hop, inner.width, inner.height)
+      .setPosition((inner.x - cropX) * unit, (inner.y - cropY - hop) * unit)
+      .setScale(unit)
+      .setVisible(true);
   }
 
   /**

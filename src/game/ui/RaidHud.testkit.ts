@@ -83,9 +83,9 @@ export function stubScene(width: number, zoom?: number) {
     };
     return text;
   };
-  const images: { visible: boolean; texture: string; x: number; y: number; scale: number }[] = [];
+  const images: { visible: boolean; texture: string; frame?: string | number; x: number; y: number; scale: number }[] = [];
   const makeImage = () => {
-    const record = { visible: true, texture: '', x: 0, y: 0, scale: 1 };
+    const record: (typeof images)[number] = { visible: true, texture: '', x: 0, y: 0, scale: 1 };
     images.push(record);
     const image = {
       setOrigin: vi.fn(() => image),
@@ -102,8 +102,9 @@ export function stubScene(width: number, zoom?: number) {
         record.y = y;
         return image;
       }),
-      setTexture: vi.fn((key: string) => {
+      setTexture: vi.fn((key: string, frame?: string | number) => {
         record.texture = key;
+        record.frame = frame;
         return image;
       }),
       setVisible: vi.fn((visible: boolean) => {

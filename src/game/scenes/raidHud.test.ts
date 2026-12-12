@@ -3,6 +3,7 @@ import {
   PLACE_PLATE_MS,
   placePlate,
   raidClockView,
+  rivalAceView,
   weatherChipLine,
 } from './raidHud';
 import { WeatherId } from '../pokemon/battle/weather';
@@ -63,5 +64,28 @@ describe('the raid clock at twilight', () => {
   it('says DAWN for the morning twilight and DUSK for the evening', () => {
     expect(raidClockView(300_000, false, 0, false, 'dusk', true).label).toMatch(/^DAWN /);
     expect(raidClockView(300_000, false, 0, false, 'dusk').label).toMatch(/^DUSK /);
+  });
+});
+
+describe("BLUE's starter by the clock", () => {
+  const ace = (overrides: Partial<Parameters<typeof rivalAceView>[0]> = {}) =>
+    rivalAceView({ starter: 'charmander', shown: true, tone: 'calm', cameAndWent: false, ...overrides });
+
+  it('stands there only once BLUE has said it comes, and only for a starter the game can draw', () => {
+    expect(ace()?.species).toBe('charmander');
+    expect(ace({ shown: false })).toBeNull();
+    expect(ace({ starter: undefined })).toBeNull();
+    expect(ace({ starter: 'missingno' })).toBeNull();
+  });
+
+  it('frets faster as the clock runs down, and hops only once it has come at 0:00', () => {
+    const paces = (['calm', 'caution', 'urgent', 'enraged'] as const).map((tone) => ace({ tone })!);
+    paces.slice(1).forEach((pace, index) => expect(pace.frameMs).toBeLessThan(paces[index].frameMs));
+    expect(paces.map((pace) => pace.hops)).toEqual([false, false, false, true]);
+    expect(paces.map((pace) => pace.tone)).toEqual(['calm', 'caution', 'urgent', 'enraged']);
+  });
+
+  it('goes once it has come and been beaten', () => {
+    expect(ace({ tone: 'enraged', cameAndWent: true })).toBeNull();
   });
 });
