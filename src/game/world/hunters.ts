@@ -399,9 +399,18 @@ export const isHardHunter = (id: HunterRivalId): boolean => hunterRival(id).temp
 export const caughtLines = (rival: HunterRival, enraged: boolean, rivalStarter?: string): readonly [string, string] =>
   enraged
     ? rival.lateCaught
-    : rival.id === 'blue' && rivalStarter !== undefined
+    : rivalStarter !== undefined && warnsOfAce(rival, enraged, rivalStarter)
       ? [rival.caught[0], `BLUE: "${rival.signature.toUpperCase()}'s plenty. ${rivalStarter.toUpperCase()} comes at time's up!"`]
       : rival.caught;
+
+/**
+ * Whether this catch is BLUE saying his starter comes at time's up - the line
+ * all five players of the first-hour usability test misread (12 Dec 2026). From
+ * the catch on, the raid shows it with no words: the starter's face stands by
+ * the clock (`scenes/raidHud.ts` `rivalAceView`), and at 0:00 it comes.
+ */
+export const warnsOfAce = (rival: HunterRival, enraged: boolean, rivalStarter?: string): boolean =>
+  !enraged && rival.id === 'blue' && rivalStarter !== undefined;
 
 /**
  * Who hunts the next raid: one each, in turn, counted in raids deployed.

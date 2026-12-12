@@ -5,6 +5,7 @@ import { COMPASS_SIZE } from '../world/raidCompass';
 import { iconTextureKey } from './icons';
 import { PLACE_BOARD_RULE, PLACE_BOARD_WOOD } from './placeBoard';
 import { stubScene } from './RaidHud.testkit';
+import { POKEMON_ICON_TEXTURE, pokemonIconFrames } from '../world/pokemonFigures';
 
 const STATE: RaidHudState = {
   clock: { label: 'RAID 4:55', tone: 'calm', pulses: false },
@@ -277,6 +278,46 @@ describe("what the compass is after, beside the dial", () => {
     const hunter = colours('hunter');
     expect([...hunter].filter((colour) => !colours('job').has(colour)).length).toBeGreaterThan(0);
     expect([...hunter].filter((colour) => !colours('out').has(colour)).length).toBeGreaterThan(0);
+  });
+});
+
+describe("BLUE's starter by the clock (the first-hour usability test, 12 Dec 2026)", () => {
+  const ace = { species: 'charmander', frameMs: 100, hops: false, tone: 'calm' } as const;
+
+  it('stands on the clock\'s left, as tall as the clock, clear of the compass and what it is after', () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, compass: { mode: 'job', point: 2, picture: { icon: 'contract-recover' } }, ace }, 0);
+    const [clock, face] = hud.occupied;
+    expect(face.x + face.width).toBeLessThan(clock.x);
+    expect([face.y, face.height]).toEqual([clock.y, clock.height]);
+    expect(hud.occupied.slice(2).filter((rect) => overlaps(rect, face))).toEqual([]);
+    const picture = images.find((image) => image.texture === POKEMON_ICON_TEXTURE)!;
+    expect(picture).toEqual(expect.objectContaining({ visible: true, frame: pokemonIconFrames('charmander')[0] }));
+    // A tap on it is a tap on the clock's corner, never on the ground beneath.
+    expect(hud.holds({ x: face.x + 1, y: face.y + 1 })).toBe(true);
+  });
+
+  it('flaps between its two frames at its pace, and hops a pixel once it has come', () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, ace }, 150);
+    const picture = images.find((image) => image.texture === POKEMON_ICON_TEXTURE)!;
+    expect(picture.frame).toBe(pokemonIconFrames('charmander')[1]);
+    const still = picture.y;
+    hud.render({ ...STATE, ace: { ...ace, hops: true, tone: 'enraged' } }, 150);
+    expect(picture.y).toBe(still - 1);
+  });
+
+  it('is not there before BLUE has said it, nor under a box over the HUD', () => {
+    const { scene, images } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, ace }, 0);
+    const picture = images.find((image) => image.texture === POKEMON_ICON_TEXTURE)!;
+    hud.render({ ...STATE, ace: null }, 0);
+    expect(picture.visible).toBe(false);
+    hud.render({ ...STATE, ace }, 0, { x: 0, y: 0, width: 400, height: 80 });
+    expect(picture.visible).toBe(false);
   });
 });
 

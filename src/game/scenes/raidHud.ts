@@ -6,6 +6,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { placedAreaAt, type PlacedArea } from '../world/mapAreas';
 import type { RoomStanding } from '../raidRoom/friendRoom';
 import { PLACE_BOARD_SLIDE_MS, boardDrop } from '../ui/placeBoard';
+import { isFigureSpecies, type FigureSpeciesId } from '../world/pokemonFigures';
 
 /**
  * What the in-raid overlays say, as data.
@@ -86,6 +87,54 @@ export function raidClockView(
     return { label, tone: 'caution', pulses: false };
   }
   return { label, tone: 'calm', pulses: false };
+}
+
+/**
+ * BLUE's starter by the clock: the face of what comes at time's up.
+ *
+ * BLUE says it in raid 1 - "EEVEE's plenty. CHARMANDER comes at time's up!" -
+ * and all five players of the first-hour usability test misread it (12 Dec
+ * 2026); nobody stayed to 0:00 to find out. So once he has said it, its party
+ * icon stands on the clock's left with no words, and frets faster as the clock
+ * runs down, at FireRed's own party-menu paces (`ui/monIcon.ts`
+ * `MON_ICON_TICKS`, slowest first): a slow idle while there is time, quicker
+ * at the last minute, quicker again at the last thirty seconds, and at 0:00 -
+ * when it comes, leading his best team (`world/hunter.ts`
+ * `createHunterTrainer`) - flapping flat out and hopping on a plate gone the
+ * enraged clock's red. Beaten after 0:00, it has come and gone, and so does
+ * the face.
+ */
+export interface RivalAceView {
+  readonly species: FigureSpeciesId;
+  /** How long each of its two frames is held. */
+  readonly frameMs: number;
+  /** Whether it hops a pixel on its second frame, as FireRed's chosen party icon does: once it has come. */
+  readonly hops: boolean;
+  /** The clock's tone, which its plate wears. */
+  readonly tone: RaidClockTone;
+}
+
+/** Ticks of 60 each frame is held at each clock tone: FireRed's red, yellow, green and full paces. */
+const ACE_TICKS: Readonly<Record<RaidClockTone, number>> = { calm: 22, caution: 14, urgent: 8, enraged: 6 };
+
+export function rivalAceView(input: {
+  /** BLUE's starter this raid (`HunterTuning.rivalStarter`), if he has one. */
+  readonly starter: string | undefined;
+  /** Whether he has said it comes (`RaidCarriage.rivalAceShown`). */
+  readonly shown: boolean;
+  readonly tone: RaidClockTone;
+  /** Whether the hunter came back at 0:00 and was beaten again. */
+  readonly cameAndWent: boolean;
+}): RivalAceView | null {
+  if (!input.shown || input.cameAndWent || !isFigureSpecies(input.starter)) {
+    return null;
+  }
+  return {
+    species: input.starter,
+    frameMs: (ACE_TICKS[input.tone] * 1000) / 60,
+    hops: input.tone === 'enraged',
+    tone: input.tone,
+  };
 }
 
 /** The threat tier the flash and warning sting fire on. Enrage is separate. */

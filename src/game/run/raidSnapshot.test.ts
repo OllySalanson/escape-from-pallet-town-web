@@ -63,6 +63,7 @@ function raidUnderWay(): RaidCarriage {
     seenPrizeIds: [],
     activatedPoiIds: [],
     hunterState: createHunterState(),
+    rivalAceShown: true,
     returnLocation: { mapId: 'greystone-vale', position: { x: 10, y: 12 }, facing: 'left' },
   };
 }

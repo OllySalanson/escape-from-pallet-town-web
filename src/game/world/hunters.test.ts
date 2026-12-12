@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getCharacterDesign } from './characterDesigns';
 import {
   caughtLines,
+  warnsOfAce,
   FIRST_HUNTER_RIVAL,
   GIOVANNI,
   HARD_HUNTER_FROM_RAID,
@@ -109,6 +110,21 @@ describe('the five hunters', () => {
     expect(caughtLines(blue, false)).toBe(blue.caught);
     const other = HUNTER_RIVALS.find((rival) => rival.id !== 'blue')!;
     expect(caughtLines(other, false, 'charmander')).toBe(other.caught);
+  });
+
+  /**
+   * All five players of the first-hour usability test misread that line (12
+   * Dec 2026), so the raid shows it too: from the catch that says it, the
+   * starter's face stands by the clock. Only that catch raises it.
+   */
+  it('raises the starter by the clock on exactly the catch that names it', () => {
+    const blue = HUNTER_RIVALS.find((rival) => rival.id === 'blue')!;
+    const other = HUNTER_RIVALS.find((rival) => rival.id !== 'blue')!;
+    expect(warnsOfAce(blue, false, 'charmander')).toBe(true);
+    expect(caughtLines(blue, false, 'charmander')[1]).toContain('CHARMANDER');
+    expect(warnsOfAce(blue, true, 'charmander')).toBe(false);
+    expect(warnsOfAce(blue, false)).toBe(false);
+    expect(warnsOfAce(other, false, 'charmander')).toBe(false);
   });
 });
 

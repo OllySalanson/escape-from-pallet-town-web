@@ -62,6 +62,13 @@ export interface RaidCarriage {
   readonly activatedPoiIds: readonly string[];
   /** Spawned, beaten, searching: the hunter is the same hunter after a fight. */
   readonly hunterState: HunterState | undefined;
+  /**
+   * Whether BLUE has told this raid his starter comes at time's up
+   * (`world/hunters.ts` `warnsOfAce`). From then on its face stands by the
+   * clock until it comes; a fight is exactly what follows the line, so the
+   * face has to survive it.
+   */
+  readonly rivalAceShown: boolean;
   /** The exact tile and facing the world puts the player back on. */
   readonly returnLocation: RaidLocation | undefined;
 }
@@ -82,6 +89,7 @@ export const RAID_CARRIAGE_KEYS = [
   'seenPrizeIds',
   'activatedPoiIds',
   'hunterState',
+  'rivalAceShown',
   'returnLocation',
 ] as const satisfies readonly (keyof RaidCarriage)[];
 
