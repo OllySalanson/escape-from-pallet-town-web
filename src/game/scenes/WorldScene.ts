@@ -8644,6 +8644,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * window must not set anybody off.
    */
   private walkToTapped(tile: GridPosition, byTouch: boolean, screen: { readonly x: number; readonly y: number }): void {
+    // The clock and the compass are read, not walked to: a tap on them is not
+    // a tap on the ground drawn under them (`RaidHud.holds`).
+    if (this.raidHud?.holds(screen)) {
+      return;
+    }
     // An open search says WALK AWAY TO LEAVE, and the pad's arrow does: so
     // does a finger anywhere but on the panel, whose rows are its own to answer.
     if (this.search && byTouch && this.searchAnswersPointer() && !this.onSearchPanel(screen)) {
