@@ -1921,13 +1921,7 @@ export class BaseScene extends Phaser.Scene {
       // while his lab is under the harbour's cloud (`base/harbourCloud.ts`).
       const drawn = buildRoom(room, visit ? visit.game : loaded, this.roomBuiltAt, {
         choosing: this.choosing,
-        // And home with a mission's thing from the third on, to walk them round (`oakShortTourDue`).
-        // Not while he is out in the yard waiting on a walk of his (`oakWaitsThere`): there is one of him.
-        oakAtTheRail:
-          this.choosing ||
-          data.chose !== undefined ||
-          ((oakWaitsAtTheRail(visit ? visit.game : loaded) || (!visit && data.arrival === 'raid' && oakShortTourDue(loaded.raidProgress))) &&
-            (visit !== null || (oakWaitsFor === null && !(oakTourDue(loaded.raidProgress) && data.arrival !== 'raid')))),
+        oakAtTheRail: this.oakStandsAtTheRail(data, visit ? visit.game : loaded, visit !== null),
       });
       const built = visit
         ? {
@@ -4290,6 +4284,31 @@ export class BaseScene extends Phaser.Scene {
           },
         }),
     });
+  }
+
+  /**
+   * Whether the hall draws Oak at the rail as the scene starts: while a new
+   * game chooses there and he hands the partner over (`base/starterTable.ts`);
+   * while his lab is under the cloud and he is not waiting at its edge with his
+   * own parcel (`oakWaitsAtTheRail`); and home from a raid with somewhere to
+   * take them - a mission's thing from the third on (`oakShortTourDue`), the
+   * partner fainted (`oakWalksYouToJoysDoor`) - since that is said and walked
+   * from here, and his place at his cloud is put away while he walks
+   * (`oakLeavesHisShore`). Never while he is out in the yard waiting on a walk
+   * of his (`oakWaitsThere`): there is one of him. Home from THE BOLTHOLE with
+   * its key turned, he stood at the rail and at his lab's cloud by the Pokémon
+   * Center at once (the captain, 12 Dec 2026).
+   */
+  private oakStandsAtTheRail(data: BaseSceneData, game: RestoredGame, visiting: boolean): boolean {
+    if (this.choosing || data.chose !== undefined) {
+      return true;
+    }
+    if (visiting) {
+      return oakWaitsAtTheRail(game);
+    }
+    const progress = game.raidProgress;
+    const meetsTheRaid = data.arrival === 'raid' && (oakShortTourDue(progress) || this.oakTakesYouTo(data) !== null);
+    return (oakWaitsAtTheRail(game) || meetsTheRaid) && oakWaitsFor === null && !(oakTourDue(progress) && data.arrival !== 'raid');
   }
 
   /**

@@ -87,7 +87,7 @@ import { raidsDeployed, traderCounterFor } from '../save/SaveManager';
 import { cabinetOddities, type Oddity } from '../hub/traderCabinet';
 import { ERRANDS, errandRecord, errandThing, oakRemindsOf } from '../hub/errands';
 import { BAG_ON_THE_COUNTER, BAG_SEAT } from './joysCounter';
-import { missionOpen } from './bankMissions';
+import { keeperAtTheShore, missionOpen } from './bankMissions';
 import { TILE_SIZE } from '../worldMap';
 import {
   CABINET_UNITS,
@@ -2668,10 +2668,20 @@ function buildArenaHall(
 /**
  * Whether Oak is waiting at THE RAID ARENA's rail: his lab is under the
  * harbour's cloud until his lab wakes (`harbourCloud.ts`), so he keeps to the
- * rail with the ball nobody took, and shows his board from there.
+ * rail with the ball nobody took, and shows his board from there - until his
+ * own parcel is the mission in hand, when he waits at his lab's cloud instead
+ * (`keeperAtTheShore`), and there is one of him. Home from THE BOLTHOLE with
+ * its key turned, he stood at the rail and at his cloud by the Pokémon Center
+ * at once (the captain, 12 Dec 2026). He still meets a raid at the rail when
+ * he has somewhere to take the player (`BaseScene.oakTakesYouTo`).
  */
 export function oakWaitsAtTheRail(game: Pick<RestoredGame, 'raidProgress'>): boolean {
-  return !hasLifted('lab', cloudBanksLifted(game.raidProgress));
+  return !hasLifted('lab', cloudBanksLifted(game.raidProgress)) && !oakWaitsAtHisCloud(game);
+}
+
+/** Whether the keeper waiting at the next cloud's edge is Oak himself, with his own parcel (`bankMissions.ts`). */
+export function oakWaitsAtHisCloud(game: Pick<RestoredGame, 'raidProgress'>): boolean {
+  return keeperAtTheShore(game.raidProgress)?.errand.speaker === 'prof-oak';
 }
 
 function oakAtTheRailOf(
