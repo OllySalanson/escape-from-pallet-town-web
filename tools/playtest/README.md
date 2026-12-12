@@ -315,6 +315,8 @@ the rest are named after their drop-ins), at the hour asked for, walks to the ti
 asked for and writes the storage out, so a critic's tour of one square starts in it.
 Unset `XDG_RUNTIME_DIR` and point `EPTW_CHROME_LIBS` at `ensure-libs.sh`'s libraries.
 
+`orchardistBea.mjs <test-mode build url> <shot.png> [laptop|portrait|...]` walks a new save from Mill Square to ORCHARDIST BEA in Millbrook's orchard at noon and photographs her line, with the berry picker in the same frame (`docs/screens/gardeners-agree/`).
+
 `battleKeys.mjs <test-mode build url> <dir> [--port=N]` reads a wild fight's
 opening lines with mouse clicks alone, rests the pointer on ITEM (lit, the cursor
 still on FIGHT), moves with D and runs Right past the end of the row, which must
