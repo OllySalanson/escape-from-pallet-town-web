@@ -13,7 +13,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { BULBASAUR, Pokemon } from '../pokemon';
 import { PIDGEY } from '../pokemon/species';
 import { RunManager } from '../run';
-import { FIRST_CATCH_AGAIN_LINE, FIRST_CATCH_STILL_OWED_LINE } from '../world/firstCatch';
+import { FIRST_CATCH_AGAIN_LINE, FIRST_CATCH_NO_BALL_LINE, FIRST_CATCH_STILL_OWED_LINE } from '../world/firstCatch';
 import { WorldScene } from './WorldScene';
 
 interface Choosing {
@@ -247,6 +247,85 @@ describe('Oak, after a first fight that caught nothing', () => {
     const { scene, said } = backWithNoCatch(undefined);
     expect(scene.sayFirstCatchOutcome()).toBe(true);
     expect(said).toEqual([[FIRST_CATCH_AGAIN_LINE]]);
+  });
+});
+
+/**
+ * Back in the square from a first PIDGEY's fight that caught nothing, on a raid
+ * out for `itemId`'s mission: `balls` left in the pack, and the other PIDGEY
+ * standing or not.
+ */
+function backEmptyHanded(itemId: 'medicine-bag' | 'bolthole-key' | undefined, balls: number, anotherStands: boolean, heal: string | null = null) {
+  const said: unknown[][] = [];
+  const bag = new Bag();
+  if (balls > 0) {
+    bag.add('poke-ball', balls);
+  }
+  const scene = Object.create(WorldScene.prototype) as WorldScene;
+  Object.assign(scene as object, {
+    currentTile: { x: 12, y: 0 },
+    bag,
+    runSession: {
+      manager: { snapshot: () => ({ elapsedMs: 4000, caughtPokemon: [] }) },
+      firstCatch: { tried: ['pidgey-a'], caughtBefore: 0, answered: false, caught: false, knockedOut: false },
+    },
+    firstCatchFigure: () => (anotherStands ? { id: 'pidgey-b' } : undefined),
+    guidedMissionThing: () => (itemId ? { itemId, position: { x: 30, y: 4 } } : undefined),
+    fieldHealLine: () => heal,
+    interrupt: (lines: unknown[]) => said.push(lines),
+  });
+  return { scene: scene as unknown as BackFromTheFight, said };
+}
+
+const JOY_GIVES = {
+  text: "JOY: It's lost in MILLBROOK - please find it!",
+  caller: 'nurse-joy',
+  gives: { number: 1, title: "JOY'S MEDICINE BAG", icon: 'medicine-bag' },
+};
+
+// The whole-jobs bug hunt, 12 Dec 2026 (F2): all three balls missed at full
+// HP, then RUN, and Oak said only "Out of BALLS! Just follow the compass." - the
+// compass turned to a MEDICINE BAG nobody had asked for, JOY never rang in,
+// and the win card named a mission for a nurse the player had never met.
+describe('JOY, after a first fight on a raid out for her bag that caught nothing', () => {
+  it('rings in and gives her bag, with her reason, when every ball is thrown and missed', () => {
+    const { scene, said } = backEmptyHanded('medicine-bag', 0, true);
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([
+      [
+        { text: 'OAK: Out of BALLS - but JOY needs help!', caller: 'prof-oak' },
+        { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+        JOY_GIVES,
+      ],
+    ]);
+  });
+
+  it('rings in when no other PIDGEY is left to try, and keeps the Potion line after her', () => {
+    const { scene, said } = backEmptyHanded('medicine-bag', 2, false, 'OAK: Hurt? A POTION from your PACK!');
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([
+      [
+        { text: 'OAK: No catch - but JOY needs help!', caller: 'prof-oak' },
+        { text: "JOY: I can't heal without my MEDICINE BAG!", caller: 'nurse-joy' },
+        JOY_GIVES,
+        { text: 'OAK: Hurt? A POTION from your PACK!', caller: 'prof-oak' },
+      ],
+    ]);
+  });
+
+  it('waits while there is another PIDGEY and a ball to throw at it: the catch is still the next thing', () => {
+    const { scene, said } = backEmptyHanded('medicine-bag', 2, true);
+    expect(scene.sayFirstCatchOutcome()).toBe(true);
+    expect(said).toEqual([[FIRST_CATCH_STILL_OWED_LINE]]);
+  });
+
+  it('leaves any other raid as it was: Oak alone says there is no ball left, and nothing is said with no PIDGEY left', () => {
+    const outOfBalls = backEmptyHanded('bolthole-key', 0, true);
+    expect(outOfBalls.scene.sayFirstCatchOutcome()).toBe(true);
+    expect(outOfBalls.said).toEqual([[FIRST_CATCH_NO_BALL_LINE]]);
+    const noneLeft = backEmptyHanded(undefined, 2, false);
+    expect(noneLeft.scene.sayFirstCatchOutcome()).toBe(false);
+    expect(noneLeft.said).toEqual([]);
   });
 });
 

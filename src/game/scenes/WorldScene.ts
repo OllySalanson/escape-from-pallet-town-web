@@ -293,8 +293,10 @@ import {
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
   firstCatchCallsTheKeeperLines,
+  missedCatchCallsTheKeeperLines,
   firstCatchFigures,
   rideHeldLine,
+  type CallLine,
   type FirstMissionKeeper,
 } from '../world/firstCatch';
 import { CallerPlate } from '../ui/callerPlate';
@@ -1179,6 +1181,14 @@ function firstMissionKeeper(itemId: ItemId): { readonly words: FirstMissionKeepe
     words: { name: giverCalled(errand), design: errand.speaker, thing: errandThing(errand).toUpperCase(), place: errandPlace(errand) },
     mission: { ...title, icon: itemIconName(errand.itemId) },
   };
+}
+
+/** A keeper's call as the box says it: each line on its caller's plate, the ribbon stamped on her giving word. */
+function keeperOnTheLine(
+  lines: readonly CallLine[],
+  keeper: { readonly mission: MissionTitle & { readonly icon: string } },
+): { readonly text: string; readonly caller: CharacterDesignId; readonly gives?: MissionTitle & { readonly icon: string } }[] {
+  return lines.map((line) => ({ text: line.text, caller: line.caller, ...(line.gives ? { gives: keeper.mission } : {}) }));
 }
 
 /** A guided mission's thing as Oak says it: "JOY's MEDICINE BAG". */
@@ -9364,13 +9374,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
       if (keeper) {
         // Out for the ladder's first mission, its keeper rings in and gives it.
-        this.interrupt(
-          firstCatchCallsTheKeeperLines(settled.pidgey.name, keeper.words, after).map((line) => ({
-            text: line.text,
-            caller: line.caller,
-            ...(line.gives ? { gives: keeper.mission } : {}),
-          })),
-        );
+        this.interrupt(keeperOnTheLine(firstCatchCallsTheKeeperLines(settled.pidgey.name, keeper.words, after), keeper));
         return true;
       }
       this.interrupt(
@@ -9387,11 +9391,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.interrupt([firstCatchAgainLine(this.runSession?.firstCatch?.knockedOut !== false)]);
       return true;
     }
+    // No more catching to do on a raid out for the ladder's first mission: its
+    // keeper rings in and gives it all the same, or the compass turned to a
+    // thing nobody had asked for (`missedCatchCallsTheKeeperLines`).
+    const guided = this.guidedMissionThing();
+    const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
+    const keeperCall = (outOfBalls: boolean) =>
+      keeper ? keeperOnTheLine(missedCatchCallsTheKeeperLines(keeper.words, outOfBalls, { heal: this.fieldHealLine() }), keeper) : undefined;
     if (next === 'no-ball' && another && this.runSession?.firstCatch) {
       // Nothing to throw at the other one: it is passed over as tried, so the
       // compass and the chip turn to the raid's own way.
       this.runSession.firstCatch.tried = [...this.runSession.firstCatch.tried, another.id];
-      this.interrupt([FIRST_CATCH_NO_BALL_LINE]);
+      this.interrupt(keeperCall(true) ?? [FIRST_CATCH_NO_BALL_LINE]);
+      return true;
+    }
+    const call = next === 'done' ? keeperCall(false) : undefined;
+    if (call) {
+      this.interrupt(call);
       return true;
     }
     return false;

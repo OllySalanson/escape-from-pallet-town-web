@@ -2,7 +2,7 @@
 // player's, played the way somebody who does not read plays it: SPACE on anything
 // that asks, the key that goes where they can see they want to go, and nothing else.
 //
-//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko] [--try-the-ride] [--greedy] [--late] [--home [--again]] [--full-pack]] [--live]
+//   node tools/playtest/firstRaid.mjs <url> <out-dir> [--port=N] [--window=1200x768 [--dpr=1.25] | --phone=portrait|iphone|small|narrow|landscape [--dpr=1] [--touch]] [--shots] [--catch [--ko | --miss] [--try-the-ride] [--greedy] [--late] [--home [--again]] [--full-pack]] [--live]
 //
 // --phone plays it in a phone's shoes (`phone.mjs`), still by keys; each picture is
 // taken in touch play, as the phone shows it, with the touch pad up. --touch, with
@@ -21,7 +21,8 @@
 //
 // With --catch it plays on through the first raid as a newcomer follows the chip:
 // walks up to the Pidgey Oak names, fights it under half HP and throws a ball (or,
-// with --ko, knocks it out and goes to the second), then fetches Joy's MEDICINE BAG
+// with --ko, knocks it out and goes to the second; with --miss, throws every ball at
+// it at full HP, each breaking free, and runs), then fetches Joy's MEDICINE BAG
 // the compass turns to (the ride home waits for it), then walks out by the nearest
 // exit, running from anything else wild, to the result card. With --greedy it
 // goes for the raid's stake once the bag is in the pack and the ride called -
@@ -63,6 +64,9 @@ const fullPack = args.includes('--full-pack');
 const shots = args.includes('--shots');
 const playCatch = args.includes('--catch');
 const knockOut = args.includes('--ko');
+// --miss: every ball thrown at the Pidgey breaks free, all three, and then RUN - the
+// ball-first newcomer of the 12 Dec bug hunt (F2), one in three of whom misses so.
+const missEvery = args.includes('--miss');
 // Walks to the ride first, while it waits for the mission's thing, and steps on it.
 const tryTheRide = args.includes('--try-the-ride');
 const greedy = args.includes('--greedy');
@@ -573,7 +577,11 @@ try {
           // never at a trainer's Pokémon: BLUE can catch up mid-catch at forty seconds, and the
           // driver threw at his Eevee until the fight stood still (the first-missions hunt, 6 Dec 2026).
           const catchNow = target && !view.trainer && !knockOut && view.foe.hp > 0 && (toldToThrow || view.foe.hp <= view.foe.maxHp / 2);
-          if (catchNow) {
+          if (target && missEvery) {
+            // Thrown at full HP, straight away, until there is none left.
+            const ballsLeft = await page.evaluate(`${GAME}.scene.getScene('battle').bag.count('poke-ball')`);
+            await choose(ballsLeft > 0 ? 'BALL' : 'RUN');
+          } else if (catchNow) {
             await shot('ball-now');
             await choose('BALL');
           } else if (target || view.trainer) {
@@ -581,6 +589,12 @@ try {
           } else if (!(await choose('RUN'))) {
             await choose('FIGHT');
           }
+        } else if (view.mode === 'balls' && target && missEvery) {
+          // The ball is thrown on this press, and every one of its shakes rolled high, so it
+          // breaks free; only for the press, as Phaser's own drawing reads the same dice.
+          await page.evaluate(`(Math.trueRandom ??= Math.random, Math.random = () => 0.99, true)`);
+          await tap('Space');
+          await page.evaluate(`(Math.random = Math.trueRandom, true)`);
         } else if (view.mode === 'moves') {
           if (target && !movesShown) {
             movesShown = true;
@@ -620,6 +634,10 @@ try {
         // Oak taking the catch to JOY, and JOY ringing in to give her bag, each on the caller's plate.
         if (/^OAK: Caught it! Let's get/.test(line)) {
           await lineShot('oak-takes-it-to-joy');
+        }
+        // --miss: no catch, and Oak's word before JOY rings in all the same.
+        if (/^OAK: (Out of BALLS|No catch)/.test(line)) {
+          await lineShot('oak-no-catch');
         }
         if (/^JOY: /.test(line)) {
           await lineShot('joy-on-the-line');
