@@ -401,6 +401,21 @@ function bigBlock(piece: { readonly width: number; readonly height: number }): s
   return Math.min(piece.width, piece.height) >= 2 ? 'is-big' : '';
 }
 
+/** What an empty chest says when everything at home has been packed for the next raid. */
+export const CHEST_ALL_PACKED = 'All packed for the next raid.';
+
+/**
+ * What the chest's pane says when it draws nothing. The chest is everything
+ * at home, and the default lays its Potions and Poké Balls into the next
+ * raid's pack, so a chest drawn empty is often a chest packed out: a lost
+ * raid's card had flown its 2 Potions into THE CHEST, and YOUR THINGS said
+ * "The chest is empty." beside them in the Satchel (the phones bug hunt, 12
+ * Dec 2026). It says empty only when nothing is packed out of it either.
+ */
+function chestEmptyLine(view: ThingsScreen): string {
+  return view.pack.used > 0 ? CHEST_ALL_PACKED : 'The chest is empty.';
+}
+
 function stashCard(view: ThingsScreen): string {
   const tabs = pocketTabs(view.stash);
   const layout = stashLayout(view.stash, view.stashArrangement, view.stashRows);
@@ -427,7 +442,7 @@ function stashCard(view: ThingsScreen): string {
         `<button type="button" class="things-tab${tab === view.pocket ? ' is-here' : ''}" data-pocket-tab="${tab}" tabindex="-1">${POCKET_TAB_WORDS[tab]}</button>`,
     )
     .join('');
-  const empty = Object.keys(view.stash).length === 0 ? '<p class="px-empty things-empty">The chest is empty.</p>' : '';
+  const empty = Object.keys(view.stash).length === 0 ? `<p class="px-empty things-empty">${chestEmptyLine(view)}</p>` : '';
   return `<section class="px-window px-tone-secure things-stash" data-squares-more=""><header class="px-heading"><span class="things-side-name"><span class="things-chest" aria-hidden="true"></span>Chest</span><small>Safe</small></header><nav class="things-tab-strip"><span class="things-cap" aria-hidden="true">Q</span>${strip}<span class="things-cap" aria-hidden="true">E</span></nav><div class="px-scroll things-stash-scroll" data-squares>${grid}${empty}</div></section>`;
 }
 

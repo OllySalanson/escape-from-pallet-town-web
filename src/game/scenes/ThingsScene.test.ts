@@ -16,6 +16,7 @@ import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
 import { SaveManager } from '../save/SaveManager';
 import { Stash } from '../stash';
 import { ThingsScene } from './ThingsScene';
+import { CHEST_ALL_PACKED } from '../ui/thingsView';
 
 class MemoryStorage {
   private readonly values = new Map<string, string>();
@@ -365,6 +366,35 @@ describe('packing from YOUR THINGS', () => {
     const scene = thingsHolding({ 'mooring-rope': 2 }, 10);
     expect(packing(scene).packOne('mooring-rope')).toBe(false);
     expect(saved(scene).raidProgress.lastPack?.['mooring-rope'] ?? 0).toBe(0);
+  });
+});
+
+/**
+ * The phones bug hunt, 12 Dec 2026 (F1): a newcomer lost a first raid, the
+ * card flew what THE LOCKER held - their Potions - into THE CHEST, and YOUR
+ * THINGS opened on "The chest is empty." with the Potions laid into the next
+ * raid's pack by the default (`DeploymentFlow.packMedicine`). Everything the
+ * card sends home is at home: in the chest, or packed out of it, and the chest
+ * says which.
+ */
+describe('what a lost raid sent home, in YOUR THINGS', () => {
+  it('shows every thing the card flew into THE CHEST, and never calls the chest empty while it is packed', () => {
+    // The save the hunt read back after the loss: the locker's Potions, the Poké Balls Oak's kit left, and the Satchel.
+    const home = { potion: 2, 'poke-ball': 2 };
+    const scene = thingsOver({ ...home, satchel: 1 }, 5, true);
+    scene.render();
+    const html = scene.overlay.root.innerHTML;
+    const stash = (scene as unknown as { stashContents(): Record<string, number> }).stashContents();
+    // The next raid's pack, one block a thing (`item:<n>:<id>`), drawn before the locker's own squares.
+    const pack = html.slice(html.indexOf('data-grid="pack"'), html.indexOf('data-grid="locker"'));
+    for (const [itemId, quantity] of Object.entries(home)) {
+      const packed = new Set(pack.match(new RegExp(`data-grid-piece="item:\\d+:${itemId}"`, 'g')) ?? []).size;
+      expect((stash[itemId] ?? 0) + packed, itemId).toBe(quantity);
+    }
+    expect(html).not.toContain('The chest is empty.');
+    if (Object.keys(stash).length === 0) {
+      expect(html).toContain(`things-empty">${CHEST_ALL_PACKED}</p>`);
+    }
   });
 });
 

@@ -23,6 +23,7 @@ import {
   whereItIsUsed,
   MEDICINE_AT_BASE,
   type ThingsScreen,
+  CHEST_ALL_PACKED,
 } from './thingsView';
 
 const item = (id: string) => getItemById(id)!;
@@ -193,6 +194,16 @@ describe('the screen', () => {
     expect(html).not.toContain('Kept on a wipe');
     expect(html).toContain('>2/18</b>');
     expect(html).not.toMatch(/data-drop|Drop one/);
+  });
+
+  // The phones bug hunt, 12 Dec 2026: a lost raid's card flew 2 Potions into
+  // THE CHEST, and the chest here said it was empty, the Potions packed beside it.
+  it('calls the chest empty only when nothing is packed out of it either', () => {
+    expect(thingsScreen(screen({}), '')).toContain(`things-empty">${CHEST_ALL_PACKED}</p>`);
+    expect(thingsScreen(screen({}), '')).not.toContain('The chest is empty.');
+    const nothingPacked = screen({}, { pack: { name: 'Raid Pack', layout: packContents({}, { width: 6, height: 3 }), used: 0, total: 18, locked: {} } });
+    expect(thingsScreen(nothingPacked, '')).toContain('things-empty">The chest is empty.</p>');
+    expect(thingsScreen(screen({ potion: 1 }), '')).not.toContain('things-empty');
   });
 
   it('counts each kind on its own corner', () => {
