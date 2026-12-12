@@ -239,7 +239,7 @@ import {
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
-import { BANK_MISSIONS, keeperAtTheShore, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
+import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, type BankMission } from '../base/bankMissions';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
 import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
@@ -633,6 +633,12 @@ let oakWaitsAtTheHouseDoor: GridPosition | null = null;
  * BOLTHOLE's doorstep, and not again on every word with him after.
  */
 const oaksOwnStamped = new Set<string>();
+/**
+ * The missions whose keeper has said what they want this sitting - on Oak's
+ * walk to them, or spoken to at the shore. Until they have, the way mark
+ * stands before them whenever the player is free (`theWayOnWhenFree`).
+ */
+const missionsTold = new Set<string>();
 /**
  * Which of Oak's walks round waits on the player in the yard and cannot be
  * worked out from the save: on to whoever wants the next thing
@@ -1404,6 +1410,10 @@ export class BaseScene extends Phaser.Scene {
    * past the door he meant (missions first-hour playtest, 6 Dec 2026).
    */
   private sentIn = false;
+  /** Oak on his way from THE BOLTHOLE's door to his lab's cloud (`oakToHisShore`): nobody is waiting there yet. */
+  private oakGoesToHisShore = false;
+  /** How long since the free way mark was last worked out (`settleTheWayOn`). */
+  private wayOnCheckMs = WAY_ON_CHECK_MS;
   /**
    * Oak beside THE BOLTHOLE's door with his own want still to say
    * (`oakWaitsAtTheHouseDoor`), and the doorstep he sent the player in from:
@@ -1896,6 +1906,8 @@ export class BaseScene extends Phaser.Scene {
     this.toJoysDoor = null;
     this.intoJoysDoor = false;
     this.sentIn = false;
+    this.oakGoesToHisShore = false;
+    this.wayOnCheckMs = WAY_ON_CHECK_MS;
     this.oakAtTheHouseDoor = null;
     this.followingJoyIn = null;
     this.joysBagWaits = false;
@@ -5441,6 +5453,7 @@ export class BaseScene extends Phaser.Scene {
   private keeperGivesTheMission(escort: Escort, oak: ScriptedWalker): void {
     escort.phase = 'talking';
     const { shore, errand } = escort.mission;
+    missionsTold.add(errand.id);
     this.facing = directionBetween(this.currentTile, shore) ?? this.facing;
     this.player.setFrame(getIdleFrame(this.facing));
     oak.face(facingToward(oak.tile, shore));
@@ -5966,7 +5979,9 @@ export class BaseScene extends Phaser.Scene {
     }
     this.dropShoreKeeper();
     const path = straightestPath(oak.tile, oak.facing, mission.shore, (tile) => this.isBlocked(tile) || sameTile(tile, this.currentTile));
+    this.oakGoesToHisShore = true;
     const stand = (): void => {
+      this.oakGoesToHisShore = false;
       oak.destroy();
       if (!this.shoreKeeper && keeperAtTheShore(this.savedGame.raidProgress) === mission) {
         this.placeShoreKeeper();
@@ -9327,6 +9342,7 @@ export class BaseScene extends Phaser.Scene {
    * where it is - or, with it home already, take it there and then.
    */
   private speakToShoreKeeper(mission: BankMission, at: GridPosition): void {
+    missionsTold.add(mission.errand.id);
     // Spoken to by the player Oak is walking to them: they are there.
     const walk = this.walkingWithOak();
     if (walk?.spot && walk.mission === mission && Math.abs(walk.spot.x - at.x) + Math.abs(walk.spot.y - at.y) === 1) {
@@ -11006,16 +11022,14 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * A save yet to go on a raid is shown the way to one, with no words
-   * (`base/wayMark.ts`), and a newcomer home from one is shown the way back to
-   * THE RAID ARENA's door (`showsTheWayToTheArena`), or to Joy's while she is
-   * the only way on (`yardWayMarkDoor`).
+   * A save yet to go on a raid is shown the way up the hall's runner to the
+   * rail, with no words (`base/wayMark.ts`). The yard's way mark is
+   * `settleTheWayOn`'s.
    */
   private showTheWayToTheArena(): void {
     if (this.choosing || this.visit || !showsTheWayToTheArena(this.savedGame.raidProgress)) {
       return;
     }
-    const room = this.place.room?.room;
     if (this.arena) {
       // Up the runner the first time, and the second as Oak leads them back to
       // it: from then on the rail has its own words (`RAIL_HINT`).
@@ -11024,19 +11038,68 @@ export class BaseScene extends Phaser.Scene {
       }
       const rail = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x).reduce((a, b) => (a.y > b.y ? a : b));
       this.runnerWayMarks = new RunnerWayMarks(this, rail.y * TILE_SIZE + TILE_SIZE / 2, this.still);
-    } else if (!room) {
-      // Or Joy's door, while nobody at base can fight and her Center is open (`yardWayMarkDoor`).
-      const progress = this.savedGame.raidProgress;
-      const away = awayOnRaid(this.savedGame);
-      const home = this.savedGame.stash.listPokemon().filter((stored) => !away.has(stored.id));
-      const nobodyCanFight = home.length > 0 && home.every((stored) => stored.pokemon.isFainted);
-      const goesTo = yardWayMarkDoor(nobodyCanFight, hasLifted('center', cloudBanksLifted(progress)));
-      const tiles = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles ?? [];
-      const door = tiles[Math.floor((tiles.length - 1) / 2)];
-      if (door) {
-        this.yardWayMark = new YardWayMark(this, doorstep(door), 'up', TILE_SIZE, this.still, harbourSigns());
+    }
+  }
+
+  /**
+   * Where the yard's way mark stands while the player is free - nobody leading
+   * them, nothing being said - and the way to face there: before the keeper at
+   * the shore while they have a word to say (`keeperHasAWord`), so whoever has
+   * the next mission is the next thing shown; else, for a newcomer, THE RAID
+   * ARENA's door (`showsTheWayToTheArena`), or Joy's while she is the only way
+   * on (`yardWayMarkDoor`). Null for nothing to show, and anywhere but the yard.
+   */
+  private theWayOnWhenFree(): { readonly spot: GridPosition; readonly face: Direction } | null {
+    if (this.place.room || this.arena || this.choosing || this.visit) {
+      return null;
+    }
+    const keeper = this.shoreKeeper;
+    if (keeper?.sprite.visible) {
+      const { errand } = keeper.mission;
+      if (keeperHasAWord(missionsTold.has(errand.id), this.favourHere(errand.giver)?.kind === 'thanks')) {
+        const before = beforeTheKeeper(keeper.mission, (tile) => !this.isBlocked(tile) && !this.underCloud(tile) && doorAt(tile) === undefined);
+        if (before) {
+          return { spot: before.tile, face: before.face };
+        }
       }
     }
+    const progress = this.savedGame.raidProgress;
+    if (!showsTheWayToTheArena(progress)) {
+      return null;
+    }
+    const away = awayOnRaid(this.savedGame);
+    const home = this.savedGame.stash.listPokemon().filter((stored) => !away.has(stored.id));
+    const nobodyCanFight = home.length > 0 && home.every((stored) => stored.pokemon.isFainted);
+    const goesTo = yardWayMarkDoor(nobodyCanFight, hasLifted('center', cloudBanksLifted(progress)));
+    const tiles = BASE_DOORS.find((each) => each.screen === goesTo)?.tiles ?? [];
+    const door = tiles[Math.floor((tiles.length - 1) / 2)];
+    return door ? { spot: doorstep(door), face: 'up' } : null;
+  }
+
+  /**
+   * The player free in the yard, the way mark is put where `theWayOnWhenFree`
+   * says, a few times a second: a keeper told or a thing handed over moves it
+   * on, to the next keeper or to THE RAID ARENA's door. While somebody leads
+   * them it is left where the walk put it.
+   */
+  private settleTheWayOn(deltaMs: number): void {
+    this.wayOnCheckMs += deltaMs;
+    if (this.wayOnCheckMs < WAY_ON_CHECK_MS) {
+      return;
+    }
+    this.wayOnCheckMs = 0;
+    const led =
+      this.escort !== null || this.toJoysDoor !== null || this.sentIn || this.oakAtTheHouseDoor !== null || this.oakGoesToHisShore || (this.cloud?.frozen ?? false);
+    if (led || this.place.room || this.arena) {
+      return;
+    }
+    const way = this.theWayOnWhenFree();
+    const mark = this.yardWayMark;
+    if (mark && way && sameTile(mark.spot, way.spot) && mark.face === way.face) {
+      return;
+    }
+    mark?.destroy();
+    this.yardWayMark = way ? new YardWayMark(this, way.spot, way.face, TILE_SIZE, this.still, harbourSigns()) : null;
   }
 
   /**
@@ -11057,6 +11120,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private tendTheWayMarks(deltaMs: number): void {
+    this.settleTheWayOn(deltaMs);
     if (!this.yardWayMark && !this.runnerWayMarks) {
       return;
     }
@@ -13468,6 +13532,8 @@ const OWN_WAY_HINT = '[ESC] YOUR OWN WAY';
 
 /** The longest walk to a way mark that is searched for, in tiles: the harbour corner to corner, and round the bay. */
 const WAY_MARK_WALK_LIMIT = 400;
+/** How often the free way mark is worked out again (`settleTheWayOn`): soon enough to follow a word said, seldom enough to cost nothing. */
+const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
 
