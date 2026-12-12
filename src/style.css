@@ -845,6 +845,63 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
   height: calc(var(--gu, 1px) * 16);
   image-rendering: pixelated;
 }
+/* Where it has the room, the key says what it is as the bar's tile does - its
+   keycap in ink, the picture, OAK - stacked down the column (`is-tall`) or side
+   by side along a row (`is-wide`); a square has room for the picture alone. A
+   picture with no word was taken for a warning sign (the usability test, 12 Dec
+   2026). The word is Orange Kid at its own 12.5-pixel grid, in the picture's
+   whole pixels. */
+.stage-frame-oak .oak-cap,
+.stage-frame-oak .oak-word {
+  display: none;
+  font-family: 'Orange Kid', monospace;
+  font-size: calc(var(--gu, 1px) * 12.5);
+  line-height: 1;
+  white-space: nowrap;
+  /* Each its own transparent layer, so the letters are antialiased in greys
+     rather than the LCD's colour fringes (as `.px-screen` is). */
+  position: relative;
+  will-change: transform;
+}
+.stage-frame-oak:is(.is-tall, .is-wide):not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Down the column: the picture, OAK under it, and its key under that. */
+.stage-frame-oak.is-tall {
+  flex-direction: column;
+  gap: var(--gu, 1px);
+}
+.stage-frame-oak.is-tall .oak-cap {
+  order: 1;
+}
+.stage-frame-oak.is-wide {
+  gap: calc(var(--gu, 1px) * 2);
+}
+.stage-frame-oak:is(.is-tall, .is-wide) :is(.oak-cap, .oak-word) {
+  display: block;
+}
+/* The keycap's ink is drawn behind it rather than as its background, which
+   would make its layer opaque. */
+.stage-frame-oak .oak-cap {
+  min-width: calc(var(--gu, 1px) * 12);
+  height: calc(var(--gu, 1px) * 12);
+  padding: 0 calc(var(--gu, 1px) * 2);
+  color: #ffffff;
+  text-align: center;
+  line-height: calc(var(--gu, 1px) * 12);
+}
+.stage-frame-oak .oak-cap::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #221d1e;
+}
+.stage-frame-oak .oak-word {
+  color: #221d1e;
+}
 .stage-frame-oak.is-ring-now {
   animation: key-ring 0.3s steps(6, end) 4;
 }

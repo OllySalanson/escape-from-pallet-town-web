@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BELT_BUTTON, cornerTaken, frameLayout, RING, type FrameInput } from './stageFrame';
+import { BELT_BUTTON, cornerTaken, frameLayout, OAK_KEY_ALONG, OAK_KEY_DOWN, oakKeyMarkup, RING, type FrameInput } from './stageFrame';
 
 const window = (overrides: Partial<FrameInput>): FrameInput => ({
   viewportWidth: 1920,
@@ -94,9 +94,13 @@ describe('the frame round the game', () => {
       expect(box.width % unit).toBe(0);
       if (index > 0) {
         expect(box.x).toBe(column[0].x);
-        expect(box.y).toBe(column[index - 1].y + box.height + unit);
+        expect(box.y).toBe(column[index - 1].y + column[index - 1].height + unit);
       }
     }
+    // Oak's key is a column of buttons tall, room for its keycap, picture and
+    // word: a picture alone was taken for a warning sign (the usability test, 12 Dec 2026).
+    expect(oak!.width).toBe(button!.width);
+    expect(oak!.height).toBe(OAK_KEY_DOWN * button!.height + (OAK_KEY_DOWN - 1) * unit);
     // The tab stands at the middle of the right edge, 112 pixels tall.
     expect(oak!.y + oak!.height).toBeLessThanOrEqual(viewportHeight / 2 - 56);
   });
@@ -115,6 +119,15 @@ describe('the frame round the game', () => {
     }
     expect(button!.y).toBeLessThan(canvas.y);
     expect(oak!.y + oak!.height).toBeLessThanOrEqual(412 / 2 - 56);
+  });
+
+  it('keeps Oak\'s key to one button where the column has no room for it to be taller', () => {
+    // 915x360 at 1x: four 24-pixel buttons fit above the FEEDBACK tab, and five do not.
+    const canvas = { x: 257, y: 52, width: 400, height: 256 };
+    const { button, oak } = frameLayout(window({ viewportWidth: 915, viewportHeight: 360, canvas, bar: null, unit: 1, fullScreenButton: true, controlsButtons: true }));
+    expect(button!.width).toBe(24);
+    expect(oak!.height).toBe(oak!.width);
+    expect(oak!.y + oak!.height).toBeLessThanOrEqual(360 / 2 - 56);
   });
 
   it('holds SETTINGS and HELP at the top where the browser has no full screen', () => {
@@ -137,6 +150,8 @@ describe('the frame round the game', () => {
     }
     expect(row.map((box) => box.x)).toEqual([...row.map((box) => box.x)].sort((a, b) => a - b));
     expect(oak!.x + oak!.width).toBe(389);
+    expect(oak!.width).toBe(OAK_KEY_ALONG * button!.width + OAK_KEY_ALONG - 1);
+    expect(oak!.height).toBe(button!.height);
     expect(controls!.help.x + controls!.help.width).toBe(oak!.x - 1);
     expect(controls!.settings.x + controls!.settings.width).toBe(controls!.help.x - 1);
   });
@@ -160,8 +175,11 @@ describe('the frame round the game', () => {
     }
     expect(help.x + help.width).toBe(canvas.x + canvas.width - unit);
     expect(settings.x + settings.width).toBe(help.x - unit);
-    // Oak's key, while he rings, to the left of SETTINGS, so SETTINGS and HELP never move.
+    // Oak's key, while he rings, to the left of SETTINGS, so SETTINGS and HELP
+    // never move, and wide enough for its keycap, picture and word.
     expect(oak!.x + oak!.width).toBe(settings.x - unit);
+    expect(oak!.width).toBe(OAK_KEY_ALONG * settings.width + (OAK_KEY_ALONG - 1) * unit);
+    expect(oak!.height).toBe(settings.height);
   });
 
   it('keeps SETTINGS and HELP in the frame wherever it has a margin for them', () => {
@@ -179,6 +197,16 @@ describe('the frame round the game', () => {
 
   it('has no button when not asked: the bar holds the tile', () => {
     expect(frameLayout(window({ fullScreenButton: false })).button).toBeNull();
+  });
+});
+
+describe('Oak\'s key in the frame', () => {
+  // Four laptop players took the picture alone for a warning sign and none
+  // opened the wireless; on the phone the pad's key said OAK and was tapped
+  // (the usability test, 12 Dec 2026).
+  it('says what it is as the bar\'s tile does: its keycap, his picture and OAK', () => {
+    const markup = oakKeyMarkup('KeyO');
+    expect(markup).toMatch(/<span class="oak-cap">O<\/span><img [^>]*radio-mast[^>]*><span class="oak-word">OAK<\/span>/);
   });
 });
 
