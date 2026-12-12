@@ -123,6 +123,18 @@ describe("a ball's preview card", () => {
     expect(ballPreviewLines(getStarterSpecies('charmander')).slice(0, 1)).toEqual(['FIRE']);
     expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[0]).toBe('GRASS · POISON');
   });
+
+  /**
+   * BULBASAUR's card said "Beats the first gym's water types" at the rail, the
+   * first minute of a new game, before anybody has said what a gym is: two of
+   * five first-hour players did not know (usability test, 12 Dec 2026).
+   */
+  it('says what each starter is good for without a word the newcomer has not met yet', () => {
+    expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[1]).toBe('Beats water types');
+    for (const { id } of STARTER_SPECIES) {
+      expect(ballPreviewLines(getStarterSpecies(id)).join(' ')).not.toMatch(/\bgym/i);
+    }
+  });
 });
 
 describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {

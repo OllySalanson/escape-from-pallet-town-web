@@ -11,8 +11,10 @@ export const STARTER_NOTES: Readonly<Record<StarterSpeciesId, string>> = {
   // defense' either, which was the same stat jargon (the harbour critic tour,
   // 26 Nov 2026). Grass hits Water twice as hard, and MISTY's gym is the vale's
   // first (`world/valeQuarters.ts`); base Speed 65 against 45 and 43; base
-  // Defense 65 against 49 and 43.
-  bulbasaur: 'Beats the first gym’s water types',
+  // Defense 65 against 49 and 43. Not 'the first gym's water types': four of
+  // five first-hour players on 12 Dec 2026 met the card before the word gym,
+  // and two did not know what one was (usability report, finding 12).
+  bulbasaur: 'Beats water types',
   charmander: 'The quickest: often hits first',
   squirtle: 'Hardest to knock down with a tackle',
 };
