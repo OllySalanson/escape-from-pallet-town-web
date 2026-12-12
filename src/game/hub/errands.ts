@@ -541,11 +541,12 @@ export const ERRANDS: readonly Errand[] = [
     asks: ["A MEOWTH's been robbing THE BOLTHOLE!", 'It took the key to THE CROSSING.'],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
     // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).
-    // He lets them keep the key, so it can turn in the door a moment later; it
-    // said "somebody left this on your step", which made the house theirs before
-    // Oak did, and the key turned after it had been given away (the first-hour
-    // tester, 8 Dec 2026).
-    thanks: ['Well I never - you found it!', 'Keep it - and this, off the step.'],
+    // The key is handed over and still turns in the door a moment later, so his
+    // second line says whose the house is and where the cushion was: "Keep it -
+    // and this, off the step." was read by three of five first-hour players as
+    // keeping the key they had just handed him ("Keep what? I just gave it to
+    // you.", the usability test, 12 Dec 2026).
+    thanks: ['Well I never - you found it!', 'Your house! This was on its step.'],
     // The last line is where the key will be: said only once the bag where the
     // player fell is past (`LOST_THING_WAITS_LINE`), so the first says nothing of it.
     lost: ["Lost the key? Well, I've seen worse on this beat.", 'That MEOWTH will have it back in its hoard in THE CROSSING.'],

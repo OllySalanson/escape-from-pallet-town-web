@@ -237,6 +237,25 @@ describe('errands', () => {
     expect(named).toEqual(["You handed over BROCK'S CRATE.", ...brock.thanks.map((line) => `BROCK: "${line}"`), 'You received TM39 from BROCK.']);
   });
 
+  // The usability test, 12 Dec 2026: "Keep it - and this, off the step." was
+  // read by three of five first-hour players as keeping the key they had just
+  // handed over ("Keep what? I just gave it to you."). Between "You handed over
+  // the BOLTHOLE KEY." and "You received a BALL CUSHION." he says the house is
+  // theirs and where the cushion was, and tells them to keep nothing.
+  it("has the POLICEMAN say the house is the player's as the key is handed over, and the cushion was on its step", () => {
+    const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
+    const named = (line: string) => `POLICEMAN: "${line}"`;
+    expect(errandLines({ kind: 'thanks', errand: key }, key.reward, named)).toEqual([
+      'You handed over the BOLTHOLE KEY.',
+      'POLICEMAN: "Well I never - you found it!"',
+      'POLICEMAN: "Your house! This was on its step."',
+      'You received a BALL CUSHION.',
+    ]);
+    for (const line of key.thanks) {
+      expect(line).not.toMatch(/\bkeep\b/i);
+    }
+  });
+
   // The first-session critic, 7 Dec 2026: the heal ended on three boxes and a
   // job in YOUR THINGS. Put on the partner, they are one box of hers, and the
   // next fight shows what they do.
