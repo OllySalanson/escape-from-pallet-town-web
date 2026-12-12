@@ -3909,7 +3909,7 @@ export class BattleScene extends Phaser.Scene {
     return [line];
   }
 
-  /** The first raid's catch: "throw a BALL now", once, the turn it drops under half (`catchLessonMessage`). */
+  /** The first raid's catch: "BALL it now! It may break free.", once, the turn it drops to two thirds (`catchLessonMessage`). */
   private catchLessonLine(): string[] {
     if (this.catchLesson !== 'owed') {
       return [];

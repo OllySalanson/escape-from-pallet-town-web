@@ -544,9 +544,9 @@ try {
         if (view.message && view.message.text !== lastLine) {
           lastLine = view.message.text;
           stalled = 0;
-          toldToThrow ||= lastLine.includes('BALL it before it faints');
+          toldToThrow ||= lastLine.includes('BALL it now!');
           say(`the fight says: ${lastLine}`);
-          if (target && /Weaken it with FIGHT|^(OAK: )?Hurt\?|Weak enough!/.test(lastLine)) {
+          if (target && /Weaken it with FIGHT|^(OAK: )?Hurt\?|BALL it now!/.test(lastLine)) {
             // The teaching fight's lessons, once each line has typed out.
             await wait(1200);
             await shot('lesson');
