@@ -15789,7 +15789,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The tiles a hunter may come in sight on: wholly on the screen, a tile in
    * from every edge so the figure is never cut by one, and below the top row
-   * the clock and the compass stand over.
+   * the clock and the compass stand over - and never one where something is
+   * drawn over a figure (`figureCoveredAt`), so it is seen whole.
    */
   private packSight(): PackSight {
     const view = this.cameras.main.worldView;
@@ -15798,7 +15799,30 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       top: Math.ceil(view.top / TILE_SIZE) + 2,
       right: Math.floor(view.right / TILE_SIZE) - 2,
       bottom: Math.floor(view.bottom / TILE_SIZE) - 2,
+      covered: (tile) => this.figureCoveredAt(tile),
     };
+  }
+
+  /**
+   * Whether a figure standing on this tile would be drawn behind something: a
+   * crown, a brim or a lid over its tile or the tile its head reaches into,
+   * or anybody - a person, a Pokemon, a berry tree - standing on the row in
+   * front, whose picture reaches up over its body (`depths.ts`).
+   */
+  private figureCoveredAt(tile: GridPosition): boolean {
+    const { layers } = this.currentMap;
+    const over = [layers.canopy, layers.brim, layers.roofGround, layers.roof];
+    for (const y of [tile.y, tile.y - 1]) {
+      if (over.some((layer) => (layer.tiles[y]?.[tile.x] ?? -1) >= 0)) {
+        return true;
+      }
+    }
+    const front = { x: tile.x, y: tile.y + 1 };
+    const at = (held: GridPosition): boolean => held.x === front.x && held.y === front.y;
+    return (
+      this.currentMap.entities.some((entity) => this.entityHeldTiles(entity).some(at)) ||
+      this.trainersForCurrentMap().some((trainer) => at(trainer.position))
+    );
   }
 
   /**
@@ -15959,8 +15983,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The pack on screen: each hunter near enough to be seen, walking between
    * tiles at its own pace, shaking on the spot through a snag, with its "!"
-   * up for a moment after it sees you. Those further off are hidden, and a
-   * figure is made the first time its hunter comes near.
+   * up for a moment after it sees you (come in sight, until your first
+   * step). Those further off are hidden, and a figure is made the first time
+   * its hunter comes near.
    */
   private drawHunterPack(): void {
     const pack = this.hunterPackHere();
@@ -15997,7 +16022,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const marked = this.packMarks.get(id);
       if (marked) {
         const elapsed = this.time.now - marked.atMs;
-        if (elapsed >= PACK_MARK_MS) {
+        // Come in sight, its "!" stays up for as long as it stands waiting for your first step.
+        if (elapsed >= PACK_MARK_MS && hunter.holdsTillYouMove !== true) {
           marked.mark.destroy();
           this.packMarks.delete(id);
         } else {

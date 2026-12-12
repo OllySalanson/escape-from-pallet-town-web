@@ -236,6 +236,11 @@ page's clock to 6:58:30 before the game loads (a `Date` shifted by an init scrip
 `__moveClock(ms)` moves on), deploys a new save and photographs the raid clock chip either side of
 7 am: a raid that left at dawn says DAWN all the way (`docs/screens/dawn-raid-clock/`).
 
+`firstHunterSeen.mjs <pixels test-mode build url> <out-dir> <name> [--phone=portrait] [--at=x,y]`
+deploys a new save at midday, finds the first tile of Millbrook's orchard from which the hunter
+would come in sight with a figure in front of him (or takes `--at`), sends him in sight from there as
+the lift does, and photographs him arriving and 2.5 s on (`docs/screens/first-hunter-seen/`).
+
 `graveyardRaid.mjs <test-mode build url> <storage.json> [--level=N] [--team=..] [--pack=..]`
 puts the page's clock at eleven at night, deploys at Moor Top, walks the sheep track
 through the fog to the Moor Chapel's churchyard and writes the page's whole storage
