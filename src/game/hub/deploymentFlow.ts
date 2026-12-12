@@ -531,7 +531,7 @@ export class DeploymentFlow {
     const chosen = this.packItemId;
     return packsIn(this.stash.listItems()).map(({ itemId, held }) => {
       const squares = packSquares(itemId);
-      const holds = fitsInGrid(this.chosenContents, packGridFor(itemId));
+      const holds = fitsInGrid(this.packToKeep, packGridFor(itemId));
       return {
         itemId,
         name: packName(itemId),
@@ -561,7 +561,7 @@ export class DeploymentFlow {
     if (itemId === this.packItemId) {
       return undefined;
     }
-    if (!fitsInGrid(this.chosenContents, packGridFor(itemId))) {
+    if (!fitsInGrid(this.packToKeep, packGridFor(itemId))) {
       return `${packName(itemId)} holds ${packSquares(itemId)} squares and you have packed ${this.bagCells.used}. Take something out first.`;
     }
     // The medicine the default packed is not the player's choice yet, so it
@@ -588,11 +588,15 @@ export class DeploymentFlow {
   }
 
   /**
-   * What is packed less whatever the medicine default put in and the player
-   * has not touched since - the part of the pack that is the player's own
-   * choice, and so the part a change of pack has to make room for.
+   * What is packed less whatever the default put in and the player has not
+   * touched since - the part of the pack that is the player's own choice, and
+   * so the part a change of pack has to make room for, and the only part kept
+   * for the next loadout (`SaveManager.choosePack`). Kept whole, the default's
+   * counts came back as choices: a chest short of Poke Balls packed one, and
+   * the next pack still went down with one after Oak had handed over five
+   * (the bug hunt of 12 Dec 2026, F1).
    */
-  private get chosenContents(): Readonly<Record<string, number>> {
+  public get packToKeep(): Readonly<Record<string, number>> {
     const contents: Record<string, number> = { ...this.packedContents };
     for (const itemId of this.prepacked.keys()) {
       if (this.isPrepacked(itemId)) {
