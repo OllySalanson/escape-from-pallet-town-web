@@ -2697,7 +2697,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     // Up the hall behind Oak: their steps are his to take until they are at the rail (`walkUpTheHall`).
-    if (this.walkedUpTheHall()) {
+    if (this.upTheHall) {
       this.walkUpTheHall(deltaMs);
       return;
     }
@@ -5682,11 +5682,6 @@ export class BaseScene extends Phaser.Scene {
     this.tale?.teller.end();
     this.tale?.bubble?.destroy();
     this.tale = null;
-  }
-
-  /** Whether Oak is walking the player up the hall: from his setting off until they stand at the top of the runner. */
-  private walkedUpTheHall(): boolean {
-    return this.upTheHall !== null;
   }
 
   /**
