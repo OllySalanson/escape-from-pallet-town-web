@@ -617,17 +617,26 @@ describe('at the rail', () => {
   };
 
   /**
-   * The first look down is the pit and one JUMP IN. It asked over a picture of
-   * what was SAFE, AT RISK and AT HOME with the cursor on NOT YET, and a
-   * newcomer who pressed the SPACE just taught was bounced back to the hall
-   * from a sum about losing things they did not own yet (first-session
-   * critic, round 1, 7 Dec 2026). The critic's problem 5 still holds: one
-   * SPACE at the rail is never the jump, the look is.
+   * The first look down is the pit and one JUMP IN. It asked with the cursor
+   * on NOT YET, and a newcomer who pressed the SPACE just taught was bounced
+   * back to the hall (first-session critic, round 1, 7 Dec 2026), so NOT YET
+   * went. The SAFE / AT RISK / AT HOME strip stands over JUMP IN all the same,
+   * no button of its own, because three of five fresh players jumped not
+   * knowing what a raid could cost (the usability test, 12 Dec 2026). The
+   * critic's problem 5 still holds: one SPACE at the rail is never the jump,
+   * the look is.
    */
-  it('looks down at the first jump with one JUMP IN and nothing to read, and goes straight over on it', () => {
+  it('looks down at the first jump over the strip of what is safe and at risk, with one JUMP IN, and goes straight over on it', () => {
     const { said, asked, opened } = lookDown(saved(NOTHING_NEW));
     expect(said).toEqual([]);
-    expect(asked).toEqual([{ question: '', options: ['JUMP IN'], keysArmingMs: RELEASE_ARMING_MS }]);
+    expect(asked).toEqual([
+      {
+        question: '',
+        options: ['JUMP IN'],
+        says: 'SAFE: CHARMANDER, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: POKÉ BALL ×2',
+        keysArmingMs: RELEASE_ARMING_MS,
+      },
+    ]);
     expect(opened).toEqual([['rim', true]]);
   });
 

@@ -1119,7 +1119,7 @@ export class BaseScene extends Phaser.Scene {
   private portal: ArenaPortalView | null = null;
   /** Where the hall's camera stood as a jump began, less however far the portal had moved by then. */
   private jumpScroll: { readonly x: number; readonly y: number } | null = null;
-  /** The first look down into the pit: the portal, and one JUMP IN. */
+  /** The first look down into the pit: the portal, the kit's strip, and one JUMP IN. */
   private firstJumpAsking = false;
   /** What the player is getting ready with in THE RAID ARENA's hall (`base/arenaKit.ts`). */
   private kit: ArenaKit | null = null;
@@ -7029,12 +7029,15 @@ export class BaseScene extends Phaser.Scene {
       // The first look down is the pit and one JUMP IN (`FIRST_JUMP_ANSWERS`),
       // and BACK steps away: the look is the confirm, so one press never
       // throws a newcomer into the vale, and the second is the jump. It used
-      // to ask over a picture of what was SAFE, AT RISK and AT HOME, its
-      // cursor on NOT YET, and a newcomer who pressed the SPACE just taught
-      // was bounced back to the hall from a sum about losing things before
-      // they owned any (first-session critic, round 1, 7 Dec 2026). That
-      // picture is first asked at the second jump, over a catch the player
-      // chose to bring (`hub/benchOffer.ts`). JUMP IN takes no press for
+      // to ask with its cursor on NOT YET, and a newcomer who pressed the
+      // SPACE just taught was bounced back to the hall (first-session critic,
+      // round 1, 7 Dec 2026), so NOT YET went and the picture went with it.
+      // The picture is back without the button: the SAFE / AT RISK / AT HOME
+      // strip stands over JUMP IN and goes with the box when it is pressed,
+      // because three of five fresh players jumped not knowing a raid could
+      // cost them anything, and the one who saw it at the second jump called
+      // it the clearest thing in the hour (the usability test, 12 Dec 2026;
+      // the captain's pick). JUMP IN takes no press for
       // `RELEASE_ARMING_MS`, so OK tapped on through Oak's lines at the rail
       // still never jumps (first-hour playtest, 3 Dec 2026). SPACE at the
       // rail is learned only by going over, so its hint stays until then.
@@ -7048,7 +7051,7 @@ export class BaseScene extends Phaser.Scene {
             this.openHallPanel('rim', true);
           }
         },
-        { options: FIRST_JUMP_ANSWERS, keysArmingMs: RELEASE_ARMING_MS },
+        { options: FIRST_JUMP_ANSWERS, picture: this.kitPicture(kit), keysArmingMs: RELEASE_ARMING_MS },
       );
       return;
     }
