@@ -56,6 +56,7 @@ import {
   slotRef,
   unitAt,
   type BattleCombatant,
+  type BattleEvent,
   type BattleState,
 } from '../pokemon/battle/battleEngine';
 import { BULBASAUR, PIDGEY, SQUIRTLE, getSpeciesById } from '../pokemon/species';
@@ -216,6 +217,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
     }),
     advance: vi.fn(),
     holdWithNote: vi.fn(),
+    showProgress: vi.fn(),
     isCurrentMessageComplete: false,
     visibleText: '',
     shownMessages: [] as string[],
@@ -267,7 +269,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
       }
       const key = `${side}${slot}`;
       plates.set(key, {
-        container: { destroy: vi.fn(), setVisible: vi.fn(), setY: vi.fn() },
+        container: { add: vi.fn(), destroy: vi.fn(), setVisible: vi.fn(), setY: vi.fn() },
         hpBar: graphicsStub(),
         barX: 0,
         barY: 0,
@@ -406,6 +408,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
     shownStatus: new Map(),
     pendingCombatMessages: [],
     combatLinesShown: 0,
+    repeatsRead: new Set(),
     pendingChoices: [],
     // What each slot has answered this turn: class fields too.
     struggleLines: new Map(),
@@ -477,6 +480,69 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
 }
 
 describe('BattleScene command presentation', () => {
+  it('reads a LEFTOVERS heal once a fight, then shows the next ones without a line to press', () => {
+    // Rosa's playtest, 12 Dec 2026: every turn of a hunter fight carried
+    // "SQUIRTLE's LEFTOVERS restored its HP a little!", one more press each.
+    const { scene, dialog } = createBattleSceneHarness();
+    Object.assign(scene as object, { commandTexts: [] });
+    const internals = scene as unknown as {
+      showCombatEvents(events: readonly BattleEvent[]): void;
+      onMessagesComplete(): void;
+      isPresentingCombatEvents: boolean;
+    };
+    const turn: readonly BattleEvent[] = [
+      { type: 'stat-stage-changed', user: 'enemy', name: 'Shellder', stat: 'defense', stages: 1 },
+      { type: 'gear-heal', user: 'player', name: 'Squirtle', item: 'Leftovers', amount: 1 },
+    ];
+    const heals = (): string[] => dialog.shownMessages.filter((line) => line.includes('LEFTOVERS'));
+
+    internals.showCombatEvents(turn);
+    internals.onMessagesComplete();
+    expect(heals()).toEqual(["Your SQUIRTLE's LEFTOVERS restored its HP a little!"]);
+    internals.onMessagesComplete();
+    expect(internals.isPresentingCombatEvents).toBe(false);
+
+    internals.showCombatEvents(turn);
+    internals.onMessagesComplete();
+    // The heal is watched: no new line, and the turn read on by itself.
+    expect(heals()).toHaveLength(1);
+    expect((dialog as unknown as { showProgress: ReturnType<typeof vi.fn> }).showProgress).toHaveBeenCalledWith('');
+    expect(internals.isPresentingCombatEvents).toBe(false);
+  });
+
+  it('reads a foe raising its own stat once a fight, then plays the same raise without lines', () => {
+    // The same playtest: LORELEI's SHELLDER used WITHDRAW for eight turns, two
+    // lines a turn. The engine is untouched; only the repeats are watched.
+    const { scene, dialog } = createBattleSceneHarness();
+    Object.assign(scene as object, { commandTexts: [] });
+    const internals = scene as unknown as {
+      showCombatEvents(events: readonly BattleEvent[]): void;
+      onMessagesComplete(): void;
+      isPresentingCombatEvents: boolean;
+    };
+    const withdraw: readonly BattleEvent[] = [
+      { type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Withdraw' },
+      { type: 'stat-stage-changed', user: 'enemy', name: 'Shellder', stat: 'defense', stages: 1 },
+    ];
+    const read = (): number => dialog.shownMessages.filter((line) => line.includes('SHELLDER')).length;
+    const playOut = (events: readonly BattleEvent[]): void => {
+      internals.showCombatEvents(events);
+      for (let presses = 0; internals.isPresentingCombatEvents && presses < 10; presses += 1) {
+        internals.onMessagesComplete();
+      }
+    };
+
+    playOut(withdraw);
+    expect(read()).toBe(2);
+    playOut(withdraw);
+    playOut([withdraw[0], { type: 'stat-capped', user: 'enemy', name: 'Shellder', stat: 'defense', rising: true }]);
+    expect(read()).toBe(2);
+    // A move that hurts is always read, whoever used it before.
+    playOut([{ type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Tackle', target: 'player', damage: 3 }]);
+    playOut([{ type: 'used-move', user: 'enemy', name: 'Shellder', move: 'Tackle', target: 'player', damage: 3 }]);
+    expect(read()).toBe(4);
+  });
+
   it('tells test mode the HP the plate shows, which falls with the line that says so', () => {
     // Three AI playtesters on 23 Nov 2026 read the hit landing before it was
     // announced: the turn is resolved before its lines, and test mode read the

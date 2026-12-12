@@ -73,7 +73,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
-import { iconTextureKey, itemIconName } from '../ui/icons';
+import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { openNamingScreen } from '../ui/NamingScreenOverlay';
 import { moveChoiceMessage } from '../ui/moveChooser';
@@ -309,6 +309,10 @@ type BattleAction =
 const COMMAND_Y = BATTLE_PANEL.y;
 /** A bag card's picture, at the art's own size, and the room it takes before the name. */
 const BAG_ICON_ROOM = 18;
+/** How long a line watched rather than read stands (`quietSteps`): the bar's own walk and a breath. */
+const QUIET_BEAT_MS = 550;
+/** How long a Pokemon flashes white as a stat it raised again rises. */
+const QUIET_FLASH_MS = 120;
 const BAG_ICON_SIZE = 16;
 /** How far a bag card reaches left of its picture. */
 const BAG_CARD_PAD = 1;
@@ -695,6 +699,11 @@ export class BattleScene extends Phaser.Scene {
   private mode: CommandMode = 'main';
   /** Combat lines put up this fight, so a timer set for one line never moves on another. */
   private combatLinesShown = 0;
+  /**
+   * The lines of this fight read once and watched after (`quietSteps`): a
+   * holder's gear heal, and a Pokemon raising its own stat with the same move.
+   */
+  private repeatsRead = new Set<string>();
   private selectedCommand = 0;
   /**
    * Where the cursor was left, for the length of one battle, as FireRed keeps
@@ -945,6 +954,8 @@ export class BattleScene extends Phaser.Scene {
     readonly offerMove?: { readonly pokemon: PokemonInstance; readonly move: MoveBase };
     /** The Pokemon whose level evolution plays under this line. */
     readonly evolve?: PokemonInstance;
+    /** Watched rather than read: the field moves, nothing is said, no press (`quietSteps`). */
+    readonly quiet?: boolean;
   }[] = [];
   /** The move the last line announced, waiting on the chooser before the next is read. */
   private moveOffer: { readonly pokemon: PokemonInstance; readonly move: MoveBase } | null = null;
@@ -1138,6 +1149,7 @@ export class BattleScene extends Phaser.Scene {
     this.legendThrow = data.wild?.legendary ? 'fighting' : null;
     this.legendMisses = data.wild?.legendary ? Math.max(0, data.wild.legendMisses ?? 0) : 0;
     this.wildEscapeAttempts = 0;
+    this.repeatsRead.clear();
     // Phaser reuses this scene instance after it returns to the overworld.
     // A completed first battle must not leave the return guard armed for the
     // next encounter, or its completed escape dialogue cannot hand back control.
@@ -5672,10 +5684,11 @@ export class BattleScene extends Phaser.Scene {
       // A scene a test builds without `create` has no log yet: it starts here.
       (this.fightTurns ??= []).push(events);
     }
+    const quiet = this.quietSteps(events);
     this.pendingCombatMessages = [
       ...leadingMessages.map(stagedNote),
       ...events.flatMap((event, index) => [
-        { event, message: eventToMessage(event, this.foeWord()) },
+        { event, message: eventToMessage(event, this.foeWord()), quiet: quiet.has(index) },
         ...(afterEvents.get(index) ?? []).map(stagedNote),
       ]),
       ...trailingMessages.map(stagedNote),
@@ -5707,6 +5720,10 @@ export class BattleScene extends Phaser.Scene {
       this.beginEvolution(next.evolve, next.message);
       return;
     }
+    if (next.quiet && next.event) {
+      this.watchQuietly(next.event);
+      return;
+    }
     if (next.event) {
       this.presentCombatEvent(next.event);
       this.advanceStatusLabel(next.event);
@@ -5734,6 +5751,115 @@ export class BattleScene extends Phaser.Scene {
       // was set for, and only once that line is whole.
       this.moveOnBySelf(next.event.type === 'ball-thrown' ? BALL_THROWN_LINE_MS : CATCH_SHAKE_LINE_MS);
     }
+  }
+
+  /**
+   * Which of a turn's events are watched rather than read. Rosa's playtest (12
+   * Dec 2026): a hunter's SHELLDER used WITHDRAW turn after turn, and every
+   * turn also said "SQUIRTLE's LEFTOVERS restored its HP a little!" - a minute
+   * of pressing OK with nothing to decide. Both lines teach something the first
+   * time (Pat called the LEFTOVERS line a delight), so each is read once a
+   * fight, and every time after it plays on the field with nothing to press:
+   *
+   *  - a gear heal: the bar rises under the gear's own picture;
+   *  - a move that only raises its user's own stat, used again by the same
+   *    Pokemon: the lunge, then the stat chime and a flash, for the move's line
+   *    and the stat's.
+   *
+   * Only the reading changes. The engine, its rolls and every fight's outcome
+   * are what they were: the foe that spends its turns raising a stat is part of
+   * why the vale's first fights are easy (`districtEncounters.test.ts`).
+   */
+  private quietSteps(events: readonly BattleEvent[]): ReadonlySet<number> {
+    const quiet = new Set<number>();
+    const onceAFight = (key: string): boolean => {
+      if (this.repeatsRead.has(key)) {
+        return true;
+      }
+      this.repeatsRead.add(key);
+      return false;
+    };
+    events.forEach((event, index) => {
+      if (event.type === 'gear-heal') {
+        if (onceAFight(`heal:${event.user}:${event.slot ?? 0}:${event.name}:${event.item}`)) {
+          quiet.add(index);
+        }
+        return;
+      }
+      const raised = events[index + 1];
+      const risen =
+        (raised?.type === 'stat-stage-changed' && raised.stages > 0) || (raised?.type === 'stat-capped' && raised.rising)
+          ? raised
+          : undefined;
+      if (
+        event.type === 'used-move' &&
+        !event.damage &&
+        risen &&
+        risen.user === event.user &&
+        (risen.slot ?? 0) === (event.slot ?? 0) &&
+        onceAFight(`raise:${event.user}:${event.slot ?? 0}:${event.name}:${event.move}`)
+      ) {
+        quiet.add(index).add(index + 1);
+      }
+    });
+    return quiet;
+  }
+
+  /**
+   * A line watched rather than read (`quietSteps`): it plays on the field, the
+   * box stands empty for the beat, and the turn reads on by itself. No key
+   * moves it - there is nothing on it to read.
+   */
+  private watchQuietly(event: BattleEvent): void {
+    this.presentCombatEvent(event);
+    this.advanceStatusLabel(event);
+    if (event.type === 'gear-heal') {
+      this.liftGearPicture(slotRef(event.user, event.slot ?? 0));
+    }
+    if (event.type === 'stat-stage-changed') {
+      const sprite = this.spriteFor(slotRef(event.user, event.slot ?? 0));
+      sprite?.setTintFill(0xffffff);
+      this.time.delayedCall(QUIET_FLASH_MS, () => sprite?.clearTint());
+    }
+    this.dialog.showProgress('');
+    this.combatLinesShown += 1;
+    const line = this.combatLinesShown;
+    this.time.delayedCall(event.type === 'used-move' ? LUNGE_LANDS_MS : QUIET_BEAT_MS, () => {
+      if (this.combatLinesShown === line && this.isPresentingCombatEvents) {
+        this.onMessagesComplete();
+      }
+    });
+  }
+
+  /**
+   * The held gear's picture lifts off the plate as it heals, beside the gear's
+   * own name where the plate shows one, and past the bar's end where it does not.
+   */
+  private liftGearPicture(ref: SlotRef): void {
+    const plate = this.plateFor(ref);
+    const itemId = unitAt(this.state, ref)?.pokemon.heldItemId;
+    if (!plate || !itemId) {
+      return;
+    }
+    const gear = plate.gearText;
+    const beside = ICON_SIZE / 2 + 2;
+    const seat = gear
+      ? {
+          x: gear.originX === 0 ? gear.x + gear.width + beside : gear.x - gear.width - beside,
+          y: gear.y + gear.height / 2,
+        }
+      : { x: plate.barX + plate.barWidth + beside, y: plate.barY };
+    const icon = this.add.image(Math.round(seat.x), Math.round(seat.y), iconTextureKey(itemIconName(itemId)));
+    plate.container.add(icon);
+    this.tweens.add({
+      targets: icon,
+      alpha: { from: 1, to: 0 },
+      y: icon.y - 6,
+      duration: QUIET_BEAT_MS,
+      ease: 'Stepped',
+      easeParams: [4],
+      onComplete: () => icon.destroy(),
+    });
   }
 
   /**
