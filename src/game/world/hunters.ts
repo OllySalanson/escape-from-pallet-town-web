@@ -160,6 +160,11 @@ export type HunterRivalId = OrdinaryRivalId | 'giovanni';
  * The five, in the order they come round. Lines stay short enough for one
  * dialogue box each, and each borrows the person's own voice from FireRed where
  * it can ("Smell ya later!", "frozen solid", "Hoo hah!", "that old duff", "Dragons are mythical").
+ * Each catch opens on the pack in a sentence of its own: BLUE keeps the
+ * captain's "whatever you found ... it's mine", and the other four, and
+ * GIOVANNI, said it after him in turn ("Whatever you found out here is mine
+ * now", "That loot you found? It's mine now!") until the AI-stank hunt of
+ * 8 Dec 2026.
  */
 export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
   {
@@ -200,7 +205,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // The rest of her FireRed team's first stages - Slowpoke, Seel, Jynx and
     // Lapras - then the sea she keeps them in.
     escorts: ['slowpoke', 'seel', 'jynx', 'lapras', 'krabby'],
-    caught: ['LORELEI: "Whatever you found out here is mine now. Hand it over."', 'LORELEI: "Your POKéMON will be at my mercy when they are frozen solid!"'],
+    caught: ['LORELEI: "A full pack. I\'ll take that."', 'LORELEI: "Your POKéMON will be at my mercy when they are frozen solid!"'],
     lateCaught: ['LORELEI: "Your time ran out. I\'ve brought my coldest now."', 'LORELEI: "You should have left before the frost set in."'],
     getaway: 'LORELEI: "Run along, then. You\'ll only catch a chill."',
     defeat: 'You\'re better than I thought! ...Go on, then. Off you go.',
@@ -229,7 +234,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Rattata won 45% on rung 4), and Rock seconds wall a team of Normal and
     // Flying birds (a Lv 25 Charmander's four, 1%; `measure.mts`).
     escorts: ['poliwag', 'geodude', 'hitmonchan', 'onix', 'hitmonlee'],
-    caught: ['BRUNO: "That loot you found? It\'s mine now! Hoo hah!"', 'BRUNO: "We will grind you down with our superior power!"'],
+    caught: ['BRUNO: "Hoo hah! That loot is mine!"', 'BRUNO: "We will grind you down with our superior power!"'],
     lateCaught: ['BRUNO: "Time\'s up! Now I fight at full strength! Hoo hah!"', 'BRUNO: "You stayed out too long. Brace yourself!"'],
     getaway: 'BRUNO: "Running is training too! I\'ll catch you next lap!"',
     // FireRed's "Why? How could I lose?", then the respect he has for anyone
@@ -258,7 +263,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Her FireRed Arbok's Ekans, then poison and ghosts: the Gastly late,
     // because a Ghost is no fight for a team whose Pokemon only Tackle.
     escorts: ['ekans', 'koffing', 'grimer', 'gastly', 'venonat'],
-    caught: ['AGATHA: "Hehehe! All that loot you found, child? I\'ll take it."', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
+    caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     getaway: 'AGATHA: "Run, child, run! I\'m old, not slow. Hehehe!"',
     defeat: 'Oh, my! You\'re something special, child! ...Shoo, then.',
@@ -287,7 +292,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // sky a Gyarados keeps, and last his FireRed Aerodactyl, which second took
     // a Lv 10 Charmander with a Pidgey to 3% (`measure.mts`).
     escorts: ['horsea', 'goldeen', 'spearow', 'tentacool', 'aerodactyl'],
-    caught: ['LANCE: "What you found belongs to a dragon tamer now. It\'s mine."', 'LANCE: "Dragons are mythical POKéMON! Their powers are superior!"'],
+    caught: ['LANCE: "Every dragon keeps a hoard. Yours will do."', 'LANCE: "Dragons are mythical POKéMON! Their powers are superior!"'],
     lateCaught: ['LANCE: "Your time is up. Now my dragons fight for real."', 'LANCE: "You lingered too long. That was your mistake."'],
     getaway: 'LANCE: "Fly, then. A dragon always finds its prey."',
     defeat: 'That\'s it! I hate to admit it, but you\'re good. Go!',
@@ -354,7 +359,7 @@ export const GIOVANNI: HunterRival = {
   // last. The Nidoran take their stone at FireRed's own first Nidoking and
   // Nidoqueen (`HUNTER_STONE_EVOLUTION_LEVELS`).
   escorts: ['nidoran-m', 'nidoran-f', 'diglett', 'rhyhorn', 'onix'],
-  caught: ['GIOVANNI: "Everything you found out here is mine now. TEAM ROCKET collects."', 'GIOVANNI: "The others go easy on you. I am not the others."'],
+  caught: ['GIOVANNI: "Fwahahaha! TEAM ROCKET collects. Empty the pack."', 'GIOVANNI: "The others go easy on you. I am not the others."'],
   lateCaught: ['GIOVANNI: "Your time is up. Nobody leaves my vale after dark."', 'GIOVANNI: "You stayed too long. That was a business mistake."'],
   getaway: 'GIOVANNI: "Run, then. Every road out of here is mine."',
   defeat: 'WHAT! This cannot be! ...Go. TEAM ROCKET will remember you.',
