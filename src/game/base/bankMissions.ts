@@ -1,4 +1,4 @@
-import type { Direction, GridPosition } from '../movement/gridMovement';
+import { nextTileFromDirection, type Direction, type GridPosition } from '../movement/gridMovement';
 import { ERRANDS, errandRecord, errandThingSaid, withErrandAsked, type Errand, type ErrandGiver, type ErrandRecord, type MissionErrand } from '../hub/errands';
 import type { RaidProgress } from '../save/SaveManager';
 import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, earnCloudBank, type CloudBankId } from './harbourCloud';
@@ -211,4 +211,44 @@ export function missionTitle(errand: Pick<Errand, 'id'>): MissionTitle | undefin
     return undefined;
   }
   return { number: index + 1, title: errandThingSaid(BANK_MISSIONS[index].errand).toUpperCase() };
+}
+
+const OPPOSITE: Readonly<Record<Direction, Direction>> = { up: 'down', down: 'up', left: 'right', right: 'left' };
+const ACROSS: Readonly<Record<Direction, readonly [Direction, Direction]>> = {
+  up: ['left', 'right'],
+  down: ['left', 'right'],
+  left: ['up', 'down'],
+  right: ['up', 'down'],
+};
+
+/**
+ * Where a player stands to speak to a keeper waiting at their shore, and the
+ * way they face there: at their back, off the cloud they look out over, else
+ * at one side of them. Null with no open tile beside them. It is where the
+ * way mark goes when that keeper has a word to say (`keeperHasAWord`).
+ */
+export function beforeTheKeeper(
+  mission: Pick<BankMission, 'shore' | 'facing'>,
+  open: (tile: GridPosition) => boolean,
+): { readonly tile: GridPosition; readonly face: Direction } | null {
+  const { shore, facing } = mission;
+  for (const from of [OPPOSITE[facing], ...ACROSS[facing]]) {
+    const tile = nextTileFromDirection(shore, from);
+    if (open(tile)) {
+      return { tile, face: OPPOSITE[from] };
+    }
+  }
+  return null;
+}
+
+/**
+ * Whether the keeper at the shore has a word for the player now: a mission
+ * they have not yet been told, or one whose thing has come home to hand over.
+ * Told and still out in the vale, they have nothing new to say, and the way
+ * on is a raid (the fresh-player usability test, 12 Dec 2026: out of THE
+ * BOLTHOLE, Oak stood at his lab's cloud with the parcel and the newcomers
+ * "stood there", with nothing saying he had a word for them).
+ */
+export function keeperHasAWord(told: boolean, thingHome: boolean): boolean {
+  return !told || thingHome;
 }
