@@ -83,7 +83,17 @@ try {
   const atOak = mark && shore && JSON.stringify(ahead(mark)) === JSON.stringify(shore);
   expectThat(expecting === 'keeper' ? atOak : !atOak, `free in the yard, the way mark ${expecting === 'keeper' ? 'stands before Oak' : 'is not before Oak'}`);
 
-  const { ended } = await followTheWay(page, { base: (expression) => base(page, expression), advance: () => step(page, 1) });
+  // Followed to a few steps short, where the floor arrow is on the screen, and then the rest of the way.
+  const follow = (goal) => followTheWay(page, { base: (expression) => base(page, expression), advance: () => step(page, 1), goal });
+  if (mark) {
+    await follow({ x: mark.x + 3, y: mark.y, face: mark.face });
+    await step(page, 6);
+    // The floor arrow blinks as an exit mat's does: the picture is taken while it is shown.
+    for (let frame = 0; frame < 10 && !(await base(page, 'b.yardWayMark?.floor.visible ?? true')); frame += 1) await step(page, 1, 60);
+    console.log(`a few steps short: floor arrow drawn ${await base(page, 'b.yardWayMark?.floor.visible ?? null')}, edge ${await base(page, 'b.yardWayMark?.edge.visible ?? null')}`);
+    await page.screenshot(join(out, '01b-near.png'));
+  }
+  const { ended } = await follow(null);
   await step(page, 6);
   console.log(`followed the way: ${ended}, at ${JSON.stringify(await base(page, 'b.currentTile'))}`);
   await page.screenshot(join(out, '02-followed.png'));
