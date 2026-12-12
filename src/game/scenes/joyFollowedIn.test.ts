@@ -63,10 +63,14 @@ function aScene(fields: Record<string, unknown>) {
  * as where they would close the tab. Between Joy's "Come with me!" and her
  * bag on the counter the player was walked, six seconds watching their own
  * figure move. Firstmate's call: pace only, every line kept, and the player
- * walks themselves in, shown the way by the floor arrow.
+ * walks themselves in, shown the way by the floor arrow. The captain, 12 Dec
+ * 2026, put it back the other way for every walk of the homecoming: "Oak
+ * should just walk you. You shouldn't have control over the keys". Followed
+ * in, the player is walked after her as they are after him; inside, the walk
+ * up to her counter is theirs.
  */
-describe('Joy followed in on the player\'s own feet', () => {
-  it('"Come with me!" sets Joy and Oak off and hands the player their feet, the floor arrow on her doorstep', () => {
+describe('Joy followed in', () => {
+  it('"Come with me!" sets Joy and Oak off and walks the player in after her, their keys moving nothing', () => {
     const door = doorway();
     const joy = aWalker({ x: door.x - 3, y: door.y + 3 });
     const oak = aWalker({ x: door.x - 2, y: door.y + 4 });
@@ -89,9 +93,9 @@ describe('Joy followed in on the player\'s own feet', () => {
     scene.joyLeadsYouIn(scene.escort);
 
     expect(said).toEqual([joyComeWithMe()]);
-    // Nobody walks the player: no escort and no walk to her door is running.
+    // Walked in behind her, as Oak's walks are (the captain, 12 Dec 2026): to her doorstep and up into her doorway.
     expect(scene.escort).toBeNull();
-    expect(scene.toJoysDoor).toBeNull();
+    expect(scene.toJoysDoor).toEqual({ pause: null, oak: joy, trail: [{ x: door.x, y: door.y + 1 }, door], doorway: door, sentIn: true, tells: false });
     expect(joy.walk).toHaveBeenCalledOnce();
     expect(joy.walk.mock.calls[0][0].at(-1)).toEqual(door);
     expect(oak.walk).toHaveBeenCalledOnce();
@@ -99,8 +103,8 @@ describe('Joy followed in on the player\'s own feet', () => {
     expect(oak.followsBehind).toBe(joy);
     // He waits where his walk ends, for whenever they go in.
     expect(scene.followingJoyIn).toEqual({ oakWaits: oaksWay.at(-1) });
-    // The floor arrow on her doorstep, pointing in.
-    expect(shown).toEqual([{ x: door.x, y: door.y + 1, face: 'up' }]);
+    // Walked there, so no floor arrow on her doorstep.
+    expect(shown).toEqual([]);
   });
 
   it('through her door after her, the room is told her bag has come; through any other, it is not', () => {

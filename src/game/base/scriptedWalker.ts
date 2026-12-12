@@ -129,6 +129,11 @@ export class ScriptedWalker {
     return this.facingValue;
   }
 
+  /** Where it is drawn, in the world's pixels: its sprite's top left, between tiles while it steps. */
+  public get drawnAt(): { readonly x: number; readonly y: number } {
+    return { x: this.sprite.x, y: this.sprite.y };
+  }
+
   /** Whether it is on this tile, or stepping onto or off it: nobody else may step there. */
   public holds(tile: GridPosition): boolean {
     if (this.goneValue) {
