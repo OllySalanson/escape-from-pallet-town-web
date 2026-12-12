@@ -3037,6 +3037,10 @@ export class BaseScene extends Phaser.Scene {
       dress: () => this.dressPlayer(),
       jump: (world) => this.beginJump(world),
       aim: (id) => this.aimAtInsertion(id),
+      team: () => {
+        this.closeHallPanel(true);
+        this.openTeam(() => this.openHallPanel('rim'));
+      },
     };
     const mapId = requireInsertion(flow.insertionId).mapId;
     const view = new ArenaView(this, game, this.still, mapId, this.landingsOn(mapId, game));
@@ -3697,7 +3701,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** Back from a panel: what was chosen in it now stands in the room. */
-  private closeHallPanel(): void {
+  private closeHallPanel(quietly = false): void {
     if (!this.arenaPanel) {
       return;
     }
@@ -3715,7 +3719,9 @@ export class BaseScene extends Phaser.Scene {
     this.furniture?.show(this.kit.flow, partnerOf(this.savedGame.stash)?.id ?? null);
     this.dressPlayer();
     this.sayStationNotes();
-    audioManager.play('menuClose');
+    if (!quietly) {
+      audioManager.play('menuClose');
+    }
   }
 
   /** The cursor on the rim's panel has come to another way in: the pit swings round to it. */
@@ -10898,8 +10904,9 @@ export class BaseScene extends Phaser.Scene {
    * YOUR TEAM (`scenes/TeamScene.ts`): the next raid's team, picked from every
    * box, a side panel over the paused harbour, anywhere in it. In the hall it is
    * the bench itself, so the bench is stood with whoever was chosen on the way back.
+   * `then` runs once it is shut: asked from the rim's card, the card comes back.
    */
-  private openTeam(): void {
+  private openTeam(then?: () => void): void {
     if (this.leaving || this.choosing) {
       return;
     }
@@ -10919,6 +10926,7 @@ export class BaseScene extends Phaser.Scene {
         this.sayStationNotes();
       }
       this.showMoment();
+      then?.();
     });
     const pit = Boolean(this.place.room?.pit);
     this.scene.pause();

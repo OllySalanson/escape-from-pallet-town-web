@@ -1833,6 +1833,8 @@ export class HubScene extends Phaser.Scene {
       }),
     );
     on('[data-start]', () => this.startRun());
+    // The TEAM tile's +N AT BASE: YOUR TEAM, and this card again once it is shut.
+    on('[data-rim-team]', () => this.kit?.team());
     on('[data-rim-more]', () =>
       rerender(() => {
         this.rimDetails = !this.rimDetails;

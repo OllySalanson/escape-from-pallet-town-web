@@ -1736,6 +1736,13 @@ body.touch-play .pixel-ui .moment-buttons .px-button {
 body.touch-play .pixel-ui .rim-choice:focus::before {
   top: calc(50% - var(--u) * 2);
 }
+/* The TEAM tile's +N AT BASE is a fingertip tall to a finger, as the card's
+   rows are, without growing the tile: its press reaches past its plate. */
+body.touch-play .pixel-ui .rim-card .rim-home::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 20px) calc(var(--u) * -2);
+}
 /* SETTINGS by finger: each setting a fingertip tall, as the rim's rows are. At
    a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
    one on another with the screen's room for three times the list left empty
@@ -8727,6 +8734,26 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 }
 :where(.pixel-ui) .rim-team-notes > .rim-note {
   white-space: normal;
+}
+/* +N AT BASE is pressed, to YOUR TEAM, so it stands in a lit window as the
+   card's LAND, JOB and SKY do, and dips a pixel under a finger or the mouse. */
+.pixel-ui .rim-card .rim-home {
+  position: relative;
+  margin: 0;
+  padding: var(--u) calc(var(--u) * 3);
+  border: 0;
+  font: inherit;
+  color: var(--raised-ink);
+  background: var(--paper-lit);
+  box-shadow: inset 0 0 0 var(--u) var(--line), 0 var(--u) 0 var(--line);
+  cursor: pointer;
+}
+.pixel-ui .rim-card .rim-home:hover {
+  background: #ffffff;
+}
+.pixel-ui .rim-card .rim-home:active {
+  top: var(--u);
+  box-shadow: inset 0 0 0 var(--u) var(--line);
 }
 :where(.pixel-ui) .rim-mons {
   display: flex;

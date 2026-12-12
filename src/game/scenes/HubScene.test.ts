@@ -299,6 +299,7 @@ describe('a panel over the hall', () => {
         calls.push('jump');
       },
       aim: (id) => calls.push(`aim:${id}`),
+      team: () => calls.push('team'),
     };
     return { kit, calls, world: () => world };
   }
@@ -326,6 +327,25 @@ describe('a panel over the hall', () => {
     expect(start).not.toHaveBeenCalled();
     // What was chosen on one panel is still chosen on the next.
     expect(kit.flow.includesPokemon('charmander-1')).toBe(true);
+  });
+
+  // A fresh phone player, 12 Dec 2026: "+1 AT BASE" on the TEAM tile did
+  // nothing when tapped, and YOUR TEAM was only found on the pad's TEAM.
+  it('opens YOUR TEAM from the TEAM tile\'s +N AT BASE, for the hall to bring the card back after', () => {
+    const { hub, calls } = panelOn('rim');
+    const buttons = new Map<string, { onclick?: (event: { detail: number }) => void }>();
+    const internals = hub as unknown as { overlay: { root: { querySelectorAll(selector: string): unknown[] } } };
+    internals.overlay.root.querySelectorAll = (selector: string) => {
+      if (selector !== '[data-rim-team]') return [];
+      const button = buttons.get(selector) ?? {};
+      buttons.set(selector, button);
+      return [button];
+    };
+    hub.render();
+    const markup = (hub as unknown as { content(): string }).content();
+    expect(markup).toMatch(/<button[^>]*data-rim-team[^>]*>\+\d+ AT BASE<\/button>/);
+    buttons.get('[data-rim-team]')!.onclick!({ detail: 1 });
+    expect(calls).toEqual(['team']);
   });
 
   it('looks the plan over from the rim, and hands the raid to the hall to jump into', () => {
@@ -417,7 +437,7 @@ describe('a panel over the hall', () => {
     const onRaid = (deployed: number) => {
       const { hub } = createHub({ ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { deployed, extracted: deployed, wiped: 0 } } });
       const game = (hub as unknown as { savedGame: RestoredGame }).savedGame;
-      const kit: ArenaKit = { game, flow: flowForGame(game), close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined };
+      const kit: ArenaKit = { game, flow: flowForGame(game), close: () => undefined, dress: () => undefined, jump: () => undefined, aim: () => undefined, team: () => undefined };
       kit.flow.togglePokemon('charmander-1');
       hub.init({ view: 'rim', kit });
       return hub as unknown as { content(): string; rimDetails: boolean };
