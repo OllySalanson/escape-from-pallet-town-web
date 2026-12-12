@@ -28,6 +28,7 @@ function momentAtTheRail(keysLearned: readonly string[]): { readonly said: strin
   const showHint = vi.fn();
   Object.assign(scene, {
     choosing: false,
+    place: {},
     savedGame: { raidProgress: { keysLearned } },
     hintHere: () => RAIL_HINT,
     showHint,

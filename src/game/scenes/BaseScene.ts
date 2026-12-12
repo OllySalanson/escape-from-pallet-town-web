@@ -8565,13 +8565,31 @@ export class BaseScene extends Phaser.Scene {
     // raid with nothing anywhere saying what to press (fresh-player playtest,
     // 2 Dec 2026). The bar beside the game has no room for a SPACE tile.
     const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true) || (line === RAIL_HINT && !this.railKeyLearned());
-    this.showHint(line, newcomer);
+    // In the house, only its own key is drawn, never the mat's way out beside it.
+    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : newcomer);
   }
 
-  /** The hint centred along the foot of the screen; `drawn` false keeps it for the controls bar only (`momentLine`). */
-  private showHint(said: string, drawn = true): void {
+  /**
+   * The house's one key is drawn on screen through the player's first visit,
+   * as the starter table's SPACE and the rail's are: three of five fresh
+   * players loved THE BOLTHOLE, walked round it and left without ever finding
+   * decorating, with H named only on the bar beside the game (usability test,
+   * 12 Dec 2026). Pressing it, or walking out of the house, puts it back on the
+   * bar alone (`leaveRoom`). On the touch pad it is the tray's own DECORATE
+   * key, lit as a key of the moment, so nothing is drawn over the game.
+   */
+  private firstLookRoundTheHouse(line: string): boolean {
+    const house = this.houseKeys();
+    return house !== '' && line.includes(house) && !touchPlay() && this.savedGame.raidProgress.keysLearned?.includes('decorate') !== true;
+  }
+
+  /**
+   * The hint centred along the foot of the screen; `drawn` false keeps it for
+   * the controls bar only (`momentLine`), and a line draws only that part of it.
+   */
+  private showHint(said: string, drawn: boolean | string = true): void {
     this.momentLine = said;
-    const text = drawn ? said : '';
+    const text = typeof drawn === 'string' ? drawn : drawn ? said : '';
     if (text === this.hintShown) {
       return;
     }
@@ -11608,6 +11626,10 @@ export class BaseScene extends Phaser.Scene {
     }
     if (room.screen === 'arena') {
       hallDoorsOpen = false;
+    }
+    // One whole visit with the house's key drawn is its showing (`firstLookRoundTheHouse`).
+    if (this.houseKeys() !== '') {
+      this.learnKey('decorate');
     }
     this.goTo({ savedGame: this.savedGame, from: room.id, throughDoor: true }, 'interiorLeave');
   }
