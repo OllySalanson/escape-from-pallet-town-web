@@ -12,7 +12,7 @@ vi.mock('phaser', () => ({
 import { audioManager } from '../audio/AudioManager';
 import { Bag } from '../items';
 import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
-import { BagScene } from './BagScene';
+import { BagScene, packKeys } from './BagScene';
 
 interface BagInternals {
   usingItemId?: string;
@@ -193,11 +193,37 @@ describe('turning a thing in the raid pack', () => {
   const keysLine = (html: string) => /data-keys="([^"]*)"/.exec(html)?.[1];
   const pieceHelp = (html: string, piece: string) => new RegExp(`data-grid-piece="${piece}"[^>]*data-help="([^"]*)"`).exec(html)?.[1];
 
-  it('offers R on the keys line, and so TURN on the pad, only while something in the pack turns', () => {
-    expect(keysLine(packOf(new Bag({ potion: 2 })).menuOverlay.root.innerHTML)).toBe('ARROWS move · ENTER use · X drop · ESC back');
-    expect(keysLine(packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML)).toBe(
-      'ARROWS move · ENTER use · X drop · R turn · ESC back',
-    );
+  // The first-hour test, 12 Dec 2026: with JOY's MEDICINE BAG in a first
+  // raid's pack the line named all five keys wherever the cursor was, and at
+  // 1280x720 it ran past the panel's edge as "ESC ..." for four players of five.
+  it('names R on the keys line, and so TURN on the pad, only on a thing that turns', () => {
+    expect(packKeys({ drops: true, turns: false })).toBe('ARROWS move · ENTER use · X drop · ESC back');
+    expect(packKeys({ drops: true, turns: true })).toBe('ARROWS move · ENTER use · R turn · ESC back');
+    expect(packKeys({ drops: false, turns: true })).toBe('ARROWS move · ENTER use · R turn · ESC back');
+    expect(packKeys({ drops: false, turns: false })).toBe('ARROWS move · ENTER use · ESC back');
+  });
+
+  it('never names more than one letter, so the line fits the side panel at 1280x720', () => {
+    // 220 of the panel's units are the line's at every size (232 less 6 a side,
+    // `style.css`); the five-key line took 229. A line is never longer than the
+    // longest of these, measured whole in the window at 1280x720
+    // (`tools/playtest/packKeysFit.mjs`).
+    for (const drops of [false, true]) {
+      for (const turns of [false, true]) {
+        expect(packKeys({ drops, turns }).split(' · ')).toHaveLength(drops || turns ? 4 : 3);
+      }
+    }
+  });
+
+  it('names on a tile the letter its keys line names: R on a thing that turns, X on the rest', () => {
+    const html = packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML;
+    const tileHelp = (item: string) => new RegExp(`data-item="${item}"[^>]*data-help="([^"]*)"`).exec(html)?.[1];
+    expect(tileHelp('medicine-bag')).toMatch(/ R turns it\.$/);
+    expect(tileHelp('potion')).toMatch(/ X drops one Potion\.$/);
+  });
+
+  it('draws the line with no letter keys before anything is under the cursor', () => {
+    expect(keysLine(packOf(new Bag({ potion: 2, 'medicine-bag': 1 })).menuOverlay.root.innerHTML)).toBe('ARROWS move · ENTER use · ESC back');
   });
 
   it('says R turns it on a piece that turns, and not on a square', () => {
@@ -232,7 +258,7 @@ describe("the raid pack's card for a piece in the squares", () => {
       onItemUsed: vi.fn(),
       onItemDropped: vi.fn(),
       time: { now: 0, delayedCall: vi.fn() },
-      arrangingValue: { held: held ? { owner: 'pack' } : undefined, handleKey: () => false, ghostFor: () => undefined, attach: () => undefined },
+      arrangingValue: { held: held ? { owner: 'pack', ref: { kind: 'item', itemId: 'potion', index: 0 } } : undefined, handleKey: () => false, ghostFor: () => undefined, attach: () => undefined },
       menuOverlay: {
         root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined, contains: () => true },
         refocus: vi.fn(),
