@@ -5016,8 +5016,14 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .moment-stage.is-tighter .loss-spill {
   --place-u: 72;
 }
+/* A Pokémon in a closed-up cell is drawn at the game's own pixel, as the items
+   beside it are: at half size a PIDGEY was a smudge eight pixels high beside a
+   whole Potion (the phones bug hunt, 12 Dec 2026). Its 32-pixel frame is wider
+   than the cell, so the frame stands centred on where its figure is drawn
+   (`ICON_FIGURE`) and is cut to the cell. */
 :where(.pixel-ui) .moment-stage.is-tighter .loss-cell .px-mon-icon {
-  --icon-u: calc(var(--u) / 2);
+  margin: calc(var(--u) * -10) calc(var(--u) * -6) calc(var(--u) * -2);
+  clip-path: inset(calc(var(--u) * 10) calc(var(--u) * 6) calc(var(--u) * 2));
 }
 :where(.pixel-ui) .loss-cell.is-in::after {
   content: '';

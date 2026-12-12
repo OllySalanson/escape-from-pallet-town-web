@@ -58,6 +58,8 @@ import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
 import { ExtractionScene, haulGap, matesOverlap } from './ExtractionScene';
+import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
+import { decodePng } from '../testing/pngPixels';
 
 /**
  * Just enough DOM for the scene's own reads. The project runs its tests without
@@ -701,6 +703,54 @@ describe('the result screen on what was lost', () => {
     const rule = /\.pixel-ui \.result-tile\.is-lost > \.item-icon \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/filter: saturate\(0\.\d+\)/);
     expect(rule).not.toMatch(/grayscale\(1\)/);
+  });
+});
+
+describe('the loss card\'s piles on a phone', () => {
+  // The phones bug hunt (12 Dec 2026, F2): at 360 wide the PIDGEY waiting where
+  // the player fell was drawn at half size, eight pixels high in its cell, beside
+  // a Potion that filled its own. Read off the stylesheet in game pixels (`--u`).
+  const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+  const ruleOf = (selector: string): string => {
+    const at = css.indexOf(`${selector} {`);
+    expect(at, selector).toBeGreaterThan(-1);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  const cell = Number(/--cell: calc\(var\(--u\) \* (\d+)\)/.exec(ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .moment-home'))?.[1]);
+  const item = ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .moment-home-thing img');
+  const mon = ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .loss-cell .px-mon-icon');
+  const margin = /margin: calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\);/.exec(mon)?.slice(1).map(Number) ?? [];
+  const clip = /clip-path: inset\(calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\)\);/.exec(mon)?.slice(1).map(Number) ?? [];
+
+  it('draws a Pokémon at the same size as the items in its pile: one game pixel to a pixel of its art', () => {
+    // An item's 16-pixel icon is drawn 16 game pixels wide: a pixel to a pixel.
+    expect(item).toContain('width: calc(var(--u) * 16);');
+    expect(readFileSync(new URL('../../../public/assets/icons/potion.png', import.meta.url)).readUInt32BE(16)).toBe(16);
+    // The Pokémon's frame is not shrunk (`--icon-u` unset is one game pixel), anywhere it lands in a cell.
+    expect(mon).not.toContain('--icon-u');
+    expect(css).not.toMatch(/\.loss-cell \.px-mon-icon \{[^}]*--icon-u/);
+  });
+
+  it('cuts the frame to exactly its cell, and keeps all of a PIDGEY in it, both frames', () => {
+    const [top, side, bottom] = margin;
+    expect(clip).toEqual([top, side, bottom]);
+    expect(32 - top - bottom).toBe(cell);
+    expect(32 - side * 2).toBe(cell);
+    const sheet = decodePng(readFileSync(new URL(`../../../public/${POKEMON_ICON_SHEET.imagePath}`, import.meta.url)));
+    const index = POKEMON_ICON_ORDER.indexOf('pidgey');
+    let inked = 0;
+    for (let frame = index * POKEMON_ICON_SHEET.framesPerSpecies; frame < (index + 1) * POKEMON_ICON_SHEET.framesPerSpecies; frame += 1) {
+      const left = (frame % POKEMON_ICON_SHEET.columns) * 32;
+      const high = Math.floor(frame / POKEMON_ICON_SHEET.columns) * 32;
+      for (let y = 0; y < 32; y += 1) {
+        for (let x = 0; x < 32; x += 1) {
+          if (sheet.at(left + x, high + y)[3] === 0) continue;
+          inked += 1;
+          expect(y >= top && y < 32 - bottom && x >= side && x < 32 - side, `PIDGEY's pixel at ${x},${y}`).toBe(true);
+        }
+      }
+    }
+    expect(inked).toBeGreaterThan(0);
   });
 });
 
