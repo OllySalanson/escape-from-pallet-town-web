@@ -154,6 +154,8 @@ export function roomKeyHintLine(learned: ReadonlySet<string>): string {
  * Every key the save can have learned, in one list (`raidProgress.keysLearned`).
  * `rail` is SPACE at THE RAID ARENA's rail, looking down into the pit: the one
  * SPACE the harbour draws on screen until it has been pressed (`BaseScene.hintHere`).
+ * `decorate` is H in THE BOLTHOLE, drawn on screen too until it has been pressed
+ * or the house has been walked out of once (`BaseScene.firstLookRoundTheHouse`).
  */
 export const LEARNABLE_KEYS = ['walk', 'objectives', 'look', 'bag', 'party', 'map', 'decorate', 'talk', 'ping', 'favours', 'things', 'team', 'dex', 'coin', 'rail'] as const;
 export type LearnableKeyId = (typeof LEARNABLE_KEYS)[number];
