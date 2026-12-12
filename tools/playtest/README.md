@@ -1318,6 +1318,9 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `{ "wait": ms }`, `{ "eval": "js" }` or `{ "shot": "name" }`; `emulateDevice`,
 `touchTap` and `centreOf` are exported for a driver of its own.
 `tapToWalk.mjs <build url> <dir> [--device=portrait|desktop-touch] [--port=N] [--only=raid|harbour]` plays a fresh save by finger in the yard, THE RAID ARENA's hall and a first raid: a spot round something tapped and walked to, a spot nobody can get to refused with the red cross, the pad pressed against a walk, and on a desktop window a mouse click on the ground that must walk nobody; run it at real speed on a plain build and on `main`'s for the before pictures (`docs/screens/tap-to-walk/`). A driver tapping the world waits for the camera to stop (it leads the way the player faces) and makes one touch first, because the first touch after a key puts the game in touch play and the view moves under the finger; a picture of the moment of a tap sleeps Phaser's own loop (`game.loop.sleep()`) while it is taken, which works in any build.
+
+`tapInstruments.mjs <test-mode build url> <dir> [--device=name]` plays a new save's first raid by finger on a phone held sideways (740x360 by default) and taps the clock and then the compass where the HUD seated them: neither may walk the player, nor draw a ring or a cross (`RaidHud.holds`; `docs/screens/tap-instruments/`).
+
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
 changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.

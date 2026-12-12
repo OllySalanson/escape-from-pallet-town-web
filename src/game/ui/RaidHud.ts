@@ -264,6 +264,19 @@ export class RaidHud {
   }
 
   /**
+   * Whether a point on the screen is on the clock, the compass or the plate
+   * of what the compass is after. A tap there is a tap on the instruments,
+   * never on the ground drawn under them: tapped to ask the way, the compass
+   * walked the player off to the grass beneath it (the phones bug hunt, 12 Dec
+   * 2026).
+   */
+  public holds(point: { readonly x: number; readonly y: number }): boolean {
+    return this.corner.some(
+      (rect) => point.x >= rect.x && point.x < rect.x + rect.width && point.y >= rect.y && point.y < rect.y + rect.height,
+    );
+  }
+
+  /**
    * @param under A box drawn over the HUD - the world's dialogue box, which is
    * seated at the top whenever the person a line is about is below the player.
    * A chip it would cut through is not drawn at all rather than drawn sticking
