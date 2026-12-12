@@ -245,6 +245,14 @@ export interface PackSight {
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
+  /**
+   * Whether something on the map is drawn over a figure standing on this tile
+   * - a crown or a roof over it or its head, a person or a berry tree on the
+   * row in front - so a hunter that came in sight there would be behind it.
+   * BLUE came in sight behind an orchard's berry tree, his hair over its
+   * crown, and a newcomer never saw him come (the 12 Dec 2026 usability test).
+   */
+  readonly covered?: (tile: GridPosition) => boolean;
 }
 
 export type PackEvent =
@@ -960,9 +968,10 @@ export class HunterPack {
 
   /**
    * The tile it comes from in sight: on the player's screen, in their place,
-   * with a clear line to them so it is seen, and of those the one with the
-   * longest walk to the nearest way out, as `comingFrom` chooses, then the
-   * furthest off. Null where no tile on screen will do.
+   * with a clear line to them and nothing drawn over it (`PackSight.covered`)
+   * so it is seen whole, and of those the one with the longest walk to the
+   * nearest way out, as `comingFrom` chooses, then the furthest off. Null
+   * where no tile on screen will do.
    */
   private comingInSight(world: PackWorld, ways: readonly GridPosition[], sight: PackSight): GridPosition | null {
     const out = ways.length > 0 ? this.walksToNearest(world, ways) : null;
@@ -994,6 +1003,7 @@ export class HunterPack {
             tile.x > sight.right ||
             tile.y < sight.top ||
             tile.y > sight.bottom ||
+            sight.covered?.(tile) === true ||
             !clearLine(tile, world.player, world)
           ) {
             continue;

@@ -647,6 +647,21 @@ describe('a hunter that comes for you in sight', () => {
     expect(hunter.position.y).toBeLessThanOrEqual(sight.bottom);
   });
 
+  it('never stands where something is drawn over it, as BLUE stood behind a berry tree', () => {
+    // Where it comes in sight on an open road, then that same tile and every
+    // other on its column covered: it comes in sight elsewhere, uncovered.
+    const open = hunterIn(roadGround, { mode: 'patrol' });
+    open.pack.comeFor(worldOf(road, player), [way], 3_000, sight);
+    const chosen = { ...open.hunter.position };
+    const covered = (tile: GridPosition) => tile.x === chosen.x;
+    const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
+    pack.comeFor(worldOf(road, player), [way], 3_000, { ...sight, covered });
+    expect(hunter.holdsTillYouMove).toBe(true);
+    expect(covered(hunter.position)).toBe(false);
+    expect(hunter.position.x).toBeGreaterThan(player.x + 3);
+    expect(hunter.position.x).toBeLessThanOrEqual(sight.right);
+  });
+
   it('holds its "!" while you stand, and runs a moment after your first step', () => {
     const { pack, hunter } = hunterIn(roadGround, { mode: 'patrol' });
     pack.comeFor(worldOf(road, player), [way], 3_000, sight);
