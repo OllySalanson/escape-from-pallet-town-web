@@ -78,7 +78,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, reattachPage } from './browser.mjs';
-import { GAME, MISSION_LADDER, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
+import { GAME, MISSION_LADDER, SAVE_KEY, deploy, sceneIs, walkIntoBase } from './deploy.mjs';
 import { BESIDE_THE_KEEPER, followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -734,6 +734,16 @@ try {
     const after = await state();
     check(after.keeper?.id === 'oaks-parcel' && after.keeper.shown && after.keeper.at.x === 14, `Oak stands at his lab's cloud (${JSON.stringify(after.keeper)})`);
     check(after.offBeat.length === 0, 'the POLICEMAN is back on his beat');
+    // And back into THE RAID ARENA, up the runner to the rail, as the captain
+    // walked it on 12 Dec 2026: "Oak's at the rail, but he's also in the cloud
+    // by the poker center". There is one of him, and he is at his cloud.
+    await walkIntoBase(page, 'raid-arena', { press, until, wait, hallOnly: true });
+    const walkedUp = await followTheWay(page, { base: (expression) => page.evaluate(`(() => { const b = ${BASE}; return ${expression}; })()`), advance: () => wait(50, 50), goal: { x: 35, y: 56, face: 'up' } });
+    await wait(600);
+    await shot('the-rail-with-the-parcel-in-hand', true);
+    const atTheRail = await state();
+    check(walkedUp.ended === 'there' && atTheRail?.room === 'raid-arena', `walked up THE RAID ARENA to the rail (${walkedUp.ended}, ${JSON.stringify(atTheRail?.tile)})`);
+    check(atTheRail?.oakAtTheRail === false, 'nobody at the rail: Oak is waiting at his lab\'s cloud, and there is one of him');
   }
 } catch (error) {
   if (!error.before) throw error;
