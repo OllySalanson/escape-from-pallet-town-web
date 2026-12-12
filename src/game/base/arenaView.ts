@@ -31,7 +31,7 @@ import {
 } from './arenaHall';
 import { deepened } from './hallCamera';
 import { cloudBanksEarned } from './harbourCloud';
-import { heldOpened, pitHeld, type PitHeld } from './pitHeldCloud';
+import { heldOpened, pitHeld, type HeldOpening, type PitHeld } from './pitHeldCloud';
 import { isPlaytestRun } from '../dev/playtestMode';
 import { windowLight, type WindowLight } from './homeClock';
 import { SPARSE_CELL, addSparsePicture } from './sparsePicture';
@@ -1881,7 +1881,12 @@ export class ArenaView {
    * Hands back how much of the map was walked, and what was opened, or null when
    * there was nothing new - or nothing to compare with, after a reload.
    */
-  public liftFogFromLastRaid(): { readonly gained: number; readonly opened: string | null } | null {
+  public liftFogFromLastRaid(): {
+    readonly gained: number;
+    readonly opened: HeldOpening | null;
+    /** Where what waits in what opened lies, on the floor's own picture (`HeldOpening.waiting`). */
+    readonly waitsAt: { readonly x: number; readonly y: number } | null;
+  } | null {
     const before = lastSeenBelow;
     lastSeenBelow = null;
     if (!before || before.mapId !== this.mapIdValue || this.still) {
@@ -1949,6 +1954,7 @@ export class ArenaView {
     return {
       gained: Math.round(this.walkedShare * 100) - Math.round(oldShare(before.picture) * 100),
       opened,
+      waitsAt: opened?.waiting ? this.floorPixelOf(opened.waiting.tile) : null,
     };
   }
 

@@ -174,6 +174,8 @@ export class ArenaPortalView {
   private readonly glints = new Map<number, number>();
   private lights: { readonly id: string; readonly floorPixel: PortalPoint; at: PortalPoint; readonly image: Phaser.GameObjects.Image }[] = [];
   private look: Phaser.GameObjects.Image | null = null;
+  /** What waits in ground just opened, stood on its spot on the floor while it is pinned (`pinAt`). */
+  private pin: { readonly floorPixel: PortalPoint; readonly image: Phaser.GameObjects.Image } | null = null;
   /** The last raid played back on the floor while it is (`PortalSource.replay`). */
   private replayLayer: Phaser.GameObjects.Graphics | null = null;
   private readonly plate: Phaser.GameObjects.Graphics;
@@ -379,6 +381,21 @@ export class ArenaPortalView {
     }
     const { hole } = this.shape;
     return { x: this.placeGoal.x + hole.x, y: this.placeGoal.y + hole.y, rx: hole.rx, ry: hole.ry };
+  }
+
+  /**
+   * Stands a picture on a spot of the floor, a pixel's bob up and down on the
+   * lights' beat, or takes it away (null): what waits in ground a homecoming
+   * opened, where it waits (`HeldOpening.waiting`). It comes out from under the
+   * cloud as the cloud rolls back off its spot.
+   */
+  public pinAt(floorPixel: PortalPoint | null, texture: string | null = null): void {
+    this.pin?.image.destroy();
+    this.pin =
+      floorPixel && texture
+        ? { floorPixel, image: this.scene.add.image(0, 0, texture).setOrigin(0.5, 1).setScrollFactor(0).setDepth(LIGHT_DEPTH + 0.002).setVisible(false) }
+        : null;
+    this.frame();
   }
 
   /** The outside of its kerb on the screen, where it is now, while it is up: what a board must not lie across (`signSeat`). */
@@ -605,6 +622,7 @@ export class ArenaPortalView {
     this.floor?.setVisible(false);
     this.look?.setVisible(false);
     this.lights.forEach((light) => light.image.setVisible(false));
+    this.pin?.image.setVisible(false);
     this.replayLayer?.clear().setVisible(false);
     this.player?.setVisible(false);
     this.partner?.setVisible(false);
@@ -618,6 +636,7 @@ export class ArenaPortalView {
     this.floor?.destroy();
     this.look?.destroy();
     this.lights.forEach((light) => light.image.destroy());
+    this.pin?.image.destroy();
     this.replayLayer?.destroy();
     this.player?.destroy();
     this.partner?.destroy();
@@ -925,6 +944,14 @@ export class ArenaPortalView {
             // The chosen one's light is the mark's middle, and steps back with it.
             !(this.stakeUp && light.id === this.aimedId),
         );
+    }
+    if (this.pin && this.square) {
+      const pinned = portalPointOfFloor(this.pin.floorPixel, this.square, shape);
+      const at = floorPoint(pinned);
+      this.pin.image
+        .setPosition(at.x, at.y + (beat ? -1 : 0))
+        .setAlpha(pose.shown)
+        .setVisible(!diving && inHole(pinned) && this.source?.covered?.(this.pin.floorPixel) !== true);
     }
     this.drawReplay(floorPoint, shape, pose.shown, diving);
     const look = this.lookAt();

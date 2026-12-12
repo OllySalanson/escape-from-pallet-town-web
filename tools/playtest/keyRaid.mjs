@@ -44,6 +44,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 import { GAME, SAVE_KEY, deploy, jumpIn, sceneIs, walkIntoBase } from './deploy.mjs';
+import { watchOpenBoard } from './openBoard.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -624,25 +625,29 @@ try {
       const dark = `(() => { const a = ${hall}.arena; return a ? a.lights.filter((light) => a.stillLiftingAt(a.floorPixelOf(light.landing.tile))).length : 0; })()`;
       const first = await lift();
       say(`home: ${JSON.stringify(first)}`);
-      for (let guard = 0; guard < 100 && (await lift())?.steps === 0; guard += 1) {
-        await wait(50);
-      }
-      await shot('home-to-the-pit');
-      check(first?.opening === true && /GREYSTONE VALE IS OPEN/.test(first.line), 'home, the pit rolls the cloud back off the vale: GREYSTONE VALE IS OPEN');
-      const lights = await page.evaluate(`${hall}.arena?.lights.length ?? 0`);
+      // The board as it drops in and while it stays: never over the window's top
+      // edge, and carrying what waits in the vale it names, pinned on its spot.
       let darkest = 0;
       const shots = [[0.1, 'the-cloud-starts-to-roll'], [0.45, 'rolling-back'], [0.8, 'nearly-off']];
       let taken = 0;
-      for (let guard = 0; guard < 400; guard += 1) {
-        const now = await lift();
-        if (!now) break;
-        darkest = Math.max(darkest, await page.evaluate(dark));
-        if (taken < shots.length && now.steps / now.of >= shots[taken][0]) {
-          await shot(shots[taken][1]);
-          taken += 1;
-        }
-        await wait(50);
-      }
+      const board = await watchOpenBoard(page, {
+        wait,
+        shot,
+        prefix: 'vale-open-board',
+        onFrame: async () => {
+          const now = await lift();
+          darkest = Math.max(darkest, await page.evaluate(dark));
+          if (now && taken < shots.length && now.steps / now.of >= shots[taken][0]) {
+            await shot(shots[taken][1]);
+            taken += 1;
+          }
+        },
+      });
+      say(`the board: ${JSON.stringify(board)}`);
+      check(board?.line === 'GREYSTONE VALE IS OPEN', 'home, the pit rolls the cloud back off the vale: GREYSTONE VALE IS OPEN');
+      check(board !== null && board.highest !== null && board.highest >= 0, `the board never goes over the window's top edge${board?.highest != null ? ` (its highest top: ${board.highest})` : ''}`);
+      check(board?.picture === 'icon-oaks-parcel' && board.pinShown, 'it carries what waits in the vale opened, pinned in the pit on its spot');
+      const lights = await page.evaluate(`${hall}.arena?.lights.length ?? 0`);
       say(`ways in: ${lights}, under the cloud at its darkest: ${darkest}`);
       // A save two missions in is offered Millbrook's landings and the Stepping
       // Stones it landed at, which no cloud was over by then, so there is no way

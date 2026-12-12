@@ -206,7 +206,7 @@ import {
   type HarbourPerson,
 } from '../base/harbourLife';
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
-import { PlaceNameSign } from '../base/placeNameSign';
+import { PlaceNameSign, SIGN_SLIDE_MS } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
 import { anglerLines, harbourBite, openWater, reeledInLines } from '../base/harbourFishing';
 import { spyglassLines } from '../base/spyglass';
@@ -1211,6 +1211,8 @@ export class BaseScene extends Phaser.Scene {
     readonly opening: boolean;
     readonly sign: PlaceNameSign;
     readonly line: string;
+    /** What waits in the ground the vale opened, carried on the board and stood on its spot in the pit (`HeldOpening.waiting`). */
+    readonly waiting: { readonly texture: string; readonly floorPixel: { readonly x: number; readonly y: number } } | null;
   } | null = null;
   /**
    * The last raid played back in the pit on coming home, once the cloud has
@@ -4165,7 +4167,8 @@ export class BaseScene extends Phaser.Scene {
       opening,
       sign,
       heldMs: 0,
-      line: lifted.opened ?? `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()}`,
+      line: lifted.opened?.line ?? `+${lifted.gained}% OF ${worldMapName(this.arena!.mapId).toUpperCase()}`,
+      waiting: lifted.opened?.waiting && lifted.waitsAt ? { texture: iconTextureKey(itemIconName(lifted.opened.waiting.itemId)), floorPixel: lifted.waitsAt } : null,
     };
   }
 
@@ -6547,7 +6550,11 @@ export class BaseScene extends Phaser.Scene {
       // One board at a time: whatever the crowd was shown has had its moment.
       this.hallSign?.destroy();
       this.hallSign = null;
-      lift.sign.show(lift.line);
+      // Opening ground, the board stays up while the cloud rolls back, with what waits there on it and on its spot.
+      lift.sign.show(lift.line, lift.waiting?.texture ?? null, lift.opening ? lift.ms - 2 * SIGN_SLIDE_MS : undefined);
+      if (lift.waiting) {
+        this.portal?.pinAt(lift.waiting.floorPixel, lift.waiting.texture);
+      }
       // The portal's cloud draws breath as it starts to roll back off the vale.
       if (lift.opening) {
         audioManager.play('cloudBreath');
@@ -6577,6 +6584,9 @@ export class BaseScene extends Phaser.Scene {
         this.portal?.refreshFloor(false, rest);
       }
       lift.sign.destroy();
+      if (lift.waiting) {
+        this.portal?.pinAt(null);
+      }
       this.fogLift = null;
       this.crowdLookMs = 0;
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PORTAL_KERB, portalPlace, portalShapeFor } from './arenaPortal';
 import type { Oval } from './arenaHall';
-import { signSeat } from './placeNameSign';
+import { SIGN_HANG_DROP, signDrop, signSeat, signTop } from './placeNameSign';
 
 /** GREYSTONE VALE IS OPEN on its board, as the homecoming puts it up. */
 const board = { width: 152, height: 22 };
@@ -30,9 +30,9 @@ function crosses(seat: { x: number; y: number }, oval: Oval): boolean {
 
 describe("where the place-name board rests while the portal's ring is up", () => {
   it('rests in the top-left corner, as FireRed puts it, with no ring on the screen or one that leaves the corner free', () => {
-    expect(signSeat(board, null, PORTAL_KERB)).toEqual({ x: 4, y: 4 });
+    expect(signSeat(board, null, PORTAL_KERB)).toEqual({ x: 4, y: 4, hung: false });
     const low = { x: 200, y: 180, rx: 60, ry: 50 };
-    expect(signSeat(board, low, PORTAL_KERB)).toEqual({ x: 4, y: 4 });
+    expect(signSeat(board, low, PORTAL_KERB)).toEqual({ x: 4, y: 4, hung: false });
   });
 
   it('hangs on the ring\'s top, its middle on the kerb\'s, wherever the corner board would lie across the ring', () => {
@@ -59,5 +59,35 @@ describe("where the place-name board rests while the portal's ring is up", () =>
   it('never moves off the screen\'s top for a ring that runs up to it', () => {
     const tall = { x: 200, y: 100, rx: 190, ry: 100 };
     expect(signSeat(board, tall, PORTAL_KERB).y).toBe(4);
+  });
+
+  it('never takes a board hung on the ring over the window\'s top edge, on the way down, resting or going back up', () => {
+    // GREYSTONE VALE IS OPEN slid in from above the screen and a player read it as clipped (the usability test, 12 Dec 2026).
+    for (const [width, height] of [
+      [400, 256],
+      [320, 240],
+    ]) {
+      const seat = signSeat(board, ringOn(width, height), PORTAL_KERB);
+      expect(seat.hung).toBe(true);
+      const hold = 4_000;
+      for (let ms = 0; ; ms += 5) {
+        const drop = signDrop(ms, hold);
+        if (drop === null) break;
+        const { y, alpha } = signTop(seat, board.height, drop);
+        expect(y, `${width}x${height} at ${ms}ms`).toBeGreaterThanOrEqual(0);
+        expect(seat.y - y).toBeLessThanOrEqual(SIGN_HANG_DROP);
+        expect(alpha).toBe(drop);
+      }
+      expect(signTop(seat, board.height, 1)).toEqual({ y: seat.y, alpha: 1 });
+    }
+    // A ring running up to the screen's top seats the board at the margin, and it still never crosses the edge.
+    const high = signSeat(board, { x: 200, y: 100, rx: 190, ry: 100 }, PORTAL_KERB);
+    expect(high).toMatchObject({ y: 4, hung: true });
+    expect(signTop(high, board.height, 0).y).toBe(0);
+  });
+
+  it('slides in from above the screen in FireRed\'s corner, as FireRed\'s does', () => {
+    expect(signTop({ y: 4, hung: false }, board.height, 0).y).toBe(-board.height);
+    expect(signTop({ y: 4, hung: false }, board.height, 1)).toEqual({ y: 4, alpha: 1 });
   });
 });
