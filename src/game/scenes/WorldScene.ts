@@ -618,6 +618,7 @@ import {
   searchOn,
   searchPieces,
   searchRefusal,
+  searchFinished,
   searchRows,
   takePiece,
   type CacheSearchState,
@@ -842,6 +843,11 @@ interface CacheSearchOpen {
   readonly pieces: readonly SearchPiece[];
   takingAll: boolean;
   said: string | null;
+  /**
+   * An errand's thing taken while TAKE ALL waits on the rest to come to
+   * light: its box, said once the rest is in (`takeSearched`).
+   */
+  foundSaid: readonly string[] | null;
 }
 
 /**
@@ -12943,7 +12949,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private beginSearch(poi: WorldPoi): void {
     recordAction(`Search opened: ${poi.label}`);
     this.spentPresses.spendHeld(this.directionKeys);
-    this.search = { kind: 'cache', poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null };
+    this.search = { kind: 'cache', poi, pieces: searchPieces(this.cacheReward(poi)), takingAll: false, said: null, foundSaid: null };
     this.refreshPoiCaption(poi);
     this.renderSearch();
   }
@@ -12997,6 +13003,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const roomMade: string[] = [];
     let errandFound: readonly string[] | null = null;
+    // Room made before the find is said before it; room made for the rest after.
+    let roomMadeBeforeFind = 0;
     for (const index of indices) {
       const state = this.searchStateOf(search.poi);
       const taken = takePiece(state, search.pieces, index);
@@ -13034,28 +13042,43 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.packReseated = false;
       // An errand's thing kept here (`RunPlan.cacheFinds`) is the walk's whole
       // point, and a guided mission's calls the ride: it is said in the box,
-      // so the search stops on it. Stood on still, the cache opens again on
-      // what is left once the box is read (`openSearchUnderfoot`).
-      errandFound = this.errandThingFound(itemId, errandRoom);
-      if (errandFound) {
-        break;
+      // and the search closes for it. TAKE ALL finishes taking first: SPACE
+      // ALL on MEOWTH'S HOARD took the BOLTHOLE KEY alone, Oak broke in about
+      // the bike, and a second SPACE took the rest - three of five first-hour
+      // players stopped on it (usability test, 12 Dec 2026). A number key
+      // takes one row, so only what was asked for is taken. Stood on still,
+      // the cache opens again on whatever is left once the box is read
+      // (`openSearchUnderfoot`).
+      const found = this.errandThingFound(itemId, errandRoom);
+      if (found) {
+        errandFound = found;
+        roomMadeBeforeFind = roomMade.length;
+        continue;
       }
       if (errandRoom) {
         roomMade.push(madeRoomLine(errandRoom, `the ${ITEMS[itemId].displayName.toUpperCase()}`));
       }
     }
+    const after = this.searchStateOf(search.poi);
     if (errandFound) {
+      search.foundSaid = [...roomMade.slice(0, roomMadeBeforeFind), ...errandFound, ...roomMade.slice(roomMadeBeforeFind)];
+      roomMade.length = 0;
+    }
+    // TAKE ALL pressed before the rest has come to light holds the find's box
+    // until the rest is in too, or the pack refuses a piece.
+    if (search.foundSaid && !(search.takingAll && !searchFinished(after, search.pieces))) {
+      const said = [...search.foundSaid, ...roomMade];
+      search.foundSaid = null;
       // A bag emptied still lies there while a Pokemon of the last raid waits by it for room.
-      if (cacheEmptied(this.searchStateOf(search.poi), search.pieces) && !this.lostPokemonWaitBy(search.poi)) {
+      if (cacheEmptied(after, search.pieces) && !this.lostPokemonWaitBy(search.poi)) {
         this.removePoi(search.poi.id);
       } else {
         this.refreshPoiCaption(search.poi);
       }
       this.closeSearch();
-      this.interrupt([...roomMade, ...errandFound]);
+      this.interrupt(said);
       return;
     }
-    const after = this.searchStateOf(search.poi);
     if (cacheEmptied(after, search.pieces) && !this.lostPokemonWaitBy(search.poi)) {
       this.removePoi(search.poi.id);
       this.closeSearch();
@@ -13273,11 +13296,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Puts the search panel away; the cache keeps what was not taken. */
   private closeSearch(): void {
-    if (this.search) {
-      recordAction(`Search shut: ${this.searchTitle(this.search)}`);
+    const search = this.search;
+    if (search) {
+      recordAction(`Search shut: ${this.searchTitle(search)}`);
     }
     this.search = null;
     this.searchPanel?.hide();
+    // Walked away from while TAKE ALL waited on the rest: the find is still said.
+    if (search?.kind === 'cache' && search.foundSaid) {
+      this.interrupt(search.foundSaid);
+    }
   }
 
   /** The pieces still lying where the player stands (`world/groundPile.ts`). */

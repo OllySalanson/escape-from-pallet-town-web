@@ -5,7 +5,12 @@
 // searches the hoard, takes the key (which calls the ride home), takes what else
 // the MEOWTH had, and walks out by the way the compass points.
 //
-//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N [--stay]] [--phone=portrait|narrow|small|landscape | --window=WxH] [--lose] [--live] [--carry-on]
+//   node tools/playtest/keyRaid.mjs <test-mode build url> <out-dir> [--port=N [--stay]] [--phone=portrait|narrow|small|landscape | --window=WxH] [--lose] [--live] [--carry-on] [--all]
+//
+// --all takes the hoard with SPACE (ALL) rather than the key alone with 1, as
+// three of five first-hour players did (usability test, 12 Dec 2026): it checks
+// the whole hoard is in the pack before the key's box and Oak's call are said,
+// and that the hoard is spent rather than opening again.
 //
 // --carry-on plays mission 2 on the save already in the browser - mission 1 as
 // `firstRaid.mjs --catch --home` left it, in the same browser (`--port=N` on both)
@@ -55,6 +60,7 @@ const lose = args.includes('--lose');
 const live = args.includes('--live');
 const carryOn = args.includes('--carry-on');
 const stay = args.includes('--stay');
+const takeAll = args.includes('--all');
 if (stay && !option('port')) {
   throw new Error('--stay leaves its tab open for another driver, so it wants --port=N');
 }
@@ -404,7 +410,7 @@ try {
   const pieces = await world(`b.search.pieces.map((p) => p.itemId)`);
   say(`the hoard holds: ${pieces.join(', ')}`);
   check(pieces[0] === 'bolthole-key', 'the key comes to light first');
-  await tap('Digit1');
+  await tap(takeAll ? 'Space' : 'Digit1');
   // The find is its box, and Oak calling the ride is his own, read after it.
   // Read once the line has typed out: read as it typed, it was "You found the
   // BOLTHOLE KEY", short of its "!". The words and whether they are all there
@@ -422,6 +428,10 @@ try {
     if (/BOLTHOLE KEY/.test(found) && line.whole) break;
   }
   say(`taking it: ${found}`);
+  if (takeAll) {
+    const taken = await world(`b.currentMap.pois.some((p) => p.id === b.runSession.plan.guidedMission.cache) ? (b.runSession.cachesSearched?.[b.runSession.plan.guidedMission.cache]?.taken.length ?? 0) : -1`);
+    check(taken === -1 || taken === pieces.length, `SPACE ALL took the whole hoard before the key's box (${taken === -1 ? 'hoard spent' : `${taken} of ${pieces.length}`})`);
+  }
   await wait(800);
   await shot('the-key-found');
   await tap('Space');
@@ -438,17 +448,25 @@ try {
   await shot('oak-calls-the-ride');
   await readOn();
   check(await world(`b.runSession.missionRideCalled === true`), 'the ride home is called');
-  for (let guard = 0; guard < 40 && !(await world(`Boolean(b.search)`)); guard += 1) {
-    await wait(100);
+  // With --all nothing is left to open again, and a player stood still is
+  // what the hunter the key sends catches up with (`LIFT_CHASE_HEAD_START_MS`).
+  if (!takeAll) {
+    for (let guard = 0; guard < 40 && !(await world(`Boolean(b.search)`)); guard += 1) {
+      await wait(100);
+    }
+    await wait(2500);
   }
-  await wait(2500);
   await shot('the-rest-of-the-hoard');
   const rows = await world(`b.search ? b.searchView(b.search).rows.map((r) => r.label ?? r.name ?? JSON.stringify(r)) : []`).catch(() => []);
   say(`the hoard again: ${JSON.stringify(rows)}`);
   const furniture = rows.filter((row) => KEEPSAKES.some((name) => String(row).toUpperCase().includes(name)));
-  check(furniture.length >= 1 && furniture.length <= 2, `the hoard opens again on one or two pieces of furniture (${furniture.length})`);
-  await tap('Space');
-  await wait(3000);
+  if (takeAll) {
+    check(rows.length === 0, `the hoard is spent, and does not open again (${rows.length} rows)`);
+  } else {
+    check(furniture.length >= 1 && furniture.length <= 2, `the hoard opens again on one or two pieces of furniture (${furniture.length})`);
+    await tap('Space');
+    await wait(3000);
+  }
   await readOn();
   const bag = await world(`JSON.stringify(b.bag)`);
   say(`the pack: ${JSON.stringify(bag)}`);

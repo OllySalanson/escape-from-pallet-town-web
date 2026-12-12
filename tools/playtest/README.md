@@ -659,7 +659,7 @@ the player walks out by keys, as a player does, never lifted out of the room.
 is checked as under `--names` and only ever put off with LATER, and `--name` is
 refused there.
 
-`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live]` plays the ladder's second
+`keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live] [--all]` plays the ladder's second
 mission, THE BOLTHOLE KEY, from the rim: THE HERON HIDE the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
@@ -672,6 +672,9 @@ back off the vale under `GREYSTONE VALE IS OPEN`, each way in lit once the cloud
 has gone off it (`docs/screens/guided-ladder/free-play/`). `--live` plays the
 same raid at real speed on a plain build, as `firstRaid.mjs --live` does; the save
 it seeds has no name, so on the live project it only watches the harbour.
+`--all` takes the hoard with SPACE rather than the key alone with 1, and checks the
+whole hoard is in the pack before the key's box and that it does not open again
+(`docs/screens/space-all-hoard/`).
 `--lose` goes down with the key instead, as a newcomer who never heals does: with
 it in the pack the team is put on 1 HP and stands by the hoard until the raid is
 lost. It checks that the key, and only what the raid found, waits where the player
