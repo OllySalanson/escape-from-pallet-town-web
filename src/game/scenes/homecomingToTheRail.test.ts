@@ -38,8 +38,9 @@ interface Driven {
   tendTheHallWalk(): void;
   updateWalkers(deltaMs: number): void;
   speakToShoreKeeper(mission: unknown, at: GridPosition): void;
-  escort: { phase: string; spot: GridPosition | null; arrive: () => void } | null;
+  escort: { phase: string; spot: GridPosition | null; arrive: () => void; trail?: GridPosition[] } | null;
   hallWalk: unknown;
+  upTheHall: { readonly trail: GridPosition[] } | null;
   walkers: ScriptedWalker[];
   currentTile: GridPosition;
   targetTile: GridPosition | null;
@@ -52,6 +53,7 @@ function aScene(fields: Record<string, unknown>): Driven {
     toJoysDoor: null,
     visit: null,
     targetTile: null,
+    facing: 'up',
     partner: null,
     standStill: () => undefined,
     showTheWayToTheArena: () => undefined,
@@ -83,12 +85,13 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     const said: string[] = [];
     const shown: GridPosition[] = [];
     const went: unknown[] = [];
-    const oak = { tile: { x: doorstep.x + 3, y: doorstep.y + 4 }, gone: false, patient: false, face: vi.fn(), walk: vi.fn() };
+    const oak = { tile: { x: doorstep.x + 3, y: doorstep.y + 4 }, gone: false, patient: false, face: vi.fn(), walk: vi.fn(), holds: () => false };
     const plan = { oak: [oak.tile, { x: doorstep.x + 1, y: doorstep.y }], player: [doorstep], front: doorstep, beside: { x: doorstep.x - 1, y: doorstep.y }, aside: { x: doorstep.x + 1, y: doorstep.y }, face: 'up' };
     const savedGame = { raidProgress: { cloudEarned: 2, cloudLifted: 2, firstWordsHeard: [] } };
     const scene = aScene({
       savedGame,
       currentTile: { x: doorstep.x + 2, y: doorstep.y + 4 },
+      isBlocked: () => false,
       escortPlan: (_from: GridPosition, target: GridPosition) => (target.x === doorway.x && target.y === doorway.y ? plan : null),
       say: (lines: readonly string[], _about: unknown, then: () => void) => {
         said.push(...lines);
@@ -103,8 +106,9 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
 
     expect(said).toEqual([OAK_GOES_BACK]);
     expect(scene.escort).toMatchObject({ phase: 'walking', spot: doorstep });
-    // The floor arrow on the arena's doorstep, Oak coming along: a walk like his others.
-    expect(shown).toEqual([doorstep]);
+    // A walk like his others: he walks them to the arena's doorstep, so no floor arrow is needed.
+    expect(scene.escort!.trail!.at(-1)).toEqual(doorstep);
+    expect(shown).toEqual([]);
     expect(oak.patient).toBe(true);
     expect(went).toEqual([]);
 
@@ -140,15 +144,17 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     const wasSolid = collision[OAK_AT_THE_RAIL.y][OAK_AT_THE_RAIL.x];
     const seated = { visible: true, setVisible(visible: boolean) { this.visible = visible; return this; } };
     const doors = { open: false, swinging: false };
+    const walkers: ScriptedWalker[] = [];
     let pushes = 0;
     const scene = aScene({
       figures: new Map([['prof-oak', seated]]),
       currentTile: { ...ARENA_MAT },
       collision,
       hallDoors: doors,
-      walkers: [],
+      walkers,
       add: { sprite },
-      isBlocked: (tile: GridPosition) => collision[tile.y]?.[tile.x] ?? true,
+      // Solid as the game's is: the hall's walls and whoever is walking in it.
+      isBlocked: (tile: GridPosition) => (collision[tile.y]?.[tile.x] ?? true) || walkers.some((walker) => walker.holds(tile)),
       pushTheDoors: () => {
         pushes += 1;
         doors.swinging = true;
@@ -156,6 +162,9 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     });
 
     scene.oakLeadsYouUpTheHall();
+    // Walked up behind him (the captain, 12 Dec 2026): their steps are his to take, up the runner to its top at the rail.
+    expect(scene.upTheHall!.trail.at(-1)).toEqual({ x: ARENA_MAT.x, y: OAK_AT_THE_RAIL.y });
+    expect(scene.upTheHall!.trail.every((tile) => tile.x === ARENA_MAT.x)).toBe(true);
     return { scene, seated, doors, collision, wasSolid, pushes: () => pushes };
   };
 

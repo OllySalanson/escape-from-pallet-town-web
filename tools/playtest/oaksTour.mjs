@@ -1,8 +1,15 @@
 // Oak's tour after each of the first two missions (`src/game/base/oakEscort.ts`),
 // played from the result screen of a raid that brought the mission's thing
-// home: out at THE RAID ARENA's door, Oak's one line and the yard the
-// player's, the keeper who wanted the thing waiting by the floor arrow, the
-// piece of the harbour waking, and the walk on.
+// home: out at THE RAID ARENA's door, Oak's one line, and he walks the player
+// to the keeper who wanted the thing, the piece of the harbour waking, and on.
+//
+// Oak walks the player (the captain, 12 Dec 2026: "I think Oak should just
+// walk you. You shouldn't have control over the keys"): on every walk of his -
+// to a keeper, a door, Joy's door, up the hall - the driver mashes the arrows
+// against the walk, and fails any step that was not the next tile of the way
+// he is walking them. His tale of THE RAID ARENA, said over his head as they
+// go (`base/arenaTale.ts`), is printed line by line, pictured once a walk, and
+// fails if a line is said twice or out of order.
 //
 // --mission=1: home with Joy's MEDICINE BAG. The player walks down to Joy on
 // the road, Oak leading a step ahead; she sees her bag, her square wakes, and she leads them in
@@ -73,14 +80,21 @@
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1] | --window=WxH] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1] | --window=WxH] [--before]
 import { spawnSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, reattachPage } from './browser.mjs';
 import { GAME, MISSION_LADDER, SAVE_KEY, deploy, sceneIs, walkIntoBase } from './deploy.mjs';
 import { BESIDE_THE_KEEPER, followTheWay } from './followTheWay.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
+
+/** Oak's tale, read off its source (`src/game/base/arenaTale.ts`): the lines in the order he tells them. */
+const ARENA_TALE = (() => {
+  const source = readFileSync(new URL('../../src/game/base/arenaTale.ts', import.meta.url), 'utf8');
+  const list = source.slice(source.indexOf('export const ARENA_TALE'), source.indexOf('];', source.indexOf('export const ARENA_TALE')));
+  return [...list.matchAll(/^\s*(['"])(.*)\1,$/gm)].map((match) => match[2]);
+})();
 
 const args = process.argv.slice(2);
 const [base, outDir] = args.filter((arg) => !arg.startsWith('--'));
@@ -98,9 +112,12 @@ const typedName = option('name');
 const live = args.includes('--live');
 if (live && typedName !== undefined) throw new Error('--name is never given on the live project (--live): it would stand the driven player in everybody\'s harbour');
 const names = args.includes('--names') || typedName !== undefined || live;
+// --told=N: the save has heard N lines of Oak's tale, as the missions before
+// this one's walks told it (a mission 1 tour hears four): the tale goes on from there.
+const toldBefore = Number(option('told') ?? '0');
 const LADDER = MISSION_LADDER;
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || ((ownWay || reloadMidWalk) && mission < 3) || (ownWay && reloadMidWalk)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
@@ -155,6 +172,46 @@ const sampleLead = async () => {
     await pictureTheLead();
   }
 };
+/**
+ * A frame of a walk Oak is walking them on, with a key held against it: where
+ * they stand and the next tile of the way before the frame, and after it. Any
+ * step that was not onto that next tile was steered, and is kept.
+ */
+const steered = [];
+const walkedFrames = { count: 0 };
+const taleHeard = [];
+const WALKED = `(() => { const b = ${BASE}; const e = b.onOaksWalk?.(); const trail = e?.trail ?? b.upTheHall?.trail ?? b.toJoysDoor?.trail ?? null;
+  if (!trail) return null; return { room: b.place.room?.room?.id ?? null, tile: { ...b.currentTile }, to: b.targetTile ? { ...b.targetTile } : null, next: trail[0] ? { ...trail[0] } : null, tale: b.tale?.teller?.line ?? null }; })()`;
+const AGAINST = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
+let mashes = 0;
+/** A frame of the game, with the key down: set once the tour can step frames. */
+let stepAFrame = async () => {};
+const mashAWalkFrame = async () => {
+  const was = await page.evaluate(WALKED);
+  if (!was) return null;
+  // Held only while there is walk left: once the trail is walked, a key is theirs again.
+  const key = was.next || was.to ? AGAINST[mashes % AGAINST.length] : null;
+  mashes += 1;
+  if (key) await page.keyDown(key);
+  await stepAFrame();
+  if (key) await page.keyUp(key);
+  const now = await page.evaluate(WALKED);
+  if (key) walkedFrames.count += 1;
+  const moved = (now?.to ?? now?.tile) ?? null;
+  const allowed = [was.to ?? was.tile, was.next].filter(Boolean);
+  // Through a door the tiles are another room's: the walk ended in it.
+  if (moved && now?.room === was.room && !allowed.some((tile) => tile.x === moved.x && tile.y === moved.y)) {
+    steered.push({ key, was, now });
+  }
+  const said = now?.tale ?? was.tale;
+  if (said && taleHeard.at(-1) !== said) {
+    taleHeard.push(said);
+    console.log(`     Oak, walking: ${said}`);
+    return { said };
+  }
+  return {};
+};
+
 /** The floor arrow's tile, if a visible thought bubble covers any of it: what covers it and where. */
 const ARROW_UNDER_A_BUBBLE = `const m = b.yardWayMark; if (!m) return null; const s = { x: m.spot.x * 16, y: m.spot.y * 16 };
   const bubbles = [...b.thoughts.values(), ...(b.shoreKeeper ? [b.shoreKeeper.bubble] : [])].filter((t) => t.visible && t.alpha > 0);
@@ -247,6 +304,7 @@ try {
   };
   let shots = 0;
   pictureTheLead = () => shot('oak-a-step-ahead', true);
+  stepAFrame = () => wait(50, 50);
   const shot = async (name, inStrip = false) => {
     // A key press takes a phone out of touch play; a touch puts it back, as the phone would show it.
     if (phone) {
@@ -263,12 +321,12 @@ try {
   const state = () =>
     page.evaluate(`(() => { const b = ${BASE}; if (!b?.ready) return null; const e = b.escort; return {
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
-      phase: b.walkingWithOak?.() ? 'with-oak' : e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.followingJoyIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
+      phase: b.walkingWithOak?.() ? 'with-oak' : b.onOaksWalk?.()?.trail ? 'walked-by-oak' : b.upTheHall ? 'up-the-hall' : e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.followingJoyIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
       way: b.yardWayMark ? { x: b.yardWayMark.spot.x, y: b.yardWayMark.spot.y } : null,
-      spot: e?.spot ?? null, short: e?.short ?? null,
+      spot: e?.spot ?? null, short: e?.short ?? null, tale: b.tale?.teller?.line ?? null,
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
       hallWalk: b.hallWalk ? { leg: b.hallWalk.leg, oak: b.hallWalk.oak.tile } : null,
@@ -303,6 +361,7 @@ try {
       p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
       // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
       if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
+      if (${toldBefore} > 0) p.arenaTaleTold = ${toldBefore};
       ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
       errand(ladder[${mission - 1}], 'started');
       save.stash.items[ladder[${mission - 1}]] = 1;
@@ -312,6 +371,7 @@ try {
     await press('Enter');
   }
   await until(`${GAME}.scene.isActive('base') && ${BASE}.ready`, 'the hall');
+  const savedAtStart = await saved();
 
   // --- The tour: read every line, and picture each beat ------------------------
   const heard = [];
@@ -378,7 +438,15 @@ try {
       await wait(300);
       continue;
     }
-    // Beside Oak, or after Joy, on their own feet where the floor arrow points:
+    // Walked by Oak (or in after Joy): every key mashed against the walk, and none of it steers.
+    if (!before && (at.phase === 'walked-by-oak' || at.phase === 'to-her-door') && !at.line) {
+      const frame = await mashAWalkFrame();
+      if (!before) await sampleLead();
+      if (frame?.said) await shot(`oak-tells-${taleHeard.length}`, true);
+      quiet = 0;
+      continue;
+    }
+    // Up to Oak where he waits, or up to Joy's counter, on their own feet where the floor arrow points:
     // the keeper he is walking to, her door, the tile before her counter,
     // THE BOLTHOLE's door (`followTheWay.mjs`).
     if (!before && (at.phase === 'with-oak' || at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {
@@ -469,26 +537,19 @@ try {
       quiet = 0;
       continue;
     }
-    // "To the rail!", walked: in the hall with Oak, up the runner behind him as a
-    // player goes, by keys, until he is in his place at the rail.
+    // "To the rail!", walked: in the hall with Oak, walked up the runner behind
+    // him, every key mashed against it, until they are at its top and he is in
+    // his place at the rail.
     if (!before && mission === 1 && outside && at.room === 'raid-arena' && !at.line && !inTheHall) {
       inTheHall = { ...at };
       await shot('into-the-hall-with-oak', true);
-      await wait(600);
-      await page.keyDown('ArrowUp');
-      let still = 0;
-      let lastTile = '';
-      // Stood behind him while he waits at the great doors as they swing, a person keeps the key down.
-      for (let step = 0; step < 600 && still < 100; step += 1) {
-        await wait(50, 50);
+      for (let step = 0; step < 600 && (await page.evaluate(`Boolean(${BASE}.upTheHall)`)); step += 1) {
+        const frame = await mashAWalkFrame();
         await sampleLead();
-        const now = await state();
-        const here = `${now?.tile.x},${now?.tile.y}`;
-        still = here === lastTile ? still + 1 : 0;
-        lastTile = here;
-        if (step === 30) await shot('up-the-runner-with-oak', true);
+        if (frame?.said) await shot(`oak-tells-${taleHeard.length}`, true);
+        if (step === 20) await shot('up-the-runner-with-oak', true);
       }
-      await page.keyUp('ArrowUp');
+      inTheHall.walkedUp = await page.evaluate(`(() => { const b = ${BASE}; return { tile: { ...b.currentTile }, up: !b.upTheHall }; })()`);
       await until(`!${BASE}.hallWalk`, 'Oak in his place at the rail');
       upTheHall = await state();
       await wait(800);
@@ -651,6 +712,20 @@ try {
   }
   if (!ownWay && mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
   if (!before) {
+    // Oak walks them: on every walk of his, the keys steered nothing, and his tale was told a line at a time, never again.
+    console.log(`     walked by Oak: ${walkedFrames.count} frames, a key held against the walk on each`);
+    check(walkedFrames.count > 0, 'Oak walked them somewhere, with the keys held against him');
+    check(steered.length === 0, `no key steered the player off the way Oak walked them (${JSON.stringify(steered.slice(0, 3))})`);
+    const taleFrom = Number(savedAtStart?.raidProgress?.arenaTaleTold ?? 0);
+    const told = (await saved()).raidProgress.arenaTaleTold ?? 0;
+    console.log(`     Oak's tale on these walks: ${JSON.stringify(taleHeard)} (told ${taleFrom} before, ${told} now)`);
+    check(new Set(taleHeard).size === taleHeard.length, 'no line of the tale was said twice');
+    check(taleHeard.every((line, index) => index === 0 || ARENA_TALE.indexOf(line) === ARENA_TALE.indexOf(taleHeard[index - 1]) + 1), 'the tale was told in its order');
+    check(taleHeard.length === 0 || ARENA_TALE.indexOf(taleHeard[0]) === taleFrom, 'the tale took up where the last walk left it');
+    check(told === taleFrom + taleHeard.length, `the save has heard every line said and no other (${told})`);
+    // The first mission's four walks tell the why; every later walk of his goes on with it until it is told.
+    if (taleFrom < ARENA_TALE.length) check(taleHeard.length >= (mission === 1 ? 4 : 1), `Oak told some of his tale on the way (${taleHeard.length} lines)`);
+    if (mission === 1) check(taleHeard.at(-1) === ARENA_TALE[3], `up the hall to the rail, he says why they jump (${JSON.stringify(taleHeard.at(-1))})`);
     check(stops.filter((stop) => stop.oak).length === 0, `walked straight to the floor arrow, never stopped short against Oak (${JSON.stringify(stops)})`);
     check(arrowsHidden.length === 0, `the floor arrow was never under a thought bubble (${JSON.stringify(arrowsHidden)})`);
     // Oak leads, a step ahead: ahead of them most of the way, and never more
@@ -712,6 +787,7 @@ try {
   } else if (mission === 1) {
     // "To the rail!" is a walk with him: in the hall together, and he in his place at the rail.
     check(inTheHall?.room === 'raid-arena', `Oak walked them back into THE RAID ARENA (${JSON.stringify(inTheHall)})`);
+    check(inTheHall?.walkedUp?.up === true && inTheHall.walkedUp.tile.y < inTheHall.tile.y - 5, `Oak walked them up the runner to the rail (${JSON.stringify(inTheHall?.walkedUp)})`);
     check(Boolean(inTheHall?.hallWalk), `in the hall Oak led them up it (${JSON.stringify(inTheHall?.hallWalk)})`);
     check(upTheHall?.oakAtTheRail === true && upTheHall.hallWalk === null, `Oak stands in his place at the rail (${JSON.stringify(upTheHall)})`);
     check(upTheHall?.runner === true, "the runner's arrows light the way to the rail");

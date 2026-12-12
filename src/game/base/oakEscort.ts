@@ -12,10 +12,11 @@ import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted } from './harbourC
  * 1 Dec 2026, home from his first raid as a new player: "I thought Oak was
  * going to take me to Nurse Joy to get my Charmander healed, and that's how
  * you unlock the first bit of smoke"). Out at THE RAID ARENA's door he says
- * so, and the yard is theirs: Joy waits at the cloud's edge by its floor
- * arrow, and they walk down FOSSIL AVENUE to her on their own feet, Oak
- * coming along to stand with them there - led by him, every stop in turn read
- * as being walked round town (homecoming-hub, 9 Dec 2026). She sees her bag
+ * so, and walks them down FOSSIL AVENUE to Joy at the cloud's edge, a step
+ * ahead of them, their keys moving nothing (the captain, 12 Dec 2026: "Oak
+ * should just walk you ... he'd take you to the place, and then you chat with
+ * the person, then he takes you back"), telling his tale of THE RAID ARENA as
+ * they go (`arenaTale.ts`). She sees her bag
  * in their pack, the square's cloud goes up the avenue
  * into the pit, and the square wakes from where she stands
  * (`BaseScene.walkToJoy`). She leads them in through her door, Oak waiting
@@ -27,8 +28,8 @@ import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted } from './harbourC
  * (`missionStamp.ts`).
  *
  * Home with the second mission's thing, THE BOLTHOLE's key, the POLICEMAN who
- * asked for it waits by the floor arrow, the house wakes as it is handed over,
- * and they walk on with Oak to its door: the key turns and it opens. There he
+ * asked for it waits at the cloud's edge, the house wakes as it is handed over,
+ * and Oak walks them on to its door: the key turns and it opens. There he
  * gives the third mission himself, and goes to stand at his own lab's cloud.
  */
 /** Two people talking at the shore, as BLUE and Oak are told apart at the rail. */
@@ -168,8 +169,7 @@ export const oakAtJoysDoor = (partner: string): string => says('OAK', `In you go
 
 /**
  * Oak out at THE RAID ARENA's door, home from the first raid: his one line,
- * and then the yard is the player's, Joy waiting by its floor arrow
- * (`BaseScene.walkToJoy`). "Follow me!" went with his leading them there
+ * and then he walks the player to Joy (`BaseScene.walkToJoy`). "Follow me!" went with his leading them there
  * (homecoming-hub, 9 Dec 2026: he comes along, and the player goes first).
  * `hurt` is the one who needs Joy, the partner first (`BaseScene.hurtAtBase`):
  * after raid 1 he said "Let's get BULBASAUR seen to" over a Bulbasaur at 19/19

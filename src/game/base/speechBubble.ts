@@ -167,22 +167,49 @@ export class SpeechBubble {
    * staying over the speaker. Returns the window, tail and all.
    */
   public place(centreX: number, tipY: number, placeWidth: number | null, seated: readonly BubbleBox[] = []): BubbleBox {
+    const box = this.wouldSit(centreX, tipY, placeWidth, seated);
+    this.seatAt(box.x, box.y, centreX, false);
+    this.placed = box;
+    return box;
+  }
+
+  /** Where `place` would seat it, tail and all, without seating it there. */
+  public wouldSit(centreX: number, tipY: number, placeWidth: number | null, seated: readonly BubbleBox[] = []): BubbleBox {
     const unit = this.unit;
     const width = this.width;
     const height = this.height;
     const seat = bubbleSeat(centreX, tipY, width, height, placeWidth, seated, unit);
-    const x = seat.x;
-    const y = bubbleTop(seat.tipY, height, unit);
+    return { x: seat.x, y: bubbleTop(seat.tipY, height, unit), width, height: height + SPEECH_TAIL * unit };
+  }
+
+  /**
+   * Seats the bubble hanging under its speaker instead, its tail pointing up
+   * from its tip on `tipY` - under their feet - centred on `centreX` and slid
+   * along to stay over a place `placeWidth` wide: for somebody leading others
+   * down the screen, whose bubble over their head would be over the head of
+   * whoever walks behind them. Returns the window, tail and all.
+   */
+  public placeUnder(centreX: number, tipY: number, placeWidth: number | null): BubbleBox {
+    const unit = this.unit;
+    const width = this.width;
+    const x = bubbleSeat(centreX, tipY, width, this.height, placeWidth, [], unit).x;
+    const y = Math.round(tipY + SPEECH_TAIL * unit);
+    this.seatAt(x, y, centreX, true);
+    this.placed = { x, y: tipY, width, height: this.height + SPEECH_TAIL * unit };
+    return this.placed;
+  }
+
+  private seatAt(x: number, y: number, centreX: number, under: boolean): void {
+    const unit = this.unit;
     this.frame.setPosition(x, y).setScale(unit);
     this.text.setPosition(x + PAD_X * unit, y).setScale(unit);
     // The tail is drawn where the speaker is, wherever the window was slid to.
     const tail = Math.round((Math.round(centreX) - x) / unit);
-    if (tail !== this.tailFrom) {
+    if (tail !== this.tailFrom || under !== this.under) {
       this.tailFrom = tail;
+      this.under = under;
       this.redraw(tail);
     }
-    this.placed = { x, y, width, height: height + SPEECH_TAIL * unit };
-    return this.placed;
   }
 
   /** Where it was last seated, tail and all. */
@@ -198,6 +225,8 @@ export class SpeechBubble {
   private tailAt = -1;
   /** The tail's place as asked for, before it was kept inside the window. */
   private tailFrom = Number.NaN;
+  /** Whether it hangs under its speaker, its tail pointing up (`placeUnder`). */
+  private under = false;
 
   private redraw(tail = this.tailAt): void {
     const width = this.ownWidth;
@@ -209,11 +238,13 @@ export class SpeechBubble {
     };
     this.frame.clear();
     drawPixelWindow(this.frame, { x: 0, y: 0, width, height }, { fill: WINDOW_PAPER });
-    // The emote bubble's tail (`drawEmoteBubble`), opened into the window.
-    box(WINDOW_PAPER, t, height - 1, 1, 1);
-    box(WINDOW_BORDER, t - 1, height, 1, 1);
-    box(WINDOW_PAPER, t, height, 1, 1);
-    box(WINDOW_BORDER, t + 1, height, 1, 1);
-    box(WINDOW_BORDER, t, height + 1, 1, 1);
+    // The emote bubble's tail (`drawEmoteBubble`), opened into the window: down
+    // from its foot, or up from its top while it hangs under its speaker.
+    const [opening, row, tip] = this.under ? [0, -1, -2] : [height - 1, height, height + 1];
+    box(WINDOW_PAPER, t, opening, 1, 1);
+    box(WINDOW_BORDER, t - 1, row, 1, 1);
+    box(WINDOW_PAPER, t, row, 1, 1);
+    box(WINDOW_BORDER, t + 1, row, 1, 1);
+    box(WINDOW_BORDER, t, tip, 1, 1);
   }
 }

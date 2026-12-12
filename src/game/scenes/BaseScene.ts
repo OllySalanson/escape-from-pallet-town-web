@@ -520,7 +520,8 @@ import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
 import { HarbourFigures } from '../base/harbourFigures';
 import { OWN_SPEAKER, harbourTalk } from '../base/harbourTalk';
-import { SpeechBubble } from '../base/speechBubble';
+import { SpeechBubble, overlaps, type BubbleBox } from '../base/speechBubble';
+import { WalkingTale } from '../base/arenaTale';
 import { HARBOUR_PHRASES, type HarbourPhraseId } from '../harbour/harbourPhrases';
 import { asExtra, letterShortcut, shortcutsInHint, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { sourceText } from '../input/touchWords';
@@ -1323,6 +1324,14 @@ export class BaseScene extends Phaser.Scene {
     readonly solid: boolean;
     leg: 'to-the-doors' | 'at-the-doors' | 'up';
   } | null = null;
+  /**
+   * The player's steps up the runner to the rail, taken for them behind Oak
+   * (`walkUpTheHall`), and him: until they stand at its top, whether or not he
+   * is in his place yet.
+   */
+  private upTheHall: { readonly oak: ScriptedWalker; readonly trail: GridPosition[] } | null = null;
+  /** Oak's tale of THE RAID ARENA on the walk he is walking the player on (`tellTheTale`): which walk, the tale on it, and the bubble it is said in. */
+  private tale: { readonly walk: readonly GridPosition[]; readonly teller: WalkingTale; bubble: SpeechBubble | null } | null = null;
   private wayMarkMs = 0;
   /** The name a new game was not stopped for, asked each time a raid comes home until there is one. */
   private nameDue = false;
@@ -1378,8 +1387,7 @@ export class BaseScene extends Phaser.Scene {
   private intoJoysDoor = false;
   /**
    * Joy has said "Come with me!" and gone in ahead with her bag, and the
-   * player follows her on their own feet, the floor arrow on her doorstep
-   * (`joyLeadsYouIn`). Where Oak stands to wait for them, once they are in
+   * player is walked in after her (`joyLeadsYouIn`). Where Oak stands to wait for them, once they are in
    * (`oakWaitsAtJoysDoor`).
    */
   private followingJoyIn: { readonly oakWaits: GridPosition | null } | null = null;
@@ -1882,6 +1890,9 @@ export class BaseScene extends Phaser.Scene {
     this.escort = null;
     this.ledToTheRail = false;
     this.hallWalk = null;
+    this.upTheHall = null;
+    // Its bubble went with the scene before.
+    this.tale = null;
     this.toJoysDoor = null;
     this.intoJoysDoor = false;
     this.sentIn = false;
@@ -2377,8 +2388,8 @@ export class BaseScene extends Phaser.Scene {
     if (!room) {
       // The square's cloud waits for Joy's healing while she is the one to see,
       // and the house's for its key handed to the POLICEMAN (`base/oakEscort.ts`):
-      // with Oak, out of the hall, the keeper waits by the floor arrow now, and
-      // back in the yard any other way, Oak is waiting there with them.
+      // with Oak, out of the hall, he walks them to the keeper now, and back in
+      // the yard any other way, Oak is waiting there with them.
       this.walkOnInTheYard(data);
       // Out of Joy's door with the bag handed over: Oak waited there, and walks them on.
       const oakWaits = oakWaitsAtJoysDoor;
@@ -2468,6 +2479,7 @@ export class BaseScene extends Phaser.Scene {
       this.boltholeDoor = null;
     }
     this.updateWalking(deltaMs);
+    this.tellTheTale(deltaMs);
     this.clearThoughtsOffThePlayer();
     // After the walk, so every figure and name is seated against where this
     // player is this frame rather than where they were last frame.
@@ -2676,12 +2688,17 @@ export class BaseScene extends Phaser.Scene {
       this.oakTakesYouToJoy(to);
       return;
     }
-    // Walking with Oak, the frame goes on to the player's own keys (`walkingWithOak`).
+    // Walking up to Oak where he waits, the frame goes on to the player's own keys (`walkingWithOak`); walked by him, it does not.
     if (this.escort && !this.advanceEscort(deltaMs)) {
       return;
     }
     if (this.toJoysDoor) {
       this.advanceDoorEscort(this.toJoysDoor, deltaMs);
+      return;
+    }
+    // Up the hall behind Oak: their steps are his to take until they are at the rail (`walkUpTheHall`).
+    if (this.walkedUpTheHall()) {
+      this.walkUpTheHall(deltaMs);
       return;
     }
     if (this.atJoysCounter) {
@@ -4104,6 +4121,7 @@ export class BaseScene extends Phaser.Scene {
   private get watchingABeat(): boolean {
     return Boolean(
       (this.escort && !this.walkingWithOak()) ||
+        this.upTheHall ||
         this.toJoysDoor ||
         this.atJoysCounter ||
         this.rivalAtTheRail ||
@@ -4399,6 +4417,7 @@ export class BaseScene extends Phaser.Scene {
       trail: plan.player.slice(),
       doorway,
       sentIn: false,
+      tells: true,
     };
   }
 
@@ -4437,15 +4456,12 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Out of THE RAID ARENA with Oak: at its door he says his one line, where
-   * they are off to, and the yard is the player's - the keeper whose thing
-   * came home waits at the cloud's edge by the yard's floor arrow, and Oak
-   * leads them there a step ahead (`walkingWithOak`, `setOffWithOak`,
-   * `planEscort`). Led down the avenue,
-   * on the player's own feet or not, every stop in turn read as being walked
-   * round town (the first-session critic's round 7, 9 Dec 2026; firstmate's
-   * call, homecoming-hub B: the captain's 6 Dec beats and order kept, the
-   * way mark leading in that order). His short walk from the third mission
-   * on said its line at the rail. With no clear way to her - somebody
+   * they are off to, and walks them there - the keeper whose thing came home
+   * waits at the cloud's edge, and Oak leads a step ahead with the player's
+   * steps taken for them behind him (`setOffWithOak`, `oakWalksThePlayer`,
+   * `planEscort`), telling his tale of THE RAID ARENA as they go (the captain,
+   * 12 Dec 2026: "I think Oak should just walk you"). His short walk from the
+   * third mission on said its line at the rail. With no clear way to her - somebody
    * standing round her - the cloud lifts as it did before anybody took them.
    */
   private walkToJoy(short = false): void {
@@ -4623,9 +4639,10 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * A frame of the walk to Joy and what follows it: a pause running down, the
-   * player on their way to the spot beside Oak on their own feet, or the
-   * square's cloud being watched until it is grey. True while the player has
-   * their feet: the frame goes on to their keys, as anywhere in the yard.
+   * player walked to the spot behind Oak (`oakWalksThePlayer`) or on their own
+   * feet up to him where he waits (`oakWaitsThere`), or the square's cloud
+   * being watched until it is grey. True only while they walk up to him
+   * themselves: then the frame goes on to their keys, as anywhere in the yard.
    */
   private advanceEscort(deltaMs: number): boolean {
     const escort = this.escort;
@@ -4654,6 +4671,10 @@ export class BaseScene extends Phaser.Scene {
         this.thereWithOak(escort);
         return false;
       }
+      if (escort.trail) {
+        this.oakWalksThePlayer(escort, deltaMs);
+        return false;
+      }
       return true;
     }
     // The breath has gone up the avenue and left the square grey: Joy's healing
@@ -4669,17 +4690,19 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Oak's walk round with the player, while the yard is theirs: the floor
-   * arrow on where they are to stand, every key of the yard - its doors
-   * and its lists - theirs as they go, and Oak a step ahead of them all the
-   * way there (`setOffWithOak`). Walked along a step at a time beside him, the
-   * first homecoming was a minute watched after the minute of the raid before
-   * it (the first-session critic's rounds 4 to 6, 9 Dec 2026), and led by him
-   * on their own feet, still a walk round town (round 7; firstmate's calls:
-   * his walks on the player's own feet, then the yard theirs with the keeper
-   * waiting by the way mark, every line kept).
+   * The player walking up on their own feet to where Oak waits for them, the
+   * floor arrow on where they are to stand and every key of the yard theirs
+   * (`oakWaitsThere`: come back to a walk of his from a room, or a reload).
+   * Null on a walk he walks them on himself (`oakWalksThePlayer`), where their
+   * keys move nothing.
    */
   private walkingWithOak(): Escort | null {
+    const escort = this.onOaksWalk();
+    return escort && escort.trail === undefined ? escort : null;
+  }
+
+  /** On a walk with Oak to the spot, walked by him or on their own feet: from his setting off until they are there. */
+  private onOaksWalk(): Escort | null {
     const escort = this.escort;
     return escort && escort.phase === 'walking' && escort.pause === null && escort.spot !== null && escort.from !== undefined && !escort.reached
       ? escort
@@ -4687,13 +4710,45 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The walk is the player's, and Oak leads it: the floor arrow on where they
-   * are to stand, and Oak setting off for his place there at once, a step
-   * ahead of them all the way and waiting for them as long as they need
-   * (`ScriptedWalker.leads`, `LEAD_REACH`). The captain's homecoming (10 Dec
-   * 2026): "Oak should lead you to the policeman"; firstmate's pick, a step
-   * ahead of them rather than beside them. A walk that is not the keeper whose
-   * thing came home's is remembered past a room (`oakWaitsFor`).
+   * Oak walks the player to the spot (the captain, 12 Dec 2026: "I think Oak
+   * should just walk you. You shouldn't have control over the keys, he'd take
+   * you to the place"): their steps are taken for them, behind him along the
+   * way he leads (`leadWay`), as FireRed's Oak walks the player from the
+   * long grass to his lab. They wait while he steps out in front, and for any
+   * tile he is on; stood in their way at his place, he is walked round. Their
+   * keys move nothing, and his tale is told as they go (`tellTheTale`).
+   */
+  private oakWalksThePlayer(escort: Escort, deltaMs: number): void {
+    const trail = escort.trail;
+    const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
+    if (escort.short) {
+      this.showHint(OWN_WAY_HINT);
+    }
+    if (!trail || (escort.lead && !escort.lead.atTheFront)) {
+      return;
+    }
+    const next = trail[0];
+    if (!this.targetTile && next && oak?.standing && oak.holds(next) && escort.spot) {
+      // He is at his place, and it is on their way: round him to the spot.
+      const round = straightestPath(this.currentTile, this.facing, escort.spot, (tile) => this.leadBlocks(oak)(tile) || oak.holds(tile));
+      if (round) {
+        trail.splice(0, trail.length, ...round.slice(1));
+      }
+    }
+    this.walkWithOak({ oak, trail }, deltaMs, () => undefined);
+    if (escort.short) {
+      this.showHint(OWN_WAY_HINT);
+    }
+  }
+
+  /**
+   * Oak sets off and walks the player to the spot: a step ahead of them all
+   * the way (`ScriptedWalker.leads`, `LEAD_REACH`), their steps taken for them
+   * behind him along the way he leads (`oakWalksThePlayer`). The captain's
+   * homecoming (10 Dec 2026): "Oak should lead you to the policeman"; and on
+   * 12 Dec: "Oak should just walk you. You shouldn't have control over the
+   * keys". A walk that is not the keeper whose thing came home's is
+   * remembered past a reload (`oakWaitsFor`).
    */
   private setOffWithOak(escort: Escort, oak: ScriptedWalker, plan: EscortPlan, leg?: 'on' | 'door'): void {
     oak.patient = true;
@@ -4702,6 +4757,8 @@ export class BaseScene extends Phaser.Scene {
       this.oakStepsOutInFront(escort, oak, plan);
     }
     const spot = escort.spot;
+    // Behind him along the way he leads, which is the way they would walk (`leadWay`).
+    escort.trail = (spot ? straightestPath(this.currentTile, this.facing, spot, this.leadBlocks(oak))?.slice(1) : undefined) ?? plan.player.slice();
     oak.leads = () => (this.escort === escort && !escort.reached && spot ? { them: this.targetTile ?? this.currentTile, to: spot } : null);
     // Gone round him and on ahead, on the way he has still to walk: straight to his place instead.
     const place = escort.lead?.to ?? escort.oakWay?.at(-1) ?? null;
@@ -4718,7 +4775,6 @@ export class BaseScene extends Phaser.Scene {
     if (leg) {
       oakWaitsFor = { leg, bank: escort.mission.bank };
     }
-    this.showTheWayTo(plan.front, plan.face);
   }
 
   /**
@@ -4858,15 +4914,19 @@ export class BaseScene extends Phaser.Scene {
     escort: { readonly oak: ScriptedWalker | null; readonly trail: GridPosition[] },
     deltaMs: number,
     arrive: () => void,
+    shut: (tile: GridPosition) => boolean = () => false,
   ): void {
     const oak = escort.oak;
-    const mayStepInto = (tile: GridPosition): boolean => {
-      if (!oak || oak.gone) {
-        return true;
-      }
-      const toward = oak.toward;
-      return !(toward && sameTile(toward, tile)) && !(toward === null && sameTile(oak.tile, tile));
-    };
+    // Nobody walked by a script is walked into - Oak, Joy ahead of them, a keeper going home - and nothing shut is.
+    const mayStepInto = (tile: GridPosition): boolean =>
+      !shut(tile) &&
+      [oak, ...this.walkers].every((walker) => {
+        if (!walker || walker.gone) {
+          return true;
+        }
+        const toward = walker.toward;
+        return !(toward && sameTile(toward, tile)) && !(toward === null && sameTile(walker.tile, tile));
+      });
     let leftMs = deltaMs;
     for (;;) {
       if (this.targetTile) {
@@ -5076,8 +5136,8 @@ export class BaseScene extends Phaser.Scene {
    * Her square awake, Joy leads them in (the captain, 6 Dec 2026: "and then
    * you all walk together into the Pokemon Center"): she sets off for her
    * door, Oak walks behind her to stand aside at it and wait there
-   * (`oakWaitsAtJoysDoor`), and the player follows on their own feet, the
-   * floor arrow on her doorstep. Walked in a step behind her, the first
+   * (`oakWaitsAtJoysDoor`), and the player is walked in after her, their keys
+   * moving nothing, as Oak's walks are (the captain, 12 Dec 2026). Walked in a step behind her, the first
    * homecoming outlasted the raid before it, two judges in a row naming it
    * where they would have closed the tab (the first-session critic's rounds 4
    * and 5, 9 Dec 2026; firstmate's call: pace only, every line kept). Inside,
@@ -5127,6 +5187,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.escort = null;
+    const walked = [...trail, doorway];
     joy.face(facingToward(joy.tile, this.currentTile));
     this.say([joyComeWithMe()], [joy.tile], () => {
       joy.walk(joysWay, () => joy.fadeOut());
@@ -5135,7 +5196,8 @@ export class BaseScene extends Phaser.Scene {
         oak.walk(oaksWay, () => oak.face(facingToward(oak.tile, doorway)));
       }
       this.followingJoyIn = { oakWaits: oak ? { ...(oaksWay?.[oaksWay.length - 1] ?? oak.tile) } : null };
-      this.showTheWayTo(doorstep(doorway), 'up');
+      // In behind her, walked as Oak's walks are: the step up into her doorway is what takes them in (`enterRoom`).
+      this.toJoysDoor = { pause: null, oak: joy, trail: walked, doorway, sentIn: true, tells: false };
     });
   }
 
@@ -5345,9 +5407,8 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The tour's last beat (the guided-missions plan, section 7): Oak says who
-   * wants a word, the floor arrow goes before whoever waits at the next
-   * cloud's edge, and the player walks there on their own feet with Oak coming
-   * along (`walkingWithOak`); they say what they want, its ribbon is stamped
+   * wants a word, and walks the player to whoever waits at the next cloud's
+   * edge (`setOffWithOak`); they say what they want, its ribbon is stamped
    * on the screen, and Oak goes back to the rail. With nobody there, or no
    * way to them, he goes back at once.
    */
@@ -5433,11 +5494,10 @@ export class BaseScene extends Phaser.Scene {
    * Home from the first raid, the POLICEMAN's want said: Oak leads the player
    * back to the rail and they jump back in (the captain's homecoming, 10 Dec
    * 2026: "Oak leads you back to the rail and you jump back in"). To THE RAID
-   * ARENA's door it is a walk like his others - the floor arrow on its
-   * doorstep, Oak at their side (`setOffWithOak`) - and in they go together,
-   * as they came out; up the hall he leads, to his place at the rail
-   * (`oakLeadsYouUpTheHall`), and the jump is the player's to take when they
-   * choose. With no clear way to the door he goes alone, as he did.
+   * ARENA's door it is a walk like his others (`setOffWithOak`) - and in they
+   * go together, as they came out; up the hall he walks them, to the top of
+   * the runner (`oakLeadsYouUpTheHall`), and the jump is the player's to take
+   * when they choose. With no clear way to the door he goes alone, as he did.
    */
   private oakWalksYouToTheRail(escort: Escort, oak: ScriptedWalker, lines: readonly string[], alone: () => void): void {
     const door = doorNamed(CHOOSING_ROOM);
@@ -5474,10 +5534,10 @@ export class BaseScene extends Phaser.Scene {
    * In the hall with Oak, home from the first raid: he went in ahead of them,
    * and stands on the runner two tiles in front of the mat, and leads them up
    * it a step ahead (`leadWay`, `ScriptedWalker.leads`), pushing the great
-   * doors open if they are shut, and off it at the top to his place at the rail,
-   * while the runner's floor arrows run up it for the player
-   * (`ledToTheRail`). He leads; the walk and the jump are theirs. No
-   * words: his "To the rail!" was said in the yard. Nothing, and he is at the
+   * doors open if they are shut, and off it at the top to his place at the rail.
+   * The player is walked up behind him to the top of the runner
+   * (`walkUpTheHall`), and the jump is theirs. No box: his "To the rail!" was
+   * said in the yard, and his tale goes on over his head. Nothing, and he is at the
    * rail as he always is, with no way up for him.
    */
   private oakLeadsYouUpTheHall(): void {
@@ -5516,6 +5576,9 @@ export class BaseScene extends Phaser.Scene {
     oak.patient = true;
     this.walkers.push(oak);
     const upTheRunner = atDoors > 0 ? path.slice(atDoors - 1) : [];
+    // Theirs up the runner behind him, to its top at the rail: through the great doors, which are shut to them until they swing.
+    // Up the runner itself, behind him: he is no wall, but somebody to wait behind.
+    const trail = straightestPath(this.currentTile, 'up', top, (tile) => this.isBlocked(tile) && !oak.holds(tile))?.slice(1) ?? [];
     const walk: NonNullable<BaseScene['hallWalk']> = {
       oak,
       seated,
@@ -5524,6 +5587,7 @@ export class BaseScene extends Phaser.Scene {
       solid,
       leg: upTheRunner.length > 0 ? 'to-the-doors' : 'up',
     };
+    this.upTheHall = trail.length > 0 ? { oak, trail } : null;
     this.hallWalk = walk;
     // A step ahead of them up the hall, as he led them to its door.
     oak.leads = () => (this.hallWalk === walk ? { them: this.targetTile ?? this.currentTile, to: top } : null);
@@ -5545,6 +5609,101 @@ export class BaseScene extends Phaser.Scene {
         this.oakSeatedAtTheRail(walk);
       }
     });
+  }
+
+  /** Oak walking the player, on whichever walk he is: to a keeper or a door, to Joy's door, or up the hall. Null on none. */
+  private oaksWalkWithTheTale(): { readonly oak: ScriptedWalker; readonly trail: readonly GridPosition[] } | null {
+    const escort = this.onOaksWalk();
+    if (escort?.trail && escort.oak && !escort.oak.gone) {
+      return { oak: escort.oak, trail: escort.trail };
+    }
+    const door = this.toJoysDoor;
+    if (door?.tells && door.pause === null && !door.sentIn && door.oak && !door.oak.gone) {
+      return { oak: door.oak, trail: door.trail };
+    }
+    const hall = this.upTheHall;
+    return hall && !hall.oak.gone ? hall : null;
+  }
+
+  /**
+   * Oak's tale of THE RAID ARENA, said over his head as he walks the player
+   * (`base/arenaTale.ts`): a line while there is walk enough left to read it,
+   * the next after a breath, and the rest on his next walk. OK puts up the
+   * next line at once; the walk goes on regardless. Nothing is said over a box,
+   * and the line up goes when the walk is over.
+   */
+  private tellTheTale(deltaMs: number): void {
+    const walk = this.dialogBox.visible || this.leaving ? null : this.oaksWalkWithTheTale();
+    if (!walk) {
+      this.endTheTale();
+      return;
+    }
+    if (this.tale?.walk !== walk.trail) {
+      this.endTheTale();
+      this.tale = { walk: walk.trail, teller: new WalkingTale(this.saveManager.load()?.raidProgress.arenaTaleTold ?? 0), bubble: null };
+    }
+    const tale = this.tale;
+    const leftMs = walk.trail.length * ESCORT_STEP_MS + (this.targetTile ? (1 - this.stepProgress) * this.stepDurationMs : 0);
+    const skipped = tale.teller.line !== null && this.isInteractionPressed();
+    if (skipped ? tale.teller.skip(leftMs) : tale.teller.frame(deltaMs, leftMs)) {
+      this.saveManager.tellArenaTale(tale.teller.told);
+    }
+    const line = tale.teller.line;
+    if (line === null) {
+      tale.bubble?.destroy();
+      tale.bubble = null;
+      return;
+    }
+    tale.bubble ??= new SpeechBubble(this);
+    tale.bubble.say(line);
+    const at = walk.oak.drawnAt;
+    const centreX = at.x + TILE_SIZE / 2;
+    const width = this.collision[0].length * TILE_SIZE;
+    const seated = this.harbourFigures?.bubbleRects() ?? [];
+    // Over his head, unless that is over the player's or their partner's,
+    // walking behind him down the screen: then it hangs under his feet.
+    const over = tale.bubble.wouldSit(centreX, at.y + CHARACTER_HEAD_PIXEL_Y - 2, width, seated);
+    const box = this.overTheWalkers(over)
+      ? tale.bubble.placeUnder(centreX, at.y + CHARACTER_FEET_PIXEL_Y + 2, width)
+      : tale.bubble.place(centreX, at.y + CHARACTER_HEAD_PIXEL_Y - 2, width, seated);
+    this.harbourFigures?.clearNamesUnder(box);
+  }
+
+  /** Whether a box drawn over the world covers the player, or their partner while it is out. */
+  private overTheWalkers(box: BubbleBox): boolean {
+    const player = { x: this.player.x, y: this.player.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: FIGURE_HEIGHT };
+    const place = this.partner?.place;
+    const partner = place?.out ? { x: place.tile.x * TILE_SIZE, y: (place.tile.y - 1) * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE * 2 } : null;
+    return overlaps(box, player) || (partner !== null && overlaps(box, partner));
+  }
+
+  /** The tale's walk over: the line up goes with it. */
+  private endTheTale(): void {
+    this.tale?.teller.end();
+    this.tale?.bubble?.destroy();
+    this.tale = null;
+  }
+
+  /** Whether Oak is walking the player up the hall: from his setting off until they stand at the top of the runner. */
+  private walkedUpTheHall(): boolean {
+    return this.upTheHall !== null;
+  }
+
+  /**
+   * A frame of the player walked up the hall behind Oak: a step behind him up
+   * the runner, never into him, and held at the great doors while they are shut
+   * and swinging. At the top the rail is theirs, and the jump.
+   */
+  private walkUpTheHall(deltaMs: number): void {
+    const walk = this.upTheHall;
+    if (!walk) {
+      return;
+    }
+    this.walkWithOak({ oak: walk.oak.gone ? null : walk.oak, trail: walk.trail }, deltaMs, () => undefined, (tile) => this.hallDoorsBar(tile));
+    if (walk.trail.length === 0 && !this.targetTile) {
+      this.upTheHall = null;
+      this.showMoment();
+    }
   }
 
   /** A frame of Oak's walk up the hall (`oakLeadsYouUpTheHall`): the great doors pushed open for him, and on up the runner. */
@@ -5600,7 +5759,7 @@ export class BaseScene extends Phaser.Scene {
     escort.phase = 'farewell';
     this.say([oakTakesYouToTheCenter(this.partnerName() ?? 'your Pokémon')], [oak.tile], () => {
       this.escort = null;
-      this.toJoysDoor = { pause: null, oak, trail: plan.player.slice(), doorway, sentIn: false };
+      this.toJoysDoor = { pause: null, oak, trail: plan.player.slice(), doorway, sentIn: false, tells: true };
       oak.walk(plan.oak);
     });
     return true;
@@ -5642,9 +5801,8 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The house awake: the floor arrow goes on its doorstep, and the player
-   * walks the last few steps to it on their own feet with Oak coming along
-   * (`walkingWithOak`), to stand before it with the key. With no clear way, he
+   * The house awake: Oak walks the player the last few steps to its doorstep
+   * (`setOffWithOak`), to stand before it with the key. With no clear way, he
    * gives his own want where he stands.
    */
   private oakToTheDoor(escort: Escort, oak: ScriptedWalker): void {
@@ -8387,7 +8545,7 @@ export class BaseScene extends Phaser.Scene {
    */
   private showMoment(): void {
     // The one key that leaves Oak's short walk is named, drawn, while they walk with him.
-    if (this.walkingWithOak()?.short) {
+    if (this.onOaksWalk()?.short) {
       this.showHint(OWN_WAY_HINT);
       return;
     }
@@ -13433,14 +13591,16 @@ function joysDoorway(): GridPosition | undefined {
 interface DoorEscort {
   /** A pause running down, and what comes after it. */
   pause: { leftMs: number; readonly then: () => void } | null;
-  /** Oak, beside them. */
+  /** Oak, beside them - or Joy, ahead of them, leading them in. */
   readonly oak: ScriptedWalker | null;
   /** The player's tiles still to step, beside Oak and then into the doorway. */
   readonly trail: GridPosition[];
   /** The door's tile the player steps up into. */
   readonly doorway: GridPosition;
-  /** Oak has said "In you go". */
+  /** Oak has said "In you go" - or nobody is to: following Joy in, the doorway is on the trail from the start. */
   sentIn: boolean;
+  /** Whether it is Oak walking them, who tells his tale of THE RAID ARENA as they go (`tellTheTale`): Joy leading them in does not. */
+  readonly tells: boolean;
 }
 
 interface Escort {
@@ -13452,9 +13612,9 @@ interface Escort {
   /** Oak, or null when the player found Joy on their own. */
   readonly oak: ScriptedWalker | null;
   /**
-   * Where the player is to stand, walked to on their own feet with the floor
-   * arrow on it while Oak walks beside them (`walkingWithOak`); null on a
-   * beat that is no walk.
+   * Where the player is to stand, walked to behind Oak (`oakWalksThePlayer`),
+   * or on their own feet up to him where he waits, the floor arrow on it
+   * (`walkingWithOak`); null on a beat that is no walk.
    */
   readonly spot: GridPosition | null;
   /** Beside the spot, where the partner is to stand in the line Oak makes before the keeper (`EscortPlan.beside`). */
@@ -13481,6 +13641,12 @@ interface Escort {
   lead?: { readonly on: readonly GridPosition[]; readonly to: GridPosition; atTheFront: boolean } | null;
   /** His way straight to where he stands, where he does not lead, until he sets off along it (`setOffWithOak`). */
   oakWay?: readonly GridPosition[] | null;
+  /**
+   * The player's steps still to take to the spot, taken for them as Oak walks
+   * them there (`oakWalksThePlayer`). Unset where they walk to him themselves,
+   * to where he waits for them (`oakWaitsThere`).
+   */
+  trail?: GridPosition[];
   /** What happens when the walk is over: Joy, the POLICEMAN, the next keeper, or THE BOLTHOLE's door. */
   readonly arrive: () => void;
   readonly mission: BankMission;

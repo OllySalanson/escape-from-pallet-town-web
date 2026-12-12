@@ -26,6 +26,7 @@ interface Escorting {
   oak: unknown;
   spot: GridPosition | null;
   heel?: GridPosition;
+  trail?: GridPosition[];
   reached?: boolean;
   from?: GridPosition;
   stepIn?: readonly GridPosition[] | null;
@@ -56,7 +57,7 @@ const policeman = BANK_MISSIONS.find((mission) => mission.bank === 'bolthole')!;
 const spot = { x: policeman.shore.x, y: policeman.shore.y - 1 };
 
 function oakWalking() {
-  return { tile: { x: spot.x + 6, y: spot.y - 4 }, facing: 'left', standing: false, held: false, gone: false, patient: false, walk: vi.fn(), halt: vi.fn(), face: vi.fn() };
+  return { tile: { x: spot.x + 6, y: spot.y - 4 }, facing: 'left', standing: false, held: false, gone: false, patient: false, walk: vi.fn(), halt: vi.fn(), face: vi.fn(), holds: () => false };
 }
 
 function aScene(fields: Record<string, unknown>) {
@@ -66,6 +67,7 @@ function aScene(fields: Record<string, unknown>) {
     toJoysDoor: null,
     atJoysCounter: false,
     targetTile: null,
+    facing: 'down',
     partner: null,
     keyPresses: { justPressed: () => false },
     controls: {},
@@ -89,14 +91,20 @@ function aScene(fields: Record<string, unknown>) {
  * along beside him. Firstmate's call: both walks on the player's own feet, the
  * floor arrow on where they are going, every line kept, as JOY's walk-in
  * already is; and the captain's homecoming (10 Dec 2026), "Oak should lead
- * you", a step ahead of them as firstmate picked.
+ * you", a step ahead of them as firstmate picked. Then the captain, 12 Dec
+ * 2026: "I think Oak should just walk you. You shouldn't have control over the
+ * keys" - led a step ahead still, and the player's steps taken for them
+ * behind him, his tale of THE RAID ARENA over his head to fill the walk.
+ * Walked up to where he waits, come back to from a room or a reload, the walk
+ * is still the player's own.
  */
-describe("Oak's walks home on the player's own feet", () => {
-  it('after his line, the floor arrow is on where the player is to stand, and Oak sets off at once to lead them there a step ahead', () => {
+describe("Oak's walks home, walked by him", () => {
+  it('after his line, Oak sets off at once to lead them a step ahead, and walks them there behind him: the frame is never theirs', () => {
     const oak = oakWalking();
     const plan = { oak: [oak.tile, { x: spot.x + 2, y: spot.y }], player: [{ x: spot.x + 1, y: spot.y }, spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: { x: spot.x + 2, y: spot.y } };
     const said: string[] = [];
     const shown: GridPosition[] = [];
+    const walked: GridPosition[][] = [];
     const scene = aScene({
       currentTile: { x: spot.x + 5, y: spot.y - 4 },
       shoreKeeper: { mission: policeman },
@@ -106,6 +114,8 @@ describe("Oak's walks home on the player's own feet", () => {
         then();
       },
       showTheWayTo: (tile: GridPosition) => shown.push(tile),
+      showHint: () => undefined,
+      walkWithOak: (walk: { trail: GridPosition[] }) => walked.push(walk.trail),
     });
 
     scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
@@ -114,10 +124,13 @@ describe("Oak's walks home on the player's own feet", () => {
     expect(scene.escort).toMatchObject({ phase: 'walking', pause: null, spot, heel: plan.beside, mission: policeman, from: { x: spot.x + 5, y: spot.y - 4 } });
     // He waits for a player in his way as long as they stand there, rather than giving up and going.
     expect(oak.patient).toBe(true);
-    expect(shown).toEqual([spot]);
-    // The frame is theirs: it goes on to their keys, and the yard's lists stay live.
-    expect(scene.advanceEscort(16)).toBe(true);
-    expect(scene.watchingABeat).toBe(false);
+    // Walked there, they need no floor arrow.
+    expect(shown).toEqual([]);
+    // Their steps, to the spot: taken for them, and the frame never goes on to their keys or the yard's lists.
+    expect(scene.escort!.trail!.at(-1)).toEqual(spot);
+    expect(scene.advanceEscort(16)).toBe(false);
+    expect(walked).toEqual([scene.escort!.trail]);
+    expect(scene.watchingABeat).toBe(true);
     // He leads: off at once along his way, a step ahead of them, wherever they stand or are stepping to.
     expect(oak.walk).toHaveBeenCalledOnce();
     expect(oak.walk).toHaveBeenCalledWith(plan.oak);
@@ -131,7 +144,7 @@ describe("Oak's walks home on the player's own feet", () => {
     overtaken!();
     expect((oak.walk.mock.calls.at(-1)![0] as GridPosition[]).at(-1)).toEqual(plan.aside);
     oak.walk.mockClear();
-    expect(scene.advanceEscort(16)).toBe(true);
+    expect(scene.advanceEscort(16)).toBe(false);
     expect(oak.walk).not.toHaveBeenCalled();
     // On the spot, he leads them no further: he walks on into his place.
     scene.escort!.reached = true;
@@ -155,7 +168,7 @@ describe("Oak's walks home on the player's own feet", () => {
     expect(leads()).toBeNull();
   });
 
-  it('home from the raid, the hall sends them out without a word, and out at its door Oak says his one line and the yard is theirs', () => {
+  it('home from the raid, the hall sends them out without a word, and out at its door Oak says his one line and walks them', () => {
     const progress = { cloudEarned: 1, cloudLifted: 0 };
     const hall = aScene({ savedGame: { raidProgress: progress } });
     expect(hall.oakTakesYouTo({ arrival: 'raid' })).toBe('shore');
@@ -192,16 +205,19 @@ describe("Oak's walks home on the player's own feet", () => {
         then();
       },
       showTheWayTo: (tile: GridPosition) => shown.push(tile),
+      showHint: () => undefined,
+      walkWithOak: () => undefined,
     });
     out.walkToJoy();
     // The set-off pause, then his line: said beside them at the door, turned to them.
     expect(out.advanceEscort(16)).toBe(false);
     expect(atTheDoor).toEqual([oakTakesYou('CHARMANDER')]);
     expect(oak.face).toHaveBeenCalledWith('left');
-    expect(shown).toEqual([before]);
+    expect(shown).toEqual([]);
     expect(out.escort).toMatchObject({ phase: 'walking', spot: before, from: { x: 29, y: 10 } });
-    expect(out.advanceEscort(16)).toBe(true);
-    expect(out.watchingABeat).toBe(false);
+    expect(out.escort!.trail!.at(-1)).toEqual(before);
+    expect(out.advanceEscort(16)).toBe(false);
+    expect(out.watchingABeat).toBe(true);
   });
 
   it("back in the yard from a room gone into on the way, Oak is waiting in his place and the floor arrow is on theirs", () => {

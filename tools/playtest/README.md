@@ -601,22 +601,22 @@ the pictures for a build from before the fixes, where the claims fail
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
 first raid with Charmander hurt, out by the first open exit and home with the
 town under cloud; out at THE RAID ARENA's door, Oak's one line - where they
-are going - and the yard theirs, Joy by the floor arrow; down the avenue on
-their own keys, never on Oak's tile and never with him a step ahead; in a line
+are going - and he walks them down the avenue, an arrow held against the walk
+every frame and failing on any step it steered, never on Oak's tile; in a line
 before Joy - the player, CHARMANDER at their heel, Oak; Joy seeing her bag;
 the breath, the grey square and the flash running out from her; the save having
-watched it go; after her through her door and up to her counter on their own
-feet, shown each by the floor arrow; at her counter the bag handed
-over and set down, the team on her machine and healed for nothing, the
-Leftovers; and out to Oak waiting at her door, who walks them on - failing on
-any of it, with a picture of each and the main ones as one strip. `--before` plays
+watched it go; walked in after her through her door (keys mashed against that
+too), and up to her counter on their own feet by the floor arrow; at her
+counter the bag handed over and set down, the team on her machine and healed
+for nothing, the Leftovers; and out to Oak waiting at her door, who walks them
+on to the POLICEMAN, keys mashed against it - failing on any of it, with a picture of each and the main ones as one strip. `--before` plays
 the same raid on a build from before the walk and photographs coming home and
 walking out (`docs/screens/oak-to-joy/`). Build it with
 `VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
 put in the vault there and the missions before it handed over (or, with
 `--tab`, in a tab another driver left in the hall with the thing home:
@@ -626,7 +626,13 @@ one save and one page): mission 1 is
 Joy, her square waking, and Oak's walk on to the POLICEMAN with MISSION 2's
 ribbon stamped, then back with him to THE RAID ARENA's door and up the runner
 behind him to his place at the rail, with Oak a step ahead of the player on
-every walk (`oak-a-step-ahead` pictures it once); mission 2 is the key handed to the POLICEMAN,
+every walk (`oak-a-step-ahead` pictures it once). Oak walks them on every walk
+of his (`docs/agents/harbour.md`): the driver holds an arrow against each frame
+of it and fails a step that was not onto the trail's next tile, and prints and
+pictures each line of his tale of THE RAID ARENA as it comes up over his head
+(`oak-tells-N`), failing a line said twice, out of order, not saved, or a first
+mission whose four walks do not end on why they jump; `--told=N` seeds a save
+that has heard N lines, as the missions before this one's walks told them; mission 2 is the key handed to the POLICEMAN,
 the house waking, its door going up, in and out, Oak saying the harbour is theirs
 as the camera looks along the cloud to his lab, and walked up to at his lab's
 cloud, his parcel said and MISSION 3's ribbon stamped. From

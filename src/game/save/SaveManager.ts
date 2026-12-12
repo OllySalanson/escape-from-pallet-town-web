@@ -1,3 +1,4 @@
+import { taleToldFrom } from '../base/arenaTale';
 import { wonBadges } from '../base/badgeCase';
 import { afterBout, readBouts, type BoutRecord } from '../base/boutLadder';
 import { readDojoRecord, type DojoRecord } from '../arena/dojoRecord';
@@ -397,6 +398,12 @@ export interface RaidProgress {
    * by. Absent is none talked about.
    */
   readonly welcomedHomeFrom?: string;
+  /**
+   * How many lines of Oak's tale of THE RAID ARENA this save has heard, told a
+   * line at a time as he walks the player round (`base/arenaTale.ts`), so a
+   * walk never says again what an earlier one said. Absent is none.
+   */
+  readonly arenaTaleTold?: number;
   /**
    * The first words already said (`../hub/firstWords`): Professor Oak and Nurse
    * Joy speak a few lines the first time each of their screens opens, once per
@@ -1850,6 +1857,19 @@ export class SaveManager {
       return false;
     }
     return this.save({ ...game, raidProgress: { ...game.raidProgress, welcomedHomeFrom: at } });
+  }
+
+  /**
+   * Writes down that Oak has now told this many lines of his tale of THE RAID
+   * ARENA (`base/arenaTale.ts`), as each is shown. Never fewer than before.
+   * Loads first, as every write from the harbour does.
+   */
+  public tellArenaTale(told: number): boolean {
+    const game = this.load();
+    if (!game || told <= (game.raidProgress.arenaTaleTold ?? 0)) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, arenaTaleTold: taleToldFrom(told) } });
   }
 
   /**
@@ -3871,6 +3891,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.raidMemory === undefined ? {} : { raidMemory: readRaidMemory(value.raidMemory) }),
     ...(readRaidLog(value.raidLog) === undefined ? {} : { raidLog: readRaidLog(value.raidLog) }),
     ...(typeof value.welcomedHomeFrom === 'string' ? { welcomedHomeFrom: value.welcomedHomeFrom } : {}),
+    ...(taleToldFrom(value.arenaTaleTold) === undefined ? {} : { arenaTaleTold: taleToldFrom(value.arenaTaleTold) }),
     ...(Array.isArray(value.firstWordsHeard)
       ? { firstWordsHeard: uniqueStrings(value.firstWordsHeard).filter(isFirstWordsId) }
       : {}),
