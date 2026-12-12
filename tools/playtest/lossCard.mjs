@@ -5,7 +5,7 @@
 // back, and how many words each screen put in front of the player. Fails if
 // the result never comes up, or the way back never leads to the harbour.
 //
-//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live]
+//   node tools/playtest/lossCard.mjs <test-mode build url> <out dir> [--port=N] [--phone=portrait|narrow|small] [--window=WxH] [--live] [--things]
 //
 // It steps the game's own loop (`stepFrames`) unless --live, which leaves the
 // game on its own clock and the driver pressing as a person would, a quarter
@@ -162,6 +162,33 @@ try {
   await press('Enter');
   await until(`${GAME}.scene.isActive('base')`, 'the harbour');
   check(true, 'ENTER goes back to the harbour');
+  if (args.includes('--things')) {
+    // What the card said came home is looked for where a player looks: B,
+    // YOUR THINGS, once whatever the harbour says on arrival is read through.
+    const thingsUp = `${sceneIs('things')} && Boolean(document.querySelector('#screens .things-menu'))`;
+    const talking = `(() => { const b = ${DESCRIBE}.scene.base; return Boolean(b && (b.dialogue || b.choice || b.busy)); })()`;
+    for (let i = 0; i < 80 && !(await page.evaluate(thingsUp)); i += 1) {
+      // Only ever through a box or a walk: a free press on the yard could start the next raid.
+      await press((await page.evaluate(talking)) ? 'Space' : 'KeyB');
+      await wait(600);
+    }
+    check(await page.evaluate(thingsUp), 'YOUR THINGS opens in the harbour');
+    await wait(600);
+    await shot('things');
+    const seen = await page.evaluate(`(() => {
+      const menu = document.querySelector('#screens .things-menu');
+      const chest = menu.querySelector('.things-stash');
+      // The chest draws a pile a kind (cargo:<id>), the pack a block a thing (item:<n>:<id>).
+      const chestPieces = [...chest.querySelectorAll('[data-grid-piece^="cargo:"]')].map((each) => each.dataset.gridPiece.slice(6));
+      const packed = [...(menu.querySelector('[data-grid="pack"]')?.querySelectorAll('[data-grid-piece^="item:"]') ?? [])].map((each) => each.dataset.gridPiece.split(':')[2]);
+      return { chestWords: chest.querySelector('.things-empty')?.innerText ?? '', chest: chestPieces, elsewhere: [...new Set(packed)] };
+    })()`);
+    const report = JSON.parse(await page.evaluate(`JSON.stringify(${GAME}.scene.getScene('extraction').report ?? null)`)) ?? {};
+    const home = (report.secured?.items ?? []).map((item) => item.itemId);
+    console.log(`     came home: ${home.join(', ') || 'nothing'}; chest: ${seen.chest.join(', ') || 'none'} "${seen.chestWords}"; packed: ${seen.elsewhere.join(', ') || 'none'}`);
+    check(!(home.length > 0 && /empty/i.test(seen.chestWords)), 'the chest is not called empty with what came home packed out of it');
+    check(home.every((id) => seen.chest.includes(id) || seen.elsewhere.includes(id)), 'everything that came home is in YOUR THINGS');
+  }
   writeFileSync(`${outDir}/loss-card.json`, JSON.stringify({ window, live, presses, screens }, null, 2));
 } catch (error) {
   failures.push(String(error?.message ?? error));
