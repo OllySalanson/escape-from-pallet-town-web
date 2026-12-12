@@ -34,6 +34,8 @@ export interface ArenaKit {
   dress(): void;
   /** A way in has come under the cursor: the pit shows it. */
   aim(insertionId: RunInsertionId): void;
+  /** YOUR TEAM, asked from the rim's card, and the card again once it is shut. */
+  team(): void;
 }
 
 /**

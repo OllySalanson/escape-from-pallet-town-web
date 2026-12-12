@@ -6,7 +6,12 @@
 // between the drop-ins, or Enter or SPACE does not jump in (the captain, 26 Nov
 // 2026; Sam and Tilly, 11 Dec 2026).
 //
-//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N] [--home=N] [--before] [--enter] [--thumb]
+//   node tools/playtest/rimCard.mjs <url> <out dir> [--window=1280x800] [--device=landscape|portrait] [--name=prefix] [--keys] [--port=N] [--home=N] [--before] [--enter] [--thumb] [--tap-home]
+//
+// `--tap-home` (with `--home=N`) only taps the TEAM tile's "+N AT BASE" - a
+// finger with a --device, a click without - and fails unless YOUR TEAM opens,
+// and unless closing it puts the card back (a fresh phone player, 12 Dec 2026:
+// it did nothing when tapped).
 //
 // `--home=N` leaves N more Pokémon at base. The card fails if any of its words
 // is cut off mid-word (`clippedWords.mjs`); `--before` only reports it.
@@ -24,7 +29,7 @@ import { clippedWords } from './clippedWords.mjs';
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
-import { DEVICES, emulateDevice } from './phone.mjs';
+import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -90,6 +95,40 @@ try {
   await until(`!!document.querySelector('.arena-panel.is-rim button[data-start]')`, 'the rim card');
   await sleep(800);
 
+  if (args.includes('--tap-home')) {
+    const click = async (x, y) => {
+      for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    };
+    const note = `[...document.querySelectorAll('.arena-panel.is-rim .rim-note')].find((each) => / AT BASE$/.test(each.textContent))`;
+    // A short card keeps its tiles behind MORE: open them as a finger would.
+    if (!(await page.evaluate(`Boolean(${note}?.getClientRects().length)`))) {
+      const more = await page.evaluate(`(() => { const r = document.querySelector('.arena-panel.is-rim [data-rim-more]')?.getBoundingClientRect(); return r && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+      if (!more) throw new Error('no +N AT BASE on the card, and no MORE to show it');
+      if (device) await touchTap(page, ...more);
+      else await click(...more);
+      await sleep(600);
+    }
+    const at = await page.evaluate(`(() => { const r = ${note}?.getBoundingClientRect(); return r && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`);
+    if (!at) throw new Error('no +N AT BASE on the card');
+    await page.screenshot(`${out}/${prefix}-at-base.png`);
+    console.log(`${prefix}-at-base: tapping +N AT BASE at ${at.map(Math.round).join(',')}`);
+    if (device) await touchTap(page, ...at);
+    else await click(...at);
+    await sleep(1500);
+    const team = await page.evaluate(sceneIs('team'));
+    await page.screenshot(`${out}/${prefix}-after-tap.png`);
+    console.log(`${prefix}-after-tap: YOUR TEAM ${team ? 'opened' : 'did not open'}`);
+    if (!team && !args.includes('--before')) throw new Error('tapping +N AT BASE did not open YOUR TEAM');
+    if (team) {
+      await press('Escape');
+      await until(`!${sceneIs('team')} && !!document.querySelector('.arena-panel.is-rim button[data-start]')`, 'the rim card back after YOUR TEAM');
+      await sleep(600);
+      await page.screenshot(`${out}/${prefix}-card-again.png`);
+      const cursor = await page.evaluate(`document.activeElement?.dataset.rimRow ?? document.activeElement?.textContent?.trim() ?? null`);
+      console.log(`${prefix}-card-again: the card is back, the cursor on ${cursor}`);
+    }
+    process.exitCode = 0;
+  } else {
   const state = `(() => { const hub = ${GAME}.scene.getScene('hub'); const a = document.activeElement;
     // Which control, by what it is rather than what it says: a row's words change with its value.
     return JSON.stringify({ landing: hub.flow.insertionId, focus: a ? a.dataset.rimRow ?? (a.hasAttribute('data-start') ? 'jump' : a.hasAttribute('data-close') ? 'close' : a.tagName) : null }); })()`;
@@ -189,6 +228,7 @@ try {
   else await ok();
   await until(`${sceneIs('world')} || !(${cardUp})`, 'a press after a rest to jump in');
   console.log(`${args.includes('--enter') ? 'Enter' : thumb ? 'OK tapped' : 'SPACE'} after a rest jumped in`);
+  }
 } finally {
   await browser.close();
 }

@@ -324,7 +324,13 @@ export class MenuOverlay {
 
   /** Starts the cursor on the first of these selectors the screen has. */
   public focus(...selectors: string[]): void {
-    this.placeCursorNextFrame(() => this.moveCursorTo(this.firstMatch(selectors)));
+    this.placeCursorNextFrame(() => {
+      // Chosen once laid out, because which control is drawn can hang on the
+      // measure: a rim card folded down the side hides LAND under its tiles,
+      // and picked before the fold the cursor went to LAND and so nowhere.
+      this.relayout();
+      this.moveCursorTo(this.firstMatch(selectors));
+    });
   }
 
   /**
@@ -352,6 +358,8 @@ export class MenuOverlay {
   public refocus(...selectors: string[]): void {
     this.placeCursorNextFrame(() => {
       this.showPaneHolding(this.lastFocusKey);
+      // Laid out before choosing, as `focus` is.
+      this.relayout();
       const controls = this.cursorControls();
       // Nothing to put back on a screen just opened: a control with no key of its
       // own would otherwise answer to having no memory at all.
@@ -658,8 +666,8 @@ export class MenuOverlay {
     });
   }
 
+  /** On a screen just laid out (`relayout`), as `focus` and `refocus` leave it. */
   private moveCursorTo(control: HTMLElement | null, { keepScroll = false } = {}): void {
-    this.relayout();
     if (this.restoreScroll) {
       this.restoreScroll();
       this.restoreScroll = undefined;

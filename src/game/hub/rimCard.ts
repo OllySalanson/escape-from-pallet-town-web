@@ -252,7 +252,13 @@ export function rimTeamTile(options: {
   const notes = [
     ...(options.hurt ? [`<small class="rim-note px-warning">${options.hurt}</small>`] : []),
     ...(partner ? [`<small class="rim-note rim-wide">PARTNER <b>${escapeAttribute(partner.name)}</b></small>`] : []),
-    ...(options.home > 0 ? [`<small class="rim-note">+${options.home} AT BASE</small>`] : []),
+    // A plate to press, as the card's rows are: it opens YOUR TEAM, where the
+    // ones at base are added. As small print it was read and tapped, and did
+    // nothing (a fresh phone player, 12 Dec 2026). Off the cursor's round, as
+    // the tiles are; P is the keys' way to YOUR TEAM.
+    ...(options.home > 0
+      ? [`<button class="rim-note rim-home" data-rim-team tabindex="-1" aria-label="${options.home} at base: your team">+${options.home} AT BASE</button>`]
+      : []),
   ].join('');
   const atRisk = options.members.filter((member) => !member.safe).length;
   const state =
