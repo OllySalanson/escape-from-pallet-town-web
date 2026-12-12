@@ -14,7 +14,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { BaseScene } from './BaseScene';
+import { BaseScene, BEAT_SKIP_HINT } from './BaseScene';
 import { baseGame } from '../base/baseGames.testkit';
 import { OAK_AT_THE_RAIL } from '../base/starterTable';
 import { PORTAL_OPEN_MS, REPLAY_ZOOM_MS } from '../base/arenaPortal';
@@ -144,6 +144,40 @@ describe('coming home to the pit playing the raid back', () => {
     }
     expect(again.said).toEqual([]);
     expect(again.read).toEqual([]);
+  });
+
+  it('draws the key that cuts it short while it can be, and puts it away with it', () => {
+    const drawn: string[] = [];
+    const skipShown = (hall: Hall, talking = false): string | undefined => {
+      Object.assign(hall, {
+        dialogBox: { visible: talking },
+        hintFrame: { setDepth: () => undefined },
+        showHint(this: Hall, line: string) {
+          this.hintShown = line;
+          drawn.push(line);
+        },
+      });
+      Object.defineProperty(hall, 'beatCanBeCut', Object.getOwnPropertyDescriptor(BaseScene.prototype, 'beatCanBeCut')!);
+      prototype.showBeatSkip.call(hall);
+      return drawn.at(-1);
+    };
+    const lifting = homeFromARaid({ lifting: true });
+    lifting.frame(100);
+    expect(skipShown(lifting.hall)).toBe(BEAT_SKIP_HINT);
+    const cutShort = homeFromARaid({ lifting: true, pressed: 'other' });
+    cutShort.frame(100);
+    cutShort.frame(300);
+    expect(skipShown(cutShort.hall)).toBe('');
+    // The first replay a save plays whole is talked over, and no key cuts it.
+    const whole = homeFromARaid();
+    whole.hall.replay = { ...whole.hall.replay!, whole: true } as Hall['replay'];
+    whole.frame(100);
+    expect(skipShown(whole.hall)).toBe('');
+    const again = homeFromARaid({ heard: ['replay'] });
+    again.frame(100);
+    expect(skipShown(again.hall)).toBe(BEAT_SKIP_HINT);
+    // While somebody is talking over it, the box has its own way past (`showTalkHint`).
+    expect(skipShown(again.hall, true)).toBe('');
   });
 
   it('goes on at once where words said on arriving put off the look round at the crowd', () => {

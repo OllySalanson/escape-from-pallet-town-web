@@ -595,6 +595,12 @@ real speed, because BLUE's climb is tweened. `--before` plays the same raid and
 only photographs coming home, for a build from before the replay - failing on
 any of it, with a picture of each (`docs/screens/pit-replay/`).
 
+`beatSkip.mjs <test-mode build url> <dir> [--port=N] [--phone] [--before]` plays
+the same caught first raid home with the first replay already talked over, and
+checks that `[ESC] SKIP` stands in the corner while a key cuts the replay and
+goes with it when ESC does; `--phone` takes it on an upright phone in touch
+play (`[BACK] SKIP`), `--before` only photographs (`docs/screens/beat-skip/`).
+
 `freshPlayerBeats.mjs <test-mode build url> <dir> [--port=N] [--window=WxH] [--before]`
 plays three authored beats on seeded saves, by key presses: the result screen's
 card home from THE CASE with another dealt (it says "Another one");

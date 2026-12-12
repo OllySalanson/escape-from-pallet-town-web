@@ -2653,6 +2653,8 @@ export class BaseScene extends Phaser.Scene {
     // back"): the cloud and the replay wait under them, and go on after.
     if (this.homecomingHeld && !this.dialogBox.visible) {
       const cut = this.advanceHomecoming(deltaMs);
+      // Put away with it the frame it ends, so nothing it opened on to stands under a SKIP.
+      this.showBeatSkip();
       if (this.homecomingHeld) {
         return;
       }
@@ -3968,6 +3970,33 @@ export class BaseScene extends Phaser.Scene {
     }
     const cut = this.anyKeyPressed() || opening.tapped;
     this.showOpening(cut ? OPENING_MS : opening.elapsedMs, deltaMs);
+  }
+
+  /**
+   * Whether a key cuts short the beat the player is watching: coming home to
+   * the cloud lifting and the raid played back - except the first replay played
+   * whole, which Oak and BLUE talk over. Everything else watched is a second or
+   * so (a new game's first look is `OPENING_MS`), over before a SKIP could be read.
+   */
+  private get beatCanBeCut(): boolean {
+    if (this.dialogBox.visible) {
+      return false;
+    }
+    return Boolean(this.fogLift ?? (this.replay && !this.replay.whole));
+  }
+
+  /**
+   * The key that cuts it is drawn while it can be: two of five fresh players
+   * watched these with ESC working and nothing on screen ever saying so, one
+   * of them thinking the game had frozen (usability test, 12 Dec 2026). On the
+   * touch pad it reads [BACK], the pad's own key, as every drawn hint does. It
+   * stands over the portal's dimming, as the portal's own sign does.
+   */
+  private showBeatSkip(): void {
+    this.showHint(this.beatCanBeCut ? BEAT_SKIP_HINT : '');
+    const over = this.hintShown === BEAT_SKIP_HINT;
+    this.hintFrame.setDepth(over ? PORTAL_SIGN_DEPTH : CANOPY_BAND + 0.2);
+    this.hintLine?.container.setDepth(over ? PORTAL_SIGN_DEPTH + 0.01 : CANOPY_BAND + 0.21);
   }
 
   /** The first look as it stands `ms` in (`base/hallOpening.ts`), and the hall's own view, and Oak, once it is done. */
@@ -8671,6 +8700,10 @@ export class BaseScene extends Phaser.Scene {
    */
   private hintPlace(width: number, height: number): { readonly x: number; readonly y: number } {
     const foot = this.scale.height - height - HINT_MARGIN;
+    // A watched beat's SKIP keeps to the corner, off the figures at the rail and the pit being watched.
+    if (this.hintShown === BEAT_SKIP_HINT) {
+      return { x: this.scale.width - width - HINT_MARGIN, y: foot };
+    }
     const centred = Math.round((this.scale.width - width) / 2);
     // The player's tile where it is drawn on the screen, which in a room drawn twice over is twice the size.
     const standing = this.worldOnScreen({ x: this.currentTile.x * TILE_SIZE, y: this.currentTile.y * TILE_SIZE, width: TILE_SIZE, height: TILE_SIZE });
@@ -13598,6 +13631,8 @@ function insideThePit(x: number, y: number): boolean {
 
 /** Offered on the controls bar while somebody has more to say (`showTalkHint`). */
 const TALK_SKIP_HINT = '[ESC] SKIP';
+/** Drawn while a watched beat can be cut short (`showBeatSkip`); any key does it, and ESC is the one named. */
+export const BEAT_SKIP_HINT = '[ESC] SKIP';
 /** On Oak's short walk, from the third mission on (`goYourOwnWay`). */
 const OWN_WAY_HINT = '[ESC] YOUR OWN WAY';
 
