@@ -350,6 +350,7 @@ describe('choosing, from the room', () => {
     const game = startNewGame(manager, 'bulbasaur')!;
     const said: string[] = [];
     const rival: string[] = [];
+    const glancedAfter: number[] = [];
     const scene = BaseScene.prototype as unknown as Record<string, unknown>;
     const stand = {
       saveManager: manager,
@@ -364,6 +365,10 @@ describe('choosing, from the room', () => {
         rival.push(taken);
         then();
       },
+      // The view out over the pit's cloud, started as Oak names it (`base/cloudGlance.ts`).
+      glanceAtTheCloud: () => {
+        glancedAfter.push(said.length);
+      },
     };
 
     (scene.handOverPartner as (this: typeof stand, starter: string, about: unknown[]) => void).call(stand, 'bulbasaur', []);
@@ -375,6 +380,8 @@ describe('choosing, from the room', () => {
     // ringing in after the first catch (the captain, 8 Dec 2026), not Oak's here.
     expect(said.slice(1)).toEqual(FIRST_WORDS.lab.lines.map((line) => `OAK: "${line}"`));
     expect(said.join(' ')).not.toMatch(/MEDICINE BAG/);
+    // The town's cloud is shown while Oak's line is up, and only then (the usability test of 12 Dec 2026).
+    expect(glancedAfter).toEqual([said.length]);
     expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
   });
 });
