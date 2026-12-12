@@ -4,7 +4,10 @@ import { honoursWorn } from '../look/gymHonours';
 import { readLook } from '../look/look';
 import { lookTexture } from '../look/lookTexture';
 import type { Direction } from '../movement/gridMovement';
-import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_SHEET_COLUMNS, getIdleFrame } from '../playerFrames';
+import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_SHEET_COLUMNS, getIdleFrame, getWalkFrames } from '../playerFrames';
+import { FRLG_TILES, FRLG_TILES_TEXTURE } from '../world/frlgSheet';
+import { PRIZE_GLEAM_COLOUR, PRIZE_GLEAM_DIM, PRIZE_GLEAM_LEAST, PRIZE_GLEAM_REACH, prizeGleamRects } from '../world/twinkle';
+import { TILE_SIZE } from '../worldMap';
 import Phaser from 'phaser';
 import { moodOfRaid } from '../base/arenaCrowd';
 import { currentTry, homeAfterRaid, recordWalkedOut } from '../maker/tryIt';
@@ -549,23 +552,81 @@ export class ExtractionScene extends Phaser.Scene {
   }
 
   /**
-   * What the raid saw and walked out past (`ResultMoment.left`): an empty cell
-   * each beside what came home, its picture grey and its amount on its corner,
-   * coming in once the haul is in. Its ₽75 past JOY's bag was named only in
-   * the full report's last line, which a newcomer never opened, so nothing
-   * they saw said there had been anything worth stopping for (the first-session
-   * critic's round 5, 9 Dec 2026). No word here says so; the report names it.
+   * What the raid saw and walked out past (`ResultMoment.left`), as it was
+   * seen: lying on a patch of the world's own grass at the world's own size,
+   * under the same gold light it had in the raid, while the player's own
+   * figure, pack on its back, walks along in front of it and off without
+   * stopping, every few seconds. It stood here as a grey cell with ₽60 on its
+   * corner, a picture of nothing a player had seen, and the captain could not
+   * tell what it was (12 Dec 2026): this is the walk they took past it, and it
+   * is still lying there. No word here says so; the report names it.
    */
-  private leftMarkup(left: readonly ReportItem[]): string {
+  private leftMarkup(left: readonly ReportItem[], packItemId: string): string {
     if (left.length === 0) {
       return '';
     }
-    const cells = left.map((prize) => {
+    const across = left.length + 2;
+    const ground = this.leftGround(across);
+    const things = left.map((prize, at) => {
       const count = isCurrency(prize.itemId) ? formatMoney(prize.quantity) : prize.quantity > 1 ? itemCountTag(prize.itemId, prize.quantity) : '';
-      return `<span class="moment-left-cell"><img src="${iconUrl(itemIconName(prize.itemId))}" alt="" />${count ? `<span class="moment-left-count">${escapeHtml(count)}</span>` : ''}</span>`;
+      return `<span class="moment-left-cell" style="--at: ${at}"><img src="${iconUrl(itemIconName(prize.itemId))}" alt="" />${
+        count ? `<span class="moment-left-count">${escapeHtml(count)}</span>` : ''
+      }</span>`;
     });
+    const walker = this.leftWalker(packItemId);
+    const gleam = leftGleam();
+    const gleams = gleam ? left.map((_, at) => `<span class="moment-left-gleam" style="--at: ${at}; background-image: url('${gleam}')"></span>`) : [];
     const said = `Left behind: ${left.map((prize) => prize.label).join(', ')}`;
-    return `<div class="moment-left" role="img" aria-label="${escapeHtml(said)}" data-left-behind>${cells.join('')}</div>`;
+    return `<div class="moment-left" role="img" aria-label="${escapeHtml(said)}" data-left-behind style="--across: ${across}"><span class="moment-left-ground"${
+      ground ? ` style="background-image: url('${ground}')"` : ''
+    }>${things.join('')}${walker ? `<span class="moment-left-walker" data-left-walker style="background-image: url('${walker}')"></span>` : ''}</span>${gleams.join('')}</div>`;
+  }
+
+  /**
+   * The grass the prize lies on, `across` tiles by two, cut from the ground
+   * sheet the vale is drawn from: plain grass with a tuft at two corners.
+   */
+  private leftGround(across: number): string | undefined {
+    if (typeof document === 'undefined' || !this.textures.exists(FRLG_TILES_TEXTURE)) return undefined;
+    const source = this.textures.get(FRLG_TILES_TEXTURE).getSourceImage() as CanvasImageSource;
+    const canvas = document.createElement('canvas');
+    canvas.width = across * TILE_SIZE;
+    canvas.height = LEFT_GROUND_ROWS * TILE_SIZE;
+    const context = canvas.getContext('2d');
+    if (!context) return undefined;
+    for (let row = 0; row < LEFT_GROUND_ROWS; row += 1) {
+      for (let column = 0; column < across; column += 1) {
+        const tufted = (row === 1 && column === 0) || (row === 0 && column === across - 1);
+        const cell = tufted ? FRLG_TILES.GRASS_TUFTED : FRLG_TILES.GRASS;
+        context.drawImage(source, cell.column * TILE_SIZE, cell.row * TILE_SIZE, TILE_SIZE, TILE_SIZE, column * TILE_SIZE, row * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+    }
+    return canvas.toDataURL();
+  }
+
+  /**
+   * The player walking right, as the raid drew them - their look, the pack they
+   * took and the honours they wear - its four steps in a strip the card runs
+   * through. Nothing when the figure cannot be drawn.
+   */
+  private leftWalker(packItemId: string): string | undefined {
+    const progress = new SaveManager().load()?.raidProgress;
+    if (!progress || typeof document === 'undefined') return undefined;
+    const texture = lookTexture(this, readLook(progress.look), packItemId, honoursWorn(progress));
+    if (!this.textures.exists(texture)) return undefined;
+    const source = this.textures.get(texture).getSourceImage() as CanvasImageSource;
+    const steps = getWalkFrames('right');
+    const canvas = document.createElement('canvas');
+    canvas.width = CHARACTER_FRAME_WIDTH * steps.length;
+    canvas.height = CHARACTER_FRAME_HEIGHT;
+    const context = canvas.getContext('2d');
+    if (!context) return undefined;
+    steps.forEach((frame, at) => {
+      const x = (frame % CHARACTER_SHEET_COLUMNS) * CHARACTER_FRAME_WIDTH;
+      const y = Math.floor(frame / CHARACTER_SHEET_COLUMNS) * CHARACTER_FRAME_HEIGHT;
+      context.drawImage(source, x, y, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT, at * CHARACTER_FRAME_WIDTH, 0, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT);
+    });
+    return canvas.toDataURL();
   }
 
   /**
@@ -711,7 +772,7 @@ export class ExtractionScene extends Phaser.Scene {
         moment.headline,
       )}</strong>${sticker}${moment.mission ? this.momentMissionMarkup(moment.mission) : ''}${moment.line ? `<span class="px-wrap moment-line">${escapeHtml(moment.line)}</span>` : ''}</div><div class="moment-scene">${this.haulMarkup(moment)}${this.teamMarkup(moment)}</div><div class="moment-stats">${money}${
         moment.stow ? this.trayMarkup(moment.stow) : ''
-      }${this.leftMarkup(moment.left)}${clock}</div><div class="moment-way">${card ? this.nextCardMarkup(card) : ''}<div class="moment-actions">${
+      }${this.leftMarkup(moment.left, moment.packItemId)}${clock}</div><div class="moment-way">${card ? this.nextCardMarkup(card) : ''}<div class="moment-actions">${
         footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''
       }<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup('Full report [L]')}</button><button class="px-window px-button is-primary" data-continue>${
         currentTry() ? 'Back to the map maker' : 'Back to the Arena'
@@ -1452,6 +1513,34 @@ function closeUpTheTeam(stage: HTMLElement): void {
 }
 
 /** What a stage too short for all of it gives up, in order, the loot last (`.moment-stage.is-tight` in `style.css`). */
+/** How many tiles tall the grass a prize walked past lies on: its own row, and the row the player walked along in front of it. */
+const LEFT_GROUND_ROWS = 2;
+
+/**
+ * The gold light over a prize walked past, as the raid pulses it
+ * (`world/twinkle.ts`): its four reaches from dimmest to full in a strip of
+ * tiles, each as lit as the raid's tween has it at that reach.
+ */
+function leftGleam(): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const reaches = Array.from({ length: PRIZE_GLEAM_REACH - PRIZE_GLEAM_LEAST + 1 }, (_, at) => PRIZE_GLEAM_LEAST + at);
+  const side = PRIZE_GLEAM_REACH * 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = side * reaches.length;
+  canvas.height = side;
+  const context = canvas.getContext('2d');
+  if (!context) return undefined;
+  context.fillStyle = `#${PRIZE_GLEAM_COLOUR.toString(16).padStart(6, '0')}`;
+  reaches.forEach((reach, at) => {
+    const lit = (reach - PRIZE_GLEAM_LEAST) / (PRIZE_GLEAM_REACH - PRIZE_GLEAM_LEAST);
+    context.globalAlpha = PRIZE_GLEAM_DIM + (1 - PRIZE_GLEAM_DIM) * lit;
+    for (const rect of prizeGleamRects(reach)) {
+      context.fillRect(at * side + PRIZE_GLEAM_REACH + rect.x, PRIZE_GLEAM_REACH + rect.y, rect.width, rect.height);
+    }
+  });
+  return canvas.toDataURL();
+}
+
 const MOMENT_FIT_STEPS = ['is-tight', 'is-tighter', 'is-tightest', 'is-small-deed'] as const;
 
 /**

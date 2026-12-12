@@ -59,3 +59,24 @@ export function twinkleRects(reach: number, thickness: number, heart: number): r
     { x: -heartHalf, y: -heartHalf, width: heart, height: heart },
   ];
 }
+
+/**
+ * The light a rare find is drawn under: gold, the same gold as its caption and
+ * its HUD chip, so the three read as one thing. The reach is two tiles across
+ * and the pulse is slow enough to be noticed from the edge of the screen
+ * without being the thing the eye is stuck on. The raid draws it over the
+ * prize (`WorldScene.createPrizeGleam`), and the win card over a prize it
+ * walked out past (`ExtractionScene`), so the light it is remembered by is the
+ * light it was seen by.
+ */
+export const PRIZE_GLEAM_COLOUR = 0xfacc15;
+export const PRIZE_GLEAM_REACH = 8;
+/** How far its arms reach at its dimmest, as its light fades: six tenths of full, to a whole pixel. */
+export const PRIZE_GLEAM_LEAST = 5;
+export const PRIZE_GLEAM_DIM = 0.35;
+export const PRIZE_GLEAM_PULSE_MS = 900;
+
+/** A prize's light at a reach, centred on 0,0: gold bars two pixels wide and a heart four across at full. */
+export function prizeGleamRects(reach: number): readonly TwinkleRect[] {
+  return twinkleRects(reach, 2, twinkleHeart(4, PRIZE_GLEAM_REACH, reach));
+}
