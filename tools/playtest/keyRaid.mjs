@@ -1,5 +1,5 @@
 // The ladder's second mission, THE BOLTHOLE KEY, played as a newcomer plays it:
-// a save with Joy's bag home lands at the Stepping Stones in THE CROSSING (the
+// a save with Joy's bag home lands at THE HERON HIDE in THE CROSSING (the
 // one way in the rim offers it, `Errand.landsAt`), hears Oak's word, follows the
 // compass to MEOWTH'S HOARD, fights the MEOWTH sat on it,
 // searches the hoard, takes the key (which calls the ride home), takes what else
@@ -20,7 +20,7 @@
 // Every frame is stepped at 60fps, with a quarter of a second of a person's
 // reaction before each press, so the seconds it reports are game seconds. Every
 // line is what happened; pictures are numbered in order. It checks, and exits 1
-// on any failure: the rim offers the Stepping Stones alone and the raid lands there; Oak's word on landing is one box naming the key, the MEOWTH and the compass; the compass goes
+// on any failure: the rim offers THE HERON HIDE alone and the raid lands there; Oak's word on landing is one box naming the key, the MEOWTH and the compass; the compass goes
 // to the hoard; the hoard's caption names the key; the MEOWTH comes at the
 // player; the key is first in the search, and taking it Oak calls the ride in a box after it; the hoard opens again
 // on one or two pieces of furniture; a hunter comes after the key on the way
@@ -288,7 +288,7 @@ try {
         `${GAME}.scene.getScene('hub').offeredWays.filter(([, way]) => way.mapId === 'greystone-vale').map(([id]) => id)`,
       );
       say(`the rim offers: ${ways.join(', ')}`);
-      check(ways.length === 1 && ways[0] === 'greystone-vale-stepping-stones', 'the rim offers one way into the vale, the Stepping Stones');
+      check(ways.length === 1 && ways[0] === 'greystone-vale-stepping-stones', 'the rim offers one way into the vale, THE HERON HIDE');
       await wait(800);
       await page.screenshot(`${out}/00-the-rim.png`);
     }
@@ -333,7 +333,7 @@ try {
   check(JSON.stringify(plan.clouded) === JSON.stringify(['cloud-the-vale']), 'THE CROSSING is open and the rest of the vale under cloud');
   const landing = await readOn();
   const fell = await world(`b.runSession.plan.insertion.id`);
-  check(fell === 'greystone-vale-stepping-stones', `the raid lands at the Stepping Stones, beside the hoard (${fell})`);
+  check(fell === 'greystone-vale-stepping-stones', `the raid lands at THE HERON HIDE, beside the hoard (${fell})`);
   check(landing.length === 1 && /key/.test(landing[0]) && /MEOWTH/.test(landing[0]) && /compass/.test(landing[0]), "Oak's word on landing is one box: the key, the MEOWTH and the compass");
   await wait(300);
   await shot('oaks-word-read');

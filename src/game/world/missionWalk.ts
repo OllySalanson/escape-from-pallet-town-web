@@ -74,7 +74,7 @@ export const isHeld = (number: number): boolean => number <= GUIDED_MISSIONS;
  * The ways in a friend who has played the ladder straight can jump at for a
  * mission: a held mission's own (`Errand.landsAt`, the only one the rim offers
  * then), else the front door and - from the third, once mission 2 has landed
- * there and kept it (`WorldScene.keepTheWayInLandedBy`) - the STEPPING STONES.
+ * there and kept it (`WorldScene.keepTheWayInLandedBy`) - THE HERON HIDE.
  * Every other drop-in is found on foot.
  */
 export function straightLandings(number: number): readonly RunInsertionId[] {

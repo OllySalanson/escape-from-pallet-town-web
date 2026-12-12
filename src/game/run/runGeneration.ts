@@ -308,10 +308,10 @@ export const RUN_INSERTIONS = {
   },
   'greystone-vale-stepping-stones': {
     id: 'greystone-vale-stepping-stones',
-    label: 'Stepping Stones',
+    label: 'The Heron Hide',
     mapId: 'greystone-vale',
     position: { x: 169, y: 184 },
-    description: 'By the heron hide at the foot of The Crossing, over the stepping stones from the west bank.',
+    description: 'By the heron hide at the foot of The Crossing.',
   },
   'greystone-vale-the-strand': {
     id: 'greystone-vale-the-strand',

@@ -193,7 +193,7 @@ interface ErrandCommon {
    * whole rim is over it and the rail keeps its shape. THE BOLTHOLE KEY's raid
    * landed at Millbrook again, on the square raid 1 had, and its ride came to
    * WESTWARD ROAD, 86 steps back past the landing: THE CROSSING has no way out
-   * of its own (first-session critic, 7 Dec 2026). From the Stepping Stones the
+   * of its own (first-session critic, 7 Dec 2026). From THE HERON HIDE the
    * raid runs one way west - the hoard, BRIDGE ROAD, Millbrook - to the ride.
    * With none, the map's ways in as ever.
    */
@@ -531,7 +531,7 @@ export const ERRANDS: readonly Errand[] = [
       // critic, round 3, 9 Dec 2026).
       keepsakes: ['pika-cushion', 'fire-cushion', 'water-cushion', 'tropical-plant', 'pretty-flowers'],
     },
-    // Said at the Stepping Stones (`landsAt`), already over the bridge and in.
+    // Said at THE HERON HIDE (`landsAt`), already over the bridge and in.
     // One box, the thing and the way to it: the landing's card says THE
     // CROSSING, and "The cloud's off THE CROSSING!" said it again before the
     // compass did (the AI-stank hunt, 7 Dec 2026). The hoard is out of sight

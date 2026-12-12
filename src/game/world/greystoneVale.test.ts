@@ -50,7 +50,7 @@ describe('Greystone Vale', () => {
 
   it('answers a direction held on landing within a few steps, at every landing', () => {
     // The structure sweep asks this in every gate state, on a pull request's
-    // checks only. #530 opened the Stepping Stones' clearing to the road and
+    // checks only. #530 opened THE HERON HIDE's clearing to the road and
     // left its landing at the foot of the Wide Water road: Up walked 27 tiles,
     // and main went red with nobody having seen it. Asked here of the vale as
     // shipped, it is seen before anything is pushed.
