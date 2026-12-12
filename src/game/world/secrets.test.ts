@@ -238,7 +238,7 @@ describe("the vale's secrets", () => {
   );
 
   it('can each be opened by some raid, and only by one meeting all its conditions', () => {
-    const base: RaidConditions = { hour: 'day', weekday: 3, month: 5, leadTypes: ['Normal'], fieldMoves: [], carried: [], badges: [], chartWhole: false, partySize: 2, leadShiny: false };
+    const base: RaidConditions = { hour: 'day', dawn: false, weekday: 3, month: 5, leadTypes: ['Normal'], fieldMoves: [], carried: [], badges: [], chartWhole: false, partySize: 2, leadShiny: false };
     // Nothing is open on an ordinary raid but what waits only for something
     // done on the raid itself - a stretch of standing still, boots kept dry -
     // which every raid may yet do, so its nook is laid every raid and asks
@@ -312,6 +312,15 @@ describe("the vale's secrets", () => {
     expect(raidConditions(at, [shiny, machop], [], false, []).leadShiny).toBe(true);
     expect(raidConditions(at, [machop, shiny], [], false, []).leadShiny).toBe(false);
     expect(raidConditions(at, [], [], false, []).leadShiny).toBe(false);
+  });
+
+  it('fixes whether the twilight is the morning\'s as the raid deploys', () => {
+    expect(raidConditions(new Date(2026, 11, 12, 6, 30), [], [], false, [])).toMatchObject({ hour: 'dusk', dawn: true });
+    expect(raidConditions(new Date(2026, 11, 12, 19, 30), [], [], false, [])).toMatchObject({ hour: 'dusk', dawn: false });
+    // Only a dusk is ever a dawn: dark waited for on the rim at six in the morning is night.
+    expect(raidConditions(new Date(2026, 11, 12, 6, 30), [], [], false, [], 'night').dawn).toBe(false);
+    // And a dusk waited for on the rim is the evening's, as the hub says.
+    expect(raidConditions(new Date(2026, 11, 12, 6, 30), [], [], false, [], 'dusk', false).dawn).toBe(false);
   });
 
   it('gives the next reward until all are found, and counts what the vault holds as found', () => {
@@ -475,7 +484,7 @@ describe("the vale's secrets", () => {
 
   describe('in a raid', () => {
     const insertion = 'greystone-vale-moor-top';
-    const dusk: RaidConditions = { hour: 'dusk', weekday: 3, month: 5, leadTypes: ['Normal'], fieldMoves: [], carried: [], badges: [], chartWhole: false, partySize: 2, leadShiny: false };
+    const dusk: RaidConditions = { hour: 'dusk', dawn: false, weekday: 3, month: 5, leadTypes: ['Normal'], fieldMoves: [], carried: [], badges: [], chartWhole: false, partySize: 2, leadShiny: false };
     const afternoon: RaidConditions = { ...dusk, hour: 'day' };
     const known = { secretsFound: [], giftsReceived: [] };
     const plan = (seed: number, conditions?: RaidConditions, found: readonly string[] = []) =>

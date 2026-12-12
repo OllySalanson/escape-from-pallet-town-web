@@ -1309,6 +1309,8 @@ export class HubScene extends Phaser.Scene {
           chartWhole(this.savedGame.raidProgress.treasureHunt ?? NO_TREASURE_HUNT),
           this.savedGame.raidProgress.defeatedBosses,
           this.raidLight,
+          // A dusk waited for on the rim is the evening's, even at dawn.
+          !this.waitingForSky && isDawn(new Date()),
         ),
         known: {
           secretsFound: this.savedGame.raidProgress.secretsFound ?? [],

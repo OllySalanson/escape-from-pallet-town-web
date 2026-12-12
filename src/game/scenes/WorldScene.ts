@@ -13,7 +13,6 @@ import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../maker/tryIt';
 import { fallFacing } from '../base/arenaDive';
 import { cloudSheet } from '../base/cloudSheet';
-import { isDawn } from '../base/homeClock';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
 import {
   ARRIVAL_CLOUD_MS,
@@ -463,6 +462,7 @@ import {
   raidClockView,
   rivalAceView,
   raidLight,
+  raidDawn,
   type RaidClockTone,
   type RaidClockView,
   type RivalAceView,
@@ -7597,7 +7597,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
                 snapshot.enrageGraceRemainingMs,
                 isPlaytestRun(),
                 raidLight(this.runSession?.plan),
-                isDawn(new Date()),
+                raidDawn(this.runSession?.plan),
               ).label,
             },
           ]
@@ -8035,7 +8035,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         snapshot.enrageGraceRemainingMs,
         isPlaytestRun(),
         raidLight(this.runSession?.plan),
-        isDawn(new Date()),
+        raidDawn(this.runSession?.plan),
       ),
     );
     hud.render(

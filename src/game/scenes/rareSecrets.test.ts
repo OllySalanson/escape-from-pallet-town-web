@@ -39,6 +39,7 @@ const STEPS: readonly [GridPosition, 'up' | 'down' | 'left' | 'right'][] = [
 
 const CONDITIONS: RaidConditions = {
   hour: 'day',
+  dawn: false,
   weekday: 3,
   month: 10,
   leadTypes: ['Grass'],
