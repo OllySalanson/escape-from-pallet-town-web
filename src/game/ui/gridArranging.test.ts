@@ -458,3 +458,165 @@ describe('a piece put down where it will not go', () => {
     expect(commits).toBe(0);
   });
 });
+
+/**
+ * One drag across YOUR THINGS (the captain, 12 Dec 2026): over the other
+ * container the carried piece is a ghost on the squares it would land on there
+ * - the container's own answer, gold or red - never the whole container lit;
+ * let go on a red one it is refused as a square in its own container is.
+ */
+describe('a piece carried over another container', () => {
+  const SQUARE = 10;
+  type Listener = (event: object) => void;
+  interface Stand {
+    className: string;
+    style: Record<string, string>;
+    innerHTML: string;
+    removed: boolean;
+  }
+  const made: Stand[] = [];
+  const doc = {
+    createElement: () => {
+      const element: Stand & { setAttribute(): void; remove(): void; isConnected: boolean; classList: { add(): void; remove(): void } } = {
+        className: '',
+        style: {},
+        innerHTML: '',
+        removed: false,
+        isConnected: true,
+        setAttribute: () => undefined,
+        remove: () => {
+          element.removed = true;
+          element.isConnected = false;
+        },
+        classList: { add: () => undefined, remove: () => undefined },
+      };
+      made.push(element);
+      return element;
+    },
+  };
+  const container = (name: string, left: number) => {
+    const on = new Map<string, Listener[]>();
+    const lit = new Set<string>();
+    const squares = Array.from({ length: 16 }, (_square, index) => ({
+      getBoundingClientRect: () => ({ left: left + (index % 4) * SQUARE, top: Math.floor(index / 4) * SQUARE, width: SQUARE, height: SQUARE }),
+    }));
+    const layer = { append: () => undefined };
+    return {
+      lit,
+      ownerDocument: doc,
+      dataset: { grid: name, gridCols: '4', gridRows: '4' },
+      addEventListener: (type: string, listener: Listener) => on.set(type, [...(on.get(type) ?? []), listener]),
+      fire: (type: string, event: object) => (on.get(type) ?? []).forEach((listener) => listener(event)),
+      querySelectorAll: () => squares,
+      querySelector: (selector: string) => (selector.includes('blocks') ? layer : null),
+      classList: { add: (c: string) => lit.add(c), remove: (c: string) => lit.delete(c), contains: (c: string) => c === 'px-grid' },
+    };
+  };
+  const mouseAt = (stash: object, pack: object) => (clientX: number, clientY: number) => ({
+    button: 0,
+    pointerType: 'mouse',
+    clientX,
+    clientY,
+    detail: 1,
+    target: {
+      closest: () => null,
+      ownerDocument: { elementFromPoint: (x: number) => ({ closest: () => (x >= 100 ? pack : x < 40 ? stash : null) }) },
+    },
+    preventDefault: () => undefined,
+  });
+  const setUp = (valid: (x: number, y: number) => boolean) => {
+    made.length = 0;
+    const stash = container('stash', 0);
+    const pack = container('pack', 100);
+    const packing = packContents({}, { width: 4, height: 4 }, [{ cargoId: 'a', name: 'A', width: 1, height: 1 }], EMPTY_ARRANGEMENT);
+    const moved: unknown[] = [];
+    const sounds: string[] = [];
+    const redraws: number[] = [];
+    const arranging = new GridArranging({
+      packing: (name) => (name === 'stash' ? packing : packContents({}, { width: 4, height: 4 }, [], EMPTY_ARRANGEMENT)),
+      commit: () => undefined,
+      redraw: () => redraws.push(1),
+      sound: (kind) => sounds.push(kind),
+      transfer: (from, to, ref, x, y) => moved.push({ from, to, ref, x, y }) > 0,
+      dropAt: (_from, _to, _ref, x, y) => ({ x, y, width: 1, height: 1, valid: valid(x, y), body: '<i>a</i>' }),
+      mouseDragOnly: true,
+    });
+    arranging.attach({ addEventListener: () => undefined, querySelectorAll: () => [stash, pack] } as unknown as ParentNode);
+    return { stash, pack, moved, sounds, redraws, arranging, mouse: mouseAt(stash, pack) };
+  };
+
+  it('stands a ghost on the square under the pointer there, and never lights the whole container', () => {
+    const { stash, pack, moved, mouse } = setUp(() => true);
+    stash.fire('pointerdown', mouse(5, 5));
+    stash.fire('pointermove', mouse(125, 15));
+    pack.fire('pointermove', mouse(125, 15));
+    const ghost = made.at(-1)!;
+    expect(ghost.className).toContain('is-foreign');
+    expect(ghost.className).not.toContain('is-bad');
+    expect(ghost.style.gridColumn).toBe('3/span 1');
+    expect(ghost.style.gridRow).toBe('2/span 1');
+    expect(ghost.innerHTML).toBe('<i>a</i>');
+    expect(pack.lit.has('is-drop-target')).toBe(false);
+    pack.fire('pointerup', mouse(125, 15));
+    expect(moved).toEqual([{ from: 'stash', to: 'pack', ref: { kind: 'cargo', cargoId: 'a' }, x: 2, y: 1 }]);
+    expect(ghost.removed).toBe(true);
+  });
+
+  it('moves the ghost square by square, and takes the old one down', () => {
+    const { stash, pack, mouse } = setUp(() => true);
+    stash.fire('pointerdown', mouse(5, 5));
+    pack.fire('pointermove', mouse(105, 5));
+    const first = made.at(-1)!;
+    pack.fire('pointermove', mouse(107, 7));
+    expect(made.at(-1)).toBe(first);
+    pack.fire('pointermove', mouse(135, 35));
+    expect(first.removed).toBe(true);
+    expect(made.at(-1)!.style.gridColumn).toBe('4/span 1');
+  });
+
+  it('refuses a square that will not take it: red, the denied sound, nothing moved, and back where it was', () => {
+    const { stash, pack, moved, sounds, arranging, mouse } = setUp((x) => x !== 3);
+    stash.fire('pointerdown', mouse(5, 5));
+    pack.fire('pointermove', mouse(135, 5));
+    expect(made.at(-1)!.className).toContain('is-bad');
+    pack.fire('pointerup', mouse(135, 5));
+    expect(moved).toEqual([]);
+    expect(sounds).toContain('refused');
+    expect(arranging.held).toBeUndefined();
+  });
+});
+
+describe('a press on a container', () => {
+  it('is pressing from the press until it is let go or taken back', () => {
+    type Listener = (event: object) => void;
+    const on = new Map<string, Listener[]>();
+    const squares = Array.from({ length: 4 }, (_square, index) => ({
+      getBoundingClientRect: () => ({ left: (index % 2) * 10, top: Math.floor(index / 2) * 10, width: 10, height: 10 }),
+    }));
+    const grid = {
+      dataset: { grid: 'stash', gridCols: '2', gridRows: '2' },
+      addEventListener: (type: string, listener: Listener) => on.set(type, [...(on.get(type) ?? []), listener]),
+      querySelectorAll: () => squares,
+      querySelector: () => null,
+      classList: { add: () => undefined, remove: () => undefined, contains: () => false },
+    };
+    const fire = (type: string, event: object) => (on.get(type) ?? []).forEach((listener) => listener(event));
+    const arranging = new GridArranging({
+      packing: () => packContents({}, { width: 2, height: 2 }, [{ cargoId: 'a', name: 'A', width: 1, height: 1 }], EMPTY_ARRANGEMENT),
+      commit: () => undefined,
+      redraw: () => undefined,
+      sound: () => undefined,
+      mouseDragOnly: true,
+    });
+    arranging.attach({ addEventListener: () => undefined, querySelectorAll: () => [grid] } as unknown as ParentNode);
+    const press = { button: 0, pointerType: 'touch', clientX: 5, clientY: 5, target: { closest: () => null }, preventDefault: () => undefined };
+    expect(arranging.pressing).toBe(false);
+    fire('pointerdown', press);
+    expect(arranging.pressing).toBe(true);
+    fire('pointerup', press);
+    expect(arranging.pressing).toBe(false);
+    fire('pointerdown', press);
+    fire('pointercancel', press);
+    expect(arranging.pressing).toBe(false);
+  });
+});

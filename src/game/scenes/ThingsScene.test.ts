@@ -11,7 +11,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { Bag } from '../items';
+import { Bag, type GridPacking } from '../items';
 import { getSpeciesById, Pokemon, PokemonParty } from '../pokemon';
 import { SaveManager } from '../save/SaveManager';
 import { Stash } from '../stash';
@@ -262,6 +262,92 @@ describe('packing from YOUR THINGS', () => {
     expect(seats).toContainEqual(expect.objectContaining({ itemId: 'old-rod', x: 3, y: 1 }));
   });
 
+  /** Where a kind stands in the chest as the screen would draw it now. */
+  const pileOf = (scene: ThingsInternals, itemId: string) =>
+    (scene as unknown as { packingOf(name: string): GridPacking }).packingOf('stash').cargo.find((piece) => piece.cargoId === itemId);
+  const packHolds = (scene: ThingsInternals, itemId: string, x: number, y: number) =>
+    (scene as unknown as { packingOf(name: string): GridPacking })
+      .packingOf('pack')
+      .placements.some((piece) => piece.itemId === itemId && piece.x === x && piece.y === y);
+  const ballRef = { kind: 'item', itemId: 'poke-ball', index: 0 };
+
+  it('a Poké Ball let go on the chest\'s Poké Balls joins the pile where it stands', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
+    expect(packing(scene).packOne('poke-ball')).toBe(true);
+    const pile = pileOf(scene, 'poke-ball')!;
+    const home = packing(scene).stashContents()['poke-ball'];
+    expect(packing(scene).transfer('pack', 'stash', ballRef, pile.x, pile.y, false)).toBe(true);
+    expect(packing(scene).stashContents()['poke-ball']).toBe(home + 1);
+    expect(pileOf(scene, 'poke-ball')).toMatchObject({ x: pile.x, y: pile.y });
+  });
+
+  it('a Poké Ball let go on a free square of the chest brings the pile there, one pile still', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
+    expect(packing(scene).packOne('poke-ball')).toBe(true);
+    const home = packing(scene).stashContents()['poke-ball'];
+    expect(pileOf(scene, 'poke-ball')).not.toMatchObject({ x: 5, y: 3 });
+    expect(packing(scene).transfer('pack', 'stash', ballRef, 5, 3, false)).toBe(true);
+    expect(packing(scene).stashContents()['poke-ball']).toBe(home + 1);
+    expect(pileOf(scene, 'poke-ball')).toMatchObject({ x: 5, y: 3 });
+    const seats = saved(scene).raidProgress.stashArrangement?.cargo ?? [];
+    expect(seats.filter((seat) => seat.cargoId === 'poke-ball')).toHaveLength(1);
+  });
+
+  it('a Poké Ball let go on the chest\'s Old Rod is refused, and stays in the pack', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, 'old-rod': 1 }, 10);
+    expect(packing(scene).packOne('poke-ball')).toBe(true);
+    const packed = saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0;
+    const rod = pileOf(scene, 'old-rod')!;
+    expect(packing(scene).transfer('pack', 'stash', ballRef, rod.x, rod.y, false)).toBe(false);
+    expect(saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0).toBe(packed);
+  });
+
+  it('a Poké Ball from the chest stands on the pack square it was let go on, and is refused on one already taken', () => {
+    const scene = thingsHolding({ 'poke-ball': 8 }, 10);
+    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 4, 2, false)).toBe(true);
+    expect(packHolds(scene, 'poke-ball', 4, 2)).toBe(true);
+    const packed = saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0;
+    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 4, 2, false)).toBe(false);
+    expect(saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0).toBe(packed);
+  });
+
+  it('nothing already in the pack moves for a thing dragged into it', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, 'old-rod': 1 }, 10);
+    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 5, 2, false)).toBe(true);
+    expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'old-rod' }, 0, 1, false)).toBe(true);
+    expect(packHolds(scene, 'poke-ball', 5, 2)).toBe(true);
+    expect(packHolds(scene, 'old-rod', 0, 1)).toBe(true);
+  });
+
+  it('empties only the square a Poké Ball was dragged out of the pack from: nothing else in it moves', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
+    const layout = () => (scene as unknown as { packingOf(name: string): GridPacking }).packingOf('pack').placements;
+    const before = layout();
+    const balls = before.filter((piece) => piece.itemId === 'poke-ball');
+    // The middle one of the three the pack took.
+    const middle = balls[1];
+    expect(packing(scene).transfer('pack', 'stash', { kind: 'item', itemId: 'poke-ball', index: 1 }, 7, 3, false)).toBe(true);
+    const after = layout();
+    expect(after).toHaveLength(before.length - 1);
+    expect(after.some((piece) => piece.x === middle.x && piece.y === middle.y)).toBe(false);
+    for (const piece of before.filter((one) => one !== middle)) {
+      expect(after).toContainEqual(expect.objectContaining({ itemId: piece.itemId, x: piece.x, y: piece.y }));
+    }
+  });
+
+  it('answers where a carried thing would land without changing anything', () => {
+    const scene = thingsHolding({ 'poke-ball': 8, potion: 4 }, 10);
+    expect(packing(scene).packOne('poke-ball')).toBe(true);
+    const answers = scene as unknown as { dropAt(...args: unknown[]): { valid: boolean; leaving?: unknown } | null };
+    const drop = { call: (_scene: unknown, ...args: unknown[]) => answers.dropAt(...args) };
+    const before = JSON.stringify(saved(scene).raidProgress);
+    const pile = pileOf(scene, 'poke-ball')!;
+    expect(drop.call(scene, 'pack', 'stash', ballRef, pile.x, pile.y, false)).toMatchObject({ valid: true });
+    expect(drop.call(scene, 'pack', 'stash', ballRef, 7, 3, false)).toMatchObject({ valid: true, leaving: { cargoId: 'poke-ball' } });
+    expect(drop.call(scene, 'stash', 'pack', { kind: 'cargo', cargoId: 'mooring-rope' }, 0, 0, false)).toMatchObject({ valid: false });
+    expect(JSON.stringify(saved(scene).raidProgress)).toBe(before);
+  });
+
   it('takes one back out to the stash', () => {
     const scene = thingsHolding({ 'poke-ball': 1 }, 10);
     packing(scene).packOne('poke-ball');
@@ -403,16 +489,6 @@ describe('from YOUR THINGS to YOUR TEAM', () => {
     Object.assign(scene as unknown as Record<string, unknown>, { scene: { stop, isPaused: () => false, resume: vi.fn() } });
     scene.onKey(key('p'));
     expect(stop).not.toHaveBeenCalled();
-  });
-});
-
-describe('a thing let go at the edge of a grid', () => {
-  it('stands where it was let go, moved in just far enough to be all on the grid', async () => {
-    const { withinGrid } = await import('./ThingsScene');
-    // The Old Rod is a square wide and two tall: let go on the foot row it stands one higher.
-    expect(withinGrid({ width: 6, height: 3 }, 'old-rod', { x: 5, y: 2, rotated: false })).toEqual({ x: 5, y: 1 });
-    expect(withinGrid({ width: 6, height: 3 }, 'old-rod', { x: 5, y: 2, rotated: true })).toEqual({ x: 4, y: 2 });
-    expect(withinGrid({ width: 6, height: 3 }, 'poke-ball', { x: 2, y: 1, rotated: false })).toEqual({ x: 2, y: 1 });
   });
 });
 

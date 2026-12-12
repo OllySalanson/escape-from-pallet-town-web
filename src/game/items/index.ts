@@ -48,6 +48,7 @@ export {
   placementOf,
   readArrangement,
   seatPiece,
+  withoutPiece,
   shapeOf,
   turnPiece,
   type GridPieceRef,
