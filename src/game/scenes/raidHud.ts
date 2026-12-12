@@ -44,6 +44,11 @@ export function raidLight(plan: { readonly night: boolean; readonly conditions?:
   return plan?.conditions?.hour === 'dusk' ? 'dusk' : 'day';
 }
 
+/** Whether a raid's twilight is the morning's, fixed as it deployed like its light (`world/secrets.ts` `RaidConditions.dawn`). */
+export function raidDawn(plan: { readonly conditions?: { readonly dawn?: boolean } } | undefined): boolean {
+  return plan?.conditions?.dawn === true;
+}
+
 export function raidClockView(
   remainingMs: number,
   isEnraged: boolean,

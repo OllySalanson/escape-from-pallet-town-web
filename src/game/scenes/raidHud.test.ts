@@ -3,9 +3,12 @@ import {
   PLACE_PLATE_MS,
   placePlate,
   raidClockView,
+  raidDawn,
+  raidLight,
   rivalAceView,
   weatherChipLine,
 } from './raidHud';
+import { raidConditions } from '../world/secrets';
 import { WeatherId } from '../pokemon/battle/weather';
 import { PLACE_BOARD_SLIDE_MS } from '../ui/placeBoard';
 
@@ -64,6 +67,17 @@ describe('the raid clock at twilight', () => {
   it('says DAWN for the morning twilight and DUSK for the evening', () => {
     expect(raidClockView(300_000, false, 0, false, 'dusk', true).label).toMatch(/^DAWN /);
     expect(raidClockView(300_000, false, 0, false, 'dusk').label).toMatch(/^DUSK /);
+  });
+
+  // Jo's first raid of the 12 Dec usability test left at dawn and ran past
+  // 7 am, and the chip, asking the clock every frame, turned to DUSK.
+  it('takes the dawn from the raid as it deployed, however late the raid runs', () => {
+    const leftAtDawn = { night: false, conditions: raidConditions(new Date(2026, 11, 12, 6, 58), [], [], false, []) };
+    expect(raidDawn(leftAtDawn)).toBe(true);
+    expect(raidClockView(300_000, false, 0, false, raidLight(leftAtDawn), raidDawn(leftAtDawn)).label).toMatch(/^DAWN /);
+    expect(raidDawn({ conditions: raidConditions(new Date(2026, 11, 12, 19, 30), [], [], false, []) })).toBe(false);
+    // A raid written down before the dawn was is the evening's, as the chip always said at night.
+    expect(raidDawn(undefined)).toBe(false);
   });
 });
 

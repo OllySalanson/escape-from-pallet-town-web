@@ -1,6 +1,6 @@
 import type { SoundEffectName } from '../audio/soundEffects';
 import type { WindowLight } from '../base/homeClock';
-import { windowLight } from '../base/homeClock';
+import { isDawn, windowLight } from '../base/homeClock';
 import type { ItemId } from '../items';
 import type { Pokemon } from '../pokemon';
 import type { PokemonType } from '../pokemon/PokemonType';
@@ -48,6 +48,13 @@ import { MISTY_BOSS_ID } from './valeQuarters';
 export interface RaidConditions {
   /** The player's own clock as the raid left (`homeClock.ts`). */
   readonly hour: WindowLight;
+  /**
+   * Whether that hour's twilight is the morning's (`isDawn`), fixed as the
+   * raid left like the light itself: asked of the clock every frame, a dawn
+   * raid run past 7 am turned its chip to DUSK mid-raid (the first-hour
+   * usability test of 12 Dec 2026).
+   */
+  readonly dawn: boolean;
   /** 0 is Sunday, by the player's own clock. */
   readonly weekday: number;
   /** 0 is January. */
@@ -84,9 +91,11 @@ export function raidConditions(
   chartWhole: boolean,
   defeatedBosses: readonly string[],
   sky: WindowLight = windowLight(now),
+  dawn: boolean = sky === 'dusk' && isDawn(now),
 ): RaidConditions {
   return {
     hour: sky,
+    dawn: sky === 'dusk' && dawn,
     weekday: now.getDay(),
     month: now.getMonth(),
     leadTypes: party[0] ? [party[0].base.primaryType, ...(party[0].base.secondaryType ? [party[0].base.secondaryType] : [])] : [],
