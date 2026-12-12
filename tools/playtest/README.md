@@ -1025,6 +1025,14 @@ the loadout's pack and the secure container arranged by keyboard *and* by
 pointer drag, turned with R, carried into a raid and read back there. Both are
 how the captain's case of 2026-09-20 is walked rather than reasoned about.
 
+`packChestDrag.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--live]`
+drags between YOUR THINGS's chest and raid pack, by Chrome's own mouse or, with
+`--device`, its own touch: onto the chest's own pile, a free chest square, another
+thing, a chosen pack square and a taken one, photographing each held over its square
+and again once let go, and failing a ghost that is not on the square, a second ghost,
+a wrong count or colour, or a thing that lands anywhere else. `--live` plays a plain
+build at real speed and gives the save no name (`docs/screens/pack-chest-drag/`).
+
 `packFull.mjs <url> <out dir>` is the pack filled to its last square and walked
 into each refusal that fullness causes: the catch a fight has to make room for
 (`--drop`, the default, or `--keep`), the ground loot that will not go in

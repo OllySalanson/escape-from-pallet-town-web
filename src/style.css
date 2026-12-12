@@ -9655,32 +9655,32 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   grid-template-columns: repeat(var(--cols), calc(var(--u) * var(--sq)));
   grid-template-rows: repeat(var(--rows), calc(var(--u) * var(--sq)));
 }
-.pixel-ui.things-menu .px-grid-block > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost) > .item-icon {
   transform: scale(2);
 }
 /* A window too small for the big squares keeps the raid's own size. */
 .pixel-ui.things-menu[data-room='tight'] {
   --sq: 16;
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost) > .item-icon {
   transform: none;
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block.is-turned > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
   transform: rotate(90deg);
 }
-.pixel-ui.things-menu .px-grid-block.is-turned > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
   transform: scale(2) rotate(90deg);
 }
-.pixel-ui.things-menu .px-grid-block.is-big > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-big > .item-icon {
   transform: scale(4);
 }
-.pixel-ui.things-menu .px-grid-block.is-big.is-turned > .item-icon {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost).is-big.is-turned > .item-icon {
   transform: scale(4) rotate(90deg);
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block.is-big > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-big > .item-icon {
   transform: scale(2);
 }
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block.is-big.is-turned > .item-icon {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost).is-big.is-turned > .item-icon {
   transform: scale(2) rotate(90deg);
 }
 .pixel-ui.things-menu .px-grid-cells > i {
@@ -9691,7 +9691,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   box-shadow: var(--raised);
 }
 /* How many, on the block's own corner: white on the frame's line. */
-.pixel-ui.things-menu .px-grid-block > b {
+.pixel-ui.things-menu :is(.px-grid-block, .px-grid-ghost) > b {
   right: var(--u);
   bottom: var(--u);
   padding: 0 calc(var(--u) * 2);
@@ -9703,7 +9703,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    size covered nearly all of it: on a phone held upright the chest's Poké
    Balls were a count with no ball (visual hunt, 5 Dec 2026). There the count
    is the number alone, tucked into the corner, as the raid's pack has it. */
-.pixel-ui.things-menu[data-room='tight'] .px-grid-block > b {
+.pixel-ui.things-menu[data-room='tight'] :is(.px-grid-block, .px-grid-ghost) > b {
   right: 0;
   bottom: 0;
   padding: 0 var(--u);
@@ -9726,12 +9726,46 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 .pixel-ui.things-menu .px-grid button.px-grid-block:focus {
   box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--gold);
 }
-/* A thing carried over the other container: that container is where it goes. */
+/* A pack carried onto the raid pack: it is worn, so the whole pack is what changes. */
 .pixel-ui.things-menu .px-grid.is-drop-target {
   box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold);
 }
 .pixel-ui.things-menu .px-grid-ghost {
   background: var(--gold-wash);
+}
+/* A thing carried over the other container stands on the squares it would
+   land on there (the captain, 12 Dec 2026: "the yellow squares within the raid
+   pack become yellow squares within the chest and vice versa"), drawn in them,
+   with the count the square will hold once it lands: let go on the chest's own
+   pile, the pile's new count. Its ghost at home is hidden meanwhile, so there
+   is one ghost, where the pointer is. */
+.pixel-ui.things-menu .px-grid-ghost.is-foreign {
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--gold);
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign > .item-icon {
+  opacity: 0.8;
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign > b {
+  position: absolute;
+  font-weight: 400;
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign.is-bad {
+  background: var(--risk-wash);
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--red);
+}
+.pixel-ui.things-menu .px-grid-ghost.is-foreign.is-bad > .item-icon {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.pixel-ui.things-menu .px-grid-ghost.is-away {
+  display: none;
+}
+/* The chest's pile of the kind carried, when it is let go on another square:
+   the pile comes too, so it stands back as a carried piece does. */
+.pixel-ui.things-menu .px-grid-block.is-leaving {
+  opacity: 0.45;
 }
 
 /* Home: its name over it, then the pocket tabs on a strip of their own, ALL

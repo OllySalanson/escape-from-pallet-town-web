@@ -5,6 +5,7 @@ import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
 import {
+  arrangementOf,
   footprintOf,
   getItemById,
   gridCells,
@@ -14,10 +15,13 @@ import {
   machineForItem,
   placementOf,
   seatPiece,
+  shapeOf,
+  withoutPiece,
   stackSizeOf,
   teachFromMachine,
   useFieldItem,
   type GridArrangement,
+  type GridPacking,
   type GridPieceRef,
   type ItemDefinition,
   type ItemId,
@@ -33,7 +37,8 @@ import { moveChoiceMessage } from '../ui/moveChooser';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { chestTabs } from '../ui/chestPokemonView';
 import { MenuOverlay } from '../ui/MenuOverlay';
-import { fromMouse, GridArranging } from '../ui/gridArranging';
+import { fromMouse, GridArranging, type ForeignDrop } from '../ui/gridArranging';
+import { dropAsNewBlock, dropIntoChest, ghostBody, refusedDrop, seatWithin } from '../ui/thingsDrop';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { takeDownPixelStatus, pixelScreen } from '../ui/pixelUi';
 import type { SidePanelView } from '../ui/sidePanel';
@@ -102,30 +107,16 @@ type Using =
   | { readonly kind: 'teach'; readonly itemId: string; readonly chosen: number | null }
   | { readonly kind: 'evolve'; readonly itemId: string };
 
-/**
- * Where a thing let go over a grid stands: where it was let go, moved in just
- * far enough that the whole of it is on the grid - let go with its top-left on
- * the last square, a rod two squares long would hang off the foot.
- */
-export function withinGrid(
-  size: { readonly width: number; readonly height: number },
-  itemId: string,
-  at: { readonly x: number; readonly y: number; readonly rotated: boolean },
-): { readonly x: number; readonly y: number } {
-  const footprint = footprintOf(itemId);
-  const width = at.rotated ? footprint.height : footprint.width;
-  const height = at.rotated ? footprint.width : footprint.height;
-  return {
-    x: Math.max(0, Math.min(at.x, size.width - width)),
-    y: Math.max(0, Math.min(at.y, size.height - height)),
-  };
-}
-
 /** What the card under the stash answers for: a thing in a container, one of the team, or a door. */
 const HAND_PIECES = '[data-grid-piece], [data-team-member], [data-team-open], [data-find-open]';
 
 /** The card's keys a mouse click presses: its doors to other screens, never a deed done to a thing. */
 const MOUSE_DEEDS: ReadonlySet<string> = new Set(['team', 'finds']);
+
+/** A find kept at home that the locker keeps room for: dragged from the chest onto the locker, it is kept a square. */
+function lockableFromHome(itemId: string): boolean {
+  return isFoundOnly(itemId) && staysHome(itemId);
+}
 
 /** The control a kind of thing in the stash is, by its id. */
 export function stashPieceSelector(itemId: string): string {
@@ -377,15 +368,19 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     return this.game_?.raidProgress.stashArrangement ?? { items: [], cargo: [] };
   }
 
+  /** A container as it stands: the stash, the locker or the pack. */
+  private packingOf(name: string): GridPacking | null {
+    return name === 'stash'
+      ? stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)
+      : name === 'locker'
+        ? (this.flow?.secureLayout() ?? null)
+        : (this.flow?.bagLayout() ?? null);
+  }
+
   /** Picking up, carrying and putting down, in the stash and the pack and across them. */
   private get arranging(): GridArranging {
     this.arrangingValue ??= new GridArranging({
-      packing: (name) =>
-        name === 'stash'
-          ? stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)
-          : name === 'locker'
-            ? (this.flow?.secureLayout() ?? null)
-            : (this.flow?.bagLayout() ?? null),
+      packing: (name) => this.packingOf(name),
       commit: (name, arrangement) => {
         if (name === 'stash') {
           this.keepStashArrangement(arrangement);
@@ -410,6 +405,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         return true;
       },
       transfer: (from, to, ref, x, y, rotated) => this.transfer(from, to, ref, x, y, rotated),
+      dropAt: (from, to, ref, x, y, rotated) => this.dropAt(from, to, ref, x, y, rotated),
+      refused: (from, to, ref) => this.dropRefused(from, to, ref),
       sound: (kind) => audioManager.play(kind === 'refused' ? 'denied' : kind === 'take' ? 'menuOpen' : 'haulDrop'),
       mouseDragOnly: true,
     });
@@ -467,7 +464,10 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
    * thing looked at (`MenuOverlay.stickyPreview`).
    */
   private answerPointed(control: HTMLElement | null): void {
-    if (this.using || this.keepingRoom || this.moment || this.arranging.held) {
+    // Nor while a press is down: a drag's first move can cross another thing
+    // before it takes the one pressed, and the card then named the Super
+    // Potion with a Poké Ball in hand.
+    if (this.using || this.keepingRoom || this.moment || this.arranging.held || this.arranging.pressing) {
       return;
     }
     const piece = control?.closest('[data-hand-card]') ? null : (control?.closest<HTMLElement>(HAND_PIECES) ?? null);
@@ -842,11 +842,23 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.render(again);
   }
 
-  /** One more block of a kind in the locker, or one fewer. */
-  private lock(itemId: string, more: boolean, prefer?: readonly string[]): boolean {
+  /**
+   * One more block of a kind in the locker, or one fewer; one more dragged
+   * there stands on the square it was let go on (`at`).
+   */
+  private lock(
+    itemId: string,
+    more: boolean,
+    prefer?: readonly string[],
+    at?: { readonly x: number; readonly y: number; readonly rotated: boolean },
+  ): boolean {
     const flow = this.flow;
     if (!flow) {
       return false;
+    }
+    if (more && at) {
+      // Everything already in the locker stays where it is: only the new one moves.
+      flow.arrangeSecure(arrangementOf(flow.secureLayout()));
     }
     const id = itemId as ItemId;
     const blocks = Math.ceil(flow.secureQuantity(id) / stackSizeOf(id));
@@ -860,6 +872,14 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       );
       this.overlay?.root.querySelector?.('.things-locker')?.classList.add('is-refusing');
       return false;
+    }
+    if (more && at) {
+      const layout = flow.secureLayout();
+      const blocks = layout.placements.filter((placement) => placement.itemId === itemId).length;
+      const seated = seatPiece(layout, { kind: 'item', itemId, index: blocks - 1 }, at.x, at.y, at.rotated);
+      if (seated) {
+        flow.arrangeSecure(seated);
+      }
     }
     audioManager.play(more ? 'haulDrop' : 'cancel');
     recordAction(`${more ? 'Locked' : 'Unlocked'} ${getItemById(itemId)?.displayName ?? itemId}`);
@@ -912,16 +932,27 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     }
     const atHome = this.stashContents()[item.id] ?? 0;
     const packed = flow.itemQuantity(item.id as ItemId);
+    // Dragged there, it goes on the squares it was let go on or not at all -
+    // never somewhere else in the pack (`dropAsNewBlock`), and nothing already
+    // in the pack moves to make room for it.
+    const drop = at ? dropAsNewBlock(flow.bagLayout(), item.id, 1, at) : undefined;
+    if (drop && !drop.valid) {
+      audioManager.play('denied');
+      return false;
+    }
+    if (drop) {
+      flow.arrangeBag(arrangementOf(flow.bagLayout()));
+      this.keepStashArrangement(arrangementOf(stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)));
+    }
     const refusal = flow.setItemQuantity(item.id as ItemId, packed + Math.min(stackSizeOf(item.id), atHome));
     if (refusal !== undefined || flow.itemQuantity(item.id as ItemId) <= packed) {
       this.refuse(refusal ?? `${item.displayName}: ${whereItIsUsed(item)}`, item.id);
       return false;
     }
-    if (at) {
+    if (drop && at) {
       const layout = flow.bagLayout();
       const blocks = layout.placements.filter((placement) => placement.itemId === item.id).length;
-      const seat = withinGrid(layout.size, item.id, at);
-      const seated = seatPiece(layout, { kind: 'item', itemId: item.id, index: blocks - 1 }, seat.x, seat.y, at.rotated);
+      const seated = seatPiece(layout, { kind: 'item', itemId: item.id, index: blocks - 1 }, drop.x, drop.y, at.rotated);
       if (seated) {
         flow.arrangeBag(seated);
       }
@@ -941,10 +972,16 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return;
     }
     const itemId = ref.itemId as ItemId;
+    const placement = placementOf(flow.bagLayout(), ref);
+    // A block of one goes whole, and the square it stood on is the one that empties.
+    const keep = placement && 'quantity' in placement && placement.quantity <= 1 ? withoutPiece(flow.bagLayout(), ref) : undefined;
     const refusal = flow.setItemQuantity(itemId, flow.itemQuantity(itemId) - 1);
     if (refusal !== undefined) {
       this.refuse(refusal, itemId);
       return;
+    }
+    if (keep) {
+      flow.arrangeBag(keep);
     }
     audioManager.play('cancel');
     this.keepPack();
@@ -961,28 +998,38 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return this.packOne(ref.cargoId, { x, y, rotated });
     }
     if (from === 'pack' && to === 'locker' && ref.kind === 'item') {
-      return this.lock(ref.itemId, true);
+      return this.lock(ref.itemId, true, undefined, { x, y, rotated });
     }
-    if (from === 'stash' && to === 'locker' && ref.kind === 'cargo' && isFoundOnly(ref.cargoId) && staysHome(ref.cargoId)) {
-      return this.lock(ref.cargoId, true, [stashPieceSelector(ref.cargoId)]);
+    if (from === 'stash' && to === 'locker' && ref.kind === 'cargo' && lockableFromHome(ref.cargoId)) {
+      return this.lock(ref.cargoId, true, [stashPieceSelector(ref.cargoId)], { x, y, rotated });
     }
     if (from === 'locker' && to !== 'locker' && ref.kind === 'item') {
       return this.lock(ref.itemId, false);
     }
     if (from === 'pack' && to === 'stash' && ref.kind === 'item') {
-      const placement = placementOf(flow.bagLayout(), ref);
       const itemId = ref.itemId as ItemId;
-      const wasHome = (this.stashContents()[itemId] ?? 0) > 0;
-      const refusal = flow.setItemQuantity(itemId, flow.itemQuantity(itemId) - (placement && 'quantity' in placement ? placement.quantity : 1));
+      const going = this.chestDrop(ref, { x, y, rotated });
+      if (!going || !going.drop.valid) {
+        audioManager.play('denied');
+        return false;
+      }
+      // Only the thing moved moves: the pack holds to its picture less this
+      // block, and the chest to its own, rather than either packing itself again.
+      const keep = withoutPiece(flow.bagLayout(), ref);
+      this.keepStashArrangement(arrangementOf(stashLayout(this.stashContents(), this.stashArrangement, this.stashRows)));
+      const refusal = flow.setItemQuantity(itemId, flow.itemQuantity(itemId) - going.quantity);
       if (refusal !== undefined) {
         this.refuse(refusal, itemId);
         return false;
       }
+      flow.arrangeBag(keep);
       this.keepPack();
-      if (!wasHome) {
+      // Onto its own pile it joins it where it stands; anywhere else the pile
+      // is on the square it was let go on (`dropIntoChest`).
+      const joined = going.hadPile && !going.drop.leaving;
+      if (!joined) {
         const stash = stashLayout(this.stashContents(), this.stashArrangement, this.stashRows);
-        const seat = withinGrid(stash.size, itemId, { x, y, rotated });
-        const seated = seatPiece(stash, { kind: 'cargo', cargoId: itemId }, seat.x, seat.y, rotated);
+        const seated = seatPiece(stash, { kind: 'cargo', cargoId: itemId }, going.drop.x, going.drop.y, rotated);
         if (seated) {
           this.keepStashArrangement(seated);
         }
@@ -992,6 +1039,101 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return true;
     }
     return false;
+  }
+
+  /**
+   * What a thing out of the pack would make of the chest let go at `at`: the
+   * chest as it would stand with it in, the answer drawn, and how many go.
+   */
+  private chestDrop(
+    ref: Extract<GridPieceRef, { kind: 'item' }>,
+    at: { readonly x: number; readonly y: number; readonly rotated: boolean },
+  ): { readonly drop: ForeignDrop; readonly quantity: number; readonly hadPile: boolean } | undefined {
+    const flow = this.flow;
+    const placement = flow ? placementOf(flow.bagLayout(), ref) : null;
+    if (!placement) {
+      return undefined;
+    }
+    const quantity = 'quantity' in placement ? placement.quantity : 1;
+    const contents = this.stashContents();
+    const home = contents[ref.itemId] ?? 0;
+    const chest = stashLayout({ ...contents, [ref.itemId]: home + quantity }, this.stashArrangement, this.stashRows);
+    return { drop: dropIntoChest(chest, ref.itemId, home > 0, home + quantity, at), quantity, hadPile: home > 0 };
+  }
+
+  /**
+   * Where a piece carried over another container would land, square by square
+   * (`GridArrangingHost.dropAt`), asked on every square the pointer crosses:
+   * it changes nothing. Null only for a pack carried onto the raid pack, which
+   * goes on the player's back - the whole pack is what changes.
+   */
+  private dropAt(from: string, to: string, ref: GridPieceRef, x: number, y: number, rotated: boolean): ForeignDrop | null {
+    const flow = this.flow;
+    const target = this.packingOf(to);
+    if (!flow || !target) {
+      return null;
+    }
+    const at = { x, y, rotated };
+    if (from === 'stash' && to === 'pack' && ref.kind === 'cargo') {
+      const item = getItemById(ref.cargoId);
+      if (item?.effect.type === 'pack') {
+        return null;
+      }
+      if (!item || staysHome(item.id) || isFoundOnly(item.id)) {
+        return refusedDrop(target.size, ref.cargoId, at);
+      }
+      return dropAsNewBlock(target, item.id, Math.min(stackSizeOf(item.id), this.stashContents()[item.id] ?? 0), at);
+    }
+    if (from === 'pack' && to === 'stash' && ref.kind === 'item') {
+      return this.chestDrop(ref, at)?.drop ?? refusedDrop(target.size, ref.itemId, at);
+    }
+    if (to === 'locker' && ((from === 'pack' && ref.kind === 'item') || (from === 'stash' && ref.kind === 'cargo' && lockableFromHome(ref.cargoId)))) {
+      const itemId = ref.kind === 'item' ? ref.itemId : ref.cargoId;
+      return dropAsNewBlock(target, itemId, 1, at);
+    }
+    if (from === 'locker' && to !== 'locker' && ref.kind === 'item') {
+      // Out of the locker it stays in the pack, no longer kept: its ghost is on the block that loses its padlock.
+      const block = this.lastLockedBlock(ref.itemId);
+      return block ? { on: 'pack', ...block, valid: true, body: ghostBody(ref.itemId, 1) } : null;
+    }
+    // Anything else the other container will not take: the piece's own shape, red.
+    const own = this.packingOf(from);
+    const shape = own ? shapeOf(own, ref, rotated) : null;
+    const seat = shape
+      ? {
+          x: Math.max(0, Math.min(x, target.size.width - shape.width)),
+          y: Math.max(0, Math.min(y, target.size.height - shape.height)),
+          ...shape,
+        }
+      : seatWithin(target.size, ref.kind === 'item' ? ref.itemId : ref.cargoId, x, y, rotated);
+    return { ...seat, valid: false };
+  }
+
+  /** The pack's block of a kind that unlocking one would take the padlock off: the last of those the locker keeps. */
+  private lastLockedBlock(itemId: string): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined {
+    const flow = this.flow;
+    if (!flow) {
+      return undefined;
+    }
+    let kept = flow.secureQuantity(itemId as ItemId);
+    let last: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | undefined;
+    for (const placement of flow.bagLayout().placements) {
+      if (placement.itemId !== itemId || kept <= 0) {
+        continue;
+      }
+      kept -= placement.quantity;
+      last = { x: placement.x, y: placement.y, width: placement.width, height: placement.height };
+    }
+    return last;
+  }
+
+  /** A drag let go where it is refused: a thing that never goes on a raid says where it is used instead, as ENTER on it does. */
+  private dropRefused(from: string, to: string, ref: GridPieceRef): void {
+    const item = ref.kind === 'cargo' ? getItemById(ref.cargoId) : undefined;
+    if (from === 'stash' && to === 'pack' && item && isFoundOnly(item.id) && !staysHome(item.id)) {
+      this.status = `${item.displayName}: ${whereItIsUsed(item)}`;
+      this.statusThing = item.id;
+    }
   }
 
   private refuse(message: string, itemId: string, ...prefer: readonly string[]): void {

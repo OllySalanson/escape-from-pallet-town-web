@@ -186,6 +186,32 @@ export function seatPiece(
 }
 
 /**
+ * The whole picture as it stands, less one piece: what a container should hold
+ * to once that piece has gone out of it, so the square it leaves is the one
+ * that empties and nothing else in the container moves. Taken before the piece
+ * goes and handed back after, because a container left to pack itself again
+ * re-flows everything around the hole (a Poké Ball dragged out of the pack
+ * moved every Potion after it along a square).
+ */
+export function withoutPiece(packing: GridPacking, ref: GridPieceRef): GridArrangement {
+  const whole = arrangementOf(packing);
+  if (ref.kind === 'cargo') {
+    return { items: whole.items, cargo: whole.cargo.filter((entry) => entry.cargoId !== ref.cargoId) };
+  }
+  let seen = -1;
+  return {
+    cargo: whole.cargo,
+    items: whole.items.filter((entry) => {
+      if (entry.itemId !== ref.itemId) {
+        return true;
+      }
+      seen += 1;
+      return seen !== ref.index;
+    }),
+  };
+}
+
+/**
  * Turning a piece where it stands.
  *
  * The anchor is tried first, then every seat inside the piece's own footprint,
