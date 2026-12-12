@@ -48,11 +48,11 @@ class FakeRoot {
 function render(scene: object, data: unknown): string {
   const root = new FakeRoot();
   Object.assign(scene as Record<string, unknown>, {
-    menuOverlay: { root, focus: vi.fn(), refocus: vi.fn() },
+    menuOverlay: { root, focus: vi.fn(), refocus: vi.fn(), keepCursorIn: vi.fn() },
   });
   (scene as { init(data: unknown): void }).init(data);
   Object.assign(scene as Record<string, unknown>, {
-    menuOverlay: { root, focus: vi.fn(), refocus: vi.fn() },
+    menuOverlay: { root, focus: vi.fn(), refocus: vi.fn(), keepCursorIn: vi.fn() },
   });
   (scene as { render(): void }).render();
   return root.innerHTML;
@@ -74,7 +74,7 @@ function bagMarkup(over: { readonly using?: string } = {}): string {
   Object.assign(scene as Record<string, unknown>, { usingItemId: over.using });
   const root = new FakeRoot();
   Object.assign(scene as Record<string, unknown>, {
-    menuOverlay: { root, focus: vi.fn(), refocus: vi.fn() },
+    menuOverlay: { root, focus: vi.fn(), refocus: vi.fn(), keepCursorIn: vi.fn() },
   });
   (scene as { render(): void }).render();
   return root.innerHTML;
