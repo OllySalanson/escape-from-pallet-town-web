@@ -1,7 +1,8 @@
 import { reserveTopRightCorner } from './cornerReserve';
 import { feedbackTabEdge, FEEDBACK_TAB_STRIP } from './menuStage';
-import { BAR_REFRESH_MS, keyPicture } from '../ui/controlsBar';
+import { BAR_REFRESH_MS, keycapOf, keyPicture } from '../ui/controlsBar';
 import { iconUrl } from '../ui/icons';
+import { escapeAttribute } from '../ui/pixelUi';
 
 /**
  * The frame round the game: what fills the window the whole-pixel stage leaves
@@ -50,6 +51,15 @@ export const FRAME_BUTTON_MIN = 7;
  * only ever pointed at with a mouse - the touch pad has buttons of its own.
  */
 export const FRAME_BUTTON_MIN_CSS = 24;
+/**
+ * The buttons' room Oak's key takes down the frame's column, and along its row
+ * or over the game's corner: enough for his key, his picture and his word, as
+ * the controls bar's tile has, stacked or side by side.
+ */
+export const OAK_KEY_DOWN = 2;
+export const OAK_KEY_ALONG = 3;
+/** How tall Oak's key's keycap, picture and word are stacked, in pixels of the picture's own (`style.css`). */
+const OAK_STACK = 44;
 /** The FEEDBACK tab's half height on the right edge, in CSS pixels (`.feedback-tab` in `style.css`). */
 const FEEDBACK_TAB_HALF = 56;
 
@@ -202,43 +212,66 @@ export function frameLayout(input: FrameInput): FrameLayout {
     // pixels of margin each side, and FRAME_BUTTON_MAX's 14 pixels were under
     // the floor, so there was no way to SETTINGS or HELP (the visual hunt, 5 Dec 2026).
     const largest = Math.max(FRAME_BUTTON_MAX, Math.ceil(FRAME_BUTTON_MIN_CSS / unit));
-    const sizeFrom = (top: number): number =>
-      Math.min(largest, across, Math.floor((Math.min(floor, screen.y + screen.height + ring) - top - (count - 1) * unit) / count / unit));
     const fits = (size: number): boolean => size >= FRAME_BUTTON_MIN && size * unit >= FRAME_BUTTON_MIN_CSS;
+    // Oak's key holds his word and its key as well as the picture, so it takes
+    // more than one button's room - down the column, along the row - wherever
+    // that is to be had, and one button's where it is not. A picture alone
+    // was a gold warning sign nobody dared click (the usability test, 12 Dec 2026).
+    const oakKey = input.controlsButtons;
+    // `slots` buttons of `size` and the game pixel between each.
+    const length = (slots: number, size: number): number => slots * size * unit + (slots - 1) * unit;
+    const sizeFrom = (top: number, slots: number): number =>
+      Math.min(largest, across, Math.floor((Math.min(floor, screen.y + screen.height + ring) - top - (slots - 1) * unit) / slots / unit));
     // Level with the game's top; from the window's own top where the game
     // stands so low that the column has no room above the FEEDBACK tab.
     const level = Math.max(screen.y, unit);
-    const top = fits(sizeFrom(level)) ? level : unit;
-    const size = sizeFrom(top);
+    const column = (slots: number): { top: number; size: number } => {
+      const top = fits(sizeFrom(level, slots)) ? level : unit;
+      return { top, size: sizeFrom(top, slots) };
+    };
     // A window taller than the game is wide - a narrow browser window held
     // with a mouse - has no right margin but a deep one over the game: there
     // the buttons stand in a row above the ring's top-right corner, a game
     // pixel clear of it and of the window's edge (the visual hunt, 5 Dec 2026:
     // at 390x844 nothing led to SETTINGS or HELP).
-    const rowSize = Math.min(
+    const rowSize = (slots: number): number => Math.min(
       largest,
       Math.floor((room.top - 2 * unit) / unit),
-      Math.floor((width - 2 * unit - (count - 1) * unit) / count / unit),
+      Math.floor((width - 2 * unit - (slots - 1) * unit) / slots / unit),
     );
-    let at: ((index: number) => Box) | null = null;
+    // Each place in order, and Oak's key's room after them all.
+    let at: ((index: number, wide: number) => Box) | null = null;
+    let oakSlots = 1;
+    const tall = column(count + OAK_KEY_DOWN - 1);
+    const square = column(count);
+    const wideRow = rowSize(count + OAK_KEY_ALONG - 1);
+    if (oakKey && fits(tall.size)) {
+      oakSlots = OAK_KEY_DOWN;
+    }
+    const { top, size } = oakSlots > 1 ? tall : square;
     if (fits(size)) {
       const px = size * unit;
       const x = screen.x + screen.width + ring + Math.round((room.right - px) / 2 / unit) * unit;
-      at = (index) => ({ x, y: top + index * (px + unit), width: px, height: px });
-    } else if (fits(rowSize)) {
-      const px = rowSize * unit;
-      const right = Math.min(screen.x + screen.width + ring, width - unit);
-      const y = screen.y - ring - unit - px;
-      at = (index) => ({ x: right - (count - index) * px - (count - 1 - index) * unit, y, width: px, height: px });
+      at = (index, slots) => ({ x, y: top + index * (px + unit), width: px, height: length(slots, size) });
+    } else {
+      oakSlots = oakKey && fits(wideRow) ? OAK_KEY_ALONG : 1;
+      const rowPx = oakSlots > 1 ? wideRow : rowSize(count);
+      if (fits(rowPx)) {
+        const px = rowPx * unit;
+        const right = Math.min(screen.x + screen.width + ring, width - unit);
+        const y = screen.y - ring - unit - px;
+        const all = count + oakSlots - 1;
+        at = (index, slots) => ({ x: right - (all - index) * px - (all - 1 - index) * unit, y, width: length(slots, rowPx), height: px });
+      }
     }
     if (at) {
       if (input.fullScreenButton) {
-        button = at(0);
+        button = at(0, 1);
       }
       if (input.controlsButtons) {
         const first = input.fullScreenButton ? 1 : 0;
-        controls = { settings: at(first), help: at(first + 1) };
-        oak = at(first + 2);
+        controls = { settings: at(first, 1), help: at(first + 1, 1) };
+        oak = at(first + 2, oakSlots);
       }
     } else if (input.controlsButtons) {
       // A window the game fills, or all but fills - 1024x768, 1280x960,
@@ -253,7 +286,9 @@ export function frameLayout(input: FrameInput): FrameLayout {
       const y = canvas.y + unit;
       // Left to right: Oak's key while he rings, SETTINGS, HELP.
       const over = (index: number): Box => ({ x: right - (3 - index) * px - (2 - index) * unit, y, width: px, height: px });
-      oak = over(0);
+      const wide = OAK_KEY_ALONG * px + (OAK_KEY_ALONG - 1) * unit;
+      const first = over(0);
+      oak = { ...first, x: first.x + first.width - wide, width: wide };
       controls = { settings: over(1), help: over(2) };
       controlsOver = true;
     }
@@ -304,6 +339,17 @@ const place = (element: HTMLElement, box: Box): void => {
   element.style.height = `${box.height}px`;
 };
 
+/**
+ * What Oak's key in the frame holds, as the controls bar's tile for him does:
+ * the keycap, the bar's picture and the word. Where the frame has room for only
+ * a square, the stylesheet shows the picture alone.
+ */
+export function oakKeyMarkup(code: string): string {
+  return `<span class="oak-cap">${escapeAttribute(keycapOf(code))}</span>`
+    + `<img src="${iconUrl(keyPicture('OAK') ?? 'radio-mast')}" alt="" aria-hidden="true" />`
+    + '<span class="oak-word">OAK</span>';
+}
+
 /** One of the frame's buttons: never focused, since SPACE and ENTER are the game's. */
 const frameButton = (document: Document, kind: string, glyph: string, act: () => void, inside = `<span class="cb-glyph ${glyph}"></span>`): HTMLButtonElement => {
   const button = document.createElement('button');
@@ -337,9 +383,11 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   const help = frameButton(document, 'help', 'cb-ask', () => host.openScreen('help'));
   help.setAttribute('aria-label', 'Help: every key');
   help.title = 'Help: every key';
-  // Oak's key, gold, with the bar's picture for it; a click answers him as O does.
+  // Oak's key, gold, as the bar's tile for it is: its keycap, the bar's
+  // picture and the word; a click answers him as O does.
   let ringingCode = 'KeyO';
-  const oak = frameButton(document, 'oak', '', () => host.pressKey?.(ringingCode), `<img src="${iconUrl(keyPicture('OAK') ?? 'radio-mast')}" alt="" aria-hidden="true" />`);
+  const oak = frameButton(document, 'oak', '', () => host.pressKey?.(ringingCode), oakKeyMarkup(ringingCode));
+  const oakCap = oak.querySelector<HTMLElement>('.oak-cap');
   oak.setAttribute('aria-label', 'O: OAK has news');
   oak.title = 'O: OAK has news';
   document.body.prepend(field);
@@ -389,12 +437,21 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
     }
     rang = now;
     ringingCode = news.code;
+    if (oakCap) {
+      oakCap.textContent = keycapOf(news.code);
+    }
     place(oak, box);
+    // Stacked down the column, side by side along a row; only the picture where there is room for no more.
+    oak.classList.toggle('is-tall', box.height > box.width);
+    oak.classList.toggle('is-wide', box.width > box.height);
     oak.classList.toggle('is-over', last?.controlsOver === true);
     oak.classList.toggle('is-ring-now', news.ringing === 'ring');
-    // The picture in whole pixels of its own: 16 of them, as large as the button holds with room round it.
+    // The picture in whole pixels of its own: 16 of them, as large as the button holds with room round it -
+    // and, stacked, with the keycap and the word under it too.
     oak.style.setProperty('--tp-unit', `${last?.unit ?? 1}px`);
-    oak.style.setProperty('--gu', `${Math.max(1, Math.floor((box.height - 4) / 16))}px`);
+    const across = Math.min(box.width, box.height);
+    const down = box.height > box.width ? Math.floor((box.height - 4) / OAK_STACK) : Number.POSITIVE_INFINITY;
+    oak.style.setProperty('--gu', `${Math.max(1, Math.min(Math.floor((across - 4) / 16), down))}px`);
   };
   const timer = host.ringing ? setInterval(drawOak, BAR_REFRESH_MS) : null;
 
