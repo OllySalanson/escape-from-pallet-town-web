@@ -1662,13 +1662,17 @@ body.touch-play .feedback-tab {
 /* Tapped, each row and button is a fingertip tall: at a phone's game pixel
    they were 16 to 18 CSS pixels, under half a thumb, while the card had room
    to spare (the fresh-phone hunt, 2 Dec 2026, finding 13). Rounded to an even
-   number of game pixels, so what is centred in one stays on the grid. */
+   number of game pixels, so what is centred in one stays on the grid. A raid's
+   result card is the same: its FULL REPORT and BACK TO THE ARENA were 15 and
+   16 CSS pixels tall on a phone (the phones-and-looks hunt, 12 Dec 2026, F3). */
 body.touch-play .pixel-ui .rim-choice,
-body.touch-play .pixel-ui .rim-actions .px-button {
+body.touch-play .pixel-ui .rim-actions .px-button,
+body.touch-play .pixel-ui .moment-buttons .px-button {
   height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
   min-height: max(calc(var(--u) * 18), round(up, 40px, calc(var(--u) * 2)));
 }
-body.touch-play .pixel-ui .rim-actions .px-button {
+body.touch-play .pixel-ui .rim-actions .px-button,
+body.touch-play .pixel-ui .moment-buttons .px-button {
   display: grid;
   place-items: center;
 }

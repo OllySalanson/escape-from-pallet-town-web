@@ -1180,6 +1180,24 @@ describe('a long press on a phone', () => {
   });
 });
 
+describe("a raid result card's buttons on a phone", () => {
+  it("stands each a fingertip tall by touch, as tall as the rim card's rows (the phones-and-looks hunt, 12 Dec 2026, F3)", async () => {
+    // BACK TO THE ARENA was 102x16 CSS pixels on a 740x360 phone, and FULL
+    // REPORT 15 tall upright: the rim's rows had the touch rule and these not.
+    const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)];
+    const selectorsOf = (selectors: string): string[] => selectors.split(/,(?![^()]*\))/).map((each) => each.trim());
+    const sized = rules.find(([, selectors]) => selectorsOf(selectors).includes('body.touch-play .pixel-ui .rim-choice'));
+    expect(sized?.[2]).toContain('min-height: max(');
+    expect(selectorsOf(sized?.[1] ?? '')).toContain('body.touch-play .pixel-ui .moment-buttons .px-button');
+    // Its words stay centred in the taller button, as the rim's do.
+    const centred = rules.find(([, selectors, body]) => selectorsOf(selectors).includes('body.touch-play .pixel-ui .moment-buttons .px-button') && body.includes('place-items: center'));
+    expect(centred).toBeDefined();
+    // The win card and the loss card both still draw their buttons there, so the rule cannot quietly stop matching.
+    const scene = await readFile(new URL('./game/scenes/ExtractionScene.ts', import.meta.url), 'utf8');
+    expect(scene.match(/<div class="moment-buttons"><button class="px-window px-button"/g)?.length).toBe(2);
+  });
+});
+
 describe('SETTINGS on a phone', () => {
   it('stands each setting a fingertip tall, with the cursor level with its words (the phone hunt, 9 Dec 2026)', () => {
     // They were 14 CSS pixels on a 360-wide phone: a third of a thumb.

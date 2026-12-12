@@ -13,7 +13,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
 import { GAME, deploy, sceneIs } from './deploy.mjs';
-import { DEVICES, emulateDevice } from './phone.mjs';
+import { centreOf, DEVICES, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -155,6 +155,25 @@ try {
     }
     await press('Space');
     presses += 1;
+  }
+  // --- By finger: the card's buttons are a fingertip tall -----------------------
+  // The driver's keys turned touch play off, so a finger touches the headline
+  // first (a tap there does nothing), as a phone player's thumb would have
+  // been on the glass all along. The phones-and-looks hunt (12 Dec 2026, F3):
+  // BACK TO THE ARENA was 102x16 CSS pixels on a 740x360 phone.
+  if (phone) {
+    const headline = await centreOf(page, '[data-moment-headline]');
+    if (headline) await touchTap(page, headline[0], headline[1]);
+    await wait(300);
+    if (!live) await sleep(500);
+    const buttons = await page.evaluate(`(() => ({
+      touch: document.body.classList.contains('touch-play'),
+      boxes: [...document.querySelectorAll('.moment-buttons .px-button')].map((b) => { const r = b.getBoundingClientRect(); return { text: b.innerText.replace(/\\s+/g, ' ').trim(), width: Math.round(r.width), height: Math.round(r.height) }; }),
+    }))()`);
+    for (const box of buttons.boxes) console.log(`     ${box.text}: ${box.width}x${box.height}`);
+    check(buttons.touch, 'a finger on the card plays it by touch');
+    check(buttons.boxes.length > 0 && buttons.boxes.every((box) => box.height >= 40), "every button on the card is a fingertip tall (40 CSS pixels) by touch");
+    await shot('card-by-touch');
   }
   const words = screens.reduce((sum, screen) => sum + screen.words, 0);
   console.log(`     ${screens.length} screens, ${presses} presses to the way back, ${words} words in all`);
