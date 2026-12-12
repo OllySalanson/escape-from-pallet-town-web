@@ -3057,8 +3057,9 @@ export class SaveManager {
   /**
    * What the pack holds as the player left it, written at the door and as the
    * ARMOURY RACK is put away, so the next loadout packs it again
-   * (`DeploymentFlow`'s `packLastPack`). Nothing is written when it is
-   * already what the save holds.
+   * (`DeploymentFlow`'s `packLastPack`). Only the counts the player set
+   * (`DeploymentFlow.packToKeep`): a default kept here would never top up
+   * again. Nothing is written when it is already what the save holds.
    */
   public choosePack(contents: Readonly<Record<string, number>>, leftOut: readonly string[] = []): boolean {
     const game = this.load();

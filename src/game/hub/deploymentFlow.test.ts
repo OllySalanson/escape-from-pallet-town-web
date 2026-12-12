@@ -233,6 +233,44 @@ describe('deployment flow', () => {
       const { stash } = seedFlow();
       expect(packOf(stash, {}).packedContents).toEqual(new DeploymentFlow(stash).packedContents);
     });
+
+    /**
+     * The bug hunt of 12 Dec 2026 (F1): a newcomer came home from two lean
+     * raids with one Poke Ball and one Potion, Oak handed over five more, and
+     * the next pack still went down with one of each. The door had written the
+     * default's capped counts as if the player had chosen them, and the default
+     * never packs over a choice. Only what the player set is kept.
+     */
+    it('tops the default back up once the chest has more again', () => {
+      const lean = createStartingStash();
+      lean.addPokemon(new Pokemon(CHARMANDER, 7), 'charmander-1');
+      lean.removeItem('poke-ball', lean.itemCount('poke-ball') - 1);
+      lean.removeItem('potion', lean.itemCount('potion') - 1);
+      const first = packOf(lean, {});
+      expect(first.itemQuantity('poke-ball')).toBe(1);
+      expect(first.itemQuantity('potion')).toBe(1);
+
+      const full = createStartingStash();
+      full.addPokemon(new Pokemon(CHARMANDER, 7), 'charmander-1');
+      full.addItem('poke-ball', 6 - full.itemCount('poke-ball'));
+      full.addItem('potion', 6 - full.itemCount('potion'));
+      const again = new DeploymentFlow(full, undefined, undefined, undefined, undefined, null, [], first.packToKeep, first.leftOut);
+
+      expect(again.packedContents).toEqual(packOf(full, {}).packedContents);
+      expect(again.itemQuantity('poke-ball')).toBe(BALLS_PREPACKED);
+      expect(again.itemQuantity('potion')).toBeGreaterThan(1);
+    });
+
+    it('keeps a count the player set, even one the default would also pack', () => {
+      const { stash } = seedFlow();
+      stash.addItem('poke-ball', 10);
+      const flow = packOf(stash, {});
+      flow.setItemQuantity('poke-ball', 1);
+
+      expect(flow.packToKeep).toEqual({ 'poke-ball': 1 });
+      const again = new DeploymentFlow(stash, undefined, undefined, undefined, undefined, null, [], flow.packToKeep, flow.leftOut);
+      expect(again.itemQuantity('poke-ball')).toBe(1);
+    });
   });
 
   describe('the bench as it was left', () => {
