@@ -39,7 +39,7 @@ home, what was at risk and what was safe, in words they already know.
 | Right pane | A wipe would have cost you Pidgey, 2 Poké Balls and your Raid pack. It did not happen this time. | Had you gone down, you would have lost Pidgey, 2 Poké Balls and your Raid pack. |
 | This raid | Supplies spent: 1× Poké Ball / No supplies spent | Used: 1× Poké Ball / Nothing used |
 | This raid | Put down for room: | Put down to make room: |
-| This raid | Left on the ground: ₽75 - you walked out past it | Left behind: ₽75 |
+| This raid | Left on the ground: ₽75 - you walked out past it | Left behind: ₽75 (the line is gone since 12 Dec 2026, `docs/screens/no-left-behind/`) |
 | This raid, a late escape | Extracted after the raid enraged | Out after the clock ran out |
 | Footer | Everything above is on YOUR TEAM, ready for your next raid. | What you brought home is on YOUR TEAM, ready for your next raid. |
 | Footer, nothing new | Nothing new to bank, but your loadout is back at base and ready to redeploy. | Nothing new, and what you took is back at base for next time. |

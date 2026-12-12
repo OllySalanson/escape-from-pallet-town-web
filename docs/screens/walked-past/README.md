@@ -1,5 +1,7 @@
 # What the raid walked past, on the result card
 
+> **Taken off since (12 Dec 2026).** The captain asked for nothing a raid walked past to be shown at all, so the win card and the full report no longer say it. See `docs/screens/no-left-behind/`.
+
 **When** the result comes up, **the player feels** the itch of what they left on the ground, **and tells a friend** "I got out, but I left ₽75 and a TM lying there".
 
 ## The problem

@@ -246,18 +246,7 @@ import { paintFloat } from '../world/fishingFloat';
 import { rollShiny, shinyTexturesFor } from '../pokemon/shiny';
 import { fetchTextures } from '../pokemon/shinyTextureFetch';
 import { rollShimmerShiny } from '../world/shimmer';
-import {
-  litFromAlpha,
-  PRIZE_GLEAM_COLOUR,
-  PRIZE_GLEAM_DIM,
-  PRIZE_GLEAM_LEAST,
-  PRIZE_GLEAM_PULSE_MS,
-  PRIZE_GLEAM_REACH,
-  prizeGleamRects,
-  twinkleHeart,
-  twinkleReach,
-  twinkleRects,
-} from '../world/twinkle';
+import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world/twinkle';
 import { OMEN_SHADOW_SCALE, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
@@ -586,8 +575,6 @@ import {
   type FindHeard,
   prizeWords,
   stakeWayWords,
-  prizesLeftBehind,
-  type PrizeLeftBehind,
   tryCollectLoot,
   type WorldLoot,
 } from '../world/loot';
@@ -901,10 +888,10 @@ interface JobWay {
   readonly out: boolean;
 }
 
-/** A prize's light at a reach (`prizeGleamRects`). */
+/** A prize's light at a reach: gold bars two pixels wide and a heart four across at full. */
 function drawPrizeGleam(gleam: Phaser.GameObjects.Graphics, reach: number): void {
   gleam.fillStyle(PRIZE_GLEAM_COLOUR, 1);
-  for (const rect of prizeGleamRects(reach)) {
+  for (const rect of twinkleRects(reach, 2, twinkleHeart(4, PRIZE_GLEAM_REACH, reach))) {
     gleam.fillRect(rect.x, rect.y, rect.width, rect.height);
   }
 }
@@ -933,6 +920,19 @@ const landingRect = (tile: GridPosition): Rect => {
   const figure = figureRect(tile);
   return { ...figure, y: figure.y - CHEVRON_HEIGHT, height: figure.height + CHEVRON_HEIGHT };
 };
+
+/**
+ * The light a rare find is drawn under: gold, the same gold as its caption and
+ * its HUD chip, so the three read as one thing. The reach is two tiles across
+ * and the pulse is slow enough to be noticed from the edge of the screen
+ * without being the thing the eye is stuck on.
+ */
+const PRIZE_GLEAM_COLOUR = 0xfacc15;
+const PRIZE_GLEAM_REACH = 8;
+/** How far its arms reach at its dimmest, as its light fades: six tenths of full, to a whole pixel (`world/twinkle.ts`). */
+const PRIZE_GLEAM_LEAST = 5;
+const PRIZE_GLEAM_DIM = 0.35;
+const PRIZE_GLEAM_PULSE_MS = 900;
 
 /**
  * The shimmering grass (`world/shimmer.ts`): three glints over one tile of
@@ -1537,7 +1537,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * their own key opens - read once per map (`barredExitAt`).
    */
   private barredExits: { readonly mapId: string; readonly points: readonly ExtractionPoint[] } | undefined;
-  /** Rare finds this raid has laid eyes on, by loot id, for the result screen's left-behind line (`prizesLeftBehindNow`). */
+  /** Rare finds this raid has laid eyes on, by loot id, so each chimes once as it comes into view (`notePrizesInView`). */
   private readonly seenPrizeIds = new Set<string>();
   private readonly lootSprites = new Map<string, Phaser.GameObjects.Image>();
   /** A rare find's caption, so picking it up takes the writing with it. */
@@ -4771,12 +4771,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * Every prize on this map that the camera can currently see, remembered for
-   * the rest of the raid.
+   * the rest of the raid, and chimed for the first time it comes into view.
    *
    * Seeing is the camera's view rather than the survey disc: the survey is what
    * the drop-in map lights and is deliberately tighter than a screen, and a
    * prize the player has looked straight at but not walked within four tiles of
-   * is one the result screen counts as left behind.
+   * has still been seen.
    */
   private notePrizesInView(): void {
     if (!this.isLootAvailable()) {
@@ -4803,20 +4803,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         audioManager.play('prizeSighted');
       }
     }
-  }
-
-  /**
-   * Rare finds this raid saw and is leaving on the ground, for the result
-   * screen. Every map the raid could have walked, because a prize is left
-   * behind on the map it was seen on, not on the one the exit is.
-   */
-  private prizesLeftBehindNow(): readonly PrizeLeftBehind[] {
-    const plan = this.runSession?.plan;
-    return prizesLeftBehind(
-      plan?.loot ?? { [this.currentMap.id]: this.currentMap.loot },
-      this.seenPrizeIds,
-      this.collectedLootIds,
-    );
   }
 
   private createPois(): void {
@@ -14118,7 +14104,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
         exitLabel: point.label,
         ...(closeCall ? { closeCall } : {}),
-        leftBehind: this.prizesLeftBehindNow(),
         bossesBeaten: this.bossesBeatenThisRaid(),
         // The contract's payout is granted by the save rather than by the run,
         // so the report is handed exactly what the stash received. Field loot
@@ -14962,7 +14947,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         durationMs: snapshot.durationMs,
         // A thing found for a favour that is done is nobody's errand (`favoursInHand`).
         favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
-        leftBehind: this.prizesLeftBehindNow(),
         bossesBeaten: this.bossesBeatenThisRaid(),
         lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
         // What of it waits where the clock ran out, one raid: the haul this raid wrote.

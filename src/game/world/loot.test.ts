@@ -11,7 +11,6 @@ import {
   foundLine,
   layDroppedPiece,
   lootRefusalLine,
-  prizesLeftBehind,
   tryCollectLoot,
   type WorldLoot,
 } from './loot';
@@ -132,30 +131,6 @@ describe('a rare find', () => {
 });
 
 /** What the result screen is handed: what was seen, and not taken. */
-describe('what a raid left on the ground', () => {
-  const laid = {
-    'route-1': [
-      { id: 'stone', position: { x: 1, y: 1 }, itemId: 'fire-stone' as const, quantity: 1, chance: 0.2 },
-      { id: 'pack', position: { x: 2, y: 2 }, itemId: 'ranger-pack' as const, quantity: 1, chance: 0.2 },
-      { id: 'potion', position: { x: 3, y: 3 }, itemId: 'potion' as const, quantity: 1 },
-    ],
-  };
-
-  it('is only what was seen, and only what was not picked up', () => {
-    expect(prizesLeftBehind(laid, new Set(['stone', 'pack']), new Set(['pack']))).toEqual([{ itemId: 'fire-stone', quantity: 1, label: 'Fire Stone' }]);
-  });
-
-  it('never names an ordinary supply, however much of it was walked past', () => {
-    // A Potion on the grass is not a decision anybody made, and a screen that
-    // listed one would be saying "you left a Potion" to somebody who left forty.
-    expect(prizesLeftBehind(laid, new Set(['stone', 'potion']), new Set(['stone']))).toEqual([]);
-  });
-
-  it('says nothing about a prize the raid never laid eyes on', () => {
-    expect(prizesLeftBehind(laid, new Set(), new Set())).toEqual([]);
-  });
-});
-
 /**
  * Where a stone may come from, and the two places it may not.
  *

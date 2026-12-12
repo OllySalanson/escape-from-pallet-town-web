@@ -52,21 +52,7 @@ export interface ResultMoment {
    * red ribbon, stamped HOME, because it is what somebody at base is waiting for.
    */
   readonly mission?: ReportMission;
-  /**
-   * What the raid saw and walked out past (`ExtractionReport.leftBehind`), at
-   * most `LEFT_SHOWN`: each lying on the grass beside what came home while
-   * the player walks past it, so the ₽75 past JOY's bag is seen to have been
-   * there for the taking. Empty when there was nothing.
-   */
-  readonly left: readonly ReportItem[];
 }
-
-/**
- * How many prizes walked past the stage shows. Most raids leave none and a
- * first leaves one; two keeps the row inside the narrowest window beside
- * HOME's six.
- */
-export const LEFT_SHOWN = 2;
 
 /** The things a raid put in YOUR THINGS, as the stage drops them into HOME. */
 export interface HaulStow {
@@ -155,7 +141,6 @@ export function resultMoment(report: ExtractionReport): ResultMoment | null {
     stow,
     team: report.team ?? [],
     packItemId: report.pack?.itemId ?? STARTING_PACK_ID,
-    left: (report.leftBehind ?? []).slice(0, LEFT_SHOWN),
     ...(mission ? { mission } : {}),
   };
 

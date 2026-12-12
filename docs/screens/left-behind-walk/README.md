@@ -1,5 +1,7 @@
 # What you walked past, shown as a walk
 
+> **Taken off since (12 Dec 2026).** The captain asked for nothing a raid walked past to be shown at all, so the win card and the full report no longer say it. See `docs/screens/no-left-behind/`.
+
 The captain, 12 Dec 2026, on the win card: "i dont undertsad what this greyed out
 bit of poke dollars is about when i leave the raid?" Beside the things that came
 home stood a grey box with a ₽ note and ₽60 under it. That was a rare find the
