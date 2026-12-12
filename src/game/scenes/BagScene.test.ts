@@ -43,6 +43,7 @@ describe('a stone used from the raid pack', () => {
       menuOverlay: {
         root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
         refocus: vi.fn(),
+        keepCursorIn: vi.fn(),
       },
     });
     scene.usingItemId = 'thunder-stone';
@@ -77,6 +78,7 @@ describe('a double press in the raid pack', () => {
       menuOverlay: {
         root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
         refocus: vi.fn(),
+        keepCursorIn: vi.fn(),
         focus: vi.fn(),
       },
     });
@@ -139,6 +141,7 @@ describe('a Repel sprayed from the raid pack', () => {
       menuOverlay: {
         root: { innerHTML: '', querySelector: () => ({}), querySelectorAll: () => [], addEventListener: () => undefined },
         refocus: vi.fn(),
+        keepCursorIn: vi.fn(),
         focus: vi.fn(),
       },
     });
@@ -184,6 +187,7 @@ describe('turning a thing in the raid pack', () => {
       menuOverlay: {
         root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined },
         refocus: vi.fn(),
+        keepCursorIn: vi.fn(),
         focus: vi.fn(),
       },
     });
@@ -262,6 +266,7 @@ describe("the raid pack's card for a piece in the squares", () => {
       menuOverlay: {
         root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined, contains: () => true },
         refocus: vi.fn(),
+        keepCursorIn: vi.fn(),
         focus: vi.fn(),
         moveCursor: () => false,
       },
@@ -305,5 +310,52 @@ describe("the raid pack's card for a piece in the squares", () => {
     expect(scene.onItemDropped).not.toHaveBeenCalled();
     expect(played).toHaveBeenCalledWith('denied');
     played.mockRestore();
+  });
+});
+
+/**
+ * The usability test of 12 Dec 2026: on USE POTION ON, Leo pressed Down from
+ * PIDGEY's card, the cursor went into the pack's squares, and ENTER there
+ * picked up a Great Ball. Three tries, and PIDGEY was left at 7/13. While the
+ * pack asks who gets an item, the keys walk the cards and nothing else.
+ */
+describe('the cursor while the pack asks who gets an item', () => {
+  function packWith(bag: Bag, ...party: Pokemon[]): BagInternals & { menuOverlay: { keepCursorIn: ReturnType<typeof vi.fn> } } {
+    const scene = Object.create(BagScene.prototype) as BagInternals & { menuOverlay: { keepCursorIn: ReturnType<typeof vi.fn> } };
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      bag,
+      party: new PokemonParty(party),
+      onItemUsed: vi.fn(),
+      time: { now: 0, delayedCall: vi.fn() },
+      menuOverlay: {
+        root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], addEventListener: () => undefined },
+        refocus: vi.fn(),
+        focus: vi.fn(),
+        keepCursorIn: vi.fn(),
+      },
+    });
+    return scene;
+  }
+  const lastScope = (scene: { menuOverlay: { keepCursorIn: ReturnType<typeof vi.fn> } }): unknown => scene.menuOverlay.keepCursorIn.mock.lastCall?.[0] as unknown;
+
+  it('keeps the keys on the cards for a Potion, and lets them go again on the way back', () => {
+    const charmander = new Pokemon(getSpeciesById('charmander')!, 5);
+    const pidgey = new Pokemon(getSpeciesById('pidgey')!, 2);
+    pidgey.currentHp = 7;
+    const scene = packWith(new Bag({ potion: 2, 'great-ball': 1 }), charmander, pidgey);
+
+    scene.pressItem('potion');
+    expect(scene.menuOverlay.root.innerHTML).toContain('data-target="1"');
+    expect(lastScope(scene)).toBe('[data-target]');
+
+    (scene as unknown as { stopUsing(): void }).stopUsing();
+    expect(scene.usingItemId).toBeUndefined();
+    expect(lastScope(scene)).toBeNull();
+  });
+
+  it('leaves the teaching screen, which has no pack beside it, to its own cursor', () => {
+    const scene = packWith(new Bag({ 'tm23-iron-tail': 1 }), new Pokemon(getSpeciesById('pikachu')!, 5));
+    scene.pressItem('tm23-iron-tail');
+    expect(lastScope(scene)).toBeNull();
   });
 });

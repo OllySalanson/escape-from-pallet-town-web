@@ -47,6 +47,8 @@ export class MenuOverlay {
   private shiftHeld = false;
   /** The frame the cursor is waiting on, while it is waiting on one. */
   private cursorFrame: number | undefined;
+  /** The only controls the keys may move the cursor between, while a screen asks one question (`keepCursorIn`). */
+  private cursorScope: string | null = null;
   /** Watches for the screen's first markup, to play its arrival on it (`menuMotion.ts`); gone once it has. */
   private arrival: MutationObserver | undefined;
   /** Whether the screen has been taken down: a scene shuts down and is destroyed, and says so twice. */
@@ -511,8 +513,20 @@ export class MenuOverlay {
    */
   private cursorControls(): HTMLElement[] {
     return [...this.root.querySelectorAll<HTMLElement>(CURSOR_CONTROLS)].filter(
-      (control) => control.offsetParent !== null,
+      (control) => control.offsetParent !== null && (this.cursorScope === null || control.matches(this.cursorScope)),
     );
+  }
+
+  /**
+   * Keeps the keys' cursor among the controls `selector` matches, or lets it go
+   * everywhere again with null. A screen asking one question - who gets the
+   * Potion - has other things drawn beside it that answer something else, and
+   * Down from the cards went into the pack's squares, where ENTER picked up a
+   * Poké Ball instead of giving the Potion (the usability test, 12 Dec 2026).
+   * The pointer still reaches everything: only the keys are kept.
+   */
+  public keepCursorIn(selector: string | null): void {
+    this.cursorScope = selector;
   }
 
   /** Tried one selector at a time - see `menuFocus.ts` for why a list cannot be. */

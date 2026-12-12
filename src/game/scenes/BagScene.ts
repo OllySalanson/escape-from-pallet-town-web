@@ -591,6 +591,10 @@ export class BagScene extends Phaser.Scene {
       audioManager.play('cancel');
       this.stopUsing();
     });
+    // Choosing who gets an item, the arrows walk the cards and nothing else:
+    // the pack beside them is there to look at and drag from, and ENTER in it
+    // would pick a piece up rather than give the item.
+    this.menuOverlay!.keepCursorIn(using && !machine ? '[data-target]' : null);
     this.menuOverlay!.refocus(...prefer, ...bagFocusPreference({ choosingPokemon: Boolean(using), teaching: Boolean(machine) }));
     this.drag.refresh();
     this.nameKeysWhereTheyWork();
