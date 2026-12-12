@@ -187,14 +187,14 @@ describe('the ways in a guided mission is offered', () => {
       .map((insertion) => insertion.id);
   const keyInHand = { id: 'bolthole-key', status: 'started' as const, found: 0, lossesHeard: 0 };
 
-  it('is THE BOLTHOLE KEY\'s Stepping Stones, beside the hoard, and nothing else on the vale - so the whole rim is over it', () => {
+  it('is THE BOLTHOLE KEY\'s HERON HIDE, beside the hoard, and nothing else on the vale - so the whole rim is over it', () => {
     expect(vale({ cloudEarned: 1, errands: [keyInHand] })).toEqual(['greystone-vale-stepping-stones']);
   });
 
   it('is every way in as ever once the key is home', () => {
     const home = vale({ cloudEarned: 2, errands: [{ ...keyInHand, status: 'completed' as const }] });
     expect(home).not.toEqual(['greystone-vale-stepping-stones']);
-    // The Stepping Stones stay a way in only once they have been walked to.
+    // THE HERON HIDE stays a way in only once it has been walked to.
     expect(home).not.toContain('greystone-vale-stepping-stones');
     const walked = vale({
       cloudEarned: 2,

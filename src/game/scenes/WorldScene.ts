@@ -3630,7 +3630,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * A drop-in point landed by is stood on as surely as one walked to, so it is
    * the player's from then on, quietly: the pit chose it, so there is no news to
-   * say. Mission 2 lands at the STEPPING STONES (`Errand.landsAt`), and kept only
+   * say. Mission 2 lands at THE HERON HIDE (`Errand.landsAt`), and kept only
    * for that raid its light was gone from the pit after it, so every raid from
    * mission 3 on landed at MILL SQUARE (the mid-game look, 10 Dec 2026,
    * `docs/screens/landed-by/`).

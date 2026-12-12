@@ -660,7 +660,7 @@ is checked as under `--names` and only ever put off with LATER, and `--name` is
 refused there.
 
 `keyRaid.mjs <test-mode build url> <dir> [--port=N] [--window=WxH | --phone=portrait|narrow|small|landscape] [--lose] [--live]` plays the ladder's second
-mission, THE BOLTHOLE KEY, from the rim: the Stepping Stones the one way into
+mission, THE BOLTHOLE KEY, from the rim: THE HERON HIDE the one way into
 the vale it offers (pictured as `00-the-rim.png`), the landing there beside the
 hoard, Oak's word naming THE CROSSING and the hoard, the compass to MEOWTH'S HOARD, the hoard's caption naming the key,
 the MEOWTH coming at the player, the key first in the search and calling the

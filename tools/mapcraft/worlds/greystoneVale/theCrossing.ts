@@ -238,7 +238,7 @@ export function theCrossing(): MapcraftResult {
   p.road([[50, 35], [50, 37]], { letter: ',' }); // the bee garden's
 
   const file = districtFile(GREYSTONE_VALE, 'the-crossing', p, {
-    dropIns: [{ x: 41, y: 56, name: 'Stepping Stones', description: 'By the heron hide at the foot of The Crossing, over the stepping stones from the west bank.' }],
+    dropIns: [{ x: 41, y: 56, name: 'The Heron Hide', description: 'By the heron hide at the foot of The Crossing.' }],
     itemSpots: [
       { x: 34, y: 8 },
       { x: 41, y: 40 },

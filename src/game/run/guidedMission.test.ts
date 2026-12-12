@@ -11,6 +11,7 @@ import { cloudOver, VALE_CLOUD_KEY } from '../world/valeCloud';
 import { isStake, isStakeTrail } from '../world/loot';
 import { IN_SIGHT, PAST_THE_THING_DETOUR, PAST_THE_THING_STEPS, PAST_THE_THING_WIDER_STEPS } from '../world/raidStake';
 import { firstCatchFigures } from '../world/firstCatch';
+import valeFile from '../world/maps/greystoneVale.json';
 
 const bag = ERRANDS.find((errand) => errand.id === 'medicine-bag')!;
 const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
@@ -134,9 +135,21 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
     }
   });
 
+  // Five fresh players, 12 Dec 2026: the landing was called STEPPING STONES, and
+  // the river beside it has a row of posts. Pat and Rosa walked at the posts
+  // and lost raid time to a fishing-rod box. The landing is named for what
+  // stands there - the heron hide - and its card says nothing of stones.
+  it('lands at a place named for what stands there, so nobody goes looking for stones to walk', () => {
+    const landing = runInsertion(key.landsAt!)!;
+    expect(landing.label).toBe('The Heron Hide');
+    expect(`${landing.label} ${landing.description}`).not.toMatch(/stone/i);
+    const drawn = valeFile.dropIns.find((point) => point.x === landing.position.x && point.y === landing.position.y);
+    expect(drawn, 'the vale file draws the same landing').toMatchObject({ name: landing.label, description: landing.description });
+  });
+
   // The first-session critic, 7 Dec 2026: the key's raid landed at Millbrook
   // again and its ride came to WESTWARD ROAD, back past the landing.
-  it('lands at the Stepping Stones, a short walk from the hoard, and runs on to a way out the far side of it with the rest of the vale under cloud', () => {
+  it('lands at THE HERON HIDE, a short walk from the hoard, and runs on to a way out the far side of it with the rest of the vale under cloud', () => {
     const landing = runInsertion(key.landsAt!)!;
     expect(landing.mapId).toBe('greystone-vale');
     const map = getWorldMap('greystone-vale', [VALE_CLOUD_KEY]);
@@ -150,7 +163,7 @@ describe('the ladder’s second guided mission (the guided-missions plan, missio
     const atTheHoard = beside(hoard.position)
       .filter((tile) => walk(fromLanding, tile) >= 0)
       .sort((a, b) => walk(fromLanding, a) - walk(fromLanding, b))[0];
-    expect(atTheHoard, 'the hoard can be walked to from the Stepping Stones').toBeDefined();
+    expect(atTheHoard, 'the hoard can be walked to from THE HERON HIDE').toBeDefined();
     const toTheHoard = walk(fromLanding, atTheHoard);
     const fromTheFrontDoor = walk(from(frontDoorFor('greystone-vale')!.position), atTheHoard);
     expect(toTheHoard).toBeLessThan(fromTheFrontDoor);

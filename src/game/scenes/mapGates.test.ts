@@ -571,7 +571,7 @@ describe('a drop-in point in a live raid', () => {
     // The front door was already offered by the lobby, so walking over it is not news.
     expect(internalsOf(scene).tryReachDropInAt(RUN_INSERTIONS['route-1'].position)).toBeNull();
     // Landed by, it is the player's from then on, as one walked to is: mission 2's
-    // STEPPING STONES were offered for its raid alone and gone from the pit after.
+    // THE HERON HIDE was offered for its raid alone and gone from the pit after.
     expect(new SaveManager(storage).load()!.raidProgress.reachedInsertions).toEqual([overlook.id]);
   });
 
