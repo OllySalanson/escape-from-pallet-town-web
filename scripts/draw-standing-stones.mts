@@ -11,9 +11,19 @@
 // tiles by two, a cup-and-ring mark cut into the tall one's face and lichen on their
 // shoulders. The top row is drawn over the player, who passes behind it, and the
 // bottom row is the stone (`standingStoneSheet.ts`).
+//
+// Beside the stones, a tile each, the two small stumps a map file plants
+// (`stump`, `dead-stump`). The CC0 sheet's own were a stub of wood a few pixels
+// high on a tile of bare grass, solid, and Rosa's step was stopped dead by one
+// she took for something in the grass (usability test, 12 Dec 2026). These fill
+// their tile as FireRed's rocks do: a cut face with its rings, a bark collar
+// lit from the left, and roots out to the tile's edges, so the wall is drawn
+// where the wall is.
 import { writePng } from '../tools/tileset/tileSheet.mjs';
 
 const SIZE = 32;
+/** The stones' two tiles across, then a tile for each stump. */
+const WIDTH = 64;
 
 /** The stone, dark to light: outline first. */
 const RAMP: readonly (readonly [number, number, number])[] = [
@@ -82,9 +92,9 @@ const SHORT: Stone = {
 const inside = (stone: Stone, x: number, y: number): boolean =>
   y >= stone.top && y <= stone.bottom && Math.abs(x + 0.5 - stone.middle(y)) <= stone.half(y);
 
-const image = { width: SIZE, height: SIZE, data: Buffer.alloc(SIZE * SIZE * 4) };
+const image = { width: WIDTH, height: SIZE, data: Buffer.alloc(WIDTH * SIZE * 4) };
 const plot = (x: number, y: number, colour: readonly [number, number, number]) => {
-  const at = (y * SIZE + x) * 4;
+  const at = (y * WIDTH + x) * 4;
   image.data[at] = colour[0];
   image.data[at + 1] = colour[1];
   image.data[at + 2] = colour[2];
@@ -147,6 +157,81 @@ function paint(stone: Stone, carve: boolean): void {
 
 paint(SHORT, false);
 paint(TALL, true);
+
+type Colour = readonly [number, number, number];
+
+/**
+ * A stump, one tile: `o` outline, `F` the cut face in the light, `f` the face
+ * turning away, `r` a growth ring, `k` a crack, `c` the lip where the face
+ * meets the bark, `b` `B` `d` the bark lit, in the middle and in shade.
+ */
+const STUMP_SHAPE = [
+  '................',
+  '................',
+  '.....oooooo.....',
+  '...ooFFFFFFoo...',
+  '..oFFFFrrFFffo..',
+  '.oFFFFrFFrFfffo.',
+  '.oFFFrFFrFrfffo.',
+  '.oFFFFrFFrffffo.',
+  '.ocFFFFrrfffffo.',
+  '.obccFfffffccdo.',
+  '.obbBcccccccBdo.',
+  '.obbBBBBBBBBddo.',
+  'oobbBBBBBBBBddoo',
+  'obbbBBBBBBBBBddo',
+  'obbBooBBBBooBddo',
+  'oooo..oooo..oooo',
+];
+
+/** The dead one's face: no rings, weathered grey and split across. */
+const DEAD_FACE = [
+  '..oFFFFFkFFffo..',
+  '.oFFFFFkFFFfffo.',
+  '.oFFFFFFkFffffo.',
+  '.oFFFFFFkkffffo.',
+];
+
+const LIVING: Readonly<Record<string, Colour>> = {
+  o: [56, 32, 24],
+  F: [232, 200, 136],
+  f: [200, 160, 96],
+  r: [168, 120, 64],
+  k: [96, 72, 48],
+  c: [104, 64, 40],
+  b: [176, 120, 72],
+  B: [136, 88, 56],
+  d: [96, 64, 40],
+};
+const DEAD: Readonly<Record<string, Colour>> = {
+  o: [40, 40, 40],
+  F: [208, 200, 176],
+  f: [168, 160, 136],
+  r: [136, 128, 112],
+  k: [80, 72, 64],
+  c: [88, 80, 72],
+  b: [152, 144, 128],
+  B: [120, 112, 104],
+  d: [88, 80, 80],
+};
+
+function paintStump(left: number, palette: Readonly<Record<string, Colour>>, face?: readonly string[]): void {
+  const shape = STUMP_SHAPE.map((row, y) => (face && y >= 4 && y < 4 + face.length ? face[y - 4] : row));
+  if (shape.length !== 16 || shape.some((row) => row.length !== 16)) throw new Error('a stump is a tile, 16 by 16');
+  shape.forEach((row, y) => {
+    [...row].forEach((role, x) => {
+      if (role === '.') return;
+      let colour = palette[role];
+      // The grain runs down the bark: a darker streak now and then, never a flat band.
+      if (role === 'B' && x % 4 === 2 && y >= 11) colour = palette.d;
+      if (role === 'b' && y >= 13 && dithered(0.25, x, y)) colour = palette.B;
+      plot(left + x, SIZE / 2 + y, colour);
+    });
+  });
+}
+
+paintStump(SIZE, LIVING);
+paintStump(SIZE + 16, DEAD, DEAD_FACE);
 
 writePng(new URL('../public/assets/standing-stones.png', import.meta.url).pathname, image);
 console.log('wrote public/assets/standing-stones.png');

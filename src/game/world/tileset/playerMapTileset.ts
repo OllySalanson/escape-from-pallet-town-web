@@ -11,7 +11,7 @@ import type { TownPieceName } from '../generated/townPieces';
 import { ICE_SHEET_SOURCE, iceProp, iceTile } from './iceSheet';
 import { EMBER_SHEET_SOURCE, emberProp } from './emberSheet';
 import { BOARDS, BOARDS_SHEET_SOURCE } from './boardsSheet';
-import { STANDING_STONE, STANDING_STONE_SOURCE } from './standingStoneSheet';
+import { DEAD_SMALL_STUMP, SMALL_STUMP, STANDING_STONE, STANDING_STONE_SOURCE } from './standingStoneSheet';
 import { SHIP_SHEET_SOURCE, WRECKED_LINER } from './shipSheet';
 
 /**
@@ -139,9 +139,15 @@ const TOWER_STONES = {
   graveStatue: areaProp('tower.statue', 'statue'),
 } as const satisfies Record<string, PropDefinition>;
 
-/** The vale's strange stones, painted for it (`standingStoneSheet.ts`). */
+/**
+ * The vale's strange stones, painted for it (`standingStoneSheet.ts`), and the
+ * two small stumps painted beside them, planted under the CC0 names in their
+ * place: the CC0 ones were too small to read as the wall they were.
+ */
 const STANDING_STONES = {
   standingStone: STANDING_STONE,
+  stump: SMALL_STUMP,
+  deadStump: DEAD_SMALL_STUMP,
 } as const satisfies Record<string, PropDefinition>;
 
 /** The Wreck's liner, aground and broken (`shipSheet.ts`). */
