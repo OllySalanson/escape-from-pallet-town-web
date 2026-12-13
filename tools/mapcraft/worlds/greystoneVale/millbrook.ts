@@ -404,7 +404,7 @@ export function millbrook(): MapcraftResult {
       // Two you can walk up to and fight, for anybody who stops to.
       trainers: [
         { x: 16, y: 36, name: 'Scout Tam', team: 'scout', look: 'bug-catcher', facing: 'right', sight: 0, lines: ["You look like you've got a minute. You haven't. Battle me anyway!"] },
-        { x: 56, y: 57, name: 'Orchardist Bea', team: 'orchardist', look: 'picnicker', facing: 'left', sight: 0, lines: ['Those are my apples, and that is my good ladder.'] },
+        { x: 56, y: 57, name: 'Orchardist Bea', team: 'orchardist', look: 'picnicker', facing: 'left', sight: 0, lines: ['Berries are free. My ladder isn\u2019t!'] },
       ],
       landmarks: [
         { x: 24, y: 13, name: 'Tool Shed', kind: 'shed' },
