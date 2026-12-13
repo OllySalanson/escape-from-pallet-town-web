@@ -1346,6 +1346,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 
 `townspersonGivesWay.mjs <pixels test-mode build url> <dir> [--device=window|portrait|...]` plays a new save's first raid in a 1280x720 window (or on a phone) and stands the player just above NAN BIRCH, in MILLBROOK's one gap between the green's tree and its bench, then holds DOWN a frame at a time. It passes once the player is below her tile and fails if three seconds of DOWN leave them above it, with a picture as they push and one after (`docs/screens/townsperson-gives-way/`).
 
+`stubStep.mjs <pixels test-mode build url> <dir> [--device=portrait|window|...]` plays a new save's first raid in THE WEST BANK, photographs the small stump Rosa was stopped by (134,165) from two tiles south, then stands the player on the tile south of it and presses up once, the frames stepped by hand. It reads the stump's ink off the tile the game draws there: PASS when the step is refused and the stump fills most of its tile, FAIL otherwise (`docs/screens/small-stumps/`).
+
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
 changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.

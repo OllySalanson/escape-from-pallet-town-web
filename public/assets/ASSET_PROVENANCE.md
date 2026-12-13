@@ -984,12 +984,18 @@ accepted knowingly.
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
 
-### `standing-stones.png` - the vale's strange stones
+### `standing-stones.png` - the vale's strange stones, and its small stumps
 
 - **What it is.** Two tiles by two: a tall standing stone with a cup-and-ring
   mark cut into its face and a shorter stone leaning on it, lichen on both. Every
   `strange-stone` a map file plants (The Cairn, The Little Stones, The Waystones,
-  Bridge End, The Shrine Glade).
+  Bridge End, The Shrine Glade). Beside them, one tile each, the two small stumps
+  every map file plants (`stump`, `dead-stump`): a cut face with growth rings (the
+  dead one grey and split) over a bark collar and roots, filling its tile. Added
+  13 Dec 2026 by the same script, in the same conventions, in place of the CC0
+  sheet's stubs (`Overworld.png`, still shipped for its other pieces), which were
+  a few pixels high, solid, and read as something in the grass (a usability
+  test, 12 Dec 2026).
 - **Who made it.** Drawn for this game by `scripts/draw-standing-stones.mts` on
   2 Dec 2026, a pixel at a time, in FireRed's conventions (one grey ramp, ordered
   dither, a hard one-pixel outline, light from the top left). Nothing is taken
