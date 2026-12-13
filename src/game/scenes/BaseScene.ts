@@ -313,6 +313,7 @@ import { wallMapPoster } from '../base/wallMap';
 import { fitPicture, type PaintedPicture } from '../world/minimap';
 import { mapPictureSize } from '../hub/dropIn';
 import {
+  PARTNER_THROUGH_THE_DOOR_MS,
   arrivalPlace,
   throughTheDoorPlace,
   directionBetween,
@@ -1390,6 +1391,12 @@ export class BaseScene extends Phaser.Scene {
   private handingOver = false;
   /** Where the partner just chosen will stand once it is out of its ball, and what it says as it comes out. */
   private partnerInBall: { readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
+  /**
+   * Through a door with the partner still behind it: how long the player has
+   * stood still since, until it comes out beside them by itself
+   * (`partnerFollowsThroughTheDoor`). Null once it is out, or with no door.
+   */
+  private partnerBehindTheDoorMs: number | null = null;
   /**
    * Oak is to take the player to Joy (`base/oakEscort.ts`): home from the first
    * raid, to her at the shore; home with the partner fainted, to her Center's door.
@@ -2553,6 +2560,7 @@ export class BaseScene extends Phaser.Scene {
     this.settleOwnBubble();
     this.bird?.update(deltaMs);
     this.partnerOutOfItsBall();
+    this.partnerFollowsThroughTheDoor(deltaMs);
     this.sendThePartnerToBed();
     this.partner?.update(deltaMs);
     this.wanderPen(deltaMs);
@@ -9664,6 +9672,7 @@ export class BaseScene extends Phaser.Scene {
    * whole team fainted, it said nothing of the wipe (first-hour playtest, 3 Dec 2026).
    */
   private createPartner(data: BaseSceneData): void {
+    this.partnerBehindTheDoorMs = data.throughDoor ? 0 : null;
     const partner = partnerOf(this.savedGame.stash);
     if (!partner || partner.pokemon.isFainted) {
       return;
@@ -9687,6 +9696,37 @@ export class BaseScene extends Phaser.Scene {
     }
     // Home from a raid the house has the floor, and the chirp would talk over it.
     this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, quietGreeting: fromARaid });
+  }
+
+  /**
+   * Through a door, the partner comes behind the player and their first step
+   * brings it out (`throughTheDoorPlace`). A player who stands still instead -
+   * reading Oak's word on THE BOLTHOLE's step, looking round a room - has it
+   * walk out from behind them onto a tile beside them after a breath, so it is
+   * never left on the far side of the door (usability test, 12 Dec 2026).
+   */
+  private partnerFollowsThroughTheDoor(deltaMs: number): void {
+    const partner = this.partner;
+    if (this.partnerBehindTheDoorMs === null || !partner) {
+      return;
+    }
+    if (partner.place.out || partner.tucking) {
+      this.partnerBehindTheDoorMs = null;
+      return;
+    }
+    if (this.targetTile !== null || this.leaving || this.jump) {
+      this.partnerBehindTheDoorMs = 0;
+      return;
+    }
+    this.partnerBehindTheDoorMs += deltaMs;
+    if (this.partnerBehindTheDoorMs < PARTNER_THROUGH_THE_DOOR_MS) {
+      return;
+    }
+    const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, partner.species);
+    if (place.out) {
+      partner.comeOut(place);
+      this.partnerBehindTheDoorMs = null;
+    }
   }
 
   /**

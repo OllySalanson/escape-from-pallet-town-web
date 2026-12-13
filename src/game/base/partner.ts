@@ -269,11 +269,20 @@ export function arrivalPlace(
 }
 
 /**
+ * How long a player stands still on the far side of a door before the partner
+ * behind them comes out by itself, beside them: a breath, about as long as a
+ * player takes to set off again, so one who walks on at once still has it
+ * appear behind them on the tile they leave.
+ */
+export const PARTNER_THROUGH_THE_DOOR_MS = 400;
+
+/**
  * Where the partner is when the player has just come through a door or down
  * a flight of stairs: not out yet. It is coming through behind them, and their
  * first step is what brings it out, onto the tile they leave (`followStep`'s
  * appearance) - so it is always behind them, never in front on the mat, and
- * never walked through.
+ * never walked through. A player who stands still instead has it come out
+ * beside them after `PARTNER_THROUGH_THE_DOOR_MS` (`PartnerFigure.comeOut`).
  */
 export function throughTheDoorPlace(player: GridPosition, facing: Direction): PartnerPlace {
   return { tile: { ...player }, facing, out: false };

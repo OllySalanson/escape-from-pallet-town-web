@@ -60,6 +60,9 @@ export function createHands(page) {
     if (!field) return `the screen is ${top(screen)}`;
     if (field.choice) return `a question: ${field.choice.options.join(' / ')}`;
     if (field.dialogue) return `somebody is talking: ${field.dialogue.text}`;
+    // A cache or a trainer's bag: its panel logs no event, and SPACE pressed
+    // again on it is SPACE ALL (Nia's run, usability test of 12 Dec 2026).
+    if (field.search) return `a search opened: ${field.search.title}`;
     return null;
   };
 
