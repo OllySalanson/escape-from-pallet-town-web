@@ -358,7 +358,10 @@ export function millbrook(): MapcraftResult {
         { x: 14, y: 21, name: 'Mrs Marlow', look: 'woman', facing: 'left', lines: ['I grow beans. Ott says he grows beans. Those are not beans.'], beat: { everyMs: 3500, roam: [[0, 1]], glances: ['right'] }, calls: ['Those are NOT beans.'] },
         { x: 21, y: 21, name: 'Fern', look: 'lass', facing: 'right', lines: ['There\u2019s a garden behind the woodcutter\u2019s, walled off by one small tree.', 'Old Hazel left it. Nobody with a Cut has been past in years.'], beat: { everyMs: 3900, roam: [[0, 1]], glances: ['up'] }, calls: ['Hazel\u2019s garden, past the logs.'] },
         // -- The green and the south street -----------------------------------------
-        { x: 18, y: 35, name: 'Nan Birch', look: 'old-woman', facing: 'right', lines: ['Sit down, you look terrible.', "Everybody who comes through here looks terrible. It's the raids."], beat: { everyMs: 4300, glances: ['up'] }, calls: ['Sit down a minute, love.'] },
+        // NAN BIRCH stands in the one gap between the green's tree and its bench, so
+        // her beat has the tree's foot in it: walked into, she steps aside (`giveWay`)
+        // rather than holding the player against the tree (Pat, usability test, 12 Dec).
+        { x: 18, y: 35, name: 'Nan Birch', look: 'old-woman', facing: 'right', lines: ['Sit down, you look terrible.', "Everybody who comes through here looks terrible. It's the raids."], beat: { everyMs: 4300, roam: [[-1, 0]], glances: ['up'] }, calls: ['Sit down a minute, love.'] },
         { x: 13, y: 41, name: 'Bram', look: 'boy', facing: 'right', lines: ['My mum says never to go down to the pool on your own.', 'Tom goes down there on his own. Tom is ten.'], beat: { everyMs: 2500, roam: [[-1, 0]], glances: ['down'] }, calls: ['Tam always wins.'] },
         // LINNET races anybody to THE LAST HOUSE (`src/game/world/races.ts`), and is
         // stood here from a save's second raid on: what she says is the race's.
