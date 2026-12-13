@@ -26,10 +26,10 @@ describe('createHands', () => {
  * page: just enough of `describe()`, `eventLog()` and the keys for `talk` to
  * play against.
  */
-function fakeHarbour({ nobody = false } = {}) {
+function fakeHarbour({ nobody = false, bag = false } = {}) {
   const lines = ['Hello there.', 'Come back soon.'];
   // The person stands above; every other way is open ground a key walks onto.
-  const state = { line: -1, conversations: 0, events: [], space: false, key: null, tile: { x: 5, y: 5 }, facing: 'up' };
+  const state = { line: -1, conversations: 0, events: [], space: false, key: null, tile: { x: 5, y: 5 }, facing: 'up', search: null, tookAll: false };
   const STEPS = { ArrowLeft: [-1, 0, 'left'], ArrowRight: [1, 0, 'right'], ArrowDown: [0, 1, 'down'], ArrowUp: [0, 0, 'up'] };
   const describe = () => ({
     scenes: ['base'],
@@ -43,11 +43,23 @@ function fakeHarbour({ nobody = false } = {}) {
         walking: false,
         choice: null,
         dialogue: state.line >= 0 ? { text: lines[state.line], complete: true } : null,
+        search: state.search,
       },
     },
   });
   const pressSpace = () => {
     if (nobody) return;
+    // A trainer's bag above instead of a person: SPACE opens its search panel,
+    // which logs no event, and SPACE again in the panel is SPACE ALL.
+    if (bag) {
+      if (state.search) {
+        state.search = null;
+        state.tookAll = true;
+      } else {
+        state.search = { title: "BLUE'S RAID PACK", rows: ['[1] GREAT BALL'], footer: ['1 TAKE', 'SPACE ALL'] };
+      }
+      return;
+    }
     if (state.line < 0) {
       state.conversations += 1;
       state.line = 0;
@@ -94,6 +106,25 @@ describe('the AI player talking to somebody', () => {
 
     expect(result.ok).toBe(true);
     expect(state.conversations).toBe(1);
+  });
+});
+
+describe('the AI player searching a bag', () => {
+  /**
+   * Nia's run in the usability test of 12 Dec 2026 faced BLUE's dropped pack,
+   * and "talk" pressed SPACE: the panel opened, but a panel is not an event,
+   * so it pressed SPACE again - SPACE ALL - and reported that the bag had
+   * shown no panel and taken a GREAT BALL and a SITRUS BERRY without a word.
+   */
+  it('stops at the search panel the first SPACE opened, rather than taking everything with a second', async () => {
+    const { page, state } = fakeHarbour({ bag: true });
+
+    const result = await createHands(page).talk();
+
+    expect(result.ok).toBe(true);
+    expect(result.note).toBe("a search opened: BLUE'S RAID PACK");
+    expect(state.search).not.toBeNull();
+    expect(state.tookAll).toBe(false);
   });
 });
 

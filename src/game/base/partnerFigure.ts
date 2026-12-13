@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import type { GridPosition } from '../movement/gridMovement';
+import type { Direction, GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import type { Pokemon } from '../pokemon/Pokemon';
@@ -141,6 +141,8 @@ export class PartnerFigure {
   private step: { readonly from: GridPosition; readonly to: GridPosition } | null = null;
   /** Going after the player into their own tile - through a door, over a ledge, out of somebody's way. */
   private tuck: { readonly from: Point; readonly to: GridPosition; elapsedMs: number } | null = null;
+  /** Coming out of the player's own tile onto its place beside them, the tuck played backwards (`comeOut`). */
+  private emerge: { readonly from: GridPosition; readonly facing: Direction; elapsedMs: number } | null = null;
   /** Its bed in the house, while it has one there: it rests on it rather than following (`partnerBed.ts`). */
   private bed: GridPosition | null = null;
   /** The cushion that is its bed, which it stands up on (`cushionLift`) - kept while it gets up and goes, so it steps down off it. */
@@ -229,12 +231,12 @@ export class PartnerFigure {
 
   /** Whether it is out, settled and standing on `tile` - not tucked away, not on its way in. */
   public standsOn(tile: GridPosition): boolean {
-    return this.placeValue.out && this.tuck === null && sameTile(this.placeValue.tile, tile);
+    return this.placeValue.out && this.tuck === null && !this.emerge && sameTile(this.placeValue.tile, tile);
   }
 
   /** The tile it stands on while it is out and settled, for a tap towards it to turn the player. */
   public standingTile(): GridPosition | null {
-    return this.placeValue.out && this.tuck === null ? this.placeValue.tile : null;
+    return this.placeValue.out && this.tuck === null && !this.emerge ? this.placeValue.tile : null;
   }
 
   /** Whether it is going after the player into their tile. */
@@ -247,6 +249,8 @@ export class PartnerFigure {
     if (this.tuck || this.bed || this.trot) {
       return;
     }
+    // Coming out beside them as they set off: it is where it was going, and follows from there.
+    this.emerge = null;
     const { move, place } = followStep(this.placeValue, from, to);
     this.placeValue = place;
     this.stillMs = 0;
@@ -262,6 +266,30 @@ export class PartnerFigure {
     this.appearMs = 0;
     this.sprite.setVisible(true).setAlpha(0);
     audioManager.play('partnerAppear');
+  }
+
+  /**
+   * Out of the player's own tile, where it came through a door behind them,
+   * onto `place` beside them: the tuck played backwards, a step's walk that
+   * fades in as it goes. For a player who stands still on the far side of a
+   * door, whose first step would otherwise be what brought it out - through a
+   * whole beat of Oak's on THE BOLTHOLE's step, it was simply gone
+   * (usability test, 12 Dec 2026).
+   */
+  public comeOut(place: PartnerPlace): void {
+    if (this.placeValue.out || this.tuck || !place.out) {
+      return;
+    }
+    const from = { ...this.placeValue.tile };
+    this.emerge = { from, facing: directionBetween(from, place.tile) ?? place.facing, elapsedMs: 0 };
+    this.placeValue = place;
+    this.step = null;
+    this.appearMs = null;
+    this.stillMs = 0;
+    this.walkPose = this.walkPose === 0 ? 1 : 0;
+    this.sprite.setVisible(true).setAlpha(0);
+    audioManager.play('partnerAppear');
+    this.draw();
   }
 
   /** The player's step is over: so is the partner's. */
@@ -366,6 +394,7 @@ export class PartnerFigure {
     this.leaveBed();
     this.step = null;
     this.tuck = null;
+    this.emerge = null;
     this.hopMs = null;
     this.stillMs = 0;
     this.placeValue = place;
@@ -459,6 +488,12 @@ export class PartnerFigure {
         this.hideAt(this.tuck.to);
       }
     }
+    if (this.emerge) {
+      this.emerge.elapsedMs += deltaMs;
+      if (this.emerge.elapsedMs >= STEP_DURATION_MS) {
+        this.emerge = null;
+      }
+    }
     if (this.appearMs !== null) {
       this.appearMs += deltaMs;
       if (this.appearMs >= PARTNER_APPEAR_MS + PARTNER_APPEAR_DELAY_MS) {
@@ -493,7 +528,7 @@ export class PartnerFigure {
         this.dropBubble();
       }
     }
-    const standing = this.step === null && this.tuck === null && !this.goingItsOwnWay && this.host.standingAbout();
+    const standing = this.step === null && this.tuck === null && !this.emerge && !this.goingItsOwnWay && this.host.standingAbout();
     if (standing && this.placeValue.out) {
       this.standAbout(deltaMs, reading);
     }
@@ -512,14 +547,14 @@ export class PartnerFigure {
     };
   }
 
-  /** Whether it is on screen: out, or on its way into the player's tile. */
+  /** Whether it is on screen: out (coming out of the player's tile too), or on its way into it. */
   public get shown(): boolean {
     return this.placeValue.out || this.tuck !== null;
   }
 
   /** Whether it is still coming into view. */
   public get appearing(): boolean {
-    return this.appearMs !== null;
+    return this.appearMs !== null || Boolean(this.emerge);
   }
 
   public destroy(): void {
@@ -534,6 +569,7 @@ export class PartnerFigure {
     this.trot = null;
     this.settleMs = null;
     this.tuck = null;
+    this.emerge = null;
     this.step = null;
     this.appearMs = null;
     this.hopMs = null;
@@ -668,6 +704,9 @@ export class PartnerFigure {
     if (this.tuck) {
       return between(this.tuck.from, this.tuck.to, Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS));
     }
+    if (this.emerge) {
+      return between(this.emerge.from, this.placeValue.tile, Math.min(1, this.emerge.elapsedMs / STEP_DURATION_MS));
+    }
     if (this.trot?.started) {
       return between(this.trot.from, this.trot.path[this.trot.index], Math.min(1, this.trot.elapsedMs / this.trotStepMs()));
     }
@@ -680,9 +719,11 @@ export class PartnerFigure {
   private draw(): void {
     const at = this.position();
     const trotting = this.trot?.started === true;
-    const moving = this.tuck !== null || trotting || (this.step !== null && this.host.playerStepping());
+    const moving = this.tuck !== null || Boolean(this.emerge) || trotting || (this.step !== null && this.host.playerStepping());
     const progress = this.tuck
       ? Math.min(1, this.tuck.elapsedMs / STEP_DURATION_MS)
+      : this.emerge
+        ? Math.min(1, this.emerge.elapsedMs / STEP_DURATION_MS)
       : this.trot && trotting
         ? Math.min(1, this.trot.elapsedMs / this.trotStepMs())
         : this.host.stepProgress();
@@ -701,7 +742,7 @@ export class PartnerFigure {
     const reaches = at.y > playerY && at.y - playerY < 2 && Math.abs(at.x - player.x / TILE_SIZE) < 2;
     const depth = Math.min(atRow(FIGURE_BAND, at.y), reaches ? player.depth : Infinity) - 0.00005;
     this.sprite
-      .setFrame(partnerFrame(this.placeValue.facing, pose))
+      .setFrame(partnerFrame(this.emerge?.facing ?? this.placeValue.facing, pose))
       .setPosition(x, y)
       .setDepth(depth);
     // The player's head mark rides above every figure so the player can always
@@ -716,6 +757,9 @@ export class PartnerFigure {
     }
     if (this.tuck) {
       alpha = 1 - progress;
+    }
+    if (this.emerge) {
+      alpha = progress;
     }
     this.sprite.setAlpha(this.outOfSight ? 0 : this.veiled ? Math.min(alpha, PARTNER_VEILED_ALPHA) : alpha);
     const shining =
