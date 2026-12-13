@@ -6,6 +6,7 @@ import { iconTextureKey } from './icons';
 import { PLACE_BOARD_RULE, PLACE_BOARD_WOOD } from './placeBoard';
 import { stubScene } from './RaidHud.testkit';
 import { POKEMON_ICON_TEXTURE, pokemonIconFrames } from '../world/pokemonFigures';
+import { silhouetteFromMask, type Silhouette } from './figureSilhouette';
 
 const STATE: RaidHudState = {
   clock: { label: 'RAID 4:55', tone: 'calm', pulses: false },
@@ -198,6 +199,61 @@ describe('RaidHud compass', () => {
     expect(hud.occupied).toEqual([]);
   });
 
+  /** A person drawn as a solid 16x32 figure, but for a clear column down its middle. */
+  const person = (x: number, y: number): Silhouette => {
+    const opaque = new Uint8Array(16 * 32).map((_, index) => (index % 16 === 8 ? 0 : 1));
+    return silhouetteFromMask({ x, y, width: 16, height: 32 }, { width: 16, height: 32, opaque });
+  };
+
+  it('is drawn round somebody standing under it, never over them (Rosa, 12 Dec 2026)', () => {
+    const { scene, fills } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const compass = compassOf(hud);
+    const all = fills.filter((fill) => overlaps(fill, compass)).length;
+    // Over the dial's left half, the clear column through them two pixels in from its edge.
+    const someone = person(compass.x - 6, compass.y - 6);
+    fills.length = 0;
+    hud.render({ ...STATE, behind: [{ ...someone.rect }], people: [someone] }, 0);
+    const drawn = fills.filter((fill) => overlaps(fill, compass));
+    // Not one pixel of the dial on the person's own ink...
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.filter((fill) => someone.opaqueAt(fill.x, fill.y))).toEqual([]);
+    // ...and the rest of it round them, the clear column through them included.
+    expect(drawn.length).toBeLessThan(all);
+    expect(drawn.some((fill) => fill.x === compass.x + 2 && fill.y >= compass.y && fill.y < compass.y + compass.height)).toBe(true);
+    expect(drawn.some((fill) => fill.x >= someone.rect.x + 16)).toBe(true);
+  });
+
+  it('is drawn round somebody pixel for pixel when it is drawn twice over on a phone', () => {
+    const { scene, fills } = stubScene(320, 0.9);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const compass = dialIn(hud, 2);
+    const someone = person(compass.x + 3, compass.y + 5);
+    fills.length = 0;
+    hud.render({ ...STATE, people: [someone] }, 0);
+    const onThem = fills.filter((fill) => overlaps(fill, compass) && overlaps(fill, someone.rect));
+    for (const fill of onThem) {
+      for (let y = fill.y; y < fill.y + fill.height; y += 1) {
+        for (let x = fill.x; x < fill.x + fill.width; x += 1) {
+          expect(someone.opaqueAt(x, y)).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('draws the whole dial when nobody is under it', () => {
+    const { scene, fills } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const compass = compassOf(hud);
+    const all = fills.filter((fill) => overlaps(fill, compass)).length;
+    fills.length = 0;
+    hud.render({ ...STATE, people: [person(0, 200)] }, 0);
+    expect(fills.filter((fill) => overlaps(fill, compass))).toHaveLength(all);
+  });
+
   it('is seen through over a figure, its needle still solid', () => {
     const { scene, fills } = stubScene(320);
     const hud = new RaidHud(scene);
@@ -246,6 +302,21 @@ describe("what the compass is after, beside the dial", () => {
     const picture = pictureOf(hud);
     expect(images).toEqual([]);
     expect(fills.filter((fill) => overlaps(fill, picture)).length).toBeGreaterThan(8);
+  });
+
+  it('stands aside while somebody is behind it, and comes back when they step off', () => {
+    const { scene, fills, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    const withPicture = { ...STATE, compass: { mode: 'job' as const, point: 2, picture: { icon: 'contract-recover' } } };
+    hud.render(withPicture, 0);
+    const plate = pictureOf(hud);
+    const someone = silhouetteFromMask({ x: plate.x + 4, y: plate.y - 10, width: 16, height: 32 }, { width: 1, height: 1, opaque: Uint8Array.of(1) });
+    fills.length = 0;
+    hud.render({ ...withPicture, people: [someone] }, 0);
+    expect(images[0].visible).toBe(false);
+    expect(fills.filter((fill) => overlaps(fill, plate))).toEqual([]);
+    hud.render(withPicture, 0);
+    expect(images[0].visible).toBe(true);
   });
 
   it('goes with the dial: no picture with nothing to point at, under a box, or once the compass has none', () => {

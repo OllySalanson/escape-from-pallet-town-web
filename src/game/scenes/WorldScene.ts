@@ -328,6 +328,7 @@ import { formatRaidClock } from '../run/raidClock';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
 import { clearRaidResumeWriter, elsewhereFacts, RAID_RESUME_EVERY_MS, setRaidResumeWriter, writeRaidResume } from '../run/raidResume';
 import { compassBearing, compassWord } from '../world/bearing';
+import { spriteSilhouette, type Silhouette } from '../ui/figureSilhouette';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
 import { clearPackRoomForPokemon, packFullForPokemonLine, syncPackCargo } from '../run/raidCargo';
 import {
@@ -7485,6 +7486,33 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return seen;
   }
 
+  /**
+   * Everybody on the map standing under the clock's corner, pixel for pixel,
+   * for the compass to be drawn round rather than over (`RaidHud.placeCompass`):
+   * the player, the partner at their heel, the people and the Pokémon stood
+   * about. Only those under `near` are read.
+   */
+  private peopleUnderTheCorner(near: readonly Rect[]): Silhouette[] {
+    if (near.length === 0) {
+      return [];
+    }
+    const view = this.cameras.main.worldView;
+    const sprites = [this.player, this.raceGhostSprite, this.partner?.figure];
+    for (const [id, sprite] of this.npcSprites) {
+      if (this.npcAppearances.has(id) || this.pokemonSoles.has(id)) {
+        sprites.push(sprite);
+      }
+    }
+    const people: Silhouette[] = [];
+    for (const sprite of sprites) {
+      const silhouette = spriteSilhouette(sprite, view, near);
+      if (silhouette) {
+        people.push(silhouette);
+      }
+    }
+    return people;
+  }
+
   private createRunTimerHud(): void {
     if (!this.runSession || this.runSession.manager.phase !== RunPhase.InRun) {
       return;
@@ -8064,6 +8092,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         stands: standsChip(this.standsHeard, this.time.now),
         found: findChip(this.lastFind, this.time.now),
         behind: this.figuresOnScreen(),
+        people: this.peopleUnderTheCorner(hud.instruments),
       },
       this.time.now,
       dialogOver,

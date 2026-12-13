@@ -218,6 +218,11 @@ export class PartnerFigure {
     this.draw();
   }
 
+  /** The sprite it is drawn as, for anything drawn over the world to keep clear of it (`ui/figureSilhouette.ts`). */
+  public get figure(): Phaser.GameObjects.Sprite {
+    return this.sprite;
+  }
+
   public get place(): PartnerPlace {
     return this.placeValue;
   }
