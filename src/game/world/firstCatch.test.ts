@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { RUN_INSERTIONS } from '../run/runGeneration';
 import { getWorldMap } from '../worldMap';
-import { catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
+import { CATCH_LESSON_LINE, CATCH_LESSON_SHARE, catchLessonMessage, catchLessonOpening } from '../pokemon/battle/battleFlow';
+import { getCatchChance } from '../pokemon/battle/battleEngine';
+import { getSpeciesById } from '../pokemon/species';
 import {
   afterAMissedCatch,
   FIRST_CATCH_AGAIN_LINE,
   FIRST_CATCH_STILL_OWED_LINE,
   firstCatchAgainLine,
   FIRST_CATCH_LEVEL,
+  FIRST_CATCH_SPECIES,
   FIRST_CATCH_NO_BALL_LINE,
   firstCatchCaughtForMissionLines,
   firstCatchCaughtLines,
@@ -188,9 +191,24 @@ describe("the catch lesson's words", () => {
     expect(catchLessonMessage({ enemyHp: 13, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
     expect(catchLessonMessage({ enemyHp: 9, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBeNull();
     // One Scratch from full, 5 to 7 HP: 13 to 8 at the least.
-    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBe('OAK: Weak enough! BALL it before it faints!');
+    expect(catchLessonMessage({ enemyHp: 8, enemyMaxHp: 13, fightGoesOn: true, ballInPack: true })).toBe(CATCH_LESSON_LINE);
     expect(catchLessonMessage({ enemyHp: 0, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
     expect(catchLessonMessage({ enemyHp: 3, enemyMaxHp: 13, fightGoesOn: false, ballInPack: true })).toBeNull();
+  });
+
+  it('never promise a catch the odds do not give', () => {
+    // "Weak enough!" was heard as a promise, and two balls broke free (the
+    // usability test, 12 Dec 2026). Wherever the line is said, a Poke Ball on
+    // the square's PIDGEY can still fail, so the line must say it can.
+    const pidgey = getSpeciesById(FIRST_CATCH_SPECIES);
+    expect(pidgey).toBeDefined();
+    const maxHp = 13;
+    for (let hp = 1; hp <= Math.floor(maxHp * CATCH_LESSON_SHARE); hp += 1) {
+      expect(catchLessonMessage({ enemyHp: hp, enemyMaxHp: maxHp, fightGoesOn: true, ballInPack: true })).toBe(CATCH_LESSON_LINE);
+      expect(getCatchChance(pidgey!.catchRate, hp, maxHp, null)).toBeLessThan(1);
+    }
+    expect(CATCH_LESSON_LINE).not.toMatch(/enough/i);
+    expect(CATCH_LESSON_LINE).toMatch(/break free/);
   });
 
   it('never say "throw a BALL now" with no ball in the pack to throw', () => {
