@@ -1344,6 +1344,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 
 `compassOverFigure.mjs <pixels test-mode build url> <dir> [--device=portrait|window|...]` plays a new save's first raid on an upright phone (or a 1280x720 window with `--device=window`) and stands the player on walkable ground that brings a townsperson out under the compass's dial, the camera worked out rather than stood on, so no exit or trainer is set off on the way. It reads the person's own ink off their frame and fails if any pixel of the dial or its plate lands on it, with a picture of the screen and of the corner four times over (`docs/screens/compass-over-figure/`).
 
+`townspersonGivesWay.mjs <pixels test-mode build url> <dir> [--device=window|portrait|...]` plays a new save's first raid in a 1280x720 window (or on a phone) and stands the player just above NAN BIRCH, in MILLBROOK's one gap between the green's tree and its bench, then holds DOWN a frame at a time. It passes once the player is below her tile and fails if three seconds of DOWN leave them above it, with a picture as they push and one after (`docs/screens/townsperson-gives-way/`).
+
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
 changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.
