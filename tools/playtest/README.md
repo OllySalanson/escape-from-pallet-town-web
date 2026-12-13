@@ -1340,6 +1340,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 
 `tapInstruments.mjs <test-mode build url> <dir> [--device=name]` plays a new save's first raid by finger on a phone held sideways (740x360 by default) and taps the clock and then the compass where the HUD seated them: neither may walk the player, nor draw a ring or a cross (`RaidHud.holds`; `docs/screens/tap-instruments/`).
 
+`compassOverFigure.mjs <pixels test-mode build url> <dir> [--device=portrait|window|...]` plays a new save's first raid on an upright phone (or a 1280x720 window with `--device=window`) and stands the player on walkable ground that brings a townsperson out under the compass's dial, the camera worked out rather than stood on, so no exit or trainer is set off on the way. It reads the person's own ink off their frame and fails if any pixel of the dial or its plate lands on it, with a picture of the screen and of the corner four times over (`docs/screens/compass-over-figure/`).
+
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
 changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.

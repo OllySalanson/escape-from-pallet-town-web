@@ -12,6 +12,7 @@ import { ICON_SIZE, iconTextureKey } from './icons';
 import { WIRELESS_PIN_SIZE, paintWirelessPin } from './oakWirelessArt';
 import { STANDS_CRIES, type StandsCry } from '../world/onAir';
 import { topRightCornerReserved } from '../display/cornerReserve';
+import { silhouettesCover, type Silhouette } from './figureSilhouette';
 
 /**
  * The chips' paper and line are the menus' own (`uiPalette.ts`): they were the
@@ -212,6 +213,13 @@ export interface RaidHudState {
    * standing behind the clock is a figure rather than two feet under a box.
    */
   readonly behind?: readonly Rect[];
+  /**
+   * The people and Pokémon on the map near the corner, pixel for pixel
+   * (`ui/figureSilhouette.ts`). The compass is drawn round them, never over
+   * them: under a see-through dial a townsperson still had its rim and needle
+   * across her (Rosa, usability test, 12 Dec 2026).
+   */
+  readonly people?: readonly Silhouette[];
 }
 
 /**
@@ -247,6 +255,8 @@ export class RaidHud {
   private under: readonly Rect[] = [];
   /** What stands in the world under the chips this render (`RaidHudState.behind`). */
   private behind: readonly Rect[] = [];
+  /** Who stands in the world under the corner this render (`RaidHudState.people`). */
+  private people: readonly Silhouette[] = [];
   private readonly clockText: Phaser.GameObjects.Text;
   private readonly placeText: Phaser.GameObjects.Text;
   private readonly weatherText: Phaser.GameObjects.Text;
@@ -275,6 +285,11 @@ export class RaidHud {
     this.raceText = this.createText(CHIP_FONT_SIZE);
     this.standsText = this.createText(CHIP_FONT_SIZE);
     this.foundText = this.createText(CHIP_FONT_SIZE);
+  }
+
+  /** Where the clock, the compass and its plate were seated at the last render, on the screen. */
+  public get instruments(): readonly Rect[] {
+    return this.corner;
   }
 
   /** The chips' screen rectangles, for anything that has to avoid them. */
@@ -319,6 +334,7 @@ export class RaidHud {
     // under it where it is under one of them.
     this.under = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
     this.behind = state.behind ?? [];
+    this.people = state.people ?? [];
 
     // Nothing stands in the top-left corner now but what comes and goes: the
     // column there starts at the very top.
@@ -669,7 +685,7 @@ export class RaidHud {
    * The compass (`world/raidCompass.ts`), pixel by pixel into the chips' own
    * graphics, under the clock with its right edge on the clock's. Withheld
    * under a box drawn over the HUD, and seen through over a figure, as every
-   * chip is.
+   * chip is - and drawn round a person standing under it, never over them.
    */
   private placeCompass(layer: Layer, compass: CompassView, clock: PixelWindowRect): void {
     const { graphics, unit } = layer;
@@ -687,13 +703,22 @@ export class RaidHud {
     if (this.under.some((box) => overlaps(seen, box))) {
       return;
     }
-    if (compass.picture) {
+    // The plate stands aside whole while somebody is behind it: a picture of a
+    // thing drawn over a person hides them as surely as a dial does.
+    if (compass.picture && !silhouettesCover(this.people, onScreen(this.compassPlate(rect), unit))) {
       this.placeCompassPicture(layer, compass.picture, rect);
     }
     this.covered.push(seen);
     const alpha = this.behind.some((thing) => overlaps(seen, thing)) ? SEEN_THROUGH_ALPHA : 1;
     const inks = COMPASS_INKS[compass.mode];
+    // Only somebody under the dial is asked about, pixel by pixel.
+    const people = this.people.filter((person) => overlaps(person.rect, seen));
     for (const pixel of compassPixels(compass.point)) {
+      // Somebody stood under the dial is drawn whole: it is drawn round them,
+      // as if they stood in front of it, needle and all.
+      if (people.length > 0 && silhouettesCover(people, { x: (rect.x + pixel.x) * unit, y: (rect.y + pixel.y) * unit, width: unit, height: unit })) {
+        continue;
+      }
       const ink = pixel.ink === 'rim' && compass.flash ? COMPASS_FLASH_RIM : inks[pixel.ink];
       // The needle is what is read, so it stays solid, as a chip's words do.
       graphics.fillStyle(ink, pixel.ink === 'head' || pixel.ink === 'pin' ? 1 : alpha);
