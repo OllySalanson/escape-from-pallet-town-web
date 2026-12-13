@@ -1,10 +1,11 @@
 import { fileMap } from '../world/playerMaps';
 import { takePrebuiltPitHeld } from '../world/prebuiltCompositions';
 import { raidCloud } from '../world/raidCloud';
-import { cloudOver, VALE_CLOUD_MAP_ID, VALE_CLOUD_STEPS } from '../world/valeCloud';
+import { CLOUD_FREE_PLACES, cloudOver, VALE_CLOUD_MAP_ID, VALE_CLOUD_STEPS, type ValeCloudStep } from '../world/valeCloud';
 import { worldMapName, type WorldMapId } from '../worldMap';
 import { dithered, pitFrameFor } from './arenaHall';
 import { PIT_FLOOR_SIZE } from './arenaPit';
+import { BANK_MISSIONS } from './bankMissions';
 import { cloudEdgeAway, cloudEdgeField, type CloudEdgeField } from './cloudEdge';
 
 /**
@@ -145,11 +146,30 @@ export function heldFrom({ key, field, deepest }: PitHeldField): PitHeld {
 }
 
 /**
- * What a homecoming opens of the vale, as the pit's sign says it: the places
- * the steps that have lifted since the jump named, or the vale itself for the
- * last, which names none. Nothing when nothing lifted.
+ * What a homecoming opened of the vale, as the pit's board says it, and what
+ * waits in it: the next mission's thing, where it lies in what came out of the
+ * cloud, which the board carries as its picture and the pit pins on the spot.
  */
-export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: PitHeld | null): string | null {
+export interface HeldOpening {
+  /** THE CROSSING IS OPEN: the places the steps that have lifted since the jump named, or the vale itself for the last, which names none. */
+  readonly line: string;
+  /**
+   * The next mission's thing, where it waits in the ground that opened: by its
+   * keeper's landmark, or the middle of the place it is laid in. "THE CROSSING
+   * IS OPEN" was followed by the POLICEMAN's "It took the key to THE CROSSING",
+   * read as a key wanted to get in, and "GREYSTONE VALE IS OPEN" left a
+   * player asking what GREYSTONE VALE was (the usability test, 12 Dec 2026):
+   * the key on the board and on its spot in the pit say both without a word.
+   * Null when the next mission's thing is not in what opened.
+   */
+  readonly waiting: { readonly itemId: string; readonly tile: { readonly x: number; readonly y: number } } | null;
+}
+
+/**
+ * What a homecoming opens of the vale, as the pit's sign says it, and what
+ * waits there (`HeldOpening`). Nothing when nothing lifted.
+ */
+export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: PitHeld | null): HeldOpening | null {
   if (!before) {
     return null;
   }
@@ -159,5 +179,32 @@ export function heldOpened(mapId: WorldMapId, before: PitHeld | null, after: Pit
     return null;
   }
   const last = lifted[lifted.length - 1];
-  return `${(last.lifts?.[0] ?? worldMapName(mapId)).toUpperCase()} IS OPEN`;
+  return {
+    line: `${(last.lifts?.[0] ?? worldMapName(mapId)).toUpperCase()} IS OPEN`,
+    waiting: waitingIn(mapId, lifted, last.missionsHome),
+  };
+}
+
+/**
+ * The thing of the mission after `missionsHome` and where it waits, if it is in
+ * a place one of the `lifted` steps opened (a step that names no place opens
+ * every place no other step names, bar the one never clouded).
+ */
+function waitingIn(mapId: WorldMapId, lifted: readonly ValeCloudStep[], missionsHome: number): HeldOpening['waiting'] {
+  const errand = BANK_MISSIONS[missionsHome]?.errand;
+  const file = fileMap(mapId);
+  if (!errand || errand.mapId !== mapId || !file) {
+    return null;
+  }
+  const named = VALE_CLOUD_STEPS.flatMap((step) => step.lifts ?? []);
+  const opened = lifted.some((step) =>
+    step.lifts ? step.lifts.includes(errand.place) : !named.includes(errand.place) && !CLOUD_FREE_PLACES.includes(errand.place),
+  );
+  if (!opened) {
+    return null;
+  }
+  const kept = errand.keptIn && file.pois.find((poi) => poi.label === errand.keptIn!.landmark.toUpperCase())?.position;
+  const area = file.districts.find((district) => district.name === errand.place)?.areas[0];
+  const tile = kept || (area && { x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) });
+  return tile ? { itemId: errand.itemId, tile: { x: tile.x, y: tile.y } } : null;
 }

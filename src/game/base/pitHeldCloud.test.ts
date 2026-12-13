@@ -9,6 +9,7 @@ import { PIT_FLOOR_SIZE, paintPitFloor } from './arenaPit';
 import { SEA_CLOUD_INKS } from './cloudSheet';
 import { heldOpened, pitHeld } from './pitHeldCloud';
 import { inkAtHour } from './pitClock';
+import { BANK_MISSIONS } from './bankMissions';
 
 const file = fileMap(VALE_CLOUD_MAP_ID)!;
 const frame = pitFrameFor(file.file.width, file.file.height);
@@ -114,9 +115,32 @@ describe('the portal’s cloud over the vale, as the pit shows it', () => {
   it('says what a homecoming opened, by the place a step names or the vale for the last', () => {
     const none = pitHeld(VALE_CLOUD_MAP_ID, 0);
     const one = pitHeld(VALE_CLOUD_MAP_ID, 1);
-    expect(heldOpened(VALE_CLOUD_MAP_ID, none, one)).toBe('THE CROSSING IS OPEN');
-    expect(heldOpened(VALE_CLOUD_MAP_ID, one, null)).toBe('GREYSTONE VALE IS OPEN');
+    expect(heldOpened(VALE_CLOUD_MAP_ID, none, one)?.line).toBe('THE CROSSING IS OPEN');
+    expect(heldOpened(VALE_CLOUD_MAP_ID, one, null)?.line).toBe('GREYSTONE VALE IS OPEN');
     expect(heldOpened(VALE_CLOUD_MAP_ID, one, one)).toBeNull();
     expect(heldOpened(VALE_CLOUD_MAP_ID, null, null)).toBeNull();
+  });
+
+  it('shows what waits in the ground it opened, on its spot: THE CROSSING opens on the BOLTHOLE KEY in the hoard', () => {
+    const none = pitHeld(VALE_CLOUD_MAP_ID, 0);
+    const one = pitHeld(VALE_CLOUD_MAP_ID, 1);
+    // "THE CROSSING IS OPEN", then "It took the key to THE CROSSING", was read as a key wanted to get in (the usability test, 12 Dec 2026).
+    const crossing = heldOpened(VALE_CLOUD_MAP_ID, none, one)!.waiting!;
+    expect(crossing.itemId).toBe('bolthole-key');
+    const hoard = file.pois.find((poi) => poi.label === 'MEOWTH’S HOARD')!.position;
+    expect(crossing.tile).toEqual({ x: hoard.x, y: hoard.y });
+    const area = file.districts.find((district) => district.name === 'THE CROSSING')!.areas;
+    expect(area.some((rect) => hoard.x >= rect.x && hoard.x < rect.x + rect.width && hoard.y >= rect.y && hoard.y < rect.y + rect.height)).toBe(true);
+    // The rest of the vale opens on the next mission's thing, in the place it lies in.
+    const vale = heldOpened(VALE_CLOUD_MAP_ID, one, null)!.waiting!;
+    const next = BANK_MISSIONS[2].errand;
+    expect(vale.itemId).toBe(next.itemId);
+    const place = file.districts.find((district) => district.name === next.place)!.areas[0];
+    expect(vale.tile.x).toBeGreaterThanOrEqual(place.x);
+    expect(vale.tile.x).toBeLessThan(place.x + place.width);
+    expect(vale.tile.y).toBeGreaterThanOrEqual(place.y);
+    expect(vale.tile.y).toBeLessThan(place.y + place.height);
+    // Whatever opened, its spot is out of the cloud once it has lifted.
+    expect(one!.at(floorPixel(crossing.tile).x, floorPixel(crossing.tile).y)).toBe(false);
   });
 });
