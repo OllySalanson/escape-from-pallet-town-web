@@ -131,7 +131,7 @@ import {
 } from '../world/depths';
 import type { TileSource } from '../world/tileset/catalogue';
 import { brimRuns, type MapLayers } from '../world/tiles';
-import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, getBaseMapFor } from '../base/baseMap';
+import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, SQUARE_MAP, getBaseMapFor, squareMapLines } from '../base/baseMap';
 import { noticeFor } from '../base/harbourNotices';
 import { dayNumber, rumourFrom, type RumourSource } from '../world/rumours';
 import { amberWeeps, fossilAwake, fossilMachineLines, fossilsForTheMachine } from '../hub/fossils';
@@ -10676,10 +10676,13 @@ export class BaseScene extends Phaser.Scene {
       // so a player back from a raid reads what is new before what they know.
       // Under it, a rumour about one of the vale's secrets (`world/rumours.ts`).
       const rumour = sign === NOTICE_BOARD ? this.hearRumour('board') : undefined;
+      // The town map board names only what is out of the cloud.
       const lines =
         sign === NOTICE_BOARD
           ? [`TODAY'S NOTICE: ${noticeFor(new Date())}`, ...(rumour ? [rumour] : []), ...sign.lines]
-          : sign.lines;
+          : sign === SQUARE_MAP
+            ? squareMapLines((tile) => !this.underCloud(tile))
+            : sign.lines;
       this.say(lines, [target]);
       return;
     }
