@@ -845,15 +845,21 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
   height: calc(var(--gu, 1px) * 16);
   image-rendering: pixelated;
 }
-/* Where it has the room, the key says what it is as the bar's tile does - its
-   keycap in ink, the picture, OAK - stacked down the column (`is-tall`) or side
-   by side along a row (`is-wide`); a square has room for the picture alone. A
-   picture with no word was taken for a warning sign (the usability test, 12 Dec
-   2026). The word is Orange Kid at its own 12.5-pixel grid, in the picture's
-   whole pixels. */
+/* Where it has the room, the key says what it is as the house's hint does: its
+   keycap in ink, then OAK (`.oak-label`), and the picture after them - side by
+   side along a row (`is-wide`), and down the column (`is-tall`) with OAK beside
+   its key where the column is wide enough and under it where it is not. A
+   square has room for the picture alone. A picture with no word was taken for
+   a warning sign (the usability test, 12 Dec 2026), and OAK over its key read
+   as "OAK 0" to two laptop players in four (the re-test, 15 Dec 2026): the key
+   leads, as H leads DECORATE. The word is Orange Kid at its own 12.5-pixel
+   grid, in the picture's whole pixels. */
+.stage-frame-oak .oak-label {
+  display: none;
+}
 .stage-frame-oak .oak-cap,
 .stage-frame-oak .oak-word {
-  display: none;
+  display: block;
   font-family: 'Orange Kid', monospace;
   font-size: calc(var(--gu, 1px) * 12.5);
   line-height: 1;
@@ -868,22 +874,23 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
   align-items: center;
   justify-content: center;
 }
-/* Down the column: the picture, OAK under it, and its key under that. */
+.stage-frame-oak:is(.is-tall, .is-wide) .oak-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gu, 1px) calc(var(--gu, 1px) * 2);
+}
+/* Down the column: the key and OAK, then the picture under them. */
 .stage-frame-oak.is-tall {
   flex-direction: column;
   gap: var(--gu, 1px);
 }
-.stage-frame-oak.is-tall .oak-cap {
-  order: 1;
+.stage-frame-oak.is-tall .oak-label {
+  flex-wrap: wrap;
 }
 .stage-frame-oak.is-wide {
   gap: calc(var(--gu, 1px) * 2);
 }
-.stage-frame-oak:is(.is-tall, .is-wide) :is(.oak-cap, .oak-word) {
-  display: block;
-}
-/* The keycap's ink is drawn behind it rather than as its background, which
-   would make its layer opaque. */
 .stage-frame-oak .oak-cap {
   min-width: calc(var(--gu, 1px) * 12);
   height: calc(var(--gu, 1px) * 12);

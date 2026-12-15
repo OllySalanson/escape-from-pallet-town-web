@@ -340,14 +340,15 @@ const place = (element: HTMLElement, box: Box): void => {
 };
 
 /**
- * What Oak's key in the frame holds, as the controls bar's tile for him does:
- * the keycap, the bar's picture and the word. Where the frame has room for only
- * a square, the stylesheet shows the picture alone.
+ * What Oak's key in the frame holds: the keycap, then the word, as the house's
+ * "H DECORATE" lays out a key, and the controls bar's picture for him after
+ * them. OAK above its key read as "OAK 0" to two of four laptop players (the
+ * usability re-test, 15 Dec 2026). Where the frame has room for only a square,
+ * the stylesheet shows the picture alone.
  */
 export function oakKeyMarkup(code: string): string {
-  return `<span class="oak-cap">${escapeAttribute(keycapOf(code))}</span>`
-    + `<img src="${iconUrl(keyPicture('OAK') ?? 'radio-mast')}" alt="" aria-hidden="true" />`
-    + '<span class="oak-word">OAK</span>';
+  return `<span class="oak-label"><span class="oak-cap">${escapeAttribute(keycapOf(code))}</span><span class="oak-word">OAK</span></span>`
+    + `<img src="${iconUrl(keyPicture('OAK') ?? 'radio-mast')}" alt="" aria-hidden="true" />`;
 }
 
 /** One of the frame's buttons: never focused, since SPACE and ENTER are the game's. */
