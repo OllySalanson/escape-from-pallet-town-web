@@ -28,6 +28,12 @@
 // Oak's one line about it ("That bike takes you home. Hop on when you're
 // ready."). A kind the map has none of this raid is skipped and said so.
 //
+// `--stand=x,y` stands the player on that tile before the first call, and
+// `--ride-called` opens the guided mission's ride as its thing being found
+// does, so the set's way home is that ride: `--stand=74,141 --ride-called` on
+// a new save's first raid is the spot where the walk to WESTWARD ROAD's bike
+// sets off south and the bike lies south-west (`docs/screens/raid-guidance/`).
+//
 // `--live` plays it on a plain URL at real speed, with nothing stepped: the
 // one pass a change is owed before it is called done.
 //
@@ -105,6 +111,17 @@ try {
     await wait(100);
     await (phone ? padTap('.tp-ok') : press('Space'));
     await wait(250);
+  }
+  const stand = option('stand');
+  if (stand || args.includes('--ride-called')) {
+    const [x, y] = (stand ?? '').split(',').map(Number);
+    await page.evaluate(`(() => { const w = ${world};
+      if (${args.includes('--ride-called')} && w.runSession) { w.runSession.missionRideCalled = true; w.refreshExtractionMarkers(); }
+      if (${stand ? 'true' : 'false'}) { const off = w.player.y - w.currentTile.y * 16; w.currentTile = { x: ${x || 0}, y: ${y || 0} }; w.targetTile = null;
+        w.setPlayerPosition(${x || 0} * 16, ${y || 0} * 16 + off); w.configureCamera(); w.cameras.main.centerOn(w.player.x, w.player.y); }
+    })()`);
+    await wait(1500);
+    console.log(`stood at ${stand ?? 'the landing'}: the needle points ${await page.evaluate(`${world}.describeForTest().raid?.way?.needle ?? null`)} (of 16, 0 north)`);
   }
   const callOak = async () => {
     if (phone) {
