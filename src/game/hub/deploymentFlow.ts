@@ -1430,6 +1430,17 @@ export function partnerPlaceLine(name: string): string {
   return `${name.toUpperCase()} is your partner.`;
 }
 
+/**
+ * Whether the default packs this kind - medicine (`packMedicine`) or a ball
+ * (`packBalls`) - and so whether a count of it in a pack could be the
+ * default's rather than the player's. A save written before 12 Dec 2026 kept
+ * the whole pack, the default's counts with the player's, and these are the
+ * kinds its record cannot vouch for (`SaveManager`'s `readPackChosen`).
+ */
+export function isPackedByDefault(itemId: string): boolean {
+  return getItemById(itemId)?.category === ItemCategory.Medicine || isBallItem(itemId);
+}
+
 /** A ball of any kind, as the battle's BALL command counts one (`carriedBalls`). */
 function isBallItem(itemId: string): boolean {
   return getItemById(itemId)?.category === ItemCategory.PokeBall;
