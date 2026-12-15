@@ -7,9 +7,13 @@
 // the captions of what stands near are up and their size can be judged. With
 // `yard` the harbour out of doors is photographed where CONTINUE stands the
 // player, and the way mark is logged: on the floor, or the arrow at the edge.
+// `room@other` comes into a room up or down its stairs from `other`, standing
+// on its stair mat, as THE BOLTHOLE's two floors are walked between. Each
+// picture logs where the player is drawn across the screen (`drawn`), in the
+// screen's own pixels, so a figure at its edge is a number as well as a look.
 //
 //   node tools/playtest/roomsUpright.mjs <url> <out dir> --save=file.json [--device=iphone|desktop|iphone-landscape|...]
-//        [--rooms=yard,yard@23:36,pokemon-centre,oaks-lab,bolthole]
+//        [--rooms=yard,yard@23:36,pokemon-centre,oaks-lab,bolthole,bolthole@bolthole-upstairs]
 //
 // <url> is a test-mode build (`?testmode=pixels` is added). On a phone nothing
 // here sends a key: a key would take it out of touch play and hide its pad. The room
@@ -75,7 +79,9 @@ try {
     const camera = await page.evaluate(`(() => { const b = ${base}; const c = b.cameras.main; const mark = b.yardWayMark;
       const way = mark ? { to: mark.spot, edge: mark.edge.visible, floor: mark.floor.visible, at: mark.edge.visible ? [Math.round(mark.edge.x), Math.round(mark.edge.y), Math.round(mark.edge.angle)] : null } : null;
       const captions = b.worldLabels.map((label) => [label.caption.split('\\n')[0], label.shown() ? 'shown' : label.speaking ? 'speaking, not seated' : 'silent', label.subject]);
-      return { zoom: c.zoom, view: [c.worldView.x, c.worldView.y, c.worldView.width, c.worldView.height].map(Math.round), cameras: b.cameras.cameras.length, player: b.currentTile, way, captions }; })()`);
+      const body = b.player.getBounds();
+      const drawn = { left: Math.round((body.x - c.worldView.x) * c.zoom), right: Math.round((body.right - c.worldView.x) * c.zoom), screen: Math.round(c.width) };
+      return { zoom: c.zoom, view: [c.worldView.x, c.worldView.y, c.worldView.width, c.worldView.height].map(Math.round), cameras: b.cameras.cameras.length, player: b.currentTile, drawn, way, captions }; })()`);
     console.log(`${name}: ${join(out, `${name}.png`)}  ${JSON.stringify(camera)}`);
   };
 
@@ -84,12 +90,17 @@ try {
     // `yard@x:y` stands them on that tile, as a door out of a room does.
     const yard = id === 'yard' || id.startsWith('yard@');
     const at = id.startsWith('yard@') ? id.slice(5).split(':').map(Number) : null;
-    const start = at ? `{ at: { x: ${at[0]}, y: ${at[1]} } }` : yard ? '{}' : `{ room: ${JSON.stringify(id)} }`;
+    const [room, stairsFrom] = yard ? [null, null] : id.split('@');
+    const start = at
+      ? `{ at: { x: ${at[0]}, y: ${at[1]} } }`
+      : yard
+        ? '{}'
+        : `{ room: ${JSON.stringify(room)}${stairsFrom ? `, stairsFrom: ${JSON.stringify(stairsFrom)}, throughDoor: true` : ''} }`;
     await page.evaluate(`void ${base}.scene.restart(${start})`);
-    await page.waitFor(`${sceneIs('base')} && ${base}.ready && ${yard ? `!${base}.room` : `${base}.room?.id === ${JSON.stringify(id)}`}`, { timeoutMs: 30_000, what: `the ${id}` });
+    await page.waitFor(`${sceneIs('base')} && ${base}.ready && ${yard ? `!${base}.room` : `${base}.room?.id === ${JSON.stringify(room)}`}`, { timeoutMs: 30_000, what: `the ${id}` });
     await sleep(1500);
     await shoot(`${id.replace(/[@:]/g, '-')}-${deviceName}`);
-    if (at) continue;
+    if (at || stairsFrom) continue;
     // Three tiles up the room, by the pad's up arrow on a phone and the key at a desk.
     if (device.touch) {
       const pad = await page.evaluate(`(() => { const r = document.querySelector('.tp-dpad')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height * 0.15] : null; })()`);

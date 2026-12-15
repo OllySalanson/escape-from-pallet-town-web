@@ -517,7 +517,7 @@ import type { ThingsSceneData } from './ThingsScene';
 import type { TeamSceneData } from './TeamScene';
 import type { PokedexSceneData } from './PokedexScene';
 import { PanelLean } from '../ui/sidePanel';
-import { drawnByTheScreen, harbourZoom, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../base/harbourZoom';
+import { ROOM_DARK_MARGIN, drawnByTheScreen, harbourZoom, placeSpan, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../base/harbourZoom';
 import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
 import { HarbourFigures } from '../base/harbourFigures';
@@ -8783,15 +8783,18 @@ export class BaseScene extends Phaser.Scene {
     const zoom = CAMERA_ZOOM * harbourZoom(held, { hall: this.place.room?.pit === true });
     const viewWidth = this.scale.width / zoom;
     const viewHeight = this.scale.height / zoom;
-    const left = width < viewWidth ? Math.floor((width - viewWidth) / 2) : 0;
-    const top = height < viewHeight ? Math.floor((height - viewHeight) / 2) : 0;
     camera.setBackgroundColor(0x000000);
-    const below = this.place.room?.pit ? ARENA_DARK_BELOW : 0;
     if (this.place.room?.pit) {
       // The hall's stands stand outside its own grid (`arenaStands.ts`).
-      camera.setBounds(STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_WIDTH, Math.max(STANDS_HEIGHT, height + below - STANDS_ORIGIN.y));
+      camera.setBounds(STANDS_ORIGIN.x, STANDS_ORIGIN.y, STANDS_WIDTH, Math.max(STANDS_HEIGHT, height + ARENA_DARK_BELOW - STANDS_ORIGIN.y));
     } else {
-      camera.setBounds(left, top, Math.max(width, viewWidth), Math.max(height + below, viewHeight));
+      // A room bigger than the view is followed a little way into the dark
+      // round it, so a player at its wall is never at the screen's edge; the
+      // yard's edges are drawn ground, and it is held to them.
+      const margin = this.place.room ? ROOM_DARK_MARGIN : 0;
+      const across = placeSpan(width, viewWidth, margin);
+      const down = placeSpan(height, viewHeight, margin);
+      camera.setBounds(across.start, down.start, across.length, down.length);
     }
     this.panelLean.boundsWereSet();
     camera.setZoom(zoom);
