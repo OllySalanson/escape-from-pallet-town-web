@@ -361,7 +361,6 @@ import type { ArenaIntroSceneData } from './ArenaIntroScene';
 import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
 import { OPENING_MS, openingFrame, opensWithAFirstLook, type OpeningRest } from '../base/hallOpening';
-import { cloudGlanceFrame, glancesAtTheCloud, type GlanceRest } from '../base/cloudGlance';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
 import { colosseumCrowdLayer, crowdShare, crowdTakesTheView, lapLine, moodAsTheyGo, moodOnTheRail, standsBehind, type CrowdMood } from '../base/arenaCrowd';
 import { RAID_ARENA_CROWD_SHEET } from '../base/raidArenaSheet';
@@ -670,6 +669,10 @@ const FOG_LISTENS_AFTER_MS = 200;
 const CLOUD_LOOK_PAN_MS = 1_100;
 /** How long it stays on the place once it is awake, its name up, before it comes back. */
 const CLOUD_LOOK_HOLD_MS = 1_600;
+/** How far behind Oak the view trails as it goes with him to his lab's cloud: the time it takes to close most of the gap. */
+const OAK_FOLLOWED_EASE_MS = 220;
+/** How long the view stays on Oak at his lab's cloud, its edge stirring, before it comes back to the player. */
+const OAK_HOME_HOLD_MS = 1_200;
 /** How long the end of the replay stays on the floor before the view comes back to the hall. */
 const REPLAY_HOLD_MS = 900;
 /** How often a held raid room is told this player is getting ready, and asked who else is. */
@@ -1175,11 +1178,6 @@ export class BaseScene extends Phaser.Scene {
    * which ends it as a key does.
    */
   private opening: { elapsedMs: number; readonly rest: OpeningRest; tapped: boolean } | null = null;
-  /**
-   * The view gone out over the pit's cloud and back while Oak says the town is
-   * under it (`base/cloudGlance.ts`); his box waits until it is back.
-   */
-  private cloudGlance: { elapsedMs: number; readonly rest: GlanceRest } | null = null;
   /** A jump over the fence, while one is going on. */
   private jump: {
     elapsedMs: number;
@@ -1427,6 +1425,13 @@ export class BaseScene extends Phaser.Scene {
   private sentIn = false;
   /** Oak on his way from THE BOLTHOLE's door to his lab's cloud (`oakToHisShore`): nobody is waiting there yet. */
   private oakGoesToHisShore = false;
+  /** Oak on his way to his lab's cloud with the view going with him, and his parcel in a thought over his head (`watchOakGoHome`). */
+  private oakGoingHome: {
+    readonly oak: ScriptedWalker;
+    readonly thought: Phaser.GameObjects.Container;
+    /** Where the view is, exactly: drawn rounded (`followOakHome`). */
+    readonly view: { x: number; y: number };
+  } | null = null;
   /** How long since the free way mark was last worked out (`settleTheWayOn`). */
   private wayOnCheckMs = WAY_ON_CHECK_MS;
   /**
@@ -1908,7 +1913,6 @@ export class BaseScene extends Phaser.Scene {
     this.railTileRead = null;
     this.jump = null;
     this.opening = null;
-    this.cloudGlance = null;
     this.fogLift = null;
     this.replay = null;
     this.redLineHeld = false;
@@ -1923,6 +1927,7 @@ export class BaseScene extends Phaser.Scene {
     this.intoJoysDoor = false;
     this.sentIn = false;
     this.oakGoesToHisShore = false;
+    this.oakGoingHome = null;
     this.wayOnCheckMs = WAY_ON_CHECK_MS;
     this.oakAtTheHouseDoor = null;
     this.followingJoyIn = null;
@@ -2642,15 +2647,6 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
-    // The view out over the pit's cloud as Oak names it: his box is read, and
-    // moved on only once the view is back (a press or a tap meanwhile is dropped).
-    if (this.cloudGlance) {
-      this.closePhrases();
-      this.boxClicked = false;
-      this.cloudGlance.elapsedMs += deltaMs;
-      return;
-    }
-
     // The partner coming out of its ball at the rail: the player watches.
     if (this.sendOut) {
       this.closePhrases();
@@ -2716,8 +2712,10 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
-    // The camera away watching a part of the harbour wake: the player waits for it.
+    // The camera away watching a part of the harbour wake, or going with Oak
+    // to his lab's cloud: the player waits for it.
     if (this.cloudLook) {
+      this.followOakHome(deltaMs);
       return;
     }
 
@@ -3150,11 +3148,7 @@ export class BaseScene extends Phaser.Scene {
     };
     this.arena.hush(Boolean(this.arenaPanel) || Boolean(this.telescope) || this.dialogBox.visible || Boolean(this.jump));
     this.arena.leanOver(peekDepth(this.hallView));
-    const glance = this.cloudGlance ? cloudGlanceFrame(this.cloudGlance.elapsedMs, this.cloudGlance.rest) : null;
-    if (glance?.done) {
-      this.cloudGlance = null;
-    }
-    this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile), glance && !glance.done ? glance.eye : middle);
+    this.arena.update(deltaMs, middle, isAtRim(this.targetTile ?? this.currentTile), middle);
     this.lightTheHallStone(this.arena.stoneLight);
     this.hallDoors?.update(deltaMs);
     this.tellTheLap(middle);
@@ -3164,14 +3158,7 @@ export class BaseScene extends Phaser.Scene {
     this.crowdLookMs = this.targetTile || this.peeking || this.arenaPanel || this.dialogBox.visible ? 0 : Math.max(0, this.crowdLookMs - deltaMs);
     this.railStandMs = this.targetTile || this.arenaPanel || this.dialogBox.visible || !isAtRim(this.currentTile) ? 0 : this.railStandMs + deltaMs;
     this.settleAim();
-    // Its last frame is the view it left from, set here: a box being read holds
-    // the hall's camera where it is, which would leave it a frame short of home.
-    if (glance) {
-      const camera = this.cameras.main;
-      camera.setScroll(glance.view.x - Math.floor(camera.width / 2), glance.view.y - Math.floor(camera.height / 2));
-    } else {
-      this.settleHallCamera(deltaMs, false);
-    }
+    this.settleHallCamera(deltaMs, false);
     this.leanTheFigure();
     this.keepThePortal(deltaMs);
   }
@@ -3958,22 +3945,6 @@ export class BaseScene extends Phaser.Scene {
     this.say(oakOpeningLines(houseName()), [OAK_AT_THE_RAIL]);
   }
 
-  /**
-   * Oak's "Our town's under cloud" shown as it is said: the view out over the
-   * pit's cloud and back (`base/cloudGlance.ts`), from wherever the camera
-   * stands as his box goes up, so it comes back to exactly there.
-   */
-  private glanceAtTheCloud(): void {
-    if (!glancesAtTheCloud({ hasPit: this.arena !== null, still: this.still })) {
-      return;
-    }
-    const camera = this.cameras.main;
-    this.cloudGlance = {
-      elapsedMs: 0,
-      rest: { view: { x: camera.scrollX + Math.floor(camera.width / 2), y: camera.scrollY + Math.floor(camera.height / 2) }, eye: this.figureMiddle() },
-    };
-  }
-
   /** The first look coming down, a frame on; any key or a tap and it is at the rail. */
   private advanceOpening(deltaMs: number): void {
     const opening = this.opening;
@@ -4627,13 +4598,32 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
-  /** Out at THE RAID ARENA's door, Oak turns to the player and says where they are off to: his one line home (`oakAtTheRail`). */
+  /**
+   * Out at THE RAID ARENA's door, Oak turns to the player and says where they
+   * are off to: his one line home (`oakAtTheRail`). The first time, with the
+   * town still all under cloud, it comes after the game's premise, word for
+   * word as it was said at the rail - "Our town's under cloud. Grab it back!"
+   * (`FIRST_WORDS.lab`). Said there, before the first jump, with only the
+   * pit's cloud over the vale in sight, five fresh players of 12 Dec 2026 and
+   * five more of 15 Dec read it as a figure of speech; every one of them got
+   * it the moment the cloud rolled off the P.C., a few steps from this door.
+   * Here it is said where its picture is, just before that.
+   */
   private oakSaysWhereTo(escort: Escort, oak: ScriptedWalker, plan: EscortPlan): void {
     // Stepping out in front of them, he turns back to them once he is there (`oakAtTheFront`).
     if (oak.standing) {
       oak.face(facingToward(oak.tile, this.currentTile));
     }
-    this.say([oakAtTheRail(this.savedGame.raidProgress, this.hurtAtBase())], [oak.tile], () => this.setOffWithOak(escort, oak, plan));
+    const progress = this.savedGame.raidProgress;
+    const premise = cloudBanksLifted(progress) === 0 && !hasHeard(progress.firstWordsHeard, 'lab');
+    if (premise) {
+      this.hearFirstWords('lab');
+    }
+    this.say(
+      [...(premise ? namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines) : []), oakAtTheRail(progress, this.hurtAtBase())],
+      [oak.tile],
+      () => this.setOffWithOak(escort, oak, plan),
+    );
   }
 
   /**
@@ -6014,13 +6004,19 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Out of the house, off its doorstep or spoken to (`oakWaitsAtTheHouseDoor`):
-   * the harbour is theirs now, and Oak says so in one box while the camera
-   * looks along the cloud to his lab and its edge stirs - what missions open,
-   * shown (`OAK_FREE_TO_EXPLORE`). Then he goes to stand at his lab's cloud
+   * the harbour is theirs now, and Oak says so in one box, to them, beside
+   * them (`OAK_FREE_TO_EXPLORE`). Then he goes to stand at his lab's cloud
    * with his own want, the parcel, in his thought bubble, said when they walk
    * up to him (`speakToShoreKeeper`), rather than called after them here with
    * its ribbon (the captain's homecoming, 10 Dec 2026: the parcel waits as a
-   * mission, not on the doorstep).
+   * mission, not on the doorstep) - and the view goes with him, the parcel
+   * over his head, sees the cloud's edge stir as he gets there, and comes back
+   * to them (`watchOakGoHome`). The view used to look along the cloud to his
+   * lab while he said it, with the player off the screen, and come back before
+   * he set off: five fresh players then stood outside the house wondering what
+   * was next, Mo finding the parcel only by a small arrow at the screen's edge
+   * and Bev never noticing it (usability retest, 15 Dec 2026). Now where the
+   * next job stands is seen before the arrow is needed.
    */
   private oakCallsYouBack(): void {
     const waiting = this.oakAtTheHouseDoor;
@@ -6035,32 +6031,19 @@ export class BaseScene extends Phaser.Scene {
     oak.face(facingToward(oak.tile, this.currentTile));
     const escort: Escort = { phase: 'talking', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: null };
     this.escort = escort;
-    const lab = CLOUD_BANKS.findIndex((bank) => bank.id === 'lab');
-    const looked = this.lookAtTheCloud(lab, true);
-    if (looked && !this.still) {
-      // There, its edge stirs as somebody walking into it does, and settles.
-      this.time.delayedCall(CLOUD_LOOK_PAN_MS, () => this.cloud?.bumped(CLOUD_BANKS[lab].look));
-    }
     this.say([OAK_FREE_TO_EXPLORE], [oak.tile], () => {
-      const on = (): void => {
-        this.sentIn = false;
-        this.escort = null;
-        this.oakToHisShore(oak);
-      };
-      if (looked) {
-        this.lookBackFromTheCloud(on);
-      } else {
-        on();
-      }
+      this.sentIn = false;
+      this.escort = null;
+      this.oakToHisShore(oak, true);
     });
   }
 
   /**
    * Oak walks from the door to his lab's cloud, and stands there as the
    * keeper at the shore: he is taken off it while he walks, so there is one
-   * of him.
+   * of him. `watched`, the view goes with him (`watchOakGoHome`).
    */
-  private oakToHisShore(oak: ScriptedWalker): void {
+  private oakToHisShore(oak: ScriptedWalker, watched = false): void {
     const mission = this.shoreKeeper?.mission;
     if (!mission || mission.errand.speaker !== OAK_DESIGN) {
       this.walkThroughDoor(oak, CHOOSING_ROOM);
@@ -6069,11 +6052,15 @@ export class BaseScene extends Phaser.Scene {
     this.dropShoreKeeper();
     const path = straightestPath(oak.tile, oak.facing, mission.shore, (tile) => this.isBlocked(tile) || sameTile(tile, this.currentTile));
     this.oakGoesToHisShore = true;
+    const watching = watched && path !== null && this.watchOakGoHome(oak, mission.errand.itemId);
     const stand = (): void => {
       this.oakGoesToHisShore = false;
       oak.destroy();
       if (!this.shoreKeeper && keeperAtTheShore(this.savedGame.raidProgress) === mission) {
         this.placeShoreKeeper();
+      }
+      if (watching) {
+        this.oakIsHome();
       }
     };
     if (!path) {
@@ -6081,6 +6068,59 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     oak.walk(path, stand);
+  }
+
+  /**
+   * The view goes with Oak as he walks to his lab's cloud, his parcel in a
+   * thought bubble over his head, a little behind him as a camera that follows
+   * somebody is: the player waits, as for any look at the cloud (`cloudLook`).
+   * None in a room, or with less motion asked for: he walks there as ever.
+   * Answers whether it went.
+   */
+  private watchOakGoHome(oak: ScriptedWalker, itemId: string): boolean {
+    if (this.still || this.place.room || this.cloudLook) {
+      return false;
+    }
+    const camera = this.cameras.main;
+    this.standStill();
+    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    camera.stopFollow();
+    this.oakGoingHome = { oak, thought: this.thinkingOf(itemId, HARBOUR_CLOUD_DEPTH + 0.02), view: { x: camera.midPoint.x, y: camera.midPoint.y } };
+    this.followOakHome(0);
+    return true;
+  }
+
+  /**
+   * A frame of the view going with Oak: eased toward him at the same pace at
+   * any frame rate, and drawn in whole pixels. The ease is kept exact and only
+   * the drawing rounded: rounded each frame, it stopped seven pixels short of
+   * him at 60fps, where a frame's share of the gap was under half a pixel.
+   */
+  private followOakHome(deltaMs: number): void {
+    const going = this.oakGoingHome;
+    if (!going) {
+      return;
+    }
+    const at = going.oak.drawnAt;
+    this.seatThought(going.thought, at, OAK_DESIGN);
+    const share = 1 - Math.exp(-Math.max(0, deltaMs) / OAK_FOLLOWED_EASE_MS);
+    going.view.x += (at.x + TILE_SIZE / 2 - going.view.x) * share;
+    going.view.y += (at.y + TILE_SIZE / 2 - going.view.y) * share;
+    this.cameras.main.centerOn(Math.round(going.view.x), Math.round(going.view.y));
+  }
+
+  /**
+   * Oak is at his lab's cloud, standing as its keeper with his own parcel in
+   * his thought: its edge stirs as somebody walking into it does, the view
+   * holds a moment, and comes back to the player.
+   */
+  private oakIsHome(): void {
+    const going = this.oakGoingHome;
+    this.oakGoingHome = null;
+    going?.thought.destroy();
+    const lab = CLOUD_BANKS.findIndex((bank) => bank.id === 'lab');
+    this.cloud?.bumped(CLOUD_BANKS[lab].look);
+    this.time.delayedCall(OAK_HOME_HOLD_MS, () => this.lookBackFromTheCloud());
   }
 
   /**
@@ -8617,6 +8657,11 @@ export class BaseScene extends Phaser.Scene {
     return this.savedGame.raidProgress.keysLearned?.includes('rail') === true;
   }
 
+  /** Whether the rail's `[SPACE] LOOK DOWN` is drawn on the screen: until the save has looked down, and through its second raid's way in. */
+  private railHintDrawn(): boolean {
+    return !this.railKeyLearned() || raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS;
+  }
+
   /**
    * A key used for the first time on this save, so the yard stops naming it.
    * The scene's copy of the game learns it too: every door and room hands that
@@ -8659,13 +8704,19 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const line = this.hintHere();
-    // The rail's SPACE is drawn too until it has been pressed: a player who
-    // had only ever been taken over by Oak stood at the rail of their second
-    // raid with nothing anywhere saying what to press (fresh-player playtest,
-    // 2 Dec 2026). The bar beside the game has no room for a SPACE tile.
-    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true) || (line === RAIL_HINT && !this.railKeyLearned());
+    // The rail's SPACE is drawn too until the second jump: a player who had
+    // only ever been taken over by Oak stood at the rail of their second raid
+    // with nothing anywhere saying what to press (fresh-player playtest, 2 Dec
+    // 2026), and drawn only until the first press, it had gone by the second
+    // rail, where Mo pressed SPACE only from memory and Bev said a newcomer who
+    // forgot would be stuck (usability retest, 15 Dec 2026). The bar beside
+    // the game has no room for a SPACE tile.
+    // Only its own key: a coin's, offered to somebody stood looking over the
+    // rail a while, stays on the bar, found rather than advertised.
+    const rail = line.startsWith(RAIL_HINT) && this.railHintDrawn();
+    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true);
     // In the house, only its own key is drawn, never the mat's way out beside it.
-    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : newcomer);
+    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : rail ? RAIL_HINT : newcomer);
   }
 
   /**
@@ -9273,11 +9324,11 @@ export class BaseScene extends Phaser.Scene {
    * The camera goes to the place waking, if it is out of sight, so the player
    * sees it open rather than reading its name in the corner. Answers whether it went.
    */
-  private lookAtTheCloud(bank: number, withOak = false): boolean {
+  private lookAtTheCloud(bank: number): boolean {
     const camera = this.cameras.main;
     const look = CLOUD_BANKS[bank]?.look;
     // Joy's own breath, the square's, is watched where it happens: from beside her.
-    if (!look || this.place.room || this.cloudLook || (this.escort && !withOak)) {
+    if (!look || this.place.room || this.cloudLook || this.escort) {
       return false;
     }
     const x = look.x * TILE_SIZE + TILE_SIZE / 2;
@@ -12103,21 +12154,17 @@ export class BaseScene extends Phaser.Scene {
     void audioManager.loadCries([species.dexId]);
     audioManager.play('itemObtained');
     audioManager.play('cry', { species: species.dexId });
-    this.hearFirstWords('lab');
-    // At the rail already, with the pit in front of them: Oak's words, and
-    // over they go - after BLUE, who takes the starter that beats it and goes
-    // first (the first-hour plan's NEW GAME). The square's want, Joy's, is in
-    // hand from here (`base/bankMissions.ts`) but not said: she gives it
-    // herself, ringing in on Oak's wireless after the first catch, with why
-    // she wants it (`world/firstCatch.ts`, `firstCatchCallsTheKeeperLines`).
-    // Said here, it was a nurse nobody had met wanting a bag for no reason
-    // (the captain, 8 Dec 2026).
-    this.say([receivedLine(houseName(), species)], about, () =>
-      this.rivalTakesHisBall(rivalStarterFor(starter), () => {
-        this.say(namedLines(FIRST_WORDS.lab, FIRST_WORDS.lab.lines), about);
-        this.glanceAtTheCloud();
-      }),
-    );
+    // At the rail already, with the pit in front of them, and over they go -
+    // after BLUE, who takes the starter that beats it and goes first (the
+    // first-hour plan's NEW GAME). Oak says nothing more here: his "Our
+    // town's under cloud" is said out at THE RAID ARENA's door after the first
+    // raid, with the town's cloud all round them (`oakSaysWhereTo`). The
+    // square's want, Joy's, is in hand from here (`base/bankMissions.ts`) but
+    // not said: she gives it herself, ringing in on Oak's wireless after the
+    // first catch, with why she wants it (`world/firstCatch.ts`,
+    // `firstCatchCallsTheKeeperLines`). Said here, it was a nurse nobody had
+    // met wanting a bag for no reason (the captain, 8 Dec 2026).
+    this.say([receivedLine(houseName(), species)], about, () => this.rivalTakesHisBall(rivalStarterFor(starter), () => undefined));
   }
 
   /**
@@ -13703,6 +13750,8 @@ const WAY_MARK_WALK_LIMIT = 400;
 const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
+/** How many jumps the rail's SPACE is drawn on the screen for, the second one included. */
+export const RAIL_HINT_DRAWN_THROUGH_RAIDS = 2;
 
 /** How far a ball on the rail rises off its ledge while it is looked at, in pixels: clear of the marker over the head of whoever faces it from below. */
 export const RAIL_BALL_LIFT = 10;

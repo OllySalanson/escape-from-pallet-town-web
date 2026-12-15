@@ -145,7 +145,13 @@ export interface WirelessYou {
 export interface WirelessContext {
   readonly currentMapId: WorldMapId;
   readonly currentPosition: GridPosition;
-  /** Where to head for a tile from here, when a door stands between (`areaRoutes.ts`). Absent is straight at it. */
+  /**
+   * Where to head for a tile from here: on the set the player reads, the tile
+   * the compass's needle would point at for it, a few steps along the walk
+   * there (`WorldScene.needleLeadTo`), so Oak's words and his pin name the way
+   * the needle points; for the compass's own asking, through the door when a
+   * door stands between (`areaRoutes.ts`). Absent is straight at it.
+   */
   readonly towards?: (target: GridPosition) => GridPosition;
   /** Walking steps from here to a tile, or undefined when it cannot be walked to now. Absent, nothing is measured. */
   readonly stepsTo?: (target: GridPosition) => number | undefined;

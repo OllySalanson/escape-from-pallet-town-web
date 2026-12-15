@@ -1,5 +1,7 @@
 # Oak's cloud line, shown as it is said
 
+> **Taken out on 15 Dec 2026.** Five more fresh players saw this glide and still read the line as a figure of speech, so the line moved, word for word, to THE RAID ARENA's door after the first raid, where the town's own cloud is all round the player, and the glide went (`docs/screens/raid-guidance/`). This page is the record of what it was.
+
 On a new game, the partner is handed over at THE RAID ARENA's rail and BLUE takes his ball and jumps. Then Oak says his one story line: **"Our town's under cloud. Grab it back!"**
 
 In the usability test of 12 Dec 2026, all five first-hour players stumbled on that line. Pat asked "grab what?", Nia asked "Which town? What cloud? Grab what back from whom?", Jo and Rosa hesitated, and Leo pressed past it without reading it. Every one of them understood it six minutes later, when the cloud rolled off the P.C. The idea worked once it was seen. The line came before the picture.

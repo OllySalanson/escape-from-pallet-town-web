@@ -244,9 +244,11 @@ describe('hunter disengagement wiring', () => {
     );
     // A placed Pokemon met on the map commits to its fight the same way: the
     // cry is read and the battle follows, so neither is billed. Nor is the
-    // world going to pieces into the fight (`world/battleWipe.ts`).
+    // world going to pieces into the fight (`world/battleWipe.ts`). Nor is the
+    // view's glance out to the ride Oak calls in and back, which the player
+    // cannot press through (`world/rideGlance.ts`).
     expect(clock.replace(/\s+/g, ' ')).toContain(
-      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.wireless !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
+      "this.pendingTrainerBattle || this.pendingWildBattle || this.battleWipe !== undefined || this.openingBriefingOpen || this.wireless !== undefined || this.rideGlance !== undefined || cutsceneRunning || this.runSession.race?.phase === 'countdown' ? 0 : deltaMs;",
     );
     // A race's countdown is the world's own beat too (`world/races.ts`).
     // And the same rule for an authored beat: the raid is charged for time the

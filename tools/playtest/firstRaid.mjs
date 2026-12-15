@@ -31,7 +31,11 @@
 // gets to the bag: once the catch is read through it runs the raid's clock on to
 // a minute left and stands there, so Oak calls the ride in without the thing and
 // says to follow the compass, and it is pictured with the compass turned to the
-// ride; then it walks out by that ride, the bag left lying.
+// ride; then it walks out by that ride, the bag left lying. With --wireless, once
+// the bag's lines are read, it calls Oak (O) as one fresh player of 15 Dec did,
+// pictures his set beside the compass and says what it said of the way home,
+// and puts it away (O). While Oak calls the ride in, the view's glance out to it
+// and back (`WorldScene.glanceAtTheRide`) is pictured along its way.
 //
 // It presses real keys into the real scene on stepped 60fps frames, so the seconds
 // it reports are game seconds, with a quarter of a second of a person's reaction
@@ -72,6 +76,7 @@ const missEvery = args.includes('--miss');
 const tryTheRide = args.includes('--try-the-ride');
 const greedy = args.includes('--greedy');
 const late = args.includes('--late');
+const wireless = args.includes('--wireless');
 const live = args.includes('--live');
 const touch = args.includes('--touch');
 if (touch && !phone) {
@@ -628,8 +633,15 @@ try {
         if (/^BLUE: "/.test(line)) {
           await lineShot('the-hunter-says');
         }
-        // Oak calling the ride in, once the mission's thing is in the pack.
-        if (/^OAK: (Got it|Leave it)/.test(line)) {
+        // Oak calling the ride in, once the mission's thing is in the pack,
+        // and the view's glance out to it and back while he says so.
+        // The box cannot be pressed on until the view is home, so the glance is
+        // pictured as it goes, the line typing under it, before the whole line is.
+        if (/^OAK: (Leave it|.*(coming to|here at|on its way))/.test(line)) {
+          for (let guard = 0; guard < 12 && (await inWorld(`b.rideGlance != null`)); guard += 1) {
+            await shot('the-ride-glance');
+            await wait(400);
+          }
           await lineShot('oak-calls-the-ride');
         }
         // Oak taking the catch to JOY, and JOY ringing in to give her bag, each on the caller's plate.
@@ -747,6 +759,29 @@ try {
         await lineShot('the-mission-said');
         await readOn();
         await shot('compass-home');
+        if (wireless) {
+          await tap('KeyO');
+          for (let guard = 0; guard < 40 && !(await inWorld(`b.describeForTest().wireless !== null`)); guard += 1) {
+            await wait(100);
+          }
+          await wait(900);
+          // It opens on whatever matters most - a hunter close by - so it is tuned along to the way home.
+          for (let guard = 0; guard < 8 && (await inWorld(`b.describeForTest().wireless?.tuned`)) !== 'home'; guard += 1) {
+            await tap('ArrowLeft');
+            await wait(300);
+          }
+          await wait(600);
+          const set = await inWorld(`b.describeForTest().wireless`);
+          // The needle is one of the compass's sixteen points, 0 north and 4 east.
+          const needle = await inWorld(`b.describeForTest().raid?.way?.needle ?? null`);
+          const points = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+          say(`Oak's wireless, tuned to ${set?.tuned ?? '?'}: "${set?.says ?? ''}"; the needle under the clock points ${needle === null ? '?' : points[needle]}`);
+          await shot('oaks-wireless-home');
+          await tap('KeyO');
+          for (let guard = 0; guard < 40 && (await inWorld(`b.describeForTest().wireless !== null`)); guard += 1) {
+            await wait(100);
+          }
+        }
         stage('The mission');
         await shot('the-mission-found');
         continue;

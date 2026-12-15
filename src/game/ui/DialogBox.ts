@@ -354,6 +354,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
     return this.visible ? this.textObject.text : '';
   }
 
+  /** The whole of the box up now, typed or not: what a scene waits on to show the thing a line names. */
+  public get boxText(): string {
+    return this.visible ? (this.typewriter?.currentMessage ?? '') : '';
+  }
+
   public get isDone(): boolean {
     return this.typewriter?.isDone ?? true;
   }

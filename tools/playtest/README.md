@@ -284,13 +284,17 @@ press once the board is put away. On the grid means within half a device pixel
 of it: a phone's game pixel is a fraction of a CSS pixel. `--before` reads a board that is still read out and counts its
 boxes (`docs/screens/cork-board/`).
 
-`oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--hunter=N] [--face=ride,glitter,guard,gate,box] [--live] [deploy options]`
+`oakWireless.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|landscape|small] [--at=3,40] [--stand=x,y] [--ride-called] [--hunter=N] [--face=ride,glitter,guard,gate,box] [--live] [deploy options]`
 plays Oak's wireless (`ui/OakWireless.ts`, O in a raid): at each `--at` second of
 the raid it brings the set up, tunes to every key with the arrows and photographs
 each, and fails unless the arrows reach every key and wrap round, the raid clock
 stood still while it was up, a click on a key and on a pin tunes to it, a click off
 the set puts it away, it comes back up on what was asked last and O puts it away.
-Everything Oak said is written to `said.json`. After each call it sends the compass
+Everything Oak said is written to `said.json`. `--stand=x,y` stands the player on that
+tile first and `--ride-called` opens the guided mission's ride as finding its thing does,
+so the way home is that ride: `--stand=74,141 --ride-called` on a new save's first raid is
+where the walk to WESTWARD ROAD's bike sets off south with the bike south-west
+(`docs/screens/raid-guidance/`). After each call it sends the compass
 under the clock after a thing (`--follow=home,job,favour:oaks-parcel`; the way home
 unless told): it tunes the set to it and puts the set away, and fails unless the
 compass is then after that thing (`describe().raid.way.thing` and `.asked`), green
