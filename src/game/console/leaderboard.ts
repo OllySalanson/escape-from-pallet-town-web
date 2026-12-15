@@ -107,6 +107,15 @@ type BoardStore = Pick<Storage, 'getItem' | 'setItem'>;
 export const DEVICE_BOARD_STORAGE_PREFIX = 'escape-from-pallet-town.console.board.';
 
 /**
+ * Who a score played under no name goes on this device's board as. It was
+ * dropped: ESC at ENTER YOUR NAME, or CANCEL at the console's name box, and
+ * the board went on saying NO SCORES YET over a 200 just played (Finn and
+ * Amira, usability test, 15 Dec 2026). It never goes to Pallet Town, whose
+ * names are each somebody's.
+ */
+export const UNNAMED_PLAYER = 'YOU';
+
+/**
  * This device's own board for one game: the best score under each name, best
  * first, ten of them - the same rule the shared board keeps per player. A
  * storage that is missing, refuses or holds rubbish is an empty board.
@@ -118,8 +127,10 @@ export class DeviceBoard {
     this.store = store;
   }
 
+  /** The board, with `me`'s rows marked - or, played with no name, the rows kept as `UNNAMED_PLAYER`. */
   public entries(game: string, me: string | null): BoardEntry[] {
-    return this.read(game).map((entry) => ({ name: entry.name, score: entry.score, mine: entry.name === me }));
+    const mine = me ?? UNNAMED_PLAYER;
+    return this.read(game).map((entry) => ({ name: entry.name, score: entry.score, mine: entry.name === mine }));
   }
 
   public record(game: string, name: string, score: number, at: number): void {
@@ -319,6 +330,19 @@ export class Leaderboards {
     } catch {
       return { where: 'device', entries: this.device.entries(game, me) };
     }
+  }
+
+  /**
+   * A score played under no name, kept on this device's board as
+   * `UNNAMED_PLAYER` and sent nowhere. False for a score no board takes.
+   */
+  public keepUnnamed(game: string, result: ConsoleScore): boolean {
+    const score = toConsoleScore(result);
+    if (!postableScore(score)) {
+      return false;
+    }
+    this.device.record(game, UNNAMED_PLAYER, score.score, this.now());
+    return true;
   }
 
   public async post(game: string, name: string, result: ConsoleScore): Promise<Posted> {

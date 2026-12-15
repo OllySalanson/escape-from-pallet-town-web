@@ -1,6 +1,6 @@
 import { COLUMN_MEASURES, escapeAttribute, pixelColumns, pixelCommitBar, pixelScreen, pixelTag, pixelWindow } from '../ui/pixelUi';
 import type { ConsoleGame } from './consoleGames';
-import { formatScore, type Board, type Posted, type WaitingSent } from './leaderboard';
+import { UNNAMED_PLAYER, formatScore, type Board, type Posted, type WaitingSent } from './leaderboard';
 import { NAME_CHARACTERS_WORDS, PLAYER_NAME_MAX_LENGTH } from './playerName';
 
 /**
@@ -122,14 +122,16 @@ export function scoreLine(posted: Posted, score: number): string | undefined {
 }
 
 /**
- * What a player is told when the name a game asked for at its end could not
- * be kept - taken, or not checked - so the score went on no board.
+ * What a player is told of a game played under no name kept - none typed, or
+ * one that could not be checked as theirs: the score is on this console's
+ * board as `UNNAMED_PLAYER` (`kept`), or on none, being no score a board takes.
  */
-export function unnamedScoreLine(score: number, typed: string | null): string {
+export function unnamedScoreLine(score: number, typed: string | null, kept: boolean): string {
   const points = formatScore(score);
+  const where = kept ? `on this console's board as ${UNNAMED_PLAYER}` : 'on no board';
   return typed
-    ? `${typed} could not be checked as yours, so your ${points} is on no board. Pick a name with N at the console.`
-    : `Your ${points} is on no board. Pick a name with N at the console.`;
+    ? `${typed} could not be checked as yours, so your ${points} is ${where}. Pick a name with N at the console.`
+    : `Your ${points} is ${where}. Pick a name with N at the console.`;
 }
 
 /** What the menu says after it has tried the scores waiting on this console. */

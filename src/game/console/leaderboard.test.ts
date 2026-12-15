@@ -11,6 +11,7 @@ import {
   MAX_WAITING_SCORES,
   POST_ANSWER_MS,
   postableScore,
+  UNNAMED_PLAYER,
   WaitingScores,
   type BoardEntry,
   type ConsoleScore,
@@ -195,6 +196,25 @@ describe('the board the console shows', () => {
     const boards = new Leaderboards(palletTown(false).remote, device);
     expect(await boards.post('pallet-blocks', 'ASH', game(800))).toBe('device');
     expect(device.entries('pallet-blocks', 'ASH')).toEqual([{ name: 'ASH', score: 800, mine: true }]);
+  });
+
+  // Finn and Amira, usability test, 15 Dec 2026: a score played under no
+  // name was dropped, and the board said NO SCORES YET over it.
+  it("keeps a score played under no name on this device's board as YOU, the player's own, and sends it nowhere", async () => {
+    const device = new DeviceBoard(memoryStore());
+    const town = palletTown(false);
+    const waiting = new WaitingScores(memoryStore());
+    const boards = new Leaderboards(town.remote, device, () => 5, waiting);
+    expect(boards.keepUnnamed('pallet-blocks', game(200))).toBe(true);
+    boards.keepUnnamed('pallet-blocks', game(150));
+    expect(await boards.load('pallet-blocks', null)).toEqual({ where: 'device', entries: [{ name: UNNAMED_PLAYER, score: 200, mine: true }] });
+    // Named since, the row is somebody else's on this console.
+    expect(device.entries('pallet-blocks', 'ASH')).toEqual([{ name: UNNAMED_PLAYER, score: 200, mine: false }]);
+    expect(town.posted).toEqual([]);
+    expect(waiting.all()).toEqual([]);
+    // A score no game could finish on goes on no board here either.
+    expect(boards.keepUnnamed('pallet-blocks', game(900, { durationMs: 10 }))).toBe(false);
+    expect(device.entries('pallet-blocks', null)).toEqual([{ name: UNNAMED_PLAYER, score: 200, mine: true }]);
   });
 
   it('sends nowhere a score no game could finish on', async () => {
