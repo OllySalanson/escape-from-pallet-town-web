@@ -470,12 +470,7 @@ function teamCard(view: ThingsScreen): string {
   const free = '<span class="things-place"><button type="button" class="things-member is-free" data-team-open tabindex="-1" aria-label="Your team"></button><small class="things-tag"></small></span>'.repeat(
     Math.max(0, TEAM_PLACES - view.team.length),
   );
-  const worn = view.pack.itemId
-    ? `<span class="things-place things-worn-place"><span class="things-worn" role="img" aria-label="Wearing the ${escapeAttribute(
-        view.pack.name,
-      )}">${itemIcon(view.pack.itemId, view.pack.name)}</span><small class="things-tag">Worn</small></span>`
-    : '';
-  return `<section class="px-window things-team"><header class="px-heading"><span class="things-side-name">Next raid</span><small>Team ${view.team.length} of ${TEAM_PLACES}</small></header><div class="things-team-strip">${members}${free}${worn}</div></section>`;
+  return `<section class="px-window things-team"><header class="px-heading"><span class="things-side-name">Next raid</span><small>Team ${view.team.length} of ${TEAM_PLACES}</small></header><div class="things-team-strip">${members}${free}</div></section>`;
 }
 
 function packCard(view: ThingsScreen): string {
@@ -491,7 +486,10 @@ function packCard(view: ThingsScreen): string {
       return [left > 0 ? 'is-locked' : '', bigBlock(placement)].filter(Boolean).join(' ');
     },
   });
-  return `<section class="px-window px-tone-risk things-pack"><header class="px-heading"><span class="things-pack-name">${escapeAttribute(
+  // The pack worn, its own picture on its heading: it stood in a place of its
+  // own at the end of the team over the word WORN.
+  const worn = view.pack.itemId ? itemIcon(view.pack.itemId, '') : '';
+  return `<section class="px-window px-tone-risk things-pack"><header class="px-heading"><span class="things-pack-name">${worn}${escapeAttribute(
     view.pack.name,
   )}<b class="things-count" aria-label="${view.pack.used} of ${view.pack.total} squares">${view.pack.used}/${view.pack.total}</b></span><small>At risk</small></header><div class="things-pack-body">${grid}</div></section>`;
 }
@@ -514,6 +512,31 @@ function lockerCard(view: ThingsScreen): string {
   } squares">${view.locker.used}/${view.locker.total}</b></p>${
     view.findRoom ? '<button type="button" class="px-window px-button things-find-open" data-find-open tabindex="-1">Room for a find</button>' : ''
   }</div></section>`;
+}
+
+/**
+ * The locker shut: its padlock over how full it is, and nothing else, while
+ * all it keeps is what the pack shows lined. It is the door to ROOM FOR A
+ * FIND, and the card under it says what it is (`lockerDoorCard`).
+ */
+function shutLockerCard(view: ThingsScreen): string {
+  const count = `<b class="things-count">${view.locker.used}/${view.locker.total}</b>`;
+  const label = `Locker, ${view.locker.used} of ${view.locker.total} squares kept`;
+  return `<section class="px-window px-tone-secure things-locker is-shut"><header class="px-heading">${iconMarkup('padlock', '')}</header>${
+    view.findRoom
+      ? `<button type="button" class="px-button things-locker-door" data-find-open tabindex="-1" aria-label="${label}">${count}</button>`
+      : `<p class="things-locker-door" aria-label="${label}">${count}</p>`
+  }</section>`;
+}
+
+/** What the card says on the shut locker: what it keeps, and its door to keep room for a find. */
+export function lockerDoorCard(used: number, total: number): string {
+  return `<div class="things-hand-thing">${iconMarkup('padlock', '')}<div class="things-hand-words"><span>Locker</span><small>Kept on a wipe · ${used} of ${total} squares, padlocked in the pack.</small></div></div><div class="things-hand-keys">${keyButton(
+    'ENTER',
+    'Room for a find',
+    'data-hand="finds"',
+    'is-primary',
+  )}</div>`;
 }
 
 /** Where the thing under the cursor is: still at home, in the pack, in the locker, or being carried. */
@@ -707,9 +730,69 @@ const emptyScreen: ThingsScreen = {
   locker: { layout: packContents({}, { width: 0, height: 0 }), used: 0, total: 0 },
 };
 
-/** The whole screen: home on the left; the next raid's team, pack and locker on the right; what the cursor is on underneath. */
+/**
+ * Whether the next raid's team is drawn: while one of them would be lost on a
+ * wipe, when which of them the locker keeps is a choice to make (L). A partner
+ * alone, or a team the locker keeps whole, is nothing to choose, only words:
+ * who goes is chosen on the POKéMON tab beside this one.
+ */
+export function teamShown(view: ThingsScreen): boolean {
+  return view.team.some((one) => one.fate === 'risk');
+}
+
+/**
+ * Whether the locker is drawn open: once it keeps something the pack does not
+ * already show - a Pokémon, or room for a find - or something is carried over
+ * it. What it keeps of the pack is lined and padlocked in the pack, where it
+ * is, so until then the locker stands shut beside it: its padlock and how full.
+ */
+export function lockerOpen(view: ThingsScreen): boolean {
+  const kept = view.locker.layout;
+  return kept.cargo.length > 0 || kept.placements.some((placement) => isFoundOnly(placement.itemId)) || view.ghosts?.locker !== undefined;
+}
+
+/**
+ * The whole screen: home on the left, the next raid's pack beside it, what the
+ * cursor is on underneath - and the team over the pack and the locker beside
+ * it only while they have something to show (`teamShown`, `lockerShown`). It
+ * opened on all five, sixty-one words by one player's count, and every one of
+ * five read it as a wall (usability re-test, 15 Dec 2026).
+ */
 export function thingsScreen(view: ThingsScreen, hand: string): string {
-  return `<main class="px-body things-layout">${stashCard(view)}${teamCard(view)}${packCard(view)}${lockerCard(view)}<section class="px-window px-plate things-hand" data-hand-card>${hand}</section></main>`;
+  const team = teamShown(view);
+  return `<main class="px-body things-layout"${team ? ' data-team' : ''}>${stashCard(view)}${team ? teamCard(view) : ''}${packCard(view)}${
+    lockerOpen(view) ? lockerCard(view) : shutLockerCard(view)
+  }<section class="px-window px-plate things-hand" data-hand-card>${hand}</section></main>`;
+}
+
+/** One key the card under the stash offers, read off its button. */
+export interface HandKey {
+  /** The key in the button: ENTER, L, BKSP. */
+  readonly key: string;
+  /** What the button does (`data-hand`). */
+  readonly deed: string;
+  /** The button's own words. */
+  readonly words: string;
+  readonly disabled: boolean;
+}
+
+/** The keys line's short word for a card's deed, where the button's own is long. */
+const LINE_WORDS: Partial<Record<string, string>> = { pack: 'pack', out: 'out', turn: 'turn', drop: 'put down', cancel: 'put back', team: 'Pokémon', finds: 'open' };
+
+/**
+ * The keys line, for where the cursor is: the keys the card under the stash
+ * offers for the thing the cursor is on, and the chest's pocket keys while it
+ * is in the chest. It named eight keys wherever the cursor was - L and BKSP on
+ * things they did nothing to - and was a wall to every one of five players
+ * (usability re-test, 15 Dec 2026). A phone's tray offers the letter keys it
+ * names (`helpLineKeys`), so a key the card offers is never left off it.
+ */
+export function thingsKeysLine(keys: readonly HandKey[], options: { readonly pockets: boolean }): string {
+  const named = keys
+    .filter((one) => !one.disabled)
+    .map((one) => `${one.key} ${one.words === 'Wear it' ? 'wear' : (LINE_WORDS[one.deed] ?? (one.words.split(' · ')[0] ?? '').toLowerCase())}`);
+  const back = keys.some((one) => one.key === 'ESC') ? [] : ['ESC back'];
+  return ['ARROWS move', ...named, ...(options.pockets ? ['Q E tab'] : []), ...back].join(' · ');
 }
 
 /** Who a stone would go to: every Pokémon the player has, with whether it would work, best first. */

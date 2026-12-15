@@ -783,11 +783,18 @@ describe('a small window', () => {
     expect(body(':where(.pixel-ui) .workshop-cost small')).toContain('white-space: nowrap;');
   });
 
-  it("gives the chest its eight squares across: the locker stands beside the team, over the pack", () => {
+  it("gives the chest its eight squares across: the locker stands over the pack, beside the team when it is drawn", () => {
     // The chest does not scroll sideways, so what was past its third square could not be seen at all.
     // A wider window takes the same arrangement wherever its chest would be cut (1920x1080: `chestIsSqueezed`).
-    const areas = body(".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout").replace(/\s+/g, ' ');
-    expect(areas).toContain("grid-template-areas: 'team team locker' 'stash pack pack' 'hand hand hand';");
+    const tight = ".pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout";
+    expect(body(tight).replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash locker locker' 'stash pack pack' 'hand hand hand';");
+    expect(body(`${tight}[data-team]`).replace(/\s+/g, ' ')).toContain("grid-template-areas: 'team team locker' 'stash pack pack' 'hand hand hand';");
+  });
+
+  // The usability re-test, 15 Dec 2026: YOUR THINGS opens on the chest and the pack, and the team only while one of it is at risk.
+  it('lays YOUR THINGS out with no row for the team until it is drawn', () => {
+    expect(body(':where(.pixel-ui) .things-layout').replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash pack locker' 'hand hand hand';");
+    expect(body('.pixel-ui .things-layout[data-team]').replace(/\s+/g, ' ')).toContain("grid-template-areas: 'stash team team' 'stash pack locker' 'hand hand hand';");
   });
 
   it("stands ROOM FOR A FIND beside the locker's squares in a small window", () => {

@@ -165,9 +165,13 @@ try {
   if (!(await page.evaluate(`document.querySelector('#screens .things-menu .things-pack')?.textContent.includes('At risk')`))) {
     fail('the next raid pack is not shown');
   }
-  if (!(await page.evaluate(`document.querySelector('#screens .things-menu .things-team')?.textContent.includes('Next raid')`))) {
-    fail('the next raid team is not shown');
-  }
+  // The team over the pack only while one of it is at risk, when who the
+  // locker keeps is a choice; the screen opens on the chest and the pack
+  // (usability re-test, 15 Dec 2026).
+  const teamDrawn = await page.evaluate(`Boolean(document.querySelector('#screens .things-menu .things-team'))`);
+  const atRisk = await page.evaluate(`(() => { const g = window.__escapeFromPalletTownGame__; const flow = g.scene.getScene('things').flow; return flow.party.some((one) => flow.partnerOnRaid?.id !== one.id && !flow.securesPokemon(one.id)); })()`);
+  if (teamDrawn !== atRisk) fail(`the next raid team is ${teamDrawn ? '' : 'not '}drawn with ${atRisk ? 'one' : 'nobody'} at risk`);
+  if (await page.evaluate(`Boolean(document.querySelector('#screens .things-menu .things-worn'))`)) fail('the pack worn stands in a place of its own');
   // L on a Potion in the pack the locker keeps lets go of it, and L again keeps
   // it: the block's lining comes and goes, and the save remembers.
   const lined = () => page.evaluate(`document.querySelectorAll('#screens .things-menu [data-grid="pack"] .is-locked').length`);

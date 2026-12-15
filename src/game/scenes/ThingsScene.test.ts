@@ -447,6 +447,30 @@ describe('locking from YOUR THINGS', () => {
     expect((scene as unknown as { flow: { securesPokemon(id: string): boolean } }).flow.securesPokemon(rattata)).toBe(true);
   });
 
+  // The usability re-test, 15 Dec 2026: the team is drawn only while one of
+  // it is at risk, so the one the locker keeps is let go from its own squares.
+  it('lets go of the Pokémon the locker keeps on L or BKSP on its own squares, which draws the team again', () => {
+    const scene = thingsOver({}, 10, true, 'pidgey');
+    const saves = (scene as unknown as { saveManager: SaveManager }).saveManager;
+    saves.chooseBench(saves.load()!.stash.listPokemon().map((one) => one.id));
+    scene.reload();
+    scene.render();
+    const flow = (scene as unknown as { flow: { securedPokemon: readonly { id: string }[]; securesPokemon(id: string): boolean } }).flow;
+    const pidgey = flow.securedPokemon[0].id;
+    expect(scene.overlay.root.innerHTML).not.toContain('things-team');
+    expect(scene.overlay.root.innerHTML).toContain(`data-grid-piece="cargo:${pidgey}"`);
+    const piece = { closest: () => null, classList: { contains: () => false }, dataset: { gridOwner: 'locker', gridPiece: `cargo:${pidgey}` } };
+    (scene as unknown as { toggleLock(piece: unknown): void }).toggleLock(piece);
+    expect(flow.securesPokemon(pidgey)).toBe(false);
+    expect(scene.overlay.root.innerHTML).toContain('things-team');
+    // BKSP on it, the arranging's take-out, likewise.
+    (scene as unknown as { lockPokemon(id: string): void }).lockPokemon(pidgey);
+    expect(flow.securesPokemon(pidgey)).toBe(true);
+    const host = (scene as unknown as { arranging: { host: { remove(name: string, ref: unknown): boolean } } }).arranging.host;
+    expect(host.remove('locker', { kind: 'cargo', cargoId: pidgey })).toBe(true);
+    expect(flow.securesPokemon(pidgey)).toBe(false);
+  });
+
   it('never puts the partner in the locker', () => {
     const scene = thingsOver({}, 10, true);
     (scene as unknown as { lockPokemon(id: string): void }).lockPokemon('home-1');
