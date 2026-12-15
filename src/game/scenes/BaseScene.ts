@@ -669,6 +669,10 @@ const FOG_LISTENS_AFTER_MS = 200;
 const CLOUD_LOOK_PAN_MS = 1_100;
 /** How long it stays on the place once it is awake, its name up, before it comes back. */
 const CLOUD_LOOK_HOLD_MS = 1_600;
+/** How far behind Oak the view trails as it goes with him to his lab's cloud: the time it takes to close most of the gap. */
+const OAK_FOLLOWED_EASE_MS = 220;
+/** How long the view stays on Oak at his lab's cloud, its edge stirring, before it comes back to the player. */
+const OAK_HOME_HOLD_MS = 1_200;
 /** How long the end of the replay stays on the floor before the view comes back to the hall. */
 const REPLAY_HOLD_MS = 900;
 /** How often a held raid room is told this player is getting ready, and asked who else is. */
@@ -1421,6 +1425,13 @@ export class BaseScene extends Phaser.Scene {
   private sentIn = false;
   /** Oak on his way from THE BOLTHOLE's door to his lab's cloud (`oakToHisShore`): nobody is waiting there yet. */
   private oakGoesToHisShore = false;
+  /** Oak on his way to his lab's cloud with the view going with him, and his parcel in a thought over his head (`watchOakGoHome`). */
+  private oakGoingHome: {
+    readonly oak: ScriptedWalker;
+    readonly thought: Phaser.GameObjects.Container;
+    /** Where the view is, exactly: drawn rounded (`followOakHome`). */
+    readonly view: { x: number; y: number };
+  } | null = null;
   /** How long since the free way mark was last worked out (`settleTheWayOn`). */
   private wayOnCheckMs = WAY_ON_CHECK_MS;
   /**
@@ -1916,6 +1927,7 @@ export class BaseScene extends Phaser.Scene {
     this.intoJoysDoor = false;
     this.sentIn = false;
     this.oakGoesToHisShore = false;
+    this.oakGoingHome = null;
     this.wayOnCheckMs = WAY_ON_CHECK_MS;
     this.oakAtTheHouseDoor = null;
     this.followingJoyIn = null;
@@ -2700,8 +2712,10 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
 
-    // The camera away watching a part of the harbour wake: the player waits for it.
+    // The camera away watching a part of the harbour wake, or going with Oak
+    // to his lab's cloud: the player waits for it.
     if (this.cloudLook) {
+      this.followOakHome(deltaMs);
       return;
     }
 
@@ -5990,13 +6004,19 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Out of the house, off its doorstep or spoken to (`oakWaitsAtTheHouseDoor`):
-   * the harbour is theirs now, and Oak says so in one box while the camera
-   * looks along the cloud to his lab and its edge stirs - what missions open,
-   * shown (`OAK_FREE_TO_EXPLORE`). Then he goes to stand at his lab's cloud
+   * the harbour is theirs now, and Oak says so in one box, to them, beside
+   * them (`OAK_FREE_TO_EXPLORE`). Then he goes to stand at his lab's cloud
    * with his own want, the parcel, in his thought bubble, said when they walk
    * up to him (`speakToShoreKeeper`), rather than called after them here with
    * its ribbon (the captain's homecoming, 10 Dec 2026: the parcel waits as a
-   * mission, not on the doorstep).
+   * mission, not on the doorstep) - and the view goes with him, the parcel
+   * over his head, sees the cloud's edge stir as he gets there, and comes back
+   * to them (`watchOakGoHome`). The view used to look along the cloud to his
+   * lab while he said it, with the player off the screen, and come back before
+   * he set off: five fresh players then stood outside the house wondering what
+   * was next, Mo finding the parcel only by a small arrow at the screen's edge
+   * and Bev never noticing it (usability retest, 15 Dec 2026). Now where the
+   * next job stands is seen before the arrow is needed.
    */
   private oakCallsYouBack(): void {
     const waiting = this.oakAtTheHouseDoor;
@@ -6011,32 +6031,19 @@ export class BaseScene extends Phaser.Scene {
     oak.face(facingToward(oak.tile, this.currentTile));
     const escort: Escort = { phase: 'talking', pause: null, oak, spot: null, arrive: () => undefined, mission, joy: null };
     this.escort = escort;
-    const lab = CLOUD_BANKS.findIndex((bank) => bank.id === 'lab');
-    const looked = this.lookAtTheCloud(lab, true);
-    if (looked && !this.still) {
-      // There, its edge stirs as somebody walking into it does, and settles.
-      this.time.delayedCall(CLOUD_LOOK_PAN_MS, () => this.cloud?.bumped(CLOUD_BANKS[lab].look));
-    }
     this.say([OAK_FREE_TO_EXPLORE], [oak.tile], () => {
-      const on = (): void => {
-        this.sentIn = false;
-        this.escort = null;
-        this.oakToHisShore(oak);
-      };
-      if (looked) {
-        this.lookBackFromTheCloud(on);
-      } else {
-        on();
-      }
+      this.sentIn = false;
+      this.escort = null;
+      this.oakToHisShore(oak, true);
     });
   }
 
   /**
    * Oak walks from the door to his lab's cloud, and stands there as the
    * keeper at the shore: he is taken off it while he walks, so there is one
-   * of him.
+   * of him. `watched`, the view goes with him (`watchOakGoHome`).
    */
-  private oakToHisShore(oak: ScriptedWalker): void {
+  private oakToHisShore(oak: ScriptedWalker, watched = false): void {
     const mission = this.shoreKeeper?.mission;
     if (!mission || mission.errand.speaker !== OAK_DESIGN) {
       this.walkThroughDoor(oak, CHOOSING_ROOM);
@@ -6045,11 +6052,15 @@ export class BaseScene extends Phaser.Scene {
     this.dropShoreKeeper();
     const path = straightestPath(oak.tile, oak.facing, mission.shore, (tile) => this.isBlocked(tile) || sameTile(tile, this.currentTile));
     this.oakGoesToHisShore = true;
+    const watching = watched && path !== null && this.watchOakGoHome(oak, mission.errand.itemId);
     const stand = (): void => {
       this.oakGoesToHisShore = false;
       oak.destroy();
       if (!this.shoreKeeper && keeperAtTheShore(this.savedGame.raidProgress) === mission) {
         this.placeShoreKeeper();
+      }
+      if (watching) {
+        this.oakIsHome();
       }
     };
     if (!path) {
@@ -6057,6 +6068,59 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     oak.walk(path, stand);
+  }
+
+  /**
+   * The view goes with Oak as he walks to his lab's cloud, his parcel in a
+   * thought bubble over his head, a little behind him as a camera that follows
+   * somebody is: the player waits, as for any look at the cloud (`cloudLook`).
+   * None in a room, or with less motion asked for: he walks there as ever.
+   * Answers whether it went.
+   */
+  private watchOakGoHome(oak: ScriptedWalker, itemId: string): boolean {
+    if (this.still || this.place.room || this.cloudLook) {
+      return false;
+    }
+    const camera = this.cameras.main;
+    this.standStill();
+    this.cloudLook = { from: { x: camera.midPoint.x, y: camera.midPoint.y }, offset: { x: camera.followOffset.x, y: camera.followOffset.y }, back: false };
+    camera.stopFollow();
+    this.oakGoingHome = { oak, thought: this.thinkingOf(itemId, HARBOUR_CLOUD_DEPTH + 0.02), view: { x: camera.midPoint.x, y: camera.midPoint.y } };
+    this.followOakHome(0);
+    return true;
+  }
+
+  /**
+   * A frame of the view going with Oak: eased toward him at the same pace at
+   * any frame rate, and drawn in whole pixels. The ease is kept exact and only
+   * the drawing rounded: rounded each frame, it stopped seven pixels short of
+   * him at 60fps, where a frame's share of the gap was under half a pixel.
+   */
+  private followOakHome(deltaMs: number): void {
+    const going = this.oakGoingHome;
+    if (!going) {
+      return;
+    }
+    const at = going.oak.drawnAt;
+    this.seatThought(going.thought, at, OAK_DESIGN);
+    const share = 1 - Math.exp(-Math.max(0, deltaMs) / OAK_FOLLOWED_EASE_MS);
+    going.view.x += (at.x + TILE_SIZE / 2 - going.view.x) * share;
+    going.view.y += (at.y + TILE_SIZE / 2 - going.view.y) * share;
+    this.cameras.main.centerOn(Math.round(going.view.x), Math.round(going.view.y));
+  }
+
+  /**
+   * Oak is at his lab's cloud, standing as its keeper with his own parcel in
+   * his thought: its edge stirs as somebody walking into it does, the view
+   * holds a moment, and comes back to the player.
+   */
+  private oakIsHome(): void {
+    const going = this.oakGoingHome;
+    this.oakGoingHome = null;
+    going?.thought.destroy();
+    const lab = CLOUD_BANKS.findIndex((bank) => bank.id === 'lab');
+    this.cloud?.bumped(CLOUD_BANKS[lab].look);
+    this.time.delayedCall(OAK_HOME_HOLD_MS, () => this.lookBackFromTheCloud());
   }
 
   /**
@@ -9260,11 +9324,11 @@ export class BaseScene extends Phaser.Scene {
    * The camera goes to the place waking, if it is out of sight, so the player
    * sees it open rather than reading its name in the corner. Answers whether it went.
    */
-  private lookAtTheCloud(bank: number, withOak = false): boolean {
+  private lookAtTheCloud(bank: number): boolean {
     const camera = this.cameras.main;
     const look = CLOUD_BANKS[bank]?.look;
     // Joy's own breath, the square's, is watched where it happens: from beside her.
-    if (!look || this.place.room || this.cloudLook || (this.escort && !withOak)) {
+    if (!look || this.place.room || this.cloudLook || this.escort) {
       return false;
     }
     const x = look.x * TILE_SIZE + TILE_SIZE / 2;
