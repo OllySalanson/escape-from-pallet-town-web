@@ -27,9 +27,10 @@
 // with Oak, who takes it, and the house wakes; then to its door, where the
 // key turns and the door goes up, and Oak sends them in. In they go - the
 // partner jumps up onto its cushion and rests there - and out again: Oak waited by the door,
-// says the harbour is theirs as the camera looks along the cloud to his lab,
-// and goes to stand at his lab's cloud. Walked up to there, he says his
-// parcel, and MISSION 3's ribbon is stamped.
+// says the harbour is theirs, and goes to stand at his lab's cloud with the
+// view going with him, his parcel over his head, and back to them once the
+// cloud's edge has stirred there. Walked up to there, he says his parcel, and
+// MISSION 3's ribbon is stamped.
 //
 // --mission=3 and --mission=4: from the third mission on, his short walk. Home
 // with OAK'S PARCEL, Oak at the rail says "Come on, this way!", and out they go to
@@ -330,7 +331,7 @@ try {
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
       hallWalk: b.hallWalk ? { leg: b.hallWalk.leg, oak: b.hallWalk.oak.tile } : null,
-      oakAtTheRail: Boolean(b.figures?.get('prof-oak')?.visible), runner: Boolean(b.runnerWayMarks), looking: Boolean(b.cloudLook),
+      oakAtTheRail: Boolean(b.figures?.get('prof-oak')?.visible), runner: Boolean(b.runnerWayMarks), looking: Boolean(b.cloudLook), withOak: Boolean(b.oakGoingHome),
     }; })()`);
 
   // --- A raid, out by any exit, and its result ---------------------------------
@@ -605,10 +606,14 @@ try {
       await wait(300);
       await shot('the-harbour-awake', true);
     }
+    // Once he has said it, the view goes with him to his lab's cloud, and is
+    // pictured along the way until it is back with the player.
     if (at.looking && !sawLook && mission === 2 && cameOut) {
-      sawLook = true;
-      await wait(1300);
-      await shot('free-to-explore-the-cloud-stirs', true);
+      sawLook = at.withOak && !at.line && heard.some((line) => /free to explore/.test(line)) ? 'with-oak' : 'elsewhere';
+      for (let frame = 1; frame <= 8 && (await state())?.looking; frame += 1) {
+        await shot(`the-view-goes-with-oak-${frame}`, frame === 2 || frame === 4);
+        await wait(700);
+      }
     }
     if (at.door && !sawDoor) {
       sawDoor = true;
@@ -801,7 +806,7 @@ try {
     const free = heard.findIndex((line) => /free to explore/.test(line));
     const parcel = heard.findIndex((line) => /PARCEL's lost/.test(line));
     check(sentIn >= 0 && free > sentIn, 'the harbour is said to be theirs after the house, not in its reveal');
-    check(sawLook, 'as he says it the camera looks along the cloud to his lab');
+    check(sawLook === 'with-oak', `once he has said it, the view goes with him to his lab's cloud (${sawLook})`);
     check(!heard.some((line) => /Wait!/.test(line)), 'nobody calls "Wait!" after them off the doorstep');
     check(parcel > free && atTheLab.some((line) => /PARCEL's lost on HIGH MOOR/.test(line)), `the parcel is said when they walk up to him at his lab (${JSON.stringify(atTheLab)})`);
     check(progress.errands.find((e) => e.id === 'bolthole-key')?.status === 'completed', 'the key was handed over');
