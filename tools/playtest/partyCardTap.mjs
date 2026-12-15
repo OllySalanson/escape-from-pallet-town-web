@@ -106,6 +106,8 @@ try {
     await press('Space', 500);
   }
   if ((await read()).mode !== 'main') throw new Error('never reached the commands');
+  // The panel takes no press for a moment after it comes up (`RELEASE_ARMING_MS`).
+  await sleep(800);
   if (device) {
     // Keys put a phone out of touch play: a touch at the top of the page puts it back, and its pad up.
     await touchTap(page, device.width / 2, 4);

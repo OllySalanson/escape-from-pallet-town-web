@@ -1,7 +1,7 @@
 // PALLET BLOCKS played to its end under no name, as Finn played it (usability
 // test, 15 Dec 2026): "NEW HIGH SCORE! 200 / ENTER YOUR NAME", ESC, and the
 // board then said NO SCORES YET - the score was dropped. Offline, as the test
-// machine was: Pallet Town's boards are blocked, so the board is this console's.
+// machine was, so the board is this console's.
 //
 // Continues a save into THE BOLTHOLE upstairs, sits at the console, photographs
 // the GAMES menu with PALLET BLOCKS' keys on its help line, plays a game by
@@ -31,10 +31,10 @@ const browser = await launchBrowser({ window: { width: 1280, height: 720 } });
 let failed = true;
 const report = {};
 try {
+  // Offline to Pallet Town, as the usability test's machine was: a driver's
+  // page never reaches the project's services (`PROJECT_URLS` in `browser.mjs`).
   const page = await browser.openPage(null, { save });
-  // Offline to Pallet Town, as the usability test's machine was.
-  await page.send('Network.enable');
-  await page.send('Network.setBlockedURLs', { urls: ['*supabase.co*'] });
+  await page.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   await page.send('Page.navigate', { url: url.href });
   await page.waitFor(sceneIs('title'), { timeoutMs: 90_000 });
   await page.evaluate(`(() => { const t = ${GAME}.scene.getScene('title'); t.choice = 'continue'; t.chooseSelected(); })()`);
