@@ -326,6 +326,15 @@ async function stopRun(runId, why) {
   console.log(`stopped ${runId}${why ? `: ${why}` : ''}`);
 }
 
+/**
+ * Waits for the page's next two renderings, or half a second if it renders
+ * none: the stage re-fits to a changed pixel ratio with the first of them
+ * (`watchPixelRatio`), never with the override that changed it.
+ */
+function letTheStageRefit(page) {
+  return page.evaluate(`new Promise((done) => { const at = () => done(window.devicePixelRatio); requestAnimationFrame(() => requestAnimationFrame(at)); setTimeout(at, 500); })`);
+}
+
 async function act(runId) {
   const session = readSession(runId);
   let status = readStatus(runId);
@@ -339,8 +348,14 @@ async function act(runId) {
     page = await reattachPage(session.cdpPort, session.targetId);
     // A window of the caller's own is held on every action: an override lives
     // only as long as the connection that set it.
-    if (DEVICE) await emulateDevice(page, DEVICE);
-    else if (WINDOW !== LOGIC_WINDOW) {
+    if (DEVICE) {
+      await emulateDevice(page, DEVICE);
+      // A phone's ratio (2.625) is set again too, and its re-fit let land the
+      // same way, or a tap went to where a row stood before it: the phone
+      // driver's taps landed on the wrong row (usability tests, 12 and 15 Dec
+      // 2026). A real phone never changes its ratio, so no player meets this.
+      await letTheStageRefit(page);
+    } else if (WINDOW !== LOGIC_WINDOW) {
       await page.send('Emulation.setDeviceMetricsOverride', { ...WINDOW, deviceScaleFactor: RATIO, mobile: false });
       // Between actions the page is back at the screen's own ratio, so a ratio of
       // its own changes again here, and the stage re-fits on that change
@@ -351,7 +366,7 @@ async function act(runId) {
       // 10 Dec 2026). A live game draws it again a frame later; a paused one
       // only when stepped.
       if (RATIO !== 1) {
-        await page.evaluate(`new Promise((done) => { const at = () => done(window.devicePixelRatio); requestAnimationFrame(() => requestAnimationFrame(at)); setTimeout(at, 500); })`);
+        await letTheStageRefit(page);
       }
     }
   } catch (error) {
