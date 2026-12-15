@@ -468,6 +468,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
       ? { ...createHunterState(), spawned: true, mapId: 'route-1', position: { x: 4, y: 4 } }
       : undefined,
     runSession: options.runSession,
+    packedCatch: null,
     bag: options.bag ?? new Bag({ potion: 2, 'poke-ball': 5 }),
     pendingItem: undefined,
     wildEscapeAttempts: 0,
@@ -3962,6 +3963,38 @@ describe("a Pokemon's own cry", () => {
     harness.dialog.isCurrentMessageComplete = true;
     timers.at(-1)!.run();
     expect(harness.dialog.advance).toHaveBeenCalledTimes(1);
+  });
+
+  // Usability re-test, 15 Dec 2026: nothing said a catch takes room in the
+  // pack until it was full, so the world shows it going in (`ui/packJar.ts`).
+  it('hands the world the catch it put into the pack, with how full the pack was before it', () => {
+    const wild = new Pokemon(PIDGEY, 3);
+    wild.takeDamage(wild.maxHp - 1);
+    const harness = createBattleSceneHarness({ wild, runSession: startedRunSession() });
+    type Catching = {
+      onMessagesComplete(): void;
+      throwBall(index: number): void;
+      cameras: unknown;
+      packedCatch: unknown;
+      bag: Bag;
+      raidCarriageNow(): { packedCatch: unknown };
+    };
+    const scene = harness.scene as unknown as Catching;
+    scene.cameras = { main: { flash: vi.fn(), shake: vi.fn(), fadeOut: vi.fn(), once: vi.fn() } };
+    const before = scene.bag.layout();
+    expect(scene.raidCarriageNow().packedCatch).toBeNull();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    scene.onMessagesComplete();
+    scene.throwBall(0);
+    harness.dialog.isCurrentMessageComplete = true;
+    for (let step = 0; step < 20 && scene.packedCatch === null; step += 1) {
+      scene.onMessagesComplete();
+    }
+    // The ball thrown is gone from the pack before the catch is in it, so "before" is the pack the throw left.
+    const packed = scene.raidCarriageNow().packedCatch as { speciesId: string; name: string; fillBefore: number };
+    expect([packed.speciesId, packed.name]).toEqual(['pidgey', 'PIDGEY']);
+    expect(packed.fillBefore).toBeCloseTo((before.cellsUsed - 1) / before.cellsTotal, 5);
+    expect(scene.bag.layout().cellsUsed).toBe(before.cellsUsed - 1 + 4);
   });
 
   describe('a nickname for the catch', () => {

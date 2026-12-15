@@ -69,8 +69,26 @@ export interface RaidCarriage {
    * face has to survive it.
    */
   readonly rivalAceShown: boolean;
+  /**
+   * The Pokémon this fight put into the pack, for the world to show going in
+   * as a find does, off the player's head into the pack on the corner, which
+   * fills like a jar (`ui/packJar.ts`): nothing said a catch takes room until
+   * the pack was full (usability re-test, 15 Dec 2026). Null after a fight
+   * that caught nothing, and always from the world, which has caught nothing
+   * to hand a fight.
+   */
+  readonly packedCatch: PackedCatch | null;
   /** The exact tile and facing the world puts the player back on. */
   readonly returnLocation: RaidLocation | undefined;
+}
+
+/** A Pokémon a fight put into the pack (`RaidCarriage.packedCatch`). */
+export interface PackedCatch {
+  readonly speciesId: string;
+  /** What it is called, as the chip names it: "+ MEOWTH". */
+  readonly name: string;
+  /** How full the pack was before it went in, 0 to 1. */
+  readonly fillBefore: number;
 }
 
 /**
@@ -90,6 +108,7 @@ export const RAID_CARRIAGE_KEYS = [
   'activatedPoiIds',
   'hunterState',
   'rivalAceShown',
+  'packedCatch',
   'returnLocation',
 ] as const satisfies readonly (keyof RaidCarriage)[];
 

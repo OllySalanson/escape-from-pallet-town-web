@@ -85,6 +85,8 @@ describe('a prize picked up off the ground', () => {
       mapObjects: [],
       worldLabels: [],
       packReseated: false,
+      // How full the pack was is read before a find goes in, for the pack's picture to fill from.
+      bag: { layout: () => ({ cellsUsed: 0, cellsTotal: 18 }) },
     });
     const driven = scene as unknown as {
       createLoot(): void;
@@ -124,6 +126,8 @@ describe('a prize picked up off the ground', () => {
       mapObjects: [],
       worldLabels: [],
       packReseated: false,
+      // How full the pack was is read before a find goes in, for the pack's picture to fill from.
+      bag: { layout: () => ({ cellsUsed: 0, cellsTotal: 18 }) },
     });
     (scene as unknown as { createLoot(): void }).createLoot();
     const gleam = made.find((object) => object.kind === 'graphics') as { alpha: number; rects: number[][] };

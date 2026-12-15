@@ -128,7 +128,8 @@ import {
   type PackRoomChoice,
 } from '../run/raidCargo';
 import type { ActiveRunSession } from '../run/RunSession';
-import type { RaidCarriage } from '../run/raidCarriage';
+import type { PackedCatch, RaidCarriage } from '../run/raidCarriage';
+import { packFill } from '../ui/packJar';
 import {
   HUNTER_SEARCH_MS,
   beginHunterDisengage,
@@ -903,6 +904,8 @@ export class BattleScene extends Phaser.Scene {
   private readonly seenPrizeIds = new Set<string>();
   /** Carried for the world (`RaidCarriage.rivalAceShown`). */
   private rivalAceShown = false;
+  /** What this fight put into the pack, for the world to show going in (`RaidCarriage.packedCatch`). */
+  private packedCatch: PackedCatch | null = null;
   /** The kinds this fight has already told the Pokédex it met (`registerFoesSeen`). */
   private readonly metThisFight = new Set<number>();
   private readonly activatedPoiIds = new Set<string>();
@@ -1131,6 +1134,7 @@ export class BattleScene extends Phaser.Scene {
     this.itemLessonGiven = false;
     this.hunterState = data.hunterState;
     this.rivalAceShown = data.rivalAceShown === true;
+    this.packedCatch = null;
     this.returnLocation = data.returnLocation;
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
@@ -4261,9 +4265,16 @@ export class BattleScene extends Phaser.Scene {
     caughtPokemon.primaryStatus = this.state.enemy.primaryStatus;
     this.runSession?.manager.registerCaughtPokemon(caughtPokemon);
     // A catch is cargo whether it walks in the party or rides in the raid's
-    // stash - neither was deployed - so the squares are charged either way.
+    // stash - neither was deployed - so the squares are charged either way,
+    // and the world shows it going into the pack.
     if (this.runSession) {
+      const before = this.bag.layout();
       syncPackCargo(this.bag, this.runSession.manager.snapshot());
+      this.packedCatch = {
+        speciesId: caughtPokemon.base.id,
+        name: caughtPokemon.name.toUpperCase(),
+        fillBefore: packFill(before.cellsUsed, before.cellsTotal),
+      };
     }
     if (this.party.pokemon.length < PARTY_LIMIT) {
       this.party.addPokemon(caughtPokemon);
@@ -4721,6 +4732,7 @@ export class BattleScene extends Phaser.Scene {
       returnLocation: this.returnLocation,
       hunterState: this.hunterState,
       rivalAceShown: this.rivalAceShown,
+      packedCatch: this.packedCatch,
     };
   }
 
@@ -6201,6 +6213,7 @@ export class BattleScene extends Phaser.Scene {
             ? { ...this.hunterState, defeated: true }
             : this.hunterState,
         rivalAceShown: this.rivalAceShown,
+        packedCatch: this.packedCatch,
       };
       this.scene.start('world', carriage);
     }
