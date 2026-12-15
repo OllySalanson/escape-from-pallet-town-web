@@ -428,6 +428,38 @@ describe("BLUE's starter by the clock (the first-hour usability test, 12 Dec 202
     expect(picture.y).toBe(still - 1);
   });
 
+  it('flies off BLUE to its plate as his line closes, the plate coming up only as it lands (usability re-test, 15 Dec 2026)', () => {
+    const { scene, images, fills } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, ace }, 0);
+    const picture = images.find((image) => image.texture === POKEMON_ICON_TEXTURE)!;
+    const landed = { x: picture.x, y: picture.y };
+    const plate = hud.occupied[1];
+    const plateFills = () => fills.filter((fill) => overlaps(fill, plate));
+    expect(plateFills().length).toBeGreaterThan(0);
+
+    // Off BLUE's head, in the middle of the screen: the face's middle is on it.
+    const from = { x: 160, y: 120 };
+    hud.render({ ...STATE, ace, aceArriving: { from, progress: 0 } }, 0);
+    const width = picture.crop!.width;
+    const height = picture.crop!.height;
+    expect(picture.visible).toBe(true);
+    expect(Math.abs(picture.x + picture.crop!.x + width / 2 - from.x)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(picture.y + picture.crop!.y + height / 2 - from.y)).toBeLessThanOrEqual(0.5);
+    expect(plateFills()).toEqual([]);
+    const start = { x: picture.x, y: picture.y };
+    // Half way, it is between the two, and above the straight line: thrown.
+    hud.render({ ...STATE, ace, aceArriving: { from, progress: 0.5 } }, 0);
+    expect(picture.x).toBeGreaterThan(start.x);
+    expect(picture.x).toBeLessThan(landed.x);
+    expect(picture.y).toBeLessThan(start.y + ((landed.y - start.y) * (picture.x - start.x)) / (landed.x - start.x));
+    expect(plateFills()).toEqual([]);
+    // Landed, it is on its plate.
+    hud.render({ ...STATE, ace, aceArriving: { from, progress: 1 } }, 0);
+    expect({ x: picture.x, y: picture.y }).toEqual(landed);
+    expect(plateFills().length).toBeGreaterThan(0);
+  });
+
   it('is not there before BLUE has said it, nor under a box over the HUD', () => {
     const { scene, images } = stubScene(400);
     const hud = new RaidHud(scene);

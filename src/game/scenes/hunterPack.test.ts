@@ -361,11 +361,16 @@ describe('the pack in the scene', () => {
     expect(blue.scene.tryStartHunterBattle()).toBe(true);
     expect(blue.scene.pendingTrainerBattle?.introLines[1]).toContain('CHARMANDER');
     expect(blue.scene.rivalAceShown).toBe(true);
+    // And its face flies off him to the clock as his line closes (usability re-test, 15 Dec 2026).
+    const beat = (scene: typeof blue.scene) =>
+      (scene as unknown as { cutscene?: { player: { cutscene: { actions: readonly { kind: string }[] } } } }).cutscene?.player.cutscene.actions.map((action) => action.kind);
+    expect(beat(blue.scene)?.at(-1)).toBe('fly');
 
     const lorelei = packBeside('chase');
     lorelei.scene.runSession.plan = plan;
     expect(lorelei.scene.tryStartHunterBattle()).toBe(true);
     expect(lorelei.scene.rivalAceShown).toBeFalsy();
+    expect(beat(lorelei.scene)).not.toContain('fly');
   });
 
   it('brings its best team and its late lines past 0:00, but never on a new save\'s first raid (the distracted player, 10 Dec 2026)', () => {

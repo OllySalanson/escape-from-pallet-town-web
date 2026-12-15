@@ -519,6 +519,7 @@ import {
   PLAYER_ACTOR,
   type Cutscene,
   type CutsceneActorFrame,
+  type CutsceneFlight,
 } from '../cutscene/cutscene';
 import { packFill, wornPackId } from '../ui/packJar';
 import { bearingFrom, hunterCatchCutscene, trainerApproachCutscene } from '../world/cutscenes';
@@ -1576,6 +1577,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private readonly seenPrizeIds = new Set<string>();
   /** Whether BLUE has said his starter comes at time's up this raid (`RaidCarriage.rivalAceShown`). */
   private rivalAceShown = false;
+  /**
+   * His starter's face on its way off him to the clock as his line closes (a
+   * `fly` beat): where on the screen it left from, when, and for how long.
+   */
+  private aceFlight: { readonly from: { readonly x: number; readonly y: number }; readonly atMs: number; readonly durationMs: number } | null = null;
   private readonly lootSprites = new Map<string, Phaser.GameObjects.Image>();
   /** A rare find's caption, so picking it up takes the writing with it. */
   private readonly prizeLabels = new Map<string, WorldLabel>();
@@ -1656,6 +1662,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         /** The mark graphics raised over each actor, by actor id. */
         readonly marks: Map<string, Phaser.GameObjects.Graphics>;
         waitingForPlayer: boolean;
+        /** What was queued behind its line - a fight - waits for its last beat (`handleRunResolutionComplete`). */
+        resolutionHeld?: boolean;
       }
     | undefined;
   /**
@@ -2010,6 +2018,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.timerThreat = 'normal';
     this.standsHeard = null;
     this.lastFind = null;
+    this.aceFlight = null;
     this.liftedAtMs = null;
     // Destroyed with the scene; on air or not is the session's.
     this.onAirBeam = null;
@@ -8101,8 +8110,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         compass: this.raidCompassView(),
         // What BLUE said comes at time's up, with no words, beside the clock -
         // once he has said it, and while the cutscene that says it is still
-        // talking it waits for his line to end.
-        ace: this.cutscene && this.pendingTrainerBattle?.isHunter ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
+        // talking it waits for his line to end, then flies there off him.
+        ace: this.cutscene && this.pendingTrainerBattle?.isHunter && !this.aceFlight ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
+        aceArriving: this.aceArriving(),
         place: placePlate(this.placeName, this.placePlateMs),
         // Read off the tile rather than remembered with the district name: the
         // chip and the fight that is about to start have to be reading the same
@@ -11198,12 +11208,44 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (frame.speech) {
       this.interrupt(frame.speech.lines, frame.speech.about);
     }
+    for (const flight of frame.flights) {
+      this.sendFlying(flight);
+    }
     running.waitingForPlayer = frame.waitingForPlayer;
     if (frame.done) {
       this.endCutscene();
+      if (running.resolutionHeld) {
+        this.handleRunResolutionComplete();
+      }
       return false;
     }
     return !frame.waitingForPlayer;
+  }
+
+  /**
+   * A picture a beat sends off an actor to its seat on the raid's screen: off
+   * the actor's head, where the figure is drawn, to wherever the HUD seats it.
+   */
+  private sendFlying(flight: CutsceneFlight): void {
+    const view = this.cameras.main.worldView;
+    const figure = this.npcSprites.get(flight.actor);
+    const bounds = figure?.visible && typeof figure.getBounds === 'function' ? figure.getBounds() : null;
+    const from = bounds
+      ? { x: Math.round(bounds.centerX - view.left), y: Math.round(bounds.top - view.top) }
+      : { x: Math.round((flight.from.x + 0.5) * TILE_SIZE - view.left), y: Math.round(flight.from.y * TILE_SIZE - view.top) };
+    if (flight.picture === 'rival-ace') {
+      this.aceFlight = { from, atMs: this.time.now, durationMs: flight.durationMs };
+    }
+  }
+
+  /** BLUE's starter's face in the air, how far along, while it is (`RaidHudState.aceArriving`). */
+  private aceArriving(): { readonly from: { readonly x: number; readonly y: number }; readonly progress: number } | null {
+    const flight = this.aceFlight;
+    if (!flight) {
+      return null;
+    }
+    const progress = (this.time.now - flight.atMs) / flight.durationMs;
+    return progress >= 0 && progress < 1 ? { from: flight.from, progress } : null;
   }
 
   /** One actor, this instant: where it stands, which way it looks, its mark. */
@@ -15231,6 +15273,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.pendingResultScreen) {
       return;
     }
+    // A beat that goes on after its line plays out before what was queued
+    // behind it: started as the box closed, BLUE's fight tore the world down
+    // with his starter's face still on him, and it never flew to the clock
+    // (the usability re-test's fix, played in a browser). The beat's end comes
+    // back here (`advanceCutscene`).
+    if (this.cutscene?.player.goesOnAfterTheLine) {
+      this.cutscene.resolutionHeld = true;
+      return;
+    }
 
     if (this.pendingTrainerBattle) {
       const battle = this.pendingTrainerBattle;
@@ -16173,10 +16224,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       introLines: caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
-    this.rivalAceShown ||= warnsOfAce(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter);
+    const sendsAce = this.warnsOfAceNow(rival);
     this.drawHunterPack();
     this.playCutscene(
-      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter)),
+      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter), sendsAce),
     );
   }
 
@@ -16342,7 +16393,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       introLines: caughtLines(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
-    this.rivalAceShown ||= warnsOfAce(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter);
+    const sendsAce = this.warnsOfAceNow(this.hunterRival());
     this.playCutscene(
       hunterCatchCutscene(
         HUNTER_FIGURE_ID,
@@ -16350,10 +16401,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.currentTile,
         this.facing,
         this.pendingTrainerBattle.introLines,
+        sendsAce,
       ),
     );
   }
 
+  /**
+   * Whether this catch has BLUE say his starter comes at time's up, marked
+   * before the line is shown (`RaidCarriage.rivalAceShown`), and whether it is
+   * the first time this raid - when its face flies off him to the clock as the
+   * line closes, unless less motion was asked for, when it is simply there.
+   */
+  private warnsOfAceNow(rival: HunterRival): boolean {
+    const first = !this.rivalAceShown;
+    this.rivalAceShown ||= warnsOfAce(rival, this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter);
+    return first && this.rivalAceShown && !this.reducedMotion;
+  }
 }
 
 /**

@@ -215,6 +215,12 @@ export interface RaidHudState {
   readonly compass: CompassView | null;
   /** BLUE's starter by the clock, once he has said it comes at time's up; null otherwise. */
   readonly ace?: RivalAceView | null;
+  /**
+   * BLUE's starter's face on its way off him to the clock, as his line closes
+   * (`world/cutscenes.ts` `ACE_FLIGHT_MS`): where on the screen it left from,
+   * and how far along it is, 0 to 1. Its plate waits for it to land.
+   */
+  readonly aceArriving?: { readonly from: ScreenPoint; readonly progress: number } | null;
   /** The district just walked into, while that is news (`placePlate`); null otherwise. */
   readonly place: PlacePlate | null;
   /** The weather of the district being stood in, for as long as it is true. */
@@ -404,7 +410,7 @@ export class RaidHud {
     this.corner.push(onScreen(clock, unit));
 
     if (state.ace) {
-      this.placeAce(instrument, state.ace, clock, timeMs, clockAlpha);
+      this.placeAce(instrument, state.ace, clock, timeMs, clockAlpha, state.aceArriving ?? null);
     } else {
       this.acePicture?.setVisible(false);
     }
@@ -549,9 +555,18 @@ export class RaidHud {
   /**
    * BLUE's starter on the clock's left (`RivalAceView`): its two frames in
    * turn at the clock's pace, on the clock's own plate colour, so it reads as
-   * part of the clock rather than a second thing in the corner.
+   * part of the clock rather than a second thing in the corner. While it is
+   * still flying there off BLUE (`arriving`) it is the face alone, in the air,
+   * and the plate comes up under it as it lands.
    */
-  private placeAce(layer: Layer, ace: RivalAceView, clock: PixelWindowRect, timeMs: number, clockAlpha: number): void {
+  private placeAce(
+    layer: Layer,
+    ace: RivalAceView,
+    clock: PixelWindowRect,
+    timeMs: number,
+    clockAlpha: number,
+    arriving: { readonly from: ScreenPoint; readonly progress: number } | null,
+  ): void {
     const { graphics, unit } = layer;
     const plate = { x: clock.x - ACE_GAP - ACE_WIDTH, y: clock.y, width: ACE_WIDTH, height: clock.height };
     const seen = onScreen(plate, unit);
@@ -561,6 +576,10 @@ export class RaidHud {
       return;
     }
     this.covered.push(seen);
+    if (arriving && arriving.progress < 1) {
+      this.flyAce(ace, plate, unit, arriving);
+      return;
+    }
     const style = CLOCK_STYLES[ace.tone];
     // Its plate breathes with the clock's; the figure stays solid, as the clock's words do.
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
@@ -577,6 +596,24 @@ export class RaidHud {
       .setTexture(POKEMON_ICON_TEXTURE, frames[second ? 1 : 0])
       .setCrop(cropX, cropY + hop, inner.width, inner.height)
       .setPosition((inner.x - cropX) * unit, (inner.y - cropY - hop) * unit)
+      .setScale(unit)
+      .setVisible(true);
+  }
+
+  /** The face in the air between BLUE's head and its plate by the clock, its first frame, at the plate's own crop. */
+  private flyAce(ace: RivalAceView, plate: PixelWindowRect, unit: number, arriving: { readonly from: ScreenPoint; readonly progress: number }): void {
+    const inner = { x: plate.x + 1, y: plate.y + 1, width: plate.width - 2, height: plate.height - 2 };
+    const cropX = Math.floor((POKEMON_ICON_SIZE - inner.width + 1) / 2);
+    const cropY = ACE_FOOT_ROW - inner.height + 1;
+    const landed = { x: (inner.x - cropX) * unit, y: (inner.y - cropY) * unit };
+    // Its middle on the point it leaves from, as it is over BLUE's head.
+    const start = { x: Math.round(arriving.from.x - (cropX + inner.width / 2) * unit), y: Math.round(arriving.from.y - (cropY + inner.height / 2) * unit) };
+    const at = flightPoint(start, landed, arriving.progress);
+    this.acePicture ??= this.scene.add.image(0, 0, POKEMON_ICON_TEXTURE, 0).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+    this.acePicture
+      .setTexture(POKEMON_ICON_TEXTURE, pokemonIconFrames(ace.species)[0])
+      .setCrop(cropX, cropY, inner.width, inner.height)
+      .setPosition(at.x, at.y)
       .setScale(unit)
       .setVisible(true);
   }

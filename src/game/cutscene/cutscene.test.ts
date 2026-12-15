@@ -75,6 +75,27 @@ describe('playing a cutscene', () => {
     expect(player.advance(30).speech?.lines).toEqual(['TWO']);
   });
 
+  it('says whether a line it is held on is followed by more, which is what a fight queued behind the line waits for', () => {
+    const player = new CutscenePlayer(
+      scene([
+        { kind: 'say', lines: ['ONE'] },
+        { kind: 'fly', actor: 'npc', picture: 'rival-ace', durationMs: 500 },
+        { kind: 'say', lines: ['TWO'] },
+      ]),
+    );
+    expect(player.goesOnAfterTheLine).toBe(false);
+    player.advance(16);
+    expect(player.goesOnAfterTheLine).toBe(true);
+    player.dialogueClosed();
+    // The picture is sent as the line closes, and is in the air; no line is held now.
+    expect(player.advance(16).flights).toHaveLength(1);
+    expect(player.goesOnAfterTheLine).toBe(false);
+    player.advance(500);
+    // The last line is the last beat.
+    expect(player.waitingForPlayer).toBe(true);
+    expect(player.goesOnAfterTheLine).toBe(false);
+  });
+
   it('runs a beat under the one that follows when it is told not to wait', () => {
     const player = new CutscenePlayer(
       scene([
@@ -140,6 +161,13 @@ describe('what an authored cutscene may not do', () => {
     const tooLong = scene([{ kind: 'wait', durationMs: CUTSCENE_TIMED_CAP_MS + 1 }]);
     expect(checkCutscene(tooLong)[0]).toContain('past the');
     expect(() => new CutscenePlayer(tooLong)).toThrow();
+  });
+
+  it('may not send a picture that takes no time to arrive, because nobody would see it go', () => {
+    expect(checkCutscene(scene([{ kind: 'fly', actor: 'npc', picture: 'rival-ace', durationMs: 0 }]))[0]).toContain(
+      'takes no time to arrive',
+    );
+    expect(checkCutscene(scene([{ kind: 'fly', actor: 'npc', picture: 'rival-ace', durationMs: 500 }]))).toEqual([]);
   });
 
   it('may not name an actor it has not placed', () => {

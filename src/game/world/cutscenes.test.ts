@@ -3,6 +3,7 @@ import {
   APPROACH_ALERT_MS,
   APPROACH_SETTLE_MS,
   APPROACH_STEP_MS,
+  ACE_FLIGHT_MS,
   CATCH_ALERT_MS,
   hunterCatchCutscene,
   trainerApproachCutscene,
@@ -194,5 +195,28 @@ describe('the hunter catch', () => {
 
     player.dialogueClosed();
     expect(player.advance(0).done).toBe(true);
+  });
+
+  // Usability re-test, 15 Dec 2026: nobody read BLUE's line, and one player
+  // in five tied the face by the clock to him, as a guess.
+  it("closes BLUE's warning on his starter's face flying off him to the clock, and only then hands over to the fight", () => {
+    const warned = hunterCatchCutscene('rival-hunter', { x: 9, y: 5 }, { x: 8, y: 5 }, 'left', ['FOUND YOU.'], true);
+    expect(checkCutscene(warned)).toEqual([]);
+    expect(cutsceneTimedMs(warned)).toBeLessThanOrEqual(CUTSCENE_TIMED_CAP_MS);
+    const player = new CutscenePlayer(warned);
+    // Nothing flies while he is talking.
+    const spoken = player.advance(CUTSCENE_TIMED_CAP_MS);
+    expect(spoken.flights).toEqual([]);
+    player.dialogueClosed();
+    const sent = player.advance(0);
+    expect(sent.flights).toEqual([{ picture: 'rival-ace', actor: 'rival-hunter', from: { x: 9, y: 5 }, durationMs: ACE_FLIGHT_MS }]);
+    expect(sent.done).toBe(false);
+    expect(sent.waitingForPlayer).toBe(false);
+    expect(player.advance(ACE_FLIGHT_MS - 1).done).toBe(false);
+    const landed = player.advance(1);
+    expect(landed.done).toBe(true);
+    expect(landed.flights).toEqual([]);
+    // Without the warning, the line is the end of it.
+    expect(caught().actions.map((action) => action.kind)).not.toContain('fly');
   });
 });
