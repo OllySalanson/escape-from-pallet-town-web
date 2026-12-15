@@ -417,7 +417,8 @@ import { RunnerWayMarks, type ScreenRect, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
 import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
-import { ARENA_RIM, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
+import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
+import { whereContinueOpens } from '../base/continueAtTheRail';
 import {
   FOG_APPROACH_MS,
   FOG_LIFT_LEAST_GAIN,
@@ -871,6 +872,12 @@ export interface BaseSceneData {
    * room's keeper: the TRADER, after his list. Absent is the Day-Care Man.
    */
   readonly saidBy?: GridPosition;
+  /**
+   * Opened by the title's CONTINUE: the game is picked up where it was left,
+   * which for a game that has never jumped is at THE RAID ARENA's rail rather
+   * than out in the harbour (`base/continueAtTheRail.ts`).
+   */
+  readonly continued?: boolean;
   /** A new game, with nothing written yet: this is Oak at THE RAID ARENA's rail with all three balls on it (`base/starterTable.ts`). */
   readonly choosing?: boolean;
   /** The ball just taken off that rail, so Oak hands it over and says what a raid is. */
@@ -1767,7 +1774,22 @@ export class BaseScene extends Phaser.Scene {
     return line;
   }
 
-  public create(data: BaseSceneData = {}): void {
+  /**
+   * The scene as it is to open: as asked, except that the title's CONTINUE on
+   * a game that has never jumped opens at THE RAID ARENA's rail, where the walk
+   * after choosing its partner ended, and not out on FOSSIL AVENUE
+   * (`base/continueAtTheRail.ts`).
+   */
+  private whereItOpens(opened: BaseSceneData): BaseSceneData {
+    if (opened.continued !== true) {
+      return opened;
+    }
+    const landing = whereContinueOpens((this.saveManager.load() ?? opened.savedGame)?.raidProgress ?? {});
+    return landing ? { ...opened, ...landing } : opened;
+  }
+
+  public create(opened: BaseSceneData = {}): void {
+    const data = this.whereItOpens(opened);
     this.ready = false;
     // Every raid ending comes home to the base, so a raid this page was
     // playing is over by now and has nothing left to keep alive.
@@ -1992,7 +2014,7 @@ export class BaseScene extends Phaser.Scene {
       const climbedTo =
         data.stairsFrom === undefined ? undefined : stairArrival(data.stairsFrom as BaseRoom['id'], room);
       // Home from a raid is back on the rim, where it left from.
-      const fromTheRaid = data.arrival === 'raid' ? (lastJumpedFrom ?? rimAboveTheDoor()) : undefined;
+      const fromTheRaid = data.arrival === 'raid' ? (lastJumpedFrom ?? RUNNER_AT_THE_RAIL) : undefined;
       const standing =
         data.at !== undefined && built.collision[data.at.y]?.[data.at.x] === false
           ? data.at
@@ -2340,7 +2362,8 @@ export class BaseScene extends Phaser.Scene {
     // And walking in through a door, or up or down the stairs, a room says its
     // own: a small room stood in a black field with nothing to say where you
     // were (the cynic's row 31). Not when put back after a screen or a fight.
-    if (room && data.throughDoor === true) {
+    // Opened in one off the title, it says it as the harbour does.
+    if (room && (data.throughDoor === true || data.continued === true)) {
       this.placeSign?.show(room.name.toUpperCase());
     }
     // Back from a keeper's screen, they turn to you with their favour, after
@@ -5658,7 +5681,7 @@ export class BaseScene extends Phaser.Scene {
     const seat = OAK_AT_THE_RAIL;
     const solidBut = (tile: GridPosition): boolean => !sameTile(tile, seat) && this.isBlocked(tile);
     // Up the runner in front of them, to its top at the rail, and off it to his place (`leadWay`).
-    const top = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x).reduce((a, b) => (a.y > b.y ? a : b));
+    const top = RUNNER_AT_THE_RAIL;
     const lead = leadWay(this.currentTile, 'up', top, from, seat, solidBut, (tile) => partner !== null && sameTile(tile, partner));
     // He went in at the door ahead of them, as he led them to it: there is no
     // line here to step out in front of them during, and from beside them a
@@ -9757,7 +9780,7 @@ export class BaseScene extends Phaser.Scene {
       : arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), false, partner.species);
     const fromARaid = data.arrival === 'raid';
     const greeting: PartnerEmote | null =
-      fromARaid || data.chose || (data.from === undefined && data.room === undefined && data.at === undefined)
+      fromARaid || data.chose || data.continued || (data.from === undefined && data.room === undefined && data.at === undefined)
         ? partner.pokemon.currentHp * 4 <= partner.pokemon.maxHp || data.raidMood === 'groan'
           ? 'ellipsis'
           : fromARaid
@@ -11269,8 +11292,7 @@ export class BaseScene extends Phaser.Scene {
       if (!isFirstRaid(this.savedGame.raidProgress) && !this.ledToTheRail) {
         return;
       }
-      const rail = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x).reduce((a, b) => (a.y > b.y ? a : b));
-      this.runnerWayMarks = new RunnerWayMarks(this, rail.y * TILE_SIZE + TILE_SIZE / 2, this.still);
+      this.runnerWayMarks = new RunnerWayMarks(this, RUNNER_AT_THE_RAIL.y * TILE_SIZE + TILE_SIZE / 2, this.still);
     }
   }
 
@@ -13749,12 +13771,6 @@ const STATION_RISE = 16;
 const risenRect = (tiles: readonly GridPosition[], rise: number): Rect => ({ ...tilesRect(tiles), y: tilesRect(tiles).y - rise, height: TILE_SIZE + rise });
 /** How many steps off a station still names itself. */
 const STATION_NAMED_WITHIN = 3;
-
-/** The stretch of rim straight in from the door, for a raid come home that this page did not see leave. */
-function rimAboveTheDoor(): GridPosition {
-  const straightUp = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x);
-  return straightUp.reduce((nearest, tile) => (tile.y > nearest.y ? tile : nearest), straightUp[0]);
-}
 
 /** Whether a point of the hall is inside the fence. */
 function insideThePit(x: number, y: number): boolean {

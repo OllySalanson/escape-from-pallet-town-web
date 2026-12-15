@@ -1,6 +1,7 @@
 import type { GridPosition } from '../movement/gridMovement';
 import {
   ARENA_CENTRE,
+  ARENA_MAT,
   ARENA_TILE,
   PODIUM_PARALLAX,
   PIT_RIM,
@@ -54,6 +55,17 @@ export const ARENA_RIM: readonly GridPosition[] = (() => {
     }),
   );
   return rim;
+})();
+
+/**
+ * The top of the hall's runner, at the rail straight in from the door: where
+ * walking up from the door ends, where Oak leads a player home from their
+ * first raid, where a raid this page did not see leave comes home to, and
+ * where CONTINUE opens a game that has not jumped yet (`continueAtTheRail.ts`).
+ */
+export const RUNNER_AT_THE_RAIL: GridPosition = (() => {
+  const straightUp = ARENA_RIM.filter((tile) => tile.x === ARENA_MAT.x);
+  return straightUp.reduce((nearest, tile) => (tile.y > nearest.y ? tile : nearest), straightUp[0]);
 })();
 
 /** The fence right beside a tile, pit-side first, or null when there is none. */

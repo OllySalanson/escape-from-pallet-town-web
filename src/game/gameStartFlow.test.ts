@@ -396,4 +396,35 @@ describe('game start flow', () => {
     expect(start.mock.calls).toHaveLength(1);
     expect(start.mock.calls[0]?.[0]).toBe('base');
   });
+
+  // The harbour works out where CONTINUE picks a game up - a game that has
+  // never jumped, at THE RAID ARENA's rail (`base/continueAtTheRail.ts`, the
+  // old-saves bug hunt's F3, 15 Dec 2026) - so it has to be told it is one.
+  it('tells the harbour it was opened by CONTINUE', () => {
+    const values = new Map<string, string>();
+    const saves = new SaveManager({
+      getItem: (key) => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: (key) => values.delete(key),
+    });
+    startNewGame(saves, 'charmander');
+    const start = vi.fn();
+    const title = Object.create(TitleScene.prototype) as TitleScene;
+    Object.assign(title as unknown as Record<string, unknown>, {
+      saveManager: saves,
+      prompt: [{ setText: vi.fn() }],
+      cameras: { main: { fadeOut: vi.fn() } },
+      scene: { start },
+      time: { delayedCall: (_delay: number, callback: () => void) => callback() },
+      playStartAudio: vi.fn(),
+    });
+
+    (title as unknown as { startGame(mode: string): void }).startGame('continue');
+
+    expect(start.mock.calls).toHaveLength(1);
+    const [scene, data] = start.mock.calls[0] as [string, { continued?: boolean; savedGame?: unknown }];
+    expect(scene).toBe('base');
+    expect(data.continued).toBe(true);
+    expect(data.savedGame).toBeDefined();
+  });
 });

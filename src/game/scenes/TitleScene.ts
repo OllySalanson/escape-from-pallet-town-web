@@ -1143,7 +1143,9 @@ export class TitleScene extends Phaser.Scene {
           return;
         }
         const savedGame = this.loadOrCreateGame();
-        this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame } : undefined);
+        // The harbour works out where a game is picked up: a game that has
+        // never jumped, at THE RAID ARENA's rail (`base/continueAtTheRail.ts`).
+        this.scene.start(savedGame ? 'base' : 'starter', savedGame ? { savedGame, continued: true } : undefined);
       }, mode === 'continue' ? 'board' : 'floor');
     });
   }
