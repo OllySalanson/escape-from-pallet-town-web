@@ -1,0 +1,120 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('phaser', () => ({
+  default: {
+    Scene: class {},
+    Math: { Vector2: class { public x = 0; public y = 0; } },
+    Geom: { Rectangle: class { public static Contains = () => true; } },
+    Input: { Keyboard: { KeyCodes: {}, JustDown: () => false }, Events: {} },
+    Scenes: { Events: { SHUTDOWN: 'shutdown', UPDATE: 'update' } },
+    Scale: { Events: { RESIZE: 'resize' } },
+    BlendModes: { ADD: 1 },
+    Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
+    GameObjects: { Container: class {}, Sprite: class {}, Rectangle: class {}, Text: class {} },
+  },
+}));
+
+import { RUNNER_AT_THE_RAIL } from '../base/arenaRim';
+import { buildRoom, roomNamed } from '../base/rooms';
+import { CHOOSING_ROOM } from '../base/starterTable';
+import type { GridPosition } from '../movement/gridMovement';
+import { SAVE_KEY, SaveManager, type RestoredGame, type StorageLike } from '../save/SaveManager';
+import choseThenClosed from '../save/realSave.choseThenClosed.fixture.json';
+import { BaseScene, RAIL_HINT, type BaseSceneData } from './BaseScene';
+
+class MemoryStorage implements StorageLike {
+  private readonly values = new Map<string, string>();
+
+  public getItem(key: string): string | null {
+    return this.values.get(key) ?? null;
+  }
+
+  public setItem(key: string, value: string): void {
+    this.values.set(key, value);
+  }
+
+  public removeItem(key: string): void {
+    this.values.delete(key);
+  }
+}
+
+interface Opened {
+  whereItOpens(opened: BaseSceneData): BaseSceneData;
+}
+
+/** The harbour as the title's CONTINUE opens it on a browser holding `save`. */
+function openedOn(save: unknown, data: BaseSceneData): { readonly data: BaseSceneData; readonly game: RestoredGame } {
+  const storage = new MemoryStorage();
+  storage.setItem(SAVE_KEY, JSON.stringify(save));
+  const saveManager = new SaveManager(storage);
+  const game = saveManager.load()!;
+  const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+  Object.assign(scene, { saveManager });
+  return { data: (scene as unknown as Opened).whereItOpens({ savedGame: game, ...data }), game };
+}
+
+/** What the keys line says, and draws, for somebody stood on `tile` of the room `data` opens, facing as it says. */
+function keysLineIn(game: RestoredGame, data: BaseSceneData): { readonly said: string; readonly drawn: string } {
+  const built = buildRoom(roomNamed(data.room!)!, game);
+  const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+  const showHint = vi.fn();
+  Object.assign(scene, {
+    choosing: false,
+    visit: null,
+    partner: null,
+    escort: null,
+    place: { room: built },
+    // The hall's pit is drawn: what makes its rim a rail (`isAtRim`).
+    arena: {},
+    hallDoors: null,
+    rivalHere: null,
+    leadersHere: [],
+    railStandMs: 0,
+    savedGame: game,
+    currentTile: data.at as GridPosition,
+    facing: data.facing,
+    showHint,
+  });
+  (scene as unknown as { showMoment(): void }).showMoment();
+  const [said, drawn] = showHint.mock.lastCall as [string, boolean | string];
+  return { said, drawn: drawn === true ? said : drawn || '' };
+}
+
+/**
+ * The old-saves bug hunt, 15 Dec 2026, finding F3: a new friend on a phone
+ * picks CHARMANDER, says YES - the save is written then - and closes the tab
+ * while BLUE is still talking. CONTINUE brought them back out on FOSSIL
+ * AVENUE with nothing on the screen but ARROWS WALK: no Oak, and nothing
+ * pointing back in to the rail the walk after choosing had ended at.
+ */
+describe("CONTINUE on a game that chose its partner and never jumped", () => {
+  it("opens in THE RAID ARENA's hall at the rail, facing it, where the walk after choosing ended", () => {
+    const { data } = openedOn(choseThenClosed, { continued: true });
+
+    expect(data).toMatchObject({ continued: true, room: CHOOSING_ROOM, at: RUNNER_AT_THE_RAIL, facing: 'up' });
+  });
+
+  it('says SPACE LOOK DOWN there, drawn on the screen, as it did before the tab was closed', () => {
+    const { data, game } = openedOn(choseThenClosed, { continued: true });
+
+    expect(keysLineIn(game, data)).toEqual({ said: RAIL_HINT, drawn: RAIL_HINT });
+  });
+
+  it('opens a game that has jumped out in the harbour, as before', () => {
+    const jumped = {
+      ...choseThenClosed,
+      raidProgress: { ...choseThenClosed.raidProgress, raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } },
+    };
+    const { data } = openedOn(jumped, { continued: true });
+
+    expect(data.room).toBeUndefined();
+    expect(data.at).toBeUndefined();
+  });
+
+  it('leaves any other way into the harbour where it asked to go: only CONTINUE is picked up at the rail', () => {
+    const { data } = openedOn(choseThenClosed, {});
+
+    expect(data.room).toBeUndefined();
+    expect(data.at).toBeUndefined();
+  });
+});
