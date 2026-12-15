@@ -10110,7 +10110,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!session || session.manager.phase !== RunPhase.InRun || this.pendingHubTransition || this.wireless || this.radioBusy()) {
       return;
     }
-    const context = this.wirelessContext(session);
+    // Every way the set names - in Oak's words and on its dial - is the way the
+    // needle under the clock would point for it: a few steps along the walk
+    // there, round the cliff rather than at it. Worked out from the straight
+    // line, Oak said "A bike, to the west" while the needle pointed north up
+    // the road, and four of five fresh players were sent two ways (usability
+    // retest, 15 Dec 2026). Asked only here, as the set comes up: the compass
+    // asks the set what it is after every step, and needs only where things are.
+    const context: WirelessContext = { ...this.wirelessContext(session), towards: (target: GridPosition) => this.needleLeadTo(target) };
     const built = buildWireless(session, context);
     const asked = session.oak?.asked;
     // A ring answered: the set opens on what the news was about.
@@ -10774,6 +10781,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       .filter((loot) => !isStake(loot) && (field[loot.position.y]?.[loot.position.x] ?? -1) >= 0 && (here < 0 || field[loot.position.y][loot.position.x] < here))
       .sort((one, other) => field[other.position.y][other.position.x] - field[one.position.y][one.position.x]);
     return ahead[0] ? { stake, onTheWay: ahead[0] } : { stake };
+  }
+
+  /** The tile the compass's needle would point at for `target` from here (`wayMarkTo`'s lead), or `target` itself stood on it. */
+  private needleLeadTo(target: GridPosition): GridPosition {
+    const mark = this.wayMarkTo(target, false);
+    return mark ? { x: Math.floor(mark.lead.x / TILE_SIZE), y: Math.floor(mark.lead.y / TILE_SIZE) } : target;
   }
 
   /** The way mark to a tile, from a room or a cave by the door that leads to it; none when the player is on it. */
