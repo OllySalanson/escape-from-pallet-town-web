@@ -39,7 +39,6 @@ import {
 } from '../base/starterTable';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { withErrandAsked } from '../hub/errands';
-import { FIRST_WORDS } from '../hub/firstWords';
 import { gameBeforeChoosing, startNewGame } from '../save/newGame';
 import { SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
 import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId } from '../stash';
@@ -344,13 +343,12 @@ describe('choosing, from the room', () => {
     expect(went[0].room).toBe(CHOOSING_ROOM);
   });
 
-  it('hands the ball over and says what a raid is, once', () => {
+  it("hands the ball over, BLUE takes his, and the rail is the player's with nothing more said", () => {
     const storage = new MemoryStorage();
     const manager = new SaveManager(storage);
     const game = startNewGame(manager, 'bulbasaur')!;
     const said: string[] = [];
     const rival: string[] = [];
-    const glancedAfter: number[] = [];
     const scene = BaseScene.prototype as unknown as Record<string, unknown>;
     const stand = {
       saveManager: manager,
@@ -365,23 +363,18 @@ describe('choosing, from the room', () => {
         rival.push(taken);
         then();
       },
-      // The view out over the pit's cloud, started as Oak names it (`base/cloudGlance.ts`).
-      glanceAtTheCloud: () => {
-        glancedAfter.push(said.length);
-      },
     };
 
     (scene.handOverPartner as (this: typeof stand, starter: string, about: unknown[]) => void).call(stand, 'bulbasaur', []);
 
+    expect(said).toHaveLength(1);
     expect(said[0]).toContain('BULBASAUR');
-    // BLUE takes the one that beats it between the fanfare and Oak's words.
+    // BLUE takes the one that beats it after the fanfare.
     expect(rival).toEqual(['charmander']);
-    // What a raid is, and over the rail: the square's want is JOY's to give,
-    // ringing in after the first catch (the captain, 8 Dec 2026), not Oak's here.
-    expect(said.slice(1)).toEqual(FIRST_WORDS.lab.lines.map((line) => `OAK: "${line}"`));
-    expect(said.join(' ')).not.toMatch(/MEDICINE BAG/);
-    // The town's cloud is shown while Oak's line is up, and only then (the usability test of 12 Dec 2026).
-    expect(glancedAfter).toEqual([said.length]);
-    expect(manager.load()?.raidProgress.firstWordsHeard).toContain('lab');
+    // "Our town's under cloud" waits for THE RAID ARENA's door after the first
+    // raid, where the town's cloud is (`oakWalkedOnFoot.test.ts`); the square's
+    // want is JOY's to give, ringing in after the first catch.
+    expect(said.join(' ')).not.toMatch(/cloud|MEDICINE BAG/);
+    expect(manager.load()?.raidProgress.firstWordsHeard ?? []).not.toContain('lab');
   });
 });

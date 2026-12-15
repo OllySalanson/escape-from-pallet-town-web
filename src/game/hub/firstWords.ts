@@ -4,8 +4,8 @@ import { isMapRetired } from '../world/mapRoster';
 import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
 
 /**
- * What somebody says once, the first time it is true, and never again: Oak as
- * he hands the partner over, the news in the yard of a map put away or a
+ * What somebody says once, the first time it is true, and never again: Oak at
+ * THE RAID ARENA's door home from the first raid, the news in the yard of a map put away or a
  * landing held back, the radio's word at a minute left, Oak's on his survey
  * stakes, the Gym Guide's on a gym's honour worn, Oak's when every gym is
  * beaten, and the rail's on a catch at base.
@@ -62,10 +62,14 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     greeting: 'there you are!',
     says: 'OAK',
     lines: [
-      // The premise, in the box that says what a raid is: who the player is
-      // (one of the town's own, the one Oak sends), why the vale matters (the
-      // town is under the cloud, and what comes home wins it back, a piece a
-      // mission: `base/harbourCloud.ts`) and the grab. The first mission is
+      // The premise: why the vale matters (the town is under the cloud, and
+      // what comes home wins it back, a piece a mission: `base/harbourCloud.ts`)
+      // and the grab. Said out at THE RAID ARENA's door after the first raid,
+      // with the town's cloud all round, a few steps before JOY's bag rolls it
+      // off the P.C. (`BaseScene.oakSaysWhereTo`): said at the rail before the
+      // first jump, ten fresh players in two tests read it as a figure of
+      // speech, even with the view gliding over the pit's cloud as it was said
+      // (usability tests, 12 and 15 Dec 2026). The first mission is
       // not said here: JOY gives it herself, ringing in after the first catch
       // with why she wants her bag (the captain, 8 Dec 2026;
       // `world/firstCatch.ts`), where Oak's "Bring JOY's MEDICINE BAG home
