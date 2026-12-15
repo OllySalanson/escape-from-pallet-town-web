@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { RaidHud, SEEN_THROUGH_ALPHA, instrumentScale, type RaidHudState } from './RaidHud';
+import { RaidHud, SEEN_THROUGH_ALPHA, SEEN_THROUGH_HALO, instrumentScale, type RaidHudState } from './RaidHud';
+import { toCssColor } from './pixelWindow';
+import { UI } from './uiPalette';
 import { overlaps, type Rect } from './labelPlacement';
 import { COMPASS_SIZE } from '../world/raidCompass';
 import { iconTextureKey } from './icons';
@@ -89,6 +91,52 @@ describe('RaidHud over a figure', () => {
     // The words stay solid, so the time is still read at a glance.
     expect(texts.find((text) => text.lines[0] === 'RAID 4:55')?.alpha).toBe(1);
     // Seen through, not moved: nothing jumps in the corner of the eye.
+    expect(hud.occupied).toEqual(before);
+  });
+
+  // Bev, usability test, 15 Dec 2026: the clock's black 3:23 over an old
+  // man's face ran into his lines, and could not be read.
+  it("rims the clock's words in their own paper while it is seen through, without moving them", () => {
+    const { scene, texts } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(STATE, 0);
+    const words = texts.find((text) => text.lines[0] === 'RAID 4:55')!;
+    const at = { x: words.x, y: words.y };
+    const clock = hud.occupied.find((chip) => chip.x > 200 && chip.y < 20)!;
+    const before = [...hud.occupied];
+    const someone = { behind: [{ x: clock.x + 4, y: clock.y + clock.height - 4, width: 16, height: 24 }] };
+
+    expect(words.strokeThickness).toBe(0);
+    hud.render({ ...STATE, ...someone }, 0);
+    expect(words.strokeThickness).toBe(SEEN_THROUGH_HALO);
+    expect(words.stroke).toBe(toCssColor(UI.paper.value));
+    expect(words.alpha).toBe(1);
+    // Phaser sets outlined words in by half the outline; the clock sets them
+    // back by as much, so the time does not jump as somebody walks under it.
+    const inset = Math.round(SEEN_THROUGH_HALO / 2);
+    expect({ x: words.x + inset, y: words.y + inset }).toEqual(at);
+    expect(hud.occupied).toEqual(before);
+    // Drawn again once for the outline, never on every frame it is worn.
+    const restyled = words.restyled;
+    hud.render({ ...STATE, ...someone }, 16);
+    expect(words.restyled).toBe(restyled);
+    // And it is taken off as they walk on.
+    hud.render(STATE, 32);
+    expect(words.strokeThickness).toBe(0);
+    expect({ x: words.x, y: words.y }).toEqual(at);
+    expect(hud.occupied).toEqual(before);
+  });
+
+  it('keeps a chip of two lines its height while its words wear the rim', () => {
+    const state: RaidHudState = { ...STATE, weather: null, race: ['RACE 0:12', 'BEAT EVA HOME'] };
+    const { scene, texts } = stubScene(400);
+    const hud = new RaidHud(scene);
+    hud.render(state, 0);
+    const race = hud.occupied.find((chip) => chip.x < 20 && chip.y < 20)!;
+    const before = [...hud.occupied];
+    hud.render({ ...state, behind: [{ x: race.x + 2, y: race.y + 2, width: 16, height: 24 }] }, 0);
+
+    expect(texts.find((text) => text.lines[0] === 'RACE 0:12')?.strokeThickness).toBe(SEEN_THROUGH_HALO);
     expect(hud.occupied).toEqual(before);
   });
 
