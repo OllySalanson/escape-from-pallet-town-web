@@ -8593,6 +8593,11 @@ export class BaseScene extends Phaser.Scene {
     return this.savedGame.raidProgress.keysLearned?.includes('rail') === true;
   }
 
+  /** Whether the rail's `[SPACE] LOOK DOWN` is drawn on the screen: until the save has looked down, and through its second raid's way in. */
+  private railHintDrawn(): boolean {
+    return !this.railKeyLearned() || raidsDeployed(this.savedGame.raidProgress) < RAIL_HINT_DRAWN_THROUGH_RAIDS;
+  }
+
   /**
    * A key used for the first time on this save, so the yard stops naming it.
    * The scene's copy of the game learns it too: every door and room hands that
@@ -8635,13 +8640,19 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const line = this.hintHere();
-    // The rail's SPACE is drawn too until it has been pressed: a player who
-    // had only ever been taken over by Oak stood at the rail of their second
-    // raid with nothing anywhere saying what to press (fresh-player playtest,
-    // 2 Dec 2026). The bar beside the game has no room for a SPACE tile.
-    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true) || (line === RAIL_HINT && !this.railKeyLearned());
+    // The rail's SPACE is drawn too until the second jump: a player who had
+    // only ever been taken over by Oak stood at the rail of their second raid
+    // with nothing anywhere saying what to press (fresh-player playtest, 2 Dec
+    // 2026), and drawn only until the first press, it had gone by the second
+    // rail, where Mo pressed SPACE only from memory and Bev said a newcomer who
+    // forgot would be stuck (usability retest, 15 Dec 2026). The bar beside
+    // the game has no room for a SPACE tile.
+    // Only its own key: a coin's, offered to somebody stood looking over the
+    // rail a while, stays on the bar, found rather than advertised.
+    const rail = line.startsWith(RAIL_HINT) && this.railHintDrawn();
+    const newcomer = this.choosing || line === yardKeyHintLine(new Set(), true);
     // In the house, only its own key is drawn, never the mat's way out beside it.
-    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : newcomer);
+    this.showHint(line, this.firstLookRoundTheHouse(line) ? this.houseKeys() : rail ? RAIL_HINT : newcomer);
   }
 
   /**
@@ -13675,6 +13686,8 @@ const WAY_MARK_WALK_LIMIT = 400;
 const WAY_ON_CHECK_MS = 200;
 /** What SPACE does at THE RAID ARENA's rail, from every stretch of it. */
 export const RAIL_HINT = '[SPACE] LOOK DOWN';
+/** How many jumps the rail's SPACE is drawn on the screen for, the second one included. */
+export const RAIL_HINT_DRAWN_THROUGH_RAIDS = 2;
 
 /** How far a ball on the rail rises off its ledge while it is looked at, in pixels: clear of the marker over the head of whoever faces it from below. */
 export const RAIL_BALL_LIFT = 10;
