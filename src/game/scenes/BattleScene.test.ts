@@ -3054,10 +3054,14 @@ describe('a catch the pack has no room for', () => {
     expect(panel.some((text) => text.includes('KEEP THE PACK'))).toBe(true);
   });
 
-  it('opens on KEEP THE PACK, so a press made through the refusal never puts anything down', () => {
-    // The characters bug hunt (11 Nov 2026): the SPACE that read the refusal
-    // opened the panel and the next one dropped whatever the cursor stood on.
-    const bag = fullPack();
+  /**
+   * KEEP THE PACK led the list and the cursor opened on it, so a steady press
+   * called the catch off: Hana's MEOWTH (the usability re-test, 15 Dec 2026).
+   * The kinds lead now, and the cursor opens on the first that makes the room.
+   */
+  it('opens on the first kind that makes the room, with KEEP THE PACK last', () => {
+    // A Potion's square is not a seat for a 2x2 Bulbasaur; the crate's four are.
+    const bag = new Bag({ potion: 13, 'parts-crate': 1, 'poke-ball': 1 });
     const { scene, press, renderedTexts } = open(bag);
     const internals = scene as unknown as {
       mode: string;
@@ -3065,7 +3069,6 @@ describe('a catch the pack has no room for', () => {
       selectedCommand: number;
       makeRoomPage: number;
       onMessagesComplete(): void;
-      confirm(): void;
     };
     const before = renderedTexts.length;
 
@@ -3073,15 +3076,40 @@ describe('a catch the pack has no room for', () => {
     press('POKé BALL ×1');
     internals.onMessagesComplete();
     expect(internals.mode).toBe('make-room');
-    expect(internals.commandTexts[internals.selectedCommand - internals.makeRoomPage * 6]?.text).toContain('KEEP THE PACK');
-    // And the prompt above the rows answers that row, not a Potion's.
-    expect(read(renderedTexts).slice(before).map(({ text }) => text)).toContain('Keep everything. The catch is off.');
+    const rows = read(renderedTexts).slice(before).map(({ text }) => text.trim());
+    const listed = rows.filter((text) => /^(?:▶ )?(?:POTION|PARTS CRATE|KEEP THE PACK)/.test(text));
+    expect(listed.map((text) => text.replace(/^▶ /, '').split(' ×')[0])).toEqual(['POTION', 'PARTS CRATE', 'KEEP THE PACK']);
+    expect(internals.commandTexts[internals.selectedCommand - internals.makeRoomPage * 6]?.text).toContain('PARTS CRATE');
+    // And the prompt above the rows answers that row.
+    expect(rows).toContain('Frees 4 squares - the ball follows.');
+  });
+
+  it('takes no press for a moment, so the one made through the refusal never puts anything down', () => {
+    // The characters bug hunt (11 Nov 2026): the SPACE that read the refusal
+    // opened the panel and the next one dropped whatever the cursor stood on.
+    const clock = { now: 1_000 };
+    const bag = fullPack();
+    const harness = createBattleSceneHarness({ bag });
+    const internals = harness.scene as unknown as {
+      mode: string;
+      time: { now: number };
+      onMessagesComplete(): void;
+      confirm(): void;
+      dispatchAction(action: { type: string; ballIndex?: number }): void;
+    };
+    Object.defineProperty(internals.time, 'now', { get: () => clock.now, configurable: true });
+    internals.onMessagesComplete();
+    internals.dispatchAction({ type: 'throw-ball', ballIndex: 0 });
+    internals.onMessagesComplete();
+    expect(internals.mode).toBe('make-room');
 
     internals.confirm();
-
     expect(bag.count('potion')).toBe(17);
-    expect(bag.count('poke-ball')).toBe(1);
-    expect(internals.mode).not.toBe('make-room');
+    expect(internals.mode).toBe('make-room');
+
+    clock.now += RELEASE_ARMING_MS;
+    internals.confirm();
+    expect(bag.count('potion')).toBe(16);
   });
 
   it('keeps every row inside the panel, a disc with a long name included', () => {
@@ -3114,8 +3142,8 @@ describe('a catch the pack has no room for', () => {
     press('POKé BALL ×3');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     expect((scene as unknown as { mode: string }).mode).toBe('make-room');
-    // Seven rows are two pages - KEEP THE PACK and five kinds, then the disc -
-    // and each page is fitted on its own, so each is asked on its own.
+    // Seven rows are two pages - the six kinds, then KEEP THE PACK - and each
+    // page is fitted on its own, so each is asked on its own.
     const cursor = scene as unknown as { selectedCommand: number; showCommands(): void };
     const kinds = ['POKé BALL', 'SUPER POTION', 'PARTS CRATE', 'MOORING ROPE', 'THUNDER STONE', 'TM09'];
     const pageRows = (from: number, to = renderedTexts.length) =>
@@ -3125,8 +3153,9 @@ describe('a catch the pack has no room for', () => {
     cursor.selectedCommand = 6;
     cursor.showCommands();
     const secondPage = pageRows(secondFrom);
-    expect(firstPage).toHaveLength(5);
-    expect(secondPage).toHaveLength(1);
+    expect(firstPage).toHaveLength(6);
+    expect(secondPage).toHaveLength(0);
+    expect(read(renderedTexts).slice(secondFrom).some(({ text }) => text.includes('KEEP THE PACK'))).toBe(true);
     const shown = [...firstPage, ...secondPage].map(({ text }) => text);
     expect(kinds.every((name) => shown.some((text) => text.startsWith(name)))).toBe(true);
     expect(shown.some((text) => text.startsWith('TM09 BULLET SEED'))).toBe(true);
@@ -3171,7 +3200,8 @@ describe('a catch the pack has no room for', () => {
 
     expect(bag.count('sitrus-berry')).toBe(0);
     expect((scene as unknown as { mode: string }).mode).toBe('make-room');
-    expect((scene as unknown as { selectedCommand: number }).selectedCommand).toBe(0);
+    // On KEEP THE PACK, the last row: POTION and POKéDOLLARS are left.
+    expect((scene as unknown as { selectedCommand: number }).selectedCommand).toBe(2);
     expect(bag.count('money')).toBe(50);
   });
 
@@ -4735,9 +4765,15 @@ describe('a legend', () => {
     press('POKé BALL ×', 0);
     readOn();
     expect(asking.mode).toBe('make-room');
-    expect(read(renderedTexts).map(({ text }) => text)).toContain('Keep everything. ARTICUNO gets away.');
 
-    // The press that read the refusal, and one more: the question, on NO.
+    // KEEP THE PACK, the last row: the question, on NO, and back to the row
+    // whose line says the legend leaves.
+    press('KEEP THE PACK');
+    expect(asking.mode).toBe('let-go');
+    asking.confirm();
+    expect(asking.mode).toBe('make-room');
+    expect(read(renderedTexts).map(({ text }) => text)).toContain('Keep everything. ARTICUNO gets away.');
+    // Two presses more on it: the question again, and NO again.
     asking.confirm();
     expect(asking.mode).toBe('let-go');
     asking.confirm();
