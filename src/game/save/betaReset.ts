@@ -12,6 +12,12 @@
  * so it never runs again on this device. What is the player's own rather than
  * the game's stays: their name, their settings, the maps they made.
  *
+ * As it first shipped it named the map maker's TRY IT where it meant the
+ * explorer run, so every device it ran on kept the beta's explorer run: the
+ * title said THE GAME HAS STARTED OVER and EXPLORE offered to CARRY ON (the
+ * old-saves hunt, 15 Dec 2026, F2). A device it has already run on is put
+ * right once more, on its own mark (`BETA_EXPLORER_RESET_MARK`).
+ *
  * Kept free of the modules that own these keys so the title's half of the
  * script does not grow; `betaReset.test.ts` holds each key to its owner's.
  */
@@ -29,12 +35,25 @@ export const BETA_RESET_MARK = 'escape-from-pallet-town.reset.guided-missions';
  */
 export const BETA_RESET_NOTICE = 'escape-from-pallet-town.reset.guided-missions.notice';
 
+/**
+ * Written once the explorer run has been dealt with: by the reset itself, and
+ * on a device the first reset ran on by `takeExplorerRunLeftBehind`. Its own
+ * mark, so that too is done once, and an explorer run begun after it is never
+ * taken.
+ */
+export const BETA_EXPLORER_RESET_MARK = 'escape-from-pallet-town.reset.guided-missions.explorer';
+
 /** The game, and every key that starts with it: the raid's resume record and its plan. */
 export const BETA_SAVE_PREFIX = 'escape-from-pallet-town.save.v1';
+
+/** The explorer run's save. Its raids write no resume record, so it is one key. */
+const BETA_EXPLORER_KEY = 'escape-from-pallet-town.save.playtest.v1';
 
 /** The rest of what belongs to a saved game rather than to the player. */
 export const BETA_GAME_KEYS: readonly string[] = [
   // The explorer run, a second game (`dev/playtestMode.ts`).
+  BETA_EXPLORER_KEY,
+  // The map maker's TRY IT, dealt fresh for every try (`dev/playtestMode.ts`).
   'escape-from-pallet-town.save.try-it.v1',
   // A raid's and a bout's heartbeats (`run/raidInFlight.ts`).
   'escape-from-pallet-town.raid-pulse',
@@ -63,6 +82,7 @@ export function resetBetaSaves(storage: ResetStorage | undefined): boolean {
   }
   try {
     if (storage.getItem(BETA_RESET_MARK) !== null) {
+      takeExplorerRunLeftBehind(storage);
       return false;
     }
     const keys: string[] = [];
@@ -76,7 +96,9 @@ export function resetBetaSaves(storage: ResetStorage | undefined): boolean {
     for (const key of keys) {
       storage.removeItem(key);
     }
-    storage.setItem(BETA_RESET_MARK, new Date().toISOString());
+    const now = new Date().toISOString();
+    storage.setItem(BETA_RESET_MARK, now);
+    storage.setItem(BETA_EXPLORER_RESET_MARK, now);
     if (hadGame) {
       storage.setItem(BETA_RESET_NOTICE, '1');
     }
@@ -84,6 +106,24 @@ export function resetBetaSaves(storage: ResetStorage | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * The explorer run the first reset left behind, taken from a device whose game
+ * it took while the title still owes word of that (`BETA_RESET_NOTICE`): the
+ * one place the title says the game started over while EXPLORE offers the
+ * beta's run. Once the title has been seen with a game again, nothing tells a
+ * beta explorer run from one begun since, and nothing on the title says
+ * otherwise, so it is kept - as it is on a device whose reset took no game.
+ */
+function takeExplorerRunLeftBehind(storage: ResetStorage): void {
+  if (storage.getItem(BETA_EXPLORER_RESET_MARK) !== null) {
+    return;
+  }
+  if (storage.getItem(BETA_RESET_NOTICE) !== null) {
+    storage.removeItem(BETA_EXPLORER_KEY);
+  }
+  storage.setItem(BETA_EXPLORER_RESET_MARK, new Date().toISOString());
 }
 
 /**
