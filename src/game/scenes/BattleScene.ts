@@ -2524,8 +2524,7 @@ export class BattleScene extends Phaser.Scene {
         container.add(plate);
         container.add(label);
       }
-      // The name is the slot's row: the cursor stands in the gutter before it,
-      // and the pointer answers on it, as every list in the panel does.
+      // The name is the slot's row: the cursor stands in the gutter before it.
       const text = this.add.text(slot.x + parts.name.x, slot.y + parts.name.y, pokemon.name.toUpperCase(), {
         fontFamily: BATTLE_FONT,
         fontSize: CAPTION_FONT_SIZE,
@@ -2534,12 +2533,20 @@ export class BattleScene extends Phaser.Scene {
       if (pokemon.isFainted) {
         refused.add(text);
       }
-      text
-        .setInteractive({ useHandCursor: !pokemon.isFainted })
-        .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, index, pointer))
-        .on('pointerout', () => this.unlightRow())
-        .on('pointerdown', () => this.clickRow(index));
       container.add(text);
+      // The whole card takes the pointer, as a tall screen's row button does:
+      // only the name did, a strip a few pixels high, and on a phone three
+      // thumbs on CHARMANDER's card asking for a POTION did nothing at 5 HP
+      // against BLUE (Amira, usability test, 15 Dec 2026).
+      container.add(
+        this.add
+          .zone(slot.x, slot.y, slot.width, slot.height)
+          .setOrigin(0, 0)
+          .setInteractive({ useHandCursor: !pokemon.isFainted })
+          .on('pointerover', (pointer?: Phaser.Input.Pointer) => this.lightRow(text, index, pointer))
+          .on('pointerout', () => this.unlightRow())
+          .on('pointerdown', () => this.clickRow(index)),
+      );
       return text;
     });
     this.selectedCommand = Math.min(this.selectedCommand, this.commandTexts.length - 1);
