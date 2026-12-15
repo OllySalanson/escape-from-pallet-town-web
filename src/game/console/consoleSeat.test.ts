@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ON_STAGE_CLASS, seatConsoleGame, type SeatPage } from './consoleSeat';
 import { CONSOLE_GAMES } from './consoleGames';
 import { shortcutsFrom } from '../ui/touchPad';
+import { touchWording } from '../input/touchWords';
 
 function stand() {
   const classes = new Set<string>();
@@ -57,8 +58,12 @@ describe('a console game played by touch', () => {
 
   it('puts the harbour\'s tray keys away under a game and offers the game\'s own', () => {
     const blocks = CONSOLE_GAMES.find((game) => game.id === 'pallet-blocks')!;
-    // Every letter key its help names is on the tray: C holds.
+    // Every letter key its help names on a phone is on the tray: C holds.
+    // Z and X are a keyboard's turn keys besides UP, and a phone is told the
+    // pad's UP alone.
     expect(blocks.help).toMatch(/\bC holds\b/);
+    expect(touchWording(blocks.help)).toMatch(/\bUP turns\b/);
+    expect(touchWording(blocks.help)).not.toMatch(/\b[ZX]\b/);
     expect(blocks.touchKeys).toEqual([{ code: 'KeyC', label: 'HOLD' }]);
     const harbour = [{ code: 'KeyL', label: 'LOOK' }, { code: 'KeyB', label: 'THINGS' }];
     const seated = { dimsTouchTray: true, touchShortcuts: () => blocks.touchKeys };
