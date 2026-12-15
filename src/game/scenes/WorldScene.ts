@@ -348,6 +348,7 @@ import { BATTLE_WIPE_MS, WIPE_INK, battleWipeFor, wipeFarthest, wipeFlashAlpha, 
 import { WorldLabel, type WorldLabelSpec, type WorldLabelTone } from '../ui/WorldLabel';
 import { ExitVehicleSprite } from '../ui/ExitVehicleSprite';
 import { RIDE_NOUNS, rideOnMap, type ExitVehicle } from '../world/exitVehicles';
+import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
 import { OAK_RING_AFTER_STING_MS, OAK_RING_SHAKE_MS, oakNewsDue, ringOpensOn, withRing, withRingAnswered } from '../objectives/oakRings';
@@ -1480,6 +1481,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private panelCaptionsDue = false;
   /** The plate the raid stands under while the window is not in use (`world/windowPause.ts`). */
   private windowPausePlate: PausePlate | null = null;
+  /**
+   * Oak's line calling the mission's ride to a way out by name, waiting to be
+   * read, and the view gone to see that ride come in while it is
+   * (`world/rideGlance.ts`).
+   */
+  private rideGlanceDue: { readonly line: string; readonly exit: GridPosition } | undefined;
+  private rideGlance: {
+    elapsedMs: number;
+    readonly from: { readonly x: number; readonly y: number };
+    readonly to: { readonly x: number; readonly y: number };
+    readonly travelMs: number;
+    readonly exit: GridPosition;
+    readonly offset: { readonly x: number; readonly y: number };
+  } | undefined;
   /** The nearest open exit the chip names, and what it was asked for (`nearestExitCue`). */
   private exitCue: { readonly label: string; readonly heading: string; readonly position: GridPosition } | undefined;
   private exitCueKey = '';
@@ -1952,6 +1967,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.progressRead = undefined;
     this.compassSwitchedAtMs = null;
     this.compassNeedle.hold(null);
+    // The camera it moved was the last raid's: this one follows the player from its first frame.
+    this.rideGlanceDue = undefined;
+    this.rideGlance = undefined;
     // The compass's walks (`wayFields`, `routeFields`, `routeCostsFor`) are not
     // cleared: each is remembered against the grid it was searched over, the
     // map build's own (`collisionData`), and a fight hands back the same build,
@@ -2498,6 +2516,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.walkMarker?.update(deltaMs);
     this.settlePanelLean(deltaMs);
+    this.glanceAtTheRide(deltaMs);
     // Before the raid's own frame, which steps and catches with the hunter the
     // room shares (`raidRoom/groupHunter.ts`).
     this.updateGroupHunter();
@@ -13901,7 +13920,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // should also remind you to follow the compass"). Stood on the ride there
     // is nothing to follow.
     const follow = !exit || standingOnIt ? '' : ' Follow the compass!';
-    return found ? `OAK: ${coming}` : `OAK: Leave it - get home safe! ${coming}${follow}`;
+    const line = found ? `OAK: ${coming}` : `OAK: Leave it - get home safe! ${coming}${follow}`;
+    // The way out he names is shown as he names it (`glanceAtTheRide`).
+    this.rideGlanceDue = exit && !standingOnIt ? { line, exit: exit.position } : undefined;
+    return line;
   }
 
   /**
@@ -14369,6 +14391,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.battleWipe !== undefined ||
       this.openingBriefingOpen ||
       this.wireless !== undefined ||
+      this.rideGlance !== undefined ||
       cutsceneRunning ||
       this.runSession.race?.phase === 'countdown'
         ? 0
@@ -14913,15 +14936,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const view = this.cameras.main.worldView;
     const margin = 3 * TILE_SIZE;
-    // Seen is on screen with a tile to spare, so the whole of its coming in is
-    // watched - except along the map's own edge, where the camera stops and an
-    // exit stands right against the side of the screen.
-    const mapWidth = (this.collisionData[0]?.length ?? 0) * TILE_SIZE;
-    const mapHeight = this.collisionData.length * TILE_SIZE;
-    const left = view.x <= 0 ? view.x : view.x + TILE_SIZE;
-    const top = view.y <= 0 ? view.y : view.y + TILE_SIZE;
-    const right = view.right >= mapWidth ? view.right : view.right - TILE_SIZE;
-    const bottom = view.bottom >= mapHeight ? view.bottom : view.bottom - TILE_SIZE;
+    // A ride Oak is about to name waits for him to name it - the find is read
+    // first, with the box up - and, gone to see it come in (`glanceAtTheRide`),
+    // for the view to get there.
+    const glance = this.rideGlance;
+    const due = this.rideGlanceDue;
+    const waitingAt = [
+      glance && rideGlanceFrame(glance.elapsedMs, glance.from, glance.to, glance.travelMs).phase === 'out' ? glance.exit : undefined,
+      due && this.dialogBox.visible ? due.exit : undefined,
+    ];
     for (const { point, ride } of this.extractionMarkers) {
       const at = ride.rect;
       if (
@@ -14933,7 +14956,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ) {
         continue;
       }
-      const seen = at.x >= left && at.x + at.width <= right && at.y >= top && at.y + at.height <= bottom;
+      const waits = waitingAt.some((exit) => exit !== undefined && exit.x === point.position.x && exit.y === point.position.y);
+      const seen = !waits && this.rideSeenIn(view, at);
       if (ride.update(now, seen)) {
         // Called while it was out of sight, it comes in where the player is
         // watching, and says so (`RIDE_ARRIVAL_SOUNDS`).
@@ -14948,6 +14972,88 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         }
       }
     }
+  }
+
+  /**
+   * Oak's line calling the mission's ride to a way out by name, shown as it is
+   * said (`world/rideGlance.ts`): once its box is up, the view glides from the
+   * player to the ride, which comes in there as the view arrives, holds on it
+   * and glides back to exactly where it was. The box waits for it, and the
+   * raid's clock stands still for it (`advanceRunClock`).
+   */
+  private glanceAtTheRide(deltaMs: number): void {
+    const camera = this.cameras.main;
+    const glance = this.rideGlance;
+    if (glance) {
+      glance.elapsedMs += deltaMs;
+      const frame = rideGlanceFrame(glance.elapsedMs, glance.from, glance.to, glance.travelMs);
+      camera.centerOn(frame.view.x, frame.view.y);
+      if (frame.done) {
+        this.rideGlance = undefined;
+        camera.startFollow(this.player, true);
+        camera.setFollowOffset(glance.offset.x, glance.offset.y);
+        return;
+      }
+      this.dialogBox.hold(rideGlanceMs(glance.travelMs) - glance.elapsedMs);
+      return;
+    }
+    const due = this.rideGlanceDue;
+    if (!due) {
+      return;
+    }
+    const marker = this.extractionMarkers.find(({ point }) => point.position.x === due.exit.x && point.position.y === due.exit.y);
+    // Come in already, or not coming: there is nothing to go and see.
+    if (!marker?.ride.onItsWay) {
+      this.rideGlanceDue = undefined;
+      return;
+    }
+    // Waits for the box that says it: the find is read first.
+    const box = this.dialogBox.boxText.replace(/\s+/g, ' ').trim();
+    if (box === '' || !due.line.replace(/\s+/g, ' ').includes(box)) {
+      return;
+    }
+    this.rideGlanceDue = undefined;
+    const areas = this.currentMap.areas;
+    const view = camera.worldView;
+    const from = { x: Math.round(camera.midPoint.x), y: Math.round(camera.midPoint.y) };
+    const to = rideGlanceTarget(marker.ride.rect, view, camera.getBounds());
+    const distance = Math.hypot(to.x - from.x, to.y - from.y);
+    if (
+      !glancesAtTheRide({
+        coming: true,
+        distance,
+        view,
+        samePlace: !areas || placedAreaAt(areas, due.exit) === placedAreaAt(areas, this.currentTile),
+        still: this.reducedMotion,
+      })
+    ) {
+      return;
+    }
+    this.rideGlance = {
+      elapsedMs: 0,
+      from,
+      to,
+      travelMs: rideGlanceTravelMs(distance),
+      exit: { ...due.exit },
+      offset: { x: camera.followOffset.x, y: camera.followOffset.y },
+    };
+    camera.stopFollow();
+    this.dialogBox.hold(rideGlanceMs(this.rideGlance.travelMs));
+  }
+
+  /**
+   * Whether a ride is on screen with a tile to spare round it, so the whole of
+   * its coming in is watched - except along the map's own edge, where the
+   * camera stops and a way out stands right against the side of the screen.
+   */
+  private rideSeenIn(view: { readonly x: number; readonly y: number; readonly right: number; readonly bottom: number }, at: Rect): boolean {
+    const mapWidth = (this.collisionData[0]?.length ?? 0) * TILE_SIZE;
+    const mapHeight = this.collisionData.length * TILE_SIZE;
+    const left = view.x <= 0 ? view.x : view.x + TILE_SIZE;
+    const top = view.y <= 0 ? view.y : view.y + TILE_SIZE;
+    const right = view.right >= mapWidth ? view.right : view.right - TILE_SIZE;
+    const bottom = view.bottom >= mapHeight ? view.bottom : view.bottom - TILE_SIZE;
+    return at.x >= left && at.x + at.width <= right && at.y >= top && at.y + at.height <= bottom;
   }
 
   private refreshExtractionMarkers(): void {
