@@ -133,6 +133,11 @@ export class DeviceBoard {
     return this.read(game).map((entry) => ({ name: entry.name, score: entry.score, mine: entry.name === mine }));
   }
 
+  /** The best score this device keeps under `UNNAMED_PLAYER`, if it keeps one. */
+  public unnamedBest(game: string): StoredEntry | undefined {
+    return this.read(game).find((entry) => entry.name === UNNAMED_PLAYER);
+  }
+
   public record(game: string, name: string, score: number, at: number): void {
     const others = this.read(game).filter((entry) => entry.name !== name);
     const previous = this.read(game).find((entry) => entry.name === name);
@@ -167,6 +172,12 @@ export class DeviceBoard {
       return [];
     }
   }
+}
+
+/** A board with one more entry in its place, under any equal score: whoever got there first keeps it. */
+function withScoreInPlace(entries: readonly BoardEntry[], entry: BoardEntry): BoardEntry[] {
+  const at = entries.findIndex((other) => other.score < entry.score);
+  return at < 0 ? [...entries, entry] : [...entries.slice(0, at), entry, ...entries.slice(at)];
 }
 
 /** Best first; an equal score goes to whoever got there first. */
@@ -323,10 +334,19 @@ export class Leaderboards {
     return this.waiting.all().length;
   }
 
+  /**
+   * A game's board: Pallet Town's when it answers, this device's when not.
+   * Played with no name, the player's own best kept here as `UNNAMED_PLAYER`
+   * stands in Pallet Town's board where it would rank, on this screen alone:
+   * it is never sent, and without it a nameless 200 was on no board the
+   * console showed while Pallet Town answered.
+   */
   public async load(game: string, me: string | null): Promise<Board> {
     try {
       const entries = await answeredWithin(this.remote.load(game), BOARD_ANSWER_MS);
-      return { where: 'pallet-town', entries: entries.slice(0, BOARD_SIZE) };
+      const unnamed = me === null ? this.device.unnamedBest(game) : undefined;
+      const ranked = unnamed ? withScoreInPlace(entries, { name: unnamed.name, score: unnamed.score, mine: true }) : entries;
+      return { where: 'pallet-town', entries: ranked.slice(0, BOARD_SIZE) };
     } catch {
       return { where: 'device', entries: this.device.entries(game, me) };
     }

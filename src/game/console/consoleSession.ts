@@ -92,7 +92,7 @@ export class ConsoleSession {
             const kept = this.hooks.leaderboards.keepUnnamed(game.id, result);
             this.hooks.record?.(`Finished ${game.name}: ${result.score} (no name${kept ? ', kept on this console' : ''})`);
             if (this.current?.game === game) {
-              this.hooks.scoreUnnamed?.(game, result.score, typed, kept);
+              this.hooks.scoreUnnamed?.(game, result.score, typed ?? null, kept);
             }
             return;
           }
