@@ -130,6 +130,9 @@ describe("a ball's preview card", () => {
    */
   it('says what each starter is good for without a word the newcomer has not met yet', () => {
     expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[1]).toBe('Beats water types');
+    // The same kind of fact on all three, so they can be compared (the usability re-test, 15 Dec 2026).
+    expect(ballPreviewLines(getStarterSpecies('charmander'))[1]).toBe('Beats grass types');
+    expect(ballPreviewLines(getStarterSpecies('squirtle'))[1]).toBe('Beats fire types');
     for (const { id } of STARTER_SPECIES) {
       expect(ballPreviewLines(getStarterSpecies(id)).join(' ')).not.toMatch(/\bgym/i);
     }

@@ -14,9 +14,15 @@ export const STARTER_NOTES: Readonly<Record<StarterSpeciesId, string>> = {
   // Defense 65 against 49 and 43. Not 'the first gym's water types': four of
   // five first-hour players on 12 Dec 2026 met the card before the word gym,
   // and two did not know what one was (usability report, finding 12).
+  // All three the same kind of fact - what each beats - so the three can be
+  // set side by side and BLUE's first taunt, about which beats which, lands:
+  // "The quickest" beside "Beats water types" beside "Hardest to knock down"
+  // was three kinds of fact nobody could compare (the usability re-test, 15
+  // Dec 2026, finding 5). FireRed's own chart: FIRE on GRASS, WATER on FIRE,
+  // GRASS on WATER, each twice as hard.
   bulbasaur: 'Beats water types',
-  charmander: 'The quickest: often hits first',
-  squirtle: 'Hardest to knock down with a tackle',
+  charmander: 'Beats grass types',
+  squirtle: 'Beats fire types',
 };
 
 export interface StarterCardOptions {
