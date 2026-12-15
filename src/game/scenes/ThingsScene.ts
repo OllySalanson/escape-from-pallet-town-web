@@ -56,6 +56,7 @@ import {
 } from '../ui/teachScreen';
 import { EVOLVE_MOMENT_ARMING_MS, evolveMomentBody, type EvolveMomentView } from '../ui/evolveMoment';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
+import { keysLineMarkup } from '../ui/keycaps';
 import {
   ALL_POCKETS,
   findRoomBody,
@@ -64,6 +65,7 @@ import {
   memberCard,
   teamDoorCard,
   findDoorCard,
+  lockerDoorCard,
   pocketTabs,
   stashLayout,
   stashRowsThatFit,
@@ -71,6 +73,7 @@ import {
   STASH_MIN_ROWS,
   staysHome,
   stoneTargetsBody,
+  thingsKeysLine,
   thingsScreen,
   whereItIsUsed,
   type FindRoomRow,
@@ -274,7 +277,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         this.render();
       }
     };
-    this.render(this.startAt === 'locker' ? ['.things-locker .px-grid-block', '.things-pack .px-grid-block'] : []);
+    this.render(this.startAt === 'locker' ? ['.things-locker .px-grid-block', '.things-locker [data-find-open]', '.things-pack .px-grid-block'] : []);
   }
 
   public feedbackContext(): readonly FeedbackDetail[] {
@@ -402,6 +405,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
           this.takeOut(ref);
         } else if (name === 'locker' && ref.kind === 'item') {
           this.lock(ref.itemId, false);
+        } else if (name === 'locker' && ref.kind === 'cargo' && this.keptPokemon(ref.cargoId)) {
+          this.lockPokemon(ref.cargoId);
         } else {
           audioManager.play('denied');
         }
@@ -511,6 +516,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       return;
     }
     card.innerHTML = this.handFor(piece);
+    this.nameKeys(piece, card);
     const words = this.handSaid === undefined ? null : card.querySelector('.things-hand-words');
     if (words && this.handSaid !== undefined) {
       const line = words.ownerDocument.createElement('small');
@@ -521,6 +527,34 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       words.classList.add('has-status');
     }
     this.markTwins(piece);
+  }
+
+  /**
+   * The keys line, for where the cursor is now: the keys its card offers
+   * (`thingsKeysLine`), read off the card's own buttons so the two never
+   * disagree, and changed in place as the cursor moves, as THE MAP's is,
+   * carrying the line it was written from (`data-keys`) for the touch pad.
+   */
+  private nameKeys(piece: HTMLElement | null, card: HTMLElement): void {
+    const keys = this.overlay?.root.querySelector?.<HTMLElement>('.px-keys[data-keys]');
+    if (!keys || this.drawnScreen !== 'things') {
+      return;
+    }
+    const offered = [...card.querySelectorAll<HTMLElement>('[data-hand]')].map((button) => {
+      const cap = button.querySelector('.things-cap')?.textContent ?? '';
+      return {
+        key: cap,
+        deed: button.dataset.hand ?? '',
+        words: (button.textContent ?? '').slice(cap.length).trim(),
+        disabled: button.getAttribute('aria-disabled') === 'true',
+      };
+    });
+    const inChest = !this.arranging.held && (piece === null || piece.dataset.gridOwner === 'stash');
+    const line = thingsKeysLine(offered, { pockets: inChest && pocketTabs(this.stashContents()).length > 1 });
+    if (keys.dataset.keys !== line) {
+      keys.dataset.keys = line;
+      keys.innerHTML = keysLineMarkup(line);
+    }
   }
 
   /**
@@ -550,10 +584,16 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (piece?.hasAttribute('data-team-open')) {
       return teamDoorCard();
     }
+    if (piece?.closest('.things-locker.is-shut') && this.flow) {
+      const locker = this.flow.secureLayout();
+      return lockerDoorCard(locker.cellsUsed, gridCells(this.flow.secureGrid));
+    }
     if (piece?.hasAttribute('data-find-open')) {
       return findDoorCard();
     }
-    const memberId = piece?.dataset.teamMember;
+    // One of the team: over the pack, or kept on the locker's own squares.
+    const lockerThing = piece?.dataset.gridOwner === 'locker' ? this.thingOf(piece) : undefined;
+    const memberId = piece?.dataset.teamMember ?? (lockerThing && this.keptPokemon(lockerThing) ? lockerThing : undefined);
     const member = memberId ? this.flow?.party.find((one) => one.id === memberId) : undefined;
     if (member && this.flow) {
       const flow = this.flow;
@@ -629,7 +669,9 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     let title = this.title;
     let back: { label: string; attribute: string } | undefined;
     let body: string;
-    let hints = `ARROWS move · ENTER pack · BKSP out · L lock · Q E tab${this.toTeam ? ' · P Pokémon' : ''} · ESC back`;
+    // The main screen's line is the keys its card offers, written in by
+    // `showHand` at the end of this and as the cursor moves (`nameKeys`).
+    let hints = 'ARROWS move · ESC back';
     // The chest's two tabs, where the other one can be gone to: not while a
     // disc, a stone or the locker's room has the screen.
     let tabs = this.toTeam ? chestTabs('things') : undefined;
@@ -818,6 +860,12 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     }
     const thing = this.thingOf(piece);
     const owner = piece.dataset.gridOwner;
+    // One of the team the locker keeps, on the locker's own squares: let go,
+    // as from the team over the pack, which is only drawn while one is at risk.
+    if (thing && owner === 'locker' && this.keptPokemon(thing)) {
+      this.lockPokemon(thing);
+      return;
+    }
     if (thing && owner === 'pack') {
       this.lock(thing, !piece.classList.contains('is-locked'));
     } else if (thing && owner === 'locker') {
@@ -829,6 +877,11 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     } else {
       audioManager.play('denied');
     }
+  }
+
+  /** Whether a locker block is one of the team the locker keeps, by its cargo id. */
+  private keptPokemon(cargoId: string): boolean {
+    return this.flow?.securedPokemon.some((stored) => stored.id === cargoId) ?? false;
   }
 
   /** L on one of the team: the locker keeps that Pokémon, or lets it go. The partner has its own place. */

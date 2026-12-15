@@ -117,9 +117,18 @@ export function stubScene(width: number, zoom?: number) {
     };
     return text;
   };
-  const images: { visible: boolean; texture: string; frame?: string | number; x: number; y: number; scale: number }[] = [];
+  const images: {
+    visible: boolean;
+    texture: string;
+    frame?: string | number;
+    x: number;
+    y: number;
+    scale: number;
+    alpha: number;
+    crop?: { x: number; y: number; width: number; height: number };
+  }[] = [];
   const makeImage = () => {
-    const record: (typeof images)[number] = { visible: true, texture: '', x: 0, y: 0, scale: 1 };
+    const record: (typeof images)[number] = { visible: true, texture: '', x: 0, y: 0, scale: 1, alpha: 1 };
     images.push(record);
     const image = {
       setOrigin: vi.fn(() => image),
@@ -130,7 +139,14 @@ export function stubScene(width: number, zoom?: number) {
         record.scale = scale;
         return image;
       }),
-      setCrop: vi.fn(() => image),
+      setCrop: vi.fn((x: number, y: number, cropWidth: number, cropHeight: number) => {
+        record.crop = { x, y, width: cropWidth, height: cropHeight };
+        return image;
+      }),
+      setAlpha: vi.fn((alpha: number) => {
+        record.alpha = alpha;
+        return image;
+      }),
       setPosition: vi.fn((x: number, y: number) => {
         record.x = x;
         record.y = y;

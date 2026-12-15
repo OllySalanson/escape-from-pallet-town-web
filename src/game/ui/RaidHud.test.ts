@@ -428,6 +428,38 @@ describe("BLUE's starter by the clock (the first-hour usability test, 12 Dec 202
     expect(picture.y).toBe(still - 1);
   });
 
+  it('flies off BLUE to its plate as his line closes, the plate coming up only as it lands (usability re-test, 15 Dec 2026)', () => {
+    const { scene, images, fills } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...STATE, ace }, 0);
+    const picture = images.find((image) => image.texture === POKEMON_ICON_TEXTURE)!;
+    const landed = { x: picture.x, y: picture.y };
+    const plate = hud.occupied[1];
+    const plateFills = () => fills.filter((fill) => overlaps(fill, plate));
+    expect(plateFills().length).toBeGreaterThan(0);
+
+    // Off BLUE's head, in the middle of the screen: the face's middle is on it.
+    const from = { x: 160, y: 120 };
+    hud.render({ ...STATE, ace, aceArriving: { from, progress: 0 } }, 0);
+    const width = picture.crop!.width;
+    const height = picture.crop!.height;
+    expect(picture.visible).toBe(true);
+    expect(Math.abs(picture.x + picture.crop!.x + width / 2 - from.x)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(picture.y + picture.crop!.y + height / 2 - from.y)).toBeLessThanOrEqual(0.5);
+    expect(plateFills()).toEqual([]);
+    const start = { x: picture.x, y: picture.y };
+    // Half way, it is between the two, and above the straight line: thrown.
+    hud.render({ ...STATE, ace, aceArriving: { from, progress: 0.5 } }, 0);
+    expect(picture.x).toBeGreaterThan(start.x);
+    expect(picture.x).toBeLessThan(landed.x);
+    expect(picture.y).toBeLessThan(start.y + ((landed.y - start.y) * (picture.x - start.x)) / (landed.x - start.x));
+    expect(plateFills()).toEqual([]);
+    // Landed, it is on its plate.
+    hud.render({ ...STATE, ace, aceArriving: { from, progress: 1 } }, 0);
+    expect({ x: picture.x, y: picture.y }).toEqual(landed);
+    expect(plateFills().length).toBeGreaterThan(0);
+  });
+
   it('is not there before BLUE has said it, nor under a box over the HUD', () => {
     const { scene, images } = stubScene(400);
     const hud = new RaidHud(scene);
@@ -630,5 +662,71 @@ describe('the clock and the compass on a phone (the launch morning, 11 Dec 2026:
     for (let index = 1; index < column.length; index += 1) {
       expect(overlaps(column[index], column[index - 1])).toBe(false);
     }
+  });
+});
+
+describe('the pack on a find\'s chip, filling like a jar (usability re-test, 15 Dec 2026)', () => {
+  const rawState: RaidHudState = { ...STATE, compass: null, weather: null, place: null };
+  const jarImages = (images: ReturnType<typeof stubScene>['images']) =>
+    images.filter((image) => image.texture === iconTextureKey('raid-pack') && image.visible);
+  const flyer = (images: ReturnType<typeof stubScene>['images']) =>
+    images.find((image) => image.texture === iconTextureKey('potion'));
+
+  it('throws the find off the head into the pack, then fills the pack to its new level', () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    const jar = { pack: 'raid-pack' as const, fill: { before: 0, after: 0.5 }, from: { x: 160, y: 100 } };
+    const found = (ageMs: number) => ({ words: '+ POTION', icon: 'potion', ageMs, jar });
+
+    hud.render({ ...rawState, found: found(0) }, 0);
+    // In the air at the head; the pack, empty, is all room.
+    expect(flyer(images)).toEqual(expect.objectContaining({ visible: true, x: 152, y: 92 }));
+    const [room] = jarImages(images);
+    expect(jarImages(images)).toHaveLength(1);
+    expect(room.alpha).toBeLessThan(1);
+    const seat = { x: room.x, y: room.y };
+
+    hud.render({ ...rawState, found: found(1_000) }, 1_000);
+    // Landed: gone from the air, and the pack half bright - seven of the
+    // thirteen painted rows (1 to 13), from the bottom up.
+    expect(flyer(images)?.visible).toBe(false);
+    const shown = jarImages(images);
+    expect(shown).toHaveLength(2);
+    const fill = shown.find((image) => image.alpha === 1)!;
+    expect(fill.crop).toEqual({ x: 0, y: 7, width: 16, height: 9 });
+    expect(shown.find((image) => image.alpha < 1)!.crop).toEqual({ x: 0, y: 0, width: 16, height: 7 });
+    expect({ x: fill.x, y: fill.y }).toEqual(seat);
+  });
+
+  it('shakes its head at a find it has no room for, and nothing flies', () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    const jar = { pack: 'raid-pack' as const, fill: { before: 1, after: 1 }, refused: true };
+    const refused = (ageMs: number) => ({ words: 'NO ROOM FOR POTION: [B] PACK', icon: 'potion', ageMs, jar });
+    const xs = [0, 60, 120, 1_000].map((ageMs) => {
+      hud.render({ ...rawState, found: refused(ageMs) }, ageMs);
+      expect(flyer(images)?.visible ?? false).toBe(false);
+      // Full to the top: all bright.
+      expect(jarImages(images).map((image) => image.alpha)).toEqual([1]);
+      return jarImages(images)[0].x;
+    });
+    expect(new Set(xs.slice(0, 3)).size).toBe(2);
+    expect(xs[3]).toBe((xs[0] + xs[1]) / 2);
+  });
+
+  it('flies a caught Pokémon in as its party icon', () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    const jar = { pack: 'raid-pack' as const, fill: { before: 0.25, after: 0.5 }, from: { x: 160, y: 100 } };
+    hud.render({ ...rawState, found: { words: '+ MEOWTH', icon: '', pokemon: 'meowth', ageMs: 0, jar } }, 0);
+    const meowth = images.find((image) => image.texture === POKEMON_ICON_TEXTURE && image.visible);
+    expect(meowth).toEqual(expect.objectContaining({ frame: pokemonIconFrames('meowth')[0], x: 144, y: 84 }));
+  });
+
+  it('shows the find\'s own icon where there is no pack to show', () => {
+    const { scene, images } = stubScene(320);
+    const hud = new RaidHud(scene);
+    hud.render({ ...rawState, found: { words: '+ POTION', icon: 'potion', ageMs: 1_000 } }, 0);
+    expect(images.filter((image) => image.visible).map((image) => image.texture)).toEqual([iconTextureKey('potion')]);
   });
 });

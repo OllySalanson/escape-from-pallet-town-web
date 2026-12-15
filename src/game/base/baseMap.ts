@@ -159,18 +159,6 @@ export const COVE_SIGN: BaseSign = {
   lines: ['THE COVE', 'Sand, rocks and a jetty to fish off. The ANGLER on the end of it lends his rod.'],
 };
 
-/** FireRed's town map board, at the corner of HARBOUR SQUARE: where everything is. */
-export const SQUARE_MAP: BaseSign = {
-  x: 22,
-  y: 38,
-  lines: [
-    'HARBOUR SQUARE - a map of THE HARBOUR.',
-    'The RAID ARENA is north, up FOSSIL AVENUE. JOY and THE BOLTHOLE are along KEEPERS\u2019 ROW. OAK, BROCK, BILL and the SEAGALLOP are west, on THE QUAY.',
-    'South through the lamps: THE LONG PIER out to the S.S. ANNE. East along THE DOCKS: the fish stall, the warehouses, THE HARBOUR BOUTIQUE and THE COVE.',
-    'THE GREEN and THE GREAT LIBRARY are past THE BOLTHOLE. Past them THE PROMENADE runs round the bay: the BATTLE ARENA, PIER SQUARE with the GAME CORNER and the PLEASURE PIER, THE GARDENS, and the FIELD-MOVE COURSE out on THE POINT.',
-  ],
-};
-
 /** Where the breakwater leaves the cove's beach. */
 export const BREAKWATER_SIGN: BaseSign = {
   x: 58,
@@ -268,6 +256,106 @@ export const MOORED_ROWING_BOATS: readonly PlantedProp<BasePropName>[] = [
 
 /** Where THE BATTLE ARENA stands (`doors.ts` says it, beside its door). */
 export { BATTLE_ARENA_LOT } from './doors';
+
+/** The fish stall's lean-to, against the warehouses' wall between their two doors (`plantQuay`). */
+const FISH_STALL: GridPosition = { x: 38, y: 42 };
+
+/** A place the town map board names, and the tiles that must all be out of the harbour's cloud before it does. */
+interface BoardPlace {
+  readonly name: string;
+  readonly at: readonly GridPosition[];
+}
+
+/** One way off HARBOUR SQUARE as the board reads it: the places along it, said as one sentence. */
+interface BoardWay {
+  readonly places: readonly BoardPlace[];
+  readonly say: (names: string, many: boolean) => string;
+}
+
+const doorstepOf = (id: string): GridPosition => {
+  const door = BASE_DOORS.find((each) => each.id === id);
+  if (!door) throw new Error(`No door ${id} for the town map board.`);
+  return door.returnTo;
+};
+const landmarkAt = (id: string): GridPosition => {
+  const landmark = HARBOUR_LANDMARKS.find((each) => each.id === id);
+  if (!landmark) throw new Error(`No landmark ${id} for the town map board.`);
+  return landmark.at;
+};
+const place = (name: string, ...at: GridPosition[]): BoardPlace => ({ name, at });
+
+/**
+ * The board's ways, in the order it reads them. THE RAID ARENA stands out of
+ * every cloud, so the first is always said.
+ */
+const BOARD_WAYS: readonly BoardWay[] = [
+  { places: [place('THE RAID ARENA')], say: (names) => `${names} is north, up FOSSIL AVENUE.` },
+  {
+    places: [place('JOY', doorstepOf('pokemon-centre')), place('THE BOLTHOLE', doorstepOf('bolthole'))],
+    say: (names, many) => `${names} ${many ? 'are' : 'is'} along KEEPERS\u2019 ROW.`,
+  },
+  {
+    places: [
+      place('OAK', doorstepOf('oaks-lab')),
+      place('BROCK', doorstepOf('brocks-workshop')),
+      place('BILL', doorstepOf('bills-cottage')),
+      place('the SEAGALLOP', landmarkAt('seagallop')),
+    ],
+    say: (names, many) => `${names} ${many ? 'are' : 'is'} west, on THE QUAY.`,
+  },
+  {
+    places: [place('THE LONG PIER out to the S.S. ANNE', PIER_SIGN, landmarkAt('ss-anne'))],
+    say: (names) => `South through the lamps: ${names}.`,
+  },
+  {
+    places: [
+      place('the fish stall', FISH_STALL),
+      place('the warehouses', landmarkAt('warehouses')),
+      place('THE HARBOUR BOUTIQUE', doorstepOf('boutique')),
+      place('THE COVE', COVE_SIGN),
+    ],
+    say: (names) => `East along THE DOCKS: ${names}.`,
+  },
+  {
+    places: [place('THE GREEN', GREEN_SIGN), place('THE GREAT LIBRARY', doorstepOf('great-library'))],
+    say: (names, many) => `${names} ${many ? 'are' : 'is'} past THE BOLTHOLE.`,
+  },
+  {
+    places: [
+      place('the BATTLE ARENA', doorstepOf('battle-arena')),
+      place('PIER SQUARE with the GAME CORNER and the PLEASURE PIER', doorstepOf('game-corner'), PLEASURE_PIER_SIGN),
+      place('THE GARDENS', GARDENS_SIGN),
+      place('the FIELD-MOVE COURSE out on THE POINT', landmarkAt('field-course')),
+    ],
+    say: (names) => `Past THE GREEN, THE PROMENADE runs round the bay: ${names}.`,
+  },
+];
+
+/** "A", "A and B", "A, B and C", as the board lists. */
+const listed = (names: readonly string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/**
+ * What the town map board says, naming only the places the cloud is off
+ * (`isOpen` answers for a tile): what the player can walk to today. It read
+ * twenty places in four boxes while all but three lay under the cloud, and
+ * three of five first-hour players kept one fact of it or none (the usability
+ * re-test, 15 Dec 2026). The harbour grows on it as the cloud goes.
+ */
+export function squareMapLines(isOpen: (tile: GridPosition) => boolean): readonly string[] {
+  const sentences = BOARD_WAYS.flatMap((way) => {
+    const names = way.places.filter((each) => each.at.every(isOpen)).map((each) => each.name);
+    return names.length > 0 ? [way.say(listed(names), names.length > 1)] : [];
+  });
+  return ['HARBOUR SQUARE - a map of THE HARBOUR.', sentences.join(' ')];
+}
+
+/** FireRed's town map board, at the corner of HARBOUR SQUARE: where everything is. Its `lines` are the whole town's; read, it names what is out of the cloud (`squareMapLines`). */
+export const SQUARE_MAP: BaseSign = {
+  x: 22,
+  y: 38,
+  lines: squareMapLines(() => true),
+};
 
 export const BASE_SIGNS: readonly BaseSign[] = [
   PROMENADE_SIGN,
@@ -572,7 +660,7 @@ function plantQuay(map: MapSketch<BasePropName>): void {
   // door (`harbourLife.ts` has the fishmonger and the Meowth). Each takes one
   // row of the quay (`promenadeLeanTo`), so the two rows along the water are
   // the way from the jetty to THE COVE.
-  map.plant(38, 42, 'fishStall');
+  map.plant(FISH_STALL.x, FISH_STALL.y, 'fishStall');
   map.plant(43, 42, 'fishCrate');
   map.plant(44, 42, 'netRack');
   // The boutique's front: a planter under its window and a lamp at the end

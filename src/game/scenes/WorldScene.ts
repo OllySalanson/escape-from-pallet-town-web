@@ -470,7 +470,7 @@ import {
   type RivalAceView,
 } from './raidHud';
 import { createBattleReturnLocation, type ActiveRunSession, type RaidLocation } from '../run/RunSession';
-import type { RaidCarriage } from '../run/raidCarriage';
+import type { PackedCatch, RaidCarriage } from '../run/raidCarriage';
 import type { BattleSceneData } from './BattleScene';
 import {
   bossEncounters,
@@ -519,7 +519,9 @@ import {
   PLAYER_ACTOR,
   type Cutscene,
   type CutsceneActorFrame,
+  type CutsceneFlight,
 } from '../cutscene/cutscene';
+import { packFill, wornPackId } from '../ui/packJar';
 import { bearingFrom, hunterCatchCutscene, trainerApproachCutscene } from '../world/cutscenes';
 import {
   chargingGuard,
@@ -795,14 +797,13 @@ const figureRect = (tile: GridPosition): Rect => ({
 });
 /** How long the hand-over to the result waits for the world's last frame, in game time, before it goes without it. */
 const PLACE_PICTURE_WAIT_MS = 300;
+/** How long after the world is back from a fight the catch it put into the pack goes in (`showCatchPacked`). */
+const CATCH_PACKED_AFTER_MS = 250;
 /** A find the full pack refused without a box: how far over the head it shows, its shake and its fade (`shakeRefusedFind`). */
 const REFUSED_FIND_RISE_PX = 16;
 const REFUSED_FIND_SHAKE_MS = 60;
 const REFUSED_FIND_SHOWN_MS = 500;
 const REFUSED_FIND_FADE_MS = 250;
-/** A find walked over: its icon pops up off the player's head, rises and goes (`popFind`). */
-const FIND_POP_RISE_PX = 10;
-const FIND_POP_MS = 520;
 /**
  * What a ride says as it comes in where the player can see it: the Bicycle's
  * own bell, and a boat's horn off the water. A bird and a minecart come in
@@ -1576,6 +1577,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private readonly seenPrizeIds = new Set<string>();
   /** Whether BLUE has said his starter comes at time's up this raid (`RaidCarriage.rivalAceShown`). */
   private rivalAceShown = false;
+  /**
+   * His starter's face on its way off him to the clock as his line closes (a
+   * `fly` beat): where on the screen it left from, when, and for how long.
+   */
+  private aceFlight: { readonly from: { readonly x: number; readonly y: number }; readonly atMs: number; readonly durationMs: number } | null = null;
   private readonly lootSprites = new Map<string, Phaser.GameObjects.Image>();
   /** A rare find's caption, so picking it up takes the writing with it. */
   private readonly prizeLabels = new Map<string, WorldLabel>();
@@ -1656,6 +1662,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         /** The mark graphics raised over each actor, by actor id. */
         readonly marks: Map<string, Phaser.GameObjects.Graphics>;
         waitingForPlayer: boolean;
+        /** What was queued behind its line - a fight - waits for its last beat (`handleRunResolutionComplete`). */
+        resolutionHeld?: boolean;
       }
     | undefined;
   /**
@@ -2010,6 +2018,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.timerThreat = 'normal';
     this.standsHeard = null;
     this.lastFind = null;
+    this.aceFlight = null;
     this.liftedAtMs = null;
     // Destroyed with the scene; on air or not is the session's.
     this.onAirBeam = null;
@@ -2227,6 +2236,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
     this.bindControls();
     this.configureCamera();
+    if (data.packedCatch) {
+      this.showCatchPacked(data.packedCatch);
+    }
     // THE MAP's picture of this place is painted in a worker once the jump in
     // is over, so the raid's first M opens on it (`MapScreen.warmChart`).
     const mapId = this.currentMap.id;
@@ -8098,8 +8110,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         compass: this.raidCompassView(),
         // What BLUE said comes at time's up, with no words, beside the clock -
         // once he has said it, and while the cutscene that says it is still
-        // talking it waits for his line to end.
-        ace: this.cutscene && this.pendingTrainerBattle?.isHunter ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
+        // talking it waits for his line to end, then flies there off him.
+        ace: this.cutscene && this.pendingTrainerBattle?.isHunter && !this.aceFlight ? null : this.rivalAceNow(clockView.tone, manager.isEnraged),
+        aceArriving: this.aceArriving(),
         place: placePlate(this.placeName, this.placePlateMs),
         // Read off the tile rather than remembered with the district name: the
         // chip and the fight that is about to start have to be reading the same
@@ -11195,12 +11208,44 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (frame.speech) {
       this.interrupt(frame.speech.lines, frame.speech.about);
     }
+    for (const flight of frame.flights) {
+      this.sendFlying(flight);
+    }
     running.waitingForPlayer = frame.waitingForPlayer;
     if (frame.done) {
       this.endCutscene();
+      if (running.resolutionHeld) {
+        this.handleRunResolutionComplete();
+      }
       return false;
     }
     return !frame.waitingForPlayer;
+  }
+
+  /**
+   * A picture a beat sends off an actor to its seat on the raid's screen: off
+   * the actor's head, where the figure is drawn, to wherever the HUD seats it.
+   */
+  private sendFlying(flight: CutsceneFlight): void {
+    const view = this.cameras.main.worldView;
+    const figure = this.npcSprites.get(flight.actor);
+    const bounds = figure?.visible && typeof figure.getBounds === 'function' ? figure.getBounds() : null;
+    const from = bounds
+      ? { x: Math.round(bounds.centerX - view.left), y: Math.round(bounds.top - view.top) }
+      : { x: Math.round((flight.from.x + 0.5) * TILE_SIZE - view.left), y: Math.round(flight.from.y * TILE_SIZE - view.top) };
+    if (flight.picture === 'rival-ace') {
+      this.aceFlight = { from, atMs: this.time.now, durationMs: flight.durationMs };
+    }
+  }
+
+  /** BLUE's starter's face in the air, how far along, while it is (`RaidHudState.aceArriving`). */
+  private aceArriving(): { readonly from: { readonly x: number; readonly y: number }; readonly progress: number } | null {
+    const flight = this.aceFlight;
+    if (!flight) {
+      return null;
+    }
+    const progress = (this.time.now - flight.atMs) / flight.durationMs;
+    return progress >= 0 && progress < 1 ? { from: flight.from, progress } : null;
   }
 
   /** One actor, this instant: where it stands, which way it looks, its mark. */
@@ -12153,6 +12198,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       activatedPoiIds: [...this.activatedPoiIds],
       hunterState: this.hunterState,
       rivalAceShown: this.rivalAceShown,
+      // A fight starts having caught nothing.
+      packedCatch: null,
       returnLocation: this.returnLocation(),
     };
   }
@@ -12709,8 +12756,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private collectLootHere(loot: WorldLoot | undefined, stepped = false, handedOver = false): readonly string[] | null {
+    const takeable = loot !== undefined && this.isLootAvailable() && !this.collectedLootIds.has(loot.id);
+    // How full the pack was, for the jar on the find's chip to fill from (`ui/packJar.ts`).
+    const fillBefore = takeable ? this.packFillNow() : 0;
     // Somebody's lost thing is never refused for room: the pack puts down what it must first.
-    const putDown = loot && this.isLootAvailable() && !this.collectedLootIds.has(loot.id) && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
+    const putDown = takeable && !isDroppedPiece(loot) ? this.makeRoomForAnErrand(loot.itemId, loot.quantity) : null;
     const result = tryCollectLoot(
       loot,
       this.isLootAvailable(),
@@ -12735,7 +12785,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // first time it is walked onto - what the raid went down for is a choice
       // worth the box - and SPACE on any piece still answers in full.
       if (stepped && !(isStake(loot!) && firstRefusal)) {
-        this.lastFind = { words: searchRefusal(loot!.itemId), icon: itemIconName(loot!.itemId), atMs: this.time.now, n: (this.lastFind?.n ?? 0) + 1 };
+        this.lastFind = {
+          words: searchRefusal(loot!.itemId),
+          icon: itemIconName(loot!.itemId),
+          atMs: this.time.now,
+          n: (this.lastFind?.n ?? 0) + 1,
+          // The pack, as full as it is, shakes its head.
+          jar: { pack: wornPackId(this.runSession?.packItemId), fill: { before: fillBefore, after: fillBefore }, refused: true },
+        };
         this.shakeRefusedFind(loot!.itemId);
         return null;
       }
@@ -12759,7 +12816,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const amount = findName(item.id, loot!.quantity);
       const note = this.reseatNote();
       if (!note) {
-        this.popFind(item.id, loot!.quantity);
+        this.popFind(item.id, loot!.quantity, fillBefore);
         return [];
       }
       return [`You picked up ${isCurrency(item.id) ? amount : `the ${amount}`} again.${note}`];
@@ -12801,39 +12858,76 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // for the ride (first-session critic, round 3, 9 Dec 2026).
     const note = this.reseatNote();
     if (!note && !isStake(loot!) && ((!isPrize(loot!) && !loot!.hidden) || this.isHunted())) {
-      this.popFind(item.id, loot!.quantity);
+      this.popFind(item.id, loot!.quantity, fillBefore);
       return [];
     }
     return [`${foundLine(item.id, loot!.quantity)}${note}`];
   }
 
   /**
-   * A find said without a box: its icon pops up off the player's head, rises
-   * and goes, and the corner names it for a moment (`findChip`), while the
-   * walk goes on. The chime and the gold flash have already played.
+   * A find said without a box: its icon flies off the player's head into the
+   * pack on the corner's chip, which fills like a jar, and the chip names it
+   * for a moment (`findChip`, `ui/packJar.ts`), while the walk goes on. The
+   * chime and the gold flash have already played. It used to rise off the head
+   * and fade, and nothing said where it had gone or that the pack had a
+   * bottom: "full?? I've only got berries" (usability re-test, 15 Dec 2026).
    */
-  private popFind(itemId: ItemId, quantity: number): void {
-    const picture = itemIconName(itemId);
-    this.lastFind = { words: findChipWords(itemId, quantity), icon: picture, atMs: this.time.now, n: (this.lastFind?.n ?? 0) + 1 };
-    const x = Math.round(this.player.x + TILE_SIZE / 2);
-    const y = Math.round(this.player.y - REFUSED_FIND_RISE_PX);
-    const icon = this.add
-      .image(x, y, iconTextureKey(picture))
-      .setDepth(atRow(FIGURE_BAND, this.currentTile.y) + 0.001);
-    this.mapObjects.push(icon);
-    this.tweens.add({
-      targets: icon,
-      // With less motion asked for, it stands where it popped and only fades.
-      y: this.reducedMotion ? y : y - FIND_POP_RISE_PX,
-      alpha: 0,
-      duration: FIND_POP_MS,
-      ease: 'Quad.easeOut',
-      onUpdate: () => icon.setY(Math.round(icon.y)),
-      onComplete: () => {
-        this.mapObjects = this.mapObjects.filter((object) => object !== icon);
-        icon.destroy();
+  private popFind(itemId: ItemId, quantity: number, fillBefore: number): void {
+    this.lastFind = {
+      words: findChipWords(itemId, quantity),
+      icon: itemIconName(itemId),
+      atMs: this.time.now,
+      n: (this.lastFind?.n ?? 0) + 1,
+      jar: {
+        pack: wornPackId(this.runSession?.packItemId),
+        fill: { before: fillBefore, after: this.packFillNow() },
+        // With less motion asked for, it is in the pack at once.
+        ...(this.reducedMotion ? {} : { from: this.headOnScreen() }),
       },
-    });
+    };
+  }
+
+  /**
+   * A Pokémon the fight just put into the pack, going in as a find does: off
+   * the player's head into the pack on the corner, which fills by the squares
+   * it takes - four, six or nine - with nothing to read but its name. Mo found
+   * it "odd" that a catch cramped the pack, and Hana's MEOWTH was refused for
+   * room in a pack that looked roomy (usability re-test, 15 Dec 2026). A
+   * moment after the world is back, so it is not spent on the first frame.
+   */
+  private showCatchPacked(caught: PackedCatch): void {
+    this.lastFind = {
+      words: `+ ${caught.name}`,
+      icon: '',
+      pokemon: caught.speciesId,
+      // Off the loop's time, which the scene's clock takes at its next update:
+      // in `create` after a fight the clock still holds its last update before
+      // the fight, so a chip timed off it was a whole fight old on the first
+      // frame and never shown (the catch's flight, played in a browser).
+      atMs: this.game.loop.now + CATCH_PACKED_AFTER_MS,
+      n: (this.lastFind?.n ?? 0) + 1,
+      jar: {
+        pack: wornPackId(this.runSession?.packItemId),
+        fill: { before: caught.fillBefore, after: this.packFillNow() },
+        ...(this.reducedMotion ? {} : { from: this.headOnScreen() }),
+      },
+    };
+  }
+
+  /** How full the raid's pack is, 0 to 1, Pokémon carried home included. */
+  private packFillNow(): number {
+    const layout = this.bag.layout();
+    return packFill(layout.cellsUsed, layout.cellsTotal);
+  }
+
+  /**
+   * The point over the player's head on the screen, where a find leaves for
+   * the pack: off the camera's own scroll, which `startFollow` sets at once
+   * where its `worldView` waits for the first draw.
+   */
+  private headOnScreen(): { readonly x: number; readonly y: number } {
+    const camera = this.cameras.main;
+    return { x: Math.round(this.player.x + TILE_SIZE / 2 - camera.scrollX), y: Math.round(this.player.y - REFUSED_FIND_RISE_PX - camera.scrollY) };
   }
 
   /**
@@ -15179,6 +15273,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.pendingResultScreen) {
       return;
     }
+    // A beat that goes on after its line plays out before what was queued
+    // behind it: started as the box closed, BLUE's fight tore the world down
+    // with his starter's face still on him, and it never flew to the clock
+    // (the usability re-test's fix, played in a browser). The beat's end comes
+    // back here (`advanceCutscene`).
+    if (this.cutscene?.player.goesOnAfterTheLine) {
+      this.cutscene.resolutionHeld = true;
+      return;
+    }
 
     if (this.pendingTrainerBattle) {
       const battle = this.pendingTrainerBattle;
@@ -16121,10 +16224,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       introLines: caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
-    this.rivalAceShown ||= warnsOfAce(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter);
+    const sendsAce = this.warnsOfAceNow(rival);
     this.drawHunterPack();
     this.playCutscene(
-      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter)),
+      hunterCatchCutscene(hunter.id, hunter.position, this.currentTile, this.facing, caughtLines(rival, this.bestTeamOut(), session.plan?.hunter?.rivalStarter), sendsAce),
     );
   }
 
@@ -16290,7 +16393,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       introLines: caughtLines(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter),
       isHunter: true,
     };
-    this.rivalAceShown ||= warnsOfAce(this.hunterRival(), this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter);
+    const sendsAce = this.warnsOfAceNow(this.hunterRival());
     this.playCutscene(
       hunterCatchCutscene(
         HUNTER_FIGURE_ID,
@@ -16298,8 +16401,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.currentTile,
         this.facing,
         this.pendingTrainerBattle.introLines,
+        sendsAce,
       ),
     );
+  }
+
+  /**
+   * Whether this catch has BLUE say his starter comes at time's up, marked
+   * before the line is shown (`RaidCarriage.rivalAceShown`), and whether it is
+   * the first time this raid - when its face flies off him to the clock as the
+   * line closes, unless less motion was asked for, when it is simply there.
+   */
+  private warnsOfAceNow(rival: HunterRival): boolean {
+    const first = !this.rivalAceShown;
+    this.rivalAceShown ||= warnsOfAce(rival, this.bestTeamOut(), this.runSession!.plan?.hunter?.rivalStarter);
+    return first && this.rivalAceShown && !this.reducedMotion;
   }
 }
 

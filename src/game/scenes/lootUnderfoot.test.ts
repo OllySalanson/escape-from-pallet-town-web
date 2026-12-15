@@ -118,7 +118,7 @@ describe('a piece the pack has no room for', () => {
       time: { now: 1_000 },
       isLootAvailable: () => true,
       collectRunItem: () => false,
-      bag: { count: () => 0 },
+      bag: { count: () => 0, layout: () => ({ cellsUsed: 18, cellsTotal: 18 }) },
       shakeRefusedFind: (itemId: string) => shaken.push(itemId),
       isHunted: () => false,
     });
@@ -128,17 +128,21 @@ describe('a piece the pack has no room for', () => {
     const collect = (stepped: boolean): string | null => collectThis(valve, stepped);
     /** What the corner says, the find chip's words. */
     const corner = (): string | undefined => (scene as unknown as { lastFind: { words: string } | null }).lastFind?.words;
-    return { collect, collectThis, shaken, corner };
+    /** The pack on the find chip (`ui/packJar.ts`). */
+    const jar = (): unknown => (scene as unknown as { lastFind: { jar?: unknown } | null }).lastFind?.jar;
+    return { collect, collectThis, shaken, corner, jar };
   }
 
   it('never stops the walk: the icon shakes no and the corner names the PACK key', () => {
     // Usability test, 12 Dec 2026: "No room for some LAMP OIL - it needs 2
     // squares. Make room in your PACK, then take it." stopped the walk, named
     // no key and came back word for word; one player tried I and Tab before B.
-    const { collect, collectThis, shaken, corner } = aFullPack();
+    const { collect, collectThis, shaken, corner, jar } = aFullPack();
     expect(collect(true)).toBeNull();
     expect(shaken).toEqual(['radio-valve']);
     expect(corner()).toBe('NO ROOM FOR RADIO VALVE: [B] PACK');
+    // Beside it the pack, as full as it is, shakes its head, and nothing flies into it (usability re-test, 15 Dec 2026).
+    expect(jar()).toEqual({ pack: 'raid-pack', fill: { before: 1, after: 1 }, refused: true });
     const rope = { id: 'loot-rope', itemId: 'mooring-rope', quantity: 1, position: AT } as WorldLoot;
     expect(collectThis(rope, true)).toBeNull();
     expect(corner()).toBe('NO ROOM FOR MOORING ROPE: [B] PACK');

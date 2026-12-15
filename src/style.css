@@ -845,15 +845,21 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
   height: calc(var(--gu, 1px) * 16);
   image-rendering: pixelated;
 }
-/* Where it has the room, the key says what it is as the bar's tile does - its
-   keycap in ink, the picture, OAK - stacked down the column (`is-tall`) or side
-   by side along a row (`is-wide`); a square has room for the picture alone. A
-   picture with no word was taken for a warning sign (the usability test, 12 Dec
-   2026). The word is Orange Kid at its own 12.5-pixel grid, in the picture's
-   whole pixels. */
+/* Where it has the room, the key says what it is as the house's hint does: its
+   keycap in ink, then OAK (`.oak-label`), and the picture after them - side by
+   side along a row (`is-wide`), and down the column (`is-tall`) with OAK beside
+   its key where the column is wide enough and under it where it is not. A
+   square has room for the picture alone. A picture with no word was taken for
+   a warning sign (the usability test, 12 Dec 2026), and OAK over its key read
+   as "OAK 0" to two laptop players in four (the re-test, 15 Dec 2026): the key
+   leads, as H leads DECORATE. The word is Orange Kid at its own 12.5-pixel
+   grid, in the picture's whole pixels. */
+.stage-frame-oak .oak-label {
+  display: none;
+}
 .stage-frame-oak .oak-cap,
 .stage-frame-oak .oak-word {
-  display: none;
+  display: block;
   font-family: 'Orange Kid', monospace;
   font-size: calc(var(--gu, 1px) * 12.5);
   line-height: 1;
@@ -868,22 +874,23 @@ body.touch-play #screens .arena-panel.is-rim[data-rim-side][data-rim-folded] .ri
   align-items: center;
   justify-content: center;
 }
-/* Down the column: the picture, OAK under it, and its key under that. */
+.stage-frame-oak:is(.is-tall, .is-wide) .oak-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gu, 1px) calc(var(--gu, 1px) * 2);
+}
+/* Down the column: the key and OAK, then the picture under them. */
 .stage-frame-oak.is-tall {
   flex-direction: column;
   gap: var(--gu, 1px);
 }
-.stage-frame-oak.is-tall .oak-cap {
-  order: 1;
+.stage-frame-oak.is-tall .oak-label {
+  flex-wrap: wrap;
 }
 .stage-frame-oak.is-wide {
   gap: calc(var(--gu, 1px) * 2);
 }
-.stage-frame-oak:is(.is-tall, .is-wide) :is(.oak-cap, .oak-word) {
-  display: block;
-}
-/* The keycap's ink is drawn behind it rather than as its background, which
-   would make its layer opaque. */
 .stage-frame-oak .oak-cap {
   min-width: calc(var(--gu, 1px) * 12);
   height: calc(var(--gu, 1px) * 12);
@@ -2816,7 +2823,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 
    What stands on a raised plate is written in the plate's ink: a button's
    words, a square's level, a count. */
-.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(.px-button, .px-grid-block, .chest-mon, .chest-slot, .chest-key, .chest-gift, .things-member, .things-worn, .result-tile) {
+.pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(.px-button, .px-grid-block, .chest-mon, .chest-slot, .chest-key, .chest-gift, .things-member, .result-tile) {
   --ink: var(--raised-ink);
   --ink-soft: var(--raised-ink-soft);
 }
@@ -9662,14 +9669,24 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   height: 100%;
   min-height: 0;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   grid-template-areas:
-    'stash team team'
     'stash pack locker'
     'hand hand hand';
   align-content: stretch;
   column-gap: calc(var(--u) * 3);
   row-gap: calc(var(--u) * 6);
+}
+/* The next raid's team over the pack, while one of it is at risk and which of
+   them the locker keeps is a choice (`teamShown`): otherwise the screen opens
+   on the chest and the pack, and nothing else to read (usability re-test,
+   15 Dec 2026). */
+.pixel-ui .things-layout[data-team] {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'stash team team'
+    'stash pack locker'
+    'hand hand hand';
 }
 /* A small window: beside the team, the pack and the locker the chest had room
    for three and a half of its eight squares across, and it does not scroll
@@ -9679,11 +9696,18 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    that leaves beside the pack: all eight across, fewer down, and down is what
    scrolls. */
 .pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'stash locker locker'
+    'stash pack pack'
+    'hand hand hand';
+  row-gap: calc(var(--u) * 2);
+}
+.pixel-ui.things-menu:is([data-room='tight'], [data-chest-squeezed]) .things-layout[data-team] {
   grid-template-areas:
     'team team locker'
     'stash pack pack'
     'hand hand hand';
-  row-gap: calc(var(--u) * 2);
 }
 /* The team's row closes up there, so the pack under it is three squares deep
    inside its card: its third row stood ten pixels out of the card's foot,
@@ -10059,22 +10083,7 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
 :where(.pixel-ui) .things-place > .things-member.is-free {
   width: 100%;
 }
-/* The pack worn: its picture in a slot of its own at the end of the team, as
-   the gear a raid goes out in. */
-:where(.pixel-ui) .things-worn {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: calc(var(--u) * 34);
-  height: calc(var(--u) * 34);
-  background: var(--paper-raised);
-  box-shadow: inset 0 0 0 var(--u) var(--red);
-}
-.pixel-ui .things-worn-place {
-  margin-left: auto;
-}
-/* Each place of the team over a word: SAFE in green, AT RISK in red, WORN
-   under the pack. */
+/* Each place of the team over a word: SAFE in green, AT RISK in red. */
 :where(.pixel-ui) .things-place {
   display: grid;
   justify-items: center;
@@ -10087,12 +10096,8 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   white-space: nowrap;
   color: var(--safe-ink);
 }
-:where(.pixel-ui) .things-member.is-risk + .things-tag,
-:where(.pixel-ui) .things-worn + .things-tag {
+:where(.pixel-ui) .things-member.is-risk + .things-tag {
   color: var(--red-ink);
-}
-.pixel-ui .things-worn > .item-icon {
-  transform: scale(2);
 }
 /* What the locker keeps of the pack: lined in green stitching, a padlock on
    its corner. It is still the pack's squares, so it is drawn on them. */
@@ -10126,6 +10131,50 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
    pack's solid three beside them (the menus hunt, 2 Dec 2026). */
 .pixel-ui.things-menu .things-locker-grid .px-grid-block.is-locked > .item-icon {
   opacity: 0.45;
+}
+/* The locker shut, while all it keeps is what the pack shows padlocked: its
+   padlock over how full it is, a door to ROOM FOR A FIND (`thingsView.ts`). */
+:where(.pixel-ui) .things-locker.is-shut {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+.pixel-ui .things-locker.is-shut > .px-heading {
+  justify-self: stretch;
+  justify-content: center;
+}
+.pixel-ui .px-button.things-locker-door {
+  align-self: start;
+  /* Room above for the cursor's arrow, clear of the heading. */
+  margin: calc(var(--u) * 7) calc(var(--u) * 3) calc(var(--u) * 3);
+  padding: calc(var(--u) * 2);
+}
+/* The cursor on the shut locker is the cursor on the pieces beside it - gold
+   all round, the red arrow over it - not a button's arrow, which stood on the
+   first figure of its count. */
+.pixel-ui .px-button.things-locker-door:focus::before {
+  content: none;
+}
+.pixel-ui .px-button.things-locker-door:focus {
+  outline: calc(var(--u) * 2) solid var(--gold);
+  outline-offset: 0;
+}
+.pixel-ui .px-button.things-locker-door:focus::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 3);
+  top: calc(var(--u) * -6);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 4);
+  background: var(--red);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  opacity: 0.3;
+}
+.pixel-ui .things-locker-door > .things-count {
+  margin: 0;
+  background: var(--safe);
+  color: #ffffff;
 }
 /* L refused for want of room: the locker shakes once, its count in red. */
 .pixel-ui .things-locker.is-refusing {

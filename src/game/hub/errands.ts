@@ -538,7 +538,11 @@ export const ERRANDS: readonly Errand[] = [
     // from the stones, so the compass is named.
     landing: ["OAK: The key's with MEOWTH. Follow the compass!"],
     landsAt: 'greystone-vale-stepping-stones',
-    asks: ["A MEOWTH's been robbing THE BOLTHOLE!", 'It took the key to THE CROSSING.'],
+    // Where the thief is, and that it has the key: "It took the key to THE
+    // CROSSING.", just after the pit's "THE CROSSING IS OPEN", was read by two
+    // of five first-hour players as the key *of* THE CROSSING (the usability
+    // re-test, 15 Dec 2026). Eight words with his name, as every first-hour box is.
+    asks: ["A MEOWTH's been robbing THE BOLTHOLE!", "It's in THE CROSSING with the key."],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
     // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).
     // The key is handed over and still turns in the door a moment later, so his

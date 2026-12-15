@@ -150,6 +150,7 @@ function deploy(storage: MemoryStorage): RaidCarriage {
     activatedPoiIds: [],
     hunterState: { spawned: false, defeated: false },
     rivalAceShown: false,
+    packedCatch: null,
     returnLocation: { mapId: 'floodplain-relay', position: { x: 4, y: 5 }, facing: 'up' },
   };
 }

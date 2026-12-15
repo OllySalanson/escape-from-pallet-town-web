@@ -19,7 +19,7 @@ import { isArenaDoor } from '../base/arenaHall';
 import { baseGame } from '../base/baseGames.testkit';
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { doorNamed } from '../base/doors';
-import { OAK_BACK_TO_HIS_LAB, OAK_GOES_BACK } from '../base/oakEscort';
+import { OAK_BACK_TO_HIS_LAB, OAK_GOES_BACK, saidBy } from '../base/oakEscort';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { LEAD_REACH, type ScriptedWalker } from '../base/scriptedWalker';
 import { CHOOSING_ROOM, OAK_AT_THE_RAIL } from '../base/starterTable';
@@ -293,14 +293,17 @@ describe("Oak's parcel, said at his lab's cloud", () => {
       },
     });
 
+    // Said with his name on it, as his every other line is (the usability re-test, 15 Dec 2026).
+    const asks = parcel.errand.asks.map((line) => saidBy('OAK', line));
+    expect(asks).toEqual(['OAK: "My PARCEL\'s lost on HIGH MOOR."']);
     scene.speakToShoreKeeper(parcel, parcel.shore);
-    expect(said).toEqual(parcel.errand.asks);
+    expect(said).toEqual(asks);
     expect(said[0]).not.toMatch(/Wait!/);
     expect(stamped).toEqual(['oaks-parcel']);
     expect(scene.escort).toBeNull();
 
     scene.speakToShoreKeeper(parcel, parcel.shore);
-    expect(said).toEqual([...parcel.errand.asks, ...parcel.errand.asks]);
+    expect(said).toEqual([...asks, ...asks]);
     expect(stamped).toEqual(['oaks-parcel']);
   });
 });

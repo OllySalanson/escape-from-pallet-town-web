@@ -131,7 +131,7 @@ import {
 } from '../world/depths';
 import type { TileSource } from '../world/tileset/catalogue';
 import { brimRuns, type MapLayers } from '../world/tiles';
-import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, getBaseMapFor } from '../base/baseMap';
+import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, SQUARE_MAP, getBaseMapFor, squareMapLines } from '../base/baseMap';
 import { noticeFor } from '../base/harbourNotices';
 import { dayNumber, rumourFrom, type RumourSource } from '../world/rumours';
 import { amberWeeps, fossilAwake, fossilMachineLines, fossilsForTheMachine } from '../hub/fossils';
@@ -177,6 +177,7 @@ import {
   servesFrom,
   stairArrival,
   stairAt,
+  flightAt,
   type BaseRoom,
   type BuiltRoom,
   type RoomPerson,
@@ -2890,6 +2891,16 @@ export class BaseScene extends Phaser.Scene {
     // first press that only turned the player to face it read as being walled
     // in, at doors and in THE BEACH's corner (AI playtests, 22 Nov 2026).
     const pushing = input.up || input.down || input.left || input.right;
+    // Into the staircase drawn beside a stair's mat: up it, or down it, as
+    // stepping onto the mat is - once the key that came down or up is let go.
+    const flight = room && !decision.target && pushing && this.archReady ? flightAt(room, nextTileFromDirection(this.currentTile, decision.facing)) : undefined;
+    if (room && flight) {
+      this.facing = decision.facing;
+      this.player.stop();
+      this.player.setFrame(getIdleFrame(this.facing));
+      this.climb(room, flight.to);
+      return;
+    }
     const bump = nextBump(this.pushingAgainst, !decision.target && pushing && !round.waiting ? decision.facing : null);
     this.pushingAgainst = bump.pushingAgainst;
     if (bump.thud) {
@@ -6968,7 +6979,10 @@ export class BaseScene extends Phaser.Scene {
     }
     // Mid-step, the walk is planned from where the step is going.
     const from = this.targetTile ?? this.currentTile;
-    const walk = planGroundWalk(from, tile, this.bounds, (at) => this.isBlocked(at));
+    // A finger on a room's drawn stairs walks onto their mat, which climbs them.
+    const room = this.place.room?.room;
+    const goal = (room && flightAt(room, tile)?.tile) ?? tile;
+    const walk = planGroundWalk(from, goal, this.bounds, (at) => this.isBlocked(at));
     this.walkMarker ??= new WalkMarker(this, this.still);
     if (!walk) {
       this.walkPlan = null;
@@ -6990,7 +7004,7 @@ export class BaseScene extends Phaser.Scene {
     };
     this.walkPlan = plan;
     this.markedPlan = plan;
-    marker.headFor(tile);
+    marker.headFor(goal);
   }
 
   /** With the rim's panel up the pit is still there above it, and a click on a light in it chooses that way in. */
@@ -9546,16 +9560,23 @@ export class BaseScene extends Phaser.Scene {
     const back = (): void => {
       this.shoreKeeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, mission.facing));
     };
+    // Oak's own want carries his name, as every other line of his does: "My
+    // PARCEL's lost on HIGH MOOR." with no name on it was taken for "the blond
+    // man with the parcel bubble" by two of five first-hour players, and one of
+    // them then thought OAK'S PARCEL was somebody else's (the usability
+    // re-test, 15 Dec 2026). The keepers at their own doors are known by them.
+    const spoken = mission.errand.speaker === OAK_DESIGN ? (line: string): string => saidBy('OAK', line) : undefined;
     if (beat && beat.kind !== 'ask') {
       this.sayFavour(beat, [at], () => {
         back();
         this.placeShoreKeeper();
-      }, () => undefined);
+      }, () => undefined, spoken);
       return;
     }
     // Said again while it is in hand, it ends on where the thing is - and a
     // thing the last raid lost is where the player fell, not in the hoard.
-    const lines = saidWhereItIs(mission.errand.asks, mission.errand, this.savedGame.raidProgress);
+    const where = saidWhereItIs(mission.errand.asks, mission.errand, this.savedGame.raidProgress);
+    const lines = spoken ? where.map(spoken) : where;
     // Oak's own, the first time he is walked up to with it: its ribbon comes down.
     if (mission.errand.speaker === OAK_DESIGN && !this.escort && missionTitle(mission.errand) && !oaksOwnStamped.has(mission.errand.id)) {
       oaksOwnStamped.add(mission.errand.id);
@@ -10669,10 +10690,13 @@ export class BaseScene extends Phaser.Scene {
       // so a player back from a raid reads what is new before what they know.
       // Under it, a rumour about one of the vale's secrets (`world/rumours.ts`).
       const rumour = sign === NOTICE_BOARD ? this.hearRumour('board') : undefined;
+      // The town map board names only what is out of the cloud.
       const lines =
         sign === NOTICE_BOARD
           ? [`TODAY'S NOTICE: ${noticeFor(new Date())}`, ...(rumour ? [rumour] : []), ...sign.lines]
-          : sign.lines;
+          : sign === SQUARE_MAP
+            ? squareMapLines((tile) => !this.underCloud(tile))
+            : sign.lines;
       this.say(lines, [target]);
       return;
     }

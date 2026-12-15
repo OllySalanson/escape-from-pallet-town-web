@@ -204,9 +204,10 @@ describe('Oak\'s key in the frame', () => {
   // Four laptop players took the picture alone for a warning sign and none
   // opened the wireless; on the phone the pad's key said OAK and was tapped
   // (the usability test, 12 Dec 2026).
-  it('says what it is as the bar\'s tile does: its keycap, his picture and OAK', () => {
+  it('says what it is as the house\'s hint does: its keycap, then OAK, then his picture', () => {
+    // OAK over its key read as "OAK 0" (the usability re-test, 15 Dec 2026): the key leads, as H leads DECORATE.
     const markup = oakKeyMarkup('KeyO');
-    expect(markup).toMatch(/<span class="oak-cap">O<\/span><img [^>]*radio-mast[^>]*><span class="oak-word">OAK<\/span>/);
+    expect(markup).toMatch(/^<span class="oak-label"><span class="oak-cap">O<\/span><span class="oak-word">OAK<\/span><\/span><img [^>]*radio-mast[^>]*>$/);
   });
 });
 

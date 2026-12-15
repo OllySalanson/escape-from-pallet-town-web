@@ -126,7 +126,9 @@ try {
     await wait(300);
     const cursor = await page.evaluate(`(() => { const b = ${battle}; return b.commandTexts[b.selectedCommand - b.makeRoomPage * 6]?.text ?? ''; })()`);
     await shot('make-room-opens');
-    check('the panel opens on KEEP THE PACK', /KEEP THE PACK/.test(cursor), cursor);
+    // KEEP THE PACK is last, and the cursor opens on a kind (the usability re-test, 15 Dec 2026);
+    // the press after the refusal still drops nothing, because the panel takes none for a moment.
+    check('the panel opens on a kind to put down, KEEP THE PACK last', cursor !== '' && !/KEEP THE PACK/.test(cursor), cursor);
     await press('Space');
     await wait(400);
     const after = await page.evaluate(`${battle}.bag.count('potion')`);

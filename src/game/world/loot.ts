@@ -1,5 +1,6 @@
 import { cellsFor, isCurrency, ITEMS, itemAmountFor, type ItemId } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
+import type { PackItemId } from '../items/items';
 import { withArticle } from '../ui/article';
 import { fireRedCaps } from '../ui/fireRedCaps';
 import type { LootHolder } from './heldThings';
@@ -203,6 +204,20 @@ function findSaid(itemId: ItemId, quantity: number): string {
  */
 export const FIND_CHIP_MS = 1_800;
 
+/**
+ * The pack a find went into, or would not go into, on the find's chip: its
+ * picture fills like a jar (`ui/packJar.ts`).
+ */
+export interface FindJar {
+  readonly pack: PackItemId;
+  /** How full the pack was before the find and after it, 0 to 1: the same when it was refused. */
+  readonly fill: { readonly before: number; readonly after: number };
+  /** Where on the screen the find left from, the player's head, to fly into the pack; absent, it is in at once. */
+  readonly from?: { readonly x: number; readonly y: number };
+  /** The pack had no room for it: it shakes its head, and nothing flies. */
+  readonly refused?: boolean;
+}
+
 /** The last ordinary find, for the corner (`findChip`); `n` counts finds, so two Potions in a row are two. */
 export interface FindHeard {
   readonly words: string;
@@ -210,6 +225,18 @@ export interface FindHeard {
   readonly icon: string;
   readonly atMs: number;
   readonly n: number;
+  readonly jar?: FindJar;
+  /** A Pokémon put into the pack, by species: it flies in as its party icon. */
+  readonly pokemon?: string;
+}
+
+/** A find on its chip, with how long it has been up. */
+export interface FindChipView {
+  readonly words: string;
+  readonly icon: string;
+  readonly ageMs: number;
+  readonly jar?: FindJar;
+  readonly pokemon?: string;
 }
 
 /** What the corner says of a find: "+ POTION", "+ 2 POKé BALLS", "+ ₽40". */
@@ -218,15 +245,21 @@ export function findChipWords(itemId: ItemId, quantity: number): string {
 }
 
 /** The find's chip while it is fresh, with how long it has been up; null once it has gone. */
-export function findChip(
-  found: FindHeard | null,
-  nowMs: number,
-): { readonly words: string; readonly icon: string; readonly ageMs: number } | null {
+export function findChip(found: FindHeard | null, nowMs: number): FindChipView | null {
   if (!found) {
     return null;
   }
   const ageMs = nowMs - found.atMs;
-  return ageMs >= 0 && ageMs < FIND_CHIP_MS ? { words: found.words, icon: found.icon, ageMs } : null;
+  if (ageMs < 0 || ageMs >= FIND_CHIP_MS) {
+    return null;
+  }
+  return {
+    words: found.words,
+    icon: found.icon,
+    ageMs,
+    ...(found.jar ? { jar: found.jar } : {}),
+    ...(found.pokemon ? { pokemon: found.pokemon } : {}),
+  };
 }
 
 /**

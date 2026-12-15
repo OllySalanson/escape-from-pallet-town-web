@@ -40,6 +40,9 @@ export const PLAYER_ACTOR = 'player';
 /** The marks a cutscene can raise over an actor's head. */
 export type CutsceneEmote = 'spotted';
 
+/** A picture a cutscene can send off an actor to its seat on the raid's screen: BLUE's starter's face, to the clock. */
+export type CutscenePicture = 'rival-ace';
+
 /**
  * The ceiling on a cutscene's self-running time.
  *
@@ -109,7 +112,21 @@ export type CutsceneAction =
       readonly to: 'black' | 'clear';
       readonly durationMs: number;
     } & ActionCommon)
-  | ({ readonly kind: 'sound'; readonly effect: SoundEffectName } & ActionCommon);
+  | ({ readonly kind: 'sound'; readonly effect: SoundEffectName } & ActionCommon)
+  /**
+   * A picture leaving an actor for its seat on the raid's screen, and the time
+   * it takes to get there: the scene flies it, and this only times it. BLUE's
+   * starter's face goes off BLUE to the clock as his line closes, because the
+   * line was read by none of five first-hour players and a face that only
+   * appeared by the clock was tied to him by one, as a guess (usability
+   * re-test, 15 Dec 2026): the eye follows a thing that moves.
+   */
+  | ({
+      readonly kind: 'fly';
+      readonly actor: string;
+      readonly picture: CutscenePicture;
+      readonly durationMs: number;
+    } & ActionCommon);
 
 /** Where an actor stands when the cutscene opens. */
 export interface CutscenePlacement {
@@ -143,12 +160,22 @@ export interface CutsceneSpeech {
   readonly about: readonly GridPosition[];
 }
 
+/** A picture sent off an actor (`fly`): who it leaves, from which tile, and how long it is in the air. */
+export interface CutsceneFlight {
+  readonly picture: CutscenePicture;
+  readonly actor: string;
+  readonly from: GridPosition;
+  readonly durationMs: number;
+}
+
 /** What the scene has to put on screen for this tick. */
 export interface CutsceneFrame {
   readonly actors: ReadonlyMap<string, CutsceneActorFrame>;
   /** Raised this tick - never repeated on a later one. */
   readonly speech: CutsceneSpeech | null;
   readonly sounds: readonly SoundEffectName[];
+  /** Pictures sent off this tick - never repeated on a later one. */
+  readonly flights: readonly CutsceneFlight[];
   readonly fade: { readonly to: 'black' | 'clear'; readonly durationMs: number } | null;
   /**
    * True while the cutscene is held on a beat the player has to answer. It is
@@ -169,6 +196,7 @@ export function actionDurationMs(action: CutsceneAction): number | null {
     case 'emote':
     case 'fade':
     case 'lunge':
+    case 'fly':
       return action.durationMs;
     case 'move':
       return action.path.length * action.stepMs;
@@ -224,6 +252,9 @@ export function checkCutscene(cutscene: Cutscene): readonly string[] {
     }
     if (action.kind === 'lunge' && action.durationMs <= 0) {
       say(`${at} is a lunge that takes no time, so nobody would see it`);
+    }
+    if (action.kind === 'fly' && action.durationMs <= 0) {
+      say(`${at} sends a picture that takes no time to arrive, so nobody would see it go`);
     }
     if (action.kind === 'move' && (action.path.length === 0 || action.stepMs <= 0)) {
       say(`${at} is a walk with no ground to cover`);
@@ -316,6 +347,15 @@ export class CutscenePlayer {
     return this.waiting;
   }
 
+  /**
+   * Whether the line being read is not the beat's last: closing it plays more
+   * - BLUE's starter's face flying off him to the clock - so whatever was
+   * queued behind the line, his fight, waits for the beat to end.
+   */
+  public get goesOnAfterTheLine(): boolean {
+    return this.waiting && this.index < this.cutscene.actions.length - 1;
+  }
+
   /** The scene's word that the dialogue beat's box has been read and closed. */
   public dialogueClosed(): void {
     if (!this.waiting) {
@@ -328,6 +368,7 @@ export class CutscenePlayer {
 
   public advance(deltaMs: number): CutsceneFrame {
     const sounds: SoundEffectName[] = [];
+    const flights: CutsceneFlight[] = [];
     let speech: CutsceneSpeech | null = null;
     let fade: CutsceneFrame['fade'] = null;
 
@@ -355,6 +396,11 @@ export class CutscenePlayer {
           fade = { to: action.to, durationMs: action.durationMs };
         } else if (action.kind === 'say') {
           speech = { lines: action.lines, about: action.about ?? [] };
+        } else if (action.kind === 'fly') {
+          const actor = this.actors.get(action.actor);
+          if (actor) {
+            flights.push({ picture: action.picture, actor: action.actor, from: { x: actor.x, y: actor.y }, durationMs: action.durationMs });
+          }
         }
         this.applyStart(action);
         if (durationMs === null) {
@@ -397,6 +443,7 @@ export class CutscenePlayer {
       actors: this.frameActors(),
       speech,
       sounds,
+      flights,
       fade,
       waitingForPlayer: this.waiting,
       done: this.finished,

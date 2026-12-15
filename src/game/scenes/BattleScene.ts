@@ -128,7 +128,8 @@ import {
   type PackRoomChoice,
 } from '../run/raidCargo';
 import type { ActiveRunSession } from '../run/RunSession';
-import type { RaidCarriage } from '../run/raidCarriage';
+import type { PackedCatch, RaidCarriage } from '../run/raidCarriage';
+import { packFill } from '../ui/packJar';
 import {
   HUNTER_SEARCH_MS,
   beginHunterDisengage,
@@ -737,6 +738,13 @@ export class BattleScene extends Phaser.Scene {
    */
   private replacementOpenedAt = Number.NEGATIVE_INFINITY;
   /**
+   * When the panel to make room in the pack last opened (scene time). A drop
+   * is a choice, so the panel takes no OK until `RELEASE_ARMING_MS` has passed:
+   * the press that read "No room in the pack!" and the one behind it dropped
+   * whatever led the list (the characters bug hunt, 11 Nov 2026).
+   */
+  private makeRoomOpenedAt = Number.NEGATIVE_INFINITY;
+  /**
    * The ball last thrown, or last left highlighted when the list was backed
    * out of. The list opens on it, so a press made without looking never spends
    * a better ball than the player last chose. Kept across fights on purpose:
@@ -896,6 +904,8 @@ export class BattleScene extends Phaser.Scene {
   private readonly seenPrizeIds = new Set<string>();
   /** Carried for the world (`RaidCarriage.rivalAceShown`). */
   private rivalAceShown = false;
+  /** What this fight put into the pack, for the world to show going in (`RaidCarriage.packedCatch`). */
+  private packedCatch: PackedCatch | null = null;
   /** The kinds this fight has already told the Pokédex it met (`registerFoesSeen`). */
   private readonly metThisFight = new Set<number>();
   private readonly activatedPoiIds = new Set<string>();
@@ -1124,6 +1134,7 @@ export class BattleScene extends Phaser.Scene {
     this.itemLessonGiven = false;
     this.hunterState = data.hunterState;
     this.rivalAceShown = data.rivalAceShown === true;
+    this.packedCatch = null;
     this.returnLocation = data.returnLocation;
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
@@ -1297,6 +1308,7 @@ export class BattleScene extends Phaser.Scene {
     this.commandsBackAt = Number.NEGATIVE_INFINITY;
     this.ballsOpenedAt = Number.NEGATIVE_INFINITY;
     this.replacementOpenedAt = Number.NEGATIVE_INFINITY;
+    this.makeRoomOpenedAt = Number.NEGATIVE_INFINITY;
     this.lastMoveOf.clear();
     this.drawCombatants();
     this.drawStatusBoxes();
@@ -1586,8 +1598,9 @@ export class BattleScene extends Phaser.Scene {
    * Whether the panel on screen is still too new to take an OK. The key that
    * read the turn's last line on is not an answer to the menu it brought back
    * (`commandsBackAt`), nothing opens the ball list and throws from it in
-   * one double press (`ballsOpenedAt`), and nobody is sent in after a faint
-   * by the presses that read it (`replacementOpenedAt`). Every OK - Space, Enter, a click, a
+   * one double press (`ballsOpenedAt`), nobody is sent in after a faint
+   * by the presses that read it (`replacementOpenedAt`), and nothing is put
+   * down by the presses that read "No room" (`makeRoomOpenedAt`). Every OK - Space, Enter, a click, a
    * tap - comes through `confirm`, so this is asked there and nowhere else.
    */
   private stillArming(): boolean {
@@ -1603,7 +1616,9 @@ export class BattleScene extends Phaser.Scene {
         ? this.ballsOpenedAt
         : this.mode === 'party' && this.forcedReplacement
           ? this.replacementOpenedAt
-          : undefined;
+          : this.mode === 'make-room'
+            ? this.makeRoomOpenedAt
+            : undefined;
   }
 
   /**
@@ -2680,14 +2695,17 @@ export class BattleScene extends Phaser.Scene {
    * What is in the pack and what each piece stands on, so the player can buy
    * the squares a catch needs without leaving the fight.
    *
-   * The first row is always KEEP THE PACK, and the cursor opens on it:
-   * declining has to be as visible as dropping, because it is the right answer
-   * for anyone who would rather keep the Potion, and a press made through the
-   * refusal must not put anything down. First rather than last, because a pack
-   * of more than five kinds is two pages, and opening on the last would have
-   * shown the way out alone. Only the page the cursor is on is drawn - six kinds fit the
-   * panel and a pack can hold more - and the prompt above answers the row the
-   * cursor is on, the way the party list's own prompt does.
+   * The pack's kinds, and last KEEP THE PACK: declining has to be as visible
+   * as dropping, because it is the right answer for anyone who would rather
+   * keep the Potion. It led the list, and the cursor opened on it, so one
+   * steady press called the catch off - Hana's MEOWTH, in a pack that looked
+   * roomy (the usability re-test, 15 Dec 2026). Now the cursor opens on the
+   * first kind that makes the room on its own, so a steady press catches; a
+   * press made through the refusal still puts nothing down, because the panel
+   * takes none for a moment (`makeRoomOpenedAt`). Only the page the cursor is
+   * on is drawn - six kinds fit the panel and a pack can hold more - and the
+   * prompt above answers the row the cursor is on, the way the party list's
+   * own prompt does.
    */
   private createMakeRoomBox(): Phaser.GameObjects.Container {
     const container = this.add.container(0, 0);
@@ -2755,12 +2773,18 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /**
-   * The way out, then the pack's kinds. Undefined is KEEP THE PACK, which is a
+   * The pack's kinds, then the way out. Undefined is KEEP THE PACK, which is a
    * row rather than a hint so that a mouse can reach it and the cursor can
    * explain it.
    */
   private makeRoomRows(): readonly (PackRoomChoice | undefined)[] {
-    return [undefined, ...this.makeRoomChoices(this.heldBallId)];
+    return [...this.makeRoomChoices(this.heldBallId), undefined];
+  }
+
+  /** Where the panel opens: on the first kind whose putting down lets the ball follow, or the first kind. */
+  private makeRoomOpeningRow(): number {
+    const rows = this.makeRoomRows();
+    return Math.max(0, rows.findIndex((row) => row?.freesEnough === true));
   }
 
   /** What the pack could put down, keeping the ball the throw is waiting on. */
@@ -2811,12 +2835,13 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     // The cursor stays on the kind just put down while some is left, and goes
-    // back to KEEP THE PACK when none is - never onto another kind. Kept at its
+    // to KEEP THE PACK when none is - never onto another kind. Kept at its
     // index, it slid onto the next row when a kind ran out, which was often
     // POKéDOLLARS at the foot of the list, and the next SPACE put all the
     // money down (AI playtest, 22 Nov 2026).
-    const same = this.makeRoomRows().findIndex((row) => row?.itemId === choice.itemId);
-    this.selectedCommand = Math.max(0, same);
+    const rows = this.makeRoomRows();
+    const same = rows.findIndex((row) => row?.itemId === choice.itemId);
+    this.selectedCommand = same >= 0 ? same : rows.length - 1;
     this.showCommands();
   }
 
@@ -4240,9 +4265,16 @@ export class BattleScene extends Phaser.Scene {
     caughtPokemon.primaryStatus = this.state.enemy.primaryStatus;
     this.runSession?.manager.registerCaughtPokemon(caughtPokemon);
     // A catch is cargo whether it walks in the party or rides in the raid's
-    // stash - neither was deployed - so the squares are charged either way.
+    // stash - neither was deployed - so the squares are charged either way,
+    // and the world shows it going into the pack.
     if (this.runSession) {
+      const before = this.bag.layout();
       syncPackCargo(this.bag, this.runSession.manager.snapshot());
+      this.packedCatch = {
+        speciesId: caughtPokemon.base.id,
+        name: caughtPokemon.name.toUpperCase(),
+        fillBefore: packFill(before.cellsUsed, before.cellsTotal),
+      };
     }
     if (this.party.pokemon.length < PARTY_LIMIT) {
       this.party.addPokemon(caughtPokemon);
@@ -4700,6 +4732,7 @@ export class BattleScene extends Phaser.Scene {
       returnLocation: this.returnLocation,
       hunterState: this.hunterState,
       rivalAceShown: this.rivalAceShown,
+      packedCatch: this.packedCatch,
     };
   }
 
@@ -5090,12 +5123,14 @@ export class BattleScene extends Phaser.Scene {
     if (this.pendingMakeRoom) {
       this.pendingMakeRoom = false;
       this.mode = 'make-room';
-      // The cursor opens on KEEP THE PACK, the first row: the press that read
-      // the refusal is often followed by another, and a drop is for good, so
-      // nothing is put down until the player moves to it (the characters bug
-      // hunt, 11 Nov 2026: two quick presses dropped whatever led the list).
-      this.selectedCommand = 0;
-      this.makeRoomPage = 0;
+      // The cursor opens on the kind that makes the room, and KEEP THE PACK is
+      // last (`createMakeRoomBox`). The press that read the refusal is often
+      // followed by another, so the panel takes no OK for a moment (the
+      // characters bug hunt, 11 Nov 2026: two quick presses dropped whatever
+      // led the list).
+      this.selectedCommand = this.makeRoomOpeningRow();
+      this.makeRoomPage = Math.floor(this.selectedCommand / MAKE_ROOM_PAGE);
+      this.makeRoomOpenedAt = this.time.now;
       this.showCommands();
       return;
     }
@@ -6178,6 +6213,7 @@ export class BattleScene extends Phaser.Scene {
             ? { ...this.hunterState, defeated: true }
             : this.hunterState,
         rivalAceShown: this.rivalAceShown,
+        packedCatch: this.packedCatch,
       };
       this.scene.start('world', carriage);
     }

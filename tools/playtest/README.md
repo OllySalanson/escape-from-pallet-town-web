@@ -517,6 +517,21 @@ before its fix:
 - `dialogWidow.mjs` puts a line that used to end on a word alone in the raid's
   box and fails if its last row is one word.
 
+`retest15Fixes.mjs <test-mode build url> <out dir> [--port=N] [--window=1280x720 | --phone=small] [--only=..]`
+plays the screens and words the usability re-test of 15 Dec 2026 found, each
+where a player meets it, stepped, and fails on any that came back: a partner's
+card at the rail says what it beats; YOUR THINGS opens on the chest and the
+pack with its keys line naming only the keys the card offers; the town map
+board names only what is out of the cloud and never cuts S.S. ANNE; THE
+BOLTHOLE's drawn stairs are climbed by walking into them; a full pack's
+make-room list opens on a kind, KEEP THE PACK last; a find and a catch fly
+into the pack chip, which fills; Oak's key in the frame leads with its O; and
+BLUE's starter's face flies to the clock (`docs/screens/retest-15-dec/`). It
+says something at least every half minute it is playing, so a guard watching
+its log for two minutes of silence can tell a hang from a long stretch of play.
+On a phone a fight's row is tapped where it is on the glass, through the battle
+camera's scroll and zoom.
+
 `starterBalls.mjs <url> <dir> [--port=N] [--window=normal|small]` plays Oak's balls at THE RAID ARENA's rail and the partner swap
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new

@@ -6,11 +6,23 @@ import { overlaps, type Rect } from './labelPlacement';
 import { UI } from './uiPalette';
 import { PLACE_BOARD_PADDING, drawPlaceBoard } from './placeBoard';
 import type { PlacePlate, RaidClockTone, RaidClockView, RivalAceView } from '../scenes/raidHud';
-import { POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE, pokemonIconFrames } from '../world/pokemonFigures';
+import { POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE, isFigureSpecies, pokemonIconFrames } from '../world/pokemonFigures';
 import { COMPASS_SIZE, compassPixels, type CompassInk, type CompassMode, type CompassPicture, type CompassView } from '../world/raidCompass';
 import { ICON_SIZE, iconTextureKey } from './icons';
 import { WIRELESS_PIN_SIZE, paintWirelessPin } from './oakWirelessArt';
 import { STANDS_CRIES, type StandsCry } from '../world/onAir';
+import type { FindChipView } from '../world/loot';
+import type { PackItemId } from '../items/items';
+import {
+  FIND_FLIGHT_MS,
+  JAR_EMPTY_ALPHA,
+  JAR_SHAKE_MS,
+  PACK_JAR_ROWS,
+  flightPoint,
+  jarLevel,
+  jarRowsFilled,
+  packJarIcon,
+} from './packJar';
 import { topRightCornerReserved } from '../display/cornerReserve';
 import { silhouettesCover, type Silhouette } from './figureSilhouette';
 
@@ -188,6 +200,14 @@ const CROWD_BOB_MS = 140;
 const STANDS_LANDING_MS = 90;
 /** The gap between a find's icon and its name on the chip. */
 const FOUND_ICON_GAP = 2;
+/** How long each way the pack shakes its head at a find it has no room for. */
+const JAR_SHAKE_STEP_MS = 60;
+
+/** A point on the screen, in game pixels. */
+export interface ScreenPoint {
+  readonly x: number;
+  readonly y: number;
+}
 
 export interface RaidHudState {
   readonly clock: RaidClockView;
@@ -195,6 +215,12 @@ export interface RaidHudState {
   readonly compass: CompassView | null;
   /** BLUE's starter by the clock, once he has said it comes at time's up; null otherwise. */
   readonly ace?: RivalAceView | null;
+  /**
+   * BLUE's starter's face on its way off him to the clock, as his line closes
+   * (`world/cutscenes.ts` `ACE_FLIGHT_MS`): where on the screen it left from,
+   * and how far along it is, 0 to 1. Its plate waits for it to land.
+   */
+  readonly aceArriving?: { readonly from: ScreenPoint; readonly progress: number } | null;
   /** The district just walked into, while that is news (`placePlate`); null otherwise. */
   readonly place: PlacePlate | null;
   /** The weather of the district being stood in, for as long as it is true. */
@@ -205,8 +231,12 @@ export interface RaidHudState {
   readonly race?: readonly string[] | null;
   /** The stands' cry on the radio, while it is fresh (`world/onAir.ts` `standsChip`). */
   readonly stands?: { readonly cry: StandsCry; readonly ageMs: number } | null;
-  /** The last find walked over, while it is fresh (`world/loot.ts` `findChip`): its icon, and "+ POTION". */
-  readonly found?: { readonly words: string; readonly icon: string; readonly ageMs: number } | null;
+  /**
+   * The last find walked over, while it is fresh (`world/loot.ts` `findChip`):
+   * "+ POTION", beside the pack it flew into, filling like a jar
+   * (`ui/packJar.ts`) - or the find's own icon, where there is no pack.
+   */
+  readonly found?: FindChipView | null;
   /**
    * Where figures, finds and landmarks stand on the screen this frame. A chip
    * over one of them is drawn see-through (`SEEN_THROUGH_ALPHA`), so a figure
@@ -284,6 +314,11 @@ export class RaidHud {
   private acePicture: Phaser.GameObjects.Image | undefined;
   /** The find's icon on its chip; made the first time there is a find to show. */
   private foundPicture: Phaser.GameObjects.Image | undefined;
+  /** The pack on a find's chip: the room left, dim, and what is in it, bright (`ui/packJar.ts`). */
+  private jarRoom: Phaser.GameObjects.Image | undefined;
+  private jarFill: Phaser.GameObjects.Image | undefined;
+  /** A find in the air between the player's head and the pack. */
+  private foundFlyer: Phaser.GameObjects.Image | undefined;
 
   private readonly scene: Phaser.Scene;
 
@@ -375,7 +410,7 @@ export class RaidHud {
     this.corner.push(onScreen(clock, unit));
 
     if (state.ace) {
-      this.placeAce(instrument, state.ace, clock, timeMs, clockAlpha);
+      this.placeAce(instrument, state.ace, clock, timeMs, clockAlpha, state.aceArriving ?? null);
     } else {
       this.acePicture?.setVisible(false);
     }
@@ -453,8 +488,15 @@ export class RaidHud {
       this.placeFound(chips, state.found, column);
     } else {
       this.foundText.setVisible(false);
-      this.foundPicture?.setVisible(false);
+      this.hideFoundPictures();
     }
+  }
+
+  private hideFoundPictures(): void {
+    this.foundPicture?.setVisible(false);
+    this.jarRoom?.setVisible(false);
+    this.jarFill?.setVisible(false);
+    this.foundFlyer?.setVisible(false);
   }
 
   /**
@@ -485,6 +527,7 @@ export class RaidHud {
     this.covered = [];
     this.compassPicture?.setVisible(false);
     this.acePicture?.setVisible(false);
+    this.hideFoundPictures();
     for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText]) {
       text.setVisible(false);
     }
@@ -502,6 +545,9 @@ export class RaidHud {
     this.standsText.destroy();
     this.foundText.destroy();
     this.foundPicture?.destroy();
+    this.jarRoom?.destroy();
+    this.jarFill?.destroy();
+    this.foundFlyer?.destroy();
     this.compassPicture?.destroy();
     this.acePicture?.destroy();
   }
@@ -509,9 +555,18 @@ export class RaidHud {
   /**
    * BLUE's starter on the clock's left (`RivalAceView`): its two frames in
    * turn at the clock's pace, on the clock's own plate colour, so it reads as
-   * part of the clock rather than a second thing in the corner.
+   * part of the clock rather than a second thing in the corner. While it is
+   * still flying there off BLUE (`arriving`) it is the face alone, in the air,
+   * and the plate comes up under it as it lands.
    */
-  private placeAce(layer: Layer, ace: RivalAceView, clock: PixelWindowRect, timeMs: number, clockAlpha: number): void {
+  private placeAce(
+    layer: Layer,
+    ace: RivalAceView,
+    clock: PixelWindowRect,
+    timeMs: number,
+    clockAlpha: number,
+    arriving: { readonly from: ScreenPoint; readonly progress: number } | null,
+  ): void {
     const { graphics, unit } = layer;
     const plate = { x: clock.x - ACE_GAP - ACE_WIDTH, y: clock.y, width: ACE_WIDTH, height: clock.height };
     const seen = onScreen(plate, unit);
@@ -521,6 +576,10 @@ export class RaidHud {
       return;
     }
     this.covered.push(seen);
+    if (arriving && arriving.progress < 1) {
+      this.flyAce(ace, plate, unit, arriving);
+      return;
+    }
     const style = CLOCK_STYLES[ace.tone];
     // Its plate breathes with the clock's; the figure stays solid, as the clock's words do.
     const seenThrough = this.behind.some((thing) => overlaps(seen, thing));
@@ -537,6 +596,24 @@ export class RaidHud {
       .setTexture(POKEMON_ICON_TEXTURE, frames[second ? 1 : 0])
       .setCrop(cropX, cropY + hop, inner.width, inner.height)
       .setPosition((inner.x - cropX) * unit, (inner.y - cropY - hop) * unit)
+      .setScale(unit)
+      .setVisible(true);
+  }
+
+  /** The face in the air between BLUE's head and its plate by the clock, its first frame, at the plate's own crop. */
+  private flyAce(ace: RivalAceView, plate: PixelWindowRect, unit: number, arriving: { readonly from: ScreenPoint; readonly progress: number }): void {
+    const inner = { x: plate.x + 1, y: plate.y + 1, width: plate.width - 2, height: plate.height - 2 };
+    const cropX = Math.floor((POKEMON_ICON_SIZE - inner.width + 1) / 2);
+    const cropY = ACE_FOOT_ROW - inner.height + 1;
+    const landed = { x: (inner.x - cropX) * unit, y: (inner.y - cropY) * unit };
+    // Its middle on the point it leaves from, as it is over BLUE's head.
+    const start = { x: Math.round(arriving.from.x - (cropX + inner.width / 2) * unit), y: Math.round(arriving.from.y - (cropY + inner.height / 2) * unit) };
+    const at = flightPoint(start, landed, arriving.progress);
+    this.acePicture ??= this.scene.add.image(0, 0, POKEMON_ICON_TEXTURE, 0).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+    this.acePicture
+      .setTexture(POKEMON_ICON_TEXTURE, pokemonIconFrames(ace.species)[0])
+      .setCrop(cropX, cropY, inner.width, inner.height)
+      .setPosition(at.x, at.y)
       .setScale(unit)
       .setVisible(true);
   }
@@ -611,11 +688,18 @@ export class RaidHud {
   }
 
   /**
-   * A find walked over: the thing's own icon, and its name, under everything
-   * that stays. It drops a pixel as it lands, as the stands' cry does.
+   * A find walked over: its name, under everything that stays, beside the
+   * pack it went into (`ui/packJar.ts`). The find flies off the player's head
+   * into the pack, the chip drops a pixel as it lands, as the stands' cry
+   * does, and the pack fills to its new level; a find it had no room for
+   * flies nowhere, and the pack shakes its head. With no pack to show, the
+   * chip has the find's own icon.
    */
-  private placeFound(layer: Layer, found: { readonly words: string; readonly icon: string; readonly ageMs: number }, below: PixelWindowRect): void {
-    const landing = found.ageMs < STANDS_LANDING_MS ? 1 : 0;
+  private placeFound(layer: Layer, found: FindChipView, below: PixelWindowRect): void {
+    const jar = found.jar;
+    const flightMs = jar?.from && !jar.refused ? FIND_FLIGHT_MS : 0;
+    const sinceLanding = found.ageMs - flightMs;
+    const landing = sinceLanding >= 0 && sinceLanding < STANDS_LANDING_MS ? 1 : 0;
     const rect = this.placeChip(
       layer,
       this.foundText,
@@ -626,14 +710,54 @@ export class RaidHud {
       ICON_SIZE + FOUND_ICON_GAP,
     );
     if (!this.foundText.visible) {
-      this.foundPicture?.setVisible(false);
+      this.hideFoundPictures();
       return;
     }
-    this.foundPicture ??= this.scene.add.image(0, 0, iconTextureKey(found.icon)).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
-    this.foundPicture
-      .setTexture(iconTextureKey(found.icon))
-      .setPosition(rect.x + TEXT_PADDING_X - 1, rect.y + Math.floor((rect.height - ICON_SIZE) / 2))
-      .setVisible(true);
+    const seat = { x: rect.x + TEXT_PADDING_X - 1, y: rect.y + Math.floor((rect.height - ICON_SIZE) / 2) };
+    if (!jar) {
+      this.hideFoundPictures();
+      this.foundPicture ??= this.scene.add.image(0, 0, iconTextureKey(found.icon)).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+      this.foundPicture.setTexture(iconTextureKey(found.icon)).setPosition(seat.x, seat.y).setVisible(true);
+      return;
+    }
+    this.foundPicture?.setVisible(false);
+    const shake = jar.refused && found.ageMs < JAR_SHAKE_MS ? (Math.floor(found.ageMs / JAR_SHAKE_STEP_MS) % 2 === 0 ? -1 : 1) : 0;
+    this.placeJar(jar.pack, jarLevel(jar.fill, found.ageMs, flightMs), seat.x + shake, seat.y);
+    if (jar.from && found.ageMs < flightMs) {
+      // A Pokémon goes in as its party icon, a thing as its own; either way its
+      // middle leaves the head and lands on the pack's.
+      const caught = found.pokemon !== undefined && isFigureSpecies(found.pokemon) ? found.pokemon : undefined;
+      const size = caught ? POKEMON_ICON_SIZE : ICON_SIZE;
+      const offset = (size - ICON_SIZE) / 2;
+      const start = { x: Math.round(jar.from.x - size / 2), y: Math.round(jar.from.y - size / 2) };
+      const at = flightPoint(start, { x: seat.x - offset, y: seat.y - offset }, found.ageMs / flightMs);
+      this.foundFlyer ??= this.scene.add.image(0, 0, iconTextureKey(found.icon)).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 2);
+      if (caught) {
+        this.foundFlyer.setTexture(POKEMON_ICON_TEXTURE, pokemonIconFrames(caught)[0]);
+      } else {
+        this.foundFlyer.setTexture(iconTextureKey(found.icon));
+      }
+      this.foundFlyer.setPosition(at.x, at.y).setVisible(true);
+    } else {
+      this.foundFlyer?.setVisible(false);
+    }
+  }
+
+  /**
+   * The pack's own picture, as full as the pack: dim above the level, which is
+   * the room left, and bright below it, which is what is in it - filled between
+   * the rows of the icon that have paint in them (`PACK_JAR_ROWS`).
+   */
+  private placeJar(pack: PackItemId, level: number, x: number, y: number): void {
+    const rows = PACK_JAR_ROWS[pack];
+    const painted = rows.bottom - rows.top + 1;
+    const filled = jarRowsFilled(level, painted);
+    const surface = rows.bottom + 1 - filled;
+    const key = iconTextureKey(packJarIcon(pack));
+    this.jarRoom ??= this.scene.add.image(0, 0, key).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+    this.jarFill ??= this.scene.add.image(0, 0, key).setOrigin(0, 0).setScrollFactor(0).setDepth(HUD_DEPTH + 1);
+    this.jarRoom.setTexture(key).setCrop(0, 0, ICON_SIZE, surface).setAlpha(JAR_EMPTY_ALPHA).setPosition(x, y).setVisible(filled < painted);
+    this.jarFill.setTexture(key).setCrop(0, surface, ICON_SIZE, ICON_SIZE - surface).setPosition(x, y).setVisible(filled > 0);
   }
 
   private createText(fontSize: string): Phaser.GameObjects.Text {
