@@ -9546,16 +9546,23 @@ export class BaseScene extends Phaser.Scene {
     const back = (): void => {
       this.shoreKeeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, mission.facing));
     };
+    // Oak's own want carries his name, as every other line of his does: "My
+    // PARCEL's lost on HIGH MOOR." with no name on it was taken for "the blond
+    // man with the parcel bubble" by two of five first-hour players, and one of
+    // them then thought OAK'S PARCEL was somebody else's (the usability
+    // re-test, 15 Dec 2026). The keepers at their own doors are known by them.
+    const spoken = mission.errand.speaker === OAK_DESIGN ? (line: string): string => saidBy('OAK', line) : undefined;
     if (beat && beat.kind !== 'ask') {
       this.sayFavour(beat, [at], () => {
         back();
         this.placeShoreKeeper();
-      }, () => undefined);
+      }, () => undefined, spoken);
       return;
     }
     // Said again while it is in hand, it ends on where the thing is - and a
     // thing the last raid lost is where the player fell, not in the hoard.
-    const lines = saidWhereItIs(mission.errand.asks, mission.errand, this.savedGame.raidProgress);
+    const where = saidWhereItIs(mission.errand.asks, mission.errand, this.savedGame.raidProgress);
+    const lines = spoken ? where.map(spoken) : where;
     // Oak's own, the first time he is walked up to with it: its ribbon comes down.
     if (mission.errand.speaker === OAK_DESIGN && !this.escort && missionTitle(mission.errand) && !oaksOwnStamped.has(mission.errand.id)) {
       oaksOwnStamped.add(mission.errand.id);

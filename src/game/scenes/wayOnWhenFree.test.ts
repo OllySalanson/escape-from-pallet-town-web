@@ -95,6 +95,21 @@ describe('the way mark while the player is free in the yard', () => {
     expect(scene.theWayOnWhenFree()).toEqual({ spot: arenaDoor, face: 'up' });
   });
 
+  /**
+   * "My PARCEL's lost on HIGH MOOR." came with no name on it, where every
+   * other line of Oak's starts "OAK:", and two of five first-hour players took
+   * him for a stranger (the usability re-test, 15 Dec 2026).
+   */
+  it("says Oak's own want with his name on it, and a keeper's at their own door as they say it", () => {
+    const oak = inTheYard(parcel, 2);
+    oak.scene.speakToShoreKeeper(parcel, parcel.shore);
+    expect(oak.said).toEqual(parcel.errand.asks.map((line) => `OAK: "${line}"`));
+    const keeper = keepers.find((each) => each.errand.speaker !== parcel.errand.speaker)!;
+    const theirs = inTheYard(keeper, 9);
+    theirs.scene.speakToShoreKeeper(keeper, keeper.shore);
+    expect(theirs.said).toEqual(keeper.errand.asks);
+  });
+
   it('for a veteran, shows nothing once the keeper has had their word', () => {
     const { scene } = inTheYard(parcel, 9);
     expect(scene.theWayOnWhenFree()).toBeNull();
