@@ -4,7 +4,11 @@
 // compass draws lands on that person's own ink, and takes a
 // picture of the corner, whole and four times over.
 //
-//   node tools/playtest/compassOverFigure.mjs <pixels test-mode build url> <out dir> [--device=portrait|window]
+//   node tools/playtest/compassOverFigure.mjs <pixels test-mode build url> <out dir> [--device=portrait|window] [--under=clock]
+//
+// `--under=clock` brings the person out under the clock instead, and fails
+// unless the clock's words, seen through over them, wear a rim of the plate's
+// own paper (Hana's 3:23 run into an old man's face, usability test, 15 Dec 2026).
 //
 // `--device=window` is a 1280x720 laptop window; any other name is a `phone.mjs` device.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -18,6 +22,9 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const [url, out] = args.filter((arg) => !arg.startsWith('--'));
 if (!url || !out) throw new Error('usage: compassOverFigure.mjs <pixels test-mode build url> <out dir> [--device=portrait|window]');
 const deviceName = option('device') ?? 'portrait';
+const underClock = option('under') === 'clock';
+/** Which of the corner's pieces the person is brought under: the clock's plate is the first, the dial the second. */
+const PIECE = underClock ? 0 : 1;
 const device = deviceName === 'window' ? null : DEVICES[deviceName];
 if (deviceName !== 'window' && !device) throw new Error(`unknown device ${deviceName}`);
 const window = device ? { width: device.width, height: device.height } : { width: 1280, height: 720 };
@@ -68,7 +75,7 @@ try {
   // to, until one is under it.
   const found = await page.evaluate(`(() => {
     const g = ${GAME}; const w = g.scene.getScene('world');
-    const corner = w.raidHud.corner; const dial = corner[1];
+    const corner = w.raidHud.corner; const dial = corner[${PIECE}];
     if (!dial) return { error: 'no compass drawn' };
     const view = w.cameras.main;
     const off = w.player.y - w.currentTile.y * 16;
@@ -119,7 +126,7 @@ try {
         if (!w.raidHud) return { error: 'the raid moved on where the player was stood' };
         best.tile = fix;
       }
-      return { ...best, sprite: onScreen(sprite), dial: w.raidHud.corner[1], corner: w.raidHud.corner };
+      return { ...best, sprite: onScreen(sprite), dial: w.raidHud.corner[${PIECE}], corner: w.raidHud.corner };
     }
     w.currentTile = home;
     return { error: 'no townsperson could be brought under the dial' };
@@ -172,13 +179,26 @@ try {
     console.log(`shot ${join(out, `${name}.png`)}`);
   };
   await page.evaluate(`${GAME}.stepFrames(1)`);
-  await shoot('compass-over-figure');
+  const name = underClock ? 'clock-over-figure' : 'compass-over-figure';
+  if (underClock) {
+    report.clock = await page.evaluate(`(() => { const hud = ${GAME}.scene.getScene('world').raidHud; const t = hud.clockText;
+      return { text: t.text, alpha: t.alpha, seenThrough: hud.behind.length > 0, stroke: t.style.stroke, strokeThickness: t.style.strokeThickness }; })()`);
+    console.log(`the clock: ${JSON.stringify(report.clock)}`);
+  }
+  await shoot(name);
   const box = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); const r = w.game.canvas.getBoundingClientRect();
     const k = r.width / w.scale.width; const c = w.raidHud.corner; const xs = c.map((e) => e.x), ys = c.map((e) => e.y);
     const x0 = Math.min(...xs) - 6, y0 = Math.min(...ys) - 6, x1 = Math.max(...c.map((e) => e.x + e.width)) + 6, y1 = Math.max(...c.map((e) => e.y + e.height)) + 14;
     return { x: r.left + x0 * k, y: r.top + y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k }; })()`);
-  await shoot('compass-over-figure-close', box);
-  if (solid.drawn > 0) {
+  await shoot(`${name}-close`, box);
+  if (underClock) {
+    if (report.clock.strokeThickness > 0) {
+      console.log(`PASS the clock's words wear a ${report.clock.strokeThickness}-pixel rim of ${report.clock.stroke} over the townsperson`);
+    } else {
+      failures += 1;
+      console.log('FAIL the clock is seen through over a townsperson and its words wear no rim');
+    }
+  } else if (solid.drawn > 0) {
     failures += 1;
     console.log(`FAIL the compass draws ${solid.drawn} pixels over a townsperson (${solid.solid} solid)`);
   } else {
@@ -190,7 +210,7 @@ try {
   console.log(`ERROR ${report.error}`);
 } finally {
   report.failures = failures;
-  writeFileSync(join(out, 'compass-over-figure.json'), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(join(out, `${underClock ? 'clock' : 'compass'}-over-figure.json`), `${JSON.stringify(report, null, 2)}\n`);
   await browser.close();
 }
 process.exit(failures === 0 ? 0 : 1);

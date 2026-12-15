@@ -4,7 +4,7 @@ import type { Board, Leaderboards, Posted } from './leaderboard';
 
 /** What the session asks of whoever hosts it - the scene, or a test. */
 export interface ConsoleSessionHooks {
-  readonly leaderboards: Pick<Leaderboards, 'load' | 'post'>;
+  readonly leaderboards: Pick<Leaderboards, 'load' | 'post' | 'keepUnnamed'>;
   /** Takes the menu down - and its hold on the keyboard - for a game to play. */
   readonly hideMenu: () => void;
   /** Puts the menu back up, saying why, when a game would not start. */
@@ -28,8 +28,12 @@ export interface ConsoleSessionHooks {
    * now on once Pallet Town has said nobody else has it, or null.
    */
   readonly claimName?: (typed: string) => Promise<string | null>;
-  /** A finished game went on no board, because no name was kept for it. */
-  readonly scoreUnnamed?: (game: ConsoleGame, score: number, typed: string | null) => void;
+  /**
+   * A finished game was played under no name kept - none typed, or one typed
+   * that could not be claimed - so it went on this console's board only, as
+   * `UNNAMED_PLAYER` (`kept`), or on none, being no score a board takes.
+   */
+  readonly scoreUnnamed?: (game: ConsoleGame, score: number, typed: string | null, kept: boolean) => void;
 }
 
 /**
@@ -85,9 +89,10 @@ export class ConsoleSession {
           countPlay({ kind: 'blocks', detail: game.id });
           const name = playerName ?? (typed && this.hooks.claimName ? await this.hooks.claimName(typed) : null);
           if (name === null) {
-            this.hooks.record?.(`Finished ${game.name}: ${result.score} (no name)`);
-            if (typed && this.current?.game === game) {
-              this.hooks.scoreUnnamed?.(game, result.score, typed);
+            const kept = this.hooks.leaderboards.keepUnnamed(game.id, result);
+            this.hooks.record?.(`Finished ${game.name}: ${result.score} (no name${kept ? ', kept on this console' : ''})`);
+            if (this.current?.game === game) {
+              this.hooks.scoreUnnamed?.(game, result.score, typed ?? null, kept);
             }
             return;
           }

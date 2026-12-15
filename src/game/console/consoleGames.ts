@@ -87,7 +87,10 @@ export const CONSOLE_GAMES: readonly ConsoleGame[] = [
     id: 'pallet-blocks',
     name: 'PALLET BLOCKS',
     blurb: 'Falling blocks. Fill a row to clear it.',
-    help: 'ARROWS move, UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.',
+    // Its turn keys as the game names them - Z X TURN while it is played, Z X UP
+    // TURN on its title - not UP alone, which read as two games' rules (Finn,
+    // usability test, 15 Dec 2026).
+    help: 'ARROWS move, Z X or UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.',
     touchKeys: [{ code: 'KeyC', label: 'HOLD' }],
     async mount(element, host) {
       const { mountPalletBlocks } = await import('./vendor/pallet-blocks/pallet-blocks.js');

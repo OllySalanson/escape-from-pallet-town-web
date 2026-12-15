@@ -129,8 +129,8 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       record: recordAction,
       touch: touchPlay,
       claimName: (typed) => this.claimTypedName(typed),
-      scoreUnnamed: (_game, score, typed) => {
-        const line = unnamedScoreLine(score, typed);
+      scoreUnnamed: (_game, score, typed, kept) => {
+        const line = unnamedScoreLine(score, typed, kept);
         this.status = line;
         showConsoleNote(line);
       },

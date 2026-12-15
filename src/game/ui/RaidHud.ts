@@ -228,6 +228,20 @@ export interface RaidHudState {
  */
 export const SEEN_THROUGH_ALPHA = 0.5;
 
+/**
+ * The outline a chip's words are drawn in while it is seen through: a line of
+ * its own paper round every letter, the width Phaser strokes it at
+ * (`ui/bakedGlyphs.ts` ships it cut at every chip size). Solid black words
+ * over the faded paper still ran into the lines of the figure behind them -
+ * the clock's 3:23 over an old man's face was a tangle of black nobody could
+ * read (Bev, usability test, 15 Dec 2026). The plate still fades, so the
+ * person shows; the words stand on a rim of paper of their own.
+ */
+export const SEEN_THROUGH_HALO = 3;
+
+/** The space between a chip's lines, without an outline. */
+const CHIP_LINE_SPACING = 1;
+
 export class RaidHud {
   private readonly frames: Phaser.GameObjects.Graphics;
   /**
@@ -628,7 +642,7 @@ export class RaidHud {
         fontFamily: GAME_FONT,
         fontSize,
         color: toCssColor(WINDOW_INK_VALUE),
-        lineSpacing: 1,
+        lineSpacing: CHIP_LINE_SPACING,
       })
       .setScrollFactor(0)
       .setDepth(HUD_DEPTH + 1);
@@ -650,8 +664,10 @@ export class RaidHud {
     picture = 0,
   ): PixelWindowRect {
     text.setVisible(true).setColor(toCssColor(style.ink)).setText([...lines]);
-    const width = Math.ceil(text.width) + TEXT_PADDING_X * 2 + picture;
-    const height = Math.ceil(text.height) + TEXT_PADDING_Y * 2;
+    // Sized by its words alone: an outline they are wearing is not their size.
+    const worn = haloOf(text);
+    const width = Math.ceil(text.width) - worn + TEXT_PADDING_X * 2 + picture;
+    const height = Math.ceil(text.height) - worn + TEXT_PADDING_Y * 2;
     const { x, y } = anchor(width, height);
     const rect = { x: Math.round(x), y: Math.round(y), width, height };
     const { graphics, unit } = layer;
@@ -674,9 +690,13 @@ export class RaidHud {
       graphics.fillRect(rect.x + 1, rect.y + 2, 1, rect.height - 4);
       graphics.fillRect(rect.x + rect.width - 2, rect.y + 2, 1, rect.height - 4);
     }
+    // Their paper round the words while it fades, and the words back where
+    // they stand without it: Phaser sets them in by half the outline's width.
+    wearHalo(text, seenThrough ? style.fill : null);
+    const inset = Math.round(haloOf(text) / 2);
     text
       .setScale(unit)
-      .setPosition((rect.x + TEXT_PADDING_X + picture) * unit, (rect.y + TEXT_PADDING_Y) * unit)
+      .setPosition((rect.x + TEXT_PADDING_X + picture - inset) * unit, (rect.y + TEXT_PADDING_Y - inset) * unit)
       .setAlpha(chipAlpha);
     return rect;
   }
@@ -773,4 +793,24 @@ export class RaidHud {
     }
     this.compassPicture.setScale(unit).setVisible(true);
   }
+}
+
+/** How wide an outline a chip's words are wearing: Phaser adds it to their size. */
+function haloOf(text: Phaser.GameObjects.Text): number {
+  return text.style.strokeThickness;
+}
+
+/**
+ * Puts a chip's paper round its words (`SEEN_THROUGH_HALO`), or takes it off,
+ * and only when that changes, because either draws the words again. The lines
+ * close up by the outline's width, which Phaser adds to every line's height, so
+ * a chip of two lines keeps its spacing whether or not it is wearing one.
+ */
+function wearHalo(text: Phaser.GameObjects.Text, paper: number | null): void {
+  const thickness = paper === null ? 0 : SEEN_THROUGH_HALO;
+  const colour = paper === null ? text.style.stroke : toCssColor(paper);
+  if (text.style.strokeThickness === thickness && text.style.stroke === colour) {
+    return;
+  }
+  text.setLineSpacing(CHIP_LINE_SPACING - thickness).setStroke(colour, thickness);
 }

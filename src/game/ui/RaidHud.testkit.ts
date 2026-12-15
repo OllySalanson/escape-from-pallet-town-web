@@ -10,7 +10,20 @@ import type { Rect } from './labelPlacement';
  */
 export function stubScene(width: number, zoom?: number) {
   const fills: (Rect & { alpha: number; colour: number })[] = [];
-  const texts: { visible: boolean; lines: string[]; alpha: number; x: number; y: number; scale: number }[] = [];
+  const texts: {
+    visible: boolean;
+    lines: string[];
+    alpha: number;
+    x: number;
+    y: number;
+    scale: number;
+    /** The outline round the words, as Phaser's `TextStyle` keeps it. */
+    stroke: string;
+    strokeThickness: number;
+    lineSpacing: number;
+    /** How many times the words were set again for a new outline or spacing: each is a redraw. */
+    restyled: number;
+  }[] = [];
   const makeGraphics = () => {
     let fillAlpha = 1;
     let fillColour = 0;
@@ -41,15 +54,36 @@ export function stubScene(width: number, zoom?: number) {
     return graphics;
   };
   const makeText = () => {
-    const record = { visible: true, lines: [] as string[], alpha: 1, x: 0, y: 0, scale: 1 };
+    const record = { visible: true, lines: [] as string[], alpha: 1, x: 0, y: 0, scale: 1, stroke: '#000000', strokeThickness: 0, lineSpacing: 1, restyled: 0 };
     texts.push(record);
     const text = {
+      // Phaser adds an outline's width to every line's width and height (`GetTextSize`).
       get width() {
-        return Math.max(0, ...record.lines.map((line) => line.length * 5));
+        return Math.max(0, ...record.lines.map((line) => line.length * 5 + record.strokeThickness));
       },
       get height() {
-        return record.lines.length * 12;
+        const lines = record.lines.length;
+        return lines * (12 + record.strokeThickness) + (record.lineSpacing - 1) * Math.max(0, lines - 1);
       },
+      style: {
+        get stroke() {
+          return record.stroke;
+        },
+        get strokeThickness() {
+          return record.strokeThickness;
+        },
+      },
+      setStroke: vi.fn((stroke: string, thickness: number) => {
+        record.stroke = stroke;
+        record.strokeThickness = thickness;
+        record.restyled += 1;
+        return text;
+      }),
+      setLineSpacing: vi.fn((spacing: number) => {
+        record.lineSpacing = spacing;
+        record.restyled += 1;
+        return text;
+      }),
       get visible() {
         return record.visible;
       },

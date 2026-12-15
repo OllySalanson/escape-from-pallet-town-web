@@ -1,4 +1,5 @@
 import { CAPTION_BAND } from '../world/depths';
+import { TILE_SIZE } from '../worldMap';
 
 /**
  * The harbour on a phone held upright is drawn twice over: its rooms
@@ -30,6 +31,26 @@ export const UPRIGHT_ZOOM = 2;
  */
 export function harbourZoom(held: { readonly width: number; readonly height: number }, place: { readonly hall: boolean }): number {
   return !place.hall && held.height > held.width ? UPRIGHT_ZOOM : 1;
+}
+
+/**
+ * How far past its walls a room's camera may look where the room is bigger
+ * than the view and follows the player: two tiles of the dark it stands in.
+ * Held to its walls, the camera drew a player on the last row of floor
+ * against the screen's edge - in THE BOLTHOLE, upstairs at the stairs, half
+ * of them past it (Amira's phone, usability test, 15 Dec 2026). FireRed's
+ * camera keeps its player in the middle; this keeps them two tiles in from
+ * the edge and the room in view, with its wall the edge of the light.
+ */
+export const ROOM_DARK_MARGIN = 2 * TILE_SIZE;
+
+/**
+ * Where a camera may look along one side of a place, in the world's pixels:
+ * a place narrower than the view stands still in the middle of it, and a
+ * bigger one is followed out to `margin` past its edges.
+ */
+export function placeSpan(size: number, view: number, margin: number): { readonly start: number; readonly length: number } {
+  return size < view ? { start: Math.floor((size - view) / 2), length: view } : { start: 0 - margin, length: size + margin * 2 };
 }
 
 /**

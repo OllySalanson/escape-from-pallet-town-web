@@ -82,6 +82,27 @@ const CURSOR_GUTTER = 10;
 /** A bag card's picture and the room after it: the cursor stands before the picture, not the name. */
 const BAG_ICON_ROOM = 18;
 
+/** A stretch of the screen that takes the pointer for a card (`add.zone`), as the scene laid it. */
+interface RenderedZone {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly handlers: Record<string, (pointer?: { readonly event: { readonly type: string } }) => void>;
+}
+
+/** Every zone a harness's scene has laid, kept beside its texts so a test reaches both through one array. */
+const zones = new WeakMap<RenderedText[], RenderedZone[]>();
+const zonesOf = (texts: RenderedText[]): RenderedZone[] => {
+  const known = zones.get(texts) ?? [];
+  zones.set(texts, known);
+  return known;
+};
+
+/** The card a row's words are written on: the last zone laid round where they stand. */
+const cardOf = (texts: RenderedText[], row: RenderedText): RenderedZone | undefined =>
+  zonesOf(texts).findLast((zone) => row.x >= zone.x && row.x < zone.x + zone.width && row.y >= zone.y && row.y < zone.y + zone.height);
+
 const cursors = new WeakMap<RenderedText[], { cursor: RenderedText; after: number }[]>();
 const cursorsOf = (texts: RenderedText[]): { cursor: RenderedText; after: number }[] => {
   const known = cursors.get(texts) ?? [];
@@ -321,6 +342,24 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
           setY: vi.fn(() => stub),
         };
         return stub;
+      }),
+      // A party card takes the pointer over its whole face, not only its name.
+      zone: vi.fn((x: number, y: number, width: number, height: number) => {
+        const zone = {
+          x,
+          y,
+          width,
+          height,
+          handlers: {} as RenderedZone['handlers'],
+          setOrigin: vi.fn(() => zone),
+          setInteractive: vi.fn(() => zone),
+          on: vi.fn((event: string, handler: RenderedZone['handlers'][string]) => {
+            zone.handlers[event] = handler;
+            return zone;
+          }),
+        };
+        zonesOf(renderedTexts).push(zone);
+        return zone;
       }),
       // The ball a throw puts on the field.
       image: vi.fn(() => ({
@@ -1100,15 +1139,14 @@ describe('using an item in a battle', () => {
     };
     const beforeItemList = renderedTexts.length;
     clickLast('ITEM ×');
-    const beforeTargetList = renderedTexts.length;
+    const beforeTargetList = zonesOf(renderedTexts).length;
     clickLast(`${itemName} ×`, beforeItemList);
-    // The target is picked on the party screen, by a slot's name: the rows
-    // there that answer a click.
-    const names = read(renderedTexts).slice(beforeTargetList).filter((row) => typeof row.handlers.pointerdown === 'function' && /[A-Z]{3,}/.test(row.text) && !/ ×\d/.test(row.text));
-    if (names.length === 0) {
+    // The target is picked on the party screen by a slot's card, anywhere on it.
+    const cards = zonesOf(renderedTexts).slice(beforeTargetList);
+    if (cards.length === 0) {
       throw new Error('No party slot to choose');
     }
-    names.at(-1)!.handlers.pointerdown();
+    cards.at(-1)!.handlers.pointerdown();
   };
 
   it('is offered in an authored trainer battle, which is the fight that cannot be left', () => {
@@ -1143,6 +1181,37 @@ describe('using an item in a battle', () => {
     expect(hurt.currentHp).toBe(state().player.currentHp);
     // One Potion, out of the bag the raid deployed with.
     expect(bag.count('potion')).toBe(1);
+  });
+
+  // Amira, usability test, 15 Dec 2026: three thumbs on CHARMANDER's card at
+  // 5 HP did nothing, because only the name a few pixels high took a tap.
+  it('takes the target from anywhere on its card, not only its name', () => {
+    const hurt = new Pokemon(CHARMANDER, 12);
+    hurt.takeDamage(15);
+    const benched = new Pokemon(PIDGEY, 8);
+    benched.takeDamage(10);
+    const bag = new Bag({ potion: 1 });
+    const { scene, renderedTexts, dialog } = createBattleSceneHarness({ bag, party: new PokemonParty([hurt, benched]) });
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
+    renderedTexts.filter(({ text }) => text.includes('ITEM ×')).at(-1)!.handlers.pointerdown();
+    renderedTexts.filter(({ text }) => text.includes('POTION ×')).at(-1)!.handlers.pointerdown();
+    expect((scene as unknown as { mode: string }).mode).toBe('party');
+
+    const cards = [hurt, benched].map((pokemon, index) => {
+      const name = renderedTexts.findLast(({ text }) => text === pokemon.name.toUpperCase())!;
+      const card = cardOf(renderedTexts, name)!;
+      // The card's whole frame, icon, level, bar and health with the name.
+      expect({ x: card.x, y: card.y, width: card.width, height: card.height }).toEqual({ ...partySlotLayout(index), ...PARTY_SLOT });
+      // And the name is the card's words, not a target of its own over it.
+      expect(name.handlers.pointerdown).toBeUndefined();
+      return card;
+    });
+    cards[1].handlers.pointerdown();
+
+    expect(dialog.shownMessages[0]).toBe("PIDGEY's HP was restored by 10 points.");
+    expect(benched.currentHp).toBe(benched.maxHp);
+    expect(bag.count('potion')).toBe(0);
   });
 
   it('costs the turn, so the enemy answers the heal', () => {
@@ -2500,7 +2569,7 @@ describe('BattleScene about-to-use switch prompt', () => {
     yes.handlers.pointerover();
     yes.handlers.pointerdown();
     expect((scene as unknown as { mode: string }).mode).toBe('party');
-    read(renderedTexts).findLast(({ text }) => text.includes('BULBASAUR'))!.handlers.pointerdown();
+    cardOf(renderedTexts, renderedTexts.findLast(({ text }) => text === 'BULBASAUR')!)!.handlers.pointerdown();
 
     const { state } = scene as unknown as { state: BattleState };
     expect(state.player.pokemon).toBe(benched);

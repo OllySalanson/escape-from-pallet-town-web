@@ -387,11 +387,11 @@ describe('raid resolution hand-off', () => {
     expect(extractionSceneSource).not.toContain('SETTLED_LOCK_MS');
     expect(extractionSceneSource).toContain('this.time.delayedCall(lockMs, () => {');
     expect(extractionSceneSource).toContain('if (this.leaving || this.locked) {');
-    // Focus is only handed to the button once it can act on the keypress.
+    // The cursor is only put down - on the first card with more to read, or
+    // the button - once the button can act on the keypress.
     const unlock = extractionSceneSource.slice(extractionSceneSource.indexOf('delayedCall(lockMs'));
-    expect(unlock.indexOf('control.disabled = false;')).toBeLessThan(
-      unlock.indexOf("this.overlay.focus('[data-continue]')"),
-    );
+    expect(unlock.indexOf('control.disabled = false;')).toBeLessThan(unlock.indexOf('this.cursorToWhatIsRead();'));
+    expect(extractionSceneSource).toContain("this.overlay.focus(READING_PANES, '[data-continue]');");
   });
 
   /**

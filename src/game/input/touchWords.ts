@@ -38,7 +38,8 @@ const LINES: Readonly<Record<string, string>> = {
     'Drag with two fingers to move the map, and pinch to zoom.',
   // PALLET BLOCKS on THE CONSOLE (`console/consoleGames.ts`): its C is the
   // tray's HOLD while it is played (the phone hunt, 6 Dec 2026).
-  'ARROWS move, UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.':
+  // A phone has no Z or X: the pad's UP is the one turn it names.
+  'ARROWS move, Z X or UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.':
     'D-PAD moves, UP turns, OK drops, HOLD holds. BACK on its title screen comes back to the house.',
 };
 

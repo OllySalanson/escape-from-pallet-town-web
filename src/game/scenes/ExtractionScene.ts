@@ -36,6 +36,7 @@ import { BRIEFING_ICONS, iconMarkup, iconUrl, itemIcon, itemIconName, objectiveI
 import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { inkStampMarkup } from '../ui/inkStamp';
 import { MenuOverlay } from '../ui/MenuOverlay';
+import { READING_PANES } from '../ui/menuFocus';
 import { whenPicturesDrawn } from '../ui/menuPictures';
 import type { SceneDescription } from '../dev/testDescribe';
 import { formatExperience } from '../ui/pokemonSummary';
@@ -302,7 +303,7 @@ export class ExtractionScene extends Phaser.Scene {
       this.chimeAtLock = false;
       // Focus only lands once the button can act on it, so the first keypress a
       // player makes after reading is the one that leaves.
-      this.overlay.focus('[data-continue]');
+      this.cursorToWhatIsRead();
     });
   }
 
@@ -653,8 +654,20 @@ export class ExtractionScene extends Phaser.Scene {
     control.onclick = () => this.leave();
     control.disabled = this.locked;
     if (!this.locked) {
-      this.overlay.focus('[data-continue]');
+      this.cursorToWhatIsRead();
     }
+  }
+
+  /**
+   * The cursor where a screen of the result opens: on the first card with
+   * more to read than it shows, so the keys line's ARROWS read does from the
+   * first press, or else on the way back. It stood on BACK TO THE ARENA, under
+   * every card, where Down did nothing, and only TAB - which nothing named -
+   * reached BROUGHT HOME (Hana, usability test, 15 Dec 2026). OK and ESC go
+   * back from anywhere on it (`handleKey`).
+   */
+  private cursorToWhatIsRead(): void {
+    this.overlay.focus(READING_PANES, '[data-continue]');
   }
 
   /**
@@ -1225,10 +1238,15 @@ export class ExtractionScene extends Phaser.Scene {
     return 'This raid';
   }
 
-  /** The result's keys line: OK goes on, and L opens the full report from the moment. */
+  /**
+   * The result's keys line: OK goes on, and L opens the full report from the
+   * moment. On the report the arrows read the card the cursor opens on, and
+   * TAB, which nothing named, takes it on to the next card: Hana and Nia
+   * found TAB only by trying keys (usability tests, 12 and 15 Dec 2026).
+   */
   private resultKeys(reportToOpen: boolean): string {
     const on = currentTry() ? 'back to the maker' : 'back to the Arena';
-    return reportToOpen ? `ENTER ${on} · L full report` : `ARROWS read · ENTER ${on}`;
+    return reportToOpen ? `ENTER ${on} · L full report` : `ARROWS read · TAB next card · ENTER ${on}`;
   }
 
   private footerNote(): string {

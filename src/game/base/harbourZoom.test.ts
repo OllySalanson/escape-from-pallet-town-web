@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { computeTouchLayout } from '../display/touchLayout';
 import { CANOPY_BAND, CAPTION_BAND, FIGURE_BAND } from '../world/depths';
 import { WASH_DEPTH } from './harbourNight';
-import { drawnByTheScreen, harbourZoom, screenRectOnWorld, UPRIGHT_ZOOM, worldRectOnScreen } from './harbourZoom';
+import { ROOM_DARK_MARGIN, drawnByTheScreen, harbourZoom, placeSpan, screenRectOnWorld, UPRIGHT_ZOOM, worldRectOnScreen } from './harbourZoom';
+import { TILE_SIZE } from '../worldMap';
 
 const ROOM = { hall: false };
 const YARD = { hall: false };
@@ -64,5 +65,31 @@ describe('the harbour on a phone held upright', () => {
     expect(onWorld).toEqual({ x: 44, y: 166, width: 112, height: 24 });
     expect(worldRectOnScreen(onWorld, view, 2)).toEqual(box);
     expect(worldRectOnScreen({ x: 56, y: 32, width: 16, height: 16 }, view, 2)).toEqual({ x: 32, y: 32, width: 32, height: 32 });
+  });
+});
+
+describe("a room's camera on a phone held upright", () => {
+  // Amira's phone, usability test, 15 Dec 2026: upstairs in THE BOLTHOLE, at
+  // the stairs on the room's last column, she was drawn against the screen's
+  // edge, the camera held to the wall beside her.
+  it('follows a room bigger than the view two tiles into the dark, so a player at its wall is never at the edge', () => {
+    // A 412-wide phone's screen is 360 game pixels: 180 of the world at 2x.
+    const view = 360 / UPRIGHT_ZOOM;
+    for (const tiles of [14, 15]) {
+      const room = tiles * TILE_SIZE;
+      const span = placeSpan(room, view, ROOM_DARK_MARGIN);
+      // Stood on the last column, the camera as far over as it goes.
+      const furthest = span.start + span.length - view;
+      expect(furthest + view - room).toBe(ROOM_DARK_MARGIN);
+      // And on the first, as far the other way.
+      expect(0 - span.start).toBe(ROOM_DARK_MARGIN);
+    }
+    expect(ROOM_DARK_MARGIN).toBe(2 * TILE_SIZE);
+  });
+
+  it('stands a room that fits still in the middle, and holds the yard to its own drawn edges, as before', () => {
+    // THE BOLTHOLE is 9 tall: in a view 232 high it stands 44 down from the top of it.
+    expect(placeSpan(9 * TILE_SIZE, 232, ROOM_DARK_MARGIN)).toEqual({ start: -44, length: 232 });
+    expect(placeSpan(100 * TILE_SIZE, 180, 0)).toEqual({ start: 0, length: 100 * TILE_SIZE });
   });
 });
