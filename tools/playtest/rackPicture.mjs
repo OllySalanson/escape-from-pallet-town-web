@@ -98,7 +98,7 @@ try {
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.stash.items = { ...save.stash.items, 'poke-ball': 1 };
     for (const id of Object.keys(save.stash.items)) if (/potion/.test(id)) delete save.stash.items[id];
-    save.raidProgress.lastPack = { 'poke-ball': 1 };
+    save.raidProgress.lastPackChosen = { 'poke-ball': 1 };
     save.raidProgress.firstWordsHeard = ['lab', 'loadout', 'check', 'center'];
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await page.send('Page.navigate', { url });

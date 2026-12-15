@@ -254,7 +254,7 @@ describe('packing from YOUR THINGS', () => {
     const scene = thingsHolding({ 'poke-ball': 4 }, 10);
     const before = packing(scene).stashContents()['poke-ball'] ?? 0;
     expect(packing(scene).packOne('poke-ball')).toBe(true);
-    const packed = saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0;
+    const packed = saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0;
     expect(packed).toBeGreaterThan(0);
     expect(packing(scene).stashContents()['poke-ball'] ?? 0).toBe(4 - packed);
     expect(before).toBeGreaterThanOrEqual(packing(scene).stashContents()['poke-ball'] ?? 0);
@@ -302,19 +302,19 @@ describe('packing from YOUR THINGS', () => {
   it('a Poké Ball let go on the chest\'s Old Rod is refused, and stays in the pack', () => {
     const scene = thingsHolding({ 'poke-ball': 8, 'old-rod': 1 }, 10);
     expect(packing(scene).packOne('poke-ball')).toBe(true);
-    const packed = saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0;
+    const packed = saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0;
     const rod = pileOf(scene, 'old-rod')!;
     expect(packing(scene).transfer('pack', 'stash', ballRef, rod.x, rod.y, false)).toBe(false);
-    expect(saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0).toBe(packed);
+    expect(saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0).toBe(packed);
   });
 
   it('a Poké Ball from the chest stands on the pack square it was let go on, and is refused on one already taken', () => {
     const scene = thingsHolding({ 'poke-ball': 8 }, 10);
     expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 4, 2, false)).toBe(true);
     expect(packHolds(scene, 'poke-ball', 4, 2)).toBe(true);
-    const packed = saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0;
+    const packed = saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0;
     expect(packing(scene).transfer('stash', 'pack', { kind: 'cargo', cargoId: 'poke-ball' }, 4, 2, false)).toBe(false);
-    expect(saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0).toBe(packed);
+    expect(saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0).toBe(packed);
   });
 
   it('nothing already in the pack moves for a thing dragged into it', () => {
@@ -358,14 +358,14 @@ describe('packing from YOUR THINGS', () => {
     const scene = thingsHolding({ 'poke-ball': 1 }, 10);
     packing(scene).packOne('poke-ball');
     packing(scene).takeOut({ kind: 'item', itemId: 'poke-ball', index: 0 });
-    expect(saved(scene).raidProgress.lastPack?.['poke-ball'] ?? 0).toBe(0);
+    expect(saved(scene).raidProgress.lastPackChosen?.['poke-ball'] ?? 0).toBe(0);
     expect(packing(scene).stashContents()['poke-ball']).toBe(1);
   });
 
   it('refuses to pack what never goes on a raid, and packs none of it', () => {
     const scene = thingsHolding({ 'mooring-rope': 2 }, 10);
     expect(packing(scene).packOne('mooring-rope')).toBe(false);
-    expect(saved(scene).raidProgress.lastPack?.['mooring-rope'] ?? 0).toBe(0);
+    expect(saved(scene).raidProgress.lastPackChosen?.['mooring-rope'] ?? 0).toBe(0);
   });
 });
 

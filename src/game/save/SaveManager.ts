@@ -51,6 +51,7 @@ import {
   readSecurePreference,
   type SecurePreference,
 } from '../hub/secureAutofill';
+import { isPackedByDefault } from '../hub/deploymentFlow';
 import {
   CURRENCY_ITEM_ID as TRADER_CURRENCY_ITEM_ID,
   EMPTY_ARRANGEMENT,
@@ -594,14 +595,20 @@ export interface RaidProgress {
    */
   readonly benchKnown?: readonly string[];
   /**
-   * What was in the pack, by kind and count, when it was last laid out at the
-   * ARMOURY RACK or taken down, so the next loadout packs it again
-   * (`DeploymentFlow`). The rack packed only its default every time, and a
-   * player who added the Old Rod found it back on the shelf after one raid (the
-   * overnight playtest of 20 Nov 2026). Absent reads as never laid out - so no
-   * version bump.
+   * The counts the player set in the pack, by kind, when it was last laid out
+   * at the ARMOURY RACK or taken down, so the next loadout packs them again
+   * (`DeploymentFlow`) and the default fills in around them. The rack packed
+   * only its default every time, and a player who added the Old Rod found it
+   * back on the shelf after one raid (the overnight playtest of 20 Nov 2026).
+   * Absent reads as never laid out - so no version bump.
+   *
+   * A save written before 12 Dec 2026 kept the whole pack under `lastPack`,
+   * the default's counts with the player's, so a default packed lean from a
+   * short chest came back as a choice and never topped up again (the old-saves
+   * bug hunt of 15 Dec 2026, F1). That record is read once, by
+   * `readPackChosen`, and never written again.
    */
-  readonly lastPack?: BagContents;
+  readonly lastPackChosen?: BagContents;
   /**
    * The kinds the player took out of the pack at the rack, so the default
    * medicine and balls are not packed over that choice next time
@@ -3058,8 +3065,9 @@ export class SaveManager {
    * What the pack holds as the player left it, written at the door and as the
    * ARMOURY RACK is put away, so the next loadout packs it again
    * (`DeploymentFlow`'s `packLastPack`). Only the counts the player set
-   * (`DeploymentFlow.packToKeep`): a default kept here would never top up
-   * again. Nothing is written when it is already what the save holds.
+   * (`DeploymentFlow.packToKeep`), under `lastPackChosen`: a default kept here
+   * would never top up again. Nothing is written when it is already what the
+   * save holds.
    */
   public choosePack(contents: Readonly<Record<string, number>>, leftOut: readonly string[] = []): boolean {
     const game = this.load();
@@ -3068,7 +3076,7 @@ export class SaveManager {
     }
     const kept = bagContents(contents);
     const out = [...new Set(leftOut.map(currentItemId))].filter((itemId) => !(kept[itemId] > 0)).sort();
-    const before = game.raidProgress.lastPack;
+    const before = game.raidProgress.lastPackChosen;
     const outBefore = game.raidProgress.packLeftOut ?? [];
     const same =
       before !== undefined &&
@@ -3079,7 +3087,7 @@ export class SaveManager {
     if (same) {
       return true;
     }
-    const raidProgress: RaidProgress = { ...game.raidProgress, lastPack: kept, packLeftOut: out };
+    const raidProgress: RaidProgress = { ...game.raidProgress, lastPackChosen: kept, packLeftOut: out };
     if (out.length === 0) {
       delete (raidProgress as { packLeftOut?: readonly string[] }).packLeftOut;
     }
@@ -3942,7 +3950,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     securePreference: readSecurePreference(value.securePreference),
     ...(value.lastBench === undefined ? {} : { lastBench: uniqueStrings(value.lastBench) }),
     ...(value.benchKnown === undefined ? {} : { benchKnown: uniqueStrings(value.benchKnown) }),
-    ...(value.lastPack === undefined ? {} : { lastPack: bagContents(value.lastPack) }),
+    ...readPackChosen(value),
     ...(value.packLeftOut === undefined ? {} : { packLeftOut: uniqueStrings(value.packLeftOut).map(currentItemId) }),
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
     ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
@@ -4441,6 +4449,33 @@ function clampInteger(value: unknown, minimum: number, maximum: number, fallback
 
 function stringArray(value: unknown): readonly string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+}
+
+/**
+ * The counts the player set in the pack (`RaidProgress.lastPackChosen`). A
+ * save written before 12 Dec 2026 has only `lastPack`, which kept the whole
+ * pack as it went down, and nothing in it tells the default's counts from the
+ * player's: kept whole, a pack the default filled from a short chest stayed
+ * lean for good, one Poke Ball raid after raid with five in the chest (the
+ * old-saves bug hunt of 15 Dec 2026, F1). So of that record only the kinds the
+ * default never packs are kept - those were the player's - and the medicine and
+ * balls are left to the default, which packs as much as the chest now holds.
+ * The cost: a count of medicine or balls set by hand before then is the
+ * default's for one loadout, and set again at the rack. It is never written
+ * back under `lastPack`, so this happens once.
+ */
+function readPackChosen(value: Record<string, unknown>): { readonly lastPackChosen?: BagContents } {
+  if (value.lastPackChosen !== undefined) {
+    return { lastPackChosen: bagContents(value.lastPackChosen) };
+  }
+  if (value.lastPack === undefined) {
+    return {};
+  }
+  return {
+    lastPackChosen: Object.fromEntries(
+      Object.entries(bagContents(value.lastPack)).filter(([itemId]) => !isPackedByDefault(itemId)),
+    ),
+  };
 }
 
 function bagContents(value: unknown): BagContents {

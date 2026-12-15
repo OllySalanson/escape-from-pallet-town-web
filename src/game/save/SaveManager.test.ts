@@ -2742,11 +2742,11 @@ describe('SaveManager', () => {
     it('is remembered, and a save that never laid one out has none', () => {
       const storage = new MemoryStorage();
       const saves = freshSave(storage);
-      expect(new SaveManager(storage).load()?.raidProgress.lastPack).toBeUndefined();
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toBeUndefined();
 
       expect(saves.choosePack({ 'old-rod': 1, 'poke-ball': 3 })).toBe(true);
 
-      expect(new SaveManager(storage).load()?.raidProgress.lastPack).toEqual({ 'old-rod': 1, 'poke-ball': 3 });
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toEqual({ 'old-rod': 1, 'poke-ball': 3 });
     });
 
     it('remembers what was taken out, and forgets a kind that is packed again', () => {
@@ -2766,7 +2766,41 @@ describe('SaveManager', () => {
       const storage = new MemoryStorage();
       const saves = freshSave(storage);
       saves.choosePack({ potion: 2, 'poke-ball': 0, 'great-ball': 1.5 });
-      expect(new SaveManager(storage).load()?.raidProgress.lastPack).toEqual({ potion: 2 });
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toEqual({ potion: 2 });
+    });
+
+    /** A save as one written before 12 Dec 2026 holds it: the whole pack, under `lastPack`. */
+    const savedBeforeTheFix = (raidProgress: Record<string, unknown>): MemoryStorage => {
+      const storage = new MemoryStorage();
+      freshSave(storage);
+      const raw = JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: Record<string, unknown> };
+      raw.raidProgress = { ...raw.raidProgress, ...raidProgress };
+      storage.setItem(SAVE_KEY, JSON.stringify(raw));
+      return storage;
+    };
+
+    /**
+     * The old-saves bug hunt of 15 Dec 2026, F1: before 12 Dec the whole pack
+     * was kept, the default's medicine and balls with the player's own, and a
+     * default packed lean from a short chest came back as a choice for good.
+     * Only what the default never packs can be told for the player's.
+     */
+    it('reads a pack kept whole before 12 Dec as the things the default never packs, and never writes it back', () => {
+      const storage = savedBeforeTheFix({
+        lastPack: { 'old-rod': 1, repel: 2, potion: 3, 'super-potion': 1, 'poke-ball': 1, 'great-ball': 2 },
+      });
+      const saves = new SaveManager(storage);
+      expect(saves.load()?.raidProgress.lastPackChosen).toEqual({ 'old-rod': 1, repel: 2 });
+
+      expect(saves.save(saves.load()!)).toBe(true);
+      const stored = (JSON.parse(storage.getItem(SAVE_KEY)!) as { raidProgress: Record<string, unknown> }).raidProgress;
+      expect(stored.lastPack).toBeUndefined();
+      expect(stored.lastPackChosen).toEqual({ 'old-rod': 1, repel: 2 });
+    });
+
+    it('reads the counts the player set over an older record beside them', () => {
+      const storage = savedBeforeTheFix({ lastPack: { 'poke-ball': 1 }, lastPackChosen: { 'poke-ball': 6 } });
+      expect(new SaveManager(storage).load()?.raidProgress.lastPackChosen).toEqual({ 'poke-ball': 6 });
     });
   });
 

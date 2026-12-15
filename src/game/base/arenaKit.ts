@@ -95,8 +95,8 @@ export function flowForGame(game: RestoredGame): DeploymentFlow {
     game.starterSpeciesId,
     // Whoever went down last raid is back on the bench.
     game.raidProgress.lastBench,
-    // And what the pack held as it was left is packed again.
-    game.raidProgress.lastPack,
+    // And the counts the player set in the pack are packed again.
+    game.raidProgress.lastPackChosen,
     // And what was taken out of it stays out.
     game.raidProgress.packLeftOut,
   );
