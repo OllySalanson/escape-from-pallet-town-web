@@ -177,6 +177,7 @@ import {
   servesFrom,
   stairArrival,
   stairAt,
+  flightAt,
   type BaseRoom,
   type BuiltRoom,
   type RoomPerson,
@@ -2890,6 +2891,16 @@ export class BaseScene extends Phaser.Scene {
     // first press that only turned the player to face it read as being walled
     // in, at doors and in THE BEACH's corner (AI playtests, 22 Nov 2026).
     const pushing = input.up || input.down || input.left || input.right;
+    // Into the staircase drawn beside a stair's mat: up it, or down it, as
+    // stepping onto the mat is - once the key that came down or up is let go.
+    const flight = room && !decision.target && pushing && this.archReady ? flightAt(room, nextTileFromDirection(this.currentTile, decision.facing)) : undefined;
+    if (room && flight) {
+      this.facing = decision.facing;
+      this.player.stop();
+      this.player.setFrame(getIdleFrame(this.facing));
+      this.climb(room, flight.to);
+      return;
+    }
     const bump = nextBump(this.pushingAgainst, !decision.target && pushing && !round.waiting ? decision.facing : null);
     this.pushingAgainst = bump.pushingAgainst;
     if (bump.thud) {
@@ -6968,7 +6979,10 @@ export class BaseScene extends Phaser.Scene {
     }
     // Mid-step, the walk is planned from where the step is going.
     const from = this.targetTile ?? this.currentTile;
-    const walk = planGroundWalk(from, tile, this.bounds, (at) => this.isBlocked(at));
+    // A finger on a room's drawn stairs walks onto their mat, which climbs them.
+    const room = this.place.room?.room;
+    const goal = (room && flightAt(room, tile)?.tile) ?? tile;
+    const walk = planGroundWalk(from, goal, this.bounds, (at) => this.isBlocked(at));
     this.walkMarker ??= new WalkMarker(this, this.still);
     if (!walk) {
       this.walkPlan = null;
@@ -6990,7 +7004,7 @@ export class BaseScene extends Phaser.Scene {
     };
     this.walkPlan = plan;
     this.markedPlan = plan;
-    marker.headFor(tile);
+    marker.headFor(goal);
   }
 
   /** With the rim's panel up the pit is still there above it, and a click on a light in it chooses that way in. */
