@@ -21,12 +21,12 @@ import type { GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
 interface Driven {
-  joyLeadsYouIn(escort: unknown): void;
+  keeperLeadsYouIn(escort: unknown, home: string, comeWithMe: string): void;
   enterRoom(door: unknown): void;
   joyTakesHerBag(): void;
   advanceStep(deltaMs: number): void;
   speakToKeeper(room: unknown, screen: string): void;
-  followingJoyIn: { readonly oakWaits: GridPosition | null } | null;
+  followingIn: { readonly door: string; readonly oakWaits: GridPosition | null } | null;
   joysBagWaits: boolean;
   atJoysCounter: boolean;
   escort: unknown;
@@ -53,7 +53,7 @@ function aWalker(tile: GridPosition) {
 
 function aScene(fields: Record<string, unknown>) {
   const scene = Object.create(BaseScene.prototype) as BaseScene;
-  Object.assign(scene as object, { followingJoyIn: null, joysBagWaits: false, atJoysCounter: false, toJoysDoor: null, isBlocked: () => false, ...fields });
+  Object.assign(scene as object, { followingIn: null, joysBagWaits: false, atJoysCounter: false, toJoysDoor: null, isBlocked: () => false, ...fields });
   return scene as unknown as Driven;
 }
 
@@ -90,7 +90,7 @@ describe('Joy followed in', () => {
     });
     scene.escort = { joy, oak };
 
-    scene.joyLeadsYouIn(scene.escort);
+    scene.keeperLeadsYouIn(scene.escort, JOY_HOME, joyComeWithMe());
 
     expect(said).toEqual([joyComeWithMe()]);
     // Walked in behind her, as Oak's walks are (the captain, 12 Dec 2026): to her doorstep and up into her doorway.
@@ -102,7 +102,7 @@ describe('Joy followed in', () => {
     expect(oak.walk.mock.calls[0][0]).toBe(oaksWay);
     expect(oak.followsBehind).toBe(joy);
     // He waits where his walk ends, for whenever they go in.
-    expect(scene.followingJoyIn).toEqual({ oakWaits: oaksWay.at(-1) });
+    expect(scene.followingIn).toEqual({ door: JOY_HOME, oakWaits: oaksWay.at(-1) });
     // Walked there, so no floor arrow on her doorstep.
     expect(shown).toEqual([]);
   });
@@ -110,15 +110,15 @@ describe('Joy followed in', () => {
   it('through her door after her, the room is told her bag has come; through any other, it is not', () => {
     const goTo = vi.fn<(data: { readonly room?: string; readonly joysBag?: boolean }) => void>();
     const scene = aScene({ learnKey: () => undefined, goTo, savedGame: {}, intoJoysDoor: false });
-    scene.followingJoyIn = { oakWaits: { x: 1, y: 1 } };
+    scene.followingIn = { door: JOY_HOME, oakWaits: { x: 1, y: 1 } };
     scene.enterRoom(doorNamed(JOY_HOME));
     expect(goTo.mock.calls[0][0]).toMatchObject({ room: JOY_HOME, joysBag: true });
-    expect(scene.followingJoyIn).toBeNull();
+    expect(scene.followingIn).toBeNull();
 
-    scene.followingJoyIn = { oakWaits: null };
+    scene.followingIn = { door: JOY_HOME, oakWaits: null };
     scene.enterRoom({ id: 'great-library', tiles: [{ x: 0, y: 0 }] });
     expect(goTo.mock.calls[1][0].joysBag).toBeUndefined();
-    expect(scene.followingJoyIn).toBeNull();
+    expect(scene.followingIn).toBeNull();
   });
 
   it('inside, the tile before her counter is shown and walked up to, and stepping onto it hands the bag over', () => {

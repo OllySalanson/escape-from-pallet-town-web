@@ -237,7 +237,7 @@ try {
     await wait(1200);
     await shot('8-behind-her', true);
     // Walked in after her, keys mashed against it, and then the tile before her counter on their own feet.
-    check(await inBase(`b.followingJoyIn !== null && b.toJoysDoor?.oak != null && !b.toJoysDoor.trail.some((tile) => b.yardWayMark?.spot.x === tile.x && b.yardWayMark?.spot.y === tile.y)`), 'she walks them in after her: no floor arrow on her doorstep');
+    check(await inBase(`b.followingIn !== null && b.toJoysDoor?.oak != null && !b.toJoysDoor.trail.some((tile) => b.yardWayMark?.spot.x === tile.x && b.yardWayMark?.spot.y === tile.y)`), 'she walks them in after her: no floor arrow on her doorstep');
     const inAfterHer = await beWalked('in after her', `${BASE}.place.room?.room?.id === 'pokemon-centre'`);
     check(inAfterHer.there && inAfterHer.steered.length === 0, `walked in after her, no key steering it (${JSON.stringify(inAfterHer.steered.slice(0, 3))})`);
     await until(`${BASE}.ready && ${BASE}.joysBagWaits === true`, 'her counter shown');

@@ -179,6 +179,7 @@ import {
   stairAt,
   flightAt,
   type BaseRoom,
+  ERRAND_DISPLAY,
   type BuiltRoom,
   type RoomPerson,
   type RoomSprite,
@@ -247,6 +248,8 @@ import { blueReadsTheRaid, oakSeesTheChase } from '../base/replayReading';
 import {
   ESCORT_STEP_MS,
   JOY_HOME,
+  BROCK_HOME,
+  brockComeAndSee,
   OAK_DESIGN,
   OAK_FREE_TO_EXPLORE,
   OAK_SENDS_YOU_IN,
@@ -450,6 +453,9 @@ import { FIRST_JUMP_ANSWERS, firstJumpPlates, goesStraightOver, isFirstRaid, kit
 import { benchOffer, benchOfferAnswers } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
+import { WORKSHOP_UPGRADES } from '../hub/workshop';
+import { bayArea } from '../base/chalk';
+import { BEFORE_BROCK, BrocksShow, planBrocksShow } from '../base/brocksShow';
 import { FRIEND_BOARD_QUESTION, heldRoomQuestion, keeperGreeting, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
 import {
   billQuote,
@@ -611,12 +617,14 @@ let harbourToBeNamed = false;
 
 /**
  * Where Oak stands outside the POKéMON CENTER while Joy sees to the player
- * inside with her bag (`joyLeadsYouIn`, set as they go in): out of her door again, he is there,
- * and walks them on to whoever wants the next thing (`oakMeetsYouAtJoysDoor`).
+ * inside with her bag, or outside BROCK'S WORKSHOP while Brock shows them what
+ * he builds (`keeperLeadsYouIn`, set as they go in): out of that door again, he
+ * is there, and walks them on to whoever wants the next thing
+ * (`oakMeetsYouAtTheDoor`).
  * Kept only while the page is: a reload has the next keeper waiting at their
  * shore with a thought bubble, as anybody not walked to them finds them.
  */
-let oakWaitsAtJoysDoor: GridPosition | null = null;
+let oakWaitsOutside: { readonly door: string; readonly at: GridPosition } | null = null;
 /**
  * Where Oak stands beside THE BOLTHOLE's door once he has sent the player in
  * (`oakGivesHisOwn`), his own want - the parcel - still to say. The house is
@@ -834,6 +842,11 @@ export interface BaseSceneData {
    * her machine, and the Leftovers given (`joyTakesHerBag`).
    */
   readonly joysBag?: boolean;
+  /**
+   * Led in through his door by Brock with his crate home: at his bench he
+   * shows them what he builds, and his screen opens on it (`brockShowsYouRound`).
+   */
+  readonly brocksShow?: boolean;
   /** What the crowd made of the raid that has just ended, handed over by the result screen. */
   readonly raidMood?: CrowdMood;
   /** How close a raid out was, when it was, said on the board in front of the crowd. */
@@ -1413,11 +1426,16 @@ export class BaseScene extends Phaser.Scene {
   /** The step being taken is into Joy's door behind Oak, so she speaks first inside (`enterRoom`). */
   private intoJoysDoor = false;
   /**
-   * Joy has said "Come with me!" and gone in ahead with her bag, and the
-   * player is walked in after her (`joyLeadsYouIn`). Where Oak stands to wait for them, once they are in
-   * (`oakWaitsAtJoysDoor`).
+   * Joy has said "Come with me!", or Brock "Come in", and gone in ahead with
+   * the thing home, and the player is walked in after them
+   * (`keeperLeadsYouIn`). Whose door, and where Oak stands to wait for them,
+   * once they are in (`oakWaitsOutside`).
    */
-  private followingJoyIn: { readonly oakWaits: GridPosition | null } | null = null;
+  private followingIn: { readonly door: string; readonly oakWaits: GridPosition | null } | null = null;
+  /** In through Brock's door after him with his crate home: his bench is walked up to, and he shows them his workshop there (`brockShowsYouRound`). */
+  private brocksShowWaits = false;
+  /** Brock's show playing at his bench, and nobody walks off mid-beat (`brockShows`). */
+  private brocksShow: BrocksShow | null = null;
   /** In through her door after her with her bag: her counter is walked up to, and she takes it there (`joyTakesHerBag`). */
   private joysBagWaits = false;
   /** The Poké Balls on Joy's counter, waiting to be treated: onto her machine they go (`joysMachine`). */
@@ -1953,8 +1971,10 @@ export class BaseScene extends Phaser.Scene {
     this.oakGoingHome = null;
     this.wayOnCheckMs = WAY_ON_CHECK_MS;
     this.oakAtTheHouseDoor = null;
-    this.followingJoyIn = null;
+    this.followingIn = null;
     this.joysBagWaits = false;
+    this.brocksShowWaits = false;
+    this.brocksShow = null;
     this.atJoysCounter = false;
     this.counterBalls = [];
     this.walkers = [];
@@ -2406,6 +2426,9 @@ export class BaseScene extends Phaser.Scene {
     } else if (room && data.joysBag && room.id === JOY_HOME) {
       // Led in by Joy with her bag: she is at her counter, and they walk up to it.
       this.joyTakesHerBag();
+    } else if (room && data.brocksShow && room.id === BROCK_HOME) {
+      // Led in by Brock with his crate home: he is at his bench, and they walk up to it.
+      this.brockShowsYouRound();
     } else if (room && data.joySeesYou && room.screen) {
       // Walked to her door by Oak, the partner fainted: she speaks as they come in.
       this.speakToKeeper(room, room.screen);
@@ -2442,18 +2465,23 @@ export class BaseScene extends Phaser.Scene {
     if (data.placing && !room && !this.visit) {
       this.beginPlacing(data.placing);
     }
+    // Back in Brock's workshop from his screen, with Oak waiting outside: the way out to him is shown.
+    if (room?.id === BROCK_HOME && !data.brocksShow && oakWaitsOutside?.door === BROCK_HOME) {
+      this.showTheWayOutToOak();
+    }
     if (!room) {
       // The square's cloud waits for Joy's healing while she is the one to see,
       // and the house's for its key handed to the POLICEMAN (`base/oakEscort.ts`):
       // with Oak, out of the hall, he walks them to the keeper now, and back in
       // the yard any other way, Oak is waiting there with them.
       this.walkOnInTheYard(data);
-      // Out of Joy's door with the bag handed over: Oak waited there, and walks them on.
-      const oakWaits = oakWaitsAtJoysDoor;
-      oakWaitsAtJoysDoor = null;
-      // Out of it with her bag still in hand, walked out before she took it, he has gone: she takes it when spoken to.
-      if (oakWaits && data.from === JOY_HOME && !this.visit && !this.escort && !this.toJoysDoor && this.favourHere('stash')?.kind !== 'thanks') {
-        this.oakMeetsYouAtJoysDoor(oakWaits);
+      // Out of Joy's or Brock's door with the thing handed over: Oak waited there, and walks them on.
+      const oakWaits = oakWaitsOutside;
+      oakWaitsOutside = null;
+      // Out of hers with her bag still in hand, walked out before she took it, he has gone: she takes it when spoken to.
+      const bagStillInHand = oakWaits?.door === JOY_HOME && this.favourHere('stash')?.kind === 'thanks';
+      if (oakWaits && data.from === oakWaits.door && !this.visit && !this.escort && !this.toJoysDoor && !bagStillInHand) {
+        this.oakMeetsYouAtTheDoor(oakWaits.at, oakWaits.door);
       }
       // Back in the yard, out of THE BOLTHOLE or from a screen: Oak waited by its door with his own want.
       const oakAtTheDoor = oakWaitsAtTheHouseDoor;
@@ -2761,6 +2789,10 @@ export class BaseScene extends Phaser.Scene {
     // Up the hall behind Oak: their steps are his to take until they are at the rail (`walkUpTheHall`).
     if (this.upTheHall) {
       this.walkUpTheHall(deltaMs);
+      return;
+    }
+    if (this.brocksShow) {
+      this.brocksShow.update(deltaMs);
       return;
     }
     if (this.atJoysCounter) {
@@ -4230,6 +4262,7 @@ export class BaseScene extends Phaser.Scene {
         this.upTheHall ||
         this.toJoysDoor ||
         this.atJoysCounter ||
+        this.brocksShow ||
         this.rivalAtTheRail ||
         this.sendOut ||
         this.cloudLook ||
@@ -5103,7 +5136,7 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Joy at the shore. Home with her bag, she sees it and says so in one box,
    * and the square wakes from where she stands; then she leads them in to her
-   * counter (`joyLeadsYouIn`). With no bag yet - a Pokémon at base fainted
+   * counter (`keeperLeadsYouIn`). With no bag yet - a Pokémon at base fainted
    * before any raid came home - she mends the team where she stands, and the
    * partner shines with each chime of her jingle.
    */
@@ -5237,7 +5270,14 @@ export class BaseScene extends Phaser.Scene {
     const joy = escort.joy;
     // Home with the key: the POLICEMAN goes back to his beat, and Oak on to
     // the door. From the third mission on, the keeper goes home and Oak walks
-    // them on to whoever wants the next thing.
+    // them on to whoever wants the next thing - but Brock, whose workshop is
+    // what his crate unlocks, leads them in to see it first (the captain, 16
+    // Dec 2026: "just like with the bolt hole, you should be taken into
+    // Brock's pad").
+    if (escort.mission.bank === 'workshop') {
+      this.keeperLeadsYouIn(escort, BROCK_HOME, brockComeAndSee());
+      return;
+    }
     if (escort.mission.bank !== 'center') {
       if (joy && !joy.gone) {
         this.walkBackToTheirBeat(joy, escort.mission);
@@ -5254,25 +5294,27 @@ export class BaseScene extends Phaser.Scene {
       }
       return;
     }
-    this.joyLeadsYouIn(escort);
+    this.keeperLeadsYouIn(escort, JOY_HOME, joyComeWithMe());
   }
 
   /**
    * Her square awake, Joy leads them in (the captain, 6 Dec 2026: "and then
    * you all walk together into the Pokemon Center"): she sets off for her
    * door, Oak walks behind her to stand aside at it and wait there
-   * (`oakWaitsAtJoysDoor`), and the player is walked in after her, their keys
+   * (`oakWaitsOutside`), and the player is walked in after her, their keys
    * moving nothing, as Oak's walks are (the captain, 12 Dec 2026). Walked in a step behind her, the first
    * homecoming outlasted the raid before it, two judges in a row naming it
    * where they would have closed the tab (the first-session critic's rounds 4
    * and 5, 9 Dec 2026; firstmate's call: pace only, every line kept). Inside,
    * she is at her counter (`joyTakesHerBag`). With no clear way, she goes home
-   * and Oak walks them on, as he did before she led anybody in.
+   * and Oak walks them on, as he did before she led anybody in. Brock leads
+   * them into his workshop the same way, with his crate home, to show them
+   * what he builds (`brockShowsYouRound`).
    */
-  private joyLeadsYouIn(escort: Escort): void {
+  private keeperLeadsYouIn(escort: Escort, home: string, comeWithMe: string): void {
     const joy = escort.joy && !escort.joy.gone ? escort.joy : null;
     const oak = escort.oak && !escort.oak.gone ? escort.oak : null;
-    const doorway = joysDoorway();
+    const doorway = middleDoorway(home);
     const front = doorway ? { x: doorway.x, y: doorway.y + 1 } : null;
     const partner = this.partner?.standingTile() ?? null;
     // Her way in goes round whoever is standing about, as theirs goes after her.
@@ -5305,7 +5347,7 @@ export class BaseScene extends Phaser.Scene {
         this.oakWalksYouOn(escort, oak);
       };
       if (joy) {
-        this.walkThroughDoor(joy, JOY_HOME, oakGoes);
+        this.walkThroughDoor(joy, home, oakGoes);
       } else {
         oakGoes();
       }
@@ -5314,25 +5356,26 @@ export class BaseScene extends Phaser.Scene {
     this.escort = null;
     const walked = [...trail, doorway];
     joy.face(facingToward(joy.tile, this.currentTile));
-    this.say([joyComeWithMe()], [joy.tile], () => {
+    this.say([comeWithMe], [joy.tile], () => {
       joy.walk(joysWay, () => joy.fadeOut());
       if (oak && oaksWay) {
         oak.followsBehind = joy;
         oak.walk(oaksWay, () => oak.face(facingToward(oak.tile, doorway)));
       }
-      this.followingJoyIn = { oakWaits: oak ? { ...(oaksWay?.[oaksWay.length - 1] ?? oak.tile) } : null };
+      this.followingIn = { door: home, oakWaits: oak ? { ...(oaksWay?.[oaksWay.length - 1] ?? oak.tile) } : null };
       // In behind her, walked as Oak's walks are: the step up into her doorway is what takes them in (`enterRoom`).
       this.toJoysDoor = { pause: null, oak: joy, trail: walked, doorway, sentIn: true, tells: false };
     });
   }
 
   /**
-   * Out of Joy's door with her bag handed over and the team healed: Oak is
-   * where he stood to wait, turns to them, and walks them on to whoever wants
-   * the next thing (`oakWalksYouOn`), whose ribbon is stamped.
+   * Out of Joy's door with her bag handed over and the team healed, or out of
+   * Brock's having been shown his workshop: Oak is where he stood to wait,
+   * turns to them, and walks them on to whoever wants the next thing
+   * (`oakWalksYouOn`), whose ribbon is stamped.
    */
-  private oakMeetsYouAtJoysDoor(at: GridPosition): void {
-    const mission = BANK_MISSIONS.find((each) => each.bank === 'center');
+  private oakMeetsYouAtTheDoor(at: GridPosition, door: string): void {
+    const mission = BANK_MISSIONS.find((each) => each.bank === (door === BROCK_HOME ? 'workshop' : 'center'));
     if (!mission || this.isBlocked(at) || sameTile(at, this.currentTile)) {
       return;
     }
@@ -5376,6 +5419,83 @@ export class BaseScene extends Phaser.Scene {
     this.standStill();
     this.atJoysCounter = true;
     this.handJoyHerBag();
+  }
+
+  /**
+   * Followed in by the player with his crate home (the captain, 16 Dec 2026:
+   * "The whole purpose is for you to learn about that thing"): Brock went in
+   * ahead and is at his bench as they come in, and they walk up to it
+   * themselves, the floor arrow on the tile before him, as Joy's counter is
+   * walked up to; stepping onto it, or speaking to him from anywhere in the
+   * room, starts his show (`brockShows`). With no way up to it, he is spoken
+   * to as anybody coming in speaks to him.
+   */
+  private brockShowsYouRound(): void {
+    const room = this.place.room?.room;
+    if (!straightestPath(this.currentTile, 'up', BEFORE_BROCK, (tile) => this.isBlocked(tile))) {
+      if (room?.screen) {
+        this.speakToKeeper(room, room.screen);
+      }
+      return;
+    }
+    this.thoughts.get(ROOM_THOUGHT)?.destroy();
+    this.thoughts.delete(ROOM_THOUGHT);
+    this.brocksShowWaits = true;
+    this.showTheWayTo(BEFORE_BROCK, 'up');
+  }
+
+  /**
+   * At his bench: shown, never told (`base/brocksShow.ts`). The parts his next
+   * build takes hop out of his crate one by one into the bay he has chalked
+   * for it, the chalk flashing as each lands, he lights up when the last is
+   * in - and then his screen opens on that build, as it does from his mat,
+   * with what it does and what it takes. With nothing left chalked, or no
+   * bay for it, the screen opens at once.
+   */
+  private brockShows(): void {
+    this.brocksShowWaits = false;
+    this.yardWayMark?.destroy();
+    this.yardWayMark = null;
+    this.standStill();
+    this.facing = 'up';
+    this.player.setFrame(getIdleFrame(this.facing));
+    const room = this.place.room?.room;
+    if (!room?.screen) {
+      return;
+    }
+    const screen = room.screen;
+    const { stash, raidProgress } = this.freshGame();
+    const next = brockFromTheMat({ stash }, raidProgress.workshopUpgrades).upgradeId;
+    const upgrade = WORKSHOP_UPGRADES.find((each) => each.id === next);
+    const chalk = this.place.room?.things.find((thing) => thing.chalked !== undefined && thing.chalked === next);
+    let over = false;
+    const open = (): void => {
+      over = true;
+      this.brocksShow = null;
+      this.oweFavour(room, screen);
+      this.openWorkshop(next);
+    };
+    if (!upgrade || !chalk) {
+      open();
+      return;
+    }
+    const bay = bayArea(chalk.tiles);
+    const crate = ERRAND_DISPLAY['brocks-crate'];
+    const plan = planBrocksShow({ x: crate.x, y: crate.y }, bay, upgrade.cost.supplies);
+    const brock = room.keeper ? this.figures.get(room.keeper.id) : undefined;
+    const show = new BrocksShow(this, plan, bay, atRow(MARKER_BAND, bay.y + bay.height), this.still, {
+      landed: () => audioManager.play('machineBall'),
+      flashed: () => {
+        audioManager.play('placeFilledIn');
+        if (brock && !this.still) {
+          this.hopFigure(brock);
+        }
+      },
+      done: open,
+    });
+    if (!over) {
+      this.brocksShow = show;
+    }
   }
 
   /** Joy behind her counter: her figure, turned to look one way. */
@@ -6986,6 +7106,7 @@ export class BaseScene extends Phaser.Scene {
       !this.escortDue &&
       !this.toJoysDoor &&
       !this.atJoysCounter &&
+      !this.brocksShow &&
       !this.inspecting
     );
   }
@@ -9723,6 +9844,10 @@ export class BaseScene extends Phaser.Scene {
         this.joyTakesItHere();
         return;
       }
+      if (this.brocksShowWaits && sameTile(this.currentTile, BEFORE_BROCK)) {
+        this.brockShows();
+        return;
+      }
       const stair = stairAt(room, this.currentTile);
       if (stair) {
         this.climb(room, stair.to);
@@ -11216,15 +11341,23 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const joySeesYou = this.intoJoysDoor && door.id === JOY_HOME;
-    const following = door.id === JOY_HOME ? this.followingJoyIn : null;
-    const joysBag = following !== null;
+    const following = this.followingIn?.door === door.id ? this.followingIn : null;
+    const joysBag = following !== null && door.id === JOY_HOME;
+    const brocksShow = following !== null && door.id === BROCK_HOME;
     if (following) {
-      oakWaitsAtJoysDoor = following.oakWaits;
+      oakWaitsOutside = following.oakWaits ? { door: door.id, at: following.oakWaits } : null;
     }
     this.intoJoysDoor = false;
-    this.followingJoyIn = null;
+    this.followingIn = null;
     this.goTo(
-      { savedGame: this.savedGame, room: door.id, throughDoor: true, ...(joySeesYou ? { joySeesYou } : {}), ...(joysBag ? { joysBag } : {}) },
+      {
+        savedGame: this.savedGame,
+        room: door.id,
+        throughDoor: true,
+        ...(joySeesYou ? { joySeesYou } : {}),
+        ...(joysBag ? { joysBag } : {}),
+        ...(brocksShow ? { brocksShow } : {}),
+      },
       'interiorEnter',
     );
   }
@@ -11270,8 +11403,9 @@ export class BaseScene extends Phaser.Scene {
    * (the real-speed first-hour tester, 9 Dec 2026). It goes with the room.
    */
   private showTheWayOutToOak(): void {
-    const mat = this.place.room?.room.mat;
-    if (!mat || oakWaitsAtJoysDoor === null || this.yardWayMark) {
+    const room = this.place.room?.room;
+    const mat = room?.mat;
+    if (!mat || oakWaitsOutside?.door !== room?.id || this.yardWayMark) {
       return;
     }
     this.yardWayMark = new YardWayMark(this, mat, 'down', TILE_SIZE, this.still);
@@ -11361,7 +11495,7 @@ export class BaseScene extends Phaser.Scene {
    * The floor arrow on one tile, pointing the way to face there, in place of
    * wherever it pointed: before the keeper Oak walks the player to, before
    * Joy's door as she leads them in and before her counter once they are in
-   * (`joyLeadsYouIn`, `joyTakesHerBag`).
+   * (`keeperLeadsYouIn`, `joyTakesHerBag`).
    */
   private showTheWayTo(tile: GridPosition, face: Direction): void {
     this.yardWayMark?.destroy();
@@ -11974,6 +12108,11 @@ export class BaseScene extends Phaser.Scene {
         greet(() => this.joyOffers(about));
         return;
       case 'workshop':
+        // Followed in with his crate home: he shows them, wherever in the room he is spoken to from.
+        if (this.brocksShowWaits) {
+          this.brockShows();
+          return;
+        }
         // His screen opens on the next thing he would build (`hub/workshopTalk.ts`).
         greet(() => {
           const { stash, raidProgress } = this.freshGame();
@@ -13898,8 +14037,9 @@ function harbourSigns(): ScreenRect[] {
 }
 
 /** Joy's door, met from below as every door in the harbour is: its middle tile. */
-function joysDoorway(): GridPosition | undefined {
-  const door = doorNamed(JOY_HOME);
+/** The middle tile of a door, which is where it is met from below. */
+function middleDoorway(id: string): GridPosition | undefined {
+  const door = doorNamed(id);
   return door?.tiles[Math.floor(door.tiles.length / 2)];
 }
 

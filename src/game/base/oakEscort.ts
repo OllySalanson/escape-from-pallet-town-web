@@ -198,6 +198,13 @@ export const joyWelcomesYouBack = (): string => says('JOY', 'Oh, welcome back!')
 /** Joy, her square awake, as she sets off for her door: said as she goes, not before the cloud lifts. */
 export const joyComeWithMe = (): string => says('JOY', 'Come with me!');
 
+/**
+ * Brock, his crate home and his workshop out of the cloud: he leads the player
+ * in as Joy does, to show them what he builds (`BaseScene.keeperLeadsYouIn`,
+ * `base/brocksShow.ts`).
+ */
+export const brockComeAndSee = (): string => says('BROCK', "Come in. I'll show you.");
+
 /** Joy, taking the team: in her own voice, with Oak there or not. */
 export const joySeesToIt = (partner: string, withOak: boolean): string =>
   withOak ? says('JOY', `Leave ${partner} with me!`) : `Oh! Leave ${partner} with me!`;
@@ -274,6 +281,8 @@ export const OAK_DESIGN = 'prof-oak' as const satisfies CharacterDesignId;
 
 /** Joy's own door, which she goes home through once her Center is out of the cloud. */
 export const JOY_HOME = 'pokemon-centre';
+/** Brock's workshop: the room he leads the player into with his crate home. */
+export const BROCK_HOME = 'brocks-workshop';
 
 /**
  * How long Oak and Joy take over a tile, and the player beside them: the

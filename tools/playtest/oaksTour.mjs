@@ -36,8 +36,11 @@
 // with OAK'S PARCEL, Oak at the rail says "Come on, this way!", and out they go to
 // his lab's cloud, where he takes it and the lab wakes; then on to BROCK, who
 // says what he wants, MISSION 4's ribbon comes down, and Oak goes home to his
-// lab. Home with BROCK'S CRATE, the same to Brock and on to the ANGLER, Oak
-// having come back to the rail from his lab to meet them. Any mission up to
+// lab. Home with BROCK'S CRATE, the same to Brock, who leads them into his
+// workshop: up to his bench, the parts of his next build hop from his crate
+// into its chalked bay, his screen opens on it and is closed, and out of his
+// door Oak walks them on to the ANGLER, having come back to the rail from his
+// lab to meet them. Any mission up to
 // the fourteenth plays the same walk, read off the ladder (--mission=6 is
 // Bill's, on his one-tile quay). --mission=14 has nobody to walk on to: it is
 // the harbour's ending, every mission's thing up over the player's head and
@@ -182,7 +185,8 @@ const steered = [];
 const walkedFrames = { count: 0 };
 const taleHeard = [];
 const WALKED = `(() => { const b = ${BASE}; const e = b.onOaksWalk?.(); const trail = e?.trail ?? b.upTheHall?.trail ?? b.toJoysDoor?.trail ?? null;
-  if (!trail) return null; return { room: b.place.room?.room?.id ?? null, tile: { ...b.currentTile }, to: b.targetTile ? { ...b.targetTile } : null, next: trail[0] ? { ...trail[0] } : null, tale: b.tale?.teller?.line ?? null }; })()`;
+  const oak = e?.oak && !e.oak.gone && e.oak.standing ? { ...e.oak.tile } : null;
+  if (!trail) return null; return { room: b.place.room?.room?.id ?? null, tile: { ...b.currentTile }, to: b.targetTile ? { ...b.targetTile } : null, next: trail[0] ? { ...trail[0] } : null, oak, tale: b.tale?.teller?.line ?? null }; })()`;
 const AGAINST = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'];
 let mashes = 0;
 /** A frame of the game, with the key down: set once the tour can step frames. */
@@ -201,7 +205,9 @@ const mashAWalkFrame = async () => {
   const moved = (now?.to ?? now?.tile) ?? null;
   const allowed = [was.to ?? was.tile, was.next].filter(Boolean);
   // Through a door the tiles are another room's: the walk ended in it.
-  if (moved && now?.room === was.room && !allowed.some((tile) => tile.x === moved.x && tile.y === moved.y)) {
+  // Oak stood at his place on the next tile of their way: the game walks them round him (`oakWalksThePlayer`), no key.
+  const roundOak = Boolean(was.next && now?.oak && now.oak.x === was.next.x && now.oak.y === was.next.y);
+  if (moved && now?.room === was.room && !roundOak && !allowed.some((tile) => tile.x === moved.x && tile.y === moved.y)) {
     steered.push({ key, was, now });
   }
   const said = now?.tale ?? was.tale;
@@ -266,6 +272,8 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
     /^You handed over BROCK'S CRATE\.$/,
+    // His workshop awake, he takes them in to show them what he builds (the captain, 16 Dec 2026).
+    /^BROCK: "Come in\. I'll show you\."$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
     /^ANGLER: "The cloud came down/,
     /^OAK: "Back to my lab, then\. Well done!"$/,
@@ -322,7 +330,7 @@ try {
   const state = () =>
     page.evaluate(`(() => { const b = ${BASE}; if (!b?.ready) return null; const e = b.escort; return {
       line: b.dialogBox.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '',
-      phase: b.walkingWithOak?.() ? 'with-oak' : b.onOaksWalk?.()?.trail ? 'walked-by-oak' : b.upTheHall ? 'up-the-hall' : e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.followingJoyIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.atJoysCounter ? 'at-her-counter' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
+      phase: b.walkingWithOak?.() ? 'with-oak' : b.onOaksWalk?.()?.trail ? 'walked-by-oak' : b.upTheHall ? 'up-the-hall' : e?.phase ?? (b.toJoysDoor ? 'to-her-door' : b.followingIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.atJoysCounter ? 'at-her-counter' : b.brocksShowWaits ? 'up-to-his-bench' : b.brocksShow ? 'his-show' : null), tile: b.currentTile, room: b.place.room?.room?.id ?? null,
       oak: e?.oak ? { tile: e.oak.tile, gone: e.oak.gone } : null, walkers: b.walkers.length,
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
@@ -331,6 +339,7 @@ try {
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
       hallWalk: b.hallWalk ? { leg: b.hallWalk.leg, oak: b.hallWalk.oak.tile } : null,
+      partsLanded: b.brocksShow?.partsLanded ?? null,
       oakAtTheRail: Boolean(b.figures?.get('prof-oak')?.visible), runner: Boolean(b.runnerWayMarks), looking: Boolean(b.cloudLook), withOak: Boolean(b.oakGoingHome),
     }; })()`);
 
@@ -391,6 +400,10 @@ try {
   let inTheHall = null;
   let upTheHall = null;
   let sawLook = false;
+  // Mission 4: into BROCK'S WORKSHOP behind him, his show at his bench, and his screen.
+  let brocksShow = null;
+  let brocksScreen = null;
+  let outOfTheWorkshop = false;
   let quiet = 0;
   // Out of a room as a player goes: down to its mat and through it, by keys -
   // never lifted out, which would step past whatever walking out sets off.
@@ -402,6 +415,21 @@ try {
     await page.keyUp('ArrowDown');
   };
   for (let i = 0; i < 2400; i += 1) {
+    // His screen, opened on the build he showed them: pictured, and closed with BACK.
+    if (!before && mission === 4 && !brocksScreen && (await page.evaluate(sceneIs('hub')))) {
+      await wait(800);
+      brocksScreen = await page.evaluate(`({ named: String(document.activeElement?.querySelector('.px-name')?.textContent ?? '').replace(/\\s+/g, ' ').trim() })`);
+      console.log(`     his screen, on: ${brocksScreen.named}`);
+      await shot('his-workshop-screen', true);
+      await press('Escape');
+      await until(`${GAME}.scene.isActive('base') && ${BASE}.ready`, 'back in his workshop');
+      await wait(800);
+      brocksScreen.after = await state();
+      console.log(`     back at his bench: ${JSON.stringify({ room: brocksScreen.after?.room, way: brocksScreen.after?.way })}`);
+      await shot('back-at-his-bench', true);
+      quiet = 0;
+      continue;
+    }
     const at = await state();
     quiet = at?.line || at?.phase ? 0 : quiet + 1;
     if (before && outside && quiet > 60) {
@@ -450,7 +478,7 @@ try {
     // Up to Oak where he waits, or up to Joy's counter, on their own feet where the floor arrow points:
     // the keeper he is walking to, her door, the tile before her counter,
     // THE BOLTHOLE's door (`followTheWay.mjs`).
-    if (!before && (at.phase === 'with-oak' || at.phase === 'after-her' || at.phase === 'up-to-her-counter') && !at.line) {
+    if (!before && (at.phase === 'with-oak' || at.phase === 'after-her' || at.phase === 'up-to-her-counter' || at.phase === 'up-to-his-bench') && !at.line) {
       // The floor arrow, from the frame it is on the screen: under nobody's
       // thought bubble, so it can be seen (the missions 8-14 phone run: under the
       // DOCK WORKER's and the ATTENDANT's, faced from the tile above them, it was
@@ -492,6 +520,28 @@ try {
         },
       });
       console.log(`     walked to the arrow: ${walked.ended}, ${walked.keys} keys, stopped ${walked.stalls} times`);
+      quiet = 0;
+      continue;
+    }
+    // At Brock's bench: the parts hop out of his crate into the bay he chalked, pictured as they land.
+    if (!before && at.phase === 'his-show') {
+      if (!brocksShow && at.partsLanded >= 1) {
+        brocksShow = { landed: at.partsLanded, parts: await page.evaluate(`${BASE}.brocksShow.plan.hops.length`) };
+        await shot('his-show-first-part-in', true);
+      }
+      if (brocksShow && !brocksShow.allIn && at.partsLanded === brocksShow.parts) {
+        brocksShow.allIn = true;
+        await shot('his-show-all-in', true);
+      }
+      await wait(50, 50);
+      quiet = 0;
+      continue;
+    }
+    // Shown his workshop and back from his screen: out of his door, where Oak waits - by keys.
+    if (!before && mission === 4 && brocksScreen && !outOfTheWorkshop && at.room === 'brocks-workshop' && !at.line && at.phase === null) {
+      outOfTheWorkshop = true;
+      await walkOut('brocks-workshop');
+      await until(`${BASE}.ready && !${BASE}.place.room`, 'back out in the yard');
       quiet = 0;
       continue;
     }
@@ -778,6 +828,12 @@ try {
       check(after.keeper === null, `nobody waits at a shore: the cloud is gone (${JSON.stringify(after.keeper)})`);
     }
     check(after.offBeat.length === 0, 'everybody is back where they belong');
+    if (mission === 4 && !ownWay) {
+      check(brocksShow !== null, `BROCK led them into his workshop and showed them a build at his bench (${JSON.stringify(brocksShow)})`);
+      check(Boolean(brocksScreen?.named), `his screen opened on a build (${JSON.stringify(brocksScreen)})`);
+      check(brocksScreen?.after?.way?.x === 7 && brocksScreen.after.way.y === 11, `back from his screen, the floor arrow is on his mat, the way out to Oak (${JSON.stringify(brocksScreen?.after?.way)})`);
+      check(outOfTheWorkshop, 'they walked back out of his door to Oak');
+    }
     if (ownWay) {
       check(!sawStamp, 'no ribbon was stamped: they went their own way');
       if (mission === LADDER.length) {
