@@ -784,6 +784,8 @@ export class BattleScene extends Phaser.Scene {
   private launchedFromWorld = false;
   /** The guard this fight is with (`world/guards.ts`), by its entity id, recorded met only once it is beaten or caught. */
   private guardId: string | null = null;
+  /** The standing Pokemon this fight is with (`WildEncounter.standing`), if it is one. */
+  private standingId: string | null = null;
   private party!: PokemonParty;
   private forcedReplacement = false;
   private partyMessage = '';
@@ -1203,6 +1205,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.launchedFromWorld = Boolean((data.wild || data.trainer) && data.party);
     this.guardId = data.wild?.guard ?? null;
+    this.standingId = data.wild?.standing ?? null;
     // The whole party rides on the state, so the engine counts the bench as it
     // counts a trainer's: the field emptying is not the battle lost while
     // somebody is left to send in.
@@ -4232,7 +4235,14 @@ export class BattleScene extends Phaser.Scene {
   private settleGuard(): void {
     const session = this.runSession;
     const guard = this.guardId;
-    if (guard === null || !session || (this.state.outcome !== 'victory' && this.state.outcome !== 'caught')) {
+    const won = this.state.outcome === 'victory' || this.state.outcome === 'caught';
+    // A standing Pokemon beaten or caught is gone for the raid as a guard is;
+    // run from, it stays (`world/fledPursuit.ts`).
+    const standing = this.standingId;
+    if (standing && session && won && !session.pokemonMet?.includes(standing)) {
+      (session.pokemonMet ??= []).push(standing);
+    }
+    if (guard === null || !session || !won) {
       return;
     }
     if (session.pokemonMet?.includes(guard)) {

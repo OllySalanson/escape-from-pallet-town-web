@@ -150,10 +150,12 @@ import { linesSpoken, spokenLines, type WorldEntity } from '../world/npcs';
 import {
   advanceIdleFigures,
   createIdleFigures,
+  facingTowards,
   giveWay,
   holdingStill,
   idleFrames,
   idleHeldTiles,
+  pursuingFigure,
   type IdleFigure,
 } from '../world/npcIdle';
 import {
@@ -4466,7 +4468,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createContractMarkers();
 
     this.createLedgeLabels();
-    this.idleFigures = createIdleFigures(this.currentMap.entities, Math.random);
+    this.idleFigures = [...createIdleFigures(this.currentMap.entities, Math.random), ...this.pursuerFromTheFight()];
     for (const entity of this.currentMap.entities) {
       if (this.wasMet(entity) || this.racerAway(entity)) {
         continue;
@@ -6364,6 +6366,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return index;
   }
 
+  /**
+   * The standing Pokemon the player just ran from, stood where it was fought
+   * and following them (`world/fledPursuit.ts`): asked once, as the world is
+   * rebuilt after the fight. One beaten or caught is met, and stands nowhere.
+   */
+  private pursuerFromTheFight(): IdleFigure[] {
+    const session = this.runSession;
+    const fought = session?.standingFought;
+    if (!session || !fought) {
+      return [];
+    }
+    delete session.standingFought;
+    const entity = this.currentMap.entities.find((candidate) => candidate.id === fought.id);
+    if (!entity || this.wasMet(entity)) {
+      return [];
+    }
+    return [pursuingFigure(entity.id, entity.position, fought.at, facingTowards(fought.at, this.currentTile) ?? entity.facing)];
+  }
+
   /** Every tile a figure stands on now: none once it is out of the way, two mid-step. */
   private entityHeldTiles(entity: WorldEntity): readonly GridPosition[] {
     if (this.wasMet(entity) || this.racerAway(entity)) {
@@ -6409,6 +6430,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           frozen,
           isTileFree: (tile) => !this.isBlocked(tile) && !this.isPlayerOn(tile),
           random: Math.random,
+          player: this.currentTile,
+          mayFollowOnto: (tile) => this.boulderMayRest(tile) && !this.isPlayerOn(tile),
         }),
         held?.id,
       );
@@ -9199,15 +9222,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * A standing Pokemon that fights: it cries, and when the line is read the
-   * fight begins, as a wild one - beaten, caught or fled from, it is not there
-   * again this raid (`ActiveRunSession.pokemonMet`), because the world is
-   * rebuilt on the return from the fight and would otherwise stand it back up.
-   * It is marked met as the fight is promised, so even a raid lost inside it
-   * does not meet it twice.
+   * fight begins, as a wild one. Beaten or caught, it is not there again this
+   * raid (`ActiveRunSession.pokemonMet`, written by the fight); run from, it
+   * stays, follows the player a little way and goes home (`fledPursuit.ts`,
+   * the captain, 16 Dec 2026: the Sleeper on B3F vanished when he ran). The
+   * first raid's catch, a legend and a secret's Pokemon are still marked met
+   * as the fight is promised, gone whatever comes of it: each has its own
+   * after (the other Pidgey, the sky, the secret found).
    */
   private meetPokemon(entity: WorldEntity, species: FigureSpeciesId, level: number, firstCatch = false): void {
+    const stays = !firstCatch && !entity.legendary && entity.secret === undefined;
     if (this.runSession) {
-      (this.runSession.pokemonMet ??= []).push(entity.id);
+      if (stays) {
+        this.runSession.standingFought = { id: entity.id, at: this.idleFigureOf(entity.id)?.position ?? entity.position };
+      } else {
+        (this.runSession.pokemonMet ??= []).push(entity.id);
+      }
       if (firstCatch) {
         const tried = this.runSession.firstCatch?.tried ?? [];
         this.runSession.firstCatch = {
@@ -9228,6 +9258,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ...(entity.legendary ? { legendary: true, legendMisses: this.legendMissesOf(species) } : {}),
       ...(secret?.reward?.kind === 'meet' && secret.reward.shiny ? { shiny: true } : {}),
       ...(secret?.reward?.kind === 'meet' ? { secret: rewardKey(secretById(secret.id)!, secret.reward) } : {}),
+      ...(stays ? { standing: entity.id } : {}),
     };
     this.writeQueuedWild();
     // A secret's Pokemon is met with the words of finding it.

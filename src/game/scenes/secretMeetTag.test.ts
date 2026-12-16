@@ -27,6 +27,7 @@ describe('a secret Pokemon is met as that secret', () => {
         pokemonMet: [],
       },
       stoodStillMs: 0,
+      idleFigures: [],
       dialogBox: { showMessages: vi.fn() },
     });
     return world as unknown as {
