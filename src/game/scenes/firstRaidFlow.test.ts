@@ -43,7 +43,8 @@ describe('first raid flow regressions', () => {
     // WorldScene must prefer the authored fight over the rolled encounter and
     // flag it, or BattleScene cannot show the one-off explanation.
     expect(worldSceneSource).toContain('const teaching = consumeTeachingEncounter(this.runSession);');
-    expect(worldSceneSource).toMatch(/teaching \?\?\s*rollEncounter\(/);
+    expect(worldSceneSource).toMatch(/teaching === null\s*\?\s*rollStepEncounter\(/);
+    expect(worldSceneSource).toMatch(/const rolled = teaching \?\? step\?\.wild \?\? null;/);
     // The lesson is claimed from the save, so it is given once per save rather
     // than once per raid (`SaveManager.test.ts` holds the claim itself).
     expect(worldSceneSource).toContain(
