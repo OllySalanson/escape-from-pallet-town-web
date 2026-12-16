@@ -1,5 +1,5 @@
 import { createRaidInFlight } from '../run/raidInFlight';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Drives the real WorldScene object through two raids in a row.
@@ -122,6 +122,7 @@ import { RunManager, RunPhase } from '../run/RunManager';
 import { createActiveRunSession, type ActiveRunSession } from '../run/RunSession';
 import { ENRAGE_GRACE_MS } from '../run/RunManager';
 import { RAID_DURATION_MS } from '../run/raidClock';
+import { LAST_STAND_AT_TIME_UP, setLastStandForTests } from '../run/lastStand';
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import { FIRST_CONTRACT } from '../objectives';
 import { generateRunPlan, type RunInsertionId, requireInsertion } from '../run/runGeneration';
@@ -272,6 +273,12 @@ const makeControls = (): Record<string, FakeKey> => {
   return controls;
 };
 
+/** The last stand switched on for a block of tests, and back as it ships after (`run/lastStand.ts`). */
+function withTheLastStandOn(): void {
+  beforeEach(() => setLastStandForTests(true));
+  afterEach(() => setLastStandForTests(LAST_STAND_AT_TIME_UP));
+}
+
 /** The fight the raid ends in at 0:15, as far as it has got (`WorldScene.makeLastStand`). */
 function lastStand(scene: WorldScene): string | undefined {
   return (scene as unknown as { runSession?: { lastStand?: string } }).runSession?.lastStand;
@@ -328,35 +335,49 @@ describe('two raids in a row on one WorldScene instance', () => {
     expect(internals.targetTile).toEqual({ x: spawn.x + 1, y: spawn.y });
   });
 
-  it('gets a raid out by the nearest open exit when the 0:15 fight is won', () => {
-    // "A fight I can win is drama" (critic's review, problem 14): won, the
-    // player fights their way out rather than losing to the clock.
+  it('fades a raid the clock and its grace ran out on to black, and loses it with no fight', () => {
+    // The captain, 16 Dec 2026: "fade to black if you don't make it". He had
+    // come back to a raid at 0:00, beaten the hunter it ended in and been told
+    // YOU GOT OUT with no exit reached.
+    expect(LAST_STAND_AT_TIME_UP).toBe(false);
     const controls = makeControls();
     const scene = new WorldScene();
     attachSceneStubs(scene, controls);
     const manager = new RunManager();
     startRaid(scene, manager, 'floodplain-relay', 1);
     const internals = scene as unknown as {
-      runSession?: { lastStand?: string };
       dialogBox: { visible: boolean };
       pendingTrainerBattle: unknown;
       cutscene: unknown;
+      cameras: { main: { fadeOut: ReturnType<typeof vi.fn>; flash: ReturnType<typeof vi.fn>; shake: ReturnType<typeof vi.fn> } };
+      scene: { start: ReturnType<typeof vi.fn> };
+      time: { delayedCall: ReturnType<typeof vi.fn> };
       advanceRunClock(deltaMs: number): void;
     };
     internals.dialogBox.visible = false;
     internals.advanceRunClock(RAID_DURATION_MS);
+    // The fifteen seconds of grace are still there to get out in.
+    expect(manager.phase).toBe(RunPhase.InRun);
+    internals.cameras.main.fadeOut.mockClear();
     internals.advanceRunClock(ENRAGE_GRACE_MS);
-    expect(lastStand(scene)).toBe('fighting');
-    internals.runSession!.lastStand = 'won';
-    internals.pendingTrainerBattle = null;
-    internals.cutscene = undefined;
-    internals.advanceRunClock(16);
-    expect(manager.phase).toBe(RunPhase.Escaped);
+
+    expect(manager.phase).toBe(RunPhase.Wiped);
+    expect(lastStand(scene)).toBeUndefined();
+    expect(internals.pendingTrainerBattle ?? null).toBeNull();
+    expect(internals.cutscene).toBeUndefined();
+    // To black, and nothing that reads as a hit.
+    expect(internals.cameras.main.fadeOut).toHaveBeenCalledWith(expect.any(Number), 0, 0, 0);
+    expect(internals.cameras.main.shake).not.toHaveBeenCalled();
+    // The card comes up only once the fade is done.
+    const [fadeMs] = internals.cameras.main.fadeOut.mock.calls[0] as [number];
+    const resultDelay = internals.time.delayedCall.mock.calls.at(-1)?.[0] as number;
+    expect(resultDelay).toBeGreaterThan(fadeMs);
+    const payload = internals.scene.start.mock.calls.find(([key]) => key === 'extraction')?.[1] as { report: ExtractionReport };
+    expect(payload.report.outcome).toBe('WIPED');
+    expect(payload.report.cause).toBe('timer');
   });
 
-  it('holds the 0:15 fight for a line still up rather than ending the raid on the clock', () => {
-    // The night raid critic (26 Nov 2026) left Oak's "One minute left!" box
-    // open through 0:15: nobody came, and the raid ended on the timer screen.
+  it('lets a door the player is half through finish before the clock fades the raid out', () => {
     const controls = makeControls();
     const scene = new WorldScene();
     attachSceneStubs(scene, controls);
@@ -364,23 +385,107 @@ describe('two raids in a row on one WorldScene instance', () => {
     startRaid(scene, manager, 'floodplain-relay', 1);
     const internals = scene as unknown as {
       dialogBox: { visible: boolean };
-      pendingTrainerBattle: unknown;
+      isWarping: boolean;
       advanceRunClock(deltaMs: number): void;
     };
     internals.dialogBox.visible = false;
     internals.advanceRunClock(RAID_DURATION_MS);
-    internals.dialogBox.visible = true;
+    internals.isWarping = true;
     internals.advanceRunClock(ENRAGE_GRACE_MS);
-    internals.advanceRunClock(16);
     expect(manager.phase).toBe(RunPhase.InRun);
-    expect(lastStand(scene)).toBeUndefined();
-
-    internals.dialogBox.visible = false;
+    internals.isWarping = false;
     internals.advanceRunClock(16);
-    expect(lastStand(scene)).toBe('fighting');
-    expect(internals.pendingTrainerBattle).not.toBeNull();
-    loseLastStand(scene);
     expect(manager.phase).toBe(RunPhase.Wiped);
+  });
+
+  describe('with the last stand switched back on (run/lastStand.ts)', () => {
+    withTheLastStandOn();
+
+    it('gets a raid out by the nearest open exit when the 0:15 fight is won', () => {
+      // "A fight I can win is drama" (critic's review, problem 14): won, the
+      // player fights their way out rather than losing to the clock.
+      const controls = makeControls();
+      const scene = new WorldScene();
+      attachSceneStubs(scene, controls);
+      const manager = new RunManager();
+      startRaid(scene, manager, 'floodplain-relay', 1);
+      const internals = scene as unknown as {
+        runSession?: { lastStand?: string };
+        dialogBox: { visible: boolean };
+        pendingTrainerBattle: unknown;
+        cutscene: unknown;
+        advanceRunClock(deltaMs: number): void;
+      };
+      internals.dialogBox.visible = false;
+      internals.advanceRunClock(RAID_DURATION_MS);
+      internals.advanceRunClock(ENRAGE_GRACE_MS);
+      expect(lastStand(scene)).toBe('fighting');
+      internals.runSession!.lastStand = 'won';
+      internals.pendingTrainerBattle = null;
+      internals.cutscene = undefined;
+      internals.advanceRunClock(16);
+      expect(manager.phase).toBe(RunPhase.Escaped);
+    });
+
+    it('holds the 0:15 fight for a line still up rather than ending the raid on the clock', () => {
+      // The night raid critic (26 Nov 2026) left Oak's "One minute left!" box
+      // open through 0:15: nobody came, and the raid ended on the timer screen.
+      const controls = makeControls();
+      const scene = new WorldScene();
+      attachSceneStubs(scene, controls);
+      const manager = new RunManager();
+      startRaid(scene, manager, 'floodplain-relay', 1);
+      const internals = scene as unknown as {
+        dialogBox: { visible: boolean };
+        pendingTrainerBattle: unknown;
+        advanceRunClock(deltaMs: number): void;
+      };
+      internals.dialogBox.visible = false;
+      internals.advanceRunClock(RAID_DURATION_MS);
+      internals.dialogBox.visible = true;
+      internals.advanceRunClock(ENRAGE_GRACE_MS);
+      internals.advanceRunClock(16);
+      expect(manager.phase).toBe(RunPhase.InRun);
+      expect(lastStand(scene)).toBeUndefined();
+
+      internals.dialogBox.visible = false;
+      internals.advanceRunClock(16);
+      expect(lastStand(scene)).toBe('fighting');
+      expect(internals.pendingTrainerBattle).not.toBeNull();
+      loseLastStand(scene);
+      expect(manager.phase).toBe(RunPhase.Wiped);
+    });
+
+    it('ends a raid the 0:15 fight was lost in to the clock, and leaves the next raid playable', () => {
+      const controls = makeControls();
+      const scene = new WorldScene();
+      attachSceneStubs(scene, controls);
+      const manager = new RunManager();
+      startRaid(scene, manager, 'floodplain-relay', 1);
+      const internals = scene as unknown as {
+        currentTile: { x: number; y: number };
+        targetTile: { x: number; y: number } | null;
+        dialogBox: { visible: boolean };
+        pendingTrainerBattle: unknown;
+        scene: { start: ReturnType<typeof vi.fn> };
+        advanceRunClock(deltaMs: number): void;
+      };
+      internals.dialogBox.visible = false;
+      internals.advanceRunClock(RAID_DURATION_MS);
+      internals.advanceRunClock(ENRAGE_GRACE_MS);
+      // At 0:15 the raid ends in the enraged hunter's fight (`makeLastStand`)...
+      expect(lastStand(scene)).toBe('fighting');
+      expect(internals.pendingTrainerBattle).not.toBeNull();
+      // ...and lost, it is lost to the clock.
+      loseLastStand(scene);
+      expect(manager.phase).toBe(RunPhase.Wiped);
+      expect(internals.scene.start).toHaveBeenCalledWith('extraction', expect.anything());
+
+      startRaid(scene, manager, 'town-square', 2);
+      const spawn = { ...internals.currentTile };
+      pressRight(scene, controls);
+      expect(internals.targetTile).toEqual({ x: spawn.x + 1, y: spawn.y });
+    });
   });
 
   /**
@@ -422,11 +527,8 @@ describe('two raids in a row on one WorldScene instance', () => {
       (scene as unknown as { dialogBox: { visible: boolean } }).dialogBox.visible = false;
       internals.advanceRunClock(RAID_DURATION_MS);
       internals.advanceRunClock(ENRAGE_GRACE_MS);
-      // At 0:15 the raid ends in the enraged hunter's fight (`makeLastStand`)...
-      expect(lastStand(scene)).toBe('fighting');
-      expect(internals.pendingTrainerBattle).not.toBeNull();
-      // ...and lost, it is lost to the clock as it always was.
-      loseLastStand(scene);
+      // At 0:15 the raid is lost to the clock, in the black, with no fight.
+      expect(lastStand(scene)).toBeUndefined();
       expect(manager.phase).toBe(RunPhase.Wiped);
     } else {
       // A defeat resolves inside BattleScene, so the world is left exactly as it
@@ -516,7 +618,6 @@ describe('two raids in a row on one WorldScene instance', () => {
     internals.dialogBox.visible = false;
     internals.advanceRunClock(RAID_DURATION_MS);
     internals.advanceRunClock(ENRAGE_GRACE_MS);
-    loseLastStand(scene);
 
     expect(manager.phase).toBe(RunPhase.Wiped);
     const started = (scene as unknown as { scene: { start: ReturnType<typeof vi.fn> } }).scene
@@ -581,7 +682,6 @@ describe('two raids in a row on one WorldScene instance', () => {
       internals.dialogBox.visible = false;
       internals.advanceRunClock(RAID_DURATION_MS);
       internals.advanceRunClock(ENRAGE_GRACE_MS);
-      loseLastStand(scene);
 
       expect(manager.phase).toBe(RunPhase.Wiped);
       const after = new SaveManager(storage).load()!;

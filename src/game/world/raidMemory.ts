@@ -122,9 +122,11 @@ export function closeCallLine(
   // Out in the moments after 0:00, the clock has nothing left to read: what is
   // left is the hunters' grace, and "OUT WITH 0:15 LEFT" over a result saying
   // "5:00 used of 5:00" read as the game contradicting itself (the overnight
-  // retest's dawdler, 23 Nov 2026).
+  // retest's dawdler, 23 Nov 2026). So it is named as the raid's own chip
+  // named it, ENRAGED: "OUT AFTER THE CLOCK RAN OUT" read, to the captain
+  // home from a last stand he had won (16 Dec 2026), as out by no exit at all.
   if (clockLeft.pastTheEnd) {
-    return 'OUT AFTER THE CLOCK RAN OUT';
+    return 'OUT WITH THE HUNTERS ENRAGED';
   }
   if (clockLeft.ms <= CLOSE_CALL_CLOCK_MS) {
     return `OUT WITH ${clockLeft.reads} LEFT`;

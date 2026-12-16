@@ -447,6 +447,16 @@ describe('hunterTeamFor', () => {
    * playtest, a Lv 4 Drowzee in front of a Lv 20 Ivysaur met a Lv 2 lead). So
    * a Lv 99 Charizard behind a Lv 50 Blastoise is answered first, at 95.
    */
+  it('never fields a Pokemon past level 100, however strong the party and however late the rung', () => {
+    // A Lv 100 team met the enrage's +3 as a Lv 103, and the catch threw (16 Dec 2026).
+    const charizard = getSpeciesById('charizard')!;
+    for (const tier of [...HUNTER_TIERS, ...HARD_HUNTER_TIERS, hunterTierFor(0, true)]) {
+      const team = hunterTeamFor(tier, [new Pokemon(charizard, 100), new Pokemon(charizard, 99)]);
+      expect(Math.max(...team.map((member) => member.level))).toBeLessThanOrEqual(100);
+    }
+    expect(() => createHunterTrainer(RAID_DURATION_MS, true, DEFAULT_HUNTER_TUNING, [new Pokemon(charizard, 100)])).not.toThrow();
+  });
+
   it("leads against the party's strongest, whoever walks in front", () => {
     const blastoise = getSpeciesById('blastoise')!;
     const charizard = getSpeciesById('charizard')!;

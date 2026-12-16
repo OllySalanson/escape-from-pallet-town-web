@@ -325,6 +325,7 @@ import {
 } from '../objectives';
 import { RunPhase } from '../run/RunManager';
 import { formatRaidClock } from '../run/raidClock';
+import { isLastStandOn } from '../run/lastStand';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
 import { clearRaidResumeWriter, elsewhereFacts, RAID_RESUME_EVERY_MS, setRaidResumeWriter, writeRaidResume } from '../run/raidResume';
 import { compassBearing, compassWord } from '../world/bearing';
@@ -818,6 +819,14 @@ const RIDE_ARRIVAL_SOUNDS: Readonly<Partial<Record<ExitVehicle, SoundEffectName>
 const rideKey = (point: ExtractionPoint): string => `${point.mapId}:${point.position.x},${point.position.y}`;
 /** Long enough for the extraction flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
+/**
+ * A raid the clock and its grace ran out on fades to black over this long
+ * (`WorldScene.resolveExpiredRun`): the captain's "fade to black if you don't
+ * make it" (16 Dec 2026), as long as the clock's last bell rings.
+ */
+const TIME_UP_FADE_MS = 1_000;
+/** The black is held this long before the lost raid's card comes up out of it. */
+const TIME_UP_BLACK_MS = 400;
 /** How long the player takes to get on an exit's ride: inside the flash. */
 const BOARDING_MS = 160;
 /** The player's chevron stands this far above their hair. */
@@ -14405,16 +14414,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * Hands a finished raid to the result screen. The world is left standing for a
    * beat first, which is the only reason this is delayed: the extraction flash
-   * and the wipe shake have to land on the map they happened on.
+   * and the wipe shake have to land on the map they happened on, and a raid the
+   * clock ran out on has its fade to black to finish.
    */
-  private showRunResult(report: ExtractionReport): void {
+  private showRunResult(report: ExtractionReport, delayMs: number = RUN_RESULT_DELAY_MS): void {
     // The clock can expire while a sign is still on screen. Retiring the dialogue
     // here stops its next advance from completing into the old hub hand-off and
     // skipping the result the raid just earned.
     this.pendingResultScreen = true;
     this.stopFishing();
     this.dialogBox.setVisible(false);
-    this.time.delayedCall(RUN_RESULT_DELAY_MS, () => {
+    this.time.delayedCall(delayMs, () => {
       if (this.scene.manager.keys.extraction) {
         // A raid that got out takes the place with it (`handOverWithThePlace`).
         if (report.outcome === 'ESCAPED') {
@@ -14520,7 +14530,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.refreshExtractionMarkers();
     this.refreshBoats();
     this.refreshRunTimerHud(deltaMs);
-    if (snapshot.isEnraged && this.runSession.manager.isEnrageGraceExpired && !this.makeLastStand()) {
+    if (snapshot.isEnraged && this.runSession.manager.isEnrageGraceExpired) {
+      this.endRaidOutOfTime();
+    }
+  }
+
+  /**
+   * The enrage's fifteen seconds are up and the player is still inside. With
+   * the last stand on (`run/lastStand.ts`) the raid ends in its fight; as it
+   * ships, the world fades to black and the raid is lost to the clock. A door
+   * the player is half through is let finish first, or its own fade back in
+   * lifted the black off a raid that was already over.
+   */
+  private endRaidOutOfTime(): void {
+    if (isLastStandOn()) {
+      if (!this.makeLastStand()) {
+        this.resolveExpiredRun();
+      }
+      return;
+    }
+    if (!this.isWarping) {
       this.resolveExpiredRun();
     }
   }
@@ -14528,7 +14557,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * The enrage's fifteen seconds are up: the raid ends in a fight with the
    * hunter after the player - or the keeper of where they stand - brought to
-   * their side, not on a timer screen. "A fight I can win is drama. The clock
+   * their side, not on a timer screen. Played only while the last stand is on
+   * (`run/lastStand.ts`), which it is not at launch: the raid fades to black
+   * instead (`resolveExpiredRun`). "A fight I can win is drama. The clock
    * ran out is admin" (critic's review, problem 14; firstmate's call, 26 Nov
    * 2026). Won, the player fights their way out by the nearest open exit; lost
    * or fled, the raid is lost as it always was. Answers whether it has the
@@ -15198,9 +15229,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     const result = this.runSession.manager.resolveWipe(this.runSession.secureSlot);
     const snapshot = this.runSession.manager.snapshot();
-    this.destroyRunTimerHud();
-    flashScreen(this.cameras.main, 220, [239, 68, 68]);
-    this.cameras.main.shake(180, 0.009);
+    // Out of time and nowhere near out: the world fades to black under the
+    // clock's last bell, and the lost raid's card comes up out of the black
+    // (`ExtractionScene` fades in from it). No flash and no shake: those are
+    // a hit, and nothing hit the player - they simply did not make it. The
+    // clock is left up, at ENRAGED 0:00, to go into the black with the world
+    // that ran out of it; the scene's shutdown takes it down.
+    this.cameras.main.fadeOut(TIME_UP_FADE_MS, 0, 0, 0);
     audioManager.play('clockExpired');
     const carriedOut = this.bag.toJSON();
     // The pack the clock ran out on is what divides the loss: only a secured
@@ -15266,6 +15301,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         restocked,
         saved,
       }),
+      TIME_UP_FADE_MS + TIME_UP_BLACK_MS,
     );
   }
 

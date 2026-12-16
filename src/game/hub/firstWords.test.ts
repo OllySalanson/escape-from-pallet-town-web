@@ -12,6 +12,10 @@ describe("Oak's first words", () => {
     const [rule] = FIRST_WORDS.enraged.lines;
     expect(rule).toContain('ENRAGED');
     expect(rule).toContain(`${ENRAGE_GRACE_MS / 1000} seconds to get out`);
+    // And what the seconds end in: the raid lost, in the black - no fight
+    // comes at 0:15 while the last stand is off (`run/lastStand.ts`).
+    expect(rule).toMatch(/lost!$/);
+    expect(rule).not.toMatch(/fight|battle/i);
     expect(FIRST_WORDS.lab.lines.join(' ')).not.toMatch(/ENRAGED|0:00|pack/);
   });
 

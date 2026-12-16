@@ -175,13 +175,15 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // (`WorldScene.warnOfEnrage`): what 0:00 does, while it is about to be true.
   // Four AI newcomers waited out the clock expecting the raid to end and met
   // an ENRAGED hunter with nothing having said what that was (22 Nov 2026).
+  // And what the fifteen seconds after it end in: the raid lost, in the black
+  // (`WorldScene.resolveExpiredRun`; the captain, 16 Dec 2026).
   enraged: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
     // One page: "..., and you've 15 seconds to get out. Head for an exit!" ran
     // to a second page with no speaker on it, and said "get out" twice (the
     // AI-stank hunt, 7 Dec 2026).
-    lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED - ${ENRAGE_GRACE_MS / 1000} seconds to get out!`],
+    lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED - ${ENRAGE_GRACE_MS / 1000} seconds to get out, or the raid's lost!`],
   },
   // Said by Oak as his board is walked up to, the first time it would pin up
   // a survey job (`base/labBoard.ts`, `oakExplainsStakes`), and the job is on

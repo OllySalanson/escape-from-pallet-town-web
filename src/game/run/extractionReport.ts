@@ -931,7 +931,7 @@ function pressureLines(snapshot: RunSnapshot, escaped: boolean): string[] {
     lines.push(`${snapshot.visitedMapIds.length} areas crossed`);
   }
   if (snapshot.isEnraged && escaped) {
-    lines.push('Out after the clock ran out');
+    lines.push('Out with the hunters enraged');
   }
   return lines;
 }

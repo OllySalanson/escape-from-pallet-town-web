@@ -115,8 +115,10 @@ export function welcomeHomeLine(progress: GymGuideProgress): string {
 
 /** How close a raid that got out cut it, in his words: past 0:00, the last seconds, or a hunter behind. */
 function gotOutLine(raid: RaidLogEntry): string {
+  // Past 0:00 is the hunters' grace, and said as the raid's chip said it:
+  // "Out AFTER the clock ran out?!" read as out by no exit at all (16 Dec 2026).
   if (raid.leftMs !== undefined && raid.leftMs <= 0) {
-    return "Out AFTER the clock ran out?! I couldn't look, champ!";
+    return "Out with the hunters ENRAGED?! I couldn't look, champ!";
   }
   if (raid.leftMs !== undefined && raid.leftMs <= CLOSE_CALL_CLOCK_MS) {
     // As the raid's clock read it: a part second counts as a whole one (`formatRaidClock`).

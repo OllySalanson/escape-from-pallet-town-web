@@ -324,8 +324,9 @@ try {
       if (ending === 'out') {
         await world(`(() => { w.extractThrough(w.runSession.plan.extractionPoints[0]); return 1; })()`);
       } else {
-        // Past 0:00 and its grace, with the last stand already lost: the raid ends
-        // on its timer screen, as one nobody came for does.
+        // Past 0:00 and its grace: the raid fades to black and ends on its timer
+        // screen. Marked as a last stand already lost, so it does the same with
+        // the last stand switched back on (`src/game/run/lastStand.ts`).
         await world(`(() => { const r = w.runSession.manager; w.runSession.lastStand = 'lost'; r.elapsedMsValue = r.durationMs + 60000; return 1; })()`);
         await step(1000);
         for (let guard = 0; guard < 8 && (await world('w.dialogBox.visible')); guard += 1) {

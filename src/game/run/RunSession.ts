@@ -135,7 +135,8 @@ export interface ActiveRunSession {
   /**
    * The fight the raid ends in when the enrage's fifteen seconds run out
    * (`WorldScene.makeLastStand`): begun, then won (out by the nearest open
-   * exit) or not (lost to the clock, as it always was).
+   * exit) or not (lost to the clock, as it always was). Only while the last
+   * stand is on (`run/lastStand.ts`); as the game ships it never begins.
    */
   lastStand?: 'fighting' | 'won' | 'lost';
   /** A new save's first chase has come (`RunPlan.stagedChase`), so a fight does not bring it twice. */
