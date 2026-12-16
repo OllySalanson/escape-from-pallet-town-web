@@ -249,12 +249,14 @@ import { litFromAlpha, twinkleHeart, twinkleReach, twinkleRects } from '../world
 import { OMEN_SHADOW_SCALE, omenRoost, omenShadowAt } from '../world/omens';
 import { pokemonTextureKey } from '../pokemon/pokemonSprites';
 import { encounterTableAt, stepRolls } from '../world/localEncounters';
+import { FRESH_COOLDOWN, rollStepEncounter } from '../world/encounterCooldown';
 import {
   REPEL_LINGERED_LINE,
   REPEL_WORE_OFF_LINE,
   repelKeepsAway,
   repelSprayedLine,
   repelWoreOff,
+  repelWorking,
   sprayRepel,
   stepRepel,
 } from '../world/repel';
@@ -11751,14 +11753,31 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // A step along the compass's way in the places that were nothing but RUN
       // rolls at two thirds of their rate (`world/arrowRoutes.ts`).
       const table = tableForStep(encounters, this.currentMap.id, this.currentTile, this.stepFollowsArrow);
-      const rolled =
-        teaching ?? rollEncounter(table, rng === undefined ? undefined : () => rng.next());
+      // FireRed's breather after a fight, and its buff on a long quiet walk
+      // (`world/encounterCooldown.ts`): without them a cave stopped a player on
+      // the very next step as often as on the twentieth.
+      const step =
+        teaching === null
+          ? rollStepEncounter(
+              table,
+              this.runSession?.wildCooldown,
+              repelWorking(this.runSession?.repel),
+              rng === undefined ? undefined : () => rng.next(),
+            )
+          : null;
+      const rolled = teaching ?? step?.wild ?? null;
       // A Repel turns back what is weaker than the lead; the teaching fight is
       // authored, and is met whatever is sprayed.
       const wild =
         rolled && teaching === null && repelKeepsAway(this.runSession?.repel, rolled.level, this.party.pokemon)
           ? null
           : rolled;
+      if (this.runSession && step) {
+        this.runSession.wildCooldown = step.cooldown;
+      }
+      if (wild && this.runSession) {
+        this.runSession.wildCooldown = FRESH_COOLDOWN;
+      }
       if (wild) {
         audioManager.play('encounter');
         this.transitionToBattle({ wild, teachingBattle });

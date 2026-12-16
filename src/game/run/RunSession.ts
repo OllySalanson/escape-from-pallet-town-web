@@ -3,6 +3,7 @@ import type { OakNews } from '../objectives/oakRings';
 import type { LostHaul } from './lostHaul';
 import type { RaceState } from '../world/races';
 import type { RepelState } from '../world/repel';
+import type { EncounterCooldownState } from '../world/encounterCooldown';
 import type { RaidWalk } from '../world/raidMemory';
 import type { DressedLook } from '../look/look';
 import type { SecureSlot as StashSecureSlot } from '../stash';
@@ -322,6 +323,13 @@ export interface ActiveRunSession {
    * because a fight rebuilds the world and a Repel lasts across it.
    */
   repel?: RepelState;
+  /**
+   * FireRed's breather between wild fights (`world/encounterCooldown.ts`): the
+   * steps that rolled since a step last started one, and the rate buff of the
+   * rolls that found nothing. On the raid because a fight rebuilds the world
+   * and a trainer's fight must leave the count where it was.
+   */
+  wildCooldown?: EncounterCooldownState;
   /**
    * The barred exits this raid has opened - dug out with a Pickaxe or unlocked
    * with their key - by label (`ExtractionPoint.label`).
