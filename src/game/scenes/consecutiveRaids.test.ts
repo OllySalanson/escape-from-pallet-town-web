@@ -96,6 +96,7 @@ vi.mock('../ui/DialogBox', () => ({
 import { DialogBox } from '../ui/DialogBox';
 import { searchPieces } from '../world/cacheSearch';
 import type { WorldPoi } from '../world/pois';
+import type { WorldEntity } from '../world/npcs';
 import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, PIDGEY, Pokemon, PokemonParty, experienceForLevel } from '../pokemon';
 import { SaveManager, type StorageLike } from '../save/SaveManager';
@@ -1259,5 +1260,78 @@ describe('a guard carried through a battle and back', () => {
     expect(scene.cacheReward(grave).map(({ itemId }) => itemId)).not.toContain('water-stone');
     expect(scene.unbankedHoardName(grave.id)).toBeUndefined();
     expect(scene.hoardsTaken()).toEqual([]);
+  });
+});
+
+/**
+ * A standing Pokemon that fights, carried through the real fight and back (the
+ * captain, 16 Dec 2026: the Sleeper, B3F's Onix, vanished when he ran from it).
+ * Run from, it is still there, stood where it was fought and following the
+ * player (`world/fledPursuit.ts`), and OK at it meets it again; beaten, it is
+ * gone for the raid.
+ */
+describe('a standing Pokemon carried through a battle and back', () => {
+  interface StandingInternals {
+    currentMap: WorldMapDefinition;
+    currentTile: { x: number; y: number };
+    dialogBox: { visible: boolean };
+    idleFigures: readonly { id: string; position: { x: number; y: number }; pursuit?: { phase: string } }[];
+    pendingWildBattle: { speciesId: string; standing?: string } | undefined;
+    meetPokemon(entity: WorldEntity, species: string, level: number): void;
+    handleRunResolutionComplete(): void;
+    endCutscene(): void;
+    wasMet(entity: WorldEntity): boolean;
+  }
+  const starts = (scene: object) => (scene as unknown as { scene: { start: ReturnType<typeof vi.fn> } }).scene.start;
+  const lastStart = <T>(scene: object, key: string): T =>
+    starts(scene).mock.calls.filter(([started]) => started === key).at(-1)![1] as T;
+
+  it('stays and follows when run from, fights again when met, and is gone once beaten', () => {
+    const world = new WorldScene();
+    attachSceneStubs(world, makeControls());
+    Object.assign(world as object, { textures: chainable() });
+    const runSession = startRaid(world, new RunManager(), 'greystone-vale-stepping-stones', 3);
+    const internals = world as unknown as StandingInternals;
+    const sleeper = internals.currentMap.entities.find(
+      (entity) => entity.pokemon === 'onix' && entity.wildLevel === 12 && !entity.guards,
+    )!;
+    expect(sleeper).toBeDefined();
+    const fight = (outcome: 'active' | 'victory') => {
+      internals.currentTile = { x: sleeper.position.x - 1, y: sleeper.position.y };
+      internals.meetPokemon(sleeper, 'onix', 12);
+      internals.dialogBox.visible = false;
+      internals.endCutscene();
+      internals.handleRunResolutionComplete();
+      const outbound = lastStart<BattleSceneData>(world, 'battle');
+      expect(outbound.wild?.standing).toBe(sleeper.id);
+      const battle = new BattleScene();
+      attachSceneStubs(battle as unknown as WorldScene, makeControls());
+      Object.assign(battle as object, {
+        add: new Proxy({}, { get: () => () => chainable() }),
+        tweens: chainable(),
+        input: { keyboard: new Proxy({}, { get: () => () => chainable() }) },
+        cameras: { main: chainable() },
+        textures: chainable(),
+      });
+      battle.create(outbound);
+      const state = (battle as unknown as { state: { outcome: string } }).state;
+      (battle as unknown as { state: object }).state = { ...state, outcome };
+      (battle as unknown as { completeReturnToWorld(): void }).completeReturnToWorld();
+      starts(world).mockClear();
+      world.create(lastStart<RaidCarriage>(battle, 'world'));
+    };
+
+    fight('active');
+    expect(runSession.pokemonMet ?? []).not.toContain(sleeper.id);
+    expect(internals.wasMet(sleeper)).toBe(false);
+    expect(internals.idleFigures.find((figure) => figure.id === sleeper.id)?.pursuit?.phase).toBe('chase');
+
+    // Run from twice is two fights; beaten, it stands nowhere.
+    fight('active');
+    expect(internals.idleFigures.filter((figure) => figure.id === sleeper.id)).toHaveLength(1);
+    fight('victory');
+    expect(runSession.pokemonMet).toContain(sleeper.id);
+    expect(internals.wasMet(sleeper)).toBe(true);
+    expect(internals.idleFigures.some((figure) => figure.id === sleeper.id)).toBe(false);
   });
 });

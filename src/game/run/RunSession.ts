@@ -207,6 +207,14 @@ export interface ActiveRunSession {
    */
   guardBeaten?: string;
   /**
+   * The standing Pokemon a fight was just begun with (`WorldScene.meetPokemon`),
+   * by entity id, and the tile it stood on then: beaten or caught, the fight
+   * records it in `pokemonMet`; run from, the world rebuilt after the fight
+   * stands it there and it follows the player a little way and goes home
+   * (`world/fledPursuit.ts`).
+   */
+  standingFought?: { readonly id: string; readonly at: { readonly x: number; readonly y: number } };
+  /**
    * Whether this raid's patch of shimmering grass has been stepped into
    * (`world/shimmer.ts`): met once, win, lose or run, and the grass stops
    * glittering - which the world, rebuilt after the fight, has to be told.
