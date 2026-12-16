@@ -888,7 +888,7 @@ try {
       let heard = false;
       // The pit plays the raid back first, with nothing said: quiet counts only once the tour has begun.
       for (let guard = 0; guard < 3000 && !(quiet >= 80 && (heard || outside)); guard += 1) {
-        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), naming: Boolean(b.namePrompt), walk: b.walkingWithOak?.() ? 'with Oak' : b.toJoysDoor ? 'to the door' : b.followingJoyIn ? 'after Joy' : b.joysBagWaits ? 'up to her counter' : b.atJoysCounter ? 'at her counter' : null, way: ${WAY_TILE} } : null`).catch(() => null);
+        const at = await base(`b.ready ? { line: b.dialogBox?.visible ? b.dialogBox.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : '', escort: b.escort?.phase ?? null, room: b.place.room?.room?.id ?? null, stamp: Boolean(b.missionStamp), question: Boolean(b.boxQuestion), naming: Boolean(b.namePrompt), walk: b.walkingWithOak?.() ? 'with Oak' : b.toJoysDoor ? 'to the door' : b.followingIn ? 'after Joy' : b.joysBagWaits ? 'up to her counter' : b.atJoysCounter ? 'at her counter' : null, way: ${WAY_TILE} } : null`).catch(() => null);
         if (!at) {
           await wait(100);
           continue;

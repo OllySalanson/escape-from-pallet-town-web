@@ -2,7 +2,7 @@
 // Joy on the road, her line, her square waking, the walk in through her door,
 // the bag handed over and set down on her counter, the team on her machine,
 // the Leftovers, and out to Oak, who walks on to the POLICEMAN
-// (`BaseScene.walkToJoy`, `joyLeadsYouIn`, `joyTakesHerBag`).
+// (`BaseScene.walkToJoy`, `keeperLeadsYouIn`, `joyTakesHerBag`).
 //
 // Every frame is stepped at 100ms of game time and photographed, so the film is
 // the game's own clock at ten frames a second; each box is held for a reader's
@@ -73,7 +73,7 @@ try {
       busy: Boolean(b.escort || b.toJoysDoor || b.atJoysCounter || b.escortDue || b.missionStamp || b.leaving || b.walkers.length),
       // Oak has set off for Joy or the next keeper, Joy has said "Come with me!" and gone in
       // ahead, or is at her counter for her bag: the player walks there on their own feet.
-      follow: Boolean(b.walkingWithOak?.() || b.followingJoyIn || b.joysBagWaits),
+      follow: Boolean(b.walkingWithOak?.() || b.followingIn || b.joysBagWaits),
       room: b.place.room?.room?.id ?? null,
       // Where everybody in the scene is, and where the camera looks: a frame that moves none of it, with no words up, is a gap.
       motion: [b.player.x, b.player.y, b.partner?.sprite?.x, b.partner?.sprite?.y, b.partner?.sprite?.visible,

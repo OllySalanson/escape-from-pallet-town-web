@@ -679,7 +679,9 @@ as the camera looks along the cloud to his lab, and walked up to at his lab's
 cloud, his parcel said and MISSION 3's ribbon stamped. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
-lab; `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
+lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
+of his next build hopping into its chalked bay and opens his screen on it, and the
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--own-way` presses ESC on the walk out and checks the piece wakes anyway,
 the thing still to hand over, and `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
 floor arrow on their spot and the cloud still owed
