@@ -1,4 +1,5 @@
 import { Pokemon } from '../pokemon';
+import { MAX_LEVEL } from '../pokemon/Pokemon';
 import { EVOLUTIONS } from '../pokemon/evolution';
 import { getSpeciesById } from '../pokemon/species';
 import type { PokemonBase } from '../pokemon/PokemonBase';
@@ -427,7 +428,10 @@ export function hunterTeamFor(
     .slice(0, lineup.length);
   const paired = levels.length > 0 ? levels : [UNKNOWN_OPPONENT_LEVEL];
   return paired.map((opponentLevel, index) => {
-    const level = Math.max(HUNTER_MINIMUM_LEVEL, opponentLevel + tier.levelOffset);
+    // A rung above the party stops at FireRed's level 100: answering a Lv 100
+    // team, the enrage's +3 made a Lv 103 nobody can be, and the catch threw
+    // and stopped the raid dead at 0:00 (found driving the time-up, 16 Dec 2026).
+    const level = Math.min(MAX_LEVEL, Math.max(HUNTER_MINIMUM_LEVEL, opponentLevel + tier.levelOffset));
     return { species: hunterSpeciesAt(lineup[index], level), level };
   });
 }
