@@ -6,7 +6,7 @@ import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { GAME_FONT } from '../ui/gameFont';
 import { drawPixelWindow, WINDOW_INK } from '../ui/pixelWindow';
 import { UI } from '../ui/uiPalette';
-import { drawOrbiter, orbiterPicture, orbiterShip } from '../film/orbiter';
+import { drawOrbiter, orbiterPicture, orbiterReach } from '../film/orbiter';
 import { pictureTexture } from '../film/filmSheets';
 import { blank, type Picture } from '../film/pixels';
 import { drawShip } from '../film/planetShip';
@@ -168,7 +168,7 @@ interface ShipShown {
   readonly image: Phaser.GameObjects.Image;
   readonly n: ReturnType<typeof theirN>;
   readonly pictures: Map<TelescopeZoom, { readonly key: string; readonly picture: Picture; step: number }>;
-  /** The hull's square in panorama pixels, or null while it is round the other side. */
+  /** What counts as having it in the sights, in panorama pixels: the ship and the letter behind it, so a glass pointed ahead of them nearly holds them as they drift through. Null while they are round the other side. */
   body: { left: number; top: number; right: number; bottom: number } | null;
   heldMs: number;
   spotted: boolean;
@@ -996,8 +996,8 @@ export class SeaTelescopeView {
     const x = Math.round(at.x * zoom) / zoom;
     const y = Math.round(at.y * zoom) / zoom;
     ship.image.setTexture(drawn.key).setScale(1 / zoom).setPosition(x, y);
-    const hull = orbiterShip(size);
-    ship.body = { left: x + (hull.x - hull.radius) / zoom, right: x + (hull.x + hull.radius) / zoom, top: y + (hull.y - hull.radius) / zoom, bottom: y + (hull.y + hull.radius) / zoom };
+    const reach = orbiterReach(size);
+    ship.body = { left: x + reach.left / zoom, right: x + reach.right / zoom, top: y + reach.top / zoom, bottom: y + reach.bottom / zoom };
   }
 
   private drawSplash(on: Phaser.GameObjects.Graphics, pose: SeaPose, pixel: number, cap: number): void {

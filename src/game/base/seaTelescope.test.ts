@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getSpeciesById } from '../pokemon/species';
 import { DEEP_WATER_SLOTS, FISHING_WATER_SLOTS } from '../world/generated/fishingWaters';
 import { BASE_STAGE_HEIGHT, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
+import { orbiterReach } from '../film/orbiter';
 import { OVERVIEW_BAR_HEIGHT } from './valeOverview';
 import {
   BAND_ZOOM,
@@ -9,6 +10,7 @@ import {
   FLY_SPEED,
   PANORAMA,
   GUTTER_MIN,
+  HOLD_TO_SEE_MS,
   LOG_WELL,
   MORNING_ENDS_AT,
   MOST_OF_A_KIND,
@@ -17,6 +19,7 @@ import {
   SEA_LIFE,
   SHIP_EVERY_MS,
   SIGHTINGS_PER_LOOK,
+  SIGHTS_SLACK,
   SKY_LIFE,
   SKY_PASSES,
   SKY_ROUND_MS,
@@ -413,5 +416,13 @@ describe("THE POINT's coin telescope: TEAM PLANET, who cannot leave orbit", () =
     expect(speed).toBeGreaterThan(Math.max(...Object.values(FLY_SPEED)));
     // 330 screen pixels a second held (`seaTelescopeView.ts`), at four screen pixels to one of the panorama.
     expect(speed).toBeLessThan(330 / 4 / 2);
+  });
+
+  it('is nearly held by a glass pointed ahead of it that never moves, and so by one that moves a little', () => {
+    const reach = orbiterReach(2);
+    const across = (reach.right - reach.left) / 4 + (SIGHTS_SLACK * 2) / 4;
+    const passesIn = (across / (shipAt(2000)!.x - shipAt(1000)!.x)) * 1000;
+    expect(passesIn).toBeGreaterThan(HOLD_TO_SEE_MS * 0.8);
+    expect(passesIn).toBeLessThan(HOLD_TO_SEE_MS);
   });
 });

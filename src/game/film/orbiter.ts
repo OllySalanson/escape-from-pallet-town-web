@@ -12,16 +12,17 @@ import { layLetters, type Letter } from './titleShot';
  */
 const PICTURE = { width: 76, height: 44 } as const;
 const SHIP = { x: 58, y: 20, radius: 9 } as const;
-const N = { x: 20, y: 24, scale: 0.5 } as const;
+const N = { x: 20, y: 24, scale: 0.5, reach: 9 } as const;
 
 /** The picture it is drawn on, `size` times the title's. */
 export const orbiterPicture = (size: number): { readonly width: number; readonly height: number } => ({ width: PICTURE.width * size, height: PICTURE.height * size });
 
-/** Where the ship is on that picture, from its middle, and how far its hull reaches. */
-export const orbiterShip = (size: number): { readonly x: number; readonly y: number; readonly radius: number } => ({
-  x: (SHIP.x - PICTURE.width / 2) * size,
-  y: (SHIP.y - PICTURE.height / 2) * size,
-  radius: Math.max(2, Math.round(SHIP.radius * size)),
+/** How far the two of them reach from the picture's middle: the letter's tail to the ship's nose. */
+export const orbiterReach = (size: number): { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number } => ({
+  left: (N.x - N.reach - PICTURE.width / 2) * size,
+  right: (SHIP.x + SHIP.radius - PICTURE.width / 2) * size,
+  top: (SHIP.y - SHIP.radius - PICTURE.height / 2) * size,
+  bottom: (N.y + N.reach - PICTURE.height / 2) * size,
 });
 
 export function drawOrbiter(to: Picture, n: Letter, size: number, ms: number): void {

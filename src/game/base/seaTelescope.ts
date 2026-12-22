@@ -276,8 +276,7 @@ export const FLY_OFF = 16;
  * they cannot leave orbit, so their ship goes over the sea too, high above the
  * hills, and round it goes again. It is already on its way as the glass opens,
  * and over the middle of the first look a few seconds in, so nobody has to know
- * to look for it. It is quicker than any flyer: following it at the closest
- * zoom is the hardest thing the glass is asked to do.
+ * to look for it. It is quicker than any flyer.
  */
 export const SHIP_CROSSES_MS = 36_000;
 export const SHIP_EVERY_MS = 60_000;
