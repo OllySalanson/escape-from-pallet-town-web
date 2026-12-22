@@ -1112,6 +1112,8 @@ export class BattleScene extends Phaser.Scene {
   private ballTrips: Map<string, () => void> | undefined;
   /** Has a try at getting away over with, everybody back where they fight (`feel/runsForIt.ts`). */
   private turnBack: (() => void) | undefined;
+  /** On its way out of the fight and not off the ground yet: pressed on from, it goes as the picture does. */
+  private stillToJump = false;
   /** How long since a Pokemon of the player's own fell low (`feel/lowHealth.ts`). */
   private lowMs = 0;
   private spreadMove: string | undefined;
@@ -1355,6 +1357,7 @@ export class BattleScene extends Phaser.Scene {
     this.movePictures = undefined;
     this.ballTrips = undefined;
     this.turnBack = undefined;
+    this.stillToJump = false;
     this.comingOn = undefined;
     this.joinsYou = undefined;
     this.signMs = 0;
@@ -4573,11 +4576,13 @@ export class BattleScene extends Phaser.Scene {
     if (!RUNS_FOR_IT || prefersReducedMotion()) {
       return;
     }
+    this.stillToJump = lasts === AWAY_MS;
     for (const ref of this.standing('player')) {
       let jumped = false;
       this.goAlong(ref, lasts, (ms, room) => {
         if (!jumped && lasts === AWAY_MS && ms >= JUMPS_MS) {
           jumped = true;
+          this.stillToJump = false;
           audioManager.play('ledgeHop');
           // Its plate goes with it, back the way it came.
           const plate = this.plateFor(ref);
@@ -4635,6 +4640,8 @@ export class BattleScene extends Phaser.Scene {
         const now = at(ms, room);
         const near = spot.scale * now.near;
         sprite
+          // A second one takes over from a first, which leaves it unseen.
+          .setVisible(true)
           .setTexture(now.facing ? front : away)
           .setScale(near * now.wide, near * now.tall)
           .setPosition(Math.round(spot.x + now.x), Math.round(spot.ground - now.up - (spot.ground - (now.facing ? turned : seat)) * now.near * now.tall))
@@ -7920,7 +7927,10 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.isTransitioning = true;
-    this.cameras.main.fadeOut(180, 0, 0, 0);
+    if (this.stillToJump) {
+      this.runForIt(BOLTS_MS, boltsAt);
+    }
+    this.cameras.main.fadeOut(BOLTS_MS, 0, 0, 0);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.completeReturnToWorld());
   }
 
