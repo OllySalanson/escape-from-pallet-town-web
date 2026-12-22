@@ -38,7 +38,7 @@ const figure = (colour: number): Inked => ({ width: 16, height: 32, inks: new Ui
 
 function kit(more: Partial<DiveKit> = {}): DiveKit {
   return {
-    screen: SCREEN, whole: true, sky: 'day', land: standLandUp(valley(), 30 - ACROSS / 2, 30 - ACROSS / 2, ACROSS, ACROSS, TILES),
+    screen: SCREEN, whole: true, sky: 'day', cloud: null, land: standLandUp(valley(), 30 - ACROSS / 2, 30 - ACROSS / 2, ACROSS, ACROSS, TILES),
     you: { foot: FOOT, from: () => figure(0xff0000ff) }, partner: null, cap: null, others: [], ...more,
   };
 }
@@ -100,7 +100,10 @@ describe('the dive', () => {
   });
 
   it('opens as nothing but cloud, and opens higher over the valley than it ends', () => {
-    expect(new Set(painted(new DivePainter(kit()), -diveLead(true))).size).toBeLessThanOrEqual(3);
+    const cloud: Inked = { width: 4, height: 4, inks: Uint32Array.from({ length: 16 }, (_, at) => 0xff000000 + at) };
+    const first = painted(new DivePainter(kit({ cloud })), -diveLead(true));
+    expect([...first.subarray(0, 8)]).toEqual([...cloud.inks.subarray(0, 4), ...cloud.inks.subarray(0, 4)]);
+    expect(first.every((each) => cloud.inks.includes(each))).toBe(true);
     const high = diveCamera(0, MIDDLE, SCREEN);
     expect(high.focal / high.back).toBeLessThan(0.5);
   });

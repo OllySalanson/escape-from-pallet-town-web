@@ -12,7 +12,7 @@ import { bikeTexture, lookHeadDrop, lookTexture, lookWalkKey } from '../look/loo
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../maker/tryIt';
 import { fallFacing } from '../base/arenaDive';
-import { cloudSheet } from '../base/cloudSheet';
+import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
 import {
   ARRIVAL_CLOUD_MS,
@@ -1182,7 +1182,6 @@ type BattleEncounter =
   | (Required<Pick<BattleSceneData, 'trainer' | 'hunterBattle'>> & Pick<BattleSceneData, 'prizeMoney' | 'prizePaidBefore'>);
 
 /** The cloud a raid opens under, after a jump. */
-const ARRIVAL_CLOUD_TEXTURE = 'raid-arrival-cloud';
 const LANDING_RING_INK = 0xf8f0d8;
 const LANDING_RING_RIPE_INK = 0xf0c454;
 const LANDING_RING_SHADE = 0x101018;
@@ -2747,14 +2746,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The cloud a landing with no dive opens under, over the raid's own chips too: the first thing seen is not a clock. */
   private arrivalCloud(): Phaser.GameObjects.TileSprite {
-    if (!this.textures.exists(ARRIVAL_CLOUD_TEXTURE)) {
-      const sheet = cloudSheet();
-      const texture = this.textures.createCanvas(ARRIVAL_CLOUD_TEXTURE, sheet.width, sheet.height);
-      texture?.context.putImageData(new ImageData(sheet.data, sheet.width, sheet.height), 0, 0);
-      texture?.refresh();
-    }
+    ensureTexture(this, JUMP_CLOUD_TEXTURE, cloudSheet);
     return this.add
-      .tileSprite(0, 0, this.scale.width, this.scale.height, ARRIVAL_CLOUD_TEXTURE)
+      .tileSprite(0, 0, this.scale.width, this.scale.height, JUMP_CLOUD_TEXTURE)
       .setOrigin(0, 0)
       .setScrollFactor(0)
       .setDepth(ARRIVAL_CLOUD_DEPTH);

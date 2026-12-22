@@ -4,7 +4,7 @@
 // way in, `HOUR=day|dusk|night` the sky, `PRESS=<ms>:<key>` a press on the way down.
 import { SAVE_KEY, atTheEdge } from '../../deploy.mjs';
 
-const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', LASTS = '5400' } = process.env;
+const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', LASTS = '6900' } = process.env;
 const AT_THE_EDGE = 'at the edge';
 export default async ({ page, GAME, deploy, press, film }) => {
   // A raid keeps the hour it was started at, off the player's own clock.

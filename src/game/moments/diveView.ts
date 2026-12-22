@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
+import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { partnerFrame } from '../base/partner';
 import { framePicture } from '../homeward/homewardPictures';
 import type { GridPosition } from '../movement/gridMovement';
+import { ensureTexture } from '../ui/paintedTexture';
 import { getIdleFrame } from '../playerFrames';
 import { inked, type Inked } from './inks';
 import { LandCanvas } from './landCanvas';
@@ -36,7 +38,8 @@ export class DiveView {
     this.scene = scene;
     this.whole = whole;
     const pictures = new Map<string, Inked | null>();
-    const cell = (key: string, frame: number): Inked | null => {
+    ensureTexture(scene, JUMP_CLOUD_TEXTURE, cloudSheet);
+    const cell = (key: string, frame?: number): Inked | null => {
       const name = `${key} ${frame}`;
       let picture = pictures.get(name);
       if (picture === undefined) {
@@ -56,6 +59,7 @@ export class DiveView {
       whole,
       land: raidLand(scene.textures, place, tile, reach),
       sky: place.light,
+      cloud: cell(JUMP_CLOUD_TEXTURE),
       you: { foot: this.foot, from: (facing) => cell(player.texture.key, getIdleFrame(facing)) },
       partner: partner ? { foot: foot(partner), from: steps(partner.texture.key) } : null,
       cap: cap === null ? null : steps(cap),

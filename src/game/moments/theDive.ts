@@ -49,6 +49,8 @@ export function divePress(elapsedMs: number, isOk: boolean): 'landing' | 'ends' 
   return isOk && ringShows(elapsedMs) ? 'landing' : 'ends';
 }
 
+/** How wide the bright edge of the torn cloud is, of the half-height of the screen. */
+const RIM = 0.24;
 /** How long the cloud takes to tear open. */
 const TEARS_MS = { whole: 620, short: 300 } as const;
 /** How high above its tile the partner still is as the player touches down: it lands a beat later, as it always has. */
@@ -85,6 +87,8 @@ export interface DiveKit {
   readonly whole: boolean;
   readonly land: StandingLand;
   readonly sky: WindowLight;
+  /** The cloud the jump went into, a sheet that repeats: what tears open is the same one. */
+  readonly cloud: Inked | null;
   readonly you: Faller;
   readonly partner: Faller | null;
   /** Whoever rides on the player's cap, for the jump: they are off it and safe home before the ground. */
@@ -138,7 +142,7 @@ export class DivePainter {
     }
     this.falls(you, t, lands, 0, ms, kit.cap);
     const open = whole ? ms : ms - (DIVE_MS - SHORT_MS);
-    this.cloud(inks, 1 - eased(between(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short)), ms);
+    this.cloud(inks, 1 - eased(between(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short)), open);
   }
 
   /** Wind and scraps of cloud going up past them. */
@@ -196,16 +200,25 @@ export class DivePainter {
       return;
     }
     const { out, way } = this;
-    const steps = [ink(248, 248, 248), ink(224, 232, 248), ink(192, 208, 240)];
+    const [bright, pale] = [ink(248, 248, 248), ink(192, 208, 240)];
+    // It drifts as it did when they went into it (`arenaDiveView.ts`), from the same place.
+    const sheet = this.kit.cloud;
+    const { width } = this.kit.screen;
+    const across = Math.round(ms / 4);
+    const down = Math.round(ms / 2);
     const torn = Float32Array.from({ length: 256 }, (_, turn) => {
       const angle = (turn / 256) * Math.PI * 2;
       return 1 + 0.12 * Math.sin(angle * 5 + ms / 240) + 0.09 * Math.abs(Math.sin(angle * 8 - ms / 190));
     });
-    const hole = (1 - amount) * 1.95;
+    // Whole till it begins to go, rim and all.
+    const hole = (1 - amount) * 2.2 - RIM;
     for (let at = 0; at < inks.length; at += 1) {
       const inside = out[at] * torn[way[at]] - hole;
       if (inside >= 0) {
-        inks[at] = steps[inside > 0.3 ? 0 : inside > 0.12 ? 1 : 2];
+        inks[at] =
+          inside <= 0.1 ? pale
+          : inside < RIM || !sheet ? bright
+          : sheet.inks[((((at / width) | 0) + down) % sheet.height) * sheet.width + (((at % width) + across) % sheet.width)];
       }
     }
   }
