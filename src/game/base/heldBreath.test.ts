@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   BREATH_LISTENS_AFTER_MS,
+  JUMPS_HELD_TO_READ,
   MOST_LINES,
   RAIDS_NAMED_IN_FULL,
   RAIL_STAMP_EDGE,
   betOf,
-  breathMs,
+  breathTimes,
   fitStakeThings,
   railStampRoom,
   railStamps,
@@ -177,21 +178,45 @@ describe('the held breath', () => {
     expect(betOf({ ...none, pokemon: [pidgey, { ...pidgey, name: 'Rattata', species: 'rattata' }] })).toBe('big');
   });
 
+  /** The stamp's lines, so many of them, half at stake and half safe, as `railStamps` puts them up. */
+  const lines = (count: number) => Array.from({ length: count }, (_each, index) => ({ kind: index < Math.ceil(count / 2) ? ('risk' as const) : ('safe' as const) }));
+
   it('holds about a beat at raid two hundred, a little more for a new team, and every line gets its time', () => {
-    expect(breathMs(1)).toBeLessThan(1000);
-    expect(breathMs(MOST_LINES)).toBeLessThan(2000);
-    expect(BREATH_LISTENS_AFTER_MS).toBeLessThan(breathMs(1));
-    for (const words of [1, 3, MOST_LINES]) {
-      expect(wordsUpAt(0, words).count).toBe(0);
-      expect(wordsUpAt(breathMs(words) - 1, words).count).toBe(words);
-      let last = 0;
-      for (let ms = 0; ms < breathMs(words); ms += 10) {
-        const { count, newestMs } = wordsUpAt(ms, words);
-        expect(count - last).toBeLessThanOrEqual(1);
-        expect(newestMs).toBeGreaterThanOrEqual(0);
-        last = count;
+    const over = (count: number) => breathTimes(lines(count), 200).overMs;
+    expect(over(1)).toBeLessThan(1000);
+    expect(over(MOST_LINES)).toBeLessThan(2000);
+    expect(BREATH_LISTENS_AFTER_MS).toBeLessThan(over(1));
+    for (const jumpsBefore of [0, 200]) {
+      for (const count of [1, 3, MOST_LINES]) {
+        const times = breathTimes(lines(count), jumpsBefore);
+        expect(wordsUpAt(0, times).count).toBe(0);
+        expect(wordsUpAt(times.overMs - 1, times).count).toBe(count);
+        let last = 0;
+        for (let ms = 0; ms < times.overMs; ms += 10) {
+          const { count: up, newestMs } = wordsUpAt(ms, times);
+          expect(up - last).toBeLessThanOrEqual(1);
+          expect(newestMs).toBeGreaterThanOrEqual(0);
+          last = up;
+        }
       }
     }
   });
 
+  // "It had flashed past before I could read it": all four lines were up for
+  // half a second, the newcomer's first jump and every one after (22 Dec 2026, finding 12).
+  it("is held long enough to read on a save's first two jumps, what could go before what could not, and then at its own pace", () => {
+    const stamps = railStamps({ ...team, pokemon: [], safe: [item('Charmander', 1)] }, 1);
+    expect(stamps.map(({ kind }) => kind)).toEqual(['risk', 'risk', 'safe', 'safe']);
+    for (let jumpsBefore = 0; jumpsBefore < JUMPS_HELD_TO_READ; jumpsBefore += 1) {
+      const { lines: up, overMs } = breathTimes(stamps, jumpsBefore);
+      // AT RISK is up two seconds and a half, on its own for the first of them, and the lot for well over one.
+      expect(overMs - up[0]).toBeGreaterThanOrEqual(2500);
+      expect(up[2] - up[1]).toBeGreaterThanOrEqual(900);
+      expect(overMs - up[3]).toBeGreaterThanOrEqual(1300);
+      // And it is a held breath still, not a card.
+      expect(overMs).toBeLessThanOrEqual(3000);
+    }
+    expect(JUMPS_HELD_TO_READ).toBe(2);
+    expect(breathTimes(stamps, JUMPS_HELD_TO_READ).overMs).toBeLessThan(1500);
+  });
 });
