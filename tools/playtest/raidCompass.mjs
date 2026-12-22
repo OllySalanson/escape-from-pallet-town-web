@@ -91,7 +91,7 @@ try {
     await wait(400);
     return lines;
   };
-  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.benchRaids = 9; save.raidProgress.arenaIntroSeen = true;`;
+  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.arenaIntroSeen = true;`;
 
   if (wanted('first')) {
     // A new save's first raid: no job, and the compass to the square's Pidgey.

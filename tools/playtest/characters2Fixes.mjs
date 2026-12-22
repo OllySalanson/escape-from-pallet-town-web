@@ -91,7 +91,7 @@ try {
   const readThrough = async (scene) => {
     for (let guard = 0; guard < 30 && (await page.evaluate(`${scene}.dialogBox.visible`)); guard += 1) await press('Space');
   };
-  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.benchRaids = 9; save.raidProgress.arenaIntroSeen = true;`;
+  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.arenaIntroSeen = true;`;
 
   if (wanted('stake')) {
     // Fault 1: the stake will not go in the pack, and the arrow lets it go.

@@ -69,7 +69,7 @@ try {
     await press('Space');
     await until(`${sceneIs('base')} && ${base}.ready`, 'the base again');
   };
-  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.benchRaids = 9; save.raidProgress.arenaIntroSeen = true;`;
+  const hasBeenOut = `save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 2, extracted: 2, wiped: 0 } }; save.raidProgress.arenaIntroSeen = true;`;
   /** The partner, turned into another of its line. */
   const partnerIs = (speciesId, level) => `const partner = save.stash.pokemon[0].pokemon; partner.speciesId = '${speciesId}'; partner.level = ${level};`;
 

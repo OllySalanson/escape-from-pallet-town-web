@@ -18,8 +18,7 @@
  * The tale is the game's own: why the pit and the cloud, why the arena stands
  * round it, why anybody goes in, and what is there for them. Every thing it
  * says the arena does, the arena does - two telescopes stand at the rail and
- * see the whole vale (`ARENA_TELESCOPES`), the pit plays a raid back as it
- * comes home (`docs/agents/raid-arena.md`), and a mission's thing home lifts a
+ * see the whole vale (`ARENA_TELESCOPES`), and a mission's thing home lifts a
  * bank of the cloud (`harbourCloud.ts`) - and what the missions fetch is what
  * TEAM PLANET took: Joy's bag, the Bolthole's key, Oak's own parcel. It was a
  * storm that opened the pit and a cloud that swallowed the town, all by itself,
@@ -38,7 +37,6 @@ export const ARENA_TALE: readonly string[] = [
   "Down there's GREYSTONE VALE.",
   'All they took is down there.',
   'Its telescopes see it all.',
-  'The pit replays every raid!',
   'Ah, but I do go on!',
 ];
 
