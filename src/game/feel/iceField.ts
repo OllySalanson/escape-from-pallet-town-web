@@ -209,7 +209,7 @@ export const iceComes = (yours: number): number => ICE_STARTS + (ICE_ALL - ICE_S
 /** And how far the cracks have run with this much of hers. */
 export const iceCracks = (hers: number): number => unit((1 - unit(hers)) * 1.12);
 
-function standUp(inks: Uint32Array, { width, height }: IceField, { width: wide, height: tall, inks: from }: Inked, x: number, foot: number, rows: number, gone = 0): void {
+function standUp(inks: Uint32Array, { width, height }: IceField, { width: wide, inks: from }: Inked, x: number, foot: number, rows: number, gone = 0): void {
   for (let row = 0; row < rows; row += 1) {
     const y = foot - rows + row;
     if (y < 0 || y >= height) {
