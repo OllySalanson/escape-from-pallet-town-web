@@ -157,6 +157,9 @@ try {
     check('the evolution is a moment on screen', moment);
     await press('Enter');
     await wait(400);
+    // The first press may only have gone to the end of it (`feel/stoneMoment.ts`).
+    if (await page.evaluate(`!!document.querySelector('[data-evolve-moment]')`)) await press('Enter');
+    await wait(400);
     await shot('stone-after');
     check('a key ends it, and the list says what happened', /evolved into Raichu/.test(await help()), await help());
   }
