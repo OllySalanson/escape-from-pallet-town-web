@@ -126,7 +126,10 @@ const KIT = `(() => {
     const at = { keys, card: Boolean(document.querySelector('[data-continue]')), name: Boolean(document.querySelector('[data-name-away]')) };
     if (keys.includes('film') || keys.includes('ride-home') || keys.includes('arenaIntro')) return { ...at, scene: 'watch' };
     if (keys.includes('extraction')) return { ...at, scene: 'card' };
-    if (keys.includes('battle')) return { ...at, scene: 'battle', typing: scene('battle').dialog?.visible && !scene('battle').dialog.isCurrentMessageComplete };
+    if (keys.includes('battle')) {
+      const said = scene('battle').describeForTest();
+      return { ...at, scene: 'battle', typing: said.message ? !said.message.complete : false, mode: said.mode, commands: said.commands ?? [], cursor: said.cursor ?? 0, fightBox: said.message, wild: said.trainer === null };
+    }
     if (['hub', 'boutique', 'team', 'things', 'party', 'bag'].some((key) => keys.includes(key))) return { ...at, scene: 'screen' };
     if (keys.includes('world')) {
       const w = scene('world');
@@ -248,7 +251,7 @@ class Player {
       // Of a fight, the first words and the last.
       if (each.kind === 'fight' && this.met.at(-1)?.kind === 'fight' && this.met.at(-2)?.kind === 'fight') this.met.pop();
       this.met.push(each);
-      if (this.tracing) console.log(`    ${this.name} | ${each.kind}: ${each.words}`);
+      if (this.tracing && (each.kind !== 'fight' || this.met.at(-2)?.kind !== 'fight')) console.log(`    ${this.name} | ${each.kind}: ${each.words}`);
     }
   }
   async hold(direction) {
@@ -281,10 +284,31 @@ class Player {
       await this.wait(500, 100);
     }
   }
+  /** One press of a fight: what it is the first of is thrown a ball that holds, if `catches`, and anybody else falls to one hit. */
+  async fight(now) {
+    if (now.typing) return this.wait(200, 100);
+    if (now.mode === 'main') {
+      const ball = this.catches && now.wild ? now.commands.findIndex((command) => command.startsWith('BALL')) : -1;
+      if (ball >= 0 && now.cursor !== ball) return this.press(ball % 2 !== now.cursor % 2 ? 'ArrowRight' : 'ArrowDown');
+      if (ball < 0) await this.page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.state?.enemy?.currentHp > 1) b.state = { ...b.state, enemy: { ...b.state.enemy, currentHp: 1 } }; return true; })()`);
+      return this.press('Space');
+    }
+    if (now.mode === 'balls') {
+      this.catches = false;
+      // Rolled low for the press that throws it alone: Phaser names the text it draws off the same dice.
+      await this.page.evaluate(`(window.closing.dice = Math.random, Math.random = () => 0, true)`);
+      await this.press('Space');
+      await this.page.evaluate(`(Math.random = window.closing.dice, true)`);
+      return this.wait(300, 100);
+    }
+    if (/nickname/i.test(now.fightBox?.text ?? '') && now.commands.length > 0 && now.cursor !== now.commands.length - 1) return this.press('ArrowDown');
+    await this.press('Space');
+    return this.wait(100, 100);
+  }
   storage() {
     return this.page.evaluate('closing.storage()');
   }
-  /** Plays on by one set of habits until \`done(look)\` says this stretch is over. */
+  /** Plays on by one set of habits until `done(look)` says this stretch is over. */
   async playTo(done, habits = {}) {
     let quiet = 0;
     let acted = 0;
@@ -330,9 +354,7 @@ class Player {
         continue;
       }
       if (now.scene === 'battle') {
-        if (now.typing) await this.wait(200, 100);
-        else await this.press('Space');
-        await this.wait(100, 100);
+        await this.fight(now);
         continue;
       }
       if (now.scene === 'wait' || now.arrival) {
@@ -345,6 +367,10 @@ class Player {
         continue;
       }
       if (now.choice) {
+        // A catch goes without a name; anything else asked is said yes to, on the answer it opens on.
+        if (/nickname/i.test(now.choice.question)) {
+          for (let tries = 0; tries < 4 && (await this.page.evaluate('closing.look().choice?.selected')) !== now.choice.options.length - 1; tries += 1) await this.press('ArrowDown');
+        }
         await this.wait(200);
         await this.press('Space');
         await this.wait(200);
@@ -489,7 +515,7 @@ async function landing(player, mission) {
     }
     throw new Error(`never saw ${what}`);
   };
-  await deploy(player.page, url.href, { press, until, wait: frames, click: async () => {}, paused: true, starter: 'Charmander', missions: mission - 1, raids: mission - 1, level: LEVEL });
+  await deploy(player.page, url.href, { press, until, wait: frames, click: async () => {}, paused: true, starter: 'Charmander', missions: mission - 1, raids: mission - 1, level: LEVEL, moves: ['Slash', 'Flamethrower', 'Scratch', 'Ember'], owned: mission > 1 ? ['pidgey', 'charmander'] : [] });
   await player.page.evaluate(`${KIT}; true`);
 }
 
@@ -501,6 +527,7 @@ async function playMission(players, mission) {
   const ends = {};
   first.name = `${label} played through`;
   first.tracing = true;
+  first.catches = mission === 1;
   console.log(`=== ${label}: ${MISSION_LADDER[mission - 1]} ===`);
   try {
     if (SEGMENTS.includes('new') && mission === 1) {
@@ -552,6 +579,7 @@ async function playMission(players, mission) {
         try {
           player.name = name;
           player.met = [];
+          player.catches = mission === 1;
           await player.comeBack(point.store);
           await player.play(point.segment);
           const end = await player.storage();
