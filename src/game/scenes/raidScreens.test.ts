@@ -126,7 +126,7 @@ describe('the raid party', () => {
     const source = await read('./PartyScene.ts');
     // The canvas screen could and its DOM replacement quietly could not, while
     // its own footer still said `ENTER: MOVE`.
-    expect(source).toContain('this.party.movePokemon(from, index)');
+    expect(source).toContain('this.party.swapPokemon(from, index)');
     // The first slot is the lead's, gold as FireRed's lead slot stands apart,
     // and the one picked up to move is red.
     expect(source).toContain('lead: index === 0');

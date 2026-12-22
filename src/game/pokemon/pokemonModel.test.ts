@@ -361,17 +361,22 @@ describe('PokemonParty', () => {
     expect(party.removePokemon(charmander)).toBe(false);
   });
 
-  it('moves a member to a valid party position', () => {
+  it('swaps two members and leaves everybody else where they were', () => {
     const bulbasaur = new Pokemon(BULBASAUR, 6);
     const charmander = new Pokemon(CHARMANDER, 5);
     const pidgey = new Pokemon(PIDGEY, 6);
     const party = new PokemonParty([bulbasaur, charmander, pidgey]);
 
-    expect(party.movePokemon(1, 0)).toBe(true);
+    expect(party.swapPokemon(1, 0)).toBe(true);
     expect(party.pokemon).toEqual([charmander, bulbasaur, pidgey]);
-    expect(party.movePokemon(0, 0)).toBe(false);
-    expect(party.movePokemon(-1, 1)).toBe(false);
-    expect(party.movePokemon(0, 3)).toBe(false);
+    // Two rows apart, either way: the one between them stays put.
+    expect(party.swapPokemon(0, 2)).toBe(true);
+    expect(party.pokemon).toEqual([pidgey, bulbasaur, charmander]);
+    expect(party.swapPokemon(2, 0)).toBe(true);
+    expect(party.pokemon).toEqual([charmander, bulbasaur, pidgey]);
+    expect(party.swapPokemon(0, 0)).toBe(false);
+    expect(party.swapPokemon(-1, 1)).toBe(false);
+    expect(party.swapPokemon(0, 3)).toBe(false);
   });
 });
 

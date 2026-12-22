@@ -28,19 +28,21 @@ export class PokemonParty {
     return true;
   }
 
-  public movePokemon(fromIndex: number, toIndex: number): boolean {
-    if (
-      fromIndex < 0 ||
-      fromIndex >= this.members.length ||
-      toIndex < 0 ||
-      toIndex >= this.members.length ||
-      fromIndex === toIndex
-    ) {
+  /**
+   * Two of the team trade places and nobody else moves, as FireRed's SWITCH
+   * does. It took one out and moved the rest along: CHARMANDER put on POLIWAG,
+   * two rows down, sent a sleeping PIDGEY to the front instead (the new-phone
+   * testers, 22 Dec 2026).
+   */
+  public swapPokemon(index: number, withIndex: number): boolean {
+    const one = this.members[index];
+    const other = this.members[withIndex];
+    if (!one || !other || one === other) {
       return false;
     }
 
-    const [pokemon] = this.members.splice(fromIndex, 1);
-    this.members.splice(toIndex, 0, pokemon);
+    this.members[index] = other;
+    this.members[withIndex] = one;
     return true;
   }
 
