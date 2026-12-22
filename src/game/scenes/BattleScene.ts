@@ -3964,8 +3964,7 @@ export class BattleScene extends Phaser.Scene {
   private clearBookings(): void {
     this.pendingChoices = [];
     this.struggleLines = new Map();
-    this.ballSprite = undefined;
-    this.ballLight = undefined;
+    this.itemSlotsThisTurn = new Set();
     this.itemLinesThisTurn = new Map();
     this.switchesThisTurn = new Map();
     this.choosingSlot = 0;
