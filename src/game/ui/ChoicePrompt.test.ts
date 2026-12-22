@@ -206,6 +206,48 @@ describe('a choice in the world', () => {
   });
 });
 
+describe('a picture for each answer', () => {
+  /** "TAKE EEVEE" and "NOT NOW", each with what it comes to. */
+  const pictures = () => {
+    const held: { readonly things: unknown[]; visible: boolean }[] = [];
+    const scene = {
+      add: {
+        graphics: anything,
+        text: (x: number, y: number, label: string) => new FakeText(label, x, y),
+        container: (_x: number, _y: number, things: unknown[]) => {
+          const one = { things, visible: true, setVisible: (visible: boolean) => ((one.visible = visible), one) };
+          held.push(one);
+          return one;
+        },
+        existing: () => undefined,
+      },
+    };
+    const prompt = new ChoicePrompt(scene as never, {
+      x: 0,
+      y: 200,
+      width: 300,
+      height: 60,
+      lines: [],
+      options: ['TAKE EEVEE', 'NOT NOW'],
+      picture: ['SAFE: EEVEE', 'AT HOME: EEVEE'].map((says) => ({ says, draw: () => [says as never] })),
+      onChoose: () => undefined,
+    });
+    return { prompt, held, seen: () => held.filter(({ visible }) => visible).map(({ things }) => things) };
+  };
+
+  it('is seen, and said, while the cursor is on that answer and no longer', () => {
+    const { prompt, held, seen } = pictures();
+    expect(held).toHaveLength(2);
+    expect(seen()).toEqual([['SAFE: EEVEE']]);
+    expect(prompt.question).toEqual(['SAFE: EEVEE']);
+    prompt.moveSelection(1);
+    expect(seen()).toEqual([['AT HOME: EEVEE']]);
+    expect(prompt.question).toEqual(['AT HOME: EEVEE']);
+    prompt.moveSelection(-1);
+    expect(seen()).toEqual([['SAFE: EEVEE']]);
+  });
+});
+
 describe('the question over the answers', () => {
   // The first session's look, 9 Dec 2026: Joy's question at 1280x720 read
   // "Shall I heal CHARMANDER? It takes 0:35 off your next / raid.", its last

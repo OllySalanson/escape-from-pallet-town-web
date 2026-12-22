@@ -550,7 +550,7 @@ export class ExtractionScene extends Phaser.Scene {
 
   /**
    * What is in the chest now, a square a thing: each fills as its thing lands,
-   * with how many on its corner as YOUR THINGS writes it.
+   * with how many on its corner as BAG writes it.
    */
   private trayMarkup(stow: HaulStow): string {
     const cells = [
@@ -1636,7 +1636,7 @@ function lossThingPicture(thing: LossThing): string {
   return thing.kind === 'item' ? `<img src="${iconUrl(itemIconName(thing.itemId))}" alt="" />` : pixelMonIconForDex(thing.dexId, thing.label);
 }
 
-/** How many of it, on its cell's corner as YOUR THINGS writes it; nothing for one, or for a Pokémon. */
+/** How many of it, on its cell's corner as BAG writes it; nothing for one, or for a Pokémon. */
 function lossThingCount(thing: LossThing): string {
   if (thing.kind !== 'item') return '';
   const count = isCurrency(thing.itemId) ? formatMoney(thing.quantity) : thing.quantity > 1 ? itemCountTag(thing.itemId, thing.quantity) : '';

@@ -2594,17 +2594,21 @@ describe('SaveManager', () => {
   it('shows each film once per save, kept across a lost raid, and shows a save not written yet its film', () => {
     const storage = new MemoryStorage();
     const saves = new SaveManager(storage);
-    expect(saves.watchFilm('robbery'), 'a new game, before there is a save').toBe(true);
+    expect(saves.hasSeenFilm('robbery'), 'a new game, before there is a save').toBe(false);
+    expect(saves.filmHasBeenSeen('robbery'), 'with nowhere to write it').toBe(false);
     const stash = new Stash();
     stash.addPokemon(new Pokemon(SQUIRTLE, 5), 'starter');
     saves.save({ party: new PokemonParty([]), mapId: 'floodplain-relay', position: { x: 1, y: 1 }, stash, starterSpeciesId: 'squirtle' });
 
-    expect(saves.watchFilm('robbery')).toBe(true);
-    expect(saves.watchFilm('robbery')).toBe(false);
-    expect(saves.watchFilm('boss'), 'one film is not another').toBe(true);
+    expect(saves.hasSeenFilm('robbery')).toBe(false);
+    expect(saves.filmHasBeenSeen('robbery')).toBe(true);
+    expect(saves.hasSeenFilm('robbery')).toBe(true);
+    expect(saves.filmHasBeenSeen('robbery'), 'written down once').toBe(false);
+    expect(saves.hasSeenFilm('boss'), 'one film is not another').toBe(false);
+    expect(saves.filmHasBeenSeen('boss')).toBe(true);
     expect(saves.applyWipeLoss(['starter'], [], {}, [])).toBe(true);
     expect(new SaveManager(storage).load()?.raidProgress.filmsSeen).toEqual(['robbery', 'boss']);
-    expect(new SaveManager(storage).watchFilm('boss')).toBe(false);
+    expect(new SaveManager(storage).hasSeenFilm('boss')).toBe(true);
   });
 
   it('counts clean landings running and the most there have been, and writes nothing for a miss with no run to end', () => {
@@ -3212,9 +3216,11 @@ describe('errands (hub/errands.ts)', () => {
     expect(game.stash.partner()?.pokemon.heldItemId).toBe('leftovers');
     expect(game.stash.itemCount('leftovers')).toBe(0);
     expect(game.stash.itemCount('medicine-bag')).toBe(0);
+    expect(game.raidProgress.giftUntold).toEqual({ errand: 'medicine-bag', as: 'held' });
 
     const holding = joysBag('quick-claw');
     expect(holding.completeErrand('medicine-bag')?.heldBy).toBeUndefined();
+    expect(holding.load()!.raidProgress.giftUntold).toEqual({ errand: 'medicine-bag' });
     const vault = holding.load()!.stash;
     expect(vault.partner()?.pokemon.heldItemId).toBe('quick-claw');
     expect(vault.itemCount('leftovers')).toBe(1);
@@ -3247,6 +3253,40 @@ describe('errands (hub/errands.ts)', () => {
     expect(vault.itemCount('hm01-cut')).toBe(1);
     expect(vault.itemCount('linen-roll')).toBe(1);
     expect(vault.itemCount('parts-crate')).toBe(1);
+    expect(saves.load()!.raidProgress.giftUntold).toEqual({ errand: 'ships-log', as: 'swapped' });
+  });
+
+  // Closed on "You handed over the MEDICINE BAG.", the LEFTOVERS arrived without a word (a veteran, 22 Dec 2026, finding 3).
+  it('remembers what came back for it until it has been said, and reads a mark it does not know as nothing to say', () => {
+    const storage = new MemoryStorage();
+    const saves = askedSave(storage, { 'brocks-crate': 1 });
+    expect(saves.giftHasBeenTold(), 'nothing given yet').toBe(false);
+    saves.completeErrand('brocks-crate');
+    expect(new SaveManager(storage).load()!.raidProgress.giftUntold).toEqual({ errand: 'brocks-crate' });
+    expect(saves.giftHasBeenTold()).toBe(true);
+    expect(saves.load()!.raidProgress).not.toHaveProperty('giftUntold');
+    expect(saves.giftHasBeenTold(), 'said once').toBe(false);
+
+    const key = 'escape-from-pallet-town.save.v1';
+    for (const broken of ['brocks-crate', null, {}, { errand: 'nobody-asked' }, { errand: 7 }]) {
+      const raw = JSON.parse(storage.getItem(key)!) as { raidProgress: Record<string, unknown> };
+      raw.raidProgress.giftUntold = broken;
+      storage.setItem(key, JSON.stringify(raw));
+      expect(new SaveManager(storage).load()!.raidProgress.giftUntold, JSON.stringify(broken)).toBeUndefined();
+    }
+    const raw = JSON.parse(storage.getItem(key)!) as { raidProgress: Record<string, unknown> };
+    raw.raidProgress.giftUntold = { errand: 'brocks-crate', as: 'thrown' };
+    storage.setItem(key, JSON.stringify(raw));
+    expect(new SaveManager(storage).load()!.raidProgress.giftUntold).toEqual({ errand: 'brocks-crate' });
+  });
+
+  it("remembers that BROCK's workshop has been shown, once", () => {
+    const storage = new MemoryStorage();
+    const saves = askedSave(storage);
+    expect(saves.load()!.raidProgress.workshopShown).toBeUndefined();
+    expect(saves.workshopHasBeenShown()).toBe(true);
+    expect(saves.workshopHasBeenShown()).toBe(false);
+    expect(new SaveManager(storage).load()!.raidProgress.workshopShown).toBe(true);
   });
 });
 

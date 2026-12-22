@@ -14,8 +14,8 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { CLOUD_BANKS } from '../base/harbourCloud';
-import { missionOfBank } from '../base/bankMissions';
+import { CLOUD_BANK_COUNT, CLOUD_BANKS } from '../base/harbourCloud';
+import { BANK_MISSIONS, missionOfBank } from '../base/bankMissions';
 import { chunkAt, chunkOf, holdsWith, RING_CHUNKS } from '../film/planetShip';
 import { THINGS_TAKEN } from '../base/planetHeist';
 import { BaseScene } from './BaseScene';
@@ -26,14 +26,15 @@ function harbour(broughtHome: readonly string[], pictures = true) {
   const seen: string[] = [];
   const launched: FilmSceneData[] = [];
   let resumed: () => void = () => undefined;
-  const savedGame = { raidProgress: { errands: broughtHome.map((id) => ({ id, status: 'completed' })) } };
+  const savedGame = { raidProgress: { errands: broughtHome.map((id) => ({ id, status: 'completed' })), filmsSeen: seen } };
   const paused = vi.fn();
   const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
   Object.assign(scene, {
     leaving: false,
     textures: { exists: () => pictures },
     savedGame,
-    saveManager: { load: () => savedGame, watchFilm: (id: string) => !seen.includes(id) && seen.push(id) > 0 },
+    saveManager: { load: () => savedGame, hasSeenFilm: (id: string) => seen.includes(id), filmHasBeenSeen: (id: string) => !seen.includes(id) && seen.push(id) > 0 },
+    putThePostersUp: () => undefined,
     player: { stop: () => undefined, setFrame: () => undefined },
     showHint: () => undefined,
     input: { keyboard: { resetKeys: () => undefined } },
@@ -48,7 +49,7 @@ function harbour(broughtHome: readonly string[], pictures = true) {
 
 describe('the boss, seen once', () => {
   it("is cut to when OAK'S PARCEL is home, with what is home gone off his ring, and the harbour goes on when it is over", () => {
-    const { show, launched, paused } = harbour(['medicine-bag', 'oaks-parcel']);
+    const { show, launched, paused, seen } = harbour(['medicine-bag', 'oaks-parcel']);
     const then = vi.fn();
     show('oaks-parcel', then);
     expect(paused).toHaveBeenCalledTimes(1);
@@ -58,8 +59,10 @@ describe('the boss, seen once', () => {
     expect(stillTaken).toContain('brocks-crate');
     expect(stillTaken).not.toContain('oaks-parcel');
     expect(then, 'not while it plays').not.toHaveBeenCalled();
+    expect(seen, 'nor counted as seen: a tab closed now shows it again').toEqual([]);
     const stop = vi.fn();
     launched[0].then({ scene: { stop } } as never);
+    expect(seen).toEqual(['boss']);
     expect(stop).toHaveBeenCalledTimes(1);
     expect(then).toHaveBeenCalledTimes(1);
 
@@ -175,6 +178,24 @@ describe('the ending', () => {
     theEnding(then);
     expect(launched).toHaveLength(1);
     expect(then).toHaveBeenCalledTimes(2);
+  });
+
+  it('comes out in the yard to whoever has everything home and has not seen it, and never in a room', () => {
+    const comesTo = (progress: object, place: object = {}, home: readonly string[] = BANK_MISSIONS.map(({ errand }) => errand.id)) => {
+      const stood = harbour(home);
+      const awake = vi.fn();
+      Object.assign((stood.scene.savedGame as { raidProgress: object }).raidProgress, { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT }, progress);
+      Object.assign(stood.scene, { place, visit: null, playerTexture: 'character', beginHarbourAwake: awake });
+      const shown = (stood.scene as unknown as { theEndIfItHasCome(): boolean }).theEndIfItHasCome();
+      stood.launched[0]?.then({ scene: { stop: () => undefined } } as never);
+      return { shown, films: stood.launched.map(({ film }) => film), awake: awake.mock.calls.length };
+    };
+    expect(comesTo({})).toEqual({ shown: true, films: ['ending'], awake: 1 });
+    // Finished before there was an ending: the film, and not the celebration again.
+    expect(comesTo({ firstWordsHeard: ['harbourAwake'] })).toEqual({ shown: true, films: ['ending'], awake: 0 });
+    expect(comesTo({ firstWordsHeard: ['harbourAwake'], filmsSeen: ['ending'] })).toEqual({ shown: false, films: [], awake: 0 });
+    expect(comesTo({}, { room: {} })).toEqual({ shown: false, films: [], awake: 0 });
+    expect(comesTo({}, {}, ['medicine-bag'])).toEqual({ shown: false, films: [], awake: 0 });
   });
 
   it('holds nobody up when its pictures have not come', () => {

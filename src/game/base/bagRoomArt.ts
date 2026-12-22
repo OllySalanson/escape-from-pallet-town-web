@@ -73,8 +73,8 @@ const BAG = { side: 9, top: 18, foot: 9 } as const;
 /** The chest round its things. */
 const CHEST = { side: 7, top: 6, foot: 6 } as const;
 const EDGE = 5;
-/** A name and two lines of what it does, and a little air under them. */
-const SAID = 41;
+/** A name and two lines of what it does, and a little air under them: more on a phone, where the button stands right under it. */
+const SAID = { beside: 41, over: 44 } as const;
 /** The fewest places across a chest stands: under this it is a box. */
 const LEAST_COLUMNS = 5;
 const WIDE_CHEST = 12;
@@ -86,7 +86,7 @@ function fitted(ask: BagRoomAsk, unit: number, beside: boolean): BagRoom | null 
   const stackedFoot = ask.touch && !beside && width < 260;
   // What hangs from the rail, and what is said along the foot.
   const over = ask.touch ? Math.max(cell, 22) + 6 : 26;
-  const said = stackedFoot ? SAID + cell + 3 : Math.max(SAID, ask.touch ? cell + 6 : 0);
+  const said = stackedFoot ? SAID.over + cell + 3 : Math.max(SAID.beside, ask.touch ? cell + 6 : 0);
   const foot: Box = { x: EDGE, y: height - said - 3, width: width - EDGE * 2, height: said };
   const squares = { width: ask.pack.width * cell, height: ask.pack.height * cell };
   const bagSize = { width: squares.width + BAG.side * 2, height: squares.height + BAG.top + BAG.foot };

@@ -26,7 +26,10 @@
  * browser says the pointer is over whatever a redraw has drawn under it, moved
  * or not, so with the mouse left lying on the bag an ENTER on a Poke Ball in the
  * chest drew the bag again, the Super Potion under the mouse was the thing in
- * hand, and the next ENTER took it out (BAG, 22 Dec 2026).
+ * hand, and the next ENTER took it out (BAG, 22 Dec 2026). A finger is never
+ * resting on anything: the browser makes up a mouse where one has been, and on a
+ * phone the finger that opened BAG had its foot answering for the pack it lifted
+ * off over.
  *
  * DOM-light rather than Phaser-bound, so the rule is held in
  * `pointerPreview.test.ts` against plain objects rather than eyeballed.
@@ -81,11 +84,19 @@ export interface PointerPreviewHooks<T extends PointerTarget> {
 /** Where the pointer was last seen, on any screen: one that opens under a pointer lying still has not been pointed at. */
 let seenAt: { readonly x: number; readonly y: number } | undefined;
 
-/** Whether the pointer is somewhere other than where it was last seen, which is remembered. True the first time it is seen at all. */
+/** The last press or move was a finger's, so the mouse the browser reports is one it has made up. */
+let finger = false;
+
+/** Told of every press and move there is, by what made it. */
+export function pointerIs({ pointerType }: { readonly pointerType: string }): void {
+  finger = pointerType === 'touch';
+}
+
+/** Whether a mouse is somewhere other than where it was last seen, which is remembered. True the first time it is seen at all. */
 export function pointerHasMoved({ clientX: x, clientY: y }: { readonly clientX: number; readonly clientY: number }): boolean {
   const moved = seenAt === undefined || seenAt.x !== x || seenAt.y !== y;
   seenAt = { x, y };
-  return moved;
+  return moved && !finger;
 }
 
 let watched = false;
@@ -93,7 +104,11 @@ let watched = false;
 export function followPointer(): void {
   if (!watched && typeof window !== 'undefined') {
     watched = true;
-    window.addEventListener('mousemove', (event) => void pointerHasMoved(event), { capture: true, passive: true });
+    const quietly = { capture: true, passive: true } as const;
+    window.addEventListener('mousemove', (event) => void pointerHasMoved(event), quietly);
+    for (const type of ['pointerdown', 'pointermove', 'pointerup'] as const) {
+      window.addEventListener(type, pointerIs, quietly);
+    }
   }
 }
 

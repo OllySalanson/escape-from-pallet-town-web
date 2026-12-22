@@ -50,6 +50,18 @@ export const WANTED_POSTERS: readonly WantedPoster[] = [
 export const missionsDone = (progress: Pick<RaidProgress, 'errands'>): number =>
   BANK_MISSIONS.filter(({ errand }) => errandRecord(progress.errands, errand.id)?.status === 'completed').length;
 
+/**
+ * The film of whoever sent TEAM PLANET that this save has come to and not been
+ * shown to the end of: with OAK'S PARCEL home he is enjoying it
+ * (`film/boss.ts`), and with half of the ring gone he is not (`film/turn.ts`).
+ * With all of it gone there is neither.
+ */
+export function bossFilmOwed(progress: Pick<RaidProgress, 'errands' | 'filmsSeen'>): 'boss' | 'turn' | null {
+  const pieces = missionsDone(progress);
+  const film = pieces >= CLOUD_BANK_COUNT ? null : pieces >= TURN_AT ? 'turn' : errandRecord(progress.errands, 'oaks-parcel')?.status === 'completed' ? 'boss' : null;
+  return film !== null && progress.filmsSeen?.includes(film) !== true ? film : null;
+}
+
 /** Whether they are up: from half of the ring gone. */
 export const postersAreUp = (progress: Pick<RaidProgress, 'errands'>): boolean => missionsDone(progress) >= TURN_AT;
 

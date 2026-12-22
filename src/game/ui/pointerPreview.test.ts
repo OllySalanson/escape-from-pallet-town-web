@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { pointerHasMoved, POINTABLE, POINTER_GROUP, PointerPreview, type PointerTarget } from './pointerPreview';
+import { pointerHasMoved, pointerIs, POINTABLE, POINTER_GROUP, PointerPreview, type PointerTarget } from './pointerPreview';
 
 /**
  * The captain's complaint of 2026-09-27, held as a rule: on the screen where a
@@ -84,6 +84,14 @@ describe('a pointer left lying still', () => {
     expect(pointerHasMoved({ clientX: 40, clientY: 30 })).toBe(false);
     expect(pointerHasMoved({ clientX: 41, clientY: 30 })).toBe(true);
     expect(pointerHasMoved({ clientX: 41, clientY: 30 })).toBe(false);
+  });
+
+  it('is never a finger, whose mouse the browser makes up where it lifted', () => {
+    pointerIs({ pointerType: 'touch' });
+    expect(pointerHasMoved({ clientX: 90, clientY: 90 })).toBe(false);
+    pointerIs({ pointerType: 'mouse' });
+    expect(pointerHasMoved({ clientX: 90, clientY: 90 })).toBe(false);
+    expect(pointerHasMoved({ clientX: 91, clientY: 90 })).toBe(true);
   });
 });
 

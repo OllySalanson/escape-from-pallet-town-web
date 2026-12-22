@@ -155,6 +155,8 @@ interface Stack {
 }
 
 interface Member {
+  /** Which one it is in the vault, for a question that is about it. */
+  readonly id?: string;
   readonly name: string;
   /** The kind it is (`pokemon.base.id`), which its party icon is drawn by. */
   readonly species: string;
@@ -180,21 +182,29 @@ export function firstJumpPlates(packed: {
   readonly home: readonly Stack[];
   readonly itemName: (itemId: string) => string;
   readonly itemIcon: (itemId: string) => string;
+  /** Who is being asked about: first on the plate they are on, where a full one never leaves them out. */
+  readonly asked?: string;
 }): readonly KitPlate[] {
-  const pokemon = ({ name, species }: Member): KitThing => ({ picture: { pokemon: species }, count: 1, name: name.toUpperCase() });
+  const isAsked = ({ id }: Member): boolean => id !== undefined && id === packed.asked;
+  const pokemon = (members: readonly Member[]): KitThing[] =>
+    [...members.filter(isAsked), ...members.filter((each) => !isAsked(each))].map(({ name, species }) => ({
+      picture: { pokemon: species },
+      count: 1,
+      name: name.toUpperCase(),
+    }));
   const items = (stacks: readonly Stack[]): KitThing[] =>
     [...stacks]
       .filter(({ quantity }) => quantity > 0)
       .sort((one, other) => other.quantity - one.quantity)
       .map(({ itemId, quantity }) => ({ picture: { icon: packed.itemIcon(itemId) }, count: quantity, name: packed.itemName(itemId).toUpperCase() }));
   const plates: KitPlate[] = [
-    { kind: 'safe', lead: 'padlock', things: [...packed.safePokemon.map(pokemon), ...items(packed.secured)] },
+    { kind: 'safe', lead: 'padlock', things: [...pokemon(packed.safePokemon), ...items(packed.secured)] },
     {
       kind: 'risk',
       lead: packed.packIcon,
-      things: [...packed.riskedPokemon.map(pokemon), ...items(packed.risked)],
+      things: [...pokemon(packed.riskedPokemon), ...items(packed.risked)],
     },
-    { kind: 'home', lead: 'home', things: [...packed.homePokemon.map(pokemon), ...items(packed.home)] },
+    { kind: 'home', lead: 'home', things: [...pokemon(packed.homePokemon), ...items(packed.home)] },
   ];
   return plates.filter((plate) => plate.things.length > 0 || (plate.kind === 'risk' && packed.packAtRisk));
 }

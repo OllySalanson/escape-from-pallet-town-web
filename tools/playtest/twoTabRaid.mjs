@@ -2,6 +2,7 @@
 // 9 Nov bug hunts' two-tab sequence, played as a player plays it.
 //
 //   node tools/playtest/twoTabRaid.mjs <test-mode build url> <out dir> [--port=N] [--window=1200x768]
+//        [--before] [--frozen] [--title [--device=laptop|portrait|small]]
 //
 // Tab A starts a new game with a Charmander holding Leftovers and a Pidgey
 // Lv 12 beside it, takes both to the Raid Arena's bench and jumps in. Tab B
@@ -23,15 +24,21 @@
 // (`run/raidResume.ts`) under a new id, and tab A then wakes and walks out.
 // Its ending must write nothing - no Raid Pack back, nothing banked, the raid
 // tab B is playing still out - and its result screen must say so.
+//
+// `--title` stops at tab B's title, which has to say that the raid is on in
+// another tab, and to stop saying so once tab A has closed.
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, jumpIn, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:4173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const before = args.includes('--before');
 const frozen = args.includes('--frozen');
+const titleOnly = args.includes('--title');
+const device = DEVICES[option('device') ?? 'laptop'];
 const port = option('port');
 const [width, height] = (option('window') ?? '1200x768').split('x').map(Number);
 mkdirSync(out, { recursive: true });
@@ -116,6 +123,29 @@ const play = async () => {
   await sleep(1500);
   const deployed = await saved(tabA);
   console.log(`tab A is out on a raid with ${deployed.raidInFlight?.pokemonIds?.join(', ') ?? '(the save does not say who)'}`);
+
+  if (titleOnly) {
+    const tabB = patient(await browser.openPage('about:blank'));
+    if (device) await emulateDevice(tabB, device);
+    await tabB.send('Page.navigate', { url: page });
+    await tabB.send('Page.bringToFront');
+    await tabB.waitFor(sceneIs('title'));
+    await sleep(2500);
+    const offered = () => tabB.evaluate(`${GAME}.scene.getScene('title').describeForTest().choices.map((each) => [each.label, each.detail].filter(Boolean).join(': ')).join(', ')`);
+    const during = await offered();
+    console.log(`tab B's title, tab A on its raid: ${during}`);
+    await tabB.screenshot(`${out}/${option('device') ?? 'laptop'}-title-raid-elsewhere.png`);
+    expect(/RAID ON IN ANOTHER TAB/.test(during), 'the title says the raid is on in another tab');
+    expect(!/GIVE UP RAID/.test(during), 'and does not offer it to be given up from here');
+    await tabA.close();
+    await sleep(6000);
+    const after = await offered();
+    console.log(`tab B's title, tab A closed: ${after}`);
+    await tabB.screenshot(`${out}/${option('device') ?? 'laptop'}-title-tab-closed.png`);
+    expect(/RAID STILL ON/.test(after) && /GIVE UP RAID/.test(after), 'with that tab closed the raid is this one\'s to go back into');
+    await tabB.close();
+    return;
+  }
 
   if (frozen) {
     // Tab A goes quiet: a frozen background tab, a phone switching apps, a laptop lid.

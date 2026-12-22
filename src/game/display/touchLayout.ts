@@ -65,7 +65,7 @@ export interface TouchLayout {
   readonly trayColumns: number;
   /**
    * The rows the tray across an upright phone was given: two, or more where a
-   * screen names more keys than two rows hold (YOUR THINGS' OUT, LOCK and its
+   * screen names more keys than two rows hold (BAG's OUT, LOCK and its
    * pockets) and the phone has the room above them, or fewer in a fight on a
    * short phone (`LOW_STAGE_HEIGHT`). On its side, two.
    */

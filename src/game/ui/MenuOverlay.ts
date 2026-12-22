@@ -1171,7 +1171,7 @@ function elementBox(element: HTMLElement): RowBox {
   // Only text that is drawn: an icon's name for a screen reader is clipped to
   // nothing, but its line box still hangs below the icon, and counted as ink
   // it made every row with an icon reach half a row lower than it does - so a
-  // pocket heading scrolled to the top of YOUR THINGS was masked as cut.
+  // pocket heading scrolled to the top of BAG was masked as cut.
   const text: number[] = [];
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {

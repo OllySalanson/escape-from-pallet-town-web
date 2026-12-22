@@ -39,7 +39,7 @@ function aRaidBeingWalked({ phase = RunPhase.InRun }: { phase?: RunPhase } = {})
   Object.assign(scene as object, {
     windowPausePlate: null,
     player: { y: 0 },
-    cameras: { main: { worldView: { y: 0 } } },
+    cameras: { main: { scrollX: 0, scrollY: 0 } },
     pendingHubTransition: false,
     sys: {
       isActive: () => state.running && !state.paused,

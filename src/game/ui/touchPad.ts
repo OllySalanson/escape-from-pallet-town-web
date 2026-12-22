@@ -837,7 +837,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
     }
     shown = list;
     // Upright, a screen naming more keys than two rows hold asks for the room
-    // for another row (YOUR THINGS: OUT, LOCK and its pockets); the window is
+    // for another row (BAG: OUT, LOCK and its pockets); the window is
     // laid out again round it and this drawn again into the new tray.
     const rows = layout.orientation === 'portrait' ? rowsWanted(host.scenes(), list, layout.trayColumns) : TRAY_ROWS;
     if (rows !== wantedRows) {

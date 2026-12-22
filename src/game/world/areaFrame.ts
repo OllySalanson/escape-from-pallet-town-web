@@ -42,17 +42,20 @@ export function areaFrame(
   area: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
   view: { readonly width: number; readonly height: number },
   outdoors = false,
+  /** How far past its sides the camera may look, where it is wider than the view. */
+  sides = 0,
 ): AreaFrame {
   const x = area.x * TILE_SIZE;
   const y = area.y * TILE_SIZE;
   const width = area.width * TILE_SIZE;
   const height = area.height * TILE_SIZE;
   const drawn = height + FIGURE_OVERHANG_PX;
-  const left = width < view.width ? x + Math.floor((width - view.width) / 2) : x;
+  const wide = width > view.width;
+  const left = width < view.width ? x + Math.floor((width - view.width) / 2) : x - (wide ? sides : 0);
   const top = height < view.height ? y + Math.floor((height - view.height) / 2) : y;
   const reach = Math.max(view.width, view.height) * 2;
   return {
-    bounds: { x: left, y: top, width: Math.max(width, view.width), height: Math.max(outdoors ? height : drawn, view.height) },
+    bounds: { x: left, y: top, width: wide ? width + sides * 2 : view.width, height: Math.max(outdoors ? height : drawn, view.height) },
     slabs: [
       { x: x - reach, y: y - reach, width: width + reach * 2, height: reach },
       { x: x - reach, y: y + drawn, width: width + reach * 2, height: reach },

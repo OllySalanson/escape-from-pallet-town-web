@@ -95,6 +95,8 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     oweFavour: scene.oweFavour,
     sayFavour: scene.sayFavour,
     showTheBoss: scene.showTheBoss,
+    showWhoSentThem: (then: () => void) => then(),
+    giftTold: scene.giftTold,
     askFavour: scene.askFavour,
     answerFavour: scene.answerFavour,
     sayFirstWords: scene.sayFirstWords,
@@ -549,7 +551,7 @@ describe('at the rail', () => {
   const lookDown = (manager: SaveManager, notReady?: string, answers: readonly boolean[] = [], partySize = 1) => {
     const learned: string[] = [];
     const said: (readonly string[])[] = [];
-    const asked: { question: string; options?: readonly string[]; says?: string; startsOn?: string; keysArmingMs?: number }[] = [];
+    const asked: { question: string; options?: readonly string[]; says?: readonly string[]; startsOn?: string; keysArmingMs?: number }[] = [];
     const refused: string[] = [];
     let atTheEdge = 0;
     const toggled: string[] = [];
@@ -607,12 +609,12 @@ describe('at the rail', () => {
       askInBox: (
         question: string,
         answer: (yes: boolean) => void,
-        options?: { options?: readonly string[]; picture?: { says: string }; startOnNotNow?: boolean; keysArmingMs?: number },
+        options?: { options?: readonly string[]; picture?: readonly { says: string }[]; startOnNotNow?: boolean; keysArmingMs?: number },
       ) => {
         asked.push({
           question,
           options: options?.options,
-          ...(options?.picture ? { says: options.picture.says } : {}),
+          ...(options?.picture ? { says: options.picture.map(({ says }) => says) } : {}),
           ...(options?.startOnNotNow ? { startsOn: options.options?.[1] } : {}),
           ...(options?.keysArmingMs ? { keysArmingMs: options.keysArmingMs } : {}),
         });
@@ -670,7 +672,11 @@ describe('at the rail', () => {
     // Asked as a picture of the kit with PIDGEY along: the locker takes PIDGEY
     // and the Potions it was keeping go AT RISK, shown before the answer (the
     // menus hunt, 2 Dec 2026).
-    expect(first.asked).toEqual([{ question: '', options: ['TAKE PIDGEY', 'NOT NOW'], says: 'SAFE: CHARMANDER, PIDGEY · AT RISK: RAID PACK, POKÉ BALL ×3, POTION ×3 · AT HOME: POKÉ BALL ×2' }]);
+    expect(first.asked).toEqual([{ question: '', options: ['TAKE PIDGEY', 'NOT NOW'], says: [
+      // First on the plate they are on, whichever answer the cursor is on, or a full plate has them as "+1" (a veteran, 22 Dec 2026).
+      'SAFE: PIDGEY, CHARMANDER · AT RISK: RAID PACK, POKÉ BALL ×3, POTION ×3 · AT HOME: POKÉ BALL ×2',
+      'SAFE: CHARMANDER, POTION ×3 · AT RISK: RAID PACK, POKÉ BALL ×3 · AT HOME: PIDGEY, POKÉ BALL ×2',
+    ] }]);
     expect(first.toggled).toEqual(['pidgey-1']);
     expect(first.atTheEdge).toBe(1);
 

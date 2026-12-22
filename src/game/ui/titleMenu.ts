@@ -89,14 +89,30 @@ const plural = (count: number, one: string, many: string): string => `${count} $
  * week, and told somebody back after days away nothing of what they had been
  * doing (the launch look, 11 Dec 2026).
  */
-export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>, raidOut = false): string {
+export function saveDetail(summary: Exclude<SaveSummary, { kind: 'none' }>, raid: TitleRaid = null): string {
   if (summary.kind === 'unreadable') {
     return 'SAVE UNREADABLE';
   }
+  if (raid === 'elsewhere') {
+    return RAID_ELSEWHERE;
+  }
   const doing = summary.mission ? `MISSION ${summary.mission}` : plural(summary.badges, 'BADGE', 'BADGES');
   // A raid still out is where CONTINUE goes, so it is said in place of the count.
-  return raidOut ? `${doing} · RAID STILL ON` : `${summary.pokemon} POKÉMON · ${doing}`;
+  return raid === 'out' ? `${doing} · RAID STILL ON` : `${summary.pokemon} POKÉMON · ${doing}`;
 }
+
+/**
+ * A raid the save has out, as the title finds it: `out` is one to take up again
+ * or give up, and `elsewhere` one another tab is playing now.
+ */
+export type TitleRaid = 'out' | 'elsewhere' | null;
+
+/**
+ * Said of a raid another tab is playing: nothing did until JUMP was pressed at
+ * the pit and refused, a walk through a harbour with nobody in it later (the
+ * veteran of 22 Dec 2026, finding 5).
+ */
+export const RAID_ELSEWHERE = 'RAID ON IN ANOTHER TAB';
 
 /**
  * Oak's word to a friend whose beta game the one-time reset took
@@ -109,17 +125,17 @@ export const RESTART_NOTICE = 'OAK: WELCOME BACK! THE GAME HAS STARTED OVER.';
 
 /**
  * The title's menu; `restarted` when the reset took this device's game and it
- * has none yet, `raidOut` when the save has a raid out that no other window is
- * playing.
+ * has none yet, `raid` when the save has one out. Only one that no other tab is
+ * playing can be given up.
  */
-export function titleMenu(summary: SaveSummary, restarted = false, raidOut = false): TitleMenu {
+export function titleMenu(summary: SaveSummary, restarted = false, raid: TitleRaid = null): TitleMenu {
   const canContinue = summary.kind === 'game';
-  const givesUp = canContinue && raidOut;
+  const givesUp = canContinue && raid === 'out';
   return {
     ...(restarted && summary.kind === 'none' ? { notice: RESTART_NOTICE } : {}),
     initial: canContinue ? 'continue' : 'new',
     choices: [
-      ...(summary.kind === 'none' ? [] : [{ id: 'continue', label: 'CONTINUE', detail: saveDetail(summary, givesUp), enabled: canContinue } as const]),
+      ...(summary.kind === 'none' ? [] : [{ id: 'continue', label: 'CONTINUE', detail: saveDetail(summary, raid), enabled: canContinue } as const]),
       {
         id: 'new',
         label: 'NEW GAME',

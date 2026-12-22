@@ -507,7 +507,7 @@ try {
       const index = () => page.evaluate(`${BASE}.placing?.index ?? null`);
       const places = await page.evaluate(`${BASE}.placing.fixture.places.map((p) => ({ x: p.x, y: p.y }))`);
       const onPage = (tile) => page.evaluate(`(() => { const b = ${BASE}; const cam = b.cameras.main; const r = b.game.canvas.getBoundingClientRect();
-        const sx = r.width / b.scale.width, sy = r.height / b.scale.height;
+        const sx = r.width / b.scale.width * cam.zoom, sy = r.height / b.scale.height * cam.zoom;
         return { x: r.left + (${tile.x} * 16 + 8 - cam.worldView.x) * sx, y: r.top + (${tile.y} * 16 + 8 - cam.worldView.y) * sy }; })()`);
       const placed = () => page.evaluate(`JSON.stringify(JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.fixturePlaces ?? {})`);
       const before = await placed();

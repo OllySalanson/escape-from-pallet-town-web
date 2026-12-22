@@ -553,6 +553,9 @@ its log for two minutes of silence can tell a hang from a long stretch of play.
 On a phone a fight's row is tapped where it is on the glass, through the battle
 camera's scroll and zoom.
 
+`askedAtTheEdge.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small]` walks up to the gate with an EEVEE at base that has never
+been on a raid: "TAKE EEVEE" has to show them first on SAFE, and NOT NOW first AT HOME.
+
 `gateArrow.mjs <test-mode build url> <out dir> [--device=laptop|portrait|small] [--balls=...]` takes each of Oak's three balls on a new game,
 reads everything out and then presses nothing: the arrow in the gate has to be lit straight ahead of them and `[SPACE] JUMP` drawn from every
 one, neither before BLUE has gone in, and walking up has to look down.
@@ -692,13 +695,16 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
-`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--expect-oak] [--port=N]`
+`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
 `end.storage.json`), CONTINUE pressed, and where they stand, how far off Oak
 is and every box said printed and photographed until nobody is leading them.
 `--close-at` closes the tab on the first box that says those words and comes
-back again, `--expect-oak` fails unless he is beside them, and several saves go
+back again (`film:boss` is the middle of that film, with `&films` on the url),
+`--expect` fails unless those words or that film are met after it,
+`--walk-up` goes up to the counter of a room they are left in,
+`--expect-oak` fails unless he is beside them, and several saves go
 through one browser, about ten seconds each (`docs/screens/oak-beside-on-continue/`).
 `--arrive=raid` comes home from a raid with the save instead of off CONTINUE and
 `--arrive=hall` walks in at THE RAID ARENA's door; `--answer` answers Joy's
@@ -1237,14 +1243,15 @@ and so does `pokedexMet.mjs`. `docs/screens/raid-survives-reload/` is what
 loses the page during the jump itself, at the rail, in the hop and in the fall,
 and wants them to come down where they were falling to with everything they packed.
 
-`twoTabRaid.mjs <test-mode build url> <out dir> [--port=N] [--before] [--frozen]`
+`twoTabRaid.mjs <test-mode build url> <out dir> [--port=N] [--before] [--frozen] [--title [--device=laptop|portrait|small]]`
 is the other two-tab case: a fresh second tab, whose copy of the save is
 current, at the base while a raid is out in the first. It leaves the deployed
 Pidgey at the Day-Care and takes the deployed Charmander's Leftovers at BILL'S
 PC, then runs tab A's clock out, and fails if the base touched either or the
 wipe did not take the Pidgey. `--frozen` freezes tab A mid-raid instead, lets
 tab B take the raid up (`run/raidResume.ts`) and then walks tab A out; nothing
-may be banked and tab B's raid must still be out.
+may be banked and tab B's raid must still be out. `--title` only looks at tab
+B's title, which has to say the raid is on in another tab until that tab closes.
 `--before` reports what a build without the fix does rather than failing. A
 plain build asks a name on the title, which it answers LATER.
 `docs/screens/two-tab-raid/` is what it photographs.
@@ -1500,6 +1507,8 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `labelTaps.mjs <test-mode build url> <dir> [--device=iphone|small|narrow] [--before]` taps the keys the game draws on itself, by real touches on a phone: LOOK DOWN at THE RAID ARENA's rail, BACK on the coin telescope, "stop" and "leave" on POKéMON JUMP, and the ring of a second raid's landing. It fails if one does not do what it says (`docs/screens/label-taps/`). A phone must be emulated before the page opens: Phaser listens for touches only on a page that had them when it started, and a driver that turns them on later is ignored without a word.
 
 `tapToWalk.mjs <build url> <dir> [--device=portrait|desktop-touch] [--port=N] [--only=raid|harbour]` plays a fresh save by finger in the yard, THE RAID ARENA's hall and a first raid: a spot round something tapped and walked to, a spot nobody can get to refused with the red cross, the pad pressed against a walk, and on a desktop window a mouse click on the ground that must walk nobody; run it at real speed on a plain build and on `main`'s for the before pictures (`docs/screens/tap-to-walk/`). A driver tapping the world waits for the camera to stop (it leads the way the player faces) and makes one touch first, because the first touch after a key puts the game in touch play and the view moves under the finger; a picture of the moment of a tap sleeps Phaser's own loop (`game.loop.sleep()`) while it is taken, which works in any build.
+
+`tapThePit.mjs <test-mode build url> <dir> [--device=portrait|small|desktop] [--ways=<id>,<id>]` taps THE RAID ARENA's gate, the pit beside it and the light of a way in from the hall's door, and says where each walked the player (`docs/screens/tap-the-pit/`).
 
 `tapInstruments.mjs <test-mode build url> <dir> [--device=name]` plays a new save's first raid by finger on a phone held sideways (740x360 by default) and taps the clock and then the compass where the HUD seated them: neither may walk the player, nor draw a ring or a cross (`RaidHud.holds`; `docs/screens/tap-instruments/`).
 

@@ -6,10 +6,22 @@ import { BASE_SIGNS, getBaseMapWithEveryPlace } from './baseMap';
 import { doorAt } from './doors';
 import { CLOUD_BANK_COUNT, isUnderCloud } from './harbourCloud';
 import { HARBOUR_LANDMARKS, landmarkFaced } from './landmarks';
-import { missionsDone, POSTER_FALL_MS, posterDrop, posterOn, postersAreUp, TURN_AT, WANTED_POSTERS } from './wantedPosters';
+import { bossFilmOwed, missionsDone, POSTER_FALL_MS, posterDrop, posterOn, postersAreUp, TURN_AT, WANTED_POSTERS } from './wantedPosters';
 
 const errands = (count: number) =>
   BANK_MISSIONS.slice(0, count).map(({ errand }) => ({ id: errand.id, status: 'completed' as const, found: 1, lossesHeard: 1 }));
+
+describe('the film of whoever sent TEAM PLANET', () => {
+  it("is owed from OAK'S PARCEL coming home until it has been seen, and then the next from half of the ring, and never with all of it home", () => {
+    const parcel = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'oaks-parcel') + 1;
+    for (let home = 0; home <= CLOUD_BANK_COUNT; home += 1) {
+      const owed = home >= CLOUD_BANK_COUNT ? null : home >= TURN_AT ? 'turn' : home >= parcel ? 'boss' : null;
+      expect(bossFilmOwed({ errands: errands(home) }), `${home} home`).toBe(owed);
+      expect(bossFilmOwed({ errands: errands(home), filmsSeen: ['boss'] }), `${home} home, the first seen`).toBe(owed === 'turn' ? 'turn' : null);
+      expect(bossFilmOwed({ errands: errands(home), filmsSeen: ['boss', 'turn'] }), `${home} home, both seen`).toBeNull();
+    }
+  });
+});
 
 describe("TEAM PLANET's posters of the player on the town's walls", () => {
   it('go up when half of the ring is home, and not a mission sooner', () => {

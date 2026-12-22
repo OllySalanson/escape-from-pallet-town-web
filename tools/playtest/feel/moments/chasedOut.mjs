@@ -1,4 +1,7 @@
 // The last seconds of the clock with a hunter close behind, run home to a way out and out by it: the heart, the colour going, the heels and the last step all at once.
+// `LASTS=8400` stays with them on the ride home.
+const { LASTS = '5400' } = process.env;
+
 export default async ({ page, deploy, world, press, wait, film }) => {
   await deploy({ raids: 4, missions: 3, level: 12, starter: 'Charmander' });
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
@@ -54,8 +57,8 @@ export default async ({ page, deploy, world, press, wait, film }) => {
   // Where they are, so a walk that was stopped says where.
   const note = async () => said.push(await world(`w.currentTile.x + ',' + w.currentTile.y + ' ' + (w.hunterStepsAway?.() ?? '-') + '@' + Math.round(w.runSession.manager.snapshot().remainingMs / 100) / 10`));
   const keys = {};
-  for (let at = 600; at < 5400; at += 30) keys[at] = at % 600 === 0 ? async () => { await note(); await steer(); } : steer;
-  await film(5400, keys);
+  for (let at = 600; at < Number(LASTS); at += 30) keys[at] = at % 600 === 0 ? async () => { await note(); await steer(); } : steer;
+  await film(Number(LASTS), keys);
   if (held) await page.keyUp(held);
   console.log(JSON.stringify(from), 'steps away @ clock:', said.join(' | '));
 };

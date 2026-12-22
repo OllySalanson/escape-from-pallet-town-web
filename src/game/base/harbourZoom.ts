@@ -1,4 +1,4 @@
-import { CAPTION_BAND } from '../world/depths';
+import { roomZoom, type RoomSize } from '../display/roomZoom';
 import { TILE_SIZE } from '../worldMap';
 
 /**
@@ -17,20 +17,26 @@ import { TILE_SIZE } from '../worldMap';
  * the middle as before.
  *
  * Only the world is drawn larger: the dialogue box, the hint, the place's board
- * and every caption keep their size (`BaseScene`'s screen camera, and
- * `ui/WorldLabel.ts`). A window wider than tall - a desktop's, a phone on its
- * side - is drawn as it always was, and so is THE RAID ARENA's hall, whose
- * camera leans and dives by rules of its own. A raid is not the harbour: drawn
- * twice over it would see half as far across as a desktop does, so it never is.
+ * and every caption keep their size (`display/screenCamera.ts`, and
+ * `ui/WorldLabel.ts`). In a window wider than tall - a desktop's, a phone on
+ * its side - the yard is drawn as it always was, and a room as many times over
+ * as most of it still shows at (`display/roomZoom.ts`, the rule a raid's rooms
+ * go by too). THE RAID ARENA's hall, whose camera leans and dives by rules of
+ * its own, never is, and nor is a raid out of doors: drawn twice over it would
+ * see half as far across as a desktop does.
  */
 export const UPRIGHT_ZOOM = 2;
 
 /**
- * How many times over the harbour is drawn: twice anywhere but the hall in a
- * window taller than wide (`display/viewport.ts`'s `viewportSize`), else once.
+ * How many times over a place of the harbour is drawn: twice anywhere but the
+ * hall in a window taller than wide (`display/viewport.ts`'s `viewportSize`),
+ * and in any other by the room's own size. `room` is null out in the yard.
  */
-export function harbourZoom(held: { readonly width: number; readonly height: number }, place: { readonly hall: boolean }): number {
-  return !place.hall && held.height > held.width ? UPRIGHT_ZOOM : 1;
+export function harbourZoom(held: RoomSize, place: { readonly hall: boolean; readonly room: RoomSize | null }, screen: RoomSize): number {
+  if (place.hall) {
+    return 1;
+  }
+  return held.height > held.width ? UPRIGHT_ZOOM : place.room ? roomZoom(place.room, screen) : 1;
 }
 
 /**
@@ -45,46 +51,18 @@ export function harbourZoom(held: { readonly width: number; readonly height: num
 export const ROOM_DARK_MARGIN = 2 * TILE_SIZE;
 
 /**
+ * The same on a wide window, where a room drawn twice over is a tile and a
+ * half taller than the view: a tile at its sides and nothing over or under it.
+ * Two tiles of dark under the mat pushed the far wall, and JOY at her counter,
+ * off the top of the screen as the player walked in to see her.
+ */
+export const WIDE_ROOM_DARK_MARGIN = { across: TILE_SIZE, down: 0 } as const;
+
+/**
  * Where a camera may look along one side of a place, in the world's pixels:
  * a place narrower than the view stands still in the middle of it, and a
  * bigger one is followed out to `margin` past its edges.
  */
 export function placeSpan(size: number, view: number, margin: number): { readonly start: number; readonly length: number } {
   return size < view ? { start: Math.floor((size - view) / 2), length: view } : { start: 0 - margin, length: size + margin * 2 };
-}
-
-/**
- * Whether the screen's own camera draws a thing while the harbour is drawn
- * twice over (`BaseScene.routeToCameras`): one fixed to the screen and drawn
- * over the world - the dialogue box, the hint, the place's board, the way
- * mark's arrow at the edge. One fixed to the screen but laid among the world's
- * layers, under the captions, is the world's: the night's wash
- * (`harbourNight.ts`), drawn by the screen's camera after the whole world,
- * washed every caption and figure at night.
- */
-export function drawnByTheScreen(thing: { readonly scrollFactorX?: number; readonly scrollFactorY?: number; readonly depth?: number }): boolean {
-  return thing.scrollFactorX === 0 && thing.scrollFactorY === 0 && (thing.depth ?? 0) >= CAPTION_BAND;
-}
-
-export interface ZoomRect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-/** Where the camera's view starts, in the world's pixels: Phaser's `worldView`. */
-export interface ViewCorner {
-  readonly left: number;
-  readonly top: number;
-}
-
-/** A rectangle drawn on the screen, in the world's pixels under it. */
-export function screenRectOnWorld(rect: ZoomRect, view: ViewCorner, zoom: number): ZoomRect {
-  return { x: view.left + rect.x / zoom, y: view.top + rect.y / zoom, width: rect.width / zoom, height: rect.height / zoom };
-}
-
-/** A rectangle of the world, where it is drawn on the screen. */
-export function worldRectOnScreen(rect: ZoomRect, view: ViewCorner, zoom: number): ZoomRect {
-  return { x: (rect.x - view.left) * zoom, y: (rect.y - view.top) * zoom, width: rect.width * zoom, height: rect.height * zoom };
 }
