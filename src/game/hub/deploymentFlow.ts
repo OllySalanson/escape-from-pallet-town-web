@@ -10,6 +10,7 @@ import {
   getItemById,
   gridCells,
   isFoundOnly,
+  isPack,
   ItemCategory,
   packContents,
   packGridFor,
@@ -273,6 +274,7 @@ export class DeploymentFlow {
     lastPack: Readonly<Record<string, number>> = {},
     leftOut: readonly string[] = [],
     lastFilled: Readonly<Record<string, number>> = {},
+    lastWorn?: string,
   ) {
     this.stash = stash;
     this.partnerSpecies = new Set(
@@ -283,7 +285,7 @@ export class DeploymentFlow {
     this.secureGrowth = capacity.secureGrowth;
     this.securePokemonSlots = capacity.pokemon;
     this.preference = preference;
-    this.packItemIdValue = bestPackIn(stash.listItems());
+    this.packItemIdValue = isPack(lastWorn ?? '') && stash.itemCount(lastWorn ?? '') > 0 ? (lastWorn as PackItemId) : bestPackIn(stash.listItems());
     this.bagSeats = arrangements.bag;
     this.secureSeats = arrangements.secure;
     this.bagArranged = arrangements.bag.items.length > 0 || arrangements.bag.cargo.length > 0;
@@ -689,6 +691,11 @@ export class DeploymentFlow {
     return this.setItemQuantity(itemId, this.itemQuantity(itemId) + more) === undefined;
   }
 
+  /** The pack worn, where it is not simply the biggest there is: a smaller one is a choice, and is kept as one. */
+  public get packWorn(): PackItemId | undefined {
+    return this.packItemId === bestPackIn(this.stash.listItems()) ? undefined : this.packItemId;
+  }
+
   /**
    * What is packed less whatever the default put in and the player has not
    * touched since - the part of the pack that is the player's own choice, and
@@ -823,20 +830,16 @@ export class DeploymentFlow {
   }
 
   /**
-   * What is in the secure container: loadout supplies the player put in it, and
-   * room set aside for the found goods they expect to bring back - materials,
-   * and the money they have not picked up yet.
-   *
-   * A supply is capped at what is actually packed, so a stack shrunk at base
-   * cannot protect more than deploys. A found good is never packed - it is
-   * found - so its entry is the room reserved for it, and how much of that room
-   * is filled is decided by the pack at the end of the raid.
+   * What is in the secure container: supplies out of the pack, each capped at
+   * what is actually packed, so a stack shrunk at base cannot protect more than
+   * deploys. Nothing is asked about finds: a square left empty keeps the first
+   * one that fits (`run/firstLootKept.ts`).
    */
   public get securedItems(): readonly ItemStack[] {
     return [...this.securedItemCounts]
       .map(([itemId, quantity]) => ({
         itemId,
-        quantity: isFoundOnly(itemId) ? quantity : Math.min(quantity, this.itemQuantity(itemId)),
+        quantity: Math.min(quantity, this.itemQuantity(itemId)),
       }))
       .filter((item) => item.quantity > 0);
   }
@@ -970,8 +973,7 @@ export class DeploymentFlow {
 
   /** How many of one kind is in the secure container. */
   public secureQuantity(itemId: ItemId): number {
-    const held = this.securedItemCounts.get(itemId) ?? 0;
-    return isFoundOnly(itemId) ? held : Math.min(held, this.itemQuantity(itemId));
+    return Math.min(this.securedItemCounts.get(itemId) ?? 0, this.itemQuantity(itemId));
   }
 
   /**
@@ -1413,7 +1415,7 @@ export class DeploymentFlow {
   public setSecureSquares(itemId: ItemId, squares: number): string | undefined {
     this.secureTouched = true;
     const step = stackSizeOf(itemId);
-    const ceiling = this.secureCeiling(itemId);
+    const ceiling = this.itemQuantity(itemId);
     const current = this.secureQuantity(itemId);
     const wanted = Math.max(0, Math.min(this.secureLimit(itemId), squares));
     const next = Math.min(ceiling, wanted * step);
@@ -1442,7 +1444,7 @@ export class DeploymentFlow {
    */
   public secureLimit(itemId: ItemId): number {
     const step = stackSizeOf(itemId);
-    const ceiling = this.secureCeiling(itemId);
+    const ceiling = this.itemQuantity(itemId);
     const others = { ...this.securedContents };
     delete others[itemId];
     let squares = 0;
@@ -1460,13 +1462,6 @@ export class DeploymentFlow {
     return squares;
   }
 
-  /** The most units of a kind the container could ever hold, room aside. */
-  private secureCeiling(itemId: ItemId): number {
-    return isFoundOnly(itemId)
-      ? gridCells(this.secureGrid) * stackSizeOf(itemId)
-      : this.itemQuantity(itemId);
-  }
-
   private noRoomInContainerMessage(): string {
     return this.securedCargo.length > 0
       ? `No room - ${this.securedCargo.map((piece) => piece.name.toUpperCase()).join(' and ')} ${this.securedCargo.length === 1 ? 'is' : 'are'} taking RESCUE. Take a Pokémon out, or grow it.`
@@ -1476,11 +1471,8 @@ export class DeploymentFlow {
   /** Whether one more square of a kind would go into the secure container. */
   public secureHasRoomFor(itemId: ItemId): boolean {
     const step = stackSizeOf(itemId);
-    const ceiling = isFoundOnly(itemId)
-      ? gridCells(this.secureGrid) * step
-      : this.itemQuantity(itemId);
     return (
-      this.secureQuantity(itemId) < ceiling &&
+      this.secureQuantity(itemId) < this.itemQuantity(itemId) &&
       fitsInGrid(
         { ...this.securedContents, [itemId]: this.secureQuantity(itemId) + step },
         this.secureGrid,

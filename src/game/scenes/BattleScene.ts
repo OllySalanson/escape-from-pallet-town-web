@@ -6757,15 +6757,15 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    const result = this.hunterBattle
-      ? resolveHunterBattleLoss(this.runSession)
-      : this.runSession.manager.resolveWipe();
-    const snapshot = this.runSession.manager.snapshot();
     // What the raid was still carrying when it ended - the bag it deployed
     // with, spent down by this fight. The persisted save's bag was read here
     // once; that is the free-roam inventory and has nothing to do with the
     // raid, so a wipe report priced supplies the raid never carried.
     const carriedOut = this.bag.toJSON();
+    const result = this.hunterBattle
+      ? resolveHunterBattleLoss(this.runSession, carriedOut)
+      : this.runSession.manager.resolveWipe(undefined, carriedOut);
+    const snapshot = this.runSession.manager.snapshot();
     // The pack is also what divides the loss: only a secured supply still in it
     // comes home, and only what is still in it was destroyed with the raid.
     const wipe = buildWipeSettlement(snapshot.secureSlot.items ?? [], carriedOut);

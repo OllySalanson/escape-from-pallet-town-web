@@ -5,7 +5,7 @@
 //    THE FIELD-MOVE COURSE as well as POKéMON JUMP (and nothing of the yard is
 //    left showing beside a whole screen);
 //  - every gym leader waiting on THE RAID ARENA's far floor to spar;
-//  - B's storage jumping a pocket at a time on Page Down, and its help bar;
+//  - a disc read at B's bag, and its help bar;
 //  - P's list ending inside its window, above the help bar;
 //  - the Hauler frame from behind, with the head still a head;
 //  - the night by the board.
@@ -164,31 +164,18 @@ try {
   await wait(300);
   await backToYard();
 
-  // 4. B: the stash a pocket at a time, on Q and E.
+  // 4. B: a disc read at home - the teach screen's cards and its help bar.
   await press('KeyB');
-  await until(`!!document.querySelector('.things-menu [data-grid-owner="stash"]')`, 'YOUR THINGS');
+  await until(`!!document.querySelector('.bag-menu [data-grid-owner="stash"]')`, 'BAG');
   await wait(400);
-  await shoot('06-things');
-  const pocketOf = () => page.evaluate(`document.querySelector('.things-menu .things-tab.is-here')?.dataset.pocketTab ?? null`);
-  const pockets = [await pocketOf()];
-  for (let jump = 0; jump < 12; jump += 1) {
-    await press('KeyE');
-    await wait(100);
-    const now = await pocketOf();
-    if (now === pockets.at(-1)) break;
-    pockets.push(now);
-  }
-  console.log(`pockets by E: ${pockets.join(' > ')}`);
-  if (pockets.length < 5) fail(`E went through only ${pockets.length} pockets`);
-  await shoot('07-things-last-pocket');
-  // A disc read at home: the teach screen's cards and its help bar.
-  await page.evaluate(`document.querySelector('.things-menu [data-grid-piece^="cargo:tm"], .things-menu [data-grid-piece^="cargo:hm"]')?.focus()`);
+  await shoot('06-bag');
+  await page.evaluate(`document.querySelector('.bag-menu [data-grid-piece^="cargo:tm"], .bag-menu [data-grid-piece^="cargo:hm"]')?.focus()`);
   await press('KeyU');
-  await until(`!!document.querySelector('.things-menu [data-pupil]')`, 'the teach screen');
+  await until(`!!document.querySelector('.bag-menu [data-pupil]')`, 'the teach screen');
   await wait(300);
   await press('Enter');
   await wait(300);
-  await shoot('07b-teach-at-home');
+  await shoot('07-teach-at-home');
   const help = await page.evaluate(`(() => { const h = [...document.querySelectorAll('.px-help')].at(-1); return h ? h.scrollHeight - h.clientHeight : null; })()`);
   console.log(`teach help bar overflow: ${help}px`);
   if (help === null || help > 2) fail(`the teach screen's help runs ${help}px past its bar`);
@@ -197,7 +184,7 @@ try {
   await press('Escape');
   await wait(300);
   await press('KeyB');
-  await until(`!document.querySelector('.things-menu')`, 'YOUR THINGS closed');
+  await until(`!document.querySelector('.bag-menu')`, 'BAG closed');
 
   // 5. P: the list ends inside its window.
   await press('KeyP');

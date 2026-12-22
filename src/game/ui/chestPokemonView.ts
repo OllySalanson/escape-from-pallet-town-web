@@ -46,7 +46,7 @@ export type ChestTab = 'things' | 'pokemon';
 export function chestTabs(here: ChestTab): string {
   const tab = (id: ChestTab, key: string, words: string): string =>
     `<button type="button" class="chest-tab${id === here ? ' is-here' : ''}" data-chest-tab="${id}" tabindex="-1"${id === here ? ' aria-current="page"' : ''}><span class="things-cap" aria-hidden="true">${key}</span>${words}</button>`;
-  return `<nav class="chest-tabs" aria-label="The chest">${tab('things', 'B', 'Things')}${tab('pokemon', 'P', 'Pokémon')}</nav>`;
+  return `<nav class="chest-tabs" aria-label="The chest">${tab('things', 'B', 'Bag')}${tab('pokemon', 'P', 'Pokémon')}</nav>`;
 }
 
 export interface ChestPokemonState {

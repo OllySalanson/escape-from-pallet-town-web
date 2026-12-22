@@ -102,6 +102,8 @@ export function flowForGame(game: RestoredGame): DeploymentFlow {
     game.raidProgress.packLeftOut,
     // And what was packed for the player is packed again, no less of it.
     game.raidProgress.packFilled,
+    // In the pack they last put on.
+    game.raidProgress.packWorn,
   );
 }
 

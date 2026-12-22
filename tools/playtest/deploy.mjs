@@ -290,13 +290,13 @@ export async function openHallPanel(page, panel, options = {}) {
   const until = options.until ?? ((expression, what) => page.waitFor(expression, { what }));
   const settle = options.wait ?? sleep;
   const settleMs = options.settleMs ?? 180;
-  // The bench is YOUR TEAM, the rack YOUR THINGS and the looking glass RESCUE,
+  // The bench is YOUR TEAM, the rack BAG and the looking glass RESCUE,
   // on the hall's own choices (\`BaseScene.openHallPanel\`).
   const showing =
     panel === 'bench'
       ? sceneIs('team')
       : panel === 'rack'
-        ? `${sceneIs('things')} && Boolean(document.querySelector('#screens .things-menu'))`
+        ? `${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-menu.is-bag'))`
         : panel === 'locker'
           ? `Boolean(${GAME}.scene.getScene('base')?.rescue?.describeForTest().ready)`
           : panel === 'rim'
@@ -677,18 +677,15 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
     }
     await sleep(150);
   }
-  // --pack=itemId[:n],.. packs exactly n of a supply, and --secure=itemId[:n],..
-  // keeps n squares of a kind in the locker, both in YOUR THINGS - the rack and
-  // the locker open it - by the keys a player presses: BACKSPACE takes one out
-  // of the pack, ENTER packs one from home, L keeps one (a found kind's room is
-  // kept from home). The stash's medicine is packed by default
-  // (\`DeploymentFlow.packMedicine\`), so \`--pack=potion:0\` is how a raid goes
-  // out with none.
-  if (pack.length > 0 || secure.length > 0) {
+  // --pack=itemId[:n],.. packs exactly n of a supply at BAG, which the rack
+  // opens, by the keys a player presses: BACKSPACE on one in the bag puts it
+  // back and ENTER on one in the chest puts it in. The stash's medicine is
+  // packed by default (`DeploymentFlow.packMedicine`), so `--pack=potion:0` is
+  // how a raid goes out with none.
+  if (pack.length > 0) {
     await openHallPanel(page, 'rack', { press, until, wait });
-    const things = '#screens .things-menu';
     const focusAndPress = async (selector, key) => {
-      const found = await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(`${things} ${selector}`)}); if (!b) return false; b.focus(); return true; })()`);
+      const found = await page.evaluate(`(() => { const b = document.querySelector(${JSON.stringify(`#screens .bag-menu ${selector}`)}); if (!b) return false; b.focus(); return true; })()`);
       if (found) {
         await press(key);
         await sleep(150);
@@ -701,63 +698,41 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
         // one out at a time, until none is packed
       }
       for (let i = 0; i < Number(count); i += 1) {
-        if (!(await focusAndPress(`[data-grid-piece="cargo:${itemId}"]`, 'Enter'))) {
+        if (!(await focusAndPress(`[data-grid-piece="cargo:${itemId}"]:not(.is-gone)`, 'Enter'))) {
           throw new Error(`deploy: no ${itemId} at home to pack`);
         }
       }
     }
-    // A find not at home yet - a mission's thing still out in the vale, say -
-    // has its room kept on the locker's ROOM FOR A FIND list (`hub/findRoom.ts`),
-    // opened from the locker card's button and kept by ENTER on its row.
-    const keepRoomForAFind = async (itemId) => {
-      const opened = await page.evaluate(`(() => { const b = document.querySelector('${things} [data-find-open]'); if (!b) return false; b.click(); return true; })()`);
-      if (!opened) {
-        return false;
-      }
-      await sleep(150);
-      const kept = await focusAndPress(`[data-find="${itemId}"]:not([aria-disabled])`, 'Enter');
-      await page.evaluate(`document.querySelector('[data-find-close]')?.click()`);
-      await sleep(150);
-      return kept;
-    };
-    if (secure.length > 0) {
-      // The locker keeps the team's best Pokémon by itself, and a first-stage
-      // one is all four squares a save starts with - so a driver asking for
-      // gear lets the Pokémon go first, as a player choosing gear would: L on
-      // it in the locker's own squares (the team strip over the pack is drawn
-      // only while one of the team is at risk), or on the strip.
-      for (
-        let guard = 0;
-        guard < 6 && ((await focusAndPress('[data-grid="locker"] [data-grid-piece^="cargo:"]', 'KeyL')) || (await focusAndPress('[data-team-member].is-locked', 'KeyL')));
-        guard += 1
-      ) {
-        // one let go at a time
-      }
-    }
-    for (const entry of secure) {
-      const [itemId, count = '1'] = entry.split(':');
-      // BACKSPACE on it in the locker's squares, or - the locker shut, while
-      // all it keeps is what the pack shows - L on it padlocked in the pack.
-      for (
-        let guard = 0;
-        guard < 99 &&
-        ((await focusAndPress(`[data-grid="locker"] [data-grid-piece$=":${itemId}"]`, 'Backspace')) ||
-          (await focusAndPress(`[data-grid="pack"] .is-locked[data-grid-piece$=":${itemId}"]`, 'KeyL')));
-        guard += 1
-      ) {
-        // one let go at a time, until the locker keeps none
-      }
-      for (let i = 0; i < Number(count); i += 1) {
-        const kept = (await focusAndPress(`[data-grid="pack"] [data-grid-piece$=":${itemId}"]:not(.is-locked)`, 'KeyL')) ||
-          (await focusAndPress(`[data-grid-piece="cargo:${itemId}"]`, 'KeyL')) ||
-          (await keepRoomForAFind(itemId));
-        if (!kept) {
-          throw new Error(`deploy: nothing of ${itemId} for the locker to keep`);
-        }
-      }
-    }
     await press('Escape');
-    await until(`!${sceneIs('things')}`, 'the hall again after YOUR THINGS');
+    await until(`!${sceneIs('things')}`, 'the hall again after BAG');
+  }
+  // --secure=species or --secure=bag has RESCUE keep a friend, or what heals in
+  // the bag, by the arrows and SPACE (`base/atRescue.ts`). Whatever room is
+  // left there keeps the first find that fits, which nobody chooses.
+  if (secure.length > 0) {
+    await openHallPanel(page, 'locker', { press, until, wait });
+    const rescue = () => page.evaluate(`${GAME}.scene.getScene('base').rescue.describeForTest()`);
+    const still = `(() => { const r = ${GAME}.scene.getScene('base').rescue?.describeForTest(); return Boolean(r?.ready) && !r.moving; })()`;
+    for (const who of secure) {
+      const id = who === 'bag' ? 'the-bag' : who;
+      for (let step = 0; step < 9 && (await rescue()).chosen !== id; step += 1) {
+        await press('ArrowRight');
+        await wait(120);
+      }
+      const isSafe = ({ bag, friends }) => (id === 'the-bag' ? Array.isArray(bag) : friends.some((each) => each.who === id && each.safe));
+      const now = await rescue();
+      if (now.chosen !== id) {
+        throw new Error(`deploy: no ${who} at RESCUE to keep safe`);
+      }
+      if (!isSafe(now)) {
+        await press('Space');
+        await wait(120);
+        await until(still, 'everybody at rest at RESCUE');
+      }
+      if (!isSafe(await rescue())) {
+        throw new Error(`deploy: RESCUE would not keep ${who}`);
+      }
+    }
   }
   // Where to drop in is chosen at the rim, by the id a row carries, because two
   // rows can share a map's name - and from there it is over the fence.

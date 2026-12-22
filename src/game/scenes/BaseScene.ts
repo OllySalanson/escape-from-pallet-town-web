@@ -622,7 +622,7 @@ let lastJumpedFrom: GridPosition | null = null;
 /** The way in this page last went by, and what for: what the hall next opens on (`landingToOpenOn`). */
 let lastLandedBy: LastLanding | null = null;
 /** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
-const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] THINGS   [ESC] BACK';
+const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] BAG   [ESC] BACK';
 /** And at RESCUE (`base/atRescue.ts`). */
 const RESCUE_HINT = '[SPACE] KEEP SAFE   [P] TEAM   [B] BAG   [ESC] BACK';
 const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
@@ -950,7 +950,7 @@ interface BaseControls {
   readonly back: Phaser.Input.Keyboard.Key;
   /** O: the favours list (`hub/favourList.ts`), on the key Oak's wireless is on in a raid. */
   readonly favours: Phaser.Input.Keyboard.Key;
-  /** B: YOUR THINGS (`scenes/ThingsScene.ts`), on the key the raid's pack is on. */
+  /** B: BAG (`scenes/ThingsScene.ts`), on the key the raid's pack is on. */
   readonly things: Phaser.Input.Keyboard.Key;
   /** P: YOUR TEAM (`scenes/TeamScene.ts`), on the key the raid's party is on. */
   readonly team: Phaser.Input.Keyboard.Key;
@@ -1632,7 +1632,7 @@ export class BaseScene extends Phaser.Scene {
     // At the edge the pad's own OK jumps and its arrows choose, and at RESCUE it
     // is OK that puts a friend up; these are the rest of either.
     if (this.closeUp) {
-      return asExtra([letterShortcut('P', 'TEAM'), letterShortcut('B', 'THINGS'), { code: 'Escape', label: 'BACK' }]);
+      return asExtra([letterShortcut('P', 'TEAM'), letterShortcut('B', 'BAG'), { code: 'Escape', label: 'BACK' }]);
     }
     if (this.seaGlass) {
       return asExtra(shortcutsInHint(this.seaGlass.padKeys()));
@@ -3791,7 +3791,7 @@ export class BaseScene extends Phaser.Scene {
       this.openTeam();
       return;
     }
-    // The rack is YOUR THINGS, on the hall's own choices: one screen for what
+    // The rack is BAG, on the hall's own choices: one screen for what
     // the next raid carries, wherever it is asked (the pack flow of 26 Nov 2026).
     if (view === 'rack') {
       this.walkPlan = null;
@@ -3833,7 +3833,7 @@ export class BaseScene extends Phaser.Scene {
       this.saveManager.chooseBench(changed);
     }
     // The pack, for the same reason: the rack is built afresh from the save too.
-    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou);
+    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou, flow.packWorn);
   }
 
   /** Back from a panel: what was chosen in it now stands in the room. */
@@ -4004,8 +4004,7 @@ export class BaseScene extends Phaser.Scene {
       riskedPokemon: flow.riskedPokemon.map(member),
       packAtRisk,
       packIcon: itemIconName(packId ?? FALLBACK_PACK_ID),
-      // Room kept for what might be found is not a thing going over.
-      secured: flow.securedItems.filter(({ itemId }) => !isFoundOnly(itemId)),
+      secured: flow.securedItems,
       risked: flow.riskedItems,
       homePokemon: stash.listPokemon().filter(({ id }) => !going.has(id)).map(member),
       home: Object.entries(stash.listItems())
@@ -4046,7 +4045,7 @@ export class BaseScene extends Phaser.Scene {
       safe: [
         ...(partner === undefined ? [] : [member(partner)]),
         ...flow.securedPokemon.map(member),
-        ...biggestFirst(flow.securedItems.filter(({ itemId }) => !isFoundOnly(itemId))).map(stack),
+        ...biggestFirst(flow.securedItems).map(stack),
       ],
     };
   }
@@ -4278,7 +4277,7 @@ export class BaseScene extends Phaser.Scene {
    * walk and Joy's, BLUE at the rail, the partner out of its ball, the camera
    * away at a part of the harbour waking, the harbour's last cheer, a door or
    * the bed going dark. Every frame of one ends before the yard's lists are
-   * read (`updateWalking`), so THINGS, TEAM and the rest stood lit on the pad
+   * read (`updateWalking`), so BAG, TEAM and the rest stood lit on the pad
    * all through Oak's walks and a finger on them opened nothing (the phone
    * hunt, 8 Dec 2026).
    */
@@ -7848,7 +7847,7 @@ export class BaseScene extends Phaser.Scene {
     });
   }
 
-  /** Who comes home whatever happens, written down as YOUR THINGS writes it. */
+  /** Who comes home whatever happens, written down as BAG writes it. */
   private keepTheRescue(flow: DeploymentFlow): void {
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
     this.saveManager.recordSecurePreference(flow.securePreference);
@@ -11740,15 +11739,9 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * YOUR THINGS (`scenes/ThingsScene.ts`): storage and the next raid's pack, a
-   * side panel over the paused harbour, anywhere in it. In the hall it shows the
-   * pack the rack has out. Coming back, the save is read again, because a disc
-   * or a stone may have been used.
-   */
-  /**
-   * THE CHEST in THE BOLTHOLE: its lid thrown back for a moment, then the
-   * things it holds, on the screen B opens anywhere, headed with the chest.
-   * The lid shuts again as the screen closes.
+   * THE CHEST in THE BOLTHOLE: its lid thrown back for a moment, then what it
+   * holds, on the screen B opens anywhere, what never leaves home as well. The
+   * lid shuts again as the screen closes.
    */
   private openChest(): void {
     if (this.leaving || this.choosing || this.chestOpening) {
@@ -11766,6 +11759,12 @@ export class BaseScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * BAG (`scenes/ThingsScene.ts`): the pack hung open over the chest, on B
+   * anywhere in the harbour, at the hall's rack and off RESCUE's board. In the
+   * hall it is the pack the rack has out. Coming back, the save is read again,
+   * because a disc or a stone may have been used.
+   */
   private openThings(chest = false): void {
     if (this.leaving || this.choosing) {
       return;
@@ -11799,9 +11798,8 @@ export class BaseScene extends Phaser.Scene {
     });
     let thenTeam = false;
     let thenRescue = false;
-    // U on a piece of gear: the POKÉMON tab opens with it in hand.
+    // U on a piece of gear: TEAM opens with it in hand.
     let giveOnTeam: string | undefined;
-    const pit = Boolean(this.place.room?.pit);
     this.scene.pause();
     this.scene.launch('things', {
       pausedBase: true,
@@ -11819,24 +11817,13 @@ export class BaseScene extends Phaser.Scene {
           }
         : {}),
       ...(chest ? { chest } : {}),
-      view: {
-        covers: (gamePixels) => this.panelLean.setCover(pit ? 0 : gamePixels),
-        frame: (deltaMs) => {
-          if (!pit) {
-            this.panelLean.settle(deltaMs);
-            // Paused under the panel, the harbour seats no captions of its own:
-            // seated here, a name is never left half under the column.
-            this.containWorldLabels();
-          }
-        },
-      },
     } satisfies ThingsSceneData);
   }
 
   /**
    * THE CHEST's POKéMON tab (`scenes/ChestPokemonScene.ts`): every Pokémon in
    * one grid, the next raid's team and the garden, a side panel over the paused
-   * harbour. B or its THINGS tab goes back to the chest's things. Opened at the
+   * harbour. B or its BAG tab goes back to the bag. Opened at the
    * chest, the lid stays up while either tab is open.
    */
   private openChestPokemon(chest: boolean, give?: string): void {
@@ -11894,6 +11881,8 @@ export class BaseScene extends Phaser.Scene {
         frame: (deltaMs) => {
           if (!pit) {
             this.panelLean.settle(deltaMs);
+            // Paused under the panel, the harbour seats no captions of its own:
+            // seated here, a name is never left half under the column.
             this.containWorldLabels();
           }
         },

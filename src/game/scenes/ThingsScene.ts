@@ -43,7 +43,6 @@ import { dropAsNewBlock, ghostBody, refusedDrop, seatWithin } from '../ui/things
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { pixelScreen } from '../ui/pixelUi';
 import { prefersReducedMotion } from '../ui/reducedMotion';
-import type { SidePanelView } from '../ui/sidePanel';
 import {
   canChoosePupil,
   pupilOutcome,
@@ -72,8 +71,6 @@ export interface ThingsSceneData {
   readonly openTeam?: (give?: string) => void;
   /** Asked as the screen closes for RESCUE, which is the hall's: its board hangs here only when it can be. */
   readonly openRescue?: () => void;
-  /** The harbour under the screen. The bag covers it whole, so it is only told it is uncovered. */
-  readonly view?: SidePanelView;
   /** Opened at THE CHEST in THE BOLTHOLE rather than on B: what never leaves home is in it too. */
   readonly chest?: boolean;
 }
@@ -114,7 +111,6 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
   private overlay: MenuOverlay | undefined;
   private pausedBase = false;
   private hallFlow: DeploymentFlow | undefined;
-  private view: SidePanelView | undefined;
   private atHome = false;
   /** What the screen is headed: the chest when opened at it, the bag anywhere else. */
   private title = 'Bag';
@@ -186,7 +182,6 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     this.overlay = undefined;
     this.pausedBase = data.pausedBase;
     this.hallFlow = data.flow;
-    this.view = data.view;
     this.toTeam = data.openTeam;
     this.toRescue = data.openRescue;
     this.atHome = data.chest === true;
@@ -220,13 +215,12 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       this.overlay?.destroy();
       this.overlay = undefined;
       this.takePhone(false);
-      this.view?.covers(0);
     });
     recordAction('Opened the bag');
   }
 
   public create(): void {
-    this.overlay = new MenuOverlay(this, 'things-menu pixel-ui wood-floor', (event) => this.onKey(event));
+    this.overlay = new MenuOverlay(this, 'bag-menu pixel-ui wood-floor', (event) => this.onKey(event));
     const { root } = this.overlay;
     root.setAttribute('aria-label', this.title);
     // The foot answers for the thing the cursor is on: written into its own
@@ -597,7 +591,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     const held = this.arranging.held;
     const piece = this.handPiece;
     const itemId = held ? this.thingOf(pieceRefKey(held.ref)) : this.thingOf(this.hand?.key);
-    const place: BagPlace = held ? 'carried' : this.hand?.owner === 'pack' ? 'bag' : 'chest';
+    const place: BagPlace = (held ? held.owner : this.hand?.owner) === 'pack' ? 'bag' : 'chest';
     foot.innerHTML = bagFoot(itemId, place, {
       count: itemId ? (this.stashContents()[itemId] ?? 0) : 0,
       fits: itemId ? this.landingFor(itemId) !== null : false,
@@ -854,8 +848,8 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
       this.act();
     } else if (deed === 'use' && thing) {
       this.pressThing(thing);
-    } else if (deed === 'turn' || deed === 'drop') {
-      this.arranging.handleKey(new KeyboardEvent('keydown', { key: deed === 'turn' ? 'r' : 'Enter' }), this.handPiece);
+    } else if (deed === 'turn') {
+      this.arranging.handleKey(new KeyboardEvent('keydown', { key: 'r' }), this.handPiece);
     }
   }
 
@@ -971,7 +965,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
     if (!flow) {
       return;
     }
-    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou);
+    this.saveManager.choosePack(flow.packToKeep, flow.leftOut, flow.packedForYou, flow.packWorn);
     this.saveManager.recordContainerArrangements(flow.bagArrangement, flow.secureArrangement);
     // What RESCUE keeps is remembered as its preference, which is what the
     // next screen fills it from (`secureAutofill.ts`).

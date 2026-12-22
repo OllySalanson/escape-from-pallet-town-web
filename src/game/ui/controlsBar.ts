@@ -118,7 +118,7 @@ export function ringingKey(scenes: readonly unknown[]): RingingKey | null {
 export function keyPicture(label: string): string | undefined {
   const pictures: Readonly<Record<string, string>> = {
     PACK: 'raid-pack',
-    THINGS: 'things-bag',
+    BAG: 'things-bag',
     MAP: 'chart-piece-1',
     FAVOURS: 'favour-ask',
     OAK: 'radio-mast',

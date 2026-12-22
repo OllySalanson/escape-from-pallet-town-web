@@ -999,7 +999,7 @@ export const SOUND_EFFECTS = {
   },
   haulStowed: {
     channel: 'fanfare',
-    moment: 'The result card: the last of the haul is in YOUR THINGS',
+    moment: 'The result card: the last of the haul is in THE CHEST',
     // The drop's note again, and a bell over it: a quick rise to a held top
     // note, shorter and lower than the contract's, because it closes a little
     // thing rather than a job.

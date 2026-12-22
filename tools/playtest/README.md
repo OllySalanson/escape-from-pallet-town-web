@@ -223,9 +223,9 @@ must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/
 
 `leanPack.mjs <test-mode build dir> <dir> [--before]` starts a new game with one Poké Ball and one Potion in the chest, jumps in with the rack as it was packed for the player, then gives the chest six of each and opens the rack again: it fails unless the default packs three Poké Balls and more than one Potion again, because the door used to save the lean default as the player's own choice (bug hunt of 12 Dec 2026, F1; `docs/screens/lean-pack/`). `--save=<file>` plays a real save instead (a save's JSON, or a page's storage holding one): CONTINUE, the rack, over the rim and home to the same chest, failing unless both racks pack the default's Poké Balls - a save written before that fix had remembered its lean pack whole (old-saves bug hunt of 15 Dec 2026, F1; `docs/screens/lean-pack-old-saves/`). `--port=<CDP port>` drives a browser already running, such as `fm-browser.sh`'s.
 
-`packStays.mjs <test-mode pixels build url> <dir> [--device=small|iphone|narrow] [--before]` packs a GREAT BALL and a SUPER POTION by finger on a phone, and reads the pack before and after every way it is put down and picked up: YOUR THINGS shut and opened, the page opened again, a bigger pack put on, and the jump. It fails if anything has gone (`docs/screens/pack-stays/`).
+`packStays.mjs <test-mode pixels build url> <dir> [--device=small|iphone|narrow] [--before]` packs a GREAT BALL and a SUPER POTION by finger on a phone, and reads the pack before and after every way it is put down and picked up: BAG shut and opened, the page opened again, a bigger pack put on, and the jump. It fails if anything has gone (`docs/screens/pack-stays/`).
 
-`rackPicture.mjs <test-mode build dir> <dir> [--drop=poke-ball] [--before]` serves a build with a menu icon refused from boot until YOUR THINGS is open at THE RAID ARENA's rack, plays a save whose last raid's pack held one Poke Ball onto the rack, and fails if the ball's square is still empty a few seconds after its picture could be fetched, with nothing pressed; then it takes the ball out and puts it back, the captain's own way out (`docs/screens/rack-picture/`).
+`rackPicture.mjs <test-mode build dir> <dir> [--drop=poke-ball] [--before]` serves a build with a menu icon refused from boot until BAG is open at THE RAID ARENA's rack, plays a save whose last raid's pack held one Poke Ball onto the rack, and fails if the ball's square is still empty a few seconds after its picture could be fetched, with nothing pressed; then it takes the ball out and puts it back, the captain's own way out (`docs/screens/rack-picture/`).
 
 `battleLines.mjs <test-mode build url> <dir> [--port=N]` prints and photographs
 every line of a wild Gastly fight against a Charmander on 7 HP, through one SCRATCH,
@@ -351,7 +351,7 @@ the touch pad's OK on the title in a phone-sized window with touch emulated, aft
 two real keyboard presses: NEW GAME must start, which the first OK after a keyboard
 press used not to (`--no-keys` is the control).
 
-`menuMotion.mjs <test-mode build url> <out dir> [--port=CDP port]` plays how a screen arrives and leaves (`src/game/ui/menuMotion.ts`): YOUR THINGS, THE POKéDEX, FAVOURS and THE CHEST's tabs, failing unless every move is stepped and over in 260ms, a closed screen is out of the menu layer at once with nothing left behind, and reduced motion moves nothing; it records the move as animated pictures, slowed (`docs/screens/wood-floor/motion/`). `apng.mjs`'s `animatedPng(frames, frameMs)` holds each frame for a time of its own.
+`menuMotion.mjs <test-mode build url> <out dir> [--port=CDP port]` plays how a screen arrives and leaves (`src/game/ui/menuMotion.ts`): BAG, THE POKéDEX, FAVOURS and THE CHEST's tabs, failing unless every move is stepped and over in 260ms, a closed screen is out of the menu layer at once with nothing left behind, and reduced motion moves nothing; it records the move as animated pictures, slowed (`docs/screens/wood-floor/motion/`). `apng.mjs`'s `animatedPng(frames, frameMs)` holds each frame for a time of its own.
 
 `pressDip.mjs <test-mode build url> <out dir> [--phone] [--fight] [--before] [--port=CDP port]` presses menu buttons by mouse, key and thumb and measures how each answers (`src/game/ui/pressDip.ts`): one game pixel down, one proud, at rest inside a fifth of a second, the dip carried across a redraw, a greyed button shaken instead. It records each press as an animated picture at the game's own speed (`docs/screens/press-dip/`).
 
@@ -542,8 +542,7 @@ before its fix:
 `retest15Fixes.mjs <test-mode build url> <out dir> [--port=N] [--window=1280x720 | --phone=small] [--only=..]`
 plays the screens and words the usability re-test of 15 Dec 2026 found, each
 where a player meets it, stepped, and fails on any that came back: a partner's
-card at the rail says what it beats; YOUR THINGS opens on the chest and the
-pack with its keys line naming only the keys the card offers; the town map
+card at the rail says what it beats; the town map
 board names only what is out of the cloud and never cuts S.S. ANNE; THE
 BOLTHOLE's drawn stairs are climbed by walking into them; a full pack's
 make-room list opens on a kind, KEEP THE PACK last; a find and a catch fly
@@ -1025,8 +1024,8 @@ the keys, a doll out of the box onto the table, a refusal on the door mat, a
 mat and a doll put down and turned with the pointer, then reads the doll and
 reloads to check every piece stayed where it was put - `docs/screens/home-decorate/`.
 `chest.mjs <url> <dir> [--port=N]` plays THE CHEST: it stands at its own spot,
-SPACE throws its lid back and opens the things screen headed THE CHEST, B opens
-the same screen as YOUR THINGS, and decorating moves it while X is refused -
+SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
+the same screen headed BAG, and decorating moves it while X is refused -
 `docs/screens/vault-makeover/`.
 
 `gameClip.mjs <cdp port> <url> <save.json> <dir> --room=game-corner --opens=pokemon-jump`
@@ -1158,24 +1157,16 @@ row in the loadout.
   save's vault before the lobby opens. The loadout's stepper cannot pack more
   than the vault holds, so this is what makes a pack filled to its **last
   square** reachable - which is the only state the pack-full refusals happen in.
-- `--pack=itemId[:n],..` - packs exactly `n` stacks of a supply in YOUR THINGS,
-  which the hall's rack opens: BACKSPACE on its pack blocks down to none, then
-  ENTER on it at home once a stack. **The stash's medicine is packed by
+- `--pack=itemId[:n],..` - packs exactly `n` stacks of a supply at BAG,
+  which the hall's rack opens: BACKSPACE on it in the bag down to none, then
+  ENTER on it in the chest once a stack. **The stash's medicine is packed by
   default** (`DeploymentFlow.packMedicine`, up to half the pack), so a driver
   that clicks through deploys with the vault's Potions, and `--pack=potion:0` is
   how a raid goes out with none.
-- `--secure=itemId[:n],..` - takes the secure-slot detour on the way out and
-  has the locker keep `n` (default one) blocks of each kind, in YOUR THINGS: L
-  on a pack block, or on the kind at home for one that is *found* rather than
-  packed - a material, a bundle of Pokedollars - whose block is room kept for
-  something not held yet. A find with nothing at home - a mission's thing still
-  out in the vale - is kept on the locker's ROOM FOR A FIND list instead, ENTER
-  on its row; its row is shut while the locker has no room for it, so
-  `--secure=potion:0,poke-ball:0,tackle-box` clears the supplies the locker
-  kept by itself first. It is the only way the locker is checked end to end.
-  The locker keeps the team's best Pokemon by itself, and a first-stage one
-  takes all four squares a save starts with, so this first lets the Pokemon go
-  (L on its team tile) - which is the choice a player asking for gear makes too.
+- `--secure=species,..` or `--secure=bag` - takes the RESCUE detour on the way
+  out and has it keep that friend, or what heals in the bag, by the arrows and
+  SPACE, failing if they would not go up. Room left empty there keeps the first
+  find that fits (`src/game/run/firstLootKept.ts`), which nobody chooses.
 
 `raid.mjs` has four more. `--read=itemId` reads a disc in the raid's own bag -
 the only place a machine is ever used - to the first party Pokemon FireRed lets
@@ -1210,26 +1201,9 @@ down - and prints what the save was left holding when the raid ended. It is the
 only thing that plays the whole promise a laid-out pack makes: arranged in the
 field, carried through every fight, and still that way next time.
 `packArrange.mjs <url> <out dir> [--plain]` is the other end of it, at base:
-the loadout's pack and the secure container arranged by keyboard *and* by
-pointer drag, turned with R, carried into a raid and read back there. Both are
+the bag at the rack laid out by pointer drag and turned with R, carried into a
+raid and read back there. Both are
 how the captain's case of 2026-09-20 is walked rather than reasoned about.
-
-`packChestDrag.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--live]`
-drags between YOUR THINGS's chest and raid pack, by Chrome's own mouse or, with
-`--device`, its own touch: onto the chest's own pile, a free chest square, another
-thing, a chosen pack square and a taken one, photographing each held over its square
-and again once let go, and failing a ghost that is not on the square, a second ghost,
-a wrong count or colour, or a thing that lands anywhere else. `--live` plays a plain
-build at real speed and gives the save no name (`docs/screens/pack-chest-drag/`).
-
-`turnAndBottomRow.mjs <test-mode build url> <out dir> [--window=WxH | --device=portrait] [--raid] [--strip]`
-is the captain's two faults of 12 Dec 2026, played: the Pickaxe carried over the
-raid pack and turned there (on a phone tapped up and turned with TURN), the Old
-Rod turned in the chest, a thing let go on the chest's last row and the chest
-scrolled down and back with every square checked drawn by `elementFromPoint`, and
-a Poké Ball held at the chest's foot until the drag scrolls it, step by step off
-the animation frame. `--raid` turns the Pickaxe in the raid's own pack instead,
-`--strip` keeps frames of the scroll (`docs/screens/turn-and-bottom-row/`).
 
 `packFull.mjs <url> <out dir>` is the pack filled to its last square and walked
 into each refusal that fullness causes: the catch a fight has to make room for
@@ -1329,6 +1303,8 @@ out for the wide one; take a phone picture in its own run.
 
 `clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` fails on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
 
+`bag.mjs <test-mode build url> <dir> [after|before] [--at=third,twentieth,rich] [--sizes=1280x720,portrait,small] [--flight]` stands at the rack in the Arena's kit room on a save that far on and packs the bag, by key or - on a phone - by finger alone: everything to press on the screen and a fingertip big, no word cut, one press putting a thing where it was drawn pale with nothing else moving, and back; the arrows never leaving the things; a full bag saying so; another pack on with one press; the chest's pages; TEAM and RESCUE a press away; all of it there after a reload; and what stays home in THE CHEST alone. `--flight` films one thing hopping in. `rescue.mjs` below and this share `hallScreens.mjs`, which stands a page in the hall (`docs/screens/bag/`).
+
 `rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, TEAM and BAG open and come back, and it is all there after a reload. `--hop` films a friend going up. A save's four are quickest as four of it side by side, one `--at` each (`docs/screens/rescue/`).
 
 `overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--far] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view, and `--far` (with `--at=twentieth`) goes up to it by the telescope: the way in farthest away is picked through the glass with a move waiting to be asked about, and it is still the one at the edge, after a step back, and where they land (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
@@ -1339,7 +1315,7 @@ out for the wide one; take a phone picture in its own run.
 
 `lookAnswer.mjs <test-mode build url> <dir> [--device=small|iphone] [--before]` taps the pad's LOOK in the harbour and in a raid, once on open ground with nothing named on the screen, which must be answered and the answer gone when the glance is over, and once beside something with a name, which must be named and nothing else said (`docs/screens/look-answer/`).
 
-`tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM, FAVOURS and YOUR THINGS in the harbour at four window sizes, and photographs the harbour with the tab. It fails where the tab overlaps the game, its words run past the tab's ends over the harbour or over a screen (where the small windows' corner tabs stand), the tab stands on a screen's words, or a screen's edges are not the game's (`docs/screens/tab-clear/`, `docs/screens/feedback-tab-case/`, `docs/screens/feedback-plz/`).
+`tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM, FAVOURS and BAG in the harbour at four window sizes, and photographs the harbour with the tab. It fails where the tab overlaps the game, its words run past the tab's ends over the harbour or over a screen (where the small windows' corner tabs stand), the tab stands on a screen's words, or a screen's edges are not the game's (`docs/screens/tab-clear/`, `docs/screens/feedback-tab-case/`, `docs/screens/feedback-plz/`).
 
 `chestCardFit.mjs <test-mode build url> <dir> [--port=N] [--sizes=WxH,..] [--modes=keys,touch] [--right=N]` opens THE CHEST's POKéMON tab, resizes one browser through the window sizes players bring and plays each once on the keyboard and once by a finger on the glass (touch play shrinks the screen with no window resize), and fails a card with anything standing past its edge or a touch pad icon spilling out of its square; `--right=1` is the four-move PIKACHU (`docs/screens/chest-card-wide-touch/`).
 
@@ -1527,7 +1503,7 @@ real touches through `Input.dispatchTouchEvent`. A step is `{ "tap": [x, y] }`,
 `stubStep.mjs <pixels test-mode build url> <dir> [--device=portrait|window|...]` plays a new save's first raid in THE WEST BANK, photographs the small stump Rosa was stopped by (134,165) from two tiles south, then stands the player on the tile south of it and presses up once, the frames stepped by hand. It reads the stump's ink off the tile the game draws there: PASS when the step is refused and the stump fills most of its tile, FAIL otherwise (`docs/screens/small-stumps/`).
 
 `phoneTour.mjs <url> <dir> --device=...` photographs every screen the touch pad
-changes - the title, the harbour, YOUR THINGS and YOUR TEAM opened from the pad,
+changes - the title, the harbour, BAG and YOUR TEAM opened from the pad,
 a raid and its pack, DROP pressed, and a fight out of the raid with its tray - pressing everything after the deploy with a finger.
 `minigameTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` opens POKéMON JUMP on a phone from a new save, reads the plate and the touch pad's keys, taps WHO PLAYS and fails unless the list of who jumps opens; `--before` only reads (`docs/screens/minigame-who-plays-touch/`).
 `harbourNoticeTouch.mjs <test-mode build url> <dir> [--phone=portrait|landscape|small] [--before]` puts the harbour board's LOOK notice in the dialogue box on a phone and photographs it, with `--before` for its old "Hold L" (`docs/screens/harbour-notice-touch/`).

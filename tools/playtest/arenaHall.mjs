@@ -192,11 +192,11 @@ try {
   expect('and the mark comes down', !(await base('Boolean(b.keeperMark)')));
 
   // The bench and the rack, each opened where it stands, each backing out to the
-  // same tile: the bench is YOUR TEAM and the rack YOUR THINGS. RESCUE beside
+  // same tile: the bench is YOUR TEAM and the rack BAG. RESCUE beside
   // them is `rescue.mjs`'s.
   for (const [station, along, scene, heading, name] of [
     ['bench', 3, 'team', 'Your team', '3-bench'],
-    ['rack', 1, 'things', 'Your things', '4-rack'],
+    ['rack', 1, 'things', 'Bag', '4-rack'],
   ]) {
     const tile = await front(station, along);
     await walkTo(tile);
@@ -209,10 +209,10 @@ try {
     await shot(name);
     // Over the room: the hall is kept, paused under the screen, never left.
     expect(`the ${station} opens over the room`, await page.evaluate(`${GAME}.scene.isPaused('base') || ${GAME}.scene.isActive('base')`));
-    expect(`it is headed ${heading}`, (await page.evaluate(`document.querySelector('.px-title h1')?.textContent`)) === heading);
+    expect(`it is headed ${heading}`, (await page.evaluate(`document.querySelector('.bag-sign, .px-title h1')?.textContent`)) === heading);
     if (station === 'rack') {
       // A ball, for something to read on the rack from across the room.
-      await page.evaluate(`document.querySelector('#screens .things-menu [data-grid-piece="cargo:poke-ball"]')?.focus()`);
+      await page.evaluate(`document.querySelector('#screens .bag-menu [data-grid-piece="cargo:poke-ball"]')?.focus()`);
       await press('Enter');
       await step(300);
     }

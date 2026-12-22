@@ -130,7 +130,7 @@ export function bagScreen(view: BagScreen): string {
 }
 
 /** Where the thing the foot answers for is. */
-export type BagPlace = 'chest' | 'bag' | 'carried';
+export type BagPlace = 'chest' | 'bag';
 
 export interface FootOptions {
   /** How many lie in the chest. */
@@ -157,9 +157,6 @@ interface Press {
 
 function pressesFor(item: ItemDefinition, place: BagPlace, options: FootOptions): readonly Press[] {
   const turn: Press[] = canRotate(footprintOf(item.id)) ? [{ deed: 'turn', key: 'R', word: 'Turn', quiet: true }] : [];
-  if (place === 'carried') {
-    return [{ deed: 'drop', key: 'ENTER', word: 'Put down' }, ...turn];
-  }
   if (place === 'bag') {
     return [{ deed: 'out', key: 'ENTER', word: 'Put back' }, ...turn];
   }

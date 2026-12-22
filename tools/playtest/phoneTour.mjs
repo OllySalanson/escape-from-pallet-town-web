@@ -61,12 +61,12 @@ try {
   await touchTap(page, 4, 4);
   await sleep(1200);
   await shot('2-harbour');
-  await touchChip('THINGS');
-  await until(`Boolean(document.querySelector('#screens .menu-overlay'))`, 'YOUR THINGS', 15_000);
+  await touchChip('BAG');
+  await until(`Boolean(document.querySelector('#screens .menu-overlay'))`, 'BAG', 15_000);
   await shot('3-things');
   if (process.env.PHONE_TOUR_PROBE) console.log(await page.evaluate(`(() => { const e = document.elementFromPoint(200, 30); return [e?.tagName, e?.id, e?.className, getComputedStyle(document.body).backgroundColor]; })()`));
   await touch('.tp-back');
-  await until(`!document.querySelector('#screens .menu-overlay')`, 'YOUR THINGS to close', 15_000);
+  await until(`!document.querySelector('#screens .menu-overlay')`, 'BAG to close', 15_000);
   await touchChip('TEAM');
   await until(`Boolean(document.querySelector('#screens .menu-overlay'))`, 'YOUR TEAM', 15_000);
   await shot('4-team');

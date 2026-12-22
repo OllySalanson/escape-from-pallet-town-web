@@ -16609,7 +16609,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
 
-    const result = this.runSession.manager.resolveWipe();
+    const carriedOut = this.bag.toJSON();
+    const result = this.runSession.manager.resolveWipe(undefined, carriedOut);
     const snapshot = this.runSession.manager.snapshot();
     // Out of time and nowhere near out: the world fades to black under the
     // clock's last bell, and the lost raid's card comes up out of the black
@@ -16621,7 +16622,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (cause === 'timer') {
       audioManager.play('clockExpired');
     }
-    const carriedOut = this.bag.toJSON();
     // The pack the clock ran out on is what divides the loss: only a secured
     // supply still in it comes home, and only what is still in it was lost with
     // the raid. Anything missing from it was spent, and is reported as spent.

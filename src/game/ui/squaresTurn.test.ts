@@ -1,20 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('phaser', () => ({
-  default: {
-    Scene: class {},
-    Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
-  },
-}));
+import { describe, expect, it } from 'vitest';
 
 import { itemRefAt, pieceRefKey, type GridPacking } from '../items';
-import { markSquaresPane } from './MenuOverlay';
 import { ghostClass, pixelGrid } from './pixelUi';
 
 // The captain, 12 Dec 2026: "when I rotate the pickaxe, it does rotate to two
 // squares side by side instead of on top of one another, but the image stays
-// upright instead of rotating with the squares" - and THE CHEST's bottom row
-// vanished under the MORE strip once a thing was let go on it.
+// upright instead of rotating with the squares".
 
 const icon = (itemId: string): string => `<span class="item-icon">${itemId}</span>`;
 
@@ -67,50 +58,5 @@ describe('a piece turned is drawn turned', () => {
   it('dresses a big thing\'s ghost as its block is dressed', () => {
     expect(ghostClass({ valid: true, rotated: true, big: true })).toBe('px-grid-ghost is-big is-turned');
     expect(ghostClass({ valid: false, rotated: false, big: false })).toBe('px-grid-ghost is-bad');
-  });
-});
-
-describe("THE CHEST's squares keep every row drawn", () => {
-  /** A pane of squares in its window, as far as `markSquaresPane` reads and writes them. */
-  const pane = (sizes: { scrollHeight: number; clientHeight: number; scrollTop: number }, entryBottoms: number[] = []) => {
-    const attributes = new Map<string, string>([
-      ['data-more', '3 MORE'],
-      ['data-above', ''],
-    ]);
-    const window = new Map<string, string>();
-    const styles = new Map<string, string>([['--more-cover', '40px']]);
-    const element = {
-      ...sizes,
-      hasAttribute: (name: string) => attributes.has(name),
-      removeAttribute: (name: string) => attributes.delete(name),
-      style: { removeProperty: (name: string) => styles.delete(name) },
-      parentElement: { setAttribute: (name: string, value: string) => window.set(name, value) },
-      getBoundingClientRect: () => ({ top: 0, bottom: sizes.clientHeight }),
-      querySelectorAll: () => entryBottoms.map((bottom) => ({ getBoundingClientRect: () => ({ bottom }) })),
-    };
-    return { element: element as unknown as HTMLElement, attributes, window, styles };
-  };
-
-  it('lays nothing over the squares: no strip raised over a row, no row hidden at the top', () => {
-    const { element, attributes, styles } = pane({ scrollHeight: 500, clientHeight: 300, scrollTop: 40 }, [100, 350]);
-    markSquaresPane(element, 2);
-    expect(attributes.has('data-more')).toBe(false);
-    expect(attributes.has('data-above')).toBe(false);
-    expect(styles.has('--more-cover')).toBe(false);
-  });
-
-  it('says how much is below on the strip under the pane', () => {
-    const { element, window } = pane({ scrollHeight: 500, clientHeight: 300, scrollTop: 0 }, [100, 290, 350, 420]);
-    markSquaresPane(element, 2);
-    expect(window.get('data-squares-more')).toBe('2 MORE');
-  });
-
-  it('keeps the strip, blank, when nothing is below - scrolled to the foot or fitting whole - so the pane is one height', () => {
-    const atFoot = pane({ scrollHeight: 500, clientHeight: 300, scrollTop: 200 }, [480]);
-    markSquaresPane(atFoot.element, 2);
-    expect(atFoot.window.get('data-squares-more')).toBe('');
-    const fits = pane({ scrollHeight: 300, clientHeight: 300, scrollTop: 0 });
-    markSquaresPane(fits.element, 2);
-    expect(fits.window.get('data-squares-more')).toBe('');
   });
 });

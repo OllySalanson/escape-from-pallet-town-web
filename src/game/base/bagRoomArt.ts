@@ -102,7 +102,9 @@ function fitted(ask: BagRoomAsk, unit: number, beside: boolean): BagRoom | null 
   while (columns < mostColumns && Math.ceil(ask.kinds / columns) > mostRows) {
     columns += 1;
   }
-  const rows = Math.min(mostRows, Math.max(beside || down > 110 ? 3 : 2, Math.ceil(ask.kinds / columns)));
+  // And as deep as the room for it: on an upright phone a chest of two rows
+  // stood at the far end of a stretch of bare wall.
+  const rows = Math.min(mostRows, Math.max(beside ? 3 : Math.max(2, Math.min(4, Math.floor(down / 45))), Math.ceil(ask.kinds / columns)));
   const chestSize = { width: columns * cell + CHEST.side * 2, height: rows * cell + CHEST.top + CHEST.foot };
   // What room is left over goes round them rather than under them.
   const slack = beside ? 0 : Math.max(0, down - chestSize.height);
@@ -111,12 +113,12 @@ function fitted(ask: BagRoomAsk, unit: number, beside: boolean): BagRoom | null 
   const bag: Box = {
     ...bagSize,
     x: beside ? left : Math.round((width - bagSize.width) / 2),
-    y: over + (beside ? Math.round((room - bagSize.height) / 2) : Math.min(14, Math.round(slack * 0.3))),
+    y: over + (beside ? Math.round((room - bagSize.height) / 2) : Math.min(40, Math.round(slack * 0.3))),
   };
   const chest: Box = {
     ...chestSize,
     x: beside ? left + bagSize.width + 8 : Math.round((width - chestSize.width) / 2),
-    y: beside ? floor - chestSize.height : Math.max(bag.y + bag.height + 5, floor - chestSize.height - Math.round(Math.max(0, slack - 14) * 0.45)),
+    y: beside ? floor - chestSize.height : bag.y + bag.height + 5 + Math.min(40, Math.round(slack * 0.3)),
   };
   return {
     unit,

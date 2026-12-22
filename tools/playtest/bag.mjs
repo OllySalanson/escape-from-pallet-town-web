@@ -17,8 +17,9 @@
 // there, writes it down and moves nothing else; the next press on it in the bag
 // brings it back to its own place; the arrows never leave the things; a full
 // bag says so and changes nothing; the chest turns its pages; another pack is
-// put on with one press; TEAM and RESCUE are a press away; and what was packed
-// is there after a reload. Exits 1 on any failure, with a picture of each step.
+// put on with one press; TEAM and RESCUE are a press away; what was packed is
+// there after a reload; and what never leaves home is in THE CHEST and not at
+// the bag. Exits 1 on any failure, with a picture of each step.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
@@ -34,10 +35,10 @@ const flight = args.includes('--flight');
 mkdirSync(out, { recursive: true });
 
 const CHESTS = {
-  third: { potion: 4, 'poke-ball': 8, antidote: 2, 'oran-berry': 3 },
+  third: { potion: 4, 'poke-ball': 8, antidote: 2, 'oran-berry': 3, satchel: 1 },
   twentieth: {
     potion: 7, 'super-potion': 3, 'poke-ball': 16, 'great-ball': 4, antidote: 3, 'oran-berry': 5, 'cheri-berry': 2, repel: 2,
-    'tm28-dig': 1, 'fire-stone': 1, leftovers: 1, charcoal: 1, 'raid-pack': 1, 'cable-coil': 2, 'linen-roll': 3, 'old-rod': 1,
+    'tm28-dig': 1, 'fire-stone': 1, leftovers: 1, charcoal: 1, satchel: 1, 'raid-pack': 1, 'cable-coil': 2, 'linen-roll': 3, 'old-rod': 1,
   },
   rich: {
     potion: 20, 'super-potion': 9, 'poke-ball': 30, 'great-ball': 12, antidote: 5, 'oran-berry': 9, 'sitrus-berry': 4, 'pecha-berry': 2,
@@ -68,7 +69,9 @@ async function play(stage, size) {
   const asked = flight ? `${url}${url.includes('?') ? '&' : '?'}menumotion` : url;
   const hall = await standInTheHall(browser, { url: asked, out, stage: SAVES[stage] ? stage : 'twentieth', size, faults, items: CHESTS[stage], name: stage });
   const { page, phone, frames, wait, shot, until, key, check, press, toTheStation } = hall;
-  await key('KeyB');
+  // A driver's key takes a phone out of touch play, so there it is opened as the rack opens it.
+  const openIt = () => (phone ? page.evaluate(`(${GAME}.scene.getScene('base').openThings(), 0)`) : key('KeyB'));
+  await openIt();
   if (before) {
     await until(sceneIs('things'), 'the old screen');
     await wait(900);
@@ -101,7 +104,7 @@ async function play(stage, size) {
         wide: innerWidth, high: innerHeight,
       };
     })()`);
-  const kept = () => page.evaluate(`(() => { const p = JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress; return JSON.stringify({ pack: [p.lastPackChosen, p.packLeftOut, p.packFilled] }); })()`);
+  const kept = () => page.evaluate(`(() => { const p = JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress; return JSON.stringify({ pack: [p.lastPackChosen, p.packLeftOut, p.packFilled], worn: p.packWorn ?? null }); })()`);
   const middle = ({ x, y, wide, tall }) => [x + wide / 2, y + tall / 2];
   const fits = (at, when) => {
     const off = at.presses.filter(({ x, y, wide, tall }) => x < -1 || y < -1 || x + wide > at.wide + 1 || y + tall > at.high + 1);
@@ -186,12 +189,16 @@ async function play(stage, size) {
   }
 
   // Another pack, on with one press.
-  const other = (await seen()).chest.find((each) => each.key === 'cargo:raid-pack');
+  const packs = (await seen()).chest.filter((each) => !each.gone && /^cargo:(satchel|raid-pack|ranger-pack|hauler-frame)$/.test(each.key));
+  const other = packs[0];
   if (other) {
     await pressOn(other, 'pack');
     await shot('6-another-pack');
-    fits(await seen(), 'another pack on');
-    check((await kept()).includes('raid-pack'), 'another pack is put on with one press');
+    now = await seen();
+    fits(now, 'another pack on');
+    check(now.chest.find(({ key: at }) => at === other.key)?.gone === true && (await kept()).includes(`"worn":"${other.key.slice(6)}"`), `another pack is put on with one press (${other.key.slice(6)})`);
+  } else {
+    check(false, `there is another pack to put on (${(await seen()).chest.map(({ key: at }) => at)})`);
   }
 
   // Filled to the brim.
@@ -234,12 +241,12 @@ async function play(stage, size) {
   const packed = (await seen()).bag.map(({ key: at }) => at).join();
   const board = async (selector) => press(...middle(await page.evaluate(`(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return { x: r.left, y: r.top, wide: r.width, tall: r.height }; })()`)));
   await board('[data-team-open]');
-  await until(sceneIs('team'), 'TEAM');
+  await until(sceneIs('chest-pokemon'), 'TEAM');
   await wait(300);
   await key('Escape');
-  await until(`!${sceneIs('team')}`, 'the hall again');
+  await until(`!${sceneIs('chest-pokemon')}`, 'the hall again');
   await wait(300);
-  await key('KeyB');
+  await openIt();
   await until(settled, 'BAG again');
   await board('[data-rescue-open]');
   await until(`Boolean(${GAME}.scene.getScene('base').rescue?.describeForTest()?.ready)`, 'RESCUE');
@@ -248,7 +255,32 @@ async function play(stage, size) {
   check(true, 'TEAM and RESCUE are a press away');
 
   await toTheStation();
-  await key('KeyB');
+  await openIt();
   await until(settled, 'BAG after a reload');
-  check((await seen()).bag.map(({ key: at }) => at).join() === packed, 'and what was packed is there after a reload');
+  now = await seen();
+  check(now.bag.map(({ key: at }) => at).join() === packed, 'and what was packed is there after a reload');
+
+  // What never leaves home is at THE CHEST alone.
+  const stays = Object.keys(CHESTS[stage]).filter((itemId) => ['cable-coil', 'linen-roll'].includes(itemId));
+  check(!now.chest.some(({ key: at }) => stays.includes(at.slice(6))), 'nothing that stays home is at the bag');
+  if (stays.length > 0) {
+    await page.evaluate(`(${GAME}.scene.getScene('things').close(), 0)`);
+    await until(`!${sceneIs('things')}`, 'the hall');
+    await wait(300);
+    await page.evaluate(`(${GAME}.scene.getScene('base').openThings(true), 0)`);
+    await until(settled, 'THE CHEST');
+    await wait(300);
+    while (!(await seen()).chest.some(({ key: at }) => at === `cargo:${stays[0]}`)) {
+      await press(...middle((await seen()).presses.find(({ on }) => on.startsWith('bag-more'))));
+      await frames(2);
+    }
+    const home = (await seen()).chest.find(({ key: at }) => at === `cargo:${stays[0]}`);
+    if (phone) await press(...middle(home));
+    else await page.evaluate(`document.querySelector('[data-grid-piece="${home.key}"]').focus()`);
+    await frames(2);
+    await shot('10-the-chest-at-home');
+    now = await seen();
+    fits(now, 'the chest at home');
+    check(now.press.length === 0 && Boolean(now.does), `what stays home says where it is used, and has no press (${now.name}: ${now.does})`);
+  }
 }

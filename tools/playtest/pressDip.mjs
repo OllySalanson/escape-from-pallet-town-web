@@ -184,10 +184,10 @@ try {
     await sleep(600);
 
     // --- a page's buttons ---------------------------------------------------------
-    await page.evaluate(`${BASE}.openThings(undefined, true)`);
-    await until(`document.querySelector('#screens [data-chest-tab="pokemon"]') !== null`, 'the chest');
+    await page.evaluate(`${BASE}.openThings(true)`);
+    await until(`document.querySelector('#screens [data-team-open]') !== null`, 'the chest');
     await sleep(500);
-    const tab = '#screens [data-chest-tab="pokemon"]';
+    const tab = '#screens [data-team-open]';
     // Held under a pointer, for the picture, then let go.
     await shot('chest-0-rest');
     const tabAt = await centreOf(page, tab);
@@ -204,31 +204,8 @@ try {
     // A key, back to the first screen: that one leaves with its tab still down.
     await page.evaluate(`document.querySelector('#screens [data-chest-tab="things"]')?.focus()`);
     dips('the other tab by SPACE, its screen leaving', await watched(() => page.tap('Space')));
-    await until(`document.querySelectorAll('#screens [data-pocket-tab]').length > 1`, 'the THINGS tab');
+    await until(`document.querySelector('#screens .bag-room') !== null`, 'the bag');
     await sleep(300);
-    // A pocket draws its whole screen again, so what pops up is not what was pressed.
-    const pocket = '#screens [data-pocket-tab]:nth-of-type(2)';
-    const all = '#screens [data-pocket-tab]:nth-of-type(1)';
-    await page.evaluate(`window.__was = document.querySelector('${pocket}'); window.__was.focus()`);
-    dips('a pocket by SPACE, drawn again', await watched(() => page.tap('Space')));
-    check(await page.evaluate(`!window.__was.isConnected`), 'and the pocket that came back up is a new button');
-    await page.evaluate(`document.querySelector('${all}').click()`);
-    await sleep(400);
-    // The same press again, a frame at a time.
-    const tabClip = round(await centreOf(page, pocket), phone ? 412 : 640, phone ? 120 : 200);
-    await page.evaluate(`document.querySelector('${pocket}').focus()`);
-    const settle = () => page.evaluate('new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))');
-    const tabFilm = [await frame(tabClip, 900)];
-    await page.evaluate('window.__hold()');
-    await page.tap('Space');
-    for (const [skip, holdMs] of [[0, 70], [75, 50], [60, 900]]) {
-      await page.evaluate(`window.__skip(${skip})`);
-      await settle();
-      tabFilm.push(await frame(tabClip, holdMs));
-    }
-    await page.evaluate('window.__run()');
-    film('tab', tabFilm);
-    await sleep(200);
     // A button that would do nothing says so: shaken, and never dipped. The
     // key on the thing's card, greyed and pressed in one go: the card redraws itself.
     const refused = reading(await watched(() => page.evaluate(`(() => { const grey = [...document.querySelectorAll('#screens [data-hand]')].find((b) => b.offsetParent !== null); grey.setAttribute('aria-disabled', 'true'); grey.click(); })()`)));

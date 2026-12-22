@@ -65,11 +65,11 @@ describe('a console game played by touch', () => {
     expect(touchWording(blocks.help)).toMatch(/\bUP turns\b/);
     expect(touchWording(blocks.help)).not.toMatch(/\b[ZX]\b/);
     expect(blocks.touchKeys).toEqual([{ code: 'KeyC', label: 'HOLD' }]);
-    const harbour = [{ code: 'KeyL', label: 'LOOK' }, { code: 'KeyB', label: 'THINGS' }];
+    const harbour = [{ code: 'KeyL', label: 'LOOK' }, { code: 'KeyB', label: 'BAG' }];
     const seated = { dimsTouchTray: true, touchShortcuts: () => blocks.touchKeys };
     expect(shortcutsFrom([{}, seated], harbour)).toEqual([
       { code: 'KeyL', label: 'LOOK', inert: true, away: true },
-      { code: 'KeyB', label: 'THINGS', inert: true, away: true },
+      { code: 'KeyB', label: 'BAG', inert: true, away: true },
       { code: 'KeyC', label: 'HOLD', extra: true },
     ]);
   });
