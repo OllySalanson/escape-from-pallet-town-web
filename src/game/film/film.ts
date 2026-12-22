@@ -14,7 +14,7 @@ import type { Picture } from './pixels';
  * - **any key or tap ends it, at once** (`FilmPlayback.skip`), and it goes on to
  *   where it was going anyway - but not in its first second and a half, so the
  *   press that started it never does, nor its double (`FILM_ARMING_MS`);
- * - **it plays once a save** (`SaveManager.watchFilm`), and is over in
+ * - **it plays once a save** (`SaveManager.filmHasBeenSeen`), and is over in
  *   `FILM_CAP_MS`;
  * - **it is a moment of the story or a reward, never a lesson** (the captain,
  *   22 Dec 2026, of four little teaching films: "I don't like them");

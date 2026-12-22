@@ -356,8 +356,8 @@ export interface RaidProgress {
   readonly arenaIntroSeen?: boolean;
   /**
    * The films this save has been shown (`film/films.ts`): each plays once, and is
-   * written down the moment it starts, so a reload or a skip does not buy a
-   * second showing. Absent on a save that has seen none.
+   * written down when it is over, watched or skipped, so one a closed tab cut
+   * short is shown again. Absent on a save that has seen none.
    */
   readonly filmsSeen?: readonly string[];
   /**
@@ -1931,22 +1931,24 @@ export class SaveManager {
     return this.load()?.raidProgress.firstWordsHeard?.includes(id) === true;
   }
 
+  /** Whether this save has been shown this film to its end, or skipped it. One not written yet has nowhere to remember it. */
+  public hasSeenFilm(id: string): boolean {
+    return this.load()?.raidProgress.filmsSeen?.includes(id) === true;
+  }
+
   /**
-   * Whether this film still has to be shown to this save, recording that it now
-   * has been. Asked as it starts. A save that has not been written yet has
-   * nowhere to remember it, and is shown it.
+   * This film has been shown to this save. Recorded as it is over, watched or
+   * skipped, and not as it starts: a tab closed two seconds into it had it
+   * counted as seen, and it never came again (the veteran of 22 Dec 2026,
+   * finding 2).
    */
-  public watchFilm(id: string): boolean {
+  public filmHasBeenSeen(id: string): boolean {
     const game = this.load();
-    if (!game) {
-      return true;
-    }
-    const seen = game.raidProgress.filmsSeen ?? [];
-    if (seen.includes(id)) {
+    const seen = game?.raidProgress.filmsSeen ?? [];
+    if (!game || seen.includes(id)) {
       return false;
     }
-    this.save({ ...game, raidProgress: { ...game.raidProgress, filmsSeen: [...seen, id] } });
-    return true;
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, filmsSeen: [...seen, id] } });
   }
 
   /**

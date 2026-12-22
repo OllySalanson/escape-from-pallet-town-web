@@ -26,14 +26,15 @@ function harbour(broughtHome: readonly string[], pictures = true) {
   const seen: string[] = [];
   const launched: FilmSceneData[] = [];
   let resumed: () => void = () => undefined;
-  const savedGame = { raidProgress: { errands: broughtHome.map((id) => ({ id, status: 'completed' })) } };
+  const savedGame = { raidProgress: { errands: broughtHome.map((id) => ({ id, status: 'completed' })), filmsSeen: seen } };
   const paused = vi.fn();
   const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
   Object.assign(scene, {
     leaving: false,
     textures: { exists: () => pictures },
     savedGame,
-    saveManager: { load: () => savedGame, watchFilm: (id: string) => !seen.includes(id) && seen.push(id) > 0 },
+    saveManager: { load: () => savedGame, hasSeenFilm: (id: string) => seen.includes(id), filmHasBeenSeen: (id: string) => !seen.includes(id) && seen.push(id) > 0 },
+    putThePostersUp: () => undefined,
     player: { stop: () => undefined, setFrame: () => undefined },
     showHint: () => undefined,
     input: { keyboard: { resetKeys: () => undefined } },
@@ -48,7 +49,7 @@ function harbour(broughtHome: readonly string[], pictures = true) {
 
 describe('the boss, seen once', () => {
   it("is cut to when OAK'S PARCEL is home, with what is home gone off his ring, and the harbour goes on when it is over", () => {
-    const { show, launched, paused } = harbour(['medicine-bag', 'oaks-parcel']);
+    const { show, launched, paused, seen } = harbour(['medicine-bag', 'oaks-parcel']);
     const then = vi.fn();
     show('oaks-parcel', then);
     expect(paused).toHaveBeenCalledTimes(1);
@@ -58,8 +59,10 @@ describe('the boss, seen once', () => {
     expect(stillTaken).toContain('brocks-crate');
     expect(stillTaken).not.toContain('oaks-parcel');
     expect(then, 'not while it plays').not.toHaveBeenCalled();
+    expect(seen, 'nor counted as seen: a tab closed now shows it again').toEqual([]);
     const stop = vi.fn();
     launched[0].then({ scene: { stop } } as never);
+    expect(seen).toEqual(['boss']);
     expect(stop).toHaveBeenCalledTimes(1);
     expect(then).toHaveBeenCalledTimes(1);
 

@@ -249,7 +249,7 @@ import {
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionOfBank, missionOpen, missionTitle, missionWantedBy, withMissionsGiven, type BankMission } from '../base/bankMissions';
-import { missionsDone, posterOn, postersAreUp, TURN_AT, type WantedPoster } from '../base/wantedPosters';
+import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
@@ -4830,7 +4830,7 @@ export class BaseScene extends Phaser.Scene {
       } else if (continued && breathing) {
         this.oakAfterTheLook = true;
       } else if (continued) {
-        this.oakIsAtTheirSide();
+        this.bossAndThenOak();
       }
     }
   }
@@ -5593,28 +5593,49 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * A mission's thing handed over, and whoever sent TEAM PLANET feels it, once a
-   * save each: with OAK'S PARCEL home he is enjoying it (`film/boss.ts`), and
-   * with half of the ring gone he is not (`film/turn.ts`), and his posters of
-   * the player go up in the town. Then the harbour goes on where it was.
+   * save each (`bossFilmOwed`). Then the harbour goes on where it was.
    */
   private showTheBoss(broughtHome: Errand['id'], then: () => void): void {
+    if (BANK_MISSIONS.some(({ errand }) => errand.id === broughtHome)) {
+      this.showWhoSentThem(then);
+    } else {
+      then();
+    }
+  }
+
+  /** The film of him that is owed, if there is one: after the one with the posters in it, they go up in the town. */
+  private showWhoSentThem(then: () => void): void {
     const { raidProgress } = this.savedGame;
     const home = ERRANDS.filter(({ id }) => errandRecord(raidProgress.errands, id)?.status === 'completed').map(({ itemId }) => itemId as string);
     const stillTaken = THINGS_TAKEN.map(({ icon }) => icon).filter((icon) => !home.includes(icon));
-    const pieces = missionsDone(raidProgress);
-    if (pieces >= TURN_AT && pieces < CLOUD_BANK_COUNT && BANK_MISSIONS.some(({ errand }) => errand.id === broughtHome)) {
-      const goOn = (): void => {
-        this.putThePostersUp(true);
-        then();
-      };
-      if (!this.showFilm('turn', { stillTaken, home: pieces, player: this.playerTexture, name: houseName() }, goOn, true)) {
-        goOn();
-      }
+    const film = bossFilmOwed(raidProgress);
+    const goOn = (): void => {
+      this.putThePostersUp(true);
+      then();
+    };
+    const shown =
+      film === 'turn'
+        ? this.showFilm('turn', { stillTaken, home: missionsDone(raidProgress), player: this.playerTexture, name: houseName() }, goOn, true)
+        : film === 'boss' && this.showFilm('boss', { stillTaken }, goOn, true);
+    if (!shown) {
+      goOn();
+    }
+  }
+
+  /**
+   * A game come back to with nothing left to watch lift: the film of whoever
+   * sent TEAM PLANET first, if the tab was closed on the way to it or in it
+   * (the veteran of 22 Dec 2026, finding 2), and then Oak at their side.
+   */
+  private bossAndThenOak(): void {
+    const film = bossFilmOwed(this.savedGame.raidProgress);
+    const oak = (): void => this.oakIsAtTheirSide();
+    if (this.visit || this.cheer || this.cheerAfterTheLook || isPlaytestRun() || film === null || !this.canShowFilm(film)) {
+      oak();
       return;
     }
-    if (broughtHome !== 'oaks-parcel' || !this.showFilm('boss', { stillTaken }, then, true)) {
-      then();
-    }
+    // Seen from out of the title's cloud, and never over something being read.
+    this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => (this.dialogBox.visible ? oak() : this.showWhoSentThem(oak)));
   }
 
   /** TEAM PLANET's posters of the player, on the town's walls once they have been dropped (`base/wantedPosters.ts`): `arriving` ones go up as they look. */
@@ -5638,14 +5659,13 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * A film over the harbour, and on to `then` where the player was standing.
-   * Says whether it is showing one: a stepped test game has none, neither has
-   * one whose pictures have not come, and `onceASave` one is not shown again.
+   * Says whether it is showing one (`canShowFilm`): a `onceASave` one is not
+   * shown again once it has been seen to its end or skipped.
    */
   private showFilm<Id extends FilmId>(film: Id, told: FilmTold<Id>, then: () => void, onceASave = false): boolean {
-    if (this.leaving || !filmsAreShown() || !filmIsReady(this.textures, FILMS[film].needs) || (onceASave && !this.saveManager.watchFilm(film))) {
+    if (this.leaving || !this.canShowFilm(film) || (onceASave && this.saveManager.hasSeenFilm(film))) {
       return false;
     }
-    this.savedGame = this.saveManager.load() ?? this.savedGame;
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
@@ -5661,6 +5681,9 @@ export class BaseScene extends Phaser.Scene {
       film,
       told,
       then: (shown) => {
+        if (onceASave && this.saveManager.filmHasBeenSeen(film)) {
+          this.savedGame = this.saveManager.load() ?? this.savedGame;
+        }
         shown.scene.stop();
         this.scene.resume();
       },
@@ -5668,6 +5691,11 @@ export class BaseScene extends Phaser.Scene {
     this.scene.pause();
     this.scene.launch('film', data);
     return true;
+  }
+
+  /** Whether there is a film to show: a stepped test game has none, and neither has one whose pictures have not come. */
+  private canShowFilm(film: FilmId): boolean {
+    return filmsAreShown() && filmIsReady(this.textures, FILMS[film].needs);
   }
 
   /**
@@ -10287,7 +10315,7 @@ export class BaseScene extends Phaser.Scene {
       this.saveManager.recordCloudLifted(earned);
       this.openTheCloud(Math.max(...gone) + 1);
     };
-    this.time.delayedCall(this.still ? 0 : 700, () => {
+    this.time.delayedCall(this.still ? 0 : FILM_AFTER_LOADING_MS, () => {
       if (this.cloud !== cloud) {
         return;
       }
@@ -10386,7 +10414,7 @@ export class BaseScene extends Phaser.Scene {
   private afterTheLook(): void {
     if (this.oakAfterTheLook) {
       this.oakAfterTheLook = false;
-      this.oakIsAtTheirSide();
+      this.bossAndThenOak();
     }
     if (this.cheerAfterTheLook) {
       this.cheerAfterTheLook = false;
@@ -14992,6 +15020,8 @@ const ESCORT_GREY_MS = 450;
 const ESCORT_AWAKE_MS = 900;
 /** How long the harbour takes to come back up out of what a film ends in. */
 const FILM_BACK_MS = 260;
+/** A yard that opens on a film is seen this long before it starts. */
+const FILM_AFTER_LOADING_MS = 700;
 
 /** Every sign and board the harbour stands, which the way mark's edge arrow stands clear of: pointing west along the beach it hid THE DIG's (playtest 51, finding 12). */
 function harbourSigns(): ScreenRect[] {
