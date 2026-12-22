@@ -29,10 +29,11 @@ looks, and only the big button forgets.
 | --- | --- |
 | ![](before-1280x720-disc.png) | ![](after-1280x720-disc.png) |
 
-Everything to press on a phone is 44 pixels or more each way, and somebody still hurrying past the last lines of the
-fight answers nothing: a press counts once a hand has rested.
+Everything to press on a phone is 44 pixels or more each way. Somebody still hurrying past the last lines of the fight
+on ENTER answers nothing: PIKACHU shows the new one again, and the four hop in turn, as if to ask which of them it is.
 
-Every move in the game has its picture, all 196 of them, put together from the pieces it is thrown as in a fight:
+Every move in the game has its picture, all 196 of them, put together from the pieces it is thrown as in a fight. The
+harder it hits, the more there is in its bubble: one flame for EMBER, a blaze for FLAMETHROWER.
 
 ![Every move's picture](every-move.png)
 
