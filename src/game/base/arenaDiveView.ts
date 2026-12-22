@@ -2,11 +2,11 @@ import type Phaser from 'phaser';
 import { getIdleFrame } from '../playerFrames';
 import { paintCloudPiece } from './arenaPit';
 import { cloudSheet } from './cloudSheet';
-import { PUFF_RADII, PURSUER_FROM_MS, fallFacing, fallerAt, fallerScale, pursuerAt, puffsAt, windAt, JUMP_MS, type JumpPose } from './arenaDive';
+import { PUFF_RADII, PURSUER_FROM_MS, fallFacing, fallerAt, pursuerAt, puffsAt, windAt, JUMP_MS, type JumpPose } from './arenaDive';
 import { getWorldCharacterAppearance, worldCharacterIdleFrame } from '../world/characterPresentation';
 import type { HunterRival } from '../world/hunters';
 import { ensureTexture } from '../ui/paintedTexture';
-import { partnerFrame } from './partner';
+import { PARTNER_FEET_PIXEL_Y, partnerFrame } from './partner';
 import { FIRE_LETTERING, SAFE_LETTERING, stampedPictures, stampedWord, type StampedPicture } from '../ui/stampedLettering';
 import { fitStakeThings, railStampRoom, stampHoleRoom, stampsTopInHole, type RailStamp, type StakeThing, type StampHole } from './heldBreath';
 import { iconTextureKey } from '../ui/icons';
@@ -15,7 +15,7 @@ import type { Rect } from '../ui/labelPlacement';
 
 /**
  * What falls and what goes past on the way down from THE RAID ARENA's rail: the
- * player, their partner, the wind, torn pieces of cloud and at the last the cloud
+ * player, the whole team, the wind, torn pieces of cloud and at the last the cloud
  * itself. Where each is, is `arenaDive.ts`; this only draws them.
  *
  * All of it is on a camera of its own, over the hall's and never zoomed, because
@@ -53,12 +53,27 @@ const STAKE_REACH = 0.62;
 /** How long a line stands at twice its size as it lands. */
 const STAKE_POP_MS = 70;
 
-/** Where the player falls on the screen, from its middle, and their partner beside them. Top-left of a frame. */
+/**
+ * How many times over whoever is falling is drawn: smaller than over the
+ * player's shoulder (`overTheShoulder.ts`), because they have gone out from it,
+ * and big enough to carry the moment the whole walk here was for.
+ */
+const FALLER_SCALE = 2;
+/** Where the player falls on the screen, from its middle, and round them the partner and then the rest. Top-left of a frame. */
 const PLAYER_PLACE = { x: -22, y: -46 };
-const PARTNER_PLACE = { x: 6, y: -14 };
+const TEAM_PLACES: readonly { readonly x: number; readonly y: number }[] = [
+  { x: 10, y: -12 },
+  { x: -78, y: -4 },
+  { x: 58, y: -54 },
+  { x: -108, y: -52 },
+  { x: -30, y: 32 },
+  { x: 72, y: 26 },
+];
+/** The row of a rider's frame that sits on the player's cap, from the top of the player's own frame. */
+const RIDES_AT = 10;
 
-/** The partner goes where the player goes, a little less far. */
-const PARTNER_DRIFT = 0.7;
+/** The team goes where the player goes, a little less far. */
+const TEAM_DRIFT = 0.7;
 
 interface Faller {
   readonly image: Phaser.GameObjects.Image;
@@ -76,10 +91,10 @@ export class ArenaDiveView {
   private readonly wind: Phaser.GameObjects.Graphics;
   private readonly pieces: Phaser.GameObjects.Image[] = [];
   private readonly cloud: Phaser.GameObjects.TileSprite;
-  private readonly playerTexture: string;
-  private partnerTexture: string | null = null;
   private player: Faller | null = null;
-  private partner: Faller | null = null;
+  private readonly team: Faller[] = [];
+  /** Whoever rides on the player's cap goes where the cap does. */
+  private rider: Phaser.GameObjects.Image | null = null;
   /** The raid's hunter, once it has come over the rail after them. */
   private pursuer: { readonly rival: HunterRival; image: Phaser.GameObjects.Image | null } | null = null;
   /** What is going over the fence with them, for as long as they are on the rail. */
@@ -89,9 +104,8 @@ export class ArenaDiveView {
   /** Where each of the stamp's lines stands, down the screen, once the portal is at rest. */
   private stakesTops: number[] = [];
 
-  public constructor(scene: Phaser.Scene, playerTexture: string) {
+  public constructor(scene: Phaser.Scene) {
     this.scene = scene;
-    this.playerTexture = playerTexture;
     this.camera = scene.cameras.add(0, 0, scene.scale.width, scene.scale.height).setRoundPixels(true);
     // Painted before the jump is under way, so nothing stutters on the way down.
     ensureTexture(scene, CLOUD_TEXTURE, cloudSheet);
@@ -125,24 +139,24 @@ export class ArenaDiveView {
     }
   }
 
-  public partnerIs(texture: string): void {
-    this.partnerTexture = texture;
-  }
-
-  /** The player has left the rail, at this place on the screen. */
-  public playerFalls(from: { readonly x: number; readonly y: number }): void {
+  /**
+   * Somebody has hopped off the sill over the player's shoulder
+   * (`OverTheShoulderView.leap`) and is falling from here on: `from` is their
+   * middle on the screen, and `order` which of the team they are, from 1.
+   */
+  public goesOver(who: { readonly texture: string; readonly kind: 'you' | 'rider' | 'beside'; readonly order: number; readonly from: { readonly x: number; readonly y: number } }): void {
     const { width, height } = this.scene.scale;
-    this.player = this.faller(this.playerTexture, from, { x: width / 2 + PLAYER_PLACE.x, y: height / 2 + PLAYER_PLACE.y }, 0, (ms) =>
-      getIdleFrame(fallFacing(ms)),
-    );
-  }
-
-  /** And after them, their partner. */
-  public partnerFalls(from: { readonly x: number; readonly y: number }): void {
-    const { width, height } = this.scene.scale;
-    if (this.partnerTexture) {
-      this.partner = this.faller(this.partnerTexture, from, { x: width / 2 + PARTNER_PLACE.x, y: height / 2 + PARTNER_PLACE.y }, 2.1, (ms) =>
-        partnerFrame(fallFacing(ms, 2), Math.floor(ms / 95) % 2 === 0 ? 0 : 1),
+    const placed = (place: { readonly x: number; readonly y: number }) => ({ x: Math.floor(width / 2) + place.x, y: Math.floor(height / 2) + place.y });
+    if (who.kind === 'rider') {
+      this.rider = this.keep(this.scene.add.image(0, 0, who.texture, partnerFrame('up', 0)).setOrigin(0.5, (PARTNER_FEET_PIXEL_Y + 1) / 32).setScale(FALLER_SCALE).setDepth(FALLER_DEPTH + 0.1).setVisible(false));
+    } else if (who.kind === 'you') {
+      this.player = this.faller(who.texture, who.from, placed(PLAYER_PLACE), 0, (ms) => getIdleFrame(fallFacing(ms, 2)));
+    } else {
+      const { order } = who;
+      this.team.push(
+        this.faller(who.texture, who.from, placed(TEAM_PLACES[(order - 1) % TEAM_PLACES.length]), order * 2.1, (ms) =>
+          partnerFrame(fallFacing(ms, 2 + (order % 2)), Math.floor(ms / 95) % 2 === 0 ? 0 : 1),
+        ),
       );
     }
   }
@@ -265,8 +279,10 @@ export class ArenaDiveView {
     seed: number,
     frameFor: (fallingMs: number) => number,
   ): Faller {
-    const image = this.keep(this.scene.add.image(from.x, from.y, texture, frameFor(0)).setOrigin(0, 0).setDepth(FALLER_DEPTH));
-    return { image, from, place, seed, frameFor, startedAtMs: null };
+    const image = this.keep(this.scene.add.image(0, 0, texture, frameFor(0)).setOrigin(0, 0).setScale(FALLER_SCALE).setDepth(FALLER_DEPTH));
+    const corner = { x: from.x - image.displayWidth / 2, y: from.y - image.displayHeight / 2 };
+    image.setPosition(Math.round(corner.x), Math.round(corner.y));
+    return { image, from: corner, place, seed, frameFor, startedAtMs: null };
   }
 
   private fall(faller: Faller | null, elapsedMs: number, seen: boolean, steer: { readonly x: number; readonly y: number }): void {
@@ -278,7 +294,6 @@ export class ArenaDiveView {
     const at = fallerAt(fallingMs, faller.from, faller.place, faller.seed);
     faller.image
       .setPosition(at.x + Math.round(steer.x), at.y + Math.round(steer.y))
-      .setScale(fallerScale(fallingMs))
       .setFrame(faller.frameFor(fallingMs))
       .setVisible(seen);
   }
@@ -289,7 +304,15 @@ export class ArenaDiveView {
     const middleX = Math.floor(width / 2);
     const middleY = Math.floor(height / 2);
     this.fall(this.player, elapsedMs, pose.figure.seen, steer);
-    this.fall(this.partner, elapsedMs, pose.figure.seen, { x: steer.x * PARTNER_DRIFT, y: steer.y * PARTNER_DRIFT });
+    this.team.forEach((each) => this.fall(each, elapsedMs, pose.figure.seen, { x: steer.x * TEAM_DRIFT, y: steer.y * TEAM_DRIFT }));
+    const you = this.player?.image;
+    if (you && this.rider) {
+      const ms = elapsedMs - (this.player?.startedAtMs ?? elapsedMs);
+      this.rider
+        .setFrame(partnerFrame(fallFacing(ms, 2), Math.floor(ms / 95) % 2 === 0 ? 0 : 1))
+        .setPosition(you.x + you.displayWidth / 2, you.y + RIDES_AT * FALLER_SCALE)
+        .setVisible(you.visible);
+    }
     if (this.player?.startedAtMs !== null && this.player?.startedAtMs !== undefined) {
       this.chase(elapsedMs - this.player.startedAtMs);
     }

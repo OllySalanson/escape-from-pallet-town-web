@@ -68,7 +68,8 @@ import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit'
 import { rivalStarterFor } from '../base/starterTable';
 import { missionTitle, missionToFollow } from '../base/bankMissions';
 import { cloudBankIndex, cloudBanksEarned } from '../base/harbourCloud';
-import { aimChoiceOf, aimChoices, aimChosen, type AimMission, type RaidAim } from '../hub/raidAim';
+import { aimChoiceOf, type RaidAim } from '../hub/raidAim';
+import { RaidOutlook, type MissionAt, type RaidPicks } from '../hub/raidOutlook';
 import { missionRibbonMarkup } from '../ui/missionRibbon';
 import { PokemonParty, type PokemonBase } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
@@ -463,18 +464,8 @@ export class HubScene extends Phaser.Scene {
    * the key that started the raid used to start it again and throw.
    */
   private straightOver = false;
-  /**
-   * A darker sky the rim was asked to wait for (`base/raidSky.ts`): the moor's
-   * dusk or the fold's night for a player whose own clock is not there. It is
-   * this visit's choice only, and costs the raid a minute of its clock.
-   */
-  private waitedSky: WindowLight | undefined;
-  /**
-   * What the raid was chosen at the rim to be out for (`hub/raidAim.ts`): the
-   * mission, a job's id, or nothing, or undefined for the mission in hand and
-   * else the board's own job. This visit's choice only, as the sky is.
-   */
-  private jobPick: string | undefined;
+  /** What was picked for the raid out of the hall, where the hall keeps it itself (`ArenaKit.picks`). */
+  private ownPicks: RaidPicks = {};
   /** Whether the browser is being asked if another window's raid is still there. */
   private askingElsewhere = false;
   private deploying = false;
@@ -533,8 +524,7 @@ export class HubScene extends Phaser.Scene {
     this.enteredAt = data.at;
     this.straightOver = data.straightOver === true;
     this.workshopStartsOn = data.build;
-    this.waitedSky = undefined;
-    this.jobPick = undefined;
+    this.ownPicks = {};
     this.rimCommitAt = Number.NEGATIVE_INFINITY;
     this.rimTabbed = false;
     // Looking down from the rim is looking the plan over, as far as it can be.
@@ -738,73 +728,34 @@ export class HubScene extends Phaser.Scene {
     return aim.kind === 'job' ? aim.contract : undefined;
   }
 
-  /**
-   * The jobs a raid inserting here may carry (`jobsForMap`), none on a first
-   * raid, with one the chest can fill and that fits this raid from this
-   * landing offered first (`jobsTheChestCanFillFirst`, `jobsThatFitFirst`). Until Oak's Lab wakes, Oak reads one job at the
-   * rail; his cork board is where the rest are pinned (the guided-missions
-   * plan, "Free play after mission 2").
-   */
+  /** What was picked for this raid: the hall's own picks, which last as long as the visit. */
+  private get picks(): RaidPicks {
+    return this.kit?.picks ?? this.ownPicks;
+  }
+
+  private pick(picks: RaidPicks): void {
+    if (this.kit) {
+      this.kit.picks = picks;
+    } else {
+      this.ownPicks = picks;
+    }
+  }
+
+  /** What the raid being got ready would be (`hub/raidOutlook.ts`). */
+  private get outlook(): RaidOutlook {
+    return new RaidOutlook(this.savedGameNow, this.picks);
+  }
+
   private jobsAt(insertionId: RunInsertionId): readonly RaidContract[] {
-    // The first raid is for finding out what a raid is (`hub/firstRaid.ts`).
-    if (isFirstRaid(this.savedGame.raidProgress)) {
-      return [];
-    }
-    const landing = requireInsertion(insertionId);
-    const jobs = jobsTheChestCanFillFirst(
-      jobsThatFitFirst(jobsForMap(landing.mapId, this.savedGame.raidProgress), landing.position, this.savedGame.raidProgress, this.raidClockMs),
-      (itemId) => this.spare(itemId),
-    );
-    return this.labAwake() ? jobs : jobs.slice(0, 1);
+    return this.outlook.jobsAt(insertionId);
   }
 
-  /** Whether Oak's Lab, and his cork board in it, is out of the harbour's cloud: its mission is home. */
-  private labAwake(): boolean {
-    return isPlaytestRun() || cloudBanksEarned(this.savedGame.raidProgress) > cloudBankIndex('lab');
+  private missionAt(insertionId: RunInsertionId): MissionAt | undefined {
+    return this.outlook.missionAt(insertionId);
   }
 
-  /**
-   * The mission a raid inserting here can be out for (`missionToFollow`): the
-   * one in hand whose thing this raid lays, on the map it lands on. The
-   * explorer's walk and a maker's try are out for none.
-   */
-  private missionAt(insertionId: RunInsertionId): (AimMission & { readonly errand: MissionErrand }) | undefined {
-    if (isPlaytestRun()) {
-      return undefined;
-    }
-    const mapId = requireInsertion(insertionId).mapId;
-    // A thing lost with the last raid waits in its bag where the player fell,
-    // and the mission goes on there: the rim offered THE CASE once MISSION 2's
-    // key went down with the pack, and the compass went to the job (missions
-    // first-hour playtest, 6 Dec 2026).
-    const waiting = this.errandsWaitingInTheHaul(mapId);
-    const mission = missionToFollow(this.savedGame.raidProgress, [...this.errandsLaidOn(mapId), ...waiting]);
-    if (!mission || mission.errand.mapId !== mapId) {
-      return undefined;
-    }
-    const inTheLostHaul = waiting.some((errand) => errand.id === mission.errand.id) ? { inTheLostHaul: mission.errand.itemId } : {};
-    return { errandId: mission.errand.id, held: mission.held, errand: mission.errand, ...inTheLostHaul };
-  }
-
-  /** The favours in hand whose thing lies in the last raid's lost haul on this map, and is not at base (`run/lostHaul.ts`). */
-  private errandsWaitingInTheHaul(mapId: string): readonly Errand[] {
-    return errandsInHand(this.savedGame.raidProgress).filter(
-      (errand) => this.waitingInTheHaul(errand.itemId, mapId) > 0 && this.heldOrOnTheMachine(errand.itemId) === 0,
-    );
-  }
-
-  /** What a raid onto this map lays of what the people at base are waiting on (`errandsToLay`), as `startRun` hands it over. */
-  private errandsLaidOn(mapId: string): readonly Errand[] {
-    return errandsToLay(
-      this.savedGame.raidProgress,
-      (itemId) => this.heldOrOnTheMachine(itemId) + this.waitingInTheHaul(itemId, mapId),
-      (speciesId) => this.pokedexOwns(speciesId),
-    );
-  }
-
-  /** What a raid inserting here is out for, as chosen at the rim (`hub/raidAim.ts`). */
   private aimAt(insertionId: RunInsertionId): RaidAim {
-    return aimChosen(this.missionAt(insertionId), this.jobsAt(insertionId), this.jobPick);
+    return this.outlook.aimAt(insertionId);
   }
 
   /**
@@ -869,32 +820,19 @@ export class HubScene extends Phaser.Scene {
   }
 
   private get pendingRecoveryMs(): number {
-    // Clamped as the clock clamps it (`raidClockAfterRecovery`), so what the rim
-    // says was taken off is what was.
-    return clampPendingRecoveryMs(this.savedGame.pendingRecoveryMs);
+    return this.outlook.pendingRecoveryMs;
   }
 
-  /**
-   * The clock the next raid starts with, once recovery is taken out of it.
-   *
-   * An explorer run gets `PLAYTEST_RAID_DURATION_MS` instead, and gets it
-   * whole: recovery is priced as a share of a raid, and a mode whose point is
-   * an unhurried look at a map must not be able to be pulled out of one.
-   */
   private get raidClockMs(): number {
-    return isPlaytestRun()
-      ? PLAYTEST_RAID_DURATION_MS
-      : clockAfterWaiting(raidClockAfterRecovery(RAID_DURATION_MS, this.pendingRecoveryMs), this.waitingForSky);
+    return this.outlook.clockMs;
   }
 
-  /** Whether this raid waits on the rim for a darker sky, and can: an explorer run never waits. */
   private get waitingForSky(): boolean {
-    return !isPlaytestRun() && this.waitedSky !== undefined && waitableSkies(new Date()).includes(this.waitedSky);
+    return this.outlook.waitingForSky;
   }
 
-  /** The sky a raid jumped now will have: the one waited for, else the player's own clock. */
   private get raidLight(): WindowLight {
-    return this.waitingForSky ? raidSky(new Date(), this.waitedSky) : windowLight(new Date());
+    return this.outlook.light;
   }
 
   /** Every workshop upgrade standing at base, by id. */
@@ -1297,7 +1235,7 @@ export class HubScene extends Phaser.Scene {
       // What the people at base are waiting on, each laid in its own place -
       // but not a thing already waiting where the last raid fell on this map
       // (`run/lostHaul.ts`), which is one thing lying in one place.
-      this.errandsLaidOn(requireInsertion(deployment.insertionId).mapId).map(errandLoot),
+      this.outlook.errandsLaidOn(requireInsertion(deployment.insertionId).mapId).map(errandLoot),
       // What the vale's secrets wait for, fixed now for the whole raid: the
       // hour, the day, who leads, what is packed and the badges in the case
       // (`world/secrets.ts`).
@@ -2378,7 +2316,7 @@ export class HubScene extends Phaser.Scene {
             },
           ];
     const skies = this.rimSkyChoices();
-    const sky = this.waitingForSky ? this.waitedSky : undefined;
+    const sky = this.waitingForSky ? this.picks.sky : undefined;
     const skyRow: RimChoiceRowOptions[] = isPlaytestRun()
       ? []
       : [{ id: 'sky', label: 'Sky', value: rimSkyValue(this.raidLight, sky !== undefined, sky !== undefined ? `WAIT ${formatRecoveryClock(WAIT_FOR_DARK_MS)}` : skyTurns(new Date()), isDawn(new Date())), choices: skies.length, help: this.rimSkyHelp() }];
@@ -2392,7 +2330,7 @@ export class HubScene extends Phaser.Scene {
 
   /** The JOB row's values (`aimChoices`): the mission in hand, each job on offer, and nothing. */
   private rimJobChoices(insertionId: RunInsertionId): readonly string[] {
-    return aimChoices(this.missionAt(insertionId), this.jobsAt(insertionId));
+    return this.outlook.aimsAt(insertionId);
   }
 
   /** What the row says of the mission the raid is out for: who wants what, from where, and what follows it. */
@@ -2408,7 +2346,7 @@ export class HubScene extends Phaser.Scene {
 
   /** The SKY row's values: now, and each darker sky that can be waited for. */
   private rimSkyChoices(): readonly (WindowLight | undefined)[] {
-    return [undefined, ...waitableSkies(new Date())];
+    return this.outlook.skies;
   }
 
   /** The SKY row's sentence: what the clock gives, and what a wait costs. */
@@ -2433,12 +2371,10 @@ export class HubScene extends Phaser.Scene {
         this.pointAtLanding(cycleChoice(ways, current, by).id);
       }
     } else if (row === 'job') {
-      const insertionId = this.flow.insertionId;
-      const current = aimChoiceOf(this.aimAt(insertionId), this.missionAt(insertionId), this.jobsAt(insertionId)) ?? '';
-      this.jobPick = cycleChoice(this.rimJobChoices(insertionId), current, by);
+      this.pick(this.outlook.aimStepped(this.flow.insertionId, by));
       this.render();
     } else {
-      this.waitedSky = cycleChoice(this.rimSkyChoices(), this.waitingForSky ? this.waitedSky : undefined, by);
+      this.pick(this.outlook.skyStepped(by));
       this.render();
     }
     this.overlay.root.querySelector<HTMLElement>(`[data-rim-row="${row}"]`)?.focus();
@@ -2789,7 +2725,7 @@ export class HubScene extends Phaser.Scene {
     }).replace('data-rim-tile="hunters"', `data-rim-tile="hunters" data-hunter-tier="${threat.tierOffset + 1}"`);
     const job = this.rimJob(insertionId);
     const mission = this.aimAt(insertionId).kind === 'mission' ? this.missionAt(insertionId) : undefined;
-    const reward = mission ? errandRewardFor(mission.errand, (itemId) => this.heldOrOnTheMachine(itemId) > 0) : undefined;
+    const reward = mission ? errandRewardFor(mission.errand, (itemId) => this.outlook.heldOrOnTheMachine(itemId) > 0) : undefined;
     const jobTile = mission && reward
       ? rimJobTile({
           kind: 'mission',
@@ -3992,23 +3928,6 @@ export class HubScene extends Phaser.Scene {
   private reloadAfterFailedWrite(message: string): void {
     this.readTheGameAgain();
     this.refuse(message);
-  }
-
-  /** How many of a thing the save holds: the vault's, and one on Oak's fossil machine. */
-  private heldOrOnTheMachine(itemId: string): number {
-    return this.stash.itemCount(itemId) + (this.savedGame.raidProgress.fossil?.itemId === itemId ? 1 : 0);
-  }
-
-  /** How many of a thing lie waiting where the last raid fell, if that is on this map (`run/lostHaul.ts`). */
-  private waitingInTheHaul(itemId: string, mapId: string): number {
-    const haul = this.savedGame.raidProgress.lostHaul;
-    return haul?.mapId === mapId ? (haul.items.find((piece) => piece.itemId === itemId)?.quantity ?? 0) : 0;
-  }
-
-  /** Whether the Pokédex owns a kind: the save's register and the vault's own. */
-  private pokedexOwns(speciesId: string): boolean {
-    const dexId = getSpeciesById(speciesId)?.dexId;
-    return dexId !== undefined && pokedexOwned(this.savedGame.raidProgress.pokedexOwned, this.stash).includes(dexId);
   }
 
   private itemName(itemId: string): string {

@@ -801,7 +801,7 @@ export class ArenaView {
   }
 
   /** A tile of the map on the floor's own picture. */
-  private floorPixelOf(tile: GridPosition): { readonly x: number; readonly y: number } {
+  public floorPixelOf(tile: GridPosition): { readonly x: number; readonly y: number } {
     const { scale, width, height } = this.frameValue;
     return {
       x: Math.floor((PIT_FLOOR_SIZE - width * scale) / 2 + (tile.x + 0.5) * scale),
@@ -1033,6 +1033,12 @@ export class ArenaView {
     const pixels = new ImageData(data, size.width, size.height);
     this.closeUpDrawn = { key, pixels };
     return pixels;
+  }
+
+  /** The floor as it is painted now, for the view over the player's shoulder to lay out ahead of them (`overTheShoulderView.ts`), or null until it is. */
+  public floorPicture(): HTMLCanvasElement | null {
+    const source = this.scene.textures.get(floorTexture(this.mapIdValue)).getSourceImage();
+    return source instanceof HTMLCanvasElement ? source : null;
   }
 
   /** Whether the last raid can be played back on this floor: it walked here and kept the times to play it by. */
