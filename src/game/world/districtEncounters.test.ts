@@ -211,6 +211,10 @@ describe('wildlife authored per place', () => {
     // table, which is the floor's own edge, so it is written down rather than
     // left to a rounding.
     const FLOOR: Record<string, number> = { 'viridian-forest': 0.12, 'greystone-vale': 0.45 };
+    // Harder since foes stopped wasting turns (22 Dec 2026, `docs/screens/no-wasted-turns/`):
+    // what lives here used to throw its powder at somebody already poisoned. Their
+    // levels are the balance stage's.
+    const HARDER: Record<string, number> = {};
     /**
      * A place behind a gym is met by a team that beat its leader, so it is
      * measured as that team meets it (the gyms plan: each gated quarter has its
@@ -235,6 +239,7 @@ describe('wildlife authored per place', () => {
     // A night table that holds what the day one does is the day's fight, so
     // it is measured once, by day.
     it.each(HOURS)('keeps every place beatable by every starter, and the starting maps easy, $hour', ({ night }) => {
+      const faults: string[] = [];
       for (const map of MAPS) {
         for (const district of districtsForMap(map.id).filter((entry) => entry.encounters)) {
           const table = districtTableFor(district, night)!;
@@ -244,10 +249,9 @@ describe('wildlife authored per place', () => {
           for (const starter of ['bulbasaur', 'charmander', 'squirtle']) {
             const { level, weather } = behindGym(map.id, district);
             const measure = measureTable(table, starter, level, 60, weather);
-            expect(
-              measure.winRate,
-              `${starter} at ${district.name} ${night ? 'by night' : 'by day'}: ${(measure.winRate * 100).toFixed(0)}%`,
-            ).toBeGreaterThanOrEqual(FLOOR[map.id] ?? 0.5);
+            if (measure.winRate < (HARDER[district.name] ?? FLOOR[map.id] ?? 0.5)) {
+              faults.push(`${starter} at ${district.name} (${map.id}): ${(measure.winRate * 100).toFixed(0)}%`);
+            }
           }
           if (!LATER_MAPS.includes(map.id)) {
             const { meanLevel } = measureTable(table, 'bulbasaur', 5, 1);
@@ -255,6 +259,7 @@ describe('wildlife authored per place', () => {
           }
         }
       }
+      expect([...new Set(faults)]).toEqual([]);
       // A minute alone, and twice that beside three other test workers: it timed out
       // at the suite's two minutes on a loaded machine, so it is given five.
     }, 300_000);

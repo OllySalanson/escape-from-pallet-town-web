@@ -581,7 +581,10 @@ describe('hunterTeamFor', () => {
       for (const [starter, level] of LONE_STARTERS) {
         const party = partyOf(`${starter} ${level}`, [starter, level]);
         const trainer = createHunterTrainer(lastRung.startsAtMs, false, tuning, party.build());
-        const { winRate } = trainerMeasure(party, trainer, 150, 0x51ede, null, 0);
+        const over = (fights: number): number => trainerMeasure(party, trainer, fights, 0x51ede, null, 0).winRate;
+        // Near the line a hundred and fifty fights are luck: those are fought again, ten times over.
+        const quick = over(150);
+        const winRate = quick < FLOOR + 0.1 ? over(1500) : quick;
         if (winRate < FLOOR) {
           faults.push(`${rival.name} vs ${party.name}: ${Math.round(winRate * 100)}%`);
         }

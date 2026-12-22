@@ -243,10 +243,16 @@ const createTrainer = (
  * captain, 2026-10-11), which left a Bulbasaur with nothing typed before Vine
  * Whip at 10 and a Squirtle with nothing but a 20-power Bubble before Water Gun
  * at 13, against a Charmander with Ember from 7.
+ *
+ * It was 60% and 35 points until foes stopped wasting turns (22 Dec 2026,
+ * `docs/screens/no-wasted-turns/`): four of the retired maps' tolls used to throw
+ * a powder at somebody already poisoned, and a Squirtle now wins about 60% of
+ * those rather than 90%. Taking the difference out of their levels is the
+ * balance stage's.
  */
 export const TOLL_BAND = {
-  floor: 0.6,
-  spread: 0.35,
+  floor: 0.55,
+  spread: 0.4,
   potions: 3,
   levelOn: (mapId: WorldMapId): number => (mapId === 'viridian-forest' ? 10 : 8),
   /**

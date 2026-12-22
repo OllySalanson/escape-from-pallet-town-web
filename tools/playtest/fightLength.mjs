@@ -2,11 +2,12 @@
 // turns, taps and seconds, and where the seconds go.
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
-//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3] [--job=first] [--device=phone|small|laptop]
+//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3] [--potions=3] [--job=first] [--device=phone|small|laptop]
 //     [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
-// the trainer starts it, with a fresh team at the level asked for, its rolls
+// the trainer starts it, with a fresh team at the level asked for and a new
+// player's three POTIONS, its rolls
 // seeded by the round so two builds play from the same dice. The player throws
 // the best hit it has, drinks a POTION under a third of its health, and reads
 // every line at a person's pace: a line is read as it types, and tapped on
@@ -40,6 +41,7 @@ const starter = option('starter', 'Bulbasaur');
 const level = Number(option('level', 8));
 const team = option('team', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const rounds = Number(option('rounds', 3));
+const potions = Number(option('potions', 3));
 const words = option('shoot');
 const shootTurn = Number(option('shoot-turn', 0));
 const names = option('trainers', 'HIKER PELL').split(',');
@@ -107,7 +109,8 @@ try {
     window.__fightLost = false;
     window.__raidAsItWas = { ...world.raidCarriage(), party: new world.party.constructor([new Pokemon(lead.base, ${level})]) };
     ${GAME}.scene.getScene('battle').resolveRunWipe = () => { window.__fightLost = true; };
-    world.scene.start('battle', { ...world.raidCarriage(), party, trainer, hunterBattle: false, weather: world.currentWeather() });
+    const bag = new world.bag.constructor({ potion: ${potions} });
+    world.scene.start('battle', { ...world.raidCarriage(), party, bag, trainer, hunterBattle: false, weather: world.currentWeather() });
     return trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
   })()`);
 
