@@ -183,7 +183,7 @@ Leave it, and it's gone for good.
 
 <p align="center">
   <img src="docs/readme/extracted.png" width="400" alt="Out by Millbrook: JOB DONE!, out with a hunter on your tail. Bulbasaur, Pikachu and Pidgey stand in the place they got out of, beside the raid pack and the chest at home; 260 Pokedollars and six finds are in, with 0:59 left.">
-  <img src="docs/readme/raid-lost.png" width="400" alt="Raid lost: &quot;The clock ran out.&quot; A Pidgey heads the list of what is gone for good; Bulbasaur, the partner, is safe; Oak keeps a starter kit waiting at base.">
+  <img src="docs/readme/raid-lost.png" width="400" alt="Raid lost: &quot;You went down.&quot; Knocked out by a wild Eevee's Quick Attack. Charmander, the partner, and the Pidgey up on the cap are home; the pack is gone; two Oran Berries are waiting where you fell, in the valley you can still see behind it all.">
 </p>
 
 <p align="center"><sub>You'll never be left with nothing, mind. Lose everything and the base quietly tops you back up to a kit you can raid with.</sub></p>

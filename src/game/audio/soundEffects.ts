@@ -569,7 +569,7 @@ export const SOUND_EFFECTS = {
     channel: 'world',
     moment: 'A raid lost: the bag they dropped is a spark in the valley, and the next raid can go back for it (`moments/theRise.ts`)',
     // The ride home's bell, higher and further off, and not come to rest: there is something still to do.
-    tones: [tri(1568, 0.05, 0.04), tri(2349, 0.34, 0.034, 0.05)],
+    tones: [tri(988, 0.05, 0.05), tri(1480, 0.4, 0.046, 0.06)],
   },
   planetLooms: {
     channel: 'hall',

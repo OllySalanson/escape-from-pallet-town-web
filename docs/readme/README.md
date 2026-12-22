@@ -24,7 +24,7 @@ number of screen pixels to the game pixel and stays sharp on a high-density disp
 | `pack.png` | The pack opened mid-raid, beside the three Potions and three Poké Balls it went out with, with a few finds put in the raid's own bag first: a crate, a roll of linen, a valve, a Super Potion, a Thunder Stone and ₽40 (800x512). Retaken when the pack went onto the wood floor: the picture before it was of a look three redraws old | `readmeShots.mjs` |
 | `map-maker.png` | The map maker with the sample map open at 1X, on the wood floor (1600x1000) | `readmeShots.mjs --part=maker --window=1600x1000` |
 | `extracted.png` | A raid that got out: the stage it opens on (800x512) | `resultMoment.mjs <build dir> <out> --window=800x512`, its `job-800x512.png`: a raid on the vale ended there on the driver's own report of a job done |
-| `raid-lost.png` | A raid that was lost: its account (800x512) | `resultShots.mjs <build url> <out> --window=800x512`, its `lost.png`: the driver's own report of a raid the clock ran out on. The recipe before it played a seeded raid to its end (`raid.mjs --seed=3 ...`), and that seed no longer plays on today's vale |
+| `raid-lost.png` | A raid that was lost: its card, in the place you were lifted out of (800x512) | `LASTS=9000 node tools/playtest/feel/clip.mjs <build> <out> --moment=loseRaid --window=800x512`, its last picture |
 
 ## Making them again
 
