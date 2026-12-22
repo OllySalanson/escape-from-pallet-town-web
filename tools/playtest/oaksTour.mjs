@@ -40,9 +40,9 @@
 // workshop: up to his bench, the parts of his next build hop from his crate
 // into its chalked bay, his screen opens on it and is closed, and out of his
 // door Oak walks them on to the ANGLER, having come back to the rail from his
-// lab to meet them. Any mission up to
-// the fourteenth plays the same walk, read off the ladder (--mission=6 is
-// Bill's, on his one-tile quay). --mission=14 has nobody to walk on to: it is
+// lab to meet them. From the fourth to the thirteenth nobody is walked any more:
+// they wait at the rail (22 Dec 2026), and `wayHome.mjs` plays that, so here
+// those are only for a build from before it, with --before. --mission=14 has nobody to walk on to: it is
 // the harbour's ending, every mission's thing up over the player's head and
 // fireworks over the harbour, then Oak says it was the last of the cloud, and
 // walks them to THE RAID ARENA and up its hall to the telescope, which swings
@@ -123,6 +123,10 @@ const names = args.includes('--names') || typedName !== undefined || live;
 // this one's walks told it (a mission 1 tour hears four): the tale goes on from there.
 const toldBefore = Number(option('told') ?? '0');
 const LADDER = MISSION_LADDER;
+// From the fourth mission to the last but one nobody is walked: whoever it is waits at the rail (`src/game/base/railMeeting.ts`).
+if (!before && mission > 3 && mission < LADDER.length) {
+  throw new Error(`mission ${mission} is met at the rail: wayHome.mjs --missions=${mission} --to-the-edge plays it, and --before here plays the walk of a build from before 22 Dec 2026`);
+}
 if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || ((ownWay || reloadMidWalk) && mission < 3) || (ownWay && reloadMidWalk)) {
   throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
 }

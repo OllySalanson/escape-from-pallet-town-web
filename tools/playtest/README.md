@@ -748,7 +748,9 @@ walks a save with every mission done into THE RAID ARENA's hall, and Oak takes i
 to the telescope and the first gym (`base/firstGym.ts`).
 
 `oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
-plays Oak's tour after a mission from a raid's result, with the mission's thing
+plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
+last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
+only for an older build, with `--before`), with the mission's thing
 put in the vault there and the missions before it handed over (or, with
 `--tab`, in a tab another driver left in the hall with the thing home:
 `keyRaid.mjs --carry-on --port=N --stay` prints its tab, so the first session's
