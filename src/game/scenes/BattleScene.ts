@@ -985,6 +985,7 @@ export class BattleScene extends Phaser.Scene {
   /** The EXP bar's run and a level's light while they play (`feel/levelUp.ts`). */
   private expRun: Phaser.Tweens.Tween | undefined;
   private levelLight: Phaser.GameObjects.Graphics | undefined;
+  private levelLightRun: Phaser.Tweens.Tween | undefined;
   /** Failed wild escapes so far in this battle; each one improves the next roll. */
   private wildEscapeAttempts = 0;
   /** The HP each plate's bar is currently showing, which the tweens walk. */
@@ -1219,6 +1220,7 @@ export class BattleScene extends Phaser.Scene {
     this.holdClocks(false);
     this.expRun = undefined;
     this.levelLight = undefined;
+    this.levelLightRun = undefined;
     // Phaser reuses this scene: an unanswered question from the last fight
     // would otherwise hold this one's first send-out back, and a party index
     // already offered for would silence the question in the fight after it.
@@ -2327,20 +2329,16 @@ export class BattleScene extends Phaser.Scene {
     }
     const spot = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
     const seat = this.seatedY(ref);
-    this.levelLight?.destroy();
-    const light = this.add.graphics().setDepth(4.5);
-    this.levelLight = light;
+    const light = (this.levelLight ??= this.add.graphics().setDepth(4.5));
+    this.levelLightRun?.stop();
     const mine = (): boolean => this.spriteFor(ref) === sprite && this.displayed.get(plateKey(ref.side, ref.slot)) === pokemon;
     sprite.setTintFill(0xffffff);
-    this.tweens.addCounter({
+    this.levelLightRun = this.tweens.addCounter({
       from: 0,
       to: LEVEL_LIGHT_MS,
       duration: LEVEL_LIGHT_MS,
       onUpdate: (tween) => {
         const since = tween.getValue() ?? LEVEL_LIGHT_MS;
-        if (light !== this.levelLight) {
-          return;
-        }
         light.clear();
         for (const streak of levelLight(since)) {
           light.fillStyle(EXP_INK.full, streak.strength * 0.9).fillRect(spot.x + streak.x, spot.ground - streak.y - streak.height, streak.width, streak.height);
@@ -2353,7 +2351,7 @@ export class BattleScene extends Phaser.Scene {
         }
       },
       onComplete: () => {
-        light.destroy();
+        light.clear();
         if (mine()) {
           sprite.clearTint().setY(seat);
         }
