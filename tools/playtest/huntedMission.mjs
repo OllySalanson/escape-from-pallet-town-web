@@ -14,13 +14,14 @@
 // build before a change and one after it play the same raid frame for frame
 // until the change shows.
 //
-//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on] [--nearer | --lifted]
+//   node tools/playtest/huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=6] [--device=iphone [--dpr=1]] [--on] [--got] [--nearer | --lifted]
 //
 // --nearer waits for the picture until that hunter is as near as the thing, or
 // nearer: where the compass turned for home until 22 Dec 2026.
 // --lifted (with a picture named -alone, eight steps on, where nobody has come yet)
 // waits for the hunter who heard the thing picked up instead: one step
 // at a time once it is in the pack, and the picture as they come.
+// --got takes a picture, named -got, on the first step with the thing in the pack: which way out the compass turns to.
 // --device is one of phone.mjs's DEVICES; without it the window is 1280x720.
 // --dpr=1 draws the phone's layout at one pixel to the point, to look for a
 // seed at a ninth of the cost before taking the picture at the phone's own.
@@ -37,7 +38,7 @@ const [url, out] = args.filter((arg) => !arg.startsWith('--'));
 const savePath = option('save');
 const device = option('device') ? DEVICES[option('device')] : null;
 if (!url || !out || !savePath || (option('device') && !device)) {
-  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on] [--nearer | --lifted]');
+  throw new Error('usage: huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone|...] [--on] [--got] [--nearer | --lifted]');
 }
 const seed = Number(option('seed') ?? 6);
 const save = readFileSync(savePath, 'utf8');
@@ -166,6 +167,10 @@ try {
     } else {
       // Eight steps on with the thing, and nobody has come: what the raid was before anybody heard.
       carried += last?.got ? 1 : 0;
+      if (flag('got') && carried === 1) {
+        await picture(out.replace(/\.png$/, '-got.png'));
+        console.log(`GOT ${say(last)}`);
+      }
       if (flag('lifted') && carried === 9 && !pictured) {
         await picture(out.replace(/\.png$/, '-alone.png'));
       }
