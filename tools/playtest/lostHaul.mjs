@@ -6,7 +6,7 @@
 // and nothing laid twice, the bag pinned on THE MAP, and the medicine bag taken
 // back out of it. Fails on any of it, with a picture of each.
 //
-//   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--port=N] [--window=WxH] [--phone=portrait|small]
+//   node tools/playtest/lostHaul.mjs <test-mode build url> <out dir> [--seed=5] [--port=N] [--window=WxH] [--phone=portrait|small]
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
@@ -72,35 +72,70 @@ try {
       await wait(300);
     }
   };
-  /** Walks to a tile over the scene's own collision, stepping on to it. */
+  /** What Oak says, and where the compass is sending the player as he says it: a picture of him saying it and of the screen after, and the way itself. */
+  const compassNow = () => page.evaluate(`(() => { const way = ${WORLD}.raidWay(); return { cue: way.cue ?? null, out: way.mark?.out ?? null }; })()`);
+  const saidAndShown = async (name, says) => {
+    let way = null;
+    for (let i = 0; i < 12; i += 1) {
+      const box = await page.evaluate(`${WORLD}.dialogBox.visible ? ${WORLD}.dialogBox.shownText : null`);
+      if (box === null) break;
+      await wait(1500);
+      if (says.test((await page.evaluate(`${WORLD}.dialogBox.shownText`)) ?? '')) {
+        way = await compassNow();
+        await shot(`${name}-said`);
+      }
+      await press('Space');
+      await wait(300);
+    }
+    // The needle has gone round and settled.
+    await wait(900);
+    await shot(`${name}-shown`);
+    way ??= await compassNow();
+    console.log(`     ${name}: ${JSON.stringify(way)}`);
+    return way;
+  };
+  /** Walks to a tile over the scene's own collision, stepping on to it: looked at again each step, because TEAM PLANET's own beat may take the lane. */
   const stepTo = async (target) => {
-    const plan = await page.evaluate(`(() => {
-      const w = ${WORLD}; const from = w.currentTile; const t = ${JSON.stringify(target)};
-      const key = (p) => p.x + ',' + p.y; const ways = [['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0]];
-      const seen = new Map([[key(from), null]]); const queue = [from];
-      while (queue.length) { const at = queue.shift();
-        if (at.x === t.x && at.y === t.y) { const path = []; let k = key(at); while (seen.get(k)) { const [c, p] = seen.get(k); path.unshift(c); k = p; } return path; }
-        for (const [code, dx, dy] of ways) { const n = { x: at.x + dx, y: at.y + dy }; if (seen.has(key(n)) || (w.isBlocked(n) && !(n.x === t.x && n.y === t.y))) continue; seen.set(key(n), [code, key(at)]); queue.push(n); } }
-      return null; })()`);
-    if (!plan) throw new Error(`no way to ${JSON.stringify(target)}`);
-    for (const code of plan) {
-      await press(code);
+    for (let guard = 0; guard < 400; guard += 1) {
+      const next = await page.evaluate(`(() => {
+        const w = ${WORLD}; if (w.cutscene || w.targetTile) return { wait: true };
+        const from = w.currentTile; const t = ${JSON.stringify(target)};
+        const key = (p) => p.x + ',' + p.y; const ways = [['ArrowUp',0,-1],['ArrowDown',0,1],['ArrowLeft',-1,0],['ArrowRight',1,0]];
+        const seen = new Map([[key(from), null]]); const queue = [from];
+        while (queue.length) { const at = queue.shift();
+          if (at.x === t.x && at.y === t.y) { let first = null; let k = key(at); while (seen.get(k)) { const [c, p] = seen.get(k); first = c; k = p; } return first ? { key: first } : { there: true }; }
+          for (const [code, dx, dy] of ways) { const n = { x: at.x + dx, y: at.y + dy }; if (seen.has(key(n)) || (w.isBlocked(n) && !(n.x === t.x && n.y === t.y))) continue; seen.set(key(n), [code, key(at)]); queue.push(n); } }
+        return null; })()`);
+      if (!next) throw new Error(`no way to ${JSON.stringify(target)}`);
+      if (next.there) return;
+      if (next.key) await press(next.key);
       await wait(260);
+      // Stood on it, what is said there is the caller's to read.
+      const at = await page.evaluate(`${WORLD}.currentTile`);
+      if (at.x === target.x && at.y === target.y) return;
       if (await page.evaluate(`Boolean(${DESCRIBE}.scene.world?.dialogue)`)) await readThrough();
       if (await page.evaluate(`${GAME}.scene.isActive('battle')`)) throw new Error('a fight on the way');
     }
+    throw new Error(`never got to ${JSON.stringify(target)}`);
   };
 
   // --- 1. The first raid: pick it up, then go down -------------------------
+  // The same raid every time: a raid's seed is one 32-bit number out of the browser (`HubScene.startRun`).
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `{ const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (into) => { real(into); if (into instanceof Uint32Array && into.length === 1) into[0] = ${Number(option('seed') ?? 5)}; return into; }; }`,
+  });
   await page.send('Page.navigate', { url: url.toString() });
-  await deploy(page, url.toString(), { press, click, until, wait, paused: true, errands: ['medicine-bag'], hp: 1 });
+  // A new save as a player has it, every mission still to come: both raids are out for MISSION 1.
+  await deploy(page, url.toString(), { press, click, until, wait, paused: true, missions: 0, hp: 1 });
   await until(sceneIs('world'), 'the raid');
   await wait(1500);
   await readThrough();
-  const thing = await page.evaluate(`(() => { const l = ${WORLD}.lootForCurrentMap().find((each) => each.itemId === 'medicine-bag'); return l ? { x: l.position.x, y: l.position.y } : null; })()`);
+  const thing = await page.evaluate(`(() => { const at = ${WORLD}.guidedMissionWhere(); return at ? { x: at.x, y: at.y } : null; })()`);
   check(thing !== null, "Joy's medicine bag lies in the raid");
   await stepTo(thing);
   await wait(300);
+  // Straight past the PIDGEY, the catch still owed: the compass is on the ride Oak has just called, not back on it.
+  check((await saidAndShown('0-the-ride-called', /coming to/)).out === true, 'the compass is on the ride Oak has just called');
   await readThrough();
   check(await page.evaluate(`${WORLD}.bag.count('medicine-bag') === 1`), 'it is picked up');
   // Standing there, the raid is lost one way or the other: the first raid's
@@ -112,6 +147,13 @@ try {
   for (let i = 0; i < 160 && !(await page.evaluate(resultUp)); i += 1) {
     if (await page.evaluate(`${GAME}.scene.isActive('battle')`)) {
       fought = true;
+      // Lost for certain: one HP left, and nobody across from it who can be beaten.
+      await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); if (b.mode === 'main' && b.state) b.state = { ...b.state, player: { ...b.state.player, currentHp: Math.min(1, b.state.player.currentHp) }, enemy: { ...b.state.enemy, currentHp: b.state.enemy.pokemon.maxHp } }; return true; })()`);
+      // FIGHT, wherever the fight has put its cursor: on ITEM, SPACE drank the Potion in THE LOCKER, and what was found came home in its square (`rescuedFromLostRaid`).
+      if (await page.evaluate(`${GAME}.scene.getScene('battle').mode === 'main'`)) {
+        await press('ArrowUp');
+        await press('ArrowLeft');
+      }
       await press('Space');
       await wait(400);
       continue;
@@ -129,7 +171,8 @@ try {
   }
   check(await page.evaluate(resultUp), 'the raid is lost, and the result is up');
   const lost = (await saved()).lostHaul;
-  console.log('     the haul:', JSON.stringify(lost));
+  console.log('     the haul:', JSON.stringify(lost), 'fallen at', JSON.stringify(fellAt));
+  console.log('     at base:', JSON.stringify(await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.items`)));
   check(
     lost?.items?.some((piece) => piece.itemId === 'medicine-bag') && Math.abs(lost.position.x - fellAt.x) + Math.abs(lost.position.y - fellAt.y) <= 1,
     'what it found waits where the player fell',
@@ -232,6 +275,8 @@ try {
     throw error;
   }
   await wait(1500);
+  const landed = await saidAndShown('3-landed', /YOUR THINGS|PIDGEY/);
+  check(/MEDICINE BAG/.test(landed.cue ?? ''), 'the compass is on the things Oak has just named');
   await readThrough();
   check((await saved()).lostHaul === undefined, 'the next raid takes it off the save');
   const bag = await page.evaluate(`(() => { const b = ${WORLD}.runSession.trainerBags?.['${HAUL_BAG}']; return b ? { x: b.position.x, y: b.position.y, label: b.label } : null; })()`);

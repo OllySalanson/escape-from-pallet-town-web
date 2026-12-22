@@ -10905,6 +10905,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
+   * The Pidgey a raid is sent to first: the square's, while the catch is still
+   * the next thing to do. It is not once Oak has sent the player to something
+   * else - the ride he has just called for the mission's thing, or their own
+   * things lying where they fell. A new player who ran past the PIDGEY found
+   * JOY's MEDICINE BAG and heard "The bike's coming to WESTWARD ROAD!" with the
+   * compass back on the PIDGEY, the other way, until a minute was left; and
+   * down with the bag, was sent past it to the PIDGEY by the next raid (22 Dec
+   * 2026, `docs/screens/compass-follows-oak/`). What Oak says, the compass, his
+   * wireless and a ride that shakes no all ask this, so they cannot disagree.
+   * The Pidgey itself still fights, and the catch is offered again next raid.
+   */
+  private catchComesNext(): WorldEntity | undefined {
+    const figure = this.firstCatchFigure();
+    const session = this.runSession;
+    if (!figure || session?.missionRideCalled === true || session?.plan?.guidedMission?.cache === LOST_HAUL_BAG_ID) {
+      return undefined;
+    }
+    return this.carryingTheMissionThing() ? undefined : figure;
+  }
+
+  /**
    * Whether the first raid's choice is still the player's to make: the catch is
    * made, and since it they have not walked towards the stake and away from the
    * way out. The critic's third pass: Oak said "your call" while the chip had
@@ -11152,7 +11173,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const { pidgey } = settled;
     if (pidgey) {
       const guided = this.guidedMissionThing();
-      const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
+      const keeper = guided ? this.keeperToRingIn(guided.itemId) : undefined;
       if (keeper) {
         // Out for the ladder's first mission, its keeper rings in and gives it.
         return () => keeperOnTheLine(firstCatchCallsTheKeeperLines(pidgey.name, keeper.words), keeper);
@@ -11160,7 +11181,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const exit = this.nearestExitCue()?.label;
       return () => (guided ? firstCatchCaughtForMissionLines(missionThingSaid(guided.itemId)) : firstCatchCaughtLines(pidgey.name, exit));
     }
-    const another = this.firstCatchFigure();
+    const another = this.catchComesNext();
     const next = afterAMissedCatch({ anotherStands: another !== undefined, ballInPack: carriedBalls(this.bag).length > 0 });
     if (next === 'again') {
       // A raid written down before the fight's ending was kept says what it always did.
@@ -11171,7 +11192,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // keeper rings in and gives it all the same, or the compass turned to a
     // thing nobody had asked for (`missedCatchCallsTheKeeperLines`).
     const guided = this.guidedMissionThing();
-    const keeper = guided ? firstMissionKeeper(guided.itemId) : undefined;
+    const keeper = guided ? this.keeperToRingIn(guided.itemId) : undefined;
     const keeperCall = (outOfBalls: boolean) =>
       keeper ? keeperOnTheLine(missedCatchCallsTheKeeperLines(keeper.words, outOfBalls), keeper) : undefined;
     if (next === 'no-ball' && another && this.runSession?.firstCatch) {
@@ -11183,6 +11204,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const call = next === 'done' ? keeperCall(false) : undefined;
     return call ? () => call : null;
+  }
+
+  /** The first mission's keeper, to ring in and say who took it and where - which is no longer so of a thing lying where the player fell. */
+  private keeperToRingIn(itemId: ItemId): ReturnType<typeof firstMissionKeeper> {
+    return this.runSession?.plan?.guidedMission?.cache === LOST_HAUL_BAG_ID ? undefined : firstMissionKeeper(itemId);
   }
 
   /**
@@ -12095,7 +12121,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const hardRival = hard ? hunterRival(hard.hunter.rivalId) : undefined;
     // Written as the catch begins (`recordHunterMet`), so one who caught the player this raid is met already.
     const met = (rivalId: string): boolean => progress?.huntersMet?.includes(rivalId) === true;
-    const first = this.firstCatchFigure();
+    const first = this.catchComesNext();
     const firstAt = first && this.entityHeldTiles(first)[0];
     const hunter = this.hunterForWireless(session, yours, met);
     return {
@@ -12337,7 +12363,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.bag.revision,
       // The square's Pidgey walks about, and the compass follows it.
       (() => {
-        const figure = this.firstCatchFigure();
+        const figure = this.catchComesNext();
         const at = figure && this.entityHeldTiles(figure)[0];
         return figure ? `${figure.id}@${at?.x},${at?.y}` : '';
       })(),
@@ -12350,8 +12376,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.runSession.firstCatch?.caught === true,
       // The guided mission's ride called in, which turns the compass from its thing to the way home.
       this.runSession.missionRideCalled === true,
-      // And the minute it is called at, which turns it from a catch still owed (`rideCalledForHome`).
-      this.rideCalledForHome(),
       // Hunted, whether the thing is still nearer than the hunter: a hunter walks while the player stands.
       hunted ? this.guidedThingWhileHunted(true) !== undefined : '',
       // What the player sent the compass after; a hunter walks while the player stands, so that is asked four times a second.
@@ -12384,7 +12408,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // 5 Dec 2026). Walked in anyway, the leader is still pointed to inside.
     const gymDoor = hunted || leaving || this.carryingTheMissionThing() ? undefined : this.gymDoorNear();
     const leader = hunted || leaving || gymDoor ? undefined : this.leaderHere();
-    const catchFigure = hunted || leaving || gymDoor || leader || this.rideCalledForHome() ? undefined : this.firstCatchFigure();
+    const catchFigure = hunted || leaving || gymDoor || leader ? undefined : this.catchComesNext();
     // The mission's thing the raid is out for (`guidedThingWhileHunted`).
     const guided = leaving || catchFigure ? undefined : this.guidedThingWhileHunted(hunted);
     if (leaving) {
@@ -12402,7 +12426,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ({ cue, tile } = leader);
       errand = 'gym';
     } else if (catchFigure) {
-      // A new save's first raid begins with a catch (`world/firstCatch.ts`).
+      // A new save's first raid begins with a catch (`world/firstCatch.ts`), until Oak sends them on (`catchComesNext`).
       tile = this.entityHeldTiles(catchFigure)[0] ?? catchFigure.position;
       cue = `${FIRST_CATCH_CUE}: ${this.headingTo(tile)}`;
       errand = 'catch';
@@ -12852,8 +12876,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const mission = session?.plan?.guidedMission;
     // A save that lost its first raid without a catch is taught it again, and
     // the catch is the first thing to do: its mission is named once it is made
-    // (`firstCatchCaughtForMissionLines`), as on the first raid.
-    const catchAgain = !firstRaid && session?.plan?.catchLesson === true && this.firstCatchFigure() !== undefined;
+    // (`firstCatchCaughtForMissionLines`), as on the first raid. Their own
+    // things lying where they fell come before it (`catchComesNext`).
+    const catchAgain = !firstRaid && session?.plan?.catchLesson === true && this.catchComesNext() !== undefined;
     const missionLanding =
       firstRaid || !mission
         ? undefined
@@ -12865,7 +12890,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return null;
     }
     session.firstDeploymentBriefingShown = true;
-    this.briefingSaid = landing ?? (contract ? this.contractBriefing(contract, catchAgain) : this.firstCatchFigure() ? FIRST_CATCH_LANDING_LINES : FIRST_RAID_BRIEFING);
+    this.briefingSaid = landing ?? (contract ? this.contractBriefing(contract, catchAgain) : this.catchComesNext() ? FIRST_CATCH_LANDING_LINES : FIRST_RAID_BRIEFING);
     return this.briefingSaid;
   }
 
@@ -16244,17 +16269,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return line;
   }
 
-  /**
-   * Whether the guided mission's ride has come in for the last minute: Oak has
-   * said leave it and follow the compass home, so the compass is on the ride -
-   * not on the square's PIDGEY, which a save still owing the catch would
-   * otherwise have it point back to while he said it.
-   */
-  private rideCalledForHome(): boolean {
-    const session = this.runSession;
-    return session?.missionRideCalled === true && session.manager.remainingMs() <= this.missionRideDueMs();
-  }
-
   /** How much clock is left when a held mission's ride comes in without its thing: a minute, or half of one on a first raid's short clock. */
   private missionRideDueMs(): number {
     return missionRideCalledMs(this.runSession?.manager.snapshot().durationMs ?? RAID_DURATION_MS);
@@ -16321,7 +16335,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private rideShakesNo(point: ExtractionPoint, waits: ItemId): void {
     const ride = this.extractionMarkers.find((marker) => marker.point.label === point.label)?.ride;
-    const catchFirst = this.firstCatchFigure() !== undefined;
+    const catchFirst = this.catchComesNext() !== undefined;
     const icon = itemIconName(waits);
     audioManager.play('denied');
     const onIt = point.position.x === this.currentTile.x && point.position.y === this.currentTile.y;

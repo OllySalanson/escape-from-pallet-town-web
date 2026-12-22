@@ -633,7 +633,10 @@ and through the hall's telescope, then the next raid (the team seen to by
 writing it down, and read again from the save as a player coming back has it)
 with the bag of the player's own where they fell, the medicine bag not laid
 twice, and taken back out of it on air - failing on any of it, with a picture of
-each (`docs/screens/lost-haul/`).
+each (`docs/screens/lost-haul/`). The PIDGEY is walked past and never caught, so
+it also holds the compass to what Oak has just said: the ride he calls as the
+bag is picked up, and the player's own things as the next raid lands
+(`docs/screens/compass-follows-oak/`).
 
 `lossCard.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait] [--window=WxH] [--live]`
 plays a lost raid as a new player meets it (`run/lossMoment.ts`): a new save's
