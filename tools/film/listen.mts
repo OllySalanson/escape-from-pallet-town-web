@@ -56,9 +56,8 @@ function addTone(to: Float32Array, tone: SoundTone, from: number, cutAt: number)
     if (tone.wave === 'triangle') value = 1 - 4 * Math.abs(turn - 0.5);
     if (tone.wave === 'sawtooth') value = 2 * turn - 1;
     if (tone.wave === 'noise') {
-      // A noise keeps the brightness it starts with, whatever it is asked to slide to.
       seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-      held += (1 - Math.exp((-2 * Math.PI * tone.frequency) / RATE)) * (seed / 0x80000000 - held);
+      held += (1 - Math.exp((-2 * Math.PI * hz) / RATE)) * (seed / 0x80000000 - held);
       value = held;
     }
     const struck = time < 0.01 ? 1e-4 * (tone.volume / 1e-4) ** (time / 0.01) : tone.volume * (1e-4 / tone.volume) ** ((time - 0.01) / (tone.duration - 0.01));

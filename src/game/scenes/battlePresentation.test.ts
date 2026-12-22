@@ -389,7 +389,7 @@ describe('battle presentation', () => {
     expect(battleSceneSource).toContain(
       'drawFramedWindow(frame, this.panelFrame);',
     );
-    expect(battleSceneSource).toContain('...BATTLE_PANEL,');
+    expect(battleSceneSource).toContain('...battleSpeech(this.speechStage),');
     expect(battleSceneSource).toContain('.setInteractive({ useHandCursor: true })');
     expect(battleSceneSource).toContain(".on('pointerdown'");
   });
@@ -401,6 +401,12 @@ describe('battle presentation', () => {
     ]);
     expect(battleOpeningMessages(undefined, ['Bulbasaur', 'Pidgey'], ['Oddish', 'Rattata'])).toEqual([
       'Wild ODDISH and RATTATA appeared!',
+    ]);
+  });
+
+  it("says whose a Pokemon is when it is somebody's and nobody stands by it", () => {
+    expect(battleOpeningMessages(undefined, ['Bulbasaur'], ['Meowth'], false, 'TEAM PLANET')).toEqual([
+      "TEAM PLANET's MEOWTH appeared!",
     ]);
   });
 

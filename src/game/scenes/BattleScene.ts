@@ -166,6 +166,7 @@ import {
   carriedBalls,
   usableBattleItems,
 } from '../pokemon/battle/battleItems';
+import { heldTrainerId } from '../world/heldThings';
 import { prizeLeftLine, prizeLine, prizePaidBeforeLine } from '../world/prizeMoney';
 import { Bag, CURRENCY_ITEM_ID, formatMoney, heldItemName, type ItemDefinition, type ItemId } from '../items';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_WIDTH, MAX_UPRIGHT_STAGE_HEIGHT } from '../display/stage';
@@ -180,6 +181,7 @@ import { fitToRaidOnceHome } from '../hub/recovery';
 import {
   BATTLE_PANEL,
   battlePanelFrame,
+  battleSpeech,
   NO_BATTLE_ITEMS_MESSAGE,
   PARTY_COLUMNS,
   levelLabel,
@@ -824,6 +826,8 @@ export class BattleScene extends Phaser.Scene {
   private launchedFromWorld = false;
   /** The guard this fight is with (`world/guards.ts`), by its entity id, recorded met only once it is beaten or caught. */
   private guardId: string | null = null;
+  /** Whether the one Pokemon here is somebody's, with no trainer by it (`WildEncounter.whose`). */
+  private foeIsSomebodys = false;
   /** The standing Pokemon this fight is with (`WildEncounter.standing`), if it is one. */
   private standingId: string | null = null;
   private party!: PokemonParty;
@@ -1307,6 +1311,7 @@ export class BattleScene extends Phaser.Scene {
     this.launchedFromWorld = Boolean((data.wild || data.trainer) && data.party);
     this.guardId = data.wild?.guard ?? null;
     this.standingId = data.wild?.standing ?? null;
+    this.foeIsSomebodys = data.wild?.whose !== undefined;
     // The whole party rides on the state, so the engine counts the bench as it
     // counts a trainer's: the field emptying is not the battle lost while
     // somebody is left to send in.
@@ -1440,9 +1445,7 @@ export class BattleScene extends Phaser.Scene {
     const trainerOnField = this.trainerPic !== undefined;
     this.commandContainer = this.add.container(0, 0).setDepth(10);
     this.dialog = new DialogBox(this, {
-      ...BATTLE_PANEL,
-      frame: this.dialogFrame(),
-      padding: 12,
+      ...battleSpeech(this.speechStage),
       charsPerSecond: 55,
       indicatorText: 'SPACE ▼',
       // The last panel in the game still stretching a 32x32 texture. At 304x64
@@ -1458,7 +1461,6 @@ export class BattleScene extends Phaser.Scene {
       backgroundColor: UI.paper.value,
       textStyle: {
         fontFamily: BATTLE_FONT,
-        fontSize: DIALOG_FONT_SIZE,
         color: WINDOW_INK,
       },
       indicatorStyle: {
@@ -1566,6 +1568,7 @@ export class BattleScene extends Phaser.Scene {
               return combatant ? [combatant.pokemon.name] : [];
             }),
             trainerOnField,
+            data.wild?.whose,
           )),
       // The weather the fight is already in is said once, on the way in, in the
       // same words a move that brought it on would use. Nothing else announces
@@ -2805,10 +2808,9 @@ export class BattleScene extends Phaser.Scene {
     return battlePanelFrame(this.screenSize);
   }
 
-  /** The panel's window as the dialogue box draws it, from the box's own corner at `BATTLE_PANEL`. */
-  private dialogFrame(): ReturnType<typeof battlePanelFrame> {
-    const frame = this.panelFrame;
-    return { ...frame, x: frame.x - BATTLE_PANEL.x, y: frame.y - BATTLE_PANEL.y };
+  /** The screen what is said is set for: its size, and how big the browser draws a pixel of it. */
+  private get speechStage(): Parameters<typeof battleSpeech>[0] {
+    return { ...this.screenSize, zoom: this.scale?.zoom };
   }
 
   /** Every panel frame up and the dialogue's, drawn again for the screen as it is now. */
@@ -2817,7 +2819,7 @@ export class BattleScene extends Phaser.Scene {
       frame.clear();
       drawFramedWindow(frame, this.panelFrame);
     }
-    this.dialog?.setFrame(this.dialogFrame());
+    this.dialog?.fit(battleSpeech(this.speechStage));
   }
 
   /** Takes the plates down under the party screen, which stands in their place. */
@@ -3887,9 +3889,9 @@ export class BattleScene extends Phaser.Scene {
     );
   }
 
-  /** Wild in a wild fight, Foe against anyone with a trainer - the hunter included. */
+  /** Wild in a wild fight, Foe against anyone with a trainer - the hunter included - or somebody else's (`WildEncounter.whose`). */
   private foeWord(): FoeWord {
-    return foeWordFor({ trainer: this.trainer !== undefined });
+    return foeWordFor({ trainer: this.trainer !== undefined || this.foeIsSomebodys });
   }
 
   private wildEscapeLabel(): string {
@@ -5734,16 +5736,27 @@ export class BattleScene extends Phaser.Scene {
     } else if (this.trainer && this.runSession) {
       (this.runSession.trainersPaid ??= []).push(this.trainer.id);
     }
-    let taken = prize;
-    if (!this.bag.wouldTakeFind(CURRENCY_ITEM_ID, taken)) {
+    const mostThatFits = (fits: (amount: number) => boolean): number => {
       let low = 0;
       let high = prize;
       while (low < high) {
         const mid = Math.ceil((low + high) / 2);
-        if (this.bag.wouldTakeFind(CURRENCY_ITEM_ID, mid)) low = mid;
+        if (fits(mid)) low = mid;
         else high = mid - 1;
       }
-      taken = low;
+      return low;
+    };
+    let taken = prize;
+    if (!this.bag.wouldTakeFind(CURRENCY_ITEM_ID, taken)) {
+      // What they hold is handed over next (`WorldScene.handOverHeldThing`), and
+      // the pack would put money down for it: left on the ground with the rest
+      // now, it is one sum rather than two.
+      const held = this.heldThingWon();
+      const besideIt = (amount: number): boolean => {
+        const both = [...(amount > 0 ? [{ itemId: CURRENCY_ITEM_ID, quantity: amount }] : []), ...(held ? [held] : [])];
+        return this.bag.fitsAll(both, []) || this.bag.tidyWouldFitAll(both, []);
+      };
+      taken = mostThatFits(held && besideIt(0) ? besideIt : (amount) => this.bag.wouldTakeFind(CURRENCY_ITEM_ID, amount));
     }
     if (taken > 0) {
       this.bag.takeFind(CURRENCY_ITEM_ID, taken);
@@ -5758,9 +5771,9 @@ export class BattleScene extends Phaser.Scene {
         manager.registerDroppedItem(CURRENCY_ITEM_ID, prize - taken);
       }
     }
-    const lines = taken > 0 ? [{ message: prizeLine(formatMoney(taken)) }] : [];
+    const won = { message: prizeLine(formatMoney(prize)) };
     if (taken === prize) {
-      return lines;
+      return [won];
     }
     if (this.runSession && this.returnLocation) {
       layDroppedPiece(
@@ -5771,7 +5784,14 @@ export class BattleScene extends Phaser.Scene {
         this.returnLocation.position,
       );
     }
-    return [...lines, { message: prizeLeftLine(taken > 0 ? formatMoney(taken) : '', formatMoney(prize - taken)) }];
+    return [won, { message: prizeLeftLine(formatMoney(prize - taken)) }];
+  }
+
+  /** What this trainer was holding, theirs to hand over now they are beaten (`world/heldThings.ts`). */
+  private heldThingWon(): { readonly itemId: ItemId; readonly quantity: number } | undefined {
+    const mapId = this.returnLocation?.mapId;
+    const laid = mapId ? (this.runSession?.plan?.loot[mapId] ?? []) : [];
+    return laid.find((piece) => piece.heldBy !== undefined && heldTrainerId(piece.id) === this.trainer?.id);
   }
 
   /**

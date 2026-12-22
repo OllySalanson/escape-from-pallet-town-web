@@ -17,6 +17,16 @@ export interface DialogBoxOptions {
    * Defaults to `padding`.
    */
   paddingHorizontal?: number;
+  /** The words' size, when `textStyle` does not say: speech's (`speechBox.ts`). */
+  fontSize?: string;
+  /**
+   * How far the prompt to read on stands from the box's right edge and its foot,
+   * where the box keeps a strip for it under the words. Without one it stands in
+   * the words' own padding, beside their last row.
+   */
+  promptInset?: number;
+  /** Kept clear at the right of every row, where the prompt has no strip of its own. */
+  promptRoom?: number;
   cornerRadius?: number;
   borderWidth?: number;
   borderColor?: number;
@@ -48,6 +58,10 @@ export interface DialogBoxOptions {
   onComplete?: () => void;
 }
 
+/** Where a box stands and how its words are set: what a screen of another size changes (`fit`). */
+export type DialogFit = Required<Pick<DialogBoxOptions, 'x' | 'y' | 'width' | 'height' | 'padding' | 'fontSize'>> &
+  Pick<DialogBoxOptions, 'paddingHorizontal' | 'promptInset' | 'promptRoom' | 'frame'>;
+
 const DEFAULT_WIDTH = 320;
 const DEFAULT_HEIGHT = 96;
 const DEFAULT_PADDING = 12;
@@ -74,10 +88,10 @@ const NUDGE_STEADY_MS = 1200;
 const DEFAULT_INDICATOR_BLINK_MS = 300;
 
 export class DialogBox extends Phaser.GameObjects.Container {
-  private readonly widthPx: number;
-  private readonly heightPx: number;
-  private readonly paddingPx: number;
-  private readonly paddingHorizontalPx: number;
+  private widthPx: number;
+  private heightPx: number;
+  private paddingPx: number;
+  private paddingHorizontalPx: number;
   private readonly indicatorBlinkMs: number;
   private readonly charsPerSecond: number;
   private readonly onComplete?: () => void;
@@ -146,7 +160,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.onComplete = options.onComplete;
 
     this.backgroundGraphics = scene.add.graphics();
-    this.backgroundOptions = options;
+    this.backgroundOptions = { ...options, width: widthPx, height: heightPx, padding: this.paddingPx, fontSize: options.fontSize ?? DIALOG_FONT_SIZE };
     this.drawBackground(options);
     if (options.backgroundTexture) {
       this.add(
@@ -158,11 +172,9 @@ export class DialogBox extends Phaser.GameObjects.Container {
 
     this.textObject = scene.add.text(this.paddingHorizontalPx, this.paddingPx, '', {
       fontFamily: GAME_FONT,
-      fontSize: DIALOG_FONT_SIZE,
+      fontSize: options.fontSize ?? DIALOG_FONT_SIZE,
       color: '#ffffff',
-      wordWrap: {
-        width: Math.max(0, this.widthPx - this.paddingHorizontalPx * 2),
-      },
+      wordWrap: { width: this.wrapWidth },
       ...(options.textStyle ?? {}),
     });
 
@@ -174,14 +186,7 @@ export class DialogBox extends Phaser.GameObjects.Container {
       ...(options.indicatorStyle ?? {}),
     };
     this.indicatorObject = scene.add
-      .text(
-        // In the padding beside the text rather than at the end of it: a last
-        // row that fills the box ran into its own continue arrow.
-        this.widthPx - Math.min(this.paddingHorizontalPx, 3),
-        this.heightPx - this.paddingPx,
-        '',
-        indicatorStyle,
-      )
+      .text(this.promptSeat.x, this.promptSeat.y, '', indicatorStyle)
       .setOrigin(1, 1)
       .setVisible(false);
     // The cap is the prompt's own colour, lettered in the box's.
@@ -204,6 +209,80 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.setDepth(1000);
     this.setVisible(false);
     scene.add.existing(this);
+  }
+
+  /** How wide a row of words may be. */
+  private get wrapWidth(): number {
+    return Math.max(0, this.widthPx - this.paddingHorizontalPx * 2 - (this.backgroundOptions.promptRoom ?? 0));
+  }
+
+  /**
+   * Where the prompt's right foot stands: in the padding beside the text rather
+   * than at the end of it, because a last row that fills the box ran into its
+   * own continue arrow.
+   */
+  private get promptSeat(): { readonly x: number; readonly y: number } {
+    const inset = this.backgroundOptions.promptInset;
+    return inset === undefined
+      ? { x: this.widthPx - Math.min(this.paddingHorizontalPx, 3), y: this.heightPx - this.paddingPx }
+      : { x: this.widthPx - inset, y: this.heightPx - inset };
+  }
+
+  /**
+   * Stands the box where a screen of another size puts it and sets its words as
+   * that screen reads them. What is being said is shared out again for the new
+   * box, from the start of the line that is up.
+   */
+  public fit(fit: DialogFit): this {
+    const was = this.backgroundOptions;
+    this.setPosition(fit.x, fit.y);
+    this.backgroundOptions = { ...was, promptInset: undefined, promptRoom: undefined, frame: undefined, ...fit };
+    this.widthPx = fit.width;
+    this.heightPx = fit.height;
+    this.paddingPx = fit.padding;
+    this.paddingHorizontalPx = fit.paddingHorizontal ?? fit.padding;
+    this.drawBackground(this.backgroundOptions);
+    const same =
+      was.width === fit.width && was.height === fit.height && was.padding === fit.padding && was.fontSize === fit.fontSize && was.promptRoom === fit.promptRoom;
+    if (same) {
+      return this;
+    }
+    this.textObject.setPosition(this.paddingHorizontalPx, this.paddingPx).setFontSize(fit.fontSize).setWordWrapWidth(this.wrapWidth);
+    this.rowsFitting = null;
+    this.indicatorObject.setPosition(this.promptSeat.x, this.promptSeat.y);
+    this.setPrompt(this.promptSaid);
+    this.showPrompt(this.indicatorObject.visible);
+    this.shareAgain();
+    return this;
+  }
+
+  /**
+   * What is still to be read, shared out for the box as it is now. The words up
+   * stay up, typed as far as they were, where the new box holds the same ones -
+   * a fight on a small phone is given a taller screen as it opens - and the line
+   * they are part of is read again from its start where it does not.
+   */
+  private shareAgain(): void {
+    const before = this.typewriter;
+    if (!before || before.isDone) {
+      return;
+    }
+    const line = this.lineOfBox[this.lineIndex] ?? 0;
+    const all = this.shareIntoBoxes(this.lines);
+    const same = all.findIndex((box) => box.line === line && box.text === before.currentMessage);
+    const boxes = all.slice(same >= 0 ? same : all.findIndex((box) => box.line === line));
+    this.typewriter = new TypewriterQueue(
+      boxes.map((box) => box.text),
+      { charsPerSecond: this.charsPerSecond },
+    );
+    this.lineOfBox = boxes.map((box) => box.line);
+    this.lineIndex = 0;
+    if (before.isComplete) {
+      this.typewriter.skip();
+    } else if (same >= 0) {
+      this.typewriter.update((before.visibleText.length * 1000) / this.charsPerSecond);
+    }
+    this.textObject.setText(this.typewriter.visibleText);
   }
 
   public showMessage(text: string): void {
@@ -519,17 +598,6 @@ export class DialogBox extends Phaser.GameObjects.Container {
     this.indicatorElapsedMs += Math.max(0, deltaMs);
     const blinkPhase = Math.floor(this.indicatorElapsedMs / this.indicatorBlinkMs) % 2 === 0;
     this.showPrompt(blinkPhase);
-  }
-
-  /**
-   * Draws the box's window at `frame` from now on, from the box's own corner:
-   * the battle's panel stands a few pixels in from its screen's edges, and a
-   * phone turned mid-fight is a new screen.
-   */
-  public setFrame(frame: NonNullable<DialogBoxOptions['frame']>): this {
-    this.backgroundOptions = { ...this.backgroundOptions, frame };
-    this.drawBackground(this.backgroundOptions);
-    return this;
   }
 
   private drawBackground(options: DialogBoxOptions): void {
