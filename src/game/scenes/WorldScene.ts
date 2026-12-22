@@ -13436,6 +13436,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return this.hunterPackHere()?.lead(this.currentTile) !== undefined;
   }
 
+  /** Whether the raid is down to getting out: its last minute, and the enrage after it (`compassLeaving`). */
+  private inTheLastMinute(): boolean {
+    const manager = this.runSession?.manager;
+    return manager !== undefined && compassLeaving({ remainingMs: manager.remainingMs(), enraged: manager.isEnraged });
+  }
+
   private collectLootHere(loot: WorldLoot | undefined, stepped = false, handedOver = false): readonly string[] | null {
     const takeable = loot !== undefined && this.isLootAvailable() && !this.collectedLootIds.has(loot.id);
     // How full the pack was, for the jar on the find's chip to fill from (`ui/packJar.ts`).
@@ -13529,9 +13535,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // shortest way to the ride, and the hunter had it. Both of round 3's raids
     // were caught that way, raid 1 at "You found a TM28 DIG!" and mission 2
     // at "You found ₽30!" eleven steps from the bike, each walking straight
-    // for the ride (first-session critic, round 3, 9 Dec 2026).
+    // for the ride (first-session critic, round 3, 9 Dec 2026). And so in the
+    // raid's last minute, when the clock is what is after them: reading
+    // "You found a POKé BALL!" took seven of the last forty seconds (a
+    // non-gamer's playtest, 22 Dec 2026).
     const note = this.reseatNote();
-    if (!note && !isStake(loot!) && ((!isPrize(loot!) && !loot!.hidden) || this.isHunted())) {
+    if (!note && !isStake(loot!) && ((!isPrize(loot!) && !loot!.hidden) || this.isHunted() || this.inTheLastMinute())) {
       this.popFind(item.id, loot!.quantity, fillBefore);
       return [];
     }
