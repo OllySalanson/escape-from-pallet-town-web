@@ -433,7 +433,7 @@ const COMPOSED_PARTY_CARDS: PartyCards = {
   goldInset: 4,
 };
 
-/** What an upright phone adds between the two rows of a plate, and of a party card. */
+/** What an upright phone, with a sky to spare over them, adds between the two rows of a party card. */
 const BIG_ROWS_APART = 4;
 /** A phone's slot: two rows of `BIG_SPEECH` and the bar along its foot, three slots to the panel's top. */
 const BIG_PARTY_SLOT = { height: 54, pitch: 56, top: 3, margin: 4, most: 196 } as const;
@@ -864,9 +864,7 @@ export const bigPlateLayout = (
   const right = left + screen.width;
   const double = unitCount > 1;
   const inset = double ? 7 : 9;
-  // A phone held upright has the room to stand the two rows further apart, which is easier read.
-  const apart = !double && rise > 0 ? BIG_ROWS_APART : 0;
-  const height = (side === 'player' ? 51 : 48) + apart;
+  const height = side === 'player' ? 51 : 48;
   const numbers = side === 'player' ? 70 : 0;
   const barX = inset + 39;
   const place = (): { readonly x: number; readonly y: number; readonly width: number } => {
@@ -895,8 +893,8 @@ export const bigPlateLayout = (
     height,
     // The letters stand seven rows down a line of `BIG_SPEECH`, so the name's are six under the plate's edge.
     nameY: -1,
-    barY: 30 + apart,
-    detailY: 20 + apart,
+    barY: 30,
+    detailY: 20,
     barX,
     hpLabelX: inset,
     barWidth: width - barX - inset - numbers,
@@ -906,9 +904,9 @@ export const bigPlateLayout = (
     inset,
     tagX: Number.POSITIVE_INFINITY,
     tagY: -1,
-    labelY: 20 + apart,
+    labelY: 20,
     numbersX: width - inset,
-    numbersY: 20 + apart,
+    numbersY: 20,
     namesGear: false,
   };
 };
