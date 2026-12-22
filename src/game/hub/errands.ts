@@ -142,6 +142,12 @@ interface ErrandCommon {
    */
   readonly called?: string;
   /**
+   * The thing by itself, where the giver's name before it is too long for the
+   * ribbon's line on Oak's wireless with how far beside it, or for his one-box
+   * reminder: THE WATERING CAN, not GARDENER'S WATERING CAN.
+   */
+  readonly titled?: string;
+  /**
    * Whose the thing is, in a person's capitals, when it is somebody else's
    * than the giver's: Bram asks for his girl's SUN HAT, and "BRAM's SUN HAT"
    * on the ribbon argued with his "Her hat!" at the hand-over (the missions
@@ -612,6 +618,7 @@ export const ERRANDS: readonly Errand[] = [
     speaker: 'old-woman',
     name: 'Reader Maud',
     called: 'Reader',
+    titled: 'the LIBRARY BOOK',
     itemId: 'library-book',
     mapId: 'greystone-vale',
     place: 'THE HERMIT’S GLADE',
@@ -677,6 +684,7 @@ export const ERRANDS: readonly Errand[] = [
     speaker: 'straw-hat',
     name: 'Gardener Ivy',
     called: 'Gardener',
+    titled: 'the WATERING CAN',
     itemId: 'watering-can',
     mapId: 'greystone-vale',
     place: 'THE KITCHEN GARDEN',
@@ -969,7 +977,7 @@ const REMINDER_LONGEST = 72;
  * who it goes to.
  */
 export function oakRemindsOf(errand: Errand, home: boolean): string {
-  const thing = errandThingSaid(errand, errand.giver === 'lab');
+  const thing = errand.titled ?? errandThingSaid(errand, errand.giver === 'lab');
   const it = errandIt(errand);
   if (home) {
     return errand.giver === 'lab'

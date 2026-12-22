@@ -277,7 +277,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     // His workshop awake, he takes them in to show them what he builds (the captain, 16 Dec 2026).
     /^BROCK: "Come in\. I'll show you\."$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
-    /^ANGLER: "The cloud came down/,
+    /^ANGLER: "TEAM PLANET pinched my TACKLE BOX/,
     // His board, once and in one line.
     /^OAK: "There's a job on my board too, whenever you like\."$/,
   ],

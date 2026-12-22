@@ -211,7 +211,7 @@ export function missionTitle(errand: Pick<Errand, 'id'>): MissionTitle | undefin
     return undefined;
   }
   const { errand: given } = BANK_MISSIONS[index];
-  const said = errandThingSaid(given);
+  const said = given.titled ?? errandThingSaid(given);
   // A keeper called by what they do needs no "the" in a title: ANGLER'S TACKLE BOX.
   const keepers = said.startsWith(`${giverCalled(given)}'s `);
   return { number: index + 1, title: (keepers ? said.replace(/^the /, '') : said).toUpperCase() };
