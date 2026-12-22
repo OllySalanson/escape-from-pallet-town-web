@@ -64,15 +64,15 @@ export function raidLand(reader: PixelReader, place: RaidPlace, from: GridPositi
       lump: underWash(cloudLump([1, 1, 1]), wash),
     },
   };
-  return standLandUp(source, from.x - reach, from.y - reach, reach * 2, reach * 2, tileInks(reader, map, wash));
+  return standLandUp(source, from.x - reach, from.y - reach, reach * 2, reach * 2, tileInks(reader, map.tileset.sources, wash));
 }
 
 /** The tiles of a map's own sheets, each cut out of its sheet once. */
-function tileInks(reader: PixelReader, map: WorldMapDefinition, wash: ReturnType<typeof washFor>): TileInks {
+export function tileInks(reader: PixelReader, sources: WorldMapDefinition['tileset']['sources'], wash: ReturnType<typeof washFor>): TileInks {
   const sheets = new Map<string, Pixels | null>();
   const known = new Map<number, Uint32Array | null>();
   const cut = (tile: number): Uint32Array | null => {
-    const source = sourceOfTile(tile, map.tileset.sources);
+    const source = sourceOfTile(tile, sources);
     if (!source) {
       return null;
     }
