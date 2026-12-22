@@ -28,6 +28,7 @@ import type {
   ReportItem,
   ReportPokemon,
 } from '../run/extractionReport';
+import { keepResult, resultRead } from '../run/resultKept';
 import { formatMoney, isCurrency, itemAmountFor, itemCountTag } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
@@ -56,6 +57,8 @@ export interface ExtractionSceneData {
    * (`WorldScene.handOverWithThePlace`). Absent, the stage stands on black.
    */
   readonly place?: HTMLImageElement | HTMLCanvasElement;
+  /** Come back to with the title's CONTINUE, closed before it was put away (`run/resultKept.ts`): the raid's end is counted already. */
+  readonly again?: true;
 }
 
 /** The texture the place a raid got out of is held in, one raid at a time. */
@@ -163,6 +166,8 @@ export class ExtractionScene extends Phaser.Scene {
   private fullReport = false;
   /** The haul's chime waits for the screen to answer: set when reduced motion draws it already stowed. */
   private chimeAtLock = false;
+  /** Come back to: this raid's end has been counted (`ExtractionSceneData.again`). */
+  private again = false;
   /** Home, or the place the raid got out of, when a picture of it was handed over. */
   private place: HTMLImageElement | HTMLCanvasElement | null = null;
 
@@ -192,6 +197,7 @@ export class ExtractionScene extends Phaser.Scene {
   public init(data: ExtractionSceneData): void {
     this.report = data.report;
     this.place = data.place ?? null;
+    this.again = data.again === true;
     this.leaving = false;
     this.locked = true;
     this.fullReport = false;
@@ -205,7 +211,7 @@ export class ExtractionScene extends Phaser.Scene {
     if (attempt && this.report.outcome === 'ESCAPED') {
       recordWalkedOut(attempt);
     }
-    if (!attempt) {
+    if (!attempt && !this.again) {
       countPlay({ kind: 'raid-end', detail: raidEnding(this.report) });
     }
     // Every raid ends here, and a raid with a friend is the room's whole
@@ -221,6 +227,8 @@ export class ExtractionScene extends Phaser.Scene {
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
     this.showReport(INPUT_LOCK_MS);
+    // Drawn, so it is safe to come back to until it is put away.
+    keepResult(new SaveManager(), this.report);
   }
 
   /**
@@ -936,6 +944,7 @@ export class ExtractionScene extends Phaser.Scene {
       return;
     }
     this.leaving = true;
+    resultRead(new SaveManager());
     audioManager.play('confirm');
     // Storage-less browsers never reached a base in the first place, so the
     // title screen stays the fallback it is everywhere else in the game. A raid

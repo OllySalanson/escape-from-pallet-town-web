@@ -53,10 +53,16 @@ vi.mock('../ui/MenuOverlay', () => ({
   pokemonAvatar: () => '',
 }));
 
+vi.mock('../analytics/playCounter', async (original) => ({ ...(await original<typeof import('../analytics/playCounter')>()), countPlay: vi.fn() }));
+
+import { countPlay } from '../analytics/playCounter';
+import { baseGame } from '../base/baseGames.testkit';
 import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
+import { unreadResult } from '../run/resultKept';
+import { SaveManager } from '../save/SaveManager';
 import { ExtractionScene, haulGap, matesOverlap, momentFitSteps, takeFitStep } from './ExtractionScene';
 import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
 import { decodePng } from '../testing/pngPixels';
@@ -297,6 +303,33 @@ function open(report: ExtractionReport, full = false): Harness {
   scene.create();
   return { scene, root: overlayRoots[overlayRoots.length - 1], start, advance };
 }
+
+describe('a card nobody has put away', () => {
+  // Closed on the card, or on the way up to it, the game opened at the harbour with the pack gone and nothing said (22 Dec 2026).
+  it('is kept from when it is drawn until it is left, and a card come back to is not counted twice', () => {
+    const values = new Map<string, string>();
+    Object.assign(window, { localStorage: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => void values.set(key, value), removeItem: (key: string) => void values.delete(key) } });
+    const game = baseGame();
+    const side = { pokemon: [], items: {} };
+    new SaveManager().save({ ...game, raidProgress: { ...game.raidProgress, raidLog: [{ at: '2026-12-22T10:00:00.000Z', mapId: 'greystone-vale', ending: 'fainted', took: side, home: side, lost: side }] } });
+    const report = defeatReport();
+    vi.mocked(countPlay).mockClear();
+
+    open(report);
+    expect(countPlay).toHaveBeenCalledTimes(1);
+    const kept = unreadResult(new SaveManager());
+    expect(kept).toEqual(report);
+
+    const { scene, start, advance } = createScene();
+    scene.init({ report: kept!, again: true });
+    scene.create();
+    expect(countPlay).toHaveBeenCalledTimes(1);
+    advance(READ_MS);
+    press('Enter');
+    expect(start).toHaveBeenCalledWith('base', expect.objectContaining({ arrival: 'raid' }));
+    expect(unreadResult(new SaveManager())).toBeNull();
+  });
+});
 
 describe('the result screen on a defeat', () => {
   // The launch morning's MISSING 2 (11 Dec 2026): a lost raid was three pages

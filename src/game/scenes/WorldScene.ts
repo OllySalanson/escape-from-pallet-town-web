@@ -348,6 +348,7 @@ import { CLOCK_WINDS_MS, GIFT_LANDS_MS, woundClock, type WoundClock } from '../u
 import { isLastStandOn } from '../run/lastStand';
 import { holdUnsavedEnding } from '../run/unsavedEnding';
 import { clearRaidResumeWriter, elsewhereFacts, RAID_RESUME_EVERY_MS, setRaidResumeWriter, writeRaidResume } from '../run/raidResume';
+import { keepResult } from '../run/resultKept';
 import { compassBearing, compassWord } from '../world/bearing';
 import { spriteSilhouette, type Silhouette } from '../ui/figureSilhouette';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
@@ -16547,6 +16548,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // here stops its next advance from completing into the old hub hand-off and
     // skipping the result the raid just earned.
     this.pendingResultScreen = true;
+    // The way home is a few seconds of its own: closed on it, the result is still to be read.
+    keepResult(new SaveManager(), report);
     this.stopFishing();
     this.dialogBox.setVisible(false);
     this.time.delayedCall(delayMs, () => {

@@ -182,6 +182,8 @@ export const SAVE_KEY = 'escape-from-pallet-town.save.v1';
 export const RAID_RESUME_SUFFIX = '.raid-resume';
 /** Beside that: the raid's plan, written once a raid. */
 export const RAID_RESUME_PLAN_SUFFIX = '.plan';
+/** Beside a slot's save: the last raid's result, until its card is put away (`run/resultKept.ts`). */
+export const RAID_RESULT_SUFFIX = '.raid-result';
 /** How a plan record for `raidId` begins, so whether it is written can be asked without reading it. */
 export function raidResumePlanPrefix(raidId: string): string {
   return `{"raidId":${JSON.stringify(raidId)},`;
@@ -1416,6 +1418,33 @@ export class SaveManager {
     try {
       this.storage?.removeItem(key);
       this.storage?.removeItem(`${key}${RAID_RESUME_PLAN_SUFFIX}`);
+    } catch {
+      // Nothing to take away.
+    }
+  }
+
+  /** Keeps the last raid's result beside the save (`run/resultKept.ts`). One storage refuses is only not come back to. */
+  public writeRaidResult(text: string): void {
+    try {
+      this.storage?.setItem(`${this.key}${RAID_RESULT_SUFFIX}`, text);
+    } catch {
+      this.clearRaidResult();
+    }
+  }
+
+  /** The kept result, as written, or null for none. */
+  public readRaidResult(): string | null {
+    try {
+      return this.storage?.getItem(`${this.key}${RAID_RESULT_SUFFIX}`) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Takes the kept result away. */
+  public clearRaidResult(): void {
+    try {
+      this.storage?.removeItem(`${this.key}${RAID_RESULT_SUFFIX}`);
     } catch {
       // Nothing to take away.
     }
