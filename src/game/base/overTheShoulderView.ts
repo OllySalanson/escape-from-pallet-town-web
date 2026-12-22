@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
+import { topRightCornerReserved } from '../display/cornerReserve';
 import { publicAssetUrl } from '../publicAssetUrl';
 import type { Direction } from '../movement/gridMovement';
 import { getIdleFrame } from '../playerFrames';
@@ -162,6 +163,8 @@ export class OverTheShoulderView {
     this.skyIcon = fixed(scene.add.image(0, 0, iconTextureKey('sky-day')).setOrigin(0, 0), SAYS_DEPTH + 0.1);
     this.lostIcon = fixed(scene.add.image(0, 0, iconTextureKey('raid-pack')).setOrigin(0.5, 1), MARKS_DEPTH + 0.1);
     this.button = addKeyedLine(scene, 0, 0, host.touch ? 'JUMP' : '[SPACE] JUMP', {
+      // The button answers a tap itself, all of it (`view.at`).
+      ownTaps: true,
       fontFamily: GAME_FONT,
       fontSize: CHIP_FONT_SIZE,
       color: '#ffffff',
@@ -644,12 +647,14 @@ export class OverTheShoulderView {
     this.skyIcon.setVisible(seen);
     this.clockText.setVisible(seen);
     this.roomText.setVisible(marked && room !== null);
+    // Under the page's own buttons, where they stand over the game.
+    const top = Math.max(4, topRightCornerReserved() + 2);
     if (seen) {
       const picking = this.rowShown === 'sky';
       const arrows = picking ? 9 : 0;
       this.clockText.setText(clock.words).setColor(clock.short ? RED_INK : CREAM_INK);
       const wide = 17 + Math.ceil(this.clockText.width) + 7 + arrows * 2;
-      const rect = { x: width - wide - 4, y: 4, width: wide, height: 17 };
+      const rect = { x: width - wide - 4, y: top, width: wide, height: 17 };
       drawPixelWindow(g, rect, { fill: INK, border: picking ? GOLD : GOLD_DIM });
       this.skyIcon.setTexture(iconTextureKey(`sky-${this.shown.sky}`)).setPosition(rect.x + 2 + arrows, rect.y);
       this.clockText.setPosition(rect.x + 19 + arrows, rect.y + Math.round((rect.height - this.clockText.height) / 2));
@@ -661,7 +666,7 @@ export class OverTheShoulderView {
     if (marked && room !== null) {
       this.roomText.setText(room);
       const wide = Math.ceil(this.roomText.width) + 8;
-      const rect = { x: width - wide - 4, y: seen ? 23 : 4, width: wide, height: 14 };
+      const rect = { x: width - wide - 4, y: seen ? top + 19 : top, width: wide, height: 14 };
       drawPixelWindow(g, rect, { fill: INK, border: GOLD_DIM });
       this.roomText.setPosition(rect.x + 4, rect.y + Math.round((rect.height - this.roomText.height) / 2));
     }
