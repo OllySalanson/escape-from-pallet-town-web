@@ -11929,9 +11929,10 @@ export class BaseScene extends Phaser.Scene {
 
   private doorsHere(): OpeningDoors | undefined {
     // A scene under test draws nothing.
-    if (DOORS_OPEN && this.textures?.createCanvas) {
-      this.openingDoors ??= new OpeningDoors(this, this.place.sources, this.place.layers.detail);
+    if (!DOORS_OPEN || !this.textures?.createCanvas) {
+      return undefined;
     }
+    this.openingDoors ??= new OpeningDoors(this, this.place.sources, this.place.layers.detail);
     return this.openingDoors;
   }
 
