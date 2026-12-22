@@ -1,4 +1,5 @@
 import { ink, into, unit } from '../homeward/homewardInks';
+import { corners } from './blueFinder';
 import { GETS_THERE_MS, SETS_OFF_MS, drawn, groundBetween, jolt, nameUp, type Entrance, type EntranceKit } from './entrance';
 import type { Inked } from './inks';
 import { eased, type GroundLaid, type Spot } from './landPaint';
@@ -94,22 +95,6 @@ const FOUND = drawn(DEX, { ...CASE, s: ink(232, 255, 240), b: WHITE });
 /** How far to his side it is held, and how high. */
 const HELD = { aside: 11, lift: 5 };
 
-/** Four corners round something on the screen, each arm of them this long. */
-function corners(inks: Uint32Array, width: number, height: number, { x, y, wide, tall }: { readonly x: number; readonly y: number; readonly wide: number; readonly tall: number }, arm: number, colour: number): void {
-  const bar = (left: number, top: number, across: number, down: number, painted: number): void => {
-    for (let row = Math.max(0, top); row < Math.min(height, top + down); row += 1) {
-      inks.fill(painted, row * width + Math.max(0, left), Math.max(row * width + Math.max(0, left), row * width + Math.min(width, left + across)));
-    }
-  };
-  for (const [sideX, sideY] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-    const [cornerX, cornerY] = [Math.round(x + sideX * wide), Math.round(y + sideY * tall)];
-    for (const [by, painted] of [[1, DEEP], [0, colour]]) {
-      bar(sideX < 0 ? cornerX + by : cornerX - arm + by, cornerY - (sideY > 0 ? 3 : 0) + by, arm, 3, painted);
-      bar(cornerX - (sideX > 0 ? 3 : 0) + by, sideY < 0 ? cornerY + by : cornerY - arm + by, 3, arm, painted);
-    }
-  }
-}
-
 export function blueEntrance(kit: EntranceKit): Entrance {
   const { screen: { width, height }, hunter, you } = kit;
   const scan = layScan(hunter, you, kit.open);
@@ -142,7 +127,7 @@ export function blueEntrance(kit: EntranceKit): Entrance {
             }
           }
         }
-        corners(inks, width, height, box, Math.round(28 - closes * 14), since >= 0 && since < 200 && Math.floor(since / 50) % 2 === 0 ? BRIGHT : WHITE);
+        corners(inks, kit.screen, box, Math.round(28 - closes * 14), since >= 0 && since < 200 && Math.floor(since / 50) % 2 === 0 ? BRIGHT : WHITE);
       }
       nameUp(inks, kit, ms);
       jolt(inks, width, ms - GETS_THERE_MS);

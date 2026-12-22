@@ -20,8 +20,9 @@ in your own shoes the light is still on the ground, and goes out from his end.
 
 ![](back-1280x720.png)
 
-**After that you know who it is before you see him.** Three notes, whistled, and with each of them the
-finder closes a step round the side of the screen he is on. It never stops you.
+**After that you know who it is before you see him.** Three notes, whistled, and with each of them his
+finder hops in from the side he is on, and hunts about for you. When he sees you it closes on you, red, and
+has you. It never stops you.
 
 | BLUE is over there, on the left | BLUE has seen you |
 | --- | --- |
