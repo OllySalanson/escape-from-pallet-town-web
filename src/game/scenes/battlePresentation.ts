@@ -1441,10 +1441,10 @@ export const PACK_FULL_LINE = 'No room in the pack!';
 
 /**
  * Said when the pack is full and none of it is yours to put down: everything in
- * it is already being carried home. It is a statement rather than an
+ * it is already being carried home, a POKéMON or somebody's thing. It is a statement rather than an
  * instruction, because there is nothing here the player could do about it.
  */
-export const NOTHING_TO_DROP_MESSAGE = 'Nothing in the pack can be put down - it is all POKéMON.';
+export const NOTHING_TO_DROP_MESSAGE = 'Nothing in the pack can be put down.';
 
 /**
  * BALL with none carried. Not "none left": the base packs medicine for you and

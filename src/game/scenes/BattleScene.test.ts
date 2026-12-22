@@ -3233,6 +3233,16 @@ describe('a catch the pack has no room for', () => {
     expect(panel.some((text) => text.includes('KEEP THE PACK'))).toBe(true);
   });
 
+  /** One press of it threw a whole mission away (a tester, 22 Dec 2026). */
+  it("never offers what somebody has asked a raid for, and a bout off a raid never asks", () => {
+    const kinds = (runSession?: ReturnType<typeof startedRunSession>) => {
+      const { scene } = createBattleSceneHarness({ bag: new Bag({ potion: 14, 'bolthole-key': 1, 'poke-ball': 1 }), runSession });
+      return (scene as unknown as { makeRoomChoices(keepOne: string): { itemId: string }[] }).makeRoomChoices('poke-ball').map(({ itemId }) => itemId);
+    };
+    expect(kinds(startedRunSession())).toEqual(['potion']);
+    expect(kinds()).toContain('bolthole-key');
+  });
+
   /**
    * A new phone player's first ball, with a pack they had filled on the way:
    * "No room in the pack!", and a list of squares to free (22 Dec 2026).
@@ -3544,7 +3554,7 @@ describe('a catch the pack has no room for', () => {
     press('BALL ×1');
     press('POKé BALL ×1');
 
-    expect(dialog.shownMessages[0]).toContain('it is all POKéMON');
+    expect(dialog.shownMessages[0]).toContain('Nothing in the pack can be put down.');
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     expect((scene as unknown as { mode: string }).mode).toBe('main');
     expect(bag.count('poke-ball')).toBe(1);

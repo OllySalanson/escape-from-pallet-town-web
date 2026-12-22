@@ -233,18 +233,19 @@ export function packRoomOpening(choices: readonly PackRoomChoice[]): number {
 
 /**
  * Whether the pack could hold this Pokemon at all, with everything that can be
- * put down put down: only the Pokemon already carried and the one ball being
- * thrown gone, as it is by the time anything is caught. When it cannot, the make-room panel has nothing
+ * put down put down: only the Pokemon already carried and what is somebody's
+ * (`keeps`), and the one ball being thrown gone, as it is by the time anything is caught. When it cannot, the make-room panel has nothing
  * to offer - a 12-square Satchel carrying a 6-square Ivysaur can never seat a
  * 9-square Alakazam, and the panel took four items off a veteran one at a
  * time before the throw was given up (playtest, 20 Nov 2026).
  */
-export function packCouldEverHoldPokemon(bag: Bag, pokemon: Pokemon): boolean {
+export function packCouldEverHoldPokemon(bag: Bag, pokemon: Pokemon, keeps: (itemId: string) => boolean = () => false): boolean {
   const capacity = bag.capacity;
+  const kept = Object.fromEntries(Object.entries(bag.toJSON()).filter(([itemId]) => keeps(itemId)));
   return (
     capacity === null ||
     // The ball kept for the throw has left the pack by the time anything is caught.
-    fitsInGrid({}, capacity, [...bag.cargo, pokemonCargo('incoming', pokemon)])
+    fitsInGrid(kept, capacity, [...bag.cargo, pokemonCargo('incoming', pokemon)])
   );
 }
 

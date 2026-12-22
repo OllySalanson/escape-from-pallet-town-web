@@ -1022,7 +1022,7 @@ export class BattleScene extends Phaser.Scene {
    * the one the player chose - or none at all.
    */
   private heldBallId: string | undefined;
-  /** Which things in the pack are somebody's, read off the save once a fight: the make-room list asks as it is drawn. */
+  /** Which things in the pack are somebody's, read off the save once a raid's fight (`keptForSomebody`). */
   private keeps: ((itemId: string) => boolean) | undefined;
   /** Set while the refusal is being read, so the panel opens behind the line. */
   private pendingMakeRoom = false;
@@ -3706,8 +3706,15 @@ export class BattleScene extends Phaser.Scene {
 
   /** What the pack could put down, keeping the ball the throw is waiting on and whatever is somebody's (`hub/errands.ts`, `somebodysThings`). */
   private makeRoomChoices(keepOne: string | undefined): readonly PackRoomChoice[] {
-    this.keeps ??= somebodysThings(new SaveManager().load()?.raidProgress?.errands);
-    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne, this.keeps);
+    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne, this.keptForSomebody());
+  }
+
+  /** Read once, because the list asks as it is drawn; and never off a raid, where nothing is carried home to anybody. */
+  private keptForSomebody(): (itemId: string) => boolean {
+    if (!this.runSession) {
+      return () => false;
+    }
+    return (this.keeps ??= somebodysThings(new SaveManager().load()?.raidProgress?.errands));
   }
 
   /**
@@ -5151,7 +5158,7 @@ export class BattleScene extends Phaser.Scene {
     const held = carriedBalls(this.bag)[ballIndex]?.id;
     if (!this.firstCatchFits() && !packHasRoomOnceThrown(this.bag, this.state.enemy.pokemon, held) && !clearPackRoomForPokemon(this.bag, this.state.enemy.pokemon).fits) {
       // With things to put down that would never be enough, none is offered.
-      if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon)) {
+      if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon, this.keptForSomebody())) {
         // Said once, and the ball kept.
         this.mode = 'events';
         this.commandContainer.setVisible(false);

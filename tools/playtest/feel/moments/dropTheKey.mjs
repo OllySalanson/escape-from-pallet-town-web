@@ -9,10 +9,10 @@ export default async ({ page, GAME, deploy, world, press, wait, until, sceneIs, 
   for (let i = 0; i < 12 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
   await wait(300);
   await world(`(w.bag.add('${KEY}', 1), 1)`);
-  /** A thumb on a button where there is one to press, else its key. False where a phone has no such button. */
+  const phone = await page.evaluate(`matchMedia('(pointer: coarse)').matches`);
+  /** A thumb on its button on a phone, which has no keys, and nothing where there is no such button; else the key. */
   const does = async (selector, code) => {
-    const pad = await page.evaluate(`document.querySelector('[data-key="Space"]')?.getBoundingClientRect().width > 0`);
-    if (!pad) return page.tap(code, 0);
+    if (!phone) return page.tap(code, 0);
     const at = await page.evaluate(`(() => { const box = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return box?.width > 0 ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`);
     if (!at) return false;
     await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });

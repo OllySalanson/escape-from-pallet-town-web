@@ -248,6 +248,14 @@ describe('a catch no amount of putting down would make room for', () => {
   it('still offers the panel where putting things down would make room', () => {
     expect(packCouldEverHoldPokemon(satchel(), new Pokemon(PIDGEY, 4))).toBe(true);
   });
+
+  it("counts somebody's thing as staying, so nothing is put down for a catch it leaves no room for", () => {
+    // Four squares, and a PIDGEY needs them all: both Potions could go, and JOY's bag could not.
+    const bag = new Bag({ potion: 2, 'medicine-bag': 1 }, { width: 2, height: 2 });
+    const pidgey = new Pokemon(PIDGEY, 4);
+    expect(packCouldEverHoldPokemon(bag, pidgey)).toBe(true);
+    expect(packCouldEverHoldPokemon(bag, pidgey, (itemId) => itemId === 'medicine-bag')).toBe(false);
+  });
 });
 
 /**
