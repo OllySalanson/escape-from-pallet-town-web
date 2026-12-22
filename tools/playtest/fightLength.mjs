@@ -2,8 +2,8 @@
 // turns, taps and seconds, and where the seconds go.
 //
 //   node tools/playtest/fightLength.mjs <test-mode build url> <out dir> [--trainers=HIKER PELL,SCOUT TAM]
-//     [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
-//     [--shoot=<words>] [--shoot-turn=N] [--lines]
+//     [--wild=meowth:3,...] [--starter=Bulbasaur] [--level=8] [--team=pidgey:3] [--rounds=3 | --only=N] [--potions=3] [--foes=diglett:5] [--device=phone|small|laptop]
+//     [--read=ms] [--shoot=<words>] [--shoot-turn=N] [--lines]
 //
 // One raid is deployed and each fight is started from the world as walking up to
 // the trainer starts it, with a fresh team at the level asked for and a new
@@ -11,13 +11,16 @@
 // the same dice. The player throws the best hit it has and nothing else (it never
 // plants LEECH SEED, as a newcomer does not), drinks a POTION under a third of
 // its health, and reads every line at a person's pace: a line is read as it
-// types, and tapped on `READ_MS` after it is whole; a menu is looked at for
-// `CHOOSE_MS`. The seconds are the game's own, stepped, so a slow machine only
+// types, and tapped on `READ_MS` after it is whole, unless it shows no prompt and
+// moves on by itself; a menu is looked at for `CHOOSE_MS`. The seconds are the game's own, stepped, so a slow machine only
 // takes longer to say them.
 //
 // Every second is one of four: `typing` (a line still going up), `reading` (a
 // whole line, waiting for the tap), `choosing` (a menu) and `watching` (nothing
 // to press: a lunge, a health bar, a ball).
+//
+// `--read=` is how long a line is looked at once it is whole. A new phone player's
+// 250 taps in five minutes (22 Dec 2026) were 1.2 seconds each, which is 900.
 //
 // `--shoot=<words>` photographs the first line of each fight that has those words
 // in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
@@ -32,7 +35,6 @@ import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
 import { GAME, NO_RAID_RESUME, deploy, sceneIs } from './deploy.mjs';
 
-const READ_MS = 350;
 const CHOOSE_MS = 800;
 const FRAME_MS = 50;
 const GIVE_UP_MS = 15 * 60_000;
@@ -49,11 +51,13 @@ const team = option('team', '').split(',').filter(Boolean).map((each) => each.sp
 const partner = option('partner', '');
 const foesAsked = option('foes', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const rounds = Number(option('rounds', 3));
+const READ_MS = Number(option('read', 350));
 const only = Number(option('only', 0));
 const potions = Number(option('potions', 3));
 const words = option('shoot');
 const shootTurn = Number(option('shoot-turn', 0));
-const names = option('trainers', 'HIKER PELL').split(',');
+const wild = option('wild', '').split(',').filter(Boolean).map((each) => each.split(':'));
+const names = wild.length > 0 ? wild.map(([id, at]) => `WILD ${id.toUpperCase()} ${at}`) : option('trainers', 'HIKER PELL').split(',');
 mkdirSync(out, { recursive: true });
 
 const browser = await launchBrowser({ window: device });
@@ -86,8 +90,9 @@ try {
 
   const start = (name, round) => page.evaluate(`(() => {
     const world = ${GAME}.scene.getScene('world');
-    const met = world.trainerEncounters.find((each) => each.trainer.name === ${JSON.stringify(name)});
-    if (!met) return null;
+    const wild = ${JSON.stringify(wild[names.indexOf(name)] ?? null)};
+    const met = wild ? null : world.trainerEncounters.find((each) => each.trainer.name === ${JSON.stringify(name)});
+    if (!wild && !met) return null;
     const lead = world.party.pokemon[0];
     const Pokemon = lead.constructor;
     const bases = new Map(world.trainerEncounters.flatMap((each) => [...each.trainer.party, ...(each.firstContractParty ?? [])]).map((each) => [each.base.id, each.base]));
@@ -98,7 +103,7 @@ try {
     });
     const party = new world.party.constructor(fresh);
     const foes = ${JSON.stringify(foesAsked)}.map(([id, at]) => new Pokemon(bases.get(id), Number(at)));
-    const trainer = foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
+    const trainer = wild ? undefined : foes.length > 0 ? { ...met.trainer, party: foes } : met.trainer;
     let state = ${(round + 1) * 7919} >>> 0;
     Math.random = () => {
       state = (state + 0x6d2b79f5) >>> 0;
@@ -120,8 +125,9 @@ try {
     window.__raidAsItWas = { ...world.raidCarriage(), party: new world.party.constructor([new Pokemon(lead.base, ${level})]) };
     ${GAME}.scene.getScene('battle').resolveRunWipe = () => { window.__fightLost = true; };
     const bag = new world.bag.constructor({ potion: ${potions} });
-    world.scene.start('battle', { ...world.raidCarriage(), party, bag, trainer, hunterBattle: false, weather: world.currentWeather() });
-    return trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
+    const against = wild ? { wild: { speciesId: wild[0], level: Number(wild[1]), shiny: false }, teachingBattle: false } : { trainer };
+    world.scene.start('battle', { ...world.raidCarriage(), party, bag, ...against, hunterBattle: false, weather: world.currentWeather() });
+    return wild ? wild.join(' ') : trainer.party.map((each) => each.base.name + ' ' + each.level).join(', ');
   })()`);
 
   const look = () => page.evaluate(`(() => {
@@ -135,7 +141,7 @@ try {
       * (/NO EFFECT/.test(move.against) ? 0 : /NOT VERY/.test(move.against) ? 0.5 : /SUPER/.test(move.against) ? 2 : 1);
     const scores = (said.moves ?? []).map(worth);
     return {
-      mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false,
+      mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false, asks: battle.dialog?.prompting !== false,
       cursor: battle.selectedCommand, best: scores.indexOf(Math.max(...scores)), commands: said.commands ?? [],
       hurt: (said.yours?.hp ?? 1) / (said.yours?.maxHp ?? 1), turns: battle.state.turnsPlayed ?? 0, outcome: said.outcome,
     };
@@ -147,8 +153,22 @@ try {
       await until(`${sceneIs('world')} && ${GAME}.scene.getScene('world').party?.pokemon?.length > 0`, 'the world again');
       const foes = await start(name, round);
       if (foes === null) throw new Error(`no ${name} on this raid`);
-      await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state?.trainer?.name === ${JSON.stringify(name)}`, 'the fight');
+      await until(`${sceneIs('battle')} && ${GAME}.scene.getScene('battle').state && (${wild.length > 0} || ${GAME}.scene.getScene('battle').state.trainer?.name === ${JSON.stringify(name)})`, 'the fight');
       const spent = { typing: 0, reading: 0, choosing: 0, watching: 0 };
+      /** Steps while nothing changes that anybody would act on: a line going up, or a blow playing out. All inside the page, which is twenty times quicker than asking each frame. */
+      const watch = async (kind) => {
+        spent[kind] += await page.evaluate(`(() => {
+          const battle = ${GAME}.scene.getScene('battle');
+          const line = () => {
+            if (window.__fightLost || !${sceneIs('battle')} || !battle.state) return 'over';
+            const { mode, message } = battle.describeForTest();
+            return [mode, message?.complete ? message.text : '', battle.dialog?.prompting !== false].join('|');
+          };
+          const from = line(); let ms = 0;
+          do { ${GAME}.stepFrames(1, ${FRAME_MS}); ms += ${FRAME_MS}; } while (line() === from && ms < 400);
+          return ms;
+        })()`);
+      };
       const step = async (kind, ms = FRAME_MS) => {
         const frames = Math.max(1, Math.round(ms / FRAME_MS));
         await page.evaluate(`${GAME}.stepFrames(${frames}, ${FRAME_MS})`);
@@ -196,17 +216,22 @@ try {
         } else if (seen.mode !== 'events' && seen.mode !== 'finished' && seen.mode !== 'starting') {
           await pick(seen.cursor);
         } else if (seen.line && !seen.whole) {
-          await step('typing');
+          await watch('typing');
         } else if (seen.line) {
           if (lines.length > 0) lines.at(-1).whole = true;
           if (words && seen.line.includes(words) && !shot.has('words')) await shoot('words');
           if (shootTurn > 0 && seen.turns >= shootTurn && !shot.has(`turn-${shootTurn}`)) await shoot(`turn-${shootTurn}`);
+          // A line that shows no prompt asks for no tap: it is watched until it goes.
+          if (!seen.asks) {
+            await watch('watching');
+            continue;
+          }
           await step('reading', READ_MS);
           // A line that moves on by itself is not tapped after it has gone.
           const still = await look();
           if (!still.over && still.line === seen.line) await tap('reading');
         } else {
-          await step('watching');
+          await watch('watching');
         }
       }
       const seconds = Object.fromEntries(Object.entries(spent).map(([kind, ms]) => [kind, Number((ms / 1000).toFixed(1))]));
