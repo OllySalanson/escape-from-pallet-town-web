@@ -11424,7 +11424,7 @@ export class BaseScene extends Phaser.Scene {
         this.redrawRoom(this.savedGame);
       },
       // Under a finger every key but OK is on the pad by name already, so only what OK does is drawn.
-      showHint: (text) => this.showHint(text, touchPlay() ? (/^\[SPACE\] .*?(?=  |$)/.exec(text)?.[0] ?? '') : true),
+      showHint: (text) => this.showHint(text, touchPlay() ? (/^\[SPACE\] .*?(?= {2}|$)/.exec(text)?.[0] ?? '') : true),
     };
   }
 
