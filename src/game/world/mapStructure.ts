@@ -211,6 +211,19 @@ export function stepDistances(
   /** The grid's doorways (`GridBounds.links`): each is one more step from its tile. */
   links?: GridLinks,
 ): readonly Int32Array[] {
+  return stepDistancesFromAny(collision, [from], extraBlocked, links);
+}
+
+/**
+ * The same, from whichever of several tiles is nearest: one walk of the map for
+ * a place that is a run of tiles, rather than a walk for each of them.
+ */
+export function stepDistancesFromAny(
+  collision: CollisionGrid,
+  from: readonly GridPosition[],
+  extraBlocked: ReadonlySet<string> = new Set(),
+  links?: GridLinks,
+): readonly Int32Array[] {
   const height = collision.length;
   const width = collision[0]?.length ?? 0;
   // One buffer, a row a view of it, so the whole field is one allocation and
@@ -220,7 +233,8 @@ export function stepDistances(
   for (let y = 0; y < height; y += 1) {
     distances.push(field.subarray(y * width, (y + 1) * width));
   }
-  if (from.x < 0 || from.y < 0 || from.x >= width || from.y >= height) {
+  const inside = from.filter(({ x, y }) => x >= 0 && y >= 0 && x < width && y < height);
+  if (inside.length === 0) {
     return distances;
   }
   // 1 where a step may land: open in `collision` (a short row is blocked past
@@ -245,8 +259,8 @@ export function stepDistances(
       }
     }
   }
-  const start = from.y * width + from.x;
-  if (open[start] === 0) {
+  const starts = inside.map(({ x, y }) => y * width + x).filter((start) => open[start] === 1);
+  if (starts.length === 0) {
     return distances;
   }
   // The tiles a doorway leaves from, so the four lookups are made only there.
@@ -261,11 +275,16 @@ export function stepDistances(
     }
   }
 
-  field[start] = 0;
   const queue = new Int32Array(width * height);
-  queue[0] = start;
   let head = 0;
-  let tail = 1;
+  let tail = 0;
+  for (const start of starts) {
+    if (field[start] === -1) {
+      field[start] = 0;
+      queue[tail] = start;
+      tail += 1;
+    }
+  }
   const last = width * height;
   while (head < tail) {
     const here = queue[head];
@@ -523,14 +542,15 @@ export function walksLengthenedBy(
   links?: GridLinks,
 ): string[] {
   const without = new Set([...shut, ...alsoBlocked]);
-  const nearest = (
-    distances: readonly (readonly Int32Array[])[],
-    tiles: readonly GridPosition[],
-  ): number => {
-    const reached = distances
-      .flatMap((from) => tiles.map((tile) => from[tile.y]?.[tile.x] ?? -1))
-      .filter((steps) => steps >= 0);
-    return reached.length === 0 ? -1 : Math.min(...reached);
+  const nearest = (distances: readonly Int32Array[], tiles: readonly GridPosition[]): number => {
+    let least = -1;
+    for (const { x, y } of tiles) {
+      const steps = distances[y]?.[x] ?? -1;
+      if (steps >= 0 && (least < 0 || steps < least)) {
+        least = steps;
+      }
+    }
+    return least;
   };
   // A place is stood on, so the part of one that is itself an exit is no part of it.
   const grounds = places.map((place) => ({
@@ -539,8 +559,10 @@ export function walksLengthenedBy(
   }));
   const lengthened: string[] = [];
   grounds.forEach((from, index) => {
-    const open = from.tiles.map((tile) => stepDistances(collision, tile, alsoBlocked, links));
-    const closed = from.tiles.map((tile) => stepDistances(collision, tile, without, links));
+    // From the whole place at once: it is as near as its nearest tile, so one
+    // walk from all of them says what a walk from each would.
+    const open = stepDistancesFromAny(collision, from.tiles, alsoBlocked, links);
+    const closed = stepDistancesFromAny(collision, from.tiles, without, links);
     for (const to of grounds.slice(index + 1)) {
       const steps = nearest(open, to.tiles);
       const stepsRound = nearest(closed, to.tiles);

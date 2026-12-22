@@ -233,6 +233,24 @@ describe('a container a mouse only drags', () => {
     expect(commits).toHaveLength(1);
   });
 
+  it('puts it on the square under the finger, though the browser gives the tap to the piece beside it', () => {
+    // Only the pieces are buttons, so the browser moves a tap that lands near
+    // one on to it: the press is where the finger is, and the click is not.
+    const { arranging, grid, at, focused, placed } = setUp('touch');
+    const a = placed('a')!;
+    const b = placed('b')!;
+    ['pointerdown', 'pointerup', 'click'].forEach((type) => grid.fire(type, at(a.x, a.y)));
+    const beside = { x: b.x + 1, y: b.y };
+    grid.fire('pointerdown', at(beside.x, beside.y));
+    grid.fire('pointerup', at(beside.x, beside.y));
+    grid.fire('click', at(b.x, b.y));
+    expect(arranging.held).toBeUndefined();
+    expect(placed('a')).toMatchObject(beside);
+    expect(placed('b')).toMatchObject({ x: b.x, y: b.y });
+    // The cursor went to the piece picked up, and never to its neighbour.
+    expect(focused).toEqual(['piece']);
+  });
+
   it('keeps a piece in hand, over the square tapped, where something already stands', () => {
     const { arranging, grid, at, placed } = setUp('touch');
     const tap = (x: number, y: number) => ['pointerdown', 'pointerup', 'click'].forEach((type) => grid.fire(type, at(x, y)));

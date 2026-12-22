@@ -119,6 +119,8 @@ function visit(manager: SaveManager, answer: boolean) {
     player: { stop: () => undefined, setFrame: () => undefined },
     showHint: () => undefined,
     clearKeeperMark: () => undefined,
+    // No film's pictures here: what a hand-in shows is `baseFilms.test.ts`'s.
+    textures: { exists: () => false },
     // What a mission's keeper is thinking of (`BaseScene.thoughts`): handed over, it goes.
     thoughts: new Map(),
     standStill: () => undefined,

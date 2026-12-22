@@ -16,6 +16,7 @@ vi.mock('phaser', () => ({
 
 import { baseGame } from '../base/baseGames.testkit';
 import { BASE_ROOMS, buildRoom, type BaseRoom, type BuiltRoom } from '../base/rooms';
+import { TapRun } from '../input/tapRun';
 import { nextTileFromDirection, type Direction, type GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
 
@@ -59,6 +60,8 @@ function standIn(built: BuiltRoom, at: GridPosition): RoomStandIn {
     leadersHere: [],
     rivalHere: null,
     canTakeAPointer: () => true,
+    tapRun: new TapRun(),
+    time: { now: 0 },
     isBlocked: (tile: GridPosition) => built.collision[tile.y]?.[tile.x] !== false,
     player: { setFrame: () => undefined },
     cameras: { main: { getWorldPoint: (x: number, y: number) => ({ x, y }) } },

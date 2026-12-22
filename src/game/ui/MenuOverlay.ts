@@ -76,9 +76,10 @@ export class MenuOverlay {
    * The pointer has come to rest on a control, or left it (`null`: the
    * cursor's control answers again). The pointer never moves the cursor
    * (`pointerPreview.ts`), so a screen whose card follows its cursor listens
-   * here as well, to answer the pointed thing the same way.
+   * here as well, to answer the pointed thing the same way. `false` says the
+   * screen is not listening just now, so the thing was not looked at.
    */
-  public onPointed: ((control: HTMLElement | null) => void) | undefined;
+  public onPointed: ((control: HTMLElement | null) => boolean | void) | undefined;
 
   /**
    * Whether what the pointer last rested on stays answered - the detail pane
@@ -196,12 +197,7 @@ export class MenuOverlay {
       // The pane a row shows and the help bar both answer what is pointed at,
       // and the cursor's again once the pointer leaves: pointing is a question.
       help: (control) => this.showHelpFor(control),
-      pointed: (control) => {
-        if (control && this.stickyPreview) {
-          this.look = { key: focusKeyOf(control), shows: control.closest<HTMLElement>('[data-shows]')?.dataset.shows };
-        }
-        this.onPointed?.(control);
-      },
+      pointed: (control) => this.lookAt(control),
       sticky: () => this.stickyPreview,
       line: (control) => this.writeHelp(control),
       cursor: () => {
@@ -687,6 +683,20 @@ export class MenuOverlay {
     // Focus that did not move fires no event, and the help bar was just rebuilt.
     this.showHelpFor(control);
     this.answerLook();
+  }
+
+  /**
+   * The pointer came to rest on a control, or left it. What the screen answered
+   * for is what a sticky preview keeps, and nothing else is: with a thing in
+   * hand THE CHEST answers for nothing it is carried across, and a card that
+   * remembered the last of those turned to it the moment the thing was put down
+   * (a finger's tap beside a packed Potion, 22 Dec 2026).
+   */
+  private lookAt(control: HTMLElement | null): void {
+    const answered = this.onPointed?.(control) !== false;
+    if (control && answered && this.stickyPreview) {
+      this.look = { key: focusKeyOf(control), shows: control.closest<HTMLElement>('[data-shows]')?.dataset.shows };
+    }
   }
 
   /**
