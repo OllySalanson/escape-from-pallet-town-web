@@ -1412,6 +1412,10 @@ the three screens only reachable inside a raid, `--resize` drags one screen
 through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
 
+`newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
+phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is
+up, and BACK over a bag being searched (`docs/screens/new-phone-three/`).
+
 `shopScreens.mjs <url> <dir> [--window=1600x900]` stands in front of a rung you
 can afford, one you cannot and one behind a door, and asks the screen the four
 questions a player asks before spending: what is it, what does it cost, what do
