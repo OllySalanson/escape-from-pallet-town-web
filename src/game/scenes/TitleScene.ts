@@ -81,8 +81,7 @@ import { passThroughCloud } from '../ui/cloudPass';
 import { forgetPrebuiltExcept, prebuildPitFloor, prebuildStandingBoard, whenPrebuiltSettle } from '../world/prebuiltCompositions';
 
 /**
- * The first screen anyone sees, and the living version of the front page's
- * banner (`docs/readme/hero.svg`): Viridian City drifting by at dusk under a
+ * The first screen anyone sees: Viridian City drifting by at dusk under a
  * sky's worth of sparkles, the name lit gold with a shine crossing it, a
  * trainer legging it along the foot of the screen with their partner at their
  * heel and Blue right behind - and the menu, on the game's own windows.
